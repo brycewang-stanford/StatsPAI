@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "a6dc5a5b458527b94b2df8a3aefd0cceed903745a525db183a649afe748f5686",
+  "aggregate_sha256": "d21ca0ca1187b919182b6ac6732afc44dfc6e3fda2053b4d51dee29be8459978",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -418,9 +418,9 @@
       "sha256": "3db704b10f0f6517ce275d3e8acc12dc834a4124a949d30d06f71e4d2a0253e5"
     },
     {
-      "bytes": 2001,
+      "bytes": 2009,
       "path": "tests/r_parity/40_qreg.py",
-      "sha256": "d93adfb4a985d9841379a38300a7fa072229712d3d41c88bd4c6f0a12503232f"
+      "sha256": "309f9b310346de30b7f435f0f0331e4bfee130d03c40532b9d483fa21a45269b"
     },
     {
       "bytes": 1523,
@@ -428,9 +428,9 @@
       "sha256": "373dbede16385a42156b95ce0dd5b593c37c0bbb800d9025a182ad7a5d811974"
     },
     {
-      "bytes": 1693,
+      "bytes": 1701,
       "path": "tests/r_parity/41_tobit.py",
-      "sha256": "2b6fdddacc14ec3d1941bc95c7b4a9af9ece4510ef15f89f2944481be1fd5dac"
+      "sha256": "f2913c8cfaf16378c718d4bcdc7b56554a3cb066ef1cb94cbac6a66569c93381"
     },
     {
       "bytes": 1643,
@@ -438,9 +438,9 @@
       "sha256": "d1f120062aa01d014dc98ced28d110e6d25710809956182d8ff94db1a1475af0"
     },
     {
-      "bytes": 1917,
+      "bytes": 1925,
       "path": "tests/r_parity/42_nbreg.py",
-      "sha256": "e8177daa026b58756c0572170daa8b070fac78b046362863db432735668e3414"
+      "sha256": "48ed10053195d3355fc19a08a0053f2762172c6244645e948f94eb264ec6c0e8"
     },
     {
       "bytes": 2097,
@@ -608,9 +608,9 @@
       "sha256": "28e5f14b0cd3519cd96322f8aeaae16226b842f8503773f4eb07ae28a57acd91"
     },
     {
-      "bytes": 1386,
+      "bytes": 1390,
       "path": "tests/r_parity/59_liml.py",
-      "sha256": "76037e17d70b8480247180d0ecd9e08dc84a9178d12f4f09809c090ad1efc9cd"
+      "sha256": "e84fa8588f682c39c5c8538d8e001fa5308ffa836659ac71c1d0324f4b19dd0e"
     },
     {
       "bytes": 1441,
@@ -638,9 +638,9 @@
       "sha256": "e27fdebd8cfe8962c262f62456fb85c69017c143fc4e7f8419e20ab9cd5755d2"
     },
     {
-      "bytes": 1883,
+      "bytes": 1887,
       "path": "tests/r_parity/62_truncreg.py",
-      "sha256": "c1b9cc74bb10e1f8be5e771512cc8500c88e1a0b16f2f39ae6a39631a345c89a"
+      "sha256": "2b07a9cb577e8729ee69a7e8d7b5844a63159a151789b517aed4143ee30b1f8b"
     },
     {
       "bytes": 1143,

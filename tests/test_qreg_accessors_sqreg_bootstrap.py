@@ -27,7 +27,7 @@ def data():
 def test_qreg_accessors_cover_every_regressor(data):
     r = sp.qreg(data, formula="y ~ x1 + x2", quantile=0.5)
     assert isinstance(r, sp.CausalResult)
-    assert list(r.params.index) == ["const", "x1", "x2"]
+    assert list(r.params.index) == ["Intercept", "x1", "x2"]
     assert r.params["x1"] == pytest.approx(r.estimate)
     V = r.vcov()
     np.testing.assert_allclose(np.sqrt(np.diag(V)), r.std_errors.to_numpy())

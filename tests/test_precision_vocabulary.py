@@ -164,7 +164,7 @@ def test_etable_fallback_keeps_every_reported_term(dollar_data):
     )
     r = sp.tobit(df, y="ycens", x=["x"], ll=0)
     txt = sp.etable(r).to_string()
-    for term in ("const", "x", "sigma"):
+    for term in ("Intercept", "x", "sigma"):
         assert term in txt, f"{term!r} missing from etable fallback:\n{txt}"
 
 

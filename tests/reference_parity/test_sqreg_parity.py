@@ -61,7 +61,7 @@ def fitted():
 
 
 def _sp_name(name):
-    return "const" if name == "(Intercept)" else name
+    return "Intercept" if name == "(Intercept)" else name
 
 
 TAUS = [("tau_025", 0.25), ("tau_050", 0.5), ("tau_075", 0.75)]

@@ -36,10 +36,25 @@ import statspai as sp
 from statspai.exceptions import MethodIncompatibility
 
 _FIX = Path(__file__).parent / "fixtures" / "xtivreg"
+
+
+class _StataNames(dict):
+    """A Stata reference keyed by Stata's names: its constant is ``_cons``,
+    which StatsPAI reports as ``Intercept`` (1.48)."""
+
+    def __getitem__(self, key):
+        return super().__getitem__("_cons" if key == "Intercept" else key)
+
+    def __contains__(self, key):
+        return super().__contains__("_cons" if key == "Intercept" else key)
+
+
 _spec = importlib.util.spec_from_file_location("_xtiv_data", _FIX / "_data.py")
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
-STATA = json.loads((_FIX / "stata_xtivreg.json").read_text(encoding="utf-8"))
+STATA = json.loads(
+    (_FIX / "stata_xtivreg.json").read_text(encoding="utf-8"), object_hook=_StataNames
+)
 
 CASES = {
     "re_g2sls": dict(method="re", x=["x1", "w"]),
@@ -65,7 +80,7 @@ def test_matches_stata_xtivreg(df, tag):
     )
     ref = STATA[tag]
     names = list(r.params.index)
-    assert names[0] == "d" and names[-1] == "_cons"  # Stata's order
+    assert names[0] == "d" and names[-1] == "Intercept"  # Stata's order
     np.testing.assert_allclose(r.params, [ref[k][0] for k in names], rtol=1e-12)
     np.testing.assert_allclose(r.std_errors, [ref[k][1] for k in names], rtol=1e-12)
     mi = r.model_info
@@ -158,7 +173,10 @@ def test_fe_reports_time_invariant_regressors_as_omitted(df):
 # --------------------------------------------------------------------------
 # time-invariant regressors and instruments (stata_xtivreg_tinv.do)
 # --------------------------------------------------------------------------
-STATA_TINV = json.loads((_FIX / "stata_xtivreg_tinv.json").read_text(encoding="utf-8"))
+STATA_TINV = json.loads(
+    (_FIX / "stata_xtivreg_tinv.json").read_text(encoding="utf-8"),
+    object_hook=_StataNames,
+)
 _W = ["x1", "wd"]
 TINV_CASES = {
     "unb_only_tinv": ("unb", dict(x=["x1", "w"], instruments=["zb"])),
@@ -254,7 +272,10 @@ def test_stata_robust_k_counts_a_continuous_time_invariant_regressor(tinv_panels
 # two endogenous regressors and the remaining vce cases
 # (stata_xtivreg_more.do, 2026-11-05)
 # --------------------------------------------------------------------------
-STATA_MORE = json.loads((_FIX / "stata_xtivreg_more.json").read_text(encoding="utf-8"))
+STATA_MORE = json.loads(
+    (_FIX / "stata_xtivreg_more.json").read_text(encoding="utf-8"),
+    object_hook=_StataNames,
+)
 _E2, _I3 = ["d1", "d2"], ["z1", "z2", "z3"]
 _ONE = dict(endog="d", instruments=["z1", "z2"])
 _TWO = dict(endog=_E2, instruments=_I3)
@@ -447,7 +468,10 @@ def test_within_and_between_match_r_plm(more_panels, tag):
 # --------------------------------------------------------------------------
 # fd / small / first / regress (stata_xtivreg_opts.do, 2026-11-06)
 # --------------------------------------------------------------------------
-STATA_OPTS = json.loads((_FIX / "stata_xtivreg_opts.json").read_text(encoding="utf-8"))
+STATA_OPTS = json.loads(
+    (_FIX / "stata_xtivreg_opts.json").read_text(encoding="utf-8"),
+    object_hook=_StataNames,
+)
 _FD = dict(method="fd", time="t")
 _CL = dict(vce="cluster", cluster="c")
 OPT_CASES = {
@@ -487,7 +511,7 @@ def opt_panels():
 
 
 def _ref_coef(ref, name, fd):
-    return ref["D." + name if fd and name != "_cons" else name]
+    return ref["D." + name if fd and name != "Intercept" else name]
 
 
 @pytest.mark.parametrize("tag", list(OPT_CASES))
@@ -605,7 +629,8 @@ def test_first_stage_matches_stata(opt_panels, tag):
     expected = {"fs_fe": 4, "fs_fe_cluster": 4, "fs_fd": 4, "fs_fd_cluster": 4}
     assert len(fs["params"]) == expected.get(tag, 5)  # w drops from fe / fd
     for name, b in fs["params"].items():
-        key = next(k for k in (name, "D." + name, "s_" + name.lstrip("_")) if k in ref)
+        st = "_cons" if name == "Intercept" else name  # Stata's name
+        key = next(k for k in (st, "D." + st, "s_" + st.lstrip("_")) if k in ref)
         np.testing.assert_allclose(b, ref[key][0], rtol=1e-11)
         np.testing.assert_allclose(fs["std_errors"][name], ref[key][1], rtol=1e-11)
     # the main fit is unchanged by first=True
@@ -621,7 +646,7 @@ def test_first_stage_two_endogenous_fd(opt_panels):
     for v in _E2:
         ref = STATA_OPTS["two_fs_fd_" + v]
         for name, b in r.model_info["first_stage"][v]["params"].items():
-            key = name if name == "_cons" else "D." + name
+            key = name if name == "Intercept" else "D." + name
             np.testing.assert_allclose(b, ref[key][0], rtol=1e-11)
             np.testing.assert_allclose(
                 r.model_info["first_stage"][v]["std_errors"][name],

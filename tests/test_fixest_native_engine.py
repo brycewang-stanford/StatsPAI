@@ -268,7 +268,7 @@ def test_iv_with_fixed_effects_runs_natively(panel, vcov):
         sp.feols, fml, data=df, vcov=vcov, fixef_rm="singleton", backend="pyfixest"
     )
     assert a.model_info["backend"] == "statspai-native"
-    assert list(a.params.index) == ["x2", "x1"]
+    assert list(a.params.index) == ["x1", "x2"]  # endogenous first (1.48)
     np.testing.assert_allclose(a.params, b.params, rtol=1e-8)
     np.testing.assert_allclose(a.std_errors, b.std_errors, rtol=1e-6)
     # with singletons dropped both first stages use the same sample

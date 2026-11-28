@@ -198,7 +198,7 @@ def test_tobit_censored_from_above_only(top_censored):
     table = fit.detail.set_index("variable")
     assert np.isclose(table.loc["x", "coefficient"], 0.998381062153, rtol=1e-8)
     assert np.isclose(table.loc["x", "se"], 0.045686846579, rtol=1e-6)
-    assert np.isclose(table.loc["const", "coefficient"], 0.925894762565, rtol=1e-8)
+    assert np.isclose(table.loc["Intercept", "coefficient"], 0.925894762565, rtol=1e-8)
     assert np.isclose(fit.model_info["log_likelihood"], -605.380110446110, rtol=1e-10)
     assert fit.model_info["n_censored"] == 107
     # the default lower limit of 0 would also censor every y <= 0

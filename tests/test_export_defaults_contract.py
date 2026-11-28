@@ -289,11 +289,15 @@ def test_regtable_carries_the_coefficients_or_refuses_typed(name):
         and len(res.params) >= 2
         and not isinstance(res, CausalResult)
     ):
+        from statspai.core._term_names import table_intercept_map
+
+        # the table reports a lone ``_cons`` / ``const`` as Intercept
+        shown = table_intercept_map(res.params.index)
         for term, value in res.params.items():
             if np.isfinite(value):
-                assert coefs[str(term)]["estimate"] == pytest.approx(
-                    float(value), abs=0
-                )
+                assert coefs[shown.get(str(term), str(term))][
+                    "estimate"
+                ] == pytest.approx(float(value), abs=0)
     elif isinstance(res, CausalResult) and not (
         isinstance(getattr(res, "params", None), pd.Series) and len(res.params) >= 2
     ):

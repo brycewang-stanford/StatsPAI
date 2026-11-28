@@ -195,7 +195,7 @@ class TestSqregAnalytic:
         # Intercept ordering matches the standard-normal error quantiles.
         from scipy import stats
 
-        consts = [tab.loc["const", f"Q({t})"] for t in taus]
+        consts = [tab.loc["Intercept", f"Q({t})"] for t in taus]
         assert consts[0] < consts[1] < consts[2]
         for tau, c in zip(taus, consts):
             expected = b0 + stats.norm.ppf(tau)  # known eps quantile

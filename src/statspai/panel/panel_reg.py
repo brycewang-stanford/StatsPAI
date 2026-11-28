@@ -28,7 +28,7 @@ Blundell, R. and Bond, S. (1998). "Initial Conditions and Moment Restrictions."
 
 import re
 import warnings
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, TypeVar, Union
 
 import numpy as np
 import pandas as pd
@@ -48,6 +48,8 @@ from ._cre import fit_cre, fit_re, within_rank_deficient
 from ._ssc import SSCInference, default_change_applies, panel_ssc_inference, resolve_ssc
 
 _PANEL_ALTERNATIVES = ["sp.panel", "sp.panel_compare", "sp.feols"]
+
+_ResultT = TypeVar("_ResultT")
 
 # vce= values routed to the native within-design bias-reduced / spatial /
 # wild-bootstrap menu.
@@ -648,14 +650,16 @@ def balance_panel(
 
 def _expand_formula_terms(
     indep: str, data: pd.DataFrame, formula: str
-) -> Tuple[List[str], pd.DataFrame]:
+) -> Tuple[List[str], pd.DataFrame, Dict[str, str]]:
     """Regressor names of a panel formula, with ``C(g)``, ``I(...)`` and
     interaction terms built as columns.
 
     A formula of plain column names is split and returned with the data it
     came with. Anything else is expanded with the rules ``sp.regress`` and
-    ``sp.iv`` use (treatment coding, the lowest level omitted; columns named
-    ``g[2]``, ``x:z``) on a copy of the data.
+    ``sp.iv`` use (treatment coding, the lowest level omitted) on a copy of
+    the data, in columns the formula parser can read back (``g[2]``,
+    ``I[x ** 2]``). The third value maps those column names to patsy's
+    labels (``C(g)[T.2]``, ``I(x ** 2)``), which the result reports.
     """
     from ..regression.iv import _PLAIN_NAME, _safe_term_name, _top_level_terms
 
@@ -665,7 +669,7 @@ def _expand_formula_terms(
         return term in data.columns or bool(_PLAIN_NAME.match(term.replace(" ", "")))
 
     if all(plain(t) for t in terms):
-        return terms, data
+        return terms, data, {}
 
     from patsy import NAAction, dmatrix
 
@@ -698,6 +702,7 @@ def _expand_formula_terms(
             recovery_hint="Check the column names inside C(...) / I(...).",
         ) from exc
     built: Dict[str, List[str]] = {t: [] for t in build}
+    labels: Dict[str, str] = {}
     slices = design.design_info.term_name_slices
     for term_name, where in slices.items():
         if term_name == "Intercept":
@@ -708,6 +713,8 @@ def _expand_formula_terms(
             # estimation sample with the other incomplete rows
             frame[safe] = design[col].reindex(frame.index)
             built.setdefault(term_name, []).append(safe)
+            if safe != str(col):
+                labels[safe] = str(col)
     names: List[str] = []
     ordered = list(slices)
     cursor = [n for n in ordered if n != "Intercept"]
@@ -722,7 +729,7 @@ def _expand_formula_terms(
     seen: Dict[str, None] = {}
     for name in names:
         seen.setdefault(name, None)
-    return list(seen), frame
+    return list(seen), frame, labels
 
 
 def panel(
@@ -799,6 +806,7 @@ def panel(
             constant=constant,
         )
     _panel_design_checks(_result, data, formula, entity, time, method, robust, cluster)
+    _result = _public_term_labels(_result)
     try:
         from ..output._lineage import attach_provenance as _attach_prov
 
@@ -831,6 +839,33 @@ def panel(
     except Exception:  # pragma: no cover
         pass
     return _result
+
+
+def _carry_term_labels(result: _ResultT, labels: Dict[str, str]) -> _ResultT:
+    """Keep the formula's display labels on ``result`` for ``panel()``."""
+    merged = dict(getattr(result, "_term_labels", None) or {})
+    merged.update(labels)
+    try:
+        setattr(result, "_term_labels", merged)
+    except AttributeError:  # pragma: no cover - foreign result types
+        pass
+    return result
+
+
+def _public_term_labels(result: _ResultT) -> _ResultT:
+    """Report patsy's labels and ``Intercept`` (``sp.regress``'s names).
+
+    Inside ``sp.panel`` the regressors are columns the formula parser can
+    read back (``year[82]``, ``I[exper ** 2]``) and linearmodels calls the
+    constant ``const``; the result shows ``C(year)[T.82]``, ``I(exper **
+    2)`` and ``Intercept``. The old labels keep answering on ``params``
+    (deprecated, see :mod:`statspai.core._term_names`).
+    """
+    from ..core._term_names import INTERCEPT, relabel_terms
+
+    mapping = dict(getattr(result, "_term_labels", None) or {})
+    mapping.setdefault(_FD_CONSTANT, INTERCEPT)
+    return relabel_terms(result, mapping, "sp.panel")
 
 
 def _dispatch_panel_impl(
@@ -1085,7 +1120,7 @@ def _dispatch_panel_impl(
         )
     dep, indep = formula.split("~", 1)
     dep_var = dep.strip()
-    indep_vars, data = _expand_formula_terms(indep, data, formula)
+    indep_vars, data, term_labels = _expand_formula_terms(indep, data, formula)
     if dep_var and dep_var not in data.columns:
         # a transformed outcome, ``np.log(y) ~ ...``, built as a column
         from ..core.utils import evaluate_formula_expression
@@ -1185,7 +1220,7 @@ def _dispatch_panel_impl(
             )
             result.model_info["omitted"] = list(omitted)
             result.model_info["formula"] = formula
-            return result
+            return _carry_term_labels(result, term_labels)
 
     # --- Native extended SE menu on the entity-within design ---
     # Bias-reduced (CR2 / CR3 / jackknife), spatial-HAC (Conley) and two-way
@@ -1233,24 +1268,27 @@ def _dispatch_panel_impl(
         ssc_key = "stata"
     _refuse_unusable_panel_keys(data, entity, time, canonical, cluster, ssc_key)
     if _vce_l in _PANEL_BR_VCE or _cluster_is_pair:
-        return _panel_bias_reduced(
-            data=data,
-            dep_var=dep_var,
-            indep_vars=indep_vars,
-            entity=entity,
-            time=time,
-            formula=formula,
-            method=canonical,
-            vce=_vce_l,
-            cluster=cluster,
-            conley_lat=conley_lat,
-            conley_lon=conley_lon,
-            conley_cutoff=conley_cutoff,
-            weights=weights,
-            alpha=alpha,
-            wild_reps=wild_reps,
-            wild_weight_type=wild_weight_type,
-            seed=seed,
+        return _carry_term_labels(
+            _panel_bias_reduced(
+                data=data,
+                dep_var=dep_var,
+                indep_vars=indep_vars,
+                entity=entity,
+                time=time,
+                formula=formula,
+                method=canonical,
+                vce=_vce_l,
+                cluster=cluster,
+                conley_lat=conley_lat,
+                conley_lon=conley_lon,
+                conley_cutoff=conley_cutoff,
+                weights=weights,
+                alpha=alpha,
+                wild_reps=wild_reps,
+                wild_weight_type=wild_weight_type,
+                seed=seed,
+            ),
+            term_labels,
         )
 
     # --- Route to estimator ---
@@ -1287,60 +1325,74 @@ def _dispatch_panel_impl(
                 recovery_hint="Use method='re' with cluster= for a robust "
                 "random-effects fit.",
             )
-        return _fit_re_mle(
-            data=data,
-            dep_var=dep_var,
-            indep_vars=indep_vars,
-            entity=entity,
-            time=time,
-            formula=formula,
-            alpha=alpha,
+        return _carry_term_labels(
+            _fit_re_mle(
+                data=data,
+                dep_var=dep_var,
+                indep_vars=indep_vars,
+                entity=entity,
+                time=time,
+                formula=formula,
+                alpha=alpha,
+            ),
+            term_labels,
         )
     if canonical in _GMM_METHODS:
-        return _fit_gmm(
-            data=data,
-            dep_var=dep_var,
-            indep_vars=indep_vars,
-            entity=entity,
-            time=time,
-            formula=formula,
-            gmm_method={"ab": "difference", "system": "system", "ah": "ah"}[canonical],
-            lags=lags,
-            gmm_lags=gmm_lags,
-            twostep=twostep,
-            robust=(robust != "nonrobust"),
-            alpha=alpha,
+        return _carry_term_labels(
+            _fit_gmm(
+                data=data,
+                dep_var=dep_var,
+                indep_vars=indep_vars,
+                entity=entity,
+                time=time,
+                formula=formula,
+                gmm_method={"ab": "difference", "system": "system", "ah": "ah"}[
+                    canonical
+                ],
+                lags=lags,
+                gmm_lags=gmm_lags,
+                twostep=twostep,
+                robust=(robust != "nonrobust"),
+                alpha=alpha,
+            ),
+            term_labels,
         )
     elif canonical in _CRE_METHODS:
-        return _fit_cre(
-            data=data,
-            dep_var=dep_var,
-            indep_vars=indep_vars,
-            entity=entity,
-            time=time,
-            formula=formula,
-            cre_method=canonical,
-            robust=robust,
-            cluster=cluster,
-            weights=weights,
-            alpha=alpha,
-            ssc=ssc_key,
+        return _carry_term_labels(
+            _fit_cre(
+                data=data,
+                dep_var=dep_var,
+                indep_vars=indep_vars,
+                entity=entity,
+                time=time,
+                formula=formula,
+                cre_method=canonical,
+                robust=robust,
+                cluster=cluster,
+                weights=weights,
+                alpha=alpha,
+                ssc=ssc_key,
+            ),
+            term_labels,
         )
     else:
-        return _fit_linearmodels(
-            data=data,
-            dep_var=dep_var,
-            indep_vars=indep_vars,
-            entity=entity,
-            time=time,
-            formula=formula,
-            method=canonical,
-            robust=robust,
-            cluster=cluster,
-            weights=weights,
-            alpha=alpha,
-            ssc=ssc_key,
-            fd_constant=bool(constant),
+        return _carry_term_labels(
+            _fit_linearmodels(
+                data=data,
+                dep_var=dep_var,
+                indep_vars=indep_vars,
+                entity=entity,
+                time=time,
+                formula=formula,
+                method=canonical,
+                robust=robust,
+                cluster=cluster,
+                weights=weights,
+                alpha=alpha,
+                ssc=ssc_key,
+                fd_constant=bool(constant),
+            ),
+            term_labels,
         )
 
 

@@ -150,7 +150,7 @@ def test_fe_omits_time_invariant_regressor(df):
             df, y="y", x=["x1", "x2", "z"], id="id", time="t", method="fe"
         )
     without = sp.xtregar(df, y="y", x=["x1", "x2"], id="id", time="t", method="fe")
-    assert list(with_z.params.index) == ["x1", "x2", "_cons"]
+    assert list(with_z.params.index) == ["x1", "x2", "Intercept"]
     np.testing.assert_allclose(with_z.params, without.params, rtol=1e-12)
     assert with_z.model_info["omitted"][0]["variable"] == "z"
 

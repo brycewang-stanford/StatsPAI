@@ -239,6 +239,25 @@ class _ModelData:
         ci_alpha: Optional[float] = None,
         ci_df: Optional[pd.Series] = None,
     ):
+        # One row for the constant whatever the estimator calls it (Stata's
+        # ``_cons``, statsmodels' ``const``, R's ``(Intercept)``).
+        from ..core._term_names import table_intercept_map
+
+        rename = table_intercept_map(getattr(params, "index", ()))
+        if rename:
+            params, std_errors, tvalues, pvalues, conf_int_lower, conf_int_upper = (
+                s.rename(index=rename) if isinstance(s, pd.Series) else s
+                for s in (
+                    params,
+                    std_errors,
+                    tvalues,
+                    pvalues,
+                    conf_int_lower,
+                    conf_int_upper,
+                )
+            )
+            if isinstance(ci_df, pd.Series):
+                ci_df = ci_df.rename(index=rename)
         for attr, val in zip(
             self.__slots__,
             [

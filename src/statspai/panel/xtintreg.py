@@ -28,6 +28,7 @@ from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear_names
 from ..core._label_guard import refuses_label_columns
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..regression._optim_helpers import (
@@ -291,7 +292,7 @@ def _xtintreg(
     N = len(df)
     X = np.column_stack([df[v].to_numpy(dtype=float) for v in xs] + [np.ones(N)])
     k = X.shape[1]
-    names = xs + ["_cons"]
+    names = xs + [INTERCEPT]
     panel = _Panel(lo, hi, X, codes)
 
     # pooled intreg as the start and the rho = 0 likelihood
@@ -341,19 +342,23 @@ def _xtintreg(
         "omitted": omitted,
     }
     out_names = names + ["sigma_u", "sigma_e"]
-    return EconometricResults(
-        params=pd.Series(params, index=out_names),
-        std_errors=pd.Series(ses, index=out_names),
-        model_info=info,
-        data_info={
-            "nobs": N,
-            "n_obs": N,
-            "dependent_var": f"{y_lower}/{y_upper}",
-            "var_cov": V_out,
-            "var_names": out_names,
-            "df_resid": N - k - 2,
-            "inference": "z",
-        },
+    return attach_term_aliases(
+        EconometricResults(
+            params=pd.Series(params, index=out_names),
+            std_errors=pd.Series(ses, index=out_names),
+            model_info=info,
+            data_info={
+                "nobs": N,
+                "n_obs": N,
+                "dependent_var": f"{y_lower}/{y_upper}",
+                "var_cov": V_out,
+                "var_names": out_names,
+                "df_resid": N - k - 2,
+                "inference": "z",
+            },
+        ),
+        {"_cons": INTERCEPT},
+        f"sp.{who}",
     )
 
 

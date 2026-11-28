@@ -5,6 +5,46 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.47.0 → next: coefficient labels (`Intercept`, IV order, panel names), ⚠️ t statistics after replaced variances
+
+No estimate, standard error or p-value changes by name. Labels and the
+order of IV coefficients do.
+
+| Call | Before | Now |
+| --- | --- | --- |
+| constant of `sp.poisson`, `sp.nbreg`, `sp.ppmlhdfe`, `sp.xtnbreg`, `sp.truncreg`, `sp.fracreg`, `sp.liml`, `sp.jive`, `sp.xtregar`, `sp.xtivreg`, `sp.xttobit`, `sp.xtintreg` | `_cons` | `Intercept` |
+| constant of `sp.qreg`, `sp.tobit`, `sp.intreg`, `sp.ivqreg`, `sp.panel` | `const` | `Intercept` |
+| `sp.panel` terms from `C(g)` / `I(x**2)` | `g[2]`, `I[x ** 2]` | `C(g)[T.2]`, `I(x ** 2)` (as `sp.regress` / `sp.feols`) |
+| order of IV coefficients (`sp.iv`, `sp.ivreg`, `sp.liml`, `sp.jive`, `sp.ivqreg`, `sp.feols` IV) | Intercept, exogenous, endogenous | Intercept, endogenous, exogenous (R `fixest`) |
+| `sp.regtable` of models with `Intercept` and `_cons` / `const` | one row per spelling | one `Intercept` row |
+| `tvalues` after `vce="cr2"` / `"cr3"` / `"jackknife"` / `"conley"` / two-way clustering | the starting fit's t | `params / std_errors` |
+
+**Old labels.** `result.params["_cons"]`, `["const"]`, `["year[82]"]` and
+`["I[exper ** 2]"]` still return the coefficient through 1.49, with a
+`DeprecationWarning` that names the new label. The same holds for
+`std_errors`, `tvalues` and `pvalues`, by `[]`, `.loc`, `.get` and `in`.
+Covariance matrices (`vcov()`), `conf_int()`, `tidy()` and derived Series
+(`result.params + 0`, `.copy()`) carry the new labels only. Replace the old
+labels before 1.50.
+
+**IV order.** Read IV coefficients by name (`result.params["educ"]`), not
+by position. `data_info["iv"]` (the stored structural design) keeps the
+estimation layout `[exog | endog]` with its own `var_names`.
+
+**Not renamed yet.** Multi-equation models (`sp.zip`, `sp.zinb`,
+`sp.hurdle`, `sp.heckman`, `sp.heckprobit`, `sp.biprobit`, `sp.ivprobit`,
+`sp.ivtobit`, `sp.betareg`, `sp.sqreg`), the frontier family and the fixed
+part of `sp.mixed` keep `_cons` / `const` for now; `sp.regtable` already
+shows their constant on the `Intercept` row.
+
+**⚠️ t statistics.** After a variance that replaces the fitted one (CR2,
+CR3, jackknife, Conley, two-way clustering in `sp.regress`, `sp.ivreg`,
+`sp.feols`, `sp.feglm`, `sp.ppmlhdfe`), `tvalues` used to be the starting
+fit's while `std_errors`, `pvalues` and the intervals were the new ones.
+Tables that print t statistics change; standard errors and p-values do not.
+
+---
+
 ## 1.46.7 → 1.47.0: ⚠️ collinear IV columns, date regressors, Heckman N, zero weights
 
 | Call | Before | Now |

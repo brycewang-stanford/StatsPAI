@@ -319,7 +319,7 @@ class TestIVRegression:
         )
         result = model.fit()
 
-        assert list(result.params.index) == ["x_exog", "x_endog"]
+        assert list(result.params.index) == ["x_endog", "x_exog"]
         assert "Intercept" not in result.params.index
 
         new_data = endogenous_data[["x_exog", "x_endog"]].head(10)

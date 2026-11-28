@@ -59,7 +59,7 @@ def test_xtnbreg_fe_is_the_conditional_hhg_model():
     result = sp.xtnbreg("y ~ x", data=df, entity="id", model="fe")
     assert result.model_info["panel_model"] == "fixed_effects"
     assert result.model_info["stata_equivalent"] == "xtnbreg, fe"
-    assert list(result.params.index) == ["x", "_cons"]
+    assert list(result.params.index) == ["x", "Intercept"]
 
 
 def test_xtnbreg_allows_formula_panel_part_without_entity_argument():

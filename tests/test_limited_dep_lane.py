@@ -80,7 +80,7 @@ class TestTobitFullVector:
     def test_params_is_full_vector(self, tobit_df):
         r = sp.tobit(tobit_df, y="y", x=["x1", "x2"], ll=0)
         # const + x1 + x2 + sigma, not just the headline beta_x1
-        assert list(r.params.index) == ["const", "x1", "x2", "sigma"]
+        assert list(r.params.index) == ["Intercept", "x1", "x2", "sigma"]
         assert len(r.params) == 4
 
     def test_std_errors_and_pvalues_align(self, tobit_df):
@@ -92,7 +92,7 @@ class TestTobitFullVector:
     def test_params_match_detail_table(self, tobit_df):
         r = sp.tobit(tobit_df, y="y", x=["x1", "x2"], ll=0)
         dm = r.detail.set_index("variable")["coefficient"]
-        for name in ["const", "x1", "x2", "sigma"]:
+        for name in ["Intercept", "x1", "x2", "sigma"]:
             assert r.params[name] == pytest.approx(dm[name], rel=1e-12)
 
     def test_headline_estimate_preserved(self, tobit_df):
@@ -104,13 +104,13 @@ class TestTobitFullVector:
     def test_coef_table(self, tobit_df):
         r = sp.tobit(tobit_df, y="y", x=["x1", "x2"], ll=0)
         ct = r.coef_table()
-        assert list(ct.index) == ["const", "x1", "x2", "sigma"]
+        assert list(ct.index) == ["Intercept", "x1", "x2", "sigma"]
         assert {"coefficient", "se", "z", "pvalue"} <= set(ct.columns)
 
     def test_etable_emits_full_table(self, tobit_df):
         r = sp.tobit(tobit_df, y="y", x=["x1", "x2"], ll=0)
         txt = str(sp.etable(r))
-        for name in ["const", "x1", "x2", "sigma"]:
+        for name in ["Intercept", "x1", "x2", "sigma"]:
             assert name in txt
 
 

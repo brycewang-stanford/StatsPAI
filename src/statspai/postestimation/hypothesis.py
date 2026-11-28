@@ -21,7 +21,8 @@ coefficient name as zero.
 from __future__ import annotations
 
 import re
-from typing import Any, List, Literal, Optional, Sequence, Tuple, Union
+import warnings
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -287,6 +288,14 @@ _INTERCEPT_NAMES = ("_cons", "Intercept", "const", "(Intercept)")
 def _params(result: Any) -> pd.Series:
     params = result.params
     if isinstance(params, pd.Series):
+        aliases = getattr(params, "_term_aliases", None)
+        if aliases:
+            # labels retired in 1.48 (``year[82]``, ``_cons``) still name
+            # their coefficient in a hypothesis; a copy would drop them
+            owner = getattr(params, "_term_owner", None)
+            params = params.copy(deep=False)
+            params.attrs["term_aliases"] = dict(aliases)
+            params.attrs["term_owner"] = owner
         omitted = (getattr(result, "model_info", None) or {}).get("omitted")
         if omitted:
             # a shallow copy carries the dropped terms to _resolve_name
@@ -515,9 +524,12 @@ def _shield_names(text: str, params: pd.Series) -> Tuple[str, pd.Series]:
     """
     names = [str(n) for n in params.index]
     tokens = list(names)
+    retired: Dict[str, List[str]] = {}
+    for old, new in (params.attrs.get("term_aliases") or {}).items():
+        retired.setdefault(str(new), []).append(str(old))
     order = sorted(
-        (i for i, n in enumerate(names) if not _SIMPLE_NAME.match(n)),
-        key=lambda i: -len(names[i]),
+        (i for i, n in enumerate(names) if not _SIMPLE_NAME.match(n) or n in retired),
+        key=lambda i: -max(len(s) for s in [names[i], *retired.get(names[i], [])]),
     )
     for i in order:
         # ``I(x**2)`` names the coefficient the design calls ``I(x ** 2)``:
@@ -538,6 +550,26 @@ def _shield_names(text: str, params: pd.Series) -> Tuple[str, pd.Series]:
             text, hits = re.subn(pattern, token, text)
             if hits:
                 tokens[i] = token
+        for spelling in retired.get(names[i], []):
+            pieces = re.findall(r"\w+|[^\w\s]", spelling)
+            pattern = r"\s*".join(re.escape(piece) for piece in pieces)
+            if not pieces or pieces[0][0].isalnum() or pieces[0][0] == "_":
+                pattern = r"(?<![\w.])" + pattern
+            if pieces and (pieces[-1][-1].isalnum() or pieces[-1][-1] == "_"):
+                pattern += r"(?!\w)"
+            text, hits = re.subn(pattern, token, text)
+            if hits:
+                tokens[i] = token
+                from ..core._term_names import REMOVED_IN, RENAMED_IN
+
+                warnings.warn(
+                    f"{params.attrs.get('term_owner') or 'this result'}: the "
+                    f"coefficient label {spelling!r} is {names[i]!r} since "
+                    f"StatsPAI {RENAMED_IN}; the old label keeps working until "
+                    f"{REMOVED_IN} at the earliest. Use {names[i]!r}.",
+                    DeprecationWarning,
+                    stacklevel=4,
+                )
     shielded = pd.Series(np.asarray(params, dtype=float), index=tokens)
     shielded.attrs["display"] = names
     if params.attrs.get("omitted"):

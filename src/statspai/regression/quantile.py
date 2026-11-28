@@ -36,6 +36,7 @@ from .._input_validation import (
 )
 from ..core._call_record import records_call
 from ..core._fitted_series import StoredFitMixin
+from ..core._term_names import INTERCEPT, aliased, attach_term_aliases
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -65,21 +66,29 @@ class QuantileRegressionResult(StoredFitMixin, CausalResult):
     def _coef_table(self) -> pd.DataFrame:
         return self.detail.set_index("variable")
 
+    def _labelled(self, series: pd.Series) -> pd.Series:
+        # ``params["const"]`` keeps answering until the label is retired
+        return aliased(
+            series,
+            getattr(self, "_term_aliases", None),
+            getattr(self, "_term_owner", None),
+        )
+
     @property
     def params(self) -> pd.Series:
-        return self._coef_table()["coefficient"].rename(None)
+        return self._labelled(self._coef_table()["coefficient"].rename(None))
 
     @property
     def std_errors(self) -> pd.Series:
-        return self._coef_table()["se"].rename(None)
+        return self._labelled(self._coef_table()["se"].rename(None))
 
     @property
     def tvalues(self) -> pd.Series:
-        return self._coef_table()["t"].rename(None)
+        return self._labelled(self._coef_table()["t"].rename(None))
 
     @property
     def pvalues(self) -> pd.Series:
-        return self._coef_table()["pvalue"].rename(None)
+        return self._labelled(self._coef_table()["pvalue"].rename(None))
 
     def vcov(self) -> pd.DataFrame:
         names = list(self._coef_table().index)
@@ -332,7 +341,7 @@ def qreg(
         Y = Y * w_obs
         X = X * w_obs[:, None]
     n, k = X.shape
-    var_names = ["const"] + x_names
+    var_names = [INTERCEPT] + x_names
 
     # Solve quantile regression via linear programming
     beta = _qreg_fit(Y, X, quantile)
@@ -431,7 +440,7 @@ def qreg(
     # fitted conditional quantile x'b and y - x'b, on the rows used
     fitted = X_raw @ beta
     out._store_fit(fitted, Y_raw - fitted, df.index, "qreg")
-    return out
+    return attach_term_aliases(out, {"const": INTERCEPT}, "sp.qreg")
 
 
 def sqreg(

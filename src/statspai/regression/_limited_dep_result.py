@@ -28,6 +28,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._fitted_series import StoredFitMixin
+from ..core._term_names import aliased
 from ..core.results import CausalResult
 
 
@@ -70,7 +71,10 @@ class LimitedDepResult(StoredFitMixin, CausalResult):
         s = pd.to_numeric(d[column], errors="coerce").astype(float)
         s.index = list(d.index)
         s.index.name = None
-        return s
+        # a retired label (``params["const"]``) keeps answering for a while
+        return aliased(
+            s, getattr(self, "_term_aliases", None), getattr(self, "_term_owner", None)
+        )
 
     # ------------------------------------------------------------------
     # Full-vector accessors (override the single-estimand base properties)

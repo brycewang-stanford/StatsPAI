@@ -29,6 +29,7 @@ from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ._optim_helpers import robust_convergence
@@ -115,7 +116,7 @@ def fracreg(
         )
     X_data = np.column_stack([np.ones(n), df[x_names].values.astype(float)])
     k = X_data.shape[1]
-    var_names = ["_cons"] + x_names
+    var_names = [INTERCEPT] + x_names
 
     if link == "logit":
 
@@ -215,28 +216,32 @@ def fracreg(
     params = pd.Series(beta, index=var_names)
     std_errors = pd.Series(se, index=var_names)
 
-    return EconometricResults(
-        params=params,
-        std_errors=std_errors,
-        model_info={
-            "alpha": alpha,
-            "model_type": f"Fractional {link.title()} (Papke-Wooldridge)",
-            "link": link,
-            "quasi_ll": qll,
-        },
-        data_info={
-            "n_obs": n,
-            "dep_var": y,
-            "df_resid": n - k,
-            # z / chi2 inference, as Stata's fracreg.
-            "inference": "z",
-            "var_cov": var_cov,
-        },
-        diagnostics={
-            "quasi_log_likelihood": qll,
-            "aic": -2 * qll + 2 * k,
-            "bic": -2 * qll + np.log(n) * k,
-        },
+    return attach_term_aliases(
+        EconometricResults(
+            params=params,
+            std_errors=std_errors,
+            model_info={
+                "alpha": alpha,
+                "model_type": f"Fractional {link.title()} (Papke-Wooldridge)",
+                "link": link,
+                "quasi_ll": qll,
+            },
+            data_info={
+                "n_obs": n,
+                "dep_var": y,
+                "df_resid": n - k,
+                # z / chi2 inference, as Stata's fracreg.
+                "inference": "z",
+                "var_cov": var_cov,
+            },
+            diagnostics={
+                "quasi_log_likelihood": qll,
+                "aic": -2 * qll + 2 * k,
+                "bic": -2 * qll + np.log(n) * k,
+            },
+        ),
+        {"_cons": INTERCEPT},
+        "sp.fracreg",
     )
 
 

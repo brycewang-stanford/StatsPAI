@@ -51,8 +51,9 @@ def test_year_dummies_are_the_two_way_estimator(df):
     twoway = _fit(df, "y ~ treat + x", entity="id", time="year", method="twoway")
     absorbed = sp.feols("y ~ treat + x | id + year", df)
     assert list(dummies.params.index[:2]) == ["treat", "x"]
-    assert [n for n in dummies.params.index if n.startswith("year[")] == [
-        f"year[{y}]" for y in range(2001, 2008)
+    # patsy's labels, as sp.regress / sp.feols report them (1.48)
+    assert [n for n in dummies.params.index if n.startswith("C(year)[")] == [
+        f"C(year)[T.{y}]" for y in range(2001, 2008)
     ]
     for name in ("treat", "x"):
         assert dummies.params[name] == pytest.approx(twoway.params[name], rel=1e-10)
@@ -86,10 +87,10 @@ def test_interactions_and_transforms_equal_hand_built_columns(df):
     pairs = {
         "treat": "treat",
         "treat:x": "tx",
-        "I[x ** 2]": "x2",
-        "reg[0]:x": "r0x",
-        "reg[1]:x": "r1x",
-        "reg[2]:x": "r2x",
+        "I(x ** 2)": "x2",
+        "C(reg)[0]:x": "r0x",
+        "C(reg)[1]:x": "r1x",
+        "C(reg)[2]:x": "r2x",
     }
     assert list(by_formula.params.index) == list(pairs)
     for ours, theirs in pairs.items():

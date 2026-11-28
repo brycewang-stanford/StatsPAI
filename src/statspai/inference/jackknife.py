@@ -1004,7 +1004,8 @@ def _ols_correction_from_cl_codes(
 
 
 def set_cluster_t_inference(base: Any, se: "pd.Series", n_clusters: int) -> int:
-    """p-values and intervals from ``t(G - 1)`` for replaced cluster SEs.
+    """t statistics, p-values and intervals from ``t(G - 1)`` for replaced
+    cluster SEs.
 
     A bias-reduced or multiway cluster variance replaces the standard
     errors of an already fitted result; this gives it the reference
@@ -1017,6 +1018,9 @@ def set_cluster_t_inference(base: Any, se: "pd.Series", n_clusters: int) -> int:
 
     df = max(int(n_clusters) - 1, 1)
     t_stat = base.params / se
+    # the t statistics belong to the new standard errors too; they kept the
+    # replaced fit's through 1.47
+    base.tvalues = t_stat
     base.pvalues = pd.Series(
         2 * _stats.t.sf(np.abs(t_stat), df), index=base.params.index
     )

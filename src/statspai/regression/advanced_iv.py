@@ -38,6 +38,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
@@ -116,7 +117,7 @@ def _omit_collinear_iv(
         )
 
     _, kept, omitted, _ = drop_collinear(
-        _design(cols), ["_cons"] + cols, who, stacklevel=4
+        _design(cols), [INTERCEPT] + cols, who, stacklevel=4
     )
     kept_set = set(kept)
     x_exog = [v for v in x_exog if v in kept_set]
@@ -129,7 +130,7 @@ def _omit_collinear_iv(
         )
     endog_cols = x_exog + list(x_endog)
     _, _, endog_omitted, _ = drop_collinear(
-        _design(endog_cols), ["_cons"] + endog_cols, who, stacklevel=4
+        _design(endog_cols), [INTERCEPT] + endog_cols, who, stacklevel=4
     )
     if endog_omitted:
         raise MethodIncompatibility(
@@ -383,10 +384,12 @@ def liml(
     se = np.sqrt(np.diag(var_cov))
 
     # Variable names
-    var_names = ["_cons"] + x_exog + x_endog if x_exog else ["_cons"] + x_endog
-
-    params = pd.Series(beta, index=var_names)
-    std_errors = pd.Series(se, index=var_names)
+    # Estimated on [1, x_exog, x_endog]; reported as Intercept, endogenous,
+    # exogenous (R fixest's order; Stata lists the constant last).
+    var_names = [INTERCEPT] + list(x_exog) + list(x_endog)
+    order = [INTERCEPT] + list(x_endog) + list(x_exog)
+    params = pd.Series(beta, index=var_names).reindex(order)
+    std_errors = pd.Series(se, index=var_names).reindex(order)
 
     # Diagnostics
     tss = np.sum((Y - Y.mean()) ** 2)
@@ -460,7 +463,7 @@ def liml(
         )
     except Exception:  # pragma: no cover
         pass
-    return _result
+    return attach_term_aliases(_result, {"_cons": INTERCEPT}, "sp.liml")
 
 
 @records_call("jive")
@@ -621,9 +624,12 @@ def jive(
 
     se = np.sqrt(np.abs(np.diag(var_cov)))
 
-    var_names = ["_cons"] + x_exog + x_endog if x_exog else ["_cons"] + x_endog
-    params = pd.Series(beta, index=var_names)
-    std_errors = pd.Series(se, index=var_names)
+    # Estimated on [1, x_exog, x_endog]; reported as Intercept, endogenous,
+    # exogenous (R fixest's order; Stata lists the constant last).
+    var_names = [INTERCEPT] + list(x_exog) + list(x_endog)
+    order = [INTERCEPT] + list(x_endog) + list(x_exog)
+    params = pd.Series(beta, index=var_names).reindex(order)
+    std_errors = pd.Series(se, index=var_names).reindex(order)
 
     # First-stage strength so result.violations() flags weak instruments — JIVE
     # is chosen precisely under weak/many instruments, so the diagnostic belongs
@@ -678,7 +684,7 @@ def jive(
         )
     except Exception:  # pragma: no cover
         pass
-    return _result
+    return attach_term_aliases(_result, {"_cons": INTERCEPT}, "sp.jive")
 
 
 @records_call("lasso_iv")

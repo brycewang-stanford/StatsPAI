@@ -37,10 +37,10 @@ def main() -> None:
     dct = {str(v): (float(coef[i]), float(se[i])) for i, v in enumerate(var_)}
 
     rows: list[ParityRecord] = []
-    for name in ["const", "x"]:
+    for name in ["Intercept", "x"]:
         if name in dct:
             est, sev = dct[name]
-            label = "intercept" if name == "const" else name
+            label = "intercept" if name == "Intercept" else name
             rows.append(ParityRecord(
                 MODULE, "py",
                 statistic=f"beta_{label}",

@@ -981,6 +981,14 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
 
         V, n_negative = psd_adjust(V)
     se, t, pv = _inference(params, V, p, df_t, normal=False)
+    # Reported as Intercept, endogenous, exogenous (R fixest's fit_ order);
+    # ``data_info['iv']``, the diagnostics and the stored effects keep the
+    # estimation layout [exog | endog] and its names.
+    from ..regression.iv import _iv_report_order
+
+    order = _iv_report_order(list(p.rhs), list(p.endog))
+    params, se, t, pv = (s_.iloc[order] for s_ in (params, se, t, pv))
+    V_shown = np.asarray(V)[np.ix_(order, order)]
 
     # First stage of the single endogenous regressor, under the model's
     # variance (first clustering dimension only).
@@ -1057,7 +1065,7 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
         "nobs": N,
         "df_resid": N - max(k, df_k),
         "n_params": k,
-        "var_cov": V,
+        "var_cov": V_shown,
         "residuals": u,
     }
     if "y" in a:

@@ -565,6 +565,12 @@ def conley(
         _reject_weighted(iv_info)
     if iv_info is not None:
         X_struct = np.asarray(iv_info["X"], dtype=float)
+        # the stored design is [exog | endog]; put its columns in the order
+        # of result.params, which labels the covariance built below
+        _iv_names = [str(v) for v in iv_info.get("var_names") or ()]
+        _shown = [str(v) for v in result.params.index]
+        if sorted(_iv_names) == sorted(_shown) and _iv_names != _shown:
+            X_struct = X_struct[:, [_iv_names.index(v) for v in _shown]]
         W_inst = np.asarray(iv_info["W"], dtype=float)
         y_iv = np.asarray(iv_info["y"], dtype=float)
         X = W_inst @ np.linalg.solve(W_inst.T @ W_inst, W_inst.T @ X_struct)

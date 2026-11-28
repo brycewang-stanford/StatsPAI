@@ -220,8 +220,12 @@ def _match_coef_names(
     exact = set(names)
     out: set = set()
     unmatched: List[str] = []
+    from ..core._term_names import INTERCEPT, INTERCEPT_SPELLINGS
+
     for pat in patterns or []:
         pat = str(pat)
+        if pat in INTERCEPT_SPELLINGS and pat not in exact and INTERCEPT in exact:
+            pat = INTERCEPT  # the table reports every constant as Intercept
         if pat in exact:
             out.add(pat)
             continue
@@ -679,7 +683,16 @@ class RegtableResult:
         self.panel_labels = panel_labels
         self.model_labels = model_labels
         self.dep_var_labels = dep_var_labels
-        self.coef_labels = coef_labels or {}
+        from ..core._term_names import INTERCEPT, INTERCEPT_SPELLINGS
+
+        # the table reports every constant as Intercept: a label or an order
+        # entry written for ``_cons`` / ``const`` / ``(Intercept)`` follows it
+        self.coef_labels = {
+            (INTERCEPT if k in INTERCEPT_SPELLINGS else k): v
+            for k, v in (coef_labels or {}).items()
+        }
+        if order:
+            order = [INTERCEPT if v in INTERCEPT_SPELLINGS else v for v in order]
         self.keep = keep
         self.drop = set(drop) if drop else set()
         self.order = order

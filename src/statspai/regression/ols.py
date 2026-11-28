@@ -2529,6 +2529,7 @@ def regress(
         se = ols_conley_vcov(base, data, conley_lat, conley_lon, conley_cutoff)
         base.std_errors = se
         z = base.params / se
+        base.tvalues = z
         base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
         crit = _stats.norm.ppf(0.975)
         base.conf_int_lower = base.params - crit * se

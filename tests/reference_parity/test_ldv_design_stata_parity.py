@@ -41,7 +41,7 @@ CASES: Dict[str, Tuple[str, Optional[float], Dict[str, Any]]] = {
     "two_oim": ("y2", 1.5, {}),
     "two_pw_cluster": ("y2", 1.5, {"weights": "w", "cluster": "g"}),
 }
-TERMS = (("x1", "x1"), ("x2", "x2"), ("const", "_cons"))
+TERMS = (("x1", "x1"), ("x2", "x2"), ("Intercept", "_cons"))
 
 
 @lru_cache(maxsize=None)
@@ -209,7 +209,7 @@ def test_heckman_twostep_default_refuses_robust_and_weights() -> None:
 # qreg: Stata vce(iid) (the default) / vce(robust), and R quantreg se="nid"
 # --------------------------------------------------------------------------
 
-QREG_TERMS = (("x1", "x1"), ("x2", "x2"), ("const", "_cons"))
+QREG_TERMS = (("x1", "x1"), ("x2", "x2"), ("Intercept", "_cons"))
 
 
 def _qreg(q: int, vce: Optional[str]):

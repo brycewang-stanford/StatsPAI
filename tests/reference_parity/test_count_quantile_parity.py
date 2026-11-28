@@ -99,8 +99,8 @@ def test_nbreg_matches_glm_nb(cq_data, r_reference):
         res = sp.nbreg("yc ~ x1 + x2", data=cq_data)
     ref = r_reference["nbreg"]
     se_glm_nb = res.model_info["se_conditional_on_dispersion"]
-    for name in ("_cons", "x1", "x2"):
-        rb = ref[name]
+    for name in ("Intercept", "x1", "x2"):
+        rb = ref["_cons" if name == "Intercept" else name]
         assert float(res.params[name]) == pytest.approx(rb["coef"], rel=1e-5), name
         # glm.nb's SE is the IRLS Fisher information of beta *conditional on*
         # theta. sp.nbreg reports Stata's joint observed-information SE
@@ -109,7 +109,9 @@ def test_nbreg_matches_glm_nb(cq_data, r_reference):
         # given for Poisson.
         assert float(se_glm_nb[name]) == pytest.approx(rb["se"], rel=1e-4), name
     # The two conventions are genuinely different numbers on this design.
-    assert float(res.std_errors["_cons"]) != pytest.approx(ref["_cons"]["se"], rel=1e-4)
+    assert float(res.std_errors["Intercept"]) != pytest.approx(
+        ref["_cons"]["se"], rel=1e-4
+    )
 
 
 def test_nbreg_dispersion_matches_inverse_theta(cq_data, r_reference):
@@ -130,10 +132,10 @@ def test_qreg_coefficients_match_rq(cq_data, r_reference, tau, key):
         res = sp.qreg(cq_data, "yl ~ x1 + x2", quantile=tau)
     coefs = {k: v[0] for k, v in _detail_map(res).items()}
     ref = r_reference[key]
-    for name in ("const", "x1", "x2"):
-        assert coefs[name] == pytest.approx(ref[name]["coef"], rel=1e-4), (
+    for name, key in (("Intercept", "const"), ("x1", "x1"), ("x2", "x2")):
+        assert coefs[name] == pytest.approx(ref[key]["coef"], rel=1e-4), (
             f"qreg tau={tau} {name}: sp={coefs[name]:.6f} "
-            f"vs rq={ref[name]['coef']:.6f}"
+            f"vs rq={ref[key]['coef']:.6f}"
         )
 
 
@@ -144,8 +146,9 @@ def test_tobit_matches_aer(cq_data, r_reference):
     res = sp.tobit(cq_data, y="yt", x=["x1", "x2"], ll=0.0)
     dm = _detail_map(res)
     ref = r_reference["tobit"]
-    for name in ("const", "x1", "x2"):
+    for name in ("Intercept", "x1", "x2"):
         coef, se = dm[name]
+        name = "const" if name == "Intercept" else name  # the reference's key
         assert coef == pytest.approx(ref[name]["coef"], rel=1e-5), name
         # Tobit SEs come from the MLE Hessian, whose last digit depends on the
         # optimiser's stopping point and the linear-algebra backend; the

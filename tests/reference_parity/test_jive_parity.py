@@ -38,7 +38,7 @@ def test_recovers_true_effect_with_many_instruments():
     r = sp.jive(df, "y", x_endog=["x"], z=[f"z{i}" for i in range(30)])
     p = dict(r.params)
     assert p["x"] == pytest.approx(TRUE_BETA, abs=0.1)
-    assert p["_cons"] == pytest.approx(TRUE_CONST, abs=0.1)
+    assert p["Intercept"] == pytest.approx(TRUE_CONST, abs=0.1)
 
 
 def test_recovers_effect_across_seeds():

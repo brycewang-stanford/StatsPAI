@@ -25,6 +25,7 @@ from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov import ml_vcov
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
@@ -263,7 +264,7 @@ def intreg(
     )
     se = se_from_vcov(V)
     beta, sigma = theta[:k], float(np.exp(theta[k]))
-    names = ["const"] + x
+    names = [INTERCEPT] + x
     with np.errstate(divide="ignore", invalid="ignore"):
         z = beta / se[:k]
     pv = 2 * stats.norm.sf(np.abs(z))
@@ -332,4 +333,4 @@ def intreg(
         "formula": formula_text,
         "nobs": n,
     }
-    return res
+    return attach_term_aliases(res, {"const": INTERCEPT}, "sp.intreg")

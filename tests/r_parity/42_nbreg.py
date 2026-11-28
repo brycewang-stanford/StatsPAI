@@ -22,7 +22,7 @@ def main():
     dump_csv(df, MODULE)
     res = sp.nbreg(formula="y ~ x1 + x2", data=df)
     rows = []
-    for nm, label in [("_cons", "intercept"), ("x1", "x1"), ("x2", "x2")]:
+    for nm, label in [("Intercept", "intercept"), ("x1", "x1"), ("x2", "x2")]:
         if nm in res.params.index:
             rows.append(ParityRecord(MODULE, "py",
                 f"beta_{label}",
@@ -35,7 +35,7 @@ def main():
     # (as Stata nbreg). The fit also carries the conditional SEs, which pin
     # glm.nb's convention on the *_condse rows.
     cond = res.model_info["se_conditional_on_dispersion"]
-    for nm, label in [("_cons", "intercept"), ("x1", "x1"), ("x2", "x2")]:
+    for nm, label in [("Intercept", "intercept"), ("x1", "x1"), ("x2", "x2")]:
         rows.append(ParityRecord(MODULE, "py",
             f"beta_{label}_condse",
             estimate=float(res.params[nm]),

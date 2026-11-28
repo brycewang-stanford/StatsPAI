@@ -155,7 +155,8 @@ def test_bracket_names_of_panel_fits_answer_to_the_formula_spelling():
             )
     panel = pd.DataFrame(rows)
     fit = sp.panel(panel, "y ~ np.log(x) + I(x**2)", entity="id", time="t")
-    stored = sp.test(fit, "np.log[x] = 0.5")["statistic"]
+    with pytest.deprecated_call():  # the label sp.panel reported before 1.48
+        stored = sp.test(fit, "np.log[x] = 0.5")["statistic"]
     assert sp.test(fit, "np.log(x) = 0.5")["statistic"] == pytest.approx(stored)
     assert sp.test(fit, "I(x**2) = 0")["df"][0] == 1
 

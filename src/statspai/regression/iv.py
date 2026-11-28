@@ -31,7 +31,7 @@ References
 import re
 import warnings
 import zlib
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -1968,10 +1968,17 @@ class IVRegression(BaseModel):
             results["tss"] = float(np.sum(w * (y_orig - y_wbar) ** 2))
             results["r_squared"] = 1.0 - results["rss"] / results["tss"]
 
-        # Build results object
+        # Build results object. Estimated on [exog | endog]; reported as the
+        # intercept, the endogenous regressors, then the exogenous ones (R
+        # fixest's order; Stata's ivregress also lists the endogenous first).
+        # ``data_info['iv']`` keeps the estimation layout and its own names.
         all_names = self._exog_names + self._endog_names
-        params = pd.Series(results["params"], index=all_names)
-        std_errors = pd.Series(results["std_errors"], index=all_names)
+        order = _iv_report_order(self._exog_names, self._endog_names)
+        params = pd.Series(results["params"], index=all_names).iloc[order]
+        std_errors = pd.Series(results["std_errors"], index=all_names).iloc[order]
+        _V = results.get("var_cov")
+        if _V is not None and np.ndim(_V) == 2 and np.shape(_V)[0] == len(order):
+            results["var_cov"] = np.asarray(_V)[np.ix_(order, order)]
 
         method_label = _METHOD_LABELS.get(method, method.upper())
         method_desc = _METHOD_DESCRIPTIONS.get(method, method)
@@ -3115,6 +3122,16 @@ def _formula_term_name(term: str) -> str:
         return term.strip()
 
 
+def _iv_report_order(
+    exog_names: Sequence[str], endog_names: Sequence[str]
+) -> List[int]:
+    """Positions in ``[exog | endog]`` of Intercept, endogenous, exogenous."""
+    n_ex = len(exog_names)
+    const = [j for j, nm in enumerate(exog_names) if str(nm) in ("Intercept", "const")]
+    rest = [j for j in range(n_ex) if j not in const]
+    return const + list(range(n_ex, n_ex + len(endog_names))) + rest
+
+
 def _restore_term_names(result: Any, shown: Optional[Dict[str, str]]) -> None:
     """Report formula terms under the names ``sp.regress`` gives them.
 
@@ -3783,7 +3800,7 @@ def ivreg(
         from statspai.inference.iv_wild import iv_cr_vcov
 
         cr = iv_cr_vcov(base, data, cluster, kind=kind)
-        se = cr["std_errors"]
+        se = cr["std_errors"].reindex(base.params.index)
         base.std_errors = se
         # t(G - 1), the reference the one-way cluster variance of this
         # function already uses (ivregress, small); normal through 1.36.0.
@@ -3821,9 +3838,10 @@ def ivreg(
         from statspai.inference.iv_wild import iv_conley_vcov
 
         cv = iv_conley_vcov(base, data, conley_lat, conley_lon, conley_cutoff)
-        se = cv["std_errors"]
+        se = cv["std_errors"].reindex(base.params.index)
         base.std_errors = se
         z = base.params / se
+        base.tvalues = z
         base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
         crit = _stats.norm.ppf(0.975)
         base.conf_int_lower = base.params - crit * se
@@ -3859,9 +3877,10 @@ def ivreg(
         tw = iv_twoway_vcov(base, data, c1, c2)
         from scipy import stats as _stats
 
-        se = tw["std_errors"]
+        se = tw["std_errors"].reindex(base.params.index)
         base.std_errors = se
         z = base.params / se
+        base.tvalues = z
         base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
         crit = _stats.norm.ppf(0.975)
         base.conf_int_lower = base.params - crit * se

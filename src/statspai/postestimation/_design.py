@@ -214,7 +214,19 @@ class _FormulaDesign:
         def _canon(c: str) -> str:
             return "Intercept" if c in _INTERCEPT_TOKENS else c
 
-        if [_canon(c) for c in di.column_names] != [_canon(str(n)) for n in names]:
+        built = [_canon(c) for c in di.column_names]
+        wanted = [_canon(str(n)) for n in names]
+        # An IV fit reports Intercept, endogenous, exogenous while patsy
+        # builds the structural equation in formula order: same columns, put
+        # in the model's order by build().
+        self._order: Optional[List[int]] = None
+        if (
+            built != wanted
+            and sorted(built) == sorted(wanted)
+            and len(set(built)) == len(built)
+        ):
+            self._order = [built.index(c) for c in wanted]
+        elif built != wanted:
             raise MethodIncompatibility(
                 "margins: rebuilding the formula on this data gives design "
                 f"columns {list(di.column_names)}, but the model has "
@@ -254,7 +266,8 @@ class _FormulaDesign:
             _coerce_string_extension_dtypes(frame, self.design_info),
             NA_action="raise",
         )
-        return np.asarray(X, dtype=float)
+        X = np.asarray(X, dtype=float)
+        return X if self._order is None else X[:, self._order]
 
     def derivative(self, frame: pd.DataFrame, var: str, eps: float) -> np.ndarray:
         """Central difference of the whole design in the raw variable."""

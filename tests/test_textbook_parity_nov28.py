@@ -341,7 +341,7 @@ def test_first_difference_constant_is_ols_on_the_differences():
     res = sp.panel(df, "y ~ x", entity="id", time="t", method="fd", constant=True)
     d = df.groupby("id")[["y", "x"]].diff().dropna()
     ref = sp.regress("y ~ x", d)
-    assert list(res.params.index) == ["const", "x"]
+    assert list(res.params.index) == ["Intercept", "x"]
     np.testing.assert_allclose(res.params.to_numpy(), ref.params.to_numpy())
     np.testing.assert_allclose(res.std_errors.to_numpy(), ref.std_errors.to_numpy())
     with pytest.raises(MethodIncompatibility, match="method='fd' only"):

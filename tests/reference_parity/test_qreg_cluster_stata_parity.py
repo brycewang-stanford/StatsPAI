@@ -31,7 +31,7 @@ with warnings.catch_warnings():
 from statspai.exceptions import MethodIncompatibility
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
-_TERMS = {"x1": "x1", "x2": "x2", "cons": "const"}
+_TERMS = {"x1": "x1", "x2": "x2", "cons": "Intercept"}
 
 
 def _load():
@@ -93,7 +93,7 @@ def test_clustering_changes_the_variance(data):
     ratio = se["cl"] / se["het"]
     # The shared cluster shock loads on the intercept and on x2; a guard that
     # the scores really are summed within clusters.
-    assert ratio["const"] > 1.15 and ratio["x2"] > 1.15
+    assert ratio["Intercept"] > 1.15 and ratio["x2"] > 1.15
 
 
 @pytest.mark.parametrize("vce", ["cluster g", "cluster(g)", "CLUSTER g"])

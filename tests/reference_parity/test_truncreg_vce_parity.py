@@ -48,7 +48,7 @@ pytestmark = pytest.mark.skipif(
 RTOL = 2e-6
 ATOL_CORR = 5e-6
 # Stata's coefficient order; StatsPAI reports ln_sigma where Stata reports sigma.
-ORDER = ["x1", "x2", "_cons", "ln_sigma"]
+ORDER = ["x1", "x2", "Intercept", "ln_sigma"]
 
 
 def _stata() -> dict:

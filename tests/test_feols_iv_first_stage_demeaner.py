@@ -92,13 +92,15 @@ def test_first_stage_matches_the_old_numba_refit(fml, vcov, seed):
     model = pf.feols(fml, data=df, vcov=vcov, **extra)
     n_fe = fml.split("|")[1].count("+") + 1 if fml.count("|") == 2 else 0
     tol = dict(rtol=1e-7, atol=0) if n_fe > 1 else dict(rtol=0, atol=0)
+    # by name: sp.feols lists the endogenous regressors first (1.48)
+    names = [str(c) for c in model._coefnames]
     np.testing.assert_allclose(
-        out.params.to_numpy(), np.asarray(model._beta_hat), **tol
+        out.params[names].to_numpy(), np.asarray(model._beta_hat), **tol
     )
     if "Multiway VCOV negative eigenvalues" not in out.diagnostics:
         # (sp.feols repairs an indefinite two-way covariance; pyfixest not)
         np.testing.assert_allclose(
-            out.std_errors.to_numpy(), np.sqrt(np.diag(_vcov(model))), **tol
+            out.std_errors[names].to_numpy(), np.sqrt(np.diag(_vcov(model))), **tol
         )
 
     # Old first stage: pyfixest's default demeaner, refitted.

@@ -22,6 +22,7 @@ from scipy.optimize import minimize
 from .._aliases import accepts_aliases, accepts_formula_first
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ._optim_helpers import robust_convergence
@@ -156,7 +157,7 @@ def truncreg(
     y_data = df[y].values.astype(float)
     X_data = np.column_stack([np.ones(n), df[x_names].values.astype(float)])
     k = X_data.shape[1]
-    var_names = ["_cons"] + x_names
+    var_names = [INTERCEPT] + x_names
 
     def obs_loglik(theta: np.ndarray) -> np.ndarray:
         """Per-observation log-likelihood at (beta, ln sigma); complex-safe."""
@@ -214,35 +215,39 @@ def truncreg(
 
     ll_val = float(-neg_log_lik(theta_hat))
 
-    return EconometricResults(
-        params=params,
-        std_errors=std_errors,
-        model_info={
-            "alpha": alpha,
-            "model_type": "Truncated Regression",
-            "lower_limit": ll,
-            "upper_limit": ul,
-            "sigma": sigma_hat,
-            "converged": converged,
-            "gradient_norm": grad_norm,
-            "newton_steps": newton_steps,
-            "robust": robust,
-            "cluster": cluster,
-            "n_truncated": n_truncated,
-        },
-        data_info={
-            "n_obs": n,
-            "dep_var": y,
-            "df_resid": n - k - 1,
-            # z / chi2 inference, as Stata's truncreg; covariance of
-            # (beta, ln_sigma) in params order for sp.test / sp.lincom.
-            "inference": "z",
-            "var_cov": var_cov,
-        },
-        diagnostics={
-            "log_likelihood": ll_val,
-            "sigma": sigma_hat,
-            "aic": -2 * ll_val + 2 * k_total,
-            "bic": -2 * ll_val + np.log(n) * k_total,
-        },
+    return attach_term_aliases(
+        EconometricResults(
+            params=params,
+            std_errors=std_errors,
+            model_info={
+                "alpha": alpha,
+                "model_type": "Truncated Regression",
+                "lower_limit": ll,
+                "upper_limit": ul,
+                "sigma": sigma_hat,
+                "converged": converged,
+                "gradient_norm": grad_norm,
+                "newton_steps": newton_steps,
+                "robust": robust,
+                "cluster": cluster,
+                "n_truncated": n_truncated,
+            },
+            data_info={
+                "n_obs": n,
+                "dep_var": y,
+                "df_resid": n - k - 1,
+                # z / chi2 inference, as Stata's truncreg; covariance of
+                # (beta, ln_sigma) in params order for sp.test / sp.lincom.
+                "inference": "z",
+                "var_cov": var_cov,
+            },
+            diagnostics={
+                "log_likelihood": ll_val,
+                "sigma": sigma_hat,
+                "aic": -2 * ll_val + 2 * k_total,
+                "bic": -2 * ll_val + np.log(n) * k_total,
+            },
+        ),
+        {"_cons": INTERCEPT},
+        "sp.truncreg",
     )

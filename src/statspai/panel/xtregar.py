@@ -34,6 +34,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._collinear import independent_columns
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..core.utils import refuse_label_columns
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
@@ -454,9 +455,9 @@ def xtregar(
     The fixed-effects constant is the intercept of the within regression on
     the transformed data divided by ``1 - rho``, as Stata reports it. Its
     standard error is divided by the same factor; Stata leaves the standard
-    error on the transformed scale, so its ``_cons`` standard error is
-    ``1 - rho`` times this one. The slopes and their standard errors are
-    Stata's.
+    error on the transformed scale, so the standard error of its ``_cons``
+    (our ``Intercept``) is ``1 - rho`` times this one. The slopes and their
+    standard errors are Stata's.
 
     The random-effects Wald statistic is Stata's; Stata labels it
     ``chi2(p + 1)`` (``e(df_m)`` counts the constant) although it tests the
@@ -577,7 +578,7 @@ def xtregar(
             names = [names[j] for j in kept]
     else:
         kept, omitted = independent_columns(
-            np.column_stack([np.ones(lay.n), X]), ["_cons"] + names
+            np.column_stack([np.ones(lay.n), X]), [INTERCEPT] + names
         )
         if omitted:
             raise MethodIncompatibility(
@@ -605,7 +606,7 @@ def xtregar(
         rho_info = _estimate_rho(yd, Xd, lay, kind, k, twostep)
     rho = float(rho_info["rho"])
     fit = _fe(lay, yv, X, rho, names) if method == "fe" else _re(lay, yv, X, rho)
-    out_names = names + ["_cons"]
+    out_names = names + [INTERCEPT]
     se = np.sqrt(np.diag(fit["V"]))
     info: Dict[str, Any] = {
         "model_type": (
@@ -672,9 +673,13 @@ def xtregar(
     }
     if method == "fe":
         data_info["df_resid"] = fit["df_resid"]
-    return EconometricResults(
-        params=pd.Series(fit["coef"], index=out_names),
-        std_errors=pd.Series(se, index=out_names),
-        model_info=info,
-        data_info=data_info,
+    return attach_term_aliases(
+        EconometricResults(
+            params=pd.Series(fit["coef"], index=out_names),
+            std_errors=pd.Series(se, index=out_names),
+            model_info=info,
+            data_info=data_info,
+        ),
+        {"_cons": INTERCEPT},
+        "sp.xtregar",
     )

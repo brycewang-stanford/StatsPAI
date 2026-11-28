@@ -65,6 +65,7 @@ from scipy import optimize, stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._label_guard import refuses_label_columns
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from .quantile import _qreg_fit
 
@@ -192,7 +193,7 @@ def ivqreg(
 
     if add_constant:
         X = np.column_stack([np.ones(n), X])
-        exog_names_with_const = ["const"] + exog_list
+        exog_names_with_const = [INTERCEPT] + exog_list
     else:
         exog_names_with_const = list(exog_list)
 
@@ -286,6 +287,13 @@ def ivqreg(
         )
         zstat = params / np.where(ses > 0, ses, np.nan)
         pvals = 2 * stats.norm.sf(np.abs(zstat))
+        # reported as Intercept, endogenous, exogenous (the IV family's order)
+        order = [nm for nm in names if nm == INTERCEPT] + [
+            nm for nm in names if nm != INTERCEPT
+        ]
+        pos = [names.index(nm) for nm in order]
+        names = order
+        params, ses, zstat, pvals = params[pos], ses[pos], zstat[pos], pvals[pos]
 
         params_s = pd.Series(params, index=names)
         se_s = pd.Series(ses, index=names)
@@ -322,12 +330,16 @@ def ivqreg(
         }
 
         model_info["alpha"] = alpha
-        return EconometricResults(
-            params=params_s,
-            std_errors=se_s,
-            model_info=model_info,
-            data_info=data_info,
-            diagnostics=diagnostics,
+        return attach_term_aliases(
+            EconometricResults(
+                params=params_s,
+                std_errors=se_s,
+                model_info=model_info,
+                data_info=data_info,
+                diagnostics=diagnostics,
+            ),
+            {"const": INTERCEPT},
+            "sp.ivqreg",
         )
 
     # Multi-τ: return tidy DataFrame

@@ -22,6 +22,7 @@ from scipy import optimize, special, stats
 from .._aliases import accepts_aliases
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..core.utils import parse_formula
@@ -38,6 +39,14 @@ from ..output._lineage import records_provenance
 # ---------------------------------------------------------------------------
 
 _COUNT_ALTERNATIVES = ["sp.poisson", "sp.nbreg", "sp.ppmlhdfe", "sp.xtnbreg"]
+
+
+def _with_old_intercept(result: EconometricResults, owner: str) -> EconometricResults:
+    """``result`` with ``params["_cons"]`` still answering (deprecated).
+
+    The count models called their constant ``_cons`` before 1.48.
+    """
+    return attach_term_aliases(result, {"_cons": INTERCEPT}, owner)
 
 
 def _require_count_dataframe(data: Any, context: str) -> pd.DataFrame:
@@ -240,7 +249,7 @@ def _patsy_count_design(
 ) -> Tuple[np.ndarray, np.ndarray, List[str], str, List[str], pd.DataFrame]:
     """Design for ``C()`` / ``I()`` / interaction formulas via patsy.
 
-    The intercept keeps the count models' ``_cons`` name; rows patsy drops
+    The intercept is ``Intercept``, as in every regression; rows patsy drops
     for missing values are dropped from the returned ``data`` too, so
     offset / exposure / cluster columns stay aligned.
     """
@@ -251,9 +260,7 @@ def _patsy_count_design(
     if not add_constant and "-1" not in rhs.replace(" ", ""):
         rhs = rhs + " - 1"
     y_df, X_df = create_design_matrices(f"{lhs.strip()} ~ {rhs}", data)
-    var_names = _DesignNames(
-        "_cons" if c == "Intercept" else str(c) for c in X_df.columns
-    )
+    var_names = _DesignNames(str(c) for c in X_df.columns)
     var_names.design_info = getattr(X_df, "design_info", None)
     # the formula patsy expanded, for the written-order collinearity scan
     var_names.formula = f"{lhs.strip()} ~ {rhs}"
@@ -345,12 +352,12 @@ def _parse_formula_or_xy(
         X_arr_parts = [data[v].values.astype(np.float64) for v in X_cols]
         if has_constant and add_constant:
             X_arr_parts = [np.ones(len(data))] + X_arr_parts
-            var_names = ["_cons"] + X_cols
+            var_names = [INTERCEPT] + X_cols
         else:
             var_names = list(X_cols)
         X_arr = np.column_stack(X_arr_parts) if X_arr_parts else np.ones((len(data), 1))
         if not X_arr_parts:
-            var_names = ["_cons"]
+            var_names = [INTERCEPT]
         return y_arr, X_arr, var_names, dep_var, fe_vars, data
     elif y is not None and x is not None and data is not None:
         data = _require_count_dataframe(data, "count regression")
@@ -365,12 +372,12 @@ def _parse_formula_or_xy(
         X_arr_parts = [data[v].values.astype(np.float64) for v in X_cols]
         if add_constant:
             X_arr_parts = [np.ones(len(data))] + X_arr_parts
-            var_names = ["_cons"] + X_cols
+            var_names = [INTERCEPT] + X_cols
         else:
             var_names = list(X_cols)
         X_arr = np.column_stack(X_arr_parts) if X_arr_parts else np.ones((len(data), 1))
         if not X_arr_parts:
-            var_names = ["_cons"]
+            var_names = [INTERCEPT]
         return y_arr, X_arr, var_names, dep_var, [], data
     else:
         raise MethodIncompatibility(
@@ -1521,7 +1528,7 @@ def poisson(
     >>> df = pd.DataFrame({'num_awards': num_awards, 'math': math, 'prog': prog})
     >>> res = sp.poisson("num_awards ~ math + prog", data=df)
     >>> list(res.params.index)
-    ['_cons', 'math', 'prog']
+    ['Intercept', 'math', 'prog']
     >>> res_irr = sp.poisson("num_awards ~ math + prog", data=df,
     ...                      robust="robust", irr=True)
     >>> bool(res_irr.params['math'] > 0)
@@ -1756,12 +1763,15 @@ def poisson(
     }
 
     model_info["alpha"] = alpha
-    return EconometricResults(
-        params=params_series,
-        std_errors=se_series,
-        model_info=model_info,
-        data_info=data_info,
-        diagnostics=diagnostics,
+    return _with_old_intercept(
+        EconometricResults(
+            params=params_series,
+            std_errors=se_series,
+            model_info=model_info,
+            data_info=data_info,
+            diagnostics=diagnostics,
+        ),
+        "sp.poisson",
     )
 
 
@@ -2146,12 +2156,15 @@ def nbreg(
         diagnostics["Fixed-effect levels"] = fe_level_counts
 
     model_info["alpha"] = alpha
-    return EconometricResults(
-        params=params_series,
-        std_errors=se_series,
-        model_info=model_info,
-        data_info=data_info,
-        diagnostics=diagnostics,
+    return _with_old_intercept(
+        EconometricResults(
+            params=params_series,
+            std_errors=se_series,
+            model_info=model_info,
+            data_info=data_info,
+            diagnostics=diagnostics,
+        ),
+        "sp.nbreg",
     )
 
 
@@ -2555,7 +2568,7 @@ def _xtnbreg_hhg(
             X_cols.append((df[time] == lv).to_numpy(dtype=float))
             var_names.append(f"{time}={lv}")
     X_cols.append(np.ones(len(df)))
-    var_names.append("_cons")
+    var_names.append(INTERCEPT)
     X = np.column_stack(X_cols)
     off = np.zeros(len(df))
     if offset is not None:
@@ -2662,12 +2675,15 @@ def _xtnbreg_hhg(
             fit.n_dropped_groups
         )
     model_info["alpha"] = alpha
-    return EconometricResults(
-        params=pd.Series(params_arr, index=names),
-        std_errors=pd.Series(ses_arr, index=names),
-        model_info=model_info,
-        data_info=data_info,
-        diagnostics=diagnostics,
+    return _with_old_intercept(
+        EconometricResults(
+            params=pd.Series(params_arr, index=names),
+            std_errors=pd.Series(ses_arr, index=names),
+            model_info=model_info,
+            data_info=data_info,
+            diagnostics=diagnostics,
+        ),
+        "sp.xtnbreg",
     )
 
 
@@ -2813,7 +2829,7 @@ def _ppmlhdfe_design(
     else:
         fe_names = []
     fe_indices_list = [pd.factorize(data[fv].values)[0] for fv in fe_names]
-    if fe_indices_list and var_names[0] == "_cons":
+    if fe_indices_list and var_names[0] == INTERCEPT:
         X = X[:, 1:]
         var_names = var_names[1:]
     return y_arr, X, list(var_names), fe_indices_list, data
@@ -3010,6 +3026,7 @@ def _ppmlhdfe_cr(
     )
     z = base.params / se
     base.std_errors = se
+    base.tvalues = z
     base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
     crit = _stats.norm.ppf(1 - alpha / 2)
     base.conf_int_lower = base.params - crit * se
@@ -3120,6 +3137,7 @@ def _ppmlhdfe_conley(
     )
     z = base.params / se
     base.std_errors = se
+    base.tvalues = z
     base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
     crit = _stats.norm.ppf(1 - alpha / 2)
     base.conf_int_lower = base.params - crit * se
@@ -3485,7 +3503,7 @@ def ppmlhdfe(
         fe_indices_list.append(codes)
 
     # If we have FE, drop the constant from X (absorbed by FE)
-    if fe_indices_list and var_names[0] == "_cons":
+    if fe_indices_list and var_names[0] == INTERCEPT:
         X = X[:, 1:]
         var_names = var_names[1:]
         k = X.shape[1]
@@ -3717,10 +3735,13 @@ def ppmlhdfe(
         diagnostics["N clusters"] = n_cluster
 
     model_info["alpha"] = alpha
-    return EconometricResults(
-        params=params_series,
-        std_errors=se_series,
-        model_info=model_info,
-        data_info=data_info,
-        diagnostics=diagnostics,
+    return _with_old_intercept(
+        EconometricResults(
+            params=params_series,
+            std_errors=se_series,
+            model_info=model_info,
+            data_info=data_info,
+            diagnostics=diagnostics,
+        ),
+        "sp.ppmlhdfe",
     )

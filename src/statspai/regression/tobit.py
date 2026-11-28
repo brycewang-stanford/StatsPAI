@@ -27,6 +27,7 @@ from scipy import optimize, special, stats
 from .._aliases import accepts_aliases, accepts_formula_first
 from .._input_validation import MissingPolicy, checks_input, missing_named_columns
 from ..core._call_record import records_call
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -345,7 +346,7 @@ def tobit(
     se_beta = se_full[:k]
     se_sigma = se_full[k] * sigma  # delta method for exp transform
 
-    var_names = ["const"] + x
+    var_names = [INTERCEPT] + x
     z_stats = beta / se_beta
     pvals = 2 * stats.norm.sf(np.abs(z_stats))
     z_crit = stats.norm.ppf(1 - alpha / 2)
@@ -430,7 +431,7 @@ def tobit(
         }
         # Unweighted per-observation log-likelihood (sp.vuong).
         fit._llobs = np.real(obs_loglik(theta_hat))
-    return fit
+    return attach_term_aliases(fit, {"const": INTERCEPT}, "sp.tobit")
 
 
 def _tobit_scls(
@@ -510,7 +511,7 @@ def _tobit_scls(
     se = np.sqrt(np.diag(V))
     beta = b.copy()
     beta[0] += ll
-    var_names = ["const"] + x
+    var_names = [INTERCEPT] + x
     z_stats = beta / se
     pvals = 2 * stats.norm.sf(np.abs(z_stats))
     z_crit = stats.norm.ppf(1 - alpha / 2)
@@ -553,7 +554,7 @@ def _tobit_scls(
     )
     xb_hat = X @ beta
     fit._store_fit(xb_hat, Y - xb_hat, df.index, "tobit")
-    return fit
+    return attach_term_aliases(fit, {"const": INTERCEPT}, "sp.tobit")
 
 
 CausalResult._CITATIONS["tobit_scls"] = (

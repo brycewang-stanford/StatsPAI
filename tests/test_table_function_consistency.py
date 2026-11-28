@@ -75,12 +75,12 @@ def test_limited_dependent_results_are_tabulated_term_by_term():
     fit = _quiet(sp.tobit, df, y="y", x=["x1"], ll=0)
     table = _quiet(sp.regtable, fit).to_dataframe()
     labels = [i for i in table.index if i]
-    assert labels[:3] == ["const", "x1", "sigma"]
+    assert labels[:3] == ["Intercept", "x1", "sigma"]
     assert "beta_x1" not in table.index
     se_row = table.iloc[list(table.index).index("sigma") + 1, 0]
     assert se_row == f"({float(fit.std_errors['sigma']):.3f})"
     etable = _quiet(sp.etable, fit)
-    assert list(etable.index) == ["const", "x1", "sigma"]
+    assert list(etable.index) == ["Intercept", "x1", "sigma"]
     coef = table.loc["x1"].iloc[0]
     assert etable.loc["x1", "(1)"].startswith(coef)
 

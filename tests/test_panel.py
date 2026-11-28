@@ -142,7 +142,7 @@ class TestPooledOLS:
 
         assert isinstance(result, EconometricResults)
         assert len(result.params) == 3  # const + x1 + x2
-        assert list(result.params.index) == ["const", "x1", "x2"]
+        assert list(result.params.index) == ["Intercept", "x1", "x2"]
         # alpha_i is drawn independently of x1/x2, so pooled OLS is still
         # consistent for the slopes (wider band than FE for the extra noise).
         assert abs(result.params["x1"] - 2.0) < 0.5
@@ -185,11 +185,11 @@ class TestBetween:
         )
 
         assert isinstance(result, EconometricResults)
-        assert list(result.params.index) == ["const", "x1", "x2"]
+        assert list(result.params.index) == ["Intercept", "x1", "x2"]
         # const estimates E[alpha_i] = 5 from the 50 entity means
         assert abs(result.params["const"] - 5.0) < 1.0
         # slopes stay finite and within a generous plausible range
-        for v in ["const", "x1", "x2"]:
+        for v in ["Intercept", "x1", "x2"]:
             assert np.isfinite(float(result.params[v]))
             se = float(result.std_errors[v])
             assert np.isfinite(se) and se > 0.0
@@ -197,7 +197,7 @@ class TestBetween:
         assert abs(result.params["x2"]) < 10.0
         # CI brackets each estimate
         ci = result.conf_int()
-        for v in ["const", "x1", "x2"]:
+        for v in ["Intercept", "x1", "x2"]:
             lo, hi = float(ci.loc[v].iloc[0]), float(ci.loc[v].iloc[1])
             assert lo < float(result.params[v]) < hi
 

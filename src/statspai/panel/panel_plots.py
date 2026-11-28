@@ -12,7 +12,7 @@ Functions
 - ``plot_compare``          Side-by-side coefficient comparison across methods
 """
 
-from typing import Optional, List, Dict, Any, Tuple, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -697,7 +697,9 @@ def plot_hausman(
 
     # Filter to shared variables
     shared_vars = [
-        v for v in fe_r.params.index if v in re_r.params.index and v != "const"
+        v
+        for v in fe_r.params.index
+        if v in re_r.params.index and v not in ("const", "Intercept")
     ]
 
     fig, ax_out = plot_compare(

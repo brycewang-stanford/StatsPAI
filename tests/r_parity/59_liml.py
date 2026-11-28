@@ -27,7 +27,7 @@ def main():
     dump_csv(df, MODULE)
     res = sp.liml(data=df, y="y", x_endog=["x"], x_exog=["w"], z=["z1", "z2"])
     rows = []
-    for nm, lab in [("x", "x"), ("w", "w"), ("_cons", "intercept")]:
+    for nm, lab in [("x", "x"), ("w", "w"), ("Intercept", "intercept")]:
         if nm in res.params.index:
             rows.append(ParityRecord(MODULE, "py", f"beta_{lab}",
                 estimate=float(res.params[nm]),

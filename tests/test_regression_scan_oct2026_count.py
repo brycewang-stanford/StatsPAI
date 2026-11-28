@@ -161,7 +161,7 @@ class TestPoisson:
         df = _count_data().assign(c=2.0)
         with pytest.warns(UserWarning, match="c omitted because of collinearity"):
             res = sp.poisson("y ~ x1 + c", df)
-        assert list(res.params.index) == ["_cons", "x1"]
+        assert list(res.params.index) == ["Intercept", "x1"]
 
     def test_nonconvergence_is_announced(self):
         with pytest.warns(Warning, match="did not converge in 1 iter"):

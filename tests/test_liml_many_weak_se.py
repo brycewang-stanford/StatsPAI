@@ -133,7 +133,7 @@ def test_bekker_part_is_invariant_to_the_leverage():
     Vf = hhn_vcov(
         DF["y"].to_numpy(),
         X,
-        r.params.to_numpy(),
+        r.params[["Intercept", *EXOG, "d"]].to_numpy(),
         Qf,
         lambda A: Qf @ (Qf.T @ A),
         leverage=np.full(n, tau_f),

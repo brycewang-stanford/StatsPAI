@@ -1389,6 +1389,7 @@ def _feols_bias_reduced(
     base.std_errors = se
     if kind == "conley":
         z = base.params / se
+        base.tvalues = z
         base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
         crit = _stats.norm.ppf(0.975)
         base.conf_int_lower = base.params - crit * se
@@ -1557,6 +1558,7 @@ def _feglm_bias_reduced(
 
     z = base.params / se
     base.std_errors = se
+    base.tvalues = z
     base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
     crit = _stats.norm.ppf(0.975)
     base.conf_int_lower = base.params - crit * se
@@ -1827,6 +1829,7 @@ def _feglm_conley(
 
     z = base.params / se
     base.std_errors = se
+    base.tvalues = z
     base.pvalues = pd.Series(2 * _stats.norm.sf(np.abs(z)), index=base.params.index)
     crit = _stats.norm.ppf(0.975)
     base.conf_int_lower = base.params - crit * se
@@ -2365,6 +2368,7 @@ def feols(
 
     n_negative = _adjust_multiway_vcov(fit, vcov)
     out = _pyfixest_to_econometric_results(fit)
+    _iv_report_layout(fit, out)
     _note_cluster_sizes(out, data, vcov)
     _note_weights(out, data, vcov, weights)
     _note_multiway_adjustment(out, vcov, n_negative)
@@ -2380,6 +2384,45 @@ def feols(
         weights=weights,
     )
     return out
+
+
+def _iv_report_layout(fit: Any, out: Any) -> None:
+    """Order an IV fit as the native engine and ``sp.iv`` report it:
+    Intercept, endogenous, exogenous (R fixest's order)."""
+    from ._pyfixest_compat import pf_get
+
+    if not pf_get(fit, "_is_iv", False):
+        return
+    names = [str(c) for c in out.params.index]
+    try:
+        instruments = {str(c) for c in fit._coefnames_z}
+    except AttributeError:
+        return
+    endog = [c for c in names if c not in instruments]
+    exog = [c for c in names if c in instruments]
+    if not endog:
+        return
+    from ..regression.iv import _iv_report_order
+
+    layout = exog + endog
+    pos = [names.index(layout[j]) for j in _iv_report_order(exog, endog)]
+    if pos == list(range(len(names))):
+        return
+    state = out.__dict__
+    for attr in (
+        "params",
+        "std_errors",
+        "tvalues",
+        "pvalues",
+        "conf_int_lower",
+        "conf_int_upper",
+    ):
+        value = state.get(attr)
+        if isinstance(value, pd.Series) and len(value) == len(names):
+            state[attr] = value.iloc[pos]
+    V = (out.data_info or {}).get("var_cov")
+    if V is not None and np.shape(V) == (len(names), len(names)):
+        out.data_info["var_cov"] = np.asarray(V)[np.ix_(pos, pos)]
 
 
 def _note_iv_diagnostics(fit: Any, out: Any) -> None:

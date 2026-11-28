@@ -4,6 +4,52 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+One set of coefficient labels for the regression family (items C1 to C3 of
+the Wooldridge / Mixtape replay report). No estimate or standard error
+changes by name; the t statistics after replaced cluster variances do (see
+the correctness fix). Old labels keep working until 1.50 with a
+`DeprecationWarning`.
+
+### Changed
+
+- **The constant is `Intercept` in every single-equation regression**, as in
+  `sp.regress`, `sp.glm` and `sp.feols`. It was `_cons` in `sp.poisson`,
+  `sp.nbreg`, `sp.ppmlhdfe`, `sp.xtnbreg`, `sp.truncreg`, `sp.fracreg`,
+  `sp.liml`, `sp.jive`, `sp.xtregar`, `sp.xtivreg`, `sp.xttobit` and
+  `sp.xtintreg`, and `const` in `sp.qreg`, `sp.tobit`, `sp.intreg`,
+  `sp.ivqreg` and `sp.panel`. `result.params["_cons"]` (or `["const"]`)
+  still returns the constant, with a `DeprecationWarning`, through 1.49.
+  The ratio `sp.glm(..., family="poisson").std_errors /
+  sp.poisson(...).std_errors` no longer gives NaN on the constant
+  (Wooldridge example 17.3). Multi-equation models (`sp.zip`, `sp.hurdle`,
+  `sp.heckman`, `sp.heckprobit`, `sp.biprobit`, `sp.betareg`, `sp.sqreg`),
+  the frontier family and `sp.mixed` keep their labels for now.
+- **IV coefficients are ordered Intercept, endogenous, exogenous** in
+  `sp.iv` (every `method=`), `sp.ivreg`, `sp.liml`, `sp.jive`, `sp.ivqreg`
+  and `sp.feols` IV, as R `fixest` orders them (Stata's `ivregress` also
+  lists the endogenous regressors first). The endogenous regressors came
+  last. Every coefficient, standard error, covariance and test is the same
+  by name. Code that reads coefficients by position needs the new order.
+- **`sp.panel` reports patsy's labels**: `C(year)[T.82]` and `I(exper **
+  2)`, the names `sp.regress` and `sp.feols` give the same formula. They
+  were `year[82]` and `I[exper ** 2]`. The old labels still answer on
+  `params` with a `DeprecationWarning`.
+- **`sp.regtable` puts every constant on one row.** A model whose constant
+  is `_cons`, `const` or `(Intercept)` (for instance `sp.mixed`) shares the
+  `Intercept` row, and `drop=["_cons"]`, `order=` and `coef_labels=`
+  written for any of those spellings apply to it.
+
+### Fixed
+
+- **⚠️ correctness fix: `tvalues` after a replaced variance.** `sp.regress`,
+  `sp.ivreg`, `sp.feols`, `sp.feglm` / `sp.fepois` and `sp.ppmlhdfe` with
+  `vce="cr2"`, `"cr3"`, `"jackknife"` or `"conley"`, and `sp.regress` /
+  `sp.ivreg` with two-way clustering, kept the t statistics of the fit
+  they started from, while `std_errors`, `pvalues` and the intervals were
+  the new ones. On a 30-cluster example the CR2
+  t statistic was off by 0.10 and the two-way one by 2.8. `tvalues` is
+  now `params / std_errors` on these paths too.
+
 ## [1.47.0] — 2026-11-28
 
 Fixes from a replay of Wooldridge's *Introductory Econometrics* (7e) and the

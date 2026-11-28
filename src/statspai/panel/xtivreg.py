@@ -35,6 +35,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._xtivreg_extras import fd_pairs as _fd_pairs
@@ -424,8 +425,8 @@ def xtivreg(
     Zn = en + xs  # Stata orders the endogenous regressors first
     Z = np.column_stack([df[v].to_numpy(dtype=float) for v in Zn] + [np.ones(N)])
     X = np.column_stack([df[v].to_numpy(dtype=float) for v in xs + iv] + [np.ones(N)])
-    names = Zn + ["_cons"]
-    x_names = xs + iv + ["_cons"]
+    names = Zn + [INTERCEPT]
+    x_names = xs + iv + [INTERCEPT]
     if n < 2:
         raise DataInsufficient("xtivreg: needs at least two panels.")
     ybar, Zbar, Xbar = (_gmean(a, codes, n) for a in (yv, Z, X))
@@ -637,7 +638,7 @@ def xtivreg(
             g_names = (
                 [v + "_d" for v in xs + iv]
                 + [v + "_m" for v in xs + iv]
-                + ["_cons_m", "_cons"]
+                + ["_cons_m", INTERCEPT]
             )
         else:
             Xg = Xs
@@ -743,4 +744,4 @@ def xtivreg(
             "p": dict(zip(names, pvals)),
         },
     )
-    return res
+    return attach_term_aliases(res, {"_cons": INTERCEPT}, "sp.xtivreg")
