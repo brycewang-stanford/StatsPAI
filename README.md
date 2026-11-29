@@ -61,6 +61,13 @@ It is meant to be a practical replacement path for new Python-first work:
   and [`Paper-WorkFlow`](https://github.com/brycewang-stanford/Paper-WorkFlow)
   can work alongside StatsPAI and an agent as the methods, journal, manuscript,
   and reproducibility skill layer.
+- Textbook companion:
+  [`awesome-econometric-books-with-code`](https://github.com/brycewang-stanford/awesome-econometric-books-with-code)
+  lists econometrics textbooks that come with Python, R or Stata code. For
+  twelve of them so far (Wooldridge, *The Mixtape*, *Mostly Harmless
+  Econometrics*, Stock & Watson and Hansen among them) it also has a StatsPAI
+  version, compared with Stata 18 number by number, with the differences
+  listed.
 
 StatsPAI is not a promise that every Stata/R command is bit-for-bit identical.
 The API is broad, and the numerical evidence behind it is uneven: some

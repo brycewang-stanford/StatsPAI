@@ -41,6 +41,8 @@ StatsPAI 面向那些原本需要在 Stata、R 和 Python 之间来回切换的�
   [`Awesome-Journal-Skills`](https://github.com/brycewang-stanford/Awesome-Journal-Skills)
   和 [`Paper-WorkFlow`](https://github.com/brycewang-stanford/Paper-WorkFlow)
   可以和 StatsPAI 以及 agent 一起使用，作为方法选择、期刊要求、论文流程和可复现检查的技能层。
+- 教材配套：[`awesome-econometric-books-with-code`](https://github.com/brycewang-stanford/awesome-econometric-books-with-code)
+  收录配有 Python、R 或 Stata 代码的计量经济学教材，目前为其中 12 本（包括 Wooldridge、*The Mixtape*、*Mostly Harmless Econometrics*、Stock & Watson、Hansen）提供 StatsPAI 版，与 Stata 18 逐个数字核对，并列出差异。
 
 这不是说每个 Stata/R 命令都已经逐字节复现。API 覆盖面很广，但背后的数值证据并不均匀：有的估计器在同一份数据上与 R/Stata 逐一对照过，有的只用已知真值的模拟验证过，还有很多目前只承诺接口稳定、没有数值对齐声明。每个函数都带有 `validation_status` 标明属于哪种情况（certified / validated / api_stable）：certified / validated 两档有数值证据，api_stable 只表示接口稳定。论文要用某个数字之前，请先看[验证状态](#验证状态哪些核验过哪些还没有)。
 
