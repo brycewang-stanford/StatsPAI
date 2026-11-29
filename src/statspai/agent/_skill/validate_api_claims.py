@@ -56,6 +56,9 @@ import textwrap
 import types
 from typing import Any
 
+import numpy as np
+import pandas as pd
+
 import statspai as sp
 
 SKILL_DIR = pathlib.Path(__file__).parent
@@ -325,7 +328,8 @@ def _forwarded_keyword_problems(name: str, node: ast.Call, params: Any) -> list[
     further sources are used, in order: the function's agent schema (which
     lists the forwarded arguments of a dispatcher); for ``sp.route``,
     ``sp.power`` and ``sp.decompose`` the family / design / method named by
-    the first argument, whose questions or worker signature define the
+    the first argument (for ``sp.preflight`` the second), whose questions or
+    worker signature define the
     keywords (and, for ``route``, the legal answers); and a declared
     forwarding target. A
     keyword none of them knows is reported: it may be accepted at run
@@ -368,6 +372,13 @@ def _forwarded_keyword_problems(name: str, node: ast.Call, params: Any) -> list[
         if wrapper is None:
             return [f"names an unknown design {first!r}"]
         accepted |= set(inspect.signature(wrapper).parameters)
+    if name == "preflight" and len(node.args) > 1:
+        # The keywords are those of the method being pre-flighted.
+        method = _literal(node.args[1])
+        if isinstance(method, str):
+            if not callable(getattr(sp, method, None)):
+                return [f"names an unknown method {method!r}"]
+            accepted |= set(inspect.signature(getattr(sp, method)).parameters)
     if name == "decompose" and isinstance(first, str):
         # The dispatcher's table says which function a method name reaches.
         from statspai.decomposition import dispatcher as _decomp
@@ -687,6 +698,149 @@ def check_attributes(failures: list[str]) -> None:
         _record(failures, False, "modern methods", f"{type(exc).__name__}: {exc}")
 
 
+# --------------------------------------------------------------------- traps
+#: One behavioural check per row marked "†" in references/common-mistakes.md.
+#: A check returns True while the trap still behaves as the row says. When the
+#: library fixes one, the gate fails so that the row gets removed, which keeps
+#: the skill from warning about things that work.
+def _trap_data() -> Any:
+    rng = np.random.default_rng(0)
+    n = 600
+    g = rng.integers(0, 4, n)
+    z = rng.normal(size=n)
+    d = (z + 0.5 * g + rng.normal(size=n) > 0.7).astype(int)
+    return pd.DataFrame(
+        {
+            "y": 2.0 * d + 1.5 * g + rng.normal(size=n),
+            "d": d,
+            "z": z,
+            "g": g,
+            "x": rng.normal(size=n),
+        }
+    )
+
+
+def _raises(thunk: Any, exc: Any, needle: str) -> bool:
+    try:
+        thunk()
+    except exc as err:
+        return needle in str(err)
+    return False
+
+
+def _trap_regress_bar() -> bool:
+    fit = sp.regress("y ~ d | g", _trap_data())
+    return any("|" in str(name) for name in fit.params.index)
+
+
+def _trap_ivreg_bar() -> bool:
+    df = _trap_data()
+    out = []
+    for fn in (sp.ivreg, sp.iv):
+        with_fe = fn("y ~ (d ~ z) + x | g", data=df).params
+        without = fn("y ~ (d ~ z) + x", data=df).params
+        out.append(
+            list(with_fe.index) == list(without.index)
+            and bool(np.allclose(with_fe.values, without.values))
+        )
+    return all(out)
+
+
+def _trap_regression_result_attrs() -> bool:
+    fit = sp.regress("y ~ d", _trap_data())
+    return (
+        not hasattr(fit, "estimate")
+        and not hasattr(fit, "ci")
+        and hasattr(fit, "params")
+        and hasattr(fit, "conf_int")
+    )
+
+
+def _trap_causal_result_attrs() -> bool:
+    res = sp.g_computation(_trap_data(), y="y", treat="d", covariates=["x"])
+    return not hasattr(res, "point_estimate") and list(res.conf_int().index) == [
+        res.estimand
+    ]
+
+
+def _trap_cate_plot_forest() -> bool:
+    cf = sp.causal_forest(
+        "y ~ d | x + z", data=_trap_data(), n_estimators=40, random_state=0
+    )
+    return _raises(lambda: sp.cate_plot(cf), AttributeError, "model_info") and (
+        len(cf.effect(_trap_data()[["x", "z"]])) == 600
+    )
+
+
+def _trap_mr_returns_dict() -> bool:
+    rng = np.random.default_rng(1)
+    bx, by = rng.uniform(0.1, 0.3, 20), rng.normal(0.1, 0.05, 20)
+    se = np.full(20, 0.05)
+    return all(
+        isinstance(fn(bx, by, se, se), dict)
+        for fn in (sp.mr_ivw, sp.mr_egger, sp.mr_median)
+    )
+
+
+def _trap_modules_not_callable() -> bool:
+    return all(
+        _raises(lambda m=m: m(_trap_data()), TypeError, "not callable")
+        for m in (sp.gformula, sp.bounds)
+    )
+
+
+def _trap_power_wrapper() -> bool:
+    return _raises(
+        lambda: sp.power_did(
+            n=100,
+            effect_size=0.2,
+            n_periods=4,
+            n_treated_periods=2,
+            power_target=0.8,
+        ),
+        TypeError,
+        "power_target",
+    )
+
+
+_TRAPS = {
+    "regress drops into a nonsense term on `|`": _trap_regress_bar,
+    "ivreg / iv ignore `| fe`": _trap_ivreg_bar,
+    "regression results have no .estimate / .ci": _trap_regression_result_attrs,
+    "CausalResult has no .point_estimate": _trap_causal_result_attrs,
+    "cate_plot rejects a causal forest": _trap_cate_plot_forest,
+    "mr_* return dicts": _trap_mr_returns_dict,
+    "gformula / bounds are modules": _trap_modules_not_callable,
+    "power_* wrappers do not solve for n": _trap_power_wrapper,
+}
+
+
+def check_traps(failures: list[str]) -> None:
+    print("\n== 3b. TRAPS: rows marked † in common-mistakes.md still behave so ==")
+    import warnings
+
+    for label, trap in _TRAPS.items():
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                ok, detail = bool(trap()), "behaviour changed: update the row"
+        except Exception as exc:  # noqa: BLE001 - reported, not swallowed
+            ok, detail = False, f"{type(exc).__name__}: {str(exc)[:160]}"
+        _record(failures, ok, label, "" if ok else detail)
+
+    def fe_iv() -> bool:
+        fit = sp.feols("y ~ x | g | d ~ z", _trap_data())
+        return "First-stage F (d)" in fit.diagnostics
+
+    # The replacement the skill recommends has to keep working.
+    try:
+        ok = fe_iv()
+    except Exception as exc:  # noqa: BLE001 - reported, not swallowed
+        ok = False
+        print(f"      {type(exc).__name__}: {exc}")
+    _record(failures, ok, "feols fits FE-IV and reports the first-stage F", "")
+
+
 # ------------------------------------------------------------------ execution
 def _worker_panel() -> dict:
     """Staggered worker-year panel with the columns the econ pipeline names."""
@@ -842,6 +996,8 @@ RUN_PLAN = {
     "pipeline-epi.md": _ehr_cohort,
     "pipeline-ml-causal.md": _uplift_experiment,
     "export.md": _worker_panel,
+    "one-call-workflows.md": _worker_panel,
+    "other-methods.md": None,
 }
 _OUTPUT_DIRS = ("tables", "figures", "artifacts", "replication")
 
@@ -977,6 +1133,7 @@ def main() -> int:
         check_call_keywords(failures)
         if not args.quick:
             check_attributes(failures)
+            check_traps(failures)
     if args.run or args.run_only:
         check_execution(failures, only=args.run_only)
 

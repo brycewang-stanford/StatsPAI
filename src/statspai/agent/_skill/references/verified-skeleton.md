@@ -25,7 +25,7 @@ plan = q.identify(); print(plan.summary())
 cs = sp.callaway_santanna(df, y="wage", g="first_treat_year", t="year", i="worker_id", x=["age","edu"])
 fig, ax = sp.enhanced_event_study_plot(cs, shade_pre=True); fig.savefig("figures/fig2a.png", dpi=300)
 
-# §4 Main table — mix sp.regress (no FE) + sp.feols (HDFE, needs statspai[fixest]) in ONE regtable
+# §4 Main table — mix sp.regress (no FE) + sp.feols (absorbs `| fe`) in ONE regtable
 M1 = sp.regress("wage ~ training", df, cluster="firm_id")
 M2 = sp.feols("wage ~ training + age + edu + tenure | industry + year", df, vcov={"CRV1":"firm_id"})
 rt = sp.regtable(M1, M2, template="aer", coef_labels={"training":"Job training"},

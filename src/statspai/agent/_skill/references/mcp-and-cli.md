@@ -9,7 +9,7 @@
 | Surface | Start | Discover | Run |
 | --- | --- | --- | --- |
 | Python | `import statspai as sp` | `sp.search_functions("...")`, `sp.describe_function(name)`, `sp.function_schema(name)`, `sp.route(family, ...)` | `sp.<name>(df, ...)` → result object |
-| MCP (Claude Code / Desktop, Cursor) | `statspai mcp config --client claude-code` (prints the `claude mcp add` line) | tools `search_functions` → `describe_function` → `route_estimator`; resources `statspai://function/{name}`, `statspai://guide/{family}` | `tools/call` on a listed tool, or `call_function(function=..., arguments={...})` for any of the 1,200+ |
+| MCP (Claude Code / Desktop, Cursor) | `statspai mcp config --client claude-code` (prints the `claude mcp add` line) | tools `search_functions` → `describe_function` → `route_estimator`; resources `statspai://function/{name}`, `statspai://guide/{family}` | `tools/call` on a listed tool, or `call_function(function=..., arguments={...})` for any registered function |
 | Shell | `pip install statspai` | `statspai search ...`, `statspai describe <name>`, `statspai route <family> --answer k=v` | `statspai run <name> --data f.csv --arg k=v`, `statspai did --data f.csv --y ... --treat ...` |
 
 The MCP server lists the hand-curated tools by default (`--profile curated`,

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import runpy
+import subprocess
 import sys
 from pathlib import Path
 
@@ -111,6 +112,18 @@ def test_bundled_gate_full_passes(capsys):
     assert not failures, out[-3000:]
 
 
+def test_documented_traps_still_behave_as_written(capsys):
+    """A warning about something the library has since fixed is a wrong claim."""
+    ns = _gate()
+    failures: list = []
+    ns["check_traps"](failures)
+    out, _ = capsys.readouterr()
+    assert not failures, out[-3000:]
+    table = (REFERENCES / "common-mistakes.md").read_text(encoding="utf-8")
+    marked = [ln for ln in table.splitlines() if ln.startswith("| † ")]
+    assert len(marked) == len(ns["_TRAPS"]), "one check per row marked †"
+
+
 _BAD_BLOCKS = {
     "unknown keyword": (
         "```python\nr = sp.callaway_santanna(df, y='y', g='g', t='t', i='i', clustr='s')\n```",
@@ -139,6 +152,10 @@ _BAD_BLOCKS = {
     "route, answer the guide does not offer": (
         "```python\nsp.route('did', design='staggered', covariates='some')\n```",
         "the guide offers ['none', 'yes']",
+    ),
+    "preflight, keyword of another method": (
+        "```python\nsp.preflight(df, 'regress', cohort='g')\n```",
+        "passes ['cohort']",
     ),
     "power, argument of another design": (
         "```python\nsp.power('did', n=100, effect_size=0.2, icc=0.1)\n```",
@@ -216,8 +233,18 @@ def test_references_cover_the_original_playbook():
     body = text[text.index("\n---\n", 4) + 5 :]
     headings = {ln[3:].strip() for ln in body.splitlines() if ln.startswith("## ")}
     packaged = "\n".join(p.read_text(encoding="utf-8") for p in REFERENCES.glob("*.md"))
-    missing = [h for h in headings if f"## {h}" not in packaged]
-    assert not missing, missing
+    missing = sorted(h for h in headings if f"## {h}" not in packaged)
+    assert missing == sorted(_RETIRED_SECTIONS), missing
+
+
+#: Sections of the archived playbook removed from the packaged skill on purpose.
+#: "Why for Agents" was product copy. The SkillOpt loop described how to edit
+#: the skill itself; the loop an agent needs is in SKILL.md and its acceptance
+#: gates are in operating-loop.md.
+_RETIRED_SECTIONS = (
+    "SkillOpt-derived operating loop (read before the playbook)",
+    "Why for Agents",
+)
 
 
 def test_kwargs_calls_in_the_shipped_skill_are_all_verified(capsys):
@@ -322,6 +349,8 @@ def test_run_plan_covers_the_pipeline_files_and_caps_no_run():
         "pipeline-epi.md",
         "pipeline-ml-causal.md",
         "export.md",
+        "one-call-workflows.md",
+        "other-methods.md",
     } <= plan
     no_run = [
         (f.name, start)
@@ -348,17 +377,47 @@ def test_verified_skeleton_runs_end_to_end():
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
-    "name",
-    ["pipeline-econ.md", "pipeline-epi.md", "pipeline-ml-causal.md", "export.md"],
+    "name, blocks",
+    [
+        ("pipeline-econ.md", 5),
+        ("pipeline-epi.md", 5),
+        ("pipeline-ml-causal.md", 5),
+        ("export.md", 5),
+        ("one-call-workflows.md", 4),
+        ("other-methods.md", 8),
+    ],
 )
-def test_pipeline_file_runs_end_to_end(name):
+def test_pipeline_file_runs_end_to_end(name, blocks):
     """Minutes each; ``pytest -m slow tests/test_skill_package.py``."""
     pytest.importorskip("docx")
     pytest.importorskip("pyfixest")
     ns = _gate()
     report = ns["run_file"](REFERENCES / name)
     assert report["errors"] == [], "\n".join(report["errors"])
-    assert report["ran"] >= 5
+    assert report["ran"] >= blocks
+
+
+def test_feols_claim_holds_without_pyfixest():
+    """SKILL.md says the ``| fe`` estimators run on the native engine."""
+    code = (
+        "import sys\n"
+        "sys.modules['pyfixest'] = None\n"
+        "import numpy as np, pandas as pd, statspai as sp\n"
+        "rng = np.random.default_rng(0)\n"
+        "df = pd.DataFrame({'g': rng.integers(0, 5, 300), 'z': rng.normal(size=300),"
+        " 'x': rng.normal(size=300)})\n"
+        "df['d'] = (df.z + rng.normal(size=300) > 0).astype(int)\n"
+        "df['y'] = df.d + df.g + rng.normal(size=300)\n"
+        "df['c'] = rng.poisson(2, 300)\n"
+        "sp.feols('y ~ x | g', df)\n"
+        "sp.feols('y ~ x | g | d ~ z', df)\n"
+        "sp.fepois('c ~ x | g', df)\n"
+        "sp.feglm('d ~ x | g', df, family='logit')\n"
+    )
+    run = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8"
+    )
+    assert run.returncode == 0, run.stderr[-3000:]
 
 
 # ------------------------------------------------------------- skill status

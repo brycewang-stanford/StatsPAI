@@ -1,4 +1,4 @@
-# Modern estimators and inference (1.29 – 1.32 era)
+# Modern estimators and inference
 
 > Reference file of the `statspai-analysis` skill. Read the section you need; `validate_api_claims.py` checks it against the installed StatsPAI: every `sp.*` name resolves, every `sp.*(...)` call in a code block binds to the real signature (for a function that takes `**kwargs`, to its agent schema or forwarding target), and the result attributes on the gate's smoke-fit list exist.
 
@@ -90,7 +90,9 @@ sp.weakrobust(df, y="y", endog="d", instruments=["z"], exog=["w"])  # AR / K / C
 ```
 
 `sp.iv_diag` is the default IV report. It covers everything the "first-stage
-F before the 2SLS coefficient" hard rule asks for in one call.
+F before the 2SLS coefficient" hard rule asks for in one call. With fixed
+effects pass `absorb=["unit", "year"]`, and fit the model itself with
+`sp.feols("y ~ w | unit + year | d ~ z", df)`. `sp.ivreg` ignores `| fe`.
 
 ## Heterogeneity with forests (GRF family)
 

@@ -82,6 +82,8 @@ written is not "ready".
 
 | The request mentions | Go to |
 | --- | --- |
+| a whole DID study, a pre-flight, a Stata / R script, a reviewer audit | `one-call-workflows.md` |
+| decomposition, forecasting, experiments, survey, survival, Bayes | `other-methods.md` |
 | a full paper, Table 1 through robustness | `pipeline-econ.md` |
 | target trial, g-formula, TMLE, survival | `pipeline-epi.md` |
 | CATE, policy learning, causal forest | `pipeline-ml-causal.md` |

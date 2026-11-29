@@ -50,6 +50,27 @@ the correctness fix). Old labels keep working until 1.50 with a
   t statistic was off by 0.10 and the two-way one by 2.8. `tvalues` is
   now `params / std_errors` on these paths too.
 
+### Agent skill (`statspai-analysis`)
+
+The packaged skill is smaller to load, covers more of the library and no
+longer warns about things that work. No library code changed.
+
+- `SKILL.md` is about 40% shorter and starts with a table that sends
+  each request to one reference file.
+- Corrected advice that had gone stale: `sp.feols` / `fepois` / `feglm` need
+  no `pyfixest`; IV with fixed effects is `sp.feols("y ~ x | fe | d ~ z")`
+  and `sp.iv_diag(absorb=...)`, not hand-built dummy columns; `cluster=` on
+  `sp.feols`, `sp.twoway_cluster` / `sp.conley` on its results,
+  `covariates=` on `sp.callaway_santanna` and `cutoff=` on the RD functions
+  are accepted.
+- Two new reference files: `one-call-workflows.md` (`sp.did_workflow`,
+  `sp.preflight`, `sp.from_stata` / `sp.from_r` / `sp.stata`, `sp.audit`)
+  and `other-methods.md` (decomposition, forecasting, experiments, survey,
+  survival, Bayesian). Both are executed by `statspai skill validate --run`.
+- The traps table keeps only what an error message does not already explain.
+  Rows marked † are re-tested by the validator, which fails when the library
+  behaviour changes.
+
 ## [1.47.0] — 2026-11-28
 
 Fixes from a replay of Wooldridge's *Introductory Econometrics* (7e) and the

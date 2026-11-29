@@ -1,5 +1,10 @@
 # The AER-style empirical pipeline, step by step (default mode)
 
+**Long file. Read one step, not all of it:** `grep -n '^## Step' pipeline-econ.md`
+gives the line of each step; read from there to the next. For a staggered DID,
+start with `sp.did_workflow` in `one-call-workflows.md`, then come here for the
+tables and figures.
+
 > Reference file of the `statspai-analysis` skill. Read the section you need; `validate_api_claims.py` checks it against the installed StatsPAI: every `sp.*` name resolves, every `sp.*(...)` call in a code block binds to the real signature (for a function that takes `**kwargs`, to its agent schema or forwarding target), and the result attributes on the gate's smoke-fit list exist.
 
 ## Step −1 — Pre-Analysis Plan (pre-data; AEA RCT Registry style)
@@ -307,11 +312,10 @@ AER convention: **the identification figure precedes the regression table**. The
 Pre-period coefficients ≈ 0 (with the −1 reference period normalized to zero) is the visual evidence for parallel trends. Pair the **figure** with a **numerical** pre-trends test so reviewers don't have to eyeball it.
 
 ```python
-# --- The event-study FIGURE comes from a Callaway–Sant'Anna (or sun_abraham)
-#     result, NOT from sp.event_study(). The figure plotters
-#     (enhanced_event_study_plot / cs.plot() / ggdid / group_time_plot) consume a
-#     CS/SA result; feeding them sp.event_study() output raises KeyError('att').
-#     Use `x=` for covariates (NOT `covariates=` — that kwarg does not exist on CS).
+# --- Take the event-study FIGURE from a Callaway–Sant'Anna (or sun_abraham)
+#     result. sp.event_study() is a TWFE event study: enhanced_event_study_plot
+#     will draw it without complaint, and under staggered timing with
+#     heterogeneous effects the figure is then contaminated.
 cs = sp.callaway_santanna(df, y="wage", g="first_treat_year",
                           t="year", i="worker_id",
                           x=["age", "edu"])
@@ -359,6 +363,16 @@ fig, ax, _binned = sp.binscatter(df, y="training", x="Z1",   # binscatter → 3-
                                  controls=["age", "edu"],
                                  n_bins=20, ci=True)
 fig.savefig("figures/fig_first_stage.png", dpi=300)
+
+# With fixed effects use sp.feols (three-part formula: controls | FE | endog ~ IV).
+# sp.ivreg and sp.iv silently ignore a `| fe` part.
+iv_fe = sp.feols("wage ~ age + edu | industry + year | training ~ Z1 + Z2",
+                 df, vcov={"CRV1": "firm_id"})
+iv_fe.diagnostics["First-stage F (training)"]
+# The full reporting bundle (effective F, KP rk, tF, AR set) with the same FE:
+diag = sp.iv_diag(df, y="wage", endog="training", instruments=["Z1", "Z2"],
+                  exog=["age", "edu"], absorb=["industry", "year"], cluster="firm_id")
+print(diag.summary())
 ```
 
 ### 3.3 RD: McCrary density + canonical RD plot + binscatter
@@ -435,7 +449,8 @@ This is the densest section of an applied paper. A modern AER §4 typically cont
 > - **No FE** → `sp.regress("y ~ x1 + x2", df, cluster="firm_id")`
 > - **High-dim FE** → `sp.feols("y ~ x1 + x2 | fe1 + fe2", df, vcov={"CRV1":"firm_id"})`
 > - **Two-way cluster** → `sp.feols(..., vcov={"CRV1":"firm_id+year"})`
-> - **2SLS / IV** → `sp.ivreg("y ~ (x ~ z) + controls", df, cluster=...)`
+> - **2SLS / IV, no FE** → `sp.ivreg("y ~ (x ~ z) + controls", df, cluster=...)`
+> - **2SLS / IV with FE** → `sp.feols("y ~ controls | fe | x ~ z", df, vcov={"CRV1": ...})`
 > - **DID / event-study** → `sp.callaway_santanna(...)` / `sp.sun_abraham(...)`
 >
 > **Never** write `sp.regress("y ~ x | firm_id")` — `sp.regress` does not parse `|` and silently treats `x | firm_id` as a single variable name. Use `sp.feols` for any formula containing `|`.
@@ -589,12 +604,17 @@ open("tables/table2d_horizons.tex", "w").write(rt.to_latex())
 ### 4.5 Pattern E — IV reporting triplet (first-stage / reduced-form / 2SLS)
 The textbook AER IV table presents the **first stage**, the **reduced form**, and the **2SLS** in three columns so the reader can verify Wald-ratio = RF / FS.
 
-> **Trap:** `sp.ivreg` does **not** absorb `| fe` and does **not** parse `C(fe)` — it **silently drops** a `| industry + year` term (identical β̂ with or without it), so a 2SLS column written that way would not control for the FE the first-stage/reduced-form columns absorb. Keep the IV triplet on the **same low-dim control set** in all three columns; to control for fixed effects in a 2SLS, pre-build dummy columns in pandas and add them explicitly, or partial the FE out first.
+> **Trap:** `sp.ivreg` (and `sp.iv`) **silently drop** a `| industry + year`
+> part: identical coefficients with or without it, no warning. A 2SLS column
+> written that way does not control for the fixed effects the other two columns
+> absorb. Use `sp.feols` for all three.
 
 ```python
-fs = sp.feols("training ~ Z1 + age + edu", df, vcov={"CRV1":"firm_id"})   # 1st stage
-rf = sp.feols("wage     ~ Z1 + age + edu", df, vcov={"CRV1":"firm_id"})   # reduced form
-iv = sp.ivreg("wage ~ (training ~ Z1) + age + edu", df, cluster="firm_id")  # 2SLS (same controls)
+FE = "industry + year"
+V = {"CRV1": "firm_id"}
+fs = sp.feols(f"training ~ Z1 + age + edu | {FE}", df, vcov=V)        # 1st stage
+rf = sp.feols(f"wage     ~ Z1 + age + edu | {FE}", df, vcov=V)        # reduced form
+iv = sp.feols(f"wage ~ age + edu | {FE} | training ~ Z1", df, vcov=V) # 2SLS (same controls + FE)
 
 rt = sp.regtable(fs, rf, iv,
                  template="aer",
@@ -818,12 +838,12 @@ sp.spec_curve(df, y="wage", x="training",
 Cluster-level choice is itself a robustness check — show the result is not driven by an over-narrow cluster.
 
 ```python
-# For statsmodels-backed sp.regress / sp.ivreg results:
+# Post-estimation helpers take a regress / ivreg / feols result:
 sp.twoway_cluster(M3, df, cluster1="firm_id", cluster2="year")     # two-way clustering
 sp.conley(M3, df, lat="lat", lon="lon",
           dist_cutoff=100, kernel="uniform")                        # spatial HAC (Conley 1999)
 
-# For pyfixest-backed sp.feols results, set 2-way cluster directly in `vcov`:
+# With sp.feols you can also request the two-way cluster at fit time:
 sp.feols("wage ~ training + age + edu | firm_id + year", df,
          vcov={"CRV1": "firm_id+year"})                              # 2-way: firm × year
 ```
@@ -923,11 +943,8 @@ rob = {
                                         df, vcov={"CRV1": "firm_id"}),
     "(6) 2-way cluster":       sp.feols("wage ~ training + age + edu + tenure | industry + year",
                                         df, vcov={"CRV1": "firm_id+year"}),  # 2-way: firm × year
-    # sp.conley needs a STATSMODELS-backed result (sp.regress/sp.ivreg) — it raises
-    # KeyError on a pyfixest feols result. Re-fit the spec via sp.regress for this row.
-    "(7) Conley spatial SE":   sp.conley(sp.regress("wage ~ training + age + edu + tenure",
-                                                    df, cluster="firm_id"),
-                                         df, lat="lat", lon="lon", dist_cutoff=100),
+    "(7) Conley spatial SE":   sp.conley(baseline, df, lat="lat", lon="lon",
+                                         dist_cutoff=100),
     "(8) Log outcome":         sp.feols("log_wage ~ training + age + edu + tenure | industry + year",
                                         df, vcov={"CRV1": "firm_id"}),
     "(9) IHS outcome":         sp.feols("ihs_wage ~ training + age + edu + tenure | industry + year",

@@ -7,12 +7,14 @@
 ### Classical
 
 **Choose by FE structure:**
-- **No FE / single low-cardinality FE** → `sp.regress` (statsmodels OLS wrapper)
-- **High-dim FE absorption (`y ~ x | fe1 + fe2`)** → `sp.feols` (pyfixest backend, AER workhorse)
-- **Two-way panel (entity × time)** → `sp.panel(...)` (linearmodels backend, standard panel diagnostics)
+- **No FE / single low-cardinality FE** → `sp.regress` (OLS)
+- **High-dim FE absorption (`y ~ x | fe1 + fe2`)** → `sp.feols` (native engine; `pyfixest` optional)
+- **FE plus instruments** → `sp.feols("y ~ x | fe | d ~ z", df)`
+- **Panel estimators (within / between / RE / FD)** → `sp.panel(...)` with panel diagnostics
 
 ```python
 sp.regress("y ~ x1 + x2", df, cluster="firm_id")                       # OLS — `|` is NOT FE here
+sp.feols  ("y ~ x2 | firm_id | x1 ~ z1", df)                            # FE + IV
 sp.feols  ("y ~ x1 + x2 | firm_id + year", df, vcov={"CRV1":"firm_id"})# OLS + 2-way FE absorbed
 sp.feols  ("y ~ x1 + x2 | firm_id",        df, vcov={"CRV1":"firm_id+year"})  # 2-way cluster
 sp.fepois ("count ~ x1 + x2 | firm_id",    df, vcov={"CRV1":"firm_id"})# Poisson + FE (count outcomes)
@@ -24,7 +26,7 @@ sp.heckman(df, y="wage", x=["age", "edu"],
 sp.qreg   (df, formula="y ~ x1 + x2", quantile=0.5)                     # Quantile regression
 ```
 
-> **`sp.regress` does NOT parse `|` as a FE separator** — it forwards the formula to statsmodels which treats `edu | firm_id` as a single garbage variable name. Use `sp.feols` (or `sp.panel`) whenever your formula has `|`. Models from `sp.regress`, `sp.feols`, `sp.ivreg`, `sp.panel`, `sp.fepois`, `sp.feglm`, `sp.qreg`, `sp.heckman` all flow through `sp.regtable / sp.coefplot / sp.collect / sp.paper_tables` — mix freely in the same table.
+> **`sp.regress` does NOT parse `|` as a FE separator**: `x | firm_id` becomes one meaningless term and no error is raised. `sp.ivreg` / `sp.iv` silently drop `| fe`. Use `sp.feols` (or `sp.panel`) whenever your formula has `|`. Models from `sp.regress`, `sp.feols`, `sp.ivreg`, `sp.panel`, `sp.fepois`, `sp.feglm`, `sp.qreg`, `sp.heckman` all flow through `sp.regtable / sp.coefplot / sp.collect / sp.paper_tables` — mix freely in the same table.
 
 ### Difference-in-Differences
 ```python
@@ -105,8 +107,11 @@ sp.causal_text.llm_annotator_correct(
 ```python
 sp.mediation(df, y="wage", d="training", m="hours_worked",
              X=["age", "edu"])                                      # ACME / ADE
-sp.decompose(...)                                                    # Oaxaca-Blinder / RIF / FFL / KOB
+sp.oaxaca(df, y="wage", group="female", x=["age", "edu"])          # Oaxaca-Blinder
 ```
+
+Gelbach, DFL, RIF, forecasting, experiments, survey, survival and Bayesian
+entry calls are in `other-methods.md`.
 
 ### Robustness, Sensitivity & Inference
 ```python
@@ -122,7 +127,7 @@ sp.unified_sensitivity(result, r2_treated=0.05, r2_controlled=0.10,
                        include_oster=True).summary()                  # text dashboard (.summary(); no figure)
 sp.sensitivity_dashboard(result).summary()                           # Cinelli-Hazlett + Oster + E-value (text)
 sp.evalue(estimate=..., ci=(..., ...), measure="RR")
-sp.twoway_cluster(result, df, cluster1="firm_id", cluster2="year")    # two-way SE (statsmodels results)
+sp.twoway_cluster(result, df, cluster1="firm_id", cluster2="year")    # two-way SE (regress / ivreg / feols)
 sp.conley(result, df, lat="lat", lon="lon", dist_cutoff=100)          # spatial HAC
 
 fig, ax = result.plot()                                              # plot() → (fig, ax)
