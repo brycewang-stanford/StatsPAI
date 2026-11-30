@@ -18,6 +18,7 @@ order of IV coefficients do.
 | order of IV coefficients (`sp.iv`, `sp.ivreg`, `sp.liml`, `sp.jive`, `sp.ivqreg`, `sp.feols` IV) | Intercept, exogenous, endogenous | Intercept, endogenous, exogenous (R `fixest`) |
 | `sp.regtable` of models with `Intercept` and `_cons` / `const` | one row per spelling | one `Intercept` row |
 | `tvalues` after `vce="cr2"` / `"cr3"` / `"jackknife"` / `"conley"` / two-way clustering | the starting fit's t | `params / std_errors` |
+| `sp.proximal_regression(...).propensity_coefs` | intercept halved, slopes one name off, last covariate missing | the logit's intercept and slopes by name; the ATE moves by about 3e-6 relative |
 
 **Old labels.** `result.params["_cons"]`, `["const"]`, `["year[82]"]` and
 `["I[exper ** 2]"]` still return the coefficient through 1.49, with a

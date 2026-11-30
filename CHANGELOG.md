@@ -49,6 +49,14 @@ the correctness fix). Old labels keep working until 1.50 with a
   the new ones. On a 30-cluster example the CR2
   t statistic was off by 0.10 and the two-way one by 2.8. `tvalues` is
   now `params / std_errors` on these paths too.
+- **⚠️ correctness fix: `sp.proximal_regression` propensity coefficients.**
+  The treatment-bridge logit added a column of ones on top of
+  scikit-learn's own intercept. `propensity_coefs` split the intercept in
+  two, reported it again under `Z`, shifted every slope one name to the
+  right and dropped the last covariate. The coefficients now match a plain
+  logit of the treatment on `Z` and the covariates. The ATE and its
+  standard error move by about 3e-6 relative, because the penalty no
+  longer falls on half of the intercept. Reported by Chen-Yang Su (#59).
 
 ### Agent skill (`statspai-analysis`)
 
