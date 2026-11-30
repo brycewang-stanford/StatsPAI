@@ -50,12 +50,11 @@ with self-describing functions and results that export to LaTeX / Word / Excel.
 
 ## Hard rules
 
-**Two silent failures. No error is raised:**
-
-- `y ~ x | fe` goes to `sp.feols`. `sp.regress` turns `x | fe` into one
-  meaningless term.
-- IV with fixed effects is `sp.feols("y ~ x | fe | d ~ z", df)`. `sp.ivreg`
-  and `sp.iv` drop `| fe`.
+**Fixed effects:** `y ~ x | fe` is `sp.feols`; IV with fixed effects is
+`sp.feols("y ~ x | fe | d ~ z", df)` or `sp.iv(..., absorb=[...])`.
+Estimators that cannot absorb raise on a `|`. Releases up to 1.47.0 could
+drop it silently (`sp.regress`, `sp.ivreg`, `sp.poisson`, ...), so on those
+check the coefficient list.
 
 **Design rules:**
 

@@ -728,24 +728,6 @@ def _raises(thunk: Any, exc: Any, needle: str) -> bool:
     return False
 
 
-def _trap_regress_bar() -> bool:
-    fit = sp.regress("y ~ d | g", _trap_data())
-    return any("|" in str(name) for name in fit.params.index)
-
-
-def _trap_ivreg_bar() -> bool:
-    df = _trap_data()
-    out = []
-    for fn in (sp.ivreg, sp.iv):
-        with_fe = fn("y ~ (d ~ z) + x | g", data=df).params
-        without = fn("y ~ (d ~ z) + x", data=df).params
-        out.append(
-            list(with_fe.index) == list(without.index)
-            and bool(np.allclose(with_fe.values, without.values))
-        )
-    return all(out)
-
-
 def _trap_regression_result_attrs() -> bool:
     fit = sp.regress("y ~ d", _trap_data())
     return (
@@ -804,8 +786,6 @@ def _trap_power_wrapper() -> bool:
 
 
 _TRAPS = {
-    "regress drops into a nonsense term on `|`": _trap_regress_bar,
-    "ivreg / iv ignore `| fe`": _trap_ivreg_bar,
     "regression results have no .estimate / .ci": _trap_regression_result_attrs,
     "CausalResult has no .point_estimate": _trap_causal_result_attrs,
     "cate_plot rejects a causal forest": _trap_cate_plot_forest,
@@ -832,13 +812,27 @@ def check_traps(failures: list[str]) -> None:
         fit = sp.feols("y ~ x | g | d ~ z", _trap_data())
         return "First-stage F (d)" in fit.diagnostics
 
-    # The replacement the skill recommends has to keep working.
-    try:
-        ok = fe_iv()
-    except Exception as exc:  # noqa: BLE001 - reported, not swallowed
-        ok = False
-        print(f"      {type(exc).__name__}: {exc}")
-    _record(failures, ok, "feols fits FE-IV and reports the first-stage F", "")
+    def bar_refused() -> bool:
+        from statspai.exceptions import MethodIncompatibility
+
+        return all(
+            _raises(thunk, MethodIncompatibility, "fixed effects")
+            for thunk in (
+                lambda: sp.regress("y ~ d | g", _trap_data()),
+                lambda: sp.ivreg("y ~ (d ~ z) + x | g", _trap_data()),
+            )
+        )
+
+    # What the skill says about formulas with a bar has to stay true.
+    for label, claim in (
+        ("feols fits FE-IV and reports the first-stage F", fe_iv),
+        ("regress / ivreg refuse a `| fe` they cannot absorb", bar_refused),
+    ):
+        try:
+            ok, detail = claim(), ""
+        except Exception as exc:  # noqa: BLE001 - reported, not swallowed
+            ok, detail = False, f"{type(exc).__name__}: {str(exc)[:160]}"
+        _record(failures, ok, label, detail)
 
 
 # ------------------------------------------------------------------ execution

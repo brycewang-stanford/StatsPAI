@@ -557,6 +557,50 @@ def _try_simple_numeric_design_matrices(
     return y_df, X_df
 
 
+def bar_block(formula: Any) -> Optional[str]:
+    """Text after the first top-level ``|`` of a formula, else ``None``.
+
+    A bar inside parentheses, brackets or quotes is part of a term
+    (``I(a | b)``, ``Q("a|b")``) and does not count.
+    """
+    if not isinstance(formula, str):
+        return None
+    depth, quote = 0, ""
+    for i, char in enumerate(formula):
+        if quote:
+            if char == quote:
+                quote = ""
+        elif char in "'\"`":
+            quote = char
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+        elif char == "|" and depth == 0:
+            return formula[i + 1 :].strip()
+    return None
+
+
+def refuse_bar_block(formula: Any, function: str, recovery_hint: str) -> None:
+    """Refuse a ``| ...`` block in an estimator that has no use for one.
+
+    :func:`parse_formula` files the block under ``fixed_effects``. A caller
+    that never reads that entry fits the model without it, so the user gets
+    the estimate of a different specification with nothing to show for it.
+    """
+    block = bar_block(formula)
+    if block is None:
+        return
+    from ..exceptions import MethodIncompatibility
+
+    raise MethodIncompatibility(
+        f"{function}: the formula {formula!r} has fixed effects after the bar "
+        f"({block!r}), which {function} does not absorb.",
+        recovery_hint=recovery_hint,
+        diagnostics={"formula": formula, "bar_block": block},
+    )
+
+
 def parse_formula(formula: str) -> Dict[str, Any]:
     """
     Parse econometric formula into components
@@ -907,6 +951,31 @@ def create_design_matrices(
     formula = stata_factor_syntax(formula, columns=list(data.columns))
     formula = expand_dot(formula, data)
     formula = r_formula_idioms(formula)
+    # Before patsy sees it: on integer or boolean columns patsy evaluates
+    # ``d | g`` as a bitwise OR and fits that one column without complaint.
+    if bar_block(formula) is not None:
+        from ..exceptions import MethodIncompatibility
+
+        parsed = parse_formula(formula)
+        blocks = {
+            "fixed effects": [v.strip() for v in parsed["fixed_effects"] if v.strip()],
+            "endogenous regressors": parsed["endogenous"],
+        }
+        blocks = {k: v for k, v in blocks.items() if v}
+        raise MethodIncompatibility(
+            f"The formula {formula!r} has "
+            + (
+                " and ".join(f"{k} {v}" for k, v in blocks.items())
+                or "a '|' at the top level"
+            )
+            + ", which this estimator's design matrix cannot hold.",
+            recovery_hint=(
+                "Absorb fixed effects with sp.feols('y ~ x | fe') or "
+                "sp.hdfe_ols, and fit IV blocks with sp.iv / sp.ivreg. For a "
+                "logical OR of two columns write I(a | b)."
+            ),
+            diagnostics={"formula": formula, **blocks},
+        )
     warn_wrapped_integer_columns(data, formula)
     # Decimal / Python-int object columns are numbers, not 200-level
     # factors; int64 beyond 2**53 is flagged before float64 rounds it

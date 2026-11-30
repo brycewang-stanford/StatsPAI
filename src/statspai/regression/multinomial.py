@@ -37,7 +37,7 @@ from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
-from ..core.utils import parse_formula
+from ..core.utils import parse_formula, refuse_bar_block
 from ..exceptions import MethodIncompatibility
 from ._optim_helpers import robust_convergence
 
@@ -85,6 +85,12 @@ def _parse_inputs(
     """Resolve formula / y+x inputs into variable names."""
     formula = _bare_outcome(formula)
     if formula is not None:
+        refuse_bar_block(
+            formula,
+            "sp.mlogit / sp.ologit / sp.oprobit / sp.clogit",
+            "Add C(fe) to the regressors for a few groups; for conditional "
+            "logit name the grouping column in group=.",
+        )
         parsed = parse_formula(formula)
         y_name = str(parsed["dependent"])
         x_names = [str(name) for name in parsed["exogenous"]]

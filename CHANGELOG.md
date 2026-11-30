@@ -58,6 +58,18 @@ the correctness fix). Old labels keep working until 1.50 with a
   standard error move by about 3e-6 relative, because the penalty no
   longer falls on half of the intercept. Reported by Chen-Yang Su (#59).
 
+### ⚠️ Correctness fix: `| ...` blocks are no longer ignored
+
+`sp.iv` / `sp.ivreg` / `sp.iv_compare`, `sp.poisson`, `sp.mlogit` /
+`sp.ologit` / `sp.oprobit` / `sp.clogit` and `sp.zip_model` / `sp.zinb` /
+`sp.hurdle` read a formula such as `y ~ x | g` and fitted the model without
+`g`, with nothing to show for it. `sp.regress`, `sp.logit`, `sp.glm` and the
+other formula estimators fitted the bitwise OR of the two columns as one term
+when both were integers or booleans. All of these now raise
+`MethodIncompatibility` and name the call that does absorb. Results from
+earlier releases made with such a formula are for a different specification
+than the one written. See `MIGRATION.md`.
+
 ### Agent skill (`statspai-analysis`)
 
 The packaged skill is smaller to load, covers more of the library and no

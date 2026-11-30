@@ -43,7 +43,7 @@ from ..core._call_record import records_call
 from ..core._vcov_spec import markout_clusters
 from ..core.base import BaseEstimator, BaseModel
 from ..core.results import EconometricResults
-from ..core.utils import parse_formula
+from ..core.utils import parse_formula, refuse_bar_block
 from ..exceptions import (
     AssumptionWarning,
     ColumnNotFound,
@@ -1429,6 +1429,7 @@ class IVRegression(BaseModel):
             )
         formula, data = _materialise_formula_terms(self.formula, self.data)
         self._term_names_shown = dict(data.attrs.get(_TERM_NAMES_ATTR, {}))
+        refuse_bar_block(formula, "sp.iv / sp.ivreg", IV_BAR_HINT)
         parsed = parse_formula(formula)
 
         if not parsed["endogenous"] or not parsed["instruments"]:
@@ -2509,6 +2510,11 @@ def _iv_absorb_preprocess(
 
     formula, data = _materialise_formula_terms(formula, data)
     term_names_shown = dict(data.attrs.get(_TERM_NAMES_ATTR, {}))
+    refuse_bar_block(
+        formula,
+        "sp.iv with absorb=",
+        "List every absorbed column in absorb= and leave the bar out.",
+    )
     parsed = parse_formula(formula)
     if not parsed["endogenous"] or not parsed["instruments"]:
         raise MethodIncompatibility(
@@ -2880,6 +2886,13 @@ def _minus_one_as_term(text: str) -> str:
             out.append(re.sub(pattern, "+ -", piece))
         offset += len(piece)
     return "".join(out)
+
+
+#: Where the columns after a bar belong in an IV model.
+IV_BAR_HINT = (
+    "Pass the columns to sp.iv(formula_without_the_bar, data=df, "
+    "absorb=[...]), or fit sp.feols('y ~ exog | fe | endog ~ z', data=df)."
+)
 
 
 def _two_part_to_block_formula(formula: Any) -> Any:

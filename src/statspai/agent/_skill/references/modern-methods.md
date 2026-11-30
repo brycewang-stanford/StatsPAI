@@ -92,7 +92,7 @@ sp.weakrobust(df, y="y", endog="d", instruments=["z"], exog=["w"])  # AR / K / C
 `sp.iv_diag` is the default IV report. It covers everything the "first-stage
 F before the 2SLS coefficient" hard rule asks for in one call. With fixed
 effects pass `absorb=["unit", "year"]`, and fit the model itself with
-`sp.feols("y ~ w | unit + year | d ~ z", df)`. `sp.ivreg` ignores `| fe`.
+`sp.feols("y ~ w | unit + year | d ~ z", df)`. `sp.ivreg` refuses `| fe`.
 
 ## Heterogeneity with forests (GRF family)
 

@@ -1351,6 +1351,14 @@ def iv_compare(
 
     # Pre-resolve endog name from the formula so we can look it up
     # consistently across heterogeneous result classes.
+    if formula is not None:
+        from ..core.utils import refuse_bar_block
+        from ..regression.iv import IV_BAR_HINT, _two_part_to_block_formula
+
+        refuse_bar_block(
+            _two_part_to_block_formula(formula), "sp.iv_compare", IV_BAR_HINT
+        )
+
     canonical_endog = endog_name
     if canonical_endog is None and formula is not None and data is not None:
         try:

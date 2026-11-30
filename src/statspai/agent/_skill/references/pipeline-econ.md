@@ -365,7 +365,7 @@ fig, ax, _binned = sp.binscatter(df, y="training", x="Z1",   # binscatter → 3-
 fig.savefig("figures/fig_first_stage.png", dpi=300)
 
 # With fixed effects use sp.feols (three-part formula: controls | FE | endog ~ IV).
-# sp.ivreg and sp.iv silently ignore a `| fe` part.
+# sp.ivreg and sp.iv refuse a `| fe` part (sp.iv takes absorb=[...] instead).
 iv_fe = sp.feols("wage ~ age + edu | industry + year | training ~ Z1 + Z2",
                  df, vcov={"CRV1": "firm_id"})
 iv_fe.diagnostics["First-stage F (training)"]
@@ -453,7 +453,7 @@ This is the densest section of an applied paper. A modern AER §4 typically cont
 > - **2SLS / IV with FE** → `sp.feols("y ~ controls | fe | x ~ z", df, vcov={"CRV1": ...})`
 > - **DID / event-study** → `sp.callaway_santanna(...)` / `sp.sun_abraham(...)`
 >
-> **Never** write `sp.regress("y ~ x | firm_id")` — `sp.regress` does not parse `|` and silently treats `x | firm_id` as a single variable name. Use `sp.feols` for any formula containing `|`.
+> **Never** write `sp.regress("y ~ x | firm_id")` — `sp.regress` does not absorb fixed effects and raises on `|`. Use `sp.feols` for any formula containing `|`.
 
 `sp.regtable(*models, ...)` is the workhorse. Useful kwargs:
 
@@ -604,10 +604,8 @@ open("tables/table2d_horizons.tex", "w").write(rt.to_latex())
 ### 4.5 Pattern E — IV reporting triplet (first-stage / reduced-form / 2SLS)
 The textbook AER IV table presents the **first stage**, the **reduced form**, and the **2SLS** in three columns so the reader can verify Wald-ratio = RF / FS.
 
-> **Trap:** `sp.ivreg` (and `sp.iv`) **silently drop** a `| industry + year`
-> part: identical coefficients with or without it, no warning. A 2SLS column
-> written that way does not control for the fixed effects the other two columns
-> absorb. Use `sp.feols` for all three.
+> **Fixed effects:** keep all three columns in `sp.feols`. `sp.ivreg` and
+> `sp.iv` refuse a `| industry + year` part (`sp.iv` has `absorb=` for it).
 
 ```python
 FE = "industry + year"

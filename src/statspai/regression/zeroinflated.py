@@ -43,7 +43,7 @@ from ..core._call_record import records_call
 from ..core._vcov import ml_vcov
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
-from ..core.utils import parse_formula
+from ..core.utils import parse_formula, refuse_bar_block
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._optim_helpers import (
     inverse_information,
@@ -249,6 +249,12 @@ def _build_matrices(
     if data is None:
         raise ValueError("`data` must be provided.")
     if formula is not None:
+        refuse_bar_block(
+            formula,
+            f"sp.{function}",
+            "Regressors of the inflation equation go in inflate=[...] (R's "
+            "pscl writes them after the bar).",
+        )
         parsed = parse_formula(formula)
         dep_var = str(parsed["dependent"])
         x_vars = [str(name) for name in parsed["exogenous"]]
@@ -1101,6 +1107,12 @@ def hurdle(
     if data is None:
         raise ValueError("`data` must be provided.")
     if formula is not None:
+        refuse_bar_block(
+            formula,
+            "sp.hurdle",
+            "Regressors of the hurdle equation go in inflate=[...] (R's pscl "
+            "writes them after the bar).",
+        )
         parsed = parse_formula(formula)
         dep_var = str(parsed["dependent"])
         x_vars = [str(name) for name in parsed["exogenous"]]

@@ -26,7 +26,7 @@ sp.heckman(df, y="wage", x=["age", "edu"],
 sp.qreg   (df, formula="y ~ x1 + x2", quantile=0.5)                     # Quantile regression
 ```
 
-> **`sp.regress` does NOT parse `|` as a FE separator**: `x | firm_id` becomes one meaningless term and no error is raised. `sp.ivreg` / `sp.iv` silently drop `| fe`. Use `sp.feols` (or `sp.panel`) whenever your formula has `|`. Models from `sp.regress`, `sp.feols`, `sp.ivreg`, `sp.panel`, `sp.fepois`, `sp.feglm`, `sp.qreg`, `sp.heckman` all flow through `sp.regtable / sp.coefplot / sp.collect / sp.paper_tables` — mix freely in the same table.
+> **`sp.regress`, `sp.ivreg` and `sp.iv` do not absorb `| fe`** and raise on it. Use `sp.feols` (or `sp.panel`) whenever your formula has `|`. Models from `sp.regress`, `sp.feols`, `sp.ivreg`, `sp.panel`, `sp.fepois`, `sp.feglm`, `sp.qreg`, `sp.heckman` all flow through `sp.regtable / sp.coefplot / sp.collect / sp.paper_tables` — mix freely in the same table.
 
 ### Difference-in-Differences
 ```python

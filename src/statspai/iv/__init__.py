@@ -760,8 +760,12 @@ def _resolve_iv_args(
 
 
 def _formula_to_parts(formula: str, data: Any) -> tuple[Any, Any, Any, Any]:
-    from ..core.utils import parse_formula
+    from ..core.utils import parse_formula, refuse_bar_block
+    from ..regression.iv import IV_BAR_HINT, _two_part_to_block_formula
 
+    # R's two-part form "y ~ regressors | instruments" stays legal
+    formula = _two_part_to_block_formula(formula)
+    refuse_bar_block(formula, "sp.iv", IV_BAR_HINT)
     parsed = parse_formula(formula)
     return (
         parsed["dependent"],

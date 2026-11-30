@@ -13,8 +13,6 @@ Rows marked † are re-tested by the gate, which fails when the behaviour change
 
 | Trap | Do instead |
 |---|---|
-| † `sp.regress("y ~ x \| firm_id", df)` fits one meaningless term named `x \| firm_id` | `sp.feols("y ~ x \| firm_id", df, vcov={"CRV1": "firm_id"})` |
-| † `sp.ivreg("y ~ (d ~ z) \| industry", df)` and `sp.iv` drop the `\| industry`: same coefficients as without it | `sp.feols("y ~ x \| industry \| d ~ z", df)`; diagnostics via `sp.iv_diag(..., absorb=["industry"])` |
 | `sp.enhanced_event_study_plot(sp.event_study(...))` draws a TWFE event study, contaminated under staggered timing | Plot a `sp.callaway_santanna` / `sp.sun_abraham` result |
 | `df.query("first_treat_year > 2008")` to drop early cohorts also drops never-treated units (coded 0) | `df[df["first_treat_year"] != earliest]` |
 | `sp.evalue(..., measure="RR")` on a risk difference or a regression coefficient | Ratio scale only (refit TMLE / AIPW with `estimand="RR"`); for a coefficient use `measure="OLS", sd=<outcome SD>` |

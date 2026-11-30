@@ -25,7 +25,7 @@ from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
-from ..core.utils import parse_formula
+from ..core.utils import parse_formula, refuse_bar_block
 from ..exceptions import (
     ColumnNotFound,
     DataInsufficient,
@@ -1534,6 +1534,11 @@ def poisson(
     >>> bool(res_irr.params['math'] > 0)
     True
     """
+    refuse_bar_block(
+        formula,
+        "sp.poisson",
+        "Absorb fixed effects with sp.fepois or sp.ppmlhdfe " "('y ~ x | fe').",
+    )
     y_arr, X, var_names, dep_var, _, data = _parse_formula_or_xy(formula, data, y, x)
     seen_levels = _seen_factor_levels(var_names, data)
     from ..core._collinear import drop_collinear

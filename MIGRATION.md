@@ -5,6 +5,24 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.47.0 → next: ⚠️ a `| ...` block the estimator cannot absorb now raises
+
+**Check any result from these calls made with an earlier release.** No
+estimate changes for a formula without a bar.
+
+| Call | Before | Now |
+| --- | --- | --- |
+| `sp.iv` (every `method=`), `sp.ivreg`, `sp.iv_compare` with `y ~ (d ~ z) + x \| g` | fitted without `g`, no warning | `MethodIncompatibility`; use `sp.iv(..., absorb=["g"])` or `sp.feols("y ~ x \| g \| d ~ z")` |
+| `sp.poisson("y ~ x \| g")` | fitted without `g` | raises; use `sp.fepois` / `sp.ppmlhdfe` |
+| `sp.mlogit`, `sp.ologit`, `sp.oprobit`, `sp.clogit` with `\| g` | fitted without `g` | raises |
+| `sp.zip_model`, `sp.zinb`, `sp.hurdle` with `y ~ x \| z` | fitted without `z`, also when `z` was meant as the inflation regressors | raises; pass `inflate=[...]` |
+| `sp.regress`, `sp.logit`, `sp.glm` and other formula estimators, when the columns next to `\|` are integers or booleans | one term `d \| g`, their bitwise OR | raises |
+
+A column that is a logical OR on purpose is written `I(a | b)`. R's two-part
+IV formula `y ~ regressors | instruments` in `sp.iv` / `sp.ivreg` is
+unchanged, as are `sp.feols`, `sp.fepois`, `sp.feglm`, `sp.ppmlhdfe`,
+`sp.hdfe_ols`, `sp.nbreg` and `sp.xtnbreg`.
+
 ## 1.47.0 → next: coefficient labels (`Intercept`, IV order, panel names), ⚠️ t statistics after replaced variances
 
 No estimate, standard error or p-value changes by name. Labels and the
