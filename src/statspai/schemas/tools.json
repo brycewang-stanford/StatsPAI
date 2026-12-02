@@ -22914,6 +22914,11 @@
           "description": "Grouping column with exactly two values",
           "type": "string"
         },
+        "exact": {
+          "default": false,
+          "description": "Also compute the exact p-value of the combined statistic (Stata ksmirnov, exact) and report it as pvalue",
+          "type": "boolean"
+        },
         "y": {
           "description": "Variable to compare",
           "type": "string",

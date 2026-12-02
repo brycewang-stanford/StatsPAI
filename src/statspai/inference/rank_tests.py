@@ -24,6 +24,7 @@ with a missing value in a variable the test uses are left out.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Dict, List, Optional, Tuple
 
@@ -589,15 +590,17 @@ def ktau(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
 
 
 # ----------------------------------------------------------------- ksmirnov
-def ksmirnov(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
+def ksmirnov(
+    data: pd.DataFrame, y: str, by: str, exact: bool = False
+) -> ClassicTestResult:
     """Two-sample Kolmogorov-Smirnov test of equal distributions.
 
     ``D`` is the largest difference between the two empirical distribution
     functions. The one-sided p-values are ``exp(-2 m n / (m + n) D^2)`` and
     the combined one is the limiting Kolmogorov distribution evaluated at
     ``D sqrt(m n / (m + n))``; both are large-sample approximations, as
-    printed by Stata's ``ksmirnov`` (which also offers an exact p-value
-    for small samples, not computed here).
+    printed by Stata's ``ksmirnov``. ``exact=True`` adds the exact
+    p-value of the combined statistic, Stata's ``ksmirnov, exact``.
 
     Parameters
     ----------
@@ -605,13 +608,23 @@ def ksmirnov(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
     y : str
     by : str
         Grouping column with exactly two values.
+    exact : bool, default False
+        Also compute the exact two-sided p-value of the combined ``D``: the
+        share of the ``C(m + n, m)`` assignments of the pooled values to
+        the two groups whose ``D`` is at least the observed one. It is
+        reported as ``pvalue`` (the large-sample one stays in ``table`` and
+        in ``estimates['p_asymptotic']``). Meant for small samples, where
+        the limiting distribution is a poor guide; it assumes no ties, and
+        with ties it is conservative.
 
     Returns
     -------
     ClassicTestResult
         ``statistic`` is the combined D. ``table`` has one row per
         direction: the first group's distribution function above the
-        second's (its values tend to be smaller) and below it.
+        second's (its values tend to be smaller) and below it. With
+        ``exact=True`` the table has a ``p_exact`` column (combined row
+        only) and ``estimates['p_exact']`` holds the same number.
 
     Examples
     --------
@@ -642,13 +655,31 @@ def ksmirnov(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
         },
         index=[levels[0], levels[1], "combined"],
     )
+    p_asymptotic = float(table.loc["combined", "pvalue"])
+    estimates: dict = {"unique_values": int(grid.size)}
+    pvalue = p_asymptotic
+    if exact:
+        # Depends on the data only through (m, n, D) when there are no ties.
+        pvalue = float(
+            stats.ks_2samp(a, b, alternative="two-sided", method="exact").pvalue
+        )
+        table["p_exact"] = [np.nan, np.nan, pvalue]
+        estimates.update(p_exact=pvalue, p_asymptotic=p_asymptotic)
+        if grid.size < m + n:
+            warnings.warn(
+                f"ksmirnov(exact=True): {m + n - grid.size} tied values; the "
+                "exact p-value assumes a continuous distribution and is "
+                "conservative with ties.",
+                UserWarning,
+                stacklevel=2,
+            )
     return ClassicTestResult(
         method="Two-sample Kolmogorov-Smirnov test",
         statistic=d,
-        pvalue=float(table.loc["combined", "pvalue"]),
+        pvalue=pvalue,
         statistic_name="D",
         n_obs=m + n,
-        estimates={"unique_values": int(grid.size)},
+        estimates=estimates,
         table=table,
     )
 

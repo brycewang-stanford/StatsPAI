@@ -52,6 +52,16 @@ the correctness fix). Old labels keep working until 1.50 with a
   heteroskedasticity-robust variance, or `cluster=` without `vce=` for
   weighted CR1. No estimate changes. The hinted `sp.feols` call is tested
   against the weighted dummy-variable HC1 sandwich computed by hand.
+- **Textbook-replication reports of 2026-11-29, first batch.**
+  `sp.ksmirnov(..., exact=True)` reports the exact p-value of the combined
+  statistic, Stata's `ksmirnov, exact` (20 against 20 with D = 0.45:
+  0.0335416594061, Stata `r(p_exact)` to 1e-13).
+  `sp.panel(..., method="hdfe", robust=True)` is `vce="robust"` (HC1); it
+  raised `TypeError: feols() got an unexpected keyword argument 'robust'`.
+  `sp.feols` lists the collinear regressors it drops in
+  `model_info["omitted"]`, the key `sp.regress` and `sp.panel` use.
+  `sp.bacon_decomposition(...)["by_type"]` is the by-type table, the same
+  frame as `["summary"]` under a key that is not also a method name.
 
 ### Changed
 

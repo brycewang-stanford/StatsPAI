@@ -13117,6 +13117,14 @@ def _build_registry() -> None:
                 ParamSpec(
                     "by", "str", True, None, "Grouping column with exactly two values"
                 ),
+                ParamSpec(
+                    "exact",
+                    "bool",
+                    False,
+                    False,
+                    "Also compute the exact p-value of the combined statistic "
+                    "(Stata ksmirnov, exact) and report it as pvalue",
+                ),
             ],
             assumptions=[
                 "Two independent samples of independent observations",

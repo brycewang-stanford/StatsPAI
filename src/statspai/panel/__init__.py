@@ -194,7 +194,12 @@ def panel(
         the extended SE menu ``vce='CR2'/'CR3'/'jackknife'/'conley'/'wild'``,
         two-way ``cluster=['a', 'b']``, ``conley_lat/lon/cutoff`` and
         ``wild_reps`` / ``seed``.  HDFE accepts ``cluster`` / ``vce`` /
-        ``se_type`` / ``wild`` / ``alpha`` etc.
+        ``se_type`` / ``wild`` / ``alpha`` etc.; ``robust=True`` there is
+        ``vce='robust'``, the heteroskedasticity-robust HC1 of Stata
+        ``areg, robust`` / ``reghdfe, vce(robust)``. That differs from
+        ``method='fe'``, where ``robust='robust'`` clusters on the entity
+        as ``xtreg, fe vce(robust)`` does; for the same SEs under
+        ``method='hdfe'`` pass ``cluster='<entity>'``.
     missing : {'drop', 'raise'} or dict, default 'drop'
         Rows with a missing value in a column the call uses (outcome,
         regressors, weights, cluster). ``'drop'`` deletes them listwise and
@@ -301,6 +306,33 @@ def panel(
         if "|" not in formula and (entity or time):
             fes = " + ".join(fe for fe in (entity, time) if fe)
             formula = f"{formula} | {fes}"
+        if "robust" in kwargs:
+            # sp.panel's classical methods take robust=; hdfe_ols spells the
+            # same request vce=. Translate it here instead of letting the
+            # caller meet a TypeError from the inner function.
+            robust = kwargs.pop("robust")
+            if isinstance(robust, str):
+                robust = robust.strip().lower()
+            if robust in (False, None, "nonrobust", "classical", "iid"):
+                pass
+            elif kwargs.get("vce") is not None or kwargs.get("se_type") is not None:
+                raise MethodIncompatibility(
+                    "sp.panel(method='hdfe'): pass robust= or vce=, not both.",
+                    recovery_hint="Keep vce= (robust= is translated to it).",
+                    diagnostics={"robust": repr(robust)},
+                )
+            elif robust is True:
+                kwargs["vce"] = "robust"
+            elif isinstance(robust, str):
+                kwargs["vce"] = robust
+            else:
+                raise MethodIncompatibility(
+                    f"sp.panel(method='hdfe'): robust={robust!r} is not a "
+                    "standard-error type.",
+                    recovery_hint="Use robust=True (HC1), vce='hc0', or "
+                    "cluster='<column>'.",
+                    diagnostics={"robust": repr(robust)},
+                )
         return hdfe_ols(formula=formula, data=data, **kwargs)
 
     raise AssertionError(  # pragma: no cover

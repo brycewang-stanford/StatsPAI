@@ -46,6 +46,11 @@ class BaconDecompositionResult(DictResult):
     def estimate(self) -> float:
         return float(self["beta_twfe"])
 
+    def summary(self) -> str:
+        """Plain-text rendering (the by-type table is printed once)."""
+        view = type(self)({k: v for k, v in self.items() if k != "by_type"})
+        return DictResult.summary(view)
+
 
 def _summary_by_type(decomp: pd.DataFrame) -> pd.DataFrame:
     """Total weight and weight-averaged estimate of each comparison type."""
@@ -74,6 +79,14 @@ def _summary_by_type(decomp: pd.DataFrame) -> pd.DataFrame:
         )
         rows.append((kind, len(part), weight, average, label))
     return pd.DataFrame(rows, columns=columns)
+
+
+def _by_type_tables(decomp: pd.DataFrame) -> dict:
+    """The by-type table under both of its keys (``by_type`` is the same
+    frame as ``summary``; the second name does not collide with the
+    ``summary()`` method)."""
+    table = _summary_by_type(decomp)
+    return {"summary": table, "by_type": table}
 
 
 @accepts_aliases(_strict=True, unit="id", i="id", controls="covariates")
@@ -157,6 +170,9 @@ def bacon_decomposition(
         ``summary()`` / ``glance()`` / ``to_latex()`` / ``to_word()``.
         Keys:
         - ``beta_twfe``: overall TWFE estimate
+        - ``by_type``: the by-type table, the same frame as ``summary``
+          below under a key that does not share its name with the
+          ``summary()`` method
         - ``decomposition``: pd.DataFrame with columns
           [type, treated, control, estimate, weight, comparison_class,
           is_forbidden]. ``comparison_class`` is ``'clean'`` (treated vs
@@ -406,7 +422,7 @@ def bacon_decomposition(
             {
                 "beta_twfe": beta_twfe,
                 "decomposition": _label_comparisons(decomp),
-                "summary": _summary_by_type(decomp),
+                **_by_type_tables(decomp),
                 "weighted_sum": 0.0,
                 "n_comparisons": 0,
                 "negative_weight_share": 0.0,
@@ -444,7 +460,7 @@ def bacon_decomposition(
         {
             "beta_twfe": beta_twfe,
             "decomposition": _label_comparisons(decomp),
-            "summary": _summary_by_type(decomp),
+            **_by_type_tables(decomp),
             "weighted_sum": weighted_sum,
             "n_comparisons": len(decomp),
             "negative_weight_share": neg_share,
@@ -518,7 +534,7 @@ def _observed_rows_result(
         {
             "beta_twfe": beta_twfe,
             "decomposition": _label_comparisons(decomp),
-            "summary": _summary_by_type(decomp),
+            **_by_type_tables(decomp),
             "weighted_sum": weighted_sum,
             "n_comparisons": len(decomp),
             "negative_weight_share": neg_share,
@@ -564,7 +580,7 @@ def _decompose_with_controls(
                 df, y, treat, time, id, covariates, unit_weights
             ),
             "decomposition": _label_comparisons(decomp),
-            "summary": _summary_by_type(decomp),
+            **_by_type_tables(decomp),
             "weighted_sum": out["weighted_sum"],
             "n_comparisons": len(decomp),
             "omega": out["omega"],

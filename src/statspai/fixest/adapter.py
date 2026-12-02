@@ -130,6 +130,15 @@ def _pyfixest_to_econometric_results(
         "implementation": "delegate",
     }
 
+    # Regressors pyfixest dropped as collinear (fixest's rule: the later
+    # column goes). Recorded under the key sp.regress / sp.panel use.
+    _check = getattr(fit, "collinearity", None) or getattr(fit, "_collinearity", None)
+    _dropped = getattr(_check, "dropped_coef_names", None)
+    if _dropped is None:
+        _dropped = getattr(fit, "_collin_vars", None)
+    if _dropped:
+        model_info["omitted"] = [str(v) for v in _dropped]
+
     # --- cluster count (for few-clusters diagnostic) ---
     # pyfixest exposes ``_G`` as a list of cluster counts (one entry per
     # clustering dimension) when CRV standard errors are used. The smallest

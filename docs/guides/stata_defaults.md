@@ -48,6 +48,11 @@ Checked against Stata 18 MP on the books' original `.dta` files in
 | A `%td` date as a regressor | Convert first: `df["d"] = (df["d"] - pd.Timestamp("1960-01-01")).dt.days` | A `datetime64` column in a formula is refused: patsy would make one dummy per date. Read with `pd.read_stata(..., convert_dates=False)` to keep Stata's day count. `C(date)` still asks for date dummies. |
 | `regress` keeps the first of a collinear set | `sp.regress` omits the last | The coefficients of the kept columns are the same; the table lists a different dummy as omitted. |
 | `synth` builds the synthetic path from weights rounded to three decimals, `e(RMSPE)` from unrounded ones | Unrounded throughout | Round `model_info["weights"]` yourself to print Stata's synthetic series. |
+| `predict uh, residuals` | `df.loc[r.sample_index, "uh"] = r.residuals()` or `df["uh"] = r.residuals(as_series=True)` | `residuals()` returns the array for the estimation sample, so after listwise deletion it is shorter than the frame; `as_series=True` carries the row labels. Stata also fills rows outside `e(sample)` that have every variable; add `if e(sample)` there for the same rows. |
+| `areg y x, absorb(id) robust` / `reghdfe ..., vce(robust)` | `sp.feols("y ~ x \| id", df, vcov="hetero")` or `sp.panel(..., method="hdfe", robust=True)` | HC1. `sp.panel(..., method="fe", robust="robust")` clusters on the entity instead, as `xtreg, fe vce(robust)` does. |
+| `reghdfe y x x2, a(id)` with `x2` collinear | `sp.feols("y ~ x + x2 \| id", df)` | The later column is dropped with a warning and listed in `model_info["omitted"]`. `sp.fast.feols` refuses the fit. |
+| `ksmirnov y, by(g) exact` | `sp.ksmirnov(df, "y", by="g", exact=True)` | `pvalue` is then the exact one; the large-sample one is `estimates["p_asymptotic"]`. |
+| `bacondecomp`: the by-type table | `b["by_type"]` (also `b["summary"]`) | `b.summary()` is the printed text of the whole result. |
 | `regtable` of models with different N (lags) | `sp.regtable(..., consistency_check=False)` | Turns off the sample-size note. |
 
 ## Known remaining differences
