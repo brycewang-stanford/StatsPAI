@@ -589,6 +589,8 @@ for _name, (_kind, _, _) in CALLS.items():
         continue
     for _value in ("analytic", "frequency", "sampling"):
         ENUM_CONTEXT[(_name, "weights_as", _value)] = {"weights": _WEIGHT_COLUMN[_kind]}
+# sp.regress reads 'frequency' as Stata [fw=]: whole-number counts
+ENUM_CONTEXT[("regress", "weights_as", "frequency")] = {"weights": "cnt"}
 # sp.hdfe_ols has no heteroskedasticity-robust variance for a weighted fit
 ENUM_CONTEXT[("hdfe_ols", "weights_as", "sampling")]["cluster"] = "countyreal"
 # the analytic reading of sp.glm belongs to the gaussian family
