@@ -183,7 +183,16 @@ def _evaluate_I(data: pd.DataFrame, entry: str, function: str) -> pd.Series:
     expr = _I_CALL.match(entry).group(1)  # type: ignore[union-attr]
     try:
         value = data.eval(expr.replace("^", "**"), engine="python")
-    except Exception as exc:
+    except (
+        SyntaxError,
+        NameError,
+        TypeError,
+        ValueError,
+        KeyError,
+        AttributeError,
+        ArithmeticError,
+        NotImplementedError,
+    ) as exc:
         raise MethodIncompatibility(
             f"{function}: could not evaluate covariate {entry!r}: "
             f"{type(exc).__name__}: {exc}",
