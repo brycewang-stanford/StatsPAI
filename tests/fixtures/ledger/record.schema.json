@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Copy of the draft 0.2 record schema of the specification ledger, kept here so tests/test_mcp_ledger.py is self-contained. The format is a draft and may change; src/statspai/agent/_ledger.py describes it. Do not edit this copy by hand: replace it when the draft changes.",
+  "$id": "https://example.invalid/specification-ledger/0.2/record.schema.json",
+  "title": "Specification ledger record (draft 0.2)",
+  "description": "One line of a specification ledger file. Unknown top-level fields are allowed only under `ext`. Objects below the top level accept additional fields so that 0.x minor versions can add optional ones.",
+  "type": "object",
+  "required": ["schema_version", "record_type", "seq", "record_id", "timestamp"],
+  "oneOf": [
+    {"$ref": "#/$defs/estimate"},
+    {"$ref": "#/$defs/plan_record"},
+    {"$ref": "#/$defs/seal_record"}
+  ],
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "record_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$"},
+    "spec_key": {"type": "string", "pattern": "^sk1:[0-9a-f]{16}$"},
+    "token": {"type": "string", "pattern": "^[^\\s|+;=]+$"},
+    "number_or_null": {"type": ["number", "null"]},
+
+    "header": {
+      "properties": {
+        "schema_version": {"type": "string", "pattern": "^0\\.[0-9]+$"},
+        "seq": {"type": "integer", "minimum": 1, "description": "1-based line number of this record in the file."},
+        "record_id": {"$ref": "#/$defs/record_id"},
+        "timestamp": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$",
+          "description": "RFC 3339, UTC, when the call finished (or failed)."
+        },
+        "ext": {
+          "type": "object",
+          "description": "Tool-specific additions, one object per namespace named after the tool (e.g. `statspai`).",
+          "additionalProperties": {"type": "object"}
+        }
+      }
+    },
+
+    "actor": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {"enum": ["human", "agent", "script"]},
+        "id": {"type": "string", "description": "Pseudonymous id. Not an email address or a real name by default."},
+        "model": {"type": "string", "description": "Model id when type is agent and the id is known."},
+        "session": {"type": "string"},
+        "on_behalf_of": {"type": "string", "description": "Actor id of the human or agent that delegated the work."}
+      }
+    },
+
+    "engine": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"type": "string", "description": "The software that computed the estimate (statspai, stata, pyfixest, ...), not the wrapper that drove it."},
+        "version": {"type": "string"},
+        "language": {"type": "string"},
+        "runtime": {"type": "string"},
+        "adapter": {
+          "type": "object",
+          "required": ["name", "version"],
+          "properties": {"name": {"type": "string"}, "version": {"type": "string"}}
+        },
+        "packages": {
+          "type": "array",
+          "items": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}, "version": {"type": "string"}}}
+        }
+      }
+    },
+
+    "call": {
+      "type": "object",
+      "required": ["code", "language"],
+      "properties": {
+        "code": {"type": "string", "description": "The estimation call as written. Credentials and URL query strings removed."},
+        "language": {"type": "string"},
+        "entrypoint": {"type": "string"},
+        "source": {
+          "type": "object",
+          "properties": {
+            "file": {"type": "string", "description": "Path relative to the project root."},
+            "line": {"type": "integer", "minimum": 1},
+            "cell_id": {"type": "string"}
+          }
+        },
+        "seed": {"type": ["integer", "null"]}
+      }
+    },
+
+    "spec": {
+      "type": "object",
+      "required": ["estimator", "outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "estimator": {"$ref": "#/$defs/token"},
+        "outcome": {"$ref": "#/$defs/token"},
+        "outcome_transform": {"$ref": "#/$defs/token"},
+        "treatment": {"anyOf": [{"$ref": "#/$defs/token"}, {"type": "null"}]},
+        "treatment_transform": {"$ref": "#/$defs/token"},
+        "controls": {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true},
+        "fixed_effects": {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true},
+        "instruments": {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true},
+        "vce": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {"$ref": "#/$defs/token"},
+            "cluster": {"type": "array", "items": {"$ref": "#/$defs/token"}, "uniqueItems": true}
+          }
+        },
+        "weights": {"anyOf": [{"$ref": "#/$defs/token"}, {"type": "null"}]},
+        "sample": {"$ref": "#/$defs/token"},
+        "options": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[^\\s|+;=]+$"},
+          "additionalProperties": {
+            "anyOf": [{"$ref": "#/$defs/token"}, {"type": "integer"}, {"type": "boolean"}]
+          }
+        }
+      }
+    },
+
+    "data": {
+      "type": "object",
+      "required": ["sha256", "hash_status", "source_type", "n_rows"],
+      "properties": {
+        "sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "hash_status": {"enum": ["sha256", "not_hashed"]},
+        "hash_basis": {"enum": ["file_bytes", "engine_defined"]},
+        "source_type": {"enum": ["local", "remote", "inline", "handle", "memory", "none"], "description": "`none` when the call named no input; only on a failed or refused call."},
+        "name": {"type": "string", "description": "Base name of the file. No directory."},
+        "n_rows": {"type": ["integer", "null"], "minimum": 0},
+        "n_cols": {"type": ["integer", "null"], "minimum": 0},
+        "lineage": {
+          "type": "array",
+          "description": "Transforms between the hashed source and the frame that was estimated on, oldest first.",
+          "items": {"type": "object", "required": ["op"], "properties": {"op": {"type": "string"}, "detail": {"type": "string"}, "n_rows": {"type": ["integer", "null"]}}}
+        },
+        "note": {"type": "string"}
+      },
+      "if": {"properties": {"hash_status": {"const": "sha256"}}},
+      "then": {"properties": {"sha256": {"$ref": "#/$defs/sha256"}}},
+      "else": {"properties": {"sha256": {"type": "null"}}}
+    },
+
+    "sample": {
+      "type": "object",
+      "required": ["n_obs", "restrictions"],
+      "properties": {
+        "n_obs": {"type": ["integer", "null"], "minimum": 0},
+        "n_clusters": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+        "restrictions": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+
+    "result": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["ok", "failed", "refused", "unsupported"]},
+        "estimand": {"type": ["string", "null"]},
+        "term": {"type": ["string", "null"]},
+        "estimate": {"$ref": "#/$defs/number_or_null"},
+        "std_error": {"$ref": "#/$defs/number_or_null"},
+        "ci": {
+          "anyOf": [
+            {"type": "null"},
+            {"type": "array", "prefixItems": [{"$ref": "#/$defs/number_or_null"}, {"$ref": "#/$defs/number_or_null"}], "minItems": 2, "maxItems": 2}
+          ]
+        },
+        "ci_level": {"type": ["number", "null"], "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "ci_method": {"type": ["string", "null"]},
+        "p_value": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "statistic": {
+          "type": ["object", "null"],
+          "required": ["name", "value"],
+          "properties": {"name": {"type": "string"}, "value": {"$ref": "#/$defs/number_or_null"}}
+        },
+        "inference": {
+          "type": "object",
+          "properties": {
+            "vce": {"type": "string"},
+            "cluster": {"type": "array", "items": {"type": "string"}},
+            "df": {"$ref": "#/$defs/number_or_null"},
+            "distribution": {"enum": ["t", "z", "bootstrap", "permutation", "other"]},
+            "sided": {"enum": ["two", "upper", "lower"]},
+            "resampling": {"type": "object", "properties": {"reps": {"type": "integer"}, "seed": {"type": ["integer", "null"]}}}
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": {"type": "string"},
+              "value": {"type": ["number", "string", "boolean", "null"]},
+              "ref": {"type": "string", "description": "Project-relative path or URI of the full output."},
+              "sha256": {"$ref": "#/$defs/sha256"}
+            }
+          }
+        },
+        "reporting": {
+          "type": "object",
+          "description": "The engine's own recommendation on what to report, when it gives one.",
+          "required": ["status"],
+          "properties": {
+            "status": {"enum": ["conventional", "adjusted", "caution", "refuse"]},
+            "ci": {"type": ["array", "null"]},
+            "ci_method": {"type": ["string", "null"]},
+            "basis": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "coefficients": {
+          "type": "array",
+          "items": {"type": "object", "required": ["term", "estimate"], "properties": {"term": {"type": "string"}, "estimate": {"$ref": "#/$defs/number_or_null"}, "std_error": {"$ref": "#/$defs/number_or_null"}, "p_value": {"$ref": "#/$defs/number_or_null"}}}
+        },
+        "error": {
+          "type": "object",
+          "required": ["kind", "message"],
+          "properties": {"kind": {"type": "string"}, "code": {"type": "string"}, "message": {"type": "string", "maxLength": 500}}
+        }
+      },
+      "if": {"properties": {"status": {"const": "ok"}}},
+      "then": {"required": ["estimate"], "properties": {"estimate": {"type": ["number", "null"], "description": "null when the engine named no single headline quantity."}}},
+      "else": {"required": ["error"], "properties": {"estimate": {"type": "null"}}}
+    },
+
+    "plan_link": {
+      "type": "object",
+      "required": ["sha256", "relation"],
+      "properties": {
+        "sha256": {"$ref": "#/$defs/sha256", "description": "Digest of the plan file in force when the call ran."},
+        "relation": {"enum": ["primary", "declared_variation", "deviation"]},
+        "variation_id": {"type": ["string", "null"]},
+        "reason": {"type": ["string", "null"], "description": "On a deviation, the reason in the actor's words, or the literal `not stated`."}
+      },
+      "if": {"properties": {"relation": {"const": "deviation"}}},
+      "then": {"required": ["reason"], "properties": {"reason": {"type": "string", "minLength": 1}}}
+    },
+
+    "estimate": {
+      "allOf": [{"$ref": "#/$defs/header"}],
+      "required": ["actor", "engine", "call", "data", "sample", "result", "plan", "parent"],
+      "properties": {
+        "record_type": {"const": "estimate"},
+        "actor": {"$ref": "#/$defs/actor"},
+        "engine": {"$ref": "#/$defs/engine"},
+        "call": {"$ref": "#/$defs/call"},
+        "spec": {"$ref": "#/$defs/spec"},
+        "spec_key": {"$ref": "#/$defs/spec_key"},
+        "data": {"$ref": "#/$defs/data"},
+        "sample": {"$ref": "#/$defs/sample"},
+        "result": {"$ref": "#/$defs/result"},
+        "plan": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/plan_link"}]},
+        "parent": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/record_id"}]},
+        "search": {
+          "type": "object",
+          "required": ["id"],
+          "properties": {"id": {"type": "string"}, "procedure": {"type": "string"}, "reported": {"type": "boolean"}}
+        },
+        "duration_ms": {"type": "number", "minimum": 0},
+        "schema_version": true, "seq": true, "record_id": true, "timestamp": true, "ext": true
+      },
+      "additionalProperties": false,
+      "dependentRequired": {"spec": ["spec_key"], "spec_key": ["spec"]},
+      "if": {"properties": {"plan": {"type": "object"}}},
+      "then": {"required": ["spec", "spec_key"]}
+    },
+
+    "plan_record": {
+      "allOf": [{"$ref": "#/$defs/header"}],
+      "required": ["actor", "plan_file"],
+      "properties": {
+        "record_type": {"const": "plan"},
+        "actor": {"$ref": "#/$defs/actor"},
+        "plan_file": {
+          "type": "object",
+          "required": ["name", "sha256", "primary_spec_key", "n_declared", "supersedes"],
+          "properties": {
+            "name": {"type": "string"},
+            "sha256": {"$ref": "#/$defs/sha256"},
+            "primary_spec_key": {"$ref": "#/$defs/spec_key"},
+            "n_declared": {"type": "integer", "minimum": 1},
+            "supersedes": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+            "reason": {"type": ["string", "null"]}
+          },
+          "if": {"properties": {"supersedes": {"type": "string"}}},
+          "then": {"required": ["reason"], "properties": {"reason": {"type": "string", "minLength": 1}}}
+        },
+        "schema_version": true, "seq": true, "record_id": true, "timestamp": true, "ext": true
+      },
+      "additionalProperties": false
+    },
+
+    "seal_record": {
+      "allOf": [{"$ref": "#/$defs/header"}],
+      "required": ["seal"],
+      "properties": {
+        "record_type": {"const": "seal"},
+        "actor": {"$ref": "#/$defs/actor"},
+        "seal": {
+          "type": "object",
+          "required": ["algorithm", "covers_lines", "covers_bytes", "digest"],
+          "properties": {
+            "algorithm": {"const": "sha256"},
+            "covers_lines": {"type": "integer", "minimum": 0},
+            "covers_bytes": {"type": "integer", "minimum": 0},
+            "digest": {"$ref": "#/$defs/sha256"},
+            "note": {"type": "string"}
+          }
+        },
+        "schema_version": true, "seq": true, "record_id": true, "timestamp": true, "ext": true
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -137,6 +137,10 @@ def dispatch_registry_tool(
 
     try:
         result = fn(**kwargs)
+        # the specification ledger reads the fitted object (no-op when off)
+        from ._ledger import note_result
+
+        note_result(result)
     except Exception as e:
         settle_injected_seed(seed_injected, seed_marker, arguments, kwargs)
         envelope: Dict[str, Any] = {

@@ -1657,7 +1657,12 @@ def _handle_initialize(params: Dict[str, Any]) -> Dict[str, Any]:
     # supported. ``_sampling.set_capability(False)`` is the safe
     # default (the LLM helpers fall through to the user-API-key
     # fallback path).
-    from . import _sampling
+    from . import _ledger, _sampling
+
+    # The specification ledger names the client as the actor of each call.
+    _ledger.remember_client(
+        params.get("clientInfo") if isinstance(params, dict) else None
+    )
 
     client_caps = (params.get("capabilities") or {}) if isinstance(params, dict) else {}
     has_sampling = isinstance(client_caps, dict) and "sampling" in client_caps
@@ -1862,6 +1867,11 @@ def _handle_tools_call(params: Dict[str, Any]) -> Dict[str, Any]:
         arguments = dict(raw_args)
     else:
         raise _InvalidParamsError("`arguments` must be a JSON object")
+    from . import _ledger
+
+    # ``_run_tools_call`` consumes ``arguments``; a failed call is recorded
+    # in the specification ledger with the arguments it was sent.
+    sent = dict(arguments) if _ledger.enabled() else None
     try:
         from . import _process_worker
 
@@ -1879,7 +1889,38 @@ def _handle_tools_call(params: Dict[str, Any]) -> Dict[str, Any]:
             # ... and leaves the ones it produced for the parent.
             _process_worker.export_handles()
     except _ToolCallError as err:
-        return _tool_error_result(err.kind, err.message, **err.fields)
+        fields = dict(err.fields)
+        if sent is not None:
+            # A call that never produced a reply (timeout, unreadable data,
+            # killed worker) is still a line in the specification ledger.
+            _ledger_record(
+                fields, name, sent, {"error": err.message, "error_kind": err.kind}
+            )
+        return _tool_error_result(err.kind, err.message, **fields)
+
+
+def _ledger_record(
+    target: Dict[str, Any],
+    name: str,
+    arguments: Dict[str, Any],
+    payload: Dict[str, Any],
+    data_prov: Optional[Dict[str, Any]] = None,
+    **context: Any,
+) -> None:
+    """Append this call to the specification ledger (``STATSPAI_LEDGER``).
+
+    The ledger never changes a tool's result and never fails a call. A
+    record that could not be written is reported in the reply's
+    ``degradations`` list, as other skipped sub-steps of this layer are.
+    """
+    from . import _ledger
+
+    entry = _ledger.record_call(name, arguments, payload, data_prov, **context)
+    if entry is not None:
+        bag = target.get("degradations")
+        if not isinstance(bag, list):
+            bag = target["degradations"] = []
+        bag.append(entry)
 
 
 def _run_isolated_call(
@@ -2404,6 +2445,8 @@ def _run_tools_call(
         with contextlib.redirect_stdout(sys.stderr):
             with _warnings.catch_warnings(record=True) as caught:
                 _warnings.simplefilter("always")
+                if ledger_on:
+                    _ledger.begin_capture()
                 out = execute_tool(
                     name,
                     arguments,
@@ -2412,6 +2455,8 @@ def _run_tools_call(
                     result_id=result_id,
                     as_handle=as_handle,
                 )
+                if ledger_on:
+                    ledger_fits.extend(_ledger.end_capture())
         if caught and isinstance(out, dict):
             seen: set = set()
             recorded: List[Dict[str, str]] = []
@@ -2428,6 +2473,11 @@ def _run_tools_call(
             note_risk_omission(out, "runtime_warnings", len(seen))
         return out
 
+    from . import _ledger
+
+    ledger_on = _ledger.enabled()
+    ledger_fits: List[Any] = []
+    ledger_started = time.monotonic()
     timeout = tool_timeout()
     ok, payload = run_with_progress(
         _do,
@@ -2556,6 +2606,28 @@ def _run_tools_call(
             result["replay_completeness"][
                 "bundle_uri"
             ] = f"statspai://result/{rid}/bundle"
+
+    if ledger_on:
+        _ledger_record(
+            result,
+            name,
+            arguments,
+            result,
+            data_prov,
+            captured=ledger_fits,
+            data_shape=(
+                (int(df.shape[0]), int(df.shape[1]))
+                if df is not None and len(getattr(df, "shape", ())) == 2
+                else None
+            ),
+            result_id=result_id,
+            meta_client=(
+                meta.get("io.modelcontextprotocol/clientInfo")
+                if isinstance(meta, dict)
+                else None
+            ),
+            duration_ms=(time.monotonic() - ledger_started) * 1000.0,
+        )
 
     # Image content: estimators can attach a PNG plot under ``_plot_png``
     # for the MCP layer to surface as an image content block. Claude

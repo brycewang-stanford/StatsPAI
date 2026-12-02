@@ -12,6 +12,24 @@ the correctness fix). Old labels keep working until 1.50 with a
 
 ### Added
 
+- **Opt-in specification ledger in the MCP server (`STATSPAI_LEDGER`).**
+  With `STATSPAI_LEDGER=<path to a .jsonl file>` in the server's
+  environment, every estimation call the server answers is appended to
+  that file as one JSON line. Failed and refused calls are lines too. A
+  record names the client, the StatsPAI version, the replay code, the data
+  file (SHA-256, shape and base name), the sample size, the headline
+  estimate with its standard error, interval and inference rule, or the
+  error kind. `regress`, `feols`, `iv`, `ivreg`, `did`,
+  `callaway_santanna`, `sun_abraham` and `rdrobust` also get a canonical
+  `spec` and a `spec_key`, so the same specification run through two tools
+  can be matched. No data value and no directory path is written. The
+  ledger is off by default, and with the variable unset every response is
+  unchanged. A record that cannot be written never fails the call: the
+  reply says so under `degradations`. The file does not show that no
+  analysis happened outside it, and it does not judge identification. The
+  format is a draft. See "Specification ledger" in
+  `docs/guides/agent_api.md`.
+
 - **Assumption-violation switches on two data generators.**
   `sp.dgp_did(anticipation=k)` gives eventually-treated units their effect
   `k` periods before the recorded adoption date, and

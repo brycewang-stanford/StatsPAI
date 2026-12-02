@@ -586,6 +586,11 @@ def execute_tool(
                 }
         return envelope
 
+    # The specification ledger reads the fitted object (no-op when off).
+    from .._ledger import note_result
+
+    note_result(result)
+
     # The filled seed is reported only if the estimator seeded a generator
     # with it; otherwise it leaves the recorded arguments (and the replay).
     seed_injected = settle_injected_seed(

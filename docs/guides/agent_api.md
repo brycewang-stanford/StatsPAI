@@ -582,6 +582,8 @@ Operator settings (environment of the server process):
 | `STATSPAI_MCP_STATE_MAX_BYTES` | disk budget per handle kind (default 4 GiB; `0` = unlimited); least recently used files go first |
 | `STATSPAI_MCP_HTTP_TOKEN` | bearer token for `--transport http`; required to bind a non-loopback address |
 | `STATSPAI_MCP_HTTP_ALLOWED_ORIGINS` | comma-separated extra `Origin` values the HTTP transport accepts (loopback origins always are) |
+| `STATSPAI_LEDGER` | path of a `.jsonl` file that receives one line per estimation call (off when unset); see "Specification ledger" below |
+| `STATSPAI_LEDGER_MODEL` | model id written as `actor.model` in ledger records; the server cannot see which model is calling it |
 
 ### Handles across restarts
 
@@ -593,6 +595,76 @@ on a memory miss, with its provenance, lineage and replay string. A TTL
 (`STATSPAI_MCP_RESULT_CACHE_TTL`) still counts from the fit, and an
 entry written by another StatsPAI version is discarded on read. A result
 that cannot be pickled stays memory-only.
+
+### Specification ledger
+
+A results table shows the specification that was reported. It does not
+show the others that were run. The specification ledger is an opt-in,
+append-only file that keeps them. It is off by default. Set
+`STATSPAI_LEDGER` to the path of a `.jsonl` file in the server's
+environment to switch it on.
+
+```json
+{"mcpServers": {"statspai": {"command": "statspai-mcp",
+  "env": {"STATSPAI_LEDGER": "/path/to/project/specification-history.jsonl",
+          "STATSPAI_LEDGER_MODEL": "the-model-id"}}}}
+```
+
+The server then appends one JSON object, on one line, for every
+estimation call it answers. A call that failed and a call that was
+refused are lines too. The hand-maintained estimator tools are always
+recorded. A function reached through `call_function` is recorded when it
+returns a fitted result. Discovery, data, plotting, citation, `pipeline_*`
+and `*_from_result` tools write nothing.
+
+What a record contains.
+
+| Block | Content |
+| --- | --- |
+| `seq`, `record_id`, `timestamp` | line number, a UUID, UTC time the call finished |
+| `actor` | `type` (`agent`), `id` (client name and version from `initialize`), `session`, and `model` when `STATSPAI_LEDGER_MODEL` is set |
+| `engine` | `statspai`, its version, the Python runtime |
+| `call` | the replay line as `code`, the `entrypoint`, the `seed` |
+| `spec`, `spec_key` | the specification in a fixed vocabulary and a short hash of it |
+| `data` | SHA-256, row and column counts, and the base name of the file |
+| `sample` | `n_obs`, `n_clusters` |
+| `result` | `status` (`ok`, `failed`, `refused`), `estimate`, `std_error`, `ci`, `p_value`, the `inference` rule (variance, distribution, degrees of freedom), the tool's `reporting` advice, or the `error` kind and message |
+| `ext.statspai` | the tool name, the method label, notes |
+
+`spec` and `spec_key` are written for `regress`, `feols`, `iv`, `ivreg`,
+`did`, `callaway_santanna`, `sun_abraham` and `rdrobust`. The key is
+`sk1:` plus 16 hex digits of the SHA-256 of a one-line label such as
+`est=ols | y=lemp:level | d=treat:level | x=lpop | fe=county+year | iv=none | vce=cluster/county | w=none | s=full | o=none`.
+Two calls that ran the same specification get the same key, whichever
+tool ran them. `regress` and `feols` on one formula match. So do
+`did(method="cs")` and `callaway_santanna`. In a formula the first
+right-hand-side term is taken as the treatment and the rest as controls.
+Equal keys mean the same declared specification. They do not mean the
+same numbers. Other estimators get a record without `spec`.
+
+Privacy defaults. A record holds no data value, no row and no summary
+statistic of a variable. The data file is named by its hash, its shape
+and its base name. No directory is written. The comment that names the
+data source is cut from the replay line, and error messages are cut to
+500 characters. Variable names do appear, in `call.code` and `spec`, so
+treat the file with the same care as the analysis code.
+
+A write never changes a tool's result and never fails a call. When the
+file cannot be written, the reply carries an entry in `degradations`
+with `section: "specification ledger"` and the reason, and the server
+prints one line to stderr. Several servers may append to one file. Each
+line is written whole.
+
+What the file can show. Which estimation calls this server answered, in
+what order, on which data file, with what result. It gives a reported
+estimate its siblings.
+
+What it cannot show. It cannot show that no analysis happened outside
+it. A script, another tool or another session leaves no line. It does
+not judge identification. A recorded specification is not a valid one.
+It does not adjust inference for the search, and it does not show that
+the file is unedited. The format is a draft (`schema_version` `0.2`) and
+field names may change.
 
 ### Protocol revisions
 
