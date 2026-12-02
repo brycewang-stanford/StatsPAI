@@ -24,6 +24,8 @@ the correctness fix). Old labels keep working until 1.50 with a
   `df.attrs["violations"]` records the values in use. Intended for method
   comparisons, teaching and agent evaluation, where the useful question is
   whether a diagnostic notices a violation of known size.
+  The new guide `docs/guides/simulated_data.md` lists every `sp.dgp_*`
+  generator with the key under which it stores the truth.
 
 ### Changed
 

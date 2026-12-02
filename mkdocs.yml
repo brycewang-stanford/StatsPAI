@@ -123,6 +123,7 @@ nav:
       - "Predictions, comparisons and slopes (marginaleffects style)": guides/marginaleffects.md
       - "polars, Arrow and other DataFrame libraries": guides/dataframe_input.md
       - "Missing values, infinite values and degenerate input": guides/missing_values.md
+      - "Simulated data with a known answer (sp.dgp_*, assumption-violation switches)": guides/simulated_data.md
       - "Public health & epidemiology — overview & design→method map": guides/public_health.md
       - "Reproducing Hernán-Robins *What If* on real NHEFS (g-methods parity certification)": guides/whatif_nhefs.md
       - "Epidemiological measures (OR/RR/RD/IRR/NNT, Mantel–Haenszel, standardization, diagnostic accuracy)": guides/epi_measures.md
