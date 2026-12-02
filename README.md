@@ -743,6 +743,15 @@ arguments. For Claude Code:
 claude mcp add statspai -- statspai-mcp
 ```
 
+Or install the server together with the `statspai-analysis` skill as a Claude
+Code plugin, from the [statspai-plugin](https://github.com/brycewang-stanford/statspai-plugin)
+repository, which tracks each release:
+
+```text
+/plugin marketplace add brycewang-stanford/statspai-plugin
+/plugin install statspai@statspai
+```
+
 For Claude Desktop, Cursor, and other clients:
 
 ```json

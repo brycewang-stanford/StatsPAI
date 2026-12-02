@@ -568,6 +568,13 @@ sp.stata("regress y x, vce(cluster id)", data=df)   # 翻译并运行
 claude mcp add statspai -- statspai-mcp
 ```
 
+也可以把服务和 `statspai-analysis` skill 作为一个 Claude Code 插件一起安装。插件在 [statspai-plugin](https://github.com/brycewang-stanford/statspai-plugin) 仓库里，随每次发版自动同步：
+
+```text
+/plugin marketplace add brycewang-stanford/statspai-plugin
+/plugin install statspai@statspai
+```
+
 Claude Desktop、Cursor 等其他客户端：
 
 ```json

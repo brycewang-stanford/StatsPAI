@@ -26,3 +26,5 @@ Source = "https://github.com/brycewang-stanford/StatsPAI/tree/main/rust/statspai
 [tool.maturin]
 module-name = "statspai_hdfe"
 features = ["extension-module"]
+# Ship the licence text in the sdist: conda-forge and other repackagers need it.
+include = [{ path = "LICENSE", format = "sdist" }]
