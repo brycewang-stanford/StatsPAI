@@ -5,6 +5,20 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.47.0 → next: ⚠️ Kaplan-Meier `group` column holds the data's values
+
+`sp.kaplan_meier(..., group="arm")` labelled the groups with strings, so
+`table[table.group == 0]` selected no rows when `arm` was numeric.
+
+| Read | Before | Now |
+| --- | --- | --- |
+| `km.survival_table["group"]`, `km.quantiles(...)["group"]` | `"0.0"`, `"1.0"` (text) | `0.0`, `1.0` (the values in the data, their dtype) |
+| `km.median_survival` | `dict` keyed by the text label | the same dict; `km.median_survival[1]` and `["1.0"]` both work |
+
+Code that filtered with the text label (`table[table.group == "1.0"]`,
+`.query("group == '0'")`) now selects no rows: compare with the value, or
+with `table.group.astype(str)`. Estimates are unchanged.
+
 ## 1.47.0 → next: ⚠️ a `| ...` block the estimator cannot absorb now raises
 
 **Check any result from these calls made with an earlier release.** No

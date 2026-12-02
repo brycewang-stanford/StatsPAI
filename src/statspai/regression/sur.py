@@ -76,6 +76,7 @@ class SURResult(ResultProtocolMixin):
         n_equations: int,
         method: str,
         breusch_pagan: Optional[Dict[str, Any]],
+        var_cov: Optional[np.ndarray] = None,
     ) -> None:
         self.equations = equations  # dict: eq_name -> {params, se, r2, ...}
         self.sigma = sigma  # cross-equation covariance matrix
@@ -85,6 +86,19 @@ class SURResult(ResultProtocolMixin):
         self.n_equations = n_equations
         self.method = method
         self.breusch_pagan = breusch_pagan  # test of diagonal Sigma
+        self._var_cov = var_cov
+
+    @property
+    def vcov(self) -> Optional[pd.DataFrame]:
+        """Joint covariance of :attr:`params` over all equations (Stata's
+        ``e(V)`` after ``sureg`` / ``reg3``), labelled ``equation:variable``.
+        It is what ``sp.test`` / ``sp.lincom`` / ``sp.nlcom`` use for a
+        restriction across equations. ``None`` when the system matrix was
+        singular."""
+        if self._var_cov is None:
+            return None
+        labels = list(self.params.index)
+        return pd.DataFrame(self._var_cov, index=labels, columns=labels)
 
     def _stacked(self, key: str) -> pd.Series:
         """One equation entry stacked over equations, labelled ``eq:var``
@@ -266,6 +280,7 @@ def sureg(
     E = np.column_stack(resid_ols)  # n x M
     Sigma = E.T @ E / n  # M x M
 
+    var_cov: Optional[np.ndarray] = None  # equation-by-equation OLS has none
     if method == "ols":
         # Just return OLS results
         beta_all = np.concatenate(beta_ols)
@@ -336,6 +351,7 @@ def sureg(
             var_cov = np.linalg.inv(XtSX)
             se_all = np.sqrt(np.abs(np.diag(var_cov)))
         except np.linalg.LinAlgError:
+            var_cov = None
             se_all = np.full(k_total, np.nan)
 
     # Build equation-level results
@@ -379,6 +395,7 @@ def sureg(
         n_equations=M,
         method=method.upper(),
         breusch_pagan={"chi2": bp_stat, "df": bp_df, "p_value": bp_p},
+        var_cov=var_cov,
     )
 
 
@@ -526,6 +543,7 @@ def three_sls(
         se_all = np.sqrt(np.abs(np.diag(var_cov)))
     except np.linalg.LinAlgError:
         beta_all = np.concatenate(beta_2sls)
+        var_cov = None
         se_all = np.full(k_total, np.nan)
 
     # Build equation results
@@ -556,4 +574,5 @@ def three_sls(
         n_equations=M,
         method="3SLS",
         breusch_pagan=None,
+        var_cov=var_cov,
     )

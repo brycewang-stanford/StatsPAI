@@ -730,6 +730,8 @@ _MISSING_BY_DESIGN = frozenset(
 
 #: frames that already carried an edge-rows-only listwise note, by id
 _EDGE_NOTED: Dict[int, Any] = {}
+#: (function, incomplete columns) already noted on a bootstrap resample.
+_RESAMPLE_NOTED: set = set()
 
 
 def _is_shift_column(data: Any, col: Any) -> bool:
@@ -847,6 +849,22 @@ def _note_listwise_deletion(
             " The dropped rows are all at the start or end of the data, as "
             "lags, leads and differences leave them; further notes of this "
             "kind for this data frame are not repeated."
+        )
+    from ..core._spec_counter import is_resample
+
+    if is_resample(data):
+        # A bootstrap loop fits the same model on a new resample each time
+        # (What If, ch. 12-17: 500 notes for 500 replicates). One note per
+        # function and set of incomplete columns.
+        rkey = (name, tuple(sorted(map(str, by_column))))
+        if rkey in _RESAMPLE_NOTED:
+            return
+        if len(_RESAMPLE_NOTED) < 4096:
+            _RESAMPLE_NOTED.add(rkey)
+        edge_note = (
+            " The data has repeated row labels (a resample drawn with "
+            "replacement); further notes of this kind for this function "
+            "and these columns are not repeated."
         )
     warnings.warn(
         AssumptionWarning(

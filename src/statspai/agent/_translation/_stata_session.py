@@ -25,7 +25,13 @@ import numpy as np
 import pandas as pd
 
 from ...utils.egen import stata_percentile
-from ._stata_datastep import DataSteps, _generate_option, _is_tabulate, row_mask
+from ._stata_datastep import (
+    DataSteps,
+    _generate_option,
+    _is_tabulate,
+    _numlist,
+    row_mask,
+)
 from ._stata_describe import by_groups, run_describe
 from ._stata_expr import StataExprError, evaluate
 from ._stata_lexer import StataParseError
@@ -317,12 +323,8 @@ def _pctile(session: "StataSession", rest: str, line: str) -> bool:
     name = cmd.varlist[0]
     if name not in data.columns:
         raise StataExprError(f"variable {name!r} is not in the data")
-    try:
-        wanted = [float(t) for t in (spec or "50").replace(",", " ").split()]
-    except ValueError:
-        raise StataExprError(
-            f"percentiles({spec}): a list of numbers is expected"
-        ) from None
+    # a numlist: `5 50 95`, `10(10)90`, `5/10`
+    wanted = _numlist(spec or "50", f"percentiles({spec})")
     mask = row_mask(data, cmd.if_cond, cmd.in_range, session.stored)
     x = data.loc[mask, name].dropna().to_numpy(dtype=float)
     values = [stata_percentile(x, q) for q in wanted]

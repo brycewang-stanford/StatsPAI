@@ -224,7 +224,8 @@ def panel_ssc_inference(
             diagnostics={"robust": robust, "ssc": ssc},
             recovery_hint="Drop ssc= for Driscoll-Kraay SEs.",
         )
-    cols = [dep_var, *exog, entity, time]
+    # the time (or entity) column may also be a regressor: list it once
+    cols = list(dict.fromkeys([dep_var, *exog, entity, time]))
     extra = [
         c
         for c in (weights, cluster)

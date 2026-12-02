@@ -33,7 +33,7 @@ Chapman & Hall/CRC. Chapter 13.
 """
 
 import warnings
-from typing import Any, List, Optional, Sequence
+from typing import Any, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -46,7 +46,40 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 from .basic_tests import _check_alpha
 
 
-@_expands_categorical("covariates")
+def _split_treat_interactions(
+    covariates: List[str], treat: str, data: pd.DataFrame
+) -> Tuple[List[str], List[str]]:
+    """Separate ``'treat:x'`` / ``'x:treat'`` entries from the covariates.
+
+    Returns the remaining covariates and the modifier columns ``x``.
+    """
+    rest: List[str] = []
+    modifiers: List[str] = []
+    for entry in covariates:
+        parts = (
+            [p.strip() for p in entry.split(":")]
+            if isinstance(entry, str) and entry not in data.columns
+            else []
+        )
+        if len(parts) < 2 or treat not in parts:
+            rest.append(entry)
+            continue
+        others = [p for p in parts if p != treat]
+        if len(others) != 1 or others[0] not in data.columns:
+            raise MethodIncompatibility(
+                f"g_computation: covariate {entry!r} must be the treatment "
+                "times one numeric column of the data.",
+                recovery_hint="Build the modifier as a column first (an "
+                "indicator per level for a categorical one), then pass "
+                f"'{treat}:<column>'.",
+                diagnostics={"covariate": entry},
+            )
+        if others[0] not in modifiers:
+            modifiers.append(others[0])
+    return rest, modifiers
+
+
+@_expands_categorical("covariates", treat_interactions=True)
 def g_computation(
     data: pd.DataFrame,
     y: str,
@@ -76,7 +109,13 @@ def g_computation(
     treat : str
         Treatment variable. Binary (0/1), discrete, or continuous.
     covariates : list of str
-        Baseline covariates to adjust for.
+        Baseline covariates to adjust for. Besides column names the list
+        takes the formula terms ``'C(edu)'``, ``'I(age**2)'`` and
+        ``'age:wt'``, and ``'<treat>:x'`` for an outcome model in which
+        the effect of the treatment varies with the numeric column ``x``
+        (Stata ``i.treat#c.x``). That product follows the treatment to
+        each counterfactual value. Not with ``by_arm=True``, which
+        interacts the treatment with every covariate.
     estimand : {'ATE', 'ATT', 'ATC', 'dose_response'}, default 'ATE'
         - ``'ATE'``: E[Q(1,X) - Q(0,X)] (requires binary D)
         - ``'ATT'``: E[Q(1,X) - Q(0,X) | D=1]
@@ -233,6 +272,14 @@ def g_computation(
             "treatment; a dose-response curve reports E[Y(d)] at each dose.",
             recovery_hint="Drop contrast=, or use estimand 'ATE' / 'ATT' / 'ATC'.",
         )
+    covariates, modifiers = _split_treat_interactions(list(covariates), treat, data)
+    if modifiers and by_arm:
+        raise MethodIncompatibility(
+            "g_computation(by_arm=True) fits one regression per arm, which "
+            "already interacts the treatment with every covariate.",
+            recovery_hint="Drop the 'treat:x' entries or by_arm=True.",
+            diagnostics={"interactions": [f"{treat}:{m}" for m in modifiers]},
+        )
     if by_arm:
         return _by_arm(
             data,
@@ -256,10 +303,24 @@ def g_computation(
             recovery_hint="Add by_arm=True.",
         )
 
-    df = data[[y, treat] + list(covariates)].dropna().reset_index(drop=True)
+    _cols = list(dict.fromkeys([y, treat, *covariates, *modifiers]))
+    df = data[_cols].dropna().reset_index(drop=True)
     Y = df[y].values.astype(float)
     D = _treatment_as_float(df[treat], function="g_computation")
-    X = df[covariates].values.astype(float)
+    # The last ``n_mod`` columns of X are the effect modifiers of the
+    # 'treat:x' entries. They enter the outcome model only through their
+    # product with the treatment, which follows the treatment to each
+    # counterfactual value (``_design``).
+    n_mod = len(modifiers)
+    X = df[list(covariates) + list(modifiers)].values.astype(float)
+
+    def _design(d_col: np.ndarray, X_: np.ndarray) -> np.ndarray:
+        d_col = np.asarray(d_col, dtype=float).reshape(-1, 1)
+        if n_mod == 0:
+            return np.column_stack([d_col, X_])
+        main, mod = X_[:, : X_.shape[1] - n_mod], X_[:, X_.shape[1] - n_mod :]
+        return np.column_stack([d_col, main, d_col * mod])
+
     n = len(Y)
     if outcome_model != "linear":
         from ._glm_adjustment import check_outcome, fit_glm, glm_mean
@@ -313,7 +374,7 @@ def g_computation(
         grid_: np.ndarray,
     ) -> np.ndarray:
         """Fit Q(D,X) on (Y_, D_, X_), return n_obs × len(grid_) predictions."""
-        design = np.column_stack([D_.reshape(-1, 1), X_])
+        design = _design(D_, X_)
         if outcome_model != "linear":
             ones = np.ones((X_.shape[0], 1))
             coef = fit_glm(
@@ -321,7 +382,7 @@ def g_computation(
             )
             preds = np.empty((X_.shape[0], len(grid_)))
             for k, d_val in enumerate(grid_):
-                eta = np.column_stack([ones, np.full_like(ones, d_val), X_]) @ coef
+                eta = np.column_stack([ones, _design(ones * d_val, X_)]) @ coef
                 preds[:, k] = glm_mean(eta, outcome_model)[0]
             return preds
         if ml_Q is None:
@@ -333,7 +394,7 @@ def g_computation(
             preds = np.empty((X_.shape[0], len(grid_)))
             for k, d_val in enumerate(grid_):
                 d_col = np.full((X_.shape[0], 1), d_val)
-                new_design = np.column_stack([d_col, X_])
+                new_design = _design(d_col, X_)
                 preds[:, k] = fit.predict(
                     sm.add_constant(new_design, has_constant="add")
                 )
@@ -346,7 +407,7 @@ def g_computation(
             preds = np.empty((X_.shape[0], len(grid_)))
             for k, d_val in enumerate(grid_):
                 d_col = np.full((X_.shape[0], 1), d_val)
-                new_design = np.column_stack([d_col, X_])
+                new_design = _design(d_col, X_)
                 preds[:, k] = model.predict(new_design)
             return preds
 

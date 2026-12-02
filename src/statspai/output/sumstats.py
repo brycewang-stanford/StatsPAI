@@ -8,6 +8,7 @@ Provides:
 Equivalent to Stata's ``summarize``, ``tabstat``, ``balancetable``.
 """
 
+import re
 from typing import Any, Callable, Dict, List, Optional, Union
 
 import numpy as np
@@ -58,7 +59,10 @@ def sumstats(
         Available: 'n', 'mean', 'sd', 'min', 'max', 'sum', 'range',
         'variance', 'semean', 'cv', 'skewness', 'kurtosis', 'iqr',
         'median', and the percentiles 'p1', 'p5', 'p10', 'p25', 'p50',
-        'p75', 'p90', 'p95', 'p99'. Skewness and kurtosis are the moment
+        'p75', 'p90', 'p95', 'p99' or any other 'p<number>' strictly
+        between 0 and 100 ('p55', 'p2.5'; with
+        ``percentile_method='stata'`` these are Stata's ``_pctile`` /
+        ``pctile, nq()`` values). Skewness and kurtosis are the moment
         ratios ``m3 / m2**1.5`` and ``m4 / m2**2`` with divisor ``N`` (a
         normal distribution has kurtosis 3), as Stata's ``summarize,
         detail``. An unknown name raises.
@@ -195,11 +199,19 @@ def sumstats(
         "p95": ("P95", pct(95)),
         "p99": ("P99", pct(99)),
     }
+    # any other percentile: 'p55', 'p2.5', 'p99.5'
+    for st in stats:
+        m = re.fullmatch(r"p(\d+(?:\.\d+)?)", st) if isinstance(st, str) else None
+        if m is not None and st not in stat_funcs and 0 < float(m.group(1)) < 100:
+            stat_funcs[st] = (f"P{m.group(1)}", pct(float(m.group(1))))
     unknown = [st for st in stats if st not in stat_funcs]
     if unknown:
         raise MethodIncompatibility(
             f"sumstats: unknown statistic(s) {unknown}.",
-            recovery_hint="Available: " + ", ".join(sorted(stat_funcs)) + ".",
+            recovery_hint="Available: "
+            + ", ".join(sorted(stat_funcs))
+            + ", and 'p<number>' for any percentile strictly between 0 and "
+            "100 ('p55', 'p2.5').",
         )
 
     numeric = output == "numeric"

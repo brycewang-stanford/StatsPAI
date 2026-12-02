@@ -174,7 +174,9 @@ def panel(
     entity : str
         Cross-section identifier column.
     time : str
-        Time identifier column.
+        Time identifier column. Optional for ``fe``, ``re``, ``be`` and
+        ``pooled``, which use only the grouping (Stata ``xtset id``): the
+        rows of each unit are then numbered in the order they appear.
     method : str, default ``'fe'``
         Estimator family:
 
@@ -269,6 +271,19 @@ def panel(
 
     # ── Classical: delegate to panel_reg.panel ───────────────────────
     if canon in _CLASSICAL_PANEL_METHODS:
+        if (
+            time is None
+            and formula is not None
+            and entity is not None
+            and canon in ("fe", "re", "be", "pooled")
+            and entity in data.columns
+        ):
+            # Stata ``xtset id`` with no time variable: these estimators use
+            # only the grouping. Number the rows within each unit.
+            time = "_obs_in_unit"
+            while time in data.columns:
+                time = "_" + time
+            data = data.assign(**{time: data.groupby(entity, sort=False).cumcount()})
         if formula is None or entity is None or time is None:
             missing = [
                 name

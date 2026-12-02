@@ -4328,17 +4328,27 @@ class CausalResult(DiDAccessorsMixin):
         Estimator subclasses that assign ``self.weights`` directly
         (e.g. ``sp.sbw``) get their stored value back verbatim.
         Otherwise, synthetic-control-family results return their donor
-        weights from ``model_info`` coerced to a tidy DataFrame.
+        weights from ``model_info`` coerced to a tidy DataFrame, and a
+        ``sp.match`` result returns the matched-sample weight of each row
+        of the data (``model_info['matched_data']['_weight']``, 0 when
+        unmatched).
         """
         if "_weights_attr" in self.__dict__:
             return self.__dict__["_weights_attr"]
         w = self.model_info.get("weights")
         if w is None:
+            matched = self.model_info.get("matched_data")
+            if isinstance(matched, pd.DataFrame) and "_weight" in matched.columns:
+                # a matching result: the weight of each row of the data in
+                # the matched sample (0 for an unmatched row)
+                return matched["_weight"].fillna(0.0).rename("weight")
             raise MethodIncompatibility(
-                f"{self.method!r} result has no donor weights.",
+                f"{self.method!r} result has no unit weights.",
                 recovery_hint=(
-                    "Weights are produced by the synthetic-control "
-                    "family (sp.synth and friends)."
+                    "Weights are produced by the synthetic-control family "
+                    "(sp.synth and friends: donor weights), by the "
+                    "balancing estimators (sp.ebalance, sp.sbw) and by "
+                    "sp.match (model_info['matched_data']['_weight'])."
                 ),
             )
         if isinstance(w, pd.DataFrame):

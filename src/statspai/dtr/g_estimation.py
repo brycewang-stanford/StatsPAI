@@ -43,6 +43,8 @@ def g_estimation(
     n_bootstrap: int = 500,
     random_state: int = 42,
     propensity_model: str = "logit",
+    weights: Optional[str] = None,
+    effect_modifiers: Optional[List[List[str]]] = None,
 ) -> CausalResult:
     """
     G-estimation for a multi-stage dynamic treatment regime.
@@ -75,6 +77,22 @@ def g_estimation(
         treatment. ``'linear'`` is a linear-probability OLS fit; with
         propensity covariates equal to the stage covariates it reduces
         ``psi_k`` to the OLS coefficient on ``A_k`` in ``Y~ ~ X_k + A_k``.
+    weights : str, optional
+        Column of non-negative weights, such as inverse-probability-of-
+        censoring weights when the outcome is missing for some units
+        (Hernan and Robins, *What If*, Program 14.2). Both the propensity
+        model and the g-estimating equation are weighted. Rows with a zero
+        weight leave the sample. The bootstrap resamples rows with their
+        weights; it treats the weights as known, so when they were
+        estimated, resample the whole procedure instead.
+    effect_modifiers : list of list of str, optional
+        Per stage, numeric columns ``V`` the treatment effect varies with:
+        the stage's blip is ``(psi_0 + psi_1' V) a`` instead of the
+        constant ``psi a`` (*What If*, Program 14.3, two-parameter model).
+        The coefficients and their bootstrap standard errors are in
+        ``model_info['blip_coefficients']`` / ``['blip_se']``; the stage's
+        ``blip_estimate`` is then the blip averaged over the sample, and
+        its rule reads "Treat if blip > 0".
 
     Notes
     -----
@@ -128,6 +146,8 @@ def g_estimation(
         n_bootstrap=n_bootstrap,
         random_state=random_state,
         propensity_model=propensity_model,
+        weights=weights,
+        effect_modifiers=effect_modifiers,
     )
     return est.fit()
 
@@ -186,6 +206,8 @@ class GEstimation:
         n_bootstrap: int = 500,
         random_state: int = 42,
         propensity_model: str = "logit",
+        weights: Optional[str] = None,
+        effect_modifiers: Optional[List[List[str]]] = None,
     ) -> None:
         if propensity_model not in ("logit", "linear"):
             raise MethodIncompatibility(
@@ -193,6 +215,17 @@ class GEstimation:
                 f"{propensity_model!r}"
             )
         self.propensity_model = propensity_model
+        self.weights = weights
+        if effect_modifiers is not None and len(effect_modifiers) != len(treatments):
+            raise MethodIncompatibility(
+                f"effect_modifiers has {len(effect_modifiers)} entries but "
+                f"{len(treatments)} treatments were specified",
+                recovery_hint="Pass one list per treatment ([] for a stage "
+                "with a constant effect).",
+            )
+        self.effect_modifiers = [list(m) for m in (effect_modifiers or [])] or [
+            [] for _ in treatments
+        ]
         if propensity_covariates is not None and len(propensity_covariates) != len(
             treatments
         ):
@@ -224,16 +257,24 @@ class GEstimation:
             all_cols.extend(stage_covs)
         for stage_covs in self.propensity_covariates:
             all_cols.extend(stage_covs)
+        for stage_mods in self.effect_modifiers:
+            all_cols.extend(stage_mods)
+        if self.weights is not None:
+            all_cols.append(self.weights)
         all_cols = list(dict.fromkeys(all_cols))
 
         missing = [c for c in all_cols if c not in self.data.columns]
         if missing:
             avail = set(self.data.columns)
             named = {"y": self.y}
+            if self.weights is not None:
+                named["weights"] = self.weights
             named.update({f"treatments[{i}]": t for i, t in enumerate(self.treatments)})
             groups = [("covariates_by_stage", self.covariates_by_stage)]
             if self.propensity_covariates is not self.covariates_by_stage:
                 groups.append(("propensity_covariates", self.propensity_covariates))
+            if any(self.effect_modifiers):
+                groups.append(("effect_modifiers", self.effect_modifiers))
             for arg, stages in groups:
                 for i, stage_covs in enumerate(stages):
                     for j, c in enumerate(stage_covs):
@@ -245,6 +286,17 @@ class GEstimation:
             )
 
         clean = self.data[all_cols].dropna()
+        W: Optional[np.ndarray] = None
+        if self.weights is not None:
+            w_all = clean[self.weights].to_numpy(dtype=np.float64)
+            if not np.all(np.isfinite(w_all)) or np.any(w_all < 0):
+                raise MethodIncompatibility(
+                    f"g_estimation: weights column {self.weights!r} must be "
+                    "finite and non-negative.",
+                    diagnostics={"n_negative": int(np.sum(w_all < 0))},
+                )
+            clean = clean.loc[w_all > 0]
+            W = clean[self.weights].to_numpy(dtype=np.float64)
         n = len(clean)
 
         Y = clean[self.y].values.astype(np.float64)
@@ -256,10 +308,16 @@ class GEstimation:
             clean[covs].values.astype(np.float64) for covs in self.propensity_covariates
         ]
 
+        M_stages = [
+            clean[mods].values.astype(np.float64) for mods in self.effect_modifiers
+        ]
+
         # Backward induction
         psi_estimates, optimal_rules = self._backward_induction(
-            Y, A, X_stages, n, P_stages
+            Y, A, X_stages, n, P_stages, W, M_stages
         )
+        blip_coefs = [c.copy() for c in self._last_coefs]
+        boot_coefs: List[List[np.ndarray]] = [[] for _ in range(self.n_stages)]
 
         # Bootstrap
         rng = np.random.RandomState(self.random_state)
@@ -271,8 +329,12 @@ class GEstimation:
             A_b = [a[idx] for a in A]
             X_b = [x[idx] for x in X_stages]
             P_b = [x[idx] for x in P_stages]
-            psis_b, _ = self._backward_induction(Y_b, A_b, X_b, n, P_b)
+            W_b = None if W is None else W[idx]
+            M_b = [m_[idx] for m_ in M_stages]
+            psis_b, _ = self._backward_induction(Y_b, A_b, X_b, n, P_b, W_b, M_b)
             boot_psis[b] = psis_b
+            for k in range(self.n_stages):
+                boot_coefs[k].append(self._last_coefs[k])
 
         se_psis = np.std(boot_psis, axis=0, ddof=1)
 
@@ -309,7 +371,21 @@ class GEstimation:
             "total_value_optimal": float(total_value),
             "propensity_model": self.propensity_model,
             "propensity_covariates": [list(c) for c in self.propensity_covariates],
+            "weights": self.weights,
         }
+        if any(self.effect_modifiers):
+            names = [
+                [t] + [f"{t}:{m_}" for m_ in mods]
+                for t, mods in zip(self.treatments, self.effect_modifiers)
+            ]
+            model_info["effect_modifiers"] = [list(m_) for m_ in self.effect_modifiers]
+            model_info["blip_coefficients"] = [
+                dict(zip(nm, map(float, c))) for nm, c in zip(names, blip_coefs)
+            ]
+            model_info["blip_se"] = [
+                dict(zip(nm, map(float, np.std(np.vstack(bc), axis=0, ddof=1))))
+                for nm, bc in zip(names, boot_coefs)
+            ]
 
         return CausalResult(
             method="G-Estimation (Robins 2004)",
@@ -332,10 +408,13 @@ class GEstimation:
         X_stages: List[np.ndarray],
         n: int,
         P_stages: Optional[List[np.ndarray]] = None,
+        W: Optional[np.ndarray] = None,
+        M_stages: Optional[List[np.ndarray]] = None,
     ) -> Tuple[np.ndarray, List[str]]:
         """Backward induction for G-estimation."""
         if P_stages is None:
             P_stages = X_stages
+        coefs: List[np.ndarray] = [np.zeros(1)] * self.n_stages
         psi_estimates = np.zeros(self.n_stages)
         optimal_rules = []
         Y_tilde = Y.copy()
@@ -348,27 +427,46 @@ class GEstimation:
 
             # Propensity E[A_k | P_k]
             if self.propensity_model == "logit":
-                A_hat = _logit_fit_predict(P_k, A_k)
-            else:
+                A_hat = _logit_fit_predict(P_k, A_k, W)
+            elif W is None:
                 A_hat = P_k @ np.linalg.lstsq(P_k, A_k, rcond=None)[0]
+            else:
+                rw = np.sqrt(W)
+                A_hat = (
+                    P_k @ np.linalg.lstsq(P_k * rw[:, None], A_k * rw, rcond=None)[0]
+                )
 
             # Blip gamma(H_k, a_k) = psi_k * a_k. G-estimation solves
             #   sum [X_k ; A_k - A_hat] (Y~ - X_k beta - psi_k A_k) = 0,
             # the estimating equations of R DTRreg(method = "gest")
             # (instrument matrix Hw, design Hd).
-            Hd = np.column_stack([X_k, A_k])
-            Hw = np.column_stack([X_k, A_k - A_hat])
+            # With effect modifiers V the blip is (psi_0 + psi_1'V) a_k:
+            # the treatment columns become A_k [1, V] and their instruments
+            # (A_k - A_hat) [1, V].
+            B_k = np.ones((m, 1))
+            if M_stages is not None and M_stages[k].shape[1] > 0:
+                B_k = np.column_stack([B_k, M_stages[k]])
+            q = B_k.shape[1]
+            Hd = np.column_stack([X_k, A_k[:, None] * B_k])
+            Hw = np.column_stack([X_k, (A_k - A_hat)[:, None] * B_k])
+            if W is not None:
+                Hw = Hw * W[:, None]
             try:
                 est = np.linalg.solve(Hw.T @ Hd, Hw.T @ Y_tilde)
-                psi_k = float(est[-1])
+                coef_k = np.asarray(est[-q:], dtype=float)
             except np.linalg.LinAlgError:
-                psi_k = float("nan")
+                coef_k = np.full(q, np.nan)
+            blip_k = B_k @ coef_k  # each row's effect of treating at stage k
+            psi_k = float(np.average(blip_k, weights=W))
+            coefs[k] = coef_k
 
             psi_estimates[k] = psi_k
 
             # Optimal rule: treat if blip > 0
             # For simple model: treat if psi_k > 0
-            if psi_k > 0:
+            if q > 1 and np.nanmin(blip_k) < 0 < np.nanmax(blip_k):
+                optimal_rules.append("Treat if blip > 0")
+            elif psi_k > 0:
                 optimal_rules.append("Always treat")
             elif psi_k < 0:
                 optimal_rules.append("Never treat")
@@ -379,19 +477,24 @@ class GEstimation:
             # regret psi_k (a_opt - A_k); with a constant blip the two
             # pseudo-outcomes differ by a constant, which the intercept in
             # the earlier stage's treatment-free model absorbs.)
-            Y_tilde = Y_tilde - psi_k * A_k
+            Y_tilde = Y_tilde - blip_k * A_k
 
+        self._last_coefs = coefs
         optimal_rules.reverse()  # Back to forward order
         return psi_estimates, optimal_rules
 
 
-def _logit_fit_predict(X: np.ndarray, a: np.ndarray) -> np.ndarray:
-    """Unpenalised logistic MLE by Newton-Raphson; returns fitted P(A=1|X)."""
+def _logit_fit_predict(
+    X: np.ndarray, a: np.ndarray, weights: Optional[np.ndarray] = None
+) -> np.ndarray:
+    """Unpenalised (weighted) logistic MLE by Newton-Raphson; returns the
+    fitted P(A=1|X)."""
     beta = np.zeros(X.shape[1])
+    w = np.ones(len(a)) if weights is None else weights
     for _ in range(100):
         p = 1.0 / (1.0 + np.exp(-(X @ beta)))
-        W = p * (1 - p)
-        step = np.linalg.solve((X * W[:, None]).T @ X, X.T @ (a - p))
+        W = w * p * (1 - p)
+        step = np.linalg.solve((X * W[:, None]).T @ X, X.T @ (w * (a - p)))
         beta = beta + step
         if np.max(np.abs(step)) < 1e-12:
             break

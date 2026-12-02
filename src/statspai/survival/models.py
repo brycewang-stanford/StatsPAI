@@ -605,6 +605,24 @@ class CoxResult(EconometricResults):
 # ===================================================================
 
 
+class _GroupDict(dict):
+    """Per-group values keyed by the group's label; the value in the data
+    (``1`` or ``1.0`` for the label ``'1.0'``) finds the same entry."""
+
+    def __missing__(self, key: Any) -> Any:
+        for label in self:
+            if label == str(key) or _same_number(label, key):
+                return self[label]
+        raise KeyError(key)
+
+
+def _same_number(label: str, key: Any) -> bool:
+    try:
+        return float(label) == float(key)
+    except (TypeError, ValueError):
+        return False
+
+
 class KMResult(ResultProtocolMixin):
     """
     Kaplan-Meier survival analysis result.
@@ -645,8 +663,12 @@ class KMResult(ResultProtocolMixin):
         alpha: float = 0.05,
         conf_type: Optional[str] = None,
         delayed_entry: bool = False,
+        group_values: Optional[Dict[str, Any]] = None,
     ):
         self._tables = tables  # group_name -> DataFrame
+        # group_name -> the value in the data (0.0, not "0.0"), which is
+        # what the ``group`` column of the tables carries
+        self._group_values = dict(group_values or {})
         self._alpha = alpha
         self._conf_type = conf_type
         self._delayed_entry = delayed_entry
@@ -659,7 +681,7 @@ class KMResult(ResultProtocolMixin):
         parts = []
         for g, df in self._tables.items():
             tmp = df.copy()
-            tmp.insert(0, "group", g)
+            tmp.insert(0, "group", self._group_values.get(g, g))
             parts.append(tmp)
         return pd.concat(parts, ignore_index=True)
 
@@ -678,7 +700,7 @@ class KMResult(ResultProtocolMixin):
             result[g] = float(below["time"].iloc[0]) if len(below) > 0 else np.nan
         if len(result) == 1:
             return list(result.values())[0]
-        return result
+        return _GroupDict(result)
 
     def quantiles(self, probs: Any = (0.25, 0.5, 0.75)) -> pd.DataFrame:
         """Quantiles of the survival time with confidence limits.
@@ -741,7 +763,7 @@ class KMResult(ResultProtocolMixin):
             for p in p_arr:
                 level = 1.0 - float(p)
                 row = {
-                    "group": g,
+                    "group": self._group_values.get(g, g),
                     "prob": float(p),
                     "time": _first(df, "survival", level),
                     "ci_lower": _first(df, "ci_lower", level),
@@ -763,7 +785,8 @@ class KMResult(ResultProtocolMixin):
         level = 100 * (1 - self._alpha)
         med_ci = self.quantiles(0.5)
         if "group" in med_ci.columns:
-            med_ci = med_ci.set_index("group")
+            med_ci = med_ci.drop(columns="group")
+            med_ci.index = list(self._tables.keys())
         else:
             med_ci.index = list(self._tables.keys())
 
@@ -1118,15 +1141,21 @@ def kaplan_meier(
             conf_type,
         )
 
+    group_values: Dict[str, Any] = {}
     if group is None:
         tables = {"all": _table(data)}
     else:
         tables = {}
         for g_val, gdf in data.groupby(group):
             tables[str(g_val)] = _table(gdf)
+            group_values[str(g_val)] = g_val
 
     _result = KMResult(
-        tables, alpha=alpha, conf_type=conf_type, delayed_entry=start is not None
+        tables,
+        alpha=alpha,
+        conf_type=conf_type,
+        delayed_entry=start is not None,
+        group_values=group_values,
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -2260,6 +2289,7 @@ def survreg(
     cluster: Optional[str] = None,
     alpha: float = 0.05,
     frailty: Optional[str] = None,
+    metric: str = "aft",
 ) -> EconometricResults:
     """
     Parametric survival model (AFT parameterization).
@@ -2299,6 +2329,16 @@ def survreg(
         ``theta = 0``, whose p-value is halved because the null is on the
         boundary. Ignoring heterogeneity biases a Weibull fit towards
         negative duration dependence.
+    metric : {'aft', 'ph'}, default 'aft'
+        ``'aft'`` reports the accelerated-failure-time coefficients of
+        ``log t = x'b + sigma e`` and ``log(sigma)`` (R ``survreg``, Stata
+        ``streg, time``). ``'ph'`` reports the same Weibull or exponential
+        fit as log hazard ratios, ``-b / sigma``, with ``ln_p =
+        -log(sigma)`` in place of ``log(sigma)``: Stata ``streg,
+        dist(weibull) nohr``. Standard errors follow by the delta method
+        from the AFT covariance, so the likelihood and the fit are the
+        same. Only these two distributions have a proportional-hazards
+        form; not with ``frailty=``.
 
     Returns
     -------
@@ -2413,6 +2453,21 @@ def survreg(
     if dist_lower not in ("weibull", "exponential", "lognormal", "loglogistic"):
         raise ValueError(
             f"dist must be weibull/exponential/lognormal/loglogistic, got {dist!r}"
+        )
+    if metric not in ("aft", "ph"):
+        raise MethodIncompatibility(
+            f"survreg: metric must be 'aft' or 'ph', got {metric!r}."
+        )
+    if metric == "ph" and (
+        dist_lower not in ("weibull", "exponential") or frailty is not None
+    ):
+        raise MethodIncompatibility(
+            "survreg(metric='ph'): only the Weibull and exponential models "
+            "without frailty have a proportional-hazards form.",
+            recovery_hint="Use metric='aft', or sp.cox for a semiparametric "
+            "proportional-hazards model.",
+            diagnostics={"dist": dist, "frailty": frailty},
+            alternative_functions=["sp.cox"],
         )
     family = "weibull" if dist_lower == "exponential" else dist_lower
     has_scale = dist_lower != "exponential"
@@ -2563,6 +2618,38 @@ def survreg(
         diagnostics["Prob >= chibar2"] = frailty_info["lr_theta_pvalue"]
 
     model_info["alpha"] = alpha
+    model_info["metric"] = "aft"
+    if metric == "ph":
+        V = np.asarray(var_mat, dtype=float)
+        names = list(params_s.index)
+        k = len(names)
+        has_scale = "log(sigma)" in names
+        if V.shape != (k, k):  # pragma: no cover - guarded by the checks above
+            raise MethodIncompatibility(
+                "survreg(metric='ph'): the fit has no full covariance matrix."
+            )
+        b = params_s.to_numpy(dtype=float)
+        s_pos = names.index("log(sigma)") if has_scale else None
+        inv_sigma = float(np.exp(-b[s_pos])) if s_pos is not None else 1.0
+        J = np.zeros((k, k))
+        new = np.empty(k)
+        for j in range(k):
+            if j == s_pos:
+                new[j], J[j, j] = -b[j], -1.0  # ln_p = -log(sigma)
+            else:
+                new[j] = -b[j] * inv_sigma
+                J[j, j] = -inv_sigma
+                if s_pos is not None:
+                    J[j, s_pos] = b[j] * inv_sigma
+        V_ph = J @ V @ J.T
+        labels = ["ln_p" if n_ == "log(sigma)" else n_ for n_ in names]
+        params_s = pd.Series(new, index=labels, name="coef")
+        se_s = pd.Series(
+            np.sqrt(np.clip(np.diag(V_ph), 0, None)), index=labels, name="se"
+        )
+        data_info_dict["var_cov"] = V_ph
+        model_info["metric"] = "ph"
+        model_info["method"] = "Proportional hazards — Maximum Likelihood"
     return EconometricResults(
         params=params_s,
         std_errors=se_s,

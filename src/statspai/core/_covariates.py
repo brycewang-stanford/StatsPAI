@@ -155,6 +155,156 @@ def expand_categorical_covariates(
     return out, expanded, info
 
 
+_I_CALL = re.compile(r"^\s*I\((.*)\)\s*$", re.S)
+
+
+def _split_interaction(entry: str) -> List[str]:
+    """Factors of ``a:b:c``, splitting on colons outside parentheses."""
+    parts, depth, start = [], 0, 0
+    for pos, ch in enumerate(entry):
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == ":" and depth == 0:
+            parts.append(entry[start:pos].strip())
+            start = pos + 1
+    parts.append(entry[start:].strip())
+    return parts
+
+
+def _is_term(entry: Any, data: pd.DataFrame) -> bool:
+    if not isinstance(entry, str) or entry in data.columns:
+        return False  # a column whose own name has a colon stays a column
+    return _I_CALL.match(entry) is not None or len(_split_interaction(entry)) > 1
+
+
+def _evaluate_I(data: pd.DataFrame, entry: str, function: str) -> pd.Series:
+    expr = _I_CALL.match(entry).group(1)  # type: ignore[union-attr]
+    try:
+        value = data.eval(expr.replace("^", "**"), engine="python")
+    except Exception as exc:
+        raise MethodIncompatibility(
+            f"{function}: could not evaluate covariate {entry!r}: "
+            f"{type(exc).__name__}: {exc}",
+            recovery_hint="Write the expression with column names and "
+            "arithmetic, e.g. 'I(age**2)', or add the column to the data.",
+            diagnostics={"covariate": entry},
+        ) from exc
+    if not isinstance(value, pd.Series):
+        value = pd.Series(value, index=data.index)
+    return value.astype(float)
+
+
+def expand_term_covariates(
+    data: pd.DataFrame,
+    covariates: Sequence[Any],
+    *,
+    function: str,
+    treat: Optional[str] = None,
+    keep_treat_interactions: bool = False,
+) -> Tuple[pd.DataFrame, List[Any]]:
+    """Build the columns of the formula terms in a covariate list.
+
+    Two kinds of entry are read as patsy would read them in a formula:
+
+    * ``I(expr)``: the expression evaluated on the data (``I(age**2)``,
+      ``I(age*wt)``), in a column named as written;
+    * ``a:b`` (any number of factors): the product of the factors. A
+      factor is a numeric column, an ``I(...)`` expression, or a
+      categorical (``C(col)``, ``i.col``, or a text / ``category``
+      column), which contributes its indicators. As in a formula, the
+      coding depends on what else is in the list: with the other factors'
+      own term present (``['age', 'C(edu):age']``) the first level is
+      omitted and the columns are differences in slope from it; without
+      it (``['C(edu):age']``) every level gets a column, one slope each.
+
+    An interaction with the treatment column is different in kind: the
+    product must be recomputed when the treatment is set to a counterfactual
+    value, which a precomputed column cannot do. Such an entry is returned
+    untouched when ``keep_treat_interactions`` (the caller handles it) and
+    refused otherwise.
+
+    Returns the frame (a copy when a column was added) and the covariate
+    list with each term replaced by its column name(s).
+    """
+    covariates = list(covariates)
+    if not any(_is_term(e, data) for e in covariates):
+        return data, covariates
+    out = data.copy()
+    new: List[Any] = []
+
+    def factor_columns(factor: str, entry: str, full: bool = False) -> List[str]:
+        nonlocal out
+        if _I_CALL.match(factor):
+            if factor not in out.columns:
+                out[factor] = _evaluate_I(out, factor, function)
+            return [factor]
+        named = _factor_column(factor)
+        col = named if named is not None else factor
+        if col not in out.columns:
+            raise MethodIncompatibility(
+                f"{function}: covariate {entry!r} names {col!r}, which is "
+                "not a column of the data.",
+                recovery_hint="Factors of an interaction are columns, "
+                "'C(col)' or 'I(expression)'.",
+                diagnostics={"missing": [col]},
+            )
+        if named is not None or _is_categorical(out[col]):
+            out, names, info = expand_categorical_covariates(
+                out, [factor], function=function
+            )
+            names = [str(n) for n in names]
+            if full and info is not None:
+                # every level gets a column: the base one too
+                base = info["levels"][col][0]
+                base_name = f"{col}[{base}]"
+                series = out[col]
+                out[base_name] = (series == base).astype(float).where(series.notna())
+                names = [base_name] + names
+            return names
+        return [col]
+
+    for entry in covariates:
+        if not _is_term(entry, data):
+            new.append(entry)
+            continue
+        factors = _split_interaction(entry)
+        if len(factors) == 1:
+            new.extend(factor_columns(factors[0], entry))
+            continue
+        if treat is not None and treat in factors:
+            if keep_treat_interactions:
+                new.append(entry)
+                continue
+            raise MethodIncompatibility(
+                f"{function}: covariate {entry!r} interacts the treatment "
+                f"{treat!r} with a covariate. A product column cannot follow "
+                "the treatment when it is set to its counterfactual values.",
+                recovery_hint="sp.g_computation takes 'treat:x' in "
+                "covariates; by_arm=True (one regression per arm) interacts "
+                "the treatment with every covariate.",
+                diagnostics={"covariate": entry},
+                alternative_functions=["sp.g_computation", "sp.avg_comparisons"],
+            )
+        combos: List[Tuple[str, pd.Series]] = [("", pd.Series(1.0, index=out.index))]
+        for factor in factors:
+            rest = [f for f in factors if f is not factor]
+            marginal = any(
+                isinstance(e, str) and _split_interaction(e) == rest for e in covariates
+            )
+            cols = factor_columns(factor, entry, full=not marginal)
+            combos = [
+                (f"{name}:{c}" if name else c, value * out[c].astype(float))
+                for name, value in combos
+                for c in cols
+            ]
+        for name, value in combos:
+            out[name] = value
+            new.append(name)
+    return out, new
+
+
 def apply_covariate_expansion(
     data: pd.DataFrame, info: Optional[Dict[str, Any]]
 ) -> pd.DataFrame:
@@ -186,6 +336,7 @@ def apply_covariate_expansion(
 
 def expands_categorical_covariates(
     *names: str,
+    treat_interactions: bool = False,
 ) -> Callable[[_F], _F]:
     """Decorator: expand categorical entries of a covariate-list parameter.
 
@@ -193,6 +344,11 @@ def expands_categorical_covariates(
     The expansion is recorded in ``result.model_info['covariate_expansion']``
     when the result has a ``model_info`` dict. A call whose covariates are
     all numeric reaches the function unchanged.
+
+    Formula terms in the list (``I(age**2)``, ``age:wt``, ``C(edu):age``)
+    are built first, see :func:`expand_term_covariates`. With
+    ``treat_interactions=True`` the function itself handles ``treat:x``
+    entries of its first covariate parameter.
     """
     params = names or ("covariates",)
 
@@ -211,10 +367,21 @@ def expands_categorical_covariates(
                 return fn(*args, **kwargs)
             merged: Dict[str, Any] = {"levels": {}, "columns": {}}
             changed = False
+            treat = a.get("treat")
             for name in params:
                 value = a.get(name)
                 if not isinstance(value, (list, tuple)) or not value:
                     continue
+                data, value = expand_term_covariates(
+                    data,
+                    value,
+                    function=fn.__name__,
+                    treat=treat if isinstance(treat, str) else None,
+                    keep_treat_interactions=treat_interactions and name == params[0],
+                )
+                if value != list(a.get(name)):
+                    a[name] = value
+                    changed = True
                 data, new_value, info = expand_categorical_covariates(
                     data, value, function=fn.__name__
                 )

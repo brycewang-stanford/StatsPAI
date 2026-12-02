@@ -79,7 +79,9 @@ def test_km_quantile_limits_match_survfit(surv, ref, conf_type):
     q = km.quantiles(ref["km_quantiles"]["probs"])
     r = ref["km_quantiles"]["by_conf_type"][conf_type]
     for g_idx, g in enumerate(ref["km_quantiles"]["groups"]):
-        got = q[q["group"] == g]
+        # the group column carries the data's own values (0 / 1), the R
+        # reference its strata labels ("0" / "1")
+        got = q[q["group"].astype(str) == g]
         # times are observed event times: equality is exact. On this
         # fixture no step of S(t) equals 1 - p, so R's midpoint rule for
         # the estimate does not come into play.
@@ -97,7 +99,9 @@ def test_km_quantile_limits_match_survfit(surv, ref, conf_type):
 def test_km_median_of_quantiles_is_median_survival(surv):
     km = sp.kaplan_meier(surv, duration="time", event="event", group="arm")
     q = km.quantiles(0.5).set_index("group")["time"].to_dict()
-    assert q == km.median_survival
+    assert {str(g): t for g, t in q.items()} == km.median_survival
+    # the dict is keyed by label and also answers to the data's value
+    assert all(km.median_survival[g] == t for g, t in q.items())
 
 
 def test_km_summary_reports_censored_count_and_median_interval(surv):
@@ -108,7 +112,7 @@ def test_km_summary_reports_censored_count_and_median_interval(surv):
     n0 = int((surv["arm"] == 0).sum())
     d0 = int(surv.loc[surv["arm"] == 0, "event"].sum())
     assert f"Number censored  : {n0 - d0}" in text
-    lo, hi = km.quantiles(0.5).query("group == '0'")[["ci_lower", "ci_upper"]].iloc[0]
+    lo, hi = km.quantiles(0.5).query("group == 0")[["ci_lower", "ci_upper"]].iloc[0]
     assert f"[{lo:.4f}, {hi:.4f}]" in text
     assert "log scale" in text
 

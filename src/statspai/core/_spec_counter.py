@@ -177,6 +177,21 @@ def _sketch(data: Any, outcome: str) -> Optional[np.ndarray]:
     return smallest
 
 
+def is_resample(data: Any) -> bool:
+    """Whether ``data`` looks like a bootstrap resample: repeated row labels.
+
+    ``df.sample(n, replace=True)`` and ``df.iloc[idx]`` keep the labels of
+    the rows they draw, so a frame drawn with replacement has duplicates in
+    its index. The same model fitted on such a frame is a replicate of one
+    specification, not a new one, and its listwise-deletion note says
+    nothing the first one did not.
+    """
+    try:
+        return isinstance(data, pd.DataFrame) and not data.index.is_unique
+    except Exception:
+        return False
+
+
 def record_specifications(
     data: Any, outcome: str, specs: Iterable[str]
 ) -> Dict[str, Any]:

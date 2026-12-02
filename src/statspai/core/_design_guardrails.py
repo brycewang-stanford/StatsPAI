@@ -45,7 +45,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from ._spec_counter import multiplicity_violation, record_specifications
+from ._spec_counter import is_resample, multiplicity_violation, record_specifications
 
 __all__ = [
     "check_design",
@@ -416,6 +416,50 @@ def _nested_time_pairs(codes: _CodeCache, fe: List[str]) -> List[Tuple[str, str]
     return out
 
 
+#: Binary regressors beyond which the search for an explicit interaction
+#: column (did = treat * post) is skipped: a design with this many 0/1
+#: columns is a set of dummies, not a hand-built DiD.
+_MAX_INTERACTION_SEARCH = 400
+
+
+def _drop_interaction_factors(
+    treatments: List[str], arrays: Mapping[str, np.ndarray]
+) -> List[str]:
+    """Remove ``a`` and ``b`` when another 0/1 regressor equals ``a * b``.
+
+    For 0/1 columns ``c == a * b`` exactly when ``c`` is contained in both
+    (``c'a == c'b == c'c``) and has as many ones as their overlap
+    (``a'b == c'c``), so one Gram matrix answers every triple. Comparing
+    the arrays triple by triple took m^3 passes over the data: 19 s for
+    100 dummies on 20,000 rows, minutes for the 180 quarter-by-year
+    dummies of Angrist and Krueger.
+    """
+    m = len(treatments)
+    if m < 3 or m > _MAX_INTERACTION_SEARCH:
+        return treatments
+    B = np.column_stack([np.asarray(arrays[c], dtype=np.float64) for c in treatments])
+    G = B.T @ B  # exact: integer counts in float64
+    pos = {c: i for i, c in enumerate(treatments)}
+    kept = list(treatments)
+    for c in treatments:
+        i = pos[c]
+        n_c = G[i, i]
+        others = [pos[t] for t in kept if t != c]
+        inside = [j for j in others if G[i, j] == n_c]  # c is contained in j
+        hit: Optional[Tuple[int, int]] = None
+        for a in inside:
+            for b in inside:
+                if a != b and G[a, b] == n_c:
+                    hit = (a, b)
+                    break
+            if hit:
+                break
+        if hit:
+            gone = {treatments[hit[0]], treatments[hit[1]]}
+            kept = [t for t in kept if t not in gone]
+    return kept
+
+
 def _staggered(
     codes: _CodeCache,
     d: np.ndarray,
@@ -660,7 +704,10 @@ def check_design(
             vcov if not isinstance(vcov, Mapping) else sorted(vcov.items()),
             cluster,
             weights if isinstance(weights, str) else (weights is not None),
-            n_used,
+            # a bootstrap resample (repeated row labels) drops a different
+            # number of incomplete rows each time; it is the same
+            # specification, so its N is not part of the key
+            "resample" if is_resample(data) else n_used,
         )
     )
     record = record_specifications(data, spec["outcome"], [key])
@@ -727,11 +774,7 @@ def _run(
         c for c in spec["regressors"] if c not in spec["mains"] and _binary(arrays[c])
     ]
     # an explicit DiD column (did = treat * post) makes its factors controls
-    for c in list(treatments):
-        for a, b in permutations([t for t in treatments if t != c], 2):
-            if np.array_equal(arrays[c], arrays[a] * arrays[b]):
-                treatments = [t for t in treatments if t not in (a, b)]
-                break
+    treatments = _drop_interaction_factors(treatments, arrays)
     treatments = treatments[:_MAX_TREATMENTS]
     codes = _CodeCache(frame)
     out: List[Dict[str, Any]] = []

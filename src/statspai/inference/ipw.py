@@ -184,7 +184,13 @@ def ipw(
         standard error of Stata ``teffects ipw``, deterministic and
         bootstrap-free. With ``normalize=False`` it is the variance of the
         Horvitz-Thompson estimator; with ``trim > 0`` the clipped scores
-        are held fixed, as they are in the estimator.
+        are held fixed, as they are in the estimator. It is not the
+        standard error of the two-step recipe "compute the weights, then
+        ``regress y d [pw = w], vce(robust)``" (``sp.regress(...,
+        weights=w, robust='hc1')``): that one treats the weights as
+        known. Accounting for their estimation makes the ATE's standard
+        error smaller, so the two-step one is conservative (NHEFS, *What
+        If* ch. 12: 0.487 here against 0.526).
     ps_model : {'logit', 'probit'}, default 'logit'
         The binary model for the propensity score. ``'probit'`` is the
         treatment model of Stata ``teffects ipw (y) (d x, probit)``. The

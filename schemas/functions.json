@@ -58355,6 +58355,13 @@
           "type": "object",
           "x-statspai-role": "dataframe"
         },
+        "effect_modifiers": {
+          "description": "Per stage, numeric columns ``V`` the treatment effect varies with: the stage's blip is ``(psi_0 + psi_1' V) a`` instead of the constant ``psi a`` (*What If*, Program 14.3, two-parameter model). The coefficients and their bootstrap standard errors are in ``model_info['blip_coefficients']`` / ``['blip_se']``; the stage's ``blip_estimate`` is then the blip averaged over the sample, and its rule reads \"Treat if blip > 0\".",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "n_bootstrap": {
           "default": 500,
           "description": "Number of bootstrap replications.",
@@ -58391,6 +58398,11 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "weights": {
+          "description": "Column of non-negative weights, such as inverse-probability-of- censoring weights when the outcome is missing for some units (Hernan and Robins, *What If*, Program 14.2). Both the propensity model and the g-estimating equation are weighted. Rows with a zero weight leave the sample. The bootstrap resamples rows with their weights; it treats the weights as known, so when they were estimated, resample the whole procedure instead.",
+          "type": "string",
+          "x-statspai-role": "column"
         },
         "y": {
           "description": "Final outcome variable.",
@@ -63050,6 +63062,15 @@
         },
         "frailty": {
           "description": "Unobserved heterogeneity. ``'gamma'`` multiplies each observation's hazard by a gamma variable with mean one and variance ``theta``, as Stata's ``streg, frailty(gamma)``. The survivor function becomes ``[1 - theta log S(t)]^(-1/theta)``. ``log(theta)`` is reported with the other parameters, and ``model_info`` carries ``theta`` and the likelihood-ratio test of ``theta = 0``, whose p-value is halved because the null is on the boundary. Ignoring heterogeneity biases a Weibull fit towards negative duration dependence.",
+          "type": "string"
+        },
+        "metric": {
+          "default": "aft",
+          "description": "``'aft'`` reports the accelerated-failure-time coefficients of ``log t = x'b + sigma e`` and ``log(sigma)`` (R ``survreg``, Stata ``streg, time``). ``'ph'`` reports the same Weibull or exponential fit as log hazard ratios, ``-b / sigma``, with ``ln_p = -log(sigma)`` in place of ``log(sigma)``: Stata ``streg, dist(weibull) nohr``. Standard errors follow by the delta method from the AFT covariance, so the likelihood and the fit are the same. Only these two distributions have a proportional-hazards form; not with ``frailty=``.",
+          "enum": [
+            "aft",
+            "ph"
+          ],
           "type": "string"
         },
         "robust": {

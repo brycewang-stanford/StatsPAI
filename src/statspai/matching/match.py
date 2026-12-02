@@ -2055,6 +2055,20 @@ class MatchEstimator:
             model_info["matched_columns"] = matched_columns(
                 self.n_matches, with_outcome=True, stratum=True
             )
+            if self.method == "cem":
+                # Stata / R ``cem``'s weights: treated 1, a control in cell
+                # s ``(m_C / m_T) * (m_T^s / m_C^s)``, unmatched 0, so the
+                # control weights sum to the number of matched controls
+                # (``_weight`` sums to the number of matched treated).
+                att_w = matched_data["_weight"].fillna(0.0).to_numpy(dtype=float)
+                is_t = matched_data["_treated"].to_numpy() == 1
+                on = att_w > 0
+                m_t, m_c = int(np.sum(on & is_t)), int(np.sum(on & ~is_t))
+                cem_w = np.where(is_t, att_w, att_w * (m_c / m_t if m_t else 0.0))
+                matched_data["cem_weights"] = cem_w
+                model_info["matched_columns"] = list(model_info["matched_columns"]) + [
+                    "cem_weights"
+                ]
             model_info["matched_frame_estimand"] = self.estimand
             model_info["matched_frame_weight_kind"] = "att_frequency"
             model_info["n_on_support"] = int(np.sum(s["keep"]))

@@ -1165,7 +1165,7 @@ def _dispatch_panel_impl(
         )
 
     # --- Regressors the fixed effects (or first differences) absorb ---
-    if canonical in ("fe", "twoway", "fd"):
+    if canonical in ("fe", "twoway", "fd", "be", "re", "pooled"):
         kept, omitted = _drop_absorbed_regressors(
             data, dep_var, indep_vars, entity, time, canonical
         )
@@ -1174,7 +1174,37 @@ def _dispatch_panel_impl(
             if canonical == "fd"
             else "the fixed effects absorb"
         )
-        if omitted and not kept:
+        if canonical in ("be", "re", "pooled") and omitted:
+            # Stata: "note: d88 omitted because of collinearity". The
+            # between regression runs on unit means, where a period dummy
+            # of a balanced panel is a constant.
+            if not kept:
+                raise MethodIncompatibility(
+                    f"sp.panel(method={canonical!r}): every regressor "
+                    f"{omitted} is collinear with the constant"
+                    + (" in the unit means" if canonical == "be" else "")
+                    + ", so no slope is identified.",
+                    recovery_hint=(
+                        "Use regressors that vary across units."
+                        if canonical == "be"
+                        else "Use regressors that vary in the sample."
+                    ),
+                    diagnostics={"omitted": list(omitted), "method": canonical},
+                    alternative_functions=_PANEL_ALTERNATIVES,
+                )
+            warnings.warn(
+                f"sp.panel(method={canonical!r}): {omitted} omitted because "
+                "of collinearity"
+                + (
+                    " in the unit means (no variation across units beyond "
+                    "the other regressors)."
+                    if canonical == "be"
+                    else " with the constant and the regressors before them."
+                ),
+                UserWarning,
+                stacklevel=4,
+            )
+        elif omitted and not kept:
             # Every slope is absorbed. The fit used to go ahead and report
             # the constant linearmodels adds back (the grand mean of y)
             # under the regressor's name (fd: a singular matrix).
@@ -1190,14 +1220,15 @@ def _dispatch_panel_impl(
                 alternative_functions=_PANEL_ALTERNATIVES,
             )
         if omitted and kept:
-            warnings.warn(
-                f"sp.panel(method={canonical!r}): {omitted} omitted because "
-                f"{absorber} them (no variation left within "
-                f"{'units and periods' if canonical == 'twoway' else 'units'}"
-                ", or collinear with the other regressors).",
-                UserWarning,
-                stacklevel=4,
-            )
+            if canonical in ("fe", "twoway", "fd"):
+                warnings.warn(
+                    f"sp.panel(method={canonical!r}): {omitted} omitted because "
+                    f"{absorber} them (no variation left within "
+                    f"{'units and periods' if canonical == 'twoway' else 'units'}"
+                    ", or collinear with the other regressors).",
+                    UserWarning,
+                    stacklevel=4,
+                )
             result = _dispatch_panel_impl(
                 data,
                 dep_var + " ~ " + " + ".join(kept),
@@ -1562,9 +1593,31 @@ def _drop_absorbed_regressors(
     work = data[list(dict.fromkeys([entity, time] + cols))].dropna()
     if len(work) == 0 or not indep_vars:
         return list(indep_vars), []
-    X = work[indep_vars].to_numpy(dtype=float)
+    try:
+        X = work[indep_vars].to_numpy(dtype=float)
+    except (TypeError, ValueError):
+        if method in ("be", "re", "pooled"):
+            return list(indep_vars), []  # text regressors: left to the fit
+        raise
     raw_scale = np.linalg.norm(X - X.mean(axis=0), axis=0)
     ent = pd.factorize(work[entity])[0]
+    if method in ("be", "re", "pooled"):
+        # collinear with the constant and the regressors before them, in
+        # the unit means for the between regression
+        M = X
+        if method == "be":
+            counts = np.bincount(ent).astype(float)
+            sums = np.zeros((counts.size, X.shape[1]))
+            np.add.at(sums, ent, X)
+            M = sums / counts[:, None]
+        M = M - M.mean(axis=0)
+        scale = np.where(raw_scale > 0, raw_scale, 1.0)
+        alive = np.linalg.norm(M, axis=0) > 1e-9 * scale
+        M = np.where(alive[None, :], M / scale[None, :], 0.0)
+        if alive.all() and np.linalg.matrix_rank(M) == M.shape[1]:
+            return list(indep_vars), []
+        kept = _independent_columns(M, list(indep_vars))
+        return kept, [v for v in indep_vars if v not in kept]
     tim = pd.factorize(work[time])[0]
 
     def sweep(M: np.ndarray, codes: np.ndarray) -> np.ndarray:
@@ -1726,6 +1779,8 @@ def _fit_linearmodels(
     result.model_info["weights"] = weights
     if method in ("fe", "re", "be") and w is None:
         _use_xtreg_rsquared(result, data, dep_var, indep_vars, entity)
+    if method == "fe" and w is None:
+        _note_fe_constant(result, data, dep_var, indep_vars, entity, robust, cluster)
     if w is not None:
         from ..core._agent_summary import note_weight_diagnostics
 
@@ -1781,6 +1836,92 @@ def _use_xtreg_rsquared(
     new.update(old)
     result.diagnostics = new
     result.model_info["r2_convention"] = "xtreg"
+
+
+def _note_fe_constant(
+    result: PanelResults,
+    data: pd.DataFrame,
+    dep_var: str,
+    indep_vars: List[str],
+    entity: str,
+    robust: str,
+    cluster: Any,
+) -> None:
+    """Store the constant of Stata ``xtreg, fe`` / ``areg`` in ``model_info``.
+
+    The within estimator has no constant; Stata reports the one that makes
+    the fixed effects average to zero, ``ybar - xbar'b``, from the
+    regression of ``y_it - ybar_i + ybar`` on ``x_it - xbar_i + xbar`` and
+    a column of ones. ``model_info['constant']`` holds its estimate and,
+    for classical and entity-clustered standard errors, its standard error.
+    ``model_info['r2_lsdv']`` / ``['r2_adj_lsdv']`` are the R-squared of the
+    dummy-variable regression and its adjusted version (``areg``'s
+    ``e(r2)`` / ``e(r2_a)``). ``params`` is unchanged: slopes only.
+    """
+    xs = [v for v in indep_vars if v in result.params.index]
+    if not xs or len(xs) != len(result.params):
+        return  # expanded text regressors: names differ from the columns
+    cols = list(dict.fromkeys([dep_var, *xs, entity]))
+    if any(not pd.api.types.is_numeric_dtype(data[c]) for c in [dep_var, *xs]):
+        return
+    work = data[cols].dropna()
+    n = len(work)
+    if n != int(result.n_obs):
+        return  # the fit dropped rows this frame does not explain
+    y = work[dep_var].to_numpy(dtype=float)
+    X = work[xs].to_numpy(dtype=float)
+    codes, uniques = pd.factorize(work[entity])
+    n_units, k = len(uniques), X.shape[1]
+    counts = np.bincount(codes).astype(float)
+
+    def within(M: np.ndarray) -> np.ndarray:
+        sums = np.zeros((n_units, M.shape[1]))
+        np.add.at(sums, codes, M)
+        return M - (sums / counts[:, None])[codes]
+
+    b = result.params[xs].to_numpy(dtype=float)
+    xbar, ybar = X.mean(axis=0), float(y.mean())
+    Xw = within(X)
+    resid = within(y[:, None])[:, 0] - Xw @ b
+    rss = float(resid @ resid)
+    tss = float(((y - ybar) ** 2).sum())
+    info: Dict[str, Any] = {"estimate": ybar - float(xbar @ b), "se": None}
+    df_resid = n - n_units - k
+    if tss > 0 and df_resid > 0:
+        r2 = 1.0 - rss / tss
+        result.model_info["r2_lsdv"] = r2
+        result.model_info["r2_adj_lsdv"] = 1.0 - (1.0 - r2) * (n - 1) / df_resid
+    Z = np.column_stack([Xw + xbar, np.ones(n)])
+    try:
+        bread = np.linalg.inv(Z.T @ Z)
+    except np.linalg.LinAlgError:
+        bread = None
+    var_b = np.asarray(result.std_errors[xs], dtype=float) ** 2
+    clustered = cluster in ("entity", entity) or (
+        cluster is None and str(robust).lower() in ("robust", "hc1", "cluster")
+    )
+    V = None
+    if bread is not None and df_resid > 0:
+        if cluster is None and str(robust).lower() == "nonrobust":
+            V = bread * (rss / df_resid)
+        elif clustered:
+            scores = np.zeros((n_units, k + 1))
+            np.add.at(scores, codes, Z * resid[:, None])
+            V = bread @ (scores.T @ scores) @ bread
+    if V is not None:
+        d = np.diag(V)[:k]
+        ok = d > 0
+        if ok.any():
+            # the finite-sample factor of the fit's own slope variances
+            ratio = var_b[ok] / d[ok]
+            scale = float(np.median(ratio))
+            if np.allclose(ratio, scale, rtol=1e-6):
+                info["se"] = float(np.sqrt(V[k, k] * scale))
+    info["note"] = (
+        "ybar - xbar'b, the constant of Stata xtreg, fe / areg (the fixed "
+        "effects average to zero)"
+    )
+    result.model_info["constant"] = info
 
 
 def _fd_row_order(

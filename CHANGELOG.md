@@ -63,6 +63,41 @@ the correctness fix). Old labels keep working until 1.50 with a
   `sp.bacon_decomposition(...)["by_type"]` is the by-type table, the same
   frame as `["summary"]` under a key that is not also a method name.
 
+- **Textbook-replication reports of 2026-11-29, second batch** (What If,
+  Hansen, Stock and Watson, The Effect, Wooldridge's panel text).
+  - Covariate lists take formula terms. `covariates=["age", "I(age**2)",
+    "age:wt", "C(edu):age"]` works in every estimator that takes a covariate
+    list (`sp.ipw`, `sp.g_computation`, `sp.aipw`, ...); a categorical
+    factor of an interaction is coded as a formula would code it.
+    `sp.g_computation` also takes `"<treat>:x"`, an outcome model in which
+    the effect varies with `x` (Stata `i.treat#c.x`); the product follows
+    the treatment to each counterfactual value. Other estimators refuse a
+    treatment interaction instead of fitting a product column that could
+    not.
+  - `sp.g_estimation(weights=, effect_modifiers=)`: inverse-probability-
+    of-censoring weights and a blip that varies with covariates. On NHEFS
+    it gives the 3.4459 and `2.859 + 0.030 * smokeintensity` of *What If*
+    Programs 14.2 and 14.3.
+  - `sp.panel(method="fe")` stores the constant of `xtreg, fe` / `areg` in
+    `model_info["constant"]` (estimate; standard error for classical and
+    entity-clustered fits) and `areg`'s `e(r2)` / `e(r2_a)` in
+    `model_info["r2_lsdv"]` / `["r2_adj_lsdv"]`, to 1e-11 of Stata 18.
+    `params` still holds the slopes only.
+  - `sp.panel` no longer needs `time=` for `fe`, `re`, `be` and `pooled`
+    (Stata `xtset id`).
+  - `sp.sureg` / `sp.three_sls` results have `vcov`, the joint covariance of
+    all equations, so `sp.test`, `sp.lincom` and `sp.nlcom` take
+    restrictions across equations (`nlcom [y1]x1/[y2]x1` to 1e-10 of
+    Stata).
+  - `sp.survreg(metric="ph")` reports a Weibull or exponential fit as log
+    hazard ratios with `ln_p`, Stata `streg, nohr` (to 2e-10).
+  - `sp.sumstats(stats=["p55", "p2.5"])` takes any percentile, and
+    `sp.stata("_pctile x, p(5(5)95)")` a numlist.
+  - `sp.match(method="cem")` adds a `cem_weights` column (the weights of
+    Stata / R `cem`) to `matched_data`; `result.weights` of a matching
+    result returns the matched-sample weights instead of an error that
+    spoke of synthetic controls.
+
 ### Changed
 
 - **The constant is `Intercept` in every single-equation regression**, as in
@@ -94,6 +129,23 @@ the correctness fix). Old labels keep working until 1.50 with a
 
 ### Fixed
 
+- **`sp.regress` with many 0/1 regressors** spent its time in a design
+  check that compared every triple of columns: 19 s for 100 dummies on
+  20,000 rows, minutes for the 180 quarter-by-year dummies of Angrist and
+  Krueger. The same decisions now come from one Gram matrix (0.4 s for
+  the 100-dummy case).
+- **`sp.panel(..., cluster=)` or `robust=` when the time column is also a
+  regressor** (`xtreg y x t, fe vce(robust)`) raised "The column label 't'
+  is not unique".
+- **`sp.panel(method="be" | "re" | "pooled")` with collinear regressors**
+  raised linearmodels' error. They are omitted with a warning and listed in
+  `model_info["omitted"]`, as `fe` and `fd` already did; period dummies in
+  a between regression on a balanced panel are the usual case.
+- **Bootstrap loops** no longer print one listwise-deletion note and one
+  specification-count warning per replicate: a frame with repeated row
+  labels (`df.sample(n, replace=True)`) counts as one specification and is
+  noted once per function and set of incomplete columns.
+
 - **⚠️ correctness fix: `tvalues` after a replaced variance.** `sp.regress`,
   `sp.ivreg`, `sp.feols`, `sp.feglm` / `sp.fepois` and `sp.ppmlhdfe` with
   `vce="cr2"`, `"cr3"`, `"jackknife"` or `"conley"`, and `sp.regress` /
@@ -110,6 +162,14 @@ the correctness fix). Old labels keep working until 1.50 with a
   logit of the treatment on `Z` and the covariates. The ATE and its
   standard error move by about 3e-6 relative, because the penalty no
   longer falls on half of the intercept. Reported by Chen-Yang Su (#59).
+
+### ⚠️ Changed: Kaplan-Meier `group` column
+
+`sp.kaplan_meier(..., group=)` puts the group's value from the data in the
+`group` column of `survival_table` and `quantiles()` (it was the value as
+text, so `table[table.group == 0]` selected nothing for a numeric
+group). `median_survival` is keyed by label as before and also answers to
+the value. See MIGRATION.md.
 
 ### ⚠️ Correctness fix: `| ...` blocks are no longer ignored
 
