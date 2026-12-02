@@ -60613,6 +60613,11 @@
     "name": "dgp_did",
     "parameters": {
       "properties": {
+        "anticipation": {
+          "default": 0,
+          "description": "Number of periods before adoption in which eventually-treated units already receive their treatment effect. With ``anticipation=k`` the outcome of a unit first treated at ``g`` carries the effect from period ``g - k`` on, while ``treated`` and ``first_treat`` still record adoption at ``g``. The no-anticipation assumption then fails by construction. Not available with ``ddd=True``.",
+          "type": "integer"
+        },
         "ddd": {
           "default": false,
           "description": "Triple-difference design (non-staggered only). Adds a binary ``subgroup`` column (drawn per unit); the treatment effect applies only to ``subgroup == 1`` units of the treated group, and every treated-group unit (both subgroups) also receives a post-period shock of size ``ddd_confound``. Plain DiD on the eligible subgroup is then biased by ``ddd_confound``; DDD recovers ``effect``. The draws for all other columns are identical to ``ddd=False``.",
@@ -60656,6 +60661,11 @@
           "default": false,
           "description": "If True, treatment adoption is staggered across groups.",
           "type": "boolean"
+        },
+        "trend_violation": {
+          "default": 0.0,
+          "description": "Slope of a linear time trend added to eventually-treated units only (``trend_violation * time``). Any non-zero value violates parallel trends by construction; the bias of a 2x2 comparison grows with the distance between the pre and post periods.",
+          "type": "number"
         }
       },
       "required": [],
@@ -60709,6 +60719,11 @@
         "effect": {
           "default": 0.5,
           "description": "True causal effect of treatment on outcome.",
+          "type": "number"
+        },
+        "exclusion_violation": {
+          "default": 0.0,
+          "description": "Direct effect of each instrument on the outcome (``exclusion_violation * z`` is added to ``y`` for every instrument). Any non-zero value violates the exclusion restriction by construction. With one instrument and no covariates the IV estimand moves by ``exclusion_violation * Var(z) / Cov(z, treatment)``.",
           "type": "number"
         },
         "first_stage": {

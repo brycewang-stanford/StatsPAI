@@ -10,6 +10,21 @@ changes by name; the t statistics after replaced cluster variances do (see
 the correctness fix). Old labels keep working until 1.50 with a
 `DeprecationWarning`.
 
+### Added
+
+- **Assumption-violation switches on two data generators.**
+  `sp.dgp_did(anticipation=k)` gives eventually-treated units their effect
+  `k` periods before the recorded adoption date, and
+  `sp.dgp_did(trend_violation=b)` adds the linear trend `b * time` to
+  eventually-treated units, so no-anticipation or parallel trends fails by a
+  known amount. `sp.dgp_iv(exclusion_violation=c)` adds `c * z` to the
+  outcome for every instrument. The switches consume no random draws: with
+  the defaults the frames are unchanged, and with a switch on the frame
+  differs from the default one only by the stated shift.
+  `df.attrs["violations"]` records the values in use. Intended for method
+  comparisons, teaching and agent evaluation, where the useful question is
+  whether a diagnostic notices a violation of known size.
+
 ### Changed
 
 - **The constant is `Intercept` in every single-equation regression**, as in

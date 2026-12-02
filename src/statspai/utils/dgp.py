@@ -33,6 +33,8 @@ def dgp_did(
     seed: int | None = None,
     ddd: bool = False,
     ddd_confound: float = 1.0,
+    anticipation: int = 0,
+    trend_violation: float = 0.0,
 ) -> pd.DataFrame:
     """Generate Difference-in-Differences panel data.
 
@@ -62,6 +64,18 @@ def dgp_did(
         draws for all other columns are identical to ``ddd=False``.
     ddd_confound : float, default 1.0
         Treated-group x post shock shared by both subgroups (``ddd=True``).
+    anticipation : int, default 0
+        Number of periods before adoption in which eventually-treated units
+        already receive their treatment effect. With ``anticipation=k`` the
+        outcome of a unit first treated at ``g`` carries the effect from
+        period ``g - k`` on, while ``treated`` and ``first_treat`` still
+        record adoption at ``g``. The no-anticipation assumption then fails
+        by construction. Not available with ``ddd=True``.
+    trend_violation : float, default 0.0
+        Slope of a linear time trend added to eventually-treated units only
+        (``trend_violation * time``). Any non-zero value violates parallel
+        trends by construction; the bias of a 2x2 comparison grows with the
+        distance between the pre and post periods.
 
     Returns
     -------
@@ -70,6 +84,10 @@ def dgp_did(
         (plus ``subgroup`` when ``ddd=True``; ``treated`` is then the
         effective treatment ``group * post * subgroup``).
         ``df.attrs['true_effect']`` stores the average treatment effect.
+        When ``anticipation`` or ``trend_violation`` is non-zero,
+        ``df.attrs['violations']`` records both values. Neither option
+        consumes random draws, so the frame differs from the one with the
+        defaults only by the deterministic shift each option describes.
 
     Examples
     --------
@@ -79,7 +97,24 @@ def dgp_did(
     (400, 6)
     >>> df.attrs['true_effect']
     1.0
+
+    A panel in which parallel trends fails by a known amount:
+
+    >>> bad = sp.dgp_did(n_units=50, n_periods=8, seed=0, trend_violation=0.2)
+    >>> bad.attrs['violations']
+    {'anticipation': 0, 'trend_violation': 0.2}
     """
+    if isinstance(anticipation, bool) or int(anticipation) != anticipation:
+        raise ValueError(f"anticipation must be an integer, got {anticipation!r}")
+    anticipation = int(anticipation)
+    if anticipation < 0:
+        raise ValueError(f"anticipation must be >= 0, got {anticipation}")
+    if anticipation and ddd:
+        raise ValueError("dgp_did(anticipation=...) is not available with ddd=True")
+    trend_violation = float(trend_violation)
+    if not np.isfinite(trend_violation):
+        raise ValueError("trend_violation must be finite")
+
     rng = np.random.default_rng(seed)
 
     unit_fe = rng.normal(0, 1, size=n_units)
@@ -143,6 +178,24 @@ def dgp_did(
         df["y"] = df["y"] - eff * post_g * (1 - s_row) + ddd_confound * post_g
         df["treated"] = post_g * s_row
         df["subgroup"] = s_row.astype(int)
+    if anticipation or trend_violation:
+        # Deterministic shifts applied after every random draw, so the
+        # defaults reproduce the historical frame exactly.
+        u_row = df["unit"].to_numpy()
+        t_row = df["time"].to_numpy()
+        ft_row = first_treat[u_row]
+        ever = np.isfinite(ft_row)
+        shift = np.zeros(len(df))
+        if anticipation:
+            early = ever & (t_row >= ft_row - anticipation) & (t_row < ft_row)
+            shift += unit_effects[u_row] * early
+        if trend_violation:
+            shift += trend_violation * t_row * ever
+        df["y"] = df["y"] + shift
+        df.attrs["violations"] = {
+            "anticipation": anticipation,
+            "trend_violation": trend_violation,
+        }
     df.attrs["true_effect"] = effect
     return df
 
@@ -505,6 +558,7 @@ def dgp_iv(
     first_stage: float = 0.4,
     n_instruments: int = 1,
     seed: int | None = None,
+    exclusion_violation: float = 0.0,
 ) -> pd.DataFrame:
     """Generate Instrumental Variables data with endogeneity.
 
@@ -520,12 +574,20 @@ def dgp_iv(
         Number of instruments.
     seed : int or None
         Random seed.
+    exclusion_violation : float, default 0.0
+        Direct effect of each instrument on the outcome
+        (``exclusion_violation * z`` is added to ``y`` for every instrument).
+        Any non-zero value violates the exclusion restriction by
+        construction. With one instrument and no covariates the IV estimand
+        moves by ``exclusion_violation * Var(z) / Cov(z, treatment)``.
 
     Returns
     -------
     pd.DataFrame
         Columns: ``y``, ``treatment``, ``instrument`` (or ``instrument_1``, ...),
-        ``x1``, ``x2``.
+        ``x1``, ``x2``. ``df.attrs['true_effect']`` stores ``effect``; when
+        ``exclusion_violation`` is non-zero, ``df.attrs['violations']``
+        records it. The option consumes no random draws.
 
     Examples
     --------
@@ -551,6 +613,11 @@ def dgp_iv(
 
     eps_y = rng.normal(0, 0.5, size=n)
     y = effect * treatment + 0.5 * u + 0.3 * x1 + 0.2 * x2 + eps_y
+    exclusion_violation = float(exclusion_violation)
+    if not np.isfinite(exclusion_violation):
+        raise ValueError("exclusion_violation must be finite")
+    if exclusion_violation:
+        y = y + exclusion_violation * z.sum(axis=1)
 
     data = {"y": y, "treatment": treatment, "x1": x1, "x2": x2}
     if n_instruments == 1:
@@ -561,6 +628,8 @@ def dgp_iv(
 
     df = pd.DataFrame(data)
     df.attrs["true_effect"] = effect
+    if exclusion_violation:
+        df.attrs["violations"] = {"exclusion_violation": exclusion_violation}
     return df
 
 
