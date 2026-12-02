@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-14, windows-latest]
+        os: [ubuntu-latest, macos-15, windows-latest]
     defaults:
       run:
         shell: bash
@@ -133,8 +133,8 @@ jobs:
           - { os: ubuntu-latest, target: aarch64, manylinux: auto }
           - { os: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2 }
           - { os: ubuntu-latest, target: aarch64, manylinux: musllinux_1_2 }
-          - { os: macos-14, target: x86_64, manylinux: "" }
-          - { os: macos-14, target: aarch64, manylinux: "" }
+          - { os: macos-15, target: x86_64, manylinux: "" }
+          - { os: macos-15, target: aarch64, manylinux: "" }
           - { os: windows-latest, target: x64, manylinux: "" }
           # Native ARM64 runner: maturin cannot cross-compile a Windows
           # ARM64 extension from x64 without an ARM64 interpreter.
