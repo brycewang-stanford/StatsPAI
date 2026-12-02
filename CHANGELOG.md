@@ -27,6 +27,14 @@ the correctness fix). Old labels keep working until 1.50 with a
   The new guide `docs/guides/simulated_data.md` lists every `sp.dgp_*`
   generator with the key under which it stores the truth.
 
+- **`sp.hdfe_ols` says where to go for a weighted robust variance.** Its
+  `vce=` menu is unweighted, and `sp.hdfe_ols(..., vce="hc1", weights=...)`
+  raised without a way forward. The error now carries a `recovery_hint`:
+  `sp.feols(formula, data, vcov="HC1", weights="<column>")` for a weighted
+  heteroskedasticity-robust variance, or `cluster=` without `vce=` for
+  weighted CR1. No estimate changes. The hinted `sp.feols` call is tested
+  against the weighted dummy-variable HC1 sandwich computed by hand.
+
 ### Changed
 
 - **The constant is `Intercept` in every single-equation regression**, as in

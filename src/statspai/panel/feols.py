@@ -1076,7 +1076,17 @@ def feols(
     if _vce is not None and weights is not None:
         raise MethodIncompatibility(
             f"hdfe_ols vce={vce!r} does not support weights= — the extended "
-            "SE menu is unweighted."
+            "SE menu is unweighted.",
+            recovery_hint=(
+                "For a weighted heteroskedasticity-robust variance use "
+                "sp.feols(formula, data, vcov='HC1', weights='<column>'); "
+                "for weighted cluster-robust standard errors pass cluster= "
+                "without vce=."
+                if _vce in _HC_VCE
+                else "Pass cluster= without vce= for weighted CR1 standard "
+                "errors, or drop weights=."
+            ),
+            diagnostics={"vce": repr(vce), "weights": True},
         )
     # Options that contradict each other used to be resolved silently, one
     # of them winning while the result still named the other.
