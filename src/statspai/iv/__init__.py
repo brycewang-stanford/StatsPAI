@@ -323,6 +323,8 @@ def _dispatch(
     method: str = "2sls",
     augmented_diagnostics: bool = True,
     missing: MissingPolicy = "drop",
+    weights: Any = None,
+    weights_as: Optional[str] = None,
     **kwargs: Any,
 ) -> Any:
     """
@@ -343,6 +345,19 @@ def _dispatch(
         When the chosen method produces an :class:`EconometricResults`,
         attach Kleibergen-Paap rk, Sanderson-Windmeijer per-endog F, and
         Olea-Pflueger effective F into ``result.diagnostics``.
+    weights : str or array-like, optional
+        Regression weights for the k-class methods (2sls / liml / fuller /
+        gmm / jive): a column name or one strictly positive value per row.
+        On their own they are analytic weights, Stata's ``[aw=]``, as in
+        ``sp.regress``. Methods that take no weights refuse the argument.
+    weights_as : {'analytic', 'sampling'}, optional
+        What ``weights`` are. ``'analytic'`` (Stata ``[aw=]``) is what
+        ``weights=`` alone means. ``'sampling'`` (Stata ``[pw=]``) gives the
+        same coefficients with the heteroskedasticity-robust variance
+        unless ``cluster=`` or another variance is asked for, so
+        ``sp.iv(f, data=df, weights="w", weights_as="sampling",
+        cluster="g", small=False)`` is ``ivregress 2sls ... [pw=w],
+        vce(cluster g)``. ``'frequency'`` is refused.
     **kwargs
         Method-specific options (e.g. ``fuller_alpha=4`` for Fuller,
         ``bandwidth=`` for Kernel IV, ``n_folds=`` for IVDML).
@@ -369,6 +384,12 @@ def _dispatch(
     """
     if not isinstance(method, str):
         raise TypeError(f"method must be a string, got {type(method).__name__}.")
+    # Named in the signature so they are discoverable; the fitters read
+    # them from the forwarded options, exactly as before.
+    if weights is not None:
+        kwargs["weights"] = weights
+    if weights_as is not None:
+        kwargs["weights_as"] = weights_as
     key = method.lower().strip().replace("-", "_")
     canon = _METHOD_ALIASES.get(key)
     if canon is None:

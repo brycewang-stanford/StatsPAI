@@ -134,6 +134,24 @@ class VARResult(ResultProtocolMixin):
         return self._stacked("se")
 
     @property
+    def vcov(self) -> Optional[pd.DataFrame]:
+        """Covariance matrix of :attr:`params`, ``Sigma_u (x) (X'X)^{-1}``
+        with the same divisor as the standard errors (``se_df``), so its
+        diagonal is ``std_errors ** 2``. Read by ``sp.lincom`` /
+        ``sp.nlcom`` / ``sp.test``, including restrictions across equations.
+        """
+        if self._XtX_inv is None or self._coef_sigma_u is None:
+            return None
+        names = list(self.params.index)
+        V = np.kron(
+            np.asarray(self._coef_sigma_u, dtype=float),
+            np.asarray(self._XtX_inv, dtype=float),
+        )
+        if V.shape != (len(names), len(names)):
+            return None
+        return pd.DataFrame(V, index=names, columns=names)
+
+    @property
     def tvalues(self) -> pd.Series:
         """Coefficient over standard error (z ratios unless ``se_df='r'``)."""
         return self.params / self.std_errors

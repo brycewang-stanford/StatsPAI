@@ -38,6 +38,7 @@ from .egen import (
     rowtotal,
 )
 from .io import read_data, write_data
+from .ipolate import ipolate
 from .iv_helpers import scalar_iv_projection
 from .labels import (
     decode,
@@ -61,6 +62,7 @@ __all__ = [
     "describe",
     "pwcorr",
     "winsor",
+    "ipolate",
     "xtset",
     "get_xtset",
     "lag",

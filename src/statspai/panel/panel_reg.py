@@ -45,6 +45,7 @@ from ..exceptions import (
     MethodIncompatibility,
 )
 from ._cre import fit_cre, fit_re, within_rank_deficient
+from ._fd_periods import FD_CLOCK_COLUMN, difference_on_clock, fd_clock
 from ._ssc import SSCInference, default_change_applies, panel_ssc_inference, resolve_ssc
 
 _PANEL_ALTERNATIVES = ["sp.panel", "sp.panel_compare", "sp.feols"]
@@ -756,6 +757,7 @@ def panel(
     ssc: Optional[str] = None,
     weights_as: Optional[str] = None,
     constant: bool = False,
+    dk_lags: Optional[int] = None,
 ) -> PanelResults:
     """Public ``sp.panel`` entry point — see ``_dispatch_panel_impl``
     for the full docstring on methods and parameters.
@@ -804,6 +806,7 @@ def panel(
             seed=seed,
             ssc=ssc,
             constant=constant,
+            dk_lags=dk_lags,
         )
     _panel_design_checks(_result, data, formula, entity, time, method, robust, cluster)
     _result = _public_term_labels(_result)
@@ -832,6 +835,7 @@ def panel(
                 "conley_cutoff": conley_cutoff,
                 "ssc": ssc,
                 "constant": constant,
+                "dk_lags": dk_lags,
             },
             data=data,
             overwrite=False,
@@ -893,6 +897,7 @@ def _dispatch_panel_impl(
     seed: Optional[int] = None,
     ssc: Optional[str] = None,
     constant: bool = False,
+    dk_lags: Optional[int] = None,
 ) -> PanelResults:
     """
     Unified panel regression with Stata-style syntax.
@@ -923,9 +928,14 @@ def _dispatch_panel_impl(
         - ``'fd'``          First Differences: OLS of ``D.y`` on ``D.x``
           without a constant, differences taken between consecutive periods
           of a unit whatever the order of the rows (Stata ``regress D.y D.x,
-          nocons``). Across a gap inside a unit no difference is formed, and
-          a warning says so: R ``plm(model='fd')`` differences adjacent rows
-          instead and also adds an intercept.
+          nocons``). The periods are the distinct values of ``time`` in
+          ``data`` as passed in, so a period that listwise deletion removes
+          (a regressor missing in one year for every unit) still separates
+          its neighbours; when ``data`` carries an ``sp.xtset`` declaration
+          of the same time variable its ``delta`` is the step instead.
+          Across a gap inside a unit no difference is formed, and a warning
+          says so: R ``plm(model='fd')`` differences adjacent rows instead
+          and also adds an intercept.
         - ``'pooled'``      Pooled OLS
         - ``'twoway'``      Two-way FE (entity + time effects)
 
@@ -942,6 +952,16 @@ def _dispatch_panel_impl(
     robust : str, default 'nonrobust'
         Standard errors: ``'nonrobust'``, ``'robust'`` (HC1), ``'kernel'``,
         ``'driscoll-kraay'``.
+    dk_lags : int, optional
+        Truncation lag of the Bartlett kernel for ``robust='driscoll-kraay'``
+        (``'kernel'``), Stata's ``xtscc, lag(#)``: autocovariances of the
+        period score sums up to this lag enter with weight
+        ``1 - j / (dk_lags + 1)``. Left out, the plug-in
+        ``floor(4 (T/100)^(2/9))`` is used, the default of ``xtscc`` and of
+        linearmodels. The scaling is linearmodels' (``N / (N - K)`` with the
+        unit effects counted in ``K``); ``ssc='stata'`` gives ``xtscc``'s
+        ``T/(T-1) * (N-1)/(N-K)`` and t(T - 1) for ``method='pooled'`` and
+        ``'fe'``. Refused with any other ``robust``.
     cluster : str, optional
         Cluster variable: ``'entity'``, ``'time'``, ``'twoway'`` (two-way
         clustering by entity and time), or the name of any column.
@@ -1287,6 +1307,21 @@ def _dispatch_panel_impl(
             diagnostics={"ssc": ssc, "vce": vce, "method": canonical},
             recovery_hint="Drop ssc=, or drop vce= / use a static method.",
         )
+    if dk_lags is not None and (
+        robust not in ("kernel", "driscoll-kraay")
+        or canonical in _GMM_METHODS
+        or canonical in ("mundlak", "chamberlain")
+    ):
+        raise _panel_method_error(
+            "dk_lags= is the Bartlett lag of robust='driscoll-kraay' for the "
+            "static methods (pooled, fe, twoway, re, fd); it has no meaning "
+            f"with robust={robust!r}, method={canonical!r}.",
+            diagnostics={"dk_lags": dk_lags, "robust": robust, "method": canonical},
+            recovery_hint=(
+                "Pass robust='driscoll-kraay', or drop dk_lags= (the lags of "
+                "a dynamic panel model are lags= / gmm_lags=)."
+            ),
+        )
     ssc_key = resolve_ssc(ssc, canonical)
     if (
         ssc is None
@@ -1422,6 +1457,7 @@ def _dispatch_panel_impl(
                 alpha=alpha,
                 ssc=ssc_key,
                 fd_constant=bool(constant),
+                dk_lags=dk_lags,
             ),
             term_labels,
         )
@@ -1659,6 +1695,7 @@ def _fit_linearmodels(
     alpha: float,
     ssc: Optional[str] = None,
     fd_constant: bool = False,
+    dk_lags: Optional[int] = None,
 ) -> PanelResults:
     # linearmodels is a core dependency (see pyproject.toml ``dependencies``);
     # import lazily to keep module-import time low, but do not mask a broken
@@ -1672,16 +1709,23 @@ def _fit_linearmodels(
     )
     from statsmodels.tools import add_constant
 
+    fd_clock_ = None
+    n_fd = 0
     if method == "fd":
+        # The clock is read from the data as passed in, before any row is
+        # dropped for a missing value: a period the sample loses (a
+        # regressor missing in 1980 for every unit) stays a period, so 1981
+        # is not differenced against 1979 (Stata's D. operator).
+        fd_clock_ = fd_clock(data, time, entity)
+        data = data.assign(**{FD_CLOCK_COLUMN: fd_clock_.values})
         data = _fd_row_order(data, [dep_var, *indep_vars], entity, time)
         if fd_constant:
-            # The position of the period among the panel's periods differences
-            # to 1 between consecutive periods (the only pairs FD keeps), so
-            # it is the intercept of the differenced equation: Stata's
-            # ``regress D.y D.x`` (Wooldridge ch. 13), a trend in levels.
-            periods = np.sort(pd.unique(data[time].dropna()))
+            # The clock differences to 1 between consecutive periods (the
+            # only pairs FD keeps), so it is the intercept of the
+            # differenced equation: Stata's ``regress D.y D.x`` (Wooldridge
+            # ch. 13), a trend in levels.
             data = data.assign(
-                **{_FD_CONSTANT: np.searchsorted(periods, data[time]).astype(float)}
+                **{_FD_CONSTANT: data[FD_CLOCK_COLUMN].to_numpy(dtype=float)}
             )
             indep_vars = [_FD_CONSTANT, *indep_vars]
     panel_data = data.set_index([entity, time])
@@ -1699,6 +1743,10 @@ def _fit_linearmodels(
         lm_model = PanelOLS(dep, exog, entity_effects=True, weights=w)
     elif method == "fd":
         lm_model = FirstDifferenceOLS(dep, exog)
+        assert fd_clock_ is not None
+        n_fd = difference_on_clock(
+            lm_model, panel_data[FD_CLOCK_COLUMN], fd_clock_, stacklevel=5
+        )
     elif method == "re":
         lm_model = RandomEffects(dep, add_constant(exog))
     elif method == "be":
@@ -1738,6 +1786,12 @@ def _fit_linearmodels(
                 "another time-varying variable.",
             )
         cov_kwargs = _build_cov_kwargs(robust, cluster, panel_data, entity, time)
+        if dk_lags is not None and cov_kwargs.get("cov_type") == "kernel":
+            from ._ssc import _dk_lag
+
+            n_periods = int(panel_data.index.get_level_values(1).nunique())
+            cov_kwargs["kernel"] = "bartlett"
+            cov_kwargs["bandwidth"] = _dk_lag(dk_lags, n_periods)
     # the design as linearmodels built it: a text / category regressor is
     # already expanded into indicators (``g.10``), as in the other methods
     re_exog = lm_model.exog.dataframe if method == "re" else None
@@ -1747,6 +1801,11 @@ def _fit_linearmodels(
         lm_result = fit_re(dep, re_exog, cov_kwargs)
     else:
         lm_result = lm_model.fit(**cov_kwargs)
+    if method == "fd" and int(lm_result.nobs) != n_fd:
+        raise RuntimeError(
+            f"sp.panel(method='fd'): {n_fd} first differences were formed "
+            f"but the fit used {int(lm_result.nobs)}."
+        )
     ssc_inf = None
     if ssc is not None:
         ssc_inf = panel_ssc_inference(
@@ -1761,8 +1820,11 @@ def _fit_linearmodels(
             cluster=cluster,
             weights=weights,
             lm_result=lm_result,
+            dk_lags=dk_lags,
         )
 
+    if method == "fd":
+        data = data.drop(columns=FD_CLOCK_COLUMN)
     result = _convert_lm_result(
         lm_result,
         method,
@@ -1777,6 +1839,11 @@ def _fit_linearmodels(
         ssc_inf=ssc_inf,
     )
     result.model_info["weights"] = weights
+    if fd_clock_ is not None:
+        result.model_info["fd_clock"] = {
+            "rule": fd_clock_.rule,
+            "delta": fd_clock_.delta,
+        }
     if method in ("fe", "re", "be") and w is None:
         _use_xtreg_rsquared(result, data, dep_var, indep_vars, entity)
     if method == "fe" and w is None:
@@ -1853,10 +1920,13 @@ def _note_fe_constant(
     the fixed effects average to zero, ``ybar - xbar'b``, from the
     regression of ``y_it - ybar_i + ybar`` on ``x_it - xbar_i + xbar`` and
     a column of ones. ``model_info['constant']`` holds its estimate and,
-    for classical and entity-clustered standard errors, its standard error.
+    for classical and entity-clustered standard errors, its standard error
+    (``'se'``) and its covariance with each slope (``'cov'``).
     ``model_info['r2_lsdv']`` / ``['r2_adj_lsdv']`` are the R-squared of the
     dummy-variable regression and its adjusted version (``areg``'s
-    ``e(r2)`` / ``e(r2_a)``). ``params`` is unchanged: slopes only.
+    ``e(r2)`` / ``e(r2_a)``). ``model_info['sigma_u']`` / ``['sigma_e']`` /
+    ``['rho']`` are the ones ``xtreg, fe`` prints. ``params`` is unchanged:
+    slopes only.
     """
     xs = [v for v in indep_vars if v in result.params.index]
     if not xs or len(xs) != len(result.params):
@@ -1891,6 +1961,17 @@ def _note_fe_constant(
         r2 = 1.0 - rss / tss
         result.model_info["r2_lsdv"] = r2
         result.model_info["r2_adj_lsdv"] = 1.0 - (1.0 - r2) * (n - 1) / df_resid
+    if df_resid > 0 and n_units > 1:
+        # xtreg, fe: e(sigma_e) is the root mean squared error of the
+        # within regression, e(sigma_u) the standard deviation of the
+        # estimated unit effects over units, e(rho) the share of u.
+        level = np.bincount(codes, weights=y - X @ b) / counts
+        s_u = float(np.std(level, ddof=1))
+        s_e = float(np.sqrt(rss / df_resid))
+        result.model_info["sigma_u"] = s_u
+        result.model_info["sigma_e"] = s_e
+        total = s_u**2 + s_e**2
+        result.model_info["rho"] = s_u**2 / total if total > 0 else float("nan")
     Z = np.column_stack([Xw + xbar, np.ones(n)])
     try:
         bread = np.linalg.inv(Z.T @ Z)
@@ -1917,6 +1998,9 @@ def _note_fe_constant(
             scale = float(np.median(ratio))
             if np.allclose(ratio, scale, rtol=1e-6):
                 info["se"] = float(np.sqrt(V[k, k] * scale))
+                # covariance with the slopes: what sp.hausman(constant=True)
+                # needs to compare the constant too
+                info["cov"] = {x: float(V[k, j] * scale) for j, x in enumerate(xs)}
     info["note"] = (
         "ybar - xbar'b, the constant of Stata xtreg, fe / areg (the fixed "
         "effects average to zero)"
@@ -1934,10 +2018,9 @@ def _fd_row_order(
     rows and differences along it, so the rows are sorted by (entity, time)
     -- a no-op on a sorted panel -- and, when the first unit does not start
     at the first period (so that even sorted rows leave the axis out of
-    order), by (time, entity). The estimator is then OLS of ``D.y`` on
-    ``D.x`` over pairs of consecutive periods of a unit (Stata's ``D.``
-    operator on an ``xtset`` panel); a warning names the other convention
-    when a unit has a gap, because there the two give different numbers.
+    order), by (time, entity). Which observations form a difference is
+    decided by ``_fd_periods.difference_on_clock`` (Stata's ``D.``
+    operator), which also warns about gaps.
     """
     used = [c for c in dict.fromkeys(cols) if c in data.columns]
 
@@ -1953,23 +2036,6 @@ def _fd_row_order(
         complete = out.loc[out[used].notna().all(axis=1)]
         if not (axis_in_order(out) and axis_in_order(complete)):
             out = data.sort_values([time, entity], kind="stable")
-        # a gap: two adjacent observed rows of a unit that are not adjacent
-        # periods of the panel (positions among the periods in use)
-        cc = complete[[entity, time]]
-        pos = np.searchsorted(np.sort(cc[time].unique()), cc[time].to_numpy())
-        same = cc[entity].to_numpy()[1:] == cc[entity].to_numpy()[:-1]
-        n_gap = int(np.sum(same & (pos[1:] != pos[:-1] + 1)))
-        if n_gap:
-            warnings.warn(
-                f"sp.panel(method='fd'): {n_gap} within-unit gap(s) in the "
-                "time variable. First differences are taken between "
-                "consecutive periods only (Stata's D. operator), so the "
-                "observations on either side of a gap do not form a "
-                "difference; R plm(model='fd') differences adjacent rows "
-                "across the gap and gives different estimates.",
-                UserWarning,
-                stacklevel=5,
-            )
     return out
 
 

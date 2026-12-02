@@ -15459,6 +15459,23 @@
       "tolerance": "1e-10 absolute on effects of order 100"
     },
     {
+      "function": "moulton",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_moulton_stata_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "additional_tests": [
         "tests/reference_parity/test_hansen_methods_stata_parity.py"
       ],
@@ -21190,6 +21207,7 @@
         "tests/reference_parity/test_mediate_potential_outcomes.py",
         "tests/reference_parity/test_mi_test_parity.py",
         "tests/reference_parity/test_misc_sens_R_parity.py",
+        "tests/reference_parity/test_moulton_stata_parity.py",
         "tests/reference_parity/test_oct2026_fifth_pass.py",
         "tests/reference_parity/test_ols_se_external_parity.py",
         "tests/reference_parity/test_panel_bias_reduced_parity.py",

@@ -616,6 +616,22 @@ def _poisson_vcov(
     )
 
 
+def _frequency_counts(
+    weights_as: Optional[str], w_arr: Optional[np.ndarray], n: int
+) -> Tuple[bool, int]:
+    """Whether the fit is Stata's ``[fw=]`` one, and its number of observations.
+
+    Declared frequency weights that are whole numbers make the fit the one
+    on the expanded rows: ``N`` is their sum. Anything else (undeclared,
+    sampling, or fractional importance weights) keeps the row count.
+    """
+    from .logit_probit import _is_frequency_count
+
+    if weights_as == "frequency" and w_arr is not None and _is_frequency_count(w_arr):
+        return True, int(round(float(np.sum(w_arr))))
+    return False, n
+
+
 def _poisson_loglik(
     y: np.ndarray, mu: np.ndarray, weights: Optional[np.ndarray] = None
 ) -> float:
@@ -1482,8 +1498,14 @@ def poisson(
         ``[pw=w], vce(cluster)``. The reported log-likelihood is the
         weighted sum.
     weights_as : {'frequency', 'sampling'}, optional
-        What the weights are. ``'frequency'`` is what ``weights=`` alone
-        already means. ``'sampling'`` (Stata ``[pw=]``) gives the same
+        What the weights are. ``'frequency'`` is the model-based variance
+        ``weights=`` alone already gives. With whole-number weights it is
+        Stata's ``[fw=]`` in full, the fit on the data with every row
+        repeated ``w`` times: ``nobs`` is the sum of the weights (the row
+        count is ``model_info['n_rows']``), BIC uses it, and ``robust=`` /
+        ``cluster=`` give the variance of the expanded rows. With
+        fractional weights it is ``[iw=]``: the row count, and the
+        weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``) gives the same
         coefficients with the robust variance, unless ``robust=`` or
         ``cluster=`` asks for another. Saying which also silences the
         warning about dispersed weights under the model-based variance.
@@ -1624,7 +1646,24 @@ def poisson(
     residuals = y_arr - mu
 
     # Variance-covariance
-    vcov = _poisson_vcov(X, mu, residuals, robust, cluster_arr, weights=w_arr)
+    fw_mode, n_obs = _frequency_counts(weights_as, w_arr, n)
+    if fw_mode and w_arr is not None:
+        # Stata [fw=]: the variance of the expanded rows
+        from ._optim_helpers import require_two_clusters
+        from .logit_probit import _frequency_vcov
+
+        if cluster_arr is not None:
+            require_two_clusters(cluster_arr[w_arr > 0], "poisson")
+        vcov = _frequency_vcov(
+            _poisson_vcov(X, mu, residuals, "nonrobust", None, weights=w_arr),
+            X * (w_arr * residuals)[:, None],
+            w_arr,
+            "cluster" if cluster_arr is not None else str(robust).lower(),
+            cluster_arr,
+            float(n_obs),
+        )
+    else:
+        vcov = _poisson_vcov(X, mu, residuals, robust, cluster_arr, weights=w_arr)
     se = np.sqrt(np.diag(vcov))
 
     # Log-likelihood (the weighted sum under weights, as Stata reports)
@@ -1643,7 +1682,7 @@ def poisson(
 
     # AIC, BIC
     aic = -2 * ll + 2 * k
-    bic = -2 * ll + np.log(n) * k
+    bic = -2 * ll + np.log(n_obs) * k
 
     # Goodness of fit
     deviance = 2 * np.sum(
@@ -1699,7 +1738,19 @@ def poisson(
     if formula is not None:
         model_info["formula"] = formula
     if cluster_arr is not None:
-        model_info["n_clusters"] = int(len(np.unique(cluster_arr)))
+        model_info["n_clusters"] = int(
+            len(
+                np.unique(
+                    cluster_arr[w_arr > 0]
+                    if fw_mode and w_arr is not None
+                    else cluster_arr
+                )
+            )
+        )
+    if fw_mode:
+        # nobs is the sum of the frequencies (Stata e(N)); the arrays in
+        # data_info keep one row per row of the data
+        model_info["n_rows"] = int(n)
     if weights is not None:
         from ..core._agent_summary import note_weight_diagnostics
 
@@ -1723,9 +1774,9 @@ def poisson(
         )
 
     data_info = {
-        "nobs": n,
+        "nobs": n_obs,
         "df_model": k - 1,
-        "df_resid": n - k,
+        "df_resid": n_obs - k,
         "dependent_var": dep_var,
         "fitted_values": mu,
         "residuals": residuals,
@@ -1826,8 +1877,14 @@ def nbreg(
         weights. For sampling weights say so with
         ``weights_as='sampling'``.
     weights_as : {'frequency', 'sampling'}, optional
-        What the weights are. ``'frequency'`` is what ``weights=`` alone
-        already means. ``'sampling'`` (Stata ``[pw=]``) gives the same
+        What the weights are. ``'frequency'`` is the model-based variance
+        ``weights=`` alone already gives. With whole-number weights it is
+        Stata's ``[fw=]`` in full, the fit on the data with every row
+        repeated ``w`` times: ``nobs`` is the sum of the weights (the row
+        count is ``model_info['n_rows']``), BIC uses it, and ``robust=`` /
+        ``cluster=`` give the variance of the expanded rows. With
+        fractional weights it is ``[iw=]``: the row count, and the
+        weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``) gives the same
         coefficients with the robust variance, unless ``robust=`` or
         ``cluster=`` asks for another. Saying which also silences the
         warning about dispersed weights under the model-based variance.
@@ -1938,7 +1995,14 @@ def nbreg(
         cluster_arr = data[cluster].values
         from ._optim_helpers import require_two_clusters
 
-        require_two_clusters(cluster_arr, "nbreg")
+        require_two_clusters(
+            (
+                cluster_arr[w_arr > 0]
+                if _frequency_counts(weights_as, w_arr, n)[0] and w_arr is not None
+                else cluster_arr
+            ),
+            "nbreg",
+        )
 
     # Fit
     if str(dispersion).lower() not in ("mean", "constant"):
@@ -1991,7 +2055,23 @@ def nbreg(
     beta, disp_param, mu = joint.beta, joint.dispersion, joint.mu
     residuals = y_arr - mu
 
-    vcov_joint = ml_vcov(joint.bread, joint.scores, kind=robust, clusters=cluster_arr)
+    fw_mode, n_obs = _frequency_counts(weights_as, w_arr, n)
+    if fw_mode and w_arr is not None:
+        # Stata [fw=]: the variance of the expanded rows
+        from .logit_probit import _frequency_vcov
+
+        vcov_joint = _frequency_vcov(
+            ml_vcov(joint.bread, kind="nonrobust"),
+            joint.scores,
+            w_arr,
+            robust,
+            cluster_arr,
+            float(n_obs),
+        )
+    else:
+        vcov_joint = ml_vcov(
+            joint.bread, joint.scores, kind=robust, clusters=cluster_arr
+        )
     vcov = vcov_joint[:k, :k]
     se = np.sqrt(np.diag(vcov))
     se_ln_dispersion = float(np.sqrt(vcov_joint[k, k]))
@@ -2046,7 +2126,7 @@ def nbreg(
     pseudo_r2 = 1 - ll / ll_null
 
     aic = -2 * ll + 2 * (k + 1)  # +1 for dispersion
-    bic = -2 * ll + np.log(n) * (k + 1)
+    bic = -2 * ll + np.log(n_obs) * (k + 1)
 
     # IRR
     if irr:
@@ -2096,7 +2176,17 @@ def nbreg(
     if formula is not None:
         model_info["formula"] = formula
     if cluster_arr is not None:
-        model_info["n_clusters"] = int(len(np.unique(cluster_arr)))
+        model_info["n_clusters"] = int(
+            len(
+                np.unique(
+                    cluster_arr[w_arr > 0]
+                    if fw_mode and w_arr is not None
+                    else cluster_arr
+                )
+            )
+        )
+    if fw_mode:
+        model_info["n_rows"] = int(n)
     if weights is not None:
         from ..core._agent_summary import note_weight_diagnostics
 
@@ -2120,9 +2210,9 @@ def nbreg(
         )
 
     data_info = {
-        "nobs": n,
+        "nobs": n_obs,
         "df_model": k - 1,
-        "df_resid": n - k,
+        "df_resid": n_obs - k,
         "dependent_var": dep_var,
         "fitted_values": mu,
         "residuals": residuals,

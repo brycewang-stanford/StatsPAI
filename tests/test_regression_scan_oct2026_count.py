@@ -876,7 +876,8 @@ def test_zip_omits_a_collinear_regressor():
     assert np.isfinite(res.std_errors.to_numpy()).all()
 
 
-@pytest.mark.parametrize("kw", [dict(formula="y ~ x1 + C(g)"), dict(inflate=["qq"])])
+# C(g) is a supported term since the MUS report of 2026-12; a product is not
+@pytest.mark.parametrize("kw", [dict(formula="y ~ x1*g"), dict(inflate=["qq"])])
 def test_zip_unknown_term_has_a_clear_error(kw):
     args = {"formula": F, "inflate": ["z"], **kw}
     with pytest.raises(StatsPAIError):

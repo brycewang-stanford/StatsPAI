@@ -30,6 +30,8 @@ from ..core.results import EconometricResults
 from ..core.utils import _coerce_string_extension_dtypes, create_design_matrices
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
+from ._design_rows import design_frame, design_rows
+from ._glm_residuals import GLMResults
 
 
 def _require_string(value: Any, name: str) -> str:
@@ -924,8 +926,12 @@ class GLMEstimator(BaseEstimator):
                 },
             )
         n, k = X.shape
+        # Stata [fw=]: whole-number weights declared as frequencies. The fit
+        # is the one on the expanded rows, so N is the sum of the weights.
+        frequency = bool(kwargs.pop("frequency", False)) and weights is not None
         if weights is None:
             weights = np.ones(n)
+        n_obs = int(round(float(np.sum(weights)))) if frequency else n
         if offset is None:
             offset = np.zeros(n)
 
@@ -1056,7 +1062,7 @@ class GLMEstimator(BaseEstimator):
         pearson_resid = (y - mu) / np.sqrt(V)
 
         # Scale (dispersion)
-        df_resid = n - k
+        df_resid = n_obs - k
         phi = family.dispersion(y, mu, weights, df_resid)
         # The likelihood below keeps the deviance-based scale it has always
         # been evaluated at; the reported dispersion and the covariance of
@@ -1118,7 +1124,11 @@ class GLMEstimator(BaseEstimator):
                         f"glm: scale must be positive, got {scale!r}.",
                     )
 
-        if cluster is not None:
+        if frequency and (cluster is not None or robust != "nonrobust"):
+            var_cov = self._frequency_cov(
+                X, y, mu, V, g_prime, weights, bread, robust, cluster, n_obs
+            )
+        elif cluster is not None:
             var_cov = self._cluster_cov(
                 X, y, mu, V, g_prime, weights, bread, cluster, n, k
             )
@@ -1168,7 +1178,7 @@ class GLMEstimator(BaseEstimator):
         ll_null = family.log_likelihood(y, null_mu, weights, phi_likelihood)
 
         aic = -2 * ll + 2 * k
-        bic = -2 * ll + np.log(n) * k
+        bic = -2 * ll + np.log(n_obs) * k
         pseudo_r2 = 1.0 - deviance / null_dev if null_dev > 0 else np.nan
         pearson_chi2 = np.sum(weights * pearson_resid**2)
 
@@ -1180,7 +1190,8 @@ class GLMEstimator(BaseEstimator):
             "residuals": residuals,
             "pearson_residuals": pearson_resid,
             "deviance_residuals": deviance_resid,
-            "nobs": n,
+            "nobs": n_obs,
+            "n_rows": n,
             "df_model": k - 1,
             "df_resid": df_resid,
             "deviance": deviance,
@@ -1289,6 +1300,75 @@ class GLMEstimator(BaseEstimator):
             )
 
         return _as_float_array(bread @ meat @ bread)
+
+    def _frequency_cov(
+        self,
+        X: np.ndarray,
+        y: np.ndarray,
+        mu: np.ndarray,
+        V: np.ndarray,
+        g_prime: np.ndarray,
+        weights: np.ndarray,
+        bread: np.ndarray,
+        robust_type: str,
+        cluster: Optional[pd.Series],
+        n_obs: int,
+    ) -> np.ndarray:
+        """Robust or clustered covariance under frequency weights.
+
+        A row that stands for ``w`` identical observations adds
+        ``w * s s'`` to the meat (``s`` the score of one copy), has the
+        leverage of one copy (``h / w``), and the small-sample factors
+        count ``N = sum(w)``. Copies share a cluster, so the cluster meat
+        is the one on the weighted scores; rows of weight zero are not in
+        the sample. Every number is the one the expanded rows give.
+        """
+        k = X.shape[1]
+        pos = weights > 0
+        if cluster is not None:
+            kept = np.asarray(cluster)[pos]
+            if len(pd.unique(kept)) < 2:
+                raise MethodIncompatibility(
+                    "cluster-robust GLM inference requires at least two "
+                    "clusters with a positive frequency weight.",
+                )
+            return self._cluster_cov(
+                X[pos],
+                y[pos],
+                mu[pos],
+                V[pos],
+                g_prime[pos],
+                weights[pos],
+                bread,
+                pd.Series(kept),
+                int(pos.sum()),
+                k,
+            )
+        if robust_type not in ("robust", "hc0", "hc1", "hc2", "hc3"):
+            raise MethodIncompatibility(
+                f"glm: robust={robust_type!r} cannot be combined with "
+                "frequency weights. A HAC variance reads the rows as one "
+                "series in time order, and copies of a row have no order.",
+                recovery_hint="Use robust='robust' or cluster=.",
+                diagnostics={"robust": robust_type, "weights_as": "frequency"},
+            )
+        S = self._score_obs(X, y, mu, V, g_prime, weights)
+        w = weights[pos]
+        per_copy = S[pos] / np.sqrt(w)[:, np.newaxis]
+        factor = 1.0
+        if robust_type == "robust":
+            factor = n_obs / (n_obs - 1.0)
+        elif robust_type == "hc1":
+            factor = n_obs / (n_obs - k)
+        elif robust_type in ("hc2", "hc3"):
+            W_diag = weights / (V * g_prime**2)
+            h = np.sum((X * W_diag[:, np.newaxis]) * (X @ bread), axis=1)[pos] / w
+            shrink = np.clip(1 - h, 1e-10, None)
+            if robust_type == "hc2":
+                shrink = np.sqrt(shrink)
+            per_copy = per_copy / shrink[:, np.newaxis]
+        meat = per_copy.T @ per_copy
+        return _as_float_array(factor * bread @ meat @ bread)
 
     def _cluster_cov(
         self,
@@ -1520,10 +1600,13 @@ class GLMRegression(BaseModel):
         alpha = _require_open_unit_float(alpha, "alpha")
         # --- prepare design matrices ---
         design_index = None
+        design_pos = None
         if self.formula is not None and self.data is not None:
-            y_df, X_df = create_design_matrices(self.formula, self.data)
+            # positional, so that repeated index labels do not multiply rows
+            _frame = design_frame(self.data)
+            y_df, X_df = create_design_matrices(self.formula, _frame)
             self._design_info = getattr(X_df, "design_info", None)
-            design_index = y_df.index
+            design_pos, design_index = design_rows(self.data, _frame, y_df.index)
             self.y = y_df.values.ravel()
             self.X = X_df.values
             self.var_names = list(X_df.columns)
@@ -1581,8 +1664,8 @@ class GLMRegression(BaseModel):
                     extra_diagnostics={"column": column, "role": role},
                 )
             series = self.data[column]
-            if design_index is not None:
-                series = series.reindex(design_index)
+            if design_pos is not None:
+                series = series.iloc[design_pos]
             if len(series) != n:
                 raise MethodIncompatibility(
                     f"{role} length does not match the estimation sample.",
@@ -1669,8 +1752,8 @@ class GLMRegression(BaseModel):
                     extra_diagnostics={"column": cluster},
                 )
             cluster_var = self.data[cluster]
-            if design_index is not None:
-                cluster_var = cluster_var.reindex(design_index)
+            if design_pos is not None:
+                cluster_var = cluster_var.iloc[design_pos]
             if len(cluster_var) != n:
                 raise MethodIncompatibility(
                     "cluster length does not match the estimation sample.",
@@ -1690,6 +1773,20 @@ class GLMRegression(BaseModel):
         # weights_as= is a statement about the weights, read here; it is
         # not an option of the estimator.
         _weights_as = kwargs.pop("weights_as", None)
+        # Declared frequency weights that are whole numbers are Stata's
+        # [fw=]: N is their sum and a robust variance counts every copy.
+        # Fractional ones are importance weights and keep the row count.
+        # ``cbind(successes, failures)`` has already turned its trials into
+        # weights, so the declaration no longer describes ``w`` there.
+        _fw = (
+            _weights_as == "frequency"
+            and w is not None
+            and bool(kwargs.pop("_fweight_ok", True))
+            and bool(np.array_equal(w, np.round(w)))
+        )
+        kwargs.pop("_fweight_ok", None)
+        if _fw:
+            kwargs["frequency"] = True
 
         # --- estimate ---
         results = self.estimator.estimate(
@@ -1736,6 +1833,10 @@ class GLMRegression(BaseModel):
             "converged": results["converged"],
             "n_iter": results["n_iter"],
         }
+        if _fw:
+            # nobs is the sum of the frequencies (Stata e(N)); the arrays
+            # in data_info keep one row per row of the data
+            model_info["n_rows"] = int(results["n_rows"])
         if w is not None:
             from ..core._agent_summary import note_weight_diagnostics
 
@@ -1827,7 +1928,7 @@ class GLMRegression(BaseModel):
             diagnostics["NB alpha"] = self.family.alpha
 
         model_info["alpha"] = alpha
-        results_obj = EconometricResults(
+        results_obj = GLMResults(
             params=params,
             std_errors=std_errors,
             model_info=model_info,
@@ -2146,7 +2247,14 @@ def glm(
     weights_as : {'analytic', 'frequency', 'sampling'}, optional
         What the weights are. The model-based reading is ``'analytic'``
         for ``family='gaussian'`` and ``'frequency'`` for every other
-        family; the other of the two is refused. ``'sampling'`` (Stata
+        family; the other of the two is refused. ``'frequency'`` with
+        whole-number weights is Stata's ``[fw=]`` in full, the fit on the
+        data with every row repeated ``w`` times: ``nobs`` is the sum of
+        the weights (the row count is ``model_info['n_rows']``), the
+        residual degrees of freedom and BIC use it, and ``robust=`` /
+        ``cluster=`` give the variance of the expanded rows; with
+        fractional weights it is ``[iw=]``, which keeps the row count and
+        the weighted-score sandwich. ``'sampling'`` (Stata
         ``[pw=]``) gives the same coefficients with the robust variance,
         unless ``robust=`` or ``cluster=`` asks for another. Saying which
         also silences the warning about dispersed weights under the
@@ -2201,6 +2309,15 @@ def glm(
     EconometricResults
         Fitted model results with coefficients, standard errors,
         diagnostics, and marginal effects.
+
+    Notes
+    -----
+    For families with an estimated dispersion (``gamma``, ``gaussian``,
+    ``inverse_gaussian``) the log-likelihood behind ``aic`` / ``bic`` is
+    evaluated at the estimated dispersion, as R ``glm`` does. Stata
+    ``glm`` evaluates it at dispersion 1 and reports AIC divided by N,
+    so the two information criteria differ while coefficients and
+    standard errors agree.
 
     Examples
     --------
@@ -2322,6 +2439,7 @@ def glm(
 
     model = GLMRegression(formula=formula, data=data, family=family, link=link)
     return model.fit(
+        _fweight_ok=grouped is None,
         robust=robust,
         cluster=cluster,
         weights_as=weights_as,

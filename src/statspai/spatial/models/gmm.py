@@ -23,6 +23,12 @@ from ...core._call_record import records_call
 from ...core._vcov_spec import accepts_vce
 from ...core.results import EconometricResults
 from ...exceptions import MethodIncompatibility, NumericalInstability
+from ._gs2sls import (
+    gm_error_param_se,
+    gs2sls_fit,
+    independent_columns,
+    spatial_instruments,
+)
 from .ml import _coerce_W, _parse_formula
 
 
@@ -42,6 +48,69 @@ def _check_robust(robust: Any, fn: str) -> Optional[str]:
         recovery_hint="Pass robust='het' (or vce='robust') for the "
         "heteroskedasticity-robust sandwich, robust=None for the classical one.",
         diagnostics={"robust": repr(robust)},
+    )
+
+
+def _check_method(method: Any, fn: str) -> str:
+    """``"kp"`` or ``"gs2sls"`` (any case); anything else is refused."""
+    if isinstance(method, str) and method.lower() in ("kp", "gs2sls"):
+        return method.lower()
+    raise MethodIncompatibility(
+        f"{fn}: method must be 'kp' or 'gs2sls'; got {method!r}.",
+        recovery_hint="method='kp' is the Kelejian-Prucha estimator of R "
+        "spatialreg; method='gs2sls' is the efficient-GMM sequence of Stata "
+        "spregress, gs2sls.",
+        diagnostics={"method": repr(method)},
+    )
+
+
+def _gs2sls_results(
+    fit: dict,
+    *,
+    y: np.ndarray,
+    M: Any,
+    indep: list,
+    dep: str,
+    lag: bool,
+    het: bool,
+) -> EconometricResults:
+    """Package :func:`gs2sls_fit` output (``[X, W y]`` order) as results."""
+    n = y.shape[0]
+    names = ["const"] + list(indep) + (["rho"] if lag else []) + ["lambda"]
+    params = np.concatenate([fit["delta"], [fit["lam"]]])
+    V = fit["V"]
+    e = fit["resid"]
+    model_info = {
+        "model_type": ("SARAR" if lag else "SEM")
+        + " GS2SLS (efficient GMM"
+        + (", heteroskedastic" if het else "")
+        + ")",
+        "method": "Generalized spatial 2SLS + efficient GMM",
+        "spatial_param": "rho,lambda" if lag else "lambda",
+        "spatial_param_value": float(fit["delta"][-1]) if lag else fit["lam"],
+        "vcov": pd.DataFrame(V, index=names, columns=names),
+    }
+    return EconometricResults(
+        params=pd.Series(params, index=names),
+        std_errors=pd.Series(np.sqrt(np.diag(V)), index=names),
+        model_info=model_info,
+        data_info={
+            "nobs": n,
+            "df_model": len(names) - 1,
+            "df_resid": n - len(names),
+            "inference": "z",
+            "dependent_var": dep,
+            "fitted_values": y - e,
+            "residuals": e,
+            "W_sparse": M,
+        },
+        diagnostics={
+            "sigma2": float(e @ e) / n,
+            "lambda_2sls": fit["lam_2sls"],
+            "coef_2sls": dict(zip(names[:-1], fit["delta_2sls"])),
+            "lambda_moment_obj": fit["criterion"],
+            "n_instruments": fit["n_instruments"],
+        },
     )
 
 
@@ -90,18 +159,42 @@ def sem_gmm(
     formula: str,
     row_normalize: bool = True,
     robust: Optional[str] = None,
+    method: str = "kp",
 ) -> EconometricResults:
-    """Kelejian-Prucha (1999) GMM for the spatial-error parameter λ.
+    """GMM for the spatial error model ``y = Xβ + u, u = λWu + ε``.
+
+    ``method="kp"`` (default), Kelejian-Prucha (1999):
 
     Stage 1 — OLS on ``y = Xβ + u`` ⇒ residuals ``u``.
     Stage 2 — minimise sum of squared KP moment residuals over ``(λ, σ²)``.
     Stage 3 — GLS with ``(I - λ̂ W)`` → final ``β̂``.
 
+    This is the estimator of R ``spatialreg::GMerrorsar``. The standard
+    error of ``λ`` is the asymptotic one for unweighted moments on
+    least-squares residuals under i.i.d. innovations (the three moments
+    are valid only then); with ``robust="het"`` it is NaN.
+
+    ``method="gs2sls"`` is the sequence of Stata ``spregress, gs2sls
+    errorlag(W)``: OLS; an initial ``λ`` from unweighted GMM on the two
+    moments ``E[ε'Wε] = 0`` and ``E[ε'(W'W - diag(W'W))ε] = 0``; feasible
+    GLS at that ``λ``; and a final ``λ`` from the same moments on the GLS
+    residuals, weighted by the inverse of their estimated variance. ``β``
+    comes from the GLS step, and ``λ`` has a standard error. On a 49-unit
+    lattice the two methods give ``λ`` = -0.243 and -0.278.
+
     Parameters
     ----------
     robust : {None, "het"}
-        When ``"het"``, the final β covariance uses the heteroscedasticity-
-        robust sandwich (Arraiz et al. 2010 / ``spreg.GM_Error_Het``).
+        ``method="kp"``: ``"het"`` puts the heteroskedasticity-robust
+        sandwich on the final β covariance. ``method="gs2sls"``: ``"het"``
+        is Stata's ``heteroskedastic`` option (the moment weighting and the
+        whole covariance allow independent innovations with unequal
+        variances); ``None`` is Stata's default i.i.d. form.
+    method : {"kp", "gs2sls"}, default "kp"
+        Estimator, see above. Stata's optimiser stops a few 1e-6 short of
+        the minimum of the moment objective, which here is found exactly,
+        so ``λ`` agrees with ``spregress`` to about 1e-5 at Stata's default
+        tolerances and to 1e-8 or better with ``nrtolerance(1e-12)``.
 
     Examples
     --------
@@ -121,9 +214,14 @@ def sem_gmm(
     ['const', 'x', 'lambda']
     """
     robust = _check_robust(robust, "sem_gmm")
+    method = _check_method(method, "sem_gmm")
     y, X, dep, indep = _parse_formula(formula, data)
     n = len(y)
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
+    if method == "gs2sls":
+        het = robust == "het"
+        fit = gs2sls_fit(y, X, M, lag=False, het=het)
+        return _gs2sls_results(fit, y=y, M=M, indep=indep, dep=dep, lag=False, het=het)
 
     # Stage 1 — OLS
     XtX_inv = np.linalg.inv(X.T @ X)
@@ -168,7 +266,10 @@ def sem_gmm(
 
     names = ["const"] + list(indep) + ["lambda"]
     params = np.concatenate([beta, [lam_hat]])
-    se = np.concatenate([se_beta, [float("nan")]])  # KP does not return λ̂ SE
+    # Unweighted-moments SE of λ̂ under i.i.d. innovations; the three KP
+    # moments are not valid under heteroskedasticity, so no SE there.
+    se_lam = float("nan") if robust == "het" else gm_error_param_se(u, X, M, lam_hat)
+    se = np.concatenate([se_beta, [se_lam]])
 
     return EconometricResults(
         params=pd.Series(params, index=names),
@@ -215,12 +316,38 @@ def sar_gmm(
     row_normalize: bool = True,
     robust: Optional[str] = None,
     w_lags: int = 1,
+    sig2n_k: bool = True,
 ) -> EconometricResults:
     """Kelejian-Prucha (1998) 2SLS for SAR with spatial-lag instruments.
 
-    Instruments: ``[X, W X, …, W^w_lags X]`` (dropping constant duplicates).
-    ``w_lags=1`` (default) matches ``spreg.GM_Lag`` default.
+    Instruments: the linearly independent columns of
+    ``[X, W X, …, W^w_lags X]``, where ``X`` includes the constant. With a
+    row-standardised ``W`` the lagged constant is the constant itself and
+    drops out; otherwise ``W 1`` (the row sums) is an instrument, as in
+    Stata ``spregress, gs2sls`` and R ``spatialreg::stsls``. Through 1.47.0
+    the constant was never lagged, so a ``W`` that is not row-standardised
+    gave a different (valid but less efficient) estimate. Lags that
+    duplicate a regressor (a model that already contains ``W x``) are
+    dropped too.
+
     Endogenous regressor: ``W Y``.
+
+    Parameters
+    ----------
+    robust : {None, "het"}
+        ``"het"``: heteroskedasticity-robust (HC0) sandwich, Stata's
+        ``heteroskedastic`` option.
+    w_lags : int, default 1
+        Highest power of ``W`` in the instruments. ``1`` is
+        ``spreg.GM_Lag``'s default and ``stsls(W2X = FALSE)``; ``2`` is
+        Stata's default ``impower(2)`` and ``stsls(W2X = TRUE)``.
+    sig2n_k : bool, default True
+        Classical variance only: divide the residual sum of squares by
+        ``n - k`` (``stsls`` default) or, when ``False``, by ``n`` (Stata
+        ``spregress, gs2sls``).
+
+    To reproduce ``spregress y x, gs2sls dvarlag(W)`` pass ``w_lags=2,
+    sig2n_k=False`` (add ``robust="het"`` for ``heteroskedastic``).
 
     Examples
     --------
@@ -255,17 +382,17 @@ def sar_gmm(
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
 
     Wy = M @ y
-    X_nc = X[:, 1:]  # non-constant columns
-    # Accumulate spatial lags of X up to order w_lags
-    lags = [X_nc]
-    current = X_nc
-    for _ in range(w_lags):
-        current = M @ current
-        lags.append(current)
-    # Instrument matrix: constant + X + W X + ... + W^w_lags X
-    Z = np.column_stack([X] + lags[1:])
+    # Instrument matrix: independent columns of [X, W X, ..., W^w_lags X]
+    Z, n_cand, n_inst = spatial_instruments(X, M, int(w_lags))
     # Regressors:  [X, W Y]
     D = np.column_stack([X, Wy])
+    if n_inst < D.shape[1]:
+        raise NumericalInstability(
+            f"sar_gmm: {n_inst} independent instruments for {D.shape[1]} "
+            "coefficients; the spatial lag is not identified",
+            recovery_hint="The regressors and their spatial lags are "
+            "collinear; drop a regressor or raise w_lags.",
+        )
 
     # 2SLS: beta_hat = (D' P_Z D)^{-1} D' P_Z y
     ZtZ_inv = np.linalg.inv(Z.T @ Z)
@@ -282,7 +409,7 @@ def sar_gmm(
         meat = PZD_e.T @ PZD_e
         V = DtPzD_inv @ meat @ DtPzD_inv
     else:
-        sigma2 = float(e @ e) / (n - D.shape[1])
+        sigma2 = float(e @ e) / (n - D.shape[1] if sig2n_k else n)
         V = sigma2 * DtPzD_inv
     se_all = np.sqrt(np.diag(V))
     se_beta = se_all[:-1]
@@ -314,6 +441,8 @@ def sar_gmm(
         },
         diagnostics={
             "sigma2": round(float(e @ e) / n, 6),
+            "n_instruments": n_inst,
+            "n_instruments_dropped": n_cand - n_inst,
         },
     )
 
@@ -429,15 +558,21 @@ def sarar_gmm(
     robust: Optional[str] = None,
     sig2n_k: bool = False,
     w_lags: int = 2,
+    method: str = "kp",
 ) -> EconometricResults:
     """SARAR (spatial lag + spatial error) by generalized spatial 2SLS.
 
-    The Kelejian-Prucha (1998) GS2SLS estimator for
-    ``y = rho W y + X beta + u,  u = lambda W u + e``, in the three steps
-    of Kelejian and Prucha (1998):
+    ``method="kp"`` (default) is the Kelejian-Prucha (1998) GS2SLS
+    estimator for ``y = rho W y + X beta + u,  u = lambda W u + e``, in
+    the three steps of Kelejian and Prucha (1998):
 
     1. 2SLS of ``y`` on ``[W y, X]`` with instruments
-       ``H = [X, W X, W^2 X]`` (lags of the non-constant columns).
+       ``H = [X, W X, W^2 X]`` (lags of the non-constant columns; lags
+       that duplicate a regressor are dropped). The constant is not
+       lagged, which is what R ``spatialreg::gstsls`` does also when
+       ``W`` is not row-standardised (run as a black box on a 49-unit
+       lattice with ``W`` = rook contiguity / 4, it returns the same
+       ``rho`` = 0.567273 and ``lambda`` = -0.754333).
     2. ``lambda`` from the Kelejian-Prucha (1999) generalized moments on the
        2SLS residuals (unweighted nonlinear least squares).
     3. Spatial Cochrane-Orcutt: 2SLS of ``y - lambda W y`` on
@@ -451,6 +586,22 @@ def sarar_gmm(
     step does not deliver a standard error for ``lambda``; it is reported
     as NaN (R ``spatialreg::gstsls`` likewise reports no standard error
     for ``lambda``).
+
+    ``method="gs2sls"`` is the sequence of Stata ``spregress, gs2sls
+    dvarlag(W) errorlag(W)``, which differs in every step after the first:
+    the initial ``lambda`` uses two moments that stay valid under
+    heteroskedasticity, ``E[e'We] = 0`` and ``E[e'(W'W - diag(W'W))e] =
+    0``, without weights; the Cochrane-Orcutt 2SLS uses the instruments
+    ``[H, W H]`` (independent columns); and ``lambda`` is then
+    re-estimated from the residuals of that step by GMM weighted with the
+    inverse of the estimated variance of the moments. ``lambda`` gets a
+    standard error and the covariance of all parameters is joint.
+    ``robust=None`` is Stata's default i.i.d. form of that variance and
+    ``robust="het"`` its ``heteroskedastic`` option. Stata's optimiser
+    stops a few 1e-6 short of the minimum of the moment objective, which
+    here is found exactly; estimates agree with ``spregress`` to about
+    1e-5 at Stata's default tolerances and to 1e-8 or better when Stata
+    is run with ``nrtolerance(1e-12)``.
 
     Parameters
     ----------
@@ -476,7 +627,13 @@ def sarar_gmm(
         ``spatialreg::gstsls`` uses (run as a black box on the columbus
         data, its estimates and standard errors are identical with
         ``W2X = TRUE`` and ``W2X = FALSE``); ``1`` is PySAL
-        ``spreg.GM_Combo``'s default.
+        ``spreg.GM_Combo``'s default. ``2`` is also Stata's default
+        ``impower(2)``.
+    method : {"kp", "gs2sls"}, default "kp"
+        ``"kp"``: Kelejian-Prucha (1998), R ``spatialreg::gstsls``.
+        ``"gs2sls"``: efficient-GMM sequence of Stata ``spregress,
+        gs2sls``. On the same data the two can differ visibly (49-unit
+        lattice: ``lambda`` -0.754 against -0.624).
 
     Returns
     -------
@@ -505,21 +662,42 @@ def sarar_gmm(
     kelejian1998generalized
     """
     robust = _check_robust(robust, "sarar_gmm")
+    method = _check_method(method, "sarar_gmm")
     is_robust = robust == "het"
     y, X, dep, indep = _parse_formula(formula, data)
     n = len(y)
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
 
     Wy = M @ y
-    X_nc = X[:, 1:]
     if int(w_lags) < 1:
         raise MethodIncompatibility(f"w_lags must be >= 1; got {w_lags!r}")
+    if method == "gs2sls":
+        if sig2n_k:
+            raise MethodIncompatibility(
+                "sarar_gmm: sig2n_k=True applies to method='kp' only; the "
+                "gs2sls covariance has no degrees-of-freedom divisor.",
+                recovery_hint="Drop sig2n_k or use method='kp'.",
+            )
+        fit = gs2sls_fit(y, X, M, lag=True, het=is_robust, order=int(w_lags))
+        return _gs2sls_results(
+            fit, y=y, M=M, indep=indep, dep=dep, lag=True, het=is_robust
+        )
+    # [X, W X, ..., W^w_lags X] over the non-constant columns, keeping the
+    # independent ones; X comes first, so the columns after it are the
+    # instruments excluded from the equation.
     lags = []
-    cur = X_nc
+    cur = X[:, 1:]
     for _ in range(int(w_lags)):
         cur = M @ cur
         lags.append(cur)
-    instr = np.column_stack(lags)
+    H, _ = independent_columns(np.column_stack([X] + lags))
+    if H.shape[1] <= X.shape[1]:
+        raise NumericalInstability(
+            "sarar_gmm: no spatial lag of X is independent of X; the spatial "
+            "lag is not identified",
+            recovery_hint="Drop a collinear regressor or raise w_lags.",
+        )
+    instr = H[:, X.shape[1] :]
 
     # Step 1 -- 2SLS
     Z1 = np.column_stack([Wy, X])

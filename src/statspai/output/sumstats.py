@@ -84,9 +84,13 @@ def sumstats(
     by_labels : dict, optional
         Group labels for ``by=`` panel headers, e.g.
         ``{0: 'Control', 1: 'Treated'}``. Without them the value labels
-        stored for ``by`` are used (see ``use_labels``); when there are
-        none and ``by`` is binary 0/1, ``Control``/``Treated`` is
-        auto-applied so academic Table 1 reads correctly out of the box.
+        stored for ``by`` are used (see ``use_labels``). When there are
+        none, the groups are headed by their values (``0`` / ``1``), as
+        Stata's ``tabstat, by()`` prints them. Only a 0/1 column whose
+        name says it is a treatment (``treat``, ``treated``, ``treatment``,
+        ``trt``, ``d``, or a name starting with ``treat``) is headed
+        ``Control`` / ``Treated``; earlier releases headed every 0/1 ``by``
+        that way.
     percentile_method : {'linear', 'stata'}, default 'linear'
         How a percentile between two order statistics is defined.
         ``'linear'`` interpolates (numpy / pandas default, R's type 7).
@@ -249,7 +253,11 @@ def sumstats(
         # Auto Control/Treated for binary 0/1 unless caller supplied labels.
         if by_labels is None:
             unique_set = set(groups)
-            if unique_set <= {0, 1, 0.0, 1.0} and len(unique_set) >= 1:
+            if (
+                unique_set <= {0, 1, 0.0, 1.0}
+                and len(unique_set) >= 1
+                and _names_a_treatment(by)
+            ):
                 by_labels = {
                     0: "Control",
                     1: "Treated",
@@ -258,7 +266,7 @@ def sumstats(
                 }
         panels = {}
         for g in groups:
-            label = by_labels.get(g, str(g)) if by_labels else str(g)
+            label = by_labels.get(g, _value_head(g)) if by_labels else _value_head(g)
             subset = data[data[by] == g]
             panels[label] = _compute_stats(
                 subset, vars, stats, stat_funcs, fmt, labels, numeric=numeric,
@@ -284,6 +292,26 @@ _StatFunc = tuple[str, Callable[[pd.Series], Any]]
 #: Output keywords both tables accept, and the file extensions they write.
 _OUTPUT_KEYWORDS = ("text", "latex", "html", "markdown", "dataframe")
 _FILE_EXTENSIONS = (".xlsx", ".docx", ".tex", ".html", ".md", ".txt", ".csv")
+
+
+_TREATMENT_NAMES = frozenset({"d", "trt", "treat", "treated", "treatment"})
+
+
+def _names_a_treatment(by: Any) -> bool:
+    """Whether a ``by`` column name says the column is a treatment.
+
+    A 0/1 grouping variable is usually not one (insured, female, college),
+    and a table that heads those groups Control / Treated misleads.
+    """
+    name = str(by).strip().lower()
+    return name in _TREATMENT_NAMES or name.startswith("treat")
+
+
+def _value_head(g: Any) -> str:
+    """Panel header for a group value: ``1.0`` reads ``1``, as Stata prints."""
+    if isinstance(g, (float, np.floating)) and float(g).is_integer():
+        return str(int(g))
+    return str(g)
 
 
 def _check_output(

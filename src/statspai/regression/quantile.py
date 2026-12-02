@@ -392,14 +392,28 @@ def qreg(
         }
     )
 
-    # Main estimate: first regressor (after constant)
-    main_coef = float(beta[1])
-    main_se = float(se[1])
-    main_p = float(pvals[1])
+    # Main estimate: first regressor (after constant); the constant itself
+    # in a model without regressors (``y ~ 1``, the unconditional quantile)
+    main = 1 if k > 1 else 0
+    main_coef = float(beta[main])
+    main_se = float(se[main])
+    main_p = float(pvals[main])
     ci = (main_coef - t_crit * main_se, main_coef + t_crit * main_se)
 
+    unique = _solution_is_unique(Y, X, beta, quantile)
+    if unique is False:
+        warnings.warn(
+            "qreg: alternate solutions exist. The check loss is flat between "
+            "this estimate and another one (a quantile that falls between "
+            "two order statistics, typically with only dummy regressors); "
+            "the coefficients reported are one vertex of the solution set, "
+            "and Stata or R may report another with the same objective.",
+            UserWarning,
+            stacklevel=2,
+        )
     model_info = {
         "omitted": collinear_omitted,
+        "unique_solution": unique,
         "quantile": quantile,
         "pseudo_r2": _pseudo_r2(Y, resid, quantile, w_obs),
         "weighted": w_obs is not None,
@@ -426,7 +440,7 @@ def qreg(
 
     out = QuantileRegressionResult(
         method=f"Quantile Regression (tau={quantile})",
-        estimand=f"Q({quantile}) {x_names[0]}",
+        estimand=f"Q({quantile}) {x_names[0] if x_names else INTERCEPT}",
         estimate=main_coef,
         se=main_se,
         pvalue=main_p,
@@ -529,6 +543,39 @@ def sqreg(
 # ======================================================================
 # Internal
 # ======================================================================
+
+
+def _solution_is_unique(
+    Y: np.ndarray, X: np.ndarray, beta: np.ndarray, tau: float
+) -> Optional[bool]:
+    """Whether the quantile-regression solution ``beta`` is the only one.
+
+    A solution interpolates ``k`` observations ``h``. Moving along the edge
+    that lets observation ``j`` of ``h`` leave changes the check loss at
+    the rate ``1 - tau - xi_j`` in one direction and ``tau + xi_j`` in the
+    other, with ``xi = X_h^{-T} sum_{i not in h} (tau - 1[r_i < 0]) x_i``.
+    Both are positive for every ``j`` at a unique minimum; one that is zero
+    is an edge of minimisers ("alternate solutions exist" in Stata).
+
+    Returns ``None`` when the solution is not a clean vertex (more or fewer
+    than ``k`` zero residuals), where this test does not decide.
+    """
+    n, k = X.shape
+    resid = Y - X @ beta
+    scale = max(float(np.max(np.abs(Y))), 1e-300)
+    zero = np.abs(resid) <= 1e-9 * scale
+    if int(zero.sum()) != k:
+        return None
+    Xh = X[zero]
+    if np.linalg.matrix_rank(Xh) < k:
+        return None
+    psi = tau - (resid[~zero] < 0)
+    xi = np.linalg.solve(Xh.T, X[~zero].T @ psi)
+    slack = np.minimum(1.0 - tau - xi, tau + xi)
+    tol = 1e-8 * max(1.0, float(np.max(np.abs(xi))))
+    if np.any(slack < -1e-6):  # not a minimum to working precision
+        return None
+    return bool(np.all(slack > tol))
 
 
 def _qreg_fit(Y: np.ndarray, X: np.ndarray, tau: float) -> np.ndarray:

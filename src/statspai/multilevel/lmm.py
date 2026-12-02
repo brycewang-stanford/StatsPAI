@@ -40,7 +40,7 @@ Compared with the previous pared-down implementation, this file adds:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -1109,7 +1109,18 @@ def _profiled_nll(
     n_cov_pars = _n_cov_params(q_random, cov_type)
     G = _unpack_G(theta[:n_cov_pars], q_random, cov_type)
     sigma2 = float(np.exp(theta[n_cov_pars]))
+    return _nll_at(G, sigma2, red, p_fixed, n_total, reml)
 
+
+def _nll_at(
+    G: np.ndarray,
+    sigma2: float,
+    red: _LMMReduced,
+    p_fixed: int,
+    n_total: int,
+    reml: bool,
+) -> float:
+    """The profiled criterion at a given ``(G, sigma2)``; ``G`` may be singular."""
     # GLS β̂(θ), log|V| and the residual quadratic form in one pass.
     try:
         with np.errstate(all="ignore"):
@@ -1128,6 +1139,113 @@ def _profiled_nll(
 
     # A variance that under- or overflows leaves V singular or infinite.
     return float(nll) if np.isfinite(nll) else 1e12
+
+
+# ---------------------------------------------------------------------------
+# Maximum on the boundary of the covariance parameter space
+# ---------------------------------------------------------------------------
+
+
+def _raw_cholesky(phi: np.ndarray, q: int) -> np.ndarray:
+    """Lower-triangular ``L`` from its row-wise entries, diagonal *not* logged."""
+    L = np.zeros((q, q))
+    L[np.tril_indices(q)] = phi
+    return L
+
+
+def _singular_G_polish(
+    x_log: np.ndarray,
+    f_cur: float,
+    polish_ok: bool,
+    nll_at: Any,
+    q: int,
+) -> "Optional[Tuple[np.ndarray, float, float, bool, Optional[np.ndarray]]]":
+    """Finish an unstructured-``G`` fit whose maximum has a singular ``G``.
+
+    ``x_log`` is the optimum in the working parameterisation (Cholesky
+    factor with a logged diagonal, then ``log sigma2``).  There a singular
+    ``G`` sits at minus infinity, so a fit heading for one is stopped short
+    by the optimiser's tolerance.  With the diagonal entered directly,
+    ``G = L L'`` is positive semi-definite for every real ``L`` and a zero
+    diagonal entry is an interior point at which the criterion is smooth
+    (it is even in that entry), so Newton steps converge to it.
+
+    Only attempted when the Newton finish did not certify the optimum or a
+    conditional standard deviation ``L_ii`` is below 1% of the marginal one
+    (a correlation beyond 0.99995 for two random effects); ordinary fits
+    return ``None`` at the cost of a ``q x q`` product.
+
+    Returns ``(G, sigma2, nll, on_boundary, x_log_new)`` when the criterion
+    was lowered, else ``None``.  ``x_log_new`` is the solution in the
+    working parameterisation when it is interior, ``None`` on the boundary.
+    """
+    from .glmm import _newton_polish
+
+    n_cov = q * (q + 1) // 2
+    tril = np.tril_indices(q)
+    diag_pos = np.flatnonzero(tril[0] == tril[1])
+    phi0 = np.array(x_log[:n_cov], dtype=float)
+    phi0[diag_pos] = np.exp(phi0[diag_pos])
+    log_s2 = float(x_log[n_cov])
+
+    L0 = _raw_cholesky(phi0, q)
+    sd = np.sqrt(np.einsum("ij,ij->i", L0, L0))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ratio = np.where(sd > 0, np.abs(np.diag(L0)) / sd, 0.0)
+    # The first diagonal entry is a marginal standard deviation: a random
+    # intercept variance going to zero is reached exponentially fast in the
+    # log parameterisation and needs no help.
+    near = ratio[1:] < 1e-2
+    if polish_ok and not near.any():
+        return None
+
+    def crit(par: np.ndarray) -> float:
+        L = _raw_cholesky(par[:n_cov], q)
+        return float(nll_at(L @ L.T, float(np.exp(par[n_cov]))))
+
+    starts = []
+    snap = np.concatenate([[False], ratio[1:] < 5e-2])
+    if snap.any():
+        phi_s = phi0.copy()
+        phi_s[diag_pos[snap]] = 0.0
+        starts.append(np.concatenate([phi_s, [log_s2]]))
+    starts.append(np.concatenate([phi0, [log_s2]]))
+
+    best: Optional[np.ndarray] = None
+    best_f = float(f_cur)
+    for start in starts:
+        par, ok = _newton_polish(crit, start, max_steps=25)
+        f_par = crit(par)
+        if ok and np.isfinite(f_par) and f_par < best_f:
+            best, best_f = par, f_par
+            break
+    if best is None:
+        return None
+
+    L = _raw_cholesky(best[:n_cov], q)
+    sd = np.sqrt(np.einsum("ij,ij->i", L, L))
+    d = np.abs(np.diag(L))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ratio = np.where(sd > 0, d / sd, 0.0)
+    tiny = ratio < 1e-4
+    on_boundary = bool(tiny.any())
+    if on_boundary:
+        # Newton leaves a boundary entry at rounding distance from zero;
+        # the criterion is flat to second order there, so set it exactly.
+        L_snap = L.copy()
+        L_snap[np.flatnonzero(tiny), np.flatnonzero(tiny)] = 0.0
+        f_snap = float(nll_at(L_snap @ L_snap.T, float(np.exp(best[n_cov]))))
+        if np.isfinite(f_snap) and f_snap <= best_f + 1e-12 * max(abs(best_f), 1.0):
+            L, best_f = L_snap, min(best_f, f_snap)
+        return L @ L.T, float(np.exp(best[n_cov])), best_f, True, None
+
+    # Interior after all: hand the point back in the working coordinates
+    # (flipping the sign of a column of L leaves G unchanged).
+    signs = np.where(np.diag(L) < 0, -1.0, 1.0)
+    L = L * signs[None, :]
+    x_new = np.concatenate([L[tril], [best[n_cov]]])
+    x_new[diag_pos] = np.log(x_new[diag_pos])
+    return L @ L.T, float(np.exp(best[n_cov])), best_f, False, x_new
 
 
 # ---------------------------------------------------------------------------
@@ -1311,6 +1429,28 @@ def mixed(
     G_hat = _unpack_G(res.x[:n_cov_pars], q_random, cov_type)
     sigma2_hat = float(np.exp(res.x[n_cov_pars]))
 
+    # A maximum with a singular G (a random slope perfectly correlated with
+    # the intercept) cannot be represented with a log Cholesky diagonal:
+    # the quasi-Newton search creeps along the ridge towards it and stops
+    # on its relative-change rule, and the Newton finish above declines to
+    # step because the Hessian is not positive definite there.  Finish
+    # those fits in a parameterisation that contains the boundary.
+    on_boundary = False
+    if cov_type == "unstructured" and q_random >= 2:
+        bdry = _singular_G_polish(
+            np.asarray(res.x, dtype=float),
+            float(res.fun),
+            polish_ok,
+            lambda G, s2: _nll_at(G, s2, red, p_fixed, n_obs, reml),
+            q_random,
+        )
+        if bdry is not None:
+            G_hat, sigma2_hat, f_bdry, on_boundary, x_log = bdry
+            res.fun = f_bdry
+            converged = True
+            if x_log is not None:
+                res.x = x_log
+
     # GLS β and Cov(β) at the MLE
     sol = _lmm_solve(red, G_hat, sigma2_hat)
     XtVinvX = sol.XtVinvX
@@ -1375,12 +1515,18 @@ def mixed(
     from ._core import variance_component_se
     from .glmm import _numerical_oim_cov
 
-    vc_se_arr = variance_component_se(
-        res.x,
-        _numerical_oim_cov(_crit, np.asarray(res.x, dtype=float)),
-        q_random,
-        cov_type,
-        lambda tail: [float(np.exp(tail[0]))],
+    # On the boundary the information matrix is singular: no standard
+    # errors for the variance components (Stata prints "." there too).
+    vc_se_arr = (
+        None
+        if on_boundary
+        else variance_component_se(
+            res.x,
+            _numerical_oim_cov(_crit, np.asarray(res.x, dtype=float)),
+            q_random,
+            cov_type,
+            lambda tail: [float(np.exp(tail[0]))],
+        )
     )
     vc_se: Dict[str, float] = (
         {} if vc_se_arr is None else dict(zip(vc, (float(v) for v in vc_se_arr)))

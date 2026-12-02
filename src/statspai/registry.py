@@ -979,8 +979,10 @@ def _build_registry() -> None:
                     "gives the same coefficients with the HC1 variance, unless "
                     "another variance is asked for. Saying which silences "
                     "the warning about dispersed weights under the "
-                    "model-based variance. 'frequency' is refused",
-                    ["analytic", "sampling"],
+                    "model-based variance. 'frequency' (Stata [fw=]) takes "
+                    "non-negative integer counts and equals the fit on the "
+                    "row-expanded data, nobs being the sum of the weights",
+                    ["analytic", "frequency", "sampling"],
                 ),
                 ParamSpec(
                     "weights",
@@ -1186,6 +1188,15 @@ def _build_registry() -> None:
                 "Hausman diagnostics."
             ),
             params=[
+                ParamSpec(
+                    "weights",
+                    "str",
+                    False,
+                    None,
+                    "Regression weights for the k-class methods: a column "
+                    "name or one strictly positive value per row. Analytic "
+                    "weights (Stata [aw=]) unless weights_as says otherwise",
+                ),
                 ParamSpec(
                     "weights_as",
                     "str",
@@ -3509,6 +3520,53 @@ def _build_registry() -> None:
                     "bwcheck=10 in the bandwidth when >=20% of a side is tied), "
                     "'check' (warn only) or 'off'",
                     ["adjust", "check", "off"],
+                ),
+                ParamSpec(
+                    "nnmatch",
+                    "int",
+                    False,
+                    3,
+                    "Minimum number of neighbours of the nearest-neighbour "
+                    "variance estimator (vce='nn')",
+                ),
+                ParamSpec(
+                    "scaleregul",
+                    "float",
+                    False,
+                    1.0,
+                    "Scale of the regularisation term of the bandwidth "
+                    "selectors; 0 switches it off",
+                ),
+                ParamSpec(
+                    "bwcheck",
+                    "int",
+                    False,
+                    None,
+                    "Minimum number of unique score values each side's "
+                    "bandwidth must contain",
+                ),
+                ParamSpec(
+                    "bwrestrict",
+                    "bool",
+                    False,
+                    True,
+                    "Keep the bandwidths within the support of the score",
+                ),
+                ParamSpec(
+                    "stdvars",
+                    "bool",
+                    False,
+                    False,
+                    "Standardise y and x before selecting the bandwidth",
+                ),
+                ParamSpec(
+                    "rdrobust_version",
+                    "str",
+                    False,
+                    "4.0.0",
+                    "Numerical conventions of which reference release to "
+                    "reproduce: '4.0.0' (R 4.0.0 / Stata 10.0.0, the parity "
+                    "anchor) or '4.1.1' (R 4.1.1 / Stata 11.1.1 / Python 2.1.1)",
                 ),
                 ParamSpec(
                     "scalepar",
@@ -7589,7 +7647,7 @@ def _build_registry() -> None:
                 "Unified panel regression: FE, RE, between, FD, pooled OLS, "
                 "two-way FE, Mundlak/Chamberlain CRE, Arellano-Bond, "
                 "Blundell-Bond system GMM. Results include built-in "
-                "diagnostics: .hausman_test(), .bp_lm_test(), "
+                "diagnostics: .hausman_test(), .bp_lm_test() (Stata xttest0), "
                 ".f_test_effects(), .pesaran_cd_test(), .compare(method)."
             ),
             params=[
@@ -7615,7 +7673,13 @@ def _build_registry() -> None:
                     description="Regression formula: 'y ~ x1 + x2'",
                 ),
                 ParamSpec("entity", "str", True, description="Unit identifier column"),
-                ParamSpec("time", "str", True, description="Time column"),
+                ParamSpec(
+                    "time",
+                    "str",
+                    False,
+                    description="Time column; required by every method "
+                    "that uses the time dimension (fd, twoway, dynamic)",
+                ),
                 ParamSpec(
                     "method",
                     "str",
@@ -7676,6 +7740,15 @@ def _build_registry() -> None:
                     False,
                     "method='fd' only: intercept in the differenced equation "
                     "(Stata regress D.y D.x; default is the nocons fit)",
+                ),
+                ParamSpec(
+                    "dk_lags",
+                    "int",
+                    False,
+                    None,
+                    "Bartlett truncation lag of robust='driscoll-kraay' "
+                    "(Stata xtscc, lag(#)); default floor(4 (T/100)^(2/9)). "
+                    "With ssc='stata' the scaling is xtscc's (pooled, fe)",
                 ),
                 _MISSING_PARAM,
             ],
@@ -8613,6 +8686,14 @@ def _build_registry() -> None:
                     False,
                     None,
                     "Search limit; default floor(12 * (T/100)^0.25)",
+                ),
+                ParamSpec(
+                    "common_sample",
+                    "bool",
+                    False,
+                    False,
+                    "ADF / DF-GLS on the sample of the max_lags regression "
+                    "(Stata dfgls, maxlag()); fills result.lag_table",
                 ),
                 ParamSpec("time", "str", False, None, "Column to sort by first"),
                 ParamSpec(
@@ -13233,6 +13314,57 @@ def _build_registry() -> None:
 
     register(
         FunctionSpec(
+            name="moulton",
+            category="inference",
+            description=(
+                "Moulton's parametric correction of regression standard errors "
+                "for grouped data (the moulton / mmoulton programs used with "
+                "Mostly Harmless Econometrics): each conventional variance is "
+                "multiplied by 1 + [V(n_g)/mean(n_g) + mean(n_g) - 1] * rho_e * "
+                "rho_x, with rho_e the intraclass correlation of the residuals "
+                "and rho_x that of the regressor. Takes an sp.regress fit or an "
+                "sp.iv 2SLS fit (first-stage fitted values give rho_x)."
+            ),
+            params=[
+                ParamSpec(
+                    "result",
+                    "EconometricResults",
+                    True,
+                    None,
+                    "Unweighted sp.regress or sp.iv (2SLS) fit with classical "
+                    "standard errors",
+                ),
+                ParamSpec(
+                    "data", "DataFrame", True, None, "Data the model was fitted on"
+                ),
+                ParamSpec("cluster", "str", True, None, "Grouping column"),
+                ParamSpec(
+                    "icc",
+                    "str",
+                    False,
+                    "moulton",
+                    "Intraclass correlation: Moulton's formula or the one-way "
+                    "ANOVA estimator of loneway",
+                    ["moulton", "anova"],
+                ),
+            ],
+            returns="EconometricResults",
+            example=(
+                'sp.moulton(sp.regress("score ~ class_size", data=df), '
+                'data=df, cluster="classid")'
+            ),
+            tags=["inference", "cluster", "moulton", "icc", "standard errors"],
+            reference="moulton1986random",
+            assumptions=[
+                "Equicorrelated errors within groups (random group effect)",
+                "Unweighted fit with classical standard errors",
+            ],
+            alternatives=["cr2_se", "loneway", "wild_cluster_boot"],
+        )
+    )
+
+    register(
+        FunctionSpec(
             name="oneway",
             category="inference",
             description=(
@@ -16948,6 +17080,16 @@ def _build_registry() -> None:
                 ),
                 ParamSpec("data", "DataFrame", True),
                 ParamSpec("formula", "str", True, description="'y ~ x1 + x2'"),
+                ParamSpec(
+                    "vce",
+                    "str",
+                    False,
+                    "eim",
+                    "Variance of the ML estimates: 'eim' the inverse expected "
+                    "information (R spatialreg), 'oim' the inverse observed "
+                    "information (Stata spregress, ml)",
+                    ["eim", "oim"],
+                ),
             ],
             returns="EconometricResults with ρ (rho) parameter",
             example='sp.sar(W, data=df, formula="crime ~ income + education")',
@@ -16967,6 +17109,16 @@ def _build_registry() -> None:
                 ),
                 ParamSpec("data", "DataFrame", True),
                 ParamSpec("formula", "str", True),
+                ParamSpec(
+                    "vce",
+                    "str",
+                    False,
+                    "eim",
+                    "Variance of the ML estimates: 'eim' the inverse expected "
+                    "information (R spatialreg), 'oim' the inverse observed "
+                    "information (Stata spregress, ml)",
+                    ["eim", "oim"],
+                ),
             ],
             returns="EconometricResults with λ (lambda) parameter",
             example='sp.sem(W, data=df, formula="crime ~ income + education")',

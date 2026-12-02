@@ -44,6 +44,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._projection import group_sums, residualize
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -148,8 +149,7 @@ def _residualize(M: np.ndarray, W: Optional[np.ndarray]) -> np.ndarray:
     """Project M onto the orthogonal complement of W."""
     if W is None or W.size == 0 or W.shape[1] == 0:
         return M
-    beta, *_ = np.linalg.lstsq(W, M, rcond=None)
-    return np.asarray(M - W @ beta, dtype=float)
+    return residualize(M, W)
 
 
 def _as_matrix(x: Union[np.ndarray, pd.DataFrame, pd.Series]) -> np.ndarray:
@@ -262,8 +262,7 @@ def _reduced_form_cov(
                 G = len(uniques)
                 if size == 1:
                     g_min = G if g_min is None else min(g_min, G)
-                sums = np.zeros((G, k * p))
-                np.add.at(sums, codes, outer)
+                sums = group_sums(outer, codes, G)
                 meat += sign * (sums.T @ sums)
         if cluster_ssc and g_min is not None:
             meat *= g_min / max(g_min - 1, 1)

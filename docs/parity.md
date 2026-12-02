@@ -30,10 +30,10 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 | **Compared against R/Stata** (T2) | bit-exact | 529 |
 | | aligned | 77 |
 | | **subtotal** | **606** |
-| **No external software reference** | analytical-only (T1) | 373 |
+| **No external software reference** | analytical-only (T1) | 374 |
 | | external-replication (published numbers) | 54 |
-| | **subtotal** | **427** |
-| No numerical evidence yet | unverified | 659 |
+| | **subtotal** | **428** |
+| No numerical evidence yet | unverified | 660 |
 
 ### Honest denominators
 
@@ -41,10 +41,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 606 | 1013 | 1015 | 59.7% |
-| infrastructure (parity N/A) | 0 | 14 | 237 | 0.0% |
+| estimator callables | 606 | 1014 | 1016 | 59.6% |
+| infrastructure (parity N/A) | 0 | 14 | 238 | 0.0% |
 | result / exception classes | 0 | 6 | 440 | 0.0% |
-| **all registered** | 606 | 1033 | 1692 | 35.8% |
+| **all registered** | 606 | 1034 | 1694 | 35.8% |
 
 ### Coverage by estimator family
 
@@ -54,7 +54,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | --- | ---: | ---: | ---: |
 | causal | 200 | 363 | 365 |
 | regression | 55 | 65 | 65 |
-| inference | 34 | 60 | 60 |
+| inference | 34 | 61 | 61 |
 | timeseries | 24 | 54 | 54 |
 | bayes | 13 | 50 | 50 |
 | panel | 38 | 42 | 42 |
@@ -778,7 +778,7 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `vec` | [`test_dogan_python_econometrics.py`](../tests/external_parity/test_dogan_python_econometrics.py) (+1) |
 | `winsor` | [`test_gow_ding_accounting.py`](../tests/external_parity/test_gow_ding_accounting.py) |
 
-## analytical-only — 373 functions
+## analytical-only — 374 functions
 
 Recovers a known DGP truth / closed-form identity within tolerance; no cross-package reference. See `tests/reference_parity/REFERENCES.md`.
 
@@ -988,6 +988,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `ml_bounds` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
 | `mmhc` | [`test_mmhc_bnlearn_parity.py`](../tests/reference_parity/test_mmhc_bnlearn_parity.py) |
 | `model_average` | [`test_hansen_methods_stata_parity.py`](../tests/reference_parity/test_hansen_methods_stata_parity.py) |
+| `moulton` | [`test_moulton_stata_parity.py`](../tests/reference_parity/test_moulton_stata_parity.py) |
 | `mr_clust` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
 | `mr_lap` | [`test_mr_lap_parity.py`](../tests/reference_parity/test_mr_lap_parity.py) |
 | `msprt` | [`test_msprt_known_truth.py`](../tests/reference_parity/test_msprt_known_truth.py) |
@@ -1158,6 +1159,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `yun_nonlinear` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `ztest` | [`test_textbook_syllabus_stata_parity.py`](../tests/reference_parity/test_textbook_syllabus_stata_parity.py) |
 
-## unverified — 659 functions
+## unverified — 660 functions
 
 These are registered public functions with no cross-language or published-reference parity evidence attached **yet**. This is the honest coverage gap, not a claim of incorrectness — many are frontier methods with no Stata/R sibling to align against. Query any of them with `sp.parity_status(name)`; the closing roadmap lives in [`docs/dev/parity_status_roadmap.md`](dev/parity_status_roadmap.md).

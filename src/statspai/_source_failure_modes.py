@@ -1050,6 +1050,23 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "symptom": "ui must be 'auto', 'jupyter', 'window' or " "'none', got <ui>",
         }
     ],
+    "ipolate": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Choose a new name; Stata's generate() does not "
+            "overwrite either.",
+            "symptom": "sp.ipolate: generate=<generate> is already a column "
+            "of the data.",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Interpolation needs numbers on both axes; convert a "
+            "date to a number of periods (df[t].dt.year, or a "
+            "Period's ordinal) first.",
+            "symptom": "sp.ipolate: <label>=<name> is not numeric (dtype "
+            "<col.dtype>).",
+        },
+    ],
     "jackknife": [
         {
             "exception": "statspai.MethodIncompatibility",
@@ -1327,6 +1344,20 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "outcomes (<outcomes>).",
         },
     ],
+    "moulton": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Use icc='moulton' or icc='anova'.",
+            "symptom": "sp.moulton: icc=<icc> is not one of <list(_ICC)>.",
+        },
+        {
+            "exception": "statspai.DataInsufficient",
+            "remedy": "Use a grouping column with several groups.",
+            "symptom": "sp.moulton: cluster='<cluster>' has <n_groups> "
+            "group; the intraclass correlation needs at least "
+            "two.",
+        },
+    ],
     "msprt": [
         {
             "exception": "statspai.MethodIncompatibility",
@@ -1368,13 +1399,7 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.MethodIncompatibility",
             "remedy": "alpha is 1 minus the confidence level, e.g. 0.05.",
             "symptom": "nlcom: alpha must be in (0, 1), got <alpha>.",
-        },
-        {
-            "exception": "statspai.MethodIncompatibility",
-            "remedy": "Write coefficient names that are not plain identifiers "
-            "as _b[name].",
-            "symptom": "nlcom(<expression>) is not a valid expression " "(<exc.msg>).",
-        },
+        }
     ],
     "noether_test": [
         {

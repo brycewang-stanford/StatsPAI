@@ -120,6 +120,9 @@ def nlogit(
     utility maximisation for all values of the regressors; the estimate
     is returned and a warning says so.
 
+    ``nobs`` counts choice situations (cases). Stata ``nlogit`` reports
+    the number of rows, cases times alternatives, as its N.
+
     Examples
     --------
     >>> import numpy as np

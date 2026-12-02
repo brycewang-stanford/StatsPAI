@@ -315,7 +315,11 @@ class CoxResult(EconometricResults):
             regression of the scaled Schoenfeld residuals on ``g(t)``. With
             ``transform='identity'`` it reproduces ``estat phtest``, and
             with the other three its ``km``, ``rank`` and ``log`` options.
-            Unweighted right-censored fits only.
+            As in Stata, the residuals are scaled by the covariance matrix
+            the fit reports: after ``robust=`` or ``cluster=`` that is the
+            sandwich, so the statistics differ from those of a default
+            fit (fit with ``ssc='stata'`` for the ``N/(N-1)`` factor of
+            ``stcox, vce(robust)``). Unweighted right-censored fits only.
 
         Returns
         -------
@@ -339,6 +343,11 @@ class CoxResult(EconometricResults):
         The two methods differ most when the covariate distribution of the
         risk set changes over time, which is when the average information
         matrix is a poor stand-in for each event time's own.
+
+        .. versionchanged:: 1.48
+           ``method='approx'`` after a ``robust=`` / ``cluster=`` fit used
+           the model-based covariance and so returned the statistics of the
+           default fit. ``method='score'`` is unchanged.
 
         Before 1.39 this method returned ``n * rho^2`` with ``rho`` the
         Spearman correlation between time and the unscaled residuals. That
@@ -461,7 +470,15 @@ class CoxResult(EconometricResults):
         # Scaled Schoenfeld residuals: the descriptive correlation, and the
         # whole of the 1994 approximation.
         n_dead = resid.shape[0]
-        scaled = resid @ I_bb_inv * n_dead
+        # estat phtest scales the residuals by the covariance the fit
+        # reports (e(V)): the sandwich after vce(robust) / vce(cluster).
+        # The score test keeps the model-based information, as cox.zph.
+        V_scale = I_bb_inv
+        if method == "approx" and getattr(self, "_var_is_sandwich", False):
+            V_fit = getattr(self, "_var_beta", None)
+            if V_fit is not None and np.shape(V_fit) == I_bb_inv.shape:
+                V_scale = np.asarray(V_fit, dtype=float)
+        scaled = resid @ V_scale * n_dead
         g_c = g_event - g_event.mean()
         ss_g = float(g_c @ g_c)
         approx_num = g_c @ scaled  # (p,)
@@ -473,7 +490,7 @@ class CoxResult(EconometricResults):
                 v_j = float(V_theta[j, j])
                 chi2 = float(U[j] ** 2 / v_j) if v_j > 0 else float("nan")
             else:
-                chi2 = float(approx_num[j] ** 2 / (n_dead * I_bb_inv[j, j] * ss_g))
+                chi2 = float(approx_num[j] ** 2 / (n_dead * V_scale[j, j] * ss_g))
             col = scaled[:, j]
             if np.std(col) > 0 and np.std(g_event) > 0:
                 rho = float(np.corrcoef(g_event, col)[0, 1])
@@ -489,7 +506,7 @@ class CoxResult(EconometricResults):
                 }
             )
         if method == "approx":
-            chi2_g = float(approx_raw @ I_bb_inv @ approx_raw * n_dead / ss_g)
+            chi2_g = float(approx_raw @ V_scale @ approx_raw * n_dead / ss_g)
         else:
             try:
                 chi2_g = float(U @ np.linalg.solve(V_theta, U))
@@ -2138,6 +2155,10 @@ def cox(
     )
     _result._weights = w_arr
     _result._start = start_arr
+    # the reported covariance and whether it is a sandwich: ph_test's
+    # 'approx' method scales the Schoenfeld residuals by it (estat phtest)
+    _result._var_beta = np.asarray(var_beta, dtype=float)
+    _result._var_is_sandwich = var_beta is not info_inv
     # Store the global proportional-hazards test (from the Schoenfeld residuals
     # computed above) so result.violations() can flag a PH violation without
     # recomputing it — best-effort: strata models don't expose the residuals.

@@ -22,7 +22,7 @@ are parameters here rather than defaults to guess:
 
 from __future__ import annotations
 
-from typing import ClassVar, Dict, Optional, Sequence, Tuple, Union
+from typing import Any, ClassVar, Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -111,6 +111,27 @@ class TTestResult(ResultProtocolMixin):
         #: :func:`prtest` only: the standard error under the null, which
         #: the statistic uses (``se`` is the one of the interval)
         self.se_null: Optional[float] = None
+
+    def group(self, level: Any) -> pd.Series:
+        """The row of ``groups`` for one level of ``by``.
+
+        ``groups`` is indexed by the levels as text (next to ``'combined'``),
+        so ``groups.loc[1]`` is a ``KeyError`` for a numeric ``by``; this
+        takes the level as it is in the data: ``res.group(1)``.
+        """
+        for key in (level, str(level)):
+            if key in self.groups.index:
+                row: pd.Series = self.groups.loc[key]
+                return row
+        if isinstance(level, (float, np.floating)) and float(level).is_integer():
+            key = str(int(level))
+            if key in self.groups.index:
+                row = self.groups.loc[key]
+                return row
+        raise KeyError(
+            f"{level!r} is not a group of this test; groups are "
+            f"{list(self.groups.index)}"
+        )
 
     def summary(self) -> str:
         level = 100 * (1 - self.alpha)

@@ -69,7 +69,7 @@ def test_poisson_exposure_is_carried_over(d):
     [
         ("reg y x L.x", "time-series operator"),
         ("reg y x [iw=w]", "importance weights"),
-        ("reg y x [fw=w]", "repeat"),
+        ("xtreg y x [fw=w], fe", "repeat"),
         ("rddensity x [aw=w]", "weights"),
     ],
 )

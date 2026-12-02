@@ -140,7 +140,21 @@ def _coef_cov(result: Any) -> "tuple[pd.Series, pd.DataFrame]":
     # A fixed-effects fit absorbs the constant. Stata reports it (the mean
     # unit effect, ybar - xbar'b); when the fit carries it, it takes part in
     # the comparison under `constant=True`.
-    xt = (getattr(result, "model_info", None) or {}).get("xt") or {}
+    model = getattr(result, "model_info", None) or {}
+    xt = model.get("xt") or {}
+    held = model.get("constant")
+    if (
+        "cons_cov" not in xt
+        and isinstance(held, dict)
+        and held.get("se") is not None
+        and held.get("cov") is not None
+    ):
+        # sp.panel(method='fe') keeps Stata's `xtreg, fe` constant here
+        xt = {
+            "cons": held["estimate"],
+            "cons_se": held["se"],
+            "cons_cov": held["cov"],
+        }
     if "_cons" not in names and "cons_se" in xt and "cons_cov" in xt:
         cross = pd.Series(xt["cons_cov"]).reindex(names)
         if not cross.isna().any():
@@ -211,7 +225,11 @@ def hausman(
         :func:`statspai.iv` and :func:`statspai.regress`. The coefficients
         they share (by name) are compared.
     constant : bool, default False
-        Include the constant in the comparison (Stata's ``constant``).
+        Include the constant in the comparison (Stata's ``constant``). Both
+        results must carry one together with its covariance with the slopes;
+        a fixed-effects fit of :func:`statspai.panel` does (the constant of
+        Stata's ``xtreg, fe``, kept in ``model_info['constant']``). When one
+        of them does not, ``MethodIncompatibility`` is raised.
     sigmamore : bool, default False
         Base both covariance matrices on the disturbance variance of the
         efficient estimator. This is the form to use when comparing IV with
@@ -296,6 +314,25 @@ def hausman(
             stacklevel=2,
         )
     b, Vb, B, VB = _same_spelling(b, Vb, B, VB)
+    if constant:
+        lacking = [
+            label
+            for label, coef in (("consistent", b), ("efficient", B))
+            if "_cons" not in coef.index
+        ]
+        if lacking:
+            # the statistic without the constant is another test (one degree
+            # of freedom fewer); returning it under constant=True hid that
+            raise MethodIncompatibility(
+                "sp.hausman: constant=True, but the "
+                + " and the ".join(lacking)
+                + " result carries no constant with a covariance to compare.",
+                recovery_hint="Drop constant=True (Stata's default leaves the "
+                "constant out), or pass fits that report it: sp.panel("
+                "method='fe') does with classical or entity-clustered "
+                "standard errors.",
+                diagnostics={"lacking_constant": lacking},
+            )
     names = [n for n in b.index if n in B.index and (constant or n != "_cons")]
     if not names:
         raise MethodIncompatibility(

@@ -143,6 +143,19 @@ def _omit_collinear_iv(
     return x_exog, z, omitted
 
 
+def _liml_vcov_info(
+    robust: str, cluster: Optional[str], small: bool, n_clusters: Optional[int]
+) -> Dict[str, Any]:
+    """``model_info`` keys that name the variance ``sp.liml`` computed."""
+    if robust == "cluster":
+        return {"robust": "cluster", "cluster": cluster, "n_clusters": n_clusters}
+    if robust == "many_weak":
+        return {"robust": robust, "se_type": "many weak instruments"}
+    if robust in ("robust", "hc1"):
+        return {"robust": "hc1" if small else "hc0"}
+    return {"robust": robust}
+
+
 @records_call("liml")
 @accepts_aliases(vce="robust")
 @markout_clusters
@@ -157,6 +170,7 @@ def liml(
     cluster: Optional[str] = None,
     fuller: Optional[float] = None,
     alpha: float = 0.05,
+    small: bool = True,
 ) -> EconometricResults:
     """
     Limited Information Maximum Likelihood (LIML) estimator.
@@ -164,7 +178,8 @@ def liml(
     More robust to weak instruments than 2SLS. Fuller's modification
     provides improved finite-sample properties.
 
-    Equivalent to Stata's ``ivregress liml y (x_endog = z) x_exog``.
+    Equivalent to Stata's ``ivregress liml y (x_endog = z) x_exog, small``
+    (``small=False`` for ``ivregress liml`` without ``small``).
 
     Parameters
     ----------
@@ -193,6 +208,15 @@ def liml(
     fuller : float, optional
         Fuller's constant (typically 1 or 4). If None, pure LIML.
     alpha : float, default 0.05
+    small : bool, default True
+        Small-sample statistics, as Stata's ``ivregress liml ..., small``
+        and as ``sp.iv(method="liml")``: the classical variance divides the
+        residual sum of squares by ``N - K``, ``robust`` is HC1, a cluster
+        variance carries ``G/(G-1) * (N-1)/(N-K)``, and inference is t.
+        ``small=False`` gives ``ivregress liml``'s default large-sample
+        statistics: ``N`` divisor, HC0 for ``robust`` / ``hc1``, no cluster
+        factor, and z inference. The coefficients do not change. Not
+        defined with ``robust='many_weak'``.
 
     Returns
     -------
@@ -225,6 +249,12 @@ def liml(
         # Parse IV formula
         y, x_exog, x_endog, z = _parse_liml_formula(formula)
 
+    if not isinstance(small, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"liml: small must be True or False, got {small!r}.",
+            recovery_hint="small=False is ivregress liml without `small`.",
+        )
+    small = bool(small)
     if x_exog is None:
         x_exog = []
     if data is None or y is None or x_endog is None or z is None:
@@ -347,6 +377,12 @@ def liml(
     robust, cluster = se_req.kind, se_req.cluster
     if many_weak:
         robust = "many_weak"
+        if not small:
+            raise MethodIncompatibility(
+                "liml: small=False is ivregress's large-sample convention; "
+                "robust='many_weak' has its own variance.",
+                recovery_hint="Drop small=False or use another robust=.",
+            )
 
     # Sandwich meat: the instrument-projected regressors P_Z X, for every
     # k-class estimator. This is what Stata's ``ivregress liml`` and
@@ -369,16 +405,18 @@ def liml(
         n_cl = len(unique_cl)
         summed = np.zeros((n_cl, k))
         np.add.at(summed, codes, scores)
-        correction = n_cl / (n_cl - 1) * (n - 1) / (n - k)
+        # ``ivregress liml, vce(cluster)`` without ``small`` carries no
+        # finite-sample factor at all (read off Stata 18).
+        correction = n_cl / (n_cl - 1) * (n - 1) / (n - k) if small else 1.0
         var_cov = correction * XtX_inv @ (summed.T @ summed) @ XtX_inv
     elif robust in ("robust", "hc0", "hc1"):
         var_cov = XtX_inv @ (scores.T @ scores) @ XtX_inv
-        if robust != "hc0":
+        if robust != "hc0" and small:
             # ``vce(robust) small`` = N/(N-K); sp.liml(robust=...) used to
             # return the unscaled HC0 while sp.iv(method='liml') returned HC1.
             var_cov = var_cov * (n / (n - k))
     else:
-        sigma2 = np.sum(resid**2) / (n - k)
+        sigma2 = np.sum(resid**2) / ((n - k) if small else n)
         var_cov = sigma2 * XtX_inv
 
     se = np.sqrt(np.diag(var_cov))
@@ -390,6 +428,13 @@ def liml(
     order = [INTERCEPT] + list(x_endog) + list(x_exog)
     params = pd.Series(beta, index=var_names).reindex(order)
     std_errors = pd.Series(se, index=var_names).reindex(order)
+    # the matrix behind the standard errors, in the reported order
+    # (sp.lincom / sp.nlcom / sp.test read data_info['var_cov'])
+    var_cov_out = (
+        pd.DataFrame(var_cov, index=var_names, columns=var_names)
+        .loc[order, order]
+        .to_numpy(dtype=float)
+    )
 
     # Diagnostics
     tss = np.sum((Y - Y.mean()) ** 2)
@@ -428,11 +473,17 @@ def liml(
             "instruments": z,
             "first_stage_f": first_stage_f,
             "omitted": omitted,
+            "small": small,
+            # what the summary prints as "Std. errors"
+            **_liml_vcov_info(robust, cluster, small, locals().get("n_cl")),
         },
         data_info={
             "n_obs": n,
             "df_resid": n - k,
             "dep_var": y,
+            "var_cov": var_cov_out,
+            # ``ivregress liml`` without ``small`` reports z statistics
+            **({} if small else {"inference": "z"}),
         },
         diagnostics={
             "r_squared": r2,
@@ -457,6 +508,7 @@ def liml(
                 "cluster": cluster,
                 "fuller": fuller,
                 "alpha": alpha,
+                "small": small,
             },
             data=data,
             overwrite=False,
@@ -659,6 +711,14 @@ def jive(
             "variant": variant,
             "first_stage_f": first_stage_f,
             "omitted": omitted,
+            # what the summary prints as "Std. errors": every robust=
+            # other than 'nonrobust' is the HC0 sandwich computed above
+            "robust": "nonrobust" if robust == "nonrobust" else "hc0",
+            **(
+                {"cluster": cluster, "n_clusters": n_cl, "robust": "cluster"}
+                if cluster is not None
+                else {}
+            ),
         },
         data_info={"n_obs": n, "df_resid": n - k, "dep_var": y},
         diagnostics={"n_instruments": len(z), "n_endogenous": len(x_endog)},

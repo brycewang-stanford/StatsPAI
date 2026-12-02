@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special, stats
+from scipy import special, stats
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
@@ -31,12 +31,13 @@ from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._limited_dep_result import LimitedDepResult
 from ._optim_helpers import (
-    complex_step_scores,
+    LocationScaleStandardiser,
     inverse_information,
-    ml_newton_polish,
+    ml_fit,
+    outcome_scale,
     require_two_clusters,
-    robust_convergence,
     se_from_vcov,
+    warn_not_converged,
 )
 
 __all__ = ["intreg"]
@@ -186,8 +187,8 @@ def intreg(
 
     x, omitted = drop_collinear_names(df, x, "intreg")
     n = len(df)
-    X = np.column_stack([np.ones(n)] + [df[v].to_numpy(dtype=float) for v in x])
-    k = X.shape[1]
+    X_raw = np.column_stack([np.ones(n)] + [df[v].to_numpy(dtype=float) for v in x])
+    k = X_raw.shape[1]
     point = lo == hi
     left = np.isnan(lo) & ~np.isnan(hi)
     right = ~np.isnan(lo) & np.isnan(hi)
@@ -208,8 +209,18 @@ def intreg(
             )
         ll_scale = float(wt.sum() / n)
         wt = wt * (n / wt.sum())
-    lo0 = np.where(np.isnan(lo), 0.0, lo)
-    hi0 = np.where(np.isnan(hi), 0.0, hi)
+    # Fit in standardised units (bounds divided by the spread of the
+    # outcome, regressors centred and scaled) and map back exactly, so the
+    # fit does not depend on the units of the bounds or of x.
+    mid_raw = np.where(
+        point | inter,
+        0.5 * (np.nan_to_num(lo) + np.nan_to_num(hi)),
+        np.where(left, np.nan_to_num(hi), np.nan_to_num(lo)),
+    )
+    std = LocationScaleStandardiser(X_raw, outcome_scale(mid_raw), intercept=0)
+    X = std.X
+    lo0 = np.where(np.isnan(lo), 0.0, lo) / std.y_scale
+    hi0 = np.where(np.isnan(hi), 0.0, hi) / std.y_scale
     half_log_2pi = 0.5 * np.log(2 * np.pi)
 
     def obs_loglik(theta: np.ndarray) -> np.ndarray:
@@ -230,37 +241,29 @@ def intreg(
             )
         return wt * out
 
-    def neg_total(theta: np.ndarray) -> float:
-        with np.errstate(all="ignore"):
-            v = -float(np.sum(obs_loglik(theta)))
-        return v if np.isfinite(v) else 1e300
-
-    def neg_grad(theta: np.ndarray) -> np.ndarray:
-        grad: np.ndarray = -complex_step_scores(obs_loglik, theta).sum(axis=0)
-        return grad
-
     mid = np.where(point | inter, 0.5 * (lo0 + hi0), np.where(left, hi0, lo0))
     b0 = np.linalg.lstsq(X, mid, rcond=None)[0]
     s0 = max(float(np.std(mid - X @ b0)), 1e-3)
-    opt = optimize.minimize(
-        neg_total,
-        np.append(b0, np.log(s0)),
-        jac=neg_grad,
-        method="BFGS",
-        options={"maxiter": 2000},
+    theta_std, scores, H, converged, grad_norm, _ = ml_fit(
+        obs_loglik, np.append(b0, np.log(s0)), maxiter=2000, gtol=1e-5
     )
-    converged, _ = robust_convergence(opt)
-    theta, scores, H, _ = ml_newton_polish(obs_loglik, opt.x)
-    grad_norm = float(np.max(np.abs(scores.sum(axis=0))))
-    converged = bool(converged or grad_norm < 1e-6)
+    if not converged:
+        warn_not_converged("intreg", grad_norm)
+    theta = std.to_original(theta_std)
+    with np.errstate(all="ignore"):
+        loglik = std.loglik(
+            float(np.sum(obs_loglik(theta_std))), float(wt[point].sum())
+        )
     clusters = df[cluster].to_numpy() if se_kind == "cluster" else None
     if clusters is not None:
         require_two_clusters(clusters, "intreg")
-    V = ml_vcov(
-        inverse_information(H),
-        scores if se_kind != "nonrobust" else None,
-        kind=se_kind,
-        clusters=clusters,
+    V = std.vcov(
+        ml_vcov(
+            inverse_information(H),
+            scores if se_kind != "nonrobust" else None,
+            kind=se_kind,
+            clusters=clusters,
+        )
     )
     se = se_from_vcov(V)
     beta, sigma = theta[:k], float(np.exp(theta[k]))
@@ -293,7 +296,7 @@ def intreg(
         "n_left_censored": int(left.sum()),
         "n_right_censored": int(right.sum()),
         "n_interval": int(inter.sum()),
-        "log_likelihood": ll_scale * float(np.sum(obs_loglik(theta))),
+        "log_likelihood": ll_scale * loglik,
         "wald_chi2": wald,
         "wald_df": k - 1,
         "wald_pvalue": float(stats.chi2.sf(wald, k - 1)) if k > 1 else np.nan,

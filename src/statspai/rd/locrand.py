@@ -293,14 +293,24 @@ def _asymptotic_pvalue(
         )  # pragma: no cover
 
 
+_TSLS_VCE = ("hc0", "hc1", "hc2", "hc3")
+
+
 def _tsls_wald(
-    y: np.ndarray, d_actual: np.ndarray, z: np.ndarray
+    y: np.ndarray, d_actual: np.ndarray, z: np.ndarray, vce: str = "hc1"
 ) -> Tuple[float, float, float]:
     """Wald / 2SLS estimate with one binary instrument.
 
     Returns ``(estimate, se, first_stage)``. The standard error is the
-    heteroskedasticity-robust (HC1) 2SLS one, which is what ``rdlocrand``
-    refers to the normal for its ``tsls`` statistic.
+    heteroskedasticity-robust 2SLS one, from the structural residuals
+    ``y - a - b D``: ``'hc0'`` has no small-sample factor (Stata's
+    ``ivregress 2sls, robust``, which Stata ``rdlocrand`` 3.0 refers to
+    the normal for the ``tsls`` statistic), ``'hc1'`` multiplies the
+    variance by ``n / (n - 2)`` (R ``rdlocrand`` 3.0, the default here),
+    and ``'hc2'`` / ``'hc3'``
+    divide each squared residual by ``1 - h`` / ``(1 - h)^2`` with ``h``
+    the leverage of the projected regressors, here ``1 / n_z`` for the
+    unit's side of the cutoff.
     """
     n = y.shape[0]
     first_stage = float(d_actual[z == 1].mean() - d_actual[z == 0].mean())
@@ -314,8 +324,16 @@ def _tsls_wald(
     A = np.linalg.inv(Z.T @ X)
     beta = A @ (Z.T @ y)
     resid = y - X @ beta
-    meat = (Z * (resid**2)[:, None]).T @ Z
-    V = A @ meat @ A.T * n / (n - 2)
+    e2 = resid**2
+    if vce in ("hc2", "hc3"):
+        # The projected regressors span (1, z): leverage is 1 / (side size).
+        n1 = float(z.sum())
+        lev = np.where(z == 1, 1.0 / n1, 1.0 / (n - n1))
+        e2 = e2 / (1.0 - lev) ** (1 if vce == "hc2" else 2)
+    meat = (Z * e2[:, None]).T @ Z
+    V = A @ meat @ A.T
+    if vce == "hc1":
+        V = V * n / (n - 2)
     return float(beta[1]), float(np.sqrt(V[1, 1])), first_stage
 
 
@@ -331,6 +349,10 @@ def _resolve_vce(vce: str, p: int) -> str:
     if key not in ("hc1", "hc2", "hc3"):
         raise MethodIncompatibility(
             f"vce must be 'hc1', 'hc2' or 'hc3', got {vce!r}.",
+            recovery_hint=(
+                "'hc0' is available only for the 2SLS standard error of a "
+                "fuzzy design (sp.rdrandinf(fuzzy=...))."
+            ),
             diagnostics={"vce": repr(vce)},
         )
     return key if p > 0 else "hc2"
@@ -509,7 +531,7 @@ def rdrandinf(
     evall: Optional[float] = None,
     evalr: Optional[float] = None,
     interfci: Optional[float] = None,
-    vce: str = "hc3",
+    vce: Optional[str] = None,
 ) -> CausalResult:
     """
     Randomization inference for regression discontinuity designs.
@@ -570,7 +592,7 @@ def rdrandinf(
     fuzzy : str, optional
         Column holding the treatment actually received (fuzzy RD). The
         estimate is then the Wald ratio inside the window, with the
-        heteroskedasticity-robust 2SLS standard error.
+        heteroskedasticity-robust 2SLS standard error (see ``vce``).
     alpha : float, default 0.05
         Significance level for the confidence interval and the power
         calculation.
@@ -595,7 +617,9 @@ def rdrandinf(
         over the estimate plus or minus five standard errors; a sequence is
         used as the grid of effects to test; ``False`` skips it. The
         interval is the range of grid values not rejected at ``alpha``, so
-        its resolution is the grid's.
+        its resolution is the grid's. The level is always ``alpha``:
+        rdlocrand's ``ci(alpha tlist)`` becomes ``ci=tlist, alpha=alpha``,
+        and a nested ``(alpha, grid)`` pair is refused.
     d : float, optional
         Effect size for the large-sample power calculation. Defaults to
         ``dscale`` times the control group's outcome standard deviation.
@@ -611,13 +635,29 @@ def rdrandinf(
         distribution, and covers the difference between the statistic and
         what it would have been had no unit been treated. Needs ``p=0``
         and a sharp design.
-    vce : {'hc3', 'hc2', 'hc1'}, default 'hc3'
-        Variance of the large-sample test when ``p > 0``: the
-        heteroskedasticity-robust standard error of the regression of the
-        outcome on treatment, the polynomial and their interaction. The
-        default is the one of ``rdlocrand`` 3.0. Ignored when ``p = 0``,
-        where the standard error is the HC2 one (Welch's with a uniform
-        kernel).
+    vce : str, optional
+        Heteroskedasticity-robust variance of the large-sample test. Which
+        statistic it applies to, and the default when it is not given:
+
+        * ``p > 0``: the regression of the outcome on treatment, the
+          polynomial and their interaction. ``'hc1'``, ``'hc2'`` or
+          ``'hc3'``; default ``'hc3'``, as ``rdlocrand`` 3.0.
+        * ``fuzzy=``: the 2SLS standard error of the Wald ratio (``se``, the
+          large-sample interval and the ``fuzzy_stat='tsls'`` p-value).
+          Any of the four; default ``'hc1'``, which is what R
+          ``rdlocrand`` 3.0 reports. Stata ``rdlocrand`` 3.0 reports
+          ``'hc0'`` (``ivregress 2sls, vce(robust)``), smaller by the
+          factor ``sqrt((n - 2) / n)``: the two implementations keep
+          different variances here and neither lets ``vce`` change it at
+          ``p = 0``. Pass ``vce='hc0'`` to reproduce a Stata table. The
+          variance used is in ``model_info['tsls_vce']``.
+        * ``p = 0`` difference in means (sharp design, and the
+          intention-to-treat estimate of a fuzzy one): not used. The
+          standard error is the HC2 one, Welch's with a uniform kernel.
+
+        Through 1.47.0 the 2SLS standard error was always HC1 and this
+        argument did not reach it. The default is unchanged; an explicit
+        ``vce=`` in a fuzzy call now selects the 2SLS variance.
 
         .. versionchanged:: 1.39.0
            ⚠️ The large-sample p-value, standard error and power for
@@ -686,7 +726,14 @@ def rdrandinf(
     True
     """
     rng = np.random.default_rng(seed)
-    vce_used = _resolve_vce(vce, int(p))
+    vce_key = None if vce is None else str(vce).lower()
+    if fuzzy is not None and vce_key in _TSLS_VCE:
+        # A fuzzy design needs p = 0, where the only variance ``vce`` can
+        # select is the 2SLS one.
+        tsls_vce, vce_used = vce_key, "hc2"
+    else:
+        tsls_vce = "hc1"
+        vce_used = _resolve_vce("hc3" if vce is None else vce, int(p))
     wl_value, wr_value = _window_bounds(c, wl, wr)
     kernel = _lr.canonical_kernel(kernel)
     p = int(p)
@@ -787,10 +834,28 @@ def rdrandinf(
         else:
             grid = np.linspace(itt - 5 * se_itt, itt + 5 * se_itt, 201)
     else:
-        grid = np.asarray(list(ci), dtype=float)  # type: ignore[arg-type]
-        if grid.ndim != 1 or grid.size < 2:
+        hint = (
+            "Pass the candidate effects as one flat sequence and the level "
+            "separately: ci=np.arange(-20, 20.1, 0.1), alpha=0.05. "
+            "rdlocrand's ci(alpha tlist) / ci=c(alpha, tlist) form puts the "
+            "level first; here the level is alpha=."
+        )
+        try:
+            grid = np.asarray(list(ci), dtype=float)  # type: ignore[arg-type]
+        except (TypeError, ValueError) as exc:
             raise MethodIncompatibility(
-                "ci= must be a sequence of at least two effects."
+                "ci= must be True, False or a flat sequence of candidate "
+                f"effects; got {type(ci).__name__} whose elements are not "
+                "all numbers (a nested (alpha, grid) pair, for instance).",
+                recovery_hint=hint,
+                diagnostics={"ci_type": type(ci).__name__},
+            ) from exc
+        if grid.ndim != 1 or grid.size < 2 or not np.all(np.isfinite(grid)):
+            raise MethodIncompatibility(
+                "ci= must be a sequence of at least two effects (a flat list of "
+                "finite numbers).",
+                recovery_hint=hint,
+                diagnostics={"ci_shape": list(grid.shape)},
             )
         if d_actual is not None and fuzzy_stat == "tsls":
             raise MethodIncompatibility(
@@ -896,13 +961,14 @@ def rdrandinf(
         info["interf_ci_level"] = float(interfci)
 
     if d_actual is not None:
-        tau_iv, se_iv, first_stage = _tsls_wald(yv, d_actual, z)
+        tau_iv, se_iv, first_stage = _tsls_wald(yv, d_actual, z, tsls_vce)
         tsls_p = float(2 * sp_stats.norm.sf(abs((tau_iv - float(nulltau)) / se_iv)))
         info.update(
             {
                 "statistic": "itt" if fuzzy_stat == "itt" else "tsls",
                 "fuzzy_stat": fuzzy_stat,
                 "fuzzy_treatment": fuzzy,
+                "tsls_vce": tsls_vce,
                 "first_stage": first_stage,
                 "itt": itt,
                 "itt_se": se_itt,
@@ -1083,7 +1149,11 @@ def rdwinselect(
     -------
     pd.DataFrame
         One row per window: ``window_left``, ``window_right`` (endpoints on
-        the running-variable scale), ``n_left``, ``n_right``, ``p_value``
+        the running-variable scale, i.e. ``c - w_left`` and ``c + w_right``,
+        not window lengths: with ``c = 0`` they equal rdlocrand's printed
+        window, otherwise subtract ``c`` to get its half-widths; pass them
+        to :func:`rdrandinf` as ``wl=`` / ``wr=``), ``n_left``,
+        ``n_right``, ``p_value``
         (smallest balance p-value across covariates), ``variable`` (the
         covariate attaining it), ``binom_pvalue`` and ``balanced``.
         ``attrs['recommended_window']`` holds ``(left, right)`` or
@@ -1100,6 +1170,22 @@ def rdwinselect(
     edge of mass-point windows by one support point; the help page and
     Cattaneo, Idrobo and Titiunik (2024, Snippet 2.5) describe what 1.0
     and 3.0 do. With ``wmin=`` and ``wstep=`` all releases agree.
+
+    Tied scores. When several observations share a score the windows
+    follow rdlocrand 3.0's tie handling, observed as a black box: a side
+    that needs ``m`` more observations ends its window with the tie run
+    holding the ``m``-th next observation if that observation opens the
+    run or the run alone has ``m`` observations, and with the following
+    run otherwise. The first window and every ``wasymmetric=True`` sequence
+    examined agree with rdlocrand 3.0 exactly. In a symmetric sequence on
+    tied scores rdlocrand also keeps an internal position per side that
+    this function reproduces only in part: the ten default windows of the
+    Cattaneo-Idrobo-Titiunik fuzzy example agree, but on scores made of
+    tie runs a later window can differ (about one sequence in four on
+    synthetic designs). Check ``n_left`` / ``n_right`` against rdlocrand
+    when an exact match of a symmetric table on a discrete score matters,
+    or use ``wmasspoints=True``. (Through 1.47.0 ties were ignored: the
+    window ended at the ``m``-th next observation.)
 
     References
     ----------

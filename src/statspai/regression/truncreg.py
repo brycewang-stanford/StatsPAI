@@ -13,11 +13,10 @@ Hausman, J.A. & Wise, D.A. (1977).
 Estimation." *Econometrica*, 45(4), 919-938. [@hausman1977social]
 """
 
-from typing import Any, List, Optional
+from typing import List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases, accepts_formula_first
 from ..core._call_record import records_call
@@ -25,11 +24,6 @@ from ..core._label_guard import refuses_label_columns
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
-from ._optim_helpers import robust_convergence
-
-
-def _as_float_array(value: Any) -> np.ndarray:
-    return np.asarray(value, dtype=float)
 
 
 @records_call("truncreg")
@@ -84,6 +78,16 @@ def truncreg(
     Returns
     -------
     EconometricResults
+        ``model_info['converged']`` is ``False``, with a
+        ``ConvergenceWarning``, when no maximum was reached; the numbers
+        returned are then not estimates.
+
+    Notes
+    -----
+    The likelihood is maximised in standardised units (outcome and limits
+    divided by the standard deviation of ``y``, regressors centred and
+    scaled) and the estimates and their covariance are mapped back
+    exactly, so the fit does not depend on the units of ``y`` or ``x``.
 
     Examples
     --------
@@ -122,7 +126,14 @@ def truncreg(
 
     from ..core._vcov import ml_vcov
     from ..core._vcov_spec import parse_se_request
-    from ._optim_helpers import inverse_information, ml_newton_polish, se_from_vcov
+    from ._optim_helpers import (
+        LocationScaleStandardiser,
+        inverse_information,
+        ml_fit,
+        outcome_scale,
+        se_from_vcov,
+        warn_not_converged,
+    )
 
     # Stata grammar; robust= and cluster= used to be accepted and ignored.
     se_req = parse_se_request(
@@ -159,50 +170,52 @@ def truncreg(
     k = X_data.shape[1]
     var_names = [INTERCEPT] + x_names
 
+    # The likelihood is fitted in standardised units (outcome and limits
+    # divided by sd(y), regressors centred and scaled) and mapped back
+    # exactly: on the raw scale an outcome in dollars left BFGS far from
+    # the maximum (MUS ambexp: age -7384 where the maximum is 28484).
+    std = LocationScaleStandardiser(X_data, outcome_scale(y_data), intercept=0)
+    X_std = std.X
+    y_std = y_data / std.y_scale
+    ll_std = None if ll is None else float(ll) / std.y_scale
+    ul_std = None if ul is None else float(ul) / std.y_scale
+
     def obs_loglik(theta: np.ndarray) -> np.ndarray:
         """Per-observation log-likelihood at (beta, ln sigma); complex-safe."""
         ln_sigma = theta[k]
         sigma = np.exp(ln_sigma)
-        xb = X_data @ theta[:k]
-        z = (y_data - xb) / sigma
+        xb = X_std @ theta[:k]
+        z = (y_std - xb) / sigma
         out = -0.5 * z * z - 0.5 * np.log(2.0 * np.pi) - ln_sigma
-        if ll is not None and ul is not None:
+        if ll_std is not None and ul_std is not None:
             out = out - np.log(
-                special.ndtr((ul - xb) / sigma) - special.ndtr((ll - xb) / sigma)
+                special.ndtr((ul_std - xb) / sigma)
+                - special.ndtr((ll_std - xb) / sigma)
             )
-        elif ll is not None:
-            out = out - special.log_ndtr((xb - ll) / sigma)
-        elif ul is not None:
-            out = out - special.log_ndtr((ul - xb) / sigma)
-        return out
-
-    def neg_log_lik(theta: np.ndarray) -> float:
-        with np.errstate(all="ignore"):
-            value = float(-np.sum(obs_loglik(theta)))
-        return value if np.isfinite(value) else 1e300
+        elif ll_std is not None:
+            out = out - special.log_ndtr((xb - ll_std) / sigma)
+        elif ul_std is not None:
+            out = out - special.log_ndtr((ul_std - xb) / sigma)
+        return np.asarray(out)
 
     # Initialize with OLS
-    beta_init = np.linalg.lstsq(X_data, y_data, rcond=None)[0]
-    resid = y_data - X_data @ beta_init
-    sigma_init = np.std(resid)
-    theta0 = np.concatenate([beta_init, [np.log(max(sigma_init, 0.1))]])
+    beta_init = np.linalg.lstsq(X_std, y_std, rcond=None)[0]
+    resid = y_std - X_std @ beta_init
+    theta0 = np.concatenate([beta_init, [np.log(max(float(np.std(resid)), 1e-3))]])
 
-    result = minimize(
-        neg_log_lik, theta0, method="BFGS", options={"maxiter": maxiter, "gtol": tol}
+    theta_std, scores, H, converged, grad_norm, n_iter = ml_fit(
+        obs_loglik, theta0, maxiter=maxiter, gtol=tol
     )
-    # BFGS stops on its gradient tolerance; finish with exact Newton steps.
-    theta_hat, scores, H, newton_steps = ml_newton_polish(
-        obs_loglik, _as_float_array(result.x)
-    )
-    grad_norm = float(np.linalg.norm(scores.sum(axis=0)))
-    converged = bool(robust_convergence(result)[0] or grad_norm < 1e-6)
+    if not converged:
+        warn_not_converged("truncreg", grad_norm)
+    theta_hat = std.to_original(theta_std)
 
     beta_hat = theta_hat[:k]
     sigma_hat = float(np.exp(theta_hat[k]))
 
     cluster_vals = df[cluster].values if cluster is not None else None
-    var_cov = ml_vcov(
-        inverse_information(H), scores, kind=robust, clusters=cluster_vals
+    var_cov = std.vcov(
+        ml_vcov(inverse_information(H), scores, kind=robust, clusters=cluster_vals)
     )
     se = se_from_vcov(var_cov)
     k_total = len(theta_hat)
@@ -213,7 +226,8 @@ def truncreg(
     params = pd.Series(all_params, index=all_names)
     std_errors = pd.Series(se, index=all_names)
 
-    ll_val = float(-neg_log_lik(theta_hat))
+    with np.errstate(all="ignore"):
+        ll_val = std.loglik(float(np.sum(obs_loglik(theta_std))), float(n))
 
     return attach_term_aliases(
         EconometricResults(
@@ -227,7 +241,7 @@ def truncreg(
                 "sigma": sigma_hat,
                 "converged": converged,
                 "gradient_norm": grad_norm,
-                "newton_steps": newton_steps,
+                "n_iter": n_iter,
                 "robust": robust,
                 "cluster": cluster,
                 "n_truncated": n_truncated,

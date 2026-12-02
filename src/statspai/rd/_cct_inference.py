@@ -29,7 +29,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 from ..exceptions import NumericalInstability
-from ._cct_bandwidth import _drop_incomplete
+from ._cct_bandwidth import _drop_incomplete, release_conventions
 from ._cct_side import (
     Side,
     cluster_adjusted_residuals,
@@ -92,7 +92,7 @@ def _side_operators(
         ties = np.zeros(n_union, dtype=int)
         from ._nn_variance import nn_residuals
 
-        rho = nn_residuals(x_u, cols, ties, ties, nnmatch)
+        rho = nn_residuals(x_u, cols, ties, ties, nnmatch, side.nn_tie_tol)
         rho_cl = rho_bc = rho
     else:
         rho_cl = _plug_in_rows(side, fit_p, union, x_u, cols, vce, n_union)
@@ -175,6 +175,7 @@ def cct_bias_corrected(
     components: Optional[Dict[str, float]] = None,
     fuzzy: Optional[np.ndarray] = None,
     weights: Optional[np.ndarray] = None,
+    release: str = "4.0.0",
 ) -> Tuple[float, float, float, float]:
     """Conventional and robust bias-corrected RD estimate with their SEs.
 
@@ -203,6 +204,11 @@ def cct_bias_corrected(
     components : dict, optional
         Filled with each side's conventional and robust variance,
         ``V_cl_left``, ``V_cl_right``, ``V_rb_left``, ``V_rb_right``.
+    release : {'4.0.0', '4.1.1'}
+        rdrobust release whose numerical conventions are followed
+        (:func:`statspai.rd._cct_bandwidth.release_conventions`). Here it
+        only sets the tolerance of a tie between nearest-neighbour
+        distances (``vce='nn'``).
 
     Returns
     -------
@@ -217,6 +223,7 @@ def cct_bias_corrected(
     vce = str(vce).lower()
     if cluster is None and vce in ("cr1", "cr2", "cr3"):
         vce = "hc" + vce[2]
+    tie_tol = release_conventions(release)["nn_tie_tol"]
     y, x, covs, fuzzy, weights, cluster = _drop_incomplete(
         y, x, covs, fuzzy, weights, cluster
     )
@@ -240,6 +247,7 @@ def cct_bias_corrected(
                 mat[m],
                 None if w is None else w[m],
                 None if cl is None else cl[m],
+                nn_tie_tol=tie_tol,
             )
         )
     ops = [

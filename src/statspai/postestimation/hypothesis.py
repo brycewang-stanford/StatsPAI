@@ -202,6 +202,11 @@ def lincom(
         - ``"x1 - x2"`` — beta_x1 - beta_x2
         - ``"2*x1 + 3*x2"`` — 2*beta_x1 + 3*beta_x2
         - ``"_cons + x1"`` — intercept plus slope
+        - ``"2*(x1 + x2) - x3"``, ``"(x1 - x2)/2"`` — parentheses group
+          as in arithmetic; a group may be multiplied or divided by
+          numbers only. A product of coefficients, a ratio of them or a
+          function (``exp(x1)``) is not linear and is refused:
+          use :func:`nlcom`.
     alpha : float, default 0.05
         Significance level.
 
@@ -456,42 +461,154 @@ def _split_terms(expression: str) -> List[Tuple[float, str]]:
     return terms
 
 
-def _parse_linear(expression: str, params: pd.Series) -> Tuple[np.ndarray, float]:
-    """Parse a linear expression into ``(coefficient vector, constant)``."""
+#: A parenthesised group already reduced to a linear form:
+#: ``(weights, constant, involves a coefficient)``.
+_Form = Tuple[np.ndarray, float, bool]
+_INNER_GROUP = re.compile(r"\(([^()]*)\)")
+_FORM_TOKEN = re.compile(r"\s*spform\d+zz\s*")
+
+
+def _parse_linear_flat(
+    expression: str, params: pd.Series, forms: Dict[str, _Form], shown: str
+) -> _Form:
+    """Parse a linear expression without parentheses.
+
+    ``forms`` maps the placeholders of parenthesised groups (already
+    reduced) to their linear forms; ``shown`` is the expression as the
+    user wrote it, for messages.
+    """
     c = np.zeros(len(params), dtype=float)
     constant = 0.0
-    for sign, term in _split_terms(expression):
-        factors = [f.strip() for f in term.split("*")]
+    any_names = False
+    for sign, raw_term in _split_terms(expression):
+        factors = [f.strip() for f in raw_term.split("*")]
+        # a reduced group is shown as "(...)", not as its placeholder
+        term = _FORM_TOKEN.sub("(...)", raw_term) if forms else raw_term
         if any(not f for f in factors):
-            raise MethodIncompatibility(
-                f"Cannot parse term {term!r} in {expression!r}."
-            )
-        coef, names = sign, []
+            if "**" in raw_term:
+                raise MethodIncompatibility(
+                    f"{term!r} in {shown!r} raises to a power; test and "
+                    "lincom take linear combinations only.",
+                    recovery_hint="Use sp.nlcom(result, expression) for a "
+                    "nonlinear function of the coefficients.",
+                )
+            raise MethodIncompatibility(f"Cannot parse term {term!r} in {shown!r}.")
+        coef = sign
+        linear: List[Tuple[np.ndarray, float]] = []
         for factor in factors:
             # `x/5`: division by a number (Stata's `lincom exp + exp2/5`)
             factor, *divisors = [part.strip() for part in factor.split("/")]
-            if any(not _NUMBER.fullmatch(d) or float(d) == 0 for d in divisors):
-                raise MethodIncompatibility(
-                    f"{term!r} in {expression!r} divides by something other "
-                    "than a non-zero number; test and lincom take linear "
-                    "combinations only (sp.nlcom takes ratios of coefficients)."
-                )
             for d in divisors:
-                coef /= float(d)
+                if d in forms and not forms[d][2]:
+                    value = forms[d][1]  # a parenthesised number, `x/(2*3)`
+                elif _NUMBER.fullmatch(d):
+                    value = float(d)
+                else:
+                    value = 0.0
+                if value == 0:
+                    raise MethodIncompatibility(
+                        f"{term!r} in {shown!r} divides by something other "
+                        "than a non-zero number; test and lincom take linear "
+                        "combinations only (sp.nlcom takes ratios of coefficients)."
+                    )
+                coef /= value
             if _NUMBER.fullmatch(factor):
                 coef *= float(factor)
+            elif factor in forms:
+                weights, shift, has_names = forms[factor]
+                if has_names:
+                    linear.append((weights, shift))
+                else:
+                    coef *= shift
             else:
-                names.append(factor)
-        if len(names) > 1:
+                unit = np.zeros(len(params), dtype=float)
+                unit[_resolve_name(factor, params, shown)] = 1.0
+                linear.append((unit, 0.0))
+        if len(linear) > 1:
             raise MethodIncompatibility(
-                f"{term!r} in {expression!r} multiplies coefficients together; "
+                f"{term!r} in {shown!r} multiplies coefficients together; "
                 "test and lincom take linear combinations only (use nlcom-style "
-                "delta-method tools for nonlinear functions)."
+                "delta-method tools for nonlinear functions: sp.nlcom)."
             )
-        if names:
-            c[_resolve_name(names[0], params, expression)] += coef
+        if linear:
+            c += coef * linear[0][0]
+            constant += coef * linear[0][1]
+            any_names = True
         else:
             constant += coef
+    return c, constant, any_names
+
+
+def _parse_linear(expression: str, params: pd.Series) -> Tuple[np.ndarray, float]:
+    """Parse a linear expression into ``(coefficient vector, constant)``.
+
+    Parentheses group as in arithmetic, ``2*(a + b) - c`` or
+    ``(a - b)/2``: each innermost group is reduced to a linear form and
+    replaced by a placeholder until none is left (a loop, so the depth of
+    nesting is not limited by the interpreter's recursion limit). A group
+    may be multiplied or divided by numbers only; a product of two groups
+    that hold coefficients, a division by one, or a function call
+    (``exp(a)``) is not linear and is refused with a pointer to
+    ``sp.nlcom``.
+    """
+    if "(" not in expression and ")" not in expression:
+        c, constant, _ = _parse_linear_flat(expression, params, {}, expression)
+        return c, constant
+
+    shown = expression
+    for token, real in zip(params.index, params.attrs.get("display", params.index)):
+        shown = shown.replace(str(token), str(real))
+    forms: Dict[str, _Form] = {}
+
+    def keep(form: _Form) -> str:
+        key = f"spform{len(forms)}zz"
+        forms[key] = form
+        return f" {key} "
+
+    def coefficient(name: str) -> str:
+        unit = np.zeros(len(params), dtype=float)
+        unit[_resolve_name(name.strip(), params, shown)] = 1.0
+        return keep((unit, 0.0, True))
+
+    # ``_b[name]`` may hold parentheses of its own; ``(Intercept)`` is a
+    # spelling of the constant, not a group
+    from .nlcom import _swap_b_references
+
+    text = _swap_b_references(expression, coefficient)
+    text = text.replace("(Intercept)", " _cons ")
+    while True:
+        group = _INNER_GROUP.search(text)
+        if group is None:
+            break
+        before = text[: group.start()].rstrip()
+        after = text[group.end() :].lstrip()
+        if before and (before[-1].isalnum() or before[-1] in "_]."):
+            called = re.search(r"[\w.\]\[]+$", before)
+            raise MethodIncompatibility(
+                f"lincom / test: {shown!r} applies "
+                f"{called.group(0) if called else before[-1]!r} to a "
+                "parenthesised expression. Linear combinations take "
+                "+ - , multiplication and division by numbers, and "
+                "parentheses; a function of coefficients is not linear.",
+                recovery_hint="Use sp.nlcom(result, expression) for a "
+                "nonlinear function (delta method), or write the product "
+                "with '*'.",
+            )
+        if after and (after[0].isalnum() or after[0] in "_(."):
+            raise MethodIncompatibility(
+                f"Cannot parse {shown!r}: an operator is missing after a "
+                "closing parenthesis.",
+                recovery_hint="Write the product with '*', e.g. 2*(a + b).",
+            )
+        if not group.group(1).strip():
+            raise MethodIncompatibility(f"Cannot parse {shown!r}: empty parentheses.")
+        inner = _parse_linear_flat(group.group(1), params, forms, shown)
+        text = text[: group.start()] + keep(inner) + text[group.end() :]
+    if "(" in text or ")" in text:
+        raise MethodIncompatibility(
+            f"Cannot parse {shown!r}: the parentheses do not balance."
+        )
+    c, constant, _ = _parse_linear_flat(text, params, forms, shown)
     return c, constant
 
 

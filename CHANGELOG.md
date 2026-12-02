@@ -98,6 +98,76 @@ the correctness fix). Old labels keep working until 1.50 with a
     result returns the matched-sample weights instead of an error that
     spoke of synthetic controls.
 
+- **Textbook-replication reports of 2026-11-29, third batch** (Mastering
+  'Metrics, Mostly Harmless Econometrics, Microeconometrics Using Stata).
+  - `sp.moulton(result, data, cluster=, icc="moulton" | "anova")`:
+    Moulton's parametric correction of the standard errors of an
+    `sp.regress` or 2SLS `sp.iv` fit on grouped data. Each variance is
+    multiplied by `1 + [V(n_g)/mean(n_g) + mean(n_g) - 1] * rho_e * rho_x`.
+    It reproduces Pischke's `moulton.ado` on the STAR data of MHE Table
+    8.2.1 to 4e-9 (0.2218 and 0.2302) and Table 6.2.1 of Angrist and Lavy
+    (0.036 for OLS, 0.092 for 2SLS).
+  - `sp.panel(robust="driscoll-kraay", dk_lags=4)` sets the Bartlett lag
+    (`xtscc, lag(4)`); `lags=` belongs to the dynamic models and was
+    ignored here. With `ssc="stata"` the factor and the reference
+    distribution are `xtscc`'s (`T/(T-1) * (N-1)/(N-K)`, t(T - 1)) for
+    `method="pooled"` and `"fe"`, to 4e-14 on balanced and unbalanced
+    panels. Without `ssc=` the scaling stays linearmodels'.
+  - `sp.regress` reports `diagnostics["Root MSE"]` and `glance()["rmse"]`,
+    Stata's `e(rmse)`, weighted fits included.
+  - `sp.iv` names `weights=` and `weights_as=` in its signature and
+    docstring. They worked before, through `**kwargs`.
+  - `sp.qreg` warns when the solution is not unique ("alternate solutions
+    exist" in Stata) and records `model_info["unique_solution"]`. With only
+    dummy regressors and `tau * n_group` an integer, Stata, R and StatsPAI
+    may each report a different vertex with the same objective.
+  - `sp.loneway(...).icc` and `.rho` (Stata's `r(rho)`): the numbers of
+    `estimates` read as attributes on every classic-test result.
+    `sp.ttest(..., by=).group(1)` returns the row of a level given as it is
+    in the data. `sp.sureg(...).tidy()` has confidence limits.
+    `inspect.signature(logit_result.predict)` shows the arguments a caller
+    passes, not the covariance matrix bound to the fit.
+  - Spatial models, opt-in conventions of Stata `spregress` and R
+    `spatialreg`: `sp.sar_gmm(sig2n_k=)`, `sp.sem_gmm` / `sp.sarar_gmm`
+    with `method="kp" | "gs2sls"`, and `sp.sar` / `sp.sem` with
+    `vce="eim" | "oim"`.
+  - `sp.panel_logit` / `sp.panel_probit` take `intmethod="mvaghermite"`
+    (the new default, see below) or `"ghermite"`, and record a quadrature
+    check in `model_info["quadrature_check"]` (Stata `quadchk`).
+  - `sp.panel(method="fe")` reports `model_info["sigma_u"]`, `["sigma_e"]`
+    and `["rho"]` as `xtreg, fe` does. `bp_lm_test()` adds
+    `pvalue_one_sided`, the `chibar2` p-value of `xttest0`.
+  - `sp.glm(...).residuals(type=)` returns response, Pearson, deviance,
+    Anscombe and working residuals. On other results
+    `residuals("pearson")` is refused instead of being read as a data
+    frame.
+  - `sp.mlogit(base_value=)` names the base outcome by its value and
+    `base="most_frequent"` is Stata's default choice. `sp.liml(small=)`.
+    `sp.unitroot(common_sample=)` and a `lag_table` for the lag-selection
+    rules. Time-series results (`garch`, `arima`, `ardl`, `var`) expose
+    `vcov`. `sp.lincom` reads parentheses, `sp.nlcom` reads `[eq]_b[z]`
+    and `[eq]z`.
+  - `sp.stata` translates `mlogit, baseoutcome()`, `dfgls` and more of
+    the `Principles of Econometrics` do-files (see the report's outcome
+    table).
+  - `sp.weakrobust` drops incomplete rows once for all its parts,
+    reports `n_dropped`, and warns when the CLR test or a confidence set
+    cannot be computed instead of leaving the entry empty.
+  - `sp.ipolate(data, y, x, by=, epolate=, generate=)`: Stata `ipolate`,
+    linear interpolation of `y` on `x` within groups. `sp.stata`
+    translates `ipolate ..., by()` through it.
+  - `sp.rdrobust` / `sp.rdbwselect` take `nnmatch=`, `scaleregul=`,
+    `bwcheck=`, `bwrestrict=` and `stdvars=`, the options of the reference
+    package. `rdrobust_version="4.1.1"` reproduces the numerical
+    conventions of rdrobust 4.1.1 (R), 11.1.1 (Stata) and 2.1.1 (Python),
+    whose bandwidths differ from 4.0.0 by about 5e-8 relative; the default
+    stays `"4.0.0"`, the release the parity fixtures are anchored to.
+  - `sp.rdplot(support=(lo, hi))` extends the bins and the polynomial
+    grid to a given range. `sp.rdmc` rows say which inference each number
+    belongs to (`ci_robust`, `estimate_conventional`, `inference`).
+    `sp.rdrandinf(ci=)` with a malformed value raises a StatsPAI error
+    with a hint.
+
 ### Changed
 
 - **The constant is `Intercept` in every single-equation regression**, as in
@@ -141,6 +211,19 @@ the correctness fix). Old labels keep working until 1.50 with a
   raised linearmodels' error. They are omitted with a warning and listed in
   `model_info["omitted"]`, as `fe` and `fd` already did; period dummies in
   a between regression on a balanced panel are the usual case.
+- **`sp.iv` on large samples with many dummies** is about twice as fast
+  (722,343 rows, 97 regressors, sampling weights and clustered standard
+  errors; estimates and every diagnostic unchanged to the last digit).
+  The collinearity scan of a rank-deficient design ran column by column on
+  the full design and now runs on its triangular factor; the dozen
+  projections on the exogenous regressors use normal equations with a
+  conditioning certificate and a second pass, falling back to the SVD
+  otherwise; per-cluster score sums use one sparse product.
+- **`sp.qreg("y ~ 1")`** (an unconditional quantile) raised `IndexError`.
+- **`sp.sumstats(by=)` headed any 0/1 grouping variable `Control` /
+  `Treated`.** Groups are now headed by their values, as `tabstat, by()`
+  prints them, unless the column's name says it is a treatment (`treat*`,
+  `trt`, `d`) or `by_labels=` is given.
 - **Bootstrap loops** no longer print one listwise-deletion note and one
   specification-count warning per replicate: a frame with repeated row
   labels (`df.sample(n, replace=True)`) counts as one specification and is
@@ -162,6 +245,166 @@ the correctness fix). Old labels keep working until 1.50 with a
   logit of the treatment on `Z` and the covariates. The ATE and its
   standard error move by about 3e-6 relative, because the penalty no
   longer falls on half of the intercept. Reported by Chen-Yang Su (#59).
+
+### ⚠️ Changed: `sp.panel_fgls` correlation names and `panels="correlated"`
+
+`sp.panel_fgls` was checked against Stata `xtgls` on all nine combinations
+of `panels(iid | heteroskedastic | correlated)` and
+`corr(independent | ar1 | psar1)`, and now matches each of them.
+`corr="ar1"` used to estimate one autocorrelation per panel and
+`corr="psar1"` a common one, the reverse of Stata. The names now mean what
+they mean in `xtgls`. `panels="correlated"` is implemented (it was accepted
+and ignored), unknown values are refused, and `model_info["rho"]` holds
+the estimated autocorrelation. See MIGRATION.md.
+
+### ⚠️ Changed: random-effects logit / probit use adaptive quadrature
+
+`sp.panel_logit(method="re")` and `sp.panel_probit(method="re")` integrate
+the random effect by mean-variance adaptive Gauss-Hermite quadrature, the
+default of Stata `xtlogit` / `xtprobit`. Plain Gauss-Hermite quadrature
+is inaccurate when the panel variance is large: on the RAND health
+insurance data of Cameron and Trivedi the `child` coefficient was 0.201134
+and is now 0.193536, Stata's value. `intmethod="ghermite"` gives the old
+estimates. See MIGRATION.md.
+
+### ⚠️ Correctness fixes from the Microeconometrics Using Stata report
+
+- **`sp.truncreg`, `sp.tobit`, `sp.intreg`, `sp.xttobit`, `sp.xtintreg`
+  on an outcome in large units.** The likelihood was maximised on the raw
+  scale and could stop far from the maximum: with expenditure in dollars
+  `sp.truncreg` returned a coefficient of -7384 where the maximum is at
+  28483 (Stata 28484), and `sp.xttobit` returned -2.1e9 for -31.10. The
+  fit now runs on a standardised outcome and design and is mapped back
+  exactly, so `y` and `y / 1000` give the same answer up to the factor.
+  A fit that reaches no maximum warns ("NOT maximum likelihood
+  estimates") with `converged=False`. `truncreg`'s
+  `model_info["newton_steps"]` is now `n_iter`.
+- **Standard errors of likelihood estimators with badly scaled
+  regressors.** The numerical Hessian used one step size for every
+  parameter. With raw `age` and `age**2` in the model the standard errors
+  depended on whether `age` was centred, by up to 2e-4 relative, and
+  `sp.ivprobit` was 12% off Stata on the book's example (0.4189 for
+  0.3727). The step now follows each parameter's curvature and the
+  Hessian is Richardson-extrapolated. Coefficients do not move. Standard
+  errors of `survreg`, `truncreg`, `hurdle`, `betareg`, `fracreg`, `zip`,
+  `zinb`, `tobit`, `intreg`, `ivprobit`, `ivtobit` move by 1e-5 to 2e-3
+  relative on such designs and by less than 1e-7 elsewhere.
+- **`sp.gmm` standard errors on ill-conditioned moment Jacobians.** The
+  sandwich was formed with explicit inverses of `D'WD`, which squares the
+  condition number. It is now solved by QR (directly from `D` when the
+  model is exactly identified). On the control-function example of
+  section 13.4 the standard errors were 6e-4 off Stata and are now 2e-10
+  off. Well-conditioned problems move by less than 2e-10.
+  `model_info["variance_route"]` names the route.
+- **`sp.nls` on badly scaled regressors.** The finite-difference step of
+  the Jacobian was too large for a parameter multiplying a regressor such
+  as `age**2`, which moved the minimum and the robust standard errors
+  (1e-4 and 3e-3 off on the book's chapter 20 example). The step follows
+  the sensitivity of the function, and a Gauss-Newton finish stops on the
+  relative-offset criterion. The residual sum of squares never increases.
+  Well-scaled fits move by 1e-7 or less.
+- **`sp.mixed` when the maximum has a singular random-effects
+  covariance** (correlation of +-1). The optimiser stopped on the ridge
+  short of the maximum (correlation 0.99996). The fit is now finished in
+  a parameterisation where the boundary is an interior point: the
+  log-likelihood is higher, the fixed effects move by up to 3e-4
+  relative, and `variance_components_se` is empty at a boundary solution,
+  as Stata prints `.`. Stata's `mixed` itself stops just short of this
+  maximum. Interior fits are unchanged to the last bit.
+- **`sp.fmm` with badly scaled regressors** could fail with
+  `ConvergenceFailure` or warn that only one start reached the best
+  value. The Newton step tested positive definiteness on the unscaled
+  information matrix. Fits that converged before are unchanged.
+- **`sp.sar_gmm` with a weight matrix that is not row-standardised.** The
+  instrument set dropped `W1`, which is not collinear with the constant
+  unless rows sum to one. Estimates on row-standardised matrices are
+  unchanged.
+- **`sp.sem_gmm` standard error of `lambda`** was missing and is now
+  reported.
+- **`sp.cox(...).ph_test()` after a robust or clustered fit** used the
+  model-based variance. It now uses the variance of the fit, as
+  `estat phtest` does (61.7308 on the book's example, Stata 61.73).
+- **`sp.regress(..., cluster=)` on a frame with duplicate row labels and
+  missing rows** could align the cluster column to the wrong rows. It is
+  refused with the instruction to `reset_index`.
+- **`sp.zip` / `sp.zinb`** accept `C()` and `I()` terms; they were read
+  as column names.
+
+### ⚠️ Correctness fix: frequency weights (`weights_as="frequency"`)
+
+Reported from Chen Qiang's textbook (the Titanic table, 24 rows standing
+for 2,201 people).
+
+- **Robust standard errors of `sp.logit`, `sp.probit`, `sp.cloglog`,
+  `sp.glm`, `sp.poisson` and `sp.nbreg` under frequency weights.** With
+  `weights_as="frequency"` and `robust="robust"` the sandwich treated the
+  counts as sampling weights: the standard error of `child` was 1.4109
+  where the row-expanded data and Stata `[fweight=freq], r` give 0.2767.
+  The meat is now `sum w_i s_i s_i'` and the small-sample factor uses
+  `N = sum w`. Coefficients, the log-likelihood and the model-based
+  standard errors were already right.
+- **`nobs` is the sum of the frequency weights** (2,201, Stata's `e(N)`),
+  and so are the residual degrees of freedom and the N of BIC. The number
+  of rows is in `model_info["n_rows"]`.
+- In `sp.glm` families whose dispersion is estimated (gamma, inverse
+  Gaussian, the quasi families, `scale="x2"`), the dispersion divides by
+  `sum w - k`, so the model-based standard errors change as well.
+  `sp.glm(weights_as="frequency", robust="hac")` is refused.
+- `sp.from_stata` translates `[fw=]` for `regress`, `logit`, `probit`,
+  `cloglog`, `glm`, `poisson` and `nbreg`. `sp.fepois` still reads
+  frequency weights as sampling weights in its robust variance.
+- Both changes apply only when `weights_as="frequency"` is declared and
+  the weights are whole numbers. Weights without `weights_as=`, sampling
+  weights and analytic weights give the numbers they gave before.
+- **`sp.regress(weights_as="frequency")`** is new: the fit on the
+  row-expanded data (every variance option included), for non-negative
+  integer counts. HAC variances are refused.
+
+### ⚠️ Correctness fixes: first differences across a gap, `hausman(constant=True)`
+
+Also from Chen Qiang's textbook.
+
+- **`sp.panel(method="fd")` and `sp.xtivreg(method="fd")` differenced
+  across a period that had been dropped.** When a period was removed for
+  missing values in every unit (one regressor missing in 1980), 1981 was
+  differenced against 1979. Periods are now ranked on the data as passed,
+  before rows are dropped, so a difference exists only between adjacent
+  periods, as Stata's `D.` does. On the example N goes from 448 to 420 and
+  the coefficient from 1.0556 to 0.9807 (Stata and `sp.xtserial`). A panel
+  observed every five years still differences adjacent waves. With
+  `sp.xtset(..., delta=)` on the data the declared `delta` decides.
+  `model_info["fd_clock"]` records the rule. If the rows of the missing
+  period are not in the data at all and nothing is declared, a warning
+  points to `sp.xtset`.
+- **`sp.hausman(fe, re, constant=True)`** skipped the constant without
+  saying so when the fixed-effects fit came from `sp.panel`. It now uses
+  the constant of `xtreg, fe` (38.56 with 8 degrees of freedom on the
+  example, Stata's value; 38.82 with 7 without `constant`), and raises
+  when either fit has no constant to compare.
+- **`sp.match(...).model_info["matched_data"]`**: the `_n1 ... _nK`
+  columns are ordered by distance, nearest first, and list every member
+  of the match set when ties make it larger than `n_matches` (Stata
+  `teffects psmatch, gen()`). The estimate, its standard error and the
+  weights are unchanged to the last bit.
+
+### ⚠️ Correctness fixes from the Practical Introduction to RD report
+
+- **`sp.rdwinselect` with tied scores.** Windows were cut at the k-th
+  distance, splitting a run of tied observations. They now take whole
+  runs, as `rdlocrand` 3.0 does. The first window, every `wasymmetric`
+  sequence and symmetric sequences with ties on one side match Stata
+  exactly. Symmetric sequences with ties on both sides follow a rule
+  fitted to Stata's output and can still differ in later windows; the
+  docstring says so. Data without ties are unaffected.
+- **`sp.rdrandinf(fuzzy=, vce=)`** ignored `vce=` for the TSLS statistic
+  and always used HC1. `vce="hc0" | "hc1" | "hc2" | "hc3"` now applies
+  (`model_info["tsls_vce"]`). The default stays HC1, which is R
+  `rdlocrand`; Stata `rdlocrand` uses HC0.
+- **`sp.rdbwselect` / `sp.rdrobust` bandwidth pilot.** The interquartile
+  range in the rule-of-thumb pilot uses the type-2 quantile of the
+  reference package. Outputs on the parity fixtures are unchanged to the
+  last bit; data whose side sample size is a multiple of 4 can move in
+  the trailing digits.
 
 ### ⚠️ Changed: Kaplan-Meier `group` column
 

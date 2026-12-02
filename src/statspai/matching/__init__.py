@@ -299,6 +299,14 @@ def match(
     -------
     Result object whose type depends on ``method``.
 
+    Notes
+    -----
+    The default estimand is the ATT. Stata ``teffects psmatch`` and
+    ``teffects nnmatch`` default to the ATE: pass ``estimand='ATE'``.
+    The standard error ``teffects psmatch`` reports, which charges for
+    the estimated score, is selected by ``se_method=`` (see
+    :class:`MatchEstimator`).
+
     References
     ----------
     Rosenbaum, P. R. and Rubin, D. B. (1983). The central role of the

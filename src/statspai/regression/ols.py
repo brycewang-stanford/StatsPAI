@@ -1312,7 +1312,17 @@ class OLSRegression(BaseModel):
                 )
             cluster_var = self.data[cluster]
             if design_index is not None:
-                cluster_var = cluster_var.reindex(design_index)
+                if not cluster_var.index.is_unique and len(design_index) != len(
+                    cluster_var
+                ):
+                    raise MethodIncompatibility(
+                        "The data's row labels repeat and some rows are "
+                        "incomplete, so the cluster ids cannot be matched to "
+                        "the rows the fit kept.",
+                        recovery_hint="Pass data.reset_index(drop=True).",
+                    )
+                if cluster_var.index.is_unique:
+                    cluster_var = cluster_var.reindex(design_index)
 
         if kwargs.get("hac_panel", None) is not None:
             kwargs["hac_panel"] = self._resolve_hac_panel(
@@ -1582,6 +1592,12 @@ class OLSRegression(BaseModel):
             "AIC": aic,
             "BIC": bic,
         }
+        # Stata's e(rmse): sqrt(RSS / residual df). With weights the RSS is
+        # the weighted one, weights normalised to sum to N, which is what
+        # Stata reports for [aw=] and [pw=].
+        _df_r = data_info.get("df_resid")
+        if _df_r and np.isfinite(_df_r) and _df_r > 0:
+            diagnostics["Root MSE"] = float(np.sqrt(results["rss"] / _df_r))
 
         fitted_result = EconometricResults(
             params=params,
@@ -1952,6 +1968,146 @@ def _refuse_coef_only_variance_options(**opts: Any) -> None:
         )
 
 
+#: Rows the expanded design of a frequency-weighted fit may hold
+#: (``sum(w)`` times the number of columns of ``data``).
+_FREQUENCY_EXPANSION_MAX_CELLS = 200_000_000
+
+
+def _frequency_weight_counts(weights: Any, data: pd.DataFrame) -> np.ndarray:
+    """The integer count of every row of ``data`` under ``[fw=]`` weights."""
+    if isinstance(weights, str):
+        if weights not in data.columns:
+            raise ColumnNotFound.from_missing(
+                {"weights": weights},
+                list(data.columns),
+                message=f"weights='{weights}' is not a column in the data.",
+            )
+        raw = data[weights].to_numpy()
+    else:
+        raw = np.asarray(weights).ravel()
+    try:
+        w = np.asarray(raw, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise MethodIncompatibility(
+            "regress: frequency weights must be numeric.",
+            recovery_hint="Pass a column of non-negative whole numbers.",
+        ) from exc
+    if w.shape[0] != len(data):
+        raise MethodIncompatibility(
+            f"regress: weights length ({w.shape[0]}) does not match the "
+            f"number of rows of data ({len(data)}).",
+            recovery_hint="Pass one weight per row of data, or a column name.",
+        )
+    if not np.isfinite(w).all():
+        raise DataInsufficient(
+            "regress: frequency weights contain NaN or infinite values.",
+            recovery_hint="Drop or impute the rows with a missing weight.",
+            diagnostics={"n_bad": int((~np.isfinite(w)).sum())},
+        )
+    if (w < 0).any() or not np.array_equal(w, np.round(w)):
+        bad = (w < 0) | (w != np.round(w))
+        raise MethodIncompatibility(
+            "regress: frequency weights (weights_as='frequency', Stata "
+            "[fw=]) must be non-negative whole numbers, the number of "
+            f"identical observations a row stands for; {int(bad.sum())} "
+            "value(s) are negative or fractional.",
+            recovery_hint=(
+                "Use weights_as='analytic' for precision weights or "
+                "weights_as='sampling' for sampling / inverse-probability "
+                "weights."
+            ),
+            diagnostics={
+                "n_negative": int((w < 0).sum()),
+                "n_fractional": int((w != np.round(w)).sum()),
+            },
+        )
+    if not (w > 0).any():
+        raise DataInsufficient(
+            "regress: every frequency weight is zero, so the sample is empty.",
+            recovery_hint="Pass a weight column with positive counts.",
+        )
+    return w.astype(np.int64)
+
+
+def _regress_frequency(
+    formula: str,
+    data: pd.DataFrame,
+    weights: Any,
+    *,
+    robust: Any,
+    hac_panel: Optional[Sequence[str]],
+    options: Dict[str, Any],
+) -> EconometricResults:
+    """``regress y x [fw=w]``: the regression on the expanded rows.
+
+    A frequency weight says a row stands for ``w`` identical observations,
+    so every number Stata reports under ``[fw=]`` (coefficients, ``N``,
+    residual degrees of freedom, the classical, HC and cluster-robust
+    variances, R-squared, F, the information criteria) is the one the data
+    with each row repeated ``w`` times gives. The fit is made on exactly
+    that design, which keeps every variance option and everything computed
+    afterwards from the stored design consistent with ``nobs``.
+    """
+    counts = _frequency_weight_counts(weights, data)
+    kind = str(robust).strip().lower()
+    serial = [name for name in ("hac", "newey", "ewc") if kind.startswith(name)]
+    if serial or hac_panel is not None or options.get("hac_lags") is not None:
+        raise MethodIncompatibility(
+            "regress: frequency weights cannot be combined with a HAC or EWC "
+            "variance. Those read the rows as one series in time order, and "
+            "repeated copies of a row have no order (Stata's newey refuses "
+            "[fw=] too).",
+            recovery_hint=(
+                "Use robust='hc1' or cluster=, or expand the data yourself "
+                "in the time order you mean."
+            ),
+            diagnostics={"robust": repr(robust), "weights_as": "frequency"},
+        )
+    n_obs = int(counts.sum())
+    if n_obs * max(data.shape[1], 1) > _FREQUENCY_EXPANSION_MAX_CELLS:
+        raise MethodIncompatibility(
+            f"regress: the frequency weights sum to {n_obs:,} observations; "
+            f"with {data.shape[1]} columns the expanded design is too large "
+            "to hold in memory.",
+            recovery_hint=(
+                "Pass only the columns the regression uses (data[[...]]), or "
+                "aggregate further and use sp.feols on the cell means."
+            ),
+            diagnostics={"n_obs": n_obs, "n_columns": int(data.shape[1])},
+        )
+    source = np.repeat(np.arange(len(data)), counts)
+    expanded = data.iloc[source].reset_index(drop=True)
+    result = regress(formula, expanded, robust=robust, hac_panel=None, **options)
+    used = np.asarray(result.data_info.get("sample_index", expanded.index))
+    rows = source[used]
+    result.model_info["weights_as"] = "frequency"
+    result.model_info["weighted"] = True
+    if isinstance(weights, str):
+        result.model_info["weights"] = weights
+    # nobs is the sum of the frequencies (Stata e(N)); n_rows the rows of
+    # ``data`` behind them
+    result.model_info["n_rows"] = int(np.unique(rows).size)
+    # the row of ``data`` (its label) each observation of the design copies
+    result.data_info["frequency_source_index"] = data.index[rows]
+    # the record of the inner fit describes the expanded frame; replace it
+    # with the call that was made (attach_provenance does not raise)
+    from ..output._lineage import attach_provenance
+
+    previous = getattr(getattr(result, "_provenance", None), "params", None) or {}
+    attach_provenance(
+        result,
+        function="sp.regress",
+        params={
+            **dict(previous),
+            "weights": weights if isinstance(weights, str) else "<array>",
+            "weights_as": "frequency",
+        },
+        data=data,
+        overwrite=True,
+    )
+    return result
+
+
 @records_call("regress")
 @accepts_aliases(vce="robust")
 @checks_input("regress", outcome=("formula",))
@@ -2018,16 +2174,25 @@ def regress(
         do not implement them. Weights must be strictly positive and finite;
         invalid weights raise ``ValueError`` rather than being silently
         ignored.
-    weights_as : {'analytic', 'sampling'}, optional
+    weights_as : {'analytic', 'frequency', 'sampling'}, optional
         What the weights are. ``'analytic'`` (Stata ``[aw=]``) is what
         ``weights=`` alone already means: precisions, with the classical
         weighted variance. ``'sampling'`` (Stata ``[pw=]``) is for sampling
         and inverse-probability weights: the same coefficients with the
         HC1 variance, unless ``robust=`` / ``vce=`` / ``cluster=`` asks for
         another. Saying which also silences the warning about dispersed
-        weights under the classical variance. ``'frequency'`` is refused:
-        Stata's ``[fw=]`` changes ``N`` and the degrees of freedom, which
-        this function does not do.
+        weights under the classical variance. ``'frequency'`` (Stata
+        ``[fw=]``) is for counts: a row stands for ``w`` identical
+        observations, and the result is the regression on the data with
+        every row repeated ``w`` times, whatever variance is asked for.
+        ``nobs`` is the sum of the weights, the residual degrees of freedom
+        are ``sum(w) - k``, and the stored design, residuals and fitted
+        values have one row per observation
+        (``data_info['frequency_source_index']`` gives the row of ``data``
+        each one copies, ``model_info['n_rows']`` the number of rows
+        used). The weights must be non-negative whole numbers; rows of
+        weight zero leave the sample. Not available with ``robust='hac'``
+        or ``'ewc'``.
     vcov : str or dict, optional
         pyfixest/``fixest``-style variance specification, accepted as a
         canonical alias so the same spelling works across ``sp.regress``
@@ -2231,6 +2396,40 @@ def regress(
 
             return replicate_refit(regress, _args, design, function="sp.regress")
         return regress_with_design(formula, data, design, collinear)
+
+    if (
+        weights is not None
+        and weights_as is not None
+        and str(weights_as).lower() == "frequency"
+    ):
+        if not isinstance(data, pd.DataFrame):
+            raise TypeError(
+                f"'data' must be a pandas DataFrame, got {type(data).__name__}. "
+                f"Example: sp.regress('y ~ x', data=df)"
+            )
+        return _regress_frequency(
+            formula,
+            data,
+            weights,
+            # @accepts_aliases folds vce= into robust= before this body runs
+            robust=robust if vce is None else vce,
+            hac_panel=hac_panel,
+            options=dict(
+                cluster=cluster,
+                vcov=vcov,
+                conley_lat=conley_lat,
+                conley_lon=conley_lon,
+                conley_cutoff=conley_cutoff,
+                collinear=collinear,
+                hac_lags=hac_lags,
+                hac_small=hac_small,
+                ewc_df=ewc_df,
+                dfadjust=dfadjust,
+                missing=missing,
+                coef_only=coef_only,
+                **kwargs,
+            ),
+        )
 
     # --- vcov= (pyfixest spelling) -> native robust=/cluster=/vce= ---
     # Accepted as a canonical cross-estimator alias; previously it fell

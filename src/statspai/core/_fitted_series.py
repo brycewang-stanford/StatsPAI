@@ -108,6 +108,15 @@ class StoredFitMixin:
             none). ``True`` gives a ``pd.Series`` indexed by
             :attr:`sample_index`.
         """
+        if isinstance(as_series, str):
+            raise MethodIncompatibility(
+                f"residuals({as_series!r}): this result has response "
+                "residuals only; the argument is as_series (True / False).",
+                recovery_hint=(
+                    "Pearson, deviance, Anscombe and working residuals are "
+                    "sp.glm(...).residuals(type=...)."
+                ),
+            )
         if not as_series:
             return self._fit_resid
         return sample_series(

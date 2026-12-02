@@ -55,7 +55,13 @@ from ._cct_side import (
     variance_of,
 )
 
-__all__ = ["cct_bandwidth", "cct_bias_corrected", "BW_SELECTORS", "masspoint_shares"]
+__all__ = [
+    "cct_bandwidth",
+    "cct_bias_corrected",
+    "BW_SELECTORS",
+    "masspoint_shares",
+    "release_conventions",
+]
 
 #: The ten selectors of CCFT (2017, Stata Journal) / rdrobust.
 BW_SELECTORS = (
@@ -92,6 +98,49 @@ _DEFAULT_BWCHECK = 10
 #: Added to the distance of the ``bwcheck``-th unique value so that value
 #: gets positive kernel weight (black box).
 _FLOOR_EPS = 1e-8
+
+#: Numerical conventions of the rdrobust releases, keyed by the R version.
+#: ``'4.0.0'`` (R; Stata 10.0.0, Python 2.0.0) is what the Track A goldens
+#: were generated with and the default. ``'4.1.1'`` (R; Stata 11.1.1, Python
+#: 2.1.1; 1 October 2026) differs in three ways, each fixed by black box on
+#: Stata 11.1.1 and Python 2.1.1 after the package changelog named them:
+#:
+#: * ``edge_pad``: a window that ends exactly on an observation is opened so
+#:   that the observation keeps a positive kernel weight. 4.0.0 adds ``1e-8``
+#:   to the ``bwcheck`` distance and leaves the first preliminary bandwidth
+#:   at the range of the side (the farthest observation then has zero
+#:   triangular weight); 4.1.1 multiplies both by ``1 + sqrt(eps)``.
+#: * ``nn_tie_tol``: relative tolerance of a tie between the distances to the
+#:   next value on the left and on the right in the nearest-neighbour
+#:   variance: exact in 4.0.0, ``sqrt(eps)`` in 4.1.1.
+_SQRT_EPS = math.sqrt(np.finfo(float).eps)
+_RELEASES: Dict[str, Dict[str, Any]] = {
+    "4.0.0": {"edge_pad": None, "nn_tie_tol": 0.0},
+    "4.1.1": {"edge_pad": 1.0 + _SQRT_EPS, "nn_tie_tol": _SQRT_EPS},
+}
+#: Stata and Python version numbers of the same releases.
+_RELEASE_ALIASES = {
+    "10.0.0": "4.0.0",
+    "2.0.0": "4.0.0",
+    "11.1.1": "4.1.1",
+    "2.1.1": "4.1.1",
+}
+
+
+def release_conventions(release: Any) -> Dict[str, Any]:
+    """Conventions of an rdrobust release (``'4.0.0'`` or ``'4.1.1'``; the
+    Stata and Python numbers of the same releases are accepted)."""
+    key = str(release).strip()
+    key = _RELEASE_ALIASES.get(key, key)
+    if key not in _RELEASES:
+        raise MethodIncompatibility(
+            f"rdrobust_version={release!r} is not a release StatsPAI reproduces; "
+            "use '4.0.0' (default; Stata 10.0.0, Python 2.0.0) or '4.1.1' "
+            "(Stata 11.1.1, Python 2.1.1).",
+            recovery_hint="Pass rdrobust_version='4.0.0' or '4.1.1'.",
+            diagnostics={"rdrobust_version": release},
+        )
+    return dict(_RELEASES[key], release=key)
 
 
 # --------------------------------------------------------------------------- #
@@ -321,20 +370,34 @@ def _combine(
 
 
 def _pilot_bandwidth(
-    x: np.ndarray, kernel: str, masspoints: str, bwcheck: Optional[int]
-) -> float:
+    x: np.ndarray,
+    kernel: str,
+    masspoints: str,
+    bwcheck: Optional[int],
+    edge_pad: Optional[float] = None,
+) -> Tuple[float, float, float]:
     """Rule-of-thumb pilot ``c`` (CCFT 2019 SA §12.1) with the mass-point rules.
+
+    Returns ``(pilot, floor_left, floor_right)``: the pilot, already raised
+    to the larger of the two sides' ``bwcheck`` lower bounds, and each side's
+    bound (0 when none applies), which the cascade also applies to the first
+    preliminary bandwidth.
 
     Under ``masspoints='adjust'`` the sample size is the number of distinct
     values of ``x``, and when a side's tied share reaches 0.2 the window is
     widened to contain ``bwcheck`` (default 10) distinct values on each
     side. An explicit ``bwcheck`` always applies. The IQR uses the
-    inverse-CDF sample quantile.
+    inverse-CDF sample quantile with averaging at the jumps (Hyndman and
+    Fan's type 2, the SAS / Stata definition): when ``N / 4`` is an integer
+    the quartile is the mean of two adjacent order statistics [BB: R
+    rdrobust 4.0.0 on N = 1000 with the IQR binding; the type-1 quantile
+    used through 1.47.0 put ``h`` off by 5e-6 there and is the same number
+    for every other N].
     """
     sd = float(np.std(x, ddof=1))
     iqr = float(
-        np.quantile(x, 0.75, method="inverted_cdf")
-        - np.quantile(x, 0.25, method="inverted_cdf")
+        np.quantile(x, 0.75, method="averaged_inverted_cdf")
+        - np.quantile(x, 0.25, method="averaged_inverted_cdf")
     )
     n_eff = x.size
     left, right = x[x < 0], x[x >= 0]
@@ -344,12 +407,13 @@ def _pilot_bandwidth(
         if bwcheck is None and shares and max(shares) >= _MASS_SHARE:
             bwcheck = _DEFAULT_BWCHECK
     pilot = _PILOT_CONSTANT[kernel] * min(sd, iqr / 1.349) * n_eff ** (-0.2)
+    floors = [0.0, 0.0]
     if bwcheck is not None and bwcheck > 0:
-        for dist in (np.unique(-left), np.unique(right)):
+        for j, dist in enumerate((np.unique(-left), np.unique(right))):
             if dist.size:
-                floor = dist[min(int(bwcheck), dist.size) - 1] + _FLOOR_EPS
-                pilot = max(pilot, float(floor))
-    return pilot
+                kth = float(dist[min(int(bwcheck), dist.size) - 1])
+                floors[j] = kth + _FLOOR_EPS if edge_pad is None else kth * edge_pad
+    return max(pilot, floors[0], floors[1]), floors[0], floors[1]
 
 
 def _build_sides(
@@ -359,6 +423,8 @@ def _build_sides(
     fuzzy: Optional[np.ndarray],
     weights: Optional[np.ndarray],
     cluster: Optional[np.ndarray],
+    x_nn: Optional[np.ndarray] = None,
+    nn_tie_tol: float = 0.0,
 ) -> Tuple[Side, Side, int]:
     cols: List[np.ndarray] = [np.asarray(y, dtype=float)]
     if fuzzy is not None:
@@ -376,7 +442,12 @@ def _build_sides(
     for m in (left, ~left):
         sides.append(
             Side(
-                x[m], mat[m], None if w is None else w[m], None if cl is None else cl[m]
+                x[m],
+                mat[m],
+                None if w is None else w[m],
+                None if cl is None else cl[m],
+                None if x_nn is None else x_nn[m],
+                nn_tie_tol,
             )
         )
     return sides[0], sides[1], n_core
@@ -422,6 +493,8 @@ def cct_bandwidth(
     fuzzy: Optional[np.ndarray] = None,
     weights: Optional[np.ndarray] = None,
     bwcheck: Optional[int] = None,
+    stdvars: bool = False,
+    release: str = "4.0.0",
 ) -> Dict[str, float]:
     """MSE- or CER-optimal ``(h, b)`` on each side of the cutoff.
 
@@ -452,6 +525,14 @@ def cct_bandwidth(
     bwcheck : int, optional
         Minimum number of distinct running-variable values in the pilot
         window on each side.
+    stdvars : bool
+        Divide the outcome and the centred running variable by their
+        standard deviations before selecting, and scale the bandwidths
+        back. The selectors are scale equivariant, so this changes the
+        result only through floating point.
+    release : {'4.0.0', '4.1.1'}
+        rdrobust release whose numerical conventions are followed, see
+        :func:`release_conventions`.
 
     Returns
     -------
@@ -475,9 +556,25 @@ def cct_bandwidth(
         y, x, covs, fuzzy, weights, cluster
     )
     xc = x - c
+    conv = release_conventions(release)
+    edge_pad = conv["edge_pad"]
+    x_scale, x_original = 1.0, xc
+    if stdvars:
+        sd_x, sd_y = float(np.std(xc, ddof=1)), float(np.std(y, ddof=1))
+        if sd_x > 0 and sd_y > 0:  # a constant column is refused below
+            x_scale, xc, y = sd_x, xc / sd_x, y / sd_y
     if fuzzy is not None and _perfect_compliance(fuzzy, xc):
         fuzzy = None  # sharp bandwidth under one-sided compliance (CCFT 2017)
-    left, right, n_core = _build_sides(y, xc, covs, fuzzy, weights, cluster)
+    left, right, n_core = _build_sides(
+        y,
+        xc,
+        covs,
+        fuzzy,
+        weights,
+        cluster,
+        x_nn=None if x_scale == 1.0 else x_original,
+        nn_tie_tol=conv["nn_tie_tol"],
+    )
     if min(left.n, right.n) < q + 2:
         raise ValueError("rdbwselect: too few observations on a side of the cutoff.")
     is_fuzzy = fuzzy is not None
@@ -490,9 +587,17 @@ def cct_bandwidth(
             diagnostics={"outcome_range": float(np.ptp(yv))},
         )
 
-    pilot = _pilot_bandwidth(xc, kernel, masspoints, bwcheck)
+    # Counted on the original score: two values a rounding error apart can
+    # share a standardised value, which would change the mass-point counts.
+    pilot, floor_l, floor_r = _pilot_bandwidth(
+        x_original, kernel, masspoints, bwcheck, edge_pad
+    )
+    if x_scale != 1.0:
+        pilot, floor_l, floor_r = pilot / x_scale, floor_l / x_scale, floor_r / x_scale
     range_l, range_r = -float(xc.min()), float(xc.max())
     cap = max(range_l, range_r)
+    # The first preliminary bandwidth spans each side.
+    span_pad = 1.0 if edge_pad is None else edge_pad
 
     def restrict(pair: Tuple[float, float], form: str) -> Tuple[float, float]:
         if not bwrestrict:
@@ -518,10 +623,19 @@ def cct_bandwidth(
         "comb2": ("rd", "sum", "two"),
     }[rule]
 
-    d_left, d_right = stage(q + 1, q + 1, q + 2, range_l, range_r)
+    d_left, d_right = stage(q + 1, q + 1, q + 2, range_l * span_pad, range_r * span_pad)
     results: Dict[str, Tuple[float, float, float, float]] = {}
     for form in forms:
         d = restrict(_combine(d_left, d_right, form, q + 1, q + 1, pilot, 0.0), form)
+        # The ``bwcheck`` bound holds for this preliminary bandwidth too,
+        # after the range restriction: the larger side's bound for a common
+        # bandwidth, each side's own for the ``two`` form. ``b`` and ``h``
+        # are not bounded. [BB: R rdrobust 4.0.0, ``bwcheck`` above the
+        # 10th distinct value, with unequal distances on the two sides.]
+        if form == "two":
+            d = (max(d[0], floor_l), max(d[1], floor_r))
+        else:
+            d = (max(d[0], floor_l, floor_r),) * 2
         b_left, b_right = stage(q, p + 1, q + 1, d[0], d[1])
         b = restrict(_combine(b_left, b_right, form, q, p + 1, pilot, scaleregul), form)
         h_left, h_right = stage(p, deriv, q, b[0], b[1])
@@ -550,10 +664,10 @@ def cct_bandwidth(
         h_l, h_r = h_l * shrink, h_r * shrink
 
     return {
-        "h_left": float(h_l),
-        "h_right": float(h_r),
-        "b_left": float(b_l),
-        "b_right": float(b_r),
+        "h_left": float(h_l) * x_scale,
+        "h_right": float(h_r) * x_scale,
+        "b_left": float(b_l) * x_scale,
+        "b_right": float(b_r) * x_scale,
     }
 
 

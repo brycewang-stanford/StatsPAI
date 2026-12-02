@@ -18,8 +18,12 @@ Variable          Meaning
                   sample.  Treated-on-support = 1; a control used as a
                   match accumulates the share(s) assigned to it; rows
                   outside the matched sample are missing (``NaN``).
-``_n1`` … ``_nk`` ``_id`` of the 1st … k-th matched control (treated
-                  rows only).
+``_n1`` … ``_nK`` ``_id`` of the matched controls, nearest first and
+                  ties by ``_id`` (treated rows only).  Every member of
+                  the match set is listed: ``K`` is the largest match
+                  set, which exceeds ``k`` when ``ties='all'`` meets
+                  equally close controls; shorter sets are padded with
+                  ``NaN`` (Stata ``teffects psmatch, generate()``).
 ``_nn``           Number of matched controls (0 on control rows, like
                   psmatch2).
 ``_pdif``         |Δ propensity score| between a treated unit and its
@@ -60,6 +64,8 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
+
+from ._neighbor_order import nearest_first, neighbor_width
 
 # Stata-faithful column names (psmatch2).  Kept in one place so the public
 # functions, the result object and the tests all agree on the spelling.
@@ -687,6 +693,7 @@ def build_matched_frame(
     support: Optional[np.ndarray] = None,
     outcome: Optional[np.ndarray] = None,
     neighbors: bool = True,
+    distances: Optional[Sequence[np.ndarray]] = None,
 ) -> pd.DataFrame:
     """Build the psmatch2-style per-observation frame.
 
@@ -711,8 +718,9 @@ def build_matched_frame(
         ``weights[i]`` holds the share each matched control receives; each
         array sums to 1 (or is empty when the treated unit found no match).
     n_matches : int
-        Requested number of neighbours ``k`` — fixes how many ``_n{j}``
-        columns are emitted.
+        Requested number of neighbours ``k``. At least ``k`` ``_n{j}``
+        columns are emitted, and as many as the largest match set holds
+        (ties can make a set larger than ``k``).
     support : ndarray of bool, optional
         Common-support flag (length ``n``).  Defaults to all-on-support.
         This only fills the ``_support`` column; it does **not** gate the
@@ -727,6 +735,12 @@ def build_matched_frame(
         ``_pdif``.  Set ``False`` for kernel / radius matching, where every
         treated unit matches many controls with fractional weights and
         Stata's ``psmatch2`` does not create those columns.
+    distances : sequence of ndarray, optional
+        ``distances[i]`` holds the distance from the i-th treated unit to
+        each of ``matches[i]``. With it the ``_n{j}`` columns list the
+        matches nearest first (ties by ``_id``) and ``_pdif`` is the score
+        gap to the nearest one; without it they keep the order of
+        ``matches``. Nothing else depends on it.
 
     Returns
     -------
@@ -752,6 +766,8 @@ def build_matched_frame(
     pdif = np.full(n, np.nan, dtype=float)
     matched_y = np.full(n, np.nan, dtype=float)
     k = max(int(n_matches), 1)
+    if neighbors:
+        k = neighbor_width(n_matches, matches, n_rows=n)
     neighbor = np.full((n, k), np.nan, dtype=float)
 
     # Targets with a single match, and the weight every pool unit collects,
@@ -815,12 +831,15 @@ def build_matched_frame(
 
         if neighbors:
             nn[t_pos] = float(len(m))
-            # Neighbour ids (nearest first), padded/truncated to k columns.
+            # Neighbour ids, nearest first (ties by id), every member of
+            # the match set listed. Only these columns and _pdif read the
+            # order; the weights and _y below use the set as given.
             ids = obs_id[ctrl_pos]
-            neighbor[t_pos, : min(len(ids), k)] = ids[:k]
-            # _pdif: propensity-score gap to the *nearest* match (matches are
-            # ordered nearest-first), matching Stata's definition.
-            pdif[t_pos] = float(abs(pscore[t_pos] - pscore[ctrl_pos[0]]))
+            order = nearest_first(ids, None if distances is None else distances[i])
+            neighbor[t_pos, : min(len(ids), k)] = ids[order][:k]
+            # _pdif: propensity-score gap to the *nearest* match, matching
+            # Stata's definition.
+            pdif[t_pos] = float(abs(pscore[t_pos] - pscore[ctrl_pos[order[0]]]))
 
         if outcome_arr is not None:
             # Local linear weights can be negative and, on a thin
@@ -863,7 +882,9 @@ def matched_columns(
     neighbors: bool = True,
     stratum: bool = False,
 ) -> List[str]:
-    """Ordered list of the psmatch2 columns for ``k = n_matches`` neighbours.
+    """Ordered list of the psmatch2 columns for ``k = n_matches`` neighbour
+    columns (pass :func:`neighbor_columns_in` of a frame for the number it
+    carries, which ties can make larger than the number requested).
 
     ``stratum=True`` describes a :func:`build_stratum_matched_frame` result,
     which carries ``_stratum`` and ``_nn`` but none of the ordered
@@ -884,6 +905,14 @@ def matched_columns(
     return cols
 
 
+def neighbor_columns_in(frame: pd.DataFrame) -> int:
+    """Number of ``_n{j}`` columns ``frame`` carries."""
+    j = 0
+    while neighbor_col(j + 1) in frame.columns:
+        j += 1
+    return j
+
+
 def build_ate_matched_frame(
     *,
     index: pd.Index,
@@ -898,6 +927,8 @@ def build_ate_matched_frame(
     n_matches: int,
     support: Optional[np.ndarray] = None,
     outcome: Optional[np.ndarray] = None,
+    distances_tc: Optional[Sequence[np.ndarray]] = None,
+    distances_ct: Optional[Sequence[np.ndarray]] = None,
 ) -> pd.DataFrame:
     """Matched frame for ``estimand='ATE'`` (both arms matched).
 
@@ -934,6 +965,10 @@ def build_ate_matched_frame(
     matches_ct, weights_ct : sequence of ndarray
         Control-to-treated assignment: ``matches_ct[j]`` holds positions into
         ``idx_t`` for the j-th control unit.
+    distances_tc, distances_ct : sequence of ndarray, optional
+        Distances aligned with ``matches_tc`` / ``matches_ct``; they order
+        the ``_n{j}`` columns nearest first (see
+        :func:`build_matched_frame`).
 
     Other parameters are as in :func:`build_matched_frame`.
 
@@ -952,7 +987,7 @@ def build_ate_matched_frame(
     outcome_arr = None if outcome is None else np.asarray(outcome, dtype=float)
 
     obs_id = np.arange(1, n + 1, dtype=float)
-    k = max(int(n_matches), 1)
+    k = neighbor_width(n_matches, matches_tc, matches_ct, n_rows=n)
 
     # K_M(i): the share unit i receives as somebody else's match.
     k_share = np.zeros(n, dtype=float)
@@ -961,9 +996,9 @@ def build_ate_matched_frame(
     matched_y = np.full(n, np.nan, dtype=float)
     neighbor = np.full((n, k), np.nan, dtype=float)
 
-    for target_idx, pool_idx, matches, weights in (
-        (idx_t, idx_c, matches_tc, weights_tc),
-        (idx_c, idx_t, matches_ct, weights_ct),
+    for target_idx, pool_idx, matches, weights, distances in (
+        (idx_t, idx_c, matches_tc, weights_tc, distances_tc),
+        (idx_c, idx_t, matches_ct, weights_ct, distances_ct),
     ):
         for i, (m, w) in enumerate(zip(matches, weights)):
             pos = int(target_idx[i])
@@ -974,8 +1009,9 @@ def build_ate_matched_frame(
 
             nn[pos] = float(len(m))
             ids = obs_id[partner_pos]
-            neighbor[pos, : min(len(ids), k)] = ids[:k]
-            pdif[pos] = float(abs(pscore[pos] - pscore[partner_pos[0]]))
+            order = nearest_first(ids, None if distances is None else distances[i])
+            neighbor[pos, : min(len(ids), k)] = ids[order][:k]
+            pdif[pos] = float(abs(pscore[pos] - pscore[partner_pos[order[0]]]))
             if outcome_arr is not None:
                 matched_y[pos] = float(
                     np.average(outcome_arr[partner_pos], weights=w_arr)

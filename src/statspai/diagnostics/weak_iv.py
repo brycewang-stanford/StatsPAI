@@ -49,6 +49,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._projection import group_sums, residualize
 from ..exceptions import MethodIncompatibility
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -60,8 +61,7 @@ def _partial_out(X: np.ndarray, W: np.ndarray) -> np.ndarray:
     """Residuals from regressing columns of X on W."""
     if W.size == 0 or W.shape[1] == 0:
         return X
-    beta = np.linalg.lstsq(W, X, rcond=None)[0]
-    return np.asarray(X - W @ beta)
+    return residualize(X, W)
 
 
 def _prep_matrices(
@@ -125,8 +125,7 @@ def _cluster_meat_scores(scores: np.ndarray, frame: pd.DataFrame) -> np.ndarray:
                 else pd.MultiIndex.from_frame(sub.astype(object))
             )
             codes, uniques = pd.factorize(keys, sort=False)
-            sums = np.zeros((len(uniques), k))
-            np.add.at(sums, codes, scores)
+            sums = group_sums(scores, codes, len(uniques))
             meat += sign * (sums.T @ sums)
     if d > 1:
         meat = 0.5 * (meat + meat.T)
@@ -1450,6 +1449,20 @@ class WeakRobustResult(ResultProtocolMixin):
         return self.summary()
 
 
+def _warn_part_failed(what: str, key: str, exc: Exception) -> None:
+    """Say that one part of ``sp.weakrobust`` could not be computed."""
+    import warnings
+
+    from ..exceptions import StatsPAIWarning
+
+    warnings.warn(
+        f"{what} could not be computed: {exc} (also in '{key}'). "
+        "The other diagnostics are returned.",
+        StatsPAIWarning,
+        stacklevel=3,
+    )
+
+
 @records_call("weakrobust")
 @accepts_aliases(vce="vcov", seed="random_state")
 def weakrobust(
@@ -1695,6 +1708,14 @@ def weakrobust(
         h0 = float(np.asarray(h0, dtype=float).reshape(-1)[0])
     h0_val = float(np.asarray(h0, dtype=float).reshape(-1)[0])
 
+    # One estimation sample for every part: the Anderson-Rubin test deleted
+    # incomplete rows listwise while the CLR test and the confidence sets
+    # failed on them, their errors left in two keys of the result.
+    _used = [c for c in [y, endog, *instruments, *(exog or [])] if c in data.columns]
+    _complete = data.dropna(subset=_used)
+    n_dropped = int(len(data) - len(_complete))
+    data = _complete
+
     ar = anderson_rubin_test(
         data=data,
         y=y,
@@ -1717,6 +1738,7 @@ def weakrobust(
         "n_instruments": ar["n_instruments"],
         "strength": ar["strength"],
         "convention": "ivmodel",
+        "n_dropped": n_dropped,
     }
 
     # ── KP rk LM / Wald F (robust rank test) ──────────────────────────
@@ -1778,6 +1800,7 @@ def weakrobust(
             out["clr_pvalue"] = clr_res.pvalue
         except Exception as exc:  # pragma: no cover
             out["clr_error"] = str(exc)
+            _warn_part_failed("the CLR test (clr_stat, clr_pvalue)", "clr_error", exc)
 
     # ── CLR + K confidence sets via grid inversion ────────────────────
     if include_clr or include_k:
@@ -1835,6 +1858,7 @@ def weakrobust(
                 out["k_pvalue"] = float(stats.chi2.sf(_k_stat, df=1))
         except Exception as exc:  # pragma: no cover
             out["weak_iv_ci_error"] = str(exc)
+            _warn_part_failed("the CLR / K confidence sets", "weak_iv_ci_error", exc)
 
     return WeakRobustResult(
         data=out,

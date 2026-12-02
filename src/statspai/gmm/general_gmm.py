@@ -54,6 +54,7 @@ from typing import Any, Callable, List, Optional
 import numpy as np
 import pandas as pd
 from scipy import stats
+from scipy.linalg import solve_triangular
 from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
@@ -146,6 +147,90 @@ def _safe_inv(A: np.ndarray) -> np.ndarray:
         return np.linalg.inv(A)
     except np.linalg.LinAlgError:  # pragma: no cover - near-singular guard
         return np.linalg.pinv(A)
+
+
+def _weight_root(W: np.ndarray) -> Optional[np.ndarray]:
+    """Upper-triangular ``R`` with ``R'R = W``, or ``None`` if ``W`` is not PD.
+
+    Working with ``R D`` instead of ``D'WD`` keeps the condition number of
+    the Jacobian rather than its square.
+    """
+    W = np.asarray(W, dtype=float)
+    if W.ndim != 2 or W.shape[0] != W.shape[1] or not np.all(np.isfinite(W)):
+        return None
+    try:
+        root: np.ndarray = np.linalg.cholesky((W + W.T) / 2.0).T
+    except np.linalg.LinAlgError:
+        return None
+    return root
+
+
+def _inverse_root(S: np.ndarray) -> Optional[np.ndarray]:
+    """``R`` with ``R'R = S^{-1}`` from the Cholesky factor of ``S`` itself.
+
+    ``S = L L'`` gives ``R = L^{-1}``; the inverse of ``S`` is never formed.
+    """
+    try:
+        L = np.linalg.cholesky((S + S.T) / 2.0)
+    except np.linalg.LinAlgError:
+        return None
+    root: np.ndarray = solve_triangular(L, np.eye(L.shape[0]), lower=True)
+    return root
+
+
+def _qr_full_rank(A: np.ndarray) -> Optional[tuple]:
+    """Thin QR of ``A`` (q x k), or ``None`` when ``A`` is rank deficient."""
+    if not np.all(np.isfinite(A)):
+        return None
+    Q, R = np.linalg.qr(A)
+    d = np.abs(np.diag(R))
+    if d.size == 0 or d.min() <= d.max() * max(A.shape) * np.finfo(float).eps:
+        return None
+    return Q, R
+
+
+def _exact_solver(D: np.ndarray) -> Optional[Callable[[np.ndarray], np.ndarray]]:
+    """``x -> D^{-1} x`` for a square, numerically nonsingular Jacobian.
+
+    Returns ``None`` when ``D`` is not square or is singular to working
+    precision, so the caller falls back to the weighted least-squares form.
+    """
+    if D.ndim != 2 or D.shape[0] != D.shape[1] or not np.all(np.isfinite(D)):
+        return None
+    qr = _qr_full_rank(D)
+    if qr is None:
+        return None
+    Q, R = qr
+
+    def solve_D(x: np.ndarray) -> np.ndarray:
+        out: np.ndarray = solve_triangular(R, Q.T @ x)
+        return out
+
+    return solve_D
+
+
+def _gn_step(D: np.ndarray, W_mat: np.ndarray, gb: np.ndarray) -> np.ndarray:
+    """Gauss-Newton step ``-(D'WD)^{-1} D'W gbar`` without the cross-product.
+
+    Exactly identified with a nonsingular Jacobian: ``-D^{-1} gbar``, which
+    does not involve ``W``. Otherwise the least-squares solution of
+    ``R D step = -R gbar`` (``R'R = W``) by QR. The explicit normal-equation
+    form is kept only as the fallback for a weight that is not positive
+    definite or a rank-deficient Jacobian.
+    """
+    solve_D = _exact_solver(D)
+    if solve_D is not None:
+        return -solve_D(gb)
+    root = _weight_root(W_mat)
+    if root is not None:
+        qr = _qr_full_rank(root @ D)
+        if qr is not None:
+            Q, R = qr
+            step: np.ndarray = -solve_triangular(R, Q.T @ (root @ gb))
+            return step
+    DtW = D.T @ W_mat
+    legacy: np.ndarray = -_safe_inv(DtW @ D) @ (DtW @ gb)
+    return legacy
 
 
 @records_call("gmm")
@@ -370,8 +455,7 @@ def gmm(
         """Return ``(theta_hat, n_iter, converged)`` for weight ``W_mat``."""
         if is_affine:
             g0 = g_bar(start)
-            DtW = D0.T @ W_mat
-            step = -_safe_inv(DtW @ D0) @ (DtW @ g0)
+            step = _gn_step(D0, W_mat, g0)
             return start + step, 0, True
         res = minimize(
             lambda t: objective(t, W_mat),
@@ -397,8 +481,7 @@ def gmm(
         for it in range(1, 101):
             gb = g_bar(theta)
             D = D_at(theta)
-            DtW = D.T @ W_mat
-            step = -_safe_inv(DtW @ D) @ (DtW @ gb)
+            step = _gn_step(D, W_mat, gb)
             t = 1.0
             for _ in range(40):
                 cand = theta + t * step
@@ -467,16 +550,52 @@ def gmm(
     # evaluated at the same S, so the variance re-anchors S at the final
     # estimate while J keeps the weight that was actually minimised.
     W_est = W_opt
-    if weight_is_efficient and sandwich_weight == "reestimated":
-        W_var = _safe_inv(S_hat)
-    else:
-        W_var = W_opt
+    reanchored = weight_is_efficient and sandwich_weight == "reestimated"
 
-    DtW = D.T @ W_var
-    DtWD_inv = _safe_inv(DtW @ D)
+    # Three numerically distinct routes to the same variance, tried in
+    # order of accuracy:
+    #
+    # 1. Exactly identified (square, nonsingular D). The estimator solves
+    #    gbar(theta) = 0 whatever the weight, so its variance is
+    #    D^{-1} S D^{-T} / n and W drops out. Computing it in the D'WD form
+    #    squares the condition number of D: on the 15-moment control
+    #    function GMM of Cameron & Trivedi's section 13.4 (cond(D) ~ 6e6)
+    #    that lost 3 to 4 digits of the standard errors.
+    # 2. Over-identified, W = R'R positive definite. With A = R D = Q T
+    #    (thin QR), (D'WD)^{-1} D'W = T^{-1} Q' R, and no cross-product or
+    #    explicit inverse is formed. At the efficient weight R comes from
+    #    the Cholesky factor of S itself rather than from inv(S).
+    # 3. Anything else (W not positive definite, rank-deficient D): the
+    #    explicit normal-equation form, as before.
+    bread: Optional[np.ndarray] = None  # (D'WD)^{-1} D'W, shape (k, q)
+    dwd_inv: Optional[np.ndarray] = None  # (D'WD)^{-1}
+    variance_route = "normal_equations"
+
+    solve_D = _exact_solver(D) if q == k else None
+    if solve_D is not None:
+        bread = solve_D(np.eye(q))
+        variance_route = "exactly_identified"
+    root = _inverse_root(S_hat) if reanchored else _weight_root(W_opt)
+    if root is not None:
+        qr = _qr_full_rank(root @ D)
+        if qr is not None:
+            Qa, Ta = qr
+            Ta_inv = solve_triangular(Ta, np.eye(k))
+            dwd_inv = Ta_inv @ Ta_inv.T
+            if bread is None:
+                bread = Ta_inv @ (Qa.T @ root)
+                variance_route = "qr"
+    if bread is None or dwd_inv is None:
+        W_var = _safe_inv(S_hat) if reanchored else W_opt
+        DtW = D.T @ W_var
+        legacy_inv = _safe_inv(DtW @ D)
+        if dwd_inv is None:
+            dwd_inv = legacy_inv
+        if bread is None:
+            bread = legacy_inv @ DtW
 
     if se == "robust":
-        V = DtWD_inv @ DtW @ S_hat @ DtW.T @ DtWD_inv / n
+        V = bread @ S_hat @ bread.T / n
     else:
         if not weight_is_efficient:
             warnings.warn(
@@ -488,7 +607,8 @@ def gmm(
                 UserWarning,
                 stacklevel=2,
             )
-        V = DtWD_inv / n
+        V = dwd_inv / n
+    V = (V + V.T) / 2.0
 
     se_hat = np.sqrt(np.abs(np.diag(V)))
 
@@ -546,6 +666,7 @@ def gmm(
             "hac_lags": hac_lags,
             "hac_bandwidth": None if vcov != "hac" else int(hac_bandwidth or 1),
             "gmm_small": bool(small),
+            "variance_route": variance_route,
         },
         data_info=data_info,
         diagnostics={

@@ -303,6 +303,10 @@ _COMMAND_OPTIONS: Dict[str, _Table] = {
     "heckman": (("select", 3), ("twostep", 3)),
     # [R] glm: family(), f(); link(), l(); scale(), sca().
     "glm": (("family", 1), ("link", 1), ("scale", 3), ("exposure", 1)),
+    # [TS] dfgls: Stata 18 accepts max(#) and not; `no` is refused.
+    "dfgls": (("maxlag", 3), ("notrend", 3)),
+    # [R] mlogit: baseoutcome(#), minimum abbreviation b().
+    "mlogit": (("baseoutcome", 1),),
     "corrgram": (("lags", 1),),
     "varsoc": (("maxlag", 1), ("exog", 2)),
     "varlmar": (("mlag", 2),),

@@ -75,6 +75,12 @@ def rdbwselect(
     vce: str = "nn",
     all: bool = False,
     masspoints: str = "adjust",
+    nnmatch: int = 3,
+    scaleregul: float = 1.0,
+    bwcheck: Optional[int] = None,
+    bwrestrict: bool = True,
+    stdvars: bool = False,
+    rdrobust_version: str = "4.0.0",
 ) -> pd.DataFrame:
     """
     Bandwidth selection for local polynomial RD estimation.
@@ -170,6 +176,34 @@ def rdbwselect(
         running-variable values in the reference bandwidth and floors the
         pilot bandwidth at the 10th unique value from the cutoff;
         ``'check'`` only warns; ``'off'`` treats the data as continuous.
+    nnmatch : int, default 3
+        Minimum number of neighbours for the nearest-neighbour variance
+        (``vce='nn'``); ties at the last neighbour's distance are all used.
+    scaleregul : float, default 1.0
+        Scale of the regularisation term in the denominator of the
+        selectors; ``0`` removes it (wider bandwidths).
+    bwcheck : int, optional
+        Widen the preliminary bandwidths so that they hold at least this
+        many distinct values of the running variable on each side: the
+        pilot bandwidth and the first preliminary bandwidth are raised to
+        the distance of the ``bwcheck``-th distinct value (the farther of
+        the two sides for a common bandwidth). ``masspoints='adjust'`` sets
+        10 by itself when it detects mass points.
+    bwrestrict : bool, default True
+        Cap the bandwidths at the range of the running variable (the wider
+        side for a common bandwidth, each side's own for the ``two`` forms).
+    stdvars : bool, default False
+        Divide the outcome and the centred running variable by their
+        standard deviations before selecting, and scale the bandwidths
+        back. The selectors are scale equivariant, so the result moves only
+        by rounding error; nearest-neighbour distances and mass-point counts
+        stay on the original score. ``False`` is R ``rdrobust`` 4.0.0's
+        default; 4.1.1 / Stata 11.1.1 default to on.
+    rdrobust_version : {'4.0.0', '4.1.1'}, default '4.0.0'
+        Release of the reference package whose numerical conventions are
+        followed; see ``sp.rdrobust``. ``'4.1.1'`` (Stata ``'11.1.1'``,
+        Python ``'2.1.1'``) reproduces the October 2026 releases, whose
+        bandwidths differ from 4.0.0's by about 1e-7 to 1e-5.
 
     Returns
     -------
@@ -271,6 +305,24 @@ def rdbwselect(
         q = p + 1
     if q <= p:
         raise ValueError(f"q must be > p, got q={q}, p={p}")  # pragma: no cover
+    from ..exceptions import MethodIncompatibility
+    from ._cct_bandwidth import release_conventions
+
+    if isinstance(nnmatch, bool) or int(nnmatch) != nnmatch or nnmatch < 1:
+        raise MethodIncompatibility(
+            f"rdbwselect: nnmatch must be a positive integer, got {nnmatch!r}."
+        )
+    if bwcheck is not None and (
+        isinstance(bwcheck, bool) or int(bwcheck) != bwcheck or bwcheck < 1
+    ):
+        raise MethodIncompatibility(
+            f"rdbwselect: bwcheck must be a positive integer or None, got {bwcheck!r}."
+        )
+    if not (np.isfinite(scaleregul) and scaleregul >= 0):
+        raise MethodIncompatibility(
+            f"rdbwselect: scaleregul must be finite and >= 0, got {scaleregul!r}."
+        )
+    release = release_conventions(rdrobust_version)["release"]
 
     # --- Parse data ---
     Y = data[y].values.astype(float)
@@ -353,6 +405,12 @@ def rdbwselect(
             vce=vce,
             fuzzy=D,
             masspoints=masspoints,
+            nnmatch=int(nnmatch),
+            scaleregul=float(scaleregul),
+            bwcheck=None if bwcheck is None else int(bwcheck),
+            bwrestrict=bool(bwrestrict),
+            stdvars=bool(stdvars),
+            release=release,
         )
         return out["h_left"], out["h_right"], out["b_left"], out["b_right"]
 

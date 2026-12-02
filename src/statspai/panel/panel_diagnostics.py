@@ -107,6 +107,9 @@ def _bp_lm_test(
     the form of Baltagi and Li (1990) for incomplete panels, which is the
     textbook ``nT / (2 (T - 1))`` factor when every panel has ``T`` periods
     (Stata's ``xttest0``). Under H0, LM ~ chi2(1). [@baltagi1990lagrange]
+    ``pvalue`` is the two-sided chi2(1) one; ``pvalue_one_sided`` is the
+    chibar2(01) p-value ``xttest0`` prints, half of it when the estimated
+    variance of the unit effect is positive.
     """
     df = data[[id_col, time_col, y] + x].dropna()
 
@@ -149,6 +152,12 @@ def _bp_lm_test(
         "statistic": LM,
         "df": 1,
         "pvalue": pvalue,
+        # xttest0 prints this one: the variance cannot be negative, so the
+        # reference distribution is the 50:50 mixture chibar2(01), and the
+        # statistic is set to zero when the estimated variance is negative.
+        "pvalue_one_sided": (
+            float(0.5 * stats.chi2.sf(LM, 1)) if ratio > 0 and LM > 0 else 1.0
+        ),
         "recommendation": "RE" if pvalue < 0.05 else "Pooled OLS",
         "interpretation": (
             f"LM = {LM:.4f}, p = {pvalue:.4f}. "

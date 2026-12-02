@@ -48,10 +48,21 @@ def independent_columns(
     # diagonal that stays above the tolerance certifies full rank in one
     # LAPACK call; only a deficient design pays for the column-by-column
     # scan that says which column goes and why.
-    if n >= k and np.all(length[scan] > 0):
-        r = np.linalg.qr(X[:, scan] / length[scan], mode="r")
-        if np.abs(np.diag(r)).min() >= _TOL:
+    if n >= k:
+        unit = np.where(length > 0, length, 1.0)
+        r = np.linalg.qr(X[:, scan] / unit[scan], mode="r")
+        if np.all(length[scan] > 0) and np.abs(np.diag(r)).min() >= _TOL:
             return sorted(scan), []
+        # Deficient design. X = QR with orthonormal Q, so the columns of R
+        # have the lengths and angles of the columns of X: the scan below
+        # reaches the same verdicts on the k x k factor as on the n x k
+        # design, at k^3 instead of n k^2 (minutes on a wide design with
+        # many rows).
+        work = np.zeros((r.shape[0], k))
+        work[:, scan] = r
+        X = work
+        n = X.shape[0]
+        length = np.where(length > 0, np.sqrt(np.einsum("ij,ij->j", X, X)), 0.0)
     basis = np.empty((n, min(n, k)))
     m = 0
     kept: List[int] = []

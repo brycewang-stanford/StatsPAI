@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 import re
 from typing import Any, Dict, List, Tuple
 
@@ -115,12 +114,15 @@ def _parse_restriction(
                 f"hypotheses: b{m.group(1)} is out of range (1..{beta.size})."
             )
     try:
-        tree = ast.parse(text, mode="eval").body
-    except SyntaxError as exc:
-        raise MethodIncompatibility(
-            f"hypotheses: cannot parse {hypothesis!r}."
-        ) from exc
-    value, grad = _evaluate(tree, beta, lookup, hypothesis)
+        value, grad = _evaluate(text.replace("^", "**"), beta, lookup, hypothesis)
+    except MethodIncompatibility as exc:
+        if "is not a valid expression" in str(exc) or (
+            "it is not an arithmetic expression" in str(exc)
+        ):
+            raise MethodIncompatibility(
+                f"hypotheses: cannot parse {hypothesis!r}."
+            ) from exc
+        raise
     return float(value), np.asarray(grad, dtype=float).reshape(-1)
 
 

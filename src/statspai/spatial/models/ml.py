@@ -25,6 +25,7 @@ from scipy import (  # noqa: F401  (sp_stats reserved for future SE work)
 )
 from scipy.optimize import minimize_scalar
 
+from ...core._call_record import records_call
 from ...core.results import EconometricResults
 from ...exceptions import MethodIncompatibility
 from ..weights.core import W as _W
@@ -394,11 +395,81 @@ def _spatial_se_lambda(M: sparse.csr_matrix, lam: float) -> float:
     return float(1.0 / np.sqrt(max(I_lam, 1e-10)))
 
 
+def _check_ml_vce(vce: Any, fn: str) -> str:
+    """``"eim"`` or ``"oim"`` (any case); anything else is refused."""
+    if isinstance(vce, str) and vce.lower() in ("eim", "oim"):
+        return vce.lower()
+    raise MethodIncompatibility(
+        f"{fn}: vce must be 'eim' or 'oim'; got {vce!r}.",
+        recovery_hint="vce='eim' is the expected-information variance (R "
+        "spatialreg); vce='oim' the observed-information one (Stata "
+        "spregress, ml).",
+        diagnostics={"vce": repr(vce)},
+    )
+
+
+def _trace_G2(M: sparse.csr_matrix, par: float) -> float:
+    """``tr(G G)`` for ``G = W (I - par W)^{-1}``: exact for small ``n``,
+    a 30-probe Hutchinson estimate (fixed seed) above that."""
+    n = M.shape[0]
+    if n <= _EXACT_LOGDET_MAX_N:
+        W_dense = M.toarray()
+        G = W_dense @ np.linalg.inv(np.eye(n) - par * W_dense)
+        return float(np.sum(G * G.T))
+    from scipy.sparse.linalg import splu
+
+    lu = splu((sparse.eye(n) - par * M).tocsc())
+    U = np.random.default_rng(0).choice([-1.0, 1.0], size=(30, n))
+    tot = 0.0
+    for v in U:
+        Gv = M @ lu.solve(v)
+        tot += float(v @ (M @ lu.solve(Gv)))
+    return tot / U.shape[0]
+
+
+def _oim_vcov(
+    M: sparse.csr_matrix,
+    X_eff: np.ndarray,
+    cross: np.ndarray,
+    d: np.ndarray,
+    e: np.ndarray,
+    par: float,
+    sigma2: float,
+) -> np.ndarray:
+    """Inverse of the negative Hessian of the unconcentrated log-likelihood
+    in ``(beta, spatial parameter, sigma2)``, at the maximum.
+
+    Both models have the residual ``e`` linear in ``beta`` and in the
+    spatial parameter, with ``de/dbeta = -X_eff`` and ``de/dpar = -d``:
+
+    * SAR: ``X_eff = X``, ``d = W y``, and ``d2e/dbeta dpar = 0``;
+    * SEM: ``X_eff = (I - lambda W) X``, ``d = W (y - X beta)``, and
+      ``d2e/dbeta dlambda = W X``.
+
+    ``cross`` is ``-d2l/dbeta dpar * sigma2``: ``X'Wy`` for SAR and
+    ``X_eff'd + (W X)'e`` for SEM. With ``G = W (I - par W)^{-1}``::
+
+        -H_bb = X_eff'X_eff / s2          -H_bp = cross / s2
+        -H_pp = tr(G G) + d'd / s2        -H_ps = d'e / s2^2
+        -H_ss = n / (2 s2^2)              -H_bs = X_eff'e / s2^2
+    """
+    n, k = X_eff.shape
+    H = np.zeros((k + 2, k + 2))
+    H[:k, :k] = X_eff.T @ X_eff / sigma2
+    H[:k, k] = H[k, :k] = cross / sigma2
+    H[k, k] = _trace_G2(M, par) + float(d @ d) / sigma2
+    H[:k, k + 1] = H[k + 1, :k] = X_eff.T @ e / sigma2**2
+    H[k, k + 1] = H[k + 1, k] = float(d @ e) / sigma2**2
+    H[k + 1, k + 1] = n / (2.0 * sigma2**2)
+    return np.asarray(np.linalg.inv(H))
+
+
 # ====================================================================== #
 #  SAR
 # ====================================================================== #
 
 
+@records_call("sar")
 def sar(
     W: ArrayOrW,
     data: pd.DataFrame,
@@ -406,6 +477,7 @@ def sar(
     row_normalize: bool = True,
     alpha: float = 0.05,
     weights: Optional[Any] = None,
+    vce: str = "eim",
 ) -> EconometricResults:
     """Spatial Autoregressive (Lag) Model: ``Y = ρWY + Xβ + ε``.
 
@@ -425,6 +497,16 @@ def sar(
         than ignored: the likelihood is a joint one over all areas linked
         by ``W``, not a sum over independently sampled units, so sampling
         weights do not define a weighted version of it.
+    vce : {"eim", "oim"}, default "eim"
+        Variance of the maximum-likelihood estimates. ``"eim"`` inverts the
+        expected information matrix at the estimates (the asymptotic
+        variance R ``spatialreg`` reports). ``"oim"`` inverts the observed
+        information, the negative Hessian of the log-likelihood in
+        ``(beta, rho, sigma2)``; this is Stata ``spregress, ml``'s default
+        ``vce(oim)``. The two are asymptotically equivalent and the point
+        estimates are the same; in finite samples the standard errors
+        differ, mostly on the spatial parameter (159 Georgia counties:
+        ``rho`` 0.1005 against 0.0958).
 
     Examples
     --------
@@ -461,6 +543,7 @@ def sar(
             "covariate.",
             diagnostics={"weights": repr(weights)[:80]},
         )
+    vce = _check_ml_vce(vce, "sar")
     y, X, dep_var, indep = _parse_formula(formula, data)
     n, k = X.shape
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
@@ -488,7 +571,14 @@ def sar(
     e = y_star - X @ beta
     sigma2 = float(e @ e) / n
 
-    se_beta, se_rho, vcov = _sar_information_ses(M, X, beta, rho_hat, sigma2)
+    vcov: Optional[np.ndarray]
+    if vce == "oim":
+        V_full = _oim_vcov(M, X, X.T @ Wy, Wy, e, rho_hat, sigma2)
+        vcov = V_full[: k + 1, : k + 1]
+        se_all = np.sqrt(np.diag(vcov))
+        se_beta, se_rho = se_all[:k], float(se_all[k])
+    else:
+        se_beta, se_rho, vcov = _sar_information_ses(M, X, beta, rho_hat, sigma2)
 
     var_names = ["const"] + list(indep) + ["rho"]
     params_vec = np.append(beta, rho_hat)
@@ -521,12 +611,14 @@ def sar(
 # ====================================================================== #
 
 
+@records_call("sem")
 def sem(
     W: ArrayOrW,
     data: pd.DataFrame,
     formula: str,
     row_normalize: bool = True,
     alpha: float = 0.05,
+    vce: str = "eim",
 ) -> EconometricResults:
     """Spatial Error Model: ``Y = Xβ + u, u = λWu + ε``.
 
@@ -541,6 +633,16 @@ def sem(
     row_normalize : bool, default True
         Divide each row of ``W`` by its sum before fitting (rows that sum
         to zero are left as they are).
+    vce : {"eim", "oim"}, default "eim"
+        Variance of the maximum-likelihood estimates. ``"eim"`` inverts the
+        expected information matrix at the estimates (the asymptotic
+        variance R ``spatialreg`` reports). ``"oim"`` inverts the observed
+        information, the negative Hessian of the log-likelihood in
+        ``(beta, lambda, sigma2)``; this is Stata ``spregress, ml``'s default
+        ``vce(oim)``. The two are asymptotically equivalent and the point
+        estimates are the same; in finite samples the standard errors
+        differ, mostly on the spatial parameter (159 Georgia counties:
+        ``lambda`` 0.1405 against 0.1442).
 
     Examples
     --------
@@ -563,6 +665,7 @@ def sem(
     ----------
     anselin1988spatial
     """
+    vce = _check_ml_vce(vce, "sem")
     y, X, dep_var, indep = _parse_formula(formula, data)
     n, k = X.shape
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
@@ -592,8 +695,17 @@ def sem(
     e = y_star - X_star @ beta
     sigma2 = float(e @ e) / n
 
-    se_beta = np.sqrt(np.diag(sigma2 * XtX_inv))
-    se_lam = _spatial_se_lambda(M, lam_hat)
+    vcov: Optional[np.ndarray] = None
+    if vce == "oim":
+        Mu = M @ (y - X @ beta)
+        cross = X_star.T @ Mu + (M @ X).T @ e
+        V_full = _oim_vcov(M, X_star, cross, Mu, e, lam_hat, sigma2)
+        vcov = V_full[: k + 1, : k + 1]
+        se_all = np.sqrt(np.diag(vcov))
+        se_beta, se_lam = se_all[:k], float(se_all[k])
+    else:
+        se_beta = np.sqrt(np.diag(sigma2 * XtX_inv))
+        se_lam = _spatial_se_lambda(M, lam_hat)
 
     var_names = ["const"] + list(indep) + ["lambda"]
     params_vec = np.append(beta, lam_hat)
@@ -603,7 +715,7 @@ def sem(
     fitted = y - e  # placeholder (matches legacy convention)
     log_lik = _full_loglik(n, sigma2, _logdet(M, lam_hat, eigvals))
 
-    return _make_results(
+    res = _make_results(
         alpha=alpha,
         model_type="sem",
         spatial_param_name="lambda",
@@ -619,6 +731,8 @@ def sem(
         log_lik=log_lik,
         _w_sparse=M,
     )
+    _attach_vcov(res, vcov, var_names)
+    return res
 
 
 # ====================================================================== #

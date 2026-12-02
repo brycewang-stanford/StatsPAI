@@ -23,12 +23,12 @@ covariance matrix.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Tuple
+from typing import Any, Callable, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 
-from ..exceptions import DataInsufficient
+from ..exceptions import ConvergenceWarning, DataInsufficient
 
 
 def require_two_clusters(clusters: Any, function: str) -> int:
@@ -241,13 +241,119 @@ def complex_step_scores(
     return np.column_stack(columns)
 
 
+def _hessian_steps(
+    scores: np.ndarray, theta: np.ndarray, rel_step: float, delta: float
+) -> np.ndarray:
+    """Finite-difference steps that follow the scale of each parameter.
+
+    ``h_j = delta / rms_i(s_ij)``: by the information equality the mean
+    squared score is the per-observation curvature, so ``h_j`` moves every
+    parameter by the same amount in units of its own curvature and the
+    step rescales with the parameter (a regressor in other units, an
+    outcome in dollars rather than thousands). A step tied to
+    ``max(1, |theta_j|)`` does not: the coefficient of ``age**2`` is
+    ~1e-3 while its regressor is ~4e3, so a step of 1e-5 moved the index
+    by 0.04 and ``sp.ivprobit`` reported standard errors up to 28% off.
+
+    Where the scores carry no scale (all zero, non-finite) the old rule
+    ``rel_step * max(1, |theta_j|)`` is used, and no step exceeds
+    ``0.1 * max(1, |theta_j|)``.
+    """
+    mag = np.maximum(1.0, np.abs(theta))
+    with np.errstate(all="ignore"):
+        rms = np.sqrt(np.mean(np.abs(scores) ** 2, axis=0))
+        natural = delta / rms
+    usable = np.isfinite(natural) & (rms > 0)
+    h = np.where(usable, natural, rel_step * mag)
+    return np.asarray(np.minimum(h, 0.1 * mag), dtype=float)
+
+
+def _score_difference_column(
+    obs_loglik: ObsLoglik, theta: np.ndarray, j: int, h: float
+) -> np.ndarray:
+    """Central difference of the complex-step total score along parameter j."""
+    tp, tm = theta.copy(), theta.copy()
+    tp[j] += h
+    tm[j] -= h
+    return np.asarray(
+        (
+            complex_step_scores(obs_loglik, tp).sum(axis=0)
+            - complex_step_scores(obs_loglik, tm).sum(axis=0)
+        )
+        / (tp[j] - tm[j])
+    )
+
+
+def _score_difference(
+    obs_loglik: ObsLoglik, theta: np.ndarray, h: np.ndarray
+) -> np.ndarray:
+    """Central difference of the complex-step total score, column by column."""
+    k = theta.size
+    D = np.empty((k, k))
+    for j in range(k):
+        D[:, j] = _score_difference_column(obs_loglik, theta, j, float(h[j]))
+    return D
+
+
+def _extrapolated_score_difference(
+    obs_loglik: ObsLoglik, theta: np.ndarray, h: np.ndarray
+) -> np.ndarray:
+    """Richardson extrapolation of the score difference from ``h`` and ``2h``.
+
+    The two differences of a column must agree to 1e-3 of the curvature
+    scale; where they do not, the step is too long for that parameter and
+    is cut by 10 (at most six times). That is the case of a coefficient
+    that has run off under separation: its scores are ~0, the step that
+    follows from them is huge, and extrapolating across it returned a
+    curvature of the wrong sign (a NaN standard error where the direction
+    is merely flat).
+    """
+    k = theta.size
+    h = np.asarray(h, dtype=float).copy()
+    D1 = _score_difference(obs_loglik, theta, h)
+    D2 = _score_difference(obs_loglik, theta, 2.0 * h)
+    for j in range(k):
+        for _ in range(6):
+            with np.errstate(all="ignore"):
+                scale = np.sqrt(np.abs(np.diag(D1)) * abs(D1[j, j]))
+                gap = np.abs(D2[:, j] - D1[:, j])
+                ok = bool(np.all(gap[scale > 0] <= 1e-3 * scale[scale > 0]))
+            if ok and np.all(np.isfinite(D2[:, j])):
+                break
+            h[j] /= 10.0
+            D1[:, j] = _score_difference_column(obs_loglik, theta, j, h[j])
+            D2[:, j] = _score_difference_column(obs_loglik, theta, j, 2.0 * h[j])
+    return np.asarray((4.0 * D1 - D2) / 3.0)
+
+
 def ml_scores_hessian(
-    obs_loglik: ObsLoglik, theta: np.ndarray, rel_step: float = 1e-5
+    obs_loglik: ObsLoglik,
+    theta: np.ndarray,
+    rel_step: float = 1e-5,
+    *,
+    extrapolate: bool = True,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Per-observation scores and the Hessian of the total log-likelihood.
 
-    The Hessian is the central difference of the complex-step total score
-    with step ``rel_step * max(1, |theta_j|)``, symmetrised.
+    The Hessian is the central difference of the complex-step total score,
+    symmetrised. The step of parameter ``j`` is set from the size of its
+    own scores (:func:`_hessian_steps`), so the result does not depend on
+    the units of the regressors or of the outcome.
+
+    Parameters
+    ----------
+    obs_loglik : callable
+        Complex-safe per-observation log-likelihood.
+    theta : np.ndarray
+        Point of evaluation.
+    rel_step : float, default 1e-5
+        Step of a parameter whose scores are all zero or non-finite,
+        relative to ``max(1, |theta_j|)``.
+    extrapolate : bool, default True
+        Richardson-extrapolate the difference from steps ``h`` and ``2h``
+        (error of order ``h**4``, about 1e-12 relative per entry). ``False``
+        takes one difference at a smaller step (about 1e-10), at half the
+        cost; :func:`ml_newton_polish` uses it for the intermediate steps.
 
     Returns
     -------
@@ -258,17 +364,12 @@ def ml_scores_hessian(
     """
     theta = np.asarray(theta, dtype=float)
     scores = complex_step_scores(obs_loglik, theta)
-    k = theta.size
-    H = np.empty((k, k))
-    for j in range(k):
-        step = rel_step * max(1.0, abs(float(theta[j])))
-        tp, tm = theta.copy(), theta.copy()
-        tp[j] += step
-        tm[j] -= step
-        H[:, j] = (
-            complex_step_scores(obs_loglik, tp).sum(axis=0)
-            - complex_step_scores(obs_loglik, tm).sum(axis=0)
-        ) / (2.0 * step)
+    if extrapolate:
+        h = _hessian_steps(scores, theta, rel_step, 2e-4)
+        H = _extrapolated_score_difference(obs_loglik, theta, h)
+    else:
+        h = _hessian_steps(scores, theta, rel_step, 1e-5)
+        H = _score_difference(obs_loglik, theta, h)
     return scores, 0.5 * (H + H.T)
 
 
@@ -277,6 +378,8 @@ def ml_newton_polish(
     theta: np.ndarray,
     maxiter: int = 50,
     tol: float = 1e-10,
+    *,
+    extrapolate: bool = True,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, int]:
     """Newton-Raphson from a nearby start to the maximum of ``sum(obs_loglik)``.
 
@@ -286,6 +389,11 @@ def ml_newton_polish(
     until the log-likelihood does not decrease, and iteration stops when the
     largest step is below ``tol * (1 + max|theta|)``. If no improving step
     exists the input is returned unchanged.
+
+    The Newton steps use the single-difference Hessian; the one returned
+    is Richardson-extrapolated (see :func:`ml_scores_hessian`) unless
+    ``extrapolate=False``, for a caller that polishes again and only needs
+    the point.
 
     Returns
     -------
@@ -300,7 +408,7 @@ def ml_newton_polish(
             value = float(np.sum(np.real(obs_loglik(t))))
         return value if np.isfinite(value) else -np.inf
 
-    scores, H = ml_scores_hessian(obs_loglik, theta)
+    scores, H = ml_scores_hessian(obs_loglik, theta, extrapolate=False)
     ll = total(theta)
     steps = 0
     for _ in range(maxiter):
@@ -319,10 +427,12 @@ def ml_newton_polish(
         else:
             break
         theta, ll = candidate, ll_new
-        scores, H = ml_scores_hessian(obs_loglik, theta)
+        scores, H = ml_scores_hessian(obs_loglik, theta, extrapolate=False)
         steps += 1
         if np.max(np.abs(step)) < tol * (1.0 + np.max(np.abs(theta))):
             break
+    if extrapolate:
+        scores, H = ml_scores_hessian(obs_loglik, theta)
     return theta, scores, H, steps
 
 
@@ -366,3 +476,179 @@ def se_from_vcov(V: np.ndarray) -> np.ndarray:
     d = np.diag(np.asarray(V, dtype=float))
     with np.errstate(invalid="ignore"):
         return np.where(d >= 0, np.sqrt(np.maximum(d, 0.0)), np.nan)
+
+
+# ---------------------------------------------------------------------------
+# Fitting a location-scale likelihood in standardised units
+# ---------------------------------------------------------------------------
+#
+# ``y = x'b + sigma * e`` models (tobit, truncreg, intreg, xttobit, ...) are
+# equivariant: with ``y* = y / s`` and ``X* = X M`` the parameters map as
+# ``b = s M b*`` and ``ln sigma = ln sigma* + ln s``.  The optimisers are not:
+# with medical spending in dollars BFGS started at a gradient of 1e10 and
+# stopped far from the maximum (``sp.truncreg`` returned a coefficient of
+# -7384 where the maximum is at 28484, ``sp.xttobit`` coefficients of 1e9).
+# The estimators below fit in standardised units and map the estimates and
+# their covariance back with the exact linear map held here.
+
+
+def outcome_scale(values: Any) -> float:
+    """Standard deviation of the finite entries of ``values``; 1 if degenerate."""
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    s = float(np.std(v)) if v.size else 1.0
+    return s if np.isfinite(s) and s > 0 else 1.0
+
+
+class LocationScaleStandardiser:
+    """Exact map between a location-scale model and its standardised fit.
+
+    Parameters
+    ----------
+    X : np.ndarray of shape (n, k)
+        Design matrix of the mean.
+    y_scale : float
+        The outcome (and every censoring or truncation limit) is divided by
+        this before fitting.
+    intercept : int, optional
+        Column of ``X`` that is the constant. When given, the other columns
+        are centred and scaled to unit standard deviation; without it they
+        are scaled by their root mean square.
+    n_log_scale : int, default 1
+        Number of log standard deviations that follow the ``k`` mean
+        coefficients in the parameter vector (2 for a random-effects model
+        with ``ln sigma_u`` and ``ln sigma_e``).
+
+    Attributes
+    ----------
+    X : np.ndarray
+        The standardised design ``X_original @ M``.
+    A, c : np.ndarray
+        ``theta = A @ theta_std + c`` for the full parameter vector.
+    """
+
+    def __init__(
+        self,
+        X: np.ndarray,
+        y_scale: float,
+        intercept: Optional[int] = None,
+        n_log_scale: int = 1,
+    ) -> None:
+        X = np.asarray(X, dtype=float)
+        k = X.shape[1]
+        M = np.eye(k)
+        for j in range(k):
+            if j == intercept:
+                continue
+            col = X[:, j]
+            if intercept is not None:
+                centre = float(np.mean(col))
+                spread = float(np.std(col))
+            else:
+                centre = 0.0
+                spread = float(np.sqrt(np.mean(col * col)))
+            if not (np.isfinite(spread) and spread > 0 and np.isfinite(centre)):
+                continue
+            M[j, j] = 1.0 / spread
+            if intercept is not None:
+                M[intercept, j] = -centre / spread
+        self.y_scale = float(y_scale)
+        self.k = k
+        self.X = X @ M
+        size = k + int(n_log_scale)
+        self.A = np.eye(size)
+        self.A[:k, :k] = self.y_scale * M
+        self.c = np.zeros(size)
+        self.c[k:] = np.log(self.y_scale)
+
+    def to_original(self, theta_std: np.ndarray) -> np.ndarray:
+        """Parameters on the scale of the data."""
+        return np.asarray(self.A @ np.asarray(theta_std, dtype=float) + self.c)
+
+    def to_standard(self, theta: np.ndarray) -> np.ndarray:
+        """Standardised parameters of a vector on the scale of the data."""
+        return np.asarray(
+            np.linalg.solve(self.A, np.asarray(theta, dtype=float) - self.c)
+        )
+
+    def vcov(self, V_std: np.ndarray) -> np.ndarray:
+        """Covariance on the scale of the data (exact: the map is linear)."""
+        return np.asarray(self.A @ np.asarray(V_std, dtype=float) @ self.A.T)
+
+    def loglik(self, loglik_std: float, density_weight: float) -> float:
+        """Log-likelihood of the data as given.
+
+        ``density_weight`` is the (weighted) number of observations that
+        enter through a density of ``y`` rather than a probability: each
+        one shifts the log-likelihood by ``-ln(y_scale)``.
+        """
+        return float(loglik_std - density_weight * np.log(self.y_scale))
+
+
+def warn_not_converged(function: str, grad_norm: float, stacklevel: int = 3) -> None:
+    """Say plainly that the returned numbers are not a maximum."""
+    import warnings
+
+    warnings.warn(
+        f"{function}: the optimiser did not converge (largest score "
+        f"{grad_norm:.3g} in standardised units). The reported coefficients "
+        "are NOT maximum likelihood estimates and the standard errors are "
+        "not valid; model_info['converged'] is False. Check for collinear "
+        "or near-constant regressors and for limits that leave almost no "
+        "variation in the outcome, or simplify the model.",
+        ConvergenceWarning,
+        stacklevel=stacklevel,
+    )
+
+
+def ml_fit(
+    obs_loglik: ObsLoglik,
+    start: np.ndarray,
+    maxiter: int = 1000,
+    gtol: float = 1e-8,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, bool, float, int]:
+    """BFGS on complex-step scores, then Newton to the maximum.
+
+    Meant for a likelihood written in standardised units (see
+    :class:`LocationScaleStandardiser`), where the convergence rule is
+    meaningful: Stata's ``g'(-H)^{-1}g < 1e-5`` at a negative definite
+    Hessian, or a largest score below 1e-6.
+
+    Returns
+    -------
+    (theta, scores, H, converged, grad_norm, n_iter)
+        ``grad_norm`` is the largest absolute total score and ``n_iter``
+        the number of quasi-Newton iterations before the Newton steps.
+    """
+    from scipy import optimize
+
+    def fun(t: np.ndarray) -> float:
+        with np.errstate(all="ignore"):
+            v = float(np.sum(np.real(obs_loglik(t))))
+        return -v if np.isfinite(v) else 1e300
+
+    def jac(t: np.ndarray) -> np.ndarray:
+        with np.errstate(all="ignore"):
+            g = -complex_step_scores(obs_loglik, t).sum(axis=0)
+        return np.asarray(np.where(np.isfinite(g), g, 0.0))
+
+    res = optimize.minimize(
+        fun,
+        np.asarray(start, dtype=float),
+        jac=jac,
+        method="BFGS",
+        options={"maxiter": maxiter, "gtol": gtol},
+    )
+    theta, scores, H, _ = ml_newton_polish(obs_loglik, np.asarray(res.x, dtype=float))
+    total = scores.sum(axis=0)
+    grad_norm = float(np.max(np.abs(total))) if np.all(np.isfinite(total)) else np.inf
+    try:
+        concave = bool(np.all(np.linalg.eigvalsh(-H) > 0))
+    except np.linalg.LinAlgError:
+        concave = False
+    converged = bool(
+        np.isfinite(grad_norm)
+        and concave
+        and (grad_norm < 1e-6 or newton_converged(scores, H))
+    )
+    return theta, scores, H, converged, grad_norm, int(getattr(res, "nit", 0) or 0)

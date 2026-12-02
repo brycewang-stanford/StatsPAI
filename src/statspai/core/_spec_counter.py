@@ -188,7 +188,7 @@ def is_resample(data: Any) -> bool:
     """
     try:
         return isinstance(data, pd.DataFrame) and not data.index.is_unique
-    except Exception:
+    except (TypeError, ValueError, AttributeError):
         return False
 
 

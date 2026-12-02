@@ -38,6 +38,7 @@ from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._fd_periods import fd_clock as _fd_clock
 from ._xtivreg_extras import fd_pairs as _fd_pairs
 from ._xtivreg_extras import first_stage as _first_stage
 from ._xtivreg_extras import model_test as _model_test
@@ -261,8 +262,10 @@ def xtivreg(
     time : str, optional
         Time variable; required with ``method='fd'``. A difference is taken
         between consecutive periods of a panel, the periods being the
-        distinct values of ``time`` in the sample (Stata's ``D.`` on an
-        ``xtset`` panel); observations on either side of a gap form no
+        distinct values of ``time`` in ``data`` as passed in (Stata's ``D.``
+        on an ``xtset`` panel; with an ``sp.xtset`` declaration of ``time``
+        on ``data`` its ``delta`` is the step). Observations on either side
+        of a gap, a period dropped for a missing value included, form no
         difference.
     small : bool, default False
         Stata's ``small``: t statistics with the residual degrees of
@@ -416,7 +419,13 @@ def xtivreg(
     if m == "fd":
         extra.append(time)
     cols = list(dict.fromkeys([y, id] + xs + en + iv + extra))
-    df = data.loc[data[cols].notna().all(axis=1)]
+    complete = data[cols].notna().all(axis=1).to_numpy()
+    df = data.loc[complete]
+    # the first-difference clock is read before listwise deletion: a period
+    # the sample loses for every panel still separates its neighbours
+    fd_clock_values = None
+    if m == "fd" and time is not None:
+        fd_clock_values = _fd_clock(data, time, id).values[complete]
     codes, uniq = pd.factorize(df[id], sort=True)
     n = len(uniq)
     N = len(df)
@@ -537,7 +546,7 @@ def xtivreg(
             s1_df = lambda k: float(n - k)  # noqa: E731
             s1_n = n
     elif m == "fd":
-        cur, prv = _fd_pairs(codes, df[time], str(time))
+        cur, prv = _fd_pairs(codes, df[time], str(time), fd_clock_values)
         if cur.size == 0:
             raise DataInsufficient(
                 "xtivreg: method='fd' found no two consecutive periods of a "

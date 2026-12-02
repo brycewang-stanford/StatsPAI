@@ -318,5 +318,11 @@ def test_stata_dfuller_drift_and_dfgls_are_not_run_as_something_else():
     shown = sp.from_stata("dfuller y, regress")
     assert shown["ignored_display_options"] == ["regress"]
     assert shown["untranslated_options"] == []
+    # dfgls with maxlag() is the common-sample DF-GLS (statistics to 1e-9
+    # of Stata in tests/test_book_poe.py); without it the lag choice of
+    # dfgls is not reproduced, so the command is refused
     out = sp.from_stata("dfgls y, maxlag(4)")
-    assert out["ok"] is False and "unitroot" in out["statspai_functions"]
+    assert out["ok"] is True
+    assert out["arguments"]["common_sample"] is True
+    assert out["arguments"]["max_lags"] == 4
+    assert sp.from_stata("dfgls y")["ok"] is False

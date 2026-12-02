@@ -1174,6 +1174,7 @@ class EconometricResults:
             "AIC": "aic",
             "BIC": "bic",
             "Log-Likelihood": "log_likelihood",
+            "Root MSE": "rmse",
         }
         for src, dst in key_map.items():
             if src in self.diagnostics and dst not in g:
@@ -1657,6 +1658,15 @@ class EconometricResults:
         >>> list(r.index)
         [0, 1, 3, 4]
         """
+        if isinstance(as_series, str):
+            raise MethodIncompatibility(
+                f"residuals({as_series!r}): this result has response "
+                "residuals only; the argument is as_series (True / False).",
+                recovery_hint=(
+                    "Pearson, deviance, Anscombe and working residuals are "
+                    "sp.glm(...).residuals(type=...)."
+                ),
+            )
         values = self.data_info.get("residuals")
         if not as_series:
             return values

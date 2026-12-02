@@ -2,8 +2,9 @@
 that the other handler modules do not cover.
 
 Tests on a variance and z tests (``sdtest``, ``ztest`` and their immediate
-forms), the endogenous-treatment model ``etregress``, the unit-root tests ``pperron`` and ``kpss``, and the
-univariate time-series models ``arima`` and ``arch``.
+forms), the endogenous-treatment model ``etregress``, the unit-root tests
+``pperron``, ``dfgls`` and ``kpss``, and the univariate time-series models
+``arima`` and ``arch``.
 
 Where Stata's default differs from the sp function's, Stata's is written
 out: ``arima`` always has a constant and reports OPG standard errors,
@@ -372,6 +373,48 @@ def _h_pperron(cmd: StataCommand) -> Dict[str, Any]:
     return _emit("unitroot", args, f"sp.unitroot(df, {_kw(args)})", semantics=semantics)
 
 
+def _h_dfgls(cmd: StataCommand) -> Dict[str, Any]:
+    """``dfgls y, maxlag(#) [notrend]`` ->
+    ``sp.unitroot(df, 'y', test='dfgls', lags=#, max_lags=#, common_sample=True)``.
+
+    ``dfgls`` prints the statistic of every lag order ``1 .. maxlag``, each
+    estimated on the sample of the largest. The call returns the one at
+    ``maxlag`` and carries the others in ``result.lag_table``.
+    """
+    if len(cmd.varlist) != 1:
+        return _bad(cmd, "takes one variable")
+    raw = cmd.options.get("maxlag")
+    value = _number(raw) if raw is not None else None
+    if value is None or value != int(value) or value < 1:
+        return _bad(
+            cmd,
+            "give maxlag(#): without it dfgls picks the largest lag from the "
+            "sample size by Schwert's rule, which one translated line cannot "
+            "see",
+        )
+    k = int(value)
+    args: Dict[str, Any] = {
+        "y": cmd.varlist[0],
+        "test": "dfgls",
+        "trend": "c" if "notrend" in cmd.options else "ct",
+        "lags": k,
+        "max_lags": k,
+        "common_sample": True,
+    }
+    semantics = [
+        _ROW_ORDER,
+        "dfgls prints the statistic at every lag order 1 .. maxlag, each on "
+        "the sample of the largest; the call returns the one at maxlag "
+        "(result.statistic) and result.lag_table holds every order (row 0, "
+        "no lagged difference, is not printed by dfgls). For another row "
+        "as the headline pass lags=j with the same max_lags.",
+        "The statistics are Stata's. The critical values are sp.unitroot's "
+        "simulated response surface, not the ones dfgls prints, and the lag "
+        "order dfgls marks as optimal (Ng-Perron, SIC, MAIC) is not computed.",
+    ]
+    return _emit("unitroot", args, f"sp.unitroot(df, {_kw(args)})", semantics=semantics)
+
+
 def _h_kpss(cmd: StataCommand) -> Dict[str, Any]:
     """``kpss y, maxlag(#) [notrend]`` -> ``sp.unitroot(df, 'y', test='kpss')``."""
     if len(cmd.varlist) != 1:
@@ -692,6 +735,7 @@ HANDLERS: Dict[str, Callable[..., Dict[str, Any]]] = {
     "ci": _h_ci,
     "etregress": _h_etregress,
     "pperron": _h_pperron,
+    "dfgls": _h_dfgls,
     "kpss": _h_kpss,
     "arima": _h_arima,
     "arch": _h_arch,

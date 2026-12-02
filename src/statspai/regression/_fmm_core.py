@@ -330,6 +330,17 @@ def em(
 # ---------------------------------------------------------------------------
 
 
+def _unit_diagonal_scale(A: np.ndarray) -> np.ndarray:
+    """``d`` with ``diag(d) A diag(d)`` of unit diagonal; 1 where the
+    diagonal of ``A`` is not positive (the matrix is then not positive
+    definite and the caller's eigenvalue test says so)."""
+    diag = np.diag(A)
+    d = np.ones(diag.size)
+    ok = np.isfinite(diag) & (diag > 0)
+    d[ok] = 1.0 / np.sqrt(diag[ok])
+    return d
+
+
 def newton(
     model: MixtureModel, theta: np.ndarray, max_iter: int, tol: float
 ) -> Tuple[np.ndarray, float, np.ndarray, int, Dict[str, Any]]:
@@ -352,10 +363,30 @@ def newton(
     for it in range(1, max_iter + 1):
         g = model.total_score(theta)
         H = model.hessian(theta)
+        # Whether the information matrix is positive definite must not
+        # depend on the units of the regressors. With an age-squared
+        # column in the thousands next to a constant its eigenvalues
+        # spread over more than twelve decades: a positive definite
+        # matrix failed the relative test, and the floor below then
+        # removed the directions the constant and age move in. The
+        # iteration crept (200 steps without reaching Stata's nrtolerance)
+        # where a plain Newton step converges in a handful. A matrix that
+        # fails the test is therefore tested again scaled to a unit
+        # diagonal; only one that fails both is treated as indefinite.
         A = -H
         evals, evecs = np.linalg.eigh(A)
         pd_ = bool(evals.min() > 1e-12 * max(1.0, float(np.abs(evals).max())))
-        if pd_:
+        rescued = False
+        if not pd_:
+            d = _unit_diagonal_scale(A)
+            As = A * np.outer(d, d)
+            ev_s = np.linalg.eigvalsh(As)
+            rescued = pd_ = bool(
+                ev_s.min() > 1e-12 * max(1.0, float(np.abs(ev_s).max()))
+            )
+        if rescued:
+            step = d * np.linalg.solve(As, d * g)
+        elif pd_:
             step = np.linalg.solve(A, g)
         else:
             lam = np.maximum(np.abs(evals), 1e-6 * max(1.0, float(np.abs(evals).max())))
@@ -453,7 +484,52 @@ def bfgs(
         res = minimize(
             f, theta, jac=g, method="BFGS", options={"maxiter": max_iter, "gtol": 1e-9}
         )
-    return np.asarray(res.x, dtype=float), model.loglik(res.x)
+    x = np.asarray(res.x, dtype=float)
+
+    # BFGS starts from the identity as its inverse Hessian. With regressors
+    # on very different scales (a constant next to an age squared) its
+    # first line searches fail and it returns the EM point with a large
+    # gradient: every start then reports a log-likelihood short of its own
+    # maximum, and "only one start reached the best value" is a false
+    # alarm. When the score is not small in its own units, search again
+    # from there in parameters scaled by the outer product of the scores.
+    with np.errstate(all="ignore"):
+        d = _score_scale(model, x)
+        left = float(np.max(np.abs(model.total_score(x)) * d)) if d is not None else 0.0
+    if d is None or not np.isfinite(left) or left <= 1e-5:
+        return x, model.loglik(x)
+
+    def f_scaled(u: np.ndarray) -> float:
+        return f(x + d * u)
+
+    def g_scaled(u: np.ndarray) -> np.ndarray:
+        out: np.ndarray = d * g(x + d * u)
+        return out
+
+    with np.errstate(all="ignore"):
+        res = minimize(
+            f_scaled,
+            np.zeros(x.size),
+            jac=g_scaled,
+            method="BFGS",
+            options={"maxiter": max_iter, "gtol": 1e-9},
+        )
+    x2 = x + d * np.asarray(res.x, dtype=float)
+    ll, ll2 = model.loglik(x), model.loglik(x2)
+    if np.isfinite(ll2) and ll2 >= ll:
+        return x2, ll2
+    return x, ll
+
+
+def _score_scale(model: MixtureModel, theta: np.ndarray) -> Optional[np.ndarray]:
+    """``1 / sqrt(sum_i w_i s_ij^2)``: the scale of each parameter implied by
+    the outer product of the scores, or ``None`` where it is not defined."""
+    S = model.scores(theta)
+    info = np.einsum("i,ij,ij->j", model.w, S, S)
+    if not np.all(np.isfinite(info)) or not np.all(info > 0):
+        return None
+    out: np.ndarray = 1.0 / np.sqrt(info)
+    return out
 
 
 def require_converged(nr: float, function: str = "fmm") -> None:

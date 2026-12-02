@@ -103,6 +103,10 @@ class ARIMAResult(ResultProtocolMixin):
     #: ``'root_moduli'``: smallest root modulus per lag polynomial;
     #: ``'near_unit_root'`` (fixed orders): whether one is below 1.05
     model_info: Dict[str, Any] = field(default_factory=dict)
+    #: covariance matrix of ``params`` (labelled by parameter name), of the
+    #: kind ``vce`` names; its diagonal is ``se ** 2``. Read by
+    #: ``sp.lincom`` / ``sp.nlcom`` / ``sp.test``.
+    vcov: Optional[pd.DataFrame] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """JSON-safe dict of the public fields.
@@ -1210,9 +1214,11 @@ def arima(
             converged: bool,
             bse: Optional[np.ndarray] = None,
             probe: Any = None,
+            cov: Optional[np.ndarray] = None,
         ) -> None:
             self.res = res  # statsmodels results in levels (forecasts)
             self.bse = bse  # standard errors, when not those of ``res``
+            self.cov = cov  # their covariance matrix, likewise
             # object carrying ``arroots`` / ``maroots`` of the estimates
             self.probe = probe if probe is not None else res
             self.llf = float(llf)
@@ -1589,6 +1595,7 @@ def arima(
             if unit == 1.0:
                 res_full = full.smooth(theta, cov_type=_cov_type)
                 bse = None
+                cov = None
             else:
                 # the covariance is computed by numerical differentiation,
                 # which is only reliable on the rescaled series; its
@@ -1602,14 +1609,11 @@ def arima(
                     enforce_invertibility=True,
                 )
                 _exact_diffuse(full_s)
-                bse = (
-                    np.asarray(
-                        full_s.smooth(theta_s, cov_type=_cov_type).bse, dtype=float
-                    )
-                    * to_y
-                )
+                res_s = full_s.smooth(theta_s, cov_type=_cov_type)
+                bse = np.asarray(res_s.bse, dtype=float) * to_y
+                cov = np.asarray(res_s.cov_params(), dtype=float) * np.outer(to_y, to_y)
                 res_full = full.smooth(theta, cov_type="none")
-        return _Fit(res_full, llf, len(theta), n_eff, det, converged, bse, best)
+        return _Fit(res_full, llf, len(theta), n_eff, det, converged, bse, best, cov)
 
     constant: Optional[bool] = None
     candidates: Optional[pd.DataFrame] = None
@@ -1788,6 +1792,23 @@ def arima(
     else:  # pragma: no cover - defensive; SARIMAX always populates bse
         _se = pd.Series(np.full(len(_params), np.nan), index=_param_index)
 
+    # The covariance behind those standard errors (sp.lincom / sp.nlcom /
+    # sp.test read ``result.vcov``); kept only when its diagonal is theirs.
+    _vcov: Optional[pd.DataFrame] = None
+    try:
+        _cov = fit_.cov if fit_.bse is not None else res.cov_params()
+        if _cov is not None:
+            _cov = np.asarray(_cov, dtype=float)
+            if _cov.shape == (len(_params), len(_params)) and np.allclose(
+                np.sqrt(np.clip(np.diag(_cov), 0.0, None)),
+                _se.to_numpy(float),
+                rtol=1e-8,
+                atol=0.0,
+            ):
+                _vcov = pd.DataFrame(_cov, index=_param_index, columns=_param_index)
+    except (AttributeError, ValueError, np.linalg.LinAlgError):
+        _vcov = None
+
     # Lag polynomials near the unit circle. The automatic search never
     # returns such a model; a fixed order is fitted as asked and flagged.
     _season = int(seas_final[3]) if seas_final else 1
@@ -1860,6 +1881,7 @@ def arima(
         biasadj=bool(biasadj),
         model_info=_model_info,
     )
+    _result.vcov = _vcov
     if omitted_exog:
         # the layout exog= came in, for forecasts on new regressor values
         setattr(_result, "_exog_layout", exog_layout)

@@ -1041,9 +1041,9 @@ def teffects_before(
 def teffects_after(
     session: "StataSession", line: str, call: Dict[str, Any], data: pd.DataFrame
 ) -> None:
-    """``generate(stub)``: for each treated unit, the observation numbers of
-    its nearest controls as ``stub1``, ``stub2`` ... (ties beyond the
-    requested number are not listed)."""
+    """``generate(stub)``: for each matched unit, the observation numbers of
+    its matches as ``stub1``, ``stub2`` ..., nearest first; tied matches
+    are all listed, so there can be more columns than matches requested."""
     options = _teffects_options(line)
     stub = (options.get("generate") or "").strip()
     if not stub or session._steps is None:

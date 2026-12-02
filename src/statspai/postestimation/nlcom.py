@@ -6,14 +6,15 @@ expansion ``g(b) ~ g(beta) + G (b - beta)``: ``Var = G V G'`` with ``G`` the
 gradient at the estimates. Stata's ``nlcom`` and R's ``car::deltaMethod`` are
 the references.
 
-The expression is parsed into a syntax tree and evaluated node by node with
-its gradient (forward-mode differentiation); nothing is handed to ``eval``,
-and only arithmetic and a short list of functions are accepted.
+The expression is tokenised and evaluated with its gradient (forward-mode
+differentiation) by an operator-precedence loop; nothing is handed to
+``eval``, only arithmetic and a short list of functions are accepted, and
+the length or nesting of the expression is not bounded by the interpreter's
+recursion limit.
 """
 
 from __future__ import annotations
 
-import ast
 import re
 from typing import Any, Dict, List, Tuple
 
@@ -28,6 +29,10 @@ from .hypothesis import _params, _resolve_name
 __all__ = ["nlcom"]
 
 _B_OPEN = re.compile(r"(?<![A-Za-z0-9_])_b\[")
+#: ``[eq]_b[name]`` and ``[eq]name`` (Stata after sureg / reg3 / mlogit);
+#: the lookbehind keeps ``_b[a[1]]_b[...]``-style text out of it
+_EQ_B = re.compile(r"(?<![A-Za-z0-9_\]])\[([A-Za-z_][\w.]*)\]_b\[([^\[\]]+)\]")
+_EQ_NAME = re.compile(r"(?<![A-Za-z0-9_\]])\[([A-Za-z_][\w.]*)\]([A-Za-z_]\w*)")
 
 
 def _swap_b_references(expression: str, replace: Any) -> str:
@@ -79,74 +84,178 @@ def _functions() -> Dict[str, Any]:
     }
 
 
+_TOKEN = re.compile(
+    r"\s*(?:(?P<number>(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)"
+    r"|(?P<name>[A-Za-z_]\w*)"
+    r"|(?P<op>\*\*|[-+*/(),]))"
+)
+#: binding strength: + -, then * /, then a sign, then ** (right to left),
+#: as in Python and Stata (``-a**2`` is ``-(a**2)``, ``2**-1`` is 0.5)
+_PRECEDENCE = {"+": 1, "-": 1, "*": 2, "/": 2, "u+": 3, "u-": 3, "**": 4}
+
+
+class _NotAnExpression(Exception):
+    """The text is not an arithmetic expression (``nlcom`` words the error)."""
+
+
+def _tokens(text: str) -> List[Tuple[str, str]]:
+    out: List[Tuple[str, str]] = []
+    pos, end = 0, len(text.rstrip())
+    while pos < end:
+        found = _TOKEN.match(text, pos)
+        if found is None:
+            raise _NotAnExpression(
+                f"unexpected {text[pos:].lstrip()[:1]!r} at position {pos}"
+            )
+        kind = str(found.lastgroup)
+        token = found.group(kind)
+        if kind in ("number", "name") and out and out[-1][0] in ("number", "name"):
+            if found.start(kind) == pos:  # ``2x``, ``1.5.2``: no separator
+                raise _NotAnExpression(f"unexpected {token!r} at position {pos}")
+        out.append((kind, token))
+        pos = found.end()
+    return out
+
+
 def _evaluate(
-    node: ast.AST, beta: np.ndarray, lookup: Dict[str, int], expression: str
+    text: str, beta: np.ndarray, lookup: Dict[str, int], expression: str
 ) -> _Dual:
+    """Value and gradient of ``text`` at ``beta``.
+
+    An operator-precedence (shunting-yard) evaluation with two explicit
+    stacks: nothing recurses, so neither a flat chain of thousands of terms
+    (a sample average written out observation by observation) nor deep
+    nesting can reach the interpreter's recursion limit. ``ast.parse``,
+    used before, builds a tree as deep as the chain is long.
+    """
     k = beta.size
     zero = np.zeros(k)
+    table = _functions()
 
     def bad(what: str) -> MethodIncompatibility:
         return MethodIncompatibility(
             f"nlcom({expression!r}): {what}.",
             recovery_hint="Use + - * / ** (or ^), parentheses, numbers, "
-            "coefficient names (or _b[name]) and "
-            + ", ".join(sorted(_functions()))
-            + ".",
+            "coefficient names (or _b[name]) and " + ", ".join(sorted(table)) + ".",
         )
 
-    def walk(n: ast.AST) -> _Dual:
-        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
-            return float(n.value), zero
-        if isinstance(n, ast.Name):
-            if n.id not in lookup:
-                raise bad(f"unknown coefficient {n.id!r}")
-            grad = zero.copy()
-            grad[lookup[n.id]] = 1.0
-            return float(beta[lookup[n.id]]), grad
-        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
-            v, g = walk(n.operand)
-            return (-v, -g) if isinstance(n.op, ast.USub) else (v, g)
-        if isinstance(n, ast.BinOp):
-            a, ga = walk(n.left)
-            b, gb = walk(n.right)
-            if isinstance(n.op, ast.Add):
-                return a + b, ga + gb
-            if isinstance(n.op, ast.Sub):
-                return a - b, ga - gb
-            if isinstance(n.op, ast.Mult):
-                return a * b, ga * b + gb * a
-            if isinstance(n.op, ast.Div):
-                if b == 0:
-                    raise bad("division by zero at the estimates")
-                return a / b, ga / b - gb * a / b**2
-            if isinstance(n.op, ast.Pow):
-                if np.any(gb):
-                    if a <= 0:
-                        raise bad("a non-positive base with an estimated exponent")
-                    value = a**b
-                    return value, value * (gb * np.log(a) + ga * b / a)
-                if a < 0 and not float(b).is_integer():
-                    raise bad("a negative base with a fractional power")
-                if a == 0 and b < 1 and np.any(ga):
-                    raise bad("a power below one of a quantity that is zero")
-                if a == 0 and b < 0:
-                    raise bad("a negative power of zero")
-                return a**b, ga * b * a ** (b - 1) if np.any(ga) else ga
-            raise bad("an operator other than + - * / **")
-        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
-            table = _functions()
-            if n.func.id not in table or len(n.args) != 1 or n.keywords:
-                raise bad(f"function {n.func.id!r} is not available")
-            v, g = walk(n.args[0])
-            f, df = table[n.func.id]
-            with np.errstate(all="ignore"):
-                value, slope = float(f(v)), float(df(v))
-            if not np.isfinite(value) or not np.isfinite(slope):
-                raise bad(f"{n.func.id}() is not defined at the estimates")
-            return value, g * slope
-        raise bad("it is not an arithmetic expression")
+    values: List[_Dual] = []
+    # operators, "(" and ("call", name) markers for an open function call
+    pending: List[Any] = []
 
-    return walk(node)
+    def apply(op: str) -> None:
+        if op in ("u+", "u-"):
+            v, g = values.pop()
+            values.append((-v, -g) if op == "u-" else (v, g))
+            return
+        b, gb = values.pop()
+        a, ga = values.pop()
+        if op == "+":
+            values.append((a + b, ga + gb))
+        elif op == "-":
+            values.append((a - b, ga - gb))
+        elif op == "*":
+            values.append((a * b, ga * b + gb * a))
+        elif op == "/":
+            if b == 0:
+                raise bad("division by zero at the estimates")
+            values.append((a / b, ga / b - gb * a / b**2))
+        else:  # "**"
+            if np.any(gb):
+                if a <= 0:
+                    raise bad("a non-positive base with an estimated exponent")
+                value = a**b
+                values.append((value, value * (gb * np.log(a) + ga * b / a)))
+                return
+            if a < 0 and not float(b).is_integer():
+                raise bad("a negative base with a fractional power")
+            if a == 0 and b < 1 and np.any(ga):
+                raise bad("a power below one of a quantity that is zero")
+            if a == 0 and b < 0:
+                raise bad("a negative power of zero")
+            values.append((a**b, ga * b * a ** (b - 1) if np.any(ga) else ga))
+
+    try:
+        tokens = _tokens(text)
+    except _NotAnExpression as exc:
+        # a character outside the grammar (quotes, brackets, comparisons)
+        raise bad(f"it is not an arithmetic expression ({exc})") from exc
+
+    def invalid(what: str) -> MethodIncompatibility:
+        return MethodIncompatibility(
+            f"nlcom({expression!r}) is not a valid expression ({what}).",
+            recovery_hint="Write coefficient names that are not plain "
+            "identifiers as _b[name].",
+        )
+
+    operand_next = True  # an operand (or a sign) is expected
+    n_tok = len(tokens)
+    for position, (kind, token) in enumerate(tokens):
+        if operand_next:
+            if kind == "number":
+                values.append((float(token), zero))
+                operand_next = False
+            elif kind == "name":
+                opens = position + 1 < n_tok and tokens[position + 1] == ("op", "(")
+                if opens:
+                    if token not in table:
+                        raise bad(f"function {token!r} is not available")
+                    pending.append(("call", token))
+                else:
+                    if token not in lookup:
+                        raise bad(f"unknown coefficient {token!r}")
+                    grad = zero.copy()
+                    grad[lookup[token]] = 1.0
+                    values.append((float(beta[lookup[token]]), grad))
+                    operand_next = False
+            elif token == "(":
+                pending.append("(")
+            elif token in ("+", "-"):
+                pending.append("u" + token)
+            else:
+                raise invalid(f"unexpected {token!r}")
+            continue
+        if kind != "op" or token == "(":
+            raise invalid(f"an operator is missing before {token!r}")
+        if token == ",":
+            raise bad("the functions take one argument")
+        if token == ")":
+            while pending and pending[-1] != "(":
+                apply(pending.pop())
+            if not pending:
+                raise invalid("unmatched ')'")
+            pending.pop()
+            if pending and isinstance(pending[-1], tuple):
+                name = pending.pop()[1]
+                v, g = values.pop()
+                f, df = table[name]
+                with np.errstate(all="ignore"):
+                    value, slope = float(f(v)), float(df(v))
+                if not np.isfinite(value) or not np.isfinite(slope):
+                    raise bad(f"{name}() is not defined at the estimates")
+                values.append((value, g * slope))
+            continue
+        rank = _PRECEDENCE[token]
+        while (
+            pending
+            and isinstance(pending[-1], str)
+            and pending[-1] != "("
+            and (
+                _PRECEDENCE[pending[-1]] > rank
+                or (_PRECEDENCE[pending[-1]] == rank and token != "**")
+            )
+        ):
+            apply(pending.pop())
+        pending.append(token)
+        operand_next = True
+    if operand_next:
+        raise invalid("it is empty or ends in an operator" if tokens else "it is empty")
+    while pending:
+        op = pending.pop()
+        if not isinstance(op, str) or op == "(":
+            raise invalid("'(' was never closed")
+        apply(op)
+    return values[0]
 
 
 def nlcom(result: Any, expression: str, alpha: float = 0.05) -> Dict[str, Any]:
@@ -237,7 +346,11 @@ def nlcom(result: Any, expression: str, alpha: float = 0.05) -> Dict[str, Any]:
         lookup[key] = position
         return key
 
-    text = _swap_b_references(expression, placeholder).replace("^", "**")
+    # Stata's multi-equation spelling [eq]_b[name] / [eq]name is the
+    # coefficient StatsPAI labels eq:name
+    spelled = _EQ_B.sub(r"_b[\1:\2]", expression)
+    spelled = _EQ_NAME.sub(r"_b[\1:\2]", spelled)
+    text = _swap_b_references(spelled, placeholder).replace("^", "**")
     for position, name in enumerate(names):
         if name.isidentifier():
             lookup.setdefault(name, position)
@@ -247,15 +360,7 @@ def nlcom(result: Any, expression: str, alpha: float = 0.05) -> Dict[str, Any]:
                 lookup[alias] = _resolve_name(alias, params, expression)
             except MethodIncompatibility:
                 pass
-    try:
-        tree = ast.parse(text.strip(), mode="eval")
-    except SyntaxError as exc:
-        raise MethodIncompatibility(
-            f"nlcom({expression!r}) is not a valid expression ({exc.msg}).",
-            recovery_hint="Write coefficient names that are not plain "
-            "identifiers as _b[name].",
-        ) from exc
-    estimate, gradient = _evaluate(tree.body, beta, lookup, expression)
+    estimate, gradient = _evaluate(text.strip(), beta, lookup, expression)
     if not np.any(gradient):
         raise MethodIncompatibility(
             f"nlcom({expression!r}) contains no coefficients.",

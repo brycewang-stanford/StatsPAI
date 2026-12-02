@@ -246,11 +246,57 @@ def asymptotic_power(d: float, se: float, alpha: float) -> float:
 # ----------------------------------------------------------------------
 
 
-def _kth_distance(dist_sorted: np.ndarray, k: int) -> Optional[float]:
-    """Distance of the k-th closest observation, or None if there are fewer."""
-    if k < 1 or k > dist_sorted.shape[0]:
-        return None
-    return float(dist_sorted[k - 1])
+class _SideRuns:
+    """Sorted distances to the cutoff on one side, with their tie runs.
+
+    Positions are 1-based counts of observations from the cutoff outwards,
+    so position ``k`` is the ``k``-th closest observation and a window that
+    "holds ``k`` observations" ends at position ``k``.
+    """
+
+    def __init__(self, dist_sorted: np.ndarray) -> None:
+        self.v = dist_sorted
+        self.n = int(dist_sorted.shape[0])
+        if self.n:
+            starts = np.concatenate(
+                ([0], np.flatnonzero(dist_sorted[1:] != dist_sorted[:-1]) + 1)
+            )
+        else:
+            starts = np.zeros(0, dtype=int)
+        self.starts = starts
+        self.ends = np.append(starts[1:], self.n)  # exclusive, = 1-based end
+
+    def run(self, k: int) -> Tuple[int, int, int]:
+        """``(index, first, last)`` of the tie run holding position ``k``."""
+        g = int(np.searchsorted(self.ends, k, side="left"))
+        return g, int(self.starts[g]) + 1, int(self.ends[g])
+
+    def count(self, w: float) -> int:
+        """Observations within distance ``w`` of the cutoff."""
+        return int(np.searchsorted(self.v, w, side="right"))
+
+    def request(self, pos: int, add: int) -> Optional[Tuple[int, int, int]]:
+        """Where a side asks its window to end when it wants ``add`` more.
+
+        The target is position ``k = pos + add``. If that observation opens
+        its tie run, or the run alone holds at least ``add`` observations,
+        the window ends with that run; otherwise it ends with the *next*
+        run. Returns ``(carry, last, own)``: ``last`` is the position the
+        window ends at, ``own`` whether it is the target's own run, and
+        ``carry`` how many observations of that run sat at or before
+        ``pos`` already. ``None`` when fewer than ``k`` observations exist.
+        [BB rdlocrand 3.0 (Stata): ``rdwinselect, obsmin() wobs()
+        wasymmetric`` on scores with tie runs of sizes 1 to 7]
+        """
+        k = pos + add
+        if k > self.n:
+            return None
+        g, first, last = self.run(k)
+        j = k - first + 1
+        d = last - first + 1
+        if j == 1 or add <= d or g + 1 >= self.ends.shape[0]:
+            return max(j - add, 0), last, True
+        return 0, int(self.ends[g + 1]), False
 
 
 def window_sequence(
@@ -273,8 +319,33 @@ def window_sequence(
     take the wider of the two sides; ``wasymmetric`` lets each side grow on
     its own.
 
+    Ties in the score follow rdlocrand 3.0, observed as a black box (its
+    source is GPL and was not read). A side that wants ``m`` more
+    observations looks at the ``m``-th one beyond its current position; the
+    window ends with that observation's tie run when the observation opens
+    the run or the run alone has ``m`` observations, and with the following
+    run otherwise (:meth:`_SideRuns.request`). Without ties this is the
+    ``m``-th next observation. That rule reproduces the first window and
+    every ``wasymmetric`` sequence examined.
+
+    In a symmetric sequence rdlocrand also carries a position on each side
+    that can sit past the last observation in the window. What is
+    implemented is the best description found, not a verified one: the
+    side that set the window keeps the end of its run, plus the part of
+    that run its previous position had already entered; the other side
+    moves to its last observation inside the window plus the size of that
+    observation's tie run minus one (only the part of the run beyond the
+    requested observation when the window ends exactly at that side's own
+    request inside a run larger than the step); right after the first
+    window both sides sit at their counts. On the Cattaneo-Idrobo-Titiunik fuzzy
+    example this gives rdlocrand's ten default windows; on synthetic
+    scores built from tie runs about one sequence in four still departs
+    from rdlocrand at some window. Scores without ties are unaffected.
+
     The sequence stops early when the data run out, so fewer than
-    ``nwindows`` windows may come back.
+    ``nwindows`` windows may come back (rdlocrand pads the table by
+    repeating the last window). With ``wasymmetric`` a side that runs out
+    stays at its last observation while the other side keeps growing.
     """
     if wobs is not None and wstep is not None:
         raise MethodIncompatibility("Pass at most one of wobs= and wstep=.")
@@ -283,48 +354,79 @@ def window_sequence(
             "wasymmetric=True builds each side from observation counts and "
             "cannot be combined with wmin= or wstep=."
         )
-    left = np.sort(c - x[x < c])
-    right = np.sort(x[x >= c] - c)
+    left = _SideRuns(np.sort(c - x[x < c]))
+    right = _SideRuns(np.sort(x[x >= c] - c))
+    sides = (left, right)
     step_obs = 5 if (wobs is None and wstep is None) else wobs
-
-    def count(side: np.ndarray, w: float) -> int:
-        return int(np.searchsorted(side, w, side="right"))
 
     if wmin is not None:
         if wmin <= 0:
             raise MethodIncompatibility("wmin must be positive.")
-        cur_l = cur_r = float(wmin)
+        cur = (float(wmin), float(wmin))
+        pos = [left.count(cur[0]), right.count(cur[1])]
     else:
-        first_l = _kth_distance(left, obsmin)
-        first_r = _kth_distance(right, obsmin)
-        if first_l is None or first_r is None:
+        first = [s.request(0, int(obsmin)) for s in sides]
+        if first[0] is None or first[1] is None:
             raise DataInsufficient(
                 f"Fewer than obsmin={obsmin} observations on one side of the "
-                f"cutoff ({left.shape[0]} left, {right.shape[0]} right)."
+                f"cutoff ({left.n} left, {right.n} right)."
             )
+        want = [float(s.v[r[1] - 1]) for s, r in zip(sides, first)]
         if wasymmetric:
-            cur_l, cur_r = first_l, first_r
+            cur = (want[0], want[1])
+            pos = [first[0][1], first[1][1]]
         else:
-            cur_l = cur_r = max(first_l, first_r)
+            w = max(want)
+            cur = (w, w)
+            pos = [left.count(w), right.count(w)]
 
-    out: List[Tuple[float, float]] = [(cur_l, cur_r)]
+    out: List[Tuple[float, float]] = [cur]
     while len(out) < nwindows:
-        if cur_l >= left[-1] and cur_r >= right[-1]:
+        if left.n == 0 or right.n == 0:
+            break
+        if cur[0] >= left.v[-1] and cur[1] >= right.v[-1]:
             break  # the window already holds every observation
         if wstep is not None:
-            nxt_l = nxt_r = cur_l + float(wstep)
+            nxt = cur[0] + float(wstep)
+            cur = (nxt, nxt)
+            out.append(cur)
+            continue
+        assert step_obs is not None
+        req = [s.request(p, int(step_obs)) for s, p in zip(sides, pos)]
+        if wasymmetric:
+            # A side with fewer than ``step_obs`` observations left takes
+            # all of them and then stays put while the other side grows.
+            # [BB rdlocrand 3.0]
+            req = [(0, s.n, True) if r is None else r for s, r in zip(sides, req)]
+        if req[0] is None or req[1] is None:
+            break
+        want = [float(s.v[r[1] - 1]) for s, r in zip(sides, req)]
+        if wasymmetric:
+            cur = (want[0], want[1])
+            pos = [req[0][1], req[1][1]]
         else:
-            assert step_obs is not None
-            want_l = _kth_distance(left, count(left, cur_l) + step_obs)
-            want_r = _kth_distance(right, count(right, cur_r) + step_obs)
-            if want_l is None or want_r is None:
-                break
-            if wasymmetric:
-                nxt_l, nxt_r = want_l, want_r
-            else:
-                nxt_l = nxt_r = max(want_l, want_r)
-        out.append((nxt_l, nxt_r))
-        cur_l, cur_r = nxt_l, nxt_r
+            w = max(want)
+            cur = (w, w)
+            new_pos = []
+            for s, r, wv, p_old in zip(sides, req, want, pos):
+                carry, last, own = r
+                if wv >= w:  # this side set the window
+                    p_new = last + (carry if own else 0)
+                else:
+                    inside = s.count(w)
+                    _, first_i, last_i = s.run(inside)
+                    size = last_i - first_i + 1
+                    over = size - 1
+                    if own and last == last_i and size > step_obs > 1:
+                        # The window stopped exactly where this side's own
+                        # request did, inside a run larger than the step:
+                        # only the part of the run beyond the requested
+                        # observation is carried. [BB rdlocrand 3.0]
+                        over = last_i - (p_old + int(step_obs))
+                    p_new = inside + over
+                new_pos.append(min(p_new, s.n))
+            pos = new_pos
+        out.append(cur)
     return out
 
 

@@ -132,6 +132,22 @@ class SURResult(ResultProtocolMixin):
         z = self.tvalues
         return pd.Series(2 * stats.norm.sf(np.abs(z.to_numpy())), index=z.index)
 
+    def _interval(self, sign: float) -> pd.Series:
+        level = float(getattr(self, "alpha", 0.05))
+        z = float(stats.norm.ppf(1 - level / 2))
+        return self.params + sign * z * self.std_errors
+
+    @property
+    def conf_int_lower(self) -> pd.Series:
+        """Lower normal confidence limits of :attr:`params` (level
+        ``1 - alpha`` of the ``sp.sureg`` call)."""
+        return self._interval(-1.0)
+
+    @property
+    def conf_int_upper(self) -> pd.Series:
+        """Upper normal confidence limits of :attr:`params`."""
+        return self._interval(1.0)
+
     @property
     def data_info(self) -> Dict[str, Any]:
         return {"nobs": self.n_obs, "n_equations": self.n_equations}
@@ -386,7 +402,7 @@ def sureg(
     bp_df = M * (M - 1) // 2
     bp_p = stats.chi2.sf(bp_stat, bp_df) if bp_df > 0 else np.nan
 
-    return SURResult(
+    _out = SURResult(
         equations=eq_results,
         sigma=pd.DataFrame(Sigma, index=eq_names, columns=eq_names),
         params_all=beta_all,
@@ -397,6 +413,8 @@ def sureg(
         breusch_pagan={"chi2": bp_stat, "df": bp_df, "p_value": bp_p},
         var_cov=var_cov,
     )
+    _out.alpha = alpha
+    return _out
 
 
 def three_sls(
@@ -565,7 +583,7 @@ def three_sls(
         }
         offset += k_list[m]
 
-    return SURResult(
+    _out = SURResult(
         equations=eq_results,
         sigma=pd.DataFrame(Sigma, index=eq_names, columns=eq_names),
         params_all=beta_all,
@@ -576,3 +594,5 @@ def three_sls(
         breusch_pagan=None,
         var_cov=var_cov,
     )
+    _out.alpha = alpha
+    return _out

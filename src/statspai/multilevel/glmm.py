@@ -2181,6 +2181,16 @@ def mepoisson(
 ) -> MEGLMResult:
     """Random-effects Poisson regression (Stata ``mepoisson``).
 
+    Notes
+    -----
+    Adaptive quadrature (``nAGQ > 1``) is available for a single random
+    intercept. A model with random slopes is fitted by the Laplace
+    approximation (``nAGQ=1``), which is what R ``lme4::glmer`` does;
+    Stata ``mepoisson`` uses seven-point adaptive quadrature there, so
+    the variance components differ slightly. Independent random effects
+    (Stata's default ``covariance(independent)``) are
+    ``cov_type="diagonal"``.
+
     Examples
     --------
     >>> import numpy as np

@@ -37,6 +37,7 @@ def nn_residuals(
     dups: np.ndarray,
     dupsid: np.ndarray,
     matches: int,
+    tie_tol: float = 0.0,
 ) -> np.ndarray:
     """Nearest-neighbour residuals on one side of the cutoff.
 
@@ -58,6 +59,15 @@ def nn_residuals(
         Minimum number of neighbours ``J`` (``nnmatch``).  Capped at
         ``n - 1``.  All neighbours equidistant with the ``J``-th one are
         included.
+    tie_tol : float, default 0.0
+        Relative tolerance of "equidistant": the next value on one side is
+        absorbed when its distance is at most ``(1 + tie_tol)`` times the
+        other side's.  ``0`` compares the floating-point distances exactly
+        (rdrobust 4.0.0 in R, 2.0.0 in Python); rdrobust 4.1.1 / 11.1.1 /
+        2.1.1 behave as ``sqrt(machine epsilon)``, which keeps the two
+        neighbours of a grid point tied when the grid carries rounding
+        noise (black box: Stata 11.1.1 and Python 2.1.1 on a score stored
+        in single precision).
 
     Returns
     -------
@@ -139,8 +149,8 @@ def nn_residuals(
         d_r = np.full(idx.shape[0], np.inf)
         d_l[has_l] = v[has_l] - vals[L[has_l]]
         d_r[has_r] = vals[R[has_r]] - v[has_r]
-        take_l = has_l & (d_l <= d_r)
-        take_r = has_r & (d_r <= d_l)
+        take_l = has_l & (d_l <= d_r * (1.0 + tie_tol))
+        take_r = has_r & (d_r <= d_l * (1.0 + tie_tol))
 
         il = idx[take_l]
         Ll = L[take_l]

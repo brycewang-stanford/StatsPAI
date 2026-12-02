@@ -211,14 +211,80 @@ def _require_plain_columns(data: pd.DataFrame, names: List[str], function: str) 
     if missing:
         raise MethodIncompatibility(
             f"{function}: {missing} not found among the columns of data. "
-            "This estimator takes column names only; formula terms such as "
-            "C(g), I(x**2) or x1:x2 are not expanded.",
+            "A regressor is a column name, a factor C(g) / i.g, an "
+            "expression I(x**2) or an interaction x1:x2; other formula "
+            "syntax (x1*x2, - 1, C(g, Treatment(...))) is not expanded.",
             recovery_hint=(
                 "Check the spelling, or build the term as a column first "
                 "(pd.get_dummies for a factor, a product for an interaction)."
             ),
             diagnostics={"missing": missing},
         )
+
+
+def _formula_terms(formula: str) -> Tuple[str, List[str]]:
+    """Outcome and regressors of ``y ~ a + C(g) + I(a**2) + a:b``.
+
+    ``parse_formula`` reads names, not terms, so a formula with a call or
+    an interaction is split here on the ``+`` signs outside parentheses.
+    """
+    parsed = parse_formula(formula)
+    rhs = formula.split("~", 1)[1] if "~" in formula else ""
+    if "(" not in rhs and ":" not in rhs:
+        return str(parsed["dependent"]), [str(v) for v in parsed["exogenous"]]
+    terms: List[str] = []
+    depth, start = 0, 0
+    for i, ch in enumerate(rhs):
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "+" and depth == 0:
+            terms.append(rhs[start:i].strip())
+            start = i + 1
+    terms.append(rhs[start:].strip())
+    return str(parsed["dependent"]), [t for t in terms if t and t != "1"]
+
+
+def _expand_terms(
+    data: pd.DataFrame, names: List[str], function: str
+) -> Tuple[pd.DataFrame, List[str]]:
+    """Build the columns of ``C(g)`` / ``i.g`` / ``I(expr)`` / ``a:b``
+    entries, as the ``covariates=`` lists of the library do.
+
+    Entries that name a column are left alone (a text column is still
+    refused by ``refuse_label_columns``: a factor has to be written
+    ``C(col)``). Returns the frame, with the new columns, and the list
+    with each term replaced by its column name(s).
+    """
+    if all(v in data.columns for v in names):
+        return data, names
+    from ..core._covariates import (
+        _factor_column,
+        expand_categorical_covariates,
+        expand_term_covariates,
+    )
+
+    data, names = expand_term_covariates(data, names, function=function)
+    out: List[str] = []
+    for entry in names:
+        if entry in data.columns or _factor_column(entry) is None:
+            out.append(entry)
+            continue
+        data, cols, _ = expand_categorical_covariates(data, [entry], function=function)
+        out.extend(str(c) for c in cols)
+    return data, out
+
+
+def _complete_rows(data: pd.DataFrame, columns: List[str]) -> pd.DataFrame:
+    """Rows of ``data[columns]`` without a missing value; their positions
+    in ``data`` are left in ``attrs['row_pos']`` so that a cluster column
+    is taken by position (index labels may repeat)."""
+    sub = data[columns]
+    keep = sub.notna().all(axis=1).to_numpy()
+    df = sub.loc[keep]
+    df.attrs["row_pos"] = np.flatnonzero(keep)
+    return df
 
 
 def _omit_collinear(
@@ -255,9 +321,7 @@ def _build_matrices(
             "Regressors of the inflation equation go in inflate=[...] (R's "
             "pscl writes them after the bar).",
         )
-        parsed = parse_formula(formula)
-        dep_var = str(parsed["dependent"])
-        x_vars = [str(name) for name in parsed["exogenous"]]
+        dep_var, x_vars = _formula_terms(formula)
     else:
         if y is None or x is None:
             raise ValueError("Provide either `formula` or both `y` and `x`.")
@@ -268,6 +332,8 @@ def _build_matrices(
         inflate_vars = list(x_vars)
     else:
         inflate_vars = list(inflate)
+    data, x_vars = _expand_terms(data, x_vars, function)
+    data, inflate_vars = _expand_terms(data, inflate_vars, function)
 
     all_vars = list(set([dep_var] + x_vars + inflate_vars))
     _require_plain_columns(data, [dep_var] + x_vars + inflate_vars, function)
@@ -276,7 +342,7 @@ def _build_matrices(
     refuse_label_columns(
         data, list(dict.fromkeys(x_vars + inflate_vars)), function=function
     )
-    df = data[all_vars].dropna()
+    df = _complete_rows(data, all_vars)
 
     Y = df[dep_var].values.astype(float)
     if np.any(Y < 0) or not np.all(Y == Y.astype(int)):
@@ -395,7 +461,10 @@ def zip_model(
     Parameters
     ----------
     formula : str, optional
-        Patsy-style formula for the count equation, e.g. "y ~ x1 + x2".
+        Formula for the count equation, e.g. "y ~ x1 + x2". A term is a
+        column name, a factor ``C(g)`` / ``i.g`` (first level omitted,
+        columns ``g[T.level]``), an expression ``I(x**2)`` or an
+        interaction ``x1:x2``; the same holds for the name lists.
     data : pd.DataFrame
         Dataset.
     y : str, optional
@@ -548,7 +617,7 @@ def zip_model(
         clusters = (
             df[cluster].values
             if cluster in df.columns
-            else data.loc[df.index, cluster].values
+            else data[cluster].to_numpy()[df.attrs["row_pos"]]
         )
         require_two_clusters(clusters, "zip_model / zinb / hurdle")
     se = se_from_vcov(
@@ -745,7 +814,10 @@ def zinb(
     Parameters
     ----------
     formula : str, optional
-        Patsy-style formula for the count equation.
+        Formula for the count equation. A term is a
+        column name, a factor ``C(g)`` / ``i.g`` (first level omitted,
+        columns ``g[T.level]``), an expression ``I(x**2)`` or an
+        interaction ``x1:x2``; the same holds for the name lists.
     data : pd.DataFrame
         Dataset.
     y : str, optional
@@ -892,7 +964,7 @@ def zinb(
         clusters = (
             df[cluster].values
             if cluster in df.columns
-            else data.loc[df.index, cluster].values
+            else data[cluster].to_numpy()[df.attrs["row_pos"]]
         )
         require_two_clusters(clusters, "zip_model / zinb / hurdle")
     mu_hat = np.exp(np.clip(X_count @ beta_hat, -20, 20))
@@ -1055,7 +1127,10 @@ def hurdle(
     Parameters
     ----------
     formula : str, optional
-        Patsy-style formula.
+        Formula. A term is a
+        column name, a factor ``C(g)`` / ``i.g`` (first level omitted,
+        columns ``g[T.level]``), an expression ``I(x**2)`` or an
+        interaction ``x1:x2``; the same holds for the name lists.
     data : pd.DataFrame
         Dataset.
     y : str, optional
@@ -1113,14 +1188,13 @@ def hurdle(
             "Regressors of the hurdle equation go in inflate=[...] (R's pscl "
             "writes them after the bar).",
         )
-        parsed = parse_formula(formula)
-        dep_var = str(parsed["dependent"])
-        x_vars = [str(name) for name in parsed["exogenous"]]
+        dep_var, x_vars = _formula_terms(formula)
     else:
         if y is None or x is None:
             raise ValueError("Provide either `formula` or both `y` and `x`.")
         dep_var = y
         x_vars = list(x)
+    data, x_vars = _expand_terms(data, x_vars, "hurdle")
 
     if str(count_model).lower() not in ("poisson", "negbin", "nb", "nbreg"):
         raise MethodIncompatibility(
@@ -1134,7 +1208,7 @@ def hurdle(
     from ..core.utils import refuse_label_columns
 
     refuse_label_columns(data, x_vars, function="hurdle")
-    df = data[all_vars].dropna()
+    df = _complete_rows(data, all_vars)
 
     Y = df[dep_var].values.astype(float)
     if np.any(Y < 0) or not np.all(Y == Y.astype(int)):
@@ -1293,7 +1367,7 @@ def hurdle(
         clusters = (
             df[cluster].values
             if cluster in df.columns
-            else data.loc[df.index, cluster].values
+            else data[cluster].to_numpy()[df.attrs["row_pos"]]
         )
         require_two_clusters(clusters, "zip_model / zinb / hurdle")
     p_hat = _logit(X @ delta_hat)

@@ -19,22 +19,30 @@ from ..exceptions import MethodIncompatibility
 
 
 def fd_pairs(
-    codes: np.ndarray, time: pd.Series, name: str
+    codes: np.ndarray,
+    time: pd.Series,
+    name: str,
+    clock: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Rows ``(cur, prev)`` that form a first difference.
 
     A difference is taken between two observations of a panel at
-    consecutive periods, the periods being the distinct values of the time
-    variable in the estimation sample (Stata's ``D.`` operator on an
-    ``xtset`` panel whose ``delta`` is the spacing of those values; the
-    convention of ``sp.panel(method='fd')``). Two observations on either
-    side of a gap form no difference.
+    consecutive periods (Stata's ``D.`` operator). ``clock`` gives the
+    position of each row's period (``_fd_periods.fd_clock`` read on the data
+    before listwise deletion, the convention of ``sp.panel(method='fd')``):
+    a period that drops out of the estimation sample for every panel still
+    separates its neighbours. Without ``clock`` the periods are the distinct
+    values of ``time`` in the rows given. Two observations on either side
+    of a gap form no difference.
     """
     tv = time.to_numpy()
     if pd.isna(tv).any():
         raise MethodIncompatibility(f"xtivreg: the time variable {name!r} is missing.")
-    uniq = np.sort(pd.unique(tv))
-    pos = np.searchsorted(uniq, tv)
+    if clock is None:
+        uniq = np.sort(pd.unique(tv))
+        pos = np.searchsorted(uniq, tv).astype(float)
+    else:
+        pos = np.asarray(clock, dtype=float)
     order = np.lexsort((pos, codes))
     a, b = order[:-1], order[1:]
     same = codes[a] == codes[b]
@@ -44,7 +52,7 @@ def fd_pairs(
             f"time variable {name!r} repeats within a panel.",
             recovery_hint="Aggregate or drop the duplicated (id, time) rows.",
         )
-    ok = same & (pos[b] == pos[a] + 1)
+    ok = same & (np.abs(pos[b] - pos[a] - 1.0) <= 1e-9)
     return b[ok], a[ok]
 
 

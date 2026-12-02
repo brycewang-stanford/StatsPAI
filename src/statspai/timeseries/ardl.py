@@ -195,6 +195,16 @@ class ARDLResult(ResultProtocolMixin):
 
         self.params = _plain_index(model.params, regressors)
         self.std_errors = _plain_index(model.std_errors, regressors)
+        # Covariance of ``params`` (the matrix behind ``std_errors``), so
+        # sp.lincom / sp.nlcom / sp.test take this result directly.
+        self.vcov: Optional[pd.DataFrame] = None
+        _cov = (getattr(model, "data_info", None) or {}).get("var_cov")
+        if _cov is not None:
+            _cov = np.asarray(_cov, dtype=float)
+            if _cov.shape == (len(self.params), len(self.params)):
+                self.vcov = pd.DataFrame(
+                    _cov, index=self.params.index, columns=self.params.index
+                )
         self.nobs = int(len(sample_index))
         n_coef = len(self.params)
         resid = np.asarray(_residuals(model), dtype=float)

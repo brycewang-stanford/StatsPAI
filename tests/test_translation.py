@@ -1124,6 +1124,11 @@ TIER3_ROUND_TRIPS = [
     ("pperron y, lags(4) trend", "unitroot", {"test": "pp", "lags": 4, "trend": "ct"}),
     ("kpss y, maxlag(4)", "unitroot", {"test": "kpss", "lags": 4, "trend": "ct"}),
     (
+        "dfgls y, maxlag(4)",
+        "unitroot",
+        {"test": "dfgls", "lags": 4, "max_lags": 4, "common_sample": True},
+    ),
+    (
         "arima y, ar(1/2) ma(1)",
         "arima",
         {"y": "y", "trend": "c", "method": "innovations_mle"},
@@ -1200,7 +1205,8 @@ TIER3_ROUND_TRIPS = [
         "mlogit",
         {
             "formula": "choice ~ age + income",
-            "base": 1,
+            # baseoutcome(#) is an outcome value, not a position
+            "base_value": 1,
         },
     ),
     ("oprobit grade x1 x2", "oprobit", {"formula": "grade ~ x1 + x2"}),

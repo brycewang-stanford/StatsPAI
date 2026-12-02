@@ -45,6 +45,7 @@ import numpy as np
 import pandas as pd
 
 from ..exceptions import MethodIncompatibility
+from ._fd_periods import FD_CLOCK_COLUMN
 
 SSC_CHOICES = ("stata", "fixest")
 
@@ -202,6 +203,25 @@ def _check_params(
         )
 
 
+def _dk_lag(dk_lags: Optional[int], n_periods: int) -> int:
+    """Bartlett truncation lag: the one asked for, or the plug-in
+    ``floor(4 (T/100)^(2/9))`` that xtscc and linearmodels both default to."""
+    if dk_lags is None:
+        return int(np.floor(4.0 * (n_periods / 100.0) ** (2.0 / 9.0)))
+    if isinstance(dk_lags, bool) or int(dk_lags) != dk_lags or dk_lags < 0:
+        raise MethodIncompatibility(
+            f"dk_lags must be a non-negative integer; got {dk_lags!r}.",
+            recovery_hint="Pass e.g. dk_lags=4 (xtscc's lag(4)).",
+        )
+    if dk_lags >= n_periods:
+        raise MethodIncompatibility(
+            f"dk_lags={dk_lags} needs more than {n_periods} periods.",
+            diagnostics={"dk_lags": int(dk_lags), "n_periods": n_periods},
+            recovery_hint="Use a lag below the number of periods.",
+        )
+    return int(dk_lags)
+
+
 def panel_ssc_inference(
     *,
     ssc: str,
@@ -215,14 +235,21 @@ def panel_ssc_inference(
     cluster: Any,
     weights: Optional[str],
     lm_result: Any,
+    dk_lags: Optional[int] = None,
 ) -> SSCInference:
     """Covariance of ``lm_result.params`` under ``ssc`` (see module doc)."""
-    if robust in ("kernel", "driscoll-kraay"):
+    driscoll_kraay = robust in ("kernel", "driscoll-kraay")
+    if driscoll_kraay and (
+        ssc != "stata" or method not in ("pooled", "fe") or weights is not None
+    ):
         raise MethodIncompatibility(
-            "ssc= applies to unadjusted, robust and one-way cluster SEs; "
-            f"robust={robust!r} has no Stata / fixest counterpart here.",
-            diagnostics={"robust": robust, "ssc": ssc},
-            recovery_hint="Drop ssc= for Driscoll-Kraay SEs.",
+            "ssc= with Driscoll-Kraay standard errors is Stata's xtscc: "
+            "ssc='stata', method='pooled' or 'fe', no weights "
+            f"(got ssc={ssc!r}, method={method!r}"
+            + (", weights" if weights is not None else "")
+            + ").",
+            diagnostics={"robust": robust, "ssc": ssc, "method": method},
+            recovery_hint="Drop ssc= for linearmodels' Driscoll-Kraay scaling.",
         )
     # the time (or entity) column may also be a regressor: list it once
     cols = list(dict.fromkeys([dep_var, *exog, entity, time]))
@@ -231,6 +258,8 @@ def panel_ssc_inference(
         for c in (weights, cluster)
         if isinstance(c, str) and c in data.columns and c not in cols
     ]
+    if method == "fd" and FD_CLOCK_COLUMN in data.columns:
+        extra.append(FD_CLOCK_COLUMN)
     frame = data[cols + extra].dropna().sort_values([entity, time], kind="stable")
     frame = frame.reset_index(drop=True)
     params = lm_result.params
@@ -276,10 +305,15 @@ def panel_ssc_inference(
         yt = ab.demean(y)
         k_full = X.shape[1] + n_unit + (n_period - 1 if method == "twoway" else 0)
     elif method == "fd":
-        levels = np.sort(frame[time].unique())
-        pos = np.searchsorted(levels, frame[time].to_numpy())
+        # the same pairs as the fit: one step apart on its clock
+        # (_fd_periods), not adjacent among the periods left in the sample
+        if FD_CLOCK_COLUMN in frame.columns:
+            pos = frame[FD_CLOCK_COLUMN].to_numpy(dtype=float)
+        else:
+            levels = np.sort(frame[time].unique())
+            pos = np.searchsorted(levels, frame[time].to_numpy()).astype(float)
         same = np.r_[False, unit[1:] == unit[:-1]]
-        consecutive = np.r_[False, pos[1:] == pos[:-1] + 1]
+        consecutive = np.r_[False, np.abs(pos[1:] - pos[:-1] - 1.0) <= 1e-9]
         keep = same & consecutive
         Xt = (X[1:] - X[:-1])[keep[1:]]
         yt = (y[1:] - y[:-1])[keep[1:]]
@@ -326,6 +360,40 @@ def panel_ssc_inference(
     _check_params(b, params, order, method)
     e = yw - Xw @ b
     bread = np.linalg.inv(Xw.T @ Xw)
+
+    if driscoll_kraay:
+        # xtscc (Hoechle): the scores are summed within period, the
+        # Newey-West sum over periods uses Bartlett weights 1 - j/(m + 1),
+        # and the factor is T/(T-1) * (N-1)/(N-K) with K the slopes plus
+        # the constant (the absorbed unit effects are not counted);
+        # inference is t(T - 1).
+        levels = np.sort(frame[time].unique())
+        pos = np.searchsorted(levels, frame[time].to_numpy())
+        n_t = len(levels)
+        if n_t < 2:
+            raise MethodIncompatibility(
+                "Driscoll-Kraay standard errors need at least two periods.",
+                diagnostics={"n_periods": n_t},
+                recovery_hint="Use a panel with several periods.",
+            )
+        m = _dk_lag(dk_lags, n_t)
+        h = np.zeros((n_t, Xw.shape[1]))
+        np.add.at(h, pos, Xw * e[:, None])
+        meat = h.T @ h
+        for j in range(1, m + 1):
+            gamma = h[j:].T @ h[:-j]
+            meat += (1.0 - j / (m + 1.0)) * (gamma + gamma.T)
+        k_dk = Xw.shape[1] + (1 if method == "fe" else 0)
+        factor = (n_t / (n_t - 1.0)) * ((n - 1.0) / (n - k_dk))
+        V = factor * (bread @ meat @ bread)
+        return SSCInference(
+            vcov=pd.DataFrame(V, index=order, columns=order).loc[names, names],
+            df_inference=float(n_t - 1),
+            vce="driscoll-kraay",
+            n_clusters=None,
+            reference=f"Stata xtscc{', fe' if method == 'fe' else ''}, lag({m})",
+            convention=ssc,
+        )
 
     groups = _cluster_groups(cluster, entity, time, frame)
     if method == "be" and (groups is not None or robust != "nonrobust"):

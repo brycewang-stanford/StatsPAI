@@ -487,18 +487,50 @@ def _multistart(
             "the data do not support that many classes.",
             diagnostics={"failed_starts": failures},
         )
-    best = max(starts, key=lambda d: d["ll"])
-    try:
-        th, ll, _, it_nr, info = core.newton(model, best["theta"], max_iter, tol)
-    except NumericalInstability as exc:
+    # Newton-Raphson from the best start. A start whose Newton iteration
+    # fails does not end the fit while another start is left: the next
+    # best is tried, and the fit fails only when every start has failed.
+    # A winner that is not the start with the highest quasi-Newton
+    # log-likelihood is reported, never passed off silently.
+    ranked = sorted(starts, key=lambda d: d["ll"], reverse=True)
+    first_error: Optional[Exception] = None
+    skipped: List[Dict[str, Any]] = []
+    for cand in ranked:
+        try:
+            th, ll, _, it_nr, info = core.newton(model, cand["theta"], max_iter, tol)
+            core.require_converged(info["nr"])
+        except (NumericalInstability, ConvergenceFailure) as exc:
+            if first_error is None:
+                first_error = exc
+            skipped.append(cand)
+            failures.append(
+                {
+                    "start": str(cand["start"]),
+                    "error_type": type(exc).__name__,
+                    "message": f"Newton-Raphson: {exc}",
+                }
+            )
+            continue
+        best = dict(cand, theta=th, ll=float(ll), iterations=cand["iterations"] + it_nr)
+        higher = [d for d in skipped if d["ll"] > float(ll) + _ll_tol(ll)]
+        if higher:
+            warnings.warn(
+                f"fmm: Newton-Raphson failed from {len(higher)} start(s) with a "
+                "higher quasi-Newton log-likelihood (up to "
+                f"{max(d['ll'] for d in higher):.6f}) than the reported maximum "
+                f"{float(ll):.6f}; the reported fit may be a local maximum.",
+                ConvergenceWarning,
+                stacklevel=3,
+            )
+        return best, starts, failures
+    assert first_error is not None
+    if isinstance(first_error, NumericalInstability):
         raise NumericalInstability(
-            f"fmm: the best start is degenerate ({exc}).",
+            f"fmm: the best start is degenerate ({first_error}).",
             recovery_hint="Use fewer classes or more starts.",
             diagnostics={"start_logliks": [d["ll"] for d in starts]},
-        ) from exc
-    core.require_converged(info["nr"])
-    best = dict(best, theta=th, ll=float(ll), iterations=best["iterations"] + it_nr)
-    return best, starts, failures
+        ) from first_error
+    raise first_error
 
 
 def _class_stat(model: core.MixtureModel, theta: np.ndarray, key: str) -> np.ndarray:

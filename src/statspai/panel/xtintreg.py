@@ -32,11 +32,14 @@ from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..regression._optim_helpers import (
+    LocationScaleStandardiser,
     complex_step_scores,
     inverse_information,
     ml_newton_polish,
-    robust_convergence,
+    newton_converged,
+    outcome_scale,
     se_from_vcov,
+    warn_not_converged,
 )
 
 __all__ = ["xtintreg", "xttobit"]
@@ -174,22 +177,31 @@ def _fit(panel: _Panel, k: int, theta0: np.ndarray, intpoints: int) -> Dict[str,
     opt = optimize.minimize(
         neg_total, theta0, jac=neg_grad, method="BFGS", options={"maxiter": 3000}
     )
-    converged, _ = robust_convergence(opt)
     theta = np.asarray(opt.x, dtype=float)
     # Newton with the quadrature re-centred at each step
     for _ in range(3):
         refresh(theta)
-        theta, scores, H, _ = ml_newton_polish(obs_panel_loglik, theta, maxiter=10)
+        theta, scores, H, _ = ml_newton_polish(
+            obs_panel_loglik, theta, maxiter=10, extrapolate=False
+        )
     refresh(theta)
     theta, scores, H, _ = ml_newton_polish(obs_panel_loglik, theta, maxiter=10)
     grad_norm = float(np.max(np.abs(scores.sum(axis=0))))
+    total = scores.sum(axis=0)
+    finite = bool(np.all(np.isfinite(total)) and np.all(np.isfinite(H)))
+    # a maximum: Stata's rule g'(-H)^{-1}g < 1e-5 (or a negligible score)
+    # at a negative definite Hessian. The flag of the quasi-Newton run that
+    # only supplied the start says nothing about the polished point.
+    concave = finite and bool(np.all(np.linalg.eigvalsh(-H) > 0))
     return {
         "theta": theta,
         "scores": scores,
         "H": H,
         "loglik": float(np.sum(np.real(obs_panel_loglik(theta)))),
-        "converged": bool(converged or grad_norm < 1e-6),
-        "gradient_norm": grad_norm,
+        "converged": bool(
+            concave and (grad_norm < 1e-6 or newton_converged(scores, H))
+        ),
+        "gradient_norm": grad_norm if finite else float("inf"),
     }
 
 
@@ -290,15 +302,29 @@ def _xtintreg(
     # of a dependent set goes; the remaining coefficients are identified)
     xs, omitted = drop_collinear_names(df, xs, who, stacklevel=4)
     N = len(df)
-    X = np.column_stack([df[v].to_numpy(dtype=float) for v in xs] + [np.ones(N)])
-    k = X.shape[1]
+    X_raw = np.column_stack([df[v].to_numpy(dtype=float) for v in xs] + [np.ones(N)])
+    k = X_raw.shape[1]
     names = xs + [INTERCEPT]
-    panel = _Panel(lo, hi, X, codes)
+    # The likelihood is fitted in standardised units (bounds divided by the
+    # spread of the outcome, regressors centred and scaled) and mapped back
+    # exactly. On the raw scale an outcome in dollars sent the optimiser to
+    # coefficients of 1e9 (MUS rhie, med): the mode search of the adaptive
+    # quadrature works with absolute steps and tolerances.
+    shape = _Panel(lo, hi, X_raw, codes)
+    mid = np.where(
+        shape.point | shape.inter,
+        0.5 * (shape.lo + shape.hi),
+        np.where(shape.left, shape.hi, shape.lo),
+    )
+    std = LocationScaleStandardiser(
+        X_raw, outcome_scale(mid), intercept=k - 1, n_log_scale=2
+    )
+    panel = _Panel(lo / std.y_scale, hi / std.y_scale, std.X, codes)
 
     # pooled intreg as the start and the rho = 0 likelihood
     from ..regression.intreg import intreg
 
-    pooled_df = pd.DataFrame(X[:, :-1], columns=[f"_x{j}" for j in range(k - 1)])
+    pooled_df = pd.DataFrame(X_raw[:, :-1], columns=[f"_x{j}" for j in range(k - 1)])
     pooled_df["_lo"], pooled_df["_hi"] = lo, hi
     pooled = intreg(
         pooled_df, y_lower="_lo", y_upper="_hi", x=[f"_x{j}" for j in range(k - 1)]
@@ -306,10 +332,15 @@ def _xtintreg(
     pth = pooled._ml_state["theta"]  # const first, then x, ln s
     b0 = np.r_[pth[1:k], pth[0]]
     s0 = float(np.exp(pth[k]))
-    theta0 = np.r_[b0, np.log(s0 / np.sqrt(2)), np.log(s0 / np.sqrt(2))]
+    theta0 = std.to_standard(
+        np.r_[b0, np.log(s0 / np.sqrt(2)), np.log(s0 / np.sqrt(2))]
+    )
     fit = _fit(panel, k, theta0, int(intpoints))
-    theta = fit["theta"]
-    V = inverse_information(fit["H"])
+    if not fit["converged"]:
+        warn_not_converged(who, fit["gradient_norm"], stacklevel=5)
+    theta = std.to_original(fit["theta"])
+    fit["loglik"] = std.loglik(fit["loglik"], float(panel.point.sum()))
+    V = std.vcov(inverse_information(fit["H"]))
     se = se_from_vcov(V)
     s_u, s_e = float(np.exp(theta[k])), float(np.exp(theta[k + 1]))
     params = np.r_[theta[:k], s_u, s_e]

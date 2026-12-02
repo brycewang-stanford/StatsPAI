@@ -46,6 +46,22 @@ class RDMultiResult(ResultProtocolMixin):
     ``cutoff_results`` plus the pooled estimate / SE / CI, and exposes
     :meth:`summary` and a forest :meth:`plot`.
 
+    Each row of ``cutoff_results`` carries ``estimate``, ``se``,
+    ``ci_lower``, ``ci_upper``, ``p_value``, ``n`` and ``bandwidth``, and
+    ``inference`` says how to read them:
+
+    - ``inference == 'robust'`` (``cutoff_var=`` path and :func:`rdms`),
+      the rdmulti convention: ``estimate`` is the **conventional** point
+      estimate while ``se``, ``ci_lower`` / ``ci_upper`` and ``p_value``
+      are **robust bias-corrected**, so ``se`` equals ``se_robust`` and
+      the interval is centred on ``estimate_robust``, not on ``estimate``.
+      Use the explicitly named fields to avoid mixing the two:
+      ``estimate_conventional`` / ``se_conventional`` /
+      ``ci_conventional`` and ``estimate_robust`` / ``se_robust`` /
+      ``ci_robust``.
+    - ``inference == 'conventional'`` (shared ``cutoffs=`` path): a plain
+      local-linear fit, every field is conventional.
+
     Examples
     --------
     >>> import numpy as np
@@ -371,6 +387,10 @@ def rdmc(
                 "p_value": p_val,
                 "n": n_local,
                 "bandwidth": bandwidth_value,
+                "estimate_conventional": tau,
+                "se_conventional": se,
+                "ci_conventional": (tau - z_crit * se, tau + z_crit * se),
+                "inference": "conventional",
             }
         )
 
@@ -453,8 +473,11 @@ def _rdmc_unit_cutoffs(
             "bandwidth": h,
             "estimate_robust": tau_bc,
             "se_robust": se_rb,
+            "ci_robust": (tau_bc - z_crit * se_rb, tau_bc + z_crit * se_rb),
+            "estimate_conventional": tau,
             "se_conventional": se_conv,
             "ci_conventional": (tau - z_crit * se_conv, tau + z_crit * se_conv),
+            "inference": "robust",
         }
 
     cutoff_results = []
@@ -826,6 +849,9 @@ def _rdms_points(
             "bandwidth": h,
             "estimate_robust": est_bc,
             "se_robust": se,
+            "ci_robust": (est_bc - z_crit * se, est_bc + z_crit * se),
+            "estimate_conventional": est,
+            "inference": "robust",
         }
 
     rows: List[Dict[str, Any]] = []
@@ -943,6 +969,9 @@ def _rdms_cumulative(
             "bandwidth": float(np.ravel(mi["bandwidth_h"])[0]),
             "estimate_robust": est_bc,
             "se_robust": se,
+            "ci_robust": (est_bc - z_crit * se, est_bc + z_crit * se),
+            "estimate_conventional": est,
+            "inference": "robust",
         }
 
     rows: List[Dict[str, Any]] = []

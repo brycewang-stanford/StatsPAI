@@ -1625,7 +1625,14 @@ def resolve_weights_as(
     reading is refused rather than approximated: under Stata's ``[fw=]`` a
     linear regression also changes its ``N`` and degrees of freedom, and
     under ``[aw=]`` a likelihood model rescales the weights to sum to
-    ``N``, neither of which the entry point does.
+    ``N``, neither of which the entry point does. ``sp.regress`` is the
+    linear entry point that does implement ``[fw=]``: it fits the expanded
+    rows before this check is reached. For the likelihood entry points
+    (``sp.logit`` / ``sp.probit`` / ``sp.cloglog`` / ``sp.glm`` /
+    ``sp.poisson`` / ``sp.nbreg``) a declared ``'frequency'`` with
+    whole-number weights is ``[fw=]`` in full (``N = sum(w)``, robust and
+    clustered variances of the expanded rows); undeclared or fractional
+    weights keep the row count and the weighted-score sandwich.
     """
     if weights_as is None:
         return None

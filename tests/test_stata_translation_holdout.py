@@ -49,9 +49,9 @@ RTOL = 1e-6
 #: failure of ``test_no_silent_error``, never a known gap.
 KNOWN_GAPS: dict = {}
 
-#: Translated only by ``sp.stata``, which can expand rows; ``sp.from_stata``
-#: returns no single call for it and says how to write one.
-RUNNER_ONLY = {"ols_fweight"}
+#: Translated only by ``sp.stata``. Empty since ``sp.regress`` takes
+#: ``weights_as='frequency'``: ``[fweight=]`` is now one call.
+RUNNER_ONLY: set = set()
 
 #: Rows that were gaps on the first run. `noconstant` and `qreg` were then
 #: fixed with this corpus in view, so for them it is a regression set.
@@ -237,8 +237,8 @@ def test_layer_counts(scores):
     }
     assert len(runnable) == 36
     assert counts == {
-        "recognised": 35,  # [fweight=] is translated by the runner only
-        "translated": 35,
+        "recognised": 36,
+        "translated": 36,
         "executed": 36,
         "same_sample": 36,
         "same_numbers": 36,
@@ -332,6 +332,9 @@ def test_random_effects_interval_uses_the_normal_distribution(frames):
 def test_frequency_weights_expand_rows_and_the_translator_says_how(frames):
     cross = frames["cross"]
     tr = sp.from_stata("regress y x1 x2 [fweight=fw]")
+    assert tr["ok"] and tr["arguments"]["weights_as"] == "frequency"
+    # an estimator without the frequency reading is still refused with the rewrite
+    tr = sp.from_stata("xtreg y x1 x2 [fweight=fw], fe")
     assert tr["ok"] is False and "index.repeat" in tr["error"]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

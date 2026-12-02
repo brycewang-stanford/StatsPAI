@@ -462,3 +462,430 @@ def test_survreg_proportional_hazards_metric_matches_streg_nohr():
     assert ex.std_errors["x"] == pytest.approx(0.055557600766, rel=1e-9)
     with pytest.raises(sp.exceptions.MethodIncompatibility, match="proportional"):
         sp.survreg(d, duration="t", event="e", x=["x"], dist="lognormal", metric="ph")
+
+
+# ---------------------------------------------------------------- batch 3
+# Mastering 'Metrics and Mostly Harmless Econometrics reports.
+
+
+def _grouped_frame():
+    rng = np.random.default_rng(11)
+    sizes = rng.integers(5, 25, 30)
+    g = np.repeat(np.arange(30), sizes)
+    n = len(g)
+    x = (rng.normal(size=30)[g] + 0.5 * rng.normal(size=n)).round(4)
+    w = rng.normal(size=n).round(4)
+    y = (
+        1 + 0.5 * x - 0.3 * w + 0.8 * rng.normal(size=30)[g] + rng.normal(size=n)
+    ).round(4)
+    pw = rng.uniform(0.5, 3, n).round(3)
+    return pd.DataFrame(dict(y=y, x=x, w=w, g=g, pw=pw))
+
+
+def test_moulton_anova_matches_the_factor_built_from_stata_loneway():
+    """MHE C1. Stata 18 on this frame: ``reg y x w``; ``loneway`` of the
+    residuals on g gives rho_e = 0.39045818891011; of x partialled out on w,
+    0.70225684671985; of w partialled out on x, 0 (truncated). With
+    ``1 + (V(n_g)/mean(n_g) + mean(n_g) - 1) * rho_e * rho_x`` the standard
+    errors are x 0.16066569053954, w 0.06030775660510, _cons
+    0.17243759659520."""
+    d = _grouped_frame()
+    fit = sp.regress("y ~ x + w", data=d)
+    m = sp.moulton(fit, data=d, cluster="g", icc="anova")
+    info = m.diagnostics["moulton"]
+    assert info["rho_e"] == pytest.approx(0.39045818891011, rel=1e-12)
+    assert info["rho_x"]["x"] == pytest.approx(0.70225684671985, rel=1e-12)
+    assert info["rho_x"]["w"] == 0.0
+    assert info["rho_x"]["Intercept"] == 1.0
+    assert m.std_errors["x"] == pytest.approx(0.16066569053954, rel=1e-12)
+    assert m.std_errors["w"] == pytest.approx(0.06030775660510, rel=1e-12)
+    assert m.std_errors["Intercept"] == pytest.approx(0.17243759659520, rel=1e-12)
+    # the coefficients are the fit's, and the covariance has the new diagonal
+    assert (m.params == fit.params).all()
+    assert np.sqrt(np.diag(m.data_info["var_cov"])) == pytest.approx(
+        m.std_errors[m.data_info["var_names"]].to_numpy(), rel=1e-12
+    )
+
+
+def test_moulton_formula_is_the_within_group_cross_product_ratio():
+    """MHE C1. Moulton's intraclass correlation computed independently:
+    sum_g sum_{i != k} e_i e_k / (s^2 sum_g n_g (n_g - 1)), s^2 = e'e/(N-K)."""
+    d = _grouped_frame()
+    fit = sp.regress("y ~ x", data=d)
+    m = sp.moulton(fit, data=d, cluster="g")
+    e = pd.Series(np.asarray(fit.residuals(), dtype=float))
+    by = e.groupby(d.g.to_numpy())
+    cross = float((by.sum() ** 2).sum() - (e**2).sum())
+    sizes = d.groupby("g").size()
+    pairs = float((sizes * (sizes - 1)).sum())
+    rho_e = cross / ((e @ e) / (len(d) - 2) * pairs)
+    assert m.diagnostics["moulton"]["rho_e"] == pytest.approx(rho_e, rel=1e-12)
+    factor = 1 + (sizes.var() / sizes.mean() + sizes.mean() - 1) * rho_e
+    assert m.std_errors["Intercept"] == pytest.approx(
+        fit.std_errors["Intercept"] * np.sqrt(factor), rel=1e-12
+    )
+
+
+def test_moulton_takes_2sls_and_refuses_what_it_cannot_correct():
+    d = _grouped_frame()
+    rng = np.random.default_rng(3)
+    d["z"] = d.x + rng.normal(size=len(d))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        iv = sp.iv("y ~ (x ~ z) + w", data=d)
+        m = sp.moulton(iv, data=d, cluster="g")
+        clustered = sp.regress("y ~ x", data=d, cluster="g")
+        weighted = sp.regress("y ~ x", data=d, weights="pw")
+    assert (m.params == iv.params).all()
+    assert m.std_errors["x"] > iv.std_errors["x"]
+    assert set(m.diagnostics["moulton"]["factor"]) == set(iv.params.index)
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="clustered"):
+        sp.moulton(clustered, data=d, cluster="g")
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="unweighted"):
+        sp.moulton(weighted, data=d, cluster="g")
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="icc"):
+        sp.moulton(sp.regress("y ~ x", data=d), data=d, cluster="g", icc="x")
+
+
+def test_regress_reports_root_mse_as_stata():
+    """MHE C3. Stata 18 on this frame: ``reg y x w`` e(rmse) =
+    1.29618729314447; ``reg y x w [pw=pw]`` and ``[aw=pw]`` e(rmse) =
+    1.28869869834636."""
+    d = _grouped_frame()
+    fit = sp.regress("y ~ x + w", data=d)
+    assert fit.diagnostics["Root MSE"] == pytest.approx(1.29618729314447, rel=1e-13)
+    assert fit.glance()["rmse"][0] == pytest.approx(1.29618729314447, rel=1e-13)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        wfit = sp.regress("y ~ x + w", data=d, weights="pw")
+    assert wfit.diagnostics["Root MSE"] == pytest.approx(1.28869869834636, rel=1e-13)
+
+
+def test_sumstats_heads_ordinary_groups_by_value():
+    """Mastering 'Metrics C1b: an insurance indicator is not a treatment."""
+    d = pd.DataFrame(
+        {"hi": [0, 0, 1, 1], "treated": [0, 1, 0, 1], "x": [1.0, 2.0, 3.0, 5.0]}
+    )
+    plain = sp.sumstats(d, vars=["x"], by="hi", stats=["mean"], output="numeric")
+    assert [c[0] for c in plain.columns] == ["0", "1"]
+    assert plain.iloc[0].tolist() == [1.5, 4.0]
+    floats = sp.sumstats(
+        d.assign(hi=d.hi.astype(float)), vars=["x"], by="hi", stats=["mean"],
+        output="numeric",
+    )  # fmt: skip
+    assert [c[0] for c in floats.columns] == ["0", "1"]
+    treat = sp.sumstats(d, vars=["x"], by="treated", stats=["mean"], output="numeric")
+    assert [c[0] for c in treat.columns] == ["Control", "Treated"]
+    named = sp.sumstats(
+        d, vars=["x"], by="hi", stats=["mean"], output="numeric",
+        by_labels={0: "Uninsured", 1: "Insured"},
+    )  # fmt: skip
+    assert [c[0] for c in named.columns] == ["Uninsured", "Insured"]
+
+
+def test_iv_names_weights_in_its_signature():
+    """Mastering 'Metrics C2."""
+    import inspect
+
+    params = inspect.signature(sp.iv).parameters
+    assert "weights" in params and "weights_as" in params
+    rng = np.random.default_rng(0)
+    n = 400
+    d = pd.DataFrame({"z": rng.normal(size=n), "w": rng.uniform(1, 3, n)})
+    d["x"] = d.z + rng.normal(size=n)
+    d["y"] = d.x + rng.normal(size=n)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        named = sp.iv("y ~ (x ~ z)", d, weights="w", weights_as="sampling")
+        # 2SLS with one instrument is the ratio of weighted covariances
+        zc = d.z - np.average(d.z, weights=d.w)
+        wald = float((d.w * zc * d.y).sum() / (d.w * zc * d.x).sum())
+    assert named.params["x"] == pytest.approx(wald, rel=1e-10)
+
+
+def test_collinear_scan_on_a_tall_design_names_the_same_columns():
+    """Mastering 'Metrics B1: the scan runs on the R factor of the design;
+    the columns it omits and the reasons are those of the design itself."""
+    from statspai.core._collinear import independent_columns
+
+    rng = np.random.default_rng(0)
+    n, k = 5000, 12
+    X = rng.normal(size=(n, k))
+    X[:, 0] = 1.0
+    X[:, 5] = 2 * X[:, 3]
+    X[:, 8] = X[:, 1] + X[:, 2] - X[:, 4]
+    X[:, 10] = 0.0
+    X[:, 11] = 1e6
+    names = ["Intercept"] + [f"x{j}" for j in range(1, k)]
+    keep, omitted = independent_columns(X, names)
+    assert keep == [0, 1, 2, 3, 4, 6, 7, 9]
+    assert {o["variable"]: o["reason"] for o in omitted} == {
+        "x5": "collinear with 'x3'",
+        "x8": "linear combination of 'x1', 'x2', 'x4'",
+        "x10": "zero column",
+        "x11": "collinear with 'Intercept'",
+    }
+    # scanned backwards, the earlier member of each pair goes instead
+    _, back = independent_columns(X, names, order=list(range(k))[::-1])
+    assert {o["variable"] for o in back} == {"x11", "x10", "x3", "x1"}
+
+
+def test_certified_residuals_equal_least_squares_residuals():
+    """Mastering 'Metrics B1: the normal-equations route is taken only with
+    its certificate, and then agrees with the orthogonal one."""
+    from statspai.core._projection import gram_residualize, residualize
+
+    rng = np.random.default_rng(1)
+    n = 4000
+    W = np.column_stack([np.ones(n), rng.normal(size=(n, 6))])
+    W[:, 3] = 1900 + 50 * rng.uniform(size=n)  # far from centred
+    M = rng.normal(size=(n, 2)) + W[:, [3]] * 0.01
+    exact = M - W @ np.linalg.lstsq(W, M, rcond=None)[0]
+    fast = gram_residualize(M, W)
+    assert fast is not None
+    assert np.max(np.abs(fast - exact)) < 1e-10
+    assert np.max(np.abs(W.T @ fast)) < 1e-7 * n
+    # nearly dependent columns fail the certificate and take the SVD
+    W_bad = np.column_stack([W, W[:, 1] + 1e-7 * rng.normal(size=n)])
+    assert gram_residualize(M, W_bad) is None
+    slow = residualize(M, W_bad)
+    svd = M - W_bad @ np.linalg.lstsq(W_bad, M, rcond=None)[0]
+    assert np.array_equal(slow, svd)
+    # a short design is left to the SVD as well
+    assert gram_residualize(M[:20], W[:20]) is None
+
+
+def test_qreg_says_when_the_solution_is_not_unique():
+    """MHE C5. With one dummy regressor the fit is two group quantiles; when
+    tau * n_group is an integer any value between two order statistics is
+    optimal (Stata: "alternate solutions exist")."""
+    rng = np.random.default_rng(1)
+    d = pd.DataFrame({"t": np.repeat([0, 1], [40, 60])})
+    d["y"] = rng.normal(size=100).round(3) + d.t
+    with pytest.warns(UserWarning, match="alternate solutions exist"):
+        flat = sp.qreg("y ~ t", data=d, quantile=0.5)
+    assert flat.model_info["unique_solution"] is False
+
+    # the reported vertex is a minimiser: so is the midpoint rule's answer
+    def loss(b0, b1):
+        u = d.y - b0 - b1 * d.t
+        return float(np.sum(u * (0.5 - (u < 0))))
+
+    m0, m1 = d.y[d.t == 0].median(), d.y[d.t == 1].median()
+    assert loss(flat.params["Intercept"], flat.params["t"]) == pytest.approx(
+        loss(m0, m1 - m0), rel=1e-12
+    )
+    odd = d.iloc[1:-1]  # 39 and 59 observations: unique medians
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        unique = sp.qreg("y ~ t", data=odd, quantile=0.5)
+    assert unique.model_info["unique_solution"] is True
+    assert unique.params["Intercept"] == pytest.approx(odd.y[odd.t == 0].median())
+
+
+def test_qreg_without_regressors_is_the_sample_quantile():
+    """MUS A6: ``y ~ 1`` raised IndexError."""
+    rng = np.random.default_rng(2)
+    d = pd.DataFrame({"y": rng.normal(size=201).round(3)})
+    fit = sp.qreg("y ~ 1", data=d, quantile=0.5)
+    assert list(fit.params.index) == ["Intercept"]
+    assert fit.params["Intercept"] == pytest.approx(d.y.median(), abs=1e-9)
+    assert fit.estimate == pytest.approx(d.y.median(), abs=1e-9)
+
+
+def test_small_interface_fixes_of_the_mhe_report():
+    """MHE C6 and C2."""
+    import inspect
+
+    d = _grouped_frame()
+    lw = sp.loneway(d, "y", "g")
+    assert lw.icc == lw.to_dict()["estimates"]["icc"] == lw.rho
+    with pytest.raises(AttributeError, match="no attribute 'nope'"):
+        lw.nope
+    tt = sp.ttest(d.assign(h=(d.g > 14) + 1), "y", by="h")
+    assert tt.group(1)["n"] == (d.g <= 14).sum()
+    assert tt.group(2.0)["mean"] == pytest.approx(d.y[d.g > 14].mean())
+    with pytest.raises(KeyError, match="not a group"):
+        tt.group(3)
+    logit = sp.logit("b ~ x", data=d.assign(b=(d.y > 1).astype(int)))
+    shown = inspect.signature(logit.predict).parameters
+    assert not [name for name in shown if name.startswith("_")]
+    assert list(shown)[:3] == ["X_new", "pred_type", "cutoff"]
+    sur = sp.sureg({"a": ("y", ["x"]), "b": ("w", ["x"])}, d)
+    tidy = sur.tidy()
+    z = 1.959963984540054
+    assert tidy["conf_low"].to_numpy() == pytest.approx(
+        (sur.params - z * sur.std_errors).to_numpy()
+    )
+    assert tidy["conf_high"].notna().all()
+
+
+def _dk_panel():
+    rng = np.random.default_rng(5)
+    n_unit, n_t = 12, 15
+    i = np.repeat(np.arange(n_unit), n_t)
+    t = np.tile(np.arange(n_t), n_unit)
+    f = rng.normal(size=n_t).cumsum() * 0.3
+    x = (rng.normal(size=n_unit * n_t) + 0.5 * f[t]).round(4)
+    z = rng.normal(size=n_unit * n_t).round(4)
+    y = (
+        1
+        + 0.5 * x
+        - 0.2 * z
+        + rng.normal(size=n_unit)[i]
+        + f[t]
+        + rng.normal(size=n_unit * n_t)
+    ).round(4)
+    return pd.DataFrame(dict(id=i, t=t, y=y, x=x, z=z))
+
+
+#: Stata 18, xtscc (SSC): ``xtscc y x z, lag(L)`` and ``xtscc y x z, fe
+#: lag(L)`` after ``xtset id t``; standard errors of x, z (and _cons).
+_XTSCC = {
+    ("pooled", 0): (0.11732893091839, 0.11606697225580, 0.08478448594130),
+    ("fe", 0): (0.10214556711063, 0.08117770373646),
+    ("pooled", 2): (0.12134610913217, 0.12037424530904, 0.08084558793905),
+    ("fe", 2): (0.08459397478033, 0.06972656461071),
+    ("pooled", 4): (0.11824959073881, 0.11524380097253, 0.08019540225028),
+    ("fe", 4): (0.07165126737060, 0.05977240268511),
+}
+
+
+@pytest.mark.parametrize("method,lag", sorted(_XTSCC))
+def test_driscoll_kraay_lags_and_xtscc_scaling(method, lag):
+    """MUS B4: no lag option, and a scaling that is not xtscc's."""
+    d = _dk_panel()
+    kw = dict(entity="id", time="t", method=method, robust="driscoll-kraay")
+    fit = sp.panel(d, "y ~ x + z", dk_lags=lag, ssc="stata", **kw)
+    names = ["x", "z"] + (["Intercept"] if method == "pooled" else [])
+    assert fit.std_errors[names].to_numpy() == pytest.approx(
+        _XTSCC[(method, lag)], rel=1e-11
+    )
+    assert fit.data_info["df_inference"] == 14  # xtscc: t(T - 1)
+    # without ssc= the same kernel sum carries linearmodels' factor
+    n, t_n, k_xtscc = len(d), 15, 3
+    k_lm = 3 if method == "pooled" else 2 + 12
+    ratio = (n / (n - k_lm)) / ((t_n / (t_n - 1)) * ((n - 1) / (n - k_xtscc)))
+    lm = sp.panel(d, "y ~ x + z", dk_lags=lag, **kw)
+    assert lm.std_errors["x"] ** 2 == pytest.approx(
+        fit.std_errors["x"] ** 2 * ratio, rel=1e-10
+    )
+
+
+def test_driscoll_kraay_default_lag_and_unbalanced_panel_match_xtscc():
+    """MUS B4. ``xtscc y x z, fe`` picks lag 2 here (floor(4 (15/100)^(2/9)));
+    on the panel with rows 3, 40, 41, 100 dropped ``xtscc y x z, lag(2)``
+    gives x 0.12301490567450, _cons 0.07926754448672 and ``, fe lag(2)``
+    x 0.08874363757478, z 0.07035432915506."""
+    d = _dk_panel()
+    kw = dict(entity="id", time="t", robust="driscoll-kraay", ssc="stata")
+    fe = sp.panel(d, "y ~ x + z", method="fe", **kw)
+    assert fe.std_errors["x"] == pytest.approx(_XTSCC[("fe", 2)][0], rel=1e-11)
+    u = d.drop(index=[3, 40, 41, 100]).reset_index(drop=True)
+    pooled = sp.panel(u, "y ~ x + z", method="pooled", dk_lags=2, **kw)
+    assert pooled.std_errors["x"] == pytest.approx(0.12301490567450, rel=1e-11)
+    assert pooled.std_errors["Intercept"] == pytest.approx(0.07926754448672, rel=1e-11)
+    fe_u = sp.panel(u, "y ~ x + z", method="fe", dk_lags=2, **kw)
+    assert fe_u.std_errors["x"] == pytest.approx(0.08874363757478, rel=1e-11)
+    assert fe_u.std_errors["z"] == pytest.approx(0.07035432915506, rel=1e-11)
+
+
+def test_dk_lags_is_refused_where_it_would_be_ignored():
+    d = _dk_panel()
+    kw = dict(entity="id", time="t")
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="dk_lags"):
+        sp.panel(d, "y ~ x + z", method="fe", robust="robust", dk_lags=2, **kw)
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="periods"):
+        sp.panel(d, "y ~ x", method="fe", robust="driscoll-kraay", dk_lags=40, **kw)
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="xtscc"):
+        sp.panel(d, "y ~ x", method="re", robust="driscoll-kraay", ssc="stata", **kw)
+
+
+def test_fe_reports_the_variance_components_of_xtreg_fe(unbalanced_panel):
+    """POE C6. Stata 18 ``xtreg y x1 x2, fe`` on this unbalanced panel:
+    e(sigma_u) = 0.95243226518059, e(sigma_e) = 0.91376175053623, e(rho) =
+    0.52071270024852; ``xttest0`` after ``xtreg, re``: chibar2(01) =
+    77.14068586548007, the p-value half the chi2(1) one."""
+    d = unbalanced_panel
+    fe = sp.panel(d, "y ~ x1 + x2", entity="id", time="t", method="fe")
+    assert fe.model_info["sigma_u"] == pytest.approx(0.95243226518059, rel=1e-12)
+    assert fe.model_info["sigma_e"] == pytest.approx(0.91376175053623, rel=1e-12)
+    assert fe.model_info["rho"] == pytest.approx(0.52071270024852, rel=1e-12)
+    lm = sp.panel(d, "y ~ x1 + x2", entity="id", time="t", method="re").bp_lm_test()
+    assert lm["statistic"] == pytest.approx(77.14068586548007, rel=1e-12)
+    assert lm["pvalue_one_sided"] == pytest.approx(lm["pvalue"] / 2, rel=1e-12)
+
+
+def test_nlcom_reads_statas_equation_spelling():
+    """MHE C2: ``nlcom [lwklywge]_b[z] / [educ]_b[z]`` after ``sureg``."""
+    rng = np.random.default_rng(0)
+    n = 300
+    d = pd.DataFrame({"z": rng.normal(size=n)})
+    d["educ"] = d.z + rng.normal(size=n)
+    d["lw"] = 0.1 * d.educ + rng.normal(size=n)
+    sur = sp.sureg({"educ": ("educ", ["z"]), "lw": ("lw", ["z"])}, d)
+    ours = sp.nlcom(sur, "_b[lw:z] / _b[educ:z]")
+    for spelling in ("[lw]_b[z] / [educ]_b[z]", "[lw]z / [educ]z"):
+        stata = sp.nlcom(sur, spelling)
+        assert stata["estimate"] == ours["estimate"]
+        assert stata["se"] == ours["se"]
+    assert ours["estimate"] == pytest.approx(
+        sur.params["lw:z"] / sur.params["educ:z"], rel=1e-14
+    )
+
+
+def _iv_frame(n=300):
+    rng = np.random.default_rng(0)
+    d = pd.DataFrame(
+        {
+            "z": rng.normal(size=n),
+            "w": rng.normal(size=n),
+            "g": rng.integers(0, 20, n),
+        }
+    )
+    d["x"] = d.z + rng.normal(size=n)
+    d["y"] = d.x + d.w + rng.normal(size=n)
+    return d
+
+
+def test_residuals_refuses_a_type_it_does_not_have():
+    """MUS C1: ``residuals("pearson")`` returned response residuals, the
+    string read as a true ``as_series``."""
+    d = _iv_frame()
+    fit = sp.regress("y ~ x", data=d)
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="as_series"):
+        fit.residuals("pearson")
+    assert len(fit.residuals()) == len(d)
+    assert fit.residuals(as_series=True).index.equals(d.index)
+
+
+def test_regress_clusters_with_repeated_row_labels():
+    """MUS C2: rows replicated with ``.loc`` keep their labels."""
+    d = _iv_frame()
+    twice = pd.concat([d, d.iloc[:20]])
+    a = sp.regress("y ~ x", data=twice, cluster="g")
+    b = sp.regress("y ~ x", data=twice.reset_index(drop=True), cluster="g")
+    assert a.std_errors["x"] == b.std_errors["x"]
+    holed = twice.copy()
+    holed.iloc[5, 0] = np.nan
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="reset_index"):
+        sp.regress("y ~ x + z", data=holed, cluster="g")
+
+
+def test_weakrobust_uses_one_sample_for_every_part():
+    """MUS C4: with a missing control the CLR test and the confidence sets
+    failed silently while the AR test used the complete rows."""
+    d = _iv_frame()
+    holed = d.copy()
+    holed.loc[:19, "w"] = np.nan
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        got = sp.weakrobust(holed, y="y", endog="x", instruments=["z"], exog=["w"])
+        ref = sp.weakrobust(
+            holed.dropna(), y="y", endog="x", instruments=["z"], exog=["w"]
+        )
+    assert got.n == 280 and got["n_dropped"] == 20
+    assert got.get("clr_error") is None
+    assert got.get("weak_iv_ci_error") is None
+    for key in ("ar_stat", "clr_stat", "first_stage_F"):
+        assert got[key] == pytest.approx(ref[key], rel=1e-12)

@@ -60,8 +60,10 @@ from ._matched_frame import (
     build_stratum_matched_frame,
     common_support_mask,
     matched_columns,
+    neighbor_columns_in,
     psmatch2_se,
 )
+from ._neighbor_order import match_distances
 from ._stata_lpoly import psmatch2_llr_smoothed_outcome
 
 # ======================================================================
@@ -655,6 +657,14 @@ def match(
     Returns
     -------
     CausalResult
+
+    Notes
+    -----
+    The default estimand is the ATT. Stata ``teffects psmatch`` defaults
+    to the ATE: pass ``estimand='ATE'`` for the same point estimate, and
+    see the standard-error options above for the variance that charges
+    for the estimated score, which is the one ``teffects psmatch``
+    reports.
 
     Examples
     --------
@@ -1761,10 +1771,13 @@ class MatchEstimator:
                 support=a["support"],
                 outcome=a.get("outcome_frame", a["outcome"]),
                 neighbors=emit_neighbors,
+                distances=a.get("distances"),
             )
             matched_data = attach_matched_frame(self.data, frame)
             model_info["matched_columns"] = matched_columns(
-                self.n_matches, with_outcome=True, neighbors=emit_neighbors
+                neighbor_columns_in(frame) if emit_neighbors else self.n_matches,
+                with_outcome=True,
+                neighbors=emit_neighbors,
             )
             model_info["matched_frame_estimand"] = "ATT"
             model_info["matched_frame_weight_kind"] = "att_frequency"
@@ -1927,10 +1940,12 @@ class MatchEstimator:
                 n_matches=self.n_matches,
                 support=a["support"],
                 outcome=a["outcome"],
+                distances_tc=a.get("distances"),
+                distances_ct=getattr(self, "_ate_reverse_distances", None),
             )
             matched_data = attach_matched_frame(self.data, frame)
             model_info["matched_columns"] = matched_columns(
-                self.n_matches, with_outcome=True, neighbors=True
+                neighbor_columns_in(frame), with_outcome=True, neighbors=True
             )
             model_info["matched_frame_estimand"] = "ATE"
             model_info["matched_frame_weight_kind"] = "ate_signed"
@@ -2326,6 +2341,21 @@ class MatchEstimator:
             # both directions to form the Abadie-Imbens weight 1 + K_M(i).
             self._ate_reverse = (m_ct, w_ct)
 
+        # Distance from each unit to its matches, for the order in which
+        # the matched frame lists them (_n1 is the nearest). Bookkeeping:
+        # the estimate above does not read it.
+        def pair_block(pos_from: np.ndarray, pos_to: np.ndarray) -> np.ndarray:
+            if self.mahvars and self._X_mah is not None:
+                return self._mahvars_block(pos_from, pos_to)
+            return self._distance_block(X, pos_from, pos_to, pscore)
+
+        assign_distances = match_distances(pair_block, t_use, idx_c, assign_matches)
+        self._ate_reverse_distances = (
+            None
+            if self.estimand == "ATT"
+            else match_distances(pair_block, idx_c, idx_t, self._ate_reverse[0])
+        )
+
         balance = self._balance_table(X, T, pscore)
 
         # Record the treated→control assignment so fit() can assemble the
@@ -2333,11 +2363,13 @@ class MatchEstimator:
         # treated index: off-support / unmatched treated get empty matches.
         full_matches = [np.array([], dtype=int)] * len(idx_t)
         full_weights = [np.array([], dtype=float)] * len(idx_t)
+        full_distances = [np.array([], dtype=float)] * len(idx_t)
         pos_in_full = {int(p): k for k, p in enumerate(idx_t)}
         for j, t_pos in enumerate(t_use):
             k = pos_in_full[int(t_pos)]
             full_matches[k] = assign_matches[j]
             full_weights[k] = assign_weights[j]
+            full_distances[k] = assign_distances[j]
 
         self._assignment = {
             "pscore": pscore,
@@ -2346,6 +2378,7 @@ class MatchEstimator:
             "idx_c": idx_c,
             "matches": full_matches,
             "weights": full_weights,
+            "distances": full_distances,
             "support": support,
             "outcome": Y,
             # `_y` is the matched partner's outcome as psmatch2 records it,

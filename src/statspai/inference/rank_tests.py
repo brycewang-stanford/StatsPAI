@@ -95,6 +95,24 @@ class ClassicTestResult(ResultProtocolMixin):
 
     _citation_keys: ClassVar[Tuple[str, ...]] = ()
 
+    #: Stata's names for numbers kept under another key in ``estimates``
+    _ESTIMATE_ALIASES: ClassVar[Dict[str, str]] = {"rho": "icc"}
+
+    def __getattr__(self, name: str) -> Any:
+        # Only reached when normal lookup fails: the numbers of ``estimates``
+        # read as attributes (``sp.loneway(...).icc``, ``.rho`` as Stata's
+        # r(rho)).
+        if name.startswith("_"):
+            raise AttributeError(name)
+        estimates = self.__dict__.get("estimates") or {}
+        key = type(self)._ESTIMATE_ALIASES.get(name, name)
+        if key in estimates:
+            return estimates[key]
+        raise AttributeError(
+            f"{type(self).__name__!r} object has no attribute {name!r}; "
+            f"estimates holds {sorted(estimates)}"
+        )
+
     def summary(self) -> str:
         lines = [self.method, "-" * len(self.method)]
         if self.table is not None:

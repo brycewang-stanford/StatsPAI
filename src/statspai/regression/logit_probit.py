@@ -22,6 +22,7 @@ Hosmer, D.W. & Lemeshow, S. (2000).
 """
 
 import functools
+import inspect
 import warnings
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -521,6 +522,46 @@ def _score_obs(
 # =========================================================================
 
 
+def _is_frequency_count(w: np.ndarray) -> bool:
+    """Whole-number weights: every row stands for ``w`` identical rows."""
+    return bool(np.array_equal(w, np.round(w)))
+
+
+def _frequency_vcov(
+    bread: np.ndarray,
+    scores_w: np.ndarray,
+    w: np.ndarray,
+    kind: str,
+    clusters: Optional[np.ndarray],
+    n_obs: float,
+) -> np.ndarray:
+    """Variance under frequency weights: the one the expanded rows give.
+
+    ``scores_w`` are the weighted scores ``w_i * s_i``. A row that stands
+    for ``w_i`` identical observations adds ``w_i * s_i s_i'`` to the
+    robust meat (not ``(w_i s_i)(w_i s_i)'``, which is the sampling-weight
+    meat), and the small-sample factors count ``N = sum(w)`` observations.
+    Within a cluster the copies add up, so the cluster meat is the one on
+    the weighted scores; rows of weight zero are not in the sample.
+    """
+    from ..core._vcov import ml_vcov, sandwich_vcov
+
+    if kind == "nonrobust":
+        return ml_vcov(bread, kind=kind)
+    pos = w > 0
+    if kind == "cluster":
+        assert clusters is not None
+        return ml_vcov(bread, scores_w[pos], kind=kind, clusters=clusters[pos])
+    k = scores_w.shape[1]
+    factor = {
+        "robust": n_obs / (n_obs - 1.0),
+        "hc0": 1.0,
+        "hc1": n_obs / max(n_obs - k, 1.0),
+    }[kind]
+    per_copy = scores_w[pos] / np.sqrt(w[pos])[:, None]
+    return sandwich_vcov(bread, per_copy, dof_adjust=factor)
+
+
 def _marginal_effects(
     beta: np.ndarray,
     X: np.ndarray,
@@ -850,7 +891,12 @@ def _fit_binary(
     # ── Prepare data ────────────────────────────────────────────────────
     factor_levels: Optional[Dict[str, Any]] = None
     if formula is not None and data is not None:
-        y_df, X_df = create_design_matrices(formula, data)
+        from ._design_rows import design_frame, design_rows
+
+        # positional, so that repeated index labels do not multiply rows
+        _frame = design_frame(data)
+        y_df, X_df = create_design_matrices(formula, _frame)
+        row_pos, row_index = design_rows(data, _frame, X_df.index)
         from ..postestimation._design import fitted_factor_levels
 
         # for predict(): which values of each factor the fit saw
@@ -867,6 +913,8 @@ def _fit_binary(
         refuse_label_columns(data, list(x), function="logit / probit")
         cols = [y] + list(x)
         clean = data[cols].dropna()
+        row_pos = np.flatnonzero(data[cols].notna().all(axis=1).to_numpy())
+        row_index = clean.index
         y_vec = clean[y].values.astype(float)
         dep_var = y
         X_raw = clean[x].values.astype(float)
@@ -874,7 +922,6 @@ def _fit_binary(
         var_names = ["Intercept"] + list(x)
     else:
         raise ValueError("Provide either (formula, data) or (y, x, data).")
-    row_index = X_df.index if formula is not None and data is not None else clean.index
 
     # A dependent regressor leaves the likelihood flat in one direction;
     # omit it (Stata's rule) instead of reporting wherever Newton stopped.
@@ -912,6 +959,7 @@ def _fit_binary(
             X_mat = X_mat[_keep][:, live]
             var_names = [var_names[j] for j in live]
             row_index = row_index[_keep]
+            row_pos = row_pos[_keep]
             warnings.warn(
                 f"{link}: " + "; ".join(pp_notes) + " (Stata's rule). "
                 "Pass perfect_prediction='keep' to keep them.",
@@ -961,7 +1009,7 @@ def _fit_binary(
         svy_rows = positions(data, row_index, link)
         w = svy.weights[svy_rows]
     if weights is not None and data is not None:
-        w = data.loc[row_index, weights].values.astype(float)
+        w = data[weights].to_numpy()[row_pos].astype(float)
         # Same rules as sp.glm / sp.regress: a missing weight is refused
         # (it made every fitted probability NaN), and so are negative or
         # all-zero weights (the fit returned its starting values).
@@ -1005,15 +1053,26 @@ def _fit_binary(
     )
     robust, cluster = se_req.kind, se_req.cluster
 
+    # Declared frequency weights that are whole numbers are Stata's [fw=]:
+    # the fit is the one on the expanded rows, so N is the sum of the
+    # weights and the robust meat counts every copy. Declared with
+    # fractional weights they are importance weights ([iw=]), for which
+    # Stata keeps the row count and the weighted-score sandwich.
+    fw_mode = weights_as == "frequency" and w is not None and _is_frequency_count(w)
+    n_rows = n
+    n_obs = int(round(float(np.sum(w)))) if fw_mode and w is not None else n
+
     # Cluster variable
     cluster_arr = None
     if cluster is not None:
         if data is None:
             raise ValueError("`data` must be provided for clustered SEs.")
-        cluster_arr = data.loc[row_index, cluster].values
+        cluster_arr = data[cluster].to_numpy()[row_pos]
         from ._optim_helpers import require_two_clusters
 
-        require_two_clusters(cluster_arr, link)
+        require_two_clusters(
+            cluster_arr[w > 0] if fw_mode and w is not None else cluster_arr, link
+        )
 
     cdf_func, pdf_func, pdf_deriv_func = _LINKS[link]
 
@@ -1035,6 +1094,10 @@ def _fit_binary(
         assert svy_rows is not None
         vcov = design_sandwich(s_obs, _mle_vcov(H), svy, svy_rows)
         svy_df = design_df(svy, svy_rows)
+    elif fw_mode and w is not None:
+        vcov = _frequency_vcov(
+            _mle_vcov(H), s_obs, w, se_req.kind, cluster_arr, float(n_obs)
+        )
     else:
         vcov = ml_vcov(_mle_vcov(H), s_obs, kind=se_req.kind, clusters=cluster_arr)
     se_type = {
@@ -1061,7 +1124,7 @@ def _fit_binary(
     lr_pvalue = stats.chi2.sf(lr_chi2, lr_df) if lr_df > 0 else np.nan
     pseudo_r2 = 1.0 - ll / ll_null if ll_null != 0 else np.nan
     aic = -2.0 * ll + 2.0 * k
-    bic = -2.0 * ll + np.log(n) * k
+    bic = -2.0 * ll + np.log(n_obs) * k
     cls_table = _classification_table(y_vec, p_hat)
     hl_chi2, hl_pval = _hosmer_lemeshow(y_vec, p_hat)
     # under the fit's weights, as Stata's lroc after a weighted logit
@@ -1138,9 +1201,9 @@ def _fit_binary(
     }
 
     data_info = {
-        "nobs": n,
+        "nobs": n_obs,
         "df_model": k - 1,
-        "df_resid": n - k,
+        "df_resid": n_obs - k,
         "dependent_var": dep_var,
         "fitted_values": p_hat,
         "residuals": y_vec - p_hat,
@@ -1176,7 +1239,17 @@ def _fit_binary(
     # inference (the CRVE is unreliable with few clusters), consistent with
     # sp.regress / sp.panel.
     if cluster_arr is not None:
-        model_info["n_clusters"] = int(len(np.unique(cluster_arr)))
+        model_info["n_clusters"] = int(
+            len(
+                np.unique(
+                    cluster_arr[w > 0] if fw_mode and w is not None else cluster_arr
+                )
+            )
+        )
+    if fw_mode:
+        # nobs is the sum of the frequencies (Stata e(N)); the arrays in
+        # data_info stay one row per row of the data, with fit_weights
+        model_info["n_rows"] = int(n_rows)
     if w is not None and svy is None:
         from ..core._agent_summary import note_weight_diagnostics
 
@@ -1229,21 +1302,23 @@ def _fit_binary(
     # functools.partial over module-level helpers, not closures: a closure
     # attribute made every logit/probit result unpicklable, which broke the
     # MCP result cache and replication packs.
-    setattr(
-        result,
-        "predict",
-        functools.partial(
-            _bound_result_predict,
-            beta,
-            X_mat,
-            cdf_func,
-            _names=tuple(str(n) for n in var_names),
-            _formula=formula,
-            _vcov=np.asarray(vcov, dtype=float),
-            _alpha=alpha,
-            _levels=factor_levels,
-        ),
+    predict = functools.partial(
+        _bound_result_predict,
+        beta,
+        X_mat,
+        cdf_func,
+        _names=tuple(str(n) for n in var_names),
+        _formula=formula,
+        _vcov=np.asarray(vcov, dtype=float),
+        _alpha=alpha,
+        _levels=factor_levels,
     )
+    # The partial carries the fit (coefficients, covariance matrix) as bound
+    # arguments; ``inspect.signature`` and ``help`` would print them all.
+    # Show the arguments a caller passes instead.
+    predict.__signature__ = _PREDICT_SIGNATURE  # type: ignore[attr-defined]
+    predict.__doc__ = _bound_result_predict.__doc__
+    setattr(result, "predict", predict)
     setattr(
         result,
         "classification_table",
@@ -1429,12 +1504,21 @@ def logit(
     weights : str, optional
         Weight column. Alone it is a frequency weight (Stata ``[fw=]`` /
         ``[iw=]``): the model-based variance scales with the weights. For
-        sampling weights say so with ``weights_as='sampling'``.
+        sampling weights say so with ``weights_as='sampling'``. The number
+        of observations and a robust or clustered variance read the
+        weights as counts only when ``weights_as='frequency'`` says so.
     weights_as : {'frequency', 'sampling'}, optional
-        What the weights are. ``'frequency'`` is what ``weights=`` alone
-        already means. ``'sampling'`` (Stata ``[pw=]``) is for sampling and
-        inverse-probability weights: the same coefficients with the robust
-        variance, unless ``robust=`` or ``cluster=`` asks for another.
+        What the weights are. ``'frequency'`` is the model-based variance
+        ``weights=`` alone already gives. With whole-number weights it is
+        Stata's ``[fw=]`` in full, the fit on the data with every row
+        repeated ``w`` times: ``nobs`` is the sum of the weights (the row
+        count is ``model_info['n_rows']``), BIC uses it, and
+        ``robust=`` / ``cluster=`` give the variance of the expanded rows.
+        With fractional weights it is ``[iw=]``: the row count, and
+        Stata's weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``)
+        is for sampling and inverse-probability weights: the same
+        coefficients with the robust variance, unless ``robust=`` or
+        ``cluster=`` asks for another.
         Saying which also silences the warning about dispersed weights
         under the model-based variance. ``'analytic'`` is refused: Stata's
         ``[aw=]`` rescales the weights to sum to ``N``, which this
@@ -1585,12 +1669,21 @@ def probit(
     weights : str, optional
         Weight column. Alone it is a frequency weight (Stata ``[fw=]`` /
         ``[iw=]``): the model-based variance scales with the weights. For
-        sampling weights say so with ``weights_as='sampling'``.
+        sampling weights say so with ``weights_as='sampling'``. The number
+        of observations and a robust or clustered variance read the
+        weights as counts only when ``weights_as='frequency'`` says so.
     weights_as : {'frequency', 'sampling'}, optional
-        What the weights are. ``'frequency'`` is what ``weights=`` alone
-        already means. ``'sampling'`` (Stata ``[pw=]``) is for sampling and
-        inverse-probability weights: the same coefficients with the robust
-        variance, unless ``robust=`` or ``cluster=`` asks for another.
+        What the weights are. ``'frequency'`` is the model-based variance
+        ``weights=`` alone already gives. With whole-number weights it is
+        Stata's ``[fw=]`` in full, the fit on the data with every row
+        repeated ``w`` times: ``nobs`` is the sum of the weights (the row
+        count is ``model_info['n_rows']``), BIC uses it, and
+        ``robust=`` / ``cluster=`` give the variance of the expanded rows.
+        With fractional weights it is ``[iw=]``: the row count, and
+        Stata's weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``)
+        is for sampling and inverse-probability weights: the same
+        coefficients with the robust variance, unless ``robust=`` or
+        ``cluster=`` asks for another.
         Saying which also silences the warning about dispersed weights
         under the model-based variance. ``'analytic'`` is refused: Stata's
         ``[aw=]`` rescales the weights to sum to ``N``, which this
@@ -1734,12 +1827,21 @@ def cloglog(
     weights : str, optional
         Weight column. Alone it is a frequency weight (Stata ``[fw=]`` /
         ``[iw=]``): the model-based variance scales with the weights. For
-        sampling weights say so with ``weights_as='sampling'``.
+        sampling weights say so with ``weights_as='sampling'``. The number
+        of observations and a robust or clustered variance read the
+        weights as counts only when ``weights_as='frequency'`` says so.
     weights_as : {'frequency', 'sampling'}, optional
-        What the weights are. ``'frequency'`` is what ``weights=`` alone
-        already means. ``'sampling'`` (Stata ``[pw=]``) is for sampling and
-        inverse-probability weights: the same coefficients with the robust
-        variance, unless ``robust=`` or ``cluster=`` asks for another.
+        What the weights are. ``'frequency'`` is the model-based variance
+        ``weights=`` alone already gives. With whole-number weights it is
+        Stata's ``[fw=]`` in full, the fit on the data with every row
+        repeated ``w`` times: ``nobs`` is the sum of the weights (the row
+        count is ``model_info['n_rows']``), BIC uses it, and
+        ``robust=`` / ``cluster=`` give the variance of the expanded rows.
+        With fractional weights it is ``[iw=]``: the row count, and
+        Stata's weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``)
+        is for sampling and inverse-probability weights: the same
+        coefficients with the robust variance, unless ``robust=`` or
+        ``cluster=`` asks for another.
         Saying which also silences the warning about dispersed weights
         under the model-based variance. ``'analytic'`` is refused: Stata's
         ``[aw=]`` rescales the weights to sum to ``N``, which this
@@ -1798,3 +1900,12 @@ def cloglog(
         perfect_prediction=perfect_prediction,
         weights_as=weights_as,
     )
+
+
+def _public_predict_signature() -> inspect.Signature:
+    """``result.predict``'s signature without the arguments the fit binds."""
+    params = list(inspect.signature(_bound_result_predict).parameters.values())[3:]
+    return inspect.Signature([q for q in params if not q.name.startswith("_")])
+
+
+_PREDICT_SIGNATURE = _public_predict_signature()

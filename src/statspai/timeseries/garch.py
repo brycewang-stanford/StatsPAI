@@ -93,6 +93,11 @@ class GARCHResult(ResultProtocolMixin):
     vce: Optional[str] = None
     presample: Optional[str] = None
     gradient_norm: Optional[float] = None
+    #: covariance matrix of ``params`` (labelled by parameter name), of the
+    #: kind ``vce`` names; its diagonal is ``std_errors ** 2``. This is what
+    #: ``sp.lincom`` / ``sp.nlcom`` / ``sp.test`` read. None when the
+    #: information matrix was singular (the standard errors are NaN then).
+    vcov: Optional[pd.DataFrame] = None
 
     # ------------------------------------------------------------------
     # Agent-native accessors (params / std_errors / t / p), so GARCH
@@ -1359,7 +1364,9 @@ def garch(
         else:
             V = H_inv @ (scores.T @ scores) @ H_inv
         se_vec = np.sqrt(np.clip(np.diag(V), 0.0, None))
+        V_hat: Optional[np.ndarray] = (V + V.T) / 2.0
     except np.linalg.LinAlgError:
+        V_hat = None
         import warnings
 
         warnings.warn(
@@ -1405,6 +1412,8 @@ def garch(
     )
     _result.vce = vce
     _result.presample = presample
+    if V_hat is not None and np.all(np.isfinite(V_hat)):
+        _result.vcov = pd.DataFrame(V_hat, index=param_names, columns=param_names)
     _result.disturbances = np.asarray(u, float)
     _result.gradient_norm = float(np.max(np.abs(scores.sum(axis=0))))
     try:

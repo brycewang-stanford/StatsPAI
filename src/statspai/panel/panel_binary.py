@@ -4,7 +4,7 @@ Panel binary-choice models: logit and probit for panel data.
 Estimators
 ----------
 - ``panel_logit``  method='fe'  — Conditional FE logit (Chamberlain 1980)
-- ``panel_logit``  method='re'  — Random Effects logit (Gauss-Hermite quadrature)
+- ``panel_logit``  method='re'  — Random Effects logit (adaptive Gauss-Hermite)
 - ``panel_logit``  method='cre' — Correlated Random Effects (Mundlak) logit
 - ``panel_probit`` method='re'  — Random Effects probit
 - ``panel_probit`` method='cre' — Correlated Random Effects probit
@@ -28,6 +28,13 @@ from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
+from ._re_quadrature import (
+    _INTMETHODS,
+    _QUADCHK_WARN,
+    _maximise_re,
+    _quadrature_check,
+    _REData,
+)
 
 # --------------- helpers ---------------
 
@@ -219,59 +226,11 @@ def _fit_fe_logit(
 
 
 # --------------- RE logit / probit via Gauss-Hermite quadrature ---------------
-
-
-def _re_panel_group_ll(
-    theta: np.ndarray,
-    groups: List[Any],
-    xg: Dict[Any, np.ndarray],
-    yg: Dict[Any, np.ndarray],
-    n_quad: int,
-    link: str,
-) -> np.ndarray:
-    """Per-panel RE log-likelihood by Gauss-Hermite quadrature.
-
-    ``theta = [beta..., log_sigma_u]``. Complex-step safe: the complex path
-    uses ``log1p(exp(.))`` and the real path the overflow-proof ``logaddexp``.
-    """
-    beta, sigma_u = theta[:-1], np.exp(theta[-1])
-    nodes, weights = np.polynomial.hermite.hermgauss(n_quad)
-    log_w = np.log(weights) - 0.5 * np.log(np.pi)
-    complex_path = np.iscomplexobj(theta)
-    out = []
-    for g in groups:
-        xi, yi = xg[g], yg[g]
-        eta = (xi @ beta)[None, :] + np.sqrt(2.0) * sigma_u * nodes[:, None]  # (Q, T)
-        if link == "logit":
-            if complex_path:
-                log_p, log_q = -np.log1p(np.exp(-eta)), -np.log1p(np.exp(eta))
-            else:
-                log_p, log_q = -np.logaddexp(0.0, -eta), -np.logaddexp(0.0, eta)
-        else:
-            log_p, log_q = special.log_ndtr(eta), special.log_ndtr(-eta)
-        ll_q = log_w + np.sum(yi * log_p + (1 - yi) * log_q, axis=1)
-        m = np.max(np.real(ll_q))
-        out.append(m + np.log(np.sum(np.exp(ll_q - m))))
-    return np.array(out)
+# The likelihood, its derivatives and the maximiser are in ``_re_quadrature``.
 
 
 def _link_name(link_cdf: Callable[[Any], Any]) -> str:
     return "logit" if link_cdf is _logit_cdf else "probit"
-
-
-def _re_panel_nll(
-    theta: np.ndarray,
-    groups: List[Any],
-    xg: Dict[Any, np.ndarray],
-    yg: Dict[Any, np.ndarray],
-    n_quad: int,
-    link_cdf: Callable[[Any], Any],
-) -> float:
-    """Negative log-likelihood for RE binary panel model.
-    theta = [beta..., log_sigma_u]
-    """
-    group_ll = _re_panel_group_ll(theta, groups, xg, yg, n_quad, _link_name(link_cdf))
-    return float(-np.sum(np.real(group_ll)))
 
 
 def _fit_re_binary(
@@ -285,7 +244,19 @@ def _fit_re_binary(
     tol: float,
     se_kind: str = "nonrobust",
     cluster: Optional[str] = None,
-) -> Tuple[np.ndarray, np.ndarray, float, float, float, int, int, np.ndarray, bool]:
+    intmethod: str = "mvaghermite",
+) -> Tuple[
+    np.ndarray,
+    np.ndarray,
+    float,
+    float,
+    float,
+    int,
+    int,
+    np.ndarray,
+    bool,
+    Dict[str, Any],
+]:
     """Fit RE binary panel model via MLE with Gauss-Hermite quadrature.
 
     ``se_kind`` follows Stata's ``xtlogit`` / ``xtprobit, re``:
@@ -295,11 +266,7 @@ def _fit_re_binary(
     """
     from ..core._vcov import ml_vcov
     from ..exceptions import MethodIncompatibility
-    from ..regression._optim_helpers import (
-        inverse_information,
-        ml_newton_polish,
-        se_from_vcov,
-    )
+    from ..regression._optim_helpers import inverse_information, se_from_vcov
 
     extra = (
         [cluster]
@@ -322,28 +289,18 @@ def _fit_re_binary(
         const_name += "_"
     df[const_name] = 1.0
     x_design = [const_name] + list(x)
-    groups, xg, yg, _ = _group_panel(df, y, x_design, id_col)
-    n_units, n_obs = len(groups), sum(len(yg[g]) for g in groups)
-    theta0 = np.zeros(len(x_design) + 1)
-    res = optimize.minimize(
-        _re_panel_nll,
-        theta0,
-        args=(groups, xg, yg, n_quad, link_cdf),
-        method="BFGS",
-        options={"maxiter": maxiter, "gtol": tol},
-    )
+    codes, groups = pd.factorize(df[id_col], sort=True)
+    d = _REData(df[x_design].to_numpy(dtype=float), df[y].to_numpy(dtype=float), codes)
+    n_units, n_obs = d.n_units, d.n_obs
     link = _link_name(link_cdf)
-
-    def group_ll(t: np.ndarray) -> np.ndarray:
-        return _re_panel_group_ll(t, groups, xg, yg, n_quad, link)
-
-    # Exact Newton steps, then the observed information and per-panel scores
-    # from complex-step derivatives (the second-difference Hessian used
-    # before carried ~1e-5 relative error).
-    theta, scores, H, _ = ml_newton_polish(group_ll, np.asarray(res.x, dtype=float))
+    # Newton-Raphson with analytic per-panel scores and Hessian.
+    theta, ll, scores, H, converged, _ = _maximise_re(
+        d, n_quad, link, intmethod, maxiter, tol
+    )
     beta, sigma_u = theta[:-1], np.exp(theta[-1])
 
-    kind, clusters = se_kind, None
+    kind = se_kind
+    clusters: Optional[np.ndarray] = None
     if se_kind == "robust":
         # Stata xtlogit/xtprobit, re vce(robust): clusters are the panels.
         kind, clusters = "cluster", np.arange(n_units)
@@ -361,21 +318,38 @@ def _fit_re_binary(
     se_full = se_from_vcov(vcov_full)
     se_beta = se_full[:-1]
     se_sigma_u = sigma_u * se_full[-1]  # delta method
-    converged = bool(res.success or np.linalg.norm(scores.sum(axis=0)) < 1e-6)
+    check = _quadrature_check(
+        theta, se_from_vcov(inverse_information(H)), float(ll), d, n_quad, link
+    )
     return (
         beta,
         se_beta,
         float(sigma_u),
         float(se_sigma_u),
-        float(np.sum(np.real(group_ll(theta)))),
+        float(ll),
         n_obs,
         n_units,
         vcov_full[:-1, :-1],
         converged,
+        check,
     )
 
 
 # --------------- Result wrappers ---------------
+
+
+def _check_quadrature(intmethod: str, n_quad: int, function: str) -> str:
+    """Validate ``intmethod=`` / ``n_quadrature=``; returns the method name."""
+    name = str(intmethod).lower()
+    if name not in _INTMETHODS:
+        raise ValueError(
+            f"{function}: intmethod must be one of {_INTMETHODS}; got {intmethod!r}."
+        )
+    if int(n_quad) != n_quad or int(n_quad) < 2:
+        raise ValueError(
+            f"{function}: n_quadrature must be an integer >= 2; got {n_quad!r}."
+        )
+    return name
 
 
 def _wrap_re_result(
@@ -395,9 +369,11 @@ def _wrap_re_result(
     mean_names: Optional[List[str]] = None,
     se_kind: str = "nonrobust",
     cluster: Optional[str] = None,
+    intmethod: str = "mvaghermite",
 ) -> EconometricResults:
     """Fit RE/CRE binary model and wrap into EconometricResults."""
-    beta, se, sigma_u, se_sigma_u, ll, n_obs, n_units, vcov, ok = _fit_re_binary(
+    intmethod = _check_quadrature(intmethod, n_quad, f"panel_{link}")
+    beta, se, sigma_u, se_sigma_u, ll, n_obs, n_units, vcov, ok, check = _fit_re_binary(
         data,
         y,
         x_vars,
@@ -408,7 +384,31 @@ def _wrap_re_result(
         tol,
         se_kind=se_kind,
         cluster=cluster,
+        intmethod=intmethod,
     )
+    if not ok:
+        warnings.warn(
+            f"{model_name}: the Newton-Raphson iteration did not converge "
+            f"within maxiter={maxiter}; estimates are not at the maximum. With "
+            f"n_quadrature={n_quad} the approximate likelihood may not be "
+            "concave; try a larger n_quadrature.",
+            UserWarning,
+            stacklevel=3,
+        )
+    moved = check.get("max_rel_change")
+    if moved is None or moved > _QUADCHK_WARN:
+        how_far = "could not be checked" if moved is None else f"move by {moved:.2g}"
+        warnings.warn(
+            f"{model_name}: the estimates are sensitive to the quadrature rule. "
+            f"Under {check['n_quadrature']} adaptive nodes they {how_far} "
+            "(relative to max(|estimate|, standard error)); the fit used "
+            f"intmethod={intmethod!r} with n_quadrature={n_quad}. Raise "
+            "n_quadrature"
+            + (" or use intmethod='mvaghermite'" if intmethod == "ghermite" else "")
+            + " and compare (model_info['quadrature_check']).",
+            UserWarning,
+            stacklevel=3,
+        )
     # _fit_re_binary prepends the constant to the design, so the first
     # coefficient is `_cons`. It is reported last, matching Stata's layout
     # and the rest of this package.
@@ -429,8 +429,13 @@ def _wrap_re_result(
         "log_likelihood": ll,
         "sigma_u": sigma_u,
         "se_sigma_u": se_sigma_u,
+        # Stata's ancillary parameter /lnsig2u = log(sigma_u^2).
+        "lnsig2u": 2.0 * float(np.log(sigma_u)),
+        "se_lnsig2u": 2.0 * se_sigma_u / sigma_u,
         "rho": rho,
         "n_quadrature": n_quad,
+        "intmethod": intmethod,
+        "quadrature_check": check,
         "alpha": alpha,
     }
     if original_x is not None:
@@ -478,6 +483,7 @@ def panel_logit(
     maxiter: int = 200,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    intmethod: str = "mvaghermite",
 ) -> EconometricResults:
     """Panel logit model.
 
@@ -494,7 +500,20 @@ def panel_logit(
     method : str
         'fe' (conditional FE logit), 're' (random effects), 'cre' (Mundlak).
     n_quadrature : int
-        Gauss-Hermite quadrature points (RE/CRE only).
+        Gauss-Hermite quadrature points (RE/CRE only). Stata's
+        ``intpoints()``; 12 is its default too.
+    intmethod : {'mvaghermite', 'ghermite'}, default 'mvaghermite'
+        Quadrature rule for the random effect (RE/CRE only), named as in
+        Stata. ``'mvaghermite'`` is mean-variance adaptive Gauss-Hermite:
+        the nodes of each panel are centred and scaled by the posterior mean
+        and standard deviation of its random effect, as ``xtlogit, re`` does
+        by default. ``'ghermite'`` keeps the same nodes for every panel; it
+        loses accuracy when ``sigma_u`` is large or panels are long, so
+        raise ``n_quadrature`` with it and compare. Either way the fit is
+        checked against twice the nodes (one Newton step, recorded in
+        ``model_info['quadrature_check']``) and a warning is issued when
+        an estimate would move by more than 1% of
+        ``max(|estimate|, standard error)``.
     robust : str
         'nonrobust' or 'robust'.
     cluster : str or None
@@ -575,6 +594,7 @@ def panel_logit(
             mean_names=mn,
             se_kind=se_req.kind,
             cluster=se_req.cluster,
+            intmethod=intmethod,
         )
     if method == "re":
         return _wrap_re_result(
@@ -591,6 +611,7 @@ def panel_logit(
             "re",
             se_kind=se_req.kind,
             cluster=se_req.cluster,
+            intmethod=intmethod,
         )
 
     # --- FE ---
@@ -685,6 +706,7 @@ def panel_probit(
     maxiter: int = 200,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    intmethod: str = "mvaghermite",
 ) -> EconometricResults:
     """Panel probit model.
 
@@ -703,6 +725,18 @@ def panel_probit(
         FE probit not supported (incidental parameters problem).
     n_quadrature : int
         Gauss-Hermite quadrature points.
+    intmethod : {'mvaghermite', 'ghermite'}, default 'mvaghermite'
+        Quadrature rule for the random effect, named as in
+        Stata. ``'mvaghermite'`` is mean-variance adaptive Gauss-Hermite:
+        the nodes of each panel are centred and scaled by the posterior mean
+        and standard deviation of its random effect, as ``xtprobit, re`` does
+        by default. ``'ghermite'`` keeps the same nodes for every panel; it
+        loses accuracy when ``sigma_u`` is large or panels are long, so
+        raise ``n_quadrature`` with it and compare. Either way the fit is
+        checked against twice the nodes (one Newton step, recorded in
+        ``model_info['quadrature_check']``) and a warning is issued when
+        an estimate would move by more than 1% of
+        ``max(|estimate|, standard error)``.
     robust : str
         'nonrobust' or 'robust'.
     cluster : str or None
@@ -777,6 +811,7 @@ def panel_probit(
             mean_names=mn,
             se_kind=se_req.kind,
             cluster=se_req.cluster,
+            intmethod=intmethod,
         )
     return _wrap_re_result(
         data,
@@ -793,4 +828,5 @@ def panel_probit(
         link="probit",
         se_kind=se_req.kind,
         cluster=se_req.cluster,
+        intmethod=intmethod,
     )

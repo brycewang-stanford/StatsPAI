@@ -387,6 +387,7 @@ def rdplot_numbers(
     ci: float = 95.0,
     masspoints: str = "adjust",
     cluster: Optional[np.ndarray] = None,
+    support: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Binned means and global polynomial fits of an RD plot.
 
@@ -433,6 +434,14 @@ def rdplot_numbers(
     cluster : array_like, optional
         Cluster labels; the per-bin standard errors become cluster-robust
         (``sqrt(G/(G-1) sum_g s_g^2) / N`` with ``t(G - 1)`` intervals).
+    support : (float, float), optional
+        Extended support ``(lower, upper)`` of the running variable. Each
+        end replaces the sample minimum / maximum only when it lies outside
+        it (an end inside the sample range is ignored), and the extended
+        range is then used wherever the sample range was: the number of
+        bins, the evenly spaced bin edges, and the default span of the
+        global fits and of their plotting grid. Default is the sample
+        range. [BB R rdrobust 4.0.0 ``rdplot(support=)``]
 
     Returns
     -------
@@ -535,6 +544,22 @@ def rdplot_numbers(
             diagnostics={"n": int(n), "minimum": _MIN_N},
         )
     x_min, x_max = float(np.min(xv)), float(np.max(xv))
+    if support is not None:
+        try:
+            lo, hi = (float(v) for v in support)
+        except (TypeError, ValueError) as exc:
+            raise MethodIncompatibility(
+                f"support must be a pair (lower, upper) of numbers; got {support!r}",
+                recovery_hint="Pass support=(lower, upper), e.g. support=(-100, 100).",
+                diagnostics={"support": repr(support)},
+            ) from exc
+        if not (np.isfinite(lo) and np.isfinite(hi)) or not lo < hi:
+            raise MethodIncompatibility(
+                f"support must be finite with lower < upper; got {support!r}",
+                recovery_hint="Pass support=(lower, upper), e.g. support=(-100, 100).",
+                diagnostics={"support": repr(support)},
+            )
+        x_min, x_max = min(x_min, lo), max(x_max, hi)
     c = float(c)
     if not x_min < c < x_max:
         raise MethodIncompatibility(
@@ -641,6 +666,7 @@ def rdplot_numbers(
         "h": (float(h_l), float(h_r)),
         "N": (N_l, N_r),
         "N_h": N_h,
+        "support": (x_min, x_max),
     }
 
 

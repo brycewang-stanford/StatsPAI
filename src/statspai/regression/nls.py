@@ -100,16 +100,182 @@ def _formula_function(
     return left, names, fitted
 
 
-def _jacobian(f: Callable[[np.ndarray], np.ndarray], theta: np.ndarray) -> np.ndarray:
+def _default_steps(theta: np.ndarray) -> np.ndarray:
+    steps: np.ndarray = np.finfo(float).eps ** (1.0 / 3.0) * np.maximum(
+        np.abs(theta), 1.0
+    )
+    return steps
+
+
+def _jacobian(
+    f: Callable[[np.ndarray], np.ndarray],
+    theta: np.ndarray,
+    steps: Optional[np.ndarray] = None,
+) -> np.ndarray:
     """Central differences, one parameter at a time."""
+    if steps is None:
+        steps = _default_steps(theta)
     columns = []
     for j in range(theta.size):
-        h = np.finfo(float).eps ** (1.0 / 3.0) * max(abs(theta[j]), 1.0)
+        h = float(steps[j])
         up, down = theta.copy(), theta.copy()
         up[j] += h
         down[j] -= h
         columns.append((f(up) - f(down)) / (2.0 * h))
     return np.column_stack(columns)
+
+
+def _difference_steps(
+    f: Callable[[np.ndarray], np.ndarray], theta: np.ndarray
+) -> np.ndarray:
+    """Difference steps sized by what each parameter does to the function.
+
+    The truncation error of a central difference is governed by how much
+    the step moves the *function*, not the parameter. A step of
+    ``eps^(1/3) * max(|theta_j|, 1)`` is right when a unit change of
+    ``theta_j`` changes the function by about its own size. In
+    ``exp(... + theta_j * x_j)`` with ``x_j`` in the thousands (a squared
+    age) it changes it by a factor ``exp(x_j)``: the default step then
+    perturbs the linear index by 0.05 and the Jacobian column carries a
+    relative error of 4e-4. That moved the reported minimum by 1e-4 and the
+    robust standard errors by 3e-3 on the exponential-mean regression of
+    Cameron and Trivedi's chapter 20.
+
+    A first Jacobian at the default steps gives the sensitivities
+    ``|J_ij| / (|f_i| + mean|f|)``; the step of parameter *j* is then
+    ``eps^(1/3)`` over the largest of them, so no observation's function
+    value moves by more than about ``eps^(1/3)`` relative. Steps are never
+    larger than the default and never smaller than 1e-4 of it (a single
+    extreme observation must not push the step into rounding error for all
+    the others). Well-scaled problems keep the default.
+    """
+    base = _default_steps(theta)
+    with np.errstate(all="ignore"):
+        value = np.asarray(f(theta), dtype=float)
+        J = _jacobian(f, theta, base)
+    ok = np.isfinite(value) & np.all(np.isfinite(J), axis=1)
+    if not ok.any():
+        return base
+    level = np.abs(value[ok]) + float(np.mean(np.abs(value[ok])))
+    if not np.all(level > 0):
+        return base
+    sensitivity = np.max(np.abs(J[ok]) / level[:, None], axis=0)
+    with np.errstate(divide="ignore"):
+        wanted = np.finfo(float).eps ** (1.0 / 3.0) / sensitivity
+    steps: np.ndarray = np.clip(wanted, 1e-4 * base, base)
+    return steps
+
+
+def _relative_offset(J: np.ndarray, resid: np.ndarray) -> tuple:
+    """Relative offset and the Gauss-Newton step at a point.
+
+    With ``J = Q R`` the residual splits into its projection on the tangent
+    plane, ``Q'r``, and the part orthogonal to it. At a least-squares
+    solution the first is zero; the criterion is their ratio, each per
+    degree of freedom:
+    ``sqrt((|Q'r|^2 / k) / ((|r|^2 - |Q'r|^2) / (n - k)))``.
+    It does not depend on the scale of the outcome or of any parameter,
+    which a relative change of the sum of squares does. This is the
+    convergence criterion of R's ``nls``.
+
+    Returns ``(offset, step)``; ``step`` is ``None`` when ``J`` is rank
+    deficient to working precision.
+    """
+    n, k = J.shape
+    length = np.sqrt(np.einsum("ij,ij->j", J, J))
+    if not np.all(np.isfinite(J)) or not np.all(length > 0):
+        return float("nan"), None
+    Q, R = np.linalg.qr(J / length)
+    d = np.abs(np.diag(R))
+    if d.min() <= 1e-12 * d.max():
+        return float("nan"), None
+    qtr = Q.T @ resid
+    tangent = float(qtr @ qtr)
+    normal = max(float(resid @ resid) - tangent, 0.0)
+    step = np.linalg.solve(R, qtr) / length
+    if normal <= 0.0:
+        # an exact fit: nothing to compare the tangent component with
+        return (0.0 if tangent <= 0.0 else float("inf")), step
+    return float(np.sqrt((tangent / k) / (normal / max(n - k, 1)))), step
+
+
+def _gauss_newton_polish(
+    f: Callable[[np.ndarray], np.ndarray],
+    yv: np.ndarray,
+    theta: np.ndarray,
+    steps: Optional[np.ndarray] = None,
+    target: float = 1e-10,
+    max_steps: int = 50,
+) -> tuple:
+    """Gauss-Newton steps with step halving from a Levenberg-Marquardt stop.
+
+    MINPACK stops when the sum of squares changes by less than ``ftol``
+    relative to itself. Along a flat valley of an ill-conditioned problem
+    that happens while the gradient is still far from zero: for the
+    exponential-mean regression of Cameron and Trivedi's chapter 20 the
+    search stopped with ``|J'r|`` of order 100 and coefficients 1e-4 from
+    the minimum. Here the steps continue until the relative offset falls
+    below ``target`` or no step lowers the sum of squares any further (the
+    floor set by rounding in the residuals).
+
+    Returns ``(theta, relative offset, steps taken, J)`` with ``J`` the
+    Jacobian at the returned ``theta`` (``None`` when the function is not
+    defined there).
+    """
+    theta = np.asarray(theta, dtype=float).copy()
+
+    def resid_at(t: np.ndarray) -> Optional[np.ndarray]:
+        with np.errstate(all="ignore"):
+            r = yv - f(t)
+        return r if np.all(np.isfinite(r)) else None
+
+    def jac_at(t: np.ndarray) -> np.ndarray:
+        with np.errstate(all="ignore"):
+            return _jacobian(f, t, steps)
+
+    resid = resid_at(theta)
+    if resid is None:
+        return theta, float("nan"), 0, None
+    rss = float(resid @ resid)
+    J = jac_at(theta)
+    offset, step = _relative_offset(J, resid)
+    taken = 0
+    for _ in range(max_steps):
+        if step is None or not np.isfinite(offset) or offset < target:
+            break
+        t = 1.0
+        r_new: Optional[np.ndarray] = None
+        J_new: Optional[np.ndarray] = None
+        accepted = False
+        for _ in range(30):
+            cand = theta + t * step
+            r_new = resid_at(cand)
+            if r_new is not None and float(r_new @ r_new) < rss:
+                accepted = True
+                break
+            t *= 0.5
+        if not accepted:
+            # Within offset^2 of the minimum the sum of squares no longer
+            # resolves a step (it is flat to second order), but the offset,
+            # which is first order in the distance, still does: take the
+            # full step when it halves the offset and leaves the sum of
+            # squares unchanged to rounding.
+            cand = theta + step
+            r_new = resid_at(cand)
+            if r_new is None:
+                break
+            if float(r_new @ r_new) > rss * (1.0 + 64.0 * np.finfo(float).eps):
+                break
+            J_new = jac_at(cand)
+            off_new, _ = _relative_offset(J_new, r_new)
+            if not (np.isfinite(off_new) and off_new < 0.5 * offset):
+                break
+        resid = cast(np.ndarray, r_new)
+        theta, rss = cand, float(resid @ resid)
+        taken += 1
+        J = J_new if J_new is not None else jac_at(theta)
+        offset, step = _relative_offset(J, resid)
+    return theta, offset, taken, J
 
 
 _WHAT = ("mean", "link", "confidence", "prediction")
@@ -270,7 +436,12 @@ def nls(
     cluster : str, optional
         Column to cluster on. Overrides ``vce``.
     tol : float, default 1e-10
-        Relative tolerance on the sum of squares, the step and the gradient.
+        Relative tolerance on the sum of squares, the step and the gradient
+        of the Levenberg-Marquardt search. The search is followed by
+        Gauss-Newton steps that stop on the relative offset (the
+        criterion of R's ``nls``), reported in
+        ``model_info['relative_offset']``: on an ill-conditioned problem the
+        sum of squares stops changing long before the gradient is zero.
     maxiter : int, default 1000
         Limit on function evaluations.
     alpha : float, default 0.05
@@ -415,10 +586,17 @@ def nls(
         # the trust region inside it
         return np.where(np.isfinite(r), r, 1e150)
 
+    # Difference steps sized at the starting values for the search, and
+    # again at its end for the finish and the reported Jacobian.
+    search_steps = _difference_steps(f, theta0)
+
+    def search_jacobian(theta: np.ndarray) -> np.ndarray:
+        return -_jacobian(f, theta, search_steps)
+
     fit = optimize.least_squares(
         residuals,
         theta0,
-        jac=lambda t: -_jacobian(f, t),
+        jac=search_jacobian,
         method="lm",
         xtol=tol,
         ftol=tol,
@@ -426,13 +604,28 @@ def nls(
         max_nfev=maxiter,
     )
     theta = np.asarray(fit.x, dtype=float)
+    # Finish on the relative-offset criterion: the Levenberg-Marquardt stop
+    # is a relative change of the sum of squares, which says nothing about
+    # the gradient on an ill-conditioned problem.
+    polish_steps = 0
+    rel_offset = float("nan")
+    final_steps: Optional[np.ndarray] = None
+    J_final: Optional[np.ndarray] = None
+    with np.errstate(all="ignore"):
+        defined = bool(np.all(np.isfinite(yv - f(theta))))
+    # A search that ran out of evaluations is reported where it stopped.
+    if defined and fit.status > 0:
+        final_steps = _difference_steps(f, theta)
+        theta, rel_offset, polish_steps, J_final = _gauss_newton_polish(
+            f, yv, theta, final_steps
+        )
     resid = yv - f(theta)
     if not np.all(np.isfinite(resid)):
         raise NumericalInstability(
             "sp.nls: the regression function is not defined at the estimate.",
             recovery_hint="Try other starting values.",
         )
-    J = _jacobian(f, theta)
+    J = J_final if J_final is not None else _jacobian(f, theta, final_steps)
     rss = float(resid @ resid)
     converged = bool(fit.status > 0)
     if not converged:
@@ -494,11 +687,13 @@ def nls(
     label = {"ols": "nonrobust", "hc1": "robust"}.get(vce, vce)
     model_info: Dict[str, Any] = {
         "model_type": "Nonlinear least squares",
-        "method": "Levenberg-Marquardt",
+        "method": "Levenberg-Marquardt with a Gauss-Newton finish",
         "formula": formula if isinstance(formula, str) else None,
         "start": dict(zip(names, theta0.tolist())),
         "converged": converged,
         "iterations": int(fit.nfev),
+        "polish_steps": int(polish_steps),
+        "relative_offset": rel_offset,
         "has_constant": has_const,
         "robust": label,
         "cluster": cluster,

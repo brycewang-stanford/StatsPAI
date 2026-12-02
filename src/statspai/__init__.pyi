@@ -739,6 +739,7 @@ from .inference.meta_regression import MetaRegressionResult as MetaRegressionRes
 from .inference.meta_regression import TrimFillResult as TrimFillResult
 from .inference.meta_regression import meta_regression as meta_regression
 from .inference.meta_regression import trim_and_fill as trim_and_fill
+from .inference.moulton import moulton as moulton
 from .inference.multiway_cluster import cluster_robust_se as cluster_robust_se
 from .inference.multiway_cluster import cr3_jackknife_vcov as cr3_jackknife_vcov
 from .inference.multiway_cluster import multiway_cluster_vcov as multiway_cluster_vcov
@@ -1831,6 +1832,7 @@ from .utils.egen import rowsd as rowsd
 from .utils.egen import rowtotal as rowtotal
 from .utils.io import read_data as read_data
 from .utils.io import write_data as write_data
+from .utils.ipolate import ipolate as ipolate
 from .utils.iv_helpers import scalar_iv_projection as scalar_iv_projection
 from .utils.labels import decode as decode
 from .utils.labels import describe as describe

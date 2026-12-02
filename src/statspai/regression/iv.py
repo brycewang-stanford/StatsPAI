@@ -40,6 +40,9 @@ from scipy import stats
 from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
+from ..core._projection import gram_residualize as _gram_residualize
+from ..core._projection import group_sums as _group_sums
+from ..core._projection import residualize as _residualize
 from ..core._vcov_spec import markout_clusters
 from ..core.base import BaseEstimator, BaseModel
 from ..core.results import EconometricResults
@@ -281,11 +284,17 @@ def _independent_instruments(X_exog: np.ndarray, Z: np.ndarray) -> List[int]:
     if m == 0 or X_exog.shape[0] <= X_exog.shape[1] + m:
         return list(range(m))
     if X_exog.shape[1]:
-        Qx, Rx = np.linalg.qr(X_exog)
-        diag = np.abs(np.diag(Rx))
-        if diag.min() <= 1e-9 * max(diag.max(), 1e-300):
-            return list(range(m))
-        rest = Z - Qx @ (Qx.T @ Z)
+        # certified normal equations first (full rank is part of the
+        # certificate); an orthogonal factorisation when they do not apply
+        fast = _gram_residualize(Z, X_exog)
+        if fast is not None:
+            rest = fast
+        else:
+            Qx, Rx = np.linalg.qr(X_exog)
+            diag = np.abs(np.diag(Rx))
+            if diag.min() <= 1e-9 * max(diag.max(), 1e-300):
+                return list(range(m))
+            rest = Z - Qx @ (Qx.T @ Z)
     else:
         rest = Z
     gram = rest.T @ rest
@@ -338,8 +347,8 @@ def _liml_kappa(
     # exogenous regressors partialled out.
     W0 = np.column_stack([y, X_endog])
     if X_exog.size:
-        W0 = W0 - X_exog @ np.linalg.lstsq(X_exog, W0, rcond=None)[0]
-        Zt = Z - X_exog @ np.linalg.lstsq(X_exog, Z, rcond=None)[0]
+        W0 = _residualize(W0, X_exog)
+        Zt = _residualize(Z, X_exog)
     else:
         Zt = Z
 
@@ -949,14 +958,13 @@ def _cluster_meat(
 ) -> Tuple[np.ndarray, int]:
     """Sum of outer products of within-cluster score sums.
 
-    Vectorised: scores are summed per cluster with ``np.add.at`` rather
+    Vectorised: scores are summed per cluster in one sparse product rather
     than looping over cluster ids, which matters for county-month panels
     with thousands of clusters.
     """
     scores = X_hat * residuals[:, np.newaxis]
     n_clusters = int(codes.max()) + 1 if codes.size else 0
-    sums = np.zeros((n_clusters, X_hat.shape[1]), dtype=float)
-    np.add.at(sums, codes, scores)
+    sums = _group_sums(scores, codes, n_clusters)
     return sums.T @ sums, n_clusters
 
 
@@ -1206,7 +1214,7 @@ def _robust_endogeneity_tests(
     n, k2 = len(y), X_endog.shape[1]
     out: Dict[str, float] = {}
     try:
-        v_hat = X_endog - W @ np.linalg.lstsq(W, X_endog, rcond=None)[0]
+        v_hat = _residualize(X_endog, W)
         X_orig = np.column_stack([X_exog, X_endog])
         X_aug = np.column_stack([X_orig, v_hat])
         ka = X_aug.shape[1]
@@ -1220,8 +1228,7 @@ def _robust_endogeneity_tests(
         else:
             codes, uniques = pd.factorize(np.asarray(cluster), sort=False)
             n_g = len(uniques)
-            sums = np.zeros((n_g, ka))
-            np.add.at(sums, codes, scores)
+            sums = _group_sums(scores, codes, n_g)
             df_denom = n_g - 1
             meat = sums.T @ sums * (n_g / (n_g - 1) * (n - 1) / (n - ka))
         if df_denom <= 0:
@@ -1236,8 +1243,8 @@ def _robust_endogeneity_tests(
             df_denom=float(df_denom),
         )
         if cluster is None:
-            u0 = y - X_orig @ np.linalg.lstsq(X_orig, y, rcond=None)[0]
-            r = v_hat - X_orig @ np.linalg.lstsq(X_orig, v_hat, rcond=None)[0]
+            u0 = _residualize(y, X_orig)
+            r = _residualize(v_hat, X_orig)
             g = r * u0[:, None]
             ones = np.ones(n)
             coef = np.linalg.lstsq(g, ones, rcond=None)[0]
@@ -3280,6 +3287,8 @@ def iv(
     absorb: Optional[Union[str, List[str]]] = None,
     small: bool = True,
     _model_sink: Optional[List[Any]] = None,
+    weights: Any = None,
+    weights_as: Optional[str] = None,
     **kwargs: Any,
 ) -> EconometricResults:
     """
@@ -3372,6 +3381,15 @@ def iv(
         ``fixest``, ``ivreg2, small`` and ``sp.ivreg`` report small-sample
         statistics too; only ``ivregress`` defaults to large-sample ones.
         ``result.inference_rule()`` and ``summary()`` state which applies.
+    weights : str or array-like, optional
+        Regression weights: a column name or one strictly positive value
+        per row. On their own they are analytic weights (Stata ``[aw=]``),
+        as in ``sp.regress``.
+    weights_as : {'analytic', 'sampling'}, optional
+        What ``weights`` are. ``'sampling'`` (Stata ``[pw=]``) gives the
+        same coefficients with the heteroskedasticity-robust variance
+        unless ``cluster=`` or another variance is asked for.
+        ``'frequency'`` is refused.
     **kwargs
         Estimator-specific options forwarded to the underlying fitter.
         The one most users reach for is ``gmm_vcov``
@@ -3470,6 +3488,10 @@ def iv(
     - Hansen (1982), for GMM.
     - Angrist, Imbens & Krueger (1999), for JIVE.
     """
+    if weights is not None:
+        kwargs["weights"] = weights
+    if weights_as is not None:
+        kwargs["weights_as"] = weights_as
     absorb_terms = _normalise_absorb(absorb)
     if absorb_terms:
         if formula is None or data is None:

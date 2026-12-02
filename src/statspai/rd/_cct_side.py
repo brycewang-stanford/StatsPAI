@@ -157,8 +157,14 @@ class Side:
         cols: np.ndarray,
         weights: Optional[np.ndarray] = None,
         cluster: Optional[np.ndarray] = None,
+        x_nn: Optional[np.ndarray] = None,
+        nn_tie_tol: float = 0.0,
     ) -> None:
-        order = np.argsort(x, kind="mergesort")
+        if x_nn is None:
+            order = np.argsort(x, kind="mergesort")
+        else:
+            # Two original values may share a standardised one.
+            order = np.lexsort((np.asarray(x_nn, dtype=float), x))
         self.x = np.asarray(x, dtype=float)[order]
         cols = np.asarray(cols, dtype=float)
         self.cols = (cols[:, None] if cols.ndim == 1 else cols)[order]
@@ -167,6 +173,17 @@ class Side:
         if cluster is not None:
             _, codes = np.unique(np.asarray(cluster)[order], return_inverse=True)
             self.cluster = codes
+        #: Running variable on the scale the nearest-neighbour distances are
+        #: measured on, when that is not ``x`` (``stdvars``: the fits use the
+        #: standardised score, the neighbour sets the original one, so that
+        #: equidistant neighbours on a grid stay tied; black box, R rdrobust
+        #: 4.0.0 ``stdvars = TRUE`` against the same call on ``x / sd(x)``).
+        self.x_nn: Optional[np.ndarray] = (
+            None if x_nn is None else np.asarray(x_nn, dtype=float)[order]
+        )
+        #: Relative tolerance of a tie between the left and right neighbour
+        #: distances (:func:`statspai.rd._nn_variance.nn_residuals`).
+        self.nn_tie_tol = float(nn_tie_tol)
 
     @property
     def n(self) -> int:
@@ -189,6 +206,8 @@ class Side:
         out.cols = self.cols[:, :ncols]
         out.weights = self.weights
         out.cluster = self.cluster
+        out.x_nn = self.x_nn
+        out.nn_tie_tol = self.nn_tie_tol
         return out
 
 
@@ -222,7 +241,8 @@ def residual_rows(
         )
     if vce == "nn":
         ties = np.zeros(fit.n, dtype=int)
-        return nn_residuals(fit.x, cols, ties, ties, nnmatch)
+        x_dist = fit.x if side.x_nn is None else side.x_nn[fit.mask]
+        return nn_residuals(x_dist, cols, ties, ties, nnmatch, side.nn_tie_tol)
     resid = cols - fit.design @ fit.coef
     if vce == "hc0":
         return resid

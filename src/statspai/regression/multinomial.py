@@ -27,7 +27,7 @@ McFadden, D. (1973).
 import functools
 import re
 import warnings
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -469,6 +469,71 @@ def _ordered_probit_pdf(z: np.ndarray) -> np.ndarray:
 # ====================================================================
 
 
+def _resolve_mlogit_base(
+    base: Any, base_value: Any, categories: np.ndarray, y_raw: Any
+) -> int:
+    """Position of the base category of ``sp.mlogit``.
+
+    ``base`` is a position (or ``"most_frequent"``), ``base_value`` the
+    value of the outcome. Anything that does not name exactly one category
+    raises: the base is never replaced by another one.
+    """
+    J = len(categories)
+    shown = ", ".join(repr(c.item() if hasattr(c, "item") else c) for c in categories)
+    if base_value is not None:
+        if not (isinstance(base, (int, np.integer)) and int(base) == 0) or isinstance(
+            base, (bool, np.bool_)
+        ):
+            raise ValueError(
+                "mlogit: give either base= (a position) or base_value= (a "
+                f"value of the outcome), not both; got base={base!r} and "
+                f"base_value={base_value!r}."
+            )
+        hits = []
+        for j, c in enumerate(categories):
+            try:
+                same = bool(c == base_value)
+            except (TypeError, ValueError):  # incomparable: not equal
+                same = False
+            if same and isinstance(c, str) == isinstance(base_value, str):
+                hits.append(j)
+        if len(hits) != 1:
+            raise ValueError(
+                f"mlogit: base_value={base_value!r} is not a category of the "
+                f"outcome; the categories are {shown}."
+            )
+        return hits[0]
+    if isinstance(base, str):
+        if base != "most_frequent":
+            raise ValueError(
+                f"mlogit: base={base!r} is not understood. base= is a "
+                "position (0-based) or 'most_frequent'; to name the base "
+                "category by its value use base_value=."
+            )
+        y_arr = np.asarray(y_raw)
+        counts = np.array([int(np.sum(y_arr == c)) for c in categories])
+        return int(np.argmax(counts))  # first of the largest in a tie
+    if isinstance(base, (bool, np.bool_)) or not isinstance(base, (int, np.integer)):
+        if isinstance(base, (float, np.floating)) and float(base).is_integer():
+            raise ValueError(
+                f"mlogit: base={base!r} is not an integer position. base= "
+                "indexes the sorted categories; to name the base category "
+                f"by its value use base_value={base!r}."
+            )
+        raise ValueError(
+            f"mlogit: base must be an integer position in [0, {J - 1}] or "
+            f"'most_frequent', got {base!r}. To name the base category by "
+            "its value use base_value=."
+        )
+    if base < 0 or base >= J:
+        raise ValueError(
+            f"base must be in [0, {J - 1}], got {base}: base= is the position "
+            f"of the base category among {shown}, not its value. To name it "
+            f"by value use base_value={base}."
+        )
+    return int(base)
+
+
 @records_call("mlogit")
 @accepts_aliases(vce="robust")
 @markout_clusters
@@ -477,18 +542,21 @@ def mlogit(
     data: Optional[pd.DataFrame] = None,
     y: Optional[str] = None,
     x: Optional[List[str]] = None,
-    base: int = 0,
+    base: Union[int, str] = 0,
     robust: str = "nonrobust",
     cluster: Optional[str] = None,
     rrr: bool = False,
     maxiter: int = 100,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    base_value: Any = None,
 ) -> EconometricResults:
     """
     Multinomial logit for J > 2 unordered categories via MLE.
 
-    Equivalent to Stata's ``mlogit y x, base(0)`` or ``mlogit y x, rrr``.
+    Equivalent to Stata's ``mlogit y x, baseoutcome(v)`` with
+    ``base_value=v``, to ``mlogit y x`` with ``base="most_frequent"``, or to
+    ``mlogit y x, rrr``.
 
     Parameters
     ----------
@@ -500,8 +568,27 @@ def mlogit(
         Dependent variable (categorical, integer-coded).
     x : list of str, optional
         Regressors.
-    base : int, default 0
-        Base / reference category (index into sorted unique values).
+    base : int or "most_frequent", default 0
+        Base / reference category given as a **position**: the index into
+        the outcome's categories in their order (sorted distinct values; a
+        ``Categorical``'s declared order). ``base=1`` is the *second*
+        category, whatever its value: with an outcome coded 1 / 2 / 3 it is
+        the category 2, not Stata's ``baseoutcome(1)``. To name the
+        category by its value use ``base_value=``. ``base="most_frequent"``
+        takes the category with the most observations, which is what
+        Stata's ``mlogit`` does when ``baseoutcome()`` is not given (the
+        first such category in a tie). A position outside ``0 .. J-1``, a
+        non-integer number or any other string raises ``ValueError``; no
+        other category is ever substituted. The category used is reported
+        by value in ``model_info["base_category"]`` and by position in
+        ``model_info["base_position"]``.
+    base_value : scalar, optional
+        Base / reference category given as the **value** of the outcome,
+        as in Stata's ``baseoutcome(#)``: ``base_value=1`` is the category
+        whose value is 1. It must equal exactly one category (``1`` matches
+        ``1.0``; the string ``"1"`` does not match the number 1), otherwise
+        ``ValueError`` lists the categories. Not to be combined with a
+        non-default ``base``.
     robust : str, default "nonrobust"
         ``"robust"`` / ``"HC1"`` for Huber-White sandwich SE.
     cluster : str, optional
@@ -567,8 +654,7 @@ def mlogit(
     J = len(categories)
     if J < 3:
         raise ValueError(f"mlogit requires J >= 3 categories, got {J}.")
-    if base < 0 or base >= J:
-        raise ValueError(f"base must be in [0, {J - 1}], got {base}.")
+    base = _resolve_mlogit_base(base, base_value, categories, Y_raw)
 
     cat_map = {c: j for j, c in enumerate(categories)}
     Y_idx = np.array([cat_map[v] for v in Y_raw])
@@ -756,6 +842,7 @@ def mlogit(
         "model_type": "Multinomial Logit",
         "method": "MLE (softmax)",
         "base_category": categories[base],
+        "base_position": int(base),
         "n_categories": J,
         "categories": list(categories),
         "log_likelihood": float(ll),

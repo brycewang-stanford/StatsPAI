@@ -12,7 +12,7 @@ lines that follow see the data Stata would have had:
     rename old new
     tabulate var, generate(stub)
     collapse (stat) [new=]var ... [if] [, by(varlist)]
-    ipolate y x, generate(new) [epolate]
+    ipolate y x, generate(new) [epolate] [by(groups)]
     mvdecode varlist, mv(#)
     encode strvar, generate(newvar)
     decode var, generate(newvar)
@@ -1712,40 +1712,29 @@ class DataSteps:
                 )
 
     def _ipolate(self, varlist: List[str], options: dict, qualifier: Any) -> None:
-        """``ipolate y x, generate(new) [epolate]``: linear interpolation of
-        ``y`` on ``x``; without ``epolate`` nothing is filled outside the
-        range of the observed ``x``."""
+        """``ipolate y x, generate(new) [epolate] [by(groups)]``: linear
+        interpolation of ``y`` on ``x`` (``sp.ipolate``); without
+        ``epolate`` nothing is filled outside the range of the observed
+        ``x``."""
+        from ...utils.ipolate import ipolate
+
         new = _generate_option(options)
         epolate = any(k and "epolate".startswith(k) for k in list(options))
-        rest = [k for k in options if not (k and "epolate".startswith(k))]
+        by = str(options.get("by") or "").split()
+        rest = [k for k in options if not (k and "epolate".startswith(k)) and k != "by"]
         if qualifier or rest or new is None or len(varlist) != 2:
             raise StataExprError(
-                "only `ipolate y x, generate(new) [epolate]` is implemented"
+                "only `ipolate y x, generate(new) [epolate] [by(groups)]` is "
+                "implemented"
             )
-        yname, xname = varlist
-        unknown = [v for v in varlist if v not in self.data.columns]
+        unknown = [v for v in [*varlist, *by] if v not in self.data.columns]
         if unknown:
             raise StataExprError(f"ipolate: variable(s) {unknown} are not in the data")
         if new in self.data.columns:
             raise StataExprError(f"ipolate: variable {new!r} already exists")
-        y = self.data[yname].to_numpy(dtype=float, na_value=np.nan)
-        x = self.data[xname].to_numpy(dtype=float, na_value=np.nan)
-        known = ~np.isnan(y) & ~np.isnan(x)
-        out = np.full(len(y), np.nan)
-        if known.any():
-            # repeated x values enter as their mean y, as in Stata
-            pts = pd.Series(y[known]).groupby(x[known]).mean()
-            xs, ys = pts.index.to_numpy(dtype=float), pts.to_numpy(dtype=float)
-            ok = ~np.isnan(x)
-            inside = ok & (x >= xs[0]) & (x <= xs[-1])
-            out[inside] = np.interp(x[inside], xs, ys)
-            if epolate and len(xs) > 1:
-                lo, hi = ok & (x < xs[0]), ok & (x > xs[-1])
-                out[lo] = ys[0] + (x[lo] - xs[0]) * (ys[1] - ys[0]) / (xs[1] - xs[0])
-                out[hi] = ys[-1] + (x[hi] - xs[-1]) * (ys[-1] - ys[-2]) / (
-                    xs[-1] - xs[-2]
-                )
-        self.add_column(new, out, double=True)
+        yname, xname = varlist
+        out = ipolate(self.data, yname, xname, by=by or None, epolate=epolate)
+        self.add_column(new, out.to_numpy(dtype=float), double=True)
 
     def reset(self, n_obs: int) -> None:
         """An empty dataset of ``n_obs`` rows (``clear``, then ``set obs``)."""

@@ -29,6 +29,7 @@ from .meta_regression import (
     meta_regression,
     trim_and_fill,
 )
+from .moulton import moulton
 from .multiway_cluster import (
     cluster_robust_se,
     cr3_jackknife_vcov,
@@ -115,6 +116,7 @@ __all__ = [
     "robvar",
     "oneway",
     "loneway",
+    "moulton",
     "sktest",
     "swilk",
     "ci",

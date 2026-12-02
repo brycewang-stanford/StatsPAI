@@ -5,6 +5,69 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.47.0 → next: ⚠️ `sp.panel_fgls` names, random-effects quadrature, `sp.sar_gmm`, `ph_test`
+
+Four estimators were checked against Stata on the examples of
+*Microeconometrics Using Stata* and now reproduce it. Each of them
+changes numbers for some calls.
+
+| Call | Before | Now |
+| --- | --- | --- |
+| `sp.panel_fgls(corr="ar1")` | one AR(1) coefficient per panel | one coefficient common to all panels (`xtgls, corr(ar1)`) |
+| `sp.panel_fgls(corr="psar1")` | a common coefficient | one per panel (`xtgls, corr(psar1)`) |
+| `sp.panel_fgls(panels="correlated")` | accepted, fitted as heteroskedastic | cross-panel covariances estimated (`xtgls, panels(correlated)`); needs a balanced panel |
+| `sp.panel_logit(method="re")`, `sp.panel_probit(method="re")` | Gauss-Hermite quadrature | mean-variance adaptive quadrature (`xtlogit` / `xtprobit` default) |
+| `sp.sar_gmm` on a `W` that is not row-standardised | lagged constant left out of the instruments | included (`spregress, gs2sls`) |
+| `sp.cox(..., robust / cluster).ph_test()` | model-based variance | the variance of the fit (`estat phtest`) |
+
+To keep earlier numbers: swap `"ar1"` and `"psar1"` in `sp.panel_fgls`
+calls, and pass `intmethod="ghermite"` to the random-effects logit and
+probit. The default `panels="heteroskedastic"` of `sp.panel_fgls` is
+unchanged (Stata's own default is `panels(iid)`, which is
+`panels="homoskedastic"`). `sp.sar_gmm` on a row-standardised matrix and
+`ph_test()` after a fit with the default variance are unchanged.
+
+`sp.truncreg`, `sp.tobit`, `sp.intreg`, `sp.xttobit` and `sp.xtintreg`
+are fitted on a standardised scale. Fits that had converged are unchanged
+up to optimiser tolerance; fits on outcomes in large units, which had
+stopped short of the maximum, now return the maximum-likelihood
+estimates. Standard errors of the likelihood estimators that use the
+shared numerical Hessian move in the fourth to sixth digit when
+regressors are badly scaled (raw `age` with `age**2`). There is no switch
+for the old numbers: they depended on the units of the data.
+
+`sp.nls`, `sp.gmm`, `sp.mixed` and `sp.fmm` reach the optimum more
+precisely on badly conditioned problems (see the CHANGELOG for the size
+of each move). The one change of shape: `sp.mixed` returns an empty
+`variance_components_se` when the estimated random-effects covariance is
+singular.
+
+`weights_as="frequency"` with whole-number weights now means Stata's
+`[fweight=]` throughout `sp.logit`, `sp.probit`, `sp.cloglog`, `sp.glm`,
+`sp.poisson` and `sp.nbreg`: robust standard errors equal those of the row-expanded
+data and `nobs` is the sum of the weights (the row count moved to
+`model_info["n_rows"]`). Code that read `nobs` as the number of rows of
+a frequency table should read `n_rows`.
+
+`sp.panel(method="fd")` no longer differences across a period that was
+dropped for missing values, so N and the estimates change on such data.
+`sp.hausman(..., constant=True)` now includes the constant for
+`sp.panel` fixed-effects fits (one more degree of freedom) and raises
+when it cannot. In `sp.match` results the `_n1 ... _nK` columns of
+`matched_data` are sorted by distance and can be more than `n_matches`
+when there are ties; code that took `_n1` as "the first listed" now gets
+the nearest match.
+
+`sp.rdwinselect` on a score with tied values now enlarges the window by
+whole runs of ties, so the window sequence changes on such data.
+`sp.rdrandinf(fuzzy=, vce=...)` now applies the `vce=` it is given to the
+TSLS statistic (it was always HC1; leave `vce=` out for the previous
+number).
+
+`sp.sumstats(by=)` labels the two columns `Control` / `Treated` only when
+the grouping variable is named like a treatment (`treat`, `treated`,
+`treatment`, `d`, `trt`). Any other 0/1 variable is labelled `0` / `1`.
+
 ## 1.47.0 → next: ⚠️ Kaplan-Meier `group` column holds the data's values
 
 `sp.kaplan_meier(..., group="arm")` labelled the groups with strings, so

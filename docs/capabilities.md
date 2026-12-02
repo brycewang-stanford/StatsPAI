@@ -28,7 +28,7 @@ Options and evidence for the flagship estimators, read from their signatures and
 
 | function | weights | clustering | variance options | backend | support tier | evidence tier | config map | limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `sp.iv` | via `**kwargs` | via `**kwargs` | via `**kwargs` | native | core | certified | yes | — |
+| `sp.iv` | `weights` | via `**kwargs` | via `**kwargs` | native | core | certified | yes | — |
 | `sp.liml` | — | `cluster` | `robust='nonrobust'` | native | core | certified | — | — |
 
 ## DiD / event study

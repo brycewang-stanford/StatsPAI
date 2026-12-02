@@ -6613,12 +6613,12 @@
           "type": "number"
         },
         "weights": {
-          "description": "Weight column. Alone it is a frequency weight (Stata ``[fw=]`` / ``[iw=]``): the model-based variance scales with the weights. For sampling weights say so with ``weights_as='sampling'``.",
+          "description": "Weight column. Alone it is a frequency weight (Stata ``[fw=]`` / ``[iw=]``): the model-based variance scales with the weights. For sampling weights say so with ``weights_as='sampling'``. The number of observations and a robust or clustered variance read the weights as counts only when ``weights_as='frequency'`` says so.",
           "type": "string",
           "x-statspai-role": "column"
         },
         "weights_as": {
-          "description": "What the weights are. ``'frequency'`` is what ``weights=`` alone already means. ``'sampling'`` (Stata ``[pw=]``) is for sampling and inverse-probability weights: the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance. ``'analytic'`` is refused: Stata's ``[aw=]`` rescales the weights to sum to ``N``, which this function does not do.",
+          "description": "What the weights are. ``'frequency'`` is the model-based variance ``weights=`` alone already gives. With whole-number weights it is Stata's ``[fw=]`` in full, the fit on the data with every row repeated ``w`` times: ``nobs`` is the sum of the weights (the row count is ``model_info['n_rows']``), BIC uses it, and ``robust=`` / ``cluster=`` give the variance of the expanded rows. With fractional weights it is ``[iw=]``: the row count, and Stata's weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``) is for sampling and inverse-probability weights: the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance. ``'analytic'`` is refused: Stata's ``[aw=]`` rescales the weights to sum to ``N``, which this function does not do.",
           "enum": [
             "frequency",
             "sampling"
@@ -18239,7 +18239,7 @@
           "x-statspai-role": "column"
         },
         "weights_as": {
-          "description": "What the weights are. The model-based reading is ``'analytic'`` for ``family='gaussian'`` and ``'frequency'`` for every other family; the other of the two is refused. ``'sampling'`` (Stata ``[pw=]``) gives the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance.",
+          "description": "What the weights are. The model-based reading is ``'analytic'`` for ``family='gaussian'`` and ``'frequency'`` for every other family; the other of the two is refused. ``'frequency'`` with whole-number weights is Stata's ``[fw=]`` in full, the fit on the data with every row repeated ``w`` times: ``nobs`` is the sum of the weights (the row count is ``model_info['n_rows']``), the residual degrees of freedom and BIC use it, and ``robust=`` / ``cluster=`` give the variance of the expanded rows; with fractional weights it is ``[iw=]``, which keeps the row count and the weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``) gives the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance.",
           "enum": [
             "analytic",
             "frequency",
@@ -19849,7 +19849,7 @@
           "type": "string"
         },
         "formula": {
-          "description": "Patsy-style formula.",
+          "description": "Formula. A term is a column name, a factor ``C(g)`` / ``i.g`` (first level omitted, columns ``g[T.level]``), an expression ``I(x**2)`` or an interaction ``x1:x2``; the same holds for the name lists.",
           "type": "string",
           "x-statspai-role": "formula"
         },
@@ -23308,6 +23308,11 @@
           ],
           "x-canonical": "vce"
         },
+        "small": {
+          "default": true,
+          "description": "Small-sample statistics, as Stata's ``ivregress liml ..., small`` and as ``sp.iv(method=\"liml\")``: the classical variance divides the residual sum of squares by ``N - K``, ``robust`` is HC1, a cluster variance carries ``G/(G-1) * (N-1)/(N-K)``, and inference is t. ``small=False`` gives ``ivregress liml``'s default large-sample",
+          "type": "boolean"
+        },
         "x_endog": {
           "description": "Endogenous regressors.",
           "items": {
@@ -23350,7 +23355,7 @@
           "type": "number"
         },
         "expression": {
-          "description": "Linear combination (Stata ``lincom`` syntax). Examples: - ``\"x1 + x2\"`` -- beta_x1 + beta_x2 - ``\"x1 - x2\"`` -- beta_x1 - beta_x2 - ``\"2*x1 + 3*x2\"`` -- 2*beta_x1 + 3*beta_x2 - ``\"_cons + x1\"`` -- intercept plus slope",
+          "description": "Linear combination (Stata ``lincom`` syntax). Examples: - ``\"x1 + x2\"`` -- beta_x1 + beta_x2 - ``\"x1 - x2\"`` -- beta_x1 - beta_x2 - ``\"2*x1 + 3*x2\"`` -- 2*beta_x1 + 3*beta_x2 - ``\"_cons + x1\"`` -- intercept plus slope - ``\"2*(x1 + x2) - x3\"``, ``\"(x1 - x2)/2\"`` -- parentheses group as in arithmetic; a group may be multiplied or divided by numbers only. A product of coefficients, a ratio of them or a function (``exp(x1)``) is not linear and is refused:",
           "type": "string"
         },
         "result": {
@@ -24169,12 +24174,12 @@
           "type": "number"
         },
         "weights": {
-          "description": "Weight column. Alone it is a frequency weight (Stata ``[fw=]`` / ``[iw=]``): the model-based variance scales with the weights. For sampling weights say so with ``weights_as='sampling'``.",
+          "description": "Weight column. Alone it is a frequency weight (Stata ``[fw=]`` / ``[iw=]``): the model-based variance scales with the weights. For sampling weights say so with ``weights_as='sampling'``. The number of observations and a robust or clustered variance read the weights as counts only when ``weights_as='frequency'`` says so.",
           "type": "string",
           "x-statspai-role": "column"
         },
         "weights_as": {
-          "description": "What the weights are. ``'frequency'`` is what ``weights=`` alone already means. ``'sampling'`` (Stata ``[pw=]``) is for sampling and inverse-probability weights: the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance. ``'analytic'`` is refused: Stata's ``[aw=]`` rescales the weights to sum to ``N``, which this function does not do.",
+          "description": "What the weights are. ``'frequency'`` is the model-based variance ``weights=`` alone already gives. With whole-number weights it is Stata's ``[fw=]`` in full, the fit on the data with every row repeated ``w`` times: ``nobs`` is the sum of the weights (the row count is ``model_info['n_rows']``), BIC uses it, and ``robust=`` / ``cluster=`` give the variance of the expanded rows. With fractional weights it is ``[iw=]``: the row count, and Stata's weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``) is for sampling and inverse-probability weights: the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance. ``'analytic'`` is refused: Stata's ``[aw=]`` rescales the weights to sum to ``N``, which this function does not do.",
           "enum": [
             "frequency",
             "sampling"
@@ -26947,8 +26952,12 @@
         },
         "base": {
           "default": 0,
-          "description": "Base / reference category (index into sorted unique values).",
+          "description": "Base / reference category given as a **position**: the index into the outcome's categories in their order (sorted distinct values; a ``Categorical``'s declared order). ``base=1`` is the *second* category, whatever its value: with an outcome coded 1 / 2 / 3 it is the category 2, not Stata's ``baseoutcome(1)``. To name the category by its value use ``base_value=``. ``base=\"most_frequent\"`` takes the category with the most observations, which is what Stata's ``mlogit`` does when ``baseoutcome()`` is not given (the first such category in a tie). A position outside ``0 .. J-1``, a non-integer number or any other string raises ``ValueError``; no other category is ever substituted. The category used is reported by value in ``model_info[\"base_category\"]`` and by position in ``model_info[\"base_position\"]``.",
           "type": "integer"
+        },
+        "base_value": {
+          "description": "Base / reference category given as the **value** of the outcome, as in Stata's ``baseoutcome(#)``: ``base_value=1`` is the category whose value is 1. It must equal exactly one category (``1`` matches ``1.0``; the string ``\"1\"`` does not match the number 1), otherwise ``ValueError`` lists the categories. Not to be combined with a non-default ``base``.",
+          "type": "string"
         },
         "cluster": {
           "description": "Cluster variable for clustered SE.",
@@ -27100,6 +27109,37 @@
       "type": "object"
     },
     "name": "model_average"
+  },
+  {
+    "description": "Moulton's parametric correction of regression standard errors for grouped data (the moulton / mmoulton programs used with Mostly Harmless Econometrics): each conventional variance is multiplied by 1 + [V(n_g)/mean(n_g) + mean(n_g) - 1] * rho_e * rho_x, with rho_e the intraclass correlation of the residuals and rho_x that of the regressor. Takes an sp.regress fit or an sp.iv 2SLS fit (first-stage fitted values give rho_x). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Equicorrelated errors within groups (random group effect); Unweighted fit with classical standard errors. Failure modes: sp.moulton: icc=<icc> is not one of <list(_ICC)> -> Use icc='moulton' or icc='anova'; sp.moulton: cluster='<cluster>' has <n_groups> group; the intraclass correlation needs at least two -> Use a grouping column with several groups. Alternatives: sp.cr2_se, sp.loneway, sp.wild_cluster_boot.",
+    "input_schema": {
+      "properties": {
+        "cluster": {
+          "description": "Grouping column",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "icc": {
+          "default": "moulton",
+          "description": "Intraclass correlation: Moulton's formula or the one-way ANOVA estimator of loneway",
+          "enum": [
+            "moulton",
+            "anova"
+          ],
+          "type": "string"
+        },
+        "result": {
+          "description": "Unweighted sp.regress or sp.iv (2SLS) fit with classical standard errors",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cluster",
+        "result"
+      ],
+      "type": "object"
+    },
+    "name": "moulton"
   },
   {
     "description": "Multinomial probit choice model for long data (one row per case and alternative): regressors that vary over alternatives, case-specific regressors with one coefficient per alternative, and jointly normal errors with an independent or unstructured covariance. The choice probabilities are integrated by Gauss-Legendre quadrature when there are at most four alternatives, so the likelihood has no simulation noise and no seed. Parameterised and normalised as Stata cmmprobit, whose simulated estimates it reproduces to three or four digits. Validation: certified parity evidence. Do NOT use when: Independence of irrelevant alternatives is acceptable -- sp.clogit is far cheaper and its coefficients are odds ratios; More than four alternatives with an unstructured covariance -- the probabilities are then simulated and the covariance is rarely identified in practice. Assumptions: Every case faces the same set of alternatives; Errors are jointly normal across alternatives and independent across cases. Failure modes: ConvergenceWarning, or NumericalInstability: the information matrix is singular -> The covariance parameters of an unstructured model are weakly identified; use correlation='indepe...",
@@ -28348,7 +28388,7 @@
     "name": "network_exposure"
   },
   {
-    "description": "Nonlinear combination of coefficients with a delta-method standard error (Stata nlcom, R car::deltaMethod): ratios, long-run effects b/(1-c), turning points, exp(b)-1. The expression is parsed, not evaluated as code; coefficient names or _b[name], + - * / **, and exp / ln / sqrt / abs / normal / normalden / invlogit. Returns estimate, se, z, p-value, confidence interval and the gradient. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: The expression is linear in the coefficients -- use sp.lincom, whose inference needs no approximation; A ratio whose denominator is not clearly different from zero -- the delta-method interval is unreliable; use a Fieller interval or the bootstrap. Assumptions: The coefficient estimates are asymptotically normal with the reported covariance matrix; The function is smooth at the true coefficients, with a non-zero gradient. Failure modes: nlcom: alpha must be in (0, 1), got <alpha> -> alpha is 1 minus the confidence level, e.g. 0.05; nlcom(<expression>) is not a valid expression (<exc.msg>) -> Write coefficient names that are not plain identifiers as _b[name]. Alternatives: sp.lin...",
+    "description": "Nonlinear combination of coefficients with a delta-method standard error (Stata nlcom, R car::deltaMethod): ratios, long-run effects b/(1-c), turning points, exp(b)-1. The expression is parsed, not evaluated as code; coefficient names or _b[name], + - * / **, and exp / ln / sqrt / abs / normal / normalden / invlogit. Returns estimate, se, z, p-value, confidence interval and the gradient. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: The expression is linear in the coefficients -- use sp.lincom, whose inference needs no approximation; A ratio whose denominator is not clearly different from zero -- the delta-method interval is unreliable; use a Fieller interval or the bootstrap. Assumptions: The coefficient estimates are asymptotically normal with the reported covariance matrix; The function is smooth at the true coefficients, with a non-zero gradient. Failure modes: nlcom: alpha must be in (0, 1), got <alpha> -> alpha is 1 minus the confidence level, e.g. 0.05. Alternatives: sp.lincom, sp.test, sp.bootstrap.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -29447,7 +29487,7 @@
     "name": "overlap_weights"
   },
   {
-    "description": "Unified panel regression: FE, RE, between, FD, pooled OLS, two-way FE, Mundlak/Chamberlain CRE, Arellano-Bond, Blundell-Bond system GMM. Results include built-in diagnostics: .hausman_test(), .bp_lm_test(), .f_test_effects(), .pesaran_cd_test(), .compare(method). Validation: certified parity evidence. Assumptions: Static FE: strict exogeneity of regressors conditional on unit fixed effects (E[u_it | x_i, alpha_i] = 0); Random effects: unit effect uncorrelated with regressors; relax with Mundlak / Chamberlain; Dynamic GMM: weak exogeneity and no second-order serial correlation in differenced errors. Pre-conditions: Data is a long-format panel keyed by (entity, time) with at least 2 time periods per entity; Outcome and regressors are numeric or properly encoded; Method-specific structure satisfied (e.g. dynamic GMM needs T moderate, system GMM needs initial-condition validity). Failure modes: Hausman test rejects RE -> Switch to fixed effects (method='fe') or correlated random effects (method='mundlak'); Few clusters (< 30) inflate Type I error with cluster-robust SEs -> Use wild-cluster bootstrap or CR2/CR3 small-sample corrections; High-dimensional fixed effects make the design si...",
+    "description": "Unified panel regression: FE, RE, between, FD, pooled OLS, two-way FE, Mundlak/Chamberlain CRE, Arellano-Bond, Blundell-Bond system GMM. Results include built-in diagnostics: .hausman_test(), .bp_lm_test() (Stata xttest0), .f_test_effects(), .pesaran_cd_test(), .compare(method). Validation: certified parity evidence. Assumptions: Static FE: strict exogeneity of regressors conditional on unit fixed effects (E[u_it | x_i, alpha_i] = 0); Random effects: unit effect uncorrelated with regressors; relax with Mundlak / Chamberlain; Dynamic GMM: weak exogeneity and no second-order serial correlation in differenced errors. Pre-conditions: Data is a long-format panel keyed by (entity, time) with at least 2 time periods per entity; Outcome and regressors are numeric or properly encoded; Method-specific structure satisfied (e.g. dynamic GMM needs T moderate, system GMM needs initial-condition validity). Failure modes: Hausman test rejects RE -> Switch to fixed effects (method='fe') or correlated random effects (method='mundlak'); Few clusters (< 30) inflate Type I error with cluster-robust SEs -> Use wild-cluster bootstrap or CR2/CR3 small-sample corrections; High-dimensional fixed effects ma...",
     "input_schema": {
       "properties": {
         "cluster": {
@@ -29459,6 +29499,10 @@
           "default": false,
           "description": "method='fd' only: intercept in the differenced equation (Stata regress D.y D.x; default is the nocons fit)",
           "type": "boolean"
+        },
+        "dk_lags": {
+          "description": "Bartlett truncation lag of robust='driscoll-kraay' (Stata xtscc, lag(#)); default floor(4 (T/100)^(2/9)). With ssc='stata' the scaling is xtscc's (pooled, fe)",
+          "type": "integer"
         },
         "entity": {
           "description": "Unit identifier column",
@@ -29550,7 +29594,7 @@
           "type": "string"
         },
         "time": {
-          "description": "Time column",
+          "description": "Time column; required by every method that uses the time dimension (fd, twoway, dynamic)",
           "type": "string",
           "x-statspai-role": "column"
         },
@@ -29570,8 +29614,7 @@
       },
       "required": [
         "entity",
-        "formula",
-        "time"
+        "formula"
       ],
       "type": "object"
     },
@@ -29634,7 +29677,7 @@
     "name": "panel_compare"
   },
   {
-    "description": "Panel FGLS (Feasible Generalized Least Squares). Validation: certified parity evidence. Assumptions: Static FE: strict exogeneity of regressors conditional on unit fixed effects (E[u_it | x_i, alpha_i] = 0); Random effects: unit effect uncorrelated with regressors; relax with Mundlak / Chamberlain; Dynamic GMM: weak exogeneity and no second-order serial correlation in differenced errors. Pre-conditions: Data is a long-format panel keyed by (entity, time) with at least 2 time periods per entity; Outcome and regressors are numeric or properly encoded; Method-specific structure satisfied (e.g. dynamic GMM needs T moderate, system GMM needs initial-condition validity). Failure modes: Hausman test rejects RE -> Switch to fixed effects (method='fe') or correlated random effects (method='mundlak'); Few clusters (< 30) inflate Type I error with cluster-robust SEs -> Use wild-cluster bootstrap or CR2/CR3 small-sample corrections; High-dimensional fixed effects make the design singular -> Switch to method='hdfe' / feols for absorption, or drop singletons. Alternatives: sp.feols, sp.hdfe_ols, sp.regress. Typical minimum N: 100.",
+    "description": "Panel FGLS (Feasible Generalized Least Squares), Stata's ``xtgls``. Validation: certified parity evidence. Assumptions: Static FE: strict exogeneity of regressors conditional on unit fixed effects (E[u_it | x_i, alpha_i] = 0); Random effects: unit effect uncorrelated with regressors; relax with Mundlak / Chamberlain; Dynamic GMM: weak exogeneity and no second-order serial correlation in differenced errors. Pre-conditions: Data is a long-format panel keyed by (entity, time) with at least 2 time periods per entity; Outcome and regressors are numeric or properly encoded; Method-specific structure satisfied (e.g. dynamic GMM needs T moderate, system GMM needs initial-condition validity). Failure modes: Hausman test rejects RE -> Switch to fixed effects (method='fe') or correlated random effects (method='mundlak'); Few clusters (< 30) inflate Type I error with cluster-robust SEs -> Use wild-cluster bootstrap or CR2/CR3 small-sample corrections; High-dimensional fixed effects make the design singular -> Switch to method='hdfe' / feols for absorption, or drop singletons. Alternatives: sp.feols, sp.hdfe_ols, sp.regress. Typical minimum N: 100.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -29644,7 +29687,12 @@
         },
         "corr": {
           "default": "independent",
-          "description": "Within-panel correlation: 'independent', 'ar1' (panel-specific AR(1)), 'psar1' (common AR(1)).",
+          "description": "Within-panel autocorrelation, named as in Stata. ``'ar1'`` is one AR(1) coefficient common to all panels (the mean of the per-panel estimates, weighted by panel length), ``'psar1'`` is a panel-specific AR(1) coefficient. Each per-panel coefficient is the regression of the pooled-OLS residual on its lag (Stata's default ``rhotype(regress)``). .. versionchanged:: 1.48 The two names were swapped relative to Stata: ``'ar1'`` fitted panel-specific coefficients and ``'psar1'`` the common one. They now mean what they mean in ``xtgls``. The AR(1) estimator itself was also corrected (variances are taken from the Prais-Winsten-transformed residuals), and ``panels='correlated'``, which was silently fitted as ``'heteroskedastic'``, is now implemented.",
+          "enum": [
+            "independent",
+            "ar1",
+            "psar1"
+          ],
           "type": "string"
         },
         "id": {
@@ -29665,10 +29713,10 @@
         },
         "panels": {
           "default": "heteroskedastic",
-          "description": "Error structure across panels: 'homoskedastic', 'heteroskedastic', 'correlated' (cross-sectional).",
+          "description": "Error structure across panels. ``'homoskedastic'`` (alias ``'iid'``) is one common variance, ``'heteroskedastic'`` (alias ``'hetero'``) is one variance per panel, ``'correlated'`` adds contemporaneous covariances between panels and needs a balanced panel. Note that Stata's own default is ``panels(iid)``; the default here is ``'heteroskedastic'``.",
           "enum": [
-            "homoskedastic",
             "heteroskedastic",
+            "homoskedastic",
             "correlated"
           ],
           "type": "string"
@@ -29725,6 +29773,15 @@
           "type": "string",
           "x-statspai-role": "column"
         },
+        "intmethod": {
+          "default": "mvaghermite",
+          "description": "Quadrature rule for the random effect (RE/CRE only), named as in Stata. ``'mvaghermite'`` is mean-variance adaptive Gauss-Hermite: the nodes of each panel are centred and scaled by the posterior mean and standard deviation of its random effect, as ``xtlogit, re`` does by default. ``'ghermite'`` keeps the same nodes for every panel; it loses accuracy when ``sigma_u`` is large or panels are long, so raise ``n_quadrature`` with it and compare. Either way the fit is checked against twice the nodes (one Newton step, recorded in ``model_info['quadrature_check']``) and a warning is issued when an estimate would move by more than 1% of ``max(|estimate|, standard error)``.",
+          "enum": [
+            "mvaghermite",
+            "ghermite"
+          ],
+          "type": "string"
+        },
         "maxiter": {
           "default": 200,
           "description": "Maximum optimizer iterations.",
@@ -29742,7 +29799,7 @@
         },
         "n_quadrature": {
           "default": 12,
-          "description": "Gauss-Hermite quadrature points (RE/CRE only).",
+          "description": "Gauss-Hermite quadrature points (RE/CRE only). Stata's ``intpoints()``; 12 is its default too.",
           "type": "integer"
         },
         "robust": {
@@ -29949,6 +30006,15 @@
           "description": "Unit and time identifier columns.",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "intmethod": {
+          "default": "mvaghermite",
+          "description": "Quadrature rule for the random effect, named as in Stata. ``'mvaghermite'`` is mean-variance adaptive Gauss-Hermite: the nodes of each panel are centred and scaled by the posterior mean and standard deviation of its random effect, as ``xtprobit, re`` does by default. ``'ghermite'`` keeps the same nodes for every panel; it loses accuracy when ``sigma_u`` is large or panels are long, so raise ``n_quadrature`` with it and compare. Either way the fit is checked against twice the nodes (one Newton step, recorded in ``model_info['quadrature_check']``) and a warning is issued when an estimate would move by more than 1% of ``max(|estimate|, standard error)``.",
+          "enum": [
+            "mvaghermite",
+            "ghermite"
+          ],
+          "type": "string"
         },
         "maxiter": {
           "default": 200,
@@ -30990,7 +31056,7 @@
           "x-statspai-role": "column"
         },
         "weights_as": {
-          "description": "What the weights are. ``'frequency'`` is what ``weights=`` alone already means. ``'sampling'`` (Stata ``[pw=]``) gives the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance. ``'analytic'`` is refused.",
+          "description": "What the weights are. ``'frequency'`` is the model-based variance ``weights=`` alone already gives. With whole-number weights it is Stata's ``[fw=]`` in full, the fit on the data with every row repeated ``w`` times: ``nobs`` is the sum of the weights (the row count is ``model_info['n_rows']``), BIC uses it, and ``robust=`` / ``cluster=`` give the variance of the expanded rows. With fractional weights it is ``[iw=]``: the row count, and the weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``) gives the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance. ``'analytic'`` is refused.",
           "enum": [
             "frequency",
             "sampling"
@@ -32179,12 +32245,12 @@
           "type": "number"
         },
         "weights": {
-          "description": "Weight column. Alone it is a frequency weight (Stata ``[fw=]`` / ``[iw=]``): the model-based variance scales with the weights. For sampling weights say so with ``weights_as='sampling'``.",
+          "description": "Weight column. Alone it is a frequency weight (Stata ``[fw=]`` / ``[iw=]``): the model-based variance scales with the weights. For sampling weights say so with ``weights_as='sampling'``. The number of observations and a robust or clustered variance read the weights as counts only when ``weights_as='frequency'`` says so.",
           "type": "string",
           "x-statspai-role": "column"
         },
         "weights_as": {
-          "description": "What the weights are. ``'frequency'`` is what ``weights=`` alone already means. ``'sampling'`` (Stata ``[pw=]``) is for sampling and inverse-probability weights: the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance. ``'analytic'`` is refused: Stata's ``[aw=]`` rescales the weights to sum to ``N``, which this function does not do.",
+          "description": "What the weights are. ``'frequency'`` is the model-based variance ``weights=`` alone already gives. With whole-number weights it is Stata's ``[fw=]`` in full, the fit on the data with every row repeated ``w`` times: ``nobs`` is the sum of the weights (the row count is ``model_info['n_rows']``), BIC uses it, and ``robust=`` / ``cluster=`` give the variance of the expanded rows. With fractional weights it is ``[iw=]``: the row count, and Stata's weighted-score sandwich. ``'sampling'`` (Stata ``[pw=]``) is for sampling and inverse-probability weights: the same coefficients with the robust variance, unless ``robust=`` or ``cluster=`` asks for another. Saying which also silences the warning about dispersed weights under the model-based variance. ``'analytic'`` is refused: Stata's ``[aw=]`` rescales the weights to sum to ``N``, which this function does not do.",
           "enum": [
             "frequency",
             "sampling"
@@ -35963,6 +36029,15 @@
           "description": "If True, compute and return all ten bandwidth types.",
           "type": "boolean"
         },
+        "bwcheck": {
+          "description": "Widen the preliminary bandwidths so that they hold at least this many distinct values of the running variable on each side: the pilot bandwidth and the first preliminary bandwidth are raised to the distance of the ``bwcheck``-th distinct value (the farther of the two sides for a common bandwidth). ``masspoints='adjust'`` sets 10 by itself when it detects mass points.",
+          "type": "integer"
+        },
+        "bwrestrict": {
+          "default": true,
+          "description": "Cap the bandwidths at the range of the running variable (the wider side for a common bandwidth, each side's own for the ``two`` forms).",
+          "type": "boolean"
+        },
         "bwselect": {
           "default": "mserd",
           "description": "Bandwidth selection method. One of: - ``'mserd'`` : MSE-optimal common bandwidth (default) - ``'msetwo'`` : MSE-optimal separate left/right bandwidths - ``'msesum'`` : MSE-optimal for the sum of the two intercepts - ``'msecomb1'`` : ``min(mserd, msesum)``, per side - ``'msecomb2'`` : ``median(msetwo, mserd, msesum)``, per side - ``'cerrd'``, ``'certwo'``, ``'cersum'``, ``'cercomb1'``, ``'cercomb2'`` : the CER-optimal counterparts of the above The combination rules are applied to the finished ``h`` and ``b`` of each cascade, element-wise per side -- not stage by stage.",
@@ -36035,6 +36110,11 @@
           ],
           "type": "string"
         },
+        "nnmatch": {
+          "default": 3,
+          "description": "Minimum number of neighbours for the nearest-neighbour variance (``vce='nn'``); ties at the last neighbour's distance are all used.",
+          "type": "integer"
+        },
         "p": {
           "default": 1,
           "description": "Polynomial order for point estimation (1 = local linear).",
@@ -36043,6 +36123,25 @@
         "q": {
           "description": "Polynomial order for bias correction. Default is p + 1.",
           "type": "integer"
+        },
+        "rdrobust_version": {
+          "default": "4.0.0",
+          "description": "Release of the reference package whose numerical conventions are followed; see ``sp.rdrobust``. ``'4.1.1'`` (Stata ``'11.1.1'``, Python ``'2.1.1'``) reproduces the October 2026 releases, whose bandwidths differ from 4.0.0's by about 1e-7 to 1e-5.",
+          "enum": [
+            "4.0.0",
+            "4.1.1"
+          ],
+          "type": "string"
+        },
+        "scaleregul": {
+          "default": 1.0,
+          "description": "Scale of the regularisation term in the denominator of the selectors; ``0`` removes it (wider bandwidths).",
+          "type": "number"
+        },
+        "stdvars": {
+          "default": false,
+          "description": "Divide the outcome and the centred running variable by their standard deviations before selecting, and scale the bandwidths back. The selectors are scale equivariant, so the result moves only by rounding error; nearest-neighbour distances and mass-point counts stay on the original score. ``False`` is R ``rdrobust`` 4.0.0's default; 4.1.1 / Stata 11.1.1 default to on.",
+          "type": "boolean"
         },
         "vce": {
           "default": "nn",
@@ -37027,6 +37126,13 @@
           "description": "If True, shades the ``sp.rdrobust`` bandwidth window.",
           "type": "boolean"
         },
+        "support": {
+          "description": "Extended support ``(lower, upper)`` of the running variable used to build the bins, as in R / Stata ``rdplot(support=)``. An end replaces the sample minimum / maximum only when it lies outside it, so ``support=(-100, 100)`` with ``nbins=(20, 20)`` gives bins of width 5 even when the data stop short of 100. The global polynomial is then drawn over the extended range too (unless ``h`` is given). Default is the sample range.",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
         "title": {
           "description": "title parameter (Optional[str]).",
           "type": "string"
@@ -37235,7 +37341,7 @@
           "type": "number"
         },
         "ci": {
-          "description": "Confidence interval by inverting the randomization test of the difference in means. ``None`` / ``True`` uses a grid of 201 points over the estimate plus or minus five standard errors; a sequence is used as the grid of effects to test; ``False`` skips it. The interval is the range of grid values not rejected at ``alpha``, so its resolution is the grid's.",
+          "description": "Confidence interval by inverting the randomization test of the difference in means. ``None`` / ``True`` uses a grid of 201 points over the estimate plus or minus five standard errors; a sequence is used as the grid of effects to test; ``False`` skips it. The interval is the range of grid values not rejected at ``alpha``, so its resolution is the grid's. The level is always ``alpha``: rdlocrand's ``ci(alpha tlist)`` becomes ``ci=tlist, alpha=alpha``, and a nested ``(alpha, grid)`` pair is refused.",
           "type": "boolean"
         },
         "covs": {
@@ -37268,7 +37374,7 @@
           "type": "number"
         },
         "fuzzy": {
-          "description": "Column holding the treatment actually received (fuzzy RD). The estimate is then the Wald ratio inside the window, with the heteroskedasticity-robust 2SLS standard error.",
+          "description": "Column holding the treatment actually received (fuzzy RD). The estimate is then the Wald ratio inside the window, with the heteroskedasticity-robust 2SLS standard error (see ``vce``).",
           "type": "string"
         },
         "fuzzy_stat": {
@@ -37315,13 +37421,7 @@
           "type": "string"
         },
         "vce": {
-          "default": "hc3",
-          "description": "Variance of the large-sample test when ``p > 0``: the heteroskedasticity-robust standard error of the regression of the outcome on treatment, the polynomial and their interaction. The default is the one of ``rdlocrand`` 3.0. Ignored when ``p = 0``, where the standard error is the HC2 one (Welch's with a uniform kernel). .. versionchanged:: 1.39.0 WARNING The large-sample p-value, standard error and power for ``p > 0`` used HC2, as ``rdlocrand`` up to 2.0 did. The reference moved to HC3 in 3.0 and so does the default here; ``vce='hc2'`` gives the earlier numbers.",
-          "enum": [
-            "hc3",
-            "hc2",
-            "hc1"
-          ],
+          "description": "Heteroskedasticity-robust variance of the large-sample test. Which statistic it applies to, and the default when it is not given: * ``p > 0``: the regression of the outcome on treatment, the polynomial and their interaction. ``'hc1'``, ``'hc2'`` or ``'hc3'``; default ``'hc3'``, as ``rdlocrand`` 3.0. * ``fuzzy=``: the 2SLS standard error of the Wald ratio (``se``, the large-sample interval and the ``fuzzy_stat='tsls'`` p-value). Any of the four; default ``'hc1'``, which is what R ``rdlocrand`` 3.0 reports. Stata ``rdlocrand`` 3.0 reports ``'hc0'`` (``ivregress 2sls, vce(robust)``), smaller by the factor ``sqrt((n - 2) / n)``: the two implementations keep different variances here and neither lets ``vce`` change it at ``p = 0``. Pass ``vce='hc0'`` to reproduce a Stata table. The variance used is in ``model_info['tsls_vce']``. * ``p = 0`` difference in means (sharp design, and the intention-to-treat estimate of a fuzzy one): not used. The standard error is the HC2 one, Welch's with a uniform kernel. Through 1.47.0 the 2SLS standard error was always HC1 and this argument did not reach it. The default is unchanged; an explicit ``vce=`` in a fuzzy call now selects the 2SLS variance. .. versionchanged:: 1.39.0 WARNING The large-sample p-value, standard error and power for ``p > 0`` used HC2, as ``rdlocrand`` up to 2.0 did. The reference moved to HC3 in 3.0 and so does the default here; ``vce='hc2'`` gives the earlier numbers.",
           "type": "string"
         },
         "wl": {
@@ -47473,6 +47573,11 @@
           "description": "Level for result.reject (DF-GLS: 0.01, 0.05 or 0.10; KPSS also 0.025)",
           "type": "number"
         },
+        "common_sample": {
+          "default": false,
+          "description": "ADF / DF-GLS on the sample of the max_lags regression (Stata dfgls, maxlag()); fills result.lag_table",
+          "type": "boolean"
+        },
         "lags": {
           "default": "aic",
           "description": "Lagged differences: an integer, or 'aic' / 'bic' to search 0..max_lags. Stata dfuller defaults to 0. For 'pp' / 'kpss': the Newey-West truncation lag (any string selects the default rule)",
@@ -50144,7 +50249,7 @@
           "x-statspai-role": "column"
         },
         "formula": {
-          "description": "Patsy-style formula for the count equation.",
+          "description": "Formula for the count equation. A term is a column name, a factor ``C(g)`` / ``i.g`` (first level omitted, columns ``g[T.level]``), an expression ``I(x**2)`` or an interaction ``x1:x2``; the same holds for the name lists.",
           "type": "string",
           "x-statspai-role": "formula"
         },
@@ -50207,7 +50312,7 @@
           "x-statspai-role": "column"
         },
         "formula": {
-          "description": "Patsy-style formula for the count equation, e.g. \"y ~ x1 + x2\".",
+          "description": "Formula for the count equation, e.g. \"y ~ x1 + x2\". A term is a column name, a factor ``C(g)`` / ``i.g`` (first level omitted, columns ``g[T.level]``), an expression ``I(x**2)`` or an interaction ``x1:x2``; the same holds for the name lists.",
           "type": "string",
           "x-statspai-role": "formula"
         },

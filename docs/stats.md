@@ -45,7 +45,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `timeseries` | 36,634 | 65 | 89 |
 | `synth` | 34,262 | 52 | 56 |
 | `rd` | 24,658 | 43 | 57 |
-| `inference` | 21,778 | 42 | 69 |
+| `inference` | 22,302 | 43 | 70 |
 | `matching` | 21,560 | 35 | 44 |
 | `mcmc` | 18,990 | 29 | 50 |
 | `panel` | 17,824 | 32 | 32 |
@@ -64,7 +64,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `survival` | 8,173 | 15 | 18 |
 | `postestimation` | 7,365 | 13 | 21 |
 | `dag` | 7,264 | 13 | 27 |
-| `utils` | 6,989 | 15 | 42 |
+| `utils` | 7,386 | 16 | 43 |
 | `causal_discovery` | 6,470 | 16 | 26 |
 | `tmle` | 6,435 | 11 | 15 |
 | `mendelian` | 5,985 | 14 | 41 |

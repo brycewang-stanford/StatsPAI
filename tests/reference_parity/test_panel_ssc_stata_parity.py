@@ -212,7 +212,7 @@ def test_first_differences_cluster_on_time_needs_ssc(data):
         ({"method": "fe", "ssc": "stata", "vce": "CR2", "cluster": "id"}, "own"),
         ({"method": "fe", "ssc": "stata", "cluster": "twoway"}, "one-way"),
         ({"method": "be", "ssc": "stata", "cluster": "st"}, "conventional"),
-        ({"method": "fe", "ssc": "stata", "robust": "kernel"}, "Driscoll"),
+        ({"method": "re", "ssc": "stata", "robust": "kernel"}, "Driscoll"),
     ],
 )
 def test_unsupported_combinations_raise(data, kwargs, match):

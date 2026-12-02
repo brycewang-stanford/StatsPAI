@@ -97,6 +97,11 @@ class UnitRootResult(ResultProtocolMixin):
         whichever regression the test ran. ``nan`` for KPSS.
     trend : str
         ``"n"``, ``"c"`` or ``"ct"``.
+    lag_table : pandas.DataFrame or None
+        With ``common_sample=True``: ``statistic``, ``rho``, ``se`` and
+        ``n_obs`` of every lag order ``0 .. max_lags``, each estimated on
+        the sample of the largest order (the table Stata's ``dfgls``
+        prints, which starts at lag 1). ``None`` otherwise.
 
     Examples
     --------
@@ -136,6 +141,7 @@ class UnitRootResult(ResultProtocolMixin):
         ic_table: Optional[pd.DataFrame] = None,
         null: str = "unit root",
         z_rho: Optional[float] = None,
+        lag_table: Optional[pd.DataFrame] = None,
     ) -> None:
         self.test = test
         self.method = f"{test} unit-root test"
@@ -159,6 +165,9 @@ class UnitRootResult(ResultProtocolMixin):
         self.ic_table = ic_table
         self.null = null
         self.z_rho = z_rho
+        #: with ``common_sample=True``: statistic, rho, se and n_obs of every
+        #: lag order ``0 .. max_lags`` on the sample of the largest one
+        self.lag_table = lag_table
 
     def summary(self) -> str:
         long_run = self.test in ("Phillips-Perron", "KPSS")
@@ -339,6 +348,7 @@ def unitroot(
     max_lags: Optional[int] = None,
     time: Optional[str] = None,
     alpha: float = 0.05,
+    common_sample: bool = False,
 ) -> UnitRootResult:
     """Unit-root test for one series: ADF, DF-GLS, Phillips-Perron or KPSS.
 
@@ -385,6 +395,19 @@ def unitroot(
     alpha : float, default 0.05
         Level for ``result.reject``. DF-GLS supports 0.01, 0.05 and 0.10;
         KPSS also 0.025.
+    common_sample : bool, default False
+        ADF and DF-GLS only. ``False`` runs the test regression on every
+        observation its lag order allows. ``True`` runs it on the sample
+        the regression with ``max_lags`` lagged differences can use,
+        whatever the lag order: the first ``max_lags - lags`` usable
+        observations are left out (for DF-GLS the series is still
+        detrended on all of it). This is what Stata's ``dfgls y,
+        maxlag(k)`` prints for every lag order ``1 .. k``:
+        ``sp.unitroot(y, test="dfgls", trend="ct", lags=j, max_lags=k,
+        common_sample=True)`` is its row ``j``. With an integer ``lags``
+        it needs ``max_lags`` (at least ``lags``). The statistic of every
+        order ``0 .. max_lags`` on that sample is in ``result.lag_table``.
+        The two choices agree when ``lags == max_lags``.
 
     Returns
     -------
@@ -471,6 +494,19 @@ def unitroot(
             recovery_hint="Use alpha=0.01, 0.05 or 0.10.",
         )
 
+    if not isinstance(common_sample, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"unitroot: common_sample must be True or False, got {common_sample!r}.",
+            recovery_hint="Pass common_sample=True with max_lags=k.",
+        )
+    if common_sample and test_key in ("pp", "kpss"):
+        raise MethodIncompatibility(
+            "unitroot: common_sample applies to the tests with lagged "
+            "differences (test='adf' or 'dfgls'); Phillips-Perron and KPSS "
+            "have one regression sample.",
+            recovery_hint="Drop common_sample=True.",
+        )
+
     series = _series(data, y, time)
     T = series.size
     if test_key in ("pp", "kpss"):
@@ -502,7 +538,36 @@ def unitroot(
                 recovery_hint="Pass lags=0 for the plain Dickey-Fuller test.",
             )
 
-    fit = _fit(series, chosen, reg_trend)
+    lag_table: Optional[pd.DataFrame] = None
+    if common_sample:
+        if max_lags is None:
+            raise MethodIncompatibility(
+                "unitroot: common_sample=True needs max_lags, the lag order "
+                "whose regression sample every other order is run on.",
+                recovery_hint="Pass max_lags=k (Stata: dfgls y, maxlag(k)).",
+            )
+        widest = int(max_lags)
+        if widest < chosen:
+            raise MethodIncompatibility(
+                f"unitroot: max_lags={max_lags!r} is below lags={chosen}; the "
+                "common sample is that of the largest lag order.",
+                recovery_hint="Pass max_lags >= lags.",
+            )
+        # drop the first (widest - p) points so every order uses the rows
+        # of the widest regression (as ``_select_lags`` does)
+        fits = {p: _fit(series[widest - p :], p, reg_trend) for p in range(widest + 1)}
+        fit = fits[chosen]
+        lag_table = pd.DataFrame(
+            {
+                "statistic": [float(f["t"]) for f in fits.values()],
+                "rho": [float(f["rho"]) for f in fits.values()],
+                "se": [float(f["se"]) for f in fits.values()],
+                "n_obs": [int(f["n"]) for f in fits.values()],
+            },
+            index=pd.Index(list(fits), name="lags"),
+        )
+    else:
+        fit = _fit(series, chosen, reg_trend)
     stat, n = float(fit["t"]), int(fit["n"])
     if test_key == "adf":
         case = {"n": "nc", "c": "c", "ct": "ct"}[trend]
@@ -539,6 +604,7 @@ def unitroot(
         se=float(fit["se"]),
         trend=trend,
         ic_table=ic_table,
+        lag_table=lag_table,
     )
 
 

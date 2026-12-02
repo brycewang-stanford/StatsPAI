@@ -1174,14 +1174,14 @@ _UNTRANSLATED_GUIDANCE: Dict[str, Tuple[str, List[str]]] = {
         "`coefplot` plots stored estimates; use sp.coefplot(result).",
         ["coefplot"],
     ),
-    "dfgls": (
-        "`dfgls` prints the statistic for every lag up to maxlag() on one "
-        "common sample; call sp.unitroot(df, y, test='dfgls', trend='ct', "
-        "lags=k) for a given lag order (trend is dfgls's default; "
-        "`notrend` is trend='c'). sp.unitroot uses every observation the "
-        "lag order allows, so its statistic differs from dfgls's unless "
-        "k equals maxlag.",
-        ["unitroot"],
+    "xttest0": (
+        "`xttest0` reads the random-effects fit before it: call "
+        ".bp_lm_test() on the result of sp.panel(..., method='re') (the "
+        "Breusch-Pagan Lagrange multiplier test for random effects; its "
+        "'statistic' is xttest0's chibar2(01), its 'pvalue' is the "
+        "two-sided chi2(1) one, twice the Prob > chibar2 xttest0 prints). "
+        "sp.stata runs `xttest0` after `xtreg, re` in a session.",
+        ["panel"],
     ),
     "ritest": (
         "`ritest` wraps another estimation command; use sp.ri_test(data, y=, "
@@ -4067,20 +4067,52 @@ def _h_mlogit(cmd: StataCommand) -> Dict[str, Any]:
     StatsPAI ships a dedicated multinomial-logit estimator; target it directly
     (sp.glm has no 'multinomial' family and would reject ``base_outcome`` — the
     old glm fallback was a dead on-ramp).
+
+    The base outcome is Stata's: ``baseoutcome(#)`` names a *value* of the
+    outcome (``base_value=#``; ``sp.mlogit``'s ``base=`` is a position), and
+    without the option ``mlogit`` takes the most frequent outcome
+    (``base='most_frequent'``; ``sp.mlogit``'s own default is the first).
     """
     y, xs = _split_varlist_y_x(cmd.varlist)
     if y is None:
         return _emit_error("mlogit requires an outcome variable", command="mlogit")
     formula = _build_formula(y, xs)
     args: Dict[str, Any] = {"formula": formula}
+    notes: List[str] = []
+    untranslated: List[str] = []
     base = cmd.options.get("baseoutcome")
-    if base is not None:
-        args["base"] = _coerce_scalar(base)
-    code_kwargs = ", ".join(
-        ["data=df"] + ([f"base={args['base']!r}"] if "base" in args else [])
-    )
+    if base is None:
+        args["base"] = "most_frequent"
+        notes.append(
+            "base='most_frequent': without baseoutcome() Stata's mlogit takes "
+            "the outcome with the most observations as the base; sp.mlogit's "
+            "own default is the first category."
+        )
+        base_code = "base='most_frequent'"
+    else:
+        value = _coerce_scalar(base)
+        if isinstance(value, str):
+            # a value label: the data are not at hand to map it to a value
+            untranslated.append("baseoutcome")
+            notes.append(
+                f"baseoutcome({base}) is not a number; give the value of the "
+                "outcome (sp.mlogit(..., base_value=<value>))."
+            )
+            base_code = ""
+        else:
+            args["base_value"] = value
+            notes.append(
+                f"base_value={value!r}: baseoutcome() names the value of the "
+                "outcome; sp.mlogit's base= is a position among the sorted "
+                "categories."
+            )
+            base_code = f"base_value={value!r}"
+    code_kwargs = ", ".join(["data=df"] + ([base_code] if base_code else []))
     python = f"sp.mlogit({formula!r}, {code_kwargs})"
-    return _emit("mlogit", args, python)
+    out = _emit("mlogit", args, python, notes)
+    if untranslated:
+        out["untranslated_options"] = untranslated
+    return out
 
 
 def _h_oprobit(cmd: StataCommand) -> Dict[str, Any]:
@@ -5529,6 +5561,30 @@ def _with_kwarg(code: str, text: str) -> str:
     return code
 
 
+#: Tools whose ``weights_as='frequency'`` is Stata's ``[fw=]`` in full.
+_FW_AS_FREQUENCY = frozenset(
+    {"regress", "logit", "probit", "cloglog", "glm", "poisson", "nbreg"}
+)
+
+
+def _reads_frequency_weights(payload: Dict[str, Any]) -> bool:
+    """Whether the translated call can carry ``[fw=]`` as an argument."""
+    tool = payload.get("tool")
+    if tool not in _FW_AS_FREQUENCY:
+        return False
+    args = payload.get("arguments") or {}
+    if tool == "glm":
+        # the gaussian family reads weights= as analytic and refuses the
+        # frequency reading (sp.regress has it)
+        family = str(args.get("family") or "gaussian").lower()
+        return family not in ("gaussian", "normal")
+    if tool == "regress":
+        # HAC / EWC variances have no meaning on repeated rows
+        kind = str(args.get("robust") or args.get("vce") or "").lower()
+        return not kind.startswith(("hac", "newey", "ewc"))
+    return True
+
+
 def _apply_weight(payload: Dict[str, Any], weight: Tuple[str, str]) -> Dict[str, Any]:
     """Attach a Stata weight to a translated call, or refuse it."""
     import inspect
@@ -5557,7 +5613,17 @@ def _apply_weight(payload: Dict[str, Any], weight: Tuple[str, str]) -> Dict[str,
             command=payload.get("tool"),
             suggestions=[],
         )
-    if kind == "fw":
+    if kind == "fw" and _reads_frequency_weights(payload):
+        # weights_as='frequency' is Stata's [fw=]: N, the degrees of freedom
+        # and every variance are those of the expanded rows.
+        payload["arguments"]["weights"] = var
+        payload["arguments"]["weights_as"] = "frequency"
+        code = _with_kwarg(code, f"weights={var!r}, weights_as='frequency'")
+        sem.append(
+            f"[fw={var}] -> weights={var!r}, weights_as='frequency' "
+            "(frequency weights: the fit on the expanded rows)."
+        )
+    elif kind == "fw":
         # Frequency weights: each row stands for w identical rows. weights=
         # would treat them as analytic weights (other SEs / df), and a tool
         # call's arguments cannot carry a row expansion, so refuse with the

@@ -190,7 +190,7 @@ def _estimators() -> Dict[str, Tuple[Fit, Dict[str, str]]]:
         )
     # Panel binary: 12-point non-adaptive Gauss-Hermite on both sides; the
     # cluster variable gg (10 groups) nests the 40 panels.
-    panel = dict(id="g", time="id", n_quadrature=12)
+    panel = dict(id="g", time="id", n_quadrature=12, intmethod="ghermite")
     out["xtlogit_re"] = (
         lambda kw: sp.panel_logit(
             d(),
@@ -397,7 +397,7 @@ def test_panel_robust_clusters_on_the_panel(family):
     assert _ref()[f"{family}_robust"]["N_clust"] == 40
     fit = sp.panel_logit if family == "xtlogit_re" else sp.panel_probit
     y = "ybp" if family == "xtlogit_re" else "ypp"
-    kw = dict(id="g", time="id", method="re", n_quadrature=12)
+    kw = dict(id="g", time="id", method="re", n_quadrature=12, intmethod="ghermite")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         a = fit(_data(), y, ["x1", "x2"], vce="robust", **kw)
