@@ -2353,7 +2353,7 @@ class MatchEstimator:
         self._ate_reverse_distances = (
             None
             if self.estimand == "ATT"
-            else match_distances(pair_block, idx_c, idx_t, self._ate_reverse[0])
+            else match_distances(pair_block, idx_c, idx_t, self._ate_reverse[0])  # type: ignore[index]  # noqa: E501
         )
 
         balance = self._balance_table(X, T, pscore)

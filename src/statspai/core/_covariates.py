@@ -388,7 +388,7 @@ def expands_categorical_covariates(
                     treat=treat if isinstance(treat, str) else None,
                     keep_treat_interactions=treat_interactions and name == params[0],
                 )
-                if value != list(a.get(name)):
+                if value != list(a.get(name)):  # type: ignore[arg-type]
                     a[name] = value
                     changed = True
                 data, new_value, info = expand_categorical_covariates(

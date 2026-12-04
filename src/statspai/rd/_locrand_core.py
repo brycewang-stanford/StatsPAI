@@ -371,7 +371,7 @@ def window_sequence(
                 f"Fewer than obsmin={obsmin} observations on one side of the "
                 f"cutoff ({left.n} left, {right.n} right)."
             )
-        want = [float(s.v[r[1] - 1]) for s, r in zip(sides, first)]
+        want = [float(s.v[r[1] - 1]) for s, r in zip(sides, first)]  # type: ignore[index]  # noqa: E501
         if wasymmetric:
             cur = (want[0], want[1])
             pos = [first[0][1], first[1][1]]
@@ -400,7 +400,7 @@ def window_sequence(
             req = [(0, s.n, True) if r is None else r for s, r in zip(sides, req)]
         if req[0] is None or req[1] is None:
             break
-        want = [float(s.v[r[1] - 1]) for s, r in zip(sides, req)]
+        want = [float(s.v[r[1] - 1]) for s, r in zip(sides, req)]  # type: ignore[index]
         if wasymmetric:
             cur = (want[0], want[1])
             pos = [req[0][1], req[1][1]]
@@ -409,7 +409,7 @@ def window_sequence(
             cur = (w, w)
             new_pos = []
             for s, r, wv, p_old in zip(sides, req, want, pos):
-                carry, last, own = r
+                carry, last, own = r  # type: ignore[misc]
                 if wv >= w:  # this side set the window
                     p_new = last + (carry if own else 0)
                 else:

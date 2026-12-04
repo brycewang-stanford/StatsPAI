@@ -75,3 +75,33 @@ def test_real_overdispersion_is_not_a_boundary():
     assert np.isfinite(fit.std_errors).all()
     # alpha = 0.8 in the design; well away from the boundary either way.
     assert np.exp(fit.params["ln_alpha"]) > 0.3
+
+
+@pytest.mark.parametrize("ln_alpha", [-22.0, -30.0, -36.0])
+def test_boundary_standard_errors_do_not_depend_on_where_the_search_stops(
+    poisson_counts, monkeypatch, ln_alpha
+):
+    """The ln(alpha) direction is flat at the boundary, so optimisers stop
+    at different depths on different platforms. Below about -20 the NB2
+    density is too noisy for a numerical Hessian (the standard errors were
+    up to 20% off on Windows); the boundary variance is evaluated at a
+    fixed, safe ln(alpha) and equals the zero-inflated Poisson one."""
+    import statspai.regression.zeroinflated as zi
+    from statspai.regression._optim_helpers import ml_scores_hessian
+
+    polish = zi.ml_newton_polish
+
+    def stop_deeper(obs_loglik, theta, *args, **kwargs):
+        out = list(polish(obs_loglik, theta, *args, **kwargs))
+        moved = out[0].copy()
+        moved[-1] = ln_alpha
+        out[0] = moved
+        out[1], out[2] = ml_scores_hessian(obs_loglik, moved)
+        return tuple(out)
+
+    monkeypatch.setattr(zi, "ml_newton_polish", stop_deeper)
+    nb = _quiet(sp.zinb, "y ~ x1", data=poisson_counts, inflate=["x2"])
+    monkeypatch.setattr(zi, "ml_newton_polish", polish)
+    zip_ = _quiet(sp.zip_model, "y ~ x1", data=poisson_counts, inflate=["x2"])
+    assert nb.model_info["dispersion_at_boundary"] is True
+    np.testing.assert_allclose(nb.std_errors.iloc[:4], zip_.std_errors, rtol=1e-4)

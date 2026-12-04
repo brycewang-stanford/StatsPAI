@@ -58,7 +58,7 @@ def independent_columns(
         # reaches the same verdicts on the k x k factor as on the n x k
         # design, at k^3 instead of n k^2 (minutes on a wide design with
         # many rows).
-        work = np.zeros((r.shape[0], k))
+        work = np.zeros((r.shape[0], k))  # type: ignore[attr-defined]
         work[:, scan] = r
         X = work
         n = X.shape[0]

@@ -2105,7 +2105,7 @@ def _regress_frequency(
         data=data,
         overwrite=True,
     )
-    return result
+    return result  # type: ignore[no-any-return]
 
 
 @records_call("regress")

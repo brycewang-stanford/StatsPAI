@@ -315,6 +315,13 @@ estimates. See MIGRATION.md.
   `ConvergenceFailure` or warn that only one start reached the best
   value. The Newton step tested positive definiteness on the unscaled
   information matrix. Fits that converged before are unchanged.
+- **`sp.zinb` / `sp.hurdle(count_model="negbin")` at the dispersion
+  boundary.** When the estimated `alpha` is zero the search stops anywhere
+  along the flat `ln(alpha)` direction, and far down it the NB2 density is
+  too noisy for a numerical Hessian: the standard errors of the other
+  coefficients could be 20% off the zero-inflated Poisson ones, depending
+  on the platform. The boundary variance is now evaluated at a fixed, safe
+  `ln(alpha)`.
 - **`sp.sar_gmm` with a weight matrix that is not row-standardised.** The
   instrument set dropped `W1`, which is not collinear with the constant
   unless rows sum to one. Estimates on row-standardised matrices are

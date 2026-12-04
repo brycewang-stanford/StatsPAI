@@ -346,6 +346,8 @@ def sar_gmm(
         ``n - k`` (``stsls`` default) or, when ``False``, by ``n`` (Stata
         ``spregress, gs2sls``).
 
+    Notes
+    -----
     To reproduce ``spregress y x, gs2sls dvarlag(W)`` pass ``w_lags=2,
     sig2n_k=False`` (add ``robust="het"`` for ``heteroskedastic``).
 

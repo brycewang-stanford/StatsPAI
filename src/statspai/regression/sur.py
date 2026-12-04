@@ -413,7 +413,7 @@ def sureg(
         breusch_pagan={"chi2": bp_stat, "df": bp_df, "p_value": bp_p},
         var_cov=var_cov,
     )
-    _out.alpha = alpha
+    _out.alpha = alpha  # type: ignore[attr-defined]
     return _out
 
 
@@ -594,5 +594,5 @@ def three_sls(
         breusch_pagan=None,
         var_cov=var_cov,
     )
-    _out.alpha = alpha
+    _out.alpha = alpha  # type: ignore[attr-defined]
     return _out

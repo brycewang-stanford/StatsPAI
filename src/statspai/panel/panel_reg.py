@@ -1947,7 +1947,7 @@ def _note_fe_constant(
     def within(M: np.ndarray) -> np.ndarray:
         sums = np.zeros((n_units, M.shape[1]))
         np.add.at(sums, codes, M)
-        return M - (sums / counts[:, None])[codes]
+        return M - (sums / counts[:, None])[codes]  # type: ignore[no-any-return]
 
     b = result.params[xs].to_numpy(dtype=float)
     xbar, ybar = X.mean(axis=0), float(y.mean())

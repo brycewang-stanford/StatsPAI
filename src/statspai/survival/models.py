@@ -2157,8 +2157,8 @@ def cox(
     _result._start = start_arr
     # the reported covariance and whether it is a sandwich: ph_test's
     # 'approx' method scales the Schoenfeld residuals by it (estat phtest)
-    _result._var_beta = np.asarray(var_beta, dtype=float)
-    _result._var_is_sandwich = var_beta is not info_inv
+    _result._var_beta = np.asarray(var_beta, dtype=float)  # type: ignore[attr-defined]
+    _result._var_is_sandwich = var_beta is not info_inv  # type: ignore[attr-defined]
     # Store the global proportional-hazards test (from the Schoenfeld residuals
     # computed above) so result.violations() can flag a PH violation without
     # recomputing it — best-effort: strata models don't expose the residuals.

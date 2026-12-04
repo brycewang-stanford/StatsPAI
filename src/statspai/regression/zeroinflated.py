@@ -48,6 +48,7 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._optim_helpers import (
     inverse_information,
     ml_newton_polish,
+    ml_scores_hessian,
     require_two_clusters,
     robust_convergence,
     se_from_vcov,
@@ -98,6 +99,7 @@ def _logit(z: np.ndarray) -> np.ndarray:
 #: whose sign depends on the platform's BLAS: NaN on Linux and macOS, a
 #: finite number on Windows (seen on CI, 2026-10-17).
 _DISPERSION_BOUNDARY = 1e-4
+_LN_ALPHA_FLOOR_FACTOR = 1e-2
 
 
 def _nb_standard_errors(
@@ -108,6 +110,8 @@ def _nb_standard_errors(
     mean_mu: float,
     robust: str,
     clusters: Any,
+    obs_loglik: Any = None,
+    theta: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, bool]:
     """Standard errors of an NB2 model whose last parameter is ln(alpha).
 
@@ -115,10 +119,27 @@ def _nb_standard_errors(
     alpha held at its estimate (the Poisson limit, so they equal the
     zero-inflated / hurdle Poisson standard errors) and ln(alpha) gets NaN,
     which the result reports as a non-finite standard error.
+
+    The optimiser stops anywhere along the flat ln(alpha) direction, and
+    below about ``ln(alpha) = -20`` the NB2 log-density loses the digits a
+    numerical Hessian needs (``lgamma(y + 1/alpha) - lgamma(1/alpha)``
+    cancels). Given ``obs_loglik`` and ``theta``, the scores and Hessian of
+    a boundary fit are therefore evaluated with ``ln(alpha)`` no lower
+    than ``_LN_ALPHA_FLOOR_FACTOR`` times the boundary threshold, where
+    the model is the Poisson limit to 1e-6 and the density is exact. The
+    standard errors then do not depend on where the optimiser stopped.
     """
     if alpha_hat * mean_mu >= _DISPERSION_BOUNDARY:
         V = ml_vcov(inverse_information(H), score_obs, kind=robust, clusters=clusters)
         return se_from_vcov(V), False
+    if obs_loglik is not None and theta is not None:
+        floor = float(
+            np.log(_DISPERSION_BOUNDARY * _LN_ALPHA_FLOOR_FACTOR / max(mean_mu, 1e-300))
+        )
+        if theta[-1] < floor:
+            held = np.array(theta, dtype=float)
+            held[-1] = floor
+            score_obs, H = ml_scores_hessian(obs_loglik, held)
     V = ml_vcov(
         inverse_information(H[:-1, :-1]),
         score_obs[:, :-1],
@@ -975,6 +996,8 @@ def zinb(
         mean_mu=float(np.mean(mu_hat)),
         robust=robust,
         clusters=clusters,
+        obs_loglik=obs_loglik,
+        theta=theta_hat,
     )
 
     # Vuong test: ZINB vs plain NB
@@ -1381,6 +1404,8 @@ def hurdle(
             mean_mu=float(np.mean(mu_hat)),
             robust=robust,
             clusters=clusters,
+            obs_loglik=obs_loglik,
+            theta=theta_hat,
         )
     else:
         se = se_from_vcov(

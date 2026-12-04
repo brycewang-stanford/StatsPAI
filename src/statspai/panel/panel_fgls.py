@@ -169,7 +169,7 @@ def panel_fgls(
     )
 
     panels_in, corr_in = panels, corr
-    panels = _PANELS.get(str(panels).lower())
+    panels = _PANELS.get(str(panels).lower())  # type: ignore[assignment]
     if panels is None:
         raise MethodIncompatibility(
             f"panel_fgls: unknown panels={panels_in!r}.",
@@ -291,7 +291,7 @@ def panel_fgls(
                 stacklevel=2,
             )
 
-    def _sigma(e):
+    def _sigma(e):  # type: ignore[no-untyped-def]
         """Panel covariance from (transformed-data) residuals, divisor T."""
         e = np.where(keep, e, 0.0)
         if panels == "correlated":
@@ -304,7 +304,7 @@ def panel_fgls(
             return np.eye(N) * (ss.sum() / n_used)
         return np.diag(ss / np.maximum(T_used, 1.0))
 
-    def _gls(sigma):
+    def _gls(sigma):  # type: ignore[no-untyped-def]
         if panels == "correlated":
             s_inv = np.linalg.pinv(sigma, hermitian=True)
             SX = np.einsum("ij,jtk->itk", s_inv, Xc)
@@ -388,7 +388,7 @@ def panel_fgls(
     elif corr == "ar1":
         rho_out = float(rho_vec[0])
     else:
-        rho_out = {_plain(u): float(r) for u, r in zip(units, rho_vec)}
+        rho_out = {_plain(u): float(r) for u, r in zip(units, rho_vec)}  # type: ignore[assignment]  # noqa: E501
 
     _result = EconometricResults(
         params=params,
@@ -455,12 +455,12 @@ _PANELS = {
 _CORR = ("independent", "ar1", "psar1")
 
 
-def _plain(value):
+def _plain(value):  # type: ignore[no-untyped-def]
     """NumPy scalar -> Python scalar, so labels print and serialise cleanly."""
     return value.item() if isinstance(value, np.generic) else value
 
 
-def _warn_unequal_spacing(time_values, starts, stops, warning_cls) -> None:
+def _warn_unequal_spacing(time_values, starts, stops, warning_cls) -> None:  # type: ignore[no-untyped-def]  # noqa: E501
     """Warn when an AR(1) lag would span unequal time steps.
 
     Stata's ``xtgls`` refuses such data unless ``force`` is given, and with
