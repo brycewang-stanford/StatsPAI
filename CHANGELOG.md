@@ -338,6 +338,13 @@ estimates. See MIGRATION.md.
   coefficients could be 20% off the zero-inflated Poisson ones, depending
   on the platform. The boundary variance is now evaluated at a fixed, safe
   `ln(alpha)`.
+- **`sp.zip_model` / `sp.zinb` name a flat inflation part on every
+  platform.** The warning fired only when the reported standard error
+  exceeded 1e4, and that number depends on where the search stops along
+  the flat direction: a Linux build stopped earlier and stayed silent. A
+  fit that expects fewer than 1e-3 structural zeros in the whole sample
+  now names the inflation intercept whatever its standard error.
+  Estimates are unchanged.
 - **`sp.sar_gmm` with a weight matrix that is not row-standardised.** The
   instrument set dropped `W1`, which is not collinear with the constant
   unless rows sum to one. Estimates on row-standardised matrices are

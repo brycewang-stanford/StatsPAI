@@ -2,7 +2,7 @@
 
 A method comparison, a classroom demonstration and an evaluation of an AI
 agent all need the same thing: data where the true effect is known. The
-`sp.dgp_*` functions generate such data for the common designs. Each one
+functions named `dgp_*` generate such data for the common designs. Each one
 takes a `seed`, returns a `DataFrame`, and stores the truth in `df.attrs`.
 
 Every number printed below comes from running the code. The test

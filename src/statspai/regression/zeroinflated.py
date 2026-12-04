@@ -149,7 +149,12 @@ def _nb_standard_errors(
     return np.append(se_from_vcov(V), np.nan), True
 
 
-def _warn_flat_terms(se: pd.Series, function: str) -> None:
+def _warn_flat_terms(
+    se: pd.Series,
+    function: str,
+    pi_hat: Optional[np.ndarray] = None,
+    inflate_names: Optional[List[str]] = None,
+) -> None:
     """Warn when the likelihood is flat along some coefficient.
 
     Under quasi-complete separation in the binary part a coefficient runs
@@ -157,8 +162,21 @@ def _warn_flat_terms(se: pd.Series, function: str) -> None:
     prints ~2e4 at its looser stopping rule, the exact optimum gives far
     more). The other coefficients are unaffected, so the fit is returned,
     but the term is named rather than left for the reader to spot.
+
+    How large the standard error gets depends on where the search stops
+    along the flat direction, which differs across BLAS builds. When the
+    fitted inflation probabilities are given, a fit that expects fewer
+    than ``1e-3`` structural zeros in the whole sample (or fewer than
+    that many non-structural observations) is flat along the inflation
+    intercept whatever the reported standard error is.
     """
     flat = [str(name) for name, v in se.items() if np.isfinite(v) and v > 1e4]
+    if pi_hat is not None and inflate_names:
+        pi = np.asarray(pi_hat, dtype=float)
+        if min(float(pi.sum()), float((1.0 - pi).sum())) < 1e-3:
+            head = str(inflate_names[0])
+            if head not in flat:
+                flat.append(head)
     if flat:
         import warnings
 
@@ -166,8 +184,9 @@ def _warn_flat_terms(se: pd.Series, function: str) -> None:
 
         warnings.warn(
             f"{function}: the likelihood is flat along {flat} (standard error "
-            "above 1e4), which is what quasi-complete separation in the "
-            "zero / hurdle part looks like. Those coefficients are not "
+            "above 1e4, or no structural zeros expected), which is what "
+            "quasi-complete separation in the zero / hurdle part looks like. "
+            "Those coefficients are not "
             "identified; the remaining estimates and standard errors are "
             "unaffected. Drop or recode the separating regressor to remove "
             "the term.",
@@ -669,7 +688,7 @@ def zip_model(
     all_names = count_names + inflate_names
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    _warn_flat_terms(std_errors, "zip_model")
+    _warn_flat_terms(std_errors, "zip_model", pi_hat, inflate_names)
 
     model_info = {
         "model_type": "zip",
@@ -1022,7 +1041,7 @@ def zinb(
     all_names = count_names + inflate_names + ["ln_alpha"]
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    _warn_flat_terms(std_errors, "zinb")
+    _warn_flat_terms(std_errors, "zinb", pi_hat, inflate_names)
 
     model_info = {
         "model_type": "zinb",

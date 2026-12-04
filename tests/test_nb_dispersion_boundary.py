@@ -105,3 +105,21 @@ def test_boundary_standard_errors_do_not_depend_on_where_the_search_stops(
     zip_ = _quiet(sp.zip_model, "y ~ x1", data=poisson_counts, inflate=["x2"])
     assert nb.model_info["dispersion_at_boundary"] is True
     np.testing.assert_allclose(nb.std_errors.iloc[:4], zip_.std_errors, rtol=1e-4)
+
+
+def test_flat_inflation_part_is_named_whatever_the_reported_standard_error():
+    """No structural zeros expected means a flat inflation intercept.
+
+    The standard error along a flat direction is set by where the search
+    stops, so a rule on its size alone fired on one platform and not on
+    another. The fitted inflation probabilities do not have that problem.
+    """
+    from statspai.regression import zeroinflated as zi
+
+    se = pd.Series({"const": 0.03, "inflate_const": 900.0, "inflate_z": 400.0})
+    names = ["inflate_const", "inflate_z"]
+    with pytest.warns(Warning, match=r"flat along \['inflate_const'\]"):
+        zi._warn_flat_terms(se, "zip_model", np.full(1500, 1e-9), names)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        zi._warn_flat_terms(se, "zip_model", np.full(1500, 0.2), names)
