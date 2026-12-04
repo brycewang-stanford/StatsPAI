@@ -1,5 +1,8 @@
 """The numbers printed in docs/guides/simulated_data.md."""
 
+import re
+import warnings
+
 import pytest
 
 import statspai as sp
@@ -58,6 +61,55 @@ def test_first_stage_strength_does_not_see_the_exclusion_violation():
     f0 = sp.ivreg("y ~ (treatment ~ instrument)", data=clean).diagnostics[key]
     f1 = sp.ivreg("y ~ (treatment ~ instrument)", data=leaky).diagnostics[key]
     assert f1 == pytest.approx(f0, rel=1e-12)
+
+
+def test_rd_manipulation_numbers():
+    rd = sp.dgp_rd(n=4000, effect=0.3, seed=1)
+    bad = sp.dgp_rd(n=4000, effect=0.3, seed=1, manipulation=0.4)
+    assert round(sp.rdrobust(rd, y="y", x="x", c=0).estimate, 4) == 0.3148
+    assert round(sp.rddensity(rd, x="x", c=0).pvalue, 4) == 0.7437
+    with pytest.warns(Warning, match="sorting"):
+        est = sp.rdrobust(bad, y="y", x="x", c=0).estimate
+    assert round(est, 4) == 0.6099
+    assert round(sp.rddensity(bad, x="x", c=0).pvalue, 4) == 0.0103
+
+
+def _sc(df):
+    return sp.synth(
+        df,
+        outcome="y",
+        unit="unit",
+        time="time",
+        treated_unit=0,
+        treatment_time=20,
+        placebo=False,
+    )
+
+
+def test_synth_spillover_and_level_shift_numbers():
+    base = _sc(sp.dgp_synth(effect=1.0, seed=3))
+    spill = _sc(sp.dgp_synth(effect=1.0, seed=3, spillover=0.4))
+    level = _sc(sp.dgp_synth(effect=1.0, seed=3, level_shift=4.0))
+    assert round(base.estimate, 4) == 1.2268
+    assert round(spill.estimate, 4) == 0.8268
+    assert spill.estimate - base.estimate == pytest.approx(-0.4, abs=1e-9)
+    assert round(base.model_info["pre_treatment_rmse"], 2) == 0.32
+    assert round(level.model_info["pre_treatment_rmse"], 2) == 2.58
+    assert round(base.estimate, 2) == 1.23
+    assert round(level.estimate, 2) == 4.05
+
+
+def test_overlap_violation_numbers():
+    obs = sp.dgp_observational(n=2000, effect=0.5, seed=0, overlap_violation=1.0)
+    shares = obs.groupby(obs["x1"] > 1.0)["treatment"].mean().round(3).to_dict()
+    assert shares == {False: 0.496, True: 1.0}
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fit = sp.ipw(obs, y="y", treat="treatment", covariates=["x1", "x2"], seed=0)
+    # the guide says sp.ipw does not flag the violation; keep that true
+    assert not [w for w in caught if re.search("overlap|positiv", str(w.message), re.I)]
+    assert round(fit.diagnostics["pscore_max"], 2) == 0.92
+    assert fit.estimate == pytest.approx(0.5, abs=0.05)
 
 
 @pytest.mark.parametrize(

@@ -42,14 +42,20 @@ df.attrs["true_effect"]
 
 Recovering the truth when every assumption holds is the easy half. The more
 useful question is whether an estimator or a diagnostic notices when an
-assumption fails. Three switches make an assumption fail by an amount you
-choose.
+assumption fails. The switches below make an assumption fail by an amount
+you choose.
 
 | Switch | What it does | Assumption that fails |
 | --- | --- | --- |
 | `sp.dgp_did(anticipation=k)` | Eventually-treated units get their effect `k` periods before the recorded adoption date | No anticipation |
 | `sp.dgp_did(trend_violation=b)` | Eventually-treated units get the extra trend `b * time` | Parallel trends |
 | `sp.dgp_iv(exclusion_violation=c)` | Every instrument enters the outcome directly with coefficient `c` | Exclusion restriction |
+| `sp.dgp_rd(manipulation=m)` | Units within `m` of the cutoff (as a share of the support's half-width) whose outcome shock is positive sort just above it. Sharp design only | No sorting at the cutoff |
+| `sp.dgp_rd(continuity_violation=c)` | The outcome jumps by `c` at the cutoff for reasons other than treatment | Continuity of potential outcomes |
+| `sp.dgp_synth(anticipation=k)` | The treated unit gets its effect `k` periods before the recorded start | No anticipation |
+| `sp.dgp_synth(spillover=s)` | Every donor gains `s` from the treatment date on | No interference |
+| `sp.dgp_synth(level_shift=c)` | The treated unit's outcome is `c` higher in every period | Treated unit inside the donors' range |
+| `sp.dgp_observational(overlap_violation=c)` | Every unit with `x1 > c` is treated | Overlap (positivity) |
 
 The switches consume no random draws. With the defaults the data are the
 same as before the switches existed. With a switch on, the frame differs
@@ -121,6 +127,74 @@ With one instrument and no covariates the estimand moves by
 `c * Var(z) / Cov(z, treatment)`. A first-stage F statistic is unchanged by
 this switch, which is the point: instrument strength says nothing about
 exclusion.
+
+### Sorting at a regression discontinuity
+
+With `manipulation=0.4`, units just below the cutoff whose outcome shock is
+positive move just above it. Two things follow. The density of the running
+variable jumps at the cutoff, and the units just above have better shocks
+than the units just below. For any bandwidth inside the window, the second
+effect adds `(4/3) * 0.3 * sqrt(2 / pi)`, about 0.32, to the jump in
+expectation.
+
+```python
+rd = sp.dgp_rd(n=4000, effect=0.3, seed=1)
+round(sp.rdrobust(rd, y="y", x="x", c=0).estimate, 4)
+# 0.3148
+round(sp.rddensity(rd, x="x", c=0).pvalue, 4)
+# 0.7437
+
+sorted_rd = sp.dgp_rd(n=4000, effect=0.3, seed=1, manipulation=0.4)
+round(sp.rdrobust(sorted_rd, y="y", x="x", c=0).estimate, 4)
+# 0.6099
+round(sp.rddensity(sorted_rd, x="x", c=0).pvalue, 4)
+# 0.0103
+```
+
+The estimate doubles, and the density test notices. `sp.rdrobust` runs that
+test itself and warns about sorting. A `continuity_violation` is different.
+It shifts the estimate by exactly `c` in the sharp design and leaves the
+density alone, so no test on the running variable can see it.
+
+### Spillovers onto the donor pool
+
+```python
+def sc(df):
+    return sp.synth(df, outcome="y", unit="unit", time="time",
+                    treated_unit=0, treatment_time=20, placebo=False)
+
+round(sc(sp.dgp_synth(effect=1.0, seed=3)).estimate, 4)
+# 1.2268
+round(sc(sp.dgp_synth(effect=1.0, seed=3, spillover=0.4)).estimate, 4)
+# 0.8268
+```
+
+The donors gain 0.4 after the treatment date and nothing changes before it.
+The synthetic control weights are fitted on the pre-period, so they stay the
+same, and they sum to one. The estimate therefore falls by exactly 0.4. The
+pre-period fit is identical in both runs, so it cannot warn you.
+
+A `level_shift` is the opposite case. With `level_shift=4.0` the treated
+unit sits above every donor, the pre-period RMSE rises from 0.32 to 2.58,
+and the estimate rises from 1.23 to 4.05. Here the pre-period fit is the
+diagnostic.
+
+### Overlap
+
+With `overlap_violation=1.0`, every unit with `x1 > 1` is treated, so there
+is no control to compare them with:
+
+```python
+obs = sp.dgp_observational(n=2000, effect=0.5, seed=0, overlap_violation=1.0)
+obs.groupby(obs["x1"] > 1.0)["treatment"].mean().round(3).to_dict()
+# {False: 0.496, True: 1.0}
+```
+
+A logit propensity model does not see this. It is fitted to a step it cannot
+represent, so it smooths over it. In this sample the largest fitted score is
+0.92, and `sp.ipw` raises no warning. The estimate is still close to 0.5,
+because the effect is constant and the outcome model extrapolates well. Check
+overlap on the covariates directly, not only through fitted scores.
 
 ## What these data are not
 

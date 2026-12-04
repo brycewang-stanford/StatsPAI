@@ -42,6 +42,22 @@ the correctness fix). Old labels keep working until 1.50 with a
   `df.attrs["violations"]` records the values in use. Intended for method
   comparisons, teaching and agent evaluation, where the useful question is
   whether a diagnostic notices a violation of known size.
+- **The same kind of switches on three more generators.**
+  `sp.dgp_rd(manipulation=m)` lets units just below the cutoff whose
+  outcome shock is positive sort just above it (sharp design), so the
+  density of the running variable jumps and a local estimate inside the
+  window overstates the effect by about 0.32 in expectation.
+  `sp.dgp_rd(continuity_violation=c)` adds a jump of `c` in the outcome at
+  the cutoff that has nothing to do with treatment.
+  `sp.dgp_synth(anticipation=k, spillover=s, level_shift=c)` starts the
+  treated unit's effect `k` periods early, adds `s` to every donor from the
+  treatment date on (a synthetic control gap then falls by exactly `s`),
+  and lifts the treated unit by `c` in every period.
+  `sp.dgp_observational(overlap_violation=c)` treats every unit with
+  `x1 > c`. As before, the switches consume no random draws and the
+  defaults reproduce the existing frames. `docs/guides/simulated_data.md`
+  shows what `sp.rdrobust`, `sp.rddensity`, `sp.synth` and `sp.ipw` report
+  on each; `sp.ipw` does not notice the overlap violation.
   The new guide `docs/guides/simulated_data.md` lists every `sp.dgp_*`
   generator with the key under which it stores the truth.
 

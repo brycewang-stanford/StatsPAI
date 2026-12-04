@@ -60883,6 +60883,11 @@
           "description": "Spread of the running variable, which is uniform on ``cutoff +/- 2 * bandwidth_relevant`` (``+/- 1`` at the default).",
           "type": "number"
         },
+        "continuity_violation": {
+          "default": 0.0,
+          "description": "Jump in the untreated outcome at the cutoff (another policy that switches on at the same threshold). ``continuity_violation`` is added to ``y`` for every unit at or above the cutoff, so the sharp RD estimand moves by exactly this amount and the fuzzy one by this amount divided by the first-stage jump of 0.6.",
+          "type": "number"
+        },
         "cutoff": {
           "default": 0.0,
           "description": "RD cutoff value. The running variable is centred on it.",
@@ -60897,6 +60902,11 @@
           "default": false,
           "description": "If True, generate a fuzzy RD design: the probability of treatment is ``0.2 + 0.1 (x - cutoff) / s`` below the cutoff and 0.6 higher above it, where ``s`` is the half-width of the support.",
           "type": "boolean"
+        },
+        "manipulation": {
+          "default": 0.0,
+          "description": "Width of a sorting window just below the cutoff, as a share of the half-width of the support (between 0 and 1). Units whose centred score lies in ``[-manipulation, 0)`` and whose outcome shock is positive report the mirrored score just above the cutoff and are treated. The density of ``x`` then jumps at the cutoff, and units just above have better shocks than units just below. For a local estimator whose bandwidth stays inside the window, the jump in the conditional mean of ``y`` overstates ``effect`` by ``(4/3) * 0.3 * sqrt(2 / pi)`` (about 0.319) in expectation, for any window width. Sharp design only.",
+          "type": "number"
         },
         "n": {
           "default": 1000,
@@ -61049,6 +61059,10 @@
           "description": "Sample size.",
           "type": "integer"
         },
+        "overlap_violation": {
+          "description": "Threshold on ``x1`` above which every unit is treated. Those units get ``treatment = 1``, their outcome gains ``effect`` if they were drawn as controls, and ``propensity_score`` is set to 1. There are then no comparable controls for ``x1 > overlap_violation``, so positivity fails by construction for the ATE and the ATT alike. ``None`` leaves overlap intact.",
+          "type": "number"
+        },
         "seed": {
           "description": "Random seed.",
           "type": "integer"
@@ -61136,9 +61150,19 @@
     "name": "dgp_synth",
     "parameters": {
       "properties": {
+        "anticipation": {
+          "default": 0,
+          "description": "Number of periods before ``treatment_time`` in which the treated unit already receives ``effect``. ``treated`` still switches on at ``treatment_time``, so the pre-period fit absorbs part of the effect and no-anticipation fails by construction.",
+          "type": "integer"
+        },
         "effect": {
           "default": 0.5,
           "description": "Treatment effect (additive, constant post-treatment).",
+          "type": "number"
+        },
+        "level_shift": {
+          "default": 0.0,
+          "description": "Constant added to the treated unit's outcome in every period. A large shift puts the treated unit outside the range of the donors, which a convex combination without an intercept cannot reproduce; estimators that demean (difference-in-differences, synthetic DiD) are unaffected.",
           "type": "number"
         },
         "n_periods": {
@@ -61154,6 +61178,11 @@
         "seed": {
           "description": "Random seed.",
           "type": "integer"
+        },
+        "spillover": {
+          "default": 0.0,
+          "description": "Shift added to every donor's outcome from ``treatment_time`` on. The donors are then affected by the treatment (no interference fails). The pre-period data are unchanged, so any synthetic control whose weights are fitted on pre-period outcomes and sum to one keeps the same weights, and its post-period gap moves by exactly ``-spillover``.",
+          "type": "number"
         },
         "treated_unit": {
           "default": 0,

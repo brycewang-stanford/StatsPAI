@@ -1,4 +1,7 @@
-"""Assumption-violation switches of ``sp.dgp_did`` and ``sp.dgp_iv``.
+"""Assumption-violation switches of the ``sp.dgp_*`` generators.
+
+Covered: ``dgp_did``, ``dgp_iv``, ``dgp_rd``, ``dgp_synth`` and
+``dgp_observational``.
 
 Each switch is a deterministic shift applied after all random draws, so every
 assertion below is an identity against the frame generated with the defaults.
@@ -140,3 +143,203 @@ def test_exclusion_violation_applies_to_every_instrument():
 def test_dgp_iv_rejects_non_finite_exclusion_violation():
     with pytest.raises(ValueError):
         sp.dgp_iv(n=50, seed=0, exclusion_violation=float("inf"))
+
+
+# ---------------------------------------------------------------------------
+# dgp_rd
+# ---------------------------------------------------------------------------
+
+RD_SD = 0.3  # outcome-shock SD inside dgp_rd
+
+
+def _rd_shock(df, effect=0.3):
+    """Recover the outcome shock of a sharp dgp_rd frame at the defaults."""
+    xc = df["x"].to_numpy()  # cutoff 0, half-width 1 at the defaults
+    return df["y"].to_numpy() - (0.5 * xc + 0.3 * xc**2) - effect * df["treatment"]
+
+
+@pytest.mark.parametrize("fuzzy", [False, True])
+def test_dgp_rd_defaults_reproduce_the_frame(fuzzy):
+    base = sp.dgp_rd(n=300, seed=8, fuzzy=fuzzy)
+    same = sp.dgp_rd(
+        n=300, seed=8, fuzzy=fuzzy, manipulation=0.0, continuity_violation=0.0
+    )
+    pd.testing.assert_frame_equal(base, same)
+    assert "violations" not in base.attrs
+
+
+def test_manipulation_mirrors_units_below_the_cutoff_with_a_positive_shock():
+    base = sp.dgp_rd(n=2000, seed=9)
+    bad = sp.dgp_rd(n=2000, seed=9, manipulation=0.25)
+    xb = base["x"].to_numpy()
+    eps = _rd_shock(base).to_numpy()
+    movers = (xb >= -0.25) & (xb < 0) & (eps > 0)
+    assert movers.sum() > 50
+    # movers report the mirrored score, are treated, and keep their shock
+    np.testing.assert_allclose(bad["x"].to_numpy(), np.where(movers, -xb, xb), atol=0)
+    np.testing.assert_array_equal(bad["treatment"].to_numpy(), (bad["x"] >= 0) * 1.0)
+    np.testing.assert_allclose(_rd_shock(bad).to_numpy(), eps, rtol=0, atol=ATOL)
+    # no one else moves; units below the window keep their outcome
+    pd.testing.assert_frame_equal(base[~movers], bad[~movers])
+    assert bad.attrs["violations"] == {
+        "manipulation": 0.25,
+        "continuity_violation": 0.0,
+    }
+
+
+def test_manipulation_bias_matches_the_documented_constant():
+    # Inside the window the shock mean is E[e | e > 0] / 3 above the cutoff
+    # (half the movers' mass on top of the original density) and
+    # -E[e | e > 0] below it, so the jump grows by (4/3) * sd * sqrt(2/pi).
+    # Pooled over three seeds of n = 400k the Monte Carlo SD of the local
+    # linear jump within h = 0.25 is about 0.002; the tolerance is 5 SD.
+    target = 4 / 3 * RD_SD * np.sqrt(2 / np.pi)
+
+    def jump(df, h=0.25):
+        x, y = df["x"].to_numpy(), df["y"].to_numpy()
+        ends = []
+        for side in (x >= 0, x < 0):
+            m = side & (np.abs(x) <= h)
+            X = np.c_[np.ones(m.sum()), x[m]]
+            ends.append(np.linalg.lstsq(X, y[m], rcond=None)[0][0])
+        return ends[0] - ends[1]
+
+    gaps = [
+        jump(sp.dgp_rd(n=400_000, seed=s, manipulation=0.3))
+        - jump(sp.dgp_rd(n=400_000, seed=s))
+        for s in range(3)
+    ]
+    assert np.mean(gaps) == pytest.approx(target, abs=0.01)
+
+
+@pytest.mark.parametrize("fuzzy", [False, True])
+def test_continuity_violation_adds_a_jump_at_the_cutoff(fuzzy):
+    kw = dict(n=500, seed=10, fuzzy=fuzzy, cutoff=1.5, bandwidth_relevant=0.8)
+    base = sp.dgp_rd(**kw)
+    bad = sp.dgp_rd(**kw, continuity_violation=-0.4)
+    above = (base["x"] >= 1.5).to_numpy()
+    np.testing.assert_allclose(
+        (bad["y"] - base["y"]).to_numpy(), -0.4 * above, rtol=0, atol=ATOL
+    )
+    pd.testing.assert_frame_equal(base[["x", "treatment"]], bad[["x", "treatment"]])
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"manipulation": -0.1},
+        {"manipulation": 1.5},
+        {"manipulation": float("nan")},
+        {"manipulation": 0.2, "fuzzy": True},
+        {"continuity_violation": float("inf")},
+    ],
+)
+def test_dgp_rd_rejects_invalid_violation_arguments(kwargs):
+    with pytest.raises(ValueError):
+        sp.dgp_rd(n=50, seed=0, **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# dgp_synth
+# ---------------------------------------------------------------------------
+
+SYNTH_KW = dict(n_units=10, n_periods=24, treated_unit=2, treatment_time=16, seed=12)
+
+
+def test_dgp_synth_defaults_reproduce_the_frame():
+    base = sp.dgp_synth(**SYNTH_KW)
+    same = sp.dgp_synth(**SYNTH_KW, anticipation=0, spillover=0.0, level_shift=0.0)
+    pd.testing.assert_frame_equal(base, same)
+    assert "violations" not in base.attrs
+
+
+def test_dgp_synth_switches_are_the_documented_shifts():
+    base = sp.dgp_synth(**SYNTH_KW, effect=0.7)
+    bad = sp.dgp_synth(
+        **SYNTH_KW, effect=0.7, anticipation=3, spillover=0.25, level_shift=-2.0
+    )
+    tr = (base["unit"] == 2).to_numpy()
+    t = base["time"].to_numpy()
+    expected = 0.7 * (tr & (t >= 13) & (t < 16)) + 0.25 * (~tr & (t >= 16)) - 2.0 * tr
+    np.testing.assert_allclose(
+        (bad["y"] - base["y"]).to_numpy(), expected, rtol=0, atol=ATOL
+    )
+    pd.testing.assert_frame_equal(
+        base[["unit", "time", "treated"]], bad[["unit", "time", "treated"]]
+    )
+    assert bad.attrs["violations"] == {
+        "anticipation": 3,
+        "spillover": 0.25,
+        "level_shift": -2.0,
+    }
+
+
+def test_spillover_moves_the_synthetic_control_gap_by_minus_its_size():
+    # Pre-period data are unchanged, so the fitted weights are the same and
+    # sum to one: every post-period gap falls by exactly the spillover.
+    kw = dict(effect=1.0, seed=3)
+
+    def fit(df):
+        return sp.synth(
+            df,
+            outcome="y",
+            unit="unit",
+            time="time",
+            treated_unit=0,
+            treatment_time=20,
+            placebo=False,
+        )
+
+    r0 = fit(sp.dgp_synth(**kw))
+    r1 = fit(sp.dgp_synth(**kw, spillover=0.4))
+    assert r1.estimate - r0.estimate == pytest.approx(-0.4, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"anticipation": -1},
+        {"anticipation": 2.5},
+        {"anticipation": True},
+        {"spillover": float("nan")},
+        {"level_shift": float("inf")},
+    ],
+)
+def test_dgp_synth_rejects_invalid_violation_arguments(kwargs):
+    with pytest.raises(ValueError):
+        sp.dgp_synth(n_units=5, n_periods=10, treatment_time=6, seed=0, **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# dgp_observational
+# ---------------------------------------------------------------------------
+
+
+def test_dgp_observational_default_reproduces_the_frame():
+    base = sp.dgp_observational(n=400, seed=13)
+    same = sp.dgp_observational(n=400, seed=13, overlap_violation=None)
+    pd.testing.assert_frame_equal(base, same)
+    assert "violations" not in base.attrs
+
+
+def test_overlap_violation_treats_every_unit_above_the_threshold():
+    base = sp.dgp_observational(n=1000, effect=0.8, seed=14)
+    bad = sp.dgp_observational(n=1000, effect=0.8, seed=14, overlap_violation=0.5)
+    forced = (base["x1"] > 0.5).to_numpy()
+    switched = forced & (base["treatment"] == 0).to_numpy()
+    assert switched.sum() > 20
+    assert (bad.loc[forced, "treatment"] == 1.0).all()
+    assert (bad.loc[forced, "propensity_score"] == 1.0).all()
+    # only the switched controls gain the effect; nobody else changes
+    np.testing.assert_allclose(
+        (bad["y"] - base["y"]).to_numpy(), 0.8 * switched, rtol=0, atol=ATOL
+    )
+    pd.testing.assert_frame_equal(base[~forced], bad[~forced])
+    assert bad.attrs["violations"] == {"overlap_violation": 0.5}
+    assert bad.attrs["true_effect"] == 0.8
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True])
+def test_dgp_observational_rejects_invalid_overlap_violation(value):
+    with pytest.raises(ValueError):
+        sp.dgp_observational(n=50, seed=0, overlap_violation=value)

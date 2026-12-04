@@ -206,6 +206,8 @@ def dgp_did(
 
 
 _FUZZY_RD_JUMP = 0.6
+# Standard deviation of the outcome shock in ``dgp_rd``.
+_RD_NOISE_SD = 0.3
 
 
 def dgp_rd(
@@ -215,6 +217,8 @@ def dgp_rd(
     fuzzy: bool = False,
     bandwidth_relevant: float = 0.5,
     seed: int | None = None,
+    manipulation: float = 0.0,
+    continuity_violation: float = 0.0,
 ) -> pd.DataFrame:
     """Generate Regression Discontinuity data (sharp or fuzzy).
 
@@ -236,13 +240,34 @@ def dgp_rd(
         ``cutoff +/- 2 * bandwidth_relevant`` (``+/- 1`` at the default).
     seed : int or None
         Random seed.
+    manipulation : float, default 0.0
+        Width of a sorting window just below the cutoff, as a share of the
+        half-width of the support (between 0 and 1). Units whose centred
+        score lies in ``[-manipulation, 0)`` and whose outcome shock is
+        positive report the mirrored score just above the cutoff and are
+        treated. The density of ``x`` then jumps at the cutoff, and units
+        just above have better shocks than units just below. For a local
+        estimator whose bandwidth stays inside the window, the jump in the
+        conditional mean of ``y`` overstates ``effect`` by
+        ``(4/3) * 0.3 * sqrt(2 / pi)`` (about 0.319) in expectation, for any
+        window width. Sharp design only.
+    continuity_violation : float, default 0.0
+        Jump in the untreated outcome at the cutoff (another policy that
+        switches on at the same threshold). ``continuity_violation`` is
+        added to ``y`` for every unit at or above the cutoff, so the sharp
+        RD estimand moves by exactly this amount and the fuzzy one by this
+        amount divided by the first-stage jump of 0.6.
 
     Returns
     -------
     pd.DataFrame
         Columns: ``y``, ``x``, ``treatment``. ``attrs['true_effect']`` is
         ``effect``; the fuzzy design also records
-        ``attrs['first_stage_jump'] = 0.6``.
+        ``attrs['first_stage_jump'] = 0.6``. When ``manipulation`` or
+        ``continuity_violation`` is non-zero, ``attrs['violations']``
+        records both values. Neither option consumes random draws, so the
+        frame differs from the one with the defaults only in the rows and
+        by the amounts described above.
 
     Examples
     --------
@@ -252,7 +277,22 @@ def dgp_rd(
     True
     >>> df.attrs['true_effect']
     0.5
+
+    Sorting around the cutoff that a density test should notice:
+
+    >>> bad = sp.dgp_rd(n=500, seed=0, manipulation=0.2)
+    >>> bad.attrs['violations']
+    {'manipulation': 0.2, 'continuity_violation': 0.0}
     """
+    manipulation = float(manipulation)
+    if not (np.isfinite(manipulation) and 0.0 <= manipulation <= 1.0):
+        raise ValueError(f"manipulation must lie in [0, 1], got {manipulation!r}")
+    if manipulation and fuzzy:
+        raise ValueError("dgp_rd(manipulation=...) is not available with fuzzy=True")
+    continuity_violation = float(continuity_violation)
+    if not np.isfinite(continuity_violation):
+        raise ValueError("continuity_violation must be finite")
+
     rng = np.random.default_rng(seed)
 
     if bandwidth_relevant <= 0:
@@ -274,13 +314,29 @@ def dgp_rd(
         treatment = above.astype(float)
 
     # Smooth control function of the centred score
+    eps = rng.normal(0, _RD_NOISE_SD, size=n)
+    if manipulation:
+        # Deterministic, after every random draw: units just below the
+        # cutoff with a favourable shock sort to the mirrored score above it.
+        movers = (xc >= -manipulation) & (xc < 0) & (eps > 0)
+        xc = np.where(movers, -xc, xc)
+        x = cutoff + half_width * xc
+        above = xc >= 0
+        treatment = above.astype(float)
     f_x = 0.5 * xc + 0.3 * xc**2
-    y = f_x + effect * treatment + rng.normal(0, 0.3, size=n)
+    y = f_x + effect * treatment + eps
+    if continuity_violation:
+        y = y + continuity_violation * above
 
     df = pd.DataFrame({"y": y, "x": x, "treatment": treatment})
     df.attrs["true_effect"] = effect
     if fuzzy:
         df.attrs["first_stage_jump"] = _FUZZY_RD_JUMP
+    if manipulation or continuity_violation:
+        df.attrs["violations"] = {
+            "manipulation": manipulation,
+            "continuity_violation": continuity_violation,
+        }
     return df
 
 
@@ -783,6 +839,7 @@ def dgp_observational(
     effect: float = 0.5,
     confounding: float = 0.3,
     seed: int | None = None,
+    overlap_violation: float | None = None,
 ) -> pd.DataFrame:
     """Generate observational data with selection on observables.
 
@@ -796,11 +853,21 @@ def dgp_observational(
         Strength of confounding (higher = more selection bias).
     seed : int or None
         Random seed.
+    overlap_violation : float or None, default None
+        Threshold on ``x1`` above which every unit is treated. Those units
+        get ``treatment = 1``, their outcome gains ``effect`` if they were
+        drawn as controls, and ``propensity_score`` is set to 1. There are
+        then no comparable controls for ``x1 > overlap_violation``, so
+        positivity fails by construction for the ATE and the ATT alike.
+        ``None`` leaves overlap intact.
 
     Returns
     -------
     pd.DataFrame
         Columns: ``y``, ``treatment``, ``x1``, ``x2``, ``propensity_score``.
+        ``attrs['true_effect']`` stores ``effect``. When
+        ``overlap_violation`` is set, ``attrs['violations']`` records it.
+        The option consumes no random draws.
 
     Examples
     --------
@@ -811,6 +878,13 @@ def dgp_observational(
     >>> bool('propensity_score' in df.columns)
     True
     """
+    if overlap_violation is not None:
+        if isinstance(overlap_violation, bool):
+            raise ValueError("overlap_violation must be a number or None")
+        overlap_violation = float(overlap_violation)
+        if not np.isfinite(overlap_violation):
+            raise ValueError("overlap_violation must be finite")
+
     rng = np.random.default_rng(seed)
 
     x1 = rng.normal(0, 1, size=n)
@@ -821,6 +895,12 @@ def dgp_observational(
     treatment = rng.binomial(1, propensity).astype(float)
 
     y = effect * treatment + 0.5 * x1 + 0.3 * x2 + rng.normal(0, 1, size=n)
+    if overlap_violation is not None:
+        # Deterministic, after every random draw.
+        forced = x1 > overlap_violation
+        y = y + effect * (forced & (treatment == 0))
+        treatment = np.where(forced, 1.0, treatment)
+        propensity = np.where(forced, 1.0, propensity)
 
     df = pd.DataFrame(
         {
@@ -832,6 +912,8 @@ def dgp_observational(
         }
     )
     df.attrs["true_effect"] = effect
+    if overlap_violation is not None:
+        df.attrs["violations"] = {"overlap_violation": overlap_violation}
     return df
 
 
@@ -1003,6 +1085,9 @@ def dgp_synth(
     treatment_time: int = 20,
     effect: float = 0.5,
     seed: int | None = None,
+    anticipation: int = 0,
+    spillover: float = 0.0,
+    level_shift: float = 0.0,
 ) -> pd.DataFrame:
     """Generate synthetic control data with a factor model.
 
@@ -1020,19 +1105,54 @@ def dgp_synth(
         Treatment effect (additive, constant post-treatment).
     seed : int or None
         Random seed.
+    anticipation : int, default 0
+        Number of periods before ``treatment_time`` in which the treated
+        unit already receives ``effect``. ``treated`` still switches on at
+        ``treatment_time``, so the pre-period fit absorbs part of the
+        effect and no-anticipation fails by construction.
+    spillover : float, default 0.0
+        Shift added to every donor's outcome from ``treatment_time`` on.
+        The donors are then affected by the treatment (no interference
+        fails). The pre-period data are unchanged, so any synthetic control
+        whose weights are fitted on pre-period outcomes and sum to one keeps
+        the same weights, and its post-period gap moves by exactly
+        ``-spillover``.
+    level_shift : float, default 0.0
+        Constant added to the treated unit's outcome in every period. A
+        large shift puts the treated unit outside the range of the donors,
+        which a convex combination without an intercept cannot reproduce;
+        estimators that demean (difference-in-differences, synthetic DiD)
+        are unaffected.
 
     Returns
     -------
     pd.DataFrame
         Columns: ``unit``, ``time``, ``y``, ``treated``.
+        ``attrs['true_effect']`` stores ``effect``. When any of
+        ``anticipation``, ``spillover`` or ``level_shift`` is non-zero,
+        ``attrs['violations']`` records all three. None of them consumes
+        random draws, so the frame differs from the one with the defaults
+        only by the stated shifts.
 
     Examples
     --------
     >>> import statspai as sp
-    >>> df = sp.dgp_synth(n_units=10, n_periods=30, treatment_time=20, effect=1.0, seed=0)
+    >>> df = sp.dgp_synth(
+    ...     n_units=10, n_periods=30, treatment_time=20, effect=1.0, seed=0
+    ... )
     >>> df.loc[(df['unit'] == 0) & (df['time'] >= 20), 'treated'].unique()
     array([1.])
     """
+    if isinstance(anticipation, bool) or int(anticipation) != anticipation:
+        raise ValueError(f"anticipation must be an integer, got {anticipation!r}")
+    anticipation = int(anticipation)
+    if anticipation < 0:
+        raise ValueError(f"anticipation must be >= 0, got {anticipation}")
+    spillover = float(spillover)
+    level_shift = float(level_shift)
+    if not (np.isfinite(spillover) and np.isfinite(level_shift)):
+        raise ValueError("spillover and level_shift must be finite")
+
     rng = np.random.default_rng(seed)
 
     # Factor model: Y_it = mu_i + lambda_t * f_i + effect * D_it + eps
@@ -1050,6 +1170,21 @@ def dgp_synth(
     df = pd.DataFrame(rows, columns=["unit", "time", "y", "treated"])
     df["unit"] = df["unit"].astype(int)
     df["time"] = df["time"].astype(int)
+    if anticipation or spillover or level_shift:
+        # Deterministic shifts applied after every random draw, so the
+        # defaults reproduce the historical frame exactly.
+        is_tr = (df["unit"] == treated_unit).to_numpy()
+        t_row = df["time"].to_numpy()
+        early = (t_row >= treatment_time - anticipation) & (t_row < treatment_time)
+        shift = effect * (is_tr & early)
+        shift = shift + spillover * (~is_tr & (t_row >= treatment_time))
+        shift = shift + level_shift * is_tr
+        df["y"] = df["y"] + shift
+        df.attrs["violations"] = {
+            "anticipation": anticipation,
+            "spillover": spillover,
+            "level_shift": level_shift,
+        }
     df.attrs["true_effect"] = effect
     return df
 
