@@ -591,6 +591,17 @@ against Stata 18 or R. The calls whose numbers change are listed under
 
 ### Fixed
 
+- **`sp.zinb` when the NB2 dispersion is at its boundary (alpha = 0)**
+  gave platform-dependent estimates. The likelihood is flat in ln(alpha)
+  there, and the Newton polish could carry ln(alpha) below -30, where the
+  NB2 log-density loses its digits, and move the other estimates with it
+  (the inflation intercept was 1.2 off on Windows CI). A boundary fit is
+  now re-solved with ln(alpha) held at the floor the boundary standard
+  errors already used, where the model equals its Poisson limit to 1e-6.
+  The estimates then match `sp.zip_model` to 1e-5 on every platform. The
+  reported `ln_alpha` of a boundary fit (whose standard error is NaN) is
+  that floor, about -14 on typical data; interior fits are unchanged
+  (Track A `64_zinb` reproduces at 5e-11).
 - **`sp.regress` with many 0/1 regressors** spent its time in a design
   check that compared every triple of columns: 19 s for 100 dummies on
   20,000 rows, minutes for the 180 quarter-by-year dummies of Angrist and

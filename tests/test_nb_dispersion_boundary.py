@@ -93,8 +93,13 @@ def test_boundary_standard_errors_do_not_depend_on_where_the_search_stops(
 
     def stop_deeper(obs_loglik, theta, *args, **kwargs):
         out = list(polish(obs_loglik, theta, *args, **kwargs))
+        if len(theta) != 5:  # the re-solve with ln(alpha) held fixed
+            return tuple(out)
         moved = out[0].copy()
         moved[-1] = ln_alpha
+        # A drifted polish also moves the other estimates (Windows CI,
+        # 2026-12-05: the inflation intercept was 1.2 off).
+        moved[2] -= 1.2
         out[0] = moved
         out[1], out[2] = ml_scores_hessian(obs_loglik, moved)
         return tuple(out)
@@ -104,6 +109,9 @@ def test_boundary_standard_errors_do_not_depend_on_where_the_search_stops(
     monkeypatch.setattr(zi, "ml_newton_polish", polish)
     zip_ = _quiet(sp.zip_model, "y ~ x1", data=poisson_counts, inflate=["x2"])
     assert nb.model_info["dispersion_at_boundary"] is True
+    assert nb.model_info["nonfinite_se_terms"] == ["ln_alpha"]
+    # ln(alpha) held where the model is the Poisson limit to 1e-6.
+    np.testing.assert_allclose(nb.params.iloc[:4], zip_.params, rtol=1e-5)
     np.testing.assert_allclose(nb.std_errors.iloc[:4], zip_.std_errors, rtol=1e-4)
 
 

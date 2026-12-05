@@ -157,6 +157,58 @@ def _nb_standard_errors(
     return np.append(se_from_vcov(V), np.nan), True, V_full
 
 
+def _settle_nb_boundary(
+    obs_loglik: Any,
+    theta: np.ndarray,
+    score_obs: np.ndarray,
+    H: np.ndarray,
+    start: np.ndarray,
+    X_count: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Re-solve an NB2 fit that reached the dispersion boundary with
+    ln(alpha) held at the safe floor of :func:`_nb_standard_errors`.
+
+    At the boundary the likelihood is flat in ln(alpha), so the Hessian is
+    near singular and the Newton polish can push ln(alpha) towards -30 or
+    beyond, where ``lgamma(y + 1/alpha) - lgamma(1/alpha)`` has lost its
+    digits; how far it goes, and how much the other estimates move with
+    it, depended on the platform (Windows CI, 2026-12-05). Holding
+    ln(alpha) at the floor, where the model equals its Poisson limit to
+    1e-6, leaves a well-conditioned problem whose maximum does not depend
+    on the platform. Interior fits are returned unchanged.
+    """
+    mean_mu = float(
+        np.mean(np.exp(np.clip(X_count @ theta[: X_count.shape[1]], -20, 20)))
+    )
+    if float(np.exp(theta[-1])) * mean_mu >= _DISPERSION_BOUNDARY:
+        return theta, score_obs, H
+    floor = float(
+        np.log(_DISPERSION_BOUNDARY * _LN_ALPHA_FLOOR_FACTOR / max(mean_mu, 1e-300))
+    )
+
+    def held(t: np.ndarray) -> np.ndarray:
+        full = np.concatenate([t, np.full(1, floor, dtype=t.dtype)])
+        return np.asarray(obs_loglik(full))
+
+    best, best_ll = None, -np.inf
+    for t0 in (
+        np.asarray(start[:-1], dtype=float),
+        np.asarray(theta[:-1], dtype=float),
+    ):
+        if not np.all(np.isfinite(t0)):
+            continue
+        t, _, _, _ = ml_newton_polish(held, t0, extrapolate=False)
+        with np.errstate(all="ignore"):
+            ll = float(np.sum(np.real(held(t))))
+        if np.isfinite(ll) and ll > best_ll:
+            best, best_ll = t, ll
+    if best is None:
+        return theta, score_obs, H
+    settled = np.append(best, floor)
+    score_obs, H = ml_scores_hessian(obs_loglik, settled)
+    return settled, score_obs, H
+
+
 def _warn_flat_terms(
     se: pd.Series,
     function: str,
@@ -1069,6 +1121,9 @@ def zinb(
     # observed information and per-observation scores by complex-step
     # differentiation (see zip_model).
     theta_hat, score_obs, H, _ = ml_newton_polish(obs_loglik, _as_float_array(result.x))
+    theta_hat, score_obs, H = _settle_nb_boundary(
+        obs_loglik, theta_hat, score_obs, H, _as_float_array(result.x), X_count
+    )
     beta_hat = theta_hat[:k_count]
     gamma_hat = theta_hat[k_count : k_count + k_inflate]
     alpha_hat = float(np.exp(theta_hat[-1]))
