@@ -19,7 +19,7 @@ covariates is not detected. A share of zero does not prove overlap.
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
@@ -64,7 +64,7 @@ def _share_unmatched(
 
 def covariate_support_gap(
     X: np.ndarray, names: Sequence[str], T: np.ndarray, estimand: str
-) -> Optional[Dict[str, object]]:
+) -> Optional[Dict[str, Any]]:
     """Worst covariate by share of target units with no comparison unit.
 
     Parameters
@@ -96,7 +96,7 @@ def covariate_support_gap(
     else:
         return None
     treated = np.asarray(T) == 1
-    worst: Optional[Dict[str, object]] = None
+    worst: Optional[Dict[str, Any]] = None
     for j, name in enumerate(names):
         x = np.asarray(X[:, j], dtype=float)
         codes = _bin_codes(x)
@@ -104,7 +104,7 @@ def covariate_support_gap(
             res = _share_unmatched(x, codes, treated if side == "treated" else ~treated)
             if res is None or res["share"] <= 0.0:
                 continue
-            if worst is None or res["share"] > worst["share"]:  # type: ignore[operator]
+            if worst is None or res["share"] > worst["share"]:
                 worst = {
                     "covariate": str(name),
                     "side": side,

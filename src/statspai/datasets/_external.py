@@ -104,11 +104,12 @@ def _version(dist: str) -> str:
 
 def _declared_licence(dist: str) -> str:
     try:
-        meta = _md.metadata(dist)
+        # an email.message.Message at runtime; the stub type lacks .get
+        meta: Any = _md.metadata(dist)
     except _md.PackageNotFoundError:
         return "unknown"
     for field in ("License-Expression", "License"):
-        value = (meta.get(field) or "").strip()
+        value = str(meta.get(field) or "").strip()
         if not value or value.upper() == "UNKNOWN":
             continue
         first = value.splitlines()[0]
@@ -118,7 +119,7 @@ def _declared_licence(dist: str) -> str:
         return first
     classifiers = [c for c in (meta.get_all("Classifier") or []) if "License" in c]
     if classifiers:
-        return classifiers[0].split("::")[-1].strip()
+        return str(classifiers[0]).split("::")[-1].strip()
     return "not stated in the package metadata; see the LICENSE file at origin"
 
 
