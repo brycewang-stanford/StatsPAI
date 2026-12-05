@@ -2733,7 +2733,7 @@
    "result_sha256": "21e8be741b69f2f26fb814e0ce366987029c1eb03d53f28ea3f9a2fe0bbb9189"
   },
   "63_zip": {
-   "seconds": 0.87,
+   "seconds": 4.49,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2753,7 +2753,7 @@
     "src/statspai/regression/_optim_helpers.py": "0698217fc65539443ba82f70897f6b61e0cb4dfc306186ae5121663b64c307ef",
     "src/statspai/regression/_zi_design.py": "ad4c3a9ace20e15118d4d17fa9275e04d2be676a4940501d55bd5b6567410e0b",
     "src/statspai/regression/count.py": "f16dacb1b57ec97baa42ab3c4cec75db72fc0c9a4b391b39a947a76945a7ea30",
-    "src/statspai/regression/zeroinflated.py": "5b22e6e87622509293472ca6b59ff6bce2d9df903cdc2e4108e6eaec2f78b8b5"
+    "src/statspai/regression/zeroinflated.py": "3c1f13edb72f81b19675266476ea246f745d3aa7d4a90dc473238a58ba93d35a"
    },
    "dependency_versions": {
     "numpy": "2.4.6",
