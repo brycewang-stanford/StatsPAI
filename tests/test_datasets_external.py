@@ -113,6 +113,7 @@ def test_wooldridge_wage1():
     assert df.shape == (526, 24)
     assert {"wage", "educ", "exper", "tenure"} <= set(df.columns)
     assert df.attrs["provider"] == "wooldridge"
+    assert df.attrs["bib_key"] == "wooldridge2020introductory"
     assert "wage1" in sp.datasets.list_external("wooldridge")
     with pytest.raises(MethodIncompatibility) as err:
         sp.load_dataset("wooldridge:wage")
@@ -124,6 +125,7 @@ def test_causaldata_castle():
     df = sp.load_dataset("causaldata:castle")
     assert df.shape[0] == 550  # 50 states x 11 years, 2000-2010
     assert df.attrs["provider"] == "causaldata"
+    assert df.attrs["bib_key"] is None
     assert "castle" in sp.datasets.list_external("causaldata")
 
 
@@ -153,3 +155,13 @@ def test_numbers_printed_in_the_textbook_data_guide():
     if _external._version("wooldridge") == "0.5.0":
         wage1 = sp.load_dataset("wooldridge:wage1", sha256="b6d9962f945f")
         assert wage1.shape == (526, 24)
+
+
+def test_every_provider_bib_key_is_in_the_master_bibliography():
+    from pathlib import Path
+
+    bib = (Path(__file__).resolve().parents[1] / "paper.bib").read_text(
+        encoding="utf-8"
+    )
+    for key in _external.BIB_KEYS.values():
+        assert "{" + key + "," in bib

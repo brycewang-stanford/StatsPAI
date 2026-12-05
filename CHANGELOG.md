@@ -73,6 +73,8 @@ against Stata 18 or R. The calls whose numbers change are listed under
   `sha256=` pins the copy a text was written on and raises
   `DataInsufficient` when the data change; it works for StatsPAI's own
   datasets too. `sp.datasets.list_external("wooldridge")` lists the names.
+  `wooldridge:` frames carry `attrs["bib_key"] = "wooldridge2020introductory"`
+  (the 7th edition, now in `paper.bib`).
   See `docs/guides/textbook_data.md`.
   The new guide `docs/guides/simulated_data.md` lists every `sp.dgp_*`
   generator with the key under which it stores the truth.

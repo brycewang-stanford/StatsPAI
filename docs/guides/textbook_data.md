@@ -48,6 +48,7 @@ Every frame carries its source in `df.attrs`:
 | `provider`, `provider_package`, `provider_version` | Which package delivered it, and which version |
 | `provider_licence` | The licence the package declares |
 | `origin` | Where to read about the data |
+| `bib_key` | Key in StatsPAI's `paper.bib` for the source book (`wooldridge2020introductory` for `wooldridge:`; `None` where a provider mixes many sources) |
 | `sha256` | SHA-256 of the frame's content, column names included |
 
 The licence a package declares covers its code. Copyright in the data stays

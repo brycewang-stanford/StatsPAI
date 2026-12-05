@@ -41,6 +41,11 @@ LICENCE_NOTE = (
     "redistributing."
 )
 
+#: paper.bib key of the book a provider's data come from, where one book
+#: covers the whole provider. causaldata and Rdatasets mix many sources,
+#: so they get none rather than a guess.
+BIB_KEYS: Dict[str, str] = {"wooldridge": "wooldridge2020introductory"}
+
 PROVIDERS: Dict[str, str] = {
     "wooldridge": "wooldridge:<name>, from the Python package wooldridge",
     "causaldata": "causaldata:<name>, from the Python package causaldata",
@@ -292,6 +297,7 @@ def load_external(full_name: str) -> pd.DataFrame:
             "provider_licence": _declared_licence(dist),
             "licence_note": LICENCE_NOTE,
             "origin": origin,
+            "bib_key": BIB_KEYS.get(provider),
             "shape": tuple(df.shape),
         }
     )
