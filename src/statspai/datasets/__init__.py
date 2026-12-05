@@ -110,6 +110,7 @@ import pandas as pd
 from ..synth.datasets import basque_terrorism
 from ..synth.datasets import california_tobacco as _california_tobacco_simulated
 from ..synth.datasets import german_reunification
+from . import _external
 from ._canonical import (
     SASP_COVARIATES,
     SASP_TIME_INVARIANT,
@@ -669,24 +670,41 @@ load_nhefs = nhefs
 del _name
 
 
-def load_dataset(name: str, **kwargs: Any) -> pd.DataFrame:
-    """Load a bundled example dataset by name.
+def load_dataset(
+    name: str, *, sha256: Optional[str] = None, **kwargs: Any
+) -> pd.DataFrame:
+    """Load an example dataset by name, StatsPAI's own or another package's.
 
     Parameters
     ----------
     name : str
         One of the names in :func:`list_datasets` (``"mpdta"``,
-        ``"card_1995"``, ``"nsw_dw"``, ``"lee_2008_senate"``, ...).
+        ``"card_1995"``, ``"nsw_dw"``, ``"lee_2008_senate"``, ...), or
+        ``"<provider>:<name>"`` for data another package maintains:
+        ``"wooldridge:wage1"`` (Python package ``wooldridge``),
+        ``"causaldata:castle"`` (Python package ``causaldata``) or
+        ``"rdatasets:AER/CPS1985"`` (the Rdatasets mirror, fetched on first
+        use). StatsPAI ships none of the provider data and depends on
+        neither package; install the one you use.
+    sha256 : str, optional
+        Expected content hash (at least 12 leading hex characters of
+        ``df.attrs['sha256']``). A mismatch raises ``DataInsufficient``, so
+        a book or a paper that pins its data fails loudly when the upstream
+        copy changes. Works for every name.
     **kwargs
         Passed to the dataset's loader (e.g. ``simulated=False`` for
         ``nsw_dw`` or ``mpdta``, ``seed=`` for the simulated replicas,
         ``download=False`` to refuse a download for a fetched dataset).
+        Provider names take no extra arguments.
 
     Returns
     -------
     pd.DataFrame
         ``df.attrs['simulated']`` says whether it is a simulated replica
         or the real extract; ``df.attrs['paper']`` names the source study.
+        Provider data carry ``attrs['provider']``, ``'provider_version'``,
+        ``'provider_licence'`` (as the package declares it, which covers
+        its code and not the data), ``'origin'`` and ``'sha256'``.
 
     Examples
     --------
@@ -694,7 +712,22 @@ def load_dataset(name: str, **kwargs: Any) -> pd.DataFrame:
     >>> df = sp.load_dataset("card_1995")
     >>> df.attrs["simulated"]
     False
+
+    Data of another textbook, pinned to the copy a chapter was written on:
+
+    >>> wage1 = sp.load_dataset("wooldridge:wage1")  # doctest: +SKIP
+    >>> wage1.attrs["sha256"][:12]  # doctest: +SKIP
     """
+    if _external.is_external(name):
+        if kwargs:
+            raise TypeError(
+                f"load_dataset({name!r}) takes no loader arguments, got "
+                f"{sorted(kwargs)}"
+            )
+        df = _external.load_external(name)
+        if sha256 is not None:
+            _external.check_sha256(df, sha256, name)
+        return df
     if name not in _LOADERS and name not in ("teen_employment", "load_nhefs"):
         import difflib
 
@@ -712,7 +745,14 @@ def load_dataset(name: str, **kwargs: Any) -> pd.DataFrame:
             },
             alternative_functions=["sp.list_datasets"],
         )
-    return globals()[name](**kwargs)
+    df = globals()[name](**kwargs)
+    if sha256 is not None:
+        df.attrs.setdefault("sha256", _external.frame_sha256(df))
+        _external.check_sha256(df, sha256, name)
+    return df
+
+
+list_external = _external.list_external
 
 
 __all__ = [
@@ -742,6 +782,7 @@ __all__ = [
     "china_shock",
     "list_datasets",
     "load_dataset",
+    "list_external",
     "from_worldbank",
     "from_fred",
     "from_sdmx",

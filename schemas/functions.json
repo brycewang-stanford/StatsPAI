@@ -67483,12 +67483,16 @@
     }
   },
   {
-    "description": "Load a bundled example dataset by name.",
+    "description": "Load an example dataset by name, StatsPAI's own or another package's.",
     "name": "load_dataset",
     "parameters": {
       "properties": {
         "name": {
-          "description": "One of the names in :func:`list_datasets` (``\"mpdta\"``, ``\"card_1995\"``, ``\"nsw_dw\"``, ``\"lee_2008_senate\"``, ...).",
+          "description": "One of the names in :func:`list_datasets` (``\"mpdta\"``, ``\"card_1995\"``, ``\"nsw_dw\"``, ``\"lee_2008_senate\"``, ...), or ``\"<provider>:<name>\"`` for data another package maintains: ``\"wooldridge:wage1\"`` (Python package ``wooldridge``), ``\"causaldata:castle\"`` (Python package ``causaldata``) or ``\"rdatasets:AER/CPS1985\"`` (the Rdatasets mirror, fetched on first use). StatsPAI ships none of the provider data and depends on neither package; install the one you use.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "Expected content hash (at least 12 leading hex characters of ``df.attrs['sha256']``). A mismatch raises ``DataInsufficient``, so a book or a paper that pins its data fails loudly when the upstream copy changes. Works for every name.",
           "type": "string"
         }
       },

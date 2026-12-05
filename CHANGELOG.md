@@ -58,6 +58,18 @@ the correctness fix). Old labels keep working until 1.50 with a
   defaults reproduce the existing frames. `docs/guides/simulated_data.md`
   shows what `sp.rdrobust`, `sp.rddensity`, `sp.synth` and `sp.ipw` report
   on each; `sp.ipw` does not notice the overlap violation.
+- **`sp.load_dataset` reaches data that other packages maintain.**
+  `sp.load_dataset("wooldridge:wage1")`, `"causaldata:castle"` and
+  `"rdatasets:AER/CPS1985"` load from the Python packages `wooldridge` and
+  `causaldata` and from the Rdatasets mirror (through statsmodels, cached
+  after the first download). StatsPAI ships none of these files and adds no
+  dependency. Each frame records its provider, the provider's version, the
+  licence the package declares (which covers its code, not the data), an
+  `origin` link and a SHA-256 of its content. A new keyword-only
+  `sha256=` pins the copy a text was written on and raises
+  `DataInsufficient` when the data change; it works for StatsPAI's own
+  datasets too. `sp.datasets.list_external("wooldridge")` lists the names.
+  See `docs/guides/textbook_data.md`.
   The new guide `docs/guides/simulated_data.md` lists every `sp.dgp_*`
   generator with the key under which it stores the truth.
 
