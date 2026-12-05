@@ -10,6 +10,10 @@ changes by name; the t statistics after replaced cluster variances do (see
 the correctness fix). Old labels keep working until 1.50 with a
 `DeprecationWarning`.
 
+Fixes from the second batch of textbook reports (2026-12), each checked
+against Stata 18 or R. The calls whose numbers change are listed under
+"⚠️ Correctness fixes from the second batch of textbook reports".
+
 ### Added
 
 - **Opt-in specification ledger in the MCP server (`STATSPAI_LEDGER`).**
@@ -196,6 +200,264 @@ the correctness fix). Old labels keep working until 1.50 with a
     `sp.rdrandinf(ci=)` with a malformed value raises a StatsPAI error
     with a hint.
 
+- **Second batch of 2026-12: new functions.**
+  - `sp.arma_to_ma(ar=None, ma=None, lag_max=10)`, `sp.arma_to_ar(...)`,
+    `sp.arma_acf(..., pacf=False)` and `sp.arma_roots(ar=None, ma=None)`:
+    psi weights, pi weights, the theoretical ACF or PACF, and the roots of
+    the AR and MA polynomials with `attrs["stationary"]` /
+    `attrs["invertible"]`. They equal R `ARMAtoMA`, `ARMAacf` and
+    `polyroot` to 1e-12. Each takes a fitted `sp.arima` result as `ar`,
+    with its seasonal polynomials multiplied out. `sp.arma_acf` refuses a
+    non-stationary AR.
+  - `sp.runtest(data, y=None, *, threshold="median", ties="below",
+    continuity=False)`: Stata's runs test. `threshold` is `"median"`,
+    `"mean"` or a number; `ties` is `"below"` or `"drop"`. It equals Stata
+    `runtest` in five settings to 1e-12.
+  - `sp.tssmooth(data, y=None, method="exponential", ...)`: Stata
+    `tssmooth` with `method` in `"ma"`, `"nl"`, `"exponential"`,
+    `"dexponential"`, `"hwinters"`, `"shwinters"`, Stata's start values,
+    `seasonal="multiplicative" | "additive"` and an nl `smoother=` string
+    such as `"53h"` or `"3rh"`. Start values and coefficients agree with
+    Stata to about 1e-10. Not implemented: `split`, even nl spans, `S`
+    and `twice`, the `s0` / `normalize` / `altstarts` options of
+    `shwinters`, and `hwinters, diff`.
+  - `sp.clark_west(e1, e2, *, h=1, hac_lags=None, data=None,
+    alpha=0.05)`: the Clark-West test for nested forecasts, with a
+    one-sided normal p-value. It equals Stata `newey` on the adjusted loss
+    (t 3.28826052322257 with lag 0).
+  - `sp.dispersiontest(result, trafo=None, alternative="greater")`: the
+    Cameron-Trivedi overdispersion test after `sp.poisson` or
+    `sp.glm(family="poisson")`, R AER's `dispersiontest`. `trafo` is
+    None, a number or a callable; `alternative` is `"greater"`,
+    `"two.sided"` or `"less"`. On the olympics data z is 5.489265022, as
+    in R.
+
+- **Second batch of 2026-12, new options: time series.**
+  - `sp.arima(order=([1, 3], 0, [1, 3, 9]))`: p and q may be lists of
+    lags (Stata `ar(1 3) ma(1 3 9)`, log likelihood to 1e-9 relative).
+    Subset models need `method="statespace"` and a fixed order. Seasonal
+    lag lists, a list for d and bad lags raise `MethodIncompatibility`.
+    `ARIMAResult.n_used` and `model_info["n_used"]` count the
+    observations after differencing (`n` is unchanged), and `summary()`
+    prints "n : 107 (102 after differencing)".
+  - `sp.garch(mean=)` takes `True`, `False`, `1`, `0`, `"constant"`,
+    `"const"`, `"zero"`, `"none"` and `"noconstant"`.
+    `GARCHResult.value_at_risk(alpha=0.01, horizon=1)` covers the sum of
+    the next `horizon` observations, the new
+    `GARCHResult.expected_shortfall(alpha=0.01, horizon=1)` gives the mean
+    beyond that VaR (normal and standardised t, as R `RMeasure` with
+    fGarch to 1e-10), and `GARCHResult.normality_test()` is the
+    Jarque-Bera test on the standardised residuals (R
+    `tseries::jarque.bera.test`). `GARCHResult.diagnostics` is set at the
+    stationarity boundary.
+  - `sp.unitroot`: `trend="drift"` for ADF (Stata `dfuller, drift`, lower
+    tail of t(n − K)); `trend="n"` now runs PP without a constant (`pperron,
+    noconstant`); `lags="hobijn"` for KPSS (statsmodels `nlags="auto"`).
+    `result.regression` is the test regression (coefficient, SE, t, p) and
+    is printed by `summary()`. The DF-GLS `lag_table` adds `sic`, `maic`,
+    `rmse` and `last_lag_pvalue`, Stata `dfgls`'s `r(results)`.
+  - `sp.periodogram(frequency=1.0)` scales as R `spec.pgram`.
+  - `sp.structural_break(method="sup-f", candidates=, vce="hac",
+    hac_lags=)`: candidate dates or a `(from, to)` range, and a HAC
+    variance (default lag `floor(4(n/100)^(2/9))`). `vce` takes
+    `"nonrobust"`, `"hc0"`, `"hc1"` and `"hac"`. Matches strucchange
+    `Fstats`. Bai-Perron refuses these options.
+  - `sp.dm_test(loss_diff=)` takes a loss differential directly
+    (Amisano-Giacomini; R `dm.test` 2.2445450576320334); `e1` / `e2` are
+    then optional.
+  - `VARResult.forecast(exog=)` takes the future values of the exogenous
+    variables (Stata `fcast compute`; R `vars::predict(dumvar=)` for the
+    intervals). `VARResult.portmanteau(lags=16, adjusted=False)` is R
+    `serial.test` (19.55502133284 asymptotic, 21.38628567548 adjusted).
+    `normality_test(center=False)` is Stata `varnorm`.
+    `sp.granger_causality(se_df=)` takes `"stata"`, `"ml"`, `"r"` or
+    `"unbiased"`; `"r"` gives the F test of `var, small dfk` and
+    statsmodels `ssr_ftest`.
+  - `VECResult` has `params`, `std_errors`, `tvalues`, `pvalues`, `vcov`
+    (Stata `e(V)`), `alpha_se` and `beta_vcov` (`e(V_beta)`), and
+    `normality_test(center=False)`, Stata `vecnorm`.
+
+- **Second batch of 2026-12, new options: regression.**
+  - `sp.regress(hac_kernel=, hac_bandwidth=, hac_prewhite=0)`: kernel
+    `"bartlett"` (default), `"parzen"` or `"qs"`; bandwidth a number,
+    `"andrews"` or `"nw1994"`; `hac_prewhite=1` is R's `prewhite=TRUE`.
+    `hac_lags="nw1994"` is R `NeweyWest(lag=NULL)`. All agree with R
+    sandwich 3.1.1 to 1e-9. `vce="cr0"` (also `"crv0"`, `vcov={"CR0": g}`)
+    is the cluster variance without a small-sample factor, R
+    `vcovCL(type="HC0", cadjust=FALSE)`. `sp.lrvar(bw_weights=)` weights
+    the columns in the automatic bandwidth rule. The default path is
+    unchanged.
+  - `sp.poisson` / `sp.nbreg(robust="opg")`: Stata `vce(opg)`.
+    `sp.nbreg` stores the joint covariance with `ln_alpha` in
+    `data_info["var_cov_full"]`.
+  - `sp.hurdle(zero=[...])`, or `"y ~ x | z"`: regressors of the zero
+    hurdle (R `pscl::hurdle`, log likelihood −1556.22924536).
+    `sp.zip_model`, `sp.zinb` and `sp.hurdle` results have `vcov()` and
+    `predict(data=None, what=)` with `what` in `"mean"`, `"count"`,
+    `"link"`, `"inflate"` (zip / zinb) or `"positive"` (hurdle), and
+    `"pr0"` (Stata `predict n`, `pr(0)`, `pr` to 1e-8).
+  - `sp.fracreg(formula=)`, with the formula stored for `sp.margins` and
+    `predict`. `sp.gee(ssc="r" | "stata")`: `"stata"` multiplies the
+    robust covariance by G/(G − 1), Stata `xtgee, vce(robust)`.
+    `sp.xtnbreg` takes `C(g)`, `i.g`, `I()` and `a:b`. `sp.glm` with a
+    `cbind()` outcome takes `weights=` as frequency weights on the groups
+    (model-based variance only; `nobs` is the sum of the weights).
+  - `sp.logit` / `sp.probit` / `sp.cloglog`: `predict(newdata=)` (one of
+    `X_new`, `data=`, `newdata=`) and `model_info["separation"]`. The
+    `sp.qreg` result has `predict(data=None, what="mean" | "link",
+    newdata=)`. `sp.tobit` and `sp.intreg` store the covariance of
+    (b, sigma), so `vcov()`, `sp.test` and `sp.nlcom` work after them.
+    `sp.ologit`, `sp.oprobit` and `sp.mlogit` fit a two-category outcome
+    (equal to logit / probit) and record `sample_index`. `sp.clogit` and
+    `sp.nlogit` report `model_info["n_cases"]` and `["n_rows"]`.
+  - `sp.nls(weights=, weights_as="analytic" | "sampling")`, Stata
+    `[aw=]` (weights rescaled to mean 1) and R `nls(weights=)`. `**` is
+    read as a power.
+  - Formulas take `poly(x, degree=1, raw=False)` and `ns(x, df=None,
+    knots=None, intercept=False, lower_bound=None, upper_bound=None)`,
+    equal to R `lm` with `poly()` / `ns()` to 1e-9, `predict(newdata)`
+    included. Columns are numbered from 0 (`poly(x, 3)[0]` is R's
+    `poly(x, 3)1`). pandas nullable columns (`Int64`, `Float64`,
+    `boolean`) work in formulas.
+
+- **Second batch of 2026-12, new options: systems, IV and lasso.**
+  - `sp.iv(method="gmm", wmatrix="hac", hac_lags=, hac_kernel=)`: kernel
+    `"bartlett"` (default), `"parzen"` or `"quadraticspectral"`. The
+    kernel argument is `j / (hac_lags + 1)`. Equal to Stata `ivregress
+    gmm ..., wmatrix(hac bartlett 2)` to 1e-15.
+  - `sp.sureg(dfk=False, small=False)` and `sp.three_sls(dfk=False,
+    small=False)`: Stata's `dfk` and `small`. With `dfk=True` the
+    estimates equal R systemfit's defaults. `SURResult` has `small`,
+    `dfk` and `df_resid`.
+  - `sp.rlasso(control={"tolzero": ..., "lassopsi": ...})`: lassopack's
+    zero tolerance on standardised coefficients, and `lassopsi=False` with
+    `post=False` for the coefficients of Stata's default `rlasso, robust`.
+    `sp.rlasso_iv` reports `n_selected_X_first_stage`.
+
+- **Second batch of 2026-12, new options: panel, multilevel and survey.**
+  - `sp.xtabond(time_dummy_rule="xtabond2" | "xtdpd")`; see the
+    correctness fix below.
+  - `sp.panel(ssc="none")`: CR0 / HC0 with t(N − K), plm `vcovHC`.
+    `PanelResults.fixef(type="level" | "dmean")` (`"dmean"` is Stata
+    `predict u`, `"level"` is plm `fixef`). `sp.xthtaylor(method="am")`
+    is `"amacurdy"`. `sp.gmm` stores its covariance, so `vcov()` and
+    `sp.nlcom` work. `sp.margins` works after `sp.panel(method="re")`.
+    `method="be"` adds `model_info["n_rows"]` and `["n_groups"]`.
+    Intercept-only `sp.panel` models fit (`fe` puts the constant in
+    `model_info["constant"]`).
+  - `sp.mixed(vce="oim" | "robust" | "cluster", cluster=)`: Stata `mixed,
+    vce(robust)` / `vce(cluster)` (ML, two levels). `MixedResult.vcov()`,
+    `MEGLMResult.vcov()` and `.std_errors`, and `SurveyResult.vcov()`,
+    `.var_cov` and `.data_info`, so `sp.lincom` / `sp.hausman` work after
+    them. `sp.mixed` records its call, so `sp.vcov(fit, vce="robust")`
+    refits. `sp.lrtest(ols_fit, mixed_fit)` gives Stata's chibar2(01) test
+    against the linear model (`boundary=False` is `lrtest, force`).
+    `meologit` reports `variance_components_se`. Survey designs accept
+    zero weights.
+
+- **Second batch of 2026-12, new options: causal inference.**
+  - `sp.synth(custom_v=)`: Stata `customV()`, with predictors scaled by
+    their standard deviation.
+  - `sp.callaway_santanna(weights_period="constant" | "base")`: `"base"`
+    is `csdid`'s rule for time-varying weights (each ATT(g,t) weighted by
+    the base period's weight), to 1e-8. It needs `weights=` and a balanced
+    panel.
+  - The BJS `pretrend_test` adds `f_statistic`, `df_num`, `df_denom` and
+    `f_pvalue`, Stata `did_imputation`'s `e(pre_F)` / `e(pre_p)`.
+  - `sp.qte(trim=0.001, trim_method="clip" | "drop")`: `"drop"` is
+    `ivqte`'s rule (same rows dropped). `QTEResult.detail`.
+  - `sp.dml(store_oof=True)` works for `model="plr"` and `"pliv"`:
+    `get_residuals()` returns the cross-fitted predictions, residuals and
+    scores. With `fold_indices=` and `n_folds` left at 5 the fold count
+    comes from the labels.
+  - `sp.match(ratio_order="unit" | "rounds")`: `"rounds"` is MatchIt's
+    `ratio=k` rule (pair for pair with MatchIt 4.7.2). Nearest-neighbour
+    matching without replacement adds a `_subclass` column (MatchIt's
+    `subclass`). `sp.match(method="nnmatch")` stores the matched sets in
+    `model_info["matches"]` (`teffects nnmatch, generate()`).
+  - `sp.ipw` / `sp.aipw(trim=(lower, upper))`. `sp.evalue_rr` takes the
+    one confidence bound nearer 1. `sp.bal_tab(binary="std_sample")` is
+    the Imbens-Rubin normalized difference. `sp.difference_in_means`
+    pools blocks with one treated or control unit, as estimatr 2.0.0
+    (designs `"Hybrid blocked"` and `"Small blocks"`).
+
+- **Second batch of 2026-12, new options: post-estimation.**
+  - `sp.margins(slope="dydx" | "eyex" | "eydx" | "dyex")`: elasticities
+    with delta-method SEs (Stata `margins, eyex()`); factor variables are
+    refused. `at=` takes lists, crossed (Stata `at(age=(20 30 60))`).
+  - `sp.pwcompare(adjust="tukey")`: Tukey-Kramer, Stata `mcompare(tukey)`.
+  - `sp.comparisons` / `sp.avg_comparisons(comparison="lnor" |
+    "lnoravg")` (R `lnoravg` 0.88886491742).
+  - `sp.nlcom` reads names such as `I(age ** 2)` without `_b[]`.
+    `sp.test` returns `df1` and `df2`.
+
+- **Second batch of 2026-12, new options: selection and multivariate.**
+  - `sp.shrinkage(foldid=, cv_tol=1e-6)`: fold labels, and the tolerance
+    of the lasso during the CV search. `ShrinkageResult.params_original`
+    and `.intercept_original` are scikit-learn's `coef_` and
+    `intercept_`.
+  - `sp.stepwise(criterion="cp", path=False)`: Mallows' Cp (R `leaps`)
+    and the whole greedy sequence in `result.path`; `history` adds `rss`
+    and `variables`.
+  - `sp.pca` takes more variables than rows (`PCAResult.rank`).
+    `PCAResult.scores()` and `FactorResult.scores()` default to the
+    estimation sample. `sp.factor(n_starts=1, seed=0)`: R `factanal`'s
+    `nstart`.
+  - `sp.spec_curve` control sets take `C(col)`.
+
+- **Second batch of 2026-12, new options: spatial and fixed effects.**
+  - `sp.queen_weights` / `sp.rook_weights` take a list of shapely
+    polygons or coordinate rings, one per unit, without geopandas.
+  - `sp.getis_ord_local` adds the keys `G`, `EG` and `VG` (spdep
+    `localG(..., return_internals=TRUE)` for Gi). `Gs` still holds the z
+    statistic.
+  - `sp.feols` / `sp.fepois(vcov="twoway")`: two-way clustering on the
+    first two absorbed effects, as in fixest. The native engine evaluates
+    `np.<f>()` and `I()` terms itself, so they work without pyfixest.
+  - `sp.sar` / `sp.sem` / `sp.sdm` record `model_info["logdet_method"]`
+    and `["trace_method"]`.
+
+- **Second batch of 2026-12: classic tests and descriptive statistics.**
+  - `sp.fisher_test(data, row=None, col=None, *,
+    alternative="two-sided", alpha=0.05)`: Fisher's exact test for 2x2
+    and r x c tables, from an array or two columns, Stata `tabi, exact`
+    to 1e-10; the 2x2 odds ratio and its interval are R `fisher.test`'s.
+    `alternative` is `"two-sided"`, `"less"` or `"greater"`.
+    `sp.tab(..., exact=True)` reports it, and `sp.fisher_exact` points to
+    it.
+  - `sp.cronbach_alpha(data, items, standardized=False)`: Stata `alpha,
+    asis item`, with the item analysis.
+  - `sp.ecdf(data, x=None)`: R `ecdf` and Stata `cumul, equal`.
+  - `sp.gqtest(result, order_by=None, point=0.5, fraction=0.0,
+    alternative="greater", alpha=0.05)` and `sp.estat(m, "gqtest",
+    variables="x")`: the Goldfeld-Quandt test, R `lmtest::gqtest` in four
+    configurations.
+  - `sp.ksmirnov(..., cdf=, cdf_params=)`: the one-sample test against
+    `"normal"`, `"uniform"`, a frozen scipy distribution or a function
+    (Stata's D to 1e-12; its p-value differs by about 1e-6 because Stata
+    truncates the series).
+  - `sp.prtest(correct=False)`: `True` is R `prop.test`'s continuity
+    correction. `sp.swilk(ties="order" | "average")`: `"average"` is
+    Stata's default `swilk`, `"order"` (default) is `swilk, noties` and R.
+    `sp.pwcorr(covariance=False)`: Stata `correlate, covariance`.
+    `sp.inequality_index(gini="corrected" | "population")` (R
+    `ineq::Gini`). `sp.oneway(compare="tukey")` (R `TukeyHSD`).
+    `sp.ancova` with three or more groups and no `group_value` returns the
+    joint F test (Stata `anova`, or `testparm` after `regress, vce(robust)`).
+  - `sp.power_two_proportions(rounding="total" | "groups" | "none")`:
+    `"groups"` rounds each arm up, as Stata `power twoproportions`;
+    `params` reports `n_exact`, `n1` and `n2`.
+  - `sp.closeness_centrality(mode="out" | "in" | "all")`: igraph's
+    closeness to 1e-11.
+  - `sp.lpoly` / `sp.kdensity(kernel="epan")`: Stata's `epan` (support
+    ±√5).
+  - `sp.kaplan_meier` tables add `cumhaz` and `cumhaz_se` (Nelson-Aalen
+    with the Aalen variance, Stata `sts generate na` / `se(na)`).
+    `CoxResult.baseline_hazard(survival="exp" | "kp")`: `"kp"` is Stata
+    `predict, basesurv` after `stcox, breslow`.
+  - `sp.estat` results for parallel trends, Granger and over-identification
+    add `df1` / `df2`.
+
 ### Changed
 
 - **The constant is `Intercept` in every single-equation regression**, as in
@@ -224,6 +486,93 @@ the correctness fix). Old labels keep working until 1.50 with a
   is `_cons`, `const` or `(Intercept)` (for instance `sp.mixed`) shares the
   `Intercept` row, and `drop=["_cons"]`, `order=` and `coef_labels=`
   written for any of those spellings apply to it.
+- **Second batch of 2026-12: behaviour that changes without changing an
+  estimate.**
+  - `sp.hurdle("y ~ x | z")` fits, with `z` as the regressors of the zero
+    hurdle (pscl's formula). It raised under the `| ...` rule further
+    down; `sp.zip_model` and `sp.zinb` still raise.
+  - Using an uncalled result method as data (`np.asarray(fit.vcov)`,
+    `df["e"] = fit.residuals`, `fit.residuals ** 2`) raises `TypeError`
+    with the call to make (`result.residuals()`).
+  - Group keys keep their type: the column keys of
+    `sp.sumstats(output="numeric")`, the index of `sp.ttest(...).groups`
+    and the `by=` keys of `sp.sdtest` / `sp.prtest` are `0` / `1` (or
+    `0.0`), not `"0"` / `"1"`. This also changes the headers of
+    `sp.stata` `table` / `tabstat` output. The display frame of
+    `sp.sumstats` stays text, and its sd column is "Std. Dev.".
+  - One-way `sp.tab(output="dataframe")`: Percent and Cum. are numbers
+    (times 100), and the Total row appears only with `margins=True`.
+  - `sp.zip_model`, `sp.zinb` and `sp.hurdle` return
+    `TwoPartCountResults`, a subclass of `EconometricResults`.
+  - New warnings: a formula term that expands to no column (a text column
+    with one level, a constant `C(t)`) raises `AssumptionWarning` and is
+    left out; `sp.qte` warns with the count when propensity scores are
+    clipped; `sp.factor(method="ml")` warns at a Heywood case and points
+    to `n_starts`; an exactly fitted first stage in `sp.iv` warns; with
+    `caliper=`, the ATT and `vce="robust"`, `sp.match(method="nnmatch")`
+    warns about controls with no treated unit inside the caliper (Stata
+    refuses; the numbers are unchanged); a prediction on new rows that
+    are nonzero in a column omitted at fit time warns, as Stata sets that
+    coefficient to 0; `sp.sar` / `sp.sem` warn when they fall back to a
+    stochastic log-determinant or trace.
+  - Fewer false warnings: `sp.arima` checks the gradient before it
+    reports an L-BFGS-B failure as non-convergence, and statsmodels'
+    start-value warnings are silenced.
+  - New refusals: an object column holding something that is neither text
+    nor a number (an uncalled method) raises `MethodIncompatibility`;
+    `sp.garch(mean=)` with an unknown value raises; `sp.varsoc(maxlag=)`
+    that is not a positive integer raises `MethodIncompatibility` (it was
+    `DataInsufficient`); `sp.mlogit`, `sp.ologit` and `sp.oprobit` on a
+    single category raise `DataInsufficient` ("at least two"); bad
+    `sp.arima` lag lists raise `MethodIncompatibility` instead of
+    `TypeError`; `sp.pwcorr` with an unknown `output=` raises
+    `MethodIncompatibility` instead of printing text; anything the native
+    `sp.feols` engine cannot do without pyfixest raises
+    `MissingDependencyError` naming the part.
+  - `sp.mixed` with `vce="robust"` or `"cluster"` does not report the LR
+    test against the linear model, as Stata.
+  - `sp.icc` on a three-level fit uses the outer level by default (it
+    raised `KeyError`).
+  - `sp.regtable` prints an infinite statistic (the first-stage F of an
+    exact fit) as `inf` instead of a blank cell.
+  - The specification-search warning names `with
+    sp.silence('specification_search'):` for rolling and recursive refits.
+
+### Documentation
+
+- **Second batch of 2026-12, docstrings only.** `sp.dml`: the PLR final
+  stage has no intercept and uses HC0, while Stata `ddml estimate,
+  robust` uses an intercept and HC1; the Notes show how to reproduce
+  `ddml` from `get_residuals()` (1.2229769031877 / 0.0711848048316375, to
+  1e-10). `sp.ipw(trim=)` clips scores and drops no unit (`sp.trimming`
+  drops). `sp.aipw(se_method=)`: the influence and sandwich SEs differ
+  when the outcome model is misspecified; `cross_fit=False, trim=0,
+  se_method="sandwich"` reproduces `teffects aipw`. `sp.rolling` counts
+  `window` in complete rows, where Stata counts periods. `sp.rlasso`:
+  `"none"` fixes the penalty level only, and the method is lassopack's,
+  not official Stata `lasso, selection(plugin)`. `ARIMAResult.forecast`:
+  the one-step SE is above sigma, as in R `predict.Arima`. `sp.var` with
+  a trend: the constant equals vars' constant plus `lags` times the trend
+  coefficient. `VECResult.lm_test`: Stata's version uses two rows before
+  the estimation sample. `sp.varsoc` can select lag 0, which Stata
+  cannot. The `"plm"` convention of `sp.panel_unitroot` is
+  `purtest(p.approx="MacKinnon1994")` except that p is capped at 1.
+  `sp.xthtaylor(method="am")` differs from plm's `inst.method="am"` in
+  the instrument set. KPSS `lags="hobijn"` differs from the
+  community-written Stata `kpss, auto`. `sp.tssmooth` start values differ
+  from R `HoltWinters`. The DF-GLS maximum lag follows Schwert's rule.
+  `sp.dm_test` takes forecast errors, not losses. `sp.glmnet` and
+  `sp.shrinkage` give the conversion to scikit-learn. The `sp.gee`
+  default is no longer called Stata's. `sp.feols` / `sp.fepois` list the
+  `ssc=` keys and their Stata equivalents (`xtpoisson, fe` is
+  `ssc={"k_adj": False}`). The binsreg bins behind `sp.binscatter` are
+  right-closed, as R binsreg 2.2. The `sp.spearman` p-value is Stata's
+  `r(p_tdist)` (Stata 18's default `r(p)` comes from a beta fit). The
+  Vuong test uses the n − 1 divisor, as Stata `zip, vuong` and
+  `pscl::vuong`. `sp.lpoly` / `sp.kdensity`: `"epanechnikov"` is Stata's
+  `epan2`; Stata's rule-of-thumb bandwidth for `lpoly` is not
+  reproduced. `sp.kaplan_meier` intervals are NaN where S = 0, as Stata
+  prints `.`. The `sp.swilk` docstring no longer claims Stata's default.
 
 ### Fixed
 
@@ -257,6 +606,24 @@ the correctness fix). Old labels keep working until 1.50 with a
   labels (`df.sample(n, replace=True)`) counts as one specification and is
   noted once per function and set of incomplete columns.
 
+- **Second batch of 2026-12: calls that raised now work.** `sp.xtsum`
+  with the panel id among the variables (Stata `xtsum id`);
+  `sp.xtivreg(method="re" | "be")` with year dummies on a balanced panel
+  (Stata `xtivreg, re`, also `ec2sls` and `nosa`, to 1e-9); `sp.glm` with
+  a `cbind()` outcome and `weights=`; `sp.intreg` with a `-inf` lower or
+  `+inf` upper bound (read as open, as NaN is; `+inf` lower or `-inf`
+  upper bounds are refused); `sp.stepwise(method="forward",
+  criterion="pvalue", alpha_in=0.2)`, an `alpha_in` above the default
+  `alpha_out` (Stata `stepwise, pe(.2)`); formulas with
+  pandas nullable columns; `predict(newdata)` when the new rows lack some
+  factor levels, combine `C()` with `I()`, or meet a column omitted at fit
+  time; `sp.margins_at` after `sp.ologit` with `I()` terms (Stata
+  `margins, at()` to 1e-6); the non-finite-SE check after a fit that
+  omitted a column (`TypeError`); `sp.ancova` with three or more groups;
+  `sp.ttest(other=)` with a column name that is not a string. The
+  `sp.panel(ssc=)` error lists `"stata"`, `"fixest"`, `"linearmodels"`
+  and `"none"`.
+
 - **⚠️ correctness fix: `tvalues` after a replaced variance.** `sp.regress`,
   `sp.ivreg`, `sp.feols`, `sp.feglm` / `sp.fepois` and `sp.ppmlhdfe` with
   `vce="cr2"`, `"cr3"`, `"jackknife"` or `"conley"`, and `sp.regress` /
@@ -273,6 +640,258 @@ the correctness fix). Old labels keep working until 1.50 with a
   logit of the treatment on `Z` and the covariates. The ATE and its
   standard error move by about 3e-6 relative, because the penalty no
   longer falls on half of the intercept. Reported by Chen-Yang Su (#59).
+
+### ⚠️ Correctness fixes from the second batch of textbook reports (2026-12)
+
+Each fix below was checked against Stata 18 or R on the book's example or
+on simulated data. Calls outside the case named keep their numbers.
+MIGRATION.md says which options give the old numbers back.
+
+**Linear regression, formulas and post-estimation**
+
+- **`sp.regress` on a design with several continuous columns that are
+  jointly collinear** returned a fit that was not least squares (a
+  B-spline basis plus an intercept gave coefficients of ±3.6e14 with no
+  warning; a 980-column design of rank 780 kept 783 columns, R² 0.447246).
+  When the conditioning check fails, the dependent columns are now found
+  in formula order and all dropped, so rank, R² and fitted values match
+  `regress` (780 columns and R² 0.448853973608091 on the 980-column
+  design, to the last digit). Stata sometimes drops a different member of
+  the same dependent set (14 of 200 columns here); StatsPAI drops the one
+  written later. `collinear="raise"` lists the columns. Well-conditioned
+  designs do not reach this step.
+- **`sp.margins` when a categorical term is a function of the data**
+  (`I(c == 3)`, `C(np.round(x))`). The variable inside was read as a
+  factor. A variable that also entered linearly was left out of the
+  default table, and one that entered only through `I(x > 0)` got a
+  False/True contrast. It is now continuous: the default table has its
+  row (dy/dx of `c` 0.1238504778, Stata `margins, dydx(x c)`), and a
+  variable that enters only through `I(x > 0)` has a derivative of zero
+  almost everywhere. Only a column used as a factor itself (`g`, `C(g)`)
+  is a factor.
+- **`predict(newdata)` after a formula with a stateful transform**
+  (`poly`, `ns`, `bs`, `cr`, `cc`, `te`, `center`, `standardize`,
+  `scale`) recomputed the transform on the new rows once the fit's data
+  frame was gone, and returned wrong predictions without a message. It
+  now raises `MethodIncompatibility` when the stored design cannot be
+  reproduced. Fits whose data frame is still alive are unaffected.
+- **Standard errors of `sp.margins` / `sp.margins_at` after `sp.ologit`,
+  `sp.oprobit`, `sp.mlogit`, `sp.gologit`, `sp.tobit`, `sp.intreg`,
+  `sp.heckman` and `sp.ivprobit` when a regressor is large in absolute
+  value.** The parameter step of the delta method did not follow the
+  regressor's units. It is now `1e-4 * max(1, |θ_j|) / max(1, max|x_j|)`.
+  On the GSS example the income SE goes from 4.53750e-05 to 4.53900e-05
+  (Stata `mchange` 4.5390e-05). Regressors within ±1 give the same
+  numbers.
+- **`sp.comparisons` / `sp.avg_comparisons` / `sp.slopes` when `newdata`
+  holds one treatment arm.** The variable type was read from `newdata`,
+  so a 0/1 treatment with a single value there was moved by +1 instead of
+  from 0 to 1. The type now comes from the fit data: 0.064300 becomes
+  0.0729846, R's value. When the fit data are not available and
+  `newdata` holds one 0/1 value, a `StatsPAIWarning` is raised.
+- **`sp.margins` after `sp.intreg`** counted rows open at both ends
+  (lower `-inf`, upper `+inf`), which `sp.intreg` drops. They are left
+  out now (n 199, Stata `r(N)`).
+
+**Limited dependent and count models**
+
+- **`sp.clogit` with several positive outcomes in a group** fitted the
+  wrong likelihood. Those groups now enter through the exact conditional
+  likelihood, as in Stata `clogit`. Croissant and Millo's example: length
+  5.6915 becomes 1.017714, cuminf −10.7198 becomes 19.20387, cumsales
+  21.7657 becomes 7.601653 (all Stata's). Rabe-Hesketh and Skrondal's:
+  month 0.0172 becomes −0.38159. Groups whose outcomes are all equal are
+  dropped with a warning and counted in `model_info`. `data_info["n_obs"]`
+  counts the rows used (1026 becomes 543), `nobs` is set, and ll_0 and
+  the pseudo-R² use the subset-count null. A nonzero outcome counts as
+  positive, as in Stata. Data with one positive per group are unchanged.
+- **`OrderedResult.brant_test()` after `sp.ologit`** was not Brant's test
+  (income 647.78, white 8.45, omnibus 707.43 against `brant`'s 125.59,
+  6.52 and 243.39). It is now computed as Stata's spost13 `brant` does.
+  After `sp.oprobit` it returns `{}`, as `brant` does not support it.
+- **`sp.mprobit` with independent errors and five or more alternatives**
+  used Halton simulation. The choice probability is a one-dimensional
+  integral and is now computed by 64-point Gauss-Hermite quadrature
+  (`n_points=` sets the count): log likelihood −1962.0988, as Stata,
+  instead of −1961.4521. Coefficients move in the fourth digit. Three or
+  four alternatives are unchanged.
+- **`sp.logit`, `sp.probit` and `sp.cloglog` under certified complete or
+  quasi-complete separation** reported `converged=True`. It is now
+  `False`, with the verdict in `model_info["separation"]`. Estimates are
+  unchanged and the default is still a warning.
+- **`model_info["converged"]` of `sp.zip_model`, `sp.zinb` and
+  `sp.hurdle`** came from the BFGS starting fit, not from the polished
+  optimum that is reported. It is now judged at the reported point
+  (Stata's `nrtolerance` rule), so flat-ridge fits such as Kleiber and
+  Zeileis's RecreationDemand zinb go from False to True. A fit that fails
+  the check raises `ConvergenceWarning`. Estimates are unchanged.
+
+**Systems, IV and lasso**
+
+- **`sp.sureg(...).breusch_pagan`** used the SUR residuals. It now uses
+  the correlation behind the weighting matrix (equation-by-equation OLS
+  for the two-step estimator, the last iterate for the iterated one), as
+  `sureg, corr` (12.0566 instead of 25.6469 on Baum's example).
+  Coefficients and standard errors are unchanged. The p-values printed by
+  `SURResult.summary()` used t(n), unlike `.pvalues`; they now use the
+  normal (Stata's z), or t(df_r) with `small=True`.
+- **`sp.iv` with `C(t) - 1`** dropped a factor level as well as the
+  intercept. All levels are kept now: Lddem 0.4686593 and Ldinc
+  −0.10357927 on Croissant and Millo's example, Stata `ivregress`.
+- **An exactly fitted first stage in `sp.iv`** reported a first-stage F
+  of about 1e33 (and Kleibergen-Paap and effective F of 3.72e33). They
+  are now `inf`, p = 0, with an `AssumptionWarning`. Coefficients do not
+  change.
+- **`sp.rlasso` with the lassopack iteration** (the default path with
+  `absorb=`) lacked lassopack's `tolzero(1e-4)` on standardised
+  coefficients (`|b_j| sd(x_j) / sd(y)`), so it could keep a variable
+  Stata drops: on the first CausalML fold it kept 23 variables where
+  `rlasso, robust` keeps 22. The hdm iteration has no such tolerance.
+  `control={"tolzero": None}` restores the old selection.
+- **`sp.rlasso_iv` with no instrument selected** returned a number (0.7377
+  with SE 5.22 on the book's crime data, where Stata `ivlasso` omits the
+  instrument). It now returns NaN with a warning, and `n_selected_Z` no
+  longer counts controls.
+
+**Panel, multilevel and survey**
+
+- **`sp.xtabond(method="system", time_dummies=True)`** dropped the
+  time dummy of the first level-equation period. It is kept now, as in
+  `xtabond2`, and a duplicate instrument column is removed: L.fatal
+  0.5858824 (SE 0.0788272) instead of 0.621713 (0.080098) on Baum's
+  traffic data. The dynamic-panel path of `sp.panel` changes with it.
+  `time_dummy_rule="xtdpd"` restores the old rule, which is Stata's
+  `xtdpdsys`; `sp.xtdpdsys` keeps it by default.
+- **`sp.mixed` fits that stopped before the maximum.** The Newton finish
+  could stall on a noisy Hessian and still report success. The stopping
+  point is now checked (Newton decrement at most 1e-9 |ll|, positive
+  definite Hessian). When the check fails the fit restarts from there
+  with central-difference gradients and the boundary finish, and warns
+  if it is still not certified. Rabe-Hesketh and Skrondal's 3x3
+  unstructured `asian` model: ll −241.017975 becomes −241.016537
+  (Stata's). Mitchell's school_read model: ll −18136.293975 becomes
+  −18136.293664 and the correlation goes from .67 to 1.0, the boundary
+  maximum lme4 also reaches; Stata stops short at −18136.2937457606 and
+  reports non-convergence. `variance_components_se` is empty at that
+  boundary. Fits that pass the check are unchanged.
+- **Three-level `sp.mixed`** now always gets the Newton finish, plus
+  variance-component standard errors. Kenya REML: var(school) .132637
+  becomes .132651, Stata's value. `sp.icc` gives a standard error and an
+  interval for three-level fits (they were NaN).
+- **`MixedResult.to_econometric_results()`** p-values and intervals use
+  z, as the fit itself and Stata do; they used t(n − p).
+- **`sp.svyglm` binomial and Poisson fits** started IRLS from the raw
+  weights; with weights in the thousands they could diverge and return
+  numbers like 1e10. IRLS now runs on weights scaled to mean one, and
+  non-convergence or a fitted probability of 0 or 1 raises
+  `ConvergenceFailure`. Mitchell's `svy: logit` example now equals Stata
+  (`_cons` −1.860510, `1.female` −1.926005).
+
+**Time series**
+
+- **`sp.garch` standard errors when omega is small.** The numerical
+  Hessian and score used a step floor of 1e-2, larger than omega itself
+  on daily returns, so OIM standard errors were wrong and changed when
+  `y` was rescaled (djia: omega SE 6.32e-14 instead of 4.4980e-7; bmw:
+  1.2425e-6 instead of 1.42654e-6). Steps now scale with the data and the
+  Hessian leaves out the penalty; the SEs equal `arch, vce(oim)`.
+- **`sp.garch` at the stationarity boundary** stopped at a penalty wall
+  with standard errors of 1e-12 and no message. When the likelihood rises
+  across the boundary the fit is now the constrained maximum, a
+  `RuntimeWarning` is raised, `result.diagnostics` records it, and the
+  standard errors are those of the constrained model (`arch ...,
+  constraints()`): petro AR(3) ll −1263.0712 instead of −1270.1443, and
+  the same agreement on tbill, Irates, a GJR model and a GARCH(1,2). In-mean
+  models at the wall are not refitted; they warn and get NaN standard
+  errors for the variance coefficients.
+- **`sp.garch` local maximum.** The start grid lacked high-persistence,
+  small-alpha points; the CSCO GARCH(1,1) example now reaches Stata's
+  log likelihood (5868.17285 instead of 5867.3402). A final Newton polish
+  on the general path moves other estimates by about 1e-7 relative, and a
+  non-finite Hessian now warns and gives NaN standard errors.
+- **`sp.arima` mixed ARMA models.** The final fit never started from
+  ARMA(p−1, q−1), which ARMA(p, q) contains through a common factor, so
+  Brooks's ARMA(5,4) fitted below ARMA(4,3). The start is added when p,
+  q ≥ 1 and p + q ≥ 3 (also for the finalists of `auto=True`): log
+  likelihood −433.5574 instead of −449.0526. Stata's default answer,
+  −447.0531, is a lower local maximum; started at our estimates Stata
+  gives −433.5574198971. This maximum has an MA root of modulus 1.0000002,
+  so the MA standard errors run into the thousands and the existing
+  `AssumptionWarning` says so. Such fits cost 20 to 50% more evaluations.
+- **`sp.arima` with a badly scaled regressor** (root-mean-square outside
+  [0.1, 10] after differencing, default `statespace` path) stopped short.
+  Such regressors are now standardised for the search and mapped back:
+  Tsay's trend coefficient −7.1663e-09 becomes −7.2037e-09 (Stata's), and
+  standard errors change in about the fourth digit. Models without
+  regressors and the `innovations_mle` path are unchanged.
+- **`sp.var(exog=)` and `sp.varsoc(exog=)` with a missing exogenous value
+  in the first rows** dropped a usable observation (47 instead of
+  Stata's 48). Such rows now only supply lags. A gap inside the sample
+  is still refused.
+
+**Causal inference and matching**
+
+- **`sp.synth(v_method="regression")` on a rank-deficient or
+  ill-conditioned predictor design** used ordinary least squares where
+  Stata's `synth` sweeps out dependent columns. The sweep rule now applies
+  to every shape. On the Haiti example the weights go from Nepal 0.783,
+  Burundi 0.161, Liberia 0.056 (RMSPE 4.49) to Moldova 0.440, Burundi
+  0.388, Cameroon 0.171 (RMSPE 0.157), Stata's. Full-rank designs are
+  unchanged up to rounding.
+- **`fect(cv=True, seed=s)` without `random_state`** drew different CV
+  folds on every run. The folds are now seeded by `seed`.
+- **`sp.match(method="nnmatch", exact=..., vce="robust")`** returned a
+  standard error where Stata refuses. It now raises `DataInsufficient`
+  in Stata's two cases: an observation with no exact match in the other
+  arm (controls included under the ATT), or fewer than `vce_nn` units of
+  its own arm in its exact cell. The message lists the rows and
+  `.unmatched` flags the rows of Stata's `osample()`. On the trainees data
+  with `exact=["age"]` the call gave ATT 2450 with SE 2384.50 and now
+  raises. `vce="iid"` is unchanged.
+- **`sp.cate_gain_curve`** slopes on a constant outcome were about 1e-16;
+  they are now exactly 0.
+
+**Selection, multivariate and smoothing**
+
+- **`sp.shrinkage(method="lasso")` cross-validation** searched at a
+  tolerance of 1e-4, so the CV table was up to about 1e-3 relative off
+  the converged values (62.921118 at one point where Stata `lasso` gives
+  62.8648442102237). The search now runs at `cv_tol=1e-6`. The chosen
+  penalty is unchanged in both book cases. The search is slower with
+  fewer predictors than rows (7 s to 33 s on the large case) and faster
+  with more.
+- **`sp.lasso_select`** now runs compiled coordinate descent with the
+  same path and stopping rule; coefficients move by at most 1.4e-8 on a
+  scale of 5843.
+- **`sp.pca`** sets eigenvalues below `max(p, n) * eps * λ₁` to exactly 0
+  (they were rounding noise of about 1e-16).
+- **`sp.lpoly` / `sp.kdensity` with `kernel="uniform"`** gave weight to
+  an observation exactly at distance h. Stata's rectangle kernel uses
+  `|u| < 1`; so does StatsPAI now (lpoly at 3: 1.145, Stata's value).
+  Only data with points exactly at the bandwidth change.
+
+**Spatial models and statistics**
+
+- **`sp.sar` / `sp.sem` / `sp.sdm` maximum likelihood with an asymmetric
+  `W`.** For n ≤ 5000 the log-determinant used the real parts of the
+  eigenvalues only; it now uses the complex eigenvalues. On a 300-unit
+  5-nearest-neighbour W, SAR rho goes from 0.50180669 to 0.50236904
+  (Stata `spregress, ml` .5023690343, SE .0489441969 matched). A
+  row-standardised contiguity W gives the same numbers as before.
+- **`sp.sar` / `sp.sem` / `sp.sdm` with n > 5000** used a stochastic
+  log-determinant series without saying so. They now use an exact
+  sparse-LU log-determinant and exact traces up to n = 10000 (warned,
+  seeded estimates beyond that or when memory runs out). The estimates
+  move to the exact MLE (Airbnb rho 0.36232 becomes 0.36207, Stata's).
+  With `vce="eim"` the full information matrix, cross terms included, is
+  inverted: se(rho) 0.00112 becomes 0.01322 and se(_cons) 0.01516 becomes
+  0.06519. Such fits take about 20 s.
+- **`sp.getis_ord_g`** took its variance, z and normal p-value from the
+  permutation draws, so they depended on the seed and were NaN with
+  `permutations=0`. They are now the analytic Getis-Ord randomisation
+  variance (R spdep `globalG.test` to 1e-10). The permutation moments are
+  in `extras` (`EG_sim`, `VG_sim`, `z_sim`, `p_z_sim`). The expectation
+  changes only when `W` has a nonzero diagonal.
 
 ### ⚠️ Changed: `sp.panel_fgls` correlation names and `panels="correlated"`
 
@@ -466,7 +1085,9 @@ other formula estimators fitted the bitwise OR of the two columns as one term
 when both were integers or booleans. All of these now raise
 `MethodIncompatibility` and name the call that does absorb. Results from
 earlier releases made with such a formula are for a different specification
-than the one written. See `MIGRATION.md`.
+than the one written. See `MIGRATION.md`. Since the second batch of
+2026-12, `sp.hurdle("y ~ x | z")` fits again, with `z` as the regressors
+of the zero hurdle, as R `pscl::hurdle` reads it.
 
 ### Agent skill (`statspai-analysis`)
 

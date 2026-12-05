@@ -33,6 +33,7 @@ from ._design import (
     reject_unseen_levels,
 )
 from ._ldv_margins import ldv_margins, ldv_margins_at, ldv_model
+from ._margins_grid import at_grid, check_slope, rescale_slope, slope_column, stack_at
 
 
 def margins(
@@ -47,6 +48,7 @@ def margins(
     predict: Optional[str] = None,
     category: Any = None,
     vcov: bool = True,
+    slope: str = "dydx",
 ) -> pd.DataFrame:
     """
     Compute marginal effects from a fitted model.
@@ -86,7 +88,12 @@ def margins(
     at : dict, optional
         Fix covariates at specific values for conditional margins.
         E.g., ``{'age': 30, 'female': 1}``. Every key must be a model
-        variable (Stata error 322 otherwise).
+        variable (Stata error 322 otherwise). A list of values gives one
+        block of rows per value, and several lists their Cartesian
+        product, with the ``at`` values as leading columns (Stata
+        ``at(age=(20 30))``): ``{'age': [20, 30], 'female': 1}``. A
+        variable named like a result column (``z``, ``se``) is reported
+        as ``at_<name>``.
     method : str, default 'ame'
         - 'ame': Average Marginal Effect (average dy/dx across all obs)
         - 'mem': Marginal Effect at the Mean (Stata ``atmeans``: every
@@ -141,12 +148,27 @@ def margins(
         robust or one-way clustered fits, ``method='ame'``). Other links
         (logit / probit with absorbed effects) and two-way clustering
         refuse standard errors unless ``vcov=False``.
+    slope : {'dydx', 'eyex', 'eydx', 'dyex'}, default 'dydx'
+        The effect reported for continuous variables (Stata's ``margins``
+        options of the same names): ``'dydx'`` the derivative, ``'eyex'``
+        the elasticity ``(dy/dx) x / y``, ``'eydx'`` the semi-elasticity
+        ``(dy/dx) / y`` and ``'dyex'`` ``(dy/dx) x``, each computed per row
+        and then averaged (``method='mem'``: at the means), with
+        delta-method standard errors. ``y`` is the prediction on the
+        model's default scale. The estimate column is then named
+        ``'ey/ex'``, ``'ey/dx'`` or ``'dy/ex'``. Elasticities are not
+        defined for factor variables (Stata: "factor variables not allowed
+        in option eyex()"), which ``variables=None`` then leaves out, and
+        are available after index models (not after the limited-dependent-
+        variable models listed under ``predict``).
 
     Returns
     -------
     pd.DataFrame
-        Table with columns: variable, dy/dx, se, z, pvalue, ci_lower, ci_upper
-        (with an ``outcome`` column after multiple-outcome models).
+        Table with columns: variable, dy/dx (or the ``slope`` column), se,
+        z, pvalue, ci_lower, ci_upper (with an ``outcome`` column after
+        multiple-outcome models, and leading ``at`` columns when ``at``
+        lists several values).
         ``.attrs`` records ``n`` (rows averaged over), ``weights``,
         ``design_backend`` and, for factor rows, ``base_levels``.
 
@@ -186,7 +208,33 @@ def margins(
         raise MethodIncompatibility(
             f"margins: method must be 'ame' or 'mem', got {method!r}."
         )
+    check_slope(slope)
+    grid = at_grid(at)
+    if grid is not None:
+        return stack_at(
+            lambda point: margins(
+                result,
+                data,
+                variables,
+                point,
+                method,
+                eps,
+                alpha,
+                subset,
+                predict,
+                category,
+                vcov,
+                slope,
+            ),
+            grid,
+        )
     ldv = ldv_model(result)
+    if ldv is not None and slope != "dydx":
+        raise MethodIncompatibility(
+            f"margins(slope={slope!r}) is available after index models; "
+            "after limited-dependent-variable models only slope='dydx'.",
+            recovery_hint="Use slope='dydx'.",
+        )
     if ldv is not None:
         out = ldv_margins(
             ldv, data, variables, at, method, eps, alpha, subset, predict, category
@@ -194,7 +242,18 @@ def margins(
         return out if vcov else _without_inference(out)
     _reject_ldv_options(predict, category, "margins")
     ctx = _MarginsContext(result, data, at=at, subset=subset, vcov=vcov)
-    ctx.check_fe("margins", ctx.link != "identity", method=method)
+    # an elasticity divides by the prediction, which carries the effects
+    ctx.check_fe(
+        "margins",
+        ctx.link != "identity" or slope in ("eyex", "eydx"),
+        method=method,
+    )
+    if slope != "dydx" and ctx.fe_delta is not None:
+        raise MethodIncompatibility(
+            f"margins(slope={slope!r}): elasticities whose standard errors "
+            "count absorbed fixed effects as parameters are not available.",
+            recovery_hint="Pass vcov=False, or use slope='dydx'.",
+        )
     design = ctx.design
     if variables is None:
         variables = [
@@ -202,8 +261,24 @@ def margins(
             for v in design.variables
             if v in ctx.frame.columns
             and (not design.is_factor(v) or v in design.factors)
+            and (slope == "dydx" or not design.is_factor(v))
         ]
+        left_out = sorted(_ambiguous_variables(design) & set(ctx.frame.columns))
+        if left_out:
+            warnings.warn(
+                StatsPAIWarning(
+                    f"margins: {left_out} enter the model both as a factor "
+                    "(C(x) or a categorical column) and numerically (x, "
+                    "I(x == 3), ...); margins cannot tell whether to report "
+                    "a derivative or discrete changes, so it is left out.",
+                    recovery_hint="Use sp.contrast or sp.margins_at for it, "
+                    "or enter the variable one way only.",
+                    diagnostics={"ambiguous": left_out},
+                ),
+                stacklevel=3,
+            )
     else:
+        _refuse_ambiguous(design, variables, "margins")
         unknown = [v for v in variables if v not in design.variables]
         if unknown:
             raise MethodIncompatibility(
@@ -214,6 +289,13 @@ def margins(
     rows: List[Dict[str, Any]] = []
     base_levels: Dict[str, Any] = {}
     for var in variables:
+        if design.is_factor(var) and slope != "dydx":
+            raise MethodIncompatibility(
+                f"margins: factor variables are not allowed with "
+                f"slope={slope!r} ({var!r}; Stata: 'factor variables not "
+                f"allowed in option {slope}()').",
+                recovery_hint="Use slope='dydx' for the discrete change.",
+            )
         if design.is_factor(var):
             if var not in design.factors:
                 raise MethodIncompatibility(
@@ -240,6 +322,23 @@ def margins(
         eta = X @ ctx.beta + ctx.offset(method)
         f, f_prime = _link_derivatives(ctx.link, eta)
         d_eta = D @ ctx.beta
+        if slope != "dydx":
+            # per-row d mu / d x and its Jacobian, then rescaled by x / mu
+            unit = f * d_eta
+            j_unit = f_prime[:, None] * X * d_eta[:, None] + f[:, None] * D
+            mu, dmu = _mu_and_slope(ctx.link, eta)
+            x_val = ctx.frame[var].to_numpy(dtype=float)
+            if method == "mem":
+                x_val = np.array([float(ctx.mean(x_val))])
+            unit, j_unit = rescale_slope(
+                slope, unit, j_unit, mu, dmu[:, None] * X, x_val, var
+            )
+            rows.append(
+                ctx.inference_row(
+                    var, ctx.mean(unit), ctx.mean(j_unit), label=f"margins({var!r})"
+                )
+            )
+            continue
         est = ctx.mean(f * d_eta)
         # Delta method: d AME / d beta = mean(f'(eta) X d_eta + f(eta) D).
         grad = ctx.ext(
@@ -248,11 +347,15 @@ def margins(
         )
         rows.append(ctx.inference_row(var, est, grad, label=f"margins({var!r})"))
 
+    est_col = slope_column(slope)
     out = pd.DataFrame(
         rows, columns=["variable", "dy/dx", "se", "z", "pvalue", "ci_lower", "ci_upper"]
     )
+    if est_col != "dy/dx":
+        out = out.rename(columns={"dy/dx": est_col})
+        out.attrs["slope"] = slope
     if not vcov:
-        out = out[["variable", "dy/dx"]]
+        out = out[["variable", est_col]]
     out.attrs.update(ctx.attrs())
     if base_levels:
         out.attrs["base_levels"] = base_levels
@@ -306,7 +409,7 @@ class _MarginsContext:
         if subset is not None:
             frame = _apply_subset(frame, data, subset)
         if at:
-            unknown = [k for k in at if k not in self.design.variables]
+            unknown = [k for k in at if not _in_model(self.design, k)]
             if unknown:
                 raise MethodIncompatibility(
                     f"margins: at() variable(s) {unknown} are not in the model "
@@ -826,6 +929,15 @@ def _get_vcov(result: Any) -> np.ndarray:
     return V
 
 
+def _estimate_column(margins_df: pd.DataFrame, default: str) -> str:
+    """The estimate column of a margins table: ``dy/dx`` or the elasticity
+    column of ``slope=`` (``ey/ex`` ...)."""
+    for col in ("dy/dx", "ey/ex", "ey/dx", "dy/ex"):
+        if col in margins_df.columns:
+            return col
+    return default
+
+
 def marginsplot(
     margins_df: pd.DataFrame,
     ax: Any = None,
@@ -870,7 +982,8 @@ def marginsplot(
         fig = ax.get_figure()
 
     vars = margins_df["variable"].values
-    dydx = margins_df["dy/dx"].values
+    est_col = _estimate_column(margins_df, "dy/dx")
+    dydx = margins_df[est_col].values
     lo = margins_df["ci_lower"].values
     hi = margins_df["ci_upper"].values
 
@@ -892,7 +1005,9 @@ def marginsplot(
     ax.set_yticks(y_pos)
     ax.set_yticklabels(vars)
     ax.invert_yaxis()
-    ax.set_xlabel("Marginal Effect (dy/dx)")
+    ax.set_xlabel(
+        "Marginal Effect (dy/dx)" if est_col == "dy/dx" else f"Elasticity ({est_col})"
+    )
     ax.set_title(title or "Average Marginal Effects")
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -920,8 +1035,35 @@ def _level_margins(
     return margins_, grads
 
 
+def _ambiguous_variables(design: Any) -> set:
+    """Variables the design reads both as a factor and numerically."""
+    return set(getattr(design, "_ambiguous", None) or ())
+
+
+def _refuse_ambiguous(design: Any, variables: List[str], fn: str) -> None:
+    both = [v for v in variables if v in _ambiguous_variables(design)]
+    if both:
+        raise MethodIncompatibility(
+            f"{fn}: {both} enter the model both as a factor (C(x) or a "
+            "categorical column) and numerically (x, I(x == 3), ...), so "
+            "margins cannot tell whether to report a derivative or discrete "
+            "changes by level.",
+            recovery_hint="For changes between values use sp.contrast or "
+            "sp.margins_at (setting the variable is defined), or refit with "
+            "the variable entered one way only (C(x) for levels, x for a "
+            "slope).",
+            diagnostics={"ambiguous": both},
+        )
+
+
+def _in_model(design: Any, variable: str) -> bool:
+    """``variable`` enters the model (setting it to a value is defined even
+    when it enters both as a factor and numerically)."""
+    return variable in design.variables or variable in _ambiguous_variables(design)
+
+
 def _require_model_variable(ctx: "_MarginsContext", variable: str, fn: str) -> None:
-    if variable not in ctx.design.variables:
+    if not _in_model(ctx.design, variable):
         raise MethodIncompatibility(
             f"{fn}: {variable!r} is not in the model "
             "(Stata: 'not found in list of covariates', r(322)).",
@@ -1485,6 +1627,11 @@ def pwcompare(
         - ``'bonferroni'``: Bonferroni correction.
         - ``'sidak'``: Sidak correction.
         - ``'holm'``: Holm step-down procedure.
+        - ``'tukey'``: Tukey's honestly significant difference (Stata
+          ``mcompare(tukey)``): the studentized range over the number of
+          levels with the fit's residual degrees of freedom (infinite after
+          a likelihood fit), each pair with its own standard error
+          (Tukey-Kramer), and simultaneous intervals.
     alpha : float, default 0.05
         Significance level for (adjusted) confidence intervals.
 
@@ -1528,7 +1675,7 @@ def pwcompare(
         for j in range(i + 1, len(levels))
     ]
     n_comp = len(pairs)
-    rows = []
+    rows: List[Dict[str, Any]] = []
     for lev_a, lev_b in pairs:
         diff = level_margins[lev_b] - level_margins[lev_a]
         grad_diff = level_grads[lev_b] - level_grads[lev_a]
@@ -1544,10 +1691,16 @@ def pwcompare(
             }
         )
 
-    raw_pvals = [r["pvalue"] for r in rows]
-    adj_pvals = _adjust_pvalues(raw_pvals, method=adjust, n_comparisons=n_comp)
-    alpha_adj = _adjusted_alpha(alpha, adjust, n_comp)
-    crit = ppf(1 - alpha_adj / 2)
+    if adjust == "tukey":
+        from ._tukey import tukey_critical, tukey_pvalues
+
+        adj_pvals = tukey_pvalues([r["z"] for r in rows], len(levels), ctx.df)
+        crit = tukey_critical(alpha, len(levels), ctx.df)
+    else:
+        raw_pvals = [r["pvalue"] for r in rows]
+        adj_pvals = _adjust_pvalues(raw_pvals, method=adjust, n_comparisons=n_comp)
+        alpha_adj = _adjusted_alpha(alpha, adjust, n_comp)
+        crit = ppf(1 - alpha_adj / 2)
     for r, padj in zip(rows, adj_pvals):
         r["pvalue_adj"] = padj
         r["ci_lower"] = r["diff"] - crit * r["se"]
@@ -1589,7 +1742,7 @@ def _adjust_pvalues(
     else:
         raise ValueError(
             f"Unknown adjustment method '{method}'. "
-            "Use 'none', 'bonferroni', 'sidak', or 'holm'."
+            "Use 'none', 'bonferroni', 'sidak', 'holm' or 'tukey'."
         )
 
 
@@ -1647,7 +1800,7 @@ class _MarginsResult(ResultProtocolMixin):
             idx = [f"{v}:{o}" for v, o in zip(idx, margins_df["outcome"].astype(str))]
         # ``dy/dx`` may be NaN for binary/categorical rows that report a
         # discrete change instead — the helper below is defensive.
-        col_dydx = "dy/dx" if "dy/dx" in margins_df.columns else "diff"
+        col_dydx = _estimate_column(margins_df, "diff")
         col_p = "pvalue_adj" if "pvalue_adj" in margins_df.columns else "pvalue"
         self.params = pd.Series(margins_df[col_dydx].astype(float).values, index=idx)
         self.std_errors = pd.Series(margins_df["se"].astype(float).values, index=idx)

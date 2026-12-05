@@ -72,13 +72,17 @@ def xthtaylor(
         Regressors that may be correlated with the unit effect. A name
         covers the columns built from it (``"industry"`` covers every
         level of ``C(industry)``).
-    method : {'ht', 'amacurdy'}, default 'ht'
-        ``'amacurdy'`` is the Amemiya-MaCurdy estimator: every period's
-        value of an exogenous time-varying regressor is an instrument, in
-        place of its unit mean. It needs a balanced panel and ``time=``,
-        and it is more efficient when those regressors are uncorrelated
-        with the unit effect period by period, a stronger assumption than
-        Hausman and Taylor's.
+    method : {'ht', 'amacurdy', 'am'}, default 'ht'
+        ``'amacurdy'`` (alias ``'am'``) is the Amemiya-MaCurdy estimator:
+        every period's value of an exogenous time-varying regressor is an
+        instrument, in place of its unit mean. It needs a balanced panel
+        and ``time=``, and it is more efficient when those regressors are
+        uncorrelated with the unit effect period by period, a stronger
+        assumption than Hausman and Taylor's. It is Stata's
+        ``xthtaylor, amacurdy``. R ``plm(..., inst.method='am')`` has the
+        same variance components but another instrument set, so its
+        coefficients differ (on a simulated balanced panel the first
+        regressor is 0.4616 there and 0.4608 in Stata and here).
     time : str, optional
         Period identifier, needed by ``method='amacurdy'``.
     vce : {'conventional', 'robust'}, default 'conventional'
@@ -165,10 +169,12 @@ def xthtaylor(
         )
     check_columns(data, {"id": id, "cluster": cluster}, function="sp.xthtaylor")
     method = str(method).lower()
+    if method == "am":  # plm's spelling of inst.method
+        method = "amacurdy"
     if method not in ("ht", "amacurdy"):
         raise MethodIncompatibility(
             f"sp.xthtaylor: method={method!r} is not available.",
-            recovery_hint="Use 'ht' or 'amacurdy'.",
+            recovery_hint="Use 'ht' or 'amacurdy' (alias 'am').",
         )
     if method == "amacurdy" and time is not None:
         check_columns(data, {"time": time}, function="sp.xthtaylor")

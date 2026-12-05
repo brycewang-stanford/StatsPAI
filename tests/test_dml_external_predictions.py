@@ -618,7 +618,7 @@ def test_external_rejects_statspai_internal_training_origin(monkeypatch, store_o
         estimator.fit(external_predictions=predictions, store_oof=store_oof)
 
 
-@pytest.mark.parametrize("model", ["plr", "pliv", "iivm"])
+@pytest.mark.parametrize("model", ["iivm"])
 def test_store_only_rejects_other_models_before_any_work(monkeypatch, model):
     frame, _ = _external_fixture()
     frame["z"] = [0, 1, 0, 1]

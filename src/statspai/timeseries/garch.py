@@ -32,6 +32,7 @@ from scipy.optimize import minimize
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from . import _garch_numerics as _gn
 from ._forecast_common import require_time_order
 
 
@@ -98,6 +99,10 @@ class GARCHResult(ResultProtocolMixin):
     #: ``sp.lincom`` / ``sp.nlcom`` / ``sp.test`` read. None when the
     #: information matrix was singular (the standard errors are NaN then).
     vcov: Optional[pd.DataFrame] = None
+    #: set when the estimate is on the stationarity boundary
+    #: (``'stationarity_boundary'``, ``'persistence'``, ``'se_basis'`` and,
+    #: for a boundary fit, the Lagrange ``'multiplier'``); None otherwise.
+    diagnostics: Optional[dict] = None
 
     # ------------------------------------------------------------------
     # Agent-native accessors (params / std_errors / t / p), so GARCH
@@ -250,26 +255,128 @@ class GARCHResult(ResultProtocolMixin):
             out[h] = self.mu + premium[h] + nxt
         return out
 
-    def value_at_risk(self, alpha: float = 0.01) -> float:
-        """One-step-ahead value at risk: the ``alpha`` quantile of the
-        forecast distribution of the next observation.
-
-        ``mu_{T+1} + sigma_{T+1} * q_alpha`` with ``q_alpha`` the quantile
-        of the standardised innovation (standard normal, or Student t
-        scaled to unit variance). A return below it has probability
-        ``alpha`` under the fitted model.
-        """
-        from scipy import stats
-
+    def _horizon_moments(self, alpha: float, horizon: int, who: str) -> tuple:
+        """Mean and standard deviation of the sum of the next ``horizon``
+        observations, after checking the arguments."""
         if not 0.0 < alpha < 1.0:
-            raise MethodIncompatibility("value_at_risk: alpha must be in (0, 1).")
-        if self.dist == "t" and self.nu is not None:
-            nu = float(self.nu)
-            quantile = float(stats.t.ppf(alpha, nu) * np.sqrt((nu - 2.0) / nu))
-        else:
-            quantile = float(stats.norm.ppf(alpha))
-        sd = float(np.sqrt(self.forecast(1)[0]))
-        return float(self.forecast_mean(1)[0] + sd * quantile)
+            raise MethodIncompatibility(f"{who}: alpha must be in (0, 1).")
+        if (
+            isinstance(horizon, bool)
+            or not isinstance(horizon, (int, np.integer))
+            or horizon < 1
+        ):
+            raise MethodIncompatibility(
+                f"{who}: horizon={horizon!r} must be a positive integer.",
+                recovery_hint="horizon=1 is the next observation; horizon=h "
+                "the sum of the next h (an h-period return).",
+            )
+        h = int(horizon)
+        means = self.forecast_mean(h)
+        variances = self.forecast(h)
+        if h == 1:
+            return float(means[0]), float(np.sqrt(variances[0]))
+        rho = np.zeros(0) if self.ar is None else np.asarray(self.ar, float)
+        var_sum = _gn.sum_forecast_variance(rho, np.asarray(variances, float))
+        return float(np.sum(means)), float(np.sqrt(var_sum))
+
+    def value_at_risk(self, alpha: float = 0.01, horizon: int = 1) -> float:
+        """Value at risk: the ``alpha`` quantile of the forecast
+        distribution of the next observation, or of the sum of the next
+        ``horizon`` observations.
+
+        Parameters
+        ----------
+        alpha : float, default 0.01
+            Probability of the quantile, in (0, 1). For returns use a small
+            ``alpha`` (the lower tail); for a loss series a large one
+            (``0.99``), as in Tsay's ``RMeasure``.
+        horizon : int, default 1
+            Number of periods summed (an ``horizon``-period log return).
+
+        Returns
+        -------
+        float
+            ``m + s * q_alpha`` with ``q_alpha`` the quantile of the
+            standardised innovation (standard normal, or Student t scaled
+            to unit variance), ``m`` the forecast mean and ``s`` the
+            forecast standard deviation. A value below it (for ``alpha <
+            0.5``) has probability ``alpha`` under the fitted model.
+
+        Notes
+        -----
+        For ``horizon > 1``, ``m`` is the sum of the mean forecasts and
+        ``s**2`` the forecast variance of the sum: ``sum_j (sum_{k=0}^{h-j}
+        psi_k)^2 sigma2_{T+j}`` with ``psi`` the moving-average weights of
+        the AR disturbance (the sum of the variance forecasts when there
+        is no ``ar=``). The sum is taken to have the innovation's
+        distribution, the usual approximation (the sum of GARCH shocks is
+        not exactly normal or t).
+        """
+        m, s = self._horizon_moments(alpha, horizon, "value_at_risk")
+        nu = float(self.nu) if self.dist == "t" and self.nu is not None else None
+        return _gn.tail_measures(m, s, alpha, nu)[0]
+
+    def expected_shortfall(self, alpha: float = 0.01, horizon: int = 1) -> float:
+        """Expected shortfall: the mean of the forecast distribution beyond
+        :meth:`value_at_risk` at the same ``alpha`` and ``horizon``.
+
+        Parameters
+        ----------
+        alpha : float, default 0.01
+            Probability of the quantile, in (0, 1) and not 0.5. Below 0.5
+            the shortfall is the mean of the lower tail ``E[X | X <=
+            VaR]`` (returns); above 0.5 of the upper tail ``E[X | X >=
+            VaR]`` (a loss series, Tsay's ``RMeasure``).
+        horizon : int, default 1
+            Number of periods summed.
+
+        Returns
+        -------
+        float
+            ``m - s * phi(z) / alpha`` for normal innovations; for Student
+            t scaled to unit variance ``m - s * c * f(t) / alpha * (nu +
+            t^2) / (nu - 1)`` with ``t`` the t quantile, ``f`` its density
+            and ``c = sqrt((nu - 2) / nu)`` (signs flipped for the upper
+            tail). ``m`` and ``s`` as in :meth:`value_at_risk`.
+        """
+        if alpha == 0.5:
+            raise MethodIncompatibility(
+                "expected_shortfall: alpha=0.5 names no tail.",
+                recovery_hint="Use a small alpha (lower tail) or a large one "
+                "(upper tail).",
+            )
+        m, s = self._horizon_moments(alpha, horizon, "expected_shortfall")
+        nu = float(self.nu) if self.dist == "t" and self.nu is not None else None
+        return _gn.tail_measures(m, s, alpha, nu)[1]
+
+    def normality_test(self) -> dict:
+        """Jarque-Bera test that the standardised residuals are normal.
+
+        Returns
+        -------
+        dict
+            ``statistic`` (``n / 6 * (S^2 + (K - 3)^2 / 4)`` with the
+            moment skewness ``S`` and kurtosis ``K`` of
+            :attr:`std_residuals`), ``pvalue`` (chi-squared, 2 degrees of
+            freedom), ``df``, ``skewness``, ``kurtosis`` and ``n``. The
+            same statistic as R's ``tseries::jarque.bera.test``.
+
+        Notes
+        -----
+        With ``dist='normal'`` a rejection says the normal likelihood is
+        misspecified (the estimates remain quasi-maximum likelihood; use
+        ``vce='robust'``) or that ``dist='t'`` may fit better. With
+        ``dist='t'`` the residuals are not expected to be normal, and the
+        test measures their departure from it rather than checking the
+        model.
+        """
+        z = np.asarray(self.std_residuals, float)
+        z = z[np.isfinite(z)]
+        if z.size < 3:
+            raise DataInsufficient(
+                "normality_test: fewer than three finite standardised residuals."
+            )
+        return _gn.jarque_bera(z)
 
     def summary(self) -> str:
         label = {"garch": "GARCH", "gjr": "GJR-GARCH", "egarch": "EGARCH"}
@@ -720,38 +827,6 @@ def _general_filter(
     return s2, eps, u, ll_t
 
 
-def _numeric_scores(fun: Any, theta: np.ndarray) -> np.ndarray:
-    """T x K per-observation scores by central differences of ``fun``
-    (theta -> T log-likelihood terms)."""
-    cols = []
-    for i in range(theta.size):
-        h = 1e-6 * max(abs(theta[i]), 1e-2)
-        e = np.zeros(theta.size)
-        e[i] = h
-        cols.append((fun(theta + e) - fun(theta - e)) / (2.0 * h))
-    return np.column_stack(cols)
-
-
-def _numeric_hessian(fun: Any, theta: np.ndarray) -> np.ndarray:
-    """Hessian of the scalar ``fun`` by central second differences."""
-    K = theta.size
-    h = np.array([1e-4 * max(abs(t), 1e-2) for t in theta])
-    H = np.empty((K, K))
-    for i in range(K):
-        for k in range(i, K):
-            ei = np.zeros(K)
-            ek = np.zeros(K)
-            ei[i] = h[i]
-            ek[k] = h[k]
-            H[i, k] = H[k, i] = (
-                fun(theta + ei + ek)
-                - fun(theta + ei - ek)
-                - fun(theta - ei + ek)
-                + fun(theta - ei - ek)
-            ) / (4.0 * h[i] * h[k])
-    return H
-
-
 def _series_argument(y: object, data: Optional[pd.DataFrame], who: str) -> np.ndarray:
     """``y`` as a float vector; a column of ``data`` when one is given, with
     the missing values at either end trimmed."""
@@ -788,6 +863,34 @@ def _series_argument(y: object, data: Optional[pd.DataFrame], who: str) -> np.nd
     return np.asarray(values[keep[0] : keep[-1] + 1], dtype=float)
 
 
+_MEAN_SPELLINGS = {
+    "constant": True,
+    "const": True,
+    "zero": False,
+    "none": False,
+    "noconstant": False,
+}
+
+
+def _mean_flag(mean: object, who: str) -> bool:
+    """``mean=`` as a bool: True / False (or 1 / 0), or one of the
+    spellings ``'constant'`` / ``'zero'`` (``'const'``, ``'none'``,
+    ``'noconstant'``)."""
+    if isinstance(mean, (bool, np.bool_)):
+        return bool(mean)
+    if isinstance(mean, (int, np.integer)) and int(mean) in (0, 1):
+        return bool(mean)
+    if isinstance(mean, str) and mean.strip().lower() in _MEAN_SPELLINGS:
+        return _MEAN_SPELLINGS[mean.strip().lower()]
+    raise MethodIncompatibility(
+        f"{who}: mean={mean!r} is not one of True, False, 'constant' or " "'zero'.",
+        recovery_hint="mean=True (or 'constant') estimates a constant mean, "
+        "mean=False (or 'zero') fixes it at zero; autoregressive terms go "
+        "in ar=.",
+        diagnostics={"allowed": [True, False] + sorted(_MEAN_SPELLINGS)},
+    )
+
+
 @records_call("garch")
 def garch(
     y: object,
@@ -819,8 +922,11 @@ def garch(
         Number of GARCH (lagged σ²) terms (Stata ``garch(p)``).
     q : int, default 1
         Number of ARCH (lagged ε²) terms (Stata ``arch(q)``).
-    mean : bool, default True
-        Estimate a constant mean μ; if False, μ = 0.
+    mean : bool or {'constant', 'zero'}, default True
+        Estimate a constant mean μ (``True`` or ``'constant'``); if
+        ``False`` (or ``'zero'``), μ = 0. ``'const'``, ``'none'`` and
+        ``'noconstant'`` are accepted too. Autoregressive terms go in
+        ``ar=``.
     presample : {'stata', 'rugarch'}, default 'stata'
         How the recursion is started; both use ``m = mean(ε²)`` at the
         current μ. ``'stata'``: pre-sample ε² and σ² equal ``m`` and every
@@ -886,16 +992,32 @@ def garch(
     several starting values (different splits of the persistence between
     the ARCH and GARCH terms and across the lags) besides the simplex of
     earlier releases, and keeps the best. The Gaussian constant-mean model
-    is then polished by Newton steps on the analytic score. ω > 0,
-    α, β >= 0 and Σα + Σβ < 1 are enforced by an infinite objective
-    outside the region. An estimate that ends on the boundary (a
-    coefficient at zero) raises a ``RuntimeWarning``: its standard error is
-    not meaningful and the lower-order model fits as well.
+    is then polished by Newton steps on the analytic score, the other
+    models by Newton steps on the numerical score. ω > 0, α, β >= 0 and
+    Σα + Σβ < 1 are enforced by an infinite objective outside the region.
+    An estimate that ends on the boundary (a coefficient at zero) raises a
+    ``RuntimeWarning``: its standard error is not meaningful and the
+    lower-order model fits as well.
+
+    Where the likelihood keeps rising beyond the stationarity boundary
+    (Stata's unconstrained ``arch`` then reports Σα + Σβ > 1), the estimate
+    is the maximum on the boundary Σα + Σβ = 1 (for ``'gjr'`` Σα + Σγ/2 +
+    Σβ = 1), an integrated GARCH, and a ``RuntimeWarning`` says so. Its
+    standard errors are those of the model with the constraint imposed,
+    the same as Stata's ``arch ..., constraints()`` with ``[ARCH]L.arch +
+    [ARCH]L.garch = 1``; ``diagnostics`` records the boundary and the
+    Lagrange multiplier. Releases through 1.47 stopped wherever the search
+    first touched the boundary, with standard errors near 1e-12.
 
     With ``ar > 0``, ``dist='t'`` or an asymmetric ``model`` the scores
     and the Hessian are numerical (central differences), so standard errors
     agree with Stata to about four or five significant digits rather than
-    to rounding.
+    to rounding. Every difference step is relative to the parameter's
+    natural scale (the standard deviation of ``y`` for ``mu``, its variance
+    for ``omega``), so the standard errors follow a rescaling of ``y``.
+    Releases through 1.47 used a fixed floor, which for daily returns
+    (``omega`` near 1e-6) made the step as large as ``omega`` and the
+    standard errors wrong.
 
     Asymmetric models start the recursion as Stata does: pre-sample squared
     shocks and variances at the mean squared residual, no pre-sample
@@ -978,6 +1100,7 @@ def garch(
     [@glosten1993relation],
     [@nelson1991conditional]
     """
+    mean = _mean_flag(mean, "garch")
     y = _series_argument(y, data, "garch")
     T = len(y)
     if p < 0 or q < 0 or (p == 0 and q == 0):
@@ -1098,7 +1221,9 @@ def garch(
     def _terms(theta: np.ndarray) -> np.ndarray:
         return np.asarray(_filter(theta)[3])
 
-    def _feasible(theta: np.ndarray) -> bool:
+    def _feasible(theta: np.ndarray, closed: bool = False) -> bool:
+        # closed=True admits the stationarity boundary itself
+        top = 1.0 + 1e-12 if closed else 1.0
         omega = theta[jv]
         a = theta[jv + 1 : jv + 1 + q]
         g = theta[jv + 1 + q : jv + 1 + q + n_g]
@@ -1112,9 +1237,9 @@ def garch(
             # variance after a positive shock (alpha) and after a negative
             # one (alpha + gamma) both non-negative
             ok = np.all(a >= 0) and np.all(a[:n_g] + g >= 0) and np.all(b >= 0)
-            return bool(omega > 0 and ok and a.sum() + 0.5 * g.sum() + b.sum() < 1.0)
+            return bool(omega > 0 and ok and a.sum() + 0.5 * g.sum() + b.sum() < top)
         return bool(
-            omega > 0 and np.all(a >= 0) and np.all(b >= 0) and a.sum() + b.sum() < 1.0
+            omega > 0 and np.all(a >= 0) and np.all(b >= 0) and a.sum() + b.sum() < top
         )
 
     def _fast_neg_ll(theta: np.ndarray) -> float:
@@ -1154,7 +1279,7 @@ def garch(
     def _start(a_tot: float, b_tot: float, shape: str) -> np.ndarray:
         a = _spread(a_tot, q, shape)
         b = _spread(b_tot, p, shape)
-        omega = var0 * max(1.0 - sum(a) - sum(b), 0.05)
+        omega = var0 * max(1.0 - sum(a) - sum(b), 0.005)
         head = ([y_mean] if mean else []) + [0.0] * n_psi + list(rho0)
         tail = [8.0] if dist == "t" else []
         if model == "egarch":
@@ -1187,7 +1312,10 @@ def garch(
     else:
         var_bounds = [omega_bound] + [(0.0, 0.9999)] * (q + p)
     bounds = wide * jv + var_bounds + ([(2.01, 1e4)] if dist == "t" else [])
-    grid = [(0.1, 0.8), (0.05, 0.9), (0.2, 0.6), (0.3, 0.3)]
+    # the last two lie in the basin of the high-persistence, small-ARCH
+    # maximum of daily returns, which the others can miss
+    grid = [(0.1, 0.8), (0.05, 0.9), (0.2, 0.6), (0.3, 0.3), (0.03, 0.96)]
+    grid += [(0.01, 0.985)]
     shapes = ["equal"] if max(p, q) <= 1 else ["equal", "first", "decay"]
     best_theta = _start(0.1, 0.8, "equal")
     best_fun = _fast_neg_ll(best_theta)
@@ -1204,6 +1332,23 @@ def garch(
             if np.isfinite(res.fun) and res.fun < best_fun - 1e-9:
                 best_fun, best_theta = float(res.fun), np.asarray(res.x, float)
 
+    # natural scale of each parameter: the steps of the numerical
+    # derivatives are relative to it, so they follow a rescaling of y
+    sd0 = float(np.sqrt(var0))
+    scale = np.ones(K)
+    if mean:
+        scale[0] = sd0
+    if n_psi:
+        scale[int(mean) : int(mean) + n_psi] = {0: 1.0 / sd0, 1: 1.0, 2: sd0}[code]
+    if model != "egarch":
+        scale[jv] = var0
+
+    def _raw_neg_ll(theta: np.ndarray) -> float:
+        # no feasibility penalty: a difference may step across the
+        # boundary, where the likelihood is still defined
+        ll_t = _terms(np.asarray(theta, float))
+        return float(-ll_t.sum()) if np.all(np.isfinite(ll_t)) else np.nan
+
     general = bool(n_ar or dist == "t" or model != "garch" or n_psi)
     scores: np.ndarray
     if not general:
@@ -1217,12 +1362,15 @@ def garch(
                 return 1e15
             return float(-ll_t.sum())
 
+        def raw_grad(theta: np.ndarray) -> np.ndarray:
+            _, _, _, sc = _garch_filter(theta, y, p, q, mean, presample, True)
+            return np.asarray(-sc.sum(axis=0))
+
         def neg_grad(theta: np.ndarray) -> np.ndarray:
             theta = np.asarray(theta, dtype=float)
             if not _feasible(theta):
                 return np.zeros_like(theta)
-            _, _, _, sc = _garch_filter(theta, y, p, q, mean, presample, True)
-            return np.asarray(-sc.sum(axis=0))
+            return raw_grad(theta)
 
         x0 = _start(0.1, 0.8, "equal")
         opt = minimize(
@@ -1243,14 +1391,14 @@ def garch(
 
         def _hess(th: np.ndarray) -> np.ndarray:
             # Hessian of the NEGATIVE log-likelihood by central differences
-            # of the analytic score.
+            # of the analytic score, steps relative to the natural scale
             k = th.size
+            hs = _gn.steps(th, scale, 1e-5)
             H = np.empty((k, k))
             for i in range(k):
-                h = 1e-5 * max(abs(th[i]), 1e-2)
                 e = np.zeros(k)
-                e[i] = h
-                H[:, i] = (neg_grad(th + e) - neg_grad(th - e)) / (2 * h)
+                e[i] = hs[i]
+                H[:, i] = (raw_grad(th + e) - raw_grad(th - e)) / (2 * hs[i])
             return (H + H.T) / 2.0
 
         # Newton polish: drives the analytic gradient to ~machine precision
@@ -1266,14 +1414,12 @@ def garch(
             if not _feasible(cand) or neg_ll(cand) > neg_ll(theta) + 1e-12:
                 break
             theta = cand
-        s2, eps, ll_t, scores = _garch_filter(theta, y, p, q, mean, presample, True)
-        u = eps
-        H = _hess(theta)
     else:
         theta = best_theta
 
         def _grad_norm(th: np.ndarray) -> float:
-            return float(np.max(np.abs(_numeric_scores(_terms, th).sum(axis=0))))
+            sc = _gn.numeric_scores(_terms, th, scale)
+            return float(np.max(np.abs(sc.sum(axis=0))))
 
         def _polish(th: np.ndarray) -> np.ndarray:
             for _ in range(3):
@@ -1291,7 +1437,9 @@ def garch(
                 )
                 if float(simplex.fun) < _fast_neg_ll(th):
                     th = np.asarray(simplex.x, float)
-            return th
+            # quasi-Newton and simplex stop short of the optimum (gradient
+            # about 1e-4 with Student t errors); Newton steps finish it
+            return _gn.newton_polish(_fast_neg_ll, _raw_neg_ll, _terms, th, scale)
 
         theta = _polish(theta)
         if n_psi:
@@ -1306,9 +1454,59 @@ def garch(
                 m_next = float(np.mean(_filter(theta)[1] ** 2))
                 if abs(m_next - m_now) <= 1e-11 * abs(m_now):
                     break
+
+    # -- the stationarity boundary. The search treats sum(alpha) + sum(beta)
+    # >= 1 as infeasible; where the likelihood keeps rising beyond it the
+    # search stalls wherever it first touches the wall. Maximise on the
+    # wall itself and keep that point when it is the better one and the
+    # likelihood rises across it.
+    J_bound: Optional[np.ndarray] = None
+    bound_info: Optional[dict] = None
+    pers_coef = np.zeros(K)
+    if model != "egarch":
+        pers_coef[jv + 1 : jv + 1 + q] = 1.0
+        pers_coef[jv + 1 + q : jv + 1 + q + n_g] = 0.5
+        pers_coef[jv + 1 + q + n_g : jv + n_var] = 1.0
+    near_wall = model != "egarch" and float(pers_coef @ theta) > 1.0 - 1e-3
+    if near_wall and not n_psi:
+        drop = jv + n_var - 1 if p else jv + q
+        theta_b, lam = _gn.search_boundary(
+            theta,
+            _raw_neg_ll,
+            _fast_neg_ll,
+            lambda th: _feasible(th, closed=True),
+            bounds,
+            drop,
+            pers_coef,
+            scale,
+            _terms,
+            _spread,
+            (jv, q, n_g, p),
+        )
+        if theta_b is not None:
+            if lam > 0.0:
+                theta = theta_b
+                J_bound = _gn.boundary_jacobian(K, drop, pers_coef)
+                bound_info = {
+                    "stationarity_boundary": True,
+                    "multiplier": float(lam),
+                    "se_basis": "constrained: persistence = 1 imposed "
+                    "(Stata arch with constraints())",
+                }
+            elif _fast_neg_ll(theta_b) < _fast_neg_ll(theta):
+                theta = theta_b
+    if general or J_bound is not None:
         s2, eps, u, ll_t = _filter(theta)
-        scores = _numeric_scores(_terms, theta)
-        H = _numeric_hessian(_fast_neg_ll, theta)
+        scores = _gn.numeric_scores(_terms, theta, scale)
+        H = _gn.numeric_hessian(_raw_neg_ll, theta, scale)
+    else:
+        s2, eps, ll_t, scores = _garch_filter(theta, y, p, q, mean, presample, True)
+        u = eps
+        H = _hess(theta)
+    if J_bound is not None:
+        # the information of the free parameters on the boundary
+        scores = scores @ J_bound
+        H = J_bound.T @ H @ J_bound
 
     mu = float(theta[0]) if mean else 0.0
     psi_all = np.asarray(theta[int(mean) : int(mean) + n_psi], float)
@@ -1355,27 +1553,66 @@ def garch(
             RuntimeWarning,
             stacklevel=2,
         )
-    try:
-        H_inv = np.linalg.inv(H)
-        if vce == "oim":
-            V = H_inv
-        elif vce == "opg":
-            V = np.linalg.inv(scores.T @ scores)
-        else:
-            V = H_inv @ (scores.T @ scores) @ H_inv
-        se_vec = np.sqrt(np.clip(np.diag(V), 0.0, None))
-        V_hat: Optional[np.ndarray] = (V + V.T) / 2.0
-    except np.linalg.LinAlgError:
-        V_hat = None
+    persistence_hat = float(pers_coef @ theta)
+    if J_bound is not None:
         import warnings
 
         warnings.warn(
-            "garch: singular information matrix at the optimum; standard "
-            "errors set to NaN.",
+            "garch: the likelihood keeps rising beyond the stationarity "
+            "boundary; the estimate is its maximum subject to "
+            + ("alpha + gamma/2 + beta" if model == "gjr" else "alpha + beta")
+            + " = 1 (an integrated GARCH). The standard errors are those of "
+            "the model with that constraint imposed (as Stata's arch with "
+            "constraints()); none covers the direction across the boundary. "
+            "Stata's unconstrained arch goes beyond it.",
             RuntimeWarning,
             stacklevel=2,
         )
-        se_vec = np.full(len(theta), np.nan)
+    elif model != "egarch" and persistence_hat > 1.0 - 1e-6:
+        import warnings
+
+        warnings.warn(
+            f"garch: the persistence is {persistence_hat:.8f}, at the "
+            "stationarity boundary; the standard errors of the variance "
+            "coefficients are set to NaN.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        bound_info = {
+            "stationarity_boundary": True,
+            "se_basis": "variance-coefficient standard errors not defined "
+            "at the boundary",
+        }
+    V_hat: Optional[np.ndarray] = None
+    se_vec = np.full(len(theta), np.nan)
+    singular = not (np.all(np.isfinite(H)) and np.all(np.isfinite(scores)))
+    if not singular:
+        try:
+            H_inv = np.linalg.inv(H)
+            if vce == "oim":
+                V = H_inv
+            elif vce == "opg":
+                V = np.linalg.inv(scores.T @ scores)
+            else:
+                V = H_inv @ (scores.T @ scores) @ H_inv
+            if J_bound is not None:
+                V = J_bound @ V @ J_bound.T
+            se_vec = np.sqrt(np.clip(np.diag(V), 0.0, None))
+            V_hat = (V + V.T) / 2.0
+        except np.linalg.LinAlgError:
+            singular = True
+    if singular:
+        import warnings
+
+        warnings.warn(
+            "garch: the information matrix at the optimum is singular or "
+            "could not be evaluated; standard errors set to NaN.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    elif bound_info is not None and J_bound is None:
+        se_vec[pers_coef != 0] = np.nan
+        V_hat = None
 
     ll = float(ll_t.sum())
     k_params = len(theta)
@@ -1416,6 +1653,9 @@ def garch(
         _result.vcov = pd.DataFrame(V_hat, index=param_names, columns=param_names)
     _result.disturbances = np.asarray(u, float)
     _result.gradient_norm = float(np.max(np.abs(scores.sum(axis=0))))
+    if bound_info is not None:
+        bound_info["persistence"] = persistence_hat
+        _result.diagnostics = bound_info
     try:
         from ..output._lineage import attach_provenance as _attach_prov
 
@@ -1456,6 +1696,7 @@ def garch_loglik(
     ``params`` is ordered as :attr:`GARCHResult.param_names`. Used to check
     that a reference optimum and ours sit on the same objective.
     """
+    mean = _mean_flag(mean, "garch_loglik")
     y = np.asarray(y, dtype=float).ravel()
     th = np.asarray(params, dtype=float)
     _, _, ll_t, _ = _garch_filter(th, y, p, q, mean, presample)

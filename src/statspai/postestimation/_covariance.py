@@ -12,6 +12,24 @@ the result objects store in different places:
   ``df`` degrees of freedom, or z / chi-squared.
 
 Both are resolved here once.
+
+Where the covariance is looked for, in this order (the first matrix that is
+``(k, k)`` for the ``k`` entries of ``result.params`` -- aligned by label
+when it is a DataFrame -- finite, and whose diagonal reproduces
+``result.std_errors`` is used):
+
+1. ``result.data_info[key]`` for ``key`` in ``var_cov``, ``vcov``,
+   ``cov_params``, ``cov``, ``var_cov_full``;
+2. ``result.model_info[key]``, the same keys;
+3. ``result._results.var_cov`` (wrapped fits);
+4. ``result._lm_result.cov`` (``sp.panel``'s linearmodels fit);
+5. ``result.vcov``: a matrix attribute, or a method called with no
+   argument (``MixedResult.vcov()``, ``ZIResult.vcov()``).
+
+An estimator that wants ``sp.test`` / ``sp.lincom`` / ``sp.nlcom`` /
+``sp.margins`` to work stores the matrix behind its reported standard
+errors under ``data_info['var_cov']`` (or ``model_info['var_cov']``) with
+the rows in the order of ``params``, or exposes ``vcov()``.
 """
 
 from __future__ import annotations
@@ -31,7 +49,19 @@ __all__ = [
     "require_covariance",
 ]
 
-_COVARIANCE_KEYS = ("var_cov", "vcov", "cov_params", "cov")
+_COVARIANCE_KEYS = ("var_cov", "vcov", "cov_params", "cov", "var_cov_full")
+#: what a ``vcov()`` method may raise when it has no matrix to give
+_VCOV_METHOD_ERRORS = (
+    MethodIncompatibility,
+    AttributeError,
+    KeyError,
+    NotImplementedError,
+    TypeError,
+    ValueError,
+    np.linalg.LinAlgError,
+)
+#: results whose ``vcov()`` method is being called (re-entrancy guard)
+_IN_VCOV_METHOD: set = set()
 
 
 class AttrArray:
@@ -140,7 +170,8 @@ def coefficient_covariance(result: Any) -> tuple[Optional[np.ndarray], np.ndarra
     """Return ``(V, se)`` for ``result.params``.
 
     ``V`` is the full covariance matrix when the result carries one **and**
-    its diagonal reproduces the reported standard errors (relative 1e-6).
+    its diagonal reproduces the reported standard errors (relative 1e-6);
+    the places searched, in order, are listed in the module docstring.
     Several estimators replace ``std_errors`` after the fit -- CR2 / wild
     bootstrap / Conley paths -- without touching the stored matrix; that
     stale matrix describes different standard errors than the ones printed,
@@ -165,7 +196,22 @@ def coefficient_covariance(result: Any) -> tuple[Optional[np.ndarray], np.ndarra
     linearmodels_fit = getattr(result, "_lm_result", None)
     if linearmodels_fit is not None:
         candidates.append(getattr(linearmodels_fit, "cov", None))
-    candidates.append(getattr(result, "vcov", None))
+    vcov_attr = getattr(result, "vcov", None)
+    if callable(vcov_attr):
+        # EconometricResults.vcov() itself asks this function: a method is
+        # called only from outside such a call for the same result
+        key = id(result)
+        if key in _IN_VCOV_METHOD:
+            vcov_attr = None
+        else:
+            _IN_VCOV_METHOD.add(key)
+            try:
+                vcov_attr = vcov_attr()
+            except _VCOV_METHOD_ERRORS:
+                vcov_attr = None
+            finally:
+                _IN_VCOV_METHOD.discard(key)
+    candidates.append(vcov_attr)
 
     for cand in candidates:
         if cand is None or callable(cand):

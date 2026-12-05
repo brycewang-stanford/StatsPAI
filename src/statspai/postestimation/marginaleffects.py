@@ -10,8 +10,9 @@ conventions, so a user or agent arriving from R gets the numbers they expect:
   uses the **normal** distribution unless ``df=`` says otherwise --
   marginaleffects' defaults. ``sp.margins`` follows Stata instead (the fit's
   weights, t after ``regress``); the two agree when neither applies;
-* a numeric variable whose values are all 0 / 1 is contrasted 1 - 0, other
-  numeric variables by +1, and a factor's levels against its first level.
+* a numeric variable whose values are all 0 / 1 (in the estimation data) is
+  contrasted 1 - 0, other numeric variables by +1, and a factor's levels
+  against its first level.
 
 Everything is built on the machinery ``sp.margins`` uses (``_design.py``:
 the design matrix rebuilt from the fitted formula, so interactions and
@@ -26,14 +27,16 @@ R ``marginaleffects`` (GPL-3) is used as a black-box reference only.
 
 from __future__ import annotations
 
+import numbers
 import re
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+import warnings
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-from ..exceptions import MethodIncompatibility
+from ..exceptions import MethodIncompatibility, StatsPAIWarning
 from ._covariance import AttrArray, coefficient_scale, inference_df, require_covariance
 from ._design import design_for, known_factor_levels, reject_unseen_levels
 from ._hypotheses_core import (
@@ -641,17 +644,46 @@ _COMPARISONS = (
     "ratioavg",
     "lnratioavg",
     "differenceavg",
+    "lnor",
+    "lnoravg",
 )
 
 
+def _is_number(value: Any) -> bool:
+    """A real scalar (NumPy scalars included), not a bool."""
+    return isinstance(value, numbers.Real) and not isinstance(value, (bool, np.bool_))
+
+
 def _variable_kind(model: _Model, var: str) -> str:
+    """How ``var`` is contrasted: ``'factor'``, ``'binary'`` or ``'numeric'``.
+
+    The kind is read from the data the model was fitted on, as
+    marginaleffects reads it from the model frame: a 0/1 treatment
+    evaluated on the treated rows only (``newdata`` with one level) is
+    still contrasted 1 - 0, not by +1.
+    """
     if model.design.is_factor(var):
         return "factor"
-    col = model.frame[var]
+    source = model._source
+    from_fit = source is not None and var in source.columns
+    col = cast(Any, source)[var] if from_fit else model.frame[var]
     if not pd.api.types.is_numeric_dtype(col) or pd.api.types.is_bool_dtype(col):
         return "factor"
     values = set(pd.unique(col.dropna()))
-    return "binary" if values <= {0, 1} and len(values) == 2 else "numeric"
+    if values <= {0, 1} and len(values) == 2:
+        return "binary"
+    if not from_fit and len(values) == 1 and values <= {0, 1}:
+        warnings.warn(
+            StatsPAIWarning(
+                f"{model.fn}: {var!r} takes the single value {values.pop()} "
+                "in newdata and the estimation data is no longer reachable, "
+                "so it is contrasted as a numeric variable (+1), not 1 - 0.",
+                recovery_hint=f"Pass variables={{{var!r}: (0, 1)}} for the "
+                "contrast of a binary variable.",
+            ),
+            stacklevel=4,
+        )
+    return "numeric"
 
 
 def _counterfactuals(
@@ -679,7 +711,7 @@ def _counterfactuals(
         return [("1 - 0", lo, hi)]
     x = fr[var].astype(float)
     lo, hi = fr.copy(), fr.copy()
-    if spec is None or (isinstance(spec, (int, float)) and not isinstance(spec, bool)):
+    if spec is None or _is_number(spec):
         step = 1.0 if spec is None else float(spec)
         hi[var] = x + step
         return [(f"+{step:g}", lo, hi)]
@@ -697,7 +729,7 @@ def _counterfactuals(
     if (
         isinstance(spec, (list, tuple))
         and len(spec) == 2
-        and all(isinstance(v, (int, float)) for v in spec)
+        and all(_is_number(v) for v in spec)
     ):
         lo[var], hi[var] = float(spec[0]), float(spec[1])
         return [(f"{spec[1]:g} - {spec[0]:g}", lo, hi)]
@@ -713,6 +745,10 @@ def _label(label: str, comparison: str) -> str:
     if comparison in ("difference", "differenceavg"):
         return label
     pair = re.fullmatch(r"(.+) - (.+)", label) if not label.startswith("(") else None
+    if comparison in ("lnor", "lnoravg"):
+        if pair is None:
+            return label
+        return "ln(odds({}) / odds({}))".format(*pair.groups())
     if pair is None:  # "+1", centred and fixed-value numeric changes
         return f"mean({label})" if comparison.endswith("avg") else label
     hi, lo = pair.groups()
@@ -735,7 +771,25 @@ def _contrast(
         return m1 / m0, (j1 * m0[:, None] - j0 * m1[:, None]) / (m0**2)[:, None]
     if comparison == "lnratio":
         return np.log(m1 / m0), j1 / m1[:, None] - j0 / m0[:, None]
+    if comparison == "lnor":
+        return _log_odds_ratio(m0, j0, m1, j1)
     raise AssertionError(comparison)  # pragma: no cover - handled by caller
+
+
+def _log_odds_ratio(
+    m0: np.ndarray, j0: np.ndarray, m1: np.ndarray, j1: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray]:
+    """``logit(m1) - logit(m0)`` and its Jacobian (probabilities in (0, 1))."""
+    if np.any((m0 <= 0) | (m0 >= 1) | (m1 <= 0) | (m1 >= 1)):
+        raise MethodIncompatibility(
+            "comparison='lnor' / 'lnoravg' needs predictions strictly between "
+            "0 and 1 (probabilities); some are not.",
+            recovery_hint="Use it after a binary-outcome model on the "
+            "response scale, or use comparison='lnratio'.",
+        )
+    est = np.log(m1 / (1 - m1)) - np.log(m0 / (1 - m0))
+    jac = j1 / (m1 * (1 - m1))[:, None] - j0 / (m0 * (1 - m0))[:, None]
+    return est, jac
 
 
 def _comparisons(
@@ -769,16 +823,18 @@ def _comparisons(
     if average or by:
         # Averaged ratios are ratios of average predictions, as in
         # marginaleffects (the mean of unit ratios is rarely the target).
-        comparison = {"ratio": "ratioavg", "lnratio": "lnratioavg"}.get(
-            comparison, comparison
-        )
+        comparison = {
+            "ratio": "ratioavg",
+            "lnratio": "lnratioavg",
+            "lnor": "lnoravg",
+        }.get(comparison, comparison)
     pieces: List[Tuple[np.ndarray, np.ndarray, pd.DataFrame]] = []
     for var, spec in specs.items():
         for label, lo, hi in _counterfactuals(model, var, spec):
             meta = model.frame.copy()
             meta.insert(0, "contrast", _label(label, comparison))
             meta.insert(0, "term", var)
-            if comparison in ("ratioavg", "lnratioavg"):
+            if comparison in ("ratioavg", "lnratioavg", "lnoravg"):
                 m0, j0 = model.predict(lo, type)
                 m1, j1 = model.predict(hi, type)
                 a0, ja0, gm = _average(m0, j0, meta, by, w, ["term", "contrast"], fe)
@@ -786,6 +842,8 @@ def _comparisons(
                 if comparison == "ratioavg":
                     e = a1 / a0
                     j = (ja1 * a0[:, None] - ja0 * a1[:, None]) / (a0**2)[:, None]
+                elif comparison == "lnoravg":
+                    e, j = _log_odds_ratio(a0, ja0, a1, ja1)
                 else:
                     e = np.log(a1 / a0)
                     j = ja1 / a1[:, None] - ja0 / a0[:, None]
@@ -861,10 +919,15 @@ def comparisons(
     by : str or list of str, optional
         Average within groups.
     comparison : str, default 'difference'
-        'difference', 'ratio', 'lnratio' (per row); 'ratioavg',
-        'lnratioavg' (ratio of the average predictions). When the contrasts
-        are averaged (``avg_comparisons`` or ``by=``), 'ratio' and 'lnratio'
-        mean 'ratioavg' and 'lnratioavg', as in marginaleffects.
+        'difference', 'ratio', 'lnratio', 'lnor' (per row; ``'lnor'`` is
+        the log odds ratio ``logit(hi) - logit(lo)`` of predicted
+        probabilities); 'ratioavg', 'lnratioavg', 'lnoravg' (computed from
+        the average predictions: ``'lnoravg'`` is the log of the marginal
+        odds ratio, R's ``comparison = "lnoravg"``, exponentiate the
+        estimate and interval for the odds ratio). When the contrasts are
+        averaged (``avg_comparisons`` or ``by=``), 'ratio', 'lnratio' and
+        'lnor' mean 'ratioavg', 'lnratioavg' and 'lnoravg', as in
+        marginaleffects.
     type, wts, df, conf_level, vcov
         As in :func:`predictions`.
 

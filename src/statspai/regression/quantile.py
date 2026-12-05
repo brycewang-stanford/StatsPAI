@@ -28,6 +28,7 @@ from scipy import stats
 from scipy.optimize import linprog
 
 from .._aliases import accepts_formula_first
+from .._frame_input import accepts_frames
 from .._input_validation import (
     MissingPolicy,
     check_columns,
@@ -104,6 +105,69 @@ class QuantileRegressionResult(StoredFitMixin, CausalResult):
         crit = stats.t.ppf(1 - a / 2, self.model_info["df_inference"])
         b, se = self.params, self.std_errors
         return pd.DataFrame({0: b - crit * se, 1: b + crit * se})
+
+    @accepts_frames
+    def predict(
+        self,
+        data: Optional[pd.DataFrame] = None,
+        what: str = "mean",
+        *,
+        newdata: Optional[pd.DataFrame] = None,
+    ) -> np.ndarray:
+        """Fitted conditional quantile ``x'b`` (Stata ``predict, xb``).
+
+        Parameters
+        ----------
+        data : pd.DataFrame, optional
+            New data holding the variables of the model; the design
+            (``C(g)``, ``I(x**2)``, interactions) is rebuilt from them.
+            None gives the estimation sample's fitted values.
+        what : {'mean', 'link'}, default 'mean'
+            Both are the linear index ``x'b``: the quantile model has no
+            link function. Accepted for symmetry with ``sp.regress``.
+        newdata : pd.DataFrame, optional
+            Alias of ``data`` (the R spelling); give one of the two.
+
+        Returns
+        -------
+        np.ndarray
+            One prediction per row of the new data.
+        """
+        if what not in ("mean", "link"):
+            raise MethodIncompatibility(
+                f"qreg predict(): what={what!r} is not available; use 'mean' "
+                "or 'link' (both the fitted quantile x'b).",
+                recovery_hint="A quantile fit has no prediction interval here.",
+                diagnostics={"what": repr(what)},
+            )
+        if newdata is not None:
+            if data is not None:
+                raise MethodIncompatibility(
+                    "qreg predict(): pass the new data once, as data= or " "newdata=.",
+                    recovery_hint="Drop one of data= / newdata=.",
+                )
+            data = newdata
+        if data is None:
+            fitted = self.fitted_values()
+            if fitted is None:
+                raise MethodIncompatibility(
+                    "qreg predict(): this fit stores no fitted values.",
+                    recovery_hint="Pass the estimation data as data=.",
+                )
+            return np.asarray(fitted, dtype=float)
+        if not isinstance(data, pd.DataFrame):
+            raise MethodIncompatibility(
+                "qreg predict(): data must be a DataFrame holding the "
+                f"variables of the model, got {type(data).__name__}.",
+                recovery_hint="Pass a DataFrame with the model's variables.",
+            )
+        from ..postestimation._design import design_for
+
+        params = self.params
+        # the result itself: its call record reaches the fitted frame, so
+        # factor codings memorised at fit time are reused on new rows
+        X = np.asarray(design_for(self, data).build(data), dtype=float)
+        return _as_float_array(X @ params.to_numpy(dtype=float))
 
 
 @records_call("qreg")

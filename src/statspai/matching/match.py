@@ -65,6 +65,7 @@ from ._matched_frame import (
 )
 from ._neighbor_order import match_distances
 from ._stata_lpoly import psmatch2_llr_smoothed_outcome
+from ._subclass import COL_SUBCLASS, matched_set_ids
 
 # ======================================================================
 # Legacy method aliases → (distance, method) pairs
@@ -274,6 +275,7 @@ def match(
     sampling_weights: Optional[str] = None,
     k2k: bool = False,
     design: Any = None,
+    ratio_order: str = "unit",
 ) -> CausalResult:
     """
     Estimate treatment effect using matching.
@@ -653,6 +655,25 @@ def match(
         MatchIt's given the same cells
         (``tests/reference_parity/test_cem_k2k_parity.py``). Balance on
         the coarsened distribution is measured by :func:`sp.l1_imbalance`.
+    ratio_order : {'unit', 'rounds'}, default 'unit'
+        Nearest-neighbour matching without replacement with
+        ``n_matches=k > 1`` only: how the ``k`` controls are handed out.
+        ``'unit'`` visits the treated units once, in the ``m_order``
+        order, and each takes its ``k`` nearest unused controls at its
+        turn. ``'rounds'`` is R ``MatchIt``'s ``ratio = k``: ``k`` passes
+        over the treated units in the ``m_order`` order, each taking one
+        control per pass, so a unit's second control is chosen only after
+        every unit has had its first; a treated unit left unmatched in the
+        first pass is dropped, one that finds no control in a later pass
+        keeps the ones it has. The two agree for ``k = 1``. They differ
+        when controls are contested, most of all when there are fewer than
+        ``k`` per treated unit. Not available with the dynamic orders
+        ``m_order='closest'`` / ``'farthest'``. Equal distances are broken
+        by data order in both; MatchIt's tie order is an artefact of its
+        sorted scan, so the matched sets equal MatchIt's only when the
+        distances have no ties.
+
+        .. versionadded:: 1.48.0
 
     Returns
     -------
@@ -769,6 +790,9 @@ def match(
         n_bins=n_bins,
         alpha=alpha,
     )
+    if ratio_order != "unit":
+        # only when set, so the provenance record of a default call is as before
+        spec["ratio_order"] = ratio_order
     if k2k:
         if str(method).lower() != "cem":
             raise MethodIncompatibility(
@@ -1156,6 +1180,7 @@ class MatchEstimator:
         n_strata: int = 5,
         n_bins: Optional[Union[int, Sequence[int], Mapping[str, Any]]] = None,
         alpha: float = 0.05,
+        ratio_order: str = "unit",
     ):
         context = "match"
         if not isinstance(data, pd.DataFrame):
@@ -1219,6 +1244,32 @@ class MatchEstimator:
         if self.m_order not in _VALID_M_ORDER:
             raise ValueError(
                 f"match: m_order must be one of {_VALID_M_ORDER}, got " f"{m_order!r}"
+            )
+        self.ratio_order = str(ratio_order).lower()
+        if self.ratio_order not in ("unit", "rounds"):
+            raise MethodIncompatibility(
+                f"{context}: ratio_order must be 'unit' or 'rounds', got "
+                f"{ratio_order!r}",
+                diagnostics={"ratio_order": ratio_order},
+            )
+        if self.ratio_order == "rounds" and self.replace:
+            raise MethodIncompatibility(
+                f"{context}: ratio_order='rounds' applies to matching without "
+                "replacement; with replacement every treated unit takes its "
+                "nearest controls independently of the others.",
+                recovery_hint="Pass replace=False, or drop ratio_order=.",
+            )
+        if self.ratio_order == "rounds" and self.m_order in ("closest", "farthest"):
+            raise MethodIncompatibility(
+                f"{context}: ratio_order='rounds' needs a static m_order; "
+                f"m_order={self.m_order!r} re-orders the treated units after "
+                "every match.",
+                recovery_hint=(
+                    "Use m_order='largest' (MatchIt's default for a "
+                    "propensity score), 'smallest', 'data' or "
+                    "'smallest_min_dist'."
+                ),
+                diagnostics={"m_order": self.m_order},
             )
         self.mahalanobis_cov = str(mahalanobis_cov).lower()
         if self.mahalanobis_cov not in ("pooled", "total"):
@@ -1773,12 +1824,17 @@ class MatchEstimator:
                 neighbors=emit_neighbors,
                 distances=a.get("distances"),
             )
+            with_subclass = emit_neighbors and not self.replace
+            if with_subclass:
+                frame[COL_SUBCLASS] = matched_set_ids(
+                    len(frame), a["idx_t"], a["idx_c"], a["matches"]
+                )
             matched_data = attach_matched_frame(self.data, frame)
             model_info["matched_columns"] = matched_columns(
                 neighbor_columns_in(frame) if emit_neighbors else self.n_matches,
                 with_outcome=True,
                 neighbors=emit_neighbors,
-            )
+            ) + ([COL_SUBCLASS] if with_subclass else [])
             model_info["matched_frame_estimand"] = "ATT"
             model_info["matched_frame_weight_kind"] = "att_frequency"
             # n_on_support = all on-support obs; n_treated_on_support = the
@@ -2638,6 +2694,7 @@ class MatchEstimator:
                         ties=self.ties,
                         tie_tolerance=self.tie_tolerance,
                         m_order=self.m_order,
+                        ratio_order=self.ratio_order,
                         mahalanobis_cov=self.mahalanobis_cov,
                         exact=self.exact_vars or None,
                         covariate_calipers=self.covariate_calipers or None,
@@ -3984,6 +4041,29 @@ class MatchEstimator:
                 weights[i] = np.ones(k, dtype=float) / k
                 used[idx] = True
 
+            if static_order is not None and self.ratio_order == "rounds":
+                # MatchIt's ratio: k passes, one control per treated unit
+                # per pass; a unit unmatched in the first pass is dropped.
+                got: List[List[int]] = [[] for _ in range(n_target)]
+                for r in range(self.n_matches):
+                    for i in static_order:
+                        i = int(i)
+                        if r > 0 and not got[i]:
+                            continue
+                        d = dist[i].copy()
+                        if caliper is not None:
+                            d[d > caliper] = np.inf
+                        d[used] = np.inf
+                        idx = _nearest_indices(d, 1)
+                        if idx.size:
+                            got[i].append(int(idx[0]))
+                            used[idx] = True
+                for i, g in enumerate(got):
+                    matches[i] = np.asarray(g, dtype=int)
+                    weights[i] = np.ones(len(g), dtype=float) / max(len(g), 1)
+                    if not g:
+                        weights[i] = np.array([], dtype=float)
+                return matches, weights
             if static_order is not None:
                 for i in static_order:
                     _assign(int(i))
@@ -4095,7 +4175,10 @@ class MatchEstimator:
 
         matches: List[np.ndarray] = [np.array([], dtype=int) for _ in range(n_target)]
         weights: List[np.ndarray] = [np.array([], dtype=float) for _ in range(n_target)]
-        for i in proc.tolist():
+
+        def _take(i: int, kk: int) -> List[int]:
+            """The ``kk`` nearest unused pool columns of target ``i``,
+            marked used."""
             p = tgt[i]
             cand: List[Tuple[float, float, int, int]] = []
             for step in (1, -1):
@@ -4108,22 +4191,44 @@ class MatchEstimator:
                     d = sqrt(gap * gap)
                     if cal is not None and d > cal:
                         break
-                    if taken >= k_max and d > d_last:
+                    if taken >= kk and d > d_last:
                         break
                     cand.append((d, rank[j], col[j], j))
                     taken += 1
-                    if taken <= k_max:
+                    if taken <= kk:
                         d_last = d
                     j = _next(j + 1) if step == 1 else _prev(j - 1)
             if not cand:
-                continue
+                return []
             cand.sort()
-            chosen = cand[:k_max]
+            chosen = cand[:kk]
             for _, _, _, j in chosen:
                 nxt[j] = j + 1
                 prv[j + 1] = j
-            matches[i] = np.array([c[2] for c in chosen], dtype=int)
-            weights[i] = np.ones(len(chosen), dtype=float) / len(chosen)
+            return [c[2] for c in chosen]
+
+        if self.ratio_order == "rounds":
+            # MatchIt's ratio: k passes, one control per treated unit per
+            # pass; a unit unmatched in the first pass is dropped.
+            got: List[List[int]] = [[] for _ in range(n_target)]
+            order_list = proc.tolist()
+            for r in range(k_max):
+                for i in order_list:
+                    if r > 0 and not got[i]:
+                        continue
+                    got[i].extend(_take(i, 1))
+            for i, g in enumerate(got):
+                if g:
+                    matches[i] = np.array(g, dtype=int)
+                    weights[i] = np.ones(len(g), dtype=float) / len(g)
+            return matches, weights
+
+        for i in proc.tolist():
+            chosen_cols = _take(i, k_max)
+            if not chosen_cols:
+                continue
+            matches[i] = np.array(chosen_cols, dtype=int)
+            weights[i] = np.ones(len(chosen_cols), dtype=float) / len(chosen_cols)
         return matches, weights
 
     def _nn_match_row(

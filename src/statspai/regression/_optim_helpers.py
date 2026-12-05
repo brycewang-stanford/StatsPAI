@@ -100,6 +100,38 @@ def robust_convergence(opt_result: Any, grad_tol: float = 1e-3) -> Tuple[bool, f
     return converged, grad_norm
 
 
+def newton_convergence(
+    scores: np.ndarray, H: np.ndarray, tol: float = 1e-5
+) -> Tuple[bool, float]:
+    """Convergence at a Newton-polished maximum, judged as Stata judges it.
+
+    ``scores`` are the ``(n, k)`` per-observation scores and ``H`` the
+    Hessian of the log-likelihood at the point. The point is a maximum when
+    ``H`` is negative definite and the scaled gradient ``g' (-H)^{-1} g`` is
+    below ``tol`` (Stata ``ml``'s ``nrtolerance(1e-5)``). A quasi-Newton
+    optimiser's own flag is about where *it* stopped; the estimates that
+    are reported are those after the polish, so this is the flag to report.
+
+    Returns
+    -------
+    (converged, scaled_gradient)
+        ``scaled_gradient`` is ``inf`` when ``H`` is not negative definite.
+    """
+    g = np.asarray(scores, dtype=float).sum(axis=0)
+    Hm = np.asarray(H, dtype=float)
+    if not np.all(np.isfinite(Hm)) or not np.all(np.isfinite(g)):
+        return False, float("inf")
+    sym = 0.5 * (Hm + Hm.T)
+    try:
+        top = float(np.max(np.linalg.eigvalsh(sym)))
+        if not top < 0.0:
+            return False, float("inf")
+        scaled = float(-g @ np.linalg.solve(sym, g))
+    except np.linalg.LinAlgError:
+        return False, float("inf")
+    return bool(np.isfinite(scaled) and scaled < tol), scaled
+
+
 def numerical_hessian(
     func: Callable[[np.ndarray], float],
     x: np.ndarray,

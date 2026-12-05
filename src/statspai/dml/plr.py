@@ -293,4 +293,8 @@ class DoubleMLPLR(_DoubleMLBase):
             "y_resid": y_resid,
             "d_resid": d_resid,
         }
+        # Out-of-fold record for store_oof=True (_residual_retention.py).
+        self._last_rep_oof = {"y_resid": y_resid, "d_resid": d_resid}
+        if self.score == "IV-type":
+            self._last_rep_oof["g_hat"] = g_hat
         return theta, se

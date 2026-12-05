@@ -14,7 +14,9 @@ probability. It is written in the sequentially conditioned form of
 Geweke, Hajivassiliou and Keane and then *integrated by Gauss-Legendre
 quadrature* when there are at most four alternatives, so the likelihood is
 a smooth deterministic function with no simulation noise and no seed. With
-more alternatives the same recursion is averaged over Halton points.
+more alternatives the same recursion is averaged over Halton points, except
+under independent errors, where the probability is a one-dimensional
+integral evaluated by Gauss-Hermite quadrature (as Stata ``mprobit``).
 
 References
 ----------
@@ -113,6 +115,33 @@ def _orthant(
     return np.asarray(prob @ weights)
 
 
+def _independent_probability(
+    V: np.ndarray, sd: np.ndarray, j: int, nodes: Tuple[np.ndarray, np.ndarray]
+) -> np.ndarray:
+    """``P(alternative j)`` with independent errors, by 1-D quadrature.
+
+    With ``e_k ~ N(0, sd_k^2)`` independent, ``j`` is chosen when
+    ``V_j + e_j > V_k + e_k`` for every ``k``; conditioning on
+    ``e_j = sd_j z`` gives
+    ``P_j = int phi(z) prod_{k != j} Phi((V_j - V_k + sd_j z) / sd_k) dz``,
+    a one-dimensional integral whatever the number of alternatives. It is
+    evaluated by Gauss-Hermite quadrature (``nodes`` for the standard
+    normal weight), the product in logs so far tails do not underflow.
+    """
+    z, w = nodes
+    rest = [k for k in range(V.shape[1]) if k != j]
+    arg = (
+        V[:, [j]][:, :, None] - V[:, rest][:, :, None] + sd[j] * z[None, None, :]
+    ) / sd[rest][None, :, None]
+    return np.asarray(np.exp(special.log_ndtr(arg).sum(axis=1)) @ w)
+
+
+def _hermite_nodes(m: int) -> Tuple[np.ndarray, np.ndarray]:
+    """Gauss-Hermite rule for ``E f(Z)``, ``Z ~ N(0, 1)``, ``m`` points."""
+    z, w = np.polynomial.hermite_e.hermegauss(m)
+    return z, w / np.sqrt(2.0 * np.pi)
+
+
 def mprobit(
     data: pd.DataFrame,
     y: str,
@@ -165,7 +194,10 @@ def mprobit(
     n_points : int, optional
         Quadrature points per dimension (default 32 with three
         alternatives, 20 with four), or the number of Halton points with
-        five alternatives or more (default 500).
+        five alternatives or more (default 500). With five alternatives or
+        more and independent errors the probability is a one-dimensional
+        integral and ``n_points`` is the number of Gauss-Hermite points
+        (default 64); no simulation is involved.
     alpha : float, default 0.05
 
     Returns
@@ -337,6 +369,17 @@ def mprobit(
     # a coarse rule carries the search; the fine one finishes it
     coarse = _nodes(d - 1, {0: None, 1: 16, 2: 12}.get(d - 1, 100))
     rule: Dict[str, Tuple[np.ndarray, np.ndarray]] = {"now": coarse}
+    # With five or more alternatives the GHK recursion needs Halton points
+    # (simulation error, ~0.6 in the log likelihood of a 5-alternative
+    # model). Independent errors need only a 1-D integral: exact quadrature
+    # (Stata mprobit). Three or four alternatives keep the GHK rule, which
+    # is already deterministic there.
+    hermite_fine = _hermite_nodes(int(n_points) if n_points else 64)
+    hermite_coarse = _hermite_nodes(24)
+    one_dim = {"on": False}
+
+    def use_one_dim(kind: Tuple[str, str]) -> None:
+        one_dim["on"] = kind[0] == "independent" and d - 1 > 2
 
     # d V / d beta, cases by alternatives by coefficients
     design = np.zeros((n, J, k_beta))
@@ -376,6 +419,16 @@ def mprobit(
         maps[j] = (A, rest)
 
     def probability(V: np.ndarray, sigma: np.ndarray, j: int, rows: Any) -> np.ndarray:
+        if one_dim["on"]:
+            # sd of each alternative's own error: base 1, the others from
+            # the differenced covariance diag(sd^2) + 1
+            sd = np.ones(J)
+            for m, a in enumerate(order):
+                sd[col_of[a]] = np.sqrt(sigma[m, m] - 1.0)
+            fine_now = rule["now"] is fine
+            return _independent_probability(
+                V[rows], sd, j, hermite_fine if fine_now else hermite_coarse
+            )
         A, rest = maps[j]
         chol = np.linalg.cholesky(A @ sigma @ A.T)
         limits = V[rows][:, [j]] - V[rows][:, rest]
@@ -484,6 +537,7 @@ def mprobit(
                     ) / (2.0 * hc[a] * hc[b])  # fmt: skip
             return H
 
+        use_one_dim(kind)
         rule["now"] = coarse
         found = optimize.minimize(
             value, start, jac=grad, method="BFGS",
@@ -558,6 +612,7 @@ def mprobit(
             [probability(V, sigma_, j, np.arange(n)) for j in range(J)]
         )
 
+    use_one_dim(structure)
     sigma = covariance(theta[k_beta:], structure)
     scale_sd = np.sqrt(np.diag(sigma))
     labels = [str(a) for a in order]
@@ -566,7 +621,11 @@ def mprobit(
         "alpha": alpha,
         "model_type": "Multinomial probit",
         "method": "Maximum likelihood ("
-        + ("Gauss-Legendre quadrature" if d - 1 <= 2 else "Halton points")
+        + (
+            "Gauss-Hermite quadrature, 1-D"
+            if one_dim["on"]
+            else ("Gauss-Legendre quadrature" if d - 1 <= 2 else "Halton points")
+        )
         + ")",
         "correlation_structure": correlation,
         "stddev_structure": stddev,
@@ -584,7 +643,7 @@ def mprobit(
         "bic": -2.0 * ll + np.log(n) * k_total,
         "gradient_norm": grad_norm,
         "converged": converged,
-        "n_points": int(len(fine[1])),
+        "n_points": int(len((hermite_fine if one_dim["on"] else fine)[1])),
         "probabilities": pd.DataFrame(
             P, index=sizes.index, columns=[str(a) for a in alts]
         ),

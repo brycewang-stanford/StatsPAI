@@ -40,6 +40,7 @@ are pinned to one thread each).
 from __future__ import annotations
 
 import os
+import sys as _sys
 
 for _v in (
     "OMP_NUM_THREADS",
@@ -48,6 +49,11 @@ for _v in (
     "MKL_NUM_THREADS",
     "NUMBA_NUM_THREADS",
 ):
+    # Imported from a test, numba may already have launched its thread pool
+    # in this process; changing NUMBA_NUM_THREADS then makes every later
+    # numba compile raise RuntimeError, so leave it alone in that case.
+    if _v == "NUMBA_NUM_THREADS" and "numba" in _sys.modules:
+        continue
     os.environ.setdefault(_v, "1")
 
 import argparse  # noqa: E402

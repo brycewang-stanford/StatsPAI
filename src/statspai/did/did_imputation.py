@@ -295,10 +295,14 @@ def did_imputation(
         to ``horizon`` if not already requested) and report their joint
         Wald test in ``model_info['pretrend_test']``.  Under the default
         ``pretrend_method='bjs'`` the test uses the full cluster-robust
-        covariance of the auxiliary lead regression; under the other
-        conventions it assumes the lead estimates are uncorrelated (valid
-        but conservative), and :func:`statspai.bjs_pretrend_joint` gives
-        the covariance-aware cluster-bootstrap version.
+        covariance of the auxiliary lead regression and also carries
+        Stata's F form (``e(pre_F)`` / ``e(pre_p)``): ``f_statistic`` =
+        chi2 / k on ``(df_num, df_denom) = (k, G - 1)`` with p-value
+        ``f_pvalue``, next to the chi-squared ``statistic`` / ``pvalue``;
+        under the other conventions it assumes the lead estimates are
+        uncorrelated (valid but conservative, chi-squared only), and
+        :func:`statspai.bjs_pretrend_joint` gives the covariance-aware
+        cluster-bootstrap version.
     pretrend_method : {'bjs', 'in-sample', 'symmetric'}, default 'bjs'
         How the **pre-treatment** event-study coefficients are built.  The
         post-treatment coefficients are imputation residuals either way;

@@ -545,7 +545,17 @@ def panel_unitroot(
           T (plm); long-run-variance bandwidth ``int(3.21 T^(1/3))``
           (Stata) or ``round(3.21 T^(1/3))`` (plm); Stata normalises by the
           short-run variance rss/n and uses the se with divisor N (plm with
-          ``dfcor = FALSE`` is identical on those two).
+          ``dfcor = FALSE`` is identical on those two);
+        * Fisher: the unit p-values are MacKinnon (1994) under both
+          conventions, so ``'plm'`` is ``purtest(test='madwu',
+          p.approx='MacKinnon1994')``, except that a unit statistic above
+          the range of the approximation gets p = 1 here (as in Stata and
+          statsmodels) where plm extends the polynomial. plm's default
+          ``p.approx='MacKinnon1996'`` is another approximation, not
+          implemented (HousePricesUS, lags=2, trend='ct': ``P`` = 99.7226
+          here, 99.7678 with MacKinnon1994 in plm, the difference being
+          one unit's p of 0.9776 against 1, and 99.8431 with plm's
+          default).
     dfcor : bool, optional
         Residual variance of the per-unit ADF regressions (IPS, Fisher,
         plm-LLC) and of the Hadri residuals: rss/(n - K) if True, rss/n if

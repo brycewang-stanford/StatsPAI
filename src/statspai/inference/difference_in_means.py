@@ -9,6 +9,8 @@ complete randomization   Neyman, ``s1^2/n1 + s0^2/n0``; Satterthwaite df
 blocked                  block estimates weighted by block size, Neyman
                          variance within each block; ``N - 2J`` df
 matched pairs            variance of the pair differences; ``J - 1`` df
+blocks with a single     Neyman within the other blocks, spread of the
+treated or control unit  small-block estimates for those; Satterthwaite df
 clustered                CR2 (``bell2002bias``) with the Bell-McCaffrey df
 blocked and clustered    CR2 within each block; ``G - 2J`` df
 matched pairs of         Imai-King-Nall variance of the size-weighted pair
@@ -115,7 +117,13 @@ def difference_in_means(
         the larger value minus the mean under the smaller one.
     blocks : str, optional
         Blocks (strata) within which treatment was randomized. Blocks of two
-        units, or of two clusters, are analysed as matched pairs.
+        units, or of two clusters, are analysed as matched pairs. Blocks
+        with a single treated or a single control unit (but not all pairs)
+        are pooled for the variance as in R ``estimatr`` 2.0.0: their
+        contribution is estimated from the spread of their estimates
+        (``model_info['design']`` is ``'Hybrid blocked'``, or ``'Small
+        blocks'`` when every block is small); this needs at least two such
+        blocks, the size-weighted ATE and no clusters.
     cluster : str, optional
         Clusters that were assigned to treatment together.
     estimand : {'ATE', 'ATT'}, default 'ATE'
@@ -140,8 +148,10 @@ def difference_in_means(
         Treatment is not two-valued, a cluster spans both arms or two
         blocks, or ``estimand='ATT'`` is asked of matched pairs of clusters.
     DataInsufficient
-        A block that is not a matched pair has fewer than two treated or two
-        control units (or clusters), so its variance is not identified.
+        A block has fewer than two treated or two control units (or
+        clusters) and its variance cannot be pooled: it is the only such
+        block, or it holds half or more of the units in such blocks (when
+        their sizes differ), or ``cluster=`` or ``estimand='ATT'`` is given.
 
     Notes
     -----
@@ -309,6 +319,79 @@ def difference_in_means(
     )
 
 
+def _small_block_variance(
+    tau: np.ndarray,
+    sizes: np.ndarray,
+    block_var: np.ndarray,
+    small: np.ndarray,
+    labels: List[object],
+) -> Tuple[float, float]:
+    """Variance and df when some blocks hold a single treated or control unit.
+
+    R ``estimatr`` 2.0.0 (``blocked_variance_pm``): blocks with two or more
+    units in each arm contribute their Neyman variance; the variance of the
+    pooled estimate over the small blocks is estimated from the spread of
+    their estimates around their size-weighted mean, ``sum(dev^2) / (K (K -
+    1))`` for equal sizes and ``sum(w dev^2) / (n_s + sum(w))`` with ``w =
+    n_k^2 / (n_s - 2 n_k)`` otherwise. The two parts are weighted by their
+    share of the units, and the df is the Satterthwaite combination of
+    ``n_big - 2 K_big`` and ``K_small - 1``.
+    """
+    n = float(sizes.sum())
+    big = ~small
+    n_big = float(sizes[big].sum())
+    k_big = int(big.sum())
+    if k_big:
+        var_big = float((sizes[big] ** 2 * block_var[big]).sum()) / n_big**2
+        df_big = n_big - 2 * k_big
+    else:
+        var_big, df_big = 0.0, 0.0
+    n_small = sizes[small]
+    n_sb = float(n_small.sum())
+    k_small = int(small.sum())
+    small_labels = [labels[b] for b in np.flatnonzero(small)]
+    if k_small == 1:
+        raise DataInsufficient(
+            "difference_in_means: only one block has a single treated or "
+            f"control unit ({small_labels[0]}). The variance of such "
+            "blocks is estimated from the variation across them, so at "
+            "least two are needed.",
+            recovery_hint=(
+                "Merge that block with another, drop it, or regress the "
+                "outcome on the treatment with block fixed effects."
+            ),
+            diagnostics={"blocks": small_labels},
+        )
+    tau_small = float((tau[small] * n_small).sum()) / n_sb
+    dev2 = (tau[small] - tau_small) ** 2
+    if len(np.unique(n_small)) == 1:
+        var_small = float(dev2.sum()) / (k_small * (k_small - 1))
+    else:
+        dominant = n_small >= n_sb / 2
+        if dominant.any():
+            raise DataInsufficient(
+                "difference_in_means: a block with a single treated or "
+                "control unit holds half or more of the units in such blocks "
+                f"({[small_labels[i] for i in np.flatnonzero(dominant)]}), "
+                "which makes the small-block variance undefined.",
+                recovery_hint="Merge blocks so that none dominates.",
+                diagnostics={
+                    "blocks": [small_labels[i] for i in np.flatnonzero(dominant)]
+                },
+            )
+        w = n_small**2 / (n_sb - 2 * n_small)
+        var_small = float((w * dev2).sum()) / (n_sb + float(w.sum()))
+    df_small = float(k_small - 1)
+    v_big = (n_big / n) ** 2 * var_big
+    v_small = (n_sb / n) ** 2 * var_small
+    variance = v_big + v_small
+    denom = (v_big**2 / df_big if df_big > 0 else 0.0) + (
+        v_small**2 / df_small if df_small > 0 else 0.0
+    )
+    df = variance**2 / denom if denom > 0 else float("nan")
+    return float(variance), float(df)
+
+
 def _blocked(
     yv: np.ndarray,
     dv: np.ndarray,
@@ -339,14 +422,25 @@ def _blocked(
             diagnostics={"blocks": bad},
         )
     pairs = bool((n_units == 1).all())
-    if not pairs and (n_units.min(axis=1) < 2).any():
-        bad = [block_labels[b] for b in np.flatnonzero(n_units.min(axis=1) < 2)]
+    small = n_units.min(axis=1) < 2
+    hybrid = not pairs and bool(small.any())
+    if hybrid and (cl is not None or estimand_key == "ATT"):
+        bad = [block_labels[b] for b in np.flatnonzero(small)]
         what = "clusters" if cl is not None else "units"
+        why = (
+            "the within-block variance cannot be estimated from a single cluster"
+            if cl is not None
+            else "the small-block variance (estimatr) is for the size-weighted "
+            "ATE only"
+        )
         raise DataInsufficient(
             f"{context}: {len(bad)} blocks have fewer than two treated or "
-            f"two control {what}, for example {bad[:5]}, so the variance "
-            "within them is not identified. Matched pairs need every block "
-            "to be a pair.",
+            f"two control {what}, for example {bad[:5]}, and {why}.",
+            recovery_hint=(
+                "Merge those blocks with others"
+                + (", or use estimand='ATE'" if cl is None else "")
+                + "."
+            ),
             diagnostics={"blocks": bad},
         )
 
@@ -362,7 +456,15 @@ def _blocked(
     est = float(weights @ tau)
     block_var = np.full(n_blocks, np.nan)
 
-    if pairs and cl is None:
+    if hybrid:
+        for b in np.flatnonzero(~small):
+            idx = groups[b]
+            _, block_var[b], _ = _welch(yv[idx][dv[idx] == 1], yv[idx][dv[idx] == 0])
+        var, df = _small_block_variance(
+            tau, sizes, block_var, small, [block_labels[b] for b in range(n_blocks)]
+        )
+        design = "Hybrid blocked" if (~small).any() else "Small blocks"
+    elif pairs and cl is None:
         var = float(((tau - est) ** 2).sum()) / (n_blocks * (n_blocks - 1))
         df = float(n_blocks - 1)
         design = "Matched-pair"

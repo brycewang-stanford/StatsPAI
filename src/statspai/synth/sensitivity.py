@@ -90,6 +90,7 @@ def _fit_scm_core(
         keep_units = list(donor_subset) + [treated_unit]
         data = data[data[unit].isin(keep_units)].copy()
 
+    v_kw: Dict[str, Any] = {} if v_method is None else {"v_method": v_method}
     model = SyntheticControl(
         data=data,
         outcome=outcome,
@@ -101,7 +102,7 @@ def _fit_scm_core(
         covariates=covariates,
         special_predictors=special_predictors,
         standardize_predictors=standardize_predictors,
-        **({} if v_method is None else {"v_method": v_method}),
+        **v_kw,
     )
 
     Y_pre_treated = model.Y_treated[model.pre_mask]

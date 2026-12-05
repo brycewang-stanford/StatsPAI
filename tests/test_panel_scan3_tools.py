@@ -293,7 +293,7 @@ class TestHausmanTaylor:
     @pytest.mark.parametrize(
         "kw,match",
         [
-            (dict(id="id", endog=["x1", "z2"], method="am"), "not available"),
+            (dict(id="id", endog=["x1", "z2"], method="bms"), "not available"),
             (dict(id="id", endog=["x1", "z2"], vce="hc1"), "vce="),
             (dict(id="id", endog=["x1", "z2"], method="amacurdy"), "time="),
             (dict(id="id", endog=[]), "empty"),

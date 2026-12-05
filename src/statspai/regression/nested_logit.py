@@ -121,7 +121,10 @@ def nlogit(
     is returned and a warning says so.
 
     ``nobs`` counts choice situations (cases). Stata ``nlogit`` reports
-    the number of rows, cases times alternatives, as its N.
+    the number of rows, cases times alternatives, as its N, and
+    ``sp.clogit``'s ``nobs`` counts rows too. Both counts are in
+    ``model_info``: ``n_cases`` (Stata ``e(N_case)``) and ``n_rows``
+    (Stata ``e(N)``).
 
     Examples
     --------
@@ -376,6 +379,11 @@ def nlogit(
         "bic": -2.0 * ll + np.log(n) * k_total,
         "gradient_norm": grad_norm,
         "converged": bool(grad_norm < 1e-5 * max(1.0, n**0.5)),
+        # both counts: nobs is the cases (choice situations, Stata
+        # e(N_case)); the rows, cases times alternatives, are Stata e(N)
+        # and what sp.clogit's nobs counts
+        "n_cases": int(n),
+        "n_rows": int(n * J),
     }
     if clusters is not None:
         info["n_clusters"] = int(pd.unique(clusters).size)

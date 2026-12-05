@@ -12,8 +12,10 @@ from .bitest import BiTestResult, bitest
 from .bootstrap import BootstrapResult, bootstrap
 from .conley import conley
 from .conley_sensitivity import ConleySensitivityResult, conley_sensitivity
+from .cronbach import CronbachAlphaResult, cronbach_alpha
 from .difference_in_means import difference_in_means
 from .effect_size import cor_test, esize
+from .fisher_test import fisher_test
 from .front_door import front_door
 from .g_computation import g_computation
 from .ibragimov_mueller import IbragimovMuellerResult, ibragimov_mueller
@@ -66,6 +68,7 @@ __all__ = [
     "suest",
     "SuestResult",
     "fisher_exact",
+    "fisher_test",
     "FisherResult",
     "RITestResult",
     "ipw",
@@ -116,6 +119,8 @@ __all__ = [
     "robvar",
     "oneway",
     "loneway",
+    "cronbach_alpha",
+    "CronbachAlphaResult",
     "moulton",
     "sktest",
     "swilk",

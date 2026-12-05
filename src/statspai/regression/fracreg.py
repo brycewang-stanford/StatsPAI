@@ -32,6 +32,7 @@ from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
+from ..exceptions import MethodIncompatibility
 from ._optim_helpers import robust_convergence
 
 
@@ -48,6 +49,7 @@ def fracreg(
     maxiter: int = 100,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    formula: Optional[str] = None,
 ) -> EconometricResults:
     """
     Fractional response model (Papke & Wooldridge 1996).
@@ -73,6 +75,12 @@ def fracreg(
     maxiter : int, default 100
     tol : float, default 1e-8
     alpha : float, default 0.05
+    formula : str, optional
+        Model formula, ``"y ~ x1 + I(x1**2) + C(g)"``, in place of ``y=`` /
+        ``x=``. Factors, interactions and transformations are expanded as
+        in ``sp.glm``, and the formula is stored so that ``sp.margins`` and
+        ``predict(data)`` rebuild the design (a margin of ``x1`` moves
+        ``I(x1**2)`` with it, as Stata's ``c.x1##c.x1``).
 
     Returns
     -------
@@ -98,25 +106,44 @@ def fracreg(
     >>> bool(isinstance(result.summary(), str))
     True
     """
-    if data is None or y is None or x is None:
-        raise ValueError("fracreg requires data, y, and x")
+    extra_model_info: Dict[str, object] = {}
+    extra_data_info: Dict[str, object] = {}
+    if formula is not None:
+        if data is None:
+            raise ValueError("fracreg requires data with formula=")
+        if y is not None or x is not None:
+            raise MethodIncompatibility(
+                "fracreg: pass the model once, as formula= or as y= / x=.",
+                recovery_hint="Drop y= and x=, or drop formula=.",
+            )
+        from ._fracreg_formula import formula_design
 
-    x_names = list(x)
-    from ..core.utils import refuse_label_columns
+        df, y_data, X_data, var_names, y, fdesign = formula_design(
+            formula, data, cluster
+        )
+        extra_model_info.update(fdesign["model_info"])
+        extra_data_info.update(fdesign["data_info"])
+        n = len(df)
+    else:
+        if data is None or y is None or x is None:
+            raise ValueError("fracreg requires data, y, and x (or formula=)")
 
-    refuse_label_columns(data, x_names, function="fracreg")
-    df = data.dropna(subset=[y] + x_names)
-    n = len(df)
+        x_names = list(x)
+        from ..core.utils import refuse_label_columns
 
-    y_data = df[y].values.astype(float)
+        refuse_label_columns(data, x_names, function="fracreg")
+        df = data.dropna(subset=[y] + x_names)
+        n = len(df)
+
+        y_data = df[y].values.astype(float)
+        X_data = np.column_stack([np.ones(n), df[x_names].values.astype(float)])
+        var_names = [INTERCEPT] + x_names
     if np.any((y_data < 0) | (y_data > 1)):
         raise ValueError(
             "fracreg: the outcome must lie in [0, 1]; "
             f"{int(((y_data < 0) | (y_data > 1)).sum())} observation(s) do not."
         )
-    X_data = np.column_stack([np.ones(n), df[x_names].values.astype(float)])
     k = X_data.shape[1]
-    var_names = [INTERCEPT] + x_names
 
     if link == "logit":
 
@@ -225,6 +252,7 @@ def fracreg(
                 "model_type": f"Fractional {link.title()} (Papke-Wooldridge)",
                 "link": link,
                 "quasi_ll": qll,
+                **extra_model_info,
             },
             data_info={
                 "n_obs": n,
@@ -233,6 +261,7 @@ def fracreg(
                 # z / chi2 inference, as Stata's fracreg.
                 "inference": "z",
                 "var_cov": var_cov,
+                **extra_data_info,
             },
             diagnostics={
                 "quasi_log_likelihood": qll,

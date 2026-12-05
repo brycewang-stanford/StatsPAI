@@ -27,9 +27,11 @@ and Proportions*, 3rd ed. Wiley.
 
 from __future__ import annotations
 
-from typing import Optional, Union
+import math
+from typing import Any, Optional, Union
 
 import numpy as np
+from scipy.optimize import brentq
 from scipy.stats import norm
 
 from ..exceptions import MethodIncompatibility
@@ -131,6 +133,7 @@ def power_two_proportions(
     alternative: str = "two-sided",
     power_target: Optional[float] = None,
     test: str = "chi2",
+    rounding: str = "total",
 ) -> PowerResult:
     """Power (or sample size) to detect a difference between two proportions.
 
@@ -168,6 +171,20 @@ def power_two_proportions(
         .. versionchanged:: 1.43
            The default is ``"chi2"`` (it was ``"wald"`` in 1.42). Pass
            ``test="wald"`` for the 1.42 numbers.
+    rounding : {"total", "groups", "none"}, default "total"
+        How the solved sample size is made whole (used only when solving
+        for ``n``). ``"total"``: the smallest integer total whose
+        fractional group sizes ``n / (1 + ratio)`` and ``n ratio / (1 +
+        ratio)`` reach the target power; with equal allocation the total
+        can be odd. ``"groups"``: Stata's default, the first group is
+        rounded up, ``n1 = ceil(n1_exact)``, the second is ``n2 =
+        ceil(ratio * n1)``, and ``n = n1 + n2``; the reported power is the
+        power at those whole group sizes. ``"none"``: the fractional total,
+        as Stata's ``nfractional`` option. ``params`` carries ``n_exact``
+        (the fractional total) and the group sizes ``n1`` / ``n2`` under
+        every choice.
+
+        .. versionadded:: 1.48
 
     Returns
     -------
@@ -192,6 +209,11 @@ def power_two_proportions(
     >>> # Solve for the total sample size achieving 80% power.
     >>> int(sp.power_two_proportions(p1=0.5, p2=0.65, power_target=0.8).n)
     339
+    >>> # Whole observations in each group, as Stata reports (170 + 170).
+    >>> res = sp.power_two_proportions(p1=0.5, p2=0.65, power_target=0.8,
+    ...                                rounding="groups")
+    >>> res.n, res.params["n1"], res.params["n2"]
+    (340, 170, 170)
     >>> # The unpooled Wald z test (the 1.42 default).
     >>> round(float(sp.power_two_proportions(n=400, p1=0.5, p2=0.65,
     ...                                      test="wald").power), 4)
@@ -206,19 +228,29 @@ def power_two_proportions(
             "the unpooled z test.",
             diagnostics={"test": test},
         )
+    if rounding not in ("total", "groups", "none"):
+        raise MethodIncompatibility(
+            f"rounding must be 'total', 'groups' or 'none', got {rounding!r}.",
+            recovery_hint="Use rounding='groups' for Stata's whole group "
+            "sizes, 'none' for Stata's nfractional, or 'total' (default).",
+            diagnostics={"rounding": rounding},
+        )
     z_a = _z_alpha(alpha, alternative)
     delta = abs(p2 - p1)
     frac1 = 1.0 / (1.0 + ratio)  # share of total n in group 1
 
-    def _power_for_n(n_total: np.ndarray) -> np.ndarray:
-        n1 = n_total * frac1
-        n2 = n_total * (1.0 - frac1)
+    def _power_for_sizes(n1: Any, n2: Any) -> np.ndarray:
+        n1 = np.asarray(n1, dtype=float)
+        n2 = np.asarray(n2, dtype=float)
         se = np.sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)
         if test == "wald":
             return _wald_power(delta / se, z_a, alternative)
         pbar = (p1 * n1 + p2 * n2) / (n1 + n2)
         se0 = np.sqrt(pbar * (1 - pbar) * (1 / n1 + 1 / n2))
         return _pearson_power(delta, se, se0, z_a, alternative)
+
+    def _power_for_n(n_total: np.ndarray) -> np.ndarray:
+        return _power_for_sizes(n_total * frac1, n_total * (1.0 - frac1))
 
     params = dict(
         p1=p1, p2=p2, ratio=ratio, alpha=alpha, alternative=alternative, test=test
@@ -241,9 +273,33 @@ def power_two_proportions(
             float(_power_for_n(np.array([n_total - 1]))[0]) >= power_target
         ):
             n_total -= 1
+
+        def _gap(m: float) -> float:
+            return float(_power_for_n(np.array([m]))[0]) - power_target
+
+        lo = max(float(n_total) - 1.0, 1e-6)
+        n_exact = (
+            float(n_total)
+            if _gap(lo) >= 0
+            else float(brentq(_gap, lo, float(n_total), xtol=1e-10))
+        )
+        params["n_exact"] = n_exact
+        if rounding == "groups":
+            g1 = math.ceil(n_exact * frac1 - 1e-9)
+            g2 = math.ceil(ratio * g1 - 1e-9)
+            params.update(n1=g1, n2=g2, rounding=rounding)
+            return PowerResult(
+                power_val=float(_power_for_sizes(g1, g2)),
+                n=int(g1 + g2),
+                effect_size=delta,
+                design="two_proportions",
+                params=params,
+            )
+        n_out = n_exact if rounding == "none" else float(n_total)
+        params.update(n1=n_out * frac1, n2=n_out * (1.0 - frac1), rounding=rounding)
         return PowerResult(
-            power_val=float(_power_for_n(np.array([n_total]))[0]),
-            n=int(n_total),
+            power_val=float(_power_for_n(np.array([n_out]))[0]),
+            n=n_out if rounding == "none" else int(n_total),
             effect_size=delta,
             design="two_proportions",
             params=params,

@@ -268,9 +268,13 @@ def test_evalue_rr_with_ci_bounds():
     assert isinstance(out, dict)
 
 
-def test_evalue_rr_rejects_partial_ci():
-    with pytest.raises(ValueError, match="BOTH.*or neither"):
-        sp.evalue_rr(rr=1.5, rr_lower=1.1)  # missing upper
+def test_evalue_rr_rejects_partial_ci_on_the_far_side():
+    # one bound is enough when it is the one nearer 1 (rr_lower for rr > 1)
+    assert sp.evalue_rr(rr=1.5, rr_lower=1.1)["evalue_ci"] == pytest.approx(
+        1.1 + (1.1 * 0.1) ** 0.5, rel=1e-14
+    )
+    with pytest.raises(ValueError, match="rr_lower"):
+        sp.evalue_rr(rr=1.5, rr_upper=2.0)  # the far bound alone
 
 
 # =====================================================================

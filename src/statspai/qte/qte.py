@@ -47,7 +47,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
-from ..exceptions import MethodIncompatibility
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 
 # ══════════════════════════════════════════════════════════════════════
 #  QTEResult
@@ -228,6 +228,15 @@ class QTEResult(ResultProtocolMixin):
             out["ci_lower_uniform"] = self.ci_lower_uniform
             out["ci_upper_uniform"] = self.ci_upper_uniform
         return out
+
+    @property
+    def detail(self) -> pd.DataFrame:
+        """Per-quantile table, the same as :meth:`to_frame` (a fresh copy).
+
+        Named like ``CausalResult.detail`` so code written for the other
+        result classes reads a QTE result the same way.
+        """
+        return self.to_frame()
 
     # ── functional (curve-level) inference ────────────────────────── #
 
@@ -553,6 +562,8 @@ def qte(
     alpha: float = 0.05,
     seed: int = 42,
     se: str = "auto",
+    trim: float = 0.001,
+    trim_method: str = "clip",
 ) -> QTEResult:
     """Quantile treatment effect estimation.
 
@@ -598,6 +609,21 @@ def qte(
         them (the analytic form treats ``p(X)`` as known, which is
         conservative when it is estimated). Ignored by the other methods,
         which are bootstrap-only.
+    trim : float, default 0.001
+        Propensity-score bound for the Firpo estimators with ``controls``:
+        fitted scores outside ``[trim, 1 - trim]`` are handled by
+        ``trim_method``. Must lie in ``[0, 0.5)``. Without controls the
+        score is the constant treated share and is not trimmed.
+    trim_method : {'clip', 'drop'}, default 'clip'
+        ``'clip'`` moves out-of-range scores to the bound and keeps the
+        rows (a clipped control keeps a weight of about one, so on data
+        with poor overlap the estimate stays close to the raw quantile
+        difference). ``'drop'`` removes those rows before the quantiles
+        are computed, keeping the original scores of the other rows: the
+        rule of Stata ``ivqte, trim()``, whose default is the same 0.001.
+        Either way the counts are in ``model_info['n_trimmed_low']`` /
+        ``['n_trimmed_high']`` and a warning reports them. The bootstrap
+        applies the same rule in every replicate.
 
     Returns
     -------
@@ -673,7 +699,26 @@ def qte(
 
     if method in ("firpo_qte", "firpo_qtt"):
         return _qte_firpo(
-            df, yv, dv, taus, y, controls, method, n_boot, alpha, seed, se
+            df,
+            yv,
+            dv,
+            taus,
+            y,
+            controls,
+            method,
+            n_boot,
+            alpha,
+            seed,
+            se,
+            *_check_trim(trim, trim_method),
+        )
+    if trim != 0.001 or trim_method != "clip":
+        raise MethodIncompatibility(
+            f"sp.qte: trim= / trim_method= apply to the Firpo estimators "
+            f"only; method={method!r} does not trim a propensity score.",
+            recovery_hint="Use method='firpo_qte' or 'firpo_qtt', or drop "
+            "trim= / trim_method=.",
+            diagnostics={"method": method},
         )
     if method == "conditional_qr":
         return _qte_qreg(df, yv, dv, taus, y, treatment, controls, n_boot, alpha, seed)
@@ -682,6 +727,27 @@ def qte(
             df, yv, dv, taus, y, treatment, controls, n_boot, alpha, seed
         )
     raise AssertionError(method)  # pragma: no cover - validated above
+
+
+def _check_trim(trim: Any, trim_method: Any) -> tuple:
+    """Validate ``trim`` / ``trim_method`` of the Firpo estimators."""
+    if trim_method not in ("clip", "drop"):
+        raise MethodIncompatibility(
+            f"sp.qte: trim_method must be 'clip' or 'drop', got {trim_method!r}.",
+            recovery_hint="Use trim_method='drop' for the Stata ivqte rule.",
+            diagnostics={"trim_method": trim_method},
+        )
+    try:
+        t = float(trim)
+    except (TypeError, ValueError) as exc:
+        raise MethodIncompatibility(
+            f"sp.qte: trim must be a number in [0, 0.5), got {trim!r}."
+        ) from exc
+    if not (0.0 <= t < 0.5):
+        raise MethodIncompatibility(
+            f"sp.qte: trim must be a number in [0, 0.5), got {trim!r}."
+        )
+    return t, trim_method
 
 
 def _qte_firpo(
@@ -696,13 +762,55 @@ def _qte_firpo(
     alpha: float,
     seed: int,
     se: str,
+    trim: float = 0.001,
+    trim_method: str = "clip",
 ) -> QTEResult:
     """Firpo (2007) efficient unconditional QTE / QTT."""
-    from ._firpo import firpo_influence_se, firpo_quantiles, firpo_weights, logit_pscore
+    from ._firpo import (
+        firpo_influence_se,
+        firpo_quantiles,
+        firpo_weights,
+        logit_pscore,
+        trim_pscore,
+    )
 
     estimand = "qte" if method == "firpo_qte" else "qtt"
     X = df[controls].values.astype(float) if controls else None
-    pscore = logit_pscore(X, dv)
+    n_input = len(yv)
+    # the bootstrap resamples the input rows and re-applies the trim rule
+    y_in, d_in, X_in = yv, dv, X
+    n_low = n_high = 0
+    if X is None:
+        pscore = logit_pscore(None, dv)
+    else:
+        pscore, keep, n_low, n_high = trim_pscore(
+            logit_pscore(X, dv, trim=None), trim, trim_method
+        )
+        if not keep.all():
+            yv, dv, X = yv[keep], dv[keep], X[keep]
+            if dv.min() == dv.max():
+                raise DataInsufficient(
+                    f"sp.qte({method}): trim_method='drop' with trim={trim} "
+                    f"removed every {'control' if dv.min() == 1 else 'treated'}"
+                    " unit; the propensity model leaves no overlap.",
+                    recovery_hint="Lower trim=, simplify the propensity "
+                    "model, or use trim_method='clip'.",
+                    diagnostics={"n_trimmed_low": n_low, "n_trimmed_high": n_high},
+                )
+        if n_low + n_high:
+            action = "clipped to the bound" if trim_method == "clip" else "dropped"
+            hint = (
+                " trim_method='drop' removes them instead (Stata ivqte's rule)."
+                if trim_method == "clip"
+                else ""
+            )
+            warnings.warn(
+                f"sp.qte({method}): {n_low + n_high} of {n_input} propensity "
+                f"scores lie outside [{trim}, {1 - trim}] ({n_low} below, "
+                f"{n_high} above) and were {action}.{hint}",
+                AssumptionWarning,
+                stacklevel=3,
+            )
 
     q1, q0 = firpo_quantiles(yv, dv, pscore, taus, estimand)
     effects = q1 - q0
@@ -734,17 +842,25 @@ def _qte_firpo(
             )
     else:
         rng = np.random.RandomState(seed)
-        n = len(yv)
+        n = len(y_in)
         boot = np.full((n_boot, len(taus)), np.nan)
         for b in range(n_boot):
             idx = rng.choice(n, n, replace=True)
-            db = dv[idx]
+            db = d_in[idx]
             if db.min() == db.max():
                 continue
-            Xb = X[idx] if X is not None else None
+            yb = y_in[idx]
             try:
-                pb = logit_pscore(Xb, db)
-                qb1, qb0 = firpo_quantiles(yv[idx], db, pb, taus, estimand)
+                if X_in is None:
+                    pb = logit_pscore(None, db)
+                else:
+                    pb, kb, _, _ = trim_pscore(
+                        logit_pscore(X_in[idx], db, trim=None), trim, trim_method
+                    )
+                    yb, db = yb[kb], db[kb]
+                    if db.size == 0 or db.min() == db.max():
+                        continue
+                qb1, qb0 = firpo_quantiles(yb, db, pb, taus, estimand)
                 boot[b] = qb1 - qb0
             except ValueError:
                 continue
@@ -774,7 +890,7 @@ def _qte_firpo(
         ci_upper=ci_hi,
         ate=ate,
         method=label,
-        n_obs=len(df),
+        n_obs=len(yv),
         alpha=alpha,
         model_info={
             "controls": controls,
@@ -784,6 +900,11 @@ def _qte_firpo(
             "pscore_min": float(pscore.min()),
             "pscore_max": float(pscore.max()),
             "influence": influence,
+            "trim": trim if X is not None else None,
+            "trim_method": trim_method if X is not None else None,
+            "n_trimmed_low": n_low,
+            "n_trimmed_high": n_high,
+            "n_obs_input": n_input,
         },
         ci_lower_uniform=uni_lo,
         ci_upper_uniform=uni_hi,

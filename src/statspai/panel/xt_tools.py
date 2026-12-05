@@ -109,14 +109,19 @@ def xtsum(
     require_numeric_columns(data, names, function="sp.xtsum", argument="variables")
     rows: Dict[Any, Dict[str, float]] = {}
     for name in names:
-        frame = data[[id, name]].dropna()
-        x = frame[name].to_numpy(dtype=float)
+        # the panel id itself may be listed (Stata's xtsum allows it: its
+        # within sd is 0), so the two columns are taken separately
+        frame = pd.DataFrame(
+            {"_id": data[id].to_numpy(), "_x": data[name].to_numpy()},
+            index=data.index,
+        ).dropna()
+        x = frame["_x"].to_numpy(dtype=float)
         if x.size == 0:
             raise DataInsufficient(
                 f"sp.xtsum: {name!r} has no observed value.",
                 recovery_hint="Drop the variable.",
             )
-        codes, _ = pd.factorize(frame[id], sort=True)
+        codes, _ = pd.factorize(frame["_id"], sort=True)
         n = int(codes.max()) + 1
         means = _group_mean(x, codes, n)
         within = x - means[codes] + x.mean()

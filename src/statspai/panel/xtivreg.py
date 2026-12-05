@@ -84,6 +84,19 @@ def _span_index(A: np.ndarray, tol: float = 1e-10) -> List[int]:
     return keep
 
 
+def _between_keep(Zbar: np.ndarray) -> List[int]:
+    """Columns of the panel means a between regression can identify.
+
+    The constant (last column) is taken first, so a regressor whose panel
+    means are constant -- a period dummy on a balanced panel -- is the one
+    left out, as Stata's ``xtivreg, be`` omits it.
+    """
+    last = Zbar.shape[1] - 1
+    order = [last] + list(range(last))
+    kept = {order[j] for j in _span_index(Zbar[:, order])}
+    return [j for j in range(Zbar.shape[1]) if j in kept]
+
+
 def _tsls(y: np.ndarray, Z: np.ndarray, X: np.ndarray) -> Dict[str, np.ndarray]:
     """2SLS of ``y`` on ``Z`` with instruments ``X``."""
     X = _span(X)
@@ -529,7 +542,14 @@ def xtivreg(
     elif m == "be":
         # one row per panel: Stata's xtivreg, be does not weight the means
         # by T_i (its manual says each mean enters T_i times; the numbers
-        # are those of the unweighted regression)
+        # are those of the unweighted regression). Regressors whose means
+        # are collinear with the others (period dummies on a balanced
+        # panel) are omitted, as Stata does.
+        bkeep = _between_keep(Zbar)
+        info["omitted"] = [names[j] for j in range(K) if j not in bkeep]
+        Z, Zbar = Z[:, bkeep], Zbar[:, bkeep]
+        names = [names[j] for j in bkeep]
+        K = len(bkeep)
         fit = _tsls(ybar, Zbar, Xbar)
         s2 = float(fit["e"] @ fit["e"]) / (n - K)
         V = s2 * fit["bread"]
@@ -619,17 +639,24 @@ def xtivreg(
             ]
             if drop and len(drop) < len(iv):
                 Xb = np.delete(Xbar, drop, axis=1)
-        fb = _tsls(ybar, Zbar, Xb)
-        ub = ybar - Zbar @ fb["d"]
+        # regressors whose panel means are collinear (period dummies on a
+        # balanced panel: their means are constants) are left out of the
+        # between regression, as Stata does
+        bkeep = _between_keep(Zbar)
+        Zb = Zbar[:, bkeep]
+        if len(bkeep) < K:
+            info["between_omitted"] = [names[j] for j in range(K) if j not in bkeep]
+        fb = _tsls(ybar, Zb, Xb)
+        ub = ybar - Zb @ fb["d"]
         ssb = float(np.sum(Ti * ub * ub))
         if nosa:
             s2_nu = float(fw["e"] @ fw["e"]) / (N - n)
             s2_mu = (ssb - n * s2_nu) / N
         else:
-            ZZ = (Zbar * Ti[:, None]).T @ Zbar
-            ZmZ = (Zbar * (Ti * Ti)[:, None]).T @ Zbar
+            ZZ = (Zb * Ti[:, None]).T @ Zb
+            ZmZ = (Zb * (Ti * Ti)[:, None]).T @ Zb
             r = float(np.trace(np.linalg.solve(ZZ, ZmZ)))
-            s2_mu = (ssb - (n - K) * s2_nu) / (N - r)
+            s2_mu = (ssb - (n - len(bkeep)) * s2_nu) / (N - r)
         s2_mu = max(s2_mu, 0.0)
         theta = 1.0 - np.sqrt(s2_nu / (Ti * s2_mu + s2_nu))
         th = theta[codes]

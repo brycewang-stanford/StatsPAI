@@ -1,9 +1,11 @@
 """Log-determinant of (I - rho W) for spatial ML estimation.
 
-Two paths:
+Three paths:
 
 - `log_det_exact`: dense eigendecomposition. Correct for any |rho| < 1 given
   eigenvalues of W. Use when n < 5000.
+- `log_det_lu`: sparse LU factorisation, ``sum log |U_ii|``. Exact; the
+  default of the ML fits above n = 5000.
 - `log_det_approx`: Barry-Pace / Chebyshev-style stochastic approximation via
   Hutchinson trace estimation of tr(W^k). Use when n is large and the exact
   path is too expensive.
@@ -30,6 +32,28 @@ def log_det_exact(W: Any, rho: float) -> float:
     W = _to_csr(W)
     eigvals = np.linalg.eigvals(W.toarray())
     return float(np.sum(np.log(np.abs(1.0 - rho * eigvals))))
+
+
+def log_det_lu(W: Any, rho: float) -> float:
+    """``log |det(I - rho W)|`` from a sparse LU factorisation (exact).
+
+    ``det(I - rho W) = +- prod(diag(U))`` because ``L`` has a unit diagonal
+    and the row / column permutations only change the sign. Returns
+    ``-inf`` when ``I - rho W`` is singular.
+    """
+    from scipy.sparse.linalg import splu
+
+    W = _to_csr(W)
+    n = W.shape[0]
+    A = (sparse.identity(n, format="csr") - rho * W).tocsc()
+    try:
+        lu = splu(A)
+    except RuntimeError:  # "Factor is exactly singular"
+        return float("-inf")
+    d = np.abs(lu.U.diagonal())
+    if np.any(d == 0.0):
+        return float("-inf")
+    return float(np.sum(np.log(d)))
 
 
 def log_det_approx(

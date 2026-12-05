@@ -734,6 +734,27 @@ class MEGLMResult(ResultProtocolMixin):
         return self._se_fixed
 
     @property
+    def std_errors(self) -> pd.Series:
+        """Fixed-effect standard errors (the name the rest of StatsPAI uses)."""
+        return self._se_fixed
+
+    def vcov(self) -> pd.DataFrame:
+        """Covariance matrix of the fixed effects, labelled.
+
+        The matrix behind :attr:`std_errors` (Stata ``e(V)`` restricted to
+        the fixed-effect equation), so ``sp.lincom`` / ``sp.test`` /
+        ``sp.nlcom`` work after ``sp.meglm`` / ``sp.melogit``.
+        """
+        names = list(self.fixed_effects.index)
+        V = self._cov_fixed
+        if V is None or np.shape(V) != (len(names), len(names)):
+            raise MethodIncompatibility(
+                "this GLMM fit stores no covariance matrix of its fixed effects.",
+                recovery_hint="Refit with the current StatsPAI version.",
+            )
+        return pd.DataFrame(np.asarray(V, dtype=float), index=names, columns=names)
+
+    @property
     def tvalues(self) -> pd.Series:
         return self.fixed_effects / self._se_fixed
 

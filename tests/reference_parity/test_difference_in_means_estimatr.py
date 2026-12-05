@@ -257,12 +257,13 @@ def test_designs_that_cannot_be_analysed_raise(df):
         sp.difference_in_means(
             df, "ycp", "dcp", blocks="cpair", cluster="cl", estimand="ATT"
         )
-    # one block with a single treated unit is neither a pair nor estimable
+    # one block with a single treated unit: estimatr 2.0.0 pools such
+    # blocks for the variance but needs at least two of them
     thin = df.copy()
     first = thin.index[thin["block"] == 0]
     thin.loc[first, "d"] = 0
     thin.loc[first[0], "d"] = 1
-    with pytest.raises(DataInsufficient, match="fewer than two"):
+    with pytest.raises(DataInsufficient, match="only one block"):
         sp.difference_in_means(thin, "y", "d", blocks="block")
     thin.loc[first[0], "d"] = 0
     with pytest.raises(DataInsufficient, match="no treated or no control"):

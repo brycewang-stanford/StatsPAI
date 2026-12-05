@@ -4,9 +4,10 @@ Sparse-backed companion to the legacy dense implementation in :mod:`._legacy`.
 Accepts ndarray, scipy.sparse matrix, or :class:`statspai.spatial.weights.W`.
 
 Numerics are designed to match the legacy reference implementation to within
-``rtol < 1e-6`` for ``n < 5000`` (exact log-det path), and to scale to
-``n > 10000`` via a stochastic Barry-Pace log-det (pulled in from
-:mod:`._logdet`).
+``rtol < 1e-6`` for ``n < 5000`` (exact eigenvalue log-det path). Above
+``n = 5000`` the log-determinant comes from a sparse LU factorisation (also
+exact) and the variance traces from :mod:`._gtraces` (exact up to
+``n = 10000``, a seeded Hutchinson estimate with a warning above).
 
 References
 ----------
@@ -29,7 +30,9 @@ from ...core._call_record import records_call
 from ...core.results import EconometricResults
 from ...exceptions import MethodIncompatibility
 from ..weights.core import W as _W
-from ._logdet import log_det_approx
+from . import _gtraces
+from ._gtraces import g_times, g_traces
+from ._logdet import log_det_approx, log_det_lu
 
 ArrayOrW = Union[np.ndarray, sparse.spmatrix, "_W"]
 
@@ -117,11 +120,18 @@ def _parse_formula(
 
 
 def _eigvals_for_bounds(M: sparse.csr_matrix) -> Optional[np.ndarray]:
-    """Return real parts of W's eigenvalues for small n; None for large n."""
+    """Return W's eigenvalues (complex for an asymmetric W) for small n;
+    None for large n.
+
+    The log-determinant uses them as they are; the search bounds read their
+    real parts. Through 1.47 only the real parts were kept, so for an
+    asymmetric W (k nearest neighbours) ``log|I - rho W|`` dropped the
+    imaginary parts and the estimates were off (rho 0.50181 against Stata
+    ``spregress, ml``'s 0.50237 on a 300-unit 5-nearest-neighbour W)."""
     n = M.shape[0]
     if n > _EXACT_LOGDET_MAX_N:
         return None
-    return np.real(np.linalg.eigvals(M.toarray()))
+    return np.linalg.eigvals(M.toarray())
 
 
 def _rho_bounds(eigvals: Optional[np.ndarray]) -> Tuple[float, float]:
@@ -130,6 +140,7 @@ def _rho_bounds(eigvals: Optional[np.ndarray]) -> Tuple[float, float]:
     an edge that is not an edge of the admissible interval."""
     if eigvals is None:
         return -0.999, 0.999
+    eigvals = np.real(eigvals)
     rho_min = (1.0 / eigvals[eigvals < 0].min()) if np.any(eigvals < 0) else -0.99
     rho_max = (1.0 / eigvals[eigvals > 0].max()) if np.any(eigvals > 0) else 0.99
     rho_min = max(rho_min * 0.99, -0.99)
@@ -148,7 +159,10 @@ def _admissible_bounds(eigvals: Optional[np.ndarray]) -> Optional[Tuple[float, f
     ``I - rho W`` stays nonsingular, and R ``spatialreg``'s default search
     interval. None when the eigenvalues are not computed (large ``n``) or
     one side has no eigenvalue of that sign (no finite end to search to)."""
-    if eigvals is None or not (np.any(eigvals < 0) and np.any(eigvals > 0)):
+    if eigvals is None:
+        return None
+    eigvals = np.real(eigvals)
+    if not (np.any(eigvals < 0) and np.any(eigvals > 0)):
         return None
     lo = 1.0 / float(eigvals.min()) + _EDGE_GAP
     hi = 1.0 / float(eigvals.max()) - _EDGE_GAP
@@ -186,10 +200,42 @@ def _line_search(f: Any, eigvals: Optional[np.ndarray]) -> float:
 
 
 def _logdet(M: sparse.csr_matrix, rho: float, eigvals: Optional[np.ndarray]) -> float:
-    """log|I - rho W| via the cached eigenvalues when available."""
+    """log|I - rho W| via the cached (complex) eigenvalues when available,
+    else from a sparse LU factorisation (exact; ``-inf`` if singular).
+
+    Through 1.47 the large-``n`` path used a stochastic Barry-Pace series
+    without saying so (rho 0.36232 against Stata's 0.36207 on 6110 Airbnb
+    listings with 20 nearest neighbours). The series is kept only as a
+    fallback when the factorisation runs out of memory, with a warning.
+    """
     if eigvals is not None:
         return float(np.sum(np.log(np.abs(1.0 - rho * eigvals))))
-    return log_det_approx(M, rho, n_draws=100, order=40, seed=0)
+    try:
+        return log_det_lu(M, rho)
+    except MemoryError:
+        import warnings
+
+        warnings.warn(
+            "spatial ML: the sparse LU factorisation of I - rho W ran out of "
+            "memory; log|I - rho W| falls back to a stochastic Barry-Pace "
+            "approximation (100 probes, order 40), so the estimates are "
+            "approximate.",
+            UserWarning,
+            stacklevel=2,
+        )
+        return log_det_approx(M, rho, n_draws=100, order=40, seed=0)
+
+
+def _numerics_info(n: int) -> Dict[str, str]:
+    """How the log-determinant and the variance traces were computed."""
+    if n <= _EXACT_LOGDET_MAX_N:
+        return {"logdet_method": "eigenvalues", "trace_method": "dense"}
+    return {
+        "logdet_method": "sparse_lu",
+        "trace_method": (
+            "sparse_lu" if n <= _gtraces.EXACT_TRACE_MAX_N else "hutchinson"
+        ),
+    }
 
 
 def _full_loglik(n: int, sigma2: float, logdet_val: float) -> float:
@@ -322,34 +368,25 @@ def _sar_information_ses(
         except np.linalg.LinAlgError:
             se_beta = np.sqrt(np.diag(sigma2 * np.linalg.inv(X.T @ X)))
             return se_beta, float("nan"), None
-    # Large-n sparse path: the full-information Var(beta) needs a dense
-    # (I - rho W)^{-1}, which is intractable at scale, so beta falls back to
-    # the concentrated conditional SE (documented approximation). The rho SE
-    # keeps all three information terms (the small beta/sigma2 cross-terms are
-    # dropped at scale). G v = W A^{-1} v.
-    se_beta = np.sqrt(np.diag(sigma2 * np.linalg.inv(X.T @ X)))
-    rng = np.random.default_rng(0)
-    m_probes = 30
-    A = sparse.eye(n) - rho * M
-    from scipy.sparse.linalg import splu
-
-    lu = splu(A.tocsc())
-
-    def _G(V: np.ndarray) -> np.ndarray:  # rows v_i -> (W A^{-1} v_i)
-        out = np.empty_like(V, dtype=float)
-        for i in range(V.shape[0]):
-            out[i] = M @ lu.solve(V[i])
-        return out
-
-    U = rng.choice([-1.0, 1.0], size=(m_probes, n))
-    GU = _G(U)
-    G2U = _G(GU)
-    tr_G2 = float(np.mean(np.sum(U * G2U, axis=1)))
-    tr_GtG = float(np.mean(np.sum(GU * GU, axis=1)))
-    GXb = M @ lu.solve(Xb)
-    I_rho = tr_G2 + tr_GtG + float(GXb @ GXb) / sigma2
-    se_rho = float(1.0 / np.sqrt(max(I_rho, 1e-10)))
-    return se_beta, se_rho, None
+    # Large-n sparse path: the same information matrix with the traces from
+    # a sparse LU factorisation (exact up to EXACT_TRACE_MAX_N) and G Xb from
+    # one LU solve. Through 1.47 this path dropped the beta-rho cross terms
+    # and used sigma2 (X'X)^{-1} for beta, which made se(rho) far too small
+    # (0.0011 against 0.0132 on 6110 Airbnb listings).
+    tr = g_traces(M, rho)
+    GXb = g_times(M, rho, Xb)
+    Info = np.zeros((k + 2, k + 2))
+    Info[:k, :k] = (X.T @ X) / sigma2
+    Info[:k, k] = (X.T @ GXb) / sigma2
+    Info[k, :k] = Info[:k, k]
+    Info[k, k] = float(tr["trGG"]) + float(tr["trGtG"]) + float(GXb @ GXb) / sigma2
+    Info[k, k + 1] = float(tr["trG"]) / sigma2
+    Info[k + 1, k] = Info[k, k + 1]
+    Info[k + 1, k + 1] = n / (2.0 * sigma2**2)
+    Vc = np.linalg.inv(Info)
+    se_beta = np.sqrt(np.clip(np.diag(Vc)[:k], 1e-12, None))
+    se_rho = float(np.sqrt(max(Vc[k, k], 1e-12)))
+    return se_beta, se_rho, Vc[: k + 1, : k + 1]
 
 
 def _spatial_se_lambda(M: sparse.csr_matrix, lam: float) -> float:
@@ -371,27 +408,10 @@ def _spatial_se_lambda(M: sparse.csr_matrix, lam: float) -> float:
         trG = np.trace(G)
         I_lam = np.trace(G @ G) + np.trace(G.T @ G) - 2.0 * trG**2 / n
         return float(1.0 / np.sqrt(max(I_lam, 1e-10)))
-    # Large-n sparse path. G v = W A^{-1} v.
-    rng = np.random.default_rng(0)
-    m_probes = 30
-    A = sparse.eye(n) - lam * M
-    from scipy.sparse.linalg import splu
-
-    lu = splu(A.tocsc())
-
-    def _G(V: np.ndarray) -> np.ndarray:
-        out = np.empty_like(V, dtype=float)
-        for i in range(V.shape[0]):
-            out[i] = M @ lu.solve(V[i])
-        return out
-
-    U = rng.choice([-1.0, 1.0], size=(m_probes, n))
-    GU = _G(U)
-    G2U = _G(GU)
-    tr_G2 = float(np.mean(np.sum(U * G2U, axis=1)))
-    tr_GtG = float(np.mean(np.sum(GU * GU, axis=1)))
-    trG = float(np.mean(np.sum(U * GU, axis=1)))
-    I_lam = tr_G2 + tr_GtG - 2.0 * trG**2 / n
+    # Large-n sparse path (exact traces up to EXACT_TRACE_MAX_N).
+    tr = g_traces(M, lam)
+    trG = float(tr["trG"])
+    I_lam = float(tr["trGG"]) + float(tr["trGtG"]) - 2.0 * trG**2 / n
     return float(1.0 / np.sqrt(max(I_lam, 1e-10)))
 
 
@@ -409,22 +429,14 @@ def _check_ml_vce(vce: Any, fn: str) -> str:
 
 
 def _trace_G2(M: sparse.csr_matrix, par: float) -> float:
-    """``tr(G G)`` for ``G = W (I - par W)^{-1}``: exact for small ``n``,
-    a 30-probe Hutchinson estimate (fixed seed) above that."""
+    """``tr(G G)`` for ``G = W (I - par W)^{-1}``: dense for small ``n``,
+    from :func:`g_traces` above that."""
     n = M.shape[0]
     if n <= _EXACT_LOGDET_MAX_N:
         W_dense = M.toarray()
         G = W_dense @ np.linalg.inv(np.eye(n) - par * W_dense)
         return float(np.sum(G * G.T))
-    from scipy.sparse.linalg import splu
-
-    lu = splu((sparse.eye(n) - par * M).tocsc())
-    U = np.random.default_rng(0).choice([-1.0, 1.0], size=(30, n))
-    tot = 0.0
-    for v in U:
-        Gv = M @ lu.solve(v)
-        tot += float(v @ (M @ lu.solve(Gv)))
-    return tot / U.shape[0]
+    return float(g_traces(M, par)["trGG"])
 
 
 def _oim_vcov(
@@ -562,6 +574,8 @@ def sar(
             return 1e20
         ll = -n / 2.0 * np.log(sigma2)
         ll += _logdet(M, rho, eigvals)
+        if not np.isfinite(ll):
+            return 1e20
         return float(-ll)
 
     rho_hat = _line_search(neg_conc_ll, eigvals)
@@ -603,6 +617,7 @@ def sar(
         _w_sparse=M,
     )
     _attach_vcov(res, vcov, var_names)
+    res.model_info.update(_numerics_info(n))
     return res
 
 
@@ -684,6 +699,8 @@ def sem(
             return 1e20
         ll = -n / 2.0 * np.log(sigma2)
         ll += _logdet(M, lam, eigvals)
+        if not np.isfinite(ll):
+            return 1e20
         return float(-ll)
 
     lam_hat = _line_search(neg_conc_ll, eigvals)
@@ -732,6 +749,7 @@ def sem(
         _w_sparse=M,
     )
     _attach_vcov(res, vcov, var_names)
+    res.model_info.update(_numerics_info(n))
     return res
 
 
@@ -806,6 +824,8 @@ def sdm(
             return 1e20
         ll = -n / 2.0 * np.log(sigma2)
         ll += _logdet(M, rho, eigvals)
+        if not np.isfinite(ll):
+            return 1e20
         return float(-ll)
 
     rho_hat = _line_search(neg_conc_ll, eigvals)
@@ -864,6 +884,7 @@ def sdm(
         _w_sparse=M,
     )
     _attach_vcov(res, vcov, var_names)
+    res.model_info.update(_numerics_info(n))
     return res
 
 

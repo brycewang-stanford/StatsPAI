@@ -20,9 +20,15 @@ __all__ = ["pca", "PCAResult"]
 
 
 def _columns(
-    data: pd.DataFrame, variables: Optional[Sequence[str]], who: str
+    data: pd.DataFrame,
+    variables: Optional[Sequence[str]],
+    who: str,
+    more_rows_than_variables: bool = True,
 ) -> Tuple[List[str], pd.DataFrame]:
-    """The analysis columns and their complete rows."""
+    """The analysis columns and their complete rows.
+
+    Factor analysis needs a nonsingular correlation matrix and so more rows
+    than variables; principal components need two rows only."""
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility(
             f"sp.{who}: data must be a DataFrame.",
@@ -55,10 +61,15 @@ def _columns(
             recovery_hint="Set them to missing (those rows are then dropped) "
             "or remove the rows.",
         )
-    if len(frame) <= len(names):
+    if more_rows_than_variables and len(frame) <= len(names):
         raise DataInsufficient(
             f"sp.{who}: {len(frame)} complete rows for {len(names)} variables.",
             recovery_hint="Use fewer variables or more observations.",
+        )
+    if len(frame) < 2:
+        raise DataInsufficient(
+            f"sp.{who}: {len(frame)} complete rows; a correlation needs two.",
+            recovery_hint="Check the missing values of the variables.",
         )
     constant = [v for v in names if frame[v].std(ddof=1) == 0]
     if constant:
@@ -97,6 +108,12 @@ class PCAResult(ResultProtocolMixin):
         Complete rows used.
     matrix : {'correlation', 'covariance'}
         What was decomposed.
+    rank : int
+        Number of nonzero eigenvalues, at most ``min(n_obs - 1, number of
+        variables)``. With more variables than observations the remaining
+        eigenvalues are zero (set to exactly zero below a relative
+        tolerance) and their eigenvectors are an arbitrary basis of the
+        null space.
 
     Examples
     --------
@@ -124,6 +141,8 @@ class PCAResult(ResultProtocolMixin):
         matrix: str,
         means: pd.Series,
         scales: pd.Series,
+        rank: Optional[int] = None,
+        frame: Optional[pd.DataFrame] = None,
     ) -> None:
         self.method = f"Principal components / {matrix}"
         self.eigenvalues = eigenvalues
@@ -132,14 +151,26 @@ class PCAResult(ResultProtocolMixin):
         self.n_obs = n_obs
         self.matrix = matrix
         self.n_components = loadings.shape[1]
+        self.rank = int(rank) if rank is not None else int(len(eigenvalues))
         self._means = means
         self._scales = scales
+        self._frame = frame
 
-    def scores(self, data: pd.DataFrame) -> pd.DataFrame:
+    def scores(self, data: Optional[pd.DataFrame] = None) -> pd.DataFrame:
         """Component scores: the centred (and, for the correlation matrix,
         standardised) variables times the eigenvectors. The mean and
         standard deviation are those of the estimation sample. A row with
-        a missing variable gets missing scores."""
+        a missing variable gets missing scores. Without ``data`` the scores
+        are those of the estimation sample (its complete rows), as after
+        Stata's ``predict``."""
+        if data is None:
+            if self._frame is None:
+                raise MethodIncompatibility(
+                    "PCAResult.scores: this result does not hold its "
+                    "estimation sample.",
+                    recovery_hint="Pass the data: scores(df).",
+                )
+            data = self._frame
         names = list(self.loadings.index)
         z = (data[names].astype(float) - self._means) / self._scales
         out = z.to_numpy() @ self.loadings.to_numpy()
@@ -207,10 +238,16 @@ def pca(
     -------
     PCAResult
         ``eigenvalues`` (with shares of variance), ``loadings`` (unit-length
-        eigenvectors), ``unexplained``, and ``scores(data)``.
+        eigenvectors), ``unexplained``, ``rank``, and ``scores(data)``
+        (``scores()`` for the estimation sample).
 
     Notes
     -----
+    More variables than observations are allowed: the matrix then has rank
+    at most ``n - 1``, the eigenvalues past the rank are zero and the
+    shares of variance are those of the first ``rank`` components, as in
+    Stata's ``pca`` and scikit-learn's ``PCA``.
+
     An eigenvector is defined up to sign; here each is signed so that its
     elements sum to a positive number, which is what Stata's ``pca``
     prints. R's ``prcomp`` may show the opposite sign on some columns.
@@ -228,14 +265,17 @@ def pca(
     >>> res.scores(df).shape
     (500, 4)
     """
-    names, frame = _columns(data, variables, "pca")
+    names, frame = _columns(data, variables, "pca", more_rows_than_variables=False)
     p = len(names)
     x = frame.to_numpy(dtype=float)
     means = frame.mean()
     sd = frame.std(ddof=1)
     matrix = np.cov(x, rowvar=False) if covariance else np.corrcoef(x, rowvar=False)
     values, vectors = _ordered_eigen(matrix)
-    values = np.clip(values, 0.0, None)
+    # rounding leaves the eigenvalues of a singular matrix at +-1e-15 or so
+    zero = max(p, len(frame)) * np.finfo(float).eps * max(float(values[0]), 1.0)
+    values = np.where(values > zero, values, 0.0)
+    rank = int(np.count_nonzero(values))
 
     if n_components is not None:
         whole = isinstance(n_components, (int, np.integer)) or (
@@ -282,4 +322,6 @@ def pca(
         matrix="covariance" if covariance else "correlation",
         means=means,
         scales=scales,
+        rank=rank,
+        frame=frame,
     )

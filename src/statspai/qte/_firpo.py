@@ -58,6 +58,7 @@ __all__ = [
     "firpo_influence_matrix",
     "firpo_influence_se",
     "weighted_checkfun",
+    "trim_pscore",
 ]
 
 
@@ -216,17 +217,59 @@ def firpo_influence_se(
 def logit_pscore(
     X: Optional[np.ndarray],
     D: np.ndarray,
-    trim: float = 0.001,
+    trim: Optional[float] = 0.001,
 ) -> np.ndarray:
     """``P(D=1|X)`` by logistic regression; constant share when ``X`` is None.
 
     With no covariates the propensity score is the constant sample share, and
     the Firpo weights collapse to plain within-group quantiles -- which is
     exactly what ``qte::ci.qte`` does when ``xformla`` is ``NULL``.
+    ``trim=None`` returns the raw logit fit (for :func:`trim_pscore`); a
+    number clips the fit to ``[trim, 1 - trim]``.
     """
     D = np.asarray(D, dtype=float)
     if X is None:
         return np.full(len(D), float(np.mean(D)))
     from ._core import logit_propensity
 
-    return np.clip(logit_propensity(X, D), trim, 1.0 - trim)
+    raw = logit_propensity(X, D)
+    if trim is None:
+        return np.asarray(raw)
+    return np.clip(raw, trim, 1.0 - trim)
+
+
+def trim_pscore(
+    pscore: np.ndarray, trim: float, method: str
+) -> Tuple[np.ndarray, np.ndarray, int, int]:
+    """Apply the propensity-score bound ``[trim, 1 - trim]``.
+
+    Parameters
+    ----------
+    pscore : ndarray
+        Raw fitted ``P(D=1|X)``.
+    trim : float
+        Bound in ``[0, 0.5)``.
+    method : {'clip', 'drop'}
+        ``'clip'`` moves out-of-range scores to the bound and keeps every
+        row; ``'drop'`` removes the rows whose score lies strictly below
+        ``trim`` or strictly above ``1 - trim`` (Stata ``ivqte, trim()``:
+        trimmed observations "are not used further"); the kept rows keep
+        their original scores.
+
+    Returns
+    -------
+    (pscore_used, keep, n_low, n_high)
+        ``keep`` is the boolean row mask (all True under ``'clip'``);
+        ``pscore_used`` is aligned with the kept rows; ``n_low`` /
+        ``n_high`` count the scores below / above the bound.
+    """
+    p = np.asarray(pscore, dtype=float)
+    low = p < trim
+    high = p > 1.0 - trim
+    n_low, n_high = int(low.sum()), int(high.sum())
+    if method == "clip":
+        return np.clip(p, trim, 1.0 - trim), np.ones(p.size, dtype=bool), n_low, n_high
+    if method == "drop":
+        keep = ~(low | high)
+        return p[keep], keep, n_low, n_high
+    raise ValueError(f"trim_method must be 'clip' or 'drop', got {method!r}")

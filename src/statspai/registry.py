@@ -13219,6 +13219,309 @@ def _build_registry() -> None:
         )
     )
 
+    # --- Second batch of textbook reports (2026-12): new tests and tools ---
+    register(
+        FunctionSpec(
+            name="fisher_test",
+            category="inference",
+            description=(
+                "Fisher's exact test of independence for an r x c table "
+                "(R fisher.test, Stata tabulate, exact). For a 2 x 2 table "
+                "also the conditional ML odds ratio with its interval and the "
+                "one-sided p-values. Not the randomization test sp.fisher_exact."
+            ),
+            params=[
+                ParamSpec(
+                    "data", "DataFrame", True, None, "Table of counts or raw data"
+                ),
+                ParamSpec("row", "str", False, None, "Row variable for raw data"),
+                ParamSpec("col", "str", False, None, "Column variable for raw data"),
+            ],
+            assumptions=[
+                "Both margins are treated as fixed (conditional test)",
+                "Independent observations, each counted in exactly one cell",
+            ],
+            returns="ClassicTestResult",
+            example="sp.fisher_test([[10, 3], [2, 15]])",
+            tags=["inference", "exact", "contingency", "stata", "r"],
+            alternatives=["tab", "fisher_exact"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="cronbach_alpha",
+            category="inference",
+            description=(
+                "Cronbach's alpha with Stata's item analysis (alpha, asis "
+                "item): item-test and item-rest correlations, average "
+                "interitem covariance and alpha if the item is deleted."
+            ),
+            params=[
+                ParamSpec("data", "DataFrame", True, None, "Data"),
+                ParamSpec("items", "list[str]", True, None, "Item columns"),
+            ],
+            assumptions=[
+                "Items are scored in the same direction (reverse-scored items "
+                "recoded first)",
+                "Rows with a missing item are dropped (casewise)",
+            ],
+            returns="CronbachAlphaResult",
+            example='sp.cronbach_alpha(df, ["q1", "q2", "q3"])',
+            tags=["inference", "reliability", "psychometrics", "stata"],
+            alternatives=["factor"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="ecdf",
+            category="utils",
+            description=(
+                "Empirical distribution function of one variable: each "
+                "distinct value with its frequency, cumulative frequency and "
+                "ECDF (R ecdf, Stata cumul, equal)."
+            ),
+            params=[
+                ParamSpec("data", "DataFrame", True, None, "Series, array or frame"),
+                ParamSpec("x", "str", False, None, "Column when data is a frame"),
+            ],
+            assumptions=["Missing values are dropped before counting"],
+            returns="DataFrame",
+            example='sp.ecdf(df, "income")',
+            tags=["utils", "distribution", "descriptive"],
+            alternatives=["ksmirnov"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="gqtest",
+            category="diagnostics",
+            description=(
+                "Goldfeld-Quandt test of constant error variance after "
+                "sp.regress: refits on the first and last segments of the "
+                "sample sorted by order_by and refers the RSS ratio to F "
+                "(R lmtest::gqtest). Also sp.estat(fit, 'gqtest')."
+            ),
+            params=[
+                ParamSpec("result", "EconometricResults", True, None, "OLS fit"),
+            ],
+            assumptions=[
+                "Unweighted linear model with normal errors under the null",
+                "The variance, if it changes, changes monotonically in order_by",
+            ],
+            returns="dict",
+            example='sp.gqtest(sp.regress("y ~ x", data=df), order_by="x")',
+            tags=["diagnostics", "heteroskedasticity", "r"],
+            alternatives=["estat"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="dispersiontest",
+            category="regression",
+            description=(
+                "Cameron-Trivedi test of a Poisson fit for over- or "
+                "underdispersion, with the variance forms of R "
+                "AER::dispersiontest (trafo=None, 1, 2, a power or a callable)."
+            ),
+            params=[
+                ParamSpec("result", "EconometricResults", True, None, "Poisson fit"),
+            ],
+            assumptions=[
+                "The conditional mean of the Poisson fit is correctly specified",
+                "Unweighted fit; the statistic is referred to the standard normal",
+            ],
+            returns="dict",
+            example="sp.dispersiontest(sp.poisson('y ~ x', data=df))",
+            tags=["regression", "count", "diagnostics", "r"],
+            alternatives=["nbreg", "poisson"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="clark_west",
+            category="timeseries",
+            description=(
+                "Clark-West test that a nested model forecasts as well as the "
+                "larger model nesting it: the MSPE differential adjusted for "
+                "the noise of the larger model, with a Newey-West standard "
+                "error and a one-sided normal p-value."
+            ),
+            params=[
+                ParamSpec("e1", "array", True, None, "Errors of the nested model"),
+                ParamSpec("e2", "array", True, None, "Errors of the larger model"),
+            ],
+            assumptions=[
+                "The two models are nested; for non-nested models use sp.dm_test",
+                "Errors are over the same out-of-sample periods",
+            ],
+            returns="dict",
+            example="sp.clark_west(e_rw, e_model, h=1)",
+            tags=["timeseries", "forecast", "evaluation"],
+            alternatives=["dm_test"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="runtest",
+            category="timeseries",
+            description=(
+                "Runs test that a series is random about a threshold (Stata "
+                "runtest): number of runs above / not above the median, mean "
+                "or a value, with its normal z statistic."
+            ),
+            params=[
+                ParamSpec("data", "DataFrame", True, None, "Series, array or frame"),
+                ParamSpec("y", "str", False, None, "Column when data is a frame"),
+            ],
+            assumptions=[
+                "Observations are in time (or the relevant) order",
+                "Large-sample normal approximation to the number of runs",
+            ],
+            returns="RunsTestResult",
+            example="sp.runtest(resid)",
+            tags=["timeseries", "randomness", "stata"],
+            alternatives=["ljungbox"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="tssmooth",
+            category="timeseries",
+            description=(
+                "Stata tssmooth: exponential, double exponential, Holt and "
+                "Holt-Winters smoothing with Stata's starting values and "
+                "least-squares parameters, weighted moving averages and "
+                "Tukey running-median smoothers, with forecasts."
+            ),
+            params=[
+                ParamSpec("data", "DataFrame", True, None, "Series, array or frame"),
+                ParamSpec("y", "str", False, None, "Column when data is a frame"),
+            ],
+            assumptions=[
+                "One series in time order without gaps inside the sample",
+            ],
+            returns="TSSmoothResult",
+            example='sp.tssmooth(y, method="hwinters", forecast=4)',
+            tags=["timeseries", "smoothing", "forecast", "stata"],
+            alternatives=["ets", "tsfilter"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="arma_acf",
+            category="timeseries",
+            description=(
+                "Theoretical autocorrelation (pacf=True: partial autocorrelation) "
+                "function of an ARMA model given its coefficients (R ARMAacf)."
+            ),
+            params=[
+                ParamSpec(
+                    "ar", "list[float]", False, None, "AR coefficients phi_1..phi_p"
+                ),
+                ParamSpec(
+                    "ma", "list[float]", False, None, "MA coefficients theta_1..theta_q"
+                ),
+            ],
+            assumptions=[
+                "Coefficients follow the sign convention x_t = phi_1 x_(t-1) + ... + "
+                "e_t + theta_1 e_(t-1) + ...",
+            ],
+            returns="Series",
+            example="sp.arma_acf(ar=[0.5], ma=[0.3])",
+            tags=["timeseries", "arima"],
+            alternatives=["arima"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="arma_roots",
+            category="timeseries",
+            description=(
+                "Roots of the AR and MA lag polynomials of an ARMA model, with their "
+                "moduli, to check stationarity and invertibility."
+            ),
+            params=[
+                ParamSpec(
+                    "ar", "list[float]", False, None, "AR coefficients phi_1..phi_p"
+                ),
+                ParamSpec(
+                    "ma", "list[float]", False, None, "MA coefficients theta_1..theta_q"
+                ),
+            ],
+            assumptions=[
+                "Coefficients follow the sign convention x_t = phi_1 x_(t-1) + ... + "
+                "e_t + theta_1 e_(t-1) + ...",
+            ],
+            returns="DataFrame",
+            example="sp.arma_roots(ar=[0.5], ma=[0.3])",
+            tags=["timeseries", "arima"],
+            alternatives=["arima"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="arma_to_ar",
+            category="timeseries",
+            description=(
+                "pi weights of the AR(infinity) representation of an invertible ARMA "
+                "model."
+            ),
+            params=[
+                ParamSpec(
+                    "ar", "list[float]", False, None, "AR coefficients phi_1..phi_p"
+                ),
+                ParamSpec(
+                    "ma", "list[float]", False, None, "MA coefficients theta_1..theta_q"
+                ),
+            ],
+            assumptions=[
+                "Coefficients follow the sign convention x_t = phi_1 x_(t-1) + ... + "
+                "e_t + theta_1 e_(t-1) + ...",
+            ],
+            returns="Series",
+            example="sp.arma_to_ar(ar=[0.5], ma=[0.3])",
+            tags=["timeseries", "arima"],
+            alternatives=["arima"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="arma_to_ma",
+            category="timeseries",
+            description=(
+                "psi weights of the MA(infinity) representation of an ARMA model (R "
+                "ARMAtoMA)."
+            ),
+            params=[
+                ParamSpec(
+                    "ar", "list[float]", False, None, "AR coefficients phi_1..phi_p"
+                ),
+                ParamSpec(
+                    "ma", "list[float]", False, None, "MA coefficients theta_1..theta_q"
+                ),
+            ],
+            assumptions=[
+                "Coefficients follow the sign convention x_t = phi_1 x_(t-1) + ... + "
+                "e_t + theta_1 e_(t-1) + ...",
+            ],
+            returns="Series",
+            example="sp.arma_to_ma(ar=[0.5], ma=[0.3])",
+            tags=["timeseries", "arima"],
+            alternatives=["arima"],
+        )
+    )
+
     register(
         FunctionSpec(
             name="median_test",

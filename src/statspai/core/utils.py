@@ -9,12 +9,14 @@ import numpy as np
 import pandas as pd
 from patsy import dmatrices
 
+from ._formula_columns import refuse_object_columns, warn_empty_terms
 from ._formula_dtypes import (
     coerce_formula_value_columns,
     float_generated_term_columns,
     formula_factor_codes,
     warn_wrapped_integer_columns,
 )
+from ._formula_splines import ns, poly
 
 _BARE_NAME_RE = re.compile(r"^[A-Za-z_]\w*$")
 
@@ -29,6 +31,10 @@ _FORMULA_FUNCTIONS: Dict[str, Any] = {
     "log1p": np.log1p,
     "exp": np.exp,
     "sqrt": np.sqrt,
+    # R's orthogonal polynomials and natural splines, memorised on the
+    # estimation sample (core/_formula_splines.py)
+    "poly": poly,
+    "ns": ns,
 }
 
 
@@ -701,7 +707,13 @@ def _coerce_string_extension_dtypes(
     With ``formula`` (a formula string or a patsy ``DesignInfo``), the
     integer columns that a generated term such as ``I(x**3)`` reads are cast
     to ``float64`` as well (:func:`float_generated_term_columns`).
+
+    pandas nullable numeric / boolean columns (``Int64``, ``boolean``) fail
+    in the same sniffer and are cast to numpy types
+    (:func:`~statspai.core._formula_columns.numpy_nullable_columns`).
     """
+    from ._formula_columns import numpy_nullable_columns
+
     offenders = {}
     for col in data.columns:
         dtype = data[col].dtype
@@ -712,6 +724,7 @@ def _coerce_string_extension_dtypes(
             offenders[col] = data[col].astype(object)
     if offenders:
         data = data.assign(**offenders)
+    data = numpy_nullable_columns(data, formula)
     data = _widen_narrow_integers(data)
     if formula is not None:
         from ._formula_dtypes import refuse_datetime_formula_columns
@@ -992,6 +1005,7 @@ def create_design_matrices(
         _refuse_infinite_design(fast[0], fast[1], formula)
         return fast
 
+    refuse_object_columns(data, formula)
     data = _coerce_string_extension_dtypes(data, formula)
     data = _complete_cases_for_factors(formula, data)
 
@@ -1081,6 +1095,7 @@ def create_design_matrices(
         _refuse_infinite_design(y, X, formula)
         return y, X
     _refuse_infinite_design(y, X, formula)
+    warn_empty_terms(X, formula)
     return y, X
 
 

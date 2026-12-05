@@ -870,6 +870,38 @@ def _swept_columns(A: np.ndarray, tol: float = 1e-10) -> list[int]:
     return sorted(kept)
 
 
+def predictor_sd_scale(X1: np.ndarray, X0: np.ndarray) -> np.ndarray:
+    """Standard deviation of each predictor across treated and donors.
+
+    Stata ``synth`` divides every predictor by it before weighting, both
+    for its regression-based V and for a ``customV()``; a constant
+    predictor keeps scale one.
+    """
+    X_all = np.column_stack([np.asarray(X1)[:, None], np.asarray(X0)])
+    scale = X_all.std(axis=1, ddof=1)
+    return np.where(scale > 0, scale, 1.0)
+
+
+def custom_v_weights(
+    custom_v: np.ndarray, X1: np.ndarray, X0: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray]:
+    """User-supplied predictor weights (Stata ``synth, customV()``).
+
+    Returns ``(V, scale)`` on the same footing as
+    :func:`regression_based_v`: ``V`` normalised to ``tr(V) = K`` and the
+    predictors to be divided by ``scale`` (their standard deviations).
+    """
+    v = np.asarray(custom_v, dtype=float).ravel()
+    K = X0.shape[0]
+    if v.size != K:
+        raise MethodIncompatibility(
+            f"synth(custom_v=): {v.size} weight(s) given for {K} predictor(s); "
+            "pass one weight per predictor, in predictor order.",
+            diagnostics={"n_custom_v": int(v.size), "n_predictors": int(K)},
+        )
+    return np.asarray(K * v / v.sum()), predictor_sd_scale(X1, X0)
+
+
 def regression_based_v(
     X1: np.ndarray,
     X0: np.ndarray,
@@ -891,28 +923,36 @@ def regression_based_v(
     ``e(V_matrix)`` of Stata ``synth`` on the Proposition 99 data: all
     eight printed digits.
 
-    With no more units than coefficients the regression is not identified.
-    Stata's ``synth`` then inverts the cross-product matrix by sweeping the
+    Stata's ``synth`` inverts the cross-product matrix by sweeping the
     column with the largest remaining diagonal element first and gives a
     zero coefficient to the columns that cannot be swept; a predictor left
     out that way gets weight zero. The same rule is applied here
-    (``_swept_columns``) and reproduces ``e(V_matrix)`` in that case too.
+    (``_swept_columns``) for every shape: when there are no more units
+    than coefficients, and when predictors are collinear with each other
+    or with the constant (shares that add up to a fixed total). With a
+    full-rank design it is the ordinary least-squares fit.
+
+    Up to 1.47.0, designs with more units than coefficients used a plain
+    minimum-norm least-squares solve, which on collinear predictors spread
+    large offsetting slopes over them and gave a different V from Stata
+    (correctness fix; full-rank designs are unchanged up to rounding).
     """
     K, J = X0.shape
     X_all = np.column_stack([X1[:, None], X0])  # (K, J + 1)
-    scale = X_all.std(axis=1, ddof=1)
-    scale = np.where(scale > 0, scale, 1.0)
+    scale = predictor_sd_scale(X1, X0)
     design = np.column_stack([np.ones(J + 1), (X_all / scale[:, None]).T])
     outcomes = np.column_stack([Z1[:, None], Z0]).T  # (J + 1, T0)
-    if J + 1 > K + 1:
-        coef = np.linalg.lstsq(design, outcomes, rcond=None)[0][1:]  # (K, T0)
-    else:
-        # constant last, as synth orders the columns
-        ordered = np.column_stack([design[:, 1:], design[:, 0]])
-        keep = _swept_columns(ordered.T @ ordered)
-        full = np.zeros((K + 1, outcomes.shape[1]))
-        full[keep] = np.linalg.lstsq(ordered[:, keep], outcomes, rcond=None)[0]
-        coef = full[:K]
+    # Every shape goes through synth's sweep rule (constant last, as synth
+    # orders the columns). With a full-rank design every column is swept
+    # and this is the ordinary least-squares fit; with predictors that are
+    # (nearly) collinear -- with each other or with the constant -- the
+    # columns synth cannot sweep get a zero slope instead of the huge,
+    # offsetting slopes a minimum-norm solve spreads over them.
+    ordered = np.column_stack([design[:, 1:], design[:, 0]])
+    keep = _swept_columns(ordered.T @ ordered)
+    full = np.zeros((K + 1, outcomes.shape[1]))
+    full[keep] = np.linalg.lstsq(ordered[:, keep], outcomes, rcond=None)[0]
+    coef = full[:K]
     v = np.einsum("kt,kt->k", coef, coef)
     if not np.all(np.isfinite(v)) or v.sum() <= 0:
         raise DataInsufficient(

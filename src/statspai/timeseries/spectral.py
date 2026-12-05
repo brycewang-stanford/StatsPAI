@@ -138,7 +138,9 @@ class SpectrumResult(ResultProtocolMixin):
         One row per frequency: ``freq`` (cycles per observation), ``omega``
         (radians per observation, ``2 pi freq``), ``cycle_length``
         (observations per cycle, ``1 / freq``), ``spectrum`` and, for the
-        periodogram estimates, ``lower`` and ``upper``.
+        periodogram estimates, ``lower`` and ``upper``. With
+        ``frequency=f`` in :func:`statspai.periodogram` the frequencies
+        are per unit of time and the densities divided by ``f``.
     method : {'raw', 'smoothed', 'ar'}
     scale : {'cycles', 'radians'}
     df : float or None
@@ -200,6 +202,10 @@ class SpectrumResult(ResultProtocolMixin):
             f"  density per             "
             f"{'cycle' if self.scale == 'cycles' else 'radian'}",
         ]
+        per_unit = float(self.settings.get("frequency", 1.0))
+        unit = "observation" if per_unit == 1.0 else "unit of time"
+        if per_unit != 1.0:
+            lines.append(f"  observations per unit   {per_unit:g}")
         if self.df is not None and self.bandwidth is not None:
             lines.append(f"  equivalent df           {self.df:.4f}")
             lines.append(f"  bandwidth (cycles)      {self.bandwidth:.6g}")
@@ -208,7 +214,8 @@ class SpectrumResult(ResultProtocolMixin):
         peak = self.peak
         lines.append(
             f"  peak at frequency       {peak['freq']:.5g} "
-            f"(cycle of {peak['cycle_length']:.4g} observations)"
+            f"(cycle of {peak['cycle_length']:.4g} "
+            + ("observations)" if unit == "observation" else "units of time)")
         )
         return "\n".join(lines)
 
@@ -238,7 +245,12 @@ class SpectrumResult(ResultProtocolMixin):
             ax.fill_between(f, tab["lower"], tab["upper"], color="C0", alpha=0.15)
         if log:
             ax.set_yscale("log")
-        ax.set_xlabel("radians" if omega else "cycles per observation")
+        unit = (
+            "observation"
+            if float(self.settings.get("frequency", 1.0)) == 1.0
+            else "unit of time"
+        )
+        ax.set_xlabel(f"radians per {unit}" if omega else f"cycles per {unit}")
         ax.set_ylabel("spectral density")
         return ax
 
@@ -258,6 +270,7 @@ def periodogram(
     n_freq: int = 500,
     scale: str = "cycles",
     alpha: float = 0.05,
+    frequency: float = 1.0,
 ) -> SpectrumResult:
     """Estimate the spectral density of a series.
 
@@ -306,6 +319,15 @@ def periodogram(
         radian, the former divided by ``2 pi``.
     alpha : float, default 0.05
         ``lower`` and ``upper`` are a pointwise ``1 - alpha`` interval.
+    frequency : float, default 1
+        Observations per unit of time (12 for monthly data measured in
+        years), R's ``frequency(x)``. Frequencies are then in cycles per
+        unit of time (``freq`` multiplied by ``frequency``, ``cycle_length``
+        in units of time), and the density, its interval and ``bandwidth``
+        are rescaled as R ``spec.pgram`` / ``spec.ar`` / ``astsa::mvspec``
+        do: the density is divided by ``frequency`` (so it still integrates
+        to the variance) and the bandwidth multiplied by it. The default
+        of 1 leaves every number per observation.
 
     Returns
     -------
@@ -388,6 +410,16 @@ def periodogram(
             f"sp.periodogram: alpha={alpha} is not between 0 and 1.",
             recovery_hint="Pass e.g. alpha=0.05.",
         )
+    try:
+        per_unit = float(frequency)
+    except (TypeError, ValueError):
+        per_unit = float("nan")
+    if not (np.isfinite(per_unit) and per_unit > 0):
+        raise MethodIncompatibility(
+            f"sp.periodogram: frequency={frequency!r} is not a positive number.",
+            recovery_hint="Observations per unit of time: 12 for monthly, 4 "
+            "for quarterly data in years; 1 keeps everything per observation.",
+        )
     x = _series(data, y, who)
     n = x.size
     if n < 4:
@@ -407,7 +439,9 @@ def periodogram(
                 "sp.periodogram: spans= does not apply to method='ar'.",
                 recovery_hint="Drop spans, or use method='smoothed'.",
             )
-        return _ar_spectrum(x, order, max_order, int(n_freq), scale, divide)
+        return _per_time_unit(
+            _ar_spectrum(x, order, max_order, int(n_freq), scale, divide), per_unit
+        )
 
     if method == "raw" and spans is not None:
         raise MethodIncompatibility(
@@ -503,7 +537,7 @@ def periodogram(
             "upper": spec * df / lo_q,
         }
     )
-    return SpectrumResult(
+    result = SpectrumResult(
         table=table,
         method=method,
         scale=scale,
@@ -520,6 +554,26 @@ def periodogram(
             "alpha": float(alpha),
         },
     )
+    return _per_time_unit(result, per_unit)
+
+
+def _per_time_unit(result: SpectrumResult, per_unit: float) -> SpectrumResult:
+    """Express a per-observation estimate per unit of time (R's
+    ``frequency(x)``): frequencies times ``per_unit``, densities divided
+    by it, so the density still integrates to the variance."""
+    result.settings["frequency"] = per_unit
+    if per_unit == 1.0:
+        return result
+    tab = result.table
+    tab["freq"] = tab["freq"] * per_unit
+    tab["omega"] = 2.0 * np.pi * tab["freq"]
+    tab["cycle_length"] = 1.0 / tab["freq"]
+    for col in ("spectrum", "lower", "upper"):
+        if col in tab.columns:
+            tab[col] = tab[col] / per_unit
+    if result.bandwidth is not None:
+        result.bandwidth = result.bandwidth * per_unit
+    return result
 
 
 def _ar_spectrum(

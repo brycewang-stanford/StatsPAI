@@ -439,6 +439,7 @@ def _select_both(
 ) -> RLassoIVResult:
     n = len(y)
     d = np.asarray(d, dtype=float).ravel()
+    n_inst = np.asarray(z).reshape(n, -1).shape[1]
     Zmat = np.column_stack([z, x])
 
     kw: Dict[str, Any] = dict(
@@ -451,7 +452,25 @@ def _select_both(
     lasso_d_zx = rlasso(Zmat, d, **kw)
     lasso_y_x = rlasso(x, y, **kw)
 
-    if lasso_d_zx.index.sum() == 0:
+    # The first Lasso selects among [z, x]: only its first ``n_inst``
+    # entries are instruments. ``n_selected_Z`` used to count the whole
+    # support, controls included, and the estimate was computed whenever
+    # anything was selected. With controls but no instrument selected, PZ
+    # is a function of x alone, Zr = PZ - E[PZ | x] is rounding, and the
+    # "IV estimate" was a ratio of noise (0.74, SE 5.2, on the
+    # Gaillac-L'Hour crime data, where Stata's ivlasso omits the
+    # regressor). Not identified: NaN with a warning, as in select_Z.
+    n_sel_z = int(lasso_d_zx.index[:n_inst].sum())
+    n_sel_x_first = int(lasso_d_zx.index[n_inst:].sum())
+    if n_sel_z == 0:
+        warnings.warn(
+            "rlasso_iv: no instrument was selected in the first stage "
+            f"d ~ [z, x] for {treat_names} ({n_sel_x_first} control(s) "
+            "selected); the coefficient is not identified and is reported "
+            "as NaN. Lower the penalty or check instrument strength.",
+            UserWarning,
+            stacklevel=3,
+        )
         return RLassoIVResult(
             coef=np.array([np.nan]),
             se=np.array([np.nan]),
@@ -459,7 +478,12 @@ def _select_both(
             method="select Z & X (rlassoIV)",
             n_obs=n,
             treat_names=treat_names,
-            selection={"note": "no variables selected in d ~ [z, x]"},
+            selection={
+                "n_selected_Z": 0,
+                "n_selected_X_first_stage": n_sel_x_first,
+                "unidentified": list(treat_names),
+                "note": "no instrument selected in d ~ [z, x]",
+            },
         )
 
     PZ = lasso_d_zx.predict(Zmat)
@@ -494,7 +518,6 @@ def _select_both(
         homoscedastic=not robust,
         codes=codes,
     )
-    n_sel_z = int(lasso_d_zx.index.sum())
     return RLassoIVResult(
         coef=np.atleast_1d(res["coefficients"]),
         se=np.atleast_1d(res["se"]),
@@ -504,6 +527,7 @@ def _select_both(
         treat_names=treat_names,
         selection={
             "n_selected_Z": n_sel_z,
+            "n_selected_X_first_stage": n_sel_x_first,
             "n_selected_X": int(lasso_PZ_x.index.sum()),
         },
         residuals=res["residuals"],

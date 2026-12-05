@@ -48,6 +48,7 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
+from ._trim_bounds import threshold_of, trim_bounds
 from .basic_tests import _check_alpha
 
 
@@ -69,7 +70,7 @@ def ipw(
     treat: str,
     covariates: List[str],
     estimand: str = "ATE",
-    trim: float = 0.0,
+    trim: Union[float, Tuple[float, float]] = 0.0,
     normalize: bool = True,
     n_bootstrap: int = 500,
     alpha: float = 0.05,
@@ -124,10 +125,17 @@ def ipw(
 
         ``'ATO'`` and ``'ATM'`` are defined through normalised weights and
         require ``normalize=True``.
-    trim : float, default 0.0
-        Trim propensity scores to [trim, 1 - trim]. Common choices: 0.01, 0.05, 0.1.
-        Crump et al. (2009) recommend dropping units with p outside [0.1, 0.9].
-        Must lie in ``[0, 0.5)``.
+    trim : float or (float, float), default 0.0
+        Clip the propensity scores to ``[trim, 1 - trim]``: a score below
+        the lower bound is replaced by it, one above the upper bound by
+        that, and **no unit is dropped** (R ``pmax(trim, pmin(1 - trim,
+        e))``). Must lie in ``[0, 0.5)``; common choices are 0.01, 0.05
+        and 0.1. A pair ``(lower, upper)`` with ``0 <= lower < upper <= 1``
+        clips asymmetrically; ``(0, 0.9)`` clips from above only
+        (``pmin(0.9, e)``). Dropping the units with extreme scores (the
+        rule of Crump et al. 2009) is a different estimator on a different
+        population: select the sample first, for example with
+        :func:`sp.trimming`, then call ``sp.ipw`` on it.
     truncate : (float, float), optional
         Percentile truncation of the weights, as fractions: ``(0.01,
         0.99)`` sets every weight below the 1st percentile to the 1st
@@ -354,14 +362,13 @@ def ipw(
             design, data, function="ipw", weights=weights, cluster=cluster
         )
         se_method = "sandwich"
-    trim_is_number = isinstance(trim, numbers.Real) and not isinstance(trim, bool)
-    if not (trim_is_number and 0.0 <= float(trim) < 0.5):
-        # at trim >= 0.5 the interval [trim, 1 - trim] is empty or a point
-        raise MethodIncompatibility(
-            f"ipw: trim must lie in [0, 0.5), got {trim!r}.",
-            recovery_hint="Common choices are 0.01, 0.05 and 0.1; trim=0 "
-            "leaves the scores as fitted.",
-        )
+    trim_lo, trim_hi = trim_bounds(
+        trim,
+        "ipw",
+        hint="Common choices are 0.01, 0.05 and 0.1; trim=0 leaves the "
+        "scores as fitted; trim=(lower, upper) clips asymmetrically.",
+    )
+    clipping = trim_lo > 0.0 or trim_hi < 1.0
     truncate = _check_truncate(truncate, estimand, weights, design)
     # n_bootstrap=0 is an explicit request for the point estimate alone
     point_only = se_method == "bootstrap" and n_bootstrap == 0
@@ -480,8 +487,8 @@ def ipw(
     pscore_raw = np.asarray(pscore, dtype=float).copy()  # pre-trim, for overlap
 
     # --- Trim ---
-    if trim > 0:
-        pscore = np.clip(pscore, trim, 1 - trim)
+    if clipping:
+        pscore = np.clip(pscore, trim_lo, trim_hi)
 
     # --- Compute weights ---
     trunc_info: Optional[dict] = None
@@ -545,7 +552,7 @@ def ipw(
             None,
             ps_model,
             normalize=normalize,
-            e_fit=pscore_raw if trim > 0 else None,
+            e_fit=pscore_raw if clipping else None,
             ps_known=ps_known,
             rows_only=True,
         )
@@ -568,7 +575,7 @@ def ipw(
             groups,
             ps_model,
             normalize=normalize,
-            e_fit=pscore_raw if trim > 0 else None,
+            e_fit=pscore_raw if clipping else None,
             ps_known=ps_known,
         )
         boot_estimates = None
@@ -603,8 +610,8 @@ def ipw(
                 )
             else:
                 ps_b = _estimate_propensity(X_b, T_b, sw_b, ps_model)
-            if trim > 0:
-                ps_b = np.clip(ps_b, trim, 1 - trim)
+            if clipping:
+                ps_b = np.clip(ps_b, trim_lo, trim_hi)
             if truncate is None:
                 w1, w0 = _compute_weights(T_b, ps_b, estimand, normalize, sw_b)
             else:
@@ -674,7 +681,9 @@ def ipw(
         # (IPW is the most overlap-sensitive estimator). Read via the shared
         # _propensity_extreme_share helper; the trimming bound defaults to 0.01.
         "_pscore": pscore_raw,
-        "trimming_threshold": trim,
+        "trimming_threshold": (
+            trim if isinstance(trim, numbers.Real) else threshold_of(trim_lo, trim_hi)
+        ),
         "normalized": normalize,
         "n_bootstrap": n_bootstrap if se_method == "bootstrap" else None,
         "se_method": "linearization" if svy is not None else se_method,

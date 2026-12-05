@@ -139,7 +139,7 @@ def test_tests_refuse_what_they_cannot_answer(df):
     with pytest.raises(DataInsufficient):
         sp.oneway(df.assign(one=1), "y", by="one")
     with pytest.raises(MethodIncompatibility, match="compare"):
-        sp.oneway(df, "y", by="g", compare="tukey")
+        sp.oneway(df, "y", by="g", compare="holm")
 
 
 def test_influence_measures_match_statsmodels(df):

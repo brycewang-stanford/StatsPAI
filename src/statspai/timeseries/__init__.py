@@ -10,6 +10,7 @@ cross-validation and hierarchical reconciliation.
 
 from typing import Any
 
+from ._arma_utils import arma_acf, arma_roots, arma_to_ar, arma_to_ma
 from ._lpx_state import StateDependentLPResult
 from .ardl import ARDLResult, ardl
 from .arima import ARIMAResult, arima
@@ -18,6 +19,7 @@ from .bds import bds
 from .beveridge_nelson import BeveridgeNelsonResult, beveridge_nelson
 from .bvar import BVARResult, bvar
 from .chow import chow_test
+from .clark_west import clark_west
 from .cointegration import CointegrationResult, engle_granger, johansen
 from .corrgram import corrgram
 from .dlm import DLMResult, dlm
@@ -31,6 +33,7 @@ from .lrvar import LongRunVariance, lrvar
 from .mswitch import MarkovSwitchingResult, mswitch
 from .mswitch_lrtest import MarkovSwitchingLRTest, mswitch_lrtest
 from .reconcile import Hierarchy, ReconcileResult, hierarchy, reconcile
+from .runtest import RunsTestResult, runtest
 from .simple_forecast import SimpleForecastResult, simple_forecast
 from .spectral import (
     CumulativePeriodogramResult,
@@ -52,6 +55,7 @@ from .ts_tools import (
     seasonal_dummies,
 )
 from .tsfilter import FilterResult, tsfilter
+from .tssmooth import TSSmoothResult, tssmooth
 from .tvp_var import TVPVARResult, tvp_var
 from .unit_root import UnitRootResult, unitroot
 from .var import VARResult, granger_causality, irf, var
@@ -72,6 +76,11 @@ __all__ = [
     "cusum_test",
     "chow_test",
     "dm_test",
+    "clark_west",
+    "runtest",
+    "RunsTestResult",
+    "tssmooth",
+    "TSSmoothResult",
     "bds",
     "engle_granger",
     "johansen",
@@ -82,6 +91,10 @@ __all__ = [
     "garch",
     "GARCHResult",
     "arima",
+    "arma_acf",
+    "arma_roots",
+    "arma_to_ar",
+    "arma_to_ma",
     "ARIMAResult",
     "bvar",
     "dlm",

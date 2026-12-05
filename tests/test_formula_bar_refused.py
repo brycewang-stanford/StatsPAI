@@ -73,7 +73,6 @@ REFUSED = {
     "oprobit": lambda df: sp.oprobit("o ~ x | g", data=df),
     "zip_model": lambda df: sp.zip_model(formula="c ~ x | g", data=df),
     "zinb": lambda df: sp.zinb(formula="c ~ x | g", data=df),
-    "hurdle": lambda df: sp.hurdle(formula="c ~ x | g", data=df),
 }
 
 
@@ -142,3 +141,11 @@ def test_a_bar_inside_a_term_is_left_alone(df):
 )
 def test_bar_block(formula, expected):
     assert bar_block(formula) == expected
+
+
+def test_hurdle_bar_block_is_the_zero_part(df):
+    """``y ~ x | z`` in a hurdle model is pscl's zero-part formula, not a
+    fixed-effect block: it fits and puts ``g`` in the zero hurdle only."""
+    res = sp.hurdle(formula="c ~ x | g", data=df)
+    ref = sp.hurdle(formula="c ~ x", data=df, zero=["g"])
+    np.testing.assert_allclose(res.params.to_numpy(), ref.params.to_numpy(), rtol=1e-10)

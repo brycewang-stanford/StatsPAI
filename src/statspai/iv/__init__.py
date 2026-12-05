@@ -821,6 +821,26 @@ def _rank_test_cov_spec(model: Any, result: Any) -> Any:
     return "robust", None
 
 
+def _mark_exact_first_stage(model: Any, result: Any) -> None:
+    """Report the rank and effective F as ``inf`` after an exact first stage.
+
+    ``regression/iv._first_stage_diagnostics`` flags a first stage whose
+    residual sum of squares is rounding (and warns); it reports that F as
+    ``inf``. The KP rk Wald F and the effective F of the same single
+    endogenous regressor are then ratios of rounding as well (1e33 on a
+    dummy instrument), so they are reported as ``inf`` too.
+    """
+    names = list(getattr(model, "_endog_names", None) or [])
+    if len(names) != 1:
+        return
+    fs = result.diagnostics.get(f"First-stage F ({names[0]})")
+    if fs is None or not np.isposinf(fs):
+        return
+    for key in ("KP rk Wald F", "Olea-Pflueger effective F"):
+        if key in result.diagnostics:
+            result.diagnostics[key] = float("inf")
+
+
 def _attach_augmented_diagnostics(model: Any, result: Any) -> None:
     """Attach KP rk, SW per-endog F, MOP effective F on top of the standard
     EconometricResults.diagnostics dict.  A failure is recorded under the
@@ -952,6 +972,8 @@ def _attach_augmented_diagnostics(model: Any, result: Any) -> None:
                     result.diagnostics["Olea-Pflueger effective F"] = float(stat)
             except Exception as e:
                 result.diagnostics["OP effective F error"] = str(e)
+        if D.shape[1] == 1:
+            _mark_exact_first_stage(model, result)
     except Exception as e:  # never crash the estimator, but say so
         result.diagnostics["augmented_diagnostics_error"] = str(e)
         import warnings

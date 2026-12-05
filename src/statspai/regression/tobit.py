@@ -319,6 +319,7 @@ def tobit(
 
     se_beta = se_full[:k]
     se_sigma = se_full[k] * sigma  # delta method for exp transform
+    sigma_jac = np.append(np.ones(k), sigma)
 
     var_names = [INTERCEPT] + x
     z_stats = beta / se_beta
@@ -359,6 +360,10 @@ def tobit(
         "cluster": cluster if se_kind == "cluster" else None,
         "n_clusters": (int(df[cluster].nunique()) if se_kind == "cluster" else None),
         "weights": weights,
+        # covariance of the reported (b, sigma): the ML covariance of
+        # (b, ln sigma) with the delta method on the sigma row and column,
+        # so its diagonal is the squared reported SEs (vcov / test / nlcom)
+        "var_cov": V_full * np.outer(sigma_jac, sigma_jac),
     }
     if isinstance(formula, str):
         model_info["formula"] = formula

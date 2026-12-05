@@ -280,22 +280,22 @@ def test_several_treatments_take_a_roster():
     assert out.params["d"] == pytest.approx(one.estimate, rel=1e-12)
 
 
-def test_oof_options_stay_irm_only_under_a_roster():
-    """``store_oof`` / ``external_predictions`` are IRM-ATE features; a PLR
-    fit refuses them whatever its learners are."""
+def test_store_oof_keeps_the_stacked_plr_residuals():
+    """``store_oof=True`` on a stacked PLR keeps the stacked out-of-fold
+    residuals, and the estimate is their no-intercept slope."""
     df = _data(n=120)
-    with pytest.raises(NotImplementedError, match="model='irm'"):
-        sp.dml(
-            df,
-            y="y",
-            treat="d",
-            covariates=COV,
-            ml_g="stack",
-            ml_m="stack",
-            store_oof=True,
-        )
-    with pytest.raises(NotImplementedError, match="model='irm'"):
-        sp.dml(df, y="y", treat="d", covariates=COV, store_oof=True)
+    res = sp.dml(
+        df,
+        y="y",
+        treat="d",
+        covariates=COV,
+        ml_g="stack",
+        ml_m="stack",
+        store_oof=True,
+    )
+    t = res.get_residuals()
+    slope = float(np.sum(t["d_resid"] * t["y_resid"]) / np.sum(t["d_resid"] ** 2))
+    assert res.estimate == pytest.approx(slope, rel=1e-12)
 
 
 def test_rosters_are_refused_outside_plr_and_when_malformed():

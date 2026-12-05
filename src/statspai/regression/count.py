@@ -1488,6 +1488,9 @@ def poisson(
         Standard error type: "nonrobust" (model-based), "robust" (Stata's
         ``vce(robust)``: HC0 times ``N/(N-1)``), "hc0" (unscaled sandwich)
         or "hc1" (sandwich times ``N/(N-K)``). To match Stata use "robust".
+        "opg" is the outer product of the scores, ``(S'S)^{-1}`` with
+        ``s_i = (y_i - mu_i) x_i`` (Stata ``vce(opg)``, R
+        ``sandwich::vcovOPG``); it takes no ``cluster=`` or ``weights=``.
     cluster : str, optional
         Variable name for clustered standard errors.
     weights : str, optional
@@ -1603,7 +1606,9 @@ def poisson(
     ):
         robust = "robust"
     from ..core._vcov_spec import parse_se_request
+    from ._count_vce import split_opg_request
 
+    robust, want_opg = split_opg_request(robust, cluster, weights, "poisson")
     _se = parse_se_request(
         robust,
         cluster,
@@ -1662,6 +1667,11 @@ def poisson(
             cluster_arr,
             float(n_obs),
         )
+    elif want_opg:
+        from ._count_vce import opg_vcov
+
+        vcov = opg_vcov(X * residuals[:, None], "poisson")
+        robust = "opg"
     else:
         vcov = _poisson_vcov(X, mu, residuals, robust, cluster_arr, weights=w_arr)
     se = np.sqrt(np.diag(vcov))
@@ -1869,6 +1879,9 @@ def nbreg(
         Standard error type: "nonrobust" (model-based), "robust" (Stata's
         ``vce(robust)``: HC0 times ``N/(N-1)``), "hc0" (unscaled sandwich)
         or "hc1" (sandwich times ``N/(N-K)``). To match Stata use "robust".
+        "opg" is the outer product of the joint scores of the
+        coefficients and ``ln(alpha)`` (Stata ``vce(opg)``); it takes no
+        ``cluster=`` or ``weights=``.
     cluster : str, optional
         Variable name for clustered standard errors.
     weights : str, optional
@@ -1910,6 +1923,11 @@ def nbreg(
     Returns
     -------
     EconometricResults
+        ``vcov()`` is the covariance of the coefficients.
+        ``data_info['var_cov_full']`` is the joint covariance of the
+        coefficients and ``ln_alpha`` (``ln_delta`` for NB1) as a labelled
+        DataFrame, Stata's ``e(V)`` with its ``/lnalpha`` row, on the
+        coefficient scale also when ``irr=True``.
 
     Examples
     --------
@@ -1983,7 +2001,9 @@ def nbreg(
     ):
         robust = "robust"
     from ..core._vcov_spec import parse_se_request
+    from ._count_vce import split_opg_request
 
+    robust, want_opg = split_opg_request(robust, cluster, weights, "nbreg")
     _se = parse_se_request(
         robust,
         cluster,
@@ -2068,6 +2088,11 @@ def nbreg(
             cluster_arr,
             float(n_obs),
         )
+    elif want_opg:
+        from ._count_vce import opg_vcov
+
+        vcov_joint = opg_vcov(joint.scores, "nbreg")
+        robust = "opg"
     else:
         vcov_joint = ml_vcov(
             joint.bread, joint.scores, kind=robust, clusters=cluster_arr
@@ -2226,6 +2251,14 @@ def nbreg(
         "llobs": (_nb2_llobs if is_nb2 else _nb1_llobs)(y_arr, mu, disp_param),
         # Coefficients plus the dispersion, which is not in ``params``.
         "n_params": k + 1,
+        # The joint covariance of the coefficients and ln(dispersion)
+        # (Stata e(V) with its /lnalpha row), on the coefficient scale
+        # even when irr=True; ``var_cov`` keeps the coefficient block.
+        "var_cov_full": pd.DataFrame(
+            vcov_joint,
+            index=list(var_names) + [f"ln_{disp_label}"],
+            columns=list(var_names) + [f"ln_{disp_label}"],
+        ),
     }
     if len(data) == n:
         # labels of the rows the fit used (e(sample)), in fit order
@@ -2315,7 +2348,10 @@ def xtnbreg(
     ----------
     formula : str, optional
         Count-model formula. For fixed effects you may pass
-        ``"y ~ x1 + x2 | id"`` directly, or pass ``entity=``.
+        ``"y ~ x1 + x2 | id"`` directly, or pass ``entity=``. A term is a
+        column name, a factor ``C(g)`` / ``i.g`` (first level omitted,
+        columns ``g[T.level]``), an expression ``I(x**2)`` or an
+        interaction ``x1:x2``; the same holds for the ``x=`` list.
     data : DataFrame
         Long-format panel data.
     y, x : optional
@@ -2372,13 +2408,24 @@ def xtnbreg(
                 alternative_functions=["sp.xtnbreg", "sp.nbreg"],
             )
         y = _require_column_name(y, "y")
-        _require_columns(data, [y, *x_list], "xtnbreg y/x")
         rhs = " + ".join(x_list) if x_list else "1"
         formula = f"{y} ~ {rhs}"
+        # C(g) / i.g / I(expr) / a:b entries become columns
+        data, x_list = _xtnbreg_terms(data, x_list)
+        _require_columns(data, [y, *x_list], "xtnbreg y/x")
     else:
         parsed = parse_formula(formula)
         y = parsed["dependent"]
         x_list = parsed["exogenous"]
+        main = formula.split("|", 1)[0]
+        rhs_main = main.split("~", 1)[1] if "~" in main else ""
+        if "(" in rhs_main or ":" in rhs_main:
+            # parse_formula reads names, not terms (C(age) gave a column
+            # 'C'): read the terms and build their columns
+            from .zeroinflated import _formula_terms
+
+            _, terms = _formula_terms(main)
+            data, x_list = _xtnbreg_terms(data, terms)
         _require_columns(
             data,
             [y, *x_list, *parsed.get("fixed_effects", [])],
@@ -2574,6 +2621,19 @@ def xtnbreg(
         diagnostics={"model": model},
         alternative_functions=["sp.xtnbreg"],
     )
+
+
+def _xtnbreg_terms(
+    data: pd.DataFrame, terms: List[str]
+) -> Tuple[pd.DataFrame, List[str]]:
+    """Columns for the formula terms of ``xtnbreg`` (``C(g)`` / ``i.g``
+    dummies with the first level omitted, ``I(expr)``, ``a:b``), as the
+    ``covariates=`` lists of the library build them."""
+    if all(t in data.columns for t in terms):
+        return data, list(terms)
+    from .zeroinflated import _expand_terms
+
+    return _expand_terms(data, list(terms), "xtnbreg")
 
 
 def _xtnbreg_hhg(

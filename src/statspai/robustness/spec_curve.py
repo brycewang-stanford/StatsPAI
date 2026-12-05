@@ -40,6 +40,7 @@ Usage
 
 from __future__ import annotations
 
+import re
 import warnings
 from dataclasses import dataclass, field
 from itertools import product
@@ -424,6 +425,35 @@ class SpecCurveResult(ResultProtocolMixin):
 # ---------------------------------------------------------------------------
 
 
+_FACTOR = re.compile(r"^\s*C\(\s*([^()]+?)\s*\)\s*$")
+
+
+def _control_column(control: str) -> str:
+    """The data column behind a control: ``C(col)`` names ``col``."""
+    match = _FACTOR.match(control)
+    return match.group(1) if match else control
+
+
+def _expand_controls(df_clean: pd.DataFrame, controls: List[str]) -> List[str]:
+    """Design columns of the controls, adding the indicators of every
+    ``C(col)`` control to ``df_clean`` in place: one per level present in
+    the sample but the first in sorted order, as Stata's ``i.col`` and a
+    formula's ``C(col)`` do."""
+    out: List[str] = []
+    for control in controls:
+        match = _FACTOR.match(control)
+        if match is None:
+            out.append(control)
+            continue
+        column = df_clean[match.group(1)]
+        levels = sorted(pd.unique(column), key=lambda v: (str(type(v)), v))
+        for level in levels[1:]:
+            name = f"{control}[T.{level}]"
+            df_clean[name] = (column == level).astype(float)
+            out.append(name)
+    return out
+
+
 def _run_one_spec(
     data: pd.DataFrame,
     y: str,
@@ -450,12 +480,13 @@ def _run_one_spec(
     """
     fe = list(fe or [])
     df = data.copy()
+    label = ", ".join(controls) if controls else "(none)"
 
     def _left_out(reason: str, redundant: Sequence[str] = ()) -> None:
         if dropped is not None:
             dropped.append(
                 {
-                    "controls": ", ".join(controls) if controls else "(none)",
+                    "controls": label,
                     "fe": ", ".join(fe) if fe else "(none)",
                     "se_type": se_type,
                     "subset": subset_label,
@@ -489,13 +520,16 @@ def _run_one_spec(
         )
         return None
 
-    all_vars = [y_col, x] + controls
+    all_vars = [y_col, x] + [
+        c for c in dict.fromkeys(_control_column(c) for c in controls)
+    ]
     # The cluster column limits the sample of the clustered variance only:
     # regress y x drops no row for a missing cluster id, vce(cluster) does.
     if cluster_var and se_type == "cluster" and cluster_var not in all_vars:
         all_vars.append(cluster_var)
     all_vars += [f for f in fe if f not in all_vars]
     df_clean = df[all_vars].dropna()
+    controls = _expand_controls(df_clean, controls)
 
     if len(df_clean) < len(controls) + 3:
         _left_out(
@@ -519,6 +553,7 @@ def _run_one_spec(
             alpha=alpha,
             dropped=dropped,
             collinear=collinear,
+            label=label,
         )
 
     Y = df_clean[y_col].values.astype(float)
@@ -615,7 +650,7 @@ def _run_one_spec(
         "tstat": t_stat,
         "nobs": n,
         "r_squared": r2,
-        "controls": ", ".join(controls) if controls else "(none)",
+        "controls": label,
         "se_type": se_type,
         "subset": subset_label,
         "model": model_type,
@@ -641,6 +676,7 @@ def _run_one_fe_spec(
     alpha: float = 0.05,
     dropped: Optional[List[Dict[str, Any]]] = None,
     collinear: str = "drop",
+    label: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """One specification with absorbed fixed effects, as Stata ``reghdfe``.
 
@@ -651,6 +687,8 @@ def _run_one_fe_spec(
     """
     from ..panel.hdfe import absorb_ols
 
+    if label is None:
+        label = ", ".join(controls) if controls else "(none)"
     Y = df_clean[y_col].to_numpy(dtype=float)
     X = df_clean[[x] + controls].to_numpy(dtype=float)
     fe_frame = df_clean[fe].reset_index(drop=True)
@@ -665,7 +703,7 @@ def _run_one_fe_spec(
         if dropped is not None:
             dropped.append(
                 {
-                    "controls": ", ".join(controls) if controls else "(none)",
+                    "controls": label,
                     "fe": ", ".join(fe),
                     "se_type": se_type,
                     "subset": subset_label,
@@ -680,7 +718,7 @@ def _run_one_fe_spec(
         if dropped is not None:
             dropped.append(
                 {
-                    "controls": ", ".join(controls) if controls else "(none)",
+                    "controls": label,
                     "fe": ", ".join(fe),
                     "se_type": se_type,
                     "subset": subset_label,
@@ -724,7 +762,7 @@ def _run_one_fe_spec(
         "tstat": t_stat,
         "nobs": n,
         "r_squared": r2,
-        "controls": ", ".join(controls) if controls else "(none)",
+        "controls": label,
         "se_type": se_type,
         "subset": subset_label,
         "model": model_type,
@@ -782,7 +820,10 @@ def spec_curve(
         Key explanatory variable of interest.
     controls : list of list of str, optional
         Each inner list is one control-set specification.
-        Example: ``[[], ['age'], ['age', 'female']]``.
+        Example: ``[[], ['age'], ['age', 'female']]``. ``'C(col)'`` enters
+        the column as a factor: an indicator for each level present in the
+        specification's sample but the first in sorted order (Stata's
+        ``i.col``).
         If *None*, defaults to ``[[]]`` (no controls only).
     se_types : list of str, optional
         Standard-error types to iterate over.
@@ -900,7 +941,7 @@ def spec_curve(
     for i, ctrl_set in enumerate(controls):
         ctrl_list = [ctrl_set] if isinstance(ctrl_set, str) else list(ctrl_set)
         for j, col in enumerate(ctrl_list):
-            named[f"controls[{i}][{j}]"] = col
+            named[f"controls[{i}][{j}]"] = _control_column(col)
     check_columns(data, named, function="spec_curve")
     missing_fe = sorted({f for fs in fe for f in fs} - set(data.columns))
     if missing_fe:

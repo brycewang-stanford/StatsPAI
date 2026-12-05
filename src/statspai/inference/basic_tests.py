@@ -27,7 +27,8 @@ from scipy import stats
 
 from .._input_validation import check_columns
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
-from .ttest import TTestResult
+from ._prtest_cc import yates_one_sample, yates_two_sample
+from .ttest import TTestResult, _plain
 
 __all__ = ["prtest", "sktest", "swilk", "ci"]
 
@@ -130,6 +131,7 @@ def prtest(
     n: Union[None, int, Sequence[int]] = None,
     proportion: Union[None, float, Sequence[float]] = None,
     alpha: float = 0.05,
+    correct: bool = False,
 ) -> TTestResult:
     """Large-sample z test on a proportion, or on the difference of two.
 
@@ -167,6 +169,15 @@ def prtest(
         proportion of one sample, or pairs for two.
     alpha : float, default 0.05
         ``1 - alpha`` is the confidence level of the intervals.
+    correct : bool, default False
+        Apply Yates' continuity correction, as R's ``prop.test(correct =
+        TRUE)`` (R's default). The statistic is the corrected Pearson
+        chi-squared, reported as its signed square root ``z`` (``z ** 2`` is
+        R's ``X-squared``); the interval is the continuity-corrected Wilson
+        interval for one sample and the Wald interval widened by
+        ``0.5 (1/n1 + 1/n2)`` for two. ``False`` is Stata's ``prtest``.
+
+        .. versionadded:: 1.48
 
     Returns
     -------
@@ -196,6 +207,10 @@ def prtest(
     1.7321
     >>> round(res.pvalue, 4)
     0.0833
+    >>> # R: prop.test(550, 1018) -> X-squared = 6.445, p-value = 0.01113
+    >>> cc = sp.prtest(n=1018, proportion=550 / 1018, correct=True)
+    >>> round(cc.statistic ** 2, 3), round(cc.pvalue, 5)
+    (6.445, 0.01113)
     """
     _check_alpha(alpha, "prtest")
     zcrit = float(stats.norm.ppf(1 - alpha / 2))
@@ -256,7 +271,8 @@ def prtest(
                     diagnostics={"n_groups": len(levels)},
                 )
             cols = {
-                str(lv): _binary(data.loc[keep & (data[by] == lv)], y) for lv in levels
+                _plain(lv): _binary(data.loc[keep & (data[by] == lv)], y)
+                for lv in levels
             }
         elif other is not None:
             cols = {y: _binary(data, y), other: _binary(data, other)}
@@ -299,6 +315,16 @@ def prtest(
             recovery_hint="Check the variable.",
         )
     statistic = (est - null) / se_null
+    ci = (float(est - zcrit * se), float(est + zcrit * se))
+    if correct:
+        if len(labels) == 1:
+            cc = yates_one_sample(rows[labels[0]]["n"], est, null, alpha)
+            rows[labels[0]]["ci_lower"], rows[labels[0]]["ci_upper"] = cc["ci"]
+        else:
+            cc = yates_two_sample(ra["n"], ra["mean"], rb["n"], rb["mean"], alpha)
+        statistic = float(cc["z"])  # type: ignore[arg-type]
+        ci = cc["ci"]  # type: ignore[assignment]
+        method += " (continuity corrected)"
     less = float(stats.norm.cdf(statistic))
     greater = float(stats.norm.sf(statistic))
     groups = pd.DataFrame.from_dict(rows, orient="index")
@@ -312,7 +338,7 @@ def prtest(
         pvalue=float(2 * min(less, greater)),
         pvalue_less=less,
         pvalue_greater=greater,
-        ci=(float(est - zcrit * se), float(est + zcrit * se)),
+        ci=ci,
         null=null,
         alpha=float(alpha),
         n_obs=n_obs,
@@ -467,16 +493,24 @@ def sktest(
 
 
 # ------------------------------------------------------------------- swilk
-def swilk(data: pd.DataFrame, variables: _Vars = None) -> pd.DataFrame:
+def swilk(
+    data: pd.DataFrame, variables: _Vars = None, ties: str = "order"
+) -> pd.DataFrame:
     """Shapiro-Wilk W test for normality.
 
     ``data`` may also be a Series or a one-dimensional array, which is
     tested as a single variable.
 
-    Equivalent to Stata's ``swilk`` and R's ``shapiro.test``: ``W`` is the
-    squared correlation of the ordered sample with the expected normal
-    order statistics, and the p-value comes from Royston's (1992) normal
-    approximation.
+    ``W`` is the squared correlation of the ordered sample with Royston's
+    approximation to the expected normal order statistics, and the p-value
+    comes from Royston's (1992) normal approximation. With the default
+    ``ties="order"`` it equals R's ``shapiro.test`` and SciPy's
+    ``shapiro`` at every sample size, and Stata's ``swilk, noties``. Stata's
+    default ``swilk`` gives tied values the mean of their ranks first
+    (``ties="average"``); without ties the two agree, with ties ``W``
+    differs, e.g. in the fifth digit for daily log returns with repeated
+    zero returns (DAX, n = 1859: 0.953836 here and in R, 0.953867 in
+    Stata).
 
     Parameters
     ----------
@@ -484,6 +518,13 @@ def swilk(data: pd.DataFrame, variables: _Vars = None) -> pd.DataFrame:
     variables : str or list of str, optional
         Columns to test; every numeric column when omitted. Missing values
         are dropped variable by variable.
+    ties : {"order", "average"}, default "order"
+        ``"order"``: each observation gets the score of its order statistic
+        (R, SciPy, Stata ``noties``). ``"average"``: tied values share the
+        score of their mean rank, Stata's default ``swilk``; the p-value
+        is then computed from that ``W`` in the same way.
+
+        .. versionadded:: 1.48
 
     Returns
     -------
@@ -517,6 +558,12 @@ def swilk(data: pd.DataFrame, variables: _Vars = None) -> pd.DataFrame:
     ----------
     [@royston1992approximating]
     """
+    if ties not in ("order", "average"):
+        raise MethodIncompatibility(
+            f"swilk: ties must be 'order' or 'average', got {ties!r}.",
+            recovery_hint="'average' is Stata's default swilk, 'order' its "
+            "noties option and R's shapiro.test.",
+        )
     data = _as_frame(data)
     rows = {}
     for name in _numeric_columns(data, variables, "swilk"):
@@ -536,7 +583,10 @@ def swilk(data: pd.DataFrame, variables: _Vars = None) -> pd.DataFrame:
                 recovery_hint="For a larger sample use sp.sktest.",
                 diagnostics={"n_obs": int(n)},
             )
-        w = float(stats.shapiro(x).statistic)
+        if ties == "average":
+            w = _swilk_w_midrank(np.asarray(x, dtype=float))
+        else:
+            w = float(stats.shapiro(x).statistic)
         if n >= 12:
             logn = np.log(n)
             mu = 0.0038915 * logn**3 - 0.083751 * logn**2 - 0.31082 * logn - 1.5861
@@ -559,6 +609,38 @@ def swilk(data: pd.DataFrame, variables: _Vars = None) -> pd.DataFrame:
     out = pd.DataFrame.from_dict(rows, orient="index")
     out["n"] = out["n"].astype(int)
     return out
+
+
+def _swilk_w_midrank(x: np.ndarray) -> float:
+    """W with tied values scored at their mean rank (Stata ``swilk``).
+
+    Royston's coefficients as in Stata's ``swilk.ado``: normal scores at
+    ``(rank - 3/8) / (n + 1/4)`` with mean ranks for ties, the two most
+    extreme coefficients from Royston's polynomials, the rest rescaled,
+    and ``W`` the squared correlation of the sorted data with them.
+    """
+    xs = np.sort(x)
+    n = xs.size
+    m = stats.norm.ppf((stats.rankdata(xs) - 0.375) / (n + 0.25))
+    summ2 = float(np.var(m, ddof=1) * (n - 1))
+    u = 1.0 / np.sqrt(n)
+    a1 = m[-1] / np.sqrt(summ2) + u * (
+        0.221157 + u * (-0.147981 + u * (-2.071190 + u * (4.434685 - u * 2.706056)))
+    )
+    if n > 5:
+        a2 = m[-2] / np.sqrt(summ2) + u * (
+            0.042981 + u * (-0.293762 + u * (-1.752461 + u * (5.682633 - u * 3.582633)))
+        )
+        fac = np.sqrt(
+            (summ2 - 2 * m[-1] ** 2 - 2 * m[-2] ** 2) / (1 - 2 * a1**2 - 2 * a2**2)
+        )
+        a = m / fac
+        a[-1], a[-2], a[0], a[1] = a1, a2, -a1, -a2
+    else:
+        fac = np.sqrt((summ2 - 2 * m[-1] ** 2) / (1 - 2 * a1**2))
+        a = m / fac
+        a[-1], a[0] = a1, -a1
+    return float(np.corrcoef(xs, a)[0, 1] ** 2)
 
 
 # ---------------------------------------------------------------------- ci

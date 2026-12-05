@@ -567,13 +567,14 @@ def test_sumstats_heads_ordinary_groups_by_value():
         {"hi": [0, 0, 1, 1], "treated": [0, 1, 0, 1], "x": [1.0, 2.0, 3.0, 5.0]}
     )
     plain = sp.sumstats(d, vars=["x"], by="hi", stats=["mean"], output="numeric")
-    assert [c[0] for c in plain.columns] == ["0", "1"]
+    # numeric output keys the groups by their values (1.48; was "0" / "1")
+    assert [c[0] for c in plain.columns] == [0, 1]
     assert plain.iloc[0].tolist() == [1.5, 4.0]
     floats = sp.sumstats(
         d.assign(hi=d.hi.astype(float)), vars=["x"], by="hi", stats=["mean"],
         output="numeric",
     )  # fmt: skip
-    assert [c[0] for c in floats.columns] == ["0", "1"]
+    assert [c[0] for c in floats.columns] == [0.0, 1.0]
     treat = sp.sumstats(d, vars=["x"], by="treated", stats=["mean"], output="numeric")
     assert [c[0] for c in treat.columns] == ["Control", "Treated"]
     named = sp.sumstats(

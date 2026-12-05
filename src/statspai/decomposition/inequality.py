@@ -139,6 +139,7 @@ def inequality_index(
     weights: Optional[np.ndarray] = None,
     eps: float = 1.0,
     alpha: Optional[float] = None,
+    gini: str = "corrected",
 ) -> float:
     """Compute a single inequality index.
 
@@ -150,6 +151,22 @@ def inequality_index(
     weights : np.ndarray or None
     eps : float — Atkinson inequality-aversion parameter
     alpha : float or None — GE parameter override
+    gini : {"corrected", "population"}, default "corrected"
+        Which Gini ``index="gini"`` returns. ``"corrected"`` is the
+        bias-corrected Gini, ``2 cov(y, F) / mu`` with the ``n - 1``
+        covariance, which is the plug-in Gini times ``n / (n - 1)`` for
+        unit weights (R ``ineq::Gini(corr = TRUE)``). ``"population"`` is
+        the plug-in Gini of the empirical distribution, the area between
+        the Lorenz curve and the diagonal: Stata's ``ineqdeco`` and R's
+        ``ineq::Gini()`` default, and most textbooks. Same spelling as
+        :func:`source_decompose`. Ignored for the other indices.
+
+        .. versionadded:: 1.48
+
+    Notes
+    -----
+    For ``y = [1, 2, 3, 10, 20]`` the plug-in Gini is 0.511111 and the
+    corrected one ``0.511111 * 5 / 4 = 0.638889``.
 
     Examples
     --------
@@ -161,15 +178,22 @@ def inequality_index(
     True
     >>> bool(sp.inequality_index(income, index="theil_t") > 0)
     True
+    >>> # R: ineq::Gini(c(1, 2, 3, 10, 20)) -> 0.5111111
+    >>> round(sp.inequality_index([1, 2, 3, 10, 20], "gini", gini="population"), 6)
+    0.511111
 
     References
     ----------
     [@shorrocks1984inequality]
     """
+    if gini not in ("corrected", "population"):
+        raise ValueError(f"gini must be 'corrected' or 'population', got {gini!r}")
     y = np.asarray(y, dtype=float)
     w = np.ones_like(y) if weights is None else np.asarray(weights, dtype=float)
     if alpha is not None:
         return _ge_index(y, alpha, w)
+    if index == "gini" and gini == "population":
+        return gini_population(y, w)
     if index == "atkinson":
         return _atkinson(y, eps, w)
     if index in _INDEX_FN:

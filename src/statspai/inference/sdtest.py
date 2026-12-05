@@ -26,7 +26,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
-from .ttest import TTestResult, _column, _row
+from .ttest import TTestResult, _column, _plain, _row
 
 __all__ = ["sdtest", "ztest", "SDTestResult"]
 
@@ -251,8 +251,8 @@ def _samples(
                 diagnostics={"n_groups": len(levels)},
             )
         arrays = {
-            str(levels[0]): yv[keep & (gv == levels[0])].to_numpy(),
-            str(levels[1]): yv[keep & (gv == levels[1])].to_numpy(),
+            _plain(levels[0]): yv[keep & (gv == levels[0])].to_numpy(),
+            _plain(levels[1]): yv[keep & (gv == levels[1])].to_numpy(),
         }
     elif other is not None:
         arrays = {

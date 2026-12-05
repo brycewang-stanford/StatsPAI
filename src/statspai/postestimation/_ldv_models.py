@@ -310,7 +310,11 @@ class _IntReg(_Tobit):
         mask = super().sample_mask(frame, variables)
         bounds = (getattr(self.result, "_ml_state", None) or {}).get("bounds")
         if bounds and all(b in frame.columns for b in bounds):
-            mask &= frame[list(bounds)].notna().any(axis=1).to_numpy()
+            # sp.intreg reads a missing and an infinite bound alike as open;
+            # a row open at both ends carries no information and is not in
+            # its estimation sample
+            values = frame[list(bounds)].to_numpy(dtype=float)
+            mask &= np.isfinite(values).any(axis=1)
         return mask
 
 

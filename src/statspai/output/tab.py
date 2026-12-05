@@ -23,6 +23,7 @@ def tab(
     normalize: Optional[str] = None,
     title: Optional[str] = None,
     labels: bool = True,
+    exact: bool = False,
 ) -> Union[str, pd.DataFrame]:
     """
     Cross-tabulation with chi-squared / Fisher's exact test.
@@ -36,11 +37,14 @@ def tab(
     col : str, optional
         Column variable. If None, produces a one-way frequency table.
     output : str, default 'text'
-        'text', 'dataframe', 'latex', or filepath (.xlsx/.docx).
+        'text', 'dataframe', 'latex', or filepath (.xlsx/.docx). A one-way
+        table returned as a DataFrame has numeric ``Percent`` and ``Cum.``
+        columns in percent (``50.0``, as Stata's ``tabulate``); the other
+        outputs print them as ``50.0%``.
     test : bool, default True
         Include chi-squared test (and Fisher's exact for 2x2).
     margins : bool, default True
-        Show row/column totals.
+        Show row/column totals (the ``Total`` row of a one-way table).
     normalize : str, optional
         'row', 'col', 'all', or None. Normalize to proportions.
     title : str, optional
@@ -51,6 +55,13 @@ def tab(
         of the codes, as Stata's ``tabulate`` does.  The categories stay in
         the order of the codes.  ``False`` is Stata's ``nolabel``.  Without
         value labels the table is the same either way.
+    exact : bool, default False
+        Also report Fisher's exact p-value for a table of any size, as
+        Stata's ``tabulate, exact`` (a 2 x 2 table reports it always). It
+        is stored as ``attrs['test']['fisher_pvalue']``; see
+        :func:`statspai.fisher_test` for the full test.
+
+        .. versionadded:: 1.48
 
     Returns
     -------
@@ -84,7 +95,7 @@ def tab(
     if labels:
         data = _with_value_labels(data, [row] if col is None else [row, col])
     if col is None:
-        return _one_way_tab(data, row, output, title)
+        return _one_way_tab(data, row, output, title, margins)
 
     # Two-way cross-tabulation
     ct = pd.crosstab(
@@ -113,6 +124,12 @@ def tab(
     if test:
         # Use raw counts (no margins)
         test_result = association_tests(pd.crosstab(data[row], data[col]))
+    if exact:
+        from ..inference.fisher_test import fisher_test
+
+        if test_result is None:
+            test_result = association_tests(pd.crosstab(data[row], data[col]))
+        test_result["fisher_pvalue"] = fisher_test(data, row, col).pvalue
 
     if title is None:
         title = f"Tabulation: {row} × {col}"
@@ -237,8 +254,10 @@ def _with_value_labels(data: pd.DataFrame, columns: list) -> pd.DataFrame:
     return out
 
 
-def _one_way_tab(data: Any, var: str, output: str, title: Optional[str]) -> Any:
-    """One-way frequency table."""
+def _one_way_tab(
+    data: Any, var: str, output: str, title: Optional[str], margins: bool = True
+) -> Any:
+    """One-way frequency table (numeric percentages for a DataFrame)."""
     counts = data[var].value_counts().sort_index()
     pcts = data[var].value_counts(normalize=True).sort_index()
     if isinstance(counts.index, pd.CategoricalIndex):
@@ -246,6 +265,14 @@ def _one_way_tab(data: Any, var: str, output: str, title: Optional[str]) -> Any:
         counts.index = counts.index.astype(object)
         pcts.index = pcts.index.astype(object)
 
+    if output == "dataframe":
+        df = pd.DataFrame(
+            {"Freq": counts, "Percent": 100.0 * pcts, "Cum.": 100.0 * pcts.cumsum()}
+        )
+        if margins:
+            df.loc["Total"] = [int(counts.sum()), 100.0, 100.0]
+            df["Freq"] = df["Freq"].astype(int)
+        return df
     df = pd.DataFrame(
         {
             "Freq": counts,
@@ -253,7 +280,8 @@ def _one_way_tab(data: Any, var: str, output: str, title: Optional[str]) -> Any:
             "Cum.": pcts.cumsum().map(lambda x: f"{x:.1%}"),
         }
     )
-    df.loc["Total"] = [int(counts.sum()), "100.0%", "100.0%"]
+    if margins:
+        df.loc["Total"] = [int(counts.sum()), "100.0%", "100.0%"]
 
     if title is None:
         title = f"Tabulation: {var}"

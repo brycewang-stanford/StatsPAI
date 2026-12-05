@@ -222,13 +222,20 @@ def _prewhiten(u: np.ndarray, order: int) -> Tuple[np.ndarray, np.ndarray]:
     return resid, np.linalg.inv(gap)
 
 
-def _bw_andrews(u: np.ndarray, kernel: str, n: int) -> float:
+def _bw_andrews(
+    u: np.ndarray, kernel: str, n: int, weights: Optional[np.ndarray] = None
+) -> float:
     """Andrews (1991) plug-in bandwidth from an AR(1) fitted to each series.
 
-    The AR(1) is fitted by least squares with an intercept.
+    The AR(1) is fitted by least squares with an intercept. Series ``a``
+    enters both sums with weight ``weights[a]`` (default 1); a series of
+    weight zero is skipped.
     """
     num1 = num2 = den = 0.0
     for a in range(u.shape[1]):
+        wa = 1.0 if weights is None else float(weights[a])
+        if wa == 0.0:
+            continue
         col = u[:, a]
         lag = col[:-1] - col[:-1].mean()
         lead = col[1:] - col[1:].mean()
@@ -248,16 +255,26 @@ def _bw_andrews(u: np.ndarray, kernel: str, n: int) -> float:
             )
         resid = lead - rho * lag
         s4 = float(resid @ resid / resid.size) ** 2
-        den += s4 / (1.0 - rho) ** 4
-        num1 += 4.0 * rho**2 * s4 / ((1.0 - rho) ** 6 * (1.0 + rho) ** 2)
-        num2 += 4.0 * rho**2 * s4 / (1.0 - rho) ** 8
+        den += wa * s4 / (1.0 - rho) ** 4
+        num1 += wa * 4.0 * rho**2 * s4 / ((1.0 - rho) ** 6 * (1.0 + rho) ** 2)
+        num2 += wa * 4.0 * rho**2 * s4 / (1.0 - rho) ** 8
     const, q = _ANDREWS[kernel]
     alpha = (num1 if q == 1 else num2) / den
     return float(const * (alpha * n) ** (1.0 / (2 * q + 1)))
 
 
-def _bw_newey_west(u: np.ndarray, kernel: str, n: int, prewhite: int) -> float:
-    """Newey and West (1994) non-parametric plug-in bandwidth."""
+def _bw_newey_west(
+    u: np.ndarray,
+    kernel: str,
+    n: int,
+    prewhite: int,
+    weights: Optional[np.ndarray] = None,
+) -> float:
+    """Newey and West (1994) non-parametric plug-in bandwidth.
+
+    The pilot estimate is taken on ``u @ weights`` (default: the sum of
+    the series).
+    """
     if kernel not in _NW_PILOT:
         raise MethodIncompatibility(
             f"sp.lrvar: bandwidth='newey-west' is not defined for the "
@@ -268,7 +285,7 @@ def _bw_newey_west(u: np.ndarray, kernel: str, n: int, prewhite: int) -> float:
     power, q = _NW_PILOT[kernel]
     scale = 3.0 if prewhite else 4.0
     m = int(np.floor(scale * (n / 100.0) ** power))
-    h = u.sum(axis=1)
+    h = u.sum(axis=1) if weights is None else u @ weights
     m = min(m, h.size - 1)
     sig = np.array([float(h[: h.size - j] @ h[j:]) for j in range(m + 1)])
     lags = np.arange(1, m + 1)
@@ -305,6 +322,7 @@ def lrvar(
     adjust: bool = False,
     integer_lag: bool = False,
     tol: float = 1e-7,
+    bw_weights: Optional[Sequence[float]] = None,
 ) -> LongRunVariance:
     """Long-run variance of one or several series.
 
@@ -354,6 +372,15 @@ def lrvar(
         Kernel weights after the last one larger than ``tol`` in absolute
         value are dropped. Only the QS kernel, which never reaches zero,
         is affected.
+    bw_weights : sequence of float, optional
+        One non-negative weight per series for the automatic bandwidths
+        (``'andrews'``, ``'newey-west'``): the Andrews rule weights each
+        series' AR(1) terms, the Newey-West rule takes its pilot estimate
+        on the weighted sum of the series. Default: every series weight 1.
+        A heteroskedasticity and autocorrelation consistent covariance of
+        regression coefficients gives the intercept's score weight 0, the
+        R ``sandwich`` default for ``bwAndrews`` / ``bwNeweyWest`` (see
+        ``sp.regress(robust='hac', hac_bandwidth=)``).
 
     Returns
     -------
@@ -398,9 +425,10 @@ def lrvar(
       bandwidth='newey-west', integer_lag=True, prewhite=1, adjust=True``.
 
     For several series ``'andrews'`` and ``'newey-west'`` weight every
-    series equally, in the units of the data: rescaling one series changes
-    the bandwidth. ``adjust=True`` is ``T / (T - 1)`` for any number of
-    series, one estimated mean per series; ``sandwich`` applied to
+    series equally (unless ``bw_weights=`` says otherwise), in the units
+    of the data: rescaling one series changes the bandwidth.
+    ``adjust=True`` is ``T / (T - 1)`` for any number of series, one
+    estimated mean per series; ``sandwich`` applied to
     ``lm(cbind(x1, ..., xK) ~ 1)`` uses ``T / (T - K)``.
 
     Examples
@@ -449,6 +477,21 @@ def lrvar(
             f"sp.lrvar: prewhite={prewhite} is negative.",
             recovery_hint="Use 0 (none) or 1.",
         )
+    w_bw: Optional[np.ndarray] = None
+    if bw_weights is not None:
+        w_bw = np.asarray(bw_weights, dtype=float).ravel()
+        if w_bw.size != k or not np.all(np.isfinite(w_bw)) or np.any(w_bw < 0):
+            raise MethodIncompatibility(
+                f"sp.lrvar: bw_weights needs {k} finite non-negative "
+                f"numbers, one per series; got {list(w_bw)}.",
+                recovery_hint="Pass one weight per column of the data.",
+            )
+        if not np.any(w_bw > 0):
+            raise MethodIncompatibility(
+                "sp.lrvar: every bw_weights entry is zero, so no series "
+                "informs the bandwidth.",
+                recovery_hint="Give at least one series a positive weight.",
+            )
     if adjust and not demean:
         raise MethodIncompatibility(
             "sp.lrvar: adjust=True corrects for the estimated mean and "
@@ -475,9 +518,9 @@ def lrvar(
                 recovery_hint=f"Use a positive number or one of {_RULES}.",
             )
         if rule == "andrews":
-            bw = _bw_andrews(u, key, m)
+            bw = _bw_andrews(u, key, m, w_bw)
         elif rule == "newey-west":
-            bw = _bw_newey_west(u, key, n, prewhite)
+            bw = _bw_newey_west(u, key, n, prewhite, w_bw)
         elif rule == "rule":
             bw = float(np.floor(4.0 * (n / 100.0) ** (2.0 / 9.0))) + 1.0
         else:

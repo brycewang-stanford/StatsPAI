@@ -175,6 +175,58 @@ class PanelResults(EconometricResults):
         self._indep_vars = _indep_vars
         self._method = _method
         self._lm_result = _lm_result
+        # (effects, rows per unit) of a method='fe' fit; see fixef()
+        self._fe_effects: Optional[Tuple[pd.Series, pd.Series]] = None
+
+    def fixef(self, type: str = "level") -> Dict[str, pd.Series]:  # noqa: A002
+        """Estimated unit effects of a ``method='fe'`` fit.
+
+        Parameters
+        ----------
+        type : {'level', 'dmean'}, default 'level'
+            ``'level'`` is ``ybar_i - xbar_i'b``, R ``plm::fixef`` (its
+            default ``type='level'``). ``'dmean'`` subtracts their mean over
+            the observations, so the effects average to zero over the rows:
+            Stata ``predict u`` after ``xtreg, fe`` (the constant it reports
+            is ``model_info['constant']``) and ``plm::fixef(type='dmean')``.
+
+        Returns
+        -------
+        dict of str to pd.Series
+            One Series keyed by the entity column, indexed by its values.
+
+        Examples
+        --------
+        >>> import numpy as np, pandas as pd
+        >>> import statspai as sp
+        >>> rng = np.random.default_rng(0)
+        >>> d = pd.DataFrame({"id": np.repeat(range(5), 4),
+        ...                   "t": np.tile(range(4), 5),
+        ...                   "x": rng.normal(size=20)})
+        >>> d["y"] = d["id"] + 0.5 * d["x"] + rng.normal(size=20)
+        >>> fit = sp.panel(d, "y ~ x", entity="id", time="t", method="fe")
+        >>> len(fit.fixef()["id"])
+        5
+        """
+        if self._fe_effects is None:
+            if self._method in ("fe", "twoway", "re", "be", "pooled", "fd"):
+                raise MethodIncompatibility(
+                    "fixef(): unit effects are stored for unweighted "
+                    "sp.panel(method='fe') fits on numeric regressors only; "
+                    f"this fit has method={self._method!r}.",
+                    recovery_hint=(
+                        "Refit with method='fe' (no weights), or use "
+                        "sp.feols('y ~ x | id', data).fixef()."
+                    ),
+                    diagnostics={"method": self._method},
+                )
+            return super().fixef()
+        if type not in ("level", "dmean"):
+            raise ValueError(f"type must be 'level' or 'dmean', got {type!r}.")
+        effects, counts = self._fe_effects
+        if type == "dmean":
+            effects = effects - float((effects * counts).sum() / counts.sum())
+        return {str(effects.name): effects.copy()}
 
     def _stored_design(
         self, diagnostic: str
@@ -987,7 +1039,7 @@ def _dispatch_panel_impl(
         GMM instrument lag range (for ``'ab'``/``'system'``).
     twostep : bool, default False
         Two-step GMM (for ``'ab'``/``'system'``).
-    ssc : {'stata', 'fixest', 'linearmodels'}, optional
+    ssc : {'stata', 'fixest', 'linearmodels', 'none'}, optional
         Small-sample convention for the standard errors. The default
         (``None``) is ``'stata'`` wherever it is defined and differs from
         linearmodels' scaling (one-way clustering, ``robust='robust'`` after
@@ -1003,7 +1055,10 @@ def _dispatch_panel_impl(
         ``xtreg`` clusters on the panel variable (``areg`` counting when the
         cluster does not nest the unit). ``'fixest'`` reproduces R
         ``fixest`` default ``ssc()`` for ``fe`` / ``twoway`` / ``pooled`` /
-        ``fd``. Coefficients are unchanged. Pinned against Stata 18 and
+        ``fd``. ``'none'`` applies no small-sample factor: CR0 for
+        clusters, HC0 for ``robust='robust'`` (no clustering), t(N - K)
+        -- R ``plm``'s ``vcovHC`` default read by ``lmtest::coeftest``.
+        Coefficients are unchanged. Pinned against Stata 18 and
         fixest 0.14 in ``tests/reference_parity/test_panel_ssc_stata_parity.py``.
     vce : str, optional
         Extended SE menu on the entity-within design (``method='fe'`` only,
@@ -1929,7 +1984,7 @@ def _note_fe_constant(
     slopes only.
     """
     xs = [v for v in indep_vars if v in result.params.index]
-    if not xs or len(xs) != len(result.params):
+    if len(xs) != len(result.params):
         return  # expanded text regressors: names differ from the columns
     cols = list(dict.fromkeys([dep_var, *xs, entity]))
     if any(not pd.api.types.is_numeric_dtype(data[c]) for c in [dep_var, *xs]):
@@ -1961,11 +2016,17 @@ def _note_fe_constant(
         r2 = 1.0 - rss / tss
         result.model_info["r2_lsdv"] = r2
         result.model_info["r2_adj_lsdv"] = 1.0 - (1.0 - r2) * (n - 1) / df_resid
+    # the unit effects ybar_i - xbar_i'b, R plm::fixef(type='level'); read
+    # by PanelResults.fixef()
+    level = np.bincount(codes, weights=y - X @ b) / counts
+    result._fe_effects = (
+        pd.Series(level, index=pd.Index(uniques, name=entity), name=entity),
+        pd.Series(counts, index=pd.Index(uniques, name=entity)),
+    )
     if df_resid > 0 and n_units > 1:
         # xtreg, fe: e(sigma_e) is the root mean squared error of the
         # within regression, e(sigma_u) the standard deviation of the
         # estimated unit effects over units, e(rho) the share of u.
-        level = np.bincount(codes, weights=y - X @ b) / counts
         s_u = float(np.std(level, ddof=1))
         s_e = float(np.sqrt(rss / df_resid))
         result.model_info["sigma_u"] = s_u
@@ -1989,7 +2050,13 @@ def _note_fe_constant(
             scores = np.zeros((n_units, k + 1))
             np.add.at(scores, codes, Z * resid[:, None])
             V = bread @ (scores.T @ scores) @ bread
-    if V is not None:
+    if V is not None and k == 0 and not clustered:
+        # intercept-only: no slope to calibrate the factor on, and the
+        # classical variance s_e^2 / N is xtreg, fe's (Stata gives no
+        # clustered standard error for this model)
+        info["se"] = float(np.sqrt(V[0, 0]))
+        info["cov"] = {}
+    elif V is not None:
         d = np.diag(V)[:k]
         ok = d > 0
         if ok.any():
@@ -2330,6 +2397,10 @@ def _convert_lm_result(
         # what the within / between R-squared mean; sp.panel switches fe /
         # re / be to Stata's xtreg definitions (_use_xtreg_rsquared)
         "r2_convention": "linearmodels",
+        # every static panel estimator is linear in the regressors: the
+        # default prediction is x'b (margins / contrast read this; RE's
+        # z-based inference otherwise looks like a likelihood index model)
+        "link": "identity",
     }
     if isinstance(formula, str):
         model_info["formula"] = formula
@@ -2402,6 +2473,16 @@ def _convert_lm_result(
         data_info["n_groups"] = int(lm_result.entity_info.total)
     except (AttributeError, TypeError, ValueError):
         pass
+    if method == "be" and "n_rows" in data_info:
+        # nobs stays the group count (the N of the between regression and of
+        # its degrees of freedom); Stata's e(N) is the row count.
+        model_info["n_rows"] = data_info["n_rows"]
+        model_info["n_groups"] = data_info["n_groups"]
+        model_info["nobs_counts"] = (
+            "groups: nobs is the number of unit means the between "
+            "regression uses; xtreg, be reports e(N) = n_rows and "
+            "e(N_g) = n_groups"
+        )
     if ssc_inf is not None:
         if ssc_inf.df_inference is None:
             data_info["inference"] = "z"

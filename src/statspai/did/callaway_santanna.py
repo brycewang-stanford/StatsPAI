@@ -58,6 +58,7 @@ from ._core import require_bool as _require_bool
 from ._core import weight_influence as _weight_influence
 from ._cs_rcs import cs_repeated_cross_sections as _callaway_santanna_rcs
 from ._cs_rcs import gt_cells as _get_gt_pairs
+from ._cs_tv_weights import check_weights_period, unit_period_weights
 from ._validate import inference_note as _inference_note
 from ._validate import require_constant_cohort as _require_constant_cohort
 from ._validate import warn_zero_cohort_is_a_period as _warn_zero_cohort_is_a_period
@@ -296,6 +297,7 @@ def callaway_santanna(
     parity: Optional[Literal["r", "stata"]] = None,
     *,
     missing: MissingPolicy = "drop",
+    weights_period: Literal["constant", "base"] = "constant",
 ) -> CausalResult:
     """
     Callaway & Sant'Anna (2021) estimator for staggered DID.
@@ -356,7 +358,8 @@ def callaway_santanna(
         robustness check.
 
         Must be constant within unit; a time-varying column raises
-        :class:`~statspai.exceptions.MethodIncompatibility`. Weights are
+        :class:`~statspai.exceptions.MethodIncompatibility` unless
+        ``weights_period='base'``. Weights are
         renormalised to mean 1 over the estimation sample, matching
         ``DRDID``/``did``, so the reported ATT is scale-invariant.
     estimator : str, default 'dr'
@@ -733,6 +736,9 @@ def callaway_santanna(
             callaway_santanna, _args, design, function="sp.callaway_santanna"
         )
     data = _require_dataframe(data, function="callaway_santanna")
+    weights_period = check_weights_period(
+        weights_period, weights=weights, panel=panel, design=design
+    )
     variance_convention = _require_string_option(
         variance_convention,
         argument="variance_convention",
@@ -1126,6 +1132,12 @@ def callaway_santanna(
             recovery_hint="Pass balance='full' to keep the complete units "
             "(the others then contribute zero but keep their PSUs).",
         )
+    if use_unbalanced and weights_period == "base":
+        raise MethodIncompatibility(
+            "callaway_santanna: weights_period='base' needs a balanced panel "
+            "(every unit observed with a weight in every period).",
+            recovery_hint="Pass balance='full' to keep the complete units.",
+        )
     if (not panel) or use_unbalanced:
         _rcs_result = _callaway_santanna_rcs(
             data=data,
@@ -1189,8 +1201,17 @@ def callaway_santanna(
 
     # 1. Prepare panel data
     y_wide, unit_info, time_periods, cohorts, n_units, unit_weights = _prepare_panel(
-        data, y, g, t, i, x, weights
+        data, y, g, t, i, x, weights if weights_period == "constant" else None
     )
+    base_weights: Optional[pd.DataFrame] = None
+    if weights_period == "base":
+        # csdid's rule for a weight that changes within unit: each ATT(g, t)
+        # takes the base-period row's weight, the aggregates the unit's
+        # mean weight (did/_cs_tv_weights.py).
+        assert weights is not None
+        unit_weights, base_weights = unit_period_weights(
+            data, i, t, weights, unit_info.index, time_periods
+        )
     cohorts = [c for c in cohorts if not any(c == e for e in excluded_cohorts)]
     unbalanced_panel = bool(y_wide.isna().to_numpy().any())
 
@@ -1245,7 +1266,11 @@ def callaway_santanna(
             n_units,
             notyet_cutoff,
             pscore_trim,
-            unit_weights,
+            (
+                unit_weights
+                if base_weights is None
+                else base_weights[base_val].to_numpy(dtype=float)
+            ),
             anticipation=anticipation,
             x_wide=x_wide,
         )
@@ -1489,6 +1514,7 @@ def callaway_santanna(
         ),
         "weights": weights,
         "weighted": weights is not None,
+        "weights_period": weights_period if weights is not None else None,
         "covariates": list(x) if x else None,
         "n_units": n_units,
         # Treated *clusters*, not cohorts: what the few-treated-cluster
@@ -1894,8 +1920,10 @@ def _prepare_unit_weights(
             "share of the target population, so they must be constant "
             "within unit.",
             recovery_hint=(
-                "Use a fixed baseline weight (e.g. base-year population) "
-                "rather than a time-varying one."
+                "Use a fixed baseline weight (e.g. base-year population), "
+                "or pass weights_period='base' to weight each ATT(g, t) by "
+                "the base-period weight, as Stata csdid does with a "
+                "time-varying [iw=]."
             ),
             diagnostics={"weights": weights_col, "n_varying": int(len(varying))},
         )

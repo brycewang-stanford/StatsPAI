@@ -24,7 +24,7 @@ from scipy import stats as sp_stats
 
 from ..exceptions import MethodIncompatibility
 from ._covariance import coefficient_scale, require_covariance
-from .hypothesis import _params, _resolve_name
+from .hypothesis import _params, _resolve_name, _shield_names
 
 __all__ = ["nlcom"]
 
@@ -275,7 +275,10 @@ def nlcom(result: Any, expression: str, alpha: float = 0.05) -> Dict[str, Any]:
         A function of the coefficients, written with their names or with
         ``_b[name]`` (required when a name is not a plain identifier, such
         as ``_b[C(race)[T.2]]`` or Stata's ``_b[2.race]``). ``_cons`` names
-        the intercept. Operators ``+ - * / **`` (``^`` is read as a power),
+        the intercept. A name that is not an identifier may also be
+        written as it is (``"-age / (2 * I(age ** 2))"``; blanks inside it
+        do not matter), as in :func:`lincom`. Operators ``+ - * / **``
+        (``^`` is read as a power),
         parentheses, numbers and the functions ``exp``, ``ln`` / ``log``,
         ``sqrt``, ``abs``, ``normal``, ``normalden``, ``invlogit``.
 
@@ -350,7 +353,15 @@ def nlcom(result: Any, expression: str, alpha: float = 0.05) -> Dict[str, Any]:
     # coefficient StatsPAI labels eq:name
     spelled = _EQ_B.sub(r"_b[\1:\2]", expression)
     spelled = _EQ_NAME.sub(r"_b[\1:\2]", spelled)
-    text = _swap_b_references(spelled, placeholder).replace("^", "**")
+    text = _swap_b_references(spelled, placeholder)
+    # names that are not identifiers (``I(age ** 2)``, ``C(g)[T.2]``,
+    # ``x:z``) may be written without _b[], as lincom accepts them: each
+    # verbatim occurrence becomes a plain token, longest name first
+    text, shielded = _shield_names(text, params)
+    for position, token in enumerate(shielded.index):
+        if token != names[position]:
+            lookup[str(token)] = position
+    text = text.replace("^", "**")
     for position, name in enumerate(names):
         if name.isidentifier():
             lookup.setdefault(name, position)

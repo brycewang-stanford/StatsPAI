@@ -792,7 +792,9 @@ def fect(
         fect's ``nboots``). Passing it with any other ``vce`` has no
         effect and warns: no bootstrap runs unless ``vce='bootstrap'``.
     seed : int, optional
-        Random seed for the bootstrap.
+        Random seed for the bootstrap. When ``random_state`` is not
+        given it also seeds the cross-validation folds, so ``seed=``
+        alone makes a ``cv=True`` call reproducible.
     alpha : float, default 0.05
         Significance level.
     cv : bool, default False
@@ -848,9 +850,10 @@ def fect(
         ``lam``) whose score is within one fold-level standard error of
         the minimum, within 1 %, or the minimum itself.
     random_state : int, optional
-        Seed for the fold draws. fect draws its folds with R's stream,
-        so the selection is compared to R statistically (across seeds),
-        not byte for byte.
+        Seed for the fold draws; ``None`` falls back to ``seed`` (and
+        to fresh entropy when both are ``None``). fect draws its folds
+        with R's stream, so the selection is compared to R statistically
+        (across seeds), not byte for byte.
     placebo_period : int or (int, int), optional
         fect's placebo test (``placeboTest = TRUE``): the treated units'
         untreated cells whose relative period (fect coding, ``<= 0``) lies
@@ -1124,7 +1127,7 @@ def fect(
             min_t0=int(min_t0),
             criterion=str(criterion).lower(),
             cv_rule=str(cv_rule).lower(),
-            rng=np.random.default_rng(random_state),
+            rng=np.random.default_rng(seed if random_state is None else random_state),
         )
         if method == "ife":
             r = int(cv_info["selected"])

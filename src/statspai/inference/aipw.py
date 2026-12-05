@@ -25,7 +25,7 @@ Hansen, C., Newey, W. and Robins, J. (2018).
 """
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -45,6 +45,7 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
+from ._trim_bounds import threshold_of, trim_bounds
 from .basic_tests import _check_alpha
 
 _OUTCOME_MODELS = ("linear", "logit", "probit", "poisson")
@@ -91,7 +92,7 @@ def aipw(
     weights: Optional[str] = None,
     cluster: Optional[str] = None,
     propensity: Optional[Union[float, str]] = None,
-    trim: float = 0.01,
+    trim: Union[float, Tuple[float, float]] = 0.01,
     outcome_model: str = "linear",
     design: Optional[Any] = None,
     ps_learner: Optional[Any] = None,
@@ -159,7 +160,16 @@ def aipw(
         This is the robust standard error of Stata's
         ``teffects aipw``. Requires ``cross_fit=False`` and
         ``estimand='ATE'``. The two agree asymptotically when both
-        nuisance models are correctly specified.
+        nuisance models are correctly specified. When the outcome
+        regressions are misspecified they do not: the estimated-nuisance
+        terms no longer vanish, and with a correct propensity model the
+        default ``'influence'`` is typically the larger, i.e. conservative
+        (on a textbook example with a linear outcome model for a
+        non-linear mean, 0.0786 against 0.0733 for ``teffects aipw``). To
+        reproduce ``teffects aipw`` exactly pass ``cross_fit=False,
+        trim=0, se_method='sandwich'``. The default stays
+        ``'influence'`` because it is the one valid under cross-fitting
+        and flexible learners.
     weights : str, optional
         Column of sampling (probability) weights, Stata ``[pw=]``. The
         propensity logit and outcome regressions are weighted fits, the
@@ -189,10 +199,13 @@ def aipw(
         outcome regressions are, and the influence-function standard
         error needs no correction for a first-stage propensity fit. Not
         combinable with ``se_method='sandwich'``.
-    trim : float, default 0.01
+    trim : float or (float, float), default 0.01
         Fitted propensity scores are clipped to ``[trim, 1 - trim]`` before
-        they enter the inverse-probability terms. A known ``propensity`` is
-        used as given and never clipped. Rows are kept, so the
+        they enter the inverse-probability terms; a pair ``(lower, upper)``
+        with ``0 <= lower < upper <= 1`` clips to ``[lower, upper]``
+        instead (``(0, 0.9)`` clips from above only, ``pmin(0.9, e)``).
+        A known ``propensity`` is used as given and never clipped. Rows
+        are kept, so the
         target population does not change, but the estimate is no longer
         the textbook AIPW formula on the rows that were clipped. ``trim=0``
         applies no clipping and gives that formula exactly (what a
@@ -363,12 +376,17 @@ def aipw(
             "propensity logit; with a known propensity there is none.",
             recovery_hint="Use se_method='influence'.",
         )
-    if not (isinstance(trim, (int, float)) and 0.0 <= float(trim) < 0.5):
-        raise MethodIncompatibility(
-            f"aipw: trim must lie in [0, 0.5), got {trim!r}.",
-            recovery_hint="Use trim=0.01 (the default) or trim=0 for no clipping.",
-        )
-    trim = float(trim)
+    trim_lo, trim_hi = trim_bounds(
+        float(trim) if isinstance(trim, bool) else trim,
+        "aipw",
+        hint="Use trim=0.01 (the default), trim=0 for no clipping, or "
+        "trim=(lower, upper) for asymmetric bounds.",
+    )
+    trim_symmetric = not isinstance(trim, (tuple, list))
+    if trim_symmetric:
+        trim = float(cast(float, trim))
+    clipping = trim_lo > 0.0 or trim_hi < 1.0
+    trim_text = f"[{trim_lo:g}, {trim_hi:g}]"
     _check_alpha(alpha, "aipw")
     if cross_fit and not n_folds >= 2:
         raise MethodIncompatibility(
@@ -591,21 +609,22 @@ def aipw(
         # Kept unclipped so result.violations() can judge overlap from the
         # fitted scores themselves, as it does for sp.ipw.
         e_raw = e_hat.copy()
-        n_clipped = int(np.sum((e_hat < trim) | (e_hat > 1.0 - trim)))
-        if trim > 0:
-            np.clip(e_hat, trim, 1.0 - trim, out=e_hat)
-        elif np.any((e_hat <= 0.0) | (e_hat >= 1.0)):
+        n_clipped = int(np.sum((e_hat < trim_lo) | (e_hat > trim_hi)))
+        if clipping:
+            np.clip(e_hat, trim_lo, trim_hi, out=e_hat)
+        if np.any((e_hat <= 0.0) | (e_hat >= 1.0)):
             raise MethodIncompatibility(
                 "aipw: a fitted propensity score is exactly 0 or 1, so the "
-                "inverse-probability term is undefined with trim=0.",
-                recovery_hint="Use trim > 0, or restrict the sample to the "
-                "region of overlap with sp.trimming.",
+                f"inverse-probability term is undefined with trim={trim!r}.",
+                recovery_hint="Use trim > 0 (or a pair with lower > 0 and "
+                "upper < 1), or restrict the sample to the region of overlap "
+                "with sp.trimming.",
             )
         if n_clipped:
             warnings.warn(
                 f"aipw: {n_clipped} of {n} fitted propensity scores "
                 f"({100.0 * n_clipped / n:.1f}%) lie outside "
-                f"[{trim:g}, {1.0 - trim:g}] and were clipped to it. The "
+                f"{trim_text} and were clipped to it. The "
                 "estimate differs from the unclipped AIPW formula on those "
                 "rows; pass trim=0 for no clipping, or restrict the sample "
                 "with sp.trimming.",
@@ -645,7 +664,7 @@ def aipw(
             if n_clipped:
                 warnings.warn(
                     f"aipw: {n_clipped} propensity score(s) were clipped to "
-                    f"[{trim:g}, {1.0 - trim:g}]; the stacked sandwich "
+                    f"{trim_text}; the stacked sandwich "
                     "differentiates the "
                     "unclipped logit and is only approximate for those rows.",
                     RuntimeWarning,
@@ -721,12 +740,16 @@ def aipw(
         "cross_fit": bool(cross_fit),
         "se_method": se_method,
         "n_propensity_clipped": n_clipped,
-        "trim": float(trim),
+        "trim": float(cast(float, trim)) if trim_symmetric else (trim_lo, trim_hi),
         # Unclipped fitted propensity and the bound it is judged against,
         # read by result.violations() (the overlap check sp.ipw already
         # gets). A known design probability is not a fitted score.
         "_pscore": None if e_known is not None else e_raw,
-        "trimming_threshold": float(trim),
+        "trimming_threshold": (
+            float(cast(float, trim))
+            if trim_symmetric
+            else threshold_of(trim_lo, trim_hi)
+        ),
         "potential_outcome_means": po_means,
         "potential_outcome_means_se": po_means_se,
         "weights": weights,

@@ -28,6 +28,7 @@ def pwcorr(
     output: str = "text",
     listwise: bool = False,
     obs: bool = False,
+    covariance: bool = False,
 ) -> Union[str, pd.DataFrame]:
     """
     Pairwise correlation matrix with significance stars.
@@ -52,13 +53,24 @@ def pwcorr(
     decimals : int, default 3
         Decimal places.
     output : str, default 'text'
-        ``'text'``, ``'dataframe'``, ``'latex'``, ``'html'``.
+        ``'text'``, ``'dataframe'`` (``'numeric'`` is a synonym),
+        ``'latex'``, ``'html'``. Anything else raises.
     listwise : bool, default False
         Drop every row with a missing value in any of ``vars`` before
         computing all correlations (Stata ``listwise``).
     obs : bool, default False
         Print the number of observations used for each pair beneath the
         coefficient (Stata ``obs``) in text / LaTeX / HTML output.
+    covariance : bool, default False
+        Report covariances (``n - 1`` divisor, variances on the diagonal)
+        instead of correlations, without stars; with ``listwise=True``
+        this is Stata's ``correlate vars, covariance`` (``r(C)``), and by
+        default each covariance uses the rows where its pair is observed
+        (R ``cov(use = "pairwise.complete.obs")``). Pearson only. With
+        ``output='dataframe'`` the correlation p-values are still attached
+        as ``.attrs['pvalues']``.
+
+        .. versionadded:: 1.48
 
     Returns
     -------
@@ -89,6 +101,19 @@ def pwcorr(
     if method not in ("pearson", "spearman", "kendall"):
         raise ValueError(
             f"method must be 'pearson', 'spearman', " f"or 'kendall', got '{method}'"
+        )
+    if output == "numeric":
+        output = "dataframe"
+    if output not in ("text", "dataframe", "latex", "html"):
+        raise MethodIncompatibility(
+            f"pwcorr: unknown output {output!r}.",
+            recovery_hint="Use 'text', 'dataframe' (or 'numeric'), 'latex' "
+            "or 'html'.",
+        )
+    if covariance and method != "pearson":
+        raise MethodIncompatibility(
+            f"pwcorr: covariance=True is Pearson only, got method={method!r}.",
+            recovery_hint="Drop method= or covariance=.",
         )
     if vars is None:
         vars = list(data.select_dtypes(include=[np.number]).columns)
@@ -126,11 +151,28 @@ def pwcorr(
             corr_matrix[i, j] = corr_matrix[j, i] = float(r)
             pval_matrix[i, j] = pval_matrix[j, i] = float(p)
 
+    if covariance:
+        stars = False
+        corr_matrix = np.full((k, k), np.nan)
+        for i in range(k):
+            for j in range(i, k):
+                pair = (
+                    df[[vars[i], vars[j]]].dropna()
+                    if i != j
+                    else df[[vars[i]]].dropna()
+                )
+                if len(pair) >= 2:
+                    a = pair.iloc[:, 0].to_numpy(dtype=float)
+                    b = pair.iloc[:, -1].to_numpy(dtype=float)
+                    c = float(np.sum((a - a.mean()) * (b - b.mean())) / (len(a) - 1))
+                    corr_matrix[i, j] = corr_matrix[j, i] = c
+
     if output == "dataframe":
         out = pd.DataFrame(corr_matrix, index=vars, columns=vars)
         out.attrs["pvalues"] = pd.DataFrame(pval_matrix, index=vars, columns=vars)
         out.attrs["nobs"] = pd.DataFrame(nobs_matrix, index=vars, columns=vars)
         out.attrs["missing"] = "listwise" if listwise else "pairwise"
+        out.attrs["statistic"] = "covariance" if covariance else method
         return out
 
     # Format with stars (lower triangle only, like Stata)

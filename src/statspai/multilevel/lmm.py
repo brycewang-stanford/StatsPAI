@@ -40,7 +40,7 @@ Compared with the previous pared-down implementation, this file adds:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -49,6 +49,7 @@ from scipy.optimize import minimize
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._call_record import records_call
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
 from ._core import (
@@ -64,6 +65,7 @@ from ._core import (
     _prepare_frame,
     _unpack_G,
 )
+from ._lmm_optim import lmm_bounded_finish, lmm_certified
 
 # ---------------------------------------------------------------------------
 # Result container
@@ -127,8 +129,8 @@ class MixedResult(ResultProtocolMixin):
     #: Standard errors of ``variance_components`` (same keys): the delta
     #: method on the inverse observed information of the (restricted)
     #: likelihood, as Stata ``mixed`` reports them. Empty when the
-    #: information is not positive definite (a variance on the boundary)
-    #: and for three-level fits.
+    #: information is not positive definite (a variance on the boundary).
+    #: Three-level fits also carry the two ICCs.
     variance_components_se: Dict[str, float] = field(default_factory=dict)
     _lr_test: Optional[Dict[str, Any]] = field(default=None, repr=False)
     _ranef_se: Optional[pd.DataFrame] = field(default=None, repr=False)
@@ -136,6 +138,13 @@ class MixedResult(ResultProtocolMixin):
     #: index labels of the estimation rows (``data`` after dropping rows
     #: with a missing model variable), in data order
     _row_labels: Optional[pd.Index] = field(default=None, repr=False)
+    #: ``'oim'``, ``'robust'`` or ``'cluster'`` (see ``mixed(vce=)``)
+    _vce: str = field(default="oim", repr=False)
+    #: three-level fits: covariance of (log var outer, log var inner,
+    #: log var residual), the inverse curvature of the profiled criterion
+    _theta_cov: Optional[np.ndarray] = field(default=None, repr=False)
+    _n_clusters: Optional[int] = field(default=None, repr=False)
+    _cluster: Optional[str] = field(default=None, repr=False)
 
     # ------------------------------------------------------------------
     # Convenience accessors
@@ -154,6 +163,24 @@ class MixedResult(ResultProtocolMixin):
     @property
     def std_errors(self) -> pd.Series:
         return self._se_fixed
+
+    def vcov(self) -> pd.DataFrame:
+        """Covariance matrix of the fixed effects, labelled.
+
+        The matrix behind :attr:`std_errors`: the inverse of
+        ``X'V^{-1}X`` at the estimates (Stata ``mixed`` ``e(V)``, fixed-effect
+        block), or the cluster-robust sandwich after ``vce='robust'`` /
+        ``'cluster'``.  ``sp.lincom``, ``sp.test``, ``sp.nlcom`` and
+        ``sp.hausman`` read it.
+        """
+        names = list(self.fixed_effects.index)
+        V = np.asarray(self._cov_fixed, dtype=float)
+        if V.shape != (len(names), len(names)):
+            raise MethodIncompatibility(
+                "this mixed fit stores no covariance matrix of its fixed effects.",
+                recovery_hint="Refit with the current StatsPAI version.",
+            )
+        return pd.DataFrame(V, index=names, columns=names)
 
     @property
     def tvalues(self) -> pd.Series:
@@ -447,6 +474,11 @@ class MixedResult(ResultProtocolMixin):
         lines.append(f"  AIC / BIC:       {self.aic:.3f}  /  {self.bic:.3f}")
         lines.append(f"  ICC (intercept): {self.icc:.4f}")
         lines.append(f"  Converged:       {self._converged}")
+        if self._vce != "oim":
+            lines.append(
+                f"  Std. err.:       robust, {self._n_clusters} clusters in "
+                f"{self._cluster}"
+            )
         lines.append("-" * w)
 
         # Fixed effects table
@@ -652,12 +684,19 @@ class MixedResult(ResultProtocolMixin):
             "method": self._method,
             "cov_type": self._cov_type,
             "converged": self._converged,
+            "vce": self._vce,
         }
+        if self._vce != "oim":
+            model_info["cluster"] = self._cluster
+            model_info["n_clusters"] = self._n_clusters
         data_info = {
             "n_obs": self.n_obs,
             "n_groups": self.n_groups,
             "df_resid": self.n_obs - len(params),
             "dependent_var": self._y_name,
+            "var_cov": self.vcov().to_numpy(),
+            # z / chi2 inference, as the fit itself and Stata reports it
+            "inference": "z",
         }
         diagnostics = {
             "log_likelihood": self.log_likelihood,
@@ -958,6 +997,22 @@ def _fit_three_level_intercept(
         method="L-BFGS-B",
         options={"maxiter": maxiter, "ftol": tol, "gtol": tol},
     )
+
+    def _crit3(th: np.ndarray) -> float:
+        return _three_level_nll(th, red, p_fixed, n_obs, reml)
+
+    # Finish with Newton steps, as the two-level path does: the quasi-Newton
+    # search stops on its relative-change rule, which on a small outer
+    # variance left the log likelihood 3e-8 below Stata's (kenya data).
+    from .glmm import _newton_polish, _numerical_oim_cov
+
+    x_pol, _ok = _newton_polish(_crit3, res.x, max_steps=25)
+    f_pol = float(_crit3(x_pol))
+    if f_pol < float(res.fun):
+        res.x, res.fun = x_pol, f_pol
+    # Covariance of the log variances: inverse curvature of the profiled
+    # criterion, as for two-level fits (Stata ``mixed`` e(V) block).
+    theta_cov3 = _numerical_oim_cov(_crit3, np.asarray(res.x, dtype=float))
     sigma2_s = float(np.exp(res.x[0]))
     sigma2_c = float(np.exp(res.x[1]))
     sigma2_e = float(np.exp(res.x[2]))
@@ -1026,6 +1081,19 @@ def _fit_three_level_intercept(
     vc[f"icc({outer_col})"] = icc_outer
     vc[f"icc({outer_col}+{inner_col})"] = icc_inner
 
+    # Standard errors by the delta method on the log variances (the ICC
+    # entries too); empty when the information is not positive definite.
+    vc_se3: Dict[str, float] = {}
+    if theta_cov3 is not None:
+        s2 = np.array([sigma2_s, sigma2_c, sigma2_e])
+        jac = np.zeros((5, 3))
+        jac[[0, 1, 2], [0, 1, 2]] = s2  # d var / d log var
+        for row, k in ((3, 1), (4, 2)):
+            rho = s2[:k].sum() / total_var
+            jac[row] = s2 * ((np.arange(3) < k) - rho) / total_var
+        se3 = np.sqrt(np.clip(np.einsum("ij,jk,ik->i", jac, theta_cov3, jac), 0, None))
+        vc_se3 = dict(zip(vc, (float(v) for v in se3)))
+
     # Package the fit as a MixedResult with _blocks tailored for predict/R².
     # The ``_G`` slot is normally a q×q random-effect covariance; in the
     # three-level path we store a marker NaN matrix so downstream code
@@ -1074,7 +1142,9 @@ def _fit_three_level_intercept(
         _y_name=y,
         _method=method,
         _cov_type="three-level-nested",
-        _converged=bool(res.success),
+        _converged=bool(res.success) or lmm_certified(_crit3, res.x),
+        variance_components_se=vc_se3,
+        _theta_cov=theta_cov3,
         _alpha=alpha,
         _n_cov_params=3,
         _lr_test=None,
@@ -1253,6 +1323,7 @@ def _singular_G_polish(
 # ---------------------------------------------------------------------------
 
 
+@records_call("mixed")
 def mixed(
     data: pd.DataFrame,
     y: str,
@@ -1264,6 +1335,8 @@ def mixed(
     maxiter: int = 1000,
     tol: float = 1e-9,
     alpha: float = 0.05,
+    vce: str = "oim",
+    cluster: Optional[str] = None,
 ) -> MixedResult:
     """
     Fit a linear mixed-effects model.
@@ -1292,6 +1365,18 @@ def mixed(
         Optimiser controls and inference significance level.  The defaults
         use a tight likelihood tolerance so REML variance components and ICC
         agree with R ``lme4`` / Stata ``mixed`` on parity fixtures.
+    vce
+        ``'oim'`` (default): inverse observed information, Stata
+        ``vce(oim)``.  ``'robust'``: cluster-robust sandwich clustered on
+        ``group``, Stata ``vce(robust)``.  ``'cluster'``: clustered on the
+        column ``cluster``, Stata ``vce(cluster clustvar)``.  The robust
+        forms need ``method='ml'`` (the REML criterion is not a sum over
+        clusters; Stata refuses it too) and a two-level model; they apply
+        to the fixed effects and to ``variance_components_se``.
+    cluster
+        Cluster column for ``vce='cluster'`` (passing it with the default
+        ``vce`` selects ``'cluster'``).  Every group must lie within one
+        cluster.
 
     Returns
     -------
@@ -1324,6 +1409,19 @@ def mixed(
     """
     if method not in ("reml", "ml"):
         raise ValueError("method must be 'reml' or 'ml'")
+    if cluster is not None and vce == "oim":
+        vce = "cluster"
+    if vce not in ("oim", "robust", "cluster"):
+        raise ValueError(f"vce must be 'oim', 'robust' or 'cluster', got {vce!r}")
+    if vce == "cluster" and cluster is None:
+        raise ValueError("vce='cluster' needs the cluster= column")
+    if vce != "oim" and method != "ml":
+        raise MethodIncompatibility(
+            f"sp.mixed: vce={vce!r} needs method='ml'; the REML criterion is "
+            "not a sum of cluster contributions (Stata: 'REML not supported "
+            "with robust variance estimation').",
+            recovery_hint="Pass method='ml' with vce='robust' / 'cluster'.",
+        )
     if cov_type not in ("unstructured", "diagonal", "identity"):
         raise ValueError(
             "cov_type must be 'unstructured', 'diagonal' or 'identity', "
@@ -1341,13 +1439,19 @@ def mixed(
     from ..core.utils import refuse_label_columns
 
     refuse_label_columns(data, x_fixed + x_random_cols, function="mixed")
-    df = _prepare_frame(data, y, x_fixed, group_cols, x_random_cols)
+    extra = [cluster] if cluster is not None and cluster not in group_cols else []
+    df = _prepare_frame(data, y, x_fixed, group_cols + extra, x_random_cols)
 
     # Dispatch to the dedicated three-level nested routine when the user
     # passes ``group=[outer, inner]``.  Random slopes are not currently
     # supported through this path — for slopes at the innermost level
     # collapse the nested key yourself and pass a single group.
     if len(group_cols) == 2:
+        if vce != "oim":
+            raise NotImplementedError(
+                "vce='robust' / 'cluster' is implemented for two-level models; "
+                "fit the three-level model with vce='oim'."
+            )
         if x_random_cols:
             raise NotImplementedError(
                 "three-level models currently support random intercepts only; "
@@ -1435,21 +1539,60 @@ def mixed(
     # on its relative-change rule, and the Newton finish above declines to
     # step because the Hessian is not positive definite there.  Finish
     # those fits in a parameterisation that contains the boundary.
-    on_boundary = False
-    if cov_type == "unstructured" and q_random >= 2:
+    def _nll_G(G: np.ndarray, s2: float) -> float:
+        return _nll_at(G, s2, red, p_fixed, n_obs, reml)
+
+    def _boundary_finish(polished: bool) -> bool:
+        nonlocal G_hat, sigma2_hat, converged
+        if not (cov_type == "unstructured" and q_random >= 2):
+            return False
         bdry = _singular_G_polish(
-            np.asarray(res.x, dtype=float),
-            float(res.fun),
-            polish_ok,
-            lambda G, s2: _nll_at(G, s2, red, p_fixed, n_obs, reml),
-            q_random,
+            np.asarray(res.x, dtype=float), float(res.fun), polished, _nll_G, q_random
         )
-        if bdry is not None:
-            G_hat, sigma2_hat, f_bdry, on_boundary, x_log = bdry
-            res.fun = f_bdry
-            converged = True
-            if x_log is not None:
-                res.x = x_log
+        if bdry is None:
+            return False
+        G_hat, sigma2_hat, f_bdry, at_bdry, x_log = bdry
+        res.fun = f_bdry
+        converged = True
+        if x_log is not None:
+            res.x = x_log
+        return bool(at_bdry)
+
+    on_boundary = _boundary_finish(polish_ok)
+
+    # A Newton finish that stops for want of progress on a noisy Hessian
+    # reports success; certify the stopping point by its Newton decrement
+    # and, failing that, restart from it with a central-difference gradient
+    # in a parameterisation that contains the boundary (``_lmm_optim``).
+    # Certified fits skip this, so their numbers are unchanged.
+    if not on_boundary and not lmm_certified(_crit, res.x):
+        fin = lmm_bounded_finish(_nll_G, res.x, q_random, cov_type, maxiter)
+        if fin is not None:
+            G_hat, sigma2_hat, res.fun = fin.G, fin.sigma2, fin.fun
+            on_boundary = fin.on_boundary
+            if fin.x_log is not None:
+                res.x = fin.x_log
+                x_pol, polish_ok = _newton_polish(_crit, res.x)
+                f_pol = float(_crit(x_pol))
+                if f_pol <= float(res.fun):
+                    res.x, res.fun = x_pol, f_pol
+                    G_hat = _unpack_G(res.x[:n_cov_pars], q_random, cov_type)
+                    sigma2_hat = float(np.exp(res.x[n_cov_pars]))
+                on_boundary = _boundary_finish(polish_ok)
+        converged = on_boundary or lmm_certified(_crit, res.x)
+        if not converged:
+            import warnings as _warnings
+
+            from ..exceptions import ConvergenceWarning
+
+            _warnings.warn(
+                "sp.mixed: the optimiser stopped where the gradient of the "
+                "profiled likelihood is not negligible (Newton decrement "
+                "above 1e-9 |ll|); estimates may be short of the maximum. "
+                "Try rescaling y or the regressors, or a simpler cov_type.",
+                ConvergenceWarning,
+                stacklevel=2,
+            )
 
     # GLS β and Cov(β) at the MLE
     sol = _lmm_solve(red, G_hat, sigma2_hat)
@@ -1517,12 +1660,17 @@ def mixed(
 
     # On the boundary the information matrix is singular: no standard
     # errors for the variance components (Stata prints "." there too).
+    theta_oim = (
+        None
+        if on_boundary
+        else _numerical_oim_cov(_crit, np.asarray(res.x, dtype=float))
+    )
     vc_se_arr = (
         None
         if on_boundary
         else variance_component_se(
             res.x,
-            _numerical_oim_cov(_crit, np.asarray(res.x, dtype=float)),
+            theta_oim,
             q_random,
             cov_type,
             lambda tail: [float(np.exp(tail[0]))],
@@ -1531,6 +1679,37 @@ def mixed(
     vc_se: Dict[str, float] = (
         {} if vc_se_arr is None else dict(zip(vc, (float(v) for v in vc_se_arr)))
     )
+
+    # Cluster-robust sandwich (Stata ``mixed, vce(robust)``) ------------------
+    n_clusters: Optional[int] = None
+    if vce != "oim":
+        from ._lmm_robust import lmm_sandwich
+
+        codes = (
+            _cluster_codes(df, blocks, cast(str, cluster)) if vce == "cluster" else None
+        )
+        V_beta, V_theta, n_clusters = lmm_sandwich(
+            blocks,
+            beta_hat,
+            G_hat,
+            sigma2_hat,
+            None if on_boundary else np.asarray(res.x, dtype=float),
+            cov_type,
+            codes,
+            theta_cov=theta_oim,
+        )
+        if n_clusters < 2:
+            raise MethodIncompatibility(
+                f"sp.mixed: vce={vce!r} needs at least two clusters, got "
+                f"{n_clusters}.",
+                recovery_hint="Use vce='oim' or a coarser cluster variable.",
+            )
+        se_fixed = pd.Series(np.sqrt(np.diag(V_beta)), index=fixed_names)
+        cov_beta = V_beta
+        rob_se = variance_component_se(
+            res.x, V_theta, q_random, cov_type, lambda tail: [float(np.exp(tail[0]))]
+        )
+        vc_se = {} if rob_se is None else dict(zip(vc, (float(v) for v in rob_se)))
 
     # (Three-level nesting is handled by a dedicated routine; see
     # ``_fit_three_level_intercept`` earlier in the dispatcher.)
@@ -1573,13 +1752,17 @@ def mixed(
         p_lr = float(0.5 * stats.chi2.sf(chi2, 1))
     else:
         p_lr = float(stats.chi2.sf(chi2, n_cov_pars))
-    lr_test = {
+    lr_test: Optional[Dict[str, Any]] = {
         "chi2": chi2,
         "df": float(n_cov_pars),
         "p": p_lr,
         "distribution": "chibar2(01)" if chibar else f"chi2({n_cov_pars})",
         "basis": "reml" if reml else "ml",
     }
+    if vce != "oim":
+        # A pseudolikelihood: Stata prints no LR test vs. the linear model
+        # after vce(robust) and lrtest refuses such fits.
+        lr_test = None
 
     return MixedResult(
         fixed_effects=fixed_effects,
@@ -1610,7 +1793,37 @@ def mixed(
         _lr_test=lr_test,
         _ranef_se=ranef_se_df,
         _row_labels=df.index,
+        _vce=vce,
+        _n_clusters=n_clusters,
+        _cluster=(
+            cluster
+            if vce == "cluster"
+            else (group_fit_col if vce == "robust" else None)
+        ),
     )
+
+
+def _cluster_codes(
+    df: pd.DataFrame, blocks: Sequence[_GroupBlock], cluster: str
+) -> np.ndarray:
+    """Integer cluster code of each group; every group in one cluster."""
+    values = df[cluster].to_numpy()
+    codes_all, _ = pd.factorize(values)
+    out: np.ndarray = np.empty(len(blocks), dtype=np.intp)
+    for j, b in enumerate(blocks):
+        c = np.unique(codes_all[b.row_idx])
+        if c.size != 1:
+            raise MethodIncompatibility(
+                f"sp.mixed: group {b.key!r} spans {c.size} values of the "
+                f"cluster column {cluster!r}; the groups must be nested within "
+                "the clusters (Stata: 'highest-level groups are not nested "
+                "within clusters').",
+                recovery_hint="Cluster on the group variable or a coarser one.",
+            )
+        out[j] = c[0]
+    # Contiguous codes over the clusters that contain a group.
+    _, out = np.unique(out, return_inverse=True)
+    return np.asarray(out, dtype=np.intp)
 
 
 __all__ = ["mixed", "MixedResult"]

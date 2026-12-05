@@ -648,6 +648,15 @@ def glmnet(
       ridge term is ``lambda / sd(y) * (1 - alpha) / 2 * b^2``. This is why
       ``glmnet(alpha = 0)`` is not the textbook ridge at the same
       ``lambda``.
+    * scikit-learn's ``ElasticNet(alpha=a, l1_ratio=r)`` minimises
+      ``RSS / (2 n) + a r |b|_1 + a (1 - r) / 2 |b|^2`` with ``y`` as
+      given, so ``glmnet(alpha, lambda_, standardize=False)`` is
+      ``ElasticNet(alpha=lambda_ * c, l1_ratio=alpha / c)`` with
+      ``c = alpha + (1 - alpha) / sd(y)`` (divisor ``n``). For the lasso
+      (``alpha = 1``) that is ``Lasso(alpha=lambda_)``; for the ridge,
+      ``Ridge(alpha=n * lambda_ / sd(y))``. With ``standardize=True``,
+      fit scikit-learn on the predictors divided by their standard
+      deviation (divisor ``n``) and divide its coefficients by it.
     * The first point of a path built here is the fit with an infinite
       penalty, and the path stops early once the deviance explained no
       longer improves. For the ridge, where no finite penalty sets the

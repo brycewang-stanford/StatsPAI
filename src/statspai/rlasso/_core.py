@@ -169,7 +169,9 @@ def _default_control(
 
     ``"hdm"``: up to 15 Lasso fits, stop when the residual SD (``ddof=1``)
     moves by less than ``1e-5``. ``"lassopack"``: Stata rlasso's
-    ``maxpsiiter(2)`` and ``tolpsi(1e-4)``, so at most two Lasso fits.
+    ``maxpsiiter(2)``, ``tolpsi(1e-4)`` and ``tolzero(1e-4)``, so at most
+    two Lasso fits, and standardised Lasso coefficients below ``1e-4`` are
+    set to zero. ``tolzero`` is ``None`` (no such rounding) under ``"hdm"``.
     """
     user = dict(user) if user else {}
     iteration = user.get("iteration", iteration)
@@ -179,12 +181,72 @@ def _default_control(
             recovery_hint="Use 'hdm' (R hdm) or 'lassopack' (Stata rlasso).",
         )
     lp = iteration == "lassopack"
+    lassopsi = user.get("lassopsi", None)
+    if lassopsi is not None:
+        if not isinstance(lassopsi, (bool, np.bool_)):
+            raise MethodIncompatibility(
+                "control['lassopsi'] must be True, False or None, "
+                f"got {lassopsi!r}.",
+                recovery_hint="Use control={'iteration': 'lassopack', "
+                "'lassopsi': False}.",
+            )
+        if not lp:
+            raise MethodIncompatibility(
+                "control['lassopsi'] belongs to the lassopack iteration.",
+                recovery_hint="Add 'iteration': 'lassopack' to control, "
+                "or drop lassopsi.",
+            )
     return {
         "iteration": iteration,
         "numIter": user.get("numIter", 2 if lp else 15),
         "tol": user.get("tol", 1e-4 if lp else 1e-5),
         "threshold": user.get("threshold", None),
+        "tolzero": _check_tolzero(user.get("tolzero", 1e-4 if lp else None)),
+        "lassopsi": lassopsi,
     }
+
+
+def _check_tolzero(value: Any) -> Optional[float]:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.number)):
+        raise MethodIncompatibility(
+            f"control['tolzero'] must be a non-negative number or None, "
+            f"got {value!r}.",
+            recovery_hint="Use e.g. control={'tolzero': 1e-4} (Stata's default).",
+        )
+    tz = float(value)
+    if not np.isfinite(tz) or tz < 0:
+        raise MethodIncompatibility(
+            f"control['tolzero'] must be a non-negative number, got {value!r}.",
+            recovery_hint="Use e.g. control={'tolzero': 1e-4} (Stata's default).",
+        )
+    return tz
+
+
+def _apply_tolzero(
+    coef: np.ndarray, Xc: np.ndarray, yc: np.ndarray, tolzero: Optional[float]
+) -> np.ndarray:
+    """Zero Lasso coefficients whose standardised size is below ``tolzero``.
+
+    The size is ``|b_j| * s_j / s_y`` with ``s`` the root mean square of the
+    columns the Lasso sees (the standard deviations once centred). This is
+    the scale on which lassopack's ``tolzero()`` acts: on the CausalML
+    wage data (fold 1, ``rlasso y f*, robust``) the dummy ``f4`` has a first
+    Lasso coefficient of 1.824e-4 and ``s_x / s_y = 0.2517``; Stata keeps it
+    at ``tolzero(4.58e-5)`` and drops it at ``tolzero(4.6e-5)``, i.e. at
+    ``1.824e-4 * 0.2517 = 4.59e-5``. The raw (1.8e-4) and ``b * s_x``
+    (2.6e-5) scales are both ruled out by that bracket.
+    """
+    if not tolzero:
+        return coef
+    sy = float(np.sqrt(np.mean(yc**2)))
+    if sy == 0:
+        return coef
+    size = np.abs(coef) * np.sqrt(np.mean(Xc**2, axis=0)) / sy
+    out = coef.copy()
+    out[size < tolzero] = 0.0
+    return out
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -508,20 +570,45 @@ def rlasso(
         Overrides for ``homoscedastic`` (``True`` / ``False`` / ``"none"``),
         ``X.dependent.lambda`` (bool), ``c`` (slack, default 1.1),
         ``gamma`` (default ``0.1/log(n)``), ``lambda.start`` and
-        ``numSim``.  Defaults reproduce hdm exactly.
+        ``numSim``.  Defaults reproduce hdm exactly. ``"none"`` is hdm's
+        meaning, not "no loadings": the penalty *level* is fixed at
+        ``lambda.start`` (required) instead of the plug-in value, while
+        the per-coefficient loadings stay data-driven
+        (``sqrt(mean(x_j^2 e^2))``, refreshed from the residuals as in the
+        heteroskedastic case). It is therefore not a fixed-penalty Lasso
+        with unit loadings (Stata ``lasso2 ..., lambda() unitloadings``);
+        for that use ``sp.shrinkage(data, y, x, method='lasso',
+        penalty=..., standardize=False)``, whose objective is
+        ``SSR + penalty * sum(|b_j|)``.
     control : dict, optional
         Overrides for ``numIter`` (default 15), ``tol`` (default 1e-5),
-        ``threshold`` (default ``None``) and ``iteration``. ``iteration``
-        is ``"hdm"`` (the default without ``absorb``) or ``"lassopack"``
-        (the default with it). ``"lassopack"`` follows Stata's ``rlasso``:
-        the first Lasso uses the full penalty (hdm halves it when
-        ``post=True``), the loadings are refreshed from the post-Lasso
-        residuals, at most ``numIter = 2`` Lasso fits are run
-        (``maxpsiiter``) and the iteration stops early when the residual
-        RMSE moves by less than ``tol = 1e-4`` (``tolpsi``). The two
-        schemes can stop at different supports because the loading
-        iteration may have more than one fixed point. ``"lassopack"``
-        needs the default heteroskedastic or cluster loadings.
+        ``threshold`` (default ``None``), ``tolzero``, ``lassopsi`` and
+        ``iteration``. ``iteration`` is ``"hdm"`` (the default without
+        ``absorb``) or ``"lassopack"`` (the default with it).
+        ``"lassopack"`` follows Stata's ``rlasso`` (lassopack): the first
+        Lasso uses the full penalty (hdm halves it when ``post=True``), at
+        most ``numIter = 2`` Lasso fits are run (``maxpsiiter``), the
+        iteration stops early when the residual RMSE moves by less than
+        ``tol = 1e-4`` (``tolpsi``), and Lasso coefficients whose
+        standardised size ``|b_j| sd(x_j) / sd(y)`` is below
+        ``tolzero = 1e-4`` are set to zero before the support is taken
+        (``tolzero()``; pass ``None`` to keep every non-zero coefficient,
+        as before 1.48). ``tolzero`` defaults to ``None`` under ``"hdm"``.
+        The two schemes can stop at different supports because the
+        loading iteration may have more than one fixed point.
+        ``"lassopack"`` needs the default heteroskedastic or cluster
+        loadings.
+
+        Which residuals refresh the loadings under ``"lassopack"`` is
+        ``lassopsi``. ``None`` (default) takes the post-Lasso residuals
+        when ``post=True`` (Stata's ``rlasso``) and the Lasso residuals
+        when ``post=False``, which is Stata's ``rlasso, lassopsi``, not its
+        default. To get the Lasso coefficients Stata's plain ``rlasso``
+        reports in ``e(beta)`` pass ``post=False,
+        control={'iteration': 'lassopack', 'lassopsi': False}``: the
+        loadings then come from the post-Lasso residuals while the Lasso
+        coefficients are reported. ``lassopsi=True`` with ``post=True`` is
+        ``rlasso, lassopsi``'s ``e(betaOLS)``.
     colnames : list of str, optional
         Names for the columns of ``X`` (default ``V1..Vp``).
     rng : numpy Generator, optional
@@ -554,6 +641,19 @@ def rlasso(
     Returns
     -------
     RLassoFit
+
+    Notes
+    -----
+    This is the rigorous (plug-in) Lasso of R ``hdm::rlasso`` and of the
+    community package lassopack (Stata ``rlasso``). Stata's official
+    ``lasso linear ..., selection(plugin)`` is a different implementation
+    of the plug-in idea and is not reproduced by any option here: on a
+    120-row test design (``tests/test_book_dec05_systems.py``) its
+    penalised coefficient on ``x1`` is 0.3441, against 0.3482 from
+    lassopack ``rlasso, robust`` (``post=False``, ``lassopsi=False``
+    here) and 0.2502 from ``rlasso, robust lassopsi``; the supports, and
+    so the post-Lasso coefficients, agreed in that design but need not in
+    general. Compare against lassopack ``rlasso`` or ``hdm::rlasso``.
 
     Examples
     --------
@@ -719,6 +819,7 @@ def _hdm_iterate(
         lam_used = lam / 2.0 if (mm == 1 and post) else lam
         coefTemp = _lasso_shooting(Xc, yc, lam_used, XX, Xy)
         coefTemp = np.nan_to_num(coefTemp, nan=0.0)
+        coefTemp = _apply_tolzero(coefTemp, Xc, yc, ctrl.get("tolzero"))
         ind1 = np.abs(coefTemp) > 0
         x1 = Xc[:, ind1]
 
@@ -774,17 +875,32 @@ def _lassopack_fit(
     XX: np.ndarray,
     Xy: np.ndarray,
     post: bool,
+    tolzero: Optional[float] = None,
+    lassopsi: bool = False,
 ) -> tuple:
-    """One Lasso fit and the residuals the next loading update uses."""
+    """One Lasso fit: ``(coef, support, residuals, loading residuals)``.
+
+    ``coef`` and ``residuals`` are the post-Lasso ones with ``post`` and the
+    Lasso ones without. The loading residuals are the Lasso residuals with
+    ``lassopsi`` (Stata ``rlasso, lassopsi``) and the post-Lasso residuals
+    otherwise (Stata's default, whatever coefficients are reported).
+    """
     coef = np.nan_to_num(_lasso_shooting(Xc, yc, lam, XX, Xy), nan=0.0)
+    coef = _apply_tolzero(coef, Xc, yc, tolzero)
     ind = np.abs(coef) > 0
     if not ind.any():
-        return coef, ind, yc.copy()
+        return coef, ind, yc.copy(), yc.copy()
     x1 = Xc[:, ind]
-    if post:
+    e_lasso = yc - x1 @ coef[ind]
+    if post or not lassopsi:
         coefT, *_ = np.linalg.lstsq(x1, yc, rcond=None)
-        coef[ind] = np.nan_to_num(coefT, nan=0.0)
-    return coef, ind, yc - x1 @ coef[ind]
+        coefT = np.nan_to_num(coefT, nan=0.0)
+        e_post = yc - x1 @ coefT
+        if post:
+            coef[ind] = coefT
+    e_report = e_post if post else e_lasso
+    e_psi = e_lasso if lassopsi else e_post
+    return coef, ind, e_report, e_psi
 
 
 def _lassopack_iterate(
@@ -816,16 +932,24 @@ def _lassopack_iterate(
     lambda0 = pencalc["lambda0"]
     Ups = np.atleast_1d(pencalc["Ups0"]).astype(float)
     lam = pencalc["lambda"].copy()
-    coef, ind, e = _lassopack_fit(Xc, yc, lam, XX, Xy, post)
+    # lassopsi: loadings from the Lasso residuals. ``None`` keeps the rule
+    # this scheme always had: Lasso residuals without post, post-Lasso
+    # residuals with it.
+    lassopsi = ctrl.get("lassopsi")
+    lassopsi = (not post) if lassopsi is None else bool(lassopsi)
+    tolzero = ctrl.get("tolzero")
+    coef, ind, e, e_psi = _lassopack_fit(Xc, yc, lam, XX, Xy, post, tolzero, lassopsi)
     it = 1
     delta = np.inf
     while it < ctrl["numIter"] and delta > ctrl["tol"]:
         s0 = s1
-        s1 = float(np.sqrt(np.mean(e**2)))
+        s1 = float(np.sqrt(np.mean(e_psi**2)))
         delta = abs(s1 - s0)
-        Ups = _score_norm(Xc, e, codes) / np.sqrt(n)
+        Ups = _score_norm(Xc, e_psi, codes) / np.sqrt(n)
         lam = lambda0 * Ups
-        coef, ind, e = _lassopack_fit(Xc, yc, lam, XX, Xy, post)
+        coef, ind, e, e_psi = _lassopack_fit(
+            Xc, yc, lam, XX, Xy, post, tolzero, lassopsi
+        )
         it += 1
     return coef, ind, e, Ups, lam, lambda0, it
 

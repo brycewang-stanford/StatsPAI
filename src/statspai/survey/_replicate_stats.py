@@ -34,6 +34,7 @@ def _result(
         deff=pd.Series(np.full(len(names), np.nan), index=names),
         dof=df,
         alpha=alpha,
+        var_cov=np.asarray(V, dtype=float),
     )
 
 

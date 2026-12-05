@@ -39,8 +39,10 @@ def test_fold_indices_fold_count_mismatch_rejected():
     rng = np.random.default_rng(1)
     df = df.copy()
     df["fold"] = rng.integers(0, 3, len(df))  # only 3 distinct folds
+    # n_folds=5 is the default and cannot be told from an explicit 5, so the
+    # labels set the count there; a non-default count must agree with them.
     with pytest.raises(MethodIncompatibility):
-        sp.dml(df, model="plr", fold_indices="fold", n_folds=5, **KW)
+        sp.dml(df, model="plr", fold_indices="fold", n_folds=4, **KW)
 
 
 def test_partialling_out_with_sample_weight_runs():

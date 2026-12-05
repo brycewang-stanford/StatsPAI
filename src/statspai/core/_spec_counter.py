@@ -323,7 +323,9 @@ def multiplicity_violation(record: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         "message": (
             f"This is one of {k} distinct specifications of '{y}' fitted in "
             "this session. Its p-value and confidence interval treat it as "
-            "the only test; they do not account for the search."
+            "the only test; they do not account for the search. Refits of "
+            "one model on rolling or recursive windows count too; wrap such "
+            "a loop in `with sp.silence('specification_search'):`."
         ),
         "recovery_hint": (
             "Report every specification tried (sp.spec_curve) or adjust the "

@@ -53,6 +53,7 @@ from ._optim_helpers import (
     robust_convergence,
     se_from_vcov,
 )
+from ._zi_predict import TwoPartCountResults
 
 
 class _FittedArraysDict(Dict[str, Any]):
@@ -112,8 +113,9 @@ def _nb_standard_errors(
     clusters: Any,
     obs_loglik: Any = None,
     theta: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, bool]:
-    """Standard errors of an NB2 model whose last parameter is ln(alpha).
+) -> Tuple[np.ndarray, bool, np.ndarray]:
+    """Standard errors of an NB2 model whose last parameter is ln(alpha),
+    the boundary flag and the covariance matrix behind them.
 
     At the boundary the covariance of the other parameters is taken with
     alpha held at its estimate (the Poisson limit, so they equal the
@@ -128,10 +130,13 @@ def _nb_standard_errors(
     than ``_LN_ALPHA_FLOOR_FACTOR`` times the boundary threshold, where
     the model is the Poisson limit to 1e-6 and the density is exact. The
     standard errors then do not depend on where the optimiser stopped.
+
+    At the boundary the returned matrix has NaN in the ln(alpha) row and
+    column.
     """
     if alpha_hat * mean_mu >= _DISPERSION_BOUNDARY:
         V = ml_vcov(inverse_information(H), score_obs, kind=robust, clusters=clusters)
-        return se_from_vcov(V), False
+        return se_from_vcov(V), False, V
     if obs_loglik is not None and theta is not None:
         floor = float(
             np.log(_DISPERSION_BOUNDARY * _LN_ALPHA_FLOOR_FACTOR / max(mean_mu, 1e-300))
@@ -146,7 +151,10 @@ def _nb_standard_errors(
         kind=robust,
         clusters=clusters,
     )
-    return np.append(se_from_vcov(V), np.nan), True
+    k = V.shape[0]
+    V_full = np.full((k + 1, k + 1), np.nan)
+    V_full[:k, :k] = V
+    return np.append(se_from_vcov(V), np.nan), True, V_full
 
 
 def _warn_flat_terms(
@@ -154,8 +162,9 @@ def _warn_flat_terms(
     function: str,
     pi_hat: Optional[np.ndarray] = None,
     inflate_names: Optional[List[str]] = None,
-) -> None:
-    """Warn when the likelihood is flat along some coefficient.
+) -> bool:
+    """Warn when the likelihood is flat along some coefficient; return
+    whether it warned.
 
     Under quasi-complete separation in the binary part a coefficient runs
     off towards infinity and its standard error explodes (R ``pscl``
@@ -193,6 +202,47 @@ def _warn_flat_terms(
             ConvergenceWarning,
             stacklevel=3,
         )
+    return bool(flat)
+
+
+def _convergence(
+    opt_result: Any,
+    score_obs: np.ndarray,
+    H: np.ndarray,
+    function: str,
+    *,
+    flat_warned: bool,
+    drop_last: bool = False,
+) -> bool:
+    """Convergence of the reported (Newton-polished) estimates.
+
+    The BFGS start's own flag described where BFGS stopped, not the
+    polished optimum that is reported: on a flat ridge of the inflation
+    equation it said ``False`` for an exact maximum (scaled gradient 1e-27).
+    The polished point counts as converged when its Hessian is negative
+    definite and its scaled gradient is below Stata's ``nrtolerance``. With
+    the NB2 dispersion at its boundary (``drop_last``) the flat
+    ``ln(alpha)`` direction is left out of the check. A fit that is not
+    converged warns, unless the flat-likelihood warning already named it.
+    """
+    from ._optim_helpers import newton_convergence
+
+    S, Hm = (score_obs[:, :-1], H[:-1, :-1]) if drop_last else (score_obs, H)
+    converged = bool(robust_convergence(opt_result)[0]) or newton_convergence(S, Hm)[0]
+    if not converged and not flat_warned:
+        import warnings
+
+        from ..exceptions import ConvergenceWarning
+
+        warnings.warn(
+            f"{function}: the maximisation did not converge (the Hessian at the "
+            "reported estimates is not negative definite or the scaled "
+            "gradient exceeds 1e-5); model_info['converged'] is False. Treat "
+            "the estimates and standard errors as unreliable.",
+            ConvergenceWarning,
+            stacklevel=3,
+        )
+    return converged
 
 
 def _log_expit(z: np.ndarray) -> np.ndarray:
@@ -372,6 +422,10 @@ def _build_matrices(
         inflate_vars = list(x_vars)
     else:
         inflate_vars = list(inflate)
+    from ._zi_design import record_levels
+
+    raw_count, raw_inflate = list(x_vars), list(inflate_vars)
+    levels = record_levels(data, raw_count + raw_inflate)
     data, x_vars = _expand_terms(data, x_vars, function)
     data, inflate_vars = _expand_terms(data, inflate_vars, function)
 
@@ -406,6 +460,17 @@ def _build_matrices(
     X_count, count_names, om_c = _omit_collinear(X_count, count_names, function)
     X_inflate, inflate_names, om_i = _omit_collinear(X_inflate, inflate_names, function)
     df.attrs["omitted"] = om_c + om_i
+    # for predict(data): the terms, factor levels and kept columns
+    df.attrs["zi_design"] = {
+        "count_terms": raw_count,
+        "zero_terms": raw_inflate,
+        "zi_levels": levels,
+        "count_columns": list(count_names),
+        "zero_columns": [
+            "const" if v == "inflate_const" else v[len("inflate_") :]
+            for v in inflate_names
+        ],
+    }
 
     return Y, X_count, X_inflate, count_names, inflate_names, dep_var, df
 
@@ -533,6 +598,10 @@ def zip_model(
         not as a test for zero inflation: the two models are nested on a
         boundary and the statistic is not standard normal under the null
         [@wilson2015misuse].
+        ``vcov()`` is the full covariance of both equations (Stata
+        ``e(V)``); ``predict()`` gives the expected count, ``Pr(y = 0)``,
+        the structural-zero probability and the count-part mean (see
+        :meth:`TwoPartCountResults.predict`).
 
     Examples
     --------
@@ -660,9 +729,8 @@ def zip_model(
             else data[cluster].to_numpy()[df.attrs["row_pos"]]
         )
         require_two_clusters(clusters, "zip_model / zinb / hurdle")
-    se = se_from_vcov(
-        ml_vcov(inverse_information(H), score_obs, kind=robust, clusters=clusters)
-    )
+    V = ml_vcov(inverse_information(H), score_obs, kind=robust, clusters=clusters)
+    se = se_from_vcov(V)
 
     # --- Vuong test: ZIP vs plain Poisson ---
     mu_hat = np.exp(np.clip(X_count @ beta_hat, -20, 20))
@@ -688,7 +756,8 @@ def zip_model(
     all_names = count_names + inflate_names
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    _warn_flat_terms(std_errors, "zip_model", pi_hat, inflate_names)
+    flat_warned = _warn_flat_terms(std_errors, "zip_model", pi_hat, inflate_names)
+    converged = _convergence(result, score_obs, H, "zip_model", flat_warned=flat_warned)
 
     model_info = {
         "model_type": "zip",
@@ -699,7 +768,7 @@ def zip_model(
         "bic": -2 * ll_zip + np.log(n) * k_total,
         "vuong_stat": vuong["vuong_stat"],
         "vuong_p": vuong["vuong_p"],
-        "converged": robust_convergence(result)[0],
+        "converged": converged,
         "robust": robust if cluster is None else f"cluster({cluster})",
         "n_zeros": int((Y == 0).sum()),
         "pct_zeros": float((Y == 0).mean() * 100),
@@ -719,6 +788,12 @@ def zip_model(
         "k_inflate": k_inflate,
         "count_names": count_names,
         "inflate_names": inflate_names,
+        # full covariance of params (Stata e(V)), labelled by var_names
+        "var_cov": V,
+        "var_names": list(all_names),
+        "X_count": X_count,
+        "X_zero": X_inflate,
+        **df.attrs["zi_design"],
     }
 
     fitted_arrays = {
@@ -742,7 +817,8 @@ def zip_model(
     }
 
     model_info["alpha"] = alpha
-    return EconometricResults(
+    data_info["zi_kind"] = "zip"
+    return TwoPartCountResults(
         params=params,
         std_errors=std_errors,
         model_info=model_info,
@@ -878,6 +954,8 @@ def zinb(
     -------
     EconometricResults
         Coefficients for count, inflate, and dispersion parameter.
+        ``vcov()`` is their full covariance, ``ln_alpha`` included (Stata
+        ``e(V)``); ``predict()`` as after ``zip_model``.
 
     Examples
     --------
@@ -1008,7 +1086,7 @@ def zinb(
         )
         require_two_clusters(clusters, "zip_model / zinb / hurdle")
     mu_hat = np.exp(np.clip(X_count @ beta_hat, -20, 20))
-    se, dispersion_at_boundary = _nb_standard_errors(
+    se, dispersion_at_boundary, V = _nb_standard_errors(
         H,
         score_obs,
         alpha_hat=alpha_hat,
@@ -1041,7 +1119,15 @@ def zinb(
     all_names = count_names + inflate_names + ["ln_alpha"]
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    _warn_flat_terms(std_errors, "zinb", pi_hat, inflate_names)
+    flat_warned = _warn_flat_terms(std_errors, "zinb", pi_hat, inflate_names)
+    converged = _convergence(
+        result,
+        score_obs,
+        H,
+        "zinb",
+        flat_warned=flat_warned,
+        drop_last=dispersion_at_boundary,
+    )
 
     model_info = {
         "model_type": "zinb",
@@ -1056,7 +1142,7 @@ def zinb(
         "alpha_dispersion": float(alpha_hat),
         "vuong_stat": vuong["vuong_stat"],
         "vuong_p": vuong["vuong_p"],
-        "converged": robust_convergence(result)[0],
+        "converged": converged,
         "robust": robust if cluster is None else f"cluster({cluster})",
         "n_zeros": int((Y == 0).sum()),
         "pct_zeros": float((Y == 0).mean() * 100),
@@ -1076,6 +1162,12 @@ def zinb(
         "k_inflate": k_inflate,
         "count_names": count_names,
         "inflate_names": inflate_names,
+        # full covariance of params (Stata e(V)), labelled by var_names
+        "var_cov": V,
+        "var_names": list(all_names),
+        "X_count": X_count,
+        "X_zero": X_inflate,
+        **df.attrs["zi_design"],
     }
 
     fitted_arrays = {
@@ -1098,7 +1190,8 @@ def zinb(
     }
 
     model_info["alpha"] = alpha
-    return EconometricResults(
+    data_info["zi_kind"] = "zinb"
+    return TwoPartCountResults(
         params=params,
         std_errors=std_errors,
         model_info=model_info,
@@ -1154,6 +1247,7 @@ def hurdle(
     maxiter: int = 200,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    zero: Optional[List[str]] = None,
 ) -> EconometricResults:
     """
     Hurdle (two-part) model for count data.
@@ -1173,12 +1267,15 @@ def hurdle(
         column name, a factor ``C(g)`` / ``i.g`` (first level omitted,
         columns ``g[T.level]``), an expression ``I(x**2)`` or an
         interaction ``x1:x2``; the same holds for the name lists.
+        ``"y ~ x1 + x2 | z1 + z2"`` (R ``pscl::hurdle``) gives the count
+        part ``x1 + x2`` and the zero hurdle ``z1 + z2``.
     data : pd.DataFrame
         Dataset.
     y : str, optional
         Dependent variable name.
     x : list of str, optional
-        Regressors (used for both hurdle and count parts).
+        Regressors of the count part, and of the zero hurdle unless
+        ``zero=`` (or a ``| z`` block in the formula) names its own.
     count_model : str, default "poisson"
         Count distribution: "poisson" or "negbin".
     robust : str, default "nonrobust"
@@ -1186,10 +1283,18 @@ def hurdle(
     maxiter : int, default 200
     tol : float, default 1e-8
     alpha : float, default 0.05
+    zero : list of str, optional
+        Regressors of the zero hurdle (the binary part), each equation
+        with its own constant. Default: the count-part regressors.
 
     Returns
     -------
     EconometricResults
+        ``params`` are the hurdle coefficients (``hurdle_*``), the count
+        coefficients (``count_*``) and, for ``count_model='negbin'``,
+        ``ln_alpha``. ``vcov()`` is their full covariance; ``predict()``
+        gives the expected count, ``Pr(y > 0)``, ``Pr(y = 0)`` and the
+        count-part mean (see :meth:`TwoPartCountResults.predict`).
 
     Examples
     --------
@@ -1223,20 +1328,39 @@ def hurdle(
     robust, cluster = _parse_se(robust, cluster, "hurdle")
     if data is None:
         raise ValueError("`data` must be provided.")
+    zero_from_formula: Optional[List[str]] = None
     if formula is not None:
-        refuse_bar_block(
-            formula,
-            "sp.hurdle",
-            "Regressors of the hurdle equation go in inflate=[...] (R's pscl "
-            "writes them after the bar).",
-        )
-        dep_var, x_vars = _formula_terms(formula)
+        from ._zi_design import split_bar_formula
+
+        main, zero_part = split_bar_formula(formula)
+        if zero_part is not None and zero is not None:
+            raise MethodIncompatibility(
+                "hurdle: the zero-hurdle regressors are given twice, after "
+                "the '|' of the formula and in zero=.",
+                recovery_hint="Keep one of the two.",
+                diagnostics={"formula": formula, "zero": list(zero)},
+            )
+        dep_var, x_vars = _formula_terms(main)
+        if zero_part is not None:
+            zero_from_formula = _formula_terms(zero_part)[1]
     else:
         if y is None or x is None:
             raise ValueError("Provide either `formula` or both `y` and `x`.")
         dep_var = y
         x_vars = list(x)
+    own_zero = zero is not None or zero_from_formula is not None
+    if zero is not None:
+        zero_vars = list(zero)
+    elif zero_from_formula is not None:
+        zero_vars = zero_from_formula
+    else:
+        zero_vars = list(x_vars)
+    from ._zi_design import record_levels
+
+    raw_count, raw_zero = list(x_vars), list(zero_vars)
+    levels = record_levels(data, raw_count + raw_zero)
     data, x_vars = _expand_terms(data, x_vars, "hurdle")
+    data, zero_vars = _expand_terms(data, zero_vars, "hurdle")
 
     if str(count_model).lower() not in ("poisson", "negbin", "nb", "nbreg"):
         raise MethodIncompatibility(
@@ -1245,11 +1369,13 @@ def hurdle(
             recovery_hint="Use count_model='poisson' or count_model='negbin'.",
             diagnostics={"count_model": count_model, "valid": ["poisson", "negbin"]},
         )
-    all_vars = list(set([dep_var] + x_vars))
-    _require_plain_columns(data, [dep_var] + x_vars, "hurdle")
+    all_vars = list(set([dep_var] + x_vars + zero_vars))
+    _require_plain_columns(data, [dep_var] + x_vars + zero_vars, "hurdle")
     from ..core.utils import refuse_label_columns
 
-    refuse_label_columns(data, x_vars, function="hurdle")
+    refuse_label_columns(
+        data, list(dict.fromkeys(x_vars + zero_vars)), function="hurdle"
+    )
     df = _complete_rows(data, all_vars)
 
     Y = df[dep_var].values.astype(float)
@@ -1262,7 +1388,18 @@ def hurdle(
     )
     var_names = ["const"] + x_vars
     X, var_names, collinear_omitted = _omit_collinear(X, var_names, "hurdle")
-    hurdle_names = ["hurdle_const"] + [f"hurdle_{v}" for v in var_names[1:]]
+    if own_zero:
+        X_h = np.column_stack(
+            [np.ones(len(df))] + [df[v].values.astype(float) for v in zero_vars]
+        )
+        zero_names = ["const"] + zero_vars
+        X_h, zero_names, zero_omitted = _omit_collinear(X_h, zero_names, "hurdle")
+        collinear_omitted = collinear_omitted + [
+            {**o, "variable": f"hurdle_{o['variable']}"} for o in zero_omitted
+        ]
+    else:
+        X_h, zero_names = X, list(var_names)
+    hurdle_names = ["hurdle_const"] + [f"hurdle_{v}" for v in zero_names[1:]]
     n, k = X.shape
 
     zero_mask = Y == 0
@@ -1304,7 +1441,7 @@ def hurdle(
 
     use_negbin = count_model.lower() in ("negbin", "nb", "nbreg")
     # k_hurdle params + k_count params (+ 1 if negbin for log_alpha)
-    k_hurdle = k
+    k_hurdle = X_h.shape[1]
     k_count = k
     k_total = k_hurdle + k_count + (1 if use_negbin else 0)
 
@@ -1312,7 +1449,7 @@ def hurdle(
         delta = theta[:k_hurdle]
         beta = theta[k_hurdle : k_hurdle + k_count]
 
-        p = _logit(X @ delta)  # P(Y > 0)
+        p = _logit(X_h @ delta)  # P(Y > 0)
         mu = np.exp(np.clip(X @ beta, -20, 20))
 
         # Part 1: binary
@@ -1338,7 +1475,7 @@ def hurdle(
     def neg_loglik_obs(theta: np.ndarray) -> np.ndarray:
         delta = theta[:k_hurdle]
         beta = theta[k_hurdle : k_hurdle + k_count]
-        p = _logit(X @ delta)
+        p = _logit(X_h @ delta)
         mu = np.exp(np.clip(X @ beta, -20, 20))
 
         ll = np.zeros(n)
@@ -1376,7 +1513,7 @@ def hurdle(
 
     def obs_loglik(theta: np.ndarray) -> np.ndarray:
         """Per-observation hurdle log-likelihood; complex-step safe."""
-        zd = X @ theta[:k_hurdle]  # index of P(Y > 0)
+        zd = X_h @ theta[:k_hurdle]  # index of P(Y > 0)
         mu = np.exp(X @ theta[k_hurdle : k_hurdle + k_count])
         if use_negbin:
             m = np.exp(-theta[-1])  # 1 / alpha
@@ -1412,11 +1549,11 @@ def hurdle(
             else data[cluster].to_numpy()[df.attrs["row_pos"]]
         )
         require_two_clusters(clusters, "zip_model / zinb / hurdle")
-    p_hat = _logit(X @ delta_hat)
+    p_hat = _logit(X_h @ delta_hat)
     mu_hat = np.exp(np.clip(X @ beta_hat, -20, 20))
     dispersion_at_boundary = False
     if use_negbin:
-        se, dispersion_at_boundary = _nb_standard_errors(
+        se, dispersion_at_boundary, V = _nb_standard_errors(
             H,
             score_obs,
             alpha_hat=float(np.exp(theta_hat[-1])),
@@ -1427,9 +1564,8 @@ def hurdle(
             theta=theta_hat,
         )
     else:
-        se = se_from_vcov(
-            ml_vcov(inverse_information(H), score_obs, kind=robust, clusters=clusters)
-        )
+        V = ml_vcov(inverse_information(H), score_obs, kind=robust, clusters=clusters)
+        se = se_from_vcov(V)
 
     # Predicted values
     if use_negbin:
@@ -1450,7 +1586,15 @@ def hurdle(
 
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    _warn_flat_terms(std_errors, "hurdle")
+    flat_warned = _warn_flat_terms(std_errors, "hurdle")
+    converged = _convergence(
+        result,
+        score_obs,
+        H,
+        "hurdle",
+        flat_warned=flat_warned,
+        drop_last=dispersion_at_boundary,
+    )
 
     model_info = {
         "model_type": "hurdle",
@@ -1463,7 +1607,7 @@ def hurdle(
         "ll": ll_hurdle,
         "aic": -2 * ll_hurdle + 2 * k_total,
         "bic": -2 * ll_hurdle + np.log(n) * k_total,
-        "converged": robust_convergence(result)[0],
+        "converged": converged,
         "robust": robust if cluster is None else f"cluster({cluster})",
         "n_zeros": int(zero_mask.sum()),
         "pct_zeros": float(zero_mask.mean() * 100),
@@ -1486,6 +1630,17 @@ def hurdle(
         "k_count": k_count,
         "hurdle_names": hurdle_names,
         "count_names": count_names_from_vars(var_names),
+        # full covariance of params, labelled by var_names
+        "var_cov": V,
+        "var_names": list(all_names),
+        # for predict(data): terms, factor levels and kept columns
+        "X_count": X,
+        "X_zero": X_h,
+        "count_terms": raw_count,
+        "zero_terms": raw_zero,
+        "zi_levels": levels,
+        "count_columns": list(var_names),
+        "zero_columns": list(zero_names),
     }
 
     fitted_arrays = {
@@ -1508,7 +1663,8 @@ def hurdle(
         diagnostics["alpha_dispersion"] = float(alpha_hat)
 
     model_info["alpha"] = alpha
-    return EconometricResults(
+    data_info["zi_kind"] = "hurdle_negbin" if use_negbin else "hurdle_poisson"
+    return TwoPartCountResults(
         params=params,
         std_errors=std_errors,
         model_info=model_info,

@@ -132,7 +132,13 @@ def _kernel_fn(u: np.ndarray, kernel: str = "gaussian") -> np.ndarray:
     elif kernel == "epanechnikov":
         return np.where(np.abs(u) <= 1, 0.75 * (1 - u**2), 0.0)
     elif kernel == "uniform":
-        return np.where(np.abs(u) <= 1, 0.5, 0.0)
+        # open interval, as Stata's rectangle kernel: |u| = 1 gets no weight
+        return np.where(np.abs(u) < 1, 0.5, 0.0)
+    elif kernel == "epan":
+        # Stata's default "epanechnikov": unit variance, support |u| < sqrt(5)
+        return np.where(
+            np.abs(u) < np.sqrt(5.0), 0.75 * (1 - u**2 / 5.0) / np.sqrt(5.0), 0.0
+        )
     elif kernel == "triangular":
         return np.where(np.abs(u) <= 1, 1 - np.abs(u), 0.0)
     elif kernel == "biweight":
@@ -279,7 +285,9 @@ def kdensity(
     bandwidth : float, optional
         Kernel bandwidth. If None, selected automatically.
     kernel : str, default 'gaussian'
-        Kernel function: 'gaussian', 'epanechnikov', 'uniform',
+        Kernel function: 'gaussian', 'epanechnikov', 'epan' (Stata's
+        default unit-variance Epanechnikov, support ``|u| < sqrt(5)``;
+        added in 1.48), 'uniform' (``|u| < 1``, Stata's ``rectangle``),
         'triangular', 'biweight', 'cosine'.
     bw_method : str, default 'silverman'
         Bandwidth selection when ``bandwidth`` is None:

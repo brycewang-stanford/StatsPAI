@@ -120,7 +120,7 @@ def icc(
     * after :func:`statspai.melogit` / :func:`statspai.meologit` the latent
       -variable ICC ``ρ = σ²_u / (σ²_u + π²/3)``;
     * after a three-level nested :func:`statspai.mixed` fit, the level ICCs
-      ``σ²_s / total`` (``component`` = outer level) and
+      ``σ²_s / total`` (``component`` = outer level, also the default) and
       ``(σ²_s + σ²_c) / total`` (inner level).
 
     The standard error is the delta method on the observed-information
@@ -137,7 +137,8 @@ def icc(
         ``meglm(family='gaussian')``, with a random intercept only.
     component
         Random-intercept name (``"_cons"``); for a three-level fit the
-        grouping column of the level whose ICC is wanted.
+        grouping column of the level whose ICC is wanted (``"_cons"`` there
+        means the outer level).
     alpha
         Significance level for the confidence interval.  Default 0.05.
     n_boot
@@ -186,21 +187,38 @@ def icc(
     # ---- three-level nested mixed() ---------------------------------------
     if getattr(result, "_cov_type", None) == "three-level-nested":
         levels = [k[len("var(_cons|") : -1] for k in vc if k.startswith("var(_cons|")]
+        if component == "_cons":
+            # The default names no level: report the outer one, the first
+            # row of Stata's ``estat icc`` table.
+            component = levels[0]
         if component not in levels:
             raise KeyError(
                 f"level {component!r} not found; available: {levels} "
                 "(outer level first)"
             )
-        s2 = [float(vc[f"var(_cons|{lv})"]) for lv in levels]
-        total = sum(s2) + float(vc["var(Residual)"])
-        rho = sum(s2[: levels.index(component) + 1]) / total
-        warnings.warn(
-            "icc(): standard errors are not available for three-level fits; "
-            "se and the confidence interval are NaN.",
-            RuntimeWarning,
-            stacklevel=2,
+        s2 = np.array(
+            [float(vc[f"var(_cons|{lv})"]) for lv in levels]
+            + [float(vc["var(Residual)"])]
         )
-        return ICCResult(float(rho), np.nan, np.nan, np.nan, alpha)
+        k = levels.index(component) + 1
+        total = float(s2.sum())
+        rho = float(s2[:k].sum() / total)
+        se = np.nan
+        C3 = getattr(result, "_theta_cov", None)
+        if C3 is not None and np.shape(C3) == (len(s2), len(s2)):
+            # d rho / d log s2_i = s2_i (1{i <= k} - rho) / total
+            g = s2 * ((np.arange(len(s2)) < k) - rho) / total
+            se = float(np.sqrt(max(float(g @ np.asarray(C3) @ g), 0.0)))
+        if not np.isfinite(se):
+            warnings.warn(
+                "icc(): the observed-information Hessian of the variance "
+                "parameters is not positive definite (boundary fit?); se and "
+                "the confidence interval are NaN.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        lo, hi = _logit_ci(rho, se, alpha)
+        return ICCResult(rho, se, lo, hi, alpha)
 
     key = f"var({component})"
     if key not in vc:

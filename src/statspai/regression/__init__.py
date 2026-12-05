@@ -2,6 +2,7 @@
 Regression module initialization
 """
 
+from ._dispersion_test import dispersiontest
 from .count import nbreg, poisson, ppmlhdfe, xtnbreg
 from .glm import GLMEstimator, GLMRegression, glm
 from .gologit import gologit
@@ -42,6 +43,7 @@ __all__ = [
     "zip_model",
     "zinb",
     "hurdle",
+    "dispersiontest",
     "poisson",
     "nbreg",
     "xtnbreg",

@@ -183,50 +183,44 @@ class _TermDesign:
 
 
 class _FormulaDesign:
-    """Design rebuilt by patsy from the fitted formula."""
+    """Design rebuilt by patsy from the fitted formula.
+
+    ``omitted`` names design columns the fit dropped (collinear or all
+    zero; ``model_info['omitted']``) and ``reasons`` gives the reason of
+    each; ``levels`` is the fit's record of factor levels
+    (``data_info['factor_levels']``). Both are optional.
+    """
 
     backend = "formula"
 
-    def __init__(self, formula: str, frame: pd.DataFrame, names: Sequence[str]):
-        import patsy
-
-        from ..core.utils import (
-            _coerce_string_extension_dtypes,
-            formula_eval_env,
-            r_formula_idioms,
-            raise_if_formula_names_missing,
-        )
-
-        rhs = r_formula_idioms(formula.split("~", 1)[1].strip())
-        frame = _coerce_string_extension_dtypes(frame, rhs)
-        try:
-            di = patsy.dmatrix(
-                rhs, frame, eval_env=formula_eval_env(), NA_action="drop"
-            ).design_info
-        except Exception as exc:  # patsy raises many types
-            raise_if_formula_names_missing(rhs, frame, exc, context="margins")
-            raise MethodIncompatibility(
-                f"margins: could not rebuild the design of {formula!r} on the "
-                f"supplied data ({type(exc).__name__}: {exc}).",
-                recovery_hint="Pass the estimation data (all formula variables).",
-            ) from exc
-
-        def _canon(c: str) -> str:
-            return "Intercept" if c in _INTERCEPT_TOKENS else c
-
-        built = [_canon(c) for c in di.column_names]
+    def __init__(
+        self,
+        formula: str,
+        frame: pd.DataFrame,
+        names: Sequence[str],
+        omitted: Optional[Dict[str, str]] = None,
+        levels: Optional[Dict[str, Any]] = None,
+    ):
+        # factor levels imposed on every frame, when the data's own levels
+        # did not give the model's columns
+        self._levels: Dict[str, Tuple[str, List[Any]]] = {}
+        rhs = _rhs(formula)
+        di = _design_info(rhs, frame, formula)
         wanted = [_canon(str(n)) for n in names]
-        # An IV fit reports Intercept, endogenous, exogenous while patsy
-        # builds the structural equation in formula order: same columns, put
-        # in the model's order by build().
-        self._order: Optional[List[int]] = None
-        if (
-            built != wanted
-            and sorted(built) == sorted(wanted)
-            and len(set(built)) == len(built)
-        ):
-            self._order = [built.index(c) for c in wanted]
-        elif built != wanted:
+        order = _column_order(di, wanted, omitted or {})
+        if order is None:
+            # New rows need not show every level of a factor (a forecast
+            # for one category); patsy reads the levels off the rows it
+            # sees. Rebuild the coding with the levels of the fit.
+            spec = _model_levels(frame, di, wanted, levels)
+            recoded = _apply_levels(frame, spec, strict=False) if spec else None
+            if recoded is not None:
+                di2 = _design_info(rhs, recoded, formula)
+                order2 = _column_order(di2, wanted, omitted or {})
+                if order2 is not None:
+                    di, order = di2, order2
+                    self._levels = spec
+        if order is None:
             raise MethodIncompatibility(
                 "margins: rebuilding the formula on this data gives design "
                 f"columns {list(di.column_names)}, but the model has "
@@ -234,18 +228,32 @@ class _FormulaDesign:
                 "added to, the data passed to margins).",
                 recovery_hint="Pass the estimation sample as data=.",
             )
+        built = [_canon(c) for c in di.column_names]
+        self._order: Optional[List[int]] = (
+            None if built == wanted else [built.index(c) for c in wanted]
+        )
+        # columns the fit found all zero: a new row that is not zero there
+        # gets an effect of zero that the data never identified
+        self._zero_omitted = [
+            built.index(c)
+            for c, why in (omitted or {}).items()
+            if c in built and c not in wanted and "zero" in str(why).lower()
+        ]
         self.design_info = di
         self._columns = set(frame.columns)
         numeric_vars: List[str] = []
         factor_vars: Dict[str, Tuple[List[Any], Any]] = {}
         for factor, info in di.factor_infos.items():
             used = _names_in(factor.code, self._columns)
-            if info.type == "categorical":
+            if info.type == "categorical" and _is_column_factor(factor.code, used):
                 cats = list(info.categories)
                 base = _base_level(di, factor, cats)
                 for v in used:
                     factor_vars[v] = (cats, base)
             else:
+                # numeric, or a categorical *function* of the data such as
+                # I(x == 3): the variable is continuous, and the design
+                # (indicator included) is re-evaluated from it
                 for v in used:
                     if v not in numeric_vars:
                         numeric_vars.append(v)
@@ -261,12 +269,16 @@ class _FormulaDesign:
 
         from ..core.utils import _coerce_string_extension_dtypes
 
+        if self._levels:
+            frame = _apply_levels(frame, self._levels, strict=True)
         (X,) = patsy.build_design_matrices(
             [self.design_info],
             _coerce_string_extension_dtypes(frame, self.design_info),
             NA_action="raise",
         )
         X = np.asarray(X, dtype=float)
+        if self._zero_omitted:
+            _warn_identified_zero(self.design_info, X, self._zero_omitted)
         return X if self._order is None else X[:, self._order]
 
     def derivative(self, frame: pd.DataFrame, var: str, eps: float) -> np.ndarray:
@@ -287,6 +299,182 @@ class _FormulaDesign:
 
     def is_factor(self, var: str) -> bool:
         return var in self.factors
+
+
+def _canon(c: str) -> str:
+    return "Intercept" if c in _INTERCEPT_TOKENS else c
+
+
+def _rhs(formula: str) -> str:
+    from ..core.utils import r_formula_idioms
+
+    return r_formula_idioms(formula.split("~", 1)[1].strip())
+
+
+def _design_info(rhs: str, frame: pd.DataFrame, formula: str) -> Any:
+    """patsy's ``DesignInfo`` of ``rhs``, memorised on ``frame``."""
+    import patsy
+
+    from ..core.utils import (
+        _coerce_string_extension_dtypes,
+        formula_eval_env,
+        raise_if_formula_names_missing,
+    )
+
+    frame = _coerce_string_extension_dtypes(frame, rhs)
+    try:
+        return patsy.dmatrix(
+            rhs, frame, eval_env=formula_eval_env(), NA_action="drop"
+        ).design_info
+    except Exception as exc:  # patsy raises many types
+        raise_if_formula_names_missing(rhs, frame, exc, context="margins")
+        raise MethodIncompatibility(
+            f"margins: could not rebuild the design of {formula!r} on the "
+            f"supplied data ({type(exc).__name__}: {exc}).",
+            recovery_hint="Pass the estimation data (all formula variables).",
+        ) from exc
+
+
+def _column_order(di: Any, wanted: List[str], omitted: Dict[str, str]) -> Any:
+    """Positions of the model's columns in the rebuilt design, or None
+    when they cannot be matched. The rebuilt design may hold, besides the
+    model's columns, an intercept the model does not have (ordered and
+    other models without a constant) and the columns the fit omitted;
+    they are left out. Anything else is a mismatch.
+    """
+    built = [_canon(c) for c in di.column_names]
+    if built == wanted:
+        return list(range(len(built)))
+    if len(set(built)) != len(built) or not set(wanted) <= set(built):
+        return None
+    extra = [c for c in built if c not in wanted]
+    for c in extra:
+        if c == "Intercept" and "Intercept" not in wanted:
+            continue
+        if c in omitted:
+            continue
+        return None
+    return [built.index(c) for c in wanted]
+
+
+def _is_column_factor(code: str, used: List[str]) -> bool:
+    """Whether a categorical factor is one data column (``g``, ``C(g)``,
+    ``C(g, Treatment(2))``), rather than a function of the data such as
+    ``I(x == 3)``."""
+    if len(used) != 1:
+        return False
+    return code.strip() == used[0] or bool(
+        re.match(rf"^C\(\s*{re.escape(used[0])}\s*[,)]", code.strip())
+    )
+
+
+# stands for the reference level of a factor when the new rows do not
+# show it and the fit did not record it; it never names a column
+_REFERENCE = "\x00reference"
+
+
+def _model_levels(
+    frame: pd.DataFrame, di: Any, wanted: List[str], levels: Optional[Dict[str, Any]]
+) -> Dict[str, Tuple[str, List[Any]]]:
+    """The fit's levels of each single-column factor of the design.
+
+    ``{column: ('record', levels)}`` from the fit's record (``levels``), or
+    ``{column: ('dummies', names)}`` with the levels the model's treatment
+    dummies name, when there is no record; then the reference level is
+    whatever value of the rows matches none of them.
+    """
+    out: Dict[str, Tuple[str, List[Any]]] = {}
+    columns = set(map(str, frame.columns))
+    for factor, info in di.factor_infos.items():
+        if info.type != "categorical":
+            continue
+        code = str(factor.code)
+        used = _names_in(code, columns)
+        if not _is_column_factor(code, used) or used[0] in out:
+            continue
+        var = used[0]
+        if isinstance(levels, dict) and isinstance(levels.get(var), list):
+            out[var] = ("record", list(levels[var]))
+            continue
+        prefix = code + "[T."
+        dummies: List[str] = []
+        for name in wanted:
+            for part in name.split(":"):
+                if part.startswith(prefix) and part.endswith("]"):
+                    lv = part[len(prefix) : -1]
+                    if lv not in dummies:
+                        dummies.append(lv)
+        if dummies:
+            out[var] = ("dummies", dummies)
+    return out
+
+
+def _apply_levels(
+    frame: pd.DataFrame, spec: Dict[str, Tuple[str, List[Any]]], strict: bool
+) -> Optional[pd.DataFrame]:
+    """``frame`` with each factor of ``spec`` cast to a ``Categorical``
+    holding the fit's levels.
+
+    Without a record of the levels, at most one value of the rows may match
+    none of the model's dummies: it is the reference level. Two such
+    values mean a level the model was not fitted on: None, or with
+    ``strict`` an error.
+    """
+    out: Dict[str, Any] = {}
+    for var, (kind, cats) in spec.items():
+        if var not in frame.columns:
+            continue
+        values = frame[var]
+        if kind == "record":
+            out[var] = pd.Categorical(values, categories=cats)
+            continue
+        mapped: List[Any] = []
+        others = set()
+        for v in values:
+            if pd.isna(v):
+                mapped.append(np.nan)
+                continue
+            hit = next((d for d in cats if factor_value(d, v)), None)
+            if hit is None:
+                others.add(str(v))
+                hit = _REFERENCE
+            mapped.append(hit)
+        if len(others) > 1:
+            if not strict:
+                return None
+            raise MethodIncompatibility(
+                f"{var!r} takes the values {sorted(others)}, of which the "
+                f"model has no dummy; only one of them can be the reference "
+                f"level (dummies: {cats}).",
+                recovery_hint="Pass rows whose levels the model was fitted on.",
+                diagnostics={"variable": var, "levels_without_dummy": sorted(others)},
+            )
+        out[var] = pd.Categorical(mapped, categories=[_REFERENCE] + list(cats))
+    return frame.assign(**out) if out else frame
+
+
+def _warn_identified_zero(di: Any, X: np.ndarray, cols: List[int]) -> None:
+    """Warn when a column the fit omitted as all zero is not zero here."""
+    import warnings
+
+    from ..exceptions import AssumptionWarning
+
+    hit = [
+        str(di.column_names[j]) for j in cols if X.size and np.any(np.abs(X[:, j]) > 0)
+    ]
+    if hit:
+        warnings.warn(
+            AssumptionWarning(
+                f"The fit omitted {hit} because the column was all zero in "
+                "the estimation sample; these rows are not zero there, and "
+                "the prediction gives that term an effect of zero, which "
+                "the data did not identify.",
+                recovery_hint="Predict only for rows inside the support of "
+                "the estimation sample, or refit on data that has them.",
+                diagnostics={"columns": hit},
+            ),
+            stacklevel=4,
+        )
 
 
 def _names_in(code: str, columns: set) -> List[str]:
@@ -448,10 +636,89 @@ def design_for(result: Any, frame: pd.DataFrame) -> Any:
             "sp.logit, sp.probit, sp.glm) and pass data=.",
         )
     structural = _structural_formula(formula)
-    fitted = _design_from_fitted_frame(result, structural, terms, frame)
+    omitted = omitted_columns(result)
+    fitted = _design_from_fitted_frame(result, structural, terms, frame, omitted)
     if fitted is not None:
         return fitted
-    return _FormulaDesign(structural, frame, terms)
+    levels = (getattr(result, "data_info", None) or {}).get("factor_levels")
+    design = _FormulaDesign(structural, frame, terms, omitted=omitted, levels=levels)
+    stateful = _STATEFUL_CALL.findall(structural)
+    if stateful:
+        _require_fit_state(result, design, frame, sorted(set(stateful)))
+    return design
+
+
+# patsy transforms whose basis or centring is read off the data they first
+# see: rebuilt on other rows they give other columns
+_STATEFUL_CALL = re.compile(
+    r"(?<![\w.])(poly|ns|bs|cr|cc|te|center|standardize|scale)\("
+)
+
+
+def _require_fit_state(
+    result: Any, design: "_FormulaDesign", frame: pd.DataFrame, calls: List[str]
+) -> None:
+    """Refuse a design whose stateful transforms were memorised on rows
+    that are not the estimation sample.
+
+    The fitted frame was not reachable (the result keeps only a weak
+    reference to it), so ``design`` memorised ``poly()`` / ``bs()`` /
+    ``center()`` ... on ``frame``. That is right only when ``frame`` is
+    the estimation data, which the stored design matrix confirms; on new
+    rows the basis differs and every prediction with it is wrong.
+    """
+    if _fitted_frame(result) is frame:
+        return
+    data_info = getattr(result, "data_info", None) or {}
+    X = data_info.get("X")
+    if X is not None:
+        X = np.asarray(X, dtype=float)
+        cols = [v for v in design.variables if v in frame.columns]
+        dep = data_info.get("dependent_var")
+        if isinstance(dep, str) and dep in frame.columns:
+            cols.append(dep)
+        rows = frame.loc[frame[cols].notna().all(axis=1)] if cols else frame
+        try:
+            rebuilt = design.build(rows)
+        except (MethodIncompatibility, ValueError, KeyError, TypeError):
+            rebuilt = None
+        if rebuilt is not None and rebuilt.shape == X.shape:
+            scale = max(1.0, float(np.nanmax(np.abs(X)))) if X.size else 1.0
+            if np.allclose(rebuilt, X, rtol=1e-8, atol=1e-10 * scale):
+                return
+    names = ", ".join(f"{c}()" for c in calls)
+    raise MethodIncompatibility(
+        f"The formula uses {names}, whose columns are memorised on the data "
+        "the model was fitted on. That data is no longer reachable from the "
+        "result, and rebuilt on these rows the columns would differ from "
+        "the ones the coefficients belong to.",
+        recovery_hint=(
+            "Keep the estimation DataFrame alive while predicting (the "
+            "result holds only a weak reference to it), or create the "
+            "transformed columns in the data before fitting."
+        ),
+        diagnostics={"stateful_transforms": calls},
+    )
+
+
+def omitted_columns(result: Any) -> Dict[str, str]:
+    """``{design column: reason}`` of the columns the fit omitted.
+
+    Read from ``model_info['omitted']``, a list of names or of
+    ``{'variable': ..., 'reason': ...}`` records.
+    """
+    raw = (getattr(result, "model_info", None) or {}).get("omitted") or ()
+    out: Dict[str, str] = {}
+    if not isinstance(raw, (list, tuple)):
+        return out
+    for item in raw:
+        if isinstance(item, dict):
+            name = item.get("variable", item.get("name"))
+            if name is not None:
+                out[str(name)] = str(item.get("reason", ""))
+        elif isinstance(item, str):
+            out[item] = ""
+    return out
 
 
 def _fitted_frame(result: Any) -> Optional[pd.DataFrame]:
@@ -469,7 +736,11 @@ def _fitted_frame(result: Any) -> Optional[pd.DataFrame]:
 
 
 def _design_from_fitted_frame(
-    result: Any, formula: str, terms: Sequence[str], frame: pd.DataFrame
+    result: Any,
+    formula: str,
+    terms: Sequence[str],
+    frame: pd.DataFrame,
+    omitted: Optional[Dict[str, str]] = None,
 ) -> Optional[_FormulaDesign]:
     """The formula's design as memorised on the frame the model was fitted
     on, to be evaluated on ``frame``.
@@ -491,7 +762,7 @@ def _design_from_fitted_frame(
     # frame no longer has in usable form.
     _rebuild_errors = (PatsyError, ValueError, KeyError, TypeError, IndexError)
     try:
-        design = _FormulaDesign(formula, fitted, terms)
+        design = _FormulaDesign(formula, fitted, terms, omitted=omitted)
     except _rebuild_errors:
         return None
     if any(v not in frame.columns for v in design.variables):

@@ -19,7 +19,7 @@ from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 
 if TYPE_CHECKING:
     from .design import SurveyDesign
@@ -41,11 +41,36 @@ class SurveyResult(ResultProtocolMixin):
     deff: pd.Series  # design effect
     dof: float  # degrees of freedom
     alpha: float = 0.05
+    #: design-based covariance matrix of ``estimate`` (rows in its order)
+    var_cov: Optional[np.ndarray] = None
 
     @property
     def params(self) -> pd.Series:
         """The estimates, under the name every other result uses."""
         return self.estimate
+
+    def vcov(self) -> pd.DataFrame:
+        """Design-based covariance matrix of the estimates, labelled.
+
+        The linearised (or replicate) variance behind :attr:`std_error`,
+        Stata ``e(V)`` after ``svy:``; ``sp.lincom`` / ``sp.test`` /
+        ``sp.nlcom`` read it.
+        """
+        names = list(self.estimate.index)
+        if self.var_cov is None or np.shape(self.var_cov) != (len(names), len(names)):
+            raise MethodIncompatibility(
+                "this survey result stores no covariance matrix of its estimates.",
+                recovery_hint="Refit with the current StatsPAI version.",
+            )
+        return pd.DataFrame(
+            np.asarray(self.var_cov, dtype=float), index=names, columns=names
+        )
+
+    @property
+    def data_info(self) -> dict:
+        """What post-estimation reads: the covariance and the design df
+        (Stata reports t with the design degrees of freedom after ``svy:``)."""
+        return {"var_cov": self.var_cov, "df_inference": self.dof}
 
     @property
     def std_errors(self) -> pd.Series:
@@ -219,7 +244,9 @@ def _calibration_residuals(scores: np.ndarray, w: np.ndarray, cal: dict) -> np.n
     """
     X = cal["X"]
     rw = np.sqrt(cal["reg_weights"])
-    a = scores / w[:, None]
+    # zero-weight rows have zero scores; their influence is zero as well
+    with np.errstate(divide="ignore", invalid="ignore"):
+        a = np.where(w[:, None] > 0, scores / w[:, None], 0.0)
     coef, *_ = np.linalg.lstsq(X * rw[:, None], a * rw[:, None], rcond=None)
     resid: np.ndarray = w[:, None] * (a - X @ coef)
     return resid
@@ -420,7 +447,8 @@ def svymean(
     # zero outside the domain
     scores = w[:, None] * (vals_d - means[None, :]) / w_sum
 
-    design_var = np.diag(_design_vcov(scores, design))
+    V_full = _design_vcov(scores, design)
+    design_var = np.diag(V_full)
     se = np.sqrt(design_var)
 
     if dom is None:
@@ -439,6 +467,7 @@ def svymean(
         deff=pd.Series(deff_v, index=var_names),
         dof=dof,
         alpha=alpha,
+        var_cov=V_full,
     )
 
 
@@ -522,7 +551,8 @@ def svytotal(
     # Linearised scores for total: z_i = w_i * y_i (zero outside the domain)
     scores = w[:, None] * vals_d
 
-    design_var = np.diag(_design_vcov(scores, design))
+    V_full = _design_vcov(scores, design)
+    design_var = np.diag(V_full)
     se = np.sqrt(design_var)
 
     if dom is None:
@@ -541,6 +571,7 @@ def svytotal(
         deff=pd.Series(deff_v, index=var_names),
         dof=dof,
         alpha=alpha,
+        var_cov=V_full,
     )
 
 
@@ -729,6 +760,7 @@ def svyglm(
         deff=pd.Series(deff_v, index=var_names),
         dof=dof_v,
         alpha=alpha,
+        var_cov=vcov,
     )
 
 
@@ -787,6 +819,15 @@ def _irls_fit(
             ylog = np.where(y > 0, y * np.log(y / mu), 0.0)
         return float(2 * np.sum(w * (ylog - (y - mu))))
 
+    # The estimates do not depend on the scale of the weights; normalise
+    # them to mean one so the starting values and the deviance criterion
+    # do not either.  With raw sampling weights in the thousands, the old
+    # start ``(w y + 0.5) / (w + 1)`` put every mu within 1e-4 of 0 or 1,
+    # |eta| ~ 10, and the first step diverged to |beta| ~ 1e10 with only
+    # an overflow warning (Mitchell, NHANES II ``svy: logit``).
+    w = np.asarray(w, dtype=float)
+    w_mean = float(np.mean(w)) if w.size else 1.0
+    w = w / w_mean if w_mean > 0 else w
     if family == "binomial":
         mu = (w * y + 0.5) / (w + 1)
         eta = np.log(mu / (1 - mu))
@@ -794,6 +835,7 @@ def _irls_fit(
         mu = y + 0.1
         eta = np.log(mu)
     dev_old = np.inf
+    converged = False
     for _ in range(max_iter):
         mu, var_mu = _mu_var(eta)
         z = eta + (y - mu) / var_mu
@@ -802,8 +844,32 @@ def _irls_fit(
         eta = X @ beta
         dev = _dev(_mu_var(eta)[0])
         if abs(dev - dev_old) / (abs(dev) + 0.1) < tol:
+            converged = True
             break
         dev_old = dev
+    eta_hat = X @ beta
+    if family == "binomial" and np.all(np.isfinite(eta_hat)):
+        # A fitted probability at the clip (1e-10 from 0 or 1) means the
+        # likelihood has no finite maximum: complete or quasi-complete
+        # separation.  The relative-deviance rule then "converges" with
+        # the coefficients drifting off to infinity.
+        if np.any(np.abs(eta_hat) > -np.log(1e-10) - 1e-9):
+            raise ConvergenceFailure(
+                "svyglm(family='binomial'): some fitted probabilities are 0 or "
+                "1 (complete or quasi-complete separation); the estimates do "
+                "not exist.",
+                recovery_hint="Find the regressor that predicts the outcome "
+                "perfectly and drop it, or drop the observations it predicts "
+                "(Stata's logit does the latter).",
+            )
+    if not converged or not np.all(np.isfinite(beta)):
+        raise ConvergenceFailure(
+            f"svyglm(family={family!r}): IRLS did not converge in {max_iter} "
+            "iterations (the estimates may be infinite: complete separation, "
+            "or a category with no variation in the outcome).",
+            recovery_hint="Check for separation (a regressor that predicts the "
+            "outcome perfectly) and drop or merge the offending categories.",
+        )
 
     mu, var_mu = _mu_var(X @ beta)
     return beta, y - mu, var_mu

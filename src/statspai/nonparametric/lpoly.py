@@ -133,7 +133,13 @@ def _kernel_fn(u: np.ndarray, kernel: str = "epanechnikov") -> np.ndarray:
     elif kernel == "gaussian":
         return np.asarray(stats.norm.pdf(u), dtype=float)
     elif kernel == "uniform":
-        return np.where(np.abs(u) <= 1, 0.5, 0.0)
+        # open interval, as Stata's rectangle kernel: |u| = 1 gets no weight
+        return np.where(np.abs(u) < 1, 0.5, 0.0)
+    elif kernel == "epan":
+        # Stata's default "epanechnikov": unit variance, support |u| < sqrt(5)
+        return np.where(
+            np.abs(u) < np.sqrt(5.0), 0.75 * (1 - u**2 / 5.0) / np.sqrt(5.0), 0.0
+        )
     elif kernel == "triangular":
         return np.where(np.abs(u) <= 1, 1 - np.abs(u), 0.0)
     elif kernel == "biweight":
@@ -281,8 +287,15 @@ def lpoly(
         Polynomial degree (0=Nadaraya-Watson, 1=local linear,
         2=local quadratic).
     kernel : str, default 'epanechnikov'
-        Kernel function: 'epanechnikov', 'gaussian', 'uniform', 'triangular',
-        'biweight'.
+        Kernel function: 'epanechnikov', 'epan', 'gaussian', 'uniform',
+        'triangular', 'biweight'. In Stata's names: ``'epanechnikov'`` is
+        ``epan2`` (``0.75 (1 - u^2)`` on ``|u| < 1``), ``'epan'`` is Stata's
+        default ``epanechnikov`` (unit variance, ``|u| < sqrt(5)``),
+        ``'uniform'`` is ``rectangle`` (``|u| < 1``, the end points
+        excluded), ``'triangular'`` is ``triangle``.
+
+        .. versionadded:: 1.48
+           ``'epan'``.
     n_grid : int, default 100
         Number of evaluation grid points.
     grid : np.ndarray, optional
@@ -303,10 +316,17 @@ def lpoly(
 
     Notes
     -----
-    Kernels have support [-1, 1] (``'epanechnikov'`` is Stata's
-    ``epan2``); with the same ``bandwidth``, ``degree`` and grid the fitted
-    values are Stata ``lpoly``'s. Stata's defaults differ: degree 0, the
-    unit-variance ``epanechnikov`` kernel and a rule-of-thumb bandwidth.
+    The kernels other than ``'gaussian'`` and ``'epan'`` have support
+    (-1, 1) (``'epanechnikov'`` is Stata's ``epan2``); with the same
+    ``bandwidth``, ``degree``, kernel and grid the fitted values are Stata
+    ``lpoly``'s. Stata's defaults differ: degree 0, the unit-variance
+    ``epanechnikov`` kernel (``kernel='epan'`` here) and a rule-of-thumb
+    bandwidth, which is not implemented (the default here is Silverman's
+    rule, so pass Stata's ``r(bwidth)`` as ``bandwidth`` to reproduce it).
+
+    .. versionchanged:: 1.48
+       ``'uniform'`` gives no weight to points exactly one bandwidth away
+       (``|u| = 1``), as Stata's ``rectangle``; it used to include them.
 
     Returns
     -------

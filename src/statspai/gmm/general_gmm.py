@@ -643,7 +643,14 @@ def gmm(
     se_label = (
         f"GMM {'sandwich' if se == 'robust' else 'efficient'} variance, " f"{vcov_text}"
     )
-    data_info: dict = {"n_obs": n, "df_resid": n - k}
+    # the covariance whose diagonal gives the standard errors, labelled:
+    # vcov(), lincom, nlcom and test read it (Stata e(V) after gmm)
+    data_info: dict = {
+        "n_obs": n,
+        "df_resid": n - k,
+        "var_cov": V,
+        "var_names": list(param_names),
+    }
     if not small:
         # Stata gmm / R gmm::summary: z statistics and normal intervals
         data_info["inference"] = "z"

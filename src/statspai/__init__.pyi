@@ -348,6 +348,7 @@ from .diagnostics.evalue import bias_factor as bias_factor
 from .diagnostics.evalue import evalue as evalue
 from .diagnostics.evalue import evalue_from_result as evalue_from_result
 from .diagnostics.evalue import evalue_rd as evalue_rd
+from .diagnostics.gqtest import gqtest as gqtest
 from .diagnostics.hausman import hausman as hausman
 from .diagnostics.hausman import hausman_test as hausman_test
 from .diagnostics.influence import influence_measures as influence_measures
@@ -717,9 +718,11 @@ from .inference.conley_sensitivity import (
     ConleySensitivityResult as ConleySensitivityResult,
 )
 from .inference.conley_sensitivity import conley_sensitivity as conley_sensitivity
+from .inference.cronbach import cronbach_alpha as cronbach_alpha
 from .inference.difference_in_means import difference_in_means as difference_in_means
 from .inference.effect_size import cor_test as cor_test
 from .inference.effect_size import esize as esize
+from .inference.fisher_test import fisher_test as fisher_test
 from .inference.front_door import front_door as front_door
 from .inference.g_computation import g_computation as g_computation
 from .inference.ibragimov_mueller import (
@@ -1370,6 +1373,7 @@ from .registry import function_schema as function_schema
 from .registry import list_functions as list_functions
 from .registry import search_functions as search_functions
 from .registry import support_tier as support_tier
+from .regression._dispersion_test import dispersiontest as dispersiontest
 from .regression._fmm_result import FMMResult as FMMResult
 from .regression.advanced_iv import jive as jive
 from .regression.advanced_iv import lasso_iv as lasso_iv
@@ -1677,6 +1681,10 @@ from .target_trial.ccw import clone_censor_weight as clone_censor_weight
 from .target_trial.diagnostics import immortal_time_check as immortal_time_check
 from .target_trial.emulate import TargetTrialResult as TargetTrialResult
 from .target_trial.protocol import TargetTrialProtocol as TargetTrialProtocol
+from .timeseries._arma_utils import arma_acf as arma_acf
+from .timeseries._arma_utils import arma_roots as arma_roots
+from .timeseries._arma_utils import arma_to_ar as arma_to_ar
+from .timeseries._arma_utils import arma_to_ma as arma_to_ma
 from .timeseries._ets import ETSResult as ETSResult
 from .timeseries._ets import ets as ets
 from .timeseries._statespace_results import KalmanResult as KalmanResult
@@ -1698,6 +1706,7 @@ from .timeseries.beveridge_nelson import beveridge_nelson as beveridge_nelson
 from .timeseries.bvar import BVARResult as BVARResult
 from .timeseries.bvar import bvar as bvar
 from .timeseries.chow import chow_test as chow_test
+from .timeseries.clark_west import clark_west as clark_west
 from .timeseries.cointegration import CointegrationResult as CointegrationResult
 from .timeseries.cointegration import engle_granger as engle_granger
 from .timeseries.cointegration import johansen as johansen
@@ -1728,6 +1737,8 @@ from .timeseries.reconcile import Hierarchy as Hierarchy
 from .timeseries.reconcile import ReconcileResult as ReconcileResult
 from .timeseries.reconcile import hierarchy as hierarchy
 from .timeseries.reconcile import reconcile as reconcile
+from .timeseries.runtest import RunsTestResult as RunsTestResult
+from .timeseries.runtest import runtest as runtest
 from .timeseries.simple_forecast import SimpleForecastResult as SimpleForecastResult
 from .timeseries.simple_forecast import simple_forecast as simple_forecast
 from .timeseries.spectral import (
@@ -1757,6 +1768,8 @@ from .timeseries.ts_tools import nsdiffs as nsdiffs
 from .timeseries.ts_tools import seasonal_dummies as seasonal_dummies
 from .timeseries.tsfilter import FilterResult as FilterResult
 from .timeseries.tsfilter import tsfilter as tsfilter
+from .timeseries.tssmooth import TSSmoothResult as TSSmoothResult
+from .timeseries.tssmooth import tssmooth as tssmooth
 from .timeseries.tvp_var import tvp_var as tvp_var
 from .timeseries.tvp_var_sv import tvp_var_sv as tvp_var_sv
 from .timeseries.unit_root import UnitRootResult as UnitRootResult
@@ -1821,6 +1834,7 @@ from .utils.dgp import dgp_rd_kink as dgp_rd_kink
 from .utils.dgp import dgp_rd_multi as dgp_rd_multi
 from .utils.dgp import dgp_rdit as dgp_rdit
 from .utils.dgp import dgp_synth as dgp_synth
+from .utils.ecdf import ecdf as ecdf
 from .utils.egen import egen as egen
 from .utils.egen import outlier_indicator as outlier_indicator
 from .utils.egen import rank as rank

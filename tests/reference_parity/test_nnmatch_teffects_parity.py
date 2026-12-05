@@ -143,25 +143,45 @@ def test_row_order_does_not_matter(df):
 
 
 @pytest.mark.parametrize(
-    "kwargs, n_unmatched",
+    "kwargs, n_unmatched, n_treated_flagged",
     [
         # Stata refuses both as well ("no nearest-neighbor matches within
-        # caliper", "no exact matches"). Its osample() also flags controls
-        # that no treated unit can use; for the ATT only the treated need a
-        # match, so only they are flagged here.
-        ({"caliper": 0.25}, 183),
-        ({"exact": ["black", "hispanic", "married", "nodegree", "education"]}, 9),
+        # caliper", "no exact matches"). With the default vce(robust) its
+        # osample() also flags the controls that no treated unit can use,
+        # even under atet: 2671 (183 treated) and 1305 (9 treated). With
+        # exact= sp.match refuses those controls too; with caliper= only the
+        # treated are refused and the controls warn (the ATT does not use
+        # their matches).
+        ({"caliper": 0.25}, 183, 183),
+        (
+            {"exact": ["black", "hispanic", "married", "nodegree", "education"]},
+            1305,
+            9,
+        ),
+        # vce(iid) checks only the units whose outcome is imputed.
+        ({"caliper": 0.25, "vce": "iid"}, 183, 183),
+        (
+            {
+                "exact": ["black", "hispanic", "married", "nodegree", "education"],
+                "vce": "iid",
+            },
+            9,
+            9,
+        ),
     ],
 )
-def test_units_without_an_admissible_match_raise(df, kwargs, n_unmatched):
+def test_units_without_an_admissible_match_raise(
+    df, kwargs, n_unmatched, n_treated_flagged
+):
     with pytest.raises(DataInsufficient) as err:
         _fit(df, **kwargs)
     flagged = err.value.unmatched
     assert int(flagged.sum()) == n_unmatched
-    assert df.loc[flagged[flagged].index, "treat"].eq(1).all()
-    # Dropping the flagged units is the documented way forward.
-    res = _fit(df.loc[~flagged.reindex(df.index, fill_value=False)], **kwargs)
-    assert np.isfinite(res.estimate) and res.se > 0
+    assert int(df.loc[flagged[flagged].index, "treat"].sum()) == n_treated_flagged
+    if n_unmatched == n_treated_flagged:
+        # Dropping the flagged units is the documented way forward.
+        res = _fit(df.loc[~flagged.reindex(df.index, fill_value=False)], **kwargs)
+        assert np.isfinite(res.estimate) and res.se > 0
 
 
 @pytest.mark.parametrize(

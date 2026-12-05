@@ -129,6 +129,9 @@ def dml(
         ``design``, ``n_rep``); ``model_info['stacking']`` holds the
         weights and each candidate's risk. Other models refuse a roster.
     n_folds : int, default 5
+        Number of cross-fitting folds. With ``fold_indices`` the labels
+        set the count: left at 5 it is read from the labels, any other
+        value must agree with them.
     n_rep : int, default 1
         Repeated cross-fitting splits (median aggregation).
     alpha : float, default 0.05
@@ -147,8 +150,9 @@ def dml(
         ``(train, test)`` positional index pairs such as
         ``list(KFold(5).split(X))``, are also read, provided the test sets
         partition the rows and each training set is its complement. For
-        internal fitting, labels must
-        define exactly ``n_folds`` non-empty folds and ``n_rep`` must be 1.
+        internal fitting, the labels define the folds (``n_folds`` is
+        inferred from them unless set to a different, conflicting value)
+        and ``n_rep`` must be 1.
         External repeated IRM predictions may use the same labels when that
         partition is equivalent to every caller repeat.
     score : str, optional
@@ -204,8 +208,16 @@ def dml(
         binary-treatment IRM ATE scoring. ``caller_declared`` training records
         are auditable declarations, not proof that training avoided leakage.
     store_oof : bool, default False
-        Python-only retention switch for the supported IRM ATE scope. With
-        ``store_oof=True``, use ``get_oof()`` or ``get_residuals()`` on the result.
+        Python-only retention switch. For ``model='irm'`` (ATE score) use
+        ``get_oof()`` or ``get_residuals()`` on the result. For
+        ``model='plr'`` / ``'pliv'`` (any score, weights, clusters)
+        ``get_residuals()`` returns the cross-fitted table, one block per
+        repetition: ``rep``, ``row_id``, ``input_position``, ``fold_id``,
+        ``y``, ``d``, the out-of-fold predictions ``l_hat`` = E[Y|X] and
+        ``m_hat`` = E[D|X] (PLIV adds ``z``, ``r_hat`` = E[Z|X],
+        ``z_resid``; the PLR IV-type score adds ``g_hat``), the residuals
+        ``y_resid`` / ``d_resid`` and the score ``psi`` at that
+        repetition's estimate. Not available for ``model='iivm'``.
         Ordinary result serialization omits these individual-level records.
     observation_ids : sequence of str, optional
         Python-only stable row IDs. Internal IDs are checked before complete-case
@@ -255,8 +267,7 @@ def dml(
     - One treatment column per call (no multi-treatment joint
       inference; combine per-treatment calls with ``sp.romano_wolf``
       for simultaneous inference).
-    - DML2 (pooled-moment) procedure only; PLR exposes the
-      partialling-out score only.
+    - DML2 (pooled-moment) procedure only.
     - Retained internal IRM fits require at least 10 rows per treatment arm in
       every training fold or raise ``DataInsufficient`` instead of using the
       legacy subgroup-mean fallback; internal explicit fold_indices require n_rep=1,
@@ -265,6 +276,17 @@ def dml(
     - Cluster-robust DML inference lives in ``sp.dml_panel``
       (unit-clustered panel PLR), not in this cross-sectional entry
       point.
+
+    PLR final stage and Stata ``ddml``. The partialling-out estimate is
+    the no-intercept regression of the outcome residual on the treatment
+    residual, and its standard error is the HC0 sandwich (DoubleML's
+    convention). Stata ``ddml estimate, robust`` regresses the same
+    residuals *with* a constant and reports HC1 (``n / (n - 2)``), so
+    with identical folds and learners its estimate differs in the
+    digits that the residual means carry and its SE is larger by about
+    ``sqrt(n / (n - 2))``. Both are valid; to reproduce ``ddml`` exactly,
+    fit with ``store_oof=True`` and regress ``y_resid`` on ``d_resid``
+    from ``get_residuals()`` with an intercept and HC1.
 
     Default learners and coverage. When no learners are passed, the PLR
     nuisances are fitted by short stacking over Lasso, Ridge, random

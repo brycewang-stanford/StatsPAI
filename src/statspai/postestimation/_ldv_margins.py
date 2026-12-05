@@ -17,8 +17,10 @@ parameters, and the shared engine does what Stata's ``margins`` does:
 * a factor variable is a discrete change from its base level;
 * the delta-method standard error uses the Jacobian of the averaged quantity
   with respect to the full parameter vector on the estimation scale (a
-  five-point stencil, step ``1e-4 * max(1, |theta_j|)``) and the full ML
-  covariance, which every adapted estimator stores.
+  five-point stencil, step ``1e-4 * max(1, |theta_j|)`` divided by the
+  largest absolute value of the parameter's regressor, so the step is in
+  index units whatever the regressor's scale) and the full ML covariance,
+  which every adapted estimator stores.
 
 The prediction options and their defaults are Stata 18's (``predict(...)``
 after each command); the evidence is ``tests/test_ldv_margins_stata.py``.
@@ -71,6 +73,7 @@ class _Context:
 
         self.model = model
         self.opt = model.parse(predict)
+        self._theta_steps: Optional[np.ndarray] = None
         frame = data
         if frame is None:
             from .marginaleffects import _fitted_frame
@@ -222,14 +225,37 @@ class _Context:
         )
         return _ret
 
+    def theta_steps(self) -> np.ndarray:
+        """Stencil step of each parameter, in units of the index it moves.
+
+        A coefficient on a regressor of magnitude ``s`` moves the index by
+        ``h s``: with ``agesq`` near 8000 the old step ``1e-4`` moved it by
+        0.8 and the truncation error reached 6e-4 of the standard error
+        (Stata's ``margins`` after ``ologit``). The step is
+        ``1e-4 * max(1, |theta_j|) / max(1, s_j)`` with ``s_j`` the largest
+        absolute value of the parameter's column over the evaluation rows,
+        so the Jacobian does not depend on the units of the regressors.
+        Ancillary parameters (cut points, scales) keep ``s_j = 1``.
+        """
+        if self._theta_steps is None:
+            theta = self.model.theta
+            size = np.ones(theta.size)
+            for X, p in zip(self.build(self.frame), self.model.eq_pos):
+                if X.shape[0] and len(p):
+                    col = np.max(np.abs(np.asarray(X, dtype=float)), axis=0)
+                    size[p] = np.maximum(size[p], np.where(np.isfinite(col), col, 1.0))
+            self._theta_steps = _THETA_STEP * np.maximum(1.0, np.abs(theta)) / size
+        return self._theta_steps
+
     def inference(
         self, f: Callable[[np.ndarray], np.ndarray]
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         theta = self.model.theta
         est = np.asarray(f(theta), dtype=float).reshape(-1)
         J = np.zeros((est.size, theta.size))
+        steps = self.theta_steps()
         for j in range(theta.size):
-            h = _THETA_STEP * max(1.0, abs(theta[j]))
+            h = steps[j]
             acc = np.zeros(est.size)
             for s, c in _STENCIL:
                 th = theta.copy()

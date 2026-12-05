@@ -139,8 +139,17 @@ class SurveyDesign:
 
         if not np.all(np.isfinite(self.weights)):
             raise ValueError("All sampling weights must be finite")
-        if np.any(self.weights <= 0):
-            raise ValueError("All sampling weights must be strictly positive")
+        if np.any(self.weights < 0):
+            raise ValueError(
+                "Sampling weights must be non-negative (zero or positive); "
+                f"{int(np.sum(self.weights < 0))} are negative"
+            )
+        if not np.any(self.weights > 0):
+            raise ValueError("At least one sampling weight must be positive")
+        # Zero weights are allowed, as in Stata svyset / R svydesign: the
+        # rows stay in the design (their PSUs and strata count towards the
+        # variance and the design degrees of freedom) and contribute
+        # nothing to any estimate.
 
         # Strata
         self.strata_col = strata

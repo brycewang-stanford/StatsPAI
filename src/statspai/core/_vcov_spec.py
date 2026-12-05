@@ -67,6 +67,10 @@ _SCALAR_VCOV = {
 
 # Cluster-robust dict spellings -> (cluster small-sample kind, native vce).
 _CLUSTER_VCOV = {
+    # CR0: no small-sample factor (R vcovCL(type="HC0", cadjust=FALSE));
+    # only estimators that list "cr0" as supported accept it
+    "crv0": "CR0",
+    "cr0": "CR0",
     "crv1": None,  # plain CR1 — the default when cluster= is set
     "cr1": None,
     "crv2": "CR2",
@@ -283,6 +287,8 @@ _SE_KIND_SYNONYMS: Dict[str, str] = {
     "clu": "cluster",
     "clus": "cluster",
     "clust": "cluster",
+    "cr0": "cr0",
+    "crv0": "cr0",
     "cr1": "cluster",
     "crv1": "cluster",
     "cr2": "cr2",
@@ -308,7 +314,7 @@ _SE_KIND_SYNONYMS: Dict[str, str] = {
 
 #: Kinds that are meaningless without a cluster variable.
 _NEEDS_CLUSTER: FrozenSet[str] = frozenset(
-    {"cluster", "cr2", "cr3", "jackknife", "wild"}
+    {"cluster", "cr0", "cr2", "cr3", "jackknife", "wild"}
 )
 
 #: Kinds that take a cluster variable when one is given and run without it
@@ -332,7 +338,8 @@ class SERequest:
     ----------
     kind : str
         Canonical kind: ``"nonrobust"``, ``"robust"``, ``"hc0"``–``"hc3"``,
-        ``"hac"``, ``"ewc"``, ``"cluster"``, ``"cr2"``, ``"cr3"``, ``"jackknife"``,
+        ``"hac"``, ``"ewc"``, ``"cluster"``, ``"cr0"``, ``"cr2"``, ``"cr3"``,
+        ``"jackknife"``,
         ``"wild"`` or ``"conley"``.
     cluster : Any
         The cluster specification after merging ``cluster=`` with any

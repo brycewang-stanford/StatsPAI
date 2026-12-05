@@ -54,6 +54,7 @@ from ..exceptions import (
     MethodIncompatibility,
     StatsPAIWarning,
 )
+from ._iv_hac import hac_meat, resolve_hac_options
 
 
 def _require_string(value: Any, name: str) -> str:
@@ -403,8 +404,8 @@ def _liml_kappa(
 # ====================================================================== #
 
 
-#: Stata ``ivregress gmm``'s weight matrices (``hac`` has no counterpart).
-_GMM_WMATRIX = ("robust", "unadjusted", "cluster")
+#: Stata ``ivregress gmm``'s weight matrices (``hac`` with ``hac_lags=``).
+_GMM_WMATRIX = ("robust", "unadjusted", "cluster", "hac")
 
 
 def _resolve_gmm_wmatrix(
@@ -448,15 +449,21 @@ def _gmm_fit(
     cluster: Optional[pd.Series] = None,
     gmm_vcov: str = "sandwich",
     wmatrix: Optional[str] = None,
+    hac_kernel: Optional[str] = None,
+    hac_lags: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Efficient two-step GMM estimator for IV.
 
-    ``wmatrix`` is the weight matrix (``'unadjusted'``, ``'robust'`` or
-    ``'cluster'``); ``None`` derives it from ``cluster`` / ``robust`` as
-    :func:`_resolve_gmm_wmatrix` does. The variance is clustered whenever
-    ``cluster`` is given, whatever the weight matrix (Stata
-    ``wmatrix(robust) vce(cluster c)``).
+    ``wmatrix`` is the weight matrix (``'unadjusted'``, ``'robust'``,
+    ``'cluster'`` or ``'hac'``); ``None`` derives it from ``cluster`` /
+    ``robust`` as :func:`_resolve_gmm_wmatrix` does. The variance is
+    clustered whenever ``cluster`` is given, whatever the weight matrix
+    (Stata ``wmatrix(robust) vce(cluster c)``). With ``wmatrix='hac'``
+    (``hac_kernel`` / ``hac_lags`` as resolved by
+    ``_iv_hac.resolve_hac_options``) the sandwich variance uses the same
+    HAC estimator at the final residuals, as Stata's default
+    ``vce()`` after ``wmatrix(hac kernel #)``.
 
     Step 1: 2SLS to get initial residuals.
     Step 2: Re-estimate with optimal weighting matrix S^{-1}.
@@ -506,6 +513,13 @@ def _gmm_fit(
         _frame = _as_cluster_frame(cluster)
         S, _ = _cluster_meat(W, resid_init, _cluster_codes(_frame, (0,)))
         S /= n
+    elif wmatrix == "hac":
+        if hac_kernel is None or hac_lags is None:
+            raise MethodIncompatibility(
+                "wmatrix='hac' needs hac_lags= (and optionally hac_kernel=).",
+                recovery_hint="Pass hac_lags=<int>.",
+            )
+        S = hac_meat(W, resid_init, hac_kernel, hac_lags)
     elif wmatrix == "robust":
         # Heteroskedasticity-robust weighting matrix
         S = (W * resid_init[:, np.newaxis]).T @ (W * resid_init[:, np.newaxis]) / n
@@ -557,6 +571,8 @@ def _gmm_fit(
         if cluster is not None:
             Omega, _ = _cluster_meat(W, residuals, _codes)
             Omega = Omega / n
+        elif wmatrix == "hac":
+            Omega = hac_meat(W, residuals, str(hac_kernel), int(hac_lags or 0))
         else:
             We = W * residuals[:, np.newaxis]
             Omega = We.T @ We / n
@@ -750,6 +766,10 @@ def _jive_fit(
 # ====================================================================== #
 
 
+#: ``rss_full <= rtol * rss_restricted`` marks an exact first stage.
+_EXACT_FIRST_STAGE_RTOL = 1e-20
+
+
 def _first_stage_diagnostics(
     X_exog: np.ndarray,
     X_endog: np.ndarray,
@@ -790,7 +810,31 @@ def _first_stage_diagnostics(
         df_num = m
         df_denom = n - kW
 
-        if rss_full > 0 and df_denom > 0:
+        # An exact first stage leaves only rounding in rss_full, and the
+        # ratio then prints as F = 1e33. Compare with the restricted RSS
+        # (relative threshold, not == 0, so the cut does not depend on BLAS
+        # rounding): such a regressor is a linear combination of the
+        # instruments and exogenous regressors, F is infinite and 2SLS is
+        # OLS. Stata's ivregress refuses the model; we warn.
+        exact_fit = (
+            rss_restricted > 0
+            and df_denom > 0
+            and rss_full <= _EXACT_FIRST_STAGE_RTOL * rss_restricted
+        )
+        if exact_fit:
+            warnings.warn(
+                f"First stage of endogenous regressor #{j + 1} fits exactly "
+                f"(residual sum of squares {rss_full:.3g} against "
+                f"{rss_restricted:.3g} without the excluded instruments): the "
+                "regressor is a linear combination of the instruments and "
+                "exogenous regressors, so it is not endogenous, the IV "
+                "estimate equals OLS and the first-stage F is reported as "
+                "inf. Stata's ivregress refuses this model.",
+                AssumptionWarning,
+                stacklevel=4,
+            )
+            f_classic, p_classic = np.inf, 0.0
+        elif rss_full > 0 and df_denom > 0:
             f_classic = ((rss_restricted - rss_full) / df_num) / (rss_full / df_denom)
             p_classic = stats.f.sf(f_classic, df_num, df_denom)
         else:
@@ -1598,6 +1642,10 @@ class IVRegression(BaseModel):
             - ``alpha`` (float, default 0.05): significance level of the
               reported confidence intervals.
             - ``gmm_vcov`` (str, default 'sandwich'): ``method='gmm'`` only.
+            - ``wmatrix`` ({'robust', 'unadjusted', 'cluster', 'hac'}),
+              ``hac_lags`` (int >= 1) and ``hac_kernel`` ({'bartlett',
+              'parzen', 'quadraticspectral'}): ``method='gmm'`` only; the
+              GMM weight matrix, as documented in :func:`statspai.iv`.
 
         Returns
         -------
@@ -1638,13 +1686,16 @@ class IVRegression(BaseModel):
                 },
             )
         wmatrix = kwargs.pop("wmatrix", None)
+        hac_lags = kwargs.pop("hac_lags", None)
+        hac_kernel = kwargs.pop("hac_kernel", None)
         if wmatrix is not None:
             wmatrix = str(wmatrix).strip().lower()
             if wmatrix not in _GMM_WMATRIX:
                 raise MethodIncompatibility(
                     f"Unknown wmatrix={wmatrix!r}.",
-                    recovery_hint="Use wmatrix='robust', 'unadjusted' or "
-                    "'cluster' (Stata ivregress gmm's weight matrices).",
+                    recovery_hint="Use wmatrix='robust', 'unadjusted', "
+                    "'cluster' or 'hac' (Stata ivregress gmm's weight "
+                    "matrices).",
                     diagnostics={"wmatrix": wmatrix, "valid": list(_GMM_WMATRIX)},
                 )
             if self.method != "gmm":
@@ -1654,6 +1705,9 @@ class IVRegression(BaseModel):
                     recovery_hint="Pass method='gmm', or drop wmatrix=.",
                     diagnostics={"wmatrix": wmatrix, "method": self.method},
                 )
+        hac_kernel, hac_lags = resolve_hac_options(
+            wmatrix, hac_kernel, hac_lags, cluster
+        )
         reject_unknown_kwargs(kwargs, function="iv")
 
         # Normalise the SE-type vocabulary through the shared Stata grammar
@@ -1950,6 +2004,8 @@ class IVRegression(BaseModel):
                 cluster=cluster_var,
                 gmm_vcov=gmm_vcov,
                 wmatrix=gmm_weight,
+                hac_kernel=hac_kernel,
+                hac_lags=hac_lags,
             )
 
         elif method == "jive":
@@ -2003,6 +2059,9 @@ class IVRegression(BaseModel):
             # variance: the default 'nonrobust' still reports a sandwich
             model_info["gmm_vcov"] = gmm_vcov
             model_info["gmm_wmatrix"] = gmm_weight
+            if gmm_weight == "hac":
+                model_info["gmm_hac_kernel"] = hac_kernel
+                model_info["gmm_hac_lags"] = hac_lags
         if sw is not None:
             model_info["weights"] = weights if isinstance(weights, str) else "array"
             model_info["weight_type"] = "aweight"
@@ -3081,14 +3140,22 @@ def _materialise_formula_terms(
     dep = single(dep_term)
     endog_terms = [single(t) for t in endog_terms]
 
-    def expand(terms: List[str]) -> List[str]:
+    def expand(terms: List[str], regressors: bool = False) -> List[str]:
         keep = [t for t in terms if t.replace(" ", "") in controls]
         build = [t for t in terms if t.replace(" ", "") not in controls]
         if all(plain(t) for t in build):
             return keep + build
+        # Without an intercept among the regressors (``- 1`` / ``0``) the
+        # first factor keeps every level, as in sp.regress and Stata's
+        # ``ibn.`` / R's ``factor(t) - 1``. The design used to be built
+        # with an intercept that was then discarded, which dropped a level
+        # as well: one regressor too few, a different fit.
+        no_const = regressors and any(
+            t.replace(" ", "") in ("-1", "0", "-0") for t in keep
+        )
         try:
             design = dmatrix(
-                "1 + " + r_formula_idioms(" + ".join(build)),
+                ("0 + " if no_const else "1 + ") + r_formula_idioms(" + ".join(build)),
                 frame,
                 eval_env=formula_eval_env(),
                 return_type="dataframe",
@@ -3114,7 +3181,7 @@ def _materialise_formula_terms(
             names.append(safe)
         return keep + names
 
-    exog_names = expand(exog_terms)
+    exog_names = expand(exog_terms, regressors=True)
     # An interaction among the instruments brings the main-effect dummies
     # with it; where those are exogenous regressors already they are the
     # same columns, not further instruments.
@@ -3410,6 +3477,21 @@ def iv(
         estimate 2SLS. Since 1.42 the default without a robust ``robust=``
         or ``cluster=`` is ``'robust'``, Stata's and linearmodels' (before,
         an over-identified call got ``'unadjusted'``, the 2SLS estimate).
+
+        ``wmatrix='hac'`` with ``hac_lags`` (int >= 1) and ``hac_kernel``
+        ({'bartlett', 'parzen', 'quadraticspectral'}, default
+        ``'bartlett'``) is ``ivregress gmm ..., wmatrix(hac kernel #)``
+        with ``# = hac_lags``: the kernel argument is
+        ``j / (hac_lags + 1)``, so Bartlett is Newey-West with
+        ``hac_lags`` lags (the ``hac_bandwidth = lags + 1`` of
+        ``sp.gmm``). The default ``gmm_vcov='sandwich'`` then uses the
+        same HAC estimator at the final residuals, which is Stata's
+        default ``vce()`` after ``wmatrix(hac ...)``; with ``small=False``
+        the numbers are Stata's, with the default ``small=True`` those of
+        the same command with ``small``. The autocovariances run over the
+        rows in their order in the estimation sample: sort the data by
+        time and make sure no period is missing (Stata's ``tsset`` is not
+        consulted). ``cluster=`` is refused with ``wmatrix='hac'``.
 
     Returns
     -------

@@ -56,8 +56,8 @@ def _errors(e: Any, data: Optional[pd.DataFrame], name: str) -> np.ndarray:
 
 @records_call("dm_test")
 def dm_test(
-    e1: Any,
-    e2: Any,
+    e1: Any = None,
+    e2: Any = None,
     *,
     h: int = 1,
     power: float = 2,
@@ -66,6 +66,7 @@ def dm_test(
     harvey: bool = True,
     data: Optional[pd.DataFrame] = None,
     alpha: float = 0.05,
+    loss_diff: Any = None,
 ) -> Dict[str, Any]:
     """Diebold-Mariano test that two forecasts are equally accurate.
 
@@ -76,7 +77,9 @@ def dm_test(
         the same periods, in time order; column names when ``data`` is
         given. Periods where either is missing are left out; they must be
         at the start or the end (the first origins of a rolling
-        evaluation), not inside the sample.
+        evaluation), not inside the sample. The test takes *errors*, not
+        losses: the loss is computed as ``|e|**power``. To test another
+        loss, pass ``loss_diff`` instead.
     h : int, default 1
         Forecast horizon the errors belong to. Errors of ``h``-step
         forecasts are autocorrelated up to lag ``h - 1``, and that many
@@ -102,6 +105,14 @@ def dm_test(
         Frame holding the columns named by ``e1`` and ``e2``.
     alpha : float, default 0.05
         Level used for ``reject``.
+    loss_diff : array-like or str, optional
+        The loss differential ``d_t = loss1_t - loss2_t`` itself, for a
+        loss that is not a power of the error (then ``e1`` and ``e2`` are
+        not given and ``power`` is not used). With the negative log
+        predictive density as the loss, ``d_t = log p2_t(y_t) - log
+        p1_t(y_t)`` (times weights, if any) and ``harvey=False``,
+        ``varestimator='bartlett'`` this is the weighted likelihood ratio
+        test of Amisano and Giacomini, with ``h - 1`` Newey-West lags.
 
     Returns
     -------
@@ -109,7 +120,8 @@ def dm_test(
         ``statistic``, ``pvalue``, ``df`` (``n - 1``, or ``None`` with
         ``harvey=False``), ``mean_loss_diff`` (mean of ``|e1|**power -
         |e2|**power``: negative when method 1 has the smaller loss),
-        ``loss1`` and ``loss2`` (the two mean losses), ``lrvar`` (the
+        ``loss1`` and ``loss2`` (the two mean losses; ``None`` with
+        ``loss_diff``), ``lrvar`` (the
         long-run variance of the loss differential), ``n_obs``, ``h``,
         ``power``, ``alternative``, ``varestimator``, ``harvey``,
         ``reject`` and ``test``.
@@ -184,8 +196,23 @@ def dm_test(
             f"dm_test: alpha must lie strictly between 0 and 1, got {alpha!r}.",
             recovery_hint="alpha=0.05 is the usual level.",
         )
-    a = _errors(e1, data, "e1")
-    b = _errors(e2, data, "e2")
+    if loss_diff is not None:
+        if e1 is not None or e2 is not None:
+            raise MethodIncompatibility(
+                "dm_test: pass either the forecast errors e1, e2 or "
+                "loss_diff, not both.",
+                recovery_hint="loss_diff is loss1 - loss2 for each period.",
+            )
+        d_given = _errors(loss_diff, data, "loss_diff")
+        a, b = d_given, np.zeros_like(d_given)
+    elif e1 is None or e2 is None:
+        raise MethodIncompatibility(
+            "dm_test: pass the forecast errors e1 and e2 (or loss_diff=).",
+            recovery_hint="sp.dm_test(e1, e2) or sp.dm_test(loss_diff=d).",
+        )
+    else:
+        a = _errors(e1, data, "e1")
+        b = _errors(e2, data, "e2")
     if a.shape[0] != b.shape[0]:
         raise MethodIncompatibility(
             f"dm_test: e1 has {a.shape[0]} errors and e2 has {b.shape[0]}; "
@@ -223,8 +250,12 @@ def dm_test(
             recovery_hint="More forecast origins are needed.",
             diagnostics={"n_obs": int(n), "h": h},
         )
-    la, lb = np.abs(a) ** float(power), np.abs(b) ** float(power)
-    d = la - lb
+    if loss_diff is not None:
+        d = a
+        la = lb = np.abs(a)  # only sets the scale of the degeneracy check
+    else:
+        la, lb = np.abs(a) ** float(power), np.abs(b) ** float(power)
+        d = la - lb
     dbar = float(d.mean())
     dc = d - dbar
     gamma = np.array([float(dc[k:] @ dc[: n - k]) / n for k in range(h)])
@@ -270,12 +301,12 @@ def dm_test(
         "pvalue": p,
         "df": df,
         "mean_loss_diff": dbar,
-        "loss1": float(la.mean()),
-        "loss2": float(lb.mean()),
+        "loss1": None if loss_diff is not None else float(la.mean()),
+        "loss2": None if loss_diff is not None else float(lb.mean()),
         "lrvar": lrvar,
         "n_obs": int(n),
         "h": h,
-        "power": float(power),
+        "power": None if loss_diff is not None else float(power),
         "alternative": alt,
         "varestimator": var_key,
         "harvey": bool(harvey),

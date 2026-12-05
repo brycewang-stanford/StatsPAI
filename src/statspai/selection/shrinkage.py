@@ -10,7 +10,8 @@ Conventions, shared by every method:
 * The predictors are standardised (mean zero, unit standard deviation with
   the ``n - 1`` divisor) and the outcome is demeaned on the estimation
   sample; coefficients are reported for the standardised predictors and the
-  intercept is the mean of the outcome.
+  intercept is the mean of the outcome. ``params_original`` and
+  ``intercept_original`` give the same fit on the predictors' own scale.
 * Ridge minimises ``SSR + penalty * sum(b_j ** 2)`` and the lasso
   ``SSR + penalty * sum(|b_j|)``: the penalty multiplies the sum of squared
   residuals as it stands, not divided by the sample size. In scikit-learn's
@@ -36,6 +37,8 @@ from ..core._validate import require_numeric_columns
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 
 _METHODS = ("ols", "ridge", "lasso", "pcr")
+#: Largest number of predictors for which the lasso holds the Gram matrix.
+_GRAM_MAX = 5000
 
 
 @dataclass
@@ -48,7 +51,15 @@ class ShrinkageResult(ResultProtocolMixin):
     params : pd.Series
         Coefficients of the standardised predictors.
     intercept : float
-        Mean of the outcome on the estimation sample.
+        Mean of the outcome on the estimation sample: the intercept of the
+        fit on the *centred* (and standardised) predictors, not that of a
+        regression on the predictors as given, even with
+        ``standardize=False``. ``intercept_original`` is that one.
+    params_original, intercept_original : pd.Series, float
+        The same fit written on the predictors in their own units:
+        ``params / sd`` and ``intercept - sum(params_original * mean)``,
+        what scikit-learn's ``Ridge`` / ``Lasso`` report as ``coef_`` and
+        ``intercept_`` and Stata's ``elasticnet`` / ``lasso`` as ``_b``.
     penalty : float or None
         The ridge / lasso penalty of the reported fit.
     n_components : int or None
@@ -95,6 +106,19 @@ class ShrinkageResult(ResultProtocolMixin):
     selected_by_cv: bool = False
     _center: np.ndarray = field(default_factory=lambda: np.zeros(0), repr=False)
     _scale: np.ndarray = field(default_factory=lambda: np.ones(0), repr=False)
+
+    @property
+    def params_original(self) -> pd.Series:
+        """Coefficients of the predictors in their original units."""
+        return pd.Series(
+            self.params.to_numpy(dtype=float) / self._scale, index=self.params.index
+        )
+
+    @property
+    def intercept_original(self) -> float:
+        """Intercept of the fit on the predictors in their original units."""
+        b = self.params_original.to_numpy(dtype=float)
+        return float(self.intercept - b @ self._center)
 
     @accepts_frames
     def predict(self, data: Optional[pd.DataFrame] = None) -> np.ndarray:
@@ -168,6 +192,7 @@ class ShrinkageResult(ResultProtocolMixin):
             "rmspe_in": self.rmspe_in,
             "cv_rmspe": self.cv_rmspe,
             "intercept": self.intercept,
+            "intercept_original": self.intercept_original,
             "params": {str(k): float(v) for k, v in self.params.items()},
         }
 
@@ -217,12 +242,15 @@ def _path(
         from sklearn.linear_model import lasso_path
 
         order = np.argsort(-grid)  # lasso_path wants decreasing penalties
-        # tol is scikit-learn's duality-gap tolerance, relative to y'y
+        # tol is scikit-learn's duality-gap tolerance, relative to y'y. The
+        # Gram matrix pays off with more predictors than rows too (2059
+        # predictors, 1769 rows: 25 times faster); it is held up to 5000
+        # predictors (200 MB).
         _, coefs, _ = lasso_path(
             Z,
             yc,
             alphas=grid[order] / (2.0 * n),
-            precompute=k <= n,
+            precompute=k <= max(n, _GRAM_MAX),
             tol=lasso_tol,
             max_iter=100_000,
         )
@@ -257,6 +285,39 @@ def _folds(
     return [np.sort(part) for part in np.array_split(index, n_folds)]
 
 
+def _given_folds(
+    data: pd.DataFrame, complete: np.ndarray, foldid: Any
+) -> List[np.ndarray]:
+    """Positions, among the complete rows (boolean mask ``complete`` over
+    the rows of ``data``), of each given fold."""
+    if isinstance(foldid, str):
+        check_columns(data, {"foldid": foldid}, function="shrinkage")
+        labels = data[foldid]
+    else:
+        values = np.asarray(foldid)
+        if values.ndim != 1 or len(values) != len(data):
+            raise MethodIncompatibility(
+                f"shrinkage: foldid has {values.size} entries for "
+                f"{len(data)} rows of data.",
+                recovery_hint="Pass one fold label per row, or a column name.",
+            )
+        labels = pd.Series(values, index=data.index)
+    labels = labels.iloc[np.flatnonzero(complete)]
+    if labels.isna().any():
+        raise MethodIncompatibility(
+            "shrinkage: foldid is missing for some complete rows.",
+            recovery_hint="Give every row a fold label.",
+        )
+    codes, uniques = pd.factorize(labels, sort=True)
+    if len(uniques) < 2:
+        raise MethodIncompatibility(
+            "shrinkage: foldid names a single fold; cross-validation needs "
+            "at least two.",
+            diagnostics={"folds": [str(u) for u in uniques]},
+        )
+    return [np.flatnonzero(codes == j) for j in range(len(uniques))]
+
+
 def shrinkage(
     data: pd.DataFrame,
     y: str,
@@ -269,6 +330,8 @@ def shrinkage(
     shuffle: bool = False,
     seed: Optional[int] = None,
     standardize: bool = True,
+    foldid: Union[None, str, Sequence[Any], np.ndarray, pd.Series] = None,
+    cv_tol: float = 1e-6,
 ) -> ShrinkageResult:
     """Ridge, lasso and principal-components prediction, cross-validated.
 
@@ -311,6 +374,18 @@ def shrinkage(
     standardize : bool, default True
         Scale each predictor to unit standard deviation. ``False`` only
         centres them, which makes the penalty depend on their units.
+    foldid : str or array-like, optional
+        The fold of every row: a column of ``data`` or one label per row
+        (any labels; each distinct value is a fold), as ``foldid`` in R's
+        ``cv.glmnet``. Rows dropped for missing values drop their label
+        too. Overrides ``n_folds``, ``shuffle`` and ``seed``.
+    cv_tol : float, default 1e-6
+        Lasso only: scikit-learn's duality-gap tolerance (relative to
+        ``y'y``) for the fits on the training folds. The reported fit is
+        always solved at ``1e-8``. Until December 2026 the folds were
+        solved at ``1e-4``, which left the cross-validated RMSPE up to
+        about 1e-3 from the converged value; a larger ``cv_tol`` is
+        faster when there are many more predictors than observations.
 
     Returns
     -------
@@ -334,10 +409,19 @@ def shrinkage(
     hold-out error.
 
     The lasso is solved by scikit-learn's coordinate descent
-    (``lasso_path``): at its default tolerance (``1e-4``) while the grid is
-    searched, at ``1e-8`` for the reported fit. Ridge and principal
-    components use the singular value decomposition of the standardised
-    predictors.
+    (``lasso_path``): at ``cv_tol`` while the grid is searched, at ``1e-8``
+    for the reported fit. Ridge and principal components use the singular
+    value decomposition of the standardised predictors.
+
+    The cross-validated error is the mean squared error of the out-of-fold
+    predictions pooled over all observations, with the predictors
+    restandardised on every training fold. scikit-learn's ``RidgeCV`` /
+    ``GridSearchCV`` on predictors standardised once, without an intercept
+    in the folds, averages the fold errors instead; to reproduce such a
+    number pass ``standardize=False`` on predictors you have standardised
+    yourself, give the folds with ``foldid=``, and average
+    ``(y - fit.predict(fold)) ** 2`` by fold from fits on each training
+    fold with ``n_folds=None``.
 
     Examples
     --------
@@ -377,7 +461,9 @@ def shrinkage(
         )
 
     require_numeric_columns(data, [y] + x, function="shrinkage", argument="y / x")
-    frame = data[[y] + x].apply(pd.to_numeric, errors="coerce").dropna()
+    numeric = data[[y] + x].apply(pd.to_numeric, errors="coerce")
+    complete = numeric.notna().all(axis=1).to_numpy()
+    frame = numeric.loc[complete]
     yv = frame[y].to_numpy(dtype=float)
     X = frame[x].to_numpy(dtype=float)
     n, k = X.shape
@@ -443,6 +529,15 @@ def shrinkage(
     cv_table: Optional[pd.DataFrame] = None
     cv_rmspe: Optional[float] = None
     chosen = 0
+    if not (np.isfinite(cv_tol) and cv_tol > 0):
+        raise MethodIncompatibility(
+            f"shrinkage: cv_tol must be positive; got {cv_tol!r}.",
+            recovery_hint="Use cv_tol=1e-6 (the default) or 1e-4 for speed.",
+        )
+    fold_parts: Optional[List[np.ndarray]] = None
+    if foldid is not None:
+        fold_parts = _given_folds(data, complete, foldid)
+        n_folds = len(fold_parts)
     run_cv = n_folds is not None and n_folds >= 2
     if run_cv:
         if n_folds > n:
@@ -451,7 +546,9 @@ def shrinkage(
             )
         search = np.zeros(1) if grid is None else grid
         sse = np.zeros(len(search))
-        for held in _folds(n, int(n_folds), shuffle, seed):
+        if fold_parts is None:
+            fold_parts = _folds(n, int(n_folds), shuffle, seed)
+        for held in fold_parts:
             train = np.setdiff1d(np.arange(n), held, assume_unique=True)
             Zt, yt, c_t, s_t, yb_t = _standardise(X[train], yv[train], standardize)
             if np.any(s_t == 0):
@@ -461,9 +558,8 @@ def shrinkage(
                     recovery_hint="Use shuffle=True, fewer folds, or drop "
                     "predictors that vary in a few rows only.",
                 )
-            # the search runs at scikit-learn's default tolerance; the
-            # reported fit below is solved tightly
-            B = _path(method, Zt, yt, search, lasso_tol=1e-4)
+            # the reported fit below is solved at 1e-8
+            B = _path(method, Zt, yt, search, lasso_tol=float(cv_tol))
             pred = yb_t + ((X[held] - c_t) / s_t) @ B.T
             sse += ((yv[held][:, None] - pred) ** 2).sum(axis=0)
         mspe = sse / n

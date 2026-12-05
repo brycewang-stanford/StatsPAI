@@ -186,7 +186,9 @@ def ancova(
     group : str
         Treatment-group column. A 0/1 numeric column is used directly; any
         other two-level column is encoded (pass ``group_value`` to name the
-        treated level explicitly).
+        treated level explicitly). With three or more levels and no
+        ``group_value``, the k-group ANCOVA is fitted instead (see
+        Returns).
     covariates : sequence of str, optional
         Adjustment covariates. Non-numeric covariates enter as categorical
         (``C(col)``).
@@ -205,6 +207,22 @@ def ancova(
         ``estimand='ATE'``; ``model_info`` carries the design, group levels,
         covariates and identifying assumptions.
 
+        With three or more groups (and no ``group_value``):
+        ``estimand='F (group effect)'``, ``estimate`` is the Wald F
+        statistic that all groups have the same covariate-adjusted mean
+        and ``pvalue`` its p-value, with ``model_info['df_num']`` /
+        ``['df_denom']``; ``se`` and ``ci`` are NaN because a joint test
+        has none. ``detail`` lists each level's adjusted difference from
+        the lowest level (estimate, std_error, p_value, conf_low,
+        conf_high). With ``robust='nonrobust'`` the F is the partial F of
+        the group term in Stata's ``anova y i.group c.x``; with the
+        default ``'hc1'`` it is Stata's ``regress y i.group x,
+        vce(robust)`` then ``testparm i.group``.
+
+        .. versionadded:: 1.48
+           The k-group ANCOVA (earlier releases refused more than two
+           groups).
+
     Examples
     --------
     >>> import statspai as sp  # doctest: +SKIP
@@ -212,6 +230,32 @@ def ancova(
     ...                 covariates=['baseline', 'age'])  # doctest: +SKIP
     >>> res.estimate  # doctest: +SKIP
     """
+    if group_value is None and group in getattr(data, "columns", ()):
+        if pd.unique(data[group].dropna()).size > 2:
+            from ._ancova_k import fit_k_groups
+
+            covs = list(covariates or [])
+            check_columns(
+                data,
+                {
+                    "outcome": outcome,
+                    "group": group,
+                    "covariates": covs,
+                    "cluster": cluster,
+                },
+                function="sp.ancova",
+            )
+            return fit_k_groups(
+                data,
+                outcome=outcome,
+                group=group,
+                covariates=covs,
+                robust=robust,
+                cluster=cluster,
+                alpha=alpha,
+                term=_term,
+                unique_col=_unique_col,
+            )
     return _fit_adjusted(
         data,
         outcome=outcome,

@@ -13,6 +13,7 @@ from .cmtest import cmtest
 from .confounder_bias import confounder_adjust, confounder_tip
 from .estat import estat
 from .evalue import bias_factor, evalue, evalue_from_result, evalue_rd
+from .gqtest import gqtest
 from .hausman import hausman, hausman_test
 from .influence import influence_measures, logit_gof, logit_influence
 from .late_test import KitagawaResult, kitagawa_test
@@ -77,6 +78,7 @@ __all__ = [
     "confounder_tip",
     "diagnose_result",
     "estat",
+    "gqtest",
     "kitagawa_test",
     "KitagawaResult",
     "rosenbaum_bounds",

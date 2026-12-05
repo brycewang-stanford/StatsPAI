@@ -80,15 +80,21 @@ def _yes_no_cell(present: bool) -> str:
 
 
 def _fmt_num(val: Any, fmt: str = "%.2f") -> str:
-    """Format a number, returning ``""`` for None/NaN/non-numeric input."""
+    """Format a number, returning ``""`` for None/NaN/non-numeric input.
+
+    An infinite value prints as ``"inf"`` / ``"-inf"`` (an exactly fitted
+    first stage has an infinite F), not as a blank cell.
+    """
     if val is None:
         return ""
     try:
         f = float(val)
     except (TypeError, ValueError):
         return ""
-    if not np.isfinite(f):
+    if np.isnan(f):
         return ""
+    if np.isinf(f):
+        return "inf" if f > 0 else "-inf"
     return fmt % f
 
 

@@ -76,6 +76,7 @@ def fit_dynamic_panel(
     h: int = 3,
     iv_equation: Optional[str] = None,
     stacklevel: int = 3,
+    time_dummy_rule: str = "xtdpd",
 ) -> DynPanelFit:
     """Fit Arellano-Bond difference GMM or Blundell-Bond system GMM.
 
@@ -95,6 +96,11 @@ def fit_dynamic_panel(
     if method not in ("difference", "system", "ah"):
         raise ValueError(
             f"method must be 'difference', 'system' or 'ah', got {method!r}."
+        )
+    if time_dummy_rule not in ("xtabond2", "xtdpd"):
+        raise ValueError(
+            "time_dummy_rule must be 'xtabond2' or 'xtdpd', got "
+            f"{time_dummy_rule!r}."
         )
     if ah_instrument not in ("levels", "differences"):
         raise ValueError(
@@ -264,13 +270,29 @@ def fit_dynamic_panel(
         # that has such a row, they sum to the constant there and one more
         # has to go. Stata's xtdpd checks this on the same rows, omits the
         # last dummy from the regressors and keeps it among the instruments;
-        # so do we.
+        # so do we. In system GMM the level equation starts one period
+        # earlier than the transformed one, and that period's dummy is
+        # identified there: xtabond2 keeps it (the rule then runs over the
+        # rows of both equations), xtdpd / xtdpdsys leave it out.
         period_of = {name: p + 1 for p, name in enumerate(dummy_names)}
-        present = set(np.unique(design.row_period[design.row_eq == 0]).tolist())
+        both_equations = system and time_dummy_rule == "xtabond2"
+        rows_for_dummies = (
+            np.ones(design.row_eq.shape, dtype=bool)
+            if both_equations
+            else design.row_eq == 0
+        )
+        present = set(np.unique(design.row_period[rows_for_dummies]).tolist())
         kept = [n for n in dummy_names if period_of[n] in present]
         dummy_iv = list(kept)
         if constant and len(kept) == len(present):
             kept = kept[:-1]
+            if both_equations:
+                # The level equation's constant instrument equals the sum
+                # of the dummy instruments there (and their differences sum
+                # to zero on the transformed rows), so one more instrument
+                # is an exact copy. Dropping it leaves the instrument span,
+                # and so the estimate, unchanged and keeps Z'HZ invertible.
+                dummy_iv = dummy_iv[:-1]
         if len(kept) < len(dummy_names):
             design = build(kept, dummy_iv)
         while kept and np.linalg.matrix_rank(design.W) < design.n_params:

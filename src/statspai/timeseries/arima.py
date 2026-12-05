@@ -37,6 +37,7 @@ from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
 from ..core._label_guard import refuses_label_columns
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
+from . import _arima_helpers as _lags
 from .ts_tools import _kpss_level as _kpss_stat  # noqa: F401  (re-exported)
 from .ts_tools import _ndiffs as _kpss_ndiffs
 from .ts_tools import _nsdiffs
@@ -86,6 +87,8 @@ class ARIMAResult(ResultProtocolMixin):
     log_likelihood: float
     residuals: np.ndarray
     fitted_values: np.ndarray
+    #: length of the series as given (before differencing); forecasts are
+    #: indexed from it. The estimation sample is ``n_used``.
     n: int
     _model: Any  # statsmodels result (opaque)
     exog_names: Tuple[str, ...] = ()
@@ -107,6 +110,10 @@ class ARIMAResult(ResultProtocolMixin):
     #: kind ``vce`` names; its diagonal is ``se ** 2``. Read by
     #: ``sp.lincom`` / ``sp.nlcom`` / ``sp.test``.
     vcov: Optional[pd.DataFrame] = None
+    #: observations in the likelihood: ``n - d - D s``, the series after
+    #: differencing (Stata's ``e(N)``, R's ``nobs()``). BIC and AICc use
+    #: this number.
+    n_used: Optional[int] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """JSON-safe dict of the public fields.
@@ -128,7 +135,7 @@ class ARIMAResult(ResultProtocolMixin):
     def n_arma_params(self) -> int:
         """Number of estimated ARMA coefficients, ``p + q + P + Q``: the
         degrees of freedom a portmanteau test of the residuals gives up."""
-        k = int(self.order[0]) + int(self.order[2])
+        k = _lags.n_lags(self.order[0]) + _lags.n_lags(self.order[2])
         if self.seasonal_order:
             k += int(self.seasonal_order[0]) + int(self.seasonal_order[2])
         return k
@@ -228,6 +235,16 @@ class ARIMAResult(ResultProtocolMixin):
         -----
         The intervals treat the coefficients, and the future regressors,
         as known.
+
+        The standard errors are the exact finite-sample mean squared
+        errors of the Kalman filter given the observed series (R's
+        ``predict.Arima`` reports the same numbers). The textbook formula
+        ``sigma * sqrt(1 + psi_1^2 + ... + psi_{h-1}^2)``
+        (:func:`statspai.arma_to_ma`) assumes an infinite past; with a
+        moving-average root near the unit circle the filter has not
+        settled at the end of a short series and the exact value is
+        slightly larger (0.14% at ``h = 1`` for a seasonal MA of -0.9 on
+        80 quarters).
         """
         h = int(horizon)
         if h < 1:
@@ -433,7 +450,12 @@ class ARIMAResult(ResultProtocolMixin):
             + (f" x {self.seasonal_order}" if self.seasonal_order else "")
             + (" with regressors" if self.exog_names else ""),
             "-" * 40,
-            f"n          : {self.n}",
+            f"n          : {self.n}"
+            + (
+                f" ({self.n_used} after differencing)"
+                if self.n_used is not None and self.n_used != self.n
+                else ""
+            ),
             f"AIC        : {self.aic:.2f}",
             f"BIC        : {self.bic:.2f}",
             f"AICc       : {self.aicc:.2f}",
@@ -484,13 +506,19 @@ def _css_start(
     P: int,
     Q: int,
     s: int,
+    free: Optional[np.ndarray] = None,
 ) -> Optional[np.ndarray]:
     """Conditional-sum-of-squares estimates of a (seasonal) ARMA model
     with regressors for the differenced series ``w``: a second starting
     point for the likelihood search, as in R's ``arima(method="CSS-ML")``.
 
-    Returns the vector ``[beta, ar, ma, seasonal ar, seasonal ma]``, or
-    ``None`` when the estimates are not a stationary model.
+    ``p`` and ``q`` are the degrees of the lag polynomials; for a subset
+    model ``free`` holds the positions of the estimated coefficients in
+    ``[ar 1..p, ma 1..q]`` (the others are zero).
+
+    Returns the vector ``[beta, ar, ma, seasonal ar, seasonal ma]`` (only
+    the free AR / MA coefficients for a subset model), or ``None`` when
+    the estimates are not a stationary model.
     """
     from scipy import optimize
     from scipy.signal import lfilter, lfiltic
@@ -498,11 +526,21 @@ def _css_start(
     n = w.shape[0]
     k_x = 0 if Xd is None else Xd.shape[1]
     n_cond = p + P * s
-    if p + q + P + Q == 0 or n - n_cond < p + q + P + Q + k_x + 2:
+    k_ns = p + q if free is None else int(free.shape[0])
+    if k_ns + P + Q == 0 or n - n_cond < k_ns + P + Q + k_x + 2:
         return None
     beta0 = np.linalg.lstsq(Xd, w, rcond=None)[0] if Xd is not None else np.empty(0)
 
+    def full(v: np.ndarray) -> np.ndarray:
+        if free is None:
+            return v
+        out = np.zeros(p + q + P + Q)
+        out[free] = v[:k_ns]
+        out[p + q :] = v[k_ns:]
+        return out
+
     def polys(v: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        v = full(v)
         ar = np.r_[1.0, -v[:p]]
         ma = np.r_[1.0, v[p : p + q]]
         if P:
@@ -531,7 +569,7 @@ def _css_start(
             return 1.0e10
         return 0.5 * float(np.log(sse / (n - n_cond)))
 
-    z0 = np.r_[beta0, np.zeros(p + q + P + Q)]
+    z0 = np.r_[beta0, np.zeros(k_ns + P + Q)]
     try:
         res = optimize.minimize(objective, z0, method="BFGS", options={"maxiter": 300})
     except (ValueError, FloatingPointError, np.linalg.LinAlgError):
@@ -539,7 +577,7 @@ def _css_start(
     z = np.asarray(res.x, dtype=float)
     if not np.isfinite(z).all() or objective(z) >= 1.0e10:
         return None
-    v = z[k_x:]
+    v = full(z[k_x:])
     phi, theta = v[:p], v[p : p + q]
     Phi, Theta = v[p + q : p + q + P], v[p + q + P :]
     for coefs in (phi, Phi):
@@ -547,6 +585,15 @@ def _css_start(
             roots = np.roots(np.r_[-coefs[::-1], 1.0])
             if roots.size and np.min(np.abs(roots)) <= 1.0 + 1e-6:
                 return None
+    if free is not None:
+        # reflecting the roots of a subset polynomial fills in the other
+        # lags; a non-invertible subset estimate is not a starting point
+        for coefs in (theta, Theta):
+            if coefs.size and np.any(coefs != 0.0):
+                roots = np.roots(np.r_[coefs[::-1], 1.0])
+                if roots.size and np.min(np.abs(roots)) <= 1.0 + 1e-6:
+                    return None
+        return np.asarray(np.r_[z[:k_x], z[k_x:]], dtype=float)
     theta, Theta = _invert_ma(theta), _invert_ma(Theta)
     for coefs in (theta, Theta):
         if coefs.size:
@@ -676,7 +723,7 @@ def _unit_root_violation(
         "value": round(float(close[worst]), 6),
         "threshold": _NEAR_UNIT_ROOT_WARN,
         "message": (
-            f"ARIMA{tuple(int(v) for v in order)}: the smallest root modulus "
+            f"ARIMA{_lags.order_label(order)}: the smallest root modulus "
             f"of the lag polynomial(s) is close to 1 ({parts}; bound "
             f"{_NEAR_UNIT_ROOT_WARN}). {meaning}"
         ),
@@ -721,6 +768,12 @@ def arima(
     y : array-like, pd.Series or str
         The series; a column name when ``data`` is given.
     order : (p, d, q)
+        ``p`` and ``q`` are the AR and MA orders, or lists of lags for a
+        subset model: ``order=([1, 3], 0, [1, 3, 9])`` is Stata's
+        ``arima y, ar(1 3) ma(1 3 9)``, the coefficients of the lags left
+        out fixed at zero. A list holding every lag up to its maximum is
+        the full model. Subset models need ``method='statespace'`` and a
+        fixed order (not ``auto=True``).
     seasonal_order : (P, D, Q, s), optional
     exog : array-like, pd.DataFrame or list of str, optional
         Regressors: the model is a regression with ARIMA errors
@@ -834,6 +887,9 @@ def arima(
         ``candidates`` lists the models an automatic search compared.
         ``model_info['root_moduli']`` holds the smallest root modulus of
         each lag polynomial (seasonal ones in units of the season).
+        ``n`` is the length of the series as given and ``n_used`` the
+        number of observations in the likelihood, ``n - d - D s`` (Stata's
+        ``e(N)``, R's ``nobs()``); ``bic`` and ``aicc`` use ``n_used``.
 
     Notes
     -----
@@ -863,6 +919,22 @@ def arima(
     ``n - d - D s``, as R's ``forecast::Arima`` does. Releases through
     1.38.0 subtracted ``d`` only, which made the AICc of a seasonally
     differenced model slightly too small.
+
+    Estimates, likelihood and standard errors do not depend on the units
+    of the series or of the regressors: a badly scaled series is searched
+    on a standardised copy, and a regressor whose spread is far from one
+    (a time trend running to the thousands) is standardised for the
+    search, then mapped back. Releases through 1.47.0 rescaled the series
+    only, and stopped short of the maximum on such a regressor (the
+    trend coefficient in the third digit).
+
+    The likelihood of a mixed model has several local maxima. A final
+    fit starts from statsmodels' values, conditional least squares,
+    zero ARMA coefficients and the estimates of the models with one AR
+    term, one MA term, or one of each fewer, and so fits at least as
+    well as the estimates found for those nested models. Where the best
+    maximum puts a root on the unit circle, the root-modulus warning says
+    so.
 
     The automatic search fits every candidate by exact maximum
     likelihood. R's ``auto.arima`` approximates the likelihood during
@@ -1075,6 +1147,19 @@ def arima(
                 ),
             )
 
+    if not auto:
+        order = _lags.normalise_order(order)
+        if _lags.is_subset(order[0]) or _lags.is_subset(order[2]):
+            if method_norm != "statespace":
+                raise MethodIncompatibility(
+                    f"arima: lag lists (order={_lags.order_label(order)}) "
+                    "are fitted by method='statespace' only.",
+                    recovery_hint="Drop method=, or give every lag up to "
+                    "the highest.",
+                )
+    if seasonal_order is not None:
+        seasonal_order = _lags.normalise_seasonal(seasonal_order)
+
     def _trend_for(
         order_: Tuple[int, int, int],
         seas_: Optional[Tuple[int, int, int, int]],
@@ -1247,16 +1332,27 @@ def arima(
         constant: Optional[bool] = None,
         effort: int = 2,
         nested: bool = True,
+        level: bool = True,
     ) -> "_Fit":
         """``effort`` 2: every optimiser path (a fit the user asked for, and
         the leading candidates of a search); 1: the simplex check from the
         quasi-Newton answer; 0: that check only when the quasi-Newton
         answer looks suspect (not converged, or a root near the unit
-        circle), which is what the candidates of a search get."""
+        circle), which is what the candidates of a search get. ``level``
+        False stops after the search (no level model, no standard
+        errors): a starting point for a larger model."""
         sm_trend, det = _trend_for(order_, seas_, constant)
         seas_sm = tuple(seas_) if seas_ else (0, 0, 0, 0)
         n_diff_obs = int(order_[1]) + int(seas_sm[1]) * int(seas_sm[3])
         n_eff = n - n_diff_obs
+        # AR / MA orders: an integer, or a tuple of lags (a subset model)
+        ar_spec, ma_spec = order_[0], order_[2]
+        subset = _lags.is_subset(ar_spec) or _lags.is_subset(ma_spec)
+        sm_order = (
+            _lags.lag_list(ar_spec) if _lags.is_subset(ar_spec) else int(ar_spec),
+            int(order_[1]),
+            _lags.lag_list(ma_spec) if _lags.is_subset(ma_spec) else int(ma_spec),
+        )
         if method_norm != "statespace":
 
             def _build_innov(series: np.ndarray) -> Any:
@@ -1347,16 +1443,39 @@ def arima(
         if not np.isfinite(sd_) or sd_ <= 0:
             sd_ = 1.0
         unit = 1.0 if 0.1 <= sd_ <= 10.0 else sd_
+
+        # The regressors likewise: a badly scaled one (a time trend running
+        # to the thousands) is searched in rescaled units, X_s = X @ A,
+        # and its coefficient mapped back as A @ beta_s.
+        def _level_diff(a: np.ndarray) -> np.ndarray:
+            for _ in range(int(order_[1])):
+                a = np.diff(a, axis=0)
+            for _ in range(int(seas_sm[1])):
+                a = a[int(seas_sm[3]) :] - a[: -int(seas_sm[3])]
+            return a
+
+        X_s, A_reg = _lags.regressor_transform(X, _level_diff, det == "const")
+        # Subset lags: statsmodels' map to stationary coefficients treats
+        # the free coefficients as a full polynomial of that length, which
+        # is not the stationary region of the subset model. The search is
+        # then on the coefficients themselves, with the region checked by
+        # the roots (``evaluate``).
         est = SARIMAX(
             y / unit,
-            exog=X,
-            order=order_,
+            exog=X_s,
+            order=sm_order,
             seasonal_order=seas_sm,
             simple_differencing=True,
             concentrate_scale=True,
-            enforce_stationarity=True,
-            enforce_invertibility=True,
+            enforce_stationarity=not subset,
+            enforce_invertibility=not subset,
         )
+        with _warnings.catch_warnings():
+            # statsmodels warns when its own starting values are not
+            # stationary or invertible and falls back to zeros; that is
+            # noise here (several other starts follow)
+            _warnings.simplefilter("ignore")
+            start0 = np.asarray(est.start_params, dtype=float)
 
         # The likelihood of the differenced series is evaluated by the
         # innovations algorithm (``_arma_core``): the same number the
@@ -1374,17 +1493,36 @@ def arima(
         X_d = None if X is None else np.asarray(est.exog, dtype=float)
         k_x = 0 if X_d is None else X_d.shape[1]
         orders = (
-            int(order_[0]),
-            int(order_[2]),
+            _lags.max_lag(ar_spec),
+            _lags.max_lag(ma_spec),
             int(seas_sm[0]),
             int(seas_sm[2]),
             int(seas_sm[3]),
         )
         n_w = w_d.shape[0]
+        # subset lags: where the free coefficients sit in the full vector
+        scatter = _lags.scatter_positions(ar_spec, ma_spec)
+        n_full = orders[0] + orders[1]
+        k_ns = _lags.n_lags(ar_spec) + _lags.n_lags(ma_spec)
+
+        def arma_full(par: np.ndarray) -> np.ndarray:
+            v = np.asarray(par[k_x:], dtype=float)
+            if scatter is not None:
+                full_v = np.zeros(n_full + v.shape[0] - k_ns)
+                full_v[scatter] = v[:k_ns]
+                full_v[n_full:] = v[k_ns:]
+                v = full_v
+            return np.ascontiguousarray(v)
 
         def evaluate(par: np.ndarray) -> Tuple[float, float]:
             u = w_d if X_d is None else np.ascontiguousarray(w_d - X_d @ par[:k_x])
-            phi, th = _ac.expand(np.ascontiguousarray(par[k_x:]), *orders)
+            phi, th = _ac.expand(arma_full(par), *orders)
+            if subset and (
+                _lags.min_root_modulus(phi, -1.0) <= 1.0
+                or _lags.min_root_modulus(th, 1.0) <= 1.0
+            ):
+                # outside the stationary / invertible region
+                return float("-inf"), float("nan")
             try:
                 ll, sig = _ac.arma_loglike(u, phi, th)
             except np.linalg.LinAlgError:
@@ -1403,7 +1541,7 @@ def arima(
 
         def summarise(par: np.ndarray, converged_: bool) -> Any:
             ll, sig = evaluate(par)
-            phi, th = _ac.expand(np.ascontiguousarray(par[k_x:]), *orders)
+            phi, th = _ac.expand(arma_full(par), *orders)
             ar_r = np.roots(np.r_[-phi[::-1], 1.0]) if phi.size else np.empty(0)
             ma_r = np.roots(np.r_[th[::-1], 1.0]) if th.size else np.empty(0)
             return SimpleNamespace(
@@ -1419,7 +1557,7 @@ def arima(
         def run(opt: str, maxiter: int, start: Any = None) -> Any:
             with _warnings.catch_warnings():
                 _warnings.simplefilter("ignore")
-                start_c = est.start_params if start is None else start
+                start_c = start0 if start is None else start
                 u0 = np.asarray(
                     est.untransform_params(np.asarray(start_c, dtype=float)),
                     dtype=float,
@@ -1447,12 +1585,21 @@ def arima(
                         options={"maxiter": maxiter, "xatol": 1e-4, "fatol": 1e-4},
                     )
                 par = np.asarray(est.transform_params(out.x), dtype=float)
-            fit_ = summarise(par, bool(out.success))
+                ok = bool(out.success)
+                if not ok and opt == "lbfgs":
+                    # a failed line search at the maximum itself is not a
+                    # failure to converge: look at the gradient
+                    ok = _lags.near_stationary_point(negative, out.x)
+            fit_ = summarise(par, ok)
             if not np.isfinite(fit_.llf):
                 raise FloatingPointError("the likelihood is not finite at the optimum")
             return fit_
 
-        n_par = int(order_[0]) + int(order_[2]) + int(seas_sm[0]) + int(seas_sm[2])
+        n_par = k_ns + int(seas_sm[0]) + int(seas_sm[2])
+        if subset and est.k_params and not np.isfinite(evaluate(start0)[0]):
+            # statsmodels' starting values outside the region: zeros
+            start0 = start0.copy()
+            start0[k_x : k_x + n_par] = 0.0
         if est.k_params == 0:
             # a random walk without drift: nothing to optimise
             best = summarise(np.empty(0), True)
@@ -1472,7 +1619,7 @@ def arima(
                     ),
                 ) from exc
             # a second start, from the conditional-sum-of-squares estimates
-            css = _css_start(w_d, X_d, *orders)
+            css = _css_start(w_d, X_d, *orders, free=scatter)
             if css is not None and css.shape[0] == est.k_params:
                 try:
                     alt = run("lbfgs", 500 if effort >= 2 else 200, css)
@@ -1485,7 +1632,7 @@ def arima(
             # (where R's arima(method="ML") begins). Over-parameterised
             # mixed models have maxima the other two starts do not reach.
             if effort >= 2 and n_par > 1:
-                flat = np.array(est.start_params, dtype=float)
+                flat = start0.copy()
                 arma = [
                     i
                     for i, nm in enumerate(est.param_names)
@@ -1501,20 +1648,41 @@ def arima(
                         if alt.llf > best.llf + 1e-7:
                             best = alt
             # Further starts for a final fit: the estimates of the models
-            # with one AR or one MA term fewer, the dropped coefficient at
-            # zero. A model then never fits worse than the ones it nests,
-            # which the other starts do not guarantee (a moving-average
-            # root on the unit circle traps them).
-            p_, q_ = int(order_[0]), int(order_[2])
+            # with one AR term, one MA term, or one of each fewer, the
+            # dropped coefficients at zero. A model then never fits worse
+            # than the ones it nests, which the other starts do not
+            # guarantee (a moving-average root on the unit circle traps
+            # them). The ARMA(p-1, q-1) start matters for over-
+            # parameterised models: its maximum embeds in ARMA(p, q) as a
+            # common factor of the two polynomials, which neither of the
+            # other two children reaches when it is itself searched once.
+            p_, q_ = _lags.n_lags(ar_spec), _lags.n_lags(ma_spec)
             if effort >= 2 and nested and p_ + q_ >= 2:
                 from ..exceptions import NumericalInstability as _Unstable
 
                 names = list(est.param_names)
-                for child in ((p_ - 1, order_[1], q_), (p_, order_[1], q_ - 1)):
-                    if min(child[0], child[2]) < 0:
+                ar_less = _lags.drop_last_lag(ar_spec)
+                ma_less = _lags.drop_last_lag(ma_spec)
+                children = [
+                    (ar_less, order_[1], ma_spec),
+                    (ar_spec, order_[1], ma_less),
+                ]
+                if p_ + q_ >= 3:
+                    children.append((ar_less, order_[1], ma_less))
+                for i_child, child in enumerate(children):
+                    if child[0] is None or child[2] is None:
                         continue
                     try:
-                        sub = _fit(child, seas_, constant, effort=1, nested=False)
+                        # the ARMA(p-1, q-1) child gets every optimiser
+                        # path: its maximum is the one most often missed
+                        sub = _fit(
+                            child,  # type: ignore[arg-type]
+                            seas_,
+                            constant,
+                            effort=2 if i_child == 2 else 1,
+                            nested=False,
+                            level=False,
+                        )
                         inner = sub.probe
                         known = dict(zip(inner.names, inner.params))
                         known["sigma2"] = float(inner.scale)
@@ -1565,8 +1733,9 @@ def arima(
         converged = (getattr(best, "mle_retvals", None) or {}).get(
             "converged"
         ) is not False
-        if effort < 2:
-            # a candidate of a search: its criterion and roots are enough
+        if effort < 2 or not level:
+            # a candidate of a search, or a starting point for a larger
+            # model: its criterion and roots are enough
             llf_c = float(best.llf) - n_eff * float(np.log(unit))
             return _Fit(None, llf_c, k_all + 1, n_eff, det, converged, None, best)
         # the same parameters in the level model, for fitted values,
@@ -1574,8 +1743,11 @@ def arima(
         full = SARIMAX(
             y,
             exog=X,
-            order=order_,
+            order=sm_order,
             seasonal_order=seas_sm,
+            # (only the stationary initialisation matters here: the
+            # parameters are evaluated, not searched; without it statsmodels
+            # starts the ARMA states from a diffuse prior)
             enforce_stationarity=True,
             enforce_invertibility=True,
         )
@@ -1583,35 +1755,39 @@ def arima(
         coefs = np.asarray(best.params, dtype=float).copy()
         k_reg = 0 if X is None else X.shape[1]
         theta_s = np.append(coefs, float(best.scale))
-        # back to the units of y: mean, drift and regressors scale with the
-        # unit, the innovation variance with its square
-        to_y = np.ones(theta_s.shape[0])
-        to_y[:k_reg] = unit
-        to_y[-1] = unit * unit
-        theta = theta_s * to_y
+        # back to the units of y and of the regressors: theta = M @ theta_s.
+        # Mean, drift and regressors scale with the unit of y (and map
+        # through A when the regressors were rescaled), the innovation
+        # variance with its square.
+        M = np.eye(theta_s.shape[0])
+        if k_reg:
+            M[:k_reg, :k_reg] = unit * (A_reg if A_reg is not None else np.eye(k_reg))
+        M[-1, -1] = unit * unit
+        theta = M @ theta_s
         llf = float(best.llf) - n_eff * float(np.log(unit))
         with _warnings.catch_warnings():
             _warnings.simplefilter("ignore")
-            if unit == 1.0:
+            if unit == 1.0 and A_reg is None:
                 res_full = full.smooth(theta, cov_type=_cov_type)
                 bse = None
                 cov = None
             else:
                 # the covariance is computed by numerical differentiation,
-                # which is only reliable on the rescaled series; its
-                # standard errors are mapped back
+                # which is only reliable on the rescaled series and
+                # regressors; it is mapped back
                 full_s = SARIMAX(
                     y / unit,
-                    exog=X,
-                    order=order_,
+                    exog=X_s,
+                    order=sm_order,
                     seasonal_order=seas_sm,
                     enforce_stationarity=True,
                     enforce_invertibility=True,
                 )
                 _exact_diffuse(full_s)
                 res_s = full_s.smooth(theta_s, cov_type=_cov_type)
-                bse = np.asarray(res_s.bse, dtype=float) * to_y
-                cov = np.asarray(res_s.cov_params(), dtype=float) * np.outer(to_y, to_y)
+                cov = M @ np.asarray(res_s.cov_params(), dtype=float) @ M.T
+                with np.errstate(invalid="ignore"):
+                    bse = np.sqrt(np.diag(cov))
                 res_full = full.smooth(theta, cov_type="none")
         return _Fit(res_full, llf, len(theta), n_eff, det, converged, bse, best, cov)
 
@@ -1745,10 +1921,12 @@ def arima(
     else:
         _so = seas_final
         _screen(
-            (int(order[0]), int(order[1]), int(order[2])),
+            order,  # type: ignore[arg-type]
             _so,  # type: ignore[arg-type]
             _trend_for(order, _so, constant)[1],  # type: ignore[arg-type]
-            int(order[0]) + int(order[2]) + (int(_so[0]) + int(_so[2]) if _so else 0),
+            _lags.n_lags(order[0])
+            + _lags.n_lags(order[2])
+            + (int(_so[0]) + int(_so[2]) if _so else 0),
         )
         fit_ = _fit(order, seas_final, constant)  # type: ignore[arg-type]
     res = fit_.res
@@ -1756,7 +1934,8 @@ def arima(
         from ..exceptions import ConvergenceWarning
 
         _warnings.warn(
-            f"arima: the optimiser did not report convergence for ARIMA{tuple(order)}"
+            "arima: the optimiser did not report convergence for ARIMA"
+            + _lags.order_label(order)
             + (f"x{seas_final}" if seas_final else "")
             + "; the estimates may not be the maximum likelihood ones. A "
             "simpler model, or fewer differences, usually fits cleanly.",
@@ -1818,7 +1997,7 @@ def arima(
         "omitted": list(omitted_exog),
         "root_moduli": {k: round(v, 10) for k, v in _moduli.items()},
     }
-    _flag = None if auto else _unit_root_violation(_moduli, tuple(order))
+    _flag = None if auto else _unit_root_violation(_moduli, order)
     if _flag is not None:
         from ..exceptions import AssumptionWarning
 
@@ -1850,9 +2029,14 @@ def arima(
         _resid[:_n_diffuse] = np.nan
         _fitted[:_n_diffuse] = np.nan
     _model_info["n_diffuse"] = _n_diffuse if _resid.shape[0] == n else 0
+    _model_info["n_used"] = int(fit_.n_eff)
 
     _result = ARIMAResult(
-        order=(int(order[0]), int(order[1]), int(order[2])),
+        order=(  # type: ignore[arg-type]
+            _lags.normalise_lags(order[0], "AR"),
+            int(order[1]),
+            _lags.normalise_lags(order[2], "MA"),
+        ),
         seasonal_order=(
             (
                 int(seas_final[0]),
@@ -1880,6 +2064,7 @@ def arima(
         boxcox=_lam,
         biasadj=bool(biasadj),
         model_info=_model_info,
+        n_used=int(fit_.n_eff),
     )
     _result.vcov = _vcov
     if omitted_exog:

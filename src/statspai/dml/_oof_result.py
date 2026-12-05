@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from . import _oof_serialization as _json
+from ._residual_retention import residual_table
 from .oof import OOFBundle, OOFPredictions
 
 _UNAVAILABLE = (
@@ -107,6 +108,11 @@ def get_result_oof(result: Any) -> "OOFBundle":
     """Return a fresh validated snapshot or the stable unavailable error."""
     bundle = result.__dict__.get("_dml_oof_bundle")
     if bundle is None:
+        if residual_table(result) is not None:
+            raise ValueError(
+                "this model='plr' / 'pliv' fit retained a residual table, "
+                "not an IRM OOFBundle; call get_residuals() instead"
+            )
         raise ValueError(_UNAVAILABLE)
     return clone_bundle(bundle)
 
@@ -151,7 +157,16 @@ def bundle_frame(bundle: "OOFBundle") -> pd.DataFrame:
 
 
 def get_result_residuals(result: Any, rep: Optional[int]) -> pd.DataFrame:
-    """Build a fresh residual table and apply the strict repeat selector."""
+    """Build a fresh residual table and apply the strict repeat selector.
+
+    IRM ATE fits rebuild it from the retained ``OOFBundle``; PLR / PLIV fits
+    return the residual table kept by ``_residual_retention`` (columns
+    ``l_hat`` / ``m_hat`` (/ ``r_hat``), ``y_resid`` / ``d_resid`` (/
+    ``z_resid``) and the score ``psi``).
+    """
+    plm = residual_table(result)
+    if plm is not None:
+        return _select_rep(plm, rep, int(plm["rep"].max()) + 1)
     bundle = get_result_oof(result)
     prediction = bundle.predictions
     repeats = prediction.n_rep
@@ -168,6 +183,11 @@ def get_result_residuals(result: Any, rep: Optional[int]) -> pd.DataFrame:
             - prediction.ps_raw.reshape(-1),
         }
     )
+    return _select_rep(frame, rep, repeats)
+
+
+def _select_rep(frame: pd.DataFrame, rep: Optional[int], repeats: int) -> pd.DataFrame:
+    """Apply the strict repeat selector to a repeat-major table."""
     if rep is None:
         return frame
     if isinstance(rep, (bool, np.bool_)):

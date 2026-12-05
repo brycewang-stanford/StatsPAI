@@ -100,7 +100,9 @@ def degree_centrality(
 # ====================================================================== #
 
 
-def closeness_centrality(graph: Any, weighted: Optional[bool] = None) -> pd.Series:
+def closeness_centrality(
+    graph: Any, weighted: Optional[bool] = None, mode: str = "out"
+) -> pd.Series:
     """Closeness centrality with the Wasserman-Faust disconnected correction.
 
     For node ``i`` reaching ``r`` others with total distance ``T``:
@@ -113,10 +115,25 @@ def closeness_centrality(graph: Any, weighted: Optional[bool] = None) -> pd.Seri
         Network to score.
     weighted : bool, optional
         Use tie weights as distances. Defaults to the graph's weighted flag.
+    mode : {"out", "in", "all"}, default "out"
+        Which paths count on a directed graph (igraph's ``mode=``).
+        ``"out"``: distances *from* node ``i`` to the others (igraph's
+        default). ``"in"``: distances *to* node ``i`` from the others
+        (networkx's ``closeness_centrality`` default). ``"all"``: ties are
+        read as undirected. On an undirected graph the three agree.
+
+        .. versionadded:: 1.48
 
     Returns
     -------
     pandas.Series
+
+    Notes
+    -----
+    The score is igraph's ``closeness(g, mode=, normalized=TRUE)`` (``r /
+    T`` over the ``r`` reachable nodes) times ``r / (n - 1)``, which is
+    networkx's ``wf_improved=True`` scaling. A node that reaches nobody
+    scores 0 (igraph returns ``NaN``).
 
     Examples
     --------
@@ -124,12 +141,23 @@ def closeness_centrality(graph: Any, weighted: Optional[bool] = None) -> pd.Seri
     >>> g = sp.network_graph(edges=[(0, 1), (1, 2), (2, 3)])
     >>> int(sp.closeness_centrality(g).idxmax())
     1
+    >>> import numpy as np
+    >>> A = np.array([[0, 1, 0], [0, 0, 1], [0, 0, 0]])
+    >>> dg = sp.network_graph(A, directed=True)
+    >>> sp.closeness_centrality(dg, mode="in").round(3).tolist()
+    [0.0, 0.5, 0.667]
     """
     from ._core import shortest_path_lengths
 
+    if mode not in ("out", "in", "all"):
+        raise ValueError(f"mode must be 'out', 'in' or 'all', got {mode!r}.")
     g = as_graph(graph)
     n = g.n_nodes
-    D = shortest_path_lengths(g, weighted=weighted)
+    D = shortest_path_lengths(
+        g, weighted=weighted, directed=False if mode == "all" else None
+    )
+    if mode == "in":
+        D = D.T
     out = np.zeros(n)
     for i in range(n):
         di = D[i]
@@ -606,7 +634,9 @@ def hits(
 
 _MEASURES = {
     "degree": lambda g, **k: degree_centrality(g, **_filt(k, {"normalized", "mode"})),
-    "closeness": lambda g, **k: closeness_centrality(g, **_filt(k, {"weighted"})),
+    "closeness": lambda g, **k: closeness_centrality(
+        g, **_filt(k, {"weighted", "mode"})
+    ),
     "betweenness": lambda g, **k: betweenness_centrality(
         g, **_filt(k, {"normalized", "weighted"})
     ),
@@ -683,7 +713,7 @@ def centrality(
         Passed to degree and betweenness.
     **kwargs
         Forwarded to the underlying measure (``alpha``, ``beta``,
-        ``weighted``, ``mode``).
+        ``weighted``, ``mode``); ``mode`` reaches degree and closeness.
 
     Returns
     -------

@@ -78,7 +78,9 @@ def test(
     -------
     dict
         ``statistic`` (F when the fit has residual degrees of freedom, else
-        chi-squared), ``pvalue``, ``df`` = ``(q, df_resid or None)``,
+        chi-squared), ``pvalue``, ``df`` = ``(q, df_resid or None)`` and
+        the same two numbers as ``df1`` / ``df2`` (the names ``sp.estat``
+        tests use for an F statistic; ``df2`` is None for chi-squared),
         ``chi2`` (the Wald statistic), ``distribution`` (``"F"`` or
         ``"chi2"``) and ``hypothesis``. Linearly dependent restrictions are
         dropped, as Stata does; ``q`` counts the independent ones.
@@ -102,7 +104,7 @@ def test(
     >>> result = sp.regress("y ~ x1 + x2 + x3", data=df)
     >>> out = sp.test(result, "x1 = x2")        # beta1 = beta2?
     >>> sorted(out)
-    ['chi2', 'df', 'distribution', 'hypothesis', 'pvalue', 'statistic']
+    ['chi2', 'df', 'df1', 'df2', 'distribution', 'hypothesis', 'pvalue', 'statistic']
     >>> joint = sp.test(result, "x1 = x2 = 0")  # joint: beta1 = beta2 = 0?
     >>> bool(joint["pvalue"] < 0.05)
     True
@@ -156,6 +158,8 @@ def test(
             "statistic": f_stat,
             "pvalue": float(sp_stats.f.sf(f_stat, q, df2)),
             "df": (q, _df_out(df2)),
+            "df1": q,
+            "df2": _df_out(df2),
             "hypothesis": hypothesis,
             "chi2": wald,
             "distribution": "F",
@@ -167,6 +171,8 @@ def test(
             "statistic": f_stat,
             "pvalue": float(sp_stats.f.sf(f_stat, q, df_resid)),
             "df": (q, _df_out(df_resid)),
+            "df1": q,
+            "df2": _df_out(df_resid),
             "hypothesis": hypothesis,
             "chi2": wald,
             "distribution": "F",
@@ -176,6 +182,8 @@ def test(
         "statistic": wald,
         "pvalue": float(sp_stats.chi2.sf(wald, q)),
         "df": (q, None),
+        "df1": q,
+        "df2": None,
         "hypothesis": hypothesis,
         "chi2": wald,
         "distribution": "chi2",

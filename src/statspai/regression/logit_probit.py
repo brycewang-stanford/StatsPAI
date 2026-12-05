@@ -1118,7 +1118,7 @@ def _fit_binary(
 
     # ── Diagnostics ─────────────────────────────────────────────────────
     p_hat = cdf_func(X_mat @ beta)
-    _warn_if_separated(y_vec, p_hat, X_mat, w)
+    separation = _warn_if_separated(y_vec, p_hat, X_mat, w)
     lr_chi2 = 2.0 * (ll - ll_null)
     lr_df = k - 1
     lr_pvalue = stats.chi2.sf(lr_chi2, lr_df) if lr_df > 0 else np.nan
@@ -1188,7 +1188,13 @@ def _fit_binary(
         "cluster": cluster,
         "se_type": se_type,
         "n_iter": n_iter,
-        "converged": bool(_nr_info.get("converged", False)),
+        # Under certified separation the MLE does not exist (Stata r(2000)):
+        # Newton stops on its step rule, which is not convergence.
+        "converged": bool(_nr_info.get("converged", False))
+        and separation not in ("complete", "quasi-complete"),
+        # 'complete' / 'quasi-complete' (certified), 'suspected',
+        # 'boundary' (boundary probabilities, not separated) or None
+        "separation": separation,
         "odds_ratio": or_series,
         "marginal_effects": me_df,
         "classification": cls_table,
@@ -1342,6 +1348,7 @@ def _bound_result_predict(
     data: Optional[pd.DataFrame] = None,
     what: Optional[str] = None,
     alpha: Optional[float] = None,
+    newdata: Optional[pd.DataFrame] = None,
     _names: Tuple[str, ...] = (),
     _formula: Optional[str] = None,
     _vcov: Optional[np.ndarray] = None,
@@ -1350,9 +1357,11 @@ def _bound_result_predict(
 ) -> Any:
     """``result.predict`` for binary-response fits (picklable via partial).
 
-    ``X_new`` (or ``data=``) is a DataFrame holding the variables of the
-    model, from which the design -- transforms, factors and interactions
-    included -- is rebuilt, or an array that already is the design matrix.
+    ``X_new`` (or ``data=``, or ``newdata=`` as in R and ``sp.regress``)
+    is a DataFrame holding the variables of the model, from which the
+    design -- transforms, factors and interactions included -- is rebuilt,
+    or an array that already is the design matrix. Only one of the three
+    spellings may be given.
     ``pred_type`` is ``'response'`` (probabilities), ``'link'`` (the index)
     or ``'class'`` (0/1 at ``cutoff``).
 
@@ -1375,8 +1384,22 @@ def _bound_result_predict(
                 "outcome; use 'mean', 'link' or 'confidence'.",
                 recovery_hint="A 0/1 outcome has no prediction interval.",
             )
+    given = [
+        name
+        for name, value in (("X_new", X_new), ("data", data), ("newdata", newdata))
+        if value is not None
+    ]
+    if len(given) > 1:
+        raise MethodIncompatibility(
+            f"predict(): new data given twice ({' and '.join(given)}).",
+            recovery_hint="Pass the new data once, as newdata= (or data=, or "
+            "positionally).",
+            diagnostics={"given": given},
+        )
     if data is not None:
         X_new = data
+    elif newdata is not None:
+        X_new = newdata
     if isinstance(X_new, pd.DataFrame):
         from types import SimpleNamespace
 
@@ -1387,6 +1410,8 @@ def _bound_result_predict(
         shim = SimpleNamespace(
             params=pd.Series(np.asarray(beta, dtype=float), index=list(_names)),
             model_info={"formula": _formula},
+            # the levels seen at fit time code a new frame that lacks some
+            data_info={"factor_levels": _levels},
         )
         try:
             X_pred = np.asarray(design_for(shim, X_new).build(X_new), dtype=float)

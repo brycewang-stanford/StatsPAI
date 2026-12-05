@@ -333,4 +333,22 @@ REFERENCE_SEEDS: Dict[str, str] = {
     # defines the inverse-propensity and direct-method estimators it combines
     "ips": "dudik2011doubly",
     "direct_method": "dudik2011doubly",
+    # ---- new: entries added to paper.bib 2026-12-05 (see annote) ----
+    # the method's primary source; each function's docstring names it
+    "gqtest": "goldfeld1965some",
+    "dispersiontest": "cameron1990regression",
+    "clark_west": "clark2007approximately",
+    "cronbach_alpha": "cronbach1951coefficient",
+    "runtest": "wald1940test",
+    # existing keys: fisher1935design is the primary source of the exact
+    # test; brockwell1991time derives the ARMA autocorrelations, psi / pi
+    # weights and lag-polynomial roots; hyndman2008forecasting covers the
+    # exponential-smoothing family tssmooth implements. Each docstring
+    # names its key.
+    "fisher_test": "fisher1935design",
+    "arma_acf": "brockwell1991time",
+    "arma_roots": "brockwell1991time",
+    "arma_to_ar": "brockwell1991time",
+    "arma_to_ma": "brockwell1991time",
+    "tssmooth": "hyndman2008forecasting",
 }

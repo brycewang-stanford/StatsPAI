@@ -236,6 +236,28 @@ def _fe_part(fml: str) -> str:
     return parts[1] if len(parts) > 1 else ""
 
 
+def _fixest_twoway(vcov: Any, fml: str, entry: str) -> Any:
+    """fixest's ``vcov='twoway'``: clustering by the first two fixed effects.
+
+    Returns ``{'CRV1': 'fe1+fe2'}`` (reghdfe ``vce(cluster fe1 fe2)``) for
+    ``'twoway'``, ``vcov`` unchanged otherwise.
+    """
+    if not (isinstance(vcov, str) and vcov.strip().lower() == "twoway"):
+        return vcov
+    fe = _fe_part(fml) if isinstance(fml, str) else ""
+    names = [] if "~" in fe else [f.strip() for f in fe.split("+") if f.strip()]
+    if len(names) >= 2 and all(re.fullmatch(r"[A-Za-z_]\w*", f) for f in names[:2]):
+        return {"CRV1": f"{names[0]}+{names[1]}"}
+    raise MethodIncompatibility(
+        f"{entry}: vcov='twoway' clusters by the first two fixed effects (as "
+        f"in fixest), but the formula absorbs {len(names)} plain fixed "
+        "effect(s).",
+        recovery_hint="Name the two cluster columns: vcov={'CRV1': 'a + b'} "
+        "(Stata vce(cluster a b)).",
+        diagnostics={"vcov": "twoway", "fixed_effects": names},
+    )
+
+
 def _has_varying_slopes(fml: str) -> bool:
     fe = _fe_part(fml)
     return bool(fe) and (
@@ -1972,6 +1994,10 @@ def feols(
         - ``"HC1"``, ``"HC2"``, ``"HC3"`` — heteroskedasticity-robust
         - ``{"CRV1": "firm"}`` — cluster-robust
         - ``{"CRV1": "firm + year"}`` — two-way clustering
+        - ``"twoway"`` — fixest's shorthand for two-way clustering by the
+          first two absorbed fixed effects (``y ~ x | firm + year`` gives
+          ``{"CRV1": "firm+year"}``, reghdfe ``vce(cluster firm year)``);
+          refused when fewer than two are absorbed
         - other spellings of the same request give identical results:
           dict keys ``CL1`` / ``CR1`` / ``cluster`` (``CL3`` / ``CR3`` for
           CRV3), list values, and the strings ``"cluster firm"``,
@@ -1998,8 +2024,31 @@ def feols(
         or ``cluster=`` asks for another. Saying which also silences the
         warning about dispersed weights under the classical variance.
         ``'frequency'`` is refused.
-    ssc : optional
-        Small-sample correction via ``pyfixest.ssc()``.
+    ssc : dict, optional
+        Small-sample correction of the variance.
+        A dict with any of pyfixest's four switches (or ``sp.ssc(preset)``,
+        which builds one by Stata command); the call then runs through
+        pyfixest. Left at ``None`` the fit uses fixest's default,
+        ``{'k_adj': True, 'k_fixef': 'nonnested', 'G_adj': True,
+        'G_df': 'min'}``:
+
+        - ``k_adj`` (bool): multiply the variance by ``(n - 1) / (n - K)``.
+        - ``k_fixef`` (``'nonnested'`` / ``'full'`` / ``'none'``): which
+          absorbed fixed-effect levels count in ``K``; ``'nonnested'``
+          leaves out levels nested in the cluster variable, ``'full'``
+          counts them all, ``'none'`` none.
+        - ``G_adj`` (bool): multiply a clustered variance by
+          ``G / (G - 1)``.
+        - ``G_df`` (``'min'`` / ``'conventional'``): with two cluster
+          variables, one ``min(G) / (min(G) - 1)`` for every term, or each
+          term's own ``G / (G - 1)``.
+
+        Stata equivalents: ``sp.ssc('areg')`` (``k_fixef='full'``) is
+        ``areg ..., absorb(fe) vce(cluster c)`` and the dummy-variable
+        ``regress``, even when ``fe`` is nested in ``c``; ``sp.ssc('reghdfe')``
+        and ``sp.ssc('xtreg')`` (``k_fixef='nonnested'``, the default) are
+        ``reghdfe`` and ``xtreg, fe vce(cluster c)``;
+        ``sp.ssc('ivregress')`` turns every factor off.
     fixef_rm : {'singleton', 'none'}, default 'singleton'
         Singleton fixed-effect groups: ``"singleton"`` drops the
         observations in a fixed-effect group of one, repeatedly until none
@@ -2044,7 +2093,13 @@ def feols(
         demeaning tolerance, rows with missing values dropped first.
         ``'pyfixest'`` always delegates. ``'native'`` uses StatsPAI's
         engine for everything it supports, including varying slopes
-        (``sp.hdfe_ols``), and refuses the rest.
+        (``sp.hdfe_ols``), and refuses the rest. With ``'native'``, or
+        ``'auto'`` when pyfixest is not installed, whole terms
+        ``np.<f>(...)`` / ``numpy.<f>(...)`` / ``I(...)`` (outcome,
+        regressors, IV part) are evaluated by StatsPAI and keep their names
+        (``model_info['generated_terms']``); infinite values (``np.log(0)``)
+        drop their rows, as in fixest. A call that still needs pyfixest
+        raises ``MissingDependencyError`` naming the part that does.
     **kwargs
         Additional arguments passed to ``pyfixest.feols()``.
     missing : {'drop', 'raise'} or dict, default 'drop'
@@ -2128,7 +2183,7 @@ def feols(
         ):
             vcov = "hetero"
         with declaring_weights_as(declared):
-            return feols(
+            out: Union[EconometricResults, List[EconometricResults]] = feols(
                 fml,
                 data,
                 vcov,
@@ -2148,11 +2203,13 @@ def feols(
                 coef_only=coef_only,
                 **kwargs,
             )
+            return out
     # The native varying-slope parser (sp.hdfe_ols) reads Stata's i.f /
     # c.x / ib2.f / i.f#c.x itself on both sides of '|', so that route gets
     # the formula as written rather than the patsy translation.
     fml_as_written = fml
     fml = r_formula_idioms(fml, fixest_fe=True)
+    vcov = _fixest_twoway(vcov, fml, "sp.feols")
     # numpy integer arithmetic wraps around silently: I(x**2) on an int16
     # column (what pd.read_stata returns for a Stata int) is garbage.
     data = _widen_narrow_integers(data)
@@ -2162,7 +2219,7 @@ def feols(
     if isinstance(fml, str) and isinstance(data, pd.DataFrame):
         fml2, data2, renames = _expand_multi_ref(fml, data)
         if fml2 != fml:
-            res = feols(
+            res: Union[EconometricResults, List[EconometricResults]] = feols(
                 fml2,
                 data2,
                 vcov=vcov,
@@ -2204,6 +2261,39 @@ def feols(
         extra=[conley_lat, conley_lon],
         coef_only=coef_only,
     )
+    # np.log(x) / I(x**2) terms: pyfixest evaluates them; without it (or
+    # with backend='native') evaluate them here so the native engine can fit.
+    if (
+        backend == "native" or (backend == "auto" and not _pyfixest_installed())
+    ) and not _has_varying_slopes(fml):
+        from ._formula_calls import materialize_calls, restore_names
+
+        mat = materialize_calls(fml, data)
+        if mat is not None:
+            fml_g, data_g, generated = mat
+            res = feols(
+                fml_g,
+                data_g,
+                vcov=vcov,
+                weights=weights,
+                ssc=ssc,
+                fixef_rm=fixef_rm,
+                collin_tol=collin_tol,
+                lean=lean,
+                cluster=cluster,
+                wild_reps=wild_reps,
+                wild_weight_type=wild_weight_type,
+                seed=seed,
+                conley_lat=conley_lat,
+                conley_lon=conley_lon,
+                conley_cutoff=conley_cutoff,
+                backend=backend,
+                coef_only=coef_only,
+                **kwargs,
+            )
+            for r in res if isinstance(res, list) else [res]:
+                restore_names(r, generated, fml)
+            return res
     if coef_only:
         return _native_feols_coef_only(
             fml,
@@ -2325,6 +2415,25 @@ def feols(
     if cluster is not None and vcov is None:
         vcov = {"CRV1": cluster}
 
+    if not _pyfixest_installed():
+        from ._formula_calls import no_native_route_error
+
+        cause: Optional[BaseException] = None
+        try:
+            _check_pyfixest()
+        except ImportError as exc:
+            cause = exc
+        raise no_native_route_error(
+            fml,
+            data,
+            vcov=vcov,
+            cluster=None,
+            weights=weights,
+            ssc=ssc,
+            fixef_rm=fixef_rm,
+            extra=kwargs,
+            entry="sp.feols",
+        ) from cause
     pf = _check_pyfixest()
 
     pf_kwargs: Dict[str, Any] = {
@@ -2626,7 +2735,8 @@ def fepois(
     vcov : str or dict, optional
         Variance-covariance estimator (``vce=`` is the canonical alias).
         Besides the pyfixest values (``"iid"``, ``"HC1"``,
-        ``{"CRV1": "firm"}``, ...), accepts the extended menu:
+        ``{"CRV1": "firm"}``, ...; ``"twoway"`` clusters by the first two
+        absorbed fixed effects, as in fixest), accepts the extended menu:
 
         - ``vce="CR2"`` / ``"CR3"`` / ``"jackknife"`` (with ``cluster=``) —
           clubSandwich glm bias-reduced cluster-robust SEs on the
@@ -2637,8 +2747,29 @@ def fepois(
     weights : str, optional
         Column name for regression weights (not supported with the extended
         ``vce=`` menu).
-    ssc : optional
-        Small-sample correction.
+    ssc : dict, optional
+        Small-sample correction of the variance.
+        A dict with any of pyfixest's four switches (or ``sp.ssc(preset)``,
+        which builds one by Stata command); the call then runs through
+        pyfixest. Left at ``None`` the fit uses fixest's default,
+        ``{'k_adj': True, 'k_fixef': 'nonnested', 'G_adj': True,
+        'G_df': 'min'}``:
+
+        - ``k_adj`` (bool): multiply the variance by ``(n - 1) / (n - K)``.
+        - ``k_fixef`` (``'nonnested'`` / ``'full'`` / ``'none'``): which
+          absorbed fixed-effect levels count in ``K``; ``'nonnested'``
+          leaves out levels nested in the cluster variable, ``'full'``
+          counts them all, ``'none'`` none.
+        - ``G_adj`` (bool): multiply a clustered variance by
+          ``G / (G - 1)``.
+        - ``G_df`` (``'min'`` / ``'conventional'``): with two cluster
+          variables, one ``min(G) / (min(G) - 1)`` for every term, or each
+          term's own ``G / (G - 1)``.
+
+        Stata equivalents: ``vcov='iid', ssc={'k_adj': False}`` is the
+        conditional-ML variance of ``xtpoisson ..., fe`` (fixest's default
+        ``(n - 1) / (n - K)`` counts the absorbed levels in ``K``, so its
+        iid SE is larger by ``sqrt((n - 1) / (n - K))``).
     fixef_rm : {'singleton', 'none'}, default 'singleton'
         Singleton fixed-effect groups: ``"singleton"`` drops the
         observations in a fixed-effect group of one, as R ``fixest`` and
@@ -2720,6 +2851,7 @@ def fepois(
     # numpy integer arithmetic wraps around silently: I(x**2) on an int16
     # column (what pd.read_stata returns for a Stata int) is garbage.
     fml = r_formula_idioms(fml, fixest_fe=True)
+    vcov = _fixest_twoway(vcov, fml, "sp.fepois")
     data = _widen_narrow_integers(data)
     data = _float_generated_fixest(data, fml)
     _reject_silent_varying_slopes(fml)

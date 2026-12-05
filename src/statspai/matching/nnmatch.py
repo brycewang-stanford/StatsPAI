@@ -195,6 +195,91 @@ def _balance_table(
     return pd.DataFrame(rows)
 
 
+def _flag_controls_without_match(
+    unmatched: np.ndarray,
+    Xw: np.ndarray,
+    idx0: np.ndarray,
+    idx1: np.ndarray,
+    *,
+    exact_code: Optional[np.ndarray],
+    caliper: Optional[float],
+    dtol: float,
+) -> None:
+    """Set ``unmatched`` for the controls with no admissible treated unit."""
+    sets = _neighbour_sets(
+        Xw[idx0],
+        Xw[idx1],
+        1,
+        dtol,
+        exact_rows=None if exact_code is None else exact_code[idx0],
+        exact_pool=None if exact_code is None else exact_code[idx1],
+        caliper=caliper,
+    )
+    for pos, s in zip(idx0, sets):
+        if s.size == 0:
+            unmatched[pos] = True
+
+
+def _matches_table(
+    omega: Dict[int, np.ndarray],
+    Xw: np.ndarray,
+    t: np.ndarray,
+    index: pd.Index,
+) -> pd.DataFrame:
+    """Long table of the matched sets, one row per (unit, match) pair.
+
+    ``unit`` and ``match`` are labels of ``data.index``; ``weight`` is
+    ``1 / |Omega_m(unit)|`` (ties share the unit's weight), ``distance``
+    the metric distance. Rows follow the data order of ``unit`` and, within
+    a unit, of ``match``: the content of Stata's ``generate()`` variables
+    in long form.
+    """
+    units: List[int] = []
+    matches: List[int] = []
+    weights: List[float] = []
+    dists: List[float] = []
+    for pos in sorted(omega):
+        s = np.sort(omega[pos])
+        units.extend([pos] * len(s))
+        matches.extend(s.tolist())
+        weights.extend([1.0 / len(s)] * len(s))
+        dists.extend(np.sqrt(np.sum((Xw[s] - Xw[pos]) ** 2, axis=1)).tolist())
+    u = np.asarray(units, dtype=int)
+    return pd.DataFrame(
+        {
+            "unit": index[u],
+            "treated": t[u],
+            "match": index[np.asarray(matches, dtype=int)],
+            "weight": weights,
+            "distance": dists,
+        }
+    )
+
+
+def _raise_deficient(
+    flags: np.ndarray, index: pd.Index, *, reason: str, hint: str
+) -> None:
+    """Raise ``DataInsufficient`` naming the flagged observations.
+
+    The exception's ``unmatched`` attribute is a boolean Series on
+    ``index`` (Stata's ``osample()``); the message lists up to ten labels.
+    """
+    labels = index[flags].tolist()
+    shown = ", ".join(repr(v) for v in labels[:10])
+    more = f" (and {len(labels) - 10} more)" if len(labels) > 10 else ""
+    err = DataInsufficient(
+        f"nnmatch: {len(labels)} observation(s) {reason}: index {shown}{more}.",
+        recovery_hint=hint,
+        diagnostics={
+            "n_unmatched": len(labels),
+            "n_obs": int(len(flags)),
+            "unmatched_index": labels[:50],
+        },
+    )
+    err.unmatched = pd.Series(flags, index=index, name="unmatched")
+    raise err
+
+
 def _column_list(value: Any, name: str) -> List[str]:
     if value is None:
         return []
@@ -288,16 +373,29 @@ def nnmatch(
         ``teffects`` does. ``detail`` is the balance table (standardized
         differences and variance ratios, raw and matched). ``model_info``
         carries ``matches_min`` / ``matches_max``, ``n_treated``,
-        ``n_control`` and ``match_weights`` (``K_m`` by unit, a Series on the
-        index of the estimation sample).
+        ``n_control``, ``match_weights`` (``K_m`` by unit, a Series on the
+        index of the estimation sample) and ``matches``, the matched sets
+        in long form (columns ``unit``, ``treated``, ``match``, ``weight``,
+        ``distance``; ``unit`` / ``match`` are labels of ``data.index``,
+        ``weight`` is ``1 / |Omega_m(unit)|``), the content of Stata's
+        ``generate()`` variables. Under the ATT only treated units have
+        matched sets.
 
     Raises
     ------
     DataInsufficient
-        When a unit has no admissible match under ``exact`` or ``caliper``.
-        The exception's ``diagnostics['n_unmatched']`` counts them and its
-        ``unmatched`` attribute is a boolean Series flagging them, the
-        analogue of Stata's ``osample()``.
+        When a unit has no admissible match under ``exact`` or ``caliper``,
+        or, with ``vce='robust'`` and ``exact``, fewer than ``vce_nn``
+        same-arm units in its exact cell. The exception's
+        ``diagnostics['n_unmatched']`` counts them, the message names
+        their index labels, and its ``unmatched`` attribute is a boolean
+        Series flagging them, the analogue of Stata's ``osample()``. As in
+        Stata, ``vce='robust'`` with ``exact`` checks every observation,
+        the controls included even for the ATT; ``vce='iid'`` checks only
+        the units whose missing outcome is imputed. Controls with no
+        treated unit within ``caliper`` under the ATT, which Stata's
+        robust variance also refuses, only warn: the estimate does not
+        use their matches.
 
     Examples
     --------
@@ -417,23 +515,54 @@ def nnmatch(
             if s.size == 0:
                 unmatched[pos] = True
             omega[int(pos)] = other[s]
-    if unmatched.any():
-        why = " and ".join(
-            w
-            for w, on in (("exact=", bool(exact_cols)), ("caliper=", cal is not None))
-            if on
+    n_ctrl_outside_caliper = 0
+    if vce_key == "robust" and estimand_key == "ATT" and exact_cols:
+        # Stata's robust variance needs a match for every observation, the
+        # controls included, even under atet ("no exact matches for
+        # observation #", r(459)); vce(iid) checks the treated only.
+        _flag_controls_without_match(
+            unmatched, Xw, idx0, idx1, exact_code=exact_code, caliper=None, dtol=dtol
         )
-        err = DataInsufficient(
-            f"nnmatch: {int(unmatched.sum())} observation(s) have no "
-            f"admissible match under {why or 'the matching rule'}.",
-            recovery_hint=(
+    if vce_key == "robust" and estimand_key == "ATT" and cal is not None:
+        # Stata stops here too ("no nearest-neighbor matches for observation
+        # # within caliper"). Like a treated unit short of n_matches inside
+        # the caliper, this is reported with a warning below rather than
+        # refused: the ATT does not use the controls' matches.
+        outside = np.zeros(n, dtype=bool)
+        _flag_controls_without_match(
+            outside, Xw, idx0, idx1, exact_code=exact_code, caliper=cal, dtol=dtol
+        )
+        n_ctrl_outside_caliper = int(np.sum(outside & ~unmatched))
+    if unmatched.any():
+        _raise_deficient(
+            unmatched,
+            clean.index,
+            reason=(
+                "have no admissible match under "
+                + (
+                    " and ".join(
+                        w
+                        for w, on in (
+                            ("exact=", bool(exact_cols)),
+                            ("caliper=", cal is not None),
+                        )
+                        if on
+                    )
+                    or "the matching rule"
+                )
+            ),
+            hint=(
                 "Relax the restriction, or drop the flagged observations "
                 "(the exception's `unmatched` attribute) and re-estimate."
+                + (
+                    " With vce='robust' Stata requires a match for the "
+                    "controls as well, even for the ATT; vce='iid' checks "
+                    "the treated only."
+                    if vce_key == "robust" and estimand_key == "ATT"
+                    else ""
+                )
             ),
-            diagnostics={"n_unmatched": int(unmatched.sum()), "n_obs": n},
         )
-        err.unmatched = pd.Series(unmatched, index=clean.index, name="unmatched")
-        raise err
 
     # Matching weights K_m, K'_m.
     K = np.zeros(n)
@@ -483,6 +612,30 @@ def nnmatch(
         # Sample variance of the outcome over the unit and its h nearest
         # same-arm units (ties kept): h + 1 units when there are no ties.
         # The neighbours must agree on `exact` as the matches do.
+        if exact_code is not None:
+            # Stata: "fewer than h exact matches for observation # when
+            # in-group matching for the robust() option", r(459). Every
+            # unit needs h same-arm units (itself excluded) in its cell.
+            short = np.zeros(n, dtype=bool)
+            for g in (1, 0):
+                rows = arms[g]
+                codes, counts = np.unique(exact_code[rows], return_counts=True)
+                n_same = dict(zip(codes.tolist(), (counts - 1).tolist()))
+                short[rows] = [n_same[c] < h for c in exact_code[rows].tolist()]
+            if short.any():
+                _raise_deficient(
+                    short,
+                    clean.index,
+                    reason=(
+                        f"have fewer than vce_nn={h} same-arm units agreeing "
+                        "on exact=, which the robust variance needs"
+                    ),
+                    hint=(
+                        "Use vce='iid', lower vce_nn, coarsen the exact= "
+                        "variables, or drop the flagged observations (the "
+                        "exception's `unmatched` attribute)."
+                    ),
+                )
         xi2 = np.full(n, np.nan)
         for g in (1, 0):
             rows = arms[g]
@@ -543,6 +696,16 @@ def nnmatch(
             UserWarning,
             stacklevel=3,
         )
+    if n_ctrl_outside_caliper:
+        warnings.warn(
+            f"nnmatch: {n_ctrl_outside_caliper} control(s) have no treated "
+            f"unit within caliper={cal:g}. The ATT does not use their "
+            "matches, but Stata teffects nnmatch with vce(robust) refuses "
+            "this configuration (vce(iid) does not), so the standard error "
+            "is not one it reports.",
+            UserWarning,
+            stacklevel=3,
+        )
     model_info: Dict[str, Any] = {
         "estimator": "nnmatch",
         "reference": "Stata teffects nnmatch",
@@ -560,6 +723,7 @@ def nnmatch(
         "n_matched_treated": float(w_matched[idx1].sum()),
         "n_matched_control": float(w_matched[idx0].sum()),
         "match_weights": pd.Series(K, index=clean.index, name="K_m"),
+        "matches": _matches_table(omega, Xw, t, clean.index),
         "inference": "z",
     }
     return CausalResult(

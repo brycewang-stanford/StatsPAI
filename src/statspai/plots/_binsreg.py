@@ -4,7 +4,12 @@ The canonical binscatter of ``sp.binscatter(method='binsreg')``:
 
 * bins at the empirical quantiles of ``x`` (the averaged-inverse-CDF
   quantile, R ``type = 2``), each bin ``(k_{j-1}, k_j]`` with the first one
-  closed;
+  closed, as R ``binsreg`` 2.2 assigns them. An interior knot is itself an
+  observation whenever ``n j / J`` is not an integer. Stata ``binsreg``
+  2.2 puts such observations sometimes in the lower and sometimes in the
+  upper bin (10,000 exponential draws in 33 bins: counts 303, 304, 303,
+  302, ...), a pattern no fixed convention reproduces, so its dots can
+  differ from R's and these in the third digit;
 * covariates enter the same regression as the bin indicators,
   ``y = sum_j 1{x in bin j} b_j + w'g + e``, and the dot of bin ``j`` is
   ``b_j + mean(w)'g`` placed at the mean of ``x`` in the bin -- not the

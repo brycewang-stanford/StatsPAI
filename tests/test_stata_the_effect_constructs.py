@@ -300,9 +300,7 @@ def test_translated_group_tables_are_headed_by_the_group_values():
         session.run(line)
         heads = [c[0] for c in session.output.columns]
         # `table` prints its Total row; `tabstat, nototal` does not
-        assert heads == (
-            ["0", "1", "Total"] if line.startswith("table") else ["0", "1"]
-        )
+        assert heads == ([0, 1, "Total"] if line.startswith("table") else [0, 1])
         assert list(session.output.iloc[0])[:2] == [2.0, 7.0], line
 
 

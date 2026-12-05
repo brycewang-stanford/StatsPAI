@@ -22,6 +22,7 @@ import pandas as pd
 from .._export_path import checks_export_path
 from .._frame_input import accepts_frames
 from ..exceptions import MethodIncompatibility
+from ._method_access import array_method
 from ._result_access import DiDAccessorsMixin
 
 if TYPE_CHECKING:
@@ -469,6 +470,21 @@ class EconometricResults:
     This class provides a consistent interface for accessing results
     from different econometric estimators, similar to R's broom package.
 
+    Notes
+    -----
+    Estimates and their summaries are attributes: ``params``,
+    ``std_errors``, ``tvalues``, ``pvalues``, ``nobs``, ``r2``,
+    ``diagnostics``. Quantities that take options are methods and must be
+    called: ``residuals()``, ``fitted_values()`` (both with
+    ``as_series=True`` for a Series on the rows the fit used), ``vcov()``,
+    ``conf_int()``, ``predict()``. statsmodels' ``resid``,
+    ``fittedvalues`` and ``cov_params`` are not attributes here; reading
+    one says where the value lives. Using an uncalled method as data
+    (``np.asarray(fit.vcov)``, ``df["e"] = fit.residuals``,
+    ``fit.residuals ** 2``) raises ``TypeError`` naming the call.
+    Time-series results such as ARIMA, GARCH and VAR keep ``residuals`` as
+    an array attribute.
+
     Examples
     --------
     >>> import statspai as sp
@@ -536,6 +552,7 @@ class EconometricResults:
     def n_obs(self, value: Any) -> None:
         self.data_info["nobs"] = value
 
+    @array_method
     def vcov(self) -> pd.DataFrame:
         """Covariance matrix of :attr:`params`, labelled by coefficient.
 
@@ -640,9 +657,16 @@ class EconometricResults:
             return
         if (self.model_info or {}).get("inference") == "unavailable":
             return  # coef_only=True: NaN by request, not a singular variance
-        omitted = set((self.model_info or {}).get("omitted", ()) or ())
+        # entries are ``{'variable', 'reason'}`` records (regress, the
+        # likelihood estimators) or bare names (older result classes)
+        omitted = {
+            str(o.get("variable")) if isinstance(o, dict) else str(o)
+            for o in ((self.model_info or {}).get("omitted", ()) or ())
+        }
         terms = [
-            str(t) for t, b in zip(self.params.index, bad) if b and t not in omitted
+            str(t)
+            for t, b in zip(self.params.index, bad)
+            if b and str(t) not in omitted
         ]
         if not terms:
             return
@@ -1622,6 +1646,7 @@ class EconometricResults:
         idx = (getattr(self, "data_info", None) or {}).get("sample_index")
         return None if idx is None else pd.Index(idx)
 
+    @array_method(hint=", or result.residuals(as_series=True) for a Series")
     def residuals(self, as_series: bool = False) -> Any:
         """
         Residuals on the estimation sample.
@@ -1674,6 +1699,7 @@ class EconometricResults:
 
         return sample_series(values, self.sample_index, "residuals", "residuals()")
 
+    @array_method(hint=", or result.fitted_values(as_series=True) for a Series")
     def fitted_values(self, as_series: bool = False) -> Any:
         """
         Fitted values on the estimation sample.
@@ -4073,8 +4099,11 @@ class CausalResult(DiDAccessorsMixin):
         OOFBundle
             All retained repeats, row identities, predictions and scores.
             Requires an unweighted IRM ATE fit with ``store_oof=True``;
-            otherwise raises ValueError. Ordinary result serialization omits
-            this individual-level snapshot; use its explicit JSON exporter.
+            otherwise raises ValueError. A PLR or PLIV fit with
+            ``store_oof=True`` keeps a residual table instead, and this
+            method raises and points to :meth:`get_residuals`. Ordinary
+            result serialization omits this individual-level snapshot; use
+            its explicit JSON exporter.
 
         Examples
         --------
@@ -4091,7 +4120,7 @@ class CausalResult(DiDAccessorsMixin):
         return _get_result_oof(self)
 
     def get_residuals(self, rep: Optional[int] = None) -> pd.DataFrame:
-        """Return retained IRM residual/score rows, optionally for one repeat.
+        """Return retained DML residual/score rows, optionally for one repeat.
 
         Parameters
         ----------
@@ -4102,9 +4131,15 @@ class CausalResult(DiDAccessorsMixin):
         Returns
         -------
         pandas.DataFrame
-            Fresh row/fold identities, centered score ``psi``, outcome
-            residual ``y_minus_gd``, and treatment residual
-            ``d_minus_ps_raw``. Requires retained IRM ATE records.
+            For an IRM ATE fit: fresh row/fold identities, centered score
+            ``psi``, outcome residual ``y_minus_gd``, and treatment residual
+            ``d_minus_ps_raw``. For a PLR fit (``sp.dml(model='plr',
+            store_oof=True)``): ``rep``, ``row_id``, ``input_position``,
+            ``fold_id``, ``y``, ``d``, the out-of-fold predictions ``l_hat``
+            and ``m_hat``, the residuals ``y_resid`` and ``d_resid``, and
+            the score ``psi``. A PLIV fit adds ``z``, ``r_hat`` and
+            ``z_resid``; the IV-type score adds ``g_hat``. Requires a fit
+            with ``store_oof=True``.
 
         Examples
         --------
@@ -4163,6 +4198,7 @@ class CausalResult(DiDAccessorsMixin):
     def nobs(self, value: Any) -> None:
         self.n_obs = value
 
+    @array_method
     def vcov(self) -> pd.DataFrame:
         """Covariance matrix of :attr:`params`, labelled like ``params``.
 

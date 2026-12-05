@@ -26,6 +26,7 @@ from .dgp import (
     dgp_rdit,
     dgp_synth,
 )
+from .ecdf import ecdf
 from .egen import (
     egen,
     outlier_indicator,
@@ -61,6 +62,7 @@ __all__ = [
     "get_labels",
     "describe",
     "pwcorr",
+    "ecdf",
     "winsor",
     "ipolate",
     "xtset",

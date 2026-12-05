@@ -28,8 +28,9 @@ def getis_ord_g(
     w : W
         Spatial weights object defining the neighbourhood structure.
     permutations : int, default 999
-        Number of random permutations for the pseudo p-value, empirical
-        variance and z-score. ``0`` skips the permutation test.
+        Number of random permutations for the pseudo p-value ``p_sim``.
+        ``0`` skips the permutation test; the analytic moments are reported
+        either way.
     seed : int, optional
         Seed for the permutation RNG for reproducibility.
 
@@ -37,7 +38,19 @@ def getis_ord_g(
     -------
     SpatialStatistic
         Result with ``value`` (G), ``expectation`` (``S0 / (n(n-1))``),
-        ``variance``, ``z_score``, ``p_norm`` and ``p_sim`` / ``simulations``.
+        ``variance`` (analytic, under randomisation), ``z_score`` and
+        ``p_norm`` (two-sided, from the analytic variance), and ``p_sim`` /
+        ``simulations``. ``extras`` holds the moments of the permutation
+        draws: ``EG_sim``, ``VG_sim``, ``z_sim`` and ``p_z_sim``.
+
+    Notes
+    -----
+    The variance is Getis and Ord's (1992) randomisation variance,
+    ``E[G^2] - E[G]^2`` with ``E[G^2]`` from the ``B0`` ... ``B4``
+    coefficients (with the erratum's 6 in ``B1``), as in R
+    ``spdep::globalG.test`` and PySAL ``esda.G``. Through 1.47 the variance,
+    z and normal p-value came from the permutation draws (so they moved with
+    the seed and were NaN with ``permutations=0``).
 
     Raises
     ------
@@ -69,9 +82,10 @@ def getis_ord_g(
     if np.any(y < 0):
         raise ValueError("Getis-Ord G requires non-negative y.")
     S = w.sparse
-    S0 = float(S.sum())
     n = y.size
     diag = S.diagonal()
+    # The statistic skips i == j, so its moments use the off-diagonal weights.
+    S0 = float(S.sum() - diag.sum())
     num = float(y @ (S @ y) - np.sum(diag * y * y))
     den = float(np.sum(y) ** 2 - np.sum(y**2))
     if den == 0:
@@ -79,11 +93,12 @@ def getis_ord_g(
     G = num / den
 
     EG = S0 / (n * (n - 1)) if n > 1 else np.nan
+    VG = _global_g_variance(S, y, EG)
+    z_score = (G - EG) / np.sqrt(VG) if VG > 0 else np.nan
+    p_norm = 2 * sp_stats.norm.sf(abs(z_score)) if VG > 0 else np.nan
     sims = None
     p_sim = None
-    VG = np.nan
-    z_score = np.nan
-    p_norm = np.nan
+    extras: Dict[str, float] = {}
     if permutations and permutations > 0:
         rng = np.random.default_rng(seed)
         sims = np.empty(permutations)
@@ -93,10 +108,15 @@ def getis_ord_g(
                 np.sum(yp) ** 2 - np.sum(yp**2)
             )
         p_sim = permutation_pvalue(G, sims)
-        VG = float(np.var(sims, ddof=1))
-        if VG > 0:
-            z_score = (G - EG) / np.sqrt(VG)
-            p_norm = 2 * sp_stats.norm.sf(abs(z_score))
+        EG_sim = float(np.mean(sims))
+        VG_sim = float(np.var(sims, ddof=1))
+        z_sim = (G - EG_sim) / np.sqrt(VG_sim) if VG_sim > 0 else np.nan
+        extras = {
+            "EG_sim": EG_sim,
+            "VG_sim": VG_sim,
+            "z_sim": float(z_sim),
+            "p_z_sim": float(2 * sp_stats.norm.sf(abs(z_sim))),
+        }
 
     return SpatialStatistic(
         name="Getis-Ord G",
@@ -107,7 +127,45 @@ def getis_ord_g(
         p_norm=p_norm,
         p_sim=p_sim,
         simulations=sims,
+        extras=extras,
     )
+
+
+def _global_g_variance(S: Any, y: np.ndarray, EG: float) -> float:
+    """Randomisation variance of the global G (Getis and Ord 1992, with the
+    erratum's coefficient 6 in ``B1``), on the off-diagonal weights."""
+    n = y.size
+    if n < 4:
+        import warnings
+
+        warnings.warn(
+            f"Getis-Ord G: the analytic variance needs n >= 4 (got {n}); "
+            "variance, z_score and p_norm are NaN.",
+            UserWarning,
+            stacklevel=3,
+        )
+        return float("nan")
+    Wd = S.tocsr(copy=True).astype(float)
+    Wd.setdiag(0.0)
+    Wd.eliminate_zeros()
+    S0 = float(Wd.sum())
+    Ws = Wd + Wd.T
+    S1 = 0.5 * float(Ws.multiply(Ws).sum())
+    rc = np.asarray(Wd.sum(axis=0)).ravel() + np.asarray(Wd.sum(axis=1)).ravel()
+    S2 = float(np.sum(rc**2))
+    S02 = S0 * S0
+    n2 = n * n
+    B0 = (n2 - 3 * n + 3) * S1 - n * S2 + 3 * S02
+    B1 = -((n2 - n) * S1 - 2 * n * S2 + 6 * S02)
+    B2 = -(2 * n * S1 - (n + 3) * S2 + 6 * S02)
+    B3 = 4 * (n - 1) * S1 - 2 * (n + 1) * S2 + 8 * S02
+    B4 = S1 - S2 + S02
+    m1, m2 = float(np.sum(y)), float(np.sum(y**2))
+    m3, m4 = float(np.sum(y**3)), float(np.sum(y**4))
+    EG2 = (B0 * m2**2 + B1 * m4 + B2 * m1**2 * m2 + B3 * m1 * m3 + B4 * m1**4) / (
+        (m1**2 - m2) ** 2 * n * (n - 1) * (n - 2) * (n - 3)
+    )
+    return float(EG2 - EG**2)
 
 
 def getis_ord_local(
@@ -142,8 +200,23 @@ def getis_ord_local(
     Returns
     -------
     dict
-        ``{"Gs": ndarray, "z": ndarray}`` — the ``n`` local statistics, which
-        are already standardised (so ``Gs`` and ``z`` coincide).
+        ``"Gs"`` and ``"z"``: the ``n`` standardised statistics (the two
+        coincide; ``"Gs"`` keeps its historical meaning). ``"G"``: the raw
+        ratios, ``G_i = sum_j w_ij y_j / sum_{j != i} y_j`` (Gi) or
+        ``G*_i = sum_j w_ij y_j / sum_j y_j`` with ``w_ii = 1`` (Gi*).
+        ``"EG"`` and ``"VG"``: their means and variances under
+        randomisation, so ``z = (G - EG) / sqrt(VG)``.
+
+    Notes
+    -----
+    PySAL ``esda.G_Local`` calls the raw ratio ``Gs`` and the standardised
+    one ``Zs``; here ``Gs`` is the standardised statistic and the ratio is
+    ``G``. For Gi the ratio and its moments equal the ``internals`` of R
+    ``spdep::localG(..., return_internals=TRUE)``. For Gi* spdep's internals
+    divide by ``sum_{j != i} y_j`` and use ``E = W*_i / (n - 1)``; this
+    function follows Getis and Ord (1992), whose denominator includes
+    ``y_i`` and whose mean is ``W*_i / n``; ``z`` equals the value
+    ``localG`` returns (not the ``Z(Gi)`` column of its internals).
 
     Examples
     --------
@@ -180,6 +253,8 @@ def getis_ord_local(
         mean_i = np.full(n, y.mean())
         var_i = np.full(n, np.var(y, ddof=0))
         denom_core = np.maximum((n * S1i - Wi**2) / (n - 1), 0.0)
+        ysum = np.full(n, y.sum())
+        EG = Wi / n
     else:
         # Gi: the numerator excludes i, so the moments must too (Ord &
         # Getis 1995, eq. 7). Until 1.27.0 both branches used the Gi*
@@ -189,8 +264,14 @@ def getis_ord_local(
         mean_i = (y.sum() - y) / (n - 1)
         var_i = np.maximum((np.sum(y**2) - y**2) / (n - 1) - mean_i**2, 0.0)
         denom_core = np.maximum(((n - 1) * S1i - Wi**2) / (n - 2), 0.0)
-    num = S @ y - Wi * mean_i
+        ysum = y.sum() - y
+        EG = Wi / (n - 1)
+    lag = S @ y
+    num = lag - Wi * mean_i
     denom = np.sqrt(var_i) * np.sqrt(denom_core)
     denom = np.where(denom == 0, np.nan, denom)
     Gi = num / denom
-    return {"Gs": Gi, "z": Gi}
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ratio = np.where(ysum != 0, lag / ysum, np.nan)
+        VG = np.where(ysum != 0, var_i * denom_core / ysum**2, np.nan)
+    return {"Gs": Gi, "z": Gi, "G": ratio, "EG": EG, "VG": VG}

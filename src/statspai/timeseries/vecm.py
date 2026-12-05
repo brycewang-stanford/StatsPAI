@@ -109,6 +109,98 @@ class VECResult(ResultProtocolMixin):
         self._B: np.ndarray = fields["B"]
         self._omega: np.ndarray = fields["omega"]
         self._bread: np.ndarray = fields["bread"]
+        # covariance of the free rows of beta, row-major (row, relation)
+        self._beta_cov: Optional[np.ndarray] = fields.get("beta_cov")
+
+    # ---------------------------------------------------------- inference
+    @property
+    def params(self) -> pd.Series:
+        """Every equation coefficient, indexed ``'D_<name>:<term>'`` in the
+        order of Stata's ``e(b)`` after ``vec`` (``L._ce1`` is alpha)."""
+        return pd.Series(
+            {f"{eq}:{t}": float(v) for eq, tab in self.coefs.items()
+             for t, v in tab["coef"].items()},
+            dtype=float,
+        )  # fmt: skip
+
+    @property
+    def std_errors(self) -> pd.Series:
+        """Standard errors matching :attr:`params`."""
+        return pd.Series(
+            {f"{eq}:{t}": float(v) for eq, tab in self.coefs.items()
+             for t, v in tab["se"].items()},
+            dtype=float,
+        )  # fmt: skip
+
+    @property
+    def vcov(self) -> pd.DataFrame:
+        """Covariance of :attr:`params`, ``Omega (x) (X'X)^{-1}`` with
+        ``Omega`` the residual covariance over ``T - d`` (Stata ``e(V)``
+        after ``vec``); its diagonal is ``std_errors ** 2``. The
+        cointegrating vectors are in :attr:`beta_vcov`."""
+        names = list(self.params.index)
+        V = np.kron(np.asarray(self._omega, float), np.asarray(self._bread, float))
+        return pd.DataFrame(V, index=names, columns=names)
+
+    @property
+    def tvalues(self) -> pd.Series:
+        """``params / std_errors`` (z ratios, as Stata's ``vec``)."""
+        return self.params / self.std_errors
+
+    @property
+    def pvalues(self) -> pd.Series:
+        """Two-sided standard-normal p-values of :attr:`tvalues`."""
+        z = self.tvalues.abs().to_numpy(dtype=float)
+        return pd.Series(2.0 * stats.norm.sf(z), index=self.params.index)
+
+    @property
+    def alpha_se(self) -> pd.DataFrame:
+        """Standard errors of :attr:`alpha` (the ``L._ce`` rows of
+        :attr:`coefs`; Stata ``e(V_alpha)``)."""
+        out = pd.DataFrame(np.nan, index=self.alpha.index, columns=self.alpha.columns)
+        for eq in self.alpha.index:
+            for ce in self.alpha.columns:
+                out.loc[eq, ce] = float(self.coefs[eq].loc[f"L.{ce}", "se"])
+        return out
+
+    @property
+    def beta_vcov(self) -> pd.DataFrame:
+        """Covariance of the cointegrating vectors, laid out as Stata's
+        ``e(V_beta)``: entries ``'_ce<j>:<row>'``, relation by relation.
+        Rows fixed by the normalisation and a deterministic term that is
+        not separately estimated have zero variance (``beta_se`` shows
+        them as NaN)."""
+        rows = list(self.beta.index)
+        ces = list(self.beta.columns)
+        r, n_rows = len(ces), len(rows)
+        labels = [f"{ce}:{row}" for ce in ces for row in rows]
+        V = np.zeros((r * n_rows, r * n_rows))
+        cov = self._beta_cov
+        if cov is not None:
+            n_free = cov.shape[0] // r
+            # free row i (0-based among the free ones) sits at rank + i
+            pos = [j * n_rows + (r + i) for i in range(n_free) for j in range(r)]
+            V[np.ix_(pos, pos)] = cov
+        return pd.DataFrame(V, index=labels, columns=labels)
+
+    def normality_test(self, center: bool = False) -> pd.DataFrame:
+        """Jarque-Bera, skewness and kurtosis tests of the residuals by
+        equation and for the system (Stata ``vecnorm``), on the residuals
+        orthogonalised by the Cholesky factor of ``u'u / T``; the layout of
+        :meth:`VARResult.normality_test`.
+
+        With an unrestricted constant (``trend='c'``, ``'rt'``, ``'ct'``)
+        the residuals have mean zero. With ``'rc'`` or ``'n'`` they need
+        not; Stata uses them uncentred (the default here), and
+        ``center=True`` removes their means first, as R's
+        ``vars::normality.test`` does after ``vec2var``."""
+        from .var_diagnostics import normality_table
+
+        return normality_table(
+            self.residuals.to_numpy(dtype=float),
+            [f"D_{v}" for v in self.var_names],
+            center=center,
+        )
 
     # ------------------------------------------------------------- tables
     def equation_table(self) -> pd.DataFrame:
@@ -367,7 +459,18 @@ class VECResult(ResultProtocolMixin):
         equations re-estimated, at the fitted cointegrating relation, with
         the residuals lagged ``s`` periods added (zeros where the lag does
         not exist); ``d`` counts the coefficients of one augmented
-        equation. Chi-squared with ``K^2`` degrees of freedom."""
+        equation. Chi-squared with ``K^2`` degrees of freedom.
+
+        Notes
+        -----
+        With no lagged differences (``lags=0``, Stata ``vec, lags(1)``)
+        Stata's ``veclmar`` does not test the fitted model: its auxiliary
+        regression is ``var D.(y), exog(L._ce*)`` with an empty lag list,
+        so ``var`` falls back to its default ``lags(1 2)`` and the test is
+        run on a model with two lagged differences that was never
+        estimated, taking those lags from rows before the estimation
+        sample. This method tests the fitted model and so differs from
+        ``veclmar`` in that case only; with ``lags >= 1`` the two agree."""
         resid = self.residuals.to_numpy()
         T, k = resid.shape
         det0 = float(np.linalg.det(resid.T @ resid / T))
@@ -678,4 +781,5 @@ def vec(
         B=B,
         omega=omega,
         bread=bread,
+        beta_cov=cov_beta,
     )

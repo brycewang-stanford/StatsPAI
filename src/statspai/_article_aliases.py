@@ -20,7 +20,7 @@ underlying module — not this file.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 import pandas as pd
 
@@ -934,7 +934,8 @@ def evalue_rr(
     rr
         Point-estimate risk ratio.
     rr_lower, rr_upper
-        Optional confidence-interval bounds on the risk ratio scale.
+        Optional confidence-interval bounds on the risk ratio scale. One
+        bound is enough when it is the one nearer 1.
     rare_outcome
         Passed through to :func:`evalue` as ``rare=``. It has no effect on
         a risk ratio (the flag matters only for odds and hazard ratios).
@@ -957,31 +958,55 @@ def evalue_rr(
     >>> round(res['evalue_ci'], 2)  # E-value for the CI bound nearest the null
     2.37
 
-    Note that ``rr_lower`` and ``rr_upper`` must be passed together (both
-    or neither); supplying only one raises ``ValueError``.
+    The E-value of the interval depends only on the bound nearer 1, so
+    that bound alone is enough: ``rr_lower`` when ``rr > 1``, ``rr_upper``
+    when ``rr < 1``. Passing only the other one raises
+    ``MethodIncompatibility``; the result then has no ``'ci'`` entry.
+
+    >>> round(sp.evalue_rr(10.73, rr_lower=8.02)['evalue_ci'], 2)
+    15.52
     """
     from .diagnostics import evalue as _evalue
 
     ci: Optional[Tuple[float, float]] = None
+    one_bound = (rr_lower is None) != (rr_upper is None)
     if rr_lower is not None and rr_upper is not None:
         ci = (float(rr_lower), float(rr_upper))
-    elif rr_lower is not None or rr_upper is not None:
-        raise MethodIncompatibility(
-            "evalue_rr: provide BOTH rr_lower and rr_upper, or neither.",
-            recovery_hint="Pass both confidence bounds or omit both.",
-            diagnostics={
-                "function": "evalue_rr",
-                "rr_lower": rr_lower,
-                "rr_upper": rr_upper,
-            },
+    elif one_bound:
+        # The CI E-value reads only the bound nearer the null (1): the lower
+        # one for rr > 1, the upper one for rr < 1. That bound alone is
+        # enough; the other side is filled with rr itself, which the
+        # E-value never reads, and is not reported.
+        est = float(rr)
+        given = "rr_lower" if rr_lower is not None else "rr_upper"
+        needed = "rr_lower" if est > 1.0 else "rr_upper" if est < 1.0 else given
+        if given != needed:
+            raise MethodIncompatibility(
+                f"evalue_rr: with rr={est:g} the E-value of the interval "
+                f"uses {needed}, the bound nearer 1; only {given} was given.",
+                recovery_hint=f"Pass {needed}= (or both bounds).",
+                diagnostics={
+                    "function": "evalue_rr",
+                    "rr": est,
+                    "rr_lower": rr_lower,
+                    "rr_upper": rr_upper,
+                },
+            )
+        ci = (
+            (float(rr_lower), est)
+            if rr_lower is not None
+            else (est, float(cast(float, rr_upper)))
         )
 
-    return _evalue(
+    res = _evalue(
         estimate=float(rr),
         ci=ci,
         measure="RR",
         rare=rare_outcome,
     )
+    if one_bound:
+        res.pop("ci", None)
+    return res
 
 
 @_expands_categorical("covariates", "X")

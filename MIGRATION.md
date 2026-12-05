@@ -5,6 +5,78 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.47.0 → next: ⚠️ second batch of textbook fixes (2026-12)
+
+These calls give different numbers, each now equal to Stata 18 or R on
+the book's example. Where an option brings the old number back, it is in
+the last column; "none" means the old number was not a maximum or not
+the stated statistic.
+
+| Call | Before | Now | Old number |
+| --- | --- | --- | --- |
+| `sp.regress` with several continuous columns jointly collinear | a non-least-squares fit (B-spline example: ±3.6e14, no warning) | dependent columns dropped in formula order, Stata's rank and R² | none |
+| `sp.margins` with `I(c == 3)` / `C(np.round(x))` terms | `c` read as a factor, its row missing from the default table | `c` continuous (Stata `margins, dydx()`) | none |
+| `predict(newdata)` after `poly` / `ns` / `bs` / `center` ... once the fit's frame is gone | silently wrong | `MethodIncompatibility` | keep the fit data alive |
+| `sp.margins` SEs after ordered, multinomial, tobit, intreg, heckman, ivprobit fits with large regressors | delta-method step in the regressor's units | step scaled by the regressor's largest absolute value | none |
+| `sp.comparisons` / `avg_comparisons` / `slopes` with one treatment arm in `newdata` | a 0/1 variable moved by +1 | moved from 0 to 1 | none |
+| `sp.margins` after `sp.intreg` | rows open at both ends in the average | left out | none |
+| `sp.clogit` with several positives in a group | wrong likelihood; `data_info["n_obs"]` counted all rows | exact conditional likelihood; rows used | none |
+| `OrderedResult.brant_test()` | not Brant's test; numbers after `sp.oprobit` | spost13 `brant`; `{}` after `sp.oprobit` | none |
+| `sp.mprobit`, independent errors, five or more alternatives | Halton simulation | Gauss-Hermite quadrature | none |
+| `converged` of `sp.logit` / `probit` / `cloglog` under separation | `True` | `False`, verdict in `model_info["separation"]` | estimates unchanged |
+| `converged` of `sp.zip_model` / `zinb` / `hurdle` | judged at the starting fit | judged at the reported optimum | estimates unchanged |
+| `sp.sureg(...).breusch_pagan` | SUR residuals | residuals behind the weighting matrix (`sureg, corr`) | none |
+| `SURResult.summary()` p-values | t(n) | normal; t(df_r) with `small=True` | `.pvalues` was already normal |
+| `sp.iv` with `C(t) - 1` | one level dropped | all levels | none |
+| `sp.iv` first-stage F of an exact fit | about 1e33 | `inf`, with a warning | none |
+| `sp.rlasso`, lassopack iteration | no zero tolerance | `tolzero` 1e-4 on standardised coefficients | `control={"tolzero": None}` |
+| `sp.rlasso_iv` with no instrument selected | a number; `n_selected_Z` counted controls | NaN with a warning; instruments only (controls in `n_selected_X_first_stage`) | none |
+| `sp.xtabond(method="system", time_dummies=True)` | first level-period dummy dropped (`xtdpdsys`) | kept (`xtabond2`) | `time_dummy_rule="xtdpd"` |
+| `sp.mixed` fits that stopped short | e.g. `asian` ll −241.017975 | −241.016537 (Stata) | none |
+| three-level `sp.mixed` | no Newton finish | Newton finish, variance-component SEs | none |
+| `MixedResult.to_econometric_results()` | t(n − p) inference | z | none |
+| `sp.svyglm` binomial / Poisson with large weights | could diverge to 1e10 | converges, or `ConvergenceFailure` | none |
+| `sp.garch` OIM SEs on small-scale data | wrong, changed with the units of `y` | `arch, vce(oim)` | none |
+| `sp.garch` at the stationarity boundary | penalty wall, SEs of 1e-12 | constrained maximum with a `RuntimeWarning` | none |
+| `sp.garch` on CSCO-like series | a local maximum | Stata's maximum | none |
+| `sp.arima` mixed ARMA with p, q ≥ 1, p + q ≥ 3 | could miss the ARMA(p−1, q−1) maximum | starts from it too | none |
+| `sp.arima` with a regressor whose RMS is outside [0.1, 10] | stopped short | regressor rescaled for the search | `method="innovations_mle"` path unchanged |
+| `sp.var(exog=)`, `sp.varsoc(exog=)` with a missing exog value in the first rows | one usable row dropped | kept (Stata `e(N)`) | drop those rows yourself |
+| `sp.synth(v_method="regression")`, rank-deficient predictors | least squares | Stata's sweep rule | none |
+| `fect(cv=True, seed=s)` without `random_state` | random folds on every run | folds seeded by `seed` | none |
+| `sp.match(method="nnmatch", exact=..., vce="robust")` where Stata refuses | an SE | `DataInsufficient` listing the rows | `vce="iid"`, or drop the rows in `.unmatched` |
+| `sp.shrinkage(method="lasso")` CV table | search tolerance 1e-4 | `cv_tol=1e-6` | `cv_tol=1e-4` restores the tolerance |
+| `sp.pca` eigenvalues beyond the rank | rounding noise of about 1e-16 | exactly 0 | none |
+| `sp.lpoly` / `sp.kdensity`, `kernel="uniform"` | weight at distance exactly h | weight 0 (`\|u\| < 1`, Stata) | none |
+| `sp.sar` / `sp.sem` / `sp.sdm`, asymmetric `W`, n ≤ 5000 | real parts of the eigenvalues | complex eigenvalues | none |
+| `sp.sar` / `sp.sem` / `sp.sdm`, n > 5000 | stochastic log-determinant; `eim` SEs without cross terms | exact sparse LU, full information matrix | none |
+| `sp.getis_ord_g` variance, z, p | from the permutations (seed-dependent, NaN with `permutations=0`) | analytic (spdep) | `extras["VG_sim"]`, `["z_sim"]`, `["p_z_sim"]` |
+
+**Shapes and types.** Group keys keep their type: the column keys of
+`sp.sumstats(output="numeric")`, the index of `sp.ttest(...).groups` and
+the `by=` keys of `sp.sdtest` / `sp.prtest` are `0` / `1`, not `"0"` /
+`"1"`. Code that read `res.groups.loc["1"]` should read
+`res.groups.loc[1]`. One-way `sp.tab(output="dataframe")` returns Percent
+and Cum. as numbers and drops the Total row unless `margins=True`.
+`sp.zip_model`, `sp.zinb` and `sp.hurdle` return `TwoPartCountResults`.
+`sp.clogit`'s `nobs` is now set. `sp.icc` on a three-level fit defaults
+to the outer level.
+
+**Errors.** `sp.mlogit`, `sp.ologit` and `sp.oprobit` fit a two-category
+outcome and raise `DataInsufficient` ("at least two") only on one
+category; code that matched "J >= 3" should match the new text.
+`sp.varsoc(maxlag=)` that is not a positive integer raises
+`MethodIncompatibility` (was `DataInsufficient`). `sp.pwcorr` with an
+unknown `output=` raises. Reading an uncalled result method as data
+(`df["e"] = fit.residuals`) raises `TypeError`; call it.
+
+**Unchanged on purpose.** `sp.match(ratio_order="unit")`,
+`sp.power_two_proportions(rounding="total")`, `sp.swilk(ties="order")`,
+`sp.qte(trim_method="clip")`, `sp.gee(ssc="r")`,
+`sp.callaway_santanna(weights_period="constant")`, `sp.factor(n_starts=1)`
+and the `method="be"` `nobs` of `sp.panel` (groups) keep their defaults;
+each has a new option for the Stata or R convention.
+
 ## 1.47.0 → next: ⚠️ `sp.panel_fgls` names, random-effects quadrature, `sp.sar_gmm`, `ph_test`
 
 Four estimators were checked against Stata on the examples of
@@ -92,7 +164,8 @@ estimate changes for a formula without a bar.
 | `sp.iv` (every `method=`), `sp.ivreg`, `sp.iv_compare` with `y ~ (d ~ z) + x \| g` | fitted without `g`, no warning | `MethodIncompatibility`; use `sp.iv(..., absorb=["g"])` or `sp.feols("y ~ x \| g \| d ~ z")` |
 | `sp.poisson("y ~ x \| g")` | fitted without `g` | raises; use `sp.fepois` / `sp.ppmlhdfe` |
 | `sp.mlogit`, `sp.ologit`, `sp.oprobit`, `sp.clogit` with `\| g` | fitted without `g` | raises |
-| `sp.zip_model`, `sp.zinb`, `sp.hurdle` with `y ~ x \| z` | fitted without `z`, also when `z` was meant as the inflation regressors | raises; pass `inflate=[...]` |
+| `sp.zip_model`, `sp.zinb` with `y ~ x \| z` | fitted without `z`, also when `z` was meant as the inflation regressors | raises; pass `inflate=[...]` |
+| `sp.hurdle` with `y ~ x \| z` | fitted without `z` | `z` are the regressors of the zero hurdle (R `pscl::hurdle`); same as `zero=[...]` |
 | `sp.regress`, `sp.logit`, `sp.glm` and other formula estimators, when the columns next to `\|` are integers or booleans | one term `d \| g`, their bitwise OR | raises |
 
 A column that is a logical OR on purpose is written `I(a | b)`. R's two-part

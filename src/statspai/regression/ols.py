@@ -3,7 +3,7 @@ OLS regression implementation with comprehensive features
 """
 
 import warnings
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, cast
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -500,6 +500,43 @@ def _detect_low_order_linear_dependence(
                     )
 
 
+def _detect_multiway_dependence(
+    X: np.ndarray,
+    var_names: Optional[List[str]],
+    order: Optional[Sequence[int]] = None,
+) -> None:
+    """Raise when a column depends on several earlier ones.
+
+    Run, like :func:`_detect_low_order_linear_dependence`, only after the
+    cross-product fit has failed its condition check, so ordinary designs
+    pay nothing. The scan is :func:`statspai.core._collinear.independent_columns`
+    (unit-length columns in ``order``, a column goes when less than 1e-9 of
+    its length is left after projecting on the columns kept before it), the
+    rule every likelihood estimator uses. It catches what the structural
+    sweep in :func:`_collinear_omissions` leaves alone: a B-spline basis that
+    sums to the intercept, products of polynomial terms with dummies. NIST's
+    full-rank Filippelli design keeps a residual share above 1e-8 in every
+    column and passes. The diagnostics carry every dependent column, so the
+    caller omits them in one step.
+    """
+    from ..core._collinear import independent_columns
+
+    k = X.shape[1]
+    if k < 2:
+        return
+    names = list(var_names) if var_names is not None else [f"x{i}" for i in range(k)]
+    _, dropped = independent_columns(X, names, order)
+    if not dropped:
+        return
+    raise NumericalInstability(
+        "The design matrix is rank-deficient: "
+        + "; ".join(f"'{o['variable']}' ({o['reason']})" for o in dropped)
+        + ". Their coefficients are not identified.",
+        recovery_hint="Drop the listed regressors, or pass collinear='omit'.",
+        diagnostics={"collinear_columns": dropped},
+    )
+
+
 def _numba_kernels() -> tuple[
     _OlsKernel,
     _SandwichKernel,
@@ -624,6 +661,7 @@ class OLSEstimator(BaseEstimator):
         # Stata ``regress, vce(robust)`` is HC1; ``True`` means the same.
         robust_key = "hc1" if robust is True else str(robust).lower()
         ewc_df: Optional[int] = None
+        hac_bw: Optional[float] = None
         if robust_key == "robust":
             robust_key = "hc1"
         elif robust_key in ("false", "none", "ols", "oim", "iid", "classical"):
@@ -633,6 +671,11 @@ class OLSEstimator(BaseEstimator):
             var_names = list(var_names)
             if len(var_names) != k:
                 var_names = None
+        # columns in the order the formula writes them, for the scan that
+        # names a dependent column (the later member of the set goes)
+        scan_order = kwargs.pop("scan_order", None)
+        if scan_order is not None and sorted(scan_order) != list(range(k)):
+            scan_order = None
 
         # ---- Analytic weights (Stata ``aweight``) ---------------------------
         # When weights are supplied we fit WLS by running the unweighted kernel
@@ -693,6 +736,11 @@ class OLSEstimator(BaseEstimator):
                 if var_names is not None:
                     other_names = [var_names[j] for j in other]
                 _detect_low_order_linear_dependence(X_centered, other_names)
+                other_order = None
+                if scan_order is not None:
+                    pos_of = {j: p for p, j in enumerate(other)}
+                    other_order = [pos_of[j] for j in scan_order if j in pos_of]
+                _detect_multiway_dependence(X_centered, other_names, other_order)
                 try:
                     slopes, _, residuals, slope_xtx_inv = _qr_fit_with_bread(
                         X_centered, y_centered
@@ -749,6 +797,7 @@ class OLSEstimator(BaseEstimator):
                 ) = _crossprod_fit_if_well_conditioned(X, y)
             except np.linalg.LinAlgError:
                 _detect_low_order_linear_dependence(X, var_names)
+                _detect_multiway_dependence(X, var_names, scan_order)
                 try:
                     params, fitted_values, residuals, XtX_inv = _qr_fit_with_bread(X, y)
                 except np.linalg.LinAlgError:
@@ -780,6 +829,10 @@ class OLSEstimator(BaseEstimator):
                 )
             meat = _fast_cluster_meat(X, residuals, cluster_arr)
             correction = (n_clusters / (n_clusters - 1)) * ((n - 1) / (n - k))
+            if kwargs.get("cluster_small") is False:
+                # CR0: no small-sample factor (R vcovCL(type='HC0',
+                # cadjust=FALSE), plm::vcovHC)
+                correction = 1.0
             var_cov = correction * XtX_inv @ meat @ XtX_inv
         elif robust_key == "nonrobust":
             sigma2 = np.sum(residuals**2) / (n - k)
@@ -796,7 +849,22 @@ class OLSEstimator(BaseEstimator):
                     recovery_hint="Lower hac_lags.",
                 )
             panel = kwargs.get("hac_panel", None)
-            if panel is not None:
+            kernel_opts = kwargs.get("hac_kernel_opts", None)
+            if kernel_opts is not None:
+                # kernel / bandwidth / prewhitening choices: the long-run
+                # variance of the scores from sp.lrvar (R sandwich kernHAC)
+                from ._hac import kernel_hac_meat
+
+                meat, hac_bw = kernel_hac_meat(
+                    X,
+                    residuals,
+                    kernel=kernel_opts["kernel"],
+                    bandwidth=kernel_opts["bandwidth"],
+                    integer_lag=kernel_opts["integer_lag"],
+                    prewhite=kernel_opts["prewhite"],
+                    const_col=_detect_constant_column(X),
+                )
+            elif panel is not None:
                 if lags is None:
                     n_t = len(np.unique(panel[1]))
                     lags = int(np.floor(4 * (n_t / 100) ** (2 / 9)))
@@ -931,6 +999,7 @@ class OLSEstimator(BaseEstimator):
             "rss": rss,
             "tss": tss,
             "ewc_df": ewc_df,
+            "hac_bandwidth": hac_bw,
         }
 
     def _robust_cov_matrix(
@@ -1239,10 +1308,12 @@ class OLSRegression(BaseModel):
         if pinv_mode:
             collinear = "omit"
         omitted: List[Dict[str, str]] = []
+        order = _written_column_order(self.formula, self._design_info, self.X.shape[1])
+        # written position of each column, kept in step with the omissions
+        written_rank = {
+            name: pos for pos, name in enumerate(names_written[i] for i in order)
+        }
         if collinear == "omit":
-            order = _written_column_order(
-                self.formula, self._design_info, self.X.shape[1]
-            )
             drops = [
                 (order[j], r)
                 for j, r in _collinear_omissions(
@@ -1331,6 +1402,10 @@ class OLSRegression(BaseModel):
 
         # Estimate model
         while True:
+            scan_order = sorted(
+                range(len(self.var_names)),
+                key=lambda j: written_rank.get(cast(List[str], self.var_names)[j], j),
+            )
             try:
                 results = self.estimator.estimate(
                     self.y,
@@ -1338,13 +1413,27 @@ class OLSRegression(BaseModel):
                     robust=robust,
                     cluster=cluster_var,
                     var_names=self.var_names,
+                    scan_order=scan_order,
                     **kwargs,
                 )
                 break
             except NumericalInstability as exc:
                 # A continuous exact dependence (``x3 = x1 + x2``) only shows
                 # once the cross-product fit fails; omit its later member.
-                dep = (getattr(exc, "diagnostics", None) or {}).get("linear_dependence")
+                diag = getattr(exc, "diagnostics", None) or {}
+                multi = diag.get("collinear_columns")
+                if (
+                    collinear == "omit"
+                    and multi
+                    and all(o["variable"] in self.var_names for o in multi)
+                ):
+                    gone = {o["variable"] for o in multi}
+                    omitted.extend(multi)
+                    keep = [j for j, v in enumerate(self.var_names) if v not in gone]
+                    self.X = self.X[:, keep]
+                    self.var_names = [self.var_names[j] for j in keep]
+                    continue
+                dep = diag.get("linear_dependence")
                 if (
                     collinear != "omit"
                     or not dep
@@ -1558,6 +1647,8 @@ class OLSRegression(BaseModel):
             # clusters and 1,200 observations understated a p-value by 17
             # orders of magnitude.
             data_info["df_inference"] = int(n_clusters_obs) - 1
+        if results.get("hac_bandwidth") is not None:
+            model_info["hac_bandwidth"] = float(results["hac_bandwidth"])
         if results.get("ewc_df"):
             # the EWC t ratio is t(nu) and the rescaled Wald is F(m, nu-m+1)
             data_info["df_inference"] = int(results["ewc_df"])
@@ -1878,6 +1969,28 @@ def _sample_codes(base: Any, data: pd.DataFrame, column: str) -> np.ndarray:
     return codes
 
 
+def _record_kernel_hac(result: EconometricResults, opts: Dict[str, Any]) -> None:
+    """Write the kernel, bandwidth and prewhitening of a kernel-HAC fit."""
+    mi = result.model_info
+    bw = mi.get("hac_bandwidth")
+    mi["hac_kernel"] = opts["kernel"]
+    mi["hac_bandwidth_rule"] = opts["rule"]
+    mi["hac_prewhite"] = int(opts["prewhite"])
+    # Bartlett and Parzen weights vanish from lag S on; QS never does
+    mi["hac_lags"] = (
+        int(np.ceil(bw) - 1)
+        if bw is not None and opts["kernel"] in ("bartlett", "parzen")
+        else None
+    )
+    name = {"bartlett": "Bartlett", "parzen": "Parzen", "qs": "quadratic spectral"}
+    label = f"HAC ({name[opts['kernel']]} kernel, bandwidth {bw:.4g}"
+    if opts["rule"] != "fixed":
+        label += f" by {opts['rule']}"
+    if opts["prewhite"]:
+        label += f", VAR({int(opts['prewhite'])}) prewhitening"
+    mi["vcov_type"] = label + ")"
+
+
 def _refuse_weights(weights: Any, what: str) -> None:
     """``weights=`` with a variance that would ignore them is an error."""
     if weights is not None:
@@ -2125,7 +2238,7 @@ def regress(
     conley_lon: Optional[str] = None,
     conley_cutoff: Optional[float] = None,
     collinear: str = "omit",
-    hac_lags: Optional[int] = None,
+    hac_lags: Optional[Union[int, str]] = None,
     hac_small: bool = False,
     hac_panel: Optional[Sequence[str]] = None,
     ewc_df: Optional[int] = None,
@@ -2134,6 +2247,9 @@ def regress(
     design: Optional[Any] = None,
     missing: MissingPolicy = "drop",
     coef_only: bool = False,
+    hac_kernel: str = "bartlett",
+    hac_bandwidth: Optional[Union[float, str]] = None,
+    hac_prewhite: int = 0,
     **kwargs: Any,
 ) -> EconometricResults:
     """
@@ -2159,7 +2275,13 @@ def regress(
         factor), so ``robust='newey', hac_lags=2`` reproduces
         ``newey y x, lag(2)``.
     cluster : str or list of two str, optional
-        Variable name for clustering. A list of two names gives two-way
+        Variable name for clustering (CR1: the ``G/(G - 1) * (N - 1)/(N - K)``
+        factor of Stata ``vce(cluster)``). ``vce='cr0'`` (or
+        ``vcov={'CR0': 'g'}``) drops that factor: R
+        ``sandwich::vcovCL(type='HC0', cadjust=FALSE)`` and
+        ``plm::vcovHC``; ``sp.feols(..., vcov={'CRV1': 'g'},
+        ssc={'k_adj': False, 'G_adj': False})`` is the same estimator in
+        the fixest vocabulary. A list of two names gives two-way
         clustering by inclusion-exclusion, with the whole meat scaled by
         ``G_min/(G_min - 1) * (N - 1)/(N - K)``. Stata 18's
         ``regress, vce(cluster a b)`` and R ``sandwich::vcovCL`` scale each
@@ -2200,13 +2322,18 @@ def regress(
         or a cluster dict such as ``{"CRV1": "firm"}`` (``CRV2`` /
         ``CRV3`` select the matching small-sample correction). Mutually
         exclusive with ``robust`` / ``cluster`` / ``vce``.
-    hac_lags : int, optional
+    hac_lags : int or 'nw1994', optional
         With ``robust='hac'``: the number of autocovariances in the
         Newey-West (Bartlett kernel) estimator, Stata's ``newey, lag(#)``
-        and R's ``sandwich::NeweyWest(lag = #)``. Default: the Newey-West
-        (1994) rule ``floor(4 * (T / 100) ** (2 / 9))``. The rows must be in
-        time order. Stock and Watson's truncation parameter
-        ``m = 0.75 * T ** (1 / 3)`` corresponds to ``hac_lags = m - 1``.
+        and R's ``sandwich::NeweyWest(lag = #)``. Default: the fixed rule
+        ``floor(4 * (T / 100) ** (2 / 9))``. ``'nw1994'`` chooses the lag
+        from the data, ``floor`` of the Newey and West (1994) plug-in
+        bandwidth (intercept score left out), which is R
+        ``NeweyWest(lag = NULL)``; R's ``NeweyWest`` prewhitens by
+        default, so add ``hac_prewhite=1`` to reproduce its default call.
+        The rows must be in time order. Stock and Watson's truncation
+        parameter ``m = 0.75 * T ** (1 / 3)`` corresponds to
+        ``hac_lags = m - 1``.
     hac_small : bool, default False
         With ``robust='hac'``: multiply the covariance by ``N / (N - K)``,
         as Stata's ``newey`` and ``sandwich::NeweyWest(adjust = TRUE)`` do.
@@ -2307,12 +2434,41 @@ def regress(
         ``cluster=``, ``vce=``, ``vcov=``, Conley / HAC / EWC options,
         ``dfadjust=``, ``design=``). A rank-deficient design still has
         its collinear columns omitted or refused per ``collinear=``.
+    hac_kernel : {'bartlett', 'parzen', 'qs'}, default 'bartlett'
+        With ``robust='hac'``: the kernel that weights the autocovariances
+        of the scores ``x_t u_t``. ``'bartlett'`` is Newey-West, ``'qs'``
+        the quadratic spectral kernel (R ``sandwich::vcovHAC`` /
+        ``kernHAC`` default). With ``'parzen'`` or ``'qs'`` and no
+        ``hac_bandwidth=`` the bandwidth is ``'andrews'``.
+    hac_bandwidth : float or {'andrews', 'nw1994'}, optional
+        With ``robust='hac'``: the scale ``S`` of the kernel (lag ``j`` gets
+        weight ``k(j / S)``; Bartlett with ``hac_lags=L`` is ``S = L + 1``),
+        or a rule that chooses it from the data: ``'andrews'`` is the
+        Andrews (1991) AR(1) plug-in (R ``bwAndrews``), ``'nw1994'`` the
+        Newey and West (1994) plug-in (R ``bwNeweyWest``); both leave the
+        intercept's score out, as R ``sandwich`` does. The long-run
+        variance is :func:`statspai.lrvar` on the scores. With
+        ``hac_small=True`` (``N / (N - K)``), ``hac_kernel='qs',
+        hac_bandwidth='andrews'`` is R ``vcovHAC(m)`` and
+        ``kernHAC(m, prewhite=FALSE)``. Cannot be combined with
+        ``hac_lags=`` or ``hac_panel=``.
+    hac_prewhite : int, default 0
+        With ``robust='hac'``: the order of a VAR (no intercept) fitted to
+        the scores before the kernel is applied, the estimate being
+        recoloured afterwards (Andrews and Monahan 1992). ``1`` is R
+        ``sandwich``'s ``prewhite=TRUE``, the default of ``kernHAC`` and
+        ``NeweyWest``; the automatic bandwidths are then computed on the
+        prewhitened scores.
 
     Returns
     -------
     EconometricResults
         Fitted model results. With ``robust='hac'``,
-        ``model_info['hac_lags']`` is the lag length used; with
+        ``model_info['hac_lags']`` is the lag length used (``None`` for a
+        kernel that is not truncated, such as ``'qs'``), and with a
+        kernel, bandwidth or prewhitening choice ``model_info`` also
+        holds ``hac_kernel``, ``hac_bandwidth`` (the scale ``S`` used),
+        ``hac_bandwidth_rule`` and ``hac_prewhite``; with
         ``robust='ewc'``, ``model_info['ewc_df']`` the number of cosines.
 
     References
@@ -2333,6 +2489,20 @@ def regress(
     >>> "education" in results.params.index
     True
     """
+    # the kernel-HAC options, only when they ask for something
+    _hac_extra = {
+        k: v
+        for k, v in {
+            "hac_kernel": hac_kernel,
+            "hac_bandwidth": hac_bandwidth,
+            "hac_prewhite": hac_prewhite,
+        }.items()
+        if not (
+            v is None
+            or (k == "hac_kernel" and str(v).strip().lower() == "bartlett")
+            or (k == "hac_prewhite" and not isinstance(v, bool) and v == 0)
+        )
+    }
     if coef_only:
         _refuse_coef_only_variance_options(
             robust=robust,
@@ -2349,6 +2519,7 @@ def regress(
             dfadjust=dfadjust,
             design=design,
             weights_as=weights_as,
+            **_hac_extra,
         )
     elif collinear == "pinv":
         _refuse_coef_only_variance_options(
@@ -2367,9 +2538,12 @@ def regress(
             dfadjust=dfadjust,
             design=design,
             weights_as=weights_as,
+            **_hac_extra,
         )
     if design is not None:
         _args = dict(locals())
+        # a helper local, not an argument: the replicate refits replay _args
+        _args.pop("_hac_extra", None)
         from ..survey._regression_design import (
             refuse_design_options,
             regress_with_design,
@@ -2389,6 +2563,7 @@ def regress(
             ewc_df=ewc_df,
             dfadjust=dfadjust,
             conley_cutoff=conley_cutoff,
+            **_hac_extra,
             **{k: v for k, v in kwargs.items()},
         )
         if getattr(design, "is_replicate_design", False):
@@ -2427,6 +2602,7 @@ def regress(
                 dfadjust=dfadjust,
                 missing=missing,
                 coef_only=coef_only,
+                **_hac_extra,
                 **kwargs,
             ),
         )
@@ -2480,6 +2656,7 @@ def regress(
                 "hac",
                 "ewc",
                 "cluster",
+                "cr0",
                 "cr2",
                 "cr3",
                 "jackknife",
@@ -2491,6 +2668,14 @@ def regress(
         cluster = _se.cluster
         # regress, vce(robust) is HC1; a cluster request is carried by cluster=.
         robust = {"robust": "hc1", "cluster": "nonrobust"}.get(_se.kind, _se.kind)
+        if _se.kind == "cr0" and isinstance(cluster, (list, tuple)):
+            raise MethodIncompatibility(
+                "regress: vce='cr0' is one-way; two-way clustering scales "
+                "the meat by G_min/(G_min - 1) * (N - 1)/(N - K).",
+                recovery_hint="Cluster on one column with vce='cr0', or use "
+                "sp.twoway_cluster for the per-component factors.",
+                diagnostics={"cluster": list(cluster)},
+            )
 
     # --- Input validation (Stata-quality error messages) ---
     if not isinstance(data, pd.DataFrame):
@@ -2894,15 +3079,42 @@ def regress(
     model = OLSRegression(formula=formula, data=data, collinear=collinear)
     robust_kw = vce_kw if vce_kw is not None else robust
     is_hac = str(robust_kw).lower() == "hac" and cluster is None
-    if (hac_lags is not None or hac_small or hac_panel is not None) and not is_hac:
+    if (
+        hac_lags is not None or hac_small or hac_panel is not None or _hac_extra
+    ) and not is_hac:
         raise MethodIncompatibility(
-            "regress: hac_lags=, hac_small= and hac_panel= only apply to "
-            "robust='hac'; "
+            "regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, "
+            "hac_bandwidth= and hac_prewhite= only apply to robust='hac'; "
             f"this call asks for {robust_kw!r}"
             + (f" clustered on {cluster!r}." if cluster is not None else "."),
             recovery_hint="Add robust='hac', or drop these options.",
         )
-    if hac_lags is not None:
+    hac_opts = None
+    if is_hac:
+        from ._hac import resolve_hac_options
+
+        hac_opts = resolve_hac_options(
+            hac_kernel=hac_kernel,
+            hac_bandwidth=hac_bandwidth,
+            hac_prewhite=hac_prewhite,
+            hac_lags=hac_lags,
+        )
+        if hac_opts is not None and hac_panel is not None:
+            raise MethodIncompatibility(
+                "regress: hac_panel= takes the Newey-West (Bartlett) kernel "
+                "with an integer number of lags; hac_kernel=, "
+                "hac_bandwidth=, hac_prewhite= and hac_lags='nw1994' read "
+                "the rows as one time series.",
+                recovery_hint="Drop hac_panel=, or the kernel options.",
+            )
+        if hac_opts is not None:
+            kwargs["hac_kernel_opts"] = hac_opts
+    if isinstance(robust_kw, str) and robust_kw.strip().lower() == "cr0":
+        # CR0: the one-way cluster sandwich without a small-sample factor
+        robust_kw = "nonrobust"
+        kwargs["cluster_small"] = False
+    # hac_lags='nw1994' was checked above: the lag comes from the data
+    if hac_lags is not None and not isinstance(hac_lags, str):
         if isinstance(hac_lags, bool) or int(hac_lags) != hac_lags or hac_lags < 0:
             raise MethodIncompatibility(
                 f"regress: hac_lags must be a non-negative integer, got "
@@ -2939,6 +3151,12 @@ def regress(
     if coef_only:
         kwargs["coef_only"] = True
     _result = model.fit(robust=robust_kw, cluster=cluster, **kwargs)
+    if kwargs.get("cluster_small") is False:
+        _result.model_info["vcov_type"] = (
+            f"CR0 cluster-robust, no small-sample factor, cluster ({cluster}), "
+            f"G={_result.model_info.get('n_clusters')}"
+        )
+        _result.model_info["cluster_small_sample"] = False
     if is_ewc:
         _result.model_info["ewc_df"] = int(_result.data_info["df_inference"])
     if is_hac:
@@ -2947,11 +3165,14 @@ def regress(
             names = [hac_panel] if isinstance(hac_panel, str) else list(hac_panel)
             n_used = int(model._hac_n_periods)
             _result.model_info["hac_panel"] = names
-        _result.model_info["hac_lags"] = (
-            int(hac_lags)
-            if hac_lags is not None
-            else int(np.floor(4 * (n_used / 100) ** (2 / 9)))
-        )
+        if hac_opts is None:
+            _result.model_info["hac_lags"] = (
+                int(hac_lags)
+                if hac_lags is not None
+                else int(np.floor(4 * (n_used / 100) ** (2 / 9)))
+            )
+        else:
+            _record_kernel_hac(_result, hac_opts)
         _result.model_info["hac_small"] = bool(hac_small)
     from ..core._design_guardrails import check_design
 
@@ -2987,6 +3208,7 @@ def regress(
                         "hac_lags": hac_lags,
                         "hac_small": hac_small or None,
                         "hac_panel": hac_panel,
+                        **_hac_extra,
                         "ewc_df": ewc_df,
                         "dfadjust": dfadjust or None,
                         "conley_lat": conley_lat,

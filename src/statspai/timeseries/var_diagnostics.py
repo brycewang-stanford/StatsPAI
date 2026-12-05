@@ -93,6 +93,10 @@ def varsoc(
         Deterministic terms: constant, constant and trend, or none.
     alpha : float, default 0.05
         Level of the sequential likelihood-ratio test.
+    exog : sequence of str, optional
+        Exogenous variables that enter every model contemporaneously
+        (Stata ``varsoc, exog()``). A row in which only an exogenous
+        variable is missing still supplies lags.
 
     Returns
     -------
@@ -109,6 +113,17 @@ def varsoc(
     2 m) / T`` with ``m`` the total number of coefficients, as in Stata's
     ``varsoc`` and Lütkepohl's text; R's ``vars::VARselect`` reports
     ``log|Sigma| + 2 m / T``, which ranks the orders the same way.
+
+    Without deterministic terms (``trend='n'`` and no ``exog``) the lag-0
+    model has no coefficients at all: its row is the Gaussian likelihood of
+    the raw series around zero with covariance ``Y'Y / T``, and the ``LR``
+    of lag 1 tests all first-lag coefficients against that zero-mean white
+    noise. Both are well defined and are kept. Stata's ``varsoc,
+    noconstant`` cannot fit an empty model, so its table starts at lag 1
+    and has no LR test there; rows 1 .. ``maxlag`` agree with it, but a
+    criterion minimised at lag 0 here selects 0 where Stata cannot. If the
+    series have non-zero means, lag 0 is not a sensible candidate and the
+    large ``LR`` at lag 1 mostly reflects the missing constant.
 
     SBIC and HQIC are consistent for the true order; AIC and FPE
     overestimate it with positive probability in large samples but can
@@ -154,13 +169,24 @@ def varsoc(
             "among the endogenous variables.",
             recovery_hint="Check the names passed to exog=.",
         )
+    from ._var_exog import estimation_sample
     from .ardl import _check_alpha
-    from .var import _consecutive_rows, _require_independent_series
+    from .var import _require_independent_series
 
     _check_alpha(alpha, "sp.varsoc")
-    complete = _consecutive_rows(data[variables + exog_names], "sp.varsoc")
-    values = complete[variables].to_numpy(dtype=float)
-    extra = complete[exog_names].to_numpy(dtype=float)[maxlag:]
+    if isinstance(maxlag, bool) or int(maxlag) != maxlag or maxlag < 1:
+        raise MethodIncompatibility(
+            f"sp.varsoc: maxlag must be a positive integer, got {maxlag!r}.",
+            recovery_hint="Use maxlag=4.",
+        )
+    maxlag = int(maxlag)
+    values, extra = estimation_sample(data, variables, exog_names, maxlag, "sp.varsoc")
+    if values.shape[0] <= maxlag:
+        raise DataInsufficient(
+            f"sp.varsoc: {values.shape[0]} observations cannot support "
+            f"maxlag={maxlag}.",
+            recovery_hint="Lower maxlag.",
+        )
     _require_independent_series(values, variables, "sp.varsoc", constant=trend != "n")
     n, k = values.shape
     T = n - maxlag
@@ -353,6 +379,7 @@ def forecast(
     *,
     sigma_df: Any = None,
     param_uncertainty: bool = False,
+    exog: Any = None,
 ) -> pd.DataFrame:
     """Dynamic forecasts ``steps`` periods past the estimation sample.
 
@@ -376,8 +403,26 @@ def forecast(
         Add the asymptotic variance of the estimated coefficients,
         ``Omega(h) / T`` (Luetkepohl 2005, section 3.5), as Stata's
         ``fcast compute`` does. At ``h = 1`` it multiplies the variance by
-        ``1 + m / T``. Available without a time trend.
+        ``1 + m / T``. Available without a time trend and without
+        exogenous variables (Stata's ``fcast compute`` gives no standard
+        errors at all for a VAR with exogenous variables).
+    exog : DataFrame or array-like, optional
+        Future values of the exogenous variables of the model, ``steps``
+        rows by one column per variable (a DataFrame with the names given
+        to ``sp.var(exog=)``, or an array in that order). Required when
+        the model has exogenous variables and refused when it has none.
+        They are taken as known, so the standard errors are those of the
+        endogenous dynamics alone, as in ``vars::predict(dumvar=)``; the
+        point forecasts are those of Stata's ``fcast compute`` with the
+        values in the rows after the sample.
 
+    Returns
+    -------
+    pandas.DataFrame
+        See Notes.
+
+    Notes
+    -----
     Returns a DataFrame indexed by horizon ``1 .. steps`` with, for each
     variable, the columns ``<name>``, ``<name>_se``, ``<name>_lower`` and
     ``<name>_upper``.
@@ -387,13 +432,10 @@ def forecast(
         raise MethodIncompatibility(
             "forecast: steps must be at least 1.", recovery_hint="Use steps=1."
         )
-    if getattr(result, "_exog", None):
-        raise MethodIncompatibility(
-            "forecast: the VAR has exogenous variables "
-            f"({', '.join(result._exog)}); their future values are not known.",
-            recovery_hint="Refit without exog=, or forecast from the "
-            "coefficients with your own path for the exogenous variables.",
-        )
+    from ._var_exog import future_exog
+
+    exog_names = list(getattr(result, "_exog", None) or [])
+    x_future = future_exog(exog_names, exog, int(steps))
     names = list(result.var_names)
     k, p = len(names), result.lags
     B = result._B
@@ -417,11 +459,11 @@ def forecast(
     A = [B[lag * k : (lag + 1) * k, :].T for lag in range(p)]
     omega_terms = None
     if param_uncertainty:
-        if trend == "ct":
+        if trend == "ct" or exog_names:
             raise MethodIncompatibility(
                 "forecast: param_uncertainty=True is not available for a VAR "
-                "with a time trend.",
-                recovery_hint="Use trend='c', or param_uncertainty=False.",
+                "with a time trend or exogenous variables.",
+                recovery_hint="Use param_uncertainty=False (the default).",
             )
         omega_terms = _coefficient_uncertainty_setup(result, A, k, p, trend)
     phi = [np.eye(k)]
@@ -434,6 +476,7 @@ def forecast(
             x = np.append(x, 1.0)
         if trend == "ct":
             x = np.append(x, float(T + h))
+        x = np.concatenate([x, x_future[h - 1]])
         point = x @ B
         mse = mse + phi[h - 1] @ sigma @ phi[h - 1].T
         nxt = np.zeros((k, k))
@@ -505,7 +548,7 @@ def _omega(
     return out
 
 
-def normality_test(result: Any) -> pd.DataFrame:
+def normality_test(result: Any, center: bool = True) -> pd.DataFrame:
     """Jarque-Bera, skewness and kurtosis tests of the VAR residuals.
 
     The residuals are orthogonalised with the Cholesky factor of their
@@ -525,12 +568,30 @@ def normality_test(result: Any) -> pd.DataFrame:
     kurtosis coefficient; missing for Jarque-Bera and the system rows),
     ``chi2``, ``df`` and ``p``. This is Stata's ``varnorm`` and the
     multivariate rows of R's ``vars::normality.test``.
+
+    ``center=True`` (the default) removes the residual means first, as
+    ``vars::normality.test`` does; ``center=False`` uses the raw residuals
+    and their uncentred covariance ``u'u / T``, as Stata's ``varnorm`` and
+    ``vecnorm`` do. With a constant in every equation the residuals have
+    mean zero and the two agree; without one (``trend='n'``) they differ,
+    and ``center=False`` reproduces Stata.
     """
     _require_fit(result)
-    names = list(result.var_names)
-    u = np.asarray(result.residuals, dtype=float)
+    return normality_table(
+        np.asarray(result.residuals, dtype=float),
+        list(result.var_names),
+        center=center,
+    )
+
+
+def normality_table(
+    u: np.ndarray, names: List[str], center: bool = True
+) -> pd.DataFrame:
+    """The table of :func:`normality_test` for residuals ``u`` (``T x K``)
+    labelled ``names``; shared with ``VECResult.normality_test``."""
     T, k = u.shape
-    u = u - u.mean(axis=0)
+    if center:
+        u = u - u.mean(axis=0)
     chol = np.linalg.cholesky(u.T @ u / T)
     w = np.linalg.solve(chol, u.T).T
     b1 = (w**3).mean(axis=0)

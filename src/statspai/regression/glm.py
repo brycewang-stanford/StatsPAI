@@ -745,7 +745,13 @@ _CBIND_LHS = re.compile(r"^\s*cbind\(\s*([^,()]+?)\s*,\s*([^()]+?)\s*\)\s*~")
 
 
 def _grouped_binomial(
-    match: Any, formula: str, data: pd.DataFrame, family: str, weights: Any
+    match: Any,
+    formula: str,
+    data: pd.DataFrame,
+    family: str,
+    weights: Any,
+    robust: Any = "nonrobust",
+    cluster: Any = None,
 ) -> tuple:
     """``cbind(successes, failures) ~ x`` as a share weighted by trials.
 
@@ -753,6 +759,12 @@ def _grouped_binomial(
     likelihood of ``successes`` out of ``successes + failures`` trials is
     the Bernoulli likelihood of the share with the number of trials as a
     frequency weight, which is how the fit is carried out.
+
+    User ``weights`` are frequency weights on the groups (Stata ``glm s x
+    [fw=w], family(binomial n)``: each row stands for ``w`` identical
+    groups), so the fit weight is ``w * trials``. Only the model-based
+    variance is offered with them: a robust or clustered variance of
+    replicated groups is not the sandwich of the weighted rows.
     """
     if "binomial" not in str(family).lower():
         raise MethodIncompatibility(
@@ -760,13 +772,32 @@ def _grouped_binomial(
             recovery_hint="Pass family='binomial'.",
             diagnostics={"family": family},
         )
+    user_w: Optional[np.ndarray] = None
     if weights is not None:
-        raise MethodIncompatibility(
-            "With a cbind(successes, failures) outcome the number of trials "
-            "is the weight; weights= cannot be combined with it.",
-            recovery_hint="Drop weights=, or fit the share with your own weights.",
-            diagnostics={"weights": weights},
-        )
+        if str(robust).lower() not in ("nonrobust", "oim") or cluster is not None:
+            raise MethodIncompatibility(
+                "With a cbind(successes, failures) outcome, weights= is read "
+                "as frequency weights on the groups and only the model-based "
+                "variance is available.",
+                recovery_hint=(
+                    "Drop robust= / cluster=, or expand the rows by the "
+                    "weights and fit without weights=."
+                ),
+                diagnostics={"weights": weights, "robust": str(robust)},
+            )
+        if not isinstance(weights, str) or weights not in data.columns:
+            raise MethodIncompatibility(
+                f"weights={weights!r} is not a column of the data.",
+                recovery_hint="Pass the name of the weight column.",
+                diagnostics={"weights": repr(weights)},
+            )
+        user_w = np.asarray(data[weights], dtype=float)
+        if np.any(user_w[np.isfinite(user_w)] < 0):
+            raise MethodIncompatibility(
+                "Frequency weights must be non-negative.",
+                recovery_hint="Check the weight column.",
+                diagnostics={"weights": weights},
+            )
     try:
         successes = np.asarray(data.eval(match.group(1)), dtype=float)
         failures = np.asarray(data.eval(match.group(2)), dtype=float)
@@ -786,6 +817,19 @@ def _grouped_binomial(
             diagnostics={"formula": formula},
         ) from exc
     trials = successes + failures
+    if user_w is not None:
+        both = np.isfinite(trials) & np.isfinite(user_w)
+        if both.any() and np.array_equal(user_w[both], trials[both]):
+            raise MethodIncompatibility(
+                "With a cbind(successes, failures) outcome the number of "
+                "trials is the weight already; weights= equal to the trials "
+                "would count every trial twice.",
+                recovery_hint=(
+                    "Drop weights=. weights= here are frequency weights on "
+                    "the groups (Stata [fw=w], family(binomial n))."
+                ),
+                diagnostics={"weights": weights},
+            )
     bad = (successes < 0) | (failures < 0)
     if np.any(bad[np.isfinite(trials)]):
         raise MethodIncompatibility(
@@ -796,8 +840,15 @@ def _grouped_binomial(
     with np.errstate(divide="ignore", invalid="ignore"):
         share = np.where(trials > 0, successes / trials, np.nan)
     label = f"cbind({match.group(1)}, {match.group(2)})"
-    frame = data.assign(**{label: share, "_trials": trials})
-    frame = frame.loc[trials > 0]
+    fit_w = trials if user_w is None else trials * user_w
+    frame = data.assign(**{label: share, "_trials": fit_w})
+    if user_w is not None:
+        frame["_group_fw"] = user_w
+    keep = trials > 0
+    if user_w is not None:
+        # a group with weight 0 stands for no group (Stata drops it)
+        keep = keep & (user_w != 0)
+    frame = frame.loc[keep]
     rhs = formula.split("~", 1)[1]
     return f'Q("{label}") ~{rhs}', frame, "_trials"
 
@@ -2207,6 +2258,9 @@ def glm(
         ``family="binomial"`` the outcome may be grouped counts written
         the R way, ``"cbind(successes, failures) ~ x"``: the share of
         successes is fitted with the number of trials as weight.
+        ``weights=`` there are frequency weights on the groups (Stata
+        ``glm s x [fw=w], family(binomial n)``), multiplied into the
+        trials; only the model-based variance is offered with them.
         Coefficients, standard errors and deviance are those of the
         binomial model; the reported log-likelihood is that of the
         ungrouped 0 / 1 data and omits the binomial coefficients, a
@@ -2426,7 +2480,7 @@ def glm(
     grouped = _CBIND_LHS.match(formula) if isinstance(formula, str) else None
     if grouped is not None and data is not None:
         formula, data, weights = _grouped_binomial(
-            grouped, formula, data, family, weights
+            grouped, formula, data, family, weights, robust, cluster
         )
 
     quasi = str(family).lower().replace("-", "").replace("_", "")
@@ -2438,7 +2492,7 @@ def glm(
             scale = "x2"
 
     model = GLMRegression(formula=formula, data=data, family=family, link=link)
-    return model.fit(
+    fitted = model.fit(
         _fweight_ok=grouped is None,
         robust=robust,
         cluster=cluster,
@@ -2452,3 +2506,21 @@ def glm(
         information=information,
         scale=scale,
     )
+    if grouped is not None and data is not None and "_group_fw" in data.columns:
+        _frequency_group_count(fitted, data)
+    return fitted
+
+
+def _frequency_group_count(fitted: Any, frame: pd.DataFrame) -> None:
+    """``nobs`` of a grouped binomial fit with frequency weights on the
+    groups: the number of groups they stand for (Stata ``e(N)`` after
+    ``glm s x [fw=w], family(binomial n)``); the row count goes to
+    ``model_info['n_rows']``."""
+    idx = fitted.data_info.get("sample_index")
+    fw = frame["_group_fw"]
+    total = float(fw.loc[idx].sum()) if idx is not None else float(fw.sum())
+    n_rows = fitted.data_info.get("nobs")
+    k = len(fitted.params)
+    fitted.model_info["n_rows"] = n_rows
+    fitted.data_info["nobs"] = int(round(total)) if total == round(total) else total
+    fitted.data_info["df_resid"] = total - k

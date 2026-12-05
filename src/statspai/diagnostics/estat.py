@@ -76,6 +76,7 @@ from scipy import stats as sp_stats
 from ..exceptions import MethodIncompatibility
 from . import _estat_regression as _reg
 from ._estat_did import DID_AGGREGATIONS, estat_did_aggregate
+from .gqtest import _gq_from_estat
 
 # ======================================================================
 #  Line characters for pretty-printing
@@ -114,6 +115,8 @@ def estat(
     test : str
         Name of the diagnostic test.  One of ``'hettest'``, ``'white'``,
         ``'imtest'`` (White's test with the skewness and kurtosis parts),
+        ``'gqtest'`` (Goldfeld-Quandt, ordered by the regressor named in
+        ``variables``; :func:`statspai.gqtest` has the other options),
         ``'reset'``, ``'ovtest'``, ``'bgodfrey'``, ``'durbinalt'`` (Durbin's
         alternative test), ``'archlm'`` (Engle's LM test for ARCH effects),
         ``'dwatson'``, ``'vif'``, ``'beta'`` (standardized coefficients, Stata
@@ -266,6 +269,7 @@ def estat(
             alpha=alpha,
         ),
         "imtest": lambda: _reg.imtest(result, alpha=alpha),
+        "gqtest": lambda: _gq_from_estat(result, variables, alpha),
         "reset": lambda: _reg.reset(result, powers=powers, rhs=rhs, alpha=alpha),
         "bgodfrey": lambda: _reg.bgodfrey(
             result,
@@ -956,6 +960,8 @@ def _estat_did_test(result: Any, which: str, *, alpha: float = 0.05) -> Dict[str
         "statistic": float(stored["F"]),
         "statistic_label": f"F({int(stored['df'])}, {int(stored['df_denom'])})",
         "df": (int(stored["df"]), int(stored["df_denom"])),
+        "df1": int(stored["df"]),
+        "df2": int(stored["df_denom"]),
         "pvalue": pvalue,
         "interpretation": (
             f"REJECT H0 at {alpha:.0%}."
@@ -1016,6 +1022,8 @@ def _estat_overid(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
         "statistic": float(sargan),
         "statistic_label": label,
         "df": int(sargan_df) if sargan_df is not None else None,
+        "df1": int(sargan_df) if sargan_df is not None else None,
+        "df2": None,
         "pvalue": float(sargan_pval) if sargan_pval is not None else None,
         "interpretation": interp,
     }
@@ -1153,6 +1161,7 @@ def _estat_firststage(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
             out["pvalue"] = float(stage["f_pvalue"])
         if same and isinstance(stage.get("f_df"), tuple):
             out["df1"], out["df2"] = (int(v) for v in stage["f_df"])
+            out["df"] = (out["df1"], out["df2"])
             out["statistic_label"] = f"F({out['df1']}, {out['df2']})"
         if stage.get("partial_r_squared") is not None:
             out["partial_r2"] = float(stage["partial_r_squared"])

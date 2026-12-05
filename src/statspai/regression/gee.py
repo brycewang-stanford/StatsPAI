@@ -161,6 +161,7 @@ def gee(
     maxiter: int = 100,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    ssc: str = "r",
 ) -> EconometricResults:
     """
     Generalized estimating equations for clustered and longitudinal data.
@@ -202,7 +203,8 @@ def gee(
         treated as consecutive positions.
     vce : {"robust", "model"}, default "robust"
         ``"robust"`` is the Liang-Zeger sandwich (R ``gee``'s "Robust
-        S.E.", Stata ``vce(robust)``); ``"model"`` the naive covariance
+        S.E."; Stata ``xtgee, vce(robust)`` with ``ssc="stata"``);
+        ``"model"`` the naive covariance
         that takes the working correlation at its word. Both are returned
         in ``model_info`` whichever is chosen.
     dof_correction : bool, default True
@@ -224,6 +226,13 @@ def gee(
         Convergence tolerance on the largest relative coefficient change.
     alpha : float, default 0.05
         Significance level of the confidence intervals.
+    ssc : {"r", "stata"}, default "r"
+        Small-sample factor of the robust covariance. ``"r"`` applies
+        none, as R ``gee::gee`` and ``geepack::geeglm``. ``"stata"``
+        multiplies it by ``G / (G - 1)`` with ``G`` the number of
+        clusters, as Stata ``xtgee, vce(robust)``. The coefficients, the
+        model-based covariance and the QIC / CIC (geepack's, from the
+        unscaled sandwich) do not depend on it.
 
     Returns
     -------
@@ -245,9 +254,12 @@ def gee(
     product of Pearson residuals over within-cluster pairs, all pairs for
     exchangeable and adjacent pairs for AR(1)).
 
-    The sandwich has no small-sample factor, as in R ``gee``. Stata
-    ``xtgee, vce(robust)`` multiplies the same matrix by ``G / (G - 1)``,
-    so its robust standard errors are larger by ``sqrt(G / (G - 1))``.
+    By default the sandwich has no small-sample factor, as in R ``gee``.
+    Stata ``xtgee, vce(robust)`` multiplies the same matrix by
+    ``G / (G - 1)``, so its robust standard errors are larger by
+    ``sqrt(G / (G - 1))``; ``ssc="stata"`` applies that factor. To match
+    ``xtgee`` in full also pass ``dof_correction=False`` (and ``scale=1``
+    for the binomial and Poisson model-based standard errors).
     With few clusters (under roughly 40) either version is biased
     downward; treat the standard errors as a lower bound there.
 
@@ -305,6 +317,16 @@ def gee(
             f"gee: corstr={corstr!r} is not one of 'independence', "
             "'exchangeable', 'ar1', 'ar-m', 'unstructured'.",
             diagnostics={"corstr": corstr},
+        )
+    ssc_key = str(ssc).lower()
+    if ssc_key not in ("r", "stata"):
+        raise MethodIncompatibility(
+            f"gee: ssc={ssc!r} is not 'r' or 'stata'.",
+            recovery_hint=(
+                "ssc='r' reproduces R gee / geepack (no factor); ssc='stata' "
+                "reproduces xtgee, vce(robust) (G/(G-1))."
+            ),
+            diagnostics={"ssc": ssc},
         )
     vce_key = str(vce).lower()
     if vce_key in ("naive", "conventional", "nonrobust"):
@@ -477,7 +499,8 @@ def gee(
                 f"gee: scale must be a positive number, got {scale!r}.",
             )
     cov_model = (phi if scale is None else float(scale)) * bread_inv
-    cov_robust = bread_inv @ meat @ bread_inv
+    cov_sandwich = bread_inv @ meat @ bread_inv
+    cov_robust = cov_sandwich * (G / (G - 1.0) if ssc_key == "stata" else 1.0)
     cov = cov_robust if vce_key == "robust" else cov_model
     se = np.sqrt(np.diag(cov))
 
@@ -520,6 +543,7 @@ def gee(
         "converged": True,
         "n_iter": int(iterations),
         "dof_correction": bool(dof_correction),
+        "ssc": ssc_key,
         "formula": formula,
         "alpha": alpha,
         "omitted": omitted,
@@ -553,7 +577,7 @@ def gee(
         w_glm = 1.0 / (v_glm * lnk.deriv(mu_glm) ** 2)
         phi_glm = float(np.sum((y - mu_glm) ** 2 / v_glm) / n)
         omega = (X.T * w_glm) @ X / phi_glm
-        cic = float(np.trace(omega @ cov_robust))
+        cic = float(np.trace(omega @ cov_sandwich))
         diagnostics["QIC"] = -2.0 * quasi + 2.0 * cic
         diagnostics["QICu"] = -2.0 * quasi + 2.0 * p
         diagnostics["Quasi-likelihood"] = quasi

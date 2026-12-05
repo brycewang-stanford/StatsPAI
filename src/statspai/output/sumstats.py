@@ -65,7 +65,11 @@ def sumstats(
         ``pctile, nq()`` values). Skewness and kurtosis are the moment
         ratios ``m3 / m2**1.5`` and ``m4 / m2**2`` with divisor ``N`` (a
         normal distribution has kurtosis 3), as Stata's ``summarize,
-        detail``. An unknown name raises.
+        detail``. An unknown name raises. The columns are headed ``N``,
+        ``Mean``, ``Std. Dev.`` (``'sd'``), ``Min``, ``Max``, ``Sum``,
+        ``Range``, ``Variance``, ``Std. Err.`` (``'semean'``), ``CV``,
+        ``Skewness``, ``Kurtosis``, ``IQR``, ``Median`` (``'median'`` and
+        ``'p50'``) and ``P<number>`` for the other percentiles.
     output : str, default 'text'
         'text', 'latex', 'html', 'markdown', 'dataframe', 'numeric', or a
         file path (.xlsx / .docx / .tex / .html / .md / .txt / .csv).
@@ -86,11 +90,13 @@ def sumstats(
         ``{0: 'Control', 1: 'Treated'}``. Without them the value labels
         stored for ``by`` are used (see ``use_labels``). When there are
         none, the groups are headed by their values (``0`` / ``1``), as
-        Stata's ``tabstat, by()`` prints them. Only a 0/1 column whose
-        name says it is a treatment (``treat``, ``treated``, ``treatment``,
-        ``trt``, ``d``, or a name starting with ``treat``) is headed
-        ``Control`` / ``Treated``; earlier releases headed every 0/1 ``by``
-        that way.
+        Stata's ``tabstat, by()`` prints them; with ``output='numeric'``
+        the column key is the group value itself in its own type (``1.0``
+        for a float column, ``1`` for an integer one), not its string.
+        Only a 0/1 column whose name says it is a treatment (``treat``,
+        ``treated``, ``treatment``, ``trt``, ``d``, or a name starting with
+        ``treat``) is headed ``Control`` / ``Treated``; earlier releases headed
+        every 0/1 ``by`` that way.
     percentile_method : {'linear', 'stata'}, default 'linear'
         How a percentile between two order statistics is defined.
         ``'linear'`` interpolates (numpy / pandas default, R's type 7).
@@ -266,7 +272,13 @@ def sumstats(
                 }
         panels = {}
         for g in groups:
-            label = by_labels.get(g, _value_head(g)) if by_labels else _value_head(g)
+            if by_labels and g in by_labels:
+                label = by_labels[g]
+            elif numeric:
+                # the group value itself, so .loc[(1.0, "Mean")] works
+                label = g.item() if isinstance(g, np.generic) else g
+            else:
+                label = _value_head(g)
             subset = data[data[by] == g]
             panels[label] = _compute_stats(
                 subset, vars, stats, stat_funcs, fmt, labels, numeric=numeric,

@@ -169,6 +169,97 @@ def _lrtest_regression(restricted: Any, full: Any) -> LRTestResult:
     )
 
 
+def _same_terms(a: Any, b: Any) -> bool:
+    """Do two fits have the same fixed effects (``Intercept`` == ``_cons``)?"""
+
+    def norm(names: Any) -> set:
+        return {"_cons" if str(n) in ("Intercept", "const") else str(n) for n in names}
+
+    return norm(a.params.index) == norm(b.params.index)
+
+
+def _lrtest_linear_vs_mixed(
+    restricted: Any, full: Any, boundary: "bool | None"
+) -> LRTestResult:
+    """LR test of a linear regression against an ``sp.mixed`` fit.
+
+    The null is that every random-effect variance is zero, so the
+    restricted model is the linear regression with the same fixed effects
+    on the same rows.  ``sp.mixed`` has already computed this statistic on
+    its own basis -- ML against the OLS likelihood, REML against the OLS
+    restricted likelihood -- exactly as Stata ``mixed`` reports "LR test vs.
+    linear model"; it is used once the regression is checked to be that
+    restricted model.
+    """
+    from ..exceptions import MethodIncompatibility
+
+    lr = getattr(full, "_lr_test", None)
+    kind = (getattr(restricted, "model_info", None) or {}).get("model_type")
+    if kind != "OLS":
+        raise MethodIncompatibility(
+            "lrtest: a mixed model can be tested here only against the linear "
+            f"regression with the same fixed effects (sp.regress); got {kind!r}.",
+            recovery_hint="Pass sp.regress(<same formula>) as the restricted "
+            "model, or compare two sp.mixed / sp.meglm fits.",
+        )
+    if getattr(full, "_vce", "oim") != "oim" or lr is None:
+        raise MethodIncompatibility(
+            "lrtest: the mixed fit was estimated with vce='robust' / 'cluster' "
+            "(a pseudolikelihood) or stores no LR test vs. the linear model.",
+            recovery_hint="Refit the mixed model with vce='oim'.",
+        )
+    if not _same_terms(restricted, full):
+        raise MethodIncompatibility(
+            "lrtest: the regression and the mixed model have different fixed "
+            f"effects ({list(restricted.params.index)} and "
+            f"{list(full.params.index)}); the regression is not the mixed "
+            "model with its random effects removed.",
+            recovery_hint="Use the same regressors in both models.",
+        )
+    n_r, n_f = _n_obs(restricted), _n_obs(full)
+    if n_r is not None and n_f is not None and n_r != n_f:
+        raise MethodIncompatibility(
+            f"lrtest: the models were fitted on different samples ({n_r} and "
+            f"{n_f} observations), so the statistic is not a likelihood ratio.",
+            recovery_hint="Fit both on the same rows.",
+        )
+    chi2 = float(lr["chi2"])
+    ll_f = float(full.log_likelihood)
+    ll_r = ll_f - 0.5 * chi2
+    if lr.get("basis") == "ml":
+        ll_reg = _stored_loglik(restricted)
+        if ll_reg is not None and abs(ll_reg - ll_r) > 1e-6 * max(1.0, abs(ll_reg)):
+            raise MethodIncompatibility(
+                "lrtest: the regression's log-likelihood "
+                f"({ll_reg:.6f}) is not that of OLS on the mixed model's rows "
+                f"({ll_r:.6f}); the two fits do not share their sample or "
+                "weights.",
+                recovery_hint="Fit both on the same rows, without weights.",
+            )
+    k_cov = int(round(float(lr["df"])))
+    if boundary is None:
+        boundary = True
+    if boundary:
+        # chibar2(01) for one variance parameter; chi2(k) for more, which
+        # Stata calls conservative -- the statistic sp.mixed reports.
+        df = float(k_cov)
+        p = float(lr["p"])
+    else:
+        # Stata ``lrtest mixed ols, force``: chi2 with the difference in
+        # e(k), which counts the residual variance of the mixed model but
+        # not that of the regression.
+        df = float(k_cov + 1)
+        p = float(stats.chi2.sf(chi2, df)) if chi2 > 0 else 1.0
+    return LRTestResult(
+        chi2=chi2,
+        df=df,
+        p_value=p,
+        boundary_corrected=bool(boundary),
+        restricted_logL=ll_r,
+        full_logL=ll_f,
+    )
+
+
 def lrtest(
     restricted: Any,
     full: Any,
@@ -188,7 +279,11 @@ def lrtest(
         ``sp.glm``, ...) are accepted; for the second group the statistic
         is ``2 (logL_full - logL_restricted)``, chi-squared with as many
         degrees of freedom as the full model has extra coefficients, and
-        both fits must use the same observations.
+        both fits must use the same observations.  An ``sp.regress`` fit
+        against an ``sp.mixed`` fit with the same fixed effects tests all
+        random-effect variances at once: the statistic is the "LR test vs.
+        linear model" of Stata ``mixed`` (ML or REML basis, whichever the
+        mixed fit used), chibar2(01) for one variance parameter.
     boundary
         Whether to apply the χ̄² boundary correction.  When ``None``
         (default) we infer it from whether the restriction touches a
@@ -234,8 +329,31 @@ def lrtest(
     >>> bool(0.0 <= res.p_value <= 1.0)
     True
     """
-    if not (hasattr(restricted, "log_likelihood") and hasattr(full, "log_likelihood")):
+    mixed_r = hasattr(restricted, "log_likelihood")
+    mixed_f = hasattr(full, "log_likelihood")
+    if mixed_f and not mixed_r:
+        return _lrtest_linear_vs_mixed(restricted, full, boundary)
+    if mixed_r and not mixed_f:
+        from ..exceptions import MethodIncompatibility
+
+        raise MethodIncompatibility(
+            "lrtest: the mixed model must be the full model; pass the "
+            "regression first and the mixed fit second.",
+            recovery_hint="sp.lrtest(sp.regress(...), sp.mixed(..., method='ml'))",
+        )
+    if not (mixed_r and mixed_f):
         return _lrtest_regression(restricted, full)
+    for fit in (restricted, full):
+        if getattr(fit, "_vce", "oim") != "oim":
+            from ..exceptions import MethodIncompatibility
+
+            raise MethodIncompatibility(
+                "lrtest: a fit with vce='robust' / 'cluster' maximises a "
+                "pseudolikelihood; the LR statistic is not chi-squared "
+                "(Stata's lrtest refuses such fits too).",
+                recovery_hint="Refit both models with vce='oim', or use a Wald "
+                "test (sp.test) on the robust fit.",
+            )
 
     # --- 1. Family / response consistency -----------------------------
     fam_r = getattr(restricted, "family", None)

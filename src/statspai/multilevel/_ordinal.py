@@ -779,6 +779,24 @@ def meologit(
                 vc[f"cov({random_names[j]},{random_names[i]})"] = float(G_hat[i, j])
                 vc[f"corr({random_names[j]},{random_names[i]})"] = float(corr)
 
+    # Standard errors of the variance components: the delta method on the
+    # covariance-parameter block of the inverse observed information, as
+    # for sp.meglm (Stata meologit reports them through _diparm).
+    vc_se: Dict[str, float] = {}
+    if cov_full is not None and np.all(np.isfinite(cov_full)):
+        from ._core import variance_component_se
+
+        start = p_fixed + n_thr
+        vc_se_arr = variance_component_se(
+            theta_hat[start:],
+            cov_full[start:, start:],
+            q_random,
+            cov_type,
+            lambda tail: [],
+        )
+        if vc_se_arr is not None:
+            vc_se = dict(zip(vc, (float(v) for v in vc_se_arr)))
+
     threshold_names = [f"cut{k + 1}|{levels[k]}/{levels[k + 1]}" for k in range(K - 1)]
     method = "laplace" if nAGQ == 1 else f"AGHQ(nAGQ={nAGQ})"
 
@@ -815,6 +833,7 @@ def meologit(
         _cov_type=cov_type,
         _alpha=alpha,
         _n_cov_params=n_cov_pars,
+        variance_components_se=vc_se,
         _offset_name=offset,
         thresholds=pd.Series(kappa_hat, index=threshold_names),
         thresholds_se=pd.Series(threshold_se, index=threshold_names),

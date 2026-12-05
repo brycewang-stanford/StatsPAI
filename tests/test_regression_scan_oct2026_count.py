@@ -685,7 +685,7 @@ class TestMultinomialLogit:
         named = df.assign(cs=df.c.map({0: "a", 1: "b", 2: "c"}))
         res = sp.mlogit("cs ~ x1 + x2", named)
         assert list(res.params.index[:1]) == ["[b]_cons"]
-        with pytest.raises(ValueError, match="J >= 3"):
+        with pytest.raises(ValueError, match="at least two"):
             sp.mlogit("c ~ x1", df.assign(c=1))
         with pytest.warns(UserWarning, match="k omitted because of collinearity"):
             dropped = sp.mlogit("c ~ x1 + k", df.assign(k=2.0))
@@ -724,8 +724,8 @@ class TestOrderedModels:
     @pytest.mark.parametrize("fn", [sp.ologit, sp.oprobit])
     def test_validation_collinearity_and_dropped_rows(self, fn):
         df = _choice_data()
-        with pytest.raises(ValueError, match="J >= 3"):
-            fn("b ~ x1", df.assign(b=(df.o > 0).astype(int)))
+        with pytest.raises(ValueError, match="at least two"):
+            fn("b ~ x1", df.assign(b=1))
         with pytest.warns(UserWarning, match="k omitted because of collinearity"):
             res = fn("o ~ x1 + k", df.assign(k=2.0))
         assert list(res.params.index) == ["x1", "/cut1", "/cut2"]
@@ -770,9 +770,8 @@ class TestConditionalLogit:
         df = self._data()
         with pytest.raises(ValueError, match="'group' must be specified"):
             sp.clogit("ch ~ x1 + x2", df)
-        two = df.assign(ch=np.where(np.arange(len(df)) % 4 < 2, 1, 0))
-        with pytest.raises(ValueError, match="exactly one chosen"):
-            sp.clogit("ch ~ x1 + x2", two, group="grp")
+        # Groups with several positives use the exact conditional
+        # likelihood now (as Stata's clogit); see test_book_dec05_ldv.py.
 
 
 # --------------------------------------------------------------------- #

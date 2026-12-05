@@ -422,6 +422,10 @@ def fisher_exact(
     and, for the difference in means, the confidence interval for a
     constant effect obtained by inverting the test.
 
+    This is randomization inference on an outcome. For Fisher's exact test
+    of independence in a contingency table (R ``fisher.test``, Stata
+    ``tabulate, exact``) use :func:`statspai.fisher_test`.
+
     Parameters
     ----------
     data : pd.DataFrame

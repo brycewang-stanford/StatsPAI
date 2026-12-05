@@ -115,6 +115,7 @@ from .diagnostics import (
     evalue_from_result,
     evalue_rd,
     evidence_factors,
+    gqtest,
     hausman,
     hausman_test,
     het_test,
@@ -304,9 +305,11 @@ from .inference import (
     cor_test,
     cr2_se,
     cr3_jackknife_vcov,
+    cronbach_alpha,
     difference_in_means,
     esize,
     fisher_exact,
+    fisher_test,
     front_door,
     g_computation,
     ibragimov_mueller,
@@ -1124,6 +1127,9 @@ from .registry import (
     support_tier,
 )
 
+# Count Data
+from .regression._dispersion_test import dispersiontest
+
 # Advanced IV
 from .regression.advanced_iv import jive, lasso_iv, liml
 from .regression.boxcox import BoxCoxResult, boxcox
@@ -1168,8 +1174,6 @@ from .regression.tobit import tobit
 # === NEW v0.6 Round 3 ===
 # Truncated Regression
 from .regression.truncreg import truncreg
-
-# Count Data
 from .regression.zeroinflated import hurdle, zinb, zip_model
 from .result_card import ResultCard, result_card
 
@@ -1256,12 +1260,14 @@ from .timeseries import (
     MarkovSwitchingLRTest,
     MarkovSwitchingResult,
     ReconcileResult,
+    RunsTestResult,
     SimpleForecastResult,
     SpectrumResult,
     StateSpaceResult,
     StructuralBreakResult,
     SVARResult,
     TSCVResult,
+    TSSmoothResult,
     TVPVARResult,
     UnitRootResult,
     VARResult,
@@ -1269,6 +1275,10 @@ from .timeseries import (
     ZivotAndrewsResult,
     ardl,
     arima,
+    arma_acf,
+    arma_roots,
+    arma_to_ar,
+    arma_to_ma,
     bagged_forecast,
     bds,
     beveridge_nelson,
@@ -1276,6 +1286,7 @@ from .timeseries import (
     boxcox_lambda,
     bvar,
     chow_test,
+    clark_west,
     classical_decompose,
     corrgram,
     cumulative_periodogram_test,
@@ -1301,6 +1312,7 @@ from .timeseries import (
     nsdiffs,
     periodogram,
     reconcile,
+    runtest,
     seasonal_dummies,
     simple_forecast,
     statespace,
@@ -1310,6 +1322,7 @@ from .timeseries import (
     ts_features,
     tscv,
     tsfilter,
+    tssmooth,
     tvp_var,
     unitroot,
     var,
@@ -1359,6 +1372,7 @@ from .utils import (
     dgp_rdit,
     dgp_synth,
     diff,
+    ecdf,
     egen,
     get_label,
     get_labels,
@@ -1809,6 +1823,7 @@ __all__ = [
     "get_labels",
     "describe",
     "pwcorr",
+    "ecdf",
     "winsor",
     "ipolate",
     "xtset",
@@ -1919,6 +1934,7 @@ __all__ = [
     "confounder_tip",
     "diagnose_result",
     "estat",
+    "gqtest",
     "kitagawa_test",
     "KitagawaResult",
     # Inference
@@ -1943,6 +1959,7 @@ __all__ = [
     "robvar",
     "oneway",
     "loneway",
+    "cronbach_alpha",
     "moulton",
     "ClassicTestResult",
     "sktest",
@@ -1963,6 +1980,7 @@ __all__ = [
     "pate",
     "PATEEstimator",
     "fisher_exact",
+    "fisher_test",
     "FisherResult",
     "RITestResult",
     "jackknife_se",
@@ -2315,6 +2333,7 @@ __all__ = [
     "zip_model",
     "zinb",
     "hurdle",
+    "dispersiontest",
     # Advanced IV
     "liml",
     "jive",
@@ -2374,6 +2393,11 @@ __all__ = [
     "cusum_test",
     "chow_test",
     "dm_test",
+    "clark_west",
+    "runtest",
+    "RunsTestResult",
+    "tssmooth",
+    "TSSmoothResult",
     "bds",
     "rolling",
     # Experimental Design
@@ -2792,6 +2816,10 @@ __all__ = [
     "FCIResult",
     # Time series
     "arima",
+    "arma_acf",
+    "arma_roots",
+    "arma_to_ar",
+    "arma_to_ma",
     "ARIMAResult",
     "bvar",
     "dlm",

@@ -78,7 +78,9 @@ def rolling(
     data : pandas.DataFrame
         Observations in time order.
     window : int
-        Observations in each window; with ``recursive=True``, in the first.
+        Complete observations (rows left after listwise deletion of
+        missing values) in each window; with ``recursive=True``, in the
+        first. Not a span of time: see Notes.
     step : int, default 1
         Observations between the ends of consecutive windows.
     recursive : bool, default False
@@ -103,7 +105,11 @@ def rolling(
     Windows are counted over the rows the regression can use. A row with a
     missing value in any variable is dropped first, so with gaps inside
     the sample a window spans more calendar time than ``window`` rows; the
-    ``start`` and ``end`` columns show what each window covers.
+    ``start`` and ``end`` columns show what each window covers. Stata's
+    ``rolling, window(#)`` counts periods of the ``tsset`` time variable
+    instead, so on data with missing values its windows hold fewer
+    observations than ours and the two paths differ; drop or fill the
+    incomplete rows first to compare them window by window.
 
     A window in which the regressors are collinear -- a dummy that is
     constant there, say -- has no unique fit. Its coefficients are returned

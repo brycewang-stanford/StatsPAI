@@ -457,6 +457,16 @@ def bjs_pretrend_path(
             "pvalue": float(stats.chi2.sf(stat, len(leads))),
             "method": "wald-cluster (BJS pretrends auxiliary regression)",
         }
+        # Stata did_imputation's e(pre_F) / e(pre_p): ``test`` after the
+        # clustered auxiliary regression, F = W / k on (k, G - 1) degrees
+        # of freedom, G counted after reghdfe's singleton drop.
+        if g_eff > 1:
+            k_leads = len(leads)
+            f_stat = stat / k_leads
+            joint["f_statistic"] = float(f_stat)
+            joint["df_num"] = float(k_leads)
+            joint["df_denom"] = float(g_eff - 1)
+            joint["f_pvalue"] = float(stats.f.sf(f_stat, k_leads, g_eff - 1))
     return frame, joint
 
 

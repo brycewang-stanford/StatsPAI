@@ -26,6 +26,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import DataInsufficient, MethodIncompatibility
 
 
 class SURResult(ResultProtocolMixin):
@@ -77,6 +78,9 @@ class SURResult(ResultProtocolMixin):
         method: str,
         breusch_pagan: Optional[Dict[str, Any]],
         var_cov: Optional[np.ndarray] = None,
+        small: bool = False,
+        dfk: bool = False,
+        df_resid: Optional[int] = None,
     ) -> None:
         self.equations = equations  # dict: eq_name -> {params, se, r2, ...}
         self.sigma = sigma  # cross-equation covariance matrix
@@ -87,6 +91,11 @@ class SURResult(ResultProtocolMixin):
         self.method = method
         self.breusch_pagan = breusch_pagan  # test of diagonal Sigma
         self._var_cov = var_cov
+        # small=True: t / F with M*n - sum(k_m) degrees of freedom (Stata
+        # sureg / reg3 ``small``); otherwise z / chi2.
+        self.small = bool(small)
+        self.dfk = bool(dfk)
+        self.df_resid = df_resid
 
     @property
     def vcov(self) -> Optional[pd.DataFrame]:
@@ -122,19 +131,29 @@ class SURResult(ResultProtocolMixin):
 
     @property
     def tvalues(self) -> pd.Series:
-        """z statistics (Stata's ``sureg`` / ``reg3`` report z)."""
+        """z statistics (Stata's ``sureg`` / ``reg3`` report z); t
+        statistics when the fit used ``small=True``."""
         se = self.std_errors
         return self.params / se.where(se > 0)
 
+    def _reference(self) -> Any:
+        """The reference distribution of :attr:`tvalues`: Student t with
+        :attr:`df_resid` degrees of freedom under ``small=True`` (Stata's
+        ``e(df_r)``), the standard normal otherwise."""
+        if self.small and self.df_resid is not None and self.df_resid > 0:
+            return stats.t(self.df_resid)
+        return stats.norm
+
     @property
     def pvalues(self) -> pd.Series:
-        """Two-sided normal p-values of :attr:`tvalues`."""
+        """Two-sided p-values of :attr:`tvalues` (normal, or t with
+        :attr:`df_resid` degrees of freedom under ``small=True``)."""
         z = self.tvalues
-        return pd.Series(2 * stats.norm.sf(np.abs(z.to_numpy())), index=z.index)
+        return pd.Series(2 * self._reference().sf(np.abs(z.to_numpy())), index=z.index)
 
     def _interval(self, sign: float) -> pd.Series:
         level = float(getattr(self, "alpha", 0.05))
-        z = float(stats.norm.ppf(1 - level / 2))
+        z = float(self._reference().ppf(1 - level / 2))
         return self.params + sign * z * self.std_errors
 
     @property
@@ -154,7 +173,13 @@ class SURResult(ResultProtocolMixin):
 
     @property
     def model_info(self) -> Dict[str, Any]:
-        return {"model_type": f"System ({self.method})", "method": self.method}
+        return {
+            "model_type": f"System ({self.method})",
+            "method": self.method,
+            "small": self.small,
+            "dfk": self.dfk,
+            "df_resid": self.df_resid,
+        }
 
     def summary(self) -> str:
         lines = [
@@ -179,13 +204,10 @@ class SURResult(ResultProtocolMixin):
             lines.append("-" * 60)
             params = eq_info["params"]
             se = eq_info["se"]
+            ref = self._reference()
             for var in params.index:
                 t_val = params[var] / se[var] if se[var] > 0 else np.nan
-                p_val = (
-                    2 * stats.t.sf(abs(t_val), self.n_obs)
-                    if np.isfinite(t_val)
-                    else np.nan
-                )
+                p_val = 2 * ref.sf(abs(t_val)) if np.isfinite(t_val) else np.nan
                 lines.append(
                     f"{var:<20s} {params[var]:>10.4f} {se[var]:>10.4f} "
                     f"{t_val:>8.3f} {p_val:>8.4f}"
@@ -196,6 +218,37 @@ class SURResult(ResultProtocolMixin):
         return "\n".join(lines)
 
 
+def _resid_cov(E: np.ndarray, k_list: List[int], dfk: bool) -> np.ndarray:
+    """Cross-equation residual covariance of the ``n x M`` residuals ``E``.
+
+    ``E'E / n`` by default; with ``dfk`` element ``(i, j)`` is divided by
+    ``sqrt((n - k_i)(n - k_j))`` instead (Stata ``sureg`` / ``reg3``
+    ``dfk``, R systemfit's default ``methodResidCov = "geomean"``).
+    """
+    n = E.shape[0]
+    if not dfk:
+        S: np.ndarray = E.T @ E / n
+        return S
+    dof = n - np.asarray(k_list, dtype=float)
+    if np.any(dof <= 0):
+        raise DataInsufficient(
+            f"dfk=True needs more observations ({n}) than regressors in "
+            f"every equation (largest: {max(k_list)}).",
+            recovery_hint="Use dfk=False or a larger sample.",
+        )
+    S_dfk: np.ndarray = (E.T @ E) / np.sqrt(np.outer(dof, dof))
+    return S_dfk
+
+
+def _check_bool(value: Any, name: str) -> bool:
+    if not isinstance(value, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"{name}= must be True or False, got {value!r}.",
+            recovery_hint=f"Pass {name}=True or {name}=False.",
+        )
+    return bool(value)
+
+
 def sureg(
     equations: Dict[str, Tuple[str, List[str]]],
     data: pd.DataFrame,
@@ -203,6 +256,8 @@ def sureg(
     maxiter: int = 100,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    dfk: bool = False,
+    small: bool = False,
 ) -> SURResult:
     """
     Seemingly Unrelated Regression (SUR).
@@ -224,10 +279,31 @@ def sureg(
     maxiter : int, default 100
     tol : float, default 1e-8
     alpha : float, default 0.05
+    dfk : bool, default False
+        Small-sample divisor of the residual covariance: element
+        ``(i, j)`` is ``e_i'e_j / sqrt((n - k_i)(n - k_j))`` instead of
+        ``e_i'e_j / n``. Stata ``sureg ..., dfk``; R systemfit's default
+        (``methodResidCov = "geomean"``). It changes the FGLS weights, so
+        the coefficients move as well as the standard errors.
+    small : bool, default False
+        Report t statistics, p-values and intervals with
+        ``M * n - sum(k_m)`` degrees of freedom (``result.df_resid``),
+        as Stata ``sureg ..., small``. Coefficients and standard errors
+        are unchanged.
 
     Returns
     -------
     SURResult
+
+    Notes
+    -----
+    ``breusch_pagan`` is the Breusch-Pagan LM test of a diagonal residual
+    covariance, ``n * sum_{i<j} r_ij^2``, with ``r_ij`` the correlations of
+    the residual covariance the system was weighted with: the
+    equation-by-equation OLS residuals for ``method='fgls'`` and
+    ``'ols'``, the last iterate for ``'iterative'``. This is Stata's
+    ``sureg, corr`` (``e(chi2_bp)``); ``dfk`` does not change it. Before
+    1.48 the correlations came from the final SUR residuals.
 
     Examples
     --------
@@ -256,6 +332,8 @@ def sureg(
     >>> sorted(result.equations)
     ['demand', 'supply']
     """
+    dfk = _check_bool(dfk, "dfk")
+    small = _check_bool(small, "small")
     eq_names = list(equations.keys())
     M = len(eq_names)
 
@@ -294,7 +372,7 @@ def sureg(
 
     # Estimate cross-equation covariance
     E = np.column_stack(resid_ols)  # n x M
-    Sigma = E.T @ E / n  # M x M
+    Sigma = _resid_cov(E, k_list, dfk)  # M x M
 
     var_cov: Optional[np.ndarray] = None  # equation-by-equation OLS has none
     if method == "ols":
@@ -354,7 +432,7 @@ def sureg(
 
             if method == "iterative":
                 E_new = np.column_stack(resid_new)
-                Sigma_new = E_new.T @ E_new / n
+                Sigma_new = _resid_cov(E_new, k_list, dfk)
                 if np.max(np.abs(Sigma_new - Sigma)) < tol:
                     Sigma = Sigma_new
                     Sigma_inv = np.linalg.inv(Sigma)
@@ -389,15 +467,13 @@ def sureg(
         }
         offset += k_list[m]
 
-    # Breusch-Pagan test of diagonal Sigma
-    R = np.corrcoef(
-        np.column_stack(
-            [
-                Y_list[m] - X_list[m] @ eq_results[eq_names[m]]["params"].values
-                for m in range(M)
-            ]
-        ).T
-    )
+    # Breusch-Pagan LM test of a diagonal Sigma: the correlations of the
+    # Sigma the system was weighted with (OLS residuals for the two-step
+    # estimator), as Stata's ``sureg, corr``. It used to take the final SUR
+    # residuals, which is not the LM statistic (12.06 vs 25.65 on Baum's
+    # klem data). Correlations do not depend on the dfk divisor.
+    sd = np.sqrt(np.diag(Sigma))
+    R = Sigma / np.outer(sd, sd)
     bp_stat = n * np.sum(np.triu(R, k=1) ** 2)
     bp_df = M * (M - 1) // 2
     bp_p = stats.chi2.sf(bp_stat, bp_df) if bp_df > 0 else np.nan
@@ -412,6 +488,9 @@ def sureg(
         method=method.upper(),
         breusch_pagan={"chi2": bp_stat, "df": bp_df, "p_value": bp_p},
         var_cov=var_cov,
+        small=small,
+        dfk=dfk,
+        df_resid=M * n - k_total,
     )
     _out.alpha = alpha  # type: ignore[attr-defined]
     return _out
@@ -423,6 +502,8 @@ def three_sls(
     instruments: Optional[List[str]] = None,
     maxiter: int = 100,
     alpha: float = 0.05,
+    dfk: bool = False,
+    small: bool = False,
 ) -> SURResult:
     """
     Three-Stage Least Squares (3SLS).
@@ -440,7 +521,18 @@ def three_sls(
     instruments : list of str
         Full set of instruments (all exogenous variables in the system).
     maxiter : int, default 100
+        Not used: the estimator is the two-step 3SLS of ``reg3``.
     alpha : float, default 0.05
+    dfk : bool, default False
+        Divide element ``(i, j)`` of the 2SLS residual covariance by
+        ``sqrt((n - k_i)(n - k_j))`` instead of ``n`` (Stata
+        ``reg3 ..., dfk``; R systemfit's default
+        ``methodResidCov = "geomean"``). Coefficients and standard errors
+        both change.
+    small : bool, default False
+        t statistics, p-values and intervals with ``M * n - sum(k_m)``
+        degrees of freedom (``result.df_resid``), as Stata
+        ``reg3 ..., small``. Coefficients and standard errors unchanged.
 
     Returns
     -------
@@ -474,6 +566,8 @@ def three_sls(
     >>> result.n_equations
     2
     """
+    dfk = _check_bool(dfk, "dfk")
+    small = _check_bool(small, "small")
     eq_names = list(equations.keys())
     M = len(eq_names)
 
@@ -529,7 +623,7 @@ def three_sls(
 
     # Stage 2: Estimate Sigma from 2SLS residuals
     E = np.column_stack(resid_2sls)
-    Sigma = E.T @ E / n
+    Sigma = _resid_cov(E, k_list, dfk)
     Sigma_inv = np.linalg.inv(Sigma)
 
     # Stage 3: GLS with instruments
@@ -593,6 +687,9 @@ def three_sls(
         method="3SLS",
         breusch_pagan=None,
         var_cov=var_cov,
+        small=small,
+        dfk=dfk,
+        df_resid=M * n - k_total,
     )
     _out.alpha = alpha  # type: ignore[attr-defined]
     return _out

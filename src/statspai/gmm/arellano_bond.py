@@ -95,6 +95,7 @@ def xtabond(
     constant: Optional[bool] = None,
     h: int = 3,
     iv_equation: Optional[str] = None,
+    time_dummy_rule: Optional[str] = None,
 ) -> CausalResult:
     """
     Arellano-Bond / Blundell-Bond dynamic panel GMM estimator.
@@ -211,9 +212,10 @@ def xtabond(
     time_dummies : bool, default False
         Add period dummies as regressors *and* as their own standard
         instruments. Dummies of periods that the lags remove from the
-        transformed equation are left out; with a constant one more is
-        omitted from the regressors and kept as an instrument, as Stata's
-        ``xtdpd`` does. Roodman (2009) recommends these as
+        transformed equation are left out (in system GMM see
+        ``time_dummy_rule`` for the first level-equation period); with a
+        constant one more is omitted from the regressors and kept as an
+        instrument, as Stata's ``xtdpd`` does. Roodman (2009) recommends these as
         a default: they absorb common shocks, which is what makes the
         no-cross-sectional-dependence assumption behind the moment
         conditions plausible.
@@ -273,6 +275,20 @@ def xtabond(
         default, one combined column; Stata's ``xtdpdsys`` uses ``'diff'``
         (``D.x`` in the differenced equation only). Ignored for difference
         GMM.
+    time_dummy_rule : {'xtabond2', 'xtdpd'}, optional
+        Which periods get a dummy when ``time_dummies=True`` in system GMM.
+        The level equation starts one period before the transformed one.
+        ``'xtabond2'`` (the default of ``sp.xtabond``) keeps that period's
+        dummy, as ``xtabond2 ..., i.year`` does; ``'xtdpd'`` (the default
+        of ``sp.xtdpdsys``) drops it, as Stata's ``xtdpd`` / ``xtdpdsys``
+        do. The two are different models, not two parametrisations of one.
+        Ignored for difference GMM, where both rules coincide.
+
+        .. versionchanged:: 1.48.0
+           ``sp.xtabond(method='system', time_dummies=True)`` used the
+           ``'xtdpd'`` rule although every other default follows
+           ``xtabond2``; pass ``time_dummy_rule='xtdpd'`` for the old
+           estimate.
 
     Returns
     -------
@@ -393,6 +409,8 @@ def xtabond(
         )
 
     robust = _require_bool(robust, argument="robust")
+    if time_dummy_rule is None:
+        time_dummy_rule = "xtabond2"
 
     fit = fit_dynamic_panel(
         data,
@@ -418,6 +436,7 @@ def xtabond(
         iter_maxiter=iter_maxiter,
         ah_instrument=ah_instrument,
         constant=constant,
+        time_dummy_rule=time_dummy_rule,
         h=h,
         iv_equation=iv_equation,
         stacklevel=3,
@@ -613,6 +632,7 @@ def xtdpdsys(
     """
     kwargs.setdefault("iv_equation", "diff")
     kwargs.setdefault("h", 2)
+    kwargs.setdefault("time_dummy_rule", "xtdpd")
     return xtabond(
         data=data,
         y=y,

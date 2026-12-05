@@ -25,12 +25,18 @@ __all__ = ["cate_gain_curve", "CATEGainCurveResult"]
 
 
 def _slope(y: np.ndarray, t: np.ndarray) -> float:
-    """OLS slope of ``y`` on ``t``; NaN when ``t`` does not vary."""
+    """OLS slope of ``y`` on ``t``; NaN when ``t`` does not vary.
+
+    Both sides are centred, and a constant ``y`` gives exactly 0 (as
+    Stata's ``regress`` does) rather than rounding noise of order 1e-16.
+    """
     tc = t - t.mean()
     denom = float(np.sum(tc**2))
     if denom <= 0:
         return float("nan")
-    return float(np.sum(tc * y) / denom)
+    if y.size and bool(np.all(y == y[0])):
+        return 0.0
+    return float(np.sum(tc * (y - y.mean())) / denom)
 
 
 def _gain(
@@ -83,7 +89,10 @@ def _top_slope(
     denom = float(np.sum(w * tc**2))
     if denom <= 0:
         return float("nan")
-    return float(np.sum(w * tc * y_h) / denom)
+    if bool(np.all(y_h == y_h[0])):
+        return 0.0
+    yc = y_h - float(np.sum(w * y_h) / np.sum(w))
+    return float(np.sum(w * tc * yc) / denom)
 
 
 @dataclass(repr=False)

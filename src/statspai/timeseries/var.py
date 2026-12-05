@@ -373,13 +373,25 @@ class VARResult(ResultProtocolMixin):
 
         return lm_autocorrelation(self, lags=lags)
 
-    def normality_test(self) -> pd.DataFrame:
+    def portmanteau(self, lags: int = 16, adjusted: bool = False) -> pd.DataFrame:
+        """Multivariate portmanteau test of the residuals up to ``lags``
+        (R ``vars::serial.test``, ``type='PT.asymptotic'``, or
+        ``'PT.adjusted'`` with ``adjusted=True``); chi-squared with
+        ``K^2 (lags - p)`` degrees of freedom. See
+        :func:`statspai.timeseries._var_portmanteau.portmanteau`."""
+        from ._var_portmanteau import portmanteau
+
+        return portmanteau(self, lags=lags, adjusted=adjusted)
+
+    def normality_test(self, center: bool = True) -> pd.DataFrame:
         """Jarque-Bera, skewness and kurtosis tests of the residuals, by
         equation and for the system (Stata ``varnorm``; the multivariate
-        rows of ``vars::normality.test``)."""
+        rows of ``vars::normality.test``). ``center=False`` skips removing
+        the residual means, which reproduces Stata's ``varnorm`` for a VAR
+        without a constant (``trend='n'``); with a constant both agree."""
         from .var_diagnostics import normality_test
 
-        return normality_test(self)
+        return normality_test(self, center=center)
 
     def stability(self) -> pd.DataFrame:
         """Eigenvalues of the companion matrix (Stata ``varstable``);
@@ -401,6 +413,7 @@ class VARResult(ResultProtocolMixin):
         *,
         sigma_df: Optional[str] = None,
         param_uncertainty: bool = False,
+        exog: Any = None,
     ) -> pd.DataFrame:
         """Dynamic forecasts ``steps`` periods past the sample.
 
@@ -410,6 +423,21 @@ class VARResult(ResultProtocolMixin):
         covariance has divisor ``T`` or ``T - m`` as the fit's ``se_df``
         says (``sigma_df=`` overrides it); ``se_df='r'`` reproduces
         ``vars::predict``.
+
+        Parameters
+        ----------
+        steps : int, default 1
+        alpha : float, default 0.05
+        sigma_df : {'ml', 'unbiased'}, optional
+        param_uncertainty : bool, default False
+        exog : DataFrame or array-like, optional
+            Future values of the exogenous variables, ``steps`` rows by one
+            column per variable of ``sp.var(exog=)``: a DataFrame with those
+            column names, or an array in that order (R ``vars::predict(
+            dumvar=)``; Stata reads them from the rows after the sample).
+            Required when the model has exogenous variables, refused when
+            it has none. The values are treated as known: they add nothing
+            to the forecast standard errors.
         """
         from .var_diagnostics import forecast
 
@@ -419,6 +447,7 @@ class VARResult(ResultProtocolMixin):
             alpha=alpha,
             sigma_df=sigma_df,
             param_uncertainty=param_uncertainty,
+            exog=exog,
         )
 
     def plot_irf(
@@ -596,6 +625,9 @@ def var(
         Number of lags.
     trend : str, default 'c'
         Trend: 'c' (constant), 'ct' (constant + trend), 'n' (none).
+        The trend of ``'ct'`` counts the estimation sample: it is 1 at the
+        first observation that is estimated on (row ``lags + 1`` of the
+        data), 2 at the next, and so on. See Notes.
     alpha : float, default 0.05
         Significance level.
     se_df : {'stata', 'ml', 'r', 'unbiased'}, default 'stata'
@@ -609,13 +641,29 @@ def var(
         Exogenous variables that enter every equation contemporaneously
         (Stata's ``var ..., exog()``): a quadratic trend, seasonal dummies,
         a policy indicator. Their coefficients are listed after the lags.
-        Impulse responses are unaffected by them; ``forecast`` would need
-        their future values and is refused.
+        Impulse responses are unaffected by them; ``forecast`` needs
+        their future values (``result.forecast(steps, exog=...)``). A row in
+        which only an exogenous variable is missing is not estimated on but
+        still supplies lags to the rows after it, as in Stata.
 
     Returns
     -------
     VARResult
         VAR estimation results with .irf(), .granger_test(), .plot_irf().
+
+    Notes
+    -----
+    Origin of the time trend. With ``trend='ct'`` the trend regressor is
+    ``1, 2, ..., T`` over the ``T`` rows that are estimated on. R's
+    ``vars::VAR(type='both')`` numbers the same rows ``lags + 1, ..., lags +
+    T`` (it counts from the first row of the data). The two designs span the
+    same space, so the lag coefficients, the trend coefficient, the
+    residuals, the standard errors of everything but the constant and all
+    forecasts are identical; only the constant differs:
+    ``_cons(statspai) = _cons(vars) + lags * _trend``. To reproduce the
+    constant of ``vars`` (or of Stata's ``var ..., exog(t)`` with a trend
+    variable ``t`` of your own), fit with ``trend='c'`` and pass that trend
+    column through ``exog=``.
 
     Examples
     --------
@@ -662,8 +710,11 @@ def var(
             "with sp.varsoc.",
         )
     lags = int(lags)
-    complete = _consecutive_rows(data[list(variables) + exog_names], "sp.var")
-    var_data = complete[list(variables)].values.astype(float)
+    from ._var_exog import estimation_sample
+
+    var_data, exog_data = estimation_sample(
+        data, list(variables), exog_names, lags, "sp.var"
+    )
     var_names = list(variables)
     n, k = var_data.shape
     if n <= lags:
@@ -680,7 +731,7 @@ def var(
     elif trend == "n":
         X = X[:, :-1]  # remove constant
     if exog_names:
-        X = np.column_stack([X, complete[exog_names].values.astype(float)[lags:]])
+        X = np.column_stack([X, exog_data])
 
     # Each equation needs residual degrees of freedom and a design of full
     # column rank: with T <= m the fit is exact, and with dependent columns
@@ -808,6 +859,7 @@ def granger_causality(
     lags: Optional[int] = None,
     id: Optional[str] = None,
     time: Optional[str] = None,
+    se_df: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Granger causality test.
@@ -836,6 +888,14 @@ def granger_causality(
         fixed-``T`` version, whose two-sided p-value is ``p_value``) with
         their p-values and the per-unit statistics in ``individual``.
         ``lags`` defaults to 1.
+    se_df : {'stata', 'ml', 'r', 'unbiased'}, optional
+        Residual-variance divisor of the VAR fitted from ``data=``, passed
+        to :func:`var`: ``'stata'`` / ``'ml'`` (divisor ``T``, the default,
+        Stata ``var``) or ``'r'`` / ``'unbiased'`` (divisor ``T - m``,
+        Stata ``var, small dfk``). With ``se_df='r'`` the ``F_stat`` is the
+        classical F of statsmodels ``grangercausalitytests`` (its
+        ``ssr_ftest``). With ``var_result=`` the fitted model's ``se_df``
+        is used; a different value here is refused.
 
     Returns
     -------
@@ -894,6 +954,12 @@ def granger_causality(
                 recovery_hint="Pass the long panel as data= with its unit "
                 "column as id= and period column as time=.",
             )
+        if se_df is not None:
+            raise MethodIncompatibility(
+                "granger_causality: se_df= applies to the VAR test, not to the "
+                "panel (Dumitrescu-Hurlin) test.",
+                recovery_hint="Drop se_df=.",
+            )
         from ._dh_granger import dumitrescu_hurlin
 
         return dumitrescu_hurlin(
@@ -906,7 +972,22 @@ def granger_causality(
         if lags is None:
             lags = 1
         causing_vars = [causing] if isinstance(causing, str) else list(causing)
-        var_result = var(data, variables=[caused] + causing_vars, lags=lags)
+        var_result = var(
+            data,
+            variables=[caused] + causing_vars,
+            lags=lags,
+            se_df="stata" if se_df is None else se_df,
+        )
+    elif se_df is not None:
+        convention = {"stata": "ml", "ml": "ml", "r": "r", "unbiased": "r"}
+        if convention.get(str(se_df).lower()) != convention.get(
+            str(var_result.se_df).lower()
+        ):
+            raise MethodIncompatibility(
+                f"granger_causality: se_df={se_df!r} differs from the fitted "
+                f"VAR's se_df={var_result.se_df!r}.",
+                recovery_hint="Refit with sp.var(..., se_df=...) or drop se_df=.",
+            )
 
     k = var_result._k
     p = var_result._lags

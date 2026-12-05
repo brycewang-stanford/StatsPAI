@@ -270,6 +270,7 @@ FALSE_FRIENDS: Dict[str, Tuple[str, ...]] = {
         "bootstrap_series",
         "bagged_forecast",
         "seasonal_dummies",
+        "tssmooth",
     ),
     # Degrees of freedom of the reference distribution (marginaleffects'
     # `df=`), not a data frame.

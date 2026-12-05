@@ -53,6 +53,11 @@ class SelectionResult(ResultProtocolMixin):
     lasso_path : dict | None
         For LASSO: ``{"lambdas": array, "coef_paths": dict}`` storing the
         regularisation path.
+    path : pd.DataFrame | None
+        For ``sp.stepwise(..., path=True)``: one row per model size along
+        the greedy forward (or backward) sequence, with ``size``,
+        ``variables``, ``rss``, ``r_squared``, ``adj_r_squared``, ``aic``,
+        ``bic`` and ``cp``.
 
     Examples
     --------
@@ -75,6 +80,7 @@ class SelectionResult(ResultProtocolMixin):
     method: str = ""
     coefficients: Optional[Dict[str, float]] = None
     lasso_path: Optional[Dict[str, Any]] = None
+    path: Optional[pd.DataFrame] = None
 
     # ------------------------------------------------------------------
     # Display helpers
@@ -183,13 +189,16 @@ class SelectionResult(ResultProtocolMixin):
         fig, ax = plt.subplots(figsize=figsize)
         steps = hist["step"].values
         criterion_col = [
-            c for c in hist.columns if c.lower() in ("aic", "bic", "adjr2", "pvalue")
+            c
+            for c in hist.columns
+            if c.lower() in ("aic", "bic", "adjr2", "pvalue", "cp")
         ]
         if not criterion_col:
             criterion_col = [
                 c
                 for c in hist.columns
-                if c not in ("step", "action", "variable", "r_squared")
+                if c
+                not in ("step", "action", "variable", "r_squared", "rss", "variables")
             ]
         if not criterion_col:
             warnings.warn("Cannot determine criterion column from history.")
@@ -342,11 +351,12 @@ def stepwise(
     y: str,
     x: list[str],
     method: Literal["forward", "backward", "both"] = "both",
-    criterion: Literal["aic", "bic", "adjr2", "pvalue"] = "bic",
+    criterion: Literal["aic", "bic", "adjr2", "pvalue", "cp"] = "bic",
     alpha_in: float = 0.05,
     alpha_out: float = 0.10,
     verbose: bool = True,
     start: Optional[Literal["empty", "full"]] = None,
+    path: bool = False,
 ) -> SelectionResult:
     """Stepwise variable selection for OLS regression.
 
@@ -360,8 +370,13 @@ def stepwise(
         Candidate independent variable column names.
     method : {"forward", "backward", "both"}
         Selection strategy. Default ``"both"`` (bidirectional).
-    criterion : {"aic", "bic", "adjr2", "pvalue"}
-        Optimisation criterion. Default ``"bic"``.
+    criterion : {"aic", "bic", "adjr2", "pvalue", "cp"}
+        Optimisation criterion. Default ``"bic"``. ``"cp"`` is Mallows' Cp,
+        ``RSS / sigma2 - n + 2k`` with ``k`` counting the intercept and
+        ``sigma2 = RSS_full / (n - k_full)`` the error variance of the model
+        on every candidate (the definition of ``sp.best_subset`` and of
+        ``leaps``). ISLP's ``(RSS + 2 k sigma2) / n`` is the same number
+        times ``sigma2 / n`` plus ``sigma2``, so it picks the same models.
     alpha_in : float
         p-value threshold for variable entry (when ``criterion="pvalue"``):
         the candidate with the smallest p-value enters while it is below
@@ -373,7 +388,9 @@ def stepwise(
         least ``alpha_out`` (Stata ``pr()``). Removals are tried before
         entries at every step, which can order the steps differently from
         Stata's forward-stepwise mode; on the test design the selections
-        agree in all four modes. Must not be smaller than ``alpha_in``.
+        agree in all four modes. With ``method="both"`` it must not be
+        smaller than ``alpha_in``; ``"forward"`` uses ``alpha_in`` only and
+        ``"backward"`` ``alpha_out`` only.
     verbose : bool
         Print step-by-step progress.
     start : {"empty", "full"}, optional
@@ -385,10 +402,24 @@ def stepwise(
         A greedy search stops at the first model no single move improves,
         so the two starting points can end in different places; when the
         candidates are few, ``sp.best_subset`` gives the exact answer.
+    path : bool, default False
+        Also return the whole greedy sequence of models in ``result.path``:
+        for ``method="forward"`` from the empty model, adding at each step
+        the candidate that lowers the residual sum of squares most, until
+        every candidate is in; for ``method="backward"`` from the full
+        model, dropping the term whose removal raises it least, down to
+        the intercept. At a fixed model size every criterion here ranks
+        models by their residual sum of squares, so the search above
+        follows this sequence until it stops. ``selected`` is still the
+        model where the criterion stops. Not available for
+        ``method="both"``.
 
     Returns
     -------
     SelectionResult
+        ``history`` has one row per move with the ``action``, the
+        ``variable`` moved, the criterion, ``r_squared``, ``rss`` and the
+        ``variables`` in the model after the move.
 
     Examples
     --------
@@ -422,15 +453,45 @@ def stepwise(
             f"{method!r}.",
             recovery_hint="Pass one of the three methods (lower case).",
         )
-    if criterion not in ("aic", "bic", "adjr2", "pvalue"):
+    if criterion not in ("aic", "bic", "adjr2", "pvalue", "cp"):
         raise MethodIncompatibility(
-            f"stepwise: criterion must be 'aic', 'bic', 'adjr2' or 'pvalue', "
-            f"got {criterion!r}.",
-            recovery_hint="Pass one of the four criteria (lower case).",
+            f"stepwise: criterion must be 'aic', 'bic', 'adjr2', 'pvalue' or "
+            f"'cp', got {criterion!r}.",
+            recovery_hint="Pass one of the five criteria (lower case).",
+        )
+    if path and method == "both":
+        raise MethodIncompatibility(
+            "stepwise: path=True follows one direction; method='both' can "
+            "add and drop.",
+            recovery_hint="Use method='forward' or 'backward' with path=True.",
         )
 
+    def _eval_model(cols: List[str]) -> Optional[Dict[str, Any]]:
+        if not cols:
+            # intercept-only
+            X = np.ones((len(y_vec), 1))
+        else:
+            X = _build_X(df, cols, add_intercept=True)
+        return _model_stats(X, y_vec)
+
+    # Mallows' Cp: the error variance of the model on every candidate
+    sigma2_full = float("nan")
+    full_stats = _eval_model(candidates) if criterion == "cp" or path else None
+    if full_stats is not None:
+        sigma2_full = full_stats["rss"] / (full_stats["n"] - full_stats["k"])
+    if criterion == "cp" and not (np.isfinite(sigma2_full) and sigma2_full > 0):
+        raise MethodIncompatibility(
+            f"stepwise: criterion='cp' needs the model on all {len(candidates)} "
+            f"candidates to leave residual degrees of freedom ({len(y_vec)} "
+            "rows) and a positive residual variance.",
+            recovery_hint="Use criterion='bic' or 'aic', or fewer candidates.",
+        )
+
+    def _cp(st: Dict[str, Any]) -> float:
+        return float(st["rss"] / sigma2_full - st["n"] + 2 * st["k"])
+
     # Choose comparator
-    if criterion in ("aic", "bic"):
+    if criterion in ("aic", "bic", "cp"):
         # lower is better
         def is_better(new: float, old: float) -> bool:
             return new < old
@@ -456,6 +517,8 @@ def stepwise(
             return float(st["adj_r_squared"])
         elif criterion == "pvalue":
             return float(st["bic"])  # logged in the history only
+        elif criterion == "cp":
+            return _cp(st)
         return float(st[criterion])
 
     # Initialise
@@ -477,14 +540,6 @@ def stepwise(
     history_rows: List[Dict[str, Any]] = []
     step = 0
 
-    def _eval_model(cols: List[str]) -> Optional[Dict[str, Any]]:
-        if not cols:
-            # intercept-only
-            X = np.ones((len(y_vec), 1))
-        else:
-            X = _build_X(df, cols, add_intercept=True)
-        return _model_stats(X, y_vec)
-
     def _log_step(
         step_num: int,
         action: str,
@@ -499,6 +554,8 @@ def stepwise(
             "variable": var,
             criterion: crit_val,
             "r_squared": r2,
+            "rss": st["rss"] if st else float("nan"),
+            "variables": list(included),
         }
         history_rows.append(row)
         if verbose:
@@ -542,11 +599,14 @@ def stepwise(
                 return "add", best
         return None, None
 
-    if criterion == "pvalue" and alpha_in > alpha_out:
+    # only a search that both adds and drops can cycle: forward selection
+    # never consults alpha_out, backward elimination never alpha_in
+    if criterion == "pvalue" and method == "both" and alpha_in > alpha_out:
         raise MethodIncompatibility(
             f"stepwise: alpha_in={alpha_in} exceeds alpha_out={alpha_out}; a "
             "term could enter and leave in turn forever.",
-            recovery_hint="Use alpha_in <= alpha_out (Stata requires pe < pr).",
+            recovery_hint="Use alpha_in <= alpha_out (Stata requires pe < pr), "
+            "or method='forward' / 'backward', which use one threshold only.",
         )
 
     improved = True
@@ -628,6 +688,14 @@ def stepwise(
         "aic": final_stats["aic"],
         "bic": final_stats["bic"],
     }
+    if criterion == "cp":
+        fm["cp"] = _cp(final_stats)
+
+    path_table = None
+    if path:
+        from ._stepwise_path import greedy_path
+
+        path_table = greedy_path(candidates, method, _eval_model, sigma2_full)
 
     # Coefficients
     names = ["_cons"] + included
@@ -641,6 +709,7 @@ def stepwise(
         final_model=fm,
         method=method,
         coefficients=coefs,
+        path=path_table,
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -669,62 +738,6 @@ def stepwise(
 # ---------------------------------------------------------------------------
 
 
-def _soft_threshold(z: float, lam: float) -> float:
-    """Soft-thresholding operator S(z, λ) = sign(z)(|z| - λ)₊."""
-    if z > lam:
-        return z - lam
-    elif z < -lam:
-        return z + lam
-    return 0.0
-
-
-def _lasso_coordinate_descent(
-    X: np.ndarray,
-    y: np.ndarray,
-    lam: float,
-    max_iter: int = 1000,
-    tol: float = 1e-6,
-    warm_start: np.ndarray | None = None,
-) -> np.ndarray:
-    """Fit LASSO via coordinate descent for a single lambda.
-
-    Solves: min (1/2n)||y - Xβ||² + λ||β||₁
-
-    Parameters
-    ----------
-    X : (n, p) array — design matrix (should be standardised).
-    y : (n,) array — response (should be centred).
-    lam : float — regularisation parameter.
-    max_iter : int
-    tol : float — convergence tolerance on max coefficient change.
-    warm_start : optional initial beta.
-
-    Returns
-    -------
-    beta : (p,) array
-    """
-    n, p = X.shape
-    beta = warm_start.copy() if warm_start is not None else np.zeros(p)
-    # Pre-compute column norms (denominator)
-    col_norm_sq = np.sum(X**2, axis=0)  # (p,)
-
-    for _ in range(max_iter):
-        beta_old = beta.copy()
-        for j in range(p):
-            # Partial residual
-            r_j = y - X @ beta + X[:, j] * beta[j]
-            z_j = X[:, j] @ r_j / n
-            denom = col_norm_sq[j] / n
-            if denom == 0:
-                beta[j] = 0.0
-            else:
-                beta[j] = _soft_threshold(z_j, lam) / denom
-        if np.max(np.abs(beta - beta_old)) < tol:
-            break
-
-    return beta
-
-
 def _lambda_max(X: np.ndarray, y: np.ndarray) -> float:
     """Smallest lambda for which all coefficients are zero."""
     n = X.shape[0]
@@ -749,20 +762,30 @@ def _lasso_path(
     max_iter: int = 1000,
     tol: float = 1e-6,
 ) -> np.ndarray:
-    """Compute the full LASSO regularisation path.
+    """The LASSO regularisation path,
+    ``min (1/2n)||y - X b||^2 + lam ||b||_1`` at every ``lam``.
+
+    Cyclic coordinate descent warm started along the path, stopping when no
+    coefficient moves by ``tol`` in a sweep (``_lasso_cd``; until December
+    2026 the same iterations ran in pure Python with the residual
+    recomputed for every coordinate, minutes for a hundred regressors).
 
     Returns
     -------
     coef_matrix : (n_lambda, p) array
     """
-    n_lambda = len(lambdas)
-    p = X.shape[1]
-    coef_matrix = np.zeros((n_lambda, p))
-    beta = np.zeros(p)
-    for i, lam in enumerate(lambdas):
-        beta = _lasso_coordinate_descent(X, y, lam, max_iter, tol, warm_start=beta)
-        coef_matrix[i] = beta
-    return coef_matrix
+    from ._lasso_cd import lasso_path_cd, lasso_path_gram
+
+    solve = lasso_path_gram if X.shape[1] <= X.shape[0] else lasso_path_cd
+    return np.asarray(
+        solve(
+            np.ascontiguousarray(X, dtype=float),
+            np.ascontiguousarray(y, dtype=float),
+            np.ascontiguousarray(lambdas, dtype=float),
+            int(max_iter),
+            float(tol),
+        )
+    )
 
 
 def _kfold_indices(

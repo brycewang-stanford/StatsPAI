@@ -92,6 +92,13 @@ def vuong(model1: Any, model2: Any) -> Dict[str, Any]:
       for zero inflation [@wilson2015misuse]. The comparison
       remains informative as a description of which model fits closer.
 
+    The statistic is ``sqrt(n) mean(m) / sd(m)`` with ``m`` the
+    per-observation log-likelihood differences and ``sd`` taken with the
+    ``n - 1`` divisor, as Stata's ``zip, vuong`` (``summarize``, then
+    ``sqrt(r(Var))``) and R's ``pscl::vuong`` (``sd()``) compute it.
+    Vuong (1989) and some textbooks divide by ``n``; that version is this
+    one times ``sqrt(n / (n - 1))`` (1.005 at ``n = 100``).
+
     R's ``pscl::vuong`` counts parameters with ``length(coef())``, which
     leaves out a negative binomial dispersion. Its corrected statistics
     therefore differ from these when exactly one of the two models is

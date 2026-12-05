@@ -249,7 +249,7 @@ class TestRankTests:
                 DataInsufficient,
             ),
             (
-                lambda d: sp.oneway(d, "y", by="g3", compare="tukey"),
+                lambda d: sp.oneway(d, "y", by="g3", compare="holm"),
                 MethodIncompatibility,
             ),
             (lambda d: sp.ranksum(d, "nope", by="g"), MethodIncompatibility),

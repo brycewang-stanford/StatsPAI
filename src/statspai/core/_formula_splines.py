@@ -1,0 +1,204 @@
+"""R's ``poly()`` and ``ns()`` as patsy stateful transforms.
+
+Both are memorised on the data the model is fitted from: the
+orthogonal-polynomial recurrence coefficients of ``poly(x, 3)`` and the
+knots of ``ns(x, df=4)`` come from every row on which ``x`` is observed,
+before rows missing another variable are dropped (R evaluates the basis in
+``model.frame`` before ``na.omit``, and the coefficients agree with R's
+``lm`` only this way). ``predict(newdata)`` and ``sp.margins`` evaluate
+the same basis on new rows (R's ``predict.poly`` and
+``makepredictcall.ns``), as long as the result still reaches the data it
+was fitted on. Column names follow patsy's convention for a
+multi-column term, counted from 0: ``poly(x, 3)[0]`` is R's
+``poly(x, 3)1``.
+"""
+
+from __future__ import annotations
+
+from typing import Any, List, Optional, Sequence
+
+import numpy as np
+import pandas as pd
+from patsy import stateful_transform
+
+__all__ = ["poly", "ns"]
+
+
+def _finite(chunks: List[np.ndarray]) -> np.ndarray:
+    x = np.concatenate(chunks) if chunks else np.empty(0)
+    finite: np.ndarray = x[np.isfinite(x)]
+    return finite
+
+
+def _as_frame(values: np.ndarray, x: Any) -> Any:
+    index = getattr(x, "index", None)
+    if index is not None:
+        return pd.DataFrame(values, index=index)
+    return values
+
+
+def _check_int(name: str, value: Any, low: int) -> int:
+    from ..exceptions import MethodIncompatibility
+
+    if isinstance(value, bool) or not float(value).is_integer() or value < low:
+        raise MethodIncompatibility(
+            f"{name} must be an integer of at least {low}; got {value!r}.",
+            recovery_hint=f"Pass {name}={low} or more.",
+        )
+    return int(value)
+
+
+class _Poly:
+    """``poly(x, degree=1, raw=False)``: R's orthogonal polynomials.
+
+    ``raw=False`` gives the columns of R's ``poly(x, degree)``: the
+    polynomials of degree 1 ... ``degree`` orthonormal on the estimation
+    sample (each column has mean zero and unit length). ``raw=True`` gives
+    ``x, x**2, ...``. The fit spans the same space either way.
+    """
+
+    def __init__(self) -> None:
+        self._chunks: List[np.ndarray] = []
+        self._alpha: Optional[np.ndarray] = None
+        self._norm2: Optional[np.ndarray] = None
+
+    def memorize_chunk(self, x: Any, degree: int = 1, raw: bool = False) -> None:
+        self._chunks.append(np.asarray(x, dtype=float).ravel())
+
+    def memorize_finish(self) -> None:
+        self._x_fit = _finite(self._chunks)
+        self._chunks = []
+
+    def _coefficients(self, degree: int) -> None:
+        from ..exceptions import DataInsufficient
+
+        x = self._x_fit
+        if len(np.unique(x)) <= degree:
+            raise DataInsufficient(
+                f"poly(): degree {degree} needs more than {degree} distinct "
+                f"values of x; the estimation sample has {len(np.unique(x))}.",
+                recovery_hint="Lower the degree.",
+            )
+        # R stats::poly: QR of the centred Vandermonde matrix; Q diag(R)
+        # does not depend on the signs the factorisation picks
+        xbar = float(np.mean(x))
+        xc = x - xbar
+        X = np.vander(xc, degree + 1, increasing=True)
+        q, r = np.linalg.qr(X)
+        Z = q * np.diag(r)
+        norm2 = np.sum(Z**2, axis=0)
+        alpha = (np.sum(xc[:, None] * Z**2, axis=0) / norm2 + xbar)[:degree]
+        self._alpha = alpha
+        self._norm2 = np.concatenate([[1.0], norm2])
+
+    def transform(self, x: Any, degree: int = 1, raw: bool = False) -> Any:
+        degree = _check_int("poly(): degree", degree, 1)
+        xv = np.asarray(x, dtype=float).ravel()
+        if raw:
+            return _as_frame(np.column_stack([xv**j for j in range(1, degree + 1)]), x)
+        if self._alpha is None or len(self._alpha) != degree:
+            self._coefficients(degree)
+        alpha, norm2 = self._alpha, self._norm2
+        assert alpha is not None and norm2 is not None
+        # R predict.poly: the three-term recurrence of the fitted family
+        Z = np.ones((len(xv), degree + 1))
+        Z[:, 1] = xv - alpha[0]
+        for i in range(1, degree):
+            Z[:, i + 1] = (xv - alpha[i]) * Z[:, i] - (norm2[i + 1] / norm2[i]) * Z[
+                :, i - 1
+            ]
+        Z = Z / np.sqrt(norm2[1:])
+        return _as_frame(Z[:, 1:], x)
+
+
+class _NS:
+    """``ns(x, df=None, knots=None, intercept=False, lower_bound=None,
+    upper_bound=None)``: R's natural cubic spline basis (``splines::ns``).
+
+    Interior knots at the quantiles of ``x`` (``df - 1 - intercept`` of
+    them, R's type-7 quantiles) unless ``knots`` are given; boundary knots
+    at the range of ``x``. Beyond the boundary the basis is linear.
+    """
+
+    def __init__(self) -> None:
+        self._chunks: List[np.ndarray] = []
+        self._fitted: Optional[tuple] = None
+
+    def memorize_chunk(self, x: Any, *args: Any, **kwargs: Any) -> None:
+        self._chunks.append(np.asarray(x, dtype=float).ravel())
+
+    def memorize_finish(self) -> None:
+        self._x_fit = _finite(self._chunks)
+        self._chunks = []
+
+    def _setup(
+        self,
+        df: Optional[int],
+        knots: Optional[Sequence[float]],
+        intercept: bool,
+        lower_bound: Optional[float],
+        upper_bound: Optional[float],
+    ) -> tuple:
+        from ..exceptions import MethodIncompatibility
+
+        x = self._x_fit
+        lo = float(np.min(x)) if lower_bound is None else float(lower_bound)
+        hi = float(np.max(x)) if upper_bound is None else float(upper_bound)
+        if knots is None:
+            if df is None:
+                raise MethodIncompatibility(
+                    "ns() needs df= or knots=.",
+                    recovery_hint="For example ns(x, df=4).",
+                )
+            n_inner = _check_int("ns(): df", df, 1) - 1 - int(bool(intercept))
+            if n_inner < 0:
+                raise MethodIncompatibility(
+                    f"ns(): df={df} is too small with intercept={intercept}.",
+                    recovery_hint="Raise df.",
+                )
+            inside = x[(x >= lo) & (x <= hi)]
+            probs = np.linspace(0.0, 1.0, n_inner + 2)[1:-1]
+            inner = np.quantile(inside, probs) if n_inner else np.empty(0)
+        else:
+            inner = np.sort(np.asarray(knots, dtype=float))
+        return lo, hi, inner, bool(intercept)
+
+    def transform(
+        self,
+        x: Any,
+        df: Optional[int] = None,
+        knots: Optional[Sequence[float]] = None,
+        intercept: bool = False,
+        lower_bound: Optional[float] = None,
+        upper_bound: Optional[float] = None,
+    ) -> Any:
+        from scipy.interpolate import BSpline
+
+        if self._fitted is None:
+            self._fitted = self._setup(df, knots, intercept, lower_bound, upper_bound)
+        lo, hi, inner, icpt = self._fitted
+        t = np.concatenate([[lo] * 4, inner, [hi] * 4])
+        nb = len(t) - 4
+        spl = BSpline(t, np.eye(nb), 3, extrapolate=True)
+        d1 = spl.derivative(1)
+        xv = np.asarray(x, dtype=float).ravel()
+        basis: np.ndarray = np.full((len(xv), nb), np.nan)
+        ok = np.isfinite(xv)
+        mid = ok & (xv >= lo) & (xv <= hi)
+        basis[mid] = spl(xv[mid])
+        for side, pivot in ((ok & (xv < lo), lo), (ok & (xv > hi), hi)):
+            if side.any():
+                # R: linear continuation from the boundary knot
+                basis[side] = spl(pivot)[None, :] + np.outer(
+                    xv[side] - pivot, d1(pivot)
+                )
+        const = spl.derivative(2)(np.array([lo, hi]))
+        if not icpt:
+            basis = basis[:, 1:]
+            const = const[:, 1:]
+        q, _ = np.linalg.qr(const.T, mode="complete")
+        return _as_frame(basis @ q[:, 2:], x)
+
+
+poly = stateful_transform(_Poly)
+ns = stateful_transform(_NS)

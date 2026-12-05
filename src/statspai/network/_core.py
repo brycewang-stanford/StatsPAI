@@ -373,7 +373,9 @@ def as_graph(obj: GraphLike, directed: Optional[bool] = None) -> Graph:
     return Graph(obj, directed=bool(directed) if directed is not None else False)
 
 
-def shortest_path_lengths(g: Graph, weighted: Optional[bool] = None) -> np.ndarray:
+def shortest_path_lengths(
+    g: Graph, weighted: Optional[bool] = None, directed: Optional[bool] = None
+) -> np.ndarray:
     """All-pairs shortest-path length matrix.
 
     Uses :func:`scipy.sparse.csgraph.shortest_path`.  Unreachable pairs are
@@ -386,6 +388,9 @@ def shortest_path_lengths(g: Graph, weighted: Optional[bool] = None) -> np.ndarr
     g : Graph
     weighted : bool, optional
         Force weighted/unweighted distances.  Defaults to ``g.is_weighted``.
+    directed : bool, optional
+        ``False`` lets paths use arcs in either direction (the shorter of
+        ``A[i, j]`` and ``A[j, i]``).  Defaults to ``g.is_directed``.
 
     Returns
     -------
@@ -398,7 +403,7 @@ def shortest_path_lengths(g: Graph, weighted: Optional[bool] = None) -> np.ndarr
     D = csgraph.shortest_path(
         csgraph.csgraph_from_dense(A, null_value=0),
         method="D",
-        directed=g.is_directed,
+        directed=g.is_directed if directed is None else bool(directed),
         unweighted=not use_w,
     )
     return np.asarray(D, dtype=float)

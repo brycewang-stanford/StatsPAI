@@ -25,6 +25,7 @@ from ._external_predictions import (
     validate_external_prediction_input,
 )
 from ._learners import resolve_learner
+from ._residual_retention import ResidualRetention, supports_residual_retention
 from .oof import OOFPredictions, _attach_result_oof
 
 
@@ -72,6 +73,8 @@ def _coerce_column_list(value: Any, *, name: str, context: str) -> List[str]:
 
 # Models that route explicit folds through ``_make_splits``.
 _FOLD_AWARE_MODELS = frozenset({"PLR", "IRM", "PLIV", "IIVM"})
+# Frozen default of ``n_folds`` (sp.dml core signature); fold labels override it.
+_DEFAULT_N_FOLDS = 5
 
 
 #: Printed by ``summary()`` on a PLR fit that used the default learners.
@@ -327,6 +330,7 @@ class _DoubleMLBase:
                     f"(matching data); got shape {arr.shape}"
                 )
             self._fold_indices_input = arr
+        self._infer_n_folds_from_labels(n_folds)
         # Resolve sample_weight: accept Series, ndarray, or column name.
         if sample_weight is None:
             self._sample_weight_input: Any = None
@@ -890,6 +894,32 @@ class _DoubleMLBase:
         )
         return list(skf.split(X, stratify))
 
+    def _infer_n_folds_from_labels(self, n_folds_arg: Any) -> None:
+        """Take the fold count from explicit labels when n_folds is the default.
+
+        ``n_folds`` keeps its frozen default of 5, so an explicit 5 cannot be
+        told from the default: with ``fold_indices`` given and ``n_folds ==
+        5`` the labels are authoritative and set the count. Any other
+        ``n_folds`` must agree with the labels (checked later by
+        ``_validate_fold_indices``).
+        """
+        labels = self._fold_indices_input
+        if labels is None or n_folds_arg != _DEFAULT_N_FOLDS:
+            return
+        if isinstance(labels, str):
+            labels = self.data[labels].to_numpy()
+        arr = np.asarray(labels)
+        if arr.ndim == 1:
+            counts = [pd.unique(arr[~pd.isna(arr)]).size]
+        elif arr.ndim == 2:
+            counts = [
+                pd.unique(arr[~pd.isna(arr[:, j]), j]).size for j in range(arr.shape[1])
+            ]
+        else:  # pragma: no cover - rejected above
+            return
+        if len(set(counts)) == 1 and counts[0] >= 2:
+            self.n_folds = int(counts[0])
+
     @staticmethod
     def _validate_fold_indices(
         fold_indices: Any,
@@ -1064,7 +1094,7 @@ class _DoubleMLBase:
         store_oof: bool = False,
         observation_ids: Optional[Sequence[str]] = None,
     ) -> CausalResult:
-        """Fit the configured DML model and optionally retain IRM ATE records.
+        """Fit the configured DML model and optionally retain OOF records.
 
         Parameters
         ----------
@@ -1072,8 +1102,10 @@ class _DoubleMLBase:
             Validated in-memory predictions aligned exactly to observed rows.
             Supported for unweighted, unnormalised binary IRM ATE only.
         store_oof : bool, default False
-            Retain all repeats for ``get_oof()`` and ``get_residuals()``.
-            Internal retained fits reject subgroup-mean fallback.
+            Retain all repeats for ``get_oof()`` and ``get_residuals()``
+            (IRM ATE), or the residual table for ``get_residuals()``
+            (PLR / PLIV). Internal retained IRM fits reject subgroup-mean
+            fallback.
         observation_ids : sequence of str or None, default None
             Unique IDs in input row order; generated ordinal IDs otherwise.
 
@@ -1111,6 +1143,7 @@ class _DoubleMLBase:
                 "fold assignment for the single cross-fit repetition."
             )
         collector = None
+        resid_keeper: Optional[ResidualRetention] = None
         self._cluster_codes = None
         if external_predictions is not None and self._design is not None:
             raise MethodIncompatibility(
@@ -1339,7 +1372,15 @@ class _DoubleMLBase:
                         )
                 else:
                     fold_source = "cluster_kfold"
-            if store_oof:
+            if store_oof and supports_residual_retention(self._MODEL_TAG):
+                resid_keeper = ResidualRetention(
+                    model_tag=self._MODEL_TAG,
+                    identity=identity,
+                    y=Y,
+                    d=D,
+                    z=Z,
+                )
+            elif store_oof:
                 collector = _retention.OOFRetention.internal(
                     y=Y,
                     d=D,
@@ -1373,6 +1414,7 @@ class _DoubleMLBase:
             self._last_rep_sens: Dict[str, np.ndarray] = {}
             self._last_rep_ar: Dict[str, Any] = {}
             self._last_rep_stack: Dict[str, Dict[str, Any]] = {}
+            self._last_rep_oof: Dict[str, np.ndarray] = {}
             capture = collector and collector.start_rep(rep, self.random_state + rep)
             if capture is not None:
                 self._oof_rep_capture = capture
@@ -1401,6 +1443,10 @@ class _DoubleMLBase:
             if collector is not None:
                 assert isinstance(capture, _retention.OOFRepCapture)
                 collector.finish_rep(capture, theta_r, se_r)
+            if resid_keeper is not None:
+                resid_keeper.record(
+                    rep, self._last_rep_oof, self._last_rep_score, theta_r
+                )
             thetas.append(theta_r)
             ses.append(se_r)
             if self._last_rep_sens and not self._is_twoway():
@@ -1537,4 +1583,6 @@ class _DoubleMLBase:
         )
         if retained_bundle is not None:
             _attach_result_oof(result, retained_bundle)
+        if resid_keeper is not None:
+            resid_keeper.attach(result)
         return result

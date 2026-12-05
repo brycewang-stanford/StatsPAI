@@ -60,6 +60,34 @@ def _log_prob_between(a: Any, b: Any) -> Any:
     return np.where(upper, up_side, lo_side)
 
 
+def _open_infinite_bounds(
+    lo: np.ndarray, hi: np.ndarray, lo_name: str, hi_name: str
+) -> Any:
+    """Read ``-inf`` lower and ``+inf`` upper bounds as open (missing).
+
+    An infinite bound used to enter the likelihood as a finite interval
+    end and made every estimate NaN without a word. ``-inf`` below and
+    ``+inf`` above say "unbounded", which is what a missing bound means
+    (Stata ``intreg`` with ``.``). A lower bound of ``+inf`` or an upper
+    bound of ``-inf`` describes no interval and is refused.
+    """
+    bad_lo = np.isposinf(lo)
+    bad_hi = np.isneginf(hi)
+    if bad_lo.any() or bad_hi.any():
+        raise MethodIncompatibility(
+            f"intreg: {int(bad_lo.sum())} row(s) have {lo_name} = +inf and "
+            f"{int(bad_hi.sum())} row(s) have {hi_name} = -inf; such a bound "
+            "leaves no interval for the outcome.",
+            recovery_hint="Use NaN (or -inf) for an open lower bound and NaN "
+            "(or +inf) for an open upper bound.",
+            diagnostics={
+                "n_lower_posinf": int(bad_lo.sum()),
+                "n_upper_neginf": int(bad_hi.sum()),
+            },
+        )
+    return np.where(np.isneginf(lo), np.nan, lo), np.where(np.isposinf(hi), np.nan, hi)
+
+
 def _rhs_columns(formula: str, data: pd.DataFrame) -> Any:
     """Regressor columns of ``'lo + hi ~ rhs'`` without dropping rows on the
     (partly missing) bounds."""
@@ -106,7 +134,9 @@ def intreg(
     ----------
     data : pd.DataFrame
     y_lower, y_upper : str
-        Columns with the lower and upper bounds (``NaN`` = unbounded).
+        Columns with the lower and upper bounds (``NaN`` = unbounded; a
+        lower bound of ``-inf`` or an upper bound of ``+inf`` means the
+        same, while ``+inf`` below or ``-inf`` above is refused).
     x : list of str
         Regressors (a constant is added).
     vce : {None, 'oim', 'robust', 'cluster'}, optional
@@ -173,6 +203,7 @@ def intreg(
     df = data.loc[data[x + [c for c in (cluster, weights) if c]].notna().all(axis=1)]
     lo = df[y_lower].to_numpy(dtype=float)
     hi = df[y_upper].to_numpy(dtype=float)
+    lo, hi = _open_infinite_bounds(lo, hi, y_lower, y_upper)
     keep = ~(np.isnan(lo) & np.isnan(hi))
     df, lo, hi = df.loc[keep], lo[keep], hi[keep]
     bad = ~np.isnan(lo) & ~np.isnan(hi) & (lo > hi)
@@ -308,6 +339,10 @@ def intreg(
             int(pd.Series(clusters).nunique()) if clusters is not None else None
         ),
         "weights": weights,
+        # covariance of the reported (b, sigma): delta method on the
+        # (b, ln sigma) covariance, diagonal = squared reported SEs
+        "var_cov": V
+        * np.outer(np.append(np.ones(k), sigma), np.append(np.ones(k), sigma)),
     }
     z_crit = stats.norm.ppf(1 - alpha / 2)
     j = 1 if k > 1 else 0

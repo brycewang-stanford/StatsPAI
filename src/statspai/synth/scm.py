@@ -78,6 +78,31 @@ def _require_column_name(value: Any, name: str) -> str:
     return value
 
 
+def _validate_custom_v(custom_v: Any, v_method: str) -> Optional[np.ndarray]:
+    """Check ``custom_v`` (Stata ``customV()``); the length is checked at fit."""
+    if custom_v is None:
+        return None
+    if v_method in ("nested", "equal"):
+        raise MethodIncompatibility(
+            f"synth(custom_v=) fixes V, so it cannot be combined with "
+            f"v_method={v_method!r}.",
+            recovery_hint="Leave v_method='auto' (or 'regression') with custom_v=.",
+            diagnostics={"v_method": v_method},
+        )
+    try:
+        v = np.asarray(custom_v, dtype=float).ravel()
+    except (TypeError, ValueError) as exc:
+        raise MethodIncompatibility(
+            "synth(custom_v=) must be a sequence of numbers."
+        ) from exc
+    if v.size == 0 or not np.all(np.isfinite(v)) or np.any(v < 0) or v.sum() <= 0:
+        raise MethodIncompatibility(
+            "synth(custom_v=) needs finite, non-negative weights, not all zero.",
+            diagnostics={"custom_v": v.tolist()},
+        )
+    return v
+
+
 def _require_string_option(value: Any, name: str) -> str:
     if not isinstance(value, str):
         raise MethodIncompatibility(
@@ -750,6 +775,7 @@ def _dispatch_synth_impl(
         post_periods = kwargs.pop("post_periods", None)
         mspe_period = kwargs.pop("mspe_period", None)
         loo = bool(kwargs.pop("loo", False))
+        custom_v = kwargs.pop("custom_v", None)
         # Anything left over used to be dropped here, so a misspelled option
         # (``v_methd=``) silently fell back to the default.
         from ..core._vcov_spec import reject_unknown_kwargs
@@ -797,6 +823,7 @@ def _dispatch_synth_impl(
                 n_jobs=n_jobs,
                 perfect_fit=perfect_fit,
                 mspe_period=mspe_period,
+                custom_v=custom_v,
             )
 
         result = build().fit(placebo=placebo)
@@ -1483,6 +1510,19 @@ class SyntheticControl:
         was 122 against 1022). Placebo fits follow the same
         rule. It does not apply with ``penalization > 0`` or on the
         outcome-lags-only equal-V path.
+    custom_v : sequence of float, optional
+        User-supplied predictor weights (Stata ``synth, customV()``): one
+        non-negative number per predictor, in predictor order (covariates,
+        then special predictors, or the pre-treatment outcomes when there
+        are no other predictors), not all zero. They are normalised
+        (``model_info['custom_v']`` sums to one, as Stata reports V) and
+        applied to the predictors divided by their standard deviation
+        across units, Stata's scaling for both its regression V and
+        ``customV()``, so ``standardize_predictors`` does not apply. The
+        donor weights then solve the inner problem once, for the treated
+        fit and for every placebo. Works with ``v_method='auto'`` or
+        ``'regression'`` (the custom V replaces the regression V);
+        ``'nested'`` and ``'equal'`` are refused.
 
     Examples
     --------
@@ -1517,6 +1557,7 @@ class SyntheticControl:
         n_jobs: Optional[int] = 1,
         perfect_fit: str = "legacy",
         mspe_period: Optional[Sequence[Any]] = None,
+        custom_v: Optional[Sequence[float]] = None,
     ):
         self.data = _require_dataframe(data, "data")
         self._mspe_period = None if mspe_period is None else list(mspe_period)
@@ -1567,6 +1608,8 @@ class SyntheticControl:
                 "perfect_fit must be 'legacy' or 'exact_balance'.",
                 diagnostics={"perfect_fit": perfect_fit},
             )
+
+        self._custom_v = _validate_custom_v(custom_v, self.v_method)
 
         self._validate()
         self._prepare_matrices()
@@ -1820,16 +1863,23 @@ class SyntheticControl:
         """
         from ._core import (
             _inner_w_given_v,
+            custom_v_weights,
             polish_simplex_weights,
             regression_based_v,
             solve_synth_weights_adh,
             standardize_predictors,
         )
 
-        if getattr(self, "v_method", "auto") == "regression":
-            V, scale = regression_based_v(
-                X_treated, X_donors, Y_treated_pre, Y_donors_pre
-            )
+        custom_v = getattr(self, "_custom_v", None)
+        if custom_v is not None or getattr(self, "v_method", "auto") == "regression":
+            if custom_v is not None:
+                V, scale = custom_v_weights(custom_v, X_treated, X_donors)
+                v_source = "custom"
+            else:
+                V, scale = regression_based_v(
+                    X_treated, X_donors, Y_treated_pre, Y_donors_pre
+                )
+                v_source = "regression"
             X1s = X_treated / scale
             X0s = X_donors / scale[:, None]
             w = _inner_w_given_v(V, X1s, X0s, penalization=self.penalization)
@@ -1850,10 +1900,10 @@ class SyntheticControl:
                 "scale": scale,
                 "n_starts": 1,
                 "converged": True,
-                "best_start": "regression",
+                "best_start": v_source,
                 "start_diagnostics": [
                     {
-                        "start": "regression",
+                        "start": v_source,
                         "success": True,
                         "loss": loss,
                         "inner_loss": inner_loss,
@@ -1916,6 +1966,8 @@ class SyntheticControl:
     def _should_run_nested(self) -> bool:
         """Decide whether to run the outer V optimization."""
         if self.v_method in ("equal", "regression"):
+            return False
+        if getattr(self, "_custom_v", None) is not None:
             return False
         if self.v_method == "nested":
             return True
@@ -2232,9 +2284,13 @@ class SyntheticControl:
             "Y_treated": self.Y_treated,
             "times": self.times,
             "v_method": (
-                "regression"
-                if self.v_method == "regression"
-                else "nested" if run_nested else "equal"
+                "custom"
+                if self._custom_v is not None
+                else (
+                    "regression"
+                    if self.v_method == "regression"
+                    else "nested" if run_nested else "equal"
+                )
             ),
             "n_starts": solver_out["n_starts"],
             # a non-finite loss is not a converged fit, whatever the
@@ -2265,6 +2321,13 @@ class SyntheticControl:
             "effective_n_donors": round(n_effective, 2),
         }
         model_info.update(getattr(self, "_dropped_donors", {}))
+        if self._custom_v is not None:
+            # Stata reports V normalised to sum to one; the predictors were
+            # divided by their standard deviations across units.
+            model_info["custom_v"] = (self._custom_v / self._custom_v.sum()).tolist()
+            model_info["predictor_scale"] = np.asarray(
+                solver_out["scale"], dtype=float
+            ).tolist()
 
         if len(placebo_atts) > 0:
             model_info["placebo_atts"] = placebo_atts
@@ -2349,6 +2412,7 @@ class SyntheticControl:
                 penalization=self.penalization,
                 perfect_fit=self.perfect_fit,
                 v_method=self.v_method,
+                _custom_v=self._custom_v,
             )
             task = functools.partial(
                 _placebo_one,

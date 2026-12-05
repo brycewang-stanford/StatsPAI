@@ -61,7 +61,8 @@ def test_two_sample_by_matches_scipy(df, unequal):
     np.testing.assert_allclose(res.df, ref.df, rtol=1e-12)
     # lower group minus higher group, as Stata
     np.testing.assert_allclose(res.estimate, a.mean() - b.mean(), rtol=1e-12)
-    assert list(res.groups.index) == ["0", "1", "combined"]
+    # by= levels keep their type (1.48; they were "0" / "1")
+    assert list(res.groups.index) == [0, 1, "combined"]
     assert res.groups.loc["combined", "n"] == len(a) + len(b)
 
 
@@ -200,8 +201,8 @@ def test_pooled_test_with_one_observation_in_a_group_equals_r():
     assert res.estimate == pytest.approx(2.69888888888889, rel=1e-13)
     assert res.pvalue_greater == pytest.approx(0.0195846514160464, rel=1e-12)
     # the group of one has a mean and no standard deviation of its own
-    assert res.groups.loc["1", "n"] == 1 and res.groups.loc["1", "mean"] == 3.3
-    assert np.isnan(res.groups.loc["1", "sd"])
+    assert res.groups.loc[1, "n"] == 1 and res.groups.loc[1, "mean"] == 3.3
+    assert np.isnan(res.groups.loc[1, "sd"])
 
 
 def test_a_group_of_one_is_still_refused_where_no_variance_exists():

@@ -35,6 +35,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._collinear import drop_collinear
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._supf_options import resolve_candidates, resolve_hac_lags, wald_covariance
 
 _SUPF_SEED = 20240601
 
@@ -350,6 +351,8 @@ def structural_break(
     pvalue_method: str = "hansen",
     break_vars: Optional[List[str]] = None,
     vce: str = "nonrobust",
+    candidates: Optional[Any] = None,
+    hac_lags: Optional[int] = None,
 ) -> StructuralBreakResult:
     """
     Structural break detection.
@@ -367,7 +370,9 @@ def structural_break(
     max_breaks : int, default 5
         Maximum number of breaks to test.
     min_segment : float, default 0.15
-        Minimum segment length as fraction of sample.
+        Minimum segment length as fraction of sample; for 'sup-f' / 'chow'
+        the trimming: candidate dates run from ``floor(min_segment * n)``
+        to ``n - floor(min_segment * n)``.
     method : str, default 'bai-perron'
         Method: 'bai-perron', 'global', 'chow', 'sup-f'. ``'sup-f'`` and
         ``'chow'`` both compute the single-break Quandt-Andrews sup-F
@@ -402,16 +407,34 @@ def structural_break(
         ratio statistic as usually applied to a forecasting regression,
         where the lags of ``y`` stay fixed and the intercept and the
         predictor's coefficients are tested.
-    vce : {'nonrobust', 'hc0', 'hc1'}, default 'nonrobust'
+    vce : {'nonrobust', 'hc0', 'hc1', 'hac'}, default 'nonrobust'
         For 'sup-f' / 'chow': covariance estimator of the Wald statistic at
         each candidate date. ``'hc1'`` gives a heteroskedasticity-robust
-        sup-F. The limit law, and so the p-value, is the same.
+        sup-F; ``'hac'`` a Newey-West one (Bartlett kernel, ``hac_lags``
+        lags, no small-sample factor: R ``strucchange::Fstats(vcov. =
+        function(x, ...) sandwich::NeweyWest(x, lag = L, prewhite = FALSE,
+        adjust = FALSE))``), the quasi-likelihood-ratio statistic with
+        Newey-West errors. The limit law, and so the p-value, is the same.
+    candidates : sequence of int, optional
+        For 'sup-f' / 'chow': the candidate break dates, as first-regime
+        sizes (the break falls before that many observations; the scale
+        of ``candidate_breaks`` and ``sup_break``), instead of the trimmed
+        range. The p-value uses the range from the smallest to the largest
+        candidate: exact for a contiguous range (``range(a, b + 1)`` is
+        ``strucchange::Fstats(from = a, to = b)``), conservative for a
+        sparser set, whose supremum can only be smaller.
+    hac_lags : int, optional
+        Newey-West lags for ``vce='hac'``. Default
+        ``floor(4 (n/100)^(2/9))``, the rule of ``sp.regress(robust='hac')``.
 
     Returns
     -------
     StructuralBreakResult
         For 'sup-f' / 'chow', ``f_stats`` / ``p_values`` hold the sup-F
-        statistic (F scale) and its asymptotic p-value. For 'bai-perron',
+        statistic (F scale) and its asymptotic p-value; ``f_path`` the F
+        statistic at every candidate date in ``candidate_breaks``,
+        ``sup_wald`` the supremum Wald statistic and ``sup_break`` the date
+        that attains it. For 'bai-perron',
         ``f_stats`` holds the sup F(l + 1 | l) statistics of the accepted
         steps on the ``mbreaks`` scale ``(T_j - 2q)(SSR_0 - SSR_1) / SSR_1``
         (q times the F-scale statistic), ``critical_values`` the Bai-Perron
@@ -476,15 +499,21 @@ def structural_break(
     if pvalue_method not in ("hansen", "simulate"):
         raise MethodIncompatibility("pvalue_method must be 'hansen' or 'simulate'")
 
-    if vce not in ("nonrobust", "hc0", "hc1"):
-        raise MethodIncompatibility("vce must be 'nonrobust', 'hc0' or 'hc1'")
-    partial = break_vars is not None or vce != "nonrobust"
+    if vce not in ("nonrobust", "hc0", "hc1", "hac"):
+        raise MethodIncompatibility("vce must be 'nonrobust', 'hc0', 'hc1' or 'hac'")
+    partial = (
+        break_vars is not None
+        or vce != "nonrobust"
+        or candidates is not None
+        or hac_lags is not None
+    )
     if partial and method not in ("chow", "sup-f"):
         raise MethodIncompatibility(
-            "break_vars= and vce= apply to method='sup-f' / 'chow' only; the "
-            "Bai-Perron procedures here assume every coefficient breaks and "
-            "homoskedastic errors."
+            "break_vars=, vce=, candidates= and hac_lags= apply to "
+            "method='sup-f' / 'chow' only; the Bai-Perron procedures here "
+            "assume every coefficient breaks and homoskedastic errors."
         )
+    lags_hac = resolve_hac_lags(vce, hac_lags, n)
     if method == "global":
         if max_breaks is not None and int(max_breaks) < 1:
             raise MethodIncompatibility(
@@ -522,6 +551,8 @@ def structural_break(
             pvalue_method,
             rss_full,
             method,
+            candidates=candidates,
+            hac_lags=lags_hac,
         )
 
     if method == "chow" or method == "sup-f":
@@ -620,6 +651,8 @@ def _sup_wald_break(
     pvalue_method: str,
     rss_full: float,
     method: str,
+    candidates: Optional[Any] = None,
+    hac_lags: Optional[int] = None,
 ) -> "StructuralBreakResult":
     """Sup-F for a break in a subset of coefficients, optionally robust.
 
@@ -636,26 +669,21 @@ def _sup_wald_break(
     kk = k + q
     t_from = max(int(np.floor(min_segment * n)), kk + 1)
     t_to = min(n - int(np.floor(min_segment * n)), n - kk - 1)
-    if t_to < t_from:
+    if t_to < t_from and candidates is None:
         raise MethodIncompatibility(
             "structural_break: too few observations for the trimming and the "
             "number of coefficients."
         )
+    dates, t_from, t_to = resolve_candidates(candidates, n, kk, t_from, t_to)
     best_f, best_break = -np.inf, None
     f_stats = []
-    for t in range(t_from, t_to + 1):
+    for t in dates.tolist():
         d = (np.arange(n) >= t).astype(float)
         W = np.column_stack([X, Z * d[:, None]])
         WtW_inv = np.linalg.pinv(W.T @ W)
         beta = WtW_inv @ (W.T @ y)
         e = y - W @ beta
-        if vce == "nonrobust":
-            V = WtW_inv * float(e @ e) / (n - kk)
-        else:
-            meat = (W * (e**2)[:, None]).T @ W
-            V = WtW_inv @ meat @ WtW_inv
-            if vce == "hc1":
-                V = V * (n / (n - kk))
+        V = wald_covariance(W, e, WtW_inv, vce, hac_lags)
         b = beta[k:]
         wald = float(b @ np.linalg.solve(V[k:, k:], b))
         f_stat = wald / q
@@ -692,6 +720,7 @@ def _sup_wald_break(
         ("candidate_breaks", np.array([t for t, _ in f_stats])),
         ("n_restrictions", q),
         ("vce", vce),
+        ("hac_lags", hac_lags),
     ):
         setattr(res, name, value)
     return res

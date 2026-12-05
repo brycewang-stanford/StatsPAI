@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Dict, List, Optional, Tuple
+from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -483,8 +483,11 @@ def spearman(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
 
     The correlation of the ranks (ties get their mean rank). The p-value
     refers ``t = rho sqrt((n - 2) / (1 - rho^2))`` to Student's t with
-    ``n - 2`` degrees of freedom, as Stata's ``spearman`` and R's
-    ``cor.test(method = "spearman", exact = FALSE)`` do.
+    ``n - 2`` degrees of freedom, as R's ``cor.test(method = "spearman",
+    exact = FALSE)``, SciPy's ``spearmanr`` and Stata 17 and earlier do.
+    Stata 18's ``spearman`` reports a different default p-value, from a
+    beta distribution fitted to four moments of rho; this one is its
+    ``r(p_tdist)``. rho itself is the same in all of them.
 
     Parameters
     ----------
@@ -609,9 +612,14 @@ def ktau(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
 
 # ----------------------------------------------------------------- ksmirnov
 def ksmirnov(
-    data: pd.DataFrame, y: str, by: str, exact: bool = False
+    data: pd.DataFrame,
+    y: str,
+    by: Optional[str] = None,
+    exact: bool = False,
+    cdf: Any = None,
+    cdf_params: Optional[Sequence[float]] = None,
 ) -> ClassicTestResult:
-    """Two-sample Kolmogorov-Smirnov test of equal distributions.
+    """Kolmogorov-Smirnov test: two samples, or one against a distribution.
 
     ``D`` is the largest difference between the two empirical distribution
     functions. The one-sided p-values are ``exp(-2 m n / (m + n) D^2)`` and
@@ -624,16 +632,33 @@ def ksmirnov(
     ----------
     data : pandas.DataFrame
     y : str
-    by : str
-        Grouping column with exactly two values.
+    by : str, optional
+        Grouping column with exactly two values (two-sample test). Give
+        either ``by`` or ``cdf``.
     exact : bool, default False
-        Also compute the exact two-sided p-value of the combined ``D``: the
+        Also compute the exact two-sided p-value of the combined ``D``. One
+        sample: the exact distribution of ``D`` for ``n`` observations
+        (R ``ks.test(..., exact = TRUE)``; Stata has none). Two samples: the
         share of the ``C(m + n, m)`` assignments of the pooled values to
         the two groups whose ``D`` is at least the observed one. It is
         reported as ``pvalue`` (the large-sample one stays in ``table`` and
         in ``estimates['p_asymptotic']``). Meant for small samples, where
         the limiting distribution is a poor guide; it assumes no ties, and
         with ties it is conservative.
+    cdf : str, callable or scipy.stats distribution, optional
+        One-sample test of ``y`` against this distribution function, as
+        Stata's ``ksmirnov y = normal((y - m) / s)`` and R's ``ks.test(y,
+        "pnorm", m, s)``: ``"normal"`` or ``"uniform"`` (parameters in
+        ``cdf_params``), a frozen distribution (``scipy.stats.t(5)``), or
+        a function returning ``F(x)`` for an array.
+
+        .. versionadded:: 1.48
+    cdf_params : pair of float, optional
+        ``(mean, sd)`` for ``cdf="normal"`` (default ``(0, 1)``), ``(low,
+        high)`` for ``cdf="uniform"`` (default ``(0, 1)``). Parameters
+        estimated from the same data make the p-values conservative (the
+        test does not adjust for it; Stata's ``ksmirnov`` and R's
+        ``ks.test`` do not either).
 
     Returns
     -------
@@ -642,7 +667,19 @@ def ksmirnov(
         direction: the first group's distribution function above the
         second's (its values tend to be smaller) and below it. With
         ``exact=True`` the table has a ``p_exact`` column (combined row
-        only) and ``estimates['p_exact']`` holds the same number.
+        only) and ``estimates['p_exact']`` holds the same number. One
+        sample: the rows are ``y`` (``D+ = max(F_n - F)``, the sample's
+        distribution function above the stated one), ``Cumulative``
+        (``D- = min(F_n(x-) - F)``, negative) and ``combined``; the
+        one-sided p-values are ``exp(-2 n D^2)`` and the combined one the
+        limiting Kolmogorov distribution at ``D sqrt(n)``.
+
+    Notes
+    -----
+    Stata's one-sample ``ksmirnov`` puts ``n 10^7 / (n + 10^7)`` in place
+    of ``n`` in the p-values and sums five terms of the Kolmogorov series,
+    so its p-values can differ from these in the sixth digit (the ``D``
+    statistics agree).
 
     Examples
     --------
@@ -652,7 +689,40 @@ def ksmirnov(
     ...                    "g": [0, 0, 0, 0, 1, 1, 1, 1]})
     >>> sp.ksmirnov(df, "y", by="g").statistic
     1.0
+    >>> # One sample against N(4.5, 2.5): Stata ksmirnov y = normal((y-4.5)/2.5)
+    >>> round(sp.ksmirnov(df, "y", cdf="normal", cdf_params=(4.5, 2.5)).statistic, 4)
+    0.1007
     """
+    if cdf is not None:
+        if by is not None:
+            raise MethodIncompatibility(
+                "ksmirnov: give by= (two samples) or cdf= (one sample), not " "both.",
+                recovery_hint="Drop one of the two arguments.",
+            )
+        from ._ksmirnov_onesample import one_sample
+
+        x = _column(data, y, "ksmirnov").astype(float).dropna().to_numpy()
+        res = one_sample(x, str(y), cdf, cdf_params, exact)
+        return ClassicTestResult(
+            method="One-sample Kolmogorov-Smirnov test",
+            statistic=res["statistic"],
+            pvalue=res["pvalue"],
+            statistic_name="D",
+            n_obs=int(x.size),
+            estimates=res["estimates"],
+            table=res["table"],
+        )
+    if by is None:
+        raise MethodIncompatibility(
+            "ksmirnov: pass by= for the two-sample test or cdf= for the "
+            "one-sample test.",
+            recovery_hint="sp.ksmirnov(df, 'y', cdf='normal', " "cdf_params=(0, 1))",
+        )
+    if cdf_params is not None:
+        raise MethodIncompatibility(
+            "ksmirnov: cdf_params= goes with cdf=.",
+            recovery_hint="Drop cdf_params=.",
+        )
     levels, (a, b) = _groups(data, y, by, "ksmirnov", exactly=2)
     m, n = a.size, b.size
     grid = np.unique(np.concatenate([a, b]))
@@ -876,10 +946,14 @@ def oneway(
     data : pandas.DataFrame
     y : str
     by : str
-    compare : {None, 'bonferroni', 'sidak', 'scheffe'}
+    compare : {None, 'bonferroni', 'sidak', 'scheffe', 'tukey'}
         Adjustment of the pairwise comparisons. Each difference is the
         mean of the row group less the mean of the column group, tested
-        with the pooled within-group variance.
+        with the pooled within-group variance. ``'tukey'`` refers
+        ``sqrt(2) |t|`` to the studentized range with ``k`` groups and
+        ``N - k`` degrees of freedom (Tukey-Kramer with unequal group
+        sizes; R's ``TukeyHSD(aov(y ~ factor(g)))``, Stata's ``pwmean y,
+        over(g) mcompare(tukey)``).
 
     Returns
     -------
@@ -898,10 +972,10 @@ def oneway(
     >>> sp.oneway(df, "y", by="g").statistic
     27.0
     """
-    if compare not in (None, "bonferroni", "sidak", "scheffe"):
+    if compare not in (None, "bonferroni", "sidak", "scheffe", "tukey"):
         raise MethodIncompatibility(
             f"oneway: unknown compare {compare!r}.",
-            recovery_hint="Use 'bonferroni', 'sidak' or 'scheffe'.",
+            recovery_hint="Use 'bonferroni', 'sidak', 'scheffe' or 'tukey'.",
         )
     levels, parts = _groups(data, y, by, "oneway")
     k = len(parts)
@@ -959,6 +1033,10 @@ def oneway(
                     # 1 - (1 - p)^m cancels to 0 below p ~ 1e-17; the
                     # log1p / expm1 form keeps full precision
                     p = float(-np.expm1(pairs * np.log1p(-p)))
+                elif compare == "tukey":
+                    from ..postestimation._tukey import tukey_pvalues
+
+                    p = tukey_pvalues([t], k, n - k)[0]
                 else:
                     p = float(stats.f.sf(t**2 / (k - 1), k - 1, n - k))
                 diff.iloc[i, j], pval.iloc[i, j] = d, p

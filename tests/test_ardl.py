@@ -310,4 +310,4 @@ def test_partial_options_are_refused_where_they_do_not_apply(lagged):
     with pytest.raises(MethodIncompatibility, match="must be drawn from"):
         sp.structural_break(lagged, y="y", x=["x1"], method="sup-f", break_vars=["zz"])
     with pytest.raises(MethodIncompatibility, match="vce must be"):
-        sp.structural_break(lagged, y="y", x=["x1"], method="sup-f", vce="hac")
+        sp.structural_break(lagged, y="y", x=["x1"], method="sup-f", vce="hc3")

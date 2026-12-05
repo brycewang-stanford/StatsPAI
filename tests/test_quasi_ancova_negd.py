@@ -72,11 +72,14 @@ def test_ancova_binary_numeric_uses_one_as_treated():
 # --------------------------------------------------------------------- #
 #  Input validation
 # --------------------------------------------------------------------- #
-def test_more_than_two_levels_without_group_value_raises():
+def test_more_than_two_levels_without_group_value_tests_jointly():
+    # three levels and no group_value: the joint F test of the group effect
+    # (Stata ``anova``-style; values checked in tests/test_book_dec05_stats.py)
     df = _panel()
     df["three"] = np.random.default_rng(0).integers(0, 3, len(df))
-    with pytest.raises(ValueError, match="levels"):
-        sp.ancova(df, outcome="post", group="three")
+    res = sp.ancova(df, outcome="post", group="three")
+    assert res.estimand == "F (group effect)"
+    assert res.model_info["df_num"] == 2
 
 
 def test_group_value_not_a_level_raises():

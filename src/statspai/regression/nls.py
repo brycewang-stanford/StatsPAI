@@ -39,6 +39,92 @@ _PARAM = re.compile(r"\{\s*([A-Za-z_]\w*)\s*(?:=\s*([^{}]+?)\s*)?\}")
 _VCE = ("ols", "hc1", "hc2", "hc3", "cluster")
 
 
+def _operand_end(text: str, i: int) -> int:
+    """Index just past the operand of a power that starts at ``text[i]``: an
+    optional sign, then a bracketed group, or a name / number possibly
+    followed by a call's parentheses."""
+    n = len(text)
+    while i < n and text[i] == " ":
+        i += 1
+    if i < n and text[i] in "+-":
+        i += 1
+    while i < n and text[i] == " ":
+        i += 1
+    pairs = {"(": ")", "{": "}", "[": "]"}
+    if i < n and text[i] in pairs:
+        opening, closing, depth = text[i], pairs[text[i]], 0
+        while i < n:
+            depth += text[i] == opening
+            depth -= text[i] == closing
+            i += 1
+            if depth == 0:
+                break
+        return i
+    while i < n and (text[i].isalnum() or text[i] in "._"):
+        i += 1
+    if i < n and text[i] == "(":
+        return _operand_end(text, i)
+    return i
+
+
+def _python_powers(right: str) -> str:
+    """Read Python's ``**`` as the power operator ``^``.
+
+    The expression reader treats ``a ^ b ^ c`` as ``(a ^ b) ^ c``, as Stata
+    does, while Python's ``a ** b ** c`` is ``a ** (b ** c)``. A chain of
+    powers written with ``**`` is therefore refused rather than silently
+    read the other way round.
+    """
+    if "**" not in right:
+        return right
+    if "^" in right:
+        raise MethodIncompatibility(
+            "sp.nls: the formula mixes '**' and '^' for powers; the two "
+            "group differently in a chain of powers.",
+            recovery_hint="Write every power with one of them.",
+        )
+    start = 0
+    while True:
+        at = right.find("**", start)
+        if at < 0:
+            break
+        end = _operand_end(right, at + 2)
+        follow = right[end:].lstrip(" ")
+        if follow.startswith("**") or follow.startswith("^"):
+            raise MethodIncompatibility(
+                "sp.nls: a chain of powers such as 'a ** b ** c' is "
+                "ambiguous here (Python reads it as a ** (b ** c), the "
+                "expression reader as (a ** b) ** c).",
+                recovery_hint="Add parentheses: 'a ** (b ** c)'.",
+            )
+        start = at + 2
+    return right.replace("**", "^")
+
+
+def _weight_vector(weights: Any, data: pd.DataFrame) -> Optional[np.ndarray]:
+    """The weights as floats aligned with the rows of ``data``."""
+    if weights is None:
+        return None
+    if isinstance(weights, str):
+        check_columns(data, {"weights": weights}, function="sp.nls")
+        w: np.ndarray = pd.to_numeric(data[weights], errors="coerce").to_numpy(
+            dtype=float
+        )
+    else:
+        w = np.asarray(weights, dtype=float).ravel()
+        if w.size != len(data):
+            raise MethodIncompatibility(
+                f"sp.nls: {w.size} weights for {len(data)} rows of data.",
+                recovery_hint="Pass one weight per row, or a column name.",
+            )
+    if np.any(w[np.isfinite(w)] < 0) or np.any(np.isinf(w)):
+        raise MethodIncompatibility(
+            "sp.nls: weights must be non-negative and finite.",
+            recovery_hint="Check the weight column.",
+        )
+    return w
+
+
 def _formula_function(
     formula: str, data: pd.DataFrame, start: Dict[str, float]
 ) -> tuple:
@@ -53,6 +139,7 @@ def _formula_function(
             "function with its parameters in braces.",
         )
     left, right = (part.strip() for part in formula.split("~", 1))
+    right = _python_powers(right)
     check_columns(
         data,
         {"y": left},
@@ -311,6 +398,12 @@ def _interval_frame(
     var = np.maximum(np.einsum("ij,jk,ik->i", gradient, cov, gradient), 0.0)
     df_resid = result.data_info.get("df_resid", np.inf)
     if what == "prediction":
+        if result.data_info.get("weights") is not None:
+            raise MethodIncompatibility(
+                "sp.nls predict: after a weighted fit the error variance of a "
+                "new observation depends on its weight, which is not known.",
+                recovery_hint="Use what='confidence' for the interval of the " "mean.",
+            )
         dof = result.data_info["nobs"] - len(result.params)
         var = var + float(result.data_info["rss"]) / dof
     crit = (
@@ -405,6 +498,8 @@ def nls(
     tol: float = 1e-10,
     maxiter: int = 1000,
     alpha: float = 0.05,
+    weights: Optional[Union[str, Sequence[float], np.ndarray, pd.Series]] = None,
+    weights_as: Optional[str] = None,
 ) -> EconometricResults:
     """Nonlinear least squares.
 
@@ -413,7 +508,8 @@ def nls(
     formula : str or callable
         Either ``"y ~ expression"`` with each parameter in braces, such as
         ``"q ~ {a} + ({nu}/{rho}) * ln({d}*k^{rho} + (1-{d})*l^{rho})"``.
-        The expression uses column names, numbers, ``+ - * / ^``,
+        The expression uses column names, numbers, ``+ - * / ^`` (``**``
+        is read as ``^``; a chain of powers needs parentheses),
         comparisons (which give 0 / 1) and the functions ``ln`` / ``log``,
         ``exp``, ``sqrt``, ``abs``, ``normal``, ``cond`` and the others of
         :func:`statspai.stata`. A starting value may sit in the braces:
@@ -446,6 +542,18 @@ def nls(
         Limit on function evaluations.
     alpha : float, default 0.05
         One minus the confidence level.
+    weights : str or array-like, optional
+        Analytic weights: a column name, or one non-negative number per row
+        of ``data``. The estimate minimises ``sum(w * (y - m(x, theta))^2)``.
+        The weights are rescaled to average one over the estimation sample,
+        as Stata's ``nl [aw=]`` does, so ``Residual SS`` and ``Root MSE``
+        are those of Stata; estimates and standard errors do not depend on
+        the scale of the weights and equal R's ``nls(weights=)``. Rows with
+        a missing or zero weight are dropped.
+    weights_as : {'analytic', 'sampling'}, optional
+        How to read ``weights``. ``'analytic'`` is what is done anyway;
+        ``'sampling'`` (Stata ``[pw=]``) also switches the default
+        ``vce='ols'`` to ``'robust'``.
 
     Returns
     -------
@@ -499,6 +607,13 @@ def nls(
     ----------
     hansen2022econometrics
     """
+    from ..core._agent_summary import resolve_weights_as
+
+    w_read = resolve_weights_as(
+        weights_as, has_weights=weights is not None, native="analytic", entry="sp.nls"
+    )
+    if w_read == "sampling" and str(vce).lower() == "ols" and cluster is None:
+        vce = "robust"
     vce, cluster = cluster_from_vce(vce, cluster, function="nls", native="robust")
     vce = {"robust": "hc1"}.get(str(vce).lower(), str(vce).lower())
     if cluster is not None:
@@ -568,6 +683,9 @@ def nls(
     keep = np.isfinite(y_all) & np.isfinite(first)
     if cluster is not None:
         keep &= data[cluster].notna().to_numpy()
+    w_all = _weight_vector(weights, data)
+    if w_all is not None:
+        keep &= np.isfinite(w_all) & (w_all > 0)
     frame = data.loc[keep]
     yv = y_all[keep]
     n = int(keep.sum())
@@ -578,6 +696,19 @@ def nls(
             "function must be defined at them.",
         )
     f = build(frame)
+    # Weighted least squares is least squares on rows scaled by sqrt(w):
+    # the search, the finish and every variance below run on those rows.
+    f_raw, y_raw = f, yv
+    w_used: Optional[np.ndarray] = None
+    if w_all is not None:
+        w_used = w_all[keep] / w_all[keep].mean()
+        root_w = np.sqrt(w_used)
+
+        def f(theta: np.ndarray) -> np.ndarray:
+            scaled: np.ndarray = root_w * f_raw(theta)
+            return scaled
+
+        yv = root_w * y_raw
 
     def residuals(theta: np.ndarray) -> np.ndarray:
         with np.errstate(all="ignore"):
@@ -674,12 +805,22 @@ def nls(
         cov = bread @ ((J * (resid**2 * weight)[:, None]).T @ J) @ bread
     se = np.sqrt(np.diag(cov))
 
+    # back to the rows as given (identity without weights)
+    w_eff = np.ones(n) if w_used is None else w_used
+    J_rows = J / np.sqrt(w_eff)[:, None]
+    resid_rows = resid / np.sqrt(w_eff)
+
     # a parameter that enters as an additive constant: centred R-squared
-    scale = np.abs(J).max(axis=0)
+    scale = np.abs(J_rows).max(axis=0)
     has_const = bool(
-        np.any((np.ptp(J, axis=0) <= 1e-8 * np.maximum(scale, 1e-300)) & (scale > 0))
+        np.any(
+            (np.ptp(J_rows, axis=0) <= 1e-8 * np.maximum(scale, 1e-300)) & (scale > 0)
+        )
     )
-    tss = float(((yv - yv.mean()) ** 2).sum()) if has_const else float(yv @ yv)
+    y_mean = float(np.sum(w_eff * y_raw) / np.sum(w_eff))
+    tss = float(
+        np.sum(w_eff * (y_raw - y_mean) ** 2) if has_const else np.sum(w_eff * y_raw**2)
+    )
     df_total = n - 1 if has_const else n
     r2 = 1.0 - rss / tss if tss > 0 else float("nan")
     r2_adj = 1.0 - (rss / df_resid) / (tss / df_total) if tss > 0 else float("nan")
@@ -698,6 +839,8 @@ def nls(
         "robust": label,
         "cluster": cluster,
         "alpha": alpha,
+        "weights_column": weights if isinstance(weights, str) else None,
+        "weights_as": w_read or ("analytic" if weights is not None else None),
     }
     if clusters is not None:
         model_info["n_clusters"] = int(clusters.max()) + 1
@@ -708,11 +851,12 @@ def nls(
         "dependent_var": outcome,
         "var_names": names,
         "var_cov": cov,
-        "X": J,
-        "y": yv,
-        "residuals": resid,
-        "fitted_values": yv - resid,
+        "X": J_rows,
+        "y": y_raw,
+        "residuals": resid_rows,
+        "fitted_values": y_raw - resid_rows,
         "rss": rss,
+        "weights": w_used,
         "tss": tss,
         "sample_index": frame.index,
     }

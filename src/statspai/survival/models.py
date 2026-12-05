@@ -253,7 +253,7 @@ class CoxResult(EconometricResults):
         return SummaryText("\n".join(lines))
 
     # -- baseline hazard ----------------------------------------------------
-    def baseline_hazard(self) -> pd.DataFrame:
+    def baseline_hazard(self, survival: str = "exp") -> pd.DataFrame:
         """
         Baseline cumulative hazard at ``x = 0``, under the tie rule of the fit.
 
@@ -270,16 +270,65 @@ class CoxResult(EconometricResults):
            deaths are tied. A stratified fit now labels its curves with a
            ``strata`` column.
 
+        Parameters
+        ----------
+        survival : {"exp", "kp"}, default "exp"
+            How ``baseline_survival`` is computed. ``"exp"``: ``exp(-H0)``
+            from the cumulative hazard above, R's ``survfit`` /
+            ``basehaz`` convention. ``"kp"``: the Kalbfleisch-Prentice
+            product-limit estimate, Stata's ``predict, basesurv`` after
+            ``stcox``; it solves for the conditional survival at each
+            failure time and is not ``exp(-H0)``, though the two are close
+            when few subjects fail at a time. Unweighted, unstratified
+            right-censored fits only.
+
+            .. versionadded:: 1.48
+
         Returns
         -------
         pd.DataFrame
             Columns ``time``, ``baseline_cumhaz``, ``baseline_survival``,
             preceded by ``strata`` for a stratified fit (one curve per
             stratum, each starting from its own ``time = 0`` row).
+            ``baseline_cumhaz`` is Stata's ``basechazard`` and R's
+            ``basehaz``; ``baseline_survival`` matches Stata's
+            ``basesurv`` only with ``survival="kp"``.
         """
         if self._baseline_hazard_df is None:
             raise RuntimeError("Baseline hazard is not available.")
-        return self._baseline_hazard_df.copy()
+        if survival not in ("exp", "kp"):
+            raise MethodIncompatibility(
+                f"baseline_hazard: survival must be 'exp' or 'kp', got "
+                f"{survival!r}.",
+                recovery_hint="'kp' is Stata's basesurv, 'exp' is exp(-H0).",
+            )
+        out = self._baseline_hazard_df.copy()
+        if survival == "exp":
+            return out
+        if (
+            self._strata is not None
+            or getattr(self, "_weights", None) is not None
+            or getattr(self, "_start", None) is not None
+            or self._X is None
+        ):
+            raise MethodIncompatibility(
+                "baseline_hazard(survival='kp') is implemented for "
+                "unweighted, unstratified fits without entry times.",
+                recovery_hint="Use survival='exp' for this fit.",
+            )
+        from ._kp_baseline import kp_baseline_survival
+
+        times, surv = kp_baseline_survival(
+            np.asarray(self.params, dtype=float),
+            self._X,
+            self._durations,
+            self._events,
+        )
+        lookup = dict(zip(times.tolist(), surv.tolist()))
+        out["baseline_survival"] = [
+            1.0 if t == 0 else lookup[float(t)] for t in out["time"]
+        ]
+        return out
 
     # -- PH test (Schoenfeld residuals) ------------------------------------
     def ph_test(self, transform: Any = "km", method: str = "score") -> pd.DataFrame:
@@ -969,6 +1018,20 @@ def _km_table(
     return pd.concat([pd.DataFrame([t0]), body], ignore_index=True)
 
 
+def _with_cumhaz(table: pd.DataFrame, with_se: bool) -> pd.DataFrame:
+    """Add the Nelson-Aalen cumulative hazard (and its Aalen SE)."""
+    n_risk = table["n_risk"].to_numpy(dtype=float)
+    n_event = table["n_event"].to_numpy(dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        inc = np.where(n_risk > 0, n_event / n_risk, 0.0)
+        inc2 = np.where(n_risk > 0, n_event / n_risk**2, 0.0)
+    out = table.copy()
+    out["cumhaz"] = np.cumsum(inc)
+    if with_se:
+        out["cumhaz_se"] = np.sqrt(np.cumsum(inc2))
+    return out
+
+
 # ===================================================================
 # kaplan_meier()
 # ===================================================================
@@ -1059,7 +1122,22 @@ def kaplan_meier(
     -------
     KMResult
         Object with ``.survival_table``, ``.median_survival``, ``.plot()``,
-        ``.summary()``.
+        ``.summary()``. The table also carries the Nelson-Aalen cumulative
+        hazard ``cumhaz = sum n_event / n_risk`` (Stata ``sts generate
+        h = na``, R ``survfit()$cumhaz``) and, for unweighted data without
+        ``start`` or ``cluster``, its standard error ``cumhaz_se =
+        sqrt(sum n_event / n_risk^2)`` (Stata ``sts list, na``, R
+        ``survfit()$std.chaz``).
+
+        .. versionadded:: 1.48
+           ``cumhaz`` and ``cumhaz_se``.
+
+    Notes
+    -----
+    Where the estimate reaches zero (the last subject at risk fails) the
+    ``"log"`` and ``"log-log"`` intervals are undefined and are reported
+    as NaN, as R's ``survfit`` reports ``NA``; Stata's ``sts list`` prints
+    the limits of the previous time there instead.
 
     Examples
     --------
@@ -1133,6 +1211,9 @@ def kaplan_meier(
         se_kind = "survey_linearization"
 
     def _table(gdf: pd.DataFrame) -> pd.DataFrame:
+        return _with_cumhaz(_table_km(gdf), plain_path)
+
+    def _table_km(gdf: pd.DataFrame) -> pd.DataFrame:
         if svy is not None:
             from ._km import km_table_design
 

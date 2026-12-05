@@ -273,9 +273,15 @@ def bal_tab(
         Multi-category treatments: compare every pair of groups. With
         ``False``, compare each group with the full unweighted sample (no
         ``focal``) or the focal group with each other group.
-    binary : {'raw', 'std'}, default 'raw'
+    binary : {'raw', 'std', 'std_sample'}, default 'raw'
         Report binary covariates as raw differences in proportion or
-        standardize them.
+        standardize them. ``'std'`` divides by ``sqrt(p (1 - p))`` (the
+        ``n`` divisor, cobalt's ``binary = "std"``); ``'std_sample'``
+        uses the sample variance (``n - 1`` divisor) as for continuous
+        covariates, which with the pooled denominator is the Imbens-Rubin
+        normalized difference ``(p1 - p0) / sqrt((s1^2 + s0^2) / 2)``.
+        The two differ by the factor ``sqrt((n_g - 1) / n_g)`` inside each
+        group variance.
     continuous : {'std', 'raw'}, default 'std'
         Standardize differences of continuous covariates or not.
     s_d_denom : {'pooled', 'treated', 'control', 'all'}, optional
@@ -326,10 +332,16 @@ def bal_tab(
     ----------
     [@greifer2026weightit]
     """
-    if binary not in ("raw", "std") or continuous not in ("raw", "std"):
+    if binary not in ("raw", "std", "std_sample") or continuous not in (
+        "raw",
+        "std",
+    ):
         raise MethodIncompatibility(
-            "bal_tab: binary= and continuous= take 'raw' or 'std'."
+            "bal_tab: binary= takes 'raw', 'std' or 'std_sample'; continuous= "
+            "takes 'raw' or 'std'."
         )
+    # 'std_sample': binary covariates get the n - 1 variance like the others
+    bin_pop = binary != "std_sample"
     if s_d_denom is not None and s_d_denom not in (
         "pooled",
         "treated",
@@ -401,14 +413,15 @@ def bal_tab(
     sds = np.empty(X.shape[1])
     for j in range(X.shape[1]):
         x = X[:, j]
+        pop = is_bin[j] and bin_pop
         if s_d_denom == "pooled":
             sds[j] = np.sqrt(
-                np.mean([_sd(x[G == k], is_bin[j]) ** 2 for k in range(len(levels))])
+                np.mean([_sd(x[G == k], pop) ** 2 for k in range(len(levels))])
             )
         elif s_d_denom == "all":
-            sds[j] = _sd(x, is_bin[j])
+            sds[j] = _sd(x, pop)
         elif s_d_denom == "treated":
-            sds[j] = _sd(x[G == levels.index(focal)], is_bin[j])
+            sds[j] = _sd(x[G == levels.index(focal)], pop)
         else:
             if estimand == "ATC" and focal is not None:
                 control = focal
@@ -416,9 +429,9 @@ def bal_tab(
                 control = levels[1 - levels.index(focal)]
             else:
                 control = levels[0]
-            sds[j] = _sd(x[G == levels.index(control)], is_bin[j])
+            sds[j] = _sd(x[G == levels.index(control)], pop)
     standardize = np.array(
-        [(binary == "std") if b else (continuous == "std") for b in is_bin]
+        [(binary != "raw") if b else (continuous == "std") for b in is_bin]
     )
 
     ones = np.ones(len(G))

@@ -38,7 +38,7 @@ from ..core._call_record import records_call
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..core.utils import parse_formula, refuse_bar_block
-from ..exceptions import MethodIncompatibility
+from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._optim_helpers import robust_convergence
 
 LinkFunc = Callable[[np.ndarray], np.ndarray]
@@ -652,8 +652,13 @@ def mlogit(
         df[y_name] if y_name in df.columns else pd.Series(Y_raw)
     )
     J = len(categories)
-    if J < 3:
-        raise ValueError(f"mlogit requires J >= 3 categories, got {J}.")
+    if J < 2:
+        raise DataInsufficient(
+            f"mlogit: the outcome takes {J} value(s) in the estimation "
+            "sample; a multinomial model needs at least two categories.",
+            recovery_hint="Check the outcome coding and sample restriction.",
+            diagnostics={"n_categories": J},
+        )
     base = _resolve_mlogit_base(base, base_value, categories, Y_raw)
 
     cat_map = {c: j for j, c in enumerate(categories)}
@@ -761,7 +766,9 @@ def mlogit(
     # --- IIA test (Hausman-McFadden) ---
     iia_tests: Dict[Any, Dict[str, Any]] = {}
     iia_skipped: List[str] = []
-    for drop_j in non_base:
+    # with two categories there is nothing left to drop (Stata's mlogit
+    # with two outcomes is logit; hausman has no restricted model)
+    for drop_j in non_base if J > 2 else []:
         # Estimate restricted model omitting category drop_j
         restricted_cats = [j for j in range(J) if j != drop_j]
         mask = np.isin(Y_idx, restricted_cats)
@@ -871,6 +878,8 @@ def mlogit(
         "llobs": np.log(np.maximum(P_hat[np.arange(n), Y_idx], 1e-300)),
         # Likelihood-based: z / chi2 inference, as Stata's mlogit / ologit.
         "inference": "z",
+        # labels of the rows the fit used (e(sample)), in fit order
+        "sample_index": df.index,
     }
 
     diagnostics = {
@@ -956,8 +965,13 @@ def _ordered_model(
         function=f"o{link}",
     )
     J = len(categories)
-    if J < 3:
-        raise ValueError(f"Ordered model requires J >= 3 categories, got {J}.")
+    if J < 2:
+        raise DataInsufficient(
+            f"o{link}: the outcome takes {J} value(s) in the estimation "
+            "sample; an ordered model needs at least two categories.",
+            recovery_hint="Check the outcome coding and sample restriction.",
+            diagnostics={"n_categories": J},
+        )
 
     cat_map = {c: j for j, c in enumerate(categories)}
     Y_idx = np.array([cat_map[v] for v in Y_raw])
@@ -1072,63 +1086,29 @@ def _ordered_model(
 
     # --- Brant test (parallel regression assumption) ---
     # Compare J-1 binary logits to the constrained ordered model
+    # Brant's Wald test (Stata spost13 ``brant``), ologit only: J - 1 binary
+    # logits with their correlated covariance (regression/_brant.py).
     brant_test: Dict[str, Dict[str, Any]] = {}
     brant_skipped: List[str] = []
     brant_error = None
-    try:
-        from ._ml_newton import logit_newton
+    brant_slopes = None
+    if link == "logit" and n_cuts > 1 and k > 0:
+        from ..exceptions import NumericalInstability
+        from ._brant import brant_test as _brant
 
-        chi2_total = 0.0
-        df_total = 0
-        X_bin = np.column_stack([np.ones(n), X_no_const])
-        fits = [logit_newton(X_bin, (Y_idx <= j).astype(float)) for j in range(n_cuts)]
-        for m in range(k):
-            beta_binary_arr = np.array([f[0][m + 1] for f in fits])
-            se_binary_arr = np.sqrt(
-                np.maximum([f[1][m + 1, m + 1] for f in fits], 1e-20)
+        try:
+            brant_test, brant_slopes = _brant(X_no_const, Y_idx, J, var_names)
+        except NumericalInstability as exc:
+            # the fit stands; the diagnostic says why it is missing
+            brant_error = f"{type(exc).__name__}: {exc}"
+            warnings.warn(
+                f"Brant parallel-regression test omitted ({exc}). See "
+                "model_info['brant_error'].",
+                RuntimeWarning,
+                stacklevel=2,
             )
-            # Test: all beta_j equal (Wald test)
-            if n_cuts > 1 and np.all(np.isfinite(se_binary_arr)):
-                beta_mean = float(np.mean(beta_binary_arr))
-                chi2_m = float(
-                    np.sum(((beta_binary_arr - beta_mean) / se_binary_arr) ** 2)
-                )
-                df_m = n_cuts - 1
-                brant_test[var_names[m]] = {
-                    "chi2": chi2_m,
-                    "df": df_m,
-                    "pvalue": float(stats.chi2.sf(chi2_m, df_m)),
-                }
-                chi2_total += chi2_m
-                df_total += df_m
-            else:
-                brant_skipped.append(var_names[m])
-
-        if df_total > 0:
-            brant_test["_omnibus"] = {
-                "chi2": float(chi2_total),
-                "df": df_total,
-                "pvalue": float(stats.chi2.sf(chi2_total, df_total)),
-            }
-    except Exception as exc:
-        # Don't silently drop the whole parallel-regression diagnostic.
-        brant_error = f"{type(exc).__name__}: {exc}"
-
-    if brant_error is not None:
-        warnings.warn(
-            f"Brant parallel-regression test failed and is omitted from the "
-            f"result ({brant_error}). See model_info['brant_error'].",
-            RuntimeWarning,
-            stacklevel=2,
-        )
-    elif brant_skipped:
-        warnings.warn(
-            f"Brant parallel-regression test skipped for {brant_skipped} "
-            f"(non-finite binary-logit SE). These rows are absent from "
-            f"`brant_test`; see model_info['brant_skipped'].",
-            RuntimeWarning,
-            stacklevel=2,
-        )
+    else:
+        brant_skipped = list(var_names)
 
     # --- Build results ---
     # Params: beta coefficients + cutpoints
@@ -1158,6 +1138,8 @@ def _ordered_model(
         "robust": robust if cluster is None else f"cluster({cluster})",
         "brant_skipped": brant_skipped,
         "brant_error": brant_error,
+        # slopes of the binary logits y > j behind the Brant test
+        "brant_binary_slopes": brant_slopes,
     }
 
     data_info = {
@@ -1173,6 +1155,8 @@ def _ordered_model(
         "llobs": np.log(np.maximum(P_hat[np.arange(n), Y_idx], 1e-300)),
         # Likelihood-based: z / chi2 inference, as Stata's mlogit / ologit.
         "inference": "z",
+        # labels of the rows the fit used (e(sample)), in fit order
+        "sample_index": df.index,
     }
 
     diagnostics = {
@@ -1465,6 +1449,17 @@ def clogit(
     Only alternative-specific variation identifies beta; the group
     fixed effect is conditioned out (no constant estimated).
 
+    A group with ``k > 1`` positive outcomes (a panel of binary outcomes
+    with a unit fixed effect) enters through the exact conditional
+    likelihood ``exp(sum_{positives} x'b) / sum_{|S|=k} exp(sum_S x'b)``,
+    as Stata ``clogit`` and R ``survival::clogit(method="exact")``
+    compute it; the subset sum is evaluated by recursion. Groups whose
+    outcomes are all positive or all negative carry no information and
+    are dropped with a warning (``model_info['n_groups_dropped']``,
+    ``'n_obs_dropped'``). ``nobs`` counts the rows used (Stata ``e(N)``);
+    ``model_info['n_cases']`` the groups (``e(N_group)``). A nonzero
+    outcome counts as positive, as in Stata.
+
     References
     ----------
     mcfadden1974conditional
@@ -1498,21 +1493,63 @@ def clogit(
     # a Python loop over groups (thousands of choice sets per likelihood
     # evaluation).
     codes_all, _ = pd.factorize(G_vals, sort=True)
-    chosen_per_group = np.bincount(codes_all, weights=Y)
-    # groups without exactly one chosen alternative carry no information
-    valid_rows = chosen_per_group[codes_all] == 1
-    if not valid_rows.any():
-        raise ValueError(
-            "No valid choice groups (each group needs exactly one chosen alternative)."
+    # Stata clogit: a nonzero outcome is a positive one
+    positive = Y != 0
+    chosen_per_group = np.bincount(codes_all, weights=positive.astype(float))
+    group_size = np.bincount(codes_all)
+    # Groups whose outcomes are all positive or all negative carry no
+    # information and are dropped (Stata's note). Groups with one positive
+    # take the closed multinomial-logit form below; groups with several
+    # take the exact conditional likelihood (regression/_clogit_exact.py).
+    # Through 1.47 those were dropped without a word.
+    k_rows = chosen_per_group[codes_all]
+    all_same = (k_rows == 0) | (k_rows == group_size[codes_all])
+    single_rows = ~all_same & (k_rows == 1)
+    multi_rows = ~all_same & (k_rows > 1)
+    if not (single_rows.any() or multi_rows.any()):
+        raise DataInsufficient(
+            "clogit: every group has all positive or all negative outcomes; "
+            "no group carries information about the coefficients.",
+            recovery_hint="Each group needs at least one positive and one "
+            "negative outcome.",
         )
-    rows = np.flatnonzero(valid_rows)
+    n_dropped_groups = int(
+        np.sum((chosen_per_group == 0) | (chosen_per_group == group_size))
+    )
+    n_dropped_rows = int(all_same.sum())
+    if n_dropped_groups:
+        warnings.warn(
+            f"clogit: {n_dropped_groups} group(s) ({n_dropped_rows} obs) "
+            "dropped because of all positive or all negative outcomes.",
+            UserWarning,
+            stacklevel=2,
+        )
+    rows = np.flatnonzero(single_rows)
     rows = rows[np.argsort(codes_all[rows], kind="stable")]
     Xs, Ys = X[rows], Y[rows]
     seg_codes = codes_all[rows]
-    starts = np.flatnonzero(np.r_[True, seg_codes[1:] != seg_codes[:-1]])
-    sizes = np.diff(np.r_[starts, len(rows)])
+    starts = (
+        np.flatnonzero(np.r_[True, seg_codes[1:] != seg_codes[:-1]])
+        if len(rows)
+        else np.zeros(0, dtype=int)
+    )
+    sizes = np.diff(np.r_[starts, len(rows)]).astype(int)
     member = np.repeat(np.arange(len(starts)), sizes)
-    n_groups_valid = len(starts)
+    from ._clogit_exact import ExactGroups
+
+    multi_idx = np.flatnonzero(multi_rows)
+    multi_idx = multi_idx[np.argsort(codes_all[multi_idx], kind="stable")]
+    multi_groups = (
+        np.split(
+            multi_idx,
+            np.flatnonzero(np.diff(codes_all[multi_idx])) + 1,
+        )
+        if multi_idx.size
+        else []
+    )
+    exact = ExactGroups.build(X, positive, multi_groups)
+    n_groups_valid = len(starts) + len(exact)
+    n_used = int(len(rows) + multi_idx.size)
 
     def _probabilities(beta: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """(x'b, log of each group's denominator, choice probabilities)."""
@@ -1522,25 +1559,48 @@ def clogit(
         denom = np.add.reduceat(e, starts)
         return xb, top + np.log(denom), e / denom[member]
 
+    has_single = len(starts) > 0
+
     def neg_loglik_stable(beta: np.ndarray) -> float:
-        xb, log_denom, _ = _probabilities(beta)
-        return float(-(Ys @ xb - log_denom.sum()))
+        out = 0.0
+        if has_single:
+            xb, log_denom, _ = _probabilities(beta)
+            out = float(-(Ys @ xb - log_denom.sum()))
+        if len(exact):
+            out -= exact.evaluate(beta, need_hessian=False)[0]
+        return out
 
     def grad(beta: np.ndarray) -> np.ndarray:
-        p = _probabilities(beta)[2]
-        return _as_float_array(-(Xs.T @ (Ys - p)))
+        g = np.zeros(k)
+        if has_single:
+            p = _probabilities(beta)[2]
+            g = _as_float_array(-(Xs.T @ (Ys - p)))
+        if len(exact):
+            g = g - exact.evaluate(beta, need_hessian=False)[1]
+        return g
 
     def information(beta: np.ndarray) -> np.ndarray:
         # -d2 ll = sum_g sum_j p_gj (x_gj - xbar_g)(x_gj - xbar_g)', with
         # xbar_g the probability-weighted group mean
-        p = _probabilities(beta)[2]
-        means = np.add.reduceat(Xs * p[:, None], starts, axis=0)
-        return _as_float_array((Xs * p[:, None]).T @ Xs - means.T @ means)
+        out = np.zeros((k, k))
+        if has_single:
+            p = _probabilities(beta)[2]
+            means = np.add.reduceat(Xs * p[:, None], starts, axis=0)
+            out = _as_float_array((Xs * p[:, None]).T @ Xs - means.T @ means)
+        if len(exact):
+            out = out + exact.evaluate(beta)[2]
+        return out
 
     def score_obs_clogit(beta: np.ndarray) -> np.ndarray:
-        """Per-observation score (one row per group)."""
-        p = _probabilities(beta)[2]
-        return _as_float_array(np.add.reduceat(Xs * (Ys - p)[:, None], starts, axis=0))
+        """Per-observation score (one row per group): the single-positive
+        groups, then the several-positive ones."""
+        parts = []
+        if has_single:
+            p = _probabilities(beta)[2]
+            parts.append(np.add.reduceat(Xs * (Ys - p)[:, None], starts, axis=0))
+        if len(exact):
+            parts.append(exact.evaluate(beta, need_hessian=False)[3])
+        return _as_float_array(np.vstack(parts))
 
     # --- Optimise ---
     beta0 = np.zeros(k)
@@ -1569,8 +1629,14 @@ def clogit(
             break
     ll = float(-neg_loglik_stable(beta_hat))
 
-    # Null model: beta=0 => each alternative equally likely
+    # Null model: beta=0 => each alternative equally likely (each subset
+    # of k rows equally likely in a group with k positives)
+    from scipy.special import gammaln
+
     ll_0 = float(-np.log(sizes).sum())
+    for block_rows, (_, k_g, _) in zip(multi_groups, exact.blocks):
+        n_g = len(block_rows)
+        ll_0 -= float(gammaln(n_g + 1) - gammaln(k_g + 1) - gammaln(n_g - k_g + 1))
 
     pseudo_r2 = 1.0 - ll / ll_0
     aic = -2 * ll + 2 * k
@@ -1592,14 +1658,19 @@ def clogit(
     # to groups (groups must nest within clusters, as in Stata).
     cluster_group = None
     if cluster_vals is not None:
-        cl_sorted = cluster_vals[rows]
+        # single-positive groups, then the several-positive ones, as in S_obs
+        all_rows = np.r_[rows, multi_idx]
+        all_starts = np.r_[
+            starts, len(rows) + np.r_[0, np.cumsum([len(g) for g in multi_groups])][:-1]
+        ].astype(int)
+        cl_sorted = cluster_vals[all_rows]
         cl_codes = pd.factorize(cl_sorted)[0]
-        cluster_group = cl_sorted[starts]
-        spans = np.maximum.reduceat(cl_codes, starts) != np.minimum.reduceat(
-            cl_codes, starts
+        cluster_group = cl_sorted[all_starts]
+        spans = np.maximum.reduceat(cl_codes, all_starts) != np.minimum.reduceat(
+            cl_codes, all_starts
         )
         if spans.any():
-            bad = G_vals[rows][starts][spans][0]
+            bad = G_vals[all_rows][all_starts][spans][0]
             raise MethodIncompatibility(
                 f"clogit: group {bad!r} spans more than one {cluster!r} "
                 "cluster; groups must be nested within clusters.",
@@ -1609,8 +1680,13 @@ def clogit(
     cov = _compute_vcov(S_obs, H_inv, robust, cluster_group)
 
     # --- Predicted choice probabilities ---
+    # Stata's predict pc1: exp(x'b) over its group's sum, on every row used
     pred_probs = np.zeros(n)
-    pred_probs[rows] = _probabilities(beta_hat)[2]
+    if has_single:
+        pred_probs[rows] = _probabilities(beta_hat)[2]
+    for block_rows in multi_groups:
+        e_g = np.exp(X[block_rows] @ beta_hat - np.max(X[block_rows] @ beta_hat))
+        pred_probs[block_rows] = e_g / e_g.sum()
 
     # --- Build results ---
     params_series = pd.Series(beta_hat, index=var_names)
@@ -1621,6 +1697,15 @@ def clogit(
         "method": "MLE (conditional)",
         "group_var": group_name,
         "n_groups": n_groups_valid,
+        # groups with several positive outcomes (exact conditional
+        # likelihood) and the all-positive / all-negative groups dropped
+        "n_groups_multiple_positive": len(exact),
+        "n_groups_dropped": n_dropped_groups,
+        "n_obs_dropped": n_dropped_rows,
+        # Stata e(N) (rows used) and e(N_group): nobs counts rows here,
+        # while sp.nlogit's nobs counts choice situations
+        "n_rows": n_used,
+        "n_cases": n_groups_valid,
         "log_likelihood": float(ll),
         "log_likelihood_0": float(ll_0),
         "pseudo_r2": float(pseudo_r2),
@@ -1634,7 +1719,10 @@ def clogit(
         "var_cov": cov,
         "var_names": list(var_names),
         "dependent_var": y_name,
-        "n_obs": n,
+        # rows the likelihood uses (Stata e(N)); through 1.47 this counted
+        # the rows of dropped groups too
+        "n_obs": n_used,
+        "nobs": n_used,
         "n_params": k,
         "df_resid": n_groups_valid - k,
         # Likelihood-based: z / chi2 inference, as Stata's clogit.
@@ -1647,7 +1735,7 @@ def clogit(
         "Log-Likelihood_0": float(ll_0),
         "AIC": float(aic),
         "BIC": float(bic),
-        "n_obs": n,
+        "n_obs": n_used,
         "n_groups": n_groups_valid,
     }
 

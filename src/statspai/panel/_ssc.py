@@ -34,6 +34,15 @@ fixest (``ssc(adj=TRUE, fixef.K="nested", cluster.adj=TRUE, t.df="min")``):
 * Cluster: ``G/(G-1) * (N-1)/(N-K)`` with every fixed-effect dimension
   nested in the cluster counted as one level:
   ``K = K_full - sum(levels_d - 1)`` over nested dimensions; t(G - 1).
+
+None (``ssc="none"``, R ``plm``'s ``vcovHC`` default):
+
+* No finite-sample factor on the robust and cluster sandwiches: cluster is
+  CR0 (``vcovHC(method="arellano", type="HC0")``), ``robust`` without a
+  cluster is HC0 on the transformed design (``method="white1"``).
+  Unadjusted is ``e'e / (N - K_full)`` as everywhere. Reference
+  distribution t(N - K_full), the residual degrees of freedom ``lmtest::
+  coeftest`` uses after ``plm``; never z.
 """
 
 from __future__ import annotations
@@ -47,7 +56,7 @@ import pandas as pd
 from ..exceptions import MethodIncompatibility
 from ._fd_periods import FD_CLOCK_COLUMN
 
-SSC_CHOICES = ("stata", "fixest")
+SSC_CHOICES = ("stata", "fixest", "none")
 
 _STATA_COMMAND = {
     "fe": "xtreg, fe",
@@ -75,13 +84,20 @@ def resolve_ssc(ssc: Optional[str], method: str) -> Optional[str]:
         return None
     if key not in SSC_CHOICES:
         raise MethodIncompatibility(
-            f"ssc={ssc!r} is not supported; use 'stata' or 'fixest'.",
-            diagnostics={"ssc": ssc},
-            recovery_hint="Pass ssc='stata' (xtreg / regress) or "
-            "ssc='fixest' (R fixest defaults); omit it for linearmodels.",
+            f"ssc={ssc!r} is not supported; use 'stata', 'fixest', "
+            "'linearmodels' or 'none'.",
+            diagnostics={"ssc": ssc, "choices": [*SSC_CHOICES, "linearmodels"]},
+            recovery_hint=(
+                "ssc='stata': xtreg / regress, G/(G-1)*(N-1)/(N-K) for "
+                "clusters; 'fixest': R fixest's default ssc(); "
+                "'linearmodels': linearmodels' own scaling; 'none': no "
+                "small-sample factor (CR0 / HC0, R plm's vcovHC default). "
+                "Omitting ssc= uses 'stata' where it differs from "
+                "linearmodels and linearmodels' scaling elsewhere."
+            ),
         )
     supported = (
-        set(_STATA_COMMAND) if key == "stata" else {"fe", "twoway", "pooled", "fd"}
+        {"fe", "twoway", "pooled", "fd"} if key == "fixest" else set(_STATA_COMMAND)
     )
     if method not in supported:
         raise MethodIncompatibility(
@@ -139,7 +155,7 @@ class SSCInference:
     vce: str  # 'unadjusted' | 'robust' | 'cluster'
     n_clusters: Optional[int]
     reference: str
-    convention: str = "stata"  # 'stata' | 'fixest'
+    convention: str = "stata"  # 'stata' | 'fixest' | 'none'
 
 
 def _cluster_groups(
@@ -190,6 +206,8 @@ def _ols(Xw: np.ndarray, yw: np.ndarray) -> np.ndarray:
 def _check_params(
     b: np.ndarray, reference: pd.Series, names: List[str], method: str
 ) -> None:
+    if b.size == 0:  # intercept-only fixed effects: nothing to compare
+        return
     ref = reference.reindex(names).to_numpy(dtype=float)
     scale = max(1.0, float(np.max(np.abs(ref))))
     gap = float(np.max(np.abs(b - ref)))
@@ -276,9 +294,14 @@ def panel_ssc_inference(
     # (``g.10``, first level dropped); rebuild the same columns, not a cast
     from linearmodels.panel.data import convert_columns
 
-    Xf = pd.concat([convert_columns(frame[c], drop_first=True) for c in exog], axis=1)
-    exog = [str(c) for c in Xf.columns]
-    X = Xf.to_numpy(dtype=float)
+    if exog:
+        Xf = pd.concat(
+            [convert_columns(frame[c], drop_first=True) for c in exog], axis=1
+        )
+        exog = [str(c) for c in Xf.columns]
+        X = Xf.to_numpy(dtype=float)
+    else:  # intercept-only model
+        X = np.empty((len(frame), 0))
     unit = pd.factorize(frame[entity])[0]
     period = pd.factorize(frame[time])[0]
     n_unit = int(unit.max()) + 1
@@ -403,6 +426,17 @@ def panel_ssc_inference(
             recovery_hint="Drop robust= / cluster= for method='be'.",
         )
     z_dist = ssc == "stata" and method in ("re", "mundlak", "chamberlain")
+    if ssc == "none" and robust == "robust" and groups is None:
+        S = Xw * e[:, None]
+        V = bread @ (S.T @ S) @ bread
+        return SSCInference(
+            vcov=pd.DataFrame(V, index=order, columns=order).loc[names, names],
+            df_inference=float(n - k_full),
+            vce="robust",
+            n_clusters=None,
+            reference=_reference(ssc, method, "robust"),
+            convention=ssc,
+        )
     if groups is None and robust == "robust":
         if ssc == "stata" and method in (
             "fe",
@@ -452,11 +486,15 @@ def panel_ssc_inference(
     S = Xw * e[:, None]
     sg = np.zeros((G, S.shape[1]))
     np.add.at(sg, groups, S)
-    factor = (G / (G - 1)) * ((n - 1) / (n - k_c))
+    factor = 1.0 if ssc == "none" else (G / (G - 1)) * ((n - 1) / (n - k_c))
     V = factor * (bread @ (sg.T @ sg) @ bread)
+    if ssc == "none":
+        df_cluster: Optional[float] = float(n - k_full)
+    else:
+        df_cluster = None if z_dist else float(G - 1)
     return SSCInference(
         vcov=pd.DataFrame(V, index=order, columns=order).loc[names, names],
-        df_inference=None if z_dist else float(G - 1),
+        df_inference=df_cluster,
         vce="cluster",
         n_clusters=G,
         reference=_reference(ssc, method, "cluster"),
@@ -465,6 +503,13 @@ def panel_ssc_inference(
 
 
 def _reference(ssc: str, method: str, vce: str) -> str:
+    if ssc == "none":
+        v = {
+            "unadjusted": "vcov()",
+            "robust": "vcovHC(method='white1', type='HC0')",
+            "cluster": "vcovHC(method='arellano', type='HC0')",
+        }[vce]
+        return f"R plm {v}, no small-sample factor, t(N - K)"
     if ssc == "fixest":
         v = {"unadjusted": "iid", "robust": "hetero", "cluster": "cluster"}[vce]
         return f"R fixest::feols(vcov='{v}') default ssc()"

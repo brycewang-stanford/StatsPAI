@@ -269,6 +269,12 @@ class DoubleMLPLIV(_DoubleMLBase):
             "splits": splits,
             "weights": w_full,
         }
+        # Out-of-fold record for store_oof=True (_residual_retention.py).
+        self._last_rep_oof = {
+            "y_resid": y_resid,
+            "d_resid": d_resid,
+            "z_resid": z_resid,
+        }
 
         # Approximate first-stage F (informative weak-IV diagnostic)
         # using the partial correlation: F_partial ≈ (n-K) ρ² / (1-ρ²).
