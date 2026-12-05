@@ -63,6 +63,34 @@ Checked against Stata 18 MP on the books' original `.dta` files in
 | `i.treat#c.x` in a standardisation model | `sp.g_computation(df, y=, treat="d", covariates=[..., "d:x"])` | `I(x**2)` and `x:z` also work in `covariates=`. |
 | `regtable` of models with different N (lags) | `sp.regtable(..., consistency_check=False)` | Turns off the sample-size note. |
 
+## Textbook commands, second batch (2026-12)
+
+Checked against Stata 18 by the tests in `tests/test_book_dec05_*.py`.
+
+| Stata | StatsPAI | Notes |
+| --- | --- | --- |
+| `ddml estimate, robust` (partial linear model) | `sp.dml(..., model="plr", store_oof=True)`, then regress `y_resid` on `d_resid` from `get_residuals()` with an intercept and HC1 | `sp.dml` itself fits the final stage without an intercept and reports HC0, DoubleML's convention, so its SE is smaller by about `sqrt(n/(n-2))`. |
+| `rolling ..., window(20)` with a missing value | `sp.rolling(..., window=20)` | `window` counts complete rows; Stata counts periods, so its windows next to a gap hold fewer observations. |
+| `xtabond2 ..., gmm() iv() h(2) twostep` with year dummies (system GMM) | `sp.xtabond(..., method="system", time_dummies=True)` | Keeps the dummy of the first level-equation period, as `xtabond2`. `xtdpdsys` drops it: `time_dummy_rule="xtdpd"`, the default of `sp.xtdpdsys`. |
+| `xtreg ..., be`: `e(N)`, `e(N_g)` | `r.model_info["n_rows"]`, `r.model_info["n_groups"]` | StatsPAI's `nobs` for `method="be"` is the number of groups. |
+| `xtgee ..., vce(robust)` | `sp.gee(..., ssc="stata")` | Multiplies the robust covariance by G/(G-1). The default `ssc="r"` is geepack's. |
+| `ivregress gmm y w (x = z1 z2), wmatrix(hac bartlett 2)` | `sp.iv(..., method="gmm", wmatrix="hac", hac_lags=2, small=False)` | The kernel argument is `j / (hac_lags + 1)`. Without `small=False` the result is `ivregress ..., small`. |
+| `sureg ..., dfk small` / `reg3 ..., dfk small` | `sp.sureg(..., dfk=True, small=True)` / `sp.three_sls(..., dfk=True, small=True)` | `dfk=True` alone gives R systemfit's default estimates. |
+| `rlasso y x*, robust` (Lasso coefficients) | `sp.rlasso(X, y, post=False, control={"iteration": "lassopack", "lassopsi": False})` | Without `lassopsi=False`, `post=False` gives `rlasso, robust lassopsi`. lassopack's `tolzero(1e-4)` is the default under the lassopack iteration. |
+| `poisson y x, vce(opg)` / `nbreg ..., vce(opg)` | `sp.poisson(..., robust="opg")` / `sp.nbreg(..., robust="opg")` | No `cluster=` or `weights=`. |
+| `mixed y x \|\| id:, vce(robust)` | `sp.mixed(..., method="ml", vce="robust")` | ML and two levels only; `cluster=` for `vce(cluster c)`. |
+| `csdid y [iw=w], ivar(id) time(t) gvar(g)` with weights that change over time | `sp.callaway_santanna(..., weights="w", weights_period="base")` | Balanced panels only. |
+| `synth ..., customV(1 2 1 1 3 3 3)` | `sp.synth(..., custom_v=[1, 2, 1, 1, 3, 3, 3])` | Predictors are scaled by their standard deviation first, as Stata does. |
+| `teffects nnmatch ..., generate()` | `r.model_info["matches"]` after `sp.match(method="nnmatch")` | One row per matched pair, with the weight one over the size of the matched set. |
+| `teffects aipw` | `sp.aipw(..., cross_fit=False, trim=0, se_method="sandwich")` | The defaults cross-fit and use the influence-function SE. |
+| `dfuller y, drift lags(2)` / `pperron y, noconstant` | `sp.unitroot(..., test="adf", trend="drift", lags=2)` / `sp.unitroot(..., test="pp", trend="n")` | `regress` output of `dfuller` is `result.regression`. |
+| `margins, eyex(x)` / `at(age=(20 30 60))` | `sp.margins(r, variables=["x"], slope="eyex")` / `sp.margins(r, at={"age": [20, 30, 60]})` | Factor variables are refused with elasticities, as in Stata. |
+| `pwcompare g, mcompare(tukey) effects` | `sp.pwcompare(r, df, "g", adjust="tukey")` | Tukey-Kramer with unequal group sizes. |
+| `tabi 10 3 \ 2 15, exact` | `sp.fisher_test([[10, 3], [2, 15]])` or `sp.tab(..., exact=True)` | |
+| `power twoproportions .05 .1, power(.9)` | `sp.power_two_proportions(p1=.05, p2=.1, power_target=.9, rounding="groups")` | The default `rounding="total"` rounds the total, not each arm (1163 against Stata's 1164). |
+| `swilk x` on data with ties | `sp.swilk(..., ties="average")` | The default `ties="order"` is `swilk, noties` and R. |
+| `lpoly y x, kernel(rectangle)` / `kernel(epan)` | `kernel="uniform"` / `kernel="epan"` | StatsPAI's `"epanechnikov"` is Stata's `epan2`. Stata's rule-of-thumb bandwidth is not reproduced; pass `bandwidth=`. |
+
 ## Known remaining differences
 
 - **Propensity scores from `logit`.** StatsPAI and Stata agree to about
