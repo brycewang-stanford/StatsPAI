@@ -190,7 +190,7 @@ def _rdatasets(name: str) -> Tuple[pd.DataFrame, str]:
     try:
         cache.mkdir(parents=True, exist_ok=True)
         ds = get_rdataset(item, package, cache=str(cache))
-    except Exception as exc:  # report every failure, never swallow
+    except (ValueError, OSError) as exc:  # urllib errors are OSError
         # statsmodels raises ValueError for an unknown package or item (it
         # turns the HTTP 404 into one); anything else is the network.
         if isinstance(exc, ValueError):
