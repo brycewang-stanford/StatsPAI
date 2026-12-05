@@ -75,6 +75,11 @@ against Stata 18 or R. The calls whose numbers change are listed under
   datasets too. `sp.datasets.list_external("wooldridge")` lists the names.
   `wooldridge:` frames carry `attrs["bib_key"] = "wooldridge2020introductory"`
   (the 7th edition, now in `paper.bib`).
+  The MCP `load_data` tool takes the same names (`dataset="wooldridge:wage1"`)
+  and copies the provider, origin, SHA-256 and bib key into
+  `data_provenance` (`source_type: "external_dataset"`). A provider package
+  the server lacks comes back as `error_kind: "missing_dependency"` with the
+  `pip install` line; a failed download as `"data_unavailable"`.
 - **`sp.ipw` warns when the covariates do not overlap, whatever the
   fitted score.** A logit fitted to a region where every unit is treated
   smooths over it, so the scores stay inside (0, 1) and the score-based

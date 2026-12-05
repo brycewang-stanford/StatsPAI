@@ -621,13 +621,12 @@ WORKFLOW_TOOL_SPECS: List[Dict[str, Any]] = [
     {
         "name": "load_data",
         "description": (
-            "Load a dataset into the server and get a data_id handle. "
-            "Source: data_path (file or URL), data_records (JSON rows) or "
-            "data_csv (CSV text). Returns the handle plus shape, dtypes, "
-            "missing counts, the first rows and a numeric summary. Pass "
-            "data_id to any later tool instead of re-sending the file; "
-            "chain transform_data to filter / reshape / winsorise / impute "
-            "and get a new handle whose lineage is recorded in every "
+            "Load data and get a data_id handle with shape, "
+            "dtypes, missing counts, head and a numeric summary. Source: "
+            "data_path (file or URL), data_records (JSON rows), data_csv "
+            "(CSV text) or dataset. Pass data_id to later tools instead of "
+            "re-sending data; transform_data filters / reshapes / winsorises "
+            "/ imputes into a new handle whose lineage rides in every "
             "result's data_provenance."
         ),
         "input_schema": {
@@ -639,7 +638,10 @@ WORKFLOW_TOOL_SPECS: List[Dict[str, Any]] = [
                 },
                 "dataset": {
                     "type": "string",
-                    "description": "Built-in example by name (sp.list_datasets).",
+                    "description": (
+                        "Bundled example (sp.list_datasets) or provider:name, "
+                        "e.g. 'wooldridge:wage1', 'rdatasets:AER/CPS1985'."
+                    ),
                 },
             },
             "required": [],
@@ -2531,6 +2533,21 @@ def _load_builtin_dataset(name: str, arguments: Dict[str, Any]) -> Dict[str, Any
                 "did_you_mean": exc.diagnostics.get("did_you_mean"),
                 "available": exc.diagnostics.get("available"),
             }
+        except sp.exceptions.MissingDependencyError as exc:
+            # provider:name data come from a package the server lacks
+            return {
+                "error": str(exc),
+                "error_kind": "missing_dependency",
+                "hint": exc.recovery_hint,
+                "install": exc.diagnostics.get("install"),
+            }
+        except sp.exceptions.DataInsufficient as exc:
+            # a fetched dataset the server could not download
+            return {
+                "error": str(exc),
+                "error_kind": "data_unavailable",
+                "hint": exc.recovery_hint,
+            }
     simulated = bool(frame.attrs.get("simulated"))
     prov: Dict[str, Any] = {
         "source": f"sp.load_dataset({name!r})",
@@ -2538,6 +2555,21 @@ def _load_builtin_dataset(name: str, arguments: Dict[str, Any]) -> Dict[str, Any
         "statspai_version": sp.__version__,
         "simulated": simulated,
     }
+    if frame.attrs.get("provider"):
+        # provider:name data: say where they came from and pin the content
+        prov["source_type"] = "external_dataset"
+        for key in (
+            "provider",
+            "provider_package",
+            "provider_version",
+            "provider_licence",
+            "licence_note",
+            "origin",
+            "bib_key",
+            "sha256",
+        ):
+            if frame.attrs.get(key) is not None:
+                prov[key] = frame.attrs[key]
     label = arguments.get("name")
     if isinstance(label, str) and label.strip():
         prov["label"] = label.strip()

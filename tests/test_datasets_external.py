@@ -165,3 +165,66 @@ def test_every_provider_bib_key_is_in_the_master_bibliography():
     )
     for key in _external.BIB_KEYS.values():
         assert "{" + key + "," in bib
+
+
+# ---------------------------------------------------------------------------
+# through the MCP server: load_data(dataset="provider:name")
+# ---------------------------------------------------------------------------
+
+
+def _mcp_load(arguments):
+    import json
+
+    from statspai.agent.mcp_server import handle_request
+
+    raw = handle_request(
+        json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "load_data", "arguments": arguments},
+            }
+        )
+    )
+    return json.loads(raw)["result"]["structuredContent"]
+
+
+def test_mcp_load_data_carries_the_provider_provenance(monkeypatch):
+    frame = pd.DataFrame({"y": [1.0, 2.0, 3.0], "x": [0.0, 1.0, 0.0]})
+    monkeypatch.setitem(
+        _external._LOADERS,
+        "wooldridge",
+        (lambda name: (frame, "https://example.org/" + name), "statsmodels"),
+    )
+    out = _mcp_load({"dataset": "wooldridge:toy", "detail": "minimal"})
+    prov = out["data_provenance"]
+    assert prov["source_type"] == "external_dataset"
+    assert prov["provider"] == "wooldridge"
+    assert prov["origin"] == "https://example.org/toy"
+    assert prov["sha256"] == _external.frame_sha256(frame)
+    assert prov["bib_key"] == "wooldridge2020introductory"
+    assert out["simulated"] is False
+
+
+def test_mcp_load_data_reports_a_missing_provider_package(monkeypatch):
+    from statspai.exceptions import MissingDependencyError
+
+    def absent(name):
+        raise MissingDependencyError.for_package("causaldata")
+
+    monkeypatch.setitem(_external._LOADERS, "causaldata", (absent, "causaldata"))
+    out = _mcp_load({"dataset": "causaldata:castle"})
+    assert out["error_kind"] == "missing_dependency"
+    assert out["install"] == "pip install causaldata"
+
+
+def test_mcp_load_data_reports_an_unknown_provider():
+    out = _mcp_load({"dataset": "woolridge:wage1"})
+    assert out["error_kind"] == "unknown_dataset"
+
+
+def test_mcp_load_data_of_a_bundled_dataset_is_unchanged():
+    out = _mcp_load({"dataset": "card_1995", "detail": "minimal"})
+    assert out["data_provenance"]["source_type"] == "builtin_dataset"
+    assert "provider" not in out["data_provenance"]

@@ -24242,11 +24242,11 @@
     "name": "lmtp"
   },
   {
-    "description": "Load a dataset into the server and get a data_id handle. Source: data_path (file or URL), data_records (JSON rows) or data_csv (CSV text). Returns the handle plus shape, dtypes, missing counts, the first rows and a numeric summary. Pass data_id to any later tool instead of re-sending the file; chain transform_data to filter / reshape / winsorise / impute and get a new handle whose lineage is recorded in every result's data_provenance.",
+    "description": "Load data and get a data_id handle with shape, dtypes, missing counts, head and a numeric summary. Source: data_path (file or URL), data_records (JSON rows), data_csv (CSV text) or dataset. Pass data_id to later tools instead of re-sending data; transform_data filters / reshapes / winsorises / imputes into a new handle whose lineage rides in every result's data_provenance.",
     "input_schema": {
       "properties": {
         "dataset": {
-          "description": "Built-in example by name (sp.list_datasets).",
+          "description": "Bundled example (sp.list_datasets) or provider:name, e.g. 'wooldridge:wage1', 'rdatasets:AER/CPS1985'.",
           "type": "string"
         },
         "name": {
