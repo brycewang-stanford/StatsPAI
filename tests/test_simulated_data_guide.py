@@ -1,6 +1,5 @@
 """The numbers printed in docs/guides/simulated_data.md."""
 
-import re
 import warnings
 
 import pytest
@@ -106,8 +105,13 @@ def test_overlap_violation_numbers():
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         fit = sp.ipw(obs, y="y", treat="treatment", covariates=["x1", "x2"], seed=0)
-    # the guide says sp.ipw does not flag the violation; keep that true
-    assert not [w for w in caught if re.search("overlap|positiv", str(w.message), re.I)]
+    # the guide shows the covariate-support warning and its share
+    support = [
+        w for w in caught if "where the sample has no controls" in str(w.message)
+    ]
+    assert len(support) == 1
+    assert "26% of the treated units (300)" in str(support[0].message)
+    assert round(fit.model_info["covariate_support"]["share"], 4) == 0.2613
     assert round(fit.diagnostics["pscore_max"], 2) == 0.92
     assert fit.estimate == pytest.approx(0.5, abs=0.05)
 

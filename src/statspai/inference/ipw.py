@@ -538,6 +538,36 @@ def ipw(
             stacklevel=3,
         )
 
+    # --- Overlap on the covariates themselves (a fitted score can hide it) ---
+    support_gap = None
+    if not ps_known:
+        from ._covariate_support import WARN_SHARE, covariate_support_gap
+
+        support_gap = covariate_support_gap(X, ps_covariates, T, estimand)
+        if support_gap is not None and support_gap["share"] < WARN_SHARE:
+            support_gap = None
+    if support_gap is not None:
+        other = "controls" if support_gap["side"] == "treated" else "treated units"
+        warnings.warn(
+            AssumptionWarning(
+                f"ipw: {support_gap['share']:.0%} of the {support_gap['side']} "
+                f"units ({support_gap['n_units']}) have values of "
+                f"{support_gap['covariate']!r} (from "
+                f"{support_gap['value_min']:.4g} to {support_gap['value_max']:.4g}) "
+                f"where the sample has no {other}. Overlap fails there, and "
+                f"the {estimand} leans on the propensity model to extrapolate. "
+                "A fitted score does not show this: it smooths over the gap.",
+                recovery_hint=(
+                    "Restrict the sample to the region both arms cover, target "
+                    "the overlap population with estimand='ATO', or report the "
+                    "estimand for the arm that is covered."
+                ),
+                diagnostics=dict(support_gap),
+                alternative_functions=["sp.overlap_weights", "sp.trimming", "sp.aipw"],
+            ),
+            stacklevel=3,
+        )
+
     svy_df: Optional[float] = None
     if svy_rows is not None:
         from ..survey.linearization import design_df, design_vcov
@@ -714,6 +744,8 @@ def ipw(
         model_info["n_folds"] = n_folds if cross_fit else None
     if separation is not None:
         model_info["separation"] = separation
+    if support_gap is not None:
+        model_info["covariate_support"] = support_gap
     if svy is not None:
         from ..survey.linearization import design_info
 

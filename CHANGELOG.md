@@ -75,6 +75,19 @@ against Stata 18 or R. The calls whose numbers change are listed under
   datasets too. `sp.datasets.list_external("wooldridge")` lists the names.
   `wooldridge:` frames carry `attrs["bib_key"] = "wooldridge2020introductory"`
   (the 7th edition, now in `paper.bib`).
+- **`sp.ipw` warns when the covariates do not overlap, whatever the
+  fitted score.** A logit fitted to a region where every unit is treated
+  smooths over it, so the scores stay inside (0, 1) and the score-based
+  checks stay quiet. `sp.ipw` now also cuts each covariate into quantile
+  bins of the pooled sample (at least 50 units each) and counts the target
+  units whose bin holds no unit of the other arm: treated units without
+  controls for the ATT, controls without treated units for the ATC, both
+  for the ATE. At 5% or more it raises an `AssumptionWarning` naming the
+  covariate and the range, and records it in
+  `model_info["covariate_support"]`. No estimate or standard error
+  changes. ATO / ATM and a known `propensity=` are not checked. The check
+  is univariate and coarse in small samples, so silence does not prove
+  overlap.
   See `docs/guides/textbook_data.md`.
   The new guide `docs/guides/simulated_data.md` lists every `sp.dgp_*`
   generator with the key under which it stores the truth.

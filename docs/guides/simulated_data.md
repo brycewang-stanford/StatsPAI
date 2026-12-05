@@ -192,9 +192,22 @@ obs.groupby(obs["x1"] > 1.0)["treatment"].mean().round(3).to_dict()
 
 A logit propensity model does not see this. It is fitted to a step it cannot
 represent, so it smooths over it. In this sample the largest fitted score is
-0.92, and `sp.ipw` raises no warning. The estimate is still close to 0.5,
-because the effect is constant and the outcome model extrapolates well. Check
-overlap on the covariates directly, not only through fitted scores.
+0.92, so checks on the fitted scores stay quiet. `sp.ipw` therefore also
+checks the covariates themselves. It cuts each one into quantile bins and
+counts the units whose bin holds no unit of the other arm:
+
+```python
+fit = sp.ipw(obs, y="y", treat="treatment", covariates=["x1", "x2"], seed=0)
+# AssumptionWarning: ipw: 26% of the treated units (300) have values of 'x1'
+# (from 1.03 to 3.066) where the sample has no controls. ...
+fit.model_info["covariate_support"]["share"]
+# 0.2613...
+```
+
+The estimate is still close to 0.5, because the effect is constant and the
+outcome model extrapolates well. The warning says where that extrapolation
+happens. The check is univariate and coarse in small samples (bins hold at
+least 50 units), so silence does not prove overlap.
 
 ## What these data are not
 
