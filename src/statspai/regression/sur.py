@@ -26,15 +26,24 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._term_names import INTERCEPT, aliased
 from ..exceptions import DataInsufficient, MethodIncompatibility
+
+#: each equation's constant before 1.48 (Stata's spelling)
+_RETIRED_CONSTANT = "_cons"
 
 
 class SURResult(ResultProtocolMixin):
     """Results from SUR estimation.
 
-    Returned by :func:`sp.sureg`. Holds per-equation coefficients and
-    standard errors, the cross-equation covariance matrix ``sigma`` and
-    the Breusch-Pagan test of a diagonal ``sigma``.
+    Returned by :func:`sp.sureg` and :func:`sp.three_sls`. Holds
+    per-equation coefficients and standard errors, the cross-equation
+    covariance matrix ``sigma`` and the Breusch-Pagan test of a diagonal
+    ``sigma``. Coefficients are labelled ``equation:variable``; each
+    equation's constant is ``Intercept`` (``demand:Intercept``). The
+    label ``demand:_cons`` (before 1.48) still answers on ``params``,
+    ``std_errors``, ``tvalues`` and ``pvalues``, with a
+    ``DeprecationWarning``, until 1.50 at the earliest.
 
     Examples
     --------
@@ -96,6 +105,26 @@ class SURResult(ResultProtocolMixin):
         self.small = bool(small)
         self.dfk = bool(dfk)
         self.df_resid = df_resid
+        # the constant was ``_cons`` before 1.48: ``eq:_cons`` (and
+        # ``params["_cons"]`` of one equation) still name it for a while
+        self._term_owner = "sp.three_sls" if method == "3SLS" else "sp.sureg"
+        self._term_aliases: Dict[str, str] = {}
+        for eq_name, eq_info in self.equations.items():
+            for key in ("params", "se"):
+                eq_info[key] = aliased(
+                    eq_info.get(key),
+                    {_RETIRED_CONSTANT: INTERCEPT},
+                    f"{self._term_owner} (equation {eq_name!r})",
+                )
+            names = eq_info.get("params")
+            if isinstance(names, pd.Series) and INTERCEPT in names.index:
+                self._term_aliases[f"{eq_name}:{_RETIRED_CONSTANT}"] = (
+                    f"{eq_name}:{INTERCEPT}"
+                )
+
+    def _aliased(self, series: pd.Series) -> pd.Series:
+        out: pd.Series = aliased(series, self._term_aliases, self._term_owner)
+        return out
 
     @property
     def vcov(self) -> Optional[pd.DataFrame]:
@@ -117,7 +146,8 @@ class SURResult(ResultProtocolMixin):
             s = pd.Series(eq_info[key], dtype=float)
             s.index = [f"{eq_name}:{v}" for v in s.index]
             parts.append(s)
-        return pd.concat(parts) if parts else pd.Series(dtype=float)
+        stacked = pd.concat(parts) if parts else pd.Series(dtype=float)
+        return self._aliased(stacked)
 
     @property
     def params(self) -> pd.Series:
@@ -134,7 +164,7 @@ class SURResult(ResultProtocolMixin):
         """z statistics (Stata's ``sureg`` / ``reg3`` report z); t
         statistics when the fit used ``small=True``."""
         se = self.std_errors
-        return self.params / se.where(se > 0)
+        return self._aliased(self.params / se.where(se > 0))
 
     def _reference(self) -> Any:
         """The reference distribution of :attr:`tvalues`: Student t with
@@ -149,7 +179,8 @@ class SURResult(ResultProtocolMixin):
         """Two-sided p-values of :attr:`tvalues` (normal, or t with
         :attr:`df_resid` degrees of freedom under ``small=True``)."""
         z = self.tvalues
-        return pd.Series(2 * self._reference().sf(np.abs(z.to_numpy())), index=z.index)
+        p = pd.Series(2 * self._reference().sf(np.abs(z.to_numpy())), index=z.index)
+        return self._aliased(p)
 
     def _interval(self, sign: float) -> pd.Series:
         level = float(getattr(self, "alpha", 0.05))
@@ -358,7 +389,7 @@ def sureg(
         Y_list.append(y_eq)
         X_list.append(X_eq)
         k_list.append(X_eq.shape[1])
-        var_names_list.append(["_cons"] + list(indep))
+        var_names_list.append([INTERCEPT] + list(indep))
 
     k_total = sum(k_list)
 
@@ -619,7 +650,7 @@ def three_sls(
         Y_list.append(y_eq)
         X_list.append(X_eq)
         k_list.append(X_eq.shape[1])
-        var_names_list.append(["_cons"] + exog + endog)
+        var_names_list.append([INTERCEPT] + exog + endog)
 
     # Stage 2: Estimate Sigma from 2SLS residuals
     E = np.column_stack(resid_2sls)

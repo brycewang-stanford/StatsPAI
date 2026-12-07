@@ -407,6 +407,13 @@ def _resolve_name(name: str, params: pd.Series, expression: str) -> int:
         for alias in _INTERCEPT_NAMES:
             if alias in names:
                 return names.index(alias)
+    eq, colon, term = name.rpartition(":")
+    if colon and eq and term in _INTERCEPT_NAMES:
+        # one equation's constant in a system (Stata's _b[eq:_cons] is
+        # sp.sureg's eq:Intercept)
+        for alias in _INTERCEPT_NAMES:
+            if f"{eq}:{alias}" in names:
+                return names.index(f"{eq}:{alias}")
     shown = [str(n) for n in params.attrs.get("display", names)]
     hits = _factor_matches(name, shown)
     if len(hits) == 1:

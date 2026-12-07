@@ -412,7 +412,7 @@ def test_sureg_default_unchanged_matches_stata():
     r = sp.sureg(SUR_EQS, _frame(SUR_CSV))
     assert r.params["y1:x1"] == pytest.approx(0.640275010834511, rel=RTOL)
     assert r.std_errors["y1:x1"] == pytest.approx(0.140088073895861, rel=RTOL)
-    assert r.std_errors["y3:_cons"] == pytest.approx(0.192682303885022, rel=RTOL)
+    assert r.std_errors["y3:Intercept"] == pytest.approx(0.192682303885022, rel=RTOL)
     assert not r.small and not r.dfk
 
 
@@ -422,9 +422,9 @@ def test_sureg_dfk_matches_stata_and_systemfit():
     r = sp.sureg(SUR_EQS, _frame(SUR_CSV), dfk=True)
     assert r.params["y1:x1"] == pytest.approx(0.640766944093138, rel=RTOL)
     assert r.params["y2:x3"] == pytest.approx(0.664512909401753, rel=RTOL)
-    assert r.params["y3:_cons"] == pytest.approx(0.0796816078562135, rel=RTOL)
+    assert r.params["y3:Intercept"] == pytest.approx(0.0796816078562135, rel=RTOL)
     assert r.std_errors["y1:x1"] == pytest.approx(0.1476657955123, rel=RTOL)
-    assert r.std_errors["y1:_cons"] == pytest.approx(0.188847564554864, rel=RTOL)
+    assert r.std_errors["y1:Intercept"] == pytest.approx(0.188847564554864, rel=RTOL)
     assert r.std_errors["y2:x3"] == pytest.approx(0.182459345572778, rel=RTOL)
     assert r.std_errors["y3:x2"] == pytest.approx(0.18952345504473, rel=RTOL)
     # e(Sigma)[1,1], [3,2]
@@ -459,15 +459,64 @@ def test_three_sls_dfk_and_small_match_reg3():
     r = sp.three_sls(REG3_EQS, d, dfk=True, **kw)
     assert r.params["q:p"] == pytest.approx(-0.506771126911835, rel=RTOL)
     assert r.params["p:q"] == pytest.approx(0.147724440028107, rel=RTOL)
-    assert r.params["p:_cons"] == pytest.approx(0.54515990948579, rel=RTOL)
+    assert r.params["p:Intercept"] == pytest.approx(0.54515990948579, rel=RTOL)
     assert r.std_errors["q:p"] == pytest.approx(0.259755584254202, rel=RTOL)
-    assert r.std_errors["q:_cons"] == pytest.approx(0.224250711411712, rel=RTOL)
+    assert r.std_errors["q:Intercept"] == pytest.approx(0.224250711411712, rel=RTOL)
     assert r.std_errors["p:q"] == pytest.approx(0.410599765123643, rel=RTOL)
     assert r.std_errors["p:x3"] == pytest.approx(0.197971151564737, rel=RTOL)
     # reg3 ..., small: e(df_r) = 53 = 2*30 - 7; test [q]p = 0 F = 4.22913385606917
     r = sp.three_sls(REG3_EQS, d, small=True, **kw)
     assert r.df_resid == 53
     assert r.tvalues["q:p"] ** 2 == pytest.approx(4.22913385606917, rel=1e-9)
+
+
+def test_system_constant_is_intercept_as_in_regress():
+    # heiss-using-julia report: the system estimators called the constant
+    # _cons while sp.regress / sp.ivreg call it Intercept. Equation-by-
+    # equation OLS is sp.regress on each equation, label for label.
+    d = _frame(SUR_CSV)
+    r = sp.sureg(SUR_EQS, d, method="ols")
+    ols = sp.regress("y1 ~ x1 + x2", data=d)
+    assert r.params["y1:Intercept"] == pytest.approx(ols.params["Intercept"], rel=1e-12)
+    assert list(r.equations["y3"]["params"].index) == ["Intercept", "x2"]
+    r3 = sp.three_sls(REG3_EQS, d, instruments=["x1", "x2", "x3"])
+    assert list(r3.params.index) == [
+        "q:Intercept",
+        "q:x1",
+        "q:p",
+        "p:Intercept",
+        "p:x2",
+        "p:x3",
+        "p:q",
+    ]
+    assert list(r3.vcov.index) == list(r3.params.index)
+
+
+def test_system_retired_cons_label_still_answers_with_warning():
+    r = sp.three_sls(REG3_EQS, _frame(SUR_CSV), instruments=["x1", "x2", "x3"])
+    for series in (r.params, r.std_errors, r.tvalues, r.pvalues):
+        with pytest.warns(DeprecationWarning, match="'p:Intercept'"):
+            assert series["p:_cons"] == series["p:Intercept"]
+    with pytest.warns(DeprecationWarning, match="'Intercept'"):
+        assert r.equations["p"]["params"]["_cons"] == r.params["p:Intercept"]
+    with pytest.warns(DeprecationWarning):
+        assert "q:_cons" in r.std_errors
+
+
+def test_system_stata_cons_spelling_in_nlcom_and_test():
+    # Stata's _b[p:_cons] / [p]_cons name the equation's constant
+    r = sp.three_sls(REG3_EQS, _frame(SUR_CSV), instruments=["x1", "x2", "x3"])
+    ref = sp.nlcom(r, "_b[p:Intercept] / _b[p:q]")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        for expr in ("_b[p:_cons] / _b[p:q]", "[p]_cons / [p]q"):
+            out = sp.nlcom(r, expr)
+            assert out["estimate"] == ref["estimate"]
+            assert out["se"] == ref["se"]
+    wald = sp.test(r, "p:Intercept = 0")
+    assert wald["statistic"] == pytest.approx(
+        (r.params["p:Intercept"] / r.std_errors["p:Intercept"]) ** 2, rel=1e-10
+    )
 
 
 def test_system_options_refuse_non_bool():

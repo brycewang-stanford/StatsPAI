@@ -502,6 +502,15 @@ against Stata 18 or R. The calls whose numbers change are listed under
   (Wooldridge example 17.3). Multi-equation models (`sp.zip`, `sp.hurdle`,
   `sp.heckman`, `sp.heckprobit`, `sp.biprobit`, `sp.betareg`, `sp.sqreg`),
   the frontier family and `sp.mixed` keep their labels for now.
+- **Each equation's constant in `sp.sureg` and `sp.three_sls` is
+  `eq:Intercept`**, the label `sp.regress` and `sp.ivreg` give the same
+  equation fitted alone. It was `eq:_cons` (heiss-using-julia report).
+  `result.params["eq:_cons"]` and `result.equations["eq"]["params"]["_cons"]`
+  still return it, with a `DeprecationWarning`, through 1.49. Stata's
+  spelling keeps working in hypotheses: `sp.nlcom(r, "_b[eq:_cons]/_b[eq:x]")`
+  and `[eq]_cons` name the constant without a warning, as `_b[_cons]` does
+  in a single-equation fit. `sp.suest`, `sp.var` and the other
+  multi-equation models keep `eq:_cons` for now.
 - **IV coefficients are ordered Intercept, endogenous, exogenous** in
   `sp.iv` (every `method=`), `sp.ivreg`, `sp.liml`, `sp.jive`, `sp.ivqreg`
   and `sp.feols` IV, as R `fixest` orders them (Stata's `ivregress` also
