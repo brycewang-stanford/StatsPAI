@@ -51,6 +51,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..exceptions import DataInsufficient
+
 _RUBIN_B_MAX = 25.0
 _RUBIN_R_RANGE = (0.5, 2.0)
 _COLUMNS = [
@@ -193,6 +195,7 @@ def pstest_table(
     weight_col: str,
     support_col: str,
     pscore_col: str,
+    sample_col: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """``pstest <covariates>, both`` on a psmatch2 matched frame.
 
@@ -209,6 +212,14 @@ def pstest_table(
         matched sample is the on-support rows with a positive weight.
         ``pscore_col`` is accepted for symmetry; the Rubin statistics use
         ``pstest``'s own probit, not psmatch2's score.
+    sample_col : str, optional
+        A column that is missing outside the matching sample (psmatch2's
+        ``_treated``). Rows where it or the treatment is missing are left
+        out. As in Stata ``pstest`` (``marksample touse, novarlist``), a
+        missing covariate value is not dropped from the sample: each
+        covariate's row of the table uses the rows where that covariate is
+        observed, and the probit behind the pseudo-R2 and Rubin's B / R
+        uses the rows where every tested covariate is observed.
 
     Returns
     -------
@@ -220,6 +231,17 @@ def pstest_table(
         ``"matched"``.
     """
     covs = list(covariates)
+    keep_cols = [treat] + ([sample_col] if sample_col else [])
+    observed = data[keep_cols].notna().all(axis=1)
+    if not observed.all():
+        data = data.loc[observed]
+    complete = data[covs].notna().all(axis=1).to_numpy()
+    if data.empty or not complete.any():
+        raise DataInsufficient(
+            "pstest: no row has every tested covariate observed.",
+            recovery_hint="Check the covariates for missing values.",
+            diagnostics={"covariates": covs},
+        )
     d = data[treat].to_numpy(dtype=float)
     weight = data[weight_col].to_numpy(dtype=float)
     support = data[support_col].to_numpy(dtype=float)
@@ -231,16 +253,18 @@ def pstest_table(
     with np.errstate(divide="ignore", invalid="ignore"):
         for name in covs:
             x = data[name].to_numpy(dtype=float)
-            m1u, v1u = _plain_mean_var(x[d == 1])
-            m0u, v0u = _plain_mean_var(x[d == 0])
-            t1, t0 = matched & (d == 1), matched & (d == 0)
+            ok = ~np.isnan(x)  # each covariate on its own observed rows
+            m1u, v1u = _plain_mean_var(x[ok & (d == 1)])
+            m0u, v0u = _plain_mean_var(x[ok & (d == 0)])
+            t1, t0 = ok & matched & (d == 1), ok & matched & (d == 0)
             m1m, v1m = _iw_mean_var(x[t1], weight[t1])
             m0m, v0m = _iw_mean_var(x[t0], weight[t0])
             scale = np.sqrt((v1u + v0u) / 2.0)
             bias_u = 100.0 * (m1u - m0u) / scale
             bias_m = 100.0 * (m1m - m0m) / scale
-            t_u, p_u = _weighted_ttest(x, d)
-            t_m, p_m = _weighted_ttest(x[matched], d[matched], weight[matched])
+            t_u, p_u = _weighted_ttest(x[ok], d[ok])
+            okm = ok & matched
+            t_m, p_m = _weighted_ttest(x[okm], d[okm], weight[okm])
             rows[name] = [
                 m1u, m0u, m1m, m0m, bias_u, bias_m,
                 -100.0 * (abs(bias_m) - abs(bias_u)) / abs(bias_u),
@@ -252,8 +276,8 @@ def pstest_table(
     summary: Dict[str, Any] = {}
     X = data[covs].to_numpy(dtype=float)
     for label, mask, w in (
-        ("unmatched", np.ones(len(d), dtype=bool), ones),
-        ("matched", matched, unmatched_w),
+        ("unmatched", complete, ones),
+        ("matched", complete & matched, unmatched_w),
     ):
         index, r2, lr, p = _probit_index_and_fit(X[mask], d[mask], w[mask])
         b, r = _rubin_b_r(index, d[mask], w[mask])

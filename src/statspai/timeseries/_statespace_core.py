@@ -323,11 +323,16 @@ def forecast_moments(
     return xs, Ps, ys, Ss
 
 
-def num_gradient(f: Any, x: np.ndarray, rel: float = 1e-6) -> np.ndarray:
-    """Central-difference gradient with a step scaled to each parameter."""
+def num_gradient(
+    f: Any, x: np.ndarray, rel: float = 1e-6, steps: Optional[np.ndarray] = None
+) -> np.ndarray:
+    """Central-difference gradient with a step scaled to each parameter.
+
+    The step is ``rel * max(|x_i|, 1)`` unless ``steps`` gives it.
+    """
     g = np.zeros(x.size)
     for i in range(x.size):
-        h = rel * max(abs(float(x[i])), 1.0)
+        h = rel * max(abs(float(x[i])), 1.0) if steps is None else float(steps[i])
         up = x.copy()
         dn = x.copy()
         up[i] += h
@@ -336,11 +341,13 @@ def num_gradient(f: Any, x: np.ndarray, rel: float = 1e-6) -> np.ndarray:
     return g
 
 
-def num_jacobian(f: Any, x: np.ndarray, rel: float = 1e-6) -> np.ndarray:
+def num_jacobian(
+    f: Any, x: np.ndarray, rel: float = 1e-6, steps: Optional[np.ndarray] = None
+) -> np.ndarray:
     """Central-difference Jacobian of a vector function, ``(len(f), len(x))``."""
     cols = []
     for i in range(x.size):
-        h = rel * max(abs(float(x[i])), 1.0)
+        h = rel * max(abs(float(x[i])), 1.0) if steps is None else float(steps[i])
         up = x.copy()
         dn = x.copy()
         up[i] += h
@@ -350,15 +357,23 @@ def num_jacobian(f: Any, x: np.ndarray, rel: float = 1e-6) -> np.ndarray:
 
 
 def num_hessian(
-    f: Any, x: np.ndarray, rel: float = 1e-4, diagonal: bool = False
+    f: Any,
+    x: np.ndarray,
+    rel: float = 1e-4,
+    diagonal: bool = False,
+    steps: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Central-difference Hessian from function values.
 
-    The step for parameter ``i`` is ``rel * max(|x_i|, 1)``; ``rel`` near the
-    fourth root of machine precision balances truncation against rounding.
+    The step for parameter ``i`` is ``rel * max(|x_i|, 1)``, or ``steps[i]``
+    when given (see :func:`hessian_steps`); ``rel`` near the fourth root of
+    machine precision balances truncation against rounding.
     """
     k = x.size
-    h = np.array([rel * max(abs(float(v)), 1.0) for v in x])
+    if steps is None:
+        h = np.array([rel * max(abs(float(v)), 1.0) for v in x])
+    else:
+        h = np.asarray(steps, dtype=float)
     f0 = f(x)
     H = np.zeros((k, k))
     for i in range(k):
@@ -376,6 +391,47 @@ def num_hessian(
             H[i, j] = val
             H[j, i] = val
     return H
+
+
+# Largest change of the objective (in nats) a Hessian step may produce
+# along one axis, and the change a shrunk step is rescaled to.
+_STEP_CAP = 1.0
+_STEP_TARGET = 1e-5
+
+
+def hessian_steps(f: Any, x: np.ndarray, rel: float = 1e-4) -> np.ndarray:
+    """Finite-difference steps that stay inside the parameter's own scale.
+
+    The default step ``rel * max(|x_i|, 1)`` assumes parameters of order one.
+    A parameter of order ``1e-5`` (a variance of growth rates) can have a
+    standard error of ``1e-6``: a step of ``1e-4`` then leaves the region
+    where the objective is quadratic, or crosses the boundary where a
+    covariance stops being positive (the objective returns its penalty),
+    and the Hessian comes out indefinite. Where the default step changes
+    ``f`` by more than ``_STEP_CAP`` along axis ``i`` (or ``f`` is not
+    finite there), the step is cut by ten until it does not, then rescaled
+    so that the second difference is about ``_STEP_TARGET``. Steps that
+    already pass are returned unchanged.
+    """
+    f0 = float(f(x))
+    steps = np.array([rel * max(abs(float(v)), 1.0) for v in x])
+    for i in range(x.size):
+        h = steps[i]
+        shrunk = False
+        for _ in range(40):
+            e = np.zeros(x.size)
+            e[i] = h
+            d = float(f(x + e)) + float(f(x - e)) - 2.0 * f0
+            if np.isfinite(d) and abs(d) <= _STEP_CAP:
+                break
+            h /= 10.0
+            shrunk = True
+        else:
+            continue  # no usable step: keep the default, the Hessian says so
+        if shrunk and d != 0.0:
+            h *= np.sqrt(_STEP_TARGET / abs(d))
+        steps[i] = h
+    return steps
 
 
 REPORTED = (
@@ -420,7 +476,14 @@ def maximise(
         return num_gradient(nll_z, z)
 
     def scaled(theta: np.ndarray, fval: float) -> float:
-        g = np.abs(grad(theta)) * np.maximum(np.abs(theta), 1.0)
+        # |g_i| times the parameter's scale, max(|theta_i|, 1), relative to
+        # the objective. For a parameter far below order one the Hessian
+        # step is shrunk (see hessian_steps) and its scale is the shrunk
+        # step over the relative step: one unit of a variance of 1e-7 is
+        # not a meaningful move. Unshrunk steps give max(|theta_i|, 1).
+        steps = hessian_steps(nll, theta)
+        g = np.abs(num_gradient(nll, theta, steps=1e-2 * steps))
+        g = g * (steps / 1e-4)
         return float(np.max(g) / max(abs(fval), 1.0))
 
     steps: List[Dict[str, Any]] = []
@@ -455,13 +518,14 @@ def maximise(
             best, fbest = cand, fc
     sg = scaled(best, fbest)
 
-    H = num_hessian(nll, best)
+    h_best = hessian_steps(nll, best)
+    H = num_hessian(nll, best, steps=h_best)
     eig = np.linalg.eigvalsh(0.5 * (H + H.T))
     hessian_pd = bool(np.all(eig > 0))
     cov: np.ndarray = np.full((k, k), np.nan)
     opg: np.ndarray = np.zeros((k, k))
     if vce in ("opg", "robust"):
-        scores = num_jacobian(contributions, best)
+        scores = num_jacobian(contributions, best, steps=1e-2 * h_best)
         opg = scores.T @ scores
     if vce == "opg":
         cov = np.linalg.pinv(opg)
@@ -483,7 +547,7 @@ def maximise(
         "cov": cov,
         "notes": notes,
         "converged": bool(sg <= tol and hessian_pd),
-        "gradient": [float(-g) for g in grad(best)],
+        "gradient": [float(-g) for g in num_gradient(nll, best, steps=1e-2 * h_best)],
         "scaled_gradient": sg,
         "hessian_pd": hessian_pd,
         "hessian_min_eigenvalue": float(eig.min()),

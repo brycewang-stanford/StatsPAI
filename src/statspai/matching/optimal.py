@@ -16,7 +16,7 @@ Two approaches that go beyond the "nearest-neighbour" heuristic:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Any, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -186,14 +186,16 @@ def optimal_match(
     data: pd.DataFrame,
     treatment: str,
     outcome: str,
-    covariates: List[str],
+    covariates: Optional[List[str]] = None,
     metric: str = "mahalanobis",
     caliper: Optional[float] = None,
+    distance: Any = None,
 ) -> OptimalMatchResult:
     """Optimal 1:1 matching via the Hungarian algorithm.
 
     Each treated unit is matched to exactly one control; the total
-    sum of matched distances is globally minimised.
+    sum of matched distances is globally minimised (``optmatch::pairmatch``
+    with one control per treated unit).
 
     When there are fewer controls than treated units, every control is
     matched to a distinct treated unit and the remaining treated units go
@@ -205,8 +207,26 @@ def optimal_match(
 
     Parameters
     ----------
+    data : DataFrame
+    treatment : str
+        0/1 treatment indicator.
+    outcome : str
+    covariates : list of str, optional
+        Variables the distance is computed on; not needed when
+        ``distance`` is given.
+    metric : {'mahalanobis', 'euclidean', 'propensity'}, default 'mahalanobis'
+        Distance on ``covariates``. ``'mahalanobis'`` uses the pooled
+        within-group covariance; ``'propensity'`` the absolute difference
+        of a logistic propensity score fitted on ``covariates``.
     caliper : float, optional
         Drop any pair with distance greater than ``caliper``.
+    distance : DataFrame or ndarray, optional
+        A treated-by-control distance matrix to match on instead of
+        ``covariates`` and ``metric``: a DataFrame labelled by the index
+        of ``data`` (as :func:`statspai.match_distance` returns), or an
+        array with the treated units in rows and the controls in columns,
+        each in data order. ``inf`` forbids a pairing; a treated unit
+        with no permitted control left is not matched (with a warning).
 
     See Also
     --------
@@ -237,13 +257,26 @@ def optimal_match(
     >>> res.pairs.columns.tolist()
     ['treated_idx', 'control_idx', 'distance']
     """
-    df = data.dropna(subset=[treatment, outcome] + covariates).reset_index(drop=True)
+    if covariates is None and distance is None:
+        from statspai.exceptions import MethodIncompatibility
+
+        raise MethodIncompatibility(
+            "optimal_match: give covariates= or distance=.",
+            recovery_hint="Pass the covariates to match on, or a distance "
+            "matrix from sp.match_distance.",
+        )
+    if isinstance(covariates, str):
+        covariates = [covariates]
+    covs = list(covariates) if covariates is not None else []
+    full = data[data[treatment].notna()]
+    kept = full[[outcome] + covs].notna().all(axis=1).to_numpy()
+    df = full[kept].reset_index(drop=True)
     require_binary_treatment(
         df[treatment], function="optimal_match", argument=treatment
     )
     t = df[treatment].to_numpy().astype(int)
     y = df[outcome].to_numpy(dtype=float)
-    X = df[covariates].to_numpy(dtype=float)
+    X = df[covs].to_numpy(dtype=float)
     treated_idx = np.where(t == 1)[0]
     ctrl_idx = np.where(t == 0)[0]
     if len(treated_idx) == 0 or len(ctrl_idx) == 0:
@@ -277,16 +310,55 @@ def optimal_match(
             stacklevel=2,
         )
     ps_t = ps_c = None
-    if metric == "propensity":
-        # Logistic propensity score on the same covariates, matching the
-        # `MatchIt(distance = "glm", link = "logit")` / `optmatch` idiom of
-        # doing optimal matching on a fitted score rather than on X.
-        ps_all = _logit_propensity(X, t)
-        ps_t, ps_c = ps_all[treated_idx], ps_all[ctrl_idx]
-    D = _distance_matrix(
-        X[treated_idx], X[ctrl_idx], metric=metric, ps_treat=ps_t, ps_ctrl=ps_c
-    )
-    row_ind, col_ind = optimize.linear_sum_assignment(D)
+    if distance is not None:
+        from .distance import user_distance
+
+        require_binary_treatment(
+            full[treatment], function="optimal_match", argument=treatment
+        )
+        D = user_distance(
+            distance,
+            full.index,
+            full[treatment].to_numpy(dtype=float) == 1,
+            kept,
+            "optimal_match",
+        )
+    else:
+        if metric == "propensity":
+            # Logistic propensity score on the same covariates, matching the
+            # `MatchIt(distance = "glm", link = "logit")` / `optmatch` idiom
+            # of doing optimal matching on a fitted score rather than on X.
+            ps_all = _logit_propensity(X, t)
+            ps_t, ps_c = ps_all[treated_idx], ps_all[ctrl_idx]
+        D = _distance_matrix(
+            X[treated_idx], X[ctrl_idx], metric=metric, ps_treat=ps_t, ps_ctrl=ps_c
+        )
+    finite = np.isfinite(D)
+    if not finite.all():
+        # A forbidden pair costs more than any set of permitted ones, so the
+        # assignment first matches as many treated units as it can within
+        # the permitted pairs and then minimises their total distance.
+        if not finite.any():
+            raise ValueError("optimal_match: the distance forbids every pair.")
+        big = (float(D[finite].max()) + 1.0) * (min(D.shape) + 1.0)
+        row_ind, col_ind = optimize.linear_sum_assignment(np.where(finite, D, big))
+        ok = finite[row_ind, col_ind]
+        row_ind, col_ind = row_ind[ok], col_ind[ok]
+        n_forbidden = int(min(D.shape) - ok.sum())
+        if n_forbidden:
+            import warnings
+
+            from ..exceptions import AssumptionWarning
+
+            warnings.warn(
+                f"optimal_match: {n_forbidden} treated unit(s) have no "
+                "permitted control left and stay unmatched; the estimate is "
+                "the effect on the matched treated units.",
+                AssumptionWarning,
+                stacklevel=2,
+            )
+    else:
+        row_ind, col_ind = optimize.linear_sum_assignment(D)
     dists = D[row_ind, col_ind]
 
     if caliper is not None:
@@ -325,8 +397,8 @@ def optimal_match(
             params={
                 "treatment": treatment,
                 "outcome": outcome,
-                "covariates": list(covariates),
-                "metric": metric,
+                "covariates": covs,
+                "metric": metric if distance is None else "user distance",
                 "caliper": caliper,
             },
             data=data,

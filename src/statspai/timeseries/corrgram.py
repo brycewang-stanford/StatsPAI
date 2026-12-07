@@ -60,6 +60,7 @@ def corrgram(
     pac: str = "regression",
     model_df: int = 0,
     boxpierce: bool = False,
+    se: bool = False,
 ) -> pd.DataFrame:
     """Autocorrelations, partial autocorrelations and Q statistics.
 
@@ -89,6 +90,14 @@ def corrgram(
         columns ``BP`` and ``Prob>BP``. It has the same limit as Q and a
         worse small-sample fit; it is offered for comparison with texts
         that report it.
+    se : bool, default False
+        Add the standard errors ``se_AC`` and ``se_PAC``. ``se_AC`` at lag
+        ``k`` is Bartlett's ``sqrt((1 + 2 * sum_{j<k} AC[j]**2) / n)``, the
+        standard error under the hypothesis that the series is a moving
+        average of order ``k - 1`` (the bands of Stata's ``ac`` graph and
+        of R ``plot(acf(x), ci.type = "ma")``); ``se_PAC`` is
+        ``1 / sqrt(n)``, the standard error under an autoregression of
+        order ``k - 1`` (Stata's ``pac`` bands, R's ``pacf`` bands).
 
     Returns
     -------
@@ -185,6 +194,10 @@ def corrgram(
         bp_prob[usable] = stats.chi2.sf(bp[usable], dof[usable])
         table["BP"] = bp
         table["Prob>BP"] = bp_prob
+    if se:
+        past = np.concatenate([[0.0], np.cumsum(ac[:-1] ** 2)])
+        table["se_AC"] = np.sqrt((1.0 + 2.0 * past) / n)
+        table["se_PAC"] = np.full(lags, 1.0 / np.sqrt(n))
     table.attrs["n"] = int(n)
     table.attrs["variable"] = y
     table.attrs["model_df"] = model_df

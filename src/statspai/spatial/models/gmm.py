@@ -292,8 +292,8 @@ def sem_gmm(
             "W_sparse": M,
         },
         diagnostics={
-            "sigma2_hat": round(sigma2_hat, 6),
-            "moment_obj": round(float(opt.fun), 8),
+            "sigma2_hat": float(sigma2_hat),
+            "moment_obj": float(opt.fun),
         },
     )
 
@@ -442,7 +442,7 @@ def sar_gmm(
             "W_sparse": M,
         },
         diagnostics={
-            "sigma2": round(float(e @ e) / n, 6),
+            "sigma2": float(e @ e) / n,
             "n_instruments": n_inst,
             "n_instruments_dropped": n_cand - n_inst,
         },

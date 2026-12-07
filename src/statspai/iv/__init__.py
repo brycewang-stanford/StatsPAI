@@ -16,6 +16,22 @@ The subpackage itself is **callable**::
 That callable is provided by a tiny ``ModuleType`` subclass installed via
 ``sys.modules[__name__].__class__`` (the standard PEP 562-style trick).
 
+Options of the k-class formula path (2SLS / LIML / Fuller / GMM / JIVE)
+are those of :func:`statspai.regression.iv.iv`; the ones most often asked
+about:
+
+- ``robust=`` / ``vce=`` (``'nonrobust'``, ``'robust'`` = HC1,
+  ``'hc0'`` - ``'hc3'``) and ``cluster=`` (one or more column names);
+  ``vce='cr2'`` / ``'cr3'`` / ``'wild'`` / ``'conley'`` run through
+  :func:`statspai.ivreg` (2SLS only).
+- ``small=True`` (default): small-sample statistics, Stata's
+  ``ivregress ..., small`` (``N - K`` divisor, HC1, t / F). Stata's
+  ``ivregress`` *without* ``small`` is ``small=False`` (``N`` divisor,
+  HC0, z / chi2). R ``AER::ivreg``, ``fixest`` and ``ivreg2, small`` use
+  the small-sample convention, hence the default.
+- ``weights=`` with ``weights_as='analytic'`` (``[aw=]``, the default
+  reading), ``'sampling'`` (``[pw=]``) or ``'frequency'`` (``[fw=]``).
+
 Sub-method coverage (``method=`` keyword, all aliases lowercased):
 
 - **K-class formula path** (``regression.iv``):
@@ -359,17 +375,36 @@ def _dispatch(
         gmm / jive): a column name or one strictly positive value per row.
         On their own they are analytic weights, Stata's ``[aw=]``, as in
         ``sp.regress``. Methods that take no weights refuse the argument.
-    weights_as : {'analytic', 'sampling'}, optional
+    weights_as : {'analytic', 'frequency', 'sampling'}, optional
         What ``weights`` are. ``'analytic'`` (Stata ``[aw=]``) is what
         ``weights=`` alone means. ``'sampling'`` (Stata ``[pw=]``) gives the
         same coefficients with the heteroskedasticity-robust variance
         unless ``cluster=`` or another variance is asked for, so
         ``sp.iv(f, data=df, weights="w", weights_as="sampling",
         cluster="g", small=False)`` is ``ivregress 2sls ... [pw=w],
-        vce(cluster g)``. ``'frequency'`` is refused.
+        vce(cluster g)``. ``'frequency'`` (Stata ``[fw=]``, k-class
+        methods, no ``absorb=``) fits the data with every row repeated
+        ``w`` times: non-negative whole numbers, ``nobs = sum(w)``.
     **kwargs
         Method-specific options (e.g. ``fuller_alpha=4`` for Fuller,
-        ``bandwidth=`` for Kernel IV, ``n_folds=`` for IVDML).
+        ``bandwidth=`` for Kernel IV, ``n_folds=`` for IVDML). For the
+        k-class formula methods (2sls / liml / fuller / gmm / jive):
+
+        - ``robust`` (str, default ``'nonrobust'``) or its alias ``vce``:
+          ``'nonrobust'``, ``'robust'`` (HC1), ``'hc0'`` - ``'hc3'``,
+          ``'cluster'``; ``'cr2'`` / ``'cr3'`` / ``'wild'`` / ``'conley'``
+          (2SLS only) are the variances of :func:`statspai.ivreg`.
+        - ``cluster`` (str or list of str): cluster variable(s); several
+          give multiway clustering.
+        - ``small`` (bool, default True): small-sample statistics, as
+          Stata's ``ivregress ..., small`` (``N - K`` divisor, HC1, a
+          ``G/(G-1) * (N-1)/(N-K)`` cluster factor, t / F inference).
+          ``small=False`` is ``ivregress`` without ``small`` (``N``
+          divisor, HC0, no cluster factor, z / chi2). Note that Stata's
+          ``ivregress`` defaults to the large-sample statistics; R
+          ``AER::ivreg``, ``fixest`` and ``ivreg2, small`` do not.
+        - ``fuller_alpha`` (float, default 1.0), ``absorb``, ``alpha``,
+          ``gmm_vcov``, ``wmatrix``: see :func:`statspai.regression.iv.iv`.
     missing : {'drop', 'raise'} or dict, default 'drop'
         Rows with a missing value in a column the call uses (outcome,
         regressors, weights, cluster). ``'drop'`` deletes them listwise and

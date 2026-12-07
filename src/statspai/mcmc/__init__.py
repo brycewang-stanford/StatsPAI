@@ -14,6 +14,7 @@ from .bootstrap import bayes_bootstrap
 from .causal_bart import BayesCausalResult, bart_causal
 from .checks import BayesR2Result, PPCResult, bayes_r2, loo_r2, mad_sd, ppc
 from .compare import BayesFactorResult, bayes_factor, savage_dickey
+from .conjugate_mvreg import ConjugateMVRegResult, conjugate_mvreg
 from .crossval import (
     LOOResult,
     PSISResult,
@@ -25,6 +26,7 @@ from .crossval import (
     psis,
     waic,
 )
+from .custom import bayes_custom
 from .diagnostics import (
     MCMCDiagnostic,
     gelman_rubin,
@@ -34,6 +36,12 @@ from .diagnostics import (
     mcmc_ess,
     mcmc_summary,
     raftery_diag,
+)
+from .dirichlet import (
+    DirichletMLEResult,
+    DirichletMultinomialResult,
+    dirichlet_mle,
+    dirichlet_multinomial,
 )
 from .gp import GPResult, gp_regress
 from .iv import bayes_ivreg
@@ -69,6 +77,13 @@ __all__ = [
     "BayesMixedResult",
     "BMAResult",
     "bayes_bootstrap",
+    "bayes_custom",
+    "conjugate_mvreg",
+    "ConjugateMVRegResult",
+    "dirichlet_multinomial",
+    "DirichletMultinomialResult",
+    "dirichlet_mle",
+    "DirichletMLEResult",
     "bayes_factor",
     "bayes_ivreg",
     "bayes_mixed",

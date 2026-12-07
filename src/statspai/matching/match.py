@@ -32,10 +32,22 @@ Cunningham, S. (2021). *Causal Inference: The Mixtape*. Yale University Press.
     [@rosenbaum1983central]
 """
 
+import contextvars
 import math
 import operator
 import warnings
-from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+)
 
 import numpy as np
 import pandas as pd
@@ -77,6 +89,16 @@ _LEGACY_MAP = {
 }
 
 _VALID_DISTANCES = ("propensity", "mahalanobis", "euclidean", "exact")
+
+#: A common-support rule that replaces ``common_support`` for the score-based
+#: nearest / kernel / radius / llr paths: ``rule(pscore, treated) -> bool
+#: mask`` (False = off support; only treated units may be set off). Set by
+#: ``sp.psmatch2(trim=...)`` around its ``sp.match`` call, so the rule is
+#: re-applied to the re-estimated score of every bootstrap replication.
+_SupportRule = Callable[[np.ndarray, np.ndarray], np.ndarray]
+_SUPPORT_RULE: "contextvars.ContextVar[Optional[_SupportRule]]" = (
+    contextvars.ContextVar("statspai_match_support_rule", default=None)
+)
 _VALID_METHODS = ("nearest", "stratify", "cem", "kernel", "radius", "llr")
 
 #: Local linear regression matching needs the kernel-weighted gaps
@@ -1341,6 +1363,9 @@ class MatchEstimator:
         self._treat_fit: Optional[np.ndarray] = None
         # Why the standard error is undefined, when it is.
         self._se_undefined: Optional[str] = None
+        # psmatch2 llr-compat: treated units whose match has no smoothed
+        # outcome (they leave the counterfactual mean only).
+        self._llr_undefined_counterfactuals = 0
 
         # Resolve legacy method names
         method_lower = str(method).lower()
@@ -1785,13 +1810,27 @@ class MatchEstimator:
             "bias_correction": self.bias_correction,
             "ps_poly": self.ps_poly,
             "ps_model": self.ps_model,
-            "pscore_source": "estimated" if self.pscore_col is None else "given",
+            "pscore_source": (
+                "given"
+                if self.pscore_col is not None
+                else (
+                    "none"
+                    if self.method == "stratify"
+                    and not self.covariates
+                    and self.strata_col is not None
+                    else "estimated"
+                )
+            ),
             "common_support": self.common_support,
             "balance": balance,
             **extra_info,
         }
         if self.caliper_ignored:
             model_info["caliper_ignored"] = True
+        if self._llr_undefined_counterfactuals:
+            model_info["n_treated_undefined_counterfactual"] = (
+                self._llr_undefined_counterfactuals
+            )
         if self._has_pair_options:
             model_info["exact"] = list(self.exact_vars)
             model_info["covariate_calipers"] = dict(self.covariate_calipers)
@@ -2271,6 +2310,54 @@ class MatchEstimator:
     # Nearest-neighbor matching (propensity / mahalanobis / euclidean)
     # ==================================================================
 
+    def _support_mask(self, pscore: np.ndarray, T: np.ndarray) -> np.ndarray:
+        """Common-support flag: the ``common_support`` rule, or the rule set
+        through :data:`_SUPPORT_RULE` (psmatch2's ``trim()``)."""
+        rule = _SUPPORT_RULE.get()
+        if rule is None:
+            return common_support_mask(pscore, T, rule=self.common_support)
+        return np.asarray(rule(pscore, T), dtype=bool)
+
+    def _psmatch2_llr_att(
+        self,
+        Y: np.ndarray,
+        Y_eff: np.ndarray,
+        idx_target: np.ndarray,
+        idx_pool: np.ndarray,
+        matches: List[np.ndarray],
+        weights: List[np.ndarray],
+    ) -> float:
+        """psmatch2's ATT when some smoothed control outcomes are undefined.
+
+        ``psmatch2`` (``_mktab``) takes the ATT as ``mean(y)`` over the
+        matched treated minus ``mean(_y)`` over the matched treated whose
+        ``_y`` is defined: Stata's ``summarize`` skips the missing ``_y`` of
+        a unit matched to a control whose ``lpoly`` value is missing, while
+        that unit's own outcome stays in the first mean. Reproduced as is
+        (``llr_stata_compat`` exists to reproduce psmatch2's number).
+        """
+        has = np.flatnonzero([len(m) > 0 for m in matches])
+        if has.size == 0:
+            raise DataInsufficient(
+                "match: no treated unit found a match, so there is nothing "
+                "to average.",
+                recovery_hint="Widen or drop the caliper.",
+            )
+        own = Y[idx_target[has]]
+        cf = np.array(
+            [np.average(Y_eff[idx_pool[matches[i]]], weights=weights[i]) for i in has]
+        )
+        defined = np.isfinite(cf)
+        if not defined.any():
+            raise DataInsufficient(
+                "match(llr_stata_compat=True): every matched control has an "
+                "undefined smoothed outcome, so the ATT is undefined.",
+                recovery_hint="Increase bwidth.",
+                diagnostics={"bwidth": float(self.bwidth)},
+            )
+        self._llr_undefined_counterfactuals = int((~defined).sum())
+        return float(np.mean(own) - np.mean(cf[defined]))
+
     def _fit_nearest(
         self,
         Y: np.ndarray,
@@ -2294,7 +2381,7 @@ class MatchEstimator:
         # Common-support flag over the full estimation sample.  With
         # common_support='none' every unit is on support and the matching
         # below is byte-identical to the historical implementation.
-        support = common_support_mask(pscore, T, rule=self.common_support)
+        support = self._support_mask(pscore, T)
 
         # psmatch2 llr-compat: Stata replaces the *control* outcome with an
         # lpoly(deg 1) fit on the on-support controls, then matches on the
@@ -2313,9 +2400,12 @@ class MatchEstimator:
                 bad = int(np.sum(~np.isfinite(Y_eff[T == 0])))
                 warnings.warn(
                     f"sp.match(llr_stata_compat=True): the lpoly smoother "
-                    f"left {bad} control outcome(s) undefined (no donor "
-                    f"inside the bandwidth). Those controls cannot serve as "
-                    f"matches. Increase bwidth.",
+                    f"left {bad} control outcome(s) undefined (no other "
+                    f"control inside the bandwidth). As in psmatch2 they "
+                    f"are still matched; a treated unit matched to one has "
+                    f"no counterfactual and leaves the mean of the matched "
+                    f"outcomes but stays in the mean of the treated "
+                    f"outcomes. Increase bwidth to avoid this.",
                     UserWarning,
                     stacklevel=3,
                 )
@@ -2323,7 +2413,7 @@ class MatchEstimator:
         # Targets actually fed to the matcher.  Under 'minmax' we drop the
         # off-support treated *before* matching so the ATT is taken over the
         # on-support treated (Stata psmatch2 `common`).
-        if self.common_support == "minmax":
+        if self.common_support == "minmax" or _SUPPORT_RULE.get() is not None:
             t_use = idx_t[support[idx_t]]
         else:
             t_use = idx_t
@@ -2356,7 +2446,10 @@ class MatchEstimator:
                 pscore_target=None if pscore is None else pscore[t_use],
                 pscore_pool=None if pscore is None else pscore[idx_c],
             )
-            att = self._compute_effect(Y_eff, t_use, idx_c, X, matches, weights)
+            if self.llr_stata_compat and not np.all(np.isfinite(Y_eff[idx_c])):
+                att = self._psmatch2_llr_att(Y, Y_eff, t_use, idx_c, matches, weights)
+            else:
+                att = self._compute_effect(Y_eff, t_use, idx_c, X, matches, weights)
             se = self._ai_se(Y, X, T, t_use, idx_c, matches, weights)
             assign_matches, assign_weights = matches, weights
         else:
@@ -2857,7 +2950,7 @@ class MatchEstimator:
         bootstrap one the caller asked for.
         """
         pscore = self._score(X, T)
-        support = common_support_mask(pscore, T, rule=self.common_support)
+        support = self._support_mask(pscore, T)
 
         if self.method == "radius":
             kernel_name = "uniform"
@@ -3223,7 +3316,14 @@ class MatchEstimator:
         compute within-stratum treatment effects, then weight by the
         proportion of treated (ATT) or total (ATE) units per stratum.
         """
-        pscore = self._score(X, T)
+        no_score = (
+            X.shape[1] == 0
+            and self._given_pscore is None
+            and self._given_strata is not None
+        )
+        # Given strata and nothing to fit a score on (Becker and Ichino's
+        # atts with blockid() only): there is no score to report.
+        pscore = np.full(len(T), np.nan) if no_score else self._score(X, T)
 
         if self._given_strata is not None:
             # the strata as given (the blocks of sp.pscore)
@@ -3295,7 +3395,11 @@ class MatchEstimator:
                 "se_method='bootstrap'"
             )
 
-        balance = self._balance_table(X, T, pscore)
+        balance = self._balance_table(X, T, None if no_score else pscore)
+        if no_score:
+            balance = pd.DataFrame(
+                columns=["variable", "mean_treated", "mean_control", "smd"]
+            )
 
         # Record the cell structure so fit() can build the matched frame.
         # A unit is "kept" iff its stratum contained both arms, i.e. iff it

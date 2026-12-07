@@ -269,9 +269,13 @@ def _make_results(
         "slx": "SLX (Spatial Lag of X)",
         "sac": "SAC / SARAR (Spatial Lag + Error)",
     }.get(model_type, model_type)
+    # Full precision: through 1.47 these were rounded (sigma2 to 6 and the
+    # log-likelihood to 4 decimals), so an LR statistic built from them lost
+    # digits (SDM vs SAR 4.367600 against Stata's 4.367753). Formatting
+    # belongs to the display, not to the stored value.
     diagnostics: Dict[str, Any] = {
-        "sigma2": round(float(sigma2), 6),
-        "Log-Likelihood": round(float(log_lik), 4),
+        "sigma2": float(sigma2),
+        "Log-Likelihood": float(log_lik),
     }
     if extra_diag:
         diagnostics.update(extra_diag)
@@ -618,6 +622,7 @@ def sar(
     )
     _attach_vcov(res, vcov, var_names)
     res.model_info.update(_numerics_info(n))
+    res.diagnostics["vce"] = vce
     return res
 
 
@@ -750,6 +755,7 @@ def sem(
     )
     _attach_vcov(res, vcov, var_names)
     res.model_info.update(_numerics_info(n))
+    res.diagnostics["vce"] = vce
     return res
 
 
@@ -758,12 +764,14 @@ def sem(
 # ====================================================================== #
 
 
+@records_call("sdm")
 def sdm(
     W: ArrayOrW,
     data: pd.DataFrame,
     formula: str,
     row_normalize: bool = True,
     alpha: float = 0.05,
+    vce: str = "eim",
 ) -> EconometricResults:
     """Spatial Durbin Model: ``Y = ρWY + Xβ + WXθ + ε``.
 
@@ -781,6 +789,15 @@ def sdm(
     row_normalize : bool, default True
         Divide each row of ``W`` by its sum before fitting (rows that sum
         to zero are left as they are).
+    alpha : float, default 0.05
+        Significance level of the reported intervals.
+    vce : {"eim", "oim"}, default "eim"
+        Variance of the maximum-likelihood estimates, as in :func:`sar`.
+        ``"eim"`` inverts the expected information (R ``spatialreg::
+        lagsarlm(Durbin = TRUE)``); ``"oim"`` the observed information in
+        ``(beta, theta, rho, sigma2)`` (Stata ``spregress, ml dvarlag(W)
+        ivarlag(W: ...)``, default ``vce(oim)``). The point estimates do not
+        depend on it.
 
     Examples
     --------
@@ -803,6 +820,7 @@ def sdm(
     ----------
     lesage2009introduction
     """
+    vce = _check_ml_vce(vce, "sdm")
     y, X, dep_var, indep = _parse_formula(formula, data)
     n, k = X.shape
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
@@ -835,7 +853,18 @@ def sdm(
     e = y_star - X_aug @ beta_aug
     sigma2 = float(e @ e) / n
 
-    se_beta, se_rho, vcov = _sar_information_ses(M, X_aug, beta_aug, rho_hat, sigma2)
+    vcov: Optional[np.ndarray]
+    if vce == "oim":
+        # The SDM is a SAR on the augmented design [X, WX].
+        ka = X_aug.shape[1]
+        V_full = _oim_vcov(M, X_aug, X_aug.T @ Wy, Wy, e, rho_hat, sigma2)
+        vcov = V_full[: ka + 1, : ka + 1]
+        se_all = np.sqrt(np.diag(vcov))
+        se_beta, se_rho = se_all[:ka], float(se_all[ka])
+    else:
+        se_beta, se_rho, vcov = _sar_information_ses(
+            M, X_aug, beta_aug, rho_hat, sigma2
+        )
 
     lag_names = [f"W_{v}" for v in indep]
     var_names = ["const"] + list(indep) + lag_names + ["rho"]
@@ -861,9 +890,9 @@ def sdm(
             total[j] = S_j.sum() / n
             indirect[j] = total[j] - direct[j]
         extra = {
-            "Direct effects": dict(zip(indep, np.round(direct, 6))),
-            "Indirect effects": dict(zip(indep, np.round(indirect, 6))),
-            "Total effects": dict(zip(indep, np.round(total, 6))),
+            "Direct effects": dict(zip(indep, map(float, direct))),
+            "Indirect effects": dict(zip(indep, map(float, indirect))),
+            "Total effects": dict(zip(indep, map(float, total))),
         }
 
     res = _make_results(
@@ -885,6 +914,7 @@ def sdm(
     )
     _attach_vcov(res, vcov, var_names)
     res.model_info.update(_numerics_info(n))
+    res.diagnostics["vce"] = vce
     return res
 
 
@@ -974,12 +1004,14 @@ def slx(
 # --------------------------------------------------------------------- #
 
 
+@records_call("sac")
 def sac(
     W: ArrayOrW,
     data: pd.DataFrame,
     formula: str,
     row_normalize: bool = True,
     alpha: float = 0.05,
+    vce: str = "oim",
 ) -> EconometricResults:
     """SAC / SARAR: combined spatial lag + spatial error model.
 
@@ -1002,11 +1034,17 @@ def sac(
         ``"y ~ x1 + x2"`` with plain column names; a constant is added.
     row_normalize : bool, default True
     alpha : float, default 0.05
+    vce : {"oim", "eim"}, default "oim"
+        ``"oim"`` inverts the observed information (Stata ``spregress,
+        ml``); ``"eim"`` the expected information, the asymptotic
+        covariance of R ``spatialreg::sacsarlm`` (``method = "eigen"``).
+        The point estimates do not depend on it.
 
     Returns
     -------
     EconometricResults
-        ``params`` ``[const, x..., rho, lambda]`` with OIM standard errors;
+        ``params`` ``[const, x..., rho, lambda]`` with OIM (or EIM)
+        standard errors;
         ``model_info['vcov']`` (their covariance), ``model_info['sigma2']``
         and ``model_info['se_sigma2']``, ``model_info['loglik']``.
 
@@ -1034,6 +1072,7 @@ def sac(
     from ...exceptions import NumericalInstability
     from ._fiml import _fit
 
+    vce = _check_ml_vce(vce, "sac")
     y, X, dep_var, indep = _parse_formula(formula, data)
     n, k = X.shape
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
@@ -1043,6 +1082,12 @@ def sac(
             recovery_hint="Drop collinear or constant regressors.",
         )
     fit = _fit(y, X, M.toarray(), lag=True)
+    if vce == "eim":
+        from ._eim import eim_vcov
+
+        fit["V"] = eim_vcov(
+            X, M.toarray(), fit["g"], fit["rho"], fit["lam"], fit["sigma2"], True
+        )
     var_names = ["const"] + list(indep) + ["rho", "lambda"]
     m = len(var_names)
     params_vec = np.concatenate([fit["g"], [fit["rho"], fit["lam"]]])
@@ -1063,9 +1108,9 @@ def sac(
         dep_var=dep_var,
         log_lik=fit["loglik"],
         extra_diag={
-            "lambda_hat": round(float(fit["lam"]), 6),
+            "lambda_hat": float(fit["lam"]),
             "se_sigma2": se_sigma2,
-            "vce": "oim",
+            "vce": vce,
         },
         _w_sparse=M,
     )

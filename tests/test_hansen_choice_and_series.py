@@ -160,9 +160,11 @@ def test_mprobit_refusals():
         sp.mprobit(long.iloc[1:], **kw)
     with pytest.raises(sp.exceptions.MethodIncompatibility, match="varies within"):
         sp.mprobit(long, y="choice", case_vars="cost", chid="case", alt="alt")
-    two = long[long.alt < 3]
-    with pytest.raises(sp.exceptions.MethodIncompatibility, match="sp.probit"):
-        sp.mprobit(two, **kw)
+    # two alternatives fit, as Stata mprobit (probit x sqrt 2; Stata
+    # reference in tests/test_book_dec08_ldv.py); one does not
+    one = long[long.alt == 1]
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="at least two"):
+        sp.mprobit(one, **kw)
 
 
 def test_cmmprobit_through_sp_stata():

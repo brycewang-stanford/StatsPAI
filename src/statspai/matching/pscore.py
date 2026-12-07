@@ -174,12 +174,15 @@ class PScoreResult(ResultProtocolMixin):
 
         Pass ``None`` for a column that is not wanted. The names are the
         ones Stata's ``pscore`` takes in ``pscore()`` and ``blockid()``
-        and the ``comsup`` it creates.
+        and the ``comsup`` it creates. The block number is an integer
+        column (pandas ``Int64``, missing outside the sample), as Stata's
+        ``blockid()`` variable, so ``C(block)`` labels its levels ``1``,
+        ``2``, ... rather than ``1.0``, ``2.0``.
         """
         out = data.copy()
         out[pscore] = self.pscore.reindex(out.index)
         if block is not None:
-            out[block] = self.block.reindex(out.index)
+            out[block] = self.block.reindex(out.index).round().astype("Int64")
         if support is not None:
             out[support] = self.support.reindex(out.index).astype(float)
         return out
@@ -226,6 +229,66 @@ class PScoreResult(ResultProtocolMixin):
         return str(self.summary())
 
 
+def _fit_score(
+    X: np.ndarray,
+    t: np.ndarray,
+    ps_model: str,
+    covariates: List[str],
+    w: Optional[np.ndarray],
+) -> Tuple[np.ndarray, Dict[str, Any], pd.DataFrame]:
+    """Fitted score, fit record and coefficient table of the treatment
+    model (weighted when ``w`` is given)."""
+    if w is None:
+        fit = fit_binary_index(X, t, ps_model)
+    else:
+        from ._weighted_binary import weighted_binary_fit
+
+        fit = weighted_binary_fit(X, t, w, ps_model)
+        fit.setdefault("omitted", [])
+    beta = fit["beta"]
+    # one evaluation per distinct row: units with the same covariates get
+    # the same score to the last bit, so a later match on it sees the tie
+    index = _index_by_row(np.column_stack([np.ones(len(X)), X]), beta)
+    if ps_model == "probit":
+        score = stats.norm.cdf(index)
+    else:
+        with np.errstate(over="ignore"):
+            score = 1.0 / (1.0 + np.exp(-index))
+
+    se = np.sqrt(np.clip(np.diag(fit["vcov"]), 0.0, None))
+    omitted = set(fit["omitted"])
+    se[[j + 1 for j in omitted]] = np.nan
+    with np.errstate(divide="ignore", invalid="ignore"):
+        z = beta / se
+    order = list(range(1, len(beta))) + [0]
+    coefficients = pd.DataFrame(
+        {
+            "coef": beta[order],
+            "se": se[order],
+            "z": z[order],
+            "pvalue": 2.0 * stats.norm.sf(np.abs(z[order])),
+        },
+        index=covariates + ["_cons"],
+    )
+    return np.asarray(score, dtype=float), fit, coefficients
+
+
+def _given_score(
+    column: pd.Series,
+) -> Tuple[np.ndarray, Dict[str, Any], pd.DataFrame]:
+    """The score as given: no fit, an empty coefficient table."""
+    score = column.to_numpy(dtype=float)
+    if np.any((score < 0) | (score > 1)):
+        raise MethodIncompatibility(
+            "pscore: the pscore= column must hold probabilities in [0, 1].",
+            recovery_hint="Pass the fitted probability, not the linear index.",
+            diagnostics={"min": float(score.min()), "max": float(score.max())},
+        )
+    fit: Dict[str, Any] = {"loglik": float("nan"), "separated": False}
+    empty = pd.DataFrame(columns=["coef", "se", "z", "pvalue"], dtype=float)
+    return score, fit, empty
+
+
 @_expands_categorical("covariates")
 def pscore(
     data: pd.DataFrame,
@@ -236,6 +299,8 @@ def pscore(
     common_support: bool = False,
     level: float = 0.01,
     n_blocks: int = 5,
+    weights: Optional[str] = None,
+    pscore: Optional[str] = None,
 ) -> PScoreResult:
     """Propensity score, its blocks and the balancing test.
 
@@ -268,6 +333,17 @@ def pscore(
         many tests are run.
     n_blocks : int, default 5
         Number of equal intervals of [0, 1] the search starts from.
+    weights : str, optional
+        Sampling weights of the treatment model, Stata ``pscore ...
+        [pw=w]``: the logit / probit is weighted (its coefficient standard
+        errors are the robust ones Stata reports with ``[pw=]``); the
+        blocks, the support and the balancing tests are not, as in
+        ``pscore.ado``. Rows with a missing weight leave the sample.
+    pscore : str, optional
+        A column that already holds the score. No treatment model is
+        fitted (``coefficients`` is empty and ``loglik`` is NaN); the
+        blocks and the balancing tests run on the given score. Not with
+        ``weights``.
 
     Returns
     -------
@@ -318,8 +394,21 @@ def pscore(
         covariates = [covariates]
     covariates = list(covariates)
     check_columns(
-        data, {"treat": treat, "covariates": covariates}, function="sp.pscore"
+        data,
+        {
+            "treat": treat,
+            "covariates": covariates,
+            "weights": weights,
+            "pscore": pscore,
+        },
+        function="sp.pscore",
     )
+    if weights is not None and pscore is not None:
+        raise MethodIncompatibility(
+            "pscore: weights= weights the treatment model, which is not "
+            "fitted when pscore= gives the score.",
+            recovery_hint="Pass either weights= or pscore=.",
+        )
     if not covariates:
         raise MethodIncompatibility(
             "pscore: at least one covariate is needed.",
@@ -343,7 +432,8 @@ def pscore(
             recovery_hint="The default is 5.",
         )
 
-    clean = data[[treat] + covariates].dropna()
+    extra = [c for c in (weights, pscore) if c is not None]
+    clean = data[list(dict.fromkeys([treat] + covariates + extra))].dropna()
     t_raw = clean[treat].to_numpy(dtype=float)
     if not set(np.unique(t_raw)) <= {0.0, 1.0}:
         raise MethodIncompatibility(
@@ -375,35 +465,19 @@ def pscore(
             diagnostics={"columns": text},
         )
     X = clean[covariates].to_numpy(dtype=float)
-    fit = fit_binary_index(X, t_raw, ps_model)
-    beta = fit["beta"]
-    # one evaluation per distinct row: units with the same covariates get
-    # the same score to the last bit, so a later match on it sees the tie
-    index = _index_by_row(np.column_stack([np.ones(len(X)), X]), beta)
-    if ps_model == "probit":
-        score = stats.norm.cdf(index)
+    if pscore is not None:
+        score, fit, coefficients = _given_score(clean[pscore])
     else:
-        with np.errstate(over="ignore"):
-            score = 1.0 / (1.0 + np.exp(-index))
-
-    se = np.sqrt(np.clip(np.diag(fit["vcov"]), 0.0, None))
-    omitted = set(fit["omitted"])
-    se[[j + 1 for j in omitted]] = np.nan
-    with np.errstate(divide="ignore", invalid="ignore"):
-        z = beta / se
-    order = list(range(1, len(beta))) + [0]
-    coefficients = pd.DataFrame(
-        {
-            "coef": beta[order],
-            "se": se[order],
-            "z": z[order],
-            "pvalue": 2.0 * stats.norm.sf(np.abs(z[order])),
-        },
-        index=covariates + ["_cons"],
-    )
+        score, fit, coefficients = _fit_score(
+            X,
+            t_raw,
+            ps_model,
+            covariates,
+            None if weights is None else clean[weights].to_numpy(dtype=float),
+        )
 
     lo, hi = float(score[treated].min()), float(score[treated].max())
-    in_support = np.ones(score.size, dtype=bool)
+    in_support: np.ndarray = np.ones(score.size, dtype=bool)
     if common_support:
         in_support = (score >= lo) & (score <= hi)
     use = in_support
@@ -498,7 +572,11 @@ def pscore(
         n_obs=int(score.size),
         treat=treat,
         covariates=covariates,
-        ps_model=ps_model,
+        ps_model=(
+            "given"
+            if pscore is not None
+            else (ps_model if weights is None else f"{ps_model} (weighted)")
+        ),
         common_support=common_support,
         level=level,
         n_tested_blocks=n_tested,

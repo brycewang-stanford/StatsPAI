@@ -22,6 +22,7 @@ from ..core._collinear import drop_collinear
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from . import _mswitch_core as core
 from ._forecast_common import require_time_order
+from ._mswitch_pinned import pinned_row_se
 
 __all__ = ["mswitch", "MarkovSwitchingResult"]
 
@@ -38,7 +39,8 @@ class MarkovSwitchingResult(ResultProtocolMixin):
         One row per coefficient: ``state`` (``'all'`` for a coefficient
         common to the states), ``term``, ``estimate``, ``se``, ``z``,
         ``pvalue``, ``ci_lower``, ``ci_upper``. The interval of a standard
-        deviation is built on the log scale.
+        deviation is built on the log scale. ``coef_table`` is the same
+        table; :meth:`tidy` stacks it with the transition probabilities.
     transition : pd.DataFrame
         ``transition.loc[i, j]`` is the probability of moving from state
         ``i`` to state ``j``; rows sum to one.
@@ -55,7 +57,8 @@ class MarkovSwitchingResult(ResultProtocolMixin):
         weighted by the predicted probabilities) and their errors.
     theta, vcov : pd.Series, pd.DataFrame
         Estimates and covariance on the estimation scale (log standard
-        deviations, transition logits ``q`` as in Stata).
+        deviations, transition logits ``q`` as in Stata); ``std_errors``
+        holds the square roots of the diagonal of ``vcov``.
     loglik, aic, bic, hqic, n_obs, n_params, states, model, ar, vce
     converged : bool
     starts : pd.DataFrame
@@ -114,6 +117,84 @@ class MarkovSwitchingResult(ResultProtocolMixin):
     def log_likelihood(self) -> float:
         """Alias of :attr:`loglik`, the name most StatsPAI results use."""
         return float(self.loglik)
+
+    @property
+    def std_errors(self) -> pd.Series:
+        """Standard errors of :attr:`theta`, the square roots of ``diag(vcov)``.
+
+        On the estimation scale (constants, ``lnsigma``, transition logits
+        ``q``), in the order of Stata's ``e(b)``; ``NaN`` for a transition
+        logit held fixed at a probability of 0 or 1. The natural-scale
+        standard errors (``sigma``, ``p_ij``) are in :attr:`params`,
+        :attr:`transition_table` and :meth:`tidy`.
+        """
+        se = np.sqrt(np.diag(self.vcov.to_numpy(dtype=float)))
+        return pd.Series(se, index=self.theta.index, name="std_error")
+
+    @property
+    def coef_table(self) -> pd.DataFrame:
+        """The coefficient table :attr:`params` (one row per coefficient)."""
+        return self.params
+
+    def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+        """Broom-style table of the coefficients and transition probabilities.
+
+        One row per entry of :attr:`params` (term ``state1:const``,
+        ``sigma`` ...) followed by the transition probabilities ``p11``,
+        ``p12``, ... (from the row state to the column state). The
+        intervals are those of :attr:`params` and :attr:`transition_table`
+        (log scale for a standard deviation, logit scale for a probability);
+        ``conf_level`` rebuilds them at another level the same way.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import statspai as sp
+        >>> rng = np.random.default_rng(1)
+        >>> s = np.zeros(300, dtype=int)
+        >>> for t in range(1, 300):
+        ...     stay = 0.95 if s[t - 1] == 0 else 0.9
+        ...     s[t] = s[t - 1] if rng.uniform() < stay else 1 - s[t - 1]
+        >>> y = np.where(s == 0, -1.0, 2.0) + rng.normal(size=300)
+        >>> fit = sp.mswitch(y, states=2, seed=0)
+        >>> list(fit.tidy()["term"])
+        ['state1:const', 'state2:const', 'sigma', 'p11', 'p12', 'p21', 'p22']
+        """
+        from .._result_tidy import frame_rows
+
+        params, ttable = self.params, self.transition_table
+        if conf_level is not None:
+            if not 0.0 < float(conf_level) < 1.0:
+                raise MethodIncompatibility(
+                    f"conf_level must be in (0, 1); got {conf_level!r}.",
+                    recovery_hint="Pass e.g. conf_level=0.95.",
+                )
+            st = self._state
+            params, _, ttable, _ = _tables(
+                st["spec"],
+                self.theta.to_numpy(dtype=float),
+                self.vcov.to_numpy(dtype=float),
+                st["layout"],
+                1.0 - float(conf_level),
+                st.get("row_se"),
+            )
+        rows = frame_rows(params, None)
+        terms = [
+            f"p{str(a).replace('state', '')}{str(b).replace('state', '')}"
+            for a, b in zip(ttable["from"], ttable["to"])
+        ]
+        trans = pd.DataFrame(
+            {
+                "term": terms,
+                "estimate": ttable["estimate"].to_numpy(dtype=float),
+                "std_error": ttable["se"].to_numpy(dtype=float),
+                "statistic": np.nan,
+                "p_value": np.nan,
+                "conf_low": ttable["ci_lower"].to_numpy(dtype=float),
+                "conf_high": ttable["ci_upper"].to_numpy(dtype=float),
+            }
+        )
+        return pd.concat([rows, trans], ignore_index=True)
 
     def summary(self) -> str:
         kind = {"dr": "dynamic regression", "ar": "autoregression"}[self.model]
@@ -291,6 +372,7 @@ def _tables(
     vcov: np.ndarray,
     layout: List[Tuple[str, str, str]],
     alpha: float,
+    row_se: Optional[Dict[int, np.ndarray]] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     k = spec.k
     crit = float(stats.norm.ppf(1.0 - alpha / 2.0))
@@ -330,8 +412,13 @@ def _tables(
         p_se = np.full(k * k, np.nan)
     else:
         p_se = np.sqrt(np.einsum("ij,jk,ik->i", jac, np.nan_to_num(vq), jac))
-        edge = (trans.ravel() < 1e-6) | (trans.ravel() > 1.0 - 1e-6)
-        p_se = np.where(edge, np.nan, p_se)
+    # rows whose reference p_iK is at 0: every q of the row is pinned and the
+    # line above would give their interior probabilities a zero standard
+    # error; they are recomputed against the row's largest entry
+    for i, row in (row_se or {}).items():
+        p_se[i * k : (i + 1) * k] = row
+    edge = (trans.ravel() < 1e-6) | (trans.ravel() > 1.0 - 1e-6)
+    p_se = np.where(edge, np.nan, p_se)
     names = [f"state{s + 1}" for s in range(k)]
     trows, drows = [], []
     for i in range(k):
@@ -687,7 +774,8 @@ def mswitch(
         )
 
     layout = _layout(spec, xn, zn)
-    params, trans, ttable, durations = _tables(spec, theta, vcov, layout, alpha)
+    row_se = pinned_row_se(spec, dat, theta, vce) if not np.isnan(vcov).all() else None
+    params, trans, ttable, durations = _tables(spec, theta, vcov, layout, alpha, row_se)
     fs = core.filter_smooth(spec, dat, theta)
     index = ys.index[spec.p :]
     names = [f"state{s + 1}" for s in range(spec.k)]
@@ -736,5 +824,7 @@ def mswitch(
             "filt_exp": fs["filt_exp"],
             "y": yv,
             "data": dat,
+            "layout": layout,
+            "row_se": row_se,
         },
     )

@@ -24,7 +24,7 @@ Kilian, L. & Lütkepohl, H. (2017). *Structural Vector Autoregressive
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -74,6 +74,14 @@ class BVARResult(ResultProtocolMixin):
     lambda1: float
     lambda2: float
     coef_sd: Optional[np.ndarray] = None  # posterior SD, same shape as coef
+    prior: str = "minnesota"
+    # independent normal-Wishart: the Gibbs draws (draws, m, K) / (draws, K, K)
+    coef_draws: Optional[np.ndarray] = None
+    sigma_draws: Optional[np.ndarray] = None
+    # conjugate normal-Wishart: log p(Y | first lags) and the matrix-t
+    # degrees of freedom of the coefficient marginals
+    log_marginal_likelihood: Optional[float] = None
+    t_df: Optional[float] = None
 
     def forecast(self, horizon: int = 8) -> pd.DataFrame:
         K = self.sigma.shape[0]
@@ -120,13 +128,27 @@ class BVARResult(ResultProtocolMixin):
         """Posterior credible interval for every coefficient.
 
         Returns ``(lower, upper)`` matrices the same shape as ``coef``. With
-        the error covariance fixed at ``Sigma0`` the coefficient posterior is
-        exactly normal; ``coef_sd`` holds its marginal standard deviations.
+        the error covariance fixed at ``Sigma0`` (Minnesota) the coefficient
+        posterior is exactly normal; ``coef_sd`` holds its marginal standard
+        deviations. Under the conjugate prior the marginals are Student t
+        (exact); under the independent normal-Wishart prior the interval
+        is the equal-tailed quantile interval of the Gibbs draws.
         """
         from scipy import stats
 
+        if self.coef_draws is not None:
+            lo = (1.0 - level) / 2.0
+            return (
+                np.quantile(self.coef_draws, lo, axis=0),
+                np.quantile(self.coef_draws, 1.0 - lo, axis=0),
+            )
         if self.coef_sd is None:
             raise ValueError("posterior SD unavailable for this result")
+        if self.t_df is not None:
+            q = float(stats.t.ppf(0.5 + level / 2.0, self.t_df))
+            # t scale = sd * sqrt((df - 2) / df)
+            half = q * self.coef_sd * np.sqrt((self.t_df - 2.0) / self.t_df)
+            return self.coef - half, self.coef + half
         z = float(stats.norm.ppf(0.5 + level / 2.0))
         return self.coef - z * self.coef_sd, self.coef + z * self.coef_sd
 
@@ -148,10 +170,24 @@ class BVARResult(ResultProtocolMixin):
         rows = self.coef_names
         show = len(rows) if len(rows) <= 12 else 12
         note = "" if show == len(rows) else f" (first {show} of {len(rows)} rows)"
+        title = {
+            "minnesota": "Minnesota prior",
+            "conjugate": "conjugate normal-Wishart prior",
+            "normal-wishart": "independent normal-Wishart prior, Gibbs",
+        }.get(self.prior, self.prior)
         lines = [
-            "Bayesian VAR (Minnesota prior)",
+            f"Bayesian VAR ({title})",
             f"  lags = {self.lags}, K = {K}, T = {self.n}",
-            f"  λ₁ = {self.lambda1}, λ₂ = {self.lambda2}",
+            (
+                f"  λ₁ = {self.lambda1}, λ₂ = {self.lambda2}"
+                if self.prior == "minnesota"
+                else (
+                    f"  {self.coef_draws.shape[0]} draws"
+                    if self.coef_draws is not None
+                    else f"  log marginal likelihood = "
+                    f"{self.log_marginal_likelihood:.4f}"
+                )
+            ),
             "",
             f"Posterior mean coefficients, one column per equation{note}:",
             str(self.coef_table().head(show).round(3)),
@@ -165,6 +201,77 @@ class BVARResult(ResultProtocolMixin):
         return self.summary()
 
 
+def _own_lag_means(prior_mean: Any, names: List[Any]) -> np.ndarray:
+    """The prior means of the own first-lag coefficients, one per variable."""
+    K = len(names)
+    if isinstance(prior_mean, dict):
+        unknown = [key for key in prior_mean if key not in names]
+        if unknown:
+            raise MethodIncompatibility(
+                f"bvar: prior_mean names {unknown} that are not columns of data.",
+                recovery_hint=f"Use names from {list(names)}.",
+            )
+        out = np.array([float(prior_mean.get(v, 1.0)) for v in names])
+    elif np.ndim(prior_mean) == 0:
+        out = np.full(K, float(prior_mean))
+    else:
+        out = np.asarray(prior_mean, dtype=float).ravel()
+        if out.size != K:
+            raise MethodIncompatibility(
+                f"bvar: prior_mean has {out.size} values for {K} variables.",
+                recovery_hint="Pass one value per column of data, a scalar, "
+                "or a dict keyed by column name.",
+            )
+    if not np.all(np.isfinite(out)):
+        raise MethodIncompatibility(
+            "bvar: prior_mean must be finite.", recovery_hint="Use prior_mean=1.0."
+        )
+    return out
+
+
+def _minnesota_posterior(
+    Y: np.ndarray,
+    X: np.ndarray,
+    b0: np.ndarray,
+    v0: np.ndarray,
+    Sigma0: np.ndarray,
+    var_names: List[Any],
+    lags: int,
+    lambda1: float,
+    lambda2: float,
+) -> "BVARResult":
+    """Normal coefficient posterior with ``Sigma`` fixed at ``Sigma0``."""
+    n, K = Y.shape
+    m = X.shape[1]
+    # Posterior with Sigma0 known:
+    #   precision = Omega0^{-1} + Sigma0^{-1} (x) X'X
+    #   mean      = precision^{-1} (Omega0^{-1} beta0 + vec(X'Y Sigma0^{-1}))
+    # Before 1.28.x one prior-variance vector (the LAST equation's) was used
+    # for every equation -- estimates depended on the column order -- and
+    # the prior was scaled by the residual variance a second time.
+    Sinv = np.linalg.inv(Sigma0)
+    prec = np.diag(1.0 / v0.ravel(order="F")) + np.kron(Sinv, X.T @ X)
+    rhs = b0.ravel(order="F") / v0.ravel(order="F") + (X.T @ Y @ Sinv).ravel(order="F")
+    cov = np.linalg.inv(prec)
+    B_post = (cov @ rhs).reshape((m, K), order="F")
+    coef_sd = np.sqrt(np.clip(np.diag(cov), 0.0, None)).reshape((m, K), order="F")
+    E_post = Y - X @ B_post
+    Sigma_post = E_post.T @ E_post / n
+
+    return BVARResult(
+        coef=B_post,
+        sigma=Sigma_post,
+        fitted=X @ B_post,
+        residuals=E_post,
+        var_names=var_names,
+        lags=lags,
+        n=n,
+        lambda1=lambda1,
+        lambda2=lambda2,
+        coef_sd=coef_sd,
+    )
+
+
 def bvar(
     data: pd.DataFrame,
     lags: int = 4,
@@ -173,13 +280,23 @@ def bvar(
     lambda3: float = 1.0,
     lambda4: float = 100.0,
     sigma: str = "ar",
+    prior_mean: Any = 1.0,
+    prior: str = "minnesota",
+    coef_prior_var: Any = None,
+    sigma_df: Optional[float] = None,
+    sigma_scale: Any = None,
+    draws: int = 5000,
+    burnin: int = 1000,
+    seed: Optional[int] = None,
 ) -> BVARResult:
-    """Bayesian VAR with the original Minnesota (Litterman) prior.
+    """Bayesian VAR with the original Minnesota (Litterman) prior, or a
+    normal-Wishart prior with ``Sigma`` estimated.
 
     The error covariance is fixed at an estimate ``Sigma0`` and the VAR
     coefficients get independent normal priors centred on a random walk:
 
-    * own lag l of variable i in equation i: mean 1 if l = 1 else 0,
+    * own lag l of variable i in equation i: mean ``m_i`` (``prior_mean``,
+      1 by default: a random walk) if l = 1 else 0,
       variance ``(lambda1 / l**lambda3)**2``;
     * lag l of variable j in equation i (j != i): mean 0, variance
       ``(s_i^2 / s_j^2) * (lambda1 * lambda2 / l**lambda3)**2``;
@@ -210,6 +327,41 @@ def bvar(
         (Litterman's original; Stata ``arcov``), or the diagonal of the OLS
         VAR residual variances ``diag(U'U) / n`` (Stata ``varcov``). The
         prior-variance scales ``s_i^2`` follow the same choice.
+    prior_mean : float, sequence of float or dict, default 1.0
+        Prior mean ``m_i`` of each variable's own first lag; every other
+        coefficient has prior mean 0. A scalar applies to every variable
+        (0 for stationary series, as in Koop and Korobilis' code; 1, the
+        random walk, is Litterman's), a sequence gives one value per
+        column of ``data``, a dict maps column names to values (missing
+        names keep 1). Stata's ``minnfixedcovprior(mean(m_1, ..., m_K))``.
+        It applies to every ``prior``.
+    prior : {'minnesota', 'conjugate', 'normal-wishart'}, default 'minnesota'
+        ``'minnesota'``: the prior above with ``Sigma`` fixed at
+        ``Sigma0``. ``'conjugate'``: ``B | Sigma ~ MN(B0, V0, Sigma)`` and
+        ``Sigma ~ IW(sigma_df, sigma_scale)``, posterior in closed form
+        (exact matrix-t intervals and the marginal likelihood).
+        ``'normal-wishart'``: the independent normal-Wishart prior
+        ``vec(B) ~ N(vec(B0), diag(coef_prior_var))`` independently of
+        ``Sigma ~ IW(sigma_df, sigma_scale)``, sampled by Gibbs (R
+        ``bvartools`` with ``coef = list(v_i = 1 / coef_prior_var)`` and
+        ``sigma = list(df = sigma_df, scale = sigma_scale)``). For both,
+        ``B0`` is 0 except the own first lags (``prior_mean``), and
+        ``lambda1`` to ``lambda4`` are not used.
+    coef_prior_var : float or array, optional
+        Prior variance of the coefficients under the two normal-Wishart
+        priors, default 100. A scalar, or one value per row of ``coef``
+        (the lags of each variable, then the constant); with
+        ``'normal-wishart'`` also an array shaped like ``coef``. Under
+        ``'conjugate'`` it is the row covariance ``V0`` (the variance of a
+        coefficient of equation ``i`` is ``Sigma_ii`` times it). Must be
+        left out with ``'minnesota'``.
+    sigma_df, sigma_scale : optional
+        Inverse-Wishart prior of ``Sigma`` for the two normal-Wishart
+        priors: degrees of freedom (default ``K + 2``) and scale (a scalar
+        ``s`` is ``s I``; default ``Sigma0`` from ``sigma=``, so the prior
+        mean of ``Sigma`` is ``Sigma0``).
+    draws, burnin, seed : optional
+        Gibbs settings for ``prior='normal-wishart'``.
 
     Returns
     -------
@@ -235,6 +387,9 @@ def bvar(
     ['gdp', 'inflation']
     >>> fc.shape
     (4, 2)
+    >>> conj = sp.bvar(df, lags=1, prior="conjugate", prior_mean=0.0)
+    >>> bool(conj.log_marginal_likelihood < 0)
+    True
 
     References
     ----------
@@ -256,6 +411,23 @@ def bvar(
 
     if sigma not in ("ar", "var"):
         raise MethodIncompatibility("sigma must be 'ar' or 'var'")
+    prior = str(prior).lower().replace("_", "-")
+    if prior not in ("minnesota", "conjugate", "normal-wishart"):
+        raise MethodIncompatibility(
+            "bvar: prior must be 'minnesota', 'conjugate' or 'normal-wishart'.",
+            recovery_hint="Use prior='minnesota' (Sigma fixed), 'conjugate' "
+            "(closed form) or 'normal-wishart' (Gibbs).",
+        )
+    if prior == "minnesota" and (
+        coef_prior_var is not None or sigma_df is not None or sigma_scale is not None
+    ):
+        raise MethodIncompatibility(
+            "bvar: coef_prior_var, sigma_df and sigma_scale belong to the "
+            "normal-Wishart priors; the Minnesota prior is set by lambda1 "
+            "to lambda4 and sigma=.",
+            recovery_hint="Pass prior='conjugate' or prior='normal-wishart'.",
+        )
+    own_mean = _own_lag_means(prior_mean, var_names)
 
     # Univariate AR(lags) residual variances on the VAR estimation sample
     s2 = np.empty(K)
@@ -286,42 +458,40 @@ def bvar(
                 if j == i:
                     v0[idx, i] = (lambda1 / lag**lambda3) ** 2
                     if lag == 1:
-                        b0[idx, i] = 1.0
+                        b0[idx, i] = own_mean[i]
                 else:
                     v0[idx, i] = (s2[i] / s2[j]) * (
                         lambda1 * lambda2 / lag**lambda3
                     ) ** 2
         v0[m - 1, i] = s2[i] * (lambda1 * lambda4) ** 2
 
-    # Posterior with Sigma0 known:
-    #   precision = Omega0^{-1} + Sigma0^{-1} (x) X'X
-    #   mean      = precision^{-1} (Omega0^{-1} beta0 + vec(X'Y Sigma0^{-1}))
-    # Before 1.28.x one prior-variance vector (the LAST equation's) was used
-    # for every equation -- estimates depended on the column order -- and
-    # the prior was scaled by the residual variance a second time.
-    Sinv = np.linalg.inv(Sigma0)
-    prec = np.diag(1.0 / v0.ravel(order="F")) + np.kron(Sinv, X.T @ X)
-    rhs = b0.ravel(order="F") / v0.ravel(order="F") + (X.T @ Y @ Sinv).ravel(order="F")
-    cov = np.linalg.inv(prec)
-    B_post = (cov @ rhs).reshape((m, K), order="F")
-    coef_sd = np.sqrt(np.clip(np.diag(cov), 0.0, None)).reshape((m, K), order="F")
-    E_post = Y - X @ B_post
-    Sigma_post = E_post.T @ E_post / n
+    if prior != "minnesota":
+        from ._bvar_priors import fit_normal_wishart
 
-    _result = BVARResult(
-        coef=B_post,
-        sigma=Sigma_post,
-        fitted=X @ B_post,
-        residuals=E_post,
-        var_names=var_names,
-        lags=lags,
-        n=n,
-        lambda1=lambda1,
-        lambda2=lambda2,
-        coef_sd=coef_sd,
-    )
+        _result = fit_normal_wishart(
+            prior,
+            Y,
+            X,
+            b0,
+            Sigma0,
+            coef_prior_var,
+            sigma_df,
+            sigma_scale,
+            draws,
+            burnin,
+            seed,
+            var_names=var_names,
+            lags=lags,
+            lambda1=lambda1,
+            lambda2=lambda2,
+        )
+    else:
+        _result = _minnesota_posterior(
+            Y, X, b0, v0, Sigma0, var_names, lags, lambda1, lambda2
+        )
     _result.sigma0 = Sigma0
     _result.ar_variances = s2_ar
+
     try:
         from ..output._lineage import attach_provenance as _attach_prov
 
@@ -335,6 +505,8 @@ def bvar(
                 "lambda3": lambda3,
                 "lambda4": lambda4,
                 "sigma": sigma,
+                "prior_mean": prior_mean,
+                "prior": prior,
             },
             data=data,
             overwrite=False,

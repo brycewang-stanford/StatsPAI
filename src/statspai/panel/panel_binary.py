@@ -695,8 +695,8 @@ def panel_logit(
 @markout_clusters
 def panel_probit(
     data: pd.DataFrame,
-    y: str,
-    x: List[str],
+    y: Optional[str] = None,
+    x: Optional[List[str]] = None,
     id: str = "id",
     time: str = "time",
     method: str = "re",
@@ -707,6 +707,7 @@ def panel_probit(
     tol: float = 1e-8,
     alpha: float = 0.05,
     intmethod: str = "mvaghermite",
+    formula: Optional[str] = None,
 ) -> EconometricResults:
     """Panel probit model.
 
@@ -715,9 +716,9 @@ def panel_probit(
     data : DataFrame
         Panel data in long format.
     y : str
-        Binary dependent variable (0/1).
+        Binary dependent variable (0/1). Leave out when ``formula=`` is given.
     x : list of str
-        Regressors.
+        Regressors. Leave out when ``formula=`` is given.
     id, time : str
         Unit and time identifier columns.
     method : str
@@ -747,10 +748,30 @@ def panel_probit(
         Gradient tolerance.
     alpha : float
         Significance level for confidence intervals.
+    formula : str, optional
+        The model as ``'y ~ x1 + C(g) + x1:x2'`` instead of ``y=`` / ``x=``:
+        factor terms (``C(g)``, Stata ``i.g``), interactions and formula
+        transforms, built by the shared formula engine. The model must keep
+        its intercept, and a ``|`` block is refused (the random effect is
+        ``id=``). Collinear columns are omitted with a note. The formula and
+        the factor levels are recorded, so ``sp.margins`` treats ``C(g)``
+        as a factor (discrete changes) and differentiates through
+        interactions.
 
     Returns
     -------
     EconometricResults
+
+    Notes
+    -----
+    ``sp.margins`` (and ``margins_at``) after ``panel_probit`` work on the
+    scale ``Pr(y=1 | u_i = 0) = Phi(x'b)``, Stata's ``predict(pu0)``: the
+    reference for ``margins, dydx(*) predict(pu0)`` after ``xtprobit, re``.
+    Stata's population-averaged ``predict(pr)``, ``Phi(x'b / sqrt(1 +
+    sigma_u^2))``, is a different scale and is not what ``sp.margins``
+    reports. ``method='cre'`` with ``formula=`` adds the panel means of the
+    design columns (named ``<column>_mean``); ``sp.margins`` cannot rebuild
+    that design.
 
     Examples
     --------
@@ -764,16 +785,23 @@ def panel_probit(
     ...     a = rng.normal()  # unit effect
     ...     for t in range(4):
     ...         xit = rng.normal()
-    ...         p = norm.cdf(0.7 * xit + a)
-    ...         rows.append({"id": i, "time": t,
+    ...         p = norm.cdf(0.7 * xit + 0.3 * (i % 3) + a)
+    ...         rows.append({"id": i, "time": t, "g": i % 3,
     ...                      "y": int(rng.uniform() < p), "x": xit})
     >>> df = pd.DataFrame(rows)
     >>> res = sp.panel_probit(df, y="y", x=["x"], id="id", time="time",
     ...                       method="re", n_quadrature=8)
     >>> bool("x" in res.params.index)
     True
+    >>> fit = sp.panel_probit(df, formula="y ~ x + C(g)", id="id",
+    ...                       time="time", n_quadrature=8)
+    >>> list(fit.params.index)
+    ['C(g)[T.1]', 'C(g)[T.2]', 'x', '_cons']
+    >>> list(sp.margins(fit, data=df)["variable"])
+    ['1.g', '2.g', 'x']
     """
     from ..core._vcov_spec import parse_se_request
+    from ..exceptions import MethodIncompatibility
 
     method = method.lower()
     if method not in ("re", "cre"):
@@ -781,7 +809,28 @@ def panel_probit(
             "method must be 're' or 'cre'. FE probit is not supported "
             "due to the incidental parameters problem."
         )
-    id_col, x_vars = id, list(x)
+    id_col = id
+    extra: Optional[Dict[str, Any]] = None
+    if formula is not None:
+        if y is not None or x is not None:
+            raise MethodIncompatibility(
+                "panel_probit: pass either formula= or y= / x=, not both.",
+                recovery_hint="Drop y= / x= when formula= is given.",
+            )
+        from ._binary_formula import binary_formula_design
+
+        clu = cluster if isinstance(cluster, str) else None
+        data, y, x_vars, extra = binary_formula_design(
+            formula, data, id_col, clu, "panel_probit"
+        )
+    elif y is None or x is None:
+        raise MethodIncompatibility(
+            "panel_probit: give y= and x=, or formula=.",
+            recovery_hint="e.g. sp.panel_probit(df, formula='y ~ x1 + C(g)', "
+            "id='id').",
+        )
+    else:
+        x_vars = list(x)
 
     # Stata grammar (xtprobit, re: vce(robust) clusters on the panels).
     # robust= and cluster= used to be accepted and ignored.
@@ -794,7 +843,7 @@ def panel_probit(
 
     if method == "cre":
         data, mn = _add_mundlak_means(data, x_vars, id_col)
-        return _wrap_re_result(
+        res = _wrap_re_result(
             data,
             y,
             x_vars + mn,
@@ -813,7 +862,14 @@ def panel_probit(
             cluster=se_req.cluster,
             intmethod=intmethod,
         )
-    return _wrap_re_result(
+        if extra is not None:
+            # the Mundlak means are not formula terms: keep the formula for
+            # reference only, so sp.margins does not rebuild a design
+            # without them
+            res.model_info["formula_cre"] = extra["model_info"]["formula"]
+            res.model_info["omitted"] = extra["model_info"]["omitted"]
+        return res
+    res = _wrap_re_result(
         data,
         y,
         x_vars,
@@ -830,3 +886,7 @@ def panel_probit(
         cluster=se_req.cluster,
         intmethod=intmethod,
     )
+    if extra is not None:
+        res.model_info.update(extra["model_info"])
+        res.data_info.update(extra["data_info"])
+    return res

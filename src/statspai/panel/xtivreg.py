@@ -532,6 +532,11 @@ def xtivreg(
             sigma_u=sigma_u,
             rho=float(sigma_u**2 / (sigma_u**2 + s2_nu)),
         )
+        if en and not regress:
+            # SSC dmexogxt: read by sp.estat(result, 'endogenous')
+            from ._xtivreg_dmexog import dm_exogeneity_fe
+
+            info["dmexog"] = dm_exogeneity_fe(yw, Zw, Xw, names, en, N, n)
         if first:
             stage1 = {
                 v: _ols_fit(_tsls, _span_index, Zw[:, names.index(v)], Xw, x_names)

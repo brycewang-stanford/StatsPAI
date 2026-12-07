@@ -226,6 +226,8 @@ def attrition_bounds(
     observed: Optional[str] = None,
     method: str = "lee",
     trimming: str = "quantile",
+    y_lower: Optional[float] = None,
+    y_upper: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
     Compute bounds on treatment effects under attrition.
@@ -241,6 +243,10 @@ def attrition_bounds(
         Indicator for observed outcome. If None, uses non-missing y.
     method : str, default 'lee'
         Bounding method: 'lee' (Lee 2009), 'manski' (worst-case).
+        ``'manski'`` gives the extreme-value (Horowitz-Manski) attrition
+        bounds: the missing outcomes of each arm are filled with the lowest
+        and the highest value the outcome can take
+        [@horowitz2000nonparametric].
     trimming : {'quantile', 'exact'}, default 'quantile'
         Lee trimming rule, as in :func:`sp.lee_bounds`: Lee's
         sample-quantile estimator, or fractional trimming of the
@@ -252,6 +258,12 @@ def attrition_bounds(
             ``alpha=`` (deprecated in 1.42, never used: no interval is
             computed) is removed, so ``trimming`` moves up one place. For
             an interval for the identified set use :func:`sp.lee_bounds`.
+    y_lower, y_upper : float, optional
+        For ``method='manski'``: the logical limits of the outcome (0 and 1
+        for a binary outcome) used to fill the missing outcomes. Default
+        ``None`` uses the observed minimum / maximum, which is narrower
+        than the worst case whenever the observed outcomes do not reach
+        the limits. They must contain the observed range.
 
     Returns
     -------
@@ -264,6 +276,9 @@ def attrition_bounds(
     ``observed == 1`` but a missing outcome, are dropped with a warning
     (the estimation sample of :func:`sp.lee_bounds`). ``treatment`` and
     ``observed`` must be coded 0/1.
+
+    Double-sampling bounds (an intensive follow-up of a random subsample
+    of the attriters) are not implemented.
 
     Before 1.30 ``method='lee'`` kept ``n - ceil(q n)`` observations,
     one fewer than Lee's sample-quantile rule whenever ``q n`` is not an
@@ -294,6 +309,11 @@ def attrition_bounds(
     """
     from ..core._validate import require_binary_treatment
 
+    if method != "manski" and (y_lower is not None or y_upper is not None):
+        raise MethodIncompatibility(
+            "attrition_bounds: y_lower / y_upper are used by method='manski' only.",
+            recovery_hint="Drop them, or pass method='manski'.",
+        )
     df = data.copy()
     if observed is None:
         df["_observed"] = df[y].notna().astype(int)
@@ -372,6 +392,19 @@ def attrition_bounds(
         # Manski worst-case bounds
         y_all = df.loc[obs_mask, y].values
         y_min, y_max = y_all.min(), y_all.max()
+        if (y_lower is not None and y_lower > y_min) or (
+            y_upper is not None and y_upper < y_max
+        ):
+            raise MethodIncompatibility(
+                f"attrition_bounds: the outcome limits [{y_lower}, {y_upper}] "
+                f"do not contain the observed range [{y_min}, {y_max}].",
+                recovery_hint="Pass the logical limits of the outcome, or leave "
+                "y_lower / y_upper as None to use the observed range.",
+            )
+        if y_lower is not None:
+            y_min = float(y_lower)
+        if y_upper is not None:
+            y_max = float(y_upper)
 
         n_treat_miss = (~obs_mask & treat_mask).sum()
         n_control_miss = (~obs_mask & ~treat_mask).sum()

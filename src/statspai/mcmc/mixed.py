@@ -5,8 +5,9 @@ Bayesian hierarchical (random-effects) models for longitudinal data:
 ``y_it = x_it' beta + w_it' b_i + e_it`` with ``b_i ~ N(0, D)``, a normal
 prior on ``beta`` and an inverse-Wishart prior on ``D``. Gaussian outcomes
 use the blocked Gibbs sampler of Chib and Carlin (1999), which draws
-``beta`` with the random effects integrated out. Binary (logit) and count
-(Poisson) outcomes use Metropolis steps inside the same scheme.
+``beta`` with the random effects integrated out. Binary or binomial
+(logit) and count (Poisson, negative binomial) outcomes use Metropolis
+steps inside the same scheme (``_mixed_glmm.py``).
 """
 
 from __future__ import annotations
@@ -31,7 +32,6 @@ from ..output._lineage import records_provenance
 from ._chains import ChainRun, as_array
 from ._core import (
     check_mcmc_args,
-    find_mode,
     normal_prior,
     note_default_prior,
     rinvgamma,
@@ -40,10 +40,11 @@ from ._core import (
     rows_by_position,
     spawn_rngs,
 )
+from ._mixed_glmm import sample_glmm
 from .diagnostics import gelman_rubin, mcmc_summary
 from .regress import BayesRegressResult
 
-_FAMILIES = ("normal", "logit", "poisson")
+_FAMILIES = ("normal", "logit", "poisson", "negbin")
 #: sum of squares the default prior adds to each variance component
 _DEFAULT_PRIOR_SS = 0.02
 _ALIASES = {
@@ -52,6 +53,9 @@ _ALIASES = {
     "binomial": "logit",
     "logistic": "logit",
     "count": "poisson",
+    "nbreg": "negbin",
+    "negative_binomial": "negbin",
+    "nb": "negbin",
 }
 
 
@@ -70,7 +74,7 @@ class _MixedShim:
     def expected_value(self, eta: np.ndarray) -> np.ndarray:
         if self.family == "logit":
             return np.asarray(special.expit(eta))
-        if self.family == "poisson":
+        if self.family in ("poisson", "negbin"):
             return np.asarray(np.exp(eta))
         return eta
 
@@ -319,186 +323,6 @@ def _sample_normal(
     }
 
 
-def _glm_loglik_obs(y: np.ndarray, eta: np.ndarray, family: str) -> np.ndarray:
-    if family == "logit":
-        return np.asarray(y * eta - np.logaddexp(0.0, eta))
-    with np.errstate(over="ignore"):
-        return np.asarray(y * eta - np.exp(eta))
-
-
-def _sample_glmm(
-    rng: np.random.Generator,
-    y: np.ndarray,
-    X: np.ndarray,
-    W: np.ndarray,
-    gidx: np.ndarray,
-    n_groups: int,
-    prior: Dict[str, Any],
-    family: str,
-    match: List[Tuple[int, int]],
-    n_iter: int,
-    burnin: int,
-    thin: int,
-    jitter: bool,
-    start: Any = None,
-    keep_burn: bool = False,
-) -> Dict[str, Any]:
-    n, k = X.shape
-    q = W.shape[1]
-    b0, B0inv = prior["b0"], prior["B0inv"]
-    r0, R0 = prior["r0"], prior["R0"]
-
-    def neg_pooled(bv: np.ndarray) -> float:
-        dev = bv - b0
-        val = _glm_loglik_obs(y, X @ bv, family).sum() - 0.5 * dev @ B0inv @ dev
-        return float(-val) if np.isfinite(val) else np.inf
-
-    beta0 = np.zeros(k)
-    const = np.where(np.ptp(X, axis=0) == 0)[0]
-    if family == "poisson" and const.size:
-        beta0[const[0]] = np.log(max(y.mean(), 1e-8)) / X[0, const[0]]
-    state0 = start
-    beta, cov_beta = find_mode(neg_pooled, beta0, what=f"pooled {family} model")
-    if state0 is None and jitter:
-        beta = rng.multivariate_normal(beta, 4.0 * cov_beta, method="svd")
-    chol_beta = linalg.cholesky(cov_beta, lower=True)
-    scale_beta = 2.38 / np.sqrt(k)
-    b = np.zeros((n_groups, q))
-    D = np.eye(q) * 0.5
-    scale_b = np.full(n_groups, 1.0)
-    acc_b = np.zeros(n_groups)
-    acc_beta = 0
-    acc_beta_kept = 0
-    n_post = 0  # iterations after the burn-in, for the acceptance rate
-    running = _Running((n_groups, q))
-    if state0 is not None and len(state0) == 2:
-        # starting values: beta and D; the random effects start at zero
-        beta, D = np.array(state0[0], dtype=float), np.array(state0[1], dtype=float)
-    elif state0 is not None:
-        # a continued chain: everything the next iteration conditions on,
-        # with the proposal scales tuned in the first run's burn-in
-        beta, b, D, scale_b, scale_beta, acc_beta_kept, n_post = state0[:7]
-        beta, b, D, scale_b = (as_array(a) for a in (beta, b, D, scale_b))
-        scale_beta, acc_beta_kept, n_post = (
-            float(scale_beta),
-            int(acc_beta_kept),
-            int(n_post),
-        )
-        running.n, running.s1, running.s2 = (
-            int(state0[7]),
-            as_array(state0[8]),
-            as_array(state0[9]),
-        )
-    n_keep = (n_iter - burnin) // thin
-    npar = k + q * (q + 1) // 2
-    out = np.empty((n_keep, npar))
-    burn = np.empty((burnin if keep_burn else 0, npar))
-    _, pos = _re_names([""] * q)
-    first = np.concatenate([beta, [D[i, j] for i, j in pos]])
-    kept = 0
-    wb = np.einsum("nq,nq->n", W, b[gidx])
-    eta_fix = X @ beta
-    if state0 is not None and len(state0) > 10:
-        wb, eta_fix = np.array(state0[10], dtype=float), np.array(
-            state0[11], dtype=float
-        )
-    # columns of X that carry the same variable as a random-effect column
-    E = np.zeros((k, q))
-    for xi, wi in match:
-        E[xi, wi] = 1.0
-    use = [wi for _, wi in match]
-
-    def group_ll(eta: np.ndarray) -> np.ndarray:
-        return np.bincount(
-            gidx, weights=_glm_loglik_obs(y, eta, family), minlength=n_groups
-        )
-
-    for it in range(n_iter):
-        # ---- random effects, all groups at once ---------------------------
-        Dinv = linalg.inv(D)
-        chol_D = linalg.cholesky(D, lower=True)
-        step = (rng.standard_normal((n_groups, q)) @ chol_D.T) * scale_b[:, None]
-        cand = b + step
-        wb_c = np.einsum("nq,nq->n", W, cand[gidx])
-        ll_c = group_ll(eta_fix + wb_c)
-        ll_o = group_ll(eta_fix + wb)
-        lp_c = -0.5 * np.einsum("gq,qr,gr->g", cand, Dinv, cand)
-        lp_o = -0.5 * np.einsum("gq,qr,gr->g", b, Dinv, b)
-        accept = np.log(rng.random(n_groups)) < (ll_c + lp_c) - (ll_o + lp_o)
-        b = np.where(accept[:, None], cand, b)
-        wb = np.where(accept[gidx], wb_c, wb)
-        acc_b += accept
-        # ---- fixed effects -------------------------------------------------
-        cand_beta = beta + scale_beta * (chol_beta @ rng.standard_normal(k))
-        eta_c = X @ cand_beta
-        dev_c, dev_o = cand_beta - b0, beta - b0
-        lr = (
-            _glm_loglik_obs(y, eta_c + wb, family).sum()
-            - _glm_loglik_obs(y, eta_fix + wb, family).sum()
-            - 0.5 * dev_c @ B0inv @ dev_c
-            + 0.5 * dev_o @ B0inv @ dev_o
-        )
-        took = bool(np.log(rng.random()) < lr)
-        if took:
-            beta, eta_fix = cand_beta, eta_c
-            acc_beta += 1
-        # ---- location shift between beta and the random effects -----------
-        # beta_W + delta and b_i - delta leave the likelihood unchanged, so
-        # delta has a normal full conditional
-        if use:
-            Du = Dinv[np.ix_(use, use)]
-            Eu = E[:, use]
-            P = n_groups * Du + Eu.T @ B0inv @ Eu
-            # cross terms with the random-effect columns that do not shift
-            r = (Dinv[use, :] @ b.sum(axis=0)) - Eu.T @ (B0inv @ (beta - b0))
-            delta, _ = rmvnorm_prec(rng, r, P)
-            beta = beta + Eu @ delta
-            b[:, use] -= delta
-            eta_fix = X @ beta
-            wb = np.einsum("nq,nq->n", W, b[gidx])
-        # ---- covariance of the random effects -------------------------------
-        D = rinvwishart(rng, r0 + n_groups, r0 * R0 + b.T @ b)
-        # ---- tune the proposals during burn-in ------------------------------
-        if it < burnin and (it + 1) % 50 == 0:
-            rate = acc_b / 50.0
-            scale_b *= np.exp(np.clip(rate - 0.35, -0.3, 0.3))
-            acc_b[:] = 0
-            scale_beta *= float(np.exp(np.clip(acc_beta / 50.0 - 0.25, -0.3, 0.3)))
-            acc_beta = 0
-        if it >= burnin:
-            acc_beta_kept += took
-            n_post += 1
-            if (it - burnin) % thin == 0:
-                out[kept, :k] = beta
-                out[kept, k:] = [D[i, j] for i, j in pos]
-                running.add(b)
-                kept += 1
-        elif it < len(burn):
-            burn[it, :k] = beta
-            burn[it, k:] = [D[i, j] for i, j in pos]
-    return {
-        "out": out,
-        "running": running,
-        "accept": acc_beta_kept / max(n_post, 1),
-        "first": first,
-        "burn": burn,
-        "state": (
-            beta.copy(),
-            b.copy(),
-            D.copy(),
-            scale_b.copy(),
-            float(scale_beta),
-            int(acc_beta_kept),
-            int(n_post),
-            running.n,
-            running.s1.copy(),
-            running.s2.copy(),
-            wb.copy(),
-            eta_fix.copy(),
-        ),
-    }
-
-
 @records_provenance("sp.bayes_mixed", record_defaults=("seed",))
 def bayes_mixed(
     formula: str,
@@ -521,6 +345,8 @@ def bayes_mixed(
     continue_from: Any = None,
     verbose: bool = False,
     keep_burnin: bool = False,
+    trials: Optional[str] = None,
+    size_prior: Optional[Tuple[float, float]] = None,
 ) -> BayesMixedResult:
     """Bayesian hierarchical model for longitudinal / panel data.
 
@@ -545,11 +371,15 @@ def bayes_mixed(
         Columns with a random slope. They should also appear in the
         formula, so that the random slope is a deviation from the fixed
         one.
-    family : {'normal', 'logit', 'poisson'}
+    family : {'normal', 'logit', 'poisson', 'negbin'}
         ``'normal'``: Gaussian errors with variance ``sigma2``; blocked
         Gibbs sampler of Chib and Carlin (1999). ``'logit'`` /
-        ``'poisson'``: the usual generalised linear mixed model, sampled
-        by Metropolis steps for the fixed and the random effects.
+        ``'poisson'`` / ``'negbin'``: the usual generalised linear mixed
+        model (Stata ``melogit`` / ``mepoisson`` / ``menbreg``), sampled by
+        Metropolis steps for the fixed and the random effects.
+        ``'negbin'`` is the mean-dispersion negative binomial, variance
+        ``mu + alpha mu^2``, with a random-walk step on ``log(1 / alpha)``
+        and ``alpha`` reported after the fixed effects.
     random_intercept : bool, default True
     prior_mean, prior_var
         Normal prior of the fixed effects, as in
@@ -567,6 +397,13 @@ def bayes_mixed(
         effects are tiny or the groups very few. R ``MCMCpack`` and the
         textbook use an identity scale, ``re_prior=(q + 2, 1.0)``, which
         asserts variances near one whatever the units of the outcome.
+        The scale is multiplied by ``df``: ``re_prior=(df, s)`` is Stata
+        ``iwishart(q, df, df * s)``. ``sp.bayes_sur`` and
+        ``sp.bayes_ivreg`` read their ``sigma_prior=(df, S)`` without that
+        factor, as ``InvWishart(df, S)`` (Stata ``iwishart(M, df, S)``),
+        so the same tuple is not the same prior across the three; to pass
+        a Stata / ``bayesm`` scale matrix ``S`` here, use
+        ``re_prior=(df, S / df)``.
     draws, burnin, thin, chains, seed, level
         As in :func:`statspai.bayes_regress`. Proposals of the Metropolis
         steps are tuned during the burn-in only.
@@ -576,7 +413,8 @@ def bayes_mixed(
         the random effects (the first step draws the fixed effects with
         the random effects integrated out, so values for those are
         accepted and not used). Logit and Poisson: the fixed effects
-        and the covariance terms; the random effects start at zero.
+        and the covariance terms; negative binomial: also ``alpha``;
+        the random effects start at zero.
         ``result.inits`` records the starting state of each chain.
     continue_from : BayesMixedResult, optional
         Extend the chains of an earlier ``bayes_mixed`` fit of the same
@@ -585,8 +423,8 @@ def bayes_mixed(
         new burn-in. The sampler draws its random numbers iteration by
         iteration, so a fit of ``m`` draws continued by ``m'`` equals
         one fit of ``m + m'`` draws with the same seed, draw for draw.
-        A continued logit or Poisson chain keeps the proposal scales
-        tuned in the first run's burn-in.
+        A continued logit, Poisson or negative binomial chain keeps the
+        proposal scales tuned in the first run's burn-in.
     verbose : bool, default False
         Print a line to standard output when each chain starts and
         ends. Warnings are not affected.
@@ -594,13 +432,21 @@ def bayes_mixed(
         Keep the burn-in iterations in ``result.burnin_draws`` (shown
         by ``plot(kind='trace')``); they are never used in the
         summaries.
+    trials : str, optional
+        ``family='logit'`` only: column with the number of trials of a
+        grouped binomial outcome (positive integers), the outcome then
+        being the number of successes out of it (Stata ``melogit y x
+        || id:, binomial(n)``). Default: a 0/1 outcome.
+    size_prior : (shape, rate), optional
+        ``family='negbin'`` only: Gamma prior on the size ``1 / alpha``,
+        as in :func:`statspai.bayes_regress`. Default ``(0.5, 0.1)``.
 
     Returns
     -------
     BayesMixedResult
         The reported parameters are the fixed effects, ``sigma2`` (normal
-        family) and the elements of ``D`` (``var(<term>)``,
-        ``cov(<term>,<term>)``).
+        family) or ``alpha`` (negative binomial) and the elements of
+        ``D`` (``var(<term>)``, ``cov(<term>,<term>)``).
 
     Notes
     -----
@@ -613,7 +459,12 @@ def bayes_mixed(
     R ``MCMCpack::MCMChlogit`` and ``MCMChpoisson`` add an
     observation-level normal error to the linear index. The models here
     do not; they are the ones ``sp.melogit`` / ``sp.mepoisson`` and Stata
-    ``melogit`` / ``mepoisson`` fit by maximum likelihood.
+    ``melogit`` / ``mepoisson`` fit by maximum likelihood. An
+    observation-level effect is a group per row (Stata ``|| obs:``),
+    which ``family='poisson'`` and the binomial ``family='logit'`` with
+    ``trials`` accept; the normal, Bernoulli and negative binomial models
+    refuse it, since there the effect is not separable from the error
+    distribution (or, for the negative binomial, only through its shape).
 
     Examples
     --------
@@ -676,7 +527,20 @@ def bayes_mixed(
         raise MethodIncompatibility(
             f"formula must look like 'y ~ x1 + x2'; got {formula!r}."
         )
-    work = data.loc[data[[group] + random].notna().all(axis=1)]
+    if trials is not None and fam != "logit":
+        raise MethodIncompatibility(
+            f"sp.bayes_mixed: trials= is for family='logit' (a grouped "
+            f"binomial outcome); got family={family!r}."
+        )
+    if size_prior is not None and fam != "negbin":
+        raise MethodIncompatibility(
+            f"sp.bayes_mixed: size_prior= is for family='negbin'; got "
+            f"family={family!r}."
+        )
+    if trials is not None:
+        check_columns(data, {"trials": trials}, function="sp.bayes_mixed")
+    extra_cols = [trials] if trials is not None else []
+    work = data.loc[data[[group] + random + extra_cols].notna().all(axis=1)]
     y_df, X_df = create_design_matrices(formula, work)
     idx = X_df.index if hasattr(X_df, "index") else work.index
     work = work.loc[idx]
@@ -702,25 +566,58 @@ def bayes_mixed(
             f"Only {n_groups} groups; the covariance of the random effects "
             "cannot be learned from so few."
         )
-    if n_groups == n:
+    n_trials: Optional[np.ndarray] = None
+    if trials is not None:
+        n_trials = work[trials].to_numpy(dtype=float)
+        if np.any(n_trials < 1) or np.any(n_trials != np.round(n_trials)):
+            raise MethodIncompatibility(
+                f"sp.bayes_mixed: trials column {trials!r} must hold positive "
+                "integers."
+            )
+    bernoulli = fam == "logit" and (n_trials is None or bool(np.all(n_trials == 1)))
+    if n_groups == n and (fam in ("normal", "negbin") or bernoulli):
+        what = {
+            "normal": "the Gaussian errors",
+            "negbin": "the negative binomial's own overdispersion (use "
+            "family='poisson' for an observation-level effect)",
+        }.get(fam, "a binary outcome")
         raise DataInsufficient(
             "Every group has a single observation; the random effects are "
-            "not separable from the errors."
+            f"not separable from {what}."
+        )
+    if n_groups == n and q > 1:
+        raise DataInsufficient(
+            "Every group has a single observation: only a random intercept "
+            "(an observation-level effect) can be estimated, not random "
+            "slopes."
         )
     if n <= k:
         raise DataInsufficient(f"{n} observations for {k} fixed effects.")
     if np.linalg.matrix_rank(X) < k:
         raise MethodIncompatibility("The fixed-effect regressors are collinear.")
-    if fam == "logit" and not np.all(np.isin(np.unique(y), (0.0, 1.0))):
-        raise MethodIncompatibility("family='logit' needs a 0/1 outcome.")
-    if fam == "logit" and y.min() == y.max():
+    if fam == "logit" and n_trials is not None:
+        if np.any(y < 0) or np.any(y > n_trials) or np.any(y != np.round(y)):
+            raise MethodIncompatibility(
+                "sp.bayes_mixed: with trials= the outcome must be a count of "
+                f"successes between 0 and {trials!r}."
+            )
+        if np.all(y == 0) or np.all(y == n_trials):
+            raise DataInsufficient(
+                "Every trial is a failure (or every one a success); a "
+                "binomial model is not identified."
+            )
+    elif fam == "logit" and not np.all(np.isin(np.unique(y), (0.0, 1.0))):
+        raise MethodIncompatibility(
+            "family='logit' needs a 0/1 outcome, or trials= for counts of " "successes."
+        )
+    elif fam == "logit" and y.min() == y.max():
         raise DataInsufficient(
             f"The outcome is constant (all {int(y[0])}); a binary model is "
             "not identified."
         )
-    if fam == "poisson" and (np.any(y < 0) or np.any(y != np.round(y))):
+    if fam in ("poisson", "negbin") and (np.any(y < 0) or np.any(y != np.round(y))):
         raise MethodIncompatibility(
-            "sp.bayes_mixed: family='poisson' needs non-negative counts."
+            f"sp.bayes_mixed: family={fam!r} needs non-negative counts."
         )
     not_fixed = [w for w in wnames if w not in xnames]
     if not_fixed:
@@ -769,10 +666,26 @@ def bayes_mixed(
             raise MethodIncompatibility(
                 "re_prior scale must be positive definite."
             ) from exc
-    prior = {"b0": b0, "B0inv": B0inv, "a0": a0, "d0": d0, "r0": r0, "R0": R0}
+    prior: Dict[str, Any] = {
+        "b0": b0,
+        "B0inv": B0inv,
+        "a0": a0,
+        "d0": d0,
+        "r0": r0,
+        "R0": R0,
+    }
+    if fam == "negbin":
+        size_sh, size_rt = (float(v) for v in (size_prior or (0.5, 0.1)))
+        if not (size_sh > 0 and size_rt > 0):
+            raise MethodIncompatibility(
+                "sp.bayes_mixed: size_prior must be two positive numbers "
+                "(shape, rate) of the Gamma prior on the size 1 / alpha."
+            )
+        prior["size_prior"] = (size_sh, size_rt)
 
     re_names, pos = _re_names(wnames)
-    names = xnames + (["sigma2"] if fam == "normal" else []) + re_names
+    aux = {"normal": ["sigma2"], "negbin": ["alpha"]}.get(fam, [])
+    names = xnames + aux + re_names
 
     def cov_from(vals: np.ndarray) -> np.ndarray:
         Dm = np.zeros((q, q))
@@ -781,28 +694,35 @@ def bayes_mixed(
         return Dm
 
     # the state a chain starts from: (sigma2, D) for the normal model,
-    # (beta, D) for logit and Poisson
-    n_lead = 1 if fam == "normal" else k
-    init_names = (["sigma2"] if fam == "normal" else xnames) + re_names
+    # (beta, D) for logit and Poisson, (beta, D, alpha) for the negative
+    # binomial
+    n_lead = {"normal": 1, "negbin": k + 1}.get(fam, k)
+    init_names = (["sigma2"] if fam == "normal" else xnames + aux) + re_names
 
-    def to_state(row: np.ndarray) -> Tuple[Any, np.ndarray]:
-        lead = float(row[0]) if fam == "normal" else np.array(row[:k], dtype=float)
-        return lead, cov_from(row[n_lead:])
+    def to_state(row: np.ndarray) -> Tuple[Any, ...]:
+        if fam == "normal":
+            return float(row[0]), cov_from(row[n_lead:])
+        if fam == "negbin":
+            return np.array(row[:k], dtype=float), cov_from(row[n_lead:]), row[k]
+        return np.array(row[:k], dtype=float), cov_from(row[n_lead:])
 
     def support(row: np.ndarray) -> bool:
-        positive = fam != "normal" or row[0] > 0
+        positive = (fam != "normal" or row[0] > 0) and (fam != "negbin" or row[k] > 0)
         return bool(positive and np.linalg.eigvalsh(cov_from(row[n_lead:])).min() > 0)
 
+    parts: Dict[str, Any] = {
+        "y": y,
+        "X": X,
+        "W": W,
+        "groups": codes,
+        "family": fam,
+        "names": names,
+        "prior": prior,
+    }
+    if n_trials is not None:
+        parts["trials"] = n_trials
     ctl.setup(
-        {
-            "y": y,
-            "X": X,
-            "W": W,
-            "groups": codes,
-            "family": fam,
-            "names": names,
-            "prior": prior,
-        },
+        parts,
         chains=chains,
         thin=thin,
         burnin=burnin,
@@ -815,8 +735,8 @@ def bayes_mixed(
         drawn_first=xnames if fam == "normal" else (),
         support=support,
         support_text=(
-            "the variances must be positive and the covariance of the "
-            "random effects positive definite"
+            "the variances (and alpha) must be positive and the covariance "
+            "of the random effects positive definite"
         ),
         to_state=to_state,
     )
@@ -844,7 +764,7 @@ def bayes_mixed(
                 keep_burn=ctl.keep_burnin,
             )
         else:
-            got = _sample_glmm(
+            got = sample_glmm(
                 ctl.rngs[ch],
                 y,
                 X,
@@ -860,6 +780,7 @@ def bayes_mixed(
                 chains > 1,
                 start=ctl.starts[ch],
                 keep_burn=ctl.keep_burnin,
+                trials=n_trials,
             )
         pieces.append(got["out"])
         running.merge(got["running"])
@@ -910,6 +831,7 @@ def bayes_mixed(
         "family": fam,
         "random_terms": wnames,
         "group": group,
+        **({"trials": trials} if trials is not None else {}),
         "group_sizes": {
             "min": int(sizes.min()),
             "mean": float(sizes.mean()),
@@ -967,6 +889,11 @@ def bayes_mixed(
                 if fam == "normal"
                 else {}
             ),
+            **(
+                {"size": "Gamma({:g}, {:g}) on 1 / alpha".format(*prior["size_prior"])}
+                if fam == "negbin"
+                else {}
+            ),
         },
         level=level,
         model_info=info,
@@ -994,7 +921,7 @@ def bayes_mixed(
         if v > 0.25
     ]
     if heavy:
-        parts = "; ".join(
+        heavy_text = "; ".join(
             f"{w}: {100 * v:.0f}% of the sum of squares comes from the prior, "
             f"the groups' own effects have mean square {m:.3g}"
             for w, v, m in heavy
@@ -1002,7 +929,7 @@ def bayes_mixed(
         text = (
             "The prior on the covariance of the random effects is driving "
             "the variance components ("
-            + parts
+            + heavy_text
             + "). Pass re_prior=(df, scale) with a scale near the plausible "
             "variance of these effects (the scale is now "
             + ", ".join(f"{v:.3g}" for v in np.diag(R0))

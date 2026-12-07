@@ -178,6 +178,21 @@ def _risk_sets(
     return atrisk, observed
 
 
+def _is_classifier(learner: Any) -> bool:
+    """A learner whose ``predict`` returns class labels (scikit-learn)."""
+    kind = getattr(learner, "_estimator_type", None)
+    if kind is not None:  # sp.SuperLearner and older scikit-learn
+        return bool(kind == "classifier")
+    try:
+        from sklearn.base import is_classifier
+
+        if is_classifier(learner):
+            return True
+    except (ImportError, AttributeError, TypeError):  # pragma: no cover
+        pass
+    return hasattr(learner, "predict_proba")
+
+
 def _fit_policy(
     nat: Dict[str, np.ndarray],
     pol: Dict[str, np.ndarray],
@@ -250,6 +265,30 @@ def _fit_policy(
                 m = _Logistic() if binary_t else _Linear()
                 m.fit(Xn[fit], pseudo[fit])
                 qn[pred], qp[pred] = m.predict(Xn[pred]), m.predict(Xp[pred])
+            elif _is_classifier(outcome_learner):
+                if not binary_t:
+                    raise MethodIncompatibility(
+                        "lmtp: outcome_learner is a classifier, but the "
+                        f"outcome regression at time {t + 1} has a "
+                        "continuous target (a scaled outcome or the "
+                        "pseudo-outcome of a later time point); its "
+                        "predict() would return class labels.",
+                        recovery_hint="Pass a regressor (e.g. "
+                        "LinearRegression or sp.SuperLearner()), which "
+                        "serves every time point; a classifier is accepted "
+                        "only for a 0/1 outcome measured after a single "
+                        "treatment.",
+                        diagnostics={
+                            "learner": type(outcome_learner).__name__,
+                            "time": t + 1,
+                        },
+                    )
+                # a 0/1 final outcome: the regression is P(Y = 1 | history),
+                # read from predict_proba (predict gives class labels)
+                m = _clone(outcome_learner).fit(Xn[fit][:, 1:], pseudo[fit])
+                ctx = "lmtp outcome_learner"
+                qn[pred] = positive_class_proba(m, Xn[pred][:, 1:], context=ctx)
+                qp[pred] = positive_class_proba(m, Xp[pred][:, 1:], context=ctx)
             else:
                 m = _clone(outcome_learner).fit(Xn[fit][:, 1:], pseudo[fit])
                 qn[pred] = m.predict(Xn[pred][:, 1:])
@@ -338,7 +377,12 @@ def lmtp(
         Outcome predictions are bounded to ``[bound, 1 - bound]``.
     outcome_learner : sklearn regressor, optional
         Learner for every outcome regression (default: linear regression,
-        and logistic regression for a binary final outcome).
+        and logistic regression for a binary final outcome). A regressor
+        is used through ``predict`` at every time point. A classifier
+        (``predict_proba``) is read through its probability of class 1,
+        and only where the target is 0/1: the final regression of a binary
+        outcome; with several treatments the earlier regressions have
+        continuous pseudo-outcomes, and a classifier is refused.
     ratio_learner : sklearn classifier, optional
         Classifier for the density ratios (default: logistic regression).
     random_state : int, default 42

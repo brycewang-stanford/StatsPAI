@@ -160,8 +160,13 @@ def test_survreg_reads_the_event_from_the_formula(surv_rows):
     named = sp.survreg("time ~ x", data=surv_rows, event="status")
     fit = sp.survreg("Surv(time, status) ~ x", data=surv_rows)
     np.testing.assert_array_equal(fit.params.to_numpy(), named.params.to_numpy())
-    with pytest.raises(MethodIncompatibility, match="delayed entry"):
-        sp.survreg("Surv(entry, time, status) ~ x", data=surv_rows)
+    # Surv(start, stop, event) is delayed entry; with every entry at 0 the
+    # conditioning on S(start) = 1 changes nothing
+    assert (surv_rows["entry"] == 0).all()
+    entered = sp.survreg("Surv(entry, time, status) ~ x", data=surv_rows)
+    np.testing.assert_allclose(
+        entered.params.to_numpy(), named.params.to_numpy(), rtol=1e-10
+    )
 
 
 def test_cox_formula_errors_say_what_to_write(surv_rows):

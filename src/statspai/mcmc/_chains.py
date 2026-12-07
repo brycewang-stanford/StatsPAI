@@ -286,7 +286,8 @@ def _feed(h: Any, val: Any) -> None:
         h.update(f"{arr.dtype}{arr.shape}".encode())
         h.update(arr.tobytes())
     elif isinstance(val, (pd.Series, pd.DataFrame)):
-        _feed(h, [str(c) for c in np.atleast_1d(getattr(val, "columns", val.name))])
+        labels = val.columns if isinstance(val, pd.DataFrame) else [val.name]
+        _feed(h, [str(c) for c in labels])
         _feed(h, val.to_numpy())
     elif isinstance(val, Mapping):
         for key in sorted(val, key=str):

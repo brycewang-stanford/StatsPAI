@@ -99,6 +99,18 @@ class CointegrationResult(ResultProtocolMixin):
         self.var_names: list[str] = []
         #: Stata `vecrank, ic` table (Johansen only); see :func:`johansen`.
         self.ic_table: Optional[pd.DataFrame] = None
+        #: exogenous columns partialled out (Johansen ``exog=`` / ``season=``)
+        self.exog_names: list[str] = []
+
+    @property
+    def statistic(self) -> Any:
+        """The test statistic under the name :class:`UnitRootResult` uses:
+        the ADF ``t``-ratio of the residuals (a float) for Engle-Granger,
+        the trace or maximum-eigenvalue statistics for ranks ``0 .. K-1``
+        (an array) for Johansen. Same values as ``test_stats``."""
+        if self.test_type == "Engle-Granger":
+            return float(self.test_stats)
+        return np.asarray(self.test_stats, dtype=float)
 
     def __repr__(self) -> str:
         if self.test_type == "Engle-Granger":
@@ -385,14 +397,15 @@ _JOHANSEN_TREND_ALIASES = {
 
 
 def _johansen_residuals(
-    Y: np.ndarray, lags: int, case: str
+    Y: np.ndarray, lags: int, case: str, exog: Optional[np.ndarray] = None
 ) -> tuple[np.ndarray, np.ndarray, int]:
     """Differences and lagged levels with the short-run dynamics and the
     unrestricted deterministic terms partialled out (``R0``, ``R1``), and
     the number of observations they hold.
 
     Restricted deterministic terms (``'rc'``, ``'rt'``) are the last
-    column of ``R1``.
+    column of ``R1``. ``exog`` (one row per row of ``Y``) is partialled
+    out as well, dated like the differences.
     """
     T, k = Y.shape
     dY = np.diff(Y, axis=0)  # (T-1) x k
@@ -415,6 +428,8 @@ def _johansen_residuals(
         dY[lags - j : T - 1 - j] for j in range(1, lags + 1)
     ]
     Z = np.hstack(lag_blocks) if lag_blocks else np.empty((T_eff, 0))
+    if exog is not None and exog.shape[1] > 0:
+        Z = np.column_stack([Z, exog[lags + 1 :]])
 
     # Deterministic terms: unrestricted ones enter Z (concentrated out),
     # restricted ones are appended to the lagged levels.
@@ -445,6 +460,8 @@ def johansen(
     trend: str = "c",
     test: str = "trace",
     alpha: float = 0.05,
+    exog: Optional[List[str]] = None,
+    season: Optional[int] = None,
 ) -> CointegrationResult:
     """
     Johansen (1991) cointegration test.
@@ -475,6 +492,14 @@ def johansen(
     alpha : {0.05, 0.01}, default 0.05
         Level of the Osterwald-Lenum critical values (the table Stata's
         ``vecrank`` uses) that decide ``rank``.
+    exog : list of str, optional
+        Columns of ``data`` partialled out with the lagged differences
+        (Stata's ``vecrank, sindicators()``, ``urca::ca.jo(dumvar=)``):
+        seasonal or intervention dummies, dated like the differences.
+    season : int, optional
+        Add ``season - 1`` centred seasonal dummies, as
+        ``urca::ca.jo(season=)``; the first row of ``data`` is the first
+        season.
 
     Returns
     -------
@@ -488,6 +513,13 @@ def johansen(
         ``0 .. k`` with ``params``, ``ll``, ``eigenvalue``, ``sbic``,
         ``hqic`` and ``aic``; ``ic_table.attrs["selected"]`` maps each
         criterion to the rank that minimises it.
+
+    Notes
+    -----
+    The critical values are those of the model without ``exog``. Centred
+    seasonal dummies leave the asymptotic distribution unchanged; other
+    dummies (a shift dummy, a broken trend) change it, and the tabulated
+    values are then only a guide.
 
     Examples
     --------
@@ -530,14 +562,30 @@ def johansen(
     if variables is None:
         variables = data.select_dtypes(include=[np.number]).columns.tolist()
 
-    Y = _consecutive_rows(data[variables], "johansen").values.astype(float)
+    from ._coint_exog import levels_and_exog
+
+    Y, extra, extra_names, _ = levels_and_exog(
+        data, [str(v) for v in variables], exog, season, "johansen"
+    )
     T, k = Y.shape
     # A series that is a linear combination of the others (or constant)
     # makes the moment matrices singular: the eigenvalue problem has no
     # solution to report.
     _require_independent_series(Y, variables, "johansen", constant=case != "n")
 
-    R0, R1, T_eff = _johansen_residuals(Y, lags, case)
+    if extra_names:
+        from ._coint_exog import check_full_rank
+
+        check_full_rank(
+            np.column_stack(
+                [np.diff(Y, axis=0)[lags - j : T - 1 - j] for j in range(1, lags + 1)]
+                + [extra[lags + 1 :]]
+                + ([np.ones((T - 1 - lags, 1))] if case in ("c", "rt", "ct") else [])
+            ),
+            extra_names,
+            "johansen",
+        )
+    R0, R1, T_eff = _johansen_residuals(Y, lags, case, extra)
 
     S00 = R0.T @ R0 / T_eff
     S11 = R1.T @ R1 / T_eff
@@ -603,7 +651,18 @@ def johansen(
     _result.trend = case
     from ._vecrank_ic import rank_ic_table
 
-    _result.ic_table = rank_ic_table(S00, eigenvalues, T_eff, lags, case)
+    ic = rank_ic_table(S00, eigenvalues, T_eff, lags, case)
+    if extra_names:
+        # K coefficients per exogenous column (Stata's vecrank, ic)
+        ic["params"] = ic["params"] + k * len(extra_names)
+        logT = np.log(float(T_eff))
+        for col, c in (("sbic", logT), ("hqic", 2.0 * np.log(logT)), ("aic", 2.0)):
+            ic[col] = (-2.0 * ic["ll"] + c * ic["params"]) / float(T_eff)
+        ic.attrs["selected"] = {
+            c: int(ic.loc[ic[c].idxmin(), "rank"]) for c in ("sbic", "hqic", "aic")
+        }
+    _result.ic_table = ic
+    _result.exog_names = list(extra_names)
     _result.var_names = [str(v) for v in variables]
     try:
         from ..output._lineage import attach_provenance as _attach_prov

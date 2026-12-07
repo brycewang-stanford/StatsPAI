@@ -295,7 +295,13 @@ def trimming(
     Returns
     -------
     DataFrame
-        Trimmed data (rows with PS in the overlap region).
+        Trimmed data (rows with PS in the overlap region). Its ``attrs``
+        record the rule: ``alpha`` (rows with ``alpha <= ps <= 1 - alpha``
+        are kept; 0 when the Crump rule trims nothing), ``gamma`` (the
+        cutoff on ``1 / (ps (1 - ps))``, equal to
+        ``1 / (alpha (1 - alpha))`` and ``inf`` when ``alpha`` is 0),
+        ``method``, ``n_kept`` and ``n_dropped`` (rows dropped, including
+        rows without a finite score).
 
     Examples
     --------
@@ -318,6 +324,9 @@ def trimming(
     ...                       covariates=['x1', 'x2'])
     >>> (len(df), len(trimmed))
     (300, 192)
+    >>> a = trimmed.attrs["alpha"]
+    >>> bool(abs(trimmed.attrs["gamma"] * a * (1 - a) - 1) < 1e-12)
+    True
 
     Fixed [0.1, 0.9] trimming keeps a narrower sample:
 
@@ -340,7 +349,13 @@ def trimming(
         raise ValueError(f"method must be 'crump' or 'sturmer', got '{method}'")
 
     mask = (ps_vals >= alpha) & (ps_vals <= 1 - alpha) & np.isfinite(ps_vals)
-    return data.loc[mask].copy()
+    out = data.loc[mask].copy()
+    out.attrs["alpha"] = float(alpha)
+    out.attrs["gamma"] = float(1.0 / (alpha * (1.0 - alpha))) if alpha > 0 else np.inf
+    out.attrs["method"] = method
+    out.attrs["n_kept"] = int(mask.sum())
+    out.attrs["n_dropped"] = int(len(mask) - mask.sum())
+    return out
 
 
 # ======================================================================

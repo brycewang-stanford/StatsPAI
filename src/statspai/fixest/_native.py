@@ -13,7 +13,9 @@ implements: ``lhs ~ x1 + ... | fe1 + ...`` with numeric regressors,
 ``i(factor[, var], ref=...)`` dummies, ``C(factor)`` /
 ``C(factor, Treatment(ref))`` terms and their interaction with one numeric
 column (``C(factor):x`` / ``x:C(factor)``), and plain fixed-effect columns, ``vcov`` in iid / hetero / one-way CRV1, no
-``ssc=``, no extra pyfixest keywords. Rows with a missing value in a used
+``ssc=`` (with ``plan(ssc_ok=True)`` a dict ``ssc=`` stays native for
+``sp.fepois`` with iid / hetero / one-way CRV1, see :func:`_normalize_ssc`),
+no extra pyfixest keywords. Rows with a missing value in a used
 column are dropped first, as fixest does. Anything else, and a design
 whose regressors are absorbed or collinear (fixest drops those columns;
 the native fit refuses them), goes to pyfixest; :func:`plan` says why.
@@ -127,6 +129,8 @@ class Plan:
     #: IV: endogenous regressors and their excluded instruments
     endog: List[str] = field(default_factory=list)
     instr: List[str] = field(default_factory=list)
+    #: fixest small-sample switches (``sp.fepois`` only); None = defaults
+    ssc: Optional[Dict[str, Any]] = None
 
     @property
     def formula(self) -> str:
@@ -468,6 +472,87 @@ def _resolve_vcov(
     return None
 
 
+_SSC_DEFAULT: Dict[str, Any] = {
+    "k_adj": True,
+    "k_fixef": "nonnested",
+    "G_adj": True,
+    "G_df": "min",
+}
+# pyfixest 0.60's spellings of the same four switches
+_SSC_OLD_NAMES = {
+    "adj": "k_adj",
+    "fixef_k": "k_fixef",
+    "cluster_adj": "G_adj",
+    "cluster_df": "G_df",
+}
+
+
+def _normalize_ssc(ssc: Any) -> Union[Dict[str, Any], str]:
+    """fixest's ``ssc`` switches as a full dict, or why they are not native.
+
+    Accepts a dict (``sp.ssc(...)`` output, or any subset of ``k_adj`` /
+    ``k_fixef`` / ``G_adj`` / ``G_df``, also pyfixest 0.60's ``adj`` /
+    ``fixef_k`` / ``cluster_adj`` / ``cluster_df``) or a pyfixest ``Ssc``
+    dataclass.
+    """
+    import dataclasses
+
+    if dataclasses.is_dataclass(ssc) and not isinstance(ssc, type):
+        ssc = dataclasses.asdict(ssc)
+    if not isinstance(ssc, dict):
+        return f"ssc={ssc!r} is not a dict"
+    out = dict(_SSC_DEFAULT)
+    for key, value in ssc.items():
+        name = _SSC_OLD_NAMES.get(str(key), str(key))
+        if name not in out:
+            return f"ssc key {key!r}"
+        out[name] = value
+    if not isinstance(out["k_adj"], (bool, np.bool_)) or not isinstance(
+        out["G_adj"], (bool, np.bool_)
+    ):
+        return "ssc k_adj / G_adj are not True / False"
+    if out["k_fixef"] not in ("nonnested", "full", "none"):
+        return f"ssc k_fixef={out['k_fixef']!r}"
+    if out["G_df"] not in ("min", "conventional"):
+        return f"ssc G_df={out['G_df']!r}"
+    return out
+
+
+def _ssc_factor(
+    cfg: Dict[str, Any],
+    vcov: str,
+    n: int,
+    p: int,
+    df_k: int,
+    df_k_cluster: int,
+    G: int,
+) -> float:
+    """fixest's finite-sample factor of an iid / hetero / one-way CRV1
+    variance under the switches ``cfg``.
+
+    ``K`` is ``p`` with ``k_fixef='none'``, ``df_k`` (every absorbed
+    level) with ``'full'`` and, with ``'nonnested'``, ``df_k_cluster``
+    for a clustered variance (levels nested in the cluster left out) and
+    ``df_k`` otherwise. ``k_adj`` gives ``(n - 1) / (n - K)`` after iid
+    and CRV1 and ``n / (n - K)`` after hetero; ``G_adj`` gives ``G / (G -
+    1)`` after CRV1 and does nothing after hetero (fixest 0.14, read off
+    its output). With the defaults this is the factor
+    ``sp.fast.fepois`` applies.
+    """
+    if cfg["k_fixef"] == "none":
+        K = p
+    elif cfg["k_fixef"] == "full" or vcov != "cr1":
+        K = df_k
+    else:
+        K = df_k_cluster
+    f = 1.0
+    if cfg["k_adj"] and n > K:
+        f = (n if vcov == "hc1" else n - 1.0) / (n - K)
+    if cfg["G_adj"] and vcov == "cr1":
+        f *= G / (G - 1.0)
+    return float(f)
+
+
 def _numeric(s: pd.Series) -> bool:
     return pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s)
 
@@ -486,12 +571,26 @@ def plan(
     binomial: bool = False,
     multiway_ok: bool = False,
     iv_ok: bool = False,
+    ssc_ok: bool = False,
 ) -> Union[Plan, str]:
-    """A :class:`Plan` for this call, or the reason it goes to pyfixest."""
+    """A :class:`Plan` for this call, or the reason it goes to pyfixest.
+
+    ``ssc_ok=True`` (the ``sp.fepois`` entry point) lets a dict ``ssc=``
+    stay native; :func:`fit_fepois` applies it. Other entry points leave
+    ``ssc=`` to pyfixest.
+    """
     if not isinstance(data, pd.DataFrame):
         return "data is not a pandas DataFrame"
+    ssc_cfg: Optional[Dict[str, Any]] = None
     if ssc is not None:
-        return "ssc= is a pyfixest object"
+        # sp.fepois applies fixest's four switches itself (fit_fepois);
+        # the other estimators leave ssc= to pyfixest.
+        if not ssc_ok:
+            return "ssc= is a pyfixest object"
+        normalized = _normalize_ssc(ssc)
+        if isinstance(normalized, str):
+            return normalized
+        ssc_cfg = normalized
     if extra:
         return f"pyfixest keywords {sorted(extra)}"
     if fixef_rm not in ("none", "singleton"):
@@ -514,6 +613,8 @@ def plan(
     kind, cl = resolved
     if isinstance(cl, list) and not multiway_ok:
         return "two-way clustering (native for sp.feols only)"
+    if ssc_cfg is not None and isinstance(cl, list):
+        return "ssc= with two-way clustering"
     cl_cols = [] if cl is None else [cl] if isinstance(cl, str) else list(cl)
     base = _base_columns(rhs) + endog + instr
     used = [lhs] + [c for c in base if c != lhs] + fe
@@ -591,6 +692,7 @@ def plan(
         renames=renames,
         endog=endog,
         instr=instr,
+        ssc=ssc_cfg,
     )
 
 
@@ -1163,6 +1265,11 @@ def fit_fepois(p: Plan, fml: str, *, tol: float, maxiter: int) -> EconometricRes
     else:
         G = 0
         df_k = a["df_k"]
+    if p.ssc is not None:
+        # The fast fit applied fixest's default factor; swap it for the
+        # requested one (ssc={'k_adj': False} is xtpoisson, fe).
+        args = (p.vcov, N, k, int(a["df_k"]), int(a["df_k_cluster"]), G)
+        V = V * (_ssc_factor(p.ssc, *args) / _ssc_factor(dict(_SSC_DEFAULT), *args))
     V, n_negative = _psd_two_way(p, V)
     se, t, pv = _inference(params, V, p, N - df_k, normal=True)
     y = np.asarray(a["y"], dtype=float)
@@ -1195,6 +1302,8 @@ def fit_fepois(p: Plan, fml: str, *, tol: float, maxiter: int) -> EconometricRes
         if ll_null != 0:
             diagnostics["Pseudo R-squared"] = 1.0 - float(res.log_likelihood) / ll_null
     model_info = _model_info(p, "Poisson", res.fe_kernel, fml)
+    if p.ssc is not None:
+        model_info["ssc"] = dict(p.ssc)
     if p.fe and not p.drop_singletons:
         model_info["fe_singleton_obs"] = _singleton_obs(a["fe_codes"], a["fe_card"])
     model_info["converged"] = bool(res.converged)

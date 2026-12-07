@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -313,13 +313,16 @@ def full_match(
     treat: Optional[str] = None,
     covariates: Optional[Sequence[str]] = None,
     *,
-    distance: str = "propensity",
+    distance: Union[str, np.ndarray, pd.DataFrame] = "propensity",
     pscore: Optional[str] = None,
     estimand: str = "ATT",
     caliper: Optional[float] = None,
     caliper_scale: str = "sd",
     ps_model: str = "logit",
     alpha: float = 0.05,
+    min_controls: float = 0.0,
+    max_controls: float = np.inf,
+    omit_fraction: Optional[float] = None,
 ) -> FullMatchResult:
     """Optimal full matching.
 
@@ -339,11 +342,18 @@ def full_match(
         0/1 treatment indicator.
     covariates : sequence of str
         Variables to match on, and the variables of the balance table.
-    distance : {'propensity', 'logit', 'mahalanobis', 'euclidean'}
+        Optional when ``distance`` is a matrix (then only the balance
+        table uses them).
+    distance : {'propensity', 'logit', 'mahalanobis', 'euclidean'} or matrix
         ``'propensity'``: absolute difference of the fitted propensity
         score (``MatchIt``'s default, ``distance = "glm"``). ``'logit'``:
         difference on the linear-predictor scale. ``'mahalanobis'`` uses
-        the pooled within-group covariance, as ``MatchIt`` does.
+        the pooled within-group covariance, as ``MatchIt`` does. A
+        treated-by-control matrix is matched on as given
+        (``optmatch::fullmatch(d)``): a DataFrame labelled by the index
+        of ``data`` (as :func:`statspai.match_distance` returns) or an
+        array with the treated units in rows and the controls in columns,
+        each in data order; ``inf`` forbids a pairing.
     pscore : str, optional
         Column holding a score computed elsewhere (a boosted or forest
         propensity score, say). Matching is on the absolute difference of
@@ -359,6 +369,22 @@ def full_match(
         (score distances only), ``'raw'`` in the units of the distance.
     ps_model : {'logit', 'probit'}, default 'logit'
     alpha : float, default 0.05
+    min_controls, max_controls : float, default 0 and inf
+        Least and greatest number of controls per treated unit within a
+        matched set, as in ``optmatch::fullmatch``: ``max_controls=4``
+        allows sets of one treated unit with up to four controls (and
+        sets of several treated units with one control),
+        ``min_controls=0.5`` allows at most two treated units per control
+        and ``min_controls=2`` requires two controls per treated unit. A
+        ``min_controls`` that is not a whole number or the reciprocal of
+        one is rounded down to one, ``max_controls`` up.
+    omit_fraction : float, optional
+        Fraction of the controls (positive) or of the treated units
+        (negative) to leave unmatched, as ``optmatch``'s
+        ``omit.fraction``. By default only units without a permitted
+        partner are left out; when the limits cannot then be met (more
+        than ``max_controls`` controls per treated unit), controls are
+        left out the way ``optmatch`` recovers, with a warning.
 
     Returns
     -------
@@ -374,6 +400,11 @@ def full_match(
     several matchings attain the minimum total distance, which of them is
     returned, and so the matched sets and the estimate, can depend on the
     order of the rows.
+
+    With ``min_controls`` / ``max_controls`` / ``omit_fraction`` the
+    problem is the minimum-cost flow of ``optmatch`` [@hansen2006optimal],
+    solved exactly by successive shortest paths; this takes seconds for a
+    thousand units, where the unrestricted match is one assignment.
 
     When the covariates separate treated from comparison units the
     propensity model has no maximum-likelihood fit; a
@@ -405,11 +436,14 @@ def full_match(
     [@rosenbaum1991characterization],
     [@hansen2004full]
     """
-    if treat is None or covariates is None:
+    user_matrix = not isinstance(distance, str)
+    if treat is None or (covariates is None and not user_matrix):
         raise MethodIncompatibility(
             "full_match: treat= and covariates= are required.",
             recovery_hint="Call sp.full_match(df, y, treat, covariates).",
         )
+    if covariates is None:
+        covariates = []
     covariates = [covariates] if isinstance(covariates, str) else list(covariates)
     if not 0 < alpha < 1:
         raise MethodIncompatibility(
@@ -422,8 +456,8 @@ def full_match(
             f"full_match: estimand must be ATT, ATC or ATE, got {estimand!r}.",
             recovery_hint="Use estimand='ATT'.",
         )
-    dist = str(distance).lower()
-    if dist not in ("propensity", "logit", "mahalanobis", "euclidean"):
+    dist = "matrix" if user_matrix else str(distance).lower()
+    if dist not in ("propensity", "logit", "mahalanobis", "euclidean", "matrix"):
         raise MethodIncompatibility(
             f"full_match: unknown distance {distance!r}.",
             recovery_hint="Use 'propensity', 'logit', 'mahalanobis' or " "'euclidean'.",
@@ -439,7 +473,9 @@ def full_match(
         {"y": y, "treat": treat, "pscore": pscore, "covariates": covariates},
         function="sp.full_match",
     )
-    df = data[list(dict.fromkeys(cols))].dropna()
+    full = data[data[treat].notna()]
+    kept = full[list(dict.fromkeys(cols))].notna().all(axis=1).to_numpy()
+    df = full.loc[kept, list(dict.fromkeys(cols))]
     d = pd.to_numeric(df[treat], errors="coerce").to_numpy(dtype=float)
     if not np.isin(np.unique(d), (0.0, 1.0)).all():
         raise MethodIncompatibility(
@@ -455,7 +491,23 @@ def full_match(
         )
 
     score: Optional[np.ndarray] = None
-    if pscore is not None:
+    if user_matrix:
+        if pscore is not None:
+            raise MethodIncompatibility(
+                "full_match: give a distance matrix or pscore=, not both.",
+                recovery_hint="Build the matrix from the score instead.",
+            )
+        from .distance import user_distance
+
+        cost = user_distance(
+            distance,
+            full.index,
+            pd.to_numeric(full[treat], errors="coerce").to_numpy() == 1,
+            kept,
+            "full_match",
+        )
+        label = "user distance"
+    elif pscore is not None:
         score = df[pscore].to_numpy(dtype=float)
         label = f"|{pscore}| (supplied score)"
     elif dist in ("propensity", "logit"):
@@ -481,7 +533,7 @@ def full_match(
         )
     if score is not None:
         cost = np.abs(score[t_idx][:, None] - score[c_idx][None, :])
-    else:
+    elif not user_matrix:
         from .optimal import _distance_matrix
 
         cost = _distance_matrix(X[t_idx], X[c_idx], metric=dist)
@@ -497,7 +549,31 @@ def full_match(
                     "covariate distance.",
                 )
             cal *= float(np.std(score, ddof=1))
-    set_t, set_c, total = full_match_sets(cost, caliper=cal)
+    bounded = (
+        float(min_controls) != 0.0
+        or float(max_controls) != np.inf
+        or omit_fraction is not None
+    )
+    bound_info: Dict[str, Any] = {}
+    if bounded:
+        from ._full_bounds import bounded_full_match_sets
+
+        if cal is not None:
+            cost = np.where(cost > cal, np.inf, cost)
+        set_t, set_c, total, bound_info = bounded_full_match_sets(
+            cost, min_controls, max_controls, omit_fraction
+        )
+        if bound_info["recovered"]:
+            warnings.warn(
+                f"full_match: max_controls={max_controls!r} cannot be met with "
+                "every control matched; "
+                f"{bound_info['omit_fraction']:.4f} of the controls are left "
+                "out, as optmatch does. Set omit_fraction to choose.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+    else:
+        set_t, set_c, total = full_match_sets(cost, caliper=cal)
     sets = np.full(len(d), -1, dtype=np.int64)
     sets[t_idx], sets[c_idx] = set_t, set_c
     matched = sets >= 0
@@ -507,10 +583,17 @@ def full_match(
             "full_match: the caliper leaves no unit with a partner.",
             recovery_hint="Use a wider caliper.",
         )
-    if n_un:
+    if n_un and not bounded:
         warnings.warn(
             f"full_match: {n_un} unit(s) have no partner within the caliper "
             "and are left out; the estimand refers to the matched units.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    elif n_un and not bound_info["recovered"] and omit_fraction is None:
+        warnings.warn(
+            f"full_match: {n_un} unit(s) have no permitted partner and are "
+            "left out; the estimand refers to the matched units.",
             RuntimeWarning,
             stacklevel=2,
         )
@@ -562,6 +645,9 @@ def full_match(
         "ess_treated": float(wt.sum() ** 2 / np.sum(wt**2)),
         "ess_control": float(wc.sum() ** 2 / np.sum(wc**2)),
         "caliper": cal,
+        "min_controls": float(min_controls),
+        "max_controls": float(max_controls),
+        "omit_fraction": bound_info.get("omit_fraction", omit_fraction),
         "n_obs": int(matched.sum()),
         "covariates": list(covariates),
     }

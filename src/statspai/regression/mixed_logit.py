@@ -21,7 +21,7 @@ Capabilities
 ------------
 - Long-format panel (repeated choices per individual share draws)
 - Mix of fixed and random coefficients
-- Random-coef distributions: normal, log-normal, triangular
+- Random-coef distributions: normal, log-normal, triangular, uniform
 - Diagonal OR fully correlated (Cholesky) covariance
 - Halton sequence draws with per-individual scrambling
 - Robust SEs via outer-product-of-gradients (OPG) sandwich
@@ -213,7 +213,13 @@ def mixlogit(
         Columns entering with random coefficients (at least one required).
     random_dist : dict, optional
         Per-random-variable distribution — one of
-        ``'normal'`` (default), ``'lognormal'``, ``'triangular'``.
+        ``'normal'`` (default), ``'lognormal'``, ``'triangular'``,
+        ``'uniform'``. With ``m`` the ``mean_`` and ``s`` the ``sd_``
+        parameter: normal ``m + s z``; lognormal ``exp(m + s z)``;
+        triangular ``m + s t`` with ``t`` triangular on ``[-1, 1]``;
+        uniform ``m + s (2u - 1)``, uniform on ``[m - s, m + s]`` (R
+        ``mlogit`` ``rpar = 'u'``; ``s`` is the half-width, not the
+        standard deviation, which is ``s / sqrt(3)``).
     panel_id : str, optional
         Individual identifier. When provided, the SAME draws of the
         random coefficients are used for every choice of the individual
@@ -255,6 +261,23 @@ def mixlogit(
         1. fixed-coef estimates,
         2. random-coef means (``mean_<name>``),
         3. random-coef scales (``sd_<name>`` or full Cholesky entries).
+
+    Notes
+    -----
+    The scale parameters (``sd_<name>``, and the diagonal of the Cholesky
+    factor when ``correlated=True``) enter the likelihood through their
+    absolute value, so the search covers the positive branch
+    ``m + |s| z`` only and the reported ``sd_`` is non-negative. With
+    draws symmetric about zero the two signs give the same simulated
+    likelihood. Halton draws are not symmetric, so ``m + s z`` and
+    ``m - s z`` are different simulators of the same integral: Stata
+    ``mixlogit`` (which leaves the sign free) can stop on the negative
+    branch with a slightly different log-likelihood, and that gap is
+    simulation error, not a different model. The log-likelihood reported
+    here is the maximum over the positive branch. To compare with a Stata
+    fit that ended on a negative ``sd``, compare ``|sd|`` and expect
+    agreement within simulation error, or reproduce Stata's draws
+    (``n_draws=50, halton_burn=15, halton_shift=False``) and its start.
 
     Examples
     --------
@@ -371,8 +394,11 @@ class _MixedLogitFitter:
             function="mixlogit",
         )
         for name, d in (self.random_dist or {}).items():
-            if d not in ("normal", "lognormal", "triangular"):
-                raise ValueError(f"distribution '{d}' not supported")
+            if d not in ("normal", "lognormal", "triangular", "uniform"):
+                raise ValueError(
+                    f"distribution '{d}' not supported; use 'normal', "
+                    "'lognormal', 'triangular' or 'uniform'."
+                )
             if name not in self.x_random:
                 raise ValueError(f"random_dist key '{name}' not in x_random")
         if self.correlated:
@@ -483,7 +509,7 @@ class _MixedLogitFitter:
         - ``correlated=False`` → β_k = μ_k + |σ_k| · t_k(z_k)
                                   where t_k is the inverse CDF of the
                                   per-dim distribution (normal / lognormal /
-                                  triangular) applied to Φ(z_k).
+                                  triangular / uniform) applied to Φ(z_k).
 
         This keeps the (μ, σ) parameter interpretation intact for every
         distribution — unlike re-standardizing by empirical sample moments,
@@ -517,6 +543,9 @@ class _MixedLogitFitter:
                     1.0 - np.sqrt(2.0 * np.clip(1.0 - u, 0, 1)),
                 )
                 beta[..., k] = mu[k] + sig[k] * t
+            elif dist == "uniform":
+                # Unif(-1, 1) from Φ(z), then shift-scale: Unif(m - s, m + s)
+                beta[..., k] = mu[k] + sig[k] * (2.0 * stats.norm.cdf(z_k) - 1.0)
             else:  # pragma: no cover — validated in __init__
                 raise ValueError(f"distribution '{dist}' not supported")
         return _as_float_array(beta)

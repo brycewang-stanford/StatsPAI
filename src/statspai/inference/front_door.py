@@ -28,6 +28,9 @@ marginalized outcome regression.
 This implementation supports:
 
 * Binary :math:`D`.
+* Continuous :math:`D` — linear two-stage front door: the slope of
+  :math:`E[Y | do(D=d)]` in :math:`d` under linear mediator and outcome
+  models, the product of the two regression coefficients.
 * Binary :math:`M` — closed-form sums over {0,1}.
 * Continuous :math:`M` — Monte Carlo integration via parametric
   conditional-mediator model (Gaussian or sampling from the empirical
@@ -83,7 +86,14 @@ def front_door(
     y : str
         Outcome variable.
     treat : str
-        Binary treatment (0/1).
+        Treatment. Binary (0/1) for the front-door ATE. Any other numeric
+        treatment is read as continuous: the estimate is then the slope of
+        ``E[Y | do(D = d)]`` in ``d`` under linear models, ``b * t`` with
+        ``b`` the coefficient of D in ``M ~ D (+ X)`` and ``t`` that of M
+        in ``Y ~ M + D (+ X)`` (DoWhy's ``frontdoor.two_stage_regression``;
+        Stata ``regress m d`` and ``regress y m d``). ``mediator_type``,
+        ``integrate_by`` and ``outcome_model`` do not apply there; the
+        standard error is the bootstrap one.
     mediator : str
         Mediator that fully transmits D's effect on Y.
     covariates : list of str, optional
@@ -200,18 +210,15 @@ def front_door(
     X = df[covariates].values.astype(float) if covariates else None
     n = len(Y)
 
-    if not set(np.unique(D)).issubset({0, 1}):
-        raise ValueError(
-            "Front-door estimator currently supports binary D (0/1); "
-            f"got values {sorted(set(np.unique(D)))[:5]}"
-            f"{'...' if len(set(np.unique(D))) > 5 else ''}. "
-            "Continuous-D front-door is not shipped in this release — "
-            "see docs/ROADMAP.md. If the front-door criterion is not "
-            "required (i.e. no unmeasured confounder blocking the "
-            "back-door), use sp.g_computation(..., estimand='dose_response', "
-            "treat_values=[d1, d2, ...]) for a dose-response curve under "
-            "the standard unconfoundedness assumption."
-        )
+    continuous_d = not set(np.unique(D)).issubset({0, 1})
+    if continuous_d:
+        if np.unique(D).size < 2:
+            raise IdentificationFailure(
+                "front_door: the treatment takes a single value, so it has "
+                "no effect to identify.",
+                recovery_hint="Check the treatment column.",
+            )
+        mediator_type = "continuous" if mediator_type == "auto" else mediator_type
 
     if mediator_type == "auto":
         mediator_type = "binary" if set(np.unique(M)).issubset({0, 1}) else "continuous"
@@ -233,6 +240,8 @@ def front_door(
         M_: np.ndarray,
         X_: Optional[np.ndarray],
     ) -> Tuple[float, int, int]:
+        if continuous_d:
+            return _linear_two_stage(Y_, D_, M_, X_), 0, 0
         return _front_door_ate(
             Y_, D_, M_, X_, mediator_type, n_mc, rng, integrate_by, outcome_model
         )
@@ -309,7 +318,9 @@ def front_door(
     # When there are no covariates (or mediator is binary), the
     # marginal and conditional formulas coincide — record both the
     # user's request and what actually ran so the audit trail is clear.
-    if mediator_type == "binary":
+    if continuous_d:
+        effective = "n/a (continuous treatment — linear two-stage product)"
+    elif mediator_type == "binary":
         effective = "n/a (binary mediator — closed-form sum)"
     elif X is None:
         effective = "conditional (marginal ≡ conditional when X is empty)"
@@ -325,8 +336,8 @@ def front_door(
         "n_boot": n_boot,
         "n_boot_failed": n_failed,
         "n_boot_success": n_success,
-        "n_treated": int((D == 1).sum()),
-        "n_control": int((D == 0).sum()),
+        "n_treated": None if continuous_d else int((D == 1).sum()),
+        "n_control": None if continuous_d else int((D == 0).sum()),
         "covariates": covariates,
         "outcome_model": outcome_model,
         "mediator_model_degraded": bool(point_logit_fallback > 0),
@@ -336,12 +347,21 @@ def front_door(
     }
     if n_failed > 0:
         model_info["first_bootstrap_error"] = first_err
-    if mediator_type == "continuous":
+    if mediator_type == "continuous" and not continuous_d:
         model_info["n_mc"] = n_mc
+    if continuous_d:
+        model_info["estimator"] = "Front-door adjustment, linear two-stage (Pearl 1995)"
+        model_info["treatment_type"] = "continuous"
+        model_info["outcome_model"] = "linear (Y ~ M + D + X)"
+        model_info["mediator_model"] = "linear (M ~ D + X)"
 
     _result = CausalResult(
-        method="Front-door adjustment",
-        estimand="ATE",
+        method=(
+            "Front-door adjustment (linear two-stage)"
+            if continuous_d
+            else "Front-door adjustment"
+        ),
+        estimand="dE[Y|do(D)]/dD" if continuous_d else "ATE",
         estimate=float(point),
         se=se,
         pvalue=pvalue,
@@ -376,6 +396,31 @@ def front_door(
     except Exception:  # pragma: no cover
         pass
     return _result
+
+
+def _linear_two_stage(
+    Y: np.ndarray, D: np.ndarray, M: np.ndarray, X: Optional[np.ndarray]
+) -> float:
+    """Front door with linear models: (slope of M on D) x (slope of Y on M | D).
+
+    With ``E[M | d, x] = a + b d + c'x`` and ``E[Y | d', m, x] = e + t m +
+    g d' + h'x`` the front-door formula gives ``E[Y | do(d)]`` linear in
+    ``d`` with slope ``b t`` (the ``g d'`` term is averaged over ``P(d')``
+    and does not move with ``d``). DoWhy's
+    ``frontdoor.two_stage_regression``.
+    """
+    exog = D.reshape(-1, 1) if X is None else np.column_stack([D, X])
+    if not _mediator_varies(M, exog):
+        raise IdentificationFailure(
+            "front_door: the mediator is an exact linear function of the "
+            "treatment (and covariates), so its coefficient in the outcome "
+            "regression is not identified.",
+            recovery_hint="The front-door formula needs variation in the "
+            "mediator that the treatment does not determine.",
+        )
+    beta_m, _, _ = _ols_fit(M, exog)
+    beta_y, _, _ = _ols_fit(Y, np.column_stack([M, exog]))
+    return float(beta_m[1] * beta_y[1])
 
 
 def _ols_fit(

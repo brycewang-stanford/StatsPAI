@@ -265,14 +265,17 @@ def match(
         Estimator family:
 
         - **Classical:** ``'nearest'`` (default), ``'stratify'``,
-          ``'cem'``, ``'psm'``, ``'mahalanobis'``.
+          ``'cem'``, ``'psm'``, ``'mahalanobis'``. ``'stratify'`` with
+          ``strata=`` (given block ids) or ``pscore=`` needs no
+          ``covariates`` (Stata ``atts``).
         - **Covariate matching:** ``'nnmatch'`` -- Abadie-Imbens
           nearest-neighbour matching on covariates with all ties kept,
           the Abadie-Imbens (2006) variance and optional bias adjustment;
           reproduces Stata ``teffects nnmatch`` (point estimates and
           standard errors to 1e-13 on the NSW-CPS sample). Keywords:
-          ``estimand``, ``n_matches``, ``metric``, ``exact``, ``caliper``,
-          ``bias_adjust``, ``vce``, ``vce_nn``.
+          ``estimand`` (``'ATE'`` / ``'ATT'`` / ``'ATC'``), ``n_matches``,
+          ``metric``, ``exact``, ``caliper``, ``bias_adjust``, ``vce``,
+          ``vce_nn``, ``se_type`` (``'population'`` / ``'sample'``).
         - **Weighting:** ``'ebalance'``, ``'cbps'``, ``'sbw'``,
           ``'overlap'``.
         - **Genetic:** ``'genmatch'``.
@@ -360,6 +363,15 @@ def match(
             },
         )
 
+    if (
+        covariates is None
+        and canon == "stratify"
+        and (kwargs.get("strata") is not None or kwargs.get("pscore") is not None)
+    ):
+        # Becker and Ichino's atts: the blocks (or the score they are cut
+        # from) are given, so no treatment model is fitted and no
+        # covariate is needed; the balance table is then empty.
+        covariates = []
     if y is None or treat is None or covariates is None:
         missing = [
             name

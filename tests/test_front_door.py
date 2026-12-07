@@ -6,6 +6,7 @@ import pytest
 
 import statspai as sp
 from statspai.core.results import CausalResult
+from statspai.exceptions import IdentificationFailure
 
 
 @pytest.fixture
@@ -96,5 +97,7 @@ def test_front_door_rejects_nonbinary_treatment():
             "m": [0.1, 0.2, 0.3],
         }
     )
-    with pytest.raises(ValueError, match="binary D"):
+    # a continuous D gets the linear two-stage estimate, which is not
+    # identified here because M is an exact linear function of D
+    with pytest.raises(IdentificationFailure, match="linear"):
         sp.front_door(df, y="y", treat="d", mediator="m")

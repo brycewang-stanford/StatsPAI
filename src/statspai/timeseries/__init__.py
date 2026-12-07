@@ -10,10 +10,11 @@ cross-validation and hierarchical reconciliation.
 
 from typing import Any
 
-from ._arma_utils import arma_acf, arma_roots, arma_to_ar, arma_to_ma
+from ._arma_utils import arma_acf, arma_roots, arma_spectrum, arma_to_ar, arma_to_ma
 from ._lpx_state import StateDependentLPResult
 from ._spectral_cross import CrossSpectrumResult, cross_spectrum
 from ._spectral_longmemory import GPHResult, gph
+from ._var_tests import var_autocov
 from .acd import ACDResult, acd
 from .ar_yw import ARYWResult, ar_yw
 from .ardl import ARDLResult, ardl
@@ -22,6 +23,7 @@ from .arima import ARIMAResult, arima
 from .bagging import BaggedForecastResult, bagged_forecast, bootstrap_series
 from .bds import bds
 from .beveridge_nelson import BeveridgeNelsonResult, beveridge_nelson
+from .boxcox_ar import BoxCoxARResult, boxcox_ar
 from .bvar import BVARResult, bvar
 from .chow import chow_test
 from .clark_west import clark_west
@@ -29,6 +31,7 @@ from .cointegration import CointegrationResult, engle_granger, johansen
 from .corrgram import corrgram
 from .dlm import DLMResult, dlm
 from .dm_test import dm_test
+from .eacf import EACFResult, eacf
 from .forecast_accuracy import TSCVResult, forecast_accuracy, tscv
 from .forecast_stability import fluctuation_test, gw_test
 from .garch import GARCHResult, garch
@@ -39,6 +42,7 @@ from .lrvar import LongRunVariance, lrvar
 from .midas import MIDASResult, midas, midas_lags
 from .mswitch import MarkovSwitchingResult, mswitch
 from .mswitch_lrtest import MarkovSwitchingLRTest, mswitch_lrtest
+from .mts_tests import march_test, mq
 from .nonlinear_tests import NonlinearityTestResult, keenan_test, tsay_test
 from .panel_var import PanelVARResult, panel_var
 from .phillips_ouliaris import PhillipsOuliarisResult, phillips_ouliaris
@@ -106,6 +110,9 @@ __all__ = [
     "tsay_test",
     "NonlinearityTestResult",
     "phillips_ouliaris",
+    "mq",
+    "march_test",
+    "var_autocov",
     "PhillipsOuliarisResult",
     "tssmooth",
     "TSSmoothResult",
@@ -171,6 +178,11 @@ __all__ = [
     "periodogram",
     "ar_yw",
     "ARYWResult",
+    "arma_spectrum",
+    "boxcox_ar",
+    "BoxCoxARResult",
+    "eacf",
+    "EACFResult",
     "arfima",
     "ARFIMAResult",
     "cross_spectrum",

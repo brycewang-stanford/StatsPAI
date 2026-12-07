@@ -190,6 +190,9 @@ class FrontierResult(EconometricResults):
             "efficiency_bc",
             "efficiency_jlms",
             "inefficiency_jlms",
+            "efficiency_mode",
+            "inefficiency_mode",
+            "efficiency_bc_stata",
             "efficiency_index",
             "a_it",
             "group_idx",
@@ -263,14 +266,58 @@ class FrontierResult(EconometricResults):
         self,
         method: Optional[str] = None,
     ) -> pd.Series:
-        """Return unit-level technical efficiency scores.
+        """Return technical (or cost) efficiency scores.
 
         Parameters
         ----------
-        method : {'bc', 'jlms'}, optional
+        method : {'bc', 'jlms', 'mode', 'bc_stata'}, optional
             'bc' (default) : Battese-Coelli (1988) ``E[exp(-u)|eps]``.
             'jlms'         : Jondrow-Lovell-Materov-Schmidt ``exp(-E[u|eps])``.
+            'mode'         : ``exp(-M[u|eps])`` with the conditional mode
+            ``M[u|eps] = max(0, mu_*)`` (Jondrow et al. 1982); Stata
+            ``predict, m`` gives ``M[u|eps]``, R Benchmarking ``teMode.sfa``
+            gives ``exp(-M)``.
+            'bc_stata'     : Stata's ``predict, te``, ``E[exp(-s u)|eps]``
+            with ``s = 1`` for a production and ``s = -1`` for a cost
+            frontier.  Equal to 'bc' for a production frontier; for a cost
+            frontier it is ``E[exp(u)|eps] >= 1``.
             If None, uses the default stored at fit time.
+
+        Returns
+        -------
+        pd.Series
+            One score per observation.
+
+        Notes
+        -----
+        Every method except 'bc_stata' returns a number in ``(0, 1]`` for
+        production and cost frontiers alike.  After ``cost=True`` the
+        ``u`` term raises cost, and 'bc' is the Farrell cost efficiency
+        ``E[exp(-u)|eps]`` (minimum cost over actual cost).  Stata's
+        ``frontier ..., cost`` followed by ``predict, te`` reports
+        ``E[exp(u)|eps]`` instead (actual cost over minimum cost, at least
+        1).  The two are not reciprocals of each other because
+        ``E[exp(u)] != 1 / E[exp(-u)]``; use ``method='bc_stata'`` to
+        reproduce Stata's number.  'mode' and 'bc_stata' are available
+        after ``sp.frontier`` and after ``sp.xtfrontier`` with
+        ``model='ti'`` or ``'tvd'``.
+
+        Examples
+        --------
+        >>> import numpy as np, pandas as pd
+        >>> import statspai as sp
+        >>> rng = np.random.default_rng(0)
+        >>> x = rng.normal(size=300)
+        >>> u = np.abs(rng.normal(0, 0.4, 300))
+        >>> df = pd.DataFrame({"y": 1 + 0.5 * x + rng.normal(0, 0.2, 300) + u,
+        ...                    "x": x})
+        >>> fit = sp.frontier(df, y="y", x=["x"], cost=True)
+        >>> bool((fit.efficiency("bc") <= 1).all())
+        True
+        >>> bool((fit.efficiency("bc_stata") >= 1).all())
+        True
+        >>> bool((fit.efficiency("mode") >= fit.efficiency("jlms")).all())
+        True
         """
         key = self._efficiency_key(method)
         vals = self.diagnostics.get(key)
@@ -304,16 +351,43 @@ class FrontierResult(EconometricResults):
         return pd.Series(vals, name=key, index=idx if idx is not None else None)
 
     def inefficiency(self, method: str = "jlms") -> pd.Series:
-        """Return ``E[u|eps]`` (inefficiency), Jondrow et al. (1982)."""
-        vals = self.diagnostics.get("inefficiency_jlms")
+        """Return the posterior inefficiency ``u`` given ``eps``.
+
+        Parameters
+        ----------
+        method : {'jlms', 'mode'}, default 'jlms'
+            'jlms' : conditional mean ``E[u|eps]`` (Jondrow et al. 1982),
+            Stata ``predict, u``.
+            'mode' : conditional mode ``M[u|eps] = max(0, mu_*)``, Stata
+            ``predict, m``.
+
+        Returns
+        -------
+        pd.Series
+            One value per observation.
+        """
+        _require_string_option(method, "method")
+        method = method.lower()
+        if method in {"jlms", "jondrow", "mean"}:
+            key = "inefficiency_jlms"
+        elif method in {"mode", "m"}:
+            key = "inefficiency_mode"
+        else:
+            raise MethodIncompatibility(
+                f"Unknown inefficiency method: {method!r}",
+                recovery_hint="Choose method='jlms' or method='mode'.",
+                diagnostics={"method": method, "valid": ["jlms", "mode"]},
+            )
+        vals = self.diagnostics.get(key)
         if vals is None:
             raise MethodIncompatibility(
-                "Inefficiency scores not available.",
+                f"Inefficiency scores '{key}' not available for this model.",
                 recovery_hint=(
-                    "Use a fitted frontier result that stores JLMS "
-                    "inefficiency diagnostics."
+                    "Use a fitted frontier result that stores these "
+                    "diagnostics (sp.frontier, or sp.xtfrontier with "
+                    "model='ti' / 'tvd')."
                 ),
-                diagnostics={"missing_diagnostic": "inefficiency_jlms"},
+                diagnostics={"missing_diagnostic": key},
             )
         idx = self.diagnostics.get("efficiency_index")
         return pd.Series(vals, name="u_hat", index=idx if idx is not None else None)
@@ -327,10 +401,17 @@ class FrontierResult(EconometricResults):
             return "efficiency_bc"
         if method in {"jlms", "jondrow", "jlms_mixture"}:
             return "efficiency_jlms"
+        if method in {"mode", "m"}:
+            return "efficiency_mode"
+        if method == "bc_stata":
+            return "efficiency_bc_stata"
         raise MethodIncompatibility(
             f"Unknown TE method: {method!r}",
-            recovery_hint="Choose method='bc' or method='jlms'.",
-            diagnostics={"method": method, "valid": ["bc", "jlms"]},
+            recovery_hint="Choose method='bc', 'jlms', 'mode' or 'bc_stata'.",
+            diagnostics={
+                "method": method,
+                "valid": ["bc", "jlms", "mode", "bc_stata"],
+            },
         )
 
     # ------------------------------------------------------------------
@@ -1165,6 +1246,13 @@ def frontier(
 
     sign = 1 if cost else -1
 
+    # A regressor that is constant or a linear combination of the others
+    # leaves the likelihood flat along one direction; the optimiser then
+    # returns an arbitrary split (Bogetoft-Otto pigdata: a constant lw4 took
+    # -1.22 and moved _cons from -6.25 to -0.25).  Omit it as Stata does.
+    from ..core._collinear import drop_collinear_names
+
+    x, omitted_collinear = drop_collinear_names(df, x, "sp.frontier", stacklevel=3)
     y_vec, X_mat, beta_names = _fc.build_design(df, y, x, add_constant=True)
     W_mat, w_names = _fc.build_optional_design(df, usigma, True, prefix="u_")
     R_mat, r_names = _fc.build_optional_design(df, vsigma, True, prefix="v_")
@@ -1460,6 +1548,13 @@ def frontier(
         assert mu_i is not None
         E_u, TE_bc = _fc.jondrow_truncnormal(eps_hat, sigma_v_i, sigma_u_i, mu_i, sign)
     TE_jlms = np.clip(np.exp(-E_u), 0.0, 1.0)
+    mu_star, sigma_star = _fc.posterior_truncnormal_params(
+        dist, eps_hat, sigma_v_i, sigma_u_i, sign, mu_i
+    )
+    U_mode = np.maximum(mu_star, 0.0)
+    TE_bc_stata = (
+        TE_bc if sign == -1 else _fc.truncnormal_exp_moment(mu_star, sigma_star, -1.0)
+    )
 
     # ---------------------- Specification tests ----------------------
 
@@ -1519,6 +1614,7 @@ def frontier(
             "mean_efficiency_bc": float(np.mean(TE_bc)),
             "mean_efficiency_jlms": float(np.mean(TE_jlms)),
             "converged": bool(result.success),
+            "omitted_collinear": omitted_collinear,
         },
         data_info={
             "n_obs": n,
@@ -1542,6 +1638,9 @@ def frontier(
             "efficiency_bc": TE_bc,
             "efficiency_jlms": TE_jlms,
             "inefficiency_jlms": E_u,
+            "efficiency_mode": np.exp(-U_mode),
+            "inefficiency_mode": U_mode,
+            "efficiency_bc_stata": TE_bc_stata,
             "efficiency_index": df.index.to_numpy(),
             "residual_skewness": _fc.ols_residual_skewness(resid_ols),
             "hessian": H,

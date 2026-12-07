@@ -47,6 +47,7 @@ from ..core._covariates import expands_categorical_covariates as _expands_catego
 from ..core.results import CausalResult, SummaryText
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from . import _matched_frame as _mf
+from ._psmatch2_options import check_noreplace_trim, trim_rule, weighted_score_column
 from ._weight_modes import (
     expand_frequency_weights,
     resolve_weight_mode,
@@ -322,6 +323,36 @@ class PSMatch2Result(ResultProtocolMixin):
         self.n_matched_treated = int(mi.get("n_matched_treated", 0))
 
     # ------------------------------------------------------------------
+    # The common result interface (params / std_errors / nobs ...)
+    # ------------------------------------------------------------------
+
+    @property
+    def params(self) -> pd.Series:
+        """The ATT as a one-row Series labelled by the estimand."""
+        return self.result.params
+
+    @property
+    def std_errors(self) -> pd.Series:
+        """Standard error of :attr:`params`, labelled alike."""
+        return self.result.std_errors
+
+    @property
+    def tvalues(self) -> pd.Series:
+        """``params / std_errors`` (z statistic)."""
+        return self.result.tvalues
+
+    @property
+    def pvalues(self) -> pd.Series:
+        """Two-sided p-value of :attr:`params`."""
+        return self.result.pvalues
+
+    @property
+    def nobs(self) -> Optional[int]:
+        """Rows of the matching sample (treated and controls, after
+        listwise deletion), Stata's ``_treated < .``."""
+        return self.result.nobs
+
+    # ------------------------------------------------------------------
     # Matched sample extraction
     # ------------------------------------------------------------------
 
@@ -472,6 +503,7 @@ class PSMatch2Result(ResultProtocolMixin):
             weight_col=_mf.COL_WEIGHT,
             support_col=_mf.COL_SUPPORT,
             pscore_col=_mf.COL_PSCORE,
+            sample_col=_mf.COL_TREATED,
         )
         return PSTestResult(table=table, summary_stats=summary, covariates=covs)
 
@@ -1137,6 +1169,9 @@ def psmatch2(
     alpha: float = 0.05,
     ties: bool = False,
     ate: bool = False,
+    descending: bool = False,
+    trim: Optional[float] = None,
+    weights: Optional[str] = None,
 ) -> PSMatch2Result:
     """Stata ``psmatch2``-faithful supported propensity-score matching.
 
@@ -1176,7 +1211,7 @@ def psmatch2(
     caliper : float, optional
         Maximum propensity-score distance for a valid match
         (Stata ``caliper()``).
-    common_support : {'none', 'minmax'}, default 'none'
+    common_support : {'none', 'minmax', 'treated'}, default 'none'
         ``'none'`` matches every treated unit (raw ``psmatch2``).
         ``'minmax'`` drops treated units outside the control PS range
         before matching (Stata ``common``) and the ATT is taken over the
@@ -1229,7 +1264,16 @@ def psmatch2(
         robust SE and overrides ``se``. Reproduces Stata's ``r(seatt)``
         digit for digit.
     replace : bool, default True
-        Match with replacement (psmatch2 default).
+        Match with replacement (psmatch2 default). ``replace=False`` is
+        Stata's ``noreplacement``, with its rule: one pass over the
+        on-support treated sorted on the score (ties in data order), each
+        searching the unused controls in one direction from a running
+        position and taking the first closest one; treated units left over
+        when the controls run out are unmatched (off support). It is not
+        the greedy "nearest unused control" of ``sp.match(replace=False)``.
+        As in Stata it needs one neighbour, the propensity-score distance
+        and the default standard error; other ``replace=False`` calls keep
+        ``sp.match``'s greedy matching and warn.
     ps_poly : int, default 1
         Polynomial degree of the propensity-score model.
     ps_model : {'logit', 'probit'}, default 'logit'
@@ -1253,6 +1297,23 @@ def psmatch2(
         ``matched_data['_weight'].notna()`` is the sample psmatch2's
         ``_weight != .`` selects for PSM-DID. The headline ``att`` stays the
         ATT. One nearest neighbour only.
+    descending : bool, default False
+        Stata ``descending``: with ``replace=False``, sweep the treated
+        (and controls) from the largest score to the smallest.
+    trim : float, optional
+        Stata ``trim(#)``, a percentage in ``[0, 100]``: common support by
+        the density of the control scores (Stata ``kdensity`` defaults,
+        evaluated at each treated score). Treated units where it is zero,
+        and those below the ``trim``-th percentile of it over the treated,
+        are off support. It replaces ``common_support='minmax'``, as in
+        Stata; ``trim=100`` (Stata's default) is no trimming. Not available
+        with ``ties`` / ``ate`` or ``common_support='treated'``.
+    weights : str, optional
+        Sampling weights of the propensity-score model only (Becker and
+        Ichino's ``attnd ... [pweight=]``): a weighted logit / probit;
+        matching, the ATT and its standard error do not use them. Not
+        allowed with ``pscore`` (the score is then given) or
+        ``se='bootstrap'``.
 
     Returns
     -------
@@ -1277,6 +1338,7 @@ def psmatch2(
     >>> {'smd_raw', 'smd_weighted'} <= set(bal.table.columns)
     True
     """
+    from .match import _SUPPORT_RULE
     from .match import match as _match
 
     if pscore is not None:
@@ -1417,7 +1479,43 @@ def psmatch2(
             recovery_hint="Pass method='radius', caliper=<radius>, outcome=...",
         )
 
-    treated_support = str(common_support).lower() == "treated"
+    common_support = str(common_support).lower()
+    if common_support not in ("none", "minmax", "treated"):
+        raise _psmatch2_error(
+            "common_support must be 'none', 'minmax' or 'treated', got "
+            f"{common_support!r}.",
+            diagnostics={"common_support": common_support},
+            recovery_hint="'minmax' is psmatch2's `common`; 'treated' is the "
+            "region of Becker and Ichino's pscore / attnd.",
+        )
+    sweep, trim_level = check_noreplace_trim(
+        replace=replace,
+        descending=descending,
+        trim=trim,
+        method=method,
+        distance=distance,
+        k=k,
+        ties=ties,
+        ate=ate,
+        se_method=se_method,
+        common_support=common_support,
+    )
+    weighted_score = False
+    if weights is not None:
+        data, pscore = weighted_score_column(
+            data,
+            treat=treat,
+            covariates=covariates,
+            weights=weights,
+            outcome=out_var,
+            pscore=pscore,
+            ps_model=ps_model,
+            ps_poly=ps_poly,
+            se_method=se_method,
+        )
+        weighted_score = True
+
+    treated_support = common_support == "treated"
     if treated_support and not (ties or ate):
         if pscore is None:
             raise _psmatch2_error(
@@ -1471,34 +1569,41 @@ def psmatch2(
                 message="sp.match: the standard error is zero up to rounding",
                 category=UserWarning,
             )
-        result = _match(
-            data=fit_data,
-            y=fit_y,
-            treat=treat,
-            covariates=covariates,
-            method=match_method,
-            distance=distance,
-            estimand="ATT",
-            n_matches=k,
-            caliper=caliper,
-            replace=replace,
-            # psmatch2 without its `ties` option keeps the first of several
-            # equally close controls; `ties=True` is applied further down.
-            ties="first",
-            ps_poly=ps_poly,
-            ps_model=ps_model,
-            pscore=pscore,
-            common_support="none" if treated_support else common_support,
-            kernel=kernel,
-            bwidth=bwidth,
-            # with ties / ate the standard error is computed further down
-            se_method="psmatch2" if (ties or ate) else se_method,
-            ai_matches=ai_matches,
-            bootstrap_reps=bootstrap_reps,
-            bootstrap_seed=bootstrap_seed,
-            llr_stata_compat=llr_stata_compat,
-            alpha=alpha,
-        )
+        token = None
+        if trim_level is not None:
+            token = _SUPPORT_RULE.set(trim_rule(trim_level))
+        try:
+            result = _match(
+                data=fit_data,
+                y=fit_y,
+                treat=treat,
+                covariates=covariates,
+                method=match_method,
+                distance=distance,
+                estimand="ATT",
+                n_matches=k,
+                caliper=caliper,
+                replace=True if sweep else replace,
+                # psmatch2 without its `ties` option keeps the first of several
+                # equally close controls; `ties=True` is applied further down.
+                ties="first",
+                ps_poly=ps_poly,
+                ps_model=ps_model,
+                pscore=pscore,
+                common_support="none" if treated_support else common_support,
+                kernel=kernel,
+                bwidth=bwidth,
+                # with ties / ate the standard error is computed further down
+                se_method="psmatch2" if (ties or ate) else se_method,
+                ai_matches=ai_matches,
+                bootstrap_reps=bootstrap_reps,
+                bootstrap_seed=bootstrap_seed,
+                llr_stata_compat=llr_stata_compat,
+                alpha=alpha,
+            )
+        finally:
+            if token is not None:
+                _SUPPORT_RULE.reset(token)
 
     matched = getattr(result, "matched_data", None)
     if matched is None:  # pragma: no cover — nearest path always sets it
@@ -1522,6 +1627,37 @@ def psmatch2(
             ),
         }
     )
+    if weighted_score:
+        model_info["propensity_model"] = f"{str(ps_model).lower()} (weighted)"
+        model_info["score_weights"] = weights
+        matched = matched.drop(columns=[pscore], errors="ignore")
+    if trim_level is not None:
+        model_info["trim"] = trim_level
+    if sweep:
+        from ._psmatch2_noreplace import apply_noreplace
+
+        p_m = matched[_mf.COL_PSCORE].to_numpy(dtype=float)
+        t_m = matched[_mf.COL_TREATED].to_numpy(dtype=float)
+        if trim_level is not None:
+            from ._psmatch2_trim import trim_support
+
+            support0 = trim_support(p_m, t_m, trim_level)
+        else:
+            support0 = _mf.common_support_mask(p_m, t_m, rule=common_support)
+        matched, model_info = apply_noreplace(
+            result,
+            matched,
+            model_info,
+            y=(
+                None
+                if out_var is None
+                else data.loc[matched.index, out_var].to_numpy(dtype=float)
+            ),
+            support=support0,
+            descending=bool(descending),
+            caliper=caliper,
+            alpha=alpha,
+        )
     n_tied = int(model_info.get("n_units_with_tied_matches", 0) or 0)
     if n_tied and not ties:
         warnings.warn(

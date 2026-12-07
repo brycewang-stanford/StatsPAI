@@ -1,10 +1,10 @@
 """ARMA polynomial utilities: psi (MA-infinity) weights, pi (AR-infinity)
 weights, the theoretical autocorrelation and partial autocorrelation
-functions, and the roots of the lag polynomials.
+functions, the spectral density, and the roots of the lag polynomials.
 
-The counterparts of R's ``stats::ARMAtoMA``, ``stats::ARMAacf`` and
-``polyroot``. Coefficients follow the sign convention of ``sp.arima`` (and
-of R and Stata):
+The counterparts of R's ``stats::ARMAtoMA``, ``stats::ARMAacf``,
+``astsa::arma.spec`` / ``TSA::ARMAspec`` and ``polyroot``. Coefficients
+follow the sign convention of ``sp.arima`` (and of R and Stata):
 
     x_t = ar_1 x_{t-1} + ... + ar_p x_{t-p} + e_t + ma_1 e_{t-1} + ... + ma_q e_{t-q}
 
@@ -14,14 +14,14 @@ of ``ar``; its seasonal polynomials are multiplied out.
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 
 from ..exceptions import MethodIncompatibility
 
-__all__ = ["arma_to_ma", "arma_to_ar", "arma_acf", "arma_roots"]
+__all__ = ["arma_to_ma", "arma_to_ar", "arma_acf", "arma_roots", "arma_spectrum"]
 
 
 def _coefs(v: Any, what: str) -> np.ndarray:
@@ -365,4 +365,149 @@ def arma_roots(ar: Any = None, ma: Any = None) -> pd.DataFrame:
     ma_mod = out.loc[out["polynomial"] == "ma", "modulus"]
     out.attrs["stationary"] = bool((ar_mod > 1.0).all())
     out.attrs["invertible"] = bool((ma_mod > 1.0).all())
+    return out
+
+
+def arma_spectrum(
+    ar: Any = None,
+    ma: Any = None,
+    sigma2: Optional[float] = None,
+    n_freq: int = 500,
+    frequency: float = 1.0,
+    scale: str = "cycles",
+) -> pd.DataFrame:
+    """Theoretical spectral density of a stationary ARMA model.
+
+    ``f(nu) = sigma2 |theta(exp(-2 pi i nu))|**2 / |phi(exp(-2 pi i nu))|**2``
+    on ``n_freq`` equally spaced frequencies ``nu`` from 0 to 1/2 cycles per
+    observation: R ``astsa::arma.spec(ar, ma, var.noise, n.freq)`` and
+    ``TSA::ARMAspec(list(ar=, ma=, sigma2=))``.
+
+    Parameters
+    ----------
+    ar : sequence of float or ARIMAResult, optional
+        Autoregressive coefficients, lag 1 first; or a fitted
+        :func:`statspai.arima` model, whose (seasonal) polynomials are
+        multiplied out.
+    ma : sequence of float, optional
+        Moving-average coefficients, lag 1 first.
+    sigma2 : float, optional
+        Innovation variance. Default 1, or the estimated innovation
+        variance of a fitted model passed as ``ar``.
+    n_freq : int, default 500
+        Number of frequencies, the end points 0 and 1/2 included (astsa's
+        ``n.freq``; ``n_freq=501`` gives TSA's grid ``seq(0, 0.5, 0.001)``).
+    frequency : float, default 1
+        Observations per unit of time, as in :func:`statspai.periodogram`:
+        frequencies are multiplied by it and the density divided by it, so
+        the density still integrates to the variance and overlays a
+        periodogram computed with the same ``frequency``.
+    scale : {'cycles', 'radians'}, default 'cycles'
+        ``'cycles'``: density per cycle per observation, integrating to the
+        variance over ``(-1/2, 1/2]`` (astsa, TSA, R ``spec.ar``).
+        ``'radians'``: density per radian, the former divided by
+        ``2 pi`` (Hamilton, Brockwell and Davis).
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``freq``, ``omega`` (``2 pi freq``), ``cycle_length``
+        (``1 / freq``, infinite at 0) and ``spectrum``: the same layout as
+        ``sp.periodogram(...).table``. ``attrs`` holds ``sigma2``,
+        ``scale`` and ``frequency``.
+
+    Raises
+    ------
+    MethodIncompatibility
+        An AR root on or inside the unit circle (the spectrum is infinite
+        at that root's frequency), a non-positive ``sigma2``,
+        ``frequency`` or ``n_freq`` below 2.
+
+    Notes
+    -----
+    A non-invertible moving-average part is accepted: its spectrum is well
+    defined and equals that of the invertible model with the reciprocal
+    roots and a rescaled ``sigma2`` (astsa refuses such models, TSA does
+    not). astsa's ``arma.spec(frequency=)`` only relabels the frequency
+    axis; multiply ``spectrum`` by ``frequency`` to get its numbers.
+
+    References
+    ----------
+    brockwell1991time
+
+    Examples
+    --------
+    >>> import statspai as sp
+    >>> tab = sp.arma_spectrum(ar=[0.5], n_freq=3)
+    >>> tab["spectrum"].round(4).tolist()
+    [4.0, 0.8, 0.4444]
+    """
+    phi, theta = _resolve(ar, ma)
+    if sigma2 is None:
+        fitted = getattr(ar, "sigma2", None) if hasattr(ar, "params") else None
+        sigma2 = 1.0 if fitted is None else float(fitted)
+    s2 = float(sigma2)
+    if not (np.isfinite(s2) and s2 > 0.0):
+        raise MethodIncompatibility(
+            f"arma_spectrum: sigma2={sigma2!r} is not a positive number.",
+            recovery_hint="The innovation variance, e.g. sigma2=1.",
+        )
+    if (
+        isinstance(n_freq, (bool, np.bool_))
+        or not isinstance(n_freq, (int, np.integer))
+        or int(n_freq) < 2
+    ):
+        raise MethodIncompatibility(
+            f"arma_spectrum: n_freq={n_freq!r} is not an integer of at least 2.",
+            recovery_hint="Use the default of 500.",
+        )
+    try:
+        per_unit = float(frequency)
+    except (TypeError, ValueError):
+        per_unit = float("nan")
+    if not (np.isfinite(per_unit) and per_unit > 0.0):
+        raise MethodIncompatibility(
+            f"arma_spectrum: frequency={frequency!r} is not a positive number.",
+            recovery_hint="Observations per unit of time; 1 keeps everything "
+            "per observation.",
+        )
+    if scale not in ("cycles", "radians"):
+        raise MethodIncompatibility(
+            f"arma_spectrum: scale={scale!r} is not 'cycles' or 'radians'.",
+            recovery_hint="Use 'cycles' (astsa, TSA) or 'radians' (textbook).",
+        )
+    modulus = _min_modulus(np.r_[1.0, -phi])
+    if not modulus > 1.0:
+        raise MethodIncompatibility(
+            "arma_spectrum: the AR polynomial has a root of modulus "
+            f"{modulus:.6g}, on or inside the unit circle; the process is "
+            "not stationary and its spectral density is not finite.",
+            recovery_hint="sp.arma_roots(ar) shows the roots; a stationary "
+            "model needs every AR root outside the unit circle.",
+            diagnostics={"min_ar_root_modulus": modulus},
+        )
+    freq = np.linspace(0.0, 0.5, int(n_freq))
+
+    def transfer(poly: np.ndarray) -> np.ndarray:
+        if poly.size == 0:
+            return np.ones(freq.size)
+        lags = np.arange(1, poly.size + 1)
+        z = np.exp(-2j * np.pi * np.outer(freq, lags))
+        return np.asarray(np.abs(1.0 + z @ poly) ** 2)
+
+    spec = s2 * transfer(theta) / transfer(-phi)
+    if scale == "radians":
+        spec = spec / (2.0 * np.pi)
+    f_unit = freq * per_unit
+    with np.errstate(divide="ignore"):
+        cycle = 1.0 / f_unit
+    out = pd.DataFrame(
+        {
+            "freq": f_unit,
+            "omega": 2.0 * np.pi * f_unit,
+            "cycle_length": cycle,
+            "spectrum": spec / per_unit,
+        }
+    )
+    out.attrs.update({"sigma2": s2, "scale": scale, "frequency": per_unit})
     return out

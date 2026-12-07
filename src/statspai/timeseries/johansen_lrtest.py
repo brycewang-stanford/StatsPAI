@@ -18,8 +18,9 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._coint_exog import levels_and_exog
 from .cointegration import _JOHANSEN_TREND_ALIASES, _johansen_residuals
-from .var import _consecutive_rows, _require_independent_series
+from .var import _require_independent_series
 
 __all__ = ["johansen_lrtest", "JohansenLRTest"]
 
@@ -163,6 +164,8 @@ def johansen_lrtest(
     beta: Any = None,
     beta_known: Any = None,
     loading: Any = None,
+    exog: Optional[Sequence[str]] = None,
+    season: Optional[int] = None,
 ) -> JohansenLRTest:
     """Test linear restrictions on the cointegrating vectors or the loadings.
 
@@ -205,6 +208,12 @@ def johansen_lrtest(
         ``A``: the loadings are combinations of its columns (``r <= m <
         K``). Dropping the unit vector of a variable tests that it is
         weakly exogenous for the long-run parameters.
+    exog : sequence of str, optional
+        Exogenous columns partialled out of both regressions, as in
+        :func:`statspai.johansen` (``urca::ca.jo(dumvar=)``).
+    season : int, optional
+        Centred seasonal dummies (4 for quarterly data), the first row of
+        ``data`` being the first season, as ``urca::ca.jo(season=)``.
 
     Returns
     -------
@@ -277,9 +286,7 @@ def johansen_lrtest(
     if variables is None:
         variables = data.select_dtypes(include=[np.number]).columns.tolist()
     names = [str(v) for v in variables]
-    Y = _consecutive_rows(data[list(variables)], "johansen_lrtest").to_numpy(
-        dtype=float
-    )
+    Y, extra, _, _ = levels_and_exog(data, names, exog, season, "johansen_lrtest")
     K = Y.shape[1]
     r = int(rank)
     if not 1 <= r < K:
@@ -293,7 +300,12 @@ def johansen_lrtest(
     _require_independent_series(Y, names, "johansen_lrtest", constant=case != "n")
     # the model under test is the VEC of sp.vec: as many observations as it
     # asks for, or the eigenvalues are those of an exact fit
-    n_coef = r + K * lags + {"n": 0, "rc": 0, "c": 1, "rt": 1, "ct": 2}[case]
+    n_coef = (
+        r
+        + K * lags
+        + extra.shape[1]
+        + {"n": 0, "rc": 0, "c": 1, "rt": 1, "ct": 2}[case]
+    )
     if Y.shape[0] - lags - 1 <= n_coef + K:
         raise DataInsufficient(
             f"johansen_lrtest: {Y.shape[0]} observations are too few for "
@@ -302,7 +314,7 @@ def johansen_lrtest(
             diagnostics={"n_obs": int(Y.shape[0]), "n_coefficients": n_coef},
         )
 
-    R0, R1, T = _johansen_residuals(Y, lags, case)
+    R0, R1, T = _johansen_residuals(Y, lags, case, extra if extra.shape[1] else None)
     k1 = R1.shape[1]  # K, or K + 1 with a restricted deterministic term
     extra = k1 - K
     beta_names = names + (["_cons"] if case == "rc" else ["_trend"] if extra else [])

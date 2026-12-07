@@ -183,7 +183,9 @@ def principal_strat(
         identified beyond this; we leave it to a future release.
     alpha : float, default 0.05
     n_boot : int, default 500
-        Bootstrap replications for SE/CI.
+        Bootstrap replications for SE/CI. ``n_boot=0`` skips the bootstrap
+        (standard errors and intervals are then NaN) and returns the point
+        estimates, including ``strata_proportions``, at once.
     seed : int, optional
     trimming : {'quantile', 'exact'}, default 'quantile'
         Trimming rule for the Zhang-Rubin SACE bounds (monotonicity
@@ -193,6 +195,19 @@ def principal_strat(
     Returns
     -------
     PrincipalStratResult
+
+    Notes
+    -----
+    The keys of ``strata_proportions`` name each stratum for both uses of
+    the design: noncompliance (``treat`` = assignment Z, ``strata`` =
+    treatment received W) and truncation by death (``strata`` = survival).
+    For compliance-type shares read ``'always-taker / always-survivor'``
+    as the always-takers, ``'complier'`` as the compliers and
+    ``'never-taker / never-survivor'`` as the never-takers; they are the
+    shares identified under monotonicity, ``P(W=1 | Z=0)``,
+    ``P(W=1 | Z=1) - P(W=1 | Z=0)`` and ``P(W=0 | Z=1)``. When only these
+    shares are wanted pass ``n_boot=0``: the Zhang-Rubin bounds are still
+    computed (they are cheap) but no bootstrap is run.
 
     References
     ----------
@@ -457,7 +472,8 @@ def _fit_monotonicity(
         se = bootstrap_se(
             boot_arr,
             label=f"principal_strat monotonicity bootstrap [{stat}]",
-            warn=bool(np.isfinite(ppoint)),
+            # n_boot=0 asks for the point estimates only
+            warn=bool(np.isfinite(ppoint)) and n_boot > 0,
         )
         if not np.isfinite(se):
             return float("nan"), (float("nan"), float("nan")), float("nan")
@@ -687,7 +703,9 @@ def _fit_instrument_air(
         # bootstrap_se warns on failed replicates and returns NaN (never a
         # fabricated value) when fewer than 2 replicates survived (§7).
         se = bootstrap_se(
-            boot_arr, label=f"principal_strat instrument-AIR bootstrap [{stat}]"
+            boot_arr,
+            label=f"principal_strat instrument-AIR bootstrap [{stat}]",
+            warn=n_boot > 0,
         )
         if not np.isfinite(se):
             return float("nan"), (float("nan"), float("nan")), float("nan")
@@ -993,7 +1011,8 @@ def _fit_principal_score(
         se = bootstrap_se(
             arr,
             label=f"principal_strat principal-score bootstrap [{stat}]",
-            warn=bool(np.isfinite(ppoint)),
+            # n_boot=0 asks for the point estimates only
+            warn=bool(np.isfinite(ppoint)) and n_boot > 0,
         )
         if not np.isfinite(se):
             return float("nan"), (float("nan"), float("nan")), float("nan")

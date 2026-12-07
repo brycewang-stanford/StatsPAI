@@ -65,7 +65,7 @@ from ._core import (
     _prepare_frame,
     _unpack_G,
 )
-from ._lmm_optim import lmm_bounded_finish, lmm_certified
+from ._lmm_optim import lmm_bounded_finish, lmm_certified, lmm_snap_zero_variances
 
 # ---------------------------------------------------------------------------
 # Result container
@@ -156,6 +156,11 @@ class MixedResult(ResultProtocolMixin):
     _fitted: Optional[Tuple[np.ndarray, np.ndarray]] = field(default=None, repr=False)
     #: general-engine fits: the random-effect / residual specification
     _spec: Optional[Dict[str, Any]] = field(default=None, repr=False)
+    #: some variance component is at its boundary value zero (or, with an
+    #: unstructured ``G``, ``G`` is singular); the variance components then
+    #: have no standard errors, as in Stata (``.``).  Set by the two-level
+    #: fit; other layouts leave it ``False``.
+    on_boundary: bool = False
 
     # ------------------------------------------------------------------
     # Convenience accessors
@@ -526,6 +531,10 @@ class MixedResult(ResultProtocolMixin):
         lines.append(f"  AIC / BIC:       {self.aic:.3f}  /  {self.bic:.3f}")
         lines.append(f"  ICC (intercept): {self.icc:.4f}")
         lines.append(f"  Converged:       {self._converged}")
+        if self.on_boundary:
+            lines.append(
+                "  Note:            a variance component is on the boundary (0)"
+            )
         if self._vce != "oim":
             lines.append(
                 f"  Std. err.:       robust, {self._n_clusters} clusters in "
@@ -763,6 +772,7 @@ class MixedResult(ResultProtocolMixin):
             "bic": self.bic,
             "icc": self.icc,
             "variance_components": self.variance_components,
+            "on_boundary": self.on_boundary,
         }
         if self._lr_test is not None:
             diagnostics["lr_test"] = self._lr_test
@@ -1780,6 +1790,16 @@ def mixed(
                 stacklevel=2,
             )
 
+    # A variance whose maximum is zero is approached only asymptotically in
+    # the log parameterisation: the search stops at ~1e-9 (Stata ``mixed``
+    # at 2.8e-8 on the same fit, ``xtreg, mle`` at exactly 0).  Put such
+    # variances on the boundary when the criterion says the maximum is there.
+    snap = lmm_snap_zero_variances(_nll_G, G_hat, sigma2_hat, float(res.fun))
+    if snap is not None:
+        G_hat, sigma2_hat, res.fun = snap
+        on_boundary = True
+        converged = True
+
     # GLS β and Cov(β) at the MLE
     sol = _lmm_solve(red, G_hat, sigma2_hat)
     XtVinvX = sol.XtVinvX
@@ -1931,6 +1951,10 @@ def mixed(
     else:
         ll_ols = -0.5 * n_obs * (np.log(2 * np.pi * rss_ols / n_obs) + 1)
     chi2 = max(2.0 * (ll_report - ll_ols), 0.0)
+    if on_boundary and not np.any(G_hat):
+        # every variance is zero: the fit is the linear model itself, and
+        # the difference above is rounding (Stata: chibar2 = 0, p = 1)
+        chi2 = 0.0
     chibar = n_cov_pars == 1
     if chi2 <= 0:
         p_lr = 1.0
@@ -1986,6 +2010,7 @@ def mixed(
             if vce == "cluster"
             else (group_fit_col if vce == "robust" else None)
         ),
+        on_boundary=bool(on_boundary),
     )
 
 

@@ -10,7 +10,7 @@ Five tests, each distributed χ² under H0:
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -126,7 +126,9 @@ def moran_residuals(
     W: Any,
     row_normalize: bool = True,
     X: Optional[np.ndarray] = None,
-) -> Tuple[float, float]:
+    alternative: str = "two-sided",
+    details: bool = False,
+) -> Union[Tuple[float, float], Any]:
     """Moran's I applied to regression residuals (quick LM-err companion).
 
     Parameters
@@ -148,6 +150,19 @@ def moran_residuals(
            on a 10x10 lattice it read 3.64e-06 where ``lm.morantest``
            reports 1.56e-06 (two-sided 3.13e-06). Pass ``X`` for the
            correct null.
+    alternative : {"two-sided", "greater", "less"}, default "two-sided"
+        Alternative of the normal p-value (``"two.sided"`` is accepted as
+        well). ``spdep::lm.morantest`` defaults to ``"greater"`` (positive
+        residual autocorrelation); pass it to reproduce that p-value.
+    details : bool, default False
+        Return a ``SpatialStatistic`` with ``value`` (I), ``expectation``
+        (E[I]), ``variance`` (Var[I]), ``z_score`` and ``p_norm`` instead of
+        the ``(I, p)`` tuple -- the estimate vector ``lm.morantest`` prints.
+
+    Returns
+    -------
+    tuple or SpatialStatistic
+        ``(I, p)`` by default; the full statistic when ``details=True``.
 
     Examples
     --------
@@ -161,13 +176,31 @@ def moran_residuals(
     >>> bool(np.isfinite(I) and np.isfinite(p))
     True
     """
-    from ..esda.moran import moran
+    from ..esda._base import SpatialStatistic
+    from ..esda.moran import _check_alternative, _normal_p, moran
 
+    alt = _check_alternative(alternative)
     u = np.asarray(residuals, dtype=float).ravel()
     M = _coerce_W(W, n_expected=len(u), row_normalize=row_normalize)
+
+    def _out(I: float, EI: float, VI: float, null: str) -> Any:  # noqa: E741
+        zi = (I - EI) / np.sqrt(VI)
+        p = float(_normal_p(zi, alt))
+        if not details:
+            return I, p
+        return SpatialStatistic(
+            name="Moran's I (regression residuals)",
+            value=float(I),
+            expectation=float(EI),
+            variance=float(VI),
+            z_score=float(zi),
+            p_norm=p,
+            extras={"alternative": alt, "null": null},
+        )
+
     if X is None:
         res = moran(u, _from_sparse(M), permutations=0)
-        return res.value, res.p_norm
+        return _out(res.value, res.expectation, res.variance, "raw variable")
 
     # Cliff & Ord's regression-residual null, as spdep::lm.morantest builds
     # it: symmetrise the weights, then correct E[I] and Var[I] for the
@@ -179,7 +212,7 @@ def moran_residuals(
     p = Xd.shape[1]
     S0 = float(U.sum())
     S1 = 2.0 * float(np.sum(U * U))
-    I = (n / S0) * float(u @ (U @ u)) / float(u @ u)
+    I = (n / S0) * float(u @ (U @ u)) / float(u @ u)  # noqa: E741
     XtXinv = np.linalg.inv(Xd.T @ Xd)
     Z = U @ Xd
     C1 = Xd.T @ Z
@@ -192,9 +225,15 @@ def moran_residuals(
         S1 + 2 * trA2 - trB - (2 * trA**2) / (n - p)
     )
     if not np.isfinite(VI) or VI <= 0:  # pragma: no cover - degenerate
-        return I, float("nan")
-    zi = (I - EI) / np.sqrt(VI)
-    return I, float(2.0 * sp_stats.norm.sf(abs(zi)))
+        from ...exceptions import NumericalInstability
+
+        raise NumericalInstability(
+            "moran_residuals: the variance of I under the regression-residual "
+            f"null is not positive ({VI!r}).",
+            recovery_hint="Check that X has fewer columns than n - 2 and that "
+            "W has non-zero links.",
+        )
+    return _out(I, EI, VI, "regression residuals")
 
 
 def _from_sparse(M: Any) -> Any:

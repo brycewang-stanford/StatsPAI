@@ -1976,13 +1976,23 @@ def _record_kernel_hac(result: EconometricResults, opts: Dict[str, Any]) -> None
     mi["hac_kernel"] = opts["kernel"]
     mi["hac_bandwidth_rule"] = opts["rule"]
     mi["hac_prewhite"] = int(opts["prewhite"])
-    # Bartlett and Parzen weights vanish from lag S on; QS never does
+    # Bartlett and Parzen weights vanish from lag S on; QS never does; the
+    # truncated kernel keeps lags up to S itself
     mi["hac_lags"] = (
         int(np.ceil(bw) - 1)
         if bw is not None and opts["kernel"] in ("bartlett", "parzen")
-        else None
+        else (
+            int(np.floor(bw))
+            if bw is not None and opts["kernel"] == "truncated"
+            else None
+        )
     )
-    name = {"bartlett": "Bartlett", "parzen": "Parzen", "qs": "quadratic spectral"}
+    name = {
+        "bartlett": "Bartlett",
+        "parzen": "Parzen",
+        "qs": "quadratic spectral",
+        "truncated": "truncated",
+    }
     label = f"HAC ({name[opts['kernel']]} kernel, bandwidth {bw:.4g}"
     if opts["rule"] != "fixed":
         label += f" by {opts['rule']}"
@@ -2358,7 +2368,10 @@ def regress(
         observations (or clusters) carry the regressor's variation, which
         is when the usual ``n - k`` or ``G - 1`` is too optimistic. The
         degrees of freedom are in ``diagnostics['satterthwaite_dof']``.
-        Not available with weights.
+        With ``weights=`` and ``cluster=`` both are computed on the
+        weighted design, as Stata's ``regress [aw=w], vce(hc2 clustvar,
+        dfadjust)``; ``robust='hc2', dfadjust=True`` without clusters does
+        not take weights.
     ewc_df : int, optional
         With ``robust='ewc'``: the number of cosine terms ``nu``, which is
         also the degrees of freedom of the t distribution used for p-values
@@ -2434,12 +2447,17 @@ def regress(
         ``cluster=``, ``vce=``, ``vcov=``, Conley / HAC / EWC options,
         ``dfadjust=``, ``design=``). A rank-deficient design still has
         its collinear columns omitted or refused per ``collinear=``.
-    hac_kernel : {'bartlett', 'parzen', 'qs'}, default 'bartlett'
+    hac_kernel : {'bartlett', 'parzen', 'qs', 'truncated'}, default 'bartlett'
         With ``robust='hac'``: the kernel that weights the autocovariances
         of the scores ``x_t u_t``. ``'bartlett'`` is Newey-West, ``'qs'``
         the quadratic spectral kernel (R ``sandwich::vcovHAC`` /
-        ``kernHAC`` default). With ``'parzen'`` or ``'qs'`` and no
-        ``hac_bandwidth=`` the bandwidth is ``'andrews'``.
+        ``kernHAC`` default). ``'truncated'`` (alias ``'hansen-hodrick'``)
+        gives weight 1 to lags ``1 .. hac_lags`` and 0 beyond,
+        ``S = G_0 + sum_{j<=L} (G_j + G_j')`` (R ``kernHAC(kernel =
+        "Truncated", bw = L)``); it is not guaranteed positive
+        semi-definite and warns when it is not. With ``'parzen'``,
+        ``'qs'`` or ``'truncated'`` and neither ``hac_lags=`` (truncated
+        only) nor ``hac_bandwidth=`` the bandwidth is ``'andrews'``.
     hac_bandwidth : float or {'andrews', 'nw1994'}, optional
         With ``robust='hac'``: the scale ``S`` of the kernel (lag ``j`` gets
         weight ``k(j / S)``; Bartlett with ``hac_lags=L`` is ``S = L + 1``),
@@ -2789,8 +2807,16 @@ def regress(
                 "or with vce='cr2' and cluster=.",
                 diagnostics={"vce": vce_kw, "cluster": cluster},
             )
-        _refuse_weights(weights, "dfadjust=True")
+        if cluster is None and weights is not None:
+            # Stata's vce(hc2, dfadjust) [aw=] degrees of freedom follow a
+            # convention not reproduced here (the clustered form is).
+            _refuse_weights(weights, "robust='hc2', dfadjust=True")
         from ..inference.jackknife import cr2_se
+
+        # With weights the fit is least squares on rows scaled by sqrt(w):
+        # the CR2 adjustment and the Bell-McCaffrey degrees of freedom are
+        # those of that design (Stata ``regress [aw=w], vce(hc2 g,
+        # dfadjust)``); cr2_se reads the weights stored on the fit.
 
         work, cl_name = data, cluster
         if cluster is None:
@@ -2804,6 +2830,7 @@ def regress(
             robust="nonrobust",
             cluster=cl_name,
             collinear=collinear,
+            weights=weights,
         )
         out = cr2_se(base, data=work, cluster=cl_name)
         # Joint tests need the full matrix, and use the fit's ordinary
@@ -2812,13 +2839,17 @@ def regress(
         # single-coefficient t statistics get the Bell-McCaffrey df.
         _di = base.data_info
         if {"X", "y"} <= set(_di):
-            from ..inference.jackknife import cr_vcov_matrix
+            from ..inference.jackknife import _weighted_design, cr_vcov_matrix
 
             _codes = _sample_codes(base, work, cl_name)
-            _X = np.asarray(_di["X"], dtype=float)
+            _X, _yw = _weighted_design(
+                np.asarray(_di["X"], dtype=float),
+                np.asarray(_di["y"], dtype=float).ravel(),
+                _di.get("analytic_weights"),
+            )
             _V = cr_vcov_matrix(
                 _X,
-                np.asarray(_di["y"], dtype=float).ravel(),
+                _yw,
                 _codes,
                 power=0.5,
                 small_sample=False,

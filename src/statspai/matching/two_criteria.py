@@ -110,7 +110,30 @@ def _numeric(frame: pd.DataFrame, name: Any, what: str) -> np.ndarray:
         ) from None
 
 
-def _term_cost(term: Term, frame: pd.DataFrame, treated: np.ndarray) -> np.ndarray:
+def mahalanobis_squared(x: np.ndarray, treated: np.ndarray) -> np.ndarray:
+    """Squared Mahalanobis distance between treated units and controls.
+
+    The covariance is that of the whole sample (``n - 1`` denominator) and
+    is inverted with the Moore-Penrose inverse, so a redundant covariate
+    adds nothing instead of failing: ``DOS2::mahal`` [@rosenbaum2010design].
+    Returns squared distances, treated by control.
+    """
+    x = np.asarray(x, dtype=float)
+    if x.ndim == 1:
+        x = x[:, None]
+    inv = np.linalg.pinv(np.atleast_2d(np.cov(x, rowvar=False)))
+    diff = x[treated][:, None, :] - x[~treated][None, :, :]
+    return np.asarray(
+        np.einsum("tck,kl,tcl->tc", diff, inv, diff, optimize=True), dtype=float
+    )
+
+
+def _term_cost(
+    term: Term,
+    frame: pd.DataFrame,
+    treated: np.ndarray,
+    current: Optional[np.ndarray] = None,
+) -> np.ndarray:
     if not isinstance(term, Mapping) or "type" not in term:
         raise MethodIncompatibility(
             "each cost term must be a dict with a 'type' key, for instance "
@@ -118,10 +141,10 @@ def _term_cost(term: Term, frame: pd.DataFrame, treated: np.ndarray) -> np.ndarr
         )
     kind = str(term["type"]).lower()
     known = {
-        "mahalanobis": {"type", "on"},
-        "near_exact": {"type", "on", "penalty"},
+        "mahalanobis": {"type", "on", "rank"},
+        "near_exact": {"type", "on", "penalty", "mult"},
         "integer": {"type", "on", "penalty"},
-        "caliper": {"type", "on", "width", "penalty", "two_step"},
+        "caliper": {"type", "on", "width", "sd", "penalty", "two_step", "linear"},
         "quantile": {"type", "on", "probs", "penalty"},
     }
     if kind not in known:
@@ -135,6 +158,20 @@ def _term_cost(term: Term, frame: pd.DataFrame, treated: np.ndarray) -> np.ndarr
         )
     what = f"the {kind!r} term"
     penalty = float(term.get("penalty", 1000.0))
+    if "mult" in term:
+        # DOS2::addalmostexact: the penalty is a multiple of the largest
+        # cost accumulated by the terms before this one
+        if "penalty" in term:
+            raise MethodIncompatibility(f"{what} takes penalty or mult, not both")
+        mult = float(term["mult"])
+        largest = float(np.max(current)) if current is not None else 0.0
+        if not mult > 0 or not largest > 0:
+            raise MethodIncompatibility(
+                f"{what}: mult needs a positive multiplier and an earlier term "
+                "with a positive cost (the penalty is mult times its largest "
+                "entry)"
+            )
+        penalty = mult * largest
     if kind != "mahalanobis" and not penalty > 0:
         raise MethodIncompatibility(f"{what} needs a positive penalty")
     on = term["on"]
@@ -142,7 +179,9 @@ def _term_cost(term: Term, frame: pd.DataFrame, treated: np.ndarray) -> np.ndarr
     if kind == "mahalanobis":
         cols = [on] if isinstance(on, str) else list(on)
         x = np.column_stack([_numeric(frame, c, what) for c in cols])
-        return rank_mahalanobis(x, treated)
+        if term.get("rank", True):
+            return rank_mahalanobis(x, treated)
+        return mahalanobis_squared(x, treated)
     if kind == "near_exact":
         v = _column(frame, on, what)
         return np.asarray(v[treated][:, None] != v[~treated][None, :]) * penalty
@@ -162,6 +201,15 @@ def _term_cost(term: Term, frame: pd.DataFrame, treated: np.ndarray) -> np.ndarr
     # caliper
     v = _numeric(frame, on, what)
     width = term.get("width")
+    linear = bool(term.get("linear", False))
+    if linear and term.get("two_step", False):
+        raise MethodIncompatibility(f"{what}: a linear caliper has no two_step")
+    if "sd" in term:
+        if width is not None:
+            raise MethodIncompatibility(f"{what} takes width or sd, not both")
+        if not float(term["sd"]) >= 0:
+            raise MethodIncompatibility(f"{what}: sd must be non-negative")
+        width = float(term["sd"]) * float(np.std(v, ddof=1))
     if width is None:
         half = 0.2 * float(np.std(v, ddof=1))
         low, high = -half, half
@@ -181,6 +229,11 @@ def _term_cost(term: Term, frame: pd.DataFrame, treated: np.ndarray) -> np.ndarr
             )
         low, high = ends
     diff = v[treated][:, None] - v[~treated][None, :]
+    if linear:
+        # DOS2::addcaliper: the penalty grows with the distance beyond the
+        # caliper
+        excess = np.maximum(diff - high, 0.0) + np.maximum(low - diff, 0.0)
+        return np.asarray(excess * penalty, dtype=float)
     cost = ((diff > high).astype(float) + (diff < low)) * penalty
     if term.get("two_step", True):
         cost += ((diff > 2 * high).astype(float) + (diff < 2 * low)) * penalty
@@ -208,7 +261,7 @@ def _sum_terms(
             terms = [terms]
         cost = np.zeros(shape)
         for term in terms:
-            cost = cost + _term_cost(term, frame, treated)
+            cost = cost + _term_cost(term, frame, treated, cost)
     if not np.all(np.isfinite(cost)) or np.any(cost < 0):
         raise MethodIncompatibility(f"{name} must be finite and non-negative")
     return cost
@@ -527,9 +580,13 @@ def two_criteria_match(
         the first type a ``"penalty"`` (default 1000):
 
         * ``{"type": "mahalanobis", "on": [...]}``: squared rank-based
-          Mahalanobis distance on the listed covariates.
+          Mahalanobis distance on the listed covariates (``DOS2::smahal``);
+          with ``"rank": False`` the squared Mahalanobis distance on the
+          covariates themselves (``DOS2::mahal``).
         * ``{"type": "near_exact", "on": col, "penalty": p}``: ``p`` when
-          the two units differ on a nominal covariate.
+          the two units differ on a nominal covariate. ``"mult": m`` in
+          place of ``"penalty"`` sets ``p`` to ``m`` times the largest
+          cost of the terms before it (``DOS2::addalmostexact``).
         * ``{"type": "integer", "on": col, "penalty": p}``: ``p`` times the
           absolute difference of an integer-coded covariate.
         * ``{"type": "caliper", "on": col, "width": w, "penalty": p,
@@ -537,7 +594,11 @@ def two_criteria_match(
           outside the caliper, and ``p`` more when it falls outside twice
           the caliper. ``w`` is a half-width, a pair ``(low, high)`` for an
           asymmetric caliper that tolerates mismatches in one direction,
-          or omitted for 0.2 standard deviations.
+          or omitted for 0.2 standard deviations; ``"sd": c`` sets the
+          half-width to ``c`` standard deviations (``n - 1``) of the
+          column. With ``"linear": True`` the cost is ``p`` times the
+          distance beyond the caliper, without a second step
+          (``DOS2::addcaliper``).
         * ``{"type": "quantile", "on": col, "probs": [...], "penalty":
           p}``: an ``integer`` term on the covariate cut at its quantiles.
 

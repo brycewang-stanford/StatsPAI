@@ -1625,14 +1625,16 @@ class IVRegression(BaseModel):
         **kwargs
             Three further options:
 
-            - ``weights_as`` ({'analytic', 'sampling'}, optional): what the
-              weights are. ``'analytic'`` (Stata ``[aw=]``) is what
+            - ``weights_as`` ({'analytic', 'frequency', 'sampling'},
+              optional): what the weights are. ``'analytic'`` (Stata ``[aw=]``) is what
               ``weights=`` alone already means. ``'sampling'`` (Stata
               ``[pw=]``) gives the same coefficients with the HC1
               variance, unless ``robust=`` or ``cluster=`` asks for
               another. Saying which also silences the warning about
               dispersed weights under the classical variance.
-              ``'frequency'`` is refused.
+              ``'frequency'`` (Stata ``[fw=]``, whole-number weights)
+              fits the data with each row repeated ``w`` times (formula
+              mode only).
             - ``weights`` (str or array-like, optional): analytic regression
               weights (Stata ``[aw=]``), a column name or one strictly
               positive value per estimation-sample row. Every estimator runs
@@ -1651,6 +1653,8 @@ class IVRegression(BaseModel):
         -------
         EconometricResults
         """
+        if _wants_frequency(kwargs.get("weights"), kwargs.get("weights_as")):
+            return self._fit_frequency(robust, cluster, kwargs)
         # ``weights`` and ``alpha`` used to vanish here: the old signature
         # took **kwargs and read only ``gmm_vcov``, so sp.iv(..., weights=w)
         # returned the unweighted estimate and alpha= left the 95% CI as is.
@@ -2333,6 +2337,55 @@ class IVRegression(BaseModel):
         self._results = results_obj
         self.is_fitted = True
         return results_obj
+
+    def _fit_frequency(
+        self, robust: Any, cluster: Any, kwargs: Dict[str, Any]
+    ) -> EconometricResults:
+        """Stata ``[fw=]``: the fit of the data with each row repeated."""
+        options = dict(kwargs)
+        weights = options.pop("weights")
+        options.pop("weights_as")
+        if str(options.get("wmatrix", "")).strip().lower() == "hac":
+            raise MethodIncompatibility(
+                "iv: frequency weights cannot be combined with wmatrix='hac'; "
+                "repeated copies of a row have no time order.",
+                recovery_hint="Use wmatrix='robust' or 'cluster'.",
+                diagnostics={"weights_as": "frequency", "wmatrix": "hac"},
+            )
+        if self.formula is None:
+            raise MethodIncompatibility(
+                "iv: weights_as='frequency' needs (formula, data); it repeats "
+                "the rows of data.",
+                recovery_hint="Pass formula= and data=, or expand the arrays "
+                "yourself.",
+            )
+        data = self.data
+        expanded, source, cl = _expand_frequency_rows(
+            data, weights, cluster, entry="iv"
+        )
+        sub = IVRegression(
+            formula=self.formula,
+            data=expanded,
+            method=self.method,
+            fuller_alpha=self.fuller_alpha,
+        )
+        result = sub.fit(robust=robust, cluster=cl, **options)
+        # this model now describes the expanded fit (the diagnostics read
+        # its arrays, which must match nobs)
+        self.__dict__.update(sub.__dict__)
+        return _tag_frequency_result(  # type: ignore[no-any-return]
+            result,
+            data,  # type: ignore[arg-type]
+            weights,
+            source,
+            function="sp.iv",
+            params={
+                "formula": self.formula,
+                "method": self.method,
+                "robust": robust,
+                "cluster": cluster if isinstance(cluster, str) else None,
+            },
+        )
 
     def _resolve_iv_weights(self, weights: Any, n: int) -> np.ndarray:
         """Align analytic weights with the estimation sample, normalised to n.
@@ -3347,6 +3400,153 @@ def _ivregress_large_sample(result: EconometricResults, method: str) -> None:
     result._compute_statistics()
 
 
+def _wants_frequency(weights: Any, weights_as: Any) -> bool:
+    """True for ``weights=`` read as Stata ``[fw=]``."""
+    return (
+        weights is not None
+        and weights_as is not None
+        and str(weights_as).strip().lower() == "frequency"
+    )
+
+
+def _expand_frequency_rows(
+    data: Any, weights: Any, cluster: Any, *, entry: str
+) -> Tuple[pd.DataFrame, np.ndarray, Any]:
+    """Repeat every row of ``data`` as often as its frequency weight says.
+
+    Stata defines ``[fw=]`` as replication: every number ``ivregress ...
+    [fw=w]`` reports (coefficients, ``N``, the degrees of freedom, the
+    classical, robust and cluster variances, the first stage) is the one of
+    the data with each row repeated ``w`` times. Returns the expanded
+    frame, the source row (position in ``data``) of each expanded row and
+    the cluster argument aligned with the expanded rows.
+    """
+    if not isinstance(data, pd.DataFrame):
+        raise MethodIncompatibility(
+            f"{entry}: weights_as='frequency' needs (formula, data) with a "
+            "DataFrame; it repeats the rows of data.",
+            recovery_hint="Pass formula= and data=, or expand the arrays yourself.",
+            diagnostics={"data_type": type(data).__name__},
+        )
+    if isinstance(weights, str):
+        if weights not in data.columns:
+            raise ColumnNotFound.from_missing(
+                {"weights": weights},
+                list(data.columns),
+                message=f"weights='{weights}' is not a column in the data.",
+            )
+        raw = data[weights].to_numpy()
+    else:
+        raw = np.asarray(weights).ravel()
+    try:
+        w = np.asarray(raw, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise MethodIncompatibility(
+            f"{entry}: frequency weights must be numeric.",
+            recovery_hint="Pass a column of non-negative whole numbers.",
+        ) from exc
+    if w.shape[0] != len(data):
+        raise MethodIncompatibility(
+            f"{entry}: frequency weights have {w.shape[0]} entries and data has "
+            f"{len(data)} rows.",
+            recovery_hint="Pass one weight per row of data, or a column name.",
+            diagnostics={"n_weights": int(w.shape[0]), "n_rows": int(len(data))},
+        )
+    if not np.isfinite(w).all():
+        raise DataInsufficient(
+            f"{entry}: frequency weights contain NaN or infinite values.",
+            recovery_hint="Drop or impute the rows with a missing weight.",
+            diagnostics={"n_bad": int((~np.isfinite(w)).sum())},
+        )
+    bad = (w < 0) | (w != np.round(w))
+    if bad.any():
+        raise MethodIncompatibility(
+            f"{entry}: frequency weights (weights_as='frequency', Stata [fw=]) "
+            "must be non-negative whole numbers, the number of identical "
+            f"observations a row stands for; {int(bad.sum())} value(s) are "
+            "negative or fractional.",
+            recovery_hint="Use weights_as='analytic' for precision weights or "
+            "weights_as='sampling' for sampling weights.",
+            diagnostics={"n_bad": int(bad.sum())},
+        )
+    if not (w > 0).any():
+        raise DataInsufficient(
+            f"{entry}: every frequency weight is zero, so the sample is empty.",
+            recovery_hint="Pass a weight column with positive counts.",
+        )
+    counts = w.astype(np.int64)
+    n_obs = int(counts.sum())
+    if n_obs * max(data.shape[1], 1) > 200_000_000:
+        raise MethodIncompatibility(
+            f"{entry}: the frequency weights sum to {n_obs:,} observations; "
+            f"with {data.shape[1]} columns the expanded data is too large to "
+            "hold in memory.",
+            recovery_hint="Pass only the columns the model uses (data[[...]]).",
+            diagnostics={"n_obs": n_obs, "n_columns": int(data.shape[1])},
+        )
+    source = np.repeat(np.arange(len(data)), counts)
+    expanded = data.iloc[source].reset_index(drop=True)
+    if cluster is not None and not isinstance(cluster, str):
+        if isinstance(cluster, (list, tuple)) and all(
+            isinstance(c, str) for c in cluster
+        ):
+            pass
+        else:
+            frame = _as_cluster_frame(cluster)
+            if len(frame) != len(data):
+                raise MethodIncompatibility(
+                    f"{entry}: with frequency weights an array cluster= needs "
+                    "one entry per row of data.",
+                    recovery_hint="Pass the cluster as a column name.",
+                    diagnostics={
+                        "n_cluster": int(len(frame)),
+                        "n_rows": int(len(data)),
+                    },
+                )
+            cluster = frame.iloc[source].reset_index(drop=True)
+            if cluster.shape[1] == 1:
+                cluster = cluster.iloc[:, 0]
+    return expanded, source, cluster
+
+
+def _tag_frequency_result(
+    result: Any,
+    data: pd.DataFrame,
+    weights: Any,
+    source: np.ndarray,
+    *,
+    function: str,
+    params: Dict[str, Any],
+) -> Any:
+    """Record on a fit of the expanded rows that it is a ``[fw=]`` fit."""
+    mi = dict(result.model_info)
+    mi["weights_as"] = "frequency"
+    mi["weight_type"] = "fweight"
+    mi["weighted"] = True
+    mi["weights"] = weights if isinstance(weights, str) else "array"
+    used = result.data_info.get("sample_index")
+    rows = source if used is None else source[np.asarray(used, dtype=np.int64)]
+    # nobs is the sum of the frequencies (Stata e(N)); n_rows the rows of
+    # ``data`` behind them
+    mi["n_rows"] = int(np.unique(rows).size)
+    result.model_info = mi
+    result.data_info["frequency_source_index"] = data.index[rows]
+    from ..output._lineage import attach_provenance
+
+    attach_provenance(
+        result,
+        function=function,
+        params={
+            **params,
+            "weights": weights if isinstance(weights, str) else "<array>",
+            "weights_as": "frequency",
+        },
+        data=data,
+        overwrite=True,
+    )
+    return result
+
+
 def iv(
     formula: Optional[str] = None,
     data: Optional[pd.DataFrame] = None,
@@ -3455,11 +3655,19 @@ def iv(
         Regression weights: a column name or one strictly positive value
         per row. On their own they are analytic weights (Stata ``[aw=]``),
         as in ``sp.regress``.
-    weights_as : {'analytic', 'sampling'}, optional
+    weights_as : {'analytic', 'frequency', 'sampling'}, optional
         What ``weights`` are. ``'sampling'`` (Stata ``[pw=]``) gives the
         same coefficients with the heteroskedasticity-robust variance
         unless ``cluster=`` or another variance is asked for.
-        ``'frequency'`` is refused.
+        ``'frequency'`` (Stata ``[fw=]``) reads each weight as the number
+        of identical observations the row stands for: the fit is the one
+        of the data with every row repeated ``w`` times, so ``nobs`` is
+        ``sum(w)`` and the classical, robust and cluster variances and the
+        degrees of freedom are those of ``ivregress ... [fw=w]``. The
+        weights must be non-negative whole numbers, given as a column name
+        or one value per row of ``data``; ``model_info['n_rows']`` counts
+        the rows of ``data`` behind the fit. Not combined with ``absorb=``
+        or ``wmatrix='hac'``.
     **kwargs
         Estimator-specific options forwarded to the underlying fitter.
         The one most users reach for is ``gmm_vcov``
@@ -3645,6 +3853,22 @@ def iv(
 #: vce sentinels (case-insensitive) selecting the IV wild cluster bootstrap.
 _IV_WILD_VCOV = frozenset({"wild", "wildbootstrap", "wild_cluster", "wre", "boottest"})
 
+#: Standard-error kinds sp.ivreg accepts (listed when a spelling is unknown).
+_IVREG_SE_KINDS = (
+    "nonrobust",
+    "robust",
+    "hc0",
+    "hc1",
+    "hc2",
+    "hc3",
+    "cluster",
+    "cr2",
+    "cr3",
+    "jackknife",
+    "wild",
+    "conley",
+)
+
 
 def _attach_weak_id(models: List[Any], result: Any, enabled: bool) -> None:
     """Attach the weak-identification statistics ``sp.iv`` reports.
@@ -3698,12 +3922,25 @@ def ivreg(
         ``"y ~ exog1 + endog | exog1 + z1 + z2"``.
     data : pd.DataFrame
     robust : str, default 'nonrobust'
+        Standard-error type; ``vce=`` is the canonical spelling of the same
+        option. ``'nonrobust'``, ``'robust'`` (HC1), ``'hc0'`` -
+        ``'hc3'`` and ``'cluster'`` (with ``cluster=``) as in
+        :func:`statspai.iv`; and, for 2SLS only:
+
+        - ``'cr2'`` / ``'cr3'`` (``'jackknife'`` is ``'cr3'``), with
+          ``cluster=``: the bias-reduced cluster variances of R
+          ``clubSandwich`` (Bell-McCaffrey CR2, jackknife CR3), with
+          t(G - 1) inference;
+        - ``'wild'`` (also ``'wre'`` / ``'boottest'``), with ``cluster=``:
+          the WRE wild cluster bootstrap described under ``vce``;
+        - ``'conley'``, with ``conley_lat=`` / ``conley_lon=`` /
+          ``conley_cutoff=``: Conley spatial HAC.
     cluster : str, optional
     vce : str, optional
         Set ``vce="wild"`` (with ``cluster=``) to run the WRE wild cluster
         bootstrap (Davidson-MacKinnon 2010) on the endogenous coefficient —
         pinned to Stata ``boottest`` after ``ivreg2``. Otherwise ``vce`` is the
-        canonical alias for ``robust``.
+        canonical alias for ``robust`` and takes the values listed there.
     wild_reps, wild_weight_type, seed
         Controls for the ``vce="wild"`` path.
     conley_lat, conley_lon : str, optional
@@ -3778,6 +4015,43 @@ def ivreg(
             vce = _vce
         else:
             robust = _robust if _robust is not None else "nonrobust"
+
+    if _wants_frequency(kwargs.get("weights"), kwargs.get("weights_as")):
+        # Stata [fw=]: every variance below (wild, CR2 / CR3, Conley,
+        # two-way) is the one of the expanded rows, so expand and refit.
+        fw = kwargs.pop("weights")
+        kwargs.pop("weights_as")
+        expanded, source, cl = _expand_frequency_rows(data, fw, cluster, entry="ivreg")
+        res = ivreg(
+            formula,
+            expanded,
+            robust,
+            cl,
+            vce=vce,
+            wild_reps=wild_reps,
+            wild_weight_type=wild_weight_type,
+            seed=seed,
+            conley_lat=conley_lat,
+            conley_lon=conley_lon,
+            conley_cutoff=conley_cutoff,
+            missing=missing,
+            augmented_diagnostics=augmented_diagnostics,
+            **kwargs,
+        )
+        tagged: EconometricResults = _tag_frequency_result(
+            res,
+            data,
+            fw,
+            source,
+            function="sp.ivreg",
+            params={
+                "formula": formula,
+                "robust": robust,
+                "vce": vce,
+                "cluster": cluster if isinstance(cluster, (str, list)) else None,
+            },
+        )
+        return tagged
 
     # Resolve the canonical `vce` alias; intercept the wild sentinel.
     se_kw = vce if vce is not None else robust
@@ -4016,6 +4290,19 @@ def ivreg(
         _attach_weak_id(_models, base, augmented_diagnostics)
         return base
 
+    if isinstance(se_kw, str):
+        # Name the variances this function adds (CR2 / CR3 / wild / Conley,
+        # intercepted above) in the error for an unknown spelling; the
+        # parser inside sp.iv knows only its own.
+        from ..core._vcov_spec import parse_se_request
+
+        parse_se_request(
+            se_kw,
+            cluster,
+            function="ivreg",
+            supported=_IVREG_SE_KINDS,
+            multiway=True,
+        )
     kwargs.setdefault("method", "2sls")
     # Reject leftovers rather than forwarding them into iv(**kwargs),
     # where an unrecognised option would vanish and silently return

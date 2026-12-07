@@ -61,7 +61,12 @@ def _prepare(
     het: Union[str, Sequence[str], None],
     formula: Optional[str],
     cluster: Optional[str],
-) -> Tuple[pd.DataFrame, str, List[str], List[str]]:
+    noconstant: bool = False,
+) -> Tuple[pd.DataFrame, str, List[str], List[str], bool]:
+    """``(frame, y, x names, het names, constant)``: ``constant`` is False
+    with ``noconstant=True`` or a formula that removes the intercept
+    (``y ~ 0 + x`` / ``y ~ x - 1``)."""
+    constant = not bool(noconstant)
     if data is None:
         raise MethodIncompatibility(
             f"{fn}: data= is required.", recovery_hint="Pass data=<DataFrame>."
@@ -72,9 +77,17 @@ def _prepare(
                 f"{fn}: pass formula= or y= / x=, not both.",
                 recovery_hint="Drop y= and x= when using a formula.",
             )
-        from ..core.utils import formula_to_columns
+        from ..core.utils import create_design_matrices
 
-        data, y, x = formula_to_columns(formula, data)
+        # formula_to_columns, keeping whether the formula has an intercept
+        y_df, X_df = create_design_matrices(formula, data)
+        data = data.loc[X_df.index].copy()
+        y = str(y_df.columns[0])
+        data[y] = np.asarray(y_df.iloc[:, 0], dtype=float)
+        x = [str(c) for c in X_df.columns if c != "Intercept"]
+        for col in x:
+            data[col] = np.asarray(X_df[col], dtype=float)
+        constant = constant and "Intercept" in X_df.columns
     if y is None or x is None:
         raise MethodIncompatibility(
             f"{fn}: the outcome and the regressors are needed.",
@@ -99,7 +112,12 @@ def _prepare(
             f"{len(x_names) + len(z_names) + 2} parameters.",
             recovery_hint="Use more data or fewer regressors.",
         )
-    return df, str(y), x_names, z_names
+    if not constant and not x_names:
+        raise MethodIncompatibility(
+            f"{fn}: without a constant the model needs at least one regressor.",
+            recovery_hint="Add a regressor, or keep the constant.",
+        )
+    return df, str(y), x_names, z_names, constant
 
 
 def _se_kind(fn: str, vce: Any, cluster: Any) -> Tuple[str, Optional[str]]:
@@ -191,6 +209,7 @@ def hetregress(
     alpha: float = 0.05,
     *,
     formula: Optional[str] = None,
+    noconstant: bool = False,
 ) -> EconometricResults:
     """Heteroskedastic linear regression (Stata ``hetregress``).
 
@@ -220,7 +239,14 @@ def hetregress(
         Cluster variable (implies ``vce='cluster'``).
     alpha : float, default 0.05
     formula : str, optional
-        ``"y ~ x1 + x2"`` in place of ``y=`` / ``x=``.
+        ``"y ~ x1 + x2"`` in place of ``y=`` / ``x=``. A formula that
+        removes the intercept (``"y ~ 0 + x1 + x2"`` or ``"y ~ x1 - 1"``)
+        fits the mean without a constant, as ``noconstant=True``.
+    noconstant : bool, default False
+        Leave the constant out of the mean equation (Stata's
+        ``noconstant``). The variance equation keeps its constant. The
+        Wald test in ``model_info['wald']`` then covers every mean
+        coefficient.
 
     Returns
     -------
@@ -268,15 +294,21 @@ def hetregress(
             "only (as Stata's twostep).",
             recovery_hint="Use method='ml' for robust or cluster standard errors.",
         )
-    df, yname, x_names, z_names = _prepare(fn, data, y, x, het, formula, cluster)
+    df, yname, x_names, z_names, constant = _prepare(
+        fn, data, y, x, het, formula, cluster, noconstant
+    )
     n = len(df)
     Y = df[yname].to_numpy(dtype=float)
-    X = np.column_stack([df[x_names].to_numpy(dtype=float), np.ones(n)])
+    X = df[x_names].to_numpy(dtype=float)
+    if constant:
+        X = np.column_stack([X, np.ones(n)])
     Z = np.column_stack([df[z_names].to_numpy(dtype=float), np.ones(n)])
     kx, kz = X.shape[1], Z.shape[1]
+    # the mean slopes the Wald test covers: all of them without a constant
+    n_slopes = kx - 1 if constant else kx
     names = (
         x_names
-        + [INTERCEPT]
+        + ([INTERCEPT] if constant else [])
         + [f"lnsigma2:{c}" for c in z_names]
         + [f"lnsigma2:{INTERCEPT}"]
     )
@@ -310,7 +342,7 @@ def hetregress(
         V[kx:, kx:] = _LN_CHI2_VAR * np.linalg.inv(Z.T @ Z)
         theta = np.r_[b2, g2]
         het_stat, het_df = _wald(theta, V, range(kx, kx + kz - 1))
-        wald, wald_df = _wald(theta, V, range(kx - 1))
+        wald, wald_df = _wald(theta, V, range(n_slopes))
         info: Dict[str, Any] = {
             "model_type": "Heteroskedastic linear regression",
             "method": "twostep",
@@ -326,9 +358,10 @@ def hetregress(
                 "p_value": float(stats.chi2.sf(wald, wald_df)),
             },
             "vce": "conventional",
+            "noconstant": not constant,
         }
         res = _result(names, theta, V, info, n, yname, None, alpha)
-        _bind_hetregress(res, x_names, z_names)
+        _bind_hetregress(res, x_names, z_names, constant)
         return res
 
     from ._optim_helpers import ml_fit, warn_not_converged
@@ -357,7 +390,7 @@ def hetregress(
     # homoskedastic ML (OLS with sigma^2 = RSS / n) for the LR test
     rss = float(e @ e)
     ll0 = -0.5 * n * (np.log(2.0 * np.pi) + np.log(rss / n) + 1.0)
-    wald, wald_df = _wald(theta, V, range(kx - 1))
+    wald, wald_df = _wald(theta, V, range(n_slopes))
     if kind == "nonrobust":
         lr = 2.0 * (ll - ll0)
         het_test = {
@@ -388,21 +421,25 @@ def hetregress(
             "p_value": float(stats.chi2.sf(wald, wald_df)),
         },
         "vce": kind if cluster is None else f"cluster({cluster})",
+        "noconstant": not constant,
     }
     res = _result(names, theta, V, info, n, yname, ll, alpha)
-    _bind_hetregress(res, x_names, z_names)
+    _bind_hetregress(res, x_names, z_names, constant)
     return res
 
 
 def _bind_hetregress(
-    res: EconometricResults, x_names: List[str], z_names: List[str]
+    res: EconometricResults,
+    x_names: List[str],
+    z_names: List[str],
+    constant: bool = True,
 ) -> None:
     from ._ldv_predict import bind_predict
 
     bind_predict(
         res,
         {
-            "xb": x_names + [INTERCEPT],
+            "xb": x_names + ([INTERCEPT] if constant else []),
             "lnsigma2": [f"lnsigma2:{c}={c}" for c in z_names]
             + [f"lnsigma2:{INTERCEPT}={INTERCEPT}"],
         },
@@ -432,6 +469,7 @@ def hetprobit(
     alpha: float = 0.05,
     *,
     formula: Optional[str] = None,
+    noconstant: bool = False,
 ) -> EconometricResults:
     """Heteroskedastic probit (Stata ``hetprobit``).
 
@@ -452,7 +490,11 @@ def hetprobit(
     cluster : str, optional
     alpha : float, default 0.05
     formula : str, optional
-        ``"y ~ x1 + x2"`` in place of ``y=`` / ``x=``.
+        ``"y ~ x1 + x2"`` in place of ``y=`` / ``x=``. A formula that
+        removes the intercept (``"y ~ 0 + x"`` / ``"y ~ x - 1"``) fits the
+        index without a constant, as ``noconstant=True``.
+    noconstant : bool, default False
+        Leave the constant out of the index (Stata's ``noconstant``).
 
     Returns
     -------
@@ -479,7 +521,9 @@ def hetprobit(
     """
     fn = "hetprobit"
     kind, cluster = _se_kind(fn, vce, cluster)
-    df, yname, x_names, z_names = _prepare(fn, data, y, x, het, formula, cluster)
+    df, yname, x_names, z_names, constant = _prepare(
+        fn, data, y, x, het, formula, cluster, noconstant
+    )
     n = len(df)
     Y = (df[yname].to_numpy(dtype=float) != 0).astype(float)
     if Y.min() == Y.max():
@@ -487,10 +531,15 @@ def hetprobit(
             "hetprobit: the outcome does not vary.",
             recovery_hint="The outcome needs both zeros and ones.",
         )
-    X = np.column_stack([df[x_names].to_numpy(dtype=float), np.ones(n)])
+    X = df[x_names].to_numpy(dtype=float)
+    if constant:
+        X = np.column_stack([X, np.ones(n)])
     Z = df[z_names].to_numpy(dtype=float)
     kx, kz = X.shape[1], Z.shape[1]
-    names = x_names + [INTERCEPT] + [f"lnsigma:{c}" for c in z_names]
+    n_slopes = kx - 1 if constant else kx
+    names = (
+        x_names + ([INTERCEPT] if constant else []) + [f"lnsigma:{c}" for c in z_names]
+    )
     q = 2.0 * Y - 1.0
 
     def probit_ll(b: np.ndarray) -> np.ndarray:
@@ -511,7 +560,7 @@ def hetprobit(
     ll = float(np.sum(obs_loglik(t_hat)))
     cl = df[cluster].to_numpy() if cluster else None
     V = _vcov(H, scores, kind, cl)
-    wald, wald_df = _wald(t_hat, V, range(kx - 1))
+    wald, wald_df = _wald(t_hat, V, range(n_slopes))
     if kind == "nonrobust":
         lr = 2.0 * (ll - ll0)
         het_test = {
@@ -548,6 +597,7 @@ def hetprobit(
             "p_value": float(stats.chi2.sf(wald, wald_df)),
         },
         "vce": kind if cluster is None else f"cluster({cluster})",
+        "noconstant": not constant,
     }
     res = _result(names, t_hat, V, info, n, yname, ll, alpha)
     from ._ldv_predict import bind_predict
@@ -555,7 +605,7 @@ def hetprobit(
     bind_predict(
         res,
         {
-            "xb": x_names + [INTERCEPT],
+            "xb": x_names + ([INTERCEPT] if constant else []),
             "lnsigma": [f"lnsigma:{c}={c}" for c in z_names],
         },
         {

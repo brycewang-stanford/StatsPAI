@@ -388,7 +388,12 @@ def _swamy_arora(
     # constant within panel is swept out of the within regression and
     # costs it nothing (Stata's xtreg, re and R's plm do the same).
     Zb = np.column_stack([np.ones(n), Xb])
-    rank_w, rank_b = _scaled_rank(Xw, X), _scaled_rank(Zb, Zb)
+    # Both ranks measure each column against the raw regressor: a column
+    # whose panel means are rounding noise (a deviation from the panel
+    # mean, x - xbar_i) is absent from the between regression and must not
+    # count in its degrees of freedom, as in Stata's xtreg, re.
+    rank_w = _scaled_rank(Xw, X)
+    rank_b = _scaled_rank(Zb, np.column_stack([np.ones(N), X]))
     if N - n - rank_w <= 0 or n - rank_b <= 0:
         raise DataInsufficient(
             "Too few panels or periods for the variance components.",

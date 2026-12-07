@@ -34,6 +34,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._aliases import accepts_aliases
+from .._default_change import external_stacklevel
 from ..core._call_record import records_call
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -51,6 +52,76 @@ LinkFunc = Callable[[np.ndarray], np.ndarray]
 
 def _as_float_array(value: Any) -> np.ndarray:
     return np.asarray(value, dtype=float)
+
+
+def _fit_statistics(
+    ll: float, ll_0: float, pseudo_r2: float, df_lr: int, aic: float, bic: float
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """``model_info`` entries and ``diagnostics`` rows shared with sp.logit.
+
+    The same keys as the binary models (``ll`` / ``ll_null`` /
+    ``lr_chi2`` and ``'Pseudo R-squared'`` / ``'Log-Lik. (null)'``), so
+    code reading a logit fit reads an ordered, multinomial or conditional
+    logit fit the same way. The LR statistic is Stata's header
+    ``LR chi2(df) = 2 (ll - ll_0)``; with no slope (``df_lr == 0``) its
+    p-value is undefined, as Stata's ``Prob > chi2 = .``.
+    """
+    lr = float(2.0 * (ll - ll_0))
+    p_lr = float(stats.chi2.sf(lr, df_lr)) if df_lr > 0 else float("nan")
+    info = {
+        "ll": float(ll),
+        "ll_null": float(ll_0),
+        "lr_chi2": lr,
+        "lr_df": int(df_lr),
+        "lr_pvalue": p_lr,
+    }
+    diagnostics = _DiagnosticsWithOldKeys(
+        {
+            "Pseudo R-squared": float(pseudo_r2),
+            "Log-Likelihood": float(ll),
+            "Log-Lik. (null)": float(ll_0),
+            "LR chi2": lr,
+            "Prob > chi2": p_lr,
+            "AIC": float(aic),
+            "BIC": float(bic),
+        }
+    )
+    return info, diagnostics
+
+
+_OLD_DIAGNOSTIC_KEYS = {
+    "McFadden_pseudo_R2": "Pseudo R-squared",
+    "Log-Likelihood_0": "Log-Lik. (null)",
+}
+
+
+class _DiagnosticsWithOldKeys(dict):
+    """Diagnostics that still answer the pre-1.48 key names, with a warning.
+
+    ologit / oprobit / mlogit / clogit used ``'McFadden_pseudo_R2'`` and
+    ``'Log-Likelihood_0'`` through 1.47; they now use sp.logit's names.
+    The old names are read-only aliases (not iterated, so tables do not
+    print a row twice) until they are removed in a later minor release.
+    """
+
+    def _old(self, key: Any) -> Any:
+        new = _OLD_DIAGNOSTIC_KEYS[key]
+        warnings.warn(
+            f"diagnostics[{key!r}] is deprecated; use diagnostics[{new!r}]",
+            DeprecationWarning,
+            stacklevel=3,
+        )
+        return dict.__getitem__(self, new)
+
+    def __missing__(self, key: Any) -> Any:
+        if key in _OLD_DIAGNOSTIC_KEYS:
+            return self._old(key)
+        raise KeyError(key)
+
+    def get(self, key: Any, default: Any = None) -> Any:
+        if not dict.__contains__(self, key) and key in _OLD_DIAGNOSTIC_KEYS:
+            return self._old(key)
+        return dict.get(self, key, default)
 
 
 _FACTOR_LHS = re.compile(
@@ -125,9 +196,13 @@ def _build_matrices(
             [np.ones(len(df))] + [df[v].values.astype(float) for v in x_names]
         )
         var_names = ["_cons"] + x_names
-    else:
+    elif x_names:
         X = np.column_stack([df[v].values.astype(float) for v in x_names])
         var_names = list(x_names)
+    else:
+        # ordered model with no regressors: the cutpoints are the model
+        X = np.empty((len(df), 0))
+        var_names = []
     return Y, X, df, var_names
 
 
@@ -236,8 +311,8 @@ def _formula_design_raw(
         if y_name in df.columns
         else np.asarray(y_df.iloc[:, 0].to_numpy())
     )
-    if not add_constant and X.shape[1] == 0:
-        raise MethodIncompatibility("The formula has no regressors.")
+    # ``y ~ 1`` in an ordered model fits the cutpoints only (Stata
+    # ``oprobit y``); X then has no columns.
     return Y, X, df, names, y_name
 
 
@@ -530,6 +605,24 @@ def _resolve_mlogit_base(
             f"base must be in [0, {J - 1}], got {base}: base= is the position "
             f"of the base category among {shown}, not its value. To name it "
             f"by value use base_value={base}."
+        )
+    at = categories[int(base)]
+    at = at.item() if hasattr(at, "item") else at
+    named = [
+        c.item() if hasattr(c, "item") else c
+        for c in categories
+        if _is_real_number(c) and not isinstance(c, (bool, np.bool_))
+    ]
+    if int(base) != 0 and int(base) in named and at != int(base):
+        # base=1 on an outcome coded 1..J is the category 2, while
+        # Stata's baseoutcome(1) is the category 1; a silent mismatch
+        # moves every coefficient. The default base=0 stays quiet.
+        warnings.warn(
+            f"mlogit: base={int(base)} is a position, so the base category "
+            f"is {at!r} (the outcome also has a category {int(base)}). For "
+            f"Stata's baseoutcome({int(base)}) use base_value={int(base)}.",
+            UserWarning,
+            stacklevel=external_stacklevel(),
         )
     return int(base)
 
@@ -882,14 +975,11 @@ def mlogit(
         "sample_index": df.index,
     }
 
-    diagnostics = {
-        "McFadden_pseudo_R2": float(pseudo_r2),
-        "Log-Likelihood": float(ll),
-        "Log-Likelihood_0": float(ll_0),
-        "AIC": float(aic),
-        "BIC": float(bic),
-        "n_obs": n,
-    }
+    fit_info, diagnostics = _fit_statistics(
+        ll, ll_0, pseudo_r2, (J - 1) * (k - 1), aic, bic
+    )
+    model_info.update(fit_info)
+    diagnostics["n_obs"] = n
 
     model_info["alpha"] = alpha
     result = EconometricResults(
@@ -1159,14 +1249,9 @@ def _ordered_model(
         "sample_index": df.index,
     }
 
-    diagnostics = {
-        "McFadden_pseudo_R2": float(pseudo_r2),
-        "Log-Likelihood": float(ll),
-        "Log-Likelihood_0": float(ll_0),
-        "AIC": float(aic),
-        "BIC": float(bic),
-        "n_obs": n,
-    }
+    fit_info, diagnostics = _fit_statistics(ll, ll_0, pseudo_r2, k, aic, bic)
+    model_info.update(fit_info)
+    diagnostics["n_obs"] = n
 
     model_info["alpha"] = alpha
     result = EconometricResults(
@@ -1730,13 +1815,12 @@ def clogit(
     cov = _compute_vcov(S_obs, H_inv, robust, cluster_group)
 
     # --- Predicted choice probabilities ---
-    # Stata's predict pc1: exp(x'b) over its group's sum, on every row used
-    pred_probs = np.zeros(n)
-    if has_single:
-        pred_probs[rows] = _probabilities(beta_hat)[2]
-    for block_rows in multi_groups:
-        e_g = np.exp(X[block_rows] @ beta_hat - np.max(X[block_rows] @ beta_hat))
-        pred_probs[block_rows] = e_g / e_g.sum()
+    # Stata's predict pc1: exp(x'b) over its group's sum, on every row,
+    # the rows of the all-positive / all-negative groups included (they
+    # were 0 through 1.47; Stata predicts them as any other row)
+    from ._clogit_predict import bound_clogit_predict, group_softmax
+
+    pred_probs = group_softmax(X @ beta_hat, G_vals)
 
     # --- Build results ---
     params_series = pd.Series(beta_hat, index=var_names)
@@ -1779,15 +1863,9 @@ def clogit(
         "inference": "z",
     }
 
-    diagnostics = {
-        "McFadden_pseudo_R2": float(pseudo_r2),
-        "Log-Likelihood": float(ll),
-        "Log-Likelihood_0": float(ll_0),
-        "AIC": float(aic),
-        "BIC": float(bic),
-        "n_obs": n_used,
-        "n_groups": n_groups_valid,
-    }
+    fit_info, diagnostics = _fit_statistics(ll, ll_0, pseudo_r2, k, aic, bic)
+    model_info.update(fit_info)
+    diagnostics.update(n_obs=n_used, n_groups=n_groups_valid)
 
     model_info["alpha"] = alpha
     result = EconometricResults(
@@ -1799,6 +1877,22 @@ def clogit(
     )
 
     setattr(result, "predicted_probs", pd.Series(pred_probs, index=df.index))
+    # predict(): pc1 by default and xb on request, in sample or on new data
+    # (the generic predict returned xb for what='mean')
+    result.data_info["fitted_values"] = pred_probs
+    setattr(
+        result,
+        "predict",
+        functools.partial(
+            bound_clogit_predict,
+            np.asarray(beta_hat, dtype=float),
+            tuple(str(v) for v in var_names),
+            group_name,
+            None if choice_state is None else dict(choice_state),
+            np.asarray(X, dtype=float),
+            np.asarray(G_vals),
+        ),
+    )
     if choice_state is not None:
         model_info["base_alternative"] = choice_state["base"]
         model_info["alternatives"] = list(choice_state["levels"])

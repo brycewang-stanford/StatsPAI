@@ -64,6 +64,27 @@ def _covariate_columns(frame: pd.DataFrame, covariates: Sequence[str]) -> pd.Dat
     return pd.concat(parts, axis=1)
 
 
+def _weight_column(
+    frame: pd.DataFrame, weights: str, context: str
+) -> Tuple[pd.DataFrame, np.ndarray]:
+    """``frame`` without zero-weight rows, and the weights as floats."""
+    if not pd.api.types.is_numeric_dtype(frame[weights]):
+        raise MethodIncompatibility(
+            f"{context}: the weights column {weights!r} is not numeric.",
+            recovery_hint="Pass a numeric weights column.",
+        )
+    w = frame[weights].to_numpy(dtype=float)
+    if np.any(w < 0) or not np.all(np.isfinite(w)):
+        raise MethodIncompatibility(
+            f"{context}: weights must be non-negative and finite.",
+            recovery_hint="Check the weights column.",
+        )
+    keep = w > 0
+    if not keep.all():
+        frame, w = frame.loc[keep], w[keep]
+    return frame, w
+
+
 def _independent(design: np.ndarray) -> np.ndarray:
     """Mask of columns that are not linear combinations of earlier ones."""
     keep = np.zeros(design.shape[1], dtype=bool)
@@ -92,6 +113,7 @@ def lm_lin(
     superpopulation: bool = False,
     alpha: float = 0.05,
     blocks: Optional[str] = None,
+    weights: Optional[str] = None,
 ) -> CausalResult:
     """Average treatment effect by regression with treatment-covariate
     interactions (Lin 2013).
@@ -140,6 +162,16 @@ def lm_lin(
         counterpart of ``sp.difference_in_means(blocks=)`` for a few large
         blocks: every block needs more units in each arm than there are
         covariates. Not available with ``cluster`` or ``superpopulation``.
+        With ``weights`` the block weights are the blocks' shares of the
+        total weight.
+    weights : str, optional
+        Column of non-negative weights (inverse probabilities of
+        assignment, say). The regression is weighted least squares and the
+        covariates are centred at their weighted means, as R
+        ``estimatr::lm_lin(weights=)`` does; the standard errors are those
+        of the weighted regression (Stata ``regress ... [aw=w],
+        vce(hc2)``). Rows with a zero weight are dropped. Not available
+        with ``superpopulation=True``.
 
     Returns
     -------
@@ -184,11 +216,41 @@ def lm_lin(
             f"got {clash + repeated}.",
             recovery_hint="Remove them from covariates.",
         )
+    if weights is not None:
+        if not isinstance(weights, str):
+            raise MethodIncompatibility(
+                f"{context}: weights= takes a column name.",
+                recovery_hint="Add the weights to data and pass the column name.",
+            )
+        if superpopulation:
+            raise MethodIncompatibility(
+                f"{context}: superpopulation=True is not available with " "weights=.",
+                recovery_hint="Drop one of them.",
+            )
+        if weights in (y, treat) or weights in covariates:
+            raise MethodIncompatibility(
+                f"{context}: the weights column {weights!r} is also the "
+                "outcome, the treatment or a covariate.",
+                recovery_hint="Pass a separate weights column.",
+            )
     if blocks is not None:
         return _lm_lin_blocked(
-            data, y, treat, covariates, blocks, cluster, vce, superpopulation, alpha
+            data,
+            y,
+            treat,
+            covariates,
+            blocks,
+            cluster,
+            vce,
+            superpopulation,
+            alpha,
+            weights,
         )
-    columns = [y, treat, *covariates] + ([cluster] if cluster else [])
+    columns = (
+        [y, treat, *covariates]
+        + ([cluster] if cluster else [])
+        + ([weights] if weights else [])
+    )
     missing = [c for c in columns if c not in data.columns]
     if missing:
         from ..exceptions import ColumnNotFound
@@ -197,7 +259,10 @@ def lm_lin(
             f"{context}: columns not in data: {missing}",
             diagnostics={"missing_columns": missing},
         )
-    frame = data[columns].dropna()
+    frame = data[list(dict.fromkeys(columns))].dropna()
+    w: Optional[np.ndarray] = None
+    if weights is not None:
+        frame, w = _weight_column(frame, weights, context)
     levels = np.sort(frame[treat].unique())
     if len(levels) != 2:
         raise MethodIncompatibility(
@@ -222,7 +287,8 @@ def lm_lin(
     n = len(frame)
     d = (frame[treat].to_numpy() == levels[1]).astype(float)
     X = _covariate_columns(frame, covariates)
-    Xc = X - X.mean()
+    # weighted means with weights (estimatr::lm_lin)
+    Xc = X - (X.mean() if w is None else (X.mul(w, axis=0).sum() / w.sum()))
     inter = Xc.mul(d, axis=0)
     inter.columns = [f"{treat}:{c}" for c in Xc.columns]
     names = ["Intercept", treat, *Xc.columns, *inter.columns]
@@ -255,26 +321,32 @@ def lm_lin(
     safe = [f"v{j}" for j in range(1, k)]
     work = pd.DataFrame(design[:, 1:], columns=safe)
     work["_y"] = frame[y].to_numpy(dtype=float)
+    wkw: Dict[str, Any] = {}
+    if w is not None:
+        work["_w"] = w
+        wkw = {"weights": "_w"}
     formula = "_y ~ " + " + ".join(safe)
     if cluster is None:
         robust = "nonrobust" if vce_key == "classical" else vce_key
-        fit = regress(formula, data=work, robust=robust)
+        fit = regress(formula, data=work, robust=robust, **wkw)
         df = float(n - k)
     else:
         cl = frame[cluster].to_numpy()
         work["_cl"] = pd.factorize(cl)[0]
         n_clusters = int(work["_cl"].max()) + 1
         if vce_key == "cr2":
-            fit = regress(formula, data=work, cluster="_cl", vce="cr2")
+            fit = regress(formula, data=work, cluster="_cl", vce="cr2", **wkw)
             from .jackknife import _satterthwaite_dof
 
             codes = work["_cl"].to_numpy()
-            xtx_inv = np.linalg.inv(design.T @ design)
+            # the degrees of freedom of the weighted design: rows times sqrt(w)
+            wdesign = design if w is None else design * np.sqrt(w)[:, None]
+            xtx_inv = np.linalg.inv(wdesign.T @ wdesign)
             df = float(
-                _satterthwaite_dof(design, codes, np.unique(codes), xtx_inv, k)[1]
+                _satterthwaite_dof(wdesign, codes, np.unique(codes), xtx_inv, k)[1]
             )
         else:
-            fit = regress(formula, data=work, cluster="_cl")
+            fit = regress(formula, data=work, cluster="_cl", **wkw)
             df = float(n_clusters - 1)
     coef = np.asarray(fit.params, dtype=float)
     ses = np.asarray(fit.std_errors, dtype=float)
@@ -289,6 +361,7 @@ def lm_lin(
         "dropped_collinear": dropped,
         "superpopulation": bool(superpopulation),
         "se_regression": float(ses[1]),
+        "weights": weights,
     }
     if cluster is not None:
         model_info["cluster"] = cluster
@@ -337,6 +410,7 @@ def _lm_lin_blocked(
     vce: Optional[str],
     superpopulation: bool,
     alpha: float,
+    weights: Optional[str] = None,
 ) -> CausalResult:
     """Lin's estimator block by block, combined with block-share weights."""
     context = "lm_lin"
@@ -346,7 +420,7 @@ def _lm_lin_blocked(
             "superpopulation=True.",
             recovery_hint="Drop one of them, or analyse the blocks separately.",
         )
-    columns = [y, treat, blocks, *covariates]
+    columns = [y, treat, blocks, *covariates] + ([weights] if weights else [])
     missing = [c for c in columns if c not in data.columns]
     if missing:
         from ..exceptions import ColumnNotFound
@@ -356,6 +430,10 @@ def _lm_lin_blocked(
             diagnostics={"missing_columns": missing},
         )
     frame = data[list(dict.fromkeys(columns))].dropna()
+    total_weight = None
+    if weights is not None:
+        frame, w_all = _weight_column(frame, weights, context)
+        total_weight = float(w_all.sum())
     levels = np.sort(frame[treat].unique())
     if len(levels) != 2:
         raise MethodIncompatibility(
@@ -372,7 +450,9 @@ def _lm_lin_blocked(
                 recovery_hint="Merge it with another block or drop it.",
             )
         try:
-            fit = lm_lin(sub, y, treat, covariates, vce=vce, alpha=alpha)
+            fit = lm_lin(
+                sub, y, treat, covariates, vce=vce, alpha=alpha, weights=weights
+            )
         except DataInsufficient as exc:
             raise DataInsufficient(
                 f"{context}: block {label!r}: {exc}",
@@ -384,7 +464,11 @@ def _lm_lin_blocked(
                 "block": label,
                 "estimate": fit.estimate,
                 "se": fit.model_info["se_regression"],
-                "weight": len(sub) / n,
+                "weight": (
+                    len(sub) / n
+                    if total_weight is None
+                    else float(sub[weights].sum()) / total_weight
+                ),
                 "n": len(sub),
                 "df": fit.model_info["df"],
             }
@@ -411,6 +495,7 @@ def _lm_lin_blocked(
         model_info={
             "vce": "hc2" if vce is None else str(vce).lower(),
             "blocks": blocks,
+            "weights": weights,
             "n_blocks": int(len(detail)),
             "treatment_levels": [levels[0], levels[1]],
             "n_treated": int(d.sum()),

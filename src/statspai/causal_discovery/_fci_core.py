@@ -21,7 +21,7 @@ References
 from __future__ import annotations
 
 from itertools import combinations
-from typing import Callable, Dict, Iterator, List, Optional, Set, Tuple
+from typing import Callable, Dict, Iterator, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
@@ -82,6 +82,7 @@ def possible_dsep_removal(
     alpha: float,
     pvalue: Callable[[int, int, List[int]], float],
     max_cond_size: Optional[int] = None,
+    required: Set[Tuple[int, int]] = frozenset(),  # type: ignore[assignment]
 ) -> int:
     """Remove edges separated by a subset of Possible-D-SEP.
 
@@ -89,7 +90,8 @@ def possible_dsep_removal(
     oriented. For an edge ``x - y`` only conditioning sets that reach outside
     the neighbours of ``x`` are tried: those inside were tried by the
     skeleton search. ``adj`` and ``sep_sets`` are updated in place; returns
-    the number of edges removed.
+    the number of edges removed. An edge in ``required`` (ordered pairs,
+    both directions) is never removed.
     """
     d = adj.shape[0]
     P = circle_graph(adj)
@@ -99,7 +101,7 @@ def possible_dsep_removal(
     removed = 0
     for x in range(d):
         for y in [int(v) for v in np.flatnonzero(adj[x])]:
-            if adj[x, y] == 0:
+            if adj[x, y] == 0 or (x, y) in required:
                 continue
             candidates = [v for v in pds[x] if v != y]
             nbrs = {int(v) for v in np.flatnonzero(adj[x])} - {y}
@@ -185,8 +187,18 @@ def _discriminating_path_start(P: np.ndarray, a: int, b: int, c: int) -> Optiona
 
 
 # ----------------------------------------------------------------------- rules
-def apply_rules(P: np.ndarray, sep_sets: SepSets, max_sweeps: int = 1000) -> None:
-    """Zhang's orientation rules R1-R10, to a fixed point."""
+def apply_rules(
+    P: np.ndarray,
+    sep_sets: SepSets,
+    max_sweeps: int = 1000,
+    pinned: Set[Tuple[int, int]] = frozenset(),  # type: ignore[assignment]
+) -> None:
+    """Zhang's orientation rules R1-R10, to a fixed point.
+
+    Every rule but R4 only replaces circles. ``pinned`` lists mark
+    positions ``(i, j)`` (the mark at the ``j`` end of ``i - j``) fixed by
+    background knowledge, which R4 does not overwrite either.
+    """
     d = P.shape[0]
 
     def adjacent(i: int, j: int) -> bool:
@@ -248,7 +260,8 @@ def apply_rules(P: np.ndarray, sep_sets: SepSets, max_sweeps: int = 1000) -> Non
                         P[b, c] = ARROW
                         P[c, b] = TAIL
                     else:
-                        P[a, b] = ARROW
+                        if (a, b) not in pinned:
+                            P[a, b] = ARROW
                         P[b, c] = ARROW
                         P[c, b] = ARROW
                     break
@@ -375,9 +388,29 @@ def _first_steps(P: np.ndarray, a: int, target: int) -> Set[int]:
     return out
 
 
-def orient_pag(adj: np.ndarray, sep_sets: SepSets) -> np.ndarray:
-    """Circle graph on the skeleton, colliders, then the ten rules."""
+def orient_pag(
+    adj: np.ndarray,
+    sep_sets: SepSets,
+    required: Sequence[Tuple[int, int]] = (),
+    conflicts: Optional[List[Tuple[int, int]]] = None,
+) -> np.ndarray:
+    """Circle graph on the skeleton, colliders, then the ten rules.
+
+    ``required`` lists ordered pairs ``(a, b)`` known to be ``a -> b``: a
+    tail at ``a`` and an arrowhead at ``b`` are written after the colliders
+    and before the rules, which only ever replace circles and so leave
+    them alone. A required edge on which a collider had put an arrowhead
+    at ``a`` is appended to ``conflicts``.
+    """
     P = circle_graph(adj)
     orient_colliders(P, sep_sets)
-    apply_rules(P, sep_sets)
+    for a, b in required:
+        if P[a, b] == NONE:
+            continue
+        if P[b, a] == ARROW and conflicts is not None:
+            conflicts.append((a, b))
+        P[b, a] = TAIL
+        P[a, b] = ARROW
+    pinned = {(b, a) for a, b in required} | {(a, b) for a, b in required}
+    apply_rules(P, sep_sets, pinned=pinned)
     return P

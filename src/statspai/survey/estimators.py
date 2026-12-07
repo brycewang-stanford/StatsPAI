@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -43,6 +43,9 @@ class SurveyResult(ResultProtocolMixin):
     alpha: float = 0.05
     #: design-based covariance matrix of ``estimate`` (rows in its order)
     var_cov: Optional[np.ndarray] = None
+    #: number of rows that enter the estimate (the domain rows under
+    #: ``subpop``; ``None`` for results of replicate designs)
+    nobs: Optional[int] = None
 
     @property
     def params(self) -> pd.Series:
@@ -136,11 +139,51 @@ def _refuse_missing(
         raise MethodIncompatibility(
             f"{function}: {int(bad.any(axis=1).sum())} row(s) have a missing "
             f"value in {cols}; the estimate would be NaN.",
-            recovery_hint="Treat them as outside the domain with "
-            "subpop=data[col].notna() (keeps their strata and PSUs in the "
-            "variance, as R svymean(na.rm=TRUE)), or impute them.",
+            recovery_hint="Pass missing='drop' to use the complete cases (the "
+            "default of Stata svy:, which leaves the rows out of the estimation "
+            "sample and counts strata and PSUs on the rest), or treat them as "
+            "outside the domain with subpop=data[col].notna() (keeps their "
+            "strata and PSUs in the variance, as R svymean(na.rm=TRUE)).",
             diagnostics={"columns": cols},
         )
+
+
+def _complete_case_design(
+    design: "SurveyDesign",
+    vals: np.ndarray,
+    subpop: Any,
+    missing: str,
+    function: str,
+) -> Tuple["SurveyDesign", Any]:
+    """``missing='drop'``: the design restricted to rows with every variable."""
+    if missing not in ("error", "drop"):
+        raise MethodIncompatibility(
+            f"{function}: missing must be 'error' or 'drop', got {missing!r}.",
+            recovery_hint="Pass missing='drop' for Stata's complete cases.",
+        )
+    ok = np.isfinite(vals).all(axis=1)
+    if missing == "error" or ok.all():
+        return design, subpop
+    if getattr(design, "_calibration", None) is not None:
+        raise MethodIncompatibility(
+            f"{function}: missing='drop' is not available on a calibrated "
+            "design: the calibration was to the totals of all its rows.",
+            recovery_hint="Drop the incomplete rows before building and "
+            "calibrating the design.",
+        )
+    if not ok.any():
+        raise MethodIncompatibility(
+            f"{function}: no row has every variable observed.",
+            recovery_hint="Check the variables.",
+        )
+    from .design import SurveyDesign
+
+    base = design.data.drop(columns=["__weight__"], errors="ignore")
+    kw: Dict[str, Any] = dict(design._init_kwargs)
+    sub = SurveyDesign(base.loc[ok], weights=design.weights[ok], **kw)
+    if subpop is not None and not isinstance(subpop, str):
+        subpop = np.asarray(subpop)[ok]
+    return sub, subpop
 
 
 def _design_vcov(scores: np.ndarray, design: "SurveyDesign") -> np.ndarray:
@@ -368,6 +411,7 @@ def svymean(
     deff: str = "wor",
     subpop: Any = None,
     subpop_df: str = "stata",
+    missing: str = "error",
 ) -> SurveyResult:
     """
     Survey-weighted mean with design-corrected standard errors.
@@ -407,9 +451,18 @@ def svymean(
         Stata then counts every PSU of the remaining strata, R
         ``degf(subset(...))`` only PSUs with a domain member.
 
+    missing : {"error", "drop"}, default "error"
+        Rows with a missing value in ``variables``. ``"error"`` refuses
+        them. ``"drop"`` uses the complete cases, the default of Stata
+        ``svy:``: the design is rebuilt on those rows, so strata and PSUs
+        are counted on them (``subpop=data[col].notna()`` instead keeps the
+        incomplete rows' strata and PSUs in the variance, as R
+        ``svymean(na.rm=TRUE)``). Linearisation designs only.
+
     Returns
     -------
     SurveyResult
+        ``nobs`` is the number of rows that enter the estimate.
 
     Examples
     --------
@@ -432,7 +485,15 @@ def svymean(
     if getattr(design, "is_replicate_design", False):
         from ._replicate_stats import rep_mean_total
 
+        if missing != "error":
+            raise MethodIncompatibility(
+                "missing='drop' is available on linearisation designs only.",
+                recovery_hint="Drop the incomplete rows before building the "
+                "replicate design.",
+            )
         return rep_mean_total(variables, design, alpha, subpop, total=False)
+    var_names, vals = _resolve_vars(variables, design.data, "sp.svymean")
+    design, subpop = _complete_case_design(design, vals, subpop, missing, "sp.svymean")
     var_names, vals = _resolve_vars(variables, design.data, "sp.svymean")
     dom = _domain_mask(design, subpop)
     _refuse_missing(vals, var_names, dom, "sp.svymean")
@@ -468,6 +529,7 @@ def svymean(
         dof=dof,
         alpha=alpha,
         var_cov=V_full,
+        nobs=int(design.n if dom is None else np.sum(dom)),
     )
 
 
@@ -478,6 +540,7 @@ def svytotal(
     deff: str = "wor",
     subpop: Any = None,
     subpop_df: str = "stata",
+    missing: str = "error",
 ) -> SurveyResult:
     """
     Survey-weighted total with design-corrected standard errors.
@@ -514,9 +577,18 @@ def svytotal(
         Stata then counts every PSU of the remaining strata, R
         ``degf(subset(...))`` only PSUs with a domain member.
 
+    missing : {"error", "drop"}, default "error"
+        Rows with a missing value in ``variables``. ``"error"`` refuses
+        them. ``"drop"`` uses the complete cases, the default of Stata
+        ``svy:``: the design is rebuilt on those rows, so strata and PSUs
+        are counted on them (``subpop=data[col].notna()`` instead keeps the
+        incomplete rows' strata and PSUs in the variance, as R
+        ``svymean(na.rm=TRUE)``). Linearisation designs only.
+
     Returns
     -------
     SurveyResult
+        ``nobs`` is the number of rows that enter the estimate.
 
     Examples
     --------
@@ -539,7 +611,15 @@ def svytotal(
     if getattr(design, "is_replicate_design", False):
         from ._replicate_stats import rep_mean_total
 
+        if missing != "error":
+            raise MethodIncompatibility(
+                "missing='drop' is available on linearisation designs only.",
+                recovery_hint="Drop the incomplete rows before building the "
+                "replicate design.",
+            )
         return rep_mean_total(variables, design, alpha, subpop, total=True)
+    var_names, vals = _resolve_vars(variables, design.data, "sp.svytotal")
+    design, subpop = _complete_case_design(design, vals, subpop, missing, "sp.svytotal")
     var_names, vals = _resolve_vars(variables, design.data, "sp.svytotal")
     dom = _domain_mask(design, subpop)
     _refuse_missing(vals, var_names, dom, "sp.svytotal")
@@ -572,6 +652,7 @@ def svytotal(
         dof=dof,
         alpha=alpha,
         var_cov=V_full,
+        nobs=int(design.n if dom is None else np.sum(dom)),
     )
 
 
@@ -761,6 +842,7 @@ def svyglm(
         dof=dof_v,
         alpha=alpha,
         var_cov=vcov,
+        nobs=int(len(pos)),
     )
 
 

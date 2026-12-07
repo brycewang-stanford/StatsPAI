@@ -358,6 +358,7 @@ def factor(
     maxiter: int = 1000,
     n_starts: int = 1,
     seed: Optional[int] = 0,
+    order: str = "r",
 ) -> FactorResult:
     """Exploratory factor analysis of the correlation matrix.
 
@@ -398,6 +399,16 @@ def factor(
         lower bound of 0.005 (a Heywood case); a single start then warns.
     seed : int, optional, default 0
         Seed of the random starting points (``n_starts > 1``).
+    order : {'r', 'stata'}, default 'r'
+        Order of the ``'ml'`` factors. ``'r'`` sorts them by the variance
+        they account for (the column sums of squared loadings), as R
+        ``factanal`` does. ``'stata'`` sorts them by the diagonal of
+        ``L' Psi^{-1} L`` (the eigenvalues of ``Psi^{-1/2} R Psi^{-1/2}``
+        minus one), as Stata's ``factor, ml`` does; the ``eigenvalue``
+        column then holds the sums of squared loadings in that order, which
+        need not decrease (Stata prints the same). The loadings are the
+        same columns either way. Other methods order by eigenvalue, where
+        the two rules agree.
 
     Returns
     -------
@@ -408,9 +419,10 @@ def factor(
     Notes
     -----
     Loadings are identified only up to an orthogonal rotation. What is
-    returned is the unrotated solution in which the factors are ordered by
-    the variance they account for and each column is signed to have a
-    positive sum; it reproduces Stata's ``factor``. No rotation is applied.
+    returned is the unrotated solution in which each column is signed to
+    have a positive sum. For ``'pf'``, ``'ipf'`` and ``'pcf'`` it reproduces
+    Stata's ``factor``. For ``'ml'`` the default order is R's; pass
+    ``order='stata'`` for Stata's column order. No rotation is applied.
 
     The likelihood-ratio statistics carry Bartlett's correction in the
     form Stata uses: the multiplier is ``n - (2p + 5) / 6`` for independence
@@ -434,6 +446,13 @@ def factor(
     True
     """
     method = str(method).lower()
+    order = str(order).strip().lower()
+    if order not in ("r", "stata"):
+        raise MethodIncompatibility(
+            f"sp.factor: order={order!r} is not 'r' or 'stata'.",
+            recovery_hint="order='r' sorts ML factors by explained variance "
+            "(factanal); order='stata' by diag(L' Psi^-1 L) (Stata).",
+        )
     if method not in _METHODS:
         raise MethodIncompatibility(
             f"sp.factor: method={method!r} is not one of {', '.join(_METHODS)}.",
@@ -497,8 +516,12 @@ def factor(
                 stacklevel=2,
             )
         values = (load**2).sum(axis=0)
-        order = np.argsort(values)[::-1]
-        load, values = load[:, order], values[order]
+        if order == "stata":
+            weight = (load**2 / psi[:, None]).sum(axis=0)
+            perm = np.argsort(-weight, kind="stable")
+        else:
+            perm = np.argsort(values)[::-1]
+        load, values = load[:, perm], values[perm]
         load = load * np.where(load.sum(axis=0) < 0, -1.0, 1.0)
         shown = values
         loglik = -n / 2.0 * discrepancy

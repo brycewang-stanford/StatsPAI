@@ -219,21 +219,20 @@ def test_msm_trim_per_period_reduces_extreme_weights():
 # ---------------------------------------------------------------------
 
 
-def test_front_door_continuous_D_error_points_to_g_computation():
+def test_front_door_continuous_D_is_the_linear_two_stage_product():
+    # a continuous D gets the linear front-door estimate
+    # b(M ~ D) * t(Y ~ M + D), the product of two OLS coefficients
     rng = np.random.default_rng(0)
     n = 200
-    df = pd.DataFrame(
-        {
-            "y": rng.normal(0, 1, n),
-            "d": rng.normal(0, 1, n),  # continuous — not supported
-            "m": rng.normal(0, 1, n),
-        }
-    )
-    with pytest.raises(ValueError) as exc_info:
-        sp.front_door(df, y="y", treat="d", mediator="m")
-    msg = str(exc_info.value)
-    assert "g_computation" in msg
-    assert "dose_response" in msg
+    d = rng.normal(0, 1, n)
+    m = 0.8 * d + rng.normal(0, 1, n)
+    y = 1.5 * m + rng.normal(0, 1, n)
+    df = pd.DataFrame({"y": y, "d": d, "m": m})
+    res = sp.front_door(df, y="y", treat="d", mediator="m", n_boot=20, seed=1)
+    one = np.ones(n)
+    b = np.linalg.lstsq(np.column_stack([one, d]), m, rcond=None)[0][1]
+    t = np.linalg.lstsq(np.column_stack([one, m, d]), y, rcond=None)[0][1]
+    assert res.estimate == pytest.approx(b * t, rel=1e-10)
 
 
 # ---------------------------------------------------------------------

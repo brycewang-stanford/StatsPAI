@@ -3,6 +3,10 @@ distribution fits for returns, and extreme value theory.
 
 * :func:`value_at_risk` -- historical, normal, fitted-distribution or
   GPD-tail VaR and expected shortfall in one entry point.
+* :func:`rolling_var` -- one-step-ahead VaR / ES forecasts from a moving
+  window (historical, normal) or the RiskMetrics EWMA.
+* :func:`var_backtest` -- violation ratio, Kupiec and Christoffersen LR
+  tests and the normalised ES backtest.
 * :func:`sample_quantile` -- R's nine sample-quantile definitions.
 * :func:`fit_distribution` -- ML fit of normal, t, standardised t, skewed
   t, GED and skewed GED distributions (MASS ``fitdistr``, fGarch).
@@ -10,6 +14,7 @@ distribution fits for returns, and extreme value theory.
   -- extreme value tools (evir / evd).
 """
 
+from .backtest import RollingVaRResult, VaRBacktestResult, rolling_var, var_backtest
 from .evt import (
     ExtremalIndexResult,
     GEVFitResult,
@@ -25,6 +30,8 @@ from .var import RiskMeasureResult, sample_quantile, value_at_risk
 
 __all__ = [
     "value_at_risk",
+    "rolling_var",
+    "var_backtest",
     "sample_quantile",
     "fit_distribution",
     "hill",
@@ -32,6 +39,8 @@ __all__ = [
     "gev_fit",
     "extremal_index",
     "RiskMeasureResult",
+    "RollingVaRResult",
+    "VaRBacktestResult",
     "DistributionFitResult",
     "HillResult",
     "GPDFitResult",

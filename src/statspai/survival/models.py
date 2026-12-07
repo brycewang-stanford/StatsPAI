@@ -689,6 +689,12 @@ def _same_number(label: str, key: Any) -> bool:
         return False
 
 
+# A Kaplan-Meier step "equals" 1 - p when it is this close (R
+# quantile.survfit's sqrt(.Machine$double.eps)); the cumulative product
+# 136/160 comes out as 0.8500000000000002.
+_KM_QUANTILE_TOL = float(np.sqrt(np.finfo(float).eps))
+
+
 class KMResult(ResultProtocolMixin):
     """
     Kaplan-Meier survival analysis result.
@@ -758,11 +764,14 @@ class KMResult(ResultProtocolMixin):
         The first time at which ``S(t) <= 0.5``, as Stata ``stci`` reports
         it. When ``S(t)`` equals 0.5 exactly on a step, R ``survfit``
         reports the midpoint between that time and the next event time
-        instead (deaths at 1, 2, 3, 4: Stata 2, R 2.5).
+        instead (deaths at 1, 2, 3, 4: Stata 2, R 2.5). A step within
+        ``sqrt(machine epsilon)`` of 0.5 counts as reaching it (R
+        ``quantile.survfit``'s tolerance), so a product-limit value such
+        as ``0.5000000000000001`` is not skipped.
         """
         result = {}
         for g, df in self._tables.items():
-            below = df.loc[df["survival"] <= 0.5]
+            below = df.loc[df["survival"] <= 0.5 + _KM_QUANTILE_TOL]
             result[g] = float(below["time"].iloc[0]) if len(below) > 0 else np.nan
         if len(result) == 1:
             return list(result.values())[0]
@@ -782,7 +791,10 @@ class KMResult(ResultProtocolMixin):
         ``print(survfit)`` report (``0.95LCL``, ``0.95UCL``); when ``S(t)``
         equals ``1 - p`` exactly on a step, R reports the midpoint of that
         step for the estimate where this method (as Stata ``stci``) reports
-        its left end.
+        its left end. A curve or band within ``sqrt(machine epsilon)`` of
+        ``1 - p`` counts as reaching it (R ``quantile.survfit``'s
+        tolerance): the product of the Kaplan-Meier factors can land a
+        rounding error above a level it equals exactly.
 
         Parameters
         ----------
@@ -821,7 +833,8 @@ class KMResult(ResultProtocolMixin):
             )
 
         def _first(df: pd.DataFrame, col: str, level: float) -> float:
-            hit = np.flatnonzero(df[col].to_numpy(dtype=float) <= level)
+            values = df[col].to_numpy(dtype=float)
+            hit = np.flatnonzero(values <= level + _KM_QUANTILE_TOL)
             return float(df["time"].iloc[hit[0]]) if len(hit) else float("nan")
 
         rows = []
@@ -1292,6 +1305,7 @@ def logrank_test(
     group: str,
     rho: float = 0.0,
     strata: Optional[str] = None,
+    test: str = "logrank",
 ) -> dict:
     """
     Log-rank test for equality of survival distributions across groups.
@@ -1313,15 +1327,28 @@ def logrank_test(
         variance are computed within each stratum and summed (the
         stratified log-rank test; R ``survdiff(... + strata(s))``, Stata
         ``sts test, strata(s)``).
+    test : {'logrank', 'wilcoxon', 'tware', 'peto'}, default 'logrank'
+        The weight given to each event time, as Stata ``sts test``:
+        ``'logrank'`` weight one; ``'wilcoxon'`` the number at risk
+        ``n_j`` (Wilcoxon-Breslow-Gehan, ``sts test, wilcoxon``);
+        ``'tware'`` ``sqrt(n_j)`` (Tarone-Ware); ``'peto'`` the
+        Peto-Peto-Prentice survivor estimate ``prod_{i <= j} (1 - d_i /
+        (n_i + 1))``. With strata the weights are computed within each
+        stratum. Cannot be combined with ``rho != 0``; note that
+        ``test='peto'`` is not ``rho=1`` (that weight is the Kaplan-Meier
+        ``S(t-)``).
 
     Returns
     -------
     dict
         Keys: ``test_statistic``, ``p_value``, ``df``, ``n_groups``,
         ``expected_events`` (per group), ``observed_events`` (per group),
-        ``rho`` and, for a stratified test, ``n_strata``. With
-        ``rho != 0`` the observed and expected counts are the weighted
-        ones, as ``survdiff`` prints them.
+        ``weighted_o_minus_e`` (per group), ``rho``, ``test`` and, for a
+        stratified test, ``n_strata``. With ``rho != 0`` the observed and
+        expected counts are the weighted ones, as ``survdiff`` prints
+        them; with ``test=`` they are the unweighted counts and
+        ``weighted_o_minus_e`` is the weighted difference (Stata's "Sum of
+        ranks" column), as ``sts test`` prints them.
 
     Examples
     --------
@@ -1342,6 +1369,10 @@ def logrank_test(
     ...                        group="treatment", rho=1)
     >>> peto["rho"]
     1.0
+    >>> gehan = sp.logrank_test(data=df, duration="time", event="status",
+    ...                         group="treatment", test="wilcoxon")
+    >>> gehan["test"]
+    'wilcoxon'
 
     References
     ----------
@@ -1361,6 +1392,9 @@ def logrank_test(
             "logrank_test: rho must be a finite number.",
             recovery_hint="Use rho=0 (log-rank) or rho=1 (Peto-Peto).",
         )
+    from ._logrank_weights import check_test, event_time_weights
+
+    test = check_test(test, rho)
     groups = data[group].unique()
     K = len(groups)
     if K < 2:
@@ -1380,6 +1414,8 @@ def logrank_test(
 
     obs_k = np.zeros(K)
     exp_k = np.zeros(K)
+    obs_raw = np.zeros(K)
+    exp_raw = np.zeros(K)
     var_mat = np.zeros((K - 1, K - 1))
     for sc in np.unique(s_codes):
         in_s = s_codes == sc
@@ -1396,16 +1432,12 @@ def logrank_test(
         keep = d_tot > 0
         risk, dead, d_tot = risk[keep], dead[keep], d_tot[keep]
         n_tot = risk.sum(axis=1)
-        wt: np.ndarray
-        if rho == 0.0:
-            wt = np.ones(len(d_tot))
-        else:
-            # left-continuous pooled Kaplan-Meier: S(t-) at each event time
-            surv = np.cumprod(1.0 - d_tot / n_tot)
-            wt = np.concatenate([[1.0], surv[:-1]]) ** rho
+        wt = event_time_weights(test, rho, d_tot, n_tot)
 
         obs_k += (dead * wt[:, None]).sum(axis=0)
         exp_k += (risk * (wt * d_tot / n_tot)[:, None]).sum(axis=0)
+        obs_raw += dead.sum(axis=0)
+        exp_raw += (risk * (d_tot / n_tot)[:, None]).sum(axis=0)
 
         # Variance (hypergeometric); a risk set of one contributes nothing
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -1428,15 +1460,24 @@ def logrank_test(
 
     df = K - 1
     p_value = float(stats.chi2.sf(chi2, df=df))
+    # rho != 0 keeps the weighted counts survdiff prints; test= shows the
+    # raw counts as sts test does (the weighted difference is kept apart)
+    weighted_counts = test == "logrank"
+    obs_shown = obs_k if weighted_counts else obs_raw
+    exp_shown = exp_k if weighted_counts else exp_raw
 
     out = {
         "test_statistic": chi2,
         "p_value": p_value,
         "df": df,
         "n_groups": K,
-        "observed_events": {str(g): float(obs_k[k]) for k, g in enumerate(groups)},
-        "expected_events": {str(g): float(exp_k[k]) for k, g in enumerate(groups)},
+        "observed_events": {str(g): float(obs_shown[k]) for k, g in enumerate(groups)},
+        "expected_events": {str(g): float(exp_shown[k]) for k, g in enumerate(groups)},
+        "weighted_o_minus_e": {
+            str(g): float(obs_k[k] - exp_k[k]) for k, g in enumerate(groups)
+        },
         "rho": rho,
+        "test": test,
     }
     if strata is not None:
         out["n_strata"] = int(len(np.unique(s_codes)))
@@ -2393,6 +2434,7 @@ def survreg(
     frailty: Optional[str] = None,
     metric: Optional[str] = None,
     shared: Optional[str] = None,
+    start: Optional[str] = None,
 ) -> EconometricResults:
     """
     Parametric survival model (AFT or proportional-hazards metric).
@@ -2405,7 +2447,10 @@ def survreg(
     formula : str, optional
         Formula ``'duration ~ x1 + x2'``, or with the event on the
         left-hand side: ``'duration + event ~ x1 + x2'`` /
-        ``'Surv(duration, event) ~ x1 + x2'``.
+        ``'Surv(duration, event) ~ x1 + x2'``, or with delayed entry
+        ``'Surv(start, duration, event) ~ x1 + x2'`` (see ``start``).
+        Factor terms ``C(g)``, interactions ``a:b`` and transforms
+        ``I(x**2)`` are built as columns, as in :func:`sp.cox`.
     data : pd.DataFrame
     duration : str, optional
         Follow-up time column (or formula LHS).
@@ -2422,7 +2467,10 @@ def survreg(
         ``'gamma'``.
     robust : str, default ``'nonrobust'``
         ``'nonrobust'`` (observed information), ``'robust'`` (sandwich,
-        Stata's ``vce(robust)``) or ``'cluster'``. ``vce=`` is an alias.
+        Stata's ``vce(robust)``), ``'cluster'`` or ``'opg'`` (inverse of
+        the outer product of the per-observation scores, Stata
+        ``vce(opg)``; not with ``cluster=`` or ``shared=``). ``vce=`` is
+        an alias.
     cluster : str, optional
         Cluster column; implies the cluster sandwich.
     alpha : float, default 0.05
@@ -2461,6 +2509,13 @@ def survreg(
         is set and ``data_info['llobs']`` has one entry per group.
         ``robust=`` and ``cluster=`` are refused, as Stata refuses
         ``vce(robust)`` with ``shared()``.
+    start : str, optional
+        Column of entry times for delayed entry (left truncation), Stata
+        ``stset t, enter(time t0)``: a row is observed only from ``start``
+        on, so its likelihood is divided by ``S(start)`` (with an
+        unshared frailty, by the marginal ``S_theta(start)``). Must satisfy
+        ``0 <= start < duration``; ``0`` means no truncation. Not
+        available with ``shared=``.
 
     Returns
     -------
@@ -2495,6 +2550,11 @@ def survreg(
     ...                dist="gompertz")
     >>> g.model_info["metric"], "gamma" in g.params.index
     ('ph', True)
+    >>> df["entry"] = np.where(np.arange(n) % 2 == 0, 0.3 * df["time"], 0.0)
+    >>> lt = sp.survreg("Surv(entry, time, status) ~ age + treatment",
+    ...                 data=df, dist="weibull")
+    >>> lt.model_info["delayed_entry"]
+    True
     """
     # ---- Parse inputs -------------------------------------------------
     from ..core._vcov import ml_vcov
@@ -2511,15 +2571,18 @@ def survreg(
         formula, data = (data if isinstance(data, str) else None), formula
     if formula is not None:
         formula, _ev, _st = _survival_lhs(formula, "survreg")
-        if _st is not None:
-            raise MethodIncompatibility(
-                "survreg: delayed entry (Surv(start, stop, event)) is not "
-                "supported.",
-                recovery_hint="Use 'Surv(time, event) ~ x'; sp.cox takes "
-                "counting-process rows.",
-            )
         event = _agree(event, _ev, "event", "survreg")
+        start = _agree(start, _st, "start", "survreg")
         dur_name, x_names = _parse_formula(formula)
+        from ..core.utils import label_columns
+
+        if x is None and (
+            any(name not in data for name in x_names) or label_columns(data, x_names)
+        ):
+            # C(drug), a*b, I(x^2): built as columns, as in sp.cox
+            from ..core.utils import formula_to_columns
+
+            data, dur_name, x_names = formula_to_columns(formula, data)
         if duration is None:
             duration = dur_name
         if x is None:
@@ -2537,6 +2600,9 @@ def survreg(
             "'Surv(time, status) ~ x1 + x2'), or pass duration=, event= and "
             "x=.",
         )
+    from ..regression._count_vce import opg_vcov, split_opg_request
+
+    robust, want_opg = split_opg_request(robust, cluster, None, "survreg")
     se_req = parse_se_request(
         robust,
         cluster,
@@ -2555,6 +2621,13 @@ def survreg(
     if shared is not None:
         if frailty_kind is None:
             frailty_kind = "gamma"  # Stata: "option frailty(gamma) assumed"
+        if want_opg:
+            raise MethodIncompatibility(
+                "survreg(shared=...): vce='opg' is not available with a shared "
+                "frailty (Stata's streg, shared() vce(opg) returns a zero "
+                "variance matrix, so there is no reference to follow).",
+                recovery_hint="Drop vce='opg' to use the observed information.",
+            )
         if se_kind != "nonrobust":
             raise MethodIncompatibility(
                 "survreg(shared=...): robust and cluster standard errors are "
@@ -2567,6 +2640,18 @@ def survreg(
     cols_needed = [duration, event] + list(x)
     if isinstance(cluster, str):
         cols_needed.append(cluster)
+    if start is not None:
+        if shared is not None:
+            raise MethodIncompatibility(
+                "survreg: delayed entry (start=) is not implemented with a "
+                "shared frailty.",
+                recovery_hint="Drop shared=, or use an unshared frailty.",
+            )
+        if start not in data.columns:
+            raise MethodIncompatibility(
+                f"survreg: the entry-time column {start!r} is not in the data."
+            )
+        cols_needed.append(start)
     if shared is not None:
         if shared not in data.columns:
             raise MethodIncompatibility(
@@ -2590,6 +2675,19 @@ def survreg(
     # was read as an event (Stata's rule, the opposite of R's 1/2 coding)
     check_duration_event(data[duration], data[event], "survreg")
     E = data[event].values.astype(float)
+    T0 = np.zeros(len(T)) if start is None else data[start].to_numpy(dtype=float)
+    if start is not None and not np.all((T0 >= 0) & (T0 < T)):
+        bad = int(np.sum(~((T0 >= 0) & (T0 < T))))
+        raise MethodIncompatibility(
+            f"survreg: {bad} rows have an entry time outside [0, duration); "
+            "a row must enter before it ends.",
+            recovery_hint="Drop those rows (Stata's stset excludes them) or "
+            "fix the entry times.",
+            diagnostics={"n_bad_entry": bad},
+        )
+    truncated = T0 > 0
+    # log(0) never enters: untruncated rows are evaluated at t = 1 and masked
+    T0_eval = np.where(truncated, T0, 1.0)
     # Design matrix with intercept
     X = np.column_stack([np.ones(len(T)), data[x].values.astype(float)])
     n, p = X.shape  # p includes intercept
@@ -2637,17 +2735,22 @@ def survreg(
         _sf.SharedGroups(data[shared].to_numpy(), E) if shared is not None else None
     )
 
+    def parts(theta: np.ndarray, times: np.ndarray) -> Tuple[Any, Any]:
+        """``log f`` and ``log S`` at ``times`` of the model without
+        frailty; complex-step safe."""
+        if family == "gompertz":
+            return _sf.gompertz_parts(X @ theta[:p], theta[p], times)
+        ln_s = theta[p] if has_scale else 0.0
+        log_times = np.log(times)
+        z = (log_times - X @ theta[:p]) / np.exp(ln_s)
+        log_f, log_S = _aft_log_density_survivor(z, family)
+        return log_f - ln_s - log_times, log_S
+
     def obs_loglik(theta: np.ndarray, with_frailty: bool) -> np.ndarray:
         """Per-observation (per-group with ``shared=``) log-likelihood of
         t; complex-step safe."""
         theta = np.asarray(theta)
-        if family == "gompertz":
-            log_f, log_S = _sf.gompertz_parts(X @ theta[:p], theta[p], T)
-        else:
-            ln_s = theta[p] if has_scale else 0.0
-            z = (log_t - X @ theta[:p]) / np.exp(ln_s)
-            log_f, log_S = _aft_log_density_survivor(z, family)
-            log_f = log_f - ln_s - log_t
+        log_f, log_S = parts(theta, T)
         if with_frailty and groups is not None:
             return _sf.shared_frailty(
                 log_f, log_S, events, theta[-1], str(frailty_kind), groups
@@ -2656,7 +2759,16 @@ def survreg(
             log_f, log_S = _sf.unshared_frailty(
                 log_f, log_S, theta[-1], str(frailty_kind)
             )
-        return np.asarray(np.where(events, log_f, log_S))
+        ll = np.where(events, log_f, log_S)
+        if truncated.any():
+            # left truncation: condition on survival to the entry time
+            _, log_S0 = parts(theta, T0_eval)
+            if with_frailty:
+                _, log_S0 = _sf.unshared_frailty(
+                    log_S0, log_S0, theta[-1], str(frailty_kind)
+                )
+            ll = ll - np.where(truncated, log_S0, 0.0)
+        return np.asarray(ll)
 
     def fit(with_frailty: bool, start: np.ndarray) -> Tuple[Any, ...]:
         def fn(t: np.ndarray) -> np.ndarray:
@@ -2672,13 +2784,13 @@ def survreg(
         return est, scores, H, float(np.sum(np.real(fn(est))))
 
     k_base = p + (1 if has_scale else 0)
-    start = np.zeros(k_base)
+    theta0 = np.zeros(k_base)
     if family == "gompertz":
         # exponential start: log of the event rate
-        start[0] = float(np.log(max(E.sum(), 1.0) / T.sum()))
+        theta0[0] = float(np.log(max(E.sum(), 1.0) / T.sum()))
     else:
-        start[0] = float(np.mean(log_t))
-    est0, scores0, H0, ll0 = fit(False, start)
+        theta0[0] = float(np.mean(log_t))
+    est0, scores0, H0, ll0 = fit(False, theta0)
 
     frailty_info: Dict[str, Any] = {}
     est, scores, H, loglik_val = est0, scores0, H0, ll0
@@ -2726,12 +2838,19 @@ def survreg(
 
     # ---- Standard errors ---------------------------------------------
     clusters = data[cluster].to_numpy() if se_kind == "cluster" else None
-    var_mat = ml_vcov(
-        inverse_information(H),
-        scores if se_kind != "nonrobust" else None,
-        kind=se_kind,
-        clusters=clusters,
-    )
+    if want_opg:
+        # Stata vce(opg): (S'S)^-1 of the per-observation (per-group) scores;
+        # the PH metric below follows by the delta method, which is the OPG
+        # of the reparameterised model at the same point
+        var_mat = opg_vcov(np.real(scores), "survreg")
+        se_kind = "opg"
+    else:
+        var_mat = ml_vcov(
+            inverse_information(H),
+            scores if se_kind != "nonrobust" else None,
+            kind=se_kind,
+            clusters=clusters,
+        )
     se_all = se_from_vcov(var_mat)
     grad_norm = float(np.max(np.abs(scores.sum(axis=0))))
 
@@ -2770,6 +2889,8 @@ def survreg(
         "ll_scale": "duration t (R survreg); ll_log_time is Stata streg's",
         "gradient_norm": grad_norm,
         "converged": bool(grad_norm < 1e-5 * max(1.0, n**0.5)),
+        "delayed_entry": bool(truncated.any()),
+        "start": start,
         **frailty_info,
     }
     if groups is not None:

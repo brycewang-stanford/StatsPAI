@@ -57,8 +57,10 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._collinear import drop_collinear, independent_columns
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._nnmatch_weighted import weighted_metric_transform, weighted_neighbour_sets
 
 __all__ = ["nnmatch"]
 
@@ -144,20 +146,44 @@ def _neighbour_sets(
     return out
 
 
-def _wls_slopes(X: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
+def _wls_slopes(
+    X: np.ndarray,
+    y: np.ndarray,
+    w: np.ndarray,
+    names: Optional[Sequence[str]] = None,
+    arm: str = "",
+) -> Tuple[np.ndarray, List[str]]:
     """Slopes (constant excluded) of the ``w``-weighted regression of ``y``
-    on ``X`` over the rows with positive weight."""
+    on ``X`` over the rows with positive weight.
+
+    A covariate that is constant or a linear combination of the ones
+    before it among those rows is omitted, its slope set to zero, with a
+    warning (Stata ``teffects nnmatch, biasadj()`` drops it the same way).
+    A minimum-norm solution would fit the same values on these rows but
+    extrapolate differently to the other arm, where the adjustment is
+    applied. Returns the slopes and the omitted names.
+    """
     use = w > 0
-    if use.sum() <= X.shape[1]:
+    k = X.shape[1]
+    labels = list(names) if names is not None else [f"x{j + 1}" for j in range(k)]
+    sw = np.sqrt(w[use])
+    A = np.column_stack([np.ones(use.sum()), X[use]]) * sw[:, None]
+    _, _, omitted, keep = drop_collinear(
+        A,
+        ["_cons", *labels],
+        f"nnmatch bias adjustment{(' (' + arm + ')') if arm else ''}",
+        stacklevel=4,
+    )
+    if use.sum() < len(keep):
         raise DataInsufficient(
             "nnmatch: too few matched units to fit the bias-adjustment " "regression.",
             recovery_hint="Use fewer bias-adjustment covariates.",
-            diagnostics={"n_matched": int(use.sum()), "n_covariates": X.shape[1]},
+            diagnostics={"n_matched": int(use.sum()), "n_covariates": k},
         )
-    sw = np.sqrt(w[use])
-    A = np.column_stack([np.ones(use.sum()), X[use]]) * sw[:, None]
-    beta = np.linalg.lstsq(A, y[use] * sw, rcond=None)[0]
-    return np.asarray(beta[1:], dtype=float)
+    coef = np.linalg.lstsq(A[:, keep], y[use] * sw, rcond=None)[0]
+    beta = np.zeros(k + 1)
+    beta[keep] = coef
+    return np.asarray(beta[1:], dtype=float), [o["variable"] for o in omitted]
 
 
 def _weighted_moments(x: np.ndarray, w: np.ndarray) -> Tuple[float, float]:
@@ -173,6 +199,7 @@ def _balance_table(
     t: np.ndarray,
     w_matched: np.ndarray,
     names: Sequence[str],
+    w_raw: Optional[np.ndarray] = None,
 ) -> pd.DataFrame:
     """Standardized differences and variance ratios, raw and matched.
 
@@ -182,7 +209,7 @@ def _balance_table(
     sample.
     """
     rows = []
-    ones = np.ones(len(t))
+    ones = np.ones(len(t)) if w_raw is None else w_raw
     for j, name in enumerate(names):
         rec: Dict[str, Any] = {"variable": name}
         for label, w in (("raw", ones), ("matched", w_matched)):
@@ -225,6 +252,7 @@ def _matches_table(
     Xw: np.ndarray,
     t: np.ndarray,
     index: pd.Index,
+    share: Optional[Dict[int, np.ndarray]] = None,
 ) -> pd.DataFrame:
     """Long table of the matched sets, one row per (unit, match) pair.
 
@@ -239,10 +267,14 @@ def _matches_table(
     weights: List[float] = []
     dists: List[float] = []
     for pos in sorted(omega):
-        s = np.sort(omega[pos])
+        order = np.argsort(omega[pos])
+        s = omega[pos][order]
         units.extend([pos] * len(s))
         matches.extend(s.tolist())
-        weights.extend([1.0 / len(s)] * len(s))
+        if share is None:
+            weights.extend([1.0 / len(s)] * len(s))
+        else:
+            weights.extend(share[pos][order].tolist())
         dists.extend(np.sqrt(np.sum((Xw[s] - Xw[pos]) ** 2, axis=1)).tolist())
     u = np.asarray(units, dtype=int)
     return pd.DataFrame(
@@ -316,6 +348,8 @@ def nnmatch(
     vce_nn: int = 2,
     dtol: float = 1e-8,
     alpha: float = 0.05,
+    se_type: str = "population",
+    weights: Optional[str] = None,
 ) -> CausalResult:
     """Abadie-Imbens nearest-neighbour matching on covariates.
 
@@ -331,8 +365,11 @@ def nnmatch(
         Outcome and 0/1 treatment columns.
     covariates : list of str
         Matching covariates.
-    estimand : {'ATT', 'ATE'}, default 'ATT'
+    estimand : {'ATT', 'ATC', 'ATE'}, default 'ATT'
         ``'ATT'`` is Stata's ``atet``; Stata's own default is the ATE.
+        ``'ATC'`` averages over the controls (``nnmatch ..., tc(atc)``):
+        each control is matched to treated units, and the bias
+        adjustment is fitted on the treated.
     n_matches : int, default 1
         Matches per unit, ``nneighbor(#)``. Ties at the last distance are
         all kept, so a unit can have more.
@@ -365,6 +402,29 @@ def nnmatch(
         Distances within ``dtol`` of the ``n_matches``-th are ties
         (Stata's ``dtolerance()``).
     alpha : float, default 0.05
+    se_type : {'population', 'sample'}, default 'population'
+        ``'population'`` is the standard error of the population effect
+        (Stata ``teffects nnmatch``; ``nnmatch ..., population``).
+        ``'sample'`` is that of the sample effect (SATE / SATT / SATC),
+        the default of the older SSC ``nnmatch``: it conditions on the
+        covariates, so it drops the spread of the unit-level effects and
+        weighs each unit's conditional variance by ``(own + K_m)^2``. The
+        point estimate is the same.
+    weights : str, optional
+        Column of positive observation weights, the ``[pw = w]`` of the
+        SSC ``nnmatch`` command (``teffects nnmatch`` takes frequency
+        weights only). A unit's matched set is its nearest opposite-arm
+        units taken until their weights reach ``n_matches``, plus the
+        ties at the last distance; the imputed outcome is their weighted
+        mean; the effect is the ``w``-weighted mean over the averaged
+        units; ``K_m(j) = sum_i w_i w_j / W_i`` with ``W_i`` the weight of
+        ``i``'s set; the robust variance of unit ``i`` uses its nearest
+        same-arm units (itself included) until their weights reach
+        ``vce_nn + w_i``, with divisor ``sum w - 1``; the metric's scale
+        uses weighted moments. Every formula is ``nnmatch.ado`` 1.3.1's,
+        the variance included (for the population ATE it keeps the
+        ``K_m^2 + 2 K_m - K'_m`` factor of the unweighted formula). With
+        unit weights the results are the unweighted ones.
 
     Returns
     -------
@@ -414,11 +474,19 @@ def nnmatch(
     estimand_key = str(estimand).upper()
     if estimand_key == "ATET":
         estimand_key = "ATT"
-    if estimand_key not in ("ATT", "ATE"):
+    if estimand_key not in ("ATT", "ATE", "ATC"):
         raise MethodIncompatibility(
-            f"nnmatch: estimand must be 'ATT' or 'ATE', got {estimand!r}.",
+            f"nnmatch: estimand must be 'ATT', 'ATC' or 'ATE', got {estimand!r}.",
             diagnostics={"estimand": estimand},
         )
+    se_key = str(se_type).lower()
+    if se_key not in ("population", "sample"):
+        raise MethodIncompatibility(
+            f"nnmatch: se_type must be 'population' or 'sample', got {se_type!r}.",
+            diagnostics={"se_type": se_type},
+        )
+    # The arm whose effect is averaged: 1 for the ATT, 0 for the ATC.
+    focal = {"ATT": 1, "ATC": 0}.get(estimand_key)
     metric_key = str(metric).lower()
     if metric_key not in _METRICS:
         raise MethodIncompatibility(
@@ -452,6 +520,8 @@ def nnmatch(
         bias_cols = _column_list(bias_adjust, "bias_adjust")
 
     needed = [y, treat, *cov_cols, *exact_cols, *bias_cols]
+    if weights is not None:
+        needed.append(weights)
     check_columns(
         data,
         {
@@ -461,6 +531,7 @@ def nnmatch(
             "exact": exact_cols,
             # bias_adjust=True reuses covariates; only a list names new columns
             "bias_adjust": None if bias_adjust is True else bias_cols,
+            "weights": weights,
         },
         function="sp.match(method='nnmatch')",
     )
@@ -483,7 +554,18 @@ def nnmatch(
 
     Y = clean[y].to_numpy(dtype=float)
     X = clean[cov_cols].to_numpy(dtype=float)
-    Xw = _metric_transform(X, metric_key)
+    W = None
+    if weights is not None:
+        W = clean[weights].to_numpy(dtype=float)
+        if not np.all(np.isfinite(W)) or np.any(W <= 0):
+            raise MethodIncompatibility(
+                f"nnmatch: weights column {weights!r} must be positive and " "finite.",
+                recovery_hint="Drop the rows with zero or negative weight.",
+                diagnostics={"n_nonpositive": int(np.sum(~(W > 0)))},
+            )
+        Xw = weighted_metric_transform(X, metric_key, W)
+    else:
+        Xw = _metric_transform(X, metric_key)
     exact_code = None
     if exact_cols:
         exact_code = (
@@ -496,41 +578,65 @@ def nnmatch(
 
     arms = {1: idx1, 0: idx0}
     # Units whose missing potential outcome must be imputed.
-    targets = [1] if estimand_key == "ATT" else [1, 0]
+    targets = [1, 0] if focal is None else [focal]
 
     omega: Dict[int, np.ndarray] = {}
     unmatched = np.zeros(n, dtype=bool)
     for g in targets:
         own, other = arms[g], arms[1 - g]
-        sets = _neighbour_sets(
-            Xw[own],
-            Xw[other],
-            m,
-            dtol,
-            exact_rows=None if exact_code is None else exact_code[own],
-            exact_pool=None if exact_code is None else exact_code[other],
-            caliper=cal,
-        )
+        if W is None:
+            sets = _neighbour_sets(
+                Xw[own],
+                Xw[other],
+                m,
+                dtol,
+                exact_rows=None if exact_code is None else exact_code[own],
+                exact_pool=None if exact_code is None else exact_code[other],
+                caliper=cal,
+            )
+        else:
+            sets = weighted_neighbour_sets(
+                Xw[own],
+                Xw[other],
+                np.full(len(own), float(m)),
+                W[other],
+                dtol,
+                exact_rows=None if exact_code is None else exact_code[own],
+                exact_pool=None if exact_code is None else exact_code[other],
+                caliper=cal,
+            )
         for pos, s in zip(own, sets):
             if s.size == 0:
                 unmatched[pos] = True
             omega[int(pos)] = other[s]
     n_ctrl_outside_caliper = 0
-    if vce_key == "robust" and estimand_key == "ATT" and exact_cols:
+    if vce_key == "robust" and focal is not None and exact_cols:
         # Stata's robust variance needs a match for every observation, the
         # controls included, even under atet ("no exact matches for
         # observation #", r(459)); vce(iid) checks the treated only.
         _flag_controls_without_match(
-            unmatched, Xw, idx0, idx1, exact_code=exact_code, caliper=None, dtol=dtol
+            unmatched,
+            Xw,
+            arms[1 - focal],
+            arms[focal],
+            exact_code=exact_code,
+            caliper=None,
+            dtol=dtol,
         )
-    if vce_key == "robust" and estimand_key == "ATT" and cal is not None:
+    if vce_key == "robust" and focal is not None and cal is not None:
         # Stata stops here too ("no nearest-neighbor matches for observation
         # # within caliper"). Like a treated unit short of n_matches inside
         # the caliper, this is reported with a warning below rather than
         # refused: the ATT does not use the controls' matches.
         outside = np.zeros(n, dtype=bool)
         _flag_controls_without_match(
-            outside, Xw, idx0, idx1, exact_code=exact_code, caliper=cal, dtol=dtol
+            outside,
+            Xw,
+            arms[1 - focal],
+            arms[focal],
+            exact_code=exact_code,
+            caliper=cal,
+            dtol=dtol,
         )
         n_ctrl_outside_caliper = int(np.sum(outside & ~unmatched))
     if unmatched.any():
@@ -558,7 +664,7 @@ def nnmatch(
                     " With vce='robust' Stata requires a match for the "
                     "controls as well, even for the ATT; vce='iid' checks "
                     "the treated only."
-                    if vce_key == "robust" and estimand_key == "ATT"
+                    if vce_key == "robust" and focal is not None
                     else ""
                 )
             ),
@@ -568,20 +674,65 @@ def nnmatch(
     K = np.zeros(n)
     Kp = np.zeros(n)
     n_set = np.zeros(n)
+    # Share of each match in its unit's imputation: 1 / |set|, or
+    # w_j / W_i with weights.
+    share: Dict[int, np.ndarray] = {}
     for pos, s in omega.items():
-        K[s] += 1.0 / len(s)
-        Kp[s] += 1.0 / len(s) ** 2
+        if W is None:
+            share[pos] = np.full(len(s), 1.0 / len(s))
+            K[s] += 1.0 / len(s)
+            Kp[s] += 1.0 / len(s) ** 2
+        else:
+            share[pos] = W[s] / W[s].sum()
+            K[s] += W[pos] * share[pos]
+            Kp[s] += W[pos] * share[pos] ** 2
         n_set[pos] = len(s)
 
     # Bias-adjustment slopes by donor arm.
     beta: Dict[int, np.ndarray] = {}
+    bias_omitted: Dict[int, List[str]] = {}
     Xb = None
     if bias_cols:
+        # Stata checks the adjustment covariates for collinearity within
+        # each treatment level (all units of the arm, unweighted) and drops
+        # a collinear one from the adjustment altogether ("biasadj()
+        # variable x has been dropped due to collinearity with other
+        # variables at treatment level 1"), so it leaves the other arm's
+        # regression too.
+        dropped_all: List[str] = []
+        for g in (0, 1):
+            rows = arms[g]
+            design = np.column_stack(
+                [np.ones(len(rows)), clean[bias_cols].to_numpy(dtype=float)[rows]]
+            )
+            _, omitted_g = independent_columns(design, ["_cons", *bias_cols])
+            gone = [o["variable"] for o in omitted_g]
+            if gone:
+                warnings.warn(
+                    "nnmatch: bias_adjust variable(s) "
+                    + ", ".join(gone)
+                    + " dropped due to collinearity with other variables "
+                    f"at treatment level {g} (as Stata teffects nnmatch).",
+                    UserWarning,
+                    stacklevel=3,
+                )
+                dropped_all += gone
+                bias_cols = [c for c in bias_cols if c not in gone]
+        if dropped_all:
+            bias_omitted[-1] = dropped_all
         Xb = clean[bias_cols].to_numpy(dtype=float)
         for g in targets:
             donor = 1 - g
             rows = arms[donor]
-            beta[donor] = _wls_slopes(Xb[rows], Y[rows], K[rows])
+            beta[donor], dropped = _wls_slopes(
+                Xb[rows],
+                Y[rows],
+                K[rows],
+                bias_cols,
+                arm="treated" if donor == 1 else "controls",
+            )
+            if dropped:
+                bias_omitted[int(donor)] = dropped
 
     # Imputed potential outcomes. `pair_ms` keeps, per target, the mean
     # squared difference between its outcome and each match's (adjusted)
@@ -593,19 +744,25 @@ def nnmatch(
         vals = Y[s]
         if Xb is not None:
             vals = vals + (Xb[pos] - Xb[s]) @ beta[donor]
-        y_obs_arm[donor][pos] = float(vals.mean())
+        y_obs_arm[donor][pos] = float(vals.mean() if W is None else vals @ share[pos])
         pair_vals[pos] = vals
     for g in (1, 0):
         y_obs_arm[g][arms[g]] = Y[arms[g]]
 
-    if estimand_key == "ATT":
-        diff = Y[idx1] - y_obs_arm[0][idx1]
-        est = float(diff.mean())
-        denom = float(n1)
+    wt = np.ones(n) if W is None else W
+    if focal is not None:
+        rows_f = arms[focal]
+        diff = y_obs_arm[1][rows_f] - y_obs_arm[0][rows_f]
+        wt_f = wt[rows_f]
     else:
         diff = y_obs_arm[1] - y_obs_arm[0]
+        wt_f = wt
+    if W is None:
         est = float(diff.mean())
-        denom = float(n)
+        denom = float(len(diff))
+    else:
+        denom = float(wt_f.sum())
+        est = float(wt_f @ diff) / denom
 
     # Conditional outcome variance xi2.
     if vce_key == "robust":
@@ -640,32 +797,69 @@ def nnmatch(
         for g in (1, 0):
             rows = arms[g]
             code = None if exact_code is None else exact_code[rows]
-            sets = _neighbour_sets(
-                Xw[rows], Xw[rows], h + 1, dtol, exact_rows=code, exact_pool=code
-            )
             yg = Y[rows]
+            if W is None:
+                sets = _neighbour_sets(
+                    Xw[rows], Xw[rows], h + 1, dtol, exact_rows=code, exact_pool=code
+                )
+                for local, s in enumerate(sets):
+                    xi2[rows[local]] = (
+                        float(np.var(yg[s], ddof=1)) if len(s) > 1 else 0.0
+                    )
+                continue
+            wg = W[rows]
+            sets = weighted_neighbour_sets(
+                Xw[rows], Xw[rows], h + wg, wg, dtol, exact_rows=code, exact_pool=code
+            )
             for local, s in enumerate(sets):
-                xi2[rows[local]] = float(np.var(yg[s], ddof=1)) if len(s) > 1 else 0.0
+                ws = wg[s]
+                total = float(ws.sum())
+                if total <= 1.0:
+                    raise DataInsufficient(
+                        "nnmatch: the same-arm units of an observation weigh "
+                        f"{total:g} in all, so their weighted variance (divisor "
+                        "sum(w) - 1) is undefined.",
+                        recovery_hint="Use vce='iid' or larger weights.",
+                    )
+                ybar = float(ws @ yg[s]) / total
+                xi2[rows[local]] = float(ws @ (yg[s] - ybar) ** 2) / (total - 1.0)
     else:
         # Homoskedastic: half the mean, over targets, of the average squared
         # discrepancy between a unit and each of its matches. With one
         # match per unit this is half the mean squared matched difference;
         # with several it is larger than squaring the averaged difference.
-        sq = [
-            float(np.mean(((2 * t[pos] - 1) * (Y[pos] - vals) - est) ** 2))
-            for pos, vals in pair_vals.items()
-        ]
-        xi2 = np.full(n, 0.5 * float(np.mean(sq)))
+        # With weights the mean over targets is w-weighted and the mean over
+        # a unit's matches uses their shares (nnmatch: reg eps2 [aw = mw]).
+        if W is None:
+            sq = [
+                float(np.mean(((2 * t[pos] - 1) * (Y[pos] - vals) - est) ** 2))
+                for pos, vals in pair_vals.items()
+            ]
+            xi2 = np.full(n, 0.5 * float(np.mean(sq)))
+        else:
+            sq = [
+                float(share[pos] @ (((2 * t[pos] - 1) * (Y[pos] - vals) - est) ** 2))
+                for pos, vals in pair_vals.items()
+            ]
+            w_sq = np.array([W[pos] for pos in pair_vals])
+            xi2 = np.full(n, 0.5 * float(w_sq @ np.array(sq)) / float(w_sq.sum()))
 
-    if estimand_key == "ATT":
-        var = (
-            float(np.sum((diff - est) ** 2)) + float(np.sum(xi2 * (K**2 - Kp)))
-        ) / denom**2
+    if se_key == "sample":
+        # Sample effect (SATE / SATT / SATC; Abadie et al. 2004, nnmatch's
+        # default): conditional on the covariates, so only the outcome noise
+        # counts. A unit enters with its own weight (1 when its effect is
+        # averaged) plus K_m for its use as a match.
+        own_w = np.ones(n) if focal is None else (t == focal).astype(float)
+        if W is not None:
+            own_w = own_w * W
+        var = float(np.sum((own_w + K) ** 2 * xi2)) / denom**2
     else:
-        var = (
-            float(np.sum((diff - est) ** 2))
-            + float(np.sum(xi2 * (K**2 + 2.0 * K - Kp)))
-        ) / denom**2
+        # nnmatch.ado 1.3.1 weights the squared unit effects by w and keeps
+        # the unweighted K_m factors; with unit weights this is
+        # Abadie-Imbens (2006).
+        spread = (diff - est) ** 2 if W is None else wt_f * (diff - est) ** 2
+        k_fac = K**2 - Kp if focal is not None else K**2 + 2.0 * K - Kp
+        var = (float(np.sum(spread)) + float(np.sum(xi2 * k_fac))) / denom**2
     se = float(np.sqrt(var)) if var >= 0 else float("nan")
 
     z = est / se if se > 0 else float("nan")
@@ -677,8 +871,8 @@ def nnmatch(
     # matching target, plus K_m for the times it is used as a match.
     w_matched = K.copy()
     for g in targets:
-        w_matched[arms[g]] += 1.0
-    balance = _balance_table(X, t, w_matched, cov_cols)
+        w_matched[arms[g]] += 1.0 if W is None else W[arms[g]]
+    balance = _balance_table(X, t, w_matched, cov_cols, w_raw=W)
 
     counts = n_set[np.concatenate([arms[g] for g in targets])]
     n_pool_min = min(len(arms[1 - g]) for g in targets)
@@ -718,14 +912,22 @@ def nnmatch(
         "bias_adjust": bias_cols,
         "vce": vce_key,
         "vce_nn": h if vce_key == "robust" else None,
+        "se_type": se_key,
         "n_treated": n1,
         "n_control": n0,
         "n_matched_treated": float(w_matched[idx1].sum()),
         "n_matched_control": float(w_matched[idx0].sum()),
         "match_weights": pd.Series(K, index=clean.index, name="K_m"),
-        "matches": _matches_table(omega, Xw, t, clean.index),
+        "matches": _matches_table(omega, Xw, t, clean.index, share),
+        "weights": weights,
         "inference": "z",
     }
+    if bias_omitted:
+        model_info["bias_adjust_omitted"] = {
+            {1: "treated", 0: "controls", -1: "collinear_within_arm"}[g]: v
+            for g, v in bias_omitted.items()
+        }
+        model_info["bias_adjust"] = bias_cols
     return CausalResult(
         method="Nearest-neighbour matching (Abadie-Imbens)",
         estimand=estimand_key,

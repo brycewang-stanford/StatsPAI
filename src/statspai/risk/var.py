@@ -15,10 +15,12 @@ from scipy import stats
 
 from .._dict_result import DictResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from ._common import as_returns, check_alpha
+from ._common import as_returns, check_alpha, portfolio_returns
 
 VaRMethod = Literal["historical", "normal", "t", "std", "sstd", "ged", "sged", "gpd"]
 _METHODS = ("historical", "normal", "t", "std", "sstd", "ged", "sged", "gpd")
+ESRule = Literal["strict", "order"]
+_ES_RULES = ("strict", "order")
 
 #: R's ``quantile(type=)`` definitions (Hyndman and Fan's numbering) as the
 #: names numpy uses for the same rules.
@@ -98,6 +100,66 @@ def sample_quantile(x: Any, probs: Any, type: int = 7) -> np.ndarray:
     return np.asarray(np.quantile(data, p, method=rule))
 
 
+def check_es_rule(es_rule: Any, function: str) -> str:
+    """``es_rule`` is ``"strict"`` or ``"order"``."""
+    if not isinstance(es_rule, str) or es_rule not in _ES_RULES:
+        raise MethodIncompatibility(
+            f"{function}: es_rule={es_rule!r} is not supported.",
+            recovery_hint="Use es_rule='strict' (mean beyond the quantile) or "
+            "'order' (mean of the ceil(n p) most extreme observations).",
+            diagnostics={"es_rule": repr(es_rule)},
+        )
+    return es_rule
+
+
+def n_tail_order(n: int, a: float) -> int:
+    """``ceil(n p)`` with ``p = a`` (lower tail) or ``1 - a`` (upper tail).
+
+    A relative fuzz of 1e-12 keeps products such as ``100 * 0.07`` (which
+    rounds to ``7.000000000000001``) from counting one observation too many.
+    """
+    p = 1.0 - a if a > 0.5 else a
+    return max(1, int(np.ceil(n * p * (1.0 - 1e-12))))
+
+
+def historical_es(data: np.ndarray, q: float, a: float, es_rule: str) -> tuple:
+    """Historical expected shortfall and the number of observations averaged.
+
+    ``"strict"``: the mean of the observations strictly beyond ``q``;
+    ``"order"``: the mean of the ``ceil(n p)`` most extreme observations.
+    Raises when the strict rule finds no observation beyond ``q``.
+    """
+    upper = a > 0.5
+    if es_rule == "order":
+        k = n_tail_order(data.size, a)
+        ordered = np.sort(data)
+        tail = ordered[-k:] if upper else ordered[:k]
+        return float(np.mean(tail)), int(k)
+    beyond = data[data > q] if upper else data[data < q]
+    if beyond.size == 0:
+        raise DataInsufficient(
+            f"value_at_risk: no observation lies strictly beyond the "
+            f"alpha={a} sample quantile ({q:.6g}), so the historical "
+            "expected shortfall is undefined.",
+            recovery_hint="Use a less extreme alpha, a longer sample, "
+            "es_rule='order', or a parametric method.",
+            diagnostics={"n": int(data.size), "alpha": a},
+        )
+    return float(np.mean(beyond)), int(beyond.size)
+
+
+def normal_var_es(m: float, s: float, a: float) -> tuple:
+    """Normal VaR (the ``a`` quantile) and ES (the tail mean) for mean
+    ``m`` and standard deviation ``s``; ``a > 0.5`` is the upper tail."""
+    upper = a > 0.5
+    tail_p = 1.0 - a if upper else a
+    z = float(stats.norm.ppf(tail_p))
+    shift = float(stats.norm.pdf(z)) / tail_p
+    var = m + s * float(stats.norm.ppf(a))
+    es = m + s * shift if upper else m - s * shift
+    return float(var), float(es)
+
+
 def value_at_risk(
     x: Any,
     alpha: float = 0.05,
@@ -106,13 +168,18 @@ def value_at_risk(
     type: int = 7,
     ddof: int = 1,
     threshold: Optional[float] = None,
+    es_rule: ESRule = "strict",
+    zero_mean: bool = False,
+    portfolio_weights: Optional[Any] = None,
 ) -> RiskMeasureResult:
     """Value at risk and expected shortfall of a return (or loss) series.
 
     Parameters
     ----------
     x : array-like
-        Returns (or losses). Missing values raise.
+        Returns (or losses). Missing values raise. With
+        ``portfolio_weights``, a DataFrame (or 2-D array) with one column
+        of returns per asset.
     alpha : float, default 0.05
         Probability of the quantile, in (0, 1) and not 0.5. Below 0.5 the
         lower tail of a return series (VaR is the ``alpha`` quantile, ES
@@ -138,6 +205,30 @@ def value_at_risk(
         Required with ``method="gpd"``, on the scale of ``x``: for
         ``alpha < 0.5`` the observations below it form the tail (e.g.
         ``-0.025`` for daily returns), for ``alpha > 0.5`` those above it.
+    es_rule : {"strict", "order"}, default "strict"
+        Historical expected shortfall. ``"strict"``: the mean of the
+        observations strictly beyond the VaR. ``"order"``: the mean of the
+        ``ceil(n p)`` most extreme observations (``p = alpha`` in the lower
+        tail, ``1 - alpha`` in the upper), Danielsson's
+        ``-mean(ys[1:ceiling(n*p)])`` (Financial Risk Forecasting, Listing
+        5.7); with ``type=1`` the VaR is the last of these observations.
+        Only for ``method="historical"``.
+
+        .. versionadded:: 1.48
+    zero_mean : bool, default False
+        ``method="normal"`` with mean zero: ``VaR = sd * z_alpha`` and
+        ``ES = -sd * phi(z_alpha) / alpha`` (Danielsson, Listings 5.9 and
+        5.15); ``sd`` is still the sample standard deviation about the
+        sample mean. Only for ``method="normal"``.
+
+        .. versionadded:: 1.48
+    portfolio_weights : array-like, optional
+        One weight per column of ``x``: the risk measures of the portfolio
+        return ``x @ portfolio_weights``. For ``method="normal"`` its
+        standard deviation is ``sqrt(w' S w)`` with ``S`` the sample
+        covariance matrix (Danielsson, Listings 5.5 and 5.11).
+
+        .. versionadded:: 1.48
 
     Returns
     -------
@@ -173,24 +264,30 @@ def value_at_risk(
             recovery_hint="Use one of " + ", ".join(repr(m) for m in _METHODS) + ".",
             diagnostics={"method": repr(method)},
         )
-    data = as_returns(x, "value_at_risk")
+    check_es_rule(es_rule, "value_at_risk")
+    if es_rule != "strict" and method != "historical":
+        raise MethodIncompatibility(
+            f"value_at_risk: es_rule={es_rule!r} applies to "
+            "method='historical' only.",
+            recovery_hint="Drop es_rule= or use method='historical'.",
+        )
+    if zero_mean and method != "normal":
+        raise MethodIncompatibility(
+            "value_at_risk: zero_mean=True applies to method='normal' only.",
+            recovery_hint="Drop zero_mean= or use method='normal'.",
+        )
+    data = as_returns(
+        portfolio_returns(x, portfolio_weights, "value_at_risk"), "value_at_risk"
+    )
     upper = a > 0.5
     out: Dict[str, Any] = {}
     if method == "historical":
         q = float(sample_quantile(data, a, type=type))
-        beyond = data[data > q] if upper else data[data < q]
-        if beyond.size == 0:
-            raise DataInsufficient(
-                f"value_at_risk: no observation lies strictly beyond the "
-                f"alpha={a} sample quantile ({q:.6g}), so the historical "
-                "expected shortfall is undefined.",
-                recovery_hint="Use a less extreme alpha, a longer sample, "
-                "or a parametric method.",
-                diagnostics={"n": int(data.size), "alpha": a},
-            )
-        var, es = q, float(np.mean(beyond))
-        out["n_tail"] = int(beyond.size)
+        es, n_tail = historical_es(data, q, a, es_rule)
+        var = q
+        out["n_tail"] = n_tail
         out["type"] = int(type)
+        out["es_rule"] = es_rule
     elif method == "normal":
         if data.size <= ddof:
             raise DataInsufficient(
@@ -198,13 +295,9 @@ def value_at_risk(
                 f"of freedom for ddof={ddof}.",
                 recovery_hint="Provide more observations.",
             )
-        m = float(np.mean(data))
+        m = 0.0 if zero_mean else float(np.mean(data))
         s = float(np.std(data, ddof=ddof))
-        tail_p = 1.0 - a if upper else a
-        z = float(stats.norm.ppf(tail_p))
-        shift = float(stats.norm.pdf(z)) / tail_p
-        var = m + s * float(stats.norm.ppf(a))
-        es = m + s * shift if upper else m - s * shift
+        var, es = normal_var_es(m, s, a)
         out["mean"], out["sd"] = m, s
     elif method == "gpd":
         if threshold is None:

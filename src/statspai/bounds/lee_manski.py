@@ -950,6 +950,17 @@ def manski_bounds(
         bounds, and below ``alpha`` exactly when ``ci`` excludes zero.
         ``model_info`` contains ``'lower_bound'`` and ``'upper_bound'``.
 
+    Notes
+    -----
+    These bounds assume the outcome is observed for every unit and leave
+    the treatment assignment unrestricted. Rows with a missing outcome or
+    treatment are dropped with a warning: when outcomes are missing
+    because subjects attrited from a randomized experiment, the relevant
+    bounds are the extreme-value (Horowitz-Manski) attrition bounds of
+    :func:`sp.attrition_bounds` with ``method='manski'``, which fill the
+    missing outcomes with ``y_lower`` / ``y_upper``, or the trimming bounds
+    of :func:`sp.lee_bounds` under monotone attrition.
+
     Examples
     --------
     >>> import numpy as np
@@ -970,6 +981,27 @@ def manski_bounds(
     check_columns(data, {"y": y, "treat": treat}, function="sp.manski_bounds")
 
     clean = data[cols].dropna()
+    n_miss_y = int((data[y].isna() & data[treat].notna()).sum())
+    n_miss_d = int(data[treat].isna().sum())
+    if n_miss_y or n_miss_d:
+        parts = []
+        if n_miss_y:
+            parts.append(f"{n_miss_y} with a missing outcome {y!r}")
+        if n_miss_d:
+            parts.append(f"{n_miss_d} with a missing treatment {treat!r}")
+        warnings.warn(
+            "manski_bounds: dropped "
+            + " and ".join(parts)
+            + f" row(s) of {len(data)}. These are the worst-case bounds for a "
+            "treatment that was not randomized, computed on the rows whose "
+            "outcome is observed; they are not bounds for missing outcomes. "
+            "For outcomes lost to attrition use sp.attrition_bounds(..., "
+            "method='manski', y_lower=, y_upper=) (extreme-value bounds that "
+            "fill the missing outcomes with the support limits) or "
+            "sp.lee_bounds (trimming bounds under monotone attrition).",
+            UserWarning,
+            stacklevel=2,
+        )
     Y = clean[y].values.astype(np.float64)
     D = clean[treat].values.astype(np.float64)
     n = len(Y)
@@ -1058,6 +1090,7 @@ def manski_bounds(
         "p_treated": float(p),
         "mean_y_treated": float(np.mean(Y1)),
         "mean_y_control": float(np.mean(Y0)),
+        "n_dropped": int(len(data) - n),
     }
 
     _result = CausalResult(

@@ -49,7 +49,7 @@ Sargan / Hansen J, ``"firststage"`` for the first-stage F) take an IV result:
 >>> iv_res = sp.ivreg("y ~ (d ~ z)", data=iv_df)
 >>> fs = sp.estat(iv_res, "firststage", print_results=False)
 >>> fs["statistic_label"], bool(fs["statistic"] > 10)
-('F', True)
+('F(1, 498)', True)
 
 References
 ----------
@@ -163,8 +163,11 @@ def estat(
         ``'white'``, ``'bgodfrey'``, ``'durbinalt'`` and ``'archlm'``. Any
         other test refuses a ``version`` other than ``'iid'``.
     rhs : bool, default False
-        ``'reset'`` only: add powers of the regressors instead of powers of
-        the fitted values (Stata's ``estat ovtest, rhs``).
+        ``'reset'``: add powers of the regressors instead of powers of the
+        fitted values (Stata's ``estat ovtest, rhs``). ``'hettest'``: the
+        same as ``variables='rhs'`` (Stata's ``estat hettest, rhs``), which
+        is already the default here; it cannot be combined with another
+        ``variables``. Other tests refuse ``rhs=True``.
     fill : {'zero', 'drop'}, default 'zero'
         ``'bgodfrey'`` only: the lagged residual of the first ``lags``
         observations is set to zero (the default of Stata and of R's
@@ -254,6 +257,25 @@ def estat(
             + ", ".join(repr(t) for t in _versioned)
             + "; leave it out for this test.",
         )
+
+    # rhs= is read by 'reset' and 'hettest' only; elsewhere it was dropped
+    # without a word.
+    if rhs and test not in ("reset", "hettest", "all"):
+        raise MethodIncompatibility(
+            f"sp.estat {test}: rhs=True is not an option of this test.",
+            recovery_hint="rhs= applies to 'reset' (ovtest) and 'hettest'; "
+            "leave it out for this test.",
+        )
+    if rhs and test == "hettest":
+        if variables is not None and not (
+            isinstance(variables, str) and variables == "rhs"
+        ):
+            raise MethodIncompatibility(
+                "sp.estat hettest: rhs=True and variables= both choose what "
+                "the error variance may depend on.",
+                recovery_hint="Pass one of them: rhs=True is variables='rhs'.",
+            )
+        variables = "rhs"
 
     _dispatch = {
         "abond": lambda: estat_abond(result, alpha=alpha),
@@ -837,6 +859,40 @@ def _iv_stat(result: Any, *keys: str) -> Any:
 
 def _estat_endogenous(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
     """Durbin-Wu-Hausman endogeneity test (for IV results)."""
+    mi = getattr(result, "model_info", None) or {}
+    if mi.get("model_type") == "Panel IV":
+        # sp.xtivreg: the Davidson-MacKinnon test of SSC dmexogxt, which
+        # the fit computes after method='fe'
+        dm = mi.get("dmexog")
+        if dm is None or "statistic" not in dm:
+            raise MethodIncompatibility(
+                "sp.estat endogenous: after sp.xtivreg the test is the "
+                "Davidson-MacKinnon test of Stata's dmexogxt, defined after "
+                "method='fe' with at least one endogenous regressor (and "
+                f"regress=False); this fit is method={mi.get('method')!r}"
+                + (f" ({dm['error']})" if dm is not None else "")
+                + ".",
+                recovery_hint="Refit with sp.xtivreg(..., method='fe').",
+            )
+        df_num, df_den = dm["df"]
+        reject_dm = bool(dm["pvalue"] < alpha)
+        return {
+            "test": dm["test"],
+            "H0": dm["H0"],
+            "H1": "Endogeneity matters: use the IV fixed-effects estimator",
+            "tested": list(dm["tested"]),
+            "statistic": float(dm["statistic"]),
+            "statistic_label": f"F({int(df_num)}, {int(df_den)})",
+            "df": (int(df_num), int(df_den)),
+            "pvalue": float(dm["pvalue"]),
+            "interpretation": (
+                f"REJECT H0 at {alpha:.0%}: the endogenous regressors matter; "
+                "the IV fixed-effects estimator is warranted."
+                if reject_dm
+                else f"Cannot reject H0 at {alpha:.0%}: fixed-effects OLS "
+                "(xtreg, fe) may be consistent."
+            ),
+        }
     # sp.ivreg / sp.iv record the Wu-Hausman F test in ``diagnostics``;
     # ``model_info`` keys are the older spelling.
     dwh = _iv_stat(result, "wu_hausman", "dwh_statistic", "Hausman F-stat")
@@ -1280,7 +1336,11 @@ def _estat_all(
         _iv_stat(result, "Hausman F-stat", "wu_hausman", "dwh_statistic") is not None
     )
     if is_iv:
-        outputs.append(_estat_endogenous(result, alpha=alpha))
+        # after sp.xtivreg the endogeneity test exists for method='fe' only
+        if model_type != "panel iv" or "statistic" in (
+            result.model_info.get("dmexog") or {}
+        ):
+            outputs.append(_estat_endogenous(result, alpha=alpha))
         outputs.append(_estat_overid(result, alpha=alpha))
         outputs.append(_estat_firststage(result, alpha=alpha))
 

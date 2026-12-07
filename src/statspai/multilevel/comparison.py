@@ -106,7 +106,7 @@ def _n_obs(result: Any) -> "int | None":
     return None
 
 
-def _lrtest_regression(restricted: Any, full: Any) -> LRTestResult:
+def _lrtest_regression(restricted: Any, full: Any, force: bool = False) -> LRTestResult:
     """LR test of two nested maximum-likelihood regression fits."""
     from ..exceptions import MethodIncompatibility
 
@@ -123,11 +123,22 @@ def _lrtest_regression(restricted: Any, full: Any) -> LRTestResult:
         )
     kind_r = (getattr(restricted, "model_info", None) or {}).get("model_type")
     kind_f = (getattr(full, "model_info", None) or {}).get("model_type")
-    if kind_r != kind_f:
+    if kind_r != kind_f and force:
+        warnings.warn(
+            f"lrtest(force=True): the two fits are different models "
+            f"({kind_r!r} and {kind_f!r}); the statistic is a valid likelihood "
+            "ratio only if the restricted model is a special case of the "
+            "full one (Stata: lrtest, force).",
+            UserWarning,
+            stacklevel=3,
+        )
+    elif kind_r != kind_f:
         raise MethodIncompatibility(
             f"lrtest: the two fits are different models ({kind_r!r} and "
             f"{kind_f!r}); their log-likelihoods are not comparable here.",
-            recovery_hint="Fit both models with the same estimator.",
+            recovery_hint="Fit both models with the same estimator, or pass "
+            "force=True if the restricted model is nested in the full one "
+            "(Stata: lrtest, force).",
         )
     n_r, n_f = _n_obs(restricted), _n_obs(full)
     if n_r is not None and n_f is not None and n_r != n_f:
@@ -264,6 +275,7 @@ def lrtest(
     restricted: Any,
     full: Any,
     boundary: "bool | None" = None,
+    force: bool = False,
 ) -> LRTestResult:
     """
     Likelihood-ratio test comparing a *restricted* and a *full* model.
@@ -294,6 +306,14 @@ def lrtest(
         boundary).  The degrees of freedom are the difference in the
         number of estimated parameters (Stata ``e(k)``), which counts every
         variance and covariance parameter.
+    force : bool, default False
+        Stata ``lrtest, force``: compare two maximum-likelihood regressions
+        fitted by different estimators (e.g. ``sp.ologit`` nested in
+        ``sp.mlogit``), which is refused otherwise.  A ``UserWarning`` says
+        that nesting is the caller's claim; the statistic is
+        ``2 (logL_full - logL_restricted)`` with degrees of freedom the
+        difference in the number of coefficients.  The checks on the
+        sample and on the sign of the statistic still apply.
 
     Returns
     -------
@@ -342,7 +362,7 @@ def lrtest(
             recovery_hint="sp.lrtest(sp.regress(...), sp.mixed(..., method='ml'))",
         )
     if not (mixed_r and mixed_f):
-        return _lrtest_regression(restricted, full)
+        return _lrtest_regression(restricted, full, force=force)
     for fit in (restricted, full):
         if getattr(fit, "_vce", "oim") != "oim":
             from ..exceptions import MethodIncompatibility

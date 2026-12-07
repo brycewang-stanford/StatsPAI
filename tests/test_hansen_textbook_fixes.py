@@ -270,10 +270,12 @@ def test_clogit_matches_the_groupwise_definition():
     assert fit.diagnostics["Log-Likelihood"] == pytest.approx(ll, rel=1e-12)
     np.testing.assert_allclose(grad, 0.0, atol=1e-9)
     assert fit.diagnostics["n_groups"] == cases - 1
-    assert (
-        shuffled.loc[shuffled.case == 0]
-        .index.isin(fit.predicted_probs.index[fit.predicted_probs == 0])
-        .all()
+    # the dropped case still gets Stata's pc1, exp(x'b) over its case sum
+    # (it was 0 through 1.47; Stata predicts every row)
+    block = frame[frame.case == 0]
+    e = np.exp(block[["x1", "x2"]].to_numpy() @ beta)
+    np.testing.assert_allclose(
+        fit.predicted_probs.loc[block.index].to_numpy(), e / e.sum(), rtol=1e-12
     )
 
 

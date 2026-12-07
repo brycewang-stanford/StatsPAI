@@ -31,12 +31,42 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
     NumericalInstability,
+    StatsPAIWarning,
 )
 
 __all__ = ["nls"]
 
 _PARAM = re.compile(r"\{\s*([A-Za-z_]\w*)\s*(?:=\s*([^{}]+?)\s*)?\}")
 _VCE = ("ols", "hc1", "hc2", "hc3", "cluster")
+#: The relative offset below which the fit counts as converged: the default
+#: ``tol`` of R's ``nls``.
+_CONVERGED_OFFSET = 1e-5
+#: Gauss-Newton steps of the finish: at most ``_POLISH_STEPS`` while the
+#: relative offset is above ``_CONVERGED_OFFSET``, and ``_POLISH_FEW`` once
+#: it is below.
+_POLISH_STEPS = 500
+_POLISH_FEW = 50
+
+
+def _upcast_low_precision(data: pd.DataFrame) -> pd.DataFrame:
+    """``data`` with float16 / float32 columns as float64.
+
+    The regression function is evaluated on the caller's columns. Arithmetic
+    on a float32 column stays float32, so the fitted values, the difference
+    Jacobian and the sum of squares carry seven digits: the search stops
+    where float32 rounding hides the slope (Cameron and Trivedi's chapter 3
+    data come as float32 and gave an AGE coefficient of 3.6144 instead of
+    Stata's 3.6260). Stata computes in double whatever the storage type.
+    """
+    low = [
+        c
+        for c in data.columns
+        if pd.api.types.is_float_dtype(data[c].dtype)
+        and np.dtype(getattr(data[c].dtype, "numpy_dtype", data[c].dtype)).itemsize < 8
+    ]
+    if not low:
+        return data
+    return data.astype({c: "float64" for c in low})
 
 
 def _operand_end(text: str, i: int) -> int:
@@ -292,7 +322,8 @@ def _gauss_newton_polish(
     theta: np.ndarray,
     steps: Optional[np.ndarray] = None,
     target: float = 1e-10,
-    max_steps: int = 50,
+    max_steps: int = _POLISH_STEPS,
+    few_steps: int = _POLISH_FEW,
 ) -> tuple:
     """Gauss-Newton steps with step halving from a Levenberg-Marquardt stop.
 
@@ -304,6 +335,14 @@ def _gauss_newton_polish(
     the minimum. Here the steps continue until the relative offset falls
     below ``target`` or no step lowers the sum of squares any further (the
     floor set by rounding in the residuals).
+
+    Along a long flat ridge Gauss-Newton creeps: the CES production function
+    of Henderson and Parmeter's chapter 5 (``delta`` against its bound of 1)
+    needed some 400 steps to get from a sum of squares of 589.38 to the
+    minimum 588.4688. So the finish takes up to ``max_steps`` steps while
+    the offset is above the convergence criterion ``_CONVERGED_OFFSET``,
+    but no more than ``few_steps`` once it is below (a converged fit does
+    not pay for the long finish).
 
     Returns ``(theta, relative offset, steps taken, J)`` with ``J`` the
     Jacobian at the returned ``theta`` (``None`` when the function is not
@@ -329,6 +368,8 @@ def _gauss_newton_polish(
     taken = 0
     for _ in range(max_steps):
         if step is None or not np.isfinite(offset) or offset < target:
+            break
+        if taken >= few_steps and offset <= _CONVERGED_OFFSET:
             break
         t = 1.0
         r_new: Optional[np.ndarray] = None
@@ -490,7 +531,7 @@ class _NLSResults(EconometricResults):
 def nls(
     formula: Union[str, Callable[..., Any]],
     data: pd.DataFrame,
-    start: Optional[Union[Mapping[str, float], Sequence[float]]] = None,
+    start: Optional[Union[Mapping[str, float], Sequence[float], float]] = None,
     *,
     y: Optional[str] = None,
     vce: str = "ols",
@@ -520,11 +561,17 @@ def nls(
         names the outcome and ``start`` is required.
     data : pandas.DataFrame
         The data. Rows on which the outcome or the regression function at
-        the starting values is missing are dropped.
-    start : dict or sequence, optional
+        the starting values is missing are dropped (with a warning when the
+        function is infinite there: an overflow, not a missing value).
+        float32 columns are computed on in double precision, as Stata does.
+    start : dict, sequence or number, optional
         Starting values by parameter name. Parameters without one start at
         1 for a formula. The answer can depend on them: a sum of squares
-        that is not convex has local minima.
+        that is not convex has local minima. With a formula a single number
+        starts every parameter there (``{name=value}`` in the formula still
+        wins): ``start=0`` is the default of Stata's ``nl``, and the safe
+        start for an exponential mean ``exp({b0} + {b1} * x)``, which at 1
+        can overflow.
     y : str, optional
         Outcome column when ``formula`` is a function.
     vce : {'ols', 'robust', 'hc2', 'hc3'}, default 'ols'
@@ -565,12 +612,22 @@ def nls(
         ``iterations`` and ``start``. ``predict(data)`` evaluates the
         regression function at the estimates on new data.
 
+        ``converged`` is True when the search stopped on its tolerances
+        *and* the relative offset at the estimate is at most 1e-5 (the
+        criterion of R's ``nls``); otherwise a ``ConvergenceWarning`` is
+        issued. A fit that ends on a flat ridge, where the sum of squares
+        hardly changes while the gradient is far from zero, is therefore
+        reported as not converged.
+
     Raises
     ------
     NumericalInstability
         When the Jacobian at the estimate is rank deficient (relative to
         its largest singular value): some parameter is not identified,
-        as with two additive constants ``{a} + {b}``.
+        as with two additive constants ``{a} + {b}``. When the sum of
+        squares overflowed at the starting values the message says so
+        instead: the search never saw a finite objective, and other
+        starting values are the remedy, not another model.
 
     Notes
     -----
@@ -625,9 +682,20 @@ def nls(
         )
     check_columns(data, {"cluster": cluster}, function="sp.nls")
 
+    data = _upcast_low_precision(data)
     start_values: Dict[str, float] = {}
+    start_all: Optional[float] = None
     if isinstance(start, Mapping):
         start_values = {str(k): float(v) for k, v in start.items()}
+    elif isinstance(start, (int, float, np.integer, np.floating)) and not isinstance(
+        start, bool
+    ):
+        start_all = float(start)
+        if not np.isfinite(start_all):
+            raise MethodIncompatibility(
+                f"sp.nls: start={start!r} is not a finite number.",
+                recovery_hint="Pass start=0, a dict, or one value per parameter.",
+            )
     if callable(formula):
         check_columns(data, {"y": y}, function="sp.nls")
         if y is None:
@@ -638,7 +706,8 @@ def nls(
         if not start_values:
             raise MethodIncompatibility(
                 "sp.nls: with a function, start= must be a dict of "
-                "parameter name to starting value.",
+                "parameter name to starting value (the parameter names are "
+                "read from it).",
                 recovery_hint="Pass start={'a': 1.0, 'b': 0.5}.",
             )
         outcome, names = y, list(start_values)
@@ -654,8 +723,10 @@ def nls(
     else:
         text = str(formula)
         outcome, names, _ = _formula_function(text, data, start_values)
-        if start is not None and not isinstance(start, Mapping):
-            values = [float(v) for v in start]
+        if start_all is not None:
+            start_values = {n: start_values.get(n, start_all) for n in names}
+        elif start is not None and not isinstance(start, Mapping):
+            values = [float(v) for v in cast(Sequence[float], start)]
             if len(values) != len(names):
                 raise MethodIncompatibility(
                     f"sp.nls: {len(values)} starting values for the "
@@ -681,6 +752,16 @@ def nls(
     with np.errstate(all="ignore"):
         first = build(data)(theta0)
     keep = np.isfinite(y_all) & np.isfinite(first)
+    overflowed = int(np.sum(np.isfinite(y_all) & np.isinf(first)))
+    if overflowed:
+        warnings.warn(
+            f"sp.nls: the regression function is infinite at the starting "
+            f"values on {overflowed} rows, which are dropped from the "
+            "estimation sample. That is usually an overflow (exp of a large "
+            "index), not a missing value.",
+            StatsPAIWarning,
+            stacklevel=2,
+        )
     if cluster is not None:
         keep &= data[cluster].notna().to_numpy()
     w_all = _weight_vector(weights, data)
@@ -717,6 +798,12 @@ def nls(
         # the trust region inside it
         return np.where(np.isfinite(r), r, 1e150)
 
+    # A sum of squares that overflows at the start leaves the search without
+    # a finite objective: where it stops says nothing about the model.
+    with np.errstate(all="ignore"):
+        r0 = yv - f(theta0)
+        start_overflow = not np.isfinite(float(r0 @ r0))
+
     # Difference steps sized at the starting values for the search, and
     # again at its end for the finish and the reported Jacobian.
     search_steps = _difference_steps(f, theta0)
@@ -750,14 +837,27 @@ def nls(
         theta, rel_offset, polish_steps, J_final = _gauss_newton_polish(
             f, yv, theta, final_steps
         )
-    resid = yv - f(theta)
+    overflow_hint = (
+        "Parameters without a starting value begin at 1, where an "
+        "exponential mean such as exp({b0} + {b1} * x) overflows. Pass "
+        "start= (start=0 starts every parameter at 0, as Stata's nl does)."
+    )
+    with np.errstate(all="ignore"):
+        resid = yv - f(theta)
+        rss = float(resid @ resid)
     if not np.all(np.isfinite(resid)):
         raise NumericalInstability(
             "sp.nls: the regression function is not defined at the estimate.",
             recovery_hint="Try other starting values.",
         )
-    J = J_final if J_final is not None else _jacobian(f, theta, final_steps)
-    rss = float(resid @ resid)
+    if not np.isfinite(rss):
+        raise NumericalInstability(
+            "sp.nls: the sum of squared residuals overflows at the estimate.",
+            recovery_hint=overflow_hint,
+            diagnostics={"start": dict(zip(names, theta0.tolist()))},
+        )
+    with np.errstate(all="ignore"):
+        J = J_final if J_final is not None else _jacobian(f, theta, final_steps)
     converged = bool(fit.status > 0)
     if not converged:
         warnings.warn(
@@ -769,6 +869,19 @@ def nls(
     # Relative, on unit-length columns: two additive constants give two
     # identical columns, whose J'J inverts in floating point to standard
     # errors of order 1e5 without an exception.
+    if not np.all(np.isfinite(J)):
+        raise NumericalInstability(
+            "sp.nls: the Jacobian is not finite at the estimate: the "
+            "regression function overflows or leaves its domain within a "
+            "difference step of it.",
+            recovery_hint=(
+                overflow_hint
+                if start_overflow
+                else "Try other starting values, or reparametrise so that "
+                "the estimate is not at the edge of the parameter space."
+            ),
+            diagnostics={"parameters": names, "estimate": theta.tolist()},
+        )
     length = np.sqrt(np.einsum("ij,ij->j", J, J))
     singular = np.linalg.svd(J / np.where(length > 0, length, 1.0), compute_uv=False)
     try:
@@ -776,6 +889,15 @@ def nls(
             raise np.linalg.LinAlgError("rank-deficient Jacobian")
         bread = np.linalg.inv(J.T @ J)
     except np.linalg.LinAlgError as exc:
+        if start_overflow:
+            raise NumericalInstability(
+                "sp.nls: the sum of squared residuals overflows at the "
+                "starting values, so the search never had a finite objective; "
+                "it stopped where the Jacobian is rank deficient. This says "
+                "nothing about identification.",
+                recovery_hint=overflow_hint,
+                diagnostics={"start": dict(zip(names, theta0.tolist()))},
+            ) from exc
         raise NumericalInstability(
             "sp.nls: the Jacobian is rank deficient at the estimate: some "
             "parameter is not identified.",
@@ -787,6 +909,20 @@ def nls(
                 ),
             },
         ) from exc
+    # A rank-deficient Jacobian (offset nan) has been refused above.
+    if converged and not (np.isfinite(rel_offset) and rel_offset <= _CONVERGED_OFFSET):
+        converged = False
+        warnings.warn(
+            f"sp.nls did not converge: the relative offset at the estimate "
+            f"is {rel_offset:.3g}, above {_CONVERGED_OFFSET:g} (R nls's "
+            "criterion), after "
+            f"{polish_steps} Gauss-Newton steps. The sum of squares has "
+            "stopped changing while the gradient is not zero: a flat ridge, "
+            "a parameter at the edge of its range, or an exact fit. Try "
+            "other starting values or reparametrise.",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
     df_resid = n - k
     clusters = None
     if vce == "ols":

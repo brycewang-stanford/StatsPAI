@@ -168,6 +168,11 @@ def _shift_solving(
     shift with the deviate above the target and the last with it not below
     -- and their midpoint is returned, which is the Hodges-Lehmann
     convention (the median of the Walsh averages when ``p = 1/2``).
+
+    Beyond the search bracket every shifted difference has the same sign,
+    so the deviate is constant there. When it does not cross the target
+    inside the bracket there is no finite solution, and ``-inf`` (deviate
+    never above the target) or ``inf`` (never below it) is returned.
     """
 
     def deviate(tau: float) -> float:
@@ -176,10 +181,18 @@ def _shift_solving(
         return _wilcoxon_z(ranks, shifted > 0, p)
 
     span = float(np.max(diffs) - np.min(diffs))
+    lo0 = float(np.min(diffs)) - 1.0 - span
+    hi0 = float(np.max(diffs)) + 1.0 + span
+    dev_lo, dev_hi = deviate(lo0), deviate(hi0)
     ends = []
     for strict in (True, False):
-        lo = float(np.min(diffs)) - 1.0 - span
-        hi = float(np.max(diffs)) + 1.0 + span
+        lo, hi = lo0, hi0
+        if (dev_lo <= z_target) if strict else (dev_lo < z_target):
+            ends.append(float("-inf"))
+            continue
+        if (dev_hi > z_target) if strict else (dev_hi >= z_target):
+            ends.append(float("inf"))
+            continue
         for _ in range(200):
             mid = 0.5 * (lo + hi)
             value = deviate(mid)
@@ -190,7 +203,31 @@ def _shift_solving(
             if hi - lo <= 1e-13 * max(1.0, abs(lo), abs(hi)):
                 break
         ends.append(0.5 * (lo + hi))
+    if np.isinf(ends[0]) and np.isinf(ends[1]) and ends[0] != ends[1]:
+        # The deviate sits on the target everywhere: no information.
+        return float("nan")
+    if np.isinf(ends[0]):
+        return ends[0]
+    if np.isinf(ends[1]):
+        return ends[1]
     return 0.5 * (ends[0] + ends[1])
+
+
+def _exact_shift(diffs: np.ndarray, p: float, level: float, zero_method: str) -> float:
+    """Lower end of the exact interval: the shift ``tau`` at which the exact
+    upper-tail probability of the signed-rank statistic of ``diffs - tau``,
+    at assignment probability ``p``, rises above ``level``."""
+    from ._wilcoxon_exact import boundary, exact_upper_tail
+
+    def rejected(tau: float) -> bool:
+        shifted = diffs - tau
+        ranks = _wilcoxon_ranks(shifted, zero_method)
+        return exact_upper_tail(ranks, shifted > 0, p) <= level
+
+    span = float(np.max(diffs) - np.min(diffs))
+    lo = float(np.min(diffs)) - 1.0 - span
+    hi = float(np.max(diffs)) + 1.0 + span
+    return boundary(rejected, lo, hi)
 
 
 # --------------------------------------------------------------------
@@ -212,6 +249,7 @@ def rosenbaum_bounds(
     alpha: float = 0.05,
     zero_method: str = "pratt",
     estimates: bool = False,
+    exact: bool = False,
 ) -> RosenbaumResult:
     """
     Compute Rosenbaum bounds on a paired observational study.
@@ -261,7 +299,21 @@ def rosenbaum_bounds(
         Hodges-Lehmann estimate and interval. They are the columns
         ``t-hat+``, ``t-hat-``, ``CI+`` and ``CI-`` of Stata ``rbounds``;
         where the signed-rank statistic equals its target over a stretch
-        of shifts, the middle of the stretch is reported, as there.
+        of shifts, the middle of the stretch is reported, as there. An end
+        that no shift reaches (the test cannot reject however far the
+        differences are moved, because there are too few pairs for the
+        Gamma) is reported as ``-inf`` / ``inf`` with a warning; Stata
+        prints ``-99`` / ``99`` there.
+    exact : bool, default False
+        Compute the Wilcoxon bounds from the exact distribution of the
+        signed-rank statistic instead of its normal approximation: under
+        the bias ``Gamma`` the statistic is bounded by a sum of independent
+        ``rank * Bernoulli(Gamma / (1 + Gamma))`` terms, whose distribution
+        is obtained by convolution (R's ``DOS2::senWilcoxExact``). With
+        ``estimates=True`` the confidence limits are the shifts at which
+        the exact bound crosses ``alpha / 2``; the Hodges-Lehmann columns
+        are unchanged. The sign test is exact already, so ``exact`` does
+        not change it; ``method="t"`` has no exact version here.
 
     Returns
     -------
@@ -278,6 +330,16 @@ def rosenbaum_bounds(
     rosenbaum_stratified : strata of any size.
     noether_test : sign test on the pairs with the largest differences.
     amplify : reading Gamma as two odds ratios.
+
+    Notes
+    -----
+    ``DOS2::senWilcoxExact`` drops zero differences before ranking and
+    refuses ties among the absolute differences. Use
+    ``zero_method="wilcox"`` to drop zeros as it does; with tied absolute
+    differences the exact distribution is computed for the mid-ranks,
+    which is still the exact permutation distribution given the data.
+    The work grows with the number of pairs times the sum of the ranks,
+    about ``n**3 / 2`` operations.
 
     Examples
     --------
@@ -306,6 +368,13 @@ def rosenbaum_bounds(
         raise MethodIncompatibility("zero_method must be 'pratt' or 'wilcox'")
     if alternative not in {"greater", "less", "two-sided"}:
         raise ValueError("alternative must be 'greater', 'less', or 'two-sided'")
+    if exact and method == "t":
+        raise MethodIncompatibility(
+            "rosenbaum_bounds: exact=True is available for method='wilcoxon' "
+            "(and the sign test, which is exact anyway), not for method='t'.",
+            recovery_hint="Use method='wilcoxon', or drop exact=True.",
+            diagnostics={"method": method},
+        )
 
     # ---- Build paired differences -----------------------------------
     if data is not None:
@@ -404,6 +473,11 @@ def rosenbaum_bounds(
     def _one_sided(d: np.ndarray, p: float) -> tuple:
         if method == "wilcoxon":
             ranks = _wilcoxon_ranks(d, zero_method)
+            if exact:
+                from ._wilcoxon_exact import exact_upper_tail
+
+                p_exact = exact_upper_tail(ranks, d > 0, p)
+                return p_exact, float(np.sum(ranks[d > 0]))
             z = _wilcoxon_z(ranks, d > 0, p)
             return float(stats.norm.sf(z)), float(np.sum(ranks[d > 0]))
         if method == "t":
@@ -465,14 +539,38 @@ def rosenbaum_bounds(
             p_low = 1.0 / (1.0 + gamma)
             columns["hl_lower"].append(_shift_solving(diffs, p_high, 0.0, zero_method))
             columns["hl_upper"].append(_shift_solving(diffs, p_low, 0.0, zero_method))
-            columns["ci_lower"].append(
-                _shift_solving(diffs, p_high, z_crit, zero_method)
-            )
-            columns["ci_upper"].append(
-                _shift_solving(diffs, p_low, -z_crit, zero_method)
-            )
+            if exact:
+                # The upper end is the lower end of the interval for -d.
+                columns["ci_lower"].append(
+                    _exact_shift(diffs, p_high, alpha / 2.0, zero_method)
+                )
+                columns["ci_upper"].append(
+                    -_exact_shift(-diffs, p_high, alpha / 2.0, zero_method)
+                )
+            else:
+                columns["ci_lower"].append(
+                    _shift_solving(diffs, p_high, z_crit, zero_method)
+                )
+                columns["ci_upper"].append(
+                    _shift_solving(diffs, p_low, -z_crit, zero_method)
+                )
         for name, values in columns.items():
             detail[name] = values
+        open_ends = detail.loc[
+            ~np.isfinite(detail["ci_lower"]) | ~np.isfinite(detail["ci_upper"]),
+            "Gamma",
+        ]
+        if len(open_ends):
+            import warnings
+
+            warnings.warn(
+                "rosenbaum_bounds: the confidence interval has no finite end "
+                f"at Gamma = {[float(g) for g in open_ends]}: no shift of the "
+                "differences is rejected in that direction, so ci_lower / "
+                "ci_upper are -inf / inf there.",
+                UserWarning,
+                stacklevel=2,
+            )
 
     return RosenbaumResult(
         gamma_grid=gamma_grid_arr,

@@ -26,10 +26,12 @@ from typing import List
 import numpy as np
 import pandas as pd
 
+from ...core._call_record import records_call
 from ...core.results import EconometricResults
 from ...exceptions import MethodIncompatibility, NumericalInstability
+from ._eim import eim_vcov
 from ._fiml import _fit
-from .ml import ArrayOrW, _coerce_W, _make_results, _parse_formula
+from .ml import ArrayOrW, _check_ml_vce, _coerce_W, _make_results, _parse_formula
 
 __all__ = ["sdem", "gns"]
 
@@ -41,7 +43,9 @@ def _durbin_model(
     row_normalize: bool,
     alpha: float,
     lag: bool,
+    vce: str = "oim",
 ) -> EconometricResults:
+    vce = _check_ml_vce(vce, "gns" if lag else "sdem")
     y, X, dep_var, indep = _parse_formula(formula, data)
     n = len(y)
     if not np.all(np.isfinite(X)) or not np.all(np.isfinite(y)):
@@ -58,6 +62,8 @@ def _durbin_model(
             recovery_hint="Drop regressors whose spatial lag is (nearly) constant.",
         )
     fit = _fit(y, Z, Wd, lag)
+    if vce == "eim":
+        fit["V"] = eim_vcov(Z, Wd, fit["g"], fit["rho"], fit["lam"], fit["sigma2"], lag)
     names: List[str] = ["const", *indep, *(f"W_{v}" for v in indep)]
     if lag:
         names.append("rho")
@@ -81,7 +87,7 @@ def _durbin_model(
         log_lik=fit["loglik"],
         extra_diag={
             "se_sigma2": float(np.sqrt(fit["V"][-1, -1])),
-            "vce": "oim",
+            "vce": vce,
         },
         _w_sparse=M,
     )
@@ -95,12 +101,14 @@ def _durbin_model(
     return res
 
 
+@records_call("sdem")
 def sdem(
     W: ArrayOrW,
     data: pd.DataFrame,
     formula: str,
     row_normalize: bool = True,
     alpha: float = 0.05,
+    vce: str = "oim",
 ) -> EconometricResults:
     """Spatial Durbin error model: ``y = Xb + WXt + u, u = lambda W u + e``.
 
@@ -114,13 +122,20 @@ def sdem(
         regressor (not of the constant) enters as ``W_<name>``.
     row_normalize : bool, default True
     alpha : float, default 0.05
+    vce : {"oim", "eim"}, default "oim"
+        Variance of the estimates. ``"oim"`` inverts the observed
+        information (Stata ``spregress, ml``, default ``vce(oim)``);
+        ``"eim"`` the expected information, where ``lambda`` is orthogonal
+        to the coefficients (R ``spatialreg::errorsarlm(Durbin = TRUE)``,
+        and the default of ``sp.sar`` / ``sp.sem`` / ``sp.sdm``). The point
+        estimates do not depend on it.
 
     Returns
     -------
     EconometricResults
-        ``params`` ``[const, x..., W_x..., lambda]`` with OIM standard
-        errors (Stata ``spregress, ml errorlag(W) ivarlag(W: x...)``);
-        ``diagnostics['sigma2']`` and its SE ``se_sigma2``.
+        ``params`` ``[const, x..., W_x..., lambda]`` with OIM (or EIM)
+        standard errors (Stata ``spregress, ml errorlag(W) ivarlag(W:
+        x...)``); ``diagnostics['sigma2']`` and its SE ``se_sigma2``.
 
     Examples
     --------
@@ -136,15 +151,17 @@ def sdem(
     >>> list(sp.sdem(W, df, "y ~ x").params.index)
     ['const', 'x', 'W_x', 'lambda']
     """
-    return _durbin_model(W, data, formula, row_normalize, alpha, lag=False)
+    return _durbin_model(W, data, formula, row_normalize, alpha, lag=False, vce=vce)
 
 
+@records_call("gns")
 def gns(
     W: ArrayOrW,
     data: pd.DataFrame,
     formula: str,
     row_normalize: bool = True,
     alpha: float = 0.05,
+    vce: str = "oim",
 ) -> EconometricResults:
     """General nesting spatial model (Manski-type): spatial lag of ``y``,
     of the regressors, and of the error.
@@ -163,6 +180,10 @@ def gns(
     formula : str
     row_normalize : bool, default True
     alpha : float, default 0.05
+    vce : {"oim", "eim"}, default "oim"
+        ``"oim"`` observed information (Stata ``spregress, ml``);
+        ``"eim"`` expected information (R ``spatialreg::sacsarlm(Durbin =
+        TRUE)``, ``method = "eigen"``).
 
     Returns
     -------
@@ -183,4 +204,4 @@ def gns(
     >>> list(sp.gns(W, df, "y ~ x").params.index)
     ['const', 'x', 'W_x', 'rho', 'lambda']
     """
-    return _durbin_model(W, data, formula, row_normalize, alpha, lag=True)
+    return _durbin_model(W, data, formula, row_normalize, alpha, lag=True, vce=vce)

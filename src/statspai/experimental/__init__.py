@@ -21,11 +21,13 @@ from .design import BalanceResult, RandomizationResult, balance_check, randomize
 from .group_sequential import GroupSequentialResult, group_sequential
 from .msprt import MSPRTResult, msprt, msprt_lambda
 from .optimal import OptimalDesignResult, optimal_design
+from .sampling import random_sample
 from .srm import SRMResult, srm_test
 from .switchback import switchback, switchback_design
 
 __all__ = [
     "randomize",
+    "random_sample",
     "RandomizationResult",
     "balance_check",
     "BalanceResult",

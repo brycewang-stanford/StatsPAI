@@ -1260,8 +1260,13 @@ def bayes_regress(
         Default ``(0.5, 0.1)``; ``(1, 1)``, an Exponential(1), with
         ``prior='weakly_informative'``.
     cut_prior_var : float, default 1
-        Prior variance of the log distance between consecutive cutpoints
-        of the ordered probit (mean zero).
+        Ordered models (``model='oprobit'`` and ``model='ologit'``):
+        prior variance of the log distance between consecutive cutpoints,
+        ``log(cut_j - cut_{j-1}) ~ N(0, cut_prior_var)`` for ``j >= 2``.
+        The first cutpoint is the negative of the intercept of the
+        internal parameterisation, so ``-cut1`` takes the ``Intercept``
+        entry of ``prior_mean`` / ``prior_var`` (mean zero and the default
+        variance unless set). Ignored by the other models.
     inference : {'mcmc', 'vb'}, default 'mcmc'
         ``'vb'`` (``model='normal'`` only): mean-field variational Bayes,
         ``q(beta) q(sigma2)`` by coordinate ascent. Fast and

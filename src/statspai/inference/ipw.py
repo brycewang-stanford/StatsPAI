@@ -87,6 +87,8 @@ def ipw(
     *,
     missing: MissingPolicy = "drop",
     truncate: Optional[Tuple[float, float]] = None,
+    truncate_by: str = "pooled",
+    truncate_quantile: str = "order_statistic",
 ) -> CausalResult:
     """
     Inverse Probability Weighting estimator for treatment effects.
@@ -154,6 +156,22 @@ def ipw(
         bootstrap re-estimates the scores and truncates anew in every
         resample. Estimands ``'ATE'``, ``'ATT'``, ``'ATC'``; not with
         ``weights=`` or ``design=``.
+    truncate_by : {'pooled', 'arm'}, default 'pooled'
+        Where the ``truncate=`` percentiles are taken. ``'pooled'`` (the
+        default, as above) takes them over the weights of both arms
+        (over the non-focal arm for the ATT / ATC). ``'arm'`` takes them
+        within the treated and within the control arm separately and
+        truncates each arm at its own percentiles, as Wodtke and Zhou's
+        ``ipwate`` / ``drate`` programs and ``cmed ..., censor(1 99)`` do.
+        The focal arm of the ATT / ATC keeps its weights of one either way.
+    truncate_quantile : {'order_statistic', 'centile'}, default 'order_statistic'
+        Definition of the ``truncate=`` percentiles. ``'order_statistic'``
+        is R ``quantile(type = 3)`` (``WeightIt::trim``); ``'centile'`` is
+        Stata's ``centile`` (linear interpolation at rank ``(n + 1) p``,
+        numpy ``method='weibull'``), with which ``truncate=(0.01, 0.99),
+        truncate_by='arm'`` reproduces ``centile w if t == d, c(1 99)``
+        followed by the replacement of the weights outside the two
+        centiles in each arm.
     normalize : bool, default True
         If True, use Hajek (normalised) weights. Generally recommended
         for finite-sample stability, and the estimate does not change when
@@ -272,6 +290,10 @@ def ipw(
         weights. When either falls below a fifth of the arm's size an
         :class:`~statspai.exceptions.AssumptionWarning` is raised: the
         estimate then rests on a few heavily weighted units.
+        ``model_info['potential_outcome_means']`` is ``{1: mu1, 0: mu0}``,
+        the weighted means of the outcome in the two arms, whose difference
+        is the estimate (for the ATE, Stata ``teffects ipw ..., pomeans``;
+        for the ATT, ``mu0`` is its ``POmean``).
 
         A fitted propensity model that separates the arms completely (its
         index classifies every unit correctly) is refused with
@@ -370,6 +392,19 @@ def ipw(
     )
     clipping = trim_lo > 0.0 or trim_hi < 1.0
     truncate = _check_truncate(truncate, estimand, weights, design)
+    truncate_by, truncate_quantile = _check_truncate_options(
+        truncate_by, truncate_quantile
+    )
+    if truncate is None and (
+        truncate_by != "pooled" or truncate_quantile != "order_statistic"
+    ):
+        raise MethodIncompatibility(
+            "ipw: truncate_by= / truncate_quantile= say how truncate= is "
+            "applied, and truncate= was not given.",
+            recovery_hint="Pass truncate=(0.01, 0.99) (for example), or drop "
+            "the two options.",
+        )
+    trunc_opts = {"by": truncate_by, "quantile": truncate_quantile}
     # n_bootstrap=0 is an explicit request for the point estimate alone
     point_only = se_method == "bootstrap" and n_bootstrap == 0
     if se_method == "bootstrap" and not point_only and not n_bootstrap >= 2:
@@ -496,11 +531,13 @@ def ipw(
         weights_1, weights_0 = _compute_weights(T, pscore, estimand, normalize, sw)
     else:
         weights_1, weights_0, trunc_info = _truncated_weights(
-            T, pscore, estimand, normalize, truncate
+            T, pscore, estimand, normalize, truncate, **trunc_opts
         )
 
     # --- Point estimate ---
-    estimate = float(np.sum(weights_1 * Y) - np.sum(weights_0 * Y))
+    # the two weighted means (Stata teffects ipw's POmeans for the ATE)
+    po_means = {1: float(np.sum(weights_1 * Y)), 0: float(np.sum(weights_0 * Y))}
+    estimate = po_means[1] - po_means[0]
 
     # --- How many observations the weights leave each arm with ---
     ess_treated = _kish_ess(weights_1[T == 1])
@@ -645,7 +682,9 @@ def ipw(
             if truncate is None:
                 w1, w0 = _compute_weights(T_b, ps_b, estimand, normalize, sw_b)
             else:
-                w1, w0, _ = _truncated_weights(T_b, ps_b, estimand, normalize, truncate)
+                w1, w0, _ = _truncated_weights(
+                    T_b, ps_b, estimand, normalize, truncate, **trunc_opts
+                )
             boot_estimates[b] = np.sum(w1 * Y_b) - np.sum(w0 * Y_b)
 
         # SE = sd of the replicates that have both arms (Stata's bootstrap
@@ -726,11 +765,17 @@ def ipw(
         "weights": weights,
         "cluster": cluster,
         "n_clusters": None if groups is None else int(groups.max() + 1),
+        # weighted means of the outcome in the two arms, the potential-
+        # outcome means of the target population (the same key as sp.aipw);
+        # their difference is the estimate
+        "potential_outcome_means": po_means,
     }
     # Recorded only when they occur, so an ordinary fit's model_info is
     # unchanged.
     if trunc_info is not None:
         model_info["truncate"] = tuple(truncate)  # type: ignore[arg-type]
+        model_info["truncate_by"] = truncate_by
+        model_info["truncate_quantile"] = truncate_quantile
         model_info.update(trunc_info)
         if se_method == "sandwich":
             model_info["se_weights"] = "fixed (HC0 of the weighted regression)"
@@ -1148,6 +1193,47 @@ def _check_truncate(
     return lo, hi
 
 
+def _check_truncate_options(by: Any, quantile: Any) -> Tuple[str, str]:
+    """Validate ``truncate_by=`` / ``truncate_quantile=``."""
+    by_key = str(by).strip().lower()
+    if by_key not in ("pooled", "arm"):
+        raise MethodIncompatibility(
+            f"ipw: truncate_by must be 'pooled' or 'arm', got {by!r}.",
+            recovery_hint="'arm' takes the truncate= percentiles within each "
+            "treatment arm; 'pooled' over both.",
+            diagnostics={"truncate_by": by, "valid": ["pooled", "arm"]},
+        )
+    q_key = str(quantile).strip().lower()
+    if q_key not in ("order_statistic", "centile"):
+        raise MethodIncompatibility(
+            "ipw: truncate_quantile must be 'order_statistic' or 'centile', "
+            f"got {quantile!r}.",
+            recovery_hint="'order_statistic' is R quantile(type = 3); "
+            "'centile' is Stata's centile.",
+            diagnostics={
+                "truncate_quantile": quantile,
+                "valid": ["order_statistic", "centile"],
+            },
+        )
+    return by_key, q_key
+
+
+def _truncation_bounds(
+    pool: np.ndarray, truncate: Tuple[float, float], quantile: str
+) -> Tuple[float, float]:
+    """Lower and upper truncation points of the sorted weights ``pool``."""
+    lo, hi = truncate
+    if quantile == "centile":
+        # Stata centile: interpolation at rank (n + 1) p, clamped to the
+        # sample extremes (numpy's 'weibull' definition)
+        lower = float(np.quantile(pool, lo, method="weibull")) if lo > 0 else pool[0]
+        upper = float(np.quantile(pool, hi, method="weibull")) if hi < 1 else pool[-1]
+        return float(lower), float(upper)
+    lower = _order_statistic_quantile(pool, lo) if lo > 0 else float(pool[0])
+    upper = _order_statistic_quantile(pool, hi) if hi < 1 else float(pool[-1])
+    return lower, upper
+
+
 def _order_statistic_quantile(x_sorted: np.ndarray, prob: float) -> float:
     """R ``quantile(type = 3)``: the nearest order statistic, halves to even."""
     n = len(x_sorted)
@@ -1168,8 +1254,15 @@ def _truncated_weights(
     estimand: str,
     normalize: bool,
     truncate: Tuple[float, float],
+    by: str = "pooled",
+    quantile: str = "order_statistic",
 ) -> Tuple[np.ndarray, np.ndarray, dict]:
-    """IPW weights truncated at percentiles of the unnormalised weights."""
+    """IPW weights truncated at percentiles of the unnormalised weights.
+
+    ``by='pooled'`` takes the percentiles over the non-focal weights of
+    both arms; ``by='arm'`` within each arm (the focal arm of the ATT /
+    ATC, whose weights are all one, is left alone either way).
+    """
     w1, w0 = _raw_weights(T, pscore, estimand)
     w = w1 + w0  # each unit's own weight
     focal = (
@@ -1177,13 +1270,26 @@ def _truncated_weights(
         if estimand == "ATT"
         else (T == 0 if estimand == "ATC" else np.zeros(len(T), dtype=bool))
     )
-    pool = np.sort(w[~focal])
-    lo, hi = truncate
-    lower = _order_statistic_quantile(pool, lo) if lo > 0 else float(pool[0])
-    upper = _order_statistic_quantile(pool, hi) if hi < 1 else float(pool[-1])
+    if by == "arm":
+        lower = np.full(len(w), -np.inf)
+        upper = np.full(len(w), np.inf)
+        bounds = {}
+        for arm, label in ((1, "treated"), (0, "control")):
+            rows = (T == arm) & ~focal
+            if not rows.any():
+                continue
+            lo_a, hi_a = _truncation_bounds(np.sort(w[rows]), truncate, quantile)
+            lower[rows], upper[rows] = lo_a, hi_a
+            bounds[label] = (lo_a, hi_a)
+        info_bounds: Any = bounds
+    else:
+        lo_p, hi_p = _truncation_bounds(np.sort(w[~focal]), truncate, quantile)
+        lower = np.full(len(w), lo_p)
+        upper = np.full(len(w), hi_p)
+        info_bounds = (lo_p, hi_p)
     clipped = np.where(focal, w, np.clip(w, lower, upper))
     info = {
-        "truncation_bounds": (lower, upper),
+        "truncation_bounds": info_bounds,
         "n_truncated_low": int(np.sum(~focal & (w < lower))),
         "n_truncated_high": int(np.sum(~focal & (w > upper))),
     }

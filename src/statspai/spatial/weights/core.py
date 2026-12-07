@@ -151,6 +151,130 @@ class W:
     def full(self) -> np.ndarray:
         return np.asarray(self.sparse.toarray(), dtype=float)
 
+    def subset(self, keep: Any) -> "W":
+        """Weights restricted to a subset of the units (``spdep::subset.nb``
+        / ``subset.listw``).
+
+        Links to dropped units are removed; the rows of the new matrix are
+        the kept units in their current order. The weights as constructed
+        are subset and the current ``transform`` is applied again, so a
+        row-standardised ``W`` stays row-standardised over the remaining
+        neighbours (``subset.listw``).
+
+        Parameters
+        ----------
+        keep : array_like of bool, or sequence of ids
+            A boolean mask of length ``n`` in the order of the rows, or the
+            ids to keep.
+
+        Returns
+        -------
+        W
+            The weights of the kept units. Units left without neighbours
+            appear in ``islands`` (a warning names how many).
+
+        Examples
+        --------
+        >>> import statspai as sp
+        >>> w = sp.W({0: [1], 1: [0, 2], 2: [1, 3], 3: [2]})
+        >>> w.subset([True, True, True, False]).neighbors
+        {0: [1], 1: [0, 2], 2: [1]}
+        """
+        keep_arr = np.asarray(keep)
+        if keep_arr.dtype == bool:
+            if keep_arr.shape != (self.n,):
+                raise ValueError(
+                    f"subset: a boolean mask must have length n = {self.n}, "
+                    f"got shape {keep_arr.shape}"
+                )
+            kept = [i for i, k in zip(self._id_order, keep_arr) if k]
+        else:
+            wanted = list(keep)
+            unknown = [i for i in wanted if i not in self._id_to_idx]
+            if unknown:
+                raise KeyError(f"subset: ids not in the weights: {unknown[:10]}")
+            want = set(wanted)
+            kept = [i for i in self._id_order if i in want]
+        if not kept:
+            raise ValueError("subset: no unit is kept.")
+        kset = set(kept)
+        nbrs: Dict[Any, List[Any]] = {}
+        wts: Dict[Any, List[float]] = {}
+        for i in kept:
+            pairs = [
+                (j, w)
+                for j, w in zip(self._neighbors[i], self._original[i])
+                if j in kset
+            ]
+            nbrs[i] = [j for j, _ in pairs]
+            wts[i] = [w for _, w in pairs]
+        out = W(nbrs, wts, id_order=kept)
+        new_islands = [i for i in out.islands if self._neighbors[i]]
+        if new_islands:
+            import warnings
+
+            warnings.warn(
+                f"subset: {len(new_islands)} kept unit(s) lost all their "
+                f"neighbours (e.g. {new_islands[:5]}).",
+                UserWarning,
+                stacklevel=2,
+            )
+        if self._transform != "O":
+            out.transform = self._transform
+        return out
+
+    def lag_order(self, k: int, cumulative: bool = False) -> "W":
+        """Binary weights linking units ``k`` steps apart
+        (``spdep::nblag`` / ``nblag_cumul``).
+
+        Unit ``j`` is a lag-``k`` neighbour of ``i`` when the shortest path
+        from ``i`` to ``j`` along the links of this ``W`` has exactly ``k``
+        steps. Links with weight 0 count as links, and the weights' values
+        and ``transform`` play no part.
+
+        Parameters
+        ----------
+        k : int
+            Order, at least 1. ``k = 1`` returns the links themselves.
+        cumulative : bool, default False
+            ``True`` links units at most ``k`` steps apart (orders
+            ``1..k``, ``nblag_cumul``).
+
+        Returns
+        -------
+        W
+            Binary weights (``transform`` ``"O"``) in the same id order;
+            set ``transform`` as needed.
+
+        Examples
+        --------
+        >>> import statspai as sp
+        >>> w = sp.W({0: [1], 1: [0, 2], 2: [1, 3], 3: [2]})
+        >>> w.lag_order(2).neighbors
+        {0: [2], 1: [3], 2: [0], 3: [1]}
+        """
+        if isinstance(k, bool) or not isinstance(k, (int, np.integer)) or k < 1:
+            raise ValueError(f"lag_order: k must be an integer >= 1, got {k!r}")
+        nbrs: Dict[Any, List[Any]] = {}
+        for i in self._id_order:
+            seen = {i}
+            frontier = [i]
+            found: List[Any] = []
+            for step in range(1, int(k) + 1):
+                nxt = []
+                for a in frontier:
+                    for b in self._neighbors[a]:
+                        if b in self._id_to_idx and b not in seen:
+                            seen.add(b)
+                            nxt.append(b)
+                if cumulative or step == k:
+                    found.extend(nxt)
+                frontier = nxt
+                if not frontier:
+                    break
+            nbrs[i] = sorted(found, key=self._id_to_idx.__getitem__)
+        return W(nbrs, id_order=self._id_order)
+
     def to_libpysal(self) -> Any:
         try:
             from libpysal.weights import W as _LPW

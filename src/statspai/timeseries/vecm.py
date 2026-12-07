@@ -26,7 +26,7 @@ from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from .ardl import _check_alpha
-from .var import _consecutive_rows, _require_independent_series
+from .var import _require_independent_series
 
 __all__ = ["vec", "VECResult"]
 
@@ -121,6 +121,11 @@ class VECResult(ResultProtocolMixin):
         self.restriction_test: Optional[Dict[str, float]] = fields.get(
             "restriction_test"
         )
+        #: labels of the exogenous columns (``exog=``, then ``sd1`` ... of
+        #: ``season=``) in the short-run block
+        self.exog_names: List[str] = list(fields.get("exog_names") or [])
+        # (number of seasons, position of the first sample row in data)
+        self._season: Optional[Tuple[int, int]] = fields.get("season")
 
     # ---------------------------------------------------------- inference
     @property
@@ -215,6 +220,14 @@ class VECResult(ResultProtocolMixin):
             [f"D_{v}" for v in self.var_names],
             center=center,
         )
+
+    def arch_test(self, lags: int = 5) -> pd.DataFrame:
+        """Multivariate ARCH-LM test of the residuals, as
+        :meth:`VARResult.arch_test` (R ``vars::arch.test`` after
+        ``vec2var``)."""
+        from ._var_tests import arch_lm
+
+        return arch_lm(self.residuals.to_numpy(dtype=float), lags, "vec.arch_test")
 
     # ------------------------------------------------------------- tables
     def equation_table(self) -> pd.DataFrame:
@@ -393,12 +406,14 @@ class VECResult(ResultProtocolMixin):
         """Dynamic forecasts of the levels ``steps`` periods past the sample.
 
         Each forecast feeds the next through the error-correction
-        equations, deterministic terms included. The standard error is the
-        root of ``sum_i Phi_i Sigma Phi_i'``; it treats the coefficients as
-        known, so it understates the uncertainty in short samples, and it
-        grows without bound with the horizon because the levels are
-        integrated. ``Sigma`` is the maximum-likelihood residual covariance
-        (``sigma_df='ml'``, divisor ``T``) or, with
+        equations, deterministic terms (and the seasonal dummies of
+        ``season=``) included; a model with ``exog=`` columns is refused.
+        The standard error is the root of ``sum_i Phi_i Sigma Phi_i'``; it
+        treats the coefficients as known, so it understates the
+        uncertainty in short samples, and it grows without bound with the
+        horizon because the levels are integrated. ``Sigma`` is the
+        maximum-likelihood residual covariance (``sigma_df='ml'``, divisor
+        ``T``) or, with
         ``sigma_df='unbiased'``, the one with divisor ``T - d`` that
         Stata's ``fcast compute`` uses after ``vec`` (see :meth:`irf`).
 
@@ -413,6 +428,14 @@ class VECResult(ResultProtocolMixin):
         if steps < 1:
             raise MethodIncompatibility(
                 "vec.forecast: steps must be at least 1.", recovery_hint="Use steps=1."
+            )
+        n_season = len(self.exog_names) - (self._season[0] - 1 if self._season else 0)
+        if n_season:
+            raise MethodIncompatibility(
+                "vec.forecast: the model has exogenous variables "
+                f"{self.exog_names[:n_season]}, whose future values are unknown.",
+                recovery_hint="Refit without exog= to forecast; seasonal "
+                "dummies from season= are extended automatically.",
             )
         names = self.var_names
         k, m, T = len(names), self.lags, self.n_obs
@@ -432,6 +455,13 @@ class VECResult(ResultProtocolMixin):
             ce = levels[-1] @ beta_y + cons + slope * (clock - 1.0)
             parts = [np.atleast_1d(ce)]
             parts += [levels[-j] - levels[-j - 1] for j in range(1, m + 1)]
+            if self._season is not None:
+                from ._coint_exog import centred_seasonals
+
+                s_count, start = self._season
+                # the h-th period after the last sample row
+                pos = start + len(self._levels) - 1 + h
+                parts.append(centred_seasonals(1, s_count, pos)[0])
             if self.trend in ("c", "rt", "ct"):
                 parts.append(np.ones(1))
             if self.trend == "ct":
@@ -550,6 +580,8 @@ def vec(
     alpha: float = 0.05,
     alpha_constraints: Optional[Any] = None,
     beta_constraints: Optional[Any] = None,
+    exog: Optional[Sequence[str]] = None,
+    season: Optional[int] = None,
 ) -> VECResult:
     """Vector error-correction model (Johansen maximum likelihood).
 
@@ -593,6 +625,19 @@ def vec(
         restrictions, and ``restriction_test`` holds the likelihood-ratio
         test against the unrestricted model when there are
         over-identifying restrictions.
+    exog : sequence of str, optional
+        Columns of ``data`` that enter every equation unrestricted, dated
+        like the differences (Stata's ``vec, sindicators()``, the
+        ``dumvar=`` of ``urca::ca.jo``): seasonal or intervention dummies.
+        They are partialled out before the reduced-rank regression and
+        reported in ``coefs`` after the lagged differences.
+    season : int, optional
+        Add ``season - 1`` centred seasonal dummies (``sd1`` ...), as
+        ``urca::ca.jo(season=)``; the first row of ``data`` is the first
+        season. With a constant they span the same space as Stata's 0/1
+        indicators (``vec, sindicators()``), so ``alpha``, ``beta``, the
+        short-run coefficients and the likelihood are the same and only
+        the constant and the dummy coefficients differ.
 
     Returns
     -------
@@ -609,6 +654,12 @@ def vec(
     the constant of the cointegrating relation (no standard error, it is
     not separately estimated) and ``gamma`` as the constant of each
     equation.
+
+    The coefficient standard errors use the residual covariance over ``T -
+    d`` with ``d = floor(n_params / K)``, the parameters of the whole model
+    (short-run coefficients, ``alpha`` and the free elements of ``beta``)
+    averaged over the equations, rounded down: Stata's ``vec`` convention.
+    ``n_params`` is reported on the result.
 
     The cointegrating vector is super-consistent, but its normalisation is a
     choice: a relation that is insignificant in the first variable cannot be
@@ -662,11 +713,16 @@ def vec(
             "differences).",
         )
     _check_alpha(alpha, "sp.vec")
-    levels = _consecutive_rows(data[names], "sp.vec").to_numpy(dtype=float)
+    from ._coint_exog import check_full_rank, levels_and_exog
+
+    levels, extra, extra_names, phase = levels_and_exog(
+        data, names, exog, season, "sp.vec"
+    )
     _require_independent_series(levels, names, "sp.vec", constant=case != "n")
     n = levels.shape[0]
     T = n - lags - 1
-    d = rank + k * lags + {"n": 0, "rc": 0, "c": 1, "rt": 1, "ct": 2}[case]
+    n_ex = len(extra_names)
+    d = rank + k * lags + n_ex + {"n": 0, "rc": 0, "c": 1, "rt": 1, "ct": 2}[case]
     if T <= d + k:
         raise DataInsufficient(
             f"sp.vec: {n} observations are too few for {lags} lagged "
@@ -679,6 +735,9 @@ def vec(
     lagged_levels = levels[lags:-1]
     blocks = [dY[lags - j : len(dY) - j] for j in range(1, lags + 1)]
     Z = np.hstack(blocks) if blocks else np.empty((T, 0))
+    if n_ex:
+        # dated like the differences they explain
+        Z = np.column_stack([Z, extra[lags + 1 :]])
     # the trend counts the estimation sample: 1 at its first observation
     # (Stata's convention; it fixes the constants, not the slopes)
     clock = np.arange(1, T + 1, dtype=float)
@@ -692,6 +751,8 @@ def vec(
         # the relation is dated t - 1, and so is its trend
         lagged_levels = np.column_stack([lagged_levels, clock - 1.0])
     k1 = lagged_levels.shape[1]
+    if n_ex:
+        check_full_rank(Z, extra_names, "sp.vec")
 
     R0, R1 = _residualise(target, Z), _residualise(lagged_levels, Z)
     S00, S11, S01 = R0.T @ R0 / T, R1.T @ R1 / T, R0.T @ R1 / T
@@ -760,9 +821,20 @@ def vec(
     B, V_sur = fit_equations(X)
     resid = target - X @ B
     sigma_ml = resid.T @ resid / T
-    # degrees of freedom of the coefficient covariance: the coefficients of
-    # one equation, plus the constant when it sits inside the relation
-    d_omega = d + (1 if case in ("rc", "rt") else 0)
+    # Stata's vec: every parameter of the model (short-run coefficients,
+    # alpha, the free elements of beta; with restrictions, the rank of
+    # their Jacobian) over K, rounded down
+    n_params = (
+        k * rank
+        + (k1 - rank) * rank
+        + k * k * lags
+        + k * n_ex
+        + k * {"n": 0, "rc": 0, "c": 1, "rt": 1, "ct": 2}[case]
+    )
+    n_unrestricted = int(n_params)
+    if restricted:
+        n_params = n_unrestricted - (k * rank + (k1 - rank) * rank) + cns_fit["free"]
+    d_omega = int(n_params) // k
     omega = resid.T @ resid / (T - d_omega)
     a = B[:rank].T  # K x r
 
@@ -810,6 +882,7 @@ def vec(
     for j in range(1, lags + 1):
         prefix = "LD." if j == 1 else f"L{j}D."
         labels += [prefix + name for name in names]
+    labels += extra_names
     if case in ("c", "rt", "ct"):
         labels.append("_cons")
     if case == "ct":
@@ -827,19 +900,11 @@ def vec(
 
     det = float(np.linalg.det(sigma_ml))
     ll = -0.5 * T * k * (1.0 + np.log(2.0 * np.pi)) - 0.5 * T * np.log(det)
-    n_params = (
-        k * rank
-        + (k1 - rank) * rank
-        + k * k * lags
-        + k * {"n": 0, "rc": 0, "c": 1, "rt": 1, "ct": 2}[case]
-    )
-    extra: Dict[str, Any] = {}
+    fields: Dict[str, Any] = {}
     if restricted:
         from ._vec_constrained import finish_restricted
 
-        n_unrestricted = int(n_params)
-        n_params = n_unrestricted - (k * rank + (k1 - rank) * rank) + cns_fit["free"]
-        extra = finish_restricted(
+        fields = finish_restricted(
             cns_fit,
             beta_full,
             beta_se,
@@ -879,5 +944,7 @@ def vec(
         omega=omega,
         bread=bread,
         beta_cov=cov_beta,
-        **extra,
+        exog_names=extra_names,
+        season=phase,
+        **fields,
     )

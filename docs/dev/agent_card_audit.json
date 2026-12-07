@@ -4,8 +4,8 @@
   "n_functions": 93,
   "n_with_defects": 0,
   "enum_values": {
-    "ok": 688,
-    "precondition": 67,
+    "ok": 700,
+    "precondition": 80,
     "rejected": 0
   },
   "functions": [
@@ -35,6 +35,12 @@
             "status": "ok",
             "with": {
               "weights": "ypos"
+            }
+          },
+          "frequency": {
+            "status": "ok",
+            "with": {
+              "weights": "cnt"
             }
           },
           "sampling": {
@@ -82,6 +88,33 @@
           },
           "pinv": {
             "status": "ok"
+          }
+        },
+        "hac_kernel": {
+          "bartlett": {
+            "status": "ok"
+          },
+          "parzen": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no"
+          },
+          "qs": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no"
+          },
+          "truncated": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no"
+          }
+        },
+        "hac_bandwidth": {
+          "andrews": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no"
+          },
+          "nw1994": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no"
           }
         }
       },
@@ -262,11 +295,11 @@
           },
           "mte": {
             "status": "precondition",
-            "error": "TypeError: mte() missing 3 required positional arguments: 'y', 'treatment', and 'instruments'"
+            "error": "TypeError: mte() missing 3 required positional arguments: 'y', 'treat', and 'instruments'"
           },
           "ivmte_bounds": {
             "status": "precondition",
-            "error": "TypeError: ivmte_bounds() missing 3 required positional arguments: 'y', 'treatment', and 'instruments'"
+            "error": "TypeError: ivmte_bounds() missing 3 required positional arguments: 'y', 'treat', and 'instruments'"
           },
           "plausibly_exog_ltz": {
             "status": "precondition",
@@ -576,6 +609,9 @@
           },
           "powell": {
             "status": "ok"
+          },
+          "statsmodels": {
+            "status": "ok"
           }
         },
         "kernel_scale": {
@@ -683,14 +719,12 @@
         "schema": [
           "data",
           "formula",
-          "entity",
-          "time"
+          "entity"
         ],
         "schema_only": {
           "data": "fails without it (MethodIncompatibility)",
           "formula": "fails without it (ValueError)",
-          "entity": "fails without it (ValueError)",
-          "time": "fails without it (ValueError)"
+          "entity": "fails without it (ValueError)"
         }
       },
       "base_call": "ok",
@@ -1068,6 +1102,15 @@
           },
           "stata": {
             "status": "ok"
+          }
+        },
+        "weights_period": {
+          "constant": {
+            "status": "ok"
+          },
+          "base": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: callaway_santanna: weights_period='base' needs weights=.\n  -> recovery: Pass the weight column as weights=."
           }
         }
       },
@@ -2700,6 +2743,24 @@
           "probit": {
             "status": "ok"
           }
+        },
+        "truncate_by": {
+          "pooled": {
+            "status": "ok"
+          },
+          "arm": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: ipw: truncate_by= / truncate_quantile= say how truncate= is applied, and truncate= was not given.\n  -> recovery: Pass truncate=(0.01, 0.99) "
+          }
+        },
+        "truncate_quantile": {
+          "order_statistic": {
+            "status": "ok"
+          },
+          "centile": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: ipw: truncate_by= / truncate_quantile= say how truncate= is applied, and truncate= was not given.\n  -> recovery: Pass truncate=(0.01, 0.99) "
+          }
         }
       },
       "alternatives": [
@@ -2983,7 +3044,7 @@
       "base_call": "ok",
       "result_class": {
         "declared": "EconometricResults",
-        "actual": "EconometricResults",
+        "actual": "GLMResults",
         "matches": true
       },
       "enums": {
@@ -3021,22 +3082,19 @@
             "status": "ok"
           },
           "probit": {
-            "status": "ok"
+            "status": "precondition",
+            "error": "ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings.\n  -> recovery: Try another link (link='log' keeps the m"
           },
           "inverse": {
             "status": "ok"
           },
           "cloglog": {
-            "status": "ok"
+            "status": "precondition",
+            "error": "ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings.\n  -> recovery: Try another link (link='log' keeps the m"
           },
-          "cauchit": {
-            "status": "ok"
-          },
-          "power": {
-            "status": "ok"
-          },
-          "sqrt": {
-            "status": "ok"
+          "loglog": {
+            "status": "precondition",
+            "error": "ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings.\n  -> recovery: Try another link (link='log' keeps the m"
           }
         },
         "information": {
@@ -3964,17 +4022,6 @@
           "tsls": {
             "status": "ok"
           }
-        },
-        "vce": {
-          "hc3": {
-            "status": "ok"
-          },
-          "hc2": {
-            "status": "ok"
-          },
-          "hc1": {
-            "status": "ok"
-          }
         }
       },
       "alternatives": [
@@ -4570,6 +4617,33 @@
           "level": {
             "status": "ok"
           }
+        },
+        "time_dummy_rule": {
+          "xtabond2": {
+            "status": "ok"
+          },
+          "xtdpd": {
+            "status": "ok"
+          }
+        },
+        "iv_missing": {
+          "drop": {
+            "status": "ok"
+          },
+          "zero": {
+            "status": "ok"
+          }
+        },
+        "singular_weight": {
+          "refuse": {
+            "status": "ok"
+          },
+          "invsym": {
+            "status": "ok"
+          },
+          "pinv": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -4764,6 +4838,14 @@
           "off": {
             "status": "ok"
           }
+        },
+        "rdrobust_version": {
+          "4.0.0": {
+            "status": "ok"
+          },
+          "4.1.1": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -4929,7 +5011,7 @@
       ],
       "provenance": {
         "curated": 5,
-        "docstring": 2
+        "docstring": 3
       }
     },
     {
@@ -5899,6 +5981,14 @@
           "bootstrap": {
             "status": "ok"
           }
+        },
+        "trim_method": {
+          "clip": {
+            "status": "ok"
+          },
+          "drop": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -6135,6 +6225,12 @@
           },
           "innovations_mle": {
             "status": "ok"
+          },
+          "css": {
+            "status": "ok"
+          },
+          "condition": {
+            "status": "ok"
           }
         },
         "trend": {
@@ -6154,6 +6250,19 @@
           },
           "robust": {
             "status": "ok"
+          }
+        },
+        "ic": {
+          "aicc": {
+            "status": "ok"
+          },
+          "aic": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: arima: ic='aic' chooses among models and needs auto=True; a fixed order reports aic, bic and aicc anyway.\n  -> recovery: Pass auto=True, or "
+          },
+          "bic": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: arima: ic='bic' chooses among models and needs auto=True; a fixed order reports aic, bic and aicc anyway.\n  -> recovery: Pass auto=True, or "
           }
         }
       },
@@ -7037,7 +7146,7 @@
       "base_call": "ok",
       "result_class": {
         "declared": "EconometricResults",
-        "actual": "EconometricResults",
+        "actual": "TwoPartCountResults",
         "matches": true
       },
       "enums": {},

@@ -47,6 +47,7 @@ Examples
 
 from .did import SpatialDiDResult, spatial_did
 from .esda import geary, getis_ord_g, getis_ord_local, join_counts, moran, moran_local
+from .esda.correlogram import spatial_correlogram
 from .esda.plots import lisa_cluster_map, moran_plot
 from .gwr import GWRResult, MGWRResult, gwr, gwr_bandwidth, mgwr
 from .iv import SpatialIVResult, spatial_iv
@@ -76,6 +77,7 @@ from .weights import (
     queen_weights,
     rook_weights,
 )
+from .weights.io import read_gal, read_gwt
 
 __all__ = [
     # weights
@@ -86,6 +88,8 @@ __all__ = [
     "distance_band",
     "kernel_weights",
     "block_weights",
+    "read_gal",
+    "read_gwt",
     # esda
     "moran",
     "moran_local",
@@ -93,6 +97,7 @@ __all__ = [
     "getis_ord_g",
     "getis_ord_local",
     "join_counts",
+    "spatial_correlogram",
     "spatial_gini",
     "SpatialGiniResult",
     # point patterns

@@ -619,6 +619,7 @@ from .experimental.msprt import msprt as msprt
 from .experimental.msprt import msprt_lambda as msprt_lambda
 from .experimental.optimal import OptimalDesignResult as OptimalDesignResult
 from .experimental.optimal import optimal_design as optimal_design
+from .experimental.sampling import random_sample as random_sample
 from .experimental.srm import SRMResult as SRMResult
 from .experimental.srm import srm_test as srm_test
 from .experimental.switchback import switchback as switchback
@@ -730,6 +731,8 @@ from .inference.effect_size import esize as esize
 from .inference.fisher_test import fisher_test as fisher_test
 from .inference.front_door import front_door as front_door
 from .inference.g_computation import g_computation as g_computation
+from .inference.huber_location import HuberLocationResult as HuberLocationResult
+from .inference.huber_location import huber_location as huber_location
 from .inference.ibragimov_mueller import (
     IbragimovMuellerResult as IbragimovMuellerResult,
 )
@@ -866,6 +869,7 @@ from .matching.balance_randomization import (
     balance_vs_randomization as balance_vs_randomization,
 )
 from .matching.cbps import cbps as cbps
+from .matching.distance import match_distance as match_distance
 from .matching.ebalance import ebalance as ebalance
 from .matching.full import FullMatchResult as FullMatchResult
 from .matching.full import full_match as full_match
@@ -889,6 +893,10 @@ from .matching.ps_diagnostics import overlap_plot as overlap_plot
 from .matching.ps_diagnostics import propensity_score as propensity_score
 from .matching.ps_diagnostics import ps_balance as ps_balance
 from .matching.ps_diagnostics import trimming as trimming
+from .matching.ps_select import PSBlocksResult as PSBlocksResult
+from .matching.ps_select import PSSelectResult as PSSelectResult
+from .matching.ps_select import ps_blocks as ps_blocks
+from .matching.ps_select import ps_select as ps_select
 from .matching.ps_weights import energy_distance as energy_distance
 from .matching.ps_weights import ess as ess
 from .matching.ps_weights import implied_weights as implied_weights
@@ -922,6 +930,8 @@ from .mcmc.checks import ppc as ppc
 from .mcmc.compare import BayesFactorResult as BayesFactorResult
 from .mcmc.compare import bayes_factor as bayes_factor
 from .mcmc.compare import savage_dickey as savage_dickey
+from .mcmc.conjugate_mvreg import ConjugateMVRegResult as ConjugateMVRegResult
+from .mcmc.conjugate_mvreg import conjugate_mvreg as conjugate_mvreg
 from .mcmc.crossval import LOOResult as LOOResult
 from .mcmc.crossval import PSISResult as PSISResult
 from .mcmc.crossval import kfold as kfold
@@ -931,6 +941,7 @@ from .mcmc.crossval import loo_compare as loo_compare
 from .mcmc.crossval import loo_predict as loo_predict
 from .mcmc.crossval import psis as psis
 from .mcmc.crossval import waic as waic
+from .mcmc.custom import bayes_custom as bayes_custom
 from .mcmc.diagnostics import MCMCDiagnostic as MCMCDiagnostic
 from .mcmc.diagnostics import gelman_rubin as gelman_rubin
 from .mcmc.diagnostics import geweke_diag as geweke_diag
@@ -939,6 +950,10 @@ from .mcmc.diagnostics import hpd_interval as hpd_interval
 from .mcmc.diagnostics import mcmc_ess as mcmc_ess
 from .mcmc.diagnostics import mcmc_summary as mcmc_summary
 from .mcmc.diagnostics import raftery_diag as raftery_diag
+from .mcmc.dirichlet import DirichletMLEResult as DirichletMLEResult
+from .mcmc.dirichlet import DirichletMultinomialResult as DirichletMultinomialResult
+from .mcmc.dirichlet import dirichlet_mle as dirichlet_mle
+from .mcmc.dirichlet import dirichlet_multinomial as dirichlet_multinomial
 from .mcmc.gp import GPResult as GPResult
 from .mcmc.gp import gp_regress as gp_regress
 from .mcmc.iv import bayes_ivreg as bayes_ivreg
@@ -1290,6 +1305,7 @@ from .postestimation.model_tests import nnest as nnest
 from .postestimation.model_tests import xttest0 as xttest0
 from .postestimation.nlcom import nlcom as nlcom
 from .postestimation.standardize import standardize_coefs as standardize_coefs
+from .power.correlation import power_onecorrelation as power_onecorrelation
 from .power.design_analysis import RetrodesignResult as RetrodesignResult
 from .power.design_analysis import retrodesign as retrodesign
 from .power.power import PowerResult as PowerResult
@@ -1421,6 +1437,7 @@ from .registry import search_functions as search_functions
 from .registry import support_tier as support_tier
 from .regression._dispersion_test import dispersiontest as dispersiontest
 from .regression._fmm_result import FMMResult as FMMResult
+from .regression._zero_inflation_check import check_zeroinflation as check_zeroinflation
 from .regression.advanced_iv import jive as jive
 from .regression.advanced_iv import lasso_iv as lasso_iv
 from .regression.advanced_iv import liml as liml
@@ -1499,6 +1516,10 @@ from .regression.zeroinflated import zinb as zinb
 from .regression.zeroinflated import zip_model as zip_model
 from .result_card import ResultCard as ResultCard
 from .result_card import result_card as result_card
+from .risk.backtest import RollingVaRResult as RollingVaRResult
+from .risk.backtest import VaRBacktestResult as VaRBacktestResult
+from .risk.backtest import rolling_var as rolling_var
+from .risk.backtest import var_backtest as var_backtest
 from .risk.evt import ExtremalIndexResult as ExtremalIndexResult
 from .risk.evt import GEVFitResult as GEVFitResult
 from .risk.evt import GPDFitResult as GPDFitResult
@@ -1587,6 +1608,7 @@ from .smart.verify import verify_recommendation as verify
 from .smart.verify import verify_recommendation as verify_recommendation
 from .spatial.did import SpatialDiDResult as SpatialDiDResult
 from .spatial.did import spatial_did as spatial_did
+from .spatial.esda.correlogram import spatial_correlogram as spatial_correlogram
 from .spatial.esda.geary import geary as geary
 from .spatial.esda.getis_ord import getis_ord_g as getis_ord_g
 from .spatial.esda.getis_ord import getis_ord_local as getis_ord_local
@@ -1635,6 +1657,8 @@ from .spatial.weights.core import W as W
 from .spatial.weights.distance import distance_band as distance_band
 from .spatial.weights.distance import kernel_weights as kernel_weights
 from .spatial.weights.distance import knn_weights as knn_weights
+from .spatial.weights.io import read_gal as read_gal
+from .spatial.weights.io import read_gwt as read_gwt
 from .structural._blp_result import BLPResult as BLPResult
 from .structural._choo_siow_result import ChooSiowResult as ChooSiowResult
 from .structural._choo_siow_result import MatchingEquilibrium as MatchingEquilibrium
@@ -1766,6 +1790,7 @@ from .target_trial.emulate import TargetTrialResult as TargetTrialResult
 from .target_trial.protocol import TargetTrialProtocol as TargetTrialProtocol
 from .timeseries._arma_utils import arma_acf as arma_acf
 from .timeseries._arma_utils import arma_roots as arma_roots
+from .timeseries._arma_utils import arma_spectrum as arma_spectrum
 from .timeseries._arma_utils import arma_to_ar as arma_to_ar
 from .timeseries._arma_utils import arma_to_ma as arma_to_ma
 from .timeseries._ets import ETSResult as ETSResult
@@ -1776,6 +1801,7 @@ from .timeseries._statespace_results import KalmanResult as KalmanResult
 from .timeseries._statespace_results import StateSpaceResult as StateSpaceResult
 from .timeseries._tvp_var_results import TVPVARResult as TVPVARResult
 from .timeseries._tvp_var_sv_results import TVPVARSVResult as TVPVARSVResult
+from .timeseries._var_tests import var_autocov as var_autocov
 from .timeseries.abnormal_returns import AbnormalReturnsResult as AbnormalReturnsResult
 from .timeseries.abnormal_returns import abnormal_returns as abnormal_returns
 from .timeseries.acd import ACDResult as ACDResult
@@ -1792,6 +1818,8 @@ from .timeseries.bagging import bootstrap_series as bootstrap_series
 from .timeseries.bds import bds as bds
 from .timeseries.beveridge_nelson import BeveridgeNelsonResult as BeveridgeNelsonResult
 from .timeseries.beveridge_nelson import beveridge_nelson as beveridge_nelson
+from .timeseries.boxcox_ar import BoxCoxARResult as BoxCoxARResult
+from .timeseries.boxcox_ar import boxcox_ar as boxcox_ar
 from .timeseries.bvar import BVARResult as BVARResult
 from .timeseries.bvar import bvar as bvar
 from .timeseries.chow import chow_test as chow_test
@@ -1803,6 +1831,8 @@ from .timeseries.corrgram import corrgram as corrgram
 from .timeseries.dlm import DLMResult as DLMResult
 from .timeseries.dlm import dlm as dlm
 from .timeseries.dm_test import dm_test as dm_test
+from .timeseries.eacf import EACFResult as EACFResult
+from .timeseries.eacf import eacf as eacf
 from .timeseries.forecast_accuracy import TSCVResult as TSCVResult
 from .timeseries.forecast_accuracy import forecast_accuracy as forecast_accuracy
 from .timeseries.forecast_accuracy import tscv as tscv
@@ -1827,6 +1857,8 @@ from .timeseries.mswitch import MarkovSwitchingResult as MarkovSwitchingResult
 from .timeseries.mswitch import mswitch as mswitch
 from .timeseries.mswitch_lrtest import MarkovSwitchingLRTest as MarkovSwitchingLRTest
 from .timeseries.mswitch_lrtest import mswitch_lrtest as mswitch_lrtest
+from .timeseries.mts_tests import march_test as march_test
+from .timeseries.mts_tests import mq as mq
 from .timeseries.nonlinear_tests import NonlinearityTestResult as NonlinearityTestResult
 from .timeseries.nonlinear_tests import keenan_test as keenan_test
 from .timeseries.nonlinear_tests import tsay_test as tsay_test
@@ -1923,6 +1955,7 @@ from .transport.identify import (
 from .transport.identify import identify_transport as identify_transport
 from .transport.weighting import TransportWeightResult as TransportWeightResult
 from .utils.collapse import collapse as collapse
+from .utils.corr2data import corr2data as corr2data
 from .utils.data_tools import pwcorr as pwcorr
 from .utils.data_tools import winsor as winsor
 from .utils.dgp import dgp_bartik as dgp_bartik
@@ -1961,6 +1994,7 @@ from .utils.labels import get_labels as get_labels
 from .utils.labels import label_values as label_values
 from .utils.labels import label_var as label_var
 from .utils.labels import label_vars as label_vars
+from .utils.pcorr import pcorr as pcorr
 from .utils.reshape import reshape as reshape
 from .utils.tsops import diff as diff
 from .utils.tsops import lag as lag

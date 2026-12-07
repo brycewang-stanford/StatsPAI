@@ -111,7 +111,40 @@ def _check_common(alternative: str, alpha: float, gamma: Any) -> np.ndarray:
 # --------------------------------------------------------------------
 
 
-def _scores_for(y: np.ndarray, codes: np.ndarray, score: str) -> np.ndarray:
+_ALIGNMENTS = ("mean", "median", "huber", "hl")
+
+
+def _walsh_median(v: np.ndarray) -> float:
+    """One-sample Hodges-Lehmann estimate: the median of the Walsh averages
+    ``(v_i + v_j) / 2`` over ``i <= j``."""
+    i, j = np.triu_indices(v.size)
+    return float(np.median(0.5 * (v[i] + v[j])))
+
+
+def _stratum_location(v: np.ndarray, align: str, stratum: Any) -> float:
+    if align == "mean":
+        return float(np.mean(v))
+    if align == "median":
+        return float(np.median(v))
+    if align == "hl":
+        return _walsh_median(v)
+    from ..inference.huber_location import _huber_mu
+
+    try:
+        return _huber_mu(v, 1.5, 1e-6, 1000)[0]
+    except DataInsufficient as exc:
+        raise MethodIncompatibility(
+            f"rosenbaum_stratified: align='huber' cannot centre stratum "
+            f"{stratum!r}: its median absolute deviation is zero.",
+            recovery_hint="Use align='median' or 'hl', or coarsen the strata.",
+            diagnostics={"stratum": repr(stratum), "n_rows": int(v.size)},
+            alternative_functions=[],
+        ) from exc
+
+
+def _scores_for(
+    y: np.ndarray, codes: np.ndarray, score: str, align: str = "mean"
+) -> np.ndarray:
     if score == "raw":
         return y
     if score == "rank":
@@ -120,8 +153,14 @@ def _scores_for(y: np.ndarray, codes: np.ndarray, score: str) -> np.ndarray:
     if score == "stratum_rank":
         return np.asarray(frame.groupby("s")["y"].rank(method="average"))
     if score == "aligned_rank":
-        centred = y - frame.groupby("s")["y"].transform("mean").to_numpy()
-        return np.asarray(stats.rankdata(centred, method="average"))
+        if align == "mean":
+            centre = frame.groupby("s")["y"].transform("mean").to_numpy()
+        else:
+            centre = np.empty(y.size)
+            for code in np.unique(codes):
+                rows = codes == code
+                centre[rows] = _stratum_location(y[rows], align, code)
+        return np.asarray(stats.rankdata(y - centre, method="average"))
     raise MethodIncompatibility(
         "score must be 'rank', 'stratum_rank', 'aligned_rank' or 'raw'"
     )
@@ -138,6 +177,7 @@ def rosenbaum_stratified(
     alternative: str = "greater",
     alpha: float = 0.05,
     bound: str = "taylor",
+    align: str = "mean",
 ) -> SensitivityTestResult:
     """Rosenbaum bounds for a comparison within strata of any size.
 
@@ -165,10 +205,10 @@ def rosenbaum_stratified(
     score : {"rank", "stratum_rank", "aligned_rank", "raw"}, default "rank"
         ``"rank"`` ranks the outcomes over the whole sample (the Wilcoxon
         rank sum in a single stratum). ``"stratum_rank"`` ranks within
-        strata. ``"aligned_rank"`` subtracts the stratum mean and then
-        ranks over the whole sample, the aligned ranks of Hodges and
-        Lehmann. ``"raw"`` uses ``y`` itself, for the permutational
-        t-test or for scores computed elsewhere.
+        strata. ``"aligned_rank"`` subtracts a location of the stratum
+        (see ``align``) and then ranks over the whole sample, the aligned
+        ranks of Hodges and Lehmann. ``"raw"`` uses ``y`` itself, for the
+        permutational t-test or for scores computed elsewhere.
     alternative : {"greater", "less", "two-sided"}, default "greater"
     alpha : float, default 0.05
         Level for ``gamma_critical`` and for the Taylor bound.
@@ -180,6 +220,14 @@ def rosenbaum_stratified(
         whatever the strata look like. Both are in ``detail``. With a
         single stratum neither is needed: the candidate biases are searched
         for the largest p-value directly.
+    align : {"mean", "median", "huber", "hl"}, default "mean"
+        The location subtracted within each stratum by
+        ``score="aligned_rank"``: the mean, the median, Huber's M-estimate
+        (``sp.huber_location`` with ``k = 1.5``, R's ``MASS::huber``) or the
+        one-sample Hodges-Lehmann estimate (the median of the Walsh
+        averages). The ranks are those of R's ``senstrat::hodgeslehmann(y,
+        z, st, align=...)``, whose default is ``"median"``. Only used with
+        ``score="aligned_rank"``.
 
     Returns
     -------
@@ -199,6 +247,14 @@ def rosenbaum_stratified(
     (``method="BU"``), or from a large-sample approximation
     (``method="LS"``); its ``method="RK"`` is exact and is the one this
     function agrees with to rounding.
+
+    For ``align="hl"`` R's ``hodgeslehmann`` takes the estimate of
+    ``wilcox.test(conf.int = TRUE)``, which is the median of the Walsh
+    averages only when the stratum has fewer than 50 values and no ties
+    or zeros in their absolute values; otherwise R solves a
+    normal-approximation equation numerically and the two can differ
+    slightly. With ``align="huber"`` a stratum whose median absolute
+    deviation is zero is an error, as it is in R.
 
     Examples
     --------
@@ -225,6 +281,18 @@ def rosenbaum_stratified(
     gammas = _check_common(alternative, alpha, gamma)
     if bound not in {"taylor", "separable"}:
         raise MethodIncompatibility("bound must be 'taylor' or 'separable'")
+    if align not in _ALIGNMENTS:
+        raise MethodIncompatibility(
+            f"rosenbaum_stratified: align must be one of {list(_ALIGNMENTS)}; "
+            f"got {align!r}."
+        )
+    if align != "mean" and score != "aligned_rank":
+        raise MethodIncompatibility(
+            "rosenbaum_stratified: align= only applies to score='aligned_rank'.",
+            recovery_hint="Pass score='aligned_rank', or drop align=.",
+            diagnostics={"score": score, "align": align},
+            alternative_functions=[],
+        )
     cols = [y, treat] + ([strata] if strata is not None else [])
     require_columns(data, cols, function="rosenbaum_stratified")
     d = data[cols].dropna()
@@ -248,7 +316,7 @@ def rosenbaum_stratified(
     else:
         codes = pd.factorize(d[strata], sort=True)[0]
     yv = d[y].to_numpy(dtype=float)
-    sc = _scores_for(yv, codes, score)
+    sc = _scores_for(yv, codes, score, align)
     kappa = float(stats.norm.isf(alpha))
 
     def side(sign: float) -> Tuple[float, Any, Tuple[int, int, int]]:
@@ -324,6 +392,7 @@ def rosenbaum_stratified(
         detail=detail,
         diagnostics={
             "score": score,
+            **({"align": align} if score == "aligned_rank" else {}),
             "bound": bound,
             "n_strata": n_strata,
             "n_treated": n_t,

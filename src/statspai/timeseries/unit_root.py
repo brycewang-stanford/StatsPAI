@@ -69,7 +69,7 @@ class UnitRootResult(ResultProtocolMixin):
     Attributes
     ----------
     test : str
-        ``"ADF"``, ``"DF-GLS"``, ``"Phillips-Perron"`` or ``"KPSS"``.
+        ``"ADF"``, ``"DF-GLS"``, ``"Phillips-Perron"``, ``"KPSS"`` or ``"ERS P"``.
     statistic : float
         The t statistic on the lagged level (ADF, DF-GLS), the adjusted
         ``Z(t)`` (Phillips-Perron), or the KPSS statistic.
@@ -82,7 +82,11 @@ class UnitRootResult(ResultProtocolMixin):
         ``"unit root"``, or ``"stationarity"`` for KPSS -- there ``reject``
         is evidence *of* a unit root.
     z_rho : float or None
-        Phillips-Perron only: the adjusted ``n (rho - 1)`` statistic.
+        Phillips-Perron: the adjusted ``n (rho - 1)`` statistic. ADF: the
+        coefficient statistic ``n rho_diff / (1 - zeta_1 - ... - zeta_p)``
+        with ``zeta_j`` the coefficients of the lagged differences
+        (Hayashi's ``rho^mu`` / ``rho^tau``; ``n rho_diff`` without lags).
+        None for DF-GLS and KPSS.
     critical_values : dict
         ``{"1%": ..., "5%": ..., "10%": ...}`` for this sample size (and,
         for DF-GLS, this lag order).
@@ -410,7 +414,7 @@ def unitroot(
         missing values are trimmed; a gap inside the series is an error.
     y : str, optional
         Column to test when ``data`` is a DataFrame.
-    test : {"adf", "dfgls", "pp", "kpss"}, default "adf"
+    test : {"adf", "dfgls", "pp", "kpss", "ers"}, default "adf"
         ``"dfgls"`` is the Elliott-Rothenberg-Stock test, more powerful when
         the largest root is near one. ``"pp"`` is the Phillips-Perron test:
         the Dickey-Fuller regression without lagged differences, corrected
@@ -418,7 +422,17 @@ def unitroot(
         ``"kpss"`` is the Kwiatkowski-Phillips-Schmidt-Shin test, whose
         **null is stationarity** (around a constant with ``trend="c"``,
         around a linear trend with ``"ct"``): there ``reject=True`` is
-        evidence of a unit root.
+        evidence of a unit root. ``"ers"`` is the Elliott-Rothenberg-Stock
+        point-optimal test ``P_T`` (``urca::ur.ers(type="P-test")``):
+        ``[S(a) - a S(1)] / omega^2`` from the GLS step of DF-GLS, with
+        ``omega^2`` the autoregressive spectral density at zero from the
+        ADF regression with a constant and ``lags`` lagged differences;
+        it rejects for **small** values, against the critical values of
+        Elliott, Rothenberg and Stock (1996, Table I) for the nearest
+        sample size (urca's rows). Its ``lags`` is an integer or
+        ``"bic"`` / ``"aic"`` (R's criteria over ``1 .. max_lags``, each
+        order on its own sample, ``max_lags`` 4 by default: urca's rule;
+        the default ``"aic"`` means AIC there); ``pvalue`` is None.
     trend : {"c", "ct", "n", "drift"}, default "c"
         Deterministic terms under the alternative: a constant, a constant
         and a linear trend, or nothing (``"n"``: ADF, as Stata's
@@ -449,7 +463,12 @@ def unitroot(
         ``r(siclag)``) and ``"seqt"`` (Ng-Perron's sequential t: the
         largest order whose last lagged difference has p < 0.10,
         ``r(optlag)``; 0 when no order qualifies, where Stata reports
-        -1). Their criteria are in ``result.ic_table``. With
+        -1). Their criteria are in ``result.ic_table``. ADF takes
+        ``"seqt"`` as the general-to-specific rule of Ng and Perron that
+        Hayashi (section 9.4) recommends: starting from ``max_lags``, drop
+        the last lagged difference while its ``|t| < 1.645``, every order
+        fitted on the common sample of ``max_lags`` (0 when no order
+        qualifies); ``result.ic_table`` holds each order's ``last_lag_t``. With
         ``common_sample=True`` the statistic is the row of Stata's table
         for the chosen order; without it, the chosen order is re-run on
         every observation it allows, as for ``"aic"`` / ``"bic"``.
@@ -544,10 +563,10 @@ def unitroot(
     """
     test_key = str(test).lower().replace("-", "").replace("_", "")
     test_key = {"pperron": "pp", "phillipsperron": "pp"}.get(test_key, test_key)
-    if test_key not in ("adf", "dfgls", "pp", "kpss"):
+    if test_key not in ("adf", "dfgls", "pp", "kpss", "ers"):
         raise MethodIncompatibility(
             f"unitroot: unknown test {test!r}.",
-            recovery_hint="Use test='adf', 'dfgls', 'pp' or 'kpss'.",
+            recovery_hint="Use test='adf', 'dfgls', 'pp', 'kpss' or 'ers'.",
         )
     if trend not in ("n", "c", "ct", "drift"):
         raise MethodIncompatibility(
@@ -586,7 +605,7 @@ def unitroot(
             f"unitroot: common_sample must be True or False, got {common_sample!r}.",
             recovery_hint="Pass common_sample=True with max_lags=k.",
         )
-    if common_sample and test_key in ("pp", "kpss"):
+    if common_sample and test_key in ("pp", "kpss", "ers"):
         raise MethodIncompatibility(
             "unitroot: common_sample applies to the tests with lagged "
             "differences (test='adf' or 'dfgls'); Phillips-Perron and KPSS "
@@ -598,6 +617,10 @@ def unitroot(
     T = series.size
     if test_key in ("pp", "kpss"):
         return _long_run_test(test_key, series, trend, lags, alpha, tabulated, level)
+    if test_key == "ers":
+        from ._unit_root_ers import ers_result
+
+        return ers_result(series, trend, lags, max_lags, alpha, tabulated, level)
     if test_key == "dfgls":
         series = _gls_detrend(series, trend)
         reg_trend = "n"
@@ -607,7 +630,11 @@ def unitroot(
 
     if isinstance(lags, str):
         criterion = lags.lower()
-        if criterion in DFGLS_LAG_RULES and test_key != "dfgls":
+        if (
+            criterion in DFGLS_LAG_RULES
+            and test_key != "dfgls"
+            and (criterion != "seqt")
+        ):
             raise MethodIncompatibility(
                 f"unitroot: lags={lags!r} is a lag rule of Stata's dfgls "
                 f"(Ng-Perron); it is not defined for test={test!r}.",
@@ -616,17 +643,22 @@ def unitroot(
         if criterion not in ("aic", "bic") + DFGLS_LAG_RULES:
             raise MethodIncompatibility(
                 f"unitroot: unknown lag rule {lags!r}.",
-                recovery_hint="Pass an integer, 'aic' or 'bic' "
-                "(DF-GLS also 'maic', 'sic' or 'seqt').",
+                recovery_hint="Pass an integer, 'aic', 'bic' or 'seqt' "
+                "(DF-GLS also 'maic' or 'sic').",
             )
         if max_lags is None:
             max_lags = int(np.floor(12.0 * (T / 100.0) ** 0.25))
         # keep the widest regression estimable
         max_lags = max(0, min(int(max_lags), (T - 6) // 3))
-        if criterion in DFGLS_LAG_RULES:
+        if criterion == "seqt" and test_key == "adf":
+            from ._unit_root_ers import sequential_t
+
+            chosen, ic_table = sequential_t(series, reg_trend, max_lags)
+            selection: str = "sequential t (|t| >= 1.645)"
+        elif criterion in DFGLS_LAG_RULES:
             ic_table = dfgls_lag_criteria(series, max_lags)
             chosen = dfgls_stata_lag(ic_table, criterion)
-            selection: str = {"maic": "MAIC", "sic": "SIC", "seqt": "Ng-Perron seq t"}[
+            selection = {"maic": "MAIC", "sic": "SIC", "seqt": "Ng-Perron seq t"}[
                 criterion
             ]
         else:
@@ -677,6 +709,15 @@ def unitroot(
         fit = _fit(series, chosen, reg_trend)
     regression = regression_table(fit_series, chosen, reg_trend, trend_origin=origin)
     stat, n = float(fit["t"]), int(fit["n"])
+    z_rho: Optional[float] = None
+    if test_key == "adf":
+        zeta = float(
+            regression.loc[
+                [("LD.y" if j == 1 else f"L{j}D.y") for j in range(1, chosen + 1)],
+                "coef",
+            ].sum()
+        )
+        z_rho = float(n * float(fit["rho"]) / (1.0 - zeta))
     pvalue: Optional[float]
     if test_key == "adf" and trend == "drift":
         pvalue, cvs = drift_inference(stat, n - int(fit["K"]), _LEVELS)
@@ -719,6 +760,7 @@ def unitroot(
         ic_table=ic_table,
         lag_table=lag_table,
         regression=regression,
+        z_rho=z_rho,
     )
 
 

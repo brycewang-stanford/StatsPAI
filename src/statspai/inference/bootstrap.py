@@ -63,6 +63,8 @@ class BootstrapResult(ResultProtocolMixin):
     'percentile'
     >>> bool(res.ci_lower < res.estimate < res.ci_upper)
     True
+    >>> bool(np.isclose(res.bias, res.boot_distribution.mean() - res.estimate))
+    True
     """
 
     _citation_keys = ("cameron2008bootstrap",)
@@ -76,11 +78,20 @@ class BootstrapResult(ResultProtocolMixin):
     n_boot: int
     boot_distribution: np.ndarray
     ci_method: str
+    #: row positions of each replicate in ``boot_distribution`` (one row
+    #: per replicate), kept with ``return_indices=True`` or ``indices=``
+    indices: Optional[np.ndarray] = None
+
+    @property
+    def bias(self) -> float:
+        """Bootstrap bias, ``mean(boot_distribution) - estimate`` (R ``boot``)."""
+        return float(np.mean(self.boot_distribution) - self.estimate)
 
     def summary(self) -> str:
         lines = [
             "Bootstrap Inference",
             f"  Estimate:   {self.estimate:.6f}",
+            f"  Bias:       {self.bias:.6f}",
             f"  Std. Error: {self.se:.6f}",
             f"  CI ({1 - self.alpha:.0%}):    [{self.ci_lower:.6f}, "
             f"{self.ci_upper:.6f}]  ({self.ci_method})",
@@ -134,6 +145,8 @@ def bootstrap(
     seed: Optional[int] = None,
     null_value: float = 0.0,
     idcluster: Optional[str] = None,
+    indices: Optional[Any] = None,
+    return_indices: bool = False,
 ) -> Union[BootstrapResult, "EconometricResults"]:
     """
     General-purpose bootstrap inference.
@@ -183,10 +196,25 @@ def bootstrap(
         twice becomes two groups, which a fixed-effects statistic must see
         to stay the cluster bootstrap. Absorb or cluster on this column
         inside ``statistic``.
+    indices : array-like of int, shape (B, n), optional
+        The resamples to use instead of drawing them: row ``b`` lists the
+        0-based row positions of ``data`` that make up replicate ``b``
+        (R ``boot.array(..., indices = TRUE) - 1``; Stata ``bsample`` with
+        saved draws). ``B`` replaces ``n_boot`` and ``seed`` is not used
+        for the draws. Row resampling only (not with ``cluster=`` or
+        ``block=``).
+    return_indices : bool, default False
+        Keep the row positions of every replicate: ``result.indices`` (a
+        scalar statistic) or ``model_info['indices']`` (a vector one), one
+        row per replicate in ``boot_distribution``, failed replicates
+        excluded. Row resampling only.
 
     Returns
     -------
     BootstrapResult
+        With ``bias`` (``mean(boot_distribution) - estimate``, as R
+        ``boot`` prints it). A vector statistic returns
+        ``EconometricResults`` with the bias in ``model_info['bias']``.
 
     Examples
     --------
@@ -206,6 +234,18 @@ def bootstrap(
     """
     rng = np.random.RandomState(seed)
     _check_alpha(alpha, "bootstrap")
+    if (indices is not None or return_indices) and (
+        cluster is not None or block is not None
+    ):
+        raise MethodIncompatibility(
+            "bootstrap: indices= / return_indices= describe row resamples; "
+            "with cluster= or block= the resampling unit is a group.",
+            recovery_hint="Drop cluster= / block=, or drop indices= / "
+            "return_indices=.",
+        )
+    if indices is not None:
+        indices = _check_indices(indices, len(data))
+        n_boot = int(indices.shape[0])
     if ci_method not in ("percentile", "normal", "bca", "studentized"):
         raise MethodIncompatibility(
             f"Unknown ci_method: {ci_method}. Use 'percentile', 'normal', "
@@ -275,6 +315,8 @@ def bootstrap(
             alpha=alpha,
             rng=rng,
             seed=seed,
+            indices=indices,
+            return_indices=return_indices,
         )
     theta_hat = float(theta_vec)
 
@@ -282,9 +324,22 @@ def bootstrap(
     boot_stats = np.empty(n_boot)
     boot_se = np.full(n_boot, np.nan)
     rows = _cluster_rows(data, cluster) if cluster is not None else None
+    keep_idx = return_indices or indices is not None
+    drawn: Optional[np.ndarray] = (
+        np.empty((n_boot, len(data)), dtype=np.int64) if keep_idx else None
+    )
     for b in range(n_boot):
+        idx = _row_draw(rng, len(data), b, indices, cluster, block)
+        if drawn is not None and idx is not None:
+            drawn[b] = idx
         boot_data = _resample(
-            data, rng, cluster=cluster, block=block, idcluster=idcluster, rows=rows
+            data,
+            rng,
+            cluster=cluster,
+            block=block,
+            idcluster=idcluster,
+            rows=rows,
+            idx=idx,
         )
         try:
             boot_stats[b] = statistic(boot_data)
@@ -298,6 +353,8 @@ def bootstrap(
         # a resample without a usable standard error has no t statistic
         boot_stats[~(np.isfinite(boot_se) & (boot_se > 0))] = np.nan
     n_failed = int(np.isnan(boot_stats).sum())
+    if drawn is not None:
+        drawn = drawn[~np.isnan(boot_stats)]
     boot_se = boot_se[~np.isnan(boot_stats)]
     boot_stats = boot_stats[~np.isnan(boot_stats)]
     n_valid = len(boot_stats)
@@ -350,6 +407,7 @@ def bootstrap(
         n_boot=n_valid,
         boot_distribution=boot_stats,
         ci_method=ci_method,
+        indices=drawn,
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -387,11 +445,12 @@ def _resample(
     block: Optional[str] = None,
     idcluster: Optional[str] = None,
     rows: Optional[dict] = None,
+    idx: Optional[np.ndarray] = None,
 ) -> pd.DataFrame:
     """Resample data according to the specified strategy.
 
     ``rows`` (``_cluster_rows``) can be passed to avoid regrouping on every
-    replication.
+    replication; ``idx`` gives the rows of a row resample already drawn.
     """
     n = len(data)
 
@@ -419,8 +478,64 @@ def _resample(
 
     else:
         # Nonparametric: resample rows
-        idx = rng.choice(n, size=n, replace=True)
+        if idx is None:
+            idx = rng.choice(n, size=n, replace=True)
         return data.iloc[idx].reset_index(drop=True)
+
+
+def _row_draw(
+    rng: np.random.RandomState,
+    n: int,
+    b: int,
+    indices: Optional[np.ndarray],
+    cluster: Optional[str],
+    block: Optional[str],
+) -> Optional[np.ndarray]:
+    """Rows of replicate ``b`` of a row bootstrap (``None`` for groups).
+
+    The draw is the one ``_resample`` makes, from the same stream, so a
+    seeded call gives the same replicates whether or not they are kept.
+    """
+    if cluster is not None or block is not None:
+        return None
+    if indices is not None:
+        row: np.ndarray = indices[b]
+        return row
+    return rng.choice(n, size=n, replace=True)
+
+
+def _check_indices(indices: Any, n: int) -> np.ndarray:
+    """Validate a user ``indices=`` matrix of 0-based row positions."""
+    try:
+        arr = np.asarray(indices)
+    except (TypeError, ValueError) as exc:  # pragma: no cover - ragged input
+        raise MethodIncompatibility(
+            "bootstrap: indices= must be a (B, n) array of row positions."
+        ) from exc
+    if arr.ndim != 2 or arr.shape[1] != n:
+        raise MethodIncompatibility(
+            f"bootstrap: indices= must have one row per replicate and {n} "
+            f"columns (the rows of data); got shape {arr.shape}.",
+            recovery_hint="Pass a (B, n) array; R's boot.array(b, indices = "
+            "TRUE) - 1 has this layout.",
+            diagnostics={"shape": list(arr.shape), "n": n},
+        )
+    if arr.size and not np.issubdtype(arr.dtype, np.integer):
+        as_float = arr.astype(float)
+        if not np.all(np.isfinite(as_float)) or not np.array_equal(
+            as_float, np.round(as_float)
+        ):
+            raise MethodIncompatibility(
+                "bootstrap: indices= must hold whole-number row positions.",
+            )
+    arr = arr.astype(np.int64)
+    if arr.size and (arr.min() < 0 or arr.max() >= n):
+        raise MethodIncompatibility(
+            f"bootstrap: indices= are 0-based row positions in [0, {n - 1}]; "
+            f"got values from {int(arr.min())} to {int(arr.max())}.",
+            recovery_hint="Subtract 1 from R's 1-based boot.array indices.",
+        )
+    return arr
 
 
 def _cluster_rows(data: pd.DataFrame, cluster: str) -> dict:
@@ -456,16 +571,31 @@ def _bootstrap_vector(
     alpha: float,
     rng: np.random.RandomState,
     seed: Optional[int],
+    indices: Optional[np.ndarray] = None,
+    return_indices: bool = False,
 ) -> "EconometricResults":
     """Stata ``bootstrap _b``: SEs and covariance from the replicates."""
     from ..core.results import EconometricResults
 
     p = len(names)
-    draws = np.full((n_boot, p), np.nan)
+    draws: np.ndarray = np.full((n_boot, p), np.nan)
     rows = _cluster_rows(data, cluster) if cluster is not None else None
+    keep_idx = return_indices or indices is not None
+    drawn: Optional[np.ndarray] = (
+        np.empty((n_boot, len(data)), dtype=np.int64) if keep_idx else None
+    )
     for b in range(n_boot):
+        idx = _row_draw(rng, len(data), b, indices, cluster, block)
+        if drawn is not None and idx is not None:
+            drawn[b] = idx
         boot_data = _resample(
-            data, rng, cluster=cluster, block=block, idcluster=idcluster, rows=rows
+            data,
+            rng,
+            cluster=cluster,
+            block=block,
+            idcluster=idcluster,
+            rows=rows,
+            idx=idx,
         )
         try:
             got_names, got = _as_statistic_vector(statistic(boot_data))
@@ -489,6 +619,8 @@ def _bootstrap_vector(
             stacklevel=3,
         )
     draws = draws[ok]
+    if drawn is not None:
+        drawn = drawn[ok]
     if len(draws) < 10:
         raise DataInsufficient(_too_few_replicates(len(draws), n_boot))
     V = np.cov(draws, rowvar=False, ddof=1).reshape(p, p)
@@ -517,6 +649,7 @@ def _bootstrap_vector(
             "percentile_ci": pct,
             "boot_distribution": pd.DataFrame(draws, columns=names),
             "alpha": alpha,
+            **({"indices": drawn} if drawn is not None else {}),
         },
         data_info={
             "nobs": int(len(data)),

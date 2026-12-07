@@ -274,7 +274,7 @@ class TestUnitRootRefusals:
     def test_arguments(self):
         y = _walk()
         with pytest.raises(MethodIncompatibility, match="unknown test"):
-            sp.unitroot(y, test="ers")
+            sp.unitroot(y, test="xyz")
         with pytest.raises(MethodIncompatibility, match="unknown trend"):
             sp.unitroot(y, trend="ctt")
         with pytest.raises(MethodIncompatibility, match="alpha must be"):

@@ -660,6 +660,19 @@ def bma(
     between-model spread:
     ``post_sd^2 = sum_m p_m (se_m^2 + b_m^2) - post_mean^2``.
 
+    With ``method='gprior'`` the intercept and the ``always`` terms have a
+    flat prior and ``sigma2`` the prior ``1 / sigma2``. Within a model
+    the slopes have posterior covariance
+    ``E(sigma2 | y) g / (1 + g) (X_c' X_c)^{-1}`` with
+    ``E(sigma2 | y) = S / (n - p_0 - 2)``, ``S`` the g-prior residual sum
+    of squares and ``p_0`` the number of flat-prior coefficients. The
+    flat-prior coefficients are ``(X_0' X_0)^{-1} X_0' (y - X beta)``, so
+    their variance is ``E(sigma2 | y) (X_0' X_0)^{-1}`` plus the shrunk
+    slope variance carried through; with only an intercept this gives
+    Stata ``bmaregress``'s ``e(V_bma)`` for ``_cons``. Stata puts the
+    g-prior on its always-included predictors as well, so with
+    ``always=`` the two programs differ by design.
+
     Model averaging is a tool for prediction and for sensitivity of an
     estimate to the choice of controls. A high inclusion probability is
     not a causal statement.
@@ -973,11 +986,20 @@ def bma(
                     bb[free_mask] = shrink * bfree
                     # the fixed coefficients adjust to the shrunk slopes
                     yfix = y - Xm[:, free_mask] @ bb[free_mask]
-                    bb[~free_mask] = np.linalg.lstsq(Xf, yfix, rcond=None)[0]
-                    vfree = shrink * var_scale * np.diag(linalg.inv(Xc.T @ Xc))
+                    # the fixed columns in the order they have inside Xm
+                    Xfm = Xm[:, ~free_mask]
+                    bb[~free_mask] = np.linalg.lstsq(Xfm, yfix, rcond=None)[0]
+                    xc_inv = linalg.inv(Xc.T @ Xc)
+                    vfree = shrink * var_scale * np.diag(xc_inv)
                     se_m: np.ndarray = np.zeros(len(cols))
                     se_m[free_mask] = np.sqrt(vfree)
-                    se_m[~free_mask] = np.sqrt(np.diag(xtx_inv)[~free_mask] * var_scale)
+                    # fixed = (Xf'Xf)^-1 Xf'(y - X_free beta): its variance
+                    # is sigma2 (Xf'Xf)^-1 plus A Var(beta) A', and
+                    # Var(beta) carries the shrinkage factor
+                    amap = np.linalg.lstsq(Xfm, Xm[:, free_mask], rcond=None)[0]
+                    through = np.einsum("ij,jk,ik->i", amap, xc_inv, amap)
+                    vfixed = np.diag(linalg.inv(Xfm.T @ Xfm)) + shrink * through
+                    se_m[~free_mask] = np.sqrt(vfixed * var_scale)
                 else:
                     se_m = np.sqrt(np.diag(xtx_inv) * var_scale)
                 coef[cols] = bb

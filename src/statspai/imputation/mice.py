@@ -760,9 +760,87 @@ def mice(
     return _result
 
 
+def _as_mice_result(imputations: Any, m_col: Optional[str]) -> MICEResult:
+    """Wrap externally imputed data (a list of frames or a long frame)."""
+    if isinstance(imputations, MICEResult) or (
+        hasattr(imputations, "complete") and hasattr(imputations, "n_imputations")
+    ):
+        if m_col is not None:
+            raise MethodIncompatibility(
+                "mi_estimate: m_col= describes a long DataFrame of imputations; "
+                "a MICEResult already holds them one by one.",
+                recovery_hint="Drop m_col=.",
+            )
+        wrapped: MICEResult = imputations
+        return wrapped
+    if isinstance(imputations, pd.DataFrame):
+        col = "_mi_m" if m_col is None else m_col
+        if col not in imputations.columns:
+            raise MethodIncompatibility(
+                f"mi_estimate: a long DataFrame of imputations needs the "
+                f"imputation number in a column; {col!r} is not one.",
+                recovery_hint="Pass m_col='<column>' (Stata mi import flong's "
+                "m()), or a list with one DataFrame per imputation.",
+                diagnostics={"m_col": col},
+            )
+        ids = imputations[col]
+        if ids.isna().any():
+            raise MethodIncompatibility(
+                f"mi_estimate: the imputation number {col!r} is missing on "
+                f"{int(ids.isna().sum())} row(s).",
+                recovery_hint="Give every row its imputation number.",
+            )
+        # Stata flong: m = 0 is the original data with its missing values
+        frames = [
+            imputations.loc[ids == k].drop(columns=col).reset_index(drop=True)
+            for k in sorted(ids.unique())
+            if k != 0
+        ]
+    elif isinstance(imputations, (list, tuple)):
+        if m_col is not None:
+            raise MethodIncompatibility(
+                "mi_estimate: m_col= describes a long DataFrame; a list "
+                "already holds one DataFrame per imputation.",
+                recovery_hint="Drop m_col=.",
+            )
+        frames = list(imputations)
+        bad = [i for i, f in enumerate(frames) if not isinstance(f, pd.DataFrame)]
+        if bad:
+            raise MethodIncompatibility(
+                f"mi_estimate: element(s) {bad[:5]} of the list are not " "DataFrames.",
+                recovery_hint="Pass one completed DataFrame per imputation.",
+            )
+    else:
+        raise MethodIncompatibility(
+            "mi_estimate: pass a MICEResult (sp.mice), a list of completed "
+            "DataFrames, or a long DataFrame with an imputation-number column; "
+            f"got {type(imputations).__name__}.",
+            recovery_hint="e.g. sp.mi_estimate([df1, df2, df3], sp.regress, "
+            "formula='y ~ x').",
+        )
+    if len(frames) < 2:
+        raise DataInsufficient(
+            f"mi_estimate: {len(frames)} imputed dataset(s); Rubin's rules "
+            "need at least two (the between-imputation variance).",
+            recovery_hint="Pass two or more completed datasets.",
+            diagnostics={"n_imputations": len(frames)},
+        )
+    return MICEResult(
+        imputed_datasets=frames,
+        n_imputations=len(frames),
+        n_obs=len(frames[0]),
+        n_missing={},
+        variables_imputed=[],
+        methods={},
+        convergence=None,
+    )
+
+
 def mi_estimate(
-    mice_result: MICEResult,
+    mice_result: Any,
     estimator: Any,
+    *,
+    m_col: Optional[str] = None,
     **kwargs: Any,
 ) -> "MIEstimateResult":
     """
@@ -770,10 +848,18 @@ def mi_estimate(
 
     Parameters
     ----------
-    mice_result : MICEResult
-        Result from mice().
+    mice_result : MICEResult, list of DataFrame, or DataFrame
+        The imputations: a result from ``sp.mice()``; a list (or tuple) of
+        completed DataFrames, one per imputation, made elsewhere (R
+        ``mice::complete(imp, "all")``, ``Amelia``, ...); or one long
+        DataFrame stacking them with the imputation number in ``m_col``
+        (Stata ``mi import flong``; rows with number 0, the original data
+        with its missing values, are left out). At least two imputations.
     estimator : callable
         Estimation function that returns an EconometricResults object.
+    m_col : str, optional
+        With a long DataFrame: the column holding the imputation number
+        (default ``'_mi_m'``, Stata's name).
     **kwargs
         Arguments passed to the estimator.
 
@@ -811,8 +897,17 @@ def mi_estimate(
     3
     >>> combined['var_names']
     ['Intercept', 'x1', 'x2']
+
+    Imputations made elsewhere, as a list of completed DataFrames:
+
+    >>> frames = [mice_res.complete(i) for i in range(3)]
+    >>> again = sp.mi_estimate(frames, sp.regress, formula="y ~ x1 + x2")
+    >>> bool(np.allclose(again['params'], combined['params']))
+    True
     """
     from ..postestimation._covariance import inference_df
+
+    mice_result = _as_mice_result(mice_result, m_col)
 
     estimates = []
     var_names: Optional[List[Any]] = None

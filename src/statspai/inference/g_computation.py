@@ -33,7 +33,7 @@ Chapman & Hall/CRC. Chapter 13.
 """
 
 import warnings
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -144,6 +144,10 @@ def g_computation(
         For ATE/ATT, ``estimate`` is the contrast; for dose-response,
         ``estimate`` is E[Q(d,X)] at the first ``treat_values`` level
         and the full curve lives in ``detail`` and ``model_info['curve']``.
+        For the ATE / ATT / ATC, ``model_info['potential_outcome_means']``
+        is ``{1: E[Q(1, X)], 0: E[Q(0, X)]}`` over the target population
+        (the key :func:`sp.aipw` uses); with ``contrast='difference'``
+        the estimate is their difference.
 
     Examples
     --------
@@ -415,8 +419,10 @@ def g_computation(
         Y_: np.ndarray,
         D_: np.ndarray,
         X_: np.ndarray,
+        preds: Optional[np.ndarray] = None,
     ) -> np.ndarray:
-        preds = _fit_and_predict(Y_, D_, X_, grid)
+        if preds is None:
+            preds = _fit_and_predict(Y_, D_, X_, grid)
         if contrast != "difference":
             if estimand == "ATE":
                 target = np.ones(len(D_), dtype=bool)
@@ -443,8 +449,23 @@ def g_computation(
         # dose_response
         return np.asarray(preds.mean(axis=0), dtype=float)
 
-    point = _point_estimates(Y, D, X)
+    preds_full = _fit_and_predict(Y, D, X, grid)
+    point = _point_estimates(Y, D, X, preds_full)
     binary_contrast = estimand in ("ATE", "ATT", "ATC")
+    po_means: Optional[Dict[int, float]] = None
+    if binary_contrast:
+        # standardised means of the two predictions over the target
+        # population: the potential-outcome means (the key sp.aipw uses)
+        target = (
+            np.ones(len(D), dtype=bool)
+            if estimand == "ATE"
+            else D == (1 if estimand == "ATT" else 0)
+        )
+        if target.any():
+            po_means = {
+                1: float(np.mean(preds_full[target, 1])),
+                0: float(np.mean(preds_full[target, 0])),
+            }
     if contrast != "difference" and not np.isfinite(point[0]):
         raise MethodIncompatibility(
             f"g_computation: contrast={contrast!r} is not defined for these "
@@ -510,6 +531,8 @@ def g_computation(
         "ml_Q": type(ml_Q).__name__ if ml_Q is not None else "OLS",
         "grid": grid.tolist(),
     }
+    if po_means is not None:
+        model_info["potential_outcome_means"] = po_means
     if outcome_model != "linear":
         model_info["outcome_model"] = outcome_model
         model_info["ml_Q"] = {"logit": "Logit", "poisson": "Poisson"}[outcome_model]

@@ -32,7 +32,12 @@ from scipy.optimize import minimize
 
 from ._core import _n_cov_params
 
-__all__ = ["lmm_certified", "lmm_bounded_finish", "BoundedFinish"]
+__all__ = [
+    "lmm_certified",
+    "lmm_bounded_finish",
+    "BoundedFinish",
+    "lmm_snap_zero_variances",
+]
 
 
 def _central_gradient(f: Callable[[np.ndarray], float], x: np.ndarray) -> np.ndarray:
@@ -216,3 +221,87 @@ def _G_from_log(x_log: np.ndarray, q: int, cov_type: str) -> Tuple[np.ndarray, f
 
     n_cov = _n_cov_params(q, cov_type)
     return _unpack_G(x_log[:n_cov], q, cov_type), float(np.exp(x_log[n_cov]))
+
+
+def lmm_snap_zero_variances(
+    nll_at: Callable[[np.ndarray, float], float],
+    G: np.ndarray,
+    sigma2: float,
+    f_cur: float,
+    rel: float = 1e-6,
+) -> Optional[Tuple[np.ndarray, float, float]]:
+    """Set variances that converge to zero exactly to zero.
+
+    In the log parameterisation a variance whose maximum lies on the
+    boundary is approached only asymptotically, so the optimiser stops at
+    some tiny positive value (``sp.mixed`` stopped at 4e-10 and 4.9e-9 on
+    two textbook fits; Stata ``xtreg, mle`` reports ``sigma_u = 0``).
+    A diagonal entry ``G_ii`` below ``rel * sigma2`` is set to zero, with
+    its row and column, when (i) the criterion at zero is no worse than at
+    the stopping point and (ii) the criterion rises when the variance
+    moves off zero (one-sided derivative at zero not negative), i.e. the
+    maximum is on the boundary.
+
+    The residual variance is then re-maximised with ``G`` held, so it is
+    the maximum of the restricted model (with no random effect left, the
+    linear model).  Returns ``(G_snapped, sigma2, nll)`` or ``None`` when
+    nothing was snapped.
+    """
+    G = np.asarray(G, dtype=float)
+    q = G.shape[0]
+    tol = 1e-10 * max(1.0, abs(float(f_cur)))
+    out = G.copy()
+    f_out = float(f_cur)
+    snapped = False
+    for i in range(q):
+        if not (0.0 <= out[i, i] < rel * sigma2):
+            continue
+        G0 = out.copy()
+        G0[i, :] = 0.0
+        G0[:, i] = 0.0
+        f0 = float(nll_at(G0, sigma2))
+        if not (np.isfinite(f0) and f0 <= f_out + tol):
+            continue
+        Gh = G0.copy()
+        Gh[i, i] = rel * sigma2
+        fh = float(nll_at(Gh, sigma2))
+        if not (np.isfinite(fh) and fh >= f0):
+            continue
+        out, f_out, snapped = G0, min(f0, f_out), True
+    if not snapped:
+        return None
+    from scipy.optimize import minimize_scalar
+
+    ls0 = float(np.log(sigma2))
+    opt = minimize_scalar(
+        lambda ls: float(nll_at(out, float(np.exp(ls)))),
+        bounds=(ls0 - 1.0, ls0 + 1.0),
+        method="bounded",
+        options={"xatol": 1e-12},
+    )
+    if np.isfinite(opt.fun) and float(opt.fun) <= f_out:
+        sigma2, f_out = float(np.exp(opt.x)), float(opt.fun)
+    # Brent stops at a relative 1.5e-8 in log sigma2; finish with Newton
+    # steps on a Richardson-extrapolated central difference (truncation
+    # error O(h^4), rounding error of order 1e-11 / curvature)
+    ls, h = float(np.log(sigma2)), 1e-3
+
+    def f1(v: float) -> float:
+        return float(nll_at(out, float(np.exp(v))))
+
+    for _ in range(3):
+        f_mid = f1(ls)
+        fm, fp = f1(ls - h), f1(ls + h)
+        fm2, fp2 = f1(ls - h / 2), f1(ls + h / 2)
+        curv = (fp - 2.0 * f_mid + fm) / (h * h)
+        grad = (4.0 * (fp2 - fm2) / h - (fp - fm) / (2.0 * h)) / 3.0
+        if not (np.isfinite(curv) and curv > 0 and np.isfinite(grad)):
+            break
+        step = grad / curv
+        f_c = f1(ls - step)
+        # near the optimum the criterion is flat to rounding, so a step
+        # is judged by its size, not by a criterion difference
+        if not (np.isfinite(f_c) and abs(step) < 1e-2):
+            break
+        ls, f_out = ls - step, f_c
+    return out, float(np.exp(ls)), f_out

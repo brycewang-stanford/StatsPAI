@@ -170,6 +170,7 @@ def fit_re_variant(
     if not complete.all():
         dep, exog = dep[complete], exog[complete]
     comps = re_components(dep, exog, random_method, effect)
+    comps["random_method"] = random_method
     return fit_cre(dep, exog, [], cov_kwargs, components=comps)
 
 
@@ -228,6 +229,7 @@ def fit_cre(
             "re_transform": transform,
             "re_theta_summary": components.get("theta_summary"),
             "re_sigma2_lambda": components.get("sigma2_lambda"),
+            "re_random_method": components.get("random_method"),
         }
     pooled = PooledOLS(wy, wx).fit(**cov_kwargs)
 

@@ -33,12 +33,10 @@ import pandas as pd
 from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
-from ..dag._ci_tests import discrete_ci_test
 from ..exceptions import MethodIncompatibility
+from ._ci import DISCRETE_TESTS as _DISCRETE_TESTS
+from ._ci import canonical_ci_test, discrete_pvalue, encode_discrete
 from ._data import check_alpha, check_gaussian_columns, numeric_columns
-
-#: Tests that cross-tabulate their columns.
-_DISCRETE_TESTS = ("chi-square", "g-test")
 
 # ======================================================================
 # Public API
@@ -71,7 +69,10 @@ def pc_algorithm(
     max_cond_size : int, optional
         Maximum conditioning set size. If None, goes up to d-2.
     ci_test : {'fisherz', 'chi-square', 'g-test'}, default 'fisherz'
-        Conditional independence test.
+        Conditional independence test. The spellings of gCastle and
+        causal-learn are accepted as aliases: ``'chi2'`` / ``'chisq'``
+        for ``'chi-square'``, ``'g2'`` / ``'gsq'`` for ``'g-test'``; the
+        result reports the canonical name.
 
         - ``'fisherz'``: partial correlation, for numeric columns with
           linear relations.
@@ -285,6 +286,7 @@ class PCAlgorithm:
     def fit(self) -> Dict[str, Any]:
         """Run the PC algorithm and return learned structure."""
         check_alpha(self.alpha, "pc_algorithm")
+        self.ci_test = canonical_ci_test(self.ci_test, "pc_algorithm")
         if self.max_cond_size is not None and int(self.max_cond_size) < 0:
             raise MethodIncompatibility(
                 f"pc_algorithm: max_cond_size={self.max_cond_size!r} must be "
@@ -305,28 +307,8 @@ class PCAlgorithm:
             frame = self.data[numeric_columns(self.data)].dropna()
         var_names = list(frame.columns)
 
-        if self.ci_test not in ("fisherz",) + _DISCRETE_TESTS:
-            raise MethodIncompatibility(
-                f"pc_algorithm: ci_test={self.ci_test!r} is not one of "
-                f"{('fisherz',) + _DISCRETE_TESTS}."
-            )
         if self.ci_test in _DISCRETE_TESTS:
-            wide = [c for c in var_names if frame[c].nunique() > 20]
-            if wide:
-                raise MethodIncompatibility(
-                    f"pc_algorithm: ci_test={self.ci_test!r} cross-tabulates "
-                    f"the columns, and {wide} take more than 20 distinct "
-                    "values.",
-                    recovery_hint=(
-                        "Bin them first (pd.qcut), drop them with "
-                        "variables=[...], or use ci_test='fisherz' on "
-                        "numeric data."
-                    ),
-                    diagnostics={"continuous_columns": wide},
-                )
-            X = np.empty((len(frame), len(var_names)), dtype=np.int64)
-            for k, c in enumerate(var_names):
-                X[:, k] = pd.factorize(frame[c], sort=True)[0]
+            X = encode_discrete(frame, var_names, self.ci_test, "pc_algorithm")
         else:
             labelled = [
                 c for c in var_names if not pd.api.types.is_numeric_dtype(frame[c])
@@ -783,12 +765,8 @@ class PCAlgorithm:
         if self.ci_test == "fisherz":
             return _fisher_z_test(X, i, j, S, n)
         if self.ci_test in _DISCRETE_TESTS:
-            strata = None
-            if S:
-                strata = np.unique(X[:, S], axis=0, return_inverse=True)[1].reshape(-1)
-            stat, dof, _, _ = discrete_ci_test(X[:, i], X[:, j], strata, self.ci_test)
             # Untestable on these data: not rejected.
-            return float(sp_stats.chi2.sf(stat, dof)) if dof else 1.0
+            return discrete_pvalue(X, i, j, S, self.ci_test)
         raise MethodIncompatibility(
             f"pc_algorithm: ci_test={self.ci_test!r} is not one of "
             f"{('fisherz',) + _DISCRETE_TESTS}."

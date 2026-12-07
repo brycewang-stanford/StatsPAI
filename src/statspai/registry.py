@@ -14739,6 +14739,672 @@ def _build_registry() -> None:
         )
     )
 
+    # --- Third batch of textbook reports (2026-12-08): new tools ---
+    register(
+        FunctionSpec(
+            name="huber_location",
+            category="inference",
+            description=(
+                "Huber M-estimate of location with the scale fixed at the MAD (R "
+                "MASS::huber): an iterated winsorised mean with tuning constant k."
+            ),
+            params=[],
+            assumptions=[
+                "Independent observations; a robust centre is the target",
+                "The MAD is positive (a constant majority raises, as in R)",
+            ],
+            returns="HuberLocationResult",
+            tags=["inference", "robust", "location"],
+            alternatives=["robreg", "qreg"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_huber_location_parity.py: mu and s "
+                    "equal R MASS::huber to 1e-13"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="check_zeroinflation",
+            category="diagnostics",
+            description=(
+                "Compare the observed number of zeros with the sum of fitted P(y = 0) "
+                "after a Poisson GLM or negative binomial (NB2 / NB1) fit (R "
+                "performance::check_zeroinflation). A ratio with a tolerance, not a "
+                "formal test."
+            ),
+            params=[],
+            assumptions=[
+                "A count fit that keeps the outcome and fitted means",
+                "The outcome has at least one zero",
+            ],
+            returns="dict",
+            tags=["diagnostics", "count", "zero-inflation"],
+            alternatives=["zip_model", "zinb", "hurdle"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_check_zeroinflation_parity.py: "
+                    "predicted zeros equal R performance 0.16.0 (Poisson), MASS "
+                    "dnbinom (NB2) and Stata 18 predict pr(0) (NB1)"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="power_onecorrelation",
+            reference="Stata power onecorrelation",
+            category="power",
+            description=(
+                "Power, sample size or detectable correlation for the Fisher z test "
+                "of one correlation against r0 (Stata power onecorrelation); give two "
+                "of n, effect_size and power."
+            ),
+            params=[],
+            assumptions=[
+                (
+                    "Bivariate normal data, so the Fisher z transform is "
+                    "approximately normal"
+                ),
+                "n > 3 and |r| < 1",
+            ],
+            returns="PowerResult",
+            tags=["power", "sample-size", "correlation"],
+            alternatives=["power", "power_ols"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_power_onecorrelation_stata_parity.py: "
+                    "power, N and detectable r equal Stata 18 power onecorrelation to "
+                    "1e-9 or better"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="match_distance",
+            category="causal",
+            description=(
+                "Treated-by-control distance matrix built from terms (Mahalanobis, "
+                "rank-based Mahalanobis, near-exact penalties, calipers on a score), "
+                "as R DOS2 mahal / smahal / addalmostexact / addcaliper; pass it to "
+                "full_match, optimal_match or two_criteria_match."
+            ),
+            params=[],
+            assumptions=["Numeric covariates", "Caliper terms need the score column"],
+            returns="pd.DataFrame",
+            tags=["matching", "distance", "causal"],
+            alternatives=["full_match", "optimal_match", "two_criteria_match"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_matching_b_dec08_parity.py: rows "
+                    "equal R DOS2 0.5.2 to 1e-13"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="ps_select",
+            category="causal",
+            description=(
+                "Imbens-Rubin stepwise propensity-score specification: add linear "
+                "terms whose likelihood-ratio statistic exceeds c_lin, then "
+                "second-order terms above c_qua, all fitted by logit on one sample."
+            ),
+            params=[],
+            assumptions=[
+                "Logit propensity model",
+                "Every candidate fit uses the same complete-case sample",
+            ],
+            returns="PSSelectResult",
+            tags=["matching", "propensity-score", "causal"],
+            alternatives=["pscore", "ps_blocks"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_matching_b_dec08_parity.py: LR path "
+                    "and final log-likelihood equal a Stata 18 logit loop (atol 2e-9)"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="ps_blocks",
+            category="causal",
+            description=(
+                "Imbens-Rubin blocking on the linearised propensity score: split a "
+                "block at its median while the t-statistic of the score difference "
+                "exceeds t_max and each half keeps enough treated and control units."
+            ),
+            params=[],
+            assumptions=[
+                "Scores strictly inside (0, 1) when linearize=True",
+                "Enough treated and control units per block",
+            ],
+            returns="PSBlocksResult",
+            tags=["matching", "propensity-score", "blocking", "causal"],
+            alternatives=["ps_select", "pscore"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_matching_b_dec08_parity.py::test_ps_"
+                    "blocks_match_stata: "
+                    "block counts and bounds equal a Stata 18 Mata version of the rule"
+                )
+            ],
+        )
+    )
+
+    # --- Third batch, wave two (2026-12-08): new tools ---
+    register(
+        FunctionSpec(
+            name="read_gal",
+            reference="R spdep read.gal",
+            category="spatial",
+            description=(
+                "Read a GeoDa .gal contiguity file into a binary spatial weights "
+                "object W (spdep read.gal)."
+            ),
+            params=[],
+            assumptions=[
+                "A GeoDa GAL file",
+                "Rows follow the file's record order unless id_order is given",
+            ],
+            returns="W",
+            tags=["spatial", "weights", "io"],
+            alternatives=["read_gwt", "spatial_correlogram"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_spatial_correlogram_gal_R_parity.py::"
+                    "test_read_gal_structure: "
+                    "neighbour lists equal spdep read.gal"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="read_gwt",
+            reference="R spdep read.gwt2nb",
+            category="spatial",
+            description=(
+                "Read a GeoDa .gwt file into a spatial weights object W with the "
+                "third column as the weights (spdep read.gwt2nb)."
+            ),
+            params=[],
+            assumptions=[
+                "A GeoDa GWT file",
+                "IDs in 1..n or 0..n-1, or id_order is given",
+            ],
+            returns="W",
+            tags=["spatial", "weights", "io"],
+            alternatives=["read_gal"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/reference_parity/test_spatial_correlogram_gal_R_parity.py::test_"
+                "read_gwt_matches_read_gwt2nb"
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="spatial_correlogram",
+            category="spatial",
+            description=(
+                "Moran's I (or the correlation) at neighbour lags 1..order with "
+                "Cliff-Ord moments, as spdep sp.correlogram; isolates at higher lags "
+                "use the adjusted n."
+            ),
+            params=[],
+            assumptions=[
+                "At least three units with neighbours at every lag",
+                "Cliff-Ord null under randomisation or normality",
+            ],
+            returns="pd.DataFrame",
+            tags=["spatial", "autocorrelation", "correlogram"],
+            alternatives=["moran", "moran_local"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_spatial_correlogram_gal_R_parity.py: "
+                    "I, variance and corr equal spdep sp.correlogram to 1e-10"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="rolling_var",
+            reference="Danielsson, Financial Risk Forecasting, Listing 8.5 (R)",
+            category="inference",
+            description=(
+                "One-step-ahead rolling Value-at-Risk and Expected Shortfall "
+                "forecasts (historical, normal or EWMA) using data up to t-1 only, "
+                "optionally for a weighted portfolio."
+            ),
+            params=[],
+            assumptions=[
+                "Exchangeable returns within the window (historical)",
+                "Conditional normality (normal, ewma)",
+                "Zero-mean returns for EWMA",
+            ],
+            returns="RollingVaRResult",
+            tags=["risk", "var", "forecast", "backtest"],
+            alternatives=["value_at_risk", "var_backtest"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_book_dec08_risk_nonparam_parity.py::"
+                    "test_rolling_var_and_backtest_match_r: "
+                    "forecasts and violations equal the Danielsson listings run in R"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="var_backtest",
+            reference="R rugarch VaRTest",
+            category="inference",
+            description=(
+                "Backtest VaR forecasts: violation ratio, Kupiec "
+                "unconditional-coverage LR, Christoffersen independence and "
+                "conditional-coverage LR, and normalised ES."
+            ),
+            params=[],
+            assumptions=[
+                "Violations Bernoulli(p) under the null",
+                "First-order Markov alternative for the independence test",
+            ],
+            returns="VaRBacktestResult",
+            tags=["risk", "var", "backtest"],
+            alternatives=["rolling_var", "value_at_risk"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_book_dec08_risk_nonparam_parity.py::"
+                    "test_var_backtest_constant_var_matches_rugarch: "
+                    "uc / cc statistics equal rugarch VaRTest"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="arma_spectrum",
+            category="timeseries",
+            description=(
+                "Theoretical spectral density of an ARMA (or seasonal ARMA) model "
+                "from its coefficients or a fitted sp.arima (astsa arma.spec, TSA "
+                "ARMAspec)."
+            ),
+            params=[],
+            assumptions=[
+                "Stationary AR part (roots outside the unit circle)",
+                "Positive innovation variance",
+            ],
+            returns="pd.DataFrame",
+            tags=["timeseries", "spectral", "arma"],
+            alternatives=["periodogram", "arma_acf"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_book_dec08_spectral_parity.py: "
+                    "equals astsa arma.spec and TSA ARMAspec to 1e-12"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="eacf",
+            reference="R TSA eacf",
+            category="timeseries",
+            description=(
+                "Tsay-Tiao extended sample autocorrelation table with x/o symbols for "
+                "ARMA order identification (TSA eacf)."
+            ),
+            params=[],
+            assumptions=[
+                "A gap-free, approximately stationary ARMA series",
+                "The 2/sqrt(n-p-q-1) band is a rough two-standard-error rule",
+            ],
+            returns="EACFResult",
+            tags=["timeseries", "identification", "arma"],
+            alternatives=["arima", "corrgram"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_book_dec08_spectral_parity.py::test_"
+                    "eacf_matches_tsa: "
+                    "values to 1e-12 and identical symbols"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="boxcox_ar",
+            category="timeseries",
+            description=(
+                "Profile log-likelihood of the Box-Cox lambda under an AR model with "
+                "confidence interval (TSA BoxCox.ar), by exact Gaussian likelihood or "
+                "Yule-Walker."
+            ),
+            params=[],
+            assumptions=[
+                "A strictly positive series",
+                "The transformed series is a stationary Gaussian AR",
+            ],
+            returns="BoxCoxARResult",
+            tags=["timeseries", "transformation", "box-cox"],
+            alternatives=["boxcox", "ar_yw"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_book_dec08_spectral_parity.py: "
+                    "Yule-Walker profile equals TSA BoxCox.ar to 1e-11; exact "
+                    "likelihood equals R arima(method='ML') to 1e-8"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="mq",
+            reference="R MTS mq",
+            category="timeseries",
+            description=(
+                "Multivariate Ljung-Box portmanteau statistics Q_k(m) for m = "
+                "1..lags, with a degrees-of-freedom adjustment for fitted residuals "
+                "(MTS mq)."
+            ),
+            params=[],
+            assumptions=[
+                "A stationary series under the null",
+                "Chi-squared(K^2 m - adj) approximation",
+            ],
+            returns="pd.DataFrame",
+            tags=["timeseries", "portmanteau", "multivariate"],
+            alternatives=["ljungbox", "march_test"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_book_dec08_ts_var_parity.py::test_mq_"
+                    "matches_mts: "
+                    "all rows equal MTS mq"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="march_test",
+            reference="R MTS MarchTest",
+            category="timeseries",
+            description=(
+                "Tsay's four multivariate ARCH tests: Q(m) of squared norms, its rank "
+                "version, Q_k(m) of squared series and the robust trimmed version "
+                "(MTS MarchTest)."
+            ),
+            params=[],
+            assumptions=[
+                "Mean-zero series under the null",
+                "No conditional heteroskedasticity under the null",
+            ],
+            returns="pd.DataFrame",
+            tags=["timeseries", "arch", "multivariate"],
+            alternatives=["mq", "garch"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/reference_parity/test_book_dec08_ts_var_parity.py::test_march_"
+                "test_matches_mts"
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="var_autocov",
+            category="timeseries",
+            description=(
+                "Theoretical autocovariances Gamma_0..Gamma_lags of a stationary VAR, "
+                "exactly through the companion-form Lyapunov equation (MTS VARMAcov)."
+            ),
+            params=[],
+            assumptions=[
+                "All companion eigenvalues inside the unit circle (raises otherwise)"
+            ],
+            returns="dict",
+            tags=["timeseries", "var", "autocovariance"],
+            alternatives=["var", "irf"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_book_dec08_ts_var_parity.py::test_var_"
+                    "autocov_matches_mts_varmacov: "
+                    "to 1e-12"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="bayes_custom",
+            category="bayes",
+            description=(
+                "Random-walk Metropolis on a user-written log posterior (Stata "
+                "bayesmh llf()), with a Laplace proposal covariance adapted during "
+                "burn-in."
+            ),
+            params=[],
+            assumptions=[
+                (
+                    "logpost is a proper log posterior on unrestricted parameters, "
+                    "priors included"
+                ),
+                "The chain has converged (check diagnostics)",
+            ],
+            returns="BayesRegressResult",
+            tags=["bayes", "mcmc", "custom"],
+            alternatives=["bayes_regress", "bayes_mixed"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_bayes_custom_exact_posterior.py: "
+                    "posterior means within 4 MCSE and sds within 5% of grid "
+                    "integration"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="pcorr",
+            category="utils",
+            description=(
+                "Partial and semipartial correlations of y with each x, with "
+                "their squares and p-values (Stata pcorr)."
+            ),
+            reference="Stata pcorr",
+            params=[],
+            assumptions=[
+                "Complete cases on y and every x",
+                "p-values use the t distribution with n - k - 1 df",
+            ],
+            returns="pd.DataFrame",
+            tags=["utils", "correlation", "partial correlation"],
+            alternatives=["regress"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_pcorr_corr2data_parity.py::"
+                    "test_pcorr_matches_stata: equals Stata 18 pcorr"
+                )
+            ],
+        )
+    )
+    register(
+        FunctionSpec(
+            name="corr2data",
+            category="utils",
+            description=(
+                "Draw n rows whose sample means, SDs and correlations are exactly "
+                "the ones given (Stata corr2data)."
+            ),
+            reference="Stata corr2data",
+            params=[],
+            assumptions=[
+                "corr (or cov) is symmetric positive semi-definite",
+                "Sample moments use the n - 1 divisor",
+            ],
+            returns="pd.DataFrame",
+            tags=["utils", "simulation", "correlation"],
+            alternatives=["dgp_observational"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_pcorr_corr2data_parity.py::"
+                    "test_corr2data_has_exact_sample_moments"
+                )
+            ],
+        )
+    )
+    register(
+        FunctionSpec(
+            name="random_sample",
+            reference="R randomizr",
+            category="experimental",
+            description=(
+                "Draw a simple, complete, stratified, cluster or stratified-cluster "
+                "random sample and return a 0/1 inclusion indicator (randomizr *_rs)."
+            ),
+            params=[],
+            assumptions=[
+                "Independent rows; clusters nested in strata",
+                "n, prob, strata_n and strata_prob are mutually exclusive",
+            ],
+            returns="pd.Series",
+            tags=["experimental", "sampling", "design"],
+            alternatives=["randomize"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_random_sample_randomizr_parity.py: "
+                    "counts equal randomizr 2.0.1"
+                )
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="conjugate_mvreg",
+            reference="ramirezhassan2026introduction",
+            category="bayes",
+            description=(
+                "Conjugate matrix-normal inverse-Wishart multivariate regression "
+                "('y1 + y2 ~ x'): closed-form posterior of B and Sigma, matrix-t "
+                "intervals and the log marginal likelihood."
+            ),
+            params=[],
+            assumptions=[
+                "Independent rows with N(0, Sigma) errors",
+                "The same regressors in every equation",
+                "A conjugate MNIW prior",
+            ],
+            returns="ConjugateMVRegResult",
+            tags=["bayes", "multivariate", "conjugate"],
+            alternatives=["bayes_sur", "bvar"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_ramirez_bayes_conjugate_parity.py::"
+                    "test_conjugate_mvreg_chib_identity: Chib identity with scipy "
+                    "matrix_normal / invwishart densities to 1e-9"
+                )
+            ],
+        )
+    )
+    register(
+        FunctionSpec(
+            name="dirichlet_multinomial",
+            reference="ramirezhassan2026introduction",
+            category="bayes",
+            description=(
+                "Conjugate Dirichlet posterior of multinomial category probabilities, "
+                "with credible intervals, posterior predictive and draws."
+            ),
+            params=[],
+            assumptions=[
+                "Counts from one multinomial distribution",
+                "A Dirichlet prior",
+            ],
+            returns="DirichletMultinomialResult",
+            tags=["bayes", "multinomial", "conjugate"],
+            alternatives=["dirichlet_mle"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_ramirez_bayes_conjugate_parity.py::"
+                    "test_dirichlet_multinomial_closed_form: "
+                    "equals scipy closed forms to 1e-12"
+                )
+            ],
+        )
+    )
+    register(
+        FunctionSpec(
+            name="dirichlet_mle",
+            reference="R sirt dirichlet.mle",
+            category="inference",
+            description=(
+                "Maximum likelihood of a Dirichlet distribution for compositional "
+                "data (Minka fixed point), optionally weighted, with standard errors."
+            ),
+            params=[],
+            assumptions=[
+                "Every row strictly positive and summing to one",
+                "Independent rows",
+            ],
+            returns="DirichletMLEResult",
+            tags=["inference", "compositional", "dirichlet"],
+            alternatives=["dirichlet_multinomial"],
+            validation_status="validated",
+            validation_notes=[
+                (
+                    "tests/reference_parity/test_ramirez_bayes_conjugate_parity.py::"
+                    "test_dirichlet_mle_sirt: "
+                    "alpha equals R sirt::dirichlet.mle to 1e-11"
+                )
+            ],
+        )
+    )
+
     # --- Second batch of textbook reports (2026-12): new tests and tools ---
     register(
         FunctionSpec(

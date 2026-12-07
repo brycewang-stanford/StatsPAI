@@ -408,6 +408,82 @@ class VARResult(ResultProtocolMixin):
 
         return normality_test(self, center=center)
 
+    def arch_test(self, lags: int = 5) -> pd.DataFrame:
+        """Multivariate ARCH-LM test of the residuals (R
+        ``vars::arch.test(multivariate.only=TRUE)``, ``lags.multi``).
+
+        The residuals are standardised series by series; ``vech(z_t z_t')``
+        is regressed on a constant and ``lags`` of its own lags, and
+        ``chi2 = T K (K + 1) R2_m / 2`` with ``R2_m = 1 - 2/(K(K+1))
+        tr(Omega_1 Omega_0^{-1})`` is referred to ``chi2(lags K^2 (K+1)^2
+        / 4)``; ``T`` counts the rows of the auxiliary regression. Returns
+        one row with ``lags``, ``chi2``, ``df`` and ``p``."""
+        from ._var_tests import arch_lm
+
+        return arch_lm(np.asarray(self.residuals, float), lags, "VARResult.arch_test")
+
+    def instant_causality(self, cause: Any) -> Dict[str, Any]:
+        """Wald test of no instantaneous causality between ``cause`` (a
+        variable or a list of them) and the other variables: the
+        covariances of their innovations are zero (R
+        ``vars::causality(x, cause)$Instant``). ``chi2 = T c' [2 C D+
+        (Sigma (x) Sigma) D+' C']^{-1} c`` with ``c`` those covariances,
+        ``D+`` the inverse of the duplication matrix; chi-squared with one
+        degree of freedom per covariance. Returns a dict with
+        ``statistic``, ``df``, ``pvalue``, ``cause`` and ``effect``."""
+        from ._var_tests import instant_causality
+
+        return instant_causality(self, cause)
+
+    def fluctuation_test(self) -> pd.DataFrame:
+        """Recursive-estimates fluctuation test of parameter constancy,
+        equation by equation (R ``vars::stability(type='fluctuation')``,
+        i.e. ``strucchange::efp(type='RE')`` and ``sctest``).
+
+        For each ``i`` the coefficients estimated on the first ``i``
+        observations are compared with the full-sample ones,
+        ``i / sqrt(T) (X_i'X_i / i)^{1/2} (b_i - b) / sigma``; the
+        statistic is the largest absolute component over ``i``, with the
+        p-value of the supremum of ``m`` independent Brownian bridges
+        (``m`` regressors). Returns ``statistic`` and ``pvalue`` per
+        equation; ``attrs['process']`` holds each fluctuation process.
+        The OLS-CUSUM variant is :func:`statspai.cusum_test` per
+        equation."""
+        from ._var_tests import fluctuation
+
+        return fluctuation(self)
+
+    def autocov(
+        self, lags: int = 12, sigma_df: Optional[str] = None
+    ) -> Dict[int, pd.DataFrame]:
+        """Theoretical autocovariances ``Gamma_l = E[z_t z_{t-l}']``,
+        ``l = 0 .. lags``, of the fitted VAR (``MTS::VARMAcov`` at the
+        estimates), from the lag coefficients and the residual covariance
+        with divisor ``T`` (``sigma_df='ml'``) or ``T - m``
+        (``'unbiased'``); default: the fit's ``se_df``. See
+        :func:`statspai.var_autocov`."""
+        from ._var_tests import var_autocov
+
+        if self._B is None:
+            raise MethodIncompatibility(
+                "autocov: this VARResult does not carry its coefficients; "
+                "re-fit with sp.var(...)."
+            )
+        k, p = self._k, self._lags
+        B = np.asarray(self._B, dtype=float)
+        phi = [B[j * k : (j + 1) * k, :].T for j in range(p)]
+        sigma = np.asarray(self.sigma_u, dtype=float)
+        key = (
+            sigma_df if sigma_df is not None else ("unbiased" if self._small else "ml")
+        )
+        if key == "unbiased":
+            sigma = sigma * self.n_obs / (self.n_obs - B.shape[0])
+        elif key != "ml":
+            raise MethodIncompatibility(
+                f"autocov: sigma_df must be 'ml' or 'unbiased', got {sigma_df!r}."
+            )
+        return var_autocov(phi, sigma, lags, names=self.var_names)
+
     def stability(self) -> pd.DataFrame:
         """Eigenvalues of the companion matrix (Stata ``varstable``);
         ``attrs['stable']`` is True when all lie inside the unit circle."""

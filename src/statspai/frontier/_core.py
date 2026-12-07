@@ -287,6 +287,59 @@ def jondrow_truncnormal(
     return E_u, TE_bc
 
 
+def posterior_truncnormal_params(
+    dist: str,
+    eps: np.ndarray,
+    sigma_v: np.ndarray,
+    sigma_u: np.ndarray,
+    sign: int,
+    mu: Optional[np.ndarray] = None,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Location and scale of ``u | eps ~ N^+(mu_*, sigma_*^2)``.
+
+    The same ``mu_*`` / ``sigma_*`` as :func:`jondrow_halfnormal`,
+    :func:`jondrow_exponential` and :func:`jondrow_truncnormal`.
+    """
+    sigma_v = np.asarray(sigma_v, dtype=float)
+    sigma_u = np.asarray(sigma_u, dtype=float)
+    if dist == "exponential":
+        mu_star = sign * eps - sigma_v**2 / sigma_u
+        return np.asarray(mu_star, dtype=float), np.broadcast_to(
+            sigma_v, np.shape(mu_star)
+        ).astype(float)
+    sigma2 = sigma_v**2 + sigma_u**2
+    m0 = 0.0 if mu is None else np.asarray(mu, dtype=float)
+    mu_star = (m0 * sigma_v**2 + sign * eps * sigma_u**2) / sigma2
+    sigma_star = sigma_v * sigma_u / np.sqrt(sigma2)
+    return (
+        np.asarray(mu_star, dtype=float),
+        np.broadcast_to(sigma_star, np.shape(mu_star)).astype(float),
+    )
+
+
+def truncnormal_exp_moment(
+    mu: np.ndarray, sigma: np.ndarray, c: "float | np.ndarray"
+) -> np.ndarray:
+    """``E[exp(-c X)]`` for ``X ~ N^+(mu, sigma^2)`` truncated at 0.
+
+    ``exp(-c mu + c^2 sigma^2 / 2) Phi(mu/sigma - c sigma) / Phi(mu/sigma)``
+    evaluated in log space.  ``c = 1`` is the Battese-Coelli efficiency;
+    ``c = -1`` gives ``E[exp(u) | eps]``, what Stata's ``predict, te``
+    reports after a cost frontier.  No clipping: the value exceeds 1 when
+    ``c < 0``.
+    """
+    mu = np.asarray(mu, dtype=float)
+    sigma = np.asarray(sigma, dtype=float)
+    c = np.asarray(c, dtype=float)
+    log_te = (
+        -c * mu
+        + 0.5 * c**2 * sigma**2
+        + _log_phi_cdf(mu / sigma - c * sigma)
+        - _log_phi_cdf(mu / sigma)
+    )
+    return np.asarray(np.exp(log_te), dtype=float)
+
+
 def _posterior_truncnormal_mean(mu: np.ndarray, sigma: np.ndarray) -> np.ndarray:
     """E[X] for X ~ N^+(mu, sigma^2) truncated at 0.
 
@@ -331,68 +384,163 @@ def _battese_coelli_te(mu: np.ndarray, sigma: np.ndarray) -> np.ndarray:
 def numerical_hessian(
     f: Callable[[np.ndarray], float],
     x: np.ndarray,
-    step: float = 1e-5,
+    step: "float | np.ndarray" = 1e-5,
 ) -> np.ndarray:
     """Central-difference numerical Hessian of a scalar function.
 
     Uses second-order central differences; cost O(k^2) evaluations.
+    ``step`` is a scalar (the same absolute step in every coordinate) or a
+    length-``k`` array of per-coordinate steps.
     """
     x = np.asarray(x, dtype=float)
     k = x.size
+    h = np.broadcast_to(np.asarray(step, dtype=float), (k,))
     f0 = f(x)
     H = np.zeros((k, k))
     for i in range(k):
         ei = np.zeros(k)
-        ei[i] = step
+        ei[i] = h[i]
         fp = f(x + ei)
         fm = f(x - ei)
-        H[i, i] = (fp - 2.0 * f0 + fm) / step**2
+        H[i, i] = (fp - 2.0 * f0 + fm) / h[i] ** 2
         for j in range(i + 1, k):
             ej = np.zeros(k)
-            ej[j] = step
+            ej[j] = h[j]
             fpp = f(x + ei + ej)
             fpm = f(x + ei - ej)
             fmp = f(x - ei + ej)
             fmm = f(x - ei - ej)
-            val = (fpp - fpm - fmp + fmm) / (4.0 * step**2)
+            val = (fpp - fpm - fmp + fmm) / (4.0 * h[i] * h[j])
             H[i, j] = H[j, i] = val
     return H
+
+
+def curvature_scaled_steps(
+    f: Callable[[np.ndarray], float],
+    x: np.ndarray,
+    delta: float = 1e-2,
+) -> np.ndarray:
+    """Per-coordinate steps of ``delta`` standard errors.
+
+    A pilot central difference (step ``1e-4 * max(|x_i|, 1)``) estimates
+    the diagonal curvature ``d_i`` of ``f``; the step for coordinate ``i``
+    is ``delta / sqrt(d_i)``, so every coordinate moves ``f`` by about
+    ``delta**2 / 2`` whatever the scale of its regressor.  A coordinate with
+    non-positive or non-finite pilot curvature keeps the pilot step.  Steps
+    are kept within ``[1e-8, 1e-1] * max(|x_i|, 1)``.
+    """
+    x = np.asarray(x, dtype=float)
+    scale = np.maximum(np.abs(x), 1.0)
+    h0 = 1e-4 * scale
+    f0 = f(x)
+    h = h0.copy()
+    for i in range(x.size):
+        ei = np.zeros(x.size)
+        ei[i] = h0[i]
+        d = (f(x + ei) - 2.0 * f0 + f(x - ei)) / h0[i] ** 2
+        if np.isfinite(d) and d > 0.0:
+            h[i] = delta / np.sqrt(d)
+    out: np.ndarray = np.clip(h, 1e-8 * scale, 1e-1 * scale)
+    return out
+
+
+def _richardson(
+    f: Callable[[np.ndarray], float], x: np.ndarray, h: "float | np.ndarray"
+) -> np.ndarray:
+    h = np.asarray(h, dtype=float)
+    out: np.ndarray = (
+        4.0 * numerical_hessian(f, x, step=h) - numerical_hessian(f, x, step=2.0 * h)
+    ) / 3.0
+    return out
 
 
 def richardson_hessian(
     f: Callable[[np.ndarray], float],
     x: np.ndarray,
-    step: float = 1e-3,
+    step: "Optional[float | np.ndarray]" = None,
 ) -> np.ndarray:
     """Richardson-extrapolated central-difference Hessian.
 
     ``(4 H(h) - H(2h)) / 3`` cancels the O(h^2) truncation term of
     :func:`numerical_hessian`, so a step large enough to keep round-off
-    small (``|f| * eps / h^2``) can be used.  With log-likelihoods of a few
-    hundred, a fixed ``h = 1e-5`` leaves ~1e-3 relative round-off in the
-    curvature of weakly identified parameters; this reaches ~1e-7.
+    small (``|f| * eps / h^2``) can be used.
+
+    With ``step=None`` (the default) the Hessian is taken in two passes.
+    The first uses the per-coordinate steps of
+    :func:`curvature_scaled_steps`.  If that pilot ``H1 = C C'`` is
+    positive definite, the second differences ``g(z) = f(x + C^{-T} z)``,
+    whose Hessian is close to the identity, with step 0.02 in every
+    direction, and maps back with ``H = C H_z C'``.  The whitening matters
+    when regressors are collinear with the constant (log inputs near 11):
+    the inverse Hessian then amplifies coordinate-wise errors by the
+    condition number, and SEs from the pilot alone are 1e-6 to 5e-6 off.
+
+    Until 2026-12 this used one absolute step ``h = 1e-3`` for every
+    parameter, which left a truncation error of 27% in the slope SEs of a
+    cost frontier with log regressors near 13 and ``sigma_v = 0.08``
+    (Greene's Swiss railroads) and 1.1% on Bogetoft-Otto's ``milkProd``.
+    The two-pass Hessian agrees with Stata's analytic one to about 3e-8.
+    Passing ``step`` (scalar or per-coordinate array) uses those absolute
+    steps in a single pass instead.
     """
-    return (
-        4.0 * numerical_hessian(f, x, step=step)
-        - numerical_hessian(f, x, step=2.0 * step)
-    ) / 3.0
+    x = np.asarray(x, dtype=float)
+    if step is not None:
+        return _richardson(f, x, step)
+    H1 = _richardson(f, x, curvature_scaled_steps(f, x))
+    if not np.all(np.isfinite(H1)):
+        return H1
+    try:
+        C = np.linalg.cholesky(0.5 * (H1 + H1.T))
+    except np.linalg.LinAlgError:
+        return H1
+    A = np.linalg.inv(C).T
+
+    def g(z: np.ndarray) -> float:
+        return f(x + A @ z)
+
+    Hz = _richardson(g, np.zeros(x.size), 2e-2)
+    # The pilot already makes Hz close to the identity.  A large departure
+    # means the pilot was not a usable local quadratic (a parameter on the
+    # boundary, e.g. sigma_u -> 0, where the whitened steps reach the
+    # likelihood's guard values); keep the pilot then.
+    if not np.all(np.isfinite(Hz)) or np.max(np.abs(Hz - np.eye(x.size))) > 0.5:
+        return H1
+    H: np.ndarray = C @ Hz @ C.T
+    out: np.ndarray = 0.5 * (H + H.T)
+    return out
 
 
 def central_gradient(
     f: Callable[[np.ndarray], float],
     x: np.ndarray,
-    step: float = 1e-5,
+    step: "float | np.ndarray" = 1e-5,
 ) -> np.ndarray:
-    """Central-difference gradient with a scale-adaptive step."""
+    """Central-difference gradient.
+
+    A scalar ``step`` gives the second-order two-point difference with step
+    ``max(step * |x_i|, step)``.  An array ``step`` gives the fourth-order
+    four-point difference with those per-coordinate steps; with the steps of
+    :func:`curvature_scaled_steps` its truncation error is negligible even
+    where the third derivative is large.
+    """
     x = np.asarray(x, dtype=float)
     g = np.empty(x.size)
+    if np.ndim(step) == 0:
+        for i in range(x.size):
+            h = max(float(step) * abs(x[i]), float(step))
+            xp = x.copy()
+            xm = x.copy()
+            xp[i] += h
+            xm[i] -= h
+            g[i] = (f(xp) - f(xm)) / (2.0 * h)
+        return g
+    hv = np.broadcast_to(np.asarray(step, dtype=float), (x.size,))
     for i in range(x.size):
-        h = max(step * abs(x[i]), step)
-        xp = x.copy()
-        xm = x.copy()
-        xp[i] += h
-        xm[i] -= h
-        g[i] = (f(xp) - f(xm)) / (2.0 * h)
+        e = np.zeros(x.size)
+        e[i] = hv[i]
+        g[i] = (8.0 * (f(x + e) - f(x - e)) - (f(x + 2.0 * e) - f(x - 2.0 * e))) / (
+            12.0 * hv[i]
+        )
     return g
 
 
@@ -408,10 +556,17 @@ def newton_polish(
     L-BFGS-B driven by *forward*-difference gradients cannot resolve a
     log-likelihood optimum beyond the gradient noise (about
     ``|f| * 1e-8``), so on flat directions it stops well short of the
-    maximiser while reporting success.  This takes central-difference
-    Newton steps from ``x`` and accepts a step only if it lowers ``f``;
-    it returns ``x`` unchanged when the Hessian is not positive definite
-    (the quasi-Newton point is then the best available answer).
+    maximiser while reporting success.  This takes Newton steps from ``x``
+    and accepts a step only if it lowers ``f``; it returns ``x`` unchanged
+    when the Hessian is not positive definite (the quasi-Newton point is
+    then the best available answer).
+
+    Gradient and Hessian use the per-coordinate steps of
+    :func:`curvature_scaled_steps` (four-point gradient).  A fixed relative
+    step of 1e-5 is not enough: on a frontier with log regressors near 11
+    the third derivative is large enough that the two-point difference
+    vanishes 1.4e-5 (relative) away from the maximiser, so the polish
+    stopped there with a log-likelihood 1.3e-9 below Stata's.
     """
     x = np.asarray(x, dtype=float).copy()
     lo = hi = None
@@ -420,10 +575,11 @@ def newton_polish(
         hi = np.array([np.inf if b[1] is None else b[1] for b in bounds])
     fx = f(x)
     for _ in range(max_steps):
-        g = central_gradient(f, x)
+        h = curvature_scaled_steps(f, x)
+        g = central_gradient(f, x, step=h)
         if np.max(np.abs(g)) < gtol:
             break
-        H = numerical_hessian(f, x)
+        H = numerical_hessian(f, x, step=h)
         try:
             np.linalg.cholesky(H)
         except np.linalg.LinAlgError:
@@ -685,7 +841,11 @@ __all__ = [
     "jondrow_halfnormal",
     "jondrow_exponential",
     "jondrow_truncnormal",
+    "posterior_truncnormal_params",
+    "truncnormal_exp_moment",
     "numerical_hessian",
+    "richardson_hessian",
+    "curvature_scaled_steps",
     "safe_invert_hessian",
     "per_obs_scores",
     "robust_vcov",

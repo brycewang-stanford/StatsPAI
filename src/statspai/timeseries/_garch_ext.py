@@ -18,7 +18,7 @@ V_r A'``, as Stata's ``arch ..., constraints()`` reports it.
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 from scipy.optimize import minimize
@@ -26,6 +26,7 @@ from scipy.optimize import minimize
 from ..exceptions import MethodIncompatibility
 from . import _garch_dists as _gd
 from . import _garch_numerics as _gn
+from ._garch_exog import VARIANCE_FLOOR, interior_maximum, warn_if_degenerate
 
 #: variance equations handled by the sequential kernel, by code
 MODEL_CODES = {
@@ -184,8 +185,9 @@ def _kernel() -> Any:
 
 class Layout:
     """Positions of the blocks of the full parameter vector ``theta``:
-    ``(mu?, psi.., rho.., ma.., omega, first.., second.., beta.., delta?,
-    dist..)``."""
+    ``(mu?, b.., psi.., rho.., ma.., omega, first.., second.., beta..,
+    delta?, dist..)`` with ``b`` the coefficients of the regressors of the
+    mean (``exog=``)."""
 
     def __init__(
         self,
@@ -198,8 +200,12 @@ class Layout:
         n_g: int,
         p: int,
         dist: str,
+        x_names: Sequence[str] = (),
     ) -> None:
         self.mean = mean
+        self.x_names = tuple(str(v) for v in x_names)
+        self.n_x = len(self.x_names)
+        self.j_x = int(mean)
         self.n_psi = n_psi
         self.n_ar = n_ar
         self.ma_lags = tuple(int(v) for v in ma_lags)
@@ -207,7 +213,7 @@ class Layout:
         self.model = model
         self.q, self.n_g, self.p = q, n_g, p
         self.dist = dist
-        self.j_psi = int(mean)
+        self.j_psi = self.j_x + self.n_x
         self.j_ar = self.j_psi + n_psi
         self.j_ma = self.j_ar + n_ar
         self.jv = self.j_ma + self.n_ma
@@ -225,6 +231,7 @@ class Layout:
         second = "theta" if self.model == "ngarch" else "gamma"
         return (
             (["mu"] if self.mean else [])
+            + list(self.x_names)
             + ["archm" if lag == 0 else f"archm[L{lag}]" for lag in lag_list]
             + [f"ar[{k + 1}]" for k in range(self.n_ar)]
             + [f"ma[{lag}]" for lag in self.ma_lags]
@@ -254,8 +261,12 @@ def filter_ext(
     presample: str,
     in_mean: Any,
     m_fixed: Optional[float] = None,
+    X: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Variances, innovations, disturbances and log-likelihood terms."""
+    """Variances, innovations, disturbances and log-likelihood terms.
+
+    ``X`` (T x ``lay.n_x``) holds the regressors of the mean; the
+    disturbance starts from ``y - mu - X b``."""
     from scipy.signal import lfilter
 
     theta = np.asarray(theta, float)
@@ -273,7 +284,10 @@ def filter_ext(
     delta = lay.delta_of(theta)
     extra = lay.dist_params(theta)
     code = MODEL_CODES[lay.model]
-    w = np.ascontiguousarray(y - mu, dtype=float)
+    if lay.n_x:
+        w = np.ascontiguousarray(y - mu - X @ theta[lay.j_x : lay.j_psi], dtype=float)
+    else:
+        w = np.ascontiguousarray(y - mu, dtype=float)
     kappa = float(np.sqrt(2.0 / np.pi))
     r0 = max(lay.p, lay.q) if presample == "rugarch" else 0
 
@@ -336,7 +350,9 @@ def filter_ext(
                 m = m_new
             if done:
                 break
-    ll_t = _gd.loglik_terms(eps, s2, lay.dist, extra)
+    # an explosive trial point overflows; the caller rejects it
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        ll_t = _gd.loglik_terms(eps, s2, lay.dist, extra)
     return s2, eps, u, ll_t
 
 
@@ -459,9 +475,17 @@ def fit_extended(
     in_mean: Any,
     lag_list: Sequence[int],
     fixed: Optional[Dict[str, float]],
+    X: Optional[np.ndarray] = None,
+    x_names: Sequence[str] = (),
+    constraints: str = "stationary",
 ) -> Dict[str, Any]:
     """Maximum likelihood on the extended path; returns the pieces
-    :func:`statspai.timeseries.garch.garch` puts into a ``GARCHResult``."""
+    :func:`statspai.timeseries.garch.garch` puts into a ``GARCHResult``.
+
+    ``X`` / ``x_names``: regressors of the mean (``exog=``).
+    ``constraints='positive_variance'`` drops the sign and stationarity
+    restrictions on the variance coefficients; the conditional variances
+    must still be positive and finite at every date of the sample."""
     if (
         in_mean
         and presample == "rugarch"
@@ -474,9 +498,19 @@ def fit_extended(
             recovery_hint="Use presample='stata' for lagged in-mean terms or "
             "an ARMA mean.",
         )
-    lay = Layout(mean, len(lag_list), n_ar, ma_lags, model, q, n_g, p, dist)
+    lay = Layout(mean, len(lag_list), n_ar, ma_lags, model, q, n_g, p, dist, x_names)
     K = lay.K
     names = lay.names(lag_list)
+    clash = sorted({nm for nm in names if names.count(nm) > 1})
+    if clash:
+        raise MethodIncompatibility(
+            f"garch: the regressor name(s) {clash} clash with the names of "
+            "the model's parameters.",
+            recovery_hint="Rename the exog= columns.",
+            diagnostics={"parameters": names},
+        )
+    free_variance = constraints == "positive_variance"
+    floor = {"s2": 0.0}  # set with the starting values
     T = y.shape[0]
 
     # -- constraints
@@ -529,6 +563,13 @@ def fit_extended(
             return False
         if dist == "skewt" and not th[lay.j_dist + 1] > 0.0:
             return False
+        if model in ("aparch", "tgarch") and not (
+            np.all(np.abs(g) < 1.0) and lay.delta_of(th) > 0.0
+        ):
+            return False
+        if free_variance:
+            # the variances themselves are checked by the likelihood
+            return True
         if model == "egarch":
             return bool(abs(bb.sum()) < 1.0)
         if omega_floor is not None:
@@ -556,14 +597,16 @@ def fit_extended(
         return out
 
     def terms(r: np.ndarray) -> np.ndarray:
-        return filter_ext(full(r), y, lay, presample, in_mean, held["m"])[3]
+        return filter_ext(full(r), y, lay, presample, in_mean, held["m"], X)[3]
 
     def objective(r: np.ndarray) -> float:
         th = full(r)
         if not feasible(th):
             return 1e15
-        ll_t = filter_ext(th, y, lay, presample, in_mean, held["m"])[3]
+        s2_f, _, _, ll_t = filter_ext(th, y, lay, presample, in_mean, held["m"], X)
         if not np.all(np.isfinite(ll_t)):
+            return 1e15
+        if free_variance and not np.min(s2_f) >= floor["s2"]:
             return 1e15
         return float(-ll_t.sum())
 
@@ -571,11 +614,20 @@ def fit_extended(
         ll_t = terms(r)
         return float(-ll_t.sum()) if np.all(np.isfinite(ll_t)) else np.nan
 
-    # -- starting values
+    # -- starting values (least squares for the regressors of the mean)
     y_mean = float(y.mean()) if mean else 0.0
+    b_x: np.ndarray = np.zeros(lay.n_x)
     eps0 = y - y_mean
+    if lay.n_x:
+        # n_x > 0 only when exog= was given, so X is an array here
+        design = np.column_stack(([np.ones(T)] if mean else []) + [cast(np.ndarray, X)])
+        coef = np.linalg.lstsq(design, y, rcond=None)[0]
+        y_mean = float(coef[0]) if mean else 0.0
+        b_x = np.asarray(coef[int(mean) :], float)
+        eps0 = y - design @ coef
     var0 = float(np.mean(eps0**2))
     sd0 = float(np.sqrt(var0))
+    floor["s2"] = VARIANCE_FLOOR * var0 if free_variance else 0.0
     rho0 = np.zeros(n_ar)
     if n_ar:
         lagged = np.column_stack(
@@ -589,7 +641,8 @@ def fit_extended(
     def start(a_tot: float, b_tot: float, d0: float, g0: float) -> np.ndarray:
         a = spread(a_tot, q)
         bb = spread(b_tot, p)
-        head = ([y_mean] if mean else []) + [0.0] * lay.n_psi + list(rho0)
+        head = ([y_mean] if mean else []) + list(b_x) + [0.0] * lay.n_psi
+        head += list(rho0)
         head += [0.0] * lay.n_ma
         tail = {"normal": [], "t": [8.0], "skewt": [8.0, 1.0]}[dist]
         if model == "egarch":
@@ -633,11 +686,24 @@ def fit_extended(
     scale = np.ones(K)
     if mean:
         scale[0] = sd0
+    if lay.n_x:
+        X_arr = cast(np.ndarray, X)  # n_x > 0 only when exog= was given
+        spread_x = np.std(X_arr, axis=0)
+        spread_x = np.where(spread_x > 0, spread_x, np.mean(np.abs(X_arr), axis=0))
+        scale[lay.j_x : lay.j_psi] = sd0 / spread_x
     if lay.n_psi:
         tr = in_mean[0] if in_mean else 0
         scale[lay.j_psi : lay.j_ar] = {0: 1.0 / sd0, 1: 1.0, 2: sd0}[tr]
     unit = (0.0, 0.9999)
-    if model == "egarch":
+    if free_variance:
+        # only the structural bounds stay (delta, |gamma| < 1 of the
+        # power models, the distribution's parameters)
+        if model != "egarch":
+            scale[lay.jv] = var0
+        for i in range(lay.g_sl.start, lay.g_sl.stop):
+            if model in ("aparch", "tgarch"):
+                bounds[i] = (-0.9999, 0.9999)
+    elif model == "egarch":
         for i in range(lay.b_sl.start, lay.b_sl.stop):
             bounds[i] = (-0.9999, 0.9999)
     else:
@@ -710,19 +776,24 @@ def fit_extended(
         for _ in range(50):
             held["m"] = None
             m_now = float(
-                np.mean(filter_ext(full(r_hat), y, lay, presample, in_mean)[1] ** 2)
+                np.mean(
+                    filter_ext(full(r_hat), y, lay, presample, in_mean, None, X)[1] ** 2
+                )
             )
             held["m"] = m_now
             r_hat = climb([r_hat])
             m_next = float(
                 np.mean(
-                    filter_ext(full(r_hat), y, lay, presample, in_mean, m_now)[1] ** 2
+                    filter_ext(full(r_hat), y, lay, presample, in_mean, m_now, X)[1]
+                    ** 2
                 )
             )
             if abs(m_next - m_now) <= 1e-11 * abs(m_now):
                 break
     theta = full(r_hat)
-    s2, eps, u, ll_t = filter_ext(theta, y, lay, presample, in_mean, held["m"])
+    s2, eps, u, ll_t = filter_ext(theta, y, lay, presample, in_mean, held["m"], X)
+    if free_variance:
+        warn_if_degenerate(s2, floor["s2"])
     scores = _gn.numeric_scores(terms, r_hat, r_scale)
     H = _gn.numeric_hessian(raw, r_hat, r_scale)
 
@@ -751,13 +822,21 @@ def fit_extended(
         )
     for i in fixed_idx:
         se_vec[i] = np.nan
+    interior = True
+    if free_variance and not interior_maximum(scores, r_scale):
+        se_vec[:] = np.nan
+        V_theta = None
+        interior = False
 
     # -- boundary warnings
     at_zero = [
         names[i]
         for i in list(range(lay.a_sl.start, lay.a_sl.stop))
         + list(range(lay.b_sl.start, lay.b_sl.stop))
-        if model != "egarch" and i not in fixed_idx and theta[i] <= 1e-8
+        if model != "egarch"
+        and not free_variance
+        and i not in fixed_idx
+        and theta[i] <= 1e-8
     ]
     if at_zero:
         warnings.warn(
@@ -795,7 +874,14 @@ def fit_extended(
                 RuntimeWarning,
                 stacklevel=3,
             )
-            diagnostics["stationarity_boundary"] = True
+            if free_variance:
+                diagnostics["stationary"] = False
+            else:
+                diagnostics["stationarity_boundary"] = True
+    if free_variance:
+        diagnostics["constraints"] = "positive_variance"
+        if not interior:
+            diagnostics["interior"] = False
     return {
         "theta": theta,
         "names": names,

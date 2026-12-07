@@ -344,7 +344,8 @@ class StateSpaceResult(ResultProtocolMixin):
     params : pd.Series
         Estimates of the parameter vector passed to ``build``.
     se : pd.Series
-        Standard errors.
+        Standard errors; ``std_errors`` is the same series under the name
+        the other estimators use.
     table : pd.DataFrame
         ``estimate``, ``se``, ``z``, ``pvalue``, ``lower``, ``upper``.
     cov : pd.DataFrame
@@ -407,6 +408,16 @@ class StateSpaceResult(ResultProtocolMixin):
     @property
     def coef(self) -> pd.Series:
         return self.params
+
+    @property
+    def std_errors(self) -> pd.Series:
+        """Alias of :attr:`se`, the name the other estimators use."""
+        return self.se
+
+    @property
+    def pvalues(self) -> pd.Series:
+        """Two-sided normal p-values of ``params`` (``table['pvalue']``)."""
+        return self.table["pvalue"]
 
     def forecast(self, steps: int = 1, **future: Any) -> Dict[str, Any]:
         """Forecast at the estimates; see :meth:`KalmanResult.forecast`.

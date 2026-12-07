@@ -241,8 +241,9 @@ def test_the_other_model_based_reading_is_refused(df, name):
         pytest.importorskip("pyfixest")
     call, native, _, _, _ = ENTRIES[name]
     other = "frequency" if native == "analytic" else "analytic"
-    if name == "regress":
-        # sp.regress implements [fw=] (tests/test_book_chen_weights.py);
+    if name in ("regress", "iv", "ivreg"):
+        # sp.regress, sp.iv and sp.ivreg implement [fw=]
+        # (tests/test_book_chen_weights.py, tests/test_book_dec08_infer_misc.py);
         # these weights are fractional, so they are refused as counts
         with pytest.raises(MethodIncompatibility, match="whole numbers") as err:
             call(df, weights="w", weights_as=other)

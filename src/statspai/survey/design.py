@@ -67,6 +67,12 @@ class SurveyDesign:
 
         Unless ``lonely_psu`` is given explicitly, a lonely stratum emits
         a ``UserWarning`` (Stata's default reports a missing SE instead).
+    missing : {"error", "drop"}, default "error"
+        Rows with a missing (or non-finite) weight, stratum, PSU id or fpc.
+        ``"error"`` refuses them. ``"drop"`` removes them from the design
+        with a warning, as Stata ``svy:`` leaves them out of the estimation
+        sample (strata and PSUs are then counted on the remaining rows);
+        the count is in ``design.n_dropped``.
 
     Examples
     --------
@@ -99,6 +105,7 @@ class SurveyDesign:
         fpc: Optional[str] = None,
         nest: bool = False,
         lonely_psu: Optional[str] = None,
+        missing: str = "error",
     ):
         check_columns(
             data,
@@ -110,6 +117,18 @@ class SurveyDesign:
             },
             function="sp.svydesign",
         )
+        if missing not in ("error", "drop"):
+            raise MethodIncompatibility(
+                f"missing must be 'error' or 'drop', got {missing!r}.",
+                recovery_hint="Pass missing='drop' to leave rows with a missing "
+                "design variable out of the design, as Stata svy: does.",
+            )
+        #: rows removed by ``missing='drop'``
+        self.n_dropped = 0
+        if missing == "drop":
+            data, weights, self.n_dropped = _drop_missing_design_rows(
+                data, weights, strata, cluster, fpc
+            )
         self.data = data.copy()
         n_obs = len(data)
         self._init_kwargs = {
@@ -138,7 +157,14 @@ class SurveyDesign:
             self.data[self._weight_col] = self.weights
 
         if not np.all(np.isfinite(self.weights)):
-            raise ValueError("All sampling weights must be finite")
+            raise MethodIncompatibility(
+                "All sampling weights must be finite; "
+                f"{int(np.sum(~np.isfinite(self.weights)))} are missing or "
+                "infinite.",
+                recovery_hint="Pass missing='drop' to leave those rows out of "
+                "the design (Stata svy: excludes them from the estimation "
+                "sample), or fill in the weights.",
+            )
         if np.any(self.weights < 0):
             raise ValueError(
                 "Sampling weights must be non-negative (zero or positive); "
@@ -437,6 +463,7 @@ def svydesign(
     fpc: Optional[str] = None,
     nest: bool = False,
     lonely_psu: Optional[str] = None,
+    missing: str = "error",
 ) -> SurveyDesign:
     """
     Create a survey design object — functional interface.
@@ -472,4 +499,46 @@ def svydesign(
         fpc=fpc,
         nest=nest,
         lonely_psu=lonely_psu,
+        missing=missing,
     )
+
+
+def _drop_missing_design_rows(
+    data: pd.DataFrame,
+    weights: Union[str, np.ndarray],
+    strata: Optional[str],
+    cluster: Optional[str],
+    fpc: Optional[str],
+) -> tuple:
+    """Rows with every design variable present (``missing='drop'``)."""
+    if isinstance(weights, str):
+        w = pd.to_numeric(data[weights], errors="coerce").to_numpy(dtype=float)
+    else:
+        w = np.asarray(weights, dtype=np.float64)
+        if w.shape[0] != len(data):
+            raise ValueError(
+                f"weights length ({w.shape[0]}) must match "
+                f"data length ({len(data)})"
+            )
+    keep = np.isfinite(w)
+    for col in (strata, cluster, fpc):
+        if col is not None:
+            keep &= data[col].notna().to_numpy()
+    n_drop = int((~keep).sum())
+    if n_drop == 0:
+        return data, weights, 0
+    if not keep.any():
+        raise MethodIncompatibility(
+            "missing='drop' leaves no rows: every row has a missing design "
+            "variable.",
+            recovery_hint="Check the weights, strata, cluster and fpc columns.",
+        )
+    warnings.warn(
+        f"svydesign: dropped {n_drop} of {len(data)} row(s) with a missing "
+        "weight, stratum, PSU id or fpc (missing='drop'; Stata svy: leaves "
+        "them out of the estimation sample).",
+        UserWarning,
+        stacklevel=4,
+    )
+    new_w = weights if isinstance(weights, str) else w[keep]
+    return data.loc[keep], new_w, n_drop

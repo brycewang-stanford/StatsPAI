@@ -552,10 +552,18 @@ def _cluster_report(result: Any) -> Optional[Dict[str, Any]]:
             "wild cluster bootstrap interval, or run sp.wild_cluster_boot."
         )
         return rep
+    from ..inference._wild_dispatch import dispatch_kind
     from ..inference.jackknife import wild_cluster_boot
 
+    # Only the least-squares bootstrap of sp.wild_cluster_boot inverts its
+    # test into a confidence set. The score bootstrap (logit / probit /
+    # poisson / glm) gives a p-value only; asking it for a set raised once
+    # per slope, and every summary() printed a WorkflowDegradedWarning for
+    # a bootstrap nobody requested. Other kinds report the p-value too.
+    inverts = dispatch_kind(result) == "least_squares"
     todo = [focal] if focal is not None else slopes[:_MAX_BOOT_TERMS]
     done: Dict[str, Any] = {}
+    p_only: Dict[str, Any] = {}
     for t in todo:
         try:
             w = wild_cluster_boot(
@@ -563,16 +571,17 @@ def _cluster_report(result: Any) -> Optional[Dict[str, Any]]:
                 data,
                 cluster,
                 variable=t,
-                confidence_set=True,
+                confidence_set=inverts,
                 seed=0,
                 alpha=1 - level,
             )
-            lo, hi = w.get("ci_inverted") or w["ci_boot"]
-            done[t] = {
-                "ci": [float(lo), float(hi)],
-                "p_boot": _f(w.get("p_boot")),
-                "n_boot": w.get("n_boot"),
-            }
+            ci = (w.get("ci_inverted") or w.get("ci_boot")) if inverts else None
+            entry = {"p_boot": _f(w.get("p_boot")), "n_boot": w.get("n_boot")}
+            if ci is None:
+                p_only[t] = {**entry, "method": w.get("method")}
+                continue
+            lo, hi = ci
+            done[t] = {"ci": [float(lo), float(hi)], **entry}
         except Exception as exc:
             from ..workflow._degradation import record_degradation
 
@@ -581,6 +590,18 @@ def _cluster_report(result: Any) -> Optional[Dict[str, Any]]:
                 section=f"report.wild_cluster_boot[{t}]",
                 exc=exc,
             )
+    if p_only:
+        rep["alternatives"]["wild_cluster_bootstrap_p"] = p_only
+        shown = ", ".join(
+            f"{t} p = {d['p_boot']:.3g}"
+            for t, d in p_only.items()
+            if d["p_boot"] is not None
+        )
+        rep["basis"].append(
+            "the wild cluster bootstrap for this model (the score "
+            "bootstrap after logit / probit / poisson / glm) gives "
+            "p-values and no confidence set" + (f" ({shown})." if shown else ".")
+        )
     if not done:
         rep["status"] = "caution"
         return rep
@@ -749,12 +770,37 @@ def report_lines(rep: Optional[Dict[str, Any]]) -> List[str]:
     return out
 
 
-def summary_block(result: Any) -> List[str]:
-    """Lines ``summary()`` appends when the report differs from the fit.
+def _odds_ratio_lines(result: Any) -> List[str]:
+    """The odds-ratio table of ``sp.logit(..., odds_ratio=True)``.
 
-    Empty when no rule covers the result or no diagnostic fired, so the
-    printed table of an untroubled fit is unchanged.
+    The fit keeps log-odds coefficients (postestimation reads them); the
+    option asks for the exponentiated table as well, as Stata ``logit, or``
+    prints it. Through 1.47 the table sat in ``model_info`` only and
+    ``summary()`` showed log-odds.
     """
+    mi = getattr(result, "model_info", None) or {}
+    table = getattr(result, "odds_ratios", None)
+    if not isinstance(mi.get("odds_ratio"), pd.DataFrame) or not callable(table):
+        return []
+    return [
+        "",
+        "Odds ratios (exp(b); Std. err. by the delta method):",
+        table().to_string(float_format="%.4f"),
+    ]
+
+
+def summary_block(result: Any) -> List[str]:
+    """Lines ``summary()`` appends after the diagnostics.
+
+    The odds-ratio table when ``sp.logit`` was asked for one, then the
+    report block when the report differs from the fit. Empty when neither
+    applies, so the printed table of an untroubled fit is unchanged.
+    """
+    return _odds_ratio_lines(result) + _report_block(result)
+
+
+def _report_block(result: Any) -> List[str]:
+    """The report lines of :func:`summary_block`."""
     try:
         rep = recommended_report(result)
     except Exception as exc:  # printing a fit must not fail on its report

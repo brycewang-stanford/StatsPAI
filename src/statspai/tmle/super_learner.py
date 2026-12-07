@@ -52,6 +52,8 @@ def super_learner(
     n_folds: int = 5,
     task: str = "regression",
     random_state: int = 42,
+    fold_indices: Optional[Any] = None,
+    meta: str = "cc_ls",
 ) -> "SuperLearner":
     """
     Fit a Super Learner ensemble.
@@ -67,11 +69,27 @@ def super_learner(
     task : str, default 'regression'
         'regression' or 'classification'.
     random_state : int, default 42
+    fold_indices : array-like of int, optional
+        The validation fold of every row (one id per row, at least two
+        distinct ids), used instead of the internal ``KFold`` split: R
+        ``SuperLearner``'s ``cvControl = list(validRows = ...)``, ``sl3``'s
+        ``folds``, and the convention of ``sp.tmle(fold_indices=...)``.
+        ``n_folds`` is then not used.
+    meta : {'cc_ls', 'nnls', 'discrete'}, default 'cc_ls'
+        How the cross-validated predictions are combined. ``'cc_ls'``
+        (the default, as before) minimises the squared error over the
+        simplex (R ``method.CC_LS``); ``'nnls'`` is non-negative least
+        squares rescaled to sum to one (R ``SuperLearner``'s default
+        ``method.NNLS``, a different estimator); ``'discrete'`` puts all
+        weight on the learner with the smallest cross-validated risk (the
+        discrete Super Learner, ``sl3``'s ``Lrnr_cv_selector``).
 
     Returns
     -------
     SuperLearner
-        Fitted ensemble.
+        Fitted ensemble. ``weights_`` holds the learner weights,
+        ``cv_risks_`` the cross-validated risks and ``fold_ids_`` the
+        validation fold of every row.
 
     Examples
     --------
@@ -94,7 +112,12 @@ def super_learner(
     (5,)
     """
     sl = SuperLearner(
-        library=library, n_folds=n_folds, task=task, random_state=random_state
+        library=library,
+        n_folds=n_folds,
+        task=task,
+        random_state=random_state,
+        fold_indices=fold_indices,
+        meta=meta,
     )
     sl.fit(X, y)
     return sl
@@ -118,6 +141,11 @@ class SuperLearner:
     task : str, default 'regression'
         'regression' or 'classification'.
     random_state : int, default 42
+    fold_indices : array-like of int, optional
+        Validation fold of every row, replacing the internal split (see
+        :func:`super_learner`).
+    meta : {'cc_ls', 'nnls', 'discrete'}, default 'cc_ls'
+        Meta-learner (see :func:`super_learner`).
 
     Examples
     --------
@@ -137,6 +165,16 @@ class SuperLearner:
     >>> sl.predict(X[:5]).shape
     (5,)
 
+    The discrete Super Learner on folds given by the user:
+
+    >>> folds = np.arange(n) % 4
+    >>> dsl = sp.SuperLearner(
+    ...     library=[LinearRegression(), Ridge(alpha=1.0)],
+    ...     fold_indices=folds, meta="discrete",
+    ... ).fit(X, y)
+    >>> sorted(float(w) for w in dsl.weights_)
+    [0.0, 1.0]
+
     References
     ----------
     vanderlaan2007super
@@ -148,11 +186,15 @@ class SuperLearner:
         n_folds: int = 5,
         task: str = "regression",
         random_state: int = 42,
+        fold_indices: Optional[Any] = None,
+        meta: str = "cc_ls",
     ):
         self.library = library
         self.n_folds = n_folds
         self.task = task
         self.random_state = random_state
+        self.fold_indices = fold_indices
+        self.meta = meta
         self._fitted = False
         self.n_features_in_: Optional[int] = None
 
@@ -168,6 +210,8 @@ class SuperLearner:
             "n_folds": self.n_folds,
             "task": self.task,
             "random_state": self.random_state,
+            "fold_indices": self.fold_indices,
+            "meta": self.meta,
         }
 
     def set_params(self, **params: Any) -> "SuperLearner":
@@ -216,6 +260,8 @@ class SuperLearner:
         self._validate_fit_controls()
         X, y = self._prepare_fit_arrays(X, y)
         n = len(y)
+        fold_ids = self._user_folds(n)
+        n_splits = self.n_folds if fold_ids is None else int(np.unique(fold_ids).size)
         sw: Optional[np.ndarray] = None
         if sample_weight is not None:
             sw = np.asarray(sample_weight, dtype=np.float64).ravel()
@@ -303,7 +349,7 @@ class SuperLearner:
                     diagnostics={"classes": uniq.tolist()},
                 )
             _, class_counts = np.unique(y, return_counts=True)
-            if np.min(class_counts) < self.n_folds:
+            if fold_ids is None and np.min(class_counts) < self.n_folds:
                 raise DataInsufficient(
                     "SuperLearner(task='classification') needs at least "
                     "n_folds observations in each class.",
@@ -322,7 +368,12 @@ class SuperLearner:
         # classes (essential when one class is rare); the previous plain
         # KFold could put all positives into a single fold and crash
         # downstream `predict_proba` calls on constant-class folds.
-        if self.task == "classification":
+        if fold_ids is not None:
+            split_iter = [
+                (np.flatnonzero(fold_ids != k), np.flatnonzero(fold_ids == k))
+                for k in np.unique(fold_ids)
+            ]
+        elif self.task == "classification":
             splitter = StratifiedKFold(
                 n_splits=self.n_folds,
                 shuffle=True,
@@ -338,8 +389,10 @@ class SuperLearner:
             split_iter = splitter.split(X)
 
         cv_preds = np.zeros((n, n_learners))
+        self.fold_ids_ = np.empty(n, dtype=np.int64)
 
         for fold_idx, (train_idx, test_idx) in enumerate(split_iter):
+            self.fold_ids_[test_idx] = fold_idx
             X_tr, y_tr = X[train_idx], y[train_idx]
             X_te = X[test_idx]
 
@@ -353,73 +406,25 @@ class SuperLearner:
                 else:
                     cv_preds[test_idx, k] = m.predict(X_te)
 
-        # Step 2: Find optimal simplex-constrained weights.
-        # Solve: min_w  ||y - Z w||^2   s.t.  w >= 0,  sum(w) = 1.
-        # Earlier versions used NNLS (drops the sum-to-1 constraint) and
-        # rescaled the solution; that's the wrong optimum (the rescaled
-        # NNLS solution is the simplex optimum only when the
-        # unconstrained sum already equals 1, a measure-zero event).
-        # We instead solve the QP directly via SLSQP on the squared
-        # loss, which is convex with a unique global minimum.
+        # Step 2: combine the cross-validated predictions (meta-learner):
+        # the simplex least squares by default (_cc_ls_weights)
         Z = cv_preds
-        Zw = Z if sw is None else Z * sw[:, None]
-        ZTZ = Zw.T @ Z
-        ZTy = Zw.T @ y
-
-        def _obj(w: np.ndarray) -> float:
-            # 0.5 * ||y - Z w||² up to a constant
-            return 0.5 * float(w @ ZTZ @ w) - float(ZTy @ w)
-
-        def _grad(w: np.ndarray) -> np.ndarray:
-            return np.asarray(ZTZ @ w - ZTy)
-
-        w0 = np.ones(n_learners) / n_learners
-        bounds = [(0.0, 1.0)] * n_learners
-        constraints = (
-            {
-                "type": "eq",
-                "fun": lambda w: float(np.sum(w) - 1.0),
-                "jac": lambda w: np.ones_like(w),
-            },
-        )
-        res = minimize(
-            _obj,
-            w0,
-            jac=_grad,
-            method="SLSQP",
-            bounds=bounds,
-            constraints=constraints,
-            options={"ftol": 1e-9, "maxiter": 200},
-        )
-        if res.success:
-            weights = np.clip(res.x, 0.0, 1.0)
-            # Renormalise tiny round-off drift so sum == 1 exactly.
-            s = weights.sum()
-            weights = weights / s if s > 0 else np.ones(n_learners) / n_learners
-        else:
-            # Fall back to equal weights; surface the failure so
-            # callers can investigate. Equal weights are still a valid
-            # ensemble — just not the optimum.
-            import warnings
-
-            warnings.warn(
-                f"SuperLearner: simplex QP failed to converge "
-                f"({res.message!r}); falling back to equal weights.",
-                UserWarning,
-                stacklevel=2,
-            )
-            weights = np.ones(n_learners) / n_learners
-
-        self.weights_ = weights
-        self.cv_preds_ = cv_preds
-
         # CV risk per learner
         self.cv_risks_ = np.array(
-            [
-                np.average((y - cv_preds[:, k]) ** 2, weights=sw)
-                for k in range(n_learners)
-            ]
+            [np.average((y - Z[:, k]) ** 2, weights=sw) for k in range(n_learners)]
         )
+        if self.meta == "discrete":
+            weights = np.zeros(n_learners)
+            weights[int(np.argmin(self.cv_risks_))] = 1.0
+        elif self.meta == "nnls":
+            weights = _nnls_weights(Z, y, sw)
+        else:
+            weights = _cc_ls_weights(Z, y, sw)
+
+        self.weights_ = weights
+        self.meta_ = self.meta
+        self.n_cv_folds_ = n_splits
+        self.cv_preds_ = cv_preds
 
         # Step 3: Refit all learners on full data
         self._fitted_learners = []
@@ -433,6 +438,33 @@ class SuperLearner:
             self.classes_ = np.array([0.0, 1.0])
         self._fitted = True
         return self
+
+    def _user_folds(self, n: int) -> Optional[np.ndarray]:
+        """``fold_indices`` as integer fold ids, validated; ``None`` if unset."""
+        if self.fold_indices is None:
+            return None
+        raw = np.asarray(self.fold_indices).ravel()
+        if raw.shape[0] != n:
+            raise MethodIncompatibility(
+                f"SuperLearner.fit(): fold_indices has {raw.shape[0]} entries "
+                f"for {n} rows.",
+                recovery_hint="Pass one fold id per row of X.",
+                diagnostics={"n": n, "n_fold_indices": int(raw.shape[0])},
+            )
+        if raw.dtype.kind == "f":
+            if not np.all(np.isfinite(raw)) or not np.array_equal(raw, np.round(raw)):
+                raise MethodIncompatibility(
+                    "SuperLearner.fit(): fold_indices must be whole numbers.",
+                    recovery_hint="Use integer fold ids such as 0, 1, ..., K-1.",
+                )
+        _, ids = np.unique(raw, return_inverse=True)
+        if ids.max() < 1:
+            raise MethodIncompatibility(
+                "SuperLearner.fit(): fold_indices holds a single fold; the "
+                "cross-validated predictions need at least two.",
+                recovery_hint="Assign the rows to two or more folds.",
+            )
+        return np.asarray(ids, dtype=np.int64)
 
     def _validate_fit_controls(self) -> None:
         """Validate scalar controls before cross-validation starts."""
@@ -453,6 +485,17 @@ class SuperLearner:
                 diagnostics={"n_folds": self.n_folds},
             )
         self.n_folds = int(self.n_folds)
+        meta = str(self.meta).strip().lower()
+        if meta not in ("cc_ls", "nnls", "discrete"):
+            raise MethodIncompatibility(
+                f"SuperLearner.fit(): meta must be 'cc_ls', 'nnls' or "
+                f"'discrete', got {self.meta!r}.",
+                recovery_hint="'cc_ls' is the simplex least squares (default), "
+                "'nnls' R SuperLearner's method.NNLS, 'discrete' the learner "
+                "with the smallest cross-validated risk.",
+                diagnostics={"meta": self.meta},
+            )
+        self.meta = meta
 
     def _prepare_fit_arrays(self, X: Any, y: Any) -> tuple[np.ndarray, np.ndarray]:
         """Coerce and validate fit arrays with clear taxonomy errors."""
@@ -685,3 +728,84 @@ class SuperLearner:
                 ),
                 KNeighborsRegressor(n_neighbors=10),
             ]
+
+
+# ======================================================================
+# Meta-learners
+# ======================================================================
+
+
+def _cc_ls_weights(Z: np.ndarray, y: np.ndarray, sw: Optional[np.ndarray]) -> Any:
+    """Simplex-constrained least squares (R ``method.CC_LS``).
+
+    min_w ||y - Z w||^2 subject to w >= 0, sum(w) = 1, solved directly by
+    SLSQP. Earlier versions solved NNLS and rescaled the solution, which is
+    the simplex optimum only when the unconstrained sum is already one.
+    """
+    n_learners = Z.shape[1]
+    Zw = Z if sw is None else Z * sw[:, None]
+    ZTZ = Zw.T @ Z
+    ZTy = Zw.T @ y
+
+    def _obj(w: np.ndarray) -> float:
+        # 0.5 * ||y - Z w||^2 up to a constant
+        return 0.5 * float(w @ ZTZ @ w) - float(ZTy @ w)
+
+    def _grad(w: np.ndarray) -> np.ndarray:
+        return np.asarray(ZTZ @ w - ZTy)
+
+    w0 = np.ones(n_learners) / n_learners
+    bounds = [(0.0, 1.0)] * n_learners
+    constraints = (
+        {
+            "type": "eq",
+            "fun": lambda w: float(np.sum(w) - 1.0),
+            "jac": lambda w: np.ones_like(w),
+        },
+    )
+    res = minimize(
+        _obj,
+        w0,
+        jac=_grad,
+        method="SLSQP",
+        bounds=bounds,
+        constraints=constraints,
+        options={"ftol": 1e-9, "maxiter": 200},
+    )
+    if res.success:
+        weights = np.clip(res.x, 0.0, 1.0)
+        # Renormalise tiny round-off drift so sum == 1 exactly.
+        s = weights.sum()
+        return weights / s if s > 0 else np.ones(n_learners) / n_learners
+    # Fall back to equal weights; surface the failure so callers can
+    # investigate. Equal weights are still a valid ensemble, not the optimum.
+    import warnings
+
+    warnings.warn(
+        f"SuperLearner: simplex QP failed to converge "
+        f"({res.message!r}); falling back to equal weights.",
+        UserWarning,
+        stacklevel=3,
+    )
+    return np.ones(n_learners) / n_learners
+
+
+def _nnls_weights(Z: np.ndarray, y: np.ndarray, sw: Optional[np.ndarray]) -> Any:
+    """R ``SuperLearner``'s ``method.NNLS``: NNLS, then rescaled to sum one.
+
+    ``nnls(sqrt(w) Z, sqrt(w) y)``; when every coefficient is zero the
+    ensemble has no weight and is refused (R warns and predicts zero).
+    """
+    from scipy.optimize import nnls
+
+    root = np.ones(len(y)) if sw is None else np.sqrt(sw)
+    coef, _ = nnls(Z * root[:, None], y * root)
+    total = float(coef.sum())
+    if not total > 0:
+        raise MethodIncompatibility(
+            "SuperLearner(meta='nnls'): non-negative least squares gives "
+            "every learner zero weight.",
+            recovery_hint="Use meta='cc_ls' (weights on the simplex) or "
+            "meta='discrete'.",
+        )
+    return coef / total

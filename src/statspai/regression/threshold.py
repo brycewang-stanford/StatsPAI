@@ -54,6 +54,18 @@ from ..exceptions import (
 __all__ = ["threshold"]
 
 _VCE = ("ols", "hc0", "hc1", "hc2", "hc3", "cluster")
+# Other spellings of the same covariances: R / astsa users write ``iid``,
+# Stata ``vce(ols)``; ``white`` is HC0 (as in ``sp.regress``).
+_VCE_ALIASES = {
+    "robust": "hc1",
+    "unadjusted": "ols",
+    "nonrobust": "ols",
+    "iid": "ols",
+    "homoskedastic": "ols",
+    "classical": "ols",
+    "conventional": "ols",
+    "white": "hc0",
+}
 #: bootstrap replications are computed against at most this many candidates
 _BOOT_GRID = 200
 
@@ -257,10 +269,14 @@ def threshold(
         A categorical variable whose fixed effects are removed. Every
         column, the threshold indicator included, is taken in deviations
         from its group mean at each candidate.
-    vce : {'robust', 'ols', 'hc0', 'hc2', 'hc3'}, default 'robust'
+    vce : {'robust', 'ols', 'hc0', 'hc1', 'hc2', 'hc3'}, default 'robust'
         Covariance of the coefficients. ``'robust'`` is HC1, as in
         ``sp.regress``; Stata's ``threshold, vce(robust)`` is ``'hc0'`` and
-        its default is ``'ols'``.
+        its default is ``'ols'``. ``'iid'``, ``'homoskedastic'``,
+        ``'nonrobust'``, ``'unadjusted'``, ``'classical'`` and
+        ``'conventional'`` are other names for ``'ols'``; ``'white'`` is
+        ``'hc0'``. The sum of squared residuals is
+        ``diagnostics['Residual SS']``.
     cluster : str, optional
         Cluster the covariance on this variable.
     n_boot : int, default 0
@@ -320,9 +336,7 @@ def threshold(
     vce, cluster = cluster_from_vce(vce, cluster, function="threshold", native="robust")
     from .ols import regress
 
-    vce = {"robust": "hc1", "unadjusted": "ols", "nonrobust": "ols"}.get(
-        str(vce).lower(), str(vce).lower()
-    )
+    vce = _VCE_ALIASES.get(str(vce).strip().lower(), str(vce).strip().lower())
     if cluster is not None:
         vce = "cluster"
     if vce not in _VCE or (vce == "cluster" and cluster is None):

@@ -67,9 +67,34 @@ def _swap_b_references(expression: str, replace: Any) -> str:
 _Dual = Tuple[float, np.ndarray]
 
 
+def _inverse_cdf(dist: Any) -> Tuple[Any, Any]:
+    """(value, derivative in p) of a two-argument inverse ``f(df, p)``."""
+
+    def value(df: float, p: float) -> float:
+        return float(dist.ppf(p, df))
+
+    def slope(df: float, p: float) -> float:
+        return float(1.0 / dist.pdf(dist.ppf(p, df), df))
+
+    return value, slope
+
+
+#: name -> (value, derivative in the last argument) of the functions of a
+#: constant first argument and an expression: Stata's invt(df, p) and
+#: invchi2(df, p). The degrees of freedom must not involve a coefficient.
+_TWO_ARGUMENT = {
+    "invt": _inverse_cdf(sp_stats.t),
+    "invchi2": _inverse_cdf(sp_stats.chi2),
+}
+
+
 def _functions() -> Dict[str, Any]:
     """name -> (value, derivative) of the unary functions accepted."""
     return {
+        "invnormal": (
+            sp_stats.norm.ppf,
+            lambda v: 1.0 / sp_stats.norm.pdf(sp_stats.norm.ppf(v)),
+        ),
         "exp": (np.exp, np.exp),
         "ln": (np.log, lambda v: 1.0 / v),
         "log": (np.log, lambda v: 1.0 / v),
@@ -131,12 +156,17 @@ def _evaluate(
     k = beta.size
     zero = np.zeros(k)
     table = _functions()
+    n_args = {name: 1 for name in table}
+    for name in _TWO_ARGUMENT:
+        n_args[name] = 2
 
     def bad(what: str) -> MethodIncompatibility:
         return MethodIncompatibility(
             f"nlcom({expression!r}): {what}.",
             recovery_hint="Use + - * / ** (or ^), parentheses, numbers, "
-            "coefficient names (or _b[name]) and " + ", ".join(sorted(table)) + ".",
+            "coefficient names (or _b[name]) and "
+            + ", ".join(sorted(table))
+            + ", invt(df, p), invchi2(df, p).",
         )
 
     values: List[_Dual] = []
@@ -198,9 +228,10 @@ def _evaluate(
             elif kind == "name":
                 opens = position + 1 < n_tok and tokens[position + 1] == ("op", "(")
                 if opens:
-                    if token not in table:
+                    if token not in n_args:
                         raise bad(f"function {token!r} is not available")
-                    pending.append(("call", token))
+                    # ("call", name, number of arguments read so far)
+                    pending.append(("call", token, 1))
                 else:
                     if token not in lookup:
                         raise bad(f"unknown coefficient {token!r}")
@@ -218,7 +249,16 @@ def _evaluate(
         if kind != "op" or token == "(":
             raise invalid(f"an operator is missing before {token!r}")
         if token == ",":
-            raise bad("the functions take one argument")
+            while pending and pending[-1] != "(":
+                apply(pending.pop())
+            if len(pending) < 2 or not isinstance(pending[-2], tuple):
+                raise bad("a ',' outside the arguments of a function")
+            _, fname, seen = pending[-2]
+            if seen >= n_args[fname]:
+                raise bad(f"{fname}() takes {n_args[fname]} argument(s)")
+            pending[-2] = ("call", fname, seen + 1)
+            operand_next = True
+            continue
         if token == ")":
             while pending and pending[-1] != "(":
                 apply(pending.pop())
@@ -226,8 +266,24 @@ def _evaluate(
                 raise invalid("unmatched ')'")
             pending.pop()
             if pending and isinstance(pending[-1], tuple):
-                name = pending.pop()[1]
+                _, name, seen = pending.pop()
+                if seen != n_args[name]:
+                    raise bad(f"{name}() takes {n_args[name]} argument(s), got {seen}")
                 v, g = values.pop()
+                if name in _TWO_ARGUMENT:
+                    first, g_first = values.pop()
+                    if np.any(g_first):
+                        raise bad(
+                            f"the degrees of freedom of {name}() must not "
+                            "involve a coefficient"
+                        )
+                    f2, df2 = _TWO_ARGUMENT[name]
+                    with np.errstate(all="ignore"):
+                        value, slope = f2(first, v), df2(first, v)
+                    if not np.isfinite(value) or not np.isfinite(slope):
+                        raise bad(f"{name}() is not defined at the estimates")
+                    values.append((value, g * slope))
+                    continue
                 f, df = table[name]
                 with np.errstate(all="ignore"):
                     value, slope = float(f(v)), float(df(v))
@@ -258,6 +314,85 @@ def _evaluate(
     return values[0]
 
 
+def _posted_estimates(b: Any, V: Any) -> Any:
+    """A minimal fitted-model object from estimates ``b`` and covariance ``V``.
+
+    Stata's ``ereturn post b V``: what ``nlcom`` needs is the coefficient
+    vector with its names and their covariance matrix.
+    """
+    from ..core.results import EconometricResults
+
+    if isinstance(b, pd.Series):
+        params = b.astype(float)
+    elif isinstance(b, dict):
+        params = pd.Series(b, dtype=float)
+    else:
+        arr = np.asarray(b, dtype=float).ravel()
+        if not isinstance(V, pd.DataFrame):
+            raise MethodIncompatibility(
+                "nlcom((b, V)): b has no coefficient names; pass b as a "
+                "pandas Series or a dict, or V as a DataFrame labelled with "
+                "the names.",
+                recovery_hint='e.g. b = pd.Series({"mu": 0.01, "sigma": 0.1}).',
+            )
+        params = pd.Series(arr, index=[str(c) for c in V.columns])
+    params.index = [str(n) for n in params.index]
+    names = list(params.index)
+    if len(set(names)) != len(names):
+        raise MethodIncompatibility(
+            "nlcom((b, V)): the coefficient names are not unique.",
+            recovery_hint="Give every coefficient its own name.",
+            diagnostics={"names": names},
+        )
+    if isinstance(V, pd.DataFrame):
+        rows = [str(r) for r in V.index]
+        cols = [str(c) for c in V.columns]
+        if sorted(rows) != sorted(names) or sorted(cols) != sorted(names):
+            raise MethodIncompatibility(
+                "nlcom((b, V)): the rows and columns of V must carry the "
+                "names of b.",
+                recovery_hint="Label V with b's names, or pass V as an array "
+                "in b's order.",
+                diagnostics={"b": names, "V_rows": rows, "V_columns": cols},
+            )
+        frame = V.copy()
+        frame.index, frame.columns = rows, cols
+        Vm = frame.loc[names, names].to_numpy(dtype=float)
+    else:
+        Vm = np.asarray(V, dtype=float)
+    k = len(names)
+    if Vm.shape != (k, k):
+        raise MethodIncompatibility(
+            f"nlcom((b, V)): V is {Vm.shape} but b has {k} coefficients.",
+            recovery_hint="Pass a k x k covariance matrix in b's order.",
+            diagnostics={"V_shape": list(Vm.shape), "k": k},
+        )
+    if not (np.isfinite(Vm).all() and np.isfinite(params.to_numpy()).all()):
+        raise MethodIncompatibility(
+            "nlcom((b, V)): b or V contains NaN or infinite values.",
+            recovery_hint="Pass finite estimates and covariances.",
+        )
+    scale = max(float(np.max(np.abs(Vm))), 1e-300)
+    if not np.allclose(Vm, Vm.T, rtol=0.0, atol=1e-10 * scale):
+        raise MethodIncompatibility(
+            "nlcom((b, V)): V is not symmetric.",
+            recovery_hint="Pass a covariance matrix (symmetric, positive "
+            "semi-definite).",
+        )
+    if float(np.linalg.eigvalsh((Vm + Vm.T) / 2).min()) < -1e-10 * scale:
+        raise MethodIncompatibility(
+            "nlcom((b, V)): V is not positive semi-definite.",
+            recovery_hint="Pass a covariance matrix (symmetric, positive "
+            "semi-definite).",
+        )
+    return EconometricResults(
+        params=params,
+        std_errors=pd.Series(np.sqrt(np.diag(Vm)), index=names),
+        model_info={"model_type": "posted estimates (b, V)"},
+        data_info={"var_cov": Vm},
+    )
+
+
 def nlcom(result: Any, expression: str, alpha: float = 0.05) -> Dict[str, Any]:
     """Nonlinear combination of coefficients with a delta-method standard error.
 
@@ -267,10 +402,15 @@ def nlcom(result: Any, expression: str, alpha: float = 0.05) -> Dict[str, Any]:
 
     Parameters
     ----------
-    result : EconometricResults or CausalResult
+    result : EconometricResults, CausalResult or (b, V)
         Fitted model with ``.params`` and a covariance matrix. After
         ``irr=True`` the names refer to the coefficients ``b``, not
-        ``exp(b)``, as in Stata.
+        ``exp(b)``, as in Stata. A pair ``(b, V)`` posts estimates made
+        elsewhere, as Stata's ``ereturn post b V`` or R's
+        ``car::deltaMethod(b, g, vcov.)``: ``b`` a pandas Series or dict
+        of named estimates, ``V`` their covariance matrix (a DataFrame
+        labelled with the names, or an array in ``b``'s order; symmetric
+        and positive semi-definite).
     expression : str
         A function of the coefficients, written with their names or with
         ``_b[name]`` (required when a name is not a plain identifier, such
@@ -280,13 +420,17 @@ def nlcom(result: Any, expression: str, alpha: float = 0.05) -> Dict[str, Any]:
         do not matter), as in :func:`lincom`. Operators ``+ - * / **``
         (``^`` is read as a power),
         parentheses, numbers and the functions ``exp``, ``ln`` / ``log``,
-        ``sqrt``, ``abs``, ``normal``, ``normalden``, ``invlogit``.
+        ``sqrt``, ``abs``, ``normal``, ``normalden``, ``invnormal``,
+        ``invlogit``, and Stata's ``invt(df, p)`` and ``invchi2(df, p)``
+        (quantiles of the t and chi-squared distributions; ``df`` must not
+        involve a coefficient).
 
         - ``"x1 / x2"`` — a ratio of two coefficients
         - ``"x / (1 - L_y)"`` — the long-run effect in a partial-adjustment
           model ``y = a + b x + c L.y``
         - ``"-x1 / (2 * x1sq)"`` — the turning point of a quadratic
         - ``"exp(x1) - 1"`` — a semi-elasticity as a percentage change
+        - ``"mu + sigma * invnormal(0.05)"`` — a normal 5% quantile (VaR)
     alpha : float, default 0.05
         ``1 - alpha`` is the confidence level.
 
@@ -329,12 +473,22 @@ def nlcom(result: Any, expression: str, alpha: float = 0.05) -> Dict[str, Any]:
     >>> sorted(out)  # doctest: +NORMALIZE_WHITESPACE
     ['ci', 'distribution', 'estimate', 'expression', 'gradient',
      'pvalue', 'se', 'statistic', 'z']
+
+    Estimates posted from elsewhere (Stata ``ereturn post b V``):
+
+    >>> b = pd.Series({"mu": 0.01, "sigma": 0.1})
+    >>> V = np.diag([0.1**2 / 100, 0.1**2 / 200])
+    >>> var = sp.nlcom((b, V), "mu + sigma * invnormal(0.05)")
+    >>> round(var["estimate"], 6)
+    -0.154485
     """
     if not 0 < alpha < 1:
         raise MethodIncompatibility(
             f"nlcom: alpha must be in (0, 1), got {alpha!r}.",
             recovery_hint="alpha is 1 minus the confidence level, e.g. 0.05.",
         )
+    if isinstance(result, tuple) and len(result) == 2:
+        result = _posted_estimates(*result)
     result = coefficient_scale(result)
     params = _params(result)
     beta = params.to_numpy(dtype=float)

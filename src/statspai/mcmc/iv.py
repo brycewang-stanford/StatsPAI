@@ -142,6 +142,13 @@ def bayes_ivreg(
         which adds 0.02 to sums of squared residuals and so is weak on
         any ordinary scale. R ``bayesm::rivGibbs`` defaults to an
         identity scale, ``sigma_prior=(3, 1.0)``.
+        ``InvWishart(df, scale)`` has mean ``scale / (df - 3)``; it is
+        Stata ``iwishart(2, df, scale)`` and the convention of
+        ``sp.bayes_sur``'s ``sigma_prior``. ``sp.bayes_mixed``'s
+        ``re_prior=(df, s)`` instead means ``InvWishart(df, df * s)``: the
+        same tuple there is ``df`` times larger in scale, and
+        ``sigma_prior=(df, S)`` here equals ``re_prior=(df, S / df)``
+        there.
     draws, burnin, thin, chains, seed, level
         As in :func:`statspai.bayes_regress`.
     inits : dict, list of dicts or array, optional

@@ -93,6 +93,7 @@ def test_power_ols_matches_closed_form_formula():
         effect_size=0.2,
         n_covariates=3,
         r2_other=0.5,
+        test="z",  # the normal approximation; the default 'f' is exact
     )
     z_alpha = norm.ppf(0.975)
     se = (1.0 - 0.5) ** 0.5 / (200.0 - 3.0 - 1.0) ** 0.5

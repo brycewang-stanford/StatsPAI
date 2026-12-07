@@ -568,6 +568,7 @@ def _native_fepois(
         extra=extra,
         poisson=True,
         multiway_ok=True,
+        ssc_ok=True,
     )
     if not isinstance(p, _native.Plan):
         if strict:
@@ -2750,8 +2751,9 @@ def fepois(
     ssc : dict, optional
         Small-sample correction of the variance.
         A dict with any of pyfixest's four switches (or ``sp.ssc(preset)``,
-        which builds one by Stata command); the call then runs through
-        pyfixest. Left at ``None`` the fit uses fixest's default,
+        which builds one by Stata command); the native engine applies it
+        (no pyfixest needed), pyfixest does when the call delegates. Left at
+        ``None`` the fit uses fixest's default,
         ``{'k_adj': True, 'k_fixef': 'nonnested', 'G_adj': True,
         'G_df': 'min'}``:
 
@@ -2767,7 +2769,9 @@ def fepois(
           term's own ``G / (G - 1)``.
 
         Stata equivalents: ``vcov='iid', ssc={'k_adj': False}`` is the
-        conditional-ML variance of ``xtpoisson ..., fe`` (fixest's default
+        conditional-ML variance of ``xtpoisson ..., fe``, and
+        ``sp.ssc('xtpoisson')`` matches it after ``vce(robust)`` as well
+        (fixest's default
         ``(n - 1) / (n - K)`` counts the absorbed levels in ``K``, so its
         iid SE is larger by ``sqrt((n - 1) / (n - K))``).
     fixef_rm : {'singleton', 'none'}, default 'singleton'
@@ -2798,8 +2802,9 @@ def fepois(
         (``sp.fast.fepois``, on the Rust kernels when ``statspai-hdfe`` is
         installed) whenever the call is ``y ~ x1 + ... | fe1 + ...`` with
         numeric regressors, ``vcov`` in ``iid`` / ``hetero`` /
-        ``{'CRV1': 'a'}`` / ``{'CRV1': 'a + b'}`` and no ``ssc=`` or extra
-        pyfixest keyword, and through pyfixest otherwise. Both follow
+        ``{'CRV1': 'a'}`` / ``{'CRV1': 'a + b'}``, an optional dict
+        ``ssc=`` and no extra pyfixest keyword, and through pyfixest
+        otherwise. Both follow
         fixest: observations in a fixed-effect group whose outcomes are
         all zero are dropped, rows with missing values are dropped,
         singletons are dropped unless ``fixef_rm='none'``.

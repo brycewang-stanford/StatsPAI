@@ -91,6 +91,27 @@ Checked against Stata 18 by the tests in `tests/test_book_dec05_*.py`.
 | `swilk x` on data with ties | `sp.swilk(..., ties="average")` | The default `ties="order"` is `swilk, noties` and R. |
 | `lpoly y x, kernel(rectangle)` / `kernel(epan)` | `kernel="uniform"` / `kernel="epan"` | StatsPAI's `"epanechnikov"` is Stata's `epan2`. Stata's rule-of-thumb bandwidth is not reproduced; pass `bandwidth=`. |
 
+## Coefficient order and ancillary parameters (2026-12-08)
+
+**Term order.** Formulas read by patsy (`sp.regress` and the estimators
+built on it) expand categorical terms before numeric ones: patsy orders
+terms by the numeric factors they contain. So `y ~ C(educ) + male +
+lnexper` lists the `C(educ)[T.*]` dummies before `male`, while Stata
+`regress y i.educ male lnexper`, R `lm` and `sp.feols` keep the written
+order. Select coefficients by name, not by position.
+
+**Ancillary parameters.** Some estimators report a variance or
+correlation parameter on a different scale from Stata. Convert as
+follows; standard errors of the transformed parameter follow by the
+delta method.
+
+| Estimator | StatsPAI parameter | Stata | Conversion |
+| --- | --- | --- | --- |
+| `sp.biprobit` | `rho` | `/athrho` | rho = tanh(athrho) |
+| `sp.tobit` | `sigma` | `/var(e.y)` (Stata 18) | var = sigma² |
+| `sp.truncreg` | `ln_sigma` | `/sigma` | sigma = exp(ln_sigma) |
+| `sp.survreg(dist="weibull")` | `log(sigma)` (R `survreg` scale, AFT metric) | `streg, dist(weibull)` `/ln_p` | ln_p = −log(sigma); without `time` Stata reports the PH metric, whose coefficients are the AFT ones times −1/sigma |
+
 ## Known remaining differences
 
 - **Propensity scores from `logit`.** StatsPAI and Stata agree to about

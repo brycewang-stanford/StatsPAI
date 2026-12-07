@@ -6,7 +6,8 @@ get these defaults, so ``r.tidy()`` / ``r.glance()`` work on every result
 (the 2026-10-19 audit found 346 result classes without them).
 
 ``tidy`` reads, in order: a coefficient vector (``params`` with standard
-errors), a headline scalar (``estimate`` / ``att`` / ``ate`` ... with its
+errors, or ``params`` as a coefficient table with estimate and standard
+error columns), a headline scalar (``estimate`` / ``att`` / ``ate`` ... with its
 ``se``), or a test (``statistic`` with ``pvalue``). A result with none of
 these has no estimate table and ``tidy`` refuses with a typed error rather
 than inventing one; ``glance`` (the scalar fields, one row) always works.
@@ -73,8 +74,88 @@ def _crit(conf_level: float) -> float:
     return float(stats.norm.ppf(1 - (1 - conf_level) / 2))
 
 
+# Column names of a coefficient table (``params`` held as a DataFrame with
+# one row per coefficient, e.g. lavaan-style path models or the state
+# tables of Markov-switching models).
+_FRAME_EST = ("estimate", "est", "coef", "Estimate")
+_FRAME_SE = ("std_error", "se", "std_err", "bse", "Std. Error")
+_FRAME_STAT = ("statistic", "z", "t", "z_stat", "t_stat")
+_FRAME_P = ("p_value", "pvalue", "pval")
+_FRAME_LO = ("conf_low", "ci_lower", "ci_low", "lower")
+_FRAME_HI = ("conf_high", "ci_upper", "ci_high", "upper")
+
+
+def _frame_column(table: pd.DataFrame, names: tuple) -> Optional[pd.Series]:
+    for name in names:
+        if name in table.columns:
+            return pd.to_numeric(table[name], errors="coerce").astype(float)
+    return None
+
+
+def _frame_terms(table: pd.DataFrame) -> List[str]:
+    cols = set(table.columns)
+    if {"lhs", "op", "rhs"} <= cols:
+        return [
+            f"{lhs} {op} {rhs}".strip() if str(rhs) else f"{lhs} {op}".strip()
+            for lhs, op, rhs in zip(table["lhs"], table["op"], table["rhs"])
+        ]
+    if "term" in cols:
+        terms = [str(t) for t in table["term"]]
+        if "state" in cols:
+            terms = [
+                t if str(st) in ("", "all", "nan", "None") else f"{st}:{t}"
+                for st, t in zip(table["state"], terms)
+            ]
+        return terms
+    return [str(i) for i in table.index]
+
+
+def frame_rows(
+    table: pd.DataFrame, conf_level: Optional[float]
+) -> Optional[pd.DataFrame]:
+    """Tidy rows from a coefficient table with estimate and SE columns.
+
+    Returns ``None`` when ``table`` has no estimate or no standard-error
+    column. With ``conf_level`` the interval is the Wald interval on the
+    scale of the estimate; without it, the table's own interval columns
+    are used (which may be built on another scale, e.g. log or logit).
+    """
+    if not isinstance(table, pd.DataFrame) or table.empty:
+        return None
+    est = _frame_column(table, _FRAME_EST)
+    se = _frame_column(table, _FRAME_SE)
+    if est is None or se is None:
+        return None
+    nan = pd.Series(np.nan, index=table.index)
+    stat = _frame_column(table, _FRAME_STAT)
+    if stat is None:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            stat = est / se
+    pv = _frame_column(table, _FRAME_P)
+    if conf_level is not None:
+        z = _crit(conf_level)
+        lo, hi = est - z * se, est + z * se
+    else:
+        lo = _frame_column(table, _FRAME_LO)
+        hi = _frame_column(table, _FRAME_HI)
+    return pd.DataFrame(
+        {
+            "term": _frame_terms(table),
+            "estimate": est.to_numpy(),
+            "std_error": se.to_numpy(),
+            "statistic": stat.to_numpy(dtype=float),
+            "p_value": (pv if pv is not None else nan).to_numpy(dtype=float),
+            "conf_low": (lo if lo is not None else nan).to_numpy(dtype=float),
+            "conf_high": (hi if hi is not None else nan).to_numpy(dtype=float),
+        },
+        columns=TIDY_COLUMNS,
+    )
+
+
 def _vector_rows(obj: Any, conf_level: Optional[float]) -> Optional[pd.DataFrame]:
     params = getattr(obj, "params", None)
+    if isinstance(params, pd.DataFrame):
+        return frame_rows(params, conf_level)
     if not isinstance(params, pd.Series) or params.empty:
         return None
     se = None

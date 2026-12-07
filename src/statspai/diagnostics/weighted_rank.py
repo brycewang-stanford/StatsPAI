@@ -75,11 +75,30 @@ def _phi_label(phi: PhiSpec) -> str:
     return f"u{m}{m1}{m2}" if max(m, m1, m2) < 10 else f"u({m},{m1},{m2})"
 
 
-def _block_weights(p: np.ndarray, phi: PhiSpec) -> np.ndarray:
+def _u_weight_exact(i: np.ndarray, n: int, m: int, m1: int, m2: int) -> np.ndarray:
+    """Exact U-statistic score ``sum_l C(i-1, l-1) C(n-i, m-l)`` of rank ``i``.
+
+    Up to the constant ``C(n, m)``, the number of the ``m``-subsets of the
+    ``n`` blocks in which block ``i`` is between the ``m1``-th and ``m2``-th
+    most dispersed [@rosenbaum2011new]. Mid-ranks of tied blocks enter the
+    binomial coefficients through the gamma function, as R's ``choose``
+    does for non-integers (``DOS2::senU(exact=TRUE)``).
+    """
+    out = np.zeros_like(i, dtype=float)
+    for ell in range(m1, m2 + 1):
+        out += special.binom(i - 1.0, ell - 1) * special.binom(n - i, m - ell)
+    return out
+
+
+def _block_weights(
+    p: np.ndarray, phi: PhiSpec, exact_n: Optional[int] = None
+) -> np.ndarray:
     """Weights of the blocks from their dispersion ranks ``p`` in ``(0, 1]``.
 
     Named weights are scaled so that the largest is one; a callable is used
-    as given.
+    as given. With ``exact_n`` (the number of blocks) the U-statistic
+    weights use the exact scores of the ranks ``p * exact_n`` instead of
+    their large-sample form.
     """
     if callable(phi):
         w = np.asarray(phi(p), dtype=float)
@@ -98,12 +117,27 @@ def _block_weights(p: np.ndarray, phi: PhiSpec) -> np.ndarray:
                 "a triple (m, m1, m2) or a callable"
             )
         spec = _PHI_ALIASES[key]
+    if exact_n is not None and spec in ("wilcoxon", "quade"):
+        raise MethodIncompatibility(
+            "weighted_rank: exact=True applies to the U-statistic weights "
+            "(a triple (m, m1, m2), 'u868' and the like, or 'mixed'), not to "
+            f"phi={phi!r}.",
+            recovery_hint="Drop exact=True for this phi.",
+            diagnostics={"phi": repr(phi)},
+            alternative_functions=[],
+        )
     if spec == "wilcoxon":
         return np.ones_like(p, dtype=float)
+
+    def u(m: int, m1: int, m2: int) -> np.ndarray:
+        if exact_n is None:
+            return _u_weight(p, m, m1, m2)
+        return _u_weight_exact(p * exact_n, exact_n, m, m1, m2)
+
     if spec == "quade":
         w = p.astype(float)
     elif spec == "mixed":
-        w = _u_weight(p, 20, 19, 20) + _u_weight(p, 20, 19, 19)
+        w = u(20, 19, 20) + u(20, 19, 19)
     else:
         try:
             m, m1, m2 = (int(v) for v in spec)
@@ -113,7 +147,7 @@ def _block_weights(p: np.ndarray, phi: PhiSpec) -> np.ndarray:
             ) from None
         if not 1 <= m1 <= m2 <= m:
             raise MethodIncompatibility("phi=(m, m1, m2) needs 1 <= m1 <= m2 <= m")
-        w = _u_weight(p, m, m1, m2)
+        w = u(m, m1, m2)
     top = float(w.max()) if w.size else 0.0
     return w / top if top > 0 else w
 
@@ -260,10 +294,12 @@ def _design(
     scores: Optional[np.ndarray],
     block_scale: str,
     less: bool,
+    exact: bool = False,
 ) -> _Design:
     n_blocks = y.shape[0]
     p = stats.rankdata(_dispersion(y, block_scale), method="average") / n_blocks
-    weights = [_block_weights(p, phi) for phi in phis]
+    exact_n = n_blocks if exact else None
+    weights = [_block_weights(p, phi, exact_n) for phi in phis]
     within = _within_scores(y, scores)
     sign = -1.0 if less else 1.0
     within = sign * within
@@ -345,8 +381,9 @@ def _one_sided(
     gamma: float,
     kappa: float,
     bound: str,
+    exact: bool = False,
 ) -> dict:
-    design = _design(y, z, phis, scores, block_scale, less)
+    design = _design(y, z, phis, scores, block_scale, less, exact)
     stat = design.statistics()
     pieces = _bounds(design, gamma, kappa)
     taylor = bound == "taylor"
@@ -382,7 +419,13 @@ def _one_sided(
 
 
 def _conditional(
-    y: np.ndarray, z: np.ndarray, phi: PhiSpec, less: bool, gamma: float
+    y: np.ndarray,
+    z: np.ndarray,
+    phi: PhiSpec,
+    less: bool,
+    gamma: float,
+    exact: bool = False,
+    conditional_scores: str = "indicator",
 ) -> dict:
     """Test that uses only the extreme responses of each block.
 
@@ -392,6 +435,13 @@ def _conditional(
     and a control. Given which individuals are extreme, the count of
     treated maxima is noncentral hypergeometric under the sensitivity
     model, so the bound needs no approximation [@rosenbaum2025conditioning].
+
+    With ``conditional_scores="rank"`` (one treated individual per block)
+    the treated individual scores its mid-rank within the block instead of
+    1 at the maximum and 0 at the minimum. That is an affine map of the
+    indicator, block by block, so it only rescales each block's weight by
+    the gap between the mid-ranks of the maximum and of the minimum, which
+    is ``J - 1`` unless an extreme is tied.
     """
     if less:
         y = -y
@@ -399,7 +449,11 @@ def _conditional(
     top = y.max(axis=1, keepdims=True)
     bottom = y.min(axis=1, keepdims=True)
     spread = (top - bottom)[:, 0]
-    weights = _block_weights(stats.rankdata(spread, method="average") / n_blocks, phi)
+    weights = _block_weights(
+        stats.rankdata(spread, method="average") / n_blocks,
+        phi,
+        n_blocks if exact else None,
+    )
     at_top = y == top
     at_bottom = y == bottom
     extreme = at_top | at_bottom
@@ -420,8 +474,18 @@ def _conditional(
     drawn = np.rint(n_ext_treated[decisive]).astype(int)
     treated_top = (at_top[decisive] * z[decisive]).sum(axis=1)
 
-    statistic = float(np.sum(w * treated_top))
-    expectation = variance = 0.0
+    offset = 0.0
+    if conditional_scores == "rank":
+        # Mid-ranks of the block maximum and minimum among the J outcomes.
+        size = y.shape[1]
+        s_top = size - (n_top - 1) / 2.0
+        s_bottom = (n_bottom + 1) / 2.0
+        offset = float(np.sum(w * s_bottom))
+        w = w * (s_top - s_bottom)
+
+    statistic = float(np.sum(w * treated_top)) + offset
+    expectation = offset
+    variance = 0.0
     shapes = np.stack([n_top, n_bottom, drawn], axis=1)
     for shape in np.unique(shapes, axis=0):
         rows = np.all(shapes == shape, axis=1)
@@ -432,6 +496,7 @@ def _conditional(
     deviate = (statistic - expectation) / np.sqrt(variance) if variance > 0 else 0.0
     tied = (spread > 0) & (extreme.sum(axis=1) > 2)
     return {
+        "n_decisive_tied_extremes": int(np.sum(tied & decisive)),
         "statistic": np.array([statistic]),
         "expectation": np.array([expectation]),
         "variance": np.array([variance]),
@@ -442,6 +507,7 @@ def _conditional(
         "n_decisive": int(decisive.sum()),
         "n_treated_extreme_favourable": int(np.sum(treated_top >= 1)),
         "n_blocks_tied_extremes": int(tied.sum()),
+        "conditional_scores": conditional_scores,
     }
 
 
@@ -451,12 +517,18 @@ def _conditional(
 
 
 def _last_true(pred: Callable[[float], bool], lo: float, hi: float) -> float:
-    """Largest ``tau`` in ``[lo, hi]`` with ``pred(tau)`` true, for a
-    predicate that is true up to some point and false after it."""
+    """Largest ``tau`` with ``pred(tau)`` true, for a predicate that is true
+    up to some point and false after it.
+
+    ``[lo, hi]`` must be wide enough that the predicate is constant outside
+    it (every treated outcome above, or below, every control). Then a
+    predicate already false at ``lo`` has no such ``tau`` (``-inf``) and one
+    still true at ``hi`` holds for every shift (``inf``).
+    """
     if not pred(lo):
-        return lo
+        return float("-inf")
     if pred(hi):
-        return hi
+        return float("inf")
     scale = max(1.0, abs(lo), abs(hi))
     while hi - lo > 1e-11 * scale:
         mid = 0.5 * (lo + hi)
@@ -575,6 +647,8 @@ def weighted_rank(
     estimates: bool = False,
     alpha: float = 0.05,
     bound: str = "separable",
+    exact: bool = False,
+    conditional_scores: str = "indicator",
 ) -> WeightedRankResult:
     """Sensitivity analysis for a block design with a weighted rank statistic.
 
@@ -631,7 +705,8 @@ def weighted_rank(
         hold the block maximum, among blocks whose extremes include both a
         treated individual and a control [@rosenbaum2025conditioning].
         Conditioning discards blocks but can make the analysis insensitive
-        to much larger biases.
+        to much larger biases. See ``conditional_scores`` for blocks whose
+        maximum or minimum is tied.
     estimates : bool, default False
         Also bound the Hodges-Lehmann estimate and the ``1 - alpha``
         confidence interval for an additive effect, by inverting the test
@@ -647,6 +722,25 @@ def weighted_rank(
         [@rosenbaum2018sensitivity], never smaller, which holds at level
         ``alpha`` without appeal to that approximation. The two coincide
         with one treated individual per block.
+    exact : bool, default False
+        Use the exact U-statistic scores ``sum_{l=m1}^{m2} C(i-1, l-1)
+        C(I-i, m-l)`` of the block dispersion ranks ``i = 1, ..., I``
+        [@rosenbaum2011new] instead of their large-sample form
+        ``l C(m, l) p^(l-1) (1-p)^(m-l)`` with ``p = i / I``. Only for the
+        U-statistic weights (a triple, ``"u868"`` and the like, or
+        ``"mixed"``). R's ``DOS2::senU`` uses the exact scores by default
+        when ``I <= 50``; ``exact=False`` (the default here) is
+        ``senU(exact=FALSE)``. The two converge as ``I`` grows.
+    conditional_scores : {"indicator", "rank"}, default "indicator"
+        Scores of ``conditional=True``. ``"indicator"`` scores a treated
+        individual 1 when it holds the block maximum and 0 when it holds
+        the minimum, so every decisive block counts the same before its
+        weight (R's ``weightedRank::gwgtRankC``, which allows several
+        treated individuals per block). ``"rank"`` scores it with its
+        mid-rank within the block, so a block whose maximum or minimum is
+        tied counts less (``weightedRank::wgtRankC``, the function of the
+        book's examples, for one treated individual per block). The two
+        agree, up to a constant factor, when no extreme is tied.
 
     Returns
     -------
@@ -658,6 +752,12 @@ def weighted_rank(
     of the treated within-block scores. R's ``weightedRank::wgtRank``
     reports the same statistic divided by ``I`` (and its variance divided
     by ``I**2``); deviates and p-values are identical.
+
+    With ``conditional=True`` the ``diagnostics`` count the decisive
+    blocks (``n_decisive``), the blocks with a tied maximum or minimum
+    among all blocks with a positive range (``n_blocks_tied_extremes``, as
+    ``gwgtRankC`` counts them) and among the decisive ones only
+    (``n_decisive_tied_extremes``, as ``wgtRankC`` counts them).
 
     Examples
     --------
@@ -702,6 +802,26 @@ def weighted_rank(
         raise MethodIncompatibility("block_scale must be 'range' or 'gap'")
     if bound not in {"separable", "taylor"}:
         raise MethodIncompatibility("bound must be 'separable' or 'taylor'")
+    if conditional_scores not in {"indicator", "rank"}:
+        raise MethodIncompatibility(
+            "conditional_scores must be 'indicator' or 'rank'; got "
+            f"{conditional_scores!r}"
+        )
+    if conditional_scores != "indicator" and not conditional:
+        raise MethodIncompatibility(
+            "weighted_rank: conditional_scores= only applies with " "conditional=True.",
+            recovery_hint="Pass conditional=True, or drop conditional_scores=.",
+            diagnostics={"conditional_scores": conditional_scores},
+            alternative_functions=[],
+        )
+    if exact and any(callable(ph) for ph in (phi if isinstance(phi, list) else [phi])):
+        raise MethodIncompatibility(
+            "weighted_rank: exact=True needs U-statistic weights, not a "
+            "callable phi.",
+            recovery_hint="Drop exact=True, or pass phi as a triple (m, m1, m2).",
+            diagnostics={},
+            alternative_functions=[],
+        )
     if not 0 < alpha < 1:
         raise MethodIncompatibility(
             f"sp.weighted_rank: alpha must lie strictly between 0 and 1; got {alpha!r}."
@@ -737,6 +857,21 @@ def weighted_rank(
             "bound='taylor'": bound == "taylor",
         }
         used = [name for name, on in blockers.items() if on]
+        if conditional_scores == "rank" and not np.all(z_arr.sum(axis=1) == 1):
+            raise MethodIncompatibility(
+                "weighted_rank: conditional_scores='rank' needs exactly one "
+                "treated individual per block (R's wgtRankC).",
+                recovery_hint=(
+                    "Use conditional_scores='indicator', which allows several "
+                    "treated individuals per block (R's gwgtRankC)."
+                ),
+                diagnostics={
+                    "n_treated_per_block": sorted(
+                        int(k) for k in np.unique(z_arr.sum(axis=1))
+                    )
+                },
+                alternative_functions=[],
+            )
         if used:
             raise MethodIncompatibility(
                 "weighted_rank: conditional=True does not combine with "
@@ -751,9 +886,9 @@ def weighted_rank(
 
     def one_sided(less: bool, g: float, yy: np.ndarray = y_arr) -> dict:
         if conditional:
-            return _conditional(yy, z_arr, phis[0], less, g)
+            return _conditional(yy, z_arr, phis[0], less, g, exact, conditional_scores)
         return _one_sided(
-            yy, z_arr, phis, score_arr, block_scale, less, g, kappa, bound
+            yy, z_arr, phis, score_arr, block_scale, less, g, kappa, bound, exact
         )
 
     def analyse(g: float) -> dict:
@@ -864,16 +999,35 @@ def weighted_rank(
             detail[name] = values
         estimate = (cols["hl_lower"][0], cols["hl_upper"][0])
         conf_int = (cols["ci_lower"][0], cols["ci_upper"][0])
+        open_at = [
+            float(g)
+            for g, a, b in zip(gammas, cols["ci_lower"], cols["ci_upper"])
+            if (alternative != "less" and not np.isfinite(a))
+            or (alternative != "greater" and not np.isfinite(b))
+        ]
+        if open_at:
+            warnings.warn(
+                "weighted_rank: the confidence interval has no finite end at "
+                f"Gamma = {open_at}: no shift of the treated outcomes is "
+                "rejected in that direction, so the end is reported as "
+                "-inf / inf.",
+                UserWarning,
+                stacklevel=2,
+            )
 
     diagnostics: dict = {
         "n_treated_per_block": sorted(int(k) for k in np.unique(z_arr.sum(axis=1))),
     }
     if first["corr"] is not None:
         diagnostics["correlation"] = first["corr"].tolist()
+    if exact:
+        diagnostics["exact_scores"] = True
     for key in (
         "n_decisive",
         "n_treated_extreme_favourable",
         "n_blocks_tied_extremes",
+        "n_decisive_tied_extremes",
+        "conditional_scores",
     ):
         if key in first:
             diagnostics[key] = first[key]

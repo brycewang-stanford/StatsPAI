@@ -1,5 +1,5 @@
 """Autoregression fitted by the Yule-Walker equations, order chosen by AIC
-(R's ``ar(x, method = "yule-walker")``)."""
+(R's ``ar(x, method = "yule-walker")``) or BIC."""
 
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ class ARYWResult(ResultProtocolMixin):
         Mean removed before fitting (0 with ``demean=False``).
     aic : pandas.Series
         AIC of orders ``0 .. order_max`` minus its minimum (R ``$aic``).
+        ``None`` when the order was fixed.
     partial_acf : np.ndarray
         Sample partial autocorrelations at lags ``1 .. order_max``.
     vcov : pandas.DataFrame
@@ -42,6 +43,15 @@ class ARYWResult(ResultProtocolMixin):
         Innovations; the first ``p`` are missing.
     n : int
         Observations used.
+    order_max : int
+        Highest order considered.
+    bic : pandas.Series or None
+        BIC ``n log(v_k) + k log(n)`` of orders ``0 .. order_max`` minus its
+        minimum (astsa ``spec.ic``'s BIC column); ``None`` when the order
+        was fixed.
+    ic : str or None
+        Criterion that chose the order (``'aic'`` or ``'bic'``), ``None``
+        when it was fixed.
 
     Examples
     --------
@@ -67,6 +77,8 @@ class ARYWResult(ResultProtocolMixin):
     n: int
     order_max: int
     _x: np.ndarray = field(default_factory=lambda: np.empty(0), repr=False)
+    bic: Optional[pd.Series] = None
+    ic: Optional[str] = None
 
     @property
     def se(self) -> pd.Series:
@@ -117,7 +129,7 @@ class ARYWResult(ResultProtocolMixin):
         """Plain-text table of the fit."""
         lines = [
             f"AR({self.order}) by Yule-Walker"
-            + (" (order by AIC)" if self.aic is not None else ""),
+            + (f" (order by {self.ic.upper()})" if self.ic else ""),
             f"  observations         {self.n}",
             f"  mean removed         {self.x_mean:.6g}",
             f"  innovation variance  {self.var_pred:.6g}",
@@ -137,6 +149,7 @@ def ar_yw(
     order_max: Optional[int] = None,
     aic: bool = True,
     demean: bool = True,
+    ic: str = "aic",
 ) -> ARYWResult:
     """Fit an autoregression by the Yule-Walker equations.
 
@@ -156,14 +169,19 @@ def ar_yw(
         Highest order tried, or the order fitted with ``aic=False``.
         Default ``min(n - 1, floor(10 log10 n))``, as R.
     aic : bool, default True
-        Choose the order by AIC; ``False`` fits ``order_max``.
+        Choose the order by the information criterion ``ic``; ``False``
+        fits ``order_max``.
     demean : bool, default True
         Remove the sample mean first.
+    ic : {'aic', 'bic'}, default 'aic'
+        Criterion that chooses the order when ``aic=True``:
+        ``n log(v_k) + 2 k`` (R ``ar``) or ``n log(v_k) + k log(n)``
+        (astsa ``spec.ic(x, BIC=TRUE)``). Both tables are returned.
 
     Returns
     -------
     ARYWResult
-        ``order``, ``params``, ``var_pred``, ``x_mean``, ``aic``,
+        ``order``, ``params``, ``var_pred``, ``x_mean``, ``aic``, ``bic``,
         ``partial_acf``, ``vcov``, ``resid`` and ``predict(n_ahead)``.
 
     Notes
@@ -190,6 +208,11 @@ def ar_yw(
     >>> fit.predict(3).shape
     (3, 2)
     """
+    if ic not in ("aic", "bic"):
+        raise MethodIncompatibility(
+            f"sp.ar_yw: ic={ic!r} is not 'aic' or 'bic'.",
+            recovery_hint="Use ic='aic' (R ar) or ic='bic' (astsa spec.ic BIC).",
+        )
     x = _series(data, y, "ar_yw")
     n = x.size
     if n < 3:
@@ -235,10 +258,14 @@ def ar_yw(
             recovery_hint="Check the series.",
         )
     aic_tab: Optional[pd.Series] = None
+    bic_tab: Optional[pd.Series] = None
     if aic:
-        crit = n * np.log(v) + 2.0 * np.arange(top + 1)
-        p = int(np.argmin(crit))
+        orders = np.arange(top + 1)
+        crit = n * np.log(v) + 2.0 * orders
+        crit_bic = n * np.log(v) + np.log(n) * orders
+        p = int(np.argmin(crit if ic == "aic" else crit_bic))
         aic_tab = pd.Series(crit - crit.min(), index=pd.RangeIndex(top + 1))
+        bic_tab = pd.Series(crit_bic - crit_bic.min(), index=pd.RangeIndex(top + 1))
     else:
         p = top
     coef = phi[p, 1 : p + 1].copy()
@@ -265,4 +292,6 @@ def ar_yw(
         n=int(n),
         order_max=top,
         _x=x,
+        bic=bic_tab,
+        ic=ic if aic else None,
     )

@@ -1,0 +1,443 @@
+"""Fitting pieces of ``sp.glm`` kept out of ``glm.py``.
+
+* ``irls``: the IRLS loop with R ``glm.fit``'s step halving. A step that
+  leaves the domain of the link (a negative linear predictor under the
+  square-root or ``1 / mu^2`` link) or of the family (a non-positive mean
+  for a count or a positive outcome), or whose deviance is not finite, is
+  halved back towards the previous coefficients. Before, the link inverse
+  clipped such a predictor to zero and the fit ran away (gamma with a
+  square-root link on positive costs: intercept 3e11).
+* ``null_mean``: the fitted mean of the null model. With an offset it is
+  the intercept-plus-offset fit (R ``glm``'s ``null.deviance``), not the
+  sample mean.
+* ``glm_log_likelihood``: the log-likelihood at R's dispersion estimate
+  (``deviance / n``), the value R ``logLik`` reports and Stata reports for
+  the Gaussian family.
+* ``split_glm_vce`` / ``opg_glm_cov``: ``vce='opg'`` and
+  ``vce='hac nwest L'`` (Stata grammar) for ``sp.glm``.
+
+Families are told apart by ``family.name`` so this module does not import
+``glm.py``.
+"""
+
+from __future__ import annotations
+
+import re
+import warnings
+from typing import Any, Dict, Optional, Tuple
+
+import numpy as np
+from scipy import special
+
+from ..exceptions import ConvergenceFailure, MethodIncompatibility, NumericalInstability
+
+_POSITIVE_MEAN = ("poisson", "gamma", "inverse_gaussian", "negative_binomial")
+_MAX_HALVINGS = 30
+
+
+def _mu_in_support(family: Any, mu: np.ndarray) -> bool:
+    """Mean inside the family's support (R ``family$validmu``). The
+    binomial mean is left to the clamp below, as it always was."""
+    if not np.all(np.isfinite(mu)):
+        return False
+    if family.name in _POSITIVE_MEAN:
+        return bool(np.all(mu > 0))
+    return True
+
+
+def _clamp_mu(family: Any, mu: np.ndarray) -> np.ndarray:
+    """Keep the IRLS weights, variance and deviance finite."""
+    if family.name == "binomial":
+        return np.clip(mu, 1e-15, 1 - 1e-15)
+    if family.name == "gaussian":
+        return mu
+    return np.clip(mu, 1e-15, 1e15)
+
+
+def irls(
+    y: np.ndarray,
+    X: np.ndarray,
+    family: Any,
+    link: Any,
+    weights: np.ndarray,
+    offset: np.ndarray,
+    maxiter: int,
+    tol: float,
+    start: Optional[np.ndarray] = None,
+) -> Dict[str, Any]:
+    """IRLS for fixed family parameters (the NB ``alpha`` is not touched).
+
+    Returns ``params``, the clamped ``mu``, ``converged``, ``n_iter``, and
+    the last two deviances. A fit whose steps never leave the domain takes
+    exactly the steps of the loop this replaces.
+    """
+    if start is None:
+        mu = family.initialize_mu(y)
+        eta = link.link(mu) + offset
+        params_old: Optional[np.ndarray] = None
+    else:
+        params_old = np.asarray(start, dtype=float).copy()
+        eta = X @ params_old + offset
+        mu = _clamp_mu(family, link.inverse(eta))
+
+    dev_old = np.inf
+    dev_new = np.inf
+    converged = False
+    params = params_old
+    iteration = 0
+    canonical = link.name == family.canonical_link
+
+    for iteration in range(maxiter):
+        V = family.variance(mu)
+        g_prime = link.deriv(mu)  # d eta / d mu
+        W = weights / (V * g_prime**2)
+        W = np.clip(W, 1e-20, 1e20)
+        z = (eta - offset) + (y - mu) * g_prime  # working response
+
+        sqrt_W = np.sqrt(W)
+        Xw = X * sqrt_W[:, np.newaxis]
+        zw = z * sqrt_W
+        try:
+            Q, R = np.linalg.qr(Xw, mode="reduced")
+            params = np.linalg.solve(R, Q.T @ zw)
+        except np.linalg.LinAlgError:
+            warnings.warn("Singular matrix in IRLS; using pseudo-inverse")
+            params = np.linalg.lstsq(Xw, zw, rcond=None)[0]
+
+        eta = X @ params + offset
+        mu_raw = link.inverse(eta)
+        if not (link.valid_eta(eta) and _mu_in_support(family, mu_raw)):
+            # back towards the last valid coefficients; on the first step,
+            # towards the intercept-only fit (R stops there and asks for
+            # starting values; Stata's ML finds the maximum)
+            anchor = params_old
+            if anchor is None:
+                anchor = _intercept_start(y, X, family, link, weights, offset)
+            params, eta, mu_raw = _halve(
+                X,
+                offset,
+                link,
+                params,
+                anchor,
+                "outside the domain",
+                lambda e, m: link.valid_eta(e) and _mu_in_support(family, m),
+            )
+        mu = _clamp_mu(family, mu_raw)
+        dev_new = family.deviance(y, mu, weights)
+        if params_old is not None and not np.isfinite(dev_new):
+            params, eta, mu_raw = _halve(
+                X,
+                offset,
+                link,
+                params,
+                params_old,
+                "with an infinite deviance",
+                lambda e, m: bool(
+                    np.isfinite(family.deviance(y, _clamp_mu(family, m), weights))
+                ),
+            )
+            mu = _clamp_mu(family, mu_raw)
+            dev_new = family.deviance(y, mu, weights)
+
+        if np.isfinite(dev_old):
+            dev_small = np.abs(dev_new - dev_old) / (np.abs(dev_old) + 0.1) < tol
+            # For a canonical link IRLS is Newton's method and converges
+            # quadratically, so the deviance rule leaves no visible error.
+            # For any other link it is Fisher scoring, which converges
+            # linearly: also require the parameter step to have collapsed.
+            if dev_small and (
+                canonical
+                or params_old is None
+                or np.max(np.abs(params - params_old))
+                < 1e-10 * (1.0 + np.max(np.abs(params)))
+            ):
+                converged = True
+                break
+        elif params_old is not None:
+            param_change = np.max(np.abs(params - params_old)) / (
+                np.max(np.abs(params)) + 1e-10
+            )
+            if param_change < tol:
+                converged = True
+                break
+
+        dev_old = dev_new
+        params_old = params.copy()
+
+    return {
+        "params": params,
+        "mu": mu,
+        "converged": converged,
+        "n_iter": iteration + 1,
+        "dev_new": dev_new,
+        "dev_old": dev_old,
+    }
+
+
+def _intercept_start(
+    y: np.ndarray,
+    X: np.ndarray,
+    family: Any,
+    link: Any,
+    weights: np.ndarray,
+    offset: np.ndarray,
+) -> np.ndarray:
+    """Coefficients of the constant-mean model, a valid point to halve
+    towards when the first IRLS step leaves the domain."""
+    constant = np.flatnonzero(np.all(X == 1.0, axis=0))
+    if constant.size:
+        start = np.zeros(X.shape[1])
+        start[constant[0]] = float(
+            np.asarray(link.link(np.array([np.average(y, weights=weights)])))[0]
+        )
+        eta = X @ start + offset
+        if link.valid_eta(eta) and _mu_in_support(family, link.inverse(eta)):
+            return start
+    raise ConvergenceFailure(
+        "glm: the first IRLS step leaves the domain of the link and there "
+        "is no valid starting point to step back to.",
+        recovery_hint=(
+            "Add a constant to the model, try link='log', or rescale the " "regressors."
+        ),
+        diagnostics={"link": link.name, "family": family.name},
+    )
+
+
+def _halve(
+    X: np.ndarray,
+    offset: np.ndarray,
+    link: Any,
+    params: np.ndarray,
+    params_old: np.ndarray,
+    what: str,
+    ok: Any,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Halve the step towards ``params_old`` until ``ok(eta, mu)``."""
+    for _ in range(_MAX_HALVINGS):
+        params = 0.5 * (params + params_old)
+        eta = X @ params + offset
+        mu = link.inverse(eta)
+        if ok(eta, mu):
+            return params, eta, mu
+    raise ConvergenceFailure(
+        f"glm: IRLS cannot find a step that is not {what}, even after "
+        f"{_MAX_HALVINGS} halvings.",
+        recovery_hint=(
+            "Try another link (link='log' keeps the mean positive), or "
+            "rescale the regressors."
+        ),
+        diagnostics={"link": link.name},
+    )
+
+
+def null_mean(
+    y: np.ndarray,
+    X: np.ndarray,
+    family: Any,
+    link: Any,
+    weights: np.ndarray,
+    offset: np.ndarray,
+    maxiter: int,
+    tol: float,
+) -> np.ndarray:
+    """Fitted mean of the null model, as R ``glm`` defines it.
+
+    Without an offset the intercept-only maximum-likelihood mean is the
+    weighted mean of ``y`` for every link, which is what was always used.
+    With an offset the null model keeps it: an intercept plus the offset
+    when the model has a constant, the offset alone otherwise.
+    """
+    n = len(y)
+    if not np.any(offset != 0):
+        null_mu = np.full(n, np.average(y, weights=weights))
+        return _clamp_mu(family, null_mu) if family.name == "binomial" else null_mu
+    has_constant = bool(np.any(np.all(X == 1.0, axis=0)))
+    if not has_constant:
+        return _clamp_mu(family, link.inverse(offset))
+    fit = irls(y, np.ones((n, 1)), family, link, weights, offset, maxiter, tol)
+    if not fit["converged"]:
+        warnings.warn(
+            "glm: IRLS for the intercept-plus-offset null model did not "
+            "converge; the null deviance and null log-likelihood are those "
+            "of its last iterate."
+        )
+    return np.asarray(fit["mu"], dtype=float)
+
+
+def glm_log_likelihood(
+    family: Any,
+    y: np.ndarray,
+    mu: np.ndarray,
+    weights: np.ndarray,
+    frequency: bool,
+) -> float:
+    """Log-likelihood at R's dispersion estimate.
+
+    Gaussian: ``sigma^2 = deviance / n`` (the ML estimate; R ``logLik`` and
+    Stata ``glm``), with R's ``sum(log w) / 2`` for prior weights; under
+    frequency weights it is the log-likelihood of the expanded rows. Gamma
+    and inverse Gaussian: dispersion ``deviance / sum(w)`` (R's ``aic``).
+    Families without a dispersion: dispersion 1.
+    """
+    name = family.name
+    if name == "gaussian":
+        dev = family.deviance(y, mu, weights)
+        pos = weights > 0
+        if frequency:
+            N = float(np.sum(weights))
+            return float(-0.5 * N * (np.log(2.0 * np.pi * dev / N) + 1.0))
+        n = int(np.sum(pos))
+        return float(
+            -0.5 * (n * (np.log(2.0 * np.pi * dev / n) + 1.0))
+            + 0.5 * np.sum(np.log(weights[pos]))
+        )
+    if name in ("gamma", "inverse_gaussian"):
+        dev = family.deviance(y, mu, weights)
+        return float(family.log_likelihood(y, mu, weights, dev / np.sum(weights)))
+    return float(family.log_likelihood(y, mu, weights, 1.0))
+
+
+def nb_alpha_newton(
+    y: np.ndarray, mu: np.ndarray, weights: np.ndarray, alpha: float
+) -> float:
+    """Polish a profile estimate of the NB2 ``alpha`` by Newton steps on
+    ``log(1 / alpha)`` with analytic derivatives (the bounded scalar search
+    stops at a relative accuracy near 1e-8)."""
+    u = -np.log(alpha)
+    for _ in range(50):
+        r = np.exp(u)
+        rm = r + mu
+        d1 = np.sum(
+            weights
+            * (
+                special.digamma(y + r)
+                - special.digamma(r)
+                + np.log(r)
+                - np.log(rm)
+                + (mu - y) / rm
+            )
+        )
+        d2 = np.sum(
+            weights
+            * (
+                special.polygamma(1, y + r)
+                - special.polygamma(1, r)
+                + 1.0 / r
+                - 1.0 / rm
+                - (mu - y) / rm**2
+            )
+        )
+        hess_u = r * d1 + r * r * d2
+        if not (np.isfinite(hess_u) and hess_u < 0):
+            break
+        step = -(r * d1) / hess_u
+        u += step
+        if abs(step) < 1e-13:
+            break
+    return float(np.exp(-u))
+
+
+# --------------------------------------------------------------------------
+# Variance requests
+# --------------------------------------------------------------------------
+
+_VCE_WRAPPER = re.compile(r"^\s*vce\s*\((?P<body>.*)\)\s*$", re.IGNORECASE)
+_HAC = re.compile(r"^hac(?:\s+(?P<kernel>[a-z]+))?(?:\s+(?P<lags>\S+))?$")
+
+
+def _check_lags(lags: Any) -> int:
+    if isinstance(lags, bool) or not isinstance(lags, (int, np.integer)):
+        if isinstance(lags, float) and float(lags).is_integer():
+            lags = int(lags)
+        else:
+            raise MethodIncompatibility(
+                f"glm: lags must be a non-negative integer, got {lags!r}.",
+                recovery_hint="Pass e.g. lags=4 with robust='hac'.",
+            )
+    if lags < 0:
+        raise MethodIncompatibility(
+            f"glm: lags must be a non-negative integer, got {lags!r}.",
+            recovery_hint="Pass e.g. lags=4 with robust='hac'.",
+        )
+    return int(lags)
+
+
+def split_glm_vce(
+    robust: Any, cluster: Any, weights: Any, lags: Any
+) -> Tuple[Any, bool, Optional[int]]:
+    """Take ``opg`` and Stata's ``hac nwest L`` out of ``robust=``.
+
+    Returns ``(robust, is_opg, lags)``. ``robust`` comes back in a form
+    the shared parser accepts (``'nonrobust'`` for OPG, ``'hac'`` for a
+    HAC request).
+    """
+    from ._count_vce import split_opg_request
+
+    robust, is_opg = split_opg_request(robust, cluster, weights, "glm")
+    if lags is not None:
+        lags = _check_lags(lags)
+    if is_opg:
+        if lags is not None:
+            raise MethodIncompatibility(
+                "glm: lags= is for robust='hac', not 'opg'.",
+                recovery_hint="Drop lags= or pass robust='hac'.",
+            )
+        return robust, True, None
+    if not isinstance(robust, str):
+        return robust, False, lags
+    text = robust.strip()
+    wrapped = _VCE_WRAPPER.match(text)
+    if wrapped is not None:
+        text = wrapped.group("body").strip()
+    hac = _HAC.match(text.lower().replace(",", " ").strip())
+    if hac is None:
+        return robust, False, lags
+    kernel, inline = hac.group("kernel"), hac.group("lags")
+    if kernel is not None and kernel.isdigit() and inline is None:
+        kernel, inline = None, kernel
+    if kernel not in (None, "nwest", "bartlett"):
+        raise MethodIncompatibility(
+            f"glm: the HAC kernel {kernel!r} is not available; only the "
+            "Newey-West (Bartlett) kernel is.",
+            recovery_hint="Write robust='hac nwest 4' or robust='hac', lags=4.",
+            diagnostics={"robust": robust},
+        )
+    if inline is not None:
+        inline_lags = _check_lags(float(inline) if _is_number(inline) else inline)
+        if lags is not None and lags != inline_lags:
+            raise MethodIncompatibility(
+                f"glm: robust={robust!r} asks for {inline_lags} lags but "
+                f"lags={lags} was also passed.",
+                recovery_hint="Give the number of lags once.",
+            )
+        lags = inline_lags
+    return "hac", False, lags
+
+
+def _is_number(text: str) -> bool:
+    try:
+        float(text)
+    except ValueError:
+        return False
+    return True
+
+
+def opg_glm_cov(scores: np.ndarray, dispersion: float) -> np.ndarray:
+    """Stata ``glm, vce(opg)``: ``(N - 1) / N * phi^2 (S'S)^{-1}``.
+
+    ``S`` holds the unit-dispersion scores ``(y - mu) / (V g') x``; the
+    scores of the likelihood carry ``1 / phi``, hence ``phi^2``. Stata's
+    ``glm`` multiplies by ``(N - 1) / N`` (checked on Poisson, logit,
+    log-log, Gaussian and gamma fits); ``logit, vce(opg)`` does not.
+    """
+    S = np.asarray(scores, dtype=float)
+    n = S.shape[0]
+    try:
+        inv = np.linalg.inv(S.T @ S)
+    except np.linalg.LinAlgError as exc:
+        raise NumericalInstability(
+            "glm: the outer product of the scores is singular, so the OPG "
+            "variance is not defined.",
+            recovery_hint="Use the model-based (OIM) or robust variance.",
+        ) from exc
+    return np.asarray(((n - 1.0) / n) * dispersion**2 * inv, dtype=float)

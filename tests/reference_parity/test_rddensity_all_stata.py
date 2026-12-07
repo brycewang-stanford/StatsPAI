@@ -40,18 +40,23 @@ ROBUST = (
     0.3814253876174171,
 )
 
-# half-width (3 decimals), < c, >= c, p-value (4 decimals), as printed
+# half-width (3 decimals), < c, >= c, p-value (4 decimals), as printed by
+# Stata rddensity 3.0 (2026-05-27), `rddensity x, all`; R rddensity 2.6
+# `rddensity(x)$bino` gives the same windows (first 1.080003380775450, each
+# side's 20th closest distance, the larger on the left) and p-values to
+# 1e-15. Stata rddensity before 3.0 used the 20th closest pooled distance
+# (0.430, 8 / 12), the rule sp.rddensity followed until 1.48.
 BINOMIAL = [
-    (0.430, 8, 12, 0.5034),
-    (0.861, 17, 25, 0.2800),
-    (1.291, 25, 34, 0.2976),
-    (1.722, 45, 47, 0.9170),
-    (2.152, 51, 55, 0.7709),
-    (2.583, 66, 65, 1.0000),
-    (3.013, 79, 71, 0.5678),
-    (3.444, 94, 86, 0.6020),
-    (3.874, 105, 94, 0.4785),
-    (4.305, 115, 107, 0.6386),
+    (1.080, 20, 31, 0.1608),
+    (2.160, 51, 55, 0.7709),
+    (3.240, 88, 79, 0.5360),
+    (4.320, 116, 107, 0.5923),
+    (5.400, 140, 131, 0.6271),
+    (6.480, 159, 151, 0.6910),
+    (7.560, 193, 171, 0.2710),
+    (8.640, 225, 191, 0.1056),
+    (9.720, 245, 215, 0.1763),
+    (10.800, 263, 241, 0.3496),
 ]
 
 
@@ -83,10 +88,13 @@ def test_binomial_table_matches_stata(fit):
         assert row.half_width == pytest.approx(half, abs=5e-4)
         assert (row.n_left, row.n_right) == (n_left, n_right)
         assert row.pvalue == pytest.approx(pvalue, abs=5e-5)
-    # windows are multiples of the first, which holds twenty observations
+    # windows are multiples of the first (ten of them stay inside both
+    # bandwidths, 19.84 / 27.12), which holds twenty observations on the
+    # side where the twentieth is farther away
     first = table["half_width"].iloc[0]
     np.testing.assert_allclose(table["half_width"], first * np.arange(1, 11))
-    assert table.loc[0, ["n_left", "n_right"]].sum() == 20
+    assert first == pytest.approx(1.080003380775450, rel=1e-12)
+    assert min(table.loc[0, ["n_left", "n_right"]]) == 20
 
 
 def test_cutoff_other_than_zero(fit):
@@ -100,10 +108,16 @@ def test_cutoff_other_than_zero(fit):
     )
 
 
-def test_few_observations_give_an_empty_table():
+def test_few_observations_use_every_observation_of_a_side():
     import sys
 
     module = sys.modules["statspai.diagnostics.rddensity"]
-    table = module._binomial_tests(np.linspace(-1, 1, 15))
-    assert len(table) == 0
-    assert list(table.columns) == ["half_width", "n_left", "n_right", "pvalue"]
+    # R rddensity: XL[min(binoN, Nl)] -- with fewer than 20 observations on
+    # a side the first window reaches the farthest one
+    x = np.linspace(-1, 1, 15)
+    table = module._binomial_tests(x, n_windows=1)
+    assert table["half_width"].iloc[0] == pytest.approx(1.0)
+    assert (table.loc[0, "n_left"], table.loc[0, "n_right"]) == (7, 8)
+    empty = module._binomial_tests(np.array([0.1, 0.2, 0.3]))
+    assert len(empty) == 0
+    assert list(empty.columns) == ["half_width", "n_left", "n_right", "pvalue"]

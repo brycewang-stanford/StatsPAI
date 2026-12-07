@@ -209,11 +209,41 @@ def _settle_nb_boundary(
     return settled, score_obs, H
 
 
+def _model_based_se(
+    H: np.ndarray,
+    score_obs: np.ndarray,
+    se: np.ndarray,
+    robust: str,
+    nb_args: Optional[Dict[str, Any]] = None,
+) -> np.ndarray:
+    """Model-based (OIM) standard errors for the flat-likelihood check.
+
+    A sandwich hides a flat direction: along it the scores are ~0, so the
+    meat is ~0 and the robust standard error stays moderate (Cameron and
+    Trivedi's recreational trips, hurdle ``FC3``: robust 1.0, OIM 1.5e7).
+    The check therefore reads the inverse information whatever ``robust=``
+    asks for; the reported standard errors are unchanged.
+    """
+    if robust == "nonrobust":
+        return np.asarray(se, dtype=float)
+    if nb_args is not None:
+        return np.asarray(
+            _nb_standard_errors(
+                H, score_obs, robust="nonrobust", clusters=None, **nb_args
+            )[0],
+            dtype=float,
+        )
+    return np.asarray(
+        se_from_vcov(ml_vcov(inverse_information(H), kind="nonrobust")), dtype=float
+    )
+
+
 def _warn_flat_terms(
     se: pd.Series,
     function: str,
     pi_hat: Optional[np.ndarray] = None,
     inflate_names: Optional[List[str]] = None,
+    model_se: Optional[np.ndarray] = None,
 ) -> bool:
     """Warn when the likelihood is flat along some coefficient; return
     whether it warned.
@@ -232,6 +262,11 @@ def _warn_flat_terms(
     intercept whatever the reported standard error is.
     """
     flat = [str(name) for name, v in se.items() if np.isfinite(v) and v > 1e4]
+    if model_se is not None:
+        # the model-based SE: a sandwich can be moderate along a flat ridge
+        for name, v in zip(se.index, np.asarray(model_se, dtype=float)):
+            if np.isfinite(v) and v > 1e4 and str(name) not in flat:
+                flat.append(str(name))
     if pi_hat is not None and inflate_names:
         pi = np.asarray(pi_hat, dtype=float)
         if min(float(pi.sum()), float((1.0 - pi).sum())) < 1e-3:
@@ -244,8 +279,9 @@ def _warn_flat_terms(
         from ..exceptions import ConvergenceWarning
 
         warnings.warn(
-            f"{function}: the likelihood is flat along {flat} (standard error "
-            "above 1e4, or no structural zeros expected), which is what "
+            f"{function}: the likelihood is flat along {flat} (model-based "
+            "standard error above 1e4, or no structural zeros expected; a "
+            "robust standard error can look moderate there), which is what "
             "quasi-complete separation in the zero / hurdle part looks like. "
             "Those coefficients are not "
             "identified; the remaining estimates and standard errors are "
@@ -470,11 +506,13 @@ def _build_matrices(
         dep_var = y
         x_vars = list(x)
 
+    from ._zi_design import equation_terms, record_levels
+
     if inflate is None:
         inflate_vars = list(x_vars)
     else:
-        inflate_vars = list(inflate)
-    from ._zi_design import record_levels
+        # ['1'] / ['Intercept'] / ['_cons']: the constant alone
+        inflate_vars = equation_terms(inflate)
 
     raw_count, raw_inflate = list(x_vars), list(inflate_vars)
     levels = record_levels(data, raw_count + raw_inflate)
@@ -630,6 +668,8 @@ def zip_model(
         Count-equation regressors (alternative to formula).
     inflate : list of str, optional
         Inflation-equation regressors. Default: same as count regressors.
+        ``['1']`` (or ``['Intercept']``, ``['_cons']``, ``[]``) fits a
+        constant-only inflation equation, Stata ``inflate(_cons)``.
     robust : str, default "nonrobust"
         "nonrobust", "HC0", "HC1", etc.
     cluster : str, optional
@@ -744,11 +784,22 @@ def zip_model(
     theta0 = np.concatenate([beta0, gamma0])
 
     # --- Optimise ---
-    result = optimize.minimize(
+    # The likelihood can have several local maxima: also start from the
+    # Poisson fit, with no inflation and with a logit of the zeros, and
+    # keep the best (the first start unless another is better).
+    from ._zi_starts import logit_start, minimize_from_starts
+    from .count import _poisson_irls
+
+    beta_pois = _poisson_irls(Y.astype(float), X_count, tol=1e-8)[0]
+    result = minimize_from_starts(
         neg_loglik,
-        theta0,
-        method="BFGS",
-        options={"maxiter": maxiter, "gtol": tol},
+        [
+            theta0,
+            np.concatenate([beta_pois, gamma0]),
+            np.concatenate([beta_pois, logit_start((Y == 0).astype(float), X_inflate)]),
+        ],
+        maxiter,
+        tol,
     )
 
     def obs_loglik(theta: np.ndarray) -> np.ndarray:
@@ -808,7 +859,13 @@ def zip_model(
     all_names = count_names + inflate_names
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    flat_warned = _warn_flat_terms(std_errors, "zip_model", pi_hat, inflate_names)
+    flat_warned = _warn_flat_terms(
+        std_errors,
+        "zip_model",
+        pi_hat,
+        inflate_names,
+        model_se=_model_based_se(H, score_obs, se, robust),
+    )
     converged = _convergence(result, score_obs, H, "zip_model", flat_warned=flat_warned)
 
     model_info = {
@@ -994,6 +1051,8 @@ def zinb(
         Count-equation regressors.
     inflate : list of str, optional
         Inflation-equation regressors. Default: same as count regressors.
+        ``['1']`` (or ``['Intercept']``, ``['_cons']``, ``[]``) fits a
+        constant-only inflation equation, Stata ``inflate(_cons)``.
     robust : str, default "nonrobust"
         Standard error type.
     cluster : str, optional
@@ -1093,11 +1152,28 @@ def zinb(
     log_alpha0 = np.array([0.0])  # alpha = 1 initial guess
     theta0 = np.concatenate([beta0, gamma0, log_alpha0])
 
-    result = optimize.minimize(
+    # The likelihood can have several local maxima (McNulty's absenteeism
+    # data: -2811.613 from this start, -2811.329 in Stata). Also start from
+    # the NB2 fit, with no inflation and with a logit of the zeros, and
+    # keep the best (the first start unless another is better).
+    from ._negbin import negbin_joint
+    from ._zi_starts import logit_start, minimize_from_starts
+    from .count import _nb2_fit
+
+    b_nb, _, a_nb, _, _ = _nb2_fit(Y, X_count)
+    nb = negbin_joint(Y, X_count, None, b_nb, a_nb, nb2=True)
+    ln_a_nb = np.array([np.log(max(float(nb.dispersion), 1e-8))])
+    result = minimize_from_starts(
         neg_loglik,
-        theta0,
-        method="BFGS",
-        options={"maxiter": maxiter, "gtol": tol},
+        [
+            theta0,
+            np.concatenate([nb.beta, gamma0, ln_a_nb]),
+            np.concatenate(
+                [nb.beta, logit_start((Y == 0).astype(float), X_inflate), ln_a_nb]
+            ),
+        ],
+        maxiter,
+        tol,
     )
 
     def obs_loglik(theta: np.ndarray) -> np.ndarray:
@@ -1155,12 +1231,8 @@ def zinb(
     # Vuong test: ZINB vs plain NB
     # The comparison model is the NB2 regression fitted on its own (see
     # zip_model).
-    from ._negbin import negbin_joint
-    from .count import _nb2_fit
-
+    # (``nb`` is the NB2 fit computed for the starting values)
     ll_zinb_obs = np.real(obs_loglik(theta_hat))
-    b_nb, _, a_nb, _, _ = _nb2_fit(Y, X_count)
-    nb = negbin_joint(Y, X_count, None, b_nb, a_nb, nb2=True)
     ll_nb_obs = _log_nb2_pmf(Y, nb.mu, float(nb.dispersion))
     vuong = _vuong_test(ll_zinb_obs, ll_nb_obs)
 
@@ -1174,7 +1246,24 @@ def zinb(
     all_names = count_names + inflate_names + ["ln_alpha"]
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    flat_warned = _warn_flat_terms(std_errors, "zinb", pi_hat, inflate_names)
+    flat_warned = _warn_flat_terms(
+        std_errors,
+        "zinb",
+        pi_hat,
+        inflate_names,
+        model_se=_model_based_se(
+            H,
+            score_obs,
+            se,
+            robust,
+            nb_args=dict(
+                alpha_hat=float(np.exp(theta_hat[-1])),
+                mean_mu=float(np.mean(mu_hat)),
+                obs_loglik=obs_loglik,
+                theta=theta_hat,
+            ),
+        ),
+    )
     converged = _convergence(
         result,
         score_obs,
@@ -1341,6 +1430,7 @@ def hurdle(
     zero : list of str, optional
         Regressors of the zero hurdle (the binary part), each equation
         with its own constant. Default: the count-part regressors.
+        ``['1']`` (or ``['Intercept']``, ``[]``) is a constant-only hurdle.
 
     Returns
     -------
@@ -1405,7 +1495,10 @@ def hurdle(
         x_vars = list(x)
     own_zero = zero is not None or zero_from_formula is not None
     if zero is not None:
-        zero_vars = list(zero)
+        from ._zi_design import equation_terms
+
+        # ['1'] / ['Intercept'] / ['_cons']: the constant alone
+        zero_vars = equation_terms(zero)
     elif zero_from_formula is not None:
         zero_vars = zero_from_formula
     else:
@@ -1641,7 +1734,26 @@ def hurdle(
 
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-    flat_warned = _warn_flat_terms(std_errors, "hurdle")
+    flat_warned = _warn_flat_terms(
+        std_errors,
+        "hurdle",
+        model_se=_model_based_se(
+            H,
+            score_obs,
+            se,
+            robust,
+            nb_args=(
+                dict(
+                    alpha_hat=float(np.exp(theta_hat[-1])),
+                    mean_mu=float(np.mean(mu_hat)),
+                    obs_loglik=obs_loglik,
+                    theta=theta_hat,
+                )
+                if use_negbin
+                else None
+            ),
+        ),
+    )
     converged = _convergence(
         result,
         score_obs,

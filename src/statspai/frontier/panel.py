@@ -630,6 +630,16 @@ def _fit_ti_tvd(
         -c * mu_star_obs + 0.5 * c**2 * sigma_star_obs**2 + log_num - log_den
     )
     TE_bc_obs = np.clip(TE_bc_obs, 0.0, 1.0)
+    # Conditional mode M[u_i|e_i] = max(0, mu*_i), scaled by a_it as Stata
+    # ``predict, m`` does; and Stata's ``predict, te`` = E[exp(-s a_it u_i)],
+    # which for a cost frontier is E[exp(a_it u_i)|e_i] >= 1.
+    U_mode_obs = a_vec * np.maximum(mu_star, 0.0)[group_idx]
+    if sign == -1:
+        TE_bc_stata_obs = TE_bc_obs
+    else:
+        TE_bc_stata_obs = _fc.truncnormal_exp_moment(
+            mu_star_obs, sigma_star_obs, -a_vec
+        )
 
     params = pd.Series(theta_hat, index=param_names)
     std_errors = pd.Series(se, index=param_names)
@@ -682,6 +692,9 @@ def _fit_ti_tvd(
             "efficiency_bc": TE_bc_obs,  # per observation
             "efficiency_jlms": TE_jlms_obs,
             "inefficiency_jlms": E_u_obs,
+            "efficiency_mode": np.exp(-U_mode_obs),
+            "inefficiency_mode": U_mode_obs,
+            "efficiency_bc_stata": TE_bc_stata_obs,
             "efficiency_bc_unit": pd.Series(TE_bc_i, index=unique_ids, name="te_bc"),
             "efficiency_jlms_unit": pd.Series(
                 np.clip(np.exp(-E_u_i), 0.0, 1.0),

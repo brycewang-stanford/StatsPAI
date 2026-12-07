@@ -105,7 +105,11 @@ class ClassicTestResult(ResultProtocolMixin):
         if name.startswith("_"):
             raise AttributeError(name)
         estimates = self.__dict__.get("estimates") or {}
-        key = type(self)._ESTIMATE_ALIASES.get(name, name)
+        # A number stored under its own name wins over the alias
+        # (``sp.spearman(...).rho`` is rho, ``sp.loneway(...).rho`` the icc).
+        key = (
+            name if name in estimates else type(self)._ESTIMATE_ALIASES.get(name, name)
+        )
         if key in estimates:
             return estimates[key]
         raise AttributeError(
@@ -308,7 +312,11 @@ def ranksum(data: pd.DataFrame, y: str, by: str) -> ClassicTestResult:
 
 # ----------------------------------------------------------------- signrank
 def signrank(
-    data: pd.DataFrame, y: str, other: Optional[str] = None, value: float = 0.0
+    data: pd.DataFrame,
+    y: str,
+    other: Optional[str] = None,
+    value: float = 0.0,
+    correction: bool = False,
 ) -> ClassicTestResult:
     """Wilcoxon matched-pairs signed-rank test.
 
@@ -327,11 +335,30 @@ def signrank(
     other : str, optional
         The paired variable. Without it ``y`` is compared with ``value``.
     value : float, default 0
+    correction : bool, default False
+        Apply a continuity correction: half a unit is taken off
+        ``|T+ - E(T+)|`` before it is divided by the standard deviation,
+        as R's ``wilcox.test(..., exact = FALSE, correct = TRUE)`` does.
+        The default is Stata's ``signrank``, which has no correction.
 
     Returns
     -------
     ClassicTestResult
-        ``statistic`` is z.
+        ``statistic`` is z; ``estimates['correction']`` records whether
+        the continuity correction was applied.
+
+    Notes
+    -----
+    With ``correction=True`` and no zero differences, z and the two-sided
+    p-value are those of R's ``wilcox.test(x, y, paired = TRUE, exact =
+    FALSE)``. R first drops zero differences and ranks the rest, whereas
+    Stata (and this function) ranks the zeros with the other differences
+    and adjusts the mean and variance for them, so with zeros the two
+    differ even with the correction; drop the zero differences beforehand
+    to reproduce R. R's default ``exact = NULL`` computes an exact p-value
+    when there are fewer than 50 differences and no ties or zeros. The
+    Hodges-Lehmann estimate and its interval are in
+    ``sp.rosenbaum_bounds(treated, control, gamma_grid=[1], estimates=True)``.
 
     Examples
     --------
@@ -371,7 +398,10 @@ def signrank(
         raise DataInsufficient(
             "signrank: every difference is zero.", recovery_hint="Check the columns."
         )
-    z = (positive - expected) / np.sqrt(variance)
+    centred = positive - expected
+    if correction:
+        centred -= 0.5 * float(np.sign(centred))
+    z = centred / np.sqrt(variance)
     table = pd.DataFrame(
         {
             "obs": [int(np.sum(d > 0)), int(np.sum(d < 0)), n0, n],
@@ -391,6 +421,7 @@ def signrank(
             "tie_adjustment": tie_adjustment,
             "zero_adjustment": zero_adjustment,
             "adjusted_variance": variance,
+            "correction": bool(correction),
         },
         table=table,
     )
@@ -497,7 +528,8 @@ def spearman(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
     Returns
     -------
     ClassicTestResult
-        ``statistic`` is rho itself; ``estimates['t']`` the t statistic.
+        ``statistic`` is rho itself; ``estimates`` holds ``rho`` (Stata's
+        ``r(rho)``, also readable as ``.rho``) and ``t``, the t statistic.
 
     Examples
     --------
@@ -527,7 +559,7 @@ def spearman(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
         statistic_name="rho",
         df=n - 2,
         n_obs=n,
-        estimates={"t": float(t)},
+        estimates={"rho": rho, "t": float(t)},
     )
 
 
@@ -550,8 +582,9 @@ def ktau(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
     Returns
     -------
     ClassicTestResult
-        ``statistic`` is tau-b; ``estimates`` holds ``tau_a``, ``score``,
-        ``se_score`` and ``z``.
+        ``statistic`` is tau-b; ``estimates`` holds ``tau_a``, ``tau_b``
+        (Stata's ``r(tau_a)`` and ``r(tau_b)``), ``score``, ``se_score``
+        and ``z``.
 
     Examples
     --------
@@ -595,14 +628,16 @@ def ktau(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
     variance += np.sum(t * (t - 1)) * np.sum(u * (u - 1)) / (2.0 * n * (n - 1))
     se = float(np.sqrt(variance))
     z = float(np.sign(score) * (abs(score) - 1) / se) if score != 0 else 0.0
+    tau_b = float(score / denominator)
     return ClassicTestResult(
         method="Kendall's rank correlation",
-        statistic=float(score / denominator),
+        statistic=tau_b,
         pvalue=float(min(1.0, 2 * stats.norm.sf(abs(z)))),
         statistic_name="tau_b",
         n_obs=n,
         estimates={
             "tau_a": float(score / pairs),
+            "tau_b": tau_b,
             "score": score,
             "se_score": se,
             "z": z,

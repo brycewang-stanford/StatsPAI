@@ -6,23 +6,23 @@ Each card is checked against a real call on small data: the required arguments, 
 
 - functions audited: **93**
 - functions with a card defect: **0**
-- enum values tried: **755** (688 accepted, 67 need a precondition, 0 refused by the function)
+- enum values tried: **780** (700 accepted, 80 need a precondition, 0 refused by the function)
 
 `precondition` means the call failed for a reason other than the value itself: it needs other arguments, other data or an optional package. Those are listed below so the card can say what the value needs. `rejected` means the schema advertises a value the function does not accept, which is a defect.
 
 | Function | Result class | Enum values ok / precondition / rejected | Card fields curated / inherited / other | Defects |
 | --- | --- | ---: | ---: | --- |
-| `regress` | EconometricResults | 14 / 0 / 0 | 8 / 0 / 0 | none |
+| `regress` | EconometricResults | 16 / 5 / 0 | 8 / 0 / 0 | none |
 | `ivreg` | EconometricResults | 2 / 0 / 0 | 4 / 0 / 6 | none |
 | `iv` | EconometricResults | 21 / 17 / 0 | 10 / 0 / 0 | none |
 | `logit` | EconometricResults | 4 / 0 / 0 | 1 / 0 / 8 | none |
 | `probit` | EconometricResults | 4 / 0 / 0 | 0 / 0 / 8 | none |
 | `poisson` | EconometricResults | 2 / 0 / 0 | 1 / 0 / 8 | none |
-| `qreg` | QuantileRegressionResult | 8 / 1 / 0 | 8 / 0 / 0 | none |
+| `qreg` | QuantileRegressionResult | 9 / 1 / 0 | 8 / 0 / 0 | none |
 | `feols` | EconometricResults | 7 / 0 / 0 | 8 / 0 / 2 | none |
 | `panel` | PanelResults | 15 / 0 / 0 | 8 / 0 / 0 | none |
 | `did` | CausalResult | 25 / 6 / 0 | 10 / 0 / 0 | none |
-| `callaway_santanna` | CausalResult | 26 / 0 / 0 | 5 / 0 / 5 | none |
+| `callaway_santanna` | CausalResult | 27 / 1 / 0 | 5 / 0 / 5 | none |
 | `sun_abraham` | CausalResult | 13 / 0 / 0 | 5 / 0 / 5 | none |
 | `did_imputation` | CausalResult | 8 / 0 / 0 | 5 / 0 / 5 | none |
 | `gardner_did` | CausalResult | 4 / 0 / 0 | 6 / 0 / 4 | none |
@@ -39,11 +39,11 @@ Each card is checked against a real call on small data: the required arguments, 
 | `causal_forest` | CausalForest | 2 / 3 / 0 | 8 / 0 / 0 | none |
 | `psm` | CausalResult | 0 / 0 / 0 | 1 / 0 / 6 | none |
 | `match` | CausalResult | 42 / 2 / 0 | 9 / 0 / 0 | none |
-| `ipw` | CausalResult | 7 / 0 / 0 | 3 / 0 / 5 | none |
+| `ipw` | CausalResult | 9 / 2 / 0 | 3 / 0 / 5 | none |
 | `aipw` | CausalResult | 4 / 4 / 0 | 8 / 0 / 0 | none |
 | `tmle` | CausalResult | 9 / 2 / 0 | 8 / 0 / 0 | none |
 | `nbreg` | EconometricResults | 8 / 0 / 0 | 8 / 0 / 0 | none |
-| `glm` | EconometricResults | 22 / 0 / 0 | 0 / 0 / 8 | none |
+| `glm` | GLMResults | 17 / 3 / 0 | 0 / 0 / 8 | none |
 | `ppmlhdfe` | EconometricResults | 5 / 0 / 0 | 1 / 0 / 9 | none |
 | `hdfe_ols` | FEOLSResult | 15 / 0 / 0 | 8 / 0 / 2 | none |
 | `ologit` | EconometricResults | 0 / 0 / 0 | 0 / 0 / 9 | none |
@@ -58,19 +58,19 @@ Each card is checked against a real call on small data: the required arguments, 
 | `ebalance` | CausalResult | 5 / 0 / 0 | 1 / 0 / 7 | none |
 | `cbps` | CausalResult | 4 / 0 / 0 | 0 / 0 / 8 | none |
 | `lee_bounds` | CausalResult | 5 / 0 / 0 | 1 / 0 / 7 | none |
-| `rdrandinf` | CausalResult | 5 / 0 / 0 | 6 / 0 / 4 | none |
+| `rdrandinf` | CausalResult | 2 / 0 / 0 | 6 / 0 / 4 | none |
 | `rd_honest` | CausalResult | 8 / 0 / 0 | 4 / 0 / 6 | none |
 | `wooldridge_did` | CausalResult | 0 / 0 / 0 | 10 / 0 / 0 | none |
 | `lp_did` | CausalResult | 2 / 0 / 0 | 9 / 0 / 0 | none |
 | `did_multiplegt_dyn` | CausalResult | 7 / 1 / 0 | 6 / 0 / 4 | none |
 | `fect` | CausalResult | 17 / 2 / 0 | 9 / 0 / 0 | none |
 | `interflex` | CausalResult | 10 / 2 / 0 | 0 / 0 / 7 | none |
-| `xtabond` | CausalResult | 8 / 0 / 0 | 8 / 0 / 0 | none |
+| `xtabond` | CausalResult | 15 / 0 / 0 | 8 / 0 / 0 | none |
 | `sensemakr` | SensemakrResult | 0 / 0 / 0 | 8 / 0 / 0 | none |
 | `oster_bounds` | OsterBoundsResult | 0 / 0 / 0 | 8 / 0 / 0 | none |
-| `rdbwselect` | DataFrame | 24 / 0 / 0 | 0 / 0 / 10 | none |
+| `rdbwselect` | DataFrame | 26 / 0 / 0 | 0 / 0 / 10 | none |
 | `rd_discrete` | CausalResult | 8 / 0 / 0 | 4 / 0 / 6 | none |
-| `mixed` | MixedResult | 2 / 0 / 0 | 5 / 0 / 2 | none |
+| `mixed` | MixedResult | 2 / 0 / 0 | 5 / 0 / 3 | none |
 | `liml` | EconometricResults | 0 / 0 / 0 | 0 / 0 / 10 | none |
 | `aggte` | CausalResult | 6 / 3 / 0 | 10 / 0 / 0 | none |
 | `honest_did` | DataFrame | 14 / 0 / 0 | 7 / 0 / 3 | none |
@@ -83,11 +83,11 @@ Each card is checked against a real call on small data: the required arguments, 
 | `iv_diag` | IVDiagResult | 3 / 0 / 0 | 5 / 0 / 5 | none |
 | `g_computation` | CausalResult | 8 / 3 / 0 | 3 / 0 / 5 | none |
 | `sqreg` | DataFrame | 0 / 0 / 0 | 1 / 0 / 8 | none |
-| `qte` | QTEResult | 7 / 0 / 0 | 8 / 0 / 0 | none |
+| `qte` | QTEResult | 9 / 0 / 0 | 8 / 0 / 0 | none |
 | `kaplan_meier` | KMResult | 6 / 0 / 0 | 1 / 0 / 8 | none |
 | `cox` | CoxResult | 7 / 0 / 0 | 1 / 0 / 8 | none |
 | `var` | VARResult | 4 / 0 / 0 | 6 / 0 / 2 | none |
-| `arima` | ARIMAResult | 8 / 0 / 0 | 0 / 0 / 8 | none |
+| `arima` | ARIMAResult | 11 / 2 / 0 | 0 / 0 / 8 | none |
 | `its` | ITSResult | 0 / 0 / 0 | 1 / 0 / 7 | none |
 | `kitagawa_decompose` | KitagawaResult | 3 / 0 / 0 | 0 / 0 / 7 | none |
 | `cic` | CICResult | 0 / 0 / 0 | 8 / 0 / 0 | none |
@@ -103,16 +103,21 @@ Each card is checked against a real call on small data: the required arguments, 
 | `evalue` | EValueResult | 8 / 0 / 0 | 6 / 0 / 2 | none |
 | `pretrends_test` | dict | 3 / 0 / 0 | 8 / 0 / 0 | none |
 | `wild_cluster_bootstrap` | dict | 3 / 0 / 0 | 10 / 0 / 0 | none |
-| `zip_model` | EconometricResults | 0 / 0 / 0 | 1 / 0 / 8 | none |
+| `zip_model` | TwoPartCountResults | 0 / 0 / 0 | 1 / 0 / 8 | none |
 | `policy_tree` | PolicyTreeResult | 5 / 0 / 0 | 3 / 0 / 5 | none |
 
 ## Enum values that need a precondition
 
+- `sp.regress(hac_kernel='parzen')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
+- `sp.regress(hac_kernel='qs')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
+- `sp.regress(hac_kernel='truncated')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
+- `sp.regress(hac_bandwidth='andrews')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
+- `sp.regress(hac_bandwidth='nw1994')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
 - `sp.iv(method='jive_mw')`: TypeError: jive() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
 - `sp.iv(method='many_weak_ar')`: TypeError: many_weak_ar() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
 - `sp.iv(method='post_lasso')`: TypeError: bch_post_lasso_iv() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
-- `sp.iv(method='mte')`: TypeError: mte() missing 3 required positional arguments: 'y', 'treatment', and 'instruments'
-- `sp.iv(method='ivmte_bounds')`: TypeError: ivmte_bounds() missing 3 required positional arguments: 'y', 'treatment', and 'instruments'
+- `sp.iv(method='mte')`: TypeError: mte() missing 3 required positional arguments: 'y', 'treat', and 'instruments'
+- `sp.iv(method='ivmte_bounds')`: TypeError: ivmte_bounds() missing 3 required positional arguments: 'y', 'treat', and 'instruments'
 - `sp.iv(method='plausibly_exog_ltz')`: TypeError: plausibly_exogenous_ltz() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
 - `sp.iv(method='plausibly_exog_uci')`: TypeError: plausibly_exogenous_uci() missing 4 required positional arguments: 'y', 'endog', 'instruments', and 'gamma_grid'
 - `sp.iv(method='npiv')`: TypeError: npiv() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
@@ -132,6 +137,7 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.did(crit_dist='t')`: MethodIncompatibility: sp.did: crit_dist='t' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Callaway-San
 - `sp.did(crit_dist='residual')`: MethodIncompatibility: sp.did: crit_dist='residual' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Calla
 - `sp.did(crit_dist='normal')`: MethodIncompatibility: sp.did: crit_dist='normal' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Callawa
+- `sp.callaway_santanna(weights_period='base')`: MethodIncompatibility: callaway_santanna: weights_period='base' needs weights=. -> recovery: Pass the weight column as weights=.
 - `sp.etwfe(family='logit')`: MethodIncompatibility: family='logit' needs a 0/1 outcome; column 'lemp' has 2500 value(s) outside {0, 1}. -> recovery: Recode the outcome to 0/1 or use family='
 - `sp.etwfe(family='binomial')`: MethodIncompatibility: family='binomial' needs a 0/1 outcome; column 'lemp' has 2500 value(s) outside {0, 1}. -> recovery: Recode the outcome to 0/1 or use famil
 - `sp.etwfe(separated='drop')`: MethodIncompatibility: etwfe(separated='drop') applies to family='poisson' with fe='unit'. -> recovery: Drop separated= for the linear ETWFE.
@@ -153,12 +159,17 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.causal_forest(split_rule='cffe')`: MethodIncompatibility: CausalForest: split_rule='cffe' is the tau-heterogeneity criterion of a causal forest with fixed effects. -> recovery: Pass fe='twoway' (w
 - `sp.match(method='radius')`: MethodIncompatibility: match: radius matching requires caliper > 0 (the radius bandwidth)
 - `sp.match(distance='exact')`: DataInsufficient: match: exact matching found no treated units with exact matches. -> recovery: Consider distance='mahalanobis', method='cem', or coarser co
+- `sp.ipw(truncate_by='arm')`: MethodIncompatibility: ipw: truncate_by= / truncate_quantile= say how truncate= is applied, and truncate= was not given. -> recovery: Pass truncate=(0.01, 0.99)
+- `sp.ipw(truncate_quantile='centile')`: MethodIncompatibility: ipw: truncate_by= / truncate_quantile= say how truncate= is applied, and truncate= was not given. -> recovery: Pass truncate=(0.01, 0.99)
 - `sp.aipw(se_method='sandwich')`: MethodIncompatibility: se_method='sandwich' is the stacked M-estimation variance of the full-sample parametric AIPW ATE; it requires cross_fit=False and estimand='
 - `sp.aipw(outcome_model='logit')`: MethodIncompatibility: aipw: outcome_model='logit' needs an outcome in [0, 1].
 - `sp.aipw(outcome_model='probit')`: MethodIncompatibility: aipw: outcome_model='probit' needs an outcome in [0, 1].
 - `sp.aipw(outcome_model='poisson')`: MethodIncompatibility: aipw: outcome_model='poisson' needs a non-negative outcome.
 - `sp.tmle(estimand='RR')`: MethodIncompatibility: tmle: estimand='RR' is not defined for this outcome: the ratio needs a non-negative outcome with positive targeted means, and the odds ratio
 - `sp.tmle(estimand='OR')`: MethodIncompatibility: tmle: estimand='OR' is not defined for this outcome: the ratio needs a non-negative outcome with positive targeted means, and the odds ratio
+- `sp.glm(link='probit')`: ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings. -> recovery: Try another link (link='log' keeps the m
+- `sp.glm(link='cloglog')`: ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings. -> recovery: Try another link (link='log' keeps the m
+- `sp.glm(link='loglog')`: ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings. -> recovery: Try another link (link='log' keeps the m
 - `sp.mediate(mediator_model='logit')`: MethodIncompatibility: mediate: mediator_model='logit' needs a 0/1 mediator. -> recovery: Use mediator_model='linear' for a continuous mediator.
 - `sp.mediate(mediator_model='probit')`: MethodIncompatibility: mediate: mediator_model='probit' needs a 0/1 mediator. -> recovery: Use mediator_model='linear' for a continuous mediator.
 - `sp.mediate(outcome_model='logit')`: MethodIncompatibility: mediate: outcome_model='logit' needs a 0/1 outcome.
@@ -175,6 +186,8 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.g_computation(outcome_model='logit')`: MethodIncompatibility: g_computation: outcome_model='logit' needs a 0/1 outcome. -> recovery: Recode the outcome to 0/1, or use outcome_model='linear' or 'poisso
 - `sp.g_computation(outcome_model='poisson')`: MethodIncompatibility: g_computation: outcome_model='poisson' needs a non-negative outcome. -> recovery: Use outcome_model='linear' for this outcome.
 - `sp.g_computation(contrast='odds_ratio')`: MethodIncompatibility: g_computation: contrast='odds_ratio' is not defined for these standardised means (a ratio needs positive means, an odds ratio means strictly
+- `sp.arima(ic='aic')`: MethodIncompatibility: arima: ic='aic' chooses among models and needs auto=True; a fixed order reports aic, bic and aicc anyway. -> recovery: Pass auto=True, or
+- `sp.arima(ic='bic')`: MethodIncompatibility: arima: ic='bic' chooses among models and needs auto=True; a fixed order reports aic, bic and aicc anyway. -> recovery: Pass auto=True, or
 
 ## Arguments the schema requires beyond the signature
 
@@ -183,7 +196,6 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.panel`: `data` -- fails without it (MethodIncompatibility)
 - `sp.panel`: `formula` -- fails without it (ValueError)
 - `sp.panel`: `entity` -- fails without it (ValueError)
-- `sp.panel`: `time` -- fails without it (ValueError)
 - `sp.synth`: `outcome` -- fails without it (TypeError)
 - `sp.synth`: `unit` -- fails without it (TypeError)
 - `sp.synth`: `time` -- fails without it (TypeError)

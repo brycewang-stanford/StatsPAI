@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -37,6 +37,7 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
+from ._dlm_inference import tidy_variances, variance_se, wald_columns
 
 _LOG_2PI = float(np.log(2.0 * np.pi))
 
@@ -248,9 +249,12 @@ class DLMResult(ResultProtocolMixin):
     ----------
     variances : pd.DataFrame
         The observation variance (``obs``) and the state variance of
-        every coefficient (``state:<term>``): the estimate, and for
-        ``method='gibbs'`` the posterior sd, interval and effective
-        sample size.
+        every coefficient (``state:<term>``): the estimate; for
+        ``method='mle'`` its OIM standard error ``se`` and the Wald
+        interval ``lower`` / ``upper`` truncated at zero (what Stata's
+        ``ucm`` reports), for ``method='gibbs'`` the posterior sd,
+        interval and effective sample size. :meth:`tidy` returns this
+        table in broom's layout.
     smoothed : pd.DataFrame
         The coefficient paths given the whole sample, one column per
         term, with ``<term>_sd`` (and ``<term>_lower`` / ``<term>_upper``).
@@ -262,7 +266,9 @@ class DLMResult(ResultProtocolMixin):
         Log likelihood at the variances (maximum likelihood), or at
         their posterior means (Gibbs).
     params : pd.Series
-        The smoothed coefficients at the last date.
+        The smoothed coefficients at the last date (also
+        ``last_coefficients``). The estimated parameters of the model are
+        the variances.
     draws : pd.DataFrame or None
         Gibbs draws of the variances.
     method, n_obs, level
@@ -309,6 +315,36 @@ class DLMResult(ResultProtocolMixin):
     @property
     def coef(self) -> pd.Series:
         return self.params
+
+    @property
+    def last_coefficients(self) -> pd.Series:
+        """The smoothed coefficients at the last date (same as ``params``)."""
+        return self.params
+
+    def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+        """Broom-style table of the estimated variances.
+
+        The variances are the parameters of the model; the coefficient
+        paths are states (see :attr:`smoothed`). ``method='mle'``: the OIM
+        standard error, ``statistic = estimate / std_error`` with the
+        one-sided p-value of the test of a zero variance (the null is on
+        the boundary), and the Wald interval truncated at zero, as Stata's
+        ``ucm`` / ``sspace`` print them; a variance fixed by ``obs_var`` /
+        ``state_var`` or estimated at zero has no standard error.
+        ``method='gibbs'``: posterior mean, posterior sd and the
+        equal-tailed credible interval.
+
+        Examples
+        --------
+        >>> import numpy as np, pandas as pd
+        >>> import statspai as sp
+        >>> rng = np.random.default_rng(1)
+        >>> level = np.cumsum(0.3 * rng.normal(size=120))
+        >>> df = pd.DataFrame({"y": level + rng.normal(size=120)})
+        >>> list(sp.dlm("y ~ 1", df).tidy()["term"])
+        ['obs', 'state:Intercept']
+        """
+        return tidy_variances(self, conf_level)
 
     def summary(self) -> str:
         names = self._state["names"]
@@ -745,7 +781,26 @@ def dlm(
                 + " is estimated at zero: the data do not ask for "
                 "this coefficient to vary"
             )
-        var_table = pd.DataFrame({"estimate": np.append(V, W)}, index=var_names)
+        # OIM standard errors of the estimated variances (fixed ones: NaN)
+        var_se = np.full(1 + k, np.nan)
+        if n_v + n_w > 0:
+            pos = ([0] if n_v else []) + (
+                [1 + j for j in np.flatnonzero(free)] if n_w else []
+            )
+            est_v = np.append(V, W)[pos]
+            # n_v + n_w > 0: the optimiser ran, so best is its result
+            best_x = cast(Any, best).x
+            se_v, se_note = variance_se(
+                nll, np.asarray(best_x, dtype=float), est_v, est_v < 1e-10 * scale
+            )
+            var_se[pos] = se_v
+            if se_note:
+                notes.append(se_note)
+        lo_v, hi_v = wald_columns(np.append(V, W), var_se, level)
+        var_table = pd.DataFrame(
+            {"estimate": np.append(V, W), "se": var_se, "lower": lo_v, "upper": hi_v},
+            index=var_names,
+        )
         m, C, R, f, Q, ll = run(V, W)
         s, S = _kernels()["smooth"](m, C, R)
         sm_mean, sm_sd = s[1:], np.sqrt(np.clip(np.einsum("tii->ti", S[1:]), 0.0, None))

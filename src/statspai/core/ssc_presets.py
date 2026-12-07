@@ -13,6 +13,7 @@ reproduces the command's standard error to 1e-12.
 from __future__ import annotations
 
 import dataclasses
+import importlib.util
 from typing import Any, Dict
 
 from ..exceptions import MethodIncompatibility
@@ -29,9 +30,14 @@ _PRESETS: Dict[str, Dict[str, Any]] = {
     "ivregress": {"k_adj": False, "k_fixef": "nonnested", "G_adj": False},
     # ivregress 2sls, small
     "ivregress_small": {"k_adj": True, "k_fixef": "full", "G_adj": True},
+    # xtpoisson, fe: no finite-sample factor, neither after oim (vcov='iid')
+    # nor after vce(robust) (vcov={'CRV1': panel id}); for sp.fepois
+    "xtpoisson": {"k_adj": False, "k_fixef": "nonnested", "G_adj": False},
     # pyfixest / fixest default
     "fixest": {"k_adj": True, "k_fixef": "nonnested", "G_adj": True},
 }
+
+_SWITCHES = ("k_adj", "k_fixef", "G_adj", "G_df")
 
 
 def ssc(preset: str = "fixest", **overrides: Any) -> Dict[str, Any]:
@@ -42,8 +48,11 @@ def ssc(preset: str = "fixest", **overrides: Any) -> Dict[str, Any]:
     preset : str, default 'fixest'
         ``'regress'``, ``'areg'``, ``'reghdfe'``, ``'xtreg'`` (``xtreg, fe``),
         ``'ivregress'`` (``ivregress 2sls`` without ``small``),
-        ``'ivregress_small'`` or ``'fixest'`` (the backend default). Stata
-        spellings with a ``stata_`` prefix are accepted.
+        ``'ivregress_small'``, ``'xtpoisson'`` (``xtpoisson, fe`` with the
+        default or ``vce(robust)`` variance, for ``sp.fepois``: no
+        finite-sample factor) or ``'fixest'``
+        (the backend default). Stata spellings with a ``stata_`` prefix are
+        accepted.
     **overrides
         Any of pyfixest's switches (``k_adj``, ``k_fixef``, ``G_adj``,
         ``G_df``) to change on top of the preset.
@@ -51,7 +60,11 @@ def ssc(preset: str = "fixest", **overrides: Any) -> Dict[str, Any]:
     Returns
     -------
     dict
-        Pass as ``sp.feols(..., ssc=sp.ssc('areg'))``.
+        Pass as ``sp.feols(..., ssc=sp.ssc('areg'))``. With pyfixest
+        installed this is pyfixest's resolved ``ssc``; without it, the same
+        four switches as a plain dict (``G_df`` defaults to ``'min'``).
+        ``sp.fepois`` applies the dict on its native engine, so
+        ``sp.fepois(..., ssc=sp.ssc('xtpoisson'))`` needs no pyfixest.
 
     Examples
     --------
@@ -59,6 +72,8 @@ def ssc(preset: str = "fixest", **overrides: Any) -> Dict[str, Any]:
     >>> sp.ssc("areg")["k_fixef"]
     'full'
     >>> sp.ssc("ivregress")["k_adj"]
+    False
+    >>> sp.ssc("xtpoisson")["k_adj"]
     False
     """
     key = str(preset).lower().replace("-", "_")
@@ -70,19 +85,31 @@ def ssc(preset: str = "fixest", **overrides: Any) -> Dict[str, Any]:
             recovery_hint=f"Use one of {sorted(_PRESETS)}.",
             diagnostics={"preset": preset},
         )
-    from .._optional_deps import require_optional
-
-    pf = require_optional(
-        "pyfixest",
-        extra="fixest",
-        purpose="small-sample correction presets for sp.feols",
-    )
-
     cfg = dict(_PRESETS[key])
     cfg.update(overrides)
+    if not _pyfixest_available():
+        # The presets are plain data: no need for pyfixest to build them.
+        unknown = sorted(set(cfg) - set(_SWITCHES))
+        if unknown:
+            raise MethodIncompatibility(
+                f"Unknown ssc switch(es) {unknown}.",
+                recovery_hint=f"Use any of {list(_SWITCHES)}.",
+                diagnostics={"unknown": unknown},
+            )
+        cfg.setdefault("G_df", "min")
+        return cfg
+    import pyfixest as pf
+
     resolved = pf.ssc(**cfg)
     # pyfixest 0.70 returns an ``Ssc`` dataclass (it still accepts the dict
     # form as ``ssc=``); 0.60 returned a dict.
     if dataclasses.is_dataclass(resolved):
         return dataclasses.asdict(resolved)
     return dict(resolved)
+
+
+def _pyfixest_available() -> bool:
+    try:
+        return importlib.util.find_spec("pyfixest") is not None
+    except (ImportError, ValueError):
+        return False

@@ -146,6 +146,8 @@ def _kernel_fn(u: np.ndarray, kernel: str = "epanechnikov") -> np.ndarray:
         return np.where(np.abs(u) <= 1, 1 - np.abs(u), 0.0)
     elif kernel == "biweight":
         return np.where(np.abs(u) <= 1, (15 / 16) * (1 - u**2) ** 2, 0.0)
+    elif kernel == "triweight":
+        return np.where(np.abs(u) <= 1, (35 / 32) * (1 - u**2) ** 3, 0.0)
     else:
         raise ValueError(f"Unknown kernel: {kernel}")
 
@@ -374,17 +376,31 @@ def lpoly(
         integrates numerically (up to 1.3% from the exact integral for
         ``'uniform'``).
 
+        ``'cv'``: least-squares cross-validation, the minimiser of
+        ``(1/n) sum_i (y_i - g_{h,-i}(x_i))^2`` over the leave-one-out
+        local fits (R np ``npregbw(bwmethod = "cv.ls")``). ``'aicc'``: the
+        corrected AIC of Hurvich, Simonoff and Tsai, ``log s2 + (1 + tr H /
+        n) / (1 - (tr H + 2) / n)`` with ``s2`` the mean squared residual
+        and ``H`` the smoother matrix at the data (np ``bwmethod =
+        "cv.aic"``). Both use ``degree`` and ``kernel`` and search a
+        log-spaced grid from 1/50 to 4 times the Silverman bandwidth (at
+        least the range of ``x``), refined by Brent's method; a minimum at
+        an end of that range warns. A bandwidth at which some local fit is
+        not identified (fewer than ``degree + 1`` points with positive
+        weight) is excluded.
+
         .. versionadded:: 1.48
-           ``'rot'``.
+           ``'rot'``, ``'cv'``, ``'aicc'``.
     degree : int, default 1
         Polynomial degree (0=Nadaraya-Watson, 1=local linear,
         2=local quadratic).
     kernel : str, default 'epanechnikov'
         Kernel function: 'epanechnikov', 'epan', 'gaussian', 'uniform',
-        'triangular', 'biweight'. In Stata's names: ``'epanechnikov'`` is
-        ``epan2`` (``0.75 (1 - u^2)`` on ``|u| < 1``), ``'epan'`` is Stata's
-        default ``epanechnikov`` (unit variance, ``|u| < sqrt(5)``),
-        ``'uniform'`` is ``rectangle`` (``|u| < 1``, the end points
+        'triangular', 'biweight', 'triweight' (``(35/32) (1 - u^2)^3`` on
+        ``|u| <= 1``; not in Stata; added in 1.48). In Stata's names:
+        ``'epanechnikov'`` is ``epan2`` (``0.75 (1 - u^2)`` on ``|u| < 1``),
+        ``'epan'`` is Stata's default ``epanechnikov`` (unit variance,
+        ``|u| < sqrt(5)``), ``'uniform'`` is ``rectangle`` (``|u| < 1``, the end points
         excluded), ``'triangular'`` is ``triangle``.
 
         .. versionadded:: 1.48
@@ -451,11 +467,12 @@ def lpoly(
     if n_grid <= 0:
         raise ValueError("sp.lpoly: n_grid must be positive")
     if isinstance(bandwidth, str):
-        if bandwidth.lower() != "rot":
+        if bandwidth.lower() not in ("rot", "cv", "aicc"):
             raise MethodIncompatibility(
-                f"sp.lpoly: bandwidth must be a number or 'rot'; got "
-                f"{bandwidth!r}.",
-                recovery_hint="bandwidth='rot' is Stata lpoly's default.",
+                f"sp.lpoly: bandwidth must be a number, 'rot', 'cv' or "
+                f"'aicc'; got {bandwidth!r}.",
+                recovery_hint="bandwidth='rot' is Stata lpoly's default; "
+                "'cv' is least-squares cross-validation.",
             )
     elif bandwidth is not None and (bandwidth <= 0 or not np.isfinite(bandwidth)):
         raise ValueError("sp.lpoly: bandwidth must be a positive finite number")
@@ -493,6 +510,18 @@ def lpoly(
 
     if bandwidth is None:
         bandwidth = _silverman_bandwidth(x_data)
+    elif isinstance(bandwidth, str) and bandwidth.lower() in ("cv", "aicc"):
+        from ._bw_cv import lpoly_cv_bandwidth
+
+        bandwidth, _ = lpoly_cv_bandwidth(
+            x_data,
+            y_data,
+            degree,
+            kernel,
+            bandwidth.lower(),
+            _kernel_fn,
+            _silverman_bandwidth(x_data),
+        )
     elif isinstance(bandwidth, str):
         bandwidth = _rot_bandwidth(x_data, y_data, degree, kernel)
     if se_method == "stata" and pwidth is None:

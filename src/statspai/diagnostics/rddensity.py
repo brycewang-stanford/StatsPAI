@@ -28,7 +28,7 @@ import tempfile
 import warnings
 from math import factorial
 from pathlib import Path
-from typing import Any, Dict, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -229,9 +229,16 @@ def rddensity(
         ``'r'`` runs ``rddensity::rddensity`` through ``Rscript``.
     bino_w : float or (float, float), optional
         Half-width(s) of the first binomial-test window (below / above).
-        Default: the distance to the ``bino_n``-th closest observation.
+        Default: the larger of the distances to the ``bino_n``-th closest
+        observation below and above the cutoff, so that each side holds at
+        least ``bino_n`` observations (R / Stata ``rddensity`` 2.6 / 3.0).
     bino_wstep : float or (float, float), optional
-        Increment of the half-widths; default the first half-width(s).
+        Increment of the half-widths. Default (R / Stata ``rddensity``):
+        the first half-width on each side, unless ``bino_nw`` such steps
+        would pass that side's bandwidth, in which case the windows are
+        spread evenly from the first half-width up to the bandwidth; when
+        the first half-width reaches the bandwidth only one window is
+        tested.
     bino_n : int, default 20
         Observations in the first window when ``bino_w`` is not given.
     bino_nw : int, default 10
@@ -283,7 +290,13 @@ def rddensity(
         h, dist[dist < 0], dist[dist >= 0], p, x_all=dist
     )
     bino = _binomial_tests(
-        dist, bino_n, bino_nw, w=bino_w, wstep=bino_wstep, prob=bino_p
+        dist,
+        bino_n,
+        bino_nw,
+        w=bino_w,
+        wstep=bino_wstep,
+        prob=bino_p,
+        h=(h_l, h_r),
     )
 
     counts = _cdf_counts(xs, mass_points=True) - 1.0  # leave-one-out
@@ -740,33 +753,65 @@ def _binomial_tests(
     w: Optional[Union[float, Sequence[float]]] = None,
     wstep: Optional[Union[float, Sequence[float]]] = None,
     prob: float = 0.5,
+    h: Optional[Tuple[float, float]] = None,
 ) -> pd.DataFrame:
     """Exact binomial tests of the split of observations around the cutoff.
 
-    Follows the Stata ``rddensity`` help: the first symmetric window holds
-    ``n_first`` observations (half-width = distance to the ``n_first``-th
-    closest observation) and its half-width is also the increment, unless
-    ``w`` / ``wstep`` are given (one value, or one per side). Window ``k``
-    counts ``c - w_l <= x < c`` and ``c <= x <= c + w_r`` and tests
-    ``P(below) = prob`` (cattaneo2018manipulation's companion test).
+    Follows R ``rddensity`` 2.6 and Stata ``rddensity`` 3.0: the first
+    symmetric window has half-width ``max(XL[n], XR[n])``, the distances to
+    the ``n_first``-th closest observation below and above the cutoff
+    (``n`` capped at each side's count), unless ``w`` is given (one value,
+    or one per side). Without ``wstep`` the increment is the first
+    half-width, except that a side whose ``n_windows`` first half-widths
+    exceed its bandwidth ``h`` spreads the windows evenly up to ``h``, and
+    a first half-width at or beyond either bandwidth leaves one window.
+    Window ``k`` counts ``c - w_l <= x < c`` and ``c <= x <= c + w_r`` and
+    tests ``P(below) = prob`` (cattaneo2018manipulation's companion test).
     ``half_width`` is the below-cutoff half-width; a ``half_width_right``
     column is added when the two sides differ.
+
+    Until 1.48 the first window held ``n_first`` observations in total (the
+    ``n_first``-th closest pooled distance, the rule of Stata ``rddensity``
+    before 3.0) and the bandwidth did not limit the windows.
     """
     cols = ["half_width", "n_left", "n_right", "pvalue"]
     xc = np.asarray(x_centered, dtype=float)
     first = _window_spec(w, "bino_w")
     step = _window_spec(wstep, "bino_wstep")
     if first is None:
-        if xc.size < n_first:
+        left = np.sort(-xc[xc < 0])
+        right = np.sort(xc[xc >= 0])
+        if left.size == 0 or right.size == 0:
             return pd.DataFrame(columns=cols)
-        w0 = kth_distance(np.sort(np.abs(xc)), n_first)
+        k_first = int(np.ceil(n_first))
+        w0 = max(
+            float(left[min(k_first, left.size) - 1]),
+            float(right[min(k_first, right.size) - 1]),
+        )
         first = (w0, w0)
-    if step is None:
-        step = first
+    n_windows = int(np.ceil(n_windows))
+    widths_l = [first[0]]
+    widths_r = [first[1]]
+    if n_windows > 1:
+        if step is not None:
+            widths_l = [first[0] + k * step[0] for k in range(n_windows)]
+            widths_r = [first[1] + k * step[1] for k in range(n_windows)]
+        elif h is not None and (first[0] >= h[0] or first[1] >= h[1]):
+            pass  # one window: the first already reaches a bandwidth
+        else:
+            hl, hr = (np.inf, np.inf) if h is None else h
+
+            def spread(w1: float, bw: float) -> List[float]:
+                if w1 * n_windows > bw:
+                    inc = (bw - w1) / (n_windows - 1)
+                else:
+                    inc = w1
+                return [w1 + k * inc for k in range(n_windows)]
+
+            widths_l = spread(first[0], hl)
+            widths_r = spread(first[1], hr)
     rows = []
-    for k in range(int(n_windows)):
-        w_l = first[0] + k * step[0]
-        w_r = first[1] + k * step[1]
+    for w_l, w_r in zip(widths_l, widths_r):
         n_left = int(np.sum((xc < 0) & (xc >= -w_l)))
         n_right = int(np.sum((xc >= 0) & (xc <= w_r)))
         total = n_left + n_right

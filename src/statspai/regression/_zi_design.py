@@ -1,6 +1,8 @@
 """Designs of the two-part count models (zip / zinb / hurdle).
 
 * ``split_bar_formula`` reads R ``pscl``'s ``y ~ count terms | zero terms``.
+* ``equation_terms`` reads an ``inflate=`` / ``zero=`` list, where ``'1'``
+  (or ``'Intercept'``, ``'_cons'``) is the constant alone.
 * ``record_levels`` keeps the levels of every factor a term list expands,
   and ``design_matrix`` rebuilds one equation's design on new rows with
   those levels, so that ``predict(data)`` codes a factor as the fit did
@@ -54,6 +56,28 @@ def split_bar_formula(formula: str) -> Tuple[str, Optional[str]]:
             diagnostics={"formula": formula},
         )
     return f"{lhs}~{blocks[0]}", f"{lhs}~{blocks[1]}"
+
+
+#: Spellings of "the constant alone" accepted in ``inflate=`` / ``zero=``:
+#: Stata ``inflate(_cons)``, R pscl ``| 1``, the library's ``Intercept``.
+_CONSTANT_SPELLINGS = frozenset({"1", "intercept", "const", "_cons", "cons"})
+
+
+def equation_terms(terms: Any) -> List[str]:
+    """The regressor list of a second equation (``inflate=`` / ``zero=``)
+    without the constant, which every equation carries anyway.
+
+    ``['1']`` / ``['Intercept']`` / ``['_cons']`` (Stata's
+    ``inflate(_cons)``) therefore mean the constant alone, as ``[]`` does.
+    A bare string is one term, not a sequence of characters.
+    """
+    if isinstance(terms, str):
+        terms = [terms]
+    return [
+        t
+        for t in list(terms)
+        if not (isinstance(t, str) and t.strip().lower() in _CONSTANT_SPELLINGS)
+    ]
 
 
 def _factor_columns_of(entry: str, data: pd.DataFrame) -> List[str]:

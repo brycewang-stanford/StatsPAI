@@ -178,6 +178,44 @@ class PanelResults(EconometricResults):
         # (effects, rows per unit) of a method='fe' fit; see fixef()
         self._fe_effects: Optional[Tuple[pd.Series, pd.Series]] = None
 
+    def summary(self, alpha: Optional[float] = None) -> str:
+        """Formatted results table.
+
+        After ``method='be'`` a note states that ``nobs`` is the number of
+        groups (the observations of the between regression), not the row
+        count Stata's ``xtreg, be`` reports as ``e(N)``.
+
+        Parameters
+        ----------
+        alpha : float, optional
+            Significance level of the confidence intervals.
+
+        Returns
+        -------
+        str
+        """
+        text = super().summary(alpha=alpha)
+        mi = self.model_info
+        if "nobs_counts" not in mi:
+            return text
+        note = (
+            f"Note: nobs = {mi['n_groups']} is the number of groups (unit "
+            "means) the between\n"
+            f"      regression uses; the data have {mi['n_rows']} rows. Stata "
+            "xtreg, be reports\n"
+            f"      e(N) = {mi['n_rows']} rows and e(N_g) = {mi['n_groups']} "
+            "groups, here\n"
+            "      model_info['n_rows'] and model_info['n_groups']."
+        )
+        lines = text.split("\n")
+        at = next(
+            (i + 1 for i, ln in enumerate(lines) if ln.startswith("Sample:")),
+            None,
+        )
+        if at is None:
+            return text + "\n" + note
+        return "\n".join(lines[:at] + [note] + lines[at:])
+
     def fixef(self, type: str = "level") -> Dict[str, pd.Series]:  # noqa: A002
         """Estimated unit effects of a ``method='fe'`` fit.
 
@@ -979,7 +1017,8 @@ def _dispatch_panel_impl(
 
         - ``'fe'``          Fixed Effects (within estimator)
         - ``'re'``          Random Effects (GLS)
-        - ``'be'``          Between estimator
+        - ``'be'``          Between estimator (``nobs`` is the number of
+          groups, not rows; see Notes)
         - ``'mle'``         Random Effects by Gaussian maximum likelihood
           (Stata ``xtreg, mle``; native). Standard errors from the observed
           information of the full likelihood; ``model_info`` carries
@@ -1104,11 +1143,13 @@ def _dispatch_panel_impl(
         ``regress D.y D.x, nocons``). The intercept is the coefficient
         ``const``; in levels it is a linear time trend. Wooldridge's
         first-difference equations (chapter 13) include it.
-    random_method : {'swar', 'amemiya', 'walhus', 'nerlove'}, optional
+    random_method : {'swar', 'amemiya', 'walhus', 'nerlove', 'sa'}, optional
         ``method='re'`` only: the estimator of the variance components, R
         ``plm(model='random', random.method=)``. Left out, the components
         are Stata's ``xtreg, re`` (Swamy-Arora; on an unbalanced panel
-        Stata's and plm's Swamy-Arora differ). ``'swar'`` is plm's
+        Stata's and plm's Swamy-Arora differ). ``'sa'`` is Stata's
+        ``xtreg, re sa`` (the Baltagi-Chang Swamy-Arora; one-way only),
+        which equals ``'swar'`` on a balanced panel. ``'swar'`` is plm's
         Swamy-Arora (the quadratic unbiased form on an unbalanced panel),
         ``'amemiya'`` uses the residuals of the within slopes,
         ``'walhus'`` (Wallace-Hussain) those of pooled OLS, ``'nerlove'``
@@ -1133,6 +1174,16 @@ def _dispatch_panel_impl(
         Results with built-in panel diagnostics:
         ``.hausman_test()``, ``.bp_lm_test()``, ``.f_test_effects()``,
         ``.pesaran_cd_test()``, ``.compare(method)``.
+
+    Notes
+    -----
+    After ``method='be'``, ``nobs`` (and ``data_info['nobs']``) is the
+    number of groups: the between regression has one observation per unit
+    and its degrees of freedom count units. Stata's ``xtreg, be`` reports
+    the row count as ``e(N)`` and the group count as ``e(N_g)``; those two
+    are ``model_info['n_rows']`` and ``model_info['n_groups']``, and the
+    summary prints both. Whether ``nobs`` should switch to rows is an open
+    decision; it has not changed.
 
     Examples
     --------
@@ -2657,8 +2708,8 @@ def _resolve_re_variant(
             f"sp.panel: random_method={random_method!r} is not one of "
             f"{list(RANDOM_METHODS)}.",
             diagnostics={"random_method": random_method},
-            recovery_hint="Pass 'swar', 'amemiya', 'walhus' or 'nerlove', or "
-            "leave it out for Stata's xtreg, re components.",
+            recovery_hint="Pass 'swar', 'amemiya', 'walhus', 'nerlove' or "
+            "'sa', or leave it out for Stata's xtreg, re components.",
         )
     if (rm is not None or eff != "individual") and canonical != "re":
         raise _panel_method_error(
@@ -2687,7 +2738,10 @@ def _re_variant_info(lm_result: Any, model_info: Dict[str, Any]) -> None:
         model_info["effect"] = "individual"
     if s2l is not None:
         model_info["sigma_lambda"] = float(np.sqrt(max(s2l, 0.0)))
-    model_info["re_reference"] = "plm(model='random', random.method=, effect=)"
+    if getattr(lm_result, "re_random_method", None) == "sa":
+        model_info["re_reference"] = "Stata xtreg, re sa"
+    else:
+        model_info["re_reference"] = "plm(model='random', random.method=, effect=)"
 
 
 def _re_components(lm_result: Any, model_info: Dict[str, Any]) -> None:

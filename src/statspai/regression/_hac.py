@@ -13,11 +13,12 @@ the meat of the sandwich. No kernel is implemented here.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, Optional, Tuple, Union, cast
 
 import numpy as np
 
-from ..exceptions import MethodIncompatibility
+from ..exceptions import MethodIncompatibility, StatsPAIWarning
 
 #: kernels ``robust='hac'`` accepts, with their :func:`statspai.lrvar` name
 HAC_KERNELS: Dict[str, str] = {
@@ -27,6 +28,8 @@ HAC_KERNELS: Dict[str, str] = {
     "qs": "qs",
     "quadratic spectral": "qs",
     "quadratic-spectral": "qs",
+    "truncated": "truncated",
+    "hansen-hodrick": "truncated",
 }
 
 #: automatic bandwidth rules, with their :func:`statspai.lrvar` name
@@ -55,8 +58,8 @@ def resolve_hac_options(
     if kernel is None:
         raise MethodIncompatibility(
             f"regress: hac_kernel={hac_kernel!r} is not known.",
-            recovery_hint="Use 'bartlett' (Newey-West), 'parzen' or 'qs' "
-            "(quadratic spectral).",
+            recovery_hint="Use 'bartlett' (Newey-West), 'parzen', 'qs' "
+            "(quadratic spectral) or 'truncated' (Hansen-Hodrick).",
             diagnostics={"hac_kernel": repr(hac_kernel)},
         )
     if isinstance(hac_prewhite, bool):
@@ -112,6 +115,23 @@ def resolve_hac_options(
             "rule": "nw1994 (integer lag)",
         }
     if hac_bandwidth is None:
+        if hac_lags is not None and kernel == "truncated":
+            # weight 1 on lags 1 .. L and 0 beyond: k(j / L) with k(x) = 1
+            # for |x| <= 1 (Hansen and Hodrick; Hayashi, section 6.6)
+            if int(hac_lags) < 1:
+                raise MethodIncompatibility(
+                    "regress: hac_kernel='truncated' needs hac_lags >= 1 "
+                    f"(got {hac_lags!r}); with 0 lags it is robust='hc0'.",
+                    recovery_hint="Pass the number of autocovariances, "
+                    "e.g. hac_lags=4.",
+                )
+            return {
+                "kernel": kernel,
+                "bandwidth": float(int(hac_lags)),
+                "integer_lag": False,
+                "prewhite": prewhite,
+                "rule": "fixed",
+            }
         if hac_lags is not None:
             if kernel != "bartlett":
                 raise MethodIncompatibility(
@@ -218,6 +238,19 @@ def kernel_hac_meat(
         bw_weights=cast(Any, weights) if isinstance(bandwidth, str) else None,
     )
     meat = np.atleast_2d(np.asarray(fit.lrvar, dtype=float)) * n
+    if kernel == "truncated":
+        # The truncated kernel's spectral window takes negative values, so
+        # the estimate need not be positive semi-definite.
+        eig = np.linalg.eigvalsh((meat + meat.T) / 2.0)
+        if eig.min() < -1e-12 * max(abs(eig.max()), 1e-300):
+            warnings.warn(
+                "regress: the truncated-kernel (Hansen-Hodrick) long-run "
+                "variance is not positive semi-definite here (smallest "
+                f"eigenvalue {eig.min():.3g}); some variances or linear "
+                "combinations can come out negative.",
+                StatsPAIWarning,
+                stacklevel=4,
+            )
     return meat, float(fit.bandwidth)
 
 

@@ -35,6 +35,16 @@ set to zero, with a warning, as ``plm`` does.
 Every formula above is checked number for number against ``plm`` 2.6.7
 (``plm(..., model = "random", random.method =, effect =)``) in
 ``tests/test_book_dec05r2_panel.py``.
+
+``sa`` is Stata's ``xtreg, re sa`` (one-way only): ``s2_e`` as in ``swar``;
+the between regression on the unit means is *unweighted* OLS, but its
+residuals are summed with weights ``T_i``, and
+``s2_u = (sum_i T_i e_b,i^2 - (N - k_b) s2_e) / (n - tr[(X'PX)^-1 X'ZZ'X])``.
+On a balanced panel this is ``swar``; on an unbalanced one it differs from
+plm's quadratic unbiased ``swar``, which weights the between regression
+itself by ``T_i`` (Harrison-Rubinfeld hedonic data: ``sigma_u`` 0.12974
+against 0.11505). Checked against Stata 18 in
+``tests/test_book_dec08_frontier_panel.py``.
 """
 
 from __future__ import annotations
@@ -49,7 +59,7 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["RANDOM_METHODS", "RE_EFFECTS", "re_components"]
 
-RANDOM_METHODS = ("swar", "amemiya", "walhus", "nerlove")
+RANDOM_METHODS = ("swar", "amemiya", "walhus", "nerlove", "sa")
 RE_EFFECTS = ("individual", "twoways")
 
 
@@ -79,7 +89,7 @@ def _clip(name: str, value: float, random_method: str) -> float:
         warnings.warn(
             f"sp.panel(method='re', random_method={random_method!r}): the "
             f"estimated {name} variance is negative ({value:.6g}) and is set "
-            "to zero, as plm does.",
+            "to zero, as plm and Stata do.",
             UserWarning,
             stacklevel=6,
         )
@@ -137,6 +147,29 @@ def _oneway(parts: Dict[str, Any], random_method: str) -> Tuple[float, float]:
         a_bar = float(Ti @ alpha) / n
         s2u = float(Ti @ (alpha - a_bar) ** 2) / n * N / (N - 1)
         return ssr_w / n, s2u
+
+    if random_method == "sa":
+        # Stata xtreg, re sa: unweighted between regression, residuals
+        # weighted by T_i in the sum of squares, Baltagi-Chang trace term
+        s2e = ssr_w / (n - N - k)
+        Xb = _group_mean(Xc, unit, N)
+        yb = _group_mean(y, unit, N)
+        _, eb = _ols_resid(Xb, yb)
+        k_b = _rank(Xb, Xc)
+        if N - k_b <= 0:
+            raise DataInsufficient(
+                "sp.panel(method='re', random_method='sa'): the between "
+                f"regression has no residual degrees of freedom ({N} units, "
+                f"{k_b} coefficients).",
+                recovery_hint="Use random_method='walhus', 'amemiya' or "
+                "'nerlove', which do not need the between regression.",
+                diagnostics={"N": N, "k_between": k_b},
+            )
+        A_p = np.linalg.pinv(Xc.T @ (Xb[unit]))  # (X'PX)^-1
+        xsum = Xb * Ti[:, None]
+        tr_zz = float(np.trace(A_p @ (xsum.T @ xsum)))
+        s2u = (float(Ti @ eb**2) - (N - k_b) * s2e) / (n - tr_zz)
+        return s2e, s2u
 
     if random_method == "swar":
         # between regression on the unit means, weighted by T_i (the
@@ -322,6 +355,14 @@ def re_components(
             recovery_hint="Pass balance=True, or use the one-way model "
             "(effect='individual') or method='twoway' (two-way fixed effects).",
             diagnostics={"n": len(dep), "N": N, "T": T},
+        )
+    if random_method == "sa":
+        raise MethodIncompatibility(
+            "sp.panel(method='re', random_method='sa') is Stata's one-way "
+            "xtreg, re sa; it has no two-way form.",
+            recovery_hint="Use effect='individual', or random_method='swar' "
+            "for plm's two-way Swamy-Arora.",
+            diagnostics={"random_method": random_method, "effect": effect},
         )
     s2e, s2u, s2l = _twoway(parts, random_method)
     s2u = _clip("unit-effect", s2u, random_method)

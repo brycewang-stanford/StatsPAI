@@ -36,6 +36,49 @@ class _BootModel:
         return eta
 
 
+def _external_weights(weight_draws: Any, draws: int) -> np.ndarray:
+    """Validate a user matrix of weight draws and normalise its rows."""
+    w = np.asarray(weight_draws, dtype=float)
+    if w.ndim != 2:
+        raise MethodIncompatibility(
+            "weight_draws must be a 2-D array: one row per draw, one column "
+            f"per observation; got {w.ndim} dimension(s)."
+        )
+    if draws != 2000 and draws != w.shape[0]:
+        raise MethodIncompatibility(
+            f"draws={draws} but weight_draws has {w.shape[0]} rows; leave "
+            "draws at its default when passing weight_draws."
+        )
+    if not np.isfinite(w).all() or (w < 0).any():
+        raise MethodIncompatibility("weight_draws must be finite and non-negative.")
+    sums = w.sum(axis=1)
+    if (sums <= 0).any():
+        raise MethodIncompatibility(
+            f"{int((sums <= 0).sum())} row(s) of weight_draws sum to zero."
+        )
+    out: np.ndarray = w / sums[:, None]
+    return out
+
+
+def _weights(
+    rng: np.random.Generator,
+    n: int,
+    concentration: float,
+    draws: int,
+    external: Optional[np.ndarray],
+) -> np.ndarray:
+    """Flat-Dirichlet weight draws, or the user's after a shape check."""
+    if external is None:
+        return rng.dirichlet(np.full(n, concentration), size=draws)
+    if external.shape[1] != n:
+        raise MethodIncompatibility(
+            f"weight_draws has {external.shape[1]} columns but the fit uses "
+            f"{n} rows (after dropping rows with missing values); pass one "
+            "column per row used."
+        )
+    return external
+
+
 REFUSED = (
     "the Bayesian bootstrap draws independent weight vectors, so there is "
     "no chain to start, continue or burn in."
@@ -55,6 +98,7 @@ def bayes_bootstrap(
     continue_from: Any = None,
     verbose: bool = False,
     keep_burnin: bool = False,
+    weight_draws: Optional[Any] = None,
 ) -> BayesRegressResult:
     """Bayesian bootstrap of a regression or of any weighted statistic.
 
@@ -96,6 +140,14 @@ def bayes_bootstrap(
     verbose : bool, default False
         Print a line to standard output when the weight draws start and
         end. Warnings are not affected.
+    weight_draws : array-like of shape (draws, n), optional
+        Weight vectors drawn elsewhere (another program, or a draw shared
+        between two analyses), one row per posterior draw and one column
+        per row used in the fit (after listwise deletion with a formula).
+        Each row is divided by its sum, which leaves weighted least
+        squares unchanged. ``seed`` and ``concentration`` are then not
+        used, and ``draws`` must be left at its default or equal the
+        number of rows.
 
     Returns
     -------
@@ -118,10 +170,22 @@ def bayes_bootstrap(
     ...     data=df, statistic=lambda d, w: np.average(d["y"], weights=w),
     ...     draws=500, seed=1)
 
+    Weights drawn elsewhere (here 300 flat-Dirichlet rows) are used as
+    given, so two programs can share one set of draws:
+
+    >>> W = np.random.default_rng(2).dirichlet(np.ones(200), size=300)
+    >>> shared = sp.bayes_bootstrap("y ~ x", df, weight_draws=W)
+    >>> shared.n_draws
+    300
+
     References
     ----------
     rubin1981bayesian
     """
+    external = None
+    if weight_draws is not None:
+        external = _external_weights(weight_draws, draws)
+        draws = external.shape[0]
     check_mcmc_args(draws, 0, 1)
     ctl = ChainRun(
         "bayes_bootstrap",
@@ -165,7 +229,7 @@ def bayes_bootstrap(
             raise MethodIncompatibility(
                 "sp.bayes_bootstrap: The regressors are collinear."
             )
-        w = rng.dirichlet(np.full(n, concentration), size=draws)
+        w = _weights(rng, n, concentration, draws, external)
         out = np.empty((draws, k))
         for s in range(draws):
             Xw = X * w[s][:, None]
@@ -175,7 +239,7 @@ def bayes_bootstrap(
         n = data.shape[0]
         if n < 2:
             raise DataInsufficient("The Bayesian bootstrap needs at least two rows.")
-        w = rng.dirichlet(np.full(n, concentration), size=draws)
+        w = _weights(rng, n, concentration, draws, external)
         first = statistic(data, w[0])  # type: ignore[misc]
         if isinstance(first, (dict, pd.Series)):
             names = [str(key) for key in dict(first).keys()]
@@ -224,6 +288,11 @@ def bayes_bootstrap(
         }
     )
     info: Dict[str, Any] = {"concentration": float(concentration)}
+    prior_text = f"Dirichlet({concentration:g}, ..., {concentration:g})"
+    if external is not None:
+        info["concentration"] = None
+        info["weight_draws"] = "user-supplied"
+        prior_text = "user-supplied weight draws (rows normalised to sum to one)"
     ctl.progress.say(f"{draws} draws done; the draws are independent")
     return BayesRegressResult(
         model="bayes_bootstrap",
@@ -240,7 +309,7 @@ def bayes_bootstrap(
         chains=1,
         sampler=_BootModel.sampler,
         acceptance_rate=None,
-        prior={"weights": f"Dirichlet({concentration:g}, ..., {concentration:g})"},
+        prior={"weights": prior_text},
         level=level,
         model_info=info,
         diagnostics_info={"warnings": []},

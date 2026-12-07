@@ -1049,12 +1049,12 @@
     "name": "anova"
   },
   {
-    "description": "Yule-Walker AR fit with the order chosen by AIC, forecasts and the asymptotic coefficient variance (R ar.yw). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Stationary series; Mean removed (demean=True). Failure modes: sp.ar_yw: <n> observation(s); an autoregression needs at least 3 -> Use a longer series; sp.ar_yw: order_max=<top> needs more than <top + 1> observations; the series has <n> -> Lower order_max or use a longer series; sp.ar_yw: the series has no variation -> Check the series. Alternatives: sp.arima.",
+    "description": "Yule-Walker AR fit with the order chosen by AIC, forecasts and the asymptotic coefficient variance (R ar.yw). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Stationary series; Mean removed (demean=True). Failure modes: sp.ar_yw: ic=<ic> is not 'aic' or 'bic' -> Use ic='aic' (R ar) or ic='bic' (astsa spec.ic BIC); sp.ar_yw: <n> observation(s); an autoregression needs at least 3 -> Use a longer series; sp.ar_yw: order_max=<top> needs more than <top + 1> observations; the series has <n> -> Lower order_max or use a longer series. Alternatives: sp.arima.",
     "input_schema": {
       "properties": {
         "aic": {
           "default": true,
-          "description": "Choose the order by AIC; ``False`` fits ``order_max``.",
+          "description": "Choose the order by the information criterion ``ic``; ``False`` fits ``order_max``.",
           "type": "boolean",
           "x-statspai-source": "signature"
         },
@@ -1062,6 +1062,16 @@
           "default": true,
           "description": "Remove the sample mean first.",
           "type": "boolean",
+          "x-statspai-source": "signature"
+        },
+        "ic": {
+          "default": "aic",
+          "description": "Criterion that chooses the order when ``aic=True``: ``n log(v_k) + 2 k`` (R ``ar``) or ``n log(v_k) + k log(n)`` (astsa ``spec.ic(x, BIC=TRUE)``). Both tables are returned.",
+          "enum": [
+            "aic",
+            "bic"
+          ],
+          "type": "string",
           "x-statspai-source": "signature"
         },
         "order_max": {
@@ -1236,7 +1246,7 @@
       "properties": {
         "auto": {
           "default": false,
-          "description": "If True, select the model and ignore ``order``, by the algorithm of Hyndman and Khandakar (2008): 1. With ``period=``, the number of seasonal differences ``D`` (at most ``max_D``) is one when the strength of seasonality of an STL decomposition exceeds 0.64 (:func:`statspai.nsdiffs`). 2. ``d`` is the number of differences after which a KPSS test no longer rejects level stationarity at 5%, at most ``max_d`` (:func:`statspai.ndiffs`), applied to the seasonally differenced series. 3. ``(p, q)``, with ``period=`` also ``(P, Q)``, and whether to include a constant (a mean when ``d + D = 0``, a drift when ``d + D = 1``) minimise AICc. With regressors, the differencing rules are applied to the residuals of the regression of ``y`` on them.",
+          "description": "If True, select the model and ignore ``order``, by the algorithm of Hyndman and Khandakar (2008): 1. With ``period=``, the number of seasonal differences ``D`` (at most ``max_D``) is one when the strength of seasonality of an STL decomposition exceeds 0.64 (:func:`statspai.nsdiffs`). 2. ``d`` is the number of differences after which a KPSS test no longer rejects level stationarity at 5%, at most ``max_d`` (:func:`statspai.ndiffs`), applied to the seasonally differenced series. 3. ``(p, q)``, with ``period=`` also ``(P, Q)``, and whether to include a constant (a mean when ``d + D = 0``, a drift when ``d + D = 1``) minimise the information criterion ``ic`` (AICc by default). With regressors, the differencing rules are applied to the residuals of the regression of ``y`` on them.",
           "type": "boolean"
         },
         "biasadj": {
@@ -1250,6 +1260,16 @@
         },
         "exog": {
           "description": "exog parameter (Optional[Any]).",
+          "type": "string"
+        },
+        "ic": {
+          "default": "aicc",
+          "description": "Information criterion that ``auto=True`` minimises, as the ``ic`` argument of R's ``forecast::auto.arima``: the stepwise moves, the refit of the leading candidates and the ``candidates`` table (a column named after it) all use it. Only meaningful with ``auto=True``; another value with a fixed order is refused.",
+          "enum": [
+            "aicc",
+            "aic",
+            "bic"
+          ],
           "type": "string"
         },
         "max_D": {
@@ -1411,6 +1431,59 @@
       "type": "object"
     },
     "name": "arma_roots"
+  },
+  {
+    "description": "Theoretical spectral density of an ARMA (or seasonal ARMA) model from its coefficients or a fitted sp.arima (astsa arma.spec, TSA ARMAspec). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Stationary AR part (roots outside the unit circle); Positive innovation variance. Failure modes: arma_spectrum: sigma2=<sigma2> is not a positive number -> The innovation variance, e.g. sigma2=1; arma_spectrum: n_freq=<n_freq> is not an integer of at least 2 -> Use the default of 500; arma_spectrum: frequency=<frequency> is not a positive number -> Observations per unit of time; 1 keeps everything per observation. Alternatives: sp.periodogram, sp.arma_acf.",
+    "input_schema": {
+      "properties": {
+        "ar": {
+          "description": "Autoregressive coefficients, lag 1 first; or a fitted :func:`statspai.arima` model, whose (seasonal) polynomials are multiplied out.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-source": "signature"
+        },
+        "frequency": {
+          "default": 1.0,
+          "description": "Observations per unit of time, as in :func:`statspai.periodogram`: frequencies are multiplied by it and the density divided by it, so the density still integrates to the variance and overlays a periodogram computed with the same ``frequency``.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "ma": {
+          "description": "Moving-average coefficients, lag 1 first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-source": "signature"
+        },
+        "n_freq": {
+          "default": 500,
+          "description": "Number of frequencies, the end points 0 and 1/2 included (astsa's ``n.freq``; ``n_freq=501`` gives TSA's grid ``seq(0, 0.5, 0.001)``).",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "scale": {
+          "default": "cycles",
+          "description": "``'cycles'``: density per cycle per observation, integrating to the variance over ``(-1/2, 1/2]`` (astsa, TSA, R ``spec.ar``). ``'radians'``: density per radian, the former divided by ``2 pi`` (Hamilton, Brockwell and Davis).",
+          "enum": [
+            "cycles",
+            "radians"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "sigma2": {
+          "description": "Innovation variance. Default 1, or the estimated innovation variance of a fitted model passed as ``ar``.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "arma_spectrum"
   },
   {
     "description": "pi weights of the AR(infinity) representation of an invertible ARMA model. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Coefficients follow the sign convention x_t = phi_1 x_(t-1) + ... + e_t + theta_1 e_(t-1) + . Alternatives: sp.arima.",
@@ -4463,6 +4536,11 @@
           "description": "With cluster=, name of a new column giving every resampled cluster its own id (Stata idcluster()), so a cluster drawn twice is two groups for fixed effects",
           "type": "string"
         },
+        "indices": {
+          "description": "The resamples to use instead of drawing them: row ``b`` lists the 0-based row positions of ``data`` that make up replicate ``b`` (R ``boot.array(..., indices = TRUE) - 1``; Stata ``bsample`` with saved draws). ``B`` replaces ``n_boot`` and ``seed`` is not used for the draws. Row resampling only (not with ``cluster=`` or ``block=``).",
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
         "n_boot": {
           "default": 1000,
           "description": "Number of bootstrap replications.",
@@ -4472,6 +4550,12 @@
           "default": 0.0,
           "description": "Value under H0 for p-value computation.",
           "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "return_indices": {
+          "default": false,
+          "description": "Keep the row positions of every replicate: ``result.indices`` (a scalar statistic) or ``model_info['indices']`` (a vector one), one row per replicate in ``boot_distribution``, failed replicates excluded. Row resampling only.",
+          "type": "boolean",
           "x-statspai-source": "signature"
         },
         "seed": {
@@ -4584,6 +4668,51 @@
       "type": "object"
     },
     "name": "boxcox"
+  },
+  {
+    "description": "Profile log-likelihood of the Box-Cox lambda under an AR model with confidence interval (TSA BoxCox.ar), by exact Gaussian likelihood or Yule-Walker. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: A strictly positive series; The transformed series is a stationary Gaussian AR. Failure modes: sp.boxcox_ar: method=<method> is not 'mle' or 'yule-walker' -> 'mle' is TSA's default; 'yule-walker' is faster; sp.boxcox_ar: level=<level> is not between 0 and 1 -> e.g. level=0.95; sp.boxcox_ar: the Box-Cox transformation needs a positive series; <int(np.sum(x <= 0.0))> values are zero or negative -> Add a constant to make the series positive, or analyse it untransformed. Alternatives: sp.boxcox, sp.ar_yw.",
+    "input_schema": {
+      "properties": {
+        "lambdas": {
+          "description": "Grid of ``lambda``. Default ``-2, -1.9, ..., 2`` (TSA's grid when ``lambda`` is not given).",
+          "items": {
+            "type": "number"
+          },
+          "type": "array",
+          "x-statspai-source": "signature"
+        },
+        "level": {
+          "default": 0.95,
+          "description": "Confidence level of the likelihood-ratio interval.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "method": {
+          "default": "mle",
+          "description": "How each autoregression is fitted: exact Gaussian maximum likelihood with a mean (R ``ar.mle``) or Yule-Walker (R ``ar.yw``). ``'yw'`` is accepted for ``'yule-walker'``.",
+          "enum": [
+            "mle",
+            "yule-walker"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "order_max": {
+          "description": "Highest AR order at every ``lambda``. Default, as TSA: the order that ``ar.mle`` chooses for the log of the series (itself at most ``min(n - 1, 12, floor(10 log10 n))``).",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "y": {
+          "description": "Column of ``data`` when it is a DataFrame.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "boxcox_ar"
   },
   {
     "description": "Box-Cox parameter that stabilises the variance of a series across its level, by Guerrero's method (minimum coefficient of variation of sd / mean^(1 - lambda) across cycles). lambda = 0 is the logarithm. R forecast::BoxCox.lambda, fabletools guerrero, coreforecast boxcox_lambda. For the Box-Cox transform of a regression outcome see sp.boxcox. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: boxcox_lambda: Guerrero's method needs a strictly positive series -> Shift the series or model it untransformed; boxcox_lambda: <n> observations give fewer than two cycles of length <m> -> Provide a longer series; boxcox_lambda: lower=<lower> and upper=<upper> do not bracket an interval to search -> Use lower < upper, e.g. lower=-1, upper=2. Alternatives: sp.boxcox.",
@@ -4885,9 +5014,23 @@
     "name": "bunching"
   },
   {
-    "description": "Bayesian VAR with the original Minnesota (Litterman) prior. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the question is a treatment effect with a control series available -- sp.causal_impact / sp.synth use the control to absorb common shocks that a single-series ITS attributes to the intervention. Assumptions: Stationarity after the chosen differencing (ARIMA, VAR, Granger); unit-root series need cointegration analysis (Engle-Granger, Johansen), not levels regressions; Impulse responses depend on the identification scheme (Cholesky ordering, sign restrictions); interrupted time series assumes no concurrent shock at the intervention date. Pre-conditions: A regularly spaced time index without gaps; enough observations per parameter (rule of thumb: >= 50 for ARIMA, more for VAR / GARCH). Failure modes: Unit root detected in a series used in levels -> Difference the series or test for cointegration (sp.engle_granger / sp.johansen) before modelling. Alternatives: sp.sp.arima, sp.sp.its, sp.sp.causal_impact.",
+    "description": "Bayesian VAR with the original Minnesota (Litterman) prior, or a Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the question is a treatment effect with a control series available -- sp.causal_impact / sp.synth use the control to absorb common shocks that a single-series ITS attributes to the intervention. Assumptions: Stationarity after the chosen differencing (ARIMA, VAR, Granger); unit-root series need cointegration analysis (Engle-Granger, Johansen), not levels regressions; Impulse responses depend on the identification scheme (Cholesky ordering, sign restrictions); interrupted time series assumes no concurrent shock at the intervention date. Pre-conditions: A regularly spaced time index without gaps; enough observations per parameter (rule of thumb: >= 50 for ARIMA, more for VAR / GARCH). Failure modes: Unit root detected in a series used in levels -> Difference the series or test for cointegration (sp.engle_granger / sp.johansen) before modelling. Alternatives: sp.sp.arima, sp.sp.its, sp.sp.causal_impact.",
     "input_schema": {
       "properties": {
+        "burnin": {
+          "default": 1000,
+          "description": "Gibbs settings for ``prior='normal-wishart'``.",
+          "type": "integer"
+        },
+        "coef_prior_var": {
+          "description": "Prior variance of the coefficients under the two normal-Wishart priors, default 100. A scalar, or one value per row of ``coef`` (the lags of each variable, then the constant); with ``'normal-wishart'`` also an array shaped like ``coef``. Under ``'conjugate'`` it is the row covariance ``V0`` (the variance of a coefficient of equation ``i`` is ``Sigma_ii`` times it). Must be left out with ``'minnesota'``.",
+          "type": "string"
+        },
+        "draws": {
+          "default": 5000,
+          "description": "Gibbs settings for ``prior='normal-wishart'``.",
+          "type": "integer"
+        },
         "lags": {
           "default": 4,
           "description": "lags parameter (int).",
@@ -4913,6 +5056,31 @@
           "description": "Tightness of the constant (exogenous) terms.",
           "type": "number"
         },
+        "prior": {
+          "default": "minnesota",
+          "description": "``'minnesota'``: the prior above with ``Sigma`` fixed at ``Sigma0``. ``'conjugate'``: ``B | Sigma ~ MN(B0, V0, Sigma)`` and ``Sigma ~ IW(sigma_df, sigma_scale)``, posterior in closed form (exact matrix-t intervals and the marginal likelihood). ``'normal-wishart'``: the independent normal-Wishart prior ``vec(B) ~ N(vec(B0), diag(coef_prior_var))`` independently of ``Sigma ~ IW(sigma_df, sigma_scale)``, sampled by Gibbs (R ``bvartools`` with ``coef = list(v_i = 1 / coef_prior_var)`` and ``sigma = list(df = sigma_df, scale = sigma_scale)``). For both, ``B0`` is 0 except the own first lags (``prior_mean``), and ``lambda1`` to ``lambda4`` are not used.",
+          "enum": [
+            "minnesota",
+            "conjugate",
+            "normal-wishart"
+          ],
+          "type": "string"
+        },
+        "prior_mean": {
+          "default": 1.0,
+          "description": "Prior mean ``m_i`` of each variable's own first lag; every other coefficient has prior mean 0. A scalar applies to every variable (0 for stationary series, as in Koop and Korobilis' code; 1, the random walk, is Litterman's), a sequence gives one value per column of ``data``, a dict maps column names to values (missing names keep 1). Stata's ``minnfixedcovprior(mean(m_1, ..., m_K))``. It applies to every ``prior``.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "number"
+          ]
+        },
+        "seed": {
+          "description": "Gibbs settings for ``prior='normal-wishart'``.",
+          "type": "integer"
+        },
         "sigma": {
           "default": "ar",
           "description": "``Sigma0``: diagonal of the univariate AR(lags) residual variances (Litterman's original; Stata ``arcov``), or the diagonal of the OLS VAR residual variances ``diag(U'U) / n`` (Stata ``varcov``). The prior-variance scales ``s_i^2`` follow the same choice.",
@@ -4920,6 +5088,14 @@
             "ar",
             "var"
           ],
+          "type": "string"
+        },
+        "sigma_df": {
+          "description": "Inverse-Wishart prior of ``Sigma`` for the two normal-Wishart",
+          "type": "number"
+        },
+        "sigma_scale": {
+          "description": "Inverse-Wishart prior of ``Sigma`` for the two normal-Wishart",
           "type": "string"
         }
       },
@@ -6667,6 +6843,29 @@
       "type": "object"
     },
     "name": "check_identification"
+  },
+  {
+    "description": "Compare the observed number of zeros with the sum of fitted P(y = 0) after a Poisson GLM or negative binomial (NB2 / NB1) fit (R performance::check_zeroinflation). A ratio with a tolerance, not a formal test. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: A count fit that keeps the outcome and fitted means; The outcome has at least one zero. Failure modes: check_zeroinflation: the fit used weights; the zero counts are defined for unweighted observations -> Refit without weights=; check_zeroinflation: the fit does not store its outcome (data_info['y']) -> Fit the model with sp.poisson, sp.nbreg or sp.glm. Alternatives: sp.zip_model, sp.zinb, sp.hurdle.",
+    "input_schema": {
+      "properties": {
+        "result": {
+          "description": "A fit from :func:`statspai.poisson`, :func:`statspai.nbreg` or :func:`statspai.glm` with ``family='poisson'``, without weights.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "tolerance": {
+          "default": 0.05,
+          "description": "Half-width of the band around a ratio of one inside which the zeros are taken as fitted (R ``performance``'s default for Poisson).",
+          "type": "number",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object"
+    },
+    "name": "check_zeroinflation"
   },
   {
     "description": "Chilean-style household income with urban/rural gap.",
@@ -8620,6 +8819,12 @@
             "yw"
           ],
           "type": "string"
+        },
+        "se": {
+          "default": false,
+          "description": "Add the standard errors ``se_AC`` and ``se_PAC``. ``se_AC`` at lag ``k`` is Bartlett's ``sqrt((1 + 2 * sum_{j<k} AC[j]**2) / n)``, the standard error under the hypothesis that the series is a moving average of order ``k - 1`` (the bands of Stata's ``ac`` graph and of R ``plot(acf(x), ci.type = \"ma\")``); ``se_PAC`` is ``1 / sqrt(n)``, the standard error under an autoregression of order ``k - 1`` (Stata's ``pac`` bands, R's ``pacf`` bands).",
+          "type": "boolean",
+          "x-statspai-source": "signature"
         },
         "y": {
           "description": "Column, when data is a DataFrame",
@@ -12756,6 +12961,41 @@
     "name": "direct_method"
   },
   {
+    "description": "Maximum likelihood of a Dirichlet distribution for compositional data (Minka fixed point), optionally weighted, with standard errors. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Every row strictly positive and summing to one; Independent rows. Alternatives: sp.dirichlet_multinomial.",
+    "input_schema": {
+      "properties": {
+        "maxiter": {
+          "default": 1000,
+          "description": "maxiter parameter (int).",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "names": {
+          "description": "Component labels; default the columns of ``data`` or ``a1``...",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-source": "signature"
+        },
+        "tol": {
+          "default": 1e-12,
+          "description": "Stop when the largest relative change of ``alpha`` is below this.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "weights": {
+          "description": "Non-negative case weights (R ``sirt::dirichlet.mle(weights=)``).",
+          "type": "string",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "dirichlet_mle"
+  },
+  {
     "description": "Distributional Synthetic Controls (Gunsilius 2023). Validation: certified parity evidence. Assumptions: A convex (or regularized) combination of donor units reproduces the treated unit's pre-treatment outcome path; No interference: the treatment does not affect the donor units (SUTVA); No anticipation before the treatment date. Pre-conditions: Panel of one or more treated units plus an untreated donor pool, observed over time; Pre-treatment window long enough to fit donor weights (rule of thumb: more pre-periods than donors used); Outcome observed for every unit in every period. Failure modes: Large pre-treatment RMSPE -- the synthetic unit fails to track the treated unit before treatment -> Add donors / predictors, lengthen the pre-period, or use a bias-corrected estimator (sdid, augsynth); Placebo / permutation inference shows the estimate is not extreme relative to donors -> Report the placebo distribution honestly; the effect may not be distinguishable from noise. Alternatives: sp.sdid, sp.augsynth, sp.gsynth, sp.callaway_santanna. Typical minimum N: 15.",
     "input_schema": {
       "properties": {
@@ -14530,6 +14770,34 @@
     "name": "dynamic_dml"
   },
   {
+    "description": "Tsay-Tiao extended sample autocorrelation table with x/o symbols for ARMA order identification (TSA eacf). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: A gap-free, approximately stationary ARMA series; The 2/sqrt(n-p-q-1) band is a rough two-standard-error rule. Failure modes: sp.eacf: ar_max must be at least 1 -> Row 0 alone is the sample ACF: use sp.corrgram; sp.eacf: <n> observations for ar_max=<nar>, ma_max=<nma - 1> -> Lower ar_max / ma_max or use a longer series; sp.eacf: the series is constant -> Autocorrelations need variation. Alternatives: sp.arima, sp.corrgram.",
+    "input_schema": {
+      "properties": {
+        "ar_max": {
+          "default": 7,
+          "description": "Highest AR order (last row).",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "ma_max": {
+          "default": 13,
+          "description": "Highest MA order (last column).",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "y": {
+          "description": "Column of ``data`` when it is a DataFrame.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "eacf"
+  },
+  {
     "description": "Hainmueller (2012) entropy balancing. Targets the ATT by exactly balancing covariate means across treatment groups. No propensity-score model specification needed. Validation: certified parity evidence.",
     "input_schema": {
       "properties": {
@@ -14907,7 +15175,7 @@
     "name": "ess"
   },
   {
-    "description": "Unified post-estimation diagnostics dispatcher. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Unified post-estimation diagnostics dispatcher. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: sp.estat <test>: rhs=True is not an option of this test -> rhs= applies to 'reset' (ovtest) and 'hettest'; leave it out for this test; sp.estat hettest: rhs=True and variables= both choose what the error variance may depend on -> Pass one of them: rhs=True is variables='rhs'.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -14944,7 +15212,7 @@
         },
         "rhs": {
           "default": false,
-          "description": "``'reset'`` only: add powers of the regressors instead of powers of the fitted values (Stata's ``estat ovtest, rhs``).",
+          "description": "``'reset'``: add powers of the regressors instead of powers of the fitted values (Stata's ``estat ovtest, rhs``). ``'hettest'``: the same as ``variables='rhs'`` (Stata's ``estat hettest, rhs``), which is already the default here; it cannot be combined with another ``variables``. Other tests refuse ``rhs=True``.",
           "type": "boolean"
         },
         "test": {
@@ -16201,8 +16469,20 @@
         },
         "ci_test": {
           "default": "fisherz",
-          "description": "Only Fisher-Z partial-correlation test is supported; extensions (kernel / chi-square) can be added later.",
+          "description": "Conditional independence test, the same ones as :func:`sp.pc_algorithm`. ``'fisherz'`` is the partial-correlation test for numeric columns; ``'chi-square'`` / ``'g-test'`` cross-tabulate categorical columns (at most 20 levels each), summing Pearson's statistic or the likelihood ratio over the strata of the conditioning set with degrees of freedom counted from the levels present in each stratum (``bnlearn``'s ``\"x2-adf\"`` / ``\"mi-adf\"``). Aliases: ``'chi2'`` / ``'chisq'`` and ``'g2'`` / ``'gsq'``. The kernel test (KCI) is not implemented.",
+          "enum": [
+            "fisherz",
+            "chi-square",
+            "g-test"
+          ],
           "type": "string"
+        },
+        "forbidden": {
+          "description": "Background knowledge, as in :func:`sp.pc_algorithm`: pairs that must not be adjacent (either order). They are absent from the start, are never tested, and have no separating set, so they orient no collider. ``pcalg::fci(fixedGaps = )``.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "max_cond_size": {
           "description": "Max size of conditioning set.",
@@ -16213,8 +16493,15 @@
           "description": "Run the Possible-D-SEP pass, which FCI needs to be correct when there are latent common causes: without it an edge can survive that no subset of either node's neighbours separates but a larger set does. ``False`` keeps the PC skeleton, which is faster on wide data and is what this function returned before 1.39.",
           "type": "boolean"
         },
+        "required": {
+          "description": "Background knowledge: ``(a, b)`` means ``a -> b``, i.e. ``a`` is an ancestor of ``b`` and ``b`` is not an ancestor of ``a``. The edge is never removed (``pcalg::fci(fixedEdges = )``), and its tail at ``a`` and arrowhead at ``b`` are written after the colliders and before Zhang's rules, which then propagate them. A pair in both lists counts as required. A collider that put an arrowhead at ``a`` is overruled and listed in ``orientation_conflicts``.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "variables": {
-          "description": "Columns to use; defaults to all numeric columns.",
+          "description": "Columns to use. Defaults to all numeric columns under ``ci_test='fisherz'`` and to all columns under the categorical tests.",
           "items": {
             "type": "string"
           },
@@ -16612,7 +16899,7 @@
       "properties": {
         "backend": {
           "default": "auto",
-          "description": "``'auto'`` fits on StatsPAI's own PPML-HDFE engine (``sp.fast.fepois``, on the Rust kernels when ``statspai-hdfe`` is installed) whenever the call is ``y ~ x1 + ... | fe1 + ...`` with numeric regressors, ``vcov`` in ``iid`` / ``hetero`` / ``{'CRV1': 'a'}`` / ``{'CRV1': 'a + b'}`` and no ``ssc=`` or extra pyfixest keyword, and through pyfixest otherwise. Both follow",
+          "description": "``'auto'`` fits on StatsPAI's own PPML-HDFE engine (``sp.fast.fepois``, on the Rust kernels when ``statspai-hdfe`` is installed) whenever the call is ``y ~ x1 + ... | fe1 + ...`` with numeric regressors, ``vcov`` in ``iid`` / ``hetero`` / ``{'CRV1': 'a'}`` / ``{'CRV1': 'a + b'}``, an optional dict ``ssc=`` and no extra pyfixest keyword, and through pyfixest otherwise. Both follow",
           "enum": [
             "auto",
             "pyfixest",
@@ -16705,7 +16992,7 @@
           "type": "integer"
         },
         "ssc": {
-          "description": "Small-sample correction of the variance. A dict with any of pyfixest's four switches (or ``sp.ssc(preset)``, which builds one by Stata command); the call then runs through pyfixest. Left at ``None`` the fit uses fixest's default, ``{'k_adj': True, 'k_fixef': 'nonnested', 'G_adj': True, 'G_df': 'min'}``: - ``k_adj`` (bool): multiply the variance by ``(n - 1) / (n - K)``. - ``k_fixef`` (``'nonnested'`` / ``'full'`` / ``'none'``): which absorbed fixed-effect levels count in ``K``; ``'nonnested'`` leaves out levels nested in the cluster variable, ``'full'`` counts them all, ``'none'`` none. - ``G_adj`` (bool): multiply a clustered variance by ``G / (G - 1)``. - ``G_df`` (``'min'`` / ``'conventional'``): with two cluster variables, one ``min(G) / (min(G) - 1)`` for every term, or each term's own ``G / (G - 1)``. Stata equivalents: ``vcov='iid', ssc={'k_adj': False}`` is the conditional-ML variance of ``xtpoisson ..., fe`` (fixest's default ``(n - 1) / (n - K)`` counts the absorbed levels in ``K``, so its iid SE is larger by ``sqrt((n - 1) / (n - K))``).",
+          "description": "Small-sample correction of the variance. A dict with any of pyfixest's four switches (or ``sp.ssc(preset)``, which builds one by Stata command); the native engine applies it (no pyfixest needed), pyfixest does when the call delegates. Left at ``None`` the fit uses fixest's default, ``{'k_adj': True, 'k_fixef': 'nonnested', 'G_adj': True, 'G_df': 'min'}``: - ``k_adj`` (bool): multiply the variance by ``(n - 1) / (n - K)``. - ``k_fixef`` (``'nonnested'`` / ``'full'`` / ``'none'``): which absorbed fixed-effect levels count in ``K``; ``'nonnested'`` leaves out levels nested in the cluster variable, ``'full'`` counts them all, ``'none'`` none. - ``G_adj`` (bool): multiply a clustered variance by ``G / (G - 1)``. - ``G_df`` (``'min'`` / ``'conventional'``): with two cluster variables, one ``min(G) / (min(G) - 1)`` for every term, or each term's own ``G / (G - 1)``. Stata equivalents: ``vcov='iid', ssc={'k_adj': False}`` is the conditional-ML variance of ``xtpoisson ..., fe``, and ``sp.ssc('xtpoisson')`` matches it after ``vce(robust)`` as well (fixest's default ``(n - 1) / (n - K)`` counts the absorbed levels in ``K``, so its iid SE is larger by ``sqrt((n - 1) / (n - K))``).",
           "type": "string"
         },
         "vcov": {
@@ -17901,7 +18188,7 @@
           "type": "string"
         },
         "covariates": {
-          "description": "Variables to match on, and the variables of the balance table.",
+          "description": "Variables to match on, and the variables of the balance table. Optional when ``distance`` is a matrix (then only the balance table uses them).",
           "items": {
             "type": "string"
           },
@@ -17910,7 +18197,7 @@
         },
         "distance": {
           "default": "propensity",
-          "description": "``'propensity'``: absolute difference of the fitted propensity score (``MatchIt``'s default, ``distance = \"glm\"``). ``'logit'``: difference on the linear-predictor scale. ``'mahalanobis'`` uses the pooled within-group covariance, as ``MatchIt`` does.",
+          "description": "``'propensity'``: absolute difference of the fitted propensity score (``MatchIt``'s default, ``distance = \"glm\"``). ``'logit'``: difference on the linear-predictor scale. ``'mahalanobis'`` uses the pooled within-group covariance, as ``MatchIt`` does. A treated-by-control matrix is matched on as given (``optmatch::fullmatch(d)``): a DataFrame labelled by the index of ``data`` (as :func:`statspai.match_distance` returns) or an array with the treated units in rows and the controls in columns, each in data order; ``inf`` forbids a pairing.",
           "enum": [
             "propensity",
             "logit",
@@ -17928,6 +18215,20 @@
             "ATE"
           ],
           "type": "string"
+        },
+        "max_controls": {
+          "default": Infinity,
+          "description": "Least and greatest number of controls per treated unit within a matched set, as in ``optmatch::fullmatch``: ``max_controls=4`` allows sets of one treated unit with up to four controls (and sets of several treated units with one control), ``min_controls=0.5`` allows at most two treated units per control and ``min_controls=2`` requires two controls per treated unit. A ``min_controls`` that is not a whole number or the reciprocal of one is rounded down to one, ``max_controls`` up.",
+          "type": "number"
+        },
+        "min_controls": {
+          "default": 0.0,
+          "description": "Least and greatest number of controls per treated unit within a matched set, as in ``optmatch::fullmatch``: ``max_controls=4`` allows sets of one treated unit with up to four controls (and sets of several treated units with one control), ``min_controls=0.5`` allows at most two treated units per control and ``min_controls=2`` requires two controls per treated unit. A ``min_controls`` that is not a whole number or the reciprocal of one is rounded down to one, ``max_controls`` up.",
+          "type": "number"
+        },
+        "omit_fraction": {
+          "description": "Fraction of the controls (positive) or of the treated units (negative) to leave unmatched, as ``optmatch``'s ``omit.fraction``. By default only units without a permitted partner are left out; when the limits cannot then be met (more than ``max_controls`` controls per treated unit), controls are left out the way ``optmatch`` recovers, with a warning.",
+          "type": "number"
         },
         "ps_model": {
           "default": "logit",
@@ -18621,6 +18922,15 @@
           "description": "Autoregressive terms of the mean equation, written as AR",
           "type": "integer"
         },
+        "constraints": {
+          "default": "stationary",
+          "description": "Restrictions on the variance equation. ``'stationary'``: omega > 0, the ARCH and GARCH coefficients >= 0 and their persistence below one (the restrictions listed under Notes). ``'positive_variance'``: none of these; only the conditional variances must be positive and finite at every date of the sample, as in Stata's ``arch``, which imposes nothing. Use it to reproduce Stata where its estimate has a negative ARCH coefficient or a persistence above one. The structural bounds of ``'aparch'`` / ``'tgarch'`` (``|gamma| < 1``, ``delta > 0``) and of the innovation distribution stay. A persistence of one or more warns (the long-run variance does not exist) but keeps the standard errors, and :meth:`GARCHResult.forecast` raises when a forecast variance is not positive. .. versionadded:: 1.48",
+          "enum": [
+            "stationary",
+            "positive_variance"
+          ],
+          "type": "string"
+        },
         "dist": {
           "default": "normal",
           "description": "Distribution of the standardised innovation ``z_t``. ``'t'`` is Student t scaled to unit variance, with the degrees of freedom ``nu > 2`` estimated (Stata ``distribution(t)``, ``rugarch`` ``'std'``). Stata reports ``ln(nu - 2)``; ``nu`` itself is the parameter here. ``'skewt'`` is the Fernandez-Steel skewed t rescaled to mean zero and unit variance, with ``nu`` and the skewness ``skew`` (``xi > 0``; 1 is symmetric, above 1 skews to the right) estimated: fGarch and rugarch ``'sstd'``. Stata has no skewed t.",
@@ -18629,6 +18939,10 @@
             "t",
             "skewt"
           ],
+          "type": "string"
+        },
+        "exog": {
+          "description": "Regressors of the mean: ``y_t = mu + x_t' b + u_t`` (Stata ``arch y x1 x2, ...``), with ``u_t`` the disturbance that ``ar=`` / ``ma=`` / ``in_mean=`` act on. A T x k array, Series or DataFrame (coefficients named after the columns, ``x1``, ``x2``, ... for a plain array), or with ``data=`` a column name or list of names; the rows missing at either end (the first row of a lag such as ``L.y``) are dropped from ``y`` and the regressors together, a gap inside the sample is an error. ``mean=False`` drops the constant (Stata ``noconstant``). Fitted on the extended path. :meth:`GARCHResult.forecast_mean` then needs the future regressors. .. versionadded:: 1.48",
           "type": "string"
         },
         "fixed": {
@@ -18977,6 +19291,12 @@
           "description": "True: N - p divisors (R gee, Stata nmp); False: N (Stata xtgee default)",
           "type": "boolean"
         },
+        "exposure": {
+          "description": "Column of positive exposures; ``log(exposure)`` enters the linear predictor with coefficient one (Stata ``xtgee, exposure()``, e.g. a rate model with the Poisson family and log link). Given with ``offset=`` the two add up.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
+        },
         "family": {
           "default": "gaussian",
           "description": "Marginal variance function",
@@ -19006,6 +19326,12 @@
           "default": 100,
           "description": "Maximum number of iterations.",
           "type": "integer"
+        },
+        "offset": {
+          "description": "Column added to the linear predictor with coefficient one, as Stata ``xtgee, offset()`` and R ``gee(offset=)``: ``g(E[y | x]) = x'b + offset``.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
         },
         "scale": {
           "description": "Fix the scale of the model-based covariance (1 = Stata xtgee for binomial / poisson)",
@@ -19490,8 +19816,12 @@
           ],
           "type": "string"
         },
+        "lags": {
+          "description": "Number of lags of the Newey-West variance (``robust='hac'``; Stata ``vce(hac nwest L)``). Default ``floor(4 (n / 100)^(2/9))``; note that Stata's ``vce(hac nwest)`` without a number uses ``N - 2``. Refused with any other ``robust=``.",
+          "type": "integer"
+        },
         "link": {
-          "description": "Link function. If ``None`` the canonical link for the chosen family is used. Options: ``\"identity\"``, ``\"log\"``, ``\"logit\"``, ``\"probit\"``, ``\"inverse\"``, ``\"cloglog\"``, ``\"cauchit\"``, ``\"power\"``, ``\"sqrt\"``, and for a binary outcome ``\"robit(dof)\"``: a Student-t link with ``dof`` degrees of freedom (``\"robit\"`` alone is 7), robust to isolated outcomes the index predicts badly; ``\"robit(dof,unit)\"`` scales the latent error to variance one.",
+          "description": "Link function. If ``None`` the canonical link for the chosen family is used (for ``\"inverse_gaussian\"`` that is ``1 / mu^2``, ``\"power(-2)\"``; through 1.47 it was ``1 / mu``). Options: ``\"identity\"``, ``\"log\"``, ``\"logit\"``, ``\"probit\"``, ``\"inverse\"``, ``\"cloglog\"``, ``\"loglog\"`` (``mu = exp(-exp(-eta))``, Stata ``link(loglog)``), ``\"cauchit\"``, ``\"sqrt\"``, ``\"power(p)\"`` (``eta = mu**p``; Stata ``link(power p)``, also written ``\"power p\"``; ``\"1/mu^2\"`` is ``\"power(-2)\"``), ``\"nbinomial\"`` (``eta = log(alpha mu / (1 + alpha mu))``, the canonical negative binomial link; needs ``nb_alpha=``), and for a binary outcome ``\"robit(dof)\"``: a Student-t link with ``dof`` degrees of freedom (``\"robit\"`` alone is 7), robust to isolated outcomes the index predicts badly; ``\"robit(dof,unit)\"`` scales the latent error to variance one.",
           "enum": [
             "identity",
             "log",
@@ -19499,9 +19829,7 @@
             "probit",
             "inverse",
             "cloglog",
-            "cauchit",
-            "power",
-            "sqrt"
+            "loglog"
           ],
           "type": "string"
         },
@@ -19544,6 +19872,10 @@
           "default": "drop",
           "description": "Rows with a missing value in a used column (outcome, regressors, weights, cluster): 'drop' deletes them listwise and reports the count; 'raise' refuses the data with DataInsufficient naming each column and its count. A dict sets the rule per role, e.g. {'response': 'raise', 'predictors': 'drop'}: 'response' is the outcome, 'predictors' every other used column (weights and cluster included); a role left out is 'drop'"
         },
+        "nb_alpha": {
+          "description": "Known ``alpha`` of ``family='negative_binomial'`` (variance ``mu + alpha mu^2``; Stata ``family(nbinomial #)``). By default ``alpha`` is estimated jointly with the coefficients by maximum likelihood (Stata ``family(nbinomial ml)``, the ``nbreg`` estimates). Needed for ``link='nbinomial'``.",
+          "type": "number"
+        },
         "offset": {
           "description": "Variable name for offset.",
           "type": "string",
@@ -19551,7 +19883,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "Standard-error type (``\"nonrobust\"``, ``\"hc0\"``-``\"hc3\"``, ``\"hac\"``).",
+          "description": "Standard-error type (``\"nonrobust\"``, ``\"robust\"``, ``\"hc0\"``-``\"hc3\"``, ``\"hac\"``, ``\"opg\"``). ``\"opg\"`` is Stata's ``vce(opg)``: ``(N - 1) / N`` times the inverse outer product of the scores, times the squared dispersion for the Gaussian, gamma and inverse-Gaussian families (not with ``cluster=`` or ``weights=``). ``\"hac\"`` is the Newey-West variance over the rows in data order (sort them by time first); Stata's ``\"hac nwest L\"`` spelling sets the lags too.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -21022,7 +21354,7 @@
           "x-statspai-source": "signature"
         },
         "formula": {
-          "description": "``\"y ~ x1 + x2\"`` in place of ``y=`` / ``x=``.",
+          "description": "``\"y ~ x1 + x2\"`` in place of ``y=`` / ``x=``. A formula that removes the intercept (``\"y ~ 0 + x\"`` / ``\"y ~ x - 1\"``) fits the index without a constant, as ``noconstant=True``.",
           "type": "string",
           "x-statspai-role": "formula",
           "x-statspai-source": "signature"
@@ -21040,6 +21372,12 @@
             }
           ],
           "description": "Variables of ``ln sigma`` (Stata ``het(varlist)``; no constant).",
+          "x-statspai-source": "signature"
+        },
+        "noconstant": {
+          "default": false,
+          "description": "Leave the constant out of the index (Stata's ``noconstant``).",
+          "type": "boolean",
           "x-statspai-source": "signature"
         },
         "vce": {
@@ -21084,7 +21422,7 @@
           "x-statspai-source": "signature"
         },
         "formula": {
-          "description": "``\"y ~ x1 + x2\"`` in place of ``y=`` / ``x=``.",
+          "description": "``\"y ~ x1 + x2\"`` in place of ``y=`` / ``x=``. A formula that removes the intercept (``\"y ~ 0 + x1 + x2\"`` or ``\"y ~ x1 - 1\"``) fits the mean without a constant, as ``noconstant=True``.",
           "type": "string",
           "x-statspai-role": "formula",
           "x-statspai-source": "signature"
@@ -21112,6 +21450,12 @@
             "twostep"
           ],
           "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "noconstant": {
+          "default": false,
+          "description": "Leave the constant out of the mean equation (Stata's ``noconstant``). The variance equation keeps its constant. The Wald test in ``model_info['wald']`` then covers every mean coefficient.",
+          "type": "boolean",
           "x-statspai-source": "signature"
         },
         "vce": {
@@ -21536,6 +21880,41 @@
     "name": "horowitz_manski"
   },
   {
+    "description": "Huber M-estimate of location with the scale fixed at the MAD (R MASS::huber): an iterated winsorised mean with tuning constant k. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Independent observations; a robust centre is the target; The MAD is positive (a constant majority raises, as in R). Failure modes: huber_location: no non-missing values -> Check the input. Alternatives: sp.robreg, sp.qreg.",
+    "input_schema": {
+      "properties": {
+        "k": {
+          "default": 1.5,
+          "description": "Tuning constant, in units of ``s``. Larger values move the estimate towards the mean, smaller ones towards the median.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "max_iter": {
+          "default": 1000,
+          "description": "Iterations allowed before the function gives up with an error.",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "tol": {
+          "default": 1e-06,
+          "description": "Convergence tolerance, in units of ``s``.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "y": {
+          "description": "Values; missing values are dropped with a warning.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "y"
+      ],
+      "type": "object"
+    },
+    "name": "huber_location"
+  },
+  {
     "description": "Hurdle (two-part) model for count data. Validation: certified parity evidence. Do NOT use when: the outcome is a rate with a known exposure -- model the count with an exposure offset rather than the ratio. Assumptions: The conditional mean is exp(x'b); Poisson pseudo-ML is consistent for the mean under this alone, but its default SEs assume equidispersion -- use robust / clustered SEs; Zero-inflated and hurdle models assume a separate process generates the excess zeros; they are not a fix for over-dispersion by itself; Observations are independent conditional on covariates or the dependence is declared (cluster= / random effects). Pre-conditions: Outcome is a non-negative integer count (or non-negative real for PPML gravity-type models); For ppmlhdfe: fixed effects that perfectly predict zeros are dropped along with their observations -- check the reported count. Failure modes: Over-dispersion: Poisson deviance / Pearson chi-square far above degrees of freedom -> Switch to negative binomial (sp.nbreg / sp.zinb) or keep Poisson with robust SEs; the mean is still consistently estimated; Separation: a fixed effect or covariate perfectly predicts zero outcomes -> ppmlhdfe drops those...",
     "input_schema": {
       "properties": {
@@ -21595,7 +21974,7 @@
           "x-statspai-role": "column"
         },
         "zero": {
-          "description": "Regressors of the zero hurdle (the binary part), each equation with its own constant. Default: the count-part regressors.",
+          "description": "Regressors of the zero hurdle (the binary part), each equation with its own constant. Default: the count-part regressors. ``['1']`` (or ``['Intercept']``, ``[]``) is a constant-only hurdle.",
           "items": {
             "type": "string"
           },
@@ -22775,6 +23154,26 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "truncate_by": {
+          "default": "pooled",
+          "description": "Where the ``truncate=`` percentiles are taken. ``'pooled'`` (the default, as above) takes them over the weights of both arms (over the non-focal arm for the ATT / ATC). ``'arm'`` takes them within the treated and within the control arm separately and truncates each arm at its own percentiles, as Wodtke and Zhou's ``ipwate`` / ``drate`` programs and ``cmed ..., censor(1 99)`` do. The focal arm of the ATT / ATC keeps its weights of one either way.",
+          "enum": [
+            "pooled",
+            "arm"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "truncate_quantile": {
+          "default": "order_statistic",
+          "description": "Definition of the ``truncate=`` percentiles. ``'order_statistic'`` is R ``quantile(type = 3)`` (``WeightIt::trim``); ``'centile'`` is Stata's ``centile`` (linear interpolation at rank ``(n + 1) p``, numpy ``method='weibull'``), with which ``truncate=(0.01, 0.99), truncate_by='arm'`` reproduces ``centile w if t == d, c(1 99)`` followed by the replacement of the weights outside the two centiles in each arm.",
+          "enum": [
+            "order_statistic",
+            "centile"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
         },
         "vce": {
           "description": "Stata-style standard-error request (vce(...) grammar). Accepted here: 'cluster <column>' (equivalently cluster=<column>); 'bootstrap', 'robust'. Any other kind raises.",
@@ -24256,9 +24655,21 @@
           ],
           "type": "number"
         },
+        "exog": {
+          "description": "Columns of ``data`` partialled out with the lagged differences (Stata's ``vecrank, sindicators()``, ``urca::ca.jo(dumvar=)``): seasonal or intervention dummies, dated like the differences.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-role": "columns"
+        },
         "lags": {
           "default": 1,
           "description": "Number of lagged **differences** in the VECM. This is Stata's ``vecrank, lags(p)`` minus one and ``ca.jo(K = lags + 1)``.",
+          "type": "integer"
+        },
+        "season": {
+          "description": "Add ``season - 1`` centred seasonal dummies, as ``urca::ca.jo(season=)``; the first row of ``data`` is the first season.",
           "type": "integer"
         },
         "test": {
@@ -24300,6 +24711,15 @@
           "description": "Known cointegrating vectors",
           "type": "string"
         },
+        "exog": {
+          "description": "Exogenous columns partialled out of both regressions, as in :func:`statspai.johansen` (``urca::ca.jo(dumvar=)``).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-role": "columns",
+          "x-statspai-source": "signature"
+        },
         "lags": {
           "default": 1,
           "description": "Lagged differences",
@@ -24312,6 +24732,11 @@
         "rank": {
           "description": "Cointegration rank",
           "type": "integer"
+        },
+        "season": {
+          "description": "Centred seasonal dummies (4 for quarterly data), the first row of ``data`` being the first season, as ``urca::ca.jo(season=)``.",
+          "type": "integer",
+          "x-statspai-source": "signature"
         },
         "trend": {
           "default": "c",
@@ -25732,6 +26157,12 @@
           ],
           "type": "string"
         },
+        "weights": {
+          "description": "Column of non-negative weights (inverse probabilities of assignment, say). The regression is weighted least squares and the covariates are centred at their weighted means, as R ``estimatr::lm_lin(weights=)`` does; the standard errors are those of the weighted regression (Stata ``regress ... [aw=w], vce(hc2)``). Rows with a zero weight are dropped. Not available with ``superpopulation=True``.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
+        },
         "y": {
           "description": "Outcome",
           "type": "string",
@@ -25804,7 +26235,7 @@
           "type": "integer"
         },
         "outcome_learner": {
-          "description": "Learner for every outcome regression (default: linear regression, and logistic regression for a binary final outcome).",
+          "description": "Learner for every outcome regression (default: linear regression, and logistic regression for a binary final outcome). A regressor is used through ``predict`` at every time point. A classifier (``predict_proba``) is read through its probability of class 1, and only where the target is 0/1: the final regression of a binary outcome; with several treatments the earlier regressions have continuous pseudo-outcomes, and a classifier is refused.",
           "type": "string"
         },
         "outcome_type": {
@@ -26133,7 +26564,7 @@
         },
         "odds_ratio": {
           "default": false,
-          "description": "Report odds ratios instead of log-odds coefficients.",
+          "description": "Also report odds ratios (Stata ``logit, or``): ``summary()`` prints the table of ``exp(b)`` with its delta-method standard error and interval under the coefficient table, and ``model_info['odds_ratio']`` holds it. ``params`` stay log-odds, so postestimation is unchanged. ``result.odds_ratios(alpha=None)`` returns the table after any logit fit, with or without this flag.",
           "type": "boolean"
         },
         "perfect_prediction": {
@@ -26254,6 +26685,17 @@
           "description": "Column of strata. The observed and expected counts and the variance are computed within each stratum and summed (the stratified log-rank test; R ``survdiff(... + strata(s))``, Stata ``sts test, strata(s)``).",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "test": {
+          "default": "logrank",
+          "description": "The weight given to each event time, as Stata ``sts test``: ``'logrank'`` weight one; ``'wilcoxon'`` the number at risk ``n_j`` (Wilcoxon-Breslow-Gehan, ``sts test, wilcoxon``); ``'tware'`` ``sqrt(n_j)`` (Tarone-Ware); ``'peto'`` the Peto-Peto-Prentice survivor estimate ``prod_{i <= j} (1 - d_i / (n_i + 1))``. With strata the weights are computed within each stratum. Cannot be combined with ``rho != 0``; note that ``test='peto'`` is not ``rho=1`` (that weight is the Kaplan-Meier ``S(t-)``).",
+          "enum": [
+            "logrank",
+            "wilcoxon",
+            "tware",
+            "peto"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -26461,6 +26903,11 @@
       "properties": {
         "boundary": {
           "description": "Whether to apply the chi2 boundary correction. When ``None`` (default) we infer it from whether the restriction touches a variance component -- the only parameters that live on the boundary of their support. ``boundary=False`` reproduces Stata's ``lrtest`` and R's ``anova()`` (naive chi2(df) tail; Stata prints a note that the test is conservative when the null is on the boundary). The degrees of freedom are the difference in the number of estimated parameters (Stata ``e(k)``), which counts every variance and covariance parameter.",
+          "type": "boolean"
+        },
+        "force": {
+          "default": false,
+          "description": "Stata ``lrtest, force``: compare two maximum-likelihood regressions fitted by different estimators (e.g. ``sp.ologit`` nested in ``sp.mlogit``), which is refused otherwise. A ``UserWarning`` says that nesting is the caller's claim; the statistic is ``2 (logL_full - logL_restricted)`` with degrees of freedom the difference in the number of coefficients. The checks on the sample and on the sign of the statistic still apply.",
           "type": "boolean"
         },
         "full": {
@@ -26985,6 +27432,29 @@
     "name": "manski_bounds"
   },
   {
+    "description": "Tsay's four multivariate ARCH tests: Q(m) of squared norms, its rank version, Q_k(m) of squared series and the robust trimmed version (MTS MarchTest). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Mean-zero series under the null; No conditional heteroskedasticity under the null. Failure modes: march_test: too few observations remain for the robust test -> Lower lags or use a longer series. Alternatives: sp.mq, sp.garch.",
+    "input_schema": {
+      "properties": {
+        "lags": {
+          "default": 10,
+          "description": "``m``.",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "x": {
+          "description": "The series, typically returns or the residuals of a mean model. The squared-series tests (``Q_k(m)`` and ``robust``) square ``x`` as given, so pass a series with mean near zero.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "x"
+      ],
+      "type": "object"
+    },
+    "name": "march_test"
+  },
+  {
     "description": "Effect of removing a small share of the treatments that occur in a dynamic system, on the long-run average outcome. Identified when part of the state is unobserved, provided treatment depends on the past only through observed covariates. Doubly robust with HAC standard errors. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Treatment depends on the past only through the covariates; A treatment stops affecting outcomes after `horizon` periods. Alternatives: sp.mdp_policy_value, sp.switchback, sp.lp_did.",
     "input_schema": {
       "properties": {
@@ -27384,6 +27854,48 @@
       "type": "object"
     },
     "name": "match"
+  },
+  {
+    "description": "Treated-by-control distance matrix built from terms (Mahalanobis, rank-based Mahalanobis, near-exact penalties, calipers on a score), as R DOS2 mahal / smahal / addalmostexact / addcaliper; pass it to full_match, optimal_match or two_criteria_match. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Numeric covariates; Caliper terms need the score column. Failure modes: match_distance: the index of data has duplicate labels, so the rows and columns of the matrix could not name the units -> Call data.reset_index(drop=True) first; match_distance: give at least one term -> For instance terms=[{'type': 'mahalanobis', 'on': ['x1', 'x2']}]; match_distance: terms must be dicts; a matrix is already a distance -> Pass the matrix to the matcher directly. Alternatives: sp.full_match, sp.optimal_match, sp.two_criteria_match.",
+    "input_schema": {
+      "properties": {
+        "ps": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "A column holding a propensity score, or covariates of a logistic regression fitted to make one; either way a term can then refer to the column ``\"pscore\"``.",
+          "x-statspai-source": "signature"
+        },
+        "terms": {
+          "description": "Each with a ``\"type\"`` and the column(s) it is ``\"on\"``: * ``{\"type\": \"mahalanobis\", \"on\": [...], \"rank\": True}``: squared rank-based Mahalanobis distance (``DOS2::smahal``, ``iTOS::addMahal``); ``\"rank\": False`` gives the squared Mahalanobis distance with the whole-sample covariance and its Moore-Penrose inverse (``DOS2::mahal``). * ``{\"type\": \"near_exact\", \"on\": col, \"penalty\": p}``: ``p`` when the two units differ (``iTOS::addNearExact``). ``\"mult\": m`` instead of ``\"penalty\"`` makes ``p`` equal ``m`` times the largest entry of the terms before it (``DOS2::addalmostexact``). * ``{\"type\": \"caliper\", \"on\": col, \"width\": w, \"penalty\": p, \"two_step\": True}``: ``p`` when treated minus control is beyond the caliper and ``p`` more beyond twice the caliper (``iTOS::addcaliper``). ``w`` is a half-width or a pair ``(low, high)``; ``\"sd\": c`` gives a half-width of ``c`` standard deviations of the column; the default is 0.2 standard deviations. ``\"linear\": True`` charges ``p`` times the distance beyond the caliper instead (``DOS2::addcaliper``). * ``{\"type\": \"integer\", \"on\": col, \"penalty\": p}``: ``p`` times the absolute difference (``iTOS::addinteger``). * ``{\"type\": \"quantile\", \"on\": col, \"probs\": [...], \"penalty\": p}``: the integer penalty on the covariate cut at its quantiles (``iTOS::addquantile``). Penalties default to 1000.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-source": "signature"
+        },
+        "treat": {
+          "description": "0/1 treatment indicator.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "terms",
+        "treat"
+      ],
+      "type": "object"
+    },
+    "name": "match_distance"
   },
   {
     "description": "Matrix-completion causal panel estimator (Athey et al., 2021). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the panel is nearly fully treated -- too few untreated cells to complete the matrix. Cost: Iterative soft-impute SVD on the N x T matrix per lambda; n_bootstrap refits for SEs. Assumptions: Untreated potential outcomes follow a low-rank (plus noise) structure shared by treated and control cells; Treatment assignment is ignorable given the latent factors (no selection on the idiosyncratic error); No anticipation and SUTVA. Pre-conditions: Long panel with a 0/1 treatment column; enough untreated cells per unit and per period to identify the factors. Failure modes: Pre-treatment fit of the completed matrix is poor -> The low-rank model does not describe Y(0); compare with sp.gsynth and sp.did_imputation before reporting. Alternatives: sp.sp.mc_panel, sp.sp.gsynth, sp.sp.fect.",
@@ -29272,7 +29784,7 @@
           "x-statspai-role": "column"
         },
         "random_dist": {
-          "description": "Per-random-variable distribution -- one of ``'normal'`` (default), ``'lognormal'``, ``'triangular'``.",
+          "description": "Per-random-variable distribution -- one of ``'normal'`` (default), ``'lognormal'``, ``'triangular'``, ``'uniform'``. With ``m`` the ``mean_`` and ``s`` the ``sd_``",
           "type": "object"
         },
         "robust": {
@@ -29857,6 +30369,35 @@
       "type": "object"
     },
     "name": "mprobit"
+  },
+  {
+    "description": "Multivariate Ljung-Box portmanteau statistics Q_k(m) for m = 1..lags, with a degrees-of-freedom adjustment for fitted residuals (MTS mq). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: A stationary series under the null; Chi-squared(K^2 m - adj) approximation. Alternatives: sp.ljungbox, sp.march_test.",
+    "input_schema": {
+      "properties": {
+        "adj": {
+          "default": 0,
+          "description": "Degrees of freedom to subtract for estimated parameters (``K^2 p`` for the residuals of a VAR(p), ``K^2 (p + q)`` for a VARMA(p, q)).",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "lags": {
+          "default": 24,
+          "description": "Largest ``m``.",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "x": {
+          "description": "The series (one column per component), e.g. the residuals of a fitted model or squared returns. A single series gives the univariate Ljung-Box statistic.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "x"
+      ],
+      "type": "object"
+    },
+    "name": "mq"
   },
   {
     "description": "Unified Mendelian Randomization dispatcher. method= selects the estimator: 'ivw' / 'egger' / 'median' / 'penalized_median' / 'mode' / 'all' (runs IVW+Egger+Median together) / 'mvmr' / 'mediation' / 'bma' (multi-exposure) / 'presso' / 'radial' / 'leave_one_out' / 'steiger' / 'heterogeneity' / 'pleiotropy_egger' / 'f_statistic' (diagnostics). Kwargs are passed through to the target function unchanged; see sp.mendelian_family guide. Validation: certified parity evidence. Assumptions: Relevance: SNPs predict exposure (F-statistic >= 10 per SNP or set-F); Independence: SNPs perp confounders of exposure-outcome; Exclusion restriction: SNPs affect outcome only through exposure (InSIDE for Egger; >= 50% valid for median; modal for mode-based). Pre-conditions: SNP-summary statistics for exposure and outcome aligned by SNP; beta_exposure / beta_outcome / se_exposure / se_outcome arrays of equal length; >= 10 genetic instruments for reliable IVW/median/mode; >= 20 for robust Egger intercept. Failure modes: Egger intercept p < 0.05 -- directional pleiotropy -> Use weighted-median or mode-based estimator; report Egger intercept + I2 as pleiotropy diagnostic; Q-statistic rejects homogeneity (Co...",
@@ -31859,16 +32400,25 @@
           "type": "number"
         },
         "covariates": {
-          "description": "Covariate matrix, DataFrame, or column names.",
+          "description": "Variables the distance is computed on; not needed when ``distance`` is given.",
           "items": {
             "type": "string"
           },
           "type": "array",
           "x-statspai-role": "columns"
         },
+        "distance": {
+          "description": "A treated-by-control distance matrix to match on instead of ``covariates`` and ``metric``: a DataFrame labelled by the index of ``data`` (as :func:`statspai.match_distance` returns), or an array with the treated units in rows and the controls in columns, each in data order. ``inf`` forbids a pairing; a treated unit with no permitted control left is not matched (with a warning).",
+          "type": "string"
+        },
         "metric": {
           "default": "mahalanobis",
-          "description": "metric parameter (str).",
+          "description": "Distance on ``covariates``. ``'mahalanobis'`` uses the pooled within-group covariance; ``'propensity'`` the absolute difference of a logistic propensity score fitted on ``covariates``.",
+          "enum": [
+            "mahalanobis",
+            "euclidean",
+            "propensity"
+          ],
           "type": "string"
         },
         "outcome": {
@@ -31881,7 +32431,7 @@
           "x-statspai-role": "column"
         },
         "treatment": {
-          "description": "Treatment indicator, treatment variable, or treatment array.",
+          "description": "0/1 treatment indicator.",
           "type": "string",
           "x-aliases": [
             "treat"
@@ -31891,7 +32441,6 @@
         }
       },
       "required": [
-        "covariates",
         "outcome",
         "treatment"
       ],
@@ -32802,6 +33351,11 @@
           "type": "string",
           "x-statspai-role": "column"
         },
+        "formula": {
+          "description": "The model as ``'y ~ x1 + C(g) + x1:x2'`` instead of ``y=`` / ``x=``: factor terms (``C(g)``, Stata ``i.g``), interactions and formula transforms, built by the shared formula engine. The model must keep its intercept, and a ``|`` block is refused (the random effect is ``id=``). Collinear columns are omitted with a note. The formula and the factor levels are recorded, so ``sp.margins`` treats ``C(g)`` as a factor (discrete changes) and differentiates through interactions.",
+          "type": "string",
+          "x-statspai-role": "formula"
+        },
         "id": {
           "default": "id",
           "description": "Unit and time identifier columns.",
@@ -32857,22 +33411,19 @@
           "type": "number"
         },
         "x": {
-          "description": "Regressors.",
+          "description": "Regressors. Leave out when ``formula=`` is given.",
           "items": {
             "type": "string"
           },
           "type": "array"
         },
         "y": {
-          "description": "Binary dependent variable (0/1).",
+          "description": "Binary dependent variable (0/1). Leave out when ``formula=`` is given.",
           "type": "string",
           "x-statspai-role": "column"
         }
       },
-      "required": [
-        "x",
-        "y"
-      ],
+      "required": [],
       "type": "object"
     },
     "name": "panel_probit"
@@ -33296,15 +33847,15 @@
     "input_schema": {
       "properties": {
         "Z": {
-          "description": "Instrument matrix or auxiliary covariate matrix.",
+          "description": "Conditioning variables. ``None`` or an empty array gives the marginal (Pearson) test.",
           "type": "string"
         },
         "x": {
-          "description": "Primary running variable, regressor, or feature input for this estimator.",
+          "description": "The two variables being tested.",
           "type": "string"
         },
         "y": {
-          "description": "Outcome variable column name or outcome array.",
+          "description": "The two variables being tested.",
           "type": "string"
         }
       },
@@ -33462,7 +34013,7 @@
         },
         "ci_test": {
           "default": "fisherz",
-          "description": "Conditional independence test. - ``'fisherz'``: partial correlation, for numeric columns with linear relations. - ``'chi-square'`` / ``'g-test'``: for categorical columns. Pearson's statistic (or the likelihood ratio) is summed over the strata of the conditioning set, with degrees of freedom counted from the levels present in each stratum (``bnlearn``'s ``\"x2-adf\"`` / ``\"mi-adf\"``). An independence no stratum can test is not rejected, so with little data per stratum edges are removed for lack of evidence: keep ``max_cond_size`` small on small samples.",
+          "description": "Conditional independence test. The spellings of gCastle and causal-learn are accepted as aliases: ``'chi2'`` / ``'chisq'`` for ``'chi-square'``, ``'g2'`` / ``'gsq'`` for ``'g-test'``; the result reports the canonical name. - ``'fisherz'``: partial correlation, for numeric columns with linear relations. - ``'chi-square'`` / ``'g-test'``: for categorical columns. Pearson's statistic (or the likelihood ratio) is summed over the strata of the conditioning set, with degrees of freedom counted from the levels present in each stratum (``bnlearn``'s ``\"x2-adf\"`` / ``\"mi-adf\"``). An independence no stratum can test is not rejected, so with little data per stratum edges are removed for lack of evidence: keep ``max_cond_size`` small on small samples.",
           "enum": [
             "fisherz",
             "chi-square",
@@ -33681,7 +34232,7 @@
     "name": "pcmci"
   },
   {
-    "description": "Spectral density of a series: raw periodogram, periodogram smoothed with modified Daniell kernels, or the spectrum of an autoregression fitted by Yule-Walker. Frequencies, cycle lengths, the estimate and its chi-squared band. R spec.pgram / spec.ar, Stata pergram. Validation: certified parity evidence. Do NOT use when: Reading single ordinates of the raw periodogram: it is not consistent; smooth it or fit the AR spectrum. Assumptions: Stationary series. Failure modes: sp.periodogram: method=<method> is not 'raw', 'smoothed' or 'ar' -> Choose one of the three estimators; sp.periodogram: scale=<scale> is not 'cycles' or 'radians' -> Use 'cycles' (R) or 'radians' (textbook); sp.periodogram: alpha=<alpha> is not between 0 and 1 -> Pass e.g. alpha=0.05. Alternatives: sp.corrgram, sp.tsfilter, sp.cumulative_periodogram_test.",
+    "description": "Spectral density of a series: raw periodogram, periodogram smoothed with modified Daniell kernels, or the spectrum of an autoregression fitted by Yule-Walker. Frequencies, cycle lengths, the estimate and its chi-squared band. R spec.pgram / spec.ar, Stata pergram. Validation: certified parity evidence. Do NOT use when: Reading single ordinates of the raw periodogram: it is not consistent; smooth it or fit the AR spectrum. Assumptions: Stationary series. Failure modes: sp.periodogram: method=<method> is not 'raw', 'smoothed', 'lagwindow' or 'ar' -> Choose one of the four estimators; sp.periodogram: ic=<ic> is not 'aic' or 'bic' -> ic chooses the order of method='ar'; sp.periodogram: ic=<ic> chooses the autoregressive order; it applies only to method='ar' without order= -> Drop ic=, or drop order= to let the criterion choose. Alternatives: sp.corrgram, sp.tsfilter, sp.cumulative_periodogram_test.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -33691,7 +34242,7 @@
         },
         "detrend": {
           "default": "linear",
-          "description": "What is removed before the transform: a least-squares line, the mean, or nothing. ``'ar'`` always removes the mean only.",
+          "description": "What is removed before the transform: a least-squares line, the mean, or nothing. ``'ar'`` and ``'lagwindow'`` always remove the mean only.",
           "enum": [
             "linear",
             "mean",
@@ -33710,6 +34261,16 @@
           "type": "number",
           "x-statspai-source": "signature"
         },
+        "ic": {
+          "default": "aic",
+          "description": "Criterion that chooses the autoregressive order when ``order`` is not given (``method='ar'``): ``n log(s2_k) + 2 k`` or ``n log(s2_k) + k log(n)``; astsa ``spec.ic(x, BIC=TRUE)`` is ``ic='bic'`` (on a series detrended beforehand, since ``spec.ic`` detrends by default). Both criteria are reported in ``ic_table``.",
+          "enum": [
+            "aic",
+            "bic"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
         "kernel": {
           "default": "modified.daniell",
           "description": "Smoother built from each span ``s`` (half-width ``m = s // 2``, ``method='smoothed'``). ``'modified.daniell'`` halves the weight of the two outermost ordinates (R ``spec.pgram(x, spans=s)``); ``'daniell'`` weights all ``2m + 1`` ordinates equally, R ``spec.pgram(x, kernel=kernel(\"daniell\", m))`` and astsa ``mvspec(x, kernel=kernel(\"daniell\", m))``. Several spans convolve the kernels of the same kind.",
@@ -33726,7 +34287,7 @@
         },
         "method": {
           "default": "raw",
-          "description": "``'raw'`` is the periodogram at the Fourier frequencies ``j / n``, ``j = 1, ..., floor(n / 2)``. ``'smoothed'`` averages neighbouring periodogram ordinates with the modified Daniell kernel(s) given by ``spans``. ``'ar'`` fits an autoregression by Yule-Walker and returns its spectral density on ``n_freq`` equally spaced frequencies from 0 to 1/2.",
+          "description": "``'raw'`` is the periodogram at the Fourier frequencies ``j / n``, ``j = 1, ..., floor(n / 2)``. ``'smoothed'`` averages neighbouring periodogram ordinates with the modified Daniell kernel(s) given by ``spans``. ``'lagwindow'`` weights the first ``window_lags`` sample autocovariances by the lag window ``window`` (Blackman-Tukey; Hamilton's [6.3.15]). ``'ar'`` fits an autoregression by Yule-Walker. The last two return the density on ``n_freq`` equally spaced frequencies from 0 to 1/2.",
           "enum": [
             "raw",
             "smoothed",
@@ -33775,6 +34336,22 @@
           "default": 0.1,
           "description": "Cosine-bell share per end",
           "type": "number"
+        },
+        "window": {
+          "default": "bartlett",
+          "description": "Lag window for ``method='lagwindow'``: the kernel ``k`` of :func:`statspai.lrvar` evaluated at ``j / (q + 1)``. ``'tukey'`` is the Tukey-Hanning window, whose estimate can be negative.",
+          "enum": [
+            "bartlett",
+            "parzen",
+            "tukey"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "window_lags": {
+          "description": "The highest autocovariance lag ``q`` that enters the lag-window estimate; required with ``method='lagwindow'``.",
+          "type": "integer",
+          "x-statspai-source": "signature"
         },
         "y": {
           "description": "Column of data",
@@ -34563,6 +35140,11 @@
           "description": "Drop observations that are alone in their group of any absorbed fixed effect, iterated jointly with the separation rules to a fixed point, as Stata ``ppmlhdfe`` does by default. Slopes and their robust / clustered variance are unchanged (a singleton is fitted exactly and has a zero FE-residualised design row), but ``N``, the cluster count, the small-sample factors and the pseudo R-squared now equal Stata's. The count is ``model_info['n_singletons']``. ``False`` keeps them, as R ``fixest::fepois`` does by default (``fixef.rm = \"perfect\"``).",
           "type": "boolean"
         },
+        "exposure": {
+          "description": "Column of positive exposures; ``log(exposure)`` enters as an offset (Stata ``ppmlhdfe, exposure()``). Given with ``offset=`` the two add up.",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
         "formula": {
           "description": "Model formula. Fixed effects can be specified via ``|``: ``\"trade ~ dist + contig | origin + destination + year\"``",
           "type": "string",
@@ -34572,6 +35154,11 @@
           "default": 1000,
           "description": "Maximum IRLS iterations.",
           "type": "integer"
+        },
+        "offset": {
+          "description": "Column added to the linear predictor with coefficient one (Stata ``ppmlhdfe, offset()``, R ``fepois(offset=)``). Rows where it is missing are dropped. Not available with the CR2 / CR3 / jackknife / wild / Conley variances.",
+          "type": "string",
+          "x-statspai-role": "column"
         },
         "robust": {
           "default": "robust",
@@ -35658,6 +36245,121 @@
     "name": "ps_balance"
   },
   {
+    "description": "Imbens-Rubin blocking on the linearised propensity score: split a block at its median while the t-statistic of the score difference exceeds t_max and each half keeps enough treated and control units. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Scores strictly inside (0, 1) when linearize=True; Enough treated and control units per block. Failure modes: ps_blocks: t_max must be non-negative -> Use t_max=1.96; ps_blocks: each block needs at least one treated unit and one control (n_min_treated, n_min_control >= 1, n_min >= 2) -> Use the defaults of 3 treated and 3 controls; ps_blocks: treat must be coded 0/1 -> Recode the treatment to a 0/1 indicator. Alternatives: sp.ps_select, sp.pscore.",
+    "input_schema": {
+      "properties": {
+        "linearize": {
+          "default": true,
+          "description": "Block on the log-odds of the score. ``False`` uses the score as given (which then need not lie in (0, 1)).",
+          "type": "boolean",
+          "x-statspai-source": "signature"
+        },
+        "n_min": {
+          "description": "Least number of units in a new block. Imbens and Rubin use ``K + 2`` with ``K`` the number of covariates of the regression run within blocks; this is the default when ``ps`` is a :class:`PSSelectResult` (``K`` its number of terms), and ``n_min_treated + n_min_control`` otherwise.",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "n_min_control": {
+          "default": 3,
+          "description": "Number of min control.",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "n_min_treated": {
+          "default": 3,
+          "description": "Number of min treated.",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "ps": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "The propensity score: a column of ``data``, one value per row, or the result of :func:`statspai.ps_select` (its fitted score).",
+          "x-statspai-source": "signature"
+        },
+        "t_max": {
+          "default": 1.96,
+          "description": "t_max parameter (float).",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "treat": {
+          "description": "0/1 treatment indicator.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "ps",
+        "treat"
+      ],
+      "type": "object"
+    },
+    "name": "ps_blocks"
+  },
+  {
+    "description": "Imbens-Rubin stepwise propensity-score specification: add linear terms whose likelihood-ratio statistic exceeds c_lin, then second-order terms above c_qua, all fitted by logit on one sample. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Logit propensity model; Every candidate fit uses the same complete-case sample. Failure modes: ps_select: give basic= or candidates= -> For instance candidates=['age', 'education']; ps_select: a covariate is listed twice (<sorted(overlap) or 'within one list'>) -> List each covariate once, in basic or in candidates; ps_select: c_lin and c_qua must be non-negative -> Use the defaults c_lin=1, c_qua=2.71. Alternatives: sp.pscore, sp.ps_blocks.",
+    "input_schema": {
+      "properties": {
+        "basic": {
+          "description": "Covariates always included.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-source": "signature"
+        },
+        "c_lin": {
+          "default": 1.0,
+          "description": "Thresholds of the linear and the second-order stage.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "c_qua": {
+          "default": 2.71,
+          "description": "Thresholds of the linear and the second-order stage.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "candidates": {
+          "description": "Covariates that may enter linearly.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-source": "signature"
+        },
+        "quadratic": {
+          "default": true,
+          "description": "Run the second-order stage.",
+          "type": "boolean",
+          "x-statspai-source": "signature"
+        },
+        "treat": {
+          "description": "0/1 treatment indicator.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "treat"
+      ],
+      "type": "object"
+    },
+    "name": "ps_select"
+  },
+  {
     "description": "Propensity-score weights for a named target population: ATE, ATT, ATC (also ATU), the overlap population (ATO) or the evenly matchable (ATM, matching weights). Optional stabilisation and truncation of the score; a continuous exposure through the ratio of normal densities. Returns one weight per row, to pass to sp.balance_diagnostics, sp.ess or a weighted outcome model. Equals R propensity wt_ate / wt_att / wt_atu / wt_atm / wt_ato. Validation: certified parity evidence. Do NOT use when: You want the effect estimate and its standard error in one call -- use sp.ipw, whose sandwich variance accounts for the estimated score. Assumptions: The propensity scores come from a correctly specified model of the exposure given all confounders; Positivity: scores strictly between 0 and 1. Failure modes: A few very large ATE weights; low sp.ess -> Target the overlap population (estimand='ATO'), truncate the score, or trim with sp.trimming and refit. Alternatives: sp.ipw, sp.overlap_weights, sp.ebalance, sp.cbps.",
     "input_schema": {
       "properties": {
@@ -35726,7 +36428,7 @@
     "name": "ps_weights"
   },
   {
-    "description": "Propensity score with blocks and a balancing test (Becker and Ichino; Stata pscore): fits the logit or probit treatment model, optionally keeps the region of common support, cuts the score into blocks in which treated and controls have the same mean score, and tests every covariate in every block. Returns the score, the block of each row and whether the balancing property holds. Validation: certified parity evidence. Assumptions: Unconfoundedness given the covariates; Overlap of the score between treated and controls. Pre-conditions: binary treatment 0/1; covariates are pre-treatment. Failure modes: pscore: data must be a pandas DataFrame -> Pass the DataFrame holding the treatment and covariates; pscore: at least one covariate is needed -> Pass the covariates of the treatment model; pscore: ps_model must be 'logit' or 'probit', got <ps_model> -> Use ps_model='logit' or ps_model='probit'. Alternatives: sp.psmatch2, sp.match, sp.ps_balance, sp.balance_table.",
+    "description": "Propensity score with blocks and a balancing test (Becker and Ichino; Stata pscore): fits the logit or probit treatment model, optionally keeps the region of common support, cuts the score into blocks in which treated and controls have the same mean score, and tests every covariate in every block. Returns the score, the block of each row and whether the balancing property holds. Validation: certified parity evidence. Assumptions: Unconfoundedness given the covariates; Overlap of the score between treated and controls. Pre-conditions: binary treatment 0/1; covariates are pre-treatment. Failure modes: pscore: data must be a pandas DataFrame -> Pass the DataFrame holding the treatment and covariates; pscore: weights= weights the treatment model, which is not fitted when pscore= gives the score -> Pass either weights= or pscore=; pscore: at least one covariate is needed -> Pass the covariates of the treatment model. Alternatives: sp.psmatch2, sp.match, sp.ps_balance, sp.balance_table.",
     "input_schema": {
       "properties": {
         "common_support": {
@@ -35761,10 +36463,21 @@
           ],
           "type": "string"
         },
+        "pscore": {
+          "description": "A column that already holds the score. No treatment model is fitted (``coefficients`` is empty and ``loglik`` is NaN); the blocks and the balancing tests run on the given score. Not with ``weights``.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
         "treat": {
           "description": "Binary treatment column (0/1)",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "weights": {
+          "description": "Sampling weights of the treatment model, Stata ``pscore ... [pw=w]``: the logit / probit is weighted (its coefficient standard errors are the robust ones Stata reports with ``[pw=]``); the blocks, the support and the balancing tests are not, as in ``pscore.ado``. Rows with a missing weight leave the sample.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
         }
       },
       "required": [
@@ -35831,6 +36544,12 @@
             "controls"
           ],
           "x-statspai-role": "columns"
+        },
+        "descending": {
+          "default": false,
+          "description": "Stata ``descending``: with ``replace=False``, sweep the treated (and controls) from the largest score to the smallest.",
+          "type": "boolean",
+          "x-statspai-source": "signature"
         },
         "distance": {
           "description": "Matching metric; 'propensity' reproduces psmatch2",
@@ -35931,6 +36650,17 @@
           "description": "Binary treatment column (0/1)",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "trim": {
+          "description": "Stata ``trim(#)``, a percentage in ``[0, 100]``: common support by the density of the control scores (Stata ``kdensity`` defaults, evaluated at each treated score). Treated units where it is zero, and those below the ``trim``-th percentile of it over the treated, are off support. It replaces ``common_support='minmax'``, as in Stata; ``trim=100`` (Stata's default) is no trimming. Not available with ``ties`` / ``ate`` or ``common_support='treated'``.",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "weights": {
+          "description": "Sampling weights of the propensity-score model only (Becker and Ichino's ``attnd ... [pweight=]``): a weighted logit / probit; matching, the ATT and its standard error do not use them. Not allowed with ``pscore`` (the score is then given) or ``se='bootstrap'``.",
+          "type": "string",
+          "x-statspai-role": "column",
+          "x-statspai-source": "signature"
         },
         "y": {
           "description": "Alias of outcome",
@@ -39480,7 +40210,7 @@
               "type": "array"
             }
           ],
-          "description": "Increment of the half-widths; default the first half-width(s)."
+          "description": "Increment of the half-widths. Default (R / Stata ``rddensity``): the first half-width on each side, unless ``bino_nw`` such steps would pass that side's bandwidth, in which case the windows are spread evenly from the first half-width up to the bandwidth; when the first half-width reaches the bandwidth only one window is tested."
         },
         "c": {
           "default": 0,
@@ -41727,6 +42457,16 @@
           "description": "Significance level for confidence intervals and tests.",
           "type": "number"
         },
+        "alternative": {
+          "default": "two-sided",
+          "description": "Which p-value ``p_value`` reports. All three are always computed and read as ``result.p_two_sided`` / ``result.p_greater`` / ``result.p_less`` (``'less'`` is R ``ri::dispdist``'s lesser p-value, ``ri2``'s ``p = \"lower\"``).",
+          "enum": [
+            "two-sided",
+            "greater",
+            "less"
+          ],
+          "type": "string"
+        },
         "cluster": {
           "description": "Cluster-level permutation (permute treatment at cluster level).",
           "type": "string",
@@ -41749,13 +42489,26 @@
           "description": "Number of random permutations. Use 10000+ for publications. When the design admits no more than ``n_perms`` distinct assignments (``C(n, n_1)``, or ``C(G, G_1)`` under ``cluster``) every assignment is enumerated instead and the p-value is exact -- the rule R ``ri2`` / ``randomizr::obtain_permutation_matrix`` apply.",
           "type": "integer"
         },
+        "null_effect": {
+          "default": 0.0,
+          "description": "Test the sharp null that every unit's effect equals ``null_effect`` (R ``ri::genouts(Y, Z, ate=)``, ``ri2``'s ``sharp_hypothesis``): the untreated outcomes ``y - null_effect * x`` (``x`` the treatment, times ``interact`` when given) are filled in and the statistic is recomputed with the outcome each re-randomization would have produced. For the effect estimators (``'diff_means'``, ``'ols'``, ``'lin'``, ``'ipw'``, ``'ht'``) ``observed`` and the permutation distribution are on the scale of the effect and the two-sided p-value is centred at ``null_effect`` (as ``ri2``); for the other statistics they are the statistic of the adjusted outcome ``y - null_effect * x`` with null centre 0. Not available with ``absorb``.",
+          "type": "number"
+        },
+        "perms": {
+          "description": "Pre-generated assignments, one column per assignment and one row per row of ``data`` (the layout of R ``ri::genperms`` / ``randomizr::obtain_permutation_matrix``). The statistic is recomputed under each column instead of drawing ``n_perms`` re-randomizations, so several statistics can share one set of draws and restricted randomization schemes can be tested. Under ``cluster`` each column must be constant within clusters. Rows dropped for missing values are dropped from ``perms`` too.",
+          "type": "string"
+        },
+        "prob": {
+          "description": "Probability that each row is assigned to treatment, as a column name or an array with one value per row of ``data``; used by ``stat='ipw'`` / ``'ht'`` only. When omitted those statistics use the design's probabilities: the share of the ``perms`` columns that treat the row (R ``ri::genprobexact``), or else the treated share of the row's stratum, counted in clusters under ``cluster``.",
+          "type": "string"
+        },
         "seed": {
           "description": "Random seed.",
           "type": "integer"
         },
         "stat": {
           "default": "diff_means",
-          "description": "Test statistic: - ``'diff_means'``: difference in means (Y_bar_1 - Y_bar_0) - ``'ks'``: Kolmogorov-Smirnov statistic - ``'t'``: the difference in means divided by its unequal-variance (Neyman) standard error. Unlike ``'diff_means'``, the test based on it also has the right size in large samples for the weak null of a zero *average* effect when effects vary across units - ``'rank_sum'``: Wilcoxon rank sum of the treated outcomes (mid-ranks), centred at its null mean ``n_1 (n + 1) / 2`` - ``'lin'``: coefficient on the treatment in the regression of ``y`` on the treatment, the centred ``covariates`` and their interactions with the treatment (:func:`sp.lm_lin`) - ``'lin_t'``: that coefficient divided by its HC2 standard error, the covariate-adjusted statistic with the same large-sample guarantee as ``'t'`` - ``'ols'``: coefficient on the treatment in the OLS regression of ``y`` on the treatment, ``covariates`` and (with ``strata``) stratum fixed effects -- the regression-adjusted statistic of stratified experiments (R ``ri2::conduct_ri(y ~ Z + x + block)``) - ``'ols_t'``: its t-statistic (HC1, or CR1 by ``cluster``) - A callable ``f(Y, D) -> float`` for custom statistics.",
+          "description": "Test statistic: - ``'diff_means'``: difference in means (Y_bar_1 - Y_bar_0) - ``'ks'``: Kolmogorov-Smirnov statistic - ``'t'``: the difference in means divided by its unequal-variance (Neyman) standard error. Unlike ``'diff_means'``, the test based on it also has the right size in large samples for the weak null of a zero *average* effect when effects vary across units - ``'rank_sum'``: Wilcoxon rank sum of the treated outcomes (mid-ranks), centred at its null mean ``n_1 (n + 1) / 2`` - ``'lin'``: coefficient on the treatment in the regression of ``y`` on the treatment, the centred ``covariates`` and their interactions with the treatment (:func:`sp.lm_lin`) - ``'lin_t'``: that coefficient divided by its HC2 standard error, the covariate-adjusted statistic with the same large-sample guarantee as ``'t'`` - ``'ols'``: coefficient on the treatment in the OLS regression of ``y`` on the treatment, ``covariates`` and (with ``strata``) stratum fixed effects -- the regression-adjusted statistic of stratified experiments (R ``ri2::conduct_ri(y ~ Z + x + block)``) - ``'ols_t'``: its t-statistic (HC1, or CR1 by ``cluster``) - ``'ipw'``: coefficient on the treatment in the regression of ``y`` on the treatment and ``covariates`` weighted by ``d / p + (1 - d) / (1 - p)`` (``p`` from ``prob``); without covariates the difference of the inverse-probability weighted means (R ``ri::estate(Y, Z, X, prob)``) - ``'ht'``: Horvitz-Thompson difference in totals divided by the number of units, ``(sum y d / p - sum y (1 - d) / (1 - p)) / N`` -- unbiased under any assignment probabilities, including cluster randomization with clusters of unequal size (R ``ri::estate(..., HT=TRUE)``) - A callable ``f(Y, D) -> float`` for custom statistics.",
           "type": "string"
         },
         "strata": {
@@ -42838,6 +43591,98 @@
     "name": "rolling"
   },
   {
+    "description": "One-step-ahead rolling Value-at-Risk and Expected Shortfall forecasts (historical, normal or EWMA) using data up to t-1 only, optionally for a weighted portfolio. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Exchangeable returns within the window (historical); Conditional normality (normal, ewma); Zero-mean returns for EWMA. Failure modes: rolling_var: method=<method> is not supported -> Use 'historical', 'normal' or 'ewma'; rolling_var: es_rule=<es_rule> applies to method='historical' only -> Drop es_rule= or use method='historical'; rolling_var: zero_mean=True applies to method='normal' only (the EWMA method always has mean zero) -> Drop zero_mean= or use method='normal'. Alternatives: sp.value_at_risk, sp.var_backtest.",
+    "input_schema": {
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "Probability of the VaR quantile, as in :func:`value_at_risk` (below 0.5 the lower tail of returns, above 0.5 the upper tail of losses).",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "ddof": {
+          "default": 1,
+          "description": "Divisor ``window - ddof`` of the moving-window standard deviation.",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "es_rule": {
+          "default": "strict",
+          "description": "Historical ES, as in :func:`value_at_risk`.",
+          "enum": [
+            "strict",
+            "order"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "init": {
+          "default": "window",
+          "description": "Starting EWMA variance ``s2_1`` (for period 1): the sample variance of the first ``window`` returns (no data after the first forecast is used), of the whole series (``\"full\"``, Danielsson's Listings 5.21 and 8.3), or a number.",
+          "enum": [
+            "window",
+            "full"
+          ],
+          "type": [
+            "number",
+            "string"
+          ],
+          "x-statspai-source": "signature"
+        },
+        "lam": {
+          "default": 0.94,
+          "description": "EWMA decay, in (0, 1).",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "method": {
+          "default": "historical",
+          "description": "``\"historical\"``: :func:`value_at_risk` with ``method=\"historical\"`` on each window (``type=``, ``es_rule=``). ``\"normal\"``: the moving-window normal (``mean + sd z``, ``zero_mean=``, ``ddof=``). ``\"ewma\"``: RiskMetrics, mean zero and variance ``s2_t = lam s2_{t-1} + (1 - lam) x_{t-1}^2``.",
+          "enum": [
+            "historical",
+            "normal",
+            "ewma"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "portfolio_weights": {
+          "description": "One weight per column of ``x``: forecasts for the portfolio return ``x @ w``. The EWMA portfolio variance ``w' S_t w`` of the covariance recursion ``S_t = lam S_{t-1} + (1 - lam) x_{t-1} x_{t-1}'`` equals the EWMA variance of ``x @ w`` started at ``w' S_1 w``, so the two are computed the same way.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "type": {
+          "default": 7,
+          "description": "Sample-quantile definition of the historical VaR (R's ``quantile(type=)``; ``1`` is Danielsson's ``ys[ceiling(n p)]``).",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "window": {
+          "description": "Length of the estimation window; forecasts start at period ``window + 1``. For ``method=\"ewma\"`` it only sets the first forecast period (and the starting variance with ``init=\"window\"``).",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "x": {
+          "description": "Returns (or losses). Missing values raise. With ``portfolio_weights``, one column per asset.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "zero_mean": {
+          "default": false,
+          "description": "Moving-window normal with mean zero (Danielsson's Listing 8.5).",
+          "type": "boolean",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "window",
+        "x"
+      ],
+      "type": "object"
+    },
+    "name": "rolling_var"
+  },
+  {
     "description": "Romano-Wolf stepdown adjusted p-values for multiple outcomes. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the hypotheses are one pre-registered primary outcome -- there is nothing to adjust. Assumptions: Each input p-value is valid on its own (correct size marginally); Romano-Wolf uses the bootstrap to learn the dependence across hypotheses and is the least conservative FWER control -- the bootstrap must resample at the level of the actual dependence (clusters). Pre-conditions: The family of hypotheses is fixed before looking at the data; adding tests after the fact invalidates the control. Failure modes: Too few bootstrap replications: adjusted p-values move in steps of 1 / (B + 1) -> Raise the number of replications until the adjusted p-values are stable across seeds. Alternatives: sp.sp.benjamini_hochberg, sp.sp.holm.",
     "input_schema": {
       "properties": {
@@ -42938,7 +43783,12 @@
         },
         "estimates": {
           "default": false,
-          "description": "Also bound the effect itself (``method=\"wilcoxon\"`` only). For each Gamma the ``detail`` table gains the range of the Hodges-Lehmann point estimate of an additive effect, ``hl_lower`` to ``hl_upper``, and the outer ends of its ``1 - alpha`` confidence interval, ``ci_lower`` and ``ci_upper``. At ``Gamma = 1`` these are the usual Hodges-Lehmann estimate and interval. They are the columns ``t-hat+``, ``t-hat-``, ``CI+`` and ``CI-`` of Stata ``rbounds``; where the signed-rank statistic equals its target over a stretch of shifts, the middle of the stretch is reported, as there.",
+          "description": "Also bound the effect itself (``method=\"wilcoxon\"`` only). For each Gamma the ``detail`` table gains the range of the Hodges-Lehmann point estimate of an additive effect, ``hl_lower`` to ``hl_upper``, and the outer ends of its ``1 - alpha`` confidence interval, ``ci_lower`` and ``ci_upper``. At ``Gamma = 1`` these are the usual Hodges-Lehmann estimate and interval. They are the columns ``t-hat+``, ``t-hat-``, ``CI+`` and ``CI-`` of Stata ``rbounds``; where the signed-rank statistic equals its target over a stretch of shifts, the middle of the stretch is reported, as there. An end that no shift reaches (the test cannot reject however far the differences are moved, because there are too few pairs for the Gamma) is reported as ``-inf`` / ``inf`` with a warning; Stata prints ``-99`` / ``99`` there.",
+          "type": "boolean"
+        },
+        "exact": {
+          "default": false,
+          "description": "Compute the Wilcoxon bounds from the exact distribution of the signed-rank statistic instead of its normal approximation: under the bias ``Gamma`` the statistic is bounded by a sum of independent ``rank * Bernoulli(Gamma / (1 + Gamma))`` terms, whose distribution is obtained by convolution (R's ``DOS2::senWilcoxExact``). With ``estimates=True`` the confidence limits are the shifts at which the exact bound crosses ``alpha / 2``; the Hodges-Lehmann columns are unchanged. The sign test is exact already, so ``exact`` does not change it; ``method=\"t\"`` has no exact version here.",
           "type": "boolean"
         },
         "gamma_grid": {
@@ -42995,9 +43845,21 @@
     "name": "rosenbaum_bounds"
   },
   {
-    "description": "Rosenbaum bounds for a treated-versus-control comparison within strata of any size and composition, or in one stratum (the two-sample case): bounds the p-value of the sum of treated scores under hidden bias Gamma (R senstrat and sen2sample). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Cost: Time O(sum over strata of N_s * n_treated_s) per Gamma; a stratum of 2,000 with 500 treated takes about a tenth of a second. Assumptions: Within a stratum, two individuals differ in their odds of treatment by at most Gamma; Under the null hypothesis the treatment changes no one's outcome. Pre-conditions: At least one stratum holds both a treated individual and a control. Failure modes: rosenbaum_stratified: no stratum contains both a treated individual and a control -> Coarsen the strata. Alternatives: sp.weighted_rank, sp.rosenbaum_bounds, sp.sensemakr, sp.evalue.",
+    "description": "Rosenbaum bounds for a treated-versus-control comparison within strata of any size and composition, or in one stratum (the two-sample case): bounds the p-value of the sum of treated scores under hidden bias Gamma (R senstrat and sen2sample). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Cost: Time O(sum over strata of N_s * n_treated_s) per Gamma; a stratum of 2,000 with 500 treated takes about a tenth of a second. Assumptions: Within a stratum, two individuals differ in their odds of treatment by at most Gamma; Under the null hypothesis the treatment changes no one's outcome. Pre-conditions: At least one stratum holds both a treated individual and a control. Failure modes: rosenbaum_stratified: align= only applies to score='aligned_rank' -> Pass score='aligned_rank', or drop align=; rosenbaum_stratified: no stratum contains both a treated individual and a control -> Coarsen the strata. Alternatives: sp.weighted_rank, sp.rosenbaum_bounds, sp.sensemakr, sp.evalue.",
     "input_schema": {
       "properties": {
+        "align": {
+          "default": "mean",
+          "description": "The location subtracted within each stratum by ``score=\"aligned_rank\"``: the mean, the median, Huber's M-estimate (``sp.huber_location`` with ``k = 1.5``, R's ``MASS::huber``) or the one-sample Hodges-Lehmann estimate (the median of the Walsh averages). The ranks are those of R's ``senstrat::hodgeslehmann(y, z, st, align=...)``, whose default is ``\"median\"``. Only used with ``score=\"aligned_rank\"``.",
+          "enum": [
+            "mean",
+            "median",
+            "huber",
+            "hl"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
         "alpha": {
           "default": 0.05,
           "description": "Level",
@@ -44642,6 +45504,12 @@
     "description": "Wilcoxon matched-pairs signed-rank test (Stata signrank). Ranks the absolute differences y - other (or y - value), zeros and ties included, and tests that their distribution is symmetric about zero; the variance is adjusted for ties and for zero differences. Validation: certified parity evidence. Assumptions: Paired observations whose differences are independent; Under the null the differences are symmetric about zero; Differences on an interval scale, so that their absolute values can be ranked. Failure modes: signrank: fewer than two pairs -> Check the columns; signrank: every difference is zero -> Check the columns. Alternatives: sp.ttest, sp.ranksum.",
     "input_schema": {
       "properties": {
+        "correction": {
+          "default": false,
+          "description": "Apply a continuity correction: half a unit is taken off ``|T+ - E(T+)|`` before it is divided by the standard deviation, as R's ``wilcox.test(..., exact = FALSE, correct = TRUE)`` does. The default is Stata's ``signrank``, which has no correction.",
+          "type": "boolean",
+          "x-statspai-source": "signature"
+        },
         "other": {
           "description": "Paired variable",
           "type": "string"
@@ -47124,12 +47992,26 @@
           "description": "Feature matrix or covariate DataFrame.",
           "type": "string"
         },
+        "fold_indices": {
+          "description": "The validation fold of every row (one id per row, at least two distinct ids), used instead of the internal ``KFold`` split: R ``SuperLearner``'s ``cvControl = list(validRows = ...)``, ``sl3``'s ``folds``, and the convention of ``sp.tmle(fold_indices=...)``. ``n_folds`` is then not used.",
+          "type": "string"
+        },
         "library": {
           "description": "Candidate learners. If None, uses a default library.",
           "items": {
             "type": "string"
           },
           "type": "array"
+        },
+        "meta": {
+          "default": "cc_ls",
+          "description": "How the cross-validated predictions are combined. ``'cc_ls'`` (the default, as before) minimises the squared error over the simplex (R ``method.CC_LS``); ``'nnls'`` is non-negative least squares rescaled to sum to one (R ``SuperLearner``'s default ``method.NNLS``, a different estimator); ``'discrete'`` puts all weight on the learner with the smallest cross-validated risk (the discrete Super Learner, ``sl3``'s ``Lrnr_cv_selector``).",
+          "enum": [
+            "cc_ls",
+            "nnls",
+            "discrete"
+          ],
+          "type": "string"
         },
         "n_folds": {
           "default": 5,
@@ -47462,7 +48344,7 @@
           "x-statspai-role": "column"
         },
         "formula": {
-          "description": "Formula ``'duration ~ x1 + x2'``, or with the event on the left-hand side: ``'duration + event ~ x1 + x2'`` / ``'Surv(duration, event) ~ x1 + x2'``.",
+          "description": "Formula ``'duration ~ x1 + x2'``, or with the event on the left-hand side: ``'duration + event ~ x1 + x2'`` / ``'Surv(duration, event) ~ x1 + x2'``, or with delayed entry ``'Surv(start, duration, event) ~ x1 + x2'`` (see ``start``). Factor terms ``C(g)``, interactions ``a:b`` and transforms ``I(x**2)`` are built as columns, as in :func:`sp.cox`.",
           "type": "string",
           "x-statspai-role": "formula"
         },
@@ -47484,7 +48366,7 @@
         },
         "robust": {
           "default": "nonrobust",
-          "description": "``'nonrobust'`` (observed information), ``'robust'`` (sandwich, Stata's ``vce(robust)``) or ``'cluster'``. ``vce=`` is an alias.",
+          "description": "``'nonrobust'`` (observed information), ``'robust'`` (sandwich, Stata's ``vce(robust)``), ``'cluster'`` or ``'opg'`` (inverse of the outer product of the per-observation scores, Stata ``vce(opg)``; not with ``cluster=`` or ``shared=``). ``vce=`` is an alias.",
           "type": "string",
           "x-aliases": [
             "vce"
@@ -47493,6 +48375,10 @@
         },
         "shared": {
           "description": "Group column for a shared frailty: all rows of a group have the same frailty, Stata ``streg, shared(group)``. Without ``frailty=`` a gamma frailty is assumed, as in Stata. The likelihood is a product over groups, so ``model_info['n_groups']`` is set and ``data_info['llobs']`` has one entry per group. ``robust=`` and ``cluster=`` are refused, as Stata refuses ``vce(robust)`` with ``shared()``.",
+          "type": "string"
+        },
+        "start": {
+          "description": "Column of entry times for delayed entry (left truncation), Stata ``stset t, enter(time t0)``: a row is observed only from ``start`` on, so its likelihood is divided by ``S(start)`` (with an unshared frailty, by the marginal ``S_theta(start)``). Must satisfy ``0 <= start < duration``; ``0`` means no truncation. Not available with ``shared=``.",
           "type": "string"
         },
         "x": {
@@ -51287,7 +52173,7 @@
     "name": "uniform_bands"
   },
   {
-    "description": "Unit-root test for one time series: augmented Dickey-Fuller, DF-GLS (Elliott-Rothenberg-Stock), Phillips-Perron or KPSS, with a constant or a constant and trend. For ADF, DF-GLS and Phillips-Perron H0 is a unit root; for KPSS H0 is stationarity, so there rejecting is evidence of a unit root. ADF reports MacKinnon p-values and critical values (same statistic, p-value and lag choice as statsmodels adfuller); DF-GLS has more power near a unit root and uses finite-sample critical values in the sample size and lag order; Phillips-Perron and KPSS correct for serial correlation with a Newey-West long-run variance. Not rejecting a unit root is not evidence of one. Stata dfuller / dfgls / pperron / kpss, R urca. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: unitroot: unknown test <test> -> Use test='adf', 'dfgls', 'pp' or 'kpss'; unitroot: unknown trend <trend> -> Use 'c' (constant), 'ct' (constant and trend), 'n' (none) or 'drift' (ADF with a t-distribution p-value); unitroot: trend='drift' is the ADF test of Stata's dfuller, drift; it is not defined for test=<test> -> Use test='adf' with trend='drift', or trend='c'.",
+    "description": "Unit-root test for one time series: augmented Dickey-Fuller, DF-GLS (Elliott-Rothenberg-Stock), Phillips-Perron or KPSS, with a constant or a constant and trend. For ADF, DF-GLS and Phillips-Perron H0 is a unit root; for KPSS H0 is stationarity, so there rejecting is evidence of a unit root. ADF reports MacKinnon p-values and critical values (same statistic, p-value and lag choice as statsmodels adfuller); DF-GLS has more power near a unit root and uses finite-sample critical values in the sample size and lag order; Phillips-Perron and KPSS correct for serial correlation with a Newey-West long-run variance. Not rejecting a unit root is not evidence of one. Stata dfuller / dfgls / pperron / kpss, R urca. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: unitroot: unknown test <test> -> Use test='adf', 'dfgls', 'pp', 'kpss' or 'ers'; unitroot: unknown trend <trend> -> Use 'c' (constant), 'ct' (constant and trend), 'n' (none) or 'drift' (ADF with a t-distribution p-value); unitroot: trend='drift' is the ADF test of Stata's dfuller, drift; it is not defined for test=<test> -> Use test='adf' with trend='drift', or tre...",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -51350,7 +52236,7 @@
     "name": "unitroot"
   },
   {
-    "description": "Value at risk and expected shortfall of a return series in one call: historical (R quantile type= rules), normal, Student t, skewed t / GED families, or a GPD tail fit. alpha < 0.5 is the lower tail of returns, alpha > 0.5 the upper tail of losses. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Returns are independent and identically distributed (no volatility clustering; use sp.garch for conditional VaR); For method='gpd', the threshold is high enough for the generalized Pareto tail approximation. Failure modes: value_at_risk: no observation lies strictly beyond the alpha=<a> sample quantile (<q>), so the historical expected shortfall is undefined -> Use a less extreme alpha, a longer sample, or a parametric method; value_at_risk: <data.size> observation(s) leave no degrees of freedom for ddof=<ddof> -> Provide more observations; value_at_risk: method='gpd' needs threshold= (on the scale of x) -> E.g. threshold=-0.025 for the lower tail of daily returns, or a high sample quantile of a loss series. Alternatives: sp.garch, sp.gpd_fit, sp.fit_distribution.",
+    "description": "Value at risk and expected shortfall of a return series in one call: historical (R quantile type= rules), normal, Student t, skewed t / GED families, or a GPD tail fit. alpha < 0.5 is the lower tail of returns, alpha > 0.5 the upper tail of losses. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Returns are independent and identically distributed (no volatility clustering; use sp.garch for conditional VaR); For method='gpd', the threshold is high enough for the generalized Pareto tail approximation. Failure modes: value_at_risk: es_rule=<es_rule> applies to method='historical' only -> Drop es_rule= or use method='historical'; value_at_risk: zero_mean=True applies to method='normal' only -> Drop zero_mean= or use method='normal'; value_at_risk: <data.size> observation(s) leave no degrees of freedom for ddof=<ddof> -> Provide more observations. Alternatives: sp.garch, sp.gpd_fit, sp.fit_distribution.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -51363,6 +52249,16 @@
           "default": 1,
           "description": "Divisor ``n - ddof`` of the standard deviation of ``method=\"normal\"`` (1: R ``sd``, Stata ``summarize``; 0: the ML estimate).",
           "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "es_rule": {
+          "default": "strict",
+          "description": "Historical expected shortfall. ``\"strict\"``: the mean of the observations strictly beyond the VaR. ``\"order\"``: the mean of the ``ceil(n p)`` most extreme observations (``p = alpha`` in the lower tail, ``1 - alpha`` in the upper), Danielsson's ``-mean(ys[1:ceiling(n*p)])`` (Financial Risk Forecasting, Listing 5.7); with ``type=1`` the VaR is the last of these observations. Only for ``method=\"historical\"``. .. versionadded:: 1.48",
+          "enum": [
+            "strict",
+            "order"
+          ],
+          "type": "string",
           "x-statspai-source": "signature"
         },
         "method": {
@@ -51381,6 +52277,11 @@
           "type": "string",
           "x-statspai-source": "signature"
         },
+        "portfolio_weights": {
+          "description": "One weight per column of ``x``: the risk measures of the portfolio return ``x @ portfolio_weights``. For ``method=\"normal\"`` its standard deviation is ``sqrt(w' S w)`` with ``S`` the sample covariance matrix (Danielsson, Listings 5.5 and 5.11). .. versionadded:: 1.48",
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
         "threshold": {
           "description": "Required with ``method=\"gpd\"``, on the scale of ``x``: for ``alpha < 0.5`` the observations below it form the tail (e.g. ``-0.025`` for daily returns), for ``alpha > 0.5`` those above it.",
           "type": "number",
@@ -51393,8 +52294,14 @@
           "x-statspai-source": "signature"
         },
         "x": {
-          "description": "Returns (or losses). Missing values raise.",
+          "description": "Returns (or losses). Missing values raise. With ``portfolio_weights``, a DataFrame (or 2-D array) with one column of returns per asset.",
           "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "zero_mean": {
+          "default": false,
+          "description": "``method=\"normal\"`` with mean zero: ``VaR = sd * z_alpha`` and ``ES = -sd * phi(z_alpha) / alpha`` (Danielsson, Listings 5.9 and 5.15); ``sd`` is still the sample standard deviation about the sample mean. Only for ``method=\"normal\"``. .. versionadded:: 1.48",
+          "type": "boolean",
           "x-statspai-source": "signature"
         }
       },
@@ -51464,6 +52371,87 @@
       "type": "object"
     },
     "name": "var"
+  },
+  {
+    "description": "Theoretical autocovariances Gamma_0..Gamma_lags of a stationary VAR, exactly through the companion-form Lyapunov equation (MTS VARMAcov). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: All companion eigenvalues inside the unit circle (raises otherwise). Failure modes: var_autocov: phi of shape <P.shape> and sigma of shape <S.shape> do not conform -> Each Phi_i and Sigma must be K x K; var_autocov: the VAR is not stationary (largest companion modulus <rho>); its autocovariances do not exist -> Check the coefficients; a VAR in levels of I(1) series has no autocovariances; var_autocov: phi of shape <P.shape> is not K x Kp with K=<k> -> Pass [Phi_1, ..., Phi_p] or a K x Kp array. Alternatives: sp.var, sp.irf.",
+    "input_schema": {
+      "properties": {
+        "lags": {
+          "default": 12,
+          "description": "Highest lag returned.",
+          "type": "integer",
+          "x-statspai-source": "signature"
+        },
+        "names": {
+          "description": "Variable names for the rows and columns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-source": "signature"
+        },
+        "phi": {
+          "description": "``Phi_1, ..., Phi_p``, each ``K x K``: a list, a ``p x K x K`` array, or one ``K x Kp`` array ``[Phi_1 ... Phi_p]`` (the layout of ``MTS``).",
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "sigma": {
+          "description": "``K x K`` innovation covariance.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "phi",
+        "sigma"
+      ],
+      "type": "object"
+    },
+    "name": "var_autocov"
+  },
+  {
+    "description": "Backtest VaR forecasts: violation ratio, Kupiec unconditional-coverage LR, Christoffersen independence and conditional-coverage LR, and normalised ES. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Violations Bernoulli(p) under the null; First-order Markov alternative for the independence test. Failure modes: var_backtest: var_scale=<var_scale> is not supported -> Use var_scale='return' or 'loss'; var_backtest: var_scale='loss' states the VaR of a long position as a positive loss and needs the lower tail (alpha < 0.5) -> For a loss series pass alpha > 0.5 with var_scale='return'; var_backtest: the independence test needs at least two periods -> Backtest a longer series. Alternatives: sp.rolling_var, sp.value_at_risk.",
+    "input_schema": {
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "Probability of the VaR quantile, as in :func:`value_at_risk`: below 0.5 the lower tail of a return series (a violation is ``x < var``), above 0.5 the upper tail of a loss series (a violation is ``x > var``). The coverage tests use the tail probability ``p = alpha`` (lower) or ``1 - alpha`` (upper).",
+          "type": "number",
+          "x-statspai-source": "signature"
+        },
+        "es": {
+          "description": "Expected-shortfall forecasts, on the same scale as ``var``. Adds the normalised ES ``nes = mean(x / es)`` over the violations, which is 1 when the ES is right (Danielsson, *Financial Risk Forecasting*, Listing 8.17).",
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "var": {
+          "description": "The VaR forecast of each period (a single number is used for every period). On the scale of ``x`` by default, as :func:`value_at_risk` and :func:`rolling_var` report it.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "var_scale": {
+          "default": "return",
+          "description": "``\"loss\"``: ``var`` and ``es`` are positive losses on a long position (Danielsson's convention, ``VaR = -quantile``), so a violation is ``x < -var``. Lower tail (``alpha < 0.5``) only.",
+          "enum": [
+            "return",
+            "loss"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
+        "x": {
+          "description": "Realised returns (or losses), one per forecast period. Missing values raise.",
+          "type": "string",
+          "x-statspai-source": "signature"
+        }
+      },
+      "required": [
+        "var",
+        "x"
+      ],
+      "type": "object"
+    },
+    "name": "var_backtest"
   },
   {
     "description": "Split-frequency variable importance of any GRF-engine forest (grf::variable_importance): depth-weighted shares of splits per covariate, summing to one. Describes how the forest uses covariates; it is not a test of heterogeneity -- use sp.calibration_test or sp.best_linear_projection for that. Matches grf to 1e-15 given the same split counts. Validation: certified parity evidence. Assumptions: Unconfoundedness and overlap as for the CATE learner that produced the scores; calibration, BLP and policy evaluation are only as valid as the doubly-robust scores fed to them; Unconfoundedness: Y(d) independent of D given X (pooled forest); Overlap: 0 < P(D=1 | X) < 1 for the estimand support. Pre-conditions: forest fitted by a StatsPAI GRF-family function; Out-of-bag or cross-fitted scores; never evaluate a learner on its own training predictions; treatment is binary 0/1 (continuous allowed with discrete_treatment=False). Failure modes: MethodIncompatibility: unsupported object -> Pass a GRF-family forest; sp.calibration_test differential_forest_prediction p_one_sided > 0.05 -> No detectable heterogeneity: report the average effect, not the CATE ranking; average_treatment_effect(target_samp...",
@@ -51722,6 +52710,15 @@
           "type": "string",
           "x-statspai-source": "signature"
         },
+        "exog": {
+          "description": "Columns of ``data`` that enter every equation unrestricted, dated like the differences (Stata's ``vec, sindicators()``, the ``dumvar=`` of ``urca::ca.jo``): seasonal or intervention dummies. They are partialled out before the reduced-rank regression and reported in ``coefs`` after the lagged differences.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-role": "columns",
+          "x-statspai-source": "signature"
+        },
         "lags": {
           "default": 1,
           "description": "Number of lagged differences",
@@ -51731,6 +52728,11 @@
           "default": 1,
           "description": "Cointegration rank, 1..K-1",
           "type": "integer"
+        },
+        "season": {
+          "description": "Add ``season - 1`` centred seasonal dummies (``sd1`` ...), as ``urca::ca.jo(season=)``; the first row of ``data`` is the first season. With a constant they span the same space as Stata's 0/1 indicators (``vec, sindicators()``), so ``alpha``, ``beta``, the short-run coefficients and the likelihood are the same and only the constant and the dummy coefficients differ.",
+          "type": "integer",
+          "x-statspai-source": "signature"
         },
         "trend": {
           "default": "c",
@@ -52099,10 +53101,26 @@
           "description": "Use only the largest and smallest response of each block",
           "type": "boolean"
         },
+        "conditional_scores": {
+          "default": "indicator",
+          "description": "Scores of ``conditional=True``. ``\"indicator\"`` scores a treated individual 1 when it holds the block maximum and 0 when it holds the minimum, so every decisive block counts the same before its weight (R's ``weightedRank::gwgtRankC``, which allows several treated individuals per block). ``\"rank\"`` scores it with its mid-rank within the block, so a block whose maximum or minimum is tied counts less (``weightedRank::wgtRankC``, the function of the book's examples, for one treated individual per block). The two agree, up to a constant factor, when no extreme is tied.",
+          "enum": [
+            "indicator",
+            "rank"
+          ],
+          "type": "string",
+          "x-statspai-source": "signature"
+        },
         "estimates": {
           "default": false,
           "description": "Also bound the Hodges-Lehmann estimate and confidence interval",
           "type": "boolean"
+        },
+        "exact": {
+          "default": false,
+          "description": "Use the exact U-statistic scores ``sum_{l=m1}^{m2} C(i-1, l-1) C(I-i, m-l)`` of the block dispersion ranks ``i = 1, ..., I`` [@rosenbaum2011new] instead of their large-sample form ``l C(m, l) p^(l-1) (1-p)^(m-l)`` with ``p = i / I``. Only for the U-statistic weights (a triple, ``\"u868\"`` and the like, or ``\"mixed\"``). R's ``DOS2::senU`` uses the exact scores by default when ``I <= 50``; ``exact=False`` (the default here) is ``senU(exact=FALSE)``. The two converge as ``I`` grows.",
+          "type": "boolean",
+          "x-statspai-source": "signature"
         },
         "gamma": {
           "anyOf": [
@@ -54315,7 +55333,7 @@
           "x-statspai-role": "formula"
         },
         "inflate": {
-          "description": "Inflation-equation regressors. Default: same as count regressors.",
+          "description": "Inflation-equation regressors. Default: same as count regressors. ``['1']`` (or ``['Intercept']``, ``['_cons']``, ``[]``) fits a constant-only inflation equation, Stata ``inflate(_cons)``.",
           "items": {
             "type": "string"
           },
@@ -54378,7 +55396,7 @@
           "x-statspai-role": "formula"
         },
         "inflate": {
-          "description": "Inflation-equation regressors. Default: same as count regressors.",
+          "description": "Inflation-equation regressors. Default: same as count regressors. ``['1']`` (or ``['Intercept']``, ``['_cons']``, ``[]``) fits a constant-only inflation equation, Stata ``inflate(_cons)``.",
           "items": {
             "type": "string"
           },

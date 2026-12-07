@@ -162,6 +162,8 @@ def gee(
     tol: float = 1e-8,
     alpha: float = 0.05,
     ssc: str = "r",
+    offset: Optional[str] = None,
+    exposure: Optional[str] = None,
 ) -> EconometricResults:
     """
     Generalized estimating equations for clustered and longitudinal data.
@@ -233,6 +235,15 @@ def gee(
         clusters, as Stata ``xtgee, vce(robust)``. The coefficients, the
         model-based covariance and the QIC / CIC (geepack's, from the
         unscaled sandwich) do not depend on it.
+    offset : str, optional
+        Column added to the linear predictor with coefficient one, as
+        Stata ``xtgee, offset()`` and R ``gee(offset=)``:
+        ``g(E[y | x]) = x'b + offset``.
+    exposure : str, optional
+        Column of positive exposures; ``log(exposure)`` enters the linear
+        predictor with coefficient one (Stata ``xtgee, exposure()``, e.g.
+        a rate model with the Poisson family and log link). Given with
+        ``offset=`` the two add up.
 
     Returns
     -------
@@ -343,7 +354,10 @@ def gee(
             f"{', '.join(FAMILIES.keys())}.",
             diagnostics={"family": family},
         )
-    named = missing_named_columns({"id": id, "time": time}, data.columns)
+    named = missing_named_columns(
+        {"id": id, "time": time, "offset": offset, "exposure": exposure},
+        data.columns,
+    )
     if named:
         raise ColumnNotFound.from_missing(
             named,
@@ -356,10 +370,12 @@ def gee(
 
     # rows are matched by position from here on: the labels of ``data``
     # need not be unique
-    keep = data.dropna(subset=[id] + ([time] if time is not None else []))
+    extra = [c for c in (time, offset, exposure) if c is not None]
+    keep = data.dropna(subset=[id] + extra)
     keep = keep.reset_index(drop=True)
     y_df, X_df = create_design_matrices(formula, keep)
     rows = X_df.index
+    off = _offset_column(keep.loc[rows], offset, exposure)
     names = [str(c) for c in X_df.columns]
     y = np.asarray(y_df, dtype=float).reshape(len(rows), -1)[:, -1]
     dep_name = str(y_df.columns[-1]) if hasattr(y_df, "columns") else "y"
@@ -379,7 +395,7 @@ def gee(
         order = np.lexsort((keep.loc[rows, time].to_numpy(), codes))
     else:
         order = np.argsort(codes, kind="stable")
-    y, X, codes = y[order], X[order], codes[order]
+    y, X, codes, off = y[order], X[order], codes[order], off[order]
     bounds = np.flatnonzero(np.diff(codes)) + 1
     starts = np.concatenate([[0], bounds])
     stops = np.concatenate([bounds, [n]])
@@ -403,19 +419,19 @@ def gee(
         w = 1.0 / (fam.variance(mu) * gp**2)
         z = eta + (y - mu) * gp
         XtW = X.T * w
-        beta_new = np.linalg.solve(XtW @ X, XtW @ z)
+        beta_new = np.linalg.solve(XtW @ X, XtW @ (z - off))
         done = np.max(np.abs(beta_new - beta)) <= 1e-12 * max(
             1.0, float(np.max(np.abs(beta_new)))
         )
         beta = beta_new
-        eta = X @ beta
+        eta = X @ beta + off
         mu = lnk.inverse(eta)
         if done:
             break
     beta_glm = beta.copy()  # the independence fit, for the QIC penalty
 
     def moments(b: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float, Any]:
-        mu_b = lnk.inverse(X @ b)
+        mu_b = lnk.inverse(X @ b + off)
         v = fam.variance(mu_b)
         pearson = (y - mu_b) / np.sqrt(v)
         phi_b = float(np.sum(pearson**2) / ((n - p) if dof_correction else n))
@@ -433,7 +449,7 @@ def gee(
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """``sum D'V^-1 D``, ``sum D'V^-1 (y - mu)`` and the sandwich meat,
         with the scale left out of ``V`` (it cancels in the update)."""
-        mu_b = lnk.inverse(X @ b)
+        mu_b = lnk.inverse(X @ b + off)
         sd = np.sqrt(fam.variance(mu_b))
         Dm = X / lnk.deriv(mu_b)[:, None]
         e = y - mu_b
@@ -509,7 +525,7 @@ def gee(
     wc = _working_correlation(kind, a_hat, m_max)
     params = pd.Series(beta, index=names)
     std_errors = pd.Series(se, index=names)
-    mu_hat = lnk.inverse(X @ beta)
+    mu_hat = lnk.inverse(X @ beta + off)
 
     if G < 40 and vce_key == "robust":
         warnings.warn(
@@ -547,6 +563,8 @@ def gee(
         "formula": formula,
         "alpha": alpha,
         "omitted": omitted,
+        "offset": offset,
+        "exposure": exposure,
     }
     data_info = {
         "nobs": int(n),
@@ -572,7 +590,7 @@ def gee(
         # Pan's quasi-likelihood under the independence model criterion, in
         # geepack's form: the penalty is the trace of the robust covariance
         # against the model-based information of the independence fit.
-        mu_glm = lnk.inverse(X @ beta_glm)
+        mu_glm = lnk.inverse(X @ beta_glm + off)
         v_glm = fam.variance(mu_glm)
         w_glm = 1.0 / (v_glm * lnk.deriv(mu_glm) ** 2)
         phi_glm = float(np.sum((y - mu_glm) ** 2 / v_glm) / n)
@@ -589,6 +607,35 @@ def gee(
         data_info=data_info,
         diagnostics=diagnostics,
     )
+
+
+def _offset_column(
+    rows: pd.DataFrame, offset: Optional[str], exposure: Optional[str]
+) -> np.ndarray:
+    """``offset + log(exposure)`` on the rows the fit uses (zeros if none)."""
+    out = np.zeros(len(rows))
+    if offset is not None:
+        out = out + pd.to_numeric(rows[offset], errors="raise").to_numpy(float)
+    if exposure is not None:
+        e = pd.to_numeric(rows[exposure], errors="raise").to_numpy(float)
+        if np.any(e <= 0):
+            raise DataInsufficient(
+                f"gee: exposure column {exposure!r} has "
+                f"{int(np.sum(e <= 0))} value(s) <= 0; the exposure enters "
+                "as its logarithm and must be positive.",
+                recovery_hint=(
+                    "Drop those rows, or pass log(exposure) as offset= if "
+                    "the column is already on the log scale."
+                ),
+                diagnostics={"column": exposure, "n_nonpositive": int(np.sum(e <= 0))},
+            )
+        out = out + np.log(e)
+    if not np.all(np.isfinite(out)):
+        raise DataInsufficient(
+            "gee: the offset is not finite on every row.",
+            diagnostics={"offset": offset, "exposure": exposure},
+        )
+    return out
 
 
 def _quasi_likelihood(family: str, y: np.ndarray, mu: np.ndarray) -> Optional[float]:

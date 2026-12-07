@@ -1,6 +1,6 @@
-"""Spectral density of one series: periodogram, kernel-smoothed periodogram
-and autoregressive spectrum, and Bartlett's cumulative-periodogram test for
-white noise.
+"""Spectral density of one series: periodogram, kernel-smoothed periodogram,
+lag-window estimate and autoregressive spectrum, and Bartlett's
+cumulative-periodogram test for white noise.
 
 Two normalisations are in use and differ by ``2 * pi``. ``scale='cycles'``
 is a density per unit of frequency measured in cycles per observation: its
@@ -185,10 +185,10 @@ class SpectrumResult(ResultProtocolMixin):
         One row per frequency: ``freq`` (cycles per observation), ``omega``
         (radians per observation, ``2 pi freq``), ``cycle_length``
         (observations per cycle, ``1 / freq``), ``spectrum`` and, for the
-        periodogram estimates, ``lower`` and ``upper``. With
+        periodogram and lag-window estimates, ``lower`` and ``upper``. With
         ``frequency=f`` in :func:`statspai.periodogram` the frequencies
         are per unit of time and the densities divided by ``f``.
-    method : {'raw', 'smoothed', 'ar'}
+    method : {'raw', 'smoothed', 'lagwindow', 'ar'}
     scale : {'cycles', 'radians'}
     df : float or None
         Equivalent degrees of freedom of each ordinate (``None`` for the
@@ -205,6 +205,10 @@ class SpectrumResult(ResultProtocolMixin):
     var_pred : float or None
         Innovation variance (``method='ar'``).
     settings : dict
+    ic_table : pandas.DataFrame or None
+        ``method='ar'`` with the order chosen by an information criterion:
+        one row per order ``0 .. max_order`` with ``AIC`` and ``BIC``, each
+        relative to its minimum (astsa ``spec.ic``'s first element).
 
     Examples
     --------
@@ -228,6 +232,7 @@ class SpectrumResult(ResultProtocolMixin):
     ar_coef: Optional[np.ndarray] = None
     var_pred: Optional[float] = None
     settings: Dict[str, Any] = field(default_factory=dict)
+    ic_table: Optional[pd.DataFrame] = None
 
     @property
     def peak(self) -> Dict[str, float]:
@@ -246,7 +251,15 @@ class SpectrumResult(ResultProtocolMixin):
                 else "modified Daniell"
             )
             + ")",
-            "ar": f"AR({self.order}) spectrum (Yule-Walker)",
+            "lagwindow": "Lag-window estimate ("
+            + str(self.settings.get("window", ""))
+            + f", q = {self.settings.get('window_lags')})",
+            "ar": f"AR({self.order}) spectrum (Yule-Walker"
+            + (
+                f", order by {str(self.settings['ic']).upper()})"
+                if self.settings.get("ic")
+                else ")"
+            ),
         }
         lines = [
             names[self.method],
@@ -259,8 +272,9 @@ class SpectrumResult(ResultProtocolMixin):
         unit = "observation" if per_unit == 1.0 else "unit of time"
         if per_unit != 1.0:
             lines.append(f"  observations per unit   {per_unit:g}")
-        if self.df is not None and self.bandwidth is not None:
+        if self.df is not None:
             lines.append(f"  equivalent df           {self.df:.4f}")
+        if self.bandwidth is not None:
             lines.append(f"  bandwidth (cycles)      {self.bandwidth:.6g}")
         if self.var_pred is not None:
             lines.append(f"  innovation variance     {self.var_pred:.6g}")
@@ -325,6 +339,9 @@ def periodogram(
     alpha: float = 0.05,
     frequency: float = 1.0,
     kernel: str = "modified.daniell",
+    ic: str = "aic",
+    window: str = "bartlett",
+    window_lags: Optional[int] = None,
 ) -> SpectrumResult:
     """Estimate the spectral density of a series.
 
@@ -334,23 +351,27 @@ def periodogram(
         The series, in time order. With a DataFrame, ``y`` names the column.
     y : str, optional
         Column of ``data``.
-    method : {'raw', 'smoothed', 'ar'}, default 'raw'
+    method : {'raw', 'smoothed', 'lagwindow', 'ar'}, default 'raw'
         ``'raw'`` is the periodogram at the Fourier frequencies ``j / n``,
         ``j = 1, ..., floor(n / 2)``. ``'smoothed'`` averages neighbouring
         periodogram ordinates with the modified Daniell kernel(s) given by
-        ``spans``. ``'ar'`` fits an autoregression by Yule-Walker and
-        returns its spectral density on ``n_freq`` equally spaced
-        frequencies from 0 to 1/2.
+        ``spans``. ``'lagwindow'`` weights the first ``window_lags``
+        sample autocovariances by the lag window ``window`` (Blackman-Tukey;
+        Hamilton's [6.3.15]). ``'ar'`` fits an autoregression by
+        Yule-Walker. The last two return the density on ``n_freq`` equally
+        spaced frequencies from 0 to 1/2.
     spans : int or sequence of int, optional
         Widths of the modified Daniell smoothers, applied one after the
         other (``method='smoothed'``). A span ``s`` uses ``s // 2``
         ordinates on each side, the outermost with half weight.
     taper : float, default 0.1
         Share of the sample at each end that is tapered by a split cosine
-        bell before the transform, between 0 and 0.5. Ignored by ``'ar'``.
+        bell before the transform, between 0 and 0.5. Ignored by ``'ar'``
+        and ``'lagwindow'``.
     detrend : {'linear', 'mean', 'none'}, default 'linear'
         What is removed before the transform: a least-squares line, the
-        mean, or nothing. ``'ar'`` always removes the mean only.
+        mean, or nothing. ``'ar'`` and ``'lagwindow'`` always remove the
+        mean only.
     pad : float, default 0
         Zeros appended before the transform, as a share of the sample
         length; ``pad=1`` doubles the number of frequencies.
@@ -361,12 +382,13 @@ def periodogram(
         sample.
     order : int, optional
         Autoregressive order (``method='ar'``). Default: the order with
-        the smallest AIC among 0, ..., ``max_order``.
+        the smallest information criterion ``ic`` among 0, ...,
+        ``max_order``.
     max_order : int, optional
         Largest order considered. Default
         ``min(n - 1, floor(10 * log10(n)))``.
     n_freq : int, default 500
-        Number of frequencies for ``method='ar'``.
+        Number of frequencies for ``method='ar'`` and ``'lagwindow'``.
     scale : {'cycles', 'radians'}, default 'cycles'
         ``'cycles'``: density per cycle per observation, integrating to
         the variance over ``(-1/2, 1/2]``. ``'radians'``: density per
@@ -390,6 +412,20 @@ def periodogram(
         ``spec.pgram(x, kernel=kernel("daniell", m))`` and astsa
         ``mvspec(x, kernel=kernel("daniell", m))``. Several spans
         convolve the kernels of the same kind.
+    ic : {'aic', 'bic'}, default 'aic'
+        Criterion that chooses the autoregressive order when ``order`` is
+        not given (``method='ar'``): ``n log(s2_k) + 2 k`` or
+        ``n log(s2_k) + k log(n)``; astsa ``spec.ic(x, BIC=TRUE)`` is
+        ``ic='bic'`` (on a series detrended beforehand, since ``spec.ic``
+        detrends by default). Both criteria are reported in ``ic_table``.
+    window : {'bartlett', 'parzen', 'tukey'}, default 'bartlett'
+        Lag window for ``method='lagwindow'``: the kernel ``k`` of
+        :func:`statspai.lrvar` evaluated at ``j / (q + 1)``.
+        ``'tukey'`` is the Tukey-Hanning window, whose estimate can be
+        negative.
+    window_lags : int, optional
+        The highest autocovariance lag ``q`` that enters the lag-window
+        estimate; required with ``method='lagwindow'``.
 
     Returns
     -------
@@ -429,10 +465,20 @@ def periodogram(
     deviation of the kernel, with a continuity correction of 1/12, in
     cycles per observation.
 
+    For ``'lagwindow'`` the density per cycle is
+    ``g_0 + 2 sum_{j=1}^{q} k(j / (q + 1)) g_j cos(2 pi f j)``, ``g_j`` the
+    divisor-``n`` autocovariances about the mean; with ``scale='radians'``
+    it is divided by ``2 pi``, which with the Bartlett window is Hamilton's
+    [6.3.15]. At frequency zero, ``scale='cycles'`` gives the long-run
+    variance ``sp.lrvar(x, kernel=window, bandwidth=q + 1)``. The interval
+    treats each ordinate as ``spectrum * chi2(df) / df`` with
+    ``df = 2 n / sum_{|j| <= q} k(j / (q + 1))**2``.
+
     For ``'ar'`` the density is ``s2 / |1 - sum_k a_k exp(-2 pi i f k)|**2``
     with ``s2`` the Yule-Walker innovation variance times
     ``n / (n - order - 1)``, and the order minimises
-    ``n log(s2_k) + 2 k`` (R ``ar`` and ``spec.ar``). No interval is
+    ``n log(s2_k) + 2 k`` (R ``ar`` and ``spec.ar``), or
+    ``n log(s2_k) + k log(n)`` with ``ic='bic'``. No interval is
     reported: the chi-squared approximation does not apply.
 
     Examples
@@ -450,6 +496,9 @@ def periodogram(
     9.36
     >>> sp.periodogram(x, method="ar", order=2).order
     2
+    >>> lw = sp.periodogram(x, method="lagwindow", window_lags=12)
+    >>> round(lw.df, 2)
+    46.02
 
     References
     ----------
@@ -457,10 +506,27 @@ def periodogram(
     [@neusser2016time]
     """
     who = "periodogram"
-    if method not in ("raw", "smoothed", "ar"):
+    if method not in ("raw", "smoothed", "lagwindow", "ar"):
         raise MethodIncompatibility(
-            f"sp.periodogram: method={method!r} is not 'raw', 'smoothed' or 'ar'.",
-            recovery_hint="Choose one of the three estimators.",
+            f"sp.periodogram: method={method!r} is not 'raw', 'smoothed', "
+            "'lagwindow' or 'ar'.",
+            recovery_hint="Choose one of the four estimators.",
+        )
+    if ic not in ("aic", "bic"):
+        raise MethodIncompatibility(
+            f"sp.periodogram: ic={ic!r} is not 'aic' or 'bic'.",
+            recovery_hint="ic chooses the order of method='ar'.",
+        )
+    if ic != "aic" and (method != "ar" or order is not None):
+        raise MethodIncompatibility(
+            f"sp.periodogram: ic={ic!r} chooses the autoregressive order; it "
+            "applies only to method='ar' without order=.",
+            recovery_hint="Drop ic=, or drop order= to let the criterion choose.",
+        )
+    if window_lags is not None and method != "lagwindow":
+        raise MethodIncompatibility(
+            "sp.periodogram: window_lags= applies only to method='lagwindow'.",
+            recovery_hint="Use method='lagwindow', or drop window_lags=.",
         )
     if scale not in ("cycles", "radians"):
         raise MethodIncompatibility(
@@ -502,7 +568,43 @@ def periodogram(
                 recovery_hint="Drop spans, or use method='smoothed'.",
             )
         return _per_time_unit(
-            _ar_spectrum(x, order, max_order, int(n_freq), scale, divide), per_unit
+            _ar_spectrum(x, order, max_order, int(n_freq), scale, divide, ic),
+            per_unit,
+        )
+    if method == "lagwindow":
+        if spans is not None:
+            raise MethodIncompatibility(
+                "sp.periodogram: spans= does not apply to method='lagwindow'.",
+                recovery_hint="The smoothing is set by window= and window_lags=.",
+            )
+        from ._spectral_lagwindow import lag_window_estimate
+
+        freq_lw, spec_lw, lo_lw, hi_lw, df_lw, lw_settings = lag_window_estimate(
+            x, window, window_lags, n_freq, alpha
+        )
+        with np.errstate(divide="ignore"):
+            cycle_lw = 1.0 / freq_lw
+        table_lw = pd.DataFrame(
+            {
+                "freq": freq_lw,
+                "omega": 2.0 * np.pi * freq_lw,
+                "cycle_length": cycle_lw,
+                "spectrum": spec_lw / divide,
+                "lower": lo_lw / divide,
+                "upper": hi_lw / divide,
+            }
+        )
+        return _per_time_unit(
+            SpectrumResult(
+                table=table_lw,
+                method=method,
+                scale=scale,
+                df=float(df_lw),
+                bandwidth=None,
+                n=n,
+                settings=lw_settings,
+            ),
+            per_unit,
         )
 
     kernel_kind = _normalise_kernel(kernel, who)
@@ -627,6 +729,7 @@ def _ar_spectrum(
     n_freq: int,
     scale: str,
     divide: float,
+    ic: str = "aic",
 ) -> SpectrumResult:
     n = x.size
     if n_freq < 2:
@@ -658,9 +761,16 @@ def _ar_spectrum(
             recovery_hint="Lower order / max_order or use a longer series.",
         )
     phi, v, _ = _yule_walker(x, top)
+    ic_table: Optional[pd.DataFrame] = None
     if order is None:
-        aic = n * np.log(v) + 2.0 * np.arange(top + 1)
-        p = int(np.argmin(aic))
+        k = np.arange(top + 1)
+        aic = n * np.log(v) + 2.0 * k
+        bic = n * np.log(v) + np.log(n) * k
+        p = int(np.argmin(aic if ic == "aic" else bic))
+        ic_table = pd.DataFrame(
+            {"AIC": aic - aic.min(), "BIC": bic - bic.min()},
+            index=pd.RangeIndex(top + 1, name="order"),
+        )
     else:
         aic = None
         p = top
@@ -683,7 +793,11 @@ def _ar_spectrum(
             "spectrum": spec / divide,
         }
     )
-    settings: Dict[str, Any] = {"max_order": top, "selected_by_aic": order is None}
+    settings: Dict[str, Any] = {
+        "max_order": top,
+        "selected_by_aic": order is None and ic == "aic",
+        "ic": ic if order is None else None,
+    }
     if aic is not None:
         settings["aic"] = aic - aic.min()
     return SpectrumResult(
@@ -697,6 +811,7 @@ def _ar_spectrum(
         ar_coef=coef,
         var_pred=var_pred,
         settings=settings,
+        ic_table=ic_table,
     )
 
 

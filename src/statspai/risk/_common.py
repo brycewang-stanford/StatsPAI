@@ -63,3 +63,35 @@ def check_alpha(alpha: Any, function: str, tail: bool = False) -> float:
             recovery_hint="Use a small alpha (lower tail) or a large one (upper tail).",
         )
     return a
+
+
+def portfolio_returns(x: Any, portfolio_weights: Any, function: str) -> Any:
+    """``x`` itself, or the portfolio return ``X @ w`` of a multi-column ``x``.
+
+    With ``portfolio_weights=None`` the input is returned unchanged (and
+    later checked as one series). Otherwise ``x`` must hold one column per
+    asset (a DataFrame or a 2-D array) and ``portfolio_weights`` one finite
+    weight per column; rows with a missing return raise.
+    """
+    if portfolio_weights is None:
+        return x
+    w = np.asarray(portfolio_weights, dtype=float).reshape(-1)
+    index = x.index if isinstance(x, (pd.DataFrame, pd.Series)) else None
+    mat = np.asarray(x, dtype=float)
+    if mat.ndim == 1:
+        mat = mat[:, None]
+    if mat.ndim != 2 or mat.shape[1] != w.size:
+        raise MethodIncompatibility(
+            f"{function}: portfolio_weights has {w.size} weight(s) but the "
+            f"returns have shape {mat.shape}; pass one column per asset.",
+            recovery_hint="Pass a DataFrame with one column per asset and "
+            "one weight per column.",
+            diagnostics={"n_weights": int(w.size), "shape": list(mat.shape)},
+        )
+    if not np.all(np.isfinite(w)):
+        raise MethodIncompatibility(
+            f"{function}: portfolio_weights must be finite.",
+            recovery_hint="Pass numeric portfolio weights.",
+        )
+    port = as_returns(mat.reshape(-1), function).reshape(mat.shape) @ w
+    return pd.Series(port, index=index) if index is not None else port

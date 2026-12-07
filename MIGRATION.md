@@ -5,6 +5,107 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.47.0 → next: ⚠️ third batch of textbook fixes (2026-12-08)
+
+These calls give different numbers, each now equal to Stata 18 or R on
+the book's example or on simulated data. The last column says how to get
+the old number back; "none" means the old number was not a maximum or
+not the stated statistic.
+
+| Call | Before | Now | Old number |
+| --- | --- | --- | --- |
+| `KMResult.quantiles()` / `median_survival` when S(t) equals 1 − p up to rounding | the next step (p15 7.645611) | that step, within sqrt(eps) (7.448728, Stata `stci`) | none |
+| `sp.rosenbaum_bounds(estimates=True)` / `sp.weighted_rank(estimates=True)` with no finite end | ends of the search bracket (−5.84, 10.68) | −inf / inf with a `UserWarning` (Stata `rbounds` −99 / 99) | none |
+| `sp.glm(offset=)` / `exposure=`: null deviance, null ll, pseudo R² | offset ignored (544.1461) | intercept plus offset (428.2547, R) | none |
+| `sp.glm(family="inverse_gaussian")`, also `sp.gee` and `sp.gam`, default link | 1/mu (x1 0.18688) | 1/mu² (x1 0.48247, Stata / R) | `link="inverse"` |
+| `sp.glm(family="negative_binomial")` estimates | alpha fixed after one pass (white −0.127089) | alpha and IRLS alternate (−0.129065, Stata) | none |
+| `sp.glm(family="negative_binomial")` default SEs | expected information (x1 0.08934) | observed information (0.08603, Stata) | `information="expected"` (R `glm.nb`) |
+| `sp.glm` Gaussian / gamma / inverse Gaussian log likelihood, AIC, BIC | −321.46696 | −321.38508 (R dispersion) | none |
+| `sp.glm` fits whose IRLS step left the valid range | clipped, often diverged (3.1e11) | step halving (61.703285, Stata) | none |
+| `sp.glm(link="power")`, p ≠ 1 | label `power` | label `power(p)` | label only |
+| `sp.poisson` / `sp.nbreg` with `offset=` / `exposure=`: `ll_null`, LR chi2, pseudo R² | offset left out of the null (−524.695) | constant plus offset (−425.523, Stata) | none |
+| `sp.nbreg` with alpha at 0 | −1840.1223 | −1840.1256, Poisson limit (Stata) | none |
+| `sp.nbreg` with extreme overdispersion | `LinAlgError` | converges, or `NumericalInstability` | none |
+| `sp.zinb` / `sp.zip_model` stuck at a local maximum | ll −2811.6132 | −2811.3288 (Stata) | none |
+| `sp.clogit` probabilities of dropped all-0 / all-1 groups | 0 | `pc1` (Stata .26389824) | none |
+| `sp.clogit(...).predict(what="mean")` | linear index | choice probability (`pc1`) | `what="xb"` |
+| `sp.power_ols`, `sp.power("ols")` | normal approximation (0.600124) | exact noncentral F (0.600239, Stata `power rsquared`) | `test="z"` |
+| `sp.rddensity` binomial table | old window rule (first window 0.430) | R 2.6 / Stata 3.0 rule (1.080) | none |
+| `sp.sumstats` analytic weights, `"p2.5"`-type percentiles | coefficient of variation | weighted percentile (Stata `_pctile [aw]`) | none |
+| `sp.psmatch2(replace=False)` | −9.914035 | −9.878382 (Stata `noreplacement`) | none |
+| `sp.psmatch2(method="llr", llr_stata_compat=True)`, empty window | NaN | 3.14665417402661 (Stata) | none |
+| `sp.match(method="nnmatch", bias_adjust=True)`, regressors collinear in an arm | minimum-norm fit (0.292422) | collinear column dropped (.287278132156174, Stata) | none |
+| `sp.lmtp` with a classifier `outcome_learner` | class labels as probabilities (1.0 / 0.0) | positive-class probability (0.6172600 / 0.8258649) | none |
+| `sp.arima` fixed-order mixed ARMA (`statespace`) | lower maximum (HSI 593.352115) | ridge starts (593.902680, Stata) | none |
+| `sp.vec` SEs, vcov, p-values, `beta_se`, `alpha_se` when floor((K + nz1 − r)·r / K) ≠ r | old divisor (.013465) | T − floor(n_params / K) (.0135964110533, Stata) | none |
+| `sp.statespace` with small-scale parameters | NaN SEs, `converged=False` | Stata `sspace` SEs to 7.4e-4, converged | none |
+| `sp.mswitch` transition row with its reference probability at 0 | SE 0 | positive SE (SP500 0.017392) | none |
+| `sp.hetregress` / `sp.hetprobit` with `0 +` / `- 1` | constant added (γ 0.883872) | no constant (0.8837221, Stata `noconstant`) | drop `0 +` |
+| `sp.nls` on a flat ridge | 50-step finish (SSR 589.3817) | up to 500 steps (588.46878) | none |
+| `sp.nls` with float32 / float16 columns (callable model) | float32 arithmetic (AGE 3.6144) | float64 (3.6260, Stata) | none |
+| `sp.frontier` / `sp.xtfrontier` SEs | fixed-step Hessian (railroad _cons .551572) | Richardson Hessian (.483058, Stata) | none |
+| `sp.frontier` with collinear regressors | kept (_cons −0.2477) | dropped (−6.2514, Stata) | none |
+| `sp.panel(method="re")`, zero-mean deviation columns | wrong rank (M2 SE .0051316) | .0050642 (Stata) | none |
+| two-level `sp.mixed` with a variance at 0 | variance ≈ 1e-9, LR chi2 noise | 0, chi2 0 and p 1, no SE (Stata) | none |
+| spatial model diagnostics (`Log-Likelihood`, `sigma2`, SDM effects) | rounded to 4–6 decimals | full precision | round yourself |
+| `sp.bma(method="gprior")` intercept / `always=` posterior sd | no g / (1 + g) factor (0.033854) | 0.033842 (Stata `bmaregress`) | none |
+| `sp.bma(always=)` out of formula order | posterior means swapped | matched by name | none |
+| `sp.nbreg` diagnostics `LR test vs Poisson (chi2)` | Poisson ll at the NB means (25.0449) | Poisson fit (24.697284901, Stata) | none |
+
+**Deprecated diagnostics keys.** `sp.ologit`, `sp.oprobit`, `sp.mlogit`
+and `sp.clogit` now use `sp.logit`'s names: `diagnostics["Pseudo
+R-squared"]` (was `"McFadden_pseudo_R2"`) and `diagnostics["Log-Lik.
+(null)"]` (was `"Log-Likelihood_0"`). Reading an old key with `[]` or
+`.get()` still returns the value with a `DeprecationWarning`. The old keys
+are not in iteration and `"McFadden_pseudo_R2" in diagnostics` is
+`False`, so code that tests for them should switch now. They will be
+removed after at least one minor version. `model_info` also gains `ll`,
+`ll_null`, `lr_chi2`, `lr_df` and `lr_pvalue`.
+
+**Errors that changed type.** `sp.svydesign` with non-finite weights
+raises `MethodIncompatibility` (still a `ValueError`). `sp.nls` with a
+non-finite Jacobian and `sp.nbreg` that still diverges raise
+`NumericalInstability` instead of `LinAlgError`. `sp.moran_residuals` in
+the degenerate case raises `NumericalInstability` where it returned
+`(I, nan)`. `sp.glm` with no valid step halving raises
+`ConvergenceFailure`. `inefficiency()` after `sp.frontier` with an
+unknown method raises `MethodIncompatibility`. `sp.estat(r,
+"endogenous")` after `sp.xtivreg` re / be / fd raises
+`MethodIncompatibility`.
+
+**Calls that used to raise.** `sp.front_door` with a continuous
+treatment fits the linear two-stage model; tests that used it as invalid
+input should use a mediator that is exactly linear in the treatment,
+which raises `IdentificationFailure`. `sp.ivreg` / `sp.iv` accept
+`weights_as="frequency"`. `sp.oprobit("y ~ 1")`, `sp.ologit("y ~ 1")`,
+two-alternative `sp.mprobit`, `sp.survreg` with `Surv(start, stop,
+event)` and `sp.ssc(...)` without pyfixest now run. `sp.unitroot(test=
+"ers")` is a real test; code that used it as an unknown name should use
+another one.
+
+**Smaller changes.** `sp.nls` sets `converged=False` with a warning when
+the relative offset at the estimate exceeds 1e-5. `sp.psmatch2(replace=
+False)` with a bootstrap SE raises. `assign()` after `sp.pscore` writes
+the block as `Int64`. `sp.mlogit(base=k)` warns when k is also an
+outcome value at another position; pass `base_value=k` to mean the
+value. `report()` after a nonlinear fit with few clusters gives
+bootstrap p-values and status `caution`.
+
+**Unchanged on purpose.** `sp.rosenbaum_bounds(exact=False)`,
+`sp.weighted_rank(exact=False)` (R `senU` is exact for n ≤ 50),
+`sp.rosenbaum_stratified(align="mean")` (R `hodgeslehmann` uses the
+median), `sp.sdem` / `sp.sac` / `sp.gns` `vce="oim"` (while `sp.sar`,
+`sp.sem` and `sp.sdm` use `"eim"`), `sp.moran_residuals`' two-sided
+default (R `lm.morantest` is one-sided), `sp.factor(order="r")`,
+`efficiency("bc")` after `sp.frontier`, `sp.panel(random_method="swar")`,
+the `method="be"` `nobs` of `sp.panel` (groups), `sp.nls`' start of 1 and
+the `const` / `inflate_const` names of `sp.zip_model`, `sp.zinb` and
+`sp.hurdle` keep their defaults; each has an option for the other
+convention where one exists. `sp.arima` records a higher maximum with an
+MA root on the unit circle in `model_info["boundary_maximum"]` but does
+not adopt it (R's answer), so npext stays at −47.163492 where Stata gives
+−44.032579.
+
 ## 1.47.0 → next: ⚠️ round two of the second batch of textbook fixes (2026-12)
 
 These calls give different numbers. The last column says how to get the

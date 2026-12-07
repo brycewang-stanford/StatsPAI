@@ -3,6 +3,7 @@ Regression module initialization
 """
 
 from ._dispersion_test import dispersiontest
+from ._zero_inflation_check import check_zeroinflation
 from .count import nbreg, poisson, ppmlhdfe, xtnbreg
 from .glm import GLMEstimator, GLMRegression, glm
 from .gologit import gologit
@@ -54,6 +55,7 @@ __all__ = [
     "zinb",
     "hurdle",
     "dispersiontest",
+    "check_zeroinflation",
     "poisson",
     "nbreg",
     "xtnbreg",

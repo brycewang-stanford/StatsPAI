@@ -473,7 +473,7 @@ def build_result(
         "n_used": int(n_eff),
         "converged": fit["converged"],
     }
-    flag = _unit_root_violation(moduli, order)
+    flag = _unit_root_violation(moduli, order, vce)
     info["near_unit_root"] = flag is not None
     if flag is not None:
         from ..exceptions import AssumptionWarning

@@ -25,6 +25,7 @@ References
 
 from __future__ import annotations
 
+import functools
 import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -40,6 +41,9 @@ from ..exceptions import (
     MethodIncompatibility,
     NumericalInstability,
 )
+from ._mprobit_predict import bound_mprobit_predict
+from ._mprobit_predict import covariance as _covariance
+from ._mprobit_predict import difference_maps, long_design
 
 __all__ = ["mprobit"]
 
@@ -285,11 +289,14 @@ def mprobit(
     df = data[list(dict.fromkeys(cols))].dropna().sort_values([chid, alt])
     alts = sorted(pd.unique(df[alt]).tolist())
     J = len(alts)
-    if J < 3:
+    if J < 2:
         raise MethodIncompatibility(
-            f"sp.mprobit: {J} alternatives; with two this is sp.probit.",
-            recovery_hint="Use sp.probit for a binary choice.",
+            f"sp.mprobit: {J} alternative; a choice needs at least two.",
+            recovery_hint="Check the alternatives variable and the sample.",
         )
+    # Two alternatives are allowed, as in Stata mprobit: the model is the
+    # probit with coefficients scaled by sqrt(2) (differenced variance 2)
+    # and no covariance parameter.
     sizes = df.groupby(chid, sort=False)[alt].agg(["size", "nunique"])
     if not (sizes["size"].eq(J).all() and sizes["nunique"].eq(J).all()):
         raise MethodIncompatibility(
@@ -325,25 +332,12 @@ def mprobit(
     order = [scale] + [a for a in others if a != scale]
     d = J - 1
     col_of = {a: alts.index(a) for a in alts}
-    b_col = col_of[base]
 
-    X = (
-        df[xs].to_numpy(dtype=float).reshape(n, J, len(xs))
-        if xs
-        else np.zeros((n, J, 0))
-    )
-    Zc = df[zs].to_numpy(dtype=float).reshape(n, J, len(zs))[:, 0, :]
-    if zs and not np.allclose(
-        df[zs].to_numpy(dtype=float).reshape(n, J, len(zs)), Zc[:, None, :]
-    ):
-        raise MethodIncompatibility(
-            "sp.mprobit: a case_vars column varies within a case.",
-            recovery_hint="Put regressors that vary over alternatives in x=.",
-        )
-    if constants:
-        Zc = np.column_stack([Zc, np.ones(n)])
-    kx, kz = len(xs), Zc.shape[1]
-    k_beta = kx + kz * d
+    # d V / d beta, cases by alternatives by coefficients
+    design = long_design(df, xs, zs, alts, base, constants)
+    kx = len(xs)
+    k_beta = design.shape[2]
+    X = design[:, :, :kx]
     if structure == ("independent", "homoskedastic"):
         cov_names: List[str] = []
     elif structure == ("independent", "heteroskedastic"):
@@ -381,42 +375,13 @@ def mprobit(
     def use_one_dim(kind: Tuple[str, str]) -> None:
         one_dim["on"] = kind[0] == "independent" and d - 1 > 2
 
-    # d V / d beta, cases by alternatives by coefficients
-    design = np.zeros((n, J, k_beta))
-    design[:, :, :kx] = X
-    for row, a in enumerate(others):
-        design[:, col_of[a], kx + row * kz : kx + (row + 1) * kz] = Zc
-
     def covariance(tail: np.ndarray, kind: Tuple[str, str]) -> np.ndarray:
         """Covariance of the errors differenced with the base, in `order`."""
-        if kind[0] == "independent":
-            sd = np.ones(d)
-            if tail.size:
-                sd[1:] = np.exp(tail)
-            return np.asarray(np.diag(sd**2) + 1.0)
-        L = np.zeros((d, d))
-        L[0, 0] = np.sqrt(2.0)
-        L[np.arange(1, d), np.arange(1, d)] = np.exp(tail[: d - 1])
-        position = d - 1
-        for i in range(1, d):
-            for j in range(i):
-                L[i, j] = tail[position]
-                position += 1
-        return np.asarray(L @ L.T)
+        return _covariance(tail, kind, d)
 
     # for each alternative j: the differences e_k - e_j, k != j, as a linear
     # map of the base-differenced errors (e_base = 0)
-    maps: Dict[int, Tuple[np.ndarray, List[int]]] = {}
-    for a in alts:
-        j = col_of[a]
-        rest = [col_of[k] for k in alts if k != a]
-        A = np.zeros((d, d))
-        for row, k_col in enumerate(rest):
-            if k_col != b_col:
-                A[row, order.index(alts[k_col])] += 1.0
-            if j != b_col:
-                A[row, order.index(a)] -= 1.0
-        maps[j] = (A, rest)
+    maps = difference_maps(alts, base, order)
 
     def probability(V: np.ndarray, sigma: np.ndarray, j: int, rows: Any) -> np.ndarray:
         if one_dim["on"]:
@@ -703,4 +668,24 @@ def mprobit(
         return average(theta), float(np.sqrt(g @ cov @ g))
 
     result._choice_effect = effect  # type: ignore[attr-defined]
+    # predict(newdata=, params=): probabilities on new data or at given
+    # parameters, from plain arrays (picklable, unlike the closures above)
+    state = {
+        "theta": np.asarray(theta, dtype=float),
+        "names": list(names),
+        "k_beta": int(k_beta),
+        "structure": structure,
+        "alts": list(alts),
+        "base": base,
+        "order": list(order),
+        "n_points": n_points,
+        "xs": list(xs),
+        "zs": list(zs),
+        "chid": chid,
+        "alt": alt,
+        "constants": bool(constants),
+        "design": design,
+        "case_index": sizes.index,
+    }
+    setattr(result, "predict", functools.partial(bound_mprobit_predict, state))
     return result

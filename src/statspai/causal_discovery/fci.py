@@ -33,6 +33,9 @@ The algorithm, as in ``pcalg::fci``:
 3. **Orientation**: every edge back to ``o-o``, colliders on unshielded
    triples, then Zhang's rules R1-R10 to a fixed point.
 
+``ci_test`` also takes the categorical tests of ``sp.pc_algorithm``, and
+``forbidden=`` / ``required=`` carry background knowledge as there.
+
 With ``ci_test='fisherz'`` the PAG equals that of ``pcalg::fci(indepTest =
 gaussCItest)`` mark for mark on the 24 reference data sets of
 ``tests/reference_parity/test_fci_pcalg_parity.py``.
@@ -51,14 +54,16 @@ Intelligence*, 172(16-17), 1873-1896. [@zhang2008completeness]
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Set, Tuple
+import warnings
+from dataclasses import dataclass, field
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import MethodIncompatibility
 
 # Edge-mark constants used in the mark matrix.
 MARK_NONE = 0  # no edge
@@ -106,6 +111,10 @@ class FCIResult(ResultProtocolMixin):
         Name of the conditional-independence test.
     n_removed_by_possible_dsep : int
         Edges of the PC skeleton that the Possible-D-SEP pass removed.
+    orientation_conflicts : list of tuple
+        ``required`` edges ``(a, b)`` on which a collider had put an
+        arrowhead at ``a``; the background knowledge was kept. Empty
+        when the data and the knowledge agree.
 
     Examples
     --------
@@ -132,6 +141,7 @@ class FCIResult(ResultProtocolMixin):
     alpha: float
     ci_test: str
     n_removed_by_possible_dsep: int = 0
+    orientation_conflicts: List[Tuple[str, str]] = field(default_factory=list)
 
     def summary(self) -> str:  # pragma: no cover
         lines = ["FCI / PAG edges:"]
@@ -173,13 +183,24 @@ def _fisher_z(X: np.ndarray, i: int, j: int, S: Sequence[int], n: int) -> float:
 
 
 def _learn_skeleton(
-    X: np.ndarray, alpha: float, max_cond_size: Optional[int]
+    X: np.ndarray,
+    alpha: float,
+    max_cond_size: Optional[int],
+    pvalue: Optional[Callable[[int, int, List[int]], float]] = None,
+    forbidden: Set[Tuple[int, int]] = frozenset(),  # type: ignore[assignment]
+    required: Set[Tuple[int, int]] = frozenset(),  # type: ignore[assignment]
 ) -> Tuple[np.ndarray, Dict[Tuple[int, int], Set[int]]]:
     n, d = X.shape
     adj = np.ones((d, d), dtype=int)
     np.fill_diagonal(adj, 0)
+    for a, b in forbidden:
+        adj[a, b] = adj[b, a] = 0
     sep_sets: Dict[Tuple[int, int], Set[int]] = {}
     max_k = max_cond_size if max_cond_size is not None else d - 2
+    if pvalue is None:
+
+        def pvalue(x: int, y: int, S: List[int]) -> float:
+            return _fisher_z(X, x, y, S, n)
 
     # The same search as sp.pc_algorithm. The loop that stood here stopped
     # at the first level that removed no edge, so an edge whose separating
@@ -188,10 +209,46 @@ def _learn_skeleton(
     # sample size.
     from .pc import stable_skeleton
 
-    stable_skeleton(
-        adj, sep_sets, max_k, alpha, lambda x, y, S: _fisher_z(X, x, y, S, n)
-    )
+    stable_skeleton(adj, sep_sets, max_k, alpha, pvalue, required)
     return adj, sep_sets
+
+
+def _resolve_knowledge(
+    pairs: Optional[Sequence[Tuple[str, str]]],
+    variables: List[str],
+    name: str,
+) -> List[Tuple[int, int]]:
+    """Name pairs to index pairs; a pair naming an unknown column warns."""
+    index = {v: k for k, v in enumerate(variables)}
+    out: List[Tuple[int, int]] = []
+    unknown = []
+    for pair in pairs or []:
+        try:
+            if isinstance(pair, str):
+                raise TypeError(pair)
+            a, b = pair
+        except (TypeError, ValueError):
+            raise MethodIncompatibility(
+                f"fci: every entry of {name}= must be a pair (a, b); got {pair!r}.",
+                recovery_hint=f"Pass {name}=[('A', 'B'), ...].",
+            ) from None
+        if a == b:
+            raise MethodIncompatibility(
+                f"fci: {name}= pair {pair!r} joins a variable to itself.",
+                recovery_hint="Remove the pair.",
+            )
+        if a not in index or b not in index:
+            unknown.append((a, b))
+            continue
+        out.append((index[a], index[b]))
+    if unknown:
+        warnings.warn(
+            f"fci: {name}= pairs {unknown} name columns that are not among "
+            f"the variables {variables}; they were ignored.",
+            UserWarning,
+            stacklevel=3,
+        )
+    return out
 
 
 def fci(
@@ -201,6 +258,8 @@ def fci(
     max_cond_size: Optional[int] = None,
     ci_test: str = "fisherz",
     possible_dsep: bool = True,
+    forbidden: Optional[Sequence[Tuple[str, str]]] = None,
+    required: Optional[Sequence[Tuple[str, str]]] = None,
 ) -> FCIResult:
     """
     Run FCI. Returns a :class:`FCIResult` with the learned PAG.
@@ -209,20 +268,44 @@ def fci(
     ----------
     data : pd.DataFrame
     variables : sequence of str, optional
-        Columns to use; defaults to all numeric columns.
+        Columns to use. Defaults to all numeric columns under
+        ``ci_test='fisherz'`` and to all columns under the categorical
+        tests.
     alpha : float, default 0.05
         Significance level for CI tests.
     max_cond_size : int, optional
         Max size of conditioning set.
-    ci_test : {"fisherz"}
-        Only Fisher-Z partial-correlation test is supported; extensions
-        (kernel / chi-square) can be added later.
+    ci_test : {'fisherz', 'chi-square', 'g-test'}, default 'fisherz'
+        Conditional independence test, the same ones as
+        :func:`sp.pc_algorithm`. ``'fisherz'`` is the partial-correlation
+        test for numeric columns; ``'chi-square'`` / ``'g-test'``
+        cross-tabulate categorical columns (at most 20 levels each),
+        summing Pearson's statistic or the likelihood ratio over the
+        strata of the conditioning set with degrees of freedom counted
+        from the levels present in each stratum (``bnlearn``'s
+        ``"x2-adf"`` / ``"mi-adf"``). Aliases: ``'chi2'`` / ``'chisq'``
+        and ``'g2'`` / ``'gsq'``. The kernel test (KCI) is not
+        implemented.
     possible_dsep : bool, default True
         Run the Possible-D-SEP pass, which FCI needs to be correct when
         there are latent common causes: without it an edge can survive
         that no subset of either node's neighbours separates but a larger
         set does. ``False`` keeps the PC skeleton, which is faster on wide
         data and is what this function returned before 1.39.
+    forbidden : list of (str, str), optional
+        Background knowledge, as in :func:`sp.pc_algorithm`: pairs that
+        must not be adjacent (either order). They are absent from the
+        start, are never tested, and have no separating set, so they
+        orient no collider. ``pcalg::fci(fixedGaps = )``.
+    required : list of (str, str), optional
+        Background knowledge: ``(a, b)`` means ``a -> b``, i.e. ``a`` is
+        an ancestor of ``b`` and ``b`` is not an ancestor of ``a``. The
+        edge is never removed (``pcalg::fci(fixedEdges = )``), and its
+        tail at ``a`` and arrowhead at ``b`` are written after the
+        colliders and before Zhang's rules, which then propagate them.
+        A pair in both lists counts as required. A collider that put an
+        arrowhead at ``a`` is overruled and listed in
+        ``orientation_conflicts``.
 
     Returns
     -------
@@ -246,23 +329,43 @@ def fci(
     >>> bool(len(res.edges) >= 1)
     True
 
+    Background knowledge orients the chain that the data alone leave
+    undirected:
+
+    >>> res = sp.fci(data, required=[("X", "M")])
+    >>> sorted(res.edges)
+    [('M', '-->', 'Y'), ('X', '-->', 'M')]
+
+    Categorical columns take the stratified chi-square test:
+
+    >>> a = rng.integers(0, 2, size=n)
+    >>> b = (a + (rng.random(n) < 0.2)) % 2
+    >>> c = (b + (rng.random(n) < 0.2)) % 2
+    >>> cat = pd.DataFrame({"A": a, "B": b, "C": c})
+    >>> sp.fci(cat, ci_test="chi2").ci_test
+    'chi-square'
+
     References
     ----------
     zhang2008completeness
     """
-    if ci_test != "fisherz":
-        raise NotImplementedError("Only 'fisherz' is supported at the moment")
-
+    from ._ci import DISCRETE_TESTS, canonical_ci_test, discrete_pvalue, encode_discrete
     from ._data import check_alpha, check_gaussian_columns, numeric_columns
 
+    ci_test = canonical_ci_test(ci_test, "fci")
     check_alpha(alpha, "fci")
+    discrete = ci_test in DISCRETE_TESTS
     if variables is None:
-        variables = numeric_columns(data)
+        variables = list(data.columns) if discrete else numeric_columns(data)
     variables = list(variables)
-    X = data[variables].dropna().to_numpy(dtype=float)
+    frame = data[variables].dropna()
+    if discrete:
+        X = encode_discrete(frame, variables, ci_test, "fci")
+    else:
+        X = frame.to_numpy(dtype=float)
     n = X.shape[0]
     d = X.shape[1]
-    if d >= 2:
+    if d >= 2 and not discrete:
         check_gaussian_columns(X, variables, "fci")
     if d < 2:
         dropped = [c for c in data.columns if c not in variables]
@@ -270,28 +373,41 @@ def fci(
             "Need at least 2 variables"
             + (
                 f"; {len(dropped)} non-numeric column(s) were left out "
-                f"({dropped[:6]}). FCI here tests partial correlations: for "
-                "categorical data without latent variables use "
-                "sp.pc_algorithm(df, ci_test='chi-square')."
+                f"({dropped[:6]}). For categorical data use "
+                "sp.fci(df, ci_test='chi-square')."
                 if dropped
                 else "."
             )
         )
 
+    if discrete:
+
+        def pvalue(x: int, y: int, S: List[int]) -> float:
+            return discrete_pvalue(X, x, y, S, ci_test)
+
+    else:
+
+        def pvalue(x: int, y: int, S: List[int]) -> float:
+            return _fisher_z(X, x, y, S, n)
+
+    req = _resolve_knowledge(required, variables, "required")
+    req_pairs = {(a, b) for a, b in req} | {(b, a) for a, b in req}
+    forb = {
+        p
+        for a, b in _resolve_knowledge(forbidden, variables, "forbidden")
+        for p in ((a, b), (b, a))
+    } - req_pairs
     from ._fci_core import orient_pag, possible_dsep_removal
 
-    adj, sep_sets = _learn_skeleton(X, alpha, max_cond_size)
+    adj, sep_sets = _learn_skeleton(X, alpha, max_cond_size, pvalue, forb, req_pairs)
     n_removed = 0
     if possible_dsep:
         n_removed = possible_dsep_removal(
-            adj,
-            sep_sets,
-            alpha,
-            lambda x, y, S: _fisher_z(X, x, y, S, n),
-            max_cond_size,
+            adj, sep_sets, alpha, pvalue, max_cond_size, req_pairs
         )
     # marks[i, j] is the mark at the j end of the edge between i and j
-    marks = orient_pag(adj, sep_sets)
+    clashes: List[Tuple[int, int]] = []
+    marks = orient_pag(adj, sep_sets, req, clashes)
     left, right = marks.T.copy(), marks.copy()
 
     # Build human-readable edge list
@@ -329,6 +445,7 @@ def fci(
         alpha=alpha,
         ci_test=ci_test,
         n_removed_by_possible_dsep=int(n_removed),
+        orientation_conflicts=[(variables[a], variables[b]) for a, b in clashes],
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -342,6 +459,8 @@ def fci(
                 "max_cond_size": max_cond_size,
                 "ci_test": ci_test,
                 "possible_dsep": possible_dsep,
+                "forbidden": [tuple(p) for p in forbidden or []],
+                "required": [tuple(p) for p in required or []],
             },
             data=data,
             overwrite=False,

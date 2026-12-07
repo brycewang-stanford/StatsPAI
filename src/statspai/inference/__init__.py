@@ -18,6 +18,7 @@ from .effect_size import cor_test, esize
 from .fisher_test import fisher_test
 from .front_door import front_door
 from .g_computation import g_computation
+from .huber_location import HuberLocationResult, huber_location
 from .ibragimov_mueller import IbragimovMuellerResult, ibragimov_mueller
 from .ipw import ipw
 from .iv_wild import iv_wild_bootstrap
@@ -110,6 +111,8 @@ __all__ = [
     "ClassicTestResult",
     "ranksum",
     "signrank",
+    "huber_location",
+    "HuberLocationResult",
     "kwallis",
     "spearman",
     "cor_test",

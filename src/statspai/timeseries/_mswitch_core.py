@@ -592,8 +592,9 @@ def covariance(
     vcov[np.ix_(free, free)] = inv
     if not free.all():
         notes.append(
-            f"{int((~free).sum())} transition probabilit(ies) are at 0 or 1; "
-            "they are held fixed and have no standard error"
+            f"{int((~free).sum())} transition logit(s) q are held fixed "
+            "because a transition probability is at 0 or 1; probabilities at "
+            "0 or 1 have no standard error"
         )
     return vcov, notes
 

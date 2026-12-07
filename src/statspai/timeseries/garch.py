@@ -23,7 +23,7 @@ This module provides:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -115,6 +115,10 @@ class GARCHResult(ResultProtocolMixin):
     fixed: Optional[dict] = None
     #: small-sample correction applied to the covariance (``ssc=``)
     ssc: Optional[str] = None
+    #: names of the regressors of the mean (``exog=``), in ``params`` order
+    exog_names: tuple = ()
+    #: restrictions imposed on the variance coefficients (``constraints=``)
+    constraints: str = "stationary"
 
     def _dist_extra(self) -> tuple:
         """Parameters of the innovation distribution, as
@@ -187,6 +191,21 @@ class GARCHResult(ResultProtocolMixin):
         E[eps^2_{T+h}] = sigma^2_{T+h|T} for h >= 1, so future squared shocks
         are replaced by their forecasts; every ARCH and GARCH lag is used.
         """
+        out = self._forecast_variance(horizon)
+        if not np.all(out > 0):
+            # possible only without the sign restrictions
+            # (constraints='positive_variance')
+            raise MethodIncompatibility(
+                "forecast: a forecast variance is not positive; the "
+                "estimates (fitted with constraints="
+                f"{self.constraints!r}) do not keep the variance positive "
+                "beyond the sample.",
+                recovery_hint="Refit with constraints='stationary'.",
+                diagnostics={"forecast": [float(v) for v in out]},
+            )
+        return out
+
+    def _forecast_variance(self, horizon: int) -> np.ndarray:
         if self.model == "egarch":
             return self._forecast_egarch(horizon)
         if self.model in ("aparch", "tgarch", "ngarch"):
@@ -268,10 +287,52 @@ class GARCHResult(ResultProtocolMixin):
             out[h] = np.exp(v)
         return out
 
-    def forecast_mean(self, horizon: int = 1) -> np.ndarray:
+    def forecast_mean(self, horizon: int = 1, exog: Any = None) -> np.ndarray:
         """Multi-step forecast of the series: the constant mean plus the
         ARMA forecast of the disturbance (``ar=``, ``ma=``; future
-        innovations at zero)."""
+        innovations at zero).
+
+        Parameters
+        ----------
+        horizon : int, default 1
+            Number of periods ahead.
+        exog : array-like, optional
+            Values of the regressors of the mean over the ``horizon``
+            future periods (``horizon`` x k, columns in the order of
+            :attr:`exog_names`). Required when the model was fitted with
+            ``exog=``, refused otherwise.
+
+        Returns
+        -------
+        numpy.ndarray
+            The ``horizon`` forecasts.
+        """
+        x_part = np.zeros(horizon)
+        if self.exog_names:
+            if exog is None:
+                raise MethodIncompatibility(
+                    "forecast_mean: the mean has regressors "
+                    f"{list(self.exog_names)}; their future values are "
+                    "needed.",
+                    recovery_hint="forecast_mean(h, exog=X_future) with X_future "
+                    "of shape (h, k). value_at_risk / expected_shortfall "
+                    "do not take them; combine forecast_mean and forecast.",
+                )
+            X_f = np.asarray(exog, dtype=float)
+            if X_f.ndim == 1:
+                X_f = X_f.reshape(horizon, -1)
+            if X_f.shape != (horizon, len(self.exog_names)) or not np.all(
+                np.isfinite(X_f)
+            ):
+                raise MethodIncompatibility(
+                    f"forecast_mean: exog must be a finite ({horizon}, "
+                    f"{len(self.exog_names)}) array; got shape {X_f.shape}."
+                )
+            x_part = X_f @ self.params[list(self.exog_names)].to_numpy(float)
+        elif exog is not None:
+            raise MethodIncompatibility(
+                "forecast_mean: the model has no regressors (exog=)."
+            )
         rho = np.zeros(0) if self.ar is None else np.asarray(self.ar, float)
         source = self.residuals if self.disturbances is None else self.disturbances
         u = list(np.asarray(source, float))
@@ -297,7 +358,7 @@ class GARCHResult(ResultProtocolMixin):
             nxt += float(sum(theta_ma[k] * innov[-1 - k] for k in range(theta_ma.size)))
             u.append(nxt)
             innov.append(0.0)
-            out[h] = self.mu + premium[h] + nxt
+            out[h] = self.mu + x_part[h] + premium[h] + nxt
         return out
 
     def _ma_polynomial(self) -> np.ndarray:
@@ -526,38 +587,69 @@ def _garch_filter(
     Returns (sigma2, eps, ll_t, scores) with ``scores`` the T x K matrix of
     per-observation log-likelihood derivatives (None unless want_grad).
     """
-    T = y.shape[0]
-    K = theta.shape[0]
     j0 = int(mean)
-    mu = float(theta[0]) if mean else 0.0
-    omega = float(theta[j0])
-    alpha = theta[j0 + 1 : j0 + 1 + q]
-    beta = theta[j0 + 1 + q : j0 + 1 + q + p]
-    eps = y - mu
+    alpha = np.ascontiguousarray(theta[j0 + 1 : j0 + 1 + q], dtype=float)
+    beta = np.ascontiguousarray(theta[j0 + 1 + q : j0 + 1 + q + p], dtype=float)
+    r0 = max(p, q) if presample == "rugarch" else 0
+    eps = np.ascontiguousarray(y - (float(theta[0]) if mean else 0.0), dtype=float)
     e2 = eps * eps
     m = float(e2.mean())
+    dm0 = -2.0 * float(eps.mean()) if mean else 0.0
+    s2, ds2 = _filter_kernel()(
+        eps, m, dm0, float(theta[j0]), alpha, beta, bool(mean), int(r0),
+        bool(want_grad),
+    )  # fmt: skip
+    # an explosive trial point overflows; the caller rejects it
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        ll_t = -0.5 * (np.log(2 * np.pi) + np.log(s2) + e2 / s2)
+        scores = None
+        if want_grad:
+            scores = (-0.5 * (1.0 / s2 - e2 / s2**2))[:, None] * ds2
+            if mean:
+                scores[:, 0] += eps / s2
+    return s2, eps, ll_t, scores
+
+
+def _filter_loop(
+    eps: np.ndarray,
+    m: float,
+    dm0: float,
+    omega: float,
+    alpha: np.ndarray,
+    beta: np.ndarray,
+    mean: bool,
+    r0: int,
+    want_grad: bool,
+) -> tuple:
+    """The GARCH(p,q) recursion of :func:`_garch_filter` (``eps = y -
+    mu``, pre-sample value ``m`` with derivative ``dm0`` in ``mu``) and,
+    when ``want_grad``, the derivatives of every variance with respect to
+    ``(mu?, omega, alpha, beta)`` (a T x K matrix; 0 x K otherwise)."""
+    T = eps.shape[0]
+    q = alpha.shape[0]
+    p = beta.shape[0]
+    j0 = 1 if mean else 0
+    K = j0 + 1 + q + p
     dm = np.zeros(K)
     if mean:
-        dm[0] = -2.0 * float(eps.mean())
+        dm[0] = dm0
     s2 = np.empty(T)
-    # Without gradients the derivative arrays are empty placeholders.
-    ds2 = np.zeros((T, K)) if want_grad else np.empty((0, K))
-    no_grad = np.empty(0)
-    r0 = max(p, q) if presample == "rugarch" else 0
+    ds2 = np.zeros((T if want_grad else 0, K))
+    g = np.zeros(K)
     for t in range(T):
         if t < r0:
             s2[t] = m
             if want_grad:
-                ds2[t] = dm
+                ds2[t, :] = dm
             continue
         v = omega
-        g = np.zeros(K) if want_grad else no_grad
         if want_grad:
+            g[:] = 0.0
             g[j0] = 1.0
         for i in range(q):
             s = t - 1 - i
             if s >= 0:
-                val = e2[s]
+                val = eps[s] * eps[s]
                 v += alpha[i] * val
                 if want_grad:
                     g[j0 + 1 + i] += val
@@ -567,30 +659,26 @@ def _garch_filter(
                 v += alpha[i] * m
                 if want_grad:
                     g[j0 + 1 + i] += m
-                    g += alpha[i] * dm
+                    for k in range(K):
+                        g[k] += alpha[i] * dm[k]
         for j in range(p):
             s = t - 1 - j
             if s >= 0:
                 v += beta[j] * s2[s]
                 if want_grad:
                     g[j0 + 1 + q + j] += s2[s]
-                    g += beta[j] * ds2[s]
+                    for k in range(K):
+                        g[k] += beta[j] * ds2[s, k]
             else:
                 v += beta[j] * m
                 if want_grad:
                     g[j0 + 1 + q + j] += m
-                    g += beta[j] * dm
+                    for k in range(K):
+                        g[k] += beta[j] * dm[k]
         s2[t] = v
         if want_grad:
-            ds2[t] = g
-    with np.errstate(divide="ignore", invalid="ignore"):
-        ll_t = -0.5 * (np.log(2 * np.pi) + np.log(s2) + e2 / s2)
-    scores = None
-    if want_grad:
-        scores = (-0.5 * (1.0 / s2 - e2 / s2**2))[:, None] * ds2
-        if mean:
-            scores[:, 0] += eps / s2
-    return s2, eps, ll_t, scores
+            ds2[t, :] = g
+    return s2, ds2
 
 
 def _variance_path(
@@ -767,6 +855,18 @@ def _egarch_kernel() -> Any:
     return _COMPILED["egarch"]
 
 
+def _filter_kernel() -> Any:
+    """:func:`_filter_loop`, compiled by numba on first use."""
+    if "garch" not in _COMPILED:
+        try:
+            from numba import njit  # type: ignore[import-untyped]
+
+            _COMPILED["garch"] = njit(cache=True)(_filter_loop)
+        except ImportError:  # pragma: no cover - numba is a core dependency
+            _COMPILED["garch"] = _filter_loop
+    return _COMPILED["garch"]
+
+
 def _inmean_kernel() -> Any:
     """:func:`_inmean_loop`, compiled by numba on first use."""
     if "inmean" not in _COMPILED:
@@ -871,7 +971,8 @@ def _general_filter(
         return s2, eps, u, ll_t
     u = y - mu
     eps = lfilter(np.concatenate([[1.0], -rho]), [1.0], u) if n_ar else u
-    e2 = eps * eps
+    with np.errstate(over="ignore"):
+        e2 = eps * eps
     if model == "egarch":
         log_m = float(np.log(e2.mean()))
         ls = _egarch_kernel()(
@@ -892,7 +993,7 @@ def _general_filter(
         s2 = _variance_path(omega, alpha, beta, e2, presample, gamma, neg2)
     else:
         s2 = _variance_path(omega, alpha, beta, e2, presample)
-    with np.errstate(divide="ignore", invalid="ignore"):
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         if dist == "t":
             nu = float(theta[-1])
             ll_t = (
@@ -990,6 +1091,8 @@ def garch(
     ma: Any = 0,
     fixed: Optional[dict] = None,
     ssc: Optional[str] = None,
+    exog: Any = None,
+    constraints: Literal["stationary", "positive_variance"] = "stationary",
 ) -> GARCHResult:
     """Fit GARCH(p,q) by conditional maximum likelihood.
 
@@ -1132,6 +1235,34 @@ def garch(
         1e-4 on the variance coefficients' variances).
 
         .. versionadded:: 1.48
+    exog : array-like, str or list of str, optional
+        Regressors of the mean: ``y_t = mu + x_t' b + u_t`` (Stata ``arch
+        y x1 x2, ...``), with ``u_t`` the disturbance that ``ar=`` /
+        ``ma=`` / ``in_mean=`` act on. A T x k array, Series or DataFrame
+        (coefficients named after the columns, ``x1``, ``x2``, ... for a
+        plain array), or with ``data=`` a column name or list of names; the
+        rows missing at either end (the first row of a lag such as
+        ``L.y``) are dropped from ``y`` and the regressors together, a gap
+        inside the sample is an error. ``mean=False`` drops the constant
+        (Stata ``noconstant``). Fitted on the extended path.
+        :meth:`GARCHResult.forecast_mean` then needs the future regressors.
+
+        .. versionadded:: 1.48
+    constraints : {'stationary', 'positive_variance'}, default 'stationary'
+        Restrictions on the variance equation. ``'stationary'``: omega >
+        0, the ARCH and GARCH coefficients >= 0 and their persistence below
+        one (the restrictions listed under Notes). ``'positive_variance'``:
+        none of these; only the conditional variances must be positive and
+        finite at every date of the sample, as in Stata's ``arch``, which
+        imposes nothing. Use it to reproduce Stata where its estimate has a
+        negative ARCH coefficient or a persistence above one. The structural
+        bounds of ``'aparch'`` / ``'tgarch'`` (``|gamma| < 1``, ``delta >
+        0``) and of the innovation distribution stay. A persistence of one
+        or more warns (the long-run variance does not exist) but keeps the
+        standard errors, and :meth:`GARCHResult.forecast` raises when a
+        forecast variance is not positive.
+
+        .. versionadded:: 1.48
 
     Notes
     -----
@@ -1142,7 +1273,8 @@ def garch(
     earlier releases, and keeps the best. The Gaussian constant-mean model
     is then polished by Newton steps on the analytic score, the other
     models by Newton steps on the numerical score. ω > 0, α, β >= 0 and
-    Σα + Σβ < 1 are enforced by an infinite objective outside the region.
+    Σα + Σβ < 1 are enforced by an infinite objective outside the region
+    (unless ``constraints='positive_variance'``).
     An estimate that ends on the boundary (a coefficient at zero) raises a
     ``RuntimeWarning``: its standard error is not meaningful and the
     lower-order model fits as well.
@@ -1193,7 +1325,15 @@ def garch(
     below the expected variance beyond one step. Stata does not impose the
     sign restrictions of ``'gjr'``; where its estimate has ``arch + tarch <
     0`` (the variance falling after a positive shock), ``sp.garch`` stops
-    at ``alpha = 0`` and warns.
+    at ``alpha = 0`` and warns; ``constraints='positive_variance'`` gives
+    Stata's estimate.
+
+    Stata's ``arch`` can stop at a local maximum of these surfaces. On the
+    fed funds rate (Hamilton's ``arch y L.y, arch(1/2)`` and ``arch y,
+    ar(1) arch(1/2)``) its default run converges to log likelihoods of
+    -192.26 and -206.51, while ``constraints='positive_variance'`` finds
+    -188.12 and -202.42; started there (``from()``), Stata confirms those
+    maxima with the same standard errors.
 
     The options added in 1.48 (``ma=``, ``fixed=``, ``dist='skewt'`` and
     the models ``'igarch'``, ``'aparch'``, ``'tgarch'``, ``'ngarch'``) are
@@ -1270,6 +1410,17 @@ def garch(
     >>> ig = sp.garch(eps, model="igarch")
     >>> round(ig.persistence, 12)
     1.0
+
+    A regressor in the mean (Stata ``arch y x, arch(1) garch(1)``), and
+    the sign and stationarity restrictions dropped:
+
+    >>> x = rng.standard_normal(T)
+    >>> reg = sp.garch(eps + 0.5 * x, exog=x)
+    >>> list(reg.params.index)
+    ['mu', 'x1', 'omega', 'alpha[1]', 'beta[1]']
+    >>> free = sp.garch(eps, constraints="positive_variance")
+    >>> free.constraints
+    'positive_variance'
     >>> print(res.summary())  # doctest: +SKIP
 
     References
@@ -1284,8 +1435,18 @@ def garch(
     [@engle1993measuring],
     [@fernandez1998bayesian]
     """
+    from . import _garch_exog as _gxo
+
     mean = _mean_flag(mean, "garch")
-    y = _series_argument(y, data, "garch")
+    constraints = _gxo.check_constraints(constraints)  # type: ignore[assignment]
+    free_variance = constraints == "positive_variance"
+    X_mean: Optional[np.ndarray] = None
+    x_names: List[str] = []
+    if exog is None:
+        y = _series_argument(y, data, "garch")
+    else:
+        y, X_mean, x_names = _gxo.series_and_regressors(y, exog, data)
+        _gxo.check_design(X_mean, mean)
     T = len(y)
     if p < 0 or q < 0 or (p == 0 and q == 0):
         raise MethodIncompatibility(
@@ -1405,8 +1566,8 @@ def garch(
             )
         n_g = int(threshold)
     extended = ma_lags or fixed or dist == "skewt" or model in _gx.NEW_MODELS
-    if extended or (in_mean and presample == "rugarch"):
-        if T < max(p, q) + len(ma_lags) + n_ar + 10:
+    if extended or X_mean is not None or (in_mean and presample == "rugarch"):
+        if T < max(p, q) + len(ma_lags) + n_ar + len(x_names) + 10:
             raise DataInsufficient(
                 "garch: the series is too short for the requested model."
             )
@@ -1415,10 +1576,11 @@ def garch(
             _gx.fit_extended(
                 y, p=p, q=q, mean=mean, presample=presample, vce=vce,
                 n_ar=n_ar, ma_lags=ma_lags, dist=dist, model=model, n_g=n_g,
-                in_mean=in_mean, lag_list=lag_list, fixed=fixed,
+                in_mean=in_mean, lag_list=lag_list, fixed=fixed, X=X_mean,
+                x_names=x_names, constraints=constraints,
             ),
             p=p, q=q, vce=vce, presample=presample, model=model, dist=dist,
-            mean_kind=mean_kind, lag_list=lag_list,
+            mean_kind=mean_kind, lag_list=lag_list, constraints=constraints,
         ), ssc)  # fmt: skip
     y_mean = float(y.mean()) if mean else 0.0
     j0 = int(mean) + n_psi  # position of the first AR coefficient
@@ -1448,6 +1610,10 @@ def garch(
         b = theta[jv + 1 + q + n_g : jv + n_var]
         if dist == "t" and not theta[-1] > 2.0:
             return False
+        if free_variance:
+            # only the conditional variances must be positive, which the
+            # likelihood checks (log of a non-positive variance is NaN)
+            return True
         if model == "egarch":
             # the log variance needs no sign restriction, only stationarity
             return bool(abs(b.sum()) < 1.0)
@@ -1464,7 +1630,12 @@ def garch(
         theta = np.asarray(theta, dtype=float)
         if not _feasible(theta):
             return 1e15
-        ll_t = _terms(theta)
+        if free_variance:
+            s2_f, _, _, ll_t = _filter(theta)
+            if not np.min(s2_f) >= floor["s2"]:
+                return 1e15
+        else:
+            ll_t = _terms(theta)
         if not np.all(np.isfinite(ll_t)):
             return 1e15
         return float(-ll_t.sum())
@@ -1475,6 +1646,10 @@ def garch(
     # likelihood below that of the nested lower-order model.
     eps0 = y - y_mean
     var0 = float(np.mean(eps0**2))
+    # constraints='positive_variance': the likelihood is unbounded where a
+    # conditional variance reaches zero, so a variance below this floor is
+    # infeasible
+    floor = {"s2": _gxo.VARIANCE_FLOOR * var0 if free_variance else 0.0}
     rho0 = np.zeros(n_ar)
     if n_ar:
         lagged = np.column_stack(
@@ -1518,7 +1693,9 @@ def garch(
         1e-12 * max(var0, 1e-300),
         None,
     )
-    if model == "egarch":
+    if free_variance:
+        var_bounds = wide * n_var
+    elif model == "egarch":
         var_bounds = wide * (1 + 2 * q) + [(-0.9999, 0.9999)] * p
     elif model == "gjr":
         var_bounds = (
@@ -1535,14 +1712,28 @@ def garch(
     grid = [(0.1, 0.8), (0.05, 0.9), (0.2, 0.6), (0.3, 0.3), (0.03, 0.96)]
     grid += [(0.01, 0.985)]
     shapes = ["equal"] if max(p, q) <= 1 else ["equal", "first", "decay"]
+    general = bool(n_ar or dist == "t" or model != "garch" or n_psi)
+
+    def _value_and_grad(theta: np.ndarray) -> Tuple[float, np.ndarray]:
+        # the Gaussian constant-mean model: analytic score, one pass of
+        # the compiled recursion per trial point
+        theta = np.asarray(theta, dtype=float)
+        if not _feasible(theta):
+            return 1e15, np.zeros_like(theta)
+        s2_, _, ll_, sc_ = _garch_filter(theta, y, p, q, mean, presample, True)
+        if not np.min(s2_) > floor["s2"] or not np.all(np.isfinite(ll_)):
+            return 1e15, np.zeros_like(theta)
+        return float(-ll_.sum()), np.asarray(-sc_.sum(axis=0))
+
     best_theta = _start(0.1, 0.8, "equal")
     best_fun = _fast_neg_ll(best_theta)
     for a_tot, b_tot in grid:
         for shape in shapes:
             x0 = _start(a_tot, b_tot, shape)
             res = minimize(
-                _fast_neg_ll,
+                _fast_neg_ll if general else _value_and_grad,
                 x0,
+                jac=None if general else True,
                 method="L-BFGS-B",
                 bounds=bounds,
                 options={"maxiter": 2000, "ftol": 1e-14, "gtol": 1e-8},
@@ -1567,7 +1758,6 @@ def garch(
         ll_t = _terms(np.asarray(theta, float))
         return float(-ll_t.sum()) if np.all(np.isfinite(ll_t)) else np.nan
 
-    general = bool(n_ar or dist == "t" or model != "garch" or n_psi)
     scores: np.ndarray
     if not general:
 
@@ -1576,7 +1766,7 @@ def garch(
             if not _feasible(theta):
                 return 1e15
             s2, _, ll_t, _ = _garch_filter(theta, y, p, q, mean, presample)
-            if np.any(s2 <= 0) or not np.all(np.isfinite(ll_t)):
+            if not np.min(s2) > floor["s2"] or not np.all(np.isfinite(ll_t)):
                 return 1e15
             return float(-ll_t.sum())
 
@@ -1686,7 +1876,7 @@ def garch(
         pers_coef[jv + 1 + q : jv + 1 + q + n_g] = 0.5
         pers_coef[jv + 1 + q + n_g : jv + n_var] = 1.0
     near_wall = model != "egarch" and float(pers_coef @ theta) > 1.0 - 1e-3
-    if near_wall and not n_psi:
+    if near_wall and not n_psi and not free_variance:
         drop = jv + n_var - 1 if p else jv + q
         theta_b, lam = _gn.search_boundary(
             theta,
@@ -1726,6 +1916,8 @@ def garch(
         scores = scores @ J_bound
         H = J_bound.T @ H @ J_bound
 
+    if free_variance:
+        _gxo.warn_if_degenerate(s2, floor["s2"])
     mu = float(theta[0]) if mean else 0.0
     psi_all = np.asarray(theta[int(mean) : int(mean) + n_psi], float)
     psi_hat: Any = None
@@ -1757,7 +1949,10 @@ def garch(
     on_boundary = [
         nm
         for nm, val in zip(param_names[jv + 1 : jv + n_var], theta[jv + 1 :])
-        if model != "egarch" and not nm.startswith("gamma") and val <= 1e-8
+        if model != "egarch"
+        and not free_variance
+        and not nm.startswith("gamma")
+        and val <= 1e-8
     ]
     if on_boundary:
         import warnings
@@ -1786,6 +1981,19 @@ def garch(
             RuntimeWarning,
             stacklevel=2,
         )
+    elif free_variance and model != "egarch" and persistence_hat >= 1.0:
+        import warnings
+
+        warnings.warn(
+            f"garch: the persistence is {persistence_hat:.6f} >= 1 "
+            "(constraints='positive_variance' does not impose stationarity): "
+            "the variance process is not covariance stationary and the "
+            "long-run variance does not exist. The standard errors are those "
+            "of the unconstrained maximum, as Stata's arch reports them.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        bound_info = {"stationary": False}
     elif model != "egarch" and persistence_hat > 1.0 - 1e-6:
         import warnings
 
@@ -1828,9 +2036,13 @@ def garch(
             RuntimeWarning,
             stacklevel=2,
         )
-    elif bound_info is not None and J_bound is None:
+    elif bound_info is not None and J_bound is None and not free_variance:
         se_vec[pers_coef != 0] = np.nan
         V_hat = None
+    if free_variance and not _gxo.interior_maximum(scores, scale):
+        se_vec[:] = np.nan
+        V_hat = None
+        bound_info = dict(bound_info or {}, interior=False)
 
     ll = float(ll_t.sum())
     k_params = len(theta)
@@ -1871,6 +2083,9 @@ def garch(
         _result.vcov = pd.DataFrame(V_hat, index=param_names, columns=param_names)
     _result.disturbances = np.asarray(u, float)
     _result.gradient_norm = float(np.max(np.abs(scores.sum(axis=0))))
+    if free_variance:
+        bound_info = dict(bound_info or {}, constraints="positive_variance")
+    _result.constraints = constraints
     if bound_info is not None:
         bound_info["persistence"] = persistence_hat
         _result.diagnostics = bound_info
@@ -1892,6 +2107,7 @@ def garch(
                 "threshold": threshold,
                 "in_mean": mean_kind,
                 "in_mean_lags": lag_list,
+                "constraints": constraints,
             },
             data=None,
             overwrite=False,
@@ -1952,6 +2168,7 @@ def _result_extended(
     dist: str,
     mean_kind: Optional[str],
     lag_list: List[int],
+    constraints: str = "stationary",
 ) -> GARCHResult:
     """A :class:`GARCHResult` from the output of the extended path."""
     lay = fit["layout"]
@@ -2009,6 +2226,8 @@ def _result_extended(
     res.delta = lay.delta_of(theta) if model in ("aparch", "tgarch") else None
     res.skew = float(extra[1]) if dist == "skewt" else None
     res.fixed = fit["fixed"] or None
+    res.exog_names = lay.x_names
+    res.constraints = constraints
     return res
 
 

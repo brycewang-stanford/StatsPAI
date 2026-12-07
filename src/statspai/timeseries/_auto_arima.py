@@ -3,8 +3,10 @@
 
 The orders of differencing are settled by unit-root and seasonal-strength
 rules before any likelihood is compared; the remaining orders and the
-constant are chosen by AICc, either over a neighbourhood that moves with
-the best model so far (stepwise) or over every model up to a total order.
+constant are chosen by an information criterion (AICc unless the caller
+asks for AIC or BIC, as ``forecast::auto.arima(ic=)`` does), either over
+a neighbourhood that moves with the best model so far (stepwise) or over
+every model up to a total order.
 
 The module is written from the published algorithm. It only decides
 *which* models to fit; fitting is the caller's ``fit`` function.
@@ -35,8 +37,9 @@ def search(
 ) -> Tuple[Optional[Key], List[Tuple[Key, float]]]:
     """Return the best ``(p, q, P, Q, constant)`` and the models tried.
 
-    ``fit`` returns the AICc of a model, ``inf`` when it cannot be fitted
-    or is rejected.
+    ``fit`` returns the criterion of a model (AICc, AIC or BIC: the search
+    only compares the numbers), ``inf`` when it cannot be fitted or is
+    rejected.
     """
     tried: Dict[Key, float] = {}
 

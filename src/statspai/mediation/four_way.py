@@ -117,6 +117,7 @@ def four_way_decomposition(
     yreg: str = "linear",
     mreg: str = "linear",
     covariate_values: Optional[Mapping[str, float]] = None,
+    interaction: bool = True,
 ) -> FourWayResult:
     """
     Parametric four-way decomposition of TE = CDE + INT_ref + INT_med + PIE.
@@ -154,6 +155,13 @@ def four_way_decomposition(
         Values of the covariates at which the decomposition is evaluated
         (``med4way``'s ``c()``); covariates not named are held at their
         sample means, the default for all of them.
+    interaction : bool, default True
+        Include the exposure-mediator product ``A * M`` in the outcome
+        model. ``False`` fits ``Y ~ A + M + C`` (``cmed ..., nointer``):
+        the two interaction components are then zero and, for a linear
+        outcome, ``cde`` is the coefficient of the exposure times
+        ``a1 - a0`` at every ``m0``, with its OLS (``vce='ols'``) or ML
+        (``vce='ml'``) standard error.
 
     Returns
     -------
@@ -222,7 +230,8 @@ def four_way_decomposition(
         data,
         [y, treat, mediator] + cov,
         function="four_way_decomposition",
-        n_params=4 + len(cov),  # outcome model: 1 + A + M + A*M + covariates
+        # outcome model: 1 + A + M (+ A*M) + covariates
+        n_params=(4 if interaction else 3) + len(cov),
     )
     n = len(df)
 
@@ -258,10 +267,19 @@ def four_way_decomposition(
         s2 = float(resid @ resid) / dof
         return coef, s2 * np.linalg.inv(X.T @ X), s2, dof
 
-    if yreg == "linear":
-        theta, V_t, _, _ = _linear(X_out, Y)
+    if not interaction:
+        # no product term: fit without it, then put a fixed zero (with zero
+        # variance) in its slot, so the engine's layout is unchanged
+        X_fit = np.delete(X_out, 3, axis=1)
     else:
-        theta, V_t = eng.fit_glm(X_out, Y, yreg)
+        X_fit = X_out
+    if yreg == "linear":
+        theta, V_t, _, _ = _linear(X_fit, Y)
+    else:
+        theta, V_t = eng.fit_glm(X_fit, Y, yreg)
+    if not interaction:
+        theta = np.insert(theta, 3, 0.0)
+        V_t = np.insert(np.insert(V_t, 3, 0.0, axis=0), 3, 0.0, axis=1)
     blocks = [V_t]
     params = [theta]
     if mreg == "linear":
@@ -325,6 +343,7 @@ def four_way_decomposition(
         "vce": vce,
         "yreg": yreg,
         "mreg": mreg,
+        "interaction": bool(interaction),
         "scale": "difference" if yreg == "linear" else "excess_relative_risk",
         "covariate_values": dict(zip(cov, (float(v) for v in cbar))),
     }
@@ -361,6 +380,7 @@ def four_way_decomposition(
                 "vce": vce,
                 "yreg": yreg,
                 "mreg": mreg,
+                "interaction": bool(interaction),
                 "covariate_values": (
                     dict(covariate_values) if covariate_values else None
                 ),

@@ -748,10 +748,17 @@ def _lag_root_moduli(params: pd.Series, period: int) -> Dict[str, float]:
 
 
 def _unit_root_violation(
-    moduli: Dict[str, float], order: Tuple[int, int, int]
+    moduli: Dict[str, float], order: Tuple[int, int, int], vce: str = "opg"
 ) -> Optional[Dict[str, Any]]:
     """The violation record (and warning text) for a fixed-order fit with
-    a lag polynomial root inside ``_NEAR_UNIT_ROOT_WARN``, or None."""
+    a lag polynomial root inside ``_NEAR_UNIT_ROOT_WARN``, or None.
+
+    A moving-average root on the unit circle also makes the model nearly
+    unidentified: the information matrix is close to singular and the
+    standard errors are not a guide. The outer-product estimate (``vce``
+    ``'opg'``, the default) suffers most: an ARMA(3,3) fitted to white
+    noise has OPG standard errors 25 times the observed-information ones,
+    the innovation variance included."""
     close = {k: v for k, v in moduli.items() if v < _NEAR_UNIT_ROOT_WARN}
     if not close:
         return None
@@ -773,7 +780,16 @@ def _unit_root_violation(
     else:
         meaning = (
             "A moving-average root on the unit circle is the mark of a "
-            "series differenced once too often."
+            "series differenced once too often, or of more AR and MA terms "
+            "than the data identify. The information matrix is then nearly "
+            "singular and the standard errors are not a guide"
+            + (
+                "; the outer-product (OPG) ones, the default, can be "
+                "inflated many times over, the innovation variance's "
+                "included (compare vce='oim')."
+                if vce == "opg"
+                else "."
+            )
         )
     return {
         "kind": "assumption",
@@ -819,6 +835,7 @@ def arima(
     biasadj: bool = False,
     data: Optional[pd.DataFrame] = None,
     vce: str = "opg",
+    ic: str = "aicc",
 ) -> ARIMAResult:
     """Fit ARIMA(p,d,q) or SARIMAX.
 
@@ -860,7 +877,8 @@ def arima(
            differenced series.
         3. ``(p, q)``, with ``period=`` also ``(P, Q)``, and whether to
            include a constant (a mean when ``d + D = 0``, a drift when
-           ``d + D = 1``) minimise AICc.
+           ``d + D = 1``) minimise the information criterion ``ic``
+           (AICc by default).
 
         With regressors, the differencing rules are applied to the
         residuals of the regression of ``y`` on them.
@@ -942,6 +960,12 @@ def arima(
         coefficient near the invertibility boundary is the usual case),
         so name the one you report. ``result.model_info['vce']`` records
         the choice.
+    ic : {'aicc', 'aic', 'bic'}, default 'aicc'
+        Information criterion that ``auto=True`` minimises, as the ``ic``
+        argument of R's ``forecast::auto.arima``: the stepwise moves, the
+        refit of the leading candidates and the ``candidates`` table (a
+        column named after it) all use it. Only meaningful with
+        ``auto=True``; another value with a fixed order is refused.
     trend : {None, 'c', 'n'}, optional
         Deterministic term. ``'c'`` estimates a constant: the mean of the
         series when it is not differenced (``const``), the mean of the
@@ -1008,9 +1032,22 @@ def arima(
     fit starts from statsmodels' values, conditional least squares,
     zero ARMA coefficients and the estimates of the models with one AR
     term, one MA term, or one of each fewer, and so fits at least as
-    well as the estimates found for those nested models. Where the best
-    maximum puts a root on the unit circle, the root-modulus warning says
-    so.
+    well as the estimates found for those nested models. A fixed order
+    with both AR and MA terms is also started on the ridge where the two
+    polynomials nearly share a factor ``(1 - r B)``, for six values of
+    ``r`` between -0.97 and 0.97: a higher maximum with a near-cancelling
+    pair of roots often lies there, and the other starts miss it (weekly
+    stock-index returns fitted as ARIMA(1,1,1): releases through 1.47.0
+    stopped up to 0.9 log-likelihood points lower). A maximum these
+    starts reach with a moving-average root on the unit circle is not
+    adopted: R's ``arima`` does not report one, and over-parameterised
+    fits of ordinary series have one about a quarter of the time. It is
+    recorded in ``model_info['boundary_maximum']`` (log-likelihood, root
+    modulus, ARMA coefficients), with an ``AssumptionWarning`` when it is
+    higher by more than 1.92 (a likelihood-ratio difference significant at
+    5%); Stata's ``arima`` sometimes stops there. Where the best maximum
+    puts a root on the unit circle, the root-modulus warning says so. The
+    automatic search does not use these starts (it drops such models).
 
     The automatic search fits every candidate by exact maximum
     likelihood. R's ``auto.arima`` approximates the likelihood during
@@ -1199,6 +1236,21 @@ def arima(
             diagnostics={"vce": vce},
         )
     _cov_type = _cov_types[vce_norm]
+    ic_norm = str(ic).lower()
+    if ic_norm not in ("aicc", "aic", "bic"):
+        raise MethodIncompatibility(
+            f"arima: ic must be 'aicc', 'aic' or 'bic', got {ic!r}.",
+            recovery_hint="ic= is the criterion of the auto=True search, as "
+            "in forecast::auto.arima.",
+            diagnostics={"ic": ic},
+        )
+    if ic_norm != "aicc" and not auto:
+        raise MethodIncompatibility(
+            f"arima: ic={ic!r} chooses among models and needs auto=True; "
+            "a fixed order reports aic, bic and aicc anyway.",
+            recovery_hint="Pass auto=True, or drop ic=.",
+            diagnostics={"ic": ic},
+        )
 
     if trend is not None and trend not in ("c", "n"):
         raise MethodIncompatibility(
@@ -1391,6 +1443,8 @@ def arima(
             self.n_eff = int(n_eff)
             self.det = det
             self.converged = converged
+            # a higher maximum on the invertibility boundary, not adopted
+            self.edge: Optional[Dict[str, Any]] = None
 
         @property
         def aic(self) -> float:
@@ -1413,6 +1467,7 @@ def arima(
         effort: int = 2,
         nested: bool = True,
         level: bool = True,
+        ridge: bool = False,
     ) -> "_Fit":
         """``effort`` 2: every optimiser path (a fit the user asked for, and
         the leading candidates of a search); 1: the simplex check from the
@@ -1420,7 +1475,9 @@ def arima(
         answer looks suspect (not converged, or a root near the unit
         circle), which is what the candidates of a search get. ``level``
         False stops after the search (no level model, no standard
-        errors): a starting point for a larger model."""
+        errors): a starting point for a larger model. ``ridge`` adds the
+        common-factor starts of a mixed model (a fixed order the user
+        asked for)."""
         sm_trend, det = _trend_for(order_, seas_, constant)
         seas_sm = tuple(seas_) if seas_ else (0, 0, 0, 0)
         n_diff_obs = int(order_[1]) + int(seas_sm[1]) * int(seas_sm[3])
@@ -1676,6 +1733,8 @@ def arima(
             return fit_
 
         n_par = k_ns + int(seas_sm[0]) + int(seas_sm[2])
+        ridge_edge: Any = None
+        ridge_starts: list = []
         if subset and est.k_params and not np.isfinite(evaluate(start0)[0]):
             # statsmodels' starting values outside the region: zeros
             start0 = start0.copy()
@@ -1737,10 +1796,11 @@ def arima(
             # common factor of the two polynomials, which neither of the
             # other two children reaches when it is itself searched once.
             p_, q_ = _lags.n_lags(ar_spec), _lags.n_lags(ma_spec)
+            names = list(est.param_names)
+            known_mixed: Optional[Dict[str, float]] = None
             if effort >= 2 and nested and p_ + q_ >= 2:
                 from ..exceptions import NumericalInstability as _Unstable
 
-                names = list(est.param_names)
                 ar_less = _lags.drop_last_lag(ar_spec)
                 ma_less = _lags.drop_last_lag(ma_spec)
                 children = [
@@ -1778,8 +1838,21 @@ def arima(
                         # a starting point that could not be built or used;
                         # the other starts stand
                         continue
+                    if i_child == 2:
+                        known_mixed = known
                     if np.isfinite(alt.llf) and alt.llf > best.llf + 1e-7:
                         best = alt
+            # Starts on the common-factor ridge of a mixed model (searched
+            # below, once the other starts are done).
+            if ridge and nested and p_ >= 1 and q_ >= 1 and not subset:
+                from ._arima_starts import common_factor_starts
+
+                if p_ + q_ == 2:
+                    known_mixed = {nm: float(v) for nm, v in zip(names, start0)}
+                    known_mixed.pop("ar.L1", None)
+                    known_mixed.pop("ma.L1", None)
+                if known_mixed is not None:
+                    ridge_starts = common_factor_starts(names, known_mixed, p_, q_)
         # The quasi-Newton search alone stops at an inferior local maximum
         # on a sizeable share of mixed and seasonal models (near-cancelling
         # roots, a moving-average root on the unit circle). A simplex
@@ -1810,6 +1883,37 @@ def arima(
                     continue
                 if np.isfinite(cand.llf) and cand.llf > best.llf + 1e-7:
                     best = cand
+        # Starts on the common-factor ridge of a mixed model: the
+        # ARMA(p-1, q-1) estimates with a near-cancelling pair of roots added
+        # (``_arima_starts``). The maximum often lies there, with a root
+        # close to the unit circle, out of reach of the other starts. Each
+        # is searched to the end (quasi-Newton, simplex, quasi-Newton) and
+        # judged there: one that ends with a moving-average root on the
+        # unit circle is not adopted (R's arima does not report such a
+        # maximum, and on over-parameterised fits of ordinary series it is
+        # common), but recorded and reported. Without an interior
+        # improvement the answer is exactly that of the other starts.
+        if ridge_starts:
+            from ._arima_starts import RIDGE_INTERIOR
+
+            for guess in ridge_starts:
+                try:
+                    alt = run("lbfgs", 500, guess)
+                    nm_ = run("nm", 200 * k_all, alt.params)
+                    if nm_.llf > alt.llf:
+                        alt = nm_
+                        polished = run("lbfgs", 200, alt.params)
+                        alt = polished if polished.llf >= alt.llf else alt
+                except (ValueError, FloatingPointError, np.linalg.LinAlgError):
+                    continue
+                if not np.isfinite(alt.llf):
+                    continue
+                ma_r = np.abs(np.asarray(alt.maroots))
+                if ma_r.size and float(ma_r.min()) < RIDGE_INTERIOR:
+                    if ridge_edge is None or alt.llf > ridge_edge.llf:
+                        ridge_edge = alt
+                elif alt.llf > best.llf + 1e-7:
+                    best = alt
         converged = (getattr(best, "mle_retvals", None) or {}).get(
             "converged"
         ) is not False
@@ -1869,7 +1973,19 @@ def arima(
                 with np.errstate(invalid="ignore"):
                     bse = np.sqrt(np.diag(cov))
                 res_full = full.smooth(theta, cov_type="none")
-        return _Fit(res_full, llf, len(theta), n_eff, det, converged, bse, best, cov)
+        out = _Fit(res_full, llf, len(theta), n_eff, det, converged, bse, best, cov)
+        if ridge and ridge_edge is not None and ridge_edge.llf > best.llf + 1e-4:
+            # a higher maximum with a moving-average root on the unit circle
+            out.edge = {
+                "log_likelihood": float(ridge_edge.llf) - n_eff * float(np.log(unit)),
+                "ma_root_modulus": float(np.abs(ridge_edge.maroots).min()),
+                "arma": {
+                    nm: float(v)
+                    for nm, v in zip(ridge_edge.names, ridge_edge.params)
+                    if nm.startswith(("ar.", "ma."))
+                },
+            }
+        return out
 
     constant: Optional[bool] = None
     candidates: Optional[pd.DataFrame] = None
@@ -1937,7 +2053,7 @@ def arima(
                 return float(np.inf)
             if _near_unit_root(res_c.probe):
                 return float(np.inf)
-            val = res_c.aicc
+            val = float(getattr(res_c, ic_norm))
             return val if np.isfinite(val) else float(np.inf)
 
         best, tried = _search(
@@ -1974,7 +2090,7 @@ def arima(
                 continue
             if _near_unit_root(res_k.probe):
                 continue
-            val_k = res_k.aicc
+            val_k = float(getattr(res_k, ic_norm))
             if val_k < best_val:
                 best, best_val, final_res = key, val_k, res_k
         p_, q_, P_, Q_, c_ = best
@@ -1992,7 +2108,7 @@ def arima(
                 lab += f"({so[0]},{so[1]},{so[2]})[{so[3]}]"
             if cc:
                 lab += " with drift" if d + D == 1 else " with mean"
-            rows_c.append({"model": lab, "aicc": val})
+            rows_c.append({"model": lab, ic_norm: val})
         candidates = pd.DataFrame(rows_c)
 
     seas_final = tuple(seasonal_order) if seasonal_order else None
@@ -2028,7 +2144,7 @@ def arima(
                 exog_layout=exog_layout,
             )
             return _css_fit
-        fit_ = _fit(order, seas_final, constant)  # type: ignore[arg-type]
+        fit_ = _fit(order, seas_final, constant, ridge=True)  # type: ignore[arg-type]
     res = fit_.res
     if not fit_.converged:
         from ..exceptions import ConvergenceWarning
@@ -2097,7 +2213,7 @@ def arima(
         "omitted": list(omitted_exog),
         "root_moduli": {k: round(v, 10) for k, v in _moduli.items()},
     }
-    _flag = None if auto else _unit_root_violation(_moduli, order)
+    _flag = None if auto else _unit_root_violation(_moduli, order, vce_norm)
     if _flag is not None:
         from ..exceptions import AssumptionWarning
 
@@ -2114,6 +2230,35 @@ def arima(
         )
     elif not auto:
         _model_info["near_unit_root"] = False
+    _edge = getattr(fit_, "edge", None)
+    if _edge is not None:
+        _model_info["boundary_maximum"] = _edge
+    # warned about when the gap is one a likelihood-ratio test would call
+    # significant at 5% (half the chi2(1) critical value); smaller gaps are
+    # common on over-parameterised fits and only recorded
+    if _edge is not None and _edge["log_likelihood"] - float(fit_.llf) > 1.9207:
+        from ..exceptions import AssumptionWarning
+
+        _warnings.warn(
+            AssumptionWarning(
+                f"arima: ARIMA{_lags.order_label(order)}"
+                + (f"x{seas_final}" if seas_final else "")
+                + ": the likelihood is higher, "
+                f"{_edge['log_likelihood']:.4f} against "
+                f"{float(fit_.llf):.4f}, at a point with a moving-average "
+                "root on the unit circle (a non-invertible, over-"
+                "parameterised fit; Stata's arima can stop there). The "
+                "estimates returned are the best invertible maximum, the "
+                "one R's arima reports; model_info['boundary_maximum'] "
+                "holds the other.",
+                recovery_hint="Fewer AR and MA terms, or another difference "
+                "of the series, usually removes the boundary maximum; "
+                "sp.arima(y, auto=True) chooses the order.",
+                diagnostics={"boundary_maximum": _edge},
+                alternative_functions=["sp.ndiffs"],
+            ),
+            stacklevel=2,
+        )
 
     # The d + s D observations that pin down the integration states carry
     # no innovation: the exact diffuse filter "predicts" them from nothing
@@ -2189,6 +2334,7 @@ def arima(
                 "trend": trend,
                 "period": period,
                 "stepwise": stepwise,
+                "ic": ic_norm,
             },
             data=None,
             overwrite=False,

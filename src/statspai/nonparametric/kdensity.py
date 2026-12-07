@@ -143,6 +143,8 @@ def _kernel_fn(u: np.ndarray, kernel: str = "gaussian") -> np.ndarray:
         return np.where(np.abs(u) <= 1, 1 - np.abs(u), 0.0)
     elif kernel == "biweight":
         return np.where(np.abs(u) <= 1, (15 / 16) * (1 - u**2) ** 2, 0.0)
+    elif kernel == "triweight":
+        return np.where(np.abs(u) <= 1, (35 / 32) * (1 - u**2) ** 3, 0.0)
     elif kernel == "cosine":
         return np.where(np.abs(u) <= 1, (np.pi / 4) * np.cos(np.pi * u / 2), 0.0)
     else:
@@ -288,7 +290,8 @@ def kdensity(
         Kernel function: 'gaussian', 'epanechnikov', 'epan' (Stata's
         default unit-variance Epanechnikov, support ``|u| < sqrt(5)``;
         added in 1.48), 'uniform' (``|u| < 1``, Stata's ``rectangle``),
-        'triangular', 'biweight', 'cosine'.
+        'triangular', 'biweight', 'triweight' (``(35/32) (1 - u^2)^3`` on
+        ``|u| <= 1``; added in 1.48), 'cosine'.
     bw_method : str, default 'silverman'
         Bandwidth selection when ``bandwidth`` is None:
 
@@ -299,11 +302,24 @@ def kdensity(
           percentiles (unweighted only).
         * ``'sheather-jones'``: Sheather-Jones solve-the-equation
           (R ``bw.SJ``, computed without binning).
+        * ``'lscv'``: least-squares cross-validation, the minimiser of
+          ``int f_h^2 - (2/n) sum_i f_{h,-i}(x_i)`` (R np ``npudensbw(bwmethod
+          = "cv.ls")``; R ``bw.ucv`` for the Gaussian kernel, which bins
+          the data). Unweighted only; added in 1.48.
+        * ``'lcv'``: likelihood cross-validation, the maximiser of
+          ``sum_i log f_{h,-i}(x_i)`` (np ``bwmethod = "cv.ml"``).
+          Unweighted only; added in 1.48.
 
         Each rule is applied as-is whatever the kernel. Note that the
         ``'epanechnikov'`` kernel here has support [-1, 1] (Stata's
         ``epan2``), not the unit-variance form of R ``density`` and Stata's
-        default ``epanechnikov``.
+        default ``epanechnikov``. The cross-validated bandwidths use the
+        kernel given and are found by a search over a log-spaced grid from
+        1/50 to 4 times the Silverman bandwidth (at least the range of the
+        data), refined by Brent's method; a minimum at an end of that range
+        warns. Both criteria can have several local optima, and the LSCV
+        bandwidth is notoriously variable; with tied data it can collapse
+        towards zero.
     n_grid : int, default 512
         Number of evaluation grid points.
     grid : np.ndarray, optional
@@ -379,10 +395,22 @@ def kdensity(
             bandwidth = _stata_bw(x_data)
         elif bw_method == "sheather-jones":
             bandwidth = _sheather_jones_bw(x_data)
+        elif bw_method in ("lscv", "lcv"):
+            if weights is not None:
+                raise MethodIncompatibility(
+                    f"bw_method={bw_method!r} is implemented for unweighted "
+                    "data only",
+                    recovery_hint="Drop weights= or pass a numeric bandwidth.",
+                )
+            from ._bw_cv import density_cv_bandwidth
+
+            bandwidth, _ = density_cv_bandwidth(
+                x_data, kernel, bw_method, _kernel_fn, _silverman_bw(x_data)
+            )
         else:
             raise MethodIncompatibility(
-                "bw_method must be one of 'silverman', 'nrd0', 'stata' or "
-                "'sheather-jones'"
+                "bw_method must be one of 'silverman', 'nrd0', 'stata', "
+                "'sheather-jones', 'lscv' or 'lcv'"
             )
     assert bandwidth is not None
 

@@ -56,6 +56,9 @@ class TTestResult(ResultProtocolMixin):
         ``n``, ``mean``, ``se``, ``sd``, ``ci_lower`` and ``ci_upper``.
     method : str
         Which test was run.
+    params, std_errors : pandas.Series
+        ``estimate`` and ``se`` as one-row Series labelled by the estimand,
+        the interface every other result has; ``nobs`` is ``n_obs``.
 
     Examples
     --------
@@ -71,6 +74,8 @@ class TTestResult(ResultProtocolMixin):
     [0, 1, 'combined']
     >>> bool(res.ci[0] < res.estimate < res.ci[1])
     True
+    >>> bool(res.params.iloc[0] == res.estimate), res.nobs
+    (True, 100)
     """
 
     _citation_keys: ClassVar[Tuple[str, ...]] = ()
@@ -111,6 +116,25 @@ class TTestResult(ResultProtocolMixin):
         #: :func:`prtest` only: the standard error under the null, which
         #: the statistic uses (``se`` is the one of the interval)
         self.se_null: Optional[float] = None
+
+    @property
+    def params(self) -> pd.Series:
+        """``estimate`` as a one-row Series (the name every other result uses).
+
+        The row is labelled by ``estimand``: ``'mean'`` (one sample) or
+        ``'difference in means'`` (two samples, paired or not).
+        """
+        return pd.Series([self.estimate], index=[self.estimand], dtype=float)
+
+    @property
+    def std_errors(self) -> pd.Series:
+        """``se`` as a one-row Series aligned with :attr:`params`."""
+        return pd.Series([self.se], index=[self.estimand], dtype=float)
+
+    @property
+    def nobs(self) -> int:
+        """Number of observations used (``n_obs``)."""
+        return int(self.n_obs)
 
     def group(self, level: Any) -> pd.Series:
         """The row of ``groups`` for one level of ``by``.

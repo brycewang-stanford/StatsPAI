@@ -88,6 +88,13 @@ def bayes_sur(
         identity) or an ``M x M`` matrix. Default ``(M + 1, 0.02)``, weak
         on any ordinary scale; R ``bayesm::rsurGibbs`` uses an identity
         scale.
+        ``InvWishart(df, scale)`` has mean ``scale / (df - M - 1)``; it is
+        Stata ``iwishart(M, df, scale)``, and ``sp.bayes_ivreg`` reads
+        ``sigma_prior`` the same way. ``sp.bayes_mixed`` does not: its
+        ``re_prior=(df, s)`` is ``InvWishart(df, df * s)``, so the same
+        tuple there is a prior ``df`` times larger in scale. To carry a
+        prior across, ``sigma_prior=(df, S)`` here equals
+        ``re_prior=(df, S / df)`` there.
     draws, burnin, thin, chains, seed, level
         As in :func:`statspai.bayes_regress`.
     inits : dict, list of dicts or array, optional

@@ -25,6 +25,7 @@ from ..output._lineage import records_provenance
 from ._chains import ChainRun
 from ._core import check_mcmc_args, rtruncnorm, spawn_rngs
 from ._results import posterior_table
+from ._sv_regression import _stochvol_regression, _sv_design
 from .regress import BayesRegressResult
 
 # Seven-normal approximation of the log chi-square(1) density: weights,
@@ -191,6 +192,8 @@ def stochvol(
     continue_from: Any = None,
     verbose: bool = False,
     keep_burnin: bool = False,
+    covariates: Any = None,
+    beta_prior: Tuple[float, float] = (0.0, 1e8),
 ) -> BayesRegressResult:
     """Stochastic volatility model for a return series.
 
@@ -239,17 +242,35 @@ def stochvol(
         Keep the burn-in iterations in ``result.burnin_draws`` (shown
         by ``plot(kind='trace')``); they are never used in the
         summaries.
+    covariates : list of str, DataFrame or 2-D array, optional
+        Regressors of the mean: ``y_t = x_t' beta + exp(h_t / 2) eps_t``
+        (R ``stochvol::svsample(designmatrix=)``). Column names of
+        ``data``, or the design itself with one row per observation.
+        With covariates, ``demean=True`` adds an intercept column named
+        ``Intercept`` instead of subtracting the mean, and
+        ``demean=False`` uses the columns exactly as given (R's
+        ``designmatrix``, which has no implicit intercept).
+    beta_prior : (mean, variance), default (0, 1e8)
+        Independent normal prior of each coefficient in ``beta``; the
+        default is R ``stochvol``'s ``priorbeta = c(0, 10000)`` (mean, sd).
 
     Returns
     -------
     BayesRegressResult
-        ``model='stochvol'``, parameters ``mu``, ``phi``, ``sigma``.
+        ``model='stochvol'``, parameters ``mu``, ``phi``, ``sigma`` (then
+        the coefficients of ``covariates``, by name).
         ``model_info['volatility']`` is a DataFrame with the posterior
         mean and interval of the standard deviation ``exp(h_t / 2)`` at
         every date.
 
     Notes
     -----
+    With covariates the sampler alternates the volatility sweep on the
+    residuals ``y_t - x_t' beta`` with a draw of ``beta`` from its full
+    conditional, the generalised least squares posterior
+    ``N(P^{-1} (X' W y + b0 / B0), P^{-1})`` with
+    ``P = X' W X + I / B0`` and ``W = diag(exp(-h_t))``.
+
     The log chi-square error of ``log y_t^2`` is approximated by a
     mixture of seven normals; the approximation error is small next to
     posterior uncertainty in samples of the usual size. Exact zeros in
@@ -318,7 +339,8 @@ def stochvol(
         raise DataInsufficient(f"{n} observations are too few for a volatility model.")
     if np.ptp(r) <= 1e-12 * float(np.abs(r).max()):
         raise MethodIncompatibility("The series is constant.")
-    if demean:
+    Xreg, xnames = _sv_design(covariates, data, n, demean, index)
+    if Xreg is None and demean:
         r = r - r.mean()
     if np.allclose(r, 0.0):
         raise MethodIncompatibility("The series is constant.")
@@ -329,6 +351,22 @@ def stochvol(
         raise MethodIncompatibility("sp.stochvol: The prior scales must be positive.")
     notes = []
     offset = 0.0
+    if Xreg is not None:
+        return _stochvol_regression(
+            r,
+            Xreg,
+            xnames,
+            index,
+            (b_mu, B_mu, a0, b0, B_sig),
+            beta_prior,
+            ctl,
+            draws=draws,
+            burnin=burnin,
+            thin=thin,
+            chains=chains,
+            seed=seed,
+            level=level,
+        )
     if np.any(r == 0.0):
         offset = 1e-6 * float(np.mean(r * r))
         notes.append(

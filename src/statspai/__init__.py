@@ -2537,6 +2537,10 @@ __all__ = [
     "SequentialDesignResult",
     # Financial risk: VaR / ES, return distributions, extreme value theory
     "value_at_risk",
+    "rolling_var",
+    "var_backtest",
+    "RollingVaRResult",
+    "VaRBacktestResult",
     "sample_quantile",
     "fit_distribution",
     "hill",
@@ -2993,6 +2997,36 @@ __all__ = [
     "MarkovSwitchingResult",
     "tvp_var_sv",
     "TVPVARSVResult",
+    "arma_spectrum",
+    "eacf",
+    "EACFResult",
+    "boxcox_ar",
+    "BoxCoxARResult",
+    "HuberLocationResult",
+    "PSBlocksResult",
+    "PSSelectResult",
+    "bayes_custom",
+    "conjugate_mvreg",
+    "ConjugateMVRegResult",
+    "dirichlet_multinomial",
+    "DirichletMultinomialResult",
+    "dirichlet_mle",
+    "DirichletMLEResult",
+    "check_zeroinflation",
+    "corr2data",
+    "huber_location",
+    "march_test",
+    "match_distance",
+    "mq",
+    "pcorr",
+    "power_onecorrelation",
+    "ps_blocks",
+    "ps_select",
+    "random_sample",
+    "read_gal",
+    "read_gwt",
+    "spatial_correlogram",
+    "var_autocov",
     "mswitch_lrtest",
     "MarkovSwitchingLRTest",
     "BVARResult",
@@ -3689,6 +3723,10 @@ _LAZY_ATTRS: dict = {}
 # that ``import statspai`` does not import numba.
 _register_lazy("timeseries._ets", "ets", "ETSResult")
 _register_lazy("timeseries.tvp_var_sv", "tvp_var_sv", "TVPVARSVResult")
+_register_lazy("timeseries._arma_utils", "arma_spectrum")
+_register_lazy("timeseries.eacf", "eacf", "EACFResult")
+_register_lazy("timeseries.boxcox_ar", "boxcox_ar", "BoxCoxARResult")
+_register_lazy("inference.huber_location", "huber_location", "HuberLocationResult")
 # Design-based recentred formula instruments (Borusyak-Hull 2023).
 _register_lazy(
     "iv.expected_instrument", "expected_instrument", "ExpectedInstrumentResult"
@@ -3704,6 +3742,7 @@ _register_lazy("regression.cnsreg", "cnsreg")
 _register_lazy("regression.nls", "nls")
 _register_lazy("regression.threshold", "threshold")
 _register_lazy("regression.mprobit", "mprobit")
+_register_lazy("regression._zero_inflation_check", "check_zeroinflation")
 _register_lazy("nonparametric.series", "series")
 _register_lazy("panel.hausman_taylor", "xthtaylor")
 _register_lazy("panel.xtivreg", "xtivreg")
@@ -3740,6 +3779,8 @@ _register_lazy("iv.mte", "mte", "MTEResult")
 _register_lazy("nonparametric.lprobust_grid", "lprobust", "LProbustResult")
 _register_lazy("iv.ivmte_lp", "ivmte_bounds", "IVMTEBounds")
 _register_lazy("spatial.treatments", "spatial_treatment", "SpatialTreatmentResult")
+_register_lazy("spatial.weights.io", "read_gal", "read_gwt")
+_register_lazy("spatial.esda.correlogram", "spatial_correlogram")
 _register_lazy("measurement_error.eivreg", "eivreg")
 _register_lazy("measurement_error.simex", "simex")
 _register_lazy("measurement_error.noisy_covariates", "noisy_covariates")
@@ -4254,6 +4295,8 @@ _register_lazy(
     "GEVFitResult",
     "ExtremalIndexResult",
 )
+_register_lazy("risk", "rolling_var", "var_backtest")
+_register_lazy("risk", "RollingVaRResult", "VaRBacktestResult")
 _register_lazy(
     "imputation",
     "mice",
@@ -4401,6 +4444,20 @@ _register_lazy(
     "unified_sensitivity",
     "SensitivityDashboard",
 )
+_register_lazy("power.correlation", "power_onecorrelation")
+_register_lazy("matching.distance", "match_distance")
+_register_lazy(
+    "matching.ps_select", "ps_select", "PSSelectResult", "ps_blocks", "PSBlocksResult"
+)
+_register_lazy("experimental.sampling", "random_sample")
+_register_lazy("mcmc.custom", "bayes_custom")
+_register_lazy("mcmc.conjugate_mvreg", "conjugate_mvreg", "ConjugateMVRegResult")
+_register_lazy("mcmc.dirichlet", "dirichlet_multinomial", "dirichlet_mle")
+_register_lazy("mcmc.dirichlet", "DirichletMultinomialResult", "DirichletMLEResult")
+_register_lazy("utils.pcorr", "pcorr")
+_register_lazy("utils.corr2data", "corr2data")
+_register_lazy("timeseries.mts_tests", "mq", "march_test")
+_register_lazy("timeseries._var_tests", "var_autocov")
 
 
 # Every public function accepts polars / Arrow / interchange-protocol frames:

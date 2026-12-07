@@ -561,6 +561,14 @@ def _parse_linear_flat(
     return c, constant, any_names
 
 
+#: the repr of a numpy scalar, ``np.float64(30.0)`` (numpy >= 2), which an
+#: f-string with ``!r`` or ``str(list_of_scalars)`` writes into an expression
+_NUMPY_SCALAR = re.compile(
+    r"(?<![\w.])(?:np|numpy)\.(?:float|int|uint)\d*\(\s*"
+    r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*\)"
+)
+
+
 def _parse_linear(expression: str, params: pd.Series) -> Tuple[np.ndarray, float]:
     """Parse a linear expression into ``(coefficient vector, constant)``.
 
@@ -571,8 +579,13 @@ def _parse_linear(expression: str, params: pd.Series) -> Tuple[np.ndarray, float
     may be multiplied or divided by numbers only; a product of two groups
     that hold coefficients, a division by one, or a function call
     (``exp(a)``) is not linear and is refused with a pointer to
-    ``sp.nlcom``.
+    ``sp.nlcom``. A numpy scalar written as its repr
+    (``np.float64(30.0)``) is read as the number it holds.
     """
+    expression = _NUMPY_SCALAR.sub(
+        lambda m: f"({m.group(1)})" if m.group(1)[0] in "+-" else m.group(1),
+        expression,
+    )
     if "(" not in expression and ")" not in expression:
         c, constant, _ = _parse_linear_flat(expression, params, {}, expression)
         return c, constant

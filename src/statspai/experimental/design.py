@@ -24,6 +24,12 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility, StatsPAIWarning
+from ._block_design import (
+    block_rules,
+    constant_within,
+    fixed_count_ra,
+    unit_probabilities,
+)
 
 
 class RandomizationResult(ResultProtocolMixin):
@@ -230,6 +236,9 @@ def randomize(
     seed: Optional[int] = None,
     treatment_col: str = "treatment",
     rerand_accept: Optional[float] = None,
+    block_prob: Optional[Any] = None,
+    block_m: Optional[Any] = None,
+    prob_unit: Optional[Any] = None,
 ) -> RandomizationResult:
     """
     Randomize units to treatment and control.
@@ -298,6 +307,28 @@ def randomize(
         Random seed for reproducibility.
     treatment_col : str, default 'treatment'
         Name of treatment column to create.
+    block_prob : list, dict, array or DataFrame, optional
+        Arm probabilities that differ across strata (needs ``strata=``),
+        ``randomizr::block_ra(block_prob = )`` / ``block_prob_each``. One
+        entry per stratum, in the order of the sorted strata values, or a
+        dict / Series keyed by stratum. An entry is the treatment
+        probability of a two-arm design, or a row of ``n_arms``
+        probabilities summing to 1 (a 2-D array or a DataFrame indexed by
+        stratum). Each stratum is then randomized as ``prob`` would be.
+    block_m : list, dict, array or DataFrame, optional
+        Fixed arm counts per stratum (needs ``strata=``),
+        ``block_ra(block_m = )`` / ``block_m_each``. An entry is the
+        number treated in a two-arm design or a row of ``n_arms`` counts
+        that sums to the stratum size. With ``cluster=`` the counts are
+        numbers of clusters.
+    prob_unit : str or array-like, optional
+        Treatment probability of each unit (a column name or a vector of
+        length N), two arms only, ``randomizr``'s ``prob_unit``. With
+        ``method='simple'`` and no strata or clusters each unit is an
+        independent Bernoulli draw with its own probability
+        (``simple_ra``). Otherwise the value must be constant within each
+        stratum (it is then ``block_prob``) or, without strata, across all
+        units (it is then ``prob``).
 
     Returns
     -------
@@ -325,6 +356,34 @@ def randomize(
     rng = np.random.default_rng(seed)
     df = data.copy()
     n = len(df)
+
+    block_args = [
+        k
+        for k, v in (
+            ("block_prob", block_prob),
+            ("block_m", block_m),
+            ("prob_unit", prob_unit),
+        )
+        if v is not None
+    ]
+    if block_args and prob is not None:
+        raise MethodIncompatibility(
+            f"randomize: pass prob= or {block_args[0]}=, not both.",
+            recovery_hint="prob is the same for every stratum; drop one.",
+        )
+    if (block_prob is not None or block_m is not None) and strata is None:
+        raise MethodIncompatibility(
+            "randomize: block_prob= / block_m= set the design of each stratum "
+            "and need strata=.",
+            recovery_hint="Pass strata=<column>, or use prob= without strata.",
+        )
+    if prob_unit is not None and n_arms != 2:
+        raise MethodIncompatibility(
+            "randomize: prob_unit is the treatment probability of a two-arm "
+            f"design; n_arms={n_arms}.",
+            recovery_hint="Use block_prob rows of n_arms probabilities instead.",
+        )
+    unit_p = unit_probabilities(prob_unit, df) if prob_unit is not None else None
 
     if prob is None:
         prob = [1.0 / n_arms] * n_arms
@@ -385,18 +444,61 @@ def randomize(
                 ),
             )
 
+    rules = None
+    unit_bernoulli = False
+    if strata_codes is not None:
+        n_g = int(strata_codes.max()) + 1
+        levels = df[strata].groupby(strata_codes).first().reindex(range(n_g)).tolist()
+        if cluster_codes is None:
+            sizes = np.bincount(strata_codes, minlength=n_g).tolist()
+        else:
+            sizes = [
+                int(np.unique(cluster_codes[strata_codes == g]).size)
+                for g in range(n_g)
+            ]
+        rules = block_rules(
+            levels,
+            sizes,
+            n_arms,
+            prob_arr,
+            block_prob=block_prob,
+            block_m=block_m,
+            prob_unit_by_block=(
+                constant_within(unit_p, strata_codes, "stratum")
+                if unit_p is not None
+                else None
+            ),
+        )
+    elif unit_p is not None:
+        if method == "simple" and cluster_codes is None:
+            unit_bernoulli = True
+        else:
+            what = "cluster design" if cluster_codes is not None else "sample"
+            p1 = constant_within(unit_p, None, what)[0]
+            prob_arr = np.array([1.0 - p1, p1])
+
+    def _block(size: int, g: int) -> np.ndarray:
+        assert rules is not None
+        kind, v = rules[g]
+        if kind == "count":
+            return fixed_count_ra(v, rng)
+        return _complete_ra(size, v, rng)
+
     def _draw() -> np.ndarray:
         if strata_codes is not None:
             out = np.empty(n, dtype=int)
             for g in range(int(strata_codes.max()) + 1):
                 idx = np.flatnonzero(strata_codes == g)
                 if cluster_codes is None:
-                    out[idx] = _complete_ra(len(idx), prob_arr, rng)
+                    out[idx] = _block(len(idx), g)
                 else:
                     # block_and_cluster_ra: whole clusters of this stratum
                     sub, uniq_c = pd.factorize(cluster_codes[idx], sort=True)
-                    out[idx] = _complete_ra(len(uniq_c), prob_arr, rng)[sub]
+                    out[idx] = _block(len(uniq_c), g)[sub]
             return out
+        if unit_bernoulli:
+            assert unit_p is not None
+            return (rng.random(n) < unit_p).astype(int)
         if cluster_codes is not None:
             n_cl = int(cluster_codes.max()) + 1
             _ret: np.ndarray = _complete_ra(n_cl, prob_arr, rng)[cluster_codes]

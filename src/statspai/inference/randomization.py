@@ -35,6 +35,7 @@ from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin, attach_result_protocol
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from . import _ri_options as _ro
 from .basic_tests import _check_alpha
 
 StatFn = Callable[[np.ndarray, np.ndarray], float]
@@ -313,13 +314,37 @@ class RITestResult(dict):
     """
 
     def __init__(
-        self, values: Dict[str, Any], *, stat: str, y: str, treat: str, alpha: float
+        self,
+        values: Dict[str, Any],
+        *,
+        stat: str,
+        y: str,
+        treat: str,
+        alpha: float,
+        extras: Optional[Dict[str, Any]] = None,
     ) -> None:
         super().__init__(values)
         self.stat = stat
         self.y = y
         self.treat = treat
         self.alpha = alpha
+        ex = dict(extras or {})
+        self._extras = ex
+        #: test direction that ``p_value`` refers to
+        self.alternative = ex.get("alternative", "two-sided")
+        #: sharp-null constant effect the test is run under
+        self.null_effect = ex.get("null_effect", 0.0)
+        #: two-sided, greater and less p-values (``p_value`` is the one
+        #: ``alternative`` names)
+        self.p_two_sided = ex.get("p_two_sided", values.get("p_value"))
+        self.p_greater = ex.get("p_greater", values.get("p_one_sided"))
+        self.p_less = ex.get("p_less")
+        #: per-row assignment probabilities used by ``stat='ipw'`` / ``'ht'``
+        self.prob = ex.get("prob")
+        #: ``'enumerated'``, ``'random'`` or ``'user'`` (``perms=``)
+        self.perm_source = ex.get(
+            "perm_source", "enumerated" if values.get("exact") else "random"
+        )
 
     def __getattr__(self, name: str) -> Any:
         try:
@@ -329,15 +354,27 @@ class RITestResult(dict):
 
     def summary(self) -> str:
         """Return a formatted summary string."""
-        kind = "exact (all assignments)" if self["exact"] else "random draws"
+        kind = {
+            "enumerated": "exact (all assignments)",
+            "random": "random draws",
+            "user": "user-supplied perms",
+        }.get(self.perm_source, "random draws")
         lines = [
             "=" * 60,
             "Randomization Inference",
             "=" * 60,
             f"  Outcome / treatment:         {self.y} / {self.treat}",
             f"  Test statistic ({self.stat}):  {self['observed']:.6f}",
-            f"  Two-sided p-value:           {self['p_value']:.4f}",
-            f"  One-sided p-value (greater):  {self['p_one_sided']:.4f}",
+        ]
+        if self.null_effect:
+            lines.append(f"  Sharp null: constant effect = {self.null_effect:g}")
+        lines += [
+            f"  Two-sided p-value:           {self.p_two_sided:.4f}",
+            f"  One-sided p-value (greater):  {self.p_greater:.4f}",
+        ]
+        if self.p_less is not None:
+            lines.append(f"  One-sided p-value (less):    {self.p_less:.4f}")
+        lines += [
             "-" * 60,
             f"  Permutations:  {self['n_perms']:,} ({kind})",
             "=" * 60,
@@ -387,14 +424,19 @@ class RITestResult(dict):
     def __reduce__(self) -> Any:
         return (
             _rebuild_ri_result,
-            (dict(self), self.stat, self.y, self.treat, self.alpha),
+            (dict(self), self.stat, self.y, self.treat, self.alpha, self._extras),
         )
 
 
 def _rebuild_ri_result(
-    values: Dict[str, Any], stat: str, y: str, treat: str, alpha: float
+    values: Dict[str, Any],
+    stat: str,
+    y: str,
+    treat: str,
+    alpha: float,
+    extras: Optional[Dict[str, Any]] = None,
 ) -> "RITestResult":
-    return RITestResult(values, stat=stat, y=y, treat=treat, alpha=alpha)
+    return RITestResult(values, stat=stat, y=y, treat=treat, alpha=alpha, extras=extras)
 
 
 # ======================================================================
@@ -715,6 +757,10 @@ def ri_test(
     covariates: Optional[List[str]] = None,
     absorb: Optional[Union[str, List[str]]] = None,
     interact: Optional[str] = None,
+    alternative: str = "two-sided",
+    perms: Optional[Any] = None,
+    prob: Optional[Union[str, Any]] = None,
+    null_effect: float = 0.0,
 ) -> "RITestResult":
     """
     Randomization inference p-value.
@@ -756,6 +802,16 @@ def ri_test(
           stratum fixed effects -- the regression-adjusted statistic of
           stratified experiments (R ``ri2::conduct_ri(y ~ Z + x + block)``)
         - ``'ols_t'``: its t-statistic (HC1, or CR1 by ``cluster``)
+        - ``'ipw'``: coefficient on the treatment in the regression of ``y``
+          on the treatment and ``covariates`` weighted by
+          ``d / p + (1 - d) / (1 - p)`` (``p`` from ``prob``); without
+          covariates the difference of the inverse-probability weighted
+          means (R ``ri::estate(Y, Z, X, prob)``)
+        - ``'ht'``: Horvitz-Thompson difference in totals divided by the
+          number of units, ``(sum y d / p - sum y (1 - d) / (1 - p)) / N``
+          -- unbiased under any assignment probabilities, including
+          cluster randomization with clusters of unequal size
+          (R ``ri::estate(..., HT=TRUE)``)
         - A callable ``f(Y, D) -> float`` for custom statistics.
     n_perms : int, default 1000
         Number of random permutations. Use 10000+ for publications. When
@@ -792,6 +848,41 @@ def ri_test(
         ``treat * data[interact]`` while ``treat`` is what is permuted --
         the intensity DiD ``exposure x post`` with exposure permuted across
         clusters.
+    alternative : {'two-sided', 'greater', 'less'}, default 'two-sided'
+        Which p-value ``p_value`` reports. All three are always computed
+        and read as ``result.p_two_sided`` / ``result.p_greater`` /
+        ``result.p_less`` (``'less'`` is R ``ri::dispdist``'s lesser
+        p-value, ``ri2``'s ``p = "lower"``).
+    perms : array-like of shape (n, R), optional
+        Pre-generated assignments, one column per assignment and one row
+        per row of ``data`` (the layout of R ``ri::genperms`` /
+        ``randomizr::obtain_permutation_matrix``). The statistic is
+        recomputed under each column instead of drawing ``n_perms``
+        re-randomizations, so several statistics can share one set of
+        draws and restricted randomization schemes can be tested. Under
+        ``cluster`` each column must be constant within clusters. Rows
+        dropped for missing values are dropped from ``perms`` too.
+    prob : str or array-like, optional
+        Probability that each row is assigned to treatment, as a column
+        name or an array with one value per row of ``data``; used by
+        ``stat='ipw'`` / ``'ht'`` only. When omitted those statistics use
+        the design's probabilities: the share of the ``perms`` columns
+        that treat the row (R ``ri::genprobexact``), or else the treated
+        share of the row's stratum, counted in clusters under ``cluster``.
+    null_effect : float, default 0.0
+        Test the sharp null that every unit's effect equals
+        ``null_effect`` (R ``ri::genouts(Y, Z, ate=)``, ``ri2``'s
+        ``sharp_hypothesis``): the untreated outcomes
+        ``y - null_effect * x`` (``x`` the treatment, times ``interact``
+        when given) are filled in and the statistic is recomputed with
+        the outcome each re-randomization would have produced. For the
+        effect estimators (``'diff_means'``, ``'ols'``, ``'lin'``,
+        ``'ipw'``, ``'ht'``) ``observed`` and the permutation
+        distribution are on the scale of the effect and the two-sided
+        p-value is centred at ``null_effect`` (as ``ri2``); for the other
+        statistics they are the statistic of the adjusted outcome
+        ``y - null_effect * x`` with null centre 0. Not available with
+        ``absorb``.
 
     Returns
     -------
@@ -799,12 +890,17 @@ def ri_test(
         A ``dict`` subclass with ``.summary()`` / ``.plot()`` and attribute
         access (``result.p_value``); its keys are
         ``'observed'``: observed test statistic
-        ``'p_value'``: two-sided randomization p-value
+        ``'p_value'``: randomization p-value in the direction of
+        ``alternative`` (two-sided by default)
         ``'p_one_sided'``: one-sided (greater) p-value
         ``'n_perms'``: number of permutations used (the number of distinct
         assignments when they were enumerated)
         ``'exact'``: True when every assignment of the design was enumerated
-        ``'perm_distribution'``: array of permuted statistics
+        ``'perm_distribution'``: array of permuted statistics;
+        attributes ``p_two_sided``, ``p_greater``, ``p_less``,
+        ``alternative``, ``null_effect``, ``prob`` (the probabilities of
+        ``'ipw'`` / ``'ht'``) and ``perm_source`` (``'enumerated'``,
+        ``'random'`` or ``'user'``) carry the rest.
 
     Examples
     --------
@@ -822,6 +918,20 @@ def ri_test(
     True
     >>> result['n_perms']
     2000
+
+    The lesser-direction p-value, and the Horvitz-Thompson estimator of a
+    cluster-randomized design re-randomized over pre-drawn assignments:
+
+    >>> bool(0.0 <= result.p_less <= 1.0)
+    True
+    >>> cl = pd.DataFrame({"y": [3., 1, 4, 1, 5, 9, 2, 6],
+    ...                    "z": [1, 1, 0, 0, 1, 0, 0, 0],
+    ...                    "g": [1, 1, 2, 2, 3, 4, 4, 4]})
+    >>> P = np.array([[1, 1, 0, 0, 1, 0, 0, 0], [0, 0, 1, 1, 1, 0, 0, 0],
+    ...               [0, 0, 0, 0, 1, 1, 1, 1], [1, 1, 1, 1, 0, 0, 0, 0]]).T
+    >>> ht = sp.ri_test(cl, y="y", treat="z", stat="ht", cluster="g", perms=P)
+    >>> ht.n_perms, ht.perm_source
+    (4, 'user')
 
     Notes
     -----
@@ -847,14 +957,27 @@ def ri_test(
             "absorb= and interact= are used by stat='ols' / 'ols_t' only.",
             recovery_hint="Pass stat='ols' (coefficient) or 'ols_t' (its t).",
         )
+    _ro.check_alternative(alternative)
+    tau = float(null_effect)
+    if not np.isfinite(tau):
+        raise ValueError(f"null_effect must be finite, got {null_effect!r}.")
+    if tau != 0.0 and (fe_terms or y == treat):
+        raise MethodIncompatibility(
+            "null_effect= is not available with absorb= or with y == treat.",
+            recovery_hint="Pass y=data[y] - null_effect * data[treat] as the "
+            "outcome and test the zero-effect null instead.",
+        )
     extra = list(dict.fromkeys(fe_cols + ([interact] if interact else [])))
     extra = [c for c in extra if c not in (y, treat, *covariates)]
-    df = data[[y, treat] + covariates + extra].copy()
+    # dict.fromkeys: y == treat (a balance test whose statistic reads only
+    # the assignment) must not select the column twice
+    df = data[list(dict.fromkeys([y, treat] + covariates + extra))].copy()
     if cluster:
         df["_cluster"] = data[cluster].values
     if strata:
         df["_strata"] = data[strata].values
     n_before = len(df)
+    keep_pos = np.flatnonzero(df.notna().all(axis=1).to_numpy())
     df = df.dropna()
     n_dropped = n_before - len(df)
     if n_dropped:
@@ -883,6 +1006,7 @@ def ri_test(
         )
         absorber = Absorber(fe_mat, drop_singletons=True, tol=1e-8)
         df = df.iloc[np.flatnonzero(absorber.keep_mask)]
+        keep_pos = keep_pos[np.flatnonzero(absorber.keep_mask)]
 
     Y = df[y].values.astype(float)
     D = df[treat].values.astype(float)
@@ -892,7 +1016,7 @@ def ri_test(
     if (
         not binary
         and isinstance(stat, str)
-        and stat in ("diff_means", "t", "ks", "rank_sum", "lin", "lin_t")
+        and stat in ("diff_means", "t", "ks", "rank_sum", "lin", "lin_t", "ipw", "ht")
     ):
         raise MethodIncompatibility(
             f"stat={stat!r} compares treated and control units and needs a "
@@ -915,11 +1039,25 @@ def ri_test(
                 diagnostics={"cluster": cluster},
             )
     lin_stat = isinstance(stat, str) and stat in ("lin", "lin_t")
-    if covariates and not (regress_stat or lin_stat):
+    ipw_stat = isinstance(stat, str) and stat == "ipw"
+    if covariates and not (regress_stat or lin_stat or ipw_stat):
         raise MethodIncompatibility(
-            "covariates= is used by stat='ols' / 'ols_t' / 'lin' / 'lin_t' only.",
+            "covariates= is used by stat='ols' / 'ols_t' / 'lin' / 'lin_t' / "
+            "'ipw' only.",
             recovery_hint="Pass one of those statistics with covariates.",
         )
+    cl_vals = df["_cluster"].values if cluster else None
+    perm_matrix = (
+        None
+        if perms is None
+        else _ro.read_perms(perms, len(data), keep_pos, cl_vals, binary)
+    )
+    p_unit = _ro.resolve_prob(stat, prob, data, keep_pos, D, cl_vals, st, perm_matrix)
+    if tau != 0.0:
+        # sharp null of a constant effect: fill in Y(0) = y - tau * x
+        x_reg = D * (df[interact].to_numpy(dtype=float) if interact else 1.0)
+        df[y] = df[y].to_numpy(dtype=float) - tau * x_reg
+        Y = df[y].values.astype(float)
     if lin_stat and not covariates:
         raise MethodIncompatibility(
             f"stat={stat!r} needs covariates=.",
@@ -952,6 +1090,22 @@ def ri_test(
         stat_fn = ks_stat
     elif stat == "rank_sum":
         stat_fn = _rank_sum_stat
+    elif stat == "ipw":
+        stat_fn = _ro.ipw_stat_factory(
+            cast(np.ndarray, p_unit),
+            df[covariates].to_numpy(dtype=float) if covariates else None,
+        )
+    elif stat == "ht":
+        ht_fn = _ro.ht_stat_factory(cast(np.ndarray, p_unit))
+        if tau != 0.0:
+            # not location-equivariant: the outcome each re-randomization
+            # would show is Y(0) + tau * d
+            def ht_null(y_: np.ndarray, d_: np.ndarray) -> float:
+                return ht_fn(y_ + tau * d_, d_)
+
+            stat_fn = ht_null
+        else:
+            stat_fn = ht_fn
     elif stat in ("lin", "lin_t"):
         stat_fn = _lin_stat_factory(
             df[covariates].to_numpy(dtype=float), t_stat=stat == "lin_t"
@@ -978,7 +1132,7 @@ def ri_test(
     else:
         raise ValueError(
             f"Unknown stat: '{stat}'. Use 'diff_means', 't', 'ks', 'rank_sum', "
-            "'lin', 'lin_t', 'ols', 'ols_t' or a callable."
+            "'lin', 'lin_t', 'ols', 'ols_t', 'ipw', 'ht' or a callable."
         )
 
     # Observed statistic
@@ -988,8 +1142,14 @@ def ri_test(
     # distinct assignments than ``n_perms`` (the ri2 / randomizr rule),
     # otherwise ``n_perms`` random re-randomizations.
     cl = df["_cluster"].values if cluster else None
-    assignments = _enumerate_assignments(D, clusters=cl, strata=st, max_count=n_perms)
-    if assignments is not None:
+    assignments = (
+        None
+        if perm_matrix is not None
+        else _enumerate_assignments(D, clusters=cl, strata=st, max_count=n_perms)
+    )
+    if perm_matrix is not None:
+        perm_stats = np.array([stat_fn(Y, a) for a in perm_matrix])
+    elif assignments is not None:
         perm_stats = np.array([stat_fn(Y, a) for a in assignments])
     elif cluster:
         perm_stats = np.zeros(n_perms)
@@ -1030,24 +1190,52 @@ def ri_test(
                 D_perm[gidx] = rng.permutation(D[gidx])
             perm_stats[b] = stat_fn(Y, D_perm)
 
+    center, _ = _ro.describe_null(stat, tau)
+    if tau != 0.0 and isinstance(stat, str) and stat in _ro.EQUIVARIANT_STATS:
+        # coefficients on x: stat(Y0 + tau x', d') = stat(Y0, d') + tau
+        obs_stat += tau
+        perm_stats = perm_stats + tau
+
     # P-values (ties with the observed statistic count as extreme; the
     # enumerated set contains the observed assignment itself)
-    p_two_sided = _share_at_least(perm_stats, obs_stat, two_sided=True)
-    p_one_sided = _share_at_least(perm_stats, obs_stat, two_sided=False)
+    if center == 0.0:
+        p_two_sided = _share_at_least(perm_stats, obs_stat, two_sided=True)
+        p_one_sided = _share_at_least(perm_stats, obs_stat, two_sided=False)
+        p_less = _ro.ri_pvalues(perm_stats, obs_stat, 0.0)[2]
+    else:
+        p_two_sided, p_one_sided, p_less = _ro.ri_pvalues(perm_stats, obs_stat, center)
+    p_chosen = {
+        "two-sided": p_two_sided,
+        "greater": p_one_sided,
+        "less": p_less,
+    }[alternative]
 
     return RITestResult(
         {
             "observed": obs_stat,
-            "p_value": p_two_sided,
+            "p_value": p_chosen,
             "p_one_sided": p_one_sided,
             "n_perms": int(perm_stats.size),
             "exact": assignments is not None,
             "perm_distribution": perm_stats,
         },
-        stat=stat if isinstance(stat, str) else getattr(stat, "__name__", "callable"),
+        stat=_ro.stat_label(stat),
         y=y,
         treat=treat,
         alpha=alpha,
+        extras={
+            "alternative": alternative,
+            "null_effect": tau,
+            "p_two_sided": p_two_sided,
+            "p_greater": p_one_sided,
+            "p_less": p_less,
+            "prob": p_unit,
+            "perm_source": (
+                "user"
+                if perm_matrix is not None
+                else ("enumerated" if assignments is not None else "random")
+            ),
+        },
     )
 
 

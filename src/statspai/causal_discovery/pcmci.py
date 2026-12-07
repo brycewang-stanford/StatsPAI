@@ -75,8 +75,32 @@ def partial_corr_pvalue(
     """
     Partial-correlation p-value for H0: ``X ⟂ Y | Z``.
 
-    Residualises X and Y on Z via OLS, then applies a Fisher-z
-    transform to the residual correlation with df = n - |Z| - 2.
+    Residualises X and Y on Z (with an intercept) via OLS, then applies
+    the Fisher z transform to the residual correlation ``r``.
+
+    Parameters
+    ----------
+    x, y : array-like, shape (n,)
+        The two variables being tested.
+    Z : array-like, shape (n,) or (n, k), optional
+        Conditioning variables. ``None`` or an empty array gives the
+        marginal (Pearson) test.
+
+    Returns
+    -------
+    float
+        Two-sided p-value.
+
+    Notes
+    -----
+    The statistic is ``z = atanh(r) * sqrt(n - |Z| - 3)``, referred to
+    the standard normal: ``p = 2 * Phi(-|z|)``. This is a Fisher z test
+    with standard error ``1 / sqrt(n - |Z| - 3)``, the same as
+    ``pcalg::gaussCItest`` in R. It is not a t test with
+    ``n - |Z| - 2`` degrees of freedom. In Stata the same number is
+    ``2*normal(-abs(atanh(r))*sqrt(N - k - 3))`` after ``pcorr``.
+    When ``n - |Z| - 3 <= 0``, or a residual is constant, the function
+    returns 1.0.
 
     Examples
     --------

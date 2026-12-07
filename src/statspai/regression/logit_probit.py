@@ -1347,6 +1347,21 @@ def _fit_binary(
             _bound_classification_table, beta, X_mat, y_vec, p_hat, cdf_func
         ),
     )
+    if link == "logit":
+        # exp(b) is an odds ratio after any logit fit; odds_ratio=True also
+        # prints this table in summary() (core/_report.summary_block)
+        setattr(
+            result,
+            "odds_ratios",
+            functools.partial(
+                _bound_odds_ratios,
+                np.asarray(beta, dtype=float),
+                np.asarray(std_errors, dtype=float),
+                tuple(str(v) for v in var_names),
+                float(result._inference_df()),
+                float(alpha),
+            ),
+        )
 
     return result
 
@@ -1487,6 +1502,44 @@ def _bound_classification_table(
     return _classification_table(y_vec, _as_float_array(probs), cutoff)
 
 
+def _bound_odds_ratios(
+    beta: np.ndarray,
+    se: np.ndarray,
+    names: Tuple[str, ...],
+    df: float,
+    fit_alpha: float,
+    alpha: Optional[float] = None,
+) -> pd.DataFrame:
+    """``result.odds_ratios`` after ``sp.logit`` (picklable via partial).
+
+    Stata ``logit, or`` / ``logistic``: ``exp(b)``, its delta-method
+    standard error ``exp(b) se``, the z (or design t) statistic and p-value
+    of ``b`` (the same test as the coefficient table) and the interval
+    ``exp(b -/+ c se)``, the endpoints of the coefficient interval mapped
+    through ``exp``. ``alpha`` defaults to the level of the fit.
+    """
+    level = fit_alpha if alpha is None else alpha
+    if not 0.0 < float(level) < 1.0:
+        raise ValueError(f"odds_ratios(): alpha must be in (0, 1), got {level!r}.")
+    beta = np.asarray(beta, dtype=float)
+    se = np.asarray(se, dtype=float)
+    dist = stats.norm if not np.isfinite(df) else stats.t(df)
+    crit = float(dist.ppf(1.0 - level / 2.0))
+    stat = beta / se
+    name = "z" if not np.isfinite(df) else "t"
+    return pd.DataFrame(
+        {
+            "Odds ratio": np.exp(beta),
+            "Std. err.": np.exp(beta) * se,
+            name: stat,
+            f"P>|{name}|": 2.0 * dist.sf(np.abs(stat)),
+            f"[{level / 2:.3f}": np.exp(beta - crit * se),
+            f"{1 - level / 2:.3f}]": np.exp(beta + crit * se),
+        },
+        index=list(names),
+    )
+
+
 # =========================================================================
 # Public functions
 # =========================================================================
@@ -1567,7 +1620,12 @@ def logit(
     marginal_effects : str, optional
         ``'average'`` (AME), ``'mean'`` (MEM), or ``'at'`` (MER).
     odds_ratio : bool, default False
-        Report odds ratios instead of log-odds coefficients.
+        Also report odds ratios (Stata ``logit, or``): ``summary()`` prints
+        the table of ``exp(b)`` with its delta-method standard error and
+        interval under the coefficient table, and
+        ``model_info['odds_ratio']`` holds it. ``params`` stay log-odds, so
+        postestimation is unchanged. ``result.odds_ratios(alpha=None)``
+        returns the table after any logit fit, with or without this flag.
     maxiter : int, default 100
         Maximum Newton-Raphson iterations.
     tol : float, default 1e-8
