@@ -343,3 +343,60 @@ def test_overlap_violation_treats_every_unit_above_the_threshold():
 def test_dgp_observational_rejects_invalid_overlap_violation(value):
     with pytest.raises(ValueError):
         sp.dgp_observational(n=50, seed=0, overlap_violation=value)
+
+
+def test_hidden_confounding_adds_the_unexplained_part_of_selection():
+    base = sp.dgp_observational(n=600, seed=15)
+    bad = sp.dgp_observational(n=600, seed=15, hidden_confounding=0.7)
+    u = (base["treatment"] - base["propensity_score"]).to_numpy()
+    np.testing.assert_allclose(
+        (bad["y"] - base["y"]).to_numpy(), 0.7 * u, rtol=0, atol=ATOL
+    )
+    pd.testing.assert_frame_equal(base.drop(columns="y"), bad.drop(columns="y"))
+    assert bad.attrs["violations"] == {"hidden_confounding": 0.7}
+    zero = sp.dgp_observational(n=600, seed=15, hidden_confounding=0.0)
+    pd.testing.assert_frame_equal(base, zero, check_like=True)
+
+
+def test_hidden_confounding_biases_adjusted_estimates_by_its_size():
+    """E[U | D=1, X] - E[U | D=0, X] = 1, so the IPW (true score) shift is c.
+
+    Per frame the Horvitz-Thompson ATE moves by
+    c * mean(D (1-e)/e + (1-D) e/(1-e)), whose expectation is exactly c.
+    Averaged over 40 frames of 4000 the ratio is 1 within 0.02 (its
+    standard error here is about 0.004).
+    """
+    ratios = []
+    for seed in range(40):
+        df = sp.dgp_observational(n=4000, seed=seed)
+        d = df["treatment"].to_numpy()
+        e = df["propensity_score"].to_numpy()
+        bad = sp.dgp_observational(n=4000, seed=seed, hidden_confounding=0.4)
+
+        def ht(y):
+            return np.mean(d * y / e - (1 - d) * y / (1 - e))
+
+        ratios.append((ht(bad["y"].to_numpy()) - ht(df["y"].to_numpy())) / 0.4)
+    assert np.mean(ratios) == pytest.approx(1.0, abs=0.02)
+
+
+def test_hidden_confounding_uses_the_drawn_treatment_under_forced_overlap():
+    base = sp.dgp_observational(n=500, seed=16)
+    both = sp.dgp_observational(
+        n=500, seed=16, overlap_violation=0.5, hidden_confounding=0.3
+    )
+    only_overlap = sp.dgp_observational(n=500, seed=16, overlap_violation=0.5)
+    u = (base["treatment"] - base["propensity_score"]).to_numpy()
+    np.testing.assert_allclose(
+        (both["y"] - only_overlap["y"]).to_numpy(), 0.3 * u, rtol=0, atol=ATOL
+    )
+    assert both.attrs["violations"] == {
+        "overlap_violation": 0.5,
+        "hidden_confounding": 0.3,
+    }
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("-inf"), False])
+def test_dgp_observational_rejects_invalid_hidden_confounding(value):
+    with pytest.raises(ValueError):
+        sp.dgp_observational(n=50, seed=0, hidden_confounding=value)

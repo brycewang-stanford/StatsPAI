@@ -61766,6 +61766,10 @@
           "description": "True treatment effect.",
           "type": "number"
         },
+        "hidden_confounding": {
+          "description": "Adds ``hidden_confounding * (treatment - propensity_score)`` to the outcome. Treatment is drawn as ``1{V < e(X)}`` for a uniform ``V`` drawn before it, so ``U = treatment - e(X)`` is a pre-treatment variable (a function of ``V`` and the covariates) that is left out of the frame and moves both treatment and outcome: selection on unobservables. Because ``E[U | D=1, X] - E[U | D=0, X] = 1`` at every ``X``, any estimator that adjusts for ``x1`` and ``x2`` is off by ``hidden_confounding`` in expectation, for the ATE and the ATT. Applied with the drawn treatment, before ``overlap_violation``. ``None`` keeps selection on observables.",
+          "type": "number"
+        },
         "n": {
           "default": 1000,
           "description": "Sample size.",

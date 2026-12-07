@@ -840,6 +840,7 @@ def dgp_observational(
     confounding: float = 0.3,
     seed: int | None = None,
     overlap_violation: float | None = None,
+    hidden_confounding: float | None = None,
 ) -> pd.DataFrame:
     """Generate observational data with selection on observables.
 
@@ -860,14 +861,25 @@ def dgp_observational(
         then no comparable controls for ``x1 > overlap_violation``, so
         positivity fails by construction for the ATE and the ATT alike.
         ``None`` leaves overlap intact.
+    hidden_confounding : float or None, default None
+        Adds ``hidden_confounding * (treatment - propensity_score)`` to the
+        outcome. Treatment is drawn as ``1{V < e(X)}`` for a uniform ``V``
+        drawn before it, so ``U = treatment - e(X)`` is a pre-treatment
+        variable (a function of ``V`` and the covariates) that is left out
+        of the frame and moves both treatment and outcome: selection on
+        unobservables. Because ``E[U | D=1, X] - E[U | D=0, X] = 1`` at
+        every ``X``, any estimator that adjusts for ``x1`` and ``x2`` is off
+        by ``hidden_confounding`` in expectation, for the ATE and the ATT.
+        Applied with the drawn treatment, before ``overlap_violation``.
+        ``None`` keeps selection on observables.
 
     Returns
     -------
     pd.DataFrame
         Columns: ``y``, ``treatment``, ``x1``, ``x2``, ``propensity_score``.
-        ``attrs['true_effect']`` stores ``effect``. When
-        ``overlap_violation`` is set, ``attrs['violations']`` records it.
-        The option consumes no random draws.
+        ``attrs['true_effect']`` stores ``effect``.
+        ``attrs['violations']`` records ``overlap_violation`` and
+        ``hidden_confounding`` when set. Neither consumes random draws.
 
     Examples
     --------
@@ -884,6 +896,12 @@ def dgp_observational(
         overlap_violation = float(overlap_violation)
         if not np.isfinite(overlap_violation):
             raise ValueError("overlap_violation must be finite")
+    if hidden_confounding is not None:
+        if isinstance(hidden_confounding, bool):
+            raise ValueError("hidden_confounding must be a number or None")
+        hidden_confounding = float(hidden_confounding)
+        if not np.isfinite(hidden_confounding):
+            raise ValueError("hidden_confounding must be finite")
 
     rng = np.random.default_rng(seed)
 
@@ -895,6 +913,10 @@ def dgp_observational(
     treatment = rng.binomial(1, propensity).astype(float)
 
     y = effect * treatment + 0.5 * x1 + 0.3 * x2 + rng.normal(0, 1, size=n)
+    if hidden_confounding is not None:
+        # Deterministic, after every random draw: U = D - e(X) is the
+        # unobserved part of selection.
+        y = y + hidden_confounding * (treatment - propensity)
     if overlap_violation is not None:
         # Deterministic, after every random draw.
         forced = x1 > overlap_violation
@@ -912,8 +934,16 @@ def dgp_observational(
         }
     )
     df.attrs["true_effect"] = effect
-    if overlap_violation is not None:
-        df.attrs["violations"] = {"overlap_violation": overlap_violation}
+    violations = {
+        k: v
+        for k, v in (
+            ("overlap_violation", overlap_violation),
+            ("hidden_confounding", hidden_confounding),
+        )
+        if v is not None
+    }
+    if violations:
+        df.attrs["violations"] = violations
     return df
 
 

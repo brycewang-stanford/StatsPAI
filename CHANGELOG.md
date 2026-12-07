@@ -61,7 +61,17 @@ against Stata 18 or R. The calls whose numbers change are listed under
   `x1 > c`. As before, the switches consume no random draws and the
   defaults reproduce the existing frames. `docs/guides/simulated_data.md`
   shows what `sp.rdrobust`, `sp.rddensity`, `sp.synth` and `sp.ipw` report
-  on each; `sp.ipw` does not notice the overlap violation.
+  on each; `sp.ipw` flags the overlap violation through the covariate
+  check below, not through its fitted scores.
+- **`sp.dgp_observational(hidden_confounding=c)`: selection on
+  unobservables of a known size.** The outcome gains
+  `c * (treatment - propensity_score)`. Treatment is `1{V < e(X)}` for a
+  uniform `V`, so `U = treatment - e(X)` is a pre-treatment variable the
+  frame leaves out, and at every value of the covariates the treated mean of
+  `U` exceeds the control mean by 1. Any estimator that adjusts for `x1` and
+  `x2` is then off by `c` (in the guide's example `sp.ipw` and
+  `sp.regress` both move from 0.46 to 0.86 with `c = 0.4`). Like the other
+  switches it consumes no random draws.
 - **`sp.load_dataset` reaches data that other packages maintain.**
   `sp.load_dataset("wooldridge:wage1")`, `"causaldata:castle"` and
   `"rdatasets:AER/CPS1985"` load from the Python packages `wooldridge` and

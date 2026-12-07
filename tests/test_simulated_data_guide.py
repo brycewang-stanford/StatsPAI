@@ -137,3 +137,16 @@ def test_overlap_violation_numbers():
 )
 def test_generator_table_lists_the_real_attrs_key(name, key):
     assert key in getattr(sp, name)(seed=0).attrs
+
+
+def test_hidden_confounding_moves_adjusted_estimates_by_its_size():
+    base = sp.dgp_observational(n=2000, effect=0.5, seed=0)
+    bad = sp.dgp_observational(n=2000, effect=0.5, seed=0, hidden_confounding=0.4)
+    printed = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for d in (base, bad):
+            ipw = sp.ipw(d, y="y", treat="treatment", covariates=["x1", "x2"], seed=0)
+            ols = sp.regress("y ~ treatment + x1 + x2", data=d)
+            printed.append((round(ipw.estimate, 4), round(ols.params["treatment"], 4)))
+    assert printed == [(0.4631, 0.4609), (0.8631, 0.8609)]

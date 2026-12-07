@@ -56,6 +56,7 @@ you choose.
 | `sp.dgp_synth(spillover=s)` | Every donor gains `s` from the treatment date on | No interference |
 | `sp.dgp_synth(level_shift=c)` | The treated unit's outcome is `c` higher in every period | Treated unit inside the donors' range |
 | `sp.dgp_observational(overlap_violation=c)` | Every unit with `x1 > c` is treated | Overlap (positivity) |
+| `sp.dgp_observational(hidden_confounding=c)` | The outcome gains `c * (treatment - propensity_score)`, the part of selection the covariates do not explain | No unmeasured confounding |
 
 The switches consume no random draws. With the defaults the data are the
 same as before the switches existed. With a switch on, the frame differs
@@ -208,6 +209,36 @@ The estimate is still close to 0.5, because the effect is constant and the
 outcome model extrapolates well. The warning says where that extrapolation
 happens. The check is univariate and coarse in small samples (bins hold at
 least 50 units), so silence does not prove overlap.
+
+### Selection on unobservables
+
+Treatment in `sp.dgp_observational` is a draw with probability
+`propensity_score`. Think of it as `1{V < e(X)}` for a uniform `V`. Then
+`U = treatment - e(X)` depends only on `V` and the covariates, so it exists
+before treatment, and the frame leaves it out. `hidden_confounding=c` adds
+`c * U` to the outcome. Units that took the treatment more than their
+covariates predict now have higher outcomes for reasons other than
+treatment. At every value of the covariates the treated average of `U` is
+higher than the control average by exactly 1. Any estimator that adjusts
+for `x1` and `x2` is then off by `c`:
+
+```python
+base = sp.dgp_observational(n=2000, effect=0.5, seed=0)
+bad = sp.dgp_observational(n=2000, effect=0.5, seed=0, hidden_confounding=0.4)
+for d in (base, bad):
+    ipw = sp.ipw(d, y="y", treat="treatment", covariates=["x1", "x2"], seed=0)
+    ols = sp.regress("y ~ treatment + x1 + x2", data=d)
+    print(round(ipw.estimate, 4), round(ols.params["treatment"], 4))
+# 0.4631 0.4609
+# 0.8631 0.8609
+```
+
+Both estimates move by 0.4, and nothing in the frame shows it. Balance
+and overlap look the same as in the base frame, because the covariates and
+the treatment did not change. Only a sensitivity analysis
+(`sp.sensemakr`, `sp.evalue`, `sp.oster_bounds`) speaks to this violation,
+and it says how strong an unmeasured confounder would have to be, not
+whether one exists.
 
 ## What these data are not
 
