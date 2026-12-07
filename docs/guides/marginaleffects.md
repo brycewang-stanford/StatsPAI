@@ -102,6 +102,33 @@ The `ivprobit` default is the linear prediction (as Stata 18); `pr` is
 Stata's average structural function, which holds each row's reduced-form
 error at its observed value, and `pr fixedasf` is `Phi(x'b)`.
 
+`sp.predictions`, `sp.avg_predictions`, `sp.comparisons` and
+`sp.avg_comparisons` run on the same engine after `ologit`, `oprobit`,
+`mlogit`, `tobit`, `intreg`, `heckman` and the truncated count models,
+and after `poisson` / `nbreg` when `type=` asks for a probability or the
+incidence rate. `type=` names Stata's prediction; `sp.avg_slopes` still
+points to `sp.margins`.
+
+```python
+sp.avg_predictions(ol, newdata=df)                 # = sp.margins_at(ol, data=df, at={})
+po = sp.poisson("y ~ x1 + x2", data=df)
+sp.avg_predictions(po, newdata=df, type="pr(0)")   # Stata margins, predict(pr(0))
+sp.margins(po, data=df, predict="pr(0)")           # d Pr(y = 0) / dx
+```
+
+Options that engine does not have (`wts=`, `df=`, `vcov=False`,
+`variables=` for predictions, a `comparison` other than `"difference"`)
+raise an error that names them. After `sp.tpoisson` / `sp.tnbreg`,
+`predict="cm"` is the conditional mean and `"cpr(k)"` the conditional
+probability; after `sp.clogit(alt=)`, `sp.margins` gives the average
+dy/dx of each alternative's probability, as Stata `margins` after
+`cmclogit`.
+
+`sp.margins(expression="exp(xb())")` is Stata's `margins, expression()`
+after index models, and `sp.margins(vce="unconditional")` is
+`vce(unconditional)` after a robust or clustered `regress`, `logit`,
+`probit`, `poisson` or `nbreg` fit.
+
 ## Testing functions of estimates
 
 ```python

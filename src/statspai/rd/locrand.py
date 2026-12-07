@@ -1181,11 +1181,17 @@ def rdwinselect(
     tied scores rdlocrand also keeps an internal position per side that
     this function reproduces only in part: the ten default windows of the
     Cattaneo-Idrobo-Titiunik fuzzy example agree, but on scores made of
-    tie runs a later window can differ (about one sequence in four on
-    synthetic designs). Check ``n_left`` / ``n_right`` against rdlocrand
-    when an exact match of a symmetric table on a discrete score matters,
-    or use ``wmasspoints=True``. (Through 1.47.0 ties were ignored: the
-    window ended at the ``m``-th next observation.)
+    tie runs a later window can differ (47 of 160 synthetic designs with
+    ties on both sides, against Stata rdlocrand 3.0). Check ``n_left`` /
+    ``n_right`` against rdlocrand when an exact match of a symmetric table
+    on a discrete score matters, or use ``wmasspoints=True``. (Through
+    1.47.0 ties were ignored: the window ended at the ``m``-th next
+    observation.)
+
+    A symmetric sequence built from ``wobs`` stops, as rdlocrand 3.0's
+    does, once a side has ``wobs`` or fewer observations left beyond the
+    current window; through 1.47.0 it went on while exactly ``wobs``
+    remained and returned one window more than rdlocrand.
 
     References
     ----------

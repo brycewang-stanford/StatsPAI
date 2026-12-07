@@ -114,6 +114,18 @@ efficient when `e_it` is i.i.d. while FD is efficient when `e_it` is a
 random walk. If the two give materially different answers, that is
 itself a diagnostic worth reporting.
 
+Random effects use the variance components of Stata `xtreg, re` by
+default. `random_method="swar" | "amemiya" | "walhus" | "nerlove"` gives
+plm's estimators, and `effect="twoways"` adds a time component (balanced
+panels only); both reproduce plm 2.6.7. `method="mle"` takes `robust=` or
+`cluster=` (Stata `xtreg, mle vce(robust)`).
+
+```python
+sp.panel(df, "y ~ x", entity="id", time="t", method="re",
+         random_method="amemiya", effect="twoways")      # plm(random.method="amemiya")
+sp.panel(df, "y ~ x", entity="id", time="t", method="mle", robust="robust")
+```
+
 To estimate the same model under several methods side-by-side:
 
 ```python
@@ -635,7 +647,12 @@ from here.
 | Between                       | `xtreg y x, be`                      | `plm(y ~ x, model="between")`               | `sp.panel(..., method="be")`                                              |
 | First difference              | `reg d.y d.x`                        | `plm(y ~ x, model="fd")`                    | `sp.panel(..., method="fd")`                                              |
 | Hausman test                  | `hausman fe re`                      | `phtest(fe, re)`                            | `fe.hausman_test()` or `sp.hausman_test(df, y=, x=, id=, time=)`          |
-| BP LM test                    | `xttest0`                            | `plmtest(pooled, type="bp")`                | `re.bp_lm_test()`                                                         |
+| BP LM test                    | `xttest0`                            | `plmtest(pooled, type="bp")`                | `re.bp_lm_test()`, or `sp.xttest0(re)` (Stata's chibar2)                  |
+| General FGLS                  | `xtgls`                              | `pggls(..., model="within")`                | `sp.pggls(df, "y ~ x", id="id", time="t", model="within")` (balanced)     |
+| Random coefficients           | `xtrc y x`                           | `pvcm(..., model="random")`                 | `sp.xtrc(df, "y ~ x", id="id")`                                           |
+| Mean group / CCE              | `xtmg y x, cce`                      | `pmg(...)`, `pcce(...)`                     | `sp.xtmg(df, "y ~ x", id="id", time="t", method="cce")`                   |
+| Cross-sectional dependence    | `xtcd`                               | `pcdtest(..., test="cd")`                   | `sp.pcdtest(df, "y", id="id", time="t", test="cd")`                       |
+| CIPS panel unit root          | `pescadf y, lags(2)`                 | `cipstest(y, lags=2)`                       | `sp.cips(df, "y", id="id", time="t", lags=2)`                             |
 | Multi-way FE absorption       | `reghdfe y x, absorb(i j t)`         | `feols(y ~ x \| i + j + t)`                 | `sp.hdfe_ols("y ~ x \| i + j + t", data=df)` or `sp.feols(...)`           |
 | Clustered SE                  | `, vce(cluster id)`                  | `cluster = ~id`                             | `cluster="id", ssc="stata"` (or `ssc="fixest"`; `vcov={"CRV1": "id"}` for `sp.feols`) |
 | Two-way clustered SE          | `reghdfe ..., vce(cluster id year)`  | `cluster = ~id + year`                      | `cluster=["id", "year"]` (reghdfe's G_min/(G_min-1) factor, the default since 1.41; `cluster_df="per_term"` scales each term by its own G/(G-1)) |
@@ -643,7 +660,7 @@ from here.
 | FE Poisson (PPML)             | `ppmlhdfe y x, absorb(i t)`          | `fepois(y ~ x \| i + t)`                    | `sp.ppmlhdfe("y ~ x \| i + t", data=df)` or `sp.fepois(...)`              |
 | FE negative binomial          | (no HDFE command; `nbreg y x i.i i.t`) | `fenegbin(y ~ x \| i + t)`                  | `sp.feglm("y ~ x \| i + t", data=df, family="negbin")`                    |
 | Bias-corrected FE logit       | —                                    | `alpaca::biasCorr(feglm(...))`              | `sp.feglm(..., family="logit", bias_correction=True)`                     |
-| Dynamic panel GMM             | `xtabond y x`                        | `pgmm(...)`                                 | `sp.xtabond(df, y="y", x=["x"], id="id", time="t")`                       |
+| Dynamic panel GMM             | `xtabond y x`                        | `pgmm(...)`                                 | `sp.xtabond(df, y="y", x=["x"], id="id", time="t")`; a singular two-step weight needs `singular_weight="invsym"` (xtabond2) or `"pinv"` (pgmm) |
 | Panel IV (RE / FE / BE)       | `xtivreg y x (d = z), re [ec2sls]`   | `plm(y ~ x + d \| x + z, model="random")`   | `sp.xtivreg(df, y="y", x="x", endog="d", instruments="z", id="id")`       |
 | Panel IV in first differences | `xtivreg y x (d = z), fd small first` | `plm(..., model="fd")` (no IV)              | `sp.xtivreg(df, ..., method="fd", time="t", small=True, first=True)`      |
 | Panel-corrected SEs           | `xtpcse y x, correlation(ar1)`       | `pcse::pcse(lm(...))`                       | `sp.xtpcse(df, y="y", x="x", id="id", time="t", correlation="ar1")`       |

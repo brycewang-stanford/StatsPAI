@@ -345,13 +345,19 @@ def panel_ssc_inference(
         unit = unit[keep]
         k_full = X.shape[1]
     elif method in ("re", "mundlak", "chamberlain"):
-        theta = lm_result.theta.iloc[:, 0]
-        th = theta.reindex(frame[entity]).to_numpy(dtype=float)
         Xc = np.column_stack([np.ones(len(frame)), X]) if has_const else X
-        means_X = pd.DataFrame(Xc).groupby(unit).transform("mean").to_numpy()
-        means_y = pd.Series(y).groupby(unit).transform("mean").to_numpy()
-        Xt = Xc - th[:, None] * means_X
-        yt = y - th * means_y
+        re_transform = getattr(lm_result, "re_transform", None)
+        if re_transform is not None:
+            # plm's random_method / effect: the fit's own quasi-demeaning
+            Xt = re_transform(Xc, unit, period)
+            yt = re_transform(y, unit, period)
+        else:
+            theta = lm_result.theta.iloc[:, 0]
+            th = theta.reindex(frame[entity]).to_numpy(dtype=float)
+            means_X = pd.DataFrame(Xc).groupby(unit).transform("mean").to_numpy()
+            means_y = pd.Series(y).groupby(unit).transform("mean").to_numpy()
+            Xt = Xc - th[:, None] * means_X
+            yt = y - th * means_y
         k_full = Xc.shape[1]
     elif method == "be":
         Xc = np.column_stack([np.ones(len(frame)), X])

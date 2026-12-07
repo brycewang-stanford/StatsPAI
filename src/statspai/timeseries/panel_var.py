@@ -1,0 +1,412 @@
+"""Panel VAR by GMM (Arellano-Bover / Holtz-Eakin, Newey and Rosen).
+
+``y_it = A_1 y_i,t-1 + ... + A_p y_i,t-p + mu_i + e_it`` with unit fixed
+effects ``mu_i``. The fixed effects are removed by forward orthogonal
+deviations (``'fod'``) or first differences (``'fd'``); the lagged
+dependent variables, correlated with the transformed error, are
+instrumented with the untransformed levels dated early enough, one set of
+instruments per period ("GMM-style"). All equations share the instruments;
+the two-step estimator weights the stacked moments of all equations by
+their joint covariance and reports Windmeijer-corrected standard errors.
+The conventions are those of R's ``panelvar::pvargmm``.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+from .._result_serialize import ResultProtocolMixin
+from ..exceptions import DataInsufficient, MethodIncompatibility
+
+__all__ = ["panel_var", "PanelVARResult"]
+
+
+def _fod(x: np.ndarray) -> np.ndarray:
+    """Forward orthogonal deviations of the rows of ``x`` (all but the last)."""
+    n = x.shape[0]
+    out = np.empty((n - 1, x.shape[1]))
+    tail = np.cumsum(x[::-1], axis=0)[::-1]  # tail[t] = sum_{s >= t} x_s
+    for t in range(n - 1):
+        c = np.sqrt((n - t - 1) / (n - t))
+        out[t] = c * (x[t] - tail[t + 1] / (n - t - 1))
+    return out
+
+
+def _unit_blocks(
+    y: np.ndarray, lags: int, transform: str, max_lag: Optional[int], collapse: bool
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Transformed outcome, regressors and instruments of one unit."""
+    T, K = y.shape
+    p = lags
+    if transform == "fod":
+        # equations at t = p .. T-2 (0-based); regressors FOD of y_{t-j}
+        Ys = _fod(y[p:])
+        Xs = np.column_stack([_fod(y[p - j : T - j]) for j in range(1, p + 1)])
+        times = list(range(p, T - 1))
+        first_inst = 1  # levels dated t-1 and earlier
+    else:
+        dy = np.diff(y, axis=0)  # dy[s] = y_{s+1} - y_s
+        # equations at t = p+1 .. T-1: dy_t on dy_{t-1} .. dy_{t-p}
+        Ys = dy[p:]
+        Xs = np.column_stack([dy[p - j : T - 1 - j] for j in range(1, p + 1)])
+        times = list(range(p + 1, T))
+        first_inst = 2  # levels dated t-2 and earlier
+    blocks = []
+    for t in times:
+        dates = list(range(t - first_inst, -1, -1))
+        if max_lag is not None:
+            dates = dates[:max_lag]
+        blocks.append(np.concatenate([y[s] for s in dates]) if dates else np.empty(0))
+    if collapse:
+        width = max(b.size for b in blocks)
+        Z = np.zeros((len(times), width))
+        for j, b in enumerate(blocks):
+            Z[j, : b.size] = b
+    else:
+        width = sum(b.size for b in blocks)
+        Z = np.zeros((len(times), width))
+        pos = 0
+        for j, b in enumerate(blocks):
+            Z[j, pos : pos + b.size] = b
+            pos += b.size
+    return Ys, Xs, Z
+
+
+class PanelVARResult(ResultProtocolMixin):
+    """Fitted panel VAR (:func:`panel_var`).
+
+    Attributes
+    ----------
+    coefs : pandas.DataFrame
+        Rows the regressors (``L1.<y>`` ...), columns the equations.
+    std_errors : pandas.DataFrame
+        Robust one-step standard errors, or Windmeijer-corrected two-step
+        ones.
+    params, vcov : the coefficients stacked equation by equation
+        (``'<equation>:<regressor>'``) and their covariance.
+    hansen : dict or None
+        Two-step fits with over-identifying restrictions: Hansen's J test
+        (``statistic``, ``df``, ``pvalue``) at the two-step estimate with
+        the two-step weight matrix. None after a one-step fit (whose weight
+        matrix is not efficient) or with exact identification.
+    n_obs, n_groups, n_instruments : int
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> rows = []
+    >>> for i in range(100):
+    ...     y = rng.normal(size=2)
+    ...     for t in range(8):
+    ...         y = np.array([[0.5, 0.1], [0.2, 0.3]]) @ y + rng.normal(size=2)
+    ...         rows.append((i, t, *y))
+    >>> df = pd.DataFrame(rows, columns=["id", "t", "a", "b"])
+    >>> fit = sp.panel_var(df, ["a", "b"], "id", "t", steps="onestep")
+    >>> isinstance(fit, sp.PanelVARResult)
+    True
+    """
+
+    def __init__(self, **f: Any) -> None:
+        self.var_names: List[str] = f["var_names"]
+        self.lags: int = f["lags"]
+        self.transformation: str = f["transformation"]
+        self.steps: str = f["steps"]
+        self.coefs: pd.DataFrame = f["coefs"]
+        self.vcov: pd.DataFrame = f["vcov"]
+        self.params: pd.Series = f["params"]
+        se = np.sqrt(np.clip(np.diag(self.vcov.to_numpy()), 0.0, None))
+        self.std_errors = pd.DataFrame(
+            se.reshape(self.coefs.shape, order="F"),
+            index=self.coefs.index,
+            columns=self.coefs.columns,
+        )
+        self.hansen: Optional[Dict[str, float]] = f["hansen"]
+        self.n_obs: int = f["n_obs"]
+        self.n_groups: int = f["n_groups"]
+        self.n_instruments: int = f["n_instruments"]
+
+    @property
+    def pvalues(self) -> pd.DataFrame:
+        """Two-sided standard-normal p-values of ``coefs / std_errors``."""
+        z = (self.coefs / self.std_errors).abs()
+        return 2.0 * stats.norm.sf(z)
+
+    def lag_matrices(self) -> List[np.ndarray]:
+        """``A_1 .. A_p`` (K x K; row = equation)."""
+        k = len(self.var_names)
+        B = self.coefs.to_numpy(dtype=float)
+        return [B[j * k : (j + 1) * k, :].T for j in range(self.lags)]
+
+    def stability(self) -> pd.DataFrame:
+        """Eigenvalues of the companion matrix; ``attrs['stable']`` is True
+        when all lie inside the unit circle."""
+        k, p = len(self.var_names), self.lags
+        comp = np.zeros((k * p, k * p))
+        comp[:k, :] = np.hstack(self.lag_matrices())
+        if p > 1:
+            comp[k:, :-k] = np.eye(k * (p - 1))
+        eig = np.linalg.eigvals(comp)
+        eig = eig[np.argsort(-np.abs(eig), kind="stable")]
+        out = pd.DataFrame(
+            {"real": eig.real, "imaginary": eig.imag, "modulus": np.abs(eig)}
+        )
+        out.attrs["stable"] = bool(np.all(np.abs(eig) < 1.0))
+        return out
+
+    def summary(self) -> str:
+        """Coefficients, standard errors and Hansen's J."""
+        lines = [
+            f"Panel VAR({self.lags}), GMM {self.steps}, transformation "
+            f"{self.transformation}: {self.n_obs} obs, {self.n_groups} groups, "
+            f"{self.n_instruments} instruments",
+        ]
+        for eq in self.var_names:
+            tab = pd.DataFrame({"coef": self.coefs[eq], "se": self.std_errors[eq]})
+            lines += [f"-- {eq}", tab.to_string(float_format=lambda v: f"{v:.6g}")]
+        h = self.hansen
+        if h is not None:
+            lines.append(
+                f"Hansen J = {h['statistic']:.4f}, df = {h['df']:.0f}, "
+                f"p = {h['pvalue']:.4f}"
+            )
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        return (
+            f"PanelVARResult(lags={self.lags}, n_obs={self.n_obs}, "
+            f"n_groups={self.n_groups})"
+        )
+
+
+def panel_var(
+    data: pd.DataFrame,
+    variables: Sequence[str],
+    id: str,
+    time: str,
+    *,
+    lags: int = 1,
+    transformation: str = "fod",
+    steps: str = "twostep",
+    max_instr_lags: Optional[int] = None,
+    collapse: bool = False,
+) -> PanelVARResult:
+    """Panel vector autoregression with unit fixed effects, by GMM.
+
+    ==============================================  =========================
+    Call                                            R ``panelvar``
+    ==============================================  =========================
+    ``sp.panel_var(df, ['y1', 'y2'], 'id', 'year',  ``pvargmm(c("y1","y2"),
+    lags=1)``                                       lags=1, transformation=
+                                                    "fod", steps="twostep",
+                                                    system_instruments=FALSE,
+                                                    max_instr_dependent_vars=
+                                                    99, min_instr_dependent_
+                                                    vars=2)``
+    ==============================================  =========================
+
+    Parameters
+    ----------
+    data : pandas.DataFrame
+        Long panel: one row per unit and period.
+    variables : list of str
+        The endogenous variables.
+    id, time : str
+        Unit and period columns. The panel must be balanced (every unit
+        observed in every period, no missing values).
+    lags : int, default 1
+    transformation : {'fod', 'fd'}, default 'fod'
+        Forward orthogonal deviations (levels dated ``t - 1`` and earlier
+        are instruments) or first differences (``t - 2`` and earlier).
+    steps : {'onestep', 'twostep'}, default 'twostep'
+        One-step GMM (weights ``(sum Z' H Z)^{-1}``, ``H = I`` for
+        ``'fod'`` and the first-difference covariance for ``'fd'``) with
+        robust standard errors, or two-step GMM with Windmeijer-corrected
+        standard errors.
+    max_instr_lags : int, optional
+        Use only the most recent ``max_instr_lags`` instrument dates per
+        equation (all by default).
+    collapse : bool, default False
+        One instrument per lag distance instead of one per period and lag.
+
+    Returns
+    -------
+    PanelVARResult
+
+    Raises
+    ------
+    MethodIncompatibility
+        Unknown options, an unbalanced panel, repeated unit-period rows.
+    DataInsufficient
+        Too few periods for the lags and the transformation.
+
+    Notes
+    -----
+    In ``panelvar`` terms the defaults are ``min_instr_dependent_vars =
+    2`` with all available lags; ``max_instr_lags = L`` corresponds to
+    ``max_instr_dependent_vars = L + 1``. The two-step weight matrix is the
+    inverse of ``sum_i g_i g_i'`` with ``g_i`` the one-step moments of all
+    equations stacked, and a generalised inverse when it is singular (as
+    ``panelvar`` does, with a warning there).
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> rows = []
+    >>> for i in range(200):
+    ...     mu = rng.normal(size=2); y = mu + rng.normal(size=2)
+    ...     for t in range(12):
+    ...         y = mu + np.array([[0.5, 0.1], [0.2, 0.3]]) @ y + rng.normal(size=2)
+    ...         rows.append((i, t, *y))
+    >>> df = pd.DataFrame(rows, columns=["id", "t", "a", "b"])
+    >>> fit = sp.panel_var(df, ["a", "b"], "id", "t", steps="onestep")
+    >>> bool(fit.stability().attrs["stable"])
+    True
+    """
+    names = [str(v) for v in variables]
+    if transformation not in ("fod", "fd"):
+        raise MethodIncompatibility(
+            f"panel_var: transformation must be 'fod' or 'fd', got {transformation!r}.",
+            recovery_hint="'fod' keeps more observations in unbalanced designs.",
+        )
+    if steps not in ("onestep", "twostep"):
+        raise MethodIncompatibility(
+            f"panel_var: steps must be 'onestep' or 'twostep', got {steps!r}.",
+            recovery_hint="'twostep' reports Windmeijer-corrected errors.",
+        )
+    if isinstance(lags, bool) or int(lags) != lags or lags < 1:
+        raise MethodIncompatibility(
+            f"panel_var: lags must be a positive integer, got {lags!r}.",
+            recovery_hint="lags=1 is the usual panel VAR.",
+        )
+    lags = int(lags)
+    if max_instr_lags is not None and (
+        int(max_instr_lags) != max_instr_lags or max_instr_lags < 1
+    ):
+        raise MethodIncompatibility(
+            "panel_var: max_instr_lags must be a positive integer, "
+            f"got {max_instr_lags!r}.",
+            recovery_hint="Leave it out to use every available lag.",
+        )
+    missing = [c for c in names + [id, time] if c not in data.columns]
+    if missing:
+        raise MethodIncompatibility(
+            f"panel_var: column(s) {missing} are not in the data.",
+            recovery_hint="Check variables=, id= and time=.",
+        )
+    frame = data[[id, time] + names]
+    if frame[names].isna().any().any():
+        raise MethodIncompatibility(
+            "panel_var: the variables have missing values; the GMM "
+            "instruments here assume a balanced panel.",
+            recovery_hint="Drop units with gaps or impute first.",
+        )
+    if frame.duplicated([id, time]).any():
+        raise MethodIncompatibility(
+            "panel_var: some unit has two rows for the same period.",
+            recovery_hint="One row per unit and period.",
+        )
+    periods = np.sort(frame[time].unique())
+    counts = frame.groupby(id)[time].nunique()
+    if (counts != periods.size).any():
+        raise MethodIncompatibility(
+            "panel_var: the panel is unbalanced "
+            f"({int((counts != periods.size).sum())} "
+            f"unit(s) lack some of the {periods.size} periods).",
+            recovery_hint="Restrict to a balanced stretch of periods.",
+        )
+    T = periods.size
+    min_T = lags + (2 if transformation == "fod" else 3)
+    if T < min_T:
+        raise DataInsufficient(
+            f"panel_var: {T} periods are too few for {lags} lag(s) with "
+            f"transformation {transformation!r}.",
+            recovery_hint="Use fewer lags.",
+        )
+    K = len(names)
+    units = []
+    for _, g in frame.sort_values([id, time]).groupby(id, sort=True):
+        y = g[names].to_numpy(dtype=float)
+        units.append(
+            _unit_blocks(y, lags, transformation, max_instr_lags, bool(collapse))
+        )
+    n_eq = units[0][0].shape[0]
+    if transformation == "fod":
+        H = np.eye(n_eq)
+    else:
+        H = 2.0 * np.eye(n_eq) - np.eye(n_eq, k=1) - np.eye(n_eq, k=-1)
+    XZ = sum(X.T @ Z for _, X, Z in units)
+    ZY = sum(Z.T @ Y for Y, _, Z in units)
+    ZHZ = sum(Z.T @ H @ Z for _, _, Z in units)
+    W1 = np.linalg.pinv(ZHZ)
+    A1 = XZ @ W1 @ XZ.T
+    m = XZ.shape[0]
+    if np.linalg.matrix_rank(A1) < m:
+        raise DataInsufficient(
+            "panel_var: the instruments do not identify the lag coefficients.",
+            recovery_hint="Use more periods or allow more instrument lags.",
+        )
+    B1 = np.linalg.solve(A1, XZ @ W1 @ ZY)
+    L = XZ.shape[1]
+
+    def moments(B: np.ndarray) -> List[np.ndarray]:
+        return [
+            np.concatenate([Z.T @ (Y[:, k] - X @ B[:, k]) for k in range(K)])
+            for Y, X, Z in units
+        ]
+
+    g1 = moments(B1)
+    S1 = sum(np.outer(v, v) for v in g1)
+    W1s = np.kron(np.eye(K), W1)
+    XZs = np.kron(np.eye(K), XZ)
+    A1s_inv = np.linalg.inv(XZs @ W1s @ XZs.T)
+    V1 = A1s_inv @ XZs @ W1s @ S1 @ W1s @ XZs.T @ A1s_inv
+    hansen: Optional[Dict[str, float]] = None
+    if steps == "onestep":
+        B, V = B1, V1
+    else:
+        W2 = np.linalg.pinv(S1)
+        V2 = np.linalg.inv(XZs @ W2 @ XZs.T)
+        b2 = V2 @ XZs @ W2 @ ZY.ravel(order="F")
+        B = b2.reshape((m, K), order="F")
+        gbar = sum(moments(B))
+        D = np.zeros((m * K, m * K))
+        for j in range(m * K):
+            k, col = divmod(j, m)
+            dO = np.zeros_like(S1)
+            for (Y, X, Z), gi in zip(units, g1):
+                dg = np.zeros(gi.size)
+                dg[k * L : (k + 1) * L] = -Z.T @ X[:, col]
+                dO += np.outer(dg, gi) + np.outer(gi, dg)
+            D[:, j] = -V2 @ XZs @ W2 @ dO @ W2 @ gbar
+        V = V2 + D @ V2 + V2 @ D.T + D @ V1 @ D.T
+        df = L * K - m * K
+        if df > 0:
+            J = float(gbar @ W2 @ gbar)
+            hansen = {
+                "statistic": J,
+                "df": float(df),
+                "pvalue": float(stats.chi2.sf(J, df)),
+            }
+    rows = [f"L{j}.{v}" for j in range(1, lags + 1) for v in names]
+    labels = [f"{eq}:{r}" for eq in names for r in rows]
+    return PanelVARResult(
+        var_names=names,
+        lags=lags,
+        transformation=transformation,
+        steps=steps,
+        coefs=pd.DataFrame(B, index=rows, columns=names),
+        vcov=pd.DataFrame(V, index=labels, columns=labels),
+        params=pd.Series(B.ravel(order="F"), index=labels),
+        hansen=hansen,
+        n_obs=int(n_eq * len(units)),
+        n_groups=len(units),
+        n_instruments=int(L),
+    )

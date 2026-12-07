@@ -196,7 +196,10 @@ W.balance()            # pairwise SMDs (multi-arm) / treatment-covariate correla
 `method='glm'` inverts a multinomial-logit (or normal-density) generalized
 propensity score; `'cbps'` is the just-identified CBPS for categorical
 treatments; `'ebal'` reaches exact mean balance (multi-arm) or exactly
-zero treatment-covariate covariance (dose). A numeric column with 3 to 10
+zero treatment-covariate covariance (dose). `'energy'` and `'optweight'`
+(R optweight: the least variable weights within `tols=` of balance) code
+every level of a categorical covariate, as WeightIt does, so their
+weights do not depend on the base level. A numeric column with 3 to 10
 integer values is refused until `treat_type=` says whether it is arms or a
 dose. Pass the weights to a weighted outcome model (`sp.regress(...,
 weights=)`); the effect estimators with variance that accounts for the

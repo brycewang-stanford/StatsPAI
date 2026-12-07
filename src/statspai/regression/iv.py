@@ -2165,6 +2165,9 @@ class IVRegression(BaseModel):
                 ),  # full instruments [exog | excluded]
                 "exog_names": list(self._exog_names),
                 "endog_names": list(self._endog_names),
+                # excluded instruments, in the column order of W[:, n_exog:]
+                # (sp.c_statistic / sp.iv_redundancy select subsets by name)
+                "instrument_names": list(self._instrument_names),
                 "var_names": list(self._exog_names) + list(self._endog_names),
                 "n_exog": X_exog_fit.shape[1],
                 "n_endog": X_endog_fit.shape[1],

@@ -220,17 +220,23 @@ def tail_measures(
     return float(mean + sd * q), float(mean + sd * es)
 
 
-def sum_forecast_variance(rho: np.ndarray, variances: np.ndarray) -> float:
+def sum_forecast_variance(
+    rho: np.ndarray, variances: np.ndarray, ma: Optional[np.ndarray] = None
+) -> float:
     """Variance of the sum of the next ``H`` observations of ``y_t = m_t +
-    u_t``, ``u_t = sum_k rho_k u_{t-k} + eps_t``, given the forecast
-    variances of ``eps`` (``variances``, length ``H``): ``sum_j (sum_{k=0}^
-    {H-j} psi_k)^2 sigma2_{T+j}`` with ``psi`` the moving-average weights
-    of the AR filter."""
+    u_t``, ``u_t = sum_k rho_k u_{t-k} + eps_t + sum_k ma_k eps_{t-k}``,
+    given the forecast variances of ``eps`` (``variances``, length ``H``):
+    ``sum_j (sum_{k=0}^{H-j} psi_k)^2 sigma2_{T+j}`` with ``psi`` the
+    moving-average weights of the ARMA filter (``ma`` by lag, zeros at
+    the lags not in the model)."""
     H = int(variances.size)
+    theta = np.zeros(0) if ma is None else np.asarray(ma, float)
     psi = np.zeros(H)
     psi[0] = 1.0
     for k in range(1, H):
         psi[k] = sum(rho[i] * psi[k - 1 - i] for i in range(min(rho.size, k)))
+        if k <= theta.size:
+            psi[k] += theta[k - 1]
     cum = np.cumsum(psi)
     weights = cum[::-1]  # shock at T + j enters the sum with cum[H - j]
     return float(np.sum(weights**2 * variances))

@@ -96,6 +96,11 @@ def xtabond(
     h: int = 3,
     iv_equation: Optional[str] = None,
     time_dummy_rule: Optional[str] = None,
+    iv_instruments: Optional[Sequence[str]] = None,
+    instrumented: Optional[Sequence[str]] = None,
+    sample: Optional[str] = None,
+    iv_missing: str = "drop",
+    singular_weight: str = "refuse",
 ) -> CausalResult:
     """
     Arellano-Bond / Blundell-Bond dynamic panel GMM estimator.
@@ -289,6 +294,49 @@ def xtabond(
            ``'xtdpd'`` rule although every other default follows
            ``xtabond2``; pass ``time_dummy_rule='xtdpd'`` for the old
            estimate.
+    iv_instruments : list of str, optional
+        Extra standard ("IV-style") instruments, one column each, in the
+        lag-operator syntax of ``x``. Like the instruments of ``x`` they
+        enter differenced in the transformed equation (and in levels in the
+        level equation, see ``iv_equation``). ``iv_instruments=['L2.income']``
+        is ``xtabond2 ..., iv(L2.income)`` and the third part
+        ``| lag(income, 2)`` of a ``plm::pgmm`` formula. Not available with
+        ``orthogonal=True`` unless the term is also a regressor.
+    instrumented : list of str, optional
+        Endogenous regressors that get **no** instruments of their own (no
+        GMM-style block): they are identified by ``iv_instruments`` and the
+        other moments only, as a regressor that appears in neither
+        ``gmm()`` nor ``iv()`` of ``xtabond2``. Same lag-operator syntax.
+        Requires ``iv_instruments``.
+    sample : str, optional
+        Name of a 0/1 column marking the estimation sample. Lags, differences
+        and instruments are built on the whole panel; only the equations of
+        the unit-periods with ``sample == 1`` enter the estimation. This is
+        ``xtabond2 ... if sample == 1`` and ``plm::pgmm(..., subset =
+        sample == 1)``; dropping the other rows before the call is a
+        different estimator, because their values can no longer serve as
+        lags or instruments. Missing values count as outside the sample.
+    iv_missing : {'drop', 'zero'}, default 'drop'
+        What an unobserved standard-instrument value does. ``'drop'``
+        removes the equation, as ``xtabond2``'s ``iv()``; ``'zero'`` sets the
+        instrument to zero and keeps the equation, as ``plm::pgmm`` does
+        (and as GMM-style instruments always do).
+    singular_weight : {'refuse', 'invsym', 'pinv'}, default 'refuse'
+        What a multi-step fit does when there are at least as many moment
+        conditions as clusters, so that the efficient weight matrix is
+        singular. ``'refuse'`` raises (the estimate then depends on the
+        choice of generalized inverse). ``'invsym'`` uses the pivoted-sweep
+        inverse of Mata's ``invsym``, which reproduces ``xtabond2``;
+        ``'pinv'`` the Moore-Penrose inverse, which reproduces
+        ``plm::pgmm``. Both warn. The two give different estimates.
+
+        The option also sets the Windmeijer correction whenever the weight
+        is a generalized inverse. ``'invsym'`` and ``'pinv'`` keep the
+        whole one-step covariance in it, as ``xtabond2`` and ``pgmm`` do.
+        The default leaves out the moments the sweep set to zero, as
+        Stata's ``xtdpd`` does. That only matters when the weight is
+        singular although there are more clusters than moments (for example
+        moments dated in sparsely observed periods).
 
     Returns
     -------
@@ -440,6 +488,11 @@ def xtabond(
         h=h,
         iv_equation=iv_equation,
         stacklevel=3,
+        iv_instruments=iv_instruments,
+        instrumented=instrumented,
+        sample=sample,
+        iv_missing=iv_missing,
+        singular_weight=singular_weight,
     )
 
     beta = np.asarray(fit["beta"], dtype=float)
@@ -506,6 +559,8 @@ def xtabond(
         "n_instruments": fit["n_instruments"],
         "n_regressors": fit["n_params"],
         "gmm_lags": fit["gmm_lags"],
+        "sample": sample,
+        "singular_weight": singular_weight,
         "ar1_z": ar1["z"],
         "ar1_p": ar1["pvalue"],
         "ar2_z": ar2["z"],

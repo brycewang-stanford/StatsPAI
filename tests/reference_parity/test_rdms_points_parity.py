@@ -67,7 +67,7 @@ def test_point_estimates_and_robust_inference_match_r(fit, rjson, i):
     cr = fit.cutoff_results[i]
     assert cr["estimate"] == pytest.approx(rjson["coefs"][i], rel=RTOL)
     assert cr["estimate_robust"] == pytest.approx(rjson["coefs_rb"][i], rel=RTOL)
-    assert cr["se"] ** 2 == pytest.approx(rjson["var_rb"][i], rel=RTOL)
+    assert cr["se_robust"] ** 2 == pytest.approx(rjson["var_rb"][i], rel=RTOL)
     assert cr["ci_lower"] == pytest.approx(rjson["ci_lower"][i], rel=RTOL)
     assert cr["ci_upper"] == pytest.approx(rjson["ci_upper"][i], rel=RTOL)
     assert cr["p_value"] == pytest.approx(rjson["pvalues"][i], rel=1e-6, abs=1e-300)
@@ -166,7 +166,7 @@ def _check(res, ref):
     for i, cr in enumerate(res.cutoff_results):
         assert cr["estimate"] == pytest.approx(ref["coefs"][i], rel=RTOL)
         assert cr["estimate_robust"] == pytest.approx(ref["coefs_rb"][i], rel=RTOL)
-        assert cr["se"] ** 2 == pytest.approx(ref["var_rb"][i], rel=RTOL)
+        assert cr["se_robust"] ** 2 == pytest.approx(ref["var_rb"][i], rel=RTOL)
         assert cr["ci_lower"] == pytest.approx(ref["ci_lower"][i], rel=RTOL)
         assert cr["ci_upper"] == pytest.approx(ref["ci_upper"][i], rel=RTOL)
         assert cr["bandwidth"] == pytest.approx(ref["h"][i], rel=RTOL)

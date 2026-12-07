@@ -160,6 +160,15 @@ from .plausibly_exogenous import (
 
 # ─── Post-Lasso IV (Belloni-Chen-Chernozhukov-Hansen 2012) ──────────────
 from .post_lasso import PostLassoResult, bch_lambda, bch_post_lasso_iv, bch_selected
+
+# ─── ivreg2-family specification tests after 2SLS ───────────────────────
+from .residual_tests import (
+    CumbyHuizingaResult,
+    PaganHallResult,
+    cumby_huizinga,
+    pagan_hall,
+)
+from .spec_tests import CStatisticResult, IVRedundancyResult, c_statistic, iv_redundancy
 from .weak_identification import (
     CLRResult,
     KleibergenPaapResult,
@@ -580,11 +589,11 @@ def _dispatch(
         _unwrap_singleton_str(kwargs, "instrument")
         return continuous_iv_late(data=data, **kwargs)
     if canon == "mte":
-        # mte's signature uses ``treatment`` for endog.
-        _rename(kwargs, {"endog": "treatment"})
+        # mte's signature uses ``treat`` for endog.
+        _rename(kwargs, {"endog": "treat"})
         return mte(data=data, **kwargs)
     if canon == "ivmte_bounds":
-        _rename(kwargs, {"endog": "treatment"})
+        _rename(kwargs, {"endog": "treat"})
         return ivmte_bounds(data=data, **kwargs)
 
     # ── 8. Quantile IV ───────────────────────────────────────────────
@@ -1109,6 +1118,14 @@ __all__ = [
     "iv_diag",
     "iv_compare",
     "IVDiagResult",
+    "c_statistic",
+    "CStatisticResult",
+    "iv_redundancy",
+    "IVRedundancyResult",
+    "pagan_hall",
+    "PaganHallResult",
+    "cumby_huizinga",
+    "CumbyHuizingaResult",
     # re-exports
     "bartik",
     "shift_share_se",

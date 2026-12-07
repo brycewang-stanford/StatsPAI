@@ -16,7 +16,6 @@ import pytest
 from scipy.optimize import minimize
 
 import statspai as sp
-from statspai.exceptions import MethodIncompatibility
 from statspai.timeseries.arima import _kpss_ndiffs, _kpss_stat
 
 
@@ -108,10 +107,13 @@ def test_kpss_differencing_rule_matches_statsmodels_statistic():
     assert _kpss_ndiffs(walk, 0) == 0
 
 
-def test_conditional_sum_of_squares_is_refused_not_relabelled():
+def test_conditional_sum_of_squares_is_estimated_not_relabelled():
+    # CSS was refused until 2026-12; it is now its own estimator (R
+    # method="CSS", Stata arima, condition) and never relabels exact ML.
     y = _ar1(80, 0.4, 0.0, seed=1)
+    exact = sp.arima(y, order=(1, 0, 0))
     for name in ("css", "conditional"):
-        with pytest.raises(MethodIncompatibility, match="conditional sum of squares"):
-            sp.arima(y, order=(1, 0, 0), method=name)
+        fit = sp.arima(y, order=(1, 0, 0), method=name)
+        assert fit.log_likelihood != pytest.approx(exact.log_likelihood, rel=1e-8)
     # R's name for "start from CSS, finish with exact ML" stays an alias
     assert sp.arima(y, order=(1, 0, 0), method="css-ml").log_likelihood < 0

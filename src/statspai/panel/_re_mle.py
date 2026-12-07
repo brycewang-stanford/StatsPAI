@@ -15,15 +15,15 @@ mixed-model fit, which treat the variance components as known.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
-from ..exceptions import DataInsufficient
+from ..exceptions import DataInsufficient, MethodIncompatibility
 
-__all__ = ["fit_re_mle", "re_loglik", "re_information"]
+__all__ = ["fit_re_mle", "re_loglik", "re_information", "re_scores"]
 
 
 def _panel_sums(
@@ -92,6 +92,37 @@ def re_information(
     return -H
 
 
+def re_scores(
+    y: np.ndarray,
+    X: np.ndarray,
+    codes: np.ndarray,
+    beta: np.ndarray,
+    s2u: float,
+    s2e: float,
+) -> np.ndarray:
+    """Score of each panel's log likelihood in ``(beta, sigma_u^2,
+    sigma_e^2)``, one row per panel; the rows sum to zero at the MLE."""
+    n = int(codes.max()) + 1
+    k = X.shape[1]
+    T = np.bincount(codes, minlength=n).astype(float)
+    resid = y - X @ beta
+    S, SS = _panel_sums(resid, codes, n)
+    xsum = np.zeros((n, k))
+    np.add.at(xsum, codes, X)
+    xr = np.zeros((n, k))
+    np.add.at(xr, codes, X * resid[:, None])
+    D = s2e + T * s2u
+    g_beta = (xr - (s2u / D * S)[:, None] * xsum) / s2e
+    g_u = -0.5 * (T / D - S**2 / D**2)
+    g_e = -0.5 * (
+        (T - 1.0) / s2e
+        + 1.0 / D
+        - SS / s2e**2
+        + s2u * S**2 * (D + s2e) / (D**2 * s2e**2)
+    )
+    return np.column_stack([g_beta, g_u, g_e])
+
+
 def _concentrated_fit(
     y: np.ndarray, X: np.ndarray, codes: np.ndarray
 ) -> Tuple[np.ndarray, float, float]:
@@ -140,9 +171,19 @@ def fit_re_mle(
     indep_vars: List[str],
     entity: str,
     alpha: float,
+    cluster: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Estimates and the pieces a result is assembled from."""
-    frame = data[[entity, dep_var] + list(indep_vars)].dropna()
+    """Estimates and the pieces a result is assembled from.
+
+    ``cluster`` (a column in which every panel is nested; the entity itself
+    for ``vce(robust)``) gives Stata's ``xtreg, mle vce(cluster)``: the
+    sandwich ``H^-1 (G/(G-1) sum_g s_g s_g') H^-1`` of the panel scores
+    summed within cluster, ``H`` the observed information.
+    """
+    cols = [entity, dep_var] + list(indep_vars)
+    if cluster is not None and cluster not in cols:
+        cols.append(cluster)
+    frame = data[cols].dropna()
     if frame[entity].nunique() < 2:
         raise DataInsufficient(
             "sp.panel(method='mle') needs at least two panels.",
@@ -167,6 +208,42 @@ def fit_re_mle(
     k = len(names)
     ll = re_loglik(y, X, codes, beta, s2u, s2e)
     cov_full = np.linalg.inv(re_information(y, X, codes, beta, s2u, s2e))
+    n_clusters = None
+    if cluster is not None:
+        if s2u <= 0:
+            raise DataInsufficient(
+                "sp.panel(method='mle', cluster/robust): sigma_u is "
+                "estimated on the boundary (zero), where the panel scores "
+                "of sigma_u^2 do not define a sandwich variance.",
+                recovery_hint="Use method='pooled' with cluster=, as the "
+                "random effect is not supported by the data.",
+                diagnostics={"sigma_u": 0.0},
+            )
+        g_codes, _ = pd.factorize(frame[cluster], sort=True)
+        per_unit = pd.Series(g_codes).groupby(codes).nunique()
+        if int(per_unit.max()) > 1:
+            raise MethodIncompatibility(
+                f"sp.panel(method='mle'): the panels are not nested within "
+                f"the clusters of {cluster!r} (a unit spans several "
+                "clusters); Stata's xtreg, mle refuses the same.",
+                recovery_hint="Cluster on the entity or on a variable that "
+                "is constant within each unit.",
+                diagnostics={"cluster": cluster},
+            )
+        scores = re_scores(y, X, codes, beta, s2u, s2e)
+        unit_cluster = np.zeros(scores.shape[0], dtype=int)
+        unit_cluster[codes] = g_codes
+        n_clusters = int(g_codes.max()) + 1
+        if n_clusters < 2:
+            raise DataInsufficient(
+                "sp.panel(method='mle', cluster=...): one cluster only.",
+                recovery_hint="Cluster on a variable with two or more values.",
+                diagnostics={"n_clusters": n_clusters},
+            )
+        sums = np.zeros((n_clusters, scores.shape[1]))
+        np.add.at(sums, unit_cluster, scores)
+        meat = sums.T @ sums * n_clusters / (n_clusters - 1.0)
+        cov_full = cov_full @ meat @ cov_full
     cov = cov_full[:k, :k]
     sigma_u, sigma_e = float(np.sqrt(s2u)), float(np.sqrt(s2e))
     # delta method from the variances to the standard deviations
@@ -191,6 +268,7 @@ def fit_re_mle(
         "n_groups": int(codes.max()) + 1,
         "fitted": X @ beta,
         "residuals": y - X @ beta,
+        "n_clusters": n_clusters,
         "model_info": {
             "sigma_u": sigma_u,
             "sigma_e": sigma_e,

@@ -355,9 +355,20 @@ def panel(
     )
 
 
+from .cadf import cips  # noqa: E402
+from .cross_dep import PCDTestResult, cortab, pcdtest  # noqa: E402
+from .hetero_panel import xtmg, xtrc  # noqa: E402
+from .pggls import pggls  # noqa: E402
 from .xt_tools import xtoverid, xtserial, xtsum  # noqa: E402
 
 __all__ = [
+    "pggls",
+    "xtmg",
+    "xtrc",
+    "pcdtest",
+    "cortab",
+    "PCDTestResult",
+    "cips",
     "xtsum",
     "xtserial",
     "xtoverid",

@@ -309,6 +309,9 @@ class SVARResult(ResultProtocolMixin):
             raise MethodIncompatibility(
                 "svar: this result does not carry its VAR; re-run sp.svar."
             )
+        from ._var_constrained import refuse_constrained
+
+        refuse_constrained(self._var_result, "svar bootstrap bands")
         if boot not in BOOT_KINDS:
             raise MethodIncompatibility(
                 "svar: boot must be 'efron', 'hall' or 'kilian'.",
@@ -1025,6 +1028,9 @@ def svar(
     shocks = [f"shock{i + 1}" for i in range(k)]
     if proxy is not None:
         from ._svar_proxy import proxy_svar
+        from ._var_constrained import refuse_constrained
+
+        refuse_constrained(var_result, "svar(proxy=...)")
 
         return proxy_svar(
             var_result,

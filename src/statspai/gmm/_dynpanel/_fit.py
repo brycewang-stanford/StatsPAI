@@ -15,7 +15,7 @@ import numpy as np
 
 from ...core.utils import refuse_label_columns
 from ...exceptions import IdentificationFailure, MethodIncompatibility
-from ._data import add_time_dummies, build_panel_arrays, unit_cluster_codes
+from ._data import PanelArrays, add_time_dummies, build_panel_arrays, unit_cluster_codes
 from ._diagnostics import (
     check_instrument_count,
     difference_in_hansen,
@@ -77,6 +77,11 @@ def fit_dynamic_panel(
     iv_equation: Optional[str] = None,
     stacklevel: int = 3,
     time_dummy_rule: str = "xtdpd",
+    iv_instruments: Optional[Sequence[str]] = None,
+    instrumented: Optional[Sequence[str]] = None,
+    sample: Optional[str] = None,
+    iv_missing: str = "drop",
+    singular_weight: str = "refuse",
 ) -> DynPanelFit:
     """Fit Arellano-Bond difference GMM or Blundell-Bond system GMM.
 
@@ -102,6 +107,17 @@ def fit_dynamic_panel(
             "time_dummy_rule must be 'xtabond2' or 'xtdpd', got "
             f"{time_dummy_rule!r}."
         )
+    if iv_missing not in ("drop", "zero"):
+        raise ValueError(
+            "sp.xtabond: iv_missing must be 'drop' (xtabond2's iv()) or 'zero' "
+            f"(plm::pgmm), got {iv_missing!r}."
+        )
+    if singular_weight not in ("refuse", "invsym", "pinv"):
+        raise ValueError(
+            "sp.xtabond: singular_weight must be 'refuse', 'invsym' (xtabond2) "
+            f"or 'pinv' (plm::pgmm), got {singular_weight!r}."
+        )
+    ginv = "pinv" if singular_weight == "pinv" else "invsym"
     if ah_instrument not in ("levels", "differences"):
         raise ValueError(
             "ah_instrument must be 'levels' (instrument L2.y) or 'differences' "
@@ -138,10 +154,26 @@ def fit_dynamic_panel(
     x_terms = parse_terms(x)
     pre_terms = parse_terms(predetermined)
     endo_terms = parse_terms(endogenous)
+    instr_terms = parse_terms(instrumented)
+    extra_iv_terms = parse_terms(iv_instruments)
 
     exog_vars = list(dict.fromkeys(t.var for t in x_terms))
     pre_vars = list(dict.fromkeys(t.var for t in pre_terms))
     endo_vars = list(dict.fromkeys(t.var for t in endo_terms))
+    instr_vars = list(dict.fromkeys(t.var for t in instr_terms))
+    clash = set(instr_vars) & (set(exog_vars) | set(pre_vars) | set(endo_vars))
+    if clash:
+        raise ValueError(
+            f"sp.xtabond: variable(s) {sorted(clash)} are listed in "
+            "instrumented= and in another regressor class (x=, predetermined=, "
+            "endogenous=); a variable belongs to exactly one class."
+        )
+    if instr_terms and not extra_iv_terms:
+        raise ValueError(
+            "sp.xtabond: instrumented= regressors get no instruments of their "
+            "own; pass the standard instruments that identify them in "
+            "iv_instruments= (for example iv_instruments=['L2.income'])."
+        )
     overlap = (set(pre_vars) | set(endo_vars)) & set(exog_vars)
     if overlap:
         raise ValueError(
@@ -156,16 +188,23 @@ def fit_dynamic_panel(
             "endogenous; pick one."
         )
 
-    needed = [y] + exog_vars + pre_vars + endo_vars
+    iv_vars = list(dict.fromkeys(t.var for t in extra_iv_terms))
+    needed = list(
+        dict.fromkeys([y] + exog_vars + pre_vars + endo_vars + instr_vars + iv_vars)
+    )
     refuse_label_columns(data, needed, function="sp.xtabond / sp.xtdpdsys")
     # ``cluster=id`` IS the default unit grouping, so it must not be pivoted
     # as a variable (the frame would carry the index column twice).
     cluster_is_unit = cluster is not None and cluster == id
     if cluster is not None and not cluster_is_unit and cluster not in needed:
         needed = needed + [cluster]
+    if sample is not None and sample not in needed:
+        needed = needed + [sample]
     panel = build_panel_arrays(
         data, id, time, needed, labels=[cluster] if cluster is not None else ()
     )
+
+    row_mask = _sample_mask(panel, sample) if sample is not None else None
 
     dummy_names: List[str] = []
     if time_dummies:
@@ -192,6 +231,7 @@ def fit_dynamic_panel(
             list(x_terms)
             + list(pre_terms)
             + list(endo_terms)
+            + list(instr_terms)
             + [t for name in dummy_names for t in parse_terms([name])]
         )
 
@@ -240,6 +280,7 @@ def fit_dynamic_panel(
         iv_terms = (
             list(ah_extra_iv)
             + list(x_terms)
+            + list(extra_iv_terms)
             + [t for name in dummy_iv for t in parse_terms([name])]
         )
         iv_blocks = [IVBlock(t, equation=iv_eq) for t in iv_terms]
@@ -253,6 +294,8 @@ def fit_dynamic_panel(
             transform=transform,
             level_equation=system,
             constant=constant,
+            row_mask=row_mask,
+            iv_missing_zero=iv_missing == "zero",
         )
         design = build_design(panel, spec)
         design.spec = spec
@@ -282,6 +325,16 @@ def fit_dynamic_panel(
             else design.row_eq == 0
         )
         present = set(np.unique(design.row_period[rows_for_dummies]).tolist())
+        if both_equations and row_mask is not None:
+            # A dummy's difference is also non-zero on the transformed rows
+            # of the next period. Without sample= those periods always have
+            # level rows too; with it the level equation can start later,
+            # and xtabond2 ... if sample keeps that dummy (DemocracyIncome:
+            # 82 instruments, L.democracy .6060511).
+            on_diff = design.row_eq == 0
+            present |= {
+                int(p) - 1 for p in np.unique(design.row_period[on_diff]).tolist()
+            }
         kept = [n for n in dummy_names if period_of[n] in present]
         dummy_iv = list(kept)
         if constant and len(kept) == len(present):
@@ -313,7 +366,7 @@ def fit_dynamic_panel(
             f"for {k} parameters)."
         )
 
-    if steps != 1 and design.n_clusters <= m:
+    if steps != 1 and design.n_clusters <= m and singular_weight == "refuse":
         raise IdentificationFailure(
             f"Multi-step GMM with cluster={cluster!r} has {design.n_clusters} "
             f"clusters for {m} moment conditions. The efficient weight matrix "
@@ -323,7 +376,16 @@ def fit_dynamic_panel(
             "used. Either keep the one-step estimator (its cluster-robust "
             "standard errors are valid at any cluster count), or reduce the "
             "moment count with collapse=True / a tighter gmm_lags window until "
-            "it is below the cluster count."
+            "it is below the cluster count. To reproduce xtabond2 or "
+            "plm::pgmm anyway, pass singular_weight='invsym' or 'pinv'."
+        )
+    if steps != 1 and design.n_clusters <= m:
+        warnings.warn(
+            f"sp.xtabond: {m} moment conditions for {design.n_clusters} "
+            f"clusters; the two-step weight is a generalized inverse "
+            f"(singular_weight={singular_weight!r}) and the estimate depends on "
+            "which one is used.",
+            stacklevel=stacklevel,
         )
 
     gap_note = _warn_on_internal_gaps(panel, y, stacklevel=stacklevel + 1)
@@ -356,7 +418,7 @@ def fit_dynamic_panel(
     hansen_note: Optional[str] = None
     with warnings.catch_warnings(record=True) as aux:
         warnings.simplefilter("always")
-        A2 = safe_inv(Omega1, "two-step weight matrix Z'êê'Z")
+        A2 = safe_inv(Omega1, "two-step weight matrix Z'êê'Z", ginv=ginv)
         beta2, Minv2, _ = gmm_solve(W, Z, dy, A2)
     resid2 = dy - W @ beta2
     if aux:
@@ -420,7 +482,7 @@ def fit_dynamic_panel(
             limit = iter_maxiter if steps == "iterated" else int(steps)
             while n_steps_run < limit:
                 Omega = moment_covariance(Z, resid, meat_rows, index=meat_index)
-                A = safe_inv(Omega, f"step-{n_steps_run + 1} weight matrix")
+                A = safe_inv(Omega, f"step-{n_steps_run + 1} weight matrix", ginv=ginv)
                 new_beta, Minv_new, _ = gmm_solve(W, Z, dy, A)
                 shift = float(np.max(np.abs(new_beta - beta)))
                 prev_resid = resid
@@ -449,9 +511,12 @@ def fit_dynamic_panel(
             # enters the correction. Stata's xtdpd and xtabond2 get there by
             # inverting the weight back; with a weight of full rank the two
             # are the same matrix.
+            # xtabond2 keeps the whole one-step covariance (checked on
+            # DemocracyIncome25 and on a singular abdata fit), which is what
+            # singular_weight='invsym' / 'pinv' ask for.
             V1_step = V1_robust
             kept = np.diag(weight_final) != 0
-            if not kept.all():
+            if not kept.all() and singular_weight == "refuse":
                 Omega_kept = np.zeros_like(weight_final)
                 at = np.ix_(kept, kept)
                 Omega_kept[at] = moment_covariance(
@@ -662,6 +727,29 @@ def _classical_blocks(design, test, sigma2: float, n_periods: int):
             c_et, c_tt = sigma2 * (a @ b.T), sigma2 * (b @ b.T)
         blocks.append((est_rows, test_rows, c_et, c_tt))
     return blocks
+
+
+def _sample_mask(panel: "PanelArrays", sample: str) -> np.ndarray:
+    """``(N, T)`` mask of the unit-periods ``sample=`` keeps.
+
+    The indicator must be 0/1 (or boolean); a missing value, or a
+    unit-period absent from the data, is outside the sample, as
+    ``if sample == 1`` is in Stata.
+    """
+    arr = panel.get(sample)
+    seen = arr[np.isfinite(arr)]
+    bad = np.setdiff1d(np.unique(seen), [0.0, 1.0])
+    if bad.size:
+        raise ValueError(
+            f"sp.xtabond: sample={sample!r} must be a 0/1 indicator; found "
+            f"value(s) {bad[:5].tolist()}."
+        )
+    mask = np.asarray(arr == 1.0)
+    if not mask.any():
+        raise ValueError(
+            f"sp.xtabond: sample={sample!r} selects no unit-period (no value 1)."
+        )
+    return mask
 
 
 def _warn_on_internal_gaps(panel, y: str, stacklevel: int) -> Optional[str]:

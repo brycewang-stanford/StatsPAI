@@ -22,6 +22,7 @@ from .ibragimov_mueller import IbragimovMuellerResult, ibragimov_mueller
 from .ipw import ipw
 from .iv_wild import iv_wild_bootstrap
 from .jackknife import cr2_se, jackknife_se, wild_cluster_boot
+from .jarque_bera import JarqueBeraResult, jarque_bera
 from .lm_lin import lm_lin
 from .loneway import loneway
 from .meta_analysis import MetaAnalysisResult, meta_analysis
@@ -124,6 +125,8 @@ __all__ = [
     "moulton",
     "sktest",
     "swilk",
+    "jarque_bera",
+    "JarqueBeraResult",
     "ci",
     "SDTestResult",
     "TTestResult",

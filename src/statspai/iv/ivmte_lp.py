@@ -51,9 +51,32 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import linprog
 
+from .._aliases import accepts_aliases
+
 
 @dataclass
 class IVMTEBounds:
+    """Sharp bounds on an MTE-type target returned by :func:`ivmte_bounds`.
+
+    ``lower_bound`` and ``upper_bound`` bound the ``target``; ``point_bmw`` is
+    the point estimate of :func:`sp.iv.mte` on the same basis, for comparison.
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> n = 3000
+    >>> z = rng.normal(size=n)
+    >>> v = rng.uniform(size=n)
+    >>> d = (v < 1 / (1 + np.exp(-z))).astype(float)
+    >>> y = 1 + (2 - 2 * v) * d + rng.normal(size=n)  # MTE(u) = 2 - 2u
+    >>> df = pd.DataFrame({"y": y, "d": d, "z": z})
+    >>> b = sp.ivmte_bounds("y", "d", ["z"], data=df, target="ate")
+    >>> isinstance(b, sp.IVMTEBounds)
+    True
+    """
+
     target: str
     lower_bound: float
     upper_bound: float
@@ -322,9 +345,10 @@ def _shape_constraints(
 # ═══════════════════════════════════════════════════════════════════════
 
 
+@accepts_aliases(treatment="treat")
 def ivmte_bounds(
     y: Union[np.ndarray, pd.Series, str],
-    treatment: Union[np.ndarray, pd.Series, str],
+    treat: Union[np.ndarray, pd.Series, str],
     instruments: Union[np.ndarray, pd.DataFrame, List[str]],
     exog: Optional[Union[np.ndarray, pd.DataFrame, List[str]]] = None,
     data: Optional[pd.DataFrame] = None,
@@ -343,7 +367,8 @@ def ivmte_bounds(
 
     Parameters
     ----------
-    y, treatment, instruments, exog, data : usual IV arguments; ``treatment``
+    y, treat, instruments, exog, data : usual IV arguments (``treatment``
+        is accepted for ``treat``); ``treat``
         must be binary.
     target : {'ate', 'att', 'atu', 'late', 'prte'}
     late_bounds : (p_lo, p_hi), only for ``target='late'``.
@@ -360,9 +385,24 @@ def ivmte_bounds(
     Returns
     -------
     IVMTEBounds
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> n = 3000
+    >>> z = rng.normal(size=n)
+    >>> v = rng.uniform(size=n)
+    >>> d = (v < 1 / (1 + np.exp(-z))).astype(float)
+    >>> y = 1 + (2 - 2 * v) * d + rng.normal(size=n)  # MTE(u) = 2 - 2u
+    >>> df = pd.DataFrame({"y": y, "d": d, "z": z})
+    >>> b = sp.ivmte_bounds("y", "d", ["z"], data=df, target="ate")
+    >>> bool(b.lower_bound <= b.upper_bound)
+    True
     """
     Y = _grab(y, data).reshape(-1)
-    D = _grab(treatment, data).reshape(-1)
+    D = _grab(treat, data).reshape(-1)
     uniq = np.unique(D[~np.isnan(D)])
     if not set(uniq.tolist()).issubset({0.0, 1.0}):
         raise ValueError("MST ivmte requires binary 0/1 treatment.")  # pragma: no cover
@@ -461,7 +501,7 @@ def ivmte_bounds(
 
             m = mte(
                 y=y,
-                treatment=treatment,
+                treat=treat,
                 instruments=instruments,
                 exog=exog,
                 data=data,

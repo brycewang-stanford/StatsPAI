@@ -2391,10 +2391,11 @@ def survreg(
     cluster: Optional[str] = None,
     alpha: float = 0.05,
     frailty: Optional[str] = None,
-    metric: str = "aft",
+    metric: Optional[str] = None,
+    shared: Optional[str] = None,
 ) -> EconometricResults:
     """
-    Parametric survival model (AFT parameterization).
+    Parametric survival model (AFT or proportional-hazards metric).
 
     The data may also come first: ``sp.survreg(df, duration=..., event=...,
     x=[...])`` and ``sp.survreg(df, "t ~ x1 + x2", event=...)``.
@@ -2414,24 +2415,33 @@ def survreg(
         Covariate columns (or formula RHS).
     dist : str, default ``'weibull'``
         Distribution: ``'weibull'``, ``'exponential'``, ``'lognormal'``,
-        ``'loglogistic'``.
+        ``'loglogistic'`` or ``'gompertz'``. The Gompertz model, Stata
+        ``streg, dist(gompertz)``, has hazard ``exp(x'b + gamma t)`` and
+        exists only in the proportional-hazards metric; its ancillary
+        parameter ``gamma`` (unrestricted in sign) is reported as
+        ``'gamma'``.
     robust : str, default ``'nonrobust'``
         ``'nonrobust'`` (observed information), ``'robust'`` (sandwich,
         Stata's ``vce(robust)``) or ``'cluster'``. ``vce=`` is an alias.
     cluster : str, optional
         Cluster column; implies the cluster sandwich.
     alpha : float, default 0.05
-    frailty : {None, 'gamma'}, optional
+    frailty : {None, 'gamma', 'invgaussian'}, optional
         Unobserved heterogeneity. ``'gamma'`` multiplies each
         observation's hazard by a gamma variable with mean one and
         variance ``theta``, as Stata's ``streg, frailty(gamma)``. The
         survivor function becomes ``[1 - theta log S(t)]^(-1/theta)``.
+        ``'invgaussian'`` (alias ``'invgauss'``) uses an inverse-Gaussian
+        frailty with mean one and variance ``theta``, Stata
+        ``frailty(invgaussian)``: ``exp{(1 - sqrt(1 - 2 theta log S(t)))
+        / theta}``.
         ``log(theta)`` is reported with the other parameters, and
         ``model_info`` carries ``theta`` and the likelihood-ratio test of
         ``theta = 0``, whose p-value is halved because the null is on the
         boundary. Ignoring heterogeneity biases a Weibull fit towards
         negative duration dependence.
-    metric : {'aft', 'ph'}, default 'aft'
+    metric : {'aft', 'ph'}, optional
+        Default ``'aft'``, except ``'ph'`` for ``dist='gompertz'``.
         ``'aft'`` reports the accelerated-failure-time coefficients of
         ``log t = x'b + sigma e`` and ``log(sigma)`` (R ``survreg``, Stata
         ``streg, time``). ``'ph'`` reports the same Weibull or exponential
@@ -2439,8 +2449,18 @@ def survreg(
         -log(sigma)`` in place of ``log(sigma)``: Stata ``streg,
         dist(weibull) nohr``. Standard errors follow by the delta method
         from the AFT covariance, so the likelihood and the fit are the
-        same. Only these two distributions have a proportional-hazards
-        form; not with ``frailty=``.
+        same. Only these two distributions and the Gompertz have a
+        proportional-hazards form. With a frailty the coefficients are
+        those of the hazard conditional on the frailty (Stata's) and
+        ``log(theta)`` is the same in both metrics.
+    shared : str, optional
+        Group column for a shared frailty: all rows of a group have the
+        same frailty, Stata ``streg, shared(group)``. Without
+        ``frailty=`` a gamma frailty is assumed, as in Stata. The
+        likelihood is a product over groups, so ``model_info['n_groups']``
+        is set and ``data_info['llobs']`` has one entry per group.
+        ``robust=`` and ``cluster=`` are refused, as Stata refuses
+        ``vce(robust)`` with ``shared()``.
 
     Returns
     -------
@@ -2471,6 +2491,10 @@ def survreg(
     ...                  event="status", dist="weibull")
     >>> bool("log(sigma)" in list(res.params.index))
     True
+    >>> g = sp.survreg("time ~ age + treatment", data=df, event="status",
+    ...                dist="gompertz")
+    >>> g.model_info["metric"], "gamma" in g.params.index
+    ('ph', True)
     """
     # ---- Parse inputs -------------------------------------------------
     from ..core._vcov import ml_vcov
@@ -2520,15 +2544,36 @@ def survreg(
         supported=("nonrobust", "robust", "cluster"),
     )
     se_kind, cluster = se_req.kind, se_req.cluster
-    frailty_kind = None if frailty is None else str(frailty).lower()
-    if frailty_kind not in (None, "gamma"):
+    from . import _survreg_frailty as _sf
+
+    frailty_kind = _sf.frailty_kind(frailty)
+    if frailty_kind not in (None,) + _sf.FRAILTY_KINDS:
         raise MethodIncompatibility(
-            f"survreg: frailty={frailty!r} is not available; use 'gamma' or None."
+            f"survreg: frailty={frailty!r} is not available; use 'gamma', "
+            "'invgaussian' or None."
         )
+    if shared is not None:
+        if frailty_kind is None:
+            frailty_kind = "gamma"  # Stata: "option frailty(gamma) assumed"
+        if se_kind != "nonrobust":
+            raise MethodIncompatibility(
+                "survreg(shared=...): robust and cluster standard errors are "
+                "not available with a shared frailty (Stata refuses "
+                "vce(robust) with shared()).",
+                recovery_hint="Drop robust= / cluster=, or use an unshared "
+                "frailty with cluster= for a sandwich.",
+            )
 
     cols_needed = [duration, event] + list(x)
     if isinstance(cluster, str):
         cols_needed.append(cluster)
+    if shared is not None:
+        if shared not in data.columns:
+            raise MethodIncompatibility(
+                f"survreg: the shared-frailty group column {shared!r} is not "
+                "in the data."
+            )
+        cols_needed.append(shared)
     data = data.dropna(subset=cols_needed).copy()
 
     T = data[duration].values.astype(float)
@@ -2552,43 +2597,65 @@ def survreg(
 
     # ---- Select distribution -----------------------------------------
     dist_lower = dist.lower()
-    if dist_lower not in ("weibull", "exponential", "lognormal", "loglogistic"):
+    if dist_lower not in (
+        "weibull",
+        "exponential",
+        "lognormal",
+        "loglogistic",
+        "gompertz",
+    ):
         raise ValueError(
-            f"dist must be weibull/exponential/lognormal/loglogistic, got {dist!r}"
+            "dist must be weibull/exponential/lognormal/loglogistic/gompertz, "
+            f"got {dist!r}"
         )
+    if metric is None:
+        metric = "ph" if dist_lower == "gompertz" else "aft"
     if metric not in ("aft", "ph"):
         raise MethodIncompatibility(
             f"survreg: metric must be 'aft' or 'ph', got {metric!r}."
         )
-    if metric == "ph" and (
-        dist_lower not in ("weibull", "exponential") or frailty is not None
-    ):
+    if metric == "ph" and dist_lower not in ("weibull", "exponential", "gompertz"):
         raise MethodIncompatibility(
-            "survreg(metric='ph'): only the Weibull and exponential models "
-            "without frailty have a proportional-hazards form.",
+            "survreg(metric='ph'): only the Weibull, exponential and Gompertz "
+            "models have a proportional-hazards form.",
             recovery_hint="Use metric='aft', or sp.cox for a semiparametric "
             "proportional-hazards model.",
             diagnostics={"dist": dist, "frailty": frailty},
             alternative_functions=["sp.cox"],
         )
+    if metric == "aft" and dist_lower == "gompertz":
+        raise MethodIncompatibility(
+            "survreg(dist='gompertz'): the Gompertz model has no "
+            "accelerated-failure-time form.",
+            recovery_hint="Leave metric unset (or metric='ph').",
+        )
     family = "weibull" if dist_lower == "exponential" else dist_lower
     has_scale = dist_lower != "exponential"
     log_t = np.log(T)
     events = E > 0
+    groups = (
+        _sf.SharedGroups(data[shared].to_numpy(), E) if shared is not None else None
+    )
 
     def obs_loglik(theta: np.ndarray, with_frailty: bool) -> np.ndarray:
-        """Per-observation log-likelihood of t; complex-step safe."""
+        """Per-observation (per-group with ``shared=``) log-likelihood of
+        t; complex-step safe."""
         theta = np.asarray(theta)
-        ln_s = theta[p] if has_scale else 0.0
-        z = (log_t - X @ theta[:p]) / np.exp(ln_s)
-        log_f, log_S = _aft_log_density_survivor(z, family)
-        log_f = log_f - ln_s - log_t
+        if family == "gompertz":
+            log_f, log_S = _sf.gompertz_parts(X @ theta[:p], theta[p], T)
+        else:
+            ln_s = theta[p] if has_scale else 0.0
+            z = (log_t - X @ theta[:p]) / np.exp(ln_s)
+            log_f, log_S = _aft_log_density_survivor(z, family)
+            log_f = log_f - ln_s - log_t
+        if with_frailty and groups is not None:
+            return _sf.shared_frailty(
+                log_f, log_S, events, theta[-1], str(frailty_kind), groups
+            )
         if with_frailty:
-            th = np.exp(theta[-1])
-            g = np.log(1.0 - th * log_S)
-            # f_theta = h * [1 - theta log S]^(-1/theta - 1), h the hazard.
-            log_f = (log_f - log_S) - (1.0 / th + 1.0) * g
-            log_S = -g / th
+            log_f, log_S = _sf.unshared_frailty(
+                log_f, log_S, theta[-1], str(frailty_kind)
+            )
         return np.asarray(np.where(events, log_f, log_S))
 
     def fit(with_frailty: bool, start: np.ndarray) -> Tuple[Any, ...]:
@@ -2606,14 +2673,27 @@ def survreg(
 
     k_base = p + (1 if has_scale else 0)
     start = np.zeros(k_base)
-    start[0] = float(np.mean(log_t))
+    if family == "gompertz":
+        # exponential start: log of the event rate
+        start[0] = float(np.log(max(E.sum(), 1.0) / T.sum()))
+    else:
+        start[0] = float(np.mean(log_t))
     est0, scores0, H0, ll0 = fit(False, start)
 
     frailty_info: Dict[str, Any] = {}
     est, scores, H, loglik_val = est0, scores0, H0, ll0
     at_boundary = False
-    if frailty_kind == "gamma":
+    if frailty_kind is not None:
+        # Newton from one start can stop at a local maximum (Cameron and
+        # Trivedi's inverse-Gaussian Weibull from ln theta = 0); keep the
+        # best of a large and a small starting variance.
         est1, scores1, H1, ll1 = fit(True, np.append(est0, np.log(0.5)))
+        try:
+            alt = fit(True, np.append(est0, np.log(0.02)))
+        except (np.linalg.LinAlgError, FloatingPointError, ValueError):
+            alt = None
+        if alt is not None and np.isfinite(alt[3]) and alt[3] > ll1 + 1e-9:
+            est1, scores1, H1, ll1 = alt
         theta_hat = float(np.exp(est1[-1]))
         # The plain model is the limit theta -> 0. When the fit runs to that
         # boundary the likelihood is flat in log(theta) and nothing about
@@ -2634,7 +2714,8 @@ def survreg(
             est, scores, H, loglik_val = est1, scores1, H1, ll1
             lr = 2.0 * (ll1 - ll0)
         frailty_info = {
-            "frailty": "gamma",
+            "frailty": frailty_kind,
+            "shared": shared,
             "theta": theta_hat,
             "theta_at_boundary": bool(at_boundary),
             "lr_theta_chi2": float(lr),
@@ -2660,10 +2741,10 @@ def survreg(
     all_params = list(beta_hat)
     all_se = list(se_all[:p])
     if has_scale:
-        all_param_names.append("log(sigma)")
+        all_param_names.append("gamma" if family == "gompertz" else "log(sigma)")
         all_params.append(log_sigma_hat)
         all_se.append(se_all[p])
-    if frailty_kind == "gamma":
+    if frailty_kind is not None:
         all_param_names.append("log(theta)")
         if at_boundary:
             all_params.append(-np.inf)
@@ -2691,6 +2772,8 @@ def survreg(
         "converged": bool(grad_norm < 1e-5 * max(1.0, n**0.5)),
         **frailty_info,
     }
+    if groups is not None:
+        model_info["n_groups"] = groups.n_groups
     if se_kind == "cluster" and clusters is not None:
         model_info["n_clusters"] = int(pd.unique(clusters).size)
 
@@ -2710,8 +2793,11 @@ def survreg(
         "Log-likelihood": loglik_val,
         "AIC": -2 * loglik_val + 2 * n_params,
         "BIC": -2 * loglik_val + np.log(n) * n_params,
-        "sigma": np.exp(log_sigma_hat),
     }
+    if family == "gompertz":
+        diagnostics["gamma"] = log_sigma_hat
+    else:
+        diagnostics["sigma"] = np.exp(log_sigma_hat)
     if dist_lower == "weibull":
         diagnostics["shape (1/sigma)"] = 1.0 / np.exp(log_sigma_hat)
     if frailty_info:
@@ -2722,36 +2808,17 @@ def survreg(
     model_info["alpha"] = alpha
     model_info["metric"] = "aft"
     if metric == "ph":
-        V = np.asarray(var_mat, dtype=float)
-        names = list(params_s.index)
-        k = len(names)
-        has_scale = "log(sigma)" in names
-        if V.shape != (k, k):  # pragma: no cover - guarded by the checks above
-            raise MethodIncompatibility(
-                "survreg(metric='ph'): the fit has no full covariance matrix."
-            )
-        b = params_s.to_numpy(dtype=float)
-        s_pos = names.index("log(sigma)") if has_scale else None
-        inv_sigma = float(np.exp(-b[s_pos])) if s_pos is not None else 1.0
-        J = np.zeros((k, k))
-        new = np.empty(k)
-        for j in range(k):
-            if j == s_pos:
-                new[j], J[j, j] = -b[j], -1.0  # ln_p = -log(sigma)
-            else:
-                new[j] = -b[j] * inv_sigma
-                J[j, j] = -inv_sigma
-                if s_pos is not None:
-                    J[j, s_pos] = b[j] * inv_sigma
-        V_ph = J @ V @ J.T
-        labels = ["ln_p" if n_ == "log(sigma)" else n_ for n_ in names]
-        params_s = pd.Series(new, index=labels, name="coef")
-        se_s = pd.Series(
-            np.sqrt(np.clip(np.diag(V_ph), 0, None)), index=labels, name="se"
-        )
-        data_info_dict["var_cov"] = V_ph
         model_info["metric"] = "ph"
         model_info["method"] = "Proportional hazards — Maximum Likelihood"
+    if metric == "ph" and family != "gompertz":
+        k = len(params_s)
+        V = np.full((k, k), np.nan)
+        V0 = np.asarray(var_mat, dtype=float)
+        V[: V0.shape[0], : V0.shape[1]] = V0  # boundary log(theta): no SE
+        params_s, se_s, V_ph = _sf.aft_to_ph(params_s, V)
+        if at_boundary:
+            se_s.iloc[-1] = np.nan
+        data_info_dict["var_cov"] = V_ph
     return EconometricResults(
         params=params_s,
         std_errors=se_s,

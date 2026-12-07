@@ -24,6 +24,7 @@ from ._moments import Design, first_difference_H, system_H
 
 __all__ = [
     "safe_inv",
+    "pinv_ginv",
     "group_index",
     "group_moments",
     "unit_H_blocks",
@@ -70,10 +71,25 @@ def sweep_ginv(M: np.ndarray, tol: Optional[float] = None) -> np.ndarray:
     return out
 
 
-def safe_inv(M: np.ndarray, what: str, stacklevel: int = 3) -> np.ndarray:
+def pinv_ginv(M: np.ndarray) -> np.ndarray:
+    """Moore-Penrose inverse of a symmetric PSD matrix.
+
+    Singular values below ``sqrt(eps)`` times the largest one count as zero,
+    the tolerance R's ``MASS::ginv`` uses. This is the generalized inverse
+    that makes a two-step fit with a singular weight comparable with
+    ``plm::pgmm``; :func:`sweep_ginv` is the one ``xtabond2`` uses.
+    """
+    rtol = float(np.sqrt(np.finfo(float).eps))
+    return np.asarray(np.linalg.pinv(np.asarray(M, dtype=float), rcond=rtol))
+
+
+def safe_inv(
+    M: np.ndarray, what: str, stacklevel: int = 3, ginv: str = "invsym"
+) -> np.ndarray:
     """Inverse that warns loudly instead of quietly returning garbage.
 
-    Falls back to a generalized inverse (:func:`sweep_ginv`) so the
+    Falls back to a generalized inverse (:func:`sweep_ginv` for
+    ``ginv='invsym'``, :func:`pinv_ginv` for ``ginv='pinv'``) so the
     computation can finish, but emits a warning naming the matrix — a
     singular weight matrix almost always means collinear regressors or an
     over-saturated instrument set, and both are user-actionable.
@@ -92,7 +108,7 @@ def safe_inv(M: np.ndarray, what: str, stacklevel: int = 3) -> np.ndarray:
             f"collinear regressors or an over-saturated instrument set.",
             stacklevel=stacklevel,
         )
-        return sweep_ginv(M)
+        return pinv_ginv(M) if ginv == "pinv" else sweep_ginv(M)
 
 
 def unit_H_blocks(design: Design) -> List[np.ndarray]:

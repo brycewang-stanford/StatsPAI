@@ -16,7 +16,8 @@ absorbed by the threshold parameters.
 Estimation
 ----------
 Laplace approximation (default) and adaptive Gauss-Hermite quadrature
-(``nAGQ > 1``, q = 1 only).  The curvature of the log integrand at the
+(``nAGQ > 1``; with random slopes the ``nAGQ ** q`` rule of
+:mod:`._glmm_multi`).  The curvature of the log integrand at the
 conditional mode is, by default, the observed information per observation
 
     W_i(η) = s_i(η)² + [f'(b_i) − f'(a_i)] / p_i,
@@ -49,6 +50,7 @@ Hedeker & Gibbons (1996).  MIXOR. [@mccullagh1980regression]
 
 from __future__ import annotations
 
+import contextvars
 import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -113,6 +115,33 @@ def _logistic_cdf(x: np.ndarray) -> np.ndarray:
     return out
 
 
+#: Link of the cumulative model being fitted: "logit" (meologit) or
+#: "probit" (meoprobit).  Set for the duration of one fit by ``meologit``.
+_ORD_LINK: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "_ORD_LINK", default="logit"
+)
+
+
+def _cdf(x: np.ndarray) -> np.ndarray:
+    if _ORD_LINK.get() == "probit":
+        return np.asarray(special.ndtr(x))
+    return _logistic_cdf(x)
+
+
+def _pdf(x: np.ndarray, F: np.ndarray) -> np.ndarray:
+    """Density at ``x`` given ``F = _cdf(x)``."""
+    if _ORD_LINK.get() == "probit":
+        return np.asarray(np.exp(-0.5 * x * x) / np.sqrt(2.0 * np.pi))
+    return np.asarray(F * (1.0 - F))
+
+
+def _dpdf(x: np.ndarray, F: np.ndarray, f: np.ndarray) -> np.ndarray:
+    """Derivative of the density at ``x``."""
+    if _ORD_LINK.get() == "probit":
+        return np.asarray(-x * f)
+    return np.asarray(f * (1.0 - 2.0 * F))
+
+
 def _ordinal_pieces(
     y_codes: np.ndarray,
     eta: np.ndarray,
@@ -148,18 +177,16 @@ def _ordinal_pieces(
     a = upper_kappa - eta  # for k < K
     b = lower_kappa - eta  # for k > 1
 
-    F_a = np.where(
-        np.isinf(a) & (a > 0), 1.0, _logistic_cdf(np.where(np.isinf(a), 0.0, a))
-    )
-    F_b = np.where(
-        np.isinf(b) & (b < 0), 0.0, _logistic_cdf(np.where(np.isinf(b), 0.0, b))
-    )
+    a0 = np.where(np.isinf(a), 0.0, a)
+    b0 = np.where(np.isinf(b), 0.0, b)
+    F_a = np.where(np.isinf(a) & (a > 0), 1.0, _cdf(a0))
+    F_b = np.where(np.isinf(b) & (b < 0), 0.0, _cdf(b0))
 
     p_obs = np.clip(F_a - F_b, _EPS, 1.0)
 
-    # f(t) = F(t)(1 - F(t)).  Treat ±inf with f → 0.
-    f_a = np.where(np.isinf(a), 0.0, F_a * (1.0 - F_a))
-    f_b = np.where(np.isinf(b), 0.0, F_b * (1.0 - F_b))
+    # f(t) = F(t)(1 - F(t)) for the logit.  Treat ±inf with f → 0.
+    f_a = np.where(np.isinf(a), 0.0, _pdf(a0, F_a))
+    f_b = np.where(np.isinf(b), 0.0, _pdf(b0, F_b))
 
     score_eta = (f_b - f_a) / p_obs
 
@@ -169,8 +196,8 @@ def _ordinal_pieces(
     # Vectorised: F_k = F(κ_k - η_i) shape (n, K-1).
     eta_col = eta[:, None]
     cdf_args = kappa[None, :] - eta_col  # (n, K-1)
-    Fk = _logistic_cdf(cdf_args)  # (n, K-1)
-    fk = Fk * (1.0 - Fk)  # (n, K-1)
+    Fk = _cdf(cdf_args)  # (n, K-1)
+    fk = _pdf(cdf_args, Fk)  # (n, K-1)
     # P_k for k=1..K, and Δf_k = f_{k-1}(t) - f_k(t).
     # Build (n, K) probabilities with sentinel 0/1 at the boundaries.
     F_full = np.concatenate(
@@ -200,17 +227,15 @@ def _ordinal_observed_weight(
     lower_kappa = np.where(y_codes == 1, -np.inf, kappa[np.maximum(y_codes - 2, 0)])
     a = upper_kappa - eta
     b = lower_kappa - eta
-    F_a = np.where(
-        np.isinf(a) & (a > 0), 1.0, _logistic_cdf(np.where(np.isinf(a), 0.0, a))
-    )
-    F_b = np.where(
-        np.isinf(b) & (b < 0), 0.0, _logistic_cdf(np.where(np.isinf(b), 0.0, b))
-    )
+    a0 = np.where(np.isinf(a), 0.0, a)
+    b0 = np.where(np.isinf(b), 0.0, b)
+    F_a = np.where(np.isinf(a) & (a > 0), 1.0, _cdf(a0))
+    F_b = np.where(np.isinf(b) & (b < 0), 0.0, _cdf(b0))
     p_obs = np.clip(F_a - F_b, _EPS, 1.0)
-    f_a = np.where(np.isinf(a), 0.0, F_a * (1.0 - F_a))
-    f_b = np.where(np.isinf(b), 0.0, F_b * (1.0 - F_b))
-    fp_a = f_a * (1.0 - 2.0 * F_a)
-    fp_b = f_b * (1.0 - 2.0 * F_b)
+    f_a = np.where(np.isinf(a), 0.0, _pdf(a0, F_a))
+    f_b = np.where(np.isinf(b), 0.0, _pdf(b0, F_b))
+    fp_a = _dpdf(a0, F_a, f_a)
+    fp_b = _dpdf(b0, F_b, f_b)
     score = (f_b - f_a) / p_obs
     return score**2 + (fp_b - fp_a) / p_obs
 
@@ -316,6 +341,12 @@ def _ordinal_nll(
         return 1e12
 
     use_aghq = nAGQ > 1
+    if use_aghq and q_random != 1:
+        # Several random effects go through :mod:`._glmm_multi`.
+        raise MethodIncompatibility(
+            "_ordinal_nll(): the per-block AGHQ path takes one random effect.",
+            diagnostics={"nAGQ": nAGQ, "q_random": q_random},
+        )
 
     nll = 0.0
     for j, block in enumerate(blocks):
@@ -450,7 +481,7 @@ def _ordinal_glm_init(
 # ---------------------------------------------------------------------------
 
 
-def meologit(
+def _meologit_impl(
     data: pd.DataFrame,
     y: str,
     x_fixed: Sequence[str],
@@ -464,53 +495,7 @@ def meologit(
     alpha: float = 0.05,
     curvature: str = "observed",
 ) -> MEGLMResult:
-    """
-    Random-effects ordinal logit (Stata ``meologit``, R ``ordinal::clmm``).
-
-    The outcome ``y`` is treated as ordered categorical with K levels.
-    If ``y`` is numeric it is coerced to integer codes 1..K based on
-    sorted unique values.  A pandas categorical is ordered by its
-    categories (unused categories are dropped).  Strings and other
-    dtypes are refused: their order is not known.
-
-    No intercept enters β — its role is taken by the K-1 thresholds.
-    Returns an :class:`MEGLMResult` with ``family='ordinal'`` and
-    ``thresholds`` / ``thresholds_se`` populated.
-
-    ``nAGQ=1`` (default) is the Laplace approximation (Stata
-    ``intmethod(laplace)``, ``clmm``'s default); ``nAGQ=k`` is adaptive
-    Gauss-Hermite quadrature with mode-curvature nodes (Stata
-    ``intmethod(mcaghermite) intpoints(k)``, ``clmm(nAGQ = k)``).  Stata's
-    own default, ``mvaghermite`` with 7 points, re-centres the nodes at the
-    posterior mean and is not implemented.  ``curvature`` is as in
-    :func:`meglm`: ``'observed'`` (default) is the Laplace approximation
-    proper; ``'expected'`` uses Fisher weights.  L-BFGS-B is finished with
-    Newton steps on the numerical gradient and Hessian, and the standard
-    errors are the inverse of that Hessian (``vce(oim)``), threshold SEs by
-    the delta method from the ordered reparameterisation.
-
-    Examples
-    --------
-    >>> import numpy as np
-    >>> import pandas as pd
-    >>> import statspai as sp
-    >>> rng = np.random.default_rng(0)
-    >>> g = np.repeat(np.arange(25), 12)
-    >>> x = rng.normal(size=300)
-    >>> u = rng.normal(0, 0.6, 25)[g]
-    >>> latent = 0.9 * x + u + rng.logistic(size=300)
-    >>> y = np.ones(300, dtype=int)
-    >>> y[latent > -1.0] = 2
-    >>> y[latent > 1.0] = 3
-    >>> df = pd.DataFrame({"y": y, "x": x, "gid": g})
-    >>> res = sp.meologit(df, y="y", x_fixed=["x"], group="gid")
-    >>> isinstance(res, sp.MEGLMResult)
-    True
-    >>> res.family
-    'ordinal'
-    >>> bool(res.fixed_effects["x"] > 0)  # recovers the positive slope
-    True
-    """
+    """Body of :func:`meologit` (the link is read from ``_ORD_LINK``)."""
     if cov_type not in ("unstructured", "diagonal", "identity"):
         raise ValueError(f"unknown cov_type {cov_type!r}")
     if isinstance(group, (list, tuple)):
@@ -533,10 +518,11 @@ def meologit(
     observed = curvature == "observed"
     x_fixed = list(x_fixed)
     x_random_cols: List[str] = list(x_random) if x_random is not None else []
-    if nAGQ > 1 and len(x_random_cols) > 0:
+    if nAGQ > 1 and nAGQ ** (1 + len(x_random_cols)) > 20000:
         raise ValueError(
-            "AGHQ (nAGQ > 1) currently supports only random-intercept models "
-            "(empty x_random)."
+            f"meologit(): nAGQ={nAGQ} with {1 + len(x_random_cols)} random "
+            "effects needs more than 20000 quadrature nodes per group; use "
+            "fewer points or nAGQ=1."
         )
 
     extra_cols = [offset] if offset else []
@@ -661,6 +647,49 @@ def meologit(
 
         def _nll_at(th: np.ndarray) -> float:
             return _ordinal_nll_ri(th, *ri_args)
+
+    elif nAGQ > 1:
+        # Several random effects: vectorised K**q adaptive quadrature.
+        from ._glmm_multi import multi_aghq_loglik
+
+        u_arr = None
+        Z_all = np.vstack([b.Z for b in blocks])
+        gidx_m = np.repeat(np.arange(len(blocks)), [b.n for b in blocks])
+        u_multi = np.zeros((len(blocks), q_random))
+        m_nodes, m_weights = _gh_nodes(nAGQ)
+        m_log_weights = np.log(m_weights)
+        n_thr_m = K - 1
+
+        def _nll_at(th: np.ndarray) -> float:
+            beta_t = th[:p_fixed]
+            kappa_t = _unpack_thresholds(th[p_fixed : p_fixed + n_thr_m])
+            G_t = _unpack_G(th[p_fixed + n_thr_m :], q_random, cov_type)
+
+            def curv_score(eta: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+                _, score, fisher_w, _ = _ordinal_pieces(y_all, eta, kappa_t)
+                if observed:
+                    return _ordinal_observed_weight(y_all, eta, kappa_t), score
+                return fisher_w, score
+
+            def loglik_vec(eta: np.ndarray) -> np.ndarray:
+                m = eta.shape[1]
+                log_p = _ordinal_pieces(np.repeat(y_all, m), eta.ravel(), kappa_t)[3]
+                return np.asarray(log_p.reshape(-1, m))
+
+            eta_fixed = (X_all @ beta_t if p_fixed else np.zeros(len(y_all))) + off_all
+            ll = multi_aghq_loglik(
+                eta_fixed,
+                Z_all,
+                gidx_m,
+                len(blocks),
+                G_t,
+                curv_score,
+                loglik_vec,
+                u_multi,
+                m_nodes,
+                m_log_weights,
+            )
+            return -ll if np.isfinite(ll) else 1e12
 
     else:
         u_arr = None
@@ -813,7 +842,7 @@ def meologit(
         n_groups=len(blocks),
         log_likelihood=float(-fun_hat),
         family="ordinal",
-        link="logit",
+        link=_ORD_LINK.get(),
         _se_fixed=(
             pd.Series(se_beta, index=fixed_names) if p_fixed else pd.Series(dtype=float)
         ),
@@ -838,6 +867,96 @@ def meologit(
         thresholds=pd.Series(kappa_hat, index=threshold_names),
         thresholds_se=pd.Series(threshold_se, index=threshold_names),
     )
+
+
+def meologit(
+    data: pd.DataFrame,
+    y: str,
+    x_fixed: Sequence[str],
+    group: str,
+    x_random: Optional[Sequence[str]] = None,
+    cov_type: str = "unstructured",
+    offset: Optional[str] = None,
+    nAGQ: int = 1,
+    maxiter: int = 300,
+    tol: float = 1e-6,
+    alpha: float = 0.05,
+    curvature: str = "observed",
+    link: str = "logit",
+) -> MEGLMResult:
+    """
+    Random-effects ordinal logit (Stata ``meologit``, R ``ordinal::clmm``).
+
+    The outcome ``y`` is treated as ordered categorical with K levels.
+    If ``y`` is numeric it is coerced to integer codes 1..K based on
+    sorted unique values.  A pandas categorical is ordered by its
+    categories (unused categories are dropped).  Strings and other
+    dtypes are refused: their order is not known.
+
+    No intercept enters β — its role is taken by the K-1 thresholds.
+    Returns an :class:`MEGLMResult` with ``family='ordinal'`` and
+    ``thresholds`` / ``thresholds_se`` populated.
+
+    ``nAGQ=1`` (default) is the Laplace approximation (Stata
+    ``intmethod(laplace)``, ``clmm``'s default); ``nAGQ=k`` is adaptive
+    Gauss-Hermite quadrature with mode-curvature nodes (Stata
+    ``intmethod(mcaghermite) intpoints(k)``, ``clmm(nAGQ = k)``).  Stata's
+    own default, ``mvaghermite`` with 7 points, re-centres the nodes at the
+    posterior mean and is not implemented.  ``curvature`` is as in
+    :func:`meglm`: ``'observed'`` (default) is the Laplace approximation
+    proper; ``'expected'`` uses Fisher weights.  L-BFGS-B is finished with
+    Newton steps on the numerical gradient and Hessian, and the standard
+    errors are the inverse of that Hessian (``vce(oim)``), threshold SEs by
+    the delta method from the ordered reparameterisation.  With random
+    slopes and ``nAGQ > 1`` see :func:`meglm` (Notes) for how the
+    estimates relate to Stata's.
+
+    ``link='probit'`` fits the random-effects ordered probit (Stata
+    ``meoprobit``, R ``ordinal::clmm(link = "probit")``); see
+    :func:`meoprobit`.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> g = np.repeat(np.arange(25), 12)
+    >>> x = rng.normal(size=300)
+    >>> u = rng.normal(0, 0.6, 25)[g]
+    >>> latent = 0.9 * x + u + rng.logistic(size=300)
+    >>> y = np.ones(300, dtype=int)
+    >>> y[latent > -1.0] = 2
+    >>> y[latent > 1.0] = 3
+    >>> df = pd.DataFrame({"y": y, "x": x, "gid": g})
+    >>> res = sp.meologit(df, y="y", x_fixed=["x"], group="gid")
+    >>> isinstance(res, sp.MEGLMResult)
+    True
+    >>> res.family
+    'ordinal'
+    >>> bool(res.fixed_effects["x"] > 0)  # recovers the positive slope
+    True
+    """
+    if link not in ("logit", "probit"):
+        raise ValueError(f"meologit(): link must be 'logit' or 'probit', got {link!r}")
+    token = _ORD_LINK.set(link)
+    try:
+        return _meologit_impl(
+            data,
+            y,
+            x_fixed,
+            group,
+            x_random,
+            cov_type,
+            offset,
+            nAGQ,
+            maxiter,
+            tol,
+            alpha,
+            curvature,
+        )
+    finally:
+        _ORD_LINK.reset(token)
 
 
 __all__ = ["meologit"]

@@ -1506,8 +1506,19 @@ def _build_registry() -> None:
                     "robust Powell sandwich; 'cluster <var>' = Parente-Santos "
                     "Silva (2016) cluster-robust, as qreg2, cluster(); "
                     "'ker' = quantreg se='ker' (Gaussian-kernel Powell "
-                    "sandwich); 'powell' = pre-1.32 kernel SE",
-                    ["iid", "robust", "nid", "kernel", "ker", "cluster", "powell"],
+                    "sandwich); 'powell' = pre-1.32 kernel SE; 'statsmodels' "
+                    "= statsmodels QuantReg default (Epanechnikov kernel, "
+                    "Hall-Sheather bandwidth)",
+                    [
+                        "iid",
+                        "robust",
+                        "nid",
+                        "kernel",
+                        "ker",
+                        "cluster",
+                        "powell",
+                        "statsmodels",
+                    ],
                 ),
                 ParamSpec(
                     "cluster",
@@ -13219,6 +13230,1515 @@ def _build_registry() -> None:
         )
     )
 
+    # --- Second batch of textbook reports, round two (2026-12) ---
+    register(
+        FunctionSpec(
+            name="value_at_risk",
+            category="inference",
+            description=(
+                "Value at risk and expected shortfall of a return series in one "
+                "call: historical (R quantile type= rules), normal, Student t, "
+                "skewed t / GED families, or a GPD tail fit. alpha < 0.5 is the "
+                "lower tail of returns, alpha > 0.5 the upper tail of losses."
+            ),
+            params=[],
+            assumptions=[
+                (
+                    "Returns are independent and identically distributed (no "
+                    "volatility clustering; use sp.garch for conditional VaR)"
+                ),
+                (
+                    "For method='gpd', the threshold is high enough for the "
+                    "generalized Pareto tail approximation"
+                ),
+            ],
+            returns="RiskMeasureResult",
+            tags=["risk", "finance", "var", "expected-shortfall"],
+            alternatives=["garch", "gpd_fit", "fit_distribution"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="sample_quantile",
+            category="utils",
+            description=(
+                "Sample quantiles under R's nine definitions (quantile(type=1..9));"
+                " type 2 is Stata _pctile and type 6 is Stata centile."
+            ),
+            params=[],
+            assumptions=[
+                "Missing values are dropped before sorting",
+                "type follows Hyndman and Fan's numbering",
+            ],
+            returns="np.ndarray",
+            tags=["utils", "quantile", "descriptive", "stata", "r"],
+            alternatives=["value_at_risk", "ecdf"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/test_book_dec05r2_risk.py: "
+                "all nine types equal R quantile(); Stata centile / pctile definitions",
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="fit_distribution",
+            category="inference",
+            description=(
+                "Maximum-likelihood fit of a univariate return distribution "
+                "(normal, t, standardized t, skewed t, GED, skewed GED as in R "
+                "fGarch) with standard errors, AIC / BIC and the fitted VaR and "
+                "expected shortfall."
+            ),
+            params=[],
+            assumptions=[
+                "Observations are independent and identically distributed",
+                "The chosen parametric family is correct",
+            ],
+            returns="DistributionFitResult",
+            tags=["risk", "finance", "distribution", "mle"],
+            alternatives=["value_at_risk", "garch"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="hill",
+            category="inference",
+            description=(
+                "Hill estimator of the tail index from the k largest order "
+                "statistics; a sequence of k gives the Hill-plot table. "
+                "convention='evir' matches R evir::hill; p= gives Weissman's "
+                "extreme-quantile estimate."
+            ),
+            params=[],
+            assumptions=[
+                "The tail is of Pareto type (regularly varying)",
+                "k is small relative to the sample size",
+            ],
+            returns="HillResult",
+            tags=["risk", "extreme-value", "tail-index"],
+            alternatives=["gpd_fit", "gev_fit"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="gpd_fit",
+            category="inference",
+            description=(
+                "Peaks-over-threshold fit of the generalized Pareto distribution to"
+                " exceedances, with VaR, expected shortfall and evir-style risk "
+                "measures."
+            ),
+            params=[],
+            assumptions=[
+                "Exceedances over the threshold are independent",
+                "The threshold is high enough for the GPD approximation",
+            ],
+            returns="GPDFitResult",
+            tags=["risk", "extreme-value", "pot", "mle"],
+            alternatives=["hill", "gev_fit", "value_at_risk"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="gev_fit",
+            category="inference",
+            description=(
+                "Generalized extreme value fit to block maxima with profile-"
+                "likelihood return levels and Tsay's extreme-value VaR."
+            ),
+            params=[],
+            assumptions=[
+                "Block maxima are independent and identically distributed",
+                "Blocks are long enough for the GEV limit",
+            ],
+            returns="GEVFitResult",
+            tags=["risk", "extreme-value", "block-maxima", "mle"],
+            alternatives=["gpd_fit", "extremal_index"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="extremal_index",
+            category="inference",
+            description=(
+                "Extremal index of a stationary series by the intervals (Ferro-"
+                "Segers), runs or blocks estimator."
+            ),
+            params=[],
+            assumptions=[
+                "The series is stationary",
+                "The threshold is high enough that exceedances are rare",
+            ],
+            returns="ExtremalIndexResult",
+            tags=["risk", "extreme-value", "clustering"],
+            alternatives=["gev_fit", "gpd_fit"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="acd",
+            category="timeseries",
+            description=(
+                "Autoregressive conditional duration ACD(r,s) model for the times "
+                "between events, fitted by maximum likelihood with exponential, "
+                "Weibull or generalized-gamma innovations."
+            ),
+            params=[],
+            assumptions=[
+                "Durations are positive",
+                "Innovations are i.i.d. with mean one",
+                "sum(alpha) + sum(beta) < 1 (stationarity)",
+            ],
+            returns="ACDResult",
+            tags=["timeseries", "finance", "duration", "mle"],
+            alternatives=["garch"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="keenan_test",
+            category="timeseries",
+            description=(
+                "Keenan's one-degree-of-freedom F test of linearity, adding the "
+                "squared fitted values of an AR(m) fit. constant=False reproduces R"
+                " TSA::Keenan.test."
+            ),
+            params=[],
+            assumptions=[
+                "The series is stationary",
+                "Under the null it is a linear AR(m) process",
+            ],
+            returns="NonlinearityTestResult",
+            tags=["timeseries", "nonlinearity", "specification-test"],
+            alternatives=["tsay_test", "threshold"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="tsay_test",
+            category="timeseries",
+            description=(
+                "Tsay's F test of linearity against quadratic products of the lags "
+                "of an AR(m) fit (R TSA::Tsay.test)."
+            ),
+            params=[],
+            assumptions=[
+                "The series is stationary",
+                "Under the null it is a linear AR(m) process",
+            ],
+            returns="NonlinearityTestResult",
+            tags=["timeseries", "nonlinearity", "specification-test"],
+            alternatives=["keenan_test", "threshold"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="phillips_ouliaris",
+            category="timeseries",
+            description=(
+                "Phillips-Ouliaris residual-based tests of the null of no "
+                "cointegration (Pu, Pz, Zalpha, Zt) with Bartlett long-run "
+                "variance; Pu matches urca::ca.po and Zalpha tseries::po.test."
+            ),
+            params=[],
+            assumptions=[
+                "The series are I(1)",
+                "Null of no cointegration",
+                "Bartlett kernel long-run variance",
+            ],
+            returns="PhillipsOuliarisResult",
+            tags=["timeseries", "cointegration", "unit-root"],
+            alternatives=["johansen", "engle_granger"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="gformula_survival",
+            category="causal",
+            description=(
+                "Standardized survival curves under treatment and control by the "
+                "parametric g-formula: person-time expansion, pooled logistic "
+                "hazard, standardization over baseline covariates, delta-method "
+                "standard errors."
+            ),
+            params=[],
+            assumptions=[
+                "No unmeasured confounding of the baseline treatment",
+                "The pooled logistic hazard model is correctly specified",
+                "Censoring is non-informative",
+            ],
+            returns="GFormulaSurvivalResult",
+            tags=["causal", "survival", "g-formula", "standardization"],
+            alternatives=["gformula", "survreg", "cox"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="snaft",
+            category="causal",
+            description=(
+                "G-estimation of a structural nested accelerated failure time model"
+                " with artificial censoring; the step-function estimating equation "
+                "is solved exactly and the confidence set comes from test "
+                "inversion."
+            ),
+            params=[],
+            assumptions=[
+                "No unmeasured confounding",
+                "The propensity model is correctly specified",
+                (
+                    "Only administrative censoring at the horizon (other censoring "
+                    "is refused)"
+                ),
+            ],
+            returns="SNAFTResult",
+            tags=["causal", "survival", "g-estimation", "snm"],
+            alternatives=["g_estimation", "gformula_survival"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="midas",
+            category="timeseries",
+            description=(
+                "Mixed-data-sampling regression: lags of a high-frequency regressor"
+                " enter through a parametric weight (normalized exponential Almon "
+                "or beta) estimated by nonlinear least squares, or unrestricted "
+                "(U-MIDAS). Matches R midasr."
+            ),
+            params=[],
+            assumptions=[
+                "Errors are i.i.d.",
+                "The lag length is correct",
+                "The weight function is correctly specified",
+            ],
+            returns="MIDASResult",
+            tags=["timeseries", "forecasting", "mixed-frequency", "nls"],
+            alternatives=["midas_lags", "regress"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="midas_lags",
+            category="timeseries",
+            description=(
+                "Build the matrix of high-frequency lags aligned to low-frequency "
+                "periods for a MIDAS regression."
+            ),
+            params=[],
+            assumptions=[
+                (
+                    "The high-frequency series has exactly m observations per low-"
+                    "frequency period"
+                ),
+            ],
+            returns="pd.DataFrame",
+            tags=["timeseries", "mixed-frequency", "utils"],
+            alternatives=["midas"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="tvar",
+            category="timeseries",
+            description=(
+                "Two-regime threshold VAR with the threshold chosen by grid search "
+                "on the total SSR; linearity_test() gives the bootstrap sup-LR test"
+                " against a linear VAR. Matches R tsDyn::TVAR."
+            ),
+            params=[],
+            assumptions=[
+                "A single threshold (two regimes)",
+                "The threshold variable is stationary",
+                "Trimming excludes regimes that are too small",
+            ],
+            returns="TVARResult",
+            tags=["timeseries", "var", "nonlinear", "threshold"],
+            alternatives=["var", "threshold"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="panel_var",
+            category="panel",
+            description=(
+                "Panel VAR estimated by GMM after forward orthogonal deviations or "
+                "first differences; one-step or two-step with Windmeijer standard "
+                "errors and Hansen's J. Matches R panelvar::pvargmm."
+            ),
+            params=[],
+            assumptions=[
+                "Balanced panel",
+                "No serial correlation in the idiosyncratic errors",
+                "Slopes are homogeneous across units",
+            ],
+            returns="PanelVARResult",
+            tags=["panel", "var", "gmm", "dynamic-panel"],
+            alternatives=["var", "xtabond"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="gw_test",
+            category="timeseries",
+            description=(
+                "Giacomini-White test of equal conditional predictive ability of "
+                "two forecasts (n R^2 form with lag or constant instruments)."
+            ),
+            params=[],
+            assumptions=[
+                "One-step-ahead forecasts",
+                "The loss differential is stationary",
+            ],
+            returns="Dict[str, Any]",
+            tags=["timeseries", "forecasting", "forecast-evaluation"],
+            alternatives=["dm_test", "fluctuation_test"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="fluctuation_test",
+            category="timeseries",
+            description=(
+                "Giacomini-Rossi fluctuation test: a Diebold-Mariano statistic on "
+                "rolling windows with simulated critical values, to detect changes "
+                "in relative forecast performance."
+            ),
+            params=[],
+            assumptions=[
+                "The loss differential is stationary under the null",
+                "A consistent HAC variance",
+            ],
+            returns="Dict[str, Any]",
+            tags=["timeseries", "forecasting", "forecast-evaluation", "instability"],
+            alternatives=["dm_test", "gw_test"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="spatial_gini",
+            category="spatial",
+            description=(
+                "Rey-Smith spatial decomposition of the Gini coefficient into "
+                "neighbor and non-neighbor pairs, with a permutation test of the "
+                "non-neighbor share. Matches PySAL Gini_Spatial."
+            ),
+            params=[],
+            assumptions=[
+                "Binary neighbor structure",
+                "Non-negative attribute",
+                "Exchangeability under the null",
+            ],
+            returns="SpatialGiniResult",
+            tags=["spatial", "inequality", "gini", "permutation"],
+            alternatives=["moran"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="centrography",
+            category="spatial",
+            description=(
+                "Centrography of a point pattern: mean center, Manhattan and "
+                "Euclidean medians, standard distance and the standard deviational "
+                "ellipse (pointpats)."
+            ),
+            params=[],
+            assumptions=[
+                "Planar projected coordinates",
+            ],
+            returns="CentrographyResult",
+            tags=["spatial", "point-pattern", "descriptive"],
+            alternatives=["ripley", "quadrat_test"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="quadrat_test",
+            category="spatial",
+            description=(
+                "Quadrat-count chi-square test of complete spatial randomness on a "
+                "rectangular grid over the bounding box (pointpats)."
+            ),
+            params=[],
+            assumptions=[
+                "Planar projected coordinates",
+                "Rectangular study window",
+                "Counts follow CSR under the null",
+            ],
+            returns="QuadratResult",
+            tags=["spatial", "point-pattern", "csr"],
+            alternatives=["ripley", "centrography"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="ripley",
+            category="spatial",
+            description=(
+                "Ripley's G, F, K and L functions of a point pattern with CSR "
+                "simulation envelopes and p-values, without edge correction "
+                "(pointpats)."
+            ),
+            params=[],
+            assumptions=[
+                "Planar projected coordinates",
+                "Rectangular study window",
+                "No edge correction",
+            ],
+            returns="RipleyResult",
+            tags=["spatial", "point-pattern", "csr", "simulation"],
+            alternatives=["quadrat_test", "centrography"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="lowess",
+            category="nonparametric",
+            description=(
+                "Locally weighted scatterplot smoothing with Stata's lowess "
+                "conventions (bwidth, mean, noweight, logit, adjust) or R's lowess "
+                "(f, iter, delta)."
+            ),
+            params=[],
+            assumptions=[
+                "The conditional mean is smooth",
+                "Stata windows are counted in observations, not distance",
+            ],
+            returns="LowessResult",
+            tags=["nonparametric", "smoothing", "stata", "r"],
+            alternatives=["lpoly"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="kmeans",
+            category="multivariate",
+            description=(
+                "K-means clustering by Lloyd's algorithm with Stata's starting "
+                "rules (krandom, firstk, lastk, everykth, segments) and tie rule; "
+                "matches R kmeans(algorithm='Lloyd')."
+            ),
+            params=[],
+            assumptions=[
+                "Euclidean distance on the variables as given",
+                "The solution is a local optimum that depends on the start",
+            ],
+            returns="KMeansResult",
+            tags=["multivariate", "clustering", "stata", "r"],
+            alternatives=["hclust"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="hclust",
+            category="multivariate",
+            description=(
+                "Agglomerative hierarchical clustering with R hclust's eight "
+                "linkages and four metrics; .cut(k=|h=) as cutree."
+            ),
+            params=[],
+            assumptions=[
+                "Distances are computed on the variables as given",
+            ],
+            returns="HClustResult",
+            tags=["multivariate", "clustering", "dendrogram", "r"],
+            alternatives=["kmeans"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="discrim",
+            category="multivariate",
+            description=(
+                "Discriminant analysis: linear, quadratic, naive Bayes or "
+                "k-nearest-neighbor, with posteriors, classification and leave-one-"
+                "out classification (Stata discrim, R MASS / e1071)."
+            ),
+            params=[],
+            assumptions=[
+                "Normal groups (common covariance for LDA)",
+                "Independence within group for naive Bayes",
+            ],
+            returns="DiscrimResult",
+            tags=["multivariate", "classification", "stata", "r"],
+            alternatives=["logit", "mlogit"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="pls",
+            category="regression",
+            description=(
+                "Partial least squares regression for one outcome (PLS1) with "
+                "explained variance and cross-validated RMSEP; matches R pls::plsr."
+            ),
+            params=[],
+            assumptions=[
+                "Single outcome",
+                "Linear model",
+            ],
+            returns="PLSResult",
+            tags=["regression", "dimension-reduction", "prediction"],
+            alternatives=["shrinkage", "pca"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="cv_error",
+            category="regression",
+            description=(
+                "Leave-one-out or K-fold cross-validated prediction error of an OLS"
+                " formula, with the raw and bias-adjusted estimates of "
+                "boot::cv.glm."
+            ),
+            params=[],
+            assumptions=[
+                "OLS fit",
+                (
+                    "The leave-one-out shortcut assumes design columns do not "
+                    "depend on the deleted row"
+                ),
+            ],
+            returns="CVErrorResult",
+            tags=["regression", "cross-validation", "prediction"],
+            alternatives=["regress", "shrinkage"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="anova",
+            category="regression",
+            description=(
+                "ANOVA table of a linear model: type I (sequential), II or III sums"
+                " of squares with F tests; type III matches Stata anova's partial "
+                "SS, type II R car::Anova."
+            ),
+            params=[],
+            assumptions=[
+                "Linear model fitted by OLS or WLS from a formula",
+                "Type III codes factors as sum-to-zero contrasts",
+                "Type I follows formula order",
+            ],
+            returns="pd.DataFrame",
+            tags=["regression", "anova", "stata", "r"],
+            alternatives=["regress", "contrast"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="mkspline",
+            category="regression",
+            description=(
+                "Linear or restricted cubic spline basis variables, as Stata "
+                "mkspline (knots, n equal groups, pctile, marginal, cubic with 3 to"
+                " 7 knots)."
+            ),
+            params=[],
+            assumptions=[
+                "Knots are strictly increasing",
+                "Cubic default knots are Harrell's percentiles",
+                "pctile uses Stata's centile definition",
+            ],
+            returns="pd.DataFrame",
+            tags=["regression", "spline", "stata"],
+            alternatives=["fracpoly", "regress"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="fracpoly",
+            category="regression",
+            description=(
+                "Fractional polynomial search over Stata fp's power set for one "
+                "continuous regressor, with the closed-form deviance comparison "
+                "table."
+            ),
+            params=[],
+            assumptions=[
+                "x > 0, or scale=True",
+                "Normal-errors deviance",
+            ],
+            returns="Any",
+            tags=["regression", "fractional-polynomial", "stata"],
+            alternatives=["mkspline", "regress"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="nnest",
+            category="postestimation",
+            description=(
+                "Non-nested model tests between two linear regressions: Davidson-"
+                "MacKinnon J test and Cox-Pesaran test in both directions (Stata "
+                "nnest, R lmtest::jtest / coxtest)."
+            ),
+            params=[],
+            assumptions=[
+                "Both models share the outcome and sample",
+                "Linear models fitted by OLS",
+                "Large-sample tests",
+            ],
+            returns="pd.DataFrame",
+            tags=["postestimation", "specification-test", "non-nested"],
+            alternatives=["vuong"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="levpredict",
+            category="postestimation",
+            description=(
+                "Level predictions of y after a regression of ln y, under normal "
+                "errors or Duan's smearing (Stata levpredict)."
+            ),
+            params=[],
+            assumptions=[
+                "The outcome of the fit was ln y",
+                "normal: normal errors",
+                "duan: homoskedastic errors",
+            ],
+            returns="pd.Series",
+            tags=["postestimation", "prediction", "retransformation"],
+            alternatives=["regress"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="xttest0",
+            category="postestimation",
+            description=(
+                "Breusch-Pagan Lagrange multiplier test for random effects after "
+                "sp.panel(method='re'), with the chibar2(01) p-value; unbalanced "
+                "panels allowed."
+            ),
+            params=[],
+            assumptions=[
+                "The fit is an sp.panel(method='re') result",
+                "Normal-errors LM test",
+            ],
+            returns="Dict[str, Any]",
+            tags=["postestimation", "panel", "random-effects", "stata"],
+            alternatives=["hausman", "panel"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="cfregress",
+            category="regression",
+            description=(
+                "Linear control-function IV estimated as one just-identified GMM "
+                "system, with a joint chi-square exogeneity test on the control "
+                "terms."
+            ),
+            params=[],
+            assumptions=[
+                "Linear first stages",
+                "Every endogenous variable has at least one excluded instrument",
+                "The cluster variance has no G/(G-1) factor, as Stata 18 gmm",
+            ],
+            returns="Any",
+            tags=["regression", "iv", "control-function", "gmm"],
+            alternatives=["ivreg", "iv"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="pggls",
+            category="panel",
+            description=(
+                "General FGLS for panels with an unrestricted T x T error "
+                "covariance shared by all units (R plm::pggls), for pooling, within"
+                " or first-difference models."
+            ),
+            params=[],
+            assumptions=[
+                "Many more units than periods",
+                "Balanced panel",
+                "No correlation between units",
+            ],
+            returns="EconometricResults",
+            tags=["panel", "fgls", "r"],
+            alternatives=["panel", "panel_fgls"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="xtrc",
+            category="panel",
+            description=(
+                "Swamy random-coefficients panel regression combining unit OLS "
+                "slopes by GLS, with the parameter-constancy chi-square test (Stata"
+                " xtrc, plm::pvcm)."
+            ),
+            params=[],
+            assumptions=[
+                "Slopes are random around a common mean",
+                "Unit errors are independent",
+                "Each unit has more periods than regressors",
+            ],
+            returns="EconometricResults",
+            tags=["panel", "heterogeneous-slopes", "stata", "r"],
+            alternatives=["xtmg", "panel"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="xtmg",
+            category="panel",
+            description=(
+                "Mean group, demeaned mean group and common correlated effects "
+                "(mean group or pooled) estimators for heterogeneous panels (Stata "
+                "xtmg / xtdcce2, plm pmg / pcce)."
+            ),
+            params=[],
+            assumptions=[
+                "Heterogeneous slopes",
+                "Common factors are captured by cross-sectional means (CCE)",
+                "N and T moderately large",
+            ],
+            returns="EconometricResults",
+            tags=["panel", "heterogeneous-slopes", "cce", "stata", "r"],
+            alternatives=["xtrc", "panel"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="pcdtest",
+            category="panel",
+            description=(
+                "Cross-sectional dependence tests for panels: Pesaran CD, Breusch-"
+                "Pagan LM, scaled and bias-corrected scaled LM, average "
+                "correlations, and local CD with a weight matrix (plm::pcdtest)."
+            ),
+            params=[],
+            assumptions=[
+                "Null of no cross-sectional correlation",
+                "Each pair of units shares at least two periods",
+            ],
+            returns="PCDTestResult",
+            tags=["panel", "cross-sectional-dependence", "r"],
+            alternatives=["cortab", "cips"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="cortab",
+            category="panel",
+            description=(
+                "Mean pairwise correlation of a variable within and between groups "
+                "of panel units (plm::cortab)."
+            ),
+            params=[],
+            assumptions=[
+                "The group column is constant within each unit",
+            ],
+            returns="pd.DataFrame",
+            tags=["panel", "cross-sectional-dependence", "descriptive"],
+            alternatives=["pcdtest"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="cips",
+            category="panel",
+            description=(
+                "Pesaran CIPS panel unit-root test under cross-sectional "
+                "dependence, with simulated p-values (plm::cipstest, Stata "
+                "pescadf)."
+            ),
+            params=[],
+            assumptions=[
+                "Null of a unit root in every unit",
+                "Factor-type cross-sectional dependence",
+            ],
+            returns="PanelUnitRootResult",
+            tags=["panel", "unit-root", "cross-sectional-dependence"],
+            alternatives=["panel_unitroot", "pcdtest"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="dwtest",
+            category="diagnostics",
+            description=(
+                "Durbin-Watson test with an exact (Imhof) or exact-moment normal "
+                "p-value; exact=None uses the exact method below n = 100, as R "
+                "lmtest::dwtest."
+            ),
+            params=[],
+            assumptions=[
+                "Normal homoskedastic errors",
+                "Fixed regressors (no lagged dependent variable)",
+            ],
+            returns="Dict[str, Any]",
+            tags=["diagnostics", "autocorrelation", "r"],
+            alternatives=["estat"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="ar_yw",
+            category="timeseries",
+            description=(
+                "Yule-Walker AR fit with the order chosen by AIC, forecasts and the"
+                " asymptotic coefficient variance (R ar.yw)."
+            ),
+            params=[],
+            assumptions=[
+                "Stationary series",
+                "Mean removed (demean=True)",
+            ],
+            returns="ARYWResult",
+            tags=["timeseries", "ar", "yule-walker", "r"],
+            alternatives=["arima"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="cross_spectrum",
+            category="timeseries",
+            description=(
+                "Smoothed cross-periodogram of two series with squared coherency "
+                "and phase, Daniell or modified Daniell kernels (R spec.pgram)."
+            ),
+            params=[],
+            assumptions=[
+                "Jointly stationary series",
+                "Detrended before transforming",
+            ],
+            returns="CrossSpectrumResult",
+            tags=["timeseries", "spectral", "coherence", "r"],
+            alternatives=["periodogram"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="gph",
+            category="timeseries",
+            description=(
+                "Geweke-Porter-Hudak log-periodogram regression estimate of the "
+                "fractional-differencing parameter d."
+            ),
+            params=[],
+            assumptions=[
+                "-0.5 < d < 0.5",
+                "The bandwidth m grows slowly relative to n",
+            ],
+            returns="GPHResult",
+            tags=["timeseries", "long-memory", "spectral"],
+            alternatives=["arfima"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="arfima",
+            category="timeseries",
+            description=(
+                "ARFIMA(p,d,q) by exact Gaussian maximum likelihood (Stata arfima) "
+                "or Whittle estimation."
+            ),
+            params=[],
+            assumptions=[
+                "Stationary and invertible",
+                "|d| < 0.5",
+                "Gaussian errors for the exact likelihood",
+            ],
+            returns="ARFIMAResult",
+            tags=["timeseries", "long-memory", "mle", "stata"],
+            alternatives=["arima", "gph"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="ucm",
+            category="timeseries",
+            description=(
+                "Unobserved-components model (Stata ucm trend models with an "
+                "optional stochastic seasonal), estimated by exact diffuse maximum "
+                "likelihood."
+            ),
+            params=[],
+            assumptions=[
+                "Gaussian linear state-space model",
+                "Non-negative variances",
+            ],
+            returns="UCMResult",
+            tags=["timeseries", "state-space", "structural", "stata"],
+            alternatives=["arima", "statespace"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="mhbounds",
+            category="diagnostics",
+            description=(
+                "Mantel-Haenszel sensitivity bounds for a treatment effect on a "
+                "binary outcome in matched or stratified data (Stata rmhbounds), "
+                "with exact Fisher noncentral hypergeometric moments in each "
+                "stratum."
+            ),
+            params=[],
+            assumptions=[
+                "Binary outcome and binary treatment",
+                "The sample is matched or stratified",
+                (
+                    "Within a stratum hidden bias changes the odds of treatment by "
+                    "at most Gamma"
+                ),
+            ],
+            returns="SensitivityTestResult",
+            tags=["diagnostics", "sensitivity", "matching", "stata"],
+            alternatives=["rosenbaum_bounds", "evalue"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="lprobust",
+            category="nonparametric",
+            description=(
+                "Local polynomial regression on a grid of evaluation points with "
+                "robust bias-corrected inference and optional covariance across "
+                "points (Stata / R nprobust lprobust)."
+            ),
+            params=[],
+            assumptions=[
+                "The regression function is smooth enough for the chosen order",
+                "Enough kernel-weighted observations near each evaluation point",
+                "Nearest-neighbor variance estimation",
+            ],
+            returns="LProbustResult",
+            tags=[
+                "nonparametric",
+                "local-polynomial",
+                "robust-bias-correction",
+                "stata",
+                "r",
+            ],
+            alternatives=["lpoly", "lowess"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="did_multiplegt_stat",
+            category="causal",
+            description=(
+                "Average slopes (AS and WAS) of an outcome with respect to a "
+                "treatment that takes many values, comparing switchers with stayers"
+                " matched exactly on the previous treatment level (Stata "
+                "did_multiplegt_stat, exact_match)."
+            ),
+            params=[],
+            assumptions=[
+                "Parallel trends for stayers",
+                "The effect in a period depends only on the previous treatment level",
+                "Units are independent",
+            ],
+            returns="CausalResult",
+            tags=["causal", "did", "continuous-treatment", "stata"],
+            alternatives=["did_multiplegt", "did"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="mle",
+            category="regression",
+            description=(
+                "Maximum likelihood for a user-written per-observation log-"
+                "likelihood (Stata mlexp): complex-step derivatives, OIM, OPG, "
+                "robust or cluster variance."
+            ),
+            params=[],
+            assumptions=[
+                "The log-likelihood is smooth in the parameters",
+                "The maximum is in the interior of the parameter space",
+            ],
+            returns="EconometricResults",
+            tags=["regression", "mle", "custom-likelihood", "stata"],
+            alternatives=["gmm"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="hetregress",
+            category="regression",
+            description=(
+                "Linear regression with multiplicative heteroskedasticity, "
+                "ln(sigma^2) linear in z, by maximum likelihood or Harvey's two-"
+                "step estimator (Stata hetregress)."
+            ),
+            params=[],
+            assumptions=[
+                "Normal errors",
+                "ln(sigma^2) is linear in the variance regressors",
+            ],
+            returns="EconometricResults",
+            tags=["regression", "heteroskedasticity", "mle", "stata"],
+            alternatives=["regress", "hetprobit"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="hetprobit",
+            category="regression",
+            description=(
+                "Heteroskedastic probit: the latent error variance is exp(2 "
+                "z'gamma), with the likelihood-ratio test of homoskedasticity "
+                "(Stata hetprobit)."
+            ),
+            params=[],
+            assumptions=[
+                "Normal latent errors",
+                "z has no constant term",
+            ],
+            returns="EconometricResults",
+            tags=["regression", "binary", "heteroskedasticity", "stata"],
+            alternatives=["probit", "hetregress"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="tpoisson",
+            category="regression",
+            description=(
+                "Truncated Poisson regression with a known left and/or right "
+                "truncation point (Stata tpoisson), with conditional-mean and "
+                "probability predictions."
+            ),
+            params=[],
+            assumptions=[
+                "Truncation points are known",
+                "Poisson conditional distribution before truncation",
+            ],
+            returns="EconometricResults",
+            tags=["regression", "count", "truncation", "stata"],
+            alternatives=["poisson", "tnbreg"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="tnbreg",
+            category="regression",
+            description=(
+                "Left-truncated NB2 negative binomial regression (Stata tnbreg) "
+                "with the boundary test of alpha = 0."
+            ),
+            params=[],
+            assumptions=[
+                "The truncation point is known",
+                "NB2 variance mu + alpha mu^2",
+            ],
+            returns="EconometricResults",
+            tags=["regression", "count", "truncation", "stata"],
+            alternatives=["nbreg", "tpoisson"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="rreg",
+            category="regression",
+            description=(
+                "Stata's robust regression: drop rows with Cook's D above 1, then "
+                "Huber iterations, then biweight iterations to convergence."
+            ),
+            params=[],
+            assumptions=[
+                "Less than half the sample is contaminated",
+                "Symmetric errors",
+            ],
+            returns="EconometricResults",
+            tags=["regression", "robust", "stata"],
+            alternatives=["robreg", "qreg"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="fitstat",
+            category="postestimation",
+            description=(
+                "SPost fit statistics after a maximum-likelihood fit: McFadden, "
+                "adjusted, Cox-Snell, Cragg-Uhler, McKelvey-Zavoina and count "
+                "pseudo R-squared, AIC, BIC and BIC'."
+            ),
+            params=[],
+            assumptions=[
+                "A maximum-likelihood fit with an intercept-only log-likelihood",
+            ],
+            returns="pd.Series",
+            tags=["postestimation", "fit", "pseudo-r2", "stata"],
+            alternatives=["estat"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="meprobit",
+            category="panel",
+            description=(
+                "Random-effects probit (Stata meprobit) by Laplace or adaptive "
+                "Gauss-Hermite quadrature, with nested grouping levels."
+            ),
+            params=[],
+            assumptions=[
+                "Responses are independent given the random effects",
+                "Normal random effects",
+            ],
+            returns="MEGLMResult",
+            tags=["multilevel", "glmm", "binary", "stata"],
+            alternatives=["melogit", "meglm"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="mecloglog",
+            category="panel",
+            description=(
+                "Random-effects complementary log-log model (Stata mecloglog): a "
+                "discrete-time proportional-hazards model with a normal frailty."
+            ),
+            params=[],
+            assumptions=[
+                "Responses are independent given the random effects",
+                "Normal random effects",
+                "Proportional hazards on the cloglog scale",
+            ],
+            returns="MEGLMResult",
+            tags=["multilevel", "glmm", "binary", "survival", "stata"],
+            alternatives=["melogit", "meprobit"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="meoprobit",
+            category="panel",
+            description=(
+                "Random-effects ordered probit (Stata meoprobit) by Laplace or "
+                "adaptive quadrature."
+            ),
+            params=[],
+            assumptions=[
+                "Ordered thresholds",
+                "Normal latent errors",
+                "Normal random effects",
+            ],
+            returns="MEGLMResult",
+            tags=["multilevel", "glmm", "ordinal", "stata"],
+            alternatives=["meologit"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="xtpoisson",
+            category="panel",
+            description=(
+                "Random-effects Poisson panel model with gamma heterogeneity (Stata"
+                " xtpoisson, re), from the closed-form panel likelihood, with "
+                "exposure / offset and the boundary test of alpha = 0."
+            ),
+            params=[],
+            assumptions=[
+                "Heterogeneity is gamma with mean one and independent of x",
+                "Counts are Poisson given the heterogeneity",
+            ],
+            returns="EconometricResults",
+            tags=["panel", "count", "random-effects", "stata"],
+            alternatives=["poisson", "fepois"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="mte",
+            category="causal",
+            description=(
+                "Marginal treatment effect curve from a binary treatment and "
+                "instruments by the polynomial (separate-MTR) estimator of "
+                "Brinch, Mogstad and Wiswall, with ATE / ATT / ATU and "
+                "bootstrap or analytic standard errors (same engine as sp.iv.mte)."
+            ),
+            params=[],
+            assumptions=[
+                "Binary treatment with a threshold-crossing selection equation",
+                (
+                    "Instruments are independent of potential outcomes and "
+                    "unobserved resistance"
+                ),
+                "Marginal treatment response functions are polynomials in u",
+            ],
+            returns="MTEResult",
+            tags=["causal", "iv", "mte", "heckman-vytlacil", "late"],
+            alternatives=["ivmte_bounds", "ivreg"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/reference_parity/test_mte_local_iv_identity.py: "
+                "local IV recovers known normal / uniform-scale MTE curves (T1)",
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="ivmte_bounds",
+            category="causal",
+            description=(
+                "Sharp bounds on an MTE-weighted target (ATE, ATT, ATU, LATE or "
+                "PRTE) by the linear-programming method of Mogstad, Santos and "
+                "Torgovitsky, with optional shape restrictions (same engine as "
+                "sp.iv.ivmte_bounds)."
+            ),
+            params=[],
+            assumptions=[
+                "Binary treatment with a threshold-crossing selection equation",
+                (
+                    "Instruments are independent of potential outcomes and "
+                    "unobserved resistance"
+                ),
+                (
+                    "Marginal treatment response functions lie in the chosen "
+                    "polynomial basis"
+                ),
+            ],
+            returns="IVMTEBounds",
+            tags=["causal", "iv", "mte", "partial-identification", "bounds"],
+            alternatives=["mte", "ivreg"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/iv/test_ivmte_bounds.py: "
+                "ATE / LATE bounds cover the known truth of the MTE DGP (T1)",
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="c_statistic",
+            category="diagnostics",
+            description=(
+                "C statistic (difference-in-Sargan / difference-in-Hansen) for the "
+                "orthogonality of a subset of instruments after a 2SLS fit (Stata "
+                "ivreg2 orthog()). The full-model and restricted J statistics share"
+                " the full model's moment covariance, so C is non-negative; chi2 "
+                "with as many degrees of freedom as instruments tested."
+            ),
+            params=[],
+            assumptions=[
+                "The instruments not under test are valid",
+                "The equation stays identified without the instruments under test",
+                "The fit is 2SLS (sp.iv / sp.ivreg)",
+            ],
+            returns="CStatisticResult",
+            tags=["diagnostics", "iv", "overidentification", "stata"],
+            alternatives=["iv_diag", "iv_redundancy"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/test_book_dec05r2_ivdiag.py: "
+                "C statistic equals Stata ivreg2 orthog() (1e-6)",
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="iv_redundancy",
+            category="diagnostics",
+            description=(
+                "Redundancy test of a subset of excluded instruments after 2SLS "
+                "(Stata ivreg2 redundant()): an LM test that the instruments under "
+                "test, net of the other instruments and exogenous regressors, carry"
+                " no information on the endogenous regressors (Anderson LM, or the "
+                "Kleibergen-Paap rank-zero LM when robust / clustered)."
+            ),
+            params=[],
+            assumptions=[
+                "The fit is 2SLS",
+                "The instruments under test are not collinear given the others",
+            ],
+            returns="IVRedundancyResult",
+            tags=["diagnostics", "iv", "instruments", "stata"],
+            alternatives=["c_statistic", "iv_diag"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/test_book_dec05r2_ivdiag.py: "
+                "LM redundancy statistic equals Stata ivreg2 redundant() (1e-6)",
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="pagan_hall",
+            category="diagnostics",
+            description=(
+                "Pagan-Hall test of heteroskedasticity after IV (Stata ivhettest, "
+                "all): the general statistic, which does not assume the other "
+                "equations of the system are homoskedastic, plus the normal-errors "
+                "version, White / Koenker nR2 and Breusch-Pagan / Godfrey."
+            ),
+            params=[],
+            assumptions=[
+                "2SLS residuals",
+                "The indicator variables are exogenous",
+                "No absorbed fixed effects",
+            ],
+            returns="PaganHallResult",
+            tags=["diagnostics", "iv", "heteroskedasticity", "stata"],
+            alternatives=["het_test", "iv_diag"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/test_book_dec05r2_ivdiag.py: "
+                "Pagan-Hall statistic equals Stata ivhettest (1e-6)",
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="cumby_huizinga",
+            category="diagnostics",
+            description=(
+                "Cumby-Huizinga test for serial correlation after OLS / 2SLS (Stata"
+                " actest / ivactest): H0 the error is MA(q), testing "
+                "autocorrelations at lags q+1 to q+s with the coefficient "
+                "estimation accounted for, iid or heteroskedasticity-robust. "
+                "d_weight='efficient' reproduces Stata actest."
+            ),
+            params=[],
+            assumptions=[
+                (
+                    "A single time series with consecutive rows (or time= given) "
+                    "and no gaps"
+                ),
+                "No clustering or panel structure",
+            ],
+            returns="CumbyHuizingaResult",
+            tags=["diagnostics", "iv", "autocorrelation", "timeseries", "stata"],
+            alternatives=["iv_diag"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/test_book_dec05r2_ivdiag.py: "
+                "statistics equal Stata ivactest / actest (1e-6)",
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="jarque_bera",
+            category="inference",
+            description=(
+                "Jarque-Bera normality test of one variable: n/6 (S^2 + (K - 3)^2 /"
+                " 4) against chi2(2), with the moment skewness, kurtosis and sample"
+                " size (R tseries::jarque.bera.test, statsmodels jarque_bera). "
+                "Missing values are dropped and counted."
+            ),
+            params=[],
+            assumptions=[
+                "Independent and identically distributed observations",
+                (
+                    "Asymptotic test: conservative in small samples (consider "
+                    "sktest or swilk), and tiny departures are significant in large"
+                    " ones"
+                ),
+            ],
+            returns="JarqueBeraResult",
+            tags=["inference", "normality", "diagnostics"],
+            alternatives=["sktest", "swilk"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/test_book_dec05r2_small.py: "
+                "statistic and p-value equal R tseries::jarque.bera.test",
+            ],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="histogram",
+            category="nonparametric",
+            description=(
+                "Histogram bin edges, counts and density heights (density times "
+                "width sums to one): bins='sturges' is R hist() with pretty() "
+                "breaks, right-closed; bins='stata' is Stata histogram's default, "
+                "left-closed; an integer or explicit edges follow numpy.histogram."
+            ),
+            params=[],
+            assumptions=[
+                "A finite numeric variable",
+                "For bins='stata' the variable is not constant",
+                "Explicit edges cover the data",
+            ],
+            returns="HistogramResult",
+            tags=["nonparametric", "descriptive", "density", "stata", "r"],
+            alternatives=["kdensity", "ecdf"],
+            validation_status="validated",
+            validation_notes=[
+                "tests/test_book_dec05r2_small.py: "
+                "breaks and counts equal R hist() and Stata histogram",
+            ],
+        )
+    )
+
     # --- Second batch of textbook reports (2026-12): new tests and tools ---
     register(
         FunctionSpec(
@@ -14499,8 +16019,9 @@ def _build_registry() -> None:
                     "glm = inverse (generalized) propensity score; cbps = "
                     "just-identified CBPS (categorical treatments); ebal = "
                     "entropy balancing; energy = energy balancing (categorical "
-                    "treatments)",
-                    enum=["glm", "cbps", "ebal", "energy"],
+                    "treatments); optweight = minimum-dispersion weights within "
+                    "balance tolerances tols= (R optweight)",
+                    enum=["glm", "cbps", "ebal", "energy", "optweight"],
                 ),
                 ParamSpec(
                     "estimand",

@@ -42,7 +42,9 @@ from ..panel.unit_root import _adf_unit, mackinnon1994_pvalue
 from ._critvals import DFGLS_MIN_T, dfgls_cv, mackinnon_cv
 from ._forecast_common import require_time_order
 from ._unit_root_extras import (
+    DFGLS_LAG_RULES,
     dfgls_lag_criteria,
+    dfgls_stata_lag,
     drift_inference,
     hobijn_lags,
     regression_table,
@@ -427,7 +429,7 @@ def unitroot(
         is a random walk *with* drift, under which the statistic is
         asymptotically normal, so the p-value and critical values come from
         ``t(n - k)`` instead of the Dickey-Fuller distribution.
-    lags : int or {"aic", "bic", "auto", "hobijn"}, default "aic"
+    lags : int or {"aic", "bic", "auto", "hobijn", "maic", "sic", "seqt"}, default "aic"
         Lagged differences in the test regression. An information criterion
         searches ``0 .. max_lags`` on the common sample those regressions
         share, then the test is run on every observation the chosen order
@@ -440,7 +442,17 @@ def unitroot(
         ``tseries::kpss.test``). KPSS also takes ``"hobijn"``, the
         automatic bandwidth of Hobijn, Franses and Ooms computed from the
         KPSS residuals (statsmodels ``kpss(nlags="auto")``); see Notes for
-        how Stata's SSC ``kpss, auto`` differs.
+        how Stata's SSC ``kpss, auto`` differs. DF-GLS also takes the three
+        rules Stata's ``dfgls`` reports, each searching ``1 .. max_lags``
+        on the common sample of ``max_lags``: ``"maic"`` (Ng-Perron's
+        modified AIC, ``r(maiclag)``), ``"sic"`` (Stata's SIC,
+        ``r(siclag)``) and ``"seqt"`` (Ng-Perron's sequential t: the
+        largest order whose last lagged difference has p < 0.10,
+        ``r(optlag)``; 0 when no order qualifies, where Stata reports
+        -1). Their criteria are in ``result.ic_table``. With
+        ``common_sample=True`` the statistic is the row of Stata's table
+        for the chosen order; without it, the chosen order is re-run on
+        every observation it allows, as for ``"aic"`` / ``"bic"``.
     max_lags : int, optional
         Upper end of the search. Default: Schwert's (1989) rule
         ``floor(12 * (T / 100) ** 0.25)``, the rule of Stata's ``dfgls``.
@@ -527,7 +539,8 @@ def unitroot(
     [@mackinnon1994approximate],
     [@schwert1989tests],
     [@phillips1988testing],
-    [@kwiatkowski1992testing]
+    [@kwiatkowski1992testing],
+    [@ng2001lag]
     """
     test_key = str(test).lower().replace("-", "").replace("_", "")
     test_key = {"pperron": "pp", "phillipsperron": "pp"}.get(test_key, test_key)
@@ -594,17 +607,31 @@ def unitroot(
 
     if isinstance(lags, str):
         criterion = lags.lower()
-        if criterion not in ("aic", "bic"):
+        if criterion in DFGLS_LAG_RULES and test_key != "dfgls":
+            raise MethodIncompatibility(
+                f"unitroot: lags={lags!r} is a lag rule of Stata's dfgls "
+                f"(Ng-Perron); it is not defined for test={test!r}.",
+                recovery_hint="Use test='dfgls', or lags='aic' / 'bic'.",
+            )
+        if criterion not in ("aic", "bic") + DFGLS_LAG_RULES:
             raise MethodIncompatibility(
                 f"unitroot: unknown lag rule {lags!r}.",
-                recovery_hint="Pass an integer, 'aic' or 'bic'.",
+                recovery_hint="Pass an integer, 'aic' or 'bic' "
+                "(DF-GLS also 'maic', 'sic' or 'seqt').",
             )
         if max_lags is None:
             max_lags = int(np.floor(12.0 * (T / 100.0) ** 0.25))
         # keep the widest regression estimable
         max_lags = max(0, min(int(max_lags), (T - 6) // 3))
-        chosen, ic_table = _select_lags(series, reg_trend, max_lags, criterion)
-        selection: str = criterion.upper()
+        if criterion in DFGLS_LAG_RULES:
+            ic_table = dfgls_lag_criteria(series, max_lags)
+            chosen = dfgls_stata_lag(ic_table, criterion)
+            selection: str = {"maic": "MAIC", "sic": "SIC", "seqt": "Ng-Perron seq t"}[
+                criterion
+            ]
+        else:
+            chosen, ic_table = _select_lags(series, reg_trend, max_lags, criterion)
+            selection = criterion.upper()
     else:
         chosen, ic_table, selection = int(lags), None, "fixed"
         if chosen < 0:

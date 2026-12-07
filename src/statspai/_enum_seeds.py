@@ -61,7 +61,13 @@ DIRECT: Dict[Key, List[str]] = {
     ("lcsf", "dist"): ["half-normal"],
     ("lcsf", "vce"): ["oim", "opg", "robust"],
     ("causal_discovery", "method"): ["notears", "pc", "ges", "lingam", "fci"],
-    ("survreg", "dist"): ["weibull", "exponential", "lognormal", "loglogistic"],
+    ("survreg", "dist"): [
+        "weibull",
+        "exponential",
+        "lognormal",
+        "loglogistic",
+        "gompertz",
+    ],
     ("partial_identification", "method"): ["manski", "lee", "horowitz_manski", "iv"],
     ("adjust_pvalues", "method"): [
         "bonferroni",

@@ -5,6 +5,69 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.47.0 → next: ⚠️ round two of the second batch of textbook fixes (2026-12)
+
+These calls give different numbers. The last column says how to get the
+old number back; "none" means the old number was not the stated
+statistic.
+
+| Call | Before | Now | Old number |
+| --- | --- | --- | --- |
+| `sp.test` / `sp.lincom` after `sp.sureg` or `sp.three_sls`, `small=False` | F(q, Mn − Σk) and t (p 0.004789 on the test example) | chi2 and z, Stata `test` after `sureg` / `reg3` (p 0.004411) | `small=True` gives F and t, as Stata `sureg, small` |
+| `sp.weightit(method="energy")` with a text or categorical covariate | base level left out; weights changed with the base level | every level coded (R WeightIt) | none |
+| `sp.rdwinselect`, symmetric sequence with exactly `wobs` observations left on a side | one window more than Stata | stops, as rdlocrand 3.0 | none |
+| `sp.shrinkage(method="lasso")` CV table | unscreened coordinate descent | strong-rule screening; errors move by ≤ 8.7e-9 relative, same penalty and fit | not needed |
+
+**Inference after `sp.sureg` and `sp.three_sls`.** Without `small=True`
+the fit no longer carries residual degrees of freedom, so `sp.test`
+reports chi2 and `sp.lincom` reports z, as Stata does after `sureg` and
+`reg3` without `small`. The coefficient table already used the normal.
+Code that wants the F test passes `small=True` (Stata `sureg ..., small`).
+
+**`row["se"]` of `sp.rdmc` / `sp.rdms`.** In a cutoff row with
+`inference="robust"`, `estimate` is the conventional estimate and `se`
+the robust bias-corrected SE, so `estimate / se` is not a z statistic.
+Reading `row["se"]` or `row.get("se")` now raises `DeprecationWarning`;
+the value is unchanged. Read `row["se_robust"]` (with
+`row["estimate_robust"]`), or `row["se_conventional"]` (with
+`row["estimate"]`; new on `sp.rdms` rows). After at least one minor
+version, `se` will become the conventional SE that goes with `estimate`.
+
+**`sp.arima(method="css")` runs CSS.** It raised `MethodIncompatibility`
+and now estimates by conditional sum of squares, R `arima(method="CSS")`.
+`method="condition"` (alias `"conditional"`) is Stata's `arima,
+condition`. Code that relied on the refusal to fall back to exact ML
+should drop `method=` or pass `method="statespace"`. `method="css_ml"`
+is unchanged.
+
+**Calls that used to raise.** `sp.avg_predictions`, `sp.predictions`,
+`sp.comparisons` and `sp.avg_comparisons` after `sp.ologit`, `sp.mlogit`,
+`sp.tobit` and the count models now return the predictions of
+`sp.margins`' engine (`type="pr(0)"` names one); `wts=`, `df=`,
+`vcov=False`, `variables=` for predictions and a `comparison` other than
+`"difference"` raise there. `sp.garch(model="tgarch")` and
+`sp.garch(in_mean=..., presample="rugarch")` fit; tests that used them as
+invalid input should use another value. `sp.survreg(metric=)` defaults
+to `None`, which is `"aft"` for the existing distributions.
+
+**Term order in `sp.regress`.** `sp.regress` (and the exogenous block of
+`sp.ivreg`) order formula terms by patsy's rule: terms made only of
+categorical factors, such as `C(weekday)` dummies, come right after
+`Intercept`, before numeric terms, wherever they appear in the formula.
+`sales ~ price + temp + C(weekday) + cost` gives `Intercept,
+C(weekday)[T.2], C(weekday)[T.3], price, temp, cost`, while Stata
+`regress sales price temp i.weekday cost` and `sp.feols` keep the written
+order. Compare coefficients by name, not position.
+
+**Conventions, not changes.** These new functions differ from a
+reference by design, each documented in its docstring.
+`sp.keenan_test` keeps an intercept (`constant=False` gives R
+`TSA::Keenan.test`). `sp.phillips_ouliaris` computes Pz from detrended
+series; urca uses the series as given, so for `trend="c"` or `"ct"` the
+two agree only on demeaned input. Weibull shared-frailty SEs of
+`sp.survreg(shared=)` follow the exact observed information (Stata `ml
+d0`, R `parfm`), about 1.4% above `streg`'s.
+
 ## 1.47.0 → next: ⚠️ second batch of textbook fixes (2026-12)
 
 These calls give different numbers, each now equal to Stata 18 or R on

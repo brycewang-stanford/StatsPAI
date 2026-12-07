@@ -75,6 +75,7 @@ from .did_bcf import did_bcf
 from .did_forest import DIDForestResult, did_forest
 from .did_imputation import did_imputation
 from .did_multiplegt import did_multiplegt
+from .did_multiplegt_stat import did_multiplegt_stat
 from .didregress import didregress
 from .es_convention import (
     EventStudyConventionResult,
@@ -1250,6 +1251,7 @@ __all__ = [
     "DiDWorkflow",
     "DiDStep",
     "did_multiplegt",
+    "did_multiplegt_stat",
     "did_imputation",
     "bjs",
     "borusyak_jaravel_spiess",

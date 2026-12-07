@@ -1045,6 +1045,16 @@ def _fit_binary(
         and str(robust).lower() == "nonrobust"
     ):
         robust = "robust"
+    # Stata vce(opg): the inverse outer product of the scores; the shared
+    # SE grammar has no such kind, so the request is taken out first.
+    from ._count_vce import opg_vcov, split_opg_request
+
+    if svy is not None and isinstance(robust, str) and "opg" in robust.lower():
+        raise MethodIncompatibility(
+            f"{link}: vce='opg' cannot be combined with a survey design.",
+            recovery_hint="Use the design-based variance.",
+        )
+    robust, opg = split_opg_request(robust, cluster, weights, link)
     se_req = parse_se_request(
         robust,
         cluster,
@@ -1098,6 +1108,8 @@ def _fit_binary(
         vcov = _frequency_vcov(
             _mle_vcov(H), s_obs, w, se_req.kind, cluster_arr, float(n_obs)
         )
+    elif opg:
+        vcov = opg_vcov(s_obs, link)
     else:
         vcov = ml_vcov(_mle_vcov(H), s_obs, kind=se_req.kind, clusters=cluster_arr)
     se_type = {
@@ -1107,6 +1119,9 @@ def _fit_binary(
         "hc1": "HC1 (sandwich, N/(N-K))",
         "cluster": f"Clustered ({cluster})",
     }[se_req.kind]
+    if opg:
+        se_type = "OPG (outer product of gradients)"
+        robust = "opg"
     if svy is not None:
         se_type = "Survey linearisation (strata / PSU / fpc; R svyglm)"
 
@@ -1523,7 +1538,8 @@ def logit(
         ``'robust'`` is Stata's ``vce(robust)`` (HC0 times ``N/(N-1)``) and
         ``'hc1'`` scales by ``N/(N-K)`` instead. They are not synonyms; to
         match Stata use ``'robust'``. ``result.inference_rule()`` reports
-        which one a fit used.
+        which one a fit used. ``'opg'`` is Stata's ``vce(opg)``, the
+        inverse outer product of the scores (unweighted fits only).
     cluster : str, optional
         Column name for clustered standard errors.
     weights : str, optional
@@ -1688,7 +1704,8 @@ def probit(
         ``'robust'`` is Stata's ``vce(robust)`` (HC0 times ``N/(N-1)``) and
         ``'hc1'`` scales by ``N/(N-K)`` instead. They are not synonyms; to
         match Stata use ``'robust'``. ``result.inference_rule()`` reports
-        which one a fit used.
+        which one a fit used. ``'opg'`` is Stata's ``vce(opg)``, the
+        inverse outer product of the scores (unweighted fits only).
     cluster : str, optional
         Column name for clustered standard errors.
     weights : str, optional
@@ -1846,7 +1863,8 @@ def cloglog(
         ``'robust'`` is Stata's ``vce(robust)`` (HC0 times ``N/(N-1)``) and
         ``'hc1'`` scales by ``N/(N-K)`` instead. They are not synonyms; to
         match Stata use ``'robust'``. ``result.inference_rule()`` reports
-        which one a fit used.
+        which one a fit used. ``'opg'`` is Stata's ``vce(opg)``, the
+        inverse outer product of the scores (unweighted fits only).
     cluster : str, optional
         Column name for clustered standard errors.
     weights : str, optional

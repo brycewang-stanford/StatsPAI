@@ -6,6 +6,8 @@
   of Stata's ``dfuller, drift``;
 * :func:`dfgls_lag_criteria` -- the SIC / MAIC / last-lag p-value columns
   Stata's ``dfgls`` prints next to each lag order;
+* :func:`dfgls_stata_lag` -- the lag order Stata's ``dfgls`` reports as
+  optimal by Ng-Perron's sequential t, minimum SIC or minimum MAIC;
 * :func:`hobijn_lags` -- the automatic KPSS bandwidth of Hobijn, Franses and
   Ooms (statsmodels ``kpss(nlags="auto")``).
 """
@@ -22,6 +24,7 @@ __all__ = [
     "regression_table",
     "drift_inference",
     "dfgls_lag_criteria",
+    "dfgls_stata_lag",
     "hobijn_lags",
 ]
 
@@ -155,6 +158,29 @@ def dfgls_lag_criteria(detrended: np.ndarray, widest: int) -> pd.DataFrame:
             }
         )
     return pd.DataFrame(rows).set_index("lags")
+
+
+DFGLS_LAG_RULES = ("maic", "sic", "seqt")
+
+
+def dfgls_stata_lag(criteria: pd.DataFrame, rule: str) -> int:
+    """The lag order Stata's ``dfgls`` reports as optimal under ``rule``.
+
+    ``criteria`` is :func:`dfgls_lag_criteria`'s table. Stata searches the
+    orders ``1 .. maxlag`` only (lag 0 is never chosen by SIC or MAIC):
+    ``"maic"`` is ``r(maiclag)``, ``"sic"`` is ``r(siclag)`` and
+    ``"seqt"`` is ``r(optlag)``, the largest order whose last lagged
+    difference has a two-sided p-value below 0.10 (Ng and Perron's
+    sequential t rule). When no order qualifies Stata sets ``r(optlag)``
+    to -1; here the rule falls back to 0 lagged differences.
+    """
+    search = criteria.loc[1:]
+    if search.empty:
+        return 0
+    if rule == "seqt":
+        hits = search.index[search["last_lag_pvalue"].to_numpy() < 0.10]
+        return int(hits.max()) if len(hits) else 0
+    return int(search[rule].idxmin())
 
 
 def hobijn_lags(residuals: np.ndarray) -> int:

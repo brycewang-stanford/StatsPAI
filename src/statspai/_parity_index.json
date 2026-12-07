@@ -100,6 +100,7 @@
       "source": "reference_parity",
       "status": "analytical-only",
       "test": [
+        "tests/reference_parity/test_spatial_gini_pointpattern_parity.py",
         "tests/reference_parity/test_spdep_parity.py"
       ],
       "tolerance": ""
@@ -187,6 +188,23 @@
         "tests/reference_parity/test_panel_absorb_ols_parity.py"
       ],
       "tolerance": "coefficients rtol 1e-12 (observed 2e-15), iid SEs 1e-12 (observed 8e-15), clustered SEs 1e-10 (observed 5.6e-11)"
+    },
+    {
+      "function": "acd",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_ts_garch_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "function": "acf",
@@ -545,6 +563,40 @@
       "tolerance": "Statistic 1.1e-15, p-value 1.2e-13, degrees of freedom exact, and the analytic AR confidence set 1.2e-14."
     },
     {
+      "function": "anova",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_postest_dec05r2_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "ar_yw",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_ar_yw_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "additional_tests": [
         "tests/reference_parity/test_dynamic_modelling_parity.py"
       ],
@@ -566,6 +618,23 @@
         "tests/external_parity/test_dogan_python_econometrics.py",
         "tests/external_parity/test_maitra_static_dynamic.py",
         "tests/external_parity/test_stock_watson_4e_ch15.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "arfima",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_arfima_parity.py"
       ],
       "tolerance": ""
     },
@@ -3511,6 +3580,23 @@
       "tolerance": "degree, betweenness (normalised and raw), closeness and PageRank at 1e-10 on Zachary's karate club. The eigenvector column is L2-normalised (networkx) where igraph max-scales it: the ratio is constant across nodes to 1e-14, so it is the same vector under a documented normalisation."
     },
     {
+      "function": "centrography",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_spatial_gini_pointpattern_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "cevae",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -3551,6 +3637,23 @@
         "tests/reference_parity/_fixtures/decomp_qte_Stata.json"
       ],
       "tolerance": "CDFs at the thresholds 1e-8 abs (observed 2.4e-10: Stata's logit stops at its default tolerance); quantiles 1e-12 abs (observed 0)"
+    },
+    {
+      "function": "cfregress",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_postest_dec05r2_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "function": "cfrnet",
@@ -3759,6 +3862,23 @@
       ],
       "tier": "machine",
       "tolerance": "rel_est<=1e-06"
+    },
+    {
+      "function": "cips",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_pcdtest_cips_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "function": "clark_west",
@@ -4814,6 +4934,23 @@
       "tolerance": ""
     },
     {
+      "function": "cortab",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_pcdtest_cips_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "counterfactual_fairness",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -5051,6 +5188,23 @@
       "tolerance": ""
     },
     {
+      "function": "cross_spectrum",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_cross_spectrum_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "cs_jackknife",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -5237,6 +5391,23 @@
         "tests/reference_parity/_fixtures/timeseries_Stata.json"
       ],
       "tolerance": "process, statistic and p-value 1e-10 rel (observed 7.1e-14); Stata boundary constants 3e-6"
+    },
+    {
+      "function": "cv_error",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_learn_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "additional_tests": [
@@ -6294,6 +6465,23 @@
       "tolerance": "rel_est<=1e-06"
     },
     {
+      "function": "did_multiplegt_stat",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_did_multiplegt_stat_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "did_report",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -6499,6 +6687,23 @@
       "status": "analytical-only",
       "test": [
         "tests/reference_parity/test_oct2026_fourth_pass.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "discrim",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_learn_parity.py"
       ],
       "tolerance": ""
     },
@@ -6716,6 +6921,7 @@
       "source": "reference_parity",
       "status": "analytical-only",
       "test": [
+        "tests/reference_parity/test_forecast_stability_parity.py",
         "tests/reference_parity/test_probe_ts_parity.py"
       ],
       "tolerance": ""
@@ -7239,6 +7445,23 @@
       ],
       "tier": "machine",
       "tolerance": "rel_est<=1e-06, rel_se<=1e-06"
+    },
+    {
+      "function": "dwtest",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_dwtest_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "also_verified_by": [
@@ -8178,6 +8401,23 @@
       "tolerance": ""
     },
     {
+      "function": "extremal_index",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_risk_reference.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "factor",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -8746,6 +8986,40 @@
       "tolerance": ""
     },
     {
+      "function": "fit_distribution",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_risk_reference.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "fitstat",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_fitstat_spost_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "also_verified_by": [
         "reference_parity"
       ],
@@ -8770,6 +9044,23 @@
         "tests/reference_parity/test_network_parity.py"
       ],
       "tolerance": "The 20 marriage ties are identical edge for edge; the Pucci isolate is omitted (15 nodes against 16), which is documented."
+    },
+    {
+      "function": "fluctuation_test",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_forecast_stability_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "also_verified_by": [
@@ -8971,6 +9262,23 @@
       "status": "analytical-only",
       "test": [
         "tests/reference_parity/test_forecasting_r_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "fracpoly",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_postest_dec05r2_parity.py"
       ],
       "tolerance": ""
     },
@@ -9829,6 +10137,23 @@
       "tolerance": "Gi* 1.7e-14; Gi 4.3e-13 after the star=False branch stopped borrowing Gi*'s standardisation."
     },
     {
+      "function": "gev_fit",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_risk_reference.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "also_verified_by": [
         "reference_parity"
       ],
@@ -9900,6 +10225,23 @@
       "test": [
         "tests/reference_parity/test_gformula_family_parity.py",
         "tests/reference_parity/test_teffects_R_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "gformula_survival",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_gformula_survival_stata_parity.py"
       ],
       "tolerance": ""
     },
@@ -10089,6 +10431,40 @@
       "tolerance": "at given hyperparameters 1e-10 absolute on mean, predictions and sd; fitted: hyperparameters 1e-4 relative, predictions and expected improvement 2e-4 absolute"
     },
     {
+      "function": "gpd_fit",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_risk_reference.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "gph",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_gph_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "gqtest",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -10272,6 +10648,23 @@
       "tolerance": "rel_est<=1e-06, rel_se<=1e-06"
     },
     {
+      "function": "gw_test",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_forecast_stability_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "additional_tests": [
         "tests/reference_parity/test_r2_spatial_parity.py"
       ],
@@ -10400,6 +10793,23 @@
       "test": [
         "tests/reference_parity/test_diag_recovery_parity.py",
         "tests/reference_parity/test_hausman_stata_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "hclust",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_learn_parity.py"
       ],
       "tolerance": ""
     },
@@ -10633,6 +11043,40 @@
       "tolerance": "1e-12 rel"
     },
     {
+      "function": "hetprobit",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_hetprobit_stata_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "hetregress",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_hetregress_stata_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "hierarchy",
       "notes": [
         "Reproduces published-paper numbers on a calibrated replica. See tests/external_parity/PUBLISHED_REFERENCE_VALUES.md."
@@ -10646,6 +11090,23 @@
       "status": "external-replication",
       "test": [
         "tests/external_parity/test_hyndman_fpp_pythonic.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "hill",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_risk_reference.py"
       ],
       "tolerance": ""
     },
@@ -12491,6 +12952,23 @@
       "tolerance": "density and default widths 1e-10 rel (observed 9e-16); Sheather-Jones 1e-6 vs bw.SJ(nb=1e7, tol=1e-14) (observed 2e-7, R's pair-count binning)"
     },
     {
+      "function": "keenan_test",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_ts_garch_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "kernel_iv",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -12632,6 +13110,23 @@
       "status": "analytical-only",
       "test": [
         "tests/reference_parity/test_oct2026_correctness_fixes.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "kmeans",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_learn_parity.py"
       ],
       "tolerance": ""
     },
@@ -12944,6 +13439,23 @@
       "status": "analytical-only",
       "test": [
         "tests/reference_parity/test_frontier_known_truth_recovery.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "levpredict",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_postest_dec05r2_parity.py"
       ],
       "tolerance": ""
     },
@@ -13347,8 +13859,10 @@
         "tests/reference_parity/test_binary_r2_and_scls_parity.py",
         "tests/reference_parity/test_cmtest_micsr_parity.py",
         "tests/reference_parity/test_count_weights_stata_parity.py",
+        "tests/reference_parity/test_fitstat_spost_parity.py",
         "tests/reference_parity/test_gaps_econ_parity.py",
         "tests/reference_parity/test_gaps_epi_parity.py",
+        "tests/reference_parity/test_gformula_survival_stata_parity.py",
         "tests/reference_parity/test_inference_conventions_stata_parity.py",
         "tests/reference_parity/test_joint_wald_stata_parity.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py",
@@ -13359,6 +13873,7 @@
         "tests/reference_parity/test_postestimation_stata_parity.py",
         "tests/reference_parity/test_r2_postest_parity.py",
         "tests/reference_parity/test_regression_stories_r_parity.py",
+        "tests/reference_parity/test_snaft_whatif_parity.py",
         "tests/reference_parity/test_survey_causal_parity.py",
         "tests/reference_parity/test_survey_replicate_parity.py",
         "tests/reference_parity/test_textbook_methods_stata_parity.py",
@@ -13681,6 +14196,23 @@
       "tolerance": ""
     },
     {
+      "function": "lowess",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_learn_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "additional_tests": [
         "tests/reference_parity/test_absorbing_reference.py"
       ],
@@ -13923,6 +14455,23 @@
         "tests/reference_parity/_fixtures/survival_epi_stata.json"
       ],
       "tolerance": "1e-10 rel (observed 1.6e-12)"
+    },
+    {
+      "function": "lprobust",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_lprobust_grid_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "also_verified_by": [
@@ -14559,6 +15108,23 @@
       "tolerance": ""
     },
     {
+      "function": "mecloglog",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_me_binary_ordinal_links_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "median_test",
       "notes": [
         "Frozen-Stata fixture: the do-file kk_syllabus_reference.do is run through one sp.stata session on the committed synthetic file and every emitted r() / e() value is compared with what Stata 18 wrote."
@@ -15015,6 +15581,23 @@
       "tolerance": "AGHQ-7 vs Stata estimates rtol 1e-6 (observed 3.8e-7), SEs incl. cutpoints rtol 2e-6 (observed 1.3e-6; 5.7e-7 at Stata's estimates); objective identity vs Stata and clmm rtol 1e-11 (observed <= 1.4e-11)"
     },
     {
+      "function": "meoprobit",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_me_binary_ordinal_links_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "also_verified_by": [
         "reference_parity"
       ],
@@ -15039,6 +15622,23 @@
         "tests/reference_parity/test_panel_glmm_parity.py"
       ],
       "tolerance": "objective identity at Stata's estimates rtol 1e-11 (observed 6.6e-12); Laplace estimates / SEs vs Stata rtol 1e-6 (observed 9.0e-11 / 1.2e-7); AGHQ-7 vs lme4 rtol 1e-6 (observed 4.4e-8 / 9.3e-8)"
+    },
+    {
+      "function": "meprobit",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_me_binary_ordinal_links_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "additional_tests": [
@@ -15165,6 +15765,23 @@
       "tolerance": "bandwidths, initial bandwidth, bandwidth history and iteration count exact; betas 1e-9 rel (observed 3.0e-12); SEs, ENP_j, tr(S), sigma2, AICc/AIC/BIC 1e-10 rel (observed <= 1e-15); SOC path 1e-9 (observed 8e-13)"
     },
     {
+      "function": "mhbounds",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_mhbounds_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "additional_tests": [
         "tests/reference_parity/test_imputation_parity.py",
         "tests/reference_parity/test_mi_test_parity.py"
@@ -15226,6 +15843,40 @@
       "test": [
         "tests/reference_parity/test_imputation_parity.py",
         "tests/reference_parity/test_mi_test_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "midas",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_midas_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "midas_lags",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_midas_parity.py"
       ],
       "tolerance": ""
     },
@@ -15339,6 +15990,23 @@
       "tolerance": "1e-12 absolute on every share, the set of runs compared after sorting"
     },
     {
+      "function": "mkspline",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_postest_dec05r2_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "ml_bounds",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -15352,6 +16020,23 @@
       "status": "analytical-only",
       "test": [
         "tests/reference_parity/test_oct2026_second_pass.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "mle",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_mle_mlexp_parity.py"
       ],
       "tolerance": ""
     },
@@ -16981,6 +17666,23 @@
       "tolerance": "against R: estimates and standard errors 1e-8 relative at tol=1e-12 (observed 3e-9), 1e-6 at the default tol=1e-10 (estimates 2e-7); against Stata nl: estimates 1e-7, standard errors 1e-6 (observed 4.2e-7)"
     },
     {
+      "function": "nnest",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_postest_dec05r2_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "noether_test",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -17262,6 +17964,7 @@
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
         "tests/external_parity/test_gelman_ros_examples.py",
+        "tests/reference_parity/test_fitstat_spost_parity.py",
         "tests/reference_parity/test_vce_grammar_stata_parity.py",
         "tests/reference_parity/test_vuong_pscl_parity.py"
       ],
@@ -17655,6 +18358,7 @@
         "tests/reference_parity/test_panel_bias_reduced_parity.py",
         "tests/reference_parity/test_panel_parity.py",
         "tests/reference_parity/test_panel_ssc_stata_parity.py",
+        "tests/reference_parity/test_postest_dec05r2_parity.py",
         "tests/reference_parity/test_textbook_methods_stata_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
       ],
@@ -17890,6 +18594,23 @@
       "tolerance": "all statistics 1e-10 rel (observed 9.1e-15)"
     },
     {
+      "function": "panel_var",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_panel_var_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "parallel_trends_robustness",
       "notes": [
         "Reproduces published-paper numbers on a calibrated replica. See tests/external_parity/PUBLISHED_REFERENCE_VALUES.md."
@@ -18065,6 +18786,23 @@
       "tolerance": ""
     },
     {
+      "function": "pcdtest",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_pcdtest_cips_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "pci_mtp",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -18142,6 +18880,12 @@
       "tolerance": "1e-9 relative on every coefficient and SE (observed 3.8e-14 R, 2.7e-14 Stata)"
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_cross_spectrum_parity.py"
+      ],
+      "also_verified_by": [
+        "reference_parity"
+      ],
       "function": "periodogram",
       "notes": [
         "Frozen fixtures on committed synthetic series. fast=True reproduces R's padding to a 2-3-5 length; the default keeps the Fourier frequencies of the sample."
@@ -18164,6 +18908,57 @@
         "tests/reference_parity/_fixtures/spectral_Stata.csv"
       ],
       "tolerance": "frequencies, spectrum, degrees of freedom, bandwidth and band 1e-9 rel"
+    },
+    {
+      "function": "pggls",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_pggls_plm_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "phillips_ouliaris",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_ts_garch_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "pls",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_learn_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "additional_tests": [
@@ -19797,6 +20592,23 @@
       "tolerance": ""
     },
     {
+      "function": "quadrat_test",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_spatial_gini_pointpattern_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "quantile_forest",
       "notes": [
         "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
@@ -21361,6 +22173,7 @@
         "tests/reference_parity/test_didregress_stata.py",
         "tests/reference_parity/test_difference_in_means_estimatr.py",
         "tests/reference_parity/test_dlm_parity.py",
+        "tests/reference_parity/test_dwtest_parity.py",
         "tests/reference_parity/test_dynamic_modelling_parity.py",
         "tests/reference_parity/test_eivreg_stata_parity.py",
         "tests/reference_parity/test_feols_bias_reduced_parity.py",
@@ -21386,6 +22199,7 @@
         "tests/reference_parity/test_ols_se_external_parity.py",
         "tests/reference_parity/test_panel_bias_reduced_parity.py",
         "tests/reference_parity/test_path_analysis_lavaan_parity.py",
+        "tests/reference_parity/test_postest_dec05r2_parity.py",
         "tests/reference_parity/test_postestimation_parity.py",
         "tests/reference_parity/test_postestimation_stata_parity.py",
         "tests/reference_parity/test_r2_postest_parity.py",
@@ -21768,6 +22582,23 @@
         "tests/reference_parity/test_decomp_R_parity.py"
       ],
       "tolerance": "Coefficients at 1e-10 for the variance and the 10th/50th/90th percentiles (quantile_convention='rifreg') and for the Gini against dineq's exact RIF; the stock rifreg Gini, which integrates the Lorenz curve numerically, agrees to 1e-4."
+    },
+    {
+      "function": "ripley",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_spatial_gini_pointpattern_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "function": "risk_class_selection",
@@ -22344,6 +23175,23 @@
       "status": "analytical-only",
       "test": [
         "tests/reference_parity/test_rotemberg_summary_Stata_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "rreg",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_rreg_stata_parity.py"
       ],
       "tolerance": ""
     },
@@ -23632,6 +24480,23 @@
       "tolerance": ""
     },
     {
+      "function": "snaft",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_snaft_whatif_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "also_verified_by": [
         "reference_parity"
       ],
@@ -23755,6 +24620,23 @@
       "test": [
         "tests/reference_parity/test_spatial_models_parity.py",
         "tests/reference_parity/test_spillover_rings.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "spatial_gini",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_spatial_gini_pointpattern_parity.py"
       ],
       "tolerance": ""
     },
@@ -24918,7 +25800,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_survreg_aft_parity.py"
+        "tests/reference_parity/test_survreg_aft_parity.py",
+        "tests/reference_parity/test_survreg_gompertz_frailty_stata_parity.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -26039,6 +26922,23 @@
       "tolerance": "rel_est<=1e-06, rel_se<=1e-06"
     },
     {
+      "function": "tnbreg",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_tnbreg_stata_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "additional_tests": [
         "tests/reference_parity/test_binary_r2_and_scls_parity.py",
         "tests/reference_parity/test_cmtest_micsr_parity.py",
@@ -26094,6 +26994,23 @@
       ],
       "tier": "machine",
       "tolerance": "rel_est<=1e-06, rel_se<=1e-06"
+    },
+    {
+      "function": "tpoisson",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_tpoisson_stata_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "also_verified_by": [
@@ -26318,6 +27235,23 @@
       "tolerance": ""
     },
     {
+      "function": "tsay_test",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_book_dec05r2_ts_garch_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "additional_tests": [
         "tests/reference_parity/test_forecasting_r_parity.py"
       ],
@@ -26423,6 +27357,23 @@
         "tests/test_tune_causal_forest.py"
       ],
       "tolerance": "on four seeds: the tuned forest is adopted and beats the default out-of-bag error against the true effect in at least three, with min_samples_leaf above the default"
+    },
+    {
+      "function": "tvar",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_tvar_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "function": "tvp_var",
@@ -26617,6 +27568,23 @@
       "tolerance": ""
     },
     {
+      "function": "ucm",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_ucm_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "also_verified_by": [
         "reference_parity"
       ],
@@ -26714,6 +27682,23 @@
         "tests/reference_parity/test_synth_unique_options_parity.py",
         "tests/reference_parity/test_validation_entry_points.py",
         "tests/reference_parity/test_vce_menu_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "value_at_risk",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_risk_reference.py"
       ],
       "tolerance": ""
     },
@@ -27111,6 +28096,9 @@
       "tolerance": ""
     },
     {
+      "additional_tests": [
+        "tests/reference_parity/test_weightit_optweight_parity.py"
+      ],
       "also_verified_by": [
         "reference_parity"
       ],
@@ -27665,6 +28653,24 @@
       "tolerance": "abdata: bias-corrected coefficients for initial(ab/ah/bb) x bias(1/2/3) and the AR(1)-only model at rtol 1e-7 (observed 4e-14 to 1.6e-9, the looser end through the Anderson-Hsiao initialiser). Standard errors are excluded by design: xtlsdvc reports the uncorrected LSDV ones, which sp.xtlsdvc reproduces and warns about."
     },
     {
+      "function": "xtmg",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_pcdtest_cips_parity.py",
+        "tests/reference_parity/test_xtmg_xtrc_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "also_verified_by": [
         "reference_parity"
       ],
@@ -27743,6 +28749,40 @@
       "tolerance": "1e-12 relative on coefficients, standard errors and the AR(1) coefficients (observed <= 2.5e-14; Stata stores the panel-specific ones as a 16-decimal macro); R pcse casewise and pairwise 1e-12 (observed 1.1e-15)"
     },
     {
+      "function": "xtpoisson",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_xtpoisson_re_stata_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
+      "function": "xtrc",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_xtmg_xtrc_parity.py"
+      ],
+      "tolerance": ""
+    },
+    {
       "function": "xtregar",
       "notes": [
         "One deliberate departure: the fixed-effects _cons. Stata divides the within intercept by 1 - rho but not its standard error; StatsPAI divides both (the test reproduces Stata's as ours times 1 - rho, and a simulation shows ours is the sampling standard deviation). The random-effects Wald test has p degrees of freedom (Stata labels p + 1). Weights are not implemented."
@@ -27813,6 +28853,23 @@
         "tests/reference_parity/test_textbook_methods_stata_parity.py"
       ],
       "tolerance": "1e-9 relative (observed <= 1.8e-14); counts exact"
+    },
+    {
+      "function": "xttest0",
+      "notes": [
+        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
+      ],
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "test": [
+        "tests/reference_parity/test_postest_dec05r2_parity.py"
+      ],
+      "tolerance": ""
     },
     {
       "function": "xttobit",

@@ -473,7 +473,7 @@ def _estat_dwatson(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
             "first-order autocorrelation."
         )
 
-    return {
+    out: Dict[str, Any] = {
         "test": "Durbin-Watson test",
         "H0": "No first-order autocorrelation",
         "H1": "First-order autocorrelation present",
@@ -482,6 +482,22 @@ def _estat_dwatson(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
         "range": "[0, 4]; d = 2 means no autocorrelation",
         "interpretation": interp,
     }
+    # p-value against positive autocorrelation (R lmtest::dwtest; Stata's
+    # estat dwatson reports none): exact below 100 observations, normal
+    # approximation above. Needs the design matrix of an unweighted fit.
+    info = getattr(result, "data_info", None) or {}
+    X = info.get("X")
+    w, _ = _reg.weights_of(result)
+    if X is not None and w is None:
+        from .dwtest import dw_pvalue
+
+        X = np.asarray(X, dtype=float)
+        if X.shape[0] == resid.shape[0]:
+            pv = dw_pvalue(resid, X, alternative="greater")
+            out["pvalue"] = pv["pvalue"]
+            out["pvalue_method"] = pv["method"]
+            out["alternative"] = "greater"
+    return out
 
 
 # ------------------------------------------------------------------

@@ -29,7 +29,7 @@ the rank instead, as Stata's ``xtreg, re`` and R's ``plm`` do, and
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -155,30 +155,80 @@ def fit_re(dep: pd.Series, exog: pd.DataFrame, cov_kwargs: Dict[str, Any]) -> CR
     return fit_cre(dep, exog, [], cov_kwargs)
 
 
+def fit_re_variant(
+    dep: pd.Series,
+    exog: pd.DataFrame,
+    cov_kwargs: Dict[str, Any],
+    random_method: str,
+    effect: str,
+) -> CREFit:
+    """Random-effects GLS with plm's ``random.method`` / ``effect``
+    variance components (see :mod:`._re_variants`)."""
+    from ._re_variants import re_components
+
+    complete = dep.notna().to_numpy() & exog.notna().all(axis=1).to_numpy()
+    if not complete.all():
+        dep, exog = dep[complete], exog[complete]
+    comps = re_components(dep, exog, random_method, effect)
+    return fit_cre(dep, exog, [], cov_kwargs, components=comps)
+
+
 def fit_cre(
     dep: pd.Series,
     exog: pd.DataFrame,
     mean_cols: list,
     cov_kwargs: Dict[str, Any],
+    components: Optional[Dict[str, Any]] = None,
 ) -> CREFit:
     """Random-effects GLS of ``dep`` on ``exog`` with theta from the fit
-    that omits ``mean_cols`` (the regressors' unit means)."""
+    that omits ``mean_cols`` (the regressors' unit means), or with the
+    variance components and transformation of ``components``
+    (``_re_variants.re_components``)."""
     from linearmodels.panel import PooledOLS, RandomEffects
 
     # unit means below must be taken over the estimation sample
     complete = dep.notna().to_numpy() & exog.notna().all(axis=1).to_numpy()
     if not complete.all():
         dep, exog = dep[complete], exog[complete]
-    theta_frame, decomposition = variance_components(dep, exog.drop(columns=mean_cols))
     model = RandomEffects(dep, exog)
-    template = model.fit(**cov_kwargs)
-
-    theta = theta_frame["theta"]
-    th = theta.reindex(dep.index.get_level_values(0)).to_numpy()
-    ybar = dep.groupby(level=0).transform("mean")
-    xbar = exog.groupby(level=0).transform("mean")
-    wy = dep - th * ybar
-    wx = exog - xbar.mul(th, axis=0)
+    # the template supplies sample descriptors only (nobs, entity_info);
+    # linearmodels' own RE fit refuses designs without between degrees of
+    # freedom, which plm's Wallace-Hussain / Amemiya / Nerlove do not need
+    template = (
+        model.fit(**cov_kwargs)
+        if components is None
+        else PooledOLS(dep, exog).fit(**cov_kwargs)
+    )
+    extra: Dict[str, Any] = {}
+    if components is None:
+        theta_frame, decomposition = variance_components(
+            dep, exog.drop(columns=mean_cols)
+        )
+        theta = theta_frame["theta"]
+        th = theta.reindex(dep.index.get_level_values(0)).to_numpy()
+        ybar = dep.groupby(level=0).transform("mean")
+        xbar = exog.groupby(level=0).transform("mean")
+        wy = dep - th * ybar
+        wx = exog - xbar.mul(th, axis=0)
+    else:
+        theta_frame = components["theta"]
+        decomposition = components["decomposition"]
+        transform = components["transform"]
+        u = pd.factorize(dep.index.get_level_values(0), sort=True)[0]
+        p = pd.factorize(dep.index.get_level_values(1), sort=True)[0]
+        wy = pd.Series(
+            transform(dep.to_numpy(dtype=float), u, p), index=dep.index, name=dep.name
+        )
+        wx = pd.DataFrame(
+            transform(exog.to_numpy(dtype=float), u, p),
+            index=exog.index,
+            columns=exog.columns,
+        )
+        extra = {
+            "re_transform": transform,
+            "re_theta_summary": components.get("theta_summary"),
+            "re_sigma2_lambda": components.get("sigma2_lambda"),
+        }
     pooled = PooledOLS(wy, wx).fit(**cov_kwargs)
 
     params = pooled.params.to_numpy()
@@ -194,6 +244,7 @@ def fit_cre(
     wmu = wy_a.mean() if "const" in exog.columns else 0.0
     total_ss = float(((wy_a - wmu) ** 2).sum())
     extras = {
+        **extra,
         "theta": theta_frame,
         "variance_decomposition": decomposition,
         "fitted_values": fitted,

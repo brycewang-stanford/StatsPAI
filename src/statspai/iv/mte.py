@@ -46,12 +46,29 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 
 
 @dataclass
 class MTEResult(ResultProtocolMixin):
-    """Marginal treatment effects result."""
+    """Marginal treatment effects result.
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> n = 3000
+    >>> z = rng.normal(size=n)
+    >>> v = rng.uniform(size=n)
+    >>> d = (v < 1 / (1 + np.exp(-z))).astype(float)
+    >>> y = 1 + (2 - 2 * v) * d + rng.normal(size=n)  # MTE(u) = 2 - 2u
+    >>> df = pd.DataFrame({"y": y, "d": d, "z": z})
+    >>> res = sp.mte("y", "d", ["z"], data=df, poly_degree=2)
+    >>> isinstance(res, sp.MTEResult)
+    True
+    """
 
     poly_degree: int
     theta0: np.ndarray  # (K+1, dim_X) coefficients for control arm MTR
@@ -115,9 +132,10 @@ def _poly_u(u: np.ndarray, K: int) -> np.ndarray:
     return np.vander(u, N=K + 1, increasing=True)
 
 
+@accepts_aliases(treatment="treat", random_state="seed")
 def mte(
     y: Union[np.ndarray, pd.Series, str],
-    treatment: Union[np.ndarray, pd.Series, str],
+    treat: Union[np.ndarray, pd.Series, str],
     instruments: Union[np.ndarray, pd.DataFrame, List[str]],
     exog: Optional[Union[np.ndarray, pd.DataFrame, List[str]]] = None,
     data: Optional[pd.DataFrame] = None,
@@ -127,7 +145,7 @@ def mte(
     propensity_model: str = "logit",
     trim: float = 0.01,
     bootstrap: Optional[int] = None,
-    random_state: Optional[int] = None,
+    seed: Optional[int] = None,
 ) -> MTEResult:
     """
     Polynomial MTE (Brinch-Mogstad-Wiswall 2017).
@@ -135,7 +153,7 @@ def mte(
     Parameters
     ----------
     y : outcome.
-    treatment : binary treatment indicator D ∈ {0, 1}.
+    treat : binary treatment indicator D ∈ {0, 1} (alias ``treatment``).
     instruments : instruments Z.
     exog : covariates X (included in both structural model and propensity).
     data : DataFrame carrying any string references.
@@ -157,15 +175,30 @@ def mte(
         (``ate_se``, the ``se`` column of ``mte_curve`` and
         ``extra["att_se"]`` / ``extra["atu_se"]``); these treat the
         fitted propensity score as known.
-    random_state : int, optional
-        Seed for the bootstrap draws.
+    seed : int, optional
+        Seed for the bootstrap draws (alias ``random_state``).
 
     Returns
     -------
     MTEResult
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> n = 3000
+    >>> z = rng.normal(size=n)
+    >>> v = rng.uniform(size=n)
+    >>> d = (v < 1 / (1 + np.exp(-z))).astype(float)
+    >>> y = 1 + (2 - 2 * v) * d + rng.normal(size=n)  # MTE(u) = 2 - 2u
+    >>> df = pd.DataFrame({"y": y, "d": d, "z": z})
+    >>> res = sp.mte("y", "d", ["z"], data=df, poly_degree=2)
+    >>> bool(abs(res.ate - 1.0) < 0.3)  # the true ATE is 1
+    True
     """
     Y = _grab(y, data).reshape(-1)
-    D = _grab(treatment, data).reshape(-1)
+    D = _grab(treat, data).reshape(-1)
     uniq = np.unique(D[~np.isnan(D)])
     if not set(uniq.tolist()).issubset({0.0, 1.0}):
         raise ValueError("MTE requires binary 0/1 treatment.")
@@ -314,7 +347,7 @@ def mte(
     boot_extra: Dict[str, Any] = {}
     if bootstrap is not None and int(bootstrap) > 0:
         B = int(bootstrap)
-        rng_boot = np.random.default_rng(random_state)
+        rng_boot = np.random.default_rng(seed)
         boot_mte = np.full((B, len(u_grid)), np.nan)
         boot_ate = np.full(B, np.nan)
         boot_att = np.full(B, np.nan)
@@ -378,7 +411,7 @@ def mte(
             function="sp.iv.mte",
             params={
                 "y": y if isinstance(y, str) else None,
-                "treatment": treatment if isinstance(treatment, str) else None,
+                "treat": treat if isinstance(treat, str) else None,
                 "instruments": (
                     instruments if isinstance(instruments, (str, list)) else None
                 ),
@@ -388,7 +421,7 @@ def mte(
                 "propensity_model": propensity_model,
                 "trim": trim,
                 "bootstrap": bootstrap,
-                "random_state": random_state,
+                "seed": seed,
             },
             data=data,
             overwrite=False,

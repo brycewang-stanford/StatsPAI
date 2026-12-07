@@ -338,9 +338,14 @@ def window_sequence(
     requested observation when the window ends exactly at that side's own
     request inside a run larger than the step); right after the first
     window both sides sit at their counts. On the Cattaneo-Idrobo-Titiunik fuzzy
-    example this gives rdlocrand's ten default windows; on synthetic
-    scores built from tie runs about one sequence in four still departs
-    from rdlocrand at some window. Scores without ties are unaffected.
+    example this gives rdlocrand's ten default windows. On 160 synthetic
+    integer scores with tie runs of up to 12 on both sides (``wobs`` 2 to
+    10, ``obsmin`` 3 to 10), 113 symmetric sequences equal Stata
+    rdlocrand 3.0's and 47 depart from it at some window after the first;
+    the departures are all in how far a side's position runs past a
+    tied block, which no rule tried so far (count, run size minus one,
+    run size minus ``wobs``, run size minus one only at a block tied with
+    the window) reproduces. Scores without ties are unaffected.
 
     The sequence stops early when the data run out, so fewer than
     ``nwindows`` windows may come back (rdlocrand pads the table by
@@ -392,6 +397,15 @@ def window_sequence(
             out.append(cur)
             continue
         assert step_obs is not None
+        if not wasymmetric and any(
+            s.n - p <= int(step_obs) for s, p in zip(sides, pos)
+        ):
+            # rdlocrand 3.0 stops a symmetric sequence once a side has no
+            # more than ``wobs`` observations beyond its position, even
+            # when exactly ``wobs`` remain. [BB rdlocrand 3.0 (Stata):
+            # 19 of 160 tie-heavy synthetic scores ended one window
+            # earlier than the ``< wobs`` rule]
+            break
         req = [s.request(p, int(step_obs)) for s, p in zip(sides, pos)]
         if wasymmetric:
             # A side with fewer than ``step_obs`` observations left takes

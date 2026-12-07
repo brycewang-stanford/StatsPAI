@@ -79,22 +79,69 @@ def _next_fast_length(n: int) -> int:
         m += 1
 
 
-def _daniell_kernel(spans: Sequence[int]) -> np.ndarray:
-    """Weights at offsets ``-m..m`` of (convolved) modified Daniell kernels.
+def _daniell_kernel(spans: Sequence[int], kind: str = "modified.daniell") -> np.ndarray:
+    """Weights at offsets ``-m..m`` of (convolved) Daniell kernels.
 
     A modified Daniell kernel of half-width ``m`` puts ``1 / (2m)`` on the
-    offsets inside ``(-m, m)`` and half of that on ``-m`` and ``m``. A span
-    ``s`` means ``m = s // 2``.
+    offsets inside ``(-m, m)`` and half of that on ``-m`` and ``m``; the
+    plain Daniell kernel (``kind='daniell'``) puts ``1 / (2m + 1)`` on
+    every offset. A span ``s`` means ``m = s // 2``.
     """
     kernel = np.array([1.0])
     for s in spans:
         m = int(s) // 2
         if m == 0:
             continue
-        w = np.full(2 * m + 1, 1.0 / (2 * m))
-        w[0] = w[-1] = 1.0 / (4 * m)
+        if kind == "daniell":
+            w = np.full(2 * m + 1, 1.0 / (2 * m + 1))
+        else:
+            w = np.full(2 * m + 1, 1.0 / (2 * m))
+            w[0] = w[-1] = 1.0 / (4 * m)
         kernel = np.convolve(kernel, w)
     return kernel
+
+
+_KERNELS = ("modified.daniell", "daniell")
+
+
+def _normalise_kernel(kernel: str, who: str) -> str:
+    kind = str(kernel).strip().lower().replace("_", ".").replace(" ", ".")
+    if kind in ("modified", "modified.daniell", "mdaniell"):
+        return "modified.daniell"
+    if kind == "daniell":
+        return "daniell"
+    raise MethodIncompatibility(
+        f"sp.{who}: kernel={kernel!r} is not 'modified.daniell' or 'daniell'.",
+        recovery_hint="'daniell' gives equal weights (R kernel('daniell', m)); "
+        "'modified.daniell' halves the two outermost (R spans=).",
+    )
+
+
+def _taper_detrend(x: np.ndarray, taper: float, detrend: str, who: str) -> np.ndarray:
+    """Remove the mean or a line, then apply the split cosine bell taper."""
+    n = x.size
+    if detrend == "linear":
+        t = np.arange(n) - (n - 1) / 2.0
+        xw = x - x.mean() - t * (t @ x) / (t @ t)
+    elif detrend == "mean":
+        xw = x - x.mean()
+    else:
+        xw = x.copy()
+    # what is left after detrending is rounding error (a constant, or an
+    # exact line under detrend='linear'): there is no spectrum to estimate
+    if not float(xw @ xw) > (1e-12) ** 2 * float(x @ x):
+        raise DataInsufficient(
+            f"sp.{who}: nothing is left of the series after "
+            f"detrend={detrend!r} (it is constant or an exact linear trend).",
+            recovery_hint="The spectrum describes variation around the "
+            "trend; this series has none.",
+        )
+    m = int(np.floor(n * taper))
+    if m > 0:
+        bell = 0.5 * (1.0 - np.cos(np.pi * (2 * np.arange(1, m + 1) - 1) / (2 * m)))
+        xw[:m] *= bell
+        xw[n - m :] *= bell[::-1]
+    return np.asarray(xw, dtype=float)
 
 
 def _circular_smooth(values: np.ndarray, kernel: np.ndarray) -> np.ndarray:
@@ -192,7 +239,13 @@ class SpectrumResult(ResultProtocolMixin):
         """Plain-text description of the estimate."""
         names = {
             "raw": "Periodogram",
-            "smoothed": "Smoothed periodogram (modified Daniell)",
+            "smoothed": "Smoothed periodogram ("
+            + (
+                "Daniell"
+                if self.settings.get("kernel") == "daniell"
+                else "modified Daniell"
+            )
+            + ")",
             "ar": f"AR({self.order}) spectrum (Yule-Walker)",
         }
         lines = [
@@ -271,6 +324,7 @@ def periodogram(
     scale: str = "cycles",
     alpha: float = 0.05,
     frequency: float = 1.0,
+    kernel: str = "modified.daniell",
 ) -> SpectrumResult:
     """Estimate the spectral density of a series.
 
@@ -328,6 +382,14 @@ def periodogram(
         do: the density is divided by ``frequency`` (so it still integrates
         to the variance) and the bandwidth multiplied by it. The default
         of 1 leaves every number per observation.
+    kernel : {'modified.daniell', 'daniell'}, default 'modified.daniell'
+        Smoother built from each span ``s`` (half-width ``m = s // 2``,
+        ``method='smoothed'``). ``'modified.daniell'`` halves the weight
+        of the two outermost ordinates (R ``spec.pgram(x, spans=s)``);
+        ``'daniell'`` weights all ``2m + 1`` ordinates equally, R
+        ``spec.pgram(x, kernel=kernel("daniell", m))`` and astsa
+        ``mvspec(x, kernel=kernel("daniell", m))``. Several spans
+        convolve the kernels of the same kind.
 
     Returns
     -------
@@ -443,6 +505,7 @@ def periodogram(
             _ar_spectrum(x, order, max_order, int(n_freq), scale, divide), per_unit
         )
 
+    kernel_kind = _normalise_kernel(kernel, who)
     if method == "raw" and spans is not None:
         raise MethodIncompatibility(
             "sp.periodogram: spans= was given with method='raw'.",
@@ -481,27 +544,7 @@ def periodogram(
             recovery_hint="pad is the share of zeros appended.",
         )
 
-    if detrend == "linear":
-        t = np.arange(n) - (n - 1) / 2.0
-        xw = x - x.mean() - t * (t @ x) / (t @ t)
-    elif detrend == "mean":
-        xw = x - x.mean()
-    else:
-        xw = x.copy()
-    # what is left after detrending is rounding error (a constant, or an
-    # exact line under detrend='linear'): there is no spectrum to estimate
-    if not float(xw @ xw) > (1e-12) ** 2 * float(x @ x):
-        raise DataInsufficient(
-            "sp.periodogram: nothing is left of the series after "
-            f"detrend={detrend!r} (it is constant or an exact linear trend).",
-            recovery_hint="The spectrum describes variation around the "
-            "trend; this series has none.",
-        )
-    m = int(np.floor(n * taper))
-    if m > 0:
-        bell = 0.5 * (1.0 - np.cos(np.pi * (2 * np.arange(1, m + 1) - 1) / (2 * m)))
-        xw[:m] *= bell
-        xw[n - m :] *= bell[::-1]
+    xw = _taper_detrend(x, taper, detrend, who)
     u2 = 1.0 - (5.0 / 8.0) * taper * 2.0
     u4 = 1.0 - (93.0 / 128.0) * taper * 2.0
     n_pad = n + int(round(n * pad))
@@ -511,21 +554,21 @@ def periodogram(
     # the ordinate at frequency zero carries no information once a mean or
     # a line was removed; smoothing borrows its two neighbours instead
     pg[0] = 0.5 * (pg[1] + pg[-1])
-    kernel = _daniell_kernel(span_list)
-    if kernel.size > n_pad:
+    weights = _daniell_kernel(span_list, kernel_kind)
+    if weights.size > n_pad:
         raise DataInsufficient(
-            f"sp.periodogram: spans={span_list} cover {kernel.size} ordinates "
+            f"sp.periodogram: spans={span_list} cover {weights.size} ordinates "
             f"but there are only {n_pad}.",
             recovery_hint="Use narrower spans.",
         )
-    if kernel.size > 1:
-        pg = _circular_smooth(pg, kernel)
+    if weights.size > 1:
+        pg = _circular_smooth(pg, weights)
     n_spec = n_pad // 2
     spec = pg[1 : n_spec + 1] / u2 / divide
     freq = np.arange(1, n_spec + 1) / n_pad
-    offsets = np.arange(kernel.size) - (kernel.size - 1) // 2
-    df = 2.0 / float(kernel @ kernel) / (u4 / u2**2) * n / n_pad
-    bandwidth = float(np.sqrt(np.sum((1.0 / 12.0 + offsets**2) * kernel))) / n_pad
+    offsets = np.arange(weights.size) - (weights.size - 1) // 2
+    df = 2.0 / float(weights @ weights) / (u4 / u2**2) * n / n_pad
+    bandwidth = float(np.sqrt(np.sum((1.0 / 12.0 + offsets**2) * weights))) / n_pad
     lo_q, hi_q = stats.chi2.ppf([alpha / 2.0, 1.0 - alpha / 2.0], df)
     table = pd.DataFrame(
         {
@@ -546,6 +589,7 @@ def periodogram(
         n=n,
         settings={
             "spans": span_list,
+            "kernel": kernel_kind,
             "taper": float(taper),
             "detrend": detrend,
             "pad": float(pad),

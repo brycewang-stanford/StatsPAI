@@ -207,9 +207,10 @@ def qreg(
     alpha : float, default 0.05
         Also sets the Hall-Sheather bandwidth's ``z_{1-alpha/2}``, as
         Stata's ``level()`` does.
-    vce : {None, 'iid', 'robust', 'nid', 'kernel', 'ker', 'cluster', 'powell'}, optional
-        Standard errors (all use the Hall-Sheather bandwidth ``h`` and the
-        quantile fits at ``tau +/- h``):
+    vce : {None, 'iid', 'robust', 'nid', 'kernel', 'ker', 'cluster', 'powell', \
+'statsmodels'}, optional
+        Standard errors (all use the Hall-Sheather bandwidth ``h``; the
+        sparsity kinds also the quantile fits at ``tau +/- h``):
 
         * ``None`` / ``'iid'`` -- Stata's default ``qreg`` (``vce(iid)``,
           fitted sparsity): ``tau (1-tau) s^2 (X'X)^{-1}`` with ``s`` the
@@ -241,6 +242,30 @@ def qreg(
           sandwich with a Gaussian kernel, ``H = (sum f_i x_i x_i')^{-1}``,
           ``f_i = phi(u_i / c) / c`` and ``c = [Phi^-1(tau + h) -
           Phi^-1(tau - h)] min(sd(u), IQR(u) / 1.34)``.
+
+        * ``'statsmodels'`` -- the default of statsmodels
+          ``QuantReg(y, X).fit(q)`` (``vcov='robust'``, ``kernel='epa'``,
+          ``bandwidth='hsheather'``): ``(X'X)^{-1} X'DX (X'X)^{-1}`` with
+          ``D_i = (tau / f)^2`` for a positive residual and ``((1 - tau) /
+          f)^2`` otherwise, ``f = sum K(u_i / c) / (n c)`` the
+          Epanechnikov (support ``|u| <= 1``) density of the residuals at
+          zero and ``c = min(sd(y), IQR(u) / 1.34) [Phi^-1(tau + h) -
+          Phi^-1(tau - h)]`` (population sd of the *outcome*, linear-
+          interpolation quartiles of the residuals, ``h`` at the 95%
+          level), all as statsmodels computes them. Not available with
+          ``weights`` (statsmodels has none). At the same coefficients
+          the covariance is statsmodels' to 1e-12. statsmodels solves by
+          iteratively reweighted least squares, which stops near the
+          exact solution returned here (coefficients within ~1e-5 at its
+          default ``p_tol``), and leaves the ``k`` observations the exact
+          solution interpolates with tiny residuals of arbitrary sign;
+          here they are exactly zero and count as negative, as
+          statsmodels counts an exact zero. Where its iterations stop
+          with some of them positive, statsmodels weights those
+          observations by ``(tau / f)^2`` instead, and its SEs move by
+          several percent (9% at ``tau = 0.9`` on a 400-row sample).
+
+          .. versionadded:: 1.48
 
         Every choice reports t(N - k) p-values and intervals, as Stata
         ``qreg`` / ``qreg2`` and R ``quantreg::summary.rq`` do (normal
@@ -417,6 +442,19 @@ def qreg(
         bandwidth = None
     elif kind == "ker":
         vcov, bandwidth = _quantreg_ker_vcov(X, resid, quantile)
+        se = _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
+    elif kind == "statsmodels":
+        if w_obs is not None:
+            raise MethodIncompatibility(
+                "qreg: vce='statsmodels' has no weighted version "
+                "(statsmodels QuantReg takes no weights).",
+                recovery_hint="Use vce='robust' or vce='nid' with weights.",
+            )
+        # the k residuals the basic solution interpolates come back from
+        # the solver as ~1e-13 of either sign: they are zero, which
+        # statsmodels' rule counts with the negative residuals
+        exact = np.abs(resid) <= 1e-9 * max(float(np.max(np.abs(Y))), 1e-300)
+        vcov, bandwidth = _statsmodels_vcov(Y, X, np.where(exact, 0.0, resid), quantile)
         se = _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
     elif kind in ("kernel", "cluster"):
         groups = pd.factorize(df[cluster])[0] if kind == "cluster" else np.arange(n)
@@ -874,7 +912,16 @@ def _qreg_irls(
     return _as_float_array(beta)
 
 
-_QREG_KINDS = ("iid", "robust", "nid", "powell", "kernel", "ker", "cluster")
+_QREG_KINDS = (
+    "iid",
+    "robust",
+    "nid",
+    "powell",
+    "kernel",
+    "ker",
+    "cluster",
+    "statsmodels",
+)
 
 
 def _parse_qreg_vce(
@@ -1016,6 +1063,48 @@ def _quantreg_ker_vcov(
     f = stats.norm.pdf(resid / c) / c
     H = np.linalg.inv((X * f[:, None]).T @ X)
     V = tau * (1 - tau) * H @ (X.T @ X) @ H
+    return (V + V.T) / 2, c
+
+
+def _statsmodels_vcov(
+    Y: np.ndarray, X: np.ndarray, resid: np.ndarray, tau: float
+) -> Tuple[np.ndarray, float]:
+    """The default covariance of statsmodels ``QuantReg.fit``.
+
+    ``vcov='robust'``, ``kernel='epa'``, ``bandwidth='hsheather'``: the
+    Epanechnikov estimate ``f`` of the residual density at zero with
+    bandwidth ``c = min(sd(y), IQR(u) / 1.34) [Phi^-1(tau + h) -
+    Phi^-1(tau - h)]`` (population sd of the outcome, linear-interpolation
+    quartiles of the residuals, Hall-Sheather ``h`` at the 95% level), and
+    ``V = (X'X)^{-1} X'DX (X'X)^{-1}`` with ``D_i = (tau / f)^2`` when
+    ``u_i > 0``, else ``((1 - tau) / f)^2``. Returns ``(V, c)``.
+    """
+    n = X.shape[0]
+    h = _hall_sheather(n, tau, 0.05)
+    if tau - h <= 0 or tau + h >= 1:
+        raise MethodIncompatibility(
+            f"qreg: the bandwidth h={h:.4g} puts tau +/- h outside (0, 1); "
+            "statsmodels' kernel density is not defined at this quantile "
+            "and n (it returns NaN).",
+            recovery_hint="Use vce='nid' (halves h) or a bootstrap.",
+            diagnostics={"tau": tau, "bandwidth": h, "n": n},
+        )
+    u = np.asarray(resid, dtype=float)
+    q75, q25 = np.percentile(u, [75, 25])
+    c = min(float(np.std(Y)), float(q75 - q25) / 1.34) * float(
+        stats.norm.ppf(tau + h) - stats.norm.ppf(tau - h)
+    )
+    z = u / c
+    f = float(np.sum(np.where(np.abs(z) <= 1, 0.75 * (1 - z**2), 0.0))) / (n * c)
+    if not (c > 0 and f > 0):
+        raise MethodIncompatibility(
+            f"qreg: the residual density at zero is not estimable "
+            f"(bandwidth {c:.4g}, density {f:.4g}).",
+            diagnostics={"bandwidth": c, "density": f},
+        )
+    d = np.where(u > 0, (tau / f) ** 2, ((1 - tau) / f) ** 2)
+    xtxi = np.linalg.pinv(X.T @ X)
+    V = xtxi @ ((X * d[:, None]).T @ X) @ xtxi
     return (V + V.T) / 2, c
 
 

@@ -103,6 +103,10 @@ class VARResult(ResultProtocolMixin):
         self._X: Optional[np.ndarray] = None
         self._Y: Optional[np.ndarray] = None
         self._levels: Optional[np.ndarray] = None
+        #: constraints of ``sp.var(..., constraints=)`` as given, and the
+        #: constrained coefficient covariance
+        self._constraints: Optional[List[str]] = None
+        self._vcov_full: Optional[np.ndarray] = None
         #: final prediction error, |Sigma_ml| ((T + m) / (T - m))^K
         self.fpe: float = float("nan")
 
@@ -140,9 +144,11 @@ class VARResult(ResultProtocolMixin):
         diagonal is ``std_errors ** 2``. Read by ``sp.lincom`` /
         ``sp.nlcom`` / ``sp.test``, including restrictions across equations.
         """
+        names = list(self.params.index)
+        if self._vcov_full is not None:
+            return pd.DataFrame(self._vcov_full, index=names, columns=names)
         if self._XtX_inv is None or self._coef_sigma_u is None:
             return None
-        names = list(self.params.index)
         V = np.kron(
             np.asarray(self._coef_sigma_u, dtype=float),
             np.asarray(self._XtX_inv, dtype=float),
@@ -279,6 +285,9 @@ class VARResult(ResultProtocolMixin):
             from scipy import stats
 
             from . import irf_bands
+            from ._var_constrained import refuse_constrained
+
+            refuse_constrained(self, "fevd(ci=...)")
 
             if not 0.0 < alpha < 1.0:
                 raise MethodIncompatibility("fevd: alpha must be in (0, 1).")
@@ -356,21 +365,27 @@ class VARResult(ResultProtocolMixin):
     def granger_table(self) -> pd.DataFrame:
         """Granger-causality Wald tests for every equation (Stata
         ``vargranger``)."""
+        from ._var_constrained import refuse_constrained
         from .var_diagnostics import granger_table
 
+        refuse_constrained(self, "granger_table()")
         return granger_table(self)
 
     def lag_exclusion(self) -> pd.DataFrame:
         """Wald tests that a whole lag can be dropped (Stata ``varwle``)."""
+        from ._var_constrained import refuse_constrained
         from .var_diagnostics import lag_exclusion
 
+        refuse_constrained(self, "lag_exclusion()")
         return lag_exclusion(self)
 
     def lm_test(self, lags: int = 2) -> pd.DataFrame:
         """LM test for residual autocorrelation at each lag order up to
         ``lags`` (Stata ``varlmar``)."""
+        from ._var_constrained import refuse_constrained
         from .var_diagnostics import lm_autocorrelation
 
+        refuse_constrained(self, "lm_test()")
         return lm_autocorrelation(self, lags=lags)
 
     def portmanteau(self, lags: int = 16, adjusted: bool = False) -> pd.DataFrame:
@@ -609,6 +624,8 @@ def var(
     alpha: float = 0.05,
     se_df: str = "stata",
     exog: Optional[List[str]] = None,
+    constraints: Optional[Any] = None,
+    isure: bool = True,
 ) -> VARResult:
     """
     Estimate a Vector Autoregression (VAR) model.
@@ -645,6 +662,22 @@ def var(
         their future values (``result.forecast(steps, exog=...)``). A row in
         which only an exogenous variable is missing is not estimated on but
         still supplies lags to the rows after it, as in Stata.
+    constraints : str, list of str or dict, optional
+        Linear equality constraints on the coefficients (Stata's ``var ...,
+        constraints()``, and ``svar ..., varconstraints()`` when the result
+        is passed to :func:`statspai.svar`). Each is a string such as
+        ``"[fedfunds]L.inflation = 0.375"`` (Stata syntax) or
+        ``"fedfunds:L1.inflation = 0.375"`` (the index of ``params``), or a
+        linear combination ``"[y]L.x - [y]L2.x = 0"``; a dict maps
+        coefficient names to values. The system is then estimated by
+        seemingly unrelated regression and ``vcov`` is the constrained
+        covariance. Granger and lag-exclusion tables, ``lm_test`` and
+        confidence bands of ``irf`` / ``fevd`` assume the unconstrained OLS
+        fit and refuse.
+    isure : bool, default True
+        With ``constraints``: iterate the SUR estimator to convergence (the
+        constrained maximum-likelihood estimate, Stata's default) or stop
+        after the two-step feasible GLS (``False``, Stata's ``noisure``).
 
     Returns
     -------
@@ -811,6 +844,38 @@ def var(
         coefs[var_name] = coef_df
         se_dict[var_name] = eq_se
 
+    n_cns = 0
+    constraint_text: Optional[List[str]] = None
+    vcov_full: Optional[np.ndarray] = None
+    if constraints is not None:
+        from ._var_constrained import fit_constrained, parse_constraints
+
+        if se_df_key in {"r", "unbiased"}:
+            raise MethodIncompatibility(
+                "sp.var: se_df='r' has no counterpart under constraints=; the "
+                "constrained fit is maximum likelihood (divisor T).",
+                recovery_hint="Leave se_df at 'stata' with constraints=.",
+            )
+
+        param_names = [
+            f"{eq}:{t}" for eq in var_names for t in coefs[var_names[0]].index
+        ]
+        C, q, constraint_text = parse_constraints(constraints, param_names)
+        cfit = fit_constrained(X, Y, C, q, isure=bool(isure))
+        B = cfit["B"]
+        residuals = Y - X @ B
+        sigma_u = cfit["sigma"]
+        vcov_full = cfit["vcov"]
+        n_cns = int(cfit["rank"])
+        coef_sigma_u = sigma_u
+        se_all = np.sqrt(np.clip(np.diag(vcov_full), 0.0, None))
+        for eq_idx, var_name in enumerate(var_names):
+            eq_se = se_all[eq_idx * n_params : (eq_idx + 1) * n_params]
+            coefs[var_name] = pd.DataFrame(
+                {"coef": B[:, eq_idx], "se": eq_se}, index=coefs[var_name].index
+            )
+            se_dict[var_name] = eq_se
+
     # Information criteria
     det_sigma = np.linalg.det(sigma_u)
     log_lik = -(T * k / 2) * (1 + np.log(2 * np.pi)) - (T / 2) * np.log(det_sigma)
@@ -846,7 +911,13 @@ def var(
     result._XtX_inv = XtX_inv
     result._coef_sigma_u = coef_sigma_u
     result._X, result._Y, result._levels = X, Y, var_data
-    result.fpe = float(det_sigma * ((T + n_params) / (T - n_params)) ** k)
+    # Stata's FPE uses the average number of free parameters per equation
+    m_bar = n_params - n_cns / k
+    result.fpe = float(det_sigma * ((T + m_bar) / (T - m_bar)) ** k)
+    if constraint_text is not None:
+        result._XtX_inv = None
+        result._constraints = constraint_text
+        result._vcov_full = vcov_full
 
     return result
 
@@ -1024,6 +1095,9 @@ def granger_causality(
     # where X is the stacked lagged-regressor design matrix. The full matrix
     # (not just its diagonal) is required because the restricted coefficients
     # — the p lags of `causing` — are mutually correlated.
+    from ._var_constrained import refuse_constrained
+
+    refuse_constrained(var_result, "granger_causality")
     XtX_inv = getattr(var_result, "_XtX_inv", None)
     if XtX_inv is None:
         raise MethodIncompatibility(
@@ -1264,8 +1338,10 @@ def irf(
     if ci is None:
         return out
 
+    from ._var_constrained import refuse_constrained
     from .irf_bands import bands, response_array
 
+    refuse_constrained(var_result, "irf(ci=...)")
     theta = response_array(B, sigma_u, k, p, periods, orthogonal, cumulative)
     se, lo, hi, info = bands(
         var_result,

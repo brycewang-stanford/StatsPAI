@@ -343,6 +343,7 @@ from .diagnostics.causal_gap import causal_gap as causal_gap
 from .diagnostics.cmtest import cmtest as cmtest
 from .diagnostics.confounder_bias import confounder_adjust as confounder_adjust
 from .diagnostics.confounder_bias import confounder_tip as confounder_tip
+from .diagnostics.dwtest import dwtest as dwtest
 from .diagnostics.estat import estat as estat
 from .diagnostics.evalue import bias_factor as bias_factor
 from .diagnostics.evalue import evalue as evalue
@@ -356,6 +357,7 @@ from .diagnostics.influence import logit_gof as logit_gof
 from .diagnostics.influence import logit_influence as logit_influence
 from .diagnostics.late_test import KitagawaResult as KitagawaResult
 from .diagnostics.late_test import kitagawa_test as kitagawa_test
+from .diagnostics.mhbounds import mhbounds as mhbounds
 from .diagnostics.rddensity import rddensity as rddensity
 from .diagnostics.rosenbaum import RosenbaumResult as RosenbaumResult
 from .diagnostics.rosenbaum import rosenbaum_bounds as rosenbaum_bounds
@@ -433,6 +435,7 @@ from .did.did_imputation import did_imputation as borusyak_jaravel_spiess
 from .did.did_imputation import did_imputation as did_imputation
 from .did.did_multiplegt import did_multiplegt as did_multiplegt
 from .did.did_multiplegt_dyn import did_multiplegt_dyn as did_multiplegt_dyn
+from .did.did_multiplegt_stat import did_multiplegt_stat as did_multiplegt_stat
 from .did.didregress import didregress as didregress
 from .did.es_convention import (
     compare_event_study_conventions as compare_event_study_conventions,
@@ -691,6 +694,8 @@ from .gformula import ice as gformula_ice_fn
 from .gformula.ice import ICEResult as ICEResult
 from .gformula.mc import MCGFormulaResult as MCGFormulaResult
 from .gformula.mc import gformula_mc as gformula_mc
+from .gformula.survival import GFormulaSurvivalResult as GFormulaSurvivalResult
+from .gformula.survival import gformula_survival as gformula_survival
 from .gmm.arellano_bond import xtabond as xtabond
 from .gmm.arellano_bond import xtdpdsys as xtdpdsys
 from .gmm.general_gmm import gmm as gmm
@@ -734,6 +739,8 @@ from .inference.iv_wild import iv_wild_bootstrap as iv_wild_bootstrap
 from .inference.jackknife import cr2_se as cr2_se
 from .inference.jackknife import jackknife_se as jackknife_se
 from .inference.jackknife import wild_cluster_boot as wild_cluster_boot
+from .inference.jarque_bera import JarqueBeraResult as JarqueBeraResult
+from .inference.jarque_bera import jarque_bera as jarque_bera
 from .inference.lm_lin import lm_lin as lm_lin
 from .inference.loneway import loneway as loneway
 from .inference.meta_analysis import MetaAnalysisResult as MetaAnalysisResult
@@ -824,9 +831,21 @@ from .iv.expected_instrument import expected_instrument as expected_instrument
 from .iv.iv_diag import IVDiagResult as IVDiagResult
 from .iv.iv_diag import iv_compare as iv_compare
 from .iv.iv_diag import iv_diag as iv_diag
+from .iv.ivmte_lp import IVMTEBounds as IVMTEBounds
+from .iv.ivmte_lp import ivmte_bounds as ivmte_bounds
 from .iv.kernel_iv import KernelIVResult as KernelIVResult
 from .iv.kernel_iv import kernel_iv as kernel_iv
+from .iv.mte import MTEResult as MTEResult
+from .iv.mte import mte as mte
 from .iv.recentered import recentered_iv as recentered_iv
+from .iv.residual_tests import CumbyHuizingaResult as CumbyHuizingaResult
+from .iv.residual_tests import PaganHallResult as PaganHallResult
+from .iv.residual_tests import cumby_huizinga as cumby_huizinga
+from .iv.residual_tests import pagan_hall as pagan_hall
+from .iv.spec_tests import CStatisticResult as CStatisticResult
+from .iv.spec_tests import IVRedundancyResult as IVRedundancyResult
+from .iv.spec_tests import c_statistic as c_statistic
+from .iv.spec_tests import iv_redundancy as iv_redundancy
 from .iv.zero_first_stage import ZeroFirstStageResult as ZeroFirstStageResult
 from .iv.zero_first_stage import zero_first_stage as zero_first_stage
 from .longitudinal import analyze as longitudinal_analyze
@@ -1031,7 +1050,11 @@ from .msm.msm import msm as msm
 from .msm.msm import stabilized_weights as stabilized_weights
 from .multi_treatment.multi_ipw import MultiTreatment as MultiTreatment
 from .multi_treatment.multi_ipw import multi_treatment as multi_treatment
+from .multilevel._glmm_links import mecloglog as mecloglog
+from .multilevel._glmm_links import meoprobit as meoprobit
+from .multilevel._glmm_links import meprobit as meprobit
 from .multilevel._ordinal import meologit as meologit
+from .multilevel._xtpoisson_re import xtpoisson as xtpoisson
 from .multilevel.comparison import lrtest as lrtest
 from .multilevel.diagnostics import icc as icc
 from .multilevel.glmm import MEGLMResult as MEGLMResult
@@ -1042,6 +1065,12 @@ from .multilevel.glmm import menbreg as menbreg
 from .multilevel.glmm import mepoisson as mepoisson
 from .multilevel.lmm import MixedResult as MixedResult
 from .multilevel.lmm import mixed as mixed
+from .multivariate.cluster import HClustResult as HClustResult
+from .multivariate.cluster import KMeansResult as KMeansResult
+from .multivariate.cluster import hclust as hclust
+from .multivariate.cluster import kmeans as kmeans
+from .multivariate.discriminant import DiscrimResult as DiscrimResult
+from .multivariate.discriminant import discrim as discrim
 from .multivariate.factor import FactorResult as FactorResult
 from .multivariate.factor import factor as factor
 from .multivariate.pca import PCAResult as PCAResult
@@ -1101,8 +1130,12 @@ from .neural_causal.models import tarnet as tarnet
 from .neural_causal.plots import neural_causal_plot as neural_causal_plot
 from .nonparametric.conditional_tree import CTreeResult as CTreeResult
 from .nonparametric.conditional_tree import ctree as ctree
+from .nonparametric.histogram import HistogramResult as HistogramResult
+from .nonparametric.histogram import histogram as histogram
 from .nonparametric.kdensity import KDensityResult as KDensityResult
 from .nonparametric.kdensity import kdensity as kdensity
+from .nonparametric.lowess import LowessResult as LowessResult
+from .nonparametric.lowess import lowess as lowess
 from .nonparametric.lpoly import LPolyResult as LPolyResult
 from .nonparametric.lpoly import lpoly as lpoly
 from .nonparametric.lprobust import LProbustPoint as LProbustPoint
@@ -1112,6 +1145,8 @@ from .nonparametric.lprobust import lpbwselect_imse_rot as lpbwselect_imse_rot
 from .nonparametric.lprobust import lpbwselect_mse_dpi as lpbwselect_mse_dpi
 from .nonparametric.lprobust import lpbwselect_mse_rot as lpbwselect_mse_rot
 from .nonparametric.lprobust import lprobust_at_point as lprobust_at_point
+from .nonparametric.lprobust_grid import LProbustResult as LProbustResult
+from .nonparametric.lprobust_grid import lprobust as lprobust
 from .nonparametric.series import series as series
 from .ope.estimators import OPEResult as OPEResult
 from .ope.mdp import MarginalPolicyEffectResult as MarginalPolicyEffectResult
@@ -1173,6 +1208,10 @@ from .output.tab import tab as tab
 from .panel import panel as panel
 from .panel.akm import AKMResult as AKMResult
 from .panel.akm import akm as akm
+from .panel.cadf import cips as cips
+from .panel.cross_dep import PCDTestResult as PCDTestResult
+from .panel.cross_dep import cortab as cortab
+from .panel.cross_dep import pcdtest as pcdtest
 from .panel.fama_macbeth import fama_macbeth as fama_macbeth
 from .panel.feols import FEOLSResult as FEOLSResult
 from .panel.feols import feols as hdfe_ols
@@ -1181,6 +1220,8 @@ from .panel.hdfe import Absorber as Absorber
 from .panel.hdfe import SlopeSpec as SlopeSpec
 from .panel.hdfe import absorb_ols as absorb_ols
 from .panel.hdfe import demean as demean
+from .panel.hetero_panel import xtmg as xtmg
+from .panel.hetero_panel import xtrc as xtrc
 from .panel.interactive_fe import interactive_fe as interactive_fe
 from .panel.leave_out import leave_out_mean as leave_out_mean
 from .panel.mmqreg import mmqreg as mmqreg
@@ -1192,6 +1233,7 @@ from .panel.panel_reg import PanelRegression as PanelRegression
 from .panel.panel_reg import PanelResults as PanelResults
 from .panel.panel_reg import balance_panel as balance_panel
 from .panel.panel_reg import panel_compare as panel_compare
+from .panel.pggls import pggls as pggls
 from .panel.unit_root import PanelUnitRootResult as PanelUnitRootResult
 from .panel.unit_root import panel_unitroot as panel_unitroot
 from .panel.xt_tools import xtoverid as xtoverid
@@ -1225,6 +1267,7 @@ from .policy_learning.policy_tree import policy_value as policy_value
 from .policy_learning.targeting import policy_targeting as policy_targeting
 from .postestimation.contract import postestimation_contract as postestimation_contract
 from .postestimation.contract import postestimation_contract as postestimation_report
+from .postestimation.fitstat import fitstat as fitstat
 from .postestimation.hypothesis import lincom as lincom
 from .postestimation.hypothesis import test as test
 from .postestimation.marginaleffects import avg_comparisons as avg_comparisons
@@ -1242,6 +1285,9 @@ from .postestimation.margins import margins_at_plot as margins_at_plot
 from .postestimation.margins import margins_table as margins_table
 from .postestimation.margins import marginsplot as marginsplot
 from .postestimation.margins import pwcompare as pwcompare
+from .postestimation.model_tests import levpredict as levpredict
+from .postestimation.model_tests import nnest as nnest
+from .postestimation.model_tests import xttest0 as xttest0
 from .postestimation.nlcom import nlcom as nlcom
 from .postestimation.standardize import standardize_coefs as standardize_coefs
 from .power.design_analysis import RetrodesignResult as RetrodesignResult
@@ -1378,8 +1424,10 @@ from .regression._fmm_result import FMMResult as FMMResult
 from .regression.advanced_iv import jive as jive
 from .regression.advanced_iv import lasso_iv as lasso_iv
 from .regression.advanced_iv import liml as liml
+from .regression.anova import anova as anova
 from .regression.boxcox import BoxCoxResult as BoxCoxResult
 from .regression.boxcox import boxcox as boxcox
+from .regression.cfregress import cfregress as cfregress
 from .regression.cnsreg import cnsreg as cnsreg
 from .regression.count import nbreg as nbreg
 from .regression.count import poisson as poisson
@@ -1387,6 +1435,7 @@ from .regression.count import ppmlhdfe as ppmlhdfe
 from .regression.count import xtnbreg as xtnbreg
 from .regression.et_count import etpoisson as etpoisson
 from .regression.fmm import fmm as fmm
+from .regression.fracpoly import fracpoly as fracpoly
 from .regression.fracreg import betareg as betareg
 from .regression.fracreg import fracreg as fracreg
 from .regression.gam import GAMResult as GAMResult
@@ -1398,6 +1447,8 @@ from .regression.glm import glm as glm
 from .regression.gologit import gologit as gologit
 from .regression.heckman import heckman as heckman
 from .regression.heckprobit import heckprobit as heckprobit
+from .regression.hetregress import hetprobit as hetprobit
+from .regression.hetregress import hetregress as hetregress
 from .regression.interflex import interflex as interflex
 from .regression.interflex import interflex_plot as interflex_plot
 from .regression.intreg import intreg as intreg
@@ -1411,6 +1462,7 @@ from .regression.logit_probit import cloglog as cloglog
 from .regression.logit_probit import logit as logit
 from .regression.logit_probit import probit as probit
 from .regression.mixed_logit import mixlogit as mixlogit
+from .regression.mle import mle as mle
 from .regression.model_average import ModelAverageResult as ModelAverageResult
 from .regression.model_average import model_average as model_average
 from .regression.mprobit import mprobit as mprobit
@@ -1427,22 +1479,39 @@ from .regression.quantile import sqreg as sqreg
 from .regression.ridge import RidgeResult as RidgeResult
 from .regression.ridge import ridge as ridge
 from .regression.robreg import robreg as robreg
+from .regression.robust_reg import rreg as rreg
 from .regression.rolling import rolling as rolling
 from .regression.scaling import invlogit as invlogit
 from .regression.scaling import standardize as standardize
 from .regression.selection import biprobit as biprobit
 from .regression.selection import etregress as etregress
+from .regression.splines import mkspline as mkspline
 from .regression.sur import SURResult as SURResult
 from .regression.sur import sureg as sureg
 from .regression.sur import three_sls as three_sls
 from .regression.threshold import threshold as threshold
 from .regression.tobit import tobit as tobit
+from .regression.truncated_count import tnbreg as tnbreg
+from .regression.truncated_count import tpoisson as tpoisson
 from .regression.truncreg import truncreg as truncreg
 from .regression.zeroinflated import hurdle as hurdle
 from .regression.zeroinflated import zinb as zinb
 from .regression.zeroinflated import zip_model as zip_model
 from .result_card import ResultCard as ResultCard
 from .result_card import result_card as result_card
+from .risk.evt import ExtremalIndexResult as ExtremalIndexResult
+from .risk.evt import GEVFitResult as GEVFitResult
+from .risk.evt import GPDFitResult as GPDFitResult
+from .risk.evt import HillResult as HillResult
+from .risk.evt import extremal_index as extremal_index
+from .risk.evt import gev_fit as gev_fit
+from .risk.evt import gpd_fit as gpd_fit
+from .risk.evt import hill as hill
+from .risk.fit import DistributionFitResult as DistributionFitResult
+from .risk.fit import fit_distribution as fit_distribution
+from .risk.var import RiskMeasureResult as RiskMeasureResult
+from .risk.var import sample_quantile as sample_quantile
+from .risk.var import value_at_risk as value_at_risk
 from .rlasso._core import rlasso as rlasso
 from .rlasso._logit import rlassologit as rlassologit
 from .rlasso.effect import rlasso_effect as rlasso_effect
@@ -1474,8 +1543,12 @@ from .robustness.subgroup import SubgroupResult as SubgroupResult
 from .robustness.subgroup import subgroup_analysis as subgroup_analysis
 from .robustness.unified_sensitivity import unified_sensitivity as unified_sensitivity
 from .selection.best_subset import best_subset as best_subset
+from .selection.cv_error import CVErrorResult as CVErrorResult
+from .selection.cv_error import cv_error as cv_error
 from .selection.elastic_net import GlmnetResult as GlmnetResult
 from .selection.elastic_net import glmnet as glmnet
+from .selection.pls import PLSResult as PLSResult
+from .selection.pls import pls as pls
 from .selection.shrinkage import ShrinkageResult as ShrinkageResult
 from .selection.shrinkage import shrinkage as shrinkage
 from .selection.stepwise import SelectionResult as SelectionResult
@@ -1542,6 +1615,14 @@ from .spatial.models.ml import sdm as sdm
 from .spatial.models.ml import sem as sem
 from .spatial.models.ml import slx as slx
 from .spatial.panel.estimator import spatial_panel as spatial_panel
+from .spatial.pointpattern import CentrographyResult as CentrographyResult
+from .spatial.pointpattern import QuadratResult as QuadratResult
+from .spatial.pointpattern import RipleyResult as RipleyResult
+from .spatial.pointpattern import centrography as centrography
+from .spatial.pointpattern import quadrat_test as quadrat_test
+from .spatial.pointpattern import ripley as ripley
+from .spatial.spatial_gini import SpatialGiniResult as SpatialGiniResult
+from .spatial.spatial_gini import spatial_gini as spatial_gini
 from .spatial.treatments import SpatialTreatmentResult as SpatialTreatmentResult
 from .spatial.treatments import spatial_treatment as spatial_treatment
 from .spatial.utils import distance_to_feature as distance_to_feature
@@ -1592,6 +1673,8 @@ from .survey.poststrat import poststratify as poststratify
 from .survey.replicate import ReplicateDesign as ReplicateDesign
 from .survey.replicate import as_svrepdesign as as_svrepdesign
 from .survey.replicate import svrepdesign as svrepdesign
+from .survival._snaft import SNAFTResult as SNAFTResult
+from .survival._snaft import snaft as snaft
 from .survival.aft import aft as aft
 from .survival.causal_forest import (
     CausalSurvivalForestResult as CausalSurvivalForestResult,
@@ -1687,14 +1770,20 @@ from .timeseries._arma_utils import arma_to_ar as arma_to_ar
 from .timeseries._arma_utils import arma_to_ma as arma_to_ma
 from .timeseries._ets import ETSResult as ETSResult
 from .timeseries._ets import ets as ets
+from .timeseries._spectral_cross import cross_spectrum as cross_spectrum
+from .timeseries._spectral_longmemory import gph as gph
 from .timeseries._statespace_results import KalmanResult as KalmanResult
 from .timeseries._statespace_results import StateSpaceResult as StateSpaceResult
 from .timeseries._tvp_var_results import TVPVARResult as TVPVARResult
 from .timeseries._tvp_var_sv_results import TVPVARSVResult as TVPVARSVResult
 from .timeseries.abnormal_returns import AbnormalReturnsResult as AbnormalReturnsResult
 from .timeseries.abnormal_returns import abnormal_returns as abnormal_returns
+from .timeseries.acd import ACDResult as ACDResult
+from .timeseries.acd import acd as acd
+from .timeseries.ar_yw import ar_yw as ar_yw
 from .timeseries.ardl import ARDLResult as ARDLResult
 from .timeseries.ardl import ardl as ardl
+from .timeseries.arfima import arfima as arfima
 from .timeseries.arima import ARIMAResult as ARIMAResult
 from .timeseries.arima import arima as arima
 from .timeseries.bagging import BaggedForecastResult as BaggedForecastResult
@@ -1717,6 +1806,8 @@ from .timeseries.dm_test import dm_test as dm_test
 from .timeseries.forecast_accuracy import TSCVResult as TSCVResult
 from .timeseries.forecast_accuracy import forecast_accuracy as forecast_accuracy
 from .timeseries.forecast_accuracy import tscv as tscv
+from .timeseries.forecast_stability import fluctuation_test as fluctuation_test
+from .timeseries.forecast_stability import gw_test as gw_test
 from .timeseries.garch import GARCHResult as GARCHResult
 from .timeseries.garch import garch as garch
 from .timeseries.its import ITSResult as ITSResult
@@ -1729,10 +1820,22 @@ from .timeseries.local_projections import (
 from .timeseries.local_projections import local_projections as local_projections
 from .timeseries.lrvar import LongRunVariance as LongRunVariance
 from .timeseries.lrvar import lrvar as lrvar
+from .timeseries.midas import MIDASResult as MIDASResult
+from .timeseries.midas import midas as midas
+from .timeseries.midas import midas_lags as midas_lags
 from .timeseries.mswitch import MarkovSwitchingResult as MarkovSwitchingResult
 from .timeseries.mswitch import mswitch as mswitch
 from .timeseries.mswitch_lrtest import MarkovSwitchingLRTest as MarkovSwitchingLRTest
 from .timeseries.mswitch_lrtest import mswitch_lrtest as mswitch_lrtest
+from .timeseries.nonlinear_tests import NonlinearityTestResult as NonlinearityTestResult
+from .timeseries.nonlinear_tests import keenan_test as keenan_test
+from .timeseries.nonlinear_tests import tsay_test as tsay_test
+from .timeseries.panel_var import PanelVARResult as PanelVARResult
+from .timeseries.panel_var import panel_var as panel_var
+from .timeseries.phillips_ouliaris import (
+    PhillipsOuliarisResult as PhillipsOuliarisResult,
+)
+from .timeseries.phillips_ouliaris import phillips_ouliaris as phillips_ouliaris
 from .timeseries.reconcile import Hierarchy as Hierarchy
 from .timeseries.reconcile import ReconcileResult as ReconcileResult
 from .timeseries.reconcile import hierarchy as hierarchy
@@ -1759,6 +1862,8 @@ from .timeseries.structural_break import cusum_test as cusum_test
 from .timeseries.structural_break import structural_break as structural_break
 from .timeseries.svar import SVARResult as SVARResult
 from .timeseries.svar import svar as svar
+from .timeseries.threshold_var import TVARResult as TVARResult
+from .timeseries.threshold_var import tvar as tvar
 from .timeseries.ts_features import ts_features as ts_features
 from .timeseries.ts_tools import boxcox_lambda as boxcox_lambda
 from .timeseries.ts_tools import fourier_terms as fourier_terms
@@ -1772,6 +1877,7 @@ from .timeseries.tssmooth import TSSmoothResult as TSSmoothResult
 from .timeseries.tssmooth import tssmooth as tssmooth
 from .timeseries.tvp_var import tvp_var as tvp_var
 from .timeseries.tvp_var_sv import tvp_var_sv as tvp_var_sv
+from .timeseries.ucm import ucm as ucm
 from .timeseries.unit_root import UnitRootResult as UnitRootResult
 from .timeseries.unit_root import unitroot as unitroot
 from .timeseries.var import VARResult as VARResult

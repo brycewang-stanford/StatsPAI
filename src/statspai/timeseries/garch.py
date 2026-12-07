@@ -103,6 +103,27 @@ class GARCHResult(ResultProtocolMixin):
     #: (``'stationarity_boundary'``, ``'persistence'``, ``'se_basis'`` and,
     #: for a boundary fit, the Lagrange ``'multiplier'``); None otherwise.
     diagnostics: Optional[dict] = None
+    #: moving-average coefficients of the mean (``ma=``), in the order of
+    #: ``ma_lags``
+    ma: Optional[np.ndarray] = None
+    ma_lags: tuple = ()
+    #: power of ``'aparch'`` (1 for ``'tgarch'``); None for other models
+    delta: Optional[float] = None
+    #: skewness parameter ``xi`` of ``dist='skewt'``
+    skew: Optional[float] = None
+    #: parameters held at given values (``fixed=``)
+    fixed: Optional[dict] = None
+    #: small-sample correction applied to the covariance (``ssc=``)
+    ssc: Optional[str] = None
+
+    def _dist_extra(self) -> tuple:
+        """Parameters of the innovation distribution, as
+        :mod:`statspai.timeseries._garch_dists` takes them."""
+        if self.dist == "t" and self.nu is not None:
+            return (float(self.nu),)
+        if self.dist == "skewt" and self.nu is not None and self.skew is not None:
+            return (float(self.nu), float(self.skew))
+        return ()
 
     # ------------------------------------------------------------------
     # Agent-native accessors (params / std_errors / t / p), so GARCH
@@ -143,9 +164,20 @@ class GARCHResult(ResultProtocolMixin):
         """Sum of the coefficients that carry the variance forward:
         ``sum(alpha) + sum(beta)``, plus half the threshold terms for
         ``'gjr'`` (a symmetric innovation is negative half the time);
-        ``sum(beta)`` for ``'egarch'``."""
+        ``sum(beta)`` for ``'egarch'``; ``sum alpha_i E(|z| - gamma_i
+        z)^delta + sum(beta)`` for ``'aparch'`` / ``'tgarch'`` (the
+        coefficient that carries ``sigma^delta`` forward) and ``sum
+        alpha_i (1 + theta_i^2) + sum(beta)`` for ``'ngarch'``."""
         if self.model == "egarch":
             return float(self.beta.sum())
+        if self.model in ("aparch", "tgarch", "ngarch"):
+            from ._garch_ext import persistence_of
+
+            second = self.theta if self.model == "ngarch" else self.gamma
+            return persistence_of(
+                self.model, self.alpha, second, self.beta,
+                float(self.delta or 2.0), self.dist, self._dist_extra(),
+            )  # fmt: skip
         half = 0.0 if self.gamma is None else 0.5 * float(np.sum(self.gamma))
         return float(self.alpha.sum() + self.beta.sum() + half)
 
@@ -157,6 +189,10 @@ class GARCHResult(ResultProtocolMixin):
         """
         if self.model == "egarch":
             return self._forecast_egarch(horizon)
+        if self.model in ("aparch", "tgarch", "ngarch"):
+            from ._garch_ext import forecast_ext
+
+            return forecast_ext(self, horizon)
         eps = np.asarray(self.residuals, float)
         eps2 = list(eps**2)
         # squared negative shocks; a future one is half the variance for a
@@ -201,7 +237,11 @@ class GARCHResult(ResultProtocolMixin):
         ga = np.zeros(self.q) if self.gamma is None else np.asarray(self.gamma)
         kappa = float(np.sqrt(2.0 / np.pi))
         future = 0.0  # E|z| - kappa for a shock not yet observed
-        if self.dist == "t" and self.nu is not None:
+        if self.dist == "skewt":
+            from ._garch_dists import abs_moment
+
+            future = abs_moment(1.0, "skewt", self._dist_extra()) - kappa
+        elif self.dist == "t" and self.nu is not None:
             from scipy.special import gammaln
 
             nu = float(self.nu)
@@ -230,10 +270,13 @@ class GARCHResult(ResultProtocolMixin):
 
     def forecast_mean(self, horizon: int = 1) -> np.ndarray:
         """Multi-step forecast of the series: the constant mean plus the
-        autoregressive forecast of the disturbance (``ar=``)."""
+        ARMA forecast of the disturbance (``ar=``, ``ma=``; future
+        innovations at zero)."""
         rho = np.zeros(0) if self.ar is None else np.asarray(self.ar, float)
         source = self.residuals if self.disturbances is None else self.disturbances
         u = list(np.asarray(source, float))
+        theta_ma = self._ma_polynomial()
+        innov = list(np.asarray(self.residuals, float))
         out = np.empty(horizon)
         premium = np.zeros(horizon)
         if self.archm is not None:
@@ -251,8 +294,20 @@ class GARCHResult(ResultProtocolMixin):
                     premium[h] += coef * float(g(path[n + h - lag]))
         for h in range(horizon):
             nxt = float(sum(rho[k] * u[-1 - k] for k in range(rho.size)))
+            nxt += float(sum(theta_ma[k] * innov[-1 - k] for k in range(theta_ma.size)))
             u.append(nxt)
+            innov.append(0.0)
             out[h] = self.mu + premium[h] + nxt
+        return out
+
+    def _ma_polynomial(self) -> np.ndarray:
+        """Moving-average coefficients by lag (zeros at the lags not in
+        the model); empty without ``ma=``."""
+        if self.ma is None or not self.ma_lags:
+            return np.zeros(0)
+        out = np.zeros(max(self.ma_lags))
+        for lag, coef in zip(self.ma_lags, np.asarray(self.ma, float)):
+            out[lag - 1] = coef
         return out
 
     def _horizon_moments(self, alpha: float, horizon: int, who: str) -> tuple:
@@ -276,7 +331,9 @@ class GARCHResult(ResultProtocolMixin):
         if h == 1:
             return float(means[0]), float(np.sqrt(variances[0]))
         rho = np.zeros(0) if self.ar is None else np.asarray(self.ar, float)
-        var_sum = _gn.sum_forecast_variance(rho, np.asarray(variances, float))
+        var_sum = _gn.sum_forecast_variance(
+            rho, np.asarray(variances, float), self._ma_polynomial()
+        )
         return float(np.sum(means)), float(np.sqrt(var_sum))
 
     def value_at_risk(self, alpha: float = 0.01, horizon: int = 1) -> float:
@@ -313,6 +370,10 @@ class GARCHResult(ResultProtocolMixin):
         not exactly normal or t).
         """
         m, s = self._horizon_moments(alpha, horizon, "value_at_risk")
+        if self.dist == "skewt":
+            from ._garch_dists import quantile
+
+            return float(m + s * quantile(alpha, "skewt", self._dist_extra()))
         nu = float(self.nu) if self.dist == "t" and self.nu is not None else None
         return _gn.tail_measures(m, s, alpha, nu)[0]
 
@@ -346,6 +407,10 @@ class GARCHResult(ResultProtocolMixin):
                 "(upper tail).",
             )
         m, s = self._horizon_moments(alpha, horizon, "expected_shortfall")
+        if self.dist == "skewt":
+            from ._garch_dists import tail_mean
+
+            return float(m + s * tail_mean(alpha, "skewt", self._dist_extra()))
         nu = float(self.nu) if self.dist == "t" and self.nu is not None else None
         return _gn.tail_measures(m, s, alpha, nu)[1]
 
@@ -379,15 +444,30 @@ class GARCHResult(ResultProtocolMixin):
         return _gn.jarque_bera(z)
 
     def summary(self) -> str:
-        label = {"garch": "GARCH", "gjr": "GJR-GARCH", "egarch": "EGARCH"}
+        label = {
+            "garch": "GARCH",
+            "gjr": "GJR-GARCH",
+            "egarch": "EGARCH",
+            "igarch": "IGARCH",
+            "aparch": "APARCH",
+            "tgarch": "TGARCH (Zakoian)",
+            "ngarch": "NGARCH",
+        }
         head = f"{label.get(self.model, 'GARCH')}({self.p},{self.q})"
         n_ar = 0 if self.ar is None else int(np.size(self.ar))
-        if n_ar:
+        n_ma = len(self.ma_lags)
+        if n_ar and n_ma:
+            head = f"ARMA({n_ar},{n_ma})-" + head
+        elif n_ar:
             head = f"AR({n_ar})-" + head
+        elif n_ma:
+            head = f"MA({n_ma})-" + head
         if self.archm is not None:
             head += " in mean"
         if self.dist == "t":
             head += ", Student t innovations"
+        elif self.dist == "skewt":
+            head += ", skewed Student t innovations"
         lines = [
             head,
             "-" * 40,
@@ -907,6 +987,9 @@ def garch(
     in_mean: Any = False,
     in_mean_lags: Any = 0,
     data: Optional[pd.DataFrame] = None,
+    ma: Any = 0,
+    fixed: Optional[dict] = None,
+    ssc: Optional[str] = None,
 ) -> GARCHResult:
     """Fit GARCH(p,q) by conditional maximum likelihood.
 
@@ -932,26 +1015,36 @@ def garch(
         current μ. ``'stata'``: pre-sample ε² and σ² equal ``m`` and every
         observation's σ² follows the recursion (Stata ``arch``, default
         ``arch0(xb)``). ``'rugarch'``: σ²_t = ``m`` for the first
-        ``max(p, q)`` observations (``rugarch::ugarchfit``, sGARCH).
-        The log-likelihood sums over all observations in both cases.
+        ``max(p, q)`` observations (``rugarch::ugarchfit``, sGARCH; for
+        ``'aparch'`` / ``'tgarch'`` ``sigma^delta = mean(|eps|^delta)``
+        there, as rugarch's apARCH / fGARCH). Not defined for ``'gjr'`` and
+        ``'egarch'``. The log-likelihood sums over all observations in
+        both cases.
     vce : {'oim', 'opg', 'robust'}, default 'oim'
         Covariance of the estimates: inverse observed information (Hessian
         of the log-likelihood, by central differences of the analytic
         score), outer product of the scores (Stata's ``arch`` default), or
-        the Bollerslev-Wooldridge sandwich ``H^{-1} (S'S) H^{-1}``.
+        the Bollerslev-Wooldridge sandwich ``H^{-1} (S'S) H^{-1}``
+        (rugarch's robust covariance; Stata multiplies it by ``N / (N -
+        1)``, see ``ssc``).
     ar : int, default 0
         Autoregressive terms of the mean equation, written as AR
         disturbances: ``y_t = mu + u_t``, ``u_t = sum_k rho_k u_{t-k} +
         eps_t`` (Stata ``arch y, ar(1/k)``; ``rugarch`` ``armaOrder =
         c(k, 0)``). Pre-sample disturbances are zero, so every observation
         enters the likelihood.
-    dist : {'normal', 't'}, default 'normal'
+    dist : {'normal', 't', 'skewt'}, default 'normal'
         Distribution of the standardised innovation ``z_t``. ``'t'`` is
         Student t scaled to unit variance, with the degrees of freedom
         ``nu > 2`` estimated (Stata ``distribution(t)``, ``rugarch``
         ``'std'``). Stata reports ``ln(nu - 2)``; ``nu`` itself is the
-        parameter here.
-    model : {'garch', 'gjr', 'egarch'}, default 'garch'
+        parameter here. ``'skewt'`` is the Fernandez-Steel skewed t
+        rescaled to mean zero and unit variance, with ``nu`` and the
+        skewness ``skew`` (``xi > 0``; 1 is symmetric, above 1 skews to
+        the right) estimated: fGarch and rugarch ``'sstd'``. Stata has no
+        skewed t.
+    model : {'garch', 'gjr', 'egarch', 'igarch', 'aparch', 'tgarch', \
+'ngarch'}, default 'garch'
         The variance equation.
 
         ``'gjr'`` (threshold GARCH of Glosten, Jagannathan and Runkle):
@@ -968,6 +1061,33 @@ def garch(
         ``theta < 0`` is the leverage effect. Stata's ``earch()`` is
         ``theta`` and its ``earch_a`` is ``gamma``; ``q`` counts the shock
         lags and ``p`` the lagged log variances.
+
+        ``'igarch'`` (integrated GARCH): ``'garch'`` with ``sum(alpha) +
+        sum(beta) = 1`` imposed; the last ``beta`` is solved from the
+        others and its standard error follows from theirs (rugarch
+        ``iGARCH``; Stata ``arch`` with ``constraint`` ``[ARCH]L.arch +
+        [ARCH]L.garch = 1``). RiskMetrics is ``model='igarch',
+        mean=False, fixed={'omega': 0}`` (Tsay's ``RMfit``).
+
+        ``'aparch'`` (asymmetric power ARCH of Ding, Granger and Engle):
+        ``sigma_t^delta = omega + sum_i alpha_i (|eps_{t-i}| - gamma_i
+        eps_{t-i})^delta + sum_j beta_j sigma_{t-j}^delta`` with ``|gamma|
+        < 1`` and the power ``delta > 0`` estimated (rugarch ``apARCH``,
+        fGarch ``aparch``). Stata's ``aparch()`` writes ``|eps| + gamma
+        eps``, so its ``aparch_e`` is ``-gamma``.
+
+        ``'tgarch'`` (Zakoian's threshold GARCH, in the conditional
+        standard deviation): ``'aparch'`` with ``delta = 1``,
+        ``sigma_t = omega + sum_i alpha_i (|eps_{t-i}| - gamma_i
+        eps_{t-i}) + sum_j beta_j sigma_{t-j}`` (rugarch ``fGARCH``
+        submodel ``'TGARCH'``, whose ``eta1`` is ``gamma``). Not the
+        same model as ``'gjr'``, which Stata calls ``tarch``.
+
+        ``'ngarch'`` (the nonlinear asymmetric GARCH of Engle and Ng):
+        ``sigma2_t = omega + sum_i alpha_i (eps_{t-i} - theta_i
+        sigma_{t-i})^2 + sum_j beta_j sigma2_{t-j}``; ``theta > 0`` is
+        the leverage effect (rugarch ``fGARCH`` submodel ``'NAGARCH'``,
+        whose ``eta2`` is ``theta``; Tsay's ``Ngarch``).
     threshold : int, optional
         ``model='gjr'``: number of threshold terms, ``1 <= threshold <=
         q`` (default ``q``, one per ARCH lag; Stata ``tarch(1/k)``).
@@ -977,13 +1097,41 @@ def garch(
         ``'variance'``: ``g`` is the identity; ``'sd'``: the conditional
         standard deviation (Stata ``archmexp(sqrt(X))``); ``'log'``: the
         log variance (``archmexp(ln(X))``). A positive ``archm`` is a risk
-        premium. Works with every ``model``, with ``ar=`` and with
-        ``dist='t'``.
+        premium. Works with every ``model``, with ``ar=`` / ``ma=`` and
+        with ``dist='t'``. With ``presample='rugarch'`` (models
+        ``'garch'``, ``'igarch'``, ``'aparch'``, ``'tgarch'``,
+        ``'ngarch'``; the current variance only, no ``ar=`` / ``ma=``)
+        the recursion starts from ``sigma^delta = mean(|y - mu|^delta)``,
+        as rugarch's ``archm`` does.
     in_mean_lags : int or sequence of int, default 0
         Which variances enter the mean: ``0`` the current one, ``[0, 1]``
         the current one and its first lag (Stata ``archm archmlags(1)``),
         ``[1]`` the first lag alone (``archmlags(1)`` without ``archm``).
         The coefficients are named ``archm`` and ``archm[L1]``, ...
+    ma : int or sequence of int, default 0
+        Moving-average terms of the disturbance: ``u_t = sum_k rho_k
+        u_{t-k} + eps_t + sum_j ma_j eps_{t-j}`` (Stata ``arch y, ar(1)
+        ma(1)``; ``ma=2`` is lags 1 and 2, ``ma=[1, 4]`` lags 1 and 4,
+        like Stata ``ma(1 4)``). Pre-sample disturbances and innovations
+        are zero. The coefficients are named ``ma[1]``, ``ma[4]``, ...
+    fixed : dict, optional
+        Parameters held at given values during the estimation, by name
+        (``{'omega': 0.0}``, ``{'delta': 2.0}``), as rugarch's
+        ``fixed.pars`` or a Stata ``constraint`` ``[ARCH]_cons = 0``. A
+        fixed parameter has no standard error (NaN) and a zero row in
+        ``vcov``; information criteria count the free parameters only.
+    ssc : {None, 'stata'}, optional
+        Small-sample correction of the covariance. ``None`` (default):
+        none, as rugarch. ``'stata'``: Stata ``arch``'s convention, which
+        multiplies the ``vce='robust'`` sandwich by ``N / (N - 1)`` (``N``
+        the observations in the likelihood) and leaves ``'oim'`` /
+        ``'opg'`` as they are. In Stata 18, ``e(V)`` of ``arch ...,
+        vce(robust)`` is ``N / (N - 1)`` times ``V_oim V_opg^{-1}
+        V_oim`` (to 5e-13); ``ssc='stata'`` reproduces that factor,
+        and the remaining gap to Stata is its numerical Hessian (about
+        1e-4 on the variance coefficients' variances).
+
+        .. versionadded:: 1.48
 
     Notes
     -----
@@ -1047,6 +1195,28 @@ def garch(
     0`` (the variance falling after a positive shock), ``sp.garch`` stops
     at ``alpha = 0`` and warns.
 
+    The options added in 1.48 (``ma=``, ``fixed=``, ``dist='skewt'`` and
+    the models ``'igarch'``, ``'aparch'``, ``'tgarch'``, ``'ngarch'``) are
+    fitted on a separate path: a multi-start bounded quasi-Newton search
+    over the free parameters, a simplex, then Newton steps on numerical
+    derivatives; ``diagnostics['estimation_path']`` is ``'extended'``.
+    That path does not search the stationarity boundary of ``'garch'`` /
+    ``'gjr'``: an estimate whose persistence reaches one raises a
+    ``RuntimeWarning`` (``'igarch'`` imposes it). ``'aparch'``,
+    ``'tgarch'`` and ``'ngarch'`` impose positivity only, as Stata and
+    fGarch do, and warn when the persistence is one or more.
+
+    For ``'aparch'`` / ``'tgarch'`` with ``presample='stata'`` the
+    recursion starts from ``sigma^delta = m^(delta / 2)`` with the
+    pre-sample news term at its expectation ``E(|z| - gamma z)^delta
+    m^(delta / 2)``, which reproduces the conditional variances of
+    Stata's ``predict, variance``. Stata's own likelihood for its power
+    models starts differently (its reported log likelihood does not
+    equal the sum over its predicted variances), so a Stata ``aparch``
+    estimate is not a reference here. With ``presample='rugarch'`` the
+    first ``max(p, q)`` values of ``sigma^delta`` are ``mean(|eps|^delta)``
+    and the result is rugarch's ``apARCH`` / ``fGARCH``.
+
     Releases through 1.38.0 used a single simplex search. For GARCH(p,q)
     with ``p >= 2`` it could stop with a lagged-variance coefficient at
     zero and a log-likelihood below that of the nested GARCH(1,q).
@@ -1090,6 +1260,16 @@ def garch(
     >>> gjr = sp.garch(eps, model="gjr")
     >>> list(gjr.params.index)
     ['mu', 'omega', 'alpha[1]', 'gamma[1]', 'beta[1]']
+
+    An ARMA(1,1) mean (Stata ``arch y, ar(1) ma(1) arch(1) garch(1)``),
+    and an integrated GARCH:
+
+    >>> arma = sp.garch(eps, ar=1, ma=1)
+    >>> list(arma.params.index)
+    ['mu', 'ar[1]', 'ma[1]', 'omega', 'alpha[1]', 'beta[1]']
+    >>> ig = sp.garch(eps, model="igarch")
+    >>> round(ig.persistence, 12)
+    1.0
     >>> print(res.summary())  # doctest: +SKIP
 
     References
@@ -1098,7 +1278,11 @@ def garch(
     [@bollerslev1986generalized],
     [@bollerslev1987conditionally],
     [@glosten1993relation],
-    [@nelson1991conditional]
+    [@nelson1991conditional],
+    [@ding1993long],
+    [@zakoian1994threshold],
+    [@engle1993measuring],
+    [@fernandez1998bayesian]
     """
     mean = _mean_flag(mean, "garch")
     y = _series_argument(y, data, "garch")
@@ -1122,6 +1306,11 @@ def garch(
         raise MethodIncompatibility("presample must be 'stata' or 'rugarch'")
     if vce not in ("oim", "opg", "robust"):
         raise MethodIncompatibility("vce must be 'oim', 'opg' or 'robust'")
+    if ssc not in (None, "stata"):
+        raise MethodIncompatibility(
+            f"garch: ssc must be None or 'stata'; got {ssc!r}.",
+            recovery_hint="ssc='stata' applies Stata's N/(N-1) to vce='robust'.",
+        )
     if not np.all(np.isfinite(y)):
         raise MethodIncompatibility(
             "garch: y contains NaN or inf",
@@ -1134,24 +1323,36 @@ def garch(
             recovery_hint="Check the series (returns, not a price level "
             "that never moves).",
         )
-    if dist not in ("normal", "t"):
+    if dist not in ("normal", "t", "skewt"):
         raise MethodIncompatibility(
-            f"garch: dist={dist!r} is not 'normal' or 't'.",
-            recovery_hint="dist='t' fits Student t innovations.",
+            f"garch: dist={dist!r} is not 'normal', 't' or 'skewt'.",
+            recovery_hint="dist='t' fits Student t innovations, dist='skewt' "
+            "the skewed t of fGarch / rugarch ('sstd').",
         )
     n_ar = int(ar)
     if n_ar < 0 or n_ar != ar:
         raise MethodIncompatibility("garch: ar is a non-negative lag count.")
-    if model not in ("garch", "gjr", "egarch"):
+    from . import _garch_ext as _gx
+
+    if model not in _gx.MODEL_CODES:
         raise MethodIncompatibility(
-            f"garch: model={model!r} is not 'garch', 'gjr' or 'egarch'.",
+            f"garch: model={model!r} is not one of " f"{sorted(_gx.MODEL_CODES)}.",
             recovery_hint="'gjr' is the threshold model (Stata tarch), "
-            "'egarch' Nelson's exponential model.",
+            "'egarch' Nelson's exponential model, 'igarch' the integrated "
+            "model, 'aparch' the asymmetric power model, 'tgarch' Zakoian's "
+            "threshold model in the standard deviation, 'ngarch' Engle and "
+            "Ng's nonlinear asymmetric model.",
         )
-    if model != "garch" and presample != "stata":
+    if model not in _gx.RUGARCH_MODELS and presample != "stata":
         raise MethodIncompatibility(
-            f"garch: presample={presample!r} is defined for model='garch' " "only.",
+            f"garch: presample={presample!r} is not defined for " f"model={model!r}.",
             recovery_hint="Leave presample at its default for 'gjr' and 'egarch'.",
+        )
+    ma_lags = _ma_lags(ma)
+    if fixed is not None and not isinstance(fixed, dict):
+        raise MethodIncompatibility(
+            "garch: fixed= is a dict of parameter name to value.",
+            recovery_hint="fixed={'omega': 0.0}",
         )
     kinds = {True: "variance", "variance": "variance", "sd": "sd", "log": "log"}
     if in_mean is not False and in_mean is not None and in_mean not in kinds:
@@ -1183,11 +1384,12 @@ def garch(
     # what the filter needs: False, or (transform code, lags)
     in_mean = (code, tuple(lag_list)) if mean_kind else False
     n_psi = len(lag_list)
-    if in_mean and presample != "stata":
+    if in_mean and presample != "stata" and model not in _gx.RUGARCH_MODELS:
         raise MethodIncompatibility(
-            "garch: in_mean= is defined for presample='stata' only."
+            f"garch: in_mean= with presample={presample!r} is not defined "
+            f"for model={model!r}."
         )
-    n_g = q if model != "garch" else 0  # asymmetry terms
+    n_g = q if model not in ("garch", "igarch") else 0  # asymmetry terms
     if threshold is not None:
         if model != "gjr":
             raise MethodIncompatibility(
@@ -1202,6 +1404,22 @@ def garch(
                 "same lag.",
             )
         n_g = int(threshold)
+    extended = ma_lags or fixed or dist == "skewt" or model in _gx.NEW_MODELS
+    if extended or (in_mean and presample == "rugarch"):
+        if T < max(p, q) + len(ma_lags) + n_ar + 10:
+            raise DataInsufficient(
+                "garch: the series is too short for the requested model."
+            )
+        return _apply_ssc(_result_extended(
+            y,
+            _gx.fit_extended(
+                y, p=p, q=q, mean=mean, presample=presample, vce=vce,
+                n_ar=n_ar, ma_lags=ma_lags, dist=dist, model=model, n_g=n_g,
+                in_mean=in_mean, lag_list=lag_list, fixed=fixed,
+            ),
+            p=p, q=q, vce=vce, presample=presample, model=model, dist=dist,
+            mean_kind=mean_kind, lag_list=lag_list,
+        ), ssc)  # fmt: skip
     y_mean = float(y.mean()) if mean else 0.0
     j0 = int(mean) + n_psi  # position of the first AR coefficient
     jv = j0 + n_ar  # position of omega
@@ -1680,7 +1898,118 @@ def garch(
         )
     except Exception:  # pragma: no cover
         pass
-    return _result
+    return _apply_ssc(_result, ssc)
+
+
+def _apply_ssc(res: GARCHResult, ssc: Optional[str]) -> GARCHResult:
+    """Stata's small-sample factor ``N / (N - 1)`` on a robust covariance
+    (``ssc='stata'``); the OIM and OPG covariances carry none."""
+    res.ssc = ssc
+    if ssc != "stata" or res.vce != "robust":
+        return res
+    factor = res.n / (res.n - 1.0)
+    if res.se_vec is not None:
+        res.se_vec = np.asarray(res.se_vec, float) * np.sqrt(factor)
+    if res.vcov is not None:
+        res.vcov = res.vcov * factor
+    return res
+
+
+def _ma_lags(ma: Any) -> Tuple[int, ...]:
+    """``ma=`` as a tuple of distinct positive lags in increasing order."""
+    if isinstance(ma, (bool, np.bool_)):
+        raise MethodIncompatibility("garch: ma= is a lag count or a list of lags.")
+    if isinstance(ma, (int, np.integer)):
+        if ma < 0:
+            raise MethodIncompatibility(
+                f"garch: ma={ma!r} must be a non-negative lag count."
+            )
+        return tuple(range(1, int(ma) + 1))
+    try:
+        lags = [int(v) for v in ma]
+    except (TypeError, ValueError) as exc:
+        raise MethodIncompatibility(
+            f"garch: ma={ma!r} is not a lag count or a list of lags.",
+            recovery_hint="ma=1, or ma=[1, 4] for Stata's ma(1 4).",
+        ) from exc
+    if any(v < 1 for v in lags) or len(set(lags)) != len(lags):
+        raise MethodIncompatibility(
+            f"garch: ma={ma!r} must list distinct positive lags.",
+            recovery_hint="ma=[1, 4] for Stata's ma(1 4).",
+        )
+    return tuple(sorted(lags))
+
+
+def _result_extended(
+    y: np.ndarray,
+    fit: dict,
+    *,
+    p: int,
+    q: int,
+    vce: str,
+    presample: str,
+    model: str,
+    dist: str,
+    mean_kind: Optional[str],
+    lag_list: List[int],
+) -> GARCHResult:
+    """A :class:`GARCHResult` from the output of the extended path."""
+    lay = fit["layout"]
+    theta = np.asarray(fit["theta"], float)
+    names = fit["names"]
+    s2, eps = fit["s2"], fit["eps"]
+    ll = float(np.sum(fit["ll_t"]))
+    T = int(fit["T"])
+    k_free = int(fit["n_free"])
+    psi_all = theta[lay.j_psi : lay.j_ar]
+    psi_hat: Any = None
+    if psi_all.size == 1:
+        psi_hat = float(psi_all[0])
+    elif psi_all.size > 1:
+        psi_hat = np.asarray(psi_all, float)
+    first = np.asarray(theta[lay.a_sl], float)
+    second = np.asarray(theta[lay.g_sl], float)
+    extra = lay.dist_params(theta)
+    res = GARCHResult(
+        omega=float(theta[lay.jv]),
+        alpha=np.zeros(0) if model == "egarch" else first,
+        beta=np.asarray(theta[lay.b_sl], float),
+        mu=float(theta[0]) if lay.mean else 0.0,
+        sigma2=s2,
+        residuals=eps,
+        std_residuals=eps / np.sqrt(s2),
+        log_likelihood=ll,
+        aic=-2 * ll + 2 * k_free,
+        bic=-2 * ll + k_free * np.log(T),
+        n=T,
+        p=p,
+        q=q,
+        coef=theta,
+        se_vec=np.asarray(fit["se"], float),
+        param_names=list(names),
+        ar=np.asarray(theta[lay.j_ar : lay.j_ma], float),
+        nu=float(extra[0]) if extra else None,
+        dist=dist,
+        model=model,
+        gamma=second if (second.size and model != "ngarch") else None,
+        theta=first if model == "egarch" else (second if model == "ngarch" else None),
+        archm=psi_hat,
+        in_mean=mean_kind,
+        in_mean_lags=tuple(lag_list),
+    )
+    res.vce = vce
+    res.presample = presample
+    if fit["vcov"] is not None and np.all(np.isfinite(fit["vcov"])):
+        res.vcov = pd.DataFrame(fit["vcov"], index=names, columns=names)
+    res.disturbances = np.asarray(fit["u"], float)
+    res.gradient_norm = float(np.max(np.abs(np.sum(fit["scores"], axis=0))))
+    res.diagnostics = fit["diagnostics"]
+    res.ma = np.asarray(theta[lay.j_ma : lay.jv], float)
+    res.ma_lags = lay.ma_lags
+    res.delta = lay.delta_of(theta) if model in ("aparch", "tgarch") else None
+    res.skew = float(extra[1]) if dist == "skewt" else None
+    res.fixed = fit["fixed"] or None
+    return res
 
 
 def garch_loglik(

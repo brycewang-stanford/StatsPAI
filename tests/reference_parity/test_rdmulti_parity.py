@@ -226,7 +226,7 @@ def test_reported_interval_and_pvalue_are_robust(fit, rjson, i):
     cr = fit.cutoff_results[i]
     z = 1.959963984540054
     se = np.sqrt(rjson["var_rb"][i])
-    assert cr["se"] == pytest.approx(se, rel=RTOL)
+    assert cr["se_robust"] == pytest.approx(se, rel=RTOL)
     assert cr["ci_lower"] == pytest.approx(rjson["coefs_rb"][i] - z * se, rel=RTOL)
     assert cr["ci_upper"] == pytest.approx(rjson["coefs_rb"][i] + z * se, rel=RTOL)
     assert cr["p_value"] == pytest.approx(rjson["pvalues"][i], rel=1e-6, abs=1e-300)
@@ -258,7 +258,7 @@ def test_normalized_score_estimate_matches_r(fit, rjson):
     unit's own cutoff."""
     nz = fit.normalized
     assert nz["estimate"] == pytest.approx(rjson["pooled_coef"], rel=RTOL)
-    assert nz["se"] == pytest.approx(rjson["pooled_se_rb"], rel=RTOL)
+    assert nz["se_robust"] == pytest.approx(rjson["pooled_se_rb"], rel=RTOL)
     assert nz["bandwidth"] == pytest.approx(rjson["pooled_h"], rel=RTOL)
 
 

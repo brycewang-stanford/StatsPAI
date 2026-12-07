@@ -340,7 +340,9 @@ def test_every_vce_estimator_records_its_call():
         obj = getattr(sp, name, None)
         if obj is None or inspect.isclass(obj) or not callable(obj):
             continue
-        if name in {"regtable", "cross_validate", "vcov", "vcov_compare"}:
+        # margins(vce="unconditional") is a post-estimation variance choice,
+        # not an estimator sp.vcov could refit.
+        if name in {"regtable", "cross_validate", "vcov", "vcov_compare", "margins"}:
             continue
         try:
             params = inspect.signature(obj).parameters

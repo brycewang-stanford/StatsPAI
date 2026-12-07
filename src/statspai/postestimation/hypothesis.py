@@ -294,6 +294,8 @@ def lincom(
 _NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
 _MANTISSA_E = re.compile(r"(?:\d+\.?\d*|\.\d+)[eE]")
 _B_SYNTAX = re.compile(r"_b\[(.+)\]")
+#: Stata's equation-qualified name ``[eq]var`` (``eq:var`` here)
+_EQ_SYNTAX = re.compile(r"\[\s*([^\]\s]+)\s*\]\s*(\S.*)")
 #: Spellings of the intercept across StatsPAI estimators and Stata.
 _INTERCEPT_NAMES = ("_cons", "Intercept", "const", "(Intercept)")
 
@@ -403,6 +405,11 @@ def _resolve_name(name: str, params: pd.Series, expression: str) -> int:
     b = _B_SYNTAX.fullmatch(name)
     if b is not None:
         return _resolve_name(b.group(1).strip(), params, expression)
+    eq_match = _EQ_SYNTAX.fullmatch(name)
+    if eq_match is not None:
+        eq_name = f"{eq_match.group(1)}:{eq_match.group(2).strip()}"
+        if eq_name in names:
+            return names.index(eq_name)
     if name in _INTERCEPT_NAMES:
         for alias in _INTERCEPT_NAMES:
             if alias in names:

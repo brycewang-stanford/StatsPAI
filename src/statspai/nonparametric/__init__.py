@@ -2,11 +2,14 @@
 Nonparametric estimation methods.
 
 Provides local polynomial regression (lpoly), kernel density estimation (kdensity),
-nonparametric regression (npregress), and conditional inference trees (ctree).
+nonparametric regression (npregress), conditional inference trees (ctree)
+and lowess scatterplot smoothing (Stata and R conventions).
 """
 
 from .conditional_tree import CTreeResult, ctree
+from .histogram import HistogramResult, histogram
 from .kdensity import KDensityResult, kdensity
+from .lowess import LowessResult, lowess
 from .lpoly import LPolyResult, lpoly
 from .lprobust import (
     LProbustPoint,
@@ -25,6 +28,10 @@ __all__ = [
     "LPolyResult",
     "kdensity",
     "KDensityResult",
+    "histogram",
+    "HistogramResult",
+    "lowess",
+    "LowessResult",
     "lprobust_at_point",
     "lpbwselect_mse_dpi",
     "lpbwselect_mse_rot",

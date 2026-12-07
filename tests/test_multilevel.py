@@ -283,10 +283,17 @@ class TestThreeLevelNested:
         assert abs(r.variance_components["var(_cons|klass)"] - sm_class) < 5e-2
         assert abs(r.variance_components["var(Residual)"] - ref.scale) < 1e-3
 
-    def test_rejects_random_slope(self):
+    def test_random_slope_at_inner_level_nests_intercept_model(self):
+        # The slope model contains the intercept-only model (slope variance
+        # and covariance at zero), so its ML log-likelihood cannot be lower.
         df = _three_level_panel(n_schools=20)
-        with pytest.raises(NotImplementedError):
-            sp.mixed(df, "y", ["x"], group=["school", "klass"], x_random=["x"])
+        base = sp.mixed(df, "y", ["x"], group=["school", "klass"], method="ml")
+        r = sp.mixed(
+            df, "y", ["x"], group=["school", "klass"], x_random=["x"], method="ml"
+        )
+        assert r.log_likelihood >= base.log_likelihood - 1e-6
+        for key in ("var(_cons|school)", "var(x|klass)", "cov(_cons,x|klass)"):
+            assert key in r.variance_components
 
     def test_variance_components_keys(self):
         df = _three_level_panel(n_schools=30)
@@ -428,7 +435,7 @@ class TestMELogit:
         with pytest.raises(MethodIncompatibility, match="cov_type"):
             sp.meglm(df, "y", ["x"], "g", family="binomial", cov_type="bad")
 
-        with pytest.raises(MethodIncompatibility, match="single grouping"):
+        with pytest.raises(MethodIncompatibility, match="missing column"):
             sp.meglm(df, "y", ["x"], ["g", "h"], family="binomial")
 
         with pytest.raises(MethodIncompatibility, match="column name"):
@@ -604,13 +611,21 @@ class TestAGHQ:
         assert abs(r7.log_likelihood - r15.log_likelihood) < 1e-2
         assert abs(r7.fixed_effects["x"] - r15.fixed_effects["x"]) < 1e-2
 
-    def test_aghq_rejects_random_slopes(self):
-        # AGHQ is restricted to scalar random effects.
+    def test_aghq_with_random_slopes_converges_in_nodes(self):
+        # Tensor-product AGHQ over (intercept, slope): the log-likelihood
+        # settles as the node count grows (7 vs 9 nodes per dimension).
         df = _random_slope_panel(n_groups=20, n_per=20)
-        # Map y to binary so this exercises the GLMM path.
         df["yb"] = (df["y"] > df["y"].median()).astype(int)
-        with pytest.raises(MethodIncompatibility, match="random-intercept"):
-            sp.melogit(df, "yb", ["x"], "g", x_random=["x"], nAGQ=7)
+        r7 = sp.melogit(df, "yb", ["x"], "g", x_random=["x"], nAGQ=7)
+        r9 = sp.melogit(df, "yb", ["x"], "g", x_random=["x"], nAGQ=9)
+        assert abs(r7.log_likelihood - r9.log_likelihood) < 1e-2
+        assert abs(r7.fixed_effects["x"] - r9.fixed_effects["x"]) < 1e-3
+
+    def test_aghq_node_budget_is_refused(self):
+        df = _random_slope_panel(n_groups=20, n_per=20)
+        df["yb"] = (df["y"] > df["y"].median()).astype(int)
+        with pytest.raises(MethodIncompatibility, match="quadrature nodes"):
+            sp.melogit(df, "yb", ["x"], "g", x_random=["x"], nAGQ=200)
 
     def test_invalid_nagq(self):
         df, _, _ = self._small_cluster_binary()

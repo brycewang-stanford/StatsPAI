@@ -80,7 +80,10 @@ def truncreg(
     EconometricResults
         ``model_info['converged']`` is ``False``, with a
         ``ConvergenceWarning``, when no maximum was reached; the numbers
-        returned are then not estimates.
+        returned are then not estimates. ``predict(data, what='xb')``
+        gives ``x'b`` (Stata's default) and ``what='e'`` the mean within
+        the truncation limits; ``sp.margins`` takes Stata's
+        ``predict(xb / e(a,b) / pr(a,b) / ystar(a,b))``.
 
     Notes
     -----
@@ -229,7 +232,7 @@ def truncreg(
     with np.errstate(all="ignore"):
         ll_val = std.loglik(float(np.sum(obs_loglik(theta_std))), float(n))
 
-    return attach_term_aliases(
+    result = attach_term_aliases(
         EconometricResults(
             params=params,
             std_errors=std_errors,
@@ -249,6 +252,7 @@ def truncreg(
             data_info={
                 "n_obs": n,
                 "dep_var": y,
+                "dependent_var": y,
                 "df_resid": n - k - 1,
                 # z / chi2 inference, as Stata's truncreg; covariance of
                 # (beta, ln_sigma) in params order for sp.test / sp.lincom.
@@ -265,3 +269,35 @@ def truncreg(
         {"_cons": INTERCEPT},
         "sp.truncreg",
     )
+    # sp.margins: Stata's truncreg predict statistics (xb default, e(a,b),
+    # pr(a,b), ystar(a,b)) through the tobit adapter, whose parameters are
+    # the same (b, ln sigma); there are no censoring limits of its own.
+    result._ml_state = {  # type: ignore[attr-defined]
+        "model": "truncreg",
+        "theta": np.asarray(all_params, dtype=float),
+        "vcov": np.asarray(var_cov, dtype=float),
+        "terms": list(var_names),
+        "ll": ll,
+        "ul": ul,
+        "y": y,
+        "formula": formula,
+        "nobs": n,
+    }
+    from ._ldv_predict import bind_predict
+
+    lo_t = -np.inf if ll is None else float(ll)
+    hi_t = np.inf if ul is None else float(ul)
+
+    def _cond_mean(idx: dict) -> np.ndarray:
+        from ..postestimation._ldv_models import _tobit_moments
+
+        return _tobit_moments(idx["xb"], sigma_hat, lo_t, hi_t, "e")
+
+    bind_predict(
+        result,
+        {"xb": list(var_names)},
+        {"xb": lambda idx: idx["xb"], "e": _cond_mean},
+        "xb",
+        "truncreg",
+    )
+    return result

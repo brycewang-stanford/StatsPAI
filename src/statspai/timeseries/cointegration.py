@@ -97,6 +97,8 @@ class CointegrationResult(ResultProtocolMixin):
         self.alpha: float = 0.05
         self.trend: Optional[str] = None
         self.var_names: list[str] = []
+        #: Stata `vecrank, ic` table (Johansen only); see :func:`johansen`.
+        self.ic_table: Optional[pd.DataFrame] = None
 
     def __repr__(self) -> str:
         if self.test_type == "Engle-Granger":
@@ -482,6 +484,10 @@ def johansen(
         ``eigenvectors`` are the cointegrating vectors (columns), normalised
         so the first element is 1 (``ca.jo``'s ``@V`` convention; restricted
         cases carry the deterministic coefficient as the last row).
+        ``ic_table`` is Stata's ``vecrank, ic`` table: one row per rank
+        ``0 .. k`` with ``params``, ``ll``, ``eigenvalue``, ``sbic``,
+        ``hqic`` and ``aic``; ``ic_table.attrs["selected"]`` maps each
+        criterion to the rank that minimises it.
 
     Examples
     --------
@@ -595,6 +601,9 @@ def johansen(
     _result.n_used = int(T_eff)
     _result.alpha = float(alpha_key)
     _result.trend = case
+    from ._vecrank_ic import rank_ic_table
+
+    _result.ic_table = rank_ic_table(S00, eigenvalues, T_eff, lags, case)
     _result.var_names = [str(v) for v in variables]
     try:
         from ..output._lineage import attach_provenance as _attach_prov

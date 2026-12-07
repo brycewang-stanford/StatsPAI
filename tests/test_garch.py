@@ -207,7 +207,7 @@ def test_gjr_forecast_uses_half_the_threshold_term_for_future_shocks():
 def test_asymmetric_model_argument_errors():
     y = np.random.default_rng(1).standard_normal(300)
     with pytest.raises(sp.exceptions.MethodIncompatibility, match="model"):
-        sp.garch(y, model="tgarch")
+        sp.garch(y, model="bogus")
     with pytest.raises(sp.exceptions.MethodIncompatibility, match="presample"):
         sp.garch(y, model="egarch", presample="rugarch")
 
@@ -266,8 +266,10 @@ def test_threshold_and_in_mean_argument_errors():
         sp.garch(y, threshold=1)
     with pytest.raises(sp.exceptions.MethodIncompatibility, match="threshold"):
         sp.garch(y, model="gjr", q=1, threshold=2)
-    with pytest.raises(sp.exceptions.MethodIncompatibility, match="in_mean"):
-        sp.garch(y, in_mean=True, presample="rugarch")
+    # in_mean with presample='rugarch' is valid since the APARCH-M work
+    # (2026-12); it is still refused for the GJR model.
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="presample"):
+        sp.garch(y, model="gjr", in_mean=True, presample="rugarch")
 
 
 def test_in_mean_forms_and_lags():

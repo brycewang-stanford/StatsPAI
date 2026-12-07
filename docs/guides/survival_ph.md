@@ -128,7 +128,21 @@ aft_c = sp.aft("time + event ~ arm + age", data=df, cluster="clinic")
 ```
 
 For clustered / shared-frailty survival (recurrent events, multi-centre
-cohorts) the `sp.survival` module also exposes a frailty model.
+cohorts), `sp.survreg` takes a frailty:
+
+```python
+sp.survreg(data=df, duration="time", event="event", x=["arm", "age"],
+           dist="weibull", frailty="invgaussian")         # streg, frailty(invgauss)
+sp.survreg(data=df, duration="time", event="event", x=["arm", "age"],
+           dist="lognormal", shared="clinic")             # streg, shared(clinic)
+sp.survreg(data=df, duration="time", event="event", x=["arm", "age"],
+           dist="gompertz")                               # PH metric, ancillary gamma
+```
+
+`frailty=` is `"gamma"` or `"invgaussian"`; `shared=` without `frailty=`
+uses gamma and refuses robust and clustered SEs, as Stata does. The
+Weibull shared-frailty SEs follow the exact observed information (Stata
+`ml d0`, R `parfm`), about 1.4% above `streg`'s.
 
 ---
 
@@ -178,7 +192,22 @@ csf.ate, csf.se                       # doubly-robust average effect
 ```
 
 Choose the horizon from the study design; the estimator weights by the
-probability of staying uncensored up to it. See
+probability of staying uncensored up to it.
+
+For a binary point treatment, `sp.gformula_survival` standardises the
+survival curves from a pooled logistic hazard on person-time data (What
+If chapter 17), and `sp.snaft` g-estimates a structural nested AFT model
+with artificial censoring (chapter 14):
+
+```python
+g = sp.gformula_survival(df, duration="months", event="death", treat="qsmk",
+                         formula="qsmk + qsmk:time + time + I(time**2) + age",
+                         horizon=120)
+s = sp.snaft(df, duration="months", event="death", treat="qsmk",
+             horizon=120, covariates=["age", "sex"])
+```
+
+`sp.snaft` refuses censoring other than at the horizon. See
 [the GRF family guide](grf_forests.md) for the method, its evidence against
 grf, and `sp.survival_forest` for conditional survival curves.
 

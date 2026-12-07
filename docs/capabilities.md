@@ -81,7 +81,7 @@ Options and evidence for the flagship estimators, read from their signatures and
 
 | function | weights | clustering | variance options | backend | support tier | evidence tier | config map | limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `sp.margins` | — | — | `vcov=True` | native | core | certified | — | — |
+| `sp.margins` | — | — | `vce='delta'`, `vcov=True` | native | core | certified | — | — |
 | `sp.margins_at` | — | — | `vcov=True` | native | core | certified | — | — |
 | `sp.contrast` | — | — | — | native | core | certified | — | — |
 

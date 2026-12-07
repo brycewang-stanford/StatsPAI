@@ -57,6 +57,15 @@ from .models.gmm import sar_gmm, sarar_gmm, sem_gmm
 from .models.impacts import impacts
 from .models.ml import sac, slx
 from .panel import SpatialPanelResult, spatial_panel
+from .pointpattern import (
+    CentrographyResult,
+    QuadratResult,
+    RipleyResult,
+    centrography,
+    quadrat_test,
+    ripley,
+)
+from .spatial_gini import SpatialGiniResult, spatial_gini
 from .utils import distance_to_feature, line_length_in_polygon, share_within_buffer
 from .weights import (
     W,
@@ -84,6 +93,15 @@ __all__ = [
     "getis_ord_g",
     "getis_ord_local",
     "join_counts",
+    "spatial_gini",
+    "SpatialGiniResult",
+    # point patterns
+    "centrography",
+    "quadrat_test",
+    "ripley",
+    "CentrographyResult",
+    "QuadratResult",
+    "RipleyResult",
     "moran_plot",
     "lisa_cluster_map",
     # models

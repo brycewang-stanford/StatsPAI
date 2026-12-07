@@ -120,6 +120,7 @@ def intreg(
     alpha: float = 0.05,
     *,
     formula: Optional[str] = None,
+    het: Optional[List[str]] = None,
 ) -> CausalResult:
     """
     Interval regression: a linear model for an outcome observed as an
@@ -149,6 +150,14 @@ def intreg(
     formula : str, optional
         ``'lo + hi ~ x1 + C(g)'`` instead of ``y_lower`` / ``y_upper`` /
         ``x``; factor and transformed terms become columns.
+    het : list of str, optional
+        Variables of a heteroskedastic scale, ``ln sigma_i = z_i'g`` with a
+        constant (Stata ``intreg ..., het(varlist)``). The result then
+        reports ``lnsigma:<var>`` and ``lnsigma:Intercept`` rows instead
+        of ``sigma``. With ``y_lower == y_upper`` on every row this is the
+        heteroskedastic linear model, with one open bound a
+        heteroskedastic tobit. ``sp.margins`` is not available after a
+        ``het=`` fit.
 
     Returns
     -------
@@ -196,11 +205,19 @@ def intreg(
             "formula='lo + hi ~ x1 + x2'.",
         )
     x = [x] if isinstance(x, str) else list(x)
-    needed = [y_lower, y_upper] + x + [c for c in (cluster, weights) if c]
+    het_vars = [het] if isinstance(het, str) else (list(het) if het else [])
+    if het is not None and not het_vars:
+        raise MethodIncompatibility(
+            "intreg: het= names no variable.",
+            recovery_hint="Pass het=['z1', ...] or leave het=None.",
+        )
+    needed = [y_lower, y_upper] + x + het_vars + [c for c in (cluster, weights) if c]
     missing = [c for c in needed if c not in data.columns]
     if missing:
         raise ColumnNotFound.from_missing(missing, list(data.columns), context="intreg")
-    df = data.loc[data[x + [c for c in (cluster, weights) if c]].notna().all(axis=1)]
+    df = data.loc[
+        data[x + het_vars + [c for c in (cluster, weights) if c]].notna().all(axis=1)
+    ]
     lo = df[y_lower].to_numpy(dtype=float)
     hi = df[y_upper].to_numpy(dtype=float)
     lo, hi = _open_infinite_bounds(lo, hi, y_lower, y_upper)
@@ -248,6 +265,25 @@ def intreg(
         0.5 * (np.nan_to_num(lo) + np.nan_to_num(hi)),
         np.where(left, np.nan_to_num(hi), np.nan_to_num(lo)),
     )
+    if het_vars:
+        return _intreg_het_result(
+            df,
+            X_raw,
+            x,
+            het_vars,
+            lo,
+            hi,
+            wt,
+            ll_scale,
+            outcome_scale(mid_raw),
+            se_kind,
+            cluster,
+            weights,
+            omitted,
+            alpha,
+            y_lower,
+            y_upper,
+        )
     std = LocationScaleStandardiser(X_raw, outcome_scale(mid_raw), intercept=0)
     X = std.X
     lo0 = np.where(np.isnan(lo), 0.0, lo) / std.y_scale
@@ -371,4 +407,99 @@ def intreg(
         "formula": formula_text,
         "nobs": n,
     }
+    return attach_term_aliases(res, {"const": INTERCEPT}, "sp.intreg")
+
+
+def _intreg_het_result(
+    df: pd.DataFrame,
+    X_raw: np.ndarray,
+    x: List[str],
+    het_vars: List[str],
+    lo: np.ndarray,
+    hi: np.ndarray,
+    wt: np.ndarray,
+    ll_scale: float,
+    y_scale: float,
+    se_kind: str,
+    cluster: Optional[str],
+    weights: Optional[str],
+    omitted: Any,
+    alpha: float,
+    y_lower: str,
+    y_upper: str,
+) -> CausalResult:
+    """``intreg ..., het()``: fit and the result object."""
+    from ._intreg_het import fit_intreg_het
+
+    n, k = X_raw.shape
+    Z = np.column_stack([np.ones(n)] + [df[v].to_numpy(dtype=float) for v in het_vars])
+    if np.linalg.matrix_rank(Z) < Z.shape[1]:
+        raise MethodIncompatibility(
+            "intreg: the het= variables are collinear (with each other or "
+            "the constant).",
+            recovery_hint="Drop the redundant het= variable.",
+        )
+    clusters = df[cluster].to_numpy() if se_kind == "cluster" else None
+    if clusters is not None:
+        require_two_clusters(clusters, "intreg")
+    fit = fit_intreg_het(X_raw, Z, lo, hi, wt, y_scale, se_kind, clusters)
+    theta, V = fit["theta"], fit["V"]
+    se = se_from_vcov(V)
+    names = (
+        [INTERCEPT] + x + [f"lnsigma:{INTERCEPT}"] + [f"lnsigma:{v}" for v in het_vars]
+    )
+    with np.errstate(divide="ignore", invalid="ignore"):
+        z = theta / se
+    pv = 2 * stats.norm.sf(np.abs(z))
+    detail = pd.DataFrame(
+        {"variable": names, "coefficient": theta, "se": se, "z": z, "pvalue": pv}
+    )
+    slopes = slice(1, k)
+    wald = (
+        float(theta[slopes] @ np.linalg.solve(V[slopes, slopes], theta[slopes]))
+        if k > 1
+        else np.nan
+    )
+    point = lo == hi
+    left = np.isnan(lo) & ~np.isnan(hi)
+    right = ~np.isnan(lo) & np.isnan(hi)
+    model_info: Dict[str, Any] = {
+        "omitted": omitted,
+        "method": "Interval regression (ML), heteroskedastic",
+        "het": list(het_vars),
+        "sigma": None,
+        "n_uncensored": int(point.sum()),
+        "n_left_censored": int(left.sum()),
+        "n_right_censored": int(right.sum()),
+        "n_interval": int((~point & ~left & ~right).sum()),
+        "log_likelihood": ll_scale * fit["loglik"],
+        "wald_chi2": wald,
+        "wald_df": k - 1,
+        "wald_pvalue": float(stats.chi2.sf(wald, k - 1)) if k > 1 else np.nan,
+        "converged": fit["converged"],
+        "gradient_norm": fit["grad_norm"],
+        "vce": se_kind,
+        "cluster": cluster if se_kind == "cluster" else None,
+        "n_clusters": (
+            int(pd.Series(clusters).nunique()) if clusters is not None else None
+        ),
+        "weights": weights,
+        "var_cov": V,
+    }
+    z_crit = stats.norm.ppf(1 - alpha / 2)
+    j = 1 if k > 1 else 0
+    est, s_e = float(theta[j]), float(se[j])
+    res = LimitedDepResult(
+        method="Interval regression",
+        estimand=f"beta_{names[j]}",
+        estimate=est,
+        se=s_e,
+        pvalue=float(pv[j]),
+        ci=(est - z_crit * s_e, est + z_crit * s_e),
+        alpha=alpha,
+        n_obs=n,
+        detail=detail,
+        model_info=model_info,
+        _citation_key="intreg",
+    )
     return attach_term_aliases(res, {"const": INTERCEPT}, "sp.intreg")

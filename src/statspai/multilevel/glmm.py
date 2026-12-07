@@ -720,6 +720,9 @@ class MEGLMResult(ResultProtocolMixin):
     # Ordinal-logit specific — None for non-ordinal models.
     thresholds: Optional[pd.Series] = field(default=None, repr=False)
     thresholds_se: Optional[pd.Series] = field(default=None, repr=False)
+    #: Nested fits (``group=[outer, ..., inner]``): groups per level,
+    #: outermost first.  Empty for a single grouping level.
+    _nested_groups: Dict[str, int] = field(default_factory=dict, repr=False)
 
     # ------------------------------------------------------------------
     # Convenience
@@ -815,6 +818,14 @@ class MEGLMResult(ResultProtocolMixin):
                 recovery_hint=("Use odds_ratios() only after melogit/meologit fits."),
                 diagnostics={"family": self.family},
             )
+        if self.link not in ("logit",):
+            raise MethodIncompatibility(
+                f"odds_ratios(): exp(b) is an odds ratio for the logit link "
+                f"only; this fit uses link={self.link!r} (after cloglog exp(b) "
+                "is a hazard ratio: np.exp(res.fixed_effects)).",
+                recovery_hint="Exponentiate the coefficients yourself if needed.",
+                diagnostics={"link": self.link},
+            )
         ci = self.conf_int()
         return pd.DataFrame(
             {
@@ -859,7 +870,11 @@ class MEGLMResult(ResultProtocolMixin):
         lines.append(f"  Method:          {self._method}")
         lines.append(f"  Cov(random):     {self._cov_type}")
         lines.append(f"  No. obs:         {self.n_obs}")
-        lines.append(f"  No. groups:      {self.n_groups}")
+        if self._nested_groups:
+            for lev, cnt in self._nested_groups.items():
+                lines.append(f"  No. groups ({lev}): {cnt}")
+        else:
+            lines.append(f"  No. groups:      {self.n_groups}")
         lines.append(f"  Log-likelihood:  {self.log_likelihood:.4f}")
         lines.append(f"  AIC / BIC:       {self.aic:.3f}  /  {self.bic:.3f}")
         lines.append(f"  Converged:       {self._converged}")
@@ -1097,6 +1112,14 @@ class MEGLMResult(ResultProtocolMixin):
                 recovery_hint="Use type='response' or type='linear'.",
                 diagnostics={"type": repr(type), "valid": sorted(valid_types)},
             )
+        if include_random and self._nested_groups:
+            raise MethodIncompatibility(
+                "MEGLMResult.predict(): include_random=True is not available "
+                "for nested multi-level fits.",
+                recovery_hint="Use include_random=False, or add the BLUPs "
+                "from res.random_effects by level.",
+                diagnostics={"levels": list(self._nested_groups)},
+            )
         required = list(self._x_fixed)
         if include_random:
             required.extend(self._x_random or [])
@@ -1174,6 +1197,11 @@ class MEGLMResult(ResultProtocolMixin):
         if type == "linear":
             return pd.Series(eta, index=data.index, name="eta")
         fam = _resolve_family(self.family)
+        if self.link != fam.link:
+            from ._glmm_links import binomial_link_family
+
+            mean = getattr(binomial_link_family(self.link), "mean")
+            return pd.Series(mean(eta), index=data.index, name="mu")
         return pd.Series(fam.inv_link(eta), index=data.index, name="mu")
 
 
@@ -1373,9 +1401,10 @@ def _glmm_nll(
 
     use_aghq = nAGQ > 1
     if use_aghq and q_random != 1:
-        # Defensive — should be rejected at the public-API boundary.
+        # Several random effects go through the vectorised kernel in
+        # :mod:`._glmm_multi` (see ``meglm``).
         raise MethodIncompatibility(
-            "AGHQ supports only q=1 random-intercept models.",
+            "_glmm_nll(): the per-block AGHQ path takes one random effect.",
             diagnostics={"nAGQ": nAGQ, "q_random": q_random},
         )
     sigma2 = float(G[0, 0]) if use_aghq else None
@@ -1659,7 +1688,7 @@ def meglm(
     data: pd.DataFrame,
     y: str,
     x_fixed: Sequence[str],
-    group: str,
+    group: "str | Sequence[str]",
     family: str = "gaussian",
     x_random: Optional[Sequence[str]] = None,
     cov_type: str = "unstructured",
@@ -1670,6 +1699,7 @@ def meglm(
     tol: float = 1e-8,
     alpha: float = 0.05,
     curvature: str = "observed",
+    link: Optional[str] = None,
 ) -> MEGLMResult:
     """
     Fit a generalised linear mixed model.
@@ -1684,12 +1714,17 @@ def meglm(
     x_fixed
         Fixed-effect regressors (intercept added automatically).
     group
-        Grouping variable for random effects.
+        Grouping variable for random effects, or a list of nested levels,
+        outermost first (``['cluster', 'mom']`` is Stata ``|| cluster: ||
+        mom:`` and lme4 ``(1 | cluster/mom)``).  Nested models carry a
+        random intercept at every level and are fitted by the Laplace
+        approximation, integrating each top-level cluster jointly.
     family
         ``'gaussian'``, ``'binomial'``, ``'poisson'``, ``'gamma'``, or
         ``'nbinomial'`` (alias ``'negbin'``).
     x_random
-        Random-slope variables; defaults to random intercept only.
+        Random-slope variables; defaults to random intercept only.  With
+        nested levels the slopes enter at the innermost level.
     cov_type
         Random-effect covariance: ``'unstructured'`` (default),
         ``'diagonal'``, ``'identity'``.
@@ -1702,8 +1737,10 @@ def meglm(
     nAGQ
         Number of adaptive Gauss-Hermite quadrature points per scalar
         random effect.  ``1`` (default) ≡ Laplace approximation.  Use
-        ``nAGQ=7`` to match Stata ``meglm intpoints(7)``; values
-        ``> 1`` require a single scalar random effect (no random slopes).
+        ``nAGQ=7`` to match Stata ``meglm intpoints(7)``.  With random
+        slopes the rule is the ``nAGQ ** q`` tensor product rotated by the
+        Cholesky factor of the inverse curvature at the mode (Stata
+        ``intmethod(mcaghermite)``); one grouping level only.
     maxiter, tol, alpha
         Optimisation controls / CI width.  ``maxiter`` / ``tol`` drive the
         L-BFGS-B stage; for AGHQ (``nAGQ > 1``) the default budget is
@@ -1725,6 +1762,11 @@ def meglm(
         binomial-logit, Poisson-log) and differ for gamma-log and
         NB-2-log, where they are two different approximations of the same
         integral.
+    link
+        Link function.  ``None`` (default) is the family's usual link
+        (logit, log, identity).  For ``family='binomial'`` also
+        ``'probit'`` (Stata ``meprobit``) and ``'cloglog'`` (Stata
+        ``mecloglog``).
 
     Returns
     -------
@@ -1739,6 +1781,15 @@ def meglm(
     ``intmethod(mcaghermite) intpoints(k)`` pass ``nAGQ=k``.  Mean-variance
     adaptive nodes are not implemented; they agree with mode-curvature
     nodes only up to the quadrature error at ``k`` points.
+
+    With several random effects the ``k ** q`` rule factors the curvature
+    with the slopes first and the intercept last, as Stata does (the rule
+    is not rotation invariant); at Stata's estimates it reproduces Stata's
+    log-likelihood to rounding.  The estimates are the maximiser of that
+    likelihood.  Stata holds the adaptive nodes fixed within each Newton
+    step, which converges to a nearby point; the two differ by the
+    quadrature error (on MLMUS ``schiz`` with a random slope, 0.004 in the
+    log-likelihood at ``k=5`` and 2e-8 at ``k=12``).
 
     References
     ----------
@@ -1768,6 +1819,20 @@ def meglm(
     y = _require_string(y, "y")
     fam = _resolve_family(family)
     fam_key = fam.name
+    if link is not None:
+        link = _require_string(link, "link")
+        if link != fam.link:
+            if fam_key != "binomial" or link not in ("probit", "cloglog"):
+                raise MethodIncompatibility(
+                    f"meglm(): link={link!r} is not available for "
+                    f"family={fam_key!r}; binomial takes 'logit', 'probit' or "
+                    f"'cloglog', the other families their default link only.",
+                    recovery_hint="Drop link= or use family='binomial'.",
+                    diagnostics={"family": fam_key, "link": link},
+                )
+            from ._glmm_links import binomial_link_family
+
+            fam = binomial_link_family(link)
     cov_type = _require_string(cov_type, "cov_type")
     if cov_type not in ("unstructured", "diagonal", "identity"):
         raise MethodIncompatibility(
@@ -1778,16 +1843,15 @@ def meglm(
                 "valid": ["unstructured", "diagonal", "identity"],
             },
         )
+    nested_levels: List[str] = []
     if isinstance(group, (list, tuple)):
-        if len(group) != 1:
+        if len(group) == 0 or not all(isinstance(g, str) for g in group):
             raise MethodIncompatibility(
-                "meglm() currently supports a single grouping variable; "
-                "collapse nested levels into one key first.",
-                recovery_hint=(
-                    "Create a single grouped key column before calling " "meglm()."
-                ),
-                diagnostics={"group": list(group)},
+                "meglm(): group must be a column name or a list of column names.",
+                diagnostics={"group": repr(group)},
             )
+        if len(group) > 1:
+            nested_levels = list(group)
         group = group[0]
     if not isinstance(group, str):
         raise MethodIncompatibility(
@@ -1810,20 +1874,39 @@ def meglm(
             diagnostics={"curvature": curvature},
         )
     observed = curvature == "observed"
+    if not observed and fam.link in ("probit", "cloglog"):
+        # Fisher scoring on the conditional modes diverges in the tails of
+        # these links (the Fisher weight vanishes faster than the score).
+        raise MethodIncompatibility(
+            f"meglm(): curvature='expected' is not available with "
+            f"link={fam.link!r}; use the default curvature='observed' (the "
+            "Laplace approximation Stata meprobit / mecloglog compute).",
+            recovery_hint="Drop curvature= for probit / cloglog links.",
+            diagnostics={"link": fam.link},
+        )
 
     x_fixed = _coerce_column_list(x_fixed, "x_fixed")
     from ..core.utils import refuse_label_columns
 
     refuse_label_columns(data, x_fixed, function="meglm")
     x_random_cols = _coerce_optional_column_list(x_random, "x_random")
-    if nAGQ > 1 and len(x_random_cols) > 0:
+    if nAGQ > 1 and nAGQ ** (1 + len(x_random_cols)) > 20000:
         raise MethodIncompatibility(
-            "AGHQ (nAGQ > 1) currently supports only random-intercept models "
-            "(empty x_random).  Use nAGQ=1 (Laplace) for random-slope models.",
-            recovery_hint="Use nAGQ=1 or remove x_random slopes.",
+            f"meglm(): nAGQ={nAGQ} with {1 + len(x_random_cols)} random effects "
+            f"needs {nAGQ ** (1 + len(x_random_cols))} quadrature nodes per "
+            "group (limit 20000).",
+            recovery_hint="Use fewer points (e.g. nAGQ=5) or nAGQ=1 (Laplace).",
             diagnostics={"nAGQ": nAGQ, "x_random": x_random_cols},
         )
 
+    if nested_levels:
+        if nAGQ != 1 or not observed:
+            raise MethodIncompatibility(
+                "meglm(): nested grouping levels are fitted by the Laplace "
+                "approximation only (nAGQ=1, curvature='observed').",
+                recovery_hint="Pass nAGQ=1 for group=[outer, inner].",
+                diagnostics={"group": nested_levels, "nAGQ": nAGQ},
+            )
     extra_cols = []
     if trials:
         trials = _require_string(trials, "trials")
@@ -1842,7 +1925,9 @@ def meglm(
         offset = _require_string(offset, "offset")
         extra_cols.append(offset)
 
-    required_cols = [y] + x_fixed + [group] + x_random_cols + extra_cols
+    required_cols = (
+        [y] + x_fixed + (nested_levels or [group]) + x_random_cols + extra_cols
+    )
     missing = [c for c in dict.fromkeys(required_cols) if c not in data.columns]
     if missing:
         raise MethodIncompatibility(
@@ -1853,6 +1938,25 @@ def meglm(
             ),
             diagnostics={"missing_columns": missing},
         )
+    if nested_levels:
+        from ._glmm_nested import meglm_nested
+
+        nested_fit: MEGLMResult = meglm_nested(
+            data,
+            y,
+            x_fixed,
+            nested_levels,
+            fam,
+            fam_key,
+            x_random_cols,
+            cov_type,
+            trials,
+            offset,
+            maxiter,
+            tol,
+            alpha,
+        )
+        return nested_fit
     try:
         df = _prepare_frame(data, y, x_fixed + extra_cols, [group], x_random_cols)
     except (KeyError, TypeError) as exc:
@@ -1952,6 +2056,53 @@ def meglm(
 
         def _objective(th: np.ndarray) -> float:
             return _glmm_nll_ri(th, *ri_args)
+
+    elif nAGQ > 1:
+        # Several random effects: vectorised K**q adaptive quadrature.
+        from ._glmm_multi import multi_aghq_loglik
+
+        u_arr = None
+        Z_all = np.vstack([b.Z for b in blocks])
+        gidx_m = np.repeat(np.arange(len(blocks)), [b.n for b in blocks])
+        u_multi = np.zeros((len(blocks), q_random))
+        m_nodes, m_weights = _gh_nodes(nAGQ)
+        m_log_weights = np.log(m_weights)
+
+        def _objective(th: np.ndarray) -> float:
+            beta_t = th[:p_fixed]
+            G_t = _unpack_G(th[p_fixed : p_fixed + n_cov_pars], q_random, cov_type)
+            disp_t = (
+                fam.parse_dispersion(th[p_fixed + n_cov_pars :]) if n_disp else None
+            )
+
+            def curv_score(eta: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+                mu = fam.inv_link(eta)
+                W = (
+                    fam.obs_weight(y_all, mu, w_all, disp_t)
+                    if observed
+                    else fam.irls_weight(mu, w_all, disp_t)
+                )
+                return W, fam.score_eta(y_all, mu, w_all, disp_t)
+
+            def loglik_vec(eta: np.ndarray) -> np.ndarray:
+                mu = fam.inv_link(eta)
+                return np.asarray(
+                    fam.log_lik_vec(y_all[:, None], mu, w_all[:, None], disp_t)
+                )
+
+            ll = multi_aghq_loglik(
+                X_all @ beta_t + off_all,
+                Z_all,
+                gidx_m,
+                len(blocks),
+                G_t,
+                curv_score,
+                loglik_vec,
+                u_multi,
+                m_nodes,
+                m_log_weights,
+            )
+            return -ll if np.isfinite(ll) else 1e12
 
     else:
         u_arr = None
@@ -2151,7 +2302,7 @@ def melogit(
     data: pd.DataFrame,
     y: str,
     x_fixed: Sequence[str],
-    group: str,
+    group: "str | Sequence[str]",
     x_random: Optional[Sequence[str]] = None,
     trials: Optional[str] = None,
     nAGQ: int = 1,
@@ -2194,7 +2345,7 @@ def mepoisson(
     data: pd.DataFrame,
     y: str,
     x_fixed: Sequence[str],
-    group: str,
+    group: "str | Sequence[str]",
     x_random: Optional[Sequence[str]] = None,
     offset: Optional[str] = None,
     nAGQ: int = 1,
@@ -2204,11 +2355,10 @@ def mepoisson(
 
     Notes
     -----
-    Adaptive quadrature (``nAGQ > 1``) is available for a single random
-    intercept. A model with random slopes is fitted by the Laplace
-    approximation (``nAGQ=1``), which is what R ``lme4::glmer`` does;
-    Stata ``mepoisson`` uses seven-point adaptive quadrature there, so
-    the variance components differ slightly. Independent random effects
+    ``nAGQ=1`` (default) is the Laplace approximation, what R
+    ``lme4::glmer`` does for random slopes; ``nAGQ=k`` is mode-curvature
+    adaptive quadrature, also with random slopes (Stata
+    ``intmethod(mcaghermite) intpoints(k)``). Independent random effects
     (Stata's default ``covariance(independent)``) are
     ``cov_type="diagonal"``.
 
@@ -2246,7 +2396,7 @@ def menbreg(
     data: pd.DataFrame,
     y: str,
     x_fixed: Sequence[str],
-    group: str,
+    group: "str | Sequence[str]",
     x_random: Optional[Sequence[str]] = None,
     offset: Optional[str] = None,
     nAGQ: int = 1,
@@ -2288,7 +2438,7 @@ def megamma(
     data: pd.DataFrame,
     y: str,
     x_fixed: Sequence[str],
-    group: str,
+    group: "str | Sequence[str]",
     x_random: Optional[Sequence[str]] = None,
     offset: Optional[str] = None,
     nAGQ: int = 1,

@@ -122,7 +122,7 @@ to a published design (`source == "simulated"`), including the
 Callaway–Sant'Anna `mpdta` panel used below; their numbers are not the numbers
 from the original data.
 
-At a glance: 1,708 registered functions across 92 submodules; 809k LOC (core) + 581k LOC (tests). Run `python scripts/registry_stats.py` to reproduce these numbers.
+At a glance: 1,812 registered functions across 93 submodules; 860k LOC (core) + 604k LOC (tests). Run `python scripts/registry_stats.py` to reproduce these numbers.
 
 ---
 

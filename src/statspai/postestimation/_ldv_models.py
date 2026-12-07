@@ -318,6 +318,23 @@ class _IntReg(_Tobit):
         return mask
 
 
+class _TruncReg(_Tobit):
+    """``truncreg``: the tobit statistics on ``(b, ln sigma)``; bare ``e`` /
+    ``pr`` / ``ystar`` take the truncation limits, and the average runs over
+    the rows inside them (Stata's ``e(sample)``)."""
+
+    kind = "truncreg"
+
+    def sample_mask(self, frame: pd.DataFrame, variables: Sequence[str]) -> np.ndarray:
+        mask = super().sample_mask(frame, variables)
+        y = self.dependent()
+        if y is not None and y in frame.columns:
+            v = pd.to_numeric(frame[y], errors="coerce").to_numpy(dtype=float)
+            with np.errstate(invalid="ignore"):
+                mask &= (v > self.ll) & (v < self.ul)
+        return mask
+
+
 class _GOLogit(_LDVModel):
     """``gologit``: Pr(Y > c_j) = F(a_j + x'b_j), one equation per cut."""
 
@@ -557,6 +574,14 @@ def ldv_model(result: Any) -> Optional[_LDVModel]:
     if args and getattr(func, "__name__", "") == "_bound_category_probabilities":
         return _from_category_model(result, args)
     mi = getattr(result, "model_info", None) or {}
+    if mi.get("het") and str(mi.get("method", "")).startswith("Interval regression"):
+        raise MethodIncompatibility(
+            "margins / predictions are not available after sp.intreg(het=): "
+            "the scale varies by observation, which the intreg predict "
+            "statistics here do not model.",
+            recovery_hint="Compute the prediction from params by hand, or "
+            "refit without het=.",
+        )
     if mi.get("model_type") == "IV probit":
         return _from_ivprobit(result, mi)
     return None
@@ -568,9 +593,9 @@ def _from_state(result: Any, st: Dict[str, Any]) -> _LDVModel:
     V = np.asarray(st["vcov"], dtype=float)
     formula = st.get("formula")
     nobs = st.get("nobs")
-    if model in ("tobit", "intreg"):
+    if model in ("tobit", "intreg", "truncreg"):
         k = len(st["terms"])
-        cls = _Tobit if model == "tobit" else _IntReg
+        cls = {"tobit": _Tobit, "intreg": _IntReg, "truncreg": _TruncReg}[model]
         return cls(
             result,
             st.get("ll"),

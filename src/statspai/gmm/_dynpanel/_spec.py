@@ -39,6 +39,8 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional, Sequence, Tuple
 
+import numpy as np
+
 __all__ = [
     "Term",
     "GMMBlock",
@@ -239,6 +241,13 @@ class DynPanelSpec:
     transform: str = "fd"
     level_equation: bool = False
     constant: bool = False
+    # (n_units, n_periods) mask of the unit-periods whose equations enter
+    # the estimation (``sample=``); lags and instruments still come from
+    # the whole panel. None keeps every equation.
+    row_mask: Optional[np.ndarray] = None
+    # True: an unobserved standard-instrument value is a zero (plm::pgmm);
+    # False: the equation is dropped (xtabond2's iv()).
+    iv_missing_zero: bool = False
 
     @property
     def y_terms(self) -> List[Term]:

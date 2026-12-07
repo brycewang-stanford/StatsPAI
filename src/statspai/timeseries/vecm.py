@@ -111,6 +111,16 @@ class VECResult(ResultProtocolMixin):
         self._bread: np.ndarray = fields["bread"]
         # covariance of the free rows of beta, row-major (row, relation)
         self._beta_cov: Optional[np.ndarray] = fields.get("beta_cov")
+        # restricted fits (alpha_constraints / beta_constraints)
+        self._vcov_full: Optional[np.ndarray] = fields.get("vcov_full")
+        self._beta_vcov_full: Optional[np.ndarray] = fields.get("beta_vcov_full")
+        #: the restrictions as given, ``{'alpha': [...], 'beta': [...]}``
+        self.constraints: Optional[Dict[str, List[str]]] = fields.get("constraints")
+        #: LR test of the over-identifying restrictions (``statistic``,
+        #: ``df``, ``pvalue``) against the unrestricted Johansen fit
+        self.restriction_test: Optional[Dict[str, float]] = fields.get(
+            "restriction_test"
+        )
 
     # ---------------------------------------------------------- inference
     @property
@@ -139,6 +149,8 @@ class VECResult(ResultProtocolMixin):
         after ``vec``); its diagonal is ``std_errors ** 2``. The
         cointegrating vectors are in :attr:`beta_vcov`."""
         names = list(self.params.index)
+        if self._vcov_full is not None:
+            return pd.DataFrame(self._vcov_full, index=names, columns=names)
         V = np.kron(np.asarray(self._omega, float), np.asarray(self._bread, float))
         return pd.DataFrame(V, index=names, columns=names)
 
@@ -174,6 +186,8 @@ class VECResult(ResultProtocolMixin):
         ces = list(self.beta.columns)
         r, n_rows = len(ces), len(rows)
         labels = [f"{ce}:{row}" for ce in ces for row in rows]
+        if self._beta_vcov_full is not None:
+            return pd.DataFrame(self._beta_vcov_full, index=labels, columns=labels)
         V = np.zeros((r * n_rows, r * n_rows))
         cov = self._beta_cov
         if cov is not None:
@@ -534,6 +548,8 @@ def vec(
     rank: int = 1,
     trend: str = "c",
     alpha: float = 0.05,
+    alpha_constraints: Optional[Any] = None,
+    beta_constraints: Optional[Any] = None,
 ) -> VECResult:
     """Vector error-correction model (Johansen maximum likelihood).
 
@@ -560,6 +576,23 @@ def vec(
         ``rconstant`` / ``none`` / ``rtrend`` / ``trend`` are accepted.
     alpha : float, default 0.05
         One minus the confidence level (kept on the result for reporting).
+    alpha_constraints : str, list of str or dict, optional
+        Linear restrictions on the adjustment coefficients (Stata's ``vec
+        ..., aconstraints()``), written ``"[D_<variable>]L._ce<j> = value"``
+        or ``"D_<variable>:L1._ce<j> = value"``; linear combinations such as
+        ``"[D_y]L._ce1 - [D_x]L._ce1 = 0"`` are allowed.
+    beta_constraints : str, list of str or dict, optional
+        Linear restrictions on the cointegrating vectors (Stata's
+        ``bconstraints()``), written ``"[_ce<j>]<variable> = value"`` (rows
+        ``_cons`` / ``_trend`` with ``trend='rc'`` / ``'rt'``). They
+        replace the default normalisation, so they must identify ``beta``
+        (``r`` restrictions per relation, e.g. a 1 and ``r - 1`` zeros).
+        With either kind of restriction the model is estimated by restricted
+        maximum likelihood (the switching algorithm), the short-run
+        coefficients by seemingly unrelated regression under the alpha
+        restrictions, and ``restriction_test`` holds the likelihood-ratio
+        test against the unrestricted model when there are
+        over-identifying restrictions.
 
     Returns
     -------
@@ -600,7 +633,7 @@ def vec(
 
     References
     ----------
-    johansen1991estimation; lutkepohl2005new
+    johansen1991estimation; lutkepohl2005new; boswijk2004identifying
     """
     case = _TREND_ALIASES.get(str(trend).lower())
     if case is None:
@@ -679,9 +712,52 @@ def vec(
         )
     beta = V[:, :rank] @ np.linalg.inv(head)
 
+    inside = {"rc": ["_cons"], "rt": ["_trend"]}.get(case, [])
+    restricted = alpha_constraints is not None or beta_constraints is not None
+    cns_fit: Dict[str, Any] = {}
+    if restricted:
+        from ._vec_constrained import free_dimension, parse_vec_constraints, switching
+
+        acns, bcns, a_text, b_text = parse_vec_constraints(
+            alpha_constraints, beta_constraints, names, names + inside, rank
+        )
+        ll_unrestricted = (
+            -0.5
+            * T
+            * (
+                k * (1.0 + np.log(2.0 * np.pi))
+                + np.linalg.slogdet(S00)[1]
+                + np.sum(np.log(1.0 - eigvals[:rank]))
+            )
+        )
+        sw = switching(S00, S01, S11, T, rank, beta, acns, bcns)
+        beta = sw["beta"]
+        cns_fit = {
+            "sw": sw,
+            "acns": acns,
+            "a_text": a_text,
+            "b_text": b_text,
+            "ll_unrestricted": float(ll_unrestricted),
+            "free": free_dimension(sw["alpha"], beta, sw["a_par"], sw["b_par"]),
+        }
+
+    def fit_equations(X: np.ndarray) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+        if not restricted or cns_fit["acns"] is None:
+            return np.linalg.lstsq(X, target, rcond=None)[0], None
+        from ._var_constrained import fit_constrained
+
+        C_a, q_a = cns_fit["acns"]
+        m = X.shape[1]
+        C = np.zeros((C_a.shape[0], m * k))
+        for i in range(k):  # equation i, relation j -> row j of its block
+            for j in range(rank):
+                C[:, i * m + j] = C_a[:, i * rank + j]
+        out = fit_constrained(X, target, C, q_a, isure=True)
+        return out["B"], out["vcov"]
+
     ce = lagged_levels @ beta
     X = np.column_stack([ce, Z])
-    B = np.linalg.lstsq(X, target, rcond=None)[0]
+    B, V_sur = fit_equations(X)
     resid = target - X @ B
     sigma_ml = resid.T @ resid / T
     # degrees of freedom of the coefficient covariance: the coefficients of
@@ -690,7 +766,6 @@ def vec(
     omega = resid.T @ resid / (T - d_omega)
     a = B[:rank].T  # K x r
 
-    inside = {"rc": ["_cons"], "rt": ["_trend"]}.get(case, [])
     beta_full = pd.DataFrame(
         beta,
         index=names + inside,
@@ -728,7 +803,7 @@ def vec(
         beta_full.loc["_cons"] = mu
         beta_se.loc["_cons"] = np.nan
         X = np.column_stack([ce + mu + shift, Z])
-        B = np.linalg.lstsq(X, target, rcond=None)[0]
+        B, V_sur = fit_equations(X)
     bread = np.linalg.inv(X.T @ X)
 
     labels = [f"L._ce{j + 1}" for j in range(rank)]
@@ -740,11 +815,15 @@ def vec(
     if case == "ct":
         labels.append("_trend")
     coefs = {}
+    m_eq = X.shape[1]
     for i, name in enumerate(names):
-        coefs[f"D_{name}"] = pd.DataFrame(
-            {"coef": B[:, i], "se": np.sqrt(omega[i, i] * np.diag(bread))},
-            index=labels,
-        )
+        if V_sur is not None:
+            # Stata's vec: Omega over T - d here too
+            block = np.diag(V_sur)[i * m_eq : (i + 1) * m_eq] * T / (T - d_omega)
+            se_eq = np.sqrt(np.clip(block, 0.0, None))
+        else:
+            se_eq = np.sqrt(omega[i, i] * np.diag(bread))
+        coefs[f"D_{name}"] = pd.DataFrame({"coef": B[:, i], "se": se_eq}, index=labels)
 
     det = float(np.linalg.det(sigma_ml))
     ll = -0.5 * T * k * (1.0 + np.log(2.0 * np.pi)) - 0.5 * T * np.log(det)
@@ -754,6 +833,24 @@ def vec(
         + k * k * lags
         + k * {"n": 0, "rc": 0, "c": 1, "rt": 1, "ct": 2}[case]
     )
+    extra: Dict[str, Any] = {}
+    if restricted:
+        from ._vec_constrained import finish_restricted
+
+        n_unrestricted = int(n_params)
+        n_params = n_unrestricted - (k * rank + (k1 - rank) * rank) + cns_fit["free"]
+        extra = finish_restricted(
+            cns_fit,
+            beta_full,
+            beta_se,
+            S11,
+            T,
+            float(ll),
+            n_unrestricted,
+            int(n_params),
+            V_sur,
+            T / (T - d_omega),
+        )
     return VECResult(
         var_names=names,
         rank=rank,
@@ -782,4 +879,5 @@ def vec(
         omega=omega,
         bread=bread,
         beta_cov=cov_beta,
+        **extra,
     )

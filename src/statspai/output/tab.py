@@ -66,6 +66,12 @@ def tab(
     Returns
     -------
     str or pd.DataFrame
+        With ``output='dataframe'`` a two-way table carries its tests in
+        ``df.attrs["test"]``, a dict with ``n``, ``df``, ``chi2`` and
+        ``pvalue`` (Pearson), ``chi2_lr`` and ``pvalue_lr`` (likelihood
+        ratio), ``cramers_v``, ``gamma`` and ``gamma_ase``, ``taub`` and
+        ``taub_ase`` (Stata's ``tabulate, all``), plus ``fisher_pvalue``
+        with ``exact=True``.
 
     Examples
     --------

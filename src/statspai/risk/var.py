@@ -1,0 +1,238 @@
+"""Value at risk and expected shortfall of a return series.
+
+``sp.value_at_risk`` is the single entry point: the historical
+(nonparametric) quantile with R's nine sample-quantile definitions, the
+normal quantile, any distribution of :func:`sp.fit_distribution`, or a
+generalised Pareto tail fitted beyond a threshold (:func:`sp.gpd_fit`).
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, Literal, Optional
+
+import numpy as np
+from scipy import stats
+
+from .._dict_result import DictResult
+from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._common import as_returns, check_alpha
+
+VaRMethod = Literal["historical", "normal", "t", "std", "sstd", "ged", "sged", "gpd"]
+_METHODS = ("historical", "normal", "t", "std", "sstd", "ged", "sged", "gpd")
+
+#: R's ``quantile(type=)`` definitions (Hyndman and Fan's numbering) as the
+#: names numpy uses for the same rules.
+R_QUANTILE_TYPES: Dict[int, str] = {
+    1: "inverted_cdf",
+    2: "averaged_inverted_cdf",
+    3: "closest_observation",
+    4: "interpolated_inverted_cdf",
+    5: "hazen",
+    6: "weibull",
+    7: "linear",
+    8: "median_unbiased",
+    9: "normal_unbiased",
+}
+
+
+class RiskMeasureResult(DictResult):
+    """Result of :func:`value_at_risk`: a ``dict`` with ``var``, ``es``,
+    ``alpha``, ``tail``, ``method``, ``n`` and, for parametric methods,
+    ``fit`` (the fitted distribution or tail).
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> import statspai as sp
+    >>> r = 0.01 * np.random.RandomState(1).standard_t(5, size=1000)
+    >>> res = sp.value_at_risk(r, alpha=0.05)
+    >>> isinstance(res, sp.RiskMeasureResult), bool(res.es < res.var)
+    (True, True)
+    """
+
+    _title = "Value at risk and expected shortfall"
+
+
+def sample_quantile(x: Any, probs: Any, type: int = 7) -> np.ndarray:
+    """Sample quantiles under R's ``quantile(x, probs, type=)`` definitions.
+
+    Parameters
+    ----------
+    x : array-like
+        The sample; missing values raise.
+    probs : float or array-like
+        Probabilities in [0, 1].
+    type : int, default 7
+        Hyndman and Fan's definition, 1 to 9, numbered as in R
+        (``7`` is R's and numpy's default, linear interpolation at
+        ``1 + (n - 1) p``; ``2`` is Stata's ``_pctile`` / ``summarize,
+        detail``; ``6`` is Stata's ``centile`` and ``_pctile, altdef``).
+
+    Returns
+    -------
+    numpy.ndarray
+        One quantile per probability (a 0-d array for a scalar ``probs``).
+
+    Examples
+    --------
+    >>> import statspai as sp
+    >>> float(sp.sample_quantile([1, 2, 3, 4], 0.5, type=7))
+    2.5
+    >>> float(sp.sample_quantile([1, 2, 3, 4], 0.25, type=1))
+    1.0
+    """
+    if isinstance(type, bool) or type not in R_QUANTILE_TYPES:
+        raise MethodIncompatibility(
+            f"sample_quantile: type={type!r} is not one of R's quantile types 1-9.",
+            recovery_hint="Use an integer 1-9 (7 is R's default).",
+            diagnostics={"type": repr(type)},
+        )
+    data = as_returns(x, "sample_quantile")
+    p = np.asarray(probs, dtype=float)
+    if np.any(~np.isfinite(p)) or np.any((p < 0) | (p > 1)):
+        raise MethodIncompatibility(
+            "sample_quantile: probs must lie in [0, 1].",
+            recovery_hint="Pass probabilities, e.g. 0.05, not percentages.",
+        )
+    rule: Any = R_QUANTILE_TYPES[type]
+    return np.asarray(np.quantile(data, p, method=rule))
+
+
+def value_at_risk(
+    x: Any,
+    alpha: float = 0.05,
+    method: VaRMethod = "historical",
+    *,
+    type: int = 7,
+    ddof: int = 1,
+    threshold: Optional[float] = None,
+) -> RiskMeasureResult:
+    """Value at risk and expected shortfall of a return (or loss) series.
+
+    Parameters
+    ----------
+    x : array-like
+        Returns (or losses). Missing values raise.
+    alpha : float, default 0.05
+        Probability of the quantile, in (0, 1) and not 0.5. Below 0.5 the
+        lower tail of a return series (VaR is the ``alpha`` quantile, ES
+        the mean below it); above 0.5 the upper tail of a loss series
+        (``0.99``: the 99% quantile and the mean above it), as in Tsay's
+        ``RMeasure`` and evir's ``riskmeasures``.
+    method : {"historical", "normal", "t", "std", "sstd", "ged", "sged", "gpd"}
+        ``"historical"``: the sample quantile (``type=``) and the mean of
+        the observations strictly beyond it. ``"normal"``: ``mean + sd *
+        z_alpha`` with the sample standard deviation (``ddof=``) and the
+        normal tail mean. ``"t"`` ... ``"sged"``: the quantile and tail
+        mean of the distribution fitted by :func:`fit_distribution`.
+        ``"gpd"``: a generalised Pareto distribution fitted to the
+        observations beyond ``threshold`` (:func:`gpd_fit`).
+    type : int, default 7
+        Sample-quantile definition of ``method="historical"``, numbered as
+        R's ``quantile(type=)`` (see :func:`sample_quantile`).
+    ddof : int, default 1
+        Divisor ``n - ddof`` of the standard deviation of
+        ``method="normal"`` (1: R ``sd``, Stata ``summarize``; 0: the ML
+        estimate).
+    threshold : float, optional
+        Required with ``method="gpd"``, on the scale of ``x``: for
+        ``alpha < 0.5`` the observations below it form the tail (e.g.
+        ``-0.025`` for daily returns), for ``alpha > 0.5`` those above it.
+
+    Returns
+    -------
+    RiskMeasureResult
+        ``var`` and ``es`` on the scale of ``x`` (multiply by
+        ``-position`` for the loss on a long position, as Ruppert and
+        Matteson's ``-20000 * q``), ``alpha``, ``tail`` (``"lower"`` /
+        ``"upper"``), ``method``, ``n``, and ``fit`` for the parametric
+        methods.
+
+    Notes
+    -----
+    The historical expected shortfall is ``mean(x[x < q])`` for the lower
+    tail (``mean(x[x > q])`` for the upper), the rule of Ruppert and
+    Matteson's ``risk.R`` and of Tsay's empirical ES; it raises when no
+    observation lies strictly beyond the quantile.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import statspai as sp
+    >>> r = 0.01 * np.random.RandomState(1).standard_t(5, size=1000)
+    >>> res = sp.value_at_risk(r, alpha=0.05)
+    >>> bool(np.isclose(res.var, np.quantile(r, 0.05)))
+    True
+    >>> res.es < res.var
+    True
+    """
+    a = check_alpha(alpha, "value_at_risk", tail=True)
+    if not isinstance(method, str) or method not in _METHODS:
+        raise MethodIncompatibility(
+            f"value_at_risk: method={method!r} is not supported.",
+            recovery_hint="Use one of " + ", ".join(repr(m) for m in _METHODS) + ".",
+            diagnostics={"method": repr(method)},
+        )
+    data = as_returns(x, "value_at_risk")
+    upper = a > 0.5
+    out: Dict[str, Any] = {}
+    if method == "historical":
+        q = float(sample_quantile(data, a, type=type))
+        beyond = data[data > q] if upper else data[data < q]
+        if beyond.size == 0:
+            raise DataInsufficient(
+                f"value_at_risk: no observation lies strictly beyond the "
+                f"alpha={a} sample quantile ({q:.6g}), so the historical "
+                "expected shortfall is undefined.",
+                recovery_hint="Use a less extreme alpha, a longer sample, "
+                "or a parametric method.",
+                diagnostics={"n": int(data.size), "alpha": a},
+            )
+        var, es = q, float(np.mean(beyond))
+        out["n_tail"] = int(beyond.size)
+        out["type"] = int(type)
+    elif method == "normal":
+        if data.size <= ddof:
+            raise DataInsufficient(
+                f"value_at_risk: {data.size} observation(s) leave no degrees "
+                f"of freedom for ddof={ddof}.",
+                recovery_hint="Provide more observations.",
+            )
+        m = float(np.mean(data))
+        s = float(np.std(data, ddof=ddof))
+        tail_p = 1.0 - a if upper else a
+        z = float(stats.norm.ppf(tail_p))
+        shift = float(stats.norm.pdf(z)) / tail_p
+        var = m + s * float(stats.norm.ppf(a))
+        es = m + s * shift if upper else m - s * shift
+        out["mean"], out["sd"] = m, s
+    elif method == "gpd":
+        if threshold is None:
+            raise MethodIncompatibility(
+                "value_at_risk: method='gpd' needs threshold= (on the scale of x).",
+                recovery_hint="E.g. threshold=-0.025 for the lower tail of "
+                "daily returns, or a high sample quantile of a loss series.",
+            )
+        from .evt import gpd_fit
+
+        gpd = gpd_fit(data, threshold=threshold, tail="upper" if upper else "lower")
+        p_loss = a if upper else 1.0 - a
+        var = gpd.value_at_risk(p_loss)
+        es = gpd.expected_shortfall(p_loss)
+        out["fit"] = gpd
+    else:
+        from .fit import fit_distribution
+
+        fit = fit_distribution(data, dist=method)
+        var = fit.value_at_risk(a)
+        es = fit.expected_shortfall(a)
+        out["fit"] = fit
+    return RiskMeasureResult(
+        var=float(var),
+        es=float(es),
+        alpha=a,
+        tail="upper" if upper else "lower",
+        method=method,
+        n=int(data.size),
+        **out,
+    )

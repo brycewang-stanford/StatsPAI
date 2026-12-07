@@ -37,6 +37,7 @@ Public API
 
 from .ice import ICEResult, gformula_ice, ice
 from .mc import MCGFormulaResult, gformula_mc
+from .survival import GFormulaSurvivalResult, gformula_survival
 
 __all__ = [
     "ice",
@@ -44,4 +45,6 @@ __all__ = [
     "ICEResult",
     "gformula_mc",
     "MCGFormulaResult",
+    "gformula_survival",
+    "GFormulaSurvivalResult",
 ]

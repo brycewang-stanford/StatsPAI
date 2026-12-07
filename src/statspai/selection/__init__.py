@@ -8,10 +8,14 @@ Variable selection tools.
   ``glmnet`` (penalty path, penalty factors, ``lambda.min`` / ``lambda.1se``)
 - ``shrinkage``: ridge / lasso / principal-components prediction, tuned by
   cross-validation
+- ``pls``: partial least squares regression of one outcome
+- ``cv_error``: leave-one-out / k-fold cross-validated MSE of a regression
 """
 
 from .best_subset import best_subset
+from .cv_error import CVErrorResult, cv_error
 from .elastic_net import GlmnetResult, glmnet
+from .pls import PLSResult, pls
 from .shrinkage import ShrinkageResult, shrinkage
 from .stepwise import SelectionResult, lasso_select, stepwise
 
@@ -24,4 +28,8 @@ __all__ = [
     "glmnet",
     "GlmnetResult",
     "ShrinkageResult",
+    "pls",
+    "PLSResult",
+    "cv_error",
+    "CVErrorResult",
 ]

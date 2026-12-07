@@ -473,6 +473,49 @@ def _counterfactual_grid(model: _Model, variables: Any) -> List[str]:
 # ---------------------------------------------------------------------------
 
 
+def _ldv_route(
+    result: Any,
+    type: str,
+    fn: str,
+    *,
+    wts: Any = None,
+    df: Any = None,
+    vcov: bool = True,
+    variables: Any = None,
+    comparison: str = "difference",
+) -> Any:
+    """The limited-dependent-variable adapter of ``result``, or None.
+
+    mlogit / ologit / oprobit / tobit / heckman / intreg fits, truncated
+    count models, and poisson / nbreg with ``type='pr(k)'`` or ``'ir'``
+    get their own prediction engine; ``type`` other than ``'response'``
+    names the prediction (Stata's ``predict()``).
+    """
+    from ._ldv_count import count_model
+    from ._ldv_margins import ldv_model
+
+    predict = None if type == "response" else type
+    model = ldv_model(result) or count_model(result, predict)
+    if model is None:
+        return None
+    extras = {
+        "wts": wts is not None,
+        "df": df is not None,
+        "vcov": vcov is not True,
+        "variables": variables is not None and fn.endswith("predictions"),
+        "comparison": comparison != "difference",
+    }
+    used = [k for k, v in extras.items() if v]
+    if used:
+        raise MethodIncompatibility(
+            f"{fn}: {used} are not available after limited-dependent-variable "
+            "and truncated count models.",
+            recovery_hint="Drop them; by=, newdata=, conf_level= and type= "
+            "(the prediction, e.g. 'pr(0)') are available.",
+        )
+    return model, predict
+
+
 def predictions(
     result: Any,
     newdata: Optional[pd.DataFrame] = None,
@@ -553,6 +596,15 @@ def predictions(
     True
     """
     newdata = _resolve_newdata(newdata, data, "predictions")
+    routed = _ldv_route(
+        result, type, "predictions", wts=wts, df=df, vcov=vcov, variables=variables
+    )
+    if routed is not None:
+        from ._ldv_marginaleffects import ldv_predictions
+
+        return ldv_predictions(
+            routed[0], newdata, by=by, conf_level=conf_level, predict=routed[1]
+        )
     model = _Model(result, newdata, "predictions", vcov)
     _counterfactual_grid(model, variables)
     by = _check_by(model, by)
@@ -609,6 +661,26 @@ def avg_predictions(
     [0, 2]
     """
     newdata = _resolve_newdata(newdata, data, "avg_predictions")
+    routed = _ldv_route(
+        result,
+        type,
+        "avg_predictions",
+        wts=wts,
+        df=df,
+        vcov=vcov,
+        variables=variables,
+    )
+    if routed is not None:
+        from ._ldv_marginaleffects import ldv_predictions
+
+        return ldv_predictions(
+            routed[0],
+            newdata,
+            by=by,
+            average=True,
+            conf_level=conf_level,
+            predict=routed[1],
+        )
     model = _Model(result, newdata, "avg_predictions", vcov)
     n_rows = len(model.frame)
     keys = _counterfactual_grid(model, variables)
@@ -809,6 +881,21 @@ def _comparisons(
     if comparison not in _COMPARISONS:
         raise MethodIncompatibility(
             f"{fn}: comparison must be one of {list(_COMPARISONS)}, got {comparison!r}."
+        )
+    routed = _ldv_route(
+        result, type, fn, wts=wts, df=df, vcov=vcov, comparison=comparison
+    )
+    if routed is not None:
+        from ._ldv_marginaleffects import ldv_comparisons
+
+        return ldv_comparisons(
+            routed[0],
+            variables,
+            newdata,
+            by=by,
+            average=average,
+            conf_level=conf_level,
+            predict=routed[1],
         )
     model = _Model(result, newdata, fn, vcov)
     model.fe_free = (model.link == "identity" or type == "link") and comparison in (

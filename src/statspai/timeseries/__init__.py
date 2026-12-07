@@ -12,7 +12,12 @@ from typing import Any
 
 from ._arma_utils import arma_acf, arma_roots, arma_to_ar, arma_to_ma
 from ._lpx_state import StateDependentLPResult
+from ._spectral_cross import CrossSpectrumResult, cross_spectrum
+from ._spectral_longmemory import GPHResult, gph
+from .acd import ACDResult, acd
+from .ar_yw import ARYWResult, ar_yw
 from .ardl import ARDLResult, ardl
+from .arfima import ARFIMAResult, arfima
 from .arima import ARIMAResult, arima
 from .bagging import BaggedForecastResult, bagged_forecast, bootstrap_series
 from .bds import bds
@@ -25,13 +30,18 @@ from .corrgram import corrgram
 from .dlm import DLMResult, dlm
 from .dm_test import dm_test
 from .forecast_accuracy import TSCVResult, forecast_accuracy, tscv
+from .forecast_stability import fluctuation_test, gw_test
 from .garch import GARCHResult, garch
 from .its import ITSResult, its
 from .johansen_lrtest import JohansenLRTest, johansen_lrtest
 from .local_projections import LocalProjectionsResult, local_projections
 from .lrvar import LongRunVariance, lrvar
+from .midas import MIDASResult, midas, midas_lags
 from .mswitch import MarkovSwitchingResult, mswitch
 from .mswitch_lrtest import MarkovSwitchingLRTest, mswitch_lrtest
+from .nonlinear_tests import NonlinearityTestResult, keenan_test, tsay_test
+from .panel_var import PanelVARResult, panel_var
+from .phillips_ouliaris import PhillipsOuliarisResult, phillips_ouliaris
 from .reconcile import Hierarchy, ReconcileResult, hierarchy, reconcile
 from .runtest import RunsTestResult, runtest
 from .simple_forecast import SimpleForecastResult, simple_forecast
@@ -45,6 +55,7 @@ from .statespace import KalmanResult, StateSpaceResult, kalman_filter, statespac
 from .stl import DecompositionResult, classical_decompose, stl
 from .structural_break import StructuralBreakResult, cusum_test, structural_break
 from .svar import SVARResult, svar
+from .threshold_var import TVARResult, tvar
 from .ts_features import ts_features
 from .ts_tools import (
     boxcox_lambda,
@@ -57,6 +68,7 @@ from .ts_tools import (
 from .tsfilter import FilterResult, tsfilter
 from .tssmooth import TSSmoothResult, tssmooth
 from .tvp_var import TVPVARResult, tvp_var
+from .ucm import UCMResult, ucm
 from .unit_root import UnitRootResult, unitroot
 from .var import VARResult, granger_causality, irf, var
 from .var_diagnostics import varsoc
@@ -67,6 +79,15 @@ from .zivot_andrews import ZivotAndrewsResult, zivot_andrews
 __all__ = [
     "var",
     "VARResult",
+    "gw_test",
+    "fluctuation_test",
+    "midas",
+    "midas_lags",
+    "MIDASResult",
+    "panel_var",
+    "PanelVARResult",
+    "tvar",
+    "TVARResult",
     "svar",
     "SVARResult",
     "granger_causality",
@@ -79,6 +100,13 @@ __all__ = [
     "clark_west",
     "runtest",
     "RunsTestResult",
+    "acd",
+    "ACDResult",
+    "keenan_test",
+    "tsay_test",
+    "NonlinearityTestResult",
+    "phillips_ouliaris",
+    "PhillipsOuliarisResult",
     "tssmooth",
     "TSSmoothResult",
     "bds",
@@ -141,6 +169,16 @@ __all__ = [
     "lrvar",
     "LongRunVariance",
     "periodogram",
+    "ar_yw",
+    "ARYWResult",
+    "arfima",
+    "ARFIMAResult",
+    "cross_spectrum",
+    "CrossSpectrumResult",
+    "gph",
+    "GPHResult",
+    "ucm",
+    "UCMResult",
     "SpectrumResult",
     "cumulative_periodogram_test",
     "CumulativePeriodogramResult",

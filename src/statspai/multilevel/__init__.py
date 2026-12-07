@@ -16,11 +16,13 @@ lrtest                             Likelihood-ratio test between two fitted
                                    being tested)
 """
 
-from .lmm import MixedResult, mixed
-from .glmm import MEGLMResult, meglm, melogit, mepoisson, menbreg, megamma
+from ._glmm_links import mecloglog, meoprobit, meprobit
 from ._ordinal import meologit
-from .diagnostics import icc
+from ._xtpoisson_re import xtpoisson
 from .comparison import lrtest
+from .diagnostics import icc
+from .glmm import MEGLMResult, megamma, meglm, melogit, menbreg, mepoisson
+from .lmm import MixedResult, mixed
 
 __all__ = [
     "mixed",
@@ -31,6 +33,10 @@ __all__ = [
     "menbreg",
     "megamma",
     "meologit",
+    "meprobit",
+    "mecloglog",
+    "meoprobit",
+    "xtpoisson",
     "MEGLMResult",
     "icc",
     "lrtest",

@@ -26,7 +26,7 @@ from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibil
 from ..exceptions import warn as _sp_warn
 from . import _weightit_core as _core
 
-_METHODS = ("glm", "cbps", "ebal", "energy")
+_METHODS = ("glm", "cbps", "ebal", "energy", "optweight")
 _TREAT_TYPES = ("binary", "multinomial", "continuous")
 _ESTIMANDS = {
     ("glm", "binary"): ("ATE", "ATT", "ATC", "ATO", "ATM"),
@@ -37,6 +37,8 @@ _ESTIMANDS = {
     ("ebal", "multinomial"): ("ATE", "ATT"),
     ("energy", "binary"): ("ATE", "ATT", "ATC"),
     ("energy", "multinomial"): ("ATE", "ATT"),
+    ("optweight", "binary"): ("ATE", "ATT", "ATC"),
+    ("optweight", "multinomial"): ("ATE", "ATT"),
 }
 
 
@@ -184,6 +186,7 @@ def weightit(
     lam: float = 1e-4,
     dist: str = "scaled_euclidean",
     min_w: float = 1e-8,
+    tols: Any = 0.0,
 ) -> WeightItResult:
     """Balancing weights for a binary, multi-category or continuous treatment.
 
@@ -199,7 +202,7 @@ def weightit(
         categorical treatments; other numeric columns are continuous.
     covariates : sequence of str
         Covariates; categorical ones are expanded into indicators.
-    method : {'glm', 'cbps', 'ebal', 'energy'}, default 'glm'
+    method : {'glm', 'cbps', 'ebal', 'energy', 'optweight'}, default 'glm'
         ``'glm'``: inverse generalized propensity scores from a
         (multinomial) logit, or for a continuous treatment the ratio of
         normal densities ``phi(z_A) / phi(r / sigma)`` from a linear model
@@ -214,7 +217,11 @@ def weightit(
         distance between each weighted group and the target distribution
         (the full sample for the ATE, the focal group for the ATT), a
         distance between whole multivariate distributions rather than
-        between chosen moments.
+        between chosen moments. ``'optweight'``: stable balancing
+        weights (R ``optweight``), the least variable weights -- largest
+        effective sample size -- whose weighted group means are within
+        ``tols`` of each other (ATE: their midpoint also equals the
+        full-sample mean) or of the focal group's means (ATT / ATC).
     estimand : str, default 'ATE'
         ``'ATE'`` or ``'ATT'`` (with ``focal``) for every categorical
         method; ``'ATC'`` for a binary treatment; ``'ATO'`` (overlap) and
@@ -228,13 +235,13 @@ def weightit(
         Override the type read from the column. Required for a numeric
         column with 3 to 10 integer values, which could be either.
     moments : int, optional
-        For ``'cbps'`` / ``'ebal'``: balance powers up to this order of
-        each non-binary covariate (default 1). For ``'energy'``: add exact
+        For ``'cbps'`` / ``'ebal'`` / ``'optweight'``: balance powers up to
+        this order of each non-binary covariate (default 1). For ``'energy'``: add exact
         balance constraints on the means of these powers (default 0, no
         constraint beyond the energy distance).
     interactions : bool, default False
-        For ``'cbps'`` / ``'ebal'`` / ``'energy'`` (with ``moments >= 1``):
-        also balance pairwise products.
+        For ``'cbps'`` / ``'ebal'`` / ``'optweight'`` / ``'energy'`` (with
+        ``moments >= 1``): also balance pairwise products.
     d_moments : int, optional
         Continuous ``'ebal'``: also keep the central moments 2..``d_moments``
         of the treatment and of each non-binary covariate at their sample
@@ -254,7 +261,16 @@ def weightit(
         by their standard deviations, whitened by the sample covariance,
         or as given).
     min_w : float, default 1e-8
-        ``'energy'``: smallest allowed weight.
+        ``'energy'`` / ``'optweight'``: smallest allowed weight (0 lets
+        units drop out).
+    tols : float or sequence of float, default 0.0
+        ``'optweight'``: balance tolerance, one value for every balance
+        term or one per term (in the order of the covariates, then the
+        powers and interactions). Raw differences in proportion for 0/1
+        terms; standardized differences for the others (divided by the
+        square root of the average group variance for the ATE, by the
+        focal group's standard deviation for the ATT / ATC). ``0`` asks
+        for exact balance.
 
     Returns
     -------
@@ -300,6 +316,13 @@ def weightit(
     >>> bool(W.balance().table['corr_adj'].abs().max() < 1e-8)
     True
 
+    Stable balancing weights with standardized differences of at most 0.05:
+
+    >>> df['t'] = (dose > 0).astype(int)
+    >>> O = sp.weightit(df, 't', ['x1', 'x2'], method='optweight', tols=0.05)
+    >>> bool(O.balance().table['diff_adj'].abs().max() <= 0.05 + 1e-8)
+    True
+
     References
     ----------
     [@greifer2026weightit], [@imai2014covariate], [@hainmueller2012entropy]
@@ -309,7 +332,7 @@ def weightit(
     if method not in _METHODS:
         raise MethodIncompatibility(
             f"weightit: method must be one of {_METHODS}; got {method!r}.",
-            recovery_hint="Use 'glm', 'cbps' or 'ebal'.",
+            recovery_hint="Use 'glm', 'cbps', 'ebal', 'energy' or 'optweight'.",
         )
     if treat not in data.columns:
         raise MethodIncompatibility(f"weightit: treatment column {treat!r} not found.")
@@ -330,6 +353,12 @@ def weightit(
             f"weightit: moments must be between {low} and 3 for method="
             f"{method!r}; got {moments}.",
             recovery_hint="Use moments=1 (means), 2 or 3.",
+        )
+    if method == "optweight" and not (np.isfinite(min_w) and min_w < 1):
+        raise MethodIncompatibility(
+            f"weightit(method='optweight'): min_w must be a number below 1; "
+            f"got {min_w!r}.",
+            recovery_hint="Use the default 1e-8, or 0 to let units drop out.",
         )
     if method == "energy":
         from ._energy import DISTANCES
@@ -357,6 +386,11 @@ def weightit(
     work, cov_cols, _info = expand_categorical_covariates(
         data, covariates, function="weightit"
     )
+    base_cols: List[str] = []
+    if method in ("energy", "optweight") and _info:
+        n_before = list(cov_cols)
+        work, cov_cols = _add_base_levels(work, cov_cols, _info)
+        base_cols = [c for c in cov_cols if c not in n_before]
     complete = work[[treat] + cov_cols].notna().all(axis=1)
     n_dropped = int((~complete).sum())
     df = work.loc[complete]
@@ -491,6 +525,8 @@ def weightit(
             )
 
     ps = None
+    term_names: List[str] = []
+    P: Optional[np.ndarray]
     if method == "glm":
         beta = _core.mlogit_fit(Xt, G, K)
         P, _ = _core._probs(Xt, beta, K)
@@ -509,7 +545,7 @@ def weightit(
     elif method == "energy":
         from ._energy import energy_weights
 
-        M = (
+        M_exact = (
             _core.balance_terms(X, cov_cols, moments, interactions)[0]
             if moments >= 1
             else None
@@ -524,7 +560,29 @@ def weightit(
             lam=float(lam),
             dist=dist,
             min_w=float(min_w),
-            M=M,
+            M=M_exact,
+        )
+        P = None
+    elif method == "optweight":
+        from ._optweight import optweight_weights
+
+        plain = [j for j, c in enumerate(cov_cols) if c not in base_cols]
+        M, term_names = _core.balance_terms(
+            X[:, plain], [cov_cols[j] for j in plain], moments, interactions
+        )
+        if base_cols:
+            # a factor's base-level indicator carries its own tolerance
+            M = np.column_stack([M, df[base_cols].to_numpy(dtype=float)])
+            term_names = term_names + base_cols
+        w = optweight_weights(
+            M,
+            term_names,
+            G,
+            K,
+            estimand_core,
+            focal_code,
+            tols=tols,
+            min_w=float(min_w),
         )
         P = None
     else:
@@ -549,6 +607,9 @@ def weightit(
             )
     diag = _core.describe_weights(w, G, levels)
     diag["n_dropped"] = n_dropped
+    if method == "optweight":
+        diag["balance_terms"] = term_names
+        diag["n_zero_weight"] = int((w <= max(float(min_w), 0.0) + 1e-10).sum())
     return _finish(
         data,
         complete,
@@ -563,6 +624,30 @@ def weightit(
         levels,
         diag,
     )
+
+
+def _add_base_levels(
+    work: pd.DataFrame, cov_cols: List[str], info: Dict[str, Any]
+) -> Tuple[pd.DataFrame, List[str]]:
+    """Give every categorical covariate one indicator per level.
+
+    The energy distance is computed between covariate vectors, so dropping
+    a base level would make the distance between two categories depend on
+    which one is the base. WeightIt codes a factor with an indicator for
+    every level (two-level factors included); this adds the omitted base
+    indicator next to the others.
+    """
+    work = work.copy()
+    cov_cols = list(cov_cols)
+    for col, levels in info.get("levels", {}).items():
+        others = list(info["columns"][col])
+        if not others or not levels:
+            continue
+        name = f"{col}[T.{levels[0]}]"
+        base = 1.0 - work[others].sum(axis=1, min_count=len(others))
+        work[name] = base
+        cov_cols.insert(cov_cols.index(others[0]), name)
+    return work, cov_cols
 
 
 def _finish(

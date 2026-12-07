@@ -11,12 +11,14 @@ from .binned import binned_residuals, binned_residuals_plot
 from .causal_gap import causal_gap
 from .cmtest import cmtest
 from .confounder_bias import confounder_adjust, confounder_tip
+from .dwtest import dwtest
 from .estat import estat
 from .evalue import bias_factor, evalue, evalue_from_result, evalue_rd
 from .gqtest import gqtest
 from .hausman import hausman, hausman_test
 from .influence import influence_measures, logit_gof, logit_influence
 from .late_test import KitagawaResult, kitagawa_test
+from .mhbounds import mhbounds
 from .rddensity import rddensity
 from .rosenbaum import RosenbaumResult, rosenbaum_bounds, rosenbaum_gamma
 from .rosenbaum_strata import (
@@ -79,6 +81,7 @@ __all__ = [
     "diagnose_result",
     "estat",
     "gqtest",
+    "dwtest",
     "kitagawa_test",
     "KitagawaResult",
     "rosenbaum_bounds",
@@ -89,6 +92,7 @@ __all__ = [
     "WeightedRankResult",
     "WeightedRankPowerResult",
     "rosenbaum_stratified",
+    "mhbounds",
     "noether_test",
     "evidence_factors",
     "truncated_product",

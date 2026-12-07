@@ -39,6 +39,21 @@ Likelihoods of mixed ARMA models have several maxima. When two orders give
 nearly the same fit, prefer the smaller one, and do not read much into the
 coefficients of a model whose AR and MA roots nearly cancel.
 
+```python
+sp.arima(df["growth"], order=(1, 0, 1), method="css")        # R arima(method="CSS")
+sp.arima(df["growth"], order=(1, 0, 1), method="condition")  # Stata arima, condition
+fit.predict(dynamic=100)       # Stata predict, dynamic(); also t0=, structural=
+sp.arfima(df["growth"], ar=1)  # Stata arfima; method="whittle" for Whittle
+sp.gph(df, "growth")           # log-periodogram estimate of d (fracdiff::fdGPH)
+sp.ar_yw(df, "growth")         # R ar.yw
+sp.ucm(df["lgdp"], model="lltrend", seasonal=4)   # Stata ucm
+```
+
+The default fit is exact maximum likelihood; `method="css"` conditions on
+the first observations instead and gives a different likelihood. After
+differencing, `predict(dynamic=)` reports the MSE of the level, where
+Stata reports that of the differenced series.
+
 ### The frequency domain and filters (chapter 6)
 
 ```python
@@ -47,6 +62,8 @@ spec.table.head()          # freq, cycle_length, spectrum, lower, upper
 spec.plot()
 sp.periodogram(df, "growth", method="ar")           # AR spectral estimate
 sp.cumulative_periodogram_test(df, "resid")         # Bartlett's white-noise test
+sp.periodogram(df, "growth", method="smoothed", spans=4, kernel="daniell")
+cs = sp.cross_spectrum(df, x="growth", y="infl", spans=[3, 3])  # coherence, phase
 ```
 
 The raw periodogram (`method="raw"`) is not a consistent estimate of the
@@ -76,6 +93,8 @@ have power there.
 
 ```python
 sp.unitroot(df, "lgdp", test="adf", trend="ct")     # also "pp", "kpss", "dfgls"
+sp.unitroot(df, "lgdp", test="dfgls", lags="maic")  # Stata dfgls lag choice; "sic", "seqt"
+sp.keenan_test(df["growth"]); sp.tsay_test(df["growth"])   # linearity (R TSA)
 sp.zivot_andrews(df, "lgdp", model="both", lags=2)  # one break, date unknown
 bn = sp.beveridge_nelson("lgdp", data=df)            # AR(p) by OLS
 sp.beveridge_nelson("lgdp", data=df, order=(1, 1))  # ARMA by exact ML
@@ -122,6 +141,27 @@ because Stata attaches it to positive shocks. A coefficient estimated at zero is
 on the boundary of the parameter space, where the usual standard errors do
 not apply; the fit warns, and the lower-order model is the one to report.
 
+```python
+sp.garch("ret", data=df, ar=1, ma=1)                     # Stata arch, ar(1) ma(1)
+sp.garch("ret", data=df, model="igarch")                 # alpha + beta = 1
+sp.garch("ret", data=df, model="igarch", mean=False,
+         fixed={"omega": 0})                             # RiskMetrics (Tsay's RMfit)
+sp.garch("ret", data=df, model="aparch", dist="skewt")   # rugarch apARCH, sstd
+sp.acd(durations, order=(1, 1), dist="weibull")          # conditional durations
+```
+
+`model="tgarch"` is Zakoian's threshold model on the standard deviation
+and `"ngarch"` Engle and Ng's; both are checked against fGarch, APARCH
+against rugarch. Stata's own `arch, aparch` is not a reference: its
+reported likelihood does not equal the sum over its predicted variances.
+
+For the distribution of returns itself, `statspai.risk` has
+`sp.value_at_risk(x, alpha=0.05, method="historical")` (also `"normal"`,
+`"t"`, `"sstd"`, `"ged"`, `"gpd"` ...), `sp.fit_distribution`,
+`sp.sample_quantile(x, probs, type=)` (R's nine types; type 2 is Stata
+`_pctile`), `sp.hill`, `sp.gpd_fit`, `sp.gev_fit` and
+`sp.extremal_index`.
+
 ## Several series
 
 ### Cross-correlation (chapter 11)
@@ -163,7 +203,12 @@ fit.forecast(8, param_uncertainty=True)   # Stata fcast compute
 sp.var(df, lags=2, se_df="r").forecast(8) # vars::predict
 fit.normality_test()                      # Stata varnorm, vars::normality.test
 fit.tidy()                                # every coefficient, one row each
+sp.var(df, lags=2, constraints=["[y1]L.y2 = 0"])   # Stata var, constraints()
 ```
+
+With constraints the fit is iterated SURE (`isure=False` is Stata's
+`noisure`), and the bootstrap and asymptotic bands, Granger tables, the
+lag-exclusion and LM tests refuse.
 
 Orthogonalised responses depend on the order of the variables. The
 bootstrap regenerates the series from resampled residuals and re-estimates
@@ -238,7 +283,13 @@ sp.johansen_lrtest(df, rank=2, loading=np.eye(4)[:, :3])   # weak exogeneity
 shocks with the maximum-likelihood residual covariance. Stata's `irf
 create` and `fcast compute` after `vec` use the covariance divided by
 `T - d`, `d` the coefficients per equation; `sigma_df="unbiased"` gives
-those numbers. The rank tests have non-standard
+those numbers. `sp.vec(..., beta_constraints=, alpha_constraints=)`
+restricts the cointegrating vectors and the loadings, as Stata `vec,
+bconstraints() aconstraints()`, and `.restriction_test` is the LR test.
+`sp.phillips_ouliaris(df, trend="c", test="Pu")` is the residual-based
+test of no cointegration (`urca::ca.po`; `"Zalpha"` is
+`tseries::po.test`). Its Pz uses the detrended series, so it differs from
+urca's unless the input is demeaned. The rank tests have non-standard
 distributions. Once the rank is fixed, hypotheses about the cointegrating
 vectors and the loadings are ordinary chi-squared tests, and they are
 where the economics usually sits.
@@ -295,6 +346,25 @@ identified under the null. `sp.mswitch_lrtest` simulates the null
 distribution from the fitted one-regime model instead. It takes minutes,
 not seconds; `n_jobs=` spreads the replicates over processes.
 
+A threshold AR is `sp.threshold` on lag columns
+(`sp.threshold("y ~ l1 + l2", df, "l1", trim=0.15)` equals
+`tsDyn::setar(m=2, thDelay=0)`). `sp.tvar(df, lags=1, threshold_var="y")`
+is the two-regime threshold VAR of `tsDyn::TVAR`, with
+`.linearity_test(reps=, seed=)` for the bootstrap sup-LR test.
+
+### Mixed frequencies, panels of series, forecast comparison
+
+```python
+sp.midas(df_q, "gdp", x=["ip_1", "ip_2", "ip_3"], weights="nealmon")   # R midasr
+sp.panel_var(panel, ["y", "x"], id="country", time="year", lags=1)  # panelvar::pvargmm
+sp.gw_test(e1, e2, instruments="lag")       # Giacomini-White, one-step forecasts
+sp.fluctuation_test(e1, e2, window=40)      # Giacomini-Rossi
+```
+
+`sp.midas_lags` builds the high-frequency lag columns. `sp.panel_var`
+needs a balanced panel; its two-step fit reports Windmeijer SEs and
+Hansen's J.
+
 ### Coefficients that move (chapter 18)
 
 ```python
@@ -332,12 +402,19 @@ over time. Report both before claiming that it did.
 | `sp.lrvar` | R `sandwich` |
 | `sp.arima` | R `forecast`, Stata `arima` |
 | `sp.periodogram` | R `spec.pgram`, `spec.ar`; Stata `pergram` |
+| `sp.cross_spectrum` | R `spec.pgram` |
+| `sp.arfima`, `sp.gph`, `sp.ar_yw`, `sp.ucm` | Stata `arfima`, `ucm`; R `fracdiff`, `longmemo`, `ar.yw` |
+| `sp.dwtest` | R `lmtest::dwtest`, `CompQuadForm::imhof` |
 | `sp.cumulative_periodogram_test` | Stata `wntestb` |
 | `sp.tsfilter` | Stata `tsfilter`, statsmodels |
 | `sp.unitroot` | statsmodels, Stata |
 | `sp.zivot_andrews` | R `urca::ur.za`, Stata `zandrews` |
 | `sp.beveridge_nelson` | its definition (no package found) |
-| `sp.garch` | Stata `arch`, R `rugarch` |
+| `sp.garch` | Stata `arch`, R `rugarch`, `fGarch`; Tsay's `Igarch` / `RMfit` |
+| `sp.acd` | Tsay's `acd.r`, R `ACDm` |
+| `sp.keenan_test`, `sp.tsay_test` | R `TSA` |
+| `sp.phillips_ouliaris` | R `urca::ca.po`, `tseries::po.test` |
+| `statspai.risk` | Stata `mlexp`; R fGarch densities, `quantile`, `evir`, `evd`; tightly converged R fits |
 | `sp.xcorr` | R `ccf`, Stata `xcorr` |
 | `sp.var`, `sp.irf`, `sp.svar` | Stata `var`, `irf`, `svar`; R `vars` |
 | `sp.svar(proxy=)` | the 2SLS identity on the residuals; recovery of the true impact column |
@@ -345,6 +422,9 @@ over time. Report both before claiming that it did.
 | `sp.local_projections` (IV, state, panel) | R `lpirfs` `lp_lin_iv`, `lp_nl_iv`, `lp_nl`, `lp_lin_panel`; Stata `lpirf` |
 | `sp.granger_causality(id=, time=)` | R `plm::pgrangertest`, Stata `xtgcause` |
 | `sp.johansen`, `sp.vec`, `sp.johansen_lrtest` | Stata `vecrank`, `vec`; R `urca` |
+| `sp.var(constraints=)`, `sp.vec(..._constraints=)` | Stata `var, constraints()`, `svar, varconst()`, `vec` |
+| `sp.midas`, `sp.tvar`, `sp.panel_var` | R `midasr`, `tsDyn`, `panelvar` |
+| `sp.gw_test`, `sp.fluctuation_test` | Stata (the n R² statistic); the DM test when the window is the sample |
 | `sp.kalman_filter`, `sp.statespace` | R `KFAS`, statsmodels |
 | `sp.mswitch` | Stata `mswitch`, statsmodels |
 | `sp.mswitch_lrtest` | rejection rates in simulations (no reference implementation) |

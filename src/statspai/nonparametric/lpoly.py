@@ -13,7 +13,7 @@ Fan, J. & Gijbels, I. (1996).
 *Chapman & Hall/CRC Monographs on Statistics & Applied Probability*.
 """
 
-from typing import Any, Optional, Tuple
+from typing import Any, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -68,6 +68,8 @@ class LPolyResult(ResultProtocolMixin):
         self.n = n
         self._data_x = data_x
         self._data_y = data_y
+        # pilot bandwidth of the Stata standard errors (set by lpoly)
+        self.pwidth: Optional[float] = None
 
     def summary(self) -> str:
         lines = [
@@ -157,6 +159,84 @@ def _silverman_bandwidth(x: np.ndarray) -> float:
     if sigma == 0:
         sigma = 1.0  # constant data fallback
     return float(1.06 * sigma * n ** (-1 / 5))
+
+
+# Stata lpoly evaluates the kernel constant C_{0,p}(K) of its rule-of-thumb
+# bandwidth by the trapezoidal rule on a fixed grid: 81 points on [-1, 1]
+# for the kernels with support (-1, 1), 101 points on [-sqrt(5), sqrt(5)]
+# for its unit-variance Epanechnikov and on [-5, 5] for the Gaussian. The
+# grids were identified from Stata 18's r(bwidth) (agreement 1e-12 for
+# degree 1 on several data sets); the exact integrals differ from these by
+# up to 1.3% (rectangle kernel), so they are not used.
+_ROT_GRIDS = {
+    "gaussian": (5.0, 101),
+    "epan": (float(np.sqrt(5.0)), 101),
+}
+
+
+def _rot_kernel_constant(kernel: str, p: int) -> float:
+    """``C_{0,p}(K) = [((p+1)!)^2 R(K*) / (2 (p+1) mu_{p+1}(K*)^2)]^{1/(2p+3)}``
+    with ``K*`` the equivalent kernel of a degree ``p`` fit (Fan and
+    Gijbels 1996 [@fan1996local]), integrated as Stata does (see ``_ROT_GRIDS``).
+    """
+    from math import factorial
+
+    half, m = _ROT_GRIDS.get(kernel, (1.0, 81))
+    u = np.linspace(-half, half, m)
+    w = np.full(m, u[1] - u[0])
+    w[0] = w[-1] = w[0] / 2
+    k = _kernel_fn(u, kernel)
+    S = np.array(
+        [[np.sum(w * u ** (i + j) * k) for j in range(p + 1)] for i in range(p + 1)]
+    )
+    e0 = np.linalg.solve(S, np.eye(p + 1)[0])
+    k_star = (np.vander(u, p + 1, increasing=True) @ e0) * k
+    r_k = float(np.sum(w * k_star**2))
+    mu = float(np.sum(w * u ** (p + 1) * k_star))
+    return float(
+        (factorial(p + 1) ** 2 * r_k / (2 * (p + 1) * mu**2)) ** (1 / (2 * p + 3))
+    )
+
+
+def _rot_bandwidth(x: np.ndarray, y: np.ndarray, degree: int, kernel: str) -> float:
+    """Stata ``lpoly``'s rule-of-thumb bandwidth ([R] lpoly, Methods and
+    formulas, eq. 3): ``C_{0,p}(K) [s2 * 0.9 range(x) / (n int_a^b
+    m^{(p+1)}(x)^2 dx)]^{1/(2p+3)}``, where a global polynomial of degree
+    ``p + 3`` in ``x`` gives ``m`` and ``s2 = RSS / n``, and ``[a, b]``
+    trims 5% of the range of ``x`` at each end. An even ``degree`` uses
+    the bandwidth of ``degree + 1``, as Stata does.
+    """
+    p = degree + 1 if degree % 2 == 0 else degree
+    n = x.size
+    if n <= p + 4 or np.ptp(x) <= 0:
+        raise MethodIncompatibility(
+            f"sp.lpoly: the rule-of-thumb bandwidth fits a polynomial of "
+            f"degree {p + 3} and needs more than {p + 4} observations with "
+            "distinct x.",
+            recovery_hint="Pass a numeric bandwidth.",
+            diagnostics={"n": int(n), "degree": degree},
+        )
+    fit = np.polynomial.Polynomial.fit(x, y, p + 3)
+    resid = y - fit(x)
+    s2 = float(resid @ resid) / n
+    lo = float(x.min()) + 0.05 * float(np.ptp(x))
+    hi = float(x.max()) - 0.05 * float(np.ptp(x))
+    sq = (fit.deriv(p + 1) ** 2).integ()
+    curvature = float(sq(hi) - sq(lo))
+    # dimensionless: an exact polynomial of degree <= p leaves rounding
+    # error of order 1e-30 here
+    size = curvature * float(np.ptp(x)) ** (2 * p + 1)
+    if not size > 1e-20 * max(float(np.mean(y * y)), 1e-300):
+        raise MethodIncompatibility(
+            f"sp.lpoly: the fitted polynomial has no derivative of order "
+            f"{p + 1}, so the rule-of-thumb bandwidth is infinite (y is a "
+            f"polynomial of degree {p} or less in x).",
+            recovery_hint="Pass a numeric bandwidth.",
+        )
+    return float(
+        _rot_kernel_constant(kernel, p)
+        * (s2 * (hi - lo) / (n * curvature)) ** (1 / (2 * p + 3))
+    )
 
 
 def _local_poly_fit(
@@ -258,7 +338,7 @@ def lpoly(
     data: Optional[pd.DataFrame] = None,
     y: Optional[str] = None,
     x: Optional[str] = None,
-    bandwidth: Optional[float] = None,
+    bandwidth: Optional[Union[float, str]] = None,
     degree: int = 1,
     kernel: str = "epanechnikov",
     n_grid: int = 100,
@@ -281,8 +361,21 @@ def lpoly(
         Dependent variable name.
     x : str
         Independent variable name.
-    bandwidth : float, optional
+    bandwidth : float or 'rot', optional
         Kernel bandwidth. If None, uses Silverman's rule-of-thumb.
+        ``'rot'``: Stata ``lpoly``'s default rule-of-thumb bandwidth
+        ([R] lpoly, after Fan and Gijbels 1996 [@fan1996local]): ``C_{0,p}(K)
+        [s2 * 0.9 range(x) / (n int m^{(p+1)}(x)^2 dx)]^{1/(2p+3)}`` with a
+        global polynomial of degree ``p + 3`` for ``m`` and ``s2 = RSS /
+        n``, the integral over the central 90% of the range of ``x``, and
+        for an even ``degree`` the bandwidth of ``degree + 1``. Equals
+        Stata's ``r(bwidth)`` to 1e-12 for degree 1 (1e-10 for degree 3)
+        for every kernel here, including the kernel constant, which Stata
+        integrates numerically (up to 1.3% from the exact integral for
+        ``'uniform'``).
+
+        .. versionadded:: 1.48
+           ``'rot'``.
     degree : int, default 1
         Polynomial degree (0=Nadaraya-Watson, 1=local linear,
         2=local quadratic).
@@ -311,8 +404,12 @@ def lpoly(
         residual variance from a degree ``p + 2`` fit with pilot bandwidth
         ``pwidth`` into ``(X'WX)^-1 X'W^2X (X'WX)^-1``.
     pwidth : float, optional
-        Pilot bandwidth for ``se_method="stata"`` (required; Stata's
-        default of 1.5 x its rule-of-thumb bandwidth is not implemented).
+        Pilot bandwidth for ``se_method="stata"``. Default: Stata's, 1.5
+        times the rule-of-thumb bandwidth of ``bandwidth='rot'`` (whatever
+        ``bandwidth`` is used for the fit).
+
+        .. versionchanged:: 1.48
+           Optional; it was required.
 
     Notes
     -----
@@ -320,9 +417,10 @@ def lpoly(
     (-1, 1) (``'epanechnikov'`` is Stata's ``epan2``); with the same
     ``bandwidth``, ``degree``, kernel and grid the fitted values are Stata
     ``lpoly``'s. Stata's defaults differ: degree 0, the unit-variance
-    ``epanechnikov`` kernel (``kernel='epan'`` here) and a rule-of-thumb
-    bandwidth, which is not implemented (the default here is Silverman's
-    rule, so pass Stata's ``r(bwidth)`` as ``bandwidth`` to reproduce it).
+    ``epanechnikov`` kernel (``kernel='epan'`` here) and its rule-of-thumb
+    bandwidth (``bandwidth='rot'`` here; the default here is Silverman's
+    rule). ``sp.lpoly(df, y=..., x=..., degree=0, kernel='epan',
+    bandwidth='rot', se_method='stata')`` is Stata's ``lpoly y x, se()``.
 
     .. versionchanged:: 1.48
        ``'uniform'`` gives no weight to points exactly one bandwidth away
@@ -352,7 +450,14 @@ def lpoly(
         raise ValueError("degree must be non-negative")
     if n_grid <= 0:
         raise ValueError("sp.lpoly: n_grid must be positive")
-    if bandwidth is not None and (bandwidth <= 0 or not np.isfinite(bandwidth)):
+    if isinstance(bandwidth, str):
+        if bandwidth.lower() != "rot":
+            raise MethodIncompatibility(
+                f"sp.lpoly: bandwidth must be a number or 'rot'; got "
+                f"{bandwidth!r}.",
+                recovery_hint="bandwidth='rot' is Stata lpoly's default.",
+            )
+    elif bandwidth is not None and (bandwidth <= 0 or not np.isfinite(bandwidth)):
         raise ValueError("sp.lpoly: bandwidth must be a positive finite number")
     if se_method not in ("robust", "stata"):
         raise MethodIncompatibility("se_method must be 'robust' or 'stata'")
@@ -365,8 +470,10 @@ def lpoly(
             f"alpha must lie strictly between 0 and 1; got {alpha!r}.",
             recovery_hint="Use alpha=0.05 for 95% intervals.",
         )
-    if se_method == "stata" and (
-        pwidth is None or not np.isfinite(pwidth) or pwidth <= 0
+    if (
+        se_method == "stata"
+        and pwidth is not None
+        and (not np.isfinite(pwidth) or pwidth <= 0)
     ):
         raise MethodIncompatibility("se_method='stata' needs a positive pwidth")
 
@@ -386,6 +493,10 @@ def lpoly(
 
     if bandwidth is None:
         bandwidth = _silverman_bandwidth(x_data)
+    elif isinstance(bandwidth, str):
+        bandwidth = _rot_bandwidth(x_data, y_data, degree, kernel)
+    if se_method == "stata" and pwidth is None:
+        pwidth = 1.5 * _rot_bandwidth(x_data, y_data, degree, kernel)
 
     if grid is None:
         grid = np.linspace(x_data.min(), x_data.max(), n_grid)
@@ -415,7 +526,7 @@ def lpoly(
     ci_lower = fitted - z_crit * se
     ci_upper = fitted + z_crit * se
 
-    return LPolyResult(
+    result = LPolyResult(
         grid=grid,
         fitted=fitted,
         se=se,
@@ -428,3 +539,6 @@ def lpoly(
         data_x=x_data,
         data_y=y_data,
     )
+    # pilot bandwidth of the Stata standard errors (Stata's r(pwidth))
+    result.pwidth = pwidth if se_method == "stata" else None
+    return result

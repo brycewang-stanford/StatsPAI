@@ -8,14 +8,18 @@ from .glm import GLMEstimator, GLMRegression, glm
 from .gologit import gologit
 from .heckman import heckman
 from .heckprobit import heckprobit
+from .hetregress import hetprobit, hetregress
 from .intreg import intreg
 from .iv import IVEstimator, IVRegression, iv, ivreg
 from .logit_probit import cloglog, logit, probit
+from .mle import mle
 from .multinomial import clogit, mlogit, ologit, oprobit
 from .ols import OLSEstimator, OLSRegression, regress
 from .prais import prais
 from .quantile import qreg, sqreg
+from .robust_reg import rreg
 from .tobit import tobit
+from .truncated_count import tnbreg, tpoisson
 from .zeroinflated import hurdle, zinb, zip_model
 
 __all__ = [
@@ -34,6 +38,12 @@ __all__ = [
     "qreg",
     "sqreg",
     "tobit",
+    "tpoisson",
+    "tnbreg",
+    "hetregress",
+    "hetprobit",
+    "rreg",
+    "mle",
     "logit",
     "probit",
     "cloglog",

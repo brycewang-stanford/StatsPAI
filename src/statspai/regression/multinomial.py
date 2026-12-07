@@ -1386,6 +1386,10 @@ def clogit(
     maxiter: int = 100,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    alt: Optional[str] = None,
+    case_vars: Optional[List[str]] = None,
+    base: Any = None,
+    alt_constants: bool = True,
 ) -> EconometricResults:
     """
     McFadden's conditional (fixed-effect) logit for choice data.
@@ -1413,6 +1417,21 @@ def clogit(
     maxiter : int, default 100
     tol : float, default 1e-8
     alpha : float, default 0.05
+    alt : str, optional
+        Column identifying the alternative of each row. Giving it turns
+        on Stata's ``cmclogit`` / ``asclogit`` layout: alternative-specific
+        constants and the ``case_vars=`` interactions are added, one
+        coefficient per non-base alternative, named ``<alt>:<var>`` and
+        ``<alt>:Intercept``.
+    case_vars : list of str, optional
+        Case-specific variables (constant within a case; Stata
+        ``casevars()``). Needs ``alt=``.
+    base : optional
+        Base alternative (Stata ``basealternative()``). Default: the
+        first alternative in sort order, as Stata ``cmclogit``.
+    alt_constants : bool, default True
+        Include the alternative-specific constants when ``alt=`` is given
+        (``False`` is Stata's ``noconstant``).
 
     Returns
     -------
@@ -1470,7 +1489,38 @@ def clogit(
         raise ValueError("'data' must be provided.")
     robust, cluster = _parse_se(robust, cluster, "clogit")
 
-    y_name, x_names = _parse_inputs(formula, data, y, x)
+    if alt is None and (case_vars or base is not None):
+        raise MethodIncompatibility(
+            "clogit: case_vars= and base= need alt= (the alternative " "identifier).",
+            recovery_hint="Pass alt='<alternative column>'.",
+        )
+    if (
+        formula is not None
+        and alt is not None
+        and formula.split("~", 1)[1].strip()
+        in (
+            "1",
+            "",
+        )
+    ):
+        # 'choice ~ 1' with alt=: constants (and case variables) only
+        x_names: List[str] = []
+        y_name = formula.split("~", 1)[0].strip()
+    else:
+        y_name, x_names = _parse_inputs(formula, data, y, x)
+    choice_state = None
+    if alt is not None:
+        from ._choice_design import expand_choice_design
+
+        data, x_names, choice_state = expand_choice_design(
+            data, y_name, group, alt, x_names, case_vars, base, alt_constants
+        )
+        if not x_names:
+            raise MethodIncompatibility(
+                "clogit: no regressor: give alternative-specific variables, "
+                "case_vars= or alt_constants=True.",
+                recovery_hint="Add regressors.",
+            )
     group_name = group
     from ..core.utils import refuse_label_columns
 
@@ -1749,5 +1799,14 @@ def clogit(
     )
 
     setattr(result, "predicted_probs", pd.Series(pred_probs, index=df.index))
+    if choice_state is not None:
+        model_info["base_alternative"] = choice_state["base"]
+        model_info["alternatives"] = list(choice_state["levels"])
+        choice_state.update(
+            theta=np.asarray(beta_hat, dtype=float),
+            vcov=np.asarray(cov, dtype=float),
+            frame=data.loc[df.index],
+        )
+        setattr(result, "_choice_state", choice_state)
 
     return result

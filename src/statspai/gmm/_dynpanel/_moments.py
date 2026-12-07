@@ -358,6 +358,11 @@ def build_design(panel: PanelArrays, spec: DynPanelSpec) -> Design:
     # period deeper than the equation itself does.
     iv_diff_terms = [b.term for b in spec.iv_blocks if b.equation in ("diff", "both")]
     iv_level_terms = [b.term for b in spec.iv_blocks if b.equation in ("level", "both")]
+    if spec.iv_missing_zero:
+        # plm::pgmm's convention: an unobserved standard instrument is a
+        # zero, like a GMM-style one, and costs no equation.
+        iv_diff_terms, iv_level_terms = [], []
+    row_mask = spec.row_mask
 
     deepest = max(
         [t.lag for t in terms] + [t.lag for t in iv_diff_terms + iv_level_terms]
@@ -393,6 +398,8 @@ def build_design(panel: PanelArrays, spec: DynPanelSpec) -> Design:
             ok &= np.isfinite(grid)
         for term in iv_diff_terms:
             ok &= np.isfinite(_delta(panel, term)[:, diff_periods])
+        if row_mask is not None:
+            ok &= row_mask[:, diff_periods]
         di, dj = np.nonzero(ok)
         d_p = diff_periods[dj]
         d_y = dy_grid[di, dj]
@@ -411,6 +418,8 @@ def build_design(panel: PanelArrays, spec: DynPanelSpec) -> Design:
             okl &= np.isfinite(grid)
         for term in iv_level_terms:
             okl &= np.isfinite(_level(panel, term)[:, level_periods])
+        if row_mask is not None:
+            okl &= row_mask[:, level_periods]
         li, lj = np.nonzero(okl)
         l_p = level_periods[lj]
         l_y = ylev_grid[li, lj]
@@ -681,6 +690,8 @@ def _fod_rows(panel, spec, terms, deepest, T, iv_diff_terms=()):
         eligible = eligible & np.isfinite(g)
     for term in iv_diff_terms:
         eligible = eligible & np.isfinite(_level(panel, term))
+    if spec.row_mask is not None:
+        eligible = eligible & spec.row_mask
     eligible[:, :deepest] = False
 
     idx = np.arange(T)

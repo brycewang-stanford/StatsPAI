@@ -378,7 +378,11 @@ class TestOptionValidation:
         [
             ({"trend": "ct"}, MethodIncompatibility, "trend must be None"),
             ({"method": "zzz"}, ValueError, "method must be"),
-            ({"method": "css"}, MethodIncompatibility, "conditional sum of squares"),
+            (
+                {"method": "css", "auto": True},
+                MethodIncompatibility,
+                "conditional sum of squares",
+            ),
             ({"period": 0, "auto": True}, MethodIncompatibility, "positive integer"),
             ({"period": 4}, MethodIncompatibility, "needs auto=True"),
             (

@@ -235,9 +235,19 @@ def _path(
     yc: np.ndarray,
     grid: np.ndarray,
     lasso_tol: float = 1e-8,
+    screen: bool = False,
 ) -> np.ndarray:
-    """Coefficients for every value in ``grid``; shape ``(len(grid), k)``."""
+    """Coefficients for every value in ``grid``; shape ``(len(grid), k)``.
+    ``screen`` solves the lasso path with strong-rule screening (same
+    solution, checked by the KKT conditions; faster on long grids)."""
     n, k = Z.shape
+    if method == "lasso" and screen and len(grid) > 1:
+        from ._lasso_screen import lasso_path_strong
+
+        order = np.argsort(-grid)
+        out = np.empty((len(grid), k))
+        out[order] = lasso_path_strong(Z, yc, grid[order] / (2.0 * n), lasso_tol)
+        return out
     if method == "lasso":
         from sklearn.linear_model import lasso_path
 
@@ -410,7 +420,11 @@ def shrinkage(
 
     The lasso is solved by scikit-learn's coordinate descent
     (``lasso_path``): at ``cv_tol`` while the grid is searched, at ``1e-8``
-    for the reported fit. Ridge and principal components use the singular
+    for the reported fit. The grid search screens the predictors with the
+    sequential strong rule and checks the Karush-Kuhn-Tucker conditions on
+    the ones left out, so it solves the same problems while visiting fewer
+    coordinates (the path agrees with the unscreened one to the solver's
+    tolerance). Ridge and principal components use the singular
     value decomposition of the standardised predictors.
 
     The cross-validated error is the mean squared error of the out-of-fold
@@ -435,6 +449,10 @@ def shrinkage(
     >>> fit.n_nonzero < 30
     True
     >>> holdout_rmspe = fit.rmspe(df[150:])
+
+    References
+    ----------
+    [@tibshirani2012strong]
     """
     if method not in _METHODS:
         raise MethodIncompatibility(
@@ -559,7 +577,7 @@ def shrinkage(
                     "predictors that vary in a few rows only.",
                 )
             # the reported fit below is solved at 1e-8
-            B = _path(method, Zt, yt, search, lasso_tol=float(cv_tol))
+            B = _path(method, Zt, yt, search, lasso_tol=float(cv_tol), screen=True)
             pred = yb_t + ((X[held] - c_t) / s_t) @ B.T
             sse += ((yv[held][:, None] - pred) ** 2).sum(axis=0)
         mspe = sse / n

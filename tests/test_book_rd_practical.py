@@ -765,7 +765,9 @@ def test_rdmc_rows_name_conventional_and_robust_fields() -> None:
         # The legacy fields keep their values: conventional point estimate,
         # robust standard error and interval.
         assert row["estimate"] == row["estimate_conventional"]
-        assert row["se"] == row["se_robust"]
+        with pytest.warns(DeprecationWarning, match="se_robust"):
+            legacy_se = row["se"]
+        assert legacy_se == row["se_robust"]
         assert row["ci_robust"] == (row["ci_lower"], row["ci_upper"])
         # Each named pair is coherent: an interval centred on its estimate.
         lo, hi = row["ci_robust"]

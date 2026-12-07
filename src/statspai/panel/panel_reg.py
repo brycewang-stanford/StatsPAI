@@ -810,6 +810,8 @@ def panel(
     weights_as: Optional[str] = None,
     constant: bool = False,
     dk_lags: Optional[int] = None,
+    random_method: Optional[str] = None,
+    effect: str = "individual",
 ) -> PanelResults:
     """Public ``sp.panel`` entry point — see ``_dispatch_panel_impl``
     for the full docstring on methods and parameters.
@@ -859,6 +861,8 @@ def panel(
             ssc=ssc,
             constant=constant,
             dk_lags=dk_lags,
+            random_method=random_method,
+            effect=effect,
         )
     _panel_design_checks(_result, data, formula, entity, time, method, robust, cluster)
     _result = _public_term_labels(_result)
@@ -888,6 +892,8 @@ def panel(
                 "ssc": ssc,
                 "constant": constant,
                 "dk_lags": dk_lags,
+                "random_method": random_method,
+                "effect": effect,
             },
             data=data,
             overwrite=False,
@@ -950,6 +956,8 @@ def _dispatch_panel_impl(
     ssc: Optional[str] = None,
     constant: bool = False,
     dk_lags: Optional[int] = None,
+    random_method: Optional[str] = None,
+    effect: str = "individual",
 ) -> PanelResults:
     """
     Unified panel regression with Stata-style syntax.
@@ -976,7 +984,11 @@ def _dispatch_panel_impl(
           (Stata ``xtreg, mle``; native). Standard errors from the observed
           information of the full likelihood; ``model_info`` carries
           ``sigma_u``, ``sigma_e``, ``rho``, the log likelihood and the
-          likelihood-ratio test of ``sigma_u = 0``.
+          likelihood-ratio test of ``sigma_u = 0``. ``robust='robust'`` or
+          ``cluster=`` (the entity, or a column constant within each unit)
+          gives the sandwich of the panel scores with ``G/(G-1)``, Stata's
+          ``xtreg, mle vce(robust)`` / ``vce(cluster)``; ``sigma_u`` and
+          ``sigma_e`` SEs follow by the delta method.
         - ``'fd'``          First Differences: OLS of ``D.y`` on ``D.x``
           without a constant, differences taken between consecutive periods
           of a unit whatever the order of the rows (Stata ``regress D.y D.x,
@@ -1092,6 +1104,28 @@ def _dispatch_panel_impl(
         ``regress D.y D.x, nocons``). The intercept is the coefficient
         ``const``; in levels it is a linear time trend. Wooldridge's
         first-difference equations (chapter 13) include it.
+    random_method : {'swar', 'amemiya', 'walhus', 'nerlove'}, optional
+        ``method='re'`` only: the estimator of the variance components, R
+        ``plm(model='random', random.method=)``. Left out, the components
+        are Stata's ``xtreg, re`` (Swamy-Arora; on an unbalanced panel
+        Stata's and plm's Swamy-Arora differ). ``'swar'`` is plm's
+        Swamy-Arora (the quadratic unbiased form on an unbalanced panel),
+        ``'amemiya'`` uses the residuals of the within slopes,
+        ``'walhus'`` (Wallace-Hussain) those of pooled OLS, ``'nerlove'``
+        the variance of the estimated fixed effects. ``'walhus'``,
+        ``'amemiya'`` and ``'nerlove'`` do not need the between regression,
+        so they work with fewer units than regressors plus two. A negative
+        variance is set to zero with a warning. Matches plm 2.6.7 on
+        balanced and unbalanced panels (coefficients, components, theta
+        and classical SEs); with ``ssc='none'`` and ``cluster='entity'``
+        the SEs are plm's ``vcovHC``.
+    effect : {'individual', 'twoways'}, default 'individual'
+        ``method='re'`` only: ``'twoways'`` adds a random time effect, R
+        ``plm(model='random', effect='twoways')``, on a balanced panel (an
+        unbalanced panel is refused). The variance components follow
+        ``random_method`` (``'swar'`` when it is left out); ``model_info``
+        gains ``sigma_lambda`` and ``theta`` becomes ``{'id', 'time',
+        'total'}``. Stata has no two-way random-effects ``xtreg``.
 
     Returns
     -------
@@ -1185,6 +1219,7 @@ def _dispatch_panel_impl(
             diagnostics={"method": canonical, "constant": constant},
             recovery_hint="Drop constant=, or use method='fd'.",
         )
+    random_method, effect = _resolve_re_variant(random_method, effect, canonical)
 
     # --- Parse formula ---
     if not isinstance(formula, str) or "~" not in formula:
@@ -1323,6 +1358,8 @@ def _dispatch_panel_impl(
                 wild_weight_type=wild_weight_type,
                 seed=seed,
                 ssc=ssc,
+                random_method=random_method,
+                effect=effect,
             )
             result.model_info["omitted"] = list(omitted)
             result.model_info["formula"] = formula
@@ -1438,14 +1475,7 @@ def _dispatch_panel_impl(
         )
 
     if canonical == "mle":
-        if robust != "nonrobust" or cluster is not None or weights is not None:
-            raise _panel_method_error(
-                "sp.panel(method='mle') reports observed-information standard "
-                "errors only; robust=, cluster= and weights= are not supported.",
-                diagnostics={"method": canonical},
-                recovery_hint="Use method='re' with cluster= for a robust "
-                "random-effects fit.",
-            )
+        mle_cluster = _mle_cluster(robust, cluster, weights, entity, time, data)
         return _carry_term_labels(
             _fit_re_mle(
                 data=data,
@@ -1455,6 +1485,7 @@ def _dispatch_panel_impl(
                 time=time,
                 formula=formula,
                 alpha=alpha,
+                cluster=mle_cluster,
             ),
             term_labels,
         )
@@ -1513,6 +1544,8 @@ def _dispatch_panel_impl(
                 ssc=ssc_key,
                 fd_constant=bool(constant),
                 dk_lags=dk_lags,
+                random_method=random_method,
+                effect=effect,
             ),
             term_labels,
         )
@@ -1570,6 +1603,53 @@ def _refuse_unusable_panel_keys(
         )
 
 
+def _mle_cluster(
+    robust: str,
+    cluster: Any,
+    weights: Optional[str],
+    entity: str,
+    time: str,
+    data: pd.DataFrame,
+) -> Optional[str]:
+    """The cluster column of ``xtreg, mle vce(robust | cluster)``, or None."""
+    if weights is not None:
+        raise _panel_method_error(
+            "sp.panel(method='mle') does not support weights= (Stata's "
+            "xtreg, mle takes no weights that vary within panel).",
+            diagnostics={"method": "mle", "weights": weights},
+            recovery_hint="Drop weights=, or use sp.mixed(weights=...).",
+        )
+    robust_l = str(robust).lower()
+    if robust_l not in ("nonrobust", "robust", "hc1", "hc0"):
+        raise _panel_method_error(
+            f"sp.panel(method='mle'): robust={robust!r} is not available; "
+            "the ML fit has observed-information SEs or, with "
+            "robust='robust' / cluster=, the panel-score sandwich.",
+            diagnostics={"method": "mle", "robust": robust},
+            recovery_hint="Pass robust='robust' or cluster='<column>'.",
+        )
+    if cluster is None:
+        return entity if robust_l != "nonrobust" else None
+    if isinstance(cluster, (list, tuple)) or cluster in ("time", time, "twoway"):
+        raise _panel_method_error(
+            f"sp.panel(method='mle'): cluster={cluster!r} does not nest the "
+            "panels; xtreg, mle clusters on the panel variable or on a "
+            "coarser one.",
+            diagnostics={"method": "mle", "cluster": cluster},
+            recovery_hint="Pass cluster='entity' or a column constant within "
+            "each unit.",
+        )
+    if cluster in ("entity", entity):
+        return entity
+    if cluster not in data.columns:
+        raise _panel_method_error(
+            f"sp.panel(method='mle'): cluster column {cluster!r} not found.",
+            diagnostics={"cluster": cluster},
+            recovery_hint="Pass the name of a column of data.",
+        )
+    return str(cluster)
+
+
 def _fit_re_mle(
     data: pd.DataFrame,
     dep_var: str,
@@ -1578,17 +1658,27 @@ def _fit_re_mle(
     time: str,
     formula: str,
     alpha: float,
+    cluster: Optional[str] = None,
 ) -> PanelResults:
-    """Random effects by Gaussian maximum likelihood (Stata ``xtreg, mle``)."""
+    """Random effects by Gaussian maximum likelihood (Stata ``xtreg, mle``);
+    with ``cluster`` the panel-score sandwich of ``vce(robust)`` /
+    ``vce(cluster)``."""
     from ._re_mle import fit_re_mle
 
-    fit = fit_re_mle(data, dep_var, indep_vars, entity, alpha)
+    fit = fit_re_mle(data, dep_var, indep_vars, entity, alpha, cluster=cluster)
     index = pd.Index(fit["names"])
     cov = pd.DataFrame(fit["cov"], index=index, columns=index)
     info = dict(fit["model_info"])
     info.update(
-        model_type="Panel RE (ML)", method="mle", robust="nonrobust", alpha=alpha
+        model_type="Panel RE (ML)",
+        method="mle",
+        robust="nonrobust" if cluster is None else "cluster",
+        alpha=alpha,
     )
+    if cluster is not None:
+        info["cluster"] = cluster
+        info["n_clusters"] = fit["n_clusters"]
+        info["vce_type"] = "cluster (xtreg, mle vce(robust))"
     return PanelResults(
         params=pd.Series(fit["beta"], index=index),
         std_errors=pd.Series(np.sqrt(np.diag(fit["cov"])), index=index),
@@ -1751,6 +1841,8 @@ def _fit_linearmodels(
     ssc: Optional[str] = None,
     fd_constant: bool = False,
     dk_lags: Optional[int] = None,
+    random_method: Optional[str] = None,
+    effect: str = "individual",
 ) -> PanelResults:
     # linearmodels is a core dependency (see pyproject.toml ``dependencies``);
     # import lazily to keep module-import time low, but do not mask a broken
@@ -1850,7 +1942,11 @@ def _fit_linearmodels(
     # the design as linearmodels built it: a text / category regressor is
     # already expanded into indicators (``g.10``), as in the other methods
     re_exog = lm_model.exog.dataframe if method == "re" else None
-    if re_exog is not None and within_rank_deficient(re_exog):
+    if re_exog is not None and random_method is not None:
+        from ._cre import fit_re_variant
+
+        lm_result = fit_re_variant(dep, re_exog, cov_kwargs, random_method, effect)
+    elif re_exog is not None and within_rank_deficient(re_exog):
         # a regressor constant within unit: linearmodels' variance
         # components count it as a within parameter (see _cre)
         lm_result = fit_re(dep, re_exog, cov_kwargs)
@@ -1894,6 +1990,8 @@ def _fit_linearmodels(
         ssc_inf=ssc_inf,
     )
     result.model_info["weights"] = weights
+    if random_method is not None:
+        result.model_info["random_method"] = random_method
     if fd_clock_ is not None:
         result.model_info["fd_clock"] = {
             "rule": fd_clock_.rule,
@@ -2510,6 +2608,7 @@ def _convert_lm_result(
         # Stata's xtreg, re reports these (sigma_u, sigma_e, rho, theta);
         # they were reachable only through the private _lm_result.
         _re_components(lm_result, model_info)
+        _re_variant_info(lm_result, model_info)
 
     result = PanelResults(
         params=params,
@@ -2533,6 +2632,62 @@ def _convert_lm_result(
     ):
         _model_test_from_own_variance(result)
     return result
+
+
+def _resolve_re_variant(
+    random_method: Optional[str], effect: Optional[str], canonical: str
+) -> Tuple[Optional[str], str]:
+    """Check ``random_method=`` / ``effect=``; ``(None, 'individual')`` is
+    the default Stata ``xtreg, re`` path."""
+    from ._re_variants import RANDOM_METHODS, RE_EFFECTS
+
+    eff = "individual" if effect is None else str(effect).lower()
+    if eff in ("twoway", "two_ways", "two-ways"):
+        eff = "twoways"
+    if eff not in RE_EFFECTS:
+        raise _panel_method_error(
+            f"sp.panel: effect={effect!r} is not one of {list(RE_EFFECTS)}.",
+            diagnostics={"effect": effect},
+            recovery_hint="Pass effect='individual' or effect='twoways' "
+            "(with method='re').",
+        )
+    rm = None if random_method is None else str(random_method).lower()
+    if rm is not None and rm not in RANDOM_METHODS:
+        raise _panel_method_error(
+            f"sp.panel: random_method={random_method!r} is not one of "
+            f"{list(RANDOM_METHODS)}.",
+            diagnostics={"random_method": random_method},
+            recovery_hint="Pass 'swar', 'amemiya', 'walhus' or 'nerlove', or "
+            "leave it out for Stata's xtreg, re components.",
+        )
+    if (rm is not None or eff != "individual") and canonical != "re":
+        raise _panel_method_error(
+            "sp.panel: random_method= and effect='twoways' choose the "
+            f"random-effects variance components; method={canonical!r} has "
+            "none.",
+            diagnostics={"method": canonical, "random_method": rm, "effect": eff},
+            recovery_hint="Use method='re', or drop random_method= / effect= "
+            "(two-way fixed effects are method='twoway').",
+        )
+    if eff == "twoways" and rm is None:
+        rm = "swar"
+    return rm, eff
+
+
+def _re_variant_info(lm_result: Any, model_info: Dict[str, Any]) -> None:
+    """Record plm's ``random.method`` / ``effect`` on a variant RE fit."""
+    if getattr(lm_result, "re_transform", None) is None:
+        return
+    summary = getattr(lm_result, "re_theta_summary", None)
+    s2l = getattr(lm_result, "re_sigma2_lambda", None)
+    if summary is not None:
+        model_info["theta"] = dict(summary)
+        model_info["effect"] = "twoways"
+    else:
+        model_info["effect"] = "individual"
+    if s2l is not None:
+        model_info["sigma_lambda"] = float(np.sqrt(max(s2l, 0.0)))
+    model_info["re_reference"] = "plm(model='random', random.method=, effect=)"
 
 
 def _re_components(lm_result: Any, model_info: Dict[str, Any]) -> None:

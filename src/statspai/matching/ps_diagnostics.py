@@ -493,6 +493,35 @@ def _ks_stat(
     return float(np.max(np.abs(ecdf_t - ecdf_c)))
 
 
+def _weighted_auc(
+    s_t: np.ndarray,
+    s_c: np.ndarray,
+    w_t: np.ndarray,
+    w_c: np.ndarray,
+) -> float:
+    """Weighted area under the ROC curve of the score ``s`` for treatment.
+
+    The weighted Mann-Whitney statistic: over all (treated, control) pairs,
+    the weight share ``w_i w_j`` of pairs in which the treated unit has the
+    higher score, ties counting one half. This is the exact trapezoidal
+    area under the weighted ROC curve; 0.5 means the weighted score
+    distributions coincide. Sorting makes it ``O(n log n)``.
+    """
+    order = np.argsort(s_c, kind="mergesort")
+    sc, wc = s_c[order], w_c[order]
+    cum = np.concatenate([[0.0], np.cumsum(wc)])
+    below = cum[np.searchsorted(sc, s_t, side="left")]
+    upto = cum[np.searchsorted(sc, s_t, side="right")]
+    tot_t, tot_c = float(w_t.sum()), float(cum[-1])
+    if tot_t <= 0 or tot_c <= 0:
+        raise MethodIncompatibility(
+            "balance_diagnostics: the weights of one treatment group sum to "
+            "zero, so the weighted AUC of the propensity score is undefined.",
+            recovery_hint="Give every group some positive weight.",
+        )
+    return float(w_t @ (below + 0.5 * (upto - below)) / (tot_t * tot_c))
+
+
 # ======================================================================
 # PSBalanceResult
 # ======================================================================
@@ -624,6 +653,11 @@ class BalanceDiagnosticsResult(ResultProtocolMixin):
         )
         if "effective_sample_size" in s:
             lines.append(f"Effective sample size: {s['effective_sample_size']:.2f}")
+        if "ps_auc_weighted" in s:
+            lines.append(
+                "Propensity-score AUC raw -> weighted: "
+                f"{s['ps_auc_raw']:.4f} -> {s['ps_auc_weighted']:.4f}"
+            )
         return "\n".join(lines)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -835,10 +869,20 @@ def balance_diagnostics(
         (overall and in each group), the energy distance between the two
         groups before and after weighting (a joint measure that also
         reacts to interactions and higher moments; see
-        :func:`sp.energy_distance`), and propensity-score overlap.
+        :func:`sp.energy_distance`), propensity-score overlap, and the
+        area under the ROC curve of the propensity score before and after
+        weighting (``ps_auc_raw``, ``ps_auc_weighted``).
 
     Notes
     -----
+    ``ps_auc_weighted`` is the weighted AUC of R ``halfmoon``'s
+    ``check_model_auc(.weights=)``: the weight share of (treated, control)
+    pairs in which the treated unit has the higher score, ties counting
+    one half. After weighting that balances the score it is near 0.5; the
+    raw AUC measures how well the score separates the groups. The weighted
+    Kolmogorov-Smirnov distance of each covariate is the
+    ``ks_stat_weighted`` column (``sp.bal_tab`` reports it as ``ks_adj``).
+
     Weighted variances use ``sum(w (x - m)^2) / (sum(w) - sum(w^2) /
     sum(w))``, which does not depend on the scale of the weights and
     reduces to the ``n - 1`` variance for equal weights, so
@@ -967,6 +1011,10 @@ def balance_diagnostics(
         "common_support_low": common_low,
         "common_support_high": common_high,
         "common_support_width": max(0.0, common_high - common_low),
+        "ps_auc_raw": _weighted_auc(ps_t, ps_c, np.ones(len(ps_t)), np.ones(len(ps_c))),
+        "ps_auc_weighted": _weighted_auc(
+            ps_t, ps_c, w_vals[treat_mask], w_vals[ctrl_mask]
+        ),
     }
     return BalanceDiagnosticsResult(
         table=table,

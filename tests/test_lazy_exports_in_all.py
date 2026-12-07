@@ -82,3 +82,11 @@ def test_grf_family_is_registered() -> None:
         "get_scores",
     ):
         assert name in names, name
+
+
+def test_dir_lists_lazy_exports():
+    # A deferred export is visible to dir() / tab completion before first use.
+    import statspai as sp
+
+    assert set(sp.__all__) <= set(dir(sp))
+    assert "cnsreg" in dir(sp)

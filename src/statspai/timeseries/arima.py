@@ -377,6 +377,65 @@ class ARIMAResult(ResultProtocolMixin):
             out.index = idx
         return out
 
+    def predict(
+        self,
+        dynamic: Optional[Any] = None,
+        t0: Optional[Any] = None,
+        structural: bool = False,
+    ) -> pd.DataFrame:
+        """In-sample predictions, Stata's ``predict`` after ``arima``.
+
+        Parameters
+        ----------
+        dynamic : label or int, optional
+            First period of dynamic predictions (Stata ``predict,
+            dynamic(t0)``): from there on the predictions use the data
+            before that period only, earlier predicted values standing in
+            for later observations. Before it they are one step ahead. A
+            label of the series' index, or else a 0-based position.
+        t0 : label or int, optional
+            Restart the recursions at this period (Stata ``predict,
+            t0()``): the filter of the differenced model starts there from
+            its stationary distribution, as if the series began there.
+            Earlier periods have no prediction (missing, as in Stata).
+            Not available after ``method='css'`` / ``'condition'``.
+        structural : bool, default False
+            The regression part alone, mean or drift and regressors times
+            their coefficients, without the ARMA terms (Stata ``predict,
+            structural``); models without differencing.
+
+        Returns
+        -------
+        pandas.DataFrame
+            ``prediction`` (of the series in levels, Stata's ``y``; equal
+            to its ``xb`` without differencing) and ``mse``, its mean
+            squared error (Stata's ``mse``; none for ``structural``),
+            indexed like the series. Without options the predictions are
+            the one-step ``fitted_values``. With a Box-Cox transform the
+            prediction is back-transformed and the column
+            ``mse_transformed`` is on the transformed scale. For a
+            differenced model ``mse`` is that of the level prediction;
+            Stata's ``mse`` is that of the differenced series.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> import statspai as sp
+        >>> rng = np.random.default_rng(0)
+        >>> y = np.zeros(120)
+        >>> for t in range(1, 120):
+        ...     y[t] = 0.6 * y[t - 1] + rng.normal()
+        >>> res = sp.arima(y, order=(1, 0, 0))
+        >>> p = res.predict(dynamic=100)
+        >>> bool(np.isclose(p["prediction"].iloc[99], res.fitted_values[99]))
+        True
+        >>> bool(p["mse"].iloc[101] > p["mse"].iloc[100])
+        True
+        """
+        from ._arima_predict import predict_frame
+
+        return predict_frame(self, dynamic=dynamic, t0=t0, structural=structural)
+
     def plot(
         self,
         horizon: int = 20,
@@ -825,8 +884,25 @@ def arima(
     biasadj : bool, default False
         The back-transformed point forecast is the median of the forecast
         distribution; ``True`` returns its mean instead.
-    method : {'statespace', 'css_ml', 'innovations_mle'}, default 'statespace'
-        How the exact Gaussian likelihood is maximised. Both conventions
+    method : {'statespace', 'css_ml', 'innovations_mle', 'css', 'condition'}
+        Default ``'statespace'``. ``'css'`` and ``'condition'`` estimate
+        by conditional sum of squares instead of exact likelihood (fixed
+        orders only; seasonal terms, subset lags and regressors are
+        allowed). ``'css'`` is R's
+        ``arima(method="CSS")``: the first ``p + P s`` observations of the
+        differenced series are conditioned on, ``sigma2`` is the residual
+        sum of squares over the remaining ones and the log-likelihood is
+        R's; with ``vce='oim'`` the standard errors are R's ``var.coef``.
+        Their residuals are missing (R reports 0). ``'condition'``
+        (alias ``'conditional'``) is Stata's ``arima, condition``: the
+        presample disturbances and innovations are zero, every
+        observation has a residual, ``sigma2`` is the mean squared
+        residual; ``vce`` as in Stata. Forecasts of both continue the
+        conditional recursion (the one-step standard error is
+        ``sqrt(sigma2)``), as R and Stata do.
+
+        How the exact Gaussian likelihood is maximised by the other
+        methods. Both conventions
         maximise the same likelihood, of every observation, with the ARMA
         part started from its stationary distribution; they agree with
         Stata's ``arima``, R's ``stats::arima(method="ML")`` and
@@ -1096,16 +1172,20 @@ def arima(
         method_norm = "statespace"
     elif method_norm == "css_ml":
         method_norm = "innovations_mle"
-    elif method_norm in {"css", "conditional", "conditional_mle"}:
+    elif method_norm in {"conditional", "conditional_mle"}:
+        method_norm = "condition"
+    if method_norm not in {"statespace", "innovations_mle", "css", "condition"}:
+        raise ValueError(
+            "method must be 'statespace', 'css_ml', 'innovations_mle', 'css' "
+            "or 'condition'"
+        )
+    if method_norm in {"css", "condition"} and auto:
         raise MethodIncompatibility(
-            f"arima: method={method!r} asks for conditional sum of squares, "
-            "which is not implemented; every method here is exact maximum "
-            "likelihood.",
-            recovery_hint="Use method='statespace' or 'innovations_mle'.",
+            f"arima: method={method!r} (conditional sum of squares) is for a "
+            "fixed order; the automatic search compares exact likelihoods.",
+            recovery_hint="Pass order=(p, d, q), or drop method= with auto=True.",
             diagnostics={"method": method},
         )
-    if method_norm not in {"statespace", "innovations_mle"}:
-        raise ValueError("method must be 'statespace', 'css_ml', or 'innovations_mle'")
     vce_norm = str(vce).lower()
     # statsmodels names: 'approx' is the numerical Hessian of the
     # log-likelihood (its 'oim' is Harvey's recursion for the expected
@@ -1150,7 +1230,7 @@ def arima(
     if not auto:
         order = _lags.normalise_order(order)
         if _lags.is_subset(order[0]) or _lags.is_subset(order[2]):
-            if method_norm != "statespace":
+            if method_norm == "innovations_mle":
                 raise MethodIncompatibility(
                     f"arima: lag lists (order={_lags.order_label(order)}) "
                     "are fitted by method='statespace' only.",
@@ -1928,6 +2008,26 @@ def arima(
             + _lags.n_lags(order[2])
             + (int(_so[0]) + int(_so[2]) if _so else 0),
         )
+        if method_norm in {"css", "condition"}:
+            from ._arima_css import build_result as _css_result
+
+            _css_fit: ARIMAResult = _css_result(
+                y=y,
+                exog=exog,
+                exog_names=exog_names,
+                order=order,  # type: ignore[arg-type]
+                seasonal_order=_so,  # type: ignore[arg-type]
+                det=_trend_for(order, _so, constant)[1],  # type: ignore[arg-type]
+                convention=method_norm,
+                vce=vce_norm,
+                n=n,
+                index=index,
+                boxcox=_lam,
+                biasadj=bool(biasadj),
+                omitted=list(omitted_exog),
+                exog_layout=exog_layout,
+            )
+            return _css_fit
         fit_ = _fit(order, seas_final, constant)  # type: ignore[arg-type]
     res = fit_.res
     if not fit_.converged:
@@ -2067,6 +2167,8 @@ def arima(
         n_used=int(fit_.n_eff),
     )
     _result.vcov = _vcov
+    # the regressors of the fit, for in-sample predictions (predict)
+    setattr(_result, "_exog_fit", exog)
     if omitted_exog:
         # the layout exog= came in, for forecasts on new regressor values
         setattr(_result, "_exog_layout", exog_layout)
