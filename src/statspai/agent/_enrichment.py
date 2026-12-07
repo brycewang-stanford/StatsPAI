@@ -701,23 +701,30 @@ def _bib_keys_from_reference(tool_name: str) -> List[str]:
     """
     import re
 
-    try:
-        from ..registry import _REGISTRY, _ensure_full_registry
+    from .._registry_snapshot import snapshot_view
 
-        _ensure_full_registry()
-        spec = _REGISTRY.get(tool_name)
-    except (AttributeError, ImportError, KeyError, RuntimeError):
-        spec = None
-    if spec is None or not getattr(spec, "reference", ""):
+    view = snapshot_view(tool_name)  # spares a ~20 s registry build
+    if view is not None:
+        reference = view.get("reference") or ""
+    else:
+        try:
+            from ..registry import _REGISTRY, _ensure_full_registry
+
+            _ensure_full_registry()
+            spec = _REGISTRY.get(tool_name)
+        except (AttributeError, ImportError, KeyError, RuntimeError):
+            spec = None
+        reference = getattr(spec, "reference", "") or ""
+    if not reference:
         return []
-    candidates = re.findall(r"\[@([\w:./-]+)\]", spec.reference)
+    candidates = re.findall(r"\[@([\w:./-]+)\]", reference)
     if not candidates:
         # Cards filled from a docstring's References section hold bare bib
         # keys ("abadie2021penalized, doudchenko2016balancing"). A token is
         # used only if it has the key shape and resolves in paper.bib below.
         candidates = [
             t
-            for t in re.split(r"[\s,;]+", spec.reference)
+            for t in re.split(r"[\s,;]+", reference)
             if re.fullmatch(r"[a-z][a-z0-9_]*\d{4}[a-z0-9_]*", t)
         ]
     if not candidates:

@@ -4209,6 +4209,33 @@ from . import _frame_input  # noqa: E402
 _frame_input.install(globals(), __all__)
 
 
+def _resolve_lazy_attrs():
+    """Bind every pending lazy export at once, with a single rebind pass.
+
+    ``__getattr__`` wraps one name at a time, and each wrap scans every
+    loaded ``statspai.*`` namespace. The full registry touches all ~500
+    lazy names, which made that quadratic: 24 s in a fresh interpreter,
+    paid by the first result card of every isolated MCP call. The final
+    bindings are the same. A name whose module fails to import is left
+    to ``__getattr__``, which raises as before.
+    """
+    import importlib
+
+    ns = globals()
+    pending = []
+    for name, (modpath, attr) in _LAZY_ATTRS.items():
+        if name in ns:
+            continue
+        try:
+            module = importlib.import_module(f".{modpath}", package=__name__)
+        except ImportError:
+            continue  # __getattr__ reports it when the name is used
+        if hasattr(module, attr):
+            ns[name] = getattr(module, attr)
+            pending.append(name)
+    _frame_input.install(ns, pending)
+
+
 def __getattr__(name):
     """Lazy-load heavy/optional submodules and their leaf exports.
 

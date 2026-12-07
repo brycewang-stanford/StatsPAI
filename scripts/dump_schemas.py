@@ -35,9 +35,12 @@ RUNTIME_SCHEMA_FILES = {
     "result.schema.json",
 }
 
+from statspai._registry_snapshot import SNAPSHOT_FILE  # noqa: E402
 from statspai._schema_export import (  # noqa: E402
     build_schemas,
+    registry_views,
     render_files,
+    render_registry_views,
 )
 
 
@@ -50,6 +53,11 @@ def _write_runtime_snapshot(files: dict[str, str]) -> None:
     PACKAGE_SCHEMA_DIR.mkdir(parents=True, exist_ok=True)
     for fname, text in _runtime_snapshot(files).items():
         (PACKAGE_SCHEMA_DIR / fname).write_text(text, encoding="utf-8")
+    # Wheel-only: per-function registry fields for sp.result_card and the
+    # MCP citation block, exact text (not in the ASCII-normalised bundle).
+    (PACKAGE_SCHEMA_DIR / SNAPSHOT_FILE).write_text(
+        render_registry_views(registry_views()), encoding="utf-8"
+    )
 
 
 def check(out_dir: Path) -> int:
@@ -72,6 +80,12 @@ def check(out_dir: Path) -> int:
             continue
         if path.read_text(encoding="utf-8") != text:
             stale.append(label)
+    path = PACKAGE_SCHEMA_DIR / SNAPSHOT_FILE
+    label = f"src/statspai/schemas/{SNAPSHOT_FILE}"
+    if not path.exists():
+        missing.append(label)
+    elif path.read_text(encoding="utf-8") != render_registry_views(registry_views()):
+        stale.append(label)
     if missing or stale:
         if missing:
             print(f"[dump_schemas] missing files: {missing}", file=sys.stderr)
@@ -120,7 +134,7 @@ def main(argv=None) -> int:
     if out_dir.resolve() == (REPO_ROOT / "schemas").resolve():
         print(
             f"[dump_schemas] mirrored {len(RUNTIME_SCHEMA_FILES)} runtime "
-            f"files to {PACKAGE_SCHEMA_DIR}/"
+            f"files + {SNAPSHOT_FILE} to {PACKAGE_SCHEMA_DIR}/"
         )
     return 0
 

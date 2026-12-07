@@ -395,6 +395,13 @@ def _evidence(result: Any, function: Optional[str]) -> Dict[str, Any]:
 def _registry_view(function: Optional[str]) -> Dict[str, Any]:
     if not function:
         return {}
+    from ._registry_snapshot import snapshot_view
+
+    # Building the registry to read four fields of one entry costs ~20 s
+    # in a fresh interpreter (every isolated MCP call is one).
+    view = snapshot_view(function)
+    if view is not None:
+        return view
     try:
         from .registry import describe_function
 

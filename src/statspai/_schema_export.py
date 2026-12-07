@@ -377,6 +377,52 @@ def render_files(bundle: Dict[str, Any]) -> Dict[str, str]:
     return out
 
 
+def registry_views() -> Dict[str, Any]:
+    """The snapshot ``statspai._registry_snapshot`` reads, from the live registry."""
+    import statspai as sp
+    from statspai._registry_snapshot import SNAPSHOT_FIELDS
+    from statspai.registry import _REGISTRY, _ensure_full_registry, describe_function
+
+    _ensure_full_registry()
+    functions = {}
+    for name in sorted(_REGISTRY):
+        view = describe_function(name)
+        # Empty values are left out (readers treat absent as empty), which
+        # keeps the file under the 500 KB added-file hook.
+        functions[name] = {
+            k: view[k] for k in SNAPSHOT_FIELDS if view.get(k) not in (None, "", [], ())
+        }
+    return {
+        "statspai_version": sp.__version__,
+        "fields": list(SNAPSHOT_FIELDS),
+        "functions": functions,
+    }
+
+
+def render_registry_views(views: Dict[str, Any]) -> str:
+    """One line per function; ``\\u`` escapes keep the exact text in ASCII bytes.
+
+    Not part of the ASCII-normalised bundle (:func:`render_files`): a
+    result card must read the same with or without the snapshot, so a
+    symbol the bundle would spell ``>=`` keeps its original character.
+    """
+
+    def dump(obj: Any) -> str:
+        return json.dumps(
+            obj,
+            sort_keys=True,
+            ensure_ascii=True,
+            separators=(",", ":"),
+            default=_json_default,
+        )
+
+    rows = ",\n".join(
+        f"{json.dumps(name)}:{dump(view)}" for name, view in views["functions"].items()
+    )
+    head = {k: v for k, v in views.items() if k != "functions"}
+    return dump(head)[:-1] + ',"functions":{\n' + rows + "\n}}\n"
+
+
 def export_schemas(out_dir: "str | Path" = "schemas") -> List[Path]:
     """Write the machine-readable schema bundle to ``out_dir``.
 

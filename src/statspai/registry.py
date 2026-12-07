@@ -46451,6 +46451,8 @@ def _ensure_full_registry() -> None:
 
     import statspai as _sp  # safe: called post-import from user code
 
+    # One rebind pass for all lazy exports instead of one per name below.
+    _sp._resolve_lazy_attrs()
     exported = getattr(_sp, "__all__", None) or dir(_sp)
     for name in exported:
         if name in _REGISTRY or name in _NON_FUNCTION_PUBLIC_EXPORTS:

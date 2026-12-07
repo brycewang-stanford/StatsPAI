@@ -596,6 +596,21 @@ against Stata 18 or R. The calls whose numbers change are listed under
 
 ### Fixed
 
+- **A result card in a fresh interpreter no longer builds the whole
+  registry.** `sp.result_card` and the MCP citation block read a few
+  fields of one function, but did so through `sp.describe_function`, which
+  first imports every submodule and parses every docstring: 20 to 35 s on
+  the first card of a session, and on every call under
+  `STATSPAI_MCP_ISOLATION=process`, where each call is a fresh process and
+  a plain `regress` exceeded a 10 s tool timeout. They now read
+  `statspai/schemas/registry_views.json`, which `scripts/dump_schemas.py`
+  writes from `describe_function` (exact text) and its `--check` keeps
+  current; once the registry is built, or for a name the file lacks, the
+  live registry answers as before. `STATSPAI_MCP_SCHEMA_SNAPSHOT=0` turns
+  the file off. The registry build itself resolves the ~500 lazy exports
+  in one rebind pass instead of one per name (37 s to 6 s for that step).
+  Card contents are unchanged.
+
 - **`sp.zinb` when the NB2 dispersion is at its boundary (alpha = 0)**
   gave platform-dependent estimates. The likelihood is flat in ln(alpha)
   there, and the Newton polish could carry ln(alpha) below -30, where the
