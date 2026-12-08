@@ -271,6 +271,18 @@ def _lrtest_linear_vs_mixed(
     )
 
 
+def _is_mixed_like(fit: Any) -> bool:
+    """A fit that carries its own ``log_likelihood`` (mixed / GLMM models
+    and the other non-regression results), as opposed to a regression
+    result, whose ``log_likelihood`` property reads its diagnostics."""
+    from ..core.results import EconometricResults
+    from ..regression._limited_dep_result import LimitedDepResult
+
+    if isinstance(fit, (EconometricResults, LimitedDepResult)):
+        return False
+    return hasattr(fit, "log_likelihood")
+
+
 def lrtest(
     restricted: Any,
     full: Any,
@@ -349,8 +361,8 @@ def lrtest(
     >>> bool(0.0 <= res.p_value <= 1.0)
     True
     """
-    mixed_r = hasattr(restricted, "log_likelihood")
-    mixed_f = hasattr(full, "log_likelihood")
+    mixed_r = _is_mixed_like(restricted)
+    mixed_f = _is_mixed_like(full)
     if mixed_f and not mixed_r:
         return _lrtest_linear_vs_mixed(restricted, full, boundary)
     if mixed_r and not mixed_f:

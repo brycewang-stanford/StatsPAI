@@ -441,8 +441,8 @@ _FOREIGN_RESULT_NAMES: Dict[str, str] = {
     "resids": "residuals are `.residuals()`",
     "fittedvalues": "fitted values are `.fitted_values()`",
     "fitted": "fitted values are `.fitted_values()`",
-    "llf": "it is `.diagnostics['Log-Likelihood']`; see `.glance()`",
-    "loglik": "it is `.diagnostics['Log-Likelihood']`; see `.glance()`",
+    "llf": "it is `.log_likelihood`",
+    "loglik": "it is `.log_likelihood`",
     "aic": "it is `.diagnostics['AIC']`; see `.glance()`",
     "bic": "it is `.diagnostics['BIC']`; see `.glance()`",
     "fvalue": "it is `.diagnostics['F-statistic']`",
@@ -461,6 +461,35 @@ _FOREIGN_RESULT_NAMES: Dict[str, str] = {
     "summary2": "use `.summary()` or `sp.regtable(result)`",
     "cov": "the covariance matrix is `.vcov()`",
 }
+
+
+#: Where likelihood estimators record the maximised log-likelihood, in
+#: the order :func:`lookup_log_likelihood` reads them.
+_LOG_LIKELIHOOD_KEYS = (
+    ("diagnostics", "Log-Likelihood"),
+    ("diagnostics", "log_likelihood"),
+    ("model_info", "ll"),
+    ("model_info", "log_likelihood"),
+)
+
+
+def lookup_log_likelihood(result: Any) -> float:
+    """The maximised log-likelihood a fit recorded (Stata ``e(ll)``).
+
+    Likelihood estimators store it under ``diagnostics['Log-Likelihood']``
+    (most), ``diagnostics['log_likelihood']`` (``truncreg``, ``tobit``) or
+    ``model_info['ll']``; this reads whichever the fit has. A fit that is
+    not estimated by likelihood raises ``AttributeError``, so
+    ``hasattr(result, "log_likelihood")`` reads as "it is known".
+    """
+    for store, key in _LOG_LIKELIHOOD_KEYS:
+        value = (getattr(result, store, None) or {}).get(key)
+        if isinstance(value, (int, float, np.integer, np.floating)):
+            return float(value)
+    raise AttributeError(
+        "log_likelihood: this fit recorded no log-likelihood (it is not "
+        "estimated by maximum likelihood)"
+    )
 
 
 class EconometricResults:
@@ -520,6 +549,18 @@ class EconometricResults:
         """Estimation sample size (``data_info['nobs']``), ``None`` if unrecorded."""
         n = (getattr(self, "data_info", None) or {}).get("nobs")
         return None if n is None else int(n)
+
+    @property
+    def log_likelihood(self) -> float:
+        """Maximised log-likelihood (Stata ``e(ll)``), wherever the fit
+        recorded it; ``AttributeError`` for a fit not estimated by
+        likelihood. See :func:`statspai.core.results.lookup_log_likelihood`.
+        """
+        return lookup_log_likelihood(self)
+
+    @log_likelihood.setter
+    def log_likelihood(self, value: float) -> None:
+        self.diagnostics["Log-Likelihood"] = float(value)
 
     @property
     def df_resid(self) -> float:

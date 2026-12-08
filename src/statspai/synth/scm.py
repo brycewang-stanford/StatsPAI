@@ -43,7 +43,7 @@ import tempfile
 import warnings
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, cast
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -492,7 +492,11 @@ def _dispatch_synth_impl(
         ``mspe_period=[...]`` is Stata ``synth``'s ``mspeperiod()``: the
         periods over which the outcome MSPE that chooses the predictor
         weights ``V`` (and the regression-based ``V``) is computed, the
-        pre-treatment periods by default. The in-space placebos use the
+        pre-treatment periods by default. A list (or tuple) names the
+        periods; ``slice(1985, 1993)`` is the inclusive range, as in
+        ``special_predictors`` (Stata ``mspeperiod(1985(1)1993)``). A
+        two-element tuple is two periods, and warns when the data hold
+        periods between them. The in-space placebos use the
         same window, and each placebo's donor pool keeps the treated unit
         (Abadie, Diamond and Hainmueller's loop; ``placebo_weights`` shows
         its weight).
@@ -1556,11 +1560,16 @@ class SyntheticControl:
         alpha: float = 0.05,
         n_jobs: Optional[int] = 1,
         perfect_fit: str = "legacy",
-        mspe_period: Optional[Sequence[Any]] = None,
+        mspe_period: Optional[Union[Sequence[Any], slice]] = None,
         custom_v: Optional[Sequence[float]] = None,
     ):
         self.data = _require_dataframe(data, "data")
-        self._mspe_period = None if mspe_period is None else list(mspe_period)
+        self._mspe_period_spec = mspe_period
+        self._mspe_period = (
+            None
+            if mspe_period is None or isinstance(mspe_period, slice)
+            else list(mspe_period)
+        )
         self.outcome = _require_column_name(outcome, "outcome")
         self.unit = _require_column_name(unit, "unit")
         self.time = _require_column_name(time, "time")
@@ -1680,6 +1689,28 @@ class SyntheticControl:
         # The periods whose outcome MSPE the weights minimise (Stata's
         # ``mspeperiod()``); the pre-treatment periods unless given.
         self.mspe_mask = self.pre_mask
+        if isinstance(self._mspe_period_spec, slice):
+            # an inclusive range, as in special_predictors
+            self._mspe_period = self._resolve_period_spec(self._mspe_period_spec)
+        elif (
+            isinstance(self._mspe_period_spec, tuple)
+            and len(self._mspe_period_spec) == 2
+        ):
+            lo, hi = self._mspe_period_spec
+            try:
+                between = [t for t in self.times.tolist() if lo < t < hi]
+            except TypeError:
+                between = []
+            if between:
+                warnings.warn(
+                    f"synth(mspe_period={self._mspe_period_spec!r}) uses the "
+                    f"two periods {lo!r} and {hi!r} only, not the "
+                    f"{len(between)} between them. For the range (Stata "
+                    f"mspeperiod({lo}({1}){hi})) pass "
+                    f"mspe_period=slice({lo!r}, {hi!r}) or a list.",
+                    UserWarning,
+                    stacklevel=4,
+                )
         if self._mspe_period is not None:
             known = set(self.times.tolist())
             bad = [t for t in self._mspe_period if t not in known]

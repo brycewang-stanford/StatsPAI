@@ -29,7 +29,7 @@ import pandas as pd
 
 from ..core._fitted_series import StoredFitMixin
 from ..core._term_names import aliased
-from ..core.results import CausalResult
+from ..core.results import CausalResult, lookup_log_likelihood
 
 
 class LimitedDepResult(StoredFitMixin, CausalResult):
@@ -51,6 +51,12 @@ class LimitedDepResult(StoredFitMixin, CausalResult):
     _cm_design: Optional[Dict[str, Any]] = None
     # Unweighted per-observation log-likelihood, when the fit has one.
     _llobs: Optional[Any] = None
+
+    @property
+    def log_likelihood(self) -> float:
+        """Maximised log-likelihood (Stata ``e(ll)``), as on
+        :class:`~statspai.core.results.EconometricResults`."""
+        return lookup_log_likelihood(self)
 
     # ------------------------------------------------------------------
     # Internal helpers

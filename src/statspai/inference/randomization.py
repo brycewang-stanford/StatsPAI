@@ -91,6 +91,15 @@ class FisherResult(ResultProtocolMixin):
         Two-sided permutation p-value.
     p_one_sided : float
         One-sided (greater) permutation p-value.
+    p_value_plus_one, p_one_sided_plus_one : float
+        The same p-values as ``(b + 1) / (m + 1)``, counting the observed
+        assignment among ``m`` random draws [@phipson2010permutation], so
+        they are never 0. ``p_value`` / ``p_one_sided`` are ``b / m``, as
+        Stata's ``permute`` reports, and can be 0 with random draws. When
+        the assignments are enumerated (``enumerated=True``) ``b / m`` is
+        exact and both versions are equal.
+    enumerated : bool
+        Whether every assignment was enumerated rather than drawn.
     ci : tuple of float
         For ``statistic='ate'`` the confidence interval for a constant
         effect, by inversion of the test. For the other statistics the
@@ -137,8 +146,18 @@ class FisherResult(ResultProtocolMixin):
         n_obs: int,
         n_treated: int,
         alpha: float = 0.05,
+        p_value_plus_one: Optional[float] = None,
+        p_one_sided_plus_one: Optional[float] = None,
+        enumerated: bool = False,
     ) -> None:
         self.alpha = alpha
+        self.p_value_plus_one = (
+            p_value if p_value_plus_one is None else p_value_plus_one
+        )
+        self.p_one_sided_plus_one = (
+            p_one_sided if p_one_sided_plus_one is None else p_one_sided_plus_one
+        )
+        self.enumerated = bool(enumerated)
         self.statistic = statistic
         self.p_value = p_value
         self.p_one_sided = p_one_sided
@@ -680,9 +699,17 @@ def fisher_exact(
             if draws is not None and b < draws.shape[0]:
                 draws[b] = D_perm
 
-    # P-values
+    # P-values: b / m (Stata permute's c/n). With random draws the
+    # observed assignment is not among them, and (b + 1) / (m + 1) is the
+    # version that is never 0 [@phipson2010permutation].
     p_two_sided = _share_at_least(perm_stats, obs_stat, two_sided=True)
     p_one_sided = _share_at_least(perm_stats, obs_stat, two_sided=False)
+    m_draws = int(perm_stats.size)
+    if assignments is None:
+        p_two_plus = (round(p_two_sided * m_draws) + 1) / (m_draws + 1)
+        p_one_plus = (round(p_one_sided * m_draws) + 1) / (m_draws + 1)
+    else:
+        p_two_plus, p_one_plus = p_two_sided, p_one_sided
 
     # Confidence interval by test inversion (only for ATE)
     if shift_stats is not None:
@@ -718,6 +745,9 @@ def fisher_exact(
         n_obs=n,
         n_treated=n_treated,
         alpha=alpha,
+        p_value_plus_one=p_two_plus,
+        p_one_sided_plus_one=p_one_plus,
+        enumerated=assignments is not None,
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

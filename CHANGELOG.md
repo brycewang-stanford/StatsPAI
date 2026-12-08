@@ -63,6 +63,42 @@ All notable changes to StatsPAI will be documented in this file.
   family, and `sp.mixed` with the multilevel family, keep their labels on
   purpose. Their `_cons` is part of a Stata syntax (`[y1]_cons` in
   constraints) or also names the random intercept (`var(_cons|g)`).
+- **`sp.synth(mspe_period=slice(a, b))`** is the inclusive range, as in
+  `special_predictors` (Stata `mspeperiod(a(1)b)`). A two-element tuple
+  is still two periods, and now warns when the data hold periods between
+  them: `mspe_period=(1985, 1993)` fitted the weights to two years only.
+
+### Added
+
+- **`.log_likelihood`** on regression and limited-dependent-variable
+  results (Stata `e(ll)`), wherever the estimator recorded it
+  (`diagnostics['Log-Likelihood']`, `diagnostics['log_likelihood']` or
+  `model_info['ll']`). Time-series results already had it. `sp.lrtest`
+  still tells mixed models from regressions by their result class.
+- **`sp.gmm`** reports `J_stat_reestimated` / `J_p_reestimated`, Hansen's J
+  with `S` re-evaluated at the final estimate (the version the QuantEcon
+  lectures compute). `J_stat` keeps the estimation weight, as Stata's
+  `estat overid` and R `gmm`'s `specTest` (checked to 1e-9 against R
+  gmm 1.9.1).
+- **`sp.fisher_exact`** results carry `p_value_plus_one` /
+  `p_one_sided_plus_one`, `(b + 1) / (m + 1)` with random draws, which is
+  never 0 [@phipson2010permutation], and `enumerated`. The default
+  `p_value` stays `b / m`, as Stata's `permute`.
+
+### Fixed
+
+- **`sp.gmm`** no longer reports `converged=False` at the minimum when
+  Gauss-Newton converges linearly (a small-residual problem with many
+  moments, Sheppard's two-step risk-premia example): convergence is also
+  declared when the Gauss-Newton decrement is below the objective's
+  rounding. The estimates are unchanged. A fit that does not converge now
+  warns (`ConvergenceWarning`) instead of only setting the flag.
+
+### Documentation
+
+- `sp.ivreg` documents `small=` (passed to `sp.iv`): its default `True`
+  is Stata's `ivregress ..., small`; `small=False` matches the plain
+  `ivregress 2sls` default.
 
 ## [1.48.0] — 2026-12-08
 

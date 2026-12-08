@@ -38,3 +38,4 @@
 - Gerber-Green 的 double-sampling 界不实现：没有可对齐的参考实现。`principal_strat` 的键名不改。
 - 空间模型 `sdem` / `sac` / `gns` 默认 `vce='oim'`（与 Stata `spregress` 一致），`sar` / `sem` / `sdm` 默认 `'eim'`；两个取值都可选，默认值不统一，避免改变现有标准误。
 - `moran_residuals` 默认双侧，R `lm.morantest` 的单侧用 `alternative='greater'`。`sp.moran` 有孤立单元时仍用全部 n；R `adjust.n=TRUE` 的口径只在 `sp.spatial_correlogram` 里使用。
+- `sp.fisher_exact` 的默认 p 值保持 `b / m`（= Stata `permute` 的 c/n，随机抽样时可以为 0）。结果另有 `p_value_plus_one` / `p_one_sided_plus_one` = `(b + 1) / (m + 1)`（Phipson-Smyth，`phipson2010permutation`）和 `enumerated`；全部枚举时两者相等（2026-12-08，Remix 报告 B2）。

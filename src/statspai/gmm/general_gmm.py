@@ -60,7 +60,7 @@ from scipy.optimize import minimize
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core.results import EconometricResults
-from ..exceptions import MethodIncompatibility
+from ..exceptions import ConvergenceWarning, MethodIncompatibility
 
 _VALID_METHODS = ("onestep", "twostep", "iterative", "cue")
 _VALID_SE = ("robust", "unadjusted")
@@ -328,6 +328,13 @@ def gmm(
         ``J_stat`` / ``J_p`` are ``None`` after ``method='onestep'`` (with
         ``J_note``): J is chi2 only at the efficient weight, and Stata's
         ``estat overid`` is not available after one-step estimation.
+        ``J_stat`` uses the weight the final round was minimised with
+        (Stata ``estat overid``); ``J_stat_reestimated`` / ``J_p_reestimated``
+        re-evaluate ``S`` at the final estimate (the QuantEcon lectures'
+        version; R ``gmm``'s ``specTest`` uses the estimation weight, like
+        Stata). The two differ at order 1/n after ``'twostep'``.
+        ``converged`` is False, with a ``ConvergenceWarning``, when the
+        optimiser stopped before the objective stopped improving.
 
     Examples
     --------
@@ -478,10 +485,18 @@ def gmm(
         """
         theta = np.asarray(theta, dtype=float).copy()
         f0 = objective(theta, W_mat)
+        flat = False
         for it in range(1, 101):
             gb = g_bar(theta)
             D = D_at(theta)
             step = _gn_step(D, W_mat, gb)
+            # The Gauss-Newton decrement gbar'WD (D'WD)^-1 D'W gbar: the
+            # most a step can lower the objective. Once it is below the
+            # objective's own rounding, no step can improve the fit, even
+            # if the steps (linear convergence on a small-residual
+            # problem) have not shrunk to 1e-14.
+            dec = -float(step @ (D.T @ (W_mat @ gb)))
+            flat = bool(np.isfinite(dec) and dec <= 1e-12 * max(f0, 1e-300))
             t = 1.0
             for _ in range(40):
                 cand = theta + t * step
@@ -490,11 +505,11 @@ def gmm(
                     break
                 t *= 0.5
             else:
-                return theta, it, bool(np.max(np.abs(step)) < 1e-8)
+                return theta, it, bool(np.max(np.abs(step)) < 1e-8 or flat)
             theta, f0 = cand, f1
             if float(np.max(np.abs(t * step) / (1.0 + np.abs(theta)))) < 1e-14:
                 return theta, it, True
-        return theta, 100, False
+        return theta, 100, flat
 
     n_iter_total = 0
     converged = True
@@ -539,6 +554,15 @@ def gmm(
                     converged = converged and ok
                     if np.max(np.abs(theta_hat - theta_old)) < tol:
                         break
+
+    if not converged:
+        warnings.warn(
+            f"gmm(method={method!r}): the optimiser did not converge; the "
+            "estimates may not minimise the GMM objective "
+            "(diagnostics['converged'] is False).",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
 
     # ---- Variance ---------------------------------------------------------
     S_hat = S_at(theta_hat)
@@ -630,6 +654,17 @@ def gmm(
     else:
         J_stat = float(n * objective(theta_hat, W_est))
         J_p = float(stats.chi2.sf(J_stat, J_df)) if J_df > 0 else float("nan")
+    # J with S re-evaluated at the final estimate, the variant the
+    # QuantEcon lectures compute. Stata's estat overid and R gmm's
+    # specTest both use the estimation weight (J_stat). The two differ at
+    # order 1/n after the two-step estimator and coincide for CUE.
+    J_stat_re: Optional[float] = None
+    J_p_re: Optional[float] = None
+    if method == "cue":
+        J_stat_re, J_p_re = J_stat, J_p
+    elif method in ("twostep", "iterative"):
+        J_stat_re = float(n * objective(theta_hat, _safe_inv(S_hat)))
+        J_p_re = float(stats.chi2.sf(J_stat_re, J_df)) if J_df > 0 else float("nan")
 
     if param_names is None:
         param_names = [f"theta_{i}" for i in range(k)]
@@ -681,6 +716,8 @@ def gmm(
             "J_df": J_df,
             "J_p": J_p,
             "J_note": J_note,
+            "J_stat_reestimated": J_stat_re,
+            "J_p_reestimated": J_p_re,
             "gmm_objective": float(objective(theta_hat, W_est)),
             "converged": bool(converged),
             "n_iter": int(n_iter_total),

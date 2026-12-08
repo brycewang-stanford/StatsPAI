@@ -3967,6 +3967,12 @@ def ivreg(
         and the Montiel Olea-Pflueger effective F with one
         (``weakivtest``). They follow the variance of the fit.
         Coefficients and standard errors are the same either way.
+    **kwargs
+        Passed to :func:`statspai.iv`. The one most often needed is
+        ``small`` (default ``True``): the classical variance divides by
+        ``N - K`` and inference is t / F, as Stata's ``ivregress ...,
+        small``. Stata's ``ivregress 2sls`` default has no ``small``; to
+        match it pass ``small=False`` (``N`` divisor, z / chi2).
 
     Returns
     -------
