@@ -84,11 +84,16 @@ def _fit(block: str, data: pd.DataFrame):
 def test_coefficients_and_standard_errors(block, data, stata):
     res, ref = _fit(block, data), stata[block]
     rtol = RTOL_TWOSTEP if "twostep" in block else RTOL_MLE
+    # Stata's _cons is our Intercept (y:_cons -> y:Intercept since 1.49)
+    names = [
+        n[: -len("_cons")] + "Intercept" if n.endswith("_cons") else n
+        for n in ref["names"]
+    ]
     if "twostep" in block:
         # Stata labels the two-step coefficients without the equation name.
-        assert [n.split(":")[-1] for n in res.params.index] == ref["names"]
+        assert [n.split(":")[-1] for n in res.params.index] == names
     else:
-        assert list(res.params.index) == ref["names"]
+        assert list(res.params.index) == names
     np.testing.assert_allclose(res.params.values, ref["b"], rtol=rtol, atol=1e-9)
     np.testing.assert_allclose(res.std_errors.values, ref["se"], rtol=rtol, atol=1e-9)
 

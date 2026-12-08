@@ -35,6 +35,7 @@ No estimate, standard error or p-value changes. Labels do.
 | `sp.hurdle` | `hurdle_const`, `hurdle_z`, `count_const`, `count_x` | `hurdle:Intercept`, `hurdle:z`, `count:Intercept`, `count:x` (`ln_alpha` unchanged) |
 | `sp.biprobit` | `eq1._cons`, `eq1.x`, `eq2._cons` | `eq1:Intercept`, `eq1:x`, `eq2:Intercept` (`rho` unchanged) |
 | `sp.etregress` | `_cons`, `<treatment>:_cons` | `Intercept`, `<treatment>:Intercept` (`athrho`, `lnsigma`, `hazard:lambda` unchanged) |
+| `sp.ivprobit`, `sp.ivtobit` | `y:_cons`, `x:_cons`; two-step `_cons` | `y:Intercept`, `x:Intercept`; two-step `Intercept` (`/athrho2_1`, `/lnsigma2` unchanged) |
 
 **Old labels.** `result.params["const"]`, `["select:const"]`, `["_cons"]`,
 `["c1:_cons"]`, `["inflate_z"]`, `["count_x"]`, `["eq1.x"]` and the other

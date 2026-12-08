@@ -223,3 +223,36 @@ def test_etregress_labels(selection_data, method):
     if method == "mle":
         assert "t:Intercept" in r.params.index
         _retired(r.params, "t:_cons", "t:Intercept")
+
+
+@pytest.fixture(scope="module")
+def iv_data() -> pd.DataFrame:
+    rng = np.random.default_rng(7)
+    n = 800
+    d = pd.DataFrame({"z": rng.normal(size=n), "w": rng.normal(size=n)})
+    u = rng.normal(size=n)
+    d["x"] = d.z + 0.5 * u + rng.normal(size=n)
+    d["yb"] = (0.3 * d.x + d.w + u > 0).astype(int)
+    d["yt"] = np.maximum(0.0, 0.3 * d.x + d.w + u)
+    return d
+
+
+@pytest.mark.parametrize("fn,y", [("ivprobit", "yb"), ("ivtobit", "yt")])
+def test_iv_limited_constants(iv_data, fn, y):
+    kw = dict(y=y, x=["w"], endog="x", instruments="z")
+    mle = getattr(sp, fn)(iv_data, **kw)
+    assert list(mle.params.index[:6]) == [
+        f"{y}:x",
+        f"{y}:w",
+        f"{y}:Intercept",
+        "x:w",
+        "x:z",
+        "x:Intercept",
+    ]
+    _retired(mle.params, f"{y}:_cons", f"{y}:Intercept")
+    _retired(mle.std_errors, "x:_cons", "x:Intercept")
+    stata = _no_deprecation(lambda: sp.test(mle, "[x]_cons = 0")["statistic"])
+    assert stata == sp.test(mle, "x:Intercept = 0")["statistic"]
+    two = getattr(sp, fn)(iv_data, method="twostep", **kw)
+    assert list(two.params.index) == ["x", "w", "Intercept"]
+    _retired(two.params, "_cons", "Intercept")

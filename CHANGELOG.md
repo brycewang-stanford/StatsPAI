@@ -53,8 +53,11 @@ All notable changes to StatsPAI will be documented in this file.
   through 1.49 with a `DeprecationWarning`, and Stata's `[inflate]_cons`,
   `[eq1]x` keep working in `sp.test` / `sp.lincom` without one.
   `ln_alpha`, `rho`, `athrho`, `lnsigma` and `hazard:lambda` keep their
-  names. No estimate changes; the Track A modules 63, 64 and 91
-  reproduce within 3e-10. `sp.var` and the rest of the time-series
+  names. `sp.ivprobit` and `sp.ivtobit` already used `eq:var`; their
+  constants `y:_cons`, `x:_cons` (maximum likelihood) and `_cons`
+  (two-step) are now `y:Intercept`, `x:Intercept` and `Intercept`. No
+  estimate changes; the Track A modules 63, 64 and 91 reproduce within
+  3e-10. `sp.var` and the rest of the time-series
   family, and `sp.mixed` with the multilevel family, keep their labels on
   purpose. Their `_cons` is part of a Stata syntax (`[y1]_cons` in
   constraints) or also names the random intercept (`var(_cons|g)`).

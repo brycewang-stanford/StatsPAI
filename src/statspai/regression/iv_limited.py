@@ -31,6 +31,7 @@ from scipy import optimize, special, stats
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core._call_record import records_call
+from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._validate import require_numeric_columns
 from ..core._vcov import ml_vcov
 from ..core.results import CausalResult, EconometricResults
@@ -134,8 +135,8 @@ class _Design:
         self.X = np.column_stack(
             ex + [df[v].to_numpy(dtype=float) for v in self.instruments] + [one]
         )
-        self.z_names = self.endog + self.x + ["_cons"]
-        self.x_names = self.x + self.instruments + ["_cons"]
+        self.z_names = self.endog + self.x + [INTERCEPT]
+        self.x_names = self.x + self.instruments + [INTERCEPT]
         self.n, self.p = n, len(self.endog)
         self.kz, self.kx = self.Z.shape[1], self.X.shape[1]
         if n <= self.kx + self.kz:
@@ -596,7 +597,7 @@ def _assemble(
     se = se_from_vcov(V)
     params = pd.Series(b, index=names)
     std_errors = pd.Series(se, index=names)
-    return EconometricResults(
+    res = EconometricResults(
         params=params,
         std_errors=std_errors,
         model_info=info,
@@ -616,6 +617,13 @@ def _assemble(
             **({"Log-Likelihood": info["log_likelihood"]} if method == "mle" else {}),
         },
     )
+    # y:_cons, x:_cons (and _cons of the two-step fit) before 1.49
+    retired = {
+        n[: -len(INTERCEPT)] + "_cons": n
+        for n in names
+        if n == INTERCEPT or n.endswith(":" + INTERCEPT)
+    }
+    return attach_term_aliases(res, retired, f"sp.{function}", RENAMED_IN_SYSTEMS)
 
 
 def _resolve(
