@@ -140,6 +140,8 @@ def margins(
           ``'xbsel'``;
         - ``ivprobit`` (``method='mle'``): ``'xb'`` (default, as Stata 18),
           ``'pr'`` (average structural function).
+        - ``panel_probit`` / ``panel_logit`` (random effects): ``'pu0'``,
+          ``Pr(y=1 | u_i = 0)``, the one scale reported (also the default).
     category : scalar or list, optional
         Restrict a multiple-outcome prediction (``mlogit`` / ``ologit`` /
         ``oprobit``) to these outcome categories (Stata
@@ -290,7 +292,7 @@ def margins(
             ldv, data, variables, at, method, eps, alpha, subset, predict, category
         )
         return out if vcov else _without_inference(out)
-    _reject_ldv_options(predict, category, "margins")
+    _reject_ldv_options(predict, category, "margins", result)
     ctx = _MarginsContext(
         result,
         data,
@@ -726,7 +728,23 @@ class _MarginsContext:
         }
 
 
-def _reject_ldv_options(predict: Any, category: Any, fn: str) -> None:
+def _is_re_binary(result: Any) -> bool:
+    """A random-effects ``panel_probit`` / ``panel_logit`` fit."""
+    info = getattr(result, "model_info", None)
+    return (
+        isinstance(info, dict)
+        and "sigma_u" in info
+        and info.get("link") in ("probit", "logit")
+    )
+
+
+def _reject_ldv_options(
+    predict: Any, category: Any, fn: str, result: Any = None
+) -> None:
+    # after a random-effects panel probit / logit the one scale margins
+    # reports is Pr(y=1 | u_i = 0), so Stata's predict(pu0) names it
+    if predict == "pu0" and category is None and _is_re_binary(result):
+        return
     if predict is not None or category is not None:
         raise MethodIncompatibility(
             f"{fn}: predict= and category= apply after limited-dependent-"
@@ -1334,7 +1352,7 @@ def margins_at(
     if ldv is not None:
         out = ldv_margins_at(ldv, data, at, alpha, contrast, subset, predict, category)
         return out if vcov else _without_inference(out)
-    _reject_ldv_options(predict, category, "margins_at")
+    _reject_ldv_options(predict, category, "margins_at", result)
     ctx = _MarginsContext(
         result, data, alpha=alpha, subset=subset, vcov=vcov, expression=expression
     )

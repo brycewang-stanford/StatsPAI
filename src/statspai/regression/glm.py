@@ -2521,9 +2521,11 @@ def glm(
     coefficients and standard errors agree. ``aic`` / ``bic`` count the
     ``k`` coefficients only (R adds one for the dispersion).
 
-    With ``offset=`` / ``exposure=`` the null deviance and the null
-    log-likelihood are those of the intercept-plus-offset model (R
-    ``glm``'s ``null.deviance``); through 1.47 they ignored the offset.
+    The null deviance and the null log-likelihood are those of R
+    ``glm``'s null model: the offset (``offset=`` / ``exposure=``) plus an
+    intercept when the model has a constant, and ``linkinv(offset)``
+    without one (``linkinv(0)`` with no offset). Through 1.47 they ignored
+    the offset, and a model without a constant used ``mean(y)``.
 
     The Gaussian family treats the scale as a nuisance: ``Dispersion`` is
     the residual mean square over ``n - k`` and no standard error is

@@ -4,6 +4,26 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fix: `sp.glm` null model without a constant
+
+- **`sp.glm` without a constant** now takes R `glm`'s null model,
+  `linkinv(offset)` (`linkinv(0)` with no offset), instead of `mean(y)`.
+  The null deviance, the null log-likelihood and the pseudo R-squared of
+  such fits change; they equal R 4.5.2 to 1e-10
+  (`tests/fixtures/book_dec08_glm/`). Where `linkinv(offset)` is outside
+  the link's range (gamma with the inverse link) the null quantities are
+  NaN with a warning, as R's are NaN. Fits with a constant are unchanged.
+
+### Changed
+
+- **`sp.pscore(common_support=True)`** reports the smallest treated score,
+  not 0, as the lower bound of the first row of `blocks` when the
+  balancing property holds, as `pscore, comsup` prints it. The blocks,
+  the counts and the tests are unchanged.
+- **`sp.margins` / `sp.margins_at`** accept `predict="pu0"` after a
+  random-effects `panel_probit` / `panel_logit`. It names the scale they
+  already report, `Pr(y=1 | u_i = 0)`; other models still refuse it.
+
 ## [1.48.0] — 2026-12-08
 
 Three batches of textbook problem reports (checked against Stata 18 or

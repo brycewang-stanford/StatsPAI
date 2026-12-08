@@ -614,6 +614,20 @@ def test_panel_probit_formula_and_pu0_margins_match_stata():
     }.items():
         assert m.loc[var, "dy/dx"] == pytest.approx(b, rel=1e-5)
         assert m.loc[var, "se"] == pytest.approx(se, rel=1e-5)
+    # predict(pu0) names that same scale
+    pu0 = sp.margins(fit, data=d, predict="pu0").set_index("variable")
+    pd.testing.assert_frame_equal(pu0, m)
+    with pytest.raises(MethodIncompatibility, match="predict="):
+        sp.margins(fit, data=d, predict="pr")
+
+
+def test_pu0_is_refused_outside_random_effects_binary_panels():
+    rng = np.random.default_rng(3)
+    df = pd.DataFrame({"x": rng.normal(size=200)})
+    df["y"] = (df["x"] + rng.normal(size=200) > 0).astype(int)
+    fit = sp.probit("y ~ x", data=df)
+    with pytest.raises(MethodIncompatibility, match="predict="):
+        sp.margins(fit, data=df, predict="pu0")
 
 
 def test_panel_probit_formula_equals_list_interface():

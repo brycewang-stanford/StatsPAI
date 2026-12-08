@@ -461,3 +461,40 @@ def test_opg_refusals(counts):
         sp.glm("y ~ x1", data=counts, family="poisson", vce="opg", weights="x2")
     with pytest.raises(MethodIncompatibility):
         sp.glm("y ~ x1", data=counts, family="poisson", vce="opg", lags=2)
+
+
+# ---------------------------------------------------------------------------
+# Null model of a GLM without a constant: linkinv(offset), as R glm
+# ---------------------------------------------------------------------------
+
+_NOCONS = (
+    __import__("pathlib").Path(__file__).parent
+    / "fixtures"
+    / "book_dec08_glm"
+    / "glm_nocons.csv"
+)
+
+
+@pytest.mark.parametrize(
+    "formula, family, null_dev, dev",
+    [
+        # tests/fixtures/book_dec08_glm/glm_nocons.R (R 4.5.2)
+        ("cnt ~ 0 + x", "poisson", 88.3312452850868, 54.5987238284036),
+        ("b ~ 0 + x", "binomial", 83.1776616671934, 75.4316376288668),
+        ("g ~ 0 + x + z", "gaussian", 122.433, 59.1663831293984),
+        ("cnt ~ 1 + x", "poisson", 65.1345024520167, 43.135948627704),
+    ],
+)
+def test_null_deviance_without_constant_matches_r(formula, family, null_dev, dev):
+    d = pd.read_csv(_NOCONS)
+    r = sp.glm(formula, data=d, family=family)
+    assert r.diagnostics["Null deviance"] == pytest.approx(null_dev, rel=1e-10)
+    assert r.diagnostics["Deviance"] == pytest.approx(dev, rel=1e-10)
+
+
+def test_null_model_without_constant_undefined_for_inverse_link_warns():
+    d = pd.read_csv(_NOCONS)
+    d["pos"] = np.exp(0.2 * d["x"]) + 1.0
+    with pytest.warns(UserWarning, match="linkinv"):
+        r = sp.glm("pos ~ 0 + z", data=d, family="gamma")
+    assert np.isnan(r.diagnostics["Null deviance"])

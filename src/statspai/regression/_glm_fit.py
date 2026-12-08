@@ -242,18 +242,34 @@ def null_mean(
 ) -> np.ndarray:
     """Fitted mean of the null model, as R ``glm`` defines it.
 
-    Without an offset the intercept-only maximum-likelihood mean is the
-    weighted mean of ``y`` for every link, which is what was always used.
-    With an offset the null model keeps it: an intercept plus the offset
-    when the model has a constant, the offset alone otherwise.
+    The null model is the offset plus an intercept when the model has a
+    constant, and the offset alone otherwise (``linkinv(offset)``, so
+    ``linkinv(0)`` without an offset). With a constant and no offset the
+    intercept-only maximum-likelihood mean is the weighted mean of ``y``
+    for every link. Through 1.47 a model without a constant also used the
+    weighted mean.
     """
     n = len(y)
+    has_constant = bool(np.any(np.all(X == 1.0, axis=0)))
+    if not has_constant:
+        valid = getattr(link, "valid_eta", None)
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            null_mu = np.asarray(link.inverse(offset), dtype=float)
+        if not np.all(np.isfinite(null_mu)) or (
+            valid is not None and not valid(np.asarray(offset, dtype=float))
+        ):
+            warnings.warn(
+                f"glm: the null model of a model without a constant is "
+                f"linkinv(offset), which is outside the {link.name} link's "
+                "range here; the null deviance, null log-likelihood and "
+                "pseudo R-squared are undefined (NaN), as in R.",
+                stacklevel=3,
+            )
+            return np.full(n, np.nan)
+        return _clamp_mu(family, null_mu) if family.name == "binomial" else null_mu
     if not np.any(offset != 0):
         null_mu = np.full(n, np.average(y, weights=weights))
         return _clamp_mu(family, null_mu) if family.name == "binomial" else null_mu
-    has_constant = bool(np.any(np.all(X == 1.0, axis=0)))
-    if not has_constant:
-        return _clamp_mu(family, link.inverse(offset))
     fit = irls(y, np.ones((n, 1)), family, link, weights, offset, maxiter, tol)
     if not fit["converged"]:
         warnings.warn(

@@ -97,7 +97,10 @@ class PScoreResult(ResultProtocolMixin):
         The rejections: ``variable``, ``block`` and ``pvalue``.
     blocks : pandas.DataFrame
         One row per non-empty block: its ``lower`` and ``upper`` bound
-        and the numbers of controls and treated units in it.
+        and the numbers of controls and treated units in it. With
+        ``common_support=True`` and the balancing property satisfied, the
+        first block's lower bound is the smallest treated score, as
+        ``pscore, comsup`` reports it (Stata keeps 0 when balance fails).
     coefficients : pandas.DataFrame
         The treatment model: ``coef``, ``se``, ``z`` and ``pvalue``, the
         constant last. A covariate that is collinear with earlier ones is
@@ -542,6 +545,11 @@ def pscore(
     blocks = pd.DataFrame(
         rows, columns=["block", "lower", "upper", "n_control", "n_treated"]
     )
+    if common_support and unbalanced.empty:
+        # pscore.ado reports the support minimum, not 0, as the lower bound
+        # of the first block, after the splits (which start from 0), and
+        # only in the branch where the balancing property holds
+        blocks.loc[blocks["lower"] == 0.0, "lower"] = lo
 
     n_tested = int(((blocks["n_control"] > 0) & (blocks["n_treated"] > 0)).sum())
     if n_tested == 0:

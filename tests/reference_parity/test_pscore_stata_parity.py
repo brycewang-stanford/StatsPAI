@@ -124,3 +124,34 @@ def test_logit_standard_errors_are_those_at_the_maximum(lalonde, key, spec):
         # vcov(glm) takes the IRLS weights of its last iteration, before
         # the final update: 2e-9 here
         assert coef.loc[ours, "se"] == pytest.approx(g["se"][name], rel=1e-8), name
+
+
+@pytest.mark.parametrize("key", ["1", "4"])
+def test_comsup_keeps_zero_when_balance_fails(lalonde, key):
+    # pscore.ado replaces INFBLO = mintreat only in the branch where the
+    # balancing property holds; specs 1 and 4 fail it
+    r = _fit(lalonde, key)
+    assert not r.balanced
+    assert r.blocks["lower"].iloc[0] == 0.0
+
+
+def test_comsup_balanced_table_matches_pscore(lalonde):
+    # Stata 18, pscore st0026_2, 2026-12-08:
+    #   pscore treat age educ married, pscore(ps2) comsup blockid(b2)
+    # "The balancing property is satisfied"; the table prints
+    #   .1330259 | 213 35   and   .4 | 206 150
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        r = sp.pscore(
+            lalonde,
+            "treat",
+            ["age", "educ", "married"],
+            ps_model="probit",
+            common_support=True,
+        )
+    assert r.balanced
+    b = r.blocks
+    assert b["lower"].iloc[0] == pytest.approx(0.1330259, abs=5e-8)
+    assert b["lower"].iloc[0] == r.support_range[0]
+    assert b["lower"].iloc[1] == pytest.approx(0.4, abs=1e-7)
+    assert b[["n_control", "n_treated"]].to_numpy().tolist() == [[213, 35], [206, 150]]

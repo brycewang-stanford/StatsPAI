@@ -5,6 +5,19 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.48.0 → next: ⚠️ `sp.glm` null model without a constant
+
+| Call | Before | Now | Old number back |
+| --- | --- | --- | --- |
+| `sp.glm(...)` with no constant: null deviance, null log-likelihood, pseudo R-squared | null model `mean(y)` | R's null model `linkinv(offset)` (`linkinv(0)` with no offset); NaN with a warning where that is outside the link's range | refit with a constant (`y ~ 1`) and read its deviance |
+
+`sp.pscore(common_support=True)` now prints the smallest treated score as
+the first block's lower bound when balance holds (display only), and
+`sp.margins(predict="pu0")` is accepted after a random-effects
+`panel_probit` / `panel_logit`. Neither changes a number.
+
+---
+
 ## 1.47.0 → 1.48.0: ⚠️ third batch of textbook fixes (2026-12-08)
 
 These calls give different numbers, each now equal to Stata 18 or R on
