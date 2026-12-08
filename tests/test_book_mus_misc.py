@@ -598,9 +598,9 @@ def test_zinb_factor_term_matches_stata():
         "x1",
         "g[T.2]",
         "g[T.3]",
-        "const",
-        "inflate_x1",
-        "inflate_const",
+        "Intercept",
+        "inflate:x1",
+        "inflate:Intercept",
         "ln_alpha",
     ]
     b = [

@@ -82,7 +82,7 @@ def _fit(data, **kw):
 # ── 1. two-step: exact ─────────────────────────────────────────────────────
 
 TWOSTEP_COEFS = [
-    ("_cons", "cons"),
+    ("Intercept", "cons"),
     ("experience", "experience"),
     ("education", "education"),
     ("union", "treat"),
@@ -99,7 +99,7 @@ def test_twostep_coefficients_match_stata(sjson, data, name, key):
 @pytest.mark.parametrize(
     "name,key",
     [
-        ("_cons", "se_cons"),
+        ("Intercept", "se_cons"),
         ("experience", "se_experience"),
         ("union", "se_treat"),
         ("hazard:lambda", "se_hazard"),
@@ -246,7 +246,7 @@ def test_our_optimum_is_at_least_as_good_as_statas(sjson, data):
 @pytest.mark.parametrize(
     "name,key",
     [
-        ("_cons", "cons"),
+        ("Intercept", "cons"),
         ("experience", "experience"),
         ("education", "education"),
         ("union", "treat"),
@@ -262,7 +262,7 @@ def test_mle_coefficients_match_stata(sjson, data, name, key):
 @pytest.mark.parametrize(
     "name,key",
     [
-        ("_cons", "se_cons"),
+        ("Intercept", "se_cons"),
         ("experience", "se_experience"),
         ("union", "se_treat"),
         ("union:father_union", "se_sel_father_union"),
@@ -287,7 +287,7 @@ def test_mle_rho_sigma_lambda_match_stata(sjson, data):
 @pytest.mark.parametrize(
     "name,key",
     [
-        ("_cons", "se_cons"),
+        ("Intercept", "se_cons"),
         ("experience", "se_experience"),
         ("union", "se_treat"),
         ("union:father_union", "se_sel_father_union"),
@@ -303,7 +303,7 @@ def test_mle_robust_standard_errors_match_stata(sjson, data, name, key):
 @pytest.mark.parametrize(
     "name,key",
     [
-        ("_cons", "se_cons"),
+        ("Intercept", "se_cons"),
         ("experience", "se_experience"),
         ("union", "se_treat"),
         ("union:father_union", "se_sel_father_union"),

@@ -432,11 +432,11 @@ class TestZeroInflatedPoisson:
         res = sp.zip_model(F, df, inflate=["z"])
         theta = res.params.to_numpy()
         assert list(res.params.index) == [
-            "const",
+            "Intercept",
             "x1",
             "x2",
-            "inflate_const",
-            "inflate_z",
+            "inflate:Intercept",
+            "inflate:z",
         ]
         _assert_stationary(ll, theta, n)
         bread = np.linalg.inv(-_hess(ll, theta))
@@ -467,7 +467,11 @@ class TestZeroInflatedPoisson:
         df = _zi_data()
         a = sp.zip_model(F, df)
         b = sp.zip_model(F, df, inflate=["x1", "x2"])
-        assert list(a.params.index)[3:] == ["inflate_const", "inflate_x1", "inflate_x2"]
+        assert list(a.params.index)[3:] == [
+            "inflate:Intercept",
+            "inflate:x1",
+            "inflate:x2",
+        ]
         np.testing.assert_allclose(a.params, b.params, rtol=1e-10)
 
     def test_yx_path_and_cluster_keys_on_dropped_rows(self):
@@ -532,12 +536,12 @@ class TestHurdle:
         res = sp.hurdle(F, df)
         ref = sp.logit("p ~ x1 + x2", df.assign(p=(df.y > 0).astype(float)))
         np.testing.assert_allclose(
-            res.params[["hurdle_const", "hurdle_x1", "hurdle_x2"]],
+            res.params[["hurdle:Intercept", "hurdle:x1", "hurdle:x2"]],
             ref.params,
             rtol=RTOL,
         )
         np.testing.assert_allclose(
-            res.std_errors[["hurdle_const", "hurdle_x1", "hurdle_x2"]],
+            res.std_errors[["hurdle:Intercept", "hurdle:x1", "hurdle:x2"]],
             ref.std_errors,
             rtol=1e-4,
         )
@@ -552,11 +556,11 @@ class TestHurdle:
             return np.sum(Y * np.log(mu) - mu - gammaln(Y + 1) - np.log1p(-np.exp(-mu)))
 
         res = sp.hurdle(F, df)
-        b = res.params[["count_const", "count_x1", "count_x2"]].to_numpy()
+        b = res.params[["count:Intercept", "count:x1", "count:x2"]].to_numpy()
         _assert_stationary(ll, b, len(pos))
         se = np.sqrt(np.diag(np.linalg.inv(-_hess(ll, b))))
         np.testing.assert_allclose(
-            res.std_errors[["count_const", "count_x1", "count_x2"]], se, rtol=1e-4
+            res.std_errors[["count:Intercept", "count:x1", "count:x2"]], se, rtol=1e-4
         )
 
     def test_negbin_spellings_select_the_truncated_nb2(self):
@@ -579,7 +583,7 @@ class TestHurdle:
             )
             return np.sum(lognb - np.log1p(-((r / (r + mu)) ** r)))
 
-        theta = a.params[["count_const", "count_x1", "count_x2", "ln_alpha"]]
+        theta = a.params[["count:Intercept", "count:x1", "count:x2", "ln_alpha"]]
         _assert_stationary(ll, theta.to_numpy(), len(pos))
 
     def test_cluster_keys_on_dropped_rows(self):

@@ -277,9 +277,12 @@ def _warn_flat_terms(
         import warnings
 
         from ..exceptions import ConvergenceWarning
+        from ._zi_predict import _new_label
 
+        # the labels the result carries (inflate:z, hurdle:Intercept ...)
+        shown = [_new_label(name, function.startswith("hurdle")) for name in flat]
         warnings.warn(
-            f"{function}: the likelihood is flat along {flat} (model-based "
+            f"{function}: the likelihood is flat along {shown} (model-based "
             "standard error above 1e4, or no structural zeros expected; a "
             "robust standard error can look moderate there), which is what "
             "quasi-complete separation in the zero / hurdle part looks like. "
@@ -543,12 +546,15 @@ def _build_matrices(
     X_inflate = np.column_stack(
         [np.ones(len(df))] + [df[v].values.astype(float) for v in inflate_vars]
     )
-    inflate_names = ["inflate_const"] + [f"inflate_{v}" for v in inflate_vars]
+    inflate_bare = ["const"] + list(inflate_vars)
 
     # A dependent regressor leaves the likelihood flat in one direction
     # (a constant column gave offsetting coefficients of order 1e4).
     X_count, count_names, om_c = _omit_collinear(X_count, count_names, function)
-    X_inflate, inflate_names, om_i = _omit_collinear(X_inflate, inflate_names, function)
+    # the note names the variable, as hurdle's zero equation does
+    X_inflate, inflate_bare, om_i = _omit_collinear(X_inflate, inflate_bare, function)
+    om_i = [{**o, "variable": f"inflate_{o['variable']}"} for o in om_i]
+    inflate_names = [f"inflate_{v}" for v in inflate_bare]
     df.attrs["omitted"] = om_c + om_i
     # for predict(data): the terms, factor levels and kept columns
     df.attrs["zi_design"] = {

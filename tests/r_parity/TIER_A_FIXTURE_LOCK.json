@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "4ad30dc457193b558667f80b14475ab14c7d8d64e32a0c044c6dedf5ea40c685",
+  "aggregate_sha256": "9a02e00de0f3e8ed08d88dc38c2c73868f37bd056d66907e4970975b1c5860f4",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -648,9 +648,9 @@
       "sha256": "d6b9b56d90a18b4d27902661e107bc36dcc4e98b6653144071ce32f7c963eaf0"
     },
     {
-      "bytes": 1589,
+      "bytes": 1597,
       "path": "tests/r_parity/63_zip.py",
-      "sha256": "00a544b2d3f2a9b1d93b80594007468ebbad6e4c92754834a8b577a382b4575f"
+      "sha256": "7cd90cceb7a11256f959f61beac613b822aebcdb1a59d6113124069a7eae9bd2"
     },
     {
       "bytes": 1482,
@@ -658,9 +658,9 @@
       "sha256": "b18cc799beec5fddefa1f006a892d60fa3bb80af3492e7b1d92478eb88a05826"
     },
     {
-      "bytes": 2582,
+      "bytes": 2590,
       "path": "tests/r_parity/64_zinb.py",
-      "sha256": "29508bc75055b29ba023a45c5842ea61176625f55b4e6d8d3d46a2ebebeade5e"
+      "sha256": "15d30598acb76042f4c23aacca055645c048ec1af44684304d97cfec1db5f20e"
     },
     {
       "bytes": 3942,
@@ -928,9 +928,9 @@
       "sha256": "6234005238c8070e88f4be7e52ed5748fca3a8f7977d4009013ceb7c788646c2"
     },
     {
-      "bytes": 3870,
+      "bytes": 3905,
       "path": "tests/r_parity/91_biprobit.py",
-      "sha256": "393fe7094ec15c3c7ef8560059a6ff519da1cbb18ef35fe71013e41e5f3fa625"
+      "sha256": "d365861fb4da45a1521fe2dd004e48851daf3cd92a094f7c58bdcad7df544537"
     },
     {
       "bytes": 15655,

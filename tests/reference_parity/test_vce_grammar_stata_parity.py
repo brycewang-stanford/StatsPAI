@@ -137,14 +137,14 @@ def _estimators() -> Dict[str, Tuple[Fit, Dict[str, str]]]:
         ),
         "zip": (
             lambda kw: sp.zip_model("yz ~ x1 + x2", d(), **kw),
-            {"x1": "x1", "cons": "const", "inf_x2": "inflate_x2"},
+            {"x1": "x1", "cons": I, "inf_x2": "inflate:x2"},
         ),
         "zinb": (
             lambda kw: sp.zinb("yzn ~ x1 + x2", d(), **kw),
             {
                 "x1": "x1",
-                "cons": "const",
-                "inf_x2": "inflate_x2",
+                "cons": I,
+                "inf_x2": "inflate:x2",
                 "lnalpha": "ln_alpha",
             },
         ),
@@ -154,7 +154,7 @@ def _estimators() -> Dict[str, Tuple[Fit, Dict[str, str]]]:
         ),
         "biprobit": (
             lambda kw: sp.biprobit(d(), "y1", "y2", ["x1", "x2"], ["x1", "x2"], **kw),
-            {"x1_1": "eq1.x1", "x2_2": "eq2.x2"},
+            {"x1_1": "eq1:x1", "x2_2": "eq2:x2"},
         ),
         "betareg": (
             lambda kw: sp.betareg(d(), "yf", ["x1", "x2"], **kw),

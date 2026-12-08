@@ -70,10 +70,13 @@ def main() -> None:
         )
 
     rows: list[ParityRecord] = []
-    for eq, terms in (("eq1", ("x1", "x3", "_cons")), ("eq2", ("x2", "x3", "_cons"))):
+    for eq, terms in (
+        ("eq1", ("x1", "x3", "Intercept")),
+        ("eq2", ("x2", "x3", "Intercept")),
+    ):
         for t in terms:
-            key = f"{eq}.{t}"
-            name = "cons" if t == "_cons" else t
+            key = f"{eq}:{t}"
+            name = "cons" if t == "Intercept" else t
             rows.append(rec(f"{eq}_b_{name}", fit.params[key], fit.std_errors[key]))
 
     rho = float(fit.model_info["rho"])

@@ -57,12 +57,12 @@ def test_hurdle_matches_pscl(glm_data, r_reference):
     p = sp.hurdle(data=glm_data, y="ycount", x=["x1", "x2"]).params
     count = r_reference["hurdle_count"]
     zero = r_reference["hurdle_zero"]
-    assert float(p["count_const"]) == pytest.approx(count["(Intercept)"], abs=1e-6)
-    assert float(p["count_x1"]) == pytest.approx(count["x1"], abs=1e-6)
-    assert float(p["count_x2"]) == pytest.approx(count["x2"], abs=1e-6)
-    assert float(p["hurdle_const"]) == pytest.approx(zero["(Intercept)"], abs=1e-6)
-    assert float(p["hurdle_x1"]) == pytest.approx(zero["x1"], abs=1e-6)
-    assert float(p["hurdle_x2"]) == pytest.approx(zero["x2"], abs=1e-6)
+    assert float(p["count:Intercept"]) == pytest.approx(count["(Intercept)"], abs=1e-6)
+    assert float(p["count:x1"]) == pytest.approx(count["x1"], abs=1e-6)
+    assert float(p["count:x2"]) == pytest.approx(count["x2"], abs=1e-6)
+    assert float(p["hurdle:Intercept"]) == pytest.approx(zero["(Intercept)"], abs=1e-6)
+    assert float(p["hurdle:x1"]) == pytest.approx(zero["x1"], abs=1e-6)
+    assert float(p["hurdle:x2"]) == pytest.approx(zero["x2"], abs=1e-6)
 
 
 def test_cloglog_matches_R_glm(glm_data, r_reference):

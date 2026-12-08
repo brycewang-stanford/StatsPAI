@@ -180,8 +180,8 @@ class TestSelectionModels:
         assert "rho" in result.model_info
         np.testing.assert_allclose(
             [
-                result.params["eq1.x1"],
-                result.params["eq2.x2"],
+                result.params["eq1:x1"],
+                result.params["eq2:x2"],
                 result.params["rho"],
                 result.std_errors["rho"],
                 result.model_info["rho_test_p"],

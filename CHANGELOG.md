@@ -39,10 +39,25 @@ All notable changes to StatsPAI will be documented in this file.
   `selection_equation` table of `sp.heckman` (two-step) and the `detail`
   tables use the new labels only. No estimate changes; the Track A
   modules 28, 29, 43 and 61 reproduce byte for byte or within 1e-10.
-  `sp.var` and the rest of the time-series family, `sp.mixed` and the
-  multilevel family, `sp.hurdle` (`count_const`) and `sp.biprobit`
-  (`eq1._cons`) keep their labels: each is its own naming scheme and
-  needs a decision of its own.
+- **`sp.zip_model`, `sp.zinb`, `sp.hurdle`, `sp.biprobit` and
+  `sp.etregress` label their equations as `eq:var`**, the scheme of
+  `sp.sureg` and `sp.heckprobit`. The inflation equation of `sp.zip_model`
+  / `sp.zinb` is `inflate:Intercept`, `inflate:z` (was `inflate_const`,
+  `inflate_z`) and the count equation's `const` is `Intercept`. `sp.hurdle`
+  reports `hurdle:Intercept`, `hurdle:z`, `count:Intercept`, `count:x`
+  (was `hurdle_const`, `count_x`). `sp.biprobit` reports `eq1:Intercept`,
+  `eq1:x`, `eq2:...` (was `eq1._cons`, `eq1.x`). `sp.etregress` reports
+  `Intercept` and `<treatment>:Intercept` (was `_cons`). The same labels
+  are on `vcov()`, `summary()`, `model_info['omitted']` and the
+  flat-likelihood warning. The old labels still return the coefficient
+  through 1.49 with a `DeprecationWarning`, and Stata's `[inflate]_cons`,
+  `[eq1]x` keep working in `sp.test` / `sp.lincom` without one.
+  `ln_alpha`, `rho`, `athrho`, `lnsigma` and `hazard:lambda` keep their
+  names. No estimate changes; the Track A modules 63, 64 and 91
+  reproduce within 3e-10. `sp.var` and the rest of the time-series
+  family, and `sp.mixed` with the multilevel family, keep their labels on
+  purpose. Their `_cons` is part of a Stata syntax (`[y1]_cons` in
+  constraints) or also names the random intercept (`var(_cons|g)`).
 
 ## [1.48.0] — 2026-12-08
 

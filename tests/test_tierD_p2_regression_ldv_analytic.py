@@ -122,10 +122,10 @@ class TestBiprobitAnalytic:
         df, (a0, a1, c0, c1), rho = self._dgp()
         r = sp.biprobit(df, y1="y1", y2="y2", x1=["x1"], x2=["x2"])
         # MLE at N=2500 on binary outcomes -> abs~0.08 on coefs, ~0.07 rho.
-        assert r.params["eq1._cons"] == pytest.approx(a0, abs=0.08)
-        assert r.params["eq1.x1"] == pytest.approx(a1, abs=0.08)
-        assert r.params["eq2._cons"] == pytest.approx(c0, abs=0.08)
-        assert r.params["eq2.x2"] == pytest.approx(c1, abs=0.08)
+        assert r.params["eq1:Intercept"] == pytest.approx(a0, abs=0.08)
+        assert r.params["eq1:x1"] == pytest.approx(a1, abs=0.08)
+        assert r.params["eq2:Intercept"] == pytest.approx(c0, abs=0.08)
+        assert r.params["eq2:x2"] == pytest.approx(c1, abs=0.08)
         assert r.params["rho"] == pytest.approx(rho, abs=0.07)
         assert float(r.model_info["rho"]) == pytest.approx(rho, abs=0.07)
 
@@ -155,7 +155,7 @@ class TestEtregressAnalytic:
         # Control-function correction recovers delta at N=8000.
         assert r.params["D"] == pytest.approx(delta, abs=0.1)
         assert float(r.model_info["treatment_effect"]) == pytest.approx(delta, abs=0.1)
-        assert r.params["_cons"] == pytest.approx(b0, abs=0.1)
+        assert r.params["Intercept"] == pytest.approx(b0, abs=0.1)
         assert r.params["x"] == pytest.approx(b1, abs=0.1)
 
     def test_corrects_positive_selection_bias(self):

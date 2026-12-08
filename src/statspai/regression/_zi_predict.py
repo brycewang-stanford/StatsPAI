@@ -9,12 +9,14 @@ those of Stata's ``predict`` after ``zip`` / ``zinb`` and R ``pscl``.
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
+from pandas import Series
 from scipy import special
 
+from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, relabel_terms
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
 
@@ -22,9 +24,74 @@ _WHAT_ZI = ("mean", "count", "link", "inflate", "pr0")
 _WHAT_HURDLE = ("mean", "count", "link", "positive", "pr0")
 
 
+_OWNERS = {"zip": "sp.zip_model", "zinb": "sp.zinb"}
+
+
+def _new_label(name: str, hurdle: bool) -> str:
+    """The label of a two-part count coefficient since 1.49.
+
+    ``inflate_z`` / ``hurdle_z`` / ``count_x`` become ``inflate:z`` /
+    ``hurdle:z`` / ``count:x`` and every ``const`` is ``Intercept``; the
+    count equation of ``zip`` / ``zinb`` keeps bare names (``Intercept``,
+    ``x``), as the outcome equation of ``sp.heckprobit`` does.
+    """
+    for eq in ("inflate", "hurdle", "count"):
+        if name.startswith(eq + "_"):
+            base = name[len(eq) + 1 :]
+            return f"{eq}:{INTERCEPT if base == 'const' else base}"
+    if hurdle and name != "ln_alpha":  # hurdle's count equation (omitted terms)
+        return f"count:{INTERCEPT if name == 'const' else name}"
+    return INTERCEPT if name == "const" else name
+
+
 class TwoPartCountResults(EconometricResults):
     """Results of :func:`statspai.zip_model`, :func:`statspai.zinb` and
-    :func:`statspai.hurdle`; ``predict`` knows both equations."""
+    :func:`statspai.hurdle`; ``predict`` knows both equations.
+
+    Coefficients are labelled ``Intercept``, ``x``, ``inflate:Intercept``,
+    ``inflate:z`` (``zip`` / ``zinb``) or ``hurdle:Intercept``,
+    ``hurdle:z``, ``count:Intercept``, ``count:x`` (``hurdle``). The
+    labels before 1.49 (``const``, ``inflate_const``, ``hurdle_z``,
+    ``count_x``...) still answer on ``params`` with a ``DeprecationWarning``.
+    """
+
+    def __init__(
+        self,
+        params: Series,
+        std_errors: Series,
+        model_info: Dict[str, Any],
+        data_info: Optional[Dict[str, Any]] = None,
+        diagnostics: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(params, std_errors, model_info, data_info, diagnostics)
+        info = self.data_info if isinstance(self.data_info, dict) else {}
+        hurdle = "hurdle_names" in info
+        mapping = {
+            str(n): _new_label(str(n), hurdle)
+            for n in getattr(self, "params", pd.Series(dtype=float)).index
+        }
+        mapping = {old: new for old, new in mapping.items() if old != new}
+        if not mapping:
+            return
+        owner = _OWNERS.get(str(info.get("zi_kind")), "sp.hurdle")
+        relabel_terms(self, mapping, owner, RENAMED_IN_SYSTEMS)
+        for store in (self.model_info, info):
+            if not isinstance(store, dict):
+                continue
+            for key in ("count_names", "inflate_names", "hurdle_names"):
+                if isinstance(store.get(key), list):
+                    store[key] = [mapping.get(str(n), n) for n in store[key]]
+            omitted: List[Any] = store.get("omitted") or []
+            store_omitted = [
+                (
+                    {**o, "variable": _new_label(str(o["variable"]), hurdle)}
+                    if isinstance(o, dict) and "variable" in o
+                    else o
+                )
+                for o in omitted
+            ]
+            if omitted:
+                store["omitted"] = store_omitted
 
     def predict(  # type: ignore[override]
         self,

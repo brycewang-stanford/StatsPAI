@@ -379,17 +379,17 @@ def _separated() -> pd.DataFrame:
 
 def test_hurdle_robust_warns_on_separation():
     d = _separated()
-    with pytest.warns(sp.exceptions.ConvergenceWarning, match="hurdle_s"):
+    with pytest.warns(sp.exceptions.ConvergenceWarning, match="hurdle:s"):
         h = sp.hurdle("y ~ x + s", data=d, robust="robust")
     # the robust SE alone looks harmless
-    assert h.std_errors["hurdle_s"] < 10
+    assert h.std_errors["hurdle:s"] < 10
     # Stata 18: gen pos = y > 0; logit pos x s -> "s != 0 predicts success
     # perfectly; s omitted and 68 obs not used"; _b[x] .2082881,
     # _b[_cons] .5112268 on the rest. The separated rows add nothing to the
     # hurdle likelihood, so the other hurdle coefficients are those.
     # (5e-6: Stata's displayed precision)
-    assert h.params["hurdle_x"] == pytest.approx(0.2082881, abs=5e-7)
-    assert h.params["hurdle_const"] == pytest.approx(0.5112268, abs=5e-7)
+    assert h.params["hurdle:x"] == pytest.approx(0.2082881, abs=5e-7)
+    assert h.params["hurdle:Intercept"] == pytest.approx(0.5112268, abs=5e-7)
 
 
 # ---------------------------------------------------------------------------
@@ -400,23 +400,23 @@ def test_hurdle_robust_warns_on_separation():
 @pytest.mark.parametrize("inflate", [["1"], ["Intercept"], "_cons", []])
 def test_zip_constant_only_inflation(inflate):
     z = sp.zip_model("y ~ x", data=_zero_inflated(), inflate=inflate)
-    assert list(z.params.index) == ["const", "x", "inflate_const"]
+    assert list(z.params.index) == ["Intercept", "x", "inflate:Intercept"]
     # Stata 18: zip y x, inflate(_cons) -> e(ll) -505.421132788,
     # _b[y:x] .417082501897, _b[inflate:_cons] -1.0838994279
     # (.174183718658)
     assert z.model_info["ll"] == pytest.approx(-505.421132788, rel=1e-10)
     assert z.params["x"] == pytest.approx(0.417082501897, rel=1e-6)
-    assert z.params["inflate_const"] == pytest.approx(-1.0838994279, rel=1e-6)
-    assert z.std_errors["inflate_const"] == pytest.approx(0.174183718658, rel=1e-5)
+    assert z.params["inflate:Intercept"] == pytest.approx(-1.0838994279, rel=1e-6)
+    assert z.std_errors["inflate:Intercept"] == pytest.approx(0.174183718658, rel=1e-5)
 
 
 def test_hurdle_constant_only_zero_part():
     d = _zero_inflated()
     h = sp.hurdle("y ~ x", data=d, zero=["1"])
-    assert list(h.params.index) == ["hurdle_const", "count_const", "count_x"]
+    assert list(h.params.index) == ["hurdle:Intercept", "count:Intercept", "count:x"]
     # a constant-only logit: P(y > 0) is the share of positive outcomes
     share = float((d["y"] > 0).mean())
-    assert h.params["hurdle_const"] == pytest.approx(
+    assert h.params["hurdle:Intercept"] == pytest.approx(
         np.log(share / (1 - share)), rel=1e-8
     )
 
@@ -473,7 +473,7 @@ def test_zinb_finds_stata_maximum_on_absenteeism():
     assert r.std_errors["tenure"] == pytest.approx(0.00333776383586, rel=1e-3)
     # the inflation equation is weakly identified (SE 2.4): Stata stops
     # about 2e-4 short of the maximum along it
-    assert r.params["inflate_const"] == pytest.approx(2.48431048001, abs=1e-3)
+    assert r.params["inflate:Intercept"] == pytest.approx(2.48431048001, abs=1e-3)
     assert r.params["ln_alpha"] == pytest.approx(-0.469685513532, abs=1e-4)
 
 

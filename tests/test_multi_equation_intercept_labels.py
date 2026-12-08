@@ -1,8 +1,13 @@
-"""The constant of heckman / heckprobit / betareg / the frontier family is
+"""Coefficient labels of the multi-equation models since 1.49.
+
+The constant of heckman / heckprobit / betareg / the frontier family is
 ``Intercept`` (``select:Intercept`` for the selection equation, ``c1:Intercept``
-for the classes of sp.lcsf) since 1.49. The labels before (``const``,
-``select:const``, ``_cons``, ``c1:_cons``) still return the same number with a
-DeprecationWarning naming 1.49; Stata's spellings in hypotheses do not warn.
+for the classes of sp.lcsf). zip / zinb / hurdle / biprobit / etregress label
+their equations ``eq:var`` (``inflate:z``, ``hurdle:Intercept``, ``count:x``,
+``eq1:x``, ``t:Intercept``). The labels before (``const``, ``select:const``,
+``_cons``, ``c1:_cons``, ``inflate_z``, ``count_x``, ``eq1.x``) still return the
+same number with a DeprecationWarning naming 1.49; Stata's spellings in
+hypotheses do not warn.
 """
 
 from __future__ import annotations
@@ -108,3 +113,113 @@ def test_labels_renamed_in_1_48_still_say_1_48():
     r = sp.poisson("y ~ x", data=d)
     with pytest.warns(DeprecationWarning, match="since StatsPAI 1.48"):
         assert r.params["_cons"] == r.params["Intercept"]
+
+
+@pytest.fixture(scope="module")
+def count_data() -> pd.DataFrame:
+    rng = np.random.default_rng(4)
+    n = 800
+    d = pd.DataFrame({"x": rng.normal(size=n), "z": rng.normal(size=n)})
+    structural = rng.uniform(size=n) < 1 / (1 + np.exp(0.5 - d.z))
+    d["y"] = np.where(structural, 0, rng.poisson(np.exp(0.4 + 0.3 * d.x)))
+    return d
+
+
+def _no_deprecation(fn):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        return fn()
+
+
+def test_zip_labels_vcov_and_stata_spellings(count_data):
+    r = sp.zip_model("y ~ x", data=count_data, inflate=["z"])
+    new = ["Intercept", "x", "inflate:Intercept", "inflate:z"]
+    assert list(r.params.index) == new
+    assert list(r.vcov().index) == new
+    _retired(r.params, "const", "Intercept")
+    _retired(r.params, "inflate_const", "inflate:Intercept")
+    _retired(r.std_errors, "inflate_z", "inflate:z")
+    stata = _no_deprecation(lambda: sp.test(r, "[inflate]_cons = 0")["statistic"])
+    assert stata == sp.test(r, "inflate:Intercept = 0")["statistic"]
+    stata_z = _no_deprecation(lambda: sp.test(r, "[inflate]z = 0")["statistic"])
+    assert stata_z == pytest.approx(
+        (r.params["inflate:z"] / r.std_errors["inflate:z"]) ** 2, rel=1e-10
+    )
+
+
+def test_zip_collinear_inflate_term_is_omitted_under_its_new_label(count_data):
+    d = count_data.assign(z2=2 * count_data.z)
+    with pytest.warns(UserWarning, match="z2 omitted"):
+        r = sp.zip_model("y ~ x", data=d, inflate=["z", "z2"])
+    assert list(r.params.index) == ["Intercept", "x", "inflate:Intercept", "inflate:z"]
+    assert {"variable": "inflate:z2", "reason": "collinear with 'z'"} in r.model_info[
+        "omitted"
+    ]
+
+
+def test_zinb_keeps_ln_alpha(count_data):
+    r = sp.zinb("y ~ x", data=count_data, inflate=["z"])
+    assert list(r.params.index) == [
+        "Intercept",
+        "x",
+        "inflate:Intercept",
+        "inflate:z",
+        "ln_alpha",
+    ]
+    _retired(r.params, "inflate_z", "inflate:z")
+
+
+@pytest.mark.parametrize("count_model", ["poisson", "negbin"])
+def test_hurdle_labels(count_data, count_model):
+    r = sp.hurdle("y ~ x", data=count_data, zero=["z"], count_model=count_model)
+    new = ["hurdle:Intercept", "hurdle:z", "count:Intercept", "count:x"]
+    if count_model == "negbin":
+        new.append("ln_alpha")
+    assert list(r.params.index) == new
+    _retired(r.params, "hurdle_const", "hurdle:Intercept")
+    _retired(r.params, "count_x", "count:x")
+    stata = _no_deprecation(lambda: sp.test(r, "[count]x = 0")["statistic"])
+    # NaN for negbin on Poisson data: alpha sits at its boundary
+    np.testing.assert_equal(stata, sp.test(r, "count:x = 0")["statistic"])
+    # predictions read the renamed equations: Pr(y > 0) is the hurdle logit
+    xb = r.params["hurdle:Intercept"] + r.params["hurdle:z"] * count_data.z
+    np.testing.assert_allclose(
+        1 - np.asarray(r.predict(count_data, what="pr0")),
+        1 / (1 + np.exp(-xb.to_numpy())),
+        rtol=1e-10,
+    )
+
+
+def test_biprobit_labels():
+    rng = np.random.default_rng(5)
+    n = 800
+    d = pd.DataFrame({"x": rng.normal(size=n), "z": rng.normal(size=n)})
+    e = rng.multivariate_normal([0, 0], [[1, 0.4], [0.4, 1]], size=n)
+    d["y1"] = (0.2 + d.x + e[:, 0] > 0).astype(int)
+    d["y2"] = (-0.1 + d.z + e[:, 1] > 0).astype(int)
+    r = sp.biprobit(d, y1="y1", y2="y2", x1=["x"], x2=["z"])
+    assert list(r.params.index) == [
+        "eq1:Intercept",
+        "eq1:x",
+        "eq2:Intercept",
+        "eq2:z",
+        "rho",
+    ]
+    _retired(r.params, "eq1._cons", "eq1:Intercept")
+    _retired(r.std_errors, "eq2.z", "eq2:z")
+    stata = _no_deprecation(lambda: sp.test(r, "[eq1]x = 0")["statistic"])
+    assert stata == sp.test(r, "eq1:x = 0")["statistic"]
+
+
+@pytest.mark.parametrize("method", ["mle", "twostep"])
+def test_etregress_labels(selection_data, method):
+    d = selection_data.assign(
+        t=selection_data.s, yo=1 + selection_data.x + selection_data.s
+    )
+    d["yo"] = d.yo + np.random.default_rng(6).normal(size=len(d))
+    r = sp.etregress(d, y="yo", x=["x"], treatment="t", z=["x", "z"], method=method)
+    assert list(r.params.index[:3]) == ["Intercept", "x", "t"]
+    _retired(r.params, "_cons", "Intercept")
+    if method == "mle":
+        assert "t:Intercept" in r.params.index
+        _retired(r.params, "t:_cons", "t:Intercept")

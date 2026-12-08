@@ -170,6 +170,16 @@ def test_tobit_sigma_matches_aer_scale(cq_data, r_reference):
 # Frozen against pscl on a separate zero-inflated fixture.  pscl is only
 # needed to (re)generate the JSON, not to run these tests.
 # --------------------------------------------------------------------------
+# our label -> the reference's key
+ZI_TERMS = (
+    ("Intercept", "const"),
+    ("x1", "x1"),
+    ("x2", "x2"),
+    ("inflate:Intercept", "inflate_const"),
+    ("inflate:z", "inflate_z"),
+)
+
+
 @pytest.fixture(scope="module")
 def zi_data():
     return pd.read_csv(_FIXTURE_DIR / "zeroinfl_data.csv")
@@ -186,8 +196,8 @@ def test_zip_matches_pscl(zi_data, zi_reference):
         warnings.simplefilter("ignore")
         res = sp.zip_model(formula="y ~ x1 + x2", data=zi_data, inflate=["z"])
     ref = zi_reference["zip"]
-    for name in ("const", "x1", "x2", "inflate_const", "inflate_z"):
-        rb = ref[name]
+    for name, key in ZI_TERMS:
+        rb = ref[key]
         # ZIP is an exact match to pscl on both count and inflation blocks,
         # including model SEs.
         assert float(res.params[name]) == pytest.approx(rb["coef"], rel=1e-4), name
@@ -202,9 +212,9 @@ def test_zinb_matches_pscl(zi_data, zi_reference):
     # ZINB coefficients agree to ~1e-3 (the negative-binomial theta is found
     # by an inner profile likelihood that sp and pscl converge slightly
     # differently); the band stays far tighter than any specification error.
-    for name in ("const", "x1", "x2", "inflate_const", "inflate_z"):
+    for name, key in ZI_TERMS:
         assert float(res.params[name]) == pytest.approx(
-            ref[name]["coef"], rel=1e-3
+            ref[key]["coef"], rel=1e-3
         ), name
 
 

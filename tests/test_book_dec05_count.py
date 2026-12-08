@@ -136,8 +136,8 @@ def test_zinb_reports_converged_at_polished_optimum():
         fit = sp.zinb(data=zero_counts(), y="y", x=["x1", "x2"], inflate=["z1"])
     assert fit.model_info["converged"] is True
     # Stata: zinb y x1 x2, inflate(z1) nrtolerance(1e-12) tolerance(1e-12)
-    assert fit.params["inflate_z1"] == pytest.approx(0.6766029854310080527, rel=RTOL)
-    assert fit.std_errors["inflate_z1"] == pytest.approx(0.155443522648441218, rel=RTOL)
+    assert fit.params["inflate:z1"] == pytest.approx(0.6766029854310080527, rel=RTOL)
+    assert fit.std_errors["inflate:z1"] == pytest.approx(0.155443522648441218, rel=RTOL)
     assert fit.diagnostics["ll"] == pytest.approx(-682.0977324584944199, rel=1e-10)
 
 
@@ -186,10 +186,10 @@ def test_zip_vcov_and_predict_match_stata():
     fit = sp.zip_model(data=d, y="y", x=["x1", "x2"], inflate=["z1"])
     V = fit.vcov()
     # Stata: zip y x1 x2, inflate(z1) (tight tolerances); e(V)[5,5], e(V)[5,1]
-    assert V.loc["inflate_const", "inflate_const"] == pytest.approx(
+    assert V.loc["inflate:Intercept", "inflate:Intercept"] == pytest.approx(
         0.0123404631890635247, rel=RTOL
     )
-    assert V.loc["inflate_const", "x1"] == pytest.approx(
+    assert V.loc["inflate:Intercept", "x1"] == pytest.approx(
         -0.0008396479390501239, rel=1e-5
     )
     assert fit.predict(d.head(1))[0] == pytest.approx(0.5695610037858666042, rel=RTOL)
@@ -265,11 +265,11 @@ def test_hurdle_zero_list_negbin_matches_pscl():
     )
     # R: pscl::hurdle(y ~ x1 + x2 | z1, dist = "negbin"); ln_alpha = -log(theta)
     np.testing.assert_allclose(
-        fit.params[["count_const", "count_x1", "count_x2", "ln_alpha"]].to_numpy(),
+        fit.params[["count:Intercept", "count:x1", "count:x2", "ln_alpha"]].to_numpy(),
         [0.861779177699, 0.368556467319, -0.373291372032, -1.19154157946],
         rtol=1e-6,
     )
-    assert fit.std_errors["count_x2"] == pytest.approx(0.138817223699, rel=1e-5)
+    assert fit.std_errors["count:x2"] == pytest.approx(0.138817223699, rel=1e-5)
 
 
 def test_hurdle_default_zero_part_unchanged_and_double_spec_refused():

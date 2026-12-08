@@ -18,7 +18,7 @@ the first block's lower bound when balance holds (display only), and
 
 ---
 
-## 1.48.0 → next: the constant of heckman, heckprobit, betareg and the frontier family
+## 1.48.0 → next: coefficient labels of the multi-equation models
 
 No estimate, standard error or p-value changes. Labels do.
 
@@ -30,18 +30,28 @@ No estimate, standard error or p-value changes. Labels do.
 | mean constant of `sp.betareg` | `_cons` | `Intercept` (`_cons_phi` unchanged) |
 | frontier constant of `sp.frontier`, `sp.xtfrontier` and the rest of the frontier family | `_cons` | `Intercept` (`ln_sigma_u`, `u__cons`, `p__cons` unchanged) |
 | class constants of `sp.lcsf` | `c1:_cons`, `c2:_cons` | `c1:Intercept`, `c2:Intercept` |
+| count equation of `sp.zip_model`, `sp.zinb` | `const`, `x` | `Intercept`, `x` |
+| inflation equation of `sp.zip_model`, `sp.zinb` | `inflate_const`, `inflate_z` | `inflate:Intercept`, `inflate:z` (`ln_alpha` unchanged) |
+| `sp.hurdle` | `hurdle_const`, `hurdle_z`, `count_const`, `count_x` | `hurdle:Intercept`, `hurdle:z`, `count:Intercept`, `count:x` (`ln_alpha` unchanged) |
+| `sp.biprobit` | `eq1._cons`, `eq1.x`, `eq2._cons` | `eq1:Intercept`, `eq1:x`, `eq2:Intercept` (`rho` unchanged) |
+| `sp.etregress` | `_cons`, `<treatment>:_cons` | `Intercept`, `<treatment>:Intercept` (`athrho`, `lnsigma`, `hazard:lambda` unchanged) |
 
-**Old labels.** `result.params["const"]`, `["select:const"]`, `["_cons"]`
-and `["c1:_cons"]` still return the coefficient through 1.49, with a
+**Old labels.** `result.params["const"]`, `["select:const"]`, `["_cons"]`,
+`["c1:_cons"]`, `["inflate_z"]`, `["count_x"]`, `["eq1.x"]` and the other
+labels in the Before column still return the coefficient through 1.49, with a
 `DeprecationWarning` naming the new label. The same holds for
 `std_errors`, `tvalues` and `pvalues`. Tables (`detail`,
 `selection_equation`), covariance matrices and derived Series carry the
 new labels only: code that reads `detail.set_index("variable").loc["const"]`
-needs `"Intercept"`. In hypotheses Stata's `[select]_cons` and
-`_b[select:_cons]` keep working without a warning.
+needs `"Intercept"`, and `fit.vcov().loc["inflate_const", ...]` needs
+`"inflate:Intercept"`. In hypotheses Stata's `[select]_cons`,
+`_b[select:_cons]`, `[inflate]_cons` and `[eq1]x` keep working without a
+warning.
 
-**Not renamed.** `sp.var` and the time-series family, `sp.mixed` and the
-multilevel family, `sp.hurdle` and `sp.biprobit` keep their labels.
+**Not renamed.** `sp.var` and the time-series family keep `_cons`,
+because the constraint strings use Stata's `[y1]_cons`. `sp.mixed` and
+the multilevel family keep it too, because `_cons` also names the random
+intercept (`var(_cons|g)`, `icc(component="_cons")`).
 
 ---
 

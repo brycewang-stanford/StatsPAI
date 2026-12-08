@@ -36,10 +36,10 @@ def fitted():
 def test_coefficients_match_vgam(fitted):
     p, _, ref = fitted
     pairs = [
-        ("eq1._cons", "eq1_intercept"),
-        ("eq1.x", "eq1_x"),
-        ("eq2._cons", "eq2_intercept"),
-        ("eq2.x", "eq2_x"),
+        ("eq1:Intercept", "eq1_intercept"),
+        ("eq1:x", "eq1_x"),
+        ("eq2:Intercept", "eq2_intercept"),
+        ("eq2:x", "eq2_x"),
     ]
     for pk, rk in pairs:
         assert float(p[pk]) == pytest.approx(ref[rk], abs=1e-6)

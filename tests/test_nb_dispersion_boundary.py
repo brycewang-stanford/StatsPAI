@@ -126,7 +126,7 @@ def test_flat_inflation_part_is_named_whatever_the_reported_standard_error():
 
     se = pd.Series({"const": 0.03, "inflate_const": 900.0, "inflate_z": 400.0})
     names = ["inflate_const", "inflate_z"]
-    with pytest.warns(Warning, match=r"flat along \['inflate_const'\]"):
+    with pytest.warns(Warning, match=r"flat along \['inflate:Intercept'\]"):
         zi._warn_flat_terms(se, "zip_model", np.full(1500, 1e-9), names)
     with warnings.catch_warnings():
         warnings.simplefilter("error")

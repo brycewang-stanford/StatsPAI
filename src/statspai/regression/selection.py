@@ -27,6 +27,7 @@ from scipy.optimize import minimize
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
+from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ._optim_helpers import robust_convergence
@@ -188,13 +189,22 @@ def biprobit(
     _rho_scale = np.eye(k_total)
     _rho_scale[-1, -1] = 1 - rho**2
 
-    names = (
+    # eq1:Intercept, eq1:x ... (eq1._cons, eq1.x before 1.49)
+    old_names = (
         ["eq1._cons"]
         + [f"eq1.{v}" for v in x1]
         + ["eq2._cons"]
         + [f"eq2.{v}" for v in x2_names]
-        + ["rho"]
     )
+    new_names = [
+        (
+            n.replace(".", ":", 1).replace(":_cons", f":{INTERCEPT}", 1)
+            if n.endswith("._cons")
+            else n.replace(".", ":", 1)
+        )
+        for n in old_names
+    ]
+    names = new_names + ["rho"]
     param_vals = np.concatenate([beta1, beta2, [rho]])
     se_vals = np.concatenate([se[:k1], se[k1 : k1 + k2], [rho_se]])
 
@@ -203,7 +213,7 @@ def biprobit(
 
     ll = float(-neg_ll(theta_hat))
 
-    return EconometricResults(
+    fit = EconometricResults(
         params=params,
         std_errors=std_errors,
         model_info={
@@ -232,6 +242,9 @@ def biprobit(
             "aic": -2 * ll + 2 * k_total,
             "bic": -2 * ll + np.log(n) * k_total,
         },
+    )
+    return attach_term_aliases(
+        fit, dict(zip(old_names, new_names)), "sp.biprobit", RENAMED_IN_SYSTEMS
     )
 
 
@@ -555,8 +568,8 @@ def etregress(
     W = np.column_stack([np.ones(n), df[x].values.astype(float), D_data])
     Z = np.column_stack([np.ones(n), df[z].values.astype(float)])
     k_out = W.shape[1]
-    out_names = ["_cons"] + list(x) + [treatment]
-    sel_names = [f"{treatment}:_cons"] + [f"{treatment}:{v}" for v in z]
+    out_names = [INTERCEPT] + list(x) + [treatment]
+    sel_names = [f"{treatment}:{INTERCEPT}"] + [f"{treatment}:{v}" for v in z]
     cluster_vals = df[cluster].values if cluster else None
     if robust_kind == "cluster" and cluster_vals is None:
         raise ValueError("robust='cluster' requires cluster=<column name>")
@@ -648,7 +661,7 @@ def etregress(
         diagnostics["mills_coef"] = float(params.iloc[-1])
         diagnostics["mills_se"] = float(std_errors.iloc[-1])
 
-    return EconometricResults(
+    fit = EconometricResults(
         params=params,
         std_errors=std_errors,
         model_info={
@@ -671,4 +684,11 @@ def etregress(
             "var_cov": vcov,
         },
         diagnostics=diagnostics,
+    )
+    # the constants were _cons / <treatment>:_cons before 1.49
+    return attach_term_aliases(
+        fit,
+        {"_cons": INTERCEPT, f"{treatment}:_cons": f"{treatment}:{INTERCEPT}"},
+        "sp.etregress",
+        RENAMED_IN_SYSTEMS,
     )

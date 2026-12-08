@@ -27,11 +27,11 @@ def main():
     dump_csv(df, MODULE)
     res = sp.zip_model(formula="y ~ x1 + x2", data=df, inflate=["z"], maxiter=2000, tol=1e-12)
     name_map = [
-        ("const", "count_intercept"),
+        ("Intercept", "count_intercept"),
         ("x1", "count_x1"),
         ("x2", "count_x2"),
-        ("inflate_const", "inflate_intercept"),
-        ("inflate_z", "inflate_z"),
+        ("inflate:Intercept", "inflate_intercept"),
+        ("inflate:z", "inflate_z"),
     ]
     rows = []
     for nm, lab in name_map:
