@@ -127,3 +127,63 @@ def test_nb2_complex_step_matches_the_real_likelihood(a):
         assert np.max(np.abs(cs[:, 2] - first)) <= 1e-3 * scale
     else:
         assert np.allclose(cs[:, 2], analytic[:, 2], rtol=1e-9, atol=1e-12)
+
+
+@pytest.mark.parametrize("m", [1e8, 1e10, 1e12])
+def test_nb2_size_derivatives_reach_their_leading_terms(m):
+    # dl/dm = [y - (y - mu)^2] / (2 m^2) + O(m^-3), d2l/dm2 its m-derivative;
+    # the digamma / trigamma differences lost eps * m^2 of relative accuracy
+    from statspai.regression._nb_loglik import nb2_size_derivatives
+
+    y = np.array([0.0, 1.0, 3.0, 7.0, 25.0])
+    mu = np.array([0.4, 1.5, 3.0, 2.5, 18.0])  # y - (y - mu)^2 != 0
+    lead = (y - (y - mu) ** 2) / (2.0 * m * m)
+    d1, d2 = nb2_size_derivatives(y, mu, np.full_like(y, m))
+    assert np.allclose(d1, lead, rtol=1e-6, atol=0)
+    assert np.allclose(d2, -2.0 * lead / m, rtol=1e-6, atol=0)
+
+
+@pytest.mark.parametrize("m", [14.0, 15.0, 16.0, 200.0])
+def test_nb2_size_derivatives_agree_across_the_branch_point(m):
+    # the direct digamma form is accurate at moderate m; the rearranged form
+    # takes over at m = 15
+    from scipy import special
+
+    from statspai.regression._nb_loglik import nb2_size_derivatives
+
+    y = np.arange(0.0, 30.0)
+    mu = np.full_like(y, 4.5)
+    d1, d2 = nb2_size_derivatives(y, mu, np.full_like(y, m))
+    r1 = (
+        special.digamma(y + m)
+        - special.digamma(m)
+        + np.log(m / (m + mu))
+        + (mu - y) / (m + mu)
+    )
+    r2 = (
+        special.polygamma(1, y + m)
+        - special.polygamma(1, m)
+        + 1.0 / m
+        - 1.0 / (m + mu)
+        - (mu - y) / (m + mu) ** 2
+    )
+    assert np.allclose(d1, r1, rtol=1e-10, atol=1e-15)
+    assert np.allclose(d2, r2, rtol=1e-9, atol=1e-16)
+
+
+@pytest.mark.parametrize("a", [1e-9, 1e-12])
+def test_nb2_analytic_ln_alpha_score_and_hessian_near_the_boundary(a):
+    # score_i = (alpha / 2)[(y - mu)^2 - y] + O(alpha^2), and the ln alpha
+    # diagonal of the Hessian is the summed score to the same order
+    from statspai.regression._negbin import _nb2_scores_hessian
+
+    rng = np.random.default_rng(3)
+    n = 400
+    X = np.column_stack([np.ones(n), rng.normal(size=n)])
+    y = rng.poisson(np.exp(0.4 + 0.3 * X[:, 1])).astype(float)
+    theta = np.array([0.4, 0.3, np.log(a)])
+    mu = np.exp(X @ theta[:2])
+    first = 0.5 * a * ((y - mu) ** 2 - y)
+    S, H = _nb2_scores_hessian(theta, y, X, np.zeros(n), np.ones(n))
+    assert np.max(np.abs(S[:, 2] - first)) <= 1e3 * a * np.max(np.abs(first))
+    assert H[2, 2] == pytest.approx(first.sum(), rel=1e3 * a)

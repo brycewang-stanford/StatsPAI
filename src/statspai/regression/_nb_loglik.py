@@ -25,7 +25,12 @@ from typing import Any
 import numpy as np
 from scipy import special
 
-__all__ = ["lgamma_ratio_excess", "nb_log_pmf", "nb_log_pmf_zero"]
+__all__ = [
+    "lgamma_ratio_excess",
+    "nb2_size_derivatives",
+    "nb_log_pmf",
+    "nb_log_pmf_zero",
+]
 
 # Below this size the direct lgamma difference loses nothing and the
 # Stirling series is not yet accurate.
@@ -106,3 +111,115 @@ def nb_log_pmf(y: Any, mu: Any, r: Any) -> np.ndarray:
 def nb_log_pmf_zero(mu: Any, r: Any) -> np.ndarray:
     """``log P(Y = 0) = r log(r / (r + mu)) = -r log1p(mu / r)``."""
     return np.asarray(-r * _log1p(mu / r))
+
+
+def _log1p_minus_x(u: np.ndarray) -> np.ndarray:
+    """``log1p(u) - u`` without cancellation for small ``|u|`` (real)."""
+    out = np.asarray(np.log1p(u) - u, dtype=float)
+    small = np.abs(u) < 0.125
+    if np.any(small):
+        us = u[small]
+        # -u^2/2 + u^3/3 - ... to u^20; the first omitted term is 1e-18
+        # of the sum at |u| = 1/8
+        acc = np.zeros_like(us)
+        for k in range(20, 1, -1):
+            acc = us * acc + (-1.0) ** (k + 1) / k
+        out[small] = acc * us * us
+    return out
+
+
+def _digamma_tail(x: np.ndarray) -> np.ndarray:
+    """``log x - 1/(2x) - digamma(x)`` for ``x >= 15`` (to ``x^-12``)."""
+    z = 1.0 / (x * x)
+    tail = z * (
+        1.0 / 12.0
+        - z
+        * (
+            1.0 / 120.0
+            - z
+            * (
+                1.0 / 252.0
+                - z * (1.0 / 240.0 - z * (1.0 / 132.0 - z * (691.0 / 32760.0)))
+            )
+        )
+    )
+    return np.asarray(tail)
+
+
+def _trigamma_tail(x: np.ndarray) -> np.ndarray:
+    """``trigamma(x) - 1/x - 1/(2 x^2)`` for ``x >= 15`` (to ``x^-13``)."""
+    z = 1.0 / (x * x)
+    tail = (
+        z
+        / x
+        * (
+            1.0 / 6.0
+            - z
+            * (
+                1.0 / 30.0
+                - z
+                * (
+                    1.0 / 42.0
+                    - z * (1.0 / 30.0 - z * (5.0 / 66.0 - z * (691.0 / 2730.0)))
+                )
+            )
+        )
+    )
+    return np.asarray(tail)
+
+
+def nb2_size_derivatives(
+    y: np.ndarray, mu: np.ndarray, m: np.ndarray
+) -> "tuple[np.ndarray, np.ndarray]":
+    """First and second derivative of the NB log probability in the size.
+
+    ``dl/dm = digamma(y + m) - digamma(m) + log(m / (m + mu)) + (mu - y) /
+    (m + mu)`` and ``d2l/dm2 = trigamma(y + m) - trigamma(m) + 1/m - 1/(m +
+    mu) - (mu - y) / (m + mu)^2`` are ``O(m^-2)`` and ``O(m^-3)`` sums of
+    ``O(1/m)`` terms. For ``m >= 15`` they are rearranged without
+    cancellation: with ``u = (y - mu) / (m + mu)``,
+
+        dl/dm   = [log1p(u) - u] + y / (2 m (y + m)) - [t(y + m) - t(m)]
+        d2l/dm2 = (mu - y)^2 / ((m + mu)^2 (y + m))
+                  - y (2m + y) / (2 m^2 (y + m)^2) + [v(y + m) - v(m)],
+
+    ``t`` and ``v`` the asymptotic tails of digamma and trigamma. Real input.
+    """
+    y_a, mu_a, m_a = np.broadcast_arrays(
+        np.asarray(y, dtype=float),
+        np.asarray(mu, dtype=float),
+        np.asarray(m, dtype=float),
+    )
+    d1 = np.empty(y_a.shape)
+    d2 = np.empty(y_a.shape)
+    big = m_a >= _STIRLING_FROM
+    small = ~big
+    if np.any(small):
+        ys, mus, ms = y_a[small], mu_a[small], m_a[small]
+        d1[small] = (
+            special.digamma(ys + ms)
+            - special.digamma(ms)
+            + np.log(ms / (ms + mus))
+            + (mus - ys) / (ms + mus)
+        )
+        d2[small] = (
+            special.polygamma(1, ys + ms)
+            - special.polygamma(1, ms)
+            + 1.0 / ms
+            - 1.0 / (ms + mus)
+            - (mus - ys) / (ms + mus) ** 2
+        )
+    if np.any(big):
+        yb, mub, mb = y_a[big], mu_a[big], m_a[big]
+        u = (yb - mub) / (mb + mub)
+        d1[big] = (
+            _log1p_minus_x(u)
+            + yb / (2.0 * mb * (yb + mb))
+            - (_digamma_tail(yb + mb) - _digamma_tail(mb))
+        )
+        d2[big] = (
+            (mub - yb) ** 2 / ((mb + mub) ** 2 * (yb + mb))
+            - yb * (2.0 * mb + yb) / (2.0 * mb * mb * (yb + mb) ** 2)
+            + (_trigamma_tail(yb + mb) - _trigamma_tail(mb))
+        )
+    return d1, d2

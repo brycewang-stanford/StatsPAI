@@ -25,9 +25,8 @@ from dataclasses import dataclass
 from typing import Callable, Optional, Tuple
 
 import numpy as np
-from scipy import special
 
-from ._nb_loglik import nb_log_pmf
+from ._nb_loglik import nb2_size_derivatives, nb_log_pmf
 
 __all__ = ["NegBinJoint", "negbin_joint", "nb1_obs_loglik", "nb2_obs_loglik"]
 
@@ -67,20 +66,8 @@ def _nb2_scores_hessian(
     a = np.exp(theta[-1])
     m = 1.0 / a
     d = 1.0 + a * mu
-    # dl/dm and d2l/dm2, with m = 1/alpha.
-    dl_dm = (
-        special.digamma(y + m)
-        - special.digamma(m)
-        + np.log(m / (m + mu))
-        + (mu - y) / (m + mu)
-    )
-    d2l_dm2 = (
-        special.polygamma(1, y + m)
-        - special.polygamma(1, m)
-        + 1.0 / m
-        - 1.0 / (m + mu)
-        - (mu - y) / (m + mu) ** 2
-    )
+    # dl/dm and d2l/dm2, with m = 1/alpha; without cancellation as alpha -> 0
+    dl_dm, d2l_dm2 = nb2_size_derivatives(y, mu, np.full_like(mu, m))
     scores = np.column_stack([X * ((y - mu) / d)[:, None], -m * dl_dm]) * w[:, None]
     k = X.shape[1]
     H = np.empty((k + 1, k + 1))

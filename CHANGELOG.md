@@ -4,6 +4,16 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`sp.nbreg`** (joint NB2 fit): the analytic ln(alpha) score and
+  Hessian had the cancellation that 1.49.0 removed from the likelihood,
+  in `digamma(y + 1/alpha) - digamma(1/alpha)` (1% off at alpha 1e-7,
+  wrong in the leading digit at 1e-8). They are rearranged without it
+  and match mpmath values to 4e-12. Only the robust and cluster
+  variance near the boundary can move; Track A 42 and 64 reproduce
+  within 1e-10.
+
 ## [1.49.0] — 2026-12-08
 
 Coefficient labels for the multi-equation models, the R null model for a
