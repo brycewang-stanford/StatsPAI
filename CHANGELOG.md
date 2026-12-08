@@ -1465,7 +1465,10 @@ under "⚠️ Correctness fixes from the third batch of textbook reports".
   - `sp.nbreg` finds the dispersion's lower boundary from the score test
     at the Poisson fit (Cameron-Trivedi) and the likelihood, not from the
     size the optimiser happened to stop at; at the boundary the
-    coefficients are the Poisson ones, as in Stata.
+    coefficients are the Poisson ones, as in Stata. The likelihood
+    comparison allows for the rounding error of `lgamma(y + 1/alpha) -
+    lgamma(1/alpha)`, which near the boundary is larger than any fixed
+    margin.
   - `sp.nls` refuses starting values at which the sum of squared
     residuals overflows (as Stata's `nl` does), instead of searching from
     a non-finite objective and returning wherever that stopped.

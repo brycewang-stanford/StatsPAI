@@ -522,3 +522,42 @@ def test_nbreg_boundary_found_when_the_optimiser_stops_early(monkeypatch):
     # Stata 18: nbreg y [fw=f], vce(robust) -> _se[_cons] .0213624831259
     assert r.std_errors["Intercept"] == pytest.approx(0.0213624831259, rel=1e-8)
     assert r.params["Intercept"] == pytest.approx(0.598939022653, rel=1e-9)
+
+
+def test_nbreg_boundary_survives_loglik_rounding_noise(monkeypatch):
+    # On Linux the fit stopped at alpha ~1e-7, where lgamma(y + 1/alpha) -
+    # lgamma(1/alpha) carries 1e-5 to 1e-4 of rounding noise over these 1,179
+    # rows. Noise that happened to be positive put the NB likelihood above
+    # Poisson's by more than the fixed margin, so the boundary was missed.
+    import importlib
+
+    from statspai.regression import count
+
+    neg = importlib.import_module("statspai.regression._negbin")
+    orig_joint = neg.negbin_joint
+    orig_ll = count._nb2_loglik
+
+    def early(y, X, offset, beta, dispersion, **kwargs):
+        kwargs["maxiter"] = 0
+        return orig_joint(y, X, offset, beta, max(dispersion, 1e-7), **kwargs)
+
+    def noisy(y, mu, alpha, weights=None):
+        # +5e-5: within the rounding error measured at alpha 1e-8 to 1e-7,
+        # and enough to lift the NB likelihood above Poisson's
+        return orig_ll(y, mu, alpha, weights) + (5e-5 if alpha < 1e-6 else 0.0)
+
+    monkeypatch.setattr(neg, "negbin_joint", early)
+    monkeypatch.setattr(count, "_nb2_loglik", noisy)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        r = sp.nbreg(
+            "y ~ 1",
+            data=_polyp(),
+            weights="f",
+            weights_as="frequency",
+            robust="robust",
+        )
+    assert r.model_info["dispersion_at_boundary"] is True
+    assert np.isnan(r.model_info["se_lnalpha"])
+    # Stata 18: nbreg y [fw=f], vce(robust) -> _se[_cons] .0213624831259
+    assert r.std_errors["Intercept"] == pytest.approx(0.0213624831259, rel=1e-8)

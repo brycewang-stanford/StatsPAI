@@ -2142,10 +2142,35 @@ def nbreg(
             if is_nb2
             else _nb1_loglik(y_arr, mu, disp_param, w_arr)
         )
+    # Near the boundary lgamma(y + r) - lgamma(r) (r = 1 / alpha, or mu /
+    # delta for NB1) cancels: at alpha ~ 1e-7 its rounding error is ~1e-5
+    # on a thousand rows, larger than any fixed margin and of either sign,
+    # so the margin includes a bound on that error.
+    with np.errstate(all="ignore"):
+        r_nb = (
+            np.full(n, 1.0 / max(disp_param, 1e-300))
+            if is_nb2
+            else mu / max(disp_param, 1e-300)
+        )
+        ll_round = (
+            64.0
+            * np.finfo(float).eps
+            * float(
+                np.sum(
+                    w_ct
+                    * (
+                        np.abs(special.gammaln(y_arr + r_nb))
+                        + np.abs(special.gammaln(r_nb))
+                        + np.abs(r_nb * np.log1p(mu / r_nb))
+                    )
+                )
+            )
+        )
+    ll_margin = 1e-9 * abs(ll_poisson) + (ll_round if np.isfinite(ll_round) else np.inf)
     flat = (
         bool(_pois_conv)
         and ct_score <= 0.0
-        and not (np.isfinite(ll_fit) and ll_fit > ll_poisson + 1e-9 * abs(ll_poisson))
+        and not (np.isfinite(ll_fit) and ll_fit > ll_poisson + ll_margin)
     )
     at_boundary = (
         disp_param <= 1e-8 or flat or not (np.isfinite(bread[k, k]) and bread[k, k] > 0)
