@@ -55,7 +55,7 @@ Checked against Stata 18 MP on the books' original `.dta` files in
 | `bacondecomp`: the by-type table | `b["by_type"]` (also `b["summary"]`) | `b.summary()` is the printed text of the whole result. |
 | `xtreg y x, fe`: `_cons`; `areg`: `e(r2_a)` | `r.model_info["constant"]`, `r.model_info["r2_adj_lsdv"]` | `params` holds the slopes. The constant is `ybar - xbar'b`; its standard error is stored for classical and entity-clustered fits. |
 | `xtset id` (no time variable) | `sp.panel(df, "y ~ x", entity="id", method="fe")` | `time=` is optional for `fe`, `re`, `be` and `pooled`. |
-| `test [eq1]x = [eq2]x`, `nlcom` after `sureg` / `reg3` | `sp.test(r, "eq1:x = eq2:x")`, `sp.nlcom(r, "_b[eq1:x]/_b[eq2:x]")` | The joint covariance is `r.vcov`. |
+| `test [eq1]x = [eq2]x`, `nlcom` after `sureg` / `reg3` | `sp.test(r, "eq1:x = eq2:x")`, `sp.nlcom(r, "_b[eq1:x]/_b[eq2:x]")` | The joint covariance is `r.vcov`. Stata's `[eq1]x` and `[eq1]_cons` are accepted as written; the constant is labelled `eq1:Intercept`. |
 | `streg x, dist(weibull) nohr` | `sp.survreg(df, duration=..., event=..., x=[...], metric="ph")` | The default is the AFT form (`streg, time`). `ln_p` is `-log(sigma)`. |
 | `pctile p = x, nq(20)` / `_pctile x, p(55)` | `sp.sumstats(df, vars=["x"], stats=["p55"], percentile_method="stata", output="numeric")` | Any `p<number>`; also `sp.stata("_pctile x, p(5(5)95)", data=df)`. |
 | `cem ..., tr(d)`: `cem_weights` | `sp.match(..., method="cem").model_info["matched_data"]["cem_weights"]` | `_weight` in the same frame is the ATT weighting (controls sum to the matched treated). |

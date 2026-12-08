@@ -600,8 +600,9 @@ def sqreg(
     pd.DataFrame or EconometricResults
         Without ``reps``: rows are variables, columns the coefficient and SE
         at each quantile. With ``reps``: an ``EconometricResults`` whose
-        coefficients are named ``q<100 tau>:<variable>`` (``q25:x``), with
-        the bootstrap covariance across quantiles in ``vcov()``.
+        coefficients are named ``q<100 tau>:<variable>`` (``q25:x``; the
+        constant is ``q25:Intercept``, ``q25:_cons`` before 1.48), with the
+        bootstrap covariance across quantiles in ``vcov()``.
 
     Examples
     --------
@@ -1266,7 +1267,7 @@ def _sqreg_bootstrap(
 
     cols = [y] + list(x) + ([cluster] if cluster else [])
     df = data[cols].dropna().reset_index(drop=True)
-    names = ["_cons"] + list(x)
+    names = [INTERCEPT] + list(x)
 
     def stat(d: pd.DataFrame) -> pd.Series:
         Y = d[y].to_numpy(dtype=float)
@@ -1287,4 +1288,9 @@ def _sqreg_bootstrap(
             + (f", cluster({cluster})" if cluster else ""),
         }
     )
-    return res
+    # each quantile's constant was q<tau>:_cons before 1.48
+    retired = {
+        f"{_quantile_label(q)}:_cons": f"{_quantile_label(q)}:{INTERCEPT}"
+        for q in quantiles
+    }
+    return attach_term_aliases(res, retired, "sp.sqreg")

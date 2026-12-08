@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -50,7 +51,22 @@ def test_matches_stata_suest(data, vce, cl):
 def test_equations_keep_their_own_samples(data):
     r = sp.suest(data, EQS, cluster="cl")
     assert r.n_obs == {"y1": 300, "y2": 297, "y3": 300}
-    assert list(r.params.index[:3]) == ["y1:x", "y1:w", "y1:_cons"]
+    assert list(r.params.index[:3]) == ["y1:x", "y1:w", "y1:Intercept"]
+
+
+def test_constant_is_intercept_with_the_retired_label_kept(data):
+    # each equation's constant is sp.regress's Intercept; y1:_cons (the
+    # label before 1.48) and Stata's [y1]_cons still name it
+    r = sp.suest(data, EQS, cluster="cl")
+    ols = sp.regress("y1 ~ x + w", data=data)
+    assert r.params["y1:Intercept"] == pytest.approx(ols.params["Intercept"], rel=1e-10)
+    with pytest.warns(DeprecationWarning, match="'y1:Intercept'"):
+        assert r.std_errors["y1:_cons"] == r.std_errors["y1:Intercept"]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        assert r.test_equal("_cons") == r.test_equal("Intercept")
+        stata = sp.test(r, "[y1]_cons = [y2]_cons")["statistic"]
+    assert stata == pytest.approx(r.test_equal("Intercept", ["y1", "y2"])["chi2"])
 
 
 def test_tuple_equations_and_errors(data):

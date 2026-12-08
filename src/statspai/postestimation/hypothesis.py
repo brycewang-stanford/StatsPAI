@@ -410,6 +410,8 @@ def _resolve_name(name: str, params: pd.Series, expression: str) -> int:
         eq_name = f"{eq_match.group(1)}:{eq_match.group(2).strip()}"
         if eq_name in names:
             return names.index(eq_name)
+        if eq_match.group(2).strip() in _INTERCEPT_NAMES:
+            return _resolve_name(eq_name, params, expression)
     if name in _INTERCEPT_NAMES:
         for alias in _INTERCEPT_NAMES:
             if alias in names:

@@ -346,7 +346,7 @@ order of IV coefficients do.
 | --- | --- | --- |
 | constant of `sp.poisson`, `sp.nbreg`, `sp.ppmlhdfe`, `sp.xtnbreg`, `sp.truncreg`, `sp.fracreg`, `sp.liml`, `sp.jive`, `sp.xtregar`, `sp.xtivreg`, `sp.xttobit`, `sp.xtintreg` | `_cons` | `Intercept` |
 | constant of `sp.qreg`, `sp.tobit`, `sp.intreg`, `sp.ivqreg`, `sp.panel` | `const` | `Intercept` |
-| each equation's constant in `sp.sureg`, `sp.three_sls` | `eq:_cons` | `eq:Intercept` |
+| each equation's constant in `sp.sureg`, `sp.three_sls`, `sp.suest`, `sp.sqreg(reps=)` | `eq:_cons` | `eq:Intercept` |
 | `sp.panel` terms from `C(g)` / `I(x**2)` | `g[2]`, `I[x ** 2]` | `C(g)[T.2]`, `I(x ** 2)` (as `sp.regress` / `sp.feols`) |
 | order of IV coefficients (`sp.iv`, `sp.ivreg`, `sp.liml`, `sp.jive`, `sp.ivqreg`, `sp.feols` IV) | Intercept, exogenous, endogenous | Intercept, endogenous, exogenous (R `fixest`) |
 | `sp.regtable` of models with `Intercept` and `_cons` / `const` | one row per spelling | one `Intercept` row |
@@ -354,7 +354,8 @@ order of IV coefficients do.
 | `sp.proximal_regression(...).propensity_coefs` | intercept halved, slopes one name off, last covariate missing | the logit's intercept and slopes by name; the ATE moves by about 3e-6 relative |
 
 **Old labels.** `result.params["_cons"]`, `["const"]`, `["year[82]"]`,
-`["I[exper ** 2]"]` and `["eq:_cons"]` (`sp.sureg` / `sp.three_sls`) still
+`["I[exper ** 2]"]` and `["eq:_cons"]` (`sp.sureg`, `sp.three_sls`,
+`sp.suest`, `sp.sqreg(reps=)`) still
 return the coefficient through 1.49, with a
 `DeprecationWarning` that names the new label. The same holds for
 `std_errors`, `tvalues` and `pvalues`, by `[]`, `.loc`, `.get` and `in`.
@@ -366,12 +367,11 @@ labels before 1.50.
 by position. `data_info["iv"]` (the stored structural design) keeps the
 estimation layout `[exog | endog]` with its own `var_names`.
 
-**Not renamed yet.** `sp.suest`, `sp.var` and the other multi-equation
-models (`sp.zip`, `sp.zinb`, `sp.hurdle`, `sp.heckman`, `sp.heckprobit`,
-`sp.biprobit`, `sp.ivprobit`, `sp.ivtobit`, `sp.betareg`, `sp.sqreg`), the
-frontier family and the fixed
-part of `sp.mixed` keep `_cons` / `const` for now; `sp.regtable` already
-shows their constant on the `Intercept` row.
+**Not renamed yet.** `sp.var` and the other multi-equation models
+(`sp.zip`, `sp.zinb`, `sp.hurdle`, `sp.heckman`, `sp.heckprobit`,
+`sp.biprobit`, `sp.ivprobit`, `sp.ivtobit`, `sp.betareg`), the frontier
+family and the fixed part of `sp.mixed` keep `_cons` / `const` for now;
+`sp.regtable` already shows their constant on the `Intercept` row.
 
 **⚠️ t statistics.** After a variance that replaces the fitted one (CR2,
 CR3, jackknife, Conley, two-way clustering in `sp.regress`, `sp.ivreg`,

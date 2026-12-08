@@ -125066,7 +125066,7 @@
     "reference": "koenker1978regression",
     "returns": {
       "class": "DataFrame",
-      "description": "pd.DataFrame or EconometricResults: Without reps: rows are variables, columns the coefficient and SE at each quantile. With reps: an EconometricResults whose coefficients are named q<100 tau>:<variable> (q25:x),",
+      "description": "pd.DataFrame or EconometricResults: Without reps: rows are variables, columns the coefficient and SE at each quantile. With reps: an EconometricResults whose coefficients are named q<100 tau>:<variable> (q25:x;",
       "fields": {}
     },
     "signature": {
@@ -130136,7 +130136,7 @@
             "x-statspai-role": "dataframe"
           },
           "equations": {
-            "description": "Each equation is ``(y, [x1, x2, ...])`` or a formula string. Plain column names get an intercept. Formulas also take factor terms ``i.f`` / ``C(f)`` (level dummies, smallest level omitted, labelled ``f::<level>``), ``ib<k>.f``, interactions ``a:b`` / ``a*b``, and absorbed fixed effects after a bar, ``\"y ~ x + i.f | fe1 + fe2\"`` (the ``sp.hdfe_ols`` grammar). Absorbed effects are swept out of ``y`` and the regressors of that equation alone (Frisch-Waugh-Lovell, singletons dropped as ``reghdfe`` does) and the equation has no ``_cons``. Each equation is fitted on its own complete rows; a collinear regressor is omitted with a warning.",
+            "description": "Each equation is ``(y, [x1, x2, ...])`` or a formula string. Plain column names get an intercept. Formulas also take factor terms ``i.f`` / ``C(f)`` (level dummies, smallest level omitted, labelled ``f::<level>``), ``ib<k>.f``, interactions ``a:b`` / ``a*b``, and absorbed fixed effects after a bar, ``\"y ~ x + i.f | fe1 + fe2\"`` (the ``sp.hdfe_ols`` grammar). Absorbed effects are swept out of ``y`` and the regressors of that equation alone (Frisch-Waugh-Lovell, singletons dropped as ``reghdfe`` does) and the equation has no constant. The constant of the other equations is ``<y>:Intercept`` (``<y>:_cons`` before 1.48, which still answers on ``params`` with a ``DeprecationWarning``); terms come in Stata's order, constant last. Each equation is fitted on its own complete rows; a collinear regressor is omitted with a warning.",
             "items": {
               "type": "string"
             },

@@ -29,6 +29,12 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._term_names import (
+    INTERCEPT,
+    INTERCEPT_SPELLINGS,
+    aliased,
+    attach_term_aliases,
+)
 from ..core._vcov_spec import accepts_vce
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 
@@ -41,7 +47,7 @@ class SuestResult(ResultProtocolMixin):
     ----------
     params : pd.Series
         Coefficients, indexed ``"<equation>:<term>"`` (the equation name is
-        its dependent variable).
+        its dependent variable); each constant is ``"<equation>:Intercept"``.
     vcov : pd.DataFrame
         Joint covariance of all coefficients.
     n_obs : dict
@@ -80,8 +86,23 @@ class SuestResult(ResultProtocolMixin):
 
     @property
     def std_errors(self) -> pd.Series:
-        return pd.Series(
-            np.sqrt(np.diag(self.vcov.to_numpy())), index=self.params.index
+        se = pd.Series(np.sqrt(np.diag(self.vcov.to_numpy())), index=self.params.index)
+        out: pd.Series = aliased(
+            se, getattr(self, "_term_aliases", None), getattr(self, "_term_owner", None)
+        )
+        return out
+
+    def _coefficient(self, name: str, names: List[str]) -> int:
+        """Position of ``name`` in ``names``; Stata's ``eq:_cons`` is the
+        equation's ``Intercept``."""
+        if name in names:
+            return names.index(name)
+        eq, colon, term = name.rpartition(":")
+        if colon and term in INTERCEPT_SPELLINGS and f"{eq}:{INTERCEPT}" in names:
+            return names.index(f"{eq}:{INTERCEPT}")
+        raise MethodIncompatibility(
+            f"Unknown coefficient {name!r}.",
+            recovery_hint=f"Use names like {names[0]!r}.",
         )
 
     def wald(self, R: Any, q: Optional[Sequence[float]] = None) -> Dict[str, float]:
@@ -96,12 +117,7 @@ class SuestResult(ResultProtocolMixin):
             M = np.zeros((len(R), len(names)))
             for i, row in enumerate(R):
                 for k, v in row.items():
-                    if k not in names:
-                        raise MethodIncompatibility(
-                            f"Unknown coefficient {k!r}.",
-                            recovery_hint=f"Use names like {names[0]!r}.",
-                        )
-                    M[i, names.index(k)] = float(v)
+                    M[i, self._coefficient(k, names)] = float(v)
         else:
             M = np.atleast_2d(np.asarray(R, dtype=float))
         qv = np.zeros(M.shape[0]) if q is None else np.asarray(q, dtype=float)
@@ -222,7 +238,7 @@ def _fit_equation(
     sub = data.iloc[rows]
     if spec["plain"]:
         X = np.column_stack([sub[spec["xs"]].to_numpy(dtype=float), np.ones(len(rows))])
-        names = spec["xs"] + ["_cons"]
+        names = spec["xs"] + [INTERCEPT]
         fe_names: List[str] = []
     else:
         from ..panel.feols import _materialize_fe, _materialize_rhs
@@ -237,7 +253,7 @@ def _fit_equation(
             X = np.asarray(Xt, dtype=float)
         else:
             X = np.column_stack([Xt, np.ones(len(rows))])
-            names = list(names) + ["_cons"]
+            names = list(names) + [INTERCEPT]
     yv = sub[y].to_numpy(dtype=float)
     n_singletons = 0
     if fe_names:
@@ -341,8 +357,11 @@ def suest(
         (the ``sp.hdfe_ols`` grammar). Absorbed effects are swept out of
         ``y`` and the regressors of that equation alone (Frisch-Waugh-Lovell,
         singletons dropped as ``reghdfe`` does) and the equation has no
-        ``_cons``. Each equation is fitted on its own complete rows; a
-        collinear regressor is omitted with a warning.
+        constant. The constant of the other equations is ``<y>:Intercept``
+        (``<y>:_cons`` before 1.48, which still answers on ``params`` with a
+        ``DeprecationWarning``); terms come in Stata's order, constant last.
+        Each equation is fitted on its own complete rows; a collinear
+        regressor is omitted with a warning.
     cluster : str or list of str, optional
         Cluster variable(s). One: the joint covariance sums the stacked
         influence functions within clusters and scales by ``G/(G-1)``
@@ -501,7 +520,7 @@ def suest(
         G = None
         vce = "robust"
     params = pd.Series(np.concatenate(coefs), index=labels)
-    return SuestResult(
+    out = SuestResult(
         params=params,
         vcov=pd.DataFrame(V, index=labels, columns=labels),
         n_obs=n_obs,
@@ -512,3 +531,10 @@ def suest(
         omitted=omitted,
         absorbed=absorbed,
     )
+    # each equation's constant was <y>:_cons before 1.48
+    retired = {
+        lab.rsplit(":", 1)[0] + ":_cons": lab
+        for lab in labels
+        if lab.rsplit(":", 1)[-1] == INTERCEPT
+    }
+    return attach_term_aliases(out, retired, "sp.suest")

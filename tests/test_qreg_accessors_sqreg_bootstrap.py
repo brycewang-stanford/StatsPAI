@@ -59,7 +59,12 @@ def test_sqreg_joint_bootstrap(data):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         r = sp.sqreg(data, y="y", x=["x1"], quantiles=[0.25, 0.75], reps=60, seed=3)
-    assert list(r.params.index) == ["q25:_cons", "q25:x1", "q75:_cons", "q75:x1"]
+    assert list(r.params.index) == [
+        "q25:Intercept",
+        "q25:x1",
+        "q75:Intercept",
+        "q75:x1",
+    ]
     for q in (0.25, 0.75):
         single = sp.qreg(data, y="y", x=["x1"], quantile=q)
         lab = f"q{int(q * 100)}:x1"
@@ -71,3 +76,23 @@ def test_sqreg_joint_bootstrap(data):
     assert 0 <= t["pvalue"] <= 1
     table = sp.sqreg(data, y="y", x=["x1"], quantiles=[0.5])
     assert isinstance(table, pd.DataFrame)
+
+
+def test_sqreg_constant_label_matches_qreg_and_the_table(data):
+    # sp.qreg and the reps-free sqreg table call the constant Intercept;
+    # the bootstrap result called it q25:_cons until 1.48
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        r = sp.sqreg(data, y="y", x=["x1"], quantiles=[0.25], reps=20, seed=3)
+    single = sp.qreg(data, y="y", x=["x1"], quantile=0.25)
+    assert r.params["q25:Intercept"] == pytest.approx(
+        single.params["Intercept"], rel=1e-10
+    )
+    table = sp.sqreg(data, y="y", x=["x1"], quantiles=[0.25])
+    assert table["variable"].tolist()[0] == "Intercept"
+    with pytest.warns(DeprecationWarning, match="'q25:Intercept'"):
+        assert r.params["q25:_cons"] == r.params["q25:Intercept"]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        stata = sp.test(r, "[q25]_cons = 0")["statistic"]
+    assert stata == sp.test(r, "q25:Intercept = 0")["statistic"]

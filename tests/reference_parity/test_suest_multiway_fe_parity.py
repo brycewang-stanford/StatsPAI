@@ -228,4 +228,4 @@ def test_plain_tuple_equations_keep_any_column_name(data):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         r = sp.suest(d, [("yr", ["x rate", "w"]), ("yf", ["x rate"])], cluster="r")
-    assert list(r.params.index[:3]) == ["yr:x rate", "yr:w", "yr:_cons"]
+    assert list(r.params.index[:3]) == ["yr:x rate", "yr:w", "yr:Intercept"]
