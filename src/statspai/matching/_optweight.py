@@ -160,6 +160,15 @@ def optweight_weights(
                 for j in range(J):
                     ineq.append(((a[k] - a[h]) * Mf[:, j], 0.0, float(tol[j])))
 
+    # A zero tolerance is an equality: as a slack pair it would force both
+    # zero-cost slacks onto their bound, a degenerate programme that the
+    # active-set solver could not finish on some BLAS builds (tols=0 on Linux).
+    for r, const, t in ineq:
+        if t == 0.0:
+            eq_rows.append(r)
+            eq_rhs.append(const)
+    ineq = [item for item in ineq if item[2] != 0.0]
+
     # z = [w_free, u, v]:  row w - c + u = tol,  -(row w - c) + v = tol
     m = len(ineq)
     nz = nf + 2 * m
