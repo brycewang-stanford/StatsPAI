@@ -181,21 +181,32 @@ def _git_sha(cwd: Optional[str] = None) -> Optional[str]:
 
 
 def _pip_freeze() -> Optional[str]:
-    """Return ``pip freeze`` output, or None if it fails."""
-    try:
-        out = subprocess.run(
-            [sys.executable, "-m", "pip", "freeze"],
-            capture_output=True,
-            text=True,
-            # 15 s ran out on a GitHub Windows runner with ~250 packages
-            # (2026-10-22), turning a strict pack into a refusal
-            timeout=60.0,
-            check=False,
-        )
-        if out.returncode == 0:
+    """Return ``pip freeze`` output, or None if it fails.
+
+    A virtual environment made by ``uv`` has no ``pip``; there the same
+    listing comes from ``uv pip freeze`` for this interpreter.
+    """
+    import shutil
+
+    commands = [[sys.executable, "-m", "pip", "freeze"]]
+    uv = shutil.which("uv")
+    if uv is not None:
+        commands.append([uv, "pip", "freeze", "--python", sys.executable])
+    for command in commands:
+        try:
+            out = subprocess.run(  # nosec B603 - fixed argv, no shell
+                command,
+                capture_output=True,
+                text=True,
+                # 15 s ran out on a GitHub Windows runner with ~250 packages
+                # (2026-10-22), turning a strict pack into a refusal
+                timeout=60.0,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if out.returncode == 0 and out.stdout.strip():
             return out.stdout
-    except Exception:
-        return None
     return None
 
 
@@ -632,7 +643,10 @@ def replication_pack(
         freeze = _pip_freeze()
         if freeze is None:
             freeze = _importlib_freeze_fallback()
-            warnings.append("pip freeze unavailable; used importlib.metadata fallback.")
+            warnings.append(
+                "pip freeze and uv pip freeze unavailable; used "
+                "importlib.metadata fallback."
+            )
         _put("env/requirements.txt", freeze)
 
     # ------- paper ----------------------------------------------------

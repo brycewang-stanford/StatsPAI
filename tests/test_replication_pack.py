@@ -27,10 +27,7 @@ import pandas as pd
 import pytest
 
 from statspai.output._lineage import attach_provenance
-from statspai.output._replication_pack import (
-    ReplicationPack,
-    replication_pack,
-)
+from statspai.output._replication_pack import ReplicationPack, replication_pack
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -370,3 +367,53 @@ class TestManifest:
         for name in {"data/dataset.csv", "code/script.py", "README.md"}:
             assert name in manifest_names
             assert name in archive_names
+
+
+# ---------------------------------------------------------------------------
+# environment capture without pip (a uv-made virtual environment)
+# ---------------------------------------------------------------------------
+
+
+def _fake_run(results):
+    """subprocess.run stand-in: ``results`` maps the tool to (code, stdout)."""
+    import subprocess
+
+    calls = []
+
+    def run(command, **_):
+        calls.append(command)
+        tool = "uv" if command[1:3] == ["pip", "freeze"] else "pip"
+        code, out = results[tool]
+        return subprocess.CompletedProcess(command, code, stdout=out, stderr="")
+
+    return run, calls
+
+
+def test_freeze_falls_back_to_uv_when_pip_is_missing(monkeypatch):
+    import shutil
+    import subprocess
+    import sys
+
+    from statspai.output import _replication_pack as rp
+
+    run, calls = _fake_run({"pip": (1, ""), "uv": (0, "numpy==2.2.6\n")})
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(
+        shutil, "which", lambda name: "/bin/uv" if name == "uv" else None
+    )
+    assert rp._pip_freeze() == "numpy==2.2.6\n"
+    # uv is asked about this interpreter, not whichever python is first on PATH
+    assert calls[-1] == ["/bin/uv", "pip", "freeze", "--python", sys.executable]
+
+
+def test_freeze_is_none_when_neither_pip_nor_uv_answers(monkeypatch):
+    import shutil
+    import subprocess
+
+    from statspai.output import _replication_pack as rp
+
+    run, calls = _fake_run({"pip": (1, ""), "uv": (2, "")})
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    assert rp._pip_freeze() is None
+    assert len(calls) == 1  # no uv on PATH: only pip was tried

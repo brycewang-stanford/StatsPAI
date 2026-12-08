@@ -87,6 +87,11 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- **`sp.replication_pack(strict=True)` works in a virtual environment
+  made by `uv`**, which has no `pip`. The environment listing now comes
+  from `uv pip freeze` for the running interpreter when `python -m pip
+  freeze` is unavailable; the `importlib.metadata` fallback, which a
+  strict pack refuses, is left for environments with neither.
 - **`sp.gmm`** no longer reports `converged=False` at the minimum when
   Gauss-Newton converges linearly (a small-residual problem with many
   moments, Sheppard's two-step risk-premia example): convergence is also
