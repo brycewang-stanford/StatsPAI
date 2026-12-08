@@ -4,6 +4,19 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.49.0] — 2026-12-08
+
+Coefficient labels for the multi-equation models, the R null model for a
+`sp.glm` without a constant, and a negative binomial likelihood that stays
+accurate near the Poisson boundary. `sp.heckman`, `sp.heckprobit`,
+`sp.betareg`, the frontier family, `sp.zip_model`, `sp.zinb`,
+`sp.hurdle`, `sp.biprobit`, `sp.etregress`, `sp.ivprobit` and
+`sp.ivtobit` now label their equations `eq:var` with `Intercept` for
+every constant; the old labels still answer through 1.49 with a
+`DeprecationWarning`. `sp.replication_pack(strict=True)` works in a
+virtual environment made by `uv`. The calls whose numbers change are
+under the ⚠️ headings below and in `MIGRATION.md`.
+
 ### ⚠️ Correctness fix: `sp.glm` null model without a constant
 
 - **`sp.glm` without a constant** now takes R `glm`'s null model,

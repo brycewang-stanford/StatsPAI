@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.48.0 → next: ⚠️ `sp.glm` null model without a constant
+## 1.48.0 → 1.49.0: ⚠️ `sp.glm` null model without a constant
 
 | Call | Before | Now | Old number back |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ the first block's lower bound when balance holds (display only), and
 
 ---
 
-## 1.48.0 → next: coefficient labels of the multi-equation models
+## 1.48.0 → 1.49.0: coefficient labels of the multi-equation models
 
 No estimate, standard error or p-value changes. Labels do.
 
