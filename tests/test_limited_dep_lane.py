@@ -150,7 +150,7 @@ class TestHeckmanFullVector:
             z=["education", "children", "spouse_income"],
         )
         idx = list(r.params.index)
-        assert "const" in idx
+        assert "Intercept" in idx
         assert "education" in idx
         assert "experience" in idx
         assert "lambda (IMR)" in idx

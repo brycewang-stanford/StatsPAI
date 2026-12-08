@@ -23,6 +23,26 @@ All notable changes to StatsPAI will be documented in this file.
 - **`sp.margins` / `sp.margins_at`** accept `predict="pu0"` after a
   random-effects `panel_probit` / `panel_logit`. It names the scale they
   already report, `Pr(y=1 | u_i = 0)`; other models still refuse it.
+- **The constant of `sp.heckman`, `sp.heckprobit`, `sp.betareg` and the
+  frontier family is `Intercept`**, finishing for these models the
+  relabelling 1.48.0 did for single-equation regressions. The outcome
+  equation's `const` (`sp.heckman`, `sp.heckprobit`) and the `_cons` of
+  `sp.betareg`'s mean equation and of every frontier (`sp.frontier`,
+  `sp.xtfrontier`, `sp.zisf`, `sp.lcsf`, ...) are `Intercept`; the
+  selection equation's `select:const` is `select:Intercept`; `sp.lcsf`'s
+  `c1:_cons` is `c1:Intercept`. The old labels still return the
+  coefficient through 1.49, with a `DeprecationWarning` saying "since
+  StatsPAI 1.49". Stata's `[select]_cons` keeps working in `sp.test`,
+  `sp.lincom` and `sp.nlcom` without a warning. The labels of the other
+  equations and of the ancillary parameters stay (`_cons_phi`, `phi_z`,
+  `ln_sigma_u`, `u__cons`, `p__cons`, `athrho`). The
+  `selection_equation` table of `sp.heckman` (two-step) and the `detail`
+  tables use the new labels only. No estimate changes; the Track A
+  modules 28, 29, 43 and 61 reproduce byte for byte or within 1e-10.
+  `sp.var` and the rest of the time-series family, `sp.mixed` and the
+  multilevel family, `sp.hurdle` (`count_const`) and `sp.biprobit`
+  (`eq1._cons`) keep their labels: each is its own naming scheme and
+  needs a decision of its own.
 
 ## [1.48.0] — 2026-12-08
 

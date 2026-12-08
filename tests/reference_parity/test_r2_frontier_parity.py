@@ -116,7 +116,8 @@ def test_malmquist_matches_sfaR_components(malm, eff, col):
     fit, it = _index(malm, efficiency=eff)
     for t, f in fit.period_frontiers.items():
         assert (
-            _rel(f.params[["_cons", "x1", "x2"]], ref["periods"][str(t)]["beta"]) < 1e-6
+            _rel(f.params[["Intercept", "x1", "x2"]], ref["periods"][str(t)]["beta"])
+            < 1e-6
         )
     ri = pd.DataFrame(ref["index"])
     assert (it["id"].to_numpy() == ri["id"].to_numpy()).all()
@@ -305,7 +306,7 @@ def test_zisf_matches_stata_chks(zfits):
     est[0] -= c["y_shift"]
     ses = np.array([s[k] for k in order])
     assert list(fit.params.index) == [
-        "_cons",
+        "Intercept",
         "x1",
         "x2",
         "p__cons",
@@ -338,7 +339,7 @@ def test_zisf_jlms_is_exp_minus_posterior_mean(zfits):
 def test_zisf_zprob_recovers_dgp(zfits):
     fit = zfits["zisf_z"]
     truth = {
-        "_cons": 1.0,
+        "Intercept": 1.0,
         "x1": 0.6,
         "x2": 0.3,
         "p__cons": -0.3,

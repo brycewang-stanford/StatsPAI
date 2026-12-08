@@ -51,6 +51,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._term_names import INTERCEPT
 from ..exceptions import MethodIncompatibility
 from .sfa import FrontierResult
 from .sfa import frontier as _frontier
@@ -241,7 +242,7 @@ def malmquist(
             )
         res = _frontier(sub, y=y, x=x, dist=dist, cost=cost, **frontier_kwargs)
         period_frontiers[t] = res
-        period_betas[t] = res.params.loc[["_cons"] + list(x)].to_numpy()
+        period_betas[t] = res.params.loc[[INTERCEPT] + list(x)].to_numpy()
         if efficiency != "residual":
             te = res.efficiency(method=efficiency)
             te_by_row.loc[te.index] = te.to_numpy(dtype=float)

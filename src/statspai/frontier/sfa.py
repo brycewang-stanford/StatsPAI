@@ -34,12 +34,14 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
+from pandas import Series
 from scipy import stats
 from scipy.optimize import minimize
 
 from .._frame_input import accepts_frames
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
+from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core.results import EconometricResults
 from ..exceptions import (
     ConvergenceFailure,
@@ -177,6 +179,27 @@ class FrontierResult(EconometricResults):
     >>> bool((eff > 0).all() and (eff <= 1.0 + 1e-8).all())
     True
     """
+
+    def __init__(
+        self,
+        params: Series,
+        std_errors: Series,
+        model_info: Dict[str, Any],
+        data_info: Optional[Dict[str, Any]] = None,
+        diagnostics: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(params, std_errors, model_info, data_info, diagnostics)
+        # the frontier constant was _cons before 1.49 (c1:_cons / c2:_cons
+        # for the classes of sp.lcsf); the variance and class-probability
+        # equations keep their <prefix>_cons labels
+        params = getattr(self, "params", None)
+        if isinstance(params, pd.Series):
+            retired = {
+                str(lab)[: -len(INTERCEPT)] + "_cons": str(lab)
+                for lab in params.index
+                if str(lab) == INTERCEPT or str(lab).endswith(":" + INTERCEPT)
+            }
+            attach_term_aliases(self, retired, "sp.frontier", RENAMED_IN_SYSTEMS)
 
     # ---- Names of diagnostics whose values are per-observation arrays ----
     # The parent class renders every diagnostic literally; we override summary
@@ -538,7 +561,7 @@ class FrontierResult(EconometricResults):
 
         # --- Rebuild design and pull fitted coefficients ---
         params = self.params
-        beta = params.loc[["_cons"] + list(regressors)].to_numpy()
+        beta = params.loc[[INTERCEPT] + list(regressors)].to_numpy()
         const = np.ones((n_new, 1))
         X_new = np.concatenate(
             [const, df_new[regressors].to_numpy(dtype=float)],

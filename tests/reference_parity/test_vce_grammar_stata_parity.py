@@ -158,7 +158,7 @@ def _estimators() -> Dict[str, Tuple[Fit, Dict[str, str]]]:
         ),
         "betareg": (
             lambda kw: sp.betareg(d(), "yf", ["x1", "x2"], **kw),
-            {"x1": "x1", "cons": "_cons", "scale": "_cons_phi"},
+            {"x1": "x1", "cons": "Intercept", "scale": "_cons_phi"},
         ),
         "fracreg": (
             lambda kw: sp.fracreg(d(), "yf", ["x1", "x2"], **kw),

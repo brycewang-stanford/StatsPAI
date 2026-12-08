@@ -200,9 +200,18 @@ def test_intreg_robust_is_the_score_sandwich(cs):
 
 
 # ============================================================ heckprobit
-# ours: const x1 x2 x3 | select:const z x1 | athrho
+# ours: Intercept x1 x2 x3 | select:Intercept z x1 | athrho
 _HP_STATA_ORDER = [1, 2, 3, 0, 5, 6, 4, 7]  # -> ybh:x1 x2 x3 _cons s:z x1 _cons athrho
-_HP_R = ["select:const", "select:z", "select:x1", "const", "x1", "x2", "x3", "rho"]
+_HP_R = [
+    "select:Intercept",
+    "select:z",
+    "select:x1",
+    "Intercept",
+    "x1",
+    "x2",
+    "x3",
+    "rho",
+]
 _HECK = dict(y="ybh", x=X3, select="s", z=["z", "x1"])
 
 

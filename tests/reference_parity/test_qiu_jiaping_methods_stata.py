@@ -383,7 +383,7 @@ def test_heckman_twostep_reports_the_selection_equation(lalonde):
         "age": (-0.01901229688, 0.0059545357),
         "educ": (0.0301499392, 0.0211553051),
         "married": (0.2397367265, 0.1242094756),
-        "const": (0.8535162042, 0.2880902824),
+        "Intercept": (0.8535162042, 0.2880902824),
     }
     for name, (coef, se) in stata.items():
         assert select.loc[name, "coefficient"] == pytest.approx(coef, rel=1e-8)
@@ -415,7 +415,7 @@ def test_heckman_twostep_rho_outside_the_unit_interval(lalonde):
     # six digits: the first step is Stata's probit, which stops earlier
     assert se["age"] == pytest.approx(151.2717, rel=5e-6)
     assert se["educ"] == pytest.approx(408.7517, rel=5e-6)
-    assert se["const"] == pytest.approx(7636.318, rel=5e-6)
+    assert se["Intercept"] == pytest.approx(7636.318, rel=5e-6)
     assert se["lambda (IMR)"] == pytest.approx(17784.69, rel=5e-6)
     assert "Selection Equation" in str(res.summary())
 

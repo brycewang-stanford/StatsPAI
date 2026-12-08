@@ -308,9 +308,11 @@ def _params(result: Any) -> pd.Series:
             # labels retired in 1.48 (``year[82]``, ``_cons``) still name
             # their coefficient in a hypothesis; a copy would drop them
             owner = getattr(params, "_term_owner", None)
+            versions = getattr(params, "_term_renamed_in", None) or {}
             params = params.copy(deep=False)
             params.attrs["term_aliases"] = dict(aliases)
             params.attrs["term_owner"] = owner
+            params.attrs["term_renamed_in"] = dict(versions)
         omitted = (getattr(result, "model_info", None) or {}).get("omitted")
         if omitted:
             # a shallow copy carries the dropped terms to _resolve_name
@@ -714,13 +716,16 @@ def _shield_names(text: str, params: pd.Series) -> Tuple[str, pd.Series]:
             text, hits = re.subn(pattern, token, text)
             if hits:
                 tokens[i] = token
-                from ..core._term_names import REMOVED_IN, RENAMED_IN
+                from ..core._term_names import renamed_message
 
+                versions = params.attrs.get("term_renamed_in") or {}
                 warnings.warn(
-                    f"{params.attrs.get('term_owner') or 'this result'}: the "
-                    f"coefficient label {spelling!r} is {names[i]!r} since "
-                    f"StatsPAI {RENAMED_IN}; the old label keeps working until "
-                    f"{REMOVED_IN} at the earliest. Use {names[i]!r}.",
+                    renamed_message(
+                        params.attrs.get("term_owner"),
+                        spelling,
+                        names[i],
+                        versions.get(spelling),
+                    ),
                     DeprecationWarning,
                     stacklevel=4,
                 )

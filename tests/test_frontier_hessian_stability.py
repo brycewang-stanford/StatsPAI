@@ -22,7 +22,7 @@ import statspai as sp
 
 PARITY = Path(__file__).resolve().parent / "r_parity"
 STATA = Path(__file__).resolve().parent / "stata_parity" / "results"
-TERMS = {"_cons": "beta_intercept", "lnk": "beta_lnk", "lnl": "beta_lnl"}
+TERMS = {"Intercept": "beta_intercept", "lnk": "beta_lnk", "lnl": "beta_lnl"}
 
 
 def _stata(module: str) -> dict[str, dict]:

@@ -73,7 +73,10 @@ class LimitedDepResult(StoredFitMixin, CausalResult):
         s.index.name = None
         # a retired label (``params["const"]``) keeps answering for a while
         return aliased(
-            s, getattr(self, "_term_aliases", None), getattr(self, "_term_owner", None)
+            s,
+            getattr(self, "_term_aliases", None),
+            getattr(self, "_term_owner", None),
+            getattr(self, "_term_renamed_in", None),
         )
 
     # ------------------------------------------------------------------

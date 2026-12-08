@@ -25,12 +25,14 @@ __all__ = [
     "INTERCEPT_SPELLINGS",
     "LEGACY_INTERCEPTS",
     "REMOVED_IN",
+    "RENAMED_IN_SYSTEMS",
     "TermAliasSeries",
     "aliased",
     "attach_term_aliases",
     "intercept_aliases",
     "relabel_terms",
     "rename_intercept",
+    "renamed_message",
     "table_intercept_map",
 ]
 
@@ -40,9 +42,24 @@ LEGACY_INTERCEPTS = ("_cons", "const")
 #: linearmodels and R; tables read each of them as ``Intercept``.
 INTERCEPT_SPELLINGS = ("_cons", "const", "(Intercept)")
 RENAMED_IN = "1.48"
+#: release that renamed the constant of the multi-equation models
+#: (heckman, heckprobit, betareg, frontier, var)
+RENAMED_IN_SYSTEMS = "1.49"
 REMOVED_IN = "1.50"
 
 _R = TypeVar("_R")
+
+
+def renamed_message(
+    owner: Optional[str], old: str, new: str, renamed_in: Optional[str] = None
+) -> str:
+    """The ``DeprecationWarning`` text for a retired coefficient label."""
+    return (
+        f"{owner or 'this result'}: the coefficient label {old!r} is {new!r} "
+        f"since StatsPAI {renamed_in or RENAMED_IN}; the old label keeps "
+        f"working until {REMOVED_IN} at the earliest. Use {new!r}."
+    )
+
 
 _SERIES_ATTRS = ("params", "std_errors", "bse", "tvalues", "pvalues")
 
@@ -70,7 +87,7 @@ class _AliasLoc:
 class TermAliasSeries(pd.Series):
     """A coefficient Series that still answers to retired labels."""
 
-    _metadata = ["_term_aliases", "_term_owner"]
+    _metadata = ["_term_aliases", "_term_owner", "_term_renamed_in"]
 
     @property
     def _constructor(self) -> Any:  # derived objects are plain Series
@@ -84,11 +101,11 @@ class TermAliasSeries(pd.Series):
         def one(k: Any) -> Any:
             if isinstance(k, str) and k in aliases and k not in self.index:
                 new = aliases[k]
-                owner = getattr(self, "_term_owner", None) or "this result"
+                versions = getattr(self, "_term_renamed_in", None) or {}
                 warnings.warn(
-                    f"{owner}: the coefficient label {k!r} is {new!r} since "
-                    f"StatsPAI {RENAMED_IN}; the old label keeps working until "
-                    f"{REMOVED_IN} at the earliest. Use {new!r}.",
+                    renamed_message(
+                        getattr(self, "_term_owner", None), k, new, versions.get(k)
+                    ),
                     DeprecationWarning,
                     stacklevel=4,
                 )
@@ -111,10 +128,15 @@ class TermAliasSeries(pd.Series):
 
 
 def aliased(
-    series: Any, aliases: Optional[Mapping[str, str]], owner: Optional[str]
+    series: Any,
+    aliases: Optional[Mapping[str, str]],
+    owner: Optional[str],
+    renamed_in: Optional[Mapping[str, str]] = None,
 ) -> Any:
     """``series`` as a :class:`TermAliasSeries` when ``aliases`` name a
-    label it no longer has; anything else is returned unchanged."""
+    label it no longer has; anything else is returned unchanged.
+    ``renamed_in`` maps an old label to the release that retired it
+    (default :data:`RENAMED_IN`)."""
     if not aliases or not isinstance(series, pd.Series):
         return series
     live = {
@@ -127,29 +149,43 @@ def aliased(
     out = TermAliasSeries(series)
     out._term_aliases = live
     out._term_owner = owner
+    out._term_renamed_in = {
+        old: v for old, v in (renamed_in or {}).items() if old in live
+    }
     return out
 
 
-def attach_term_aliases(result: _R, aliases: Mapping[str, str], owner: str) -> _R:
+def attach_term_aliases(
+    result: _R,
+    aliases: Mapping[str, str],
+    owner: str,
+    renamed_in: Optional[str] = None,
+) -> _R:
     """Record retired labels on ``result`` and wrap its coefficient Series.
 
     Instance attributes (``result.params = ...``) are wrapped here; result
     classes whose ``params`` is a property read ``result._term_aliases``
-    through :func:`aliased`. Returns ``result``.
+    (and ``result._term_renamed_in``) through :func:`aliased`.
+    ``renamed_in`` is the release that retired these labels (default
+    :data:`RENAMED_IN`). Returns ``result``.
     """
     if not aliases:
         return result
     merged: Dict[str, str] = dict(getattr(result, "_term_aliases", None) or {})
     merged.update(aliases)
+    versions: Dict[str, str] = dict(getattr(result, "_term_renamed_in", None) or {})
+    if renamed_in is not None:
+        versions.update({old: renamed_in for old in aliases})
     try:
         setattr(result, "_term_aliases", merged)
         setattr(result, "_term_owner", owner)
+        setattr(result, "_term_renamed_in", versions)
     except AttributeError:  # pragma: no cover - slotted foreign results
         return result
     state = getattr(result, "__dict__", {})
     for attr in _SERIES_ATTRS:
         if attr in state and isinstance(state[attr], pd.Series):
-            state[attr] = aliased(state[attr], merged, owner)
+            state[attr] = aliased(state[attr], merged, owner, versions)
     return result
 
 
@@ -194,7 +230,12 @@ _LABEL_KEYS = (
 )
 
 
-def relabel_terms(result: _R, mapping: Mapping[str, str], owner: str) -> _R:
+def relabel_terms(
+    result: _R,
+    mapping: Mapping[str, str],
+    owner: str,
+    renamed_in: Optional[str] = None,
+) -> _R:
     """Rename coefficient labels on a finished result, old -> new.
 
     Renames the coefficient Series, labelled covariance frames and the label
@@ -224,7 +265,7 @@ def relabel_terms(result: _R, mapping: Mapping[str, str], owner: str) -> _R:
         for key in _LABEL_KEYS:
             if key in info:
                 info[key] = _relabel_value(info[key], live)
-    return attach_term_aliases(result, live, owner)
+    return attach_term_aliases(result, live, owner, renamed_in)
 
 
 def intercept_aliases(names: Iterable[Hashable]) -> Dict[str, str]:

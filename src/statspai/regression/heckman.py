@@ -28,9 +28,13 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import MissingPolicy, check_columns, checks_input
 from ..core._call_record import records_call
+from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core.results import CausalResult
 from ..exceptions import AssumptionWarning, MethodIncompatibility
 from ._limited_dep_result import LimitedDepResult
+
+#: labels of the constants before 1.49
+_RETIRED = {"const": INTERCEPT, "select:const": f"select:{INTERCEPT}"}
 
 
 @records_call("heckman")
@@ -336,7 +340,7 @@ def heckman(
         )
 
     # Variable names
-    var_names = ["const"] + x + ["lambda (IMR)"]
+    var_names = [INTERCEPT] + x + ["lambda (IMR)"]
     z_stats = beta / se
     pvals = 2 * stats.norm.sf(np.abs(z_stats))
 
@@ -391,7 +395,7 @@ def heckman(
         z_gamma = gamma / se_gamma
     model_info["selection_equation"] = pd.DataFrame(
         {
-            "variable": ["const"] + list(z),
+            "variable": [INTERCEPT] + list(z),
             "coefficient": gamma,
             "se": se_gamma,
             "z": z_gamma,
@@ -429,7 +433,7 @@ def heckman(
         "y": y,
         "nobs": int(n_total),
     }
-    return res
+    return attach_term_aliases(res, _RETIRED, "sp.heckman", RENAMED_IN_SYSTEMS)
 
 
 def _heckman_usable_design(
@@ -585,7 +589,7 @@ def _heckman_ml_result(
         "y": y,
         "nobs": int(fit["n_total"]),
     }
-    return res
+    return attach_term_aliases(res, _RETIRED, "sp.heckman", RENAMED_IN_SYSTEMS)
 
 
 def _probit_fit(

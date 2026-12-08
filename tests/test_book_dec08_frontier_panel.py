@@ -226,7 +226,7 @@ def test_frontier_milk_se_match_stata_analytic_hessian():
         "lenergy": (0.12141686094269365, 0.035522342955661944),
         "lvet": (0.06275534571088284, 0.02230052303670127),
         "lcows": (0.8791090149910209, 0.05683801424287408),
-        "_cons": (7.52099396259085, 0.3140467969752743),
+        "Intercept": (7.52099396259085, 0.3140467969752743),
     }
     fit = sp.frontier(_milk(), "lmilk", ["lenergy", "lvet", "lcows"])
     assert fit.diagnostics["log_likelihood"] == pytest.approx(
@@ -255,7 +255,7 @@ def test_xtfrontier_ti_cost_se_match_stata():
     ref = {
         "lq": (0.711579047822761, 0.0268682504062765),
         "lp": (0.393733412077145, 0.0200251552749),
-        "_cons": (-4.10456934182732, 0.400301734199788),
+        "Intercept": (-4.10456934182732, 0.400301734199788),
     }
     fit = sp.xtfrontier(
         _cost_panel(), "lc", ["lq", "lp"], id="unit", time="year", model="ti", cost=True
@@ -300,7 +300,7 @@ def test_frontier_boundary_fit_keeps_finite_slope_ses():
     y = 1.0 + 0.5 * x + rng.normal(0, 0.15, 2000) + np.abs(rng.normal(0, 0.4, 2000))
     fit = sp.frontier(pd.DataFrame({"y": y, "x1": x}), y="y", x=["x1"])
     assert fit.params["ln_sigma_u"] < -4  # at the boundary
-    assert np.isfinite(fit.std_errors[["_cons", "x1"]]).all()
+    assert np.isfinite(fit.std_errors[["Intercept", "x1"]]).all()
 
 
 # ---------------------------------------------------------------------------
@@ -349,7 +349,7 @@ def test_cost_frontier_bc_stata_and_collinear_omission_match_stata():
     for term, (b, se) in {
         "lq": (0.669721108394965, 0.0379180636843985),
         "lp": (0.353169897384147, 0.0639061753494248),
-        "_cons": (-3.16625263898021, 0.454864922474577),
+        "Intercept": (-3.16625263898021, 0.454864922474577),
     }.items():
         assert fit.params[term] == pytest.approx(b, rel=1e-7)
         assert fit.std_errors[term] == pytest.approx(se, rel=1e-6)

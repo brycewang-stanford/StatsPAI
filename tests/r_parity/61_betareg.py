@@ -29,7 +29,7 @@ def main():
     dump_csv(df, MODULE)
     res = sp.betareg(data=df, y="y", x=["x1", "x2"], link="logit", maxiter=2000, tol=1e-12)
     rows = []
-    for nm, lab in [("_cons", "intercept"), ("x1", "x1"), ("x2", "x2")]:
+    for nm, lab in [("Intercept", "intercept"), ("x1", "x1"), ("x2", "x2")]:
         if nm in res.params.index:
             rows.append(ParityRecord(MODULE, "py", f"beta_{lab}",
                 estimate=float(res.params[nm]),

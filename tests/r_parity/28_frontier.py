@@ -38,8 +38,8 @@ def main() -> None:
 
     rows: list[ParityRecord] = [
         ParityRecord(MODULE, "py", "beta_intercept",
-                     estimate=float(fit.params["_cons"]),
-                     se=float(fit.std_errors["_cons"]),
+                     estimate=float(fit.params["Intercept"]),
+                     se=float(fit.std_errors["Intercept"]),
                      n=int(len(df))),
         ParityRecord(MODULE, "py", "beta_lnk",
                      estimate=float(fit.params["lnk"]),

@@ -26,6 +26,7 @@ from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._vcov import ml_vcov
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -110,8 +111,9 @@ def heckprobit(
     Returns
     -------
     CausalResult
-        ``params`` holds the outcome equation (``const``, ``x``...), the
-        selection equation (``select:const``, ``select:z``...), ``athrho``
+        ``params`` holds the outcome equation (``Intercept``, ``x``...), the
+        selection equation (``select:Intercept``, ``select:z``...; the
+        constants were ``const`` / ``select:const`` before 1.49), ``athrho``
         and the derived ``rho``. ``model_info`` carries the
         log-likelihood, the Wald test of ``rho = 0`` (on ``athrho``, as
         Stata reports it) and, with the default variance, the likelihood
@@ -285,7 +287,13 @@ def heckprobit(
     se_rho = float((1.0 - rho**2) * se[t_idx])
     loglik = ll_scale * float(np.sum(obs_loglik(theta)))
 
-    names = ["const"] + x + ["select:const"] + [f"select:{v}" for v in z] + ["athrho"]
+    names = (
+        [INTERCEPT]
+        + x
+        + [f"select:{INTERCEPT}"]
+        + [f"select:{v}" for v in z]
+        + ["athrho"]
+    )
     coef = np.append(theta, rho)
     ses = np.append(se, se_rho)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -361,4 +369,9 @@ def heckprobit(
         "y": y,
         "nobs": n,
     }
-    return res
+    return attach_term_aliases(
+        res,
+        {"const": INTERCEPT, "select:const": f"select:{INTERCEPT}"},
+        "sp.heckprobit",
+        RENAMED_IN_SYSTEMS,
+    )

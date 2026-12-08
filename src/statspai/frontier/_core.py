@@ -65,6 +65,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._term_names import INTERCEPT
+
 _LN_2PI = np.log(2.0 * np.pi)
 _LOG_TWO = np.log(2.0)
 _LOG_EPS = 1e-300  # floor for log(Phi) to avoid -inf
@@ -703,7 +705,9 @@ def build_design(
     if add_constant:
         const = np.ones((len(data), 1))
         X_mat = np.concatenate([const, X_block], axis=1)
-        names = ["_cons"] + list(x)
+        # the frontier constant was _cons before 1.49 (FrontierResult
+        # keeps the old label answering)
+        names = [INTERCEPT] + list(x)
     else:
         X_mat = X_block
         names = list(x)

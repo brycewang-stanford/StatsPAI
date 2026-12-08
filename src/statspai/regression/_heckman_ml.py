@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, special, stats
 
+from ..core._term_names import INTERCEPT
 from ..core._vcov import ml_vcov
 from ..exceptions import MethodIncompatibility
 from ._optim_helpers import (
@@ -155,9 +156,9 @@ def heckman_ml(
     se_lam = float(np.sqrt(g_lam @ V_ts @ g_lam))
 
     names = (
-        ["const"]
+        [INTERCEPT]
         + list(x)
-        + ["select:const"]
+        + [f"select:{INTERCEPT}"]
         + [f"select:{v}" for v in z]
         + ["athrho", "lnsigma"]
     )

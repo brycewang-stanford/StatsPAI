@@ -46,7 +46,7 @@ class TestBetaregAnalytic:
         df, (b0, b1, b2), _ = self._dgp()
         r = sp.betareg(df, y="y", x=["x1", "x2"])
         # MLE at N=5000: tolerance ~0.05 on the index coefficients.
-        assert r.params["_cons"] == pytest.approx(b0, abs=0.05)
+        assert r.params["Intercept"] == pytest.approx(b0, abs=0.05)
         assert r.params["x1"] == pytest.approx(b1, abs=0.05)
         assert r.params["x2"] == pytest.approx(b2, abs=0.05)
 

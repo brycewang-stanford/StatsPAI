@@ -186,7 +186,7 @@ def test_zisf_score_is_zero_at_reported_optimum(zi_fit):
 def test_zisf_recovers_dgp(zi_fit):
     _, fit = zi_fit
     truth = {
-        "_cons": 1.0,
+        "Intercept": 1.0,
         "x1": 0.6,
         "x2": 0.3,
         "p__cons": np.log(0.4 / 0.6),
@@ -279,7 +279,7 @@ def test_malmquist_matches_R_recomputation():
     )
     for t, f in fit.period_frontiers.items():
         ref = R["malmquist"]["betas"][str(t)]
-        assert _rel(f.params[["_cons", "x1", "x2"]].to_numpy(), ref["beta"]) < 1e-6
+        assert _rel(f.params[["Intercept", "x1", "x2"]].to_numpy(), ref["beta"]) < 1e-6
     it = fit.index_table.sort_values(["id", "t_from"]).reset_index(drop=True)
     ri = pd.DataFrame(R["malmquist"]["index"])
     assert (it["id"].to_numpy() == ri["id"].to_numpy()).all()

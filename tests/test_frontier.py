@@ -14,25 +14,20 @@ Covers:
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
 from scipy import stats as sst
 
-import warnings
-
 # Suppress noisy runtime warnings from fringe optimizer steps.
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-from statspai.frontier import (
-    frontier,
-    xtfrontier,
-    FrontierResult,
-    te_summary,
-    te_rank,
-)
-from statspai.frontier import _core as _fc
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
+from statspai.frontier import FrontierResult
+from statspai.frontier import _core as _fc
+from statspai.frontier import frontier, te_rank, te_summary, xtfrontier
 
 # ---------------------------------------------------------------------------
 # Simulated data helpers
@@ -527,7 +522,7 @@ class TestPredict:
         new = pd.DataFrame({"x1": [0.0, 1.0], "x2": [0.0, -0.5]})
         fr = res.predict(new, what="frontier")
         # Manually: cons + 1*x1 coef + (-0.5)*x2 coef
-        cons = res.params["_cons"]
+        cons = res.params["Intercept"]
         b1 = res.params["x1"]
         b2 = res.params["x2"]
         expected = np.array([cons, cons + b1 - 0.5 * b2])
@@ -754,7 +749,7 @@ class TestPanelPredict:
         new = pd.DataFrame({"x1": [0.0, 1.0]})
         fr = res.predict(new, what="frontier")
         expected = np.array(
-            [res.params["_cons"], res.params["_cons"] + res.params["x1"]]
+            [res.params["Intercept"], res.params["Intercept"] + res.params["x1"]]
         )
         assert np.allclose(fr.values, expected, atol=1e-12)
 
@@ -1425,8 +1420,8 @@ class TestLatentClassSFA:
         # are swapped across classes.
         c1_x1 = res.params["c1:x1"]
         c2_x1 = res.params["c2:x1"]
-        c1_cons = res.params["c1:_cons"]
-        c2_cons = res.params["c2:_cons"]
+        c1_cons = res.params["c1:Intercept"]
+        c2_cons = res.params["c2:Intercept"]
         # Canonical ordering (ascending sigma_u) makes which class is "c1"
         # deterministic, but the mapping (c1 ↔ slope=0.8) depends on
         # whether class 1 in the DGP has higher or lower sigma_u after

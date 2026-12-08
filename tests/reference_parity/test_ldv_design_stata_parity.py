@@ -137,11 +137,11 @@ HECKMAN_CASES: Dict[str, Dict[str, Any]] = {
 HECKMAN_ROWS = (
     ("x1", "b_x1", "se_x1"),
     ("x2", "b_x2", "se_x2"),
-    ("const", "b__cons", "se__cons"),
+    ("Intercept", "b__cons", "se__cons"),
     ("select:x1", "bs_x1", "ses_x1"),
     ("select:x2", "bs_x2", "ses_x2"),
     ("select:z3", "bs_z3", "ses_z3"),
-    ("select:const", "bs__cons", "ses__cons"),
+    ("select:Intercept", "bs__cons", "ses__cons"),
     ("athrho", "athrho", "se_athrho"),
     ("lnsigma", "lnsigma", "se_lnsigma"),
     ("lambda", "lambda", "se_lambda"),

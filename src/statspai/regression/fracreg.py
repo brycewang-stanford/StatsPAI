@@ -29,7 +29,7 @@ from scipy.optimize import minimize
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
-from ..core._term_names import INTERCEPT, attach_term_aliases
+from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
@@ -377,7 +377,7 @@ def betareg(
 
     X_mean = np.column_stack([np.ones(n), df[x_names].values.astype(float)])
     k_mean = X_mean.shape[1]
-    mean_names = ["_cons"] + x_names
+    mean_names = [INTERCEPT] + x_names
 
     if z_names:
         X_prec = np.column_stack([np.ones(n), df[z_names].values.astype(float)])
@@ -458,7 +458,7 @@ def betareg(
 
     ll = -neg_log_lik(theta_hat)
 
-    return EconometricResults(
+    fit = EconometricResults(
         params=params,
         std_errors=std_errors,
         model_info={
@@ -486,4 +486,9 @@ def betareg(
             "aic": -2 * ll + 2 * k_total,
             "bic": -2 * ll + np.log(n) * k_total,
         },
+    )
+    # the mean equation's constant was _cons before 1.49; the precision
+    # equation keeps _cons_phi / phi_<z>
+    return attach_term_aliases(
+        fit, {"_cons": INTERCEPT}, "sp.betareg", RENAMED_IN_SYSTEMS
     )

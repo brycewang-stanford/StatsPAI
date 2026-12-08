@@ -45,6 +45,7 @@ from scipy.optimize import linprog
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._term_names import INTERCEPT
 from ..exceptions import MethodIncompatibility
 from .sfa import FrontierResult
 from .sfa import frontier as _frontier
@@ -221,7 +222,7 @@ def metafrontier(
             **frontier_kwargs,
         )
         group_frontiers[g] = res
-        beta_groups[g] = res.params.loc[["_cons"] + list(x)].copy()
+        beta_groups[g] = res.params.loc[[INTERCEPT] + list(x)].copy()
 
     # ------------------------------------------------------------------
     # Step 2: assemble design matrices and solve the LP for beta_meta.

@@ -18,6 +18,33 @@ the first block's lower bound when balance holds (display only), and
 
 ---
 
+## 1.48.0 → next: the constant of heckman, heckprobit, betareg and the frontier family
+
+No estimate, standard error or p-value changes. Labels do.
+
+| Call | Before | Now |
+| --- | --- | --- |
+| outcome constant of `sp.heckman`, `sp.heckprobit` | `const` | `Intercept` |
+| selection constant of `sp.heckman(method="ml")`, `sp.heckprobit` | `select:const` | `select:Intercept` |
+| first row of `sp.heckman(...).model_info["selection_equation"]` | `const` | `Intercept` |
+| mean constant of `sp.betareg` | `_cons` | `Intercept` (`_cons_phi` unchanged) |
+| frontier constant of `sp.frontier`, `sp.xtfrontier` and the rest of the frontier family | `_cons` | `Intercept` (`ln_sigma_u`, `u__cons`, `p__cons` unchanged) |
+| class constants of `sp.lcsf` | `c1:_cons`, `c2:_cons` | `c1:Intercept`, `c2:Intercept` |
+
+**Old labels.** `result.params["const"]`, `["select:const"]`, `["_cons"]`
+and `["c1:_cons"]` still return the coefficient through 1.49, with a
+`DeprecationWarning` naming the new label. The same holds for
+`std_errors`, `tvalues` and `pvalues`. Tables (`detail`,
+`selection_equation`), covariance matrices and derived Series carry the
+new labels only: code that reads `detail.set_index("variable").loc["const"]`
+needs `"Intercept"`. In hypotheses Stata's `[select]_cons` and
+`_b[select:_cons]` keep working without a warning.
+
+**Not renamed.** `sp.var` and the time-series family, `sp.mixed` and the
+multilevel family, `sp.hurdle` and `sp.biprobit` keep their labels.
+
+---
+
 ## 1.47.0 → 1.48.0: ⚠️ third batch of textbook fixes (2026-12-08)
 
 These calls give different numbers, each now equal to Stata 18 or R on

@@ -73,6 +73,7 @@ class QuantileRegressionResult(StoredFitMixin, CausalResult):
             series,
             getattr(self, "_term_aliases", None),
             getattr(self, "_term_owner", None),
+            getattr(self, "_term_renamed_in", None),
         )
 
     @property
