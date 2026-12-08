@@ -577,7 +577,8 @@ def test_no_directory_and_no_data_value_reaches_the_file(csv_path, ledger, tmp_p
         assert secret not in text
         assert not [value for value in strings if secret in value]
     # the reply itself does carry the path: the ledger is what is scrubbed
-    assert folder in json.dumps(replies[0]["structuredContent"])
+    # (decoded strings: json.dumps doubles the backslashes of a Windows path)
+    assert any(folder in value for value in _strings(replies[0]["structuredContent"]))
     assert {r["data"].get("name") for r in records} == {
         "county_panel.csv",
         "absent.csv",

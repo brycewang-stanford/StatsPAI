@@ -127,8 +127,11 @@ def test_bekes_monthly_dummies_and_trend_match_stata_likelihood():
     # Stata 18: arima p mo2-mo12 t, ar(1 2) -> e(ll) = -257.4738316910
     # (1.47.0: -257.4738317182)
     assert r.log_likelihood == pytest.approx(-257.4738316910, abs=1e-8)
-    # Stata e(b): t .597261928, ar L1 1.933117342
-    assert r.params["x12"] == pytest.approx(0.597261928, rel=1e-5)
+    # Stata e(b): t .597261928, ar L1 1.933117342. Next to the near-unit AR
+    # root the trend sits on a flat ridge: with the likelihood equal to 1e-8,
+    # t lands 4e-6 (macOS) or 1.6e-5 (Linux BLAS) off Stata, 3e-5 of its SE
+    # (0.337), so it is pinned to 1e-4 of an SE.
+    assert r.params["x12"] == pytest.approx(0.597261928, abs=1e-4 * r.se["x12"])
     assert r.params["ar.L1"] == pytest.approx(1.933117342, rel=1e-5)
 
 
