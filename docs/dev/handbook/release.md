@@ -16,7 +16,7 @@ PyPI 凭据在 `~/.pypirc`——**不要**提交仓库、不要写进 memory。�
 5. 干净 venv 装 wheel 冒烟测试。
 6. `git tag vX.Y.Z && git push && git push --tags`。
 7. `twine upload dist/*`。
-8. PyPI 上能装到新版本之后，在仓库根目录执行 `mcp-publisher validate && mcp-publisher publish`，把官方 MCP Registry 的在册版本更新到同一个版本（`server.json` 的版本号已由第 1 步的 `release_gate.py --fix-census` 改好）。登录会过期，报 401 时先 `mcp-publisher login github`，这一步要本人在浏览器里确认。1.44 到 1.46 各版都漏了这一步，在册版本一直停在 1.43.1，2026-12-03 才补到 1.47.0。发完用 `curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=statspai"` 确认最新一条是新版本。
+8. PyPI 上能装到新版本之后，在仓库根目录执行 `mcp-publisher validate && mcp-publisher publish`，把官方 MCP Registry 的在册版本更新到同一个版本（`server.json` 的版本号已由第 1 步的 `release_gate.py --fix-census` 改好）。登录会过期，报 401 时先 `mcp-publisher login github`，这一步要本人在浏览器里确认。1.44 到 1.46 各版都漏了这一步，在册版本一直停在 1.43.1，2026-12-03 才补到 1.47.0。发完用 `curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=statspai"` 确认最新一条是新版本。publish 之前也先用这条命令查一次：registry 不允许覆盖已有版本，重复发布会报 400 `cannot publish duplicate version`。见到这个报错说明这一步已经做过（2026-12-08 的 1.49.0 就是这样），确认该版本 `isLatest: true` 即可，不要为此改版本号。
 
 **默认不发 GitHub Release（2026-09-26 起）。** 发版 = TestPyPI + PyPI（本地 twine）+ 打 tag，到此为止；**不要**跑 `gh release create`，也不要在网页上 Publish Release。原因：Publish Release 会同时触发两个不可逆动作——Zenodo 铸出永久不可删的 version DOI，以及 `ci-cd.yml` 的 `release: published` 再上传一次 PyPI（与本地 twine 重复）。只推 tag 两者都不触发。只有用户在**当前会话**明确要求（如期刊需要 Zenodo version DOI）时才发，并先按下文「Zenodo 归档」一条做核对；发版总结里要写明「未创建 GitHub Release」。
 
