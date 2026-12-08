@@ -419,6 +419,25 @@ def _t_stat(a: np.ndarray, b: np.ndarray) -> float:
     return float((a.mean() - b.mean()) / se)
 
 
+def _snap_ties(v: np.ndarray, rtol: float = 1e-12) -> np.ndarray:
+    """Give scores that agree to ``rtol`` one common value.
+
+    Units with the same covariates have the same score in exact
+    arithmetic, but a BLAS may sum the rows of ``X @ b`` in different
+    orders and leave them an ulp apart. The median split puts a tie on
+    the upper side, so an ulp would move a unit between blocks on one
+    platform and not on another.
+    """
+    v = np.asarray(v, dtype=float).copy()
+    order = np.argsort(v, kind="stable")
+    sv = v[order]
+    for i in range(1, sv.size):
+        if sv[i] - sv[i - 1] <= rtol * max(1.0, abs(sv[i])):
+            sv[i] = sv[i - 1]
+    v[order] = sv
+    return v
+
+
 def ps_blocks(
     data: pd.DataFrame,
     treat: str,
@@ -552,6 +571,7 @@ def ps_blocks(
             recovery_hint="Lower n_min_treated / n_min_control.",
         )
 
+    lps = _snap_ties(lps)
     todo, done = [np.arange(len(lps))], []
     while todo:
         idx = todo.pop()

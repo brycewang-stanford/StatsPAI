@@ -1451,6 +1451,25 @@ under "⚠️ Correctness fixes from the third batch of textbook reports".
 
 ### Fixed
 
+- **Results that depended on the platform's last bits** (found by the
+  Linux spot check of the release):
+  - `sp.panel_var(steps="twostep")` inverts the GMM weight matrices as R
+    `panelvar` does (`MASS::ginv`, which drops singular values below
+    `sqrt(eps)` of the largest, when the matrix is singular). With more
+    moments than units the two-step matrix is singular, and numpy's
+    `pinv` cutoff (1e-15) kept rounding noise: on Linux the coefficients
+    were 0.347 against R's 0.248. macOS results are unchanged.
+  - `sp.ps_blocks` treats scores equal to 1e-12 (relative) as ties before
+    the median split, so units with the same covariates stay in one block
+    when a BLAS leaves their scores an ulp apart.
+  - `sp.nbreg` finds the dispersion's lower boundary from the score test
+    at the Poisson fit (Cameron-Trivedi) and the likelihood, not from the
+    size the optimiser happened to stop at; at the boundary the
+    coefficients are the Poisson ones, as in Stata.
+  - `sp.nls` refuses starting values at which the sum of squared
+    residuals overflows (as Stata's `nl` does), instead of searching from
+    a non-finite objective and returning wherever that stopped.
+
 - **A result card in a fresh interpreter no longer builds the whole
   registry.** `sp.result_card` and the MCP citation block read a few
   fields of one function, but did so through `sp.describe_function`, which

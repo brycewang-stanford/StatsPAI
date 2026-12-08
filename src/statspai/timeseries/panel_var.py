@@ -25,6 +25,25 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 __all__ = ["panel_var", "PanelVARResult"]
 
 
+def _panelvar_inverse(M: np.ndarray, tol: float = 1e-9) -> np.ndarray:
+    """Inverse of a GMM weight matrix as R ``panelvar`` takes it.
+
+    ``pvargmm`` calls ``MASS::ginv`` when the smallest absolute eigenvalue
+    is below ``tol`` (1e-9) and ``solve`` otherwise; ``ginv`` drops the
+    singular values below ``sqrt(eps)`` times the largest. The two-step
+    weight matrix has one outer product per unit, so with more moments
+    than units it is singular, and ``np.linalg.pinv``'s default cutoff
+    (1e-15) would keep rounding noise whose size depends on the BLAS.
+    """
+    M = (M + M.T) / 2.0
+    if np.min(np.abs(np.linalg.eigvalsh(M))) < tol:
+        return np.asarray(
+            np.linalg.pinv(M, rcond=float(np.sqrt(np.finfo(float).eps))),
+            dtype=float,
+        )
+    return np.asarray(np.linalg.inv(M), dtype=float)
+
+
 def _fod(x: np.ndarray) -> np.ndarray:
     """Forward orthogonal deviations of the rows of ``x`` (all but the last)."""
     n = x.shape[0]
@@ -345,7 +364,7 @@ def panel_var(
     XZ = sum(X.T @ Z for _, X, Z in units)
     ZY = sum(Z.T @ Y for Y, _, Z in units)
     ZHZ = sum(Z.T @ H @ Z for _, _, Z in units)
-    W1 = np.linalg.pinv(ZHZ)
+    W1 = _panelvar_inverse(ZHZ)
     A1 = XZ @ W1 @ XZ.T
     m = XZ.shape[0]
     if np.linalg.matrix_rank(A1) < m:
@@ -372,7 +391,7 @@ def panel_var(
     if steps == "onestep":
         B, V = B1, V1
     else:
-        W2 = np.linalg.pinv(S1)
+        W2 = _panelvar_inverse(np.asarray(S1, dtype=float))
         V2 = np.linalg.inv(XZs @ W2 @ XZs.T)
         b2 = V2 @ XZs @ W2 @ ZY.ravel(order="F")
         B = b2.reshape((m, K), order="F")

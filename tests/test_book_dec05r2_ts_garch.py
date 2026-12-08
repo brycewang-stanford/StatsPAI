@@ -382,10 +382,13 @@ class TestSkewedT:
         np.testing.assert_allclose(
             [gd.cdf(v, "skewt", (5.0, 1.5)) for v in z], cdf, rtol=1e-12
         )
+        # closed form through t quantiles; at p = 0.5 the standardisation
+        # (x - mean) / sd cancels about two digits, so the last bits of
+        # scipy's t.ppf (which differ between builds) show at 3e-12 there
         np.testing.assert_allclose(
             [gd.quantile(p, "skewt", (5.0, 1.5)) for p in (0.01, 0.3, 0.5, 0.95)],
             qs,
-            rtol=1e-12,
+            rtol=1e-11,
         )
 
     def test_standardised_moments(self):

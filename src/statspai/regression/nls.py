@@ -798,11 +798,25 @@ def nls(
         # the trust region inside it
         return np.where(np.isfinite(r), r, 1e150)
 
+    overflow_hint = (
+        "Parameters without a starting value begin at 1, where an "
+        "exponential mean such as exp({b0} + {b1} * x) overflows. Pass "
+        "start= (start=0 starts every parameter at 0, as Stata's nl does)."
+    )
     # A sum of squares that overflows at the start leaves the search without
-    # a finite objective: where it stops says nothing about the model.
+    # a finite objective: where it stops says nothing about the model, and
+    # whether it stops on a rank-deficient Jacobian depends on the platform.
+    # Stata's nl refuses such starting values; so does this.
     with np.errstate(all="ignore"):
         r0 = yv - f(theta0)
         start_overflow = not np.isfinite(float(r0 @ r0))
+    if start_overflow:
+        raise NumericalInstability(
+            "sp.nls: the sum of squared residuals overflows at the starting "
+            "values, so the search has no finite objective to minimise.",
+            recovery_hint=overflow_hint,
+            diagnostics={"start": dict(zip(names, theta0.tolist()))},
+        )
 
     # Difference steps sized at the starting values for the search, and
     # again at its end for the finish and the reported Jacobian.
@@ -837,11 +851,6 @@ def nls(
         theta, rel_offset, polish_steps, J_final = _gauss_newton_polish(
             f, yv, theta, final_steps
         )
-    overflow_hint = (
-        "Parameters without a starting value begin at 1, where an "
-        "exponential mean such as exp({b0} + {b1} * x) overflows. Pass "
-        "start= (start=0 starts every parameter at 0, as Stata's nl does)."
-    )
     with np.errstate(all="ignore"):
         resid = yv - f(theta)
         rss = float(resid @ resid)
@@ -875,9 +884,7 @@ def nls(
             "regression function overflows or leaves its domain within a "
             "difference step of it.",
             recovery_hint=(
-                overflow_hint
-                if start_overflow
-                else "Try other starting values, or reparametrise so that "
+                "Try other starting values, or reparametrise so that "
                 "the estimate is not at the edge of the parameter space."
             ),
             diagnostics={"parameters": names, "estimate": theta.tolist()},
@@ -889,15 +896,6 @@ def nls(
             raise np.linalg.LinAlgError("rank-deficient Jacobian")
         bread = np.linalg.inv(J.T @ J)
     except np.linalg.LinAlgError as exc:
-        if start_overflow:
-            raise NumericalInstability(
-                "sp.nls: the sum of squared residuals overflows at the "
-                "starting values, so the search never had a finite objective; "
-                "it stopped where the Jacobian is rank deficient. This says "
-                "nothing about identification.",
-                recovery_hint=overflow_hint,
-                diagnostics={"start": dict(zip(names, theta0.tolist()))},
-            ) from exc
         raise NumericalInstability(
             "sp.nls: the Jacobian is rank deficient at the estimate: some "
             "parameter is not identified.",

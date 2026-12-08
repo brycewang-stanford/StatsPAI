@@ -356,3 +356,20 @@ def test_ps_blocks_match_stata(lalonde):
         [37, 48],
         [125, 37],
     ]
+
+
+def test_ps_blocks_ties_one_ulp_apart_stay_together(lalonde):
+    # Units with the same covariates share a score in exact arithmetic; a
+    # BLAS may leave them an ulp apart (seen on Linux). The trimmed sample
+    # splits at such a tie, so an ulp must not move a unit between blocks.
+    df, sel = lalonde
+    tr = sp.trimming(df, "treat", [], ps=sel.pscore)
+    s = sel.pscore.loc[tr.index].to_numpy().copy()
+    want = [[13, 64], [37, 48], [125, 37]]
+    rng = np.random.default_rng(0)
+    for _ in range(5):
+        bumped = s.copy()
+        flip = rng.uniform(size=s.size) < 0.5
+        bumped[flip] = np.nextafter(bumped[flip], 1.0)
+        res = sp.ps_blocks(tr, "treat", bumped, n_min=len(sel.terms) + 2)
+        assert res.table[["n_treated", "n_control"]].values.tolist() == want

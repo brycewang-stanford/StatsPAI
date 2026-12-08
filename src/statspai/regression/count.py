@@ -2122,9 +2122,37 @@ def nbreg(
     # (Stata leaves the /lnalpha SE missing). The coefficients' variance is
     # then the Poisson limit, taken from the coefficient block alone rather
     # than from inverting a joint information that is singular.
-    at_boundary = disp_param <= 1e-8 or not (
-        np.isfinite(bread[k, k]) and bread[k, k] > 0
+    #
+    # Where the optimiser stops on the way to ln(dispersion) = -inf depends
+    # on the platform's last bits, so the dispersion's size alone does not
+    # decide it: the boundary is the MLE when the score of the dispersion
+    # at 0, at the Poisson fit, is not positive (Cameron-Trivedi:
+    # sum((y - mu)^2 - y), divided by mu for NB1) and the NB fit does not
+    # beat Poisson. The coefficients are then the Poisson ones.
+    _pois_beta, mu_pois, _pois_conv, _ = _poisson_irls(
+        y_arr, X, offset=offset_arr, weights=w_arr, maxiter=maxiter, tol=tol
     )
+    ll_poisson = _poisson_loglik(y_arr, mu_pois, w_arr)
+    w_ct = np.ones(n) if w_arr is None else w_arr
+    r_ct = (y_arr - mu_pois) ** 2 - y_arr
+    ct_score = float(np.sum(w_ct * (r_ct if is_nb2 else r_ct / mu_pois)))
+    with np.errstate(all="ignore"):
+        ll_fit = (
+            _nb2_loglik(y_arr, mu, disp_param, w_arr)
+            if is_nb2
+            else _nb1_loglik(y_arr, mu, disp_param, w_arr)
+        )
+    flat = (
+        bool(_pois_conv)
+        and ct_score <= 0.0
+        and not (np.isfinite(ll_fit) and ll_fit > ll_poisson + 1e-9 * abs(ll_poisson))
+    )
+    at_boundary = (
+        disp_param <= 1e-8 or flat or not (np.isfinite(bread[k, k]) and bread[k, k] > 0)
+    )
+    if at_boundary and _pois_conv:
+        beta, mu = np.asarray(_pois_beta, dtype=float), mu_pois
+        residuals = y_arr - mu
     if at_boundary:
         w_fit = np.ones(n) if w_arr is None else w_arr
         bread = np.linalg.pinv(X.T @ (X * (w_fit * mu)[:, None]))
@@ -2205,10 +2233,6 @@ def nbreg(
     # LR test of dispersion = 0 against the Poisson *fit* (Stata's
     # "LR test of alpha=0"); the Poisson likelihood at the NB means was
     # used until 1.47 and overstated the statistic
-    _pois_beta, mu_pois, _pois_conv, _ = _poisson_irls(
-        y_arr, X, offset=offset_arr, weights=w_arr, maxiter=maxiter, tol=tol
-    )
-    ll_poisson = _poisson_loglik(y_arr, mu_pois, w_arr)
     if not _pois_conv:
         warnings.warn(
             "nbreg: the Poisson fit behind the LR test of the dispersion did "

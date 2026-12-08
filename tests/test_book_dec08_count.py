@@ -491,3 +491,34 @@ def test_minimize_from_starts_keeps_best_and_first_on_ties():
     assert res.x[0] == pytest.approx(root, abs=1e-6)
     same = minimize_from_starts(f, [np.array([0.9]), np.array([0.95])], 200, 1e-10)
     assert same.x[0] > 0
+
+
+def test_nbreg_boundary_found_when_the_optimiser_stops_early(monkeypatch):
+    # On Linux the optimiser stopped with alpha ~1e-6 instead of < 1e-8, so
+    # a size threshold missed the boundary. Simulate that stop: the score
+    # test at the Poisson fit must still find it, with Stata's numbers.
+    import importlib
+
+    neg = importlib.import_module("statspai.regression._negbin")
+    orig = neg.negbin_joint
+
+    def early(y, X, offset, beta, dispersion, **kwargs):
+        # the information and scores at alpha = 3e-6, no further polishing
+        kwargs["maxiter"] = 0
+        return orig(y, X, offset, beta, max(dispersion, 3e-6), **kwargs)
+
+    monkeypatch.setattr(neg, "negbin_joint", early)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        r = sp.nbreg(
+            "y ~ 1",
+            data=_polyp(),
+            weights="f",
+            weights_as="frequency",
+            robust="robust",
+        )
+    assert r.model_info["dispersion_at_boundary"] is True
+    assert np.isnan(r.model_info["se_lnalpha"])
+    # Stata 18: nbreg y [fw=f], vce(robust) -> _se[_cons] .0213624831259
+    assert r.std_errors["Intercept"] == pytest.approx(0.0213624831259, rel=1e-8)
+    assert r.params["Intercept"] == pytest.approx(0.598939022653, rel=1e-9)
