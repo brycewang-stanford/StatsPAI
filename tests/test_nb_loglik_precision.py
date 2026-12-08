@@ -48,3 +48,82 @@ def test_nb1_minus_poisson_is_its_first_order_term(d):
     first = 0.5 * d * float(np.sum(((y - mu) ** 2 - y) / mu))
     diff = _nb1_loglik(y, mu, d) - _poisson_loglik(y, mu)
     assert diff == pytest.approx(first, rel=1e-4)
+
+
+# --- the shared module used by _negbin (joint MLE) and the zero-inflated /
+# hurdle likelihoods -------------------------------------------------------
+
+
+@pytest.mark.parametrize("r", [0.7, 2.5, 14.0, 40.0, 1e3])
+def test_nb_log_pmf_matches_scipy_away_from_the_boundary(r):
+    from scipy import stats
+
+    from statspai.regression._nb_loglik import nb_log_pmf
+
+    y = np.arange(0.0, 40.0)
+    mu = 3.2
+    ref = stats.nbinom.logpmf(y, r, r / (r + mu))
+    assert np.allclose(nb_log_pmf(y, mu, r), ref, rtol=1e-12, atol=1e-12)
+
+
+@pytest.mark.parametrize("r", [1e6, 1e10, 1e12])
+def test_nb_log_pmf_zero_is_its_series(r):
+    # -r log1p(x) = -mu + mu x / 2 - mu x^2 / 3 + ..., x = mu / r
+    from statspai.regression._nb_loglik import nb_log_pmf_zero
+
+    mu = np.array([0.3, 2.0, 7.5])
+    x = mu / r
+    series = -mu + mu * x / 2.0 - mu * x * x / 3.0
+    assert np.allclose(nb_log_pmf_zero(mu, r), series, rtol=0, atol=1e-15)
+
+
+def test_zinb_count_density_reaches_the_poisson_limit():
+    # the zero-inflated / hurdle NB2 density at alpha = 1e-10 (its floor):
+    # NB2 - Poisson = (alpha / 2) [(y - mu)^2 - y] + O(alpha^2); the direct
+    # formula was off by up to 3e-5 per observation there (9e-3 in the sum)
+    from scipy import stats
+
+    from statspai.regression.zeroinflated import _log_nb2_pmf
+
+    y, mu = _counts()
+    a = 1e-10
+    diff = float(np.sum(_log_nb2_pmf(y, mu, a) - stats.poisson.logpmf(y, mu)))
+    first = 0.5 * a * float(np.sum((y - mu) ** 2 - y))
+    assert diff == pytest.approx(first, rel=1e-4)
+
+
+@pytest.mark.parametrize("a", [0.5, 1e-3, 1e-7, 1e-12])
+def test_nb2_complex_step_matches_the_real_likelihood(a):
+    # the joint-MLE polish and the zinb / hurdle Newton step differentiate
+    # these likelihoods by complex step; numpy's complex log1p loses the
+    # relative accuracy of a small argument, which put 2e-4 into the value
+    # (and the ln alpha score) at alpha 1e-12
+    from statspai.regression._negbin import (
+        _complex_step_scores,
+        _nb2_scores_hessian,
+        nb2_obs_loglik,
+    )
+
+    rng = np.random.default_rng(3)
+    n = 400
+    X = np.column_stack([np.ones(n), rng.normal(size=n)])
+    y = rng.poisson(np.exp(0.4 + 0.3 * X[:, 1])).astype(float)
+    off = np.zeros(n)
+    theta = np.array([0.4, 0.3, np.log(a)])
+
+    real = nb2_obs_loglik(theta, y, X, off)
+    cplx = np.real(nb2_obs_loglik(theta.astype(complex), y, X, off))
+    assert np.max(np.abs(cplx - real)) <= 1e-13 * np.max(np.abs(real))
+
+    cs = _complex_step_scores(nb2_obs_loglik, theta, y, X, off)
+    analytic, _ = _nb2_scores_hessian(theta, y, X, off, np.ones(n))
+    # beta scores: analytic (y - mu) x / (1 + alpha mu) at any alpha
+    assert np.allclose(cs[:, :2], analytic[:, :2], rtol=1e-12, atol=1e-13)
+    # ln alpha score: alpha * dl/dalpha -> (alpha / 2) [(y - mu)^2 - y]
+    if a <= 1e-7:
+        mu = np.exp(X @ theta[:2])
+        first = 0.5 * a * ((y - mu) ** 2 - y)
+        scale = np.max(np.abs(first))
+        assert np.max(np.abs(cs[:, 2] - first)) <= 1e-3 * scale
+    else:
+        assert np.allclose(cs[:, 2], analytic[:, 2], rtol=1e-9, atol=1e-12)

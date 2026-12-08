@@ -33,6 +33,7 @@ from ..exceptions import (
     NumericalInstability,
 )
 from ..output._lineage import records_provenance
+from ._nb_loglik import lgamma_ratio_excess as _lgamma_ratio_excess
 
 # ---------------------------------------------------------------------------
 # Internal helpers
@@ -758,56 +759,6 @@ def _nb2_loglik(
 ) -> float:
     """NB2 log-likelihood: Var(y) = mu + alpha * mu^2 (weighted sum with weights)."""
     return float(np.sum(_obs_weighted(_nb2_llobs(y, mu, alpha), weights)))
-
-
-def _stirling_remainder(x: np.ndarray) -> np.ndarray:
-    """``lgamma(x) - ((x - 1/2) log x - x + log(2 pi) / 2)`` for ``x >= 15``.
-
-    The asymptotic series to the ``x^-9`` term; the first omitted term,
-    ``691 / (360360 x^11)``, is below 3e-16 at ``x = 15``.
-    """
-    z = 1.0 / (x * x)
-    return np.asarray(
-        (
-            1.0 / 12.0
-            - z
-            * (
-                1.0 / 360.0
-                - z * (1.0 / 1260.0 - z * (1.0 / 1680.0 - z * (1.0 / 1188.0)))
-            )
-        )
-        / x
-    )
-
-
-def _lgamma_ratio_excess(y: np.ndarray, r: Any) -> np.ndarray:
-    """``lgamma(y + r) - lgamma(r) - y log r`` without cancellation.
-
-    Taken directly, the two ``lgamma`` terms are of size ``r log r`` and
-    their difference loses ``eps r log r``: at ``r = 1e7`` (a negative
-    binomial dispersion of 1e-7) about 1e-8 per observation, of either
-    sign. For ``r >= 15`` Stirling's formula gives the same quantity as
-    ``(y + r - 1/2) log1p(y / r) - y`` plus the difference of the Stirling
-    remainders, whose rounding is of size ``eps y``.
-    """
-    y = np.asarray(y, dtype=float)
-    r = np.asarray(r, dtype=float)
-    y, r = np.broadcast_arrays(y, r)
-    out = np.empty(y.shape, dtype=float)
-    big = r >= 15.0
-    small = ~big
-    if np.any(small):
-        ys, rs = y[small], r[small]
-        out[small] = special.gammaln(ys + rs) - special.gammaln(rs) - ys * np.log(rs)
-    if np.any(big):
-        yb, rb = y[big], r[big]
-        out[big] = (
-            (yb + rb - 0.5) * np.log1p(yb / rb)
-            - yb
-            + _stirling_remainder(yb + rb)
-            - _stirling_remainder(rb)
-        )
-    return out
 
 
 def _nb2_llobs(y: np.ndarray, mu: np.ndarray, alpha: float) -> np.ndarray:

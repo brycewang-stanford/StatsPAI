@@ -27,6 +27,8 @@ from typing import Callable, Optional, Tuple
 import numpy as np
 from scipy import special
 
+from ._nb_loglik import nb_log_pmf
+
 __all__ = ["NegBinJoint", "negbin_joint", "nb1_obs_loglik", "nb2_obs_loglik"]
 
 
@@ -39,13 +41,8 @@ def nb2_obs_loglik(
     """
     mu = np.exp(X @ theta[:-1] + offset)
     m = np.exp(-theta[-1])
-    return (
-        special.loggamma(y + m)
-        - special.loggamma(m)
-        - special.gammaln(y + 1)
-        + m * np.log(m / (m + mu))
-        + y * np.log(mu / (m + mu))
-    )
+    # size m = 1 / alpha; accurate as alpha -> 0 (see _nb_loglik)
+    return nb_log_pmf(y, mu, m)
 
 
 def nb1_obs_loglik(
@@ -58,15 +55,8 @@ def nb1_obs_loglik(
     """
     mu = np.exp(X @ theta[:-1] + offset)
     delta = np.exp(theta[-1])
-    r = mu / delta
-    log1pd = np.log(1.0 + delta)
-    return (
-        special.loggamma(y + r)
-        - special.loggamma(r)
-        - special.gammaln(y + 1)
-        - r * log1pd
-        + y * (theta[-1] - log1pd)
-    )
+    # size r = mu / delta, so mu / r = delta; accurate as delta -> 0
+    return nb_log_pmf(y, mu, mu / delta)
 
 
 def _nb2_scores_hessian(

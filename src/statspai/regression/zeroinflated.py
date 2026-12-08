@@ -45,6 +45,7 @@ from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..core.utils import parse_formula, refuse_bar_block
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._nb_loglik import nb_log_pmf, nb_log_pmf_zero
 from ._optim_helpers import (
     inverse_information,
     ml_newton_polish,
@@ -371,14 +372,8 @@ def _log_nb2_pmf(y: np.ndarray, mu: np.ndarray, alpha: float) -> np.ndarray:
     P(Y=y) = Gamma(y+r)/(Gamma(r)*y!) * (r/(r+mu))^r * (mu/(r+mu))^y
     """
     r = 1.0 / max(alpha, 1e-10)
-    log_p = (
-        special.gammaln(y + r)
-        - special.gammaln(r)
-        - special.gammaln(y + 1)
-        + r * np.log(r / (r + mu))
-        + y * np.log(np.maximum(mu, 1e-20) / (r + mu))
-    )
-    return _as_float_array(log_p)
+    # accurate as alpha -> 0 (see _nb_loglik)
+    return _as_float_array(nb_log_pmf(y, np.maximum(mu, 1e-20), r))
 
 
 def _require_plain_columns(data: pd.DataFrame, names: List[str], function: str) -> None:
@@ -1188,14 +1183,8 @@ def zinb(
         zg = X_inflate @ theta[k_count : k_count + k_inflate]
         log_pi, log_1mpi = _log_expit(zg), _log_expit(-zg)
         m = np.exp(-theta[-1])  # 1 / alpha
-        log_nb_zero = m * np.log(m / (m + mu))
-        log_nb = (
-            special.loggamma(Y + m)
-            - special.loggamma(m)
-            - special.gammaln(Y + 1)
-            + log_nb_zero
-            + Y * np.log(mu / (m + mu))
-        )
+        log_nb_zero = nb_log_pmf_zero(mu, m)
+        log_nb = nb_log_pmf(Y, mu, m)
         zero = _logaddexp(log_pi, log_1mpi + log_nb_zero)
         return np.where(Y == 0, zero, log_1mpi + log_nb)
 
@@ -1671,14 +1660,8 @@ def hurdle(
         mu = np.exp(X @ theta[k_hurdle : k_hurdle + k_count])
         if use_negbin:
             m = np.exp(-theta[-1])  # 1 / alpha
-            log_f0 = m * np.log(m / (m + mu))
-            log_f = (
-                special.loggamma(Y + m)
-                - special.loggamma(m)
-                - special.gammaln(Y + 1)
-                + log_f0
-                + Y * np.log(mu / (m + mu))
-            )
+            log_f0 = nb_log_pmf_zero(mu, m)
+            log_f = nb_log_pmf(Y, mu, m)
         else:
             log_f0 = -mu
             log_f = Y * np.log(mu) - mu - special.gammaln(Y + 1)

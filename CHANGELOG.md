@@ -108,8 +108,16 @@ All notable changes to StatsPAI will be documented in this file.
   matches the exact sum to 1e-13 at any dispersion, so the log-likelihood
   near the boundary is its first-order expansion, as it should be. Fits
   away from the boundary move in the last bits only (Track A 42
-  reproduces to 3e-17). The zero-inflated models keep their own copy of
-  the formula for now.
+  reproduces to 3e-17). The same formula, in one shared module, now
+  serves the joint-MLE polish of `sp.nbreg` and the NB2 parts of
+  `sp.zinb` and `sp.hurdle(count_model='negbin')`, whose count density
+  at their dispersion floor 1e-10 was off by up to 3e-5 per observation
+  (9e-3 summed over 1,200 rows);
+  Track A 63 and 64 reproduce within 1e-9. These likelihoods are
+  differentiated by complex step, and numpy's complex `log1p` loses the
+  relative accuracy of a small argument, so the module takes `log1p` of
+  a complex number from its real and imaginary parts; before, the
+  complex value of the NB2 likelihood was off by 2e-4 at alpha 1e-12.
 - **`sp.gmm`** no longer reports `converged=False` at the minimum when
   Gauss-Newton converges linearly (a small-residual problem with many
   moments, Sheppard's two-step risk-premia example): convergence is also
