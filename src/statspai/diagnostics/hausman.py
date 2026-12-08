@@ -104,8 +104,35 @@ def hausman_test(
     return _hausman_from_data(data, y, x, id, time, alpha, sigmamore=sigmamore)
 
 
+_CONSTANT_SPELLINGS = ("_cons", "Intercept", "const", "(Intercept)")
+
+
+def _split_equation(name: str) -> "tuple[str, str]":
+    """``(prefix, term)``: ``[1]_cons`` -> ``("[1]", "_cons")``,
+    ``eq:Intercept`` -> ``("eq:", "Intercept")``, ``x`` -> ``("", "x")``."""
+    if name.startswith("[") and "]" in name:
+        cut = name.index("]") + 1
+        return name[:cut], name[cut:]
+    head, sep, term = name.rpartition(":")
+    return head + sep, term
+
+
+def _constant_name(name: str) -> str:
+    """``name`` with the constant spelled ``_cons``, equation prefix kept."""
+    prefix, term = _split_equation(name)
+    return prefix + "_cons" if term in _CONSTANT_SPELLINGS else name
+
+
+def _is_constant(name: Any) -> bool:
+    """Whether ``name`` is a constant: ``_cons``, ``Intercept``, ``const``
+    or one of them behind an equation prefix (``[1]_cons``,
+    ``eq:Intercept``)."""
+    return _split_equation(str(name))[1] in _CONSTANT_SPELLINGS
+
+
 def _coef_cov(result: Any) -> "tuple[pd.Series, pd.DataFrame]":
-    """Coefficients and their covariance, with the constant named ``_cons``."""
+    """Coefficients and their covariance, with each constant named ``_cons``
+    (``[eq]_cons`` / ``eq:_cons`` in a multi-equation result)."""
     params = getattr(result, "params", None)
     if params is None:
         from ..exceptions import MethodIncompatibility
@@ -114,10 +141,7 @@ def _coef_cov(result: Any) -> "tuple[pd.Series, pd.DataFrame]":
             "sp.hausman needs two fitted results with coefficients.",
             recovery_hint="Pass the results of sp.regress / sp.iv / sp.panel.",
         )
-    names = [
-        "_cons" if str(n) in ("Intercept", "const", "_cons") else str(n)
-        for n in params.index
-    ]
+    names = [_constant_name(str(n)) for n in params.index]
     cov = None
     info = getattr(result, "data_info", None) or {}
     for key in ("var_cov", "vcov"):
@@ -223,9 +247,13 @@ def hausman(
     consistent, efficient : fitted results
         Results with ``params`` and a coefficient covariance, e.g. from
         :func:`statspai.iv` and :func:`statspai.regress`. The coefficients
-        they share (by name) are compared.
+        they share (by name) are compared; for multi-equation results
+        (``sp.mlogit``, ``sp.sureg``) that is every equation, as Stata's
+        ``alleqs``.
     constant : bool, default False
-        Include the constant in the comparison (Stata's ``constant``). Both
+        Include the constant in the comparison (Stata's ``constant``); in a
+        multi-equation result every equation's constant (``[1]_cons``,
+        ``eq:Intercept``) counts as one. Both
         results must carry one together with its covariance with the slopes;
         a fixed-effects fit of :func:`statspai.panel` does (the constant of
         Stata's ``xtreg, fe``, kept in ``model_info['constant']``). When one
@@ -318,7 +346,7 @@ def hausman(
         lacking = [
             label
             for label, coef in (("consistent", b), ("efficient", B))
-            if "_cons" not in coef.index
+            if not any(_is_constant(n) for n in coef.index)
         ]
         if lacking:
             # the statistic without the constant is another test (one degree
@@ -333,7 +361,7 @@ def hausman(
                 "standard errors.",
                 diagnostics={"lacking_constant": lacking},
             )
-    names = [n for n in b.index if n in B.index and (constant or n != "_cons")]
+    names = [n for n in b.index if n in B.index and (constant or not _is_constant(n))]
     if not names:
         raise MethodIncompatibility(
             "sp.hausman: the two results share no coefficient.",

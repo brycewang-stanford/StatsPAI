@@ -37,7 +37,7 @@ from .._input_validation import (
 )
 from ..core._call_record import records_call
 from ..core._fitted_series import StoredFitMixin
-from ..core._term_names import INTERCEPT, aliased, attach_term_aliases
+from ..core._term_names import INTERCEPT, aliased, aliased_frame, attach_term_aliases
 from ..core.results import CausalResult, EconometricResults
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -96,10 +96,18 @@ class QuantileRegressionResult(StoredFitMixin, CausalResult):
         names = list(self._coef_table().index)
         V = self.model_info.get("vcov")
         if isinstance(V, pd.DataFrame):
-            return V.loc[names, names]
-        # vce='powell' stores SEs only; its sandwich is not kept.
-        se = self.std_errors.to_numpy()
-        return pd.DataFrame(np.diag(se**2), index=names, columns=names)
+            out = V.loc[names, names]
+        else:
+            # vce='powell' stores SEs only; its sandwich is not kept.
+            se = self.std_errors.to_numpy()
+            out = pd.DataFrame(np.diag(se**2), index=names, columns=names)
+        # ``vcov().loc["const", "const"]`` answers as long as ``params`` does
+        return aliased_frame(
+            out,
+            getattr(self, "_term_aliases", None),
+            getattr(self, "_term_owner", None),
+            getattr(self, "_term_renamed_in", None),
+        )
 
     def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
         a = self.alpha if alpha is None else alpha

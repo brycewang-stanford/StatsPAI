@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "f6038c669d24b5f837fa84854dfcb6f525c6e9c541a175cb64d4b35382c8fd16",
+  "aggregate_sha256": "c047709c25a5a2a17b4e4a74c7ac9df327ac05736e851770e90611b79375e7b5",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -1433,9 +1433,9 @@
       "sha256": "93bf46f1782b0ff49652ac5852d4a7985c7f44d914bc57af51325ff1c84885dd"
     },
     {
-      "bytes": 2081,
+      "bytes": 2084,
       "path": "tests/r_parity/results/02_iv_py.json",
-      "sha256": "979b24f58c32a6211b43fd28ef054809a75996073fe5c17c1bac3ddfcc6956d1"
+      "sha256": "3a01c1473f582a52e2326d83f80c05ad9c447a6eb23a175cf7244de2dcf6ac82"
     },
     {
       "bytes": 1270,
@@ -1473,9 +1473,9 @@
       "sha256": "30509744f6b232e617d525ad82cfe9824bf26e5ca123fbf10856483830a06ed9"
     },
     {
-      "bytes": 3274,
+      "bytes": 3272,
       "path": "tests/r_parity/results/06_rd_py.json",
-      "sha256": "11558f8cc546da726e0e52d4e2fcbc7f4ff5b2c91ca72447a62b8b8a9a2683f5"
+      "sha256": "5273f7f2a78edea3811a4ca513a9c856dd330abdc47a528a48490e5869bb164a"
     },
     {
       "bytes": 4789,
@@ -2333,24 +2333,24 @@
       "sha256": "f7cb983161748838a784ecdb12ec34d28ebc30af82091655fb6b6425a162826b"
     },
     {
-      "bytes": 138593,
+      "bytes": 138589,
       "path": "tests/r_parity/results/parity_table.md",
-      "sha256": "88500b7cb57b10271c35d3292a8ae4c76648c8a829f3b0be6a74f72f40ce85ef"
+      "sha256": "1fa0703c63af767f29c5388d229295f72206231c7df07d223c5e9743ef687525"
     },
     {
       "bytes": 15019,
       "path": "tests/r_parity/results/parity_table.tex",
-      "sha256": "9769274a9eeb0e15f17ae073263f5098ae423a1e31c5e21b28dafcbd4d4bcc5d"
+      "sha256": "95ef7d7d64ce020223b0bdc9a805b20f2607082f30507d7b361687af3044b1ce"
     },
     {
-      "bytes": 181330,
+      "bytes": 181325,
       "path": "tests/r_parity/results/parity_table_3way.md",
-      "sha256": "6228889fc63a120dd38de0e6607903471470592e86ba0c494fd3b5a821a8dee3"
+      "sha256": "87ed3ca7579c6ff458152059d0e1574118ea42d9f64451e06c6766509e5a2b49"
     },
     {
       "bytes": 18041,
       "path": "tests/r_parity/results/parity_table_3way.tex",
-      "sha256": "79d42df9133129b4b67d805779a0897c8d7dc0ffd106b700be6d8cb1f18b8510"
+      "sha256": "3d54494411031f60beff46404b4abe211b631541ba930ab167d881dd390821ec"
     },
     {
       "bytes": 13260,

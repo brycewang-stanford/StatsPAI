@@ -21,8 +21,10 @@ import pytest
 import statspai as sp
 from statspai.core._term_names import (
     INTERCEPT,
+    TermAliasFrame,
     TermAliasSeries,
     aliased,
+    aliased_frame,
     relabel_terms,
     table_intercept_map,
 )
@@ -139,6 +141,87 @@ def test_alias_series_derived_objects_are_plain_and_pickle_keeps_aliases():
     back = pickle.loads(pickle.dumps(s))
     assert back._term_aliases == {"_cons": "Intercept"}
     assert back.equals(s)
+
+
+def test_alias_series_supports_the_series_methods_users_call():
+    """1.48.0: ``.loc`` of the alias Series was not callable, and pandas'
+    ``Series.filter(like=)`` / ``filter(regex=)`` call ``self.loc(axis=0)``
+    (TypeError in Murnane-Willett ch. 10). Each method gives what it gives
+    on the plain Series."""
+    plain = pd.Series([1.0, 2.0, 3.0], index=["Intercept", "eq:x", "eq:z"])
+    s = aliased(plain, {"_cons": "Intercept"}, "sp.demo")
+    assert isinstance(s, TermAliasSeries)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for call in (
+            lambda o: o.filter(like="eq:"),
+            lambda o: o.filter(regex="^eq:"),
+            lambda o: o.filter(items=["eq:z"]),
+            lambda o: o.drop("eq:x"),
+            lambda o: o.reindex(["eq:z", "Intercept"]),
+            lambda o: o.sort_values(ascending=False),
+            lambda o: o.loc(axis=0)[["eq:x"]],
+            lambda o: o.xs("eq:z"),
+        ):
+            got, want = call(s), call(plain)
+            if isinstance(want, pd.Series):
+                pd.testing.assert_series_equal(pd.Series(got), want)
+            else:
+                assert got == want
+    with pytest.warns(DeprecationWarning):
+        assert s.loc(axis=0)["_cons"] == 1.0
+
+
+def test_alias_frame_resolves_old_labels_in_rows_and_columns():
+    plain = pd.DataFrame(
+        [[4.0, 1.0], [1.0, 9.0]], index=["x", "Intercept"], columns=["x", "Intercept"]
+    )
+    V = aliased_frame(plain, {"_cons": "Intercept"}, "sp.demo")
+    assert isinstance(V, TermAliasFrame)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        sub = V.loc[["x", "_cons"], ["x", "_cons"]]
+        got = [V.loc["_cons", "_cons"], V.loc["_cons", "x"], "_cons" in V]
+        col = V["_cons"]
+    assert got == [9.0, 1.0, True]
+    np.testing.assert_array_equal(sub.to_numpy(), plain.to_numpy())
+    pd.testing.assert_series_equal(col, plain["Intercept"])
+    assert caught and all(issubclass(w.category, DeprecationWarning) for w in caught)
+    # the warning names the caller's line, not the alias module
+    assert all(w.filename == __file__ for w in caught)
+    for derived in (V + 1, V.copy(), V.loc[["x"]], V.T):
+        assert type(derived) is pd.DataFrame
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert V.loc["Intercept", "x"] == 1.0
+    with pytest.raises(KeyError):
+        V.loc["nope"]
+    assert aliased_frame(plain, None, "sp.demo") is plain
+
+
+def test_vcov_answers_to_the_retired_constant_label(cross):
+    """1.48.0: ``params["_cons"]`` still answered but ``vcov()`` did not
+    (Cameron-Trivedi count data ch. 3, ``vcov().loc[X + ["_cons"], ...]``)."""
+    fit = sp.poisson("y ~ x", data=cross.assign(y=(cross["x"] > 0).astype(int)))
+    V = fit.vcov()
+    with pytest.warns(DeprecationWarning, match="'Intercept'"):
+        old = V.loc[["x", "_cons"], ["x", "_cons"]].to_numpy()
+    np.testing.assert_array_equal(
+        old, V.loc[["x", "Intercept"], ["x", "Intercept"]].to_numpy()
+    )
+    np.testing.assert_allclose(np.sqrt(np.diag(V)), fit.std_errors.to_numpy())
+    with pytest.warns(DeprecationWarning):
+        assert fit.cov_params().loc["_cons", "_cons"] == V.loc["Intercept", "Intercept"]
+
+
+def test_sureg_vcov_answers_to_the_retired_equation_constant(cross):
+    """Kleiber-Zeileis ch. 3: ``Chrysler:_cons`` after ``sp.sureg``."""
+    res = sp.sureg({"a": ("z1", ["x"]), "b": ("z2", ["x"])}, data=cross)
+    V = res.vcov
+    with pytest.warns(DeprecationWarning):
+        assert V.loc["a:_cons", "b:_cons"] == V.loc["a:Intercept", "b:Intercept"]
+    with pytest.warns(DeprecationWarning):
+        assert res.params["a:_cons"] == res.params["a:Intercept"]
 
 
 def test_aliased_skips_aliases_the_series_cannot_use():

@@ -4,8 +4,51 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fix: `sp.hausman` on multi-equation fits
+
+- **`sp.hausman(constant=False)`** (the default) left the constants of a
+  multi-equation fit in the comparison, because it dropped only a term
+  named exactly `_cons` and `sp.mlogit` calls them `[1]_cons`,
+  `[3]_cons`, ... The IIA test after `sp.mlogit` therefore returned the
+  statistic with the constants. It now compares the slopes only, as
+  Stata `hausman, alleqs`; on Hardin and Hilbe's travel-mode data
+  (section 15.1.6) chi2 0.2583 with 6 df becomes 0.2994 with 4 df,
+  Stata's numbers. Single-equation fits are unchanged.
+- **`sp.hausman(constant=True)`** refused the same fits since 1.48.0
+  ("carries no constant"). It recognises `_cons`, `Intercept` and
+  `const` behind an equation prefix (`[1]_cons`, `eq:Intercept`) and
+  matches Stata `hausman, alleqs constant` again. Both pinned against
+  Stata 18 (`tests/reference_parity/test_hausman_mlogit_stata.py`, 4e-7
+  relative).
+
+### Added
+
+- **`nobs_design` on survey results** (`sp.svyglm`, `sp.svymean`,
+  `sp.svytotal`): the rows of the design behind the variance, Stata's
+  `e(N)`. Under `subpop=` that is every row of the strata with domain
+  members, while `nobs` stays the rows that enter the estimate (Stata
+  `e(N_sub)`). Checked against Stata 18 `svy, subpop()` (100 and 49 on
+  the domain fixture; 10351 and 5436 on NHANES II in
+  Mitchell's chapter 19).
+
 ### Fixed
 
+- **Old coefficient labels in `vcov()`.** Since 1.48.0 `params["_cons"]`
+  answered with a `DeprecationWarning` but `vcov().loc[["x", "_cons"],
+  ...]` raised `KeyError`. The covariance matrix of every result that
+  keeps old labels (`vcov()`, `cov_params()`, `sp.sureg(...).vcov`,
+  `sp.qreg(...).vcov()`) now resolves them in rows and columns until
+  1.50, with the same warning. The warning now points at the caller's
+  line.
+- **`result.params.filter(like=...)` / `filter(regex=...)`** raised
+  `TypeError: '_AliasLoc' object is not callable` since 1.48.0 on every
+  result that keeps old labels, because pandas calls `self.loc(axis=0)`
+  inside `filter`. The alias indexer is callable now.
+- **Where old labels stop working is written down.** `MIGRATION.md`
+  lists the objects that resolve them and those that do not (a DataFrame
+  built from `params`, `pd.Series(result.params)`, `to_dict()`,
+  arithmetic, `conf_int()`, `tidy()`), with the replacement for each old
+  spelling.
 - **`sp.nbreg`** (joint NB2 fit): the analytic ln(alpha) score and
   Hessian had the cancellation that 1.49.0 removed from the likelihood,
   in `digamma(y + 1/alpha) - digamma(1/alpha)` (1% off at alpha 1e-7,

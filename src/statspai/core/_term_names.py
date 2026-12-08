@@ -8,13 +8,17 @@ used). Before 1.48 some estimators called it ``_cons`` (Stata) or ``const``
 renamed that way remembers the old labels: ``result.params["_cons"]`` still
 returns the intercept, with a ``DeprecationWarning`` naming the new label.
 
-Only the coefficient Series (``params``, ``std_errors``, ``tvalues``,
-``pvalues``) resolve the old labels. Arithmetic on them, ``.copy()`` and
-the covariance / confidence-interval frames carry the new labels only.
+The coefficient Series (``params``, ``std_errors``, ``bse``, ``tvalues``,
+``pvalues``) and the covariance matrix (``vcov()`` / ``cov_params()``, rows
+and columns alike) resolve the old labels. Anything derived from them is a
+plain pandas object with the new labels only: arithmetic, ``.copy()``,
+``pd.Series(result.params)``, a DataFrame built from the Series,
+``to_dict()``.
 """
 
 from __future__ import annotations
 
+import sys
 import warnings
 from typing import Any, Dict, Hashable, Iterable, Mapping, Optional, TypeVar
 
@@ -26,8 +30,10 @@ __all__ = [
     "LEGACY_INTERCEPTS",
     "REMOVED_IN",
     "RENAMED_IN_SYSTEMS",
+    "TermAliasFrame",
     "TermAliasSeries",
     "aliased",
+    "aliased_frame",
     "attach_term_aliases",
     "intercept_aliases",
     "relabel_terms",
@@ -70,9 +76,12 @@ class _AliasLoc:
 
     __slots__ = ("_owner", "_real")
 
-    def __init__(self, owner: "TermAliasSeries") -> None:
+    def __init__(self, owner: Any, real: Any = None) -> None:
         self._owner = owner
-        self._real = pd.Series.loc.fget(owner)  # type: ignore[attr-defined]
+        if real is None:
+            base = pd.DataFrame if isinstance(owner, pd.DataFrame) else pd.Series
+            real = base.loc.fget(owner)  # type: ignore[attr-defined]
+        self._real = real
 
     def __getitem__(self, key: Any) -> Any:
         return self._real[self._owner._translate(key)]
@@ -80,8 +89,54 @@ class _AliasLoc:
     def __setitem__(self, key: Any, value: Any) -> None:
         self._real[self._owner._translate(key)] = value
 
+    def __call__(self, axis: Any = None) -> "_AliasLoc":
+        # pandas' own indexer is callable: ``obj.loc(axis=0)``, which
+        # ``Series.filter(like=)`` / ``filter(regex=)`` use internally
+        return _AliasLoc(self._owner, self._real(axis=axis))
+
     def __getattr__(self, name: str) -> Any:
         return getattr(self._real, name)
+
+
+def _caller_level() -> int:
+    """``stacklevel`` that points a warning at the first frame outside this
+    module (the user's ``params["_cons"]``), however deep the lookup ran."""
+    frame = sys._getframe(1)
+    level = 1
+    while frame is not None and frame.f_code.co_filename == __file__:
+        frame = frame.f_back  # type: ignore[assignment]
+        level += 1
+    return level
+
+
+def _translate_key(owner: Any, key: Any, present: Any) -> Any:
+    """``key`` with retired labels replaced, warning once per label.
+
+    ``present`` tells whether a label is on ``owner`` already, in which
+    case it is never translated."""
+    aliases: Mapping[str, str] = getattr(owner, "_term_aliases", None) or {}
+    if not aliases:
+        return key
+
+    def one(k: Any) -> Any:
+        if isinstance(k, str) and k in aliases and not present(k):
+            new = aliases[k]
+            versions = getattr(owner, "_term_renamed_in", None) or {}
+            warnings.warn(
+                renamed_message(
+                    getattr(owner, "_term_owner", None), k, new, versions.get(k)
+                ),
+                DeprecationWarning,
+                stacklevel=_caller_level(),
+            )
+            return new
+        return k
+
+    if isinstance(key, tuple):
+        return tuple(_translate_key(owner, k, present) for k in key)
+    if isinstance(key, list):
+        return [one(k) for k in key]
+    return one(key)
 
 
 class TermAliasSeries(pd.Series):
@@ -94,27 +149,9 @@ class TermAliasSeries(pd.Series):
         return pd.Series
 
     def _translate(self, key: Any) -> Any:
-        aliases: Mapping[str, str] = getattr(self, "_term_aliases", None) or {}
-        if not aliases:
+        if isinstance(key, tuple):  # a Series key is one label, not (row, col)
             return key
-
-        def one(k: Any) -> Any:
-            if isinstance(k, str) and k in aliases and k not in self.index:
-                new = aliases[k]
-                versions = getattr(self, "_term_renamed_in", None) or {}
-                warnings.warn(
-                    renamed_message(
-                        getattr(self, "_term_owner", None), k, new, versions.get(k)
-                    ),
-                    DeprecationWarning,
-                    stacklevel=4,
-                )
-                return new
-            return k
-
-        if isinstance(key, list):
-            return [one(k) for k in key]
-        return one(key)
+        return _translate_key(self, key, lambda k: k in self.index)
 
     def __getitem__(self, key: Any) -> Any:
         return super().__getitem__(self._translate(key))
@@ -125,6 +162,55 @@ class TermAliasSeries(pd.Series):
     @property
     def loc(self) -> Any:  # type: ignore[override]
         return _AliasLoc(self)
+
+
+class TermAliasFrame(pd.DataFrame):
+    """A coefficient-labelled matrix (``vcov()``) that still answers to
+    retired labels, in rows and columns alike."""
+
+    _metadata = ["_term_aliases", "_term_owner", "_term_renamed_in"]
+
+    @property
+    def _constructor(self) -> Any:  # derived objects are plain frames
+        return pd.DataFrame
+
+    def _translate(self, key: Any) -> Any:
+        return _translate_key(self, key, lambda k: k in self.index or k in self.columns)
+
+    def __getitem__(self, key: Any) -> Any:
+        return super().__getitem__(self._translate(key))
+
+    def __contains__(self, key: object) -> bool:
+        return bool(super().__contains__(self._translate(key)))
+
+    @property
+    def loc(self) -> Any:  # type: ignore[override]
+        return _AliasLoc(self)
+
+
+def aliased_frame(
+    frame: Any,
+    aliases: Optional[Mapping[str, str]],
+    owner: Optional[str],
+    renamed_in: Optional[Mapping[str, str]] = None,
+) -> Any:
+    """``frame`` as a :class:`TermAliasFrame` when ``aliases`` name a label
+    it no longer has in its index or columns; anything else unchanged."""
+    if not aliases or not isinstance(frame, pd.DataFrame):
+        return frame
+    labels = set(map(str, frame.index)) | set(map(str, frame.columns))
+    live = {
+        old: new for old, new in aliases.items() if old not in labels and new in labels
+    }
+    if not live:
+        return frame
+    out = TermAliasFrame(frame)
+    out._term_aliases = live
+    out._term_owner = owner
+    out._term_renamed_in = {
+        old: v for old, v in (renamed_in or {}).items() if old in live
+    }
+    return out
 
 
 def aliased(

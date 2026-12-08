@@ -5,6 +5,52 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.49.0 → unreleased: ⚠️ `sp.hausman` on multi-equation fits; where old labels still answer
+
+| Call | Before | Now | Old number back |
+| --- | --- | --- | --- |
+| `sp.hausman(partial, full)` after `sp.mlogit` (and other fits whose constants carry an equation prefix) | constants `[1]_cons`, `[3]_cons` compared, as Stata `alleqs constant` | slopes only, as Stata `alleqs` (Hardin-Hilbe 15.1.6: chi2 0.2583, df 6 → 0.2994, df 4) | `sp.hausman(partial, full, constant=True)` |
+| `sp.hausman(..., constant=True)` on such fits | `MethodIncompatibility` since 1.48.0 | the test with the constants, Stata `alleqs constant` | none needed |
+
+Single-equation fits give the same numbers as before.
+
+**Old coefficient labels.** The labels renamed in 1.48 and 1.49
+(`_cons`, `const`, `eq:_cons`, `select:const`, ...) answer until 1.50,
+with a `DeprecationWarning`, in these places:
+
+- `params`, `std_errors`, `bse`, `tvalues`, `pvalues`, by `[]`, `.loc`,
+  `.get`, `in` and the pandas methods built on them (`filter`, `drop`,
+  `reindex`, `xs`);
+- the covariance matrix, `vcov()` / `cov_params()` (`sp.sureg(...).vcov`
+  is a property), in rows and columns. New in this release; 1.48 and
+  1.49 raised `KeyError` here.
+
+They do **not** answer, and need the new label now, in:
+
+- a DataFrame built from the Series, `pd.DataFrame({"b": r.params,
+  "se": r.std_errors})`;
+- a copy or conversion, `pd.Series(r.params)`, `r.params.copy()`,
+  `r.params.to_dict()`, `r.params + 0`;
+- `conf_int()`, `tidy()`, `detail`, `summary()` tables.
+
+| Old label | New label | Models |
+| --- | --- | --- |
+| `_cons`, `const` | `Intercept` | single-equation regressions, `sp.qreg`, `sp.tobit`, `sp.panel`, `sp.heckman` outcome, `sp.betareg` mean, frontier family |
+| `eq:_cons` | `eq:Intercept` | `sp.sureg`, `sp.three_sls`, `sp.suest`, `sp.sqreg(reps=)` |
+| `select:const` | `select:Intercept` | `sp.heckman(method="ml")`, `sp.heckprobit` |
+| `inflate_const`, `inflate_z` | `inflate:Intercept`, `inflate:z` | `sp.zip_model`, `sp.zinb` |
+| `hurdle_const`, `count_x` | `hurdle:Intercept`, `count:x` | `sp.hurdle` |
+| `eq1._cons`, `eq1.x` | `eq1:Intercept`, `eq1:x` | `sp.biprobit` |
+
+`sp.mlogit` (`[1]_cons`), `sp.var` and the multilevel family keep `_cons`.
+To read Stata names from any result, map them yourself, e.g.
+`r.params.rename(lambda n: n.replace("Intercept", "_cons"))`.
+
+**Survey row counts.** Survey results gain `nobs_design`, Stata's
+`e(N)`; `nobs` is unchanged (Stata `e(N_sub)` under `subpop=`).
+
+---
+
 ## 1.48.0 → 1.49.0: ⚠️ `sp.glm` null model without a constant
 
 | Call | Before | Now | Old number back |

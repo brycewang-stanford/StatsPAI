@@ -26,7 +26,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
-from ..core._term_names import INTERCEPT, aliased
+from ..core._term_names import INTERCEPT, aliased, aliased_frame
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 #: each equation's constant before 1.48 (Stata's spelling)
@@ -136,7 +136,12 @@ class SURResult(ResultProtocolMixin):
         if self._var_cov is None:
             return None
         labels = list(self.params.index)
-        return pd.DataFrame(self._var_cov, index=labels, columns=labels)
+        out: pd.DataFrame = aliased_frame(
+            pd.DataFrame(self._var_cov, index=labels, columns=labels),
+            self._term_aliases,
+            self._term_owner,
+        )
+        return out
 
     def _stacked(self, key: str) -> pd.Series:
         """One equation entry stacked over equations, labelled ``eq:var``

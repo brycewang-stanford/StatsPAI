@@ -391,7 +391,17 @@ def _params_vcov(result: Any) -> pd.DataFrame:
                 diagnostics={"n_params": int(len(se))},
             )
         V = np.array([[float(se[0]) ** 2]])
-    return pd.DataFrame(V, index=names, columns=names)
+    # a retired label (``vcov().loc["_cons", "_cons"]``) keeps answering
+    # for as long as ``params["_cons"]`` does
+    from ._term_names import aliased_frame
+
+    return aliased_frame(
+        pd.DataFrame(V, index=names, columns=names),
+        getattr(params, "_term_aliases", None)
+        or getattr(result, "_term_aliases", None),
+        getattr(result, "_term_owner", None),
+        getattr(result, "_term_renamed_in", None),
+    )
 
 
 def _event_study_with_ci(es: pd.DataFrame, alpha: float) -> pd.DataFrame:

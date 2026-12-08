@@ -18,11 +18,11 @@ ID & Method & Worst diff vs \proglang{R} & Worst diff vs \proglang{Stata} & Verd
 \bottomrule
 \endlastfoot
 \code{01} & OLS + HC1 SE & rel $\le 1.1e-12$ & rel $\le 1.3e-12$ & \textbf{PASS} \\
-\code{02} & 2SLS + HC1 SE & rel $\le 1.1e-11$ & rel $\le 1.1e-11$ & \textbf{PASS} \\
+\code{02} & 2SLS + HC1 SE & rel $\le 6.8e-13$ & rel $\le 5.6e-13$ & \textbf{PASS} \\
 \code{03} & HDFE 2-way FE & rel $\le 5.2e-15$ {\footnotesize (fixest/reghdfe small-sample correction)} & rel $\le 2.9e-15$ & \textbf{PASS} \\
 \code{04} & CS-DiD simple ATT & rel $\le 1.3e-15$ {\footnotesize (estimate and SE both rel $<$ 1e-9)} & rel $\le 1.3e-15$ & \textbf{PASS} \\
 \code{05} & Sun--Abraham event study & rel $\le 4e-11$ {\footnotesize (fixest agg='att' summary parity)} & rel $\le 3.9e-11$ & \textbf{PASS} \\
-\code{06} & RD CCT bias-corrected & rel $\le 5.7e-14$ {\footnotesize (native CCT default-$h$; official Py port recorded separately)} & rel $\le 9.4e-11$ & \textbf{PASS} \\
+\code{06} & RD CCT bias-corrected & rel $\le 1.6e-14$ {\footnotesize (native CCT default-$h$; official Py port recorded separately)} & rel $\le 9.4e-11$ & \textbf{PASS} \\
 \code{07} & Classical SCM & rel $\le 0.024$ {\footnotesize (T4 reference disagreement: native tracks Stata; R Synth differs; exact recovery on identified DGP \code{52})} & rel $\le 0.00042$ & \textit{GAP} \\
 \code{08} & DML PLR (LinReg learners) & rel $\le 0$ {\footnotesize (shared explicit fold\_id)} & rel $\le 3.7e-15$ & \textbf{PASS} \\
 \code{09} & RD density (CJM) & rel $\le 9.3e-12$ {\footnotesize (native CJM/rddensity default parity)} & rel $\le 1.8e-11$ & \textbf{PASS} \\

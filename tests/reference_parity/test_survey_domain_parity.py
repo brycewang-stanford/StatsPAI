@@ -102,6 +102,23 @@ def test_domain_estimates_match_stata_svy_subpop(designs):
     assert m_male.dof == 16
 
 
+def test_domain_row_counts_match_stata_e_N(designs):
+    """Stata 18 ``svy, subpop(dom2): regress y income age`` / ``mean y``:
+    e(N) 100, e(N_sub) 49 (strata 3-4 hold no member and are omitted);
+    ``svy, subpop(male): total y``: e(N) 200, e(N_sub) 102;
+    ``svy: regress y income age``: e(N) 200."""
+    des = designs[0]
+    for fit in (
+        des.glm("y ~ income + age", subpop="dom2"),
+        des.mean("y", subpop="dom2"),
+    ):
+        assert (fit.nobs_design, fit.nobs) == (100, 49)
+    male = des.total("y", subpop="male")
+    assert (male.nobs_design, male.nobs) == (200, 102)
+    whole = des.glm("y ~ income + age")
+    assert (whole.nobs_design, whole.nobs) == (200, 200)
+
+
 def test_df_rules_differ_only_on_psus_without_members(designs):
     des = designs[0]
     stata = des.mean("y", subpop="dom3")

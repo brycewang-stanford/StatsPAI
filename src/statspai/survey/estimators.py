@@ -44,8 +44,14 @@ class SurveyResult(ResultProtocolMixin):
     #: design-based covariance matrix of ``estimate`` (rows in its order)
     var_cov: Optional[np.ndarray] = None
     #: number of rows that enter the estimate (the domain rows under
-    #: ``subpop``; ``None`` for results of replicate designs)
+    #: ``subpop``, Stata ``e(N_sub)``; ``None`` for results of replicate
+    #: designs)
     nobs: Optional[int] = None
+    #: number of rows of the design whose strata and PSUs enter the
+    #: variance (Stata ``e(N)``; under ``subpop`` every row of the strata
+    #: with domain members); equals ``nobs`` without a domain and with
+    #: complete data
+    nobs_design: Optional[int] = None
 
     @property
     def params(self) -> pd.Series:
@@ -366,6 +372,18 @@ def _design_dof(
     return max(float(n_psu - strata_in.size), 1.0)
 
 
+def _design_nobs(design: "SurveyDesign", dom: Optional[np.ndarray] = None) -> int:
+    """Rows of the design behind the variance: Stata ``e(N)`` after ``svy:``.
+
+    For a domain Stata omits the strata without domain members (as the
+    design df does, :func:`_design_dof`) and counts every row of the rest.
+    """
+    if dom is None:
+        return int(design.n)
+    strata_in = np.unique(design._strata_codes[dom])
+    return int(np.isin(design._strata_codes, strata_in).sum())
+
+
 def _deff_denominator(
     values: np.ndarray, weights: np.ndarray, mode: str, total: bool
 ) -> np.ndarray:
@@ -462,7 +480,10 @@ def svymean(
     Returns
     -------
     SurveyResult
-        ``nobs`` is the number of rows that enter the estimate.
+        ``nobs`` is the number of rows that enter the estimate (Stata
+        ``e(N_sub)`` under ``subpop``); ``nobs_design`` the number of rows
+        of the design behind the variance, Stata ``e(N)`` (under
+        ``subpop`` the rows of the strata with domain members).
 
     Examples
     --------
@@ -530,6 +551,7 @@ def svymean(
         alpha=alpha,
         var_cov=V_full,
         nobs=int(design.n if dom is None else np.sum(dom)),
+        nobs_design=_design_nobs(design, dom),
     )
 
 
@@ -588,7 +610,10 @@ def svytotal(
     Returns
     -------
     SurveyResult
-        ``nobs`` is the number of rows that enter the estimate.
+        ``nobs`` is the number of rows that enter the estimate (Stata
+        ``e(N_sub)`` under ``subpop``); ``nobs_design`` the number of rows
+        of the design behind the variance, Stata ``e(N)`` (under
+        ``subpop`` the rows of the strata with domain members).
 
     Examples
     --------
@@ -653,6 +678,7 @@ def svytotal(
         alpha=alpha,
         var_cov=V_full,
         nobs=int(design.n if dom is None else np.sum(dom)),
+        nobs_design=_design_nobs(design, dom),
     )
 
 
@@ -710,7 +736,14 @@ def svyglm(
 
     Returns
     -------
-    SurveyResult with regression coefficient estimates.
+    SurveyResult
+        The regression coefficients. ``nobs`` is the number of rows that enter the estimate: the complete
+        cases in the domain, Stata ``e(N_sub)`` under ``subpop``.
+        ``nobs_design`` is the number of rows of the design behind the
+        variance (under ``subpop`` every row of the strata with domain
+        members): Stata ``e(N)`` when no formula variable is missing
+        (Stata drops rows with a missing variable from ``e(N)``; here they
+        stay in the design with zero scores, as in R).
 
     Examples
     --------
@@ -843,6 +876,7 @@ def svyglm(
         alpha=alpha,
         var_cov=vcov,
         nobs=int(len(pos)),
+        nobs_design=_design_nobs(design, dom),
     )
 
 
