@@ -179,8 +179,10 @@ def test_dml_card_names_the_parameter_it_estimates():
 def test_overrides_only_name_real_functions_and_real_statements():
     """An override that matches nothing is a typo or a stale entry."""
     from statspai._family_cards import VARIANT_OVERRIDES
-    from statspai.registry import _REGISTRY
+    from statspai.registry import _REGISTRY, _ensure_full_registry
 
+    # the registry fills lazily; run alone (or on an xdist worker) it is empty
+    _ensure_full_registry()
     for name, override in VARIANT_OVERRIDES.items():
         assert name in _REGISTRY, name
         raw = _REGISTRY[name].agent_card()  # after overrides
