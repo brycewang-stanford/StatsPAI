@@ -66,6 +66,9 @@ def test_heckman_constants(selection_data, method):
     else:
         sel = r.model_info["selection_equation"]
         assert sel["variable"].iloc[0] == "Intercept"
+        # Stata's heckman, twostep calls the Mills-ratio coefficient mills:lambda
+        assert r.params.index[-1] == "mills:lambda"
+        _retired(r.params, "lambda (IMR)", "mills:lambda")
 
 
 def test_heckprobit_constants(selection_data):

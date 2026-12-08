@@ -2,12 +2,12 @@
 Tests for Heckman (1979) selection model.
 """
 
-import pytest
 import numpy as np
 import pandas as pd
+import pytest
 
-from statspai.regression.heckman import heckman
 from statspai.core.results import CausalResult
+from statspai.regression.heckman import heckman
 
 
 @pytest.fixture
@@ -80,7 +80,7 @@ class TestHeckman:
         result = heckman(
             heckman_data, y="y", x=["x"], select="selected", z=["x", "z_excl"]
         )
-        assert "lambda (IMR)" in result.detail["variable"].values
+        assert "mills:lambda" in result.detail["variable"].values
 
     def test_no_selection_bias(self):
         """When errors are uncorrelated, lambda should be insignificant."""

@@ -393,7 +393,7 @@ def test_heckman_twostep_reports_the_selection_equation(lalonde):
     outcome = res.detail.set_index("variable")["coefficient"]
     assert outcome["age"] == pytest.approx(335.6192939, rel=1e-9)
     assert outcome["educ"] == pytest.approx(283.5991755, rel=1e-9)
-    assert outcome["lambda (IMR)"] == pytest.approx(-20577.82141, rel=1e-9)
+    assert outcome["mills:lambda"] == pytest.approx(-20577.82141, rel=1e-9)
     assert res.model_info["wald_df"] == 2
 
 
@@ -416,7 +416,7 @@ def test_heckman_twostep_rho_outside_the_unit_interval(lalonde):
     assert se["age"] == pytest.approx(151.2717, rel=5e-6)
     assert se["educ"] == pytest.approx(408.7517, rel=5e-6)
     assert se["Intercept"] == pytest.approx(7636.318, rel=5e-6)
-    assert se["lambda (IMR)"] == pytest.approx(17784.69, rel=5e-6)
+    assert se["mills:lambda"] == pytest.approx(17784.69, rel=5e-6)
     assert "Selection Equation" in str(res.summary())
 
 

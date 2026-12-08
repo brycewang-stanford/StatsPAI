@@ -148,8 +148,8 @@ def test_heckman_two_step(G, cs):
     close(table.loc["x1", "se"], G["heck2.se_x1"], rtol=1e-7)
     close(table.loc["Intercept", "coefficient"], G["heck2.b_cons"], rtol=1e-8)
     close(table.loc["Intercept", "se"], G["heck2.se_cons"], rtol=1e-7)
-    close(table.loc["lambda (IMR)", "coefficient"], G["heck2.lambda"], rtol=1e-8)
-    close(table.loc["lambda (IMR)", "se"], G["heck2.se_lambda"], rtol=1e-7)
+    close(table.loc["mills:lambda", "coefficient"], G["heck2.lambda"], rtol=1e-8)
+    close(table.loc["mills:lambda", "se"], G["heck2.se_lambda"], rtol=1e-7)
     close(res.model_info["rho"], G["heck2.rho"], rtol=1e-8)
     close(res.model_info["sigma"], G["heck2.sigma"], rtol=1e-8)
 

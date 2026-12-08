@@ -157,8 +157,8 @@ def test_example_17_5_heckman_translation_follows_stata_default():
         [
             two.params["educ"],
             two.std_errors["educ"],
-            two.params["lambda (IMR)"],
-            two.std_errors["lambda (IMR)"],
+            two.params["mills:lambda"],
+            two.std_errors["mills:lambda"],
         ],
         [0.1090655302, 0.0155229548, 0.0322618551, 0.1336246435],
         # the inverse Mills ratio comes from a probit that each program

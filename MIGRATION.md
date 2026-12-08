@@ -27,6 +27,7 @@ No estimate, standard error or p-value changes. Labels do.
 | outcome constant of `sp.heckman`, `sp.heckprobit` | `const` | `Intercept` |
 | selection constant of `sp.heckman(method="ml")`, `sp.heckprobit` | `select:const` | `select:Intercept` |
 | first row of `sp.heckman(...).model_info["selection_equation"]` | `const` | `Intercept` |
+| Mills-ratio coefficient of `sp.heckman` (two-step) | `lambda (IMR)` | `mills:lambda` (Stata) |
 | mean constant of `sp.betareg` | `_cons` | `Intercept` (`_cons_phi` unchanged) |
 | frontier constant of `sp.frontier`, `sp.xtfrontier` and the rest of the frontier family | `_cons` | `Intercept` (`ln_sigma_u`, `u__cons`, `p__cons` unchanged) |
 | class constants of `sp.lcsf` | `c1:_cons`, `c2:_cons` | `c1:Intercept`, `c2:Intercept` |

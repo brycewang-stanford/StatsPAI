@@ -340,7 +340,8 @@ def heckman(
         )
 
     # Variable names
-    var_names = [INTERCEPT] + x + ["lambda (IMR)"]
+    # mills:lambda as Stata's heckman, twostep (``lambda (IMR)`` before 1.49)
+    var_names = [INTERCEPT] + x + ["mills:lambda"]
     z_stats = beta / se
     pvals = 2 * stats.norm.sf(np.abs(z_stats))
 
@@ -433,7 +434,12 @@ def heckman(
         "y": y,
         "nobs": int(n_total),
     }
-    return attach_term_aliases(res, _RETIRED, "sp.heckman", RENAMED_IN_SYSTEMS)
+    return attach_term_aliases(
+        res,
+        {**_RETIRED, "lambda (IMR)": "mills:lambda"},
+        "sp.heckman",
+        RENAMED_IN_SYSTEMS,
+    )
 
 
 def _heckman_usable_design(

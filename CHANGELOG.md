@@ -35,7 +35,9 @@ All notable changes to StatsPAI will be documented in this file.
   StatsPAI 1.49". Stata's `[select]_cons` keeps working in `sp.test`,
   `sp.lincom` and `sp.nlcom` without a warning. The labels of the other
   equations and of the ancillary parameters stay (`_cons_phi`, `phi_z`,
-  `ln_sigma_u`, `u__cons`, `p__cons`, `athrho`). The
+  `ln_sigma_u`, `u__cons`, `p__cons`, `athrho`). The two-step
+  `sp.heckman` calls the Mills-ratio coefficient `mills:lambda`, as
+  Stata's `heckman, twostep` does (was `lambda (IMR)`). The
   `selection_equation` table of `sp.heckman` (two-step) and the `detail`
   tables use the new labels only. No estimate changes; the Track A
   modules 28, 29, 43 and 61 reproduce byte for byte or within 1e-10.

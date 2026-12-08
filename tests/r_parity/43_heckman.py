@@ -36,9 +36,9 @@ def main():
             label = "intercept" if name == "Intercept" else name
             rows.append(ParityRecord(MODULE, "py",
                 f"beta_{label}", estimate=est, se=sev, n=int(len(df))))
-    # lambda (IMR) coefficient
-    if "lambda (IMR)" in dct:
-        est, sev = dct["lambda (IMR)"]
+    # lambda coefficient (mills:lambda, as Stata)
+    if "mills:lambda" in dct:
+        est, sev = dct["mills:lambda"]
         rows.append(ParityRecord(MODULE, "py", "lambda_imr",
             estimate=est, se=sev, n=int(len(df))))
 

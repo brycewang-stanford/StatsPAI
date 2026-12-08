@@ -153,7 +153,7 @@ class TestHeckmanFullVector:
         assert "Intercept" in idx
         assert "education" in idx
         assert "experience" in idx
-        assert "lambda (IMR)" in idx
+        assert "mills:lambda" in idx
 
     def test_headline_is_first_regressor(self, heckman_df):
         r = sp.heckman(
