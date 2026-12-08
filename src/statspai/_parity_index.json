@@ -22566,6 +22566,7 @@
         "tests/reference_parity/test_regression_stories_r_parity.py",
         "tests/reference_parity/test_sasp_within_parity.py",
         "tests/reference_parity/test_spdep_parity.py",
+        "tests/reference_parity/test_suest_Stata_parity.py",
         "tests/reference_parity/test_survey_causal_parity.py",
         "tests/reference_parity/test_survey_replicate_parity.py",
         "tests/reference_parity/test_textbook_methods_stata_parity.py",
@@ -27106,6 +27107,7 @@
         "tests/reference_parity/test_joint_wald_stata_parity.py",
         "tests/reference_parity/test_postestimation_parity.py",
         "tests/reference_parity/test_r2_postest_parity.py",
+        "tests/reference_parity/test_suest_Stata_parity.py",
         "tests/reference_parity/test_textbook_syllabus_stata_parity.py"
       ],
       "also_verified_by": [

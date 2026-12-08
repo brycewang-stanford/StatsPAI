@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.47.0 → next: ⚠️ third batch of textbook fixes (2026-12-08)
+## 1.47.0 → 1.48.0: ⚠️ third batch of textbook fixes (2026-12-08)
 
 These calls give different numbers, each now equal to Stata 18 or R on
 the book's example or on simulated data. The last column says how to get
@@ -106,7 +106,7 @@ MA root on the unit circle in `model_info["boundary_maximum"]` but does
 not adopt it (R's answer), so npext stays at −47.163492 where Stata gives
 −44.032579.
 
-## 1.47.0 → next: ⚠️ round two of the second batch of textbook fixes (2026-12)
+## 1.47.0 → 1.48.0: ⚠️ round two of the second batch of textbook fixes (2026-12)
 
 These calls give different numbers. The last column says how to get the
 old number back; "none" means the old number was not the stated
@@ -169,7 +169,7 @@ two agree only on demeaned input. Weibull shared-frailty SEs of
 `sp.survreg(shared=)` follow the exact observed information (Stata `ml
 d0`, R `parfm`), about 1.4% above `streg`'s.
 
-## 1.47.0 → next: ⚠️ second batch of textbook fixes (2026-12)
+## 1.47.0 → 1.48.0: ⚠️ second batch of textbook fixes (2026-12)
 
 These calls give different numbers, each now equal to Stata 18 or R on
 the book's example. Where an option brings the old number back, it is in
@@ -241,7 +241,7 @@ unknown `output=` raises. Reading an uncalled result method as data
 and the `method="be"` `nobs` of `sp.panel` (groups) keep their defaults;
 each has a new option for the Stata or R convention.
 
-## 1.47.0 → next: ⚠️ `sp.panel_fgls` names, random-effects quadrature, `sp.sar_gmm`, `ph_test`
+## 1.47.0 → 1.48.0: ⚠️ `sp.panel_fgls` names, random-effects quadrature, `sp.sar_gmm`, `ph_test`
 
 Four estimators were checked against Stata on the examples of
 *Microeconometrics Using Stata* and now reproduce it. Each of them
@@ -304,7 +304,7 @@ number).
 the grouping variable is named like a treatment (`treat`, `treated`,
 `treatment`, `d`, `trt`). Any other 0/1 variable is labelled `0` / `1`.
 
-## 1.47.0 → next: ⚠️ Kaplan-Meier `group` column holds the data's values
+## 1.47.0 → 1.48.0: ⚠️ Kaplan-Meier `group` column holds the data's values
 
 `sp.kaplan_meier(..., group="arm")` labelled the groups with strings, so
 `table[table.group == 0]` selected no rows when `arm` was numeric.
@@ -318,7 +318,7 @@ Code that filtered with the text label (`table[table.group == "1.0"]`,
 `.query("group == '0'")`) now selects no rows: compare with the value, or
 with `table.group.astype(str)`. Estimates are unchanged.
 
-## 1.47.0 → next: ⚠️ a `| ...` block the estimator cannot absorb now raises
+## 1.47.0 → 1.48.0: ⚠️ a `| ...` block the estimator cannot absorb now raises
 
 **Check any result from these calls made with an earlier release.** No
 estimate changes for a formula without a bar.
@@ -337,7 +337,7 @@ IV formula `y ~ regressors | instruments` in `sp.iv` / `sp.ivreg` is
 unchanged, as are `sp.feols`, `sp.fepois`, `sp.feglm`, `sp.ppmlhdfe`,
 `sp.hdfe_ols`, `sp.nbreg` and `sp.xtnbreg`.
 
-## 1.47.0 → next: coefficient labels (`Intercept`, IV order, panel names), ⚠️ t statistics after replaced variances
+## 1.47.0 → 1.48.0: coefficient labels (`Intercept`, IV order, panel names), ⚠️ t statistics after replaced variances
 
 No estimate, standard error or p-value changes by name. Labels and the
 order of IV coefficients do.

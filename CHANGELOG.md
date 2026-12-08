@@ -4,6 +4,17 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.48.0] — 2026-12-08
+
+Three batches of textbook problem reports (checked against Stata 18 or
+R), one set of coefficient labels for the regression family, external
+datasets by name (`sp.load_dataset("wooldridge:wage1")` and the MCP
+`load_data` tool, with provenance and a `sha256=` pin), a
+`hidden_confounding=` switch for `sp.dgp_observational`, and result
+cards that no longer build the whole registry (an isolated MCP call
+drops from about 23 s to under 10 s). The calls whose numbers change
+are under the ⚠️ headings below and in `MIGRATION.md`.
+
 One set of coefficient labels for the regression family (items C1 to C3 of
 the Wooldridge / Mixtape replay report). No estimate or standard error
 changes by name; the t statistics after replaced cluster variances do (see
