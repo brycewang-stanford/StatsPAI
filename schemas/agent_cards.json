@@ -20720,6 +20720,7 @@
       "source": "reference_parity",
       "status": "analytical-only",
       "tests": [
+        "tests/reference_parity/test_hausman_mlogit_stata.py",
         "tests/reference_parity/test_textbook_methods_stata_parity.py"
       ],
       "tolerance": ""
@@ -20807,7 +20808,7 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_textbook_methods_stata_parity.py"
+      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_hausman_mlogit_stata.py"
     ],
     "validation_status": "validated"
   },
@@ -140337,7 +140338,7 @@
     "reference": "lumley2004analysis",
     "returns": {
       "class": "SurveyResult",
-      "description": "SurveyResult: nobs is the number of rows that enter the estimate.",
+      "description": "SurveyResult: nobs is the number of rows that enter the estimate (Stata e(N_sub) under subpop); nobs_design the number of rows of the design behind the variance, Stata e(N) (under subpop the rows of the strata with domain members).",
       "fields": {
         "alpha": "float",
         "ci_lower": "pd.Series",
@@ -140346,6 +140347,7 @@
         "dof": "float",
         "estimate": "pd.Series",
         "nobs": "Optional[int]",
+        "nobs_design": "Optional[int]",
         "std_error": "pd.Series",
         "var_cov": "Optional[np.ndarray]"
       }
@@ -140487,7 +140489,7 @@
     "reference": "lumley2004analysis",
     "returns": {
       "class": "SurveyResult",
-      "description": "SurveyResult: nobs is the number of rows that enter the estimate.",
+      "description": "SurveyResult: nobs is the number of rows that enter the estimate (Stata e(N_sub) under subpop); nobs_design the number of rows of the design behind the variance, Stata e(N) (under subpop the rows of the strata with domain members).",
       "fields": {
         "alpha": "float",
         "ci_lower": "pd.Series",
@@ -140496,6 +140498,7 @@
         "dof": "float",
         "estimate": "pd.Series",
         "nobs": "Optional[int]",
+        "nobs_design": "Optional[int]",
         "std_error": "pd.Series",
         "var_cov": "Optional[np.ndarray]"
       }
@@ -140636,7 +140639,7 @@
     "reference": "binder1983variances, lumley2004analysis",
     "returns": {
       "class": "SurveyResult",
-      "description": "SurveyResult with regression coefficient estimates.",
+      "description": "SurveyResult: The regression coefficients. nobs is the number of rows that enter the estimate: the complete cases in the domain, Stata e(N_sub) under subpop.",
       "fields": {
         "alpha": "float",
         "ci_lower": "pd.Series",
@@ -140645,6 +140648,7 @@
         "dof": "float",
         "estimate": "pd.Series",
         "nobs": "Optional[int]",
+        "nobs_design": "Optional[int]",
         "std_error": "pd.Series",
         "var_cov": "Optional[np.ndarray]"
       }
@@ -144064,9 +144068,9 @@
       "Stata parity module 44_mlogit",
       "Cross-language parity (bit-exact) vs nnet::multinom [R version 4.5.2 (2025-10-31), nnet 7.3.20]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 44_mlogit -- tests/r_parity/44_mlogit.py",
       "tests/external_parity/test_ding_linear_model.py",
+      "tests/reference_parity/test_hausman_mlogit_stata.py",
       "tests/reference_parity/test_linear_model_extensions_parity.py",
-      "tests/reference_parity/test_vce_grammar_stata_parity.py",
-      "tests/reference_parity/test_vuong_pscl_parity.py"
+      "tests/reference_parity/test_vce_grammar_stata_parity.py"
     ],
     "validation_status": "certified"
   },

@@ -10932,6 +10932,7 @@
       "source": "reference_parity",
       "status": "analytical-only",
       "test": [
+        "tests/reference_parity/test_hausman_mlogit_stata.py",
         "tests/reference_parity/test_textbook_methods_stata_parity.py"
       ],
       "tolerance": ""
@@ -12417,16 +12418,16 @@
       "function": "iv",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 1.143260125616902e-11,
-        "rel_vs_Stata": 1.1441798686230402e-11,
+        "rel_vs_R": 6.76157449512381e-13,
+        "rel_vs_Stata": 5.562279669538241e-13,
         "statistic": [
           "beta_(Intercept)",
+          "beta_educ",
           "beta_exper",
           "beta_expersq",
           "beta_black",
           "beta_south",
-          "beta_smsa",
-          "beta_educ"
+          "beta_smsa"
         ],
         "tolerance": 1e-06
       },
@@ -12439,8 +12440,8 @@
         "sp.ivreg is a thin keyword-normalising wrapper that returns iv(formula=..., data=..., robust=..., cluster=..., **kwargs) (src/statspai/regression/iv.py), so the agreement is exact by construction as well as by measurement."
       ],
       "point_estimate_rel": {
-        "R": 1.143260125616902e-11,
-        "Stata": 1.1441798686230402e-11
+        "R": 6.76157449512381e-13,
+        "Stata": 5.562279669538241e-13
       },
       "python_call": "sp.ivreg",
       "reference": "AER::ivreg",
@@ -12449,8 +12450,8 @@
         "R": "R version 4.5.2 (2025-10-31)"
       },
       "se_rel": {
-        "R": 8.029187806462681e-12,
-        "Stata": 7.614043044657219e-12
+        "R": 2.6184615080096858e-12,
+        "Stata": 2.2033167462019773e-12
       },
       "sides": [
         "py",
@@ -12720,16 +12721,16 @@
       "function": "ivreg",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 1.143260125616902e-11,
-        "rel_vs_Stata": 1.1441798686230402e-11,
+        "rel_vs_R": 6.76157449512381e-13,
+        "rel_vs_Stata": 5.562279669538241e-13,
         "statistic": [
           "beta_(Intercept)",
+          "beta_educ",
           "beta_exper",
           "beta_expersq",
           "beta_black",
           "beta_south",
-          "beta_smsa",
-          "beta_educ"
+          "beta_smsa"
         ],
         "tolerance": 1e-06
       },
@@ -12739,8 +12740,8 @@
       "module_id": "02_iv",
       "notes": [],
       "point_estimate_rel": {
-        "R": 1.143260125616902e-11,
-        "Stata": 1.1441798686230402e-11
+        "R": 6.76157449512381e-13,
+        "Stata": 5.562279669538241e-13
       },
       "python_call": "sp.ivreg",
       "reference": "AER::ivreg",
@@ -12749,8 +12750,8 @@
         "R": "R version 4.5.2 (2025-10-31)"
       },
       "se_rel": {
-        "R": 8.029187806462681e-12,
-        "Stata": 7.614043044657219e-12
+        "R": 2.6184615080096858e-12,
+        "Stata": 2.2033167462019773e-12
       },
       "sides": [
         "py",
@@ -16255,6 +16256,7 @@
     {
       "additional_tests": [
         "tests/external_parity/test_ding_linear_model.py",
+        "tests/reference_parity/test_hausman_mlogit_stata.py",
         "tests/reference_parity/test_linear_model_extensions_parity.py",
         "tests/reference_parity/test_vce_grammar_stata_parity.py",
         "tests/reference_parity/test_vuong_pscl_parity.py"
@@ -21742,8 +21744,8 @@
       "function": "rdd",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 5.703082084295922e-14,
-        "rel_vs_Stata": 9.441641705371993e-11,
+        "rel_vs_R": 1.641196337165774e-14,
+        "rel_vs_Stata": 9.446185239647048e-11,
         "statistic": [
           "default_conventional_est",
           "default_robust_est"
@@ -21759,8 +21761,8 @@
         "sp.rdd renames running= / cutoff= to x= / c= and returns rdrobust(data=..., y=..., x=running, c=cutoff, fuzzy=..., **kwargs) (src/statspai/_article_aliases.py), so the agreement is exact by construction as well as by measurement."
       ],
       "point_estimate_rel": {
-        "R": 5.703082084295922e-14,
-        "Stata": 9.441641705371993e-11
+        "R": 1.641196337165774e-14,
+        "Stata": 9.446185239647048e-11
       },
       "python_call": "sp.rdrobust (native CCT; port recorded separately)",
       "reference": "rdrobust::rdrobust",
@@ -21769,8 +21771,8 @@
         "rdrobust": "4.0.0"
       },
       "se_rel": {
-        "R": 1.039657225327433e-13,
-        "Stata": 1.604716255223029e-10
+        "R": 2.0913217083502288e-14,
+        "Stata": 1.6059477086570333e-10
       },
       "sides": [
         "py",
@@ -22187,8 +22189,8 @@
       "function": "rdrobust",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 5.703082084295922e-14,
-        "rel_vs_Stata": 9.441641705371993e-11,
+        "rel_vs_R": 1.641196337165774e-14,
+        "rel_vs_Stata": 9.446185239647048e-11,
         "statistic": [
           "default_conventional_est",
           "default_robust_est"
@@ -22201,8 +22203,8 @@
       "module_id": "06_rd",
       "notes": [],
       "point_estimate_rel": {
-        "R": 5.703082084295922e-14,
-        "Stata": 9.441641705371993e-11
+        "R": 1.641196337165774e-14,
+        "Stata": 9.446185239647048e-11
       },
       "python_call": "sp.rdrobust (native CCT; port recorded separately)",
       "reference": "rdrobust::rdrobust",
@@ -22211,8 +22213,8 @@
         "rdrobust": "4.0.0"
       },
       "se_rel": {
-        "R": 1.039657225327433e-13,
-        "Stata": 1.604716255223029e-10
+        "R": 2.0913217083502288e-14,
+        "Stata": 1.6059477086570333e-10
       },
       "sides": [
         "py",
