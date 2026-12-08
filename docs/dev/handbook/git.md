@@ -84,3 +84,13 @@ PYTHONPATH="$(pwd)/src" python3 scripts/dump_schemas.py
 - **身份**：远程 runtime 用 `GITHUB_TOKEN`（fine-grained，仅 `contents:write` + `pull-requests:write`，scope 限本仓库），不要复用 user PAT。Token 通过 Colab Secrets 或 runtime env 注入，**禁止**写进 notebook 源码或 commit message。
 - **合并策略**：本地审视过 JSON 数字合理（speedup 不离谱 / 没退化）后 **squash merge**；不合理则 close + 排查。
 - **频率**：同一 bench 同一 GPU 同一天**只允许一个 open PR**，避免噪音。重跑覆盖旧 PR 用 force-push 同分支（这一条是 §9 "禁止 force" 的例外，因为 PR 本身就是审视点）。
+
+## 精简流程（2026-12-08）
+
+1.48.0 那一轮，一个几百行的数据路由拖成了一整天。时间花在检查连锁触发、发版顺带收进别人的工作、多会话互等上。下面三条是从那次总结出来的：
+
+- **功能和发版分开**。功能做完、闸门全绿就推，不等发版。发版单独一个会话、单独一个时间点做，只收已在 main 上的东西。发版窗口里只放行警告文字写着本版本号的 commit，其余的等 tag 之后再推。
+- **Linux 抽查跟着功能走**。推一批新测试之后，马上在 Linux 上抽查这批文件：`gh workflow run linux-spot-check.yml --ref main -f pytest_args="<files>" -f pandas3=true`。不要攒到发版时，再用 `git diff --name-only v<上一版>..HEAD -- tests` 一次扫几百个文件。
+- **路上发现的无关问题先记下来**。写进未决项，问过用户再做，不顺手扩大范围。数值错误除外：发现了就停下来报告。
+
+重录 trace 只用一条命令：`python scripts/trace_parity_provenance.py --stale`（见 CLAUDE.md §5.1）。

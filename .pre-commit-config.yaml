@@ -278,9 +278,9 @@ repos:
       # push: the original-data ledger went stale on main under two parallel
       # lines of work, and one result (LaLonde psm_att) no longer reproduced.
       # Hash comparisons and one table re-tabulation, about 3 s. A failure
-      # names the modules; re-run them, diff the result against the
-      # committed one, then `python scripts/trace_parity_provenance.py NN`
-      # (add `--ledger orig` for tests/orig_parity).
+      # names the modules; `python scripts/trace_parity_provenance.py --stale`
+      # reruns them, checks the result against the committed one (1e-9) and
+      # re-records both ledgers.
       - id: parity-traces
         name: parity trace ledgers describe the tree (Track A + original data)
         entry: >-

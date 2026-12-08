@@ -109,7 +109,7 @@ def test_every_module_is_traced_and_the_trace_is_current():
     assert not stale, (
         "Track A traces no longer describe the tree (entry script, estimation-"
         "path source, or committed result changed); re-run "
-        f"`python scripts/trace_parity_provenance.py {' '.join(s[:2] for s in stale)}`"
+        "`python scripts/trace_parity_provenance.py --stale`"
         f": {stale}"
     )
     errors = {stem: rec["error"] for stem, rec in trace.items() if rec.get("error")}
@@ -276,3 +276,22 @@ def test_version_bump_does_not_stale_a_trace_but_other_edits_do(tmp_path):
     first = tracer._sha256(other)
     other.write_text(body.replace("1.0.0", "9.9.9"), encoding="utf-8")
     assert tracer._sha256(other) != first
+
+
+def test_stale_retrace_refuses_a_rerun_that_moves_a_number():
+    # ``--stale`` records a trace only when the rerun reproduces the
+    # committed result to 1e-9 (relative, floored at 1).
+    gaps = _load_tracer()._numeric_gaps
+    old = {"rows": [{"estimate": 0.2854768355, "se": 1e-12, "n": 200, "term": "x"}]}
+    same = {
+        "rows": [{"estimate": 0.2854768355 + 1e-10, "se": 0.0, "n": 200, "term": "x"}]
+    }
+    moved = {
+        "rows": [
+            {"estimate": 0.2854768355 * (1 + 1e-6), "se": 1e-12, "n": 200, "term": "x"}
+        ]
+    }
+    assert gaps(old, same) == []
+    assert gaps(old, moved) == ["/rows[0]/estimate: 0.2854768355 -> 0.2854771209768355"]
+    assert gaps(old, {"rows": []}) == ["/rows: length 1 -> 0"]
+    assert gaps({"a": 1}, {"b": 1}) and gaps({"a": 1}, {"a": 1}) == []

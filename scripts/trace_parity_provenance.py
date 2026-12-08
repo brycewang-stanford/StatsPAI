@@ -320,43 +320,64 @@ def _worker(stem: str, scratch: str, ledger: str = "r") -> dict:
     }
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("modules", nargs="*", help="module number prefixes")
-    ap.add_argument("--child", help=argparse.SUPPRESS)
-    ap.add_argument(
-        "--ledger",
-        choices=sorted(LEDGERS),
-        default="r",
-        help="r = Track A (tests/r_parity); orig = original-data ledger",
-    )
-    args = ap.parse_args()
-    parity = _ledger_dir(args.ledger)
-    out = trace_path(args.ledger)
+#: Reproducibility tolerance of a rerun against the committed result.
+REPRO_TOL = 1e-9
 
-    if args.child:
-        path = parity / f"{args.child}.py"
-        import warnings
 
-        warnings.simplefilter("ignore")
-        rec = _run_one(path)
-        sys.stdout.write("\n@@TRACE@@" + json.dumps(rec) + "\n")
-        return
+def _numeric_gaps(old, new, path: str = "") -> list:
+    """Paths where two result JSONs differ: numbers beyond ``REPRO_TOL``
+    (relative, floored at 1), or keys / lengths that do not match."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        gaps = [f"{path}/{k}: missing" for k in old.keys() ^ new.keys()]
+        for k in old.keys() & new.keys():
+            gaps += _numeric_gaps(old[k], new[k], f"{path}/{k}")
+        return gaps
+    if isinstance(old, list) and isinstance(new, list):
+        if len(old) != len(new):
+            return [f"{path}: length {len(old)} -> {len(new)}"]
+        return [
+            g
+            for i, (a, b) in enumerate(zip(old, new))
+            for g in _numeric_gaps(a, b, f"{path}[{i}]")
+        ]
+    num = (int, float)
+    if isinstance(old, num) and isinstance(new, num) and not isinstance(old, bool):
+        if old != new and not abs(old - new) <= REPRO_TOL * max(1.0, abs(old)):
+            return [f"{path}: {old!r} -> {new!r}"]
+    return []
 
-    stems = sorted(p.stem for p in parity.glob("[0-9][0-9]*_*.py"))
-    if args.modules:
-        stems = [s for s in stems if s.split("_")[0] in set(args.modules)]
+
+def _record(ledger: str, stems: list, check: bool = False) -> list:
+    """Trace ``stems`` and write the ledger. With ``check``, a module whose
+    rerun does not reproduce its committed result to ``REPRO_TOL`` is not
+    recorded; the return value lists those modules with their gaps."""
+    parity = _ledger_dir(ledger)
+    out = trace_path(ledger)
     existing = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
     modules = dict(existing.get("modules", {}))
+    failed = []
     with tempfile.TemporaryDirectory() as scratch:
         # Modules that read an already-frozen CSV read the committed copy
         # (``COMMITTED_DATA_DIR``); modules that dump one write to scratch.
         for stem in stems:
-            rec = _worker(stem, scratch, args.ledger)
+            rec = _worker(stem, scratch, ledger)
+            result = parity / "results" / f"{stem}_py.json"
+            if check and not rec.get("error"):
+                rerun = Path(scratch) / "results" / f"{stem}_py.json"
+                if not rerun.exists() or not result.exists():
+                    gaps = ["no result to compare"]
+                else:
+                    gaps = _numeric_gaps(
+                        json.loads(result.read_text(encoding="utf-8")),
+                        json.loads(rerun.read_text(encoding="utf-8")),
+                    )
+                if gaps:
+                    failed.append((stem, gaps))
+                    print(f"{stem:32s} NOT REPRODUCED: {gaps[:3]}", flush=True)
+                    continue
             # The trace is evidence about *this* source; a later edit to the
             # module invalidates it, and the contract test checks the hash.
             rec["source_sha256"] = _sha256(parity / f"{stem}.py")
-            result = parity / "results" / f"{stem}_py.json"
             rec["result_sha256"] = _sha256(result) if result.exists() else None
             modules[stem] = rec
             status = "ERROR" if rec.get("error") else "ok"
@@ -376,6 +397,64 @@ def main() -> None:
         json.dumps(payload, indent=1, sort_keys=False) + "\n", encoding="utf-8"
     )
     print(f"wrote {out.relative_to(REPO)} ({len(modules)} modules)")
+    return failed
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("modules", nargs="*", help="module number prefixes")
+    ap.add_argument("--child", help=argparse.SUPPRESS)
+    ap.add_argument(
+        "--ledger",
+        choices=sorted(LEDGERS),
+        default="r",
+        help="r = Track A (tests/r_parity); orig = original-data ledger",
+    )
+    ap.add_argument(
+        "--stale",
+        action="store_true",
+        help="both ledgers: re-trace only stale modules, after checking that "
+        "each rerun reproduces its committed result to 1e-9",
+    )
+    args = ap.parse_args()
+    parity = _ledger_dir(args.ledger)
+
+    if args.child:
+        path = parity / f"{args.child}.py"
+        import warnings
+
+        warnings.simplefilter("ignore")
+        rec = _run_one(path)
+        sys.stdout.write("\n@@TRACE@@" + json.dumps(rec) + "\n")
+        return
+
+    if args.stale:
+        # Both ledgers: only the modules whose trace no longer describes the
+        # tree, each recorded only if its rerun reproduces the committed result.
+        failed = []
+        for ledger in sorted(LEDGERS):
+            path = trace_path(ledger)
+            recs = json.loads(path.read_text(encoding="utf-8")).get("modules", {})
+            stale = sorted(
+                s for s, r in recs.items() if stale_reasons(s, r, ledger=ledger)
+            )
+            print(f"[{ledger}] stale: {' '.join(stale) or 'none'}", flush=True)
+            if stale:
+                failed += _record(ledger, stale, check=True)
+        if failed:
+            print(
+                f"{len(failed)} module(s) not reproduced to {REPRO_TOL:g}; their "
+                "traces were left stale. Find out why before changing anything "
+                "(docs/dev/handbook/parity.md).",
+                flush=True,
+            )
+            sys.exit(1)
+        return
+
+    stems = sorted(p.stem for p in parity.glob("[0-9][0-9]*_*.py"))
+    if args.modules:
+        stems = [s for s in stems if s.split("_")[0] in set(args.modules)]
+    _record(args.ledger, stems)
 
 
 if __name__ == "__main__":

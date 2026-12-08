@@ -99,7 +99,7 @@ def test_every_module_is_traced_and_the_trace_is_current():
     }
     assert not stale, (
         "original-data traces are stale; re-run "
-        "`python scripts/trace_parity_provenance.py --ledger orig`: " + str(stale)
+        "`python scripts/trace_parity_provenance.py --stale`: " + str(stale)
     )
     assert not {s: r["error"] for s, r in trace.items() if r.get("error")}
 
