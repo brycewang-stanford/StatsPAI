@@ -92,6 +92,17 @@ All notable changes to StatsPAI will be documented in this file.
   from `uv pip freeze` for the running interpreter when `python -m pip
   freeze` is unavailable; the `importlib.metadata` fallback, which a
   strict pack refuses, is left for environments with neither.
+- ⚠️ **Correctness fix: the negative binomial log-likelihood near the
+  Poisson boundary.** `sp.nbreg` computed `lgamma(y + 1/alpha) -
+  lgamma(1/alpha)` directly; at a small dispersion the two terms are of
+  size `(1/alpha) log(1/alpha)` and their difference lost about
+  `eps / alpha` per observation (1e-5 over 1,179 rows at alpha 1e-7, of
+  either sign by platform). It is now computed by Stirling's formula and
+  matches the exact sum to 1e-13 at any dispersion, so the log-likelihood
+  near the boundary is its first-order expansion, as it should be. Fits
+  away from the boundary move in the last bits only (Track A 42
+  reproduces to 3e-17). The zero-inflated models keep their own copy of
+  the formula for now.
 - **`sp.gmm`** no longer reports `converged=False` at the minimum when
   Gauss-Newton converges linearly (a small-residual problem with many
   moments, Sheppard's two-step risk-premia example): convergence is also

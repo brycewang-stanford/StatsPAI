@@ -760,17 +760,72 @@ def _nb2_loglik(
     return float(np.sum(_obs_weighted(_nb2_llobs(y, mu, alpha), weights)))
 
 
-def _nb2_llobs(y: np.ndarray, mu: np.ndarray, alpha: float) -> np.ndarray:
-    """Per-observation NB2 log-likelihood."""
-    r = 1.0 / max(alpha, 1e-300)
-    # lgamma(y + r) - lgamma(r) - lgamma(y+1)
-    # plus r*log(r/(r+mu)) + y*log(mu/(r+mu)).
+def _stirling_remainder(x: np.ndarray) -> np.ndarray:
+    """``lgamma(x) - ((x - 1/2) log x - x + log(2 pi) / 2)`` for ``x >= 15``.
+
+    The asymptotic series to the ``x^-9`` term; the first omitted term,
+    ``691 / (360360 x^11)``, is below 3e-16 at ``x = 15``.
+    """
+    z = 1.0 / (x * x)
     return np.asarray(
-        special.gammaln(y + r)
-        - special.gammaln(r)
+        (
+            1.0 / 12.0
+            - z
+            * (
+                1.0 / 360.0
+                - z * (1.0 / 1260.0 - z * (1.0 / 1680.0 - z * (1.0 / 1188.0)))
+            )
+        )
+        / x
+    )
+
+
+def _lgamma_ratio_excess(y: np.ndarray, r: Any) -> np.ndarray:
+    """``lgamma(y + r) - lgamma(r) - y log r`` without cancellation.
+
+    Taken directly, the two ``lgamma`` terms are of size ``r log r`` and
+    their difference loses ``eps r log r``: at ``r = 1e7`` (a negative
+    binomial dispersion of 1e-7) about 1e-8 per observation, of either
+    sign. For ``r >= 15`` Stirling's formula gives the same quantity as
+    ``(y + r - 1/2) log1p(y / r) - y`` plus the difference of the Stirling
+    remainders, whose rounding is of size ``eps y``.
+    """
+    y = np.asarray(y, dtype=float)
+    r = np.asarray(r, dtype=float)
+    y, r = np.broadcast_arrays(y, r)
+    out = np.empty(y.shape, dtype=float)
+    big = r >= 15.0
+    small = ~big
+    if np.any(small):
+        ys, rs = y[small], r[small]
+        out[small] = special.gammaln(ys + rs) - special.gammaln(rs) - ys * np.log(rs)
+    if np.any(big):
+        yb, rb = y[big], r[big]
+        out[big] = (
+            (yb + rb - 0.5) * np.log1p(yb / rb)
+            - yb
+            + _stirling_remainder(yb + rb)
+            - _stirling_remainder(rb)
+        )
+    return out
+
+
+def _nb2_llobs(y: np.ndarray, mu: np.ndarray, alpha: float) -> np.ndarray:
+    """Per-observation NB2 log-likelihood.
+
+    ``lgamma(y + r) - lgamma(r) - lgamma(y + 1) + r log(r / (r + mu)) +
+    y log(mu / (r + mu))`` with ``r = 1 / alpha``, written as
+    ``[lgamma(y + r) - lgamma(r) - y log r] + y log mu - (y + r)
+    log1p(alpha mu) - lgamma(y + 1)`` so that it stays accurate as alpha
+    goes to its boundary 0 (where it tends to the Poisson value).
+    """
+    a = max(alpha, 1e-300)
+    r = 1.0 / a
+    return np.asarray(
+        _lgamma_ratio_excess(y, r)
+        + y * np.log(np.maximum(mu, 1e-300))
+        - (y + r) * np.log1p(a * mu)
         - special.gammaln(y + 1)
-        + r * np.log(r / (r + mu))
-        + y * np.log(np.maximum(mu, 1e-300) / (r + mu))
     )
 
 
@@ -783,15 +838,15 @@ def _nb1_loglik(
 
 def _nb1_llobs(y: np.ndarray, mu: np.ndarray, delta: float) -> np.ndarray:
     """Per-observation NB1 log-likelihood."""
-    # Parameterize as r = mu/delta  so Var = mu + delta*mu
+    # Parameterize as r = mu/delta  so Var = mu + delta*mu; mu / r = delta,
+    # and the same rewriting as _nb2_llobs keeps it accurate as delta -> 0.
     delta = max(delta, 1e-300)
     r = mu / delta
     return np.asarray(
-        special.gammaln(y + r)
-        - special.gammaln(r)
+        _lgamma_ratio_excess(y, r)
+        + y * np.log(np.maximum(mu, 1e-300))
+        - (y + r) * np.log1p(delta)
         - special.gammaln(y + 1)
-        + r * np.log(r / (r + mu))
-        + y * np.log(np.maximum(mu, 1e-300) / (r + mu))
     )
 
 
@@ -2142,10 +2197,11 @@ def nbreg(
             if is_nb2
             else _nb1_loglik(y_arr, mu, disp_param, w_arr)
         )
-    # Near the boundary lgamma(y + r) - lgamma(r) (r = 1 / alpha, or mu /
-    # delta for NB1) cancels: at alpha ~ 1e-7 its rounding error is ~1e-5
-    # on a thousand rows, larger than any fixed margin and of either sign,
-    # so the margin includes a bound on that error.
+    # The likelihood is computed without the cancellation of lgamma(y + r)
+    # - lgamma(r) (_lgamma_ratio_excess). The margin still allows for the
+    # error a direct lgamma difference would carry (~1e-5 on a thousand
+    # rows at alpha ~ 1e-7, of either sign: what missed the boundary on
+    # Linux), so the decision does not rest on the last bits.
     with np.errstate(all="ignore"):
         r_nb = (
             np.full(n, 1.0 / max(disp_param, 1e-300))

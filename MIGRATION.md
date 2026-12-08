@@ -10,6 +10,7 @@ Internal version-to-version migrations are at the top; the long-form
 | Call | Before | Now | Old number back |
 | --- | --- | --- | --- |
 | `sp.glm(...)` with no constant: null deviance, null log-likelihood, pseudo R-squared | null model `mean(y)` | R's null model `linkinv(offset)` (`linkinv(0)` with no offset); NaN with a warning where that is outside the link's range | refit with a constant (`y ~ 1`) and read its deviance |
+| `sp.nbreg`: log-likelihood near the Poisson boundary | `lgamma(y + 1/alpha) - lgamma(1/alpha)` taken directly, which loses about `eps / alpha` per observation (1e-5 over a thousand rows at alpha 1e-7) | the same quantity by Stirling's formula, accurate to 1e-13; fits away from the boundary move in the last bits only | none: the old value was the rounding error |
 
 `sp.pscore(common_support=True)` now prints the smallest treated score as
 the first block's lower bound when balance holds (display only), and

@@ -72,3 +72,5 @@
 - zip / zinb / hurdle 的常数项名保持 `const` / `inflate_const`；`inflate=` / `zero=` 已接受 `['_cons']`、`['Intercept']`、`[]`。改名要走弃用流程。
 - `sp.nbreg` 的 alpha 不放进 `params`（在 `model_info`），`sp.biprobit` 的方程前缀保持 `eq1.` / `eq2.`（Track A 91 号模块依赖）。两者都会改变现有输出的键。
 - `sp.regress(robust='hc2', dfadjust=True)` 加权且不聚类时继续拒绝：标准误与 Stata 一致，但 Stata 的加权自由度口径未知，宁可拒绝也不给一个对不上的数。
+
+- **负二项似然在 Poisson 边界附近（2026-12-08，`regression/count.py`）**：`_nb2_llobs` / `_nb1_llobs` 不再直接算 `lgamma(y + r) - lgamma(r)`（r = 1/alpha 或 mu/delta），改用 `_lgamma_ratio_excess`：r ≥ 15 时用 Stirling 公式 `(y + r - 1/2) log1p(y/r) - y + s(y+r) - s(r)`，与精确和 `Σ log1p(j/r)` 一致到 1e-13（直接相减在 r = 1e7 时差 2e-8、r = 1e12 时差 5e-3）。边界附近 NB 与 Poisson 似然之差现在就是一阶展开 `(alpha/2) Σ[(y-mu)^2 - y]`（`tests/test_nb_loglik_precision.py`）。边界判断里的舍入余量保留作防护。**未改的两处副本**：`zeroinflated.py`（zinb 的 NB 部分）和 `_negbin.py` 的 `nb2_obs_loglik` / `nb1_obs_loglik`（复步求导用，`special.loggamma` 要能吃复数；改的话 `_stirling_remainder` 和 `log1p` 都支持复数，但要重新验证复步导数）。

@@ -526,9 +526,11 @@ def test_nbreg_boundary_found_when_the_optimiser_stops_early(monkeypatch):
 
 def test_nbreg_boundary_survives_loglik_rounding_noise(monkeypatch):
     # On Linux the fit stopped at alpha ~1e-7, where lgamma(y + 1/alpha) -
-    # lgamma(1/alpha) carries 1e-5 to 1e-4 of rounding noise over these 1,179
-    # rows. Noise that happened to be positive put the NB likelihood above
-    # Poisson's by more than the fixed margin, so the boundary was missed.
+    # lgamma(1/alpha), taken directly, carried 1e-5 to 1e-4 of rounding
+    # noise over these 1,179 rows. Noise that happened to be positive put
+    # the NB likelihood above Poisson's by more than the fixed margin, so
+    # the boundary was missed. The likelihood no longer cancels; the
+    # margin is kept as a guard, and this test injects noise of that size.
     import importlib
 
     from statspai.regression import count
