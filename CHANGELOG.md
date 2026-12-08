@@ -87,6 +87,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- **A partial `ssc=` dict works with pyfixest 0.60.** `sp.feols(...,
+  ssc={"k_adj": False})` and `sp.fepois(..., backend="pyfixest")` raised
+  `KeyError: 'k_fixef'` (or `'G_df'`) on pyfixest 0.60, the version
+  Python 3.10 installs; the missing switches now take pyfixest's defaults,
+  as later pyfixest versions already did. No number changes where the call
+  ran before.
+
 - **`sp.replication_pack(strict=True)` works in a virtual environment
   made by `uv`**, which has no `pip`. The environment listing now comes
   from `uv pip freeze` for the running interpreter when `python -m pip

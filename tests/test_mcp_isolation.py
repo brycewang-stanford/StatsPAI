@@ -237,12 +237,12 @@ def test_hung_call_is_killed_and_nothing_is_left_running(data):
     """Three timeouts in a row: no orphans, no children, pings stay fast.
 
     The deadline covers the child's interpreter start as well as the fit
-    (a few seconds cold), so it is set well above that: the last call has
-    to finish inside it.
+    (a few seconds cold, over 10 s on a loaded machine), so it is set well
+    above that: the warm and the last call have to finish inside it.
     """
     good, hang = data
     srv = _Server(
-        STATSPAI_MCP_ISOLATION="process", STATSPAI_MCP_TOOL_TIMEOUT_SECONDS="10"
+        STATSPAI_MCP_ISOLATION="process", STATSPAI_MCP_TOOL_TIMEOUT_SECONDS="20"
     )
     try:
         # Warm call first, so the baseline includes whatever the server
@@ -259,7 +259,7 @@ def test_hung_call_is_killed_and_nothing_is_left_running(data):
             assert sc["error_kind"] == "timeout"
             assert sc["worker_killed"] is True
             assert sc["worker_may_still_be_running"] is False
-            assert 10.0 <= elapsed < 25.0
+            assert 20.0 <= elapsed < 35.0
             assert _children(srv.proc.pid) == [], "the killed worker is still alive"
         # No orphan was registered and no worker survives: the next call
         # runs normally.

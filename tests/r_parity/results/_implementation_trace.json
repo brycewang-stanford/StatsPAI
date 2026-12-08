@@ -2955,7 +2955,7 @@
    "result_sha256": "adc43cac6900fb9fca20405e77f37d18d0bce00047decb040f3061b08f06db5c"
   },
   "67_panel_glm": {
-   "seconds": 1.3,
+   "seconds": 1.38,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3006,7 +3006,7 @@
     "src/statspai/fixest/_fixef.py": "77f3f0ad5ad8ed923b8ccd6522a8d94a3245a0e1357b47df476cfeca87fa42ea",
     "src/statspai/fixest/_input_checks.py": "4341fab172954a45148c7ae9263fdc4d9faaff5bff5b092dbb5fade46f9d8c9f",
     "src/statspai/fixest/_native.py": "7e822659191e9bc0490782eded9f45fe63826bb2ffbc8983a36dd8667a35c32b",
-    "src/statspai/fixest/wrapper.py": "c892924c72183f3681652c84f4e6d31baef381e723f7b83c2f96f221fa9b905b",
+    "src/statspai/fixest/wrapper.py": "c04a788cbdc1a08dfce813667e24a9e0475f18a0c63acdbaa1a64ceae1823f6b",
     "src/statspai/output/_lineage.py": "840f9cbf774377182affd1c880e84626336b97f9d375e9d516ebb9032f147db9",
     "src/statspai/panel/_hdfe_kernels.py": "2532caba720a62e1ef59514643b48b383077afa755d09fed94b02f1dc5139703",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",

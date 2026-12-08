@@ -41,3 +41,30 @@ def test_missing_pyfixest_says_which_extra_to_install():
             sp.feols("y ~ x | unit", data=df, ssc=switches)
     assert isinstance(err.value, ImportError)
     assert "fixest" in str(err.value)
+
+
+@pytest.mark.parametrize("vcov", ["iid", {"CRV1": "g"}])
+def test_a_partial_ssc_dict_is_the_preset_with_that_switch(vcov):
+    # pyfixest 0.60 raised KeyError('k_fixef' / 'G_df') on a partial dict;
+    # the docs accept any subset of the four switches.
+    pytest.importorskip("pyfixest")
+    import numpy as np
+    import pandas as pd
+
+    r = np.random.default_rng(0)
+    g = r.integers(0, 20, 400)
+    x = r.normal(size=400)
+    d = pd.DataFrame({"y": x + r.normal(size=400) + 0.1 * g, "x": x, "g": g})
+    part = sp.feols("y ~ x | g", d, vcov=vcov, ssc={"k_adj": False})
+    full = sp.feols("y ~ x | g", d, vcov=vcov, ssc=sp.ssc("fixest", k_adj=False))
+    assert part.std_errors["x"] == full.std_errors["x"]
+
+
+def test_complete_for_pyfixest_leaves_other_values_alone():
+    from statspai.core.ssc_presets import complete_for_pyfixest
+
+    full = {"k_adj": True, "k_fixef": "full", "G_adj": True, "G_df": "min"}
+    assert complete_for_pyfixest(full) is full
+    assert complete_for_pyfixest(None) is None
+    odd = {"adj": False}  # not a switch name: pyfixest reports it itself
+    assert complete_for_pyfixest(odd) is odd

@@ -108,6 +108,28 @@ def ssc(preset: str = "fixest", **overrides: Any) -> Dict[str, Any]:
     return dict(resolved)
 
 
+def complete_for_pyfixest(ssc: Any) -> Any:
+    """A partial ``ssc`` dict with pyfixest's defaults filled in.
+
+    The docs accept any subset of the four switches; pyfixest 0.60 reads
+    all four and raises ``KeyError`` on a missing one. Anything other than
+    a dict of known switches is passed through unchanged.
+    """
+    if not isinstance(ssc, dict) or not ssc or not set(ssc) <= set(_SWITCHES):
+        return ssc
+    if set(ssc) == set(_SWITCHES):
+        return ssc
+    import pyfixest as pf
+
+    try:
+        resolved = pf.ssc(**ssc)
+    except TypeError:  # a pyfixest without these switch names
+        return ssc
+    if dataclasses.is_dataclass(resolved) and not isinstance(resolved, type):
+        return dataclasses.asdict(resolved)
+    return dict(resolved)
+
+
 def _pyfixest_available() -> bool:
     try:
         return importlib.util.find_spec("pyfixest") is not None

@@ -30,6 +30,7 @@ from ..core._vcov_spellings import (
     normalises_fixest_vcov,
 )
 from ..core.results import EconometricResults
+from ..core.ssc_presets import complete_for_pyfixest
 from ..core.utils import (
     _widen_narrow_integers,
     r_formula_idioms,
@@ -2450,7 +2451,7 @@ def feols(
     if weights is not None:
         pf_kwargs["weights"] = weights
     if ssc is not None:
-        pf_kwargs["ssc"] = ssc
+        pf_kwargs["ssc"] = complete_for_pyfixest(ssc)
 
     _prefer_compiled_demeaner(pf.feols, pf_kwargs)
     try:
@@ -2980,7 +2981,7 @@ def fepois(
     if weights is not None:
         pf_kwargs["weights"] = weights
     if ssc is not None:
-        pf_kwargs["ssc"] = ssc
+        pf_kwargs["ssc"] = complete_for_pyfixest(ssc)
 
     try:
         _prefer_compiled_demeaner(pf.fepois, pf_kwargs)
