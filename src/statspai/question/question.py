@@ -1223,7 +1223,11 @@ def _dispatch_estimator(
                 "design='did' requires time=....",
                 diagnostics={"time": q.time},
             )
-        did_columns = [q.outcome, q.treatment, q.time]
+        # cohort= names the first-treatment period of a staggered design;
+        # that column, not the 0/1 (or dose) treatment, is what sp.did
+        # reads as the adoption timing
+        did_treat = q.cohort or q.treatment
+        did_columns = [q.outcome, did_treat, q.time]
         if q.id is not None:
             did_columns.append(q.id)
         _require_columns_present(data, did_columns, "did")
@@ -1231,7 +1235,7 @@ def _dispatch_estimator(
         res = sp.did(
             data=data,
             y=q.outcome,
-            treat=q.treatment,
+            treat=did_treat,
             time=q.time,
             id=q.id,
             **did_kwargs,

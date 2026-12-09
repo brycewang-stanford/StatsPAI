@@ -637,10 +637,14 @@ def _structural_columns(
     * another code for the unit (constant within unit, one value per unit),
     * the adoption cohort and anything that is a function of it
       (``first_treat``, a cohort index): constant within unit and fully
-      determined by the first period the unit is treated.
+      determined by the first period the unit is treated,
+    * a treatment date recorded only for the units that are ever treated
+      (constant within unit, missing exactly for the never-treated),
+    * a post-treatment indicator: a 0/1 column that is 1 only in rows
+      where the treatment is on.
 
-    Adjusting for either absorbs the unit fixed effect or the treatment
-    itself, so neither belongs in a default covariate set.
+    Adjusting for any of them absorbs the unit fixed effect or the
+    treatment itself, so none belongs in a default covariate set.
     """
     if id_col is None or id_col not in data.columns:
         return []
@@ -656,20 +660,61 @@ def _structural_columns(
         treated_time = data[time_col].where(data[treatment] > 0)
         adoption = treated_time.groupby(units).min()
     skip = {id_col, time_col, treatment}
+    treated_row: Optional[np.ndarray] = None
+    if adoption is not None and adoption.notna().any():
+        treated_row = (data[treatment] > 0).to_numpy()
     for col in data.columns:
         if col in skip or not pd.api.types.is_numeric_dtype(data[col]):
             continue
         per_unit = data.groupby(units)[col].nunique(dropna=False)
         if per_unit.max() > 1:
-            continue  # varies within unit: an ordinary covariate
+            # varies within unit: an ordinary covariate, unless it is a
+            # 0/1 column switched on only where the treatment is on
+            values = data[col].to_numpy(dtype=float)
+            seen = values[np.isfinite(values)]
+            if (
+                treated_row is not None
+                and seen.size
+                and set(np.unique(seen)) == {0.0, 1.0}
+                and not (np.nan_to_num(values) > 0)[~treated_row].any()
+            ):
+                out.append(col)
+            continue
         first = data.groupby(units)[col].first()
         if first.nunique(dropna=True) == n_units and n_units > 1:
             out.append(col)
             continue
         if adoption is None or first.nunique(dropna=False) < 2:
             continue
+        never = adoption.reindex(first.index).isna()
+        if never.any() and (~never).any() and (first.isna() == never).all():
+            out.append(col)  # a date only the ever-treated units have
+            continue
         key = adoption.reindex(first.index).fillna(-np.inf)
         if (first.groupby(key).nunique(dropna=False) <= 1).all():
+            out.append(col)
+    return out
+
+
+def _outcome_transforms(data: pd.DataFrame, y: str, candidates: List[str]) -> List[str]:
+    """Candidates that are a strictly monotone function of the outcome.
+
+    ``homicide`` next to ``l_homicide``: the same variable in another
+    scale. As a regressor it explains the outcome by itself. Equal (or
+    exactly reversed) ranks on the rows where both are observed say so
+    without guessing the transform.
+    """
+    if y not in data.columns or not pd.api.types.is_numeric_dtype(data[y]):
+        return []
+    out: List[str] = []
+    for col in candidates:
+        both = data[[y, col]].dropna()
+        if len(both) < 3 or both[y].nunique() < 3:
+            continue
+        ranks_y = both[y].rank(method="average").to_numpy()
+        ranks_c = both[col].rank(method="average").to_numpy()
+        flipped = (len(both) + 1) - ranks_c
+        if np.array_equal(ranks_y, ranks_c) or np.array_equal(ranks_y, flipped):
             out.append(col)
     return out
 
@@ -873,6 +918,14 @@ def recommend(
                 "Left out of the default covariates because they encode the "
                 f"unit or the treatment timing: {structural}. Pass "
                 "covariates= to choose them yourself."
+            )
+        same_as_y = _outcome_transforms(data, y, covariates)
+        if same_as_y:
+            covariates = [c for c in covariates if c not in same_as_y]
+            early_notes.append(
+                "Left out of the default covariates because they are the "
+                f"outcome {y!r} in another scale (a monotone transform of "
+                f"it): {same_as_y}. Pass covariates= to choose them yourself."
             )
 
     profile = _profile_data(data, y, treatment, id, time)

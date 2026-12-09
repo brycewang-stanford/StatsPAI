@@ -68,7 +68,8 @@ class AssumptionResult(ResultProtocolMixin):
     """Results from comprehensive assumption audit.
 
     Returned by :func:`statspai.assumption_audit`. Bundles the per-check
-    diagnostics (``checks``), an overall letter ``overall_grade`` (A–F),
+    diagnostics (``checks``), an overall letter ``overall_grade`` (A–F, or
+    ``"?"`` when no assumption of the method was actually tested),
     pass/fail/inconclusive counts, and any ``critical_failures``. Use
     :meth:`summary` for a printable report, :meth:`failed` to list failed
     checks with remedies, and :meth:`passed_all` for a quick gate.
@@ -87,7 +88,7 @@ class AssumptionResult(ResultProtocolMixin):
     >>> audit = sp.assumption_audit(result, data=df, verbose=False)
     >>> type(audit).__name__
     'AssumptionResult'
-    >>> bool(audit.overall_grade in set("ABCDF"))
+    >>> bool(audit.overall_grade in set("ABCDF?"))
     True
     >>> isinstance(audit.failed(), list)
     True
@@ -120,6 +121,11 @@ class AssumptionResult(ResultProtocolMixin):
             f"({self.n_pass} pass, {self.n_fail} fail, "
             f"{self.n_inconclusive} inconclusive)",
         ]
+        if self.overall_grade == "?":
+            lines.append(
+                "  Not graded: no identifying assumption of this method was "
+                "tested here. Run the checks below, or sp.audit(result)."
+            )
 
         if self.critical_failures:
             lines.append("\n⚠ CRITICAL FAILURES:")
@@ -304,7 +310,12 @@ def assumption_audit(
             checks.extend(_audit_iv(result, data, alpha))
 
         # ===== DID =====
-        if _has_token("did", "difference") or "diff-in-diff" in method_str:
+        if (
+            _has_token("did", "difference")
+            or "diff-in-diff" in method_str
+            or any(name in method_str for name in _STAGGERED_DID_NAMES)
+            or isinstance(model_info.get("pretrend_test"), dict)
+        ):
             checks.extend(_audit_did(result, data, alpha))
 
         # ===== RD =====
@@ -320,7 +331,8 @@ def assumption_audit(
             checks.extend(_audit_panel(result, data, alpha))
 
     # If no method-specific checks, run generic
-    if not checks:
+    generic_only = not checks
+    if generic_only:
         checks.extend(_audit_generic(result, data, alpha))
 
     # Method label surfaced on the report — use the richest available.
@@ -342,7 +354,11 @@ def assumption_audit(
     ]
 
     total = n_pass + n_fail + n_inc
-    if total == 0:
+    if total == 0 or (n_fail == 0 and (generic_only or n_pass == 0)):
+        # Nothing was tested (every check is inconclusive), or the method
+        # has no checks of its own and only the sample size was looked
+        # at: neither is evidence that the identifying assumptions hold,
+        # and a letter would read as a clean bill.
         grade = "?"
     elif n_fail == 0:
         grade = "A"
@@ -689,6 +705,20 @@ def _audit_iv(
     return checks
 
 
+#: Method labels of the staggered difference-in-differences estimators,
+#: which do not carry the token "did".
+_STAGGERED_DID_NAMES = (
+    "callaway",
+    "sun and abraham",
+    "sun-abraham",
+    "borusyak",
+    "gardner",
+    "chaisemartin",
+    "staggered",
+    "event study",
+)
+
+
 def _audit_did(
     result: Any,
     data: Optional[pd.DataFrame],
@@ -698,9 +728,15 @@ def _audit_did(
     checks: List[AssumptionCheck] = []
 
     # 1. Parallel trends (from result if available)
-    mi = getattr(result, "model_info", {})
-    if "pretrends_p" in mi:
-        p = mi["pretrends_p"]
+    mi = getattr(result, "model_info", None) or {}
+    p = mi.get("pretrends_p")
+    if p is None and isinstance(mi.get("pretrend_test"), dict):
+        # staggered estimators (sp.callaway_santanna, sp.sun_abraham ...)
+        # store their joint pre-trend test here; sp.audit reads the same
+        p = mi["pretrend_test"].get("pvalue")
+    if p is not None and not np.isfinite(float(p)):
+        p = None
+    if p is not None:
         checks.append(
             AssumptionCheck(
                 assumption="Parallel trends",

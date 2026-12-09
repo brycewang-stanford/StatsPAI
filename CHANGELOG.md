@@ -6,6 +6,27 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- **`sp.causal_question(..., design="did", cohort=...).estimate()`**
+  passed the treatment column to `sp.did` although `cohort=` named the
+  first-treatment period, so a staggered design with a 0/1 or dose
+  treatment was refused ("the cohort column takes more than one value").
+  The cohort column is now what the estimator reads.
+- **`sp.assumption_audit` after a staggered DiD estimator**
+  (`sp.callaway_santanna`, `sp.sun_abraham` ...) checked the sample size
+  only and printed "Overall Grade: A", even when the result's own joint
+  pre-trend test rejected. These results now get the DiD checks, and the
+  parallel-trends check reads `model_info["pretrend_test"]`, as
+  `sp.audit` does.
+- **`sp.assumption_audit` grade.** The grade is `"?"`, with a line
+  saying why, when nothing failed and either every check is inconclusive
+  or the method has no checks of its own (sample size only). It was
+  `"A"`, which read as a clean bill.
+- **`sp.recommend` default covariates** no longer include the outcome
+  in another scale (`homicide` next to `l_homicide`: any strictly
+  monotone transform of `y`), a post-treatment indicator (a 0/1 column
+  that is 1 only where the treatment is on), or a treatment date that
+  only the ever-treated units have. Each exclusion is named in the
+  warnings; `covariates=` overrides it.
 - **`predict(data=new)` after `sp.feols` / `sp.fepois` / `sp.feglm` with
   a stateful transform next to `| fe`** (`y ~ poly(x, 2) | g`,
   `center(x)`, `scale(x)`, `bs(x, df=4)`) was refused: pyfixest fits
