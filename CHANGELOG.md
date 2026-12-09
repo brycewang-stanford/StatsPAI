@@ -23,6 +23,14 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- **`sp.winsor(method="sas")`** (#60). The SAS name for the default
+  percentile: `PROC UNIVARIATE`'s `PCTLDEF=5`, which the WRDS
+  winsorization macro uses. It is the
+  same type-2 rule as `method="stata"` (`_pctile`, `winsor2`) and gives
+  the same cut-offs, also with `include_infinite=True`, `by=` and Polars
+  input. Checked against the definition in the SAS documentation in
+  exact rational arithmetic on `n = 2..120` at 103 percentiles; not
+  against a SAS run.
 - **`nobs_design` on survey results** (`sp.svyglm`, `sp.svymean`,
   `sp.svytotal`): the rows of the design behind the variance, Stata's
   `e(N)`. Under `subpop=` that is every row of the strata with domain
@@ -30,6 +38,15 @@ All notable changes to StatsPAI will be documented in this file.
   `e(N_sub)`). Checked against Stata 18 `svy, subpop()` (100 and 49 on
   the domain fixture; 10351 and 5436 on NHANES II in
   Mitchell's chapter 19).
+
+### Deprecated
+
+- **`sp.winsor(method="r")`** warns and will be removed in 1.51 (#60).
+  It computed the type-2 percentile with R's floating-point arithmetic,
+  so it differed from `"sas"` / `"stata"` at a few uncommon percentiles
+  (the 7th of 100 values is 8 instead of 7.5), and the name suggested R's
+  default `quantile()`, which is type 7. Use `method="sas"`. Until 1.51
+  `"r"` gives the same numbers as before.
 
 ### Fixed
 

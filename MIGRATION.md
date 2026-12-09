@@ -49,6 +49,13 @@ To read Stata names from any result, map them yourself, e.g.
 **Survey row counts.** Survey results gain `nobs_design`, Stata's
 `e(N)`; `nobs` is unchanged (Stata `e(N_sub)` under `subpop=`).
 
+**`sp.winsor(method="r")` is deprecated** and goes in 1.51. Replace it
+with `method="sas"` (the same as the default `"stata"`). The cut-offs
+change only at percentiles where R's floating-point arithmetic misses a
+whole `n p / 100`: 13 of 12,257 points on `n = 2..120`, none at 1, 2.5,
+5, 10, 90, 95, 97.5 or 99. With 100 values, `cuts=(7, 93)` gives a lower
+cut-off of 8 under `"r"` and 7.5 under `"sas"`.
+
 ---
 
 ## 1.48.0 → 1.49.0: ⚠️ `sp.glm` null model without a constant

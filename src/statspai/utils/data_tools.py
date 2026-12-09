@@ -7,6 +7,7 @@ Provides:
 """
 
 import math
+import warnings
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -255,6 +256,10 @@ def _winsor_columns(arguments: Dict[str, Any]) -> Optional[List[str]]:
     return [*names, *by_cols]
 
 
+#: ``method=`` values computed by :func:`_type2_cuts`, and the rule each uses.
+#: SAS documents ``PCTLDEF=5`` as the rule Stata's ``_pctile`` computes.
+_WINSOR_RULES = {"stata": "stata", "sas": "stata", "r": "r"}
+
 #: R's ``quantile()`` takes ``floor(n * probs * (1 + fuzz))`` (R 4.5.2).
 _R_QUANTILE_FUZZ = 4 * np.finfo(float).eps
 
@@ -262,15 +267,16 @@ _R_QUANTILE_FUZZ = 4 * np.finfo(float).eps
 def _type2_cuts(
     vals: np.ndarray, lo_pct: float, hi_pct: float, rule: str
 ) -> List[float]:
-    """The type-2 percentile at two percentiles, as Stata or as R computes it.
+    """The type-2 percentile at two percentiles, exactly or as R computes it.
 
     With ``P = n p / 100`` the percentile is the ``ceil(P)``-th order
     statistic, or the mean of the ``P``-th and the next one when ``P`` is a
-    whole number. The two programs form ``P`` differently, and so disagree
-    on whether it is whole at a few ``(n, p)``:
+    whole number. Programs form ``P`` differently, and so disagree on
+    whether it is whole at a few ``(n, p)``:
 
-    * ``rule='stata'`` (``_pctile``): ``(n * p) / 100``. For ``n = 100,
-      p = 7`` that is exactly 7 and the 7th and 8th values are averaged.
+    * ``rule='stata'`` (``_pctile``, also used for ``method='sas'``):
+      ``(n * p) / 100``. For ``n = 100, p = 7`` that is exactly 7 and the
+      7th and 8th values are averaged, as SAS documents ``PCTLDEF=5``.
     * ``rule='r'`` (``quantile(type = 2)``): ``n * (p / 100)``, whole when
       ``floor(P * (1 + fuzz)) >= P`` with ``fuzz = 4 *
       .Machine$double.eps`` (R 4.5.2). For ``n = 100, p = 7`` that is
@@ -340,12 +346,15 @@ def winsor(
         Suffix for new winsorized columns (when ``replace=False``).
     method : str, default 'stata'
         Percentile definition. ``'stata'`` is Stata's ``_pctile``
-        default, used by ``winsor2`` (the empirical
-        quantile, averaging the two order statistics when ``n p / 100``
-        is an integer). ``'r'`` is R's ``quantile(type = 2)``, used by
-        ``farr::winsorize``: the same definition, computed as R does. The
-        two give the same cutoffs except at a few uncommon percentiles
-        (see Notes). Any other
+        default, used by ``winsor2``: the empirical distribution function
+        with averaging (Hyndman and Fan's type 2), which takes the mean of
+        two order statistics when ``n p / 100`` is a whole number.
+        ``'sas'`` is the same definition under its SAS name, the
+        ``PROC UNIVARIATE`` default ``PCTLDEF=5`` used by the WRDS
+        winsorization macro, and gives the same cutoffs as ``'stata'``.
+        ``'r'`` is deprecated: it is R's ``quantile(type = 2)``, the same
+        definition with R's floating-point arithmetic, and differs from
+        the other two at a few uncommon percentiles (see Notes). Any other
         value is passed to :func:`numpy.percentile` as its ``method``;
         ``'linear'`` reproduces StatsPAI before 1.33.
     subset : str, boolean Series or array, optional
@@ -370,7 +379,7 @@ def winsor(
         ``farr::winsorize()`` and ``farr::truncate()`` do. By default
         infinite values are left out of the cutoffs and left as they are,
         with a warning. NaN is missing either way. Needs
-        ``method='stata'`` or ``'r'``. A cutoff that is itself infinite (more
+        ``method='stata'`` or ``'sas'``. A cutoff that is itself infinite (more
         infinite values in a tail than the percentile cuts off) leaves
         that tail unchanged.
 
@@ -417,16 +426,18 @@ def winsor(
     more group).
 
     Stata and R can differ by one order statistic at a few percentiles
-    other than the usual 1, 5, 10, 90, 95 and 99: with 100 values the 7th
-    percentile is 7.5 in Stata (``100 * 7 / 100`` is exactly 7, so two
-    values are averaged) and 8 in R (``100 * 0.07`` is
-    7.000000000000001). ``method='stata'`` follows Stata and
-    ``method='r'`` follows R, where ``cuts=(lo, hi)`` is
-    ``quantile(v, c(lo, hi) / 100, type = 2)``, that is
-    ``farr::winsorize(v, p_low = lo / 100, p_high = hi / 100)``. farr's
-    one-argument form takes the upper probability as ``1 - prob``, which
-    is not always the same double as ``hi / 100`` (``1 - 0.42`` against
-    ``0.58``) and can move the upper cutoff by one more order statistic.
+    other than the usual 1, 2.5, 5, 10, 90, 95, 97.5 and 99: with 100
+    values the 7th percentile is 7.5 in Stata (``100 * 7 / 100`` is
+    exactly 7, so two values are averaged) and 8 in R (``100 * 0.07`` is
+    7.000000000000001). ``method='stata'`` and ``method='sas'`` take the
+    definition at its word, as the SAS documentation states it for
+    ``PCTLDEF=5``. The deprecated ``method='r'`` follows R, where
+    ``cuts=(lo, hi)`` is ``quantile(v, c(lo, hi) / 100, type = 2)``, that
+    is ``farr::winsorize(v, p_low = lo / 100, p_high = hi / 100)``; it
+    will be removed in 1.51. farr's one-argument form takes the upper
+    probability as ``1 - prob``, which is not always the same double as
+    ``hi / 100`` (``1 - 0.42`` against ``0.58``) and can move the upper
+    cutoff by one more order statistic.
 
     Before 1.33 the cutoffs used numpy's linear interpolation, which
     differs from ``winsor2`` on every variable whose ``n p / 100`` is not
@@ -437,14 +448,29 @@ def winsor(
 
     if vars is None:
         vars = list(df.select_dtypes(include=[np.number]).columns)
-    rule = str(method).lower() if str(method).lower() in ("stata", "r") else None
+    rule = _WINSOR_RULES.get(str(method).lower())
+    if rule == "r":
+        warnings.warn(
+            "sp.winsor(method='r') is deprecated and will be removed in "
+            "1.51; use method='sas' (or 'stata', the same calculation). "
+            "'r' computes the type-2 percentile with R's floating-point "
+            "arithmetic and differs from the documented SAS PCTLDEF=5 rule "
+            "and Stata _pctile at a few uncommon percentiles, e.g. the 7th "
+            "of 100 values is 8 instead of 7.5; at 1, 2.5, 5, 10, 90, 95, "
+            "97.5 and 99 the cutoffs are the same.",
+            DeprecationWarning,
+            # The frame-input shim is skipped by Python (an importlib
+            # bootstrap name), so 2 is the caller of sp.winsor.
+            stacklevel=2,
+        )
     if include_infinite and rule is None:
         raise MethodIncompatibility(
-            f"sp.winsor: include_infinite=True needs method='stata' or 'r', "
-            f"got method={method!r}. The other methods interpolate between "
-            "order statistics, which is undefined next to an infinite value.",
+            f"sp.winsor: include_infinite=True needs method='stata' or "
+            f"'sas', got method={method!r}. The other methods interpolate "
+            "between order statistics, which is undefined next to an "
+            "infinite value.",
             recovery_hint="Drop method= (the default is 'stata') or pass "
-            "method='r', or set the infinite values to NaN first.",
+            "method='sas', or set the infinite values to NaN first.",
         )
     if trim and suffix == "_w":
         suffix = "_tr"

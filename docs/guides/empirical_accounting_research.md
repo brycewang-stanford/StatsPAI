@@ -159,13 +159,15 @@ percentile ranks and are pulled in to the cut-offs, or set to missing with
 sp.winsor(comp, ["mtb"], by="fyear", replace=True, include_infinite=True)
 ```
 
-Stata and R compute the same percentile with different arithmetic, and at
-a few uncommon percentiles they land one order statistic apart. With 100
-values the 7th percentile is 7.5 in Stata and 8 in R. The default
-`method="stata"` follows `winsor2`. Pass `method="r"` to follow
-`quantile(type = 2)`, so that `cuts=(7, 93)` equals
-`farr::winsorize(x, p_low = 0.07, p_high = 0.93)`. At 1, 2.5, 5, 10, 90,
-95, 97.5 and 99 the two are the same.
+The percentile is the one SAS uses by default (`PCTLDEF=5`, the rule in
+the WRDS winsorization macro), Stata's `_pctile` and R's
+`quantile(type = 2)`. `method="sas"` and the default `method="stata"` are
+the same calculation. R computes it with different arithmetic, and at a
+few uncommon percentiles it lands one order statistic away: with 100
+values the 7th percentile is 7.5 by the SAS and Stata rule and 8 in R.
+At 1, 2.5, 5, 10, 90, 95, 97.5 and 99 all three agree, so
+`cuts=(1, 99)` equals `farr::winsorize(x, 0.01)`. `method="r"`, which
+followed R at the other percentiles, is deprecated and goes in 1.51.
 
 A Poisson model can be quasi-separated. In the whistleblower regressions
 every firm with `mobflag = 1` paid no penalty, so that coefficient has no
