@@ -43,7 +43,7 @@ class SURResult(ResultProtocolMixin):
     equation's constant is ``Intercept`` (``demand:Intercept``). The
     label ``demand:_cons`` (before 1.48) still answers on ``params``,
     ``std_errors``, ``tvalues`` and ``pvalues``, with a
-    ``DeprecationWarning``, until 1.50 at the earliest.
+    ``DeprecationWarning``, until 1.52 at the earliest.
 
     Examples
     --------

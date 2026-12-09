@@ -4,6 +4,18 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.50.0] — 2026-12-09
+
+The sixth batch of textbook reports: forty books replayed against Stata 18
+and R, with 25 correctness fixes and the options the replays asked for.
+New: `sp.aipw(ps_covariates=)`, a HAC variance and HAC rank statistics
+for `sp.iv` / `sp.ivreg`, `sp.feols(ssc=)` on the native engine,
+`sp.regress(cluster_df=)`, unconditional `sp.margins` after `sp.tobit`,
+and `predict()` on new data for formulas with `poly()` / `ns()` / `bs()`
+after the estimation frame is gone. The old coefficient labels of 1.48
+and 1.49 keep answering, now until 1.52 at the earliest. The calls whose
+numbers change are under the ⚠️ headings below and in `MIGRATION.md`.
+
 ### ⚠️ Correctness fixes: sixth batch of textbook reports (2026-12-09)
 
 Each item was checked against Stata 18 (or R where named) on the book's
@@ -244,7 +256,7 @@ move; every other output is unchanged.
   ...]` raised `KeyError`. The covariance matrix of every result that
   keeps old labels (`vcov()`, `cov_params()`, `sp.sureg(...).vcov`,
   `sp.qreg(...).vcov()`) now resolves them in rows and columns until
-  1.50, with the same warning. The warning now points at the caller's
+  1.52 at the earliest, with the same warning. The warning now points at the caller's
   line.
 - **`result.params.filter(like=...)` / `filter(regex=...)`** raised
   `TypeError: '_AliasLoc' object is not callable` since 1.48.0 on every

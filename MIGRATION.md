@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.49.0 → unreleased: ⚠️ sixth batch of textbook fixes (2026-12-09)
+## 1.49.0 → 1.50.0: ⚠️ sixth batch of textbook fixes (2026-12-09)
 
 Each row is a correctness fix: the new number is Stata's (or the
 maximum, or the Monte Carlo sampling SD). Fits outside the described case
@@ -44,7 +44,7 @@ returning a number; add `beta_constraints=` to identify β first.
 
 ---
 
-## 1.49.0 → unreleased: ⚠️ `sp.hausman` on multi-equation fits; where old labels still answer
+## 1.49.0 → 1.50.0: ⚠️ `sp.hausman` on multi-equation fits; where old labels still answer
 
 | Call | Before | Now | Old number back |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ returning a number; add `beta_constraints=` to identify β first.
 Single-equation fits give the same numbers as before.
 
 **Old coefficient labels.** The labels renamed in 1.48 and 1.49
-(`_cons`, `const`, `eq:_cons`, `select:const`, ...) answer until 1.50,
+(`_cons`, `const`, `eq:_cons`, `select:const`, ...) answer until 1.52 at the earliest,
 with a `DeprecationWarning`, in these places:
 
 - `params`, `std_errors`, `bse`, `tvalues`, `pvalues`, by `[]`, `.loc`,
@@ -506,7 +506,7 @@ return the coefficient through 1.49, with a
 `std_errors`, `tvalues` and `pvalues`, by `[]`, `.loc`, `.get` and `in`.
 Covariance matrices (`vcov()`), `conf_int()`, `tidy()` and derived Series
 (`result.params + 0`, `.copy()`) carry the new labels only. Replace the old
-labels before 1.50.
+labels before 1.52.
 
 **IV order.** Read IV coefficients by name (`result.params["educ"]`), not
 by position. `data_info["iv"]` (the stored structural design) keeps the

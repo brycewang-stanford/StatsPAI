@@ -1,4 +1,4 @@
-{"fields":["assumptions","limitations","reference","stability","support_tier"],"statspai_version":"1.49.0","functions":{
+{"fields":["assumptions","limitations","reference","stability","support_tier"],"statspai_version":"1.50.0","functions":{
 "ACDResult":{"stability":"stable","support_tier":"extension"},
 "AKMResult":{"stability":"stable","support_tier":"extension"},
 "ALearningResult":{"stability":"stable","support_tier":"extension"},

@@ -205,7 +205,9 @@ def test_beta_mixture_matches_mlexp(lg, mode: str, draw: int) -> None:
         fit = sp.mle(_mixture(lg), {"k": 2.0, "d": 0.5, "a": 0.5}, data=d)
     assert fit.model_info["derivatives"] == mode
     assert fit.model_info["converged"] is True
-    np.testing.assert_allclose(fit.diagnostics["log_likelihood"], ll_ref, rtol=1e-12)
+    # 1e-10: the maximum is flat, and the stopping point moves the
+    # log likelihood by 2e-12 between BLAS builds (Linux, Python 3.10)
+    np.testing.assert_allclose(fit.diagnostics["log_likelihood"], ll_ref, rtol=1e-10)
     np.testing.assert_allclose(fit.params.to_numpy(), b_ref, rtol=1e-6)
     np.testing.assert_allclose(np.asarray(fit.std_errors), se_ref, rtol=1e-6)
 

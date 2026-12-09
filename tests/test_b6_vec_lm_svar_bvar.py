@@ -225,8 +225,14 @@ def test_bvar_trims_missing_rows_at_the_ends_like_var(data):
         warnings.simplefilter("ignore")
         a = sp.bvar(padded, lags=2)
         b = sp.bvar(base, lags=2)
-    np.testing.assert_array_equal(np.asarray(a.coef), np.asarray(b.coef))
-    np.testing.assert_array_equal(np.asarray(a.sigma), np.asarray(b.sigma))
+    # same rows, so the same fit up to rounding (the padded frame's memory
+    # layout changes the last bit on some BLAS builds: 4e-15 on Linux)
+    np.testing.assert_allclose(
+        np.asarray(a.coef), np.asarray(b.coef), rtol=1e-11, atol=1e-13
+    )
+    np.testing.assert_allclose(
+        np.asarray(a.sigma), np.asarray(b.sigma), rtol=1e-11, atol=1e-13
+    )
     assert a.n == b.n
 
 

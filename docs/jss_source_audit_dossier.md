@@ -49,9 +49,9 @@ reference parity harness.
 
 The source-snapshot evidence audit checks that all 1128 certified/validated symbols
 have registry-attached evidence notes and that those notes resolve to source
-files included in the JSS package. The current archive includes 921
+files included in the JSS package. The current archive includes 922
 registry-evidence source files.
-The current source snapshot also tracks 921 registry-evidence source files
+The current source snapshot also tracks 922 registry-evidence source files
 in the live validation-note inventory.
 
 ## Reproducible Audit Artifacts
