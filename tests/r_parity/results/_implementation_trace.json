@@ -279,7 +279,7 @@
    "result_sha256": "9de92dab0130349f130d51e492b978e978739607438a13e5e62b2073ffa487f4"
   },
   "06_rd": {
-   "seconds": 1.85,
+   "seconds": 1.72,
    "error": null,
    "boundary_calls": [
     {
@@ -326,7 +326,7 @@
     "src/statspai/rd/_core.py": "e4c5d38b511494f74bbf32de9501ed0ce5f84a88fedc1fcfc7f5f261289422f2",
     "src/statspai/rd/_lpdensity.py": "93e6d7f00358450638e428650c5920ee993ccd4dec1661f46e5f999d24df0704",
     "src/statspai/rd/_nn_variance.py": "a5fb034d9375a8156d0f8453fa8f79d54a8d8a612cc2b439bbcb8c0d9e8e57c7",
-    "src/statspai/rd/rdrobust.py": "a36a8c67d2756a381350c2ac6377f6ea93ac86f84d70e1c72fd680da6a53a654"
+    "src/statspai/rd/rdrobust.py": "3396c852a3d6872d73ecbebc4ec2eb0e6e9e749c3c2eda51e968165fa707f7eb"
    },
    "dependency_versions": {
     "rdrobust": "2.1.1",
@@ -3763,7 +3763,7 @@
    "result_sha256": "a3cc7aa4bbe422070af077fad15e0c8b2953dc9c8e2b91fda454124db56f3912"
   },
   "89_rdms": {
-   "seconds": 6.89,
+   "seconds": 0.96,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3796,7 +3796,7 @@
     "src/statspai/rd/_lpdensity.py": "93e6d7f00358450638e428650c5920ee993ccd4dec1661f46e5f999d24df0704",
     "src/statspai/rd/_nn_variance.py": "a5fb034d9375a8156d0f8453fa8f79d54a8d8a612cc2b439bbcb8c0d9e8e57c7",
     "src/statspai/rd/rdmulti.py": "1d74c712b3c522632a5c898286e9b29d6c12497ff6abacdfa6818e45e23370eb",
-    "src/statspai/rd/rdrobust.py": "a36a8c67d2756a381350c2ac6377f6ea93ac86f84d70e1c72fd680da6a53a654"
+    "src/statspai/rd/rdrobust.py": "3396c852a3d6872d73ecbebc4ec2eb0e6e9e749c3c2eda51e968165fa707f7eb"
    },
    "dependency_versions": {
     "numpy": "2.4.6",

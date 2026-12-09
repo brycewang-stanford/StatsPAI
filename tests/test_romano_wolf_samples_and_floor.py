@@ -90,7 +90,7 @@ def test_bootstrap_statistic_is_studentised_recentred():
     t0 = np.array([_ols_fit(*_build_design(d, o, ["x"], ["c"]))[2] for o in ys])
     boot = np.empty((200, 2))
     for b in range(200):
-        db = d.iloc[_resample_indices(len(d), None, rng)].reset_index(drop=True)
+        db = d.iloc[_resample_indices(len(d), None, rng)[0]].reset_index(drop=True)
         for s, o in enumerate(ys):
             c, se, _, _ = _ols_fit(*_build_design(db, o, ["x"], ["c"]))
             boot[b, s] = abs(c - b0[s]) / se

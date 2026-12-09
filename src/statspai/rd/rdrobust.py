@@ -2843,11 +2843,23 @@ def _rbc_bootstrap(
             uniq_r = np.unique(cl_r)
             pick_l = rng.choice(uniq_l, size=uniq_l.size, replace=True)
             pick_r = rng.choice(uniq_r, size=uniq_r.size, replace=True)
-            draw_l = np.concatenate([idx_l[cl_l == c] for c in pick_l])
-            draw_r = np.concatenate([idx_r[cl_r == c] for c in pick_r])
+            parts_l = [idx_l[cl_l == c] for c in pick_l]
+            parts_r = [idx_r[cl_r == c] for c in pick_r]
+            draw_l = np.concatenate(parts_l)
+            draw_r = np.concatenate(parts_r)
+            # A cluster drawn k times is k clusters of the draw: each copy
+            # gets its own id. With the original labels the copies were
+            # one cluster to the draw's cluster-robust variance, which
+            # made se* too large for the spread of tau* and the bootstrap
+            # t too narrow.
+            drawn_ids = np.repeat(
+                np.arange(len(parts_l) + len(parts_r)),
+                [len(part) for part in parts_l + parts_r],
+            )
         else:
             draw_l = rng.choice(idx_l, size=idx_l.size, replace=True)
             draw_r = rng.choice(idx_r, size=idx_r.size, replace=True)
+            drawn_ids = None
 
         draw = np.concatenate([draw_l, draw_r])
         Yb = Y[draw]
@@ -2857,7 +2869,7 @@ def _rbc_bootstrap(
         if lb.sum() < p + 2 or rb.sum() < p + 2:
             continue
         Zb = Z[draw] if Z is not None else None
-        cl_b = cluster_vals[draw] if cluster_vals is not None else None
+        cl_b = drawn_ids
 
         try:
             tb_conv, _, _, _ = _rd_estimate(

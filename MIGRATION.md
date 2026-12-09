@@ -5,6 +5,15 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.50.0 → next: ⚠️ cluster bootstraps that studentise each draw
+
+Unreleased, on `main` since 2026-12-09.
+
+| Call | Before | After | What to do |
+| --- | --- | --- | --- |
+| `sp.romano_wolf(..., cluster=)` | a cluster drawn twice was one cluster in the draw's cluster-robust se; `p_rw` too small (FWER 0.11 at 0.05 in a null simulation) | each drawn copy is its own cluster; `p_rw` larger (FWER 0.04) | re-run; adjusted p-values from clustered calls rise. Unclustered calls are unchanged |
+| `sp.rdrobust(..., cluster=, bootstrap="rbc")` | same labelling in the studentised bootstrap; interval too short when the running variable varies within clusters (coverage 0.913) | each drawn copy is its own cluster (coverage 0.977) | re-run; the bootstrap interval and p-value widen. Point estimate and analytic intervals are unchanged |
+
 ## 1.49.0 → 1.50.0: ⚠️ sixth batch of textbook fixes (2026-12-09)
 
 Each row is a correctness fix: the new number is Stata's (or the

@@ -4,6 +4,26 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fixes: cluster bootstrap that studentises each draw
+
+- **`sp.romano_wolf(cluster=)`** under-adjusted. Each bootstrap draw
+  resamples clusters and studentises with a cluster-robust standard
+  error, but a cluster drawn twice kept its original label, so its
+  copies were one cluster to that standard error. The bootstrap `t*`
+  came out too narrow and `p_rw` too small. Each drawn copy is now its
+  own cluster. Under a true null (40 units by 8 periods, three
+  correlated outcomes, 200 datasets) the familywise error rate at 0.05
+  was 0.11 and is 0.04. The result equals a hand-rolled relabelled
+  cluster bootstrap to 1e-12. `p_rw` rises on clustered calls; the
+  unclustered path, coefficients, standard errors and unadjusted
+  p-values are unchanged.
+- **`sp.rdrobust(cluster=, bootstrap="rbc")`** had the same labelling
+  in its studentised bootstrap. Each drawn copy is now its own cluster.
+  With 30 clusters and a running variable that varies within clusters,
+  the 95% interval covered a true zero in 91.3% of 300 datasets before
+  and 97.7% after. The bootstrap interval and p-value widen; the point
+  estimate and the analytic intervals are unchanged.
+
 ### Fixed
 
 - **Bold text no longer prints "findfont: Failed to find font weight
