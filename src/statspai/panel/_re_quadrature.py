@@ -218,6 +218,37 @@ def _adapt_rule(
     return mu, sd
 
 
+def _ascent_direction(H: np.ndarray, grad: np.ndarray) -> Optional[np.ndarray]:
+    """Newton direction, with negative curvature turned into ascent.
+
+    Where ``-H`` is positive definite this is the Newton step
+    ``(-H)^{-1} grad``. Where it is not -- the dynamic random-effects probit
+    has a ridge between state dependence and ``sigma_u`` on which the
+    likelihood is convex in one direction -- each eigenvalue of the
+    diagonally scaled ``-H`` is replaced by its absolute value, so the step
+    climbs along every eigenvector at a Newton-sized pace (an
+    eigenvalue-modified Newton step). The previous fallback, the gradient
+    cut to unit length, crawled when the regressors were on very different
+    scales: 200 iterations ended 140 log-likelihood points below the maximum
+    on the BHPS panel of Jones et al., Applied Health Economics, ch. 9.
+    """
+    try:
+        np.linalg.cholesky(-H)
+        return np.linalg.solve(-H, grad)
+    except np.linalg.LinAlgError:
+        pass
+    diag = np.abs(np.diag(H))
+    if not (np.all(np.isfinite(H)) and np.all(np.isfinite(grad))):
+        return None
+    scale = 1.0 / np.sqrt(np.where(diag > 0, diag, 1.0))
+    lam, vec = np.linalg.eigh(-(scale[:, None] * H * scale[None, :]))
+    top = float(np.max(np.abs(lam)))
+    if not top > 0:
+        return None
+    lam = np.maximum(np.abs(lam), 1e-8 * top)
+    return scale * (vec @ ((vec.T @ (scale * grad)) / lam))
+
+
 def _newton_step(
     theta: np.ndarray,
     ll: float,
@@ -229,15 +260,14 @@ def _newton_step(
 ) -> Tuple[np.ndarray, float, bool]:
     """One Newton step on the current rule, halved until it does not descend.
 
-    Falls back to the gradient direction when the Hessian is not negative
-    definite. Returns ``(theta, ll, moved)``.
+    Where the Hessian is not negative definite the step is a modified
+    Newton step (``_ascent_direction``); the normalised gradient is the
+    last resort. Returns ``(theta, ll, moved)``.
     """
     directions = []
-    try:
-        np.linalg.cholesky(-H)
-        directions.append(np.linalg.solve(-H, grad))
-    except np.linalg.LinAlgError:
-        pass
+    step = _ascent_direction(H, grad)
+    if step is not None:
+        directions.append(step)
     directions.append(grad / max(1.0, float(np.linalg.norm(grad))))
     for step in directions:
         if not np.all(np.isfinite(step)):
@@ -285,8 +315,47 @@ def _re_start(d: _REData, link: str) -> np.ndarray:
     return np.append(beta, 0.0)
 
 
+def _rho_grid_start(
+    theta: np.ndarray, d: _REData, rule: _Rule, link: str, adaptive: bool
+) -> np.ndarray:
+    """Starting ``sigma_u`` by Stata's search over ``rho``.
+
+    ``xtlogit`` / ``xtprobit, re`` keep the pooled coefficients and step
+    ``rho = sigma_u^2 / (sigma_u^2 + v)`` (``v`` the link's variance, 1 or
+    ``pi^2 / 3``) through 0.1, 0.2, ... while the log likelihood rises,
+    starting Newton-Raphson from the best value ("rho = 0.1  Log likelihood
+    = ..." in Stata's iteration log). The pooled ``beta`` with
+    ``sigma_u = 1`` can start Newton far down a ridge of the dynamic probit.
+    """
+    v = np.pi**2 / 3.0 if link == "logit" else 1.0
+    pooled = float(np.sum(_log_cdf(d.sign * (d.X @ theta[:-1]), link)))
+    best_theta, best_ll, last = theta.copy(), -np.inf, pooled
+    for rho in np.arange(1, 10) / 10.0:
+        candidate = theta.copy()
+        candidate[-1] = 0.5 * np.log(rho * v / (1.0 - rho))
+        probe = _Rule(rule.nodes.size)
+        with np.errstate(all="ignore"):
+            if adaptive:
+                _adapt_rule(
+                    candidate, d, probe, link, np.zeros(d.n_units), np.ones(d.n_units)
+                )
+            ll = _re_total_ll(candidate, d, probe, link)
+        if ll > best_ll:
+            best_theta, best_ll = candidate, ll
+        if not ll > last:
+            break
+        last = ll
+    return best_theta
+
+
 def _maximise_re(
-    d: _REData, n_quad: int, link: str, intmethod: str, maxiter: int, tol: float
+    d: _REData,
+    n_quad: int,
+    link: str,
+    intmethod: str,
+    maxiter: int,
+    tol: float,
+    start: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, float, np.ndarray, np.ndarray, bool, _Rule]:
     """Newton-Raphson for the RE likelihood under either quadrature rule.
 
@@ -294,10 +363,15 @@ def _maximise_re(
     Newton step until the log likelihood moves by less than 1e-6 in relative
     terms, then held fixed while the iteration runs to convergence. The
     reported likelihood, scores and information are those of the fixed rule.
+    ``start`` (``beta`` then ``log sigma_u``) replaces Stata's starting
+    values: the pooled fit and the search over ``rho``.
     """
     rule = _Rule(n_quad)
     adaptive = intmethod == "mvaghermite"
-    theta = _re_start(d, link)
+    if start is None:
+        theta = _rho_grid_start(_re_start(d, link), d, rule, link, adaptive)
+    else:
+        theta = np.array(start, dtype=float)
     mu, sd = np.zeros(d.n_units), np.ones(d.n_units)
     if adaptive:
         mu, sd = _adapt_rule(theta, d, rule, link, mu, sd)

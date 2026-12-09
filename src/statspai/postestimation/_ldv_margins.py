@@ -124,6 +124,8 @@ class _Context:
         bind = getattr(model, "bind_base", None)
         if bind is not None:
             bind(kept)
+        #: the averaging rows as observed (before ``at=`` fixes columns)
+        self.sample = kept
         if at:
             unknown = [k for k in at if k not in self.variables]
             if unknown:
@@ -302,11 +304,23 @@ def ldv_margins(
     subset: Any,
     predict: Optional[str],
     outcome: Any,
+    unconditional: bool = False,
 ) -> pd.DataFrame:
-    """``sp.margins`` (dy/dx) after a limited-dependent-variable model."""
+    """``sp.margins`` (dy/dx) after a limited-dependent-variable model.
+
+    ``unconditional=True`` is Stata's ``vce(unconditional)`` (after
+    ``tobit`` only): the delta-method Jacobian ``J`` of each averaged
+    effect combined with each row's influence on the parameters and its
+    deviation from the average.
+    """
     from .margins import _inference_dict, _level_label, _same_level
 
     ctx = _Context(model, data, at, subset, predict, outcome)
+    uncond = None
+    if unconditional:
+        from ._unconditional import tobit_unconditional
+
+        uncond = tobit_unconditional(model, ctx.sample)
     if variables is None:
         variables = [
             v
@@ -326,7 +340,21 @@ def ldv_margins(
     rows: List[Dict[str, Any]] = []
     base_levels: Dict[str, Any] = {}
 
-    def emit(label: str, est: np.ndarray, se: np.ndarray) -> None:
+    def emit(
+        label: str,
+        est: np.ndarray,
+        se: np.ndarray,
+        J: np.ndarray,
+        per_row: Callable[[np.ndarray], np.ndarray],
+    ) -> None:
+        if uncond is not None:
+            unit = np.asarray(per_row(ctx.model.theta), dtype=float)
+            se = np.sqrt(
+                np.maximum(
+                    [uncond.variance(unit[:, j], J[j]) for j in range(est.size)],
+                    0.0,
+                )
+            )
         for j, out in enumerate(ctx.outcomes):
             row = _inference_dict(float(est[j]), float(se[j]), np.inf, alpha, label)
             if ctx.multi:
@@ -352,12 +380,15 @@ def ldv_margins(
                 if method == "mem":
                     Xl = ctx.at_means(Xl)
 
-                def f_disc(th: np.ndarray, _Xl: Any = Xl, _Xb: Any = Xb) -> np.ndarray:
-                    diff = ctx.prediction(th, _Xl) - ctx.prediction(th, _Xb)
+                def r_disc(th: np.ndarray, _Xl: Any = Xl, _Xb: Any = Xb) -> np.ndarray:
+                    return np.asarray(ctx.prediction(th, _Xl) - ctx.prediction(th, _Xb))
+
+                def f_disc(th: np.ndarray, _r: Any = r_disc) -> np.ndarray:
+                    diff = _r(th)
                     return diff[0] if method == "mem" else ctx.mean(diff)
 
-                est, se, _ = ctx.inference(f_disc)
-                emit(f"{_level_label(lev)}.{var}", est, se)
+                est, se, J = ctx.inference(f_disc)
+                emit(f"{_level_label(lev)}.{var}", est, se, J, r_disc)
             continue
         Xs = ctx.build(frame)
         Ds = ctx.derivative(var, frame, eps)
@@ -365,14 +396,17 @@ def ldv_margins(
             Xs, Ds = ctx.at_means(Xs), ctx.at_means(Ds)
         t = ctx.step(Ds)
 
-        def f_cont(
+        def r_cont(
             th: np.ndarray, _Xs: Any = Xs, _Ds: Any = Ds, _t: Any = t
         ) -> np.ndarray:
-            unit = ctx.slope(th, _Xs, _Ds, _t)
+            return ctx.slope(th, _Xs, _Ds, _t)
+
+        def f_cont(th: np.ndarray, _r: Any = r_cont) -> np.ndarray:
+            unit = _r(th)
             return unit[0] if method == "mem" else ctx.mean(unit)
 
-        est, se, _ = ctx.inference(f_cont)
-        emit(var, est, se)
+        est, se, J = ctx.inference(f_cont)
+        emit(var, est, se, J, r_cont)
 
     cols = ["variable", "dy/dx", "se", "z", "pvalue", "ci_lower", "ci_upper"]
     if ctx.multi:
@@ -381,6 +415,7 @@ def ldv_margins(
     out.attrs.update(ctx.attrs())
     if base_levels:
         out.attrs["base_levels"] = base_levels
+    out.attrs["vce"] = "unconditional" if unconditional else "delta"
     return out
 
 

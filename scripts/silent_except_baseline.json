@@ -1,6 +1,6 @@
 {
   "note": "Per-file count of silent broad except handlers. Ratchet: counts may only go down. See scripts/silent_except_audit.py.",
-  "total": 149,
+  "total": 148,
   "files": {
     "src/statspai/_schema_enrich.py": 1,
     "src/statspai/agent/_data_loader.py": 1,
@@ -61,7 +61,7 @@
     "src/statspai/output/_bibliography.py": 1,
     "src/statspai/output/_gt.py": 3,
     "src/statspai/output/_lineage.py": 9,
-    "src/statspai/output/_replication_pack.py": 10,
+    "src/statspai/output/_replication_pack.py": 9,
     "src/statspai/output/_repro.py": 2,
     "src/statspai/output/collection.py": 2,
     "src/statspai/output/estimates.py": 1,

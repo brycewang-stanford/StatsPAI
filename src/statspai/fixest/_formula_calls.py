@@ -299,7 +299,11 @@ def no_native_route_error(
             f"{v} once fixed effects are absorbed."
         )
     elif ssc is not None:
-        why = "ssc= is applied by pyfixest (the native engine uses fixest's default)"
+        why = (
+            "ssc= with two-way clustering, the IV form or a GLM is applied "
+            "by pyfixest (the native engine applies it to OLS with iid / "
+            "hetero / one-way CRV1)"
+        )
     else:
         why = f"the native engine cannot fit it: {reason}"
     err = MissingDependencyError.for_package(

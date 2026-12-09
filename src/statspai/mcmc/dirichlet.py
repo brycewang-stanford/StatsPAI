@@ -299,6 +299,62 @@ def _inv_digamma(y: np.ndarray) -> np.ndarray:
     return x
 
 
+def _dirichlet_loglik(a: np.ndarray, s: np.ndarray) -> float:
+    """Mean log density at ``a`` given the mean log shares ``s``."""
+    return float(
+        special.gammaln(a.sum()) - special.gammaln(a).sum() + ((a - 1.0) * s).sum()
+    )
+
+
+def _dirichlet_newton(a: np.ndarray, s: np.ndarray, maxiter: int, tol: float) -> tuple:
+    """Maximise the Dirichlet log likelihood by Newton-Raphson on ``alpha``.
+
+    The Hessian ``psi'(A) 1 1' - diag(psi'(a_k))`` is a diagonal plus a
+    rank-one term, so the Newton step is solved in O(K) by the
+    Sherman-Morrison formula (Minka 2000, section 1). The step is halved
+    until ``alpha`` stays positive and the likelihood does not fall; if
+    halving fails the iteration takes one step of Minka's fixed point
+    ``a_k = psi^{-1}(psi(A) + s_k)`` instead (always ascending).
+
+    Newton converges quadratically where the fixed point is linear with a
+    rate near one when the Dirichlet is concentrated (sum of ``alpha`` in
+    the thousands): the likelihood is then nearly flat along the precision
+    direction. Iteration stops when the largest relative change is below
+    ``tol``, or when it has reached the rounding floor (below 1e-8 and no
+    longer shrinking), which for such fits lies near 1e-12.
+
+    Returns ``(alpha, converged, iterations, last_change, n_fixed_point)``.
+    """
+    converged = False
+    it, change, prev, n_fp = 0, np.inf, np.inf, 0
+    f = _dirichlet_loglik(a, s)
+    for it in range(1, maxiter + 1):
+        A = a.sum()
+        g = special.digamma(A) - special.digamma(a) + s
+        q = -special.polygamma(1, a)
+        z = float(special.polygamma(1, A))
+        b = float((g / q).sum() / (1.0 / z + (1.0 / q).sum()))
+        step = (g - b) / q
+        new, f_new, t = a - step, -np.inf, 1.0
+        while t > 1e-10:
+            new = a - t * step
+            if (new > 0).all() and np.all(np.isfinite(new)):
+                f_new = _dirichlet_loglik(new, s)
+                if f_new >= f - 1e-13 * max(1.0, abs(f)):
+                    break
+            t *= 0.5
+        else:
+            new = _inv_digamma(special.digamma(A) + s)
+            f_new = _dirichlet_loglik(new, s)
+            n_fp += 1
+        prev, change = change, float(np.max(np.abs(new - a) / new))
+        a, f = new, f_new
+        if change < tol or (change < 1e-8 and change >= prev):
+            converged = True
+            break
+    return a, converged, it, change, n_fp
+
+
 def dirichlet_mle(
     data: Any,
     weights: Optional[Any] = None,
@@ -317,8 +373,11 @@ def dirichlet_mle(
     weights : array-like, optional
         Non-negative case weights (R ``sirt::dirichlet.mle(weights=)``).
     maxiter : int, default 1000
+        Maximum number of Newton iterations.
     tol : float, default 1e-12
-        Stop when the largest relative change of ``alpha`` is below this.
+        Stop when the largest relative change of ``alpha`` is below this,
+        or when the change has reached the rounding floor (below 1e-8 and
+        no longer shrinking).
     names : sequence of str, optional
         Component labels; default the columns of ``data`` or ``a1``...
 
@@ -331,9 +390,14 @@ def dirichlet_mle(
     The log likelihood depends on the data only through the (weighted)
     mean log share ``s_k``:
     ``n [log G(A) - sum log G(a_k) + sum (a_k - 1) s_k]``, ``A = sum a``.
-    It is concave in ``a``; the maximiser is found by Minka's fixed point
-    ``a_k = psi^{-1}(psi(A) + s_k)``, the algorithm of R
-    ``sirt::dirichlet.mle``. Standard errors invert the information
+    It is concave in ``a``; the maximiser is found by Newton-Raphson on
+    ``a`` with the diagonal-plus-rank-one Hessian solved in closed form
+    (Minka 2000), step-halved to stay positive and ascending, with Minka's
+    fixed point ``a_k = psi^{-1}(psi(A) + s_k)`` (the algorithm of R
+    ``sirt::dirichlet.mle``) as the fallback step. Both reach the same
+    maximum; Newton needs a handful of iterations even when the Dirichlet
+    is concentrated (sum of ``alpha`` in the thousands), where the fixed
+    point needs tens of thousands. Standard errors invert the information
     ``n [diag(psi'(a_k)) - psi'(A) 1 1']``.
 
     Examples
@@ -378,15 +442,7 @@ def dirichlet_mle(
     with np.errstate(divide="ignore", invalid="ignore"):
         prec0 = np.median((m1 - m2) / (m2 - m1**2))
     a = m1 * (prec0 if np.isfinite(prec0) and prec0 > 0 else 1.0)
-    converged = False
-    it, change = 0, np.inf
-    for it in range(1, int(maxiter) + 1):
-        new = _inv_digamma(special.digamma(a.sum()) + s)
-        change = float(np.max(np.abs(new - a) / new))
-        a = new
-        if change < tol:
-            converged = True
-            break
+    a, converged, it, change, n_fp = _dirichlet_newton(a, s, int(maxiter), tol)
     if not converged:
         warnings.warn(
             f"dirichlet_mle did not converge in {maxiter} iterations "
@@ -414,5 +470,12 @@ def dirichlet_mle(
         converged=converged,
         iterations=it,
         vcov=pd.DataFrame(vcov, index=labels, columns=labels),
-        model_info={"mean_log_share": pd.Series(s, index=labels)},
+        model_info={
+            "mean_log_share": pd.Series(s, index=labels),
+            "algorithm": "newton",
+            "fixed_point_steps": int(n_fp),
+            "max_abs_score": float(
+                np.max(np.abs(nw * (special.digamma(A) - special.digamma(a) + s)))
+            ),
+        },
     )

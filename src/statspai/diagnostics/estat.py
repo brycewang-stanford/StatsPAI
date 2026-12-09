@@ -71,6 +71,7 @@ import textwrap
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
+import pandas as pd
 from scipy import stats as sp_stats
 
 from ..exceptions import MethodIncompatibility
@@ -123,7 +124,9 @@ def estat(
         ``regress, beta``),
         ``'ic'``, ``'linktest'``, ``'normality'``, ``'leverage'``,
         ``'endogenous'``, ``'overid'``, ``'firststage'``,
-        ``'classification'`` (after ``sp.logit`` / ``sp.probit``), ``'all'``.
+        ``'classification'`` (after ``sp.logit`` / ``sp.probit``; after a
+        fit with ``weights_as='frequency'`` and whole-number weights, the
+        counts are weighted as Stata's ``[fweight=]``), ``'all'``.
         After ``sp.var``: ``'varlmar'`` (LM test for residual
         autocorrelation, at lag orders 1 .. ``lags``),
         ``'varwle'`` (lag exclusion), ``'varstable'`` (eigenvalues),
@@ -316,7 +319,7 @@ def estat(
         "dwatson": lambda: _estat_dwatson(result, alpha=alpha),
         "vif": lambda: _reg.vif(result, alpha=alpha),
         "ic": lambda: _reg.information_criteria(result),
-        "classification": lambda: _reg.classification(result, threshold=threshold),
+        "classification": lambda: _estat_classification(result, threshold=threshold),
         "linktest": lambda: _estat_linktest(result, alpha=alpha),
         "normality": lambda: _estat_normality(result, alpha=alpha),
         "leverage": lambda: _estat_leverage(result, alpha=alpha),
@@ -564,6 +567,90 @@ def _glm_newton(
         if np.max(np.abs(step)) < 1e-12 * (1.0 + np.max(np.abs(beta))):
             break
     return beta, np.linalg.inv(hess)
+
+
+def _frequency_weights(result: Any) -> Optional[np.ndarray]:
+    """Row weights of a fit that used Stata ``[fweight=]`` semantics.
+
+    ``weights_as='frequency'`` with whole-number weights, row-aligned with
+    the stored fitted values, whose sum is the fit's ``N``. ``None`` for
+    anything else (unweighted, undeclared, sampling or fractional weights).
+    """
+    model = getattr(result, "model_info", None) or {}
+    info = getattr(result, "data_info", None) or {}
+    if str(model.get("weights_as") or "").lower() != "frequency":
+        return None
+    w = info.get("fit_weights")
+    prob = info.get("fitted_values")
+    if w is None or prob is None:
+        return None
+    w = np.asarray(w, dtype=float)
+    if w.shape != np.shape(prob) or not np.all(np.isfinite(w)):
+        return None
+    if not np.array_equal(w, np.round(w)) or np.any(w < 0):
+        return None
+    nobs = info.get("nobs")
+    if nobs is not None and int(round(float(w.sum()))) != int(nobs):
+        return None
+    return w
+
+
+def _estat_classification(
+    result: Any, *, threshold: Optional[float] = None
+) -> Dict[str, Any]:
+    """``estat classification``; frequency weights count each row ``w`` times.
+
+    Stata accepts ``[fweight=]`` (each row stands for ``w`` identical
+    observations, so the table equals the one on the expanded data) and
+    refuses ``pweight`` / ``iweight``; the unweighted path and every refusal
+    are :func:`._estat_regression.classification`.
+    """
+    w = _frequency_weights(result)
+    if w is None:
+        return _reg.classification(result, threshold=threshold)
+    info = result.data_info
+    model = getattr(result, "model_info", None) or {}
+    if model.get("family") != "binomial":
+        return _reg.classification(result, threshold=threshold)
+    cut = 0.5 if threshold is None else float(threshold)
+    y = np.asarray(info["y"], dtype=float) != 0
+    positive = np.asarray(info["fitted_values"], dtype=float) >= cut
+
+    def count(mask: np.ndarray) -> int:
+        return int(round(float(np.sum(w[mask]))))
+
+    tp, fp = count(positive & y), count(positive & ~y)
+    fn, tn = count(~positive & y), count(~positive & ~y)
+
+    def share(a: int, b: int) -> float:
+        return a / b if b else float("nan")
+
+    table = pd.DataFrame(
+        {"D": [tp, fn, tp + fn], "~D": [fp, tn, fp + tn]},
+        index=["classified +", "classified -", "Total"],
+    )
+    table["Total"] = table["D"] + table["~D"]
+    total = tp + fp + fn + tn
+    return {
+        "test": "Classification table",
+        "threshold": cut,
+        "table": table,
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "tn": tn,
+        "sensitivity": share(tp, tp + fn),
+        "specificity": share(tn, tn + fp),
+        "ppv": share(tp, tp + fp),
+        "npv": share(tn, tn + fn),
+        "correctly_classified": share(tp + tn, total),
+        "weights": "frequency",
+        "interpretation": (
+            f"{100 * share(tp + tn, total):.2f}% of the {total} observations "
+            f"(frequency-weighted) are classified correctly at the threshold "
+            f"{cut:g}."
+        ),
+    }
 
 
 def _estat_linktest(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:

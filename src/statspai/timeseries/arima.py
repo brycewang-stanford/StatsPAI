@@ -836,6 +836,7 @@ def arima(
     data: Optional[pd.DataFrame] = None,
     vce: str = "opg",
     ic: str = "aicc",
+    n_starts: int = 0,
 ) -> ARIMAResult:
     """Fit ARIMA(p,d,q) or SARIMAX.
 
@@ -966,6 +967,22 @@ def arima(
         refit of the leading candidates and the ``candidates`` table (a
         column named after it) all use it. Only meaningful with
         ``auto=True``; another value with a fixed order is refused.
+    n_starts : int, default 0
+        Extra random starting values for the ARMA coefficients of a fixed
+        order (``method='statespace'``, full lag lists). Each draws the
+        partial autocorrelations of every lag polynomial uniformly on
+        (-0.97, 0.97), so the start is stationary and invertible, and is
+        searched to the end like the common-factor starts (see Notes): a
+        higher maximum is adopted when its moving-average roots stay off
+        the unit circle, and recorded in
+        ``model_info['boundary_maximum']`` when they do not. The draws are
+        fixed (seed 0), so the result is reproducible. ``0``, the default,
+        runs the deterministic starts only. Worth a try when the
+        likelihood has several maxima (short series, mixed models with
+        near-cancelling roots); ``model_info['multistart']`` reports how
+        many starts ran and whether one of them gave the answer. Stata's
+        ``arima`` has no such search: the answer there depends on
+        ``from()``.
     trend : {None, 'c', 'n'}, optional
         Deterministic term. ``'c'`` estimates a constant: the mean of the
         series when it is not differenced (``const``), the mean of the
@@ -1279,8 +1296,33 @@ def arima(
                 ),
             )
 
+    if isinstance(n_starts, bool) or int(n_starts) != n_starts or n_starts < 0:
+        raise MethodIncompatibility(
+            f"arima: n_starts must be a non-negative integer, got {n_starts!r}.",
+            recovery_hint="n_starts=20 adds twenty random starting values.",
+            diagnostics={"n_starts": n_starts},
+        )
+    n_starts = int(n_starts)
+    if n_starts and (auto or method_norm != "statespace"):
+        raise MethodIncompatibility(
+            "arima: n_starts= adds starting values to a fixed-order fit by "
+            "method='statespace'"
+            + (" (the automatic search fits many models)." if auto else "."),
+            recovery_hint="Drop n_starts=, or fit the chosen order with "
+            "auto=False and the default method.",
+            diagnostics={"n_starts": n_starts, "method": method, "auto": auto},
+        )
+
     if not auto:
         order = _lags.normalise_order(order)
+        if n_starts and (_lags.is_subset(order[0]) or _lags.is_subset(order[2])):
+            raise MethodIncompatibility(
+                "arima: n_starts= needs full lag polynomials; lag lists "
+                "are searched without the stationarity map the random "
+                "starts are drawn in.",
+                recovery_hint="Drop n_starts=, or list every lag up to the highest.",
+                diagnostics={"order": _lags.order_label(order)},
+            )
         if _lags.is_subset(order[0]) or _lags.is_subset(order[2]):
             if method_norm == "innovations_mle":
                 raise MethodIncompatibility(
@@ -1445,6 +1487,8 @@ def arima(
             self.converged = converged
             # a higher maximum on the invertibility boundary, not adopted
             self.edge: Optional[Dict[str, Any]] = None
+            # what the random starts of ``n_starts=`` did
+            self.multistart: Optional[Dict[str, Any]] = None
 
         @property
         def aic(self) -> float:
@@ -1468,6 +1512,7 @@ def arima(
         nested: bool = True,
         level: bool = True,
         ridge: bool = False,
+        n_random: int = 0,
     ) -> "_Fit":
         """``effort`` 2: every optimiser path (a fit the user asked for, and
         the leading candidates of a search); 1: the simplex check from the
@@ -1477,7 +1522,7 @@ def arima(
         False stops after the search (no level model, no standard
         errors): a starting point for a larger model. ``ridge`` adds the
         common-factor starts of a mixed model (a fixed order the user
-        asked for)."""
+        asked for); ``n_random`` that many random starts (``n_starts=``)."""
         sm_trend, det = _trend_for(order_, seas_, constant)
         seas_sm = tuple(seas_) if seas_ else (0, 0, 0, 0)
         n_diff_obs = int(order_[1]) + int(seas_sm[1]) * int(seas_sm[3])
@@ -1893,10 +1938,18 @@ def arima(
         # maximum, and on over-parameterised fits of ordinary series it is
         # common), but recorded and reported. Without an interior
         # improvement the answer is exactly that of the other starts.
+        n_ridge = len(ridge_starts)
+        if n_random and est.k_params and n_par:
+            from ._arima_starts import random_starts
+
+            ridge_starts = list(ridge_starts) + random_starts(
+                list(est.param_names), np.asarray(best.params, float), n_random
+            )
+        from_random = False
         if ridge_starts:
             from ._arima_starts import RIDGE_INTERIOR
 
-            for guess in ridge_starts:
+            for i_guess, guess in enumerate(ridge_starts):
                 try:
                     alt = run("lbfgs", 500, guess)
                     nm_ = run("nm", 200 * k_all, alt.params)
@@ -1914,6 +1967,7 @@ def arima(
                         ridge_edge = alt
                 elif alt.llf > best.llf + 1e-7:
                     best = alt
+                    from_random = i_guess >= n_ridge
         converged = (getattr(best, "mle_retvals", None) or {}).get(
             "converged"
         ) is not False
@@ -1974,7 +2028,13 @@ def arima(
                     bse = np.sqrt(np.diag(cov))
                 res_full = full.smooth(theta, cov_type="none")
         out = _Fit(res_full, llf, len(theta), n_eff, det, converged, bse, best, cov)
-        if ridge and ridge_edge is not None and ridge_edge.llf > best.llf + 1e-4:
+        if n_random:
+            out.multistart = {"n_starts": int(n_random), "improved": from_random}
+        if (
+            (ridge or n_random)
+            and ridge_edge is not None
+            and ridge_edge.llf > best.llf + 1e-4
+        ):
             # a higher maximum with a moving-average root on the unit circle
             out.edge = {
                 "log_likelihood": float(ridge_edge.llf) - n_eff * float(np.log(unit)),
@@ -2144,7 +2204,13 @@ def arima(
                 exog_layout=exog_layout,
             )
             return _css_fit
-        fit_ = _fit(order, seas_final, constant, ridge=True)  # type: ignore[arg-type]
+        fit_ = _fit(
+            order,  # type: ignore[arg-type]
+            seas_final,
+            constant,
+            ridge=True,
+            n_random=n_starts,
+        )
     res = fit_.res
     if not fit_.converged:
         from ..exceptions import ConvergenceWarning
@@ -2230,6 +2296,8 @@ def arima(
         )
     elif not auto:
         _model_info["near_unit_root"] = False
+    if getattr(fit_, "multistart", None) is not None:
+        _model_info["multistart"] = fit_.multistart
     _edge = getattr(fit_, "edge", None)
     if _edge is not None:
         _model_info["boundary_maximum"] = _edge
@@ -2335,6 +2403,7 @@ def arima(
                 "period": period,
                 "stepwise": stepwise,
                 "ic": ic_norm,
+                "n_starts": n_starts,
             },
             data=None,
             overwrite=False,

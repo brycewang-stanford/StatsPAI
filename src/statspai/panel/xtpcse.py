@@ -15,6 +15,7 @@ by ``N - k`` instead of ``N``.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, Sequence, Union
 
 import numpy as np
@@ -94,7 +95,10 @@ def xtpcse(
         coefficient, or panel-specific ones (Prais-Winsten).
     rhotype : {'regress', 'freg', 'tscorr', 'dw'}, default 'regress'
         How each panel's AR(1) coefficient is computed from the OLS
-        residuals.
+        residuals. As in Stata, each panel's coefficient is truncated to
+        [-1, 1] (with a ``RuntimeWarning``; the panels are listed in
+        ``model_info['rho_truncated']``) before the common coefficient is
+        averaged or the panel-specific ones are used.
     np1 : bool, default False
         With ``correlation='ar1'``, weight the panel coefficients by
         ``T_i`` instead of ``T_i - 1`` in the common coefficient.
@@ -209,6 +213,21 @@ def xtpcse(
             sel = pcodes == i
             rho_i[i] = _rho_panel(e[sel], gap_free[sel], how)
             pairs[i] = gap_free[sel].sum()
+        # Stata xtpcse truncates each panel's coefficient to [-1, 1] before
+        # it is averaged (ar1) or used (psar1); |rho| > 1 makes the
+        # Prais-Winsten weight sqrt(1 - rho^2) undefined
+        outside = np.abs(rho_i) > 1.0
+        if outside.any():
+            warnings.warn(
+                f"xtpcse: the AR(1) coefficient of {int(outside.sum())} "
+                f"panel(s) ({', '.join(str(p) for p in panels[outside])}) "
+                f"lies outside [-1, 1] (rhotype={how!r}); truncated to "
+                "[-1, 1] as in Stata xtpcse.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            info["rho_truncated"] = [str(p) for p in panels[outside]]
+            rho_i = np.clip(rho_i, -1.0, 1.0)
         if corr == "ar1":
             # Stata weights each panel by its number of consecutive pairs
             # (T_i - 1 on a panel without gaps; one more with np1), not by

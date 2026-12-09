@@ -99,9 +99,10 @@ you want `firpo_qte`.
 
 Standard errors: `se="analytic"` (influence function, and the only path that
 gives uniform bands and curve tests) or `se="bootstrap"`. The default
-`se="auto"` picks analytic without covariates and bootstrap with them,
-because the analytic form treats `p(X)` as known — which is conservative
-when it is estimated.
+`se="auto"` picks analytic without covariates and bootstrap with them.
+The analytic form accounts for the estimated logit `p(X)` (stacked with the
+logit score). Stata `ivqte`'s analytic SE is larger because its formula
+adds the first-stage term instead of subtracting it.
 
 ### `sp.dist_iv` / `sp.beyond_average_late` — endogenous treatment
 
@@ -249,8 +250,6 @@ separately reports where the two coincide numerically.
   paths are not ported.
 - Uniform bands and curve-level tests are currently available on the Firpo
   estimators only, since they require influence functions.
-- Analytic standard errors treat `p(X)` as known; use the bootstrap when the
-  propensity model is estimated and you need the efficiency gain reflected.
 
 See [`docs/rfc/qte_two_month_plan.md`](../rfc/qte_two_month_plan.md) for the
 full work plan and its evidence.

@@ -19,13 +19,7 @@ import pandas as pd
 from scipy import special, stats
 
 from ..exceptions import MethodIncompatibility
-from ._design import (
-    _FormulaDesign,
-    _simple_part,
-    _structural_formula,
-    _TermDesign,
-    model_formula,
-)
+from ._design import _simple_part, _TermDesign, equation_design, model_formula
 
 __all__ = ["ldv_model"]
 
@@ -142,9 +136,9 @@ class _LDVModel:
             if all(_simple_part(p) for t in terms for p in t.split(":")):
                 out.append(_TermDesign(terms, frame))
             elif self.formula is not None:
-                out.append(
-                    _FormulaDesign(_structural_formula(self.formula), frame, terms)
-                )
+                # poly() / center() ... keep the fit's state on
+                # counterfactual frames
+                out.append(equation_design(self.result, self.formula, terms, frame))
             else:
                 raise MethodIncompatibility(
                     f"margins: the terms {terms} of this {self.kind} fit are "
@@ -240,18 +234,11 @@ def _tobit_moments(
 ) -> np.ndarray:
     """``Pr(a < y* < b)``, ``E(y* | a < y* < b)`` or ``E(max(a, min(b, y*)))``
     for ``y* ~ N(m, s^2)`` (Stata's ``predict, pr / e / ystar``)."""
-    lo = (a - m) / s if np.isfinite(a) else np.full_like(m, -np.inf)
-    hi = (b - m) / s if np.isfinite(b) else np.full_like(m, np.inf)
-    P = special.ndtr(hi) - special.ndtr(lo)
-    phi_lo = np.where(np.isfinite(lo), stats.norm.pdf(lo), 0.0)
-    phi_hi = np.where(np.isfinite(hi), stats.norm.pdf(hi), 0.0)
-    if what == "pr":
-        return np.asarray(P)
-    if what == "e":
-        return np.asarray(m + s * (phi_lo - phi_hi) / P)
-    below = a * special.ndtr(lo) if np.isfinite(a) else 0.0
-    above = b * special.ndtr(-hi) if np.isfinite(b) else 0.0
-    return np.asarray(below + above + m * P + s * (phi_lo - phi_hi))
+    # log-scale tail probabilities and Mills ratios: the plain ndtr
+    # difference is exactly 0 once a limit is ~8 sigma past x'b
+    from ..regression.truncreg import _normal_interval_moments
+
+    return _normal_interval_moments(m, s, a, b, what)
 
 
 class _Tobit(_LDVModel):

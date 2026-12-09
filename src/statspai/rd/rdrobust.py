@@ -567,10 +567,18 @@ def rdrobust(
         pads the first preliminary bandwidth and the ``bwcheck`` bound by
         ``1 + sqrt(machine epsilon)``, so that the observation that sets
         them keeps a positive kernel weight, and treats nearest-neighbour
-        distances within that relative tolerance as tied. Selected
-        bandwidths move by about 1e-7 to 1e-5 in relative terms, more when
-        the estimate is close to zero; with ``h=`` given only ``vce='nn'``
-        on a score with near-ties is affected.
+        distances within that relative tolerance as tied. On a continuous
+        score, selected bandwidths move by about 1e-7 to 1e-5 in relative
+        terms, more when the estimate is close to zero. On a score with
+        mass points (many observations at the same value, so many tied
+        nearest-neighbour distances) the change is of order 1e-3: on the
+        U.S. House elections vote-margin data (6,558 races, 4,689 distinct
+        margins), h moves from 0.1356263 to 0.1352985 (2.4e-3 relative),
+        the bias-corrected estimate by 1e-3 and, with
+        ``h=`` fixed, the ``vce='nn'`` standard error by 1.9e-3. With
+        ``h=`` given only ``vce='nn'`` on a score with ties or near-ties is
+        affected. Pick the release that matches the reference you compare
+        with; neither is more correct.
 
     Returns
     -------

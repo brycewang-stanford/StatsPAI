@@ -2260,6 +2260,7 @@ def regress(
     hac_kernel: str = "bartlett",
     hac_bandwidth: Optional[Union[float, str]] = None,
     hac_prewhite: int = 0,
+    cluster_df: str = "min",
     **kwargs: Any,
 ) -> EconometricResults:
     """
@@ -2293,10 +2294,17 @@ def regress(
         ssc={'k_adj': False, 'G_adj': False})`` is the same estimator in
         the fixest vocabulary. A list of two names gives two-way
         clustering by inclusion-exclusion, with the whole meat scaled by
-        ``G_min/(G_min - 1) * (N - 1)/(N - K)``. Stata 18's
-        ``regress, vce(cluster a b)`` and R ``sandwich::vcovCL`` scale each
-        of the three components by its own ``G/(G - 1)`` instead;
-        ``sp.twoway_cluster(result, data, a, b)`` returns that version.
+        ``G_min/(G_min - 1) * (N - 1)/(N - K)`` (``vcemway, vmcfactor(minimum)``,
+        reghdfe). ``cluster_df='per_term'`` gives Stata 18's
+        ``regress, vce(cluster a b)`` (and ``vcemway``'s default) instead.
+    cluster_df : {'min', 'per_term'}, default 'min'
+        Small-sample factor of two-way clustering. ``'min'`` scales all three
+        inclusion-exclusion terms by ``G_min/(G_min - 1)``; ``'per_term'``
+        scales each by its own ``G/(G - 1)`` (the intersection's ``G`` is
+        its number of non-empty cells), as Stata 18 ``regress, vce(cluster
+        a b)``, ``vcemway`` and R ``sandwich::vcovCL(multi0=FALSE)`` do.
+        Both use ``(N - 1)/(N - K)`` and t inference on ``G_min - 1``
+        degrees of freedom. One-way clustering is the same either way.
     weights : str or array-like, optional
         Analytic regression weights (Stata ``aweight`` semantics). Pass a
         column name or an array of length ``nobs``. Fits WLS — point
@@ -3057,6 +3065,12 @@ def regress(
 
     # Two-way: vce=cluster=[a,b] (list) takes the CGM-2011 inclusion-exclusion
     # sandwich on the projected-score meat.
+    if cluster_df not in ("min", "per_term"):
+        raise MethodIncompatibility(
+            f"regress: cluster_df must be 'min' or 'per_term'; got {cluster_df!r}.",
+            recovery_hint="cluster_df='min' (vcemway vmcfactor(minimum), "
+            "reghdfe) or 'per_term' (Stata 18 regress, vce(cluster a b)).",
+        )
     if isinstance(cluster, (list, tuple)) and len(cluster) == 2:
         c1, c2 = cluster
         base = regress(
@@ -3075,7 +3089,7 @@ def regress(
             pd.Series(list(zip(c1_codes.tolist(), c2_codes.tolist())))
         )[0]
         two_way_vcov, _names, n_negative = two_way_vcov_ols(
-            base, c1_codes, c2_codes, c12_codes
+            base, c1_codes, c2_codes, c12_codes, cluster_df=cluster_df
         )
         se = pd.Series(np.sqrt(np.maximum(np.diag(two_way_vcov), 0.0)), index=_names)
         base.std_errors = se
@@ -3096,6 +3110,7 @@ def regress(
         base.model_info = dict(base.model_info)
         base.model_info["vcov_type"] = "two-way cluster (CGM 2011)"
         base.model_info["cluster"] = list(cluster)
+        base.model_info["cluster_df"] = cluster_df
         return base
 
     # Anything still in kwargs is unrecognised: reject rather than let it

@@ -127,7 +127,8 @@ dy/dx of each alternative's probability, as Stata `margins` after
 `sp.margins(expression="exp(xb())")` is Stata's `margins, expression()`
 after index models, and `sp.margins(vce="unconditional")` is
 `vce(unconditional)` after a robust or clustered `regress`, `logit`,
-`probit`, `poisson` or `nbreg` fit.
+`probit`, `poisson`, `nbreg` or `tobit` fit (any `predict=`). For a factor
+variable `slope="eydx"` is Stata's ln y(level) - ln y(base).
 
 ## Testing functions of estimates
 

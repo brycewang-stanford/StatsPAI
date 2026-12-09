@@ -55,3 +55,11 @@
 - `method='be'` 的 `nobs` 保持个体数，与 R plm 2.6.7 的 `nobs()` 一致（Grunfeld：10，而不是 200 行）；Stata `e(N)` 是行数，见 `model_info['n_rows']`。
 - `sp.margins(..., predict='pu0')` 在随机效应 `panel_probit` / `panel_logit` 之后可用，等于默认刻度 `Pr(y=1 | u_i = 0)`；其他 `predict=` 取值和其他模型仍然拒绝。
 - 多层模型的常数项名保持 `_cons`，与 Stata `mixed` / `me*` 一致，不另起 C1b 统一命名。
+
+### 第六批教材报告的约定（2026-12-09）
+
+- `sp.xtpcse` 先把每个面板的 AR(1) 系数截到 [-1, 1] 再平均（`ar1`）或使用（`psar1`），与 Stata 一致；被截的面板记在 `model_info['rho_truncated']`。
+- `sp.xthtaylor` 按 Stata 的顺序扫描工具变量，独立部分不足其长度 1e-7 的丢弃（Stata `_rmcoll`）。不要换回按秩判断。
+- 随机效应 `panel_logit` / `panel_probit` 的 Newton-Raphson 从 Stata 的 rho 网格搜索起步，Hessian 非负定时用特征值修正步长。
+- `xtlogit, re vce(robust)` 在 12 个节点下与我们差 2e-4，是 Stata `_xt_robust.ado` 改用 `melogit, from(b) iter(0)` 的求积 Hessian 所致，不是我们的错误。
+- `sp.xtregar(method='fe')` 的常数项 SE 保持抽样标准差（有文档的偏离），Stata 的数在 `model_info['cons_se_stata']`。

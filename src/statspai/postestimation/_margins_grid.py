@@ -4,7 +4,8 @@ list-valued ``at=``.
 * ``slope=`` -- Stata's ``margins, eyex() / eydx() / dyex()``: the unit
   derivative ``dy/dx`` rescaled per row by ``x / y``, ``1 / y`` or ``x``
   before averaging (``atmeans``: at the means), with the delta-method
-  Jacobian of the rescaled quantity.
+  Jacobian of the rescaled quantity; for a factor variable ``eydx`` is the
+  change in the log prediction, ``ln y(level) - ln y(base)``, as Stata.
 * ``at={'age': [20, 30]}`` -- Stata's ``at(age=(20 30))``: one block of rows
   per point of the Cartesian product of the value lists.
 """
@@ -19,7 +20,14 @@ import pandas as pd
 
 from ..exceptions import MethodIncompatibility
 
-__all__ = ["SLOPES", "slope_column", "rescale_slope", "at_grid", "stack_at"]
+__all__ = [
+    "SLOPES",
+    "slope_column",
+    "rescale_slope",
+    "log_change",
+    "at_grid",
+    "stack_at",
+]
 
 #: Stata's option names; R marginaleffects' ``slope=`` uses the same words.
 SLOPES = ("dydx", "eyex", "eydx", "dyex")
@@ -71,6 +79,30 @@ def rescale_slope(
         e = s / mu
         return e, js / mu[:, None] - (e / mu)[:, None] * jmu
     return s * x, js * x[:, None]  # dyex
+
+
+def log_change(
+    mu_l: np.ndarray,
+    f_l: np.ndarray,
+    mu_b: np.ndarray,
+    f_b: np.ndarray,
+    variable: str,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """``ln mu(level) - ln mu(base)`` per row and its derivative with
+    respect to each row's index at the level and at the base.
+
+    Stata's ``margins, eydx()`` for a factor variable: the discrete change
+    of the log prediction, averaged over the rows (``atmeans``: at the
+    means). Returns ``(rows, (d/d eta_l, d/d eta_b))``.
+    """
+    if np.any(mu_l <= 0) or np.any(mu_b <= 0):
+        raise MethodIncompatibility(
+            f"margins(slope='eydx'): the prediction is zero or negative in "
+            f"some row at a level of {variable!r}, so the change in its log "
+            "is not defined there.",
+            recovery_hint="Use slope='dydx' for the discrete change.",
+        )
+    return np.log(mu_l) - np.log(mu_b), (f_l / mu_l, f_b / mu_b)
 
 
 def at_grid(at: Optional[Dict[str, Any]]) -> Optional[List[Dict[str, Any]]]:

@@ -430,7 +430,15 @@ class GEVFitResult(DictResult):
         Parameters
         ----------
         p : float, default 0.99
-            Probability on the loss scale.
+            Probability on the loss scale: the chance that a single
+            period's loss stays below the VaR, so ``0.99`` (not ``0.01``)
+            for the 1% tail, as Tsay's ``evtVaR(prob = 0.99)``. The loss is
+            the variable whose block maxima were fitted: ``x`` with
+            ``tail="upper"``, ``-x`` (the negated returns) with
+            ``tail="lower"``, so the VaR is returned on that loss scale
+            (positive for a loss), not on the scale of ``x``. A ``p``
+            below 0.5 is a quantile in the body of the loss distribution,
+            almost never what is meant.
         block_size : int, default 21
             Number of periods in a block (21 trading days a month).
         theta : float, default 1.0

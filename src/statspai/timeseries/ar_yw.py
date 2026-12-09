@@ -38,7 +38,9 @@ class ARYWResult(ResultProtocolMixin):
     partial_acf : np.ndarray
         Sample partial autocorrelations at lags ``1 .. order_max``.
     vcov : pandas.DataFrame
-        Asymptotic covariance of the coefficients (R ``$asy.var.coef``).
+        Asymptotic covariance of the coefficients (R ``$asy.var.coef``);
+        ``se`` (alias ``std_errors``) holds the square roots of its
+        diagonal.
     resid : np.ndarray
         Innovations; the first ``p`` are missing.
     n : int
@@ -86,6 +88,11 @@ class ARYWResult(ResultProtocolMixin):
         return pd.Series(
             np.sqrt(np.diag(self.vcov.to_numpy())), index=self.params.index
         )
+
+    @property
+    def std_errors(self) -> pd.Series:
+        """Alias of :attr:`se`, the name the other estimators use."""
+        return self.se
 
     def predict(self, n_ahead: int = 1) -> pd.DataFrame:
         """Forecasts from the end of the series (R ``predict.ar``).

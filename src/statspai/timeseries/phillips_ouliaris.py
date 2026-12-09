@@ -17,7 +17,9 @@ Four statistics, all with the null of no cointegration among the
   Bartlett long-run variance of its innovations; small values reject.
   R ``tseries::po.test``.
 * ``'Zt'``, the corresponding ``Z(t)`` statistic, whose limit is that of
-  the Engle-Granger ADF ``t``; small values reject.
+  the Engle-Granger ADF ``t``; small values reject. Its residual
+  variance has divisor ``n``, as in ``'Zalpha'``; ``convention='stata'``
+  gives Stata's ``pperron`` ``Z(t)`` instead.
 
 Each long-run variance uses Bartlett weights ``1 - s / (l + 1)``.
 """
@@ -25,7 +27,7 @@ Each long-run variance uses Bartlett weights ``1 - s / (l + 1)``.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Literal, Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -206,6 +208,7 @@ def phillips_ouliaris(
     test: str = "Pu",
     lags: Union[int, str] = "short",
     alpha: float = 0.05,
+    convention: Literal["po", "stata"] = "po",
 ) -> PhillipsOuliarisResult:
     """Phillips-Ouliaris test of the null of no cointegration.
 
@@ -230,6 +233,21 @@ def phillips_ouliaris(
         100)`` and ``trunc(n / 30)`` (``tseries::po.test(lshort=)``).
     alpha : float, default 0.05
         Level of the decision in ``cointegrated``: 0.10, 0.05 or 0.01.
+    convention : {'po', 'stata'}, default 'po'
+        Divisor of the residual variance ``s^2`` inside the regression
+        ``t`` statistic of ``'Zt'`` (ignored by the other tests).
+        ``'po'``: ``n``, the residual variance that ``'Zalpha'`` uses
+        (and that makes it equal ``tseries::po.test`` and Stata's
+        ``Z(rho)``); the variance ratio in front of ``t`` then cancels
+        ``s`` exactly.
+        ``'stata'``: ``n - 1``, the regression standard error Stata's
+        ``pperron`` uses, so the statistic equals the ``Z(t)`` of
+        ``regress y x`` (with the same deterministic terms), ``predict u,
+        resid`` and ``pperron u, noconstant lags(l)``. The two differ by
+        the factor ``sqrt((n - 1) / n)`` on the first term only and have
+        the same limit. ``'Zalpha'`` already equals Stata's ``Z(rho)``.
+
+        .. versionadded:: 1.50
 
     Returns
     -------
@@ -278,6 +296,10 @@ def phillips_ouliaris(
     if test not in _TESTS:
         raise MethodIncompatibility(
             f"phillips_ouliaris: test={test!r} is not one of {_TESTS}."
+        )
+    if convention not in ("po", "stata"):
+        raise MethodIncompatibility(
+            f"phillips_ouliaris: convention={convention!r} is not 'po' or 'stata'."
         )
     if alpha not in (0.10, 0.05, 0.01):
         raise MethodIncompatibility(
@@ -341,7 +363,9 @@ def phillips_ouliaris(
             stat = float(n * (a - 1.0) - 0.5 * (s2l - s2) / (ul @ ul / n**2))
             decision = None
         else:
-            se_a = np.sqrt(s2 / (ul @ ul))
+            # Stata's pperron: the t statistic's s^2 has divisor n - 1
+            s2_t = s2 * n / (n - 1.0) if convention == "stata" else s2
+            se_a = np.sqrt(s2_t / (ul @ ul))
             t_a = (a - 1.0) / se_a
             stat = float(
                 np.sqrt(s2 / s2l) * t_a

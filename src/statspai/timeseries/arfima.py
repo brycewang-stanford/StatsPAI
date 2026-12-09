@@ -66,7 +66,14 @@ def arfima_acvf(phi: np.ndarray, theta: np.ndarray, d: float, n: int) -> np.ndar
     c_full = np.r_[c[:0:-1], c]  # lags -K .. K
     # gamma_d at |h - k| for h = 0 .. n-1, k = -K .. K
     gd_two = np.r_[gd[K:0:-1], gd[: n + K]]  # lags -K .. n+K-1
-    out = np.convolve(gd_two, c_full[::-1], mode="valid")  # length n + K - K
+    if gd_two.size * c_full.size > 40_000_000:
+        # FFT convolution: a strongly persistent AR part needs thousands
+        # of lags, and the direct sum then costs O(n K)
+        from scipy.signal import fftconvolve
+
+        out = fftconvolve(gd_two, c_full[::-1], mode="valid")
+    else:
+        out = np.convolve(gd_two, c_full[::-1], mode="valid")
     return np.asarray(out[K : K + n] if out.size >= K + n else out[:n])
 
 
@@ -74,33 +81,24 @@ def _dl_errors(gamma: np.ndarray, Z: np.ndarray) -> Tuple[np.ndarray, np.ndarray
     """One-step prediction errors of each column of ``Z`` given its past, and
     their variances relative to the innovation variance.
 
-    The innovations decomposition of the Toeplitz covariance: with
-    ``G = L L'`` (Cholesky), ``L^{-1} z`` holds the standardised errors and
-    ``L_tt^2`` their variances, the Durbin-Levinson quantities. Long series
-    use the Durbin-Levinson recursion itself (``O(n^2)`` memory-light).
+    The innovations decomposition of the Toeplitz covariance ``G = L L'``:
+    the errors are ``diag(L) L^{-1} z`` and their variances ``diag(L)^2``,
+    computed by the Durbin-Levinson recursion in ``O(n^2)`` operations and
+    ``O(n)`` memory (compiled, ``_arima_arfima_core``). Releases through
+    1.49 factored the matrix for ``n <= 2500`` (``O(n^3)``) and ran the
+    recursion as a NumPy loop above that, seconds per likelihood on a
+    series of 10,000; the two agree to rounding error (about 1e-13).
+    A non-positive variance (autocovariances that are not positive
+    definite) is returned as -1 and rejected by the callers.
     """
-    from scipy.linalg import cholesky, solve_triangular, toeplitz
+    from ._arima_arfima_core import durbin_levinson_errors
 
-    n = gamma.size
-    if n <= 2500:
-        try:
-            L = cholesky(toeplitz(gamma), lower=True, check_finite=False)
-        except np.linalg.LinAlgError:
-            return np.full_like(Z, np.nan), np.full(n, -1.0)
-        diag = np.diag(L)
-        W = solve_triangular(L, Z, lower=True, check_finite=False)
-        return W * diag.reshape(-1, *([1] * (Z.ndim - 1))), diag * diag
-    E = np.empty_like(Z)
-    r = np.empty(n)
-    E[0] = Z[0]
-    r[0] = gamma[0]
-    phi = np.zeros(0)
-    for t in range(1, n):
-        kappa = (gamma[t] - phi @ gamma[t - 1 : 0 : -1]) / r[t - 1]
-        phi = np.r_[phi - kappa * phi[::-1], kappa]
-        r[t] = r[t - 1] * (1.0 - kappa * kappa)
-        E[t] = Z[t] - phi @ Z[t - 1 :: -1]
-    return E, r
+    Z2 = Z.reshape(Z.shape[0], -1)
+    E, r = durbin_levinson_errors(
+        np.ascontiguousarray(gamma, dtype=float),
+        np.ascontiguousarray(Z2, dtype=float),
+    )
+    return E.reshape(Z.shape), r
 
 
 def _profile(
@@ -153,10 +151,18 @@ def _full_loglik(
     )
 
 
-def _hessian(f: Any, x: np.ndarray) -> np.ndarray:
-    """Central-difference Hessian of a scalar function."""
+def _hessian(f: Any, x: np.ndarray, scale: Optional[np.ndarray] = None) -> np.ndarray:
+    """Central-difference Hessian of a scalar function.
+
+    The step of each parameter is ``1e-4 * max(|x_i|, scale_i)``, with
+    ``scale`` the parameter's natural unit (default one). A fixed floor of
+    one is wrong for parameters measured in the units of the data: the
+    innovation variance of a series with variance 1e-4 was stepped by its
+    own size, and its standard error came out six times too small.
+    """
     k = x.size
-    h = 1e-4 * np.maximum(1.0, np.abs(x))
+    unit = np.ones(k) if scale is None else np.asarray(scale, dtype=float)
+    h = 1e-4 * np.maximum(unit, np.abs(x))
     H = np.empty((k, k))
     f0 = f(x)
     for i in range(k):
@@ -210,8 +216,9 @@ class ARFIMAResult(ResultProtocolMixin):
         ``sigma2`` (Stata's ``_cons``, ``L.ar``, ``L.ma``, ``d``,
         ``/sigma2``).
     se : pandas.Series
-        Standard errors (observed information; Whittle: inverse Hessian of
-        the Whittle likelihood, no row for ``const`` or ``sigma2``).
+        Standard errors, also as ``std_errors`` (observed information;
+        Whittle: inverse Hessian of the Whittle likelihood, no row for
+        ``const`` or ``sigma2``).
     vcov : pandas.DataFrame
     log_likelihood : float
         Exact Gaussian log-likelihood (``method='mle'``); for Whittle the
@@ -246,6 +253,11 @@ class ARFIMAResult(ResultProtocolMixin):
     model_info: Dict[str, Any] = field(default_factory=dict)
     _y: np.ndarray = field(default_factory=lambda: np.empty(0), repr=False)
     _X: Optional[np.ndarray] = field(default=None, repr=False)
+
+    @property
+    def std_errors(self) -> pd.Series:
+        """Alias of ``se``, the name the other estimators use."""
+        return self.se
 
     @property
     def d(self) -> float:
@@ -508,7 +520,13 @@ def arfima(
     fractional noise, ``gamma_d(0) = Gamma(1 - 2d) / Gamma(1 - d)^2``; the
     likelihood is evaluated in ``O(n^2)`` by the Durbin-Levinson
     recursion. Standard errors of ``'mle'`` are the inverse of the
-    numerical Hessian of the full log-likelihood (Stata's default OIM).
+    numerical Hessian of the full log-likelihood (Stata's default OIM),
+    with each step in the units of its parameter, so they scale with the
+    data as the estimates do. Releases through 1.49.0 stepped every
+    parameter by at least 1e-4: on a series with variance near 1e-4 the
+    standard error of ``sigma2`` came out several times too small, and a
+    regressor with a small coefficient (a time trend) left the
+    information matrix indefinite.
     Those of ``'whittle'`` are asymptotic: the inverse of
     ``(n / 2 pi) int_0^pi grad log f grad log f' d lambda`` at the estimates
     (``sqrt(6 / (pi^2 n))`` for ``d`` in ARFIMA(0, d, 0)); ``const`` (the
@@ -688,7 +706,18 @@ def arfima(
         ll = _full_loglik(theta_all, x, X, p, q)
     else:
         theta_all = np.r_[beta, phi, th, d, s2]
-        H = _hessian(lambda v: _full_loglik(v, x, X, p, q), theta_all)
+        # steps in the units of each parameter: regression coefficients in
+        # those of y per unit of their regressor, the innovation variance
+        # in its own; the ARMA coefficients and d are unit-free. The
+        # standard errors then scale with the data as the estimates do.
+        sd_y = float(np.std(x)) or 1.0
+        reg_unit = (
+            sd_y / np.maximum(np.sqrt(np.mean(X * X, axis=0)), 1e-300)
+            if X is not None
+            else np.empty(0)
+        )
+        unit = np.r_[reg_unit, np.ones(p + q + 1), s2]
+        H = _hessian(lambda v: _full_loglik(v, x, X, p, q), theta_all, unit)
         try:
             cov = np.linalg.inv(-H)
         except np.linalg.LinAlgError as exc:

@@ -57,6 +57,7 @@ __all__ = [
     "firpo_quantiles",
     "firpo_influence_matrix",
     "firpo_influence_se",
+    "firpo_influence_logit",
     "weighted_checkfun",
     "trim_pscore",
 ]
@@ -185,13 +186,12 @@ def firpo_influence_se(
     .. note::
 
         This treats ``p(X)`` as **known**.  When ``p(X)`` is estimated, the
-        efficient estimator's asymptotic variance is *smaller* than the
-        known-propensity variance (Firpo 2007, Theorem 3), so ignoring the
-        estimation correction makes these SEs **conservative** -- confidence
-        intervals are too wide, not too narrow.  Callers that want the
-        efficiency gain reflected should use the bootstrap, which is why the
-        public estimator defaults to ``se='bootstrap'`` when covariates are
-        supplied.
+        estimator's asymptotic variance is *smaller* than the
+        known-propensity variance (Firpo 2007), so ignoring the estimation
+        correction makes these SEs **conservative**.  :func:`sp.qte` uses
+        it only when the score is the constant treated share, where the
+        self-normalised weights make the correction vanish; with a fitted
+        logit it uses :func:`firpo_influence_logit`.
     """
     Y = np.asarray(Y, dtype=float)
     n = len(Y)
@@ -212,6 +212,113 @@ def firpo_influence_se(
         psi0 = -w0 * ((Y <= q0[j]).astype(float) - tau) / (ew0 * f0[j])
         se[j] = float(np.std(psi1 - psi0, ddof=1) / np.sqrt(n))
     return se
+
+
+def firpo_influence_logit(
+    Y: np.ndarray,
+    D: np.ndarray,
+    X: np.ndarray,
+    pscore_raw: np.ndarray,
+    pscore_used: np.ndarray,
+    keep: np.ndarray,
+    taus: np.ndarray,
+    q1: np.ndarray,
+    q0: np.ndarray,
+    estimand: str = "qte",
+) -> np.ndarray:
+    """Influence values of the Firpo QTE/QTT with a fitted logit ``p(X)``.
+
+    The estimator solves, on the ``n`` input rows,
+
+    * the logit score ``mean(Xc (D - p(Xc'g))) = 0`` for ``g``;
+    * ``mean(K w_j(g) (1{Y <= q_j} - tau)) = 0`` for each arm's quantile,
+      with ``K`` the rows kept by the trimming rule.
+
+    Stacking the two (M-estimation) gives for ``q_j`` the influence value
+
+        psi_j = -[K w_j (1{Y <= q_j} - tau) + G_j' H^{-1} Xc (D - p)]
+                / (mean(K w_j) f_j(q_j))
+
+    with ``H = mean(p (1 - p) Xc Xc')`` the logit information and
+    ``G_j = mean(K dw_j/deta (1{Y <= q_j} - tau) Xc)``. The second term is
+    what treating ``p(X)`` as known leaves out; it is the projection of
+    the known-score influence on the logit scores, so it lowers the
+    variance (Firpo 2007: an estimated score makes the reweighting
+    estimator more precise, not less). ``dp/deta = p (1 - p)``, so
+    ``dw/deta`` is ``-D (1-p)/p`` for ``D/p``, ``(1-D) p/(1-p)`` for
+    ``(1-D)/(1-p)`` and for the QTT control weight ``(1-D) p/(1-p)``; it
+    is zero for a score clipped to the trimming bound.
+
+    Parameters
+    ----------
+    Y, D, X : ndarray
+        Input rows (before any trimming); ``X`` without the intercept.
+    pscore_raw : ndarray
+        Fitted logit probabilities on the input rows (unclipped).
+    pscore_used : ndarray
+        Score that entered the weights, aligned with the input rows
+        (clipped under ``trim_method='clip'``; dropped rows are ignored).
+    keep : ndarray of bool
+        Rows used by the quantiles (all True unless ``trim_method='drop'``).
+    taus, q1, q0 : ndarray
+        Quantile levels and the two reweighted marginal quantiles.
+    estimand : {'qte', 'qtt'}
+
+    Returns
+    -------
+    ndarray, shape ``(n, len(taus))``
+        Row ``i``, column ``k`` is input row ``i``'s contribution to
+        ``QTE_hat(tau_k) - QTE(tau_k)``; dropped rows contribute through
+        the logit score only. ``sd / sqrt(n)`` is the standard error.
+    """
+    Y = np.asarray(Y, dtype=float)
+    D = np.asarray(D, dtype=float)
+    keep = np.asarray(keep, dtype=bool)
+    p_raw = np.asarray(pscore_raw, dtype=float)
+    n = len(Y)
+    Xc = np.column_stack([np.ones(n), np.asarray(X, dtype=float).reshape(n, -1)])
+    p = np.where(keep, np.asarray(pscore_used, dtype=float), 0.5)
+    w1, w0 = firpo_weights(D, p, estimand)
+    w1, w0 = w1 * keep, w0 * keep
+    # derivative of each weight with respect to the logit index; zero where
+    # the score was clipped to the bound (it no longer moves with g)
+    free = keep & (p == p_raw)
+    if estimand.lower() == "qte":
+        dw1 = -D * (1.0 - p) / p
+    else:
+        dw1 = np.zeros(n)
+    dw0 = (1.0 - D) * p / (1.0 - p)
+    dw1, dw0 = dw1 * free, dw0 * free
+
+    info = (Xc * (p_raw * (1.0 - p_raw))[:, None]).T @ Xc / n
+    try:
+        if_g = np.linalg.solve(info, (Xc * (D - p_raw)[:, None]).T).T
+    except np.linalg.LinAlgError as exc:
+        raise ValueError(
+            "sp.qte: the propensity logit's information matrix is singular, "
+            "so the estimated-score correction of the analytic standard "
+            "error is undefined (collinear controls or separation). Drop "
+            "the collinear controls or use se='bootstrap'."
+        ) from exc
+
+    out = np.full((n, len(taus)), np.nan)
+    ew1, ew0 = float(np.mean(w1)), float(np.mean(w0))
+    if ew1 <= 0 or ew0 <= 0:
+        return out
+    Yk = Y[keep]
+    f1 = kernel_density_at(Yk, q1, weights=w1[keep])
+    f0 = kernel_density_at(Yk, q0, weights=w0[keep])
+    for j, tau in enumerate(taus):
+        if not (np.isfinite(f1[j]) and np.isfinite(f0[j])):
+            continue
+        u1 = (Y <= q1[j]).astype(float) - tau
+        u0 = (Y <= q0[j]).astype(float) - tau
+        g1 = (Xc * (dw1 * u1)[:, None]).mean(axis=0)
+        g0 = (Xc * (dw0 * u0)[:, None]).mean(axis=0)
+        psi1 = -(w1 * u1 + if_g @ g1) / (ew1 * f1[j])
+        psi0 = -(w0 * u0 + if_g @ g0) / (ew0 * f0[j])
+        out[:, j] = psi1 - psi0
+    return out
 
 
 def logit_pscore(

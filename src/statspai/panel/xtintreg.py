@@ -11,13 +11,16 @@ is integrated by adaptive Gauss-Hermite quadrature centred at the mode of
 each panel's integrand with its curvature as scale (Stata's default
 ``intmethod(mvaghermite)`` adapts to the posterior mean and standard
 deviation instead; both converge to the same integral). Parameters are
-``(b, ln s_u, ln s_e)``; the fit is BFGS followed by Newton on complex-step
-scores, the shared ML path.
+``(b, ln s_u, ln s_e)``; the fit is BFGS followed by Newton on analytic
+scores (the complex-step scores of the shared ML path, one complex pass of
+the quadrature per parameter, made MUS ``rhie`` take minutes), with the
+Hessian the central difference of the total score as in
+:func:`statspai.regression._optim_helpers.ml_scores_hessian`.
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Sequence, Union
+from typing import Any, Callable, Dict, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
@@ -33,9 +36,8 @@ from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..regression._optim_helpers import (
     LocationScaleStandardiser,
-    complex_step_scores,
+    _hessian_steps,
     inverse_information,
-    ml_newton_polish,
     newton_converged,
     outcome_scale,
     se_from_vcov,
@@ -77,6 +79,7 @@ class _Panel:
     ) -> None:
         self.X, self.codes = X, codes
         self.n = int(codes.max()) + 1
+        self._summer: Any = None
         self.point = lo == hi
         self.left = np.isnan(lo) & ~np.isnan(hi)
         self.right = ~np.isnan(lo) & np.isnan(hi)
@@ -105,10 +108,59 @@ class _Panel:
             )
         return out
 
+    def row_derivatives(
+        self, idx: np.ndarray, ln_se: float
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """``d ln F / d idx`` and ``d ln F / d ln s_e`` of :meth:`row_loglik`
+        (real arguments; same shapes as ``idx``)."""
+        s = float(np.exp(ln_se))
+        shape = (-1,) + (1,) * (np.ndim(idx) - 1)
+        lo, hi = self.lo.reshape(shape), self.hi.reshape(shape)
+        d_idx = np.zeros(np.shape(idx))
+        d_se = np.zeros(np.shape(idx))
+        p, lft, rgt, itv = self.point, self.left, self.right, self.inter
+
+        def mills(c: np.ndarray) -> np.ndarray:
+            # phi(c) / Phi(c) on the log scale
+            out: np.ndarray = np.exp(-0.5 * c * c - _HALF_LOG_2PI - special.log_ndtr(c))
+            return out
+
+        if p.any():
+            r = (lo[p] - idx[p]) / s
+            d_idx[p] = r / s
+            d_se[p] = r * r - 1.0
+        if lft.any():
+            c = (hi[lft] - idx[lft]) / s
+            lam = mills(c)
+            d_idx[lft] = -lam / s
+            d_se[lft] = -lam * c
+        if rgt.any():
+            c = (idx[rgt] - lo[rgt]) / s
+            lam = mills(c)
+            d_idx[rgt] = lam / s
+            d_se[rgt] = -lam * c
+        if itv.any():
+            a = (lo[itv] - idx[itv]) / s
+            b = (hi[itv] - idx[itv]) / s
+            log_p = _log_prob_between_split(a, b)
+            pa = np.exp(-0.5 * a * a - _HALF_LOG_2PI - log_p)
+            pb = np.exp(-0.5 * b * b - _HALF_LOG_2PI - log_p)
+            d_idx[itv] = (pa - pb) / s
+            d_se[itv] = a * pa - b * pb
+        return d_idx, d_se
+
     def panel_sum(self, v: Any) -> Any:
-        out = np.zeros((self.n,) + np.shape(v)[1:], dtype=np.result_type(v, float))
-        np.add.at(out, self.codes, v)
-        return out
+        """Sum of the rows of ``v`` within each panel (any trailing shape)."""
+        if self._summer is None:
+            from scipy import sparse
+
+            N = self.codes.size
+            self._summer = sparse.csr_matrix(
+                (np.ones(N), (self.codes, np.arange(N))), shape=(self.n, N)
+            )
+        v = np.asarray(v)
+        flat = v.reshape(v.shape[0], -1)
+        return np.asarray(self._summer @ flat).reshape((self.n,) + v.shape[1:])
 
 
 def _adapt(panel: _Panel, theta: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
@@ -138,30 +190,162 @@ def _adapt(panel: _Panel, theta: np.ndarray, k: int) -> tuple[np.ndarray, np.nda
     return mu, 1.0 / np.sqrt(-H)
 
 
-def _fit(panel: _Panel, k: int, theta0: np.ndarray, intpoints: int) -> Dict[str, Any]:
-    nodes, weights = np.polynomial.hermite.hermgauss(intpoints)
-    log_w = np.log(weights) + nodes**2  # e^{a^2} w
-    state: Dict[str, Any] = {}
+def _score_hessian(
+    score_fn: Callable[[np.ndarray], np.ndarray],
+    theta: np.ndarray,
+    *,
+    extrapolate: bool,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Scores and the Hessian (central difference of the analytic total
+    score, symmetrised), with the steps and the Richardson rule of
+    :func:`statspai.regression._optim_helpers.ml_scores_hessian`."""
+    theta = np.asarray(theta, dtype=float)
+    with np.errstate(all="ignore"):
+        scores = score_fn(theta)
+    h = _hessian_steps(scores, theta, 1e-5, 2e-4 if extrapolate else 1e-5)
 
-    def refresh(theta: np.ndarray) -> None:
-        state["mu"], state["sig"] = _adapt(panel, np.real(theta), k)
+    def column(j: int, step: float) -> np.ndarray:
+        tp, tm = theta.copy(), theta.copy()
+        tp[j] += step
+        tm[j] -= step
+        with np.errstate(all="ignore"):
+            diff = score_fn(tp).sum(axis=0) - score_fn(tm).sum(axis=0)
+        out: np.ndarray = diff / (tp[j] - tm[j])
+        return out
 
-    def obs_panel_loglik(theta: Any) -> Any:
-        mu, sig = state["mu"], state["sig"]
+    kk = theta.size
+    D1 = np.column_stack([column(j, h[j]) for j in range(kk)])
+    if extrapolate:
+        D2 = np.column_stack([column(j, 2.0 * h[j]) for j in range(kk)])
+        for j in range(kk):
+            for _ in range(6):
+                with np.errstate(all="ignore"):
+                    scale = np.sqrt(np.abs(np.diag(D1)) * abs(D1[j, j]))
+                    gap = np.abs(D2[:, j] - D1[:, j])
+                    ok = bool(np.all(gap[scale > 0] <= 1e-3 * scale[scale > 0]))
+                if ok and np.all(np.isfinite(D2[:, j])):
+                    break
+                h[j] /= 10.0
+                D1[:, j] = column(j, h[j])
+                D2[:, j] = column(j, 2.0 * h[j])
+        D1 = (4.0 * D1 - D2) / 3.0
+    return scores, 0.5 * (D1 + D1.T)
+
+
+def _newton_polish(
+    obs_loglik: Callable[[np.ndarray], Any],
+    score_fn: Callable[[np.ndarray], np.ndarray],
+    theta: np.ndarray,
+    maxiter: int,
+    tol: float = 1e-10,
+    *,
+    extrapolate: bool = True,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """:func:`statspai.regression._optim_helpers.ml_newton_polish` on
+    analytic scores (same step halving and stopping rule)."""
+    theta = np.asarray(theta, dtype=float).copy()
+
+    def total(t: np.ndarray) -> float:
+        with np.errstate(all="ignore"):
+            value = float(np.sum(np.real(obs_loglik(t))))
+        return value if np.isfinite(value) else -np.inf
+
+    scores, H = _score_hessian(score_fn, theta, extrapolate=False)
+    ll = total(theta)
+    steps = 0
+    for _ in range(maxiter):
+        try:
+            step = np.linalg.solve(H, scores.sum(axis=0))
+        except np.linalg.LinAlgError:
+            break
+        if not np.all(np.isfinite(step)):
+            break
+        for _halving in range(40):
+            candidate = theta - step
+            ll_new = total(candidate)
+            if ll_new >= ll - 1e-12 * abs(ll):
+                break
+            step = step / 2.0
+        else:
+            break
+        theta, ll = candidate, ll_new
+        scores, H = _score_hessian(score_fn, theta, extrapolate=False)
+        steps += 1
+        if np.max(np.abs(step)) < tol * (1.0 + np.max(np.abs(theta))):
+            break
+    if extrapolate:
+        scores, H = _score_hessian(score_fn, theta, extrapolate=True)
+    return theta, scores, H, steps
+
+
+class _Quadrature:
+    """Adaptive Gauss-Hermite panel log-likelihood and its analytic scores.
+
+    ``refresh(theta)`` centres the nodes of every panel at the mode of its
+    integrand; ``loglik`` and ``scores`` then hold them there (as the
+    complex-step derivative of ``loglik`` does).
+    """
+
+    def __init__(self, panel: _Panel, k: int, intpoints: int) -> None:
+        self.panel, self.k = panel, k
+        self.nodes, weights = np.polynomial.hermite.hermgauss(intpoints)
+        self.log_w = np.log(weights) + self.nodes**2  # e^{a^2} w
+        self.mu = np.zeros(panel.n)
+        self.sig = np.ones(panel.n)
+
+    def refresh(self, theta: np.ndarray) -> None:
+        self.mu, self.sig = _adapt(self.panel, np.real(theta), self.k)
+
+    def _terms(self, theta: Any) -> tuple[Any, Any, Any]:
+        panel, k = self.panel, self.k
         xb = panel.X @ theta[:k]
         ln_su, ln_se = theta[k], theta[k + 1]
         s_u = np.exp(ln_su)
-        nu = np.sqrt(2.0) * sig[:, None] * nodes[None, :] + mu[:, None]  # (n, M)
-        rows = panel.row_loglik(xb[:, None] + nu[panel.codes], ln_se)  # (N, M)
-        g = panel.panel_sum(rows)  # (n, M)
+        # nodes (n, M); rows (N, M)
+        nu = np.sqrt(2.0) * self.sig[:, None] * self.nodes[None, :] + self.mu[:, None]
+        idx = xb[:, None] + nu[panel.codes]
+        rows = panel.row_loglik(idx, ln_se)
         prior = -_HALF_LOG_2PI - ln_su - 0.5 * (nu / s_u) ** 2
-        terms = g + prior + log_w[None, :]
+        terms = panel.panel_sum(rows) + prior + self.log_w[None, :]
+        return terms, nu, idx
+
+    def loglik(self, theta: Any) -> Any:
+        """Per-panel log-likelihood (complex-safe)."""
+        terms, _, _ = self._terms(theta)
         top = np.max(np.real(terms), axis=1, keepdims=True)
         return (
-            np.log(np.sqrt(2.0) * sig)
+            np.log(np.sqrt(2.0) * self.sig)
             + top[:, 0]
             + np.log(np.sum(np.exp(terms - top), axis=1))
         )
+
+    def scores(self, theta: np.ndarray) -> np.ndarray:
+        """Per-panel scores of :meth:`loglik` at the current nodes.
+
+        The derivative of ``ln sum_m exp(T_im)`` is the posterior-weighted
+        derivative of ``T_im``: the value the complex step returns, at the
+        cost of one real pass instead of one complex pass per parameter
+        (MUS rhie, 20,186 rows, 9 parameters: minutes to seconds).
+        """
+        panel, k = self.panel, self.k
+        theta = np.asarray(theta, dtype=float)
+        terms, nu, idx = self._terms(theta)
+        s_u = np.exp(theta[k])
+        w = np.exp(terms - np.max(terms, axis=1, keepdims=True))
+        w /= w.sum(axis=1, keepdims=True)  # (n, M) posterior node weights
+        d_idx, d_se = panel.row_derivatives(idx, theta[k + 1])
+        w_rows = w[panel.codes]
+        out = np.empty((panel.n, k + 2))
+        out[:, :k] = panel.panel_sum(panel.X * np.sum(w_rows * d_idx, axis=1)[:, None])
+        out[:, k] = np.sum(w * ((nu / s_u) ** 2 - 1.0), axis=1)
+        out[:, k + 1] = panel.panel_sum(np.sum(w_rows * d_se, axis=1))
+        return out
+
+
+def _fit(panel: _Panel, k: int, theta0: np.ndarray, intpoints: int) -> Dict[str, Any]:
+    quad = _Quadrature(panel, k, intpoints)
+    refresh, obs_panel_loglik = quad.refresh, quad.loglik
+    obs_panel_scores = quad.scores
 
     def neg_total(theta: np.ndarray) -> float:
         refresh(theta)
@@ -171,7 +355,8 @@ def _fit(panel: _Panel, k: int, theta0: np.ndarray, intpoints: int) -> Dict[str,
 
     def neg_grad(theta: np.ndarray) -> np.ndarray:
         refresh(theta)
-        grad: np.ndarray = -complex_step_scores(obs_panel_loglik, theta).sum(axis=0)
+        with np.errstate(all="ignore"):
+            grad: np.ndarray = -obs_panel_scores(theta).sum(axis=0)
         return grad
 
     opt = optimize.minimize(
@@ -181,11 +366,13 @@ def _fit(panel: _Panel, k: int, theta0: np.ndarray, intpoints: int) -> Dict[str,
     # Newton with the quadrature re-centred at each step
     for _ in range(3):
         refresh(theta)
-        theta, scores, H, _ = ml_newton_polish(
-            obs_panel_loglik, theta, maxiter=10, extrapolate=False
+        theta, scores, H, _ = _newton_polish(
+            obs_panel_loglik, obs_panel_scores, theta, maxiter=10, extrapolate=False
         )
     refresh(theta)
-    theta, scores, H, _ = ml_newton_polish(obs_panel_loglik, theta, maxiter=10)
+    theta, scores, H, _ = _newton_polish(
+        obs_panel_loglik, obs_panel_scores, theta, maxiter=10
+    )
     grad_norm = float(np.max(np.abs(scores.sum(axis=0))))
     total = scores.sum(axis=0)
     finite = bool(np.all(np.isfinite(total)) and np.all(np.isfinite(H)))

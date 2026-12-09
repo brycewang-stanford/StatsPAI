@@ -13,7 +13,7 @@ Hausman, J.A. & Wise, D.A. (1977).
 Estimation." *Econometrica*, 45(4), 919-938. [@hausman1977social]
 """
 
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -24,6 +24,126 @@ from ..core._label_guard import refuses_label_columns
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
+from ..exceptions import NumericalInstability
+
+_LOG_SQRT_2PI = 0.5 * np.log(2.0 * np.pi)
+_SQRT_HALF_PI = np.sqrt(0.5 * np.pi)
+
+
+def _mills_and_gap(z: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Mills ratio ``M(z) = Q(z) / phi(z)`` and ``G(z) = 1 - z M(z)``, z >= 0.
+
+    ``G`` is ``1 / z^2`` to first order and ``1 - z M`` cancels, so beyond
+    ``z = 60`` it is the asymptotic series (next term < 2e-14 relative).
+    """
+    from scipy import special
+
+    z = np.asarray(z, dtype=float)
+    finite = np.isfinite(z)
+    zf = np.where(finite, z, 1.0)
+    M = np.where(finite, _SQRT_HALF_PI * special.erfcx(zf / np.sqrt(2.0)), 0.0)
+    u = 1.0 / (zf * zf)
+    series = u * (1.0 - u * (3.0 - u * (15.0 - u * (105.0 - 945.0 * u))))
+    G = np.where(zf > 60.0, series, 1.0 - zf * M)
+    return M, np.where(finite, G, 0.0)
+
+
+def _tail_mean_excess(z1: np.ndarray, z2: np.ndarray) -> np.ndarray:
+    """``(phi(z1) - phi(z2)) / (Q(z1) - Q(z2)) - z1`` for ``0 < z1 < z2``.
+
+    ``Q`` is the upper-tail probability. With the Mills ratio ``M`` and
+    ``G = 1 - z M`` (:func:`_mills_and_gap`) and ``r = phi(z2) / phi(z1)``
+    it is ``(G(z1) - r (G(z2) + (z2 - z1) M(z2))) / (M(z1) - r M(z2))``:
+    nothing underflows however far ``z1`` is in the tail, and the excess
+    (``1 / z1`` to first order) is not the difference of two numbers near
+    ``z1``. ``z2`` may be ``inf``.
+    """
+    M1, G1 = _mills_and_gap(z1)
+    M2, G2 = _mills_and_gap(z2)
+    finite = np.isfinite(z2)
+    gap = np.where(finite, z2 - z1, 0.0)
+    r = np.where(finite, np.exp(-0.5 * gap * (np.where(finite, z2, 0.0) + z1)), 0.0)
+    return np.asarray((G1 - r * (G2 + gap * M2)) / (M1 - r * M2))
+
+
+def _normal_interval_moments(
+    m: np.ndarray, s: float, a: float, b: float, what: str
+) -> np.ndarray:
+    """``Pr(a < y* < b)``, ``E(y* | a < y* < b)`` or ``E(max(a, min(b, y*)))``
+    for ``y* ~ N(m, s^2)`` (Stata's ``predict, pr / e / ystar``).
+
+    The probability is formed on the log scale (``log_ndtr`` on the tail
+    the interval lies in) and the conditional mean, when the interval lies
+    in a tail, as the limit nearest ``m`` plus ``s`` times a Mills-ratio
+    excess (``erfcx``), so both stay finite and accurate when the limits are
+    many standard deviations from ``m``: a truncated regression on dollars
+    has ``x'b / sigma`` near -12, where ``Phi`` is 1e-33 and the direct
+    ratio ``phi / Phi`` divided by an underflowed zero. Rows with a missing
+    index give NaN; a non-finite value from a finite index raises
+    ``NumericalInstability``.
+    """
+    from scipy import special
+
+    m = np.asarray(m, dtype=float)
+    s = float(s)
+    if not (np.isfinite(s) and s > 0):
+        raise NumericalInstability(
+            "truncated-normal moments need a positive finite scale; "
+            f"got sigma = {s!r}.",
+            recovery_hint="Check that the fit converged (model_info['converged']).",
+        )
+    if not a < b:
+        raise ValueError(f"The lower limit ({a}) must be below the upper limit ({b}).")
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        lo = (a - m) / s if np.isfinite(a) else np.full_like(m, -np.inf)
+        hi = (b - m) / s if np.isfinite(b) else np.full_like(m, np.inf)
+        # Pr = Phi(hi) - Phi(lo) = Q(lo) - Q(hi); take the form whose terms
+        # are lower-tail probabilities, which log_ndtr keeps accurate.
+        upper = lo > 0
+        lower = hi < 0
+        big = np.where(upper, special.log_ndtr(-lo), special.log_ndtr(hi))
+        small = np.where(upper, special.log_ndtr(-hi), special.log_ndtr(lo))
+        log_p = big + np.log1p(-np.exp(small - big))
+        if what == "pr":
+            out = np.exp(log_p)
+        elif what == "e":
+            # interval containing or near m: the direct ratio is safe
+            phi_lo = np.exp(-0.5 * lo * lo - _LOG_SQRT_2PI)
+            phi_hi = np.exp(-0.5 * hi * hi - _LOG_SQRT_2PI)
+            out = m + s * (phi_lo - phi_hi) / np.exp(log_p)
+            # interval in the upper tail: E = a + s * excess(lo, hi)
+            if upper.any():
+                out = np.where(upper, a + s * _tail_mean_excess(lo, hi), out)
+            # lower tail, by symmetry: E = b - s * excess(-hi, -lo)
+            if lower.any():
+                out = np.where(lower, b - s * _tail_mean_excess(-hi, -lo), out)
+        elif what == "ystar":
+            below = a * special.ndtr(lo) if np.isfinite(a) else 0.0
+            above = b * special.ndtr(-hi) if np.isfinite(b) else 0.0
+            out = (
+                below
+                + above
+                + m * np.exp(log_p)
+                + s
+                * (
+                    np.exp(-0.5 * lo * lo - _LOG_SQRT_2PI)
+                    - np.exp(-0.5 * hi * hi - _LOG_SQRT_2PI)
+                )
+            )
+        else:
+            raise ValueError(f"what must be 'pr', 'e' or 'ystar'; got {what!r}.")
+    out = np.asarray(out, dtype=float)
+    bad = np.isfinite(m) & ~np.isfinite(out)
+    if bad.any():
+        raise NumericalInstability(
+            f"predict({what}): {int(bad.sum())} non-finite value(s) from a "
+            "finite linear prediction.",
+            recovery_hint=(
+                "Inspect the linear prediction (what='xb') for extreme values."
+            ),
+            diagnostics={"n_nonfinite": int(bad.sum())},
+        )
+    return out
 
 
 @records_call("truncreg")
@@ -289,9 +409,7 @@ def truncreg(
     hi_t = np.inf if ul is None else float(ul)
 
     def _cond_mean(idx: dict) -> np.ndarray:
-        from ..postestimation._ldv_models import _tobit_moments
-
-        return _tobit_moments(idx["xb"], sigma_hat, lo_t, hi_t, "e")
+        return _normal_interval_moments(idx["xb"], sigma_hat, lo_t, hi_t, "e")
 
     bind_predict(
         result,

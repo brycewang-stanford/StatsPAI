@@ -319,7 +319,16 @@ def kdensity(
         data), refined by Brent's method; a minimum at an end of that range
         warns. Both criteria can have several local optima, and the LSCV
         bandwidth is notoriously variable; with tied data it can collapse
-        towards zero.
+        towards zero. The bandwidth returned is the global optimum over
+        that range: the 150-point grid is scanned whole and its three
+        lowest local minima are refined (compact kernels, whose criteria
+        are jagged, on a finer grid first), and the lowest refined value
+        wins. It is not the local optimum nearest the rule-of-thumb
+        bandwidth that a local search started there (an ``optim`` call
+        from Silverman's bandwidth, say) stops at, so the two can differ
+        when the criterion has several minima; then the one here has the
+        lower criterion. To use a particular local optimum, find it
+        yourself and pass it as ``bandwidth``.
     n_grid : int, default 512
         Number of evaluation grid points.
     grid : np.ndarray, optional

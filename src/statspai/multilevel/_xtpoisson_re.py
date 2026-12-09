@@ -99,7 +99,12 @@ def xtpoisson(
 
     Stata ``xtpoisson y x, re`` (the default ``re`` distribution).  For
     the conditional fixed-effects Poisson (``xtpoisson, fe``) use
-    ``sp.fepois(..., vcov="iid")``; for normal random effects
+    ``sp.fepois("y ~ x | id", data, vcov="iid", ssc=sp.ssc("xtpoisson"))``
+    (``vcov={"CRV1": "id"}`` for ``xtpoisson, fe vce(robust)``). The
+    ``ssc=`` is needed: ``xtpoisson, fe`` applies no finite-sample factor,
+    while ``sp.fepois``'s default (fixest's) counts the absorbed panel
+    effects in ``(N - 1)/(N - K)`` and gives larger standard errors (18%
+    larger in MUS 2e section 22.8). For normal random effects
     (``xtpoisson, re normal``) use ``sp.mepoisson(..., nAGQ=12)``.
 
     Parameters

@@ -215,11 +215,31 @@ class TestPolyNs:
         np.testing.assert_allclose(res.params.values, r_coef, rtol=1e-9)
         np.testing.assert_allclose(res.predict(self.NEW), r_pred, rtol=1e-9)
 
-    def test_predict_without_fitted_frame_refused(self):
+    def test_predict_without_fitted_frame_uses_recorded_basis(self):
         import gc
 
         d = self._data()
         res = sp.regress("yb ~ x + poly(age, 3)", data=d)
+        del d
+        gc.collect()
+        # the fit recorded poly()'s alpha / norm2 (R's attr(, "coefs")):
+        # R predict(m, new) as in test_poly_matches_r
+        r_pred = [
+            1.099927300473633,
+            0.576730532565505,
+            0.603908566053364,
+            0.890628717197391,
+        ]
+        np.testing.assert_allclose(res.predict(self.NEW), r_pred, rtol=1e-9)
+
+    def test_predict_without_fitted_frame_or_record_refused(self):
+        import gc
+
+        from statspai.core._formula_state import FIT_STATE_ATTR
+
+        d = self._data()
+        res = sp.regress("yb ~ x + poly(age, 3)", data=d)
+        delattr(res, FIT_STATE_ATTR)
         del d
         gc.collect()
         # rebuilt on the four new rows the basis would be a different one

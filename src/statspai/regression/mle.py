@@ -89,6 +89,16 @@ def _as_start(
     return theta, names
 
 
+# Finite-difference steps, in units of a parameter's natural length (see
+# ``_Likelihood.scales``): eps**(1/3) for first and eps**(1/4) for second
+# differences, the steps that balance truncation against rounding error;
+# eps**(1/6) for second differences with Richardson's extrapolation.
+_EPS = float(np.finfo(float).eps)
+_STEP_GRAD = _EPS ** (1.0 / 3.0)
+_STEP_HESS = _EPS ** (1.0 / 4.0)
+_STEP_RICH = _EPS ** (1.0 / 6.0)
+
+
 class _Likelihood:
     """The user's log-likelihood with its derivatives."""
 
@@ -103,6 +113,9 @@ class _Likelihood:
         self._gradient = gradient
         self.per_obs = True
         self.mode = "numeric"
+        self._h_cache: Optional[np.ndarray] = None
+        # (theta, natural lengths, second differences) of the last search
+        self._scale_at: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]] = None
 
     def raw(self, theta: np.ndarray) -> np.ndarray:
         out = self._f(theta) if self._data is None else self._f(theta, self._data)
@@ -120,20 +133,87 @@ class _Likelihood:
             value = float(np.sum(np.real(self.obs(theta))))
         return value if np.isfinite(value) else -np.inf
 
+    def magnitude(self, theta: np.ndarray) -> float:
+        """``1 + sum |l_i|``: the size of the rounding error of ``total``."""
+        with np.errstate(all="ignore"):
+            value = float(np.sum(np.abs(np.real(self.obs(theta)))))
+        return 1.0 + value if np.isfinite(value) else 1.0
+
+    # -- step sizes ------------------------------------------------------
+    def scales(self, theta: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """Natural length of every parameter and the second differences.
+
+        The natural length ``s_j`` is the move of parameter ``j`` that
+        changes the log-likelihood by its own size through the curvature,
+        ``|d2 l / d theta_j^2| s_j^2 = 1 + sum |l_i|``. It is found by
+        searching for the step ``h = eps**(1/4) s_j`` whose second
+        difference ``|l(theta + h) - 2 l(theta) + l(theta - h)|`` is
+        ``sqrt(eps)`` times that size. A step tied to
+        ``max(1, |theta_j|)`` does not follow the units of the data: the
+        coefficient of ``price`` (in dollars) in a log-scale equation is
+        ~1e-5, a step of 6e-6 moved the index by 0.1, and ``sp.mle``
+        stopped short of the maximum with scores 7% off.
+
+        Returns ``(s, d2)`` with ``d2[j]`` the second difference of the
+        total at the step ``eps**(1/4) s_j`` (signed), reused for the
+        diagonal of the Hessian.
+        """
+        theta = np.asarray(theta, dtype=float)
+        cached = self._scale_at
+        if cached is not None and np.array_equal(cached[0], theta):
+            return cached[1], cached[2]
+        k = theta.size
+        f0 = self.total(theta)
+        target = _STEP_HESS**2 * self.magnitude(theta)
+        mag = np.maximum(1.0, np.abs(theta))
+        if self._h_cache is not None and self._h_cache.size == k:
+            guess = self._h_cache.copy()
+        else:
+            guess = _STEP_HESS * mag
+        h_out = _STEP_HESS * mag
+        d2 = np.full(k, np.nan)
+        for j in range(k):
+            h = float(guess[j])
+            for _ in range(60):
+                tp, tm = theta.copy(), theta.copy()
+                tp[j] += h
+                tm[j] -= h
+                fp, fm = self.total(tp), self.total(tm)
+                if not (np.isfinite(fp) and np.isfinite(fm) and np.isfinite(f0)):
+                    h /= 10.0
+                else:
+                    diff = fp + fm - 2.0 * f0
+                    D = abs(diff)
+                    if D > 0 and 0.25 * target <= D <= 4.0 * target:
+                        h_out[j] = tp[j] - theta[j]
+                        d2[j] = diff
+                        break
+                    factor = 100.0 if D <= 0 else float(np.sqrt(target / D))
+                    h *= min(max(factor, 0.01), 100.0)
+                if not (1e-14 * mag[j] < h < 1e8 * mag[j]):
+                    break
+        self._h_cache = h_out.copy()
+        s = h_out / _STEP_HESS
+        self._scale_at = (theta.copy(), s, d2)
+        return s, d2
+
     # -- scores ----------------------------------------------------------
-    def _numeric_scores(self, theta: np.ndarray) -> np.ndarray:
-        h = float(np.finfo(float).eps ** (1.0 / 3.0)) * np.maximum(1.0, np.abs(theta))
+    def _numeric_scores(self, theta: np.ndarray, widen: float = 1.0) -> np.ndarray:
+        """Central-difference scores at steps ``eps**(1/3)`` natural lengths."""
+        s, _ = self.scales(theta)
+        h = widen * _STEP_GRAD * s
         cols = []
         for j in range(theta.size):
             tp, tm = theta.copy(), theta.copy()
             tp[j] += h[j]
             tm[j] -= h[j]
-            cols.append(
-                (np.real(self.obs(tp)) - np.real(self.obs(tm))) / (tp[j] - tm[j])
-            )
+            with np.errstate(all="ignore"):
+                cols.append(
+                    (np.real(self.obs(tp)) - np.real(self.obs(tm))) / (tp[j] - tm[j])
+                )
         return np.column_stack(cols)
 
-    def scores(self, theta: np.ndarray) -> np.ndarray:
+    def scores(self, theta: np.ndarray, widen: float = 1.0) -> np.ndarray:
         if self._gradient is not None:
             g = (
                 self._gradient(theta)
@@ -148,17 +228,25 @@ class _Likelihood:
             from ._optim_helpers import complex_step_scores
 
             return complex_step_scores(self.obs, theta)
-        return self._numeric_scores(theta)
+        return self._numeric_scores(theta, widen)
 
-    def hessian(self, theta: np.ndarray) -> np.ndarray:
-        """Hessian of the total log-likelihood."""
+    def hessian(self, theta: np.ndarray, final: bool = True) -> np.ndarray:
+        """Hessian of the total log-likelihood.
+
+        ``final=False`` (the Newton iterations) skips the Richardson
+        extrapolation of the complex-step and finite-difference Hessians,
+        which only the standard errors need.
+        """
+        theta = np.asarray(theta, dtype=float)
+        k = theta.size
         if self._gradient is None and self.mode == "complex":
             from ._optim_helpers import ml_scores_hessian
 
-            return ml_scores_hessian(self.obs, theta)[1]
+            return ml_scores_hessian(self.obs, theta, extrapolate=final)[1]
+        s, d2 = self.scales(theta)
         if self._gradient is not None:
-            h = 1e-6 * np.maximum(1.0, np.abs(theta))
-            k = theta.size
+            # central difference of the analytic total score
+            h = _STEP_GRAD * s
             H = np.empty((k, k))
             for j in range(k):
                 tp, tm = theta.copy(), theta.copy()
@@ -168,9 +256,46 @@ class _Likelihood:
                     self.scores(tp).sum(axis=0) - self.scores(tm).sum(axis=0)
                 ) / (tp[j] - tm[j])
             return 0.5 * (H + H.T)
-        from ._optim_helpers import numerical_hessian
+        # second differences of the total at steps eps**(1/4) natural
+        # lengths (error ~sqrt(eps) of each entry). The standard errors get
+        # Richardson's extrapolation from steps eps**(1/6) and twice that
+        # (error ~eps**(2/3)): an ill-conditioned information matrix (a
+        # constant beside regressors in the thousands) magnified 3e-8 in the
+        # entries into 2e-6 in the standard errors.
+        H = self._second_differences(theta, _STEP_HESS * s, d2)
+        if final:
+            h = _STEP_RICH * s
+            H1 = self._second_differences(theta, h, None)
+            H2 = self._second_differences(theta, 2.0 * h, None)
+            HR = (4.0 * H1 - H2) / 3.0
+            if np.all(np.isfinite(HR)):
+                H = HR
+        return H
 
-        return np.asarray(numerical_hessian(self.total, theta, eps=1e-4))
+    def _second_differences(
+        self, theta: np.ndarray, h: np.ndarray, d2: Optional[np.ndarray]
+    ) -> np.ndarray:
+        """Central second differences of the total at steps ``h``."""
+        k = theta.size
+        f0 = self.total(theta)
+        H = np.empty((k, k))
+        for i in range(k):
+            if d2 is not None and np.isfinite(d2[i]):
+                H[i, i] = d2[i] / h[i] ** 2
+            else:
+                tp, tm = theta.copy(), theta.copy()
+                tp[i] += h[i]
+                tm[i] -= h[i]
+                H[i, i] = (self.total(tp) + self.total(tm) - 2.0 * f0) / h[i] ** 2
+            for j in range(i + 1, k):
+                f = []
+                for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+                    t = theta.copy()
+                    t[i] += a * h[i]
+                    t[j] += b * h[j]
+                    f.append(self.total(t))
+                H[i, j] = H[j, i] = (f[0] - f[1] - f[2] + f[3]) / (4.0 * h[i] * h[j])
+        return H
 
     # -- set-up ----------------------------------------------------------
     def choose_mode(self, theta: np.ndarray, derivatives: str) -> None:
@@ -196,9 +321,7 @@ class _Likelihood:
 
                 cs = complex_step_scores(self.obs, theta).sum(axis=0)
             if np.all(np.isfinite(cs)):
-                fd = self._numeric_scores(theta).sum(axis=0)
-                scale = np.maximum(1.0, np.abs(fd))
-                ok = bool(np.all(np.abs(cs - fd) <= 1e-4 * scale))
+                ok = self._complex_matches_differences(theta, cs)
         except (TypeError, ValueError, _ComplexWarning):
             ok = False
         if derivatives == "complex" and not ok:
@@ -212,49 +335,137 @@ class _Likelihood:
             )
         self.mode = "complex" if ok else "numeric"
 
+    def _complex_matches_differences(self, theta: np.ndarray, cs: np.ndarray) -> bool:
+        """Do the complex-step scores agree with central differences?
+
+        The differences are taken at steps scaled to each parameter's
+        natural length ``s_j`` and compared in the unit of the score,
+        ``(1 + sum |l_i|) / s_j``: a central difference is accurate to
+        about ``eps**(2/3)`` of that unit, so ``1e-6`` of it plus ``1e-4``
+        relative separates rounding from a function that drops the
+        imaginary part (whose complex-step score is 0 or of the wrong
+        size). Steps of ``eps**(1/3) max(1, |theta_j|)`` made the
+        difference itself 7% wrong for a coefficient of a regressor in
+        the thousands and rejected a complex-safe likelihood.
+        """
+        s, _ = self.scales(theta)
+        fd = self._numeric_scores(theta).sum(axis=0)
+        if not np.all(np.isfinite(fd)):
+            return False
+        unit = self.magnitude(theta) / s
+        tol = 1e-6 * unit + 1e-4 * np.maximum(np.abs(fd), np.abs(cs))
+        return bool(np.all(np.abs(cs - fd) <= tol))
+
+
+class _NewtonModel:
+    """Quadratic model of the log-likelihood at one point, equilibrated.
+
+    Coordinates are scaled by ``sqrt|diag(H)|`` so a unit move changes
+    the log-likelihood by about one half along every parameter, whatever
+    its units. Where ``-H`` is positive definite the full step is the
+    Newton-Raphson step; elsewhere (Stata's "(not concave)") the
+    eigenvalues of the scaled ``-H`` are replaced by their absolute
+    values, floored at 1e-3 of the largest, so the step still climbs.
+    """
+
+    def __init__(self, g: np.ndarray, H: np.ndarray) -> None:
+        A = -0.5 * (H + H.T)
+        d = np.sqrt(np.abs(np.diag(A)))
+        self.d = np.where(np.isfinite(d) & (d > 0), d, 1.0)
+        self.As = A / np.outer(self.d, self.d)
+        self.gs = g / self.d
+        lam, V = np.linalg.eigh(self.As)
+        self.concave = bool(np.all(lam > 0))
+        if self.concave:
+            self.full = np.linalg.solve(self.As, self.gs)
+        else:
+            top = float(np.max(np.abs(lam)))
+            lam = np.maximum(np.abs(lam), 1e-3 * top)
+            self.full = V @ ((V.T @ self.gs) / lam)
+        # Newton decrement g'(-H)^{-1} g (with the modified Hessian)
+        self.decrement = float(self.gs @ self.full)
+
+    def step(self, radius: float) -> Tuple[np.ndarray, float, float]:
+        """Step within ``radius`` (scaled norm), its length and predicted gain."""
+        p = self.full
+        length = float(np.linalg.norm(p))
+        if length > radius:
+            p = p * (radius / length)
+            length = radius
+        gain = float(self.gs @ p - 0.5 * p @ self.As @ p)
+        return p / self.d, length, gain
+
 
 def _maximise(
     lik: _Likelihood, theta0: np.ndarray, maxiter: int, tol: float
 ) -> Tuple[np.ndarray, int]:
-    from scipy import optimize
+    """Newton-Raphson inside a trust region, with backing off.
 
-    def fun(t: np.ndarray) -> float:
-        v = lik.total(t)
-        return -v if np.isfinite(v) else 1e300
+    Every iteration takes the Newton step of :class:`_NewtonModel`,
+    shortened to the trust radius (in the equilibrated scale, starting at
+    1). A step is accepted only when the log-likelihood is finite and
+    rises by at least 1e-4 of what the quadratic model predicts;
+    otherwise the radius is cut to a quarter of the step and the step
+    retried, so a point outside the parameter space (NaN or ``-inf``
+    there) is backed off. The radius doubles after a step that hit it
+    with a gain close to the prediction and shrinks after a poor one.
+    Iteration stops after the step whose Newton decrement
+    ``g'(-H)^{-1} g`` is below ``tol`` at a concave point, or when the
+    radius collapses.
 
-    def jac(t: np.ndarray) -> np.ndarray:
-        with np.errstate(all="ignore"):
-            g = -lik.scores(t).sum(axis=0)
-        return np.asarray(np.where(np.isfinite(g), g, 0.0))
-
-    res = optimize.minimize(
-        fun, theta0, jac=jac, method="BFGS", options={"maxiter": maxiter, "gtol": tol}
-    )
-    theta = np.asarray(res.x, dtype=float)
+    A quasi-Newton search started from the identity took a first step
+    the size of the raw gradient, and plain Newton steps from a
+    non-concave start are as long as the inverse of a small curvature:
+    both left the domain of a beta mixture (Blair, Coppock and
+    Humphreys, declaration 19.2) whose density written with ``gammaln``
+    stays finite there, so nothing called them back.
+    """
+    theta = np.asarray(theta0, dtype=float).copy()
     ll = lik.total(theta)
-    # Newton-Raphson with step halving from the quasi-Newton point: BFGS
-    # stops on a gradient tolerance several digits short of the maximum.
-    for _ in range(100):
-        g = lik.scores(theta).sum(axis=0)
-        H = lik.hessian(theta)
-        try:
-            step = np.linalg.solve(H, g)
-        except np.linalg.LinAlgError:
+    n_iter = 0
+    radius = 1.0
+    model: Optional[_NewtonModel] = None
+    for _ in range(maxiter * 20):
+        if n_iter >= maxiter:
             break
-        if not np.all(np.isfinite(step)):
-            break
-        for _halving in range(40):
-            cand = theta - step
-            ll_new = lik.total(cand)
-            if ll_new >= ll - 1e-12 * abs(ll):
+        if model is None:
+            with np.errstate(all="ignore"):
+                g = lik.scores(theta).sum(axis=0)
+                H = lik.hessian(theta, final=False)
+            if not (np.all(np.isfinite(g)) and np.all(np.isfinite(H))):
                 break
-            step = step / 2.0
-        else:
+            try:
+                model = _NewtonModel(g, H)
+            except np.linalg.LinAlgError:
+                break
+            if not np.all(np.isfinite(model.full)):
+                break
+        step, length, gain = model.step(radius)
+        cand = theta + step
+        ll_new = lik.total(cand)
+        if model.concave and model.decrement < tol:
+            # at the maximum: a last (full) step if it does not lose
+            if length < float(np.linalg.norm(model.full)):
+                radius = float(np.linalg.norm(model.full))
+                continue
+            if np.isfinite(ll_new) and ll_new >= ll:
+                theta, ll = cand, ll_new
+                n_iter += 1
             break
+        rho = (ll_new - ll) / gain if (np.isfinite(ll_new) and gain > 0) else -1.0
+        if not rho >= 1e-4:
+            radius = 0.25 * length
+            if radius < 1e-10:
+                break
+            continue
         theta, ll = cand, ll_new
-        if np.max(np.abs(step)) < 1e-11 * (1.0 + np.max(np.abs(theta))):
-            break
-    return theta, int(getattr(res, "nit", 0) or 0)
+        n_iter += 1
+        model = None
+        if rho > 0.75 and length >= 0.99 * radius:
+            radius *= 2.0
+        elif rho < 0.25:
+            radius = 0.25 * length
+    return theta, n_iter
 
 
 @records_call("mle")
@@ -313,12 +524,17 @@ def mle(
         How derivatives are taken when ``gradient`` is not given:
         complex step (exact scores; needs a complex-safe ``loglik``) or
         central differences. ``'auto'`` uses the complex step when the
-        function supports it.
+        function supports it. Difference steps follow each parameter's
+        natural length (the move that changes the log-likelihood through
+        its curvature), so a coefficient of a regressor in thousands gets
+        a step a thousand times smaller than one of a regressor in units.
     maxiter : int, default 500
-        Iterations of the quasi-Newton stage.
+        Newton-Raphson iterations.
     tol : float, default 1e-8
-        Gradient tolerance of the quasi-Newton stage; Newton-Raphson
-        steps then polish the maximum.
+        Newton-Raphson stops after the iteration whose Newton decrement
+        ``g'(-H)^{-1} g`` (about twice the distance to the maximum in
+        log-likelihood units) is below ``tol``, or when no step raises
+        the log-likelihood.
     alpha : float, default 0.05
         Significance level of the confidence intervals.
 
@@ -340,11 +556,18 @@ def mle(
 
     Notes
     -----
-    Parameters are unrestricted: write a positive scale as ``exp(ln_s)``
-    and a probability as ``expit(a)``, as with ``mlexp``. A singular
-    Hessian at the maximum (a parameter not identified) gives NaN
-    standard errors with a warning rather than numbers from a
-    pseudo-inverse.
+    The maximum is found by Newton-Raphson, as Stata's ``ml``: where the
+    Hessian is not negative definite its eigenvalues are made positive,
+    and every step is halved until the log-likelihood is finite and does
+    not fall. A ``loglik`` that returns NaN or ``-inf`` outside the
+    parameter space (``np.log`` of a negative number) is thus kept
+    inside it. Parameters are otherwise unrestricted: write a positive
+    scale as ``exp(ln_s)`` and a probability as ``expit(a)``, as with
+    ``mlexp``. A ``loglik`` that returns finite numbers outside the
+    space (``gammaln`` of a negative shape) gives the search no signal
+    to back off. A singular Hessian at the maximum (a parameter not
+    identified) gives NaN standard errors with a warning rather than
+    numbers from a pseudo-inverse.
 
     Examples
     --------
@@ -420,12 +643,19 @@ def mle(
         concave = bool(np.all(eig > 0))
     except np.linalg.LinAlgError:
         concave = False
-    g_tot = (
-        S.sum(axis=0) if S is not None else np.zeros(k)
-    )  # total score (0 for a scalar total, judged on concavity)
-    converged = concave and (
-        S is None or newton_converged(g_tot, H) or float(np.max(np.abs(g_tot))) < 1e-6
-    )
+    # Judge convergence afresh at the final point (Stata's rule
+    # g'(-H)^{-1} g < 1e-5 at a negative definite Hessian). With
+    # finite-difference scores the rule must also hold at twice the step,
+    # so a gradient that is zero only through truncation error does not
+    # pass.
+    g_tot = S.sum(axis=0) if S is not None else lik.scores(theta).sum(axis=0)
+    small = bool(np.all(np.isfinite(g_tot))) and float(np.max(np.abs(g_tot))) < 1e-6
+    converged = concave and (newton_converged(g_tot, H) or small)
+    if converged and lik.mode == "numeric" and gradient is None:
+        g_wide = lik.scores(theta, widen=2.0).sum(axis=0)
+        converged = newton_converged(g_wide, H) or (
+            bool(np.all(np.isfinite(g_wide))) and float(np.max(np.abs(g_wide))) < 1e-6
+        )
     if not converged:
         warnings.warn(
             "mle: no maximum was reached (the Hessian is not negative "
@@ -497,7 +727,7 @@ def mle(
         "vce": kind,
         "derivatives": "analytic" if gradient is not None else lik.mode,
         "converged": bool(converged),
-        "gradient_norm": float(np.max(np.abs(g_tot))) if S is not None else None,
+        "gradient_norm": float(np.max(np.abs(g_tot))),
         "n_iter": n_iter,
         "alpha": alpha,
     }

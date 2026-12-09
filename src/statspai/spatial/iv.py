@@ -15,12 +15,19 @@ user-supplied excluded instruments :math:`Z`.
 
 The strategy:
 
-1. First stage: regress (D, WY) on Z_full = [X, WX, W²X, Z].
+1. First stage: regress (D, WY) on Z_full = [1, X, WX, W²X, Z].
 2. Second stage: regress Y on fitted (D̂, ŴY, X) via 2SLS.
 
 Standard errors are the heteroskedasticity-robust (White / HC0) 2SLS
 sandwich. This is what ``sphet::spreg(model = "lag", het = TRUE)``
 reports; it does not correct for spatial correlation in the errors.
+
+Instrument set. The default is the one of ``sphet::spreg`` (with its
+default ``lag.instr = FALSE``): spatial lags of the exogenous regressors
+only. Stata ``spivregress, gs2sls`` also lags the excluded instruments
+(``lag_instruments=True``, sphet's ``lag.instr = TRUE``) and, when ``W``
+is not row-standardised, the constant (``lag_constant=True``). Pass both
+to reproduce ``spivregress ..., gs2sls dvarlag(W) heteroskedastic``.
 
 References
 ----------
@@ -128,6 +135,8 @@ def spatial_iv(
     instruments: Optional[Sequence[str]] = None,
     include_WY: bool = True,
     alpha: float = 0.05,
+    lag_instruments: bool = False,
+    lag_constant: bool = False,
 ) -> SpatialIVResult:
     """
     Spatial 2SLS estimator.
@@ -141,7 +150,9 @@ def spatial_iv(
     exog : sequence of str
         Names of exogenous regressors (included instruments).
     W : ndarray or :class:`spatial.W`
-        Spatial weights matrix (n_obs x n_obs). Should be row-normalised.
+        Spatial weights matrix (n_obs x n_obs), used as given (it is not
+        normalised here). ``sphet`` row-standardises by default; Stata's
+        ``spmatrix create`` divides by the largest eigenvalue.
     instruments : sequence of str, optional
         Extra excluded instruments beyond the spatial lags of X.
     include_WY : bool, default True
@@ -150,10 +161,33 @@ def spatial_iv(
     alpha : float, default 0.05
         Significance level of the normal confidence intervals in
         ``coefficients`` (``ci_lower`` / ``ci_upper``).
+    lag_instruments : bool, default False
+        Also use the spatial lags ``W Z`` and ``W^2 Z`` of the excluded
+        ``instruments``. ``False`` is the default of R
+        ``sphet::spreg`` (``lag.instr = FALSE``); ``True`` is its
+        ``lag.instr = TRUE`` and what Stata ``spivregress`` does.
+    lag_constant : bool, default False
+        Also use ``W 1`` and ``W^2 1`` (the row sums of ``W`` and
+        ``W^2``), as Stata ``spivregress`` does. With a row-standardised
+        ``W`` these equal the constant and are dropped; with any other
+        ``W`` (Stata's default spectral normalisation, for one) they
+        are informative instruments for ``WY``. ``sphet`` never lags the
+        constant.
 
     Returns
     -------
     SpatialIVResult
+        ``detail["instruments"]`` lists the instrument columns used.
+
+    Notes
+    -----
+    Stata ``spivregress y x (d = z), gs2sls dvarlag(W) heteroskedastic``
+    is ``sp.spatial_iv(df, "y", endog=["d"], exog=["x"], W=W,
+    instruments=["z"], lag_instruments=True, lag_constant=True)``: the
+    coefficients and the HC0 standard errors agree to 1e-10 (Cameron and
+    Trivedi's Georgia homicide example, contiguity ``W`` with Stata's
+    spectral normalisation). Stata's homoskedastic variance (no
+    ``heteroskedastic`` option) is not offered.
 
     References
     ----------
@@ -210,9 +244,35 @@ def spatial_iv(
     included = np.column_stack([ones, X])
     endog_block = np.column_stack([D] + ([WY[:, None]] if include_WY else []))
     instr_block = np.column_stack([WX, W2X, Z_ex])
+    instr_names = (
+        ["(Intercept)"]
+        + list(exog)
+        + [f"W*{v}" for v in exog]
+        + [f"W2*{v}" for v in exog]
+        + list(instruments or [])
+    )
+    extra = []
+    if lag_instruments and Z_ex.shape[1] > 0:
+        WZ = W_mat @ Z_ex
+        extra += [WZ, W_mat @ WZ]
+        zn = list(instruments or [])
+        instr_names += [f"W*{v}" for v in zn] + [f"W2*{v}" for v in zn]
+    if lag_constant:
+        W1 = W_mat @ np.ones(n)
+        extra += [W1[:, None], (W_mat @ W1)[:, None]]
+        instr_names += ["W*(Intercept)", "W2*(Intercept)"]
 
     full_design = np.column_stack([endog_block, included])
     full_instruments = np.column_stack([included, instr_block])
+    if extra:
+        # A row-standardised W makes W 1 = W^2 1 = 1, and a lag can repeat
+        # a column already present: keep the independent columns only.
+        from .models._gs2sls import independent_columns
+
+        full_instruments, keep = independent_columns(
+            np.column_stack([full_instruments] + extra)
+        )
+        instr_names = [instr_names[j] for j in keep]
 
     # 2SLS
     PZ = (
@@ -284,6 +344,11 @@ def spatial_iv(
         rho_se=rho_se,
         coefficients=coef_df,
         n_obs=n,
+        detail={
+            "instruments": instr_names,
+            "lag_instruments": bool(lag_instruments),
+            "lag_constant": bool(lag_constant),
+        },
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -298,6 +363,8 @@ def spatial_iv(
                 "instruments": list(instruments) if instruments else None,
                 "include_WY": include_WY,
                 "alpha": alpha,
+                "lag_instruments": bool(lag_instruments),
+                "lag_constant": bool(lag_constant),
                 "W_shape": list(W.shape) if hasattr(W, "shape") else None,
             },
             data=data,

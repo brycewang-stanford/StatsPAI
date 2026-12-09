@@ -70,17 +70,32 @@ class CrossSpectrumResult(ResultProtocolMixin):
     names: Tuple[str, str]
     settings: Dict[str, Any] = field(default_factory=dict)
 
-    def coherence_threshold(self, alpha: float = 0.001) -> float:
+    def coherence_threshold(
+        self, alpha: float = 0.001, L: Optional[float] = None
+    ) -> float:
         """Squared coherence above which zero coherence is rejected.
 
         ``F / (L - 1 + F)`` with ``F`` the upper ``alpha`` quantile of
-        ``F(2, df - 2)`` and ``L = df / 2`` the number of averaged
-        ordinates (Shumway and Stoffer's test, their Example 4.25).
+        ``F(2, df - 2)`` (Shumway and Stoffer's test, their Example 4.25
+        in the 4th edition, 7.13 in *Time Series: A Data Analysis
+        Approach Using R*).
 
         Parameters
         ----------
         alpha : float, default 0.001
             Level of the pointwise test.
+        L : float, optional
+            Number of averaged ordinates in the denominator. Default
+            ``df / 2``, the equivalent number. Shumway and Stoffer use the
+            kernel span: ``L = 19`` for ``kernel("daniell", 9)``
+            (``spans=19, kernel="daniell"`` here), their ``C = F / (18 +
+            F)``. The two agree without padding or tapering; with
+            ``fast=True`` the series is padded (453 to 480 for SOI and
+            Recruitment) and ``df = 2 L n / n_pad`` is smaller, so
+            ``df / 2 = 17.93`` gives 0.3350 and ``L=19`` the book's 0.3215.
+            ``df - 2`` in the ``F`` quantile is unchanged either way.
+
+            .. versionadded:: 1.50
 
         Returns
         -------
@@ -98,8 +113,19 @@ class CrossSpectrumResult(ResultProtocolMixin):
                 f"2 degrees of freedom; the smoother gives {self.df:.3g}.",
                 recovery_hint="Smooth with wider spans.",
             )
+        if L is None:
+            n_avg = self.df / 2.0
+        else:
+            if isinstance(L, bool) or not np.isfinite(L) or L <= 1.0:
+                raise MethodIncompatibility(
+                    f"cross_spectrum coherence_threshold: L={L!r} must be a "
+                    "number of averaged ordinates above 1.",
+                    recovery_hint="Pass the kernel span, e.g. L=19 for "
+                    "spans=19, kernel='daniell'.",
+                )
+            n_avg = float(L)
         f = float(stats.f.ppf(1.0 - alpha, 2.0, self.df - 2.0))
-        return f / (self.df / 2.0 - 1.0 + f)
+        return f / (n_avg - 1.0 + f)
 
     def summary(self) -> str:
         """Plain-text description."""

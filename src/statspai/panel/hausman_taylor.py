@@ -19,7 +19,6 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 import pandas as pd
 from scipy import stats
-from scipy.linalg import qr
 
 from .._input_validation import check_columns
 from ..core._call_record import records_call
@@ -29,16 +28,49 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 __all__ = ["xthtaylor"]
 
 
+#: an instrument is dropped when less than this share of its length is left
+#: after projecting it on the instruments kept before it. Stata's
+#: ``regress`` (through ``_rmcoll``) drops such columns too; a looser rule
+#: keeps instruments that are float32 rounding noise (the period values of
+#: a ``float`` regressor like ``age^2`` with ``method='amacurdy'``), and the
+#: 2SLS fit then depends on that noise.
+_INSTRUMENT_TOL = 1e-7
+
+
+def _independent(W: np.ndarray) -> np.ndarray:
+    """Positions of the columns of ``W`` that are kept when they are scanned
+    left to right and a column dependent on the ones kept before it is
+    dropped (the later member of a dependent set goes, as in Stata)."""
+    length = np.sqrt(np.einsum("ij,ij->j", W, W))
+    live = np.flatnonzero(length > 0)
+    if live.size == 0:
+        return live
+    # The columns of R have the lengths and angles of the unit-length
+    # columns of W, so the scan runs on the small factor.
+    R = np.linalg.qr(W[:, live] / length[live], mode="r")
+    if R.shape[0] == live.size and np.abs(np.diag(R)).min() >= _INSTRUMENT_TOL:
+        return live
+    basis = np.zeros((R.shape[0], 0))
+    kept = []
+    for j in range(live.size):
+        v = R[:, j]
+        for _ in range(2):  # one Gram-Schmidt pass loses digits
+            v = v - basis @ (basis.T @ v)
+        norm = float(np.sqrt(v @ v))
+        if norm >= _INSTRUMENT_TOL and basis.shape[1] < R.shape[0]:
+            basis = np.column_stack([basis, v / norm])
+            kept.append(live[j])
+    return np.asarray(kept, dtype=int)
+
+
 def _iv(y: np.ndarray, X: np.ndarray, W: np.ndarray) -> tuple:
     """2SLS coefficients of ``y`` on ``X`` with instruments ``W`` and the
     projected regressors."""
     # The instrument set can be rank deficient (with few distinct panel
     # lengths 1 - theta_i is a combination of the unit means of period
-    # dummies), and an unpivoted factorisation of such a matrix does not
-    # span its column space. Pivot, and keep the columns that count.
-    Q, R, _ = qr(W, mode="economic", pivoting=True)
-    size = np.abs(np.diag(R))
-    Q = Q[:, size > 1e-10 * size[0]]
+    # dummies; with method='amacurdy' the period values of period dummies
+    # are constants), so the dependent columns are dropped first.
+    Q, _ = np.linalg.qr(W[:, _independent(W)])
     PX = Q @ (Q.T @ X)
     return np.linalg.lstsq(PX, y, rcond=None)[0], PX
 
@@ -120,6 +152,18 @@ def xthtaylor(
     The standard errors are those of the last step with ``N - K`` degrees
     of freedom; the clustered ones carry the factor
     ``G / (G - 1) * (N - 1) / (N - K)``.
+
+    Instruments are scanned in Stata's order (with ``method='amacurdy'``
+    the period values regressor by regressor) and one that keeps less than
+    ``1e-7`` of its length after projection on the instruments before it
+    is dropped, as Stata's ``regress`` drops it. With ``amacurdy`` this
+    matters: the period values of a regressor stored in single precision
+    (``age^2`` when age rises by one each period) are a combination of the
+    other instruments up to float32 rounding, and keeping that rounding as
+    an instrument moved coefficients by up to 2% from Stata's. On such a
+    design Stata's own ``regress`` solves the remaining system only to about
+    ``1e-7`` (its estimates move when a regressor is multiplied by a power of
+    two); ours are invariant to such rescaling.
 
     One departure from Stata. With period dummies among the exogenous
     time-varying regressors of an unbalanced panel, Stata's instrument set
@@ -331,9 +375,10 @@ def xthtaylor(
                 "in every period.",
             )
         # each exogenous time-varying regressor in every period, as a
-        # characteristic of the unit
-        wide = np.zeros((n_units, periods.size, X1.shape[1]))
-        wide[codes, when, :] = X1
+        # characteristic of the unit; regressor by regressor, period by
+        # period, the order in which Stata lists (and drops) them
+        wide = np.zeros((n_units, X1.shape[1], periods.size))
+        wide[codes, :, when] = X1
         between = wide.reshape(n_units, -1)[codes]
     instruments = [X1 - X1_mean, X2 - unit_mean(X2), between, Z1, 1 - th]
     if np.ptp(theta) > 0 and any("[T." in labels[j] for j in groups["tv_exogenous"]):

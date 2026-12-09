@@ -100,12 +100,15 @@ def _k_class_fit(
     kappa: float,
     robust: str = "nonrobust",
     cluster: Optional[pd.Series] = None,
+    hac: Optional[Tuple[str, int]] = None,
 ) -> Dict[str, Any]:
     """
     K-class IV estimator.
 
     When kappa = 1 this is 2SLS; when kappa equals the LIML eigenvalue
     this is LIML; when kappa = k_liml - a/(n-K) this is Fuller(a).
+    ``hac = (kernel, lags)`` with ``robust='hac'`` gives the HAC variance
+    (see :func:`_hac_cov`).
     """
     n = len(y)
     k2 = X_endog.shape[1]
@@ -140,6 +143,7 @@ def _k_class_fit(
         m,
         robust=robust,
         cluster=cluster,
+        hac=hac,
     )
 
     # --- K-class second stage ---
@@ -194,6 +198,8 @@ def _k_class_fit(
     AX = PX
     if cluster is not None:
         var_cov = _cluster_cov(AX, None, residuals, XAX_inv, cluster)
+    elif robust == "hac":
+        var_cov = _hac_cov(AX, residuals, XAX_inv, hac, n, k)
     elif robust != "nonrobust":
         var_cov = _robust_cov(AX, None, residuals, XAX_inv, robust, n, k)
     else:
@@ -212,7 +218,7 @@ def _k_class_fit(
     # (the ivreg2 convention) once the vcov is robust or clustered, where
     # Sargan is no longer valid.
     sargan = _sargan_test(residuals, W, m, k2) if m > k2 else None
-    hansen = _hansen_j(y, X_actual, W, residuals, robust, cluster)
+    hansen = _hansen_j(y, X_actual, W, residuals, robust, cluster, hac=hac)
     # Durbin-Wu-Hausman endogeneity test
     hausman = _hausman_test(y, X_exog, X_endog, W)
 
@@ -407,6 +413,13 @@ def _liml_kappa(
 #: Stata ``ivregress gmm``'s weight matrices (``hac`` with ``hac_lags=``).
 _GMM_WMATRIX = ("robust", "unadjusted", "cluster", "hac")
 
+#: display names of the ``sp.lrvar`` kernel keys, as Stata prints them
+_HAC_KERNEL_LABELS = {
+    "bartlett": "Bartlett",
+    "parzen": "Parzen",
+    "qs": "quadratic spectral",
+}
+
 
 def _resolve_gmm_wmatrix(
     wmatrix: Optional[str], robust: str, cluster: Any, overidentified: bool = False
@@ -592,7 +605,18 @@ def _gmm_fit(
     r_squared = 1 - rss / tss
 
     first_stage_results = _first_stage_diagnostics(
-        X_exog, X_endog, W, n, m, robust=robust, cluster=cluster
+        X_exog,
+        X_endog,
+        W,
+        n,
+        m,
+        robust=robust,
+        cluster=cluster,
+        hac=(
+            (str(hac_kernel), int(hac_lags))
+            if robust == "hac" and hac_lags is not None
+            else None
+        ),
     )
 
     # Hansen J test (GMM overidentification)
@@ -625,6 +649,8 @@ def _gmm_fit(
         "n_instruments": m,
         "n_endogenous": k2,
         "kappa": None,
+        # the weight matrix of the second step (residual tests read it)
+        "weight_matrix": S_inv,
     }
 
 
@@ -778,6 +804,7 @@ def _first_stage_diagnostics(
     m: int,
     robust: str = "nonrobust",
     cluster: Any = None,
+    hac: Optional[Tuple[str, int]] = None,
 ) -> List[Dict[str, Any]]:
     """First-stage F-statistic and partial R² for each endogenous variable.
 
@@ -850,6 +877,8 @@ def _first_stage_diagnostics(
                     min(int(frame.iloc[:, c].nunique()) for c in range(frame.shape[1]))
                     - 1
                 )
+            elif robust == "hac":
+                V = _hac_cov(W, resid_full, WtW_inv, hac, n, kW)
             else:
                 V = _robust_cov(W, W, resid_full, WtW_inv, robust, n, kW)
             g_z = gamma_j[-m:]
@@ -897,11 +926,12 @@ def _normalize_robust(robust: Any) -> str:
         key = robust.strip().lower()
         aliases = {"robust": "hc1", "white": "hc0"}
         key = aliases.get(key, key)
-        if key in ("nonrobust", "hc0", "hc1", "hc2", "hc3"):
+        if key in ("nonrobust", "hc0", "hc1", "hc2", "hc3", "hac"):
             return key
     raise MethodIncompatibility(
         f"Unknown robust option: {robust!r}. Use one of 'nonrobust', "
-        f"'hc0', 'hc1', 'hc2', 'hc3' (case-insensitive), True, or 'robust'.",
+        f"'hc0', 'hc1', 'hc2', 'hc3', 'hac' (case-insensitive), True, or "
+        "'robust'.",
         recovery_hint=(
             "Use robust='nonrobust', 'hc0', 'hc1', 'hc2', 'hc3', "
             "True, 'robust', or 'white'."
@@ -936,6 +966,30 @@ def _robust_cov(
 
     meat = (X_hat * weights[:, None]).T @ X_hat
     return _as_float_array(bread @ meat @ bread)
+
+
+def _hac_cov(
+    X_hat: np.ndarray,
+    residuals: np.ndarray,
+    bread: np.ndarray,
+    hac: Optional[Tuple[str, int]],
+    n: int,
+    k: int,
+) -> np.ndarray:
+    """HAC sandwich ``n/(n-k) * bread (n S) bread`` of the scores ``X_hat u``.
+
+    ``S = hac_meat(X_hat, u, kernel, lags)`` is the kernel-weighted
+    long-run covariance over the rows in their order (Stata ``ivregress
+    ..., vce(hac kernel lags) small``; ``small=False`` removes the
+    ``n/(n-k)`` factor, giving ``ivreg2 ..., robust bw(lags + 1)``).
+    """
+    if hac is None:
+        raise MethodIncompatibility(
+            "robust='hac' needs hac_lags= (and optionally hac_kernel=).",
+            recovery_hint="Pass hac_lags=<int>.",
+        )
+    meat = n * hac_meat(X_hat, residuals, hac[0], int(hac[1]))
+    return _as_float_array((n / max(n - k, 1)) * (bread @ meat @ bread))
 
 
 def _normalise_cluster(cluster: Any) -> Optional[Tuple[str, ...]]:
@@ -1036,8 +1090,12 @@ def _hansen_j(
     resid: np.ndarray,
     robust: str,
     cluster: Any,
+    hac: Optional[Tuple[str, int]] = None,
 ) -> Optional[Dict[str, float]]:
     """Hansen's J for a k-class fit under heteroskedasticity/clustering.
+
+    Under ``robust='hac'`` the moment covariance is the HAC one (``ivreg2
+    ..., robust bw()``'s J).
 
     The Sargan statistic assumes i.i.d. errors and is not valid once the
     vcov is robust or clustered; ``ivreg2`` therefore switches its
@@ -1066,6 +1124,8 @@ def _hansen_j(
                 S += sign * meat
         if d > 1:
             S = _psd_project(S)
+    elif robust == "hac" and hac is not None:
+        S = n * hac_meat(W, resid, hac[0], int(hac[1]))
     elif robust != "nonrobust":
         Wu = W * resid[:, np.newaxis]
         S = Wu.T @ Wu
@@ -1709,9 +1769,6 @@ class IVRegression(BaseModel):
                     recovery_hint="Pass method='gmm', or drop wmatrix=.",
                     diagnostics={"wmatrix": wmatrix, "method": self.method},
                 )
-        hac_kernel, hac_lags = resolve_hac_options(
-            wmatrix, hac_kernel, hac_lags, cluster
-        )
         reject_unknown_kwargs(kwargs, function="iv")
 
         # Normalise the SE-type vocabulary through the shared Stata grammar
@@ -1732,6 +1789,7 @@ class IVRegression(BaseModel):
                     "hc1",
                     "hc2",
                     "hc3",
+                    "hac",
                     "cluster",
                 ),
                 multiway=True,
@@ -1739,6 +1797,36 @@ class IVRegression(BaseModel):
             cluster = _se.cluster
             robust = "nonrobust" if _se.kind == "cluster" else _se.kind
         robust = _normalize_robust(robust)
+        if robust == "hac":
+            # robust='hac' (Stata vce(hac kernel #), ivreg2 robust bw(# + 1)):
+            # the HAC variance of the fit. Under GMM the weight matrix is
+            # the HAC one as well, as ivreg2 gmm2s robust bw() does.
+            if self.method == "jive":
+                raise MethodIncompatibility(
+                    "robust='hac' is implemented for 2SLS, LIML, Fuller and "
+                    "GMM, not JIVE.",
+                    recovery_hint="Use method='2sls' / 'liml' / 'gmm'.",
+                    diagnostics={"method": self.method},
+                )
+            if weights is not None:
+                raise MethodIncompatibility(
+                    "robust='hac' is not implemented with weights=.",
+                    recovery_hint="Drop weights=, or use robust='hc1'.",
+                )
+            if self.method == "gmm":
+                if wmatrix is None:
+                    wmatrix = "hac"
+                elif wmatrix != "hac":
+                    raise MethodIncompatibility(
+                        f"robust='hac' with wmatrix={wmatrix!r} is not "
+                        "implemented; under GMM robust='hac' selects the HAC "
+                        "weight matrix and variance.",
+                        recovery_hint="Drop wmatrix= (or pass wmatrix='hac').",
+                        diagnostics={"wmatrix": wmatrix},
+                    )
+        hac_kernel, hac_lags = resolve_hac_options(
+            wmatrix, hac_kernel, hac_lags, cluster, vce_hac=robust == "hac"
+        )
 
         n_missing_cluster = 0
         if self.formula is not None and self.data is not None:
@@ -1990,6 +2078,11 @@ class IVRegression(BaseModel):
                 kappa=kappa,
                 robust=robust,
                 cluster=cluster_var,
+                hac=(
+                    (str(hac_kernel), int(hac_lags))
+                    if robust == "hac" and hac_lags is not None
+                    else None
+                ),
             )
 
         elif method == "gmm":
@@ -2066,6 +2159,13 @@ class IVRegression(BaseModel):
             if gmm_weight == "hac":
                 model_info["gmm_hac_kernel"] = hac_kernel
                 model_info["gmm_hac_lags"] = hac_lags
+        if robust == "hac":
+            model_info["hac_kernel"] = hac_kernel
+            model_info["hac_lags"] = hac_lags
+            model_info["vcov_type"] = (
+                f"HAC ({_HAC_KERNEL_LABELS.get(str(hac_kernel), hac_kernel)} "
+                f"kernel, {hac_lags} lags; rows taken in time order)"
+            )
         if sw is not None:
             model_info["weights"] = weights if isinstance(weights, str) else "array"
             model_info["weight_type"] = "aweight"
@@ -2181,6 +2281,27 @@ class IVRegression(BaseModel):
                 # have no weighted reference check yet and refuse them.
                 "weighted": sw is not None,
             }
+        elif method == "gmm":
+            # The two-step GMM design, kept apart from ``data_info['iv']``:
+            # the helpers that read that key (WRE, CR2/CR3, Conley, Moulton,
+            # c_statistic ...) are derived for k-class fits. The residual
+            # tests sp.pagan_hall / sp.cumby_huizinga read this one and use
+            # the GMM residuals, as ivhettest / actest after ivreg2 gmm2s.
+            data_info["iv_gmm"] = {
+                "y": np.asarray(y_fit, dtype=float),
+                "X": np.column_stack([X_exog_fit, X_endog_fit]),
+                "W": np.column_stack([X_exog_fit, Z_fit]),
+                "params": np.asarray(results["params"], dtype=float),
+                "weight_matrix": np.asarray(results["weight_matrix"], dtype=float),
+                "exog_names": list(self._exog_names),
+                "endog_names": list(self._endog_names),
+                "instrument_names": list(self._instrument_names),
+                "var_names": list(self._exog_names) + list(self._endog_names),
+                "n_exog": X_exog_fit.shape[1],
+                "n_endog": X_endog_fit.shape[1],
+                "wmatrix": gmm_weight,
+                "weighted": sw is not None,
+            }
 
         # Build diagnostics dict
         diagnostics = {
@@ -2290,7 +2411,9 @@ class IVRegression(BaseModel):
             # The Wu-Hausman F assumes homoskedastic errors. Under a robust
             # or clustered covariance report the tests that do not.
             _cl_vec = None
-            _robust_endog_ok = str(robust).lower() != "nonrobust"
+            # the robust regression / score tests are heteroskedasticity-
+            # robust only; under HAC they would be mislabelled
+            _robust_endog_ok = str(robust).lower() not in ("nonrobust", "hac")
             if cluster_var is not None:
                 try:
                     _cl_frame = _as_cluster_frame(cluster_var)
@@ -2345,11 +2468,13 @@ class IVRegression(BaseModel):
         options = dict(kwargs)
         weights = options.pop("weights")
         options.pop("weights_as")
-        if str(options.get("wmatrix", "")).strip().lower() == "hac":
+        if str(options.get("wmatrix", "")).strip().lower() == "hac" or (
+            isinstance(robust, str) and robust.strip().lower() == "hac"
+        ):
             raise MethodIncompatibility(
-                "iv: frequency weights cannot be combined with wmatrix='hac'; "
-                "repeated copies of a row have no time order.",
-                recovery_hint="Use wmatrix='robust' or 'cluster'.",
+                "iv: frequency weights cannot be combined with wmatrix='hac' "
+                "or robust='hac'; repeated copies of a row have no time order.",
+                recovery_hint="Use the robust or cluster options.",
                 diagnostics={"weights_as": "frequency", "wmatrix": "hac"},
             )
         if self.formula is None:
@@ -2811,6 +2936,15 @@ def _iv_absorb_run(
     weighting matrix is computed on the residualised data.
     """
 
+    if isinstance(robust, str) and robust.strip().lower() == "hac":
+        raise MethodIncompatibility(
+            "robust='hac' is not implemented with absorb=: the HAC variance "
+            "needs the rows in time order, and the absorbed fit drops "
+            "singletons.",
+            recovery_hint="Put the fixed effects in the formula as dummies, "
+            "or use cluster= on the time variable.",
+            diagnostics={"absorb": list(absorb_terms)},
+        )
     if kwargs.get("weights") is not None:
         # Weighted absorption needs weighted within-transformations of every
         # block, not sqrt(w)-scaling after unweighted demeaning; refuse
@@ -3375,9 +3509,11 @@ def _ivregress_large_sample(result: EconometricResults, method: str) -> None:
     if n_cl is not None:
         g = int(n_cl)
         factor = (df_resid / (n - 1)) * ((g - 1) / g)
-    elif robust in ("nonrobust", "hc1") or method == "gmm":
+    elif robust in ("nonrobust", "hc1", "hac") or method == "gmm":
         # ``_gmm_fit`` carries n / (n - k) under every unclustered weight
-        # matrix, so ``ivregress gmm`` without ``small`` removes it.
+        # matrix, so ``ivregress gmm`` without ``small`` removes it; so does
+        # the HAC variance (``ivregress ..., vce(hac ...)`` without small,
+        # ``ivreg2 ..., robust bw()``).
         factor = df_resid / n
     elif robust == "hc0":
         factor = 1.0
@@ -3394,7 +3530,7 @@ def _ivregress_large_sample(result: EconometricResults, method: str) -> None:
     di.pop("df_inference", None)
     mi["small"] = False
     if n_cl is None and (
-        robust == "hc1" or (method == "gmm" and robust != "nonrobust")
+        robust == "hc1" or (method == "gmm" and robust not in ("nonrobust", "hac"))
     ):
         mi["robust"] = "hc0"
     result._compute_statistics()
@@ -3600,7 +3736,22 @@ def iv(
     method : str, default '2sls'
         Estimation method: '2sls', 'liml', 'fuller', 'gmm', 'jive'.
     robust : str, default 'nonrobust'
-        Standard-error type ('nonrobust', 'hc0', 'hc1', 'hc2', 'hc3').
+        Standard-error type ('nonrobust', 'hc0', 'hc1', 'hc2', 'hc3',
+        'hac'). ``'hac'`` (also ``vce='hac'``) needs ``hac_lags=`` (int
+        >= 1) and takes ``hac_kernel=`` ({'bartlett', 'parzen',
+        'quadraticspectral'}, default 'bartlett'): the heteroskedasticity-
+        and autocorrelation-consistent variance of Stata ``ivregress ...,
+        vce(hac kernel #)`` with ``# = hac_lags`` (``small=False``; the
+        default ``small=True`` adds ``ivregress``'s ``N / (N - K)``).
+        ``small=False`` is also ``ivreg2 ..., robust bw(hac_lags + 1)``:
+        the Bartlett weights are ``1 - j / (hac_lags + 1)``. The first-stage
+        F and Hansen's J then use the same HAC estimator, as ``estat
+        firststage`` and ``ivreg2`` do. 2SLS, LIML and Fuller (GMM: it
+        selects ``wmatrix='hac'``, as ``ivreg2 gmm2s robust bw()``); not
+        with ``cluster=``, ``absorb=`` or weights. The autocovariances run
+        over the rows in their order in the estimation sample: sort the
+        data by time and make sure no period is missing (Stata's ``tsset``
+        is not consulted).
     cluster : str or list of str, optional
         Variable name(s) for clustered standard errors. Several names —
         ``["county", "ym"]`` or the fixest spelling ``"county + ym"`` —
@@ -3857,6 +4008,7 @@ _IV_WILD_VCOV = frozenset({"wild", "wildbootstrap", "wild_cluster", "wre", "boot
 _IVREG_SE_KINDS = (
     "nonrobust",
     "robust",
+    "hac",
     "hc0",
     "hc1",
     "hc2",
@@ -3924,7 +4076,8 @@ def ivreg(
     robust : str, default 'nonrobust'
         Standard-error type; ``vce=`` is the canonical spelling of the same
         option. ``'nonrobust'``, ``'robust'`` (HC1), ``'hc0'`` -
-        ``'hc3'`` and ``'cluster'`` (with ``cluster=``) as in
+        ``'hc3'``, ``'hac'`` (with ``hac_lags=`` and optionally
+        ``hac_kernel=``) and ``'cluster'`` (with ``cluster=``) as in
         :func:`statspai.iv`; and, for 2SLS only:
 
         - ``'cr2'`` / ``'cr3'`` (``'jackknife'`` is ``'cr3'``), with
@@ -4320,7 +4473,7 @@ def ivreg(
         function="ivreg",
         # ``iv_diag`` used to be listed here and then dropped downstream
         # without effect; it is rejected until implemented.
-        known=("method", "alpha", "weights", "weights_as"),
+        known=("method", "alpha", "weights", "weights_as", "hac_lags", "hac_kernel"),
     )
     result = iv(
         formula=formula,

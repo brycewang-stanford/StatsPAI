@@ -27,7 +27,10 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
+from patsy import PatsyError
 
+from ..core._formula_state import STATEFUL_CALL as _STATEFUL_CALL
+from ..core._formula_state import fit_state_unavailable, stored_fit_state
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 
 _INTERCEPT_TOKENS = ("Intercept", "const", "_cons")
@@ -188,7 +191,9 @@ class _FormulaDesign:
     ``omitted`` names design columns the fit dropped (collinear or all
     zero; ``model_info['omitted']``) and ``reasons`` gives the reason of
     each; ``levels`` is the fit's record of factor levels
-    (``data_info['factor_levels']``). Both are optional.
+    (``data_info['factor_levels']``); ``frozen`` is the fit's record of
+    its stateful transforms (:func:`remember_fit_state`), evaluated as
+    they are instead of memorised on ``frame``. All are optional.
     """
 
     backend = "formula"
@@ -200,12 +205,13 @@ class _FormulaDesign:
         names: Sequence[str],
         omitted: Optional[Dict[str, str]] = None,
         levels: Optional[Dict[str, Any]] = None,
+        frozen: Optional[Dict[str, Any]] = None,
     ):
         # factor levels imposed on every frame, when the data's own levels
         # did not give the model's columns
         self._levels: Dict[str, Tuple[str, List[Any]]] = {}
         rhs = _rhs(formula)
-        di = _design_info(rhs, frame, formula)
+        di = _design_info(rhs, frame, formula, frozen)
         wanted = [_canon(str(n)) for n in names]
         order = _column_order(di, wanted, omitted or {})
         if order is None:
@@ -215,7 +221,7 @@ class _FormulaDesign:
             spec = _model_levels(frame, di, wanted, levels)
             recoded = _apply_levels(frame, spec, strict=False) if spec else None
             if recoded is not None:
-                di2 = _design_info(rhs, recoded, formula)
+                di2 = _design_info(rhs, recoded, formula, frozen)
                 order2 = _column_order(di2, wanted, omitted or {})
                 if order2 is not None:
                     di, order = di2, order2
@@ -311,10 +317,14 @@ def _rhs(formula: str) -> str:
     return r_formula_idioms(formula.split("~", 1)[1].strip())
 
 
-def _design_info(rhs: str, frame: pd.DataFrame, formula: str) -> Any:
-    """patsy's ``DesignInfo`` of ``rhs``, memorised on ``frame``."""
+def _design_info(
+    rhs: str, frame: pd.DataFrame, formula: str, frozen: Optional[Dict[str, Any]]
+) -> Any:
+    """patsy's ``DesignInfo`` of ``rhs``, memorised on ``frame``; the
+    stateful transforms recorded in ``frozen`` keep the fit's state."""
     import patsy
 
+    from ..core._formula_state import frozen_model_desc
     from ..core.utils import (
         _coerce_string_extension_dtypes,
         formula_eval_env,
@@ -323,9 +333,12 @@ def _design_info(rhs: str, frame: pd.DataFrame, formula: str) -> Any:
 
     frame = _coerce_string_extension_dtypes(frame, rhs)
     try:
+        spec = rhs if frozen is None else frozen_model_desc(rhs, frozen)
         return patsy.dmatrix(
-            rhs, frame, eval_env=formula_eval_env(), NA_action="drop"
+            spec, frame, eval_env=formula_eval_env(), NA_action="drop"
         ).design_info
+    except MethodIncompatibility:
+        raise
     except Exception as exc:  # patsy raises many types
         raise_if_formula_names_missing(rhs, frame, exc, context="margins")
         raise MethodIncompatibility(
@@ -641,18 +654,39 @@ def design_for(result: Any, frame: pd.DataFrame) -> Any:
     if fitted is not None:
         return fitted
     levels = (getattr(result, "data_info", None) or {}).get("factor_levels")
-    design = _FormulaDesign(structural, frame, terms, omitted=omitted, levels=levels)
     stateful = _STATEFUL_CALL.findall(structural)
+    frozen = stored_fit_state(result, structural) if stateful else None
+    if frozen is not None and _fitted_frame(result) is not frame:
+        # the fitted frame is gone (or edited): evaluate poly() / ns() /
+        # center() ... with the state the fit recorded
+        return _FormulaDesign(
+            structural, frame, terms, omitted=omitted, levels=levels, frozen=frozen
+        )
+    design = _FormulaDesign(structural, frame, terms, omitted=omitted, levels=levels)
     if stateful:
         _require_fit_state(result, design, frame, sorted(set(stateful)))
     return design
 
 
-# patsy transforms whose basis or centring is read off the data they first
-# see: rebuilt on other rows they give other columns
-_STATEFUL_CALL = re.compile(
-    r"(?<![\w.])(poly|ns|bs|cr|cc|te|center|standardize|scale)\("
-)
+def equation_design(
+    result: Any, formula: str, terms: Sequence[str], frame: pd.DataFrame
+) -> _FormulaDesign:
+    """The design of one equation of ``result`` (its coefficient names
+    ``terms``) rebuilt from ``formula`` on ``frame``, which may hold
+    counterfactual values.
+
+    ``poly()`` / ``ns()`` / ``center()`` ... are evaluated with the state
+    the fit recorded; memorised on ``frame`` they would centre on, or fit
+    the basis to, the counterfactual values. Without a record the design is
+    refused unless ``frame`` is the estimation data.
+    """
+    structural = _structural_formula(formula)
+    calls = sorted(set(_STATEFUL_CALL.findall(structural)))
+    frozen = stored_fit_state(result, structural) if calls else None
+    design = _FormulaDesign(structural, frame, terms, frozen=frozen)
+    if calls and frozen is None:
+        _require_fit_state(result, design, frame, calls)
+    return design
 
 
 def _require_fit_state(
@@ -662,8 +696,11 @@ def _require_fit_state(
     that are not the estimation sample.
 
     The fitted frame was not reachable (the result keeps only a weak
-    reference to it), so ``design`` memorised ``poly()`` / ``bs()`` /
-    ``center()`` ... on ``frame``. That is right only when ``frame`` is
+    reference to it) and the fit recorded no state of its transforms
+    (``core._formula_state.remember_fit_state``: an estimator without
+    ``@records_call``, or a design that could not be rebuilt at fit time),
+    so ``design`` memorised ``poly()`` / ``bs()`` / ``center()`` ... on
+    ``frame``. That is right only when ``frame`` is
     the estimation data, which the stored design matrix confirms; on new
     rows the basis differs and every prediction with it is wrong.
     """
@@ -697,7 +734,10 @@ def _require_fit_state(
             "result holds only a weak reference to it), or create the "
             "transformed columns in the data before fitting."
         ),
-        diagnostics={"stateful_transforms": calls},
+        diagnostics={
+            "stateful_transforms": calls,
+            "fit_state_unavailable": fit_state_unavailable(result),
+        },
     )
 
 
@@ -756,22 +796,52 @@ def _design_from_fitted_frame(
     fitted = _fitted_frame(result)
     if fitted is None or fitted is frame:
         return None
-    from patsy import PatsyError
+    design = _verified_fitted_design(result, formula, terms, fitted, omitted)
+    if design is None or any(v not in frame.columns for v in design.variables):
+        return None
+    return design
 
-    # pandas raises KeyError / TypeError / ValueError on columns the fitted
-    # frame no longer has in usable form.
-    _rebuild_errors = (PatsyError, ValueError, KeyError, TypeError, IndexError)
+
+def _verified_fitted_design(
+    result: Any,
+    formula: str,
+    terms: Sequence[str],
+    fitted: pd.DataFrame,
+    omitted: Optional[Dict[str, str]] = None,
+) -> Optional[_FormulaDesign]:
+    """The formula's design as the fit memorised it on ``fitted``, the
+    frame the model was fitted on, if evaluated on the fit's rows it
+    reproduces the stored design; None when it does not or cannot be
+    rebuilt.
+
+    The fit memorised its transforms either on the whole frame or, when it
+    dropped rows before building the design (a missing weight or cluster
+    variable), on its own sample; with the sample's row labels
+    (``data_info['sample_index']``) both are tried, and the one that
+    reproduces the stored design is the fit's.
+    """
     try:
         design = _FormulaDesign(formula, fitted, terms, omitted=omitted)
-    except _rebuild_errors:
-        return None
-    if any(v not in frame.columns for v in design.variables):
+    except _REBUILD_ERRORS:
         return None
     data_info = getattr(result, "data_info", None) or {}
     X = data_info.get("X")
     if X is None:
         return design
     X = np.asarray(X, dtype=float)
+    pos = _sample_positions(result, fitted, X.shape[0])
+    if pos is not None:
+        rows = fitted.iloc[pos]
+        if _reproduces(design, rows, X):
+            return design
+        try:
+            # memorised in frame order, as the fit read its rows
+            own = _FormulaDesign(
+                formula, fitted.iloc[np.sort(pos)], terms, omitted=omitted
+            )
+        except _REBUILD_ERRORS:
+            return None
+        return own if _reproduces(own, rows, X) else None
     cols = list(design.variables)
     dep = data_info.get("dependent_var")
     if isinstance(dep, str) and dep in fitted.columns:
@@ -779,21 +849,57 @@ def _design_from_fitted_frame(
     rows = fitted.loc[fitted[cols].notna().all(axis=1)] if cols else fitted
     try:
         rebuilt = design.build(rows)
-    except _rebuild_errors:
+    except _REBUILD_ERRORS:
         return None
     if rebuilt.shape != X.shape:
-        # the fit dropped further rows (weights, clusters, singletons):
-        # its sample cannot be matched row by row; the coding stands
+        # the fit dropped further rows (weights, clusters, singletons) and
+        # did not record which: its sample cannot be matched row by row;
+        # the coding stands
         return design
+    return design if _close(rebuilt, X) else None
+
+
+# pandas raises KeyError / TypeError / ValueError on columns the fitted
+# frame no longer has in usable form.
+_REBUILD_ERRORS = (PatsyError, ValueError, KeyError, TypeError, IndexError)
+
+
+def _close(rebuilt: np.ndarray, X: np.ndarray) -> bool:
     scale = max(1.0, float(np.nanmax(np.abs(X)))) if X.size else 1.0
-    if np.allclose(rebuilt, X, rtol=1e-8, atol=1e-10 * scale):
-        return design
-    return None
+    return bool(np.allclose(rebuilt, X, rtol=1e-8, atol=1e-10 * scale))
+
+
+def _reproduces(design: _FormulaDesign, rows: pd.DataFrame, X: np.ndarray) -> bool:
+    """Whether ``design`` evaluated on ``rows`` is the stored design ``X``."""
+    try:
+        rebuilt = design.build(rows)
+    except _REBUILD_ERRORS:
+        return False
+    return rebuilt.shape == X.shape and _close(rebuilt, X)
+
+
+def _sample_positions(
+    result: Any, fitted: pd.DataFrame, n: int
+) -> Optional[np.ndarray]:
+    """Positions in ``fitted`` of the fit's rows, in fit order, from the
+    labels it recorded; None when it recorded none or they do not identify
+    ``n`` rows of ``fitted``."""
+    labels = (getattr(result, "data_info", None) or {}).get("sample_index")
+    if labels is None or not fitted.index.is_unique:
+        return None
+    try:
+        pos = fitted.index.get_indexer(pd.Index(labels))
+    except (TypeError, ValueError):
+        return None
+    if len(pos) != n or (pos < 0).any():
+        return None
+    return np.asarray(pos)
 
 
 __all__ = [
     "CAT_TERM_RE",
     "design_for",
+    "equation_design",
     "factor_value",
     "fitted_factor_levels",
     "known_factor_levels",

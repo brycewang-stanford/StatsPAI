@@ -111,6 +111,15 @@
             "type": "string",
             "x-statspai-role": "column"
           },
+          "cluster_df": {
+            "default": "min",
+            "description": "Two-way clustering small-sample factor: 'min' scales all three inclusion-exclusion terms by G_min/(G_min-1) (vcemway vmcfactor(minimum), reghdfe); 'per_term' scales each by its own G/(G-1) (Stata 18 regress, vce(cluster a b); R sandwich::vcovCL)",
+            "enum": [
+              "min",
+              "per_term"
+            ],
+            "type": "string"
+          },
           "coef_only": {
             "default": false,
             "description": "Return the coefficients with every inferential field NaN and model_info['inference'] == 'unavailable'. Needed for a full-rank design with as many complete observations as parameters (zero residual df), which otherwise raises DataInsufficient. Refuses robust= / cluster= / vce= and the other variance options",
@@ -455,6 +464,20 @@
             ],
             "type": "string"
           },
+          "hac_kernel": {
+            "default": "bartlett",
+            "description": "Kernel for hac_lags",
+            "enum": [
+              "bartlett",
+              "parzen",
+              "quadraticspectral"
+            ],
+            "type": "string"
+          },
+          "hac_lags": {
+            "description": "With robust='hac' (any method) or wmatrix='hac' (GMM): kernel lags, Stata vce(hac kernel #) / wmatrix(hac kernel #); ivreg2 bw() is # + 1. Rows must be in time order without gaps",
+            "type": "integer"
+          },
           "method": {
             "default": "2sls",
             "description": "Estimation method. The k-class methods (2sls, liml, fuller, gmm, jive) take `formula` + `data`; the rest take their own explicit arguments -- see the target function's docstring. Aliases are case-insensitive and -/_ interchangeable.",
@@ -530,7 +553,8 @@
               "hc0",
               "hc1",
               "hc2",
-              "hc3"
+              "hc3",
+              "hac"
             ],
             "type": "string"
           },
@@ -557,7 +581,8 @@
             "enum": [
               "robust",
               "unadjusted",
-              "cluster"
+              "cluster",
+              "hac"
             ],
             "type": "string"
           }
@@ -753,6 +778,20 @@
             "description": "IV formula: 'y ~ (endog ~ instruments) + exog'",
             "type": "string",
             "x-statspai-role": "formula"
+          },
+          "hac_kernel": {
+            "default": "bartlett",
+            "description": "Kernel for hac_lags",
+            "enum": [
+              "bartlett",
+              "parzen",
+              "quadraticspectral"
+            ],
+            "type": "string"
+          },
+          "hac_lags": {
+            "description": "With robust='hac' (any method) or wmatrix='hac' (GMM): kernel lags, Stata vce(hac kernel #) / wmatrix(hac kernel #); ivreg2 bw() is # + 1. Rows must be in time order without gaps",
+            "type": "integer"
           },
           "missing": {
             "anyOf": [
@@ -15513,9 +15552,10 @@
           },
           "knots": {
             "default": "quantile",
-            "description": "Knot placement",
+            "description": "Knot placement: 'pctile' places them as Stata _pctile (npregress series knots)",
             "enum": [
               "quantile",
+              "pctile",
               "uniform"
             ],
             "type": "string"
@@ -23598,6 +23638,15 @@
             "description": "Model in lavaan syntax, one statement per line: 'y ~ b*m + c*x' (regression, optional labels), 'f =~ a + b + c' (latent variable and indicators), 'm1 ~~ m2' (residual covariance), 'y ~ 1' (intercept), 'ind := a*b' (defined parameter)",
             "type": "string"
           },
+          "rmsea_divisor": {
+            "default": "n",
+            "description": "Sample size in the RMSEA and its 90% CI: 'n' as lavaan, 'n-1' as Stata estat gof (larger by sqrt(N/(N-1)))",
+            "enum": [
+              "n",
+              "n-1"
+            ],
+            "type": "string"
+          },
           "se": {
             "default": "standard",
             "description": "Expected-information standard errors, or the Satorra-Bentler sandwich with a scaled test",
@@ -25067,7 +25116,7 @@
     ],
     "api_contract": "deprecation-cycle",
     "assumptions": [
-      "Missing values are dropped before sorting",
+      "Missing or infinite values raise DataInsufficient (drop them first)",
       "type follows Hyndman and Fan's numbering"
     ],
     "category": "utils",
@@ -26176,6 +26225,16 @@
             "default": 0.05,
             "description": "Level of the decision in ``cointegrated``: 0.10, 0.05 or 0.01.",
             "type": "number",
+            "x-statspai-source": "signature"
+          },
+          "convention": {
+            "default": "po",
+            "description": "Divisor of the residual variance ``s^2`` inside the regression ``t`` statistic of ``'Zt'`` (ignored by the other tests). ``'po'``: ``n``, the residual variance that ``'Zalpha'`` uses (and that makes it equal ``tseries::po.test`` and Stata's ``Z(rho)``); the variance ratio in front of ``t`` then cancels ``s`` exactly. ``'stata'``: ``n - 1``, the regression standard error Stata's ``pperron`` uses, so the statistic equals the ``Z(t)`` of ``regress y x`` (with the same deterministic terms), ``predict u, resid`` and ``pperron u, noconstant lags(l)``. The two differ by the factor ``sqrt((n - 1) / n)`` on the first term only and have the same limit. ``'Zalpha'`` already equals Stata's ``Z(rho)``. .. versionadded:: 1.50",
+            "enum": [
+              "po",
+              "stata"
+            ],
+            "type": "string",
             "x-statspai-source": "signature"
           },
           "data": {
@@ -32077,7 +32136,7 @@
           },
           "derivatives": {
             "default": "auto",
-            "description": "How derivatives are taken when ``gradient`` is not given: complex step (exact scores; needs a complex-safe ``loglik``) or central differences. ``'auto'`` uses the complex step when the function supports it.",
+            "description": "How derivatives are taken when ``gradient`` is not given: complex step (exact scores; needs a complex-safe ``loglik``) or central differences. ``'auto'`` uses the complex step when the function supports it. Difference steps follow each parameter's natural length (the move that changes the log-likelihood through its curvature), so a coefficient of a regressor in thousands gets a step a thousand times smaller than one of a regressor in units.",
             "enum": [
               "auto",
               "complex",
@@ -32098,7 +32157,7 @@
           },
           "maxiter": {
             "default": 500,
-            "description": "Iterations of the quasi-Newton stage.",
+            "description": "Newton-Raphson iterations.",
             "type": "integer",
             "x-statspai-source": "signature"
           },
@@ -32120,7 +32179,7 @@
           },
           "tol": {
             "default": 1e-08,
-            "description": "Gradient tolerance of the quasi-Newton stage; Newton-Raphson steps then polish the maximum.",
+            "description": "Newton-Raphson stops after the iteration whose Newton decrement ``g'(-H)^{-1} g`` (about twice the distance to the maximum in log-likelihood units) is below ``tol``, or when no step raises the log-likelihood.",
             "type": "number",
             "x-statspai-source": "signature"
           },
@@ -34171,7 +34230,7 @@
     ],
     "api_contract": "deprecation-cycle",
     "assumptions": [
-      "2SLS residuals",
+      "2SLS or two-step GMM residuals (GMM ones after method='gmm')",
       "The indicator variables are exogenous",
       "No absorbed fixed effects"
     ],
@@ -34266,11 +34325,11 @@
               }
             ],
             "default": "ivlev",
-            "description": "``'ivlev'`` levels of all instruments (included and excluded, not the constant); ``'ivsq'`` levels and squares; ``'ivcp'`` levels, squares and cross-products; ``'fitlev'`` the IV fitted value ``X_hat b``; ``'fitsq'`` that value and its square. A list of column names (read from ``data`` on the estimation sample) or an ``(n, p)`` array gives a custom set. Indicator columns that are linearly dependent after centring are dropped (``df`` reports the number used).",
+            "description": "``'ivlev'`` levels of all instruments (included and excluded, not the constant); ``'ivsq'`` levels and squares; ``'ivcp'`` levels, squares and cross-products; ``'fitlev'`` the IV fitted value ``X_hat b`` (``b`` the fitted coefficients); ``'fitsq'`` that value and its square. A list of column names (read from ``data`` on the estimation sample) or an ``(n, p)`` array gives a custom set. Indicator columns that are linearly dependent after centring are dropped (``df`` reports the number used).",
             "x-statspai-source": "signature"
           },
           "result": {
-            "description": "A 2SLS fit from ``sp.iv`` / ``sp.ivreg`` (``method='2sls'``, no absorbed fixed effects). The covariance type of the fit does not",
+            "description": "A 2SLS fit from ``sp.iv`` / ``sp.ivreg`` (``method='2sls'``) or a two-step GMM fit (``sp.iv(..., method='gmm')``), without absorbed fixed effects or weights. The covariance type of the fit does not",
             "type": "string",
             "x-statspai-source": "signature"
           }
@@ -34300,7 +34359,7 @@
     ],
     "category": "diagnostics",
     "cost_profile": "",
-    "description": "Cumby-Huizinga test for serial correlation after OLS / 2SLS (Stata actest / ivactest): H0 the error is MA(q), testing autocorrelations at lags q+1 to q+s with the coefficient estimation accounted for, iid or heteroskedasticity-robust. d_weight='efficient' reproduces Stata actest.",
+    "description": "Cumby-Huizinga test for serial correlation after OLS / 2SLS / two-step GMM (Stata actest / ivactest): H0 the error is MA(q), testing autocorrelations at lags q+1 to q+s with the coefficient estimation accounted for, iid or heteroskedasticity-robust. d_weight='efficient' reproduces Stata actest; kernel= with bw= gives actest's kernel() bw() HAC/AC covariance.",
     "evidence": {
       "grade": null,
       "grade_basis": "no numerical evidence",
@@ -34360,7 +34419,7 @@
       "fields": {}
     },
     "signature": {
-      "description": "Cumby-Huizinga test for serial correlation after OLS / 2SLS (Stata actest / ivactest): H0 the error is MA(q), testing autocorrelations at lags q+1 to q+s with the coefficient estimation accounted for, iid or heteroskedasticity-robust. d_weight='efficient' reproduces Stata actest.",
+      "description": "Cumby-Huizinga test for serial correlation after OLS / 2SLS / two-step GMM (Stata actest / ivactest): H0 the error is MA(q), testing autocorrelations at lags q+1 to q+s with the coefficient estimation accounted for, iid or heteroskedasticity-robust. d_weight='efficient' reproduces Stata actest; kernel= with bw= gives actest's kernel() bw() HAC/AC covariance.",
       "name": "cumby_huizinga",
       "parameters": {
         "properties": {
@@ -34370,9 +34429,14 @@
             "type": "number",
             "x-statspai-source": "signature"
           },
+          "bw": {
+            "description": "Bandwidth in ivreg2's convention (``actest``'s ``bw()``): the Bartlett weights are ``1 - j / bw``, so ``bw = 4`` uses three lags (Newey-West with ``bw - 1`` lags). A positive number (real values are accepted, as by ``actest``), at most ``T - 1``. Needs ``kernel``.",
+            "type": "number",
+            "x-statspai-source": "signature"
+          },
           "d_weight": {
             "default": "estimator",
-            "description": "Weight matrix in the coefficient influence function. ``'estimator'`` uses the 2SLS weight ``(Z'Z)^{-1}``, the estimator that produced the residuals. ``'efficient'`` uses the inverse of the estimated long-run covariance of ``Z u``, the influence function of efficient two-step GMM; this is what Stata's ``actest`` computes after any IV fit, and reproduces it. The two coincide under ``vce='iid'`` with ``q = 0``.",
+            "description": "Weight matrix in the coefficient influence function. ``'estimator'`` uses the weight of the estimator that produced the residuals: ``(Z'Z)^{-1}`` after 2SLS, the second-step weight matrix after GMM. ``'efficient'`` uses the inverse of the estimated long-run covariance of ``Z u``, the influence function of efficient two-step GMM; this is what Stata's ``actest`` computes after any IV fit, and reproduces it. The two coincide under ``vce='iid'`` with ``q = 0``.",
             "enum": [
               "estimator",
               "efficient"
@@ -34386,6 +34450,18 @@
             "x-statspai-role": "dataframe",
             "x-statspai-source": "signature"
           },
+          "kernel": {
+            "description": "Kernel of the long-run covariance ``Psi`` (``actest``'s ``kernel()``; ivreg2's abbreviations such as ``'bar'`` are accepted). Needs ``bw``. The lag-``j`` cross-products get weight ``k(j / bw)``. Without it, the truncated kernel with ``q`` lags.",
+            "enum": [
+              "bartlett",
+              "parzen",
+              "truncated",
+              "tukey-hanning",
+              "quadratic-spectral"
+            ],
+            "type": "string",
+            "x-statspai-source": "signature"
+          },
           "q": {
             "default": 0,
             "description": "Order of the moving average under the null; the lowest lag tested is ``q + 1``.",
@@ -34393,7 +34469,7 @@
             "x-statspai-source": "signature"
           },
           "result": {
-            "description": "A 2SLS fit from ``sp.iv`` / ``sp.ivreg`` on one time series (no absorbed fixed effects).",
+            "description": "A 2SLS fit from ``sp.iv`` / ``sp.ivreg``, or a two-step GMM fit (``method='gmm'``, whose residuals are then used, as ``actest`` after ``ivreg2 ..., gmm2s``), on one time series (no absorbed fixed effects).",
             "type": "string",
             "x-statspai-source": "signature"
           },
@@ -37737,7 +37813,7 @@
           },
           "maxiter": {
             "default": 1000,
-            "description": "maxiter parameter (int).",
+            "description": "Maximum number of Newton iterations.",
             "type": "integer",
             "x-statspai-source": "signature"
           },
@@ -37751,7 +37827,7 @@
           },
           "tol": {
             "default": 1e-12,
-            "description": "Stop when the largest relative change of ``alpha`` is below this.",
+            "description": "Stop when the largest relative change of ``alpha`` is below this, or when the change has reached the rounding floor (below 1e-8 and no longer shrinking).",
             "type": "number",
             "x-statspai-source": "signature"
           },
@@ -82870,7 +82946,7 @@
           },
           "se": {
             "default": "auto",
-            "description": "Standard-error method for the Firpo estimators. ``'auto'`` uses the analytic influence function without covariates and the bootstrap with them (the analytic form treats ``p(X)`` as known, which is conservative when it is estimated). Ignored by the other methods, which are bootstrap-only.",
+            "description": "Standard-error method for the Firpo estimators. ``'auto'`` uses the analytic influence function without covariates and the bootstrap with them. With ``controls`` the analytic influence function stacks the propensity logit's score with the quantile equations, so the first-stage estimation of ``p(X)`` is accounted for (it lowers the variance). Ignored by the other methods, which are bootstrap-only. Stata ``ivqte, variance`` reports larger standard errors: its plug-in formula (``as_var1`` in ``ivqte.ado`` 2.1.15) *adds* the term ``E[p(1-p)(fi1/p + fi0/(1-p))^2]``, with ``fi_d = (tau - P(Y <= q_d | X, D = d)) / f_d(q_d)``, to the known-score variance where the efficient variance subtracts it. In a Monte Carlo of 200 ``ivqte`` runs in Stata 18 (n = 3,000, correctly specified logit) its mean reported SE was 0.129 / 0.117 / 0.130 at tau = .25 / .5 / .75 against a sampling SD of its own estimates of 0.079 / 0.062 / 0.079; this estimator's SE tracks the sampling SD. .. versionchanged:: 1.50 With ``controls`` the analytic SE treated the fitted ``p(X)`` as known, which overstated it (0.0699 against 0.0655 at the first quartile of the Cameron-Trivedi MEPS example).",
             "enum": [
               "auto",
               "analytic",
@@ -97769,6 +97845,13 @@
             "description": "Known treatment probability: one number, or a column of per-unit design probabilities (randomised trials). No propensity model is fitted and nothing is clipped. Not with se_method='sandwich'.",
             "type": "number"
           },
+          "ps_covariates": {
+            "description": "Propensity-model covariates when they differ from the outcome models' (Stata teffects aipw (y x) (d z)); None uses covariates",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "ps_learner": {
             "description": "Classifier with fit / predict_proba (e.g. GradientBoostingClassifier, sp.SuperLearner(task='classification')) for the propensity score, cross-fitted",
             "type": "string"
@@ -110751,7 +110834,7 @@
           },
           "rdrobust_version": {
             "default": "4.0.0",
-            "description": "Release of the reference package whose numerical conventions are followed; see ``sp.rdrobust``. ``'4.1.1'`` (Stata ``'11.1.1'``, Python ``'2.1.1'``) reproduces the October 2026 releases, whose bandwidths differ from 4.0.0's by about 1e-7 to 1e-5.",
+            "description": "Release of the reference package whose numerical conventions are followed; see ``sp.rdrobust``. ``'4.1.1'`` (Stata ``'11.1.1'``, Python ``'2.1.1'``) reproduces the October 2026 releases, whose bandwidths differ from 4.0.0's by about 1e-7 to 1e-5 on a continuous score and by up to about 1e-3 on a score with mass points (see ``sp.rdrobust``).",
             "enum": [
               "4.0.0",
               "4.1.1"
@@ -126725,7 +126808,7 @@
           },
           "slope": {
             "default": "dydx",
-            "description": "The effect reported for continuous variables (Stata's ``margins`` options of the same names): ``'dydx'`` the derivative, ``'eyex'`` the elasticity ``(dy/dx) x / y``, ``'eydx'`` the semi-elasticity ``(dy/dx) / y`` and ``'dyex'`` ``(dy/dx) x``, each computed per row and then averaged (``method='mem'``: at the means), with delta-method standard errors. ``y`` is the prediction on the model's default scale. The estimate column is then named ``'ey/ex'``, ``'ey/dx'`` or ``'dy/ex'``. Elasticities are not defined for factor variables (Stata: \"factor variables not allowed in option eyex()\"), which ``variables=None`` then leaves out, and are available after index models (not after the limited-dependent- variable models listed under ``predict``).",
+            "description": "The effect reported for continuous variables (Stata's ``margins`` options of the same names): ``'dydx'`` the derivative, ``'eyex'`` the elasticity ``(dy/dx) x / y``, ``'eydx'`` the semi-elasticity ``(dy/dx) / y`` and ``'dyex'`` ``(dy/dx) x``, each computed per row and then averaged (``method='mem'``: at the means), with delta-method standard errors. ``y`` is the prediction on the model's default scale. The estimate column is then named ``'ey/ex'``, ``'ey/dx'`` or ``'dy/ex'``. Elasticities are available after index models (not after the limited-dependent- variable models listed under ``predict``). For a factor variable ``'eydx'`` is Stata's discrete change of the log prediction, ``ln y(level) - ln y(base)`` per row, averaged (rows labelled ``\"l.g\"`` as with ``'dydx'``); ``'eyex'`` and ``'dyex'`` scale a derivative by ``x`` and are not defined for factors (Stata: \"factor variables not allowed in option eyex()\"), so ``variables=None`` then leaves factors out.",
             "enum": [
               "dydx",
               "eyex",
@@ -126747,7 +126830,7 @@
           },
           "vce": {
             "default": "delta",
-            "description": "``'delta'`` treats the covariates as fixed (Stata's default). ``'unconditional'`` also allows for their sampling variation (Stata ``vce(unconditional)``): each row's deviation from the average effect is added to its influence on the coefficients, summed within clusters after a clustered fit. As in Stata it requires a fit with robust or clustered standard errors and ``method='ame'``; it covers ``sp.regress``, ``sp.logit``, ``sp.probit``, ``sp.poisson`` and ``sp.nbreg`` (NB2) without weights or absorbed fixed effects.",
+            "description": "``'delta'`` treats the covariates as fixed (Stata's default). ``'unconditional'`` also allows for their sampling variation (Stata ``vce(unconditional)``): each row's deviation from the average effect is added to its influence on the coefficients, summed within clusters after a clustered fit. As in Stata it requires a fit with robust or clustered standard errors and ``method='ame'``; it covers ``sp.regress``, ``sp.logit``, ``sp.probit``, ``sp.poisson`` and ``sp.nbreg`` (NB2) without weights or absorbed fixed effects, and ``sp.tobit`` (with any ``predict=``). After ``sp.svyglm`` it is refused (Stata's design- based version is not implemented); its ``vce='delta'`` matches Stata's ``margins`` after ``svy:``.",
             "enum": [
               "delta",
               "unconditional"
@@ -129871,7 +129954,7 @@
           },
           "test": {
             "default": "all",
-            "description": "Name of the diagnostic test. One of ``'hettest'``, ``'white'``, ``'imtest'`` (White's test with the skewness and kurtosis parts), ``'gqtest'`` (Goldfeld-Quandt, ordered by the regressor named in ``variables``; :func:`statspai.gqtest` has the other options), ``'reset'``, ``'ovtest'``, ``'bgodfrey'``, ``'durbinalt'`` (Durbin's alternative test), ``'archlm'`` (Engle's LM test for ARCH effects), ``'dwatson'``, ``'vif'``, ``'beta'`` (standardized coefficients, Stata ``regress, beta``), ``'ic'``, ``'linktest'``, ``'normality'``, ``'leverage'``, ``'endogenous'``, ``'overid'``, ``'firststage'``, ``'classification'`` (after ``sp.logit`` / ``sp.probit``), ``'all'``. After ``sp.var``: ``'varlmar'`` (LM test for residual autocorrelation, at lag orders 1 .. ``lags``), ``'varwle'`` (lag exclusion), ``'varstable'`` (eigenvalues), ``'vargranger'`` (Granger causality); after ``sp.vec``: ``'veclmar'``, ``'vecstable'``. Each returns ``{'test', 'table'}``. After ``sp.didregress``: ``'ptrends'`` and ``'granger'``. After ``sp.callaway_santanna`` or ``sp.jwdid`` / ``sp.etwfe``: ``'simple'``, ``'group'``, ``'calendar'`` and ``'event'``, the aggregations of Stata's ``csdid`` / ``jwdid`` ``estat``. These return the aggregated result (``sp.aggte`` / ``sp.etwfe_emfx``), not a test dictionary.",
+            "description": "Name of the diagnostic test. One of ``'hettest'``, ``'white'``, ``'imtest'`` (White's test with the skewness and kurtosis parts), ``'gqtest'`` (Goldfeld-Quandt, ordered by the regressor named in ``variables``; :func:`statspai.gqtest` has the other options), ``'reset'``, ``'ovtest'``, ``'bgodfrey'``, ``'durbinalt'`` (Durbin's alternative test), ``'archlm'`` (Engle's LM test for ARCH effects), ``'dwatson'``, ``'vif'``, ``'beta'`` (standardized coefficients, Stata ``regress, beta``), ``'ic'``, ``'linktest'``, ``'normality'``, ``'leverage'``, ``'endogenous'``, ``'overid'``, ``'firststage'``, ``'classification'`` (after ``sp.logit`` / ``sp.probit``; after a fit with ``weights_as='frequency'`` and whole-number weights, the counts are weighted as Stata's ``[fweight=]``), ``'all'``. After ``sp.var``: ``'varlmar'`` (LM test for residual autocorrelation, at lag orders 1 .. ``lags``), ``'varwle'`` (lag exclusion), ``'varstable'`` (eigenvalues), ``'vargranger'`` (Granger causality); after ``sp.vec``: ``'veclmar'``, ``'vecstable'``. Each returns ``{'test', 'table'}``. After ``sp.didregress``: ``'ptrends'`` and ``'granger'``. After ``sp.callaway_santanna`` or ``sp.jwdid`` / ``sp.etwfe``: ``'simple'``, ``'group'``, ``'calendar'`` and ``'event'``, the aggregations of Stata's ``csdid`` / ``jwdid`` ``estat``. These return the aggregated result (``sp.aggte`` / ``sp.etwfe_emfx``), not a test dictionary.",
             "enum": [
               "hettest",
               "white",
@@ -133212,7 +133295,7 @@
       "the instrument is a policy cutoff on a running variable -- that is a fuzzy RD (sp.rdrobust(..., fuzzy=)), whose local inference differs"
     ],
     "pre_conditions": [
-      "A row-standardised spatial weights matrix aligned to the data rows",
+      "A spatial weights matrix aligned to the data rows (used as given; pass lag_instruments=True, lag_constant=True to reproduce Stata spivregress)",
       "formula includes the (endog ~ instruments) parenthesised block",
       "at least as many instruments as endogenous regressors (order condition)",
       "instruments are not themselves endogenous in the outcome equation"
@@ -133232,7 +133315,7 @@
     "reference": "kelejian1998generalized",
     "returns": {
       "class": "SpatialIVResult",
-      "description": "SpatialIVResult",
+      "description": "SpatialIVResult: detail[\"instruments\"] lists the instrument columns used.",
       "fields": {
         "coefficients": "pd.DataFrame",
         "detail": "Dict[str, Any]",
@@ -133247,7 +133330,7 @@
       "parameters": {
         "properties": {
           "W": {
-            "description": "Spatial weights matrix (n_obs x n_obs). Should be row-normalised.",
+            "description": "Spatial weights matrix (n_obs x n_obs), used as given (it is not normalised here). ``sphet`` row-standardises by default; Stata's ``spmatrix create`` divides by the largest eigenvalue.",
             "type": "string"
           },
           "alpha": {
@@ -133288,6 +133371,16 @@
             },
             "type": "array",
             "x-statspai-role": "columns"
+          },
+          "lag_constant": {
+            "default": false,
+            "description": "Also use ``W 1`` and ``W^2 1`` (the row sums of ``W`` and ``W^2``), as Stata ``spivregress`` does. With a row-standardised ``W`` these equal the constant and are dropped; with any other ``W`` (Stata's default spectral normalisation, for one) they are informative instruments for ``WY``. ``sphet`` never lags the constant.",
+            "type": "boolean"
+          },
+          "lag_instruments": {
+            "default": false,
+            "description": "Also use the spatial lags ``W Z`` and ``W^2 Z`` of the excluded ``instruments``. ``False`` is the default of R ``sphet::spreg`` (``lag.instr = FALSE``); ``True`` is its ``lag.instr = TRUE`` and what Stata ``spivregress`` does.",
+            "type": "boolean"
           },
           "y": {
             "description": "Outcome variable column name or outcome array.",
@@ -140346,6 +140439,7 @@
         "deff": "pd.Series",
         "dof": "float",
         "estimate": "pd.Series",
+        "model_info": "Dict[str, Any]",
         "nobs": "Optional[int]",
         "nobs_design": "Optional[int]",
         "std_error": "pd.Series",
@@ -140497,6 +140591,7 @@
         "deff": "pd.Series",
         "dof": "float",
         "estimate": "pd.Series",
+        "model_info": "Dict[str, Any]",
         "nobs": "Optional[int]",
         "nobs_design": "Optional[int]",
         "std_error": "pd.Series",
@@ -140647,6 +140742,7 @@
         "deff": "pd.Series",
         "dof": "float",
         "estimate": "pd.Series",
+        "model_info": "Dict[str, Any]",
         "nobs": "Optional[int]",
         "nobs_design": "Optional[int]",
         "std_error": "pd.Series",
@@ -147488,7 +147584,7 @@
             "type": "integer"
           },
           "ssc": {
-            "description": "Small-sample correction of the variance. A dict with any of pyfixest's four switches (or ``sp.ssc(preset)``, which builds one by Stata command); the call then runs through pyfixest. Left at ``None`` the fit uses fixest's default, ``{'k_adj': True, 'k_fixef': 'nonnested', 'G_adj': True, 'G_df': 'min'}``: - ``k_adj`` (bool): multiply the variance by ``(n - 1) / (n - K)``. - ``k_fixef`` (``'nonnested'`` / ``'full'`` / ``'none'``): which absorbed fixed-effect levels count in ``K``; ``'nonnested'`` leaves out levels nested in the cluster variable, ``'full'`` counts them all, ``'none'`` none. - ``G_adj`` (bool): multiply a clustered variance by ``G / (G - 1)``. - ``G_df`` (``'min'`` / ``'conventional'``): with two cluster variables, one ``min(G) / (min(G) - 1)`` for every term, or each term's own ``G / (G - 1)``. Stata equivalents: ``sp.ssc('areg')`` (``k_fixef='full'``) is ``areg ..., absorb(fe) vce(cluster c)`` and the dummy-variable ``regress``, even when ``fe`` is nested in ``c``; ``sp.ssc('reghdfe')`` and ``sp.ssc('xtreg')`` (``k_fixef='nonnested'``, the default) are ``reghdfe`` and ``xtreg, fe vce(cluster c)``; ``sp.ssc('ivregress')`` turns every factor off.",
+            "description": "Small-sample correction of the variance. A dict with any of pyfixest's four switches (or ``sp.ssc(preset)``, which builds one by Stata command). The native engine applies it with iid / hetero / one-way CRV1 (no pyfixest needed, so ``ssc=sp.ssc('areg')`` gives Stata ``areg, vce(cluster c)``); two-way clustering and the IV form go through pyfixest. Left at ``None`` the fit uses fixest's default, ``{'k_adj': True, 'k_fixef': 'nonnested', 'G_adj': True, 'G_df': 'min'}``: - ``k_adj`` (bool): multiply the variance by ``(n - 1) / (n - K)``. - ``k_fixef`` (``'nonnested'`` / ``'full'`` / ``'none'``): which absorbed fixed-effect levels count in ``K``; ``'nonnested'`` leaves out levels nested in the cluster variable, ``'full'`` counts them all, ``'none'`` none. - ``G_adj`` (bool): multiply a clustered variance by ``G / (G - 1)``. - ``G_df`` (``'min'`` / ``'conventional'``): with two cluster variables, one ``min(G) / (min(G) - 1)`` for every term, or each term's own ``G / (G - 1)``. Stata equivalents: ``sp.ssc('areg')`` (``k_fixef='full'``) is ``areg ..., absorb(fe) vce(cluster c)`` and the dummy-variable ``regress``, even when ``fe`` is nested in ``c``; ``sp.ssc('reghdfe')`` and ``sp.ssc('xtreg')`` (``k_fixef='nonnested'``, the default) are ``reghdfe`` and ``xtreg, fe vce(cluster c)``; ``sp.ssc('ivregress')`` turns every factor off.",
             "type": "string"
           },
           "vcov": {
@@ -149886,7 +149982,7 @@
           },
           "bw_method": {
             "default": "silverman",
-            "description": "Bandwidth selection when ``bandwidth`` is None: * ``'silverman'`` (alias ``'nrd0'``): R ``bw.nrd0``, ``0.9 min(sd, IQR/1.34) n^(-1/5)``. * ``'stata'``: Stata ``kdensity``'s default, ``0.9 min(sd, (p75-p25)/1.349) n^(-1/5)`` with Stata's percentiles (unweighted only). * ``'sheather-jones'``: Sheather-Jones solve-the-equation (R ``bw.SJ``, computed without binning). * ``'lscv'``: least-squares cross-validation, the minimiser of ``int f_h^2 - (2/n) sum_i f_{h,-i}(x_i)`` (R np ``npudensbw(bwmethod = \"cv.ls\")``; R ``bw.ucv`` for the Gaussian kernel, which bins the data). Unweighted only; added in 1.48. * ``'lcv'``: likelihood cross-validation, the maximiser of ``sum_i log f_{h,-i}(x_i)`` (np ``bwmethod = \"cv.ml\"``). Unweighted only; added in 1.48. Each rule is applied as-is whatever the kernel. Note that the ``'epanechnikov'`` kernel here has support [-1, 1] (Stata's ``epan2``), not the unit-variance form of R ``density`` and Stata's default ``epanechnikov``. The cross-validated bandwidths use the kernel given and are found by a search over a log-spaced grid from 1/50 to 4 times the Silverman bandwidth (at least the range of the data), refined by Brent's method; a minimum at an end of that range warns. Both criteria can have several local optima, and the LSCV bandwidth is notoriously variable; with tied data it can collapse towards zero.",
+            "description": "Bandwidth selection when ``bandwidth`` is None: * ``'silverman'`` (alias ``'nrd0'``): R ``bw.nrd0``, ``0.9 min(sd, IQR/1.34) n^(-1/5)``. * ``'stata'``: Stata ``kdensity``'s default, ``0.9 min(sd, (p75-p25)/1.349) n^(-1/5)`` with Stata's percentiles (unweighted only). * ``'sheather-jones'``: Sheather-Jones solve-the-equation (R ``bw.SJ``, computed without binning). * ``'lscv'``: least-squares cross-validation, the minimiser of ``int f_h^2 - (2/n) sum_i f_{h,-i}(x_i)`` (R np ``npudensbw(bwmethod = \"cv.ls\")``; R ``bw.ucv`` for the Gaussian kernel, which bins the data). Unweighted only; added in 1.48. * ``'lcv'``: likelihood cross-validation, the maximiser of ``sum_i log f_{h,-i}(x_i)`` (np ``bwmethod = \"cv.ml\"``). Unweighted only; added in 1.48. Each rule is applied as-is whatever the kernel. Note that the ``'epanechnikov'`` kernel here has support [-1, 1] (Stata's ``epan2``), not the unit-variance form of R ``density`` and Stata's default ``epanechnikov``. The cross-validated bandwidths use the kernel given and are found by a search over a log-spaced grid from 1/50 to 4 times the Silverman bandwidth (at least the range of the data), refined by Brent's method; a minimum at an end of that range warns. Both criteria can have several local optima, and the LSCV bandwidth is notoriously variable; with tied data it can collapse towards zero. The bandwidth returned is the global optimum over that range: the 150-point grid is scanned whole and its three lowest local minima are refined (compact kernels, whose criteria are jagged, on a finer grid first), and the lowest refined value wins. It is not the local optimum nearest the rule-of-thumb bandwidth that a local search started there (an ``optim`` call from Silverman's bandwidth, say) stops at, so the two can differ when the criterion has several minima; then the one here has the lower criterion. To use a particular local optimum, find it yourself and pass it as ``bandwidth``.",
             "type": "string"
           },
           "data": {
@@ -158394,7 +158490,7 @@
           },
           "robust": {
             "default": "nonrobust",
-            "description": "'nonrobust' or 'robust'.",
+            "description": "'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``, ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``) built from the analytic panel scores and the Hessian of the same quadrature rule as the model-based SEs. Stata's ``xtlogit, re vce(robust)`` instead re-evaluates the model with ``melogit, from(b) iter(0)`` (``_xt_robust.ado``), whose quadrature Hessian is not the one behind its own model-based SEs. At the default 12 nodes the two robust SEs therefore differ by quadrature error (``xtlogit`` on the RAND HIE panel of MUS ch. 22: 2e-4 in the slopes, 2e-3 in ``lnsig2u``; more when ``sigma_u`` is large), and the gap closes as ``n_quadrature`` grows (there below 1e-5 at 24 nodes, 1e-6 at 48).",
             "type": "string",
             "x-aliases": [
               "vce"
@@ -158600,7 +158696,7 @@
           },
           "robust": {
             "default": "nonrobust",
-            "description": "'nonrobust' or 'robust'.",
+            "description": "'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``, ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``) built from the analytic panel scores and the Hessian of the same quadrature rule as the model-based SEs. Stata's ``xtprobit, re vce(robust)`` instead re-evaluates the model with ``meprobit, from(b) iter(0)`` (``_xt_robust.ado``), whose quadrature Hessian is not the one behind its own model-based SEs. At the default 12 nodes the two robust SEs therefore differ by quadrature error (``xtlogit`` on the RAND HIE panel of MUS ch. 22: 2e-4 in the slopes, 2e-3 in ``lnsig2u``; more when ``sigma_u`` is large), and the gap closes as ``n_quadrature`` grows (there below 1e-5 at 24 nodes, 1e-6 at 48).",
             "type": "string",
             "x-aliases": [
               "vce"
@@ -160294,11 +160390,11 @@
             "type": "boolean"
           },
           "full": {
-            "description": "Two fitted models. ``full`` should strictly nest ``restricted`` -- i.e. the parameter space of the restricted model is a subset of the full model's. Mixed models (``sp.mixed``, ``sp.meglm``) and the maximum-likelihood regressions (``sp.logit``, ``sp.probit``, ``sp.poisson``, ``sp.nbreg``, ``sp.tobit``, ``sp.glm``, ...) are accepted; for the second group the statistic is ``2 (logL_full - logL_restricted)``, chi-squared with as many degrees of freedom as the full model has extra coefficients, and both fits must use the same observations. An ``sp.regress`` fit against an ``sp.mixed`` fit with the same fixed effects tests all random-effect variances at once: the statistic is the \"LR test vs. linear model\" of Stata ``mixed`` (ML or REML basis, whichever the mixed fit used), chibar2(01) for one variance parameter.",
+            "description": "Two fitted models. ``full`` should strictly nest ``restricted`` -- i.e. the parameter space of the restricted model is a subset of the full model's. Mixed models (``sp.mixed``, ``sp.meglm``) and the maximum-likelihood regressions (``sp.logit``, ``sp.probit``, ``sp.poisson``, ``sp.nbreg``, ``sp.tobit``, ``sp.glm``, ...) are accepted; for the second group the statistic is ``2 (logL_full - logL_restricted)``, chi-squared with as many degrees of freedom as the full model has extra coefficients, and both fits must use the same observations. An ``sp.regress`` fit against an ``sp.mixed`` fit with the same fixed effects tests all random-effect variances at once: the statistic is the \"LR test vs. linear model\" of Stata ``mixed`` (ML or REML basis, whichever the mixed fit used), chibar2(01) for one variance parameter; with ``boundary=False`` it is referred to chi2 with one degree of freedom per random-effect covariance parameter (the residual variance is common to both models), Stata ``lrtest`` against the null model fitted by ``mixed``.",
             "type": "string"
           },
           "restricted": {
-            "description": "Two fitted models. ``full`` should strictly nest ``restricted`` -- i.e. the parameter space of the restricted model is a subset of the full model's. Mixed models (``sp.mixed``, ``sp.meglm``) and the maximum-likelihood regressions (``sp.logit``, ``sp.probit``, ``sp.poisson``, ``sp.nbreg``, ``sp.tobit``, ``sp.glm``, ...) are accepted; for the second group the statistic is ``2 (logL_full - logL_restricted)``, chi-squared with as many degrees of freedom as the full model has extra coefficients, and both fits must use the same observations. An ``sp.regress`` fit against an ``sp.mixed`` fit with the same fixed effects tests all random-effect variances at once: the statistic is the \"LR test vs. linear model\" of Stata ``mixed`` (ML or REML basis, whichever the mixed fit used), chibar2(01) for one variance parameter.",
+            "description": "Two fitted models. ``full`` should strictly nest ``restricted`` -- i.e. the parameter space of the restricted model is a subset of the full model's. Mixed models (``sp.mixed``, ``sp.meglm``) and the maximum-likelihood regressions (``sp.logit``, ``sp.probit``, ``sp.poisson``, ``sp.nbreg``, ``sp.tobit``, ``sp.glm``, ...) are accepted; for the second group the statistic is ``2 (logL_full - logL_restricted)``, chi-squared with as many degrees of freedom as the full model has extra coefficients, and both fits must use the same observations. An ``sp.regress`` fit against an ``sp.mixed`` fit with the same fixed effects tests all random-effect variances at once: the statistic is the \"LR test vs. linear model\" of Stata ``mixed`` (ML or REML basis, whichever the mixed fit used), chibar2(01) for one variance parameter; with ``boundary=False`` it is referred to chi2 with one degree of freedom per random-effect covariance parameter (the residual variance is common to both models), Stata ``lrtest`` against the null model fitted by ``mixed``.",
             "type": "string"
           }
         },
@@ -175980,6 +176076,11 @@
             ],
             "type": "string"
           },
+          "n_starts": {
+            "default": 0,
+            "description": "Extra random starting values for the ARMA coefficients of a fixed order (``method='statespace'``, full lag lists). Each draws the partial autocorrelations of every lag polynomial uniformly on (-0.97, 0.97), so the start is stationary and invertible, and is searched to the end like the common-factor starts (see Notes): a higher maximum is adopted when its moving-average roots stay off the unit circle, and recorded in ``model_info['boundary_maximum']`` when they do not. The draws are fixed (seed 0), so the result is reproducible. ``0``, the default, runs the deterministic starts only. Worth a try when the likelihood has several maxima (short series, mixed models with near-cancelling roots); ``model_info['multistart']`` reports how many starts ran and whether one of them gave the answer. Stata's ``arima`` has no such search: the answer there depends on ``from()``.",
+            "type": "integer"
+          },
           "order": {
             "default": [
               1,
@@ -176147,7 +176248,7 @@
             "type": "string"
           },
           "data": {
-            "description": "Columns are the endogenous variables.",
+            "description": "Columns are the endogenous variables, in time order. As in :func:`statspai.var`, rows with a missing value at the start or the end are dropped and a missing value inside the sample raises ``MethodIncompatibility``.",
             "type": "object",
             "x-statspai-role": "dataframe"
           },
@@ -176469,7 +176570,7 @@
             "type": "integer"
           },
           "ssc": {
-            "description": "Small-sample correction of the covariance. ``None`` (default): none, as rugarch. ``'stata'``: Stata ``arch``'s convention, which multiplies the ``vce='robust'`` sandwich by ``N / (N - 1)`` (``N`` the observations in the likelihood) and leaves ``'oim'`` / ``'opg'`` as they are. In Stata 18, ``e(V)`` of ``arch ..., vce(robust)`` is ``N / (N - 1)`` times ``V_oim V_opg^{-1} V_oim`` (to 5e-13); ``ssc='stata'`` reproduces that factor, and the remaining gap to Stata is its numerical Hessian (about 1e-4 on the variance coefficients' variances). .. versionadded:: 1.48",
+            "description": "Small-sample correction of the covariance. ``None`` (default): none, as rugarch. ``'stata'``: Stata ``arch``'s convention, which multiplies the ``vce='robust'`` sandwich by ``N / (N - 1)`` (``N`` the observations in the likelihood) and leaves ``'oim'`` / ``'opg'`` as they are. In Stata 18, ``e(V)`` of ``arch ..., vce(robust)`` is ``N / (N - 1)`` times ``V_oim V_opg^{-1} V_oim`` (to 5e-13); ``ssc='stata'`` reproduces that factor. Evaluated at Stata's estimates, the robust standard errors of a regression with ARCH errors (Hamilton's federal funds ARCH(2)) agree with Stata's to 4e-7. .. versionadded:: 1.48",
             "type": "string"
           },
           "threshold": {

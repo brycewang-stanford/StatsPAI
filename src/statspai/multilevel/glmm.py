@@ -51,6 +51,10 @@ and finished with Newton steps on the numerical gradient and Hessian;
 the fixed-effect covariance is the corresponding block of the inverse
 numerical Hessian of the approximated marginal log-likelihood over all
 parameters (β, covariance parameters, dispersion) -- Stata's ``vce(oim)``.
+With a single random intercept the gradient is analytic (it follows the
+adaptive nodes through the conditional modes and curvatures, see
+:mod:`._glmm_grad`) and the Hessian is differenced from it with steps
+scaled to each regressor.
 """
 
 from __future__ import annotations
@@ -1782,6 +1786,16 @@ def meglm(
     adaptive nodes are not implemented; they agree with mode-curvature
     nodes only up to the quadrature error at ``k`` points.
 
+    With a single random intercept the likelihood is maximised on its
+    analytic gradient and the observed information is the exact second
+    derivative of the adaptive-quadrature likelihood, nodes included.
+    Stata's ``mcaghermite`` instead differentiates with the adaptive nodes
+    held fixed and stops its Newton iterations where they settle; at
+    ``intpoints(7)`` the two differ by the quadrature error (on the MLMUS
+    child-mortality ``mecloglog`` 3e-5 in the variance and 7e-5 in its
+    standard error, 2e-5 in the fixed-effect standard errors), and the
+    difference vanishes as ``nAGQ`` grows.
+
     With several random effects the ``k ** q`` rule factors the curvature
     with the slopes first and the intercept last, as Stata does (the rule
     is not rotation invariant); at Stata's estimates it reproduces Stata's
@@ -2033,6 +2047,8 @@ def meglm(
         if tol == 1e-8:
             opt_tol = 1e-12
 
+    fun_grad: Optional[Any] = None
+    n_rest = n_cov_pars + n_disp
     if q_random == 1:
         # Vectorised random-intercept kernel (same numbers, no group loop).
         gidx = np.repeat(np.arange(len(blocks)), [b.n for b in blocks])
@@ -2056,6 +2072,13 @@ def meglm(
 
         def _objective(th: np.ndarray) -> float:
             return _glmm_nll_ri(th, *ri_args)
+
+        from . import _glmm_grad as _gg
+
+        def _fun_grad(th: np.ndarray) -> Tuple[float, np.ndarray]:
+            return _gg.ri_nll_and_grad(th, *ri_args)
+
+        fun_grad = _fun_grad
 
     elif nAGQ > 1:
         # Several random effects: vectorised K**q adaptive quadrature.
@@ -2124,15 +2147,42 @@ def meglm(
         def _objective(th: np.ndarray) -> float:
             return _glmm_nll(th, *nll_args_blocks)
 
-    res = minimize(
-        _objective,
-        theta0,
-        method="L-BFGS-B",
-        options={"maxiter": opt_maxiter, "ftol": opt_tol, "gtol": opt_tol},
-    )
-    outer_converged = bool(res.success)
+    if fun_grad is not None:
+        # Random intercept: exact analytic gradient (see _glmm_grad), and
+        # second derivatives differenced from it with steps that move the
+        # linear predictor equally in every direction.  The plain
+        # likelihood stencil below needed O(k^2) likelihoods per Hessian
+        # and, with fixed steps, lost positive definiteness on regressors
+        # of large scale (age squared).
+        # L-BFGS-B runs on coefficients rescaled by the regressor scale
+        # (a unit step moves eta equally in every direction).
+        scale = 1e-4 / _gg.parameter_steps(X_all, n_rest, 1e-4)
+        _fg = fun_grad
 
-    theta_hat, polish_ok = _newton_polish(_objective, res.x)
+        def _scaled(z: np.ndarray) -> Tuple[float, np.ndarray]:
+            f_z, g_z = _fg(z / scale)
+            return f_z, g_z / scale
+
+        res = minimize(
+            _scaled,
+            theta0 * scale,
+            jac=True,
+            method="L-BFGS-B",
+            options={"maxiter": opt_maxiter, "ftol": opt_tol, "gtol": opt_tol},
+        )
+        res.x = res.x / scale
+        theta_hat, polish_ok = _gg.newton_polish(
+            fun_grad, res.x, _gg.parameter_steps(X_all, n_rest, 1e-4)
+        )
+    else:
+        res = minimize(
+            _objective,
+            theta0,
+            method="L-BFGS-B",
+            options={"maxiter": opt_maxiter, "ftol": opt_tol, "gtol": opt_tol},
+        )
+        theta_hat, polish_ok = _newton_polish(_objective, res.x)
+    outer_converged = bool(res.success)
     fun_hat = float(_objective(theta_hat))
     if u_arr is not None:
         u_cache = [np.array([v]) for v in u_arr]
@@ -2156,7 +2206,14 @@ def meglm(
     # the uncertainty in the variance components that the conditional
     # Schur-complement formula below leaves out (which understated the
     # fixed-effect SEs by up to ~2% on the parity fixtures).
-    cov_full = _numerical_oim_cov(_objective, theta_hat)
+    if fun_grad is not None:
+        cov_full = _gg.oim_cov_from_gradient(
+            lambda th: fun_grad(th)[1],
+            theta_hat,
+            _gg.parameter_steps(X_all, n_rest, 1e-3),
+        )
+    else:
+        cov_full = _numerical_oim_cov(_objective, theta_hat)
     if u_arr is not None:
         u_cache = [np.array([v]) for v in u_arr]
 

@@ -46,12 +46,23 @@ def _basis(
     return np.column_stack(powers + hinges)
 
 
+_KNOT_RULES = ("quantile", "pctile", "uniform")
+
+
 def _knots(x: np.ndarray, count: int, placement: str) -> np.ndarray:
+    """``count`` knots at the ``j / (count + 1)`` quantiles of ``x`` or
+    equally spaced over its range. ``'quantile'`` interpolates between
+    order statistics (R ``quantile`` type 7, what ``splines::bs(df=)``
+    uses); ``'pctile'`` is Stata's ``_pctile`` definition (the mean of two
+    order statistics when ``n p`` is an integer, else the next one up;
+    Hyndman-Fan type 2), which ``npregress series`` uses."""
     if count == 0:
         return np.zeros(0)
     inner = np.arange(1, count + 1) / (count + 1.0)
     if placement == "uniform":
         return np.asarray(x.min() + inner * (x.max() - x.min()))
+    if placement == "pctile":
+        return np.asarray(np.quantile(x, inner, method="averaged_inverted_cdf"))
     return np.asarray(np.quantile(x, inner))
 
 
@@ -91,9 +102,16 @@ def series(
         8, or 0 to 8 knots.
     degree : int, default 3
         Degree of the spline pieces (3 is a cubic spline).
-    knots : {'quantile', 'uniform'}, default 'quantile'
-        Knots at equally spaced quantiles of ``x``, or equally spaced over
-        its range.
+    knots : {'quantile', 'pctile', 'uniform'}, default 'quantile'
+        Where the ``order`` knots go. ``'quantile'``: at the
+        ``j / (order + 1)`` quantiles of ``x``, interpolated between order
+        statistics (R ``quantile()``'s default, as in ``splines::bs(df=)``).
+        ``'pctile'``: at the same quantiles by Stata's ``_pctile``
+        definition (no interpolation: the mean of two order statistics
+        when ``n j / (order + 1)`` is an integer, else the next order
+        statistic), which is where ``npregress series, spline knots(#)``
+        puts them. ``'uniform'``: equally spaced over the range of ``x``.
+        The knots used are reported in ``model_info["knots"]``.
     grid : int or array-like, optional
         Points at which the fitted function is tabulated. An integer is
         that many equally spaced points over the range of ``x`` (default
@@ -112,7 +130,8 @@ def series(
         in the standardised variable ``(x - mean) / sd``. They are not of
         interest one by one. ``model_info`` has ``order``, ``cv`` (one
         row per candidate: number of terms, cross-validation criterion,
-        residual sum of squares), ``knots`` and ``function``: the fitted
+        residual sum of squares), ``knots`` (in the units of ``x``),
+        ``knot_rule`` and ``function``: the fitted
         function on the grid with standard errors and pointwise intervals,
         and its first derivative. The function is evaluated with the linear
         regressors at their sample means.
@@ -129,6 +148,16 @@ def series(
     decomposition, so a high-order polynomial is computed stably. A
     polynomial is erratic near the ends of the data at high orders; a
     spline is the usual remedy.
+
+    Stata ``npregress series y x, spline knots(#)`` is ``basis="spline",
+    order=#, knots="pctile"`` (a cubic spline with knots at Stata's
+    percentiles); fitted values and ``margins`` agree to about 1e-12.
+    The cross-validation criterion ``cv`` here is the sum of squared
+    leave-one-out errors; Stata reports it divided by ``n``. Stata's
+    ``criterion(cv)`` search does not evaluate every number of knots
+    (it starts at one knot and can stop at a local minimum), while
+    ``sp.series`` evaluates every candidate in ``orders``, so the two can
+    choose different numbers of knots on the same data.
 
     Examples
     --------
@@ -157,10 +186,11 @@ def series(
             f"sp.series: basis={basis!r} is not available.",
             recovery_hint="Use 'polynomial' or 'spline'.",
         )
-    if knots not in ("quantile", "uniform"):
+    if knots not in _KNOT_RULES:
         raise MethodIncompatibility(
             f"sp.series: knots={knots!r} is not available.",
-            recovery_hint="Use 'quantile' or 'uniform'.",
+            recovery_hint="Use 'quantile', 'pctile' (Stata npregress series) "
+            "or 'uniform'.",
         )
     vce = {"robust": "hc1", "unadjusted": "ols", "nonrobust": "ols"}.get(
         str(vce).lower(), str(vce).lower()
@@ -342,6 +372,7 @@ def series(
         "cv": table,
         "degree": degree if basis == "spline" else chosen,
         "knots": knots_x,
+        "knot_rule": knots if basis == "spline" else None,
         "function": function,
         "scaling": {"centre": centre, "scale": spread},
         "robust": label,

@@ -493,7 +493,11 @@ FUNCTION_CARDS: Dict[str, Card] = {
     },
     "spatial_iv": {
         "pre_conditions": [
-            "A row-standardised spatial weights matrix aligned to the data rows",
+            (
+                "A spatial weights matrix aligned to the data rows (used as "
+                "given; pass lag_instruments=True, lag_constant=True to "
+                "reproduce Stata spivregress)"
+            ),
         ],
         "failure_modes": [
             _fm(

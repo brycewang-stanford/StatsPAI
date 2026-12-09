@@ -45,6 +45,13 @@ BINOMIAL_LINKS = ("logit", "probit", "cloglog")
 
 
 def _log_coef(y: np.ndarray, w: np.ndarray) -> np.ndarray:
+    y = np.asarray(y, dtype=float)
+    w = np.asarray(w, dtype=float)
+    if np.all(w == 1.0):
+        # Bernoulli (0 <= y <= w is checked upstream): log C(1, y) = 0
+        # exactly; skipping three gammaln calls halves the cost of the
+        # likelihood in the quadrature loops.
+        return np.zeros(np.broadcast(y, w).shape)
     return np.asarray(
         special.gammaln(w + 1.0)
         - special.gammaln(y + 1.0)
@@ -125,7 +132,8 @@ class _BinomialCloglog(_Family):
 
     @staticmethod
     def _a(mu: np.ndarray) -> np.ndarray:
-        return np.asarray(np.exp(np.clip(np.asarray(mu, dtype=float), -700.0, 30.0)))
+        mu = np.asarray(mu, dtype=float)
+        return np.asarray(np.exp(np.minimum(np.maximum(mu, -700.0), 30.0)))
 
     @classmethod
     def irls_weight(
@@ -139,14 +147,16 @@ class _BinomialCloglog(_Family):
         cls, y: np.ndarray, mu: np.ndarray, w: np.ndarray, dispersion: Optional[float]
     ) -> np.ndarray:
         a = cls._a(mu)
-        return np.asarray(y * (a / np.expm1(a)) - (w - y) * a)
+        with np.errstate(over="ignore"):  # a / expm1(a) -> 0 for a > 709
+            return np.asarray(y * (a / np.expm1(a)) - (w - y) * a)
 
     @classmethod
     def obs_weight(
         cls, y: np.ndarray, mu: np.ndarray, w: np.ndarray, dispersion: Optional[float]
     ) -> np.ndarray:
         a = cls._a(mu)
-        em = np.expm1(a)
+        with np.errstate(over="ignore"):  # em = inf -> g = dg = 0 for a > 709
+            em = np.expm1(a)
         g = a / em  # a / (e^a - 1)
         # d/d eta of g = a g'(a), g'(a) = (em - a e^a) / em^2 = g/a - g (1 + 1/em)
         dg = g - g * a * (1.0 + 1.0 / em)

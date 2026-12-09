@@ -51,8 +51,13 @@ def switching(
     bcns: Optional[Tuple[np.ndarray, np.ndarray]],
     tol: float = 1e-13,
     maxiter: int = 20000,
+    ptol: float = 1e-12,
 ) -> Dict[str, Any]:
-    """Restricted ML of ``alpha`` (K x r) and ``beta`` (k1 x r)."""
+    """Restricted ML of ``alpha`` (K x r) and ``beta`` (k1 x r).
+
+    Stops when the log likelihood changes by less than ``tol`` (relative)
+    and no element of ``Pi = alpha beta'`` moves by more than ``ptol``
+    times the largest one."""
     K = S00.shape[0]
     k1 = S11.shape[0]
     S10 = S01.T
@@ -93,6 +98,7 @@ def switching(
         alpha = alpha_given(beta, np.linalg.inv(omega))
         beta = beta_given(alpha, np.linalg.inv(omega))
     ll_old = -np.inf
+    pi_old = np.full((K, k1), np.inf)
     converged = False
     for it in range(1, maxiter + 1):
         omega_inv = np.linalg.inv(omega)
@@ -107,7 +113,15 @@ def switching(
                 "cointegrating relation that the data can estimate.",
             )
         ll = -0.5 * T * (K * (1.0 + np.log(2.0 * np.pi)) + logdet)
-        if abs(ll - ll_old) < tol * (1.0 + abs(ll)):
+        # the likelihood flattens long before the estimates stop moving
+        # (the algorithm converges linearly), so Pi = alpha beta', which the
+        # restrictions always identify, has to settle as well
+        pi = alpha @ beta.T
+        step = float(np.max(np.abs(pi - pi_old)))
+        pi_old = pi
+        if abs(ll - ll_old) < tol * (1.0 + abs(ll)) and step <= ptol * float(
+            np.max(np.abs(pi))
+        ):
             converged = True
             break
         ll_old = ll
@@ -158,17 +172,72 @@ def beta_covariance(
     S11: np.ndarray,
     T: int,
     b_par: Any,
-) -> Optional[np.ndarray]:
-    """Covariance of ``vec(beta)`` when ``beta_constraints`` identify it:
-    ``N [N' ((alpha' Omega^{-1} alpha) (x) T S11) N]^{-1} N'``."""
-    if b_par is None:
-        return None
-    N = b_par[1]
+) -> Tuple[Optional[np.ndarray], bool]:
+    """Covariance of ``vec(beta)`` and whether the restrictions identify
+    ``beta``.
+
+    With ``beta_constraints`` (``vec(beta) = b0 + N gamma``) the covariance
+    is ``N [N' ((alpha' Omega^{-1} alpha) (x) T S11) N]^{-1} N'``; ``beta``
+    is identified when that matrix is invertible. With ``alpha_constraints``
+    only, ``beta`` is never identified (it carries no normalisation) and the
+    covariance is the same expression with ``N = I``, conditional on the
+    ``alpha`` and ``beta`` the algorithm reached: Stata's ``e(V_beta)``
+    after ``vec ..., aconstraints()``.
+    """
+    k1, r = beta.shape
+    N = b_par[1] if b_par is not None else np.eye(k1 * r)
     M = np.kron(alpha.T @ np.linalg.solve(omega, alpha), T * S11)
     A = N.T @ M @ N
     if np.linalg.cond(A) > 1e12:
-        return None
-    return np.asarray(N @ np.linalg.solve(A, N.T))
+        return None, False
+    return np.asarray(N @ np.linalg.solve(A, N.T)), b_par is not None
+
+
+def alpha_cns_on_equations(C_a: np.ndarray, k: int, rank: int, m: int) -> np.ndarray:
+    """Restrictions on ``vec(alpha')`` written on the stacked coefficients
+    of the ``k`` equations, each with ``m`` regressors of which the first
+    ``rank`` are the lagged cointegrating relations."""
+    C = np.zeros((C_a.shape[0], m * k))
+    for i in range(k):  # equation i, relation j -> row j of its block
+        for j in range(rank):
+            C[:, i * m + j] = C_a[:, i * rank + j]
+    return C
+
+
+def lm_auxiliary(
+    X: np.ndarray, Y: np.ndarray, acns: Optional[_Cns], rank: int
+) -> Tuple[np.ndarray, float]:
+    """Residuals and coefficients per equation of a ``veclmar`` auxiliary
+    regression of ``Y`` on ``X`` (the relations first).
+
+    Stata re-fits it with ``var ..., constraints()``, the alpha
+    restrictions imposed by iterated SUR, and counts ``e(df_eq)``, the
+    coefficients per equation net of the restrictions, as the mean over the
+    equations of the rank of each equation's block of the covariance
+    (``sureg``'s ``df_m``: a restriction that involves one equation only
+    removes a coefficient from it)."""
+    if acns is None:
+        u = Y - X @ np.linalg.lstsq(X, Y, rcond=None)[0]
+        return u, float(X.shape[1])
+    from ._var_constrained import fit_constrained
+
+    k, m = Y.shape[1], X.shape[1]
+    C = alpha_cns_on_equations(acns[0], k, rank, m)
+    out = fit_constrained(X, Y, C, acns[1], isure=True)
+    u = Y - X @ out["B"]
+    V = out["vcov"]
+    ranks = []
+    for i in range(k):
+        block = V[i * m : (i + 1) * m, i * m : (i + 1) * m]
+        # rank of the correlation matrix, so that the units of the
+        # regressors do not matter; a coefficient fixed by a restriction
+        # has a variance of rounding size
+        var = np.diag(block)
+        keep = var > 1e-20 * var.max()
+        sd = np.sqrt(var[keep])
+        corr = block[np.ix_(keep, keep)] / np.outer(sd, sd)
+        ranks.append(int(np.linalg.matrix_rank(corr, tol=1e-9)))
+    return u, float(np.mean(ranks))
 
 
 def parse_vec_constraints(
@@ -227,19 +296,25 @@ def finish_restricted(
     sw = cns_fit["sw"]
     alpha, beta, omega = sw["alpha"], sw["beta"], sw["omega"]
     k1, r = beta.shape
-    cov = beta_covariance(alpha, beta, omega * scale, S11, T, sw["b_par"])
+    cov, identified = beta_covariance(alpha, beta, omega * scale, S11, T, sw["b_par"])
     n_rows = beta_full.shape[0]
     full = np.full((r * n_rows, r * n_rows), np.nan)
     beta_se.iloc[:, :] = np.nan
-    if cov is None:
+    if not identified:
+        tail = (
+            "and has no standard errors."
+            if cov is None
+            else "; beta_se and beta_vcov (Stata's e(V_beta)) are conditional "
+            "on that normalisation."
+        )
         warnings.warn(
             "sp.vec: the restrictions do not identify beta (only alpha beta' "
-            "is identified); the reported beta is one of many and has no "
-            "standard errors.",
+            "is identified, Stata's 'beta is underidentified'); the reported "
+            "beta is one of many " + tail,
             AssumptionWarning,
             stacklevel=3,
         )
-    else:
+    if cov is not None:
         se = np.sqrt(np.clip(np.diag(cov), 0.0, None)).reshape((k1, r), order="F")
         se[se < 1e-12 * max(1.0, float(np.abs(beta).max()))] = np.nan
         beta_se.iloc[:k1, :] = se
@@ -249,6 +324,8 @@ def finish_restricted(
         "beta_vcov_full": full,
         "constraints": {"alpha": cns_fit["a_text"], "beta": cns_fit["b_text"]},
         "restriction_test": None,
+        "beta_identified": identified,
+        "alpha_cns": cns_fit["acns"],
     }
     if V_sur is not None:
         out["vcov_full"] = V_sur * scale

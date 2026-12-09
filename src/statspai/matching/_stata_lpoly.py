@@ -76,11 +76,17 @@ def lpoly_predict(
     Returns
     -------
     np.ndarray
-        Smoothed values, same shape as ``at``. An entry is ``nan`` where
-        fewer than ``degree + 1`` points carry positive kernel weight, or
-        where the local normal equations are singular. Stata's ``lpoly``
-        instead reports a lower-degree fit (such as the local mean) at such
-        points; this function does not reproduce that behaviour.
+        Smoothed values, same shape as ``at``. Degenerate windows follow
+        Stata's ``lpoly`` (black-box runs, spec section 6):
+
+        * an entry is ``nan`` where fewer than two observations carry
+          positive kernel weight, whatever the degree (``lpoly`` reports
+          missing there even for ``degree=0``);
+        * where the window holds ``m`` distinct ``x`` values with
+          ``m - 1 < degree`` (e.g. one point repeated several times, as in a
+          bootstrap resample), the fit drops to degree ``m - 1``; with a
+          single distinct ``x`` it is the kernel-weighted mean of the ``y``
+          in the window.
     """
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -97,9 +103,14 @@ def lpoly_predict(
         gap = x - x0
         k = stata_epanechnikov(gap / h)
         keep = k > 0
-        if np.sum(keep) < degree + 1:
+        if np.sum(keep) < 2:
             continue
-        X = np.vander(gap[keep], degree + 1, increasing=True)
+        # Stata drops the powers that the window cannot identify: with m
+        # distinct x the fit has degree m - 1 at most (one repeated point
+        # gives the local mean).
+        n_distinct = np.unique(x[keep]).size
+        deg = min(degree, n_distinct - 1)
+        X = np.vander(gap[keep], deg + 1, increasing=True)
         A = X.T @ (k[keep][:, None] * X)
         b = X.T @ (k[keep] * y[keep])
         try:

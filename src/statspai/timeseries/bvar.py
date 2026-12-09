@@ -31,7 +31,6 @@ import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
-from ._forecast_common import require_time_order
 
 
 @dataclass
@@ -312,7 +311,10 @@ def bvar(
     Parameters
     ----------
     data : pd.DataFrame
-        Columns are the endogenous variables.
+        Columns are the endogenous variables, in time order. As in
+        :func:`statspai.var`, rows with a missing value at the start or the
+        end are dropped and a missing value inside the sample raises
+        ``MethodIncompatibility``.
     lags : int, default 4
     lambda1 : float, default 0.1
         Overall (self) tightness (smaller = stronger shrinkage toward RW).
@@ -395,9 +397,14 @@ def bvar(
     ----------
     [@litterman1986forecasting]
     """
-    require_time_order(data.index, fn="bvar")
-    Y_raw = data.to_numpy(dtype=float)
-    var_names = list(data.columns)
+    from .var import _consecutive_rows
+
+    # as sp.var: rows with a missing value at the start or the end are
+    # trimmed, one inside the sample is refused (it would join the rows on
+    # either side of the gap as if they were consecutive)
+    frame = _consecutive_rows(data, "bvar")
+    Y_raw = frame.to_numpy(dtype=float)
+    var_names = list(frame.columns)
     T, K = Y_raw.shape
 
     # Build VAR design: Y = X B + E

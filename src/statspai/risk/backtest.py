@@ -22,7 +22,14 @@ from scipy.special import xlogy
 from .._dict_result import DictResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._common import as_returns, check_alpha, portfolio_returns
-from .var import R_QUANTILE_TYPES, ESRule, check_es_rule, n_tail_order, normal_var_es
+from .var import (
+    R_QUANTILE_TYPES,
+    ESRule,
+    averaged_inverted_cdf,
+    check_es_rule,
+    n_tail_order,
+    normal_var_es,
+)
 
 RollingMethod = Literal["historical", "normal", "ewma"]
 _ROLLING = ("historical", "normal", "ewma")
@@ -475,7 +482,11 @@ def rolling_var(
             step = max(1, 4_000_000 // window)
             for start in range(0, k, step):
                 block = np.sort(wins[start : start + step], axis=1)
-                q = np.quantile(block, a, axis=1, method=rule)
+                q = (
+                    averaged_inverted_cdf(block, a)
+                    if type == 2
+                    else np.quantile(block, a, axis=1, method=rule)
+                )
                 var[start : start + step] = q
                 if es_rule == "order":
                     tail = block[:, -m_tail:] if upper else block[:, :m_tail]

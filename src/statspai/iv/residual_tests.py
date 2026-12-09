@@ -1,9 +1,11 @@
-"""Residual-based specification tests after 2SLS: heteroskedasticity
+"""Residual-based specification tests after IV: heteroskedasticity
 (Pagan-Hall, ``ivhettest``) and serial correlation (Cumby-Huizinga,
 ``actest`` / ``ivactest``).
 
 Both work on the residuals and design of a fitted ``sp.iv`` / ``sp.ivreg``
-2SLS result (see :mod:`statspai.iv.spec_tests` for the shared plumbing).
+2SLS or two-step GMM result (see :mod:`statspai.iv.spec_tests` for the
+shared plumbing). After GMM the residuals are the GMM ones, as ``ivhettest``
+and ``actest`` use after ``ivreg2 ..., gmm2s``.
 
 References
 ----------
@@ -19,7 +21,7 @@ Godfrey, L.G. (1978). [@godfrey1978testing]
 from __future__ import annotations
 
 from itertools import combinations_with_replacement
-from typing import Any, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -91,6 +93,61 @@ class CumbyHuizingaResult(DictResult):
 _INDICATOR_SETS = ("ivlev", "ivsq", "ivcp", "fitlev", "fitsq")
 
 
+def _residual_design(result: Any, what: str) -> Dict[str, Any]:
+    """Design, coefficients and residuals of a 2SLS or two-step GMM fit.
+
+    A 2SLS fit (``data_info['iv']``) is validated by
+    :func:`statspai.iv.spec_tests._design`; a GMM fit carries its design in
+    ``data_info['iv_gmm']`` with the estimated coefficients and the
+    second-step weight matrix. ``X_hat`` is the projection of the
+    regressors on the instruments in both cases (``ivhettest``'s Xhat).
+    """
+    di = getattr(result, "data_info", None) or {}
+    mi = getattr(result, "model_info", None) or {}
+    gmm = di.get("iv_gmm")
+    if di.get("iv") is None and isinstance(gmm, dict):
+        if gmm.get("weighted"):
+            raise MethodIncompatibility(
+                f"{what} is not implemented for weighted IV fits.",
+                recovery_hint="Refit without weights=.",
+            )
+        if mi.get("absorb"):
+            raise MethodIncompatibility(
+                f"{what} is not defined here for fits with absorbed fixed "
+                "effects: the stored design is the within-transformed one.",
+                recovery_hint="Put the fixed effects in the formula as "
+                "dummies (C(id)) if the test is needed.",
+                diagnostics={"absorb": mi.get("absorb")},
+            )
+        y = np.asarray(gmm["y"], dtype=float)
+        X = np.asarray(gmm["X"], dtype=float)
+        W = np.asarray(gmm["W"], dtype=float)
+        beta = np.asarray(gmm["params"], dtype=float)
+        Q, _ = np.linalg.qr(W)
+        return {
+            "y": y,
+            "X": X,
+            "W": W,
+            "beta": beta,
+            "u": y - X @ beta,
+            "X_hat": Q @ (Q.T @ X),
+            "estimator": "gmm",
+            "weight": np.asarray(gmm["weight_matrix"], dtype=float),
+        }
+    des = _design(result, what, allow_absorb=False)
+    beta, u, X_hat = _tsls(des["y"], des["X"], des["W"])
+    return {
+        "y": des["y"],
+        "X": des["X"],
+        "W": des["W"],
+        "beta": beta,
+        "u": u,
+        "X_hat": X_hat,
+        "estimator": "2sls",
+        "weight": None,
+    }
+
+
 def _independent_columns(P: np.ndarray) -> np.ndarray:
     """Drop centred indicator columns that are linear combinations of others
     (squares of dummies, duplicates), keeping the first of each set."""
@@ -112,7 +169,7 @@ def pagan_hall(
     data: Optional[pd.DataFrame] = None,
     alpha: float = 0.05,
 ) -> PaganHallResult:
-    r"""Pagan-Hall test of heteroskedasticity after 2SLS (``ivhettest``).
+    r"""Pagan-Hall test of heteroskedasticity after IV (``ivhettest``).
 
     Tests ``H0: E[u^2 | psi] = sigma^2`` for indicator variables ``psi``
     without requiring the rest of the system (the reduced forms of the
@@ -139,14 +196,19 @@ def pagan_hall(
     Parameters
     ----------
     result : EconometricResults
-        A 2SLS fit from ``sp.iv`` / ``sp.ivreg`` (``method='2sls'``,
-        no absorbed fixed effects). The covariance type of the fit does not
-        matter: the test uses the 2SLS residuals.
+        A 2SLS fit from ``sp.iv`` / ``sp.ivreg`` (``method='2sls'``) or a
+        two-step GMM fit (``sp.iv(..., method='gmm')``), without absorbed
+        fixed effects or weights. The covariance type of the fit does not
+        matter: the test uses the residuals of the fitted coefficients
+        (the GMM ones after GMM, as ``ivhettest`` after ``ivreg2 ...,
+        gmm2s``), and ``X_hat`` is the first-stage projection of the
+        regressors in both cases.
     indicators : str, list of str, array or DataFrame, default 'ivlev'
         ``'ivlev'`` levels of all instruments (included and excluded, not
         the constant); ``'ivsq'`` levels and squares; ``'ivcp'`` levels,
         squares and cross-products; ``'fitlev'`` the IV fitted value
-        ``X_hat b``; ``'fitsq'`` that value and its square. A list of
+        ``X_hat b`` (``b`` the fitted coefficients); ``'fitsq'`` that value
+        and its square. A list of
         column names (read from ``data`` on the estimation sample) or an
         ``(n, p)`` array gives a custom set. Indicator columns that are
         linearly dependent after centring are dropped (``df`` reports the
@@ -167,7 +229,8 @@ def pagan_hall(
     Raises
     ------
     MethodIncompatibility
-        Unknown indicator set, a non-2SLS fit, or absorbed fixed effects.
+        Unknown indicator set, a fit that is neither 2SLS nor two-step GMM
+        (LIML / Fuller / JIVE), absorbed fixed effects or weights.
 
     Examples
     --------
@@ -196,10 +259,10 @@ def pagan_hall(
     Breusch, T.S. and Pagan, A.R. (1979). [@breusch1979simple]
     """
     what = "sp.pagan_hall"
-    des = _design(result, what, allow_absorb=False)
+    des = _residual_design(result, what)
     y, X, W = des["y"], des["X"], des["W"]
     n = len(y)
-    beta, u, X_hat = _tsls(y, X, W)
+    beta, u, X_hat = des["beta"], des["u"], des["X_hat"]
     levels = W[:, [j for j in range(W.shape[1]) if np.ptp(W[:, j]) > 0.0]]
     if isinstance(indicators, str):
         key = indicators.lower()
@@ -288,6 +351,7 @@ def pagan_hall(
             "breusch_pagan": bp,
             "breusch_pagan_pvalue": float(stats.chi2.sf(bp, p)),
             "indicators": label,
+            "estimator": des["estimator"],
             "nobs": int(n),
         }
     )
@@ -331,6 +395,79 @@ def _time_order(
     return order
 
 
+#: ``kernel=`` spellings (``actest`` / ``ivreg2`` names and abbreviations)
+#: -> the kernel name of :func:`statspai.timeseries.lrvar._kernel_weights`.
+_CH_KERNELS = {
+    "bartlett": "bartlett",
+    "bar": "bartlett",
+    "newey-west": "bartlett",
+    "parzen": "parzen",
+    "par": "parzen",
+    "truncated": "truncated",
+    "tru": "truncated",
+    "tukey-hanning": "tukey-hanning",
+    "thann": "tukey-hanning",
+    "quadratic spectral": "qs",
+    "quadratic-spectral": "qs",
+    "quadraticspectral": "qs",
+    "qs": "qs",
+}
+
+
+def _ch_kernel_weights(
+    kernel: Optional[str], bw: Any, q: int, T: int, what: str
+) -> Tuple[np.ndarray, str, Optional[float]]:
+    """Weights ``w_1, w_2, ...`` of the lagged cross-products in ``Psi``.
+
+    Without ``kernel`` the truncated kernel with ``q`` lags (``actest``'s
+    default). With it, ``w_j = k(j / bw)`` in ``ivreg2``'s convention:
+    the Bartlett weights are ``1 - j / bw``, so ``bw = lags + 1``; the
+    quadratic-spectral kernel uses every lag.
+    """
+    if kernel is None and bw is None:
+        return np.ones(q), "truncated (default, bw = q)", None
+    if kernel is None or bw is None:
+        raise MethodIncompatibility(
+            f"{what}: kernel= and bw= go together (actest's kernel() and bw()).",
+            recovery_hint="Pass both, e.g. kernel='bartlett', bw=4, or neither.",
+        )
+    key = _CH_KERNELS.get(str(kernel).strip().lower())
+    if key is None:
+        raise MethodIncompatibility(
+            f"{what}: kernel={kernel!r} is not implemented.",
+            recovery_hint="Use 'bartlett', 'parzen', 'truncated', "
+            "'tukey-hanning' or 'quadratic-spectral'.",
+            diagnostics={"kernel": kernel, "valid": sorted(set(_CH_KERNELS.values()))},
+        )
+    numeric = (int, float, np.integer, np.floating)
+    if isinstance(bw, bool) or not isinstance(bw, numeric):
+        raise MethodIncompatibility(
+            f"{what}: bw must be a positive number; got {bw!r}.",
+            recovery_hint="Pass e.g. bw=4 (ivreg2's bandwidth, lags + 1 for "
+            "the Bartlett kernel).",
+        )
+    bw_f = float(bw)
+    if not np.isfinite(bw_f) or bw_f <= 0:
+        raise MethodIncompatibility(
+            f"{what}: bw must be a positive number; got {bw!r}.",
+            recovery_hint="Pass e.g. bw=4.",
+        )
+    if bw_f > T - 1:
+        raise MethodIncompatibility(
+            f"{what}: bw={bw!r} exceeds the time span of the sample ({T} " "periods).",
+            recovery_hint="Use a smaller bandwidth.",
+            diagnostics={"bw": bw_f, "nobs": T},
+        )
+    from ..timeseries.lrvar import _kernel_weights
+
+    j = np.arange(1, T)
+    weights = _kernel_weights(j / bw_f, key)
+    if key != "qs":
+        last = int(np.flatnonzero(weights)[-1]) + 1 if weights.any() else 0
+        weights = weights[:last]
+    return np.asarray(weights, dtype=float), key, bw_f
+
+
 @records_call("cumby_huizinga")
 def cumby_huizinga(
     result: Any,
@@ -341,9 +478,11 @@ def cumby_huizinga(
     time: Any = None,
     data: Optional[pd.DataFrame] = None,
     d_weight: str = "estimator",
+    kernel: Optional[str] = None,
+    bw: Optional[float] = None,
     alpha: float = 0.05,
 ) -> CumbyHuizingaResult:
-    """Cumby-Huizinga test for serial correlation of the 2SLS errors.
+    """Cumby-Huizinga test for serial correlation of the IV errors.
 
     Tests that the residual autocorrelations at lags ``q+1, ..., q+s`` are
     zero under the null that the error is a moving average of order ``q``
@@ -351,18 +490,24 @@ def cumby_huizinga(
     ``T r' V^{-1} r`` with ``r`` the sample autocorrelations of the
     residuals (lagged residuals set to zero before the start of the
     sample) and ``V`` their asymptotic covariance, which accounts for the
-    estimation of the coefficients through the 2SLS influence function.
-    The long-run covariance of ``(u_t Z_t, u_t u_{t-q-1}, ...)`` uses the
-    truncated kernel with ``q`` lags, the natural choice under an MA(q)
-    null; a non-positive-definite ``V`` has its negative eigenvalues
-    replaced by their absolute values. Under ``vce='iid'`` with ``q = 0``
-    this is the Breusch-Godfrey / Sargan statistic.
+    estimation of the coefficients through the estimator's influence
+    function. The long-run covariance ``Psi`` of
+    ``(u_t Z_t, u_t u_{t-q-1}, ...)`` uses by default the truncated kernel
+    with ``q`` lags, the natural choice under an MA(q) null; ``kernel=``
+    with ``bw=`` replaces it by a kernel-weighted (HAC under
+    ``vce='robust'``, AC under ``vce='iid'``) estimate, ``actest, ...
+    kernel() bw()``. Under ``vce='iid'`` with ``q = 0`` and no kernel this
+    is the Breusch-Godfrey / Sargan statistic. A ``Psi`` that is not
+    positive semi-definite has its negative eigenvalues replaced by their
+    absolute values, as ``actest`` does (``psd_adjusted``).
 
     Parameters
     ----------
     result : EconometricResults
-        A 2SLS fit from ``sp.iv`` / ``sp.ivreg`` on one time series (no
-        absorbed fixed effects).
+        A 2SLS fit from ``sp.iv`` / ``sp.ivreg``, or a two-step GMM fit
+        (``method='gmm'``, whose residuals are then used, as ``actest``
+        after ``ivreg2 ..., gmm2s``), on one time series (no absorbed fixed
+        effects).
     q : int, default 0
         Order of the moving average under the null; the lowest lag tested
         is ``q + 1``.
@@ -382,12 +527,25 @@ def cumby_huizinga(
         Needed only when ``time`` is a column name.
     d_weight : {'estimator', 'efficient'}, default 'estimator'
         Weight matrix in the coefficient influence function. ``'estimator'``
-        uses the 2SLS weight ``(Z'Z)^{-1}``, the estimator that produced
-        the residuals. ``'efficient'`` uses the inverse of the estimated
+        uses the weight of the estimator that produced the residuals:
+        ``(Z'Z)^{-1}`` after 2SLS, the second-step weight matrix after GMM.
+        ``'efficient'`` uses the inverse of the estimated
         long-run covariance of ``Z u``, the influence function of efficient
         two-step GMM; this is what Stata's ``actest`` computes after any
         IV fit, and reproduces it. The two coincide under ``vce='iid'``
         with ``q = 0``.
+    kernel : {'bartlett', 'parzen', 'truncated', 'tukey-hanning', \
+'quadratic-spectral'}, optional
+        Kernel of the long-run covariance ``Psi`` (``actest``'s
+        ``kernel()``; ivreg2's abbreviations such as ``'bar'`` are
+        accepted). Needs ``bw``. The lag-``j`` cross-products get weight
+        ``k(j / bw)``. Without it, the truncated kernel with ``q`` lags.
+    bw : float, optional
+        Bandwidth in ivreg2's convention (``actest``'s ``bw()``): the
+        Bartlett weights are ``1 - j / bw``, so ``bw = 4`` uses three lags
+        (Newey-West with ``bw - 1`` lags). A positive number (real values
+        are accepted, as by ``actest``), at most ``T - 1``. Needs
+        ``kernel``.
     alpha : float, default 0.05
         Level used for the ``reject`` flag.
 
@@ -396,13 +554,15 @@ def cumby_huizinga(
     CumbyHuizingaResult
         ``statistic``, ``df`` (= ``s``), ``pvalue``, ``reject``,
         ``lags`` (tested lag orders), ``autocorrelations``, ``q``,
-        ``vce``, ``psd_adjusted``, ``time_order``.
+        ``vce``, ``kernel``, ``bw``, ``psd_adjusted``, ``time_order``,
+        ``estimator``.
 
     Raises
     ------
     MethodIncompatibility
         ``q`` / ``s`` invalid, a cluster-robust request, gaps in ``time``,
-        or a non-2SLS fit.
+        ``kernel`` / ``bw`` invalid or given alone, or a fit that is
+        neither 2SLS nor two-step GMM.
     DataInsufficient
         Fewer observations than ``q + s + 2``.
 
@@ -453,7 +613,7 @@ def cumby_huizinga(
             recovery_hint="'estimator' for the 2SLS influence function, "
             "'efficient' to reproduce Stata's actest.",
         )
-    des = _design(result, what, allow_absorb=False)
+    des = _residual_design(result, what)
     y, X, Z = des["y"], des["X"], des["W"]
     T = len(y)
     if vce is not None and str(vce).lower() == "cluster":
@@ -480,8 +640,9 @@ def cumby_huizinga(
             recovery_hint="Lower q or s.",
             diagnostics={"nobs": T, "max_lag": q + s},
         )
+    lag_w, kernel_name, bw_used = _ch_kernel_weights(kernel, bw, q, T, what)
     order = _time_order(result, time, data, T, what)
-    _, u, _ = _tsls(y, X, Z)
+    u = des["u"]
     if order is not None:
         u, X, Z = u[order], X[order], Z[order]
     s2 = float(u @ u / T)
@@ -489,23 +650,48 @@ def cumby_huizinga(
     for j in range(s):
         lag = q + 1 + j
         E[lag:, j] = u[:-lag]
-    r = (E.T @ u / T) / s2
+    # actest's autocorrelations: the slope of the lagged residual on the
+    # residual, with an intercept when the model has one. 2SLS residuals
+    # have mean zero, so this is (E'u / T) / s2; over-identified GMM
+    # residuals need not, and the regression then demeans both.
+    has_const = bool(
+        np.any(np.all(np.abs(X - X[:1]) <= 1e-12 * np.abs(X[:1]).clip(1.0), axis=0))
+    )
+    if has_const:
+        uc = u - u.mean()
+        r = ((E - E.mean(axis=0)).T @ uc) / float(uc @ uc)
+    else:
+        r = (E.T @ u) / float(u @ u)
     B = -(E.T @ X / T) / s2
     A = np.column_stack([Z, E])
     if kind == "iid":
         Psi = s2 * (A.T @ A) / T
-        for lag in range(1, q + 1):
+        for lag, w in enumerate(lag_w, start=1):
+            if w == 0.0 or lag >= T:
+                continue
             R = A[lag:].T @ A[:-lag] / T
-            Psi += float(u[lag:] @ u[:-lag] / T) * (R + R.T)
+            Psi += w * float(u[lag:] @ u[:-lag] / T) * (R + R.T)
     else:
         eta = A * u[:, None]
         Psi = eta.T @ eta / T
-        for lag in range(1, q + 1):
+        for lag, w in enumerate(lag_w, start=1):
+            if w == 0.0 or lag >= T:
+                continue
             R = eta[lag:].T @ eta[:-lag] / T
-            Psi += R + R.T
+            Psi += w * (R + R.T)
+    # A Psi that is not positive semi-definite (truncated / Tukey-Hanning
+    # kernel) has its negative eigenvalues replaced by their absolute
+    # values (Stock-Watson 2008), as actest does to Psi itself.
+    Psi = (Psi + Psi.T) / 2.0
+    evals, evecs = np.linalg.eigh(Psi)
+    psd_adjusted = bool(evals.min() < -1e-12 * max(float(np.abs(evals).max()), 1e-300))
+    if psd_adjusted:
+        Psi = (evecs * np.abs(evals)) @ evecs.T
     h = Z.shape[1]
     if d_weight == "efficient":
         weight = np.linalg.pinv(Psi[:h, :h])
+    elif des["weight"] is not None:
+        weight = des["weight"]
     else:
         weight = np.linalg.inv(Z.T @ Z / T)
     XZ = X.T @ Z / T
@@ -513,10 +699,6 @@ def cumby_huizinga(
     Phi = np.hstack([B @ D, np.eye(s) / s2])
     V = Phi @ Psi @ Phi.T
     V = (V + V.T) / 2.0
-    evals, evecs = np.linalg.eigh(V)
-    psd_adjusted = bool(evals.min() < 0)
-    if psd_adjusted:
-        V = (evecs * np.abs(evals)) @ evecs.T
     stat = float(T * r @ np.linalg.solve(V, r))
     pval = float(stats.chi2.sf(stat, s))
     lags = list(range(q + 1, q + s + 1))
@@ -536,7 +718,10 @@ def cumby_huizinga(
             "q": int(q),
             "autocorrelations": [float(v) for v in r],
             "vce": "i.i.d." if kind == "iid" else "heteroskedasticity-robust",
+            "kernel": kernel_name,
+            "bw": bw_used,
             "d_weight": d_weight,
+            "estimator": des["estimator"],
             "psd_adjusted": psd_adjusted,
             "time_order": "time variable" if order is not None else "row order",
             "nobs": int(T),

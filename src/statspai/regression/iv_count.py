@@ -137,6 +137,23 @@ def ivpoisson(
         ``model_info`` carries Hansen's J (``j_stat``, ``j_df``,
         ``j_pvalue``), reported when the model is over-identified.
 
+    Notes
+    -----
+    Each GMM step is minimised by Gauss-Newton until the step is below
+    ``tol`` relative to the coefficients. Stata's ``ivpoisson gmm`` stops
+    its Gauss-Newton iterations earlier, by its default parameter and
+    criterion tolerances. When the criterion is flat in some direction
+    (a regressor on a large scale such as ``age^2``, or nearly collinear
+    regressors) Stata's default estimates can sit 1e-6 to 1e-3 (relative)
+    from the minimiser, more often with ``multiplicative`` errors. The
+    gap is not removed by rescaling the instruments, because Stata's
+    stopping rule does not depend on their scale. Adding
+    ``conv_vtol(1e-15) conv_ptol(1e-15) conv_maxiter(500)`` to the Stata
+    command makes it converge to the same point as this function
+    (coefficients within about 1e-7, standard errors and Hansen's J within
+    about 1e-8 on a cigarette-demand sample of 6,160 men, where Stata's
+    defaults stop up to 1.2e-3 away).
+
     Examples
     --------
     >>> import numpy as np

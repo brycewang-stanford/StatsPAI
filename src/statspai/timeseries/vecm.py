@@ -53,7 +53,10 @@ class VECResult(ResultProtocolMixin):
         hold the deterministic terms inside the relation.
     beta_se : pandas.DataFrame
         Standard errors of ``beta``; ``NaN`` for the normalised entries and
-        for a constant that is identified only through the equations.
+        for a constant that is identified only through the equations. With
+        ``alpha_constraints`` alone ``beta`` is not identified; ``beta_se``
+        and :attr:`beta_vcov` are then Stata's ``e(V_beta)``, conditional
+        on the normalisation the estimate reached (a warning says so).
     coefs : dict of DataFrame
         For each equation ``D_<name>``: ``coef`` and ``se`` of the lagged
         cointegrating relation(s) (``L._ce1``), the lagged differences
@@ -120,6 +123,12 @@ class VECResult(ResultProtocolMixin):
         #: ``df``, ``pvalue``) against the unrestricted Johansen fit
         self.restriction_test: Optional[Dict[str, float]] = fields.get(
             "restriction_test"
+        )
+        # False when the restrictions leave beta unidentified (alpha only)
+        self._beta_identified: bool = bool(fields.get("beta_identified", True))
+        # (C, q) of the alpha restrictions on vec(alpha'), for lm_test()
+        self._alpha_cns: Optional[Tuple[np.ndarray, np.ndarray]] = fields.get(
+            "alpha_cns"
         )
         #: labels of the exogenous columns (``exog=``, then ``sd1`` ... of
         #: ``season=``) in the short-run block
@@ -212,7 +221,25 @@ class VECResult(ResultProtocolMixin):
         the residuals have mean zero. With ``'rc'`` or ``'n'`` they need
         not; Stata uses them uncentred (the default here), and
         ``center=True`` removes their means first, as R's
-        ``vars::normality.test`` does after ``vec2var``."""
+        ``vars::normality.test`` does after ``vec2var``.
+
+        Notes
+        -----
+        The test uses the estimation residuals (Stata's ``predict,
+        residuals`` after ``vec``). Stata's ``vecnorm`` instead re-fits the
+        auxiliary ``var D.(y), lags(1/p-1) exog(L._ce*)`` and tests its
+        residuals. With lagged differences (``lags >= 1``) that is the
+        fitted model and the two agree. With none (``lags=0``, Stata ``vec,
+        lags(1)``) the lag list is empty, ``var`` falls back to its default
+        ``lags(1 2)`` and ``vecnorm`` tests a model with two lagged
+        differences that was never estimated, on a sample two rows shorter
+        that takes those lags from rows before the estimation sample: its
+        statistics then change with the rows kept before the sample, these
+        do not. This is the same mechanism as in :meth:`lm_test`. After
+        ``alpha_constraints`` without ``beta_constraints`` Stata's
+        ``vecnorm`` refuses the model (``beta`` is not identified); the
+        residuals, and so this test, do not depend on the normalisation of
+        ``beta``."""
         from .var_diagnostics import normality_table
 
         return normality_table(
@@ -505,6 +532,18 @@ class VECResult(ResultProtocolMixin):
         not exist); ``d`` counts the coefficients of one augmented
         equation. Chi-squared with ``K^2`` degrees of freedom.
 
+        After ``alpha_constraints`` the augmented equations are re-estimated
+        under the same restrictions (iterated SUR) and ``d`` is the mean
+        number of free coefficients per equation, as ``veclmar`` does
+        through ``var ..., constraints()``.
+
+        Raises
+        ------
+        IdentificationFailure
+            When the restrictions do not identify ``beta``
+            (``alpha_constraints`` without ``beta_constraints``); Stata's
+            ``veclmar`` refuses the same model.
+
         Notes
         -----
         With no lagged differences (``lags=0``, Stata ``vec, lags(1)``)
@@ -515,6 +554,19 @@ class VECResult(ResultProtocolMixin):
         estimated, taking those lags from rows before the estimation
         sample. This method tests the fitted model and so differs from
         ``veclmar`` in that case only; with ``lags >= 1`` the two agree."""
+        if not self._beta_identified:
+            from ..exceptions import IdentificationFailure
+
+            raise IdentificationFailure(
+                "VECResult.lm_test: the restrictions do not identify beta "
+                "(alpha_constraints without beta_constraints), so the "
+                "cointegrating relations the test conditions on are not "
+                "determined; Stata's veclmar refuses this model too.",
+                recovery_hint="Add beta_constraints that identify beta (r "
+                "restrictions per relation), or test the unrestricted fit.",
+            )
+        from ._vec_constrained import lm_auxiliary
+
         resid = self.residuals.to_numpy()
         T, k = resid.shape
         det0 = float(np.linalg.det(resid.T @ resid / T))
@@ -528,9 +580,9 @@ class VECResult(ResultProtocolMixin):
             lagged = np.zeros_like(resid)
             lagged[s:] = resid[:-s]
             aug = np.column_stack([self._X, lagged])
-            u = self._dY - aug @ np.linalg.lstsq(aug, self._dY, rcond=None)[0]
+            u, d = lm_auxiliary(aug, self._dY, self._alpha_cns, self.rank)
             det_s = float(np.linalg.det(u.T @ u / T))
-            chi2 = (T - aug.shape[1] - 0.5) * np.log(det0 / det_s)
+            chi2 = (T - d - 0.5) * np.log(det0 / det_s)
             rows.append((s, chi2, k * k, float(stats.chi2.sf(chi2, k * k))))
         return pd.DataFrame(rows, columns=["lag", "chi2", "df", "p"])
 
@@ -806,13 +858,10 @@ def vec(
         if not restricted or cns_fit["acns"] is None:
             return np.linalg.lstsq(X, target, rcond=None)[0], None
         from ._var_constrained import fit_constrained
+        from ._vec_constrained import alpha_cns_on_equations
 
         C_a, q_a = cns_fit["acns"]
-        m = X.shape[1]
-        C = np.zeros((C_a.shape[0], m * k))
-        for i in range(k):  # equation i, relation j -> row j of its block
-            for j in range(rank):
-                C[:, i * m + j] = C_a[:, i * rank + j]
+        C = alpha_cns_on_equations(C_a, k, rank, X.shape[1])
         out = fit_constrained(X, target, C, q_a, isure=True)
         return out["B"], out["vcov"]
 

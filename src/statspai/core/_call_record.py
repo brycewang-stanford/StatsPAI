@@ -28,6 +28,8 @@ from typing import Any, Callable, Dict, Optional, Tuple, TypeVar, cast
 
 import pandas as pd
 
+from ._formula_state import STATEFUL_CALL
+
 _F = TypeVar("_F", bound=Callable[..., Any])
 
 __all__ = ["CallRecord", "records_call", "get_call_record"]
@@ -138,6 +140,12 @@ class CallRecord:
         return args, kwargs
 
 
+def _names_stateful_transform(args: Tuple[Any, ...], kwargs: Dict[str, Any]) -> bool:
+    """Whether a string argument (a formula) calls a stateful transform."""
+    values = list(args) + list(kwargs.values())
+    return any(isinstance(v, str) and STATEFUL_CALL.search(v) for v in values)
+
+
 def get_call_record(result: Any) -> Optional[CallRecord]:
     """The :class:`CallRecord` on ``result``, or None."""
     record = getattr(result, ATTR, None)
@@ -171,7 +179,14 @@ def records_call(function: str) -> Callable[[_F], _F]:
                 object.__setattr__(result, ATTR, record)
             except (AttributeError, TypeError):
                 # Slotted or immutable result: no record, and sp.vcov says so.
-                pass
+                return result
+            if _names_stateful_transform(args, kwargs):
+                # poly() / ns() / center() ... memorise the estimation rows;
+                # keep their state while the frame is alive (predict on new
+                # rows after the frame is gone, see postestimation/_design)
+                from ._formula_state import remember_fit_state
+
+                remember_fit_state(result)
             return result
 
         return cast(_F, wrapper)

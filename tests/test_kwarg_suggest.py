@@ -34,7 +34,7 @@ def test_regress_suggests_cluster_for_clustr():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         nsw = sp.datasets.nsw_dw()
-    with pytest.raises(TypeError, match=r"'clustr' \(did you mean 'cluster'\?\)"):
+    with pytest.raises(TypeError, match=r"'clustr' \(did you mean 'cluster'"):
         sp.regress("re78 ~ treat", data=nsw, clustr="age")
 
 

@@ -10,7 +10,7 @@ parity tests compare them with the outputs of R ``survey::svymean``,
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -52,6 +52,12 @@ class SurveyResult(ResultProtocolMixin):
     #: with domain members); equals ``nobs`` without a domain and with
     #: complete data
     nobs_design: Optional[int] = None
+    #: what post-estimation needs to re-evaluate a :func:`svyglm` fit:
+    #: ``family``, ``link`` (the default prediction ``sp.margins`` uses),
+    #: ``formula``, ``dependent_var`` and the sampling ``weights`` it
+    #: averages with (as Stata ``margins`` after ``svy:``); empty for
+    #: means and totals
+    model_info: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def params(self) -> pd.Series:
@@ -79,7 +85,11 @@ class SurveyResult(ResultProtocolMixin):
     def data_info(self) -> dict:
         """What post-estimation reads: the covariance and the design df
         (Stata reports t with the design degrees of freedom after ``svy:``)."""
-        return {"var_cov": self.var_cov, "df_inference": self.dof}
+        info = {"var_cov": self.var_cov, "df_inference": self.dof}
+        if self.model_info:  # an svyglm fit: what margins re-evaluates it with
+            info["dependent_var"] = self.model_info.get("dependent_var")
+            info["nobs"] = self.model_info.get("nobs", self.nobs)
+        return info
 
     @property
     def std_errors(self) -> pd.Series:
@@ -821,10 +831,13 @@ def svyglm(
             recovery_hint="Use family='gaussian', or check the outcome.",
             diagnostics={"n_negative": int((y < 0).sum())},
         )
+    model_info = _glm_model_info(formula, family, y_df, design, pos)
     if getattr(design, "is_replicate_design", False):
         from ._replicate_stats import rep_glm
 
-        return rep_glm(y, X, var_names, pos, design, family, alpha, dof, dom)
+        rep = rep_glm(y, X, var_names, pos, design, family, alpha, dof, dom)
+        rep.model_info = model_info
+        return rep
 
     if family == "gaussian":
         params, working_residuals = _wls_fit(y, X, w)
@@ -877,7 +890,45 @@ def svyglm(
         var_cov=vcov,
         nobs=int(len(pos)),
         nobs_design=_design_nobs(design, dom),
+        model_info=model_info,
     )
+
+
+_GLM_LINKS = {"gaussian": "identity", "binomial": "logit", "poisson": "log"}
+
+
+def _glm_model_info(
+    formula: str, family: str, y_df: pd.DataFrame, design: Any, pos: np.ndarray
+) -> Dict[str, Any]:
+    """The record ``sp.margins`` reads off an svyglm fit.
+
+    Without the link, margins after a binomial fit differentiated the
+    linear index (the logit coefficient, 0.037, for Stata's 0.0084).
+    """
+    if family not in _GLM_LINKS:
+        raise ValueError(
+            f"Unknown family: {family}. Use 'gaussian', 'binomial', or 'poisson'."
+        )
+    wcol = getattr(design, "_weight_col", None)
+    weights: Any = (
+        wcol
+        if isinstance(wcol, str) and wcol != "__weight__"
+        else np.asarray(design.weights, dtype=float)[pos]
+    )
+    dep = y_df.columns[0] if y_df.shape[1] == 1 else None
+    replicate = bool(getattr(design, "is_replicate_design", False))
+    return {
+        "family": family,
+        "link": _GLM_LINKS[family],
+        "formula": formula,
+        "dependent_var": dep if isinstance(dep, str) else None,
+        "weights": weights,
+        "nobs": int(len(pos)),
+        "survey_design": {
+            "variance": "replicate" if replicate else "linearized",
+            "weights": wcol,
+        },
+    }
 
 
 # ====================================================================== #

@@ -85,6 +85,7 @@ def fit_sem(
     auto_cov_y: bool,
     evaluate: Callable[[str, Dict[str, float]], float],
     missing: str = "listwise",
+    rmsea_divisor: str = "n",
 ) -> Dict[str, Any]:
     """Fit the parsed model; returns the pieces of the result object."""
     loadings = spec["loadings"]
@@ -737,9 +738,11 @@ def fit_sem(
     else:
         tli = 1.0
     if df_model:
-        rmsea = math.sqrt(max((chisq - df_model) / (df_model * n), 0.0))
-        rm_lo = math.sqrt(_ncp(chisq, df_model, 0.05) / (df_model * n))
-        rm_hi = math.sqrt(_ncp(chisq, df_model, 0.95) / (df_model * n))
+        # lavaan divides by N; Stata's ``estat gof`` by N - 1
+        n_rm = n - 1 if rmsea_divisor == "n-1" else n
+        rmsea = math.sqrt(max((chisq - df_model) / (df_model * n_rm), 0.0))
+        rm_lo = math.sqrt(_ncp(chisq, df_model, 0.05) / (df_model * n_rm))
+        rm_hi = math.sqrt(_ncp(chisq, df_model, 0.95) / (df_model * n_rm))
     else:
         rmsea = rm_lo = rm_hi = 0.0
     s_sd = np.sqrt(np.diag(S))

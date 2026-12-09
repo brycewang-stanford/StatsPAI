@@ -35,6 +35,7 @@ from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
 from .._input_validation import MissingPolicy, checks_input
 from ..core._call_record import records_call
+from ..core._formula_state import FIT_STATE_ATTR
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..core.utils import create_design_matrices
@@ -639,13 +640,22 @@ def _marginal_effects(
 
 
 def _hosmer_lemeshow(
-    y: np.ndarray, p_hat: np.ndarray, n_groups: int = 10
+    y: np.ndarray,
+    p_hat: np.ndarray,
+    n_groups: int = 10,
+    counts: Optional[np.ndarray] = None,
 ) -> Tuple[float, float]:
     """
     Hosmer-Lemeshow goodness-of-fit test.
 
+    ``counts`` are frequency weights: each row stands for that many
+    identical observations, so the test is the one on the expanded data.
+
     Returns (chi2_stat, p_value).
     """
+    if counts is not None:
+        reps = np.rint(np.asarray(counts, dtype=float)).astype(np.int64)
+        y, p_hat = np.repeat(y, reps), np.repeat(p_hat, reps)
     n = len(y)
     order = np.argsort(p_hat)
     y_sorted = y[order]
@@ -727,17 +737,23 @@ def _classification_table(
     y: np.ndarray,
     p_hat: np.ndarray,
     cutoff: float = 0.5,
+    counts: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
-    """Confusion matrix with sensitivity/specificity."""
+    """Confusion matrix with sensitivity/specificity.
+
+    ``counts`` are frequency weights: every cell counts each row that many
+    times, as Stata's ``estat classification`` after ``[fweight=]``.
+    """
+    c = np.ones(len(y)) if counts is None else np.asarray(counts, dtype=float)
     y_pred = (p_hat >= cutoff).astype(int)
-    tp = np.sum((y == 1) & (y_pred == 1))
-    tn = np.sum((y == 0) & (y_pred == 0))
-    fp = np.sum((y == 0) & (y_pred == 1))
-    fn = np.sum((y == 1) & (y_pred == 0))
+    tp = np.rint(np.sum(c[(y == 1) & (y_pred == 1)]))
+    tn = np.rint(np.sum(c[(y == 0) & (y_pred == 0)]))
+    fp = np.rint(np.sum(c[(y == 0) & (y_pred == 1)]))
+    fn = np.rint(np.sum(c[(y == 1) & (y_pred == 0)]))
 
     sensitivity = tp / (tp + fn) if (tp + fn) > 0 else np.nan
     specificity = tn / (tn + fp) if (tn + fp) > 0 else np.nan
-    pcp = (tp + tn) / len(y) * 100
+    pcp = (tp + tn) / (tp + tn + fp + fn) * 100
 
     return {
         "tp": int(tp),
@@ -1140,8 +1156,11 @@ def _fit_binary(
     pseudo_r2 = 1.0 - ll / ll_null if ll_null != 0 else np.nan
     aic = -2.0 * ll + 2.0 * k
     bic = -2.0 * ll + np.log(n_obs) * k
-    cls_table = _classification_table(y_vec, p_hat)
-    hl_chi2, hl_pval = _hosmer_lemeshow(y_vec, p_hat)
+    # frequency weights: the statistics of the expanded data, as Stata's
+    # estat classification / estat gof after [fweight=]
+    fw_counts = w if fw_mode else None
+    cls_table = _classification_table(y_vec, p_hat, counts=fw_counts)
+    hl_chi2, hl_pval = _hosmer_lemeshow(y_vec, p_hat, counts=fw_counts)
     # under the fit's weights, as Stata's lroc after a weighted logit
     auc = _roc_auc(y_vec, p_hat, w)
 
@@ -1323,6 +1342,10 @@ def _fit_binary(
     # functools.partial over module-level helpers, not closures: a closure
     # attribute made every logit/probit result unpicklable, which broke the
     # MCP result cache and replication packs.
+    # filled by @records_call (core/_formula_state.remember_fit_state) with
+    # what poly() / ns() ... memorised, which the predict below reads
+    fit_state: Dict[str, Any] = {}
+    setattr(result, FIT_STATE_ATTR, fit_state)
     predict = functools.partial(
         _bound_result_predict,
         beta,
@@ -1333,6 +1356,7 @@ def _fit_binary(
         _vcov=np.asarray(vcov, dtype=float),
         _alpha=alpha,
         _levels=factor_levels,
+        _fit_state=fit_state,
     )
     # The partial carries the fit (coefficients, covariance matrix) as bound
     # arguments; ``inspect.signature`` and ``help`` would print them all.
@@ -1344,7 +1368,13 @@ def _fit_binary(
         result,
         "classification_table",
         functools.partial(
-            _bound_classification_table, beta, X_mat, y_vec, p_hat, cdf_func
+            _bound_classification_table,
+            beta,
+            X_mat,
+            y_vec,
+            p_hat,
+            cdf_func,
+            counts=fw_counts,
         ),
     )
     if link == "logit":
@@ -1384,6 +1414,7 @@ def _bound_result_predict(
     _vcov: Optional[np.ndarray] = None,
     _alpha: float = 0.05,
     _levels: Optional[Dict[str, Any]] = None,
+    _fit_state: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """``result.predict`` for binary-response fits (picklable via partial).
 
@@ -1442,6 +1473,8 @@ def _bound_result_predict(
             model_info={"formula": _formula},
             # the levels seen at fit time code a new frame that lacks some
             data_info={"factor_levels": _levels},
+            # the state of poly() / ns() ... at fit time
+            **{FIT_STATE_ATTR: _fit_state},
         )
         try:
             X_pred = np.asarray(design_for(shim, X_new).build(X_new), dtype=float)
@@ -1496,10 +1529,11 @@ def _bound_classification_table(
     p_hat: np.ndarray,
     cdf_func: Any,
     cutoff: float = 0.5,
+    counts: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
     """``result.classification_table`` (picklable via partial)."""
     probs = p_hat if cutoff == 0.5 else cdf_func(X_mat @ beta)
-    return _classification_table(y_vec, _as_float_array(probs), cutoff)
+    return _classification_table(y_vec, _as_float_array(probs), cutoff, counts)
 
 
 def _bound_odds_ratios(

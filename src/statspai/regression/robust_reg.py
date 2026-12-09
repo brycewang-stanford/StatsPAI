@@ -1,24 +1,24 @@
 """Stata's ``rreg``: iteratively reweighted robust regression.
 
-The algorithm of Stata's ``[R] rreg`` (Li 1985), reproduced from its
-documented steps and checked number by number against Stata 18:
+The algorithm of Stata's ``[R] rreg`` (Li 1985), following ``rreg.ado``
+(version 3.5.1) step by step and checked against Stata 18:
 
 1. OLS; observations with Cook's distance above 1 are dropped.
 2. Huber iterations: weights ``min(1, 2 MAD / |e|)`` (``MAD`` the median
-   absolute deviation of the residuals about their median, over the
-   observations with positive weight; ``2 MAD`` is ``1.349`` sigma). New
-   weights are computed from the current fit; when they differ from the
-   current ones by less than ``tol`` the Huber stage ends without
-   applying them.
+   absolute deviation of the residuals about their median; ``2 MAD`` is
+   ``1.349`` sigma), applied and refitted until the largest change in
+   weights is at most ``5 tol``.
 3. Biweight iterations: weights ``(1 - (u / c)^2)^2`` for ``|u| < c``,
    else 0, with ``u = e / s``, ``s = MAD / 0.6745`` over all observations
    and ``c = biweight_c`` (4.685, Stata ``tune(7)``); applied and refitted
-   until the largest change in weights is below ``tol``.
+   (at least once) until the largest change in weights is at most ``tol``.
 
 Standard errors follow the pseudovalue approach Stata cites (Street,
-Carroll and Ruppert 1988): ``V = k^2 [sum psi^2 / (n - p)] s^2 /
-mean(psi')^2 (X'X)^{-1}`` with ``k = 1 + (p / n) var(psi') / mean(psi')^2``,
-evaluated at the final biweight fit.
+Carroll and Ruppert 1988), computed as ``rreg.ado`` does: with the final
+residuals ``e``, the last weights ``w`` and the scale ``s`` they were built
+from, ``a = mean psi'(e / s)``, ``lam = 1 + (p / n_w)(1 - a) / a`` (``n_w``
+the observations with positive weight) and
+``V = (lam / a)^2 [sum (w e)^2 / (n - p)] (X'X)^{-1}``.
 """
 
 from __future__ import annotations
@@ -87,9 +87,8 @@ def rreg(
 
     Notes
     -----
-    Coefficients and weights equal Stata's ``rreg`` to rounding; the
-    standard errors agree to about 5e-4 relative (Stata's exact
-    pseudovalue scale is not documented).
+    Coefficients, weights and standard errors equal Stata 18's ``rreg`` to
+    about 1e-12 relative (MUS ch. 3 levels and logs of ``totexp``).
 
     Examples
     --------
@@ -164,48 +163,66 @@ def rreg(
         sw = np.sqrt(w)
         return np.asarray(np.linalg.lstsq(Xk * sw[:, None], Yk * sw, rcond=None)[0])
 
-    w: np.ndarray = np.ones(n)
-    b = wls(w)
-    it = n_huber = n_bi = 0
-    # 2. Huber
-    while it < maxiter:
-        e = Yk - Xk @ b
-        mad = _mad(e[w > 0])
-        if mad <= 0:
+    def mad_of(e: np.ndarray) -> float:
+        m = _mad(e)
+        if not m > 0:
             raise MethodIncompatibility(
                 "rreg: the median absolute deviation of the residuals is 0 "
                 "(more than half of the observations fit exactly).",
                 recovery_hint="Robust weights are not defined; check the data.",
             )
-        with np.errstate(divide="ignore"):
-            w_new = np.minimum(1.0, 2.0 * mad / np.abs(e))
-        if np.max(np.abs(w_new - w)) < tol:
-            break
+        return m
+
+    w: np.ndarray = np.ones(n)
+    b = wls(w)
+    e = Yk - Xk @ b
+    # Iterations are counted together across the two stages, as in rreg.ado
+    # (``it`` runs from 1 to ``iterate()``).
+    it = 1
+    n_huber = n_bi = 0
+    # 2. Huber: apply the new weights, refit, and stop once the largest
+    #    change in weights is at most 5 * tol (rreg.ado's criterion).
+    max_diff = 1.0
+    while max_diff > 5.0 * tol and it <= maxiter:
+        mad = mad_of(e)
+        abs_e = np.abs(e)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            w_new = np.where(abs_e > 2.0 * mad, 2.0 * mad / abs_e, 1.0)
+        max_diff = float(np.max(np.abs(w_new - w)))
         w = w_new
         b = wls(w)
+        e = Yk - Xk @ b
         it += 1
         n_huber += 1
-    # 3. biweight
-    converged = False
+    if max_diff > 5.0 * tol:
+        warnings.warn(
+            f"rreg: the Huber iterations did not converge in {maxiter} iterations.",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
+    # 3. biweight: at least one iteration; the scale is taken from the
+    #    residuals the weights are computed from.
     c = float(biweight_c)
-    while it < maxiter:
-        e = Yk - Xk @ b
-        s = _mad(e) / 0.6745
+    max_diff = 1.0
+    first = True
+    s = mad_of(e) / 0.6745
+    while (max_diff > tol and it <= maxiter) or first:
+        first = False
+        s = mad_of(e) / 0.6745
         u = e / (c * s)
         w_new = np.where(np.abs(u) < 1.0, (1.0 - u**2) ** 2, 0.0)
-        diff = float(np.max(np.abs(w_new - w)))
+        max_diff = float(np.max(np.abs(w_new - w)))
         w = w_new
-        if not np.any(w > 0) or int(np.sum(w > 0)) <= p:
+        if int(np.sum(w > 0)) <= p:
             raise MethodIncompatibility(
                 "rreg: the biweight gives positive weight to too few observations.",
                 recovery_hint="Increase biweight_c.",
             )
         b = wls(w)
+        e = Yk - Xk @ b
         it += 1
         n_bi += 1
-        if diff < tol:
-            converged = True
-            break
+    converged = max_diff <= tol
     if not converged:
         warnings.warn(
             f"rreg: did not converge in {maxiter} iterations; the estimates "
@@ -214,16 +231,28 @@ def rreg(
             stacklevel=2,
         )
 
-    # pseudovalue covariance at the final fit
-    e = Yk - Xk @ b
-    s = _mad(e[w > 0]) / 0.6745
-    u = e / s
-    inside = np.abs(u) < c
-    psi = np.where(inside, u * (1 - (u / c) ** 2) ** 2, 0.0)
-    dpsi = np.where(inside, (1 - (u / c) ** 2) * (1 - 5 * (u / c) ** 2), 0.0)
-    lam = float(dpsi.mean())
-    k_fac = 1.0 + p / n * float(dpsi.var()) / lam**2
-    sigma2 = k_fac**2 * float(np.sum(psi**2)) / (n - p) * s**2 / lam**2
+    # Pseudovalue covariance, exactly as rreg.ado computes it: the final
+    # residuals ``e`` are scaled by ``s`` (the scale the last weights were
+    # built from); ``a`` is the mean of psi'(e / s) over all observations,
+    # ``lam = 1 + (p / n_w) (1 - a) / a`` with ``n_w`` the observations of
+    # positive weight (the aweighted regression's e(N)), and the
+    # pseudovalues ``yhat + (lam / a) w e`` are regressed by OLS on X. As
+    # X'We = 0 the pseudovalue fit returns ``b`` and its residuals are
+    # ``(lam / a) w e``, which gives V below.
+    r = e / s
+    dpsi = np.where(
+        np.abs(r) <= c, (1.0 - (r / c) ** 2) * (1.0 - 5.0 * (r / c) ** 2), 0.0
+    )
+    a = float(dpsi.mean())
+    if not a > 0:
+        raise MethodIncompatibility(
+            "rreg: the mean derivative of the biweight at the final fit is not "
+            "positive, so the pseudovalue variance is undefined.",
+            recovery_hint="Increase biweight_c.",
+        )
+    n_w = int(np.sum(w > 0))
+    lam = 1.0 + p / n_w * (1.0 - a) / a
+    sigma2 = (lam / a) ** 2 * float(np.sum((w * e) ** 2)) / (n - p)
     V = sigma2 * np.linalg.inv(Xk.T @ Xk)
     se = np.sqrt(np.diag(V))
     names = x_names + [INTERCEPT]

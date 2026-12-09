@@ -33,6 +33,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _garch_numerics as _gn
+from . import _garch_pocket as _gp
 from ._forecast_common import require_time_order
 
 
@@ -1230,9 +1231,10 @@ def garch(
         the observations in the likelihood) and leaves ``'oim'`` /
         ``'opg'`` as they are. In Stata 18, ``e(V)`` of ``arch ...,
         vce(robust)`` is ``N / (N - 1)`` times ``V_oim V_opg^{-1}
-        V_oim`` (to 5e-13); ``ssc='stata'`` reproduces that factor,
-        and the remaining gap to Stata is its numerical Hessian (about
-        1e-4 on the variance coefficients' variances).
+        V_oim`` (to 5e-13); ``ssc='stata'`` reproduces that factor.
+        Evaluated at Stata's estimates, the robust standard errors of a
+        regression with ARCH errors (Hamilton's federal funds ARCH(2))
+        agree with Stata's to 4e-7.
 
         .. versionadded:: 1.48
     exog : array-like, str or list of str, optional
@@ -1279,6 +1281,22 @@ def garch(
     ``RuntimeWarning``: its standard error is not meaningful and the
     lower-order model fits as well.
 
+    With ``constraints='positive_variance'`` the region where every
+    variance stays positive is not convex, and the best maximum can lie
+    beyond the unit circle of the lagged-variance polynomial, where the
+    recursion is explosive along one root and the variances stay positive
+    only for a narrow set of the other coefficients. Quasi-Newton steps
+    cannot cross into it; the search therefore also starts from negative
+    first lags of the variance and, from each local maximum with a root
+    near the unit circle, moves that root just outside and solves for the
+    intercept and ARCH terms (for fixed lagged-variance coefficients the
+    variances are linear in them and the feasible set is convex). An
+    estimate with such a root raises a ``RuntimeWarning`` and records
+    ``diagnostics['explosive_root']``: it is a knife-edge fit whose
+    standard errors are not reliable (Stata's numerical ones change by a
+    quarter between two points 1e-4 apart in Cryer and Chan's GARCH(2,2)
+    overfit, Exhibit 12.23). ``constraints='stationary'`` rules it out.
+
     Where the likelihood keeps rising beyond the stationarity boundary
     (Stata's unconstrained ``arch`` then reports Σα + Σβ > 1), the estimate
     is the maximum on the boundary Σα + Σβ = 1 (for ``'gjr'`` Σα + Σγ/2 +
@@ -1290,9 +1308,17 @@ def garch(
     first touched the boundary, with standard errors near 1e-12.
 
     With ``ar > 0``, ``dist='t'`` or an asymmetric ``model`` the scores
-    and the Hessian are numerical (central differences), so standard errors
-    agree with Stata to about four or five significant digits rather than
-    to rounding. Every difference step is relative to the parameter's
+    and the Hessian are numerical (central differences; the Hessian of the
+    covariance is Richardson-extrapolated from two step sizes, which
+    removes the leading truncation error of about 5e-5 that releases
+    through 1.48 carried), so standard errors agree with Stata to about
+    six significant digits where Stata's own numerical derivatives are
+    accurate. They are not everywhere: with ``ar=2, ma=1`` and three EGARCH
+    lags (Becketti's inflation model), Stata's OPG standard errors move by
+    1e-4 when its estimates move by 1e-7 and differ by 3e-3 between its
+    converged run and ``from(b) iterate(0)`` at the same point, while the
+    scores here are unchanged to 1e-7 for difference steps from 1e-5 to
+    1e-8. Every difference step is relative to the parameter's
     natural scale (the standard deviation of ``y`` for ``mu``, its variance
     for ``omega``), so the standard errors follow a rescaling of ``y``.
     Releases through 1.47 used a fixed floor, which for daily returns
@@ -1661,8 +1687,11 @@ def garch(
         if n == 0:
             return []
         w: np.ndarray
-        if shape == "equal":
+        if shape == "equal" or (shape.startswith("neg") and n < 2):
             w = np.ones(n)
+        elif shape.startswith("neg"):
+            # constraints='positive_variance': a negative first lag
+            w = _gp.neg_lag_weights(n, float(shape[3:]))
         elif shape == "first":
             w = np.array([1.0] + [0.05] * (n - 1))
         else:  # geometric decay
@@ -1670,7 +1699,7 @@ def garch(
         return list(total * w / w.sum())
 
     def _start(a_tot: float, b_tot: float, shape: str) -> np.ndarray:
-        a = _spread(a_tot, q, shape)
+        a = _spread(a_tot, q, "equal" if shape.startswith("neg") else shape)
         b = _spread(b_tot, p, shape)
         omega = var0 * max(1.0 - sum(a) - sum(b), 0.005)
         head = ([y_mean] if mean else []) + [0.0] * n_psi + list(rho0)
@@ -1712,6 +1741,10 @@ def garch(
     grid = [(0.1, 0.8), (0.05, 0.9), (0.2, 0.6), (0.3, 0.3), (0.03, 0.96)]
     grid += [(0.01, 0.985)]
     shapes = ["equal"] if max(p, q) <= 1 else ["equal", "first", "decay"]
+    if free_variance and p >= 2:
+        # without the sign restrictions a negative first lag of the
+        # variance can carry the maximum
+        shapes += ["neg0.05", "neg0.1"]
     general = bool(n_ar or dist == "t" or model != "garch" or n_psi)
 
     def _value_and_grad(theta: np.ndarray) -> Tuple[float, np.ndarray]:
@@ -1725,21 +1758,52 @@ def garch(
             return 1e15, np.zeros_like(theta)
         return float(-ll_.sum()), np.asarray(-sc_.sum(axis=0))
 
+    def _climb(x0: np.ndarray) -> Tuple[float, np.ndarray]:
+        res = minimize(
+            _fast_neg_ll if general else _value_and_grad,
+            x0,
+            jac=None if general else True,
+            method="L-BFGS-B",
+            bounds=bounds,
+            options={"maxiter": 2000, "ftol": 1e-14, "gtol": 1e-8},
+        )
+        return float(res.fun), np.asarray(res.x, float)
+
     best_theta = _start(0.1, 0.8, "equal")
     best_fun = _fast_neg_ll(best_theta)
+    optima: List[np.ndarray] = []
+    optima_f: List[float] = []
     for a_tot, b_tot in grid:
         for shape in shapes:
-            x0 = _start(a_tot, b_tot, shape)
-            res = minimize(
-                _fast_neg_ll if general else _value_and_grad,
-                x0,
-                jac=None if general else True,
-                method="L-BFGS-B",
-                bounds=bounds,
-                options={"maxiter": 2000, "ftol": 1e-14, "gtol": 1e-8},
-            )
-            if np.isfinite(res.fun) and res.fun < best_fun - 1e-9:
-                best_fun, best_theta = float(res.fun), np.asarray(res.x, float)
+            fun_k, x_k = _climb(_start(a_tot, b_tot, shape))
+            optima.append(x_k)
+            optima_f.append(fun_k)
+            if np.isfinite(fun_k) and fun_k < best_fun - 1e-9:
+                best_fun, best_theta = fun_k, x_k
+    if free_variance and p and model in ("garch", "gjr") and not n_psi:
+        # a better maximum across the unit circle of the lagged-variance
+        # polynomial, which the quasi-Newton steps cannot reach
+        lin_idx = list(range(jv, jv + 1 + q + n_g))
+
+        def _s2_of(th: np.ndarray) -> np.ndarray:
+            if general:
+                return np.asarray(_filter(th)[0])
+            return np.asarray(_garch_filter(th, y, p, q, mean, presample)[0])
+
+        def _value(th: np.ndarray) -> float:
+            if general:
+                return _fast_neg_ll(th)
+            s2_v, _, ll_v, _ = _garch_filter(th, y, p, q, mean, presample)
+            if not np.min(s2_v) > floor["s2"] or not np.all(np.isfinite(ll_v)):
+                return 1e15
+            return float(-ll_v.sum())
+
+        pocket = _gp.pocket_search(
+            optima, optima_f, list(range(jv + 1 + q + n_g, jv + n_var)),
+            lin_idx, _s2_of, _value, _climb, var0, floor["s2"],
+        )  # fmt: skip
+        if pocket is not None and pocket[0] < best_fun - 1e-9:
+            best_fun, best_theta = pocket
 
     # natural scale of each parameter: the steps of the numerical
     # derivatives are relative to it, so they follow a rescaling of y
@@ -1906,7 +1970,7 @@ def garch(
     if general or J_bound is not None:
         s2, eps, u, ll_t = _filter(theta)
         scores = _gn.numeric_scores(_terms, theta, scale)
-        H = _gn.numeric_hessian(_raw_neg_ll, theta, scale)
+        H = _gn.numeric_hessian(_raw_neg_ll, theta, scale, richardson=True)
     else:
         s2, eps, ll_t, scores = _garch_filter(theta, y, p, q, mean, presample, True)
         u = eps
@@ -2009,6 +2073,10 @@ def garch(
             "se_basis": "variance-coefficient standard errors not defined "
             "at the boundary",
         }
+    if free_variance and p and model != "egarch":
+        root = _gp.warn_if_explosive(np.asarray(beta, float))
+        if root is not None:
+            bound_info = dict(bound_info or {}, explosive_root=root)
     V_hat: Optional[np.ndarray] = None
     se_vec = np.full(len(theta), np.nan)
     singular = not (np.all(np.isfinite(H)) and np.all(np.isfinite(scores)))

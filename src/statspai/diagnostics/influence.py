@@ -338,9 +338,11 @@ def logit_gof(result: Any, groups: Optional[int] = None) -> Dict[str, Any]:
     After a fit with frequency / importance weights (the default reading of
     ``weights=`` in ``sp.logit`` / ``sp.probit``) the Pearson test uses
     weighted pattern sizes and success counts, Stata's ``estat gof`` after
-    ``[iw=]`` / ``[fw=]``. Sampling weights are refused, as Stata refuses
-    ``estat gof`` after ``[pw=]``, and so is the grouped test after any
-    weighted fit.
+    ``[iw=]`` / ``[fw=]``. With weights declared as counts
+    (``weights_as='frequency'``, whole numbers) the grouped test is the one
+    on the expanded data, Stata's ``estat gof, group()`` after ``[fw=]``.
+    Sampling weights are refused, as Stata refuses ``estat gof`` after
+    ``[pw=]``, and so is the grouped test after other weighted fits.
 
     Parameters
     ----------
@@ -369,6 +371,19 @@ def logit_gof(result: Any, groups: Optional[int] = None) -> Dict[str, Any]:
     """
     x, y, p, w = _binary_fit(result, "logit_gof", frequency_weights=True)
     n, k = x.shape
+    model = getattr(result, "model_info", None) or {}
+    declared_counts = (
+        w is not None
+        and model.get("weights_as") == "frequency"
+        and bool(np.all(np.abs(w - np.rint(w)) <= 1e-9 * np.maximum(1.0, w)))
+    )
+    if declared_counts and groups is not None:
+        # Declared frequency weights: every row stands for w identical
+        # observations, so the grouped test is the one on the expanded data
+        # (Stata `estat gof, group()` after [fw=]).
+        reps = np.rint(w).astype(np.int64)
+        x, y, p = np.repeat(x, reps, axis=0), np.repeat(y, reps), np.repeat(p, reps)
+        n, w = x.shape[0], None
     if w is not None and groups is not None:
         # Stata 18 `estat gof, group()` after [iw=] cuts the fitted
         # probabilities at cumulative weight N q / g with N the number of

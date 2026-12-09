@@ -456,7 +456,10 @@ def xtregar(
     the transformed data divided by ``1 - rho``, as Stata reports it. Its
     standard error is divided by the same factor; Stata leaves the standard
     error on the transformed scale, so the standard error of its ``_cons``
-    (our ``Intercept``) is ``1 - rho`` times this one. The slopes and their
+    (our ``Intercept``) is ``1 - rho`` times this one; it is stored as
+    ``model_info['cons_se_stata']``. A Monte Carlo check with ``rho`` fixed
+    (``tests/test_xtregar_stata.py``) shows the divided standard error is
+    the sampling standard deviation of the constant. The slopes and their
     standard errors are Stata's.
 
     The random-effects Wald statistic is Stata's; Stata labels it
@@ -657,6 +660,10 @@ def xtregar(
     ):
         if key in fit:
             info[key] = fit[key]
+    if method == "fe":
+        # Stata's standard error of _cons (left on the transformed scale);
+        # kept for side-by-side comparison, see Notes
+        info["cons_se_stata"] = float(se[-1] * (1.0 - rho))
     if lbi:
         e = yd - Xd @ np.linalg.lstsq(Xd, yd, rcond=None)[0]
         stat = _lbi(e, lay)

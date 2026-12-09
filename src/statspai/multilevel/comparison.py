@@ -256,10 +256,15 @@ def _lrtest_linear_vs_mixed(
         df = float(k_cov)
         p = float(lr["p"])
     else:
-        # Stata ``lrtest mixed ols, force``: chi2 with the difference in
-        # e(k), which counts the residual variance of the mixed model but
-        # not that of the regression.
-        df = float(k_cov + 1)
+        # Naive chi2 with one degree of freedom per random-effect
+        # covariance parameter: the regression's residual variance is the
+        # mixed model's, so only the k_cov variance components are
+        # restricted.  This is Stata ``lrtest ri .`` against the null
+        # model fitted by ``mixed y x`` (ML or REML).  Stata ``lrtest ri
+        # ols, force`` against ``regress`` reports k_cov + 1 because
+        # ``regress`` leaves the residual variance out of e(rank); that
+        # count is a bookkeeping artefact, not a restriction.
+        df = float(k_cov)
         p = float(stats.chi2.sf(chi2, df)) if chi2 > 0 else 1.0
     return LRTestResult(
         chi2=chi2,
@@ -307,7 +312,11 @@ def lrtest(
         against an ``sp.mixed`` fit with the same fixed effects tests all
         random-effect variances at once: the statistic is the "LR test vs.
         linear model" of Stata ``mixed`` (ML or REML basis, whichever the
-        mixed fit used), chibar2(01) for one variance parameter.
+        mixed fit used), chibar2(01) for one variance parameter; with
+        ``boundary=False`` it is referred to chi2 with one degree of
+        freedom per random-effect covariance parameter (the residual
+        variance is common to both models), Stata ``lrtest`` against the
+        null model fitted by ``mixed``.
     boundary
         Whether to apply the χ̄² boundary correction.  When ``None``
         (default) we infer it from whether the restriction touches a

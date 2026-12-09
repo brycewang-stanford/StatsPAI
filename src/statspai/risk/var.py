@@ -75,6 +75,26 @@ def sample_quantile(x: Any, probs: Any, type: int = 7) -> np.ndarray:
     numpy.ndarray
         One quantile per probability (a 0-d array for a scalar ``probs``).
 
+    Notes
+    -----
+    ``type=2`` averages the ``n p``-th and ``(n p + 1)``-th order
+    statistics when ``n p`` is an integer and takes the
+    ``ceil(n p)``-th otherwise. ``n p`` is formed in floating point, so a
+    product that is an integer on paper can land just above it
+    (``420 * 0.55 == 231.00000000000003``). StatsPAI treats ``n p`` as
+    the integer ``k`` when ``|n p - k| <= 1e-12 * max(k, 1)``, which
+    reproduces Stata's ``_pctile`` (``_pctile x, p(55)`` on ``1, ..., 420``
+    gives 231.5). R's ``quantile(type = 2)`` tests ``n p > j`` without a
+    tolerance and returns 232 in that case (R 4.5.2), so on such
+    products the two differ and StatsPAI follows Stata; away from them
+    ``type=2`` equals R. Types 1 and 3 are R's rules exactly (numpy's
+    ``inverted_cdf`` / ``closest_observation``, no tolerance).
+
+    .. versionchanged:: 1.50
+       ``type=2`` applies the integer tolerance above (before, it took
+       the upper order statistic whenever rounding pushed ``n p`` above
+       an integer, as R does).
+
     Examples
     --------
     >>> import statspai as sp
@@ -96,8 +116,30 @@ def sample_quantile(x: Any, probs: Any, type: int = 7) -> np.ndarray:
             "sample_quantile: probs must lie in [0, 1].",
             recovery_hint="Pass probabilities, e.g. 0.05, not percentages.",
         )
+    if type == 2:
+        return averaged_inverted_cdf(data, p)
     rule: Any = R_QUANTILE_TYPES[type]
     return np.asarray(np.quantile(data, p, method=rule))
+
+
+def averaged_inverted_cdf(data: Any, p: Any) -> np.ndarray:
+    """Hyndman and Fan's type 2 (Stata's ``_pctile``) along the last axis.
+
+    ``g = n p`` within a relative 1e-12 of an integer ``k`` counts as
+    ``k``: the mean of the ``k``-th and ``(k + 1)``-th order statistics
+    (the first / last one at ``k = 0`` / ``k = n``); otherwise the
+    ``ceil(g)``-th order statistic. ``data`` is 1-D (result shaped like
+    ``p``) or 2-D with a scalar ``p`` (one quantile per row).
+    """
+    s = np.sort(np.asarray(data, dtype=float), axis=-1)
+    n = s.shape[-1]
+    g = n * np.asarray(p, dtype=float)
+    k = np.rint(g)
+    on_integer = np.abs(g - k) <= 1e-12 * np.maximum(k, 1.0)
+    j = np.where(on_integer, k, np.floor(g)).astype(int)
+    lo = np.take(s, np.clip(j - 1, 0, n - 1), axis=-1)
+    hi = np.take(s, np.clip(j, 0, n - 1), axis=-1)
+    return np.asarray(np.where(on_integer, 0.5 * (lo + hi), hi))
 
 
 def check_es_rule(es_rule: Any, function: str) -> str:

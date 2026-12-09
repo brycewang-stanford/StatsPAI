@@ -2029,8 +2029,11 @@ def feols(
     ssc : dict, optional
         Small-sample correction of the variance.
         A dict with any of pyfixest's four switches (or ``sp.ssc(preset)``,
-        which builds one by Stata command); the call then runs through
-        pyfixest. Left at ``None`` the fit uses fixest's default,
+        which builds one by Stata command). The native engine applies it
+        with iid / hetero / one-way CRV1 (no pyfixest needed, so
+        ``ssc=sp.ssc('areg')`` gives Stata ``areg, vce(cluster c)``);
+        two-way clustering and the IV form go through pyfixest. Left at
+        ``None`` the fit uses fixest's default,
         ``{'k_adj': True, 'k_fixef': 'nonnested', 'G_adj': True,
         'G_df': 'min'}``:
 

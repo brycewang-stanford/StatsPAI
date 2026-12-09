@@ -83,3 +83,9 @@
 - `sp.match(weights=)` 对 nnmatch 是概率权重（ado 的 `[pw=]`），对其他方法是频数权重；nnmatch 加权总体 ATE 方差保留 ado 的 `K²+2K−K'`。两者都是为了与参考实现逐位一致，文档已写明。
 - `weighted_rank(exact=False)`、`rosenbaum_stratified(align='mean')` 的默认值不翻转；R `DOS2::senU` / `senstrat` 的口径用 `exact=True` / `align='median'` 得到。
 - DOS2 的 `fine` 不实现，细平衡用 `two_criteria_match(balance=[...])`。
+
+### 第六批教材报告的约定（2026-12-09）
+
+- `llr_stata_compat=True` 的退化窗口按 Stata `lpoly`：正权重行少于两行给缺失；否则局部阶数降到窗口内不同 x 的个数减一。
+- nnmatch 偏差校正回归共线时，删哪个协变量按 Stata `teffects` 的主元扫描（剩余平方和最大的先扫，剩下的删掉），不是 `_rmcoll` 的保留靠前者。
+- Firpo QTE/QTT 带协变量的解析 SE 计入 logit 倾向得分的估计（叠加 M 估计）。Stata `ivqte, variance` 的公式把第一阶段项加上而不是减去，Monte Carlo 下其 SE 约为抽样 SD 的 1.65 倍，**不要**拿它当 SE 参照；点估计仍与 ivqte 逐位一致。

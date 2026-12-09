@@ -13,9 +13,9 @@ implements: ``lhs ~ x1 + ... | fe1 + ...`` with numeric regressors,
 ``i(factor[, var], ref=...)`` dummies, ``C(factor)`` /
 ``C(factor, Treatment(ref))`` terms and their interaction with one numeric
 column (``C(factor):x`` / ``x:C(factor)``), and plain fixed-effect columns, ``vcov`` in iid / hetero / one-way CRV1, no
-``ssc=`` (with ``plan(ssc_ok=True)`` a dict ``ssc=`` stays native for
-``sp.fepois`` with iid / hetero / one-way CRV1, see :func:`_normalize_ssc`),
-no extra pyfixest keywords. Rows with a missing value in a used
+``ssc=`` except a dict one (see :func:`_normalize_ssc`) with iid / hetero /
+one-way CRV1 on ``sp.feols`` (not the IV form) and ``sp.fepois``
+(``plan(ssc_ok=True)``), no extra pyfixest keywords. Rows with a missing value in a used
 column are dropped first, as fixest does. Anything else, and a design
 whose regressors are absorbed or collinear (fixest drops those columns;
 the native fit refuses them), goes to pyfixest; :func:`plan` says why.
@@ -129,7 +129,8 @@ class Plan:
     #: IV: endogenous regressors and their excluded instruments
     endog: List[str] = field(default_factory=list)
     instr: List[str] = field(default_factory=list)
-    #: fixest small-sample switches (``sp.fepois`` only); None = defaults
+    #: fixest small-sample switches (``sp.feols`` OLS and ``sp.fepois``);
+    #: None = defaults
     ssc: Optional[Dict[str, Any]] = None
 
     @property
@@ -518,6 +519,16 @@ def _normalize_ssc(ssc: Any) -> Union[Dict[str, Any], str]:
     return out
 
 
+def _ssc_k(cfg: Dict[str, Any], vcov: str, p: int, df_k: int, df_k_cluster: int) -> int:
+    """The parameter count ``K`` of fixest's small-sample factor (also the
+    ``N - K`` of its t tests after iid / hetero), see :func:`_ssc_factor`."""
+    if cfg["k_fixef"] == "none":
+        return int(p)
+    if cfg["k_fixef"] == "full" or vcov != "cr1":
+        return int(df_k)
+    return int(df_k_cluster)
+
+
 def _ssc_factor(
     cfg: Dict[str, Any],
     vcov: str,
@@ -537,14 +548,9 @@ def _ssc_factor(
     and CRV1 and ``n / (n - K)`` after hetero; ``G_adj`` gives ``G / (G -
     1)`` after CRV1 and does nothing after hetero (fixest 0.14, read off
     its output). With the defaults this is the factor
-    ``sp.fast.fepois`` applies.
+    ``sp.fast.feols`` / ``sp.fast.fepois`` apply.
     """
-    if cfg["k_fixef"] == "none":
-        K = p
-    elif cfg["k_fixef"] == "full" or vcov != "cr1":
-        K = df_k
-    else:
-        K = df_k_cluster
+    K = _ssc_k(cfg, vcov, p, df_k, df_k_cluster)
     f = 1.0
     if cfg["k_adj"] and n > K:
         f = (n if vcov == "hc1" else n - 1.0) / (n - K)
@@ -575,17 +581,19 @@ def plan(
 ) -> Union[Plan, str]:
     """A :class:`Plan` for this call, or the reason it goes to pyfixest.
 
-    ``ssc_ok=True`` (the ``sp.fepois`` entry point) lets a dict ``ssc=``
-    stay native; :func:`fit_fepois` applies it. Other entry points leave
-    ``ssc=`` to pyfixest.
+    A dict ``ssc=`` stays native on the least-squares entry point
+    (``sp.feols``: neither ``poisson`` nor ``binomial``; :func:`fit_feols`
+    applies it, the IV form excepted) and with ``ssc_ok=True`` (the
+    ``sp.fepois`` entry point; :func:`fit_fepois` applies it). The GLM
+    entry points leave ``ssc=`` to pyfixest.
     """
     if not isinstance(data, pd.DataFrame):
         return "data is not a pandas DataFrame"
     ssc_cfg: Optional[Dict[str, Any]] = None
     if ssc is not None:
-        # sp.fepois applies fixest's four switches itself (fit_fepois);
-        # the other estimators leave ssc= to pyfixest.
-        if not ssc_ok:
+        # sp.feols (fit_feols) and sp.fepois (fit_fepois) apply fixest's
+        # four switches themselves; the GLM estimators leave ssc= to pyfixest.
+        if not (ssc_ok or not (poisson or binomial)):
             return "ssc= is a pyfixest object"
         normalized = _normalize_ssc(ssc)
         if isinstance(normalized, str):
@@ -600,6 +608,8 @@ def plan(
     instr: List[str] = []
     rhs: List[_Term]
     if iv is not None:
+        if ssc_cfg is not None:
+            return "ssc= with the IV form"
         lhs, exog_names, fe, endog, instr = iv
         rhs = list(exog_names)
     else:
@@ -895,6 +905,16 @@ def fit_feols(
                 "df_resid": df_resid,
             },
         )
+    if p.ssc is not None:
+        # The fast fit applied fixest's default factor; swap it for the
+        # requested one. ssc={'k_fixef': 'full'} counts every absorbed level,
+        # nested in the cluster or not: Stata ``areg ..., vce(cluster c)``.
+        args = (p.vcov, N, k, int(a["df_k"]), int(a["df_k_cluster"]), G)
+        V = V * (_ssc_factor(p.ssc, *args) / _ssc_factor(dict(_SSC_DEFAULT), *args))
+        if p.vcov != "cr1":
+            # fixest's t tests use N - K with the same K (k_fixef='none':
+            # the slopes only), whether or not k_adj applies it to V
+            df_t = N - _ssc_k(p.ssc, p.vcov, k, int(a["df_k"]), int(a["df_k_cluster"]))
     if coef_only:
         V = np.full((k, k), np.nan)
     se, t, pv = _inference(params, V, p, df_t, normal=False)
@@ -936,6 +956,8 @@ def fit_feols(
         diagnostics["Log-likelihood"] = float(ll)
 
     model_info = _model_info(p, "OLS", res.fe_kernel, fml)
+    if p.ssc is not None:
+        model_info["ssc"] = dict(p.ssc)
     if p.fe:
         model_info["fe_solver"] = a.get("fe_solver")
     if p.fe and not p.drop_singletons:

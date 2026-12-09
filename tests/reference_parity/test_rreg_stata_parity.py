@@ -5,9 +5,8 @@ Data: ``tests/_book_dec05r2_ldv_data.make()``. Command:
     rreg y x1 x2, genwt(w)
 
 Coefficients and weights: 1e-9 relative (same iteration rules, same stopping
-tolerance 0.01). Standard errors: 2e-3 relative. Stata documents its
-pseudo-value variance only in outline; ours follows Street, Carroll and
-Ruppert and the gap is stated in the docstring.
+tolerance 0.01). Standard errors: 1e-9 relative (the pseudo-value variance
+as rreg.ado computes it).
 """
 
 from __future__ import annotations
@@ -32,5 +31,5 @@ def test_rreg_matches_stata() -> None:
     np.testing.assert_allclose(
         np.asarray(fit.std_errors),
         [0.10697613231064, 0.18766550840919, 0.21562399756419],
-        rtol=2e-3,
+        rtol=1e-9,
     )

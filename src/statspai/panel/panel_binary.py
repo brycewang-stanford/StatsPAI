@@ -515,7 +515,17 @@ def panel_logit(
         an estimate would move by more than 1% of
         ``max(|estimate|, standard error)``.
     robust : str
-        'nonrobust' or 'robust'.
+        'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``,
+        ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``) built
+        from the analytic panel scores and the Hessian of the same
+        quadrature rule as the model-based SEs. Stata's ``xtlogit, re
+        vce(robust)`` instead re-evaluates the model with ``melogit, from(b)
+        iter(0)`` (``_xt_robust.ado``), whose quadrature Hessian is not the
+        one behind its own model-based SEs. At the default 12 nodes the two
+        robust SEs therefore differ by quadrature error (``xtlogit`` on the
+        RAND HIE panel of MUS ch. 22: 2e-4 in the slopes, 2e-3 in
+        ``lnsig2u``; more when ``sigma_u`` is large), and the gap closes as
+        ``n_quadrature`` grows (there below 1e-5 at 24 nodes, 1e-6 at 48).
     cluster : str or None
         Column for cluster-robust SEs.
     maxiter : int
@@ -739,7 +749,17 @@ def panel_probit(
         an estimate would move by more than 1% of
         ``max(|estimate|, standard error)``.
     robust : str
-        'nonrobust' or 'robust'.
+        'nonrobust' or 'robust'. With ``method='re'`` / ``'cre'``,
+        ``'robust'`` is the panel-clustered sandwich (``G / (G - 1)``) built
+        from the analytic panel scores and the Hessian of the same
+        quadrature rule as the model-based SEs. Stata's ``xtprobit, re
+        vce(robust)`` instead re-evaluates the model with ``meprobit, from(b)
+        iter(0)`` (``_xt_robust.ado``), whose quadrature Hessian is not the
+        one behind its own model-based SEs. At the default 12 nodes the two
+        robust SEs therefore differ by quadrature error (``xtlogit`` on the
+        RAND HIE panel of MUS ch. 22: 2e-4 in the slopes, 2e-3 in
+        ``lnsig2u``; more when ``sigma_u`` is large), and the gap closes as
+        ``n_quadrature`` grows (there below 1e-5 at 24 nodes, 1e-6 at 48).
     cluster : str or None
         Column for cluster-robust SEs.
     maxiter : int

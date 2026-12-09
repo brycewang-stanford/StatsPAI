@@ -60,6 +60,7 @@ from .._input_validation import check_columns
 from ..core._collinear import drop_collinear, independent_columns
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._nnmatch_pivot import stata_pivot_order
 from ._nnmatch_weighted import weighted_metric_transform, weighted_neighbour_sets
 
 __all__ = ["nnmatch"]
@@ -156,12 +157,14 @@ def _wls_slopes(
     """Slopes (constant excluded) of the ``w``-weighted regression of ``y``
     on ``X`` over the rows with positive weight.
 
-    A covariate that is constant or a linear combination of the ones
-    before it among those rows is omitted, its slope set to zero, with a
-    warning (Stata ``teffects nnmatch, biasadj()`` drops it the same way).
-    A minimum-norm solution would fit the same values on these rows but
+    A covariate that is constant or linearly dependent on the others
+    among those rows is omitted, its slope set to zero, with a warning. A
+    minimum-norm solution would fit the same values on these rows but
     extrapolate differently to the other arm, where the adjustment is
-    applied. Returns the slopes and the omitted names.
+    applied. Which member of a dependent set goes follows Stata
+    ``teffects nnmatch, biasadj()``: the one left over by a pivoted sweep
+    of the weighted, centred cross-product (see ``_nnmatch_pivot``), not
+    simply the later one. Returns the slopes and the omitted names.
     """
     use = w > 0
     k = X.shape[1]
@@ -173,6 +176,7 @@ def _wls_slopes(
         ["_cons", *labels],
         f"nnmatch bias adjustment{(' (' + arm + ')') if arm else ''}",
         stacklevel=4,
+        order=[0, *(1 + j for j in stata_pivot_order(X, w))],
     )
     if use.sum() < len(keep):
         raise DataInsufficient(

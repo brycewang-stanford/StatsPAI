@@ -855,9 +855,15 @@ def svar(
     A, B : K x K array-like, optional
         Short-run restrictions in the AB model ``A e_t = B u_t``. A number
         fixes an element, ``np.nan`` leaves it free. With only ``B`` given,
-        ``A`` is the identity; with only ``A`` given, ``B`` is diagonal with
-        a free diagonal. A lower-triangular ``B`` with ``A = I`` is the
-        recursive (Cholesky) identification in the order of the variables.
+        ``A`` is the identity. With only ``A`` given, ``B`` is diagonal:
+        ``B[i, i] = 1`` where ``A[i, i]`` is free and ``B[i, i]`` free where
+        ``A[i, i]`` is fixed, so each shock's scale is set once. An ``A``
+        with a free diagonal therefore gets ``B = I``, as Stata's ``svar,
+        aeq(A)`` without ``beq()``; for an ``A`` with a fixed (unit)
+        diagonal Stata still sets ``B = I``, which fixes every shock's
+        variance at one; pass ``B=np.eye(K)`` to reproduce that. A
+        lower-triangular ``B`` with ``A = I`` is the recursive (Cholesky)
+        identification in the order of the variables.
     long_run : K x K array-like, optional
         Restrictions on ``C = (I - A_1 - ... - A_p)^{-1} P``, the cumulative
         response of each variable to each shock, in the same notation. A
@@ -1123,7 +1129,11 @@ def svar(
     if A0 is None:
         A0 = np.eye(k)
     if B0 is None:
-        B0 = np.where(np.eye(k, dtype=bool), np.nan, 0.0)
+        # one scale normalisation per shock: through A when its diagonal
+        # element is free (B = I there, Stata's ``svar, aeq()`` without
+        # ``beq()``), through a free diagonal element of B otherwise
+        a_diag_free = np.isnan(np.diag(A0))
+        B0 = np.diag(np.where(a_diag_free, 1.0, np.nan))
     fit = _fit_ab(sigma, T, A0, B0, "short-run")
     short_result = SVARResult(
         identification="short-run", var_names=names, shock_names=shocks,

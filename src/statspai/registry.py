@@ -1117,6 +1117,18 @@ def _build_registry() -> None:
                     "variance, t and F critical values): number of cosine "
                     "terms = degrees of freedom. Default floor(0.4*T^(2/3))",
                 ),
+                ParamSpec(
+                    "cluster_df",
+                    "str",
+                    False,
+                    "min",
+                    "Two-way clustering small-sample factor: 'min' scales all "
+                    "three inclusion-exclusion terms by G_min/(G_min-1) "
+                    "(vcemway vmcfactor(minimum), reghdfe); 'per_term' scales "
+                    "each by its own G/(G-1) (Stata 18 regress, vce(cluster a "
+                    "b); R sandwich::vcovCL)",
+                    ["min", "per_term"],
+                ),
                 _MISSING_PARAM,
             ],
             returns="EconometricResults",
@@ -1276,7 +1288,7 @@ def _build_registry() -> None:
                     False,
                     "nonrobust",
                     "Standard error type",
-                    ["nonrobust", "hc0", "hc1", "hc2", "hc3"],
+                    ["nonrobust", "hc0", "hc1", "hc2", "hc3", "hac"],
                 ),
                 ParamSpec(
                     "cluster",
@@ -1315,7 +1327,7 @@ def _build_registry() -> None:
                     "'unadjusted', the 2SLS estimate). cluster= sets the variance "
                     "separately, e.g. wmatrix='robust', cluster='g' is "
                     "wmatrix(robust) vce(cluster g)",
-                    ["robust", "unadjusted", "cluster"],
+                    ["robust", "unadjusted", "cluster", "hac"],
                 ),
                 ParamSpec(
                     "gmm_vcov",
@@ -1328,6 +1340,24 @@ def _build_registry() -> None:
                     "is (X'Z W Z'X)^-1, Stata's vce(unadjusted) under "
                     "wmatrix(unadjusted)",
                     ["sandwich", "efficient"],
+                ),
+                ParamSpec(
+                    "hac_lags",
+                    "int",
+                    False,
+                    None,
+                    "With robust='hac' (any method) or wmatrix='hac' (GMM): "
+                    "kernel lags, Stata vce(hac kernel #) / wmatrix(hac kernel "
+                    "#); ivreg2 bw() is # + 1. Rows must be in time order "
+                    "without gaps",
+                ),
+                ParamSpec(
+                    "hac_kernel",
+                    "str",
+                    False,
+                    "bartlett",
+                    "Kernel for hac_lags",
+                    ["bartlett", "parzen", "quadraticspectral"],
                 ),
                 _MISSING_PARAM,
             ],
@@ -1454,6 +1484,24 @@ def _build_registry() -> None:
                     "Alias of robust=. vce='wild' with cluster= runs the WRE "
                     "wild cluster bootstrap on the endogenous coefficient "
                     "(Stata boottest after ivreg2)",
+                ),
+                ParamSpec(
+                    "hac_lags",
+                    "int",
+                    False,
+                    None,
+                    "With robust='hac' (any method) or wmatrix='hac' (GMM): "
+                    "kernel lags, Stata vce(hac kernel #) / wmatrix(hac kernel "
+                    "#); ivreg2 bw() is # + 1. Rows must be in time order "
+                    "without gaps",
+                ),
+                ParamSpec(
+                    "hac_kernel",
+                    "str",
+                    False,
+                    "bartlett",
+                    "Kernel for hac_lags",
+                    ["bartlett", "parzen", "quadraticspectral"],
                 ),
                 _MISSING_PARAM,
                 ParamSpec(
@@ -9309,8 +9357,9 @@ def _build_registry() -> None:
                     "str",
                     False,
                     "quantile",
-                    "Knot placement",
-                    ["quantile", "uniform"],
+                    "Knot placement: 'pctile' places them as Stata _pctile "
+                    "(npregress series knots)",
+                    ["quantile", "pctile", "uniform"],
                 ),
                 ParamSpec(
                     "grid", "int | array", False, None, "Where the function is shown"
@@ -12682,6 +12731,15 @@ def _build_registry() -> None:
             ),
             params=[
                 ParamSpec(
+                    "rmsea_divisor",
+                    "str",
+                    False,
+                    "n",
+                    "Sample size in the RMSEA and its 90% CI: 'n' as lavaan, "
+                    "'n-1' as Stata estat gof (larger by sqrt(N/(N-1)))",
+                    ["n", "n-1"],
+                ),
+                ParamSpec(
                     "model",
                     "str",
                     True,
@@ -13268,7 +13326,7 @@ def _build_registry() -> None:
             ),
             params=[],
             assumptions=[
-                "Missing values are dropped before sorting",
+                "Missing or infinite values raise DataInsufficient (drop them first)",
                 "type follows Hyndman and Fan's numbering",
             ],
             returns="np.ndarray",
@@ -14637,7 +14695,7 @@ def _build_registry() -> None:
             ),
             params=[],
             assumptions=[
-                "2SLS residuals",
+                "2SLS or two-step GMM residuals (GMM ones after method='gmm')",
                 "The indicator variables are exogenous",
                 "No absorbed fixed effects",
             ],
@@ -14657,11 +14715,13 @@ def _build_registry() -> None:
             name="cumby_huizinga",
             category="diagnostics",
             description=(
-                "Cumby-Huizinga test for serial correlation after OLS / 2SLS (Stata"
-                " actest / ivactest): H0 the error is MA(q), testing "
+                "Cumby-Huizinga test for serial correlation after OLS / 2SLS / "
+                "two-step GMM (Stata actest / ivactest): H0 the error is MA(q), "
+                "testing "
                 "autocorrelations at lags q+1 to q+s with the coefficient "
                 "estimation accounted for, iid or heteroskedasticity-robust. "
-                "d_weight='efficient' reproduces Stata actest."
+                "d_weight='efficient' reproduces Stata actest; kernel= with bw= "
+                "gives actest's kernel() bw() HAC/AC covariance."
             ),
             params=[],
             assumptions=[
@@ -39703,6 +39763,15 @@ def _build_registry() -> None:
                     "outcome_model; influence-function SE (sandwich refused)",
                 ),
                 _MISSING_PARAM,
+                ParamSpec(
+                    "ps_covariates",
+                    "list",
+                    False,
+                    None,
+                    "Propensity-model covariates when they differ from the "
+                    "outcome models' (Stata teffects aipw (y x) (d z)); None "
+                    "uses covariates",
+                ),
             ],
             returns="CausalResult",
             example='sp.aipw(df, y="wage", treat="trained", covariates=["age", "edu"])',

@@ -606,9 +606,26 @@ def qte(
     se : {'auto', 'analytic', 'bootstrap'}
         Standard-error method for the Firpo estimators. ``'auto'`` uses the
         analytic influence function without covariates and the bootstrap with
-        them (the analytic form treats ``p(X)`` as known, which is
-        conservative when it is estimated). Ignored by the other methods,
-        which are bootstrap-only.
+        them. With ``controls`` the analytic influence function stacks the
+        propensity logit's score with the quantile equations, so the
+        first-stage estimation of ``p(X)`` is accounted for (it lowers the
+        variance). Ignored by the other methods, which are bootstrap-only.
+
+        Stata ``ivqte, variance`` reports larger standard errors: its
+        plug-in formula (``as_var1`` in ``ivqte.ado`` 2.1.15) *adds* the
+        term ``E[p(1-p)(fi1/p + fi0/(1-p))^2]``, with
+        ``fi_d = (tau - P(Y <= q_d | X, D = d)) / f_d(q_d)``, to the
+        known-score variance where the efficient variance subtracts it.
+        In a Monte Carlo of 200 ``ivqte`` runs in Stata 18 (n = 3,000,
+        correctly specified logit) its mean reported SE was 0.129 / 0.117 /
+        0.130 at tau = .25 / .5 / .75 against a sampling SD of its own
+        estimates of 0.079 / 0.062 / 0.079; this estimator's SE tracks the
+        sampling SD.
+
+        .. versionchanged:: 1.50
+           With ``controls`` the analytic SE treated the fitted ``p(X)``
+           as known, which overstated it (0.0699 against 0.0655 at the
+           first quartile of the Cameron-Trivedi MEPS example).
     trim : float, default 0.001
         Propensity-score bound for the Firpo estimators with ``controls``:
         fitted scores outside ``[trim, 1 - trim]`` are handled by
@@ -780,12 +797,12 @@ def _qte_firpo(
     # the bootstrap resamples the input rows and re-applies the trim rule
     y_in, d_in, X_in = yv, dv, X
     n_low = n_high = 0
+    p_raw = keep = None
     if X is None:
         pscore = logit_pscore(None, dv)
     else:
-        pscore, keep, n_low, n_high = trim_pscore(
-            logit_pscore(X, dv, trim=None), trim, trim_method
-        )
+        p_raw = logit_pscore(X, dv, trim=None)
+        pscore, keep, n_low, n_high = trim_pscore(p_raw, trim, trim_method)
         if not keep.all():
             yv, dv, X = yv[keep], dv[keep], X[keep]
             if dv.min() == dv.max():
@@ -830,12 +847,28 @@ def _qte_firpo(
         from ._core import uniform_band
         from ._firpo import firpo_influence_matrix
 
-        se_arr = firpo_influence_se(yv, dv, pscore, taus, q1, q0, estimand)
+        if X is None:
+            # constant share: with self-normalised weights the estimated
+            # p cancels, so the known-score influence function is exact
+            se_arr = firpo_influence_se(yv, dv, pscore, taus, q1, q0, estimand)
+            influence = firpo_influence_matrix(yv, dv, pscore, taus, q1, q0, estimand)
+        else:
+            # fitted logit: stack its score with the quantile equations
+            # (the known-score form ignores the first stage and overstates
+            # the variance)
+            from ._firpo import firpo_influence_logit
+
+            assert p_raw is not None and keep is not None and X_in is not None
+            p_used = p_raw.copy()
+            p_used[keep] = pscore
+            influence = firpo_influence_logit(
+                y_in, d_in, X_in, p_raw, p_used, keep, taus, q1, q0, estimand
+            )
+            se_arr = np.std(influence, axis=0, ddof=1) / np.sqrt(len(y_in))
         z = stats.norm.ppf(1 - alpha / 2)
         ci_lo, ci_hi = effects - z * se_arr, effects + z * se_arr
         # Simultaneous band over the whole quantile grid (WP-7). Only the
         # analytic path can supply it: it needs influence functions.
-        influence = firpo_influence_matrix(yv, dv, pscore, taus, q1, q0, estimand)
         if np.isfinite(influence).all() and len(taus) > 1:
             uni_lo, uni_hi, _, uni_crit = uniform_band(
                 effects, influence, alpha=alpha, seed=seed

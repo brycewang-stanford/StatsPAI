@@ -47,11 +47,37 @@ def numeric_scores(
 
 
 def numeric_hessian(
-    fun: Callable[[np.ndarray], float], theta: np.ndarray, scale: np.ndarray
+    fun: Callable[[np.ndarray], float],
+    theta: np.ndarray,
+    scale: np.ndarray,
+    richardson: bool = False,
 ) -> np.ndarray:
-    """Hessian of the scalar ``fun`` by central second differences."""
+    """Hessian of the scalar ``fun`` by central second differences.
+
+    ``richardson=True`` (the covariance of the estimates) combines the
+    steps ``h`` and ``2h`` as ``(4 H(h) - H(2h)) / 3``, which removes the
+    ``O(h^2)`` truncation error of the central difference. That error is
+    about 5e-5 of the variances of the mean coefficients of a regression
+    with ARCH errors (Hamilton's federal funds ARCH(2), where Stata's
+    numerical Hessian agrees with the extrapolated one to 3e-7). When the
+    wider steps leave the region where the likelihood is defined, the
+    plain ``H(h)`` is returned.
+    """
+    H1 = _second_differences(fun, theta, steps(theta, scale, _H_STEP))
+    if not richardson:
+        return H1
+    H2 = _second_differences(fun, theta, steps(theta, scale, 2.0 * _H_STEP))
+    if not (np.all(np.isfinite(H1)) and np.all(np.isfinite(H2))):
+        return H1
+    out: np.ndarray = (4.0 * H1 - H2) / 3.0
+    return out
+
+
+def _second_differences(
+    fun: Callable[[np.ndarray], float], theta: np.ndarray, h: np.ndarray
+) -> np.ndarray:
+    """Central second differences of ``fun`` with the steps ``h``."""
     K = theta.size
-    h = steps(theta, scale, _H_STEP)
     H = np.empty((K, K))
     for i in range(K):
         for k in range(i, K):

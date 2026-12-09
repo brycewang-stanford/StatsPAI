@@ -241,21 +241,21 @@ the `1/h` in `K_h` cancels). *Documented.* Implementation conventions,
 - pairs with a missing `x` or `y` are dropped;
 - the local design uses the points with `K > 0`; the normal equations
   `X'WX b = X'Wy` are solved directly;
-- `nan` where fewer than `degree + 1` points have positive weight, or where
-  the normal equations are exactly singular (`LinAlgError`); otherwise the
-  solve result is returned, even when it is ill-conditioned;
+- `nan` where fewer than two points have positive weight (at every degree,
+  including 0); otherwise the local degree is reduced to (number of distinct
+  `x` in the window) - 1, and `nan` only where the normal equations are
+  exactly singular (`LinAlgError`); otherwise the solve result is returned,
+  even when it is ill-conditioned;
 - `bandwidth <= 0` raises `ValueError("lpoly bandwidth must be positive,
   got <h>")`; `bandwidth=None` raises `TypeError` (no ROT bandwidth);
 - `at` must be one-dimensional (a 0-d array raises `TypeError`).
 
-Divergence from Stata in degenerate windows (*black box*, E6): where the
-window holds a single distinct `x` (or too few for the degree), `lpoly`
-still reports a value, the local mean or the lower-degree fit (e.g. degree
-1, `h = 0.01`, three tied points at `x_0`: Stata 2, StatsPAI `nan`), and it
-reports missing where only one observation is in the window (StatsPAI
-returns that observation's `y` for degree 0). The parity fixture never
-reaches these points (`_s_y` agrees to 1e-10). Kept as is (changing it
-would change StatsPAI's numbers); open item.
+Degenerate windows follow Stata (*black box*, E6 and the batch-6 runs of
+2026-12-09): fewer than two rows with positive weight give missing at every
+degree, including degree 0; otherwise the local degree is reduced to
+(number of distinct `x` in the window) - 1, so one repeated `x` gives the
+kernel-weighted mean (degree 1, `h = 0.01`, three tied points at `x_0`:
+Stata 2, StatsPAI 2).
 
 `psmatch2_llr_smoothed_outcome(outcome, pscore, treated, support,
 bandwidth, degree=1)`: `lpoly_predict` fitted on the controls

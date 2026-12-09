@@ -48,9 +48,16 @@ class ACDResult(ResultProtocolMixin):
     vcov : pandas.DataFrame or None
         Covariance matrix of ``params`` (of the kind ``vce`` names).
     psi : numpy.ndarray
-        Expected durations ``psi_t``.
+        Expected durations ``psi_t``, one per duration (length ``n``); the
+        first ``max(r, s)`` are the presample values, the sample mean.
     residuals : numpy.ndarray
-        Standardized durations ``x_t / psi_t`` (mean one under the model).
+        Standardized durations ``x_t / psi_t`` (mean one under the
+        model), one per duration (length ``n``). The first ``max(r, s)``
+        divide by the presample ``psi``; with ``presample='tsay'`` they
+        are not part of the likelihood (``n_used = n - max(r, s)``), so
+        test the residuals the model was fitted to with
+        ``residuals[n - n_used:]`` (Tsay's ``acd()`` returns only those).
+        With ``presample='acdm'`` all ``n`` enter the likelihood.
     log_likelihood, aic, bic : float
         Over the observations that enter the likelihood (``n_used``).
 

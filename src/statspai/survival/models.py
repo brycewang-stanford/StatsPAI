@@ -2419,6 +2419,41 @@ def _aft_log_density_survivor(z: np.ndarray, family: str) -> Tuple[Any, Any]:
     return z - 2.0 * sp_z, -sp_z
 
 
+def _information_defect(H: np.ndarray, scales: np.ndarray) -> List[int]:
+    """Parameters on which the observed information ``-H`` is not positive
+    definite, or so nearly singular that the point is no maximum.
+
+    ``-H`` is first put in the units of one standard deviation of each
+    regressor (``scales``; 1 for the constant and the ancillary
+    parameters), so the test does not depend on how the covariates are
+    measured. An eigenvalue at or below ``1e-10`` of the largest marks a
+    direction in which the likelihood is flat or curves upwards: a saddle,
+    or a coefficient that has run off along a ridge (the log-logistic with
+    delayed entry from a poor start, where ``sick`` ran to -4.5 and the
+    curvature in it was ~1e-12 of the others). The parameters with a large
+    loading on such a direction are returned; an empty list means the
+    point is a proper maximum.
+    """
+    A = -np.asarray(H, dtype=float)
+    k = A.shape[0]
+    if k == 0:
+        return []
+    if not np.all(np.isfinite(A)):
+        return list(range(k))
+    A = 0.5 * (A + A.T) / np.outer(scales, scales)
+    try:
+        w, V = np.linalg.eigh(A)
+    except np.linalg.LinAlgError:
+        return list(range(k))
+    top = float(np.max(np.abs(w)))
+    weak = w <= 1e-10 * top
+    if top <= 0 or not weak.any():
+        return [] if top > 0 else list(range(k))
+    load = np.max(np.abs(V[:, weak]), axis=1)
+    flagged = [j for j in range(k) if load[j] >= 0.3]
+    return flagged or [int(np.argmax(load))]
+
+
 @records_call("survreg")
 @accepts_aliases(vce="robust")
 def survreg(
@@ -2528,6 +2563,14 @@ def survreg(
         differ by the sum of ``log(t)`` over the events), and what
         :func:`sp.aft` reports for the same fit. ``model_info
         ['ll_scale']`` names the convention of ``'Log-likelihood'``.
+        The full model is started from the constant-only fit, as Stata's
+        ``streg`` does. ``model_info['converged']`` is ``False``, with a
+        ``ConvergenceWarning``, when the score is not zero or when the
+        observed information is not positive definite at the estimate;
+        ``model_info['non_concave_params']`` then names the parameters
+        in which the likelihood is flat or not concave (a coefficient
+        running off to infinity, as when no event occurs in one level of
+        a dummy).
 
     Examples
     --------
@@ -2735,22 +2778,28 @@ def survreg(
         _sf.SharedGroups(data[shared].to_numpy(), E) if shared is not None else None
     )
 
-    def parts(theta: np.ndarray, times: np.ndarray) -> Tuple[Any, Any]:
+    def parts(
+        theta: np.ndarray, times: np.ndarray, design: np.ndarray = X
+    ) -> Tuple[Any, Any]:
         """``log f`` and ``log S`` at ``times`` of the model without
-        frailty; complex-step safe."""
+        frailty; complex-step safe. ``design`` is ``X`` or its leading
+        columns (the constant-only model that supplies the start)."""
+        q = design.shape[1]
         if family == "gompertz":
-            return _sf.gompertz_parts(X @ theta[:p], theta[p], times)
-        ln_s = theta[p] if has_scale else 0.0
+            return _sf.gompertz_parts(design @ theta[:q], theta[q], times)
+        ln_s = theta[q] if has_scale else 0.0
         log_times = np.log(times)
-        z = (log_times - X @ theta[:p]) / np.exp(ln_s)
+        z = (log_times - design @ theta[:q]) / np.exp(ln_s)
         log_f, log_S = _aft_log_density_survivor(z, family)
         return log_f - ln_s - log_times, log_S
 
-    def obs_loglik(theta: np.ndarray, with_frailty: bool) -> np.ndarray:
+    def obs_loglik(
+        theta: np.ndarray, with_frailty: bool, design: np.ndarray = X
+    ) -> np.ndarray:
         """Per-observation (per-group with ``shared=``) log-likelihood of
         t; complex-step safe."""
         theta = np.asarray(theta)
-        log_f, log_S = parts(theta, T)
+        log_f, log_S = parts(theta, T, design)
         if with_frailty and groups is not None:
             return _sf.shared_frailty(
                 log_f, log_S, events, theta[-1], str(frailty_kind), groups
@@ -2762,7 +2811,7 @@ def survreg(
         ll = np.where(events, log_f, log_S)
         if truncated.any():
             # left truncation: condition on survival to the entry time
-            _, log_S0 = parts(theta, T0_eval)
+            _, log_S0 = parts(theta, T0_eval, design)
             if with_frailty:
                 _, log_S0 = _sf.unshared_frailty(
                     log_S0, log_S0, theta[-1], str(frailty_kind)
@@ -2770,17 +2819,20 @@ def survreg(
             ll = ll - np.where(truncated, log_S0, 0.0)
         return np.asarray(ll)
 
-    def fit(with_frailty: bool, start: np.ndarray) -> Tuple[Any, ...]:
-        def fn(t: np.ndarray) -> np.ndarray:
-            return obs_loglik(t, with_frailty)
-
+    def bfgs(fn: Any, start: np.ndarray) -> np.ndarray:
         def neg(t: np.ndarray) -> float:
             with np.errstate(all="ignore"):
                 v = float(np.sum(np.real(fn(t))))
             return -v if np.isfinite(v) else 1e300
 
         res = optimize.minimize(neg, start, method="BFGS", options={"gtol": 1e-7})
-        est, scores, H, _ = ml_newton_polish(fn, np.asarray(res.x, dtype=float))
+        return np.asarray(res.x, dtype=float)
+
+    def fit(with_frailty: bool, start: np.ndarray) -> Tuple[Any, ...]:
+        def fn(t: np.ndarray) -> np.ndarray:
+            return obs_loglik(t, with_frailty)
+
+        est, scores, H, _ = ml_newton_polish(fn, bfgs(fn, start))
         return est, scores, H, float(np.sum(np.real(fn(est))))
 
     k_base = p + (1 if has_scale else 0)
@@ -2790,7 +2842,45 @@ def survreg(
         theta0[0] = float(np.log(max(E.sum(), 1.0) / T.sum()))
     else:
         theta0[0] = float(np.mean(log_t))
-    est0, scores0, H0, ll0 = fit(False, theta0)
+    # regressor units for the definiteness check: one standard deviation
+    # (1 for the constant, a constant column and the ancillary parameters)
+    x_sd = np.std(X, axis=0)
+    x_sd = np.where(x_sd > 0, x_sd, 1.0)
+
+    def defect(H: np.ndarray) -> List[int]:
+        scales = np.ones(H.shape[0])
+        scales[:p] = x_sd
+        if family == "gompertz":
+            # gamma is a rate per unit of t: its curvature scales with t^2
+            t_sd = float(np.std(T))
+            scales[p] = t_sd if t_sd > 0 else 1.0
+        return _information_defect(H, scales)
+
+    starts = []
+    if p > 1:
+        # Stata's streg route: the constant-only model first, the full
+        # model from it with zero slopes. From theta0 itself BFGS's first
+        # line search can throw a coefficient so far that the likelihood
+        # is flat in it: the log-logistic hazard tends to 1 / (sigma t)
+        # whatever x'b, so with delayed entry ``sick`` ran to -4.5 and the
+        # fit stopped 132 log-likelihood units below the maximum.
+        const = bfgs(
+            lambda t: obs_loglik(t, False, X[:, :1]),
+            np.concatenate([theta0[:1], theta0[p:]]),
+        )
+        from_const = theta0.copy()
+        from_const[0] = const[0]
+        from_const[p:] = const[1:]
+        starts.append(from_const)
+    starts.append(theta0)
+    fit0 = None
+    for start_value in starts:
+        candidate = fit(False, start_value)
+        if fit0 is None or not np.isfinite(fit0[3]) or candidate[3] > fit0[3] + 1e-9:
+            fit0 = candidate
+        if not defect(fit0[2]):
+            break
+    est0, scores0, H0, ll0 = fit0
 
     frailty_info: Dict[str, Any] = {}
     est, scores, H, loglik_val = est0, scores0, H0, ll0
@@ -2853,6 +2943,24 @@ def survreg(
         )
     se_all = se_from_vcov(var_mat)
     grad_norm = float(np.max(np.abs(scores.sum(axis=0))))
+    est_names = list(param_names)
+    if has_scale:
+        est_names.append("gamma" if family == "gompertz" else "log(sigma)")
+    if len(est) > k_base:
+        est_names.append("log(theta)")
+    flat = [est_names[j] for j in defect(H)]
+    converged = bool(grad_norm < 1e-5 * max(1.0, n**0.5)) and not flat
+    if flat:
+        import warnings
+
+        warnings.warn(
+            "survreg: the fit stopped where the log-likelihood is not "
+            f"concave or is flat in {flat}: no maximum was reached "
+            "(converged=False). A coefficient may be running off to "
+            "infinity, or the model is not identified in it.",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
 
     beta_hat = est[:p]
     log_sigma_hat = float(est[p]) if has_scale else 0.0
@@ -2888,7 +2996,8 @@ def survreg(
         "ll_log_time": float(loglik_val + np.sum(log_t[events])),
         "ll_scale": "duration t (R survreg); ll_log_time is Stata streg's",
         "gradient_norm": grad_norm,
-        "converged": bool(grad_norm < 1e-5 * max(1.0, n**0.5)),
+        "converged": converged,
+        "non_concave_params": flat,
         "delayed_entry": bool(truncated.any()),
         "start": start,
         **frailty_info,

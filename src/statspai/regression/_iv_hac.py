@@ -1,6 +1,9 @@
-"""HAC (kernel) weight matrix for ``sp.iv(method='gmm', wmatrix='hac')``.
+"""HAC (kernel) moment covariance for ``sp.iv``.
 
-Stata ``ivregress gmm ..., wmatrix(hac kernel #)``: the moment covariance
+Two uses: the GMM weight matrix, Stata ``ivregress gmm ..., wmatrix(hac
+kernel #)``, and the HAC variance of any k-class / GMM fit, ``sp.iv(...,
+robust='hac', hac_lags=#)`` = ``ivregress ..., vce(hac kernel #)`` =
+``ivreg2 ..., robust bw(# + 1)``. The moment covariance
 is the kernel-weighted sum of the autocovariances of ``W_i e_i`` over the
 rows in their data order, with kernel argument ``j / (# + 1)`` (so the
 Bartlett weights are ``1 - j / (# + 1)``, Newey-West with ``#`` lags).
@@ -33,28 +36,34 @@ def resolve_hac_options(
     hac_kernel: Any,
     hac_lags: Any,
     cluster: Any,
+    *,
+    vce_hac: bool = False,
 ) -> Tuple[Optional[str], Optional[int]]:
     """Validate ``hac_kernel=`` / ``hac_lags=``; return ``(kernel, lags)``.
 
-    Both are ``None`` unless ``wmatrix == 'hac'``. ``hac_lags`` is required
-    with ``wmatrix='hac'`` (an integer of at least 1, as in Stata, which
-    refuses ``hac bartlett 0``) and refused otherwise.
+    Both are ``None`` unless ``wmatrix == 'hac'`` or the variance is HAC
+    (``vce_hac``, i.e. ``robust='hac'``). ``hac_lags`` is then required (an
+    integer of at least 1, as in Stata, which refuses ``hac bartlett 0``);
+    otherwise it is refused.
     """
-    if wmatrix != "hac":
+    what = "robust='hac'" if vce_hac and wmatrix != "hac" else "wmatrix='hac'"
+    if wmatrix != "hac" and not vce_hac:
         if hac_lags is not None or hac_kernel is not None:
             raise MethodIncompatibility(
-                "hac_lags= / hac_kernel= set the HAC weight matrix and "
-                "need wmatrix='hac'.",
-                recovery_hint="Pass method='gmm', wmatrix='hac', hac_lags=<int>.",
+                "hac_lags= / hac_kernel= set the HAC weight matrix or "
+                "variance and need wmatrix='hac' or robust='hac'.",
+                recovery_hint="Pass robust='hac', hac_lags=<int> (HAC "
+                "variance), or method='gmm', wmatrix='hac', hac_lags=<int>.",
                 diagnostics={"wmatrix": wmatrix},
             )
         return None, None
     if cluster is not None:
         raise MethodIncompatibility(
-            "wmatrix='hac' cannot be combined with cluster= (Stata "
-            "ivregress gmm has no clustered HAC weight matrix).",
-            recovery_hint="Drop cluster=, or use wmatrix='cluster'.",
-            diagnostics={"wmatrix": "hac"},
+            f"{what} cannot be combined with cluster= (Stata ivregress "
+            "has no clustered HAC weight matrix or variance).",
+            recovery_hint="Drop cluster=, or use robust='cluster' / "
+            "wmatrix='cluster'.",
+            diagnostics={"hac": what},
         )
     kernel_key = "bartlett" if hac_kernel is None else str(hac_kernel).strip().lower()
     if kernel_key not in _HAC_KERNELS:
@@ -69,10 +78,11 @@ def resolve_hac_options(
         )
     if hac_lags is None:
         raise MethodIncompatibility(
-            "wmatrix='hac' needs hac_lags= (the number of lags, as in "
-            "Stata's wmatrix(hac bartlett #)).",
+            f"{what} needs hac_lags= (the number of lags, as in "
+            "Stata's vce(hac bartlett #) / wmatrix(hac bartlett #); "
+            "ivreg2's bw() is # + 1).",
             recovery_hint="Pass hac_lags=<int>, e.g. hac_lags=2.",
-            diagnostics={"wmatrix": "hac"},
+            diagnostics={"hac": what},
         )
     if isinstance(hac_lags, bool) or not float(hac_lags).is_integer():
         raise MethodIncompatibility(
@@ -84,8 +94,8 @@ def resolve_hac_options(
     if lags < 1:
         raise MethodIncompatibility(
             f"hac_lags={lags} must be at least 1 (with no lags the HAC "
-            "matrix is the robust one: use wmatrix='robust').",
-            recovery_hint="Pass hac_lags >= 1, or wmatrix='robust'.",
+            "matrix is the robust one: use robust='hc0' / wmatrix='robust').",
+            recovery_hint="Pass hac_lags >= 1, or the robust option.",
             diagnostics={"hac_lags": lags},
         )
     return _HAC_KERNELS[kernel_key], lags

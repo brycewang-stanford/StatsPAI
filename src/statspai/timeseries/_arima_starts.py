@@ -98,3 +98,74 @@ def common_factor_starts(
             v[pos[f"ma.L{j}"]] = ma_poly[j]
         out.append(v)
     return out
+
+
+#: Largest partial autocorrelation drawn for an opt-in random start; the
+#: search itself reaches the boundary, the starts stay off it.
+RANDOM_PACF_BOUND = 0.97
+
+
+def random_starts(
+    names: Sequence[str],
+    base: np.ndarray,
+    n_starts: int,
+    seed: int = 0,
+    bound: float = RANDOM_PACF_BOUND,
+) -> List[np.ndarray]:
+    """Random stationary, invertible starting vectors (``sp.arima``'s
+    ``n_starts=``).
+
+    Each lag polynomial (``ar``, ``ma``, ``ar.S``, ``ma.S``) gets
+    coefficients whose partial autocorrelations are drawn uniformly on
+    ``(-bound, bound)`` and mapped to a stationary polynomial (the map
+    statsmodels uses for its own search); a moving-average polynomial takes the
+    negated coefficients of a stationary one, so it is invertible. The
+    other parameters (mean, regressors, innovation variance) keep
+    ``base``. The draws are reproducible: the same ``seed`` gives the same
+    starts.
+
+    Parameters
+    ----------
+    names : sequence of str
+        statsmodels' parameter names, e.g. ``ar.L1``, ``ma.L2``,
+        ``ar.S.L12``, ``sigma2``.
+    base : numpy.ndarray
+        Values of every parameter outside the lag polynomials.
+    n_starts : int
+        Number of vectors.
+    seed : int, default 0
+    bound : float, default 0.97
+
+    Returns
+    -------
+    list of numpy.ndarray
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from statspai.timeseries._arima_starts import random_starts
+    >>> out = random_starts(["ar.L1", "ma.L1", "sigma2"], np.array([0, 0, 1.0]), 2)
+    >>> len(out), all(abs(v[0]) < 1 and abs(v[1]) < 1 for v in out)
+    (2, True)
+    """
+    from statsmodels.tsa.statespace.tools import constrain_stationary_univariate
+
+    groups: Dict[str, List[int]] = {}
+    for i, nm in enumerate(names):
+        for prefix in ("ar.S.L", "ma.S.L", "ar.L", "ma.L"):
+            if nm.startswith(prefix):
+                groups.setdefault(prefix, []).append(i)
+                break
+    rng = np.random.default_rng(seed)
+    out: List[np.ndarray] = []
+    for _ in range(int(n_starts)):
+        v = np.asarray(base, dtype=float).copy()
+        for prefix, pos in groups.items():
+            r = rng.uniform(-bound, bound, size=len(pos))
+            coef = np.asarray(
+                constrain_stationary_univariate(r / np.sqrt(1.0 - r * r)),
+                dtype=float,
+            )
+            v[pos] = -coef if prefix.startswith("ma") else coef
+        out.append(v)
+    return out

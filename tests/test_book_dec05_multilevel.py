@@ -372,7 +372,7 @@ def test_lrtest_regress_against_mixed_matches_stata():
     # Stata 18: regress wm ; mixed wm || id:, mle
     #   e(ll) -207.713032222511 / -184.578386826239
     #   e(chi2_c) = 46.269290792544, e(p_c) = 5.1533383837531e-12 (chibar2(01))
-    #   lrtest ri ols, force: chi2(2), p = 8.9691474473285e-11
+    #   lrtest ri . (vs mixed wm, mle): chi2(1), p = 1.030667676751e-11
     ml = sp.mixed(d, "wm", [], "id", method="ml")
     r = sp.lrtest(ols, ml)
     assert r.chi2 == pytest.approx(46.269290792544, rel=1e-9)
@@ -380,8 +380,8 @@ def test_lrtest_regress_against_mixed_matches_stata():
     assert r.restricted_logL == pytest.approx(-207.713032222511, rel=1e-10)
     assert r.boundary_corrected and r.df == 1
     naive = sp.lrtest(ols, ml, boundary=False)
-    assert naive.df == 2
-    assert naive.p_value == pytest.approx(8.9691474473285e-11, rel=1e-6)
+    assert naive.df == 1
+    assert naive.p_value == pytest.approx(1.030667676751e-11, rel=1e-6)
     # REML: against the OLS restricted likelihood, as Stata mixed, reml
     # reports it: e(chi2_c) = 46.960730560240, e(p_c) = 3.6211687452287e-12
     reml = sp.mixed(d, "wm", [], "id")

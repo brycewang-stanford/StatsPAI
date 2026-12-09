@@ -27,7 +27,8 @@ def test_missing_pyfixest_says_which_extra_to_install():
     # ModuleNotFoundError from inside the function.
     # Since 2026-12 sp.ssc itself works without pyfixest (it returns the
     # plain switch dict that the native sp.fepois engine reads); the install
-    # hint now comes from sp.feols, which applies ssc= through pyfixest.
+    # hint now comes from sp.feols when ssc= meets what only pyfixest
+    # applies (two-way clustering, the IV form).
     df = sp.dgp_panel(n_units=10, n_periods=5, seed=0)
     with mock.patch.dict(sys.modules, {"pyfixest": None}):
         switches = sp.ssc("areg")
@@ -38,7 +39,9 @@ def test_missing_pyfixest_says_which_extra_to_install():
             "G_df": "min",
         }
         with pytest.raises(MissingDependencyError) as err:
-            sp.feols("y ~ x | unit", data=df, ssc=switches)
+            sp.feols(
+                "y ~ x | unit", data=df, vcov={"CRV1": "unit + time"}, ssc=switches
+            )
     assert isinstance(err.value, ImportError)
     assert "fixest" in str(err.value)
 

@@ -39,6 +39,7 @@ def ri_mode(
     u0: np.ndarray,
     max_inner: int = 50,
     tol: float = 1e-10,
+    loglik_vec: Optional[Callable[[np.ndarray], np.ndarray]] = None,
 ) -> Tuple[np.ndarray, np.ndarray, bool]:
     """Conditional modes û_g and curvatures H_g for all groups at once.
 
@@ -46,9 +47,23 @@ def ri_mode(
     simultaneously, with the per-block path's step damping; once every
     group meets the step criterion one further (quadratically convergent)
     step is taken so û is at machine precision.
+
+    With ``loglik_vec`` the steps are backtracked group by group until the
+    log integrand does not decrease.  Plain Newton can cycle on a
+    log-concave but far-from-quadratic integrand -- a cloglog cluster
+    whose responses are all 1 under a large frailty variance alternates
+    between two points for ever -- and the marginal likelihood then
+    depends on the warm start.  Steps that increase the integrand, which
+    is every step near the mode, are taken unchanged.
     """
     inv_s2 = 1.0 / max(sigma2, _EPS)
     u = u0.astype(float).copy()
+
+    def integrand(uu: np.ndarray, fn: Callable[[np.ndarray], np.ndarray]) -> np.ndarray:
+        ll = np.bincount(gidx, weights=fn(eta_fixed + uu[gidx]), minlength=n_groups)
+        return np.asarray(ll - 0.5 * inv_s2 * uu**2)
+
+    h_cur = integrand(u, loglik_vec) if loglik_vec is not None else None
     all_done = False
     converged = False
     for _ in range(max_inner):
@@ -61,6 +76,15 @@ def ri_mode(
         u_abs = np.abs(u) + 1e-12
         cap = 5.0 * np.maximum(u_abs, 1.0)
         step = np.where(np.abs(step) > cap, np.sign(step) * cap, step)
+        if h_cur is not None and loglik_vec is not None:
+            h_new = integrand(u + step, loglik_vec)
+            for _half in range(40):
+                worse = ~(h_new >= h_cur - 1e-12 * (1.0 + np.abs(h_cur)))
+                if not np.any(worse):
+                    break
+                step = np.where(worse, 0.5 * step, step)
+                h_new = np.where(worse, integrand(u + step, loglik_vec), h_new)
+            h_cur = h_new
         u = u + step
         if all_done:
             converged = True
@@ -89,7 +113,9 @@ def ri_marginal_loglik(
     Updates ``u_cache`` in place with the new modes (warm start for the
     next call).  Returns ``-inf`` when a curvature is non-positive.
     """
-    u, H, _ = ri_mode(eta_fixed, gidx, n_groups, sigma2, curv_score, u_cache)
+    u, H, _ = ri_mode(
+        eta_fixed, gidx, n_groups, sigma2, curv_score, u_cache, loglik_vec=loglik_vec
+    )
     u_cache[:] = u
     if not np.all(H > 0):
         return -np.inf

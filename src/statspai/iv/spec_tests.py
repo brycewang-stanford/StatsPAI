@@ -107,9 +107,27 @@ _ROBUST = {"robust", "hc0", "hc1", "hc2", "hc3", "heteroskedastic"}
 
 
 def _design(result: Any, what: str, *, allow_absorb: bool) -> Dict[str, Any]:
-    """The 2SLS design ``sp.iv`` stored, validated for ``what``."""
-    iv = (getattr(result, "data_info", None) or {}).get("iv")
+    """The 2SLS design ``sp.iv`` stored, validated for ``what``.
+
+    A two-step GMM fit (``data_info['iv_gmm']``) is accepted too: these
+    statistics use the 2SLS residuals of the same design (``ivreg2``'s
+    first-step moment covariance), so after efficient GMM they equal those
+    of the 2SLS fit with the matching covariance. The HAC weight matrix
+    has no HAC version of the statistics here and is refused.
+    """
+    di = getattr(result, "data_info", None) or {}
+    iv = di.get("iv")
     mi = getattr(result, "model_info", None) or {}
+    gmm = di.get("iv_gmm")
+    if not isinstance(iv, dict) and isinstance(gmm, dict):
+        if gmm.get("wmatrix") == "hac":
+            raise MethodIncompatibility(
+                f"{what} has no HAC version; this GMM fit uses the HAC "
+                "weight matrix.",
+                recovery_hint="Use a robust or cluster weight matrix.",
+                diagnostics={"wmatrix": "hac"},
+            )
+        iv = gmm
     if not isinstance(iv, dict) or iv.get("W") is None:
         raise MethodIncompatibility(
             f"{what} needs a 2SLS fit from sp.iv / sp.ivreg; this result does "
@@ -225,6 +243,9 @@ def _resolve_vce(
     if vce is None:
         if cluster is not None or fit_cluster:
             kind = "cluster"
+        elif mi.get("gmm_wmatrix") in ("robust", "unadjusted"):
+            # after GMM the moment covariance of the weight matrix
+            kind = "robust" if mi["gmm_wmatrix"] == "robust" else "iid"
         elif str(mi.get("robust", "nonrobust")).lower() != "nonrobust":
             kind = "robust"
         else:

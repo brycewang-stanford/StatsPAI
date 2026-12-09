@@ -52,12 +52,17 @@ class TSSmoothResult(ResultProtocolMixin):
     estimated : bool
         Whether the parameters were chosen by least squares.
     rss, rmse : float or None
-        Stata's ``r(rss)`` and ``r(rmse)``: the sum of squared differences
-        between the series and ``smoothed`` in the sample, and
-        ``sqrt(rss / n)`` (``None`` for ``ma`` and ``nl``). That is the
-        sum of squared one-step forecast errors except for
-        ``dexponential`` without ``forecast``, where it measures the
-        smoothed series.
+        The sum of squared differences between the series and
+        ``smoothed`` in the sample, and ``sqrt(rss / n)`` (``None`` for
+        ``ma`` and ``nl``). That is the sum of squared one-step forecast
+        errors except for ``dexponential`` without ``forecast``, where it
+        measures the smoothed series. ``rss`` is summed in double
+        precision, which is Stata's ``r(prss)`` (see :attr:`prss`). Stata's
+        ``r(rss)`` rounds each squared error to single (float) precision
+        before summing (as ``generate float e2 = (y - s)^2`` would), so it
+        differs from ``rss`` in about the ninth significant digit;
+        ``detail['rss_float']`` reproduces it. ``rmse`` is
+        ``sqrt(rss / n)``; Stata's ``r(rmse)`` uses its ``r(rss)``.
     initial : dict
         Starting values: ``s1_0`` (and ``s2_0``) as Stata reports them,
         and for ``shwinters`` the seasonal terms ``seasonal_0``.
@@ -71,8 +76,10 @@ class TSSmoothResult(ResultProtocolMixin):
         values (Stata ``r(N_pre)``).
     detail : dict
         For the recursive methods ``one_step`` (the in-sample one-step
-        forecasts) and ``sse_one_step`` (their sum of squared errors, the
-        criterion the least-squares parameters minimise).
+        forecasts), ``sse_one_step`` (their sum of squared errors, the
+        criterion the least-squares parameters minimise) and
+        ``rss_float`` (Stata's ``r(rss)``: the squared differences behind
+        ``rss`` rounded to float precision, then summed).
 
     Examples
     --------
@@ -95,6 +102,21 @@ class TSSmoothResult(ResultProtocolMixin):
     n_obs: int
     n_pre: Optional[int]
     detail: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def prss(self) -> Optional[float]:
+        """Stata's ``r(prss)``, the penalised sum of squared errors.
+
+        Stata reports it for ``hwinters`` and ``shwinters`` when it
+        chooses the parameters, and penalises parameters outside
+        ``[0, 1]`` in the criterion. StatsPAI searches inside ``[0, 1]``
+        with no penalty, so the value equals :attr:`rss` at the chosen
+        parameters. ``None`` for the other methods and when the
+        parameters are given, as in Stata.
+        """
+        if self.estimated and self.method in ("hwinters", "shwinters"):
+            return self.rss
+        return None
 
     def summary(self) -> str:
         lines = [f"tssmooth {self.method}", "=" * (9 + len(self.method))]
@@ -490,6 +512,12 @@ def tssmooth(
     return _finish(key, x, n, names, fixed, run, initial, m, wrap)
 
 
+def _float_sum_of_squares(e: np.ndarray) -> float:
+    """Stata's ``r(rss)``: each squared error stored as a float, summed in
+    double precision."""
+    return float(np.sum((e * e).astype(np.float32).astype(np.float64)))
+
+
 def _samp0(samp0: Any, limit: int, least: int) -> int:
     try:
         m = int(samp0)
@@ -594,7 +622,11 @@ def _finish(
         },
         n_obs=n,
         n_pre=n_pre,
-        detail={"one_step": one_step, "sse_one_step": float(np.sum((x - fc) ** 2))},
+        detail={
+            "one_step": one_step,
+            "sse_one_step": float(np.sum((x - fc) ** 2)),
+            "rss_float": _float_sum_of_squares(x - out[:n]),
+        },
     )
 
 

@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import ast
 import re
-from typing import Any, ClassVar, Dict, List, Optional, Tuple
+from typing import Any, ClassVar, Dict, List, Literal, Optional, Tuple
 
 import pandas as pd
 
@@ -351,6 +351,7 @@ def path_analysis(
     growth: bool = False,
     auto_cov_y: bool = False,
     missing: str = "listwise",
+    rmsea_divisor: Literal["n", "n-1"] = "n",
 ) -> PathAnalysisResult:
     """Fit a path model or a structural equation model by maximum likelihood.
 
@@ -417,6 +418,13 @@ def path_analysis(
         since the model is conditional on those. It implies a mean
         structure, and standard errors come from the observed information
         (lavaan's ``missing = "ml"``; Stata's ``method(mlmv)``).
+    rmsea_divisor : {'n', 'n-1'}, default 'n'
+        Sample size in the RMSEA, ``sqrt(max(chisq - df, 0) / (df * N))``,
+        and in its 90% interval. ``'n'`` is lavaan's definition;
+        ``'n-1'`` reproduces Stata's ``estat gof``, which is larger by
+        ``sqrt(N / (N - 1))``. Both conventions are in common use. The
+        chi-square, CFI, TLI and SRMR are the same in lavaan and Stata and
+        do not depend on this option.
 
     Returns
     -------
@@ -499,6 +507,11 @@ def path_analysis(
         raise MethodIncompatibility(
             f"path_analysis: missing must be 'listwise' or 'fiml', got {missing!r}."
         )
+    divisor = str(rmsea_divisor).lower().replace(" ", "")
+    if divisor not in ("n", "n-1"):
+        raise MethodIncompatibility(
+            f"path_analysis: rmsea_divisor must be 'n' or 'n-1', got {rmsea_divisor!r}."
+        )
     spec = _parse(model)
     pieces = fit_sem(
         spec,
@@ -511,5 +524,6 @@ def path_analysis(
         auto_cov_y=bool(auto_cov_y),
         evaluate=_safe_eval,
         missing=how,
+        rmsea_divisor=divisor,
     )
     return PathAnalysisResult(model=model, se=se, **pieces)

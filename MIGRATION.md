@@ -5,6 +5,43 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.49.0 → unreleased: ⚠️ sixth batch of textbook fixes (2026-12-09)
+
+Each row is a correctness fix: the new number is Stata's (or the
+maximum, or the Monte Carlo sampling SD). Fits outside the described case
+do not move.
+
+| Call | Before | Now | Old number back |
+| --- | --- | --- | --- |
+| `sp.sample_quantile(x, p, type=2)` / `sp.value_at_risk(..., type=2)` where n·p is an integer on paper but not in floating point | R's rule (420 × 0.55 → 232) | Stata `_pctile` (231.5) | none; R `quantile(type=2)` |
+| `sp.dirichlet_mle` on concentrated data | stopped at `maxiter` (α 1695.89 ...) | converged maximum (1599.02 ..., Stata) | none |
+| `sp.xtpcse(..., corr='ar1'/'psar1')` with a panel \|rho_i\| > 1 | untruncated rho; `psar1` raised `LinAlgError` | truncated to [-1, 1], as Stata | none |
+| `sp.cips` on residual-type inputs (pooled CCE) | statistic set by rounding-noise regressors | those regressors omitted, as Stata | none |
+| `sp.xthtaylor` with near-collinear instruments | kept | dropped by Stata's `_rmcoll` rule | none |
+| `sp.psmatch2` / `sp.match(method='llr', llr_stata_compat=True)`, window with one repeated control | treated unit dropped | local mean, as Stata `lpoly` | none |
+| `sp.match(method='nnmatch', bias_adjust=...)` with a collinear bias regression | later-listed covariate omitted | Stata `teffects` pivot rule | none |
+| `sp.rreg` standard errors | up to 3–5% low | `rreg.ado` pseudovalue variance | none |
+| `sp.truncreg(...).predict(what='e')`, `sp.margins(predict='e(a,b)')` after tobit / intreg / truncreg, limits > 8σ from x'b | inf / NaN | finite, Stata | none |
+| random-intercept `sp.meglm` family with an indefinite numerical Hessian | conditional-information SEs, no variance SE | OIM SEs and variance SE | none |
+| `sp.lrtest(regress_fit, mixed_fit, boundary=False)` | chi2(k_cov + 1) | chi2(k_cov) | none |
+| `sp.survreg(dist='loglogistic')` with delayed entry | could stop on a ridge with `converged=True` | maximum; `converged=False` + warning when the information is not PD | none |
+| `VECResult.lm_test()` after `alpha_constraints` | unrestricted auxiliary regressions | Stata `veclmar`; α-only restrictions raise `IdentificationFailure` | none |
+| `sp.garch(constraints='positive_variance')`, p ≥ 2 | local maximum | highest maximum (explosive β root warned) | none |
+| `sp.garch` OIM / robust SEs on the general and extended paths | up to 1e-4 off Stata | Richardson Hessian | none |
+| `predict()` on formulas with `poly()` / `ns()` / `bs()` / `center()` after missing `weights=` / `cluster=` | basis rebuilt on the whole frame | basis of the fit sample | none |
+| `sp.mle` | BFGS; numerical-derivative fits could stop early | trust-region Newton-Raphson; `n_iter` counts Newton steps | none |
+| `sp.margins` after `sp.svyglm(family='binomial'/'poisson')` | index coefficient | effect on Pr(y=1) / the count | none |
+| `sp.panel_logit` / `sp.panel_probit(method='re'/'cre')` that did not converge | stalled short of the maximum | Stata's maximum | none |
+| `sp.cumby_huizinga` with an indefinite Psi | PSD adjustment in another place | where `actest` applies it | none |
+| `sp.arfima` standard errors | step size in data units (SE(sigma2) too small) | steps in parameter units | none |
+| `sp.qte(method='firpo_qte'/'firpo_qtt', controls=..., se='analytic')` | p(X) treated as known (SE too large) | estimated logit p(X) in the influence function | `se='bootstrap'` is unaffected |
+| `sp.logit` / `sp.probit` with `weights_as='frequency'`: `model_info` classification, pcp, Hosmer-Lemeshow | unweighted rows | rows counted by weight, as Stata `[fweight=]` | none |
+
+`VECResult.lm_test()` after α-only restrictions now raises instead of
+returning a number; add `beta_constraints=` to identify β first.
+
+---
+
 ## 1.49.0 → unreleased: ⚠️ `sp.hausman` on multi-equation fits; where old labels still answer
 
 | Call | Before | Now | Old number back |

@@ -818,10 +818,9 @@ def test_rreg_matches_stata(d):
     np.testing.assert_allclose(
         w.iloc[:2].to_numpy(), [0.9908476973957, 0.86620410409683], rtol=1e-9
     )
-    # Stata's pseudo-value SE formula is not public in full; ours follows
-    # Street, Carroll and Ruppert and lands within 2e-3 relative (documented)
+    # pseudo-value variance as rreg.ado computes it
     np.testing.assert_allclose(
-        _se(fit), [0.10697613231064, 0.18766550840919, 0.21562399756419], rtol=2e-3
+        _se(fit), [0.10697613231064, 0.18766550840919, 0.21562399756419], rtol=1e-9
     )
 
 

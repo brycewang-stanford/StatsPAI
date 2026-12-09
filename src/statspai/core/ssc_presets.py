@@ -63,8 +63,9 @@ def ssc(preset: str = "fixest", **overrides: Any) -> Dict[str, Any]:
         Pass as ``sp.feols(..., ssc=sp.ssc('areg'))``. With pyfixest
         installed this is pyfixest's resolved ``ssc``; without it, the same
         four switches as a plain dict (``G_df`` defaults to ``'min'``).
-        ``sp.fepois`` applies the dict on its native engine, so
-        ``sp.fepois(..., ssc=sp.ssc('xtpoisson'))`` needs no pyfixest.
+        ``sp.feols`` (OLS) and ``sp.fepois`` apply the dict on the native
+        engine, so ``sp.feols(..., ssc=sp.ssc('areg'))`` and
+        ``sp.fepois(..., ssc=sp.ssc('xtpoisson'))`` need no pyfixest.
 
     Examples
     --------

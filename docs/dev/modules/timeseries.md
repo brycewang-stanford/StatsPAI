@@ -40,3 +40,11 @@
 - `sp.arima` 不采用 MA 根落在单位圆上的边界极大值，保留与 R `arima(method='ML')` 一致的内点解；边界解记在 `model_info['boundary_maximum']`，似然差超过 1.92 时发 `AssumptionWarning`。理由：40 次模拟中有 9 次会被拉到 θ = -1 的退化点，R 全部给出内点解。
 - Schmidt-Phillips 与 HEGY 单位根检验不做。urca 的 `ur.sp` 长期方差权重看起来有误，又没有可核对的原文公式；HEGY 的 p 值需要 GPL 的 `uroot` 响应面。没有可对齐的参考，就不加。
 - `sp.mswitch` 的 `params` 保持表格形式（另有 `coef_table`），`sp.dlm` 的 `params` 保持最后一期平滑状态（另有 `last_coefficients`）。改形状要走弃用流程，收益小于对现有代码的破坏。
+
+### 第六批教材报告的约定（2026-12-09）
+
+- `sp.garch(constraints='positive_variance')` 在正方差约束留下的各个区域里搜索，取似然最高的点；最高点的 β 多项式有爆炸根时照样采用并发警告（Cryer 12.23 比 Stata 自己的 ll 还高）。默认 `'stationary'` 不受影响。
+- EGARCH `earch(1 2 3)` 的 OPG SE 与 Stata 差 1.6e-3，来源是 Stata 的数值得分，不改。
+- `VECResult.lm_test()` 在只约束 α 时拒绝（β 不可识别），与 Stata `veclmar` 一致。
+- `sp.svar` 只给 `A=` 时：A 对角线自由处 B=1，固定处 B 对角自由（Stata `aeq()`）。
+- `sample_quantile(type=2)` 对浮点意义上的整数 n·p 按 Stata `_pctile`（1e-12 相对容差），与 R 只在这类乘积上不同。

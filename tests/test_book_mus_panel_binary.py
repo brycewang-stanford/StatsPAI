@@ -67,8 +67,10 @@ tolerances:
   panels); the difference is gone at 60 nodes and absent under
   ``ghermite``. Robust standard errors at the default therefore agree to
   2e-4 (slopes) and 2.3e-3 (``lnsig2u``) on the book data, and to 4.3e-3 and
-  1.1e-2 on the synthetic panel. The mechanism on Stata's side is not
-  identified.
+  1.1e-2 on the synthetic panel. Mechanism: Stata's ``_xt_robust.ado``
+  recomputes the robust variance with ``melogit ..., from(b) iter(0)
+  vce(robust)`` (``meprobit`` for xtprobit), whose quadrature Hessian
+  differs from xtlogit's own; see tests/test_b6_panelbin_re_binary.py.
 """
 
 import importlib

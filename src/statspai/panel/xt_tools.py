@@ -44,6 +44,19 @@ def _columns(
     return names
 
 
+# relative size below which a standard deviation is rounding noise: a
+# variable constant within (or across) panels gives |sd| ~ T * eps * |x|
+_SD_ZERO_RTOL = 1e-12
+
+
+def _snap_sd(sd: float, scale: float) -> float:
+    """Return 0 for a standard deviation that is rounding noise relative to
+    ``scale`` (the largest absolute value it is computed from)."""
+    if np.isfinite(sd) and sd <= _SD_ZERO_RTOL * scale:
+        return 0.0
+    return sd
+
+
 def _group_mean(values: np.ndarray, codes: np.ndarray, n: int) -> np.ndarray:
     total = np.zeros((n,) + values.shape[1:])
     np.add.at(total, codes, values)
@@ -84,7 +97,10 @@ def xtsum(
     statistics describe ``x_it - xbar_i + xbar``, the deviation from the
     panel mean with the grand mean added back so that it is on the scale of
     ``x``; its standard deviation uses the divisor ``N - 1``. This is Stata's
-    ``xtsum``.
+    ``xtsum``. A between or within standard deviation below ``1e-12``
+    times the largest absolute value it is computed from is rounding noise
+    (a variable identical in every panel, or constant within each panel)
+    and is reported as exactly 0, as Stata does.
 
     A variable with almost no within variation (a small within ``sd``) is
     barely identified in a fixed-effects regression, whatever its overall
@@ -134,7 +150,11 @@ def xtsum(
         }
         rows[(name, "between")] = {
             "mean": np.nan,
-            "sd": float(means.std(ddof=1)) if n > 1 else np.nan,
+            "sd": (
+                _snap_sd(float(means.std(ddof=1)), float(np.abs(means).max()))
+                if n > 1
+                else np.nan
+            ),
             "min": float(means.min()),
             "max": float(means.max()),
             "obs": float(n),
@@ -142,7 +162,10 @@ def xtsum(
         rows[(name, "within")] = {
             "mean": np.nan,
             "sd": (
-                float(np.sqrt(((within - x.mean()) ** 2).sum() / (x.size - 1)))
+                _snap_sd(
+                    float(np.sqrt(((within - x.mean()) ** 2).sum() / (x.size - 1))),
+                    float(np.abs(x).max()),
+                )
                 if x.size > 1
                 else np.nan
             ),

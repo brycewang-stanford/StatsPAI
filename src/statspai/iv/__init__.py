@@ -696,7 +696,7 @@ def fit(
 #: Covariance requests the k-class fit computes itself (after the shared
 #: Stata grammar has been applied); anything else needs the ``ivreg`` paths.
 _KCLASS_VCE = frozenset(
-    {"nonrobust", "robust", "hc0", "hc1", "hc2", "hc3", "cluster", "white"}
+    {"nonrobust", "robust", "hc0", "hc1", "hc2", "hc3", "hac", "cluster", "white"}
 )
 
 

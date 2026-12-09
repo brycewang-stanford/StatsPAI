@@ -38,7 +38,14 @@ from ._design import (
 from ._ldv_count import count_model
 from ._ldv_margins import ldv_margins, ldv_margins_at, ldv_model
 from ._margins_expression import MarginsExpression
-from ._margins_grid import at_grid, check_slope, rescale_slope, slope_column, stack_at
+from ._margins_grid import (
+    at_grid,
+    check_slope,
+    log_change,
+    rescale_slope,
+    slope_column,
+    stack_at,
+)
 from ._unconditional import build_unconditional, check_unconditional
 
 
@@ -166,11 +173,15 @@ def margins(
         and then averaged (``method='mem'``: at the means), with
         delta-method standard errors. ``y`` is the prediction on the
         model's default scale. The estimate column is then named
-        ``'ey/ex'``, ``'ey/dx'`` or ``'dy/ex'``. Elasticities are not
-        defined for factor variables (Stata: "factor variables not allowed
-        in option eyex()"), which ``variables=None`` then leaves out, and
-        are available after index models (not after the limited-dependent-
-        variable models listed under ``predict``).
+        ``'ey/ex'``, ``'ey/dx'`` or ``'dy/ex'``. Elasticities are
+        available after index models (not after the limited-dependent-
+        variable models listed under ``predict``). For a factor variable
+        ``'eydx'`` is Stata's discrete change of the log prediction,
+        ``ln y(level) - ln y(base)`` per row, averaged (rows labelled
+        ``"l.g"`` as with ``'dydx'``); ``'eyex'`` and ``'dyex'`` scale a
+        derivative by ``x`` and are not defined for factors (Stata:
+        "factor variables not allowed in option eyex()"), so
+        ``variables=None`` then leaves factors out.
     expression : str or callable, optional
         Report the marginal effects of a function of the linear prediction
         instead of the default prediction (Stata ``margins,
@@ -191,7 +202,10 @@ def margins(
         requires a fit with robust or clustered standard errors and
         ``method='ame'``; it covers ``sp.regress``, ``sp.logit``,
         ``sp.probit``, ``sp.poisson`` and ``sp.nbreg`` (NB2) without
-        weights or absorbed fixed effects.
+        weights or absorbed fixed effects, and ``sp.tobit`` (with any
+        ``predict=``). After ``sp.svyglm`` it is refused (Stata's design-
+        based version is not implemented); its ``vce='delta'`` matches
+        Stata's ``margins`` after ``svy:``.
 
     Returns
     -------
@@ -275,11 +289,17 @@ def margins(
     if choice_state(result) is not None:
         return _choice_dydx(result, data, variables, at, method, alpha, predict)
     ldv = ldv_model(result) or count_model(result, predict)
-    if ldv is not None and (expression is not None or unconditional):
+    if ldv is not None and expression is not None:
         raise MethodIncompatibility(
-            "margins(expression=, vce='unconditional') are available after "
-            "index models, not after limited-dependent-variable models.",
-            recovery_hint="Use predict= for their predictions, vce='delta'.",
+            "margins(expression=) is available after index models, not after "
+            "limited-dependent-variable models.",
+            recovery_hint="Use predict= for their predictions.",
+        )
+    if ldv is not None and unconditional and getattr(ldv, "kind", None) != "tobit":
+        raise MethodIncompatibility(
+            "margins(vce='unconditional') is available after index models and "
+            f"sp.tobit, not after {getattr(ldv, 'kind', 'this model')}.",
+            recovery_hint="Use vce='delta'.",
         )
     if ldv is not None and slope != "dydx":
         raise MethodIncompatibility(
@@ -289,7 +309,17 @@ def margins(
         )
     if ldv is not None:
         out = ldv_margins(
-            ldv, data, variables, at, method, eps, alpha, subset, predict, category
+            ldv,
+            data,
+            variables,
+            at,
+            method,
+            eps,
+            alpha,
+            subset,
+            predict,
+            category,
+            unconditional=unconditional and vcov,
         )
         return out if vcov else _without_inference(out)
     _reject_ldv_options(predict, category, "margins", result)
@@ -321,7 +351,7 @@ def margins(
             for v in design.variables
             if v in ctx.frame.columns
             and (not design.is_factor(v) or v in design.factors)
-            and (slope == "dydx" or not design.is_factor(v))
+            and (slope in ("dydx", "eydx") or not design.is_factor(v))
         ]
         left_out = sorted(_ambiguous_variables(design) & set(ctx.frame.columns))
         if left_out:
@@ -349,12 +379,15 @@ def margins(
     rows: List[Dict[str, Any]] = []
     base_levels: Dict[str, Any] = {}
     for var in variables:
-        if design.is_factor(var) and slope != "dydx":
+        if design.is_factor(var) and slope in ("eyex", "dyex"):
+            # x / y and x scale a derivative; a factor has none (Stata
+            # refuses eyex() / dyex() for factors, but takes eydx())
             raise MethodIncompatibility(
                 f"margins: factor variables are not allowed with "
                 f"slope={slope!r} ({var!r}; Stata: 'factor variables not "
                 f"allowed in option {slope}()').",
-                recovery_hint="Use slope='dydx' for the discrete change.",
+                recovery_hint="Use slope='dydx' for the discrete change, or "
+                "slope='eydx' for the change in ln y.",
             )
         if design.is_factor(var):
             if var not in design.factors:
@@ -371,6 +404,21 @@ def margins(
                     continue
                 l_eta, l_X = ctx.index_at({var: lev}, method)
                 mu_l, f_l = _mu_and_slope(ctx.link, l_eta)
+                if slope == "eydx":
+                    # Stata: ln y(level) - ln y(base), per row then averaged
+                    unit, (d_l, d_b) = log_change(mu_l, f_l, mu_b, f_b, var)
+                    grad = ctx.ext(
+                        ctx.mean(d_l[:, None] * l_X - d_b[:, None] * b_X), d_l - d_b
+                    )
+                    rows.append(
+                        ctx.inference_row(
+                            f"{_level_label(lev)}.{var}",
+                            ctx.mean(unit),
+                            grad,
+                            rows=unit,
+                        )
+                    )
+                    continue
                 est = ctx.mean(mu_l - mu_b)
                 grad = ctx.ext(
                     ctx.mean(f_l[:, None] * l_X - f_b[:, None] * b_X), f_l - f_b
@@ -923,11 +971,22 @@ def _response_link(result: Any) -> str:
     likelihood_fit = (
         data_info.get("inference") == "z" and model_info.get("vcov_type") is None
     )
-    if link is not None or likelihood_fit:
+    # a GLM family other than the Gaussian is not linear in the index: a
+    # fit that records its family but no link we can read must not fall
+    # through to the identity (svyglm(family='binomial') once reported the
+    # logit coefficient as the probability slope)
+    family = model_info.get("family", data_info.get("family"))
+    family = getattr(family, "name", family)
+    nonlinear_family = family is not None and str(family).lower() not in (
+        "gaussian",
+        "normal",
+        "linear",
+    )
+    if link is not None or likelihood_fit or nonlinear_family:
         raise MethodIncompatibility(
-            f"margins: the prediction scale of this model (link={link!r}) is "
-            "not supported; reporting index coefficients would not be "
-            "marginal effects.",
+            f"margins: the prediction scale of this model (link={link!r}, "
+            f"family={family!r}) is not supported or not recorded; reporting "
+            "index coefficients would not be marginal effects.",
             recovery_hint=(
                 "margins supports linear models and logit / probit / cloglog / "
                 "log-link (poisson, nbreg, glm) index models."

@@ -10,6 +10,7 @@ hand under the null of independent random walks.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, Literal, Optional, Union
 
 import numpy as np
@@ -22,12 +23,30 @@ from .unit_root import PanelUnitRootResult
 __all__ = ["cips"]
 
 
-def _cadf_tstats(L: np.ndarray, lags: int, type: str) -> tuple[np.ndarray, int]:
+# a period-mean regressor is rounding noise, not data, when it stays below
+# this share of the largest absolute value it averages: the residuals of a
+# pooled CCE fit average to zero in every period, so their period means are
+# cancellation error of order N * eps * max|x|
+_BAR_ZERO_RTOL = 1e-11
+
+
+def _bar_names(lags: int) -> list[str]:
+    return ["mean(dx_t)", "mean(x_t-1)"] + [
+        f"mean(dx_t-{k})" for k in range(1, lags + 1)
+    ]
+
+
+def _cadf_tstats(
+    L: np.ndarray, lags: int, type: str
+) -> tuple[np.ndarray, int, Dict[int, list[int]]]:
     """CADF t statistics of each unit for a periods-by-units level matrix.
 
     ``L`` holds NaN where a unit has no observation; a lag or difference
-    across a missing period is missing. Returns the t statistics and the
-    number of regressions rows used per unit (the maximum).
+    across a missing period is missing. Returns the t statistics, the
+    number of regressions rows used per unit (the maximum), and, by unit
+    position, the period-mean columns omitted from its regression because
+    they are numerically zero (or, with a constant, numerically constant
+    and so collinear with it), as Stata's ``regress`` omits them.
     """
     T, N = L.shape
     dX = np.full_like(L, np.nan)
@@ -45,14 +64,26 @@ def _cadf_tstats(L: np.ndarray, lags: int, type: str) -> tuple[np.ndarray, int]:
     sums = np.where(ok[:, :, None], stack, 0.0).sum(axis=1)
     # per-period means over the units with a usable row (none: never used)
     bars = sums / np.where(counts > 0, counts, 1.0)[:, None]
+    # size of the values each period mean averages
+    scale = np.max(np.where(ok[:, :, None], np.abs(stack), 0.0), axis=(0, 1))
+    tol = _BAR_ZERO_RTOL * scale
+    with_const = type in ("drift", "trend")
     tvals = np.full(N, np.nan)
+    dropped: Dict[int, list[int]] = {}
     rows_max = 0
     for i in range(N):
         r = ok[:, i]
         n = int(r.sum())
         y = stack[r, i, 0]
-        parts = [stack[r, i, 1:], bars[r]]
-        if type in ("drift", "trend"):
+        B = bars[r]
+        if n:
+            size = np.ptp(B, axis=0) if with_const else np.max(np.abs(B), axis=0)
+            noise = size <= tol
+            if noise.any():
+                dropped[i] = np.flatnonzero(noise).tolist()
+                B = B[:, ~noise]
+        parts = [stack[r, i, 1:], B]
+        if with_const:
             parts.append(np.ones((n, 1)))
         if type == "trend":
             parts.append(np.arange(1.0, n + 1.0)[:, None])
@@ -70,7 +101,7 @@ def _cadf_tstats(L: np.ndarray, lags: int, type: str) -> tuple[np.ndarray, int]:
         s2 = float(e @ e) / (n - k)
         tvals[i] = b[0] / np.sqrt(s2 * XtX_inv[0, 0])
         rows_max = max(rows_max, n)
-    return tvals, rows_max
+    return tvals, rows_max, dropped
 
 
 def cips(
@@ -135,6 +166,15 @@ def cips(
     -2.11, -2.04 at 1%, 5%, 10%); with lagged differences they are less
     negative than the table, so the p-value is larger than ``pescadf``'s.
 
+    A period-mean regressor that is rounding noise (at most ``1e-11`` times
+    the largest absolute value it averages; with a constant, a period mean
+    whose range is that small, so it is collinear with the constant) is
+    omitted from the unit's regression with a ``UserWarning`` and listed in
+    ``details['omitted_means']``, as Stata's ``regress`` omits it. This
+    happens with residuals that average to zero in every period, such as
+    those of a pooled CCE fit on a balanced panel; R's ``lm`` keeps such a
+    column and its statistic is then set by the noise.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
@@ -168,7 +208,27 @@ def cips(
     T, N = L.shape
     if N < 2:
         raise DataInsufficient(f"{fn}: needs at least two units, got {N}.")
-    tvals, rows = _cadf_tstats(L, lags, type)
+    tvals, rows, dropped = _cadf_tstats(L, lags, type)
+    omitted: Dict[str, list[str]] = {}
+    if dropped:
+        names = _bar_names(lags)
+        omitted = {
+            str(wide.columns[i]): [names[j] for j in js] for i, js in dropped.items()
+        }
+        hit = {j for js in dropped.values() for j in js}
+        which = [nm for j, nm in enumerate(names) if j in hit]
+        warnings.warn(
+            f"{fn}: the period means {which} are numerically "
+            + ("constant" if type in ("drift", "trend") else "zero")
+            + f" (rounding noise, at most {_BAR_ZERO_RTOL:g} times the values "
+            f"they average) in the CADF regressions of {len(dropped)} of {N} "
+            "unit(s); they are omitted as collinear, as Stata's regress "
+            "omits them. This happens with residuals that average to zero "
+            "in every period (pooled CCE). R's cipstest keeps them, and its "
+            "statistic then depends on the rounding noise.",
+            UserWarning,
+            stacklevel=2,
+        )
     failed = [u for u, t in zip(wide.columns, tvals) if not np.isfinite(t)]
     if failed:
         raise DataInsufficient(
@@ -181,6 +241,8 @@ def cips(
     stat = float(np.mean(tvals))
 
     details: Dict[str, Any] = {"type": type, "reps": reps, "seed": seed, "rows": rows}
+    if omitted:
+        details["omitted_means"] = omitted
     p_value = float("nan")
     if reps > 0:
         rng = np.random.default_rng(seed)
@@ -189,7 +251,7 @@ def cips(
         for r in range(reps):
             walk = np.cumsum(rng.standard_normal((T, N)), axis=0)
             walk[mask] = np.nan
-            tv, _ = _cadf_tstats(walk, lags, type)
+            tv, _, _ = _cadf_tstats(walk, lags, type)
             sims[r] = np.nanmean(tv)
         p_value = float((1 + np.sum(sims <= stat)) / (reps + 1))
         details["critical_values"] = {

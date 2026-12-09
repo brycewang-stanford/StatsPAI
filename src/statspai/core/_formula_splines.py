@@ -7,15 +7,17 @@ before rows missing another variable are dropped (R evaluates the basis in
 ``model.frame`` before ``na.omit``, and the coefficients agree with R's
 ``lm`` only this way). ``predict(newdata)`` and ``sp.margins`` evaluate
 the same basis on new rows (R's ``predict.poly`` and
-``makepredictcall.ns``), as long as the result still reaches the data it
-was fitted on. Column names follow patsy's convention for a
+``makepredictcall.ns``): the result keeps what the fit memorised (the
+recurrence coefficients ``alpha`` / ``norm2``, the knots), see
+:meth:`_Poly.fit_state`, so the data it was fitted on need not survive.
+Column names follow patsy's convention for a
 multi-column term, counted from 0: ``poly(x, 3)[0]`` is R's
 ``poly(x, 3)1``.
 """
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -35,6 +37,16 @@ def _as_frame(values: np.ndarray, x: Any) -> Any:
     if index is not None:
         return pd.DataFrame(values, index=index)
     return values
+
+
+def _fitted_attributes(obj: Any, done: bool) -> Dict[str, Any]:
+    """``obj``'s attributes, less the estimation rows once the state
+    read off them (``done``) has been computed: a result keeps the state,
+    not a copy of the data."""
+    state = {k: v for k, v in vars(obj).items() if k != "_chunks"}
+    if done:
+        state.pop("_x_fit", None)
+    return state
 
 
 def _check_int(name: str, value: Any, low: int) -> int:
@@ -61,6 +73,7 @@ class _Poly:
         self._chunks: List[np.ndarray] = []
         self._alpha: Optional[np.ndarray] = None
         self._norm2: Optional[np.ndarray] = None
+        self._raw = False
 
     def memorize_chunk(self, x: Any, degree: int = 1, raw: bool = False) -> None:
         self._chunks.append(np.asarray(x, dtype=float).ravel())
@@ -68,6 +81,11 @@ class _Poly:
     def memorize_finish(self) -> None:
         self._x_fit = _finite(self._chunks)
         self._chunks = []
+
+    def fit_state(self) -> Dict[str, Any]:
+        """What :meth:`transform` reads once fitted: ``alpha`` and
+        ``norm2`` (R's ``attr(, "coefs")``), without the estimation rows."""
+        return _fitted_attributes(self, done=self._alpha is not None or self._raw)
 
     def _coefficients(self, degree: int) -> None:
         from ..exceptions import DataInsufficient
@@ -95,6 +113,7 @@ class _Poly:
         degree = _check_int("poly(): degree", degree, 1)
         xv = np.asarray(x, dtype=float).ravel()
         if raw:
+            self._raw = True
             return _as_frame(np.column_stack([xv**j for j in range(1, degree + 1)]), x)
         if self._alpha is None or len(self._alpha) != degree:
             self._coefficients(degree)
@@ -130,6 +149,11 @@ class _NS:
     def memorize_finish(self) -> None:
         self._x_fit = _finite(self._chunks)
         self._chunks = []
+
+    def fit_state(self) -> Dict[str, Any]:
+        """What :meth:`transform` reads once fitted: the boundary and
+        interior knots, without the estimation rows."""
+        return _fitted_attributes(self, done=self._fitted is not None)
 
     def _setup(
         self,

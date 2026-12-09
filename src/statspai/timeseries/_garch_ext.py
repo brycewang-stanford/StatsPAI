@@ -26,6 +26,7 @@ from scipy.optimize import minimize
 from ..exceptions import MethodIncompatibility
 from . import _garch_dists as _gd
 from . import _garch_numerics as _gn
+from . import _garch_pocket as _gp
 from ._garch_exog import VARIANCE_FLOOR, interior_maximum, warn_if_degenerate
 
 #: variance equations handled by the sequential kernel, by code
@@ -638,9 +639,12 @@ def fit_extended(
     def spread(total: float, n: int) -> List[float]:
         return [total / n] * n if n else []
 
-    def start(a_tot: float, b_tot: float, d0: float, g0: float) -> np.ndarray:
+    def start(
+        a_tot: float, b_tot: float, d0: float, g0: float, neg: float = 0.0
+    ) -> np.ndarray:
         a = spread(a_tot, q)
-        bb = spread(b_tot, p)
+        # neg > 0: a negative first lagged-variance coefficient
+        bb = list(b_tot * _gp.neg_lag_weights(p, neg)) if neg else spread(b_tot, p)
         head = ([y_mean] if mean else []) + list(b_x) + [0.0] * lay.n_psi
         head += list(rho0)
         head += [0.0] * lay.n_ma
@@ -669,6 +673,11 @@ def fit_extended(
         th = np.asarray(head + [omega] + mid + list(bb) + delta_part + tail, float)
         for i, val in fixed_idx.items():
             th[i] = val
+        if model in ("garch", "gjr") and lay.jv not in fixed_idx and fixed_idx:
+            # omega from the persistence of the coefficients actually used
+            # (fixed ARCH / GARCH values replace the grid's)
+            pers = th[lay.a_sl].sum() + 0.5 * th[lay.g_sl].sum() + th[lay.b_sl].sum()
+            th[lay.jv] = var0 * max(1.0 - pers, 0.005)
         return th
 
     grid = [(0.1, 0.8), (0.05, 0.9), (0.2, 0.6), (0.03, 0.96)]
@@ -679,6 +688,8 @@ def fit_extended(
     else:
         shapes = [(2.0, 0.0)]
     starts = [start(a, bb, d0, g0) for a, bb in grid for d0, g0 in shapes]
+    if free_variance and p >= 2 and model in ("garch", "gjr"):
+        starts += [start(a, bb, 2.0, 0.0, c) for a, bb in grid for c in (0.05, 0.1)]
 
     # -- bounds of theta and natural scales
     wide: Tuple[Optional[float], Optional[float]] = (None, None)
@@ -732,22 +743,45 @@ def fit_extended(
         g = _gn.numeric_scores(terms, r, r_scale).sum(axis=0)
         return bool(np.all(np.isfinite(g)) and np.max(np.abs(g * r_scale)) < 1e-6)
 
+    found: List[Tuple[float, np.ndarray]] = []
+
+    def quasi_newton(r0: np.ndarray) -> Tuple[float, np.ndarray]:
+        res = minimize(
+            objective,
+            r0,
+            method="L-BFGS-B",
+            bounds=r_bounds,
+            options={"maxiter": 3000, "ftol": 1e-15, "gtol": 1e-9},
+        )
+        return float(res.fun), np.asarray(res.x, float)
+
     def climb(r_list: List[np.ndarray]) -> np.ndarray:
         # quasi-Newton from the most promising starts only
         vals = [(objective(r0), i) for i, r0 in enumerate(r_list)]
-        ranked = [r_list[i] for f0, i in sorted(vals) if f0 < 1e15][:4]
+        n_top = 4 + 2 * int(free_variance and p >= 2)
+        ranked = [r_list[i] for f0, i in sorted(vals) if f0 < 1e15][:n_top]
+        if not ranked and free_variance:
+            # no start keeps every variance positive: solve for omega and
+            # the ARCH terms that do, the rest held
+            lin = [i for i in range(lay.jv, lay.b_sl.start) if i in free_set]
+            if model in ("garch", "gjr") and not in_mean:
+                ranked = [
+                    cand[free]
+                    for cand in (
+                        _gp.linear_block_fit(
+                            full(r0), lin, s2_full, objective_full, var0, floor["s2"]
+                        )
+                        for r0 in r_list[:2]
+                    )
+                    if cand is not None
+                ]
         best_r: Optional[np.ndarray] = None
         best_f = np.inf
         for r0 in ranked:
-            res = minimize(
-                objective,
-                r0,
-                method="L-BFGS-B",
-                bounds=r_bounds,
-                options={"maxiter": 3000, "ftol": 1e-15, "gtol": 1e-9},
-            )
-            if np.isfinite(res.fun) and res.fun < best_f - 1e-9:
-                best_f, best_r = float(res.fun), np.asarray(res.x, float)
+            f_k, r_k = quasi_newton(r0)
+            found.append((f_k, r_k))
+            if np.isfinite(f_k) and f_k < best_f - 1e-9:
+                best_f, best_r = f_k, r_k
         if best_r is None:
             raise MethodIncompatibility(
                 f"garch: no starting value of model={model!r} gives a finite "
@@ -771,7 +805,33 @@ def fit_extended(
             r = _gn.newton_polish(objective, raw, terms, r, r_scale)
         return r
 
+    free_set = set(int(i) for i in free)
+
+    def s2_full(th: np.ndarray) -> np.ndarray:
+        return filter_ext(th, y, lay, presample, in_mean, held["m"], X)[0]
+
+    def objective_full(th: np.ndarray) -> float:
+        return objective(np.asarray(th, float)[free])
+
     r_hat = climb([s[free] for s in starts])
+    if (
+        free_variance
+        and p
+        and model in ("garch", "gjr")
+        and not in_mean
+        and len(free) == K
+        and derived is None
+    ):
+        # a better maximum across the unit circle of the lagged-variance
+        # polynomial (r is the full vector here: nothing is fixed)
+        pocket = _gp.pocket_search(
+            [r for _, r in found], [f for f, _ in found],
+            list(range(lay.b_sl.start, lay.b_sl.stop)),
+            list(range(lay.jv, lay.b_sl.start)), s2_full, objective,
+            quasi_newton, var0, floor["s2"],
+        )  # fmt: skip
+        if pocket is not None and pocket[0] < objective(r_hat) - 1e-9:
+            r_hat = climb([pocket[1]])
     if in_mean and presample == "stata":
         for _ in range(50):
             held["m"] = None
@@ -795,7 +855,7 @@ def fit_extended(
     if free_variance:
         warn_if_degenerate(s2, floor["s2"])
     scores = _gn.numeric_scores(terms, r_hat, r_scale)
-    H = _gn.numeric_hessian(raw, r_hat, r_scale)
+    H = _gn.numeric_hessian(raw, r_hat, r_scale, richardson=True)
 
     se_vec = np.full(K, np.nan)
     V_theta: Optional[np.ndarray] = None
@@ -880,6 +940,10 @@ def fit_extended(
                 diagnostics["stationarity_boundary"] = True
     if free_variance:
         diagnostics["constraints"] = "positive_variance"
+        if p and model != "egarch":
+            root = _gp.warn_if_explosive(beta_hat, stacklevel=4)
+            if root is not None:
+                diagnostics["explosive_root"] = root
         if not interior:
             diagnostics["interior"] = False
     return {
