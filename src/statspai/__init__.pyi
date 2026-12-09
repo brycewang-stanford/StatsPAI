@@ -1802,6 +1802,7 @@ from .timeseries._statespace_results import StateSpaceResult as StateSpaceResult
 from .timeseries._tvp_var_results import TVPVARResult as TVPVARResult
 from .timeseries._tvp_var_sv_results import TVPVARSVResult as TVPVARSVResult
 from .timeseries._var_tests import var_autocov as var_autocov
+from .timeseries._vecm_result import VECResult as VECResult
 from .timeseries.abnormal_returns import AbnormalReturnsResult as AbnormalReturnsResult
 from .timeseries.abnormal_returns import abnormal_returns as abnormal_returns
 from .timeseries.acd import ACDResult as ACDResult
@@ -1917,7 +1918,6 @@ from .timeseries.var import granger_causality as granger_causality
 from .timeseries.var import irf as irf
 from .timeseries.var import var as var
 from .timeseries.var_diagnostics import varsoc as varsoc
-from .timeseries.vecm import VECResult as VECResult
 from .timeseries.vecm import vec as vec
 from .timeseries.xcorr import CrossCorrelogram as CrossCorrelogram
 from .timeseries.xcorr import xcorr as xcorr
