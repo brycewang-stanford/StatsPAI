@@ -6,6 +6,15 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- **Bold text no longer prints "findfont: Failed to find font weight
+  bold for PingFang SC"** (or another CJK fallback font). StatsPAI
+  appends a CJK font to `font.family` so Chinese labels render; those
+  fonts ship few weights, and matplotlib logged the substitution for
+  every bold string. The line is filtered for the fonts StatsPAI
+  appended only. `STATSPAI_NO_AUTO_CJK=1` still turns the fallback off.
+- **`sp.match(method="stratify")` names the strata** that make the
+  standard error undefined (`stratum 3 (1 treated, 534 control)`, or
+  the label of a `strata=` column) in the warning that reports NaN.
 - **`sp.causal_question(..., design="did", cohort=...).estimate()`**
   passed the treatment column to `sp.did` although `cohort=` named the
   first-treatment period, so a staggered design with a 0/1 or dose

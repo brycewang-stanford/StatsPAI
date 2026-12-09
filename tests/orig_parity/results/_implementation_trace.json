@@ -185,7 +185,7 @@
    "result_sha256": "b98ff256c9dcee03be2b3479563e8cbd510a91941ab95af8ecc62b07e5eab05a"
   },
   "04_lalonde_original": {
-   "seconds": 7.34,
+   "seconds": 1.25,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -224,7 +224,7 @@
     "src/statspai/matching/_matched_frame.py": "0a2122f224bf256faa9b70528c0f781289acc380dcfd8d9e5af46a8ed9bef1c1",
     "src/statspai/matching/_neighbor_order.py": "dc176beadb49b9e380d557fd151d6614410d5c8f6e0102414e51e26670d111e2",
     "src/statspai/matching/_pair_constraints.py": "683b1a712b8ea64f9d4ec9bbd84cc5c06cde0ad859dc63d613707452f91c00da",
-    "src/statspai/matching/match.py": "85ede5d1b0d57e8bb039bd68048d5251b8306f7abb3bfe4fd038cb264937167e",
+    "src/statspai/matching/match.py": "f290e8aa26e8bba1d9f101c1341ac506c733e987034824e0dd978027bbe53b2d",
     "src/statspai/output/_lineage.py": "840f9cbf774377182affd1c880e84626336b97f9d375e9d516ebb9032f147db9",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "252ccfe6c976c49b329ef4ed8fc64b042b618fcc737e69a2c616d5105b337c6a",
@@ -240,7 +240,7 @@
    "result_sha256": "dc4b349d76249d59ded1f4ac66ccad31621f9d6e6b4de6f9ddcbdf9913859663"
   },
   "04b_nsw_psid_original": {
-   "seconds": 1.17,
+   "seconds": 1.26,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -279,7 +279,7 @@
     "src/statspai/matching/_matched_frame.py": "0a2122f224bf256faa9b70528c0f781289acc380dcfd8d9e5af46a8ed9bef1c1",
     "src/statspai/matching/_neighbor_order.py": "dc176beadb49b9e380d557fd151d6614410d5c8f6e0102414e51e26670d111e2",
     "src/statspai/matching/_pair_constraints.py": "683b1a712b8ea64f9d4ec9bbd84cc5c06cde0ad859dc63d613707452f91c00da",
-    "src/statspai/matching/match.py": "85ede5d1b0d57e8bb039bd68048d5251b8306f7abb3bfe4fd038cb264937167e",
+    "src/statspai/matching/match.py": "f290e8aa26e8bba1d9f101c1341ac506c733e987034824e0dd978027bbe53b2d",
     "src/statspai/output/_lineage.py": "840f9cbf774377182affd1c880e84626336b97f9d375e9d516ebb9032f147db9",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "252ccfe6c976c49b329ef4ed8fc64b042b618fcc737e69a2c616d5105b337c6a",

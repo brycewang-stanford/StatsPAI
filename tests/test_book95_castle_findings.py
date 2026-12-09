@@ -107,3 +107,39 @@ def test_default_covariates_leave_out_timing_and_outcome_columns(panel):
     for item in rec.recommendations:
         for leaked in ("y_level", "post", "treat_date"):
             assert leaked not in item["code"]
+
+
+def test_undefined_stratum_se_names_the_stratum():
+    rng = np.random.default_rng(7)
+    n = 300
+    d = pd.DataFrame({"x": rng.normal(size=n), "y": rng.normal(size=n)})
+    d["block"] = np.where(np.arange(n) < 150, "low", "high")
+    d["t"] = (rng.random(n) < 0.5).astype(int)
+    # one treated unit in the block "high"
+    high = d.index[d["block"] == "high"]
+    d.loc[high, "t"] = 0
+    d.loc[high[0], "t"] = 1
+    with pytest.warns(UserWarning, match=r"stratum 'high' \(1 treated, 149 control\)"):
+        result = sp.match(
+            d, y="y", treat="t", covariates=["x"], method="stratify", strata="block"
+        )
+    assert np.isnan(result.se)
+
+
+def test_bold_text_is_quiet_for_the_fallback_fonts_only():
+    import logging
+
+    from statspai.plots.themes import _FallbackWeightFilter
+
+    keep = _FallbackWeightFilter(["PingFang SC"])
+    text = "findfont: Failed to find font weight %s for %s, now using %s."
+
+    def record(font):
+        return logging.LogRecord("m", 30, "f", 1, text, ("bold", font, 600), None)
+
+    assert keep.filter(record("PingFang SC")) is False
+    assert keep.filter(record("Helvetica")) is True
+    other = logging.LogRecord(
+        "m", 30, "f", 1, "findfont: Font family %s not found.", ("PingFang SC",), None
+    )
+    assert keep.filter(other) is True

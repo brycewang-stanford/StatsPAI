@@ -3342,6 +3342,14 @@ class MatchEstimator:
         # Collect per-stratum effects, weights, and variance components
         strata_results = []  # list of (tau, weight, var_t, var_c)
 
+        single_strata: List[str] = []
+        given = self._given_strata is not None
+        counted = "" if given else " (numbered from the lowest score)"
+
+        def stratum_name(s: int) -> str:
+            # the caller's own label, or the rank of a score quantile
+            return repr(labels[s]) if given else str(s + 1)
+
         for s in range(n_strata):
             in_s = strata == s
             t_in = in_s & (T == 1)
@@ -3366,6 +3374,11 @@ class MatchEstimator:
             vc = np.var(Y[c_in], ddof=1) / n_c_s if n_c_s >= 2 else np.nan
 
             strata_results.append((tau_s, w_s, vt, vc))
+            if n_t_s < 2 or n_c_s < 2:
+                single_strata.append(
+                    f"stratum {stratum_name(s)} ({int(n_t_s)} treated, "
+                    f"{int(n_c_s)} control)"
+                )
 
         if len(strata_results) == 0:
             raise DataInsufficient(
@@ -3388,11 +3401,14 @@ class MatchEstimator:
             n_single = sum(
                 1 for _, _, vt, vc in strata_results if not np.isfinite(vt + vc)
             )
+            named = ", ".join(single_strata[:5]) + (
+                ", ..." if len(single_strata) > 5 else ""
+            )
             self._se_undefined = (
                 f"{n_single} of {len(strata_results)} strata hold a single "
                 "treated or a single control unit, whose outcome variance "
-                "cannot be estimated; use fewer strata or "
-                "se_method='bootstrap'"
+                f"cannot be estimated: {named}{counted}; use fewer strata "
+                "or se_method='bootstrap'"
             )
 
         balance = self._balance_table(X, T, None if no_score else pscore)

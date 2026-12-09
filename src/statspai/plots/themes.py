@@ -256,6 +256,37 @@ def _get_cn_sans_fonts() -> list:
     return found
 
 
+class _FallbackWeightFilter:
+    """Drop matplotlib's "Failed to find font weight" line for our fonts.
+
+    The CJK fonts appended as glyph fallbacks ship a few weights only
+    (PingFang SC has no 700). Every bold text then makes ``findfont`` log
+    that it settled for the nearest weight of a font the user never asked
+    for. The message for any other font passes through.
+    """
+
+    def __init__(self, names: Any) -> None:
+        self.names = {str(n) for n in names}
+
+    def filter(self, record: Any) -> bool:
+        message = str(getattr(record, "msg", ""))
+        args: Any = getattr(record, "args", None) or ()
+        if not message.startswith("findfont: Failed to find font weight"):
+            return True
+        return not (len(args) >= 2 and str(args[1]) in self.names)
+
+
+def _quiet_fallback_weight_messages(names: Any) -> None:
+    import logging
+
+    logger = logging.getLogger("matplotlib.font_manager")
+    for existing in logger.filters:
+        if isinstance(existing, _FallbackWeightFilter):
+            existing.names.update(str(n) for n in names)
+            return
+    logger.addFilter(_FallbackWeightFilter(names))  # type: ignore[arg-type]
+
+
 def _register_cjk_fallback(force: bool = False) -> Dict[str, Any]:
     """
     Append detected CJK fonts to matplotlib's ``font.family`` list so per-glyph
@@ -360,6 +391,7 @@ def _register_cjk_fallback(force: bool = False) -> Dict[str, Any]:
 
         if appended:
             mpl.rcParams["font.family"] = family_list
+            _quiet_fallback_weight_messages(appended)
 
         _cjk_fallback_registered = True
         _cjk_fallback_info = {
