@@ -4,6 +4,17 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.50.1] — 2026-12-09
+
+A patch for one numeric error: cluster bootstraps that studentise each
+draw (`sp.romano_wolf(cluster=)`, `sp.rdrobust(cluster=,
+bootstrap="rbc")`) scored a cluster drawn twice as one cluster, so
+adjusted p-values were too small and bootstrap intervals too short. Also
+`predict()` on new rows for `sp.feols` formulas with `poly()` /
+`center()` / `scale()` / `bs()` next to `| fe`, and fixes to
+`sp.assumption_audit`, `sp.recommend` and `sp.causal_question` found
+while writing the book.
+
 ### ⚠️ Correctness fixes: cluster bootstrap that studentises each draw
 
 - **`sp.romano_wolf(cluster=)`** under-adjusted. Each bootstrap draw

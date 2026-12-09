@@ -5,9 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.50.0 → next: ⚠️ cluster bootstraps that studentise each draw
-
-Unreleased, on `main` since 2026-12-09.
+## 1.50.0 → 1.50.1: ⚠️ cluster bootstraps that studentise each draw (2026-12-09)
 
 | Call | Before | After | What to do |
 | --- | --- | --- | --- |
