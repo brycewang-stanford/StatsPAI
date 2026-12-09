@@ -231,6 +231,14 @@ move; every other output is unchanged.
 
 ### Fixed
 
+- **`predict(new_data)` after `sp.feols` / `sp.fepois` with absorbed
+  effects and formula terms** (`y ~ x + I(x**2) | g`, `x*w | g`,
+  `np.log(x) | g`) raised "could not rebuild the design" because the
+  `| g` part reached the formula parser. The rebuild uses the slope part
+  only and the estimated effects enter as before; predictions equal the
+  dummy-variable regression's to 1e-10. `poly()` / `ns()` / `center()`
+  next to `| fe` still run through pyfixest and cannot be predicted on
+  new data.
 - **Old coefficient labels in `vcov()`.** Since 1.48.0 `params["_cons"]`
   answered with a `DeprecationWarning` but `vcov().loc[["x", "_cons"],
   ...]` raised `KeyError`. The covariance matrix of every result that

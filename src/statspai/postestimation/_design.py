@@ -516,6 +516,36 @@ def _base_level(di: Any, factor: Any, cats: List[Any]) -> Any:
     return cats[0]
 
 
+def _without_absorbed_part(formula: str) -> str:
+    """A fixest formula ``y ~ x | fe`` (or ``y ~ x | fe | d ~ z``) without
+    its absorbed effects: ``y ~ x`` (``y ~ x + d``).
+
+    Only a ``|`` outside every bracket separates the parts; one inside
+    ``I(a | b)`` is an operator and stays. The absorbed effects carry no
+    coefficient, so the equation of the coefficients is the first part
+    plus the endogenous regressors of an IV part.
+    """
+    head, rhs = formula.split("~", 1)
+    parts, depth, last = [], 0, 0
+    for i, ch in enumerate(rhs):
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "|" and depth == 0:
+            parts.append(rhs[last:i])
+            last = i + 1
+    if not parts:
+        return formula
+    parts.append(rhs[last:])
+    slopes = parts[0].strip()
+    for extra in parts[2:]:
+        if "~" in extra:
+            endog = extra.split("~", 1)[0].strip()
+            slopes = f"{slopes} + {endog}" if slopes not in ("", "1") else endog
+    return f"{head}~ {slopes or '1'}"
+
+
 def _structural_formula(formula: str) -> str:
     """An IV formula with its ``(endog ~ instruments)`` block replaced by
     the endogenous regressors: the equation the coefficients belong to.
@@ -526,6 +556,7 @@ def _structural_formula(formula: str) -> str:
     """
     if "~" not in formula:
         return formula
+    formula = _without_absorbed_part(formula)
     head, rhs = formula.split("~", 1)
     if "~" not in rhs:
         return formula
