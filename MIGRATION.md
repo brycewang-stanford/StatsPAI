@@ -36,6 +36,8 @@ do not move.
 | `sp.arfima` standard errors | step size in data units (SE(sigma2) too small) | steps in parameter units | none |
 | `sp.qte(method='firpo_qte'/'firpo_qtt', controls=..., se='analytic')` | p(X) treated as known (SE too large) | estimated logit p(X) in the influence function | `se='bootstrap'` is unaffected |
 | `sp.logit` / `sp.probit` with `weights_as='frequency'`: `model_info` classification, pcp, Hosmer-Lemeshow | unweighted rows | rows counted by weight, as Stata `[fweight=]` | none |
+| `sp.logit` / `sp.probit` `model_info['hosmer_lemeshow']` | ten equal-size groups (ties could be split) | Stata `estat gof, group(10)` grouping, same as `sp.logit_gof(groups=10)` | none |
+| `sp.iv(..., robust='hac')` diagnostics `KP rk LM` / `KP rk Wald F` | heteroskedasticity-robust | HAC with the fit's kernel and lags, as `ivreg2 ..., robust bw()` | fit with `robust='hc1'` |
 
 `VECResult.lm_test()` after α-only restrictions now raises instead of
 returning a number; add `beta_constraints=` to identify β first.

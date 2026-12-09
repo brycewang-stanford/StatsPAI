@@ -118,6 +118,20 @@ move; every other output is unchanged.
   count each row by its weight (titanic `[fweight=freq]`: 77.83% correct,
   Stata 77.83%; was 54.17%).
 
+- **`model_info['hosmer_lemeshow']` of `sp.logit` / `sp.probit`** groups
+  as Stata `estat gof, group(10)`: cut points at the quantiles of the
+  fitted probability, equal probabilities kept in one group, df = groups
+  formed − 2. It used ten equal-size groups that could split ties, so the
+  statistic differed from Stata's and from `sp.logit_gof(groups=10)`
+  (titanic `[fweight=freq]`: 36.1857, Stata 36.1857). The two now agree.
+- **Kleibergen-Paap rk statistics after `sp.iv(robust='hac')`** use the
+  fit's kernel and lags (`ivreg2 ..., robust bw()`: rk LM 11.1200, rk
+  Wald F 83977.89 on Lütkepohl's data); they were
+  heteroskedasticity-robust only (LM 51.0). `sp.kleibergen_paap_rk` takes
+  `cov_type='hac'`, `hac_lags=`, `hac_kernel=`. `ivreg2`'s rank
+  statistics use the Bartlett kernel whatever `kernel()` says; ours
+  honour the kernel and equal `ivreg2`'s own first-stage F.
+
 ### Added (sixth batch of textbook reports)
 
 - **`sp.aipw(ps_covariates=)`**: separate propensity-model covariates,

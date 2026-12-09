@@ -862,6 +862,8 @@ def _rank_test_cov_spec(model: Any, result: Any) -> Any:
     robust = str(info.get("robust", "nonrobust")).lower()
     if robust in ("nonrobust", "none", "false"):
         return "nonrobust", None
+    if robust == "hac" and info.get("hac_lags") is not None:
+        return "hac", None
     return "robust", None
 
 
@@ -930,7 +932,15 @@ def _attach_augmented_diagnostics(model: Any, result: Any) -> None:
             cov_type=cov_type,
             cluster=cluster_values,
             n_absorbed=int((result.model_info or {}).get("fe_dof_charged", 0) or 0),
+            # robust='hac': the rk statistics take the fit's kernel and
+            # lags, as ivreg2 ..., robust bw() prints them
+            hac_lags=(result.model_info or {}).get("hac_lags"),
+            hac_kernel=(result.model_info or {}).get("hac_kernel") or "bartlett",
         )
+        if cov_type == "hac":
+            # the SW conditional F below has no HAC form: it stays
+            # heteroskedasticity-robust and is labelled so
+            cov_type = "robust"
         result.diagnostics["KP rk cov type"] = kp.cov_type
         result.diagnostics["KP rk LM"] = kp.rk_lm
         result.diagnostics["KP rk LM p-value"] = kp.rk_lm_pvalue

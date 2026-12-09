@@ -210,6 +210,7 @@ def _reduced_form_cov(
     denom: float,
     ssc: float,
     cluster_ssc: bool,
+    hac: Optional[tuple] = None,
 ) -> np.ndarray:
     """Covariance of ``vec(Pi)`` for the multivariate reduced form.
 
@@ -235,6 +236,17 @@ def _reduced_form_cov(
         U = (Z_tilde[:, :, None] * V[:, None, :]).transpose(0, 2, 1).reshape(n, k * p)
         meat = U.T @ U
         meat *= ssc
+    elif cov_type == "hac":
+        # kernel-weighted autocovariances of the same scores, rows in time
+        # order (ivreg2 ..., robust bw()); hac = (kernel, lags)
+        from ..timeseries.lrvar import _kernel_sum, _kernel_weights
+
+        assert hac is not None
+        kernel, lags = hac
+        U = (Z_tilde[:, :, None] * V[:, None, :]).transpose(0, 2, 1).reshape(n, k * p)
+        n_w = n if kernel == "qs" else lags + 1
+        weights = _kernel_weights(np.arange(n_w) / (lags + 1.0), kernel)
+        meat = np.asarray(_kernel_sum(U, weights), dtype=float) * ssc
     else:  # cluster
         from itertools import combinations
 
@@ -365,6 +377,8 @@ def kleibergen_paap_rk(
     add_const: bool = True,
     n_absorbed: int = 0,
     small: bool = True,
+    hac_lags: Optional[int] = None,
+    hac_kernel: str = "bartlett",
 ) -> KleibergenPaapResult:
     """
     Kleibergen-Paap (2006) rk Wald / LM statistic.
@@ -388,8 +402,14 @@ def kleibergen_paap_rk(
         automatically when ``add_const=True``.
     data : DataFrame, optional
         Used only when ``exog`` is a list of column names.
-    cov_type : {'nonrobust', 'robust', 'cluster'}
-        Covariance for the stacked reduced-form equations.
+    cov_type : {'nonrobust', 'robust', 'cluster', 'hac'}
+        Covariance for the stacked reduced-form equations. ``'hac'``
+        (with ``hac_lags``, rows in time order) is ``ivreg2 ..., robust
+        bw(hac_lags + 1)``. ``ivreg2``'s rank statistics use the Bartlett
+        kernel whatever its ``kernel()`` says; here ``hac_kernel`` is
+        honoured, so with one endogenous regressor the rk Wald F equals
+        the first-stage F under the same kernel (as ``ivreg2``'s own
+        first-stage F does).
     cluster : array-like, optional
         Required when ``cov_type='cluster'``, and refused with any other
         ``cov_type`` (it used to be ignored). Missing ids and a single
@@ -407,6 +427,12 @@ def kleibergen_paap_rk(
         variance, ``n/(n-K)`` for HC-robust, and
         ``G/(G-1) * (n-1)/(n-K)`` for cluster-robust. The rk **LM**
         statistic never takes one, matching ``ranktest``.
+
+    hac_lags : int, optional
+        Kernel lags for ``cov_type='hac'`` (required there); ``ivreg2``'s
+        ``bw()`` is ``hac_lags + 1``.
+    hac_kernel : {'bartlett', 'parzen', 'quadraticspectral'}
+        Kernel for ``cov_type='hac'``.
 
     Returns
     -------
@@ -478,8 +504,15 @@ def kleibergen_paap_rk(
     denom_rf = max(n - K_rf, 1) if small else n
     if cov_type == "cluster" and cluster is None:
         raise ValueError("cov_type='cluster' requires `cluster`.")
-    if cov_type not in ("nonrobust", "robust", "cluster"):
+    if cov_type not in ("nonrobust", "robust", "cluster", "hac"):
         raise ValueError(f"Unknown cov_type: {cov_type}")
+    hac_spec = None
+    if cov_type == "hac":
+        from ..regression._iv_hac import resolve_hac_options
+
+        hac_spec = resolve_hac_options(
+            None, hac_kernel, hac_lags, cluster, vce_hac=True
+        )
     if cluster is not None and cov_type != "cluster":
         raise MethodIncompatibility(
             f"cluster= was passed with cov_type={cov_type!r}, which does "
@@ -490,7 +523,7 @@ def kleibergen_paap_rk(
     if cov_type == "cluster":
         _validated_cluster(cluster, n)
 
-    if cov_type == "robust":
+    if cov_type in ("robust", "hac"):
         ssc = (n / max(n - K_rf, 1)) if small else 1.0
     elif cov_type == "cluster":
         ssc = ((n - 1) / max(n - K_rf, 1)) if small else 1.0
@@ -509,11 +542,15 @@ def kleibergen_paap_rk(
         denom=denom_rf,
         ssc=ssc,
         cluster_ssc=True,
+        hac=hac_spec,
     )
     if cov_type == "cluster":
         _cf = pd.DataFrame(np.asarray(cluster))
         _counts = [int(_cf.iloc[:, j].nunique()) for j in range(_cf.shape[1])]
         cov_label = "cluster (" + " x ".join(f"{g} groups" for g in _counts) + ")"
+    elif cov_type == "hac":
+        assert hac_spec is not None
+        cov_label = f"HAC ({hac_spec[0]}, {hac_spec[1]} lags)"
     elif cov_type == "robust":
         cov_label = "HC robust"
     else:
@@ -553,6 +590,7 @@ def kleibergen_paap_rk(
         denom=n,
         ssc=1.0,
         cluster_ssc=False,
+        hac=hac_spec,
     )
     if p == 1:
         # H0 is Pi = 0, so the rank test is the score test of that

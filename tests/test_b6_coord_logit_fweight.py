@@ -52,6 +52,10 @@ def test_classification_equals_the_expanded_data():
     assert weighted.model_info["hosmer_lemeshow"]["chi2"] == pytest.approx(
         plain.model_info["hosmer_lemeshow"]["chi2"], rel=1e-9
     )
+    # the fit's own Hosmer-Lemeshow is Stata's estat gof, group(10)
+    assert weighted.model_info["hosmer_lemeshow"]["chi2"] == pytest.approx(
+        36.1857136926734, rel=1e-7
+    )
 
 
 def test_grouped_gof_after_frequency_weights_matches_stata():

@@ -646,7 +646,11 @@ def _hosmer_lemeshow(
     counts: Optional[np.ndarray] = None,
 ) -> Tuple[float, float]:
     """
-    Hosmer-Lemeshow goodness-of-fit test.
+    Hosmer-Lemeshow goodness-of-fit test, grouped as Stata ``estat gof,
+    group(n_groups)``: the cut points are the quantiles of the fitted
+    probability and rows with equal probabilities stay in one group, so
+    fewer than ``n_groups`` groups can form (df = groups formed - 2).
+    ``sp.logit_gof(result, groups=)`` is the same test with its table.
 
     ``counts`` are frequency weights: each row stands for that many
     identical observations, so the test is the one on the expanded data.
@@ -657,26 +661,30 @@ def _hosmer_lemeshow(
         reps = np.rint(np.asarray(counts, dtype=float)).astype(np.int64)
         y, p_hat = np.repeat(y, reps), np.repeat(p_hat, reps)
     n = len(y)
-    order = np.argsort(p_hat)
-    y_sorted = y[order]
-    p_sorted = p_hat[order]
-
-    # Create groups (approximately equal sized)
-    groups = np.array_split(np.arange(n), n_groups)
+    ordered = np.sort(p_hat)
+    cuts = []
+    for q in range(1, n_groups):
+        h = n * q / n_groups
+        i = int(np.floor(h + 1e-12))
+        if abs(h - i) < 1e-12:
+            cuts.append((ordered[max(i, 1) - 1] + ordered[min(i + 1, n) - 1]) / 2.0)
+        else:
+            cuts.append(ordered[min(i + 1, n) - 1])
+    group = np.searchsorted(np.asarray(cuts), p_hat, side="left")
 
     chi2 = 0.0
-    for grp_idx in groups:
-        n_g = len(grp_idx)
-        if n_g == 0:
-            continue
-        o_g = y_sorted[grp_idx].sum()
-        e_g = p_sorted[grp_idx].sum()
-        pi_g = e_g / n_g
-        denom = n_g * pi_g * (1.0 - pi_g)
+    formed = 0
+    for g in np.unique(group):
+        sel = group == g
+        n_g = int(sel.sum())
+        formed += 1
+        o_g = y[sel].sum()
+        e_g = p_hat[sel].sum()
+        denom = e_g * (1.0 - e_g / n_g)
         if denom > 1e-15:
             chi2 += (o_g - e_g) ** 2 / denom
 
-    df = n_groups - 2
+    df = formed - 2
     p_value = stats.chi2.sf(chi2, df) if df > 0 else np.nan
     return chi2, p_value
 

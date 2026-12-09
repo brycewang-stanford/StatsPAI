@@ -366,3 +366,36 @@ def test_gmm_residual_tests_refusals(lut):
     # Conley helpers read
     gmm = _quiet(sp.iv, FL, data=lut, method="gmm")
     assert "iv" not in gmm.data_info and "iv_gmm" in gmm.data_info
+
+
+@pytest.mark.parametrize(
+    "bw, lm, wald_f",
+    [
+        # ivreg2 investment (income = L(1/2).income), robust bw(5) / bw(3)
+        (5, 11.1200426405943, 83977.8927591997),
+        (3, 17.9971653556819, 87356.2868883277),
+    ],
+)
+def test_hac_rank_statistics_match_ivreg2(lut, bw, lm, wald_f):
+    # e(idstat) and e(widstat): the Kleibergen-Paap rk statistics take the
+    # fit's kernel and lags (they stayed heteroskedasticity-robust before)
+    res = _quiet(sp.iv, FL, data=lut, robust="hac", small=False, hac_lags=bw - 1)
+    assert res.diagnostics["KP rk cov type"].startswith("HAC")
+    _close(res.diagnostics["KP rk LM"], lm)
+    _close(res.diagnostics["KP rk Wald F"], wald_f)
+
+
+@pytest.mark.parametrize(
+    "kernel, first_stage_f",
+    [("parzen", 78733.6360162891), ("quadraticspectral", 92124.1168466433)],
+)
+def test_hac_rank_statistics_use_the_requested_kernel(lut, kernel, first_stage_f):
+    # ivreg2 ..., robust bw(3) kernel(parzen | qs): its e(idstat) / e(widstat)
+    # are the Bartlett ones whatever kernel() says (17.997 / 87356.287 for
+    # all three), while its own first-stage F uses the kernel. With one
+    # endogenous regressor the rk Wald F is that first-stage F, so ours
+    # equals ivreg2's e(first) F, not its e(widstat).
+    res = _quiet(
+        sp.iv, FL, data=lut, robust="hac", small=False, hac_lags=2, hac_kernel=kernel
+    )
+    assert res.diagnostics["KP rk Wald F"] == pytest.approx(first_stage_f, rel=1e-8)

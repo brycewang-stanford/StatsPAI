@@ -37,7 +37,7 @@
  },
  "modules": {
   "01_card_original": {
-   "seconds": 7.77,
+   "seconds": 1.47,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -71,8 +71,8 @@
     "src/statspai/core/results.py": "5dddb15412f5387418e856383cc8b5a605192944e93b7bb4191acbb2615e7340",
     "src/statspai/core/utils.py": "c2f035120e0c2c8182caa55e9667c2e750c1419bde9a98625d9d427b9b065e8d",
     "src/statspai/diagnostics/weak_iv.py": "942500dcb7a3bb9cb62e6452ecc5fe53cf3eb4762251d1fb14e6fbcf42b6806c",
-    "src/statspai/iv/__init__.py": "5f01691ac790f7d2f00f8115da7c9d3266dafb0626bc811c8f29d8a47245f034",
-    "src/statspai/iv/weak_identification.py": "e2f71eb64f1f6c5d7c3f4fde7c9c7a1280cb29f0948d6c1602ce3ba5e81ac02c",
+    "src/statspai/iv/__init__.py": "57c74589652bcce89e6c332a925439dc6eca198b0c62f167d3eb3ffb5184d495",
+    "src/statspai/iv/weak_identification.py": "18fec0b44e368cc44944608a3db18205d6f42036ad0f5fcc3f9773f7e1dfdaf9",
     "src/statspai/iv/weak_iv_ci.py": "c5b6d1bc3ba9cdbc686e3fc522476e7cc81208da709eb11082612e2338b34acc",
     "src/statspai/output/_lineage.py": "840f9cbf774377182affd1c880e84626336b97f9d375e9d516ebb9032f147db9",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
@@ -240,7 +240,7 @@
    "result_sha256": "dc4b349d76249d59ded1f4ac66ccad31621f9d6e6b4de6f9ddcbdf9913859663"
   },
   "04b_nsw_psid_original": {
-   "seconds": 6.45,
+   "seconds": 1.17,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -283,7 +283,7 @@
     "src/statspai/output/_lineage.py": "840f9cbf774377182affd1c880e84626336b97f9d375e9d516ebb9032f147db9",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "252ccfe6c976c49b329ef4ed8fc64b042b618fcc737e69a2c616d5105b337c6a",
-    "src/statspai/regression/logit_probit.py": "110a551417f6d5aee4c312e32f833f96fb5cb9c1274b9248590082b80640c6f2",
+    "src/statspai/regression/logit_probit.py": "dfed26f14b637e476945a41f824ff0979a8897e75d2eac7c77210707b9e8a1d1",
     "src/statspai/regression/ols.py": "6b27808530c03c5755688e21d70a15de8368554150b3be71331e54b908c7e78b"
    },
    "dependency_versions": {
