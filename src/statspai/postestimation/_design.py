@@ -679,6 +679,23 @@ def design_for(result: Any, frame: pd.DataFrame) -> Any:
             recovery_hint="Refit with a formula-based estimator (sp.regress, "
             "sp.logit, sp.probit, sp.glm) and pass data=.",
         )
+    try:
+        return _formula_design_for(result, formula, terms, frame)
+    except MethodIncompatibility:
+        # pyfixest fitted this formula (formulaic names and transforms):
+        # its own record of the design evaluates new rows
+        from ._design_delegate import delegate_design
+
+        delegated = delegate_design(result, terms, frame)
+        if delegated is None:
+            raise
+        return delegated
+
+
+def _formula_design_for(
+    result: Any, formula: str, terms: List[str], frame: pd.DataFrame
+) -> Any:
+    """The patsy design of ``formula`` on ``frame`` (see :func:`design_for`)."""
     structural = _structural_formula(formula)
     omitted = omitted_columns(result)
     fitted = _design_from_fitted_frame(result, structural, terms, frame, omitted)

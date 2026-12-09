@@ -4,6 +4,18 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`predict(data=new)` after `sp.feols` / `sp.fepois` / `sp.feglm` with
+  a stateful transform next to `| fe`** (`y ~ poly(x, 2) | g`,
+  `center(x)`, `scale(x)`, `bs(x, df=4)`) was refused: pyfixest fits
+  these formulas and names and memorises the transforms its own way, so
+  the design could not be rebuilt from the formula text. The design is
+  now evaluated with the state pyfixest recorded on the estimation
+  sample. Predictions on new rows equal those of the same model with
+  explicit dummies (1e-8). A spline evaluated outside its boundary knots
+  is still refused. No fitted number changes.
+
 ## [1.50.0] — 2026-12-09
 
 The sixth batch of textbook reports: forty books replayed against Stata 18

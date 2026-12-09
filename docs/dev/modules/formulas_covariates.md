@@ -25,3 +25,7 @@
 
 - `postestimation/_design.py::_structural_formula` 会先去掉 fixest 公式里括号外 `|` 之后的部分（吸收的效应没有系数），IV 第三段的内生变量并入斜率部分。`I(a | b)` 里的 `|` 是运算符，不动。
 - `poly()` / `ns()` / `center()` 与 `| fe` 同用时拟合走 pyfixest（formulaic 的命名和基底，`ns` 不可用），没有记录变换状态，新数据预测仍拒绝。要做就得让原生引擎接管这类公式，属于单独的一项工作。
+
+## pyfixest 拟合的公式在新数据上重建设计（2026-12-09）
+
+`sp.feols("y ~ poly(x, 2) | g")` 这类原生引擎不接的公式由 pyfixest 拟合，列名和变换是 formulaic 的（`poly(x, 2)[1]`、`center`、`scale`），patsy 重建不出来。`postestimation/_design.py::design_for` 在 patsy 路径拒绝之后转到 `_design_delegate.py::delegate_design`，用 pyfixest 保存的 `ModelSpec`（含拟合样本上记住的变换状态）在新行上求值。读的是 pyfixest 0.70 的内部结构，缺任何一块就返回 `None`、保留原来的拒绝，不要改成猜测。patsy 能重建的公式（`x + I(x**2) | g`）仍走原路径，不要把 pyfixest 记录提到前面。
