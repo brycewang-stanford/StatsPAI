@@ -67438,6 +67438,26 @@
     }
   },
   {
+    "description": "Record direct library calls in a specification ledger.",
+    "name": "ledger_record",
+    "parameters": {
+      "properties": {
+        "actor": {
+          "description": "The ``actor`` block of each record, ``{\"type\": \"script\" | \"human\" | \"agent\", \"id\": ...}``. Defaults to ``{\"type\": \"script\", \"id\": \"script\"}``. A session id is added.",
+          "type": "object"
+        },
+        "path": {
+          "description": "The ledger file (``.jsonl``). Created on the first record.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "description": "Auditable summary of a fitted result, shared by Python and MCP. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
     "name": "result_card",
     "parameters": {

@@ -919,7 +919,13 @@ from .iv.kernel_iv import KernelIVResult, kernel_iv
 
 # Zero-first-stage exclusion test (van Kippersluis-Rietveld 2018).
 from .iv.zero_first_stage import ZeroFirstStageResult, zero_first_stage
-from .ledger import ledger_plan, ledger_seal, ledger_summary, ledger_verify
+from .ledger import (
+    ledger_plan,
+    ledger_record,
+    ledger_seal,
+    ledger_summary,
+    ledger_verify,
+)
 from .matrix_completion import MCPanel, mc_panel
 
 # Bayesian econometrics by MCMC (NumPy samplers; no PyMC)
@@ -2377,6 +2383,7 @@ __all__ = [
     "ledger_seal",
     "ledger_verify",
     "ledger_summary",
+    "ledger_record",
     "ValidationScope",
     "result_card",
     "ResultCard",

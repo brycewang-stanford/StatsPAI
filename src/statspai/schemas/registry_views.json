@@ -1127,6 +1127,7 @@
 "lead":{"assumptions":["The time variable counts whole periods (Stata dates are integers)"],"stability":"stable","support_tier":"extension"},
 "leave_out_mean":{"stability":"stable","support_tier":"core"},
 "ledger_plan":{"stability":"stable","support_tier":"extension"},
+"ledger_record":{"stability":"stable","support_tier":"extension"},
 "ledger_seal":{"stability":"stable","support_tier":"extension"},
 "ledger_summary":{"stability":"stable","support_tier":"extension"},
 "ledger_verify":{"stability":"stable","support_tier":"extension"},

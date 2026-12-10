@@ -1872,6 +1872,8 @@ def _handle_tools_call(params: Dict[str, Any]) -> Dict[str, Any]:
     # ``_run_tools_call`` consumes ``arguments``; a failed call is recorded
     # in the specification ledger with the arguments it was sent.
     sent = dict(arguments) if _ledger.enabled() else None
+    if sent is not None:
+        _ledger.export_session()
     try:
         from . import _process_worker
 
@@ -3294,6 +3296,16 @@ def serve_stdio(
         _PROGRESS_SINK = None
         _sampling.set_writer(None)
         _sampling.set_capability(False)
+    _seal_ledger_on_exit()
+
+
+def _seal_ledger_on_exit() -> None:
+    """Opt-in seal of the specification ledger at a normal shutdown
+    (``STATSPAI_LEDGER_SEAL_ON_EXIT``). Nothing runs with the ledger off."""
+    from . import _ledger
+
+    if _ledger.enabled():
+        _ledger.seal_on_exit()
 
 
 def serve_http(*args: Any, **kwargs: Any) -> None:
@@ -3306,6 +3318,7 @@ def serve_http(*args: Any, **kwargs: Any) -> None:
     from ._http_transport import serve_http as _impl
 
     _impl(*args, **kwargs)
+    _seal_ledger_on_exit()
 
 
 def _profile_help() -> str:

@@ -664,10 +664,76 @@ def _make_parser() -> argparse.ArgumentParser:
         help="Seconds allowed for each child process (default 5).",
     )
 
+    # ledger
+    p_ledger = sub.add_parser(
+        "ledger",
+        help="Register a plan in, seal, check or summarise a specification "
+        "ledger file. Prints JSON.",
+    )
+    ledger_sub = p_ledger.add_subparsers(dest="ledger_command")
+    p_lplan = ledger_sub.add_parser(
+        "plan", help="Register an analysis plan (JSON or YAML) in the ledger."
+    )
+    p_lplan.add_argument("ledger", help="The ledger file (.jsonl).")
+    p_lplan.add_argument("plan", help="The plan file.")
+    p_lplan.add_argument(
+        "--reason",
+        default=None,
+        help="Why the plan changed. Required when the ledger already has one.",
+    )
+    p_lseal = ledger_sub.add_parser(
+        "seal", help="Append the SHA-256 of everything written so far."
+    )
+    p_lseal.add_argument("ledger", help="The ledger file (.jsonl).")
+    p_lseal.add_argument("--note", default=None, help="Text stored with the seal.")
+    p_lverify = ledger_sub.add_parser(
+        "verify",
+        help="Check records, numbering, plan links and seals. Exit code 1 "
+        "when a check fails.",
+    )
+    p_lverify.add_argument("ledger", help="The ledger file (.jsonl).")
+    p_lverify.add_argument(
+        "plan",
+        nargs="?",
+        default=None,
+        help="The plan file: also recompute every record's relation to it.",
+    )
+    p_lsummary = ledger_sub.add_parser(
+        "summary", help="Count calls by relation to the plan, status and engine."
+    )
+    p_lsummary.add_argument("ledger", help="The ledger file (.jsonl).")
+
     # version
     sub.add_parser("version", help="Print StatsPAI version and exit.")
 
     return parser
+
+
+def _run_ledger(args: argparse.Namespace) -> int:
+    """``statspai ledger plan|seal|verify|summary``. JSON on stdout."""
+    from .ledger import ledger_plan, ledger_seal, ledger_summary, ledger_verify
+
+    command = getattr(args, "ledger_command", None)
+    if command is None:
+        print(
+            "usage: statspai ledger {plan,seal,verify,summary} LEDGER ...",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        if command == "plan":
+            out = ledger_plan(args.ledger, args.plan, reason=args.reason)
+        elif command == "seal":
+            out = ledger_seal(args.ledger, note=args.note)
+        elif command == "verify":
+            out = ledger_verify(args.ledger, args.plan)
+        else:
+            out = ledger_summary(args.ledger)
+    except (ValueError, OSError) as exc:
+        print(f"statspai ledger {command}: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(out, indent=2, ensure_ascii=False))
+    return 0 if out.get("ok", True) else 1
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -833,6 +899,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.command == "skill":
         return _skill_command(args)
+
+    if args.command == "ledger":
+        return _run_ledger(args)
 
     if args.command == "doctor":
         from ._doctor import doctor, format_doctor

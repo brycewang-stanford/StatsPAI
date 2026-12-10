@@ -584,6 +584,7 @@ Operator settings (environment of the server process):
 | `STATSPAI_MCP_HTTP_ALLOWED_ORIGINS` | comma-separated extra `Origin` values the HTTP transport accepts (loopback origins always are) |
 | `STATSPAI_LEDGER` | path of a `.jsonl` file that receives one line per estimation call (off when unset); see "Specification ledger" below |
 | `STATSPAI_LEDGER_MODEL` | model id written as `actor.model` in ledger records; the server cannot see which model is calling it |
+| `STATSPAI_LEDGER_SEAL_ON_EXIT` | `1` appends a seal to the ledger when the server shuts down normally, if it recorded a call since the last seal (off when unset) |
 
 ### Handles across restarts
 
@@ -734,6 +735,64 @@ evidence only against a copy of its digest that the author cannot
 change afterwards, such as a commit message, a registry entry or a
 journal's submission system. Lines appended after the last seal are not
 covered until the next one.
+
+#### Calls made outside the server
+
+A script or a notebook that calls `sp.feols(...)` never reaches the
+server, so it leaves no line. `sp.ledger_record` records those calls in
+the same file and the same format.
+
+```python
+with sp.ledger_record("specification-history.jsonl") as rec:
+    fit = sp.feols("lemp ~ treat | county + year", data=df, vcov="hetero")
+    alt = sp.regress("lemp ~ treat + lpop", data=df, cluster="county")
+print(rec.n_written)   # 2
+```
+
+Inside the block every estimation call spelled `sp.<function>(...)` is
+one `estimate` record, with `actor.type` `script` (pass `actor=` to say
+otherwise) and a link to the registered plan. The same specification
+gets the same `spec_key` whether the server or a script ran it. In a
+notebook, `rec = sp.ledger_record(path).start()` and later `rec.stop()`
+do the same. Outside the block nothing is recorded and no library code
+runs differently.
+
+What to know before relying on it.
+
+- Only calls through the `sp.` namespace are seen. A name bound earlier
+  with `from statspai import feols` is not, and neither are methods of
+  result objects.
+- One public call is one record. When a recorded function calls another
+  public function, the outer call is the record.
+- A call that raises is recorded as failed, and the exception is raised
+  again unchanged.
+- A table in memory has no file to hash. `data` holds its shape and
+  `hash_status: not_hashed`, so a file with such records stops at
+  verification level 2.
+- Arguments are written by value when they are plain scalars or short
+  lists. An array, a frame or a function is written as its type and
+  shape, for example `<ndarray shape=(2500,)>`.
+- Recording never changes a result and never fails a call. A record
+  that cannot be written raises a `WorkflowDegradedWarning` and is
+  counted in `rec.n_failed`.
+- The switch is process-wide, one recording at a time.
+
+#### From the command line, and at server exit
+
+```bash
+statspai ledger plan    specification-history.jsonl analysis-plan.json
+statspai ledger seal    specification-history.jsonl --note "before submission"
+statspai ledger verify  specification-history.jsonl analysis-plan.json
+statspai ledger summary specification-history.jsonl
+```
+
+Each prints the JSON the library function returns. `verify` exits with
+code 1 when a check fails, so it can gate a build.
+
+With `STATSPAI_LEDGER_SEAL_ON_EXIT=1` the server appends one seal when
+it shuts down normally, if it recorded at least one call since the
+file's last seal. A server that is killed leaves no seal, and the seal
+is still only as good as the copy of its digest kept elsewhere.
 
 ### Protocol revisions
 

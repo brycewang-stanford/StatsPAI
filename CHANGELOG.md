@@ -34,6 +34,17 @@ All notable changes to StatsPAI will be documented in this file.
   with its seals still verifies, and a test states that. The format is
   still a draft (`schema_version` 0.2). Guide: "Specification ledger" in
   `docs/guides/agent_api.md`.
+  **`sp.ledger_record(path)`** records direct library calls made in a
+  script or a notebook, which the server never sees. Inside the `with`
+  block each estimation call spelled `sp.<function>(...)` is one record
+  in the same format, with the same specification key the server would
+  write and the same link to the plan. A call that raises is recorded as
+  failed and raises unchanged. Arrays and frames passed as arguments are
+  written as their type and shape, never their contents, and a table in
+  memory is not hashed. Nothing runs outside the block. The command line
+  has `statspai ledger plan|seal|verify|summary` (`verify` exits 1 on a
+  failed check), and `STATSPAI_LEDGER_SEAL_ON_EXIT=1` makes the server
+  append a seal at a normal shutdown when it recorded a call.
 
 ## [1.50.1] — 2026-12-09
 

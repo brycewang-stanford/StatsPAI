@@ -98,6 +98,8 @@ ENV_MODEL = "STATSPAI_LEDGER_MODEL"
 #: Carries the client identity to an isolated worker process, which never
 #: sees the ``initialize`` request. Internal.
 _ENV_CLIENT = "_STATSPAI_LEDGER_CLIENT"
+_ENV_SESSION = "_STATSPAI_LEDGER_SESSION"
+ENV_SEAL_ON_EXIT = "STATSPAI_LEDGER_SEAL_ON_EXIT"
 
 SCHEMA_VERSION = "0.2"
 
@@ -202,7 +204,15 @@ def end_capture() -> List[Any]:
 # --------------------------------------------------------------------------
 
 _CLIENT: Dict[str, str] = {}
-_SESSION = uuid.uuid4().hex[:12]
+#: A worker process started for one isolated call inherits the session id
+#: of the server that started it, so one server run is one session.
+_IS_CHILD = bool((os.environ.get(_ENV_SESSION) or "").strip())
+_SESSION = (os.environ.get(_ENV_SESSION) or "").strip() or uuid.uuid4().hex[:12]
+
+
+def export_session() -> None:
+    """Hand this server's session id to the workers it starts."""
+    os.environ[_ENV_SESSION] = _SESSION
 
 
 def _client_id(info: Any) -> Optional[str]:
@@ -933,3 +943,49 @@ def record_call(
             file=sys.stderr,
         )
         return entry
+
+
+def seal_on_exit() -> Optional[Dict[str, Any]]:
+    """Seal the ledger as the server shuts down, when asked to.
+
+    With ``STATSPAI_LEDGER_SEAL_ON_EXIT=1`` one ``seal`` record is
+    appended if this server session wrote at least one estimate record
+    after the file's last seal. A worker process started for one isolated
+    call never seals. Never raises: a seal that could not be written is
+    reported on stderr. A server that is killed leaves no seal.
+    """
+    flag = (os.environ.get(ENV_SEAL_ON_EXIT) or "").strip().lower()
+    path = ledger_path()
+    if _IS_CHILD or path is None or flag not in ("1", "true", "yes", "on"):
+        return None
+    try:
+        from ._ledger_file import read_lines, seal
+
+        if not os.path.exists(path):
+            return None
+        mine = json.dumps({"session": _SESSION}, separators=(",", ":"))[1:-1]
+        wrote = False
+        for line in reversed(read_lines(path)):
+            if b'"record_type":"seal"' in line:
+                break
+            if b'"record_type":"estimate"' in line and mine.encode() in line:
+                wrote = True
+                break
+        if not wrote:
+            return None
+        return seal(path, note="server exit")
+    except Exception as exc:  # shutting down: report, never raise
+        from ..workflow._degradation import record_degradation
+
+        record_degradation(
+            None,
+            section="specification ledger",
+            exc=exc,
+            detail=f"no seal written to {os.path.basename(path)} at server exit",
+        )
+        print(
+            "statspai-mcp: specification ledger: seal on exit not written: "
+            f"{type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return None

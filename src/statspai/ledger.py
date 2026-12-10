@@ -6,7 +6,7 @@ whether it succeeded, failed or was refused. It answers a question a
 results table cannot: out of everything that was estimated, how was the
 reported specification chosen?
 
-The four functions here are the analyst's side of that file.
+The functions here are the analyst's side of that file.
 
 * :func:`ledger_plan` registers an analysis plan, so that every later
   call is recorded as the primary specification, a declared variation,
@@ -15,6 +15,8 @@ The four functions here are the analyst's side of that file.
 * :func:`ledger_verify` checks a file: well-formed records, unbroken
   numbering, plan links, and every seal against the bytes before it.
 * :func:`ledger_summary` counts what the file holds.
+* :func:`ledger_record` records direct ``sp.<function>(...)`` calls made
+  in a script or a notebook, which the server never sees.
 
 The format is a draft (``schema_version`` 0.2) and may still change.
 """
@@ -24,7 +26,13 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, Optional
 
-__all__ = ["ledger_plan", "ledger_seal", "ledger_verify", "ledger_summary"]
+__all__ = [
+    "ledger_plan",
+    "ledger_seal",
+    "ledger_verify",
+    "ledger_summary",
+    "ledger_record",
+]
 
 
 def _path(value: Any, what: str) -> str:
@@ -271,3 +279,77 @@ def ledger_summary(path: Any) -> Dict[str, Any]:
     from .agent._ledger_file import summarise
 
     return summarise(_path(path, "path"))
+
+
+def ledger_record(path: Any, *, actor: Optional[Dict[str, Any]] = None) -> Any:
+    """Record direct library calls in a specification ledger.
+
+    The MCP server records what an agent runs through it. A script or a
+    notebook that calls ``sp.feols(...)`` leaves no line. Inside a
+    ``with sp.ledger_record(path):`` block every estimation call made as
+    ``sp.<function>(...)`` is appended to the ledger as one ``estimate``
+    record, in the format the server writes, and linked to the registered
+    plan the same way (:func:`ledger_plan`). Outside the block nothing is
+    recorded and no library code path is touched.
+
+    Recording never changes what a call returns and never makes it fail.
+    A record that cannot be written raises a ``WorkflowDegradedWarning``
+    and is counted in ``n_failed``.
+
+    Parameters
+    ----------
+    path : str or path-like
+        The ledger file (``.jsonl``). Created on the first record.
+    actor : dict, optional
+        The ``actor`` block of each record, ``{"type": "script" |
+        "human" | "agent", "id": ...}``. Defaults to ``{"type":
+        "script", "id": "script"}``. A session id is added.
+
+    Returns
+    -------
+    LedgerRecording
+        A context manager, not yet started. It also has ``start()`` and
+        ``stop()`` for a notebook, and ``n_written`` / ``n_failed``.
+
+    Raises
+    ------
+    ValueError
+        ``actor`` is malformed, or, on start, another recording is
+        already active.
+
+    Notes
+    -----
+    * Only calls spelled ``sp.<function>(...)`` are seen. A name bound
+      earlier with ``from statspai import feols`` is not, and neither
+      are methods of result objects.
+    * One public call is one record. If a recorded function calls
+      another public function, the outer call is the record.
+    * A call that raises is recorded as failed and the exception is
+      raised again unchanged. Failures are recorded for the estimators
+      the ledger knows by name and for functions the loaded registry
+      lists as returning an estimation result.
+    * A table in memory has no file to hash, so ``data.hash_status`` is
+      ``not_hashed`` and the file cannot reach verification level 3 on
+      these records. Only the table's shape is written.
+    * Arguments are written by value when they are plain scalars or
+      short lists. Arrays, frames, callables and other objects are
+      written as their type and shape.
+    * The switch is process-wide: calls from other threads are recorded
+      too while it is on.
+
+    Examples
+    --------
+    >>> import os, tempfile
+    >>> import statspai as sp
+    >>> df = sp.datasets.mpdta()
+    >>> ledger = os.path.join(tempfile.mkdtemp(), "history.jsonl")
+    >>> with sp.ledger_record(ledger) as rec:
+    ...     fit = sp.regress("lemp ~ treat", data=df, cluster="countyreal")
+    >>> rec.n_written
+    1
+    >>> sp.ledger_summary(ledger)["n_estimates"]
+    1
+    """
+    from .agent._ledger_script import LedgerRecording
+
+    return LedgerRecording(_path(path, "path"), actor)
