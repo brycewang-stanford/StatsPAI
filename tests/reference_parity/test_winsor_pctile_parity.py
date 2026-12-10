@@ -16,7 +16,8 @@ R 4.5.2 (``_fixtures/_generate_winsor_pctile_R.R``): ``quantile(type =
 2)`` on the same grid, and ``farr::winsorize`` / ``farr::truncate`` on
 ``1..100`` at the same two pairs.  R forms ``n * (p / 100)`` with a fuzz
 of four machine epsilons and differs from Stata at 13 of the 12,257 grid
-points; the deprecated ``method='r'`` follows it.
+points.  ``method='r'`` followed it from 1.46.4 to 1.50 and was removed in
+1.51 (issue #60); the grid stays as the record of where the two differ.
 
 SAS (``method='sas'``): no SAS run.  The ``PROC UNIVARIATE`` documentation
 defines ``PCTLDEF=5``, the default, as the same type-2 rule with ``np = j +
@@ -33,7 +34,6 @@ two, so the comparison is exact equality as well.
 
 from __future__ import annotations
 
-import contextlib
 import json
 import math
 import pathlib
@@ -55,13 +55,6 @@ def _num(values):
     return np.array([np.nan if v == "NA" else float(v) for v in values], dtype=float)
 
 
-def _deprecated(method):
-    """``method='r'`` is deprecated since 1.50: it must warn, the rest not."""
-    if method == "r":
-        return pytest.warns(DeprecationWarning, match="method='sas'")
-    return contextlib.nullcontext()
-
-
 def _cuts(case):
     # round(): 100 * 0.025 is 2.5 but 100 * 0.07 is not 7
     return (round(100 * case["lo"], 10), round(100 * case["hi"], 10))
@@ -72,21 +65,19 @@ def _cuts(case):
     [
         ("stata", "winsor_pctile_Stata.csv"),
         ("sas", "winsor_pctile_Stata.csv"),
-        ("r", "winsor_pctile_R.csv"),
     ],
 )
 def test_percentile_is_the_reference_on_the_whole_grid(method, file):
     grid = pd.read_csv(_FIX / file)
     assert len(grid) == 119 * 103
     wrong = []
-    with _deprecated(method):
-        for n, rows in grid.groupby("n"):
-            df = pd.DataFrame({"x": np.arange(1.0, n + 1)})
-            for p, want in zip(rows["p"], rows["pctile"]):
-                # cuts=(p, 100): the minimum of the result is the p-th percentile
-                got = sp.winsor(df, ["x"], cuts=(p, 100), method=method)["x_w"].min()
-                if got != want:
-                    wrong.append((n, p, got, want))
+    for n, rows in grid.groupby("n"):
+        df = pd.DataFrame({"x": np.arange(1.0, n + 1)})
+        for p, want in zip(rows["p"], rows["pctile"]):
+            # cuts=(p, 100): the minimum of the result is the p-th percentile
+            got = sp.winsor(df, ["x"], cuts=(p, 100), method=method)["x_w"].min()
+            if got != want:
+                wrong.append((n, p, got, want))
     assert not wrong, wrong[:5]
 
 
@@ -115,15 +106,15 @@ def test_sas_is_the_documented_pctldef5_rule_in_exact_arithmetic():
     assert _pctldef5(100, 7) == 7.5
 
 
-def test_method_r_warns_at_the_caller_and_still_computes_as_r():
+@pytest.mark.parametrize("method", ["r", "R"])
+def test_method_r_is_removed_and_points_to_sas(method):
     df = pd.DataFrame({"x": np.arange(1.0, 101)})
-    with pytest.warns(DeprecationWarning, match="removed in 1.51") as rec:
-        out = sp.winsor(df, ["x"], cuts=(7, 93), method="r")
-    assert out["x_w"].min() == 8.0  # R: 100 * 0.07 > 7, the 8th value
-    assert rec[0].filename == __file__
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="removed") as err:
+        sp.winsor(df, ["x"], cuts=(7, 93), method=method)
+    assert "method='sas'" in err.value.recovery_hint
 
 
-def test_the_two_grids_differ_so_one_method_cannot_serve_both():
+def test_stata_and_r_grids_differ_only_at_uncommon_percentiles():
     keys = ["n", "p"]
     both = pd.read_csv(_FIX / "winsor_pctile_Stata.csv").merge(
         pd.read_csv(_FIX / "winsor_pctile_R.csv"), on=keys, suffixes=("_stata", "_r")
@@ -139,16 +130,14 @@ def test_the_two_grids_differ_so_one_method_cannot_serve_both():
     [
         ("stata", "winsor_pctile_winsor2_Stata.csv", 7.5),  # 7 and 8 averaged
         ("sas", "winsor_pctile_winsor2_Stata.csv", 7.5),  # PCTLDEF=5, g = 0
-        ("r", "winsor_pctile_farr_R.csv", 8.0),  # 100 * 0.07 > 7: the 8th
     ],
 )
-def test_winsor2_and_farr_where_n_p_over_100_is_whole(method, file, lower):
+def test_winsor2_where_n_p_over_100_is_whole(method, file, lower):
     ref = pd.read_csv(_FIX / file)
     df = ref[["x"]].astype(float)
-    with _deprecated(method):
-        a = sp.winsor(df, ["x"], cuts=(7, 93), method=method)["x_w"]
-        b = sp.winsor(df, ["x"], cuts=(29, 57), method=method)["x_w"]
-        c = sp.winsor(df, ["x"], cuts=(7, 93), trim=True, method=method)["x_tr"]
+    a = sp.winsor(df, ["x"], cuts=(7, 93), method=method)["x_w"]
+    b = sp.winsor(df, ["x"], cuts=(29, 57), method=method)["x_w"]
+    c = sp.winsor(df, ["x"], cuts=(7, 93), trim=True, method=method)["x_tr"]
     for got, key in ((a, "x_a"), (b, "x_b"), (c, "x_c")):
         np.testing.assert_array_equal(got.to_numpy(), ref[key].to_numpy(float))
     assert (a.min(), a.max()) == (lower, 93.5)
@@ -156,21 +145,20 @@ def test_winsor2_and_farr_where_n_p_over_100_is_whole(method, file, lower):
 
 @pytest.mark.parametrize("name", _CASES)
 @pytest.mark.parametrize("replace", [False, True])
-@pytest.mark.parametrize("method", ["stata", "sas", "r"])
+@pytest.mark.parametrize("method", ["stata", "sas"])
 def test_include_infinite_equals_farr(name, replace, method):
     case = _R[name]
     df = pd.DataFrame({"x": _num(case["x"])})
     for key, trim in (("w", False), ("t", True)):
-        with _deprecated(method):
-            out = sp.winsor(
-                df,
-                ["x"],
-                cuts=_cuts(case),
-                trim=trim,
-                replace=replace,
-                method=method,
-                include_infinite=True,
-            )
+        out = sp.winsor(
+            df,
+            ["x"],
+            cuts=_cuts(case),
+            trim=trim,
+            replace=replace,
+            method=method,
+            include_infinite=True,
+        )
         col = "x" if replace else "x_tr" if trim else "x_w"
         np.testing.assert_array_equal(out[col].to_numpy(), _num(case[key]))
 

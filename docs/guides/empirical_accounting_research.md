@@ -167,7 +167,7 @@ few uncommon percentiles it lands one order statistic away: with 100
 values the 7th percentile is 7.5 by the SAS and Stata rule and 8 in R.
 At 1, 2.5, 5, 10, 90, 95, 97.5 and 99 all three agree, so
 `cuts=(1, 99)` equals `farr::winsorize(x, 0.01)`. `method="r"`, which
-followed R at the other percentiles, is deprecated and goes in 1.51.
+followed R at the other percentiles, was removed in 1.51.
 
 A Poisson model can be quasi-separated. In the whistleblower regressions
 every firm with `mobflag = 1` paid no penalty, so that coefficient has no

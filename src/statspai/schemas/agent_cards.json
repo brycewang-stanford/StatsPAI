@@ -124752,7 +124752,7 @@
           },
           "method": {
             "default": "stata",
-            "description": "Percentile definition. ``'stata'`` is Stata's ``_pctile`` default, used by ``winsor2``: the empirical distribution function with averaging (Hyndman and Fan's type 2), which takes the mean of two order statistics when ``n p / 100`` is a whole number. ``'sas'`` is the same definition under its SAS name, the ``PROC UNIVARIATE`` default ``PCTLDEF=5`` used by the WRDS winsorization macro, and gives the same cutoffs as ``'stata'``. ``'r'`` is deprecated: it is R's ``quantile(type = 2)``, the same definition with R's floating-point arithmetic, and differs from the other two at a few uncommon percentiles (see Notes). Any other value is passed to :func:`numpy.percentile` as its ``method``; ``'linear'`` reproduces StatsPAI before 1.33.",
+            "description": "Percentile definition. ``'stata'`` is Stata's ``_pctile`` default, used by ``winsor2``: the empirical distribution function with averaging (Hyndman and Fan's type 2), which takes the mean of two order statistics when ``n p / 100`` is a whole number. ``'sas'`` is the same definition under its SAS name, the ``PROC UNIVARIATE`` default ``PCTLDEF=5`` used by the WRDS winsorization macro, and gives the same cutoffs as ``'stata'``. Any other value is passed to :func:`numpy.percentile` as its ``method``; ``'linear'`` reproduces StatsPAI before 1.33. ``'r'``, deprecated in 1.50, was removed in 1.51 and raises (see Notes).",
             "type": "string"
           },
           "replace": {

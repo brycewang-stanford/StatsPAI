@@ -4,6 +4,18 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Removed
+
+- **`sp.winsor(method="r")`** (#60), deprecated in 1.50. It now raises
+  `MethodIncompatibility` and names the replacement. Use `method="sas"`,
+  or drop `method=`: the default `"stata"` is the same calculation. The
+  cut-offs are the same at 1, 2.5, 5, 10, 90, 95, 97.5 and 99, so
+  `cuts=(1, 99)` still equals `farr::winsorize(x, 0.01)`. They differ
+  from the removed method at the few percentiles where R's
+  floating-point product misses a whole `n p / 100` (13 of 12,257 points
+  on `n = 2..120`): with 100 values, `cuts=(7, 93)` gives a lower cut-off
+  of 7.5 where `"r"` gave 8. See `MIGRATION.md`.
+
 ### Added
 
 - **`sp.ledger_plan`, `sp.ledger_seal`, `sp.ledger_verify`,

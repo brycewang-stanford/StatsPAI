@@ -7,7 +7,6 @@ Provides:
 """
 
 import math
-import warnings
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -256,48 +255,32 @@ def _winsor_columns(arguments: Dict[str, Any]) -> Optional[List[str]]:
     return [*names, *by_cols]
 
 
-#: ``method=`` values computed by :func:`_type2_cuts`, and the rule each uses.
-#: SAS documents ``PCTLDEF=5`` as the rule Stata's ``_pctile`` computes.
-_WINSOR_RULES = {"stata": "stata", "sas": "stata", "r": "r"}
-
-#: R's ``quantile()`` takes ``floor(n * probs * (1 + fuzz))`` (R 4.5.2).
-_R_QUANTILE_FUZZ = 4 * np.finfo(float).eps
+#: ``method=`` values computed by :func:`_type2_cuts`. SAS documents
+#: ``PCTLDEF=5`` as the rule Stata's ``_pctile`` computes.
+_WINSOR_TYPE2 = frozenset({"stata", "sas"})
 
 
-def _type2_cuts(
-    vals: np.ndarray, lo_pct: float, hi_pct: float, rule: str
-) -> List[float]:
-    """The type-2 percentile at two percentiles, exactly or as R computes it.
+def _type2_cuts(vals: np.ndarray, lo_pct: float, hi_pct: float) -> List[float]:
+    """The type-2 percentile at two percentiles, as Stata's ``_pctile``.
 
     With ``P = n p / 100`` the percentile is the ``ceil(P)``-th order
     statistic, or the mean of the ``P``-th and the next one when ``P`` is a
-    whole number. Programs form ``P`` differently, and so disagree on
-    whether it is whole at a few ``(n, p)``:
+    whole number. ``P`` is formed as ``(n * p) / 100``: for ``n = 100, p =
+    7`` that is exactly 7 and the 7th and 8th values are averaged, as SAS
+    documents ``PCTLDEF=5``. R's ``quantile(type = 2)`` forms ``n * (p /
+    100)``, 7.000000000000001 here, and returns the 8th value.
 
-    * ``rule='stata'`` (``_pctile``, also used for ``method='sas'``):
-      ``(n * p) / 100``. For ``n = 100, p = 7`` that is exactly 7 and the
-      7th and 8th values are averaged, as SAS documents ``PCTLDEF=5``.
-    * ``rule='r'`` (``quantile(type = 2)``): ``n * (p / 100)``, whole when
-      ``floor(P * (1 + fuzz)) >= P`` with ``fuzz = 4 *
-      .Machine$double.eps`` (R 4.5.2). For ``n = 100, p = 7`` that is
-      7.000000000000001 and the 8th value.
-
-    ``np.percentile(..., method="averaged_inverted_cdf")`` is R's product
-    without the fuzz and matches neither everywhere. The order statistics
+    ``np.percentile(..., method="averaged_inverted_cdf")`` forms R's
+    product and does not match ``_pctile`` everywhere. The order statistics
     are picked, never interpolated, so infinite values are ordinary members
     of the order; the mean of ``-inf`` and ``+inf`` is NaN.
     """
     n = int(vals.size)
     pairs = []
     for pct in (lo_pct, hi_pct):
-        if rule == "r":
-            pos = n * (float(pct) / 100.0)
-            whole = math.floor(pos * (1 + _R_QUANTILE_FUZZ))
-            is_whole = not pos > whole
-        else:
-            pos = n * float(pct) / 100.0
-            whole = math.floor(pos)
-            is_whole = pos == whole
+        pos = n * float(pct) / 100.0
+        whole = math.floor(pos)
+        is_whole = pos == whole
         if is_whole and 0 < whole < n:
             pairs.append((whole - 1, whole))
         else:
@@ -352,11 +335,10 @@ def winsor(
         ``'sas'`` is the same definition under its SAS name, the
         ``PROC UNIVARIATE`` default ``PCTLDEF=5`` used by the WRDS
         winsorization macro, and gives the same cutoffs as ``'stata'``.
-        ``'r'`` is deprecated: it is R's ``quantile(type = 2)``, the same
-        definition with R's floating-point arithmetic, and differs from
-        the other two at a few uncommon percentiles (see Notes). Any other
-        value is passed to :func:`numpy.percentile` as its ``method``;
-        ``'linear'`` reproduces StatsPAI before 1.33.
+        Any other value is passed to :func:`numpy.percentile` as its
+        ``method``; ``'linear'`` reproduces StatsPAI before 1.33.
+        ``'r'``, deprecated in 1.50, was removed in 1.51 and raises (see
+        Notes).
     subset : str, boolean Series or array, optional
         Rows used to compute the cutoffs and winsorized, as ``winsor2 ...
         if <cond>``: a :meth:`pandas.DataFrame.query` string such as
@@ -431,13 +413,9 @@ def winsor(
     exactly 7, so two values are averaged) and 8 in R (``100 * 0.07`` is
     7.000000000000001). ``method='stata'`` and ``method='sas'`` take the
     definition at its word, as the SAS documentation states it for
-    ``PCTLDEF=5``. The deprecated ``method='r'`` follows R, where
-    ``cuts=(lo, hi)`` is ``quantile(v, c(lo, hi) / 100, type = 2)``, that
-    is ``farr::winsorize(v, p_low = lo / 100, p_high = hi / 100)``; it
-    will be removed in 1.51. farr's one-argument form takes the upper
-    probability as ``1 - prob``, which is not always the same double as
-    ``hi / 100`` (``1 - 0.42`` against ``0.58``) and can move the upper
-    cutoff by one more order statistic.
+    ``PCTLDEF=5``. ``method='r'`` followed R's arithmetic from 1.46.4 to
+    1.50 and was removed in 1.51; at those few percentiles
+    ``farr::winsorize`` can therefore differ by one order statistic.
 
     Before 1.33 the cutoffs used numpy's linear interpolation, which
     differs from ``winsor2`` on every variable whose ``n p / 100`` is not
@@ -448,22 +426,19 @@ def winsor(
 
     if vars is None:
         vars = list(df.select_dtypes(include=[np.number]).columns)
-    rule = _WINSOR_RULES.get(str(method).lower())
-    if rule == "r":
-        warnings.warn(
-            "sp.winsor(method='r') is deprecated and will be removed in "
-            "1.51; use method='sas' (or 'stata', the same calculation). "
-            "'r' computes the type-2 percentile with R's floating-point "
-            "arithmetic and differs from the documented SAS PCTLDEF=5 rule "
-            "and Stata _pctile at a few uncommon percentiles, e.g. the 7th "
-            "of 100 values is 8 instead of 7.5; at 1, 2.5, 5, 10, 90, 95, "
-            "97.5 and 99 the cutoffs are the same.",
-            DeprecationWarning,
-            # The frame-input shim is skipped by Python (an importlib
-            # bootstrap name), so 2 is the caller of sp.winsor.
-            stacklevel=2,
+    if str(method).lower() == "r":
+        raise MethodIncompatibility(
+            "sp.winsor: method='r' was removed in 1.51 (deprecated in "
+            "1.50). It computed the type-2 percentile with R's "
+            "floating-point arithmetic; method='sas' (or 'stata', the same "
+            "calculation) gives the same cutoffs at 1, 2.5, 5, 10, 90, 95, "
+            "97.5 and 99 and differs at a few uncommon percentiles, e.g. "
+            "the 7th of 100 values is 7.5 instead of 8.",
+            recovery_hint="Pass method='sas', or drop method= (the default "
+            "'stata' is the same calculation).",
         )
-    if include_infinite and rule is None:
+    type2 = str(method).lower() in _WINSOR_TYPE2
+    if include_infinite and not type2:
         raise MethodIncompatibility(
             f"sp.winsor: include_infinite=True needs method='stata' or "
             f"'sas', got method={method!r}. The other methods interpolate "
@@ -477,7 +452,7 @@ def winsor(
 
     check_columns(df, {"vars": list(vars), "by": by}, function="sp.winsor")
     lo_pct, hi_pct = cuts
-    if rule is not None and not (0 <= lo_pct <= 100 and 0 <= hi_pct <= 100):
+    if type2 and not (0 <= lo_pct <= 100 and 0 <= hi_pct <= 100):
         raise ValueError("Percentiles must be in the range [0, 100]")
     if subset is None:
         in_sample = np.ones(len(df), dtype=bool)
@@ -546,8 +521,8 @@ def winsor(
         for start, stop in zip(starts, stops):
             rows = used[start:stop]
             vals = col[rows]
-            if rule is not None:
-                lo_val, hi_val = _type2_cuts(vals, lo_pct, hi_pct, rule)
+            if type2:
+                lo_val, hi_val = _type2_cuts(vals, lo_pct, hi_pct)
                 # Midway between -inf and +inf there is no cut-off: that
                 # tail is left alone, as R's `x[x < NaN] <- ...` does.
                 lo_val = -np.inf if lo_val != lo_val else lo_val

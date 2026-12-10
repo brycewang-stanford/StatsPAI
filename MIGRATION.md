@@ -5,6 +5,20 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.50.1 → 1.51.0: `sp.winsor(method="r")` removed
+
+Deprecated in 1.50, now raises `MethodIncompatibility`.
+
+| Call | Before | Now | What to do |
+| --- | --- | --- | --- |
+| `sp.winsor(df, vars, method="r")` | R `quantile(type = 2)` arithmetic, with a `DeprecationWarning` | raises | `method="sas"`, or drop `method=` (the default `"stata"` is the same calculation) |
+
+The cut-offs are unchanged at 1, 2.5, 5, 10, 90, 95, 97.5 and 99. They
+change at the percentiles where R's floating-point product misses a whole
+`n p / 100`: 13 of 12,257 points on `n = 2..120`. With 100 values,
+`cuts=(7, 93)` gave a lower cut-off of 8 under `"r"` and gives 7.5 now.
+There is no switch back to R's arithmetic.
+
 ## 1.50.0 → 1.50.1: ⚠️ cluster bootstraps that studentise each draw (2026-12-09)
 
 | Call | Before | After | What to do |
