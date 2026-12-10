@@ -747,6 +747,11 @@ def _cache_get(key: str) -> Optional[bytes]:
     return None
 
 
+def _cache_drop(key: str) -> None:
+    h = hashlib.sha1(key.encode()).hexdigest()[:16]
+    (CACHE_DIR / f"{h}.bin").unlink(missing_ok=True)
+
+
 def _cache_put(key: str, data: bytes) -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     h = hashlib.sha1(key.encode()).hexdigest()[:16]
@@ -1028,6 +1033,17 @@ def verify_nber(
                 year=year,
                 source="nber",
             )
+        else:
+            # A page without any citation meta is not NBER saying "no such
+            # paper" (that is a 404, handled above): it is a bot-check or
+            # error page served to the runner (seen from GitHub Actions,
+            # 2026-12-10, 0/10 resolved while the pages load elsewhere).
+            # The id stays unverified, not missing, and the page is not
+            # kept in the cache, where it would answer the next run too.
+            print(f"[nber] no citation meta on the page for w{wp}", file=sys.stderr)
+            _cache_drop(url)
+            if transient is not None:
+                transient.add(wp)
     return result
 
 
@@ -1588,10 +1604,28 @@ def diff_citation(c: Citation, truth: PaperMeta) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def build_report(verdicts: list[Verdict]) -> str:
+def build_report(
+    verdicts: list[Verdict],
+    transient_keys: Optional[set[tuple[str, str]]] = None,
+) -> str:
+    """Markdown report. ``transient_keys`` are the ``(kind, id)`` whose
+    source could not be read (network, throttling, a bot-check page):
+    they are listed apart as *not verified*, not as missing."""
+    transient_keys = transient_keys or set()
     ok = [v for v in verdicts if v.status == "ok"]
     mismatch = [v for v in verdicts if v.status == "mismatch"]
-    unresolved = [v for v in verdicts if v.status == "unresolved"]
+    unverified = [
+        v
+        for v in verdicts
+        if v.status == "unresolved"
+        and (v.citation.kind, v.citation.id) in transient_keys
+    ]
+    unresolved = [
+        v
+        for v in verdicts
+        if v.status == "unresolved"
+        and (v.citation.kind, v.citation.id) not in transient_keys
+    ]
     known_unresolvable = [
         v
         for v in unresolved
@@ -1606,7 +1640,13 @@ def build_report(verdicts: list[Verdict]) -> str:
         f"⚠️ MISMATCH: **{len(mismatch)}** | "
         f"❓ UNRESOLVED: **{len(unresolved)}** "
         f"(of which **{len(known_unresolvable)}** are known-unresolvable — "
-        "documented legacy ids; see `tools/audit_citations.py:_KNOWN_UNRESOLVABLE_DOIS`)",
+        "documented legacy ids; see `tools/audit_citations.py:_KNOWN_UNRESOLVABLE_DOIS`)"
+        + (
+            f" | 🚫 NOT VERIFIED: **{len(unverified)}** (source unreachable "
+            f"this run: {', '.join(sorted({v.citation.kind for v in unverified}))})"
+            if unverified
+            else ""
+        ),
         "",
         "Source: arXiv API (batch), NBER HTML meta, Crossref API.",
         "All responses cached under `tools/.citation_cache/`.",
@@ -1626,6 +1666,20 @@ def build_report(verdicts: list[Verdict]) -> str:
                 f"| {c.kind} | `{c.id}` | `{c.file}:{c.line}` | "
                 f"{issues_md} | {truth_auth} | {t.year} |"
             )
+        lines.append("")
+
+    if unverified:
+        lines.append("## 🚫 NOT VERIFIED — the source could not be read this run\n")
+        lines.append(
+            "Network error, throttling, or a page without citation metadata "
+            "(e.g. a bot check served to the CI runner). These citations were "
+            "**not checked**; run the audit locally to verify them.\n"
+        )
+        lines.append("| kind | id | file:line |")
+        lines.append("|------|------|-----------|")
+        for v in sorted(unverified, key=lambda x: (x.citation.kind, x.citation.id)):
+            c = v.citation
+            lines.append(f"| {c.kind} | `{c.id}` | `{c.file}:{c.line}` |")
         lines.append("")
 
     if unresolved:
@@ -1777,7 +1831,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         status = "mismatch" if issues else "ok"
         verdicts.append(Verdict(citation=c, truth=t, status=status, issues=issues))
 
-    report = build_report(verdicts)
+    report = build_report(verdicts, transient_keys)
     out_path = Path(args.out)
     out_path.write_text(report, encoding="utf-8")
     print(f"wrote {out_path}", file=sys.stderr)
@@ -1839,7 +1893,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         # tests/test_audit_citations.py.
         print(
             f"strict: {n_unresolved_transient} citation(s) unresolved due to "
-            "transient upstream errors (rate limit / network) — soft failure "
+            "transient upstream errors (rate limit / network / a page without "
+            "citation metadata) — soft failure "
             "(exit 2)",
             file=sys.stderr,
         )

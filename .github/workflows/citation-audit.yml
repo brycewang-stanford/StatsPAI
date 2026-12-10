@@ -168,7 +168,7 @@ jobs:
           python tools/audit_citations.py --strict --out audit_report.md
           code=$?
           if [ "$code" -eq 2 ]; then
-            echo "::warning title=Citation audit soft failure::Auditor could not reach arXiv/Crossref (rate limit / network); no mismatch detected — treating as a soft pass (exit 2)."
+            echo "::warning title=Citation audit soft failure::Auditor could not read some sources (arXiv / Crossref / NBER: rate limit, network or a bot-check page); those citations are listed as NOT VERIFIED in the report. No mismatch detected; soft pass (exit 2)."
             exit 0
           fi
           exit "$code"
