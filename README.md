@@ -794,7 +794,7 @@ release; `sp.list_functions(validation_status=...)` gives the live numbers):
 | --- | --- | ---: |
 | `certified` | compared with a named external reference implementation (R, Stata, or the method authors' Python package) on identical inputs, within a pre-registered tolerance | 605 |
 | `validated` | known-truth simulation, published-number, coverage, or documented-convention evidence, but not in the main R/Stata harness | 523 |
-| `api_stable` | stable public interface; unit tests exist, but **no numerical-validation claim** | 714 |
+| `api_stable` | stable public interface; unit tests exist, but **no numerical-validation claim** | 718 |
 | `experimental` | method or API may still change | 4 |
 
 In other words, 1,128 of the 1,850 registered functions carry numerical
