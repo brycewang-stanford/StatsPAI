@@ -662,9 +662,78 @@ estimate its siblings.
 What it cannot show. It cannot show that no analysis happened outside
 it. A script, another tool or another session leaves no line. It does
 not judge identification. A recorded specification is not a valid one.
-It does not adjust inference for the search, and it does not show that
-the file is unedited. The format is a draft (`schema_version` `0.2`) and
-field names may change.
+It does not adjust inference for the search. The format is a draft
+(`schema_version` `0.2`) and field names may change.
+
+#### A plan, a seal and a check
+
+Three more functions work on the same file. They are ordinary library
+calls, made by the analyst and not by the agent.
+
+```python
+import statspai as sp
+
+ledger = "specification-history.jsonl"
+sp.ledger_plan(ledger, "analysis-plan.json")   # before the agent starts
+# ... the agent works, the server appends one line per estimation call ...
+seal = sp.ledger_seal(ledger, note="before submission")
+print(seal["seal"]["digest"])                  # keep this somewhere else
+sp.ledger_verify(ledger, "analysis-plan.json")
+sp.ledger_summary(ledger)
+```
+
+`sp.ledger_plan` writes one `plan` record with the SHA-256 of the plan
+file. The plan is JSON (or YAML when PyYAML is installed) and states the
+primary specification in the vocabulary of the `spec` block, plus the
+variations that count as planned.
+
+```json
+{"primary": {"term": "treat",
+             "spec": {"estimator": "ols", "outcome": "lemp", "treatment": "treat",
+                      "fixed_effects": ["county", "year"],
+                      "vce": {"type": "cluster", "cluster": ["county"]}}},
+ "variations": [{"id": "V1", "set": {"controls": ["lpop"]}}],
+ "grid": {"axes": {"vce": [{"type": "hc1"}, {"type": "hc3"}]}}}
+```
+
+Each entry of `variations` is the primary specification with the fields
+in `set` replaced. `grid.axes` declares the full Cartesian product of its
+levels. From then on every record that has a `spec` carries a `plan`
+block with the plan's hash and a `relation`.
+
+| `relation` | The call's `spec_key` is |
+| --- | --- |
+| `primary` | the key of the primary specification |
+| `declared_variation` | the key of a declared variation or grid cell (`variation_id` names it) |
+| `deviation` | none of these |
+
+A deviation is not a fault. Running a specification nobody planned is
+normal research, and the record makes it visible. The server is given no
+reason for it, so it writes `reason: "not stated"`, and
+`sp.ledger_summary` counts those as `n_unexplained_deviations`. Keep the
+plan file beside the ledger and do not edit it. The server finds it
+there by name, and once its bytes stop matching the registered hash the
+records say so (`ext.statspai.plan_note`) and carry no plan link. To
+change the plan, edit it and register it again with `reason=`. The new
+record names the hash it supersedes. `parent` is set when a call read
+the result (`result_id`) that an earlier record produced.
+
+`sp.ledger_seal` appends a `seal` record holding the SHA-256 of every
+byte before it. `sp.ledger_verify` recomputes each seal and also checks
+that every line parses, that `seq` equals the line number, that record
+ids are unique, and that each plan link names the plan in force at that
+line. With the plan file it recomputes every relation as well. Its
+`level` is 1 for well-formed records, 2 when every estimate is linked to
+a registered plan, and 3 when in addition the file ends with a matching
+seal and every successful estimate names its data by hash.
+
+What a seal is worth. After a seal, changing a byte, deleting a line or
+reordering lines fails the check. Someone who rewrites the whole file
+can also rewrite its seals, and that file passes. A seal is therefore
+evidence only against a copy of its digest that the author cannot
+change afterwards, such as a commit message, a registry entry or a
+journal's submission system. Lines appended after the last seal are not
+covered until the next one.
 
 ### Protocol revisions
 

@@ -4,6 +4,25 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`sp.ledger_plan`, `sp.ledger_seal`, `sp.ledger_verify`,
+  `sp.ledger_summary`** for the specification ledger the MCP server
+  writes under `STATSPAI_LEDGER`. `ledger_plan` registers an analysis
+  plan (JSON, or YAML with PyYAML) by its SHA-256. Every estimation call
+  recorded after it that has a `spec` is then linked to the plan as
+  `primary`, `declared_variation` or `deviation`, by specification key.
+  `ledger_seal` appends the SHA-256 of every byte before it, and
+  `ledger_verify` recomputes the seals, the line numbering, the plan
+  links and, given the plan file, every relation. `ledger_summary`
+  counts calls by relation, status and engine, with the unexplained
+  deviations separately. A record's `parent` is now set when the call
+  read a result an earlier record produced. A seal is evidence only
+  against a copy of its digest kept elsewhere; a file rewritten together
+  with its seals still verifies, and a test states that. The format is
+  still a draft (`schema_version` 0.2). Guide: "Specification ledger" in
+  `docs/guides/agent_api.md`.
+
 ## [1.50.1] — 2026-12-09
 
 A patch for one numeric error: cluster bootstraps that studentise each

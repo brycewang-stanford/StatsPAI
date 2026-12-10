@@ -36,9 +36,15 @@ Lines are only ever appended. A line written here has ``record_type``
     ``status`` (``ok`` / ``failed`` / ``refused``), the headline
     ``estimate``, ``std_error``, ``ci``, ``p_value``, the ``inference``
     rule, the tool's own ``reporting`` advice, or ``error``.
-``plan``, ``parent``
-    Always ``null`` here. This server registers no plan and does not yet
-    link a call to the record it was derived from.
+``plan``
+    ``null`` until a plan is registered in the file
+    (:func:`statspai.ledger_plan`). After that, a record with a ``spec``
+    carries the plan's hash and its ``relation`` to it: ``primary``,
+    ``declared_variation`` or ``deviation``. The server is given no
+    reason for a deviation, so it writes ``"not stated"``.
+``parent``
+    The ``record_id`` of the earlier record whose result this call read
+    (``result_id``), else ``null``.
 ``ext.statspai``
     Everything specific to this server.
 
@@ -60,7 +66,7 @@ import threading
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ._ledger_spec import (
     _SEED_ARGS,
@@ -136,6 +142,8 @@ _FIELD_ORDER = (
     "plan",
     "parent",
     "duration_ms",
+    "plan_file",
+    "seal",
     "ext",
 )
 
@@ -818,8 +826,17 @@ def _dump(record: Dict[str, Any]) -> bytes:
     return line.encode("utf-8") + b"\n"
 
 
-def append(path: str, record: Dict[str, Any]) -> Dict[str, Any]:
+def append(
+    path: str,
+    record: Dict[str, Any],
+    fill: Optional[Callable[[Dict[str, Any], List[bytes]], None]] = None,
+) -> Dict[str, Any]:
     """Append ``record`` to the ledger at ``path`` as one line.
+
+    ``fill(record, lines)``, when given, completes the record from the
+    lines already in the file. It runs under the lock, after ``seq`` is
+    set, so what it reads is exactly what precedes the new line. Whatever
+    it raises leaves the file untouched.
 
     ``seq`` is the line number, assigned under a lock file so that two
     processes writing the same ledger never share one. The line goes out
@@ -831,6 +848,12 @@ def append(path: str, record: Dict[str, Any]) -> Dict[str, Any]:
     record = dict(record)
     with _Lock(path):
         record["seq"] = _count_lines(path) + 1
+        if fill is not None:
+            before = b""
+            if os.path.exists(path):
+                with open(path, "rb") as fh:
+                    before = fh.read()
+            fill(record, before.split(b"\n")[:-1])
         try:
             line = _dump(record)
         except (TypeError, ValueError) as exc:
@@ -888,7 +911,9 @@ def record_call(
             meta_client=meta_client,
             duration_ms=duration_ms,
         )
-        append(path, record)
+        from ._ledger_file import link
+
+        append(path, record, fill=link(path))
         return None
     except Exception as exc:  # the ledger must never fail a tool call
         from ..workflow._degradation import record_degradation

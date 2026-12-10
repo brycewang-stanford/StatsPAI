@@ -67353,6 +67353,91 @@
     }
   },
   {
+    "description": "Register an analysis plan in a specification ledger.",
+    "name": "ledger_plan",
+    "parameters": {
+      "properties": {
+        "actor": {
+          "description": "Who registers the plan, ``{\"type\": \"human\" | \"agent\" | \"script\", \"id\": ...}``. Defaults to ``{\"type\": \"human\", \"id\": \"analyst\"}``.",
+          "type": "object"
+        },
+        "path": {
+          "description": "The ledger file (``.jsonl``). Created if it does not exist.",
+          "type": "string"
+        },
+        "plan": {
+          "description": "The plan file, JSON or YAML (YAML needs PyYAML). It must have a ``primary`` block with a ``spec``. Optional ``variations``, a list of ``{\"id\", \"set\"}`` where ``set`` replaces fields of the primary specification, and ``grid``, ``{\"axes\": {field: [levels]}}``, which declares the full Cartesian product.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why the plan changed. Required when the ledger already has a plan, since the new one supersedes it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "plan"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Append a seal to a specification ledger.",
+    "name": "ledger_seal",
+    "parameters": {
+      "properties": {
+        "note": {
+          "description": "Free text stored with the seal, for example ``\"before submission\"``.",
+          "type": "string"
+        },
+        "path": {
+          "description": "The ledger file.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Check a specification ledger file.",
+    "name": "ledger_verify",
+    "parameters": {
+      "properties": {
+        "path": {
+          "description": "The ledger file.",
+          "type": "string"
+        },
+        "plan": {
+          "description": "The plan file. Adds the checks ``plan:file_hash`` and ``plan:relations``.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Count what a specification ledger holds.",
+    "name": "ledger_summary",
+    "parameters": {
+      "properties": {
+        "path": {
+          "description": "The ledger file.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "description": "Auditable summary of a fitted result, shared by Python and MCP. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
     "name": "result_card",
     "parameters": {

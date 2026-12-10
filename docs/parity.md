@@ -33,7 +33,7 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 | **No external software reference** | analytical-only (T1) | 471 |
 | | external-replication (published numbers) | 54 |
 | | **subtotal** | **525** |
-| No numerical evidence yet | unverified | 715 |
+| No numerical evidence yet | unverified | 719 |
 
 ### Honest denominators
 
@@ -42,9 +42,9 @@ The all-registered denominator understates coverage: it counts result and except
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
 | estimator callables | 606 | 1108 | 1118 | 54.2% |
-| infrastructure (parity N/A) | 0 | 17 | 242 | 0.0% |
+| infrastructure (parity N/A) | 0 | 17 | 246 | 0.0% |
 | result / exception classes | 0 | 6 | 486 | 0.0% |
-| **all registered** | 606 | 1131 | 1846 | 32.8% |
+| **all registered** | 606 | 1131 | 1850 | 32.8% |
 
 ### Coverage by estimator family
 
@@ -1256,6 +1256,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `yun_nonlinear` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `ztest` | [`test_textbook_syllabus_stata_parity.py`](../tests/reference_parity/test_textbook_syllabus_stata_parity.py) |
 
-## unverified — 715 functions
+## unverified — 719 functions
 
 These are registered public functions with no cross-language or published-reference parity evidence attached **yet**. This is the honest coverage gap, not a claim of incorrectness — many are frontier methods with no Stata/R sibling to align against. Query any of them with `sp.parity_status(name)`; the closing roadmap lives in [`docs/dev/parity_status_roadmap.md`](dev/parity_status_roadmap.md).

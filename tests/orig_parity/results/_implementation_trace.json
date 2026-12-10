@@ -550,14 +550,14 @@
    "result_sha256": "7195a81581bfaa5e290c8d2f00d759b67ba8a4561d9a70172710d57f9d452a00"
   },
   "08_nhefs_ch14_gestimation": {
-   "seconds": 11.57,
+   "seconds": 2.01,
    "error": null,
    "boundary_calls": [],
    "packages": [],
    "rscript_launches": 0,
    "subprocesses": [],
    "exercised_sources": {
-    "src/statspai/__init__.py": "a3b0ceffad23bd17adba53c45a63738dda3b94777054566f994d5791b8879e71",
+    "src/statspai/__init__.py": "c9be8af11cc0bf8d6b16a6f07a8d231cb515e413e6e8049d7ff4ed3c9a988a2e",
     "src/statspai/_aliases.py": "d7eb767449b353a1f4af8199f18827a0299c57a383d3e3b22806042bcaf67c16",
     "src/statspai/_result_serialize.py": "683ec4a648a6f38cd5bd5a090bcc045959966758522c756ec93da6ee13aa6830",
     "src/statspai/core/results.py": "5dddb15412f5387418e856383cc8b5a605192944e93b7bb4191acbb2615e7340",
