@@ -163,6 +163,9 @@ jobs:
         #       so it must not block a merge — we surface it as a warning
         #       and pass. The auditor already retries 429/5xx with
         #       back-off before giving up.
+        env:
+          # optional contact for Crossref's polite pool; empty when unset
+          STATSPAI_AUDIT_MAILTO: ${{ secrets.STATSPAI_AUDIT_MAILTO }}
         run: |
           set +e
           python tools/audit_citations.py --strict --out audit_report.md

@@ -37,6 +37,7 @@ import hashlib
 import html
 import http.client
 import json
+import os
 import re
 import socket
 import ssl
@@ -69,7 +70,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = Path(__file__).resolve().parent / ".citation_cache"
 DEFAULT_ROOTS = ("src", "docs")
 DEFAULT_OUT = REPO_ROOT / "audit_report.md"
-USER_AGENT = "statspai-citation-audit/1.0 (mailto:brycew6m@stanford.edu)"
+# Crossref's "polite pool" asks for a contact address; it is optional. Set
+# STATSPAI_AUDIT_MAILTO (a GitHub secret in CI) to send one; nothing else
+# in the repository carries it.
+_MAILTO = os.environ.get("STATSPAI_AUDIT_MAILTO", "").strip()
+USER_AGENT = (
+    "statspai-citation-audit/1.0 (+https://github.com/brycewang-stanford/StatsPAI"
+    + (f"; mailto:{_MAILTO})" if _MAILTO else ")")
+)
 _TRANSIENT_NETWORK_ERRORS = (
     urllib.error.URLError,
     TimeoutError,
