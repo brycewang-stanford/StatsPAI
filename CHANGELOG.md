@@ -4,6 +4,16 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Tests
+
+- **`sp.winsor(method="sas")` checked against a SAS run** (#60). SAS
+  9.4M9 `PROC UNIVARIATE` returns 7.5 for the 7th percentile of
+  `1..100`, with `PCTLDEF=` omitted and with `PCTLDEF=5`, as
+  `method="sas"` does (R gives 8). Run by Ian Gow; the program is in
+  `tests/reference_parity/_fixtures/`. The 1.50 entry said `"sas"` had
+  not been checked against SAS; the full percentile grid still rests on
+  the documented rule. No change to any output.
+
 ## [1.51.0] — 2026-12-11
 
 A minor release. The specification ledger the MCP server writes now has

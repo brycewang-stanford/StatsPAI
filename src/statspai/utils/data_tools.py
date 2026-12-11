@@ -256,7 +256,8 @@ def _winsor_columns(arguments: Dict[str, Any]) -> Optional[List[str]]:
 
 
 #: ``method=`` values computed by :func:`_type2_cuts`. SAS documents
-#: ``PCTLDEF=5`` as the rule Stata's ``_pctile`` computes.
+#: ``PCTLDEF=5`` as the rule Stata's ``_pctile`` computes, and SAS 9.4M9
+#: returns 7.5 for the 7th percentile of 1..100 (issue #60).
 _WINSOR_TYPE2 = frozenset({"stata", "sas"})
 
 
@@ -413,7 +414,7 @@ def winsor(
     exactly 7, so two values are averaged) and 8 in R (``100 * 0.07`` is
     7.000000000000001). ``method='stata'`` and ``method='sas'`` take the
     definition at its word, as the SAS documentation states it for
-    ``PCTLDEF=5``. ``method='r'`` followed R's arithmetic from 1.46.4 to
+    ``PCTLDEF=5``; SAS 9.4M9 returns 7.5 in this case. ``method='r'`` followed R's arithmetic from 1.46.4 to
     1.50 and was removed in 1.51; at those few percentiles
     ``farr::winsorize`` can therefore differ by one order statistic.
 

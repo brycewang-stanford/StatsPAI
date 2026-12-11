@@ -19,11 +19,14 @@ of four machine epsilons and differs from Stata at 13 of the 12,257 grid
 points.  ``method='r'`` followed it from 1.46.4 to 1.50 and was removed in
 1.51 (issue #60); the grid stays as the record of where the two differ.
 
-SAS (``method='sas'``): no SAS run.  The ``PROC UNIVARIATE`` documentation
-defines ``PCTLDEF=5``, the default, as the same type-2 rule with ``np = j +
-g`` and the mean of two order statistics when ``g = 0``.  That rule is
-checked here in exact rational arithmetic on the Stata grid, so ``'sas'``
-is the documented definition, not a measured SAS output.
+SAS (``method='sas'``): the ``PROC UNIVARIATE`` documentation defines
+``PCTLDEF=5``, the default, as the same type-2 rule with ``np = j + g`` and
+the mean of two order statistics when ``g = 0``.  That rule is checked here
+in exact rational arithmetic on the Stata grid.  One point is also measured:
+SAS 9.4M9 (``_fixtures/_generate_winsor_pctile_SAS.sas``, run by Ian Gow for
+issue #60) returns 7.5 for the 7th percentile of ``1..100``, with
+``PCTLDEF=`` omitted and with ``PCTLDEF=5``, where R returns 8.  The grid
+itself is not a SAS run.
 
 R 4.5.2 with farr 1.0.9000 (``_fixtures/_generate_winsor_infinite_R.R``):
 ``farr::winsorize`` and ``farr::truncate`` on vectors holding ``-Inf`` and
@@ -104,6 +107,18 @@ def test_sas_is_the_documented_pctldef5_rule_in_exact_arithmetic():
     assert not wrong, wrong[:5]
     # the case from issue #60: 1..100 at the 7th percentile
     assert _pctldef5(100, 7) == 7.5
+
+
+_SAS = json.loads((_FIX / "winsor_pctile_SAS.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("setting", ["default", "pctldef5"])
+def test_sas_matches_the_measured_sas_output(setting):
+    # SAS 9.4M9, PROC UNIVARIATE PCTLPTS=7 on 1..100 (issue #60)
+    want = _SAS["p7"][setting]
+    df = pd.DataFrame({"x": np.arange(1.0, 101)})
+    got = sp.winsor(df, ["x"], cuts=(_SAS["p"], 100), method="sas")["x_w"].min()
+    assert got == want == 7.5
 
 
 @pytest.mark.parametrize("method", ["r", "R"])

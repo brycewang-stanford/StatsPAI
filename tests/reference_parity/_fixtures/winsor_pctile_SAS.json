@@ -1,0 +1,7 @@
+{
+  "source": "SAS run by Ian Gow, StatsPAI issue #60 (https://github.com/brycewang-stanford/StatsPAI/issues/60#issuecomment-7607920875); program _generate_winsor_pctile_SAS.sas, values copied from the 'P7 =' lines of the log (format best32.)",
+  "versions": {"sas": "9.04.01M9P06052025", "platform": "SAS OnDemand for Academics, SAS Studio, LIN X64", "date": "2026-12-11"},
+  "x": "1..100",
+  "p": 7,
+  "p7": {"default": 7.5, "pctldef5": 7.5}
+}
