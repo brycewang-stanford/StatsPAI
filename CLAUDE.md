@@ -103,7 +103,7 @@ python tests/stata_parity/verify_reproduce_stata.py   # Stata 侧（需 Stata �
 - **Python 侧必须跑原生实现**，委托给 R 的 backend 不算 parity 行。
 - **改了任何 Track A 模块估计路径上的源码，都要重录 provenance trace**：跑 `python scripts/trace_parity_provenance.py --stale`。它找出两个 ledger 里过期的模块，重跑并与已提交的 `*_py.json` 比对（1e-9），一致才重录；报 `NOT REPRODUCED` 就先查原因，不要改结果文件。
 - **golden 文件不得手改**，只能实跑重生成；复现性容差 1e-9。
-- **新增 Track A 模块**：写完后跑 `tests/test_parity_harness_contract.py`、`python scripts/tier_a_fixture_lock.py`、`cd Paper-JSS && make audit`，按报错补齐，不要对着清单打勾。
+- **新增 Track A 模块**：写完后跑 `tests/test_parity_harness_contract.py`、`python scripts/tier_a_fixture_lock.py`、`cd Paper-JSS && make audit`，按报错补齐，不要对着清单打勾。`make audit` 会按当前版本重写 `Paper-JSS/replication/results/`，看完输出就 `git -C Paper-JSS restore replication/results/`，不提交（论文只在改锚时点重生成，见 §13）。
 - 对不上时**先假定是我们错了**，二分定位。禁止为了变绿放宽容差、手改 golden、删模块。
 
 ---
