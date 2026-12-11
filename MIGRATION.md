@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.50.1 → 1.51.0: `sp.winsor(method="r")` removed
+## 1.50.1 → 1.51.0: `sp.winsor(method="r")` removed (2026-12-11)
 
 Deprecated in 1.50, now raises `MethodIncompatibility`.
 

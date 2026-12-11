@@ -4,6 +4,15 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.51.0] — 2026-12-11
+
+A minor release. The specification ledger the MCP server writes now has
+an analysis plan, seals and a check: `sp.ledger_plan`, `sp.ledger_seal`,
+`sp.ledger_verify` and `sp.ledger_summary`, plus `sp.ledger_record` for
+calls made in a script or a notebook and a `statspai ledger` command.
+The ledger format is still a draft. `sp.winsor(method="r")`, deprecated
+in 1.50, is removed. No estimator's numbers change.
+
 ### Removed
 
 - **`sp.winsor(method="r")`** (#60), deprecated in 1.50. It now raises
