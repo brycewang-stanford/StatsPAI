@@ -414,8 +414,9 @@ def winsor(
     exactly 7, so two values are averaged) and 8 in R (``100 * 0.07`` is
     7.000000000000001). ``method='stata'`` and ``method='sas'`` take the
     definition at its word, as the SAS documentation states it for
-    ``PCTLDEF=5``; SAS 9.4M9 returns 7.5 in this case. ``method='r'`` followed R's arithmetic from 1.46.4 to
-    1.50 and was removed in 1.51; at those few percentiles
+    ``PCTLDEF=5``; SAS 9.4M9 returns 7.5 in this case. ``method='r'``
+    followed R's arithmetic from 1.46.4 to 1.50 and was removed in 1.51;
+    at those few percentiles
     ``farr::winsorize`` can therefore differ by one order statistic.
 
     Before 1.33 the cutoffs used numpy's linear interpolation, which
