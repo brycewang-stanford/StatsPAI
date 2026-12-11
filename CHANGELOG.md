@@ -39,8 +39,9 @@ All notable changes to StatsPAI will be documented in this file.
   block each estimation call spelled `sp.<function>(...)` is one record
   in the same format, with the same specification key the server would
   write and the same link to the plan. A call that raises is recorded as
-  failed and raises unchanged. Arrays and frames passed as arguments are
-  written as their type and shape, never their contents, and a table in
+  failed and raises unchanged. Arrays, frames and lists of more than 10
+  numbers passed as arguments are written as their type and shape, never
+  their contents, and a table in
   memory is not hashed. Nothing runs outside the block. The command line
   has `statspai ledger plan|seal|verify|summary` (`verify` exits 1 on a
   failed check), and `STATSPAI_LEDGER_SEAL_ON_EXIT=1` makes the server

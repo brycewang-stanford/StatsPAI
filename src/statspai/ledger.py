@@ -331,9 +331,10 @@ def ledger_record(path: Any, *, actor: Optional[Dict[str, Any]] = None) -> Any:
     * A table in memory has no file to hash, so ``data.hash_status`` is
       ``not_hashed`` and the file cannot reach verification level 3 on
       these records. Only the table's shape is written.
-    * Arguments are written by value when they are plain scalars or
-      short lists. Arrays, frames, callables and other objects are
-      written as their type and shape.
+    * Arguments are written by value when they are plain scalars, lists
+      of names, or lists of up to 10 other scalars. A longer list of
+      numbers counts as data and is written as its type and length, as
+      are arrays, frames, callables and other objects.
     * The switch is process-wide: calls from other threads are recorded
       too while it is on.
 

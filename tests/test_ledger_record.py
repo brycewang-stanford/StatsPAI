@@ -200,6 +200,11 @@ def test_safe_keeps_scalars_and_describes_everything_else():
     assert safe(["a", "b"]) == ["a", "b"]
     assert safe(np.arange(7.0)) == "<ndarray shape=(7,)>"
     assert safe(list(range(51))) == "<list len=51>"
+    # options stay readable; a run of raw numbers is data and does not
+    assert safe([0.25, 0.5, 0.75]) == [0.25, 0.5, 0.75]
+    assert safe([1.5] * 11) == "<list len=11>"
+    assert safe(tuple(range(11))) == "<tuple len=11>"
+    assert safe([f"x{i}" for i in range(30)]) == [f"x{i}" for i in range(30)]
     assert safe({"k": np.zeros((2, 3))}) == {"k": "<ndarray shape=(2, 3)>"}
     assert safe(len) == "<builtin_function_or_method len>"
     assert safe("x" * 3000).endswith("...") and len(safe("x" * 3000)) == 2003

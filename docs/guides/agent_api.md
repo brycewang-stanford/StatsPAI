@@ -769,9 +769,11 @@ What to know before relying on it.
 - A table in memory has no file to hash. `data` holds its shape and
   `hash_status: not_hashed`, so a file with such records stops at
   verification level 2.
-- Arguments are written by value when they are plain scalars or short
-  lists. An array, a frame or a function is written as its type and
-  shape, for example `<ndarray shape=(2500,)>`.
+- Arguments are written by value when they are plain scalars, lists of
+  names, or lists of up to 10 other scalars (quantiles, cut-offs). A
+  longer list of numbers counts as data and is written as its type and
+  length (`<list len=30>`). An array, a frame or a function is written
+  as its type and shape, for example `<ndarray shape=(2500,)>`.
 - Recording never changes a result and never fails a call. A record
   that cannot be written raises a `WorkflowDegradedWarning` and is
   counted in `rec.n_failed`.

@@ -25,9 +25,11 @@ What is and is not recorded.
   again unchanged.
 * The input table is named by its shape only. A DataFrame in memory has
   no file to hash, so ``data.hash_status`` is ``not_hashed``.
-* Arguments are written by value only when they are plain scalars or
-  short lists of them. Arrays, frames, callables and other objects are
-  written as their type and shape, never their contents.
+* Arguments are written by value only when they are plain scalars,
+  lists of names (up to 50), or lists of up to 10 other scalars (options
+  such as quantiles or cut-offs). A longer list of numbers is data and
+  is written as its type and length. Arrays, frames, callables and other
+  objects are written as their type and shape, never their contents.
 
 The patch is process-wide: calls from other threads are recorded while a
 recording is active. One recording at a time.
@@ -47,6 +49,9 @@ from ._ledger import LedgerError
 
 _MAX_TEXT = 2000
 _MAX_ITEMS = 50
+#: A list with values other than text is written out only up to this
+#: length. Longer ones (``sp.ttest([...])`` on raw numbers) are data.
+_MAX_VALUES = 10
 
 _ACTIVE: List["LedgerRecording"] = []
 _ACTIVE_LOCK = threading.Lock()
@@ -91,7 +96,12 @@ def _safe(value: Any, depth: int = 0) -> Any:
             return _safe(item(), depth + 1)
         except (TypeError, ValueError):
             return _placeholder(value)
-    if depth < 2 and isinstance(value, (list, tuple)) and len(value) <= _MAX_ITEMS:
+    if (
+        depth < 2
+        and isinstance(value, (list, tuple))
+        and len(value) <= _MAX_ITEMS
+        and (len(value) <= _MAX_VALUES or all(isinstance(v, str) for v in value))
+    ):
         return [_safe(v, depth + 1) for v in value]
     if depth < 2 and isinstance(value, dict) and len(value) <= _MAX_ITEMS:
         return {str(k): _safe(v, depth + 1) for k, v in value.items()}
@@ -300,9 +310,14 @@ class LedgerRecording:
             stack.append(pending)
             started = time.monotonic()
             try:
-                result = fn(*args, **kwargs)
-            except Exception as exc:
-                stack.pop()
+                try:
+                    result = fn(*args, **kwargs)
+                finally:
+                    # Off the stack before _settle, which files the record
+                    # under the caller; KeyboardInterrupt etc. are not
+                    # recorded.
+                    stack.pop()
+            except Exception as exc:  # recorded, then re-raised unchanged
                 _settle(
                     recording,
                     name,
@@ -316,10 +331,6 @@ class LedgerRecording:
                     stack,
                 )
                 raise
-            except BaseException:
-                stack.pop()
-                raise
-            stack.pop()
             _settle(
                 recording, name, fn, args, kwargs, result, None, started, pending, stack
             )

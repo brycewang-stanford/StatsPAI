@@ -106,7 +106,12 @@ GENERIC_RAISE_MAX = 1902
 # JSON-RPC error (-32603, traceback only with STATSPAI_MCP_DEBUG) instead of
 # killing the stdio loop. A protocol boundary, not a swallowed error.
 # Ceiling moves 593 -> 594.
-BROAD_EXCEPT_MAX = 594
+# Specification ledger (2026-12-11): sp.ledger_record's per-call settle and
+# the MCP server's seal on exit each catch broadly and call
+# record_degradation, because recording must never fail the user's call or
+# the server's shutdown (§7). The recording wrapper's own catch re-raises
+# unchanged after writing the failed call. Ceiling moves 594 -> 596.
+BROAD_EXCEPT_MAX = 596
 # Floor for structured (StatsPAIError-family) raises. The original 42 was
 # set when the taxonomy was introduced and never ratcheted; with ~2,680
 # structured raises in the tree it let almost all of them regress to bare
