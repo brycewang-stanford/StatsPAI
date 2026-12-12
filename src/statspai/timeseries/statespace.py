@@ -473,7 +473,8 @@ def statespace(
     maxima is not detected by any of this: start from more than one point.
 
     The Hessian is a central-difference approximation with step
-    ``1e-4 max(|theta_i|, 1)``. Standard errors refer to ``theta`` as
+    ``1e-4 max(|theta_i|, 1)``, made smaller for a parameter whose own scale
+    (its standard error) is smaller. Standard errors refer to ``theta`` as
     ``build`` receives it; use ``transform`` for functions of it.
 
     A parameter value at which a prediction-error covariance is not

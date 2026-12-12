@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "7b7f1f2fbfe023aa01d9b36a5a675df4284c3f25247809155a81d5724f20c0ff",
+  "aggregate_sha256": "d31ee3aa916f1422008105533534fac835a3bed5e4b2492971570287eba5f373",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -728,9 +728,9 @@
       "sha256": "29597f1c0edfb5badd7825628933221f03af5573695252c7ccaa3bddd4cd37d2"
     },
     {
-      "bytes": 8403,
+      "bytes": 8442,
       "path": "tests/r_parity/71_dml_family.py",
-      "sha256": "9584677e190d05667a6c37050b76018eab347597296e6b61a6c7762a5e0173ef"
+      "sha256": "199335c0eec88d8d8905b8a8bea49ac1d54bf178a7aa211c65fdfff5c67366a4"
     },
     {
       "bytes": 2465,
@@ -738,9 +738,9 @@
       "sha256": "860e7ad9340066626394eee7433c7ad85f2ef5e689b44ef309917594e5769fe3"
     },
     {
-      "bytes": 7525,
+      "bytes": 7529,
       "path": "tests/r_parity/72_tmle.py",
-      "sha256": "bf84cf028cf8e76fb18c47fc4674ae4e619b91583be9531e27c0faf153b9a71e"
+      "sha256": "da71544cc91289a1b0bd6cdb487e061f8c9d1bdbe06ef693fd69d0d4a8e2406a"
     },
     {
       "bytes": 1918,

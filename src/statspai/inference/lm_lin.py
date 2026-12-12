@@ -25,6 +25,7 @@ import pandas as pd
 from scipy import stats
 
 from ..core._call_record import records_call
+from ..core._covariates import expands_categorical_covariates
 from ..core._vcov_spec import cluster_from_vce
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
@@ -102,6 +103,7 @@ def _independent(design: np.ndarray) -> np.ndarray:
 
 
 @records_call("lm_lin")
+@expands_categorical_covariates(text=False)
 def lm_lin(
     data: pd.DataFrame,
     y: str,

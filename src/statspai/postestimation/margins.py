@@ -35,6 +35,7 @@ from ._design import (
     model_setting,
     reject_unseen_levels,
 )
+from ._glmm_scale import GLMM_PREDICTION, glmm_link, glmm_sample, is_glmm
 from ._ldv_count import count_model
 from ._ldv_margins import ldv_margins, ldv_margins_at, ldv_model
 from ._margins_expression import MarginsExpression
@@ -72,7 +73,14 @@ def margins(
     ``method='mem'``), on the model's default prediction scale: the linear
     prediction after ``regress``, ``Pr(y=1)`` after ``logit`` / ``probit`` /
     ``cloglog``, the expected count (including any ``offset`` / ``exposure``)
-    after ``poisson`` / ``nbreg`` / log-link ``glm``.
+    after ``poisson`` / ``nbreg`` / log-link ``glm``. After a generalised
+    linear mixed model (``sp.melogit``, ``sp.mepoisson``, ``sp.meglm`` ...)
+    it is the mean at random effects of zero, Stata's ``margins,
+    predict(mu fixedonly)``; Stata's own default there,
+    ``predict(mu marginal)``, averages over the random effects and is not
+    available. After the choice models ``sp.clogit(alt=)`` and
+    ``sp.mprobit`` the effects are reported by outcome and alternative, as
+    Stata's ``margins`` after ``cmclogit`` / ``cmmprobit``.
 
     * **Continuous variables** — ``dy/dx`` of the prediction, differentiating
       *through* every term the variable enters: interactions, and formula
@@ -523,11 +531,16 @@ class _MarginsContext:
             self.beta = np.log(self.beta)
             self.cov_source = _IndexScaleView(result)
         frame = _margins_frame(result, data)
+        n_given = len(frame)
+        if data is not None:
+            frame = glmm_sample(result, frame)
+        n_glmm = n_given - len(frame)
         self.data = data
         self.design = design_for(result, frame)
         frame, self.n_dropped = _estimation_sample(
             result, frame, self.design, restrict=data is not None
         )
+        self.n_dropped += n_glmm
         if unconditional:
             self.uncond = build_unconditional(
                 result,
@@ -763,7 +776,9 @@ class _MarginsContext:
         return _get_vcov(self.cov_source)
 
     def attrs(self) -> Dict[str, Any]:
+        extra = {"random_effects": GLMM_PREDICTION} if is_glmm(self.result) else {}
         return {
+            **extra,
             "n": int(len(self.frame)),
             "n_dropped": int(self.n_dropped),
             "weights": self.weights_name,
@@ -870,6 +885,38 @@ def _level_label(level: Any) -> str:
     return str(level)
 
 
+def _outcome_name(result: Any) -> Optional[str]:
+    """Column name of the outcome, wherever the estimator recorded it.
+
+    Most fits keep ``data_info['dependent_var']``; the panel binary and the
+    frontier models use ``dep_var``.
+    """
+    for holder in ("data_info", "model_info"):
+        entries = getattr(result, holder, None) or {}
+        for key in ("dependent_var", "dep_var"):
+            if isinstance(entries.get(key), str):
+                return str(entries[key])
+    formula = (getattr(result, "model_info", None) or {}).get("formula")
+    if isinstance(formula, str) and "~" in formula:
+        return formula.split("~", 1)[0].strip() or None
+    return None
+
+
+def _outcome_columns(outcome: Optional[str], frame: pd.DataFrame) -> List[str]:
+    """Columns of ``frame`` the outcome is computed from.
+
+    ``y`` is itself; ``np.log(y)`` or ``I(y / pop)`` use the columns named in
+    the expression, so a row with a missing ``y`` is out of the sample
+    whether or not the outcome was transformed.
+    """
+    if outcome is None:
+        return []
+    if outcome in frame.columns:
+        return [outcome]
+    names = re.findall(r"(?<![\w.])[^\W\d]\w*\b(?!\s*\()", outcome)
+    return [c for c in dict.fromkeys(names) if c in frame.columns]
+
+
 def _estimation_sample(
     result: Any, frame: pd.DataFrame, design: Any, restrict: bool
 ) -> Tuple[pd.DataFrame, int]:
@@ -894,9 +941,7 @@ def _estimation_sample(
         kept = frame.loc[frame.index.isin(state.sample_index)]
         return kept, len(frame) - len(kept)
     cols = [v for v in design.variables if v in frame.columns]
-    dep = (getattr(result, "data_info", None) or {}).get("dependent_var")
-    if isinstance(dep, str) and dep in frame.columns:
-        cols.append(dep)
+    cols.extend(_outcome_columns(_outcome_name(result), frame))
     for key in ("weights", "offset", "exposure", "cluster"):
         spec = model_setting(result, key)
         specs = spec if isinstance(spec, (list, tuple)) else [spec]
@@ -960,6 +1005,20 @@ _LINKS_SUPPORTED = ("identity", "logit", "probit", "cloglog", "log")
 
 def _response_link(result: Any) -> str:
     """The inverse link of the default prediction, as a name."""
+    named = glmm_link(result)
+    if named is not None:
+        return named
+    if choice_state(result) is not None:
+        raise MethodIncompatibility(
+            "this function is not available after a choice model (sp.clogit "
+            "with alt=, sp.mprobit): it predicts one probability per "
+            "alternative, each a function of every alternative's regressors, "
+            "not a single index.",
+            recovery_hint="Use sp.margins(result, data=...) for dy/dx by "
+            "outcome and alternative, sp.margins_at(result, data=..., at={}) "
+            "for the average probability of each alternative, or "
+            "result.predict() for the probabilities of each case.",
+        )
     model_info = getattr(result, "model_info", None) or {}
     data_info = getattr(result, "data_info", None) or {}
     link = model_info.get("link")
@@ -1274,12 +1333,13 @@ def _choice_dydx(
     alpha: float,
     predict: Any,
 ) -> pd.DataFrame:
-    """dy/dx by alternative after ``clogit(alt=)`` (Stata margins after
-    cmclogit): every regressor when ``variables`` is None."""
+    """dy/dx by alternative after ``clogit(alt=)`` / ``mprobit`` (Stata
+    margins after cmclogit / cmmprobit): every regressor when ``variables`` is None."""
     if at is not None or method != "ame" or predict is not None:
         raise MethodIncompatibility(
-            "margins after clogit(alt=) gives average dy/dx of Pr(outcome) by "
-            "alternative; at=, method='mem' and predict= are not available.",
+            "margins after clogit(alt=) / mprobit gives average dy/dx of "
+            "Pr(outcome) by alternative; at=, method='mem' and predict= are "
+            "not available.",
             recovery_hint="Drop at= / method= / predict=.",
         )
     if variables is None:
@@ -1395,8 +1455,8 @@ def margins_at(
     if choice_state(result) is not None:
         if at or contrast is not None or subset is not None:
             raise MethodIncompatibility(
-                "margins_at after clogit(alt=) gives the predictive margin of "
-                "each alternative; at=, contrast= and subset= are not "
+                "margins_at after clogit(alt=) / mprobit gives the predictive "
+                "margin of each alternative; at=, contrast= and subset= are not "
                 "available there.",
                 recovery_hint="Call sp.margins_at(result, data=df, at={}), "
                 "or sp.margins for dy/dx by alternative.",

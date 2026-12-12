@@ -904,6 +904,16 @@ def _fepois_fit(
         converged = bool(result["converged"])
         fe_kernel = "rust"
         if bool(result.get("singular", False)):
+            # name the redundant columns when the residualised design shows them
+            if np.isfinite(X_tilde).all() and np.isfinite(w).all():
+                _require_identified_regressors(
+                    X,
+                    X_tilde,
+                    coef_names_full,
+                    context="fepois",
+                    weights=w,
+                    tol_rel=fe_tol,
+                )
             raise NumericalInstability(
                 "fepois: the weighted normal equations are singular: a "
                 "regressor is perfectly collinear with the fixed effects or "

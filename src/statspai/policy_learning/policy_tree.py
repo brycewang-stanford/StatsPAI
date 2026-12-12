@@ -806,6 +806,11 @@ class PolicyTree:
             )
         self.value_evaluation = value_evaluation
         self.scores = None if scores is None else np.asarray(scores, dtype=np.float64)
+        if self.scores is not None and self.scores.ndim == 2:
+            if self.scores.shape[1] == 1:
+                # one contrast, as sp.multi_arm_forest(...).get_scores()
+                # returns for a two-level treatment
+                self.scores = self.scores[:, 0]
 
     def fit(self) -> Dict[str, Any]:
         """Learn the optimal policy tree."""

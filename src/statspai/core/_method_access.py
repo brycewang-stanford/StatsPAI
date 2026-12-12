@@ -49,6 +49,17 @@ class _BoundArrayMethod:
             f"result.{self._name}(){self._hint}."
         )
 
+    def __getattr__(self, attr: str) -> Any:
+        # Only reached for a name the method does not have: ``.mean()``,
+        # ``.values``. AttributeError keeps hasattr() and duck typing as is.
+        if attr.startswith("_"):
+            raise AttributeError(attr)
+        owner = type(self.__self__).__name__
+        raise AttributeError(
+            f"{owner}.{self._name} is a method and has no attribute {attr!r}: "
+            f"call it first, result.{self._name}().{attr}{self._hint}."
+        )
+
     # used as data: an array, a sequence, or a number
     __array__ = _refuse
     __iter__ = _refuse

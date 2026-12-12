@@ -22,6 +22,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from patsy import EvalFactor, ModelDesc, Term
 
+from ._formula_depth import shallow_formula
+
 __all__ = [
     "STATEFUL_CALL",
     "fit_state_snapshot",
@@ -124,7 +126,7 @@ def frozen_model_desc(rhs: str, snapshot: Snapshot) -> Any:
     ``MethodIncompatibility`` when the design is built, rather than
     memorising it on the new rows.
     """
-    desc = ModelDesc.from_formula(rhs)
+    desc = ModelDesc.from_formula(shallow_formula(rhs))
     terms = []
     for term in desc.rhs_termlist:
         factors = []

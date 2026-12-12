@@ -8,13 +8,25 @@ way the result is StatsPAI's ``EconometricResults``, compatible with
 """
 
 import contextlib
+import dataclasses
 import functools
 import importlib.util
 import inspect
 import re
 import threading
 import warnings
-from typing import Any, Dict, Iterator, List, Optional, Tuple, Type, TypeVar, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Optional,
+    Tuple,
+    Type,
+    TypeVar,
+    Union,
+)
 
 import numpy as np
 import pandas as pd
@@ -36,9 +48,15 @@ from ..core.utils import (
     r_formula_idioms,
     raise_if_formula_names_missing,
 )
-from ..exceptions import ColumnNotFound, MethodIncompatibility, NumericalInstability
+from ..exceptions import (
+    ColumnNotFound,
+    MethodIncompatibility,
+    NumericalInstability,
+    StatsPAIWarning,
+)
 from ..output._lineage import records_provenance
 from ._input_checks import check_fixest_input, translate_backend_failure
+from ._pyfixest_compat import pf_formula
 from .adapter import _multi_fit_to_results, _pyfixest_to_econometric_results
 
 #: vcov sentinels (case-insensitive) that select the wild cluster bootstrap.
@@ -335,6 +353,53 @@ def _native_vcov(p: Any) -> Any:
     return "hetero" if p.vcov == "hc1" else "iid"
 
 
+def _fit_without_redundant(
+    p: Any, exc: Exception, fit: Callable[[Any], EconometricResults], entry: str
+) -> Tuple[Any, EconometricResults]:
+    """Refit after dropping the columns the native engine found redundant.
+
+    What pyfixest does when it is installed: a regressor the fixed effects
+    absorb goes, and of a collinear set the later member goes (Stata's
+    ``reghdfe`` notes the omission too). Each refusal names one set, so the
+    fit is repeated until a design is accepted. An IV formula is not
+    reduced: there the role of the redundant column matters.
+    """
+    from . import _native
+
+    omitted: List[str] = []
+    while True:
+        diag = getattr(exc, "diagnostics", None) or {}
+        named = set(diag.get("absorbed") or ())
+        if not named and diag.get("collinear"):
+            rank = {name: j for j, name in enumerate(p.rhs)}
+            members = [c for c in diag["collinear"] if c in rank]
+            named = {max(members, key=lambda c: rank[c])} if members else set()
+        keep = [c for c in p.rhs if c not in named]
+        if p.endog or not keep or len(keep) == len(p.rhs):
+            raise exc
+        omitted += [p.renames.get(c, c) for c in p.rhs if c in named]
+        p = dataclasses.replace(p, rhs=keep)
+        try:
+            out = fit(p)
+        except NumericalInstability as again:
+            if not _native.refused(again):
+                raise
+            exc = again
+            continue
+        break
+    out.model_info["omitted"] = omitted
+    warnings.warn(
+        StatsPAIWarning(
+            f"{entry}: omitted {omitted} because of collinearity (with the "
+            "fixed effects or with regressors listed earlier).",
+            recovery_hint="Drop them from the formula to silence this note.",
+            diagnostics={"omitted": omitted},
+        ),
+        stacklevel=4,
+    )
+    return p, out
+
+
 def _native_feols(
     fml: str,
     data: pd.DataFrame,
@@ -387,9 +452,13 @@ def _native_feols(
     try:
         out = _native.fit_feols(p, fml, lean=lean)
     except Exception as exc:
-        if strict or not _native.refused(exc) or not _pyfixest_installed():
+        if strict or not _native.refused(exc):
             raise
-        return None
+        if _pyfixest_installed():
+            return None
+        p, out = _fit_without_redundant(
+            p, exc, lambda q: _native.fit_feols(q, fml, lean=lean), "sp.feols"
+        )
     v = _native_vcov(p)
     _note_cluster_sizes(out, p.data, v)
     _note_weights(out, p.data, v, weights)
@@ -581,9 +650,16 @@ def _native_fepois(
     try:
         out = _native.fit_fepois(p, fml, tol=iwls_tol, maxiter=iwls_maxiter)
     except Exception as exc:
-        if strict or not _native.refused(exc) or not _pyfixest_installed():
+        if strict or not _native.refused(exc):
             raise
-        return None
+        if _pyfixest_installed():
+            return None
+        p, out = _fit_without_redundant(
+            p,
+            exc,
+            lambda q: _native.fit_fepois(q, fml, tol=iwls_tol, maxiter=iwls_maxiter),
+            "sp.fepois",
+        )
     _note_multiway_adjustment(
         out,
         _native_vcov(p),
@@ -2442,7 +2518,7 @@ def feols(
     pf = _check_pyfixest()
 
     pf_kwargs: Dict[str, Any] = {
-        "fml": fml,
+        "fml": pf_formula(fml),
         "data": data,
         "fixef_rm": fixef_rm,
         "collin_tol": collin_tol,
@@ -2458,7 +2534,7 @@ def feols(
 
     _prefer_compiled_demeaner(pf.feols, pf_kwargs)
     try:
-        with _written_fe_order(), _first_stage_demeaner(pf_kwargs["fml"], pf_kwargs):
+        with _written_fe_order(), _first_stage_demeaner(fml, pf_kwargs):
             fit = pf.feols(**pf_kwargs)
     except AssertionError as exc:
         raise backend_rejection(exc, pf_kwargs.get("vcov"), entry="sp.feols") from exc
@@ -2971,7 +3047,7 @@ def fepois(
     pf = _check_pyfixest()
 
     pf_kwargs: Dict[str, Any] = {
-        "fml": fml,
+        "fml": pf_formula(fml),
         "data": data,
         "fixef_rm": fixef_rm,
         "collin_tol": collin_tol,
@@ -3248,7 +3324,12 @@ def feglm(
 
     pf = _check_pyfixest()
 
-    pf_kwargs: Dict[str, Any] = {"fml": fml, "data": data, "family": family, **kwargs}
+    pf_kwargs: Dict[str, Any] = {
+        "fml": pf_formula(fml),
+        "data": data,
+        "family": family,
+        **kwargs,
+    }
     if vcov is not None:
         pf_kwargs["vcov"] = vcov
 

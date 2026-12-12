@@ -4,6 +4,135 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Correctness fixes
+
+From a retest of 1.51.0 on the scripts of the textbook-replication
+project. Each number below was checked against Stata 18, R, or an exact
+calculation. `MIGRATION.md` lists what moves.
+
+- **`sp.regress`: robust, cluster and HAC standard errors on a nearly
+  collinear design.** When a regressor is within about 1e-6 of a
+  combination of others, the sandwich lost its leading digits: standard
+  errors several times off or NaN, and a model F that could be off by
+  a factor of 50, mostly without a warning. They are now formed on an
+  orthonormal basis of the design and agree with 60-digit arithmetic to
+  1e-8. Well-conditioned designs take the same path as before.
+- **`sp.margins` after `sp.panel_logit` / `sp.panel_probit`, and after a
+  transformed outcome such as `np.log(y)`**, averaged over rows with a
+  missing outcome, which the fit does not use.
+- **`sp.comparisons` / `sp.avg_comparisons`**:
+  - the changes `"sd"`, `"2sd"`, `"iqr"` and `"minmax"` come from the
+    estimation sample, not from `newdata`. On a one-row grid they gave NaN
+    or 0. They raise when the sample is out of reach;
+  - after `sp.oprobit`, `sp.ologit`, `sp.mlogit` and the other
+    limited-dependent-variable models the change in `variables=` is used.
+    Every request returned the +1 contrast;
+  - factor changes are honoured (`"reference"`, `"sequential"`,
+    `"pairwise"`, `"minmax"`, their `"rev"` forms except for `"minmax"`,
+    or a pair of levels) and unknown ones refused. `sp.slopes` and
+    `sp.avg_slopes` refuse change sizes;
+  - factor levels are those of the fitted model, whatever `newdata` holds.
+- **Marginal effects after `sp.melogit`, `sp.mepoisson`, `sp.meglm`** are
+  on the response scale with the random effects at zero (Stata
+  `predict(mu fixedonly)`), offset included. They returned the linear
+  index under the name of a probability. After `sp.meologit` they raise.
+- **`sp.poststratify`** refuses a `sp.bayes_mixed` fit when the cells name
+  its groups, instead of dropping the group effects.
+- **`sp.panel_logit` / `sp.panel_probit` with `method="cre"`** leave out the
+  unit mean of a regressor that does not vary within units. That mean is
+  the regressor, so the coefficient was split between the two arbitrarily.
+  The omitted means are in `model_info["cre_means_omitted"]`.
+- **`sp.xtabond`, `sp.panel_var`: Sargan and Hansen degrees of freedom**
+  count the rank of the instrument matrix, as Stata does, not its columns.
+  On Grunfeld's data the Sargan test has 134 degrees of freedom. New
+  `model_info["instrument_rank"]`.
+- **`sp.lrtest`** counts the dispersion parameter of `sp.nbreg`: Poisson
+  against negative binomial had no degrees of freedom, and one too few
+  with extra regressors. `boundary=True` gives the `chibar2(01)` p-value
+  there.
+- **Mixed models**: for a few groups the posterior mode of `sp.meologit`
+  and of some random-slope GLMMs was a point Newton's method had jumped
+  to (12 of 437 in one dataset). A random-slope `sp.melogit` whose two
+  effects are almost perfectly correlated stopped 2.6e-4 below the
+  maximum. A variance of a three-level `sp.mixed` with its maximum at
+  zero is now exactly zero and sets `on_boundary`.
+- **`sp.mediate_interventional` and the other mediation functions** refuse
+  covariates computed from the mediator or the treatment (`m:x`,
+  `I(m**2)`). A fixed column cannot follow the mediator to its
+  counterfactual values.
+- **`sp.rook_weights`** counts the closing edge of a polygon whose ring
+  does not repeat its first point.
+- **`sp.qreg`** reports missing standard errors, with a warning, when many
+  ties at the quantile make the density estimate degenerate. It reported 0.
+- **`sp.mlogit`**: a negative Hausman-McFadden statistic has no p-value. It
+  was reported as 1.
+- **`sp.garch`** standard errors next to an explosive root (2% too large in
+  a GARCH(2,2)), and margins after limited-dependent-variable models
+  (about 1e-5), use finer differences.
+- **`sp.rlasso(control={"iteration": "lassopack"})`** iterates to
+  lassopack's tolerance. On highly correlated columns the coefficients
+  were about 1e-5 away from Stata's and moved with the units of the data.
+  The default (`hdm`) iteration is unchanged.
+- **`sp.statespace`** standard errors use a finer Hessian step for
+  parameters on a small scale. They were up to 4e-3 off, in relative
+  terms, and changed with the units of the data.
+- **`sp.bayes_its` with a date column** fits its trend on the row position,
+  as `sp.its` does. Dates entered as nanoseconds since 1970. With a
+  numeric column that does not advance by one per row, the slope change is
+  per unit of that column.
+
+### Fixed
+
+- **scikit-learn 1.10** removed `LogisticRegression(penalty=)`. `sp.dml`
+  with logistic nuisances, `sp.hal_tmle`, `sp.ltmle`, `sp.ipw` and seven
+  other functions raised `TypeError`. The estimates are the same on 1.9
+  and 1.10.
+- pandas 3.1 and pyfixest 0.70 deprecations: unseen categories, the IV
+  spelling `| d ~ z` and `f1^f2`. `sp.feols` IV fits under pyfixest 0.70
+  have fitted values again.
+- `sp.feols` and `sp.fepois` without pyfixest drop absorbed and collinear
+  regressors with a warning, as with it. They raised.
+- `sp.g_estimation`: the bootstrap survives a resample in which a rare
+  indicator is constant or the covariates separate the treatment. Samples
+  that do not identify the effect are left out and counted.
+- `sp.mepoisson` no longer raises `OverflowError` when there is no group
+  variance.
+- `sp.mprobit` results can be pickled.
+- Formulas with more than about 500 terms no longer hit the recursion
+  limit.
+- `sp.iv(absorb=, method="liml")` and `sp.liml` say what to write when the
+  formula has a fixed-effect bar.
+- `sp.estat` refuses `variables=` for a test that ignores it, and every
+  test now has `df`, `df1` and `df2`.
+- `sp.sdid`: `model_info["unit_weights"]` and `["time_weights"]` have one
+  shape for a block design, whatever `se_method` is.
+- The MCP ledger lock retries on Windows.
+- Messages: `sp.feols` names the spellings that need writing out
+  (`i(g, ref=)`, `C(g) + x + C(g):x`); `result.residuals.mean()` says to
+  call the method first; `sp.power`, `sp.dml(store_oof=)` and the hurdle
+  models' warnings; no `divide by zero` from `sp.icc`. `sp.sarar_gmm` and
+  `sp.sem_gmm(robust="het")` say that their method has no standard error
+  for `lambda`, and which one does. They reported a singular variance.
+
+### Changed
+
+- Covariate lists take formula terms in fourteen more estimators,
+  including `sp.g_estimation`, `sp.cuped`, `sp.lm_lin`, `sp.ri_test`,
+  `sp.multi_arm_forest`, `sp.bayes_dml` and the conformal functions. The
+  1.48 entry said every estimator that takes a covariate list did.
+- `sp.margins` and `sp.margins_at(at={})` work after `sp.mprobit`. Marginal
+  effects after a mixed model no longer need `newdata=` while the
+  estimation DataFrame is alive.
+- `sp.from_stata` / `sp.stata` translate `streg` in the
+  proportional-hazards metric (Weibull, exponential, Gompertz) and with
+  `shared()`.
+- `sp.sar`, `sp.sem` and `sp.sdm` use the sparse path from 1,000 rows on
+  when `W` is row-standardised with at most 12 neighbours per row: four to
+  eight times faster at 2,000 to 3,000 rows, same numbers to 1e-7.
+  `sp.lprobust` bandwidth selection no longer builds an n by n matrix.
+- `sp.policy_tree(scores=)` accepts the (n, 1) array that
+  `get_scores()` returns.
+
 ### Tests
 
 - **`sp.winsor(method="sas")` checked against a SAS run** (#60). SAS

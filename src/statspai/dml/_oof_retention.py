@@ -85,9 +85,14 @@ def validate_oof_request_scope(
             raise ValueError("observation_ids require store_oof=True")
         return True
     if model_tag != "IRM" or score != "ATE":
-        supported = "model='irm'" if model_tag != "IRM" else "score='ATE'"
-        message = f"OOF scoring is currently implemented only for {supported}"
-        raise NotImplementedError(message)
+        if model_tag != "IRM":
+            raise NotImplementedError(
+                "OOF scoring (store_oof=True) is implemented for model='irm', "
+                f"'plr' and 'pliv', not for model={model_tag.lower()!r}"
+            )
+        raise NotImplementedError(
+            "OOF scoring is currently implemented only for score='ATE'"
+        )
     if normalize_ipw:
         raise NotImplementedError("OOF scoring does not yet support normalize_ipw=True")
     if has_sample_weight:

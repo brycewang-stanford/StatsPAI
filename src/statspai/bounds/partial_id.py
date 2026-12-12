@@ -403,7 +403,9 @@ def horowitz_manski(
     ``[y_lower, y_upper]`` these bounds are linear in the cell means, so
     the average equals the unconditional worst-case bounds exactly
     (``sp.manski_bounds(assumption='none')``); conditioning tightens
-    nothing unless the strata carry further restrictions.
+    nothing unless the strata carry further restrictions. For outcomes
+    missing through attrition use ``sp.attrition_bounds(method='manski',
+    y_lower=, y_upper=)``: rows with a missing outcome are dropped here.
 
     Parameters
     ----------

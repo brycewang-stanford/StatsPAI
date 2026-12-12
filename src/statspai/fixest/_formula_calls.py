@@ -313,7 +313,9 @@ def no_native_route_error(
         f"{entry}: pyfixest is not installed, and {why}. "
         f"Native calls: 'y ~ x1 + np.log(x2) | fe1 + fe2' (plain columns, "
         f"np.<f>() / I() terms, i() / C() factors, a:b products), the IV "
-        f"form 'y ~ x | fe | d ~ z', vcov in {_NATIVE_VCOV_MENU}."
+        f"form 'y ~ x | fe | d ~ z', vcov in {_NATIVE_VCOV_MENU}. Two "
+        f"spellings need writing out: i(g) as i(g, ref=<level>), and C(g)*x "
+        f"as C(g) + x + C(g):x."
     )
     err.recovery_hint = f"{err.recovery_hint}. {alt}"
     err.diagnostics["native_refusal"] = reason

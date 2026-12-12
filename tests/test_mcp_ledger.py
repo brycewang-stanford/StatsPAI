@@ -660,6 +660,36 @@ for i in range(count):
 """
 
 
+def _deny_lock(monkeypatch, times):
+    """``os.open`` refuses the first ``times`` attempts on a lock file."""
+    real, left = os.open, [times]
+
+    def fake(path, *args, **kwargs):
+        if str(path).endswith(".lock") and left[0] > 0:
+            left[0] -= 1
+            raise PermissionError(13, "Permission denied", path)
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(_ledger.os, "open", fake)
+
+
+def test_windows_lock_being_deleted_is_waited_for(tmp_path, monkeypatch):
+    path = tmp_path / "l.jsonl"
+    monkeypatch.setattr(_ledger, "_WINDOWS", True)
+    _deny_lock(monkeypatch, 3)
+    assert _ledger.append(str(path), {"record_type": "estimate"})["seq"] == 1
+    assert path.read_bytes().count(b"\n") == 1
+
+
+@pytest.mark.parametrize("windows", [True, False])
+def test_a_lock_that_stays_denied_is_reported(tmp_path, monkeypatch, windows):
+    monkeypatch.setattr(_ledger, "_WINDOWS", windows)
+    monkeypatch.setattr(_ledger._Lock, "denied_grace", 0.05)
+    _deny_lock(monkeypatch, 10**9)
+    with pytest.raises(PermissionError):
+        _ledger.append(str(tmp_path / "l.jsonl"), {"record_type": "estimate"})
+
+
 def test_processes_appending_together_leave_only_whole_lines(tmp_path):
     path = tmp_path / "shared.jsonl"
     env = dict(os.environ)

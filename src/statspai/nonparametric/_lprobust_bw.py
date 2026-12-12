@@ -105,18 +105,55 @@ def nn_variance(x: np.ndarray, y: np.ndarray, n_neighbors: int) -> np.ndarray:
     if n < 2:
         return np.zeros(n)
     k = min(int(n_neighbors), n - 1)
-    out = np.empty(n)
-    # Blocks keep the pairwise distance matrix small for large windows.
-    step = max(1, int(4_000_000 // max(n, 1)))
-    for start in range(0, n, step):
-        stop = min(n, start + step)
-        dist = np.abs(x[start:stop, None] - x[None, :])
-        dist[np.arange(stop - start), np.arange(start, stop)] = np.inf
-        kth = np.partition(dist, k - 1, axis=1)[:, k - 1]
-        match = dist <= kth[:, None]
-        size = match.sum(axis=1)
-        mean = (match @ y) / size
-        out[start:stop] = size / (size + 1.0) * (y[start:stop] - mean) ** 2
+    # Distinct values in order, with the count and the sum of y at each. The
+    # matches of a row are a run of them, so nothing here is O(n^2).
+    value, group, count = np.unique(x, return_inverse=True, return_counts=True)
+    group = group.reshape(-1)
+    total = np.bincount(group, weights=y, minlength=value.size)
+
+    # Distance to the k-th neighbour: it is among the k sorted rows on either
+    # side. A row's own tied twins are neighbours at distance 0.
+    kth = np.zeros(value.size)
+    lone = np.flatnonzero(count <= k)
+    if lone.size:
+        first = np.concatenate([[0], np.cumsum(count)[:-1]])[lone]
+        ordered = np.repeat(value, count)
+        side = np.arange(1, k + 1)
+        near = np.full((lone.size, 2 * k + int(count[lone].max()) - 1), np.inf)
+        for j, position in enumerate((first[:, None] - side).T):
+            ok = position >= 0
+            near[ok, j] = value[lone[ok]] - ordered[position[ok]]
+        for j in range(near.shape[1] - k):
+            position = first + 1 + j
+            ok = position < n
+            near[ok, k + j] = ordered[position[ok]] - value[lone[ok]]
+        kth[lone] = np.partition(near, k - 1, axis=1)[:, k - 1]
+
+    # The run [low, high) of values within that distance. The search works on
+    # value +- kth, which rounds; the loops settle it on the distance itself.
+    low = np.searchsorted(value, value - kth, side="left")
+    high = np.searchsorted(value, value + kth, side="right")
+    own = np.arange(value.size)
+    while True:
+        wider = (low > 0) & (value - value[np.maximum(low - 1, 0)] <= kth)
+        tighter = ~wider & (low < own) & (value - value[low] > kth)
+        if not (wider.any() or tighter.any()):
+            break
+        low = low - wider + tighter
+    last = value.size - 1
+    while True:
+        wider = (high <= last) & (value[np.minimum(high, last)] - value <= kth)
+        tighter = ~wider & (high - 1 > own) & (value[high - 1] - value > kth)
+        if not (wider.any() or tighter.any()):
+            break
+        high = high + wider - tighter
+
+    bounds = np.column_stack([low, high]).ravel()
+    run_sum = np.add.reduceat(np.append(total, 0.0), bounds)[::2]
+    run_count = np.add.reduceat(np.append(count, 0), bounds)[::2]
+    size = run_count[group] - 1
+    mean = (run_sum[group] - y) / size
+    out: np.ndarray = size / (size + 1.0) * (y - mean) ** 2
     return out
 
 

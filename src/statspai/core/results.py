@@ -714,6 +714,21 @@ class EconometricResults:
             str(o.get("variable")) if isinstance(o, dict) else str(o)
             for o in ((self.model_info or {}).get("omitted", ()) or ())
         }
+        from ..exceptions import ConvergenceWarning, StatsPAIWarning
+
+        # ``{term: what to do}``: the estimator has no standard error for it
+        unavailable = dict((self.model_info or {}).get("se_unavailable") or {})
+        if unavailable:
+            omitted |= set(unavailable)
+            warnings.warn(
+                StatsPAIWarning(
+                    f"This estimator has no standard error for "
+                    f"{sorted(unavailable)}; it is reported as NaN.",
+                    recovery_hint=" ".join(dict.fromkeys(unavailable.values())),
+                    diagnostics={"terms": sorted(unavailable)},
+                ),
+                stacklevel=3,
+            )
         terms = [
             str(t)
             for t, b in zip(self.params.index, bad)
@@ -723,8 +738,6 @@ class EconometricResults:
             return
         if isinstance(self.model_info, dict):
             self.model_info["nonfinite_se_terms"] = terms
-        from ..exceptions import ConvergenceWarning
-
         warnings.warn(
             ConvergenceWarning(
                 f"Standard errors are not finite for {terms}: the variance "

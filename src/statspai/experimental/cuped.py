@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._covariates import expands_categorical_covariates
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -70,6 +71,7 @@ def _cupac_feature(
     return pred
 
 
+@expands_categorical_covariates(text=False)
 def cuped(
     data: pd.DataFrame,
     y: str,

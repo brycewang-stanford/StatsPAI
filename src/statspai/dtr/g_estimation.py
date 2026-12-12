@@ -21,6 +21,7 @@ Robins, J. M. (2004). "Optimal Structural Nested Models."
 Murphy, S. A. (2003). "Optimal Dynamic Treatment Regimes." [@robins2004optimal]
 """
 
+import warnings
 from typing import List, Optional, Tuple
 
 import numpy as np
@@ -29,7 +30,7 @@ from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
 from ..core.results import CausalResult
-from ..exceptions import ColumnNotFound, MethodIncompatibility
+from ..exceptions import ColumnNotFound, MethodIncompatibility, NumericalInstability
 
 
 @accepts_aliases(seed="random_state")
@@ -136,6 +137,12 @@ def g_estimation(
     >>> result.model_info['n_stages']
     2
     """
+    # ``I(age**2)``, ``C(edu)`` and ``a:b`` entries, and text columns
+    data, covariates_by_stage = _expand_stages(data, covariates_by_stage, treatments)
+    if propensity_covariates is not None:
+        data, propensity_covariates = _expand_stages(
+            data, propensity_covariates, treatments
+        )
     est = GEstimation(
         data=data,
         y=y,
@@ -336,6 +343,31 @@ class GEstimation:
             for k in range(self.n_stages):
                 boot_coefs[k].append(self._last_coefs[k])
 
+        # a resample in which the blip is not identified (no overlap left in
+        # the treatment model) has no estimate: it is left out, and counted
+        usable = np.isfinite(boot_psis).all(axis=1)
+        n_failed = int((~usable).sum())
+        if usable.sum() < max(2, self.n_bootstrap // 2) and self.n_bootstrap > 1:
+            raise NumericalInstability(
+                f"g_estimation: the effect is not identified in {n_failed} of "
+                f"{self.n_bootstrap} bootstrap samples.",
+                recovery_hint="Use fewer propensity covariates, or check "
+                "overlap in the treatment model.",
+                diagnostics={"n_failed": n_failed, "n_bootstrap": self.n_bootstrap},
+            )
+        if n_failed:
+            warnings.warn(
+                f"g_estimation: {n_failed} of {self.n_bootstrap} bootstrap "
+                "samples do not identify the effect and are left out of the "
+                "standard errors.",
+                UserWarning,
+                stacklevel=2,
+            )
+            boot_psis = boot_psis[usable]
+            boot_coefs = [
+                [c for c, ok in zip(stage, usable) if ok] for stage in boot_coefs
+            ]
+
         se_psis = np.std(boot_psis, axis=0, ddof=1)
 
         # Overall value: sum of stage effects (average blip)
@@ -372,6 +404,7 @@ class GEstimation:
             "propensity_model": self.propensity_model,
             "propensity_covariates": [list(c) for c in self.propensity_covariates],
             "weights": self.weights,
+            "n_bootstrap_failed": n_failed,
         }
         if any(self.effect_modifiers):
             names = [
@@ -422,8 +455,8 @@ class GEstimation:
         for k in range(self.n_stages - 1, -1, -1):
             A_k = A[k]
             m = len(A_k)
-            X_k = np.column_stack([np.ones(m), X_stages[k]])
-            P_k = np.column_stack([np.ones(m), P_stages[k]])
+            X_k = _full_rank(np.column_stack([np.ones(m), X_stages[k]]))
+            P_k = _full_rank(np.column_stack([np.ones(m), P_stages[k]]))
 
             # Propensity E[A_k | P_k]
             if self.propensity_model == "logit":
@@ -484,6 +517,44 @@ class GEstimation:
         return psi_estimates, optimal_rules
 
 
+def _expand_stages(
+    data: pd.DataFrame, stages: List[List[str]], treatments: List[str]
+) -> Tuple[pd.DataFrame, List[List[str]]]:
+    """Formula terms and categorical columns in the per-stage lists.
+
+    A term may use the treatment of an earlier stage, which is history at
+    this one; it cannot use the stage's own treatment.
+    """
+    from ..core._covariates import expand_covariate_list
+
+    out: List[List[str]] = []
+    for k, stage in enumerate(stages):
+        if not isinstance(stage, (list, tuple)):
+            return data, stages  # the estimator reports the malformed list
+        own = treatments[k] if k < len(treatments) else None
+        data, names, _ = expand_covariate_list(
+            data, list(stage), function="g_estimation", treat=own
+        )
+        out.append(names)
+    return data, out
+
+
+def _full_rank(X: np.ndarray) -> np.ndarray:
+    """``X`` without the columns that repeat earlier ones.
+
+    A bootstrap sample can leave a rare indicator constant. The column then
+    adds nothing to the model, whose fit does not depend on keeping it.
+    """
+    norms = np.linalg.norm(X, axis=0)
+    scaled = X / np.where(norms > 0, norms, 1.0)
+    if np.linalg.matrix_rank(scaled, tol=1e-9 * np.sqrt(X.shape[1])) == X.shape[1]:
+        return X
+    from ..panel.panel_reg import _independent_columns
+
+    names = [str(j) for j in range(X.shape[1])]
+    return X[:, [int(j) for j in _independent_columns(scaled, names)]]
+
+
 def _logit_fit_predict(
     X: np.ndarray, a: np.ndarray, weights: Optional[np.ndarray] = None
 ) -> np.ndarray:
@@ -494,7 +565,13 @@ def _logit_fit_predict(
     for _ in range(100):
         p = 1.0 / (1.0 + np.exp(-(X @ beta)))
         W = w * p * (1 - p)
-        step = np.linalg.solve((X * W[:, None]).T @ X, X.T @ (w * (a - p)))
+        info = (X * W[:, None]).T @ X
+        try:
+            step = np.linalg.solve(info, X.T @ (w * (a - p)))
+        except np.linalg.LinAlgError:
+            # the covariates separate the treatment in this sample: the
+            # fitted probabilities have reached 0 / 1 for the rows concerned
+            break
         beta = beta + step
         if np.max(np.abs(step)) < 1e-12:
             break

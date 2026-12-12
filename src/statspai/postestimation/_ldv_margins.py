@@ -17,9 +17,9 @@ parameters, and the shared engine does what Stata's ``margins`` does:
 * a factor variable is a discrete change from its base level;
 * the delta-method standard error uses the Jacobian of the averaged quantity
   with respect to the full parameter vector on the estimation scale (a
-  five-point stencil, step ``1e-4 * max(1, |theta_j|)`` divided by the
-  largest absolute value of the parameter's regressor, so the step is in
-  index units whatever the regressor's scale) and the full ML covariance,
+  five-point stencil, step ``max(5e-3 * scale, 1e-4 * |theta_j|)`` divided
+  by the largest absolute value of the parameter's regressor, so the step is
+  in index units whatever the regressor's scale) and the full ML covariance,
   which every adapted estimator stores.
 
 The prediction options and their defaults are Stata 18's (``predict(...)``
@@ -49,7 +49,8 @@ _STENCIL = (
     (2.0, -1.0 / 12.0),
 )
 _INDEX_STEP = 2e-3
-_THETA_STEP = 1e-4
+_THETA_STEP = 5e-3
+_THETA_RELATIVE_STEP = 1e-4
 
 
 # ---------------------------------------------------------------------------
@@ -74,6 +75,9 @@ class _Context:
         self.model = model
         self.opt = model.parse(predict)
         self._theta_steps: Optional[np.ndarray] = None
+        #: designs evaluated beside ``frame`` (a contrast far from it), whose
+        #: regressors the stencil steps must allow for
+        self.extra_designs: List[List[np.ndarray]] = []
         frame = data
         if frame is None:
             from .marginaleffects import _fitted_frame
@@ -234,19 +238,31 @@ class _Context:
         ``h s``: with ``agesq`` near 8000 the old step ``1e-4`` moved it by
         0.8 and the truncation error reached 6e-4 of the standard error
         (Stata's ``margins`` after ``ologit``). The step is
-        ``1e-4 * max(1, |theta_j|) / max(1, s_j)`` with ``s_j`` the largest
-        absolute value of the parameter's column over the evaluation rows,
-        so the Jacobian does not depend on the units of the regressors.
-        Ancillary parameters (cut points, scales) keep ``s_j = 1``.
+        ``max(5e-3 c_j, 1e-4 |theta_j|) / max(1, s_j)`` with ``s_j`` the
+        largest absolute value of the parameter's column over the evaluation
+        rows and ``c_j`` the model's scale (sigma after ``tobit``, else 1),
+        so the Jacobian does not depend on the units of the regressors or of
+        the outcome. Ancillary parameters (cut points, log scales) have
+        ``c_j = s_j = 1``. The stencil's truncation error at ``5e-3`` is of
+        order 1e-11; at the earlier ``1e-4`` the rounding of the slope, itself
+        a difference, reached 3e-5 of the standard error after ``truncreg``.
         """
         if self._theta_steps is None:
             theta = self.model.theta
             size = np.ones(theta.size)
-            for X, p in zip(self.build(self.frame), self.model.eq_pos):
-                if X.shape[0] and len(p):
-                    col = np.max(np.abs(np.asarray(X, dtype=float)), axis=0)
-                    size[p] = np.maximum(size[p], np.where(np.isfinite(col), col, 1.0))
-            self._theta_steps = _THETA_STEP * np.maximum(1.0, np.abs(theta)) / size
+            unit = np.ones(theta.size)
+            for Xs in [self.build(self.frame)] + self.extra_designs:
+                for X, p in zip(Xs, self.model.eq_pos):
+                    unit[p] = self.model.scale(theta)
+                    if X.shape[0] and len(p):
+                        col = np.max(np.abs(np.asarray(X, dtype=float)), axis=0)
+                        size[p] = np.maximum(
+                            size[p], np.where(np.isfinite(col), col, 1.0)
+                        )
+            self._theta_steps = (
+                np.maximum(_THETA_STEP * unit, _THETA_RELATIVE_STEP * np.abs(theta))
+                / size
+            )
         return self._theta_steps
 
     def inference(

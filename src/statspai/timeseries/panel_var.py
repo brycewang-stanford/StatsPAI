@@ -21,6 +21,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..gmm._dynpanel._estimate import psd_rank
 
 __all__ = ["panel_var", "PanelVARResult"]
 
@@ -406,7 +407,8 @@ def panel_var(
                 dO += np.outer(dg, gi) + np.outer(gi, dg)
             D[:, j] = -V2 @ XZs @ W2 @ dO @ W2 @ gbar
         V = V2 + D @ V2 + V2 @ D.T + D @ V1 @ D.T
-        df = L * K - m * K
+        # redundant instrument columns add no moment condition
+        df = (psd_rank(sum(Z.T @ Z for _, _, Z in units)) - m) * K
         if df > 0:
             J = float(gbar @ W2 @ gbar)
             hansen = {

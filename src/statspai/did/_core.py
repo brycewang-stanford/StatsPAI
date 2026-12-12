@@ -543,7 +543,7 @@ def index_calendar_time(
             if not missing.all():
                 g_pos[~missing] = (
                     np.searchsorted(
-                        periods.values, g_raw.to_numpy()[~missing], side="left"
+                        periods.to_numpy(), g_raw.to_numpy()[~missing], side="left"
                     )
                     + 1
                 )
@@ -552,7 +552,7 @@ def index_calendar_time(
 
     regular = True
     if len(periods) > 2:
-        steps = np.diff(periods.values.astype("datetime64[ns]").astype("int64"))
+        steps = np.diff(periods.to_numpy().astype("datetime64[ns]").astype("int64"))
         if isinstance(data[time].dtype, pd.PeriodDtype):
             steps = np.diff(np.asarray([p.ordinal for p in periods]))
         # Calendar months and quarters differ in length by a few days; a gap

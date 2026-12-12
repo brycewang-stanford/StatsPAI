@@ -110,7 +110,7 @@ def _deseasonalise(y: np.ndarray, time_vals: pd.Series, method: str) -> np.ndarr
     elif method == "quarter":
         groups = pd.to_datetime(time_vals).dt.quarter
     elif method == "dow":
-        groups = pd.to_datetime(time_vals).dt.dayofweek
+        groups = pd.to_datetime(time_vals).dt.day_of_week
     else:
         raise ValueError(
             f"Unknown seasonality method: {method!r}. "

@@ -1339,6 +1339,8 @@ def _fit_binary(
         data_info["df_inference"] = svy_df
     # labels of the rows the fit used (e(sample)), in fit order
     data_info["sample_index"] = row_index
+    if factor_levels:
+        data_info["factor_levels"] = factor_levels
     result = EconometricResults(
         params=params,
         std_errors=se_series,

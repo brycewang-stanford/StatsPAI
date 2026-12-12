@@ -1035,7 +1035,11 @@ def power(
             )
             return solved
     if design not in _DESIGN_FUNCTIONS:
-        supported = ", ".join(sorted(_DESIGN_FUNCTIONS))
+        supported = ", ".join(
+            sorted(
+                {*_DESIGN_FUNCTIONS, *_TTEST_DESIGNS, "onecorrelation", "simulation"}
+            )
+        )
         raise ValueError(f"Unknown design {design!r}. Supported designs: {supported}")
 
     func = _DESIGN_FUNCTIONS[design]

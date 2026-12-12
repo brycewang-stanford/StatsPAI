@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 
 import statspai as sp
@@ -286,8 +287,20 @@ def test_rd_default_cct_bandwidth_matches_r_and_stata():
     # the internal default now lands on the same bandwidth as the official
     # port. Pin the convergence, not the historical gap -- if the two ever
     # diverge again, that is the regression worth catching.
-    port_h = _estimate("06_rd", "py", "cct_port_default_bandwidth_h")
-    assert _rel_gap(port_h, py_h) < 1e-9
+    #
+    # The port changed its algorithm in 2.1 (the conventions R released as
+    # 4.1.1), which moves h by 5.5e-8. The committed rows come from 2.1.1, so
+    # they are compared with the native selector under those conventions.
+    frame = pd.read_csv(ROOT / "tests" / "r_parity" / "data" / "06_rd.csv")
+    native = sp.rdrobust(frame, y="y", x="x", c=0.0, rdrobust_version="4.1.1")
+    for stat, value in (
+        ("bandwidth_h", native.model_info["bandwidth_h"]),
+        ("bandwidth_b", native.model_info["bandwidth_b"]),
+        ("conventional_est", native.model_info["conventional"]["estimate"]),
+        ("robust_est", native.model_info["robust"]["estimate"]),
+    ):
+        port = _estimate("06_rd", "py", f"cct_port_default_{stat}")
+        assert _rel_gap(port, value) < 1e-9
 
     # The forced-bandwidth replicate pins the local-polynomial math apart
     # from the selector, so both sides hard-code the same constant. That

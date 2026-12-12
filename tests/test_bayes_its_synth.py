@@ -44,6 +44,19 @@ def test_bayes_its_recovers_level_change():
     assert "slope_change" in res.model_info
 
 
+def test_bayes_its_with_dates_runs_on_the_row_clock():
+    """Dates only order and label the rows, as in ``sp.its``; they entered
+    the trend as nanoseconds since 1970."""
+    d = _its_df()
+    d["date"] = pd.date_range("2020-01-01", periods=len(d), freq="MS")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        a = sp.bayes_its(d, y="y", intervention=30, **_SAMPLE)
+        b = sp.bayes_its(d, y="y", time="date", intervention=30, **_SAMPLE)
+    assert b.posterior_mean == pytest.approx(a.posterior_mean, rel=1e-12)
+    assert pd.Timestamp(b.model_info["times"][0]) == pd.Timestamp("2020-01-01")
+
+
 def test_bayes_its_feeds_counterfactual_contract():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

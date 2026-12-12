@@ -230,9 +230,22 @@ def _regular_alias(index: pd.DatetimeIndex) -> Optional[str]:
     if len(index) < 3:
         return None
     try:
-        return pd.infer_freq(index)
+        return _infer_alias(index)
     except (TypeError, ValueError):
         return None
+
+
+def _infer_alias(index: pd.DatetimeIndex) -> Optional[str]:
+    """``pd.infer_freq`` as an alias string; pandas 4 returns an offset."""
+    option = "future.infer_freq_returns_offset"
+    try:
+        pd.get_option(option)
+    except KeyError:  # pandas without the option (OptionError is a KeyError)
+        freq: Any = pd.infer_freq(index)
+    else:
+        with pd.option_context(option, True):
+            freq = pd.infer_freq(index)
+    return freq if freq is None or isinstance(freq, str) else str(freq.freqstr)
 
 
 def _coarse_alias(index: pd.DatetimeIndex) -> Optional[str]:
@@ -390,7 +403,7 @@ def future_index(index: Optional[pd.Index], n: int, horizon: int) -> pd.Index:
             if isinstance(index, pd.PeriodIndex):
                 return pd.period_range(index[-1] + 1, periods=horizon, freq=index.freq)
             if isinstance(index, pd.DatetimeIndex):
-                freq = index.freq or pd.infer_freq(index)
+                freq = index.freq or _infer_alias(index)
                 if freq is not None:
                     full = pd.date_range(index[-1], periods=horizon + 1, freq=freq)
                     return full[1:]

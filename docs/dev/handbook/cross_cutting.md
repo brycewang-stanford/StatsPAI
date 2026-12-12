@@ -25,3 +25,7 @@
 ## 聚类自助法：每次抽到的聚类都是新聚类（2026-12-09）
 
 重抽聚类之后如果还要在这次抽样里算聚类稳健标准误（studentised bootstrap），或者按单位做组内变换，被抽中 k 次的聚类必须是 k 个聚类，给每份拷贝一个新 id。沿用原标签会把拷贝并成一个聚类，t* 分布过窄。`sp.romano_wolf(cluster=)` 和 `sp.rdrobust(cluster=, bootstrap="rbc")` 曾因此出错（FWER 0.11、覆盖率 0.913）。`did/_core.py` 的 `cluster_bootstrap_draw`、`inference/bootstrap.py` 的 `idcluster=` 是正确写法。新写聚类自助法时照它们做，并用手写的重标号自助法对拍（`tests/test_cluster_bootstrap_relabel.py`）。
+
+## scikit-learn 的 logistic 一律走 `core/_sklearn_compat.py`（2026-12-13）
+
+scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），改用 `C` 与 `l1_ratio`。库内和测试都用 `logistic_regression` / `logistic_regression_cv`，不要直接写 `penalty=`。`liblinear` 在 1.12 删除；换成 `saga` 会改 lasso / HAL 的数字（liblinear 惩罚截距），所以到那时要当作数值变化处理。新数据对照拟合时的水平用 `core/_levels.py::level_codes`，不要用 `pd.Categorical(values, categories=levels)`（pandas 3.1 起对未见过的水平弃用）。

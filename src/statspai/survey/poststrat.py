@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Union
 
@@ -10,7 +11,7 @@ import pandas as pd
 
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import ColumnNotFound, MethodIncompatibility
+from ..exceptions import ColumnNotFound, MethodIncompatibility, StatsPAIWarning
 
 
 @dataclass
@@ -75,8 +76,50 @@ class PoststratResult(ResultProtocolMixin):
         return self.summary()
 
 
+def _check_group_effects(fit: Any, cells: pd.DataFrame) -> None:
+    """A ``sp.bayes_mixed`` fit predicts its fixed part only: it keeps the
+    posterior mean and sd of each group's effects, not their draws. Cells
+    that name the groups would all get the same group effect, zero."""
+    from ..mcmc.mixed import BayesMixedResult
+
+    if not isinstance(fit, BayesMixedResult):
+        return
+    group = fit.model_info["group"]
+    family = fit.model_info["family"]
+    if group in cells.columns:
+        raise MethodIncompatibility(
+            f"sp.poststratify: cells has the grouping column {group!r} of this "
+            "sp.bayes_mixed fit, but its predictions are the fixed part of "
+            "the model (random effects at zero), so every group's effect "
+            "would be left out. The fit does not keep the posterior draws of "
+            "the group effects, which the estimate needs.",
+            recovery_hint=(
+                "For point estimates with the group effects, fit sp.melogit / "
+                "sp.mixed (their predict() adds them) and pass that fit. To "
+                "leave the group effects at zero on purpose, pass "
+                "fit.posterior_epred(cells) in place of the fit."
+            ),
+            diagnostics={"group": group, "family": family},
+        )
+    if family != "normal":
+        warnings.warn(
+            StatsPAIWarning(
+                "sp.poststratify: the cell predictions of this sp.bayes_mixed "
+                f"fit (family={family!r}) are at random effects of zero. With "
+                "a non-linear link that is the mean of a group at the centre "
+                "of the distribution, not the mean over the groups.",
+                recovery_hint="Average over the random effects yourself and "
+                "pass the matrix of draws by cells, or pass "
+                "fit.posterior_epred(cells) to accept this reading.",
+                diagnostics={"group": group, "family": family},
+            ),
+            stacklevel=4,
+        )
+
+
 def _cell_predictions(fit: Any, cells: pd.DataFrame) -> np.ndarray:
     """Draws by cells (or 1 by cells for point predictions)."""
+    _check_group_effects(fit, cells)
     epred = getattr(fit, "posterior_epred", None)
     if callable(epred):
         return np.asarray(epred(cells), dtype=float)
@@ -117,7 +160,8 @@ def poststratify(
         A model with ``posterior_epred(data)`` (``sp.bayes_regress``):
         full posterior. A classical model with ``predict(data)``: point
         estimate only. Or the predictions themselves, one per cell, or
-        draws by cells.
+        draws by cells. A ``sp.bayes_mixed`` fit predicts at random effects
+        of zero, so it is refused when ``cells`` holds its grouping column.
     cells : DataFrame
         The poststratification table: one row per population cell with
         the columns the model's formula needs and the cell count.
@@ -140,7 +184,8 @@ def poststratify(
         (a ``ValueError``.)  The count column is absent, not numeric,
         negative, missing or all zero; a cell has no finite prediction;
         the model cannot predict a cell (for instance a factor level it
-        was not fitted on).
+        was not fitted on); ``fit`` is a ``sp.bayes_mixed`` fit and
+        ``cells`` names its groups, whose effects the predictions lack.
 
     Notes
     -----

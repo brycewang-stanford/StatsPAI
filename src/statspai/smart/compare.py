@@ -37,6 +37,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._covariates import expands_categorical_covariates
 from ..workflow._degradation import record_degradation
 
 
@@ -206,6 +207,7 @@ class ComparisonResult(ResultProtocolMixin):
 
 
 @accepts_aliases(treat="treatment")
+@expands_categorical_covariates(text=False)
 def compare_estimators(
     data: pd.DataFrame,
     y: str,

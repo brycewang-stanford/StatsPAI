@@ -157,7 +157,8 @@ def estat(
         regressors of the model. With ``'white'``, ``variables='fitted'``
         is the special form of White's test: the squared residuals on the
         fitted values and their squares, two restrictions whatever the
-        number of regressors.
+        number of regressors. ``'gqtest'``: the variable to order by.
+        Other tests refuse ``variables``.
     version : {'iid', 'normal', 'fstat'}, default 'iid'
         ``'iid'`` is Koenker's N R-squared, valid without normal errors;
         ``'normal'`` (``'hettest'`` only) is the original score statistic,
@@ -259,6 +260,31 @@ def estat(
             recovery_hint="version= applies to "
             + ", ".join(repr(t) for t in _versioned)
             + "; leave it out for this test.",
+        )
+
+    # variables= likewise: a subset named for another test was dropped, and
+    # the joint test came back under its name.
+    if variables is not None and test not in ("hettest", "white", "gqtest"):
+        hint = (
+            "variables= applies to 'hettest', 'white' and 'gqtest'; leave it "
+            "out for this test."
+        )
+        if test == "endogenous":
+            hint = (
+                "The test here is joint over every endogenous regressor. To "
+                "test some of them, refit with the others instrumented and "
+                "add the first-stage residuals of the tested ones as "
+                "regressors: their joint significance is the test."
+            )
+        raise MethodIncompatibility(
+            f"sp.estat {test}: variables= is not an option of this test.",
+            recovery_hint=hint,
+        )
+    if test == "white" and variables is not None and not isinstance(variables, str):
+        raise MethodIncompatibility(
+            "sp.estat white: variables= takes 'rhs' or 'fitted'; White's test "
+            "uses every regressor.",
+            recovery_hint="Use 'hettest' with a list to test chosen regressors.",
         )
 
     # rhs= is read by 'reset' and 'hettest' only; elsewhere it was dropped
@@ -379,7 +405,7 @@ def estat(
         available = ", ".join(sorted(_dispatch.keys()) + ["all"])
         raise ValueError(f"Unknown estat test '{test}'. Available: {available}")
 
-    out = _dispatch[test]()
+    out = _with_df_keys(_dispatch[test]())
 
     if print_results:
         _print_result(out)
@@ -1362,6 +1388,20 @@ def _estat_firststage(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
 # ======================================================================
 
 
+def _with_df_keys(out: Any) -> Any:
+    """Give every test ``df``, ``df1`` and ``df2``, as ``sp.test`` reports
+    them: ``df2`` is None for a chi-squared test, ``df`` the pair for an F."""
+    if not isinstance(out, dict):
+        return out
+    df = out.get("df")
+    if isinstance(df, (int, np.integer)) and "df1" not in out:
+        out["df1"], out["df2"] = int(df), None
+    elif "df1" in out and "df" not in out:
+        one, two = out["df1"], out.get("df2")
+        out["df"] = one if two is None else (one, two)
+    return out
+
+
 def _estat_all(
     result: Any,
     *,
@@ -1443,6 +1483,7 @@ def _estat_all(
             }
         )
 
+    outputs = [_with_df_keys(item) for item in outputs]
     if print_results:
         _print_all(outputs)
 

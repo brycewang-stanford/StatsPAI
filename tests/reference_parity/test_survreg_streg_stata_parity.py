@@ -200,11 +200,8 @@ def test_stata_script_reproduces_the_blocks(data, stata):
 
 def test_streg_translation_refuses_what_it_cannot_carry(data):
     bad = sp.exceptions.MethodIncompatibility
-    # The proportional-hazards metric is a different parametrisation.
-    out = sp.from_stata("streg x1 x2, dist(weibull)")
-    assert not out["ok"] and "proportional-hazards" in out["error"]
-    assert not sp.from_stata("streg x1, dist(gompertz)")["ok"]
-    assert not sp.from_stata("streg x1, dist(weibull) time shared(clust)")["ok"]
+    assert not sp.from_stata("streg x1, dist(gompertz) time")["ok"]
+    assert not sp.from_stata("streg x1, dist(ggamma)")["ok"]
     assert not sp.from_stata("streg x1, dist(weibull) time frailty(invgaussian)")["ok"]
     with pytest.raises(bad, match="not declared as survival data"):
         sp.stata("streg x1, dist(weibull) time", data=data)
@@ -216,3 +213,18 @@ def test_streg_translation_refuses_what_it_cannot_carry(data):
             "stset time, failure(event) id(clust)\nstreg x1, dist(weibull) time",
             data=data,
         )
+
+
+def test_streg_shared_frailty_is_translated(data):
+    """Stata 18 ``streg x1 x2, dist(weibull) time shared(clust)`` (gamma
+    frailty assumed), log likelihood -1912.42. Stata stops about 1e-5 short of
+    the maximum, hence the tolerance."""
+    res = sp.stata(
+        "stset time, failure(event)\n" "streg x1 x2, dist(weibull) time shared(clust)",
+        data=data,
+    )
+    assert res.params["x1"] == pytest.approx(0.3585297, rel=2e-5)
+    assert res.params["x2"] == pytest.approx(-0.2581538, rel=2e-5)
+    assert res.params["_cons"] == pytest.approx(0.754469, rel=2e-5)
+    assert res.params["log(theta)"] == pytest.approx(-3.458899, rel=2e-5)
+    assert res.model_info["ll_log_time"] == pytest.approx(-1912.42, abs=5e-3)

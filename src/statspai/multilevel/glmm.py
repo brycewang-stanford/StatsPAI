@@ -61,7 +61,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -70,6 +70,7 @@ from scipy.optimize import minimize
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _glmm_ri as _ri
 from ._core import (
@@ -727,6 +728,8 @@ class MEGLMResult(ResultProtocolMixin):
     #: Nested fits (``group=[outer, ..., inner]``): groups per level,
     #: outermost first.  Empty for a single grouping level.
     _nested_groups: Dict[str, int] = field(default_factory=dict, repr=False)
+    #: Columns whose missing values dropped a row from the estimation sample.
+    _sample_columns: List[str] = field(default_factory=list, repr=False)
 
     # ------------------------------------------------------------------
     # Convenience
@@ -1214,6 +1217,31 @@ class MEGLMResult(ResultProtocolMixin):
 # ---------------------------------------------------------------------------
 
 
+# Undamped Newton reaches the mode in a handful of steps when it converges at
+# all. After this many, or once a step had to be capped, every step is checked
+# against the objective.
+_DAMP_AFTER = 10
+
+
+def _halve_until_descent(
+    objective: Callable[[np.ndarray], float], u: np.ndarray, step: np.ndarray
+) -> np.ndarray:
+    """Halve a Newton step until it does not raise the negative log integrand.
+
+    Far from the mode Newton can jump between two points for ever (a logit
+    likelihood is close to linear there). The integrand is log-concave for
+    the logit and log links, so some fraction of the step lowers the
+    objective.
+    """
+    here = objective(u)
+    slack = 1e-12 * (1.0 + abs(here))
+    for _ in range(40):
+        if objective(u + step) <= here + slack:
+            break
+        step = 0.5 * step
+    return step
+
+
 def _find_mode(
     block: _GroupBlock,
     beta: np.ndarray,
@@ -1255,9 +1283,15 @@ def _find_mode(
             return weight_fn(block.y, mu, weights, dispersion)
         return family.irls_weight(mu, weights, dispersion)
 
+    def _objective(v: np.ndarray) -> float:
+        mu_v = family.inv_link(block.X @ beta + block.Z @ v + offset)
+        ll = family.log_lik(block.y, mu_v, weights, dispersion)
+        return float(0.5 * v @ Ginv @ v - ll)
+
     u = u0.copy()
     converged = False
-    for _ in range(max_inner):
+    damp = False
+    for it in range(max_inner):
         eta = block.X @ beta + block.Z @ u + offset
         mu = family.inv_link(eta)
         W = _curv(mu)
@@ -1277,6 +1311,11 @@ def _find_mode(
         u_norm = float(np.linalg.norm(u)) + 1e-12
         if step_norm > 5.0 * max(u_norm, 1.0):
             step = step * (5.0 * max(u_norm, 1.0) / step_norm)
+            damp = True
+            step_norm = float(np.linalg.norm(step))
+        damp = damp or it >= _DAMP_AFTER
+        if damp and not converged:
+            step = _halve_until_descent(_objective, u, step)
             step_norm = float(np.linalg.norm(step))
 
         u = u + step
@@ -1688,6 +1727,7 @@ def _irls_init(
 # ---------------------------------------------------------------------------
 
 
+@records_call("meglm")
 def meglm(
     data: pd.DataFrame,
     y: str,
@@ -1970,6 +2010,7 @@ def meglm(
             tol,
             alpha,
         )
+        nested_fit._sample_columns = list(dict.fromkeys(required_cols))
         return nested_fit
     try:
         df = _prepare_frame(data, y, x_fixed + extra_cols, [group], x_random_cols)
@@ -2182,6 +2223,26 @@ def meglm(
             options={"maxiter": opt_maxiter, "ftol": opt_tol, "gtol": opt_tol},
         )
         theta_hat, polish_ok = _newton_polish(_objective, res.x)
+        if not polish_ok and opt_tol > 1e-12:
+            # The Hessian is not positive definite there (two random effects
+            # with a correlation near 1, a component near zero), so no Newton
+            # step finished the quasi-Newton optimum, which stops where the
+            # relative change is below ``tol``: 2.6e-4 of log likelihood
+            # short on a flat random-slope logit. Go on with a tight
+            # tolerance instead.
+            again = minimize(
+                _objective,
+                res.x,
+                method="L-BFGS-B",
+                options={
+                    "maxiter": max(opt_maxiter, 5000),
+                    "ftol": 1e-12,
+                    "gtol": 1e-12,
+                },
+            )
+            if np.isfinite(again.fun) and again.fun <= res.fun:
+                res = again
+                theta_hat, polish_ok = _newton_polish(_objective, res.x)
     outer_converged = bool(res.success)
     fun_hat = float(_objective(theta_hat))
     if u_arr is not None:
@@ -2347,6 +2408,7 @@ def meglm(
         _n_cov_params=n_cov_pars,
         _offset_name=offset,
         _dispersion=dispersion,
+        _sample_columns=list(dict.fromkeys(required_cols)),
     )
 
 
@@ -2355,6 +2417,7 @@ def meglm(
 # ---------------------------------------------------------------------------
 
 
+@records_call("melogit")
 def melogit(
     data: pd.DataFrame,
     y: str,
@@ -2398,6 +2461,7 @@ def melogit(
     )
 
 
+@records_call("mepoisson")
 def mepoisson(
     data: pd.DataFrame,
     y: str,
@@ -2449,6 +2513,7 @@ def mepoisson(
     )
 
 
+@records_call("menbreg")
 def menbreg(
     data: pd.DataFrame,
     y: str,
@@ -2491,6 +2556,7 @@ def menbreg(
     )
 
 
+@records_call("megamma")
 def megamma(
     data: pd.DataFrame,
     y: str,

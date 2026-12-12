@@ -1602,7 +1602,12 @@ class GLMEstimator(BaseEstimator):
             if not 1e-5 < found < 1e3:
                 return found  # at (or near) a bound: no interior optimum
             polished = nb_alpha_newton(y, mu, weights, found)
-            if np.isfinite(polished) and neg_ll(np.log(polished)) <= neg_ll(res.x):
+            # At the maximum the two values differ by rounding only, so an
+            # exact comparison would keep the 1e-8 bracketing answer on some
+            # platforms and the Newton one on others.
+            best = neg_ll(res.x)
+            slack = 1e-12 * max(1.0, abs(best))
+            if np.isfinite(polished) and neg_ll(np.log(polished)) <= best + slack:
                 return polished
             return found
         except Exception as exc:

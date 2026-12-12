@@ -63,7 +63,19 @@ class TwoPartCountResults(EconometricResults):
         data_info: Optional[Dict[str, Any]] = None,
         diagnostics: Optional[Dict[str, Any]] = None,
     ) -> None:
+        # warn about missing standard errors under the labels the result ends
+        # up with, not the internal ones it is built with
+        self._labels_final = False
         super().__init__(params, std_errors, model_info, data_info, diagnostics)
+        self._relabel()
+        self._labels_final = True
+        self._flag_nonfinite_se()
+
+    def _flag_nonfinite_se(self) -> None:
+        if getattr(self, "_labels_final", True):
+            super()._flag_nonfinite_se()
+
+    def _relabel(self) -> None:
         info = self.data_info if isinstance(self.data_info, dict) else {}
         hurdle = "hurdle_names" in info
         mapping = {

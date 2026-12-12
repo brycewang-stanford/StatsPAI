@@ -281,8 +281,10 @@ class PyfixestAdapter(EngineAdapter):
     def _fit(self, spec: EstimandSpec) -> EngineEstimate:
         import pyfixest as pf
 
+        from ..fixest._pyfixest_compat import pf_formula
+
         term = spec.focal_term()
-        fml = _fixest_formula(spec)
+        fml = pf_formula(_fixest_formula(spec))
         vcov = _pf_vcov(spec.vcov, spec.cluster)
         if spec.estimand == "poisson":
             m = pf.fepois(fml, data=spec.data, vcov=vcov, weights=spec.weights)

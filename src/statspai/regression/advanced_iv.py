@@ -246,6 +246,17 @@ def liml(
     hansen2008estimation, bekker1994alternative
     """
     if formula is not None:
+        from ..core.utils import refuse_bar_block
+
+        # "y ~ x | d | z" is liml's own spelling; next to an "(d ~ z)" bracket
+        # the bar can only mean fixed effects.
+        if isinstance(formula, str) and formula.count("~") > 1:
+            refuse_bar_block(
+                formula,
+                "sp.liml",
+                "Use sp.iv(formula_without_the_bar, data=df, absorb=[...], "
+                "method='liml'), or write the effects as C(...) terms.",
+            )
         # Parse IV formula
         y, x_exog, x_endog, z = _parse_liml_formula(formula)
 

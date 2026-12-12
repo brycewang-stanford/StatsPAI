@@ -106,7 +106,41 @@ def _n_obs(result: Any) -> "int | None":
     return None
 
 
-def _lrtest_regression(restricted: Any, full: Any, force: bool = False) -> LRTestResult:
+def _n_estimated(result: Any, loglik: float) -> int:
+    """Number of parameters the likelihood was maximised over.
+
+    ``params`` can leave out an ancillary parameter: ``sp.nbreg`` reports
+    alpha among its diagnostics, not as a coefficient. Every fit's AIC counts
+    it, so the count is read back from there, ``k = (AIC + 2 logL) / 2``.
+    """
+    for store in ("diagnostics", "model_info"):
+        entries = getattr(result, store, None)
+        if not isinstance(entries, dict):
+            continue
+        for key, value in entries.items():
+            if str(key).lower() != "aic" or value is None:
+                continue
+            k = 0.5 * (float(value) + 2.0 * loglik)
+            if abs(k - round(k)) < 1e-6 * max(1.0, abs(loglik)) and k > 0.5:
+                return int(round(k))
+    return len(result.params)
+
+
+_NB_KINDS = ("negative binomial", "negbin", "nbreg")
+
+
+def _adds_overdispersion(kind_r: Any, kind_f: Any) -> bool:
+    """Is this a Poisson fit against a negative binomial one?"""
+    r, f = str(kind_r).lower(), str(kind_f).lower()
+    return r.startswith("poisson") and any(tag in f for tag in _NB_KINDS)
+
+
+def _lrtest_regression(
+    restricted: Any,
+    full: Any,
+    force: bool = False,
+    boundary: "bool | None" = None,
+) -> LRTestResult:
     """LR test of two nested maximum-likelihood regression fits."""
     from ..exceptions import MethodIncompatibility
 
@@ -152,12 +186,12 @@ def _lrtest_regression(restricted: Any, full: Any, force: bool = False) -> LRTes
                 "in any variable of the full model."
             ),
         )
-    df = len(full.params) - len(restricted.params)
+    k_f, k_r = _n_estimated(full, ll_f), _n_estimated(restricted, ll_r)
+    df = k_f - k_r
     if df <= 0:
         raise MethodIncompatibility(
             "lrtest: the full model has no more parameters than the "
-            f"restricted one ({len(full.params)} and "
-            f"{len(restricted.params)}).",
+            f"restricted one ({k_f} and {k_r}).",
             recovery_hint="Pass the restricted model first, the full second.",
         )
     chi2 = 2.0 * (ll_f - ll_r)
@@ -170,11 +204,25 @@ def _lrtest_regression(restricted: Any, full: Any, force: bool = False) -> LRTes
             "model is in the full model.",
         )
     chi2 = max(chi2, 0.0)
+    p_value = float(stats.chi2.sf(chi2, df))
+    if boundary:
+        if not _adds_overdispersion(kind_r, kind_f):
+            raise MethodIncompatibility(
+                "lrtest: boundary=True applies when the restriction puts one "
+                "parameter on the edge of its range (a variance component, or "
+                "alpha = 0 in a negative binomial model); restrictions on "
+                "regression coefficients are not of that kind.",
+                recovery_hint="Drop boundary=True.",
+            )
+        # alpha >= 0 under the null alpha = 0: an even mixture of chi2(df - 1)
+        # and chi2(df), chibar2(01) when alpha is the only restriction.
+        lower = float(stats.chi2.sf(chi2, df - 1)) if df > 1 else float(chi2 <= 0)
+        p_value = 0.5 * (lower + p_value)
     return LRTestResult(
         chi2=chi2,
         df=float(df),
-        p_value=float(stats.chi2.sf(chi2, df)),
-        boundary_corrected=False,
+        p_value=p_value,
+        boundary_corrected=bool(boundary),
         restricted_logL=ll_r,
         full_logL=ll_f,
     )
@@ -307,7 +355,7 @@ def lrtest(
         ``sp.probit``, ``sp.poisson``, ``sp.nbreg``, ``sp.tobit``,
         ``sp.glm``, ...) are accepted; for the second group the statistic
         is ``2 (logL_full - logL_restricted)``, chi-squared with as many
-        degrees of freedom as the full model has extra coefficients, and
+        degrees of freedom as the full model has extra parameters, and
         both fits must use the same observations.  An ``sp.regress`` fit
         against an ``sp.mixed`` fit with the same fixed effects tests all
         random-effect variances at once: the statistic is the "LR test vs.
@@ -333,8 +381,12 @@ def lrtest(
         ``sp.mlogit``), which is refused otherwise.  A ``UserWarning`` says
         that nesting is the caller's claim; the statistic is
         ``2 (logL_full - logL_restricted)`` with degrees of freedom the
-        difference in the number of coefficients.  The checks on the
-        sample and on the sign of the statistic still apply.
+        difference in the number of estimated parameters, so ``sp.poisson``
+        against ``sp.nbreg`` counts alpha.  There alpha = 0 is on the edge of
+        its range: the default is the plain chi-squared tail of ``lrtest,
+        force`` and ``boundary=True`` gives the ``chibar2(01)`` p-value that
+        ``nbreg`` prints.  The checks on the sample and on the sign of the
+        statistic still apply.
 
     Returns
     -------
@@ -383,7 +435,7 @@ def lrtest(
             recovery_hint="sp.lrtest(sp.regress(...), sp.mixed(..., method='ml'))",
         )
     if not (mixed_r and mixed_f):
-        return _lrtest_regression(restricted, full, force=force)
+        return _lrtest_regression(restricted, full, force=force, boundary=boundary)
     for fit in (restricted, full):
         if getattr(fit, "_vce", "oim") != "oim":
             from ..exceptions import MethodIncompatibility

@@ -84,7 +84,9 @@ def ri_nll_and_grad(
     beta = theta[:p_fixed]
     n_cov = _n_cov_params(1, cov_type)
     v = float(_unpack_G(theta[p_fixed : p_fixed + n_cov], 1, cov_type)[0, 0])
-    if not np.isfinite(v) or v <= 0:
+    # A trial step can send the log variance far out on data with no group
+    # variance; 1 / v**2 then leaves the range of a double (OverflowError).
+    if not 1e-100 < v < 1e100:
         return bad
     # dv / d(covariance parameter): G = exp(2 t) (Cholesky) or exp(t).
     dv_dt = 2.0 * v if cov_type == "unstructured" else v

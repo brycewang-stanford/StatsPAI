@@ -304,10 +304,13 @@ def _lasso_shooting(
     max_iter: int = 1000,
     opt_tol: float = 1e-5,
     zero_threshold: float = 1e-6,
+    scale: Any = 1.0,
 ) -> np.ndarray:
     """Coordinate-descent solver, mirroring ``hdm::LassoShooting.fit``.
 
     Minimizes ``‖y − Xβ‖² + Σⱼ λⱼ|βⱼ|`` (per-coordinate penalty ``λⱼ``).
+    Stops when a sweep moves the coefficients, times ``scale``, by less than
+    ``opt_tol`` in total.
     """
     p = X.shape[1]
     beta: np.ndarray
@@ -333,7 +336,7 @@ def _lasso_shooting(
                 beta[j] = (-lam[j] - S0) / XX2[j, j]
             else:
                 beta[j] = 0.0
-        if np.abs(beta - beta_old).sum() < opt_tol:
+        if (np.abs(beta - beta_old) * scale).sum() < opt_tol:
             break
         m += 1
 
@@ -885,7 +888,23 @@ def _lassopack_fit(
     ``lassopsi`` (Stata ``rlasso, lassopsi``) and the post-Lasso residuals
     otherwise (Stata's default, whatever coefficients are reported).
     """
-    coef = np.nan_to_num(_lasso_shooting(Xc, yc, lam, XX, Xy), nan=0.0)
+    # lassopack iterates to 1e-10 (``tolopt``) on standardised coefficients;
+    # hdm's 1e-5 on the raw ones left correlated columns 7e-4 short.
+    sy = float(np.sqrt(np.mean(yc**2))) or 1.0
+    coef = np.nan_to_num(
+        _lasso_shooting(
+            Xc,
+            yc,
+            lam,
+            XX,
+            Xy,
+            max_iter=10_000,
+            opt_tol=1e-10,
+            zero_threshold=0.0,
+            scale=np.sqrt(np.mean(Xc**2, axis=0)) / sy,
+        ),
+        nan=0.0,
+    )
     coef = _apply_tolzero(coef, Xc, yc, tolzero)
     ind = np.abs(coef) > 0
     if not ind.any():

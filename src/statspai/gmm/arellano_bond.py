@@ -439,7 +439,10 @@ def xtabond(
       Sargan (one-step) is not robust to heteroskedasticity; prefer the
       two-step Hansen J when that is a concern.
     - **Instrument count**: reported in ``model_info['n_instruments']``;
-      a warning fires when it reaches the number of units.
+      a warning fires when it reaches the number of units. The degrees of
+      freedom of the Sargan and Hansen tests use
+      ``model_info['instrument_rank']``, the number of linearly independent
+      instruments; Stata drops the redundant columns and prints that number.
 
     See Roodman (2009, *Stata Journal*) for practical guidance.
 
@@ -557,6 +560,7 @@ def xtabond(
         "ah_instrument": fit["ah_instrument"],
         "n_obs": fit["n_obs"],
         "n_instruments": fit["n_instruments"],
+        "instrument_rank": fit["instrument_rank"],
         "n_regressors": fit["n_params"],
         "gmm_lags": fit["gmm_lags"],
         "sample": sample,

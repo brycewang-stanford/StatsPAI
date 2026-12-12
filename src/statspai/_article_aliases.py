@@ -1285,6 +1285,14 @@ def dml(
 
     Notes
     -----
+    Stata ``ddml``: the PLR estimate regresses the outcome residual on the
+    treatment residual without an intercept and reports HC0 (DoubleML's
+    convention). ``ddml estimate, robust`` includes the intercept and
+    reports HC1, so with the same folds and learners its standard error is
+    larger by a factor of about ``sqrt(n / (n - 2))``. To reproduce ``ddml``,
+    fit with ``store_oof=True`` and regress ``y_resid`` on ``d_resid`` from
+    ``get_residuals()`` with an intercept and HC1.
+
     All four models are numerically pinned against ``doubleml-for-py``
     (``plr`` / ``pliv`` to machine precision under shared learners and
     folds). Declared scope boundaries — single scalar instrument for

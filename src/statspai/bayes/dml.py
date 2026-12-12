@@ -23,6 +23,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._covariates import expands_categorical_covariates
 from ..exceptions import MethodIncompatibility
 
 __all__ = ["bayes_dml", "BayesianDMLResult"]
@@ -75,6 +76,7 @@ class BayesianDMLResult(ResultProtocolMixin):
 
 
 @accepts_aliases(treat="treatment", seed="random_state")
+@expands_categorical_covariates()
 def bayes_dml(
     data: pd.DataFrame,
     *,

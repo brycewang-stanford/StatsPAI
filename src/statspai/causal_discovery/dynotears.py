@@ -325,7 +325,7 @@ def dynotears(
             args=(X_now, X_lags, d, lag, lambda_w, lambda_a, rho, mu),
             jac=True,
             method="L-BFGS-B",
-            options={"maxiter": 100, "disp": False},
+            options={"maxiter": 100},
         )
         params = result.x
         W = params[: d * d].reshape(d, d)

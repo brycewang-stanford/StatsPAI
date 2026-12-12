@@ -1863,9 +1863,13 @@ def garch(
 
         def _hess(th: np.ndarray) -> np.ndarray:
             # Hessian of the NEGATIVE log-likelihood by central differences
-            # of the analytic score, steps relative to the natural scale
+            # of the analytic score, steps relative to the natural scale.
+            # The step is 1e-7: next to an explosive root the derivatives
+            # grow along the sample, and 1e-5 put the standard errors of a
+            # GARCH(2,2) 2% above the exact Hessian's. The score is analytic,
+            # so the rounding error of the difference stays near 1e-9.
             k = th.size
-            hs = _gn.steps(th, scale, 1e-5)
+            hs = _gn.steps(th, scale, 1e-7)
             H = np.empty((k, k))
             for i in range(k):
                 e = np.zeros(k)

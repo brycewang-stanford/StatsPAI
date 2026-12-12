@@ -1,4 +1,4 @@
-"""Result object of :func:`statspai.timeseries.tvp_var_sv.tvp_var_sv`."""
+"""Result object of :func:`statspai.timeseries._tvp_var_sv.tvp_var_sv`."""
 
 from __future__ import annotations
 

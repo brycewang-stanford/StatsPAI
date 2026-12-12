@@ -607,6 +607,7 @@ def test_binary_on_one_arm_without_source_warns():
 
     model = me_mod._Model(fit, d[d.d == 1], "avg_comparisons")
     model._source = None
+    del fit.data_info["X"]  # the stored design would still show both values
     with pytest.warns(StatsPAIWarning, match="single value"):
         assert me_mod._variable_kind(model, "d") == "numeric"
 

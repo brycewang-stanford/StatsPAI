@@ -244,10 +244,11 @@ def _group_blocks(
     X_all = df[["__intercept__"] + list(x_fixed)].to_numpy(dtype=float)
     Z_all = df[["__intercept__"] + list(x_random)].to_numpy(dtype=float)
 
-    grouped = df.groupby(group_col_name, sort=False)
+    # observed=True is the pandas 3 default; pandas 2 also yielded a group
+    # without rows for every unused category.
+    grouped = df.groupby(group_col_name, sort=False, observed=True)
     if isinstance(df[group_col_name].dtype, pd.CategoricalDtype):
-        # A categorical key can yield groups with no rows (unobserved
-        # categories); let pandas decide which, and in what order.
+        # Let pandas decide the order of a categorical key's groups.
         # Positions, not index labels: get_indexer fails on repeated labels.
         where = grouped.indices
         empty = np.zeros(0, dtype=np.intp)

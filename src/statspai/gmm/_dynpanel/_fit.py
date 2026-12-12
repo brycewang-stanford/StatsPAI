@@ -27,6 +27,7 @@ from ._estimate import (
     level_sigma2,
     moment_covariance,
     onestep_weight,
+    psd_rank,
     safe_inv,
 )
 from ._inference import robust_sandwich, windmeijer_correction
@@ -560,7 +561,11 @@ def fit_dynamic_panel(
         sigma2=sigma2,
     )
 
-    overid_df = m - k
+    # Redundant instrument columns add no moment condition: the degrees of
+    # freedom count the rank of Z, as Stata's xtabond and xtabond2 do by
+    # dropping the collinear columns first.
+    instrument_rank = psd_rank(Z.T @ Z)
+    overid_df = instrument_rank - k
     sargan = overid_test(Z, resid1, A1, overid_df, scale=sigma2)
     hansen = overid_test(Z, resid2, A2, overid_df, scale=1.0)
     diff_hansen = difference_in_hansen(design, hansen["stat"], k, Omega1)
@@ -584,6 +589,7 @@ def fit_dynamic_panel(
         method=method,
         constant=bool(constant),
         n_instruments=m,
+        instrument_rank=instrument_rank,
         n_params=k,
         instrument_labels=design.instrument_labels,
         gmm_lags=(y_lag_min, None if y_lag_max >= horizon else y_lag_max),

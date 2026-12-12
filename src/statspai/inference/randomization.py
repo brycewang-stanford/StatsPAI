@@ -33,6 +33,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin, attach_result_protocol
+from ..core._covariates import expands_categorical_covariates
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _ri_options as _ro
@@ -774,6 +775,7 @@ def fisher_exact(
     return _result
 
 
+@expands_categorical_covariates()
 def ri_test(
     data: pd.DataFrame,
     y: str,

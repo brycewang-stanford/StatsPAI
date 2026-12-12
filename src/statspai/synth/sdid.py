@@ -622,8 +622,22 @@ def _sdid_block_via_treat(
     res = sdid_from_treatment(
         d, y=outcome, unit=unit, time=time, treatment=col, **kwargs
     )
-    res.model_info["treated_units"] = treated
-    res.model_info["treatment_time"] = treatment_time
+    info = res.model_info
+    info["treated_units"] = treated
+    info["treatment_time"] = treatment_time
+    # One cohort: report the weights in the block interface's own shape (the
+    # treat= path has one column per adoption cohort), so that the choice of
+    # se_method or covariates does not change what the caller reads.
+    info["unit_weights"] = (
+        info["unit_weights"]
+        .iloc[:, 0]
+        .rename("weight")
+        .rename_axis("unit")
+        .reset_index()
+        .sort_values("weight", ascending=False)
+        .reset_index(drop=True)
+    )
+    info["time_weights"] = info["time_weights"].iloc[:, 0].rename("time_weight")
     return res
 
 

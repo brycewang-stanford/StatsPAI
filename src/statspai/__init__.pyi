@@ -1805,6 +1805,7 @@ from .timeseries._spectral_longmemory import gph as gph
 from .timeseries._statespace_results import KalmanResult as KalmanResult
 from .timeseries._statespace_results import StateSpaceResult as StateSpaceResult
 from .timeseries._tvp_var_results import TVPVARResult as TVPVARResult
+from .timeseries._tvp_var_sv import tvp_var_sv as tvp_var_sv
 from .timeseries._tvp_var_sv_results import TVPVARSVResult as TVPVARSVResult
 from .timeseries._var_tests import var_autocov as var_autocov
 from .timeseries._vecm_result import VECResult as VECResult
@@ -1914,7 +1915,6 @@ from .timeseries.tsfilter import tsfilter as tsfilter
 from .timeseries.tssmooth import TSSmoothResult as TSSmoothResult
 from .timeseries.tssmooth import tssmooth as tssmooth
 from .timeseries.tvp_var import tvp_var as tvp_var
-from .timeseries.tvp_var_sv import tvp_var_sv as tvp_var_sv
 from .timeseries.ucm import ucm as ucm
 from .timeseries.unit_root import UnitRootResult as UnitRootResult
 from .timeseries.unit_root import unitroot as unitroot

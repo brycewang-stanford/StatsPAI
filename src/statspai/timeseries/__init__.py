@@ -224,7 +224,7 @@ def __getattr__(name: str) -> Any:
         return getattr(_ets, name)
     # the stochastic-volatility TVP-VAR pulls in the MCMC kernels
     if name in ("tvp_var_sv", "TVPVARSVResult"):
-        from . import tvp_var_sv as _sv
+        from . import _tvp_var_sv
 
-        return getattr(_sv, name)
+        return getattr(_tvp_var_sv, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -51,6 +51,8 @@ def _log_var_factor(cov_type: str) -> float:
 
 
 def _pack_intercept_theta(var_u: float, cov_type: str) -> float:
+    if var_u <= 0:
+        return -np.inf  # on the boundary: there is no Hessian to take
     return float(np.log(var_u) / _log_var_factor(cov_type))
 
 
@@ -76,6 +78,8 @@ def _mixed_vc_cov(result: Any) -> Optional[np.ndarray]:
             np.log(float(result._sigma2)),
         ]
     )
+    if not np.isfinite(theta).all():
+        return None
     reml = str(result._method).lower() == "reml"
     # Reduce the blocks once; the Hessian evaluates the criterion many times.
     reduced = _lmm_reduce_blocks(blocks)

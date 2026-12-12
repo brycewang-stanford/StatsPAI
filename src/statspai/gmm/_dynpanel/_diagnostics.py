@@ -88,7 +88,9 @@ def difference_in_hansen(
     For a subset ``S`` of moment conditions, refit the model *without*
     ``S``, take its Hansen J, and difference:
 
-        ``C = J_full − J_excluding``   with   ``df = |S|``,
+        ``C = J_full − J_excluding``   with   ``df`` = the number of
+        moment conditions the subset adds to the others (``|S|`` unless the
+        instrument matrix is rank-deficient),
 
     which is asymptotically chi-squared under the null that ``S`` is
     exogenous.
@@ -120,7 +122,7 @@ def difference_in_hansen(
     than clipped — silently flooring at zero would hide the conditioning
     problem that produced them.
     """
-    from ._estimate import safe_inv
+    from ._estimate import psd_rank, safe_inv
 
     Z, W, dy = design.Z, design.W, design.dy
 
@@ -129,6 +131,8 @@ def difference_in_hansen(
     # than sliced and re-solved per subset.
     ZW = Z.T @ W
     Zy = Z.T @ dy
+    ZZ = Z.T @ Z
+    rank_full = psd_rank(ZZ)
     m = Z.shape[1]
     out: Dict[str, Dict[str, float]] = {}
 
@@ -136,7 +140,9 @@ def difference_in_hansen(
         cols = np.asarray(cols, dtype=int)
         keep = np.ones(m, dtype=bool)
         keep[cols] = False
-        n_keep = int(keep.sum())
+        # count independent moments: a subset that repeats instruments kept
+        # elsewhere tests fewer conditions than it has columns
+        n_keep = psd_rank(ZZ[np.ix_(keep, keep)]) if keep.any() else 0
         if n_keep <= n_params:
             # Dropping the subset would leave the model under-identified, so
             # the test is undefined rather than zero. Say so.
@@ -162,13 +168,15 @@ def difference_in_hansen(
         g = Zyk - ZWk @ b
         j_excl = float(g @ A @ g)
         stat = float(hansen_full - j_excl)
-        df = int(cols.size)
+        df = rank_full - n_keep
         out[name] = {
             "hansen_excluding": j_excl,
             "df_excluding": n_keep - n_params,
             "statistic": stat,
             "df": df,
-            "pvalue": float(stats.chi2.sf(stat, df)) if stat > 0 else float("nan"),
+            "pvalue": (
+                float(stats.chi2.sf(stat, df)) if stat > 0 and df > 0 else float("nan")
+            ),
         }
     return out
 

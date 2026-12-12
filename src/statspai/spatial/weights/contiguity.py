@@ -71,6 +71,8 @@ def _contiguity_from_rings(geoms: Any, criterion: str) -> W:
             if criterion == "queen":
                 keys.update(pts)
             else:
+                if pts and pts[0] != pts[-1]:
+                    pts.append(pts[0])  # an open ring: the closing edge counts
                 keys.update(
                     (min(a, b), max(a, b)) for a, b in zip(pts[:-1], pts[1:]) if a != b
                 )

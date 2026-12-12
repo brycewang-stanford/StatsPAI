@@ -42,6 +42,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._covariates import expands_categorical_covariates
 from ..core._validate import treatment_as_float
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..exceptions import warn as _sp_warn
@@ -245,6 +246,7 @@ def _rhat_ess(chains: np.ndarray) -> Tuple[float, float]:
 
 
 @records_provenance("sp.bart_causal", record_defaults=("seed",))
+@expands_categorical_covariates()
 def bart_causal(
     data: pd.DataFrame,
     y: str,

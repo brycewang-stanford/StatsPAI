@@ -135,6 +135,46 @@ def choice_probabilities(
     return out
 
 
+def choice_effect(
+    state: Dict[str, Any],
+    cov: np.ndarray,
+    variable: str,
+    outcome: Any,
+    alternative: Any,
+) -> Tuple[float, float]:
+    """Average effect on ``P(outcome)`` of a unit change in ``variable`` for
+    ``alternative``, with a delta-method standard error."""
+    xs, alts = state["xs"], state["alts"]
+    if variable not in xs:
+        raise MethodIncompatibility(
+            f"sp.mprobit: {variable!r} is not an alternative-specific regressor.",
+            recovery_hint=f"Choose one of {xs}.",
+        )
+    position = xs.index(variable)
+    out_col, at_col = alts.index(outcome), alts.index(alternative)
+    design, k_beta = state["design"], state["k_beta"]
+    theta = np.asarray(state["theta"], dtype=float)
+    step = 1e-4 * max(1.0, float(np.std(design[:, :, position])))
+
+    def average(t: np.ndarray) -> float:
+        V = design @ t[:k_beta]
+        up, down = V.copy(), V.copy()
+        up[:, at_col] += t[position] * step
+        down[:, at_col] -= t[position] * step
+        hi = choice_probabilities(up, t, state)[:, out_col]
+        lo = choice_probabilities(down, t, state)[:, out_col]
+        return float(np.mean((hi - lo) / (2.0 * step)))
+
+    g = np.zeros(theta.size)
+    for m in range(theta.size):
+        h = 1e-5 * max(1.0, abs(theta[m]))
+        hi_t, lo_t = theta.copy(), theta.copy()
+        hi_t[m] += h
+        lo_t[m] -= h
+        g[m] = (average(hi_t) - average(lo_t)) / (2.0 * h)
+    return average(theta), float(np.sqrt(g @ cov @ g))
+
+
 def bound_mprobit_predict(
     state: Dict[str, Any],
     data: Optional[pd.DataFrame] = None,

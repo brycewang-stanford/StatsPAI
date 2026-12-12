@@ -69,8 +69,10 @@ def formula_factor_codes(formula: Any) -> List[str]:
         return []
     from patsy import ModelDesc, PatsyError
 
+    from ._formula_depth import shallow_formula
+
     try:
-        desc = ModelDesc.from_formula(formula)
+        desc = ModelDesc.from_formula(shallow_formula(formula))
     except (PatsyError, SyntaxError, ValueError, TypeError):
         # the caller's own parse reports the malformed formula
         return []

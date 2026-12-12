@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..core.results import EconometricResults
+from ..core.utils import evaluate_formula_expression
 from ._pyfixest_compat import pf_get
 
 
@@ -19,6 +20,26 @@ def _pyfixest_version() -> Any:
         return version("pyfixest")
     except Exception:  # noqa: BLE001 — metadata only; never block the fit
         return None
+
+
+def _fitted_values(fit: Any, residuals: Any) -> Any:
+    """In-sample fitted values, ``y - residual`` for an IV fit.
+
+    pyfixest 0.70 refuses ``predict()`` after instruments, and StatsPAI then
+    warned on every IV fit and left the fitted values out. A structural
+    residual is ``y - x'b`` (plus the effects), so they follow from it.
+    """
+    if not pf_get(fit, "_is_iv", False) or residuals is None:
+        return fit.predict()
+    frame, outcome = getattr(fit, "_data", None), getattr(fit, "_depvar", None)
+    if not isinstance(frame, pd.DataFrame) or not isinstance(outcome, str):
+        return fit.predict()
+    if outcome in frame.columns:
+        y = np.asarray(frame[outcome], dtype=float)
+    else:  # a transformed outcome, np.log(y)
+        y = np.asarray(evaluate_formula_expression(outcome, frame), dtype=float)
+    res = np.asarray(residuals, dtype=float).ravel()
+    return y - res if y.shape == res.shape else fit.predict()
 
 
 def _pyfixest_to_econometric_results(
@@ -208,7 +229,7 @@ def _pyfixest_to_econometric_results(
         )
 
     try:
-        fv = fit.predict()
+        fv = _fitted_values(fit, data_info.get("residuals"))
         if fv is not None:
             data_info["fitted_values"] = np.asarray(fv)
     except Exception as exc:

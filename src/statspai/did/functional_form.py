@@ -494,7 +494,8 @@ def _bin_att_series(
         if float(psi @ psi) > 1e-6:
             inf_cols.append(psi)
             kept.append(b)
-    df.drop(columns=[tmp], inplace=True, errors="ignore")
+    if tmp in df.columns:
+        del df[tmp]
     return estimates, inf_cols, kept
 
 

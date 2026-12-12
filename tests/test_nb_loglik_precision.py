@@ -74,7 +74,8 @@ def test_nb_log_pmf_zero_is_its_series(r):
     mu = np.array([0.3, 2.0, 7.5])
     x = mu / r
     series = -mu + mu * x / 2.0 - mu * x * x / 3.0
-    assert np.allclose(nb_log_pmf_zero(mu, r), series, rtol=0, atol=1e-15)
+    # four units in the last place; Windows' log1p is one unit off at 7.5
+    assert np.allclose(nb_log_pmf_zero(mu, r), series, rtol=1e-15, atol=0)
 
 
 def test_zinb_count_density_reaches_the_poisson_limit():

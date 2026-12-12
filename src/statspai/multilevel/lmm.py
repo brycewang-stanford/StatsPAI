@@ -1079,9 +1079,24 @@ def _fit_three_level_intercept(
     f_pol = float(_crit3(x_pol))
     if f_pol < float(res.fun):
         res.x, res.fun = x_pol, f_pol
+    # A variance whose maximum is at zero: the search on log variances only
+    # approaches it, the criterion being flat there. Set it to zero when
+    # that is no worse, as the two-level path does.
+    theta3 = np.asarray(res.x, dtype=float)
+    boundary3 = False
+    for k in range(2):
+        if theta3[k] - theta3[2] < 2.0 * np.log(1e-2):  # sd below 1% of sd_e
+            snapped = theta3.copy()
+            snapped[k] = -np.inf
+            f_snap = float(_crit3(snapped))
+            if f_snap <= float(res.fun) + 1e-9 * max(abs(float(res.fun)), 1.0):
+                theta3, boundary3 = snapped, True
+                res.fun = f_snap
+    res.x = theta3
     # Covariance of the log variances: inverse curvature of the profiled
-    # criterion, as for two-level fits (Stata ``mixed`` e(V) block).
-    theta_cov3 = _numerical_oim_cov(_crit3, np.asarray(res.x, dtype=float))
+    # criterion, as for two-level fits (Stata ``mixed`` e(V) block). None on
+    # the boundary, where the information matrix is singular.
+    theta_cov3 = None if boundary3 else _numerical_oim_cov(_crit3, theta3)
     sigma2_s = float(np.exp(res.x[0]))
     sigma2_c = float(np.exp(res.x[1]))
     sigma2_e = float(np.exp(res.x[2]))
@@ -1211,7 +1226,8 @@ def _fit_three_level_intercept(
         _y_name=y,
         _method=method,
         _cov_type="three-level-nested",
-        _converged=bool(res.success) or lmm_certified(_crit3, res.x),
+        _converged=boundary3 or bool(res.success) or lmm_certified(_crit3, res.x),
+        on_boundary=boundary3,
         variance_components_se=vc_se3,
         _theta_cov=theta_cov3,
         _alpha=alpha,

@@ -2907,17 +2907,18 @@ _STREG_DISTS = {
     "loglogistic": "loglogistic",
     "llogistic": "loglogistic",
     "ll": "loglogistic",
+    "gompertz": "gompertz",
+    "gom": "gompertz",
 }
 
 
 def _h_streg(cmd: StataCommand) -> Dict[str, Any]:
-    """``streg x, dist(weibull) time`` (after ``stset``) → ``sp.survreg``.
+    """``streg x, dist(weibull) [time]`` (after ``stset``) → ``sp.survreg``.
 
-    ``sp.survreg`` is in the accelerated failure-time metric. That is the
-    only metric of the log-normal and log-logistic models; for the Weibull
-    and the exponential it is Stata's ``time`` option, and without it Stata
-    reports the proportional-hazards form, which is refused here rather
-    than returned under another name.
+    The log-normal and log-logistic models have the accelerated failure-time
+    metric only. For the Weibull and the exponential that is Stata's ``time``
+    option; without it Stata fits the proportional-hazards form, which is
+    ``metric='ph'``, and so is the Gompertz model.
     """
     xs = list(cmd.varlist)
     raw = (cmd.options.get("distribution") or "").strip().lower()
@@ -2925,24 +2926,18 @@ def _h_streg(cmd: StataCommand) -> Dict[str, Any]:
     if dist is None:
         return _emit_error(
             f"streg distribution({raw or '<none>'}) has no sp.survreg "
-            "counterpart; weibull, exponential, lognormal and loglogistic do.",
+            "counterpart; weibull, exponential, gompertz, lognormal and "
+            "loglogistic do.",
             command="streg",
         )
     aft = "time" in cmd.options or "tratio" in cmd.options
-    if dist in ("weibull", "exponential") and not aft:
+    if dist == "gompertz" and aft:
         return _emit_error(
-            f"streg, dist({dist}) without `time` is the proportional-hazards "
-            "metric. sp.survreg estimates the accelerated failure-time form: "
-            "add the `time` option (a PH coefficient is minus the AFT "
-            "coefficient divided by sigma).",
+            "streg, dist(gompertz) has no accelerated failure-time form: "
+            "`time` / `tratio` is an error in Stata too.",
             command="streg",
         )
-    if "shared" in cmd.options:
-        return _emit_error(
-            "streg, shared() (frailty shared within groups) has no "
-            "sp.survreg counterpart; frailty(gamma) alone does.",
-            command="streg",
-        )
+    ph = not aft and dist in ("weibull", "exponential", "gompertz")
     duration = cmd.options.get("stset_time") or "<stset time>"
     event = cmd.options.get("stset_failure") or "<stset failure>"
     args: Dict[str, Any] = {
@@ -2952,6 +2947,14 @@ def _h_streg(cmd: StataCommand) -> Dict[str, Any]:
         "dist": dist,
     }
     notes: List[str] = []
+    if ph:
+        args["metric"] = "ph"
+        if "nohr" not in cmd.options:
+            notes.append(
+                "streg prints hazard ratios unless `nohr` is given; the "
+                "coefficients here are log hazard ratios (the ratio is "
+                "exp(b))."
+            )
     if "frailty" in cmd.options:
         fr = (cmd.options.get("frailty") or "").strip().lower()
         if fr not in ("gamma", "g"):
@@ -2961,6 +2964,9 @@ def _h_streg(cmd: StataCommand) -> Dict[str, Any]:
                 command="streg",
             )
         args["frailty"] = "gamma"
+    group = (cmd.options.get("shared") or "").strip()
+    if group:
+        args["shared"] = group
     cluster = _vce_cluster(cmd)
     if cluster:
         args["cluster"] = cluster
@@ -2973,8 +2979,11 @@ def _h_streg(cmd: StataCommand) -> Dict[str, Any]:
             "or replace the <stset ...> placeholders."
         )
     notes.append(
-        "sp.survreg lists _cons first and reports log(sigma): Stata's ln_p "
-        "for the Weibull is minus log(sigma), and its log likelihood is "
+        "sp.survreg lists _cons first; streg's log likelihood is "
+        "model_info['ll_log_time']."
+        if ph
+        else "sp.survreg lists _cons first and reports log(sigma): Stata's "
+        "ln_p for the Weibull is minus log(sigma), and its log likelihood is "
         "model_info['ll_log_time']."
     )
     code = ", ".join(["data=df"] + [f"{k}={v!r}" for k, v in args.items()])

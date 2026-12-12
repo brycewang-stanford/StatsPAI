@@ -403,8 +403,11 @@ def nnmatch(
         ``h`` in Stata's ``vce(robust, nn(h))``: same-arm neighbours used,
         with the unit itself, for its conditional variance.
     dtol : float, default 1e-8
-        Distances within ``dtol`` of the ``n_matches``-th are ties
-        (Stata's ``dtolerance()``).
+        Distances within ``dtol`` of the ``n_matches``-th are ties, so two
+        controls whose distances agree to rounding are both used. Stata's
+        ``teffects nnmatch`` breaks ties on the exact distance (its
+        ``dtolerance()`` is about exact matching, not this); ``dtol=0``
+        reproduces it.
     alpha : float, default 0.05
     se_type : {'population', 'sample'}, default 'population'
         ``'population'`` is the standard error of the population effect

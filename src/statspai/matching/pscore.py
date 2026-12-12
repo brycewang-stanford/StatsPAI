@@ -567,8 +567,7 @@ def pscore(
         pscore=pd.Series(score, index=clean.index, name="pscore").reindex(data.index),
         block=pd.Series(block_out, index=clean.index, name="block").reindex(data.index),
         support=pd.Series(in_support, index=clean.index, name="comsup")
-        .reindex(data.index)
-        .fillna(False)
+        .reindex(data.index, fill_value=False)
         .astype(bool),
         support_range=(lo, hi),
         # the highest block that holds an observation, as Stata reports it

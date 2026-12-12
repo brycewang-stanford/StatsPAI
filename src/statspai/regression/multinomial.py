@@ -918,7 +918,9 @@ def mlogit(
             G = (U[:, keep_w] / w[keep_w]) @ U[:, keep_w].T
             chi2 = float(diff @ G @ diff)
             df_test = int(keep_w.sum())
-            p_iia = float(stats.chi2.sf(chi2, df_test)) if chi2 >= 0 else 1.0
+            # a negative statistic has no chi-squared p-value (Stata prints
+            # a missing one): the test's assumptions fail on these data
+            p_iia = float(stats.chi2.sf(chi2, df_test)) if chi2 >= 0 else np.nan
             iia_tests[categories[drop_j]] = {
                 "chi2": chi2,
                 "df": df_test,

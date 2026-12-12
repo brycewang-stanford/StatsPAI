@@ -62,7 +62,14 @@ from scipy.optimize import minimize
 from ..exceptions import MethodIncompatibility
 from . import _glmm_ri as _ri
 from ._core import _GroupBlock, _initial_theta, _n_cov_params, _prepare_frame, _unpack_G
-from .glmm import MEGLMResult, _gh_nodes, _newton_polish, _numerical_oim_cov
+from .glmm import (
+    _DAMP_AFTER,
+    MEGLMResult,
+    _gh_nodes,
+    _halve_until_descent,
+    _newton_polish,
+    _numerical_oim_cov,
+)
 
 _LOG_2PI = float(np.log(2.0 * np.pi))
 _EPS = 1e-12
@@ -271,9 +278,15 @@ def _ordinal_find_mode(
             return _ordinal_observed_weight(y_codes, eta, kappa)
         return fisher_w
 
+    def _objective(v: np.ndarray) -> float:
+        eta_v = block.X @ beta + block.Z @ v + offset
+        ll = _ordinal_log_lik(y_codes, eta_v, kappa)
+        return float(0.5 * v @ Ginv @ v - ll)
+
     u = u0.copy()
     converged = False
-    for _ in range(max_inner):
+    damp = False
+    for it in range(max_inner):
         eta = block.X @ beta + block.Z @ u + offset
         _, score_eta, fisher_w, _ = _ordinal_pieces(y_codes, eta, kappa)
         W = _curv(eta, fisher_w)
@@ -287,6 +300,11 @@ def _ordinal_find_mode(
         u_norm = float(np.linalg.norm(u)) + 1e-12
         if step_norm > 5.0 * max(u_norm, 1.0):
             step = step * (5.0 * max(u_norm, 1.0) / step_norm)
+            damp = True
+            step_norm = float(np.linalg.norm(step))
+        damp = damp or it >= _DAMP_AFTER
+        if damp and not converged:
+            step = _halve_until_descent(_objective, u, step)
             step_norm = float(np.linalg.norm(step))
         u = u + step
         if converged:

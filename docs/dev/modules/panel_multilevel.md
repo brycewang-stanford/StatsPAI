@@ -63,3 +63,9 @@
 - 随机效应 `panel_logit` / `panel_probit` 的 Newton-Raphson 从 Stata 的 rho 网格搜索起步，Hessian 非负定时用特征值修正步长。
 - `xtlogit, re vce(robust)` 在 12 个节点下与我们差 2e-4，是 Stata `_xt_robust.ado` 改用 `melogit, from(b) iter(0)` 的求积 Hessian 所致，不是我们的错误。
 - `sp.xtregar(method='fe')` 的常数项 SE 保持抽样标准差（有文档的偏离），Stata 的数在 `model_info['cons_se_stata']`。
+- **过度识别检验的自由度（2026-12-13，⚠️，`gmm/_dynpanel/`）**：Sargan / Hansen / 差分 Hansen 的自由度是工具矩阵的**秩**减参数个数（Stata `xtabond` 的 `e(sargan)` 自由度），秩由 `psd_rank` 在单位对角化后的 Z'Z 上扫描得到。Grunfeld 数据：秩 137，自由度 134。`n_instruments` 仍是列数。
+- **CRE（Mundlak）不加重复的组均值（同日，⚠️，`panel_binary.py::_add_mundlak_means`）**：不随时间变化的回归元的组均值就是它自己，平衡面板里时期虚拟变量的组均值是常数，两者都不进设计，记在 `model_info['cre_means_omitted']`。
+- **后验众数的阻尼（同日，⚠️，`glmm.py::_halve_until_descent`）**：Newton 步第 10 次以后、或某一步被截短之后，开始减半直到目标下降。只靠迭代上限会让少数组停在来回跳的点上。
+- **平坦似然的收尾（同日）**：随机斜率 GLMM 的 Hessian 在准牛顿终点不正定时，`_newton_polish` 什么也做不了，此时用 1e-12 的容差继续 L-BFGS-B。三层 `mixed` 的某个方差极大在零时直接置零并设 `on_boundary`（条件是似然不变差）。
+- **`lrtest` 的参数个数从 AIC 反推（同日，⚠️）**：`nbreg` 的 alpha 不在 `params` 里。`boundary=True` 对 Poisson 与 NB 给 chibar2(01)。
+- **混合模型之后的边际效应（同日，⚠️，`postestimation/_glmm_scale.py`）**：响应尺度、随机效应取零，等于 Stata `predict(mu fixedonly)`、R `re.form = NA`。两家的**默认**都不是这个（Stata `margins` 默认对随机效应积分）。`meologit` 拒绝。

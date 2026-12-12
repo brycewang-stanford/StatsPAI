@@ -394,8 +394,10 @@ def num_hessian(
 
 
 # Largest change of the objective (in nats) a Hessian step may produce
-# along one axis, and the change a shrunk step is rescaled to.
-_STEP_CAP = 1.0
+# along one axis, and the change a shrunk step is rescaled to. At a change of
+# d the step is about sqrt(d) standard errors, and the truncation error of the
+# second difference is of order d: a cap of 1 let standard errors be 7e-4 off.
+_STEP_CAP = 1e-4
 _STEP_TARGET = 1e-5
 
 

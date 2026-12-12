@@ -270,7 +270,8 @@ def test_sarar_gmm_default_method_unchanged(lat):
     style="M")``: Rho_Wy 0.567272674649, lambda -0.754333387373), with no
     standard error for lambda."""
     df, W = lat
-    with pytest.warns(Warning):  # the NaN standard error is announced
+    # the NaN standard error is announced, with the method that has one
+    with pytest.warns(sp.exceptions.StatsPAIWarning, match="no standard error"):
         res = sp.sarar_gmm(W, df, F, row_normalize=False)
     assert res.params["rho"] == pytest.approx(0.567272674649, rel=1e-8)
     assert res.params["lambda"] == pytest.approx(-0.754333387373, rel=1e-6)

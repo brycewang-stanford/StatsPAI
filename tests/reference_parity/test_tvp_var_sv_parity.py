@@ -29,7 +29,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
-from statspai.timeseries.tvp_var_sv import TVPVARSVResult
+from statspai.timeseries._tvp_var_sv import TVPVARSVResult
 
 FIX = Path(__file__).parent / "_fixtures"
 TAU = 40

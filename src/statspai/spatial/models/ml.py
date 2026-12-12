@@ -41,6 +41,13 @@ ArrayOrW = Union[np.ndarray, sparse.spmatrix, "_W"]
 # allows sub-1e-6 numerical agreement on the backward-compat fixture.
 _EXACT_LOGDET_MAX_N = 5000
 
+# Between these two sizes the sparse LU path gives the same numbers to about
+# 1e-8 and is faster when W has few neighbours per row (2-8x on 6 nearest
+# neighbours), slower when it has many: the LU factors fill in from about 20
+# neighbours on.
+_DENSE_ALWAYS_N = 1000
+_SPARSE_MAX_NEIGHBOURS = 12.0
+
 
 # ====================================================================== #
 #  Internal helpers
@@ -119,6 +126,22 @@ def _parse_formula(
     return y, X, dep_var, indep_vars
 
 
+def _use_dense(M: sparse.csr_matrix) -> bool:
+    """Whether the eigenvalue / dense-inverse formulas are used for ``W``.
+
+    Above ``_DENSE_ALWAYS_N`` the sparse path needs few neighbours per row,
+    and absolute row sums of at most 1: without eigenvalues the search
+    starts from (-0.999, 0.999), which is only inside the admissible
+    interval when the spectral radius of W is at most 1.
+    """
+    n = M.shape[0]
+    if n > _EXACT_LOGDET_MAX_N:
+        return False
+    if n <= _DENSE_ALWAYS_N or M.nnz > _SPARSE_MAX_NEIGHBOURS * n:
+        return True
+    return float(np.abs(M).sum(axis=1).max()) > 1.0 + 1e-9
+
+
 def _eigvals_for_bounds(M: sparse.csr_matrix) -> Optional[np.ndarray]:
     """Return W's eigenvalues (complex for an asymmetric W) for small n;
     None for large n.
@@ -128,8 +151,7 @@ def _eigvals_for_bounds(M: sparse.csr_matrix) -> Optional[np.ndarray]:
     asymmetric W (k nearest neighbours) ``log|I - rho W|`` dropped the
     imaginary parts and the estimates were off (rho 0.50181 against Stata
     ``spregress, ml``'s 0.50237 on a 300-unit 5-nearest-neighbour W)."""
-    n = M.shape[0]
-    if n > _EXACT_LOGDET_MAX_N:
+    if not _use_dense(M):
         return None
     return np.linalg.eigvals(M.toarray())
 
@@ -226,9 +248,10 @@ def _logdet(M: sparse.csr_matrix, rho: float, eigvals: Optional[np.ndarray]) -> 
         return log_det_approx(M, rho, n_draws=100, order=40, seed=0)
 
 
-def _numerics_info(n: int) -> Dict[str, str]:
+def _numerics_info(M: sparse.csr_matrix) -> Dict[str, str]:
     """How the log-determinant and the variance traces were computed."""
-    if n <= _EXACT_LOGDET_MAX_N:
+    n = M.shape[0]
+    if _use_dense(M):
         return {"logdet_method": "eigenvalues", "trace_method": "dense"}
     return {
         "logdet_method": "sparse_lu",
@@ -352,7 +375,7 @@ def _sar_information_ses(
     """
     n, k = X.shape
     Xb = X @ beta
-    if n <= _EXACT_LOGDET_MAX_N:
+    if _use_dense(M):
         W_dense = M.toarray()
         G = W_dense @ np.linalg.inv(np.eye(n) - rho * W_dense)  # W A^{-1}
         GXb = G @ Xb
@@ -406,7 +429,7 @@ def _spatial_se_lambda(M: sparse.csr_matrix, lam: float) -> float:
     with the wrong ``sigma2`` adjustment — which overstated the SE by ~40%.
     """
     n = M.shape[0]
-    if n <= _EXACT_LOGDET_MAX_N:
+    if _use_dense(M):
         W_dense = M.toarray()
         G = W_dense @ np.linalg.inv(np.eye(n) - lam * W_dense)  # W A^{-1}
         trG = np.trace(G)
@@ -436,7 +459,7 @@ def _trace_G2(M: sparse.csr_matrix, par: float) -> float:
     """``tr(G G)`` for ``G = W (I - par W)^{-1}``: dense for small ``n``,
     from :func:`g_traces` above that."""
     n = M.shape[0]
-    if n <= _EXACT_LOGDET_MAX_N:
+    if _use_dense(M):
         W_dense = M.toarray()
         G = W_dense @ np.linalg.inv(np.eye(n) - par * W_dense)
         return float(np.sum(G * G.T))
@@ -621,7 +644,7 @@ def sar(
         _w_sparse=M,
     )
     _attach_vcov(res, vcov, var_names)
-    res.model_info.update(_numerics_info(n))
+    res.model_info.update(_numerics_info(M))
     res.diagnostics["vce"] = vce
     return res
 
@@ -754,7 +777,7 @@ def sem(
         _w_sparse=M,
     )
     _attach_vcov(res, vcov, var_names)
-    res.model_info.update(_numerics_info(n))
+    res.model_info.update(_numerics_info(M))
     res.diagnostics["vce"] = vce
     return res
 
@@ -913,7 +936,7 @@ def sdm(
         _w_sparse=M,
     )
     _attach_vcov(res, vcov, var_names)
-    res.model_info.update(_numerics_info(n))
+    res.model_info.update(_numerics_info(M))
     res.diagnostics["vce"] = vce
     return res
 

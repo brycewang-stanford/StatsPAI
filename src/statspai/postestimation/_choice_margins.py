@@ -26,6 +26,7 @@ import pandas as pd
 from scipy import stats
 
 from ..exceptions import MethodIncompatibility
+from ._mprobit_margins import mprobit_margins, mprobit_state
 
 __all__ = ["choice_margins", "choice_state"]
 
@@ -38,9 +39,10 @@ _STENCIL = (
 
 
 def choice_state(result: Any) -> Optional[Dict[str, Any]]:
-    """The stored design of a ``clogit(alt=...)`` fit, or None."""
+    """The stored design of a ``clogit(alt=...)`` or ``mprobit`` fit, or
+    None."""
     st = getattr(result, "_choice_state", None)
-    return st if isinstance(st, dict) else None
+    return st if isinstance(st, dict) else mprobit_state(result)
 
 
 class _Choice:
@@ -162,6 +164,9 @@ def choice_margins(
             "column), which records the alternative of every row.",
             recovery_hint="Refit with sp.clogit(..., alt='<alternative column>').",
         )
+    if mprobit_state(result) is not None:
+        names = [variables] if isinstance(variables, str) else variables
+        return mprobit_margins(result, st, names, data, alpha)
     ch = _Choice(st, data)
     levels = ch.levels
     if variables is None:

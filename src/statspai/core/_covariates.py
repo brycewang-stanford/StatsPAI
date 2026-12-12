@@ -205,6 +205,40 @@ def _evaluate_I(data: pd.DataFrame, entry: str, function: str) -> pd.Series:
     return value.astype(float)
 
 
+def _refuse_intervened_terms(
+    entry: str, *, function: str, treat: Optional[str], mediators: Sequence[str]
+) -> None:
+    """Refuse a term computed from a variable the estimator intervenes on.
+
+    ``m:x`` or ``I(m**2)`` is a fixed column once built. It cannot follow the
+    mediator when that is drawn from its counterfactual law, and it would also
+    explain the mediator by a function of itself in the mediator model.
+    """
+    names = set(re.findall(r"(?<![\w.])[^\W\d]\w*\b(?!\s*\()", entry))
+    hit = [m for m in mediators if m in names]
+    if hit:
+        raise MethodIncompatibility(
+            f"{function}: covariate {entry!r} is computed from the mediator "
+            f"{hit[0]!r}. A precomputed column cannot follow the mediator when "
+            "it is set to its counterfactual distribution.",
+            recovery_hint="List pre-treatment covariates only. sp.mediate("
+            "interaction=True) fits a treatment-mediator interaction; for a "
+            "mediator-covariate interaction, estimate within covariate strata.",
+            diagnostics={"covariate": entry, "mediator": hit[0]},
+            alternative_functions=["sp.mediate", "sp.four_way_decomposition"],
+        )
+    if treat is not None and treat in names and treat not in _split_interaction(entry):
+        raise MethodIncompatibility(
+            f"{function}: covariate {entry!r} is computed from the treatment "
+            f"{treat!r}. A precomputed column cannot follow the treatment when "
+            "it is set to its counterfactual values.",
+            recovery_hint=f"Write a treatment interaction as '{treat}:x' where "
+            "the estimator takes one (sp.g_computation), or use by_arm=True.",
+            diagnostics={"covariate": entry},
+            alternative_functions=["sp.g_computation", "sp.avg_comparisons"],
+        )
+
+
 def expand_term_covariates(
     data: pd.DataFrame,
     covariates: Sequence[Any],
@@ -212,6 +246,7 @@ def expand_term_covariates(
     function: str,
     treat: Optional[str] = None,
     keep_treat_interactions: bool = False,
+    mediators: Sequence[str] = (),
 ) -> Tuple[pd.DataFrame, List[Any]]:
     """Build the columns of the formula terms in a covariate list.
 
@@ -278,6 +313,9 @@ def expand_term_covariates(
         if not _is_term(entry, data):
             new.append(entry)
             continue
+        _refuse_intervened_terms(
+            entry, function=function, treat=treat, mediators=mediators
+        )
         factors = _split_interaction(entry)
         if len(factors) == 1:
             new.extend(factor_columns(factors[0], entry))
@@ -314,6 +352,75 @@ def expand_term_covariates(
     return out, new
 
 
+def expand_covariate_list(
+    data: pd.DataFrame,
+    covariates: Sequence[Any],
+    *,
+    function: str,
+    treat: Optional[str] = None,
+    keep_treat_interactions: bool = False,
+    mediators: Sequence[str] = (),
+    text: bool = True,
+) -> Tuple[pd.DataFrame, List[Any], Optional[Dict[str, Any]]]:
+    """Terms, then categorical entries, of one covariate list.
+
+    ``text=False`` expands what is written as a term or as ``C(col)`` /
+    ``i.col`` and leaves a bare text column to the caller, for estimators
+    with a rule of their own for those.
+    """
+    data, entries = expand_term_covariates(
+        data,
+        covariates,
+        function=function,
+        treat=treat,
+        keep_treat_interactions=keep_treat_interactions,
+        mediators=mediators,
+    )
+    if text:
+        return expand_categorical_covariates(data, entries, function=function)
+    out: List[Any] = []
+    levels: Dict[str, Any] = {}
+    columns: Dict[str, Any] = {}
+    for entry in entries:
+        if isinstance(entry, str) and entry in data.columns:
+            out.append(entry)
+            continue
+        if _factor_column(entry) is None:
+            out.append(entry)
+            continue
+        data, names, info = expand_categorical_covariates(
+            data, [entry], function=function
+        )
+        out.extend(names)
+        if info is not None:
+            levels.update(info["levels"])
+            columns.update(info["columns"])
+    return data, out, ({"levels": levels, "columns": columns} if levels else None)
+
+
+def _expand_test_frame(
+    test: pd.DataFrame,
+    given: Sequence[Any],
+    expected: Sequence[Any],
+    info: Optional[Dict[str, Any]],
+    function: str,
+) -> pd.DataFrame:
+    """The columns ``expected`` of a ``test_data`` frame."""
+    test = apply_covariate_expansion(test, info)
+    test, _ = expand_term_covariates(test, given, function=function)
+    missing = [c for c in expected if c not in test.columns]
+    if missing:
+        raise MethodIncompatibility(
+            f"{function}: test_data does not give the covariate columns "
+            f"{missing[:5]} of the training data.",
+            recovery_hint="test_data needs every covariate, with the same "
+            "categories; build the interaction columns in both frames if a "
+            "category is absent from one of them.",
+            diagnostics={"missing": missing},
+        )
+    return test
+
+
 def apply_covariate_expansion(
     data: pd.DataFrame, info: Optional[Dict[str, Any]]
 ) -> pd.DataFrame:
@@ -346,6 +453,7 @@ def apply_covariate_expansion(
 def expands_categorical_covariates(
     *names: str,
     treat_interactions: bool = False,
+    text: bool = True,
 ) -> Callable[[_F], _F]:
     """Decorator: expand categorical entries of a covariate-list parameter.
 
@@ -357,7 +465,9 @@ def expands_categorical_covariates(
     Formula terms in the list (``I(age**2)``, ``age:wt``, ``C(edu):age``)
     are built first, see :func:`expand_term_covariates`. With
     ``treat_interactions=True`` the function itself handles ``treat:x``
-    entries of its first covariate parameter.
+    entries of its first covariate parameter. With ``text=False`` a bare
+    text column is left to the function, which has its own rule for it. A
+    ``test_data`` frame gets the same columns.
     """
     params = names or ("covariates",)
 
@@ -376,27 +486,36 @@ def expands_categorical_covariates(
                 return fn(*args, **kwargs)
             merged: Dict[str, Any] = {"levels": {}, "columns": {}}
             changed = False
-            treat = a.get("treat")
+            treat = a.get("treat", a.get("treatment"))
+            mediators: List[str] = []
+            for key in ("mediator", "mediators"):
+                given = a.get(key)
+                given = [given] if isinstance(given, str) else given
+                if isinstance(given, (list, tuple)):
+                    mediators += [m for m in given if isinstance(m, str)]
             for name in params:
                 value = a.get(name)
                 if not isinstance(value, (list, tuple)) or not value:
                     continue
-                data, value = expand_term_covariates(
+                before = data
+                data, new_value, info = expand_covariate_list(
                     data,
                     value,
                     function=fn.__name__,
                     treat=treat if isinstance(treat, str) else None,
                     keep_treat_interactions=treat_interactions and name == params[0],
+                    mediators=mediators,
+                    text=text,
                 )
-                if value != list(a.get(name)):  # type: ignore[arg-type]
-                    a[name] = value
-                    changed = True
-                data, new_value, info = expand_categorical_covariates(
-                    data, value, function=fn.__name__
-                )
-                if new_value != list(value):
+                # an I(...) column is named as written: the list is the same
+                if data is not before or new_value != list(value):
                     a[name] = new_value
                     changed = True
+                    test = a.get("test_data")
+                    if isinstance(test, pd.DataFrame):
+                        a["test_data"] = _expand_test_frame(
+                            test, value, new_value, info, fn.__name__
+                        )
                 if info is not None:
                     merged["levels"].update(info["levels"])
                     merged["columns"].update(info["columns"])

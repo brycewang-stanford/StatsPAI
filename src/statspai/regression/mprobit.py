@@ -41,7 +41,7 @@ from ..exceptions import (
     MethodIncompatibility,
     NumericalInstability,
 )
-from ._mprobit_predict import bound_mprobit_predict
+from ._mprobit_predict import bound_mprobit_predict, choice_effect
 from ._mprobit_predict import covariance as _covariance
 from ._mprobit_predict import difference_maps, long_design
 
@@ -335,9 +335,7 @@ def mprobit(
 
     # d V / d beta, cases by alternatives by coefficients
     design = long_design(df, xs, zs, alts, base, constants)
-    kx = len(xs)
     k_beta = design.shape[2]
-    X = design[:, :, :kx]
     if structure == ("independent", "homoskedastic"):
         cov_names: List[str] = []
     elif structure == ("independent", "heteroskedastic"):
@@ -634,42 +632,8 @@ def mprobit(
         },
     )
 
-    def effect(variable: str, outcome: Any, alternative: Any) -> Tuple[float, float]:
-        """Average effect on ``P(outcome)`` of a unit change in ``variable``
-        for ``alternative``, with a delta-method standard error."""
-        if variable not in xs:
-            raise MethodIncompatibility(
-                f"sp.mprobit: {variable!r} is not an alternative-specific "
-                "regressor.",
-                recovery_hint=f"Choose one of {xs}.",
-            )
-        position = xs.index(variable)
-        out_col, at_col = col_of[outcome], col_of[alternative]
-        step = 1e-4 * max(1.0, float(np.std(X[:, :, position])))
-
-        def average(t: np.ndarray) -> float:
-            V = design @ t[:k_beta]
-            sigma_ = covariance(t[k_beta:], structure)
-            up, down = V.copy(), V.copy()
-            up[:, at_col] += t[position] * step
-            down[:, at_col] -= t[position] * step
-            everyone = np.arange(n)
-            hi = probability(up, sigma_, out_col, everyone)
-            lo = probability(down, sigma_, out_col, everyone)
-            return float(np.mean((hi - lo) / (2.0 * step)))
-
-        g = np.zeros(theta.size)
-        for m in range(theta.size):
-            h = 1e-5 * max(1.0, abs(theta[m]))
-            hi_t, lo_t = theta.copy(), theta.copy()
-            hi_t[m] += h
-            lo_t[m] -= h
-            g[m] = (average(hi_t) - average(lo_t)) / (2.0 * h)
-        return average(theta), float(np.sqrt(g @ cov @ g))
-
-    result._choice_effect = effect  # type: ignore[attr-defined]
     # predict(newdata=, params=): probabilities on new data or at given
-    # parameters, from plain arrays (picklable, unlike the closures above)
+    # parameters, from plain arrays (picklable, unlike closures)
     state = {
         "theta": np.asarray(theta, dtype=float),
         "names": list(names),
@@ -688,4 +652,5 @@ def mprobit(
         "case_index": sizes.index,
     }
     setattr(result, "predict", functools.partial(bound_mprobit_predict, state))
+    setattr(result, "_choice_effect", functools.partial(choice_effect, state, cov))
     return result

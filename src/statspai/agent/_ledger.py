@@ -775,29 +775,46 @@ def record_from_call(
 # --------------------------------------------------------------------------
 
 
+_WINDOWS = os.name == "nt"
+
+
 class _Lock:
     """Exclusive lock file next to the ledger, so two writers cannot read
-    the same last ``seq``. A lock older than 60 s is taken as abandoned."""
+    the same last ``seq``. A lock older than 60 s is taken as abandoned.
+
+    On Windows a lock file whose holder is deleting it answers "access
+    denied" instead of "exists" until the deletion completes, so that error
+    is retried for ``denied_grace`` seconds there. A directory the process
+    may not write to gives the same error and is reported after that."""
+
+    denied_grace = 2.0
 
     def __init__(self, path: str, timeout: float = 10.0) -> None:
         self.path, self.timeout = path + ".lock", timeout
 
     def __enter__(self) -> "_Lock":
         deadline = time.monotonic() + self.timeout
+        denied_since: Optional[float] = None
         while True:
             try:
                 os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
                 return self
+            except PermissionError:
+                now = time.monotonic()
+                denied_since = now if denied_since is None else denied_since
+                if not _WINDOWS or now - denied_since > self.denied_grace:
+                    raise
             except FileExistsError:
+                denied_since = None
                 try:
                     if time.time() - os.path.getmtime(self.path) > 60:
                         os.unlink(self.path)
                         continue
                 except OSError:
-                    continue  # the holder released it between the two calls
-                if time.monotonic() > deadline:
-                    raise LedgerError(f"could not lock {os.path.basename(self.path)}")
-                time.sleep(0.02)
+                    pass  # the holder released it between the two calls
+            if time.monotonic() > deadline:
+                raise LedgerError(f"could not lock {os.path.basename(self.path)}")
+            time.sleep(0.02)
 
     def __exit__(self, *exc: Any) -> None:
         try:

@@ -42,6 +42,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
+from ..core._covariates import expands_categorical_covariates
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from . import _grf_engine as engine
 from ._grf_family import (
@@ -290,6 +291,7 @@ def _oob_probabilities(
     min_leaf="min_samples_leaf",
     seed="random_state",
 )
+@expands_categorical_covariates(text=False)
 def multi_arm_forest(
     data: Optional[pd.DataFrame] = None,
     y: Any = None,

@@ -3734,7 +3734,7 @@ _LAZY_ATTRS: dict = {}
 # ``sp.ets`` compiles its recursions with numba; bound to the leaf module so
 # that ``import statspai`` does not import numba.
 _register_lazy("timeseries._ets", "ets", "ETSResult")
-_register_lazy("timeseries.tvp_var_sv", "tvp_var_sv", "TVPVARSVResult")
+_register_lazy("timeseries._tvp_var_sv", "tvp_var_sv", "TVPVARSVResult")
 _register_lazy("timeseries._arma_utils", "arma_spectrum")
 _register_lazy("timeseries.eacf", "eacf", "EACFResult")
 _register_lazy("timeseries.boxcox_ar", "boxcox_ar", "BoxCoxARResult")

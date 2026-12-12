@@ -64,10 +64,20 @@ def _group_panel(
 
 def _add_mundlak_means(
     data: pd.DataFrame,
+    y: str,
     x: List[str],
     id_col: str,
-) -> Tuple[pd.DataFrame, List[str]]:
-    """Add within-unit means as additional regressors (Mundlak device)."""
+) -> Tuple[pd.DataFrame, List[str], List[str]]:
+    """Add within-unit means as additional regressors (Mundlak device).
+
+    Returns the data, the means that enter the model and the means left out.
+    The mean of a regressor that is constant within units is the regressor
+    itself, and the mean of a period dummy is a constant in a balanced panel.
+    Such a mean adds a column but no rank. The device needs only the others,
+    and with both columns in the design the coefficients are not identified.
+    """
+    from .panel_reg import _independent_columns
+
     df = data.copy()
     mean_names = [f"{v}_mean" for v in x]
     means = df.groupby(id_col)[x].transform("mean")
@@ -76,7 +86,15 @@ def _add_mundlak_means(
     else:
         for orig, mn in zip(x, mean_names):
             df[mn] = means[orig]
-    return df, mean_names
+    used = df[[y] + x + mean_names].dropna()
+    design = np.column_stack(
+        [np.ones(len(used)), used[x + mean_names].to_numpy(dtype=float)]
+    )
+    norms = np.linalg.norm(design, axis=0)
+    design = design / np.where(norms > 0, norms, 1.0)
+    independent = set(_independent_columns(design, ["_cons"] + x + mean_names))
+    kept = [m for m in mean_names if m in independent]
+    return df, kept, [m for m in mean_names if m not in independent]
 
 
 # --------------- Conditional FE logit (Chamberlain 1980) ---------------
@@ -367,6 +385,7 @@ def _wrap_re_result(
     link: str = "logit",
     original_x: Optional[List[str]] = None,
     mean_names: Optional[List[str]] = None,
+    means_omitted: Optional[List[str]] = None,
     se_kind: str = "nonrobust",
     cluster: Optional[str] = None,
     intmethod: str = "mvaghermite",
@@ -441,6 +460,10 @@ def _wrap_re_result(
     if original_x is not None:
         model_info["original_x"] = original_x
         model_info["mundlak_means"] = mean_names
+        # the regressors whose mean was left out, as sp.panel(method='cre')
+        model_info["cre_means_omitted"] = [
+            m[: -len("_mean")] for m in means_omitted or []
+        ]
     data_info = {
         "n_obs": n_obs,
         "n_units": n_units,
@@ -587,7 +610,7 @@ def panel_logit(
         )
 
     if method == "cre":
-        data, mn = _add_mundlak_means(data, x_vars, id_col)
+        data, mn, mn_out = _add_mundlak_means(data, y, x_vars, id_col)
         return _wrap_re_result(
             data,
             y,
@@ -602,6 +625,7 @@ def panel_logit(
             "cre",
             original_x=x_vars,
             mean_names=mn,
+            means_omitted=mn_out,
             se_kind=se_req.kind,
             cluster=se_req.cluster,
             intmethod=intmethod,
@@ -862,7 +886,7 @@ def panel_probit(
     )
 
     if method == "cre":
-        data, mn = _add_mundlak_means(data, x_vars, id_col)
+        data, mn, mn_out = _add_mundlak_means(data, y, x_vars, id_col)
         res = _wrap_re_result(
             data,
             y,
@@ -878,6 +902,7 @@ def panel_probit(
             link="probit",
             original_x=x_vars,
             mean_names=mn,
+            means_omitted=mn_out,
             se_kind=se_req.kind,
             cluster=se_req.cluster,
             intmethod=intmethod,

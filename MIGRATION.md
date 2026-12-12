@@ -5,6 +5,31 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.51.0 → Unreleased: ⚠️ retest of the textbook scripts (2026-12-13)
+
+Correctness fixes. Fits outside the described case do not move.
+
+| Call | Before | Now | What to do |
+| --- | --- | --- | --- |
+| `sp.regress(..., robust= / cluster=)`, a regressor within ~1e-6 of a combination of others | standard errors and model F without correct digits, or NaN | correct to 1e-8 | re-run |
+| `sp.margins` after `sp.panel_logit` / `sp.panel_probit` / an outcome written `np.log(y)`, with missing outcomes in the data | average over all rows | average over the estimation sample | re-run |
+| `sp.avg_comparisons(variables={"x": "sd"})` and `"2sd"`, `"iqr"`, `"minmax"` with `newdata=` | change computed from `newdata` | from the estimation sample | pass `(low, high)` for the old step |
+| the same functions after `sp.ologit`, `sp.oprobit`, `sp.mlogit`, ... | +1, whatever was asked | the change asked for | re-run |
+| `sp.predictions` / `sp.avg_comparisons` / `sp.avg_slopes` / `sp.margins` after `sp.melogit`, `sp.mepoisson`, `sp.meglm` | linear index | response scale, random effects at zero | `type="link"` gives the old scale |
+| `sp.poststratify(bayes_mixed_fit, cells)` with the grouping column in `cells` | group effects dropped | raises | use a `sp.melogit` fit, or drop the column |
+| `sp.panel_logit` / `sp.panel_probit`, `method="cre"`, with a time-invariant regressor | its coefficient split with its own mean | the mean is left out | re-run |
+| `sp.xtabond` / `sp.panel_var` Sargan and Hansen tests with redundant instruments | df = columns - k | df = rank - k; p-values fall | re-run |
+| `sp.lrtest(poisson_fit, nbreg_fit, force=True)` | df without alpha | df with alpha | `boundary=True` for `chibar2(01)` |
+| `sp.meologit` and random-slope GLMMs | a few random effects wrong; a flat fit up to 2.6e-4 short in log likelihood | posterior modes; the maximum | re-run |
+| `sp.mediate_interventional(covariates=["m:x"])` and other terms built from the mediator or treatment | a fixed column | raises | list pre-treatment covariates only |
+| `sp.rook_weights` on coordinate rings that do not repeat the first point | one edge missing | all edges | re-run |
+| `sp.qreg` with most outcomes tied at the quantile | standard errors of 0 | NaN and a warning | bootstrap |
+| `sp.mlogit(...).iia_test`, negative statistic | p = 1 | p = NaN | none |
+| `sp.sdid(se_method="noinference")` or with covariates, `treated_unit=` form | `unit_weights` one column per cohort | `["unit", "weight"]`, as the other `se_method` values | read the two columns |
+| `sp.rlasso(control={"iteration": "lassopack"})`, `sp.rlasso(absorb=)`, correlated columns | stopped early, about 1e-5 from lassopack | converged to 1e-10 | re-run if the digits matter |
+| `sp.statespace` standard errors of parameters on a small scale | up to 4e-3 off | correct to about 1e-6 | re-run if the digits matter |
+| `sp.bayes_its(time=)` with a numeric column not advancing by 1 | slope change per row | per unit of the column | divide by the step for the old unit |
+
 ## 1.50.1 → 1.51.0: `sp.winsor(method="r")` removed (2026-12-11)
 
 Deprecated in 1.50, now raises `MethodIncompatibility`.

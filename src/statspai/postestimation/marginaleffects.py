@@ -27,18 +27,25 @@ R ``marginaleffects`` (GPL-3) is used as a black-box reference only.
 
 from __future__ import annotations
 
-import numbers
 import re
-import warnings
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-from ..exceptions import MethodIncompatibility, StatsPAIWarning
+from ..exceptions import MethodIncompatibility
+from ._contrast_specs import (
+    column_from_stored_design,
+    design_levels,
+    factor_changes,
+    is_binary,
+    numeric_change,
+    sample_unavailable,
+)
 from ._covariance import AttrArray, coefficient_scale, inference_df, require_covariance
 from ._design import design_for, known_factor_levels, reject_unseen_levels
+from ._glmm_scale import GLMM_PREDICTION, glmm_sample, is_glmm
 from ._hypotheses_core import (
     _hypothesis_list,
     _joint_wald,
@@ -130,6 +137,8 @@ class _Model:
             self.cov_source = _IndexScaleView(result)
         self._source = _fitted_frame(result)
         self._newdata = newdata
+        self._sample: Optional[pd.DataFrame] = None
+        self._sample_design: Any = None
         if newdata is None:
             frame = self._source
             if frame is None:
@@ -138,6 +147,7 @@ class _Model:
                     "available; pass newdata=.",
                     recovery_hint="Pass newdata=<the estimation data>.",
                 )
+            frame = glmm_sample(result, frame)
             self.design = design_for(result, frame)
             frame, _ = _estimation_sample(result, frame, self.design, restrict=True)
         else:
@@ -155,6 +165,70 @@ class _Model:
             raise MethodIncompatibility(f"{fn}: no complete rows to evaluate.")
         self.frame = frame.reset_index(drop=True)
         self.V = require_covariance(self.cov_source, np.ones((1, self.beta.size)), fn)
+
+    # -- the sample the model was fitted on -------------------------------
+    def sample_frame(self) -> Optional[pd.DataFrame]:
+        """The estimation sample, or None when it is out of reach."""
+        if self._newdata is None:
+            return self.frame
+        if self._source is None:
+            return None
+        if self._sample is None:
+            source = glmm_sample(self.result, self._source)
+            design = design_for(self.result, source)
+            self._sample, _ = _estimation_sample(
+                self.result, source, design, restrict=True
+            )
+            self._sample_design = design
+        return self._sample
+
+    def sample_column(self, var: str, change: Any) -> pd.Series:
+        """``var`` in the estimation sample, or a refusal naming ``change``."""
+        sample = self.sample_frame()
+        if sample is not None and var in sample.columns:
+            return cast(pd.Series, sample[var])
+        stored = column_from_stored_design(self.result, var)
+        if stored is None:
+            raise sample_unavailable(self.fn, var, change)
+        return stored
+
+    def factor_levels(self, var: str) -> List[Any]:
+        """Levels of a factor in the fitted model, the reference first.
+
+        Never the levels ``newdata`` happens to show: a grid of one level
+        is still contrasted with the model's reference, as in
+        marginaleffects.
+        """
+        sample = self.sample_frame()
+        design = self.design if self._newdata is None else self._sample_design
+        levels = design_levels(design, var)
+        if levels is not None:
+            return levels
+        recorded = known_factor_levels(self.result).get(var)
+        if recorded:
+            return list(recorded)
+        levels = design_levels(self.design, var)
+        if levels is not None:
+            return levels
+        if sample is not None and var in sample.columns:
+            return _sorted_values(sample[var])
+        if var in self.frame.columns and pd.api.types.is_bool_dtype(self.frame[var]):
+            return [False, True]
+        raise MethodIncompatibility(
+            f"{self.fn}: the levels of the factor {var!r} cannot be read: the "
+            "fit did not record them, its estimation data is no longer "
+            "reachable, and newdata does not show the reference level.",
+            recovery_hint="Keep the estimation DataFrame alive, or add a row "
+            "with the reference level to newdata.",
+            diagnostics={"variable": var},
+        )
+
+    def observed_levels(self, var: str) -> List[Any]:
+        """Every value of a factor the estimation sample shows."""
+        sample = self.sample_frame()
+        if sample is not None and var in sample.columns:
+            return _sorted_values(sample[var])
+        return self.factor_levels(var)
 
     def check_fe_inference(self) -> None:
         """Refuse standard errors that would ignore the effects' uncertainty.
@@ -227,6 +301,11 @@ class _Model:
 # ---------------------------------------------------------------------------
 
 
+def _sorted_values(values: pd.Series) -> List[Any]:
+    """Distinct values in a fixed order, whatever their type."""
+    return sorted(pd.unique(values.dropna()), key=lambda v: (str(type(v)), v))
+
+
 def _resolve_df(df: Any, result: Any) -> float:
     if df is None:
         return np.inf
@@ -253,6 +332,8 @@ def _table(
         out.attrs.update(
             {"function": fn, "conf_level": conf_level, "prediction_scale": model.link}
         )
+        if is_glmm(model.result):
+            out.attrs["random_effects"] = GLMM_PREDICTION
         return out
     model.check_fe_inference()
     V_coef = model.V
@@ -290,6 +371,8 @@ def _table(
             "prediction_scale": model.link,
         }
     )
+    if is_glmm(model.result):
+        out.attrs["random_effects"] = GLMM_PREDICTION
     return out
 
 
@@ -361,7 +444,9 @@ def _average(
         idx_all = np.arange(len(meta))
         return np.array([ww @ est]), avg(ww, idx_all)[None, :], pd.DataFrame(index=[0])
     rows_e, rows_j, rows_m = [], [], []
-    for key, idx in frame.groupby(groups, sort=True, dropna=False).groups.items():
+    # one name, not a list of one: pandas 4 keys the latter by 1-tuples
+    by = groups[0] if len(groups) == 1 else groups
+    for key, idx in frame.groupby(by, sort=True, dropna=False).groups.items():
         idx = np.asarray(list(idx))
         ww = weights[idx] / weights[idx].sum()
         rows_e.append(ww @ est[idx])
@@ -427,16 +512,15 @@ def _counterfactual_grid(model: _Model, variables: Any) -> List[str]:
                 diagnostics={"variable": var},
             )
         if values is None:
-            if _variable_kind(model, var) == "numeric":
+            kind = _variable_kind(model, var)
+            if kind == "numeric":
                 raise MethodIncompatibility(
                     f"{fn}: variables= needs the values to set for the "
                     f"numeric regressor {var!r}.",
                     recovery_hint=f"E.g. variables={{{var!r}: [0, 1]}}.",
                     diagnostics={"variable": var},
                 )
-            values = sorted(
-                pd.unique(fr[var].dropna()), key=lambda v: (str(type(v)), v)
-            )
+            values = [0, 1] if kind == "binary" else model.observed_levels(var)
         elif np.isscalar(values):
             values = [values]
         values = list(values)
@@ -542,7 +626,8 @@ def predictions(
     result : fitted result
         From ``sp.regress``, ``sp.logit``, ``sp.probit``, ``sp.cloglog``,
         ``sp.poisson``, ``sp.nbreg`` or ``sp.glm`` (identity, logit, probit,
-        cloglog or log link).
+        cloglog or log link), or from a mixed model (``sp.mixed``,
+        ``sp.melogit``, ``sp.mepoisson``, ``sp.meglm`` ...): see Notes.
     newdata : DataFrame, optional
         Rows to predict for. Default: the estimation sample of the fitted data.
     by : str or list of str, optional
@@ -582,6 +667,20 @@ def predictions(
     Returns
     -------
     DataFrame
+
+    Notes
+    -----
+    After a generalised linear mixed model the prediction is the mean of
+    the outcome at **random effects of zero**, ``g^{-1}(x'b + offset)``:
+    marginaleffects' ``re.form = NA`` and Stata's ``predict(mu
+    fixedonly)``, with the delta-method standard error from the covariance
+    of the fixed effects. marginaleffects' default (``re.form = NULL``)
+    adds the predicted random effects of each group instead, without their
+    uncertainty in the standard error, and Stata's default after
+    ``melogit`` averages over the random effects; with a non-linear link
+    the three differ. ``result.predict(data)`` gives the predictions that
+    include the estimated random effects. After ``sp.melogit(trials=)`` the
+    prediction is the success probability of one trial.
 
     Examples
     --------
@@ -721,11 +820,6 @@ _COMPARISONS = (
 )
 
 
-def _is_number(value: Any) -> bool:
-    """A real scalar (NumPy scalars included), not a bool."""
-    return isinstance(value, numbers.Real) and not isinstance(value, (bool, np.bool_))
-
-
 def _variable_kind(model: _Model, var: str) -> str:
     """How ``var`` is contrasted: ``'factor'``, ``'binary'`` or ``'numeric'``.
 
@@ -739,23 +833,13 @@ def _variable_kind(model: _Model, var: str) -> str:
     source = model._source
     from_fit = source is not None and var in source.columns
     col = cast(Any, source)[var] if from_fit else model.frame[var]
+    if not from_fit:
+        stored = column_from_stored_design(model.result, var)
+        if stored is not None:
+            col, from_fit = stored, True
     if not pd.api.types.is_numeric_dtype(col) or pd.api.types.is_bool_dtype(col):
         return "factor"
-    values = set(pd.unique(col.dropna()))
-    if values <= {0, 1} and len(values) == 2:
-        return "binary"
-    if not from_fit and len(values) == 1 and values <= {0, 1}:
-        warnings.warn(
-            StatsPAIWarning(
-                f"{model.fn}: {var!r} takes the single value {values.pop()} "
-                "in newdata and the estimation data is no longer reachable, "
-                "so it is contrasted as a numeric variable (+1), not 1 - 0.",
-                recovery_hint=f"Pass variables={{{var!r}: (0, 1)}} for the "
-                "contrast of a binary variable.",
-            ),
-            stacklevel=4,
-        )
-    return "numeric"
+    return "binary" if is_binary(model.fn, var, col, from_fit) else "numeric"
 
 
 def _counterfactuals(
@@ -764,52 +848,25 @@ def _counterfactuals(
     """``(label, lo_frame, hi_frame)`` for one variable."""
     fr = model.frame
     kind = _variable_kind(model, var)
-    out = []
-    if kind == "factor":
-        levels = (
-            list(model.design.factors.get(var, (None,))[0])
-            if getattr(model.design, "factors", None) and var in model.design.factors
-            else sorted(pd.unique(fr[var].dropna()), key=lambda v: (str(type(v)), v))
-        )
-        ref = levels[0]
-        for lev in levels[1:]:
-            lo, hi = fr.copy(), fr.copy()
-            lo[var], hi[var] = ref, lev
-            out.append((f"{lev} - {ref}", lo, hi))
-        return out
-    if kind == "binary" and spec is None:
+
+    def frames(label: str, low: Any, high: Any) -> Any:
         lo, hi = fr.copy(), fr.copy()
-        lo[var], hi[var] = 0, 1
-        return [("1 - 0", lo, hi)]
+        lo[var], hi[var] = low, high
+        return label, lo, hi
+
+    if kind == "factor":
+        levels = model.factor_levels(var)
+        return [frames(*c) for c in factor_changes(model.fn, var, spec, levels)]
+    if kind == "binary" and spec is None:
+        return [frames("1 - 0", 0, 1)]
     x = fr[var].astype(float)
-    lo, hi = fr.copy(), fr.copy()
-    if spec is None or _is_number(spec):
-        step = 1.0 if spec is None else float(spec)
-        hi[var] = x + step
-        return [(f"+{step:g}", lo, hi)]
-    if isinstance(spec, str) and spec in ("sd", "2sd"):
-        # Centred on the sample mean for every row (marginaleffects' rule,
-        # whatever its "x + sd/2" label suggests).
-        half = float(x.std(ddof=1)) * (0.5 if spec == "sd" else 1.0)
-        lo[var], hi[var] = float(x.mean()) - half, float(x.mean()) + half
-        tag = "sd/2" if spec == "sd" else "sd"
-        return [(f"(x + {tag}) - (x - {tag})", lo, hi)]
-    if isinstance(spec, str) and spec in ("iqr", "minmax"):
-        a, b = np.quantile(x, [0.25, 0.75]) if spec == "iqr" else (x.min(), x.max())
-        lo[var], hi[var] = float(a), float(b)
-        return [("Q3 - Q1" if spec == "iqr" else "Max - Min", lo, hi)]
-    if (
-        isinstance(spec, (list, tuple))
-        and len(spec) == 2
-        and all(_is_number(v) for v in spec)
-    ):
-        lo[var], hi[var] = float(spec[0]), float(spec[1])
-        return [(f"{spec[1]:g} - {spec[0]:g}", lo, hi)]
-    raise MethodIncompatibility(
-        f"comparisons: the change for {var!r} must be a number, a pair "
-        f"(low, high), or one of 'sd', '2sd', 'iqr', 'minmax'; got {spec!r}.",
-        recovery_hint="E.g. variables={'x': 5}, {'x': 'sd'} or {'x': (0, 10)}.",
-    )
+    return [
+        frames(
+            *numeric_change(
+                model.fn, var, spec, x, lambda: model.sample_column(var, spec)
+            )
+        )
+    ]
 
 
 def _label(label: str, comparison: str) -> str:
@@ -986,21 +1043,32 @@ def comparisons(
     For each variable, predictions at a "high" and a "low" value of it, every
     other column held at the row's own value, contrasted per row:
 
-    * a factor (``C(g)``, strings, categories): each level against the first;
+    * a factor (``C(g)``, strings, categories): each level of the fitted
+      model against the first, whichever levels ``newdata`` shows, or as
+      given in ``variables=``: ``"reference"`` (the default),
+      ``"sequential"`` (each level against the previous one),
+      ``"pairwise"``, ``"minmax"`` (last against first), ``"rev"`` before
+      any of the first three for the opposite sign, or a pair ``(low,
+      high)`` of levels;
     * a numeric 0/1 variable: 1 against 0;
     * another numeric variable: an increase of 1 from the row's value, or as
       given in ``variables=``: a number (that increase), ``"sd"`` /
       ``"2sd"`` (mean +/- sd/2, mean +/- sd), ``"iqr"`` (third against
       first quartile), ``"minmax"`` (maximum against minimum) or a pair
-      ``(low, high)`` of fixed values.
+      ``(low, high)`` of fixed values. The named changes are computed from
+      the estimation sample, not from ``newdata``.
+
+    A change that is none of these raises ``MethodIncompatibility``. The
+    changes are honoured after the limited-dependent-variable models
+    (``sp.oprobit``, ``sp.mlogit`` ...) too.
 
     Parameters
     ----------
     result : fitted result
         As in :func:`predictions`.
     variables : str, list or dict, optional
-        Variables to contrast (default: every model variable); a dict maps a
-        numeric variable to its change.
+        Variables to contrast (default: every model variable); a dict maps
+        each variable to its change (None: the default one).
     newdata : DataFrame, optional
         Rows to evaluate (default: the estimation sample).
     by : str or list of str, optional
@@ -1129,6 +1197,15 @@ def _slopes(
     model.fe_free = (model.link == "identity" or type == "link") and slope == "dydx"
     by = _check_by(model, by)
     specs = _variable_specs(model, variables, fn)
+    changes = {v: c for v, c in specs.items() if c is not None}
+    if changes:
+        raise MethodIncompatibility(
+            f"{fn}: variables= takes names only; a slope has no change size "
+            f"to set (got {changes!r}).",
+            recovery_hint="Use sp.avg_comparisons / sp.comparisons for the "
+            "effect of a change of a given size.",
+            diagnostics={"changes": {str(k): repr(v) for k, v in changes.items()}},
+        )
     w = _weights(model, wts)
     model.prepare_fe(averaged=bool(average or by))
     fe = model.fe_delta is not None
@@ -1205,8 +1282,10 @@ def slopes(
 
     Parameters
     ----------
-    result, variables, newdata, by, type, wts, df, conf_level, vcov
+    result, newdata, by, type, wts, df, conf_level, vcov
         As in :func:`comparisons`.
+    variables : str or list of str, optional
+        Names only: a slope has no change size.
     slope : {'dydx', 'eyex', 'eydx', 'dyex'}, default 'dydx'
     eps : float, default 1e-5
         Relative step of the central difference used on transformed terms.

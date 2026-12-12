@@ -23,7 +23,7 @@ from statspai.exceptions import DataInsufficient, MethodIncompatibility
 from statspai.mcmc._core import rinvwishart
 from statspai.mcmc.diagnostics import _spectrum0_ar
 from statspai.timeseries import _tvp_var_sv_core as core
-from statspai.timeseries.tvp_var_sv import TVPVARSVResult, tvp_var_sv
+from statspai.timeseries._tvp_var_sv import TVPVARSVResult, tvp_var_sv
 
 KERN = core.kernels()
 MIX_Q, MIX_M, MIX_V = core.mixture()

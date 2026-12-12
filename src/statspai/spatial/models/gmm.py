@@ -31,6 +31,9 @@ from ._gs2sls import (
 )
 from .ml import _coerce_W, _parse_formula
 
+#: ``model_info['se_unavailable']`` of the two-step Kelejian-Prucha fits.
+_NO_LAMBDA_SE = {"lambda": "method='gs2sls' gives lambda a standard error."}
+
 
 def _check_robust(robust: Any, fn: str) -> Optional[str]:
     """``None`` or ``"het"`` (any case); anything else is refused.
@@ -281,6 +284,7 @@ def sem_gmm(
             "method": "Generalized Method of Moments",
             "spatial_param": "lambda",
             "spatial_param_value": lam_hat,
+            **({"se_unavailable": _NO_LAMBDA_SE} if robust == "het" else {}),
         },
         data_info={
             "nobs": n,
@@ -735,6 +739,7 @@ def sarar_gmm(
             "method": "Generalized spatial 2SLS + KP 1999 GM",
             "spatial_param": "rho,lambda",
             "spatial_param_value": rho_hat,
+            "se_unavailable": _NO_LAMBDA_SE,
         },
         data_info={
             "nobs": n,

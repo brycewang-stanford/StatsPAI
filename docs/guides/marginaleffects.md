@@ -56,13 +56,18 @@ any `by=` columns.
 ## Which change is contrasted
 
 * A factor (`C(g)`, strings, categories): every level against the first.
+  `variables={"g": "pairwise"}`, `"sequential"` or a pair of levels
+  `("b", "c")` (c minus b) asks for other contrasts. The levels are those
+  of the fitted model, whatever rows `newdata` holds.
 * A numeric 0/1 variable: 1 against 0, in `slopes` as well.
 * Another numeric variable: an increase of 1 from each row's own value.
   `variables={"x": 5}` changes the step. `"sd"` and `"2sd"` contrast
   mean + sd/2 against mean - sd/2 (and +/- sd) for every row, which is
   what marginaleffects computes although its label reads `x + sd/2`.
   `"iqr"` is the third against the first quartile, `"minmax"` the
-  maximum against the minimum, and `(low, high)` two fixed values.
+  maximum against the minimum, and `(low, high)` two fixed values. The
+  four named changes are computed from the estimation sample, not from
+  `newdata`.
 
 `comparison="ratio"` and `"lnratio"` are per row. Once averaged (the
 `avg_` functions or `by=`), they become the ratio of the average
@@ -120,9 +125,15 @@ Options that engine does not have (`wts=`, `df=`, `vcov=False`,
 `variables=` for predictions, a `comparison` other than `"difference"`)
 raise an error that names them. After `sp.tpoisson` / `sp.tnbreg`,
 `predict="cm"` is the conditional mean and `"cpr(k)"` the conditional
-probability; after `sp.clogit(alt=)`, `sp.margins` gives the average
-dy/dx of each alternative's probability, as Stata `margins` after
-`cmclogit`.
+probability; after `sp.clogit(alt=)` and `sp.mprobit`, `sp.margins` gives the
+average dy/dx of each alternative's probability, as Stata `margins` after
+`cmclogit` and `cmmprobit`.
+
+After a mixed model (`sp.melogit`, `sp.mepoisson`, `sp.meglm`) these
+functions and `sp.margins` set the random effects to zero: the estimate is
+`g^{-1}(x'b + offset)`, as Stata's `predict(mu fixedonly)` and R's
+`re.form = NA`. Stata's own `margins` default averages over the random
+effects instead, so its numbers differ. `sp.meologit` is refused.
 
 `sp.margins(expression="exp(xb())")` is Stata's `margins, expression()`
 after index models, and `sp.margins(vce="unconditional")` is

@@ -40807,7 +40807,7 @@
                 "type": "array"
               }
             ],
-            "description": "Variables (default all); a dict maps a numeric variable to its change: a number, 'sd', '2sd', 'iqr', 'minmax' or a (low, high) pair"
+            "description": "Variables (default all); for comparisons a dict maps a variable to its change. Numeric: a number, 'sd', '2sd', 'iqr', 'minmax' (of the estimation sample) or a (low, high) pair. Factor: 'reference', 'sequential', 'pairwise', 'minmax' or a (low, high) pair of levels"
           },
           "vcov": {
             "default": true,
@@ -40959,7 +40959,7 @@
                 "type": "array"
               }
             ],
-            "description": "Variables (default all); a dict maps a numeric variable to its change: a number, 'sd', '2sd', 'iqr', 'minmax' or a (low, high) pair"
+            "description": "Variables (default all); for comparisons a dict maps a variable to its change. Numeric: a number, 'sd', '2sd', 'iqr', 'minmax' (of the estimation sample) or a (low, high) pair. Factor: 'reference', 'sequential', 'pairwise', 'minmax' or a (low, high) pair of levels"
           },
           "vcov": {
             "default": true,
@@ -41116,7 +41116,7 @@
                 "type": "array"
               }
             ],
-            "description": "Variables (default all); a dict maps a numeric variable to its change: a number, 'sd', '2sd', 'iqr', 'minmax' or a (low, high) pair"
+            "description": "Variables (default all); for comparisons a dict maps a variable to its change. Numeric: a number, 'sd', '2sd', 'iqr', 'minmax' (of the estimation sample) or a (low, high) pair. Factor: 'reference', 'sequential', 'pairwise', 'minmax' or a (low, high) pair of levels"
           },
           "vcov": {
             "default": true,
@@ -41273,7 +41273,7 @@
                 "type": "array"
               }
             ],
-            "description": "Variables (default all); a dict maps a numeric variable to its change: a number, 'sd', '2sd', 'iqr', 'minmax' or a (low, high) pair"
+            "description": "Variables (default all); for comparisons a dict maps a variable to its change. Numeric: a number, 'sd', '2sd', 'iqr', 'minmax' (of the estimation sample) or a (low, high) pair. Factor: 'reference', 'sequential', 'pairwise', 'minmax' or a (low, high) pair of levels"
           },
           "vcov": {
             "default": true,
@@ -129884,6 +129884,12 @@
       {
         "alternative": "",
         "exception": "statspai.MethodIncompatibility",
+        "remedy": "Use 'hettest' with a list to test chosen regressors.",
+        "symptom": "sp.estat white: variables= takes 'rhs' or 'fitted'; White's test uses every regressor."
+      },
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
         "remedy": "rhs= applies to 'reset' (ovtest) and 'hettest'; leave it out for this test.",
         "symptom": "sp.estat <test>: rhs=True is not an option of this test."
       },
@@ -130000,7 +130006,7 @@
                 "type": "array"
               }
             ],
-            "description": "``'hettest'``: what the error variance may depend on. Default ``'rhs'``, every regressor (R's ``lmtest::bptest``). ``'fitted'`` is the default of Stata's ``estat hettest``; a list names regressors of the model. With ``'white'``, ``variables='fitted'`` is the special form of White's test: the squared residuals on the fitted values and their squares, two restrictions whatever the number of regressors."
+            "description": "``'hettest'``: what the error variance may depend on. Default ``'rhs'``, every regressor (R's ``lmtest::bptest``). ``'fitted'`` is the default of Stata's ``estat hettest``; a list names regressors of the model. With ``'white'``, ``variables='fitted'`` is the special form of White's test: the squared residuals on the fitted values and their squares, two restrictions whatever the number of regressors. ``'gqtest'``: the variable to order by. Other tests refuse ``variables``."
           },
           "version": {
             "default": "iid",
@@ -135096,7 +135102,7 @@
             "type": "number"
           },
           "time": {
-            "description": "Time column (used for the trend term and the x-axis). Defaults to the row index, with the rows taken to be in time order.",
+            "description": "Time column (used for the trend term and the x-axis). Defaults to the row index, with the rows taken to be in time order. A numeric column is the clock of the trend and of the slope change; a date, period or other non-numeric column only orders and labels the rows, as in :func:`sp.its`.",
             "type": "string",
             "x-statspai-role": "column"
           },
@@ -160386,15 +160392,15 @@
           },
           "force": {
             "default": false,
-            "description": "Stata ``lrtest, force``: compare two maximum-likelihood regressions fitted by different estimators (e.g. ``sp.ologit`` nested in ``sp.mlogit``), which is refused otherwise. A ``UserWarning`` says that nesting is the caller's claim; the statistic is ``2 (logL_full - logL_restricted)`` with degrees of freedom the difference in the number of coefficients. The checks on the sample and on the sign of the statistic still apply.",
+            "description": "Stata ``lrtest, force``: compare two maximum-likelihood regressions fitted by different estimators (e.g. ``sp.ologit`` nested in ``sp.mlogit``), which is refused otherwise. A ``UserWarning`` says that nesting is the caller's claim; the statistic is ``2 (logL_full - logL_restricted)`` with degrees of freedom the difference in the number of estimated parameters, so ``sp.poisson`` against ``sp.nbreg`` counts alpha. There alpha = 0 is on the edge of its range: the default is the plain chi-squared tail of ``lrtest, force`` and ``boundary=True`` gives the ``chibar2(01)`` p-value that ``nbreg`` prints. The checks on the sample and on the sign of the statistic still apply.",
             "type": "boolean"
           },
           "full": {
-            "description": "Two fitted models. ``full`` should strictly nest ``restricted`` -- i.e. the parameter space of the restricted model is a subset of the full model's. Mixed models (``sp.mixed``, ``sp.meglm``) and the maximum-likelihood regressions (``sp.logit``, ``sp.probit``, ``sp.poisson``, ``sp.nbreg``, ``sp.tobit``, ``sp.glm``, ...) are accepted; for the second group the statistic is ``2 (logL_full - logL_restricted)``, chi-squared with as many degrees of freedom as the full model has extra coefficients, and both fits must use the same observations. An ``sp.regress`` fit against an ``sp.mixed`` fit with the same fixed effects tests all random-effect variances at once: the statistic is the \"LR test vs. linear model\" of Stata ``mixed`` (ML or REML basis, whichever the mixed fit used), chibar2(01) for one variance parameter; with ``boundary=False`` it is referred to chi2 with one degree of freedom per random-effect covariance parameter (the residual variance is common to both models), Stata ``lrtest`` against the null model fitted by ``mixed``.",
+            "description": "Two fitted models. ``full`` should strictly nest ``restricted`` -- i.e. the parameter space of the restricted model is a subset of the full model's. Mixed models (``sp.mixed``, ``sp.meglm``) and the maximum-likelihood regressions (``sp.logit``, ``sp.probit``, ``sp.poisson``, ``sp.nbreg``, ``sp.tobit``, ``sp.glm``, ...) are accepted; for the second group the statistic is ``2 (logL_full - logL_restricted)``, chi-squared with as many degrees of freedom as the full model has extra parameters, and both fits must use the same observations. An ``sp.regress`` fit against an ``sp.mixed`` fit with the same fixed effects tests all random-effect variances at once: the statistic is the \"LR test vs. linear model\" of Stata ``mixed`` (ML or REML basis, whichever the mixed fit used), chibar2(01) for one variance parameter; with ``boundary=False`` it is referred to chi2 with one degree of freedom per random-effect covariance parameter (the residual variance is common to both models), Stata ``lrtest`` against the null model fitted by ``mixed``.",
             "type": "string"
           },
           "restricted": {
-            "description": "Two fitted models. ``full`` should strictly nest ``restricted`` -- i.e. the parameter space of the restricted model is a subset of the full model's. Mixed models (``sp.mixed``, ``sp.meglm``) and the maximum-likelihood regressions (``sp.logit``, ``sp.probit``, ``sp.poisson``, ``sp.nbreg``, ``sp.tobit``, ``sp.glm``, ...) are accepted; for the second group the statistic is ``2 (logL_full - logL_restricted)``, chi-squared with as many degrees of freedom as the full model has extra coefficients, and both fits must use the same observations. An ``sp.regress`` fit against an ``sp.mixed`` fit with the same fixed effects tests all random-effect variances at once: the statistic is the \"LR test vs. linear model\" of Stata ``mixed`` (ML or REML basis, whichever the mixed fit used), chibar2(01) for one variance parameter; with ``boundary=False`` it is referred to chi2 with one degree of freedom per random-effect covariance parameter (the residual variance is common to both models), Stata ``lrtest`` against the null model fitted by ``mixed``.",
+            "description": "Two fitted models. ``full`` should strictly nest ``restricted`` -- i.e. the parameter space of the restricted model is a subset of the full model's. Mixed models (``sp.mixed``, ``sp.meglm``) and the maximum-likelihood regressions (``sp.logit``, ``sp.probit``, ``sp.poisson``, ``sp.nbreg``, ``sp.tobit``, ``sp.glm``, ...) are accepted; for the second group the statistic is ``2 (logL_full - logL_restricted)``, chi-squared with as many degrees of freedom as the full model has extra parameters, and both fits must use the same observations. An ``sp.regress`` fit against an ``sp.mixed`` fit with the same fixed effects tests all random-effect variances at once: the statistic is the \"LR test vs. linear model\" of Stata ``mixed`` (ML or REML basis, whichever the mixed fit used), chibar2(01) for one variance parameter; with ``boundary=False`` it is referred to chi2 with one degree of freedom per random-effect covariance parameter (the residual variance is common to both models), Stata ``lrtest`` against the null model fitted by ``mixed``.",
             "type": "string"
           }
         },

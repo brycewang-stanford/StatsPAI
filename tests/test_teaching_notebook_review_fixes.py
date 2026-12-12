@@ -344,3 +344,10 @@ def test_msm_rejects_an_unknown_outcome_rows():
             time_varying=["L"],
             outcome_rows="first",
         )
+
+
+def test_liml_says_what_to_write_for_fixed_effects(iv_data):
+    """Next to a bracket the bar means fixed effects, which liml cannot absorb."""
+    with pytest.raises(MethodIncompatibility, match="fixed effects") as err:
+        sp.liml("y ~ w1 + (d ~ z1 + z2) | w2", data=iv_data)
+    assert "absorb=" in err.value.recovery_hint

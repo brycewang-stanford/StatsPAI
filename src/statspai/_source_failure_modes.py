@@ -1226,6 +1226,12 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
     "estat": [
         {
             "exception": "statspai.MethodIncompatibility",
+            "remedy": "Use 'hettest' with a list to test chosen regressors.",
+            "symptom": "sp.estat white: variables= takes 'rhs' or 'fitted'; "
+            "White's test uses every regressor.",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
             "remedy": "rhs= applies to 'reset' (ovtest) and 'hettest'; leave "
             "it out for this test.",
             "symptom": "sp.estat <test>: rhs=True is not an option of this " "test.",

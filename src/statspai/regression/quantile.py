@@ -486,6 +486,21 @@ def qreg(
         )
         se = _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
 
+    # Many tied outcomes at the quantile make the estimated sparsity zero and
+    # with it every standard error. That is a variance that could not be
+    # estimated, not an exact coefficient: report it as missing, as Stata does.
+    scale_x = np.sqrt(np.mean(np.asarray(X, dtype=float) ** 2, axis=0))
+    degenerate = se * scale_x <= 1e-10 * max(float(np.max(np.abs(Y))), 1e-300)
+    if degenerate.all():
+        warnings.warn(
+            f"qreg: the density of the outcome at its {quantile:g} quantile "
+            "cannot be estimated (most residuals are zero: the outcome has "
+            "many tied values there), so no standard errors are reported.",
+            UserWarning,
+            stacklevel=2,
+        )
+        se = np.full_like(se, np.nan)
+
     # Stata qreg / qreg2 and R quantreg::summary.rq all refer the statistic
     # to t(N - k); before 1.32 this used the normal distribution.
     t_stats = beta / se

@@ -1054,7 +1054,7 @@ def _fit_tre(
         )
 
     # SE via numerical Hessian, with optional vce='opg'/'robust'
-    H = _fc.numerical_hessian(neg_loglik, theta_hat)
+    H = _fc.richardson_hessian(neg_loglik, theta_hat)
     vcov_oim = _fc.safe_invert_hessian(H)
     vce_l = vce.lower()
     if vce_l == "oim":

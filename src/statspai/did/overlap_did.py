@@ -188,7 +188,7 @@ def overlap_weighted_did(
 
     df["_w"] = w
     # Weighted means per (treat, time)
-    grouped = df.groupby([treat, time])
+    grouped = df.groupby([treat, time])[[y, "_w"]]
     means = grouped.apply(lambda g: np.sum(g[y] * g["_w"]) / g["_w"].sum())
     try:
         att = float(

@@ -119,15 +119,51 @@ def _crossprod_fit_if_well_conditioned(
 def _qr_fit_with_bread(
     X: np.ndarray,
     y: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """OLS via QR, returning coefficients and ``(X'X)^-1`` from the same R."""
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """OLS via QR: coefficients, ``(X'X)^-1`` from the same R, then Q and R^-1.
+
+    The last two let the sandwich estimators work in the orthonormal basis Q
+    (see :func:`_orthonormal_basis`).
+    """
     Q, R = np.linalg.qr(X)
     params = np.linalg.solve(R, Q.T @ y)
     fitted = X @ params
     residuals = y - fitted
     R_inv = np.linalg.solve(R, np.eye(R.shape[0]))
     XtX_inv = R_inv @ R_inv.T
-    return params, fitted, residuals, XtX_inv
+    return params, fitted, residuals, XtX_inv, Q, R_inv
+
+
+def _orthonormal_basis(
+    Q: np.ndarray,
+    R_inv: np.ndarray,
+    *,
+    const_col: Optional[int] = None,
+    other: Optional[List[int]] = None,
+    const_value: float = 1.0,
+    x_mean: Optional[np.ndarray] = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """``(T, M_inv)`` with ``T'T = I`` and ``X = T M``, for the sandwich.
+
+    ``(X'X)^-1 (X' Omega X) (X'X)^-1 = M^-1 (T' Omega T) M^-T``. The left side
+    multiplies two matrices whose entries grow with the square of the
+    condition number and relies on their cancelling; on a near-collinear
+    design (condition number 1e7 and up) that leaves a few per cent of error,
+    or a negative variance. The right side has no such cancellation.
+
+    With an intercept, ``Q`` and ``R_inv`` come from the centred slopes and
+    ``T`` gains the normalised constant as its first column.
+    """
+    if const_col is None or other is None or x_mean is None:
+        return Q, R_inv
+    n, k = Q.shape[0], Q.shape[1] + 1
+    root_n = np.sqrt(n)
+    T = np.column_stack([np.full(n, 1.0 / root_n), Q])
+    M_inv = np.zeros((k, k), dtype=float)
+    M_inv[const_col, 0] = 1.0 / (const_value * root_n)
+    M_inv[const_col, 1:] = -(x_mean @ R_inv) / const_value
+    M_inv[np.asarray(other, dtype=np.intp), 1:] = R_inv
+    return T, M_inv
 
 
 def _centered_intercept_bread(
@@ -292,7 +328,10 @@ def _written_column_order(
     try:
         import patsy
 
-        written = list(patsy.ModelDesc.from_formula(formula).rhs_termlist)
+        from ..core._formula_depth import shallow_formula
+
+        desc = patsy.ModelDesc.from_formula(shallow_formula(formula))
+        written = list(desc.rhs_termlist)
         slices = design_info.term_slices
         keyed = []
         for pos, (term, sl) in enumerate(slices.items()):
@@ -716,6 +755,9 @@ class OLSEstimator(BaseEstimator):
         # O(1) deviations; FWL guarantees identical coefficients to the raw fit
         # in exact arithmetic, so well-conditioned designs are unchanged to
         # machine precision while offset designs recover to the float64 floor.
+        # ``basis`` is set on the QR path only: the robust covariances of an
+        # ill-conditioned design are formed on an orthonormal basis.
+        basis: Optional[tuple[np.ndarray, np.ndarray]] = None
         const_col = _detect_constant_column(X)
         if const_col is not None and k > 1:
             other = [j for j in range(k) if j != const_col]
@@ -742,9 +784,14 @@ class OLSEstimator(BaseEstimator):
                     other_order = [pos_of[j] for j in scan_order if j in pos_of]
                 _detect_multiway_dependence(X_centered, other_names, other_order)
                 try:
-                    slopes, _, residuals, slope_xtx_inv = _qr_fit_with_bread(
-                        X_centered, y_centered
-                    )
+                    (
+                        slopes,
+                        _,
+                        residuals,
+                        slope_xtx_inv,
+                        Q_slopes,
+                        R_inv,
+                    ) = _qr_fit_with_bread(X_centered, y_centered)
                 except np.linalg.LinAlgError:
                     params, fitted_values, residuals = _fast_ols(X, y)
                     XtX_inv = np.linalg.pinv(X.T @ X)
@@ -764,6 +811,14 @@ class OLSEstimator(BaseEstimator):
                         const_value=const_value,
                         x_mean=x_mean,
                         slope_xtx_inv=slope_xtx_inv,
+                    )
+                    basis = _orthonormal_basis(
+                        Q_slopes,
+                        R_inv,
+                        const_col=const_col,
+                        other=other,
+                        const_value=const_value,
+                        x_mean=x_mean,
                     )
             else:
                 params = np.empty(k, dtype=float)
@@ -799,13 +854,28 @@ class OLSEstimator(BaseEstimator):
                 _detect_low_order_linear_dependence(X, var_names)
                 _detect_multiway_dependence(X, var_names, scan_order)
                 try:
-                    params, fitted_values, residuals, XtX_inv = _qr_fit_with_bread(X, y)
+                    params, fitted_values, residuals, XtX_inv, Q, R_inv = (
+                        _qr_fit_with_bread(X, y)
+                    )
+                    basis = _orthonormal_basis(Q, R_inv)
                 except np.linalg.LinAlgError:
                     params, fitted_values, residuals = _fast_ols(X, y)
                     XtX_inv = np.linalg.pinv(X.T @ X)
                     warnings.warn("X'X matrix is singular, using pseudo-inverse")
 
         # Variance-covariance via accelerated sandwich kernels
+        # On the QR path the sandwich is computed for T (T'T = I) and mapped
+        # back by M^-1; its bread is then the identity.
+        robust_vce = not coef_only and (
+            cluster is not None or robust_key != "nonrobust"
+        )
+        if robust_key == "hac" and kwargs.get("hac_kernel_opts", None) is not None:
+            # the automatic bandwidth weighs the scores of the written columns,
+            # so this one is not invariant to the basis
+            basis = basis if cluster is not None else None
+        X_s, bread = X, XtX_inv
+        if robust_vce and basis is not None:
+            X_s, bread = basis[0], np.eye(k)
         if coef_only:
             # no variance is estimated: every inferential field stays NaN
             var_cov = np.full((k, k), np.nan)
@@ -827,20 +897,20 @@ class OLSEstimator(BaseEstimator):
                 raise DataInsufficient(
                     "Cluster-robust OLS inference requires at least two clusters."
                 )
-            meat = _fast_cluster_meat(X, residuals, cluster_arr)
+            meat = _fast_cluster_meat(X_s, residuals, cluster_arr)
             correction = (n_clusters / (n_clusters - 1)) * ((n - 1) / (n - k))
             if kwargs.get("cluster_small") is False:
                 # CR0: no small-sample factor (R vcovCL(type='HC0',
                 # cadjust=FALSE), plm::vcovHC)
                 correction = 1.0
-            var_cov = correction * XtX_inv @ meat @ XtX_inv
+            var_cov = correction * bread @ meat @ bread
         elif robust_key == "nonrobust":
             sigma2 = np.sum(residuals**2) / (n - k)
             var_cov = sigma2 * XtX_inv
         elif robust_key in ["hc0", "hc1", "hc2", "hc3"]:
-            var_cov = _fast_sandwich_hc(X, residuals, XtX_inv, robust_key)
+            var_cov = _fast_sandwich_hc(X_s, residuals, bread, robust_key)
         elif robust_key == "hc4":
-            var_cov = self._robust_cov_matrix(X, residuals, XtX_inv, "hc4")
+            var_cov = self._robust_cov_matrix(X_s, residuals, bread, "hc4")
         elif robust_key == "hac":
             lags = kwargs.get("lags", None)
             if lags is not None and lags >= n:
@@ -868,10 +938,10 @@ class OLSEstimator(BaseEstimator):
                 if lags is None:
                     n_t = len(np.unique(panel[1]))
                     lags = int(np.floor(4 * (n_t / 100) ** (2 / 9)))
-                meat = _panel_hac_meat(X, residuals, panel[0], panel[1], lags)
+                meat = _panel_hac_meat(X_s, residuals, panel[0], panel[1], lags)
             else:
-                meat = _fast_hac_meat(X, residuals, lags)
-            var_cov = XtX_inv @ meat @ XtX_inv
+                meat = _fast_hac_meat(X_s, residuals, lags)
+            var_cov = bread @ meat @ bread
             if kwargs.get("hac_small"):
                 # Stata `newey` / sandwich::NeweyWest(adjust = TRUE)
                 var_cov = var_cov * (n / (n - k))
@@ -889,14 +959,21 @@ class OLSEstimator(BaseEstimator):
                     recovery_hint="ewc_df must be between 1 and N - 1.",
                 )
             ewc_df = int(nu)
-            moments = X * residuals[:, None]
+            moments = X_s * residuals[:, None]
             t_mid = np.arange(1, n + 1) - 0.5
             cosines = np.cos(np.pi * np.outer(t_mid, np.arange(1, ewc_df + 1)) / n)
             lam = np.sqrt(2.0 / n) * (cosines.T @ moments)  # (nu, k)
             omega = lam.T @ lam / ewc_df
-            var_cov = XtX_inv @ (n * omega) @ XtX_inv
+            var_cov = bread @ (n * omega) @ bread
         else:
             raise MethodIncompatibility(f"Unknown robust option: {robust}")
+        cov_root: Optional[np.ndarray] = None
+        if robust_vce and basis is not None:
+            try:
+                cov_root = basis[1] @ np.linalg.cholesky(var_cov)
+            except np.linalg.LinAlgError:
+                cov_root = None  # singular, e.g. fewer clusters than columns
+            var_cov = basis[1] @ var_cov @ basis[1].T
 
         std_errors = np.sqrt(np.diag(var_cov))
 
@@ -968,7 +1045,14 @@ class OLSEstimator(BaseEstimator):
                 b_t = params[tested]
                 v_t = var_cov[np.ix_(tested, tested)]
                 try:
-                    wald = float(b_t @ np.linalg.solve(v_t, b_t))
+                    if cov_root is not None:
+                        # V = L L': solve with the triangular factor of L_t',
+                        # whose condition number is the root of that of V
+                        r_t = np.linalg.qr(cov_root[tested].T, mode="r")
+                        z_t = np.linalg.solve(r_t.T, b_t)
+                        wald = float(z_t @ z_t)
+                    else:
+                        wald = float(b_t @ np.linalg.solve(v_t, b_t))
                 except np.linalg.LinAlgError:
                     wald = np.nan
                 q = len(tested)

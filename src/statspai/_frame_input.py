@@ -78,7 +78,14 @@ def convert(value: Any) -> Any:
             ) from exc
         return pa.table(value).to_pandas()
     if hasattr(cls, "__dataframe__") and not isinstance(value, type):
-        return pd.api.interchange.from_dataframe(value)
+        interchange = getattr(pd.api, "interchange", None)
+        if interchange is None:  # pandas deprecated it in 3.1
+            raise TypeError(
+                f"{cls.__module__}.{cls.__name__} offers only the dataframe "
+                "interchange protocol, which this pandas no longer reads. "
+                "Convert it to a pandas, polars or Arrow table first."
+            )
+        return interchange.from_dataframe(value)
     return value
 
 

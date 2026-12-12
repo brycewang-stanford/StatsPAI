@@ -956,6 +956,7 @@ def create_design_matrices(
     Tuple[pd.DataFrame, pd.DataFrame]
         (y, X) matrices
     """
+    from ._formula_depth import shallow_formula
     from ._stata_formula import resolve_formula_ts_terms, stata_factor_syntax
 
     # Stata syntax first: L.x reads the declared panel, and grouped factor
@@ -1010,6 +1011,7 @@ def create_design_matrices(
     data = _complete_cases_for_factors(formula, data)
 
     safe_formula, safe_data, aliases = _alias_keyword_columns(formula, data)
+    safe_formula = shallow_formula(safe_formula)
     try:
         y, X = dmatrices(
             safe_formula,

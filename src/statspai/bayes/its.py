@@ -66,7 +66,10 @@ def bayes_its(
         Outcome column.
     time : str, optional
         Time column (used for the trend term and the x-axis). Defaults to the
-        row index, with the rows taken to be in time order.
+        row index, with the rows taken to be in time order. A numeric column
+        is the clock of the trend and of the slope change; a date, period or
+        other non-numeric column only orders and labels the rows, as in
+        :func:`sp.its`.
     intervention : int
         Integer row position in the time-ordered series where the
         intervention begins (``0 < intervention < n``).
@@ -96,7 +99,7 @@ def bayes_its(
     >>> res.posterior_mean  # posterior mean level change  # doctest: +SKIP
     """
     check_columns(data, {"y": y, "time": time}, function="sp.bayes_its")
-    from ..timeseries.its import _time_ordered
+    from ..timeseries.its import _clock, _time_ordered
 
     # Time order first (a repeated period is refused before PyMC loads).
     work = _time_ordered(data, time, "sp.bayes_its")
@@ -112,17 +115,17 @@ def bayes_its(
         raise ValueError(
             f"intervention index {intervention} must satisfy 0 < i < n={n}."
         )
-    t = (
-        work[time].to_numpy(dtype=float)
-        if time is not None
-        else np.arange(n, dtype=float)
-    )
+    # The clock of sp.its: with dates the trend runs over the row position
+    # (nanoseconds since 1970 made its prior meaningless).
+    t, labels, time_unit = _clock(work, time, "sp.bayes_its")
     if not (np.isfinite(Y).all() and np.isfinite(t).all()):
         raise ValueError("outcome/time contains NaN or inf; clean the series first.")
 
     idx = np.arange(n)
     D = (idx >= intervention).astype(float)
-    t_post = np.where(idx >= intervention, idx - intervention, 0).astype(float)
+    # On the clock of the trend, as in sp.its, so that both slopes are per
+    # unit of time when the column does not advance by one per row.
+    t_post = np.where(idx >= intervention, t - t[intervention], 0.0)
     t_c = t - float(t.mean())  # centre the trend for conditioning
 
     mu_level, sigma_level = prior_level
@@ -163,7 +166,7 @@ def bayes_its(
     cf_upper = np.quantile(cf_draws, 1.0 - lo, axis=0)
 
     detail = {
-        "time": t,
+        "time": t if labels is None else labels,
         "observed": Y,
         "counterfactual": counterfactual,
         "cf_lower": cf_lower,
@@ -191,7 +194,8 @@ def bayes_its(
         # counterfactual contract (mirrors sp.its detail)
         "observed": Y,
         "counterfactual": counterfactual,
-        "times": t,
+        "times": t if labels is None else labels,
+        "time_unit": time_unit,
         "detail": detail,
     }
 

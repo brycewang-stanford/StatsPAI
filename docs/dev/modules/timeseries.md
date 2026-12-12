@@ -48,3 +48,7 @@
 - `VECResult.lm_test()` 在只约束 α 时拒绝（β 不可识别），与 Stata `veclmar` 一致。
 - `sp.svar` 只给 `A=` 时：A 对角线自由处 B=1，固定处 B 对角自由（Stata `aeq()`）。
 - `sample_quantile(type=2)` 对浮点意义上的整数 n·p 按 Stata `_pctile`（1e-12 相对容差），与 R 只在这类乘积上不同。
+- **GARCH 的 Hessian 步长（2026-12-13，⚠️）**：对解析得分做中心差分，步长 1e-7。爆炸根附近导数随样本增长，1e-5 会让 GARCH(2,2) 的标准误偏大 2%。
+- **`sp.bayes_its` 的时钟与 `sp.its` 相同（同日，⚠️）**：共用 `timeseries/its.py::_clock`。日期列只排序和标注，趋势按行号；数值列本身就是时钟，`t_post` 也按它计。
+- **不要把子模块命名成与公开函数同名**（`timeseries/tvp_var_sv.py` 已改为 `_tvp_var_sv.py`）：惰性导入时子模块会盖住 `sp.tvp_var_sv`。
+- **`sp.statespace` 的 Hessian 步长（2026-12-13）**：`_statespace_core._STEP_CAP = 1e-4`，单轴上负对数似然的变化不超过它。原值 1 让小量纲参数的步长宽到一个多标准误，标准误差到 4e-3，并随数据量纲变。改这个常数后跑 `test_statespace_standard_errors_do_not_depend_on_the_units_of_the_data`。

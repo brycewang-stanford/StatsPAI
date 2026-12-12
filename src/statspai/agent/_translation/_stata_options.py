@@ -539,6 +539,7 @@ _DISPLAY_BY_COMMAND = {
     "did_multiplegt_old": {"graphoptions"},
     # hazard ratios vs coefficients, and the st header
     "stcox": {"nohr", "noshow"},
+    "streg": {"nohr", "noshow"},
     "stcrreg": {"noshr", "noshow"},
     "power": {"table", "graph", "notitle", "saving", "parallel"},
     "gsbounds": {"nopvalues", "graphbounds", "matlistopts"},

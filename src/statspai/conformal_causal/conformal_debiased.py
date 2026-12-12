@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._covariates import expands_categorical_covariates
 
 
 @dataclass
@@ -61,6 +62,7 @@ class DebiasedConformalResult(ResultProtocolMixin):
         )
 
 
+@expands_categorical_covariates()
 def conformal_debiased_ml(
     data: pd.DataFrame,
     y: str,

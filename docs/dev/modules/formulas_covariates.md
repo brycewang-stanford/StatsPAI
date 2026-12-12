@@ -29,3 +29,5 @@
 ## pyfixest 拟合的公式在新数据上重建设计（2026-12-09）
 
 `sp.feols("y ~ poly(x, 2) | g")` 这类原生引擎不接的公式由 pyfixest 拟合，列名和变换是 formulaic 的（`poly(x, 2)[1]`、`center`、`scale`），patsy 重建不出来。`postestimation/_design.py::design_for` 在 patsy 路径拒绝之后转到 `_design_delegate.py::delegate_design`，用 pyfixest 保存的 `ModelSpec`（含拟合样本上记住的变换状态）在新行上求值。读的是 pyfixest 0.60 与 0.70 两种内部结构（Python 3.10 只能装到 0.60），缺任何一块就返回 `None`、保留原来的拒绝，不要改成猜测。patsy 能重建的公式（`x + I(x**2) | g`）仍走原路径，不要把 pyfixest 记录提到前面。
+- **协变量列表里的公式项（2026-12-13，`core/_covariates.py::expand_covariate_list`）**：新增 14 个估计器。`text=False` 给自己处理文本列的估计器用。`test_data` 会展开成同样的列；`I(...)` 项保留原名，所以判断「有没有展开」要看数据对象变了没有，不能只比名单。由中介或处理变量算出来的项（`m:x`、`I(m**2)`、`I(d*x)`）在中介分析里拒绝，固定的列跟不上反事实取值。没有接入的：`lee_bounds`、`noisy_covariates`、`horowitz_manski`（它们按分层用协变量，或自己拒绝文本）。
+- **无 pyfixest 的 `sp.feols` / `sp.fepois`（同日）**：被吸收或共线的列在 `fixest/wrapper.py::_fit_without_redundant` 里删掉并告警，记在 `model_info['omitted']`，与装了 pyfixest 时一致。

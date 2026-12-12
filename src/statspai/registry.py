@@ -16229,8 +16229,10 @@ def _build_registry() -> None:
         "str | list[str] | dict",
         False,
         None,
-        "Variables (default all); a dict maps a numeric variable to its "
-        "change: a number, 'sd', '2sd', 'iqr', 'minmax' or a (low, high) pair",
+        "Variables (default all); for comparisons a dict maps a variable to "
+        "its change. Numeric: a number, 'sd', '2sd', 'iqr', 'minmax' (of the "
+        "estimation sample) or a (low, high) pair. Factor: 'reference', "
+        "'sequential', 'pairwise', 'minmax' or a (low, high) pair of levels",
     )
     _me_result = ParamSpec(
         "result",

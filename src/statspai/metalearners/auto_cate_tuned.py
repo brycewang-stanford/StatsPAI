@@ -25,6 +25,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
+from ..core._covariates import expands_categorical_covariates
 from ..core.results import CausalResult  # noqa: F401 - re-exported via result
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from .auto_cate import (
@@ -365,6 +366,7 @@ def _r_loss_per_learner(
 
 
 @accepts_aliases(seed="random_state")
+@expands_categorical_covariates()
 def auto_cate_tuned(
     data: pd.DataFrame,
     y: str,

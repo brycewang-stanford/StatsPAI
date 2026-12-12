@@ -11,7 +11,8 @@ The quantities are the ones :mod:`._ldv_margins` computes (same adapters,
 same delta method with the full ML covariance); only the vocabulary is
 marginaleffects': unit-level rows by default, unweighted averages, a
 numeric regressor contrasted ``+1``, a 0/1 regressor ``1 - 0`` and a
-factor's levels against its first level.
+factor's levels against its first level, unless ``variables={name:
+change}`` says otherwise (:mod:`._contrast_specs`).
 """
 
 from __future__ import annotations
@@ -23,7 +24,16 @@ import pandas as pd
 from scipy import stats
 
 from ..exceptions import MethodIncompatibility
+from ._contrast_specs import (
+    column_from_stored_design,
+    design_levels,
+    factor_changes,
+    is_binary,
+    numeric_change,
+    sample_unavailable,
+)
 from ._covariance import AttrArray
+from ._design import _fitted_frame, known_factor_levels, reject_unseen_levels
 from ._ldv_margins import _Context
 from ._ldv_models import _LDVModel
 
@@ -172,6 +182,7 @@ def ldv_predictions(
     """Predictions (unit-level, or averaged overall / by group)."""
     fn = "avg_predictions" if average else "predictions"
     ctx = _context(model, newdata, predict)
+    _Sample(model, ctx, newdata, fn)  # refuses factor levels the fit never saw
     Xs = ctx.build(ctx.frame)
 
     def f(th: np.ndarray) -> np.ndarray:
@@ -180,39 +191,85 @@ def ldv_predictions(
     return _unit_or_average(ctx, [({}, f)], by, average, fn, conf_level)
 
 
-def _contrasts(ctx: _Context, var: str) -> List[Tuple[str, pd.DataFrame, pd.DataFrame]]:
+class _Sample:
+    """The estimation sample of an LDV fit, for what a contrast reads from
+    it whatever rows ``newdata`` holds: the kind of a variable, the levels
+    of a factor, and the sd / quartiles / range of a numeric one."""
+
+    def __init__(
+        self, model: _LDVModel, ctx: _Context, newdata: Optional[pd.DataFrame], fn: str
+    ) -> None:
+        self.model, self.ctx, self.fn = model, ctx, fn
+        self.fit: Optional[_Context] = ctx
+        if newdata is not None:
+            reachable = _fitted_frame(model.result) is not None
+            self.fit = _context(model, None, None) if reachable else None
+            # an unseen level has no dummy: it would be given the reference
+            # level's prediction
+            known = known_factor_levels(model.result)
+            if not known and self.fit is not None:
+                known = {v: design_levels(self.fit, v) or [] for v in self.fit.factors}
+            reject_unseen_levels(
+                {v: lv for v, lv in known.items() if lv}, newdata, context=fn
+            )
+
+    def column(self, var: str) -> Optional[pd.Series]:
+        if self.fit is not None and var in self.fit.frame.columns:
+            return self.fit.frame[var]
+        return column_from_stored_design(self.model.result, var)
+
+    def sample_column(self, var: str, change: Any) -> pd.Series:
+        col = self.column(var)
+        if col is None:
+            raise sample_unavailable(self.fn, var, change)
+        return col
+
+    def levels(self, var: str) -> List[Any]:
+        for ctx in (self.fit, self.ctx):
+            levels = design_levels(ctx, var)
+            if levels is not None:
+                return levels
+        raise MethodIncompatibility(
+            f"{self.fn}: the levels of factor {var!r} cannot be read from the data.",
+            recovery_hint="Keep the estimation DataFrame alive, or pass newdata= "
+            "with the raw factor column, the reference level included.",
+            diagnostics={"variable": var},
+        )
+
+
+def _contrasts(
+    ctx: _Context, sample: _Sample, var: str, spec: Any, fn: str
+) -> List[Tuple[str, pd.DataFrame, pd.DataFrame]]:
     frame = ctx.frame
+
+    def frames(label: str, low: Any, high: Any) -> Any:
+        return label, frame.assign(**{var: low}), frame.assign(**{var: high})
+
     if var in ctx.factor_vars:
-        if var not in ctx.factors:
-            raise MethodIncompatibility(
-                f"comparisons: the levels of factor {var!r} cannot be read "
-                "from the data.",
-                recovery_hint="Pass newdata= with the raw factor column.",
-            )
-        levels, base = ctx.factors[var]
-        first = levels[0]
-        return [
-            (
-                f"{lev} - {first}",
-                frame.assign(**{var: first}),
-                frame.assign(**{var: lev}),
-            )
-            for lev in levels[1:]
-        ]
+        return [frames(*c) for c in factor_changes(fn, var, spec, sample.levels(var))]
     values = pd.to_numeric(frame[var], errors="coerce")
     if values.isna().any():
         raise MethodIncompatibility(
-            f"comparisons: {var!r} is not numeric and not a factor of the model.",
+            f"{fn}: {var!r} is not numeric and not a factor of the model.",
             recovery_hint="Check the variable name.",
         )
-    if set(np.unique(values)) <= {0, 1}:
-        return [("1 - 0", frame.assign(**{var: 0}), frame.assign(**{var: 1}))]
-    return [("+1", frame, frame.assign(**{var: values + 1}))]
+    if spec is None:
+        col = sample.column(var)
+        from_fit = col is not None
+        if is_binary(fn, var, values if col is None else col, from_fit):
+            return [frames("1 - 0", 0, 1)]
+    return [
+        frames(
+            *numeric_change(
+                fn, var, spec, values, lambda: sample.sample_column(var, spec)
+            )
+        )
+    ]
 
 
 def ldv_comparisons(
     model: _LDVModel,
-    variables: Union[str, Sequence[str], None] = None,
+    variables: Union[str, Sequence[str], Dict[str, Any], None] = None,
     newdata: Optional[pd.DataFrame] = None,
     *,
     by: Optional[Union[str, Sequence[str]]] = None,
@@ -220,23 +277,35 @@ def ldv_comparisons(
     conf_level: float = 0.95,
     predict: Optional[str] = None,
 ) -> pd.DataFrame:
-    """Contrasts of predictions (``+1`` / ``1 - 0`` / level vs first)."""
+    """Contrasts of predictions (``+1`` / ``1 - 0`` / level vs first, or
+    the change ``variables={name: change}`` asks for)."""
     fn = "avg_comparisons" if average else "comparisons"
     ctx = _context(model, newdata, predict)
     if variables is None:
-        names = [v for v in ctx.variables if v in ctx.frame.columns]
+        specs: Dict[str, Any] = {
+            v: None for v in ctx.variables if v in ctx.frame.columns
+        }
     else:
-        names = [variables] if isinstance(variables, str) else list(variables)
-        unknown = [v for v in names if v not in ctx.variables]
+        if isinstance(variables, str):
+            variables = [variables]
+        specs = (
+            dict(variables)
+            if isinstance(variables, dict)
+            else {v: None for v in variables}
+        )
+        unknown = [v for v in specs if v not in ctx.variables]
         if unknown:
             raise MethodIncompatibility(
                 f"{fn}: {unknown} do not enter the model.",
                 recovery_hint=f"Variables in the model: {ctx.variables}.",
             )
     pieces = []
-    for var in names:
-        for label, lo, hi in _contrasts(ctx, var):
+    sample = _Sample(model, ctx, newdata, fn)
+    for var, spec in specs.items():
+        for label, lo, hi in _contrasts(ctx, sample, var, spec, fn):
             X_lo, X_hi = ctx.build(lo), ctx.build(hi)
+            if spec is not None:
+                ctx.extra_designs += [X_lo, X_hi]
 
             def f(th: np.ndarray, _a: Any = X_lo, _b: Any = X_hi) -> np.ndarray:
                 return np.asarray(ctx.prediction(th, _b) - ctx.prediction(th, _a))

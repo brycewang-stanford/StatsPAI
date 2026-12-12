@@ -25,6 +25,7 @@ from ._moments import Design, first_difference_H, system_H
 __all__ = [
     "safe_inv",
     "pinv_ginv",
+    "psd_rank",
     "group_index",
     "group_moments",
     "unit_H_blocks",
@@ -35,18 +36,11 @@ __all__ = [
 ]
 
 
-def sweep_ginv(M: np.ndarray, tol: Optional[float] = None) -> np.ndarray:
-    """Generalized inverse of a symmetric PSD matrix by pivoted sweeping.
+def _sweep_pivots(M: np.ndarray, tol: Optional[float] = None) -> np.ndarray:
+    """Sorted indices of the pivots kept by pivoted sweeping of a PSD matrix.
 
-    Pivots are taken on the largest remaining diagonal element. A row and
-    column whose diagonal has been swept down to rounding is collinear with
-    the ones already taken and is set to zero, so the result is the inverse
-    of the retained block and zero elsewhere. For a moment covariance this
-    amounts to dropping the redundant moments. It is the generalized
-    inverse Mata's ``invsym`` returns, which is what makes a two-step fit
-    with a singular weight comparable with ``xtdpd`` and ``xtabond2``; the
-    Moore-Penrose inverse is another valid choice and gives another
-    estimate.
+    A column whose diagonal has been swept down to rounding, relative to its
+    own starting value, is collinear with the ones already taken.
     """
     n = M.shape[0]
     if tol is None:
@@ -64,7 +58,39 @@ def sweep_ginv(M: np.ndarray, tol: Optional[float] = None) -> np.ndarray:
             break
         keep.append(j)
         R -= np.outer(R[:, j], R[j, :]) / R[j, j]
-    idx = np.sort(np.array(keep, dtype=int))
+    return np.sort(np.array(keep, dtype=int))
+
+
+def psd_rank(M: np.ndarray) -> int:
+    """Rank of a cross-product matrix, whatever the scale of its columns.
+
+    The matrix is scaled to a unit diagonal first: instruments can differ by
+    many orders of magnitude, and a rank read off the raw singular values
+    would count a small-valued instrument as redundant.
+    """
+    d = np.sqrt(np.clip(np.diag(M), 0.0, None))
+    live = d > 0
+    if not live.any():
+        return 0
+    C = np.asarray(M, dtype=float)[np.ix_(live, live)] / np.outer(d[live], d[live])
+    return int(_sweep_pivots(C).size)
+
+
+def sweep_ginv(M: np.ndarray, tol: Optional[float] = None) -> np.ndarray:
+    """Generalized inverse of a symmetric PSD matrix by pivoted sweeping.
+
+    Pivots are taken on the largest remaining diagonal element. A row and
+    column whose diagonal has been swept down to rounding is collinear with
+    the ones already taken and is set to zero, so the result is the inverse
+    of the retained block and zero elsewhere. For a moment covariance this
+    amounts to dropping the redundant moments. It is the generalized
+    inverse Mata's ``invsym`` returns, which is what makes a two-step fit
+    with a singular weight comparable with ``xtdpd`` and ``xtabond2``; the
+    Moore-Penrose inverse is another valid choice and gives another
+    estimate.
+    """
+    n = M.shape[0]
+    idx = _sweep_pivots(M, tol)
     out = np.zeros((n, n))
     if idx.size:
         out[np.ix_(idx, idx)] = np.linalg.inv(np.asarray(M)[np.ix_(idx, idx)])
