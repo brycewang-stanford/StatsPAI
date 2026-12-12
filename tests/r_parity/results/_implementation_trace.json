@@ -1108,7 +1108,7 @@
    "result_sha256": "f5b9d22b827e44d4316e568571f35e297850e3a7db927db91c411e894a05398d"
   },
   "25_lmm": {
-   "seconds": 1.87,
+   "seconds": 1.19,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1130,7 +1130,7 @@
     "src/statspai/multilevel/comparison.py": "b2c392fa1c1ce89c82b770c7ea6e2eee2204cc3019c9342745e3af89e9c507d1",
     "src/statspai/multilevel/diagnostics.py": "f0b87138d0b2f65846a7b651199962733cf988cc9ee626cc262b270eda244dff",
     "src/statspai/multilevel/glmm.py": "caadc489acca13587aaf31161cfda2d651536f149f3d040a599576e096debd26",
-    "src/statspai/multilevel/lmm.py": "88f24b77a003f9d4f8128373e0363dd10179012ec55b19d4d588912a875de3cd",
+    "src/statspai/multilevel/lmm.py": "b8b5fc1fe15743d8acfa4fe9f332adfe5c13e23d93e9add8882bd6f9f649a517",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
    "dependency_versions": {
@@ -1143,7 +1143,7 @@
    "result_sha256": "a4bc2c81a543e4d4b865eca09d3115a35f66f56e2d2f708a652e7154d0bf7cbc"
   },
   "26_glmm_logit": {
-   "seconds": 2.17,
+   "seconds": 0.89,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1166,7 +1166,7 @@
     "src/statspai/multilevel/comparison.py": "b2c392fa1c1ce89c82b770c7ea6e2eee2204cc3019c9342745e3af89e9c507d1",
     "src/statspai/multilevel/diagnostics.py": "f0b87138d0b2f65846a7b651199962733cf988cc9ee626cc262b270eda244dff",
     "src/statspai/multilevel/glmm.py": "caadc489acca13587aaf31161cfda2d651536f149f3d040a599576e096debd26",
-    "src/statspai/multilevel/lmm.py": "88f24b77a003f9d4f8128373e0363dd10179012ec55b19d4d588912a875de3cd",
+    "src/statspai/multilevel/lmm.py": "b8b5fc1fe15743d8acfa4fe9f332adfe5c13e23d93e9add8882bd6f9f649a517",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
    "dependency_versions": {
@@ -1179,7 +1179,7 @@
    "result_sha256": "a1fac22fe13d5786122f5e0e899e02e48ae5083a02b7ee447328d101d36b4686"
   },
   "27_glmm_aghq": {
-   "seconds": 2.07,
+   "seconds": 0.92,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1202,7 +1202,7 @@
     "src/statspai/multilevel/comparison.py": "b2c392fa1c1ce89c82b770c7ea6e2eee2204cc3019c9342745e3af89e9c507d1",
     "src/statspai/multilevel/diagnostics.py": "f0b87138d0b2f65846a7b651199962733cf988cc9ee626cc262b270eda244dff",
     "src/statspai/multilevel/glmm.py": "caadc489acca13587aaf31161cfda2d651536f149f3d040a599576e096debd26",
-    "src/statspai/multilevel/lmm.py": "88f24b77a003f9d4f8128373e0363dd10179012ec55b19d4d588912a875de3cd",
+    "src/statspai/multilevel/lmm.py": "b8b5fc1fe15743d8acfa4fe9f332adfe5c13e23d93e9add8882bd6f9f649a517",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
    "dependency_versions": {

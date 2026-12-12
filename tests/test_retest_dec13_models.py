@@ -218,6 +218,34 @@ def test_three_level_variance_at_zero_is_zero_and_flagged():
     assert "boundary" in three.summary()
 
 
+def test_three_level_boundary_fit_finishes_the_other_variances(monkeypatch):
+    """With the outer variance at zero the rest is optimised again. A search
+    that stopped early (as on Linux) left the likelihood 6e-6 short."""
+    from statspai.multilevel import lmm
+
+    minimize = lmm.minimize
+
+    def early(fun, x0, **kwargs):
+        res = minimize(fun, x0, **kwargs)
+        res.x = res.x + np.array([-20.0, 0.02, -0.01])
+        res.fun = float(fun(res.x, *kwargs.get("args", ())))
+        return res
+
+    rng = np.random.default_rng(0)
+    d = pd.DataFrame(
+        {"a": np.repeat(np.arange(20), 30), "b": np.repeat(np.arange(120), 5)}
+    )
+    d["x"] = rng.normal(size=600)
+    d["y"] = np.repeat(rng.normal(size=120), 5) + rng.normal(size=600)
+    # no variation between the outer groups beyond the inner ones
+    d["y"] -= d.groupby("a")["y"].transform("mean")
+    two = sp.mixed(d, y="y", x_fixed=["x"], group="b")
+    monkeypatch.setattr(lmm, "minimize", early)
+    three = sp.mixed(d, y="y", x_fixed=["x"], group=["a", "b"])
+    assert three.on_boundary
+    assert three.log_likelihood == pytest.approx(two.log_likelihood, abs=1e-8)
+
+
 def test_mepoisson_without_group_variance_is_the_poisson_regression():
     """A trial step sent the log variance far out: ``OverflowError``."""
     rng = np.random.default_rng(4)

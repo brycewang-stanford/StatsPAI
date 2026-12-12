@@ -1080,15 +1080,29 @@ def _fit_three_level_intercept(
     if f_pol < float(res.fun):
         res.x, res.fun = x_pol, f_pol
     # A variance whose maximum is at zero: the search on log variances only
-    # approaches it, the criterion being flat there. Set it to zero when
-    # that is no worse, as the two-level path does.
+    # approaches it, the criterion being flat there. Set it to zero, finish
+    # the search over the other variances (the Newton steps above stall on
+    # the flat direction), and keep the result when it is no worse.
     theta3 = np.asarray(res.x, dtype=float)
     boundary3 = False
     for k in range(2):
         if theta3[k] - theta3[2] < 2.0 * np.log(1e-2):  # sd below 1% of sd_e
             snapped = theta3.copy()
             snapped[k] = -np.inf
+            free = np.isfinite(snapped)
+
+            def _crit_free(
+                th: np.ndarray, base: Any = snapped, at: Any = free
+            ) -> float:
+                full = base.copy()
+                full[at] = th
+                return _crit3(full)
+
             f_snap = float(_crit3(snapped))
+            finished, _ = _newton_polish(_crit_free, snapped[free], max_steps=25)
+            f_fin = float(_crit_free(finished))
+            if f_fin < f_snap:
+                snapped[free], f_snap = finished, f_fin
             if f_snap <= float(res.fun) + 1e-9 * max(abs(float(res.fun)), 1.0):
                 theta3, boundary3 = snapped, True
                 res.fun = f_snap
