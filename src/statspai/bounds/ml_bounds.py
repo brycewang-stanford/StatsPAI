@@ -63,11 +63,12 @@ import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, clone
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
-from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import KFold
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._covariates import expands_categorical_covariates
+from ..core._sklearn_compat import logistic_regression
 
 
 @dataclass
@@ -207,7 +208,7 @@ def _cross_fit_pi(
         if np.unique(T[train_idx]).size < 2:
             pred[test_idx] = float(np.mean(T[train_idx]))
             continue
-        m = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500)
+        m = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
         m.fit(X[train_idx], T[train_idx])
         pred[test_idx] = m.predict_proba(X[test_idx])[:, 1]
     if np.any(np.isnan(pred)):
@@ -216,6 +217,7 @@ def _cross_fit_pi(
 
 
 @accepts_aliases(seed="random_state")
+@expands_categorical_covariates()
 def ml_bounds(
     data: pd.DataFrame,
     y: str,

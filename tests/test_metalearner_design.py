@@ -19,7 +19,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
+
+from statspai.core._sklearn_compat import logistic_regression
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
@@ -55,7 +57,7 @@ def _fit(learner: str = "t", data: pd.DataFrame = _DF, **extra: Any):
             covariates=["x1", "x2"],
             learner=learner,
             outcome_model=LinearRegression(),
-            propensity_model=LogisticRegression(penalty=None, max_iter=1000),
+            propensity_model=logistic_regression(C=np.inf, max_iter=1000),
             n_folds=5,
             **extra,
         )
@@ -100,7 +102,7 @@ def test_weighted_estimate_is_a_weighted_cross_fit_aipw() -> None:
             LinearRegression().fit(X[t0], Y[t0], sample_weight=w[t0]).predict(X[te])
         )
         e[te] = (
-            LogisticRegression(penalty=None, max_iter=1000)
+            logistic_regression(C=np.inf, max_iter=1000)
             .fit(X[tr], D[tr], sample_weight=w[tr])
             .predict_proba(X[te])[:, 1]
         )

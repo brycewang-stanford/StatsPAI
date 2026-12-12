@@ -58,10 +58,10 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._sklearn_compat import logistic_regression
 
 
 @dataclass
@@ -167,7 +167,7 @@ def snmm(
         if len(np.unique(A)) == 1:
             pi = np.full(n, np.mean(A))
         else:
-            lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500)
+            lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
             lr.fit(H, A.astype(int))
             pi = lr.predict_proba(H)[:, 1]
         pi = np.clip(pi, *propensity_bounds)

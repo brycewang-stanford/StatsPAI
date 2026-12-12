@@ -192,7 +192,8 @@ def test_partialling_out_matches_doubleml_bitwise_on_shared_folds(data):
 def test_irm_matches_doubleml_bitwise_on_shared_folds(score):
     """Interactive model, both scores, on a pinned partition."""
     from sklearn.base import clone
-    from sklearn.linear_model import LogisticRegression
+
+    from statspai.core._sklearn_compat import logistic_regression
 
     rng = np.random.default_rng(20260811)
     n, p = 2000, 20
@@ -205,7 +206,7 @@ def test_irm_matches_doubleml_bitwise_on_shared_folds(score):
     df["y"] = Y
     cols = [c for c in df.columns if c.startswith("x")]
     folds = _folds(n)
-    clf = LogisticRegression(penalty=None, max_iter=1000)
+    clf = logistic_regression(C=np.inf, max_iter=1000)
     res = sp.dml(
         df,
         y="y",

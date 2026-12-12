@@ -11,9 +11,9 @@ import warnings
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegressor
-from sklearn.linear_model import LogisticRegression
 
 import statspai as sp
+from statspai.core._sklearn_compat import logistic_regression
 
 
 def _dgp(n, rng, a0=None, a1=None):
@@ -35,7 +35,7 @@ def test_logistic_g_learner_reproduces_the_glm_fit():
         "Y",
         ["A0", "A1"],
         [["L0"], ["L1"]],
-        g_learner=LogisticRegression(penalty=None, tol=1e-12, max_iter=5000),
+        g_learner=logistic_regression(C=np.inf, tol=1e-12, max_iter=5000),
     )
     assert abs(a.ate - b.ate) < 1e-8 and abs(a.se - b.se) < 1e-8
 

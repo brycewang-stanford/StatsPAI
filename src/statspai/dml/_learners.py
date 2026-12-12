@@ -176,11 +176,11 @@ def _build_classifier(alias: str) -> Any:
             random_state=42,
         )
     if a == "lasso":
-        from sklearn.linear_model import LogisticRegressionCV
+        from ..core._sklearn_compat import logistic_regression_cv
 
-        return LogisticRegressionCV(
+        return logistic_regression_cv(
+            l1=True,
             cv=5,
-            penalty="l1",
             solver="liblinear",
             max_iter=2000,
             random_state=42,
@@ -205,11 +205,10 @@ def _build_classifier(alias: str) -> Any:
 
         return RlassoClassifier()
     if a == "ridge":
-        from sklearn.linear_model import LogisticRegressionCV
+        from ..core._sklearn_compat import logistic_regression_cv
 
-        return LogisticRegressionCV(
+        return logistic_regression_cv(
             cv=5,
-            penalty="l2",
             max_iter=2000,
             random_state=42,
         )

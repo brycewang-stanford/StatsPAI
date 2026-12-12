@@ -232,9 +232,9 @@ def proximal_regression(
     propensity_fallback = False
     lr = None
     try:
-        from sklearn.linear_model import LogisticRegression
+        from ..core._sklearn_compat import logistic_regression
 
-        lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500)
+        lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
         lr.fit(prop_design, D.astype(int))
         pi_hat = lr.predict_proba(prop_design)[:, 1]
     except Exception as exc:

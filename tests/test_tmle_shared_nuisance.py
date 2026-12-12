@@ -37,9 +37,9 @@ def fixture():
     df = pd.DataFrame(W, columns=["w1", "w2"])
     df["A"], df["Y"] = A, Y
 
-    from sklearn.linear_model import LogisticRegression
+    from statspai.core._sklearn_compat import logistic_regression
 
-    q = LogisticRegression(penalty=None, max_iter=5000, tol=1e-10)
+    q = logistic_regression(C=np.inf, max_iter=5000, tol=1e-10)
     q.fit(np.column_stack([A, W]), Y)
     Q = np.column_stack(
         [
@@ -47,7 +47,7 @@ def fixture():
             q.predict_proba(np.column_stack([np.ones(N), W]))[:, 1],
         ]
     )
-    gm = LogisticRegression(penalty=None, max_iter=5000, tol=1e-10).fit(W, A)
+    gm = logistic_regression(C=np.inf, max_iter=5000, tol=1e-10).fit(W, A)
     g1W = gm.predict_proba(W)[:, 1]
     return df, Q, g1W
 

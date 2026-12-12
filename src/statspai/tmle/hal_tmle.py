@@ -480,10 +480,10 @@ class HALClassifier(_BaseHAL):
             anchors=None,
             max_anchors_per_col=max_anchors,
         )
-        from sklearn.linear_model import LogisticRegression
+        from ..core._sklearn_compat import logistic_regression
 
-        model = LogisticRegression(
-            penalty="l1",
+        model = logistic_regression(
+            l1=True,
             solver="liblinear",
             C=self.C,
             max_iter=2000,

@@ -7,7 +7,9 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
+
+from statspai.core._sklearn_compat import logistic_regression
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
@@ -44,7 +46,7 @@ def _fit(df: pd.DataFrame, **kw):
                 (
                     # Unpenalised and converged, so relabelling the arms
                     # gives the same fit to round-off.
-                    LogisticRegression(penalty=None, tol=1e-12, max_iter=10000)
+                    logistic_regression(C=np.inf, tol=1e-12, max_iter=10000)
                     if binary
                     else LinearRegression()
                 )

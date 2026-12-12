@@ -55,8 +55,8 @@ import statspai as sp
 econml_metalearners = pytest.importorskip("econml.metalearners")
 from sklearn.linear_model import (  # noqa: E402
     LinearRegression,
-    LogisticRegression,
 )
+from statspai.core._sklearn_compat import logistic_regression
 from sklearn.model_selection import KFold  # noqa: E402
 
 N = 1200
@@ -69,7 +69,7 @@ def _lin():
 
 
 def _log():
-    return LogisticRegression(penalty=None, max_iter=5000, tol=1e-10)
+    return logistic_regression(C=np.inf, max_iter=5000, tol=1e-10)
 
 
 @pytest.fixture(scope="module")

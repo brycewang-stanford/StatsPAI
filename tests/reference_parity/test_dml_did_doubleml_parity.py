@@ -25,9 +25,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
 
 import statspai as sp
+from statspai.core._sklearn_compat import logistic_regression
 
 FIX = Path(__file__).parent / "_fixtures"
 X = ["x1", "x2", "x3", "x4"]
@@ -50,7 +51,7 @@ def df():
 
 
 def _logit():
-    return LogisticRegression(penalty=None, tol=1e-12, max_iter=5000)
+    return logistic_regression(C=np.inf, tol=1e-12, max_iter=5000)
 
 
 @pytest.mark.parametrize("row", range(4))
@@ -180,7 +181,7 @@ def test_recovers_known_att_where_linear_did_does_not():
 
     def m():
         return make_pipeline(
-            PolynomialFeatures(2), LogisticRegression(penalty=None, max_iter=2000)
+            PolynomialFeatures(2), logistic_regression(C=np.inf, max_iter=2000)
         )
 
     rng = np.random.default_rng(0)

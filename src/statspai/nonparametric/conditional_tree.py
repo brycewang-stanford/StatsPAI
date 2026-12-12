@@ -30,6 +30,7 @@ from scipy import stats
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._levels import level_codes
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 __all__ = ["ctree", "CTreeResult"]
@@ -99,7 +100,7 @@ def _covariate_values(cov: _Covariate, col: pd.Series) -> np.ndarray:
         )
     if cov.levels is None:
         return np.asarray(col.to_numpy(dtype=float))
-    codes = pd.Categorical(col, categories=cov.levels).codes
+    codes = level_codes(col, cov.levels)
     if (codes < 0).any():
         unseen = sorted(set(col[codes < 0].astype(str)))
         raise _bad(

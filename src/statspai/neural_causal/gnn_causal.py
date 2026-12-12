@@ -41,11 +41,11 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LogisticRegression
 
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._sklearn_compat import logistic_regression
 from ..core._validate import require_binary_treatment
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
@@ -310,7 +310,7 @@ def gnn_causal(
 
     # Propensity p(D | F)
     try:
-        lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500)
+        lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
         lr.fit(F, D)
         e_hat = lr.predict_proba(F)[:, 1]
     except Exception as exc:

@@ -93,9 +93,10 @@ import numpy as np
 import pandas as pd
 import pytest
 from scipy.special import expit, logit
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
 
 import statspai as sp
+from statspai.core._sklearn_compat import logistic_regression
 
 _FIXTURE_DIR = pathlib.Path(__file__).parent / "_fixtures"
 
@@ -112,7 +113,7 @@ def _logreg():
     so two fits on the same data are bit-identical (needed by the
     independent EIF reconstruction in anchor B).
     """
-    return LogisticRegression(penalty=None, solver="lbfgs", tol=1e-12, max_iter=10000)
+    return logistic_regression(C=np.inf, solver="lbfgs", tol=1e-12, max_iter=10000)
 
 
 # ---------------------------------------------------------------------------

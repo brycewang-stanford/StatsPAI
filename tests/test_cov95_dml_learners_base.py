@@ -13,15 +13,15 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from statspai.dml._learners import (
-    resolve_learner,
-    _build_regressor,
-    _build_classifier,
-    _is_estimator_like,
-    _alias_error_message,
-)
-from statspai.dml._base import _DoubleMLBase
 from statspai.dml import dml
+from statspai.dml._base import _DoubleMLBase
+from statspai.dml._learners import (
+    _alias_error_message,
+    _build_classifier,
+    _build_regressor,
+    _is_estimator_like,
+    resolve_learner,
+)
 from statspai.exceptions import MethodIncompatibility
 
 _HAS_LGBM = importlib.util.find_spec("lightgbm") is not None
@@ -72,14 +72,27 @@ def test_build_classifier_aliases(alias, cls_name):
     assert type(est).__name__ == cls_name
 
 
+def _strongest_penalty_coefs(est):
+    """Coefficients at the strongest penalty of the learner's CV path."""
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(300, 4))
+    y = (X[:, 0] + rng.normal(size=300) > 0).astype(int)
+    path = est.fit(X, y).coefs_paths_
+    path = next(iter(path.values())) if isinstance(path, dict) else path
+    coefs = np.asarray(path).reshape(-1, 5)[:, :4]
+    return coefs[np.argmin(np.abs(coefs).sum(axis=1))]
+
+
 def test_build_classifier_lasso_is_l1():
-    est = _build_classifier("lasso")
-    assert est.get_params()["penalty"] == "l1"
+    # an L1 penalty of 1e4 sets every coefficient to exactly zero
+    assert np.all(_strongest_penalty_coefs(_build_classifier("lasso")) == 0.0)
 
 
 def test_build_classifier_ridge_is_l2():
-    est = _build_classifier("ridge")
-    assert est.get_params()["penalty"] == "l2"
+    # an L2 penalty shrinks without ever reaching zero
+    coefs = _strongest_penalty_coefs(_build_classifier("ridge"))
+    assert np.all(coefs != 0.0)
+    assert np.max(np.abs(coefs)) < 0.05
 
 
 def test_classifier_ols_rejected():

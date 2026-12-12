@@ -464,9 +464,11 @@ def test_shrinkage_reproduces_glmnet_under_the_stated_mapping(dml, ref, method):
 
 
 def test_meta_learners_take_a_learner_per_arm(ref):
-    from sklearn.linear_model import LinearRegression, LogisticRegression
+    from sklearn.linear_model import LinearRegression
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import FunctionTransformer
+
+    from statspai.core._sklearn_compat import logistic_regression
 
     df = pd.read_csv(FIX / "yuksel_aydede_meta.csv")
 
@@ -497,7 +499,7 @@ def test_meta_learners_take_a_learner_per_arm(ref):
         learner="x",
         outcome_model=(LinearRegression(), quad()),
         cate_model=(quad(), LinearRegression()),
-        propensity_model=LogisticRegression(penalty=None, tol=1e-12, max_iter=5000),
+        propensity_model=logistic_regression(C=np.inf, tol=1e-12, max_iter=5000),
     )
     assert np.asarray(x.model_info["cate"]) == pytest.approx(
         np.array(ref["metalearner"]["x"]), abs=1e-6

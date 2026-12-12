@@ -13,11 +13,12 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import SplineTransformer
 
 import statspai as sp
+from statspai.core._sklearn_compat import logistic_regression
 from statspai.exceptions import MethodIncompatibility
 
 
 def _logit():
-    return LogisticRegression(penalty=None, tol=1e-12, max_iter=5000)
+    return logistic_regression(C=np.inf, tol=1e-12, max_iter=5000)
 
 
 def _linear_dgp(n=600, seed=0):

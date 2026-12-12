@@ -9,9 +9,10 @@ import numpy as np
 import pandas as pd
 import pytest
 from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegressor
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
 
 import statspai as sp
+from statspai.core._sklearn_compat import logistic_regression
 from statspai.exceptions import MethodIncompatibility
 
 
@@ -32,7 +33,7 @@ def test_linear_learners_reproduce_the_default_models():
         "y",
         "d",
         ["x1", "x2"],
-        ps_learner=LogisticRegression(penalty=None, tol=1e-12, max_iter=5000),
+        ps_learner=logistic_regression(C=np.inf, tol=1e-12, max_iter=5000),
         outcome_learner=LinearRegression(),
     )
     assert abs(a.estimate - b.estimate) < 1e-6 and abs(a.se - b.se) < 1e-6

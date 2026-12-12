@@ -65,7 +65,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import statspai as sp
-from sklearn.linear_model import LogisticRegression
+from statspai.core._sklearn_compat import logistic_regression
 
 from _common import PARITY_SEED, ParityRecord, dump_csv, write_results
 
@@ -93,12 +93,12 @@ def make_data(seed: int = PARITY_SEED) -> pd.DataFrame:
     df["Y"] = Y
 
     # Initial fits, computed once and shared with R through the CSV.
-    lr_q = LogisticRegression(penalty=None, max_iter=5000, tol=1e-10)
+    lr_q = logistic_regression(C=np.inf, max_iter=5000, tol=1e-10)
     lr_q.fit(np.column_stack([A, W]), Y)
     df["Q0"] = lr_q.predict_proba(np.column_stack([np.zeros(N), W]))[:, 1]
     df["Q1"] = lr_q.predict_proba(np.column_stack([np.ones(N), W]))[:, 1]
 
-    lr_g = LogisticRegression(penalty=None, max_iter=5000, tol=1e-10)
+    lr_g = logistic_regression(C=np.inf, max_iter=5000, tol=1e-10)
     lr_g.fit(W, A)
     df["g1W"] = lr_g.predict_proba(W)[:, 1]
     return df

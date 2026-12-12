@@ -21,7 +21,9 @@ from typing import Any, Dict
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
+
+from statspai.core._sklearn_compat import logistic_regression
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
@@ -53,8 +55,8 @@ def _data() -> pd.DataFrame:
     return pd.read_csv(_FIX / "tmle_design_data.csv")
 
 
-def _lr() -> LogisticRegression:
-    return LogisticRegression(penalty=None, tol=1e-12, max_iter=100000)
+def _lr() -> object:
+    return logistic_regression(C=np.inf, tol=1e-12, max_iter=100000)
 
 
 def _fit(family: str, data: pd.DataFrame = None, **extra: Any):

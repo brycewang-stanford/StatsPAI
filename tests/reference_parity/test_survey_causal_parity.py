@@ -41,9 +41,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
 
 import statspai as sp
+from statspai.core._sklearn_compat import logistic_regression
 from statspai.survey.linearization import design_df, design_vcov
 
 _FIX = Path(__file__).parent / "_fixtures"
@@ -170,8 +171,8 @@ def test_regress_and_logit_design_match_svyglm(df, name):
     assert b.data_info["df_inference"] == ref["degf"]
 
 
-def _lr() -> LogisticRegression:
-    return LogisticRegression(penalty=None, tol=1e-12, max_iter=100000)
+def _lr() -> object:
+    return logistic_regression(C=np.inf, tol=1e-12, max_iter=100000)
 
 
 @pytest.mark.parametrize("family", ["gaussian", "binomial"])

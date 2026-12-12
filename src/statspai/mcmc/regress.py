@@ -25,6 +25,7 @@ from scipy import linalg, special, stats
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._levels import level_codes
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     ConvergenceWarning,
@@ -390,7 +391,7 @@ class _PredictiveMethods:
             )
             rows = data.loc[data[lhs].notna()]
             levels = list(self._model.levels)
-            codes = pd.Categorical(rows[lhs], categories=levels).codes
+            codes = level_codes(rows[lhs], levels)
             if np.any(codes < 0):
                 raise MethodIncompatibility(
                     "The new data have outcome values the model was not "

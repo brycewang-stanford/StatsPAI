@@ -60,7 +60,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import statspai as sp
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
+from statspai.core._sklearn_compat import logistic_regression
 
 from _common import PARITY_SEED, ParityRecord, dump_csv, write_results
 
@@ -79,7 +80,7 @@ def _reg():
 def _clf():
     # Unpenalised logistic MLE -- the sklearn counterpart of stats::glm,
     # which is what mlr3's classif.log_reg wraps.
-    return LogisticRegression(penalty=None, max_iter=5000, tol=1e-10)
+    return logistic_regression(C=np.inf, max_iter=5000, tol=1e-10)
 
 
 def make_data(seed: int = PARITY_SEED) -> pd.DataFrame:

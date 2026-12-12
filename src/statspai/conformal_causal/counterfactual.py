@@ -39,10 +39,11 @@ import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, clone
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LogisticRegression
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._covariates import expands_categorical_covariates
+from ..core._sklearn_compat import logistic_regression
 
 # ═══════════════════════════════════════════════════════════════════════
 #  Result containers
@@ -425,7 +426,7 @@ def _fit_propensity(
 
     Returns the fitted scores at ``X`` and at ``X_pred`` (``X`` if None).
     """
-    lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500)
+    lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
     lr.fit(X, T)
     p = np.asarray(np.clip(lr.predict_proba(X)[:, 1], 1e-3, 1 - 1e-3))
     if X_pred is None:
@@ -435,6 +436,7 @@ def _fit_propensity(
 
 
 @accepts_aliases(seed="random_state")
+@expands_categorical_covariates()
 def conformal_counterfactual(
     data: pd.DataFrame,
     y: str,
@@ -614,6 +616,7 @@ def conformal_counterfactual(
 
 
 @accepts_aliases(seed="random_state")
+@expands_categorical_covariates()
 def conformal_ite_interval(
     data: pd.DataFrame,
     y: str,

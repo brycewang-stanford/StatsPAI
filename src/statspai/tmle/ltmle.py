@@ -201,9 +201,9 @@ def _fit_logit(X: np.ndarray, y: np.ndarray) -> Any:
                 )
 
         return _Const(float(y[0]))
-    from sklearn.linear_model import LogisticRegression
+    from ..core._sklearn_compat import logistic_regression
 
-    lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500)
+    lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
     lr.fit(X, y)
     return lr
 

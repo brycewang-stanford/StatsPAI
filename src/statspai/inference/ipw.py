@@ -968,22 +968,11 @@ def _estimate_propensity(
             "refitting with scikit-learn's unpenalised logistic "
             "regression; check for separation or collinear covariates",
         )
-        from sklearn.linear_model import LogisticRegression
+        from ..core._sklearn_compat import logistic_regression
 
-        try:
-            model = LogisticRegression(
-                max_iter=5000,
-                solver="newton-cg",
-                penalty=None,
-                tol=1e-10,
-            )
-        except TypeError:  # pragma: no cover - old scikit-learn compatibility
-            model = LogisticRegression(
-                max_iter=5000,
-                solver="newton-cg",
-                penalty="none",
-                tol=1e-10,
-            )
+        model = logistic_regression(
+            C=np.inf, max_iter=5000, solver="newton-cg", tol=1e-10
+        )
         model.fit(X, T)
         ps = model.predict_proba(X)[:, 1]
     # Safety clip to avoid division by zero

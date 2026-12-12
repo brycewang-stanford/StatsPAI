@@ -292,10 +292,12 @@ def test_msm_matches_stata_pweighted_regress_and_logit():
 
 
 def _tmle(y, binary):
-    from sklearn.linear_model import LinearRegression, LogisticRegression
+    from sklearn.linear_model import LinearRegression
+
+    from statspai.core._sklearn_compat import logistic_regression
 
     def lr():
-        return LogisticRegression(penalty=None, tol=1e-12, max_iter=100000)
+        return logistic_regression(C=np.inf, tol=1e-12, max_iter=100000)
 
     return sp.tmle(
         CS,
@@ -322,9 +324,11 @@ def test_tmle_q_bound_is_the_only_gap_on_the_continuous_path():
     """With the default q_bound=1e-5 the continuous estimate moves by ~3e-6:
     tmle::tmle truncates initial Q at 5e-4 and some linear predictions fall
     outside the observed outcome range."""
-    from sklearn.linear_model import LinearRegression, LogisticRegression
+    from sklearn.linear_model import LinearRegression
 
-    lr = LogisticRegression(penalty=None, tol=1e-12, max_iter=100000)
+    from statspai.core._sklearn_compat import logistic_regression
+
+    lr = logistic_regression(C=np.inf, tol=1e-12, max_iter=100000)
     r = sp.tmle(
         CS,
         y="y",

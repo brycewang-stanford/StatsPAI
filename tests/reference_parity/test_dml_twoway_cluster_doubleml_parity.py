@@ -19,9 +19,10 @@ from typing import Any, Dict
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LinearRegression
 
 import statspai as sp
+from statspai.core._sklearn_compat import logistic_regression
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
 
 _FIX = pathlib.Path(__file__).parent / "_fixtures"
@@ -29,8 +30,8 @@ RTOL = 1e-6  # CLAUDE.md §5.1 default budget; observed ~1e-15.
 K = 3
 
 
-def _logit() -> LogisticRegression:
-    return LogisticRegression(penalty=None, max_iter=1000)
+def _logit() -> object:
+    return logistic_regression(C=np.inf, max_iter=1000)
 
 
 MODELS: Dict[str, Dict[str, Any]] = {

@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 from scipy.interpolate import BSpline
 
+from ..core._levels import level_codes
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 _DEGREE = 3
@@ -89,7 +90,7 @@ class RandomEffect:
         return [np.eye(len(self.levels))]
 
     def term_design(self, data: pd.DataFrame) -> np.ndarray:
-        codes = pd.Categorical(data[self.var].astype(str), categories=self.levels).codes
+        codes = level_codes(data[self.var].astype(str), self.levels)
         Z = np.zeros((len(data), len(self.levels)))
         seen = codes >= 0  # a level the fit never saw predicts at zero
         Z[np.flatnonzero(seen), codes[seen]] = 1.0

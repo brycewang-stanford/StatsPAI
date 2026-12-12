@@ -132,9 +132,9 @@ def _logit_propensity(X: np.ndarray, t: np.ndarray) -> np.ndarray:
             fit = sm.Logit(t.astype(float), Xd).fit(disp=False, maxiter=200)
         return np.asarray(fit.predict(Xd), dtype=float)
     except ImportError:
-        from sklearn.linear_model import LogisticRegression
+        from ..core._sklearn_compat import logistic_regression
 
-        m = LogisticRegression(
+        m = logistic_regression(
             max_iter=5000, solver="lbfgs", C=1e10, fit_intercept=False
         )
         m.fit(Xd, t)

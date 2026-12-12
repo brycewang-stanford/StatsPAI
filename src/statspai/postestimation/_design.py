@@ -30,6 +30,7 @@ from patsy import PatsyError
 
 from ..core._formula_state import STATEFUL_CALL as _STATEFUL_CALL
 from ..core._formula_state import fit_state_unavailable, stored_fit_state
+from ..core._levels import level_categorical
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 from ._design_levels import (  # noqa: F401  (re-exported)
     _names_in,
@@ -85,6 +86,9 @@ def model_setting(result: Any, key: str) -> Any:
     params = getattr(prov, "params", None) or {}
     if isinstance(params, dict) and params.get(key) is not None:
         return params[key]
+    if key == "offset":
+        # a GLMM result (sp.meglm ...) keeps the column name itself
+        return getattr(result, "_offset_name", None)
     return None
 
 
@@ -446,7 +450,7 @@ def _apply_levels(
             continue
         values = frame[var]
         if kind == "record":
-            out[var] = pd.Categorical(values, categories=cats)
+            out[var] = level_categorical(values, cats)
             continue
         mapped: List[Any] = []
         others = set()
