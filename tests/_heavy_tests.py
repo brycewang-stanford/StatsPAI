@@ -1,18 +1,32 @@
 # flake8: noqa: E501
-"""Tests that the full CI run executes on one Linux job only.
+"""Tests that the full CI run executes once, on Linux, not on every platform.
 
 About 500 test functions take some seventy percent of the time of a full run.
 Each of them took at least four seconds on a GitHub Linux runner in the run of
 2026-12-12 (all parameter sets of a function together).  ``conftest.py`` marks
 them ``heavy``; the three platform legs of ``ci-cd.yml`` run ``not heavy`` and
-one further Linux job runs ``heavy``, so every test still runs in every full
-run.
+two further Linux jobs run ``heavy1`` and ``heavy2``, so every test still runs
+in every full run.  :func:`heavy_half` decides which of the two gets a test.
 
 A plain ``pytest`` runs them like any other test.  To add one, take its name
 from the ``--durations`` table of a CI log, without the ``[...]`` part.  A test
 of processes, pipes, files or compiled kernels does not belong here however
 long it takes: the platform is what it checks.
 """
+
+import zlib
+
+
+def heavy_half(nodeid: str) -> str:
+    """``heavy1`` or ``heavy2``, by a checksum of the file name.
+
+    By file, so that a fixture shared by the tests of a file is built in one
+    job only.  On the timings of 2026-12-12 the halves are 56 and 57 minutes
+    of test time; a new entry needs no decision about where it goes.
+    """
+    file = nodeid.split("::", 1)[0]
+    return f"heavy{zlib.crc32(file.encode()) % 2 + 1}"
+
 
 HEAVY_TESTS = frozenset(
     {

@@ -55,7 +55,7 @@ jobs:
   # Decide the test matrix based on trigger:
   #   - pull_request / push: one fast current-contract gate on ubuntu-latest × 3.10
   #   - schedule / release / publish dispatch / manual full dispatch: the
-  #     full matrix, three platform legs and one for the heavy tests (see
+  #     full matrix, three platform legs and two for the heavy tests (see
   #     set-matrix)
   # Rationale: the old push-to-main path ran 13 full pytest shards on every
   # commit, which is too slow/noisy for the current repository size and cancels
@@ -82,9 +82,11 @@ jobs:
           #   Linux 3.13    the newest release of every dependency, pandas 3
           #                 and scikit-learn 1.10 at the time of writing
           #   Windows 3.13  the platform nobody on the project has
-          # and one Linux 3.10 job for the 500 test functions that take
+          # and two Linux 3.10 jobs for the 500 test functions that take
           # seventy percent of the time (tests/_heavy_tests.py). The platform
-          # legs skip those; nothing is left out of the run. The three defects
+          # legs skip those; nothing is left out of the run. Two jobs, not
+          # one: the same tests took one job 44, 64 and 92 minutes, depending
+          # on the runner it got. The three defects
           # that the run of 2026-12-12 found on some platforms only were all
           # in tests that stay on the platform legs.
           # The other legs repeated these. test-pandas3 installed the same
@@ -98,7 +100,7 @@ jobs:
              [ "$EVENT_NAME" = "schedule" ] ||
              [ "$TEST_SCOPE" = "full" ] ||
              [ "$PUBLISH_TARGET" != "none" ]; then
-            echo 'matrix={"include":[{"os":"ubuntu-latest","python-version":"3.10","test_scope":"full"},{"os":"ubuntu-latest","python-version":"3.13","test_scope":"full"},{"os":"windows-latest","python-version":"3.13","test_scope":"full"},{"os":"ubuntu-latest","python-version":"3.10","test_scope":"heavy"}]}' >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[{"os":"ubuntu-latest","python-version":"3.10","test_scope":"full"},{"os":"ubuntu-latest","python-version":"3.13","test_scope":"full"},{"os":"windows-latest","python-version":"3.13","test_scope":"full"},{"os":"ubuntu-latest","python-version":"3.10","test_scope":"heavy1"},{"os":"ubuntu-latest","python-version":"3.10","test_scope":"heavy2"}]}' >> "$GITHUB_OUTPUT"
             echo 'full=true' >> "$GITHUB_OUTPUT"
           else
             echo 'matrix={"include":[{"os":"ubuntu-latest","python-version":"3.10","test_scope":"fast"}]}' >> "$GITHUB_OUTPUT"
@@ -161,7 +163,7 @@ jobs:
       run: pip install -e ".[parity,rd-cct]"
 
     - name: Lint with flake8 (hard syntax errors — every platform leg)
-      if: matrix.test_scope != 'heavy'
+      if: ${{ !startsWith(matrix.test_scope, 'heavy') }}
       # E9/F63/F7/F82 are real syntax / undefined-name breakage and must be
       # zero on every OS × Python combo.
       run: |
@@ -172,12 +174,12 @@ jobs:
       # f-string tokenisation makes pyflakes report more on 3.12/3.13), so the
       # ``scripts/quality_gate.py`` count ratchet is pinned to one canonical
       # interpreter — same pattern as the mypy gate below — to stay stable.
-      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: ${{ !startsWith(matrix.test_scope, 'heavy') && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10' }}
       run: |
         python scripts/quality_gate.py flake8
 
     - name: Type baseline with mypy
-      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: ${{ !startsWith(matrix.test_scope, 'heavy') && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10' }}
       run: |
         python scripts/quality_gate.py mypy
 
@@ -187,7 +189,7 @@ jobs:
       # via the default pytest suite, so a fresh ``pytest`` clone is never gated
       # by a count that drifts transiently during feature merges. The matching
       # pytest contract tests are skipped unless STATSPAI_RUN_QUALITY_GATES=1.
-      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: ${{ !startsWith(matrix.test_scope, 'heavy') && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10' }}
       run: |
         python scripts/error_taxonomy_audit.py --check
 
@@ -199,7 +201,7 @@ jobs:
       #   se_menu_matrix — SE/vcov coverage drift; validates every referenced
       #     estimator + SE function still resolves, and ratchets native cells
       #     up / unsafe cells down.
-      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: ${{ !startsWith(matrix.test_scope, 'heavy') && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10' }}
       run: |
         python scripts/signature_house_style.py --check
         python scripts/se_menu_matrix.py --check
@@ -278,12 +280,12 @@ jobs:
       # needs four public datasets that are fetched, not shipped (~7 MB,
       # SHA-256 pinned). Only the Linux 3.10 jobs of a full run download them;
       # every other job skips those tests.
-      # The two Linux 3.10 jobs each measure their own tests; the ``coverage``
-      # job adds the two together and holds the result to the thresholds.
+      # The three Linux 3.10 jobs each measure their own tests; the ``coverage``
+      # job adds them together and holds the result to the thresholds.
       env:
         STATSPAI_FETCH_DATASETS: "1"
         COVERAGE_FILE: coverage-${{ matrix.test_scope }}.data
-        MARK: ${{ matrix.test_scope == 'heavy' && 'heavy and not slow' || 'not heavy and not slow' }}
+        MARK: ${{ startsWith(matrix.test_scope, 'heavy') && format('{0} and not slow', matrix.test_scope) || 'not heavy and not slow' }}
       run: |
         pytest tests/ -q -n auto --dist worksteal -m "$MARK" -o addopts='' --durations=40 --cov=statspai --cov-report=
 
@@ -302,7 +304,7 @@ jobs:
         pytest tests/ -q -n auto --dist worksteal -m 'not heavy and not slow' -o addopts='' --durations=40
 
     - name: Build and smoke installed wheel (bare install — lazy-import guard)
-      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: ${{ !startsWith(matrix.test_scope, 'heavy') && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10' }}
       shell: bash
       # Installs ONLY the wheel + its core runtime deps — no extras
       # (no torch / jax / pymc / pyfixest / matplotlib). The estimator
@@ -359,8 +361,8 @@ jobs:
               f"DiD ATT={float(att.estimate):.4f}")
         PY
 
-  # Coverage of a full run: the light and the heavy half, both from Linux 3.10
-  # and from the same source path, added together.
+  # Coverage of a full run: the light tests and the two heavy halves, all from
+  # Linux 3.10 and from the same source path, added together.
   coverage:
     needs: [set-matrix, test]
     # Also when a platform leg failed: the Windows result says nothing about
@@ -380,10 +382,10 @@ jobs:
         pattern: coverage-*
         merge-multiple: true
 
-    - name: Combine the two halves
+    - name: Combine the three parts
       run: |
         python -m pip install coverage
-        coverage combine coverage-full.data coverage-heavy.data
+        coverage combine coverage-full.data coverage-heavy1.data coverage-heavy2.data
         coverage xml
         coverage report --fail-under=60
 

@@ -1,13 +1,14 @@
-"""The light and the heavy half of a full CI run add up to the whole suite."""
+"""The light and the two heavy parts of a full CI run add up to the suite."""
 
 from __future__ import annotations
 
 import ast
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
-from ._heavy_tests import HEAVY_TESTS
+from ._heavy_tests import HEAVY_TESTS, heavy_half
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,14 +42,25 @@ def test_every_listed_test_exists():
 def test_listed_tests_carry_the_marker(request):
     for item in request.session.items:
         listed = item.nodeid.split("[", 1)[0] in HEAVY_TESTS
-        assert (item.get_closest_marker("heavy") is not None) == listed
+        marks = {m.name for m in item.iter_markers() if m.name.startswith("heavy")}
+        assert marks == ({"heavy", heavy_half(item.nodeid)} if listed else set())
 
 
-def test_the_full_run_selects_both_halves():
+def test_the_two_halves_are_of_similar_size():
+    sizes = Counter(heavy_half(nodeid) for nodeid in HEAVY_TESTS)
+    assert set(sizes) == {"heavy1", "heavy2"}
+    assert min(sizes.values()) >= 0.35 * len(HEAVY_TESTS)
+
+
+def test_the_full_run_selects_all_parts():
     path = ROOT / ".github" / "workflows" / "ci-cd.yml"
     if not path.exists():
         pytest.skip("the workflow is not part of a source distribution")
     workflow = path.read_text(encoding="utf-8")
-    assert "'heavy and not slow' || 'not heavy and not slow'" in workflow
-    assert workflow.count('"test_scope":"heavy"') == 1
+    assert (
+        "format('{0} and not slow', matrix.test_scope) || 'not heavy and not slow'"
+        in workflow
+    )
+    for part in ("heavy1", "heavy2"):
+        assert workflow.count(f'"test_scope":"{part}"') == 1
     assert "-m 'not heavy and not slow'" in workflow

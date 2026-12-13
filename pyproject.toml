@@ -273,7 +273,9 @@ python_functions = ["test_*"]
 addopts = "-m 'not slow'"
 markers = [
     "slow: Monte Carlo coverage suite and other long-running tests. Run with `pytest -m slow tests/coverage_monte_carlo/`. Excluded from default `pytest` run.",
-    "heavy: one of the tests listed in tests/_heavy_tests.py, which the full CI run executes on one Linux job instead of on every platform. Part of a plain `pytest` run.",
+    "heavy: one of the tests listed in tests/_heavy_tests.py, which the full CI run executes once, on Linux, instead of on every platform. Part of a plain `pytest` run.",
+    "heavy1: first half of the heavy tests, one CI job.",
+    "heavy2: second half of the heavy tests, one CI job.",
     "external_parity_runtime: run R/Stata parity scripts against local external software; excluded from default pytest because tests are marked slow.",
 ]
 

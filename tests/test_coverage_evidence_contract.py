@@ -27,7 +27,7 @@ def test_ci_coverage_ratchet_consumes_xml_generated_in_the_same_run():
     workflow = _read(".github/workflows/ci-cd.yml")
     steps = [
         "--cov=statspai --cov-report=\n",
-        "coverage combine coverage-full.data coverage-heavy.data",
+        "coverage combine coverage-full.data coverage-heavy1.data coverage-heavy2.data",
         "coverage xml",
         "coverage report --fail-under=60",
         "scripts/coverage_campaign.py report --xml coverage.xml --check --min 95",

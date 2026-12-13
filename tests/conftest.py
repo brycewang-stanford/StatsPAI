@@ -27,7 +27,7 @@ import sys  # noqa: E402
 import pytest  # noqa: E402
 import scipy.optimize  # noqa: F401 — stabilise PyO3 type registry
 
-from ._heavy_tests import HEAVY_TESTS  # noqa: E402
+from ._heavy_tests import HEAVY_TESTS, heavy_half  # noqa: E402
 
 _HAS_PYFIXEST = importlib.util.find_spec("pyfixest") is not None
 
@@ -57,6 +57,7 @@ def pytest_collection_modifyitems(items):  # type: ignore[no-untyped-def]
     for item in items:
         if item.nodeid.split("[", 1)[0] in HEAVY_TESTS:
             item.add_marker(pytest.mark.heavy)
+            item.add_marker(getattr(pytest.mark, heavy_half(item.nodeid)))
 
 
 @pytest.hookimpl(hookwrapper=True)
