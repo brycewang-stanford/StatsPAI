@@ -4,6 +4,16 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.51.1] — 2026-12-13
+
+A patch release. StatsPAI runs on scikit-learn 1.10, where `sp.dml` with
+logistic nuisances, `sp.ipw`, `sp.ltmle` and others raised `TypeError`.
+It also corrects numbers found by a retest of 1.51.0 on textbook scripts:
+robust standard errors on nearly collinear designs, marginal effects
+after ordered, multinomial, mixed and panel binary models, the
+weak-instrument statistics of weighted IV fits, and the Sargan and Hansen
+degrees of freedom of `sp.xtabond`, among others.
+
 ### ⚠️ Correctness fixes
 
 From a retest of 1.51.0 on the scripts of the textbook-replication

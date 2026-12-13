@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.51.0 → Unreleased: ⚠️ retest of the textbook scripts (2026-12-13)
+## 1.51.0 → 1.51.1: ⚠️ retest of the textbook scripts (2026-12-13)
 
 Correctness fixes. Fits outside the described case do not move.
 
