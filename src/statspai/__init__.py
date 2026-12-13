@@ -2384,6 +2384,10 @@ __all__ = [
     "ledger_verify",
     "ledger_summary",
     "ledger_record",
+    "match_analyses",
+    "AnalysisMatches",
+    "replay_correction",
+    "ReplayCorrection",
     "ValidationScope",
     "result_card",
     "ResultCard",
@@ -3747,6 +3751,9 @@ _register_lazy("agent._translation._stata", "from_stata")
 _register_lazy("agent._translation._stata_run", "stata")
 _register_lazy("agent._translation._r", "from_r")
 _register_lazy("agent._translation._coverage", "translation_coverage")
+# Replays of an analysis: same or not, and the corrected p-value.
+_register_lazy("replay.matching", "match_analyses", "AnalysisMatches")
+_register_lazy("replay.correction", "replay_correction", "ReplayCorrection")
 # ``sp.doctor()``: which StatsPAI / Python / backends (stdlib only, but kept
 # off the cold-import path because it is a diagnostic).
 _register_lazy("_doctor", "doctor")

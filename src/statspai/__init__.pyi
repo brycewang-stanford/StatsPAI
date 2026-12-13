@@ -1519,6 +1519,10 @@ from .regression.truncreg import truncreg as truncreg
 from .regression.zeroinflated import hurdle as hurdle
 from .regression.zeroinflated import zinb as zinb
 from .regression.zeroinflated import zip_model as zip_model
+from .replay.correction import ReplayCorrection as ReplayCorrection
+from .replay.correction import replay_correction as replay_correction
+from .replay.matching import AnalysisMatches as AnalysisMatches
+from .replay.matching import match_analyses as match_analyses
 from .result_card import ResultCard as ResultCard
 from .result_card import result_card as result_card
 from .risk.backtest import RollingVaRResult as RollingVaRResult

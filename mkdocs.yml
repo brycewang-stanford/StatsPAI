@@ -192,6 +192,7 @@ nav:
       - "From a data MCP to an estimate (World Bank / FRED / OECD ingestion)": guides/data_mcp_ingestion.md
       - "Data from other textbooks (wooldridge / causaldata / Rdatasets, pinned by hash)": guides/textbook_data.md
       - "Robustness workflow": guides/robustness_workflow.md
+      - "Are two analyses the same? Matching and replay correction": guides/same_analysis.md
       - "When the interval can be trusted (what the reliability studies found)": guides/when_intervals_hold.md
       - "Building a historical-GIS panel (shapefiles → panel → estimator)": guides/gis_panel_construction.md
       - "Reproducibility & numerical stability": guides/reproducibility.md

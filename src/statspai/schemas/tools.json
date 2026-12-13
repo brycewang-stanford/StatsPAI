@@ -27885,6 +27885,65 @@
     "name": "match"
   },
   {
+    "description": "Decide by computation, not by description, which analyses are the same. Runs each analysis on the full data and on random subsets and groups those whose estimates agree on all of them. Use it to check whether two specifications written in different words are one analysis, to count the distinct analyses behind a set of calls, or to decide which replays of an agent selected the original analysis. Failure modes: data must be a DataFrame -> Pass the table the analyses take; reference <reference> is not one of the analyses -> Pass one of the names in analyses; up_to=<up_to> is not supported -> Use 'nothing', 'sign' or 'scale'. Alternatives: sp.spec_curve, sp.ledger_summary.",
+    "input_schema": {
+      "properties": {
+        "analyses": {
+          "description": "Name -> analysis. An analysis is a call written as text, \"sp.feols('y ~ x', data=df)\" (literal arguments only), or in Python a function of the table",
+          "type": "object"
+        },
+        "cluster": {
+          "description": "Column whose units are kept whole in a subset, such as the unit of a panel",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "n_subsets": {
+          "default": 5,
+          "description": "Random subsets besides the full data",
+          "type": "integer"
+        },
+        "reference": {
+          "description": "Name of the analysis to compare the others with",
+          "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "description": "Seed for the subsets",
+          "type": "integer"
+        },
+        "subset_frac": {
+          "default": 0.6,
+          "description": "Share of rows in a subset",
+          "type": "number"
+        },
+        "term": {
+          "description": "Coefficient to compare when a result has several; a dict name -> term when it differs by analysis",
+          "type": "string"
+        },
+        "tol": {
+          "default": 1e-08,
+          "description": "Largest relative difference between equal estimates",
+          "type": "number"
+        },
+        "up_to": {
+          "default": "sign",
+          "description": "Differences that do not count: none, the sign, or any constant factor (units)",
+          "enum": [
+            "nothing",
+            "sign",
+            "scale"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "analyses"
+      ],
+      "type": "object"
+    },
+    "name": "match_analyses"
+  },
+  {
     "description": "Treated-by-control distance matrix built from terms (Mahalanobis, rank-based Mahalanobis, near-exact penalties, calipers on a score), as R DOS2 mahal / smahal / addalmostexact / addcaliper; pass it to full_match, optimal_match or two_criteria_match. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Numeric covariates; Caliper terms need the score column. Failure modes: match_distance: the index of data has duplicate labels, so the rows and columns of the matrix could not name the units -> Call data.reset_index(drop=True) first; match_distance: give at least one term -> For instance terms=[{'type': 'mahalanobis', 'on': ['x1', 'x2']}]; match_distance: terms must be dicts; a matrix is already a distance -> Pass the matrix to the matcher directly. Alternatives: sp.full_match, sp.optimal_match, sp.two_criteria_match.",
     "input_schema": {
       "properties": {
@@ -42330,6 +42389,47 @@
       "type": "object"
     },
     "name": "regression_forest"
+  },
+  {
+    "description": "Correct a p-value for the specification search of the AI agent that reported it, from replays of that agent (Gunsilius, Van Dijcke and Wuthrich 2026). Takes how many replays on subsamples where the original analysis looks significant (tail) and on the others (body) selected the original analysis. Returns the corrected p-value, its upper bound and the tipping ratio, the difference in matching errors that would change the conclusion. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Replays behave like the original run of the agent; The judge misses true matches at the same rate in tail and body replays. Pre-conditions: the agent was reset and rerun on subsamples of the data; each replay is judged to have selected the original analysis or not. Failure modes: pvalue must lie in [0, 1], got <pvalue> -> Pass the p-value on the full data; alpha must lie in (0, 0.5), got <alpha> -> Use 0.05 for a 5 percent test. Alternatives: sp.match_analyses, sp.adjust_pvalues, sp.romano_wolf.",
+    "input_schema": {
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "Level of the replay test and of the upper bound",
+          "type": "number"
+        },
+        "body_matches": {
+          "description": "Body replays that selected the original analysis",
+          "type": "integer"
+        },
+        "body_replays": {
+          "description": "Body replays run",
+          "type": "integer"
+        },
+        "pvalue": {
+          "description": "p-value of the original analysis on the full data",
+          "type": "number"
+        },
+        "tail_matches": {
+          "description": "Tail replays that selected the original analysis; tail means the original gives p <= pvalue on the subsample",
+          "type": "integer"
+        },
+        "tail_replays": {
+          "description": "Tail replays run",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "body_matches",
+        "body_replays",
+        "pvalue",
+        "tail_matches",
+        "tail_replays"
+      ],
+      "type": "object"
+    },
+    "name": "replay_correction"
   },
   {
     "description": "Load a famous dataset and a step-by-step replication guide.",

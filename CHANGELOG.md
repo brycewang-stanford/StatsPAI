@@ -4,6 +4,26 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`sp.match_analyses(analyses, data)`** decides by computation which
+  analyses are the same. It runs each one on the full data and on random
+  subsets and groups those whose estimates agree on all of them, up to
+  the sign by default or up to a constant factor with `up_to="scale"`.
+  An analysis is a function of the table or a call written as text, the
+  form the specification ledger stores. With `reference=` it says which
+  analyses match one of them, and `.recognition(labels)` scores a judge
+  who compared descriptions instead. Analyses that fail or are not
+  reproducible are reported and matched to nothing.
+- **`sp.replay_correction(pvalue, tail_matches, tail_replays,
+  body_matches, body_replays)`** gives the corrected p-value of
+  Gunsilius, Van Dijcke and Wüthrich [@gunsilius2026inference] for an
+  analysis an AI agent selected, its upper bound, and the tipping ratio,
+  the difference in matching errors that would move it to `alpha`. The
+  estimate and the interval equal the authors' R code on 16 count
+  configurations.
+- Guide: `docs/guides/same_analysis.md`.
+
 ### Fixed
 
 - `sp.prod_fn` / `sp.wooldridge_prod`, and the second stage of the OP, LP

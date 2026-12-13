@@ -111,7 +111,11 @@ GENERIC_RAISE_MAX = 1902
 # record_degradation, because recording must never fail the user's call or
 # the server's shutdown (§7). The recording wrapper's own catch re-raises
 # unchanged after writing the failed call. Ceiling moves 594 -> 596.
-BROAD_EXCEPT_MAX = 596
+# sp.match_analyses (2026-12-13) runs analyses the caller passes in, which
+# can raise anything. One that fails is kept out of every group, its error
+# text is in ``.table["error"]``, a warning counts the failures, and the
+# call raises when none can be computed. Ceiling moves 596 -> 597.
+BROAD_EXCEPT_MAX = 597
 # Floor for structured (StatsPAIError-family) raises. The original 42 was
 # set when the taxonomy was introduced and never ratcheted; with ~2,680
 # structured raises in the tree it let almost all of them regress to bare

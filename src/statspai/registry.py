@@ -19245,6 +19245,185 @@ def _build_registry() -> None:
 
     register(
         FunctionSpec(
+            name="match_analyses",
+            category="robustness",
+            validation_notes=[
+                "Known-truth tests in tests/test_replay.py: analyses equal by "
+                "construction or by an algebraic identity "
+                "(Frisch-Waugh-Lovell, a rescaled outcome, two sample rules "
+                "that select the same rows) share a group; analyses that "
+                "agree on the full data only do not.",
+            ],
+            description=(
+                "Decide by computation, not by description, which analyses "
+                "are the same. Runs each analysis on the full data and on "
+                "random subsets and groups those whose estimates agree on "
+                "all of them. Use it to check whether two specifications "
+                "written in different words are one analysis, to count the "
+                "distinct analyses behind a set of calls, or to decide which "
+                "replays of an agent selected the original analysis."
+            ),
+            params=[
+                ParamSpec(
+                    "analyses",
+                    "dict",
+                    True,
+                    description=(
+                        "Name -> analysis. An analysis is a call written as "
+                        "text, \"sp.feols('y ~ x', data=df)\" (literal "
+                        "arguments only), or in Python a function of the "
+                        "table"
+                    ),
+                ),
+                ParamSpec("data", "DataFrame", True),
+                ParamSpec(
+                    "reference",
+                    "str",
+                    False,
+                    None,
+                    "Name of the analysis to compare the others with",
+                ),
+                ParamSpec(
+                    "term",
+                    "str",
+                    False,
+                    None,
+                    "Coefficient to compare when a result has several; a "
+                    "dict name -> term when it differs by analysis",
+                ),
+                ParamSpec(
+                    "n_subsets",
+                    "int",
+                    False,
+                    5,
+                    "Random subsets besides the full data",
+                ),
+                ParamSpec(
+                    "subset_frac", "float", False, 0.6, "Share of rows in a subset"
+                ),
+                ParamSpec(
+                    "cluster",
+                    "str",
+                    False,
+                    None,
+                    "Column whose units are kept whole in a subset, such as "
+                    "the unit of a panel",
+                ),
+                ParamSpec(
+                    "up_to",
+                    "str",
+                    False,
+                    "sign",
+                    "Differences that do not count: none, the sign, or any "
+                    "constant factor (units)",
+                    ["nothing", "sign", "scale"],
+                ),
+                ParamSpec(
+                    "tol",
+                    "float",
+                    False,
+                    1e-8,
+                    "Largest relative difference between equal estimates",
+                ),
+                ParamSpec("seed", "int", False, 0, "Seed for the subsets"),
+            ],
+            returns="AnalysisMatches",
+            example=(
+                "sp.match_analyses({'A': \"sp.regress('y ~ t', data=df)\", "
+                "'B': \"sp.feols('y ~ t', data=df)\"}, df, reference='A', "
+                "term='t')"
+            ),
+            tags=[
+                "robustness",
+                "replay",
+                "agent",
+                "specification",
+                "same analysis",
+                "audit",
+            ],
+            reference="[@gunsilius2026inference]",
+            alternatives=["spec_curve", "ledger_summary"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="replay_correction",
+            category="inference",
+            validation_notes=[
+                "R reference: the corrected p-value and both interval ends "
+                "equal the authors' replay.R on 16 count configurations, "
+                "including zero cells "
+                "(tests/reference_parity/test_replay_correction_parity.py).",
+            ],
+            description=(
+                "Correct a p-value for the specification search of the AI "
+                "agent that reported it, from replays of that agent "
+                "(Gunsilius, Van Dijcke and Wuthrich 2026). Takes how many "
+                "replays on subsamples where the original analysis looks "
+                "significant (tail) and on the others (body) selected the "
+                "original analysis. Returns the corrected p-value, its upper "
+                "bound and the tipping ratio, the difference in matching "
+                "errors that would change the conclusion."
+            ),
+            params=[
+                ParamSpec(
+                    "pvalue",
+                    "float",
+                    True,
+                    description="p-value of the original analysis on the full data",
+                ),
+                ParamSpec(
+                    "tail_matches",
+                    "int",
+                    True,
+                    description=(
+                        "Tail replays that selected the original analysis; tail "
+                        "means the original gives p <= pvalue on the subsample"
+                    ),
+                ),
+                ParamSpec("tail_replays", "int", True, description="Tail replays run"),
+                ParamSpec(
+                    "body_matches",
+                    "int",
+                    True,
+                    description="Body replays that selected the original analysis",
+                ),
+                ParamSpec("body_replays", "int", True, description="Body replays run"),
+                ParamSpec(
+                    "alpha",
+                    "float",
+                    False,
+                    0.05,
+                    "Level of the replay test and of the upper bound",
+                ),
+            ],
+            returns="ReplayCorrection",
+            example="sp.replay_correction(0.0252, 143, 1135, 133, 1850)",
+            tags=[
+                "replay",
+                "agent",
+                "post-selection",
+                "p-hacking",
+                "specification search",
+            ],
+            reference="[@gunsilius2026inference]",
+            pre_conditions=[
+                "the agent was reset and rerun on subsamples of the data",
+                "each replay is judged to have selected the original analysis "
+                "or not",
+            ],
+            assumptions=[
+                "Replays behave like the original run of the agent",
+                "The judge misses true matches at the same rate in tail and "
+                "body replays",
+            ],
+            alternatives=["match_analyses", "adjust_pvalues", "romano_wolf"],
+        )
+    )
+
+    register(
+        FunctionSpec(
             name="silence",
             # Session housekeeping, not an estimator: a context manager.
             category="utils",

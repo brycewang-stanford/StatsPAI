@@ -173,6 +173,12 @@ ZH_TERMS: Tuple[Tuple[str, str], ...] = (
     ("\u5b89\u6170\u5242\u68c0\u9a8c", "placebo"),
     # 安慰剂
     ("\u5b89\u6170\u5242", "placebo"),
+    # 同一个分析
+    ("\u540c\u4e00\u4e2a\u5206\u6790", "same analysis match_analyses"),
+    # 重放修正
+    ("\u91cd\u653e\u4fee\u6b63", "replay correction"),
+    # 重跑
+    ("\u91cd\u8dd1", "replay"),
     # 设定曲线
     ("\u8bbe\u5b9a\u66f2\u7ebf", "specification curve spec_curve"),
     # 多重检验

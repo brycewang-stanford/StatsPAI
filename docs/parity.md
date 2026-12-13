@@ -30,10 +30,10 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 | **Compared against R/Stata** (T2) | bit-exact | 529 |
 | | aligned | 77 |
 | | **subtotal** | **606** |
-| **No external software reference** | analytical-only (T1) | 471 |
+| **No external software reference** | analytical-only (T1) | 472 |
 | | external-replication (published numbers) | 54 |
-| | **subtotal** | **525** |
-| No numerical evidence yet | unverified | 720 |
+| | **subtotal** | **526** |
+| No numerical evidence yet | unverified | 723 |
 
 ### Honest denominators
 
@@ -41,10 +41,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 606 | 1108 | 1118 | 54.2% |
+| estimator callables | 606 | 1109 | 1120 | 54.1% |
 | infrastructure (parity N/A) | 0 | 17 | 247 | 0.0% |
-| result / exception classes | 0 | 6 | 486 | 0.0% |
-| **all registered** | 606 | 1131 | 1851 | 32.7% |
+| result / exception classes | 0 | 6 | 488 | 0.0% |
+| **all registered** | 606 | 1132 | 1855 | 32.7% |
 
 ### Coverage by estimator family
 
@@ -55,7 +55,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | causal | 200 | 369 | 373 |
 | timeseries | 24 | 81 | 81 |
 | regression | 55 | 78 | 78 |
-| inference | 34 | 73 | 74 |
+| inference | 34 | 74 | 75 |
 | panel | 38 | 53 | 53 |
 | bayes | 13 | 53 | 53 |
 | diagnostics | 24 | 43 | 47 |
@@ -70,8 +70,8 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | power | 8 | 14 | 14 |
 | nonparametric | 10 | 12 | 13 |
 | survival | 8 | 11 | 11 |
+| robustness | 4 | 9 | 10 |
 | survey | 6 | 9 | 9 |
-| robustness | 4 | 9 | 9 |
 | dag | 6 | 9 | 9 |
 | conformal_causal | 3 | 9 | 9 |
 | frontier | 5 | 9 | 9 |
@@ -778,7 +778,7 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `vec` | [`test_dogan_python_econometrics.py`](../tests/external_parity/test_dogan_python_econometrics.py) (+1) |
 | `winsor` | [`test_gow_ding_accounting.py`](../tests/external_parity/test_gow_ding_accounting.py) |
 
-## analytical-only — 471 functions
+## analytical-only — 472 functions
 
 Recovers a known DGP truth / closed-form identity within tolerance; no cross-package reference. See `tests/reference_parity/REFERENCES.md`.
 
@@ -1149,6 +1149,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `regime` | [`test_longitudinal_parity.py`](../tests/reference_parity/test_longitudinal_parity.py) |
 | `regression_forest` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
 | `regtable` | [`test_gaps_econ_parity.py`](../tests/reference_parity/test_gaps_econ_parity.py) |
+| `replay_correction` | [`test_replay_correction_parity.py`](../tests/reference_parity/test_replay_correction_parity.py) |
 | `result_card` | [`test_hdfe_fit_stats_reghdfe.py`](../tests/reference_parity/test_hdfe_fit_stats_reghdfe.py) |
 | `ripley` | [`test_spatial_gini_pointpattern_parity.py`](../tests/reference_parity/test_spatial_gini_pointpattern_parity.py) |
 | `risk_class_selection` | [`test_risk_class_selection_known_truth.py`](../tests/reference_parity/test_risk_class_selection_known_truth.py) |
@@ -1256,6 +1257,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `yun_nonlinear` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `ztest` | [`test_textbook_syllabus_stata_parity.py`](../tests/reference_parity/test_textbook_syllabus_stata_parity.py) |
 
-## unverified — 720 functions
+## unverified — 723 functions
 
 These are registered public functions with no cross-language or published-reference parity evidence attached **yet**. This is the honest coverage gap, not a claim of incorrectness — many are frontier methods with no Stata/R sibling to align against. Query any of them with `sp.parity_status(name)`; the closing roadmap lives in [`docs/dev/parity_status_roadmap.md`](dev/parity_status_roadmap.md).

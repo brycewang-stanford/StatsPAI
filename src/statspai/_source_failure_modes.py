@@ -2209,6 +2209,28 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "robust test.",
         }
     ],
+    "match_analyses": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Pass the table the analyses take.",
+            "symptom": "data must be a DataFrame",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Pass one of the names in analyses.",
+            "symptom": "reference <reference> is not one of the " "analyses",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Use 'nothing', 'sign' or 'scale'.",
+            "symptom": "up_to=<up_to> is not supported",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Agreement on the full data alone can be a " "coincidence.",
+            "symptom": "n_subsets must be a positive integer",
+        },
+    ],
     "match_distance": [
         {
             "exception": "statspai.MethodIncompatibility",
@@ -3066,6 +3088,18 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "symptom": "refresh_legend: source <src> for entry <k> is "
             "not an index into the <len(handles)> labelled "
             "artists",
+        },
+    ],
+    "replay_correction": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Pass the p-value on the full data.",
+            "symptom": "pvalue must lie in [0, 1], got <pvalue>",
+        },
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Use 0.05 for a 5 percent test.",
+            "symptom": "alpha must lie in (0, 0.5), got <alpha>",
         },
     ],
     "reset_spec_counter": [

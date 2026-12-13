@@ -46951,6 +46951,288 @@
   {
     "alias_of": null,
     "alternatives": [
+      "spec_curve",
+      "ledger_summary"
+    ],
+    "api_contract": "deprecation-cycle",
+    "assumptions": [],
+    "category": "robustness",
+    "cost_profile": "",
+    "description": "Decide by computation, not by description, which analyses are the same. Runs each analysis on the full data and on random subsets and groups those whose estimates agree on all of them. Use it to check whether two specifications written in different words are one analysis, to count the distinct analyses behind a set of calls, or to decide which replays of an agent selected the original analysis.",
+    "evidence": {
+      "grade": null,
+      "grade_basis": "no numerical evidence",
+      "module_id": null,
+      "reference": "",
+      "reference_versions": {},
+      "sides": [],
+      "source": null,
+      "status": "unverified",
+      "tests": [],
+      "tolerance": ""
+    },
+    "example": "sp.match_analyses({'A': \"sp.regress('y ~ t', data=df)\", 'B': \"sp.feols('y ~ t', data=df)\"}, df, reference='A', term='t')",
+    "failure_modes": [
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Pass the table the analyses take.",
+        "symptom": "data must be a DataFrame"
+      },
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Pass one of the names in analyses.",
+        "symptom": "reference <reference> is not one of the analyses"
+      },
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Use 'nothing', 'sign' or 'scale'.",
+        "symptom": "up_to=<up_to> is not supported"
+      },
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Agreement on the full data alone can be a coincidence.",
+        "symptom": "n_subsets must be a positive integer"
+      }
+    ],
+    "inherits_from": null,
+    "limitations": [],
+    "name": "match_analyses",
+    "not_recommended_when": [],
+    "pre_conditions": [],
+    "provenance": {
+      "alternatives": "curated",
+      "example": "curated",
+      "failure_modes": "source",
+      "reference": "curated",
+      "returns": "curated"
+    },
+    "reference": "[@gunsilius2026inference]",
+    "returns": {
+      "class": "AnalysisMatches",
+      "description": "AnalysisMatches",
+      "fields": {
+        "estimates": "pd.DataFrame",
+        "n_analyses": "int",
+        "n_groups": "int",
+        "n_subsets": "int",
+        "reference": "Optional[str]",
+        "seed": "int",
+        "separation": "float",
+        "subset_size": "int",
+        "table": "pd.DataFrame",
+        "tol": "float",
+        "up_to": "str"
+      }
+    },
+    "signature": {
+      "description": "Decide by computation, not by description, which analyses are the same. Runs each analysis on the full data and on random subsets and groups those whose estimates agree on all of them. Use it to check whether two specifications written in different words are one analysis, to count the distinct analyses behind a set of calls, or to decide which replays of an agent selected the original analysis.",
+      "name": "match_analyses",
+      "parameters": {
+        "properties": {
+          "analyses": {
+            "description": "Name -> analysis. An analysis is a call written as text, \"sp.feols('y ~ x', data=df)\" (literal arguments only), or in Python a function of the table",
+            "type": "object"
+          },
+          "cluster": {
+            "description": "Column whose units are kept whole in a subset, such as the unit of a panel",
+            "type": "string",
+            "x-statspai-role": "column"
+          },
+          "data": {
+            "description": "The table the analyses are run on.",
+            "type": "object",
+            "x-statspai-role": "dataframe"
+          },
+          "n_subsets": {
+            "default": 5,
+            "description": "Random subsets besides the full data",
+            "type": "integer"
+          },
+          "reference": {
+            "description": "Name of the analysis to compare the others with",
+            "type": "string"
+          },
+          "seed": {
+            "default": 0,
+            "description": "Seed for the subsets",
+            "type": "integer"
+          },
+          "subset_frac": {
+            "default": 0.6,
+            "description": "Share of rows in a subset",
+            "type": "number"
+          },
+          "term": {
+            "description": "Coefficient to compare when a result has several; a dict name -> term when it differs by analysis",
+            "type": "string"
+          },
+          "tol": {
+            "default": 1e-08,
+            "description": "Largest relative difference between equal estimates",
+            "type": "number"
+          },
+          "up_to": {
+            "default": "sign",
+            "description": "Differences that do not count: none, the sign, or any constant factor (units)",
+            "enum": [
+              "nothing",
+              "sign",
+              "scale"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "analyses",
+          "data"
+        ],
+        "type": "object"
+      }
+    },
+    "stability": "stable",
+    "typical_n_min": null,
+    "validation_notes": [
+      "Known-truth tests in tests/test_replay.py: analyses equal by construction or by an algebraic identity (Frisch-Waugh-Lovell, a rescaled outcome, two sample rules that select the same rows) share a group; analyses that agree on the full data only do not."
+    ],
+    "validation_status": "api_stable"
+  },
+  {
+    "alias_of": null,
+    "alternatives": [
+      "match_analyses",
+      "adjust_pvalues",
+      "romano_wolf"
+    ],
+    "api_contract": "deprecation-cycle",
+    "assumptions": [
+      "Replays behave like the original run of the agent",
+      "The judge misses true matches at the same rate in tail and body replays"
+    ],
+    "category": "inference",
+    "cost_profile": "",
+    "description": "Correct a p-value for the specification search of the AI agent that reported it, from replays of that agent (Gunsilius, Van Dijcke and Wuthrich 2026). Takes how many replays on subsamples where the original analysis looks significant (tail) and on the others (body) selected the original analysis. Returns the corrected p-value, its upper bound and the tipping ratio, the difference in matching errors that would change the conclusion. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "evidence": {
+      "grade": "T1",
+      "grade_basis": "derived from status and sides",
+      "module_id": null,
+      "reference": "",
+      "reference_versions": {},
+      "sides": [
+        "py"
+      ],
+      "source": "reference_parity",
+      "status": "analytical-only",
+      "tests": [
+        "tests/reference_parity/test_replay_correction_parity.py"
+      ],
+      "tolerance": ""
+    },
+    "example": "sp.replay_correction(0.0252, 143, 1135, 133, 1850)",
+    "failure_modes": [
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Pass the p-value on the full data.",
+        "symptom": "pvalue must lie in [0, 1], got <pvalue>"
+      },
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Use 0.05 for a 5 percent test.",
+        "symptom": "alpha must lie in (0, 0.5), got <alpha>"
+      }
+    ],
+    "inherits_from": null,
+    "limitations": [],
+    "name": "replay_correction",
+    "not_recommended_when": [],
+    "pre_conditions": [
+      "the agent was reset and rerun on subsamples of the data",
+      "each replay is judged to have selected the original analysis or not"
+    ],
+    "provenance": {
+      "alternatives": "curated",
+      "assumptions": "curated",
+      "example": "curated",
+      "failure_modes": "source",
+      "pre_conditions": "curated",
+      "reference": "curated",
+      "returns": "curated"
+    },
+    "reference": "[@gunsilius2026inference]",
+    "returns": {
+      "class": "ReplayCorrection",
+      "description": "ReplayCorrection",
+      "fields": {
+        "alpha": "float",
+        "body_rate": "float",
+        "ci": "Tuple[float, float]",
+        "counts": "Dict[str, int]",
+        "multiplier": "float",
+        "p_value": "float",
+        "status": "str",
+        "tail_rate": "float",
+        "tipping_ratio": "float",
+        "uncorrected": "float",
+        "upper_bound": "float"
+      }
+    },
+    "signature": {
+      "description": "Correct a p-value for the specification search of the AI agent that reported it, from replays of that agent (Gunsilius, Van Dijcke and Wuthrich 2026). Takes how many replays on subsamples where the original analysis looks significant (tail) and on the others (body) selected the original analysis. Returns the corrected p-value, its upper bound and the tipping ratio, the difference in matching errors that would change the conclusion. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "name": "replay_correction",
+      "parameters": {
+        "properties": {
+          "alpha": {
+            "default": 0.05,
+            "description": "Level of the replay test and of the upper bound",
+            "type": "number"
+          },
+          "body_matches": {
+            "description": "Body replays that selected the original analysis",
+            "type": "integer"
+          },
+          "body_replays": {
+            "description": "Body replays run",
+            "type": "integer"
+          },
+          "pvalue": {
+            "description": "p-value of the original analysis on the full data",
+            "type": "number"
+          },
+          "tail_matches": {
+            "description": "Tail replays that selected the original analysis; tail means the original gives p <= pvalue on the subsample",
+            "type": "integer"
+          },
+          "tail_replays": {
+            "description": "Tail replays run",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pvalue",
+          "tail_matches",
+          "tail_replays",
+          "body_matches",
+          "body_replays"
+        ],
+        "type": "object"
+      }
+    },
+    "stability": "stable",
+    "typical_n_min": null,
+    "validation_notes": [
+      "R reference: the corrected p-value and both interval ends equal the authors' replay.R on 16 count configurations, including zero cells (tests/reference_parity/test_replay_correction_parity.py).",
+      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_replay_correction_parity.py"
+    ],
+    "validation_status": "validated"
+  },
+  {
+    "alias_of": null,
+    "alternatives": [
       "reset_spec_counter"
     ],
     "api_contract": "deprecation-cycle",

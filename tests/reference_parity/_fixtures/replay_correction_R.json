@@ -1,0 +1,183 @@
+{
+  "source": "code/lib/replay.R of github.com/Davidvandijcke/inference_after_coding_agents_replication at c96aaefc2efb3a55d8d74d6157e96129b4a57309 (MIT License); replay_estimate and replay_interval_lr(gamma = 2 * alpha)",
+  "generator": "tests/reference_parity/_generate_replay_correction_R.R",
+  "r_version": "R version 4.5.2 (2025-10-31)",
+  "rows": [
+    {
+      "pvalue": 0.0251693166429006,
+      "tail_matches": 143,
+      "tail_replays": 1135,
+      "body_matches": 133,
+      "body_replays": 1850,
+      "alpha": 0.05,
+      "p": 0.0432895446443279,
+      "lower": 0.0358963012695312,
+      "upper": 0.0521392822265625
+    },
+    {
+      "pvalue": 0.0251693166429006,
+      "tail_matches": 12,
+      "tail_replays": 1142,
+      "body_matches": 13,
+      "body_replays": 1858,
+      "alpha": 0.05,
+      "p": 0.0373282773799969,
+      "lower": 0.0189666748046875,
+      "upper": 0.0712890625
+    },
+    {
+      "pvalue": 0.0284320863889777,
+      "tail_matches": 251,
+      "tail_replays": 1073,
+      "body_matches": 243,
+      "body_replays": 1909,
+      "alpha": 0.05,
+      "p": 0.0510340294425322,
+      "lower": 0.0447158813476562,
+      "upper": 0.0581893920898438
+    },
+    {
+      "pvalue": 0.0269251960652278,
+      "tail_matches": 270,
+      "tail_replays": 1493,
+      "body_matches": 133,
+      "body_replays": 1493,
+      "alpha": 0.05,
+      "p": 0.053185085375625,
+      "lower": 0.04534912109375,
+      "upper": 0.0624542236328125
+    },
+    {
+      "pvalue": 0.0411782718890429,
+      "tail_matches": 1348,
+      "tail_replays": 1494,
+      "body_matches": 1351,
+      "body_replays": 1494,
+      "alpha": 0.05,
+      "p": 0.0410905896556984,
+      "lower": 0.040283203125,
+      "upper": 0.0419158935546875
+    },
+    {
+      "pvalue": 0.0123,
+      "tail_matches": 31,
+      "tail_replays": 500,
+      "body_matches": 7,
+      "body_replays": 500,
+      "alpha": 0.05,
+      "p": 0.0522672442153745,
+      "lower": 0.027191162109375,
+      "upper": 0.104354858398438
+    },
+    {
+      "pvalue": 0.0123,
+      "tail_matches": 79,
+      "tail_replays": 500,
+      "body_matches": 32,
+      "body_replays": 500,
+      "alpha": 0.05,
+      "p": 0.0298267854785884,
+      "lower": 0.0215072631835938,
+      "upper": 0.0418930053710938
+    },
+    {
+      "pvalue": 0.0123,
+      "tail_matches": 79,
+      "tail_replays": 500,
+      "body_matches": 32,
+      "body_replays": 500,
+      "alpha": 0.01,
+      "p": 0.0298267854785884,
+      "lower": 0.01904296875,
+      "upper": 0.0479278564453125
+    },
+    {
+      "pvalue": 0.04,
+      "tail_matches": 5,
+      "tail_replays": 40,
+      "body_matches": 3,
+      "body_replays": 200,
+      "alpha": 0.05,
+      "p": 0.257731958762887,
+      "lower": 0.0930328369140625,
+      "upper": 0.610328674316406
+    },
+    {
+      "pvalue": 0.04,
+      "tail_matches": 0,
+      "tail_replays": 40,
+      "body_matches": 3,
+      "body_replays": 200,
+      "alpha": 0.05,
+      "p": 0,
+      "lower": 0,
+      "upper": 0.169708251953125
+    },
+    {
+      "pvalue": 0.04,
+      "tail_matches": 5,
+      "tail_replays": 40,
+      "body_matches": 0,
+      "body_replays": 200,
+      "alpha": 0.05,
+      "p": 1,
+      "lower": 0.283157348632812,
+      "upper": 1
+    },
+    {
+      "pvalue": 0.04,
+      "tail_matches": 40,
+      "tail_replays": 40,
+      "body_matches": 200,
+      "body_replays": 200,
+      "alpha": 0.05,
+      "p": 0.04,
+      "lower": 0.0371246337890625,
+      "upper": 0.0406036376953125
+    },
+    {
+      "pvalue": 0.04,
+      "tail_matches": 40,
+      "tail_replays": 40,
+      "body_matches": 0,
+      "body_replays": 200,
+      "alpha": 0.05,
+      "p": 1,
+      "lower": 0.730316162109375,
+      "upper": 1
+    },
+    {
+      "pvalue": 0.3,
+      "tail_matches": 10,
+      "tail_replays": 60,
+      "body_matches": 20,
+      "body_replays": 60,
+      "alpha": 0.1,
+      "p": 0.176470588235294,
+      "lower": 0.116943359375,
+      "upper": 0.253654479980469
+    },
+    {
+      "pvalue": 0.0001,
+      "tail_matches": 20,
+      "tail_replays": 40,
+      "body_matches": 2,
+      "body_replays": 200,
+      "alpha": 0.05,
+      "p": 0.00497561946462335,
+      "lower": 0.00160980224609375,
+      "upper": 0.0233154296875
+    },
+    {
+      "pvalue": 0.9,
+      "tail_matches": 10,
+      "tail_replays": 40,
+      "body_matches": 30,
+      "body_replays": 200,
+      "alpha": 0.05,
+      "p": 0.9375,
+      "lower": 0.892791748046875,
+      "upper": 0.9620361328125
+    }
+  ]
+}

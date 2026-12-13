@@ -113,6 +113,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `bunching` | 1,449 | 5 | 8 |
 | `bridge` | 1,345 | 8 | 2 |
 | `imputation` | 1,274 | 4 | 4 |
+| `replay` | 1,268 | 5 | 4 |
 | `principal_strat` | 1,257 | 2 | 3 |
 | `dtr` | 1,203 | 5 | 8 |
 | `causal_impact` | 1,200 | 3 | 3 |
