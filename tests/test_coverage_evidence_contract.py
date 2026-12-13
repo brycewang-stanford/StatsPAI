@@ -26,7 +26,7 @@ def test_root_coverage_xml_is_not_a_committed_evidence_artifact():
 def test_ci_coverage_ratchet_consumes_same_job_generated_xml():
     workflow = _read(".github/workflows/ci-cd.yml")
     coverage_step = (
-        "pytest tests/ -v --cov=statspai --cov-report=xml "
+        "pytest tests/ -q -n auto --dist worksteal --cov=statspai --cov-report=xml "
         "--cov-report=term-missing --cov-fail-under=60"
     )
     ratchet_step = (

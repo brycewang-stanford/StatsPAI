@@ -90,7 +90,9 @@ PYTHONPATH="$(pwd)/src" python3 scripts/dump_schemas.py
 1.48.0 那一轮，一个几百行的数据路由拖成了一整天。时间花在检查连锁触发、发版顺带收进别人的工作、多会话互等上。下面三条是从那次总结出来的：
 
 - **功能和发版分开**。功能做完、闸门全绿就推，不等发版。发版单独一个会话、单独一个时间点做，只收已在 main 上的东西。发版窗口里只放行警告文字写着本版本号的 commit，其余的等 tag 之后再推。
-- **Linux 抽查跟着功能走**。推一批新测试之后，马上在 Linux 上抽查这批文件：`gh workflow run linux-spot-check.yml --ref main -f pytest_args="<files>" -f pandas3=true`。不要攒到发版时，再用 `git diff --name-only v<上一版>..HEAD -- tests` 一次扫几百个文件。
+- **Linux 抽查跟着功能走**。推一批新测试之后，马上在 Linux 上抽查这批文件：`gh workflow run linux-spot-check.yml --ref main -f pytest_args="<files>"`。不要攒到发版时，再用 `git diff --name-only v<上一版>..HEAD -- tests` 一次扫几百个文件。
 - **路上发现的无关问题先记下来**。写进未决项，问过用户再做，不顺手扩大范围。数值错误除外：发现了就停下来报告。
+
+- **全平台测试只有三个组合（2026-12-13）**：Ubuntu 3.10（最旧依赖、覆盖率、静态闸门）、Ubuntu 3.13（全部依赖的最新版，含 pandas 3）、Windows 3.13，每个组合多进程并行。原来是 11 个，其中 pandas 3 那条与 Ubuntu 3.13 的依赖版本完全相同。发版前手动跑：`gh workflow run ci-cd.yml --ref main -f publish_target=none -f test_scope=full`。不要为了单次失败加组合：先看失败是不是现有三个组合也能抓到。macOS 由本机全量覆盖。
 
 重录 trace 只用一条命令：`python scripts/trace_parity_provenance.py --stale`（见 CLAUDE.md §5.1）。
