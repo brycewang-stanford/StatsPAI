@@ -236,7 +236,10 @@ REMEDIATIONS: List[Dict[str, Any]] = [
     },
     # --- RD: McCrary / manipulation ---
     {
-        "match": r"(mccrary|manipulation|density discontinuity).{0,40}(reject|significant|detect)",
+        "match": (
+            r"(mccrary|manipulation|density discontinuity).{0,40}(reject|significant|"
+            r"detect)"
+        ),
         "category": "mccrary_reject",
         "diagnosis": (
             "Running-variable density has a discontinuity at the "
@@ -253,7 +256,10 @@ REMEDIATIONS: List[Dict[str, Any]] = [
     },
     # --- DML: orthogonality / score mean ≠ 0 ---
     {
-        "match": r"(orthogonal.{0,20}(fail|violat)|score mean.{0,10}\u2260|score mean.{0,10}!=|dml.*bias)",
+        "match": (
+            r"(orthogonal.{0,20}(fail|violat)|score mean.{0,10}\u2260|"
+            r"score mean.{0,10}!=|dml.*bias)"
+        ),
         "category": "dml_ortho_fail",
         "diagnosis": (
             "Double-ML nuisance estimates did not yield a zero-mean "
@@ -283,7 +289,10 @@ REMEDIATIONS: List[Dict[str, Any]] = [
     },
     # --- Matching / IPW: overlap violation ---
     {
-        "match": r"(overlap.{0,40}(violat|fail|thin|poor)|common support|extreme propensity)",
+        "match": (
+            r"(overlap.{0,40}(violat|fail|thin|poor)|common support|"
+            r"extreme propensity)"
+        ),
         "category": "overlap_violation",
         "diagnosis": (
             "Propensity-score overlap is thin — treated and control "
@@ -329,7 +338,10 @@ REMEDIATIONS: List[Dict[str, Any]] = [
     },
     # --- Synthetic control: poor pre-fit ---
     {
-        "match": r"(pre.?treatment rmse.{0,20}(large|high)|synth.{0,20}no.?fit|pre.fit poor)",
+        "match": (
+            r"(pre.?treatment rmse.{0,20}(large|high)|synth.{0,20}no.?fit|"
+            r"pre.fit poor)"
+        ),
         "category": "synth_no_pretrend_fit",
         "diagnosis": (
             "Pre-treatment RMSE is large relative to outcome scale — "
@@ -405,7 +417,10 @@ REMEDIATIONS: List[Dict[str, Any]] = [
     },
     # --- Sample / cohort too thin (expanded) ---
     {
-        "match": r"(thin cohort|single treated|only one treatment|cohort size.{0,10}[=<]\s*1)",
+        "match": (
+            r"(thin cohort|single treated|only one treatment|"
+            r"cohort size.{0,10}[=<]\s*1)"
+        ),
         "category": "small_cohort",
         "diagnosis": (
             "One or more cohorts has too few units to estimate "
@@ -420,7 +435,10 @@ REMEDIATIONS: List[Dict[str, Any]] = [
     },
     # --- Design unknown ---
     {
-        "match": r"(design.{0,20}(not inferr|unknown|ambiguous)|could not.{0,10}identif.{0,10}design)",
+        "match": (
+            r"(design.{0,20}(not inferr|unknown|ambiguous)|"
+            r"could not.{0,10}identif.{0,10}design)"
+        ),
         "category": "identification_unknown",
         "diagnosis": (
             "sp.recommend / sp.causal could not unambiguously infer "

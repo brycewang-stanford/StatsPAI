@@ -83,9 +83,10 @@ def test_remediation_still_recognises_the_not_equal_sign():
 
     rem = importlib.import_module("statspai.agent.remediation")
     source = Path(rem.__file__).read_text(encoding="utf-8")
-    line = next(ln for ln in source.splitlines() if "dml.*bias" in ln)
-    pattern = ast.literal_eval(line.split(":", 1)[1].strip().rstrip(","))
-    assert gate.ascii_source_text(line) == line
+    (pattern,) = [r["match"] for r in rem.REMEDIATIONS if "dml.*bias" in r["match"]]
+    # The release rewrites the source in ASCII; the pattern must come out intact.
+    rewritten = ast.walk(ast.parse(gate.ascii_source_text(source)))
+    assert pattern in [n.value for n in rewritten if isinstance(n, ast.Constant)]
     assert re.search(pattern, "score mean ≠ 0", re.I)
     assert re.search(pattern, "score mean != 0", re.I)
 

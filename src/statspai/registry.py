@@ -1362,7 +1362,10 @@ def _build_registry() -> None:
                 _MISSING_PARAM,
             ],
             returns="EconometricResults",
-            example='sp.iv("wage ~ (education ~ parent_edu + distance) + experience", data=df, method="liml")',
+            example=(
+                'sp.iv("wage ~ (education ~ parent_edu + distance) + experience", '
+                'data=df, method="liml")'
+            ),
             tags=[
                 "iv",
                 "2sls",
@@ -1517,7 +1520,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="EconometricResults",
-            example='sp.ivreg("wage ~ (education ~ parent_edu + distance) + experience", data=df)',
+            example=(
+                'sp.ivreg("wage ~ (education ~ parent_edu + distance) + experience", '
+                "data=df)"
+            ),
             tags=["iv", "2sls", "instrumental", "variable", "endogeneity"],
         )
     )
@@ -1684,7 +1690,10 @@ def _build_registry() -> None:
                 _MISSING_PARAM,
             ],
             returns="EconometricResults",
-            example='sp.heckman(df, y="wage", x=["education", "experience"], select="employed", z=["age", "kids"])',
+            example=(
+                'sp.heckman(df, y="wage", x=["education", "experience"], '
+                'select="employed", z=["age", "kids"])'
+            ),
             tags=["selection", "heckman", "bias"],
             reference="Heckman (1979)",
         )
@@ -2767,7 +2776,10 @@ def _build_registry() -> None:
                 ParamSpec("alpha", "float", False, 0.05, "Significance level"),
             ],
             returns="EconometricResults or MEGLMResult",
-            example='sp.xtnbreg("visits ~ age + income", data=df, entity="person", model="fe")',
+            example=(
+                'sp.xtnbreg("visits ~ age + income", data=df, entity="person", '
+                'model="fe")'
+            ),
             tags=["panel", "count", "negative-binomial", "xtnbreg"],
             alternatives=["nbreg", "menbreg", "poisson", "ppmlhdfe"],
         )
@@ -3097,7 +3109,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalResult",
-            example='sp.ddd(df, y="employment", treat="nj", time="post", subgroup="low_wage")',
+            example=(
+                'sp.ddd(df, y="employment", treat="nj", time="post", '
+                'subgroup="low_wage")'
+            ),
             tags=["ddd", "triple", "did", "causal", "subgroup"],
             reference="Gruber (1994); Olden & Møen (2022) [@olden2022triple]",
             pre_conditions=[
@@ -3398,7 +3413,10 @@ def _build_registry() -> None:
                 _MISSING_PARAM,
             ],
             returns="CausalResult",
-            example='sp.callaway_santanna(df, y="earnings", g="first_treat", t="year", i="worker")',
+            example=(
+                'sp.callaway_santanna(df, y="earnings", g="first_treat", t="year", '
+                'i="worker")'
+            ),
             tags=["did", "staggered", "causal", "cs", "group_time"],
             reference="Callaway & Sant'Anna (2021) J. Econometrics",
             pre_conditions=[
@@ -3908,7 +3926,10 @@ def _build_registry() -> None:
                     "str",
                     False,
                     "classic",
-                    "SCM variant: classic/demeaned/detrended/unconstrained/elastic_net/augmented/sdid/gsynth/staggered",
+                    (
+                        "SCM variant: classic/demeaned/detrended/unconstrained/"
+                        "elastic_net/augmented/sdid/gsynth/staggered"
+                    ),
                 ),
                 ParamSpec(
                     "backend",
@@ -3935,7 +3956,10 @@ def _build_registry() -> None:
                 _MISSING_PARAM,
             ],
             returns="CausalResult",
-            example='sp.synth(data=df, outcome="gdp", unit="state", time="year", treated_unit="CA", treatment_time=1989, method="demeaned")',
+            example=(
+                'sp.synth(data=df, outcome="gdp", unit="state", time="year", '
+                'treated_unit="CA", treatment_time=1989, method="demeaned")'
+            ),
             tags=[
                 "synth",
                 "synthetic",
@@ -4182,7 +4206,10 @@ def _build_registry() -> None:
                 _MISSING_PARAM,
             ],
             returns="CausalResult",
-            example='sp.dml(df, y="wage", treat="training", covariates=["age","edu"], model="plr")',
+            example=(
+                'sp.dml(df, y="wage", treat="training", covariates=["age","edu"], '
+                'model="plr")'
+            ),
             tags=[
                 "dml",
                 "ml",
@@ -4207,7 +4234,11 @@ def _build_registry() -> None:
             assumptions=[
                 "Unconfoundedness: Y(d) ⊥ D | X (conditional ignorability)",
                 "Overlap: 0 < P(D=1 | X) < 1 for the estimand support (strong for IRM)",
-                "Nuisance-function estimators converge at op(n^{-1/4}) — fast enough that the orthogonal moment gives a √n-consistent, asymptotically normal estimate of the target parameter",
+                (
+                    "Nuisance-function estimators converge at op(n^{-1/4}) — fast "
+                    "enough that the orthogonal moment gives a √n-consistent, "
+                    "asymptotically normal estimate of the target parameter"
+                ),
                 "For IV variants (PLIV/IIVM): relevance + exclusion + monotonicity",
             ],
             failure_modes=[
@@ -4376,7 +4407,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalResult",
-            example='sp.tarnet(df, y="outcome", treat="treated", covariates=["x1","x2"], validation_fraction=0.2)',
+            example=(
+                'sp.tarnet(df, y="outcome", treat="treated", covariates=["x1","x2"], '
+                "validation_fraction=0.2)"
+            ),
             tags=[
                 "neural_causal",
                 "tarnet",
@@ -4420,7 +4454,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalResult",
-            example='sp.cfrnet(df, y="outcome", treat="treated", covariates=["x1","x2"], ipm_weight=1.0)',
+            example=(
+                'sp.cfrnet(df, y="outcome", treat="treated", covariates=["x1","x2"], '
+                "ipm_weight=1.0)"
+            ),
             tags=[
                 "neural_causal",
                 "cfrnet",
@@ -4470,7 +4507,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalResult",
-            example='sp.dragonnet(df, y="outcome", treat="treated", covariates=["x1","x2"], validation_fraction=0.2)',
+            example=(
+                'sp.dragonnet(df, y="outcome", treat="treated", '
+                'covariates=["x1","x2"], validation_fraction=0.2)'
+            ),
             tags=[
                 "neural_causal",
                 "dragonnet",
@@ -5294,7 +5334,10 @@ def _build_registry() -> None:
                 "average_treatment_effect(), best_linear_projection(A), "
                 "variable_importance(), detail (nuisance sources, compliance range)."
             ),
-            example='sp.iv_forest(df, y="y", treat="d", instrument="z", covariates=["x1", "x2"])',
+            example=(
+                'sp.iv_forest(df, y="y", treat="d", instrument="z", covariates=["x1", '
+                '"x2"])'
+            ),
             tags=["forest", "iv", "late", "heterogeneous", "causal", "grf"],
             reference=(
                 "[@athey2019generalized], [@aronow2013beyond], "
@@ -5523,7 +5566,9 @@ def _build_registry() -> None:
                 "(dicts by arm), cate (OOB, per arm), propensities, predict(newdata), "
                 "average_treatment_effect(), best_linear_projection(A), get_scores()."
             ),
-            example='sp.multi_arm_forest(df, y="y", treat="arm", covariates=["x1", "x2"])',
+            example=(
+                'sp.multi_arm_forest(df, y="y", treat="arm", covariates=["x1", "x2"])'
+            ),
             tags=["forest", "multi-arm", "heterogeneous", "causal", "grf"],
             reference="[@athey2019generalized], [@nie2021quasi]",
             pre_conditions=[
@@ -5957,7 +6002,10 @@ def _build_registry() -> None:
                 "target), cate (OOB), cate_variance, horizon, target, predict(newdata),"
                 " best_linear_projection(A)."
             ),
-            example='sp.causal_survival_forest(df, time="t", event="d", treat="w", covariates=["x1"], horizon=5)',
+            example=(
+                'sp.causal_survival_forest(df, time="t", event="d", treat="w", '
+                'covariates=["x1"], horizon=5)'
+            ),
             tags=["forest", "survival", "rmst", "heterogeneous", "causal", "grf"],
             reference="[@cui2023estimating], [@athey2019generalized]",
             pre_conditions=[
@@ -6709,7 +6757,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="Meta-learner result with CATE predictions",
-            example='sp.metalearner(df, y="outcome", treat="treat", covariates=["x1","x2"], learner="x")',
+            example=(
+                'sp.metalearner(df, y="outcome", treat="treat", '
+                'covariates=["x1","x2"], learner="x")'
+            ),
             tags=[
                 "metalearner",
                 "cate",
@@ -7780,7 +7831,8 @@ def _build_registry() -> None:
                     "Small-sample convention: None is 'stata' wherever it "
                     "is defined and differs from linearmodels (since 1.42), "
                     "linearmodels' scaling elsewhere; 'linearmodels' keeps the "
-                    "pre-1.42 numbers; 'stata' = xtreg/areg/regress (G/(G-1)*(N-1)/(N-K), "
+                    "pre-1.42 numbers; 'stata' = xtreg/areg/regress "
+                    "(G/(G-1)*(N-1)/(N-K), "
                     "t(G-1), z for RE, xtreg vce(robust) = cluster on unit); "
                     "'fixest' = R fixest default ssc() (fe/twoway/pooled/fd)",
                     ["stata", "fixest", "linearmodels"],
@@ -7812,7 +7864,10 @@ def _build_registry() -> None:
                 _MISSING_PARAM,
             ],
             returns="PanelResults",
-            example='sp.panel(df, "wage ~ edu + exp", entity="worker", time="year", method="fe")',
+            example=(
+                'sp.panel(df, "wage ~ edu + exp", entity="worker", time="year", '
+                'method="fe")'
+            ),
             tags=[
                 "panel",
                 "fe",
@@ -7854,7 +7909,9 @@ def _build_registry() -> None:
                 ),
             ],
             returns="DataFrame",
-            example='sp.panel_compare(df, "wage ~ edu + exp", entity="id", time="year")',
+            example=(
+                'sp.panel_compare(df, "wage ~ edu + exp", entity="id", time="year")'
+            ),
             tags=["panel", "comparison", "diagnostics"],
         )
     )
@@ -7960,7 +8017,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalResult",
-            example='sp.xtabond(df, y="output", x=["capital", "labor"], id="firm", time="year")',
+            example=(
+                'sp.xtabond(df, y="output", x=["capital", "labor"], id="firm", '
+                'time="year")'
+            ),
             tags=["gmm", "dynamic", "panel", "arellano-bond"],
             reference="Arellano & Bond (1991); Blundell & Bond (1998)",
         )
@@ -8061,7 +8121,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalImpactEstimator result",
-            example='sp.causal_impact(df, y="sales", time="date", intervention_time="2020-03-15")',
+            example=(
+                'sp.causal_impact(df, y="sales", time="date", '
+                'intervention_time="2020-03-15")'
+            ),
             tags=["timeseries", "bayesian", "impact", "intervention"],
             reference="Brodersen et al. (2015)",
         )
@@ -8105,7 +8168,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="SurveyDesign",
-            example='design = sp.svydesign(df, weights="pw", strata="region", cluster="psu")',
+            example=(
+                'design = sp.svydesign(df, weights="pw", strata="region", '
+                'cluster="psu")'
+            ),
             tags=["survey", "weights", "design", "sampling"],
         )
     )
@@ -8448,7 +8514,8 @@ def _build_registry() -> None:
             ],
             returns="RegtableResult",
             example=(
-                'sp.regtable(m_ols, m_iv, template="qje", multi_se={"Bootstrap SE": [se1, se2]}, '
+                'sp.regtable(m_ols, m_iv, template="qje", multi_se={"Bootstrap SE": '
+                "[se1, se2]}, "
                 'repro={"data": df, "seed": 42}, filename="table1.tex")'
             ),
             tags=[
@@ -8550,7 +8617,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="PaperTables",
-            example='sp.paper_tables(main=[r1,r2,r3,r4], template="aer", docx_filename="t1.docx")',
+            example=(
+                'sp.paper_tables(main=[r1,r2,r3,r4], template="aer", '
+                'docx_filename="t1.docx")'
+            ),
             tags=["output", "table", "publication", "multi-panel", "paper"],
         )
     )
@@ -8679,7 +8749,9 @@ def _build_registry() -> None:
                 ParamSpec("alpha", "float", False, 0.05, "Forecast interval level"),
             ],
             returns="ARDLResult",
-            example='sp.ardl(df, "gdp_growth", "term_spread", lags="bic", x_lags="same")',
+            example=(
+                'sp.ardl(df, "gdp_growth", "term_spread", lags="bic", x_lags="same")'
+            ),
             tags=["timeseries", "forecasting", "autoregression", "adl", "granger"],
         )
     )
@@ -9213,7 +9285,9 @@ def _build_registry() -> None:
                 ParamSpec("alpha", "float", False, 0.05, "1 - confidence level"),
             ],
             returns="EconometricResults",
-            example='sp.cnsreg("lnq ~ lnk + lnl", data=df, constraints="lnk + lnl = 1")',
+            example=(
+                'sp.cnsreg("lnq ~ lnk + lnl", data=df, constraints="lnk + lnl = 1")'
+            ),
             tags=["regression", "constraints", "restricted", "minimum-distance"],
             reference="hansen2022econometrics",
             assumptions=[
@@ -16939,7 +17013,10 @@ def _build_registry() -> None:
                     "str",
                     False,
                     "raw",
-                    "Binary covariates as raw differences in proportion or standardized",
+                    (
+                        "Binary covariates as raw differences in proportion or "
+                        "standardized"
+                    ),
                     enum=["raw", "std"],
                 ),
                 ParamSpec(
@@ -19447,7 +19524,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="Sensitivity analysis result",
-            example='sp.sensemakr(df, y="wage", treat="education", controls=["experience"], benchmark=["experience"])',
+            example=(
+                'sp.sensemakr(df, y="wage", treat="education", '
+                'controls=["experience"], benchmark=["experience"])'
+            ),
             tags=["sensitivity", "omitted-variable", "robustness"],
             reference="Cinelli & Hazlett (2020)",
         )
@@ -19531,7 +19611,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="SpecCurveResult",
-            example='sp.spec_curve(df, y="outcome", x="treat", controls=[[], ["x1"], ["x1", "x2"]])',
+            example=(
+                'sp.spec_curve(df, y="outcome", x="treat", controls=[[], ["x1"], '
+                '["x1", "x2"]])'
+            ),
             tags=["robustness", "specification", "multiverse"],
             reference="Simonsohn, Simmons & Nelson (2020)",
         )
@@ -19744,7 +19827,9 @@ def _build_registry() -> None:
             validation_notes=[
                 "API/unit contract evidence: tests/test_silence_diagnostics.py",
             ],
-            example='with sp.silence("listwise_deletion"): fit = sp.regress("y ~ x", df)',
+            example=(
+                'with sp.silence("listwise_deletion"): fit = sp.regress("y ~ x", df)'
+            ),
             tags=["warnings", "diagnostics", "simulation", "session"],
             alternatives=["reset_spec_counter"],
         )
@@ -19948,7 +20033,10 @@ def _build_registry() -> None:
                 _MISSING_PARAM,
             ],
             returns="CausalResult",
-            example='sp.ipw(df, y="wage", treat="training", covariates=["age","edu"], estimand="ATT")',
+            example=(
+                'sp.ipw(df, y="wage", treat="training", covariates=["age","edu"], '
+                'estimand="ATT")'
+            ),
             tags=["ipw", "weighting", "propensity", "treatment"],
             reference="Hirano, Imbens & Ridder (2003)",
         )
@@ -20087,7 +20175,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalResult with period-level effects and placebo inference",
-            example='sp.augsynth(df, outcome="gdp", unit="state", time="year", treated_unit="CA", treatment_time=1989)',
+            example=(
+                'sp.augsynth(df, outcome="gdp", unit="state", time="year", '
+                'treated_unit="CA", treatment_time=1989)'
+            ),
             tags=["synth", "augmented", "scm", "bias-correction"],
             reference="Ben-Michael, Feller & Rothstein (2021)",
         )
@@ -20342,7 +20433,10 @@ def _build_registry() -> None:
                 ParamSpec("seed", "int", False, None, "Bootstrap random seed"),
             ],
             returns="CausalResult",
-            example='sp.g_computation(df, y="wage", treat="trained", covariates=["age","edu"])',
+            example=(
+                'sp.g_computation(df, y="wage", treat="trained", '
+                'covariates=["age","edu"])'
+            ),
             tags=["g-computation", "g-formula", "standardization", "causal", "robins"],
             reference="Robins (1986); Hernán & Robins (2020) ch. 13",
         )
@@ -20409,7 +20503,9 @@ def _build_registry() -> None:
                     ),
                 ),
             ],
-            example='sp.front_door(df, y="y", treat="d", mediator="m", covariates=["x"])',
+            example=(
+                'sp.front_door(df, y="y", treat="d", mediator="m", covariates=["x"])'
+            ),
             tags=[
                 "front-door",
                 "pearl",
@@ -21227,7 +21323,10 @@ def _build_registry() -> None:
                 FailureMode(
                     symptom="Posterior mass outside the plausible effect range",
                     exception="statspai.AssumptionWarning",
-                    remedy="Prior too wide — report sensitivity to prior_sd over {1, 5, 20} × OLS jump SE.",
+                    remedy=(
+                        "Prior too wide — report sensitivity to prior_sd over {1, 5, "
+                        "20} × OLS jump SE."
+                    ),
                     alternative="",
                 ),
             ],
@@ -21259,7 +21358,9 @@ def _build_registry() -> None:
                 ParamSpec("chains", "int", False, 4),
             ],
             returns="CausalResult with .posterior, .rhat, .ess_bulk, .divergences",
-            example='sp.bayes_fuzzy_rd(df, y="y", treat="d", running="score", cutoff=0.5)',
+            example=(
+                'sp.bayes_fuzzy_rd(df, y="y", treat="d", running="score", cutoff=0.5)'
+            ),
             tags=["bayes", "rd", "fuzzy", "late", "wald"],
             reference="Geneletti, O'Keeffe & Baio (2015); Chib & Jacobi (2016)",
             pre_conditions=[
@@ -21347,7 +21448,10 @@ def _build_registry() -> None:
             ],
             failure_modes=[
                 FailureMode(
-                    symptom="Propensity-score support thin — ATE endpoints {0,1} not covered",
+                    symptom=(
+                        "Propensity-score support thin — ATE endpoints {0,1} not "
+                        "covered"
+                    ),
                     exception="statspai.IdentificationFailure",
                     remedy=(
                         "Only report estimands on the supported P-range; ATE not "
@@ -21419,7 +21523,11 @@ def _build_registry() -> None:
                 ParamSpec("time_varying_covariates", "list", False),
             ],
             returns="TargetTrialProtocol",
-            example='sp.target_trial_protocol(eligibility="age>=50", treatment_strategies=["statin", "none"], assignment="treat", time_zero="enroll", followup_end="end", outcome="event")',
+            example=(
+                'sp.target_trial_protocol(eligibility="age>=50", '
+                'treatment_strategies=["statin", "none"], assignment="treat", '
+                'time_zero="enroll", followup_end="end", outcome="event")'
+            ),
             tags=["target_trial", "epidemiology", "observational", "JAMA"],
             reference="Hernan & Robins (2016); JAMA (2022)",
         )
@@ -29581,7 +29689,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalResult",
-            example='sp.gardner_did(df, y="wage", group="county", time="year", first_treat="first_treat", event_study=True)',
+            example=(
+                'sp.gardner_did(df, y="wage", group="county", time="year", '
+                'first_treat="first_treat", event_study=True)'
+            ),
             tags=["did", "causal", "staggered", "two-stage", "did2s"],
             reference=(
                 "Gardner (2022) arXiv:2207.05943 [@gardner2022twostage]; Butts & "
@@ -29914,7 +30025,10 @@ def _build_registry() -> None:
                 "Conditional unconfoundedness within unit: E[ε_it | X_it, α_i, λ_t] = "
                 "0",
                 "Strict exogeneity conditional on covariates (weaker than standard FE)",
-                "Nuisance learners converge fast enough (op(n^{-1/4})) after within-transform",
+                (
+                    "Nuisance learners converge fast enough (op(n^{-1/4})) after "
+                    "within-transform"
+                ),
                 "Cluster-robust inference valid: ≥ 30 units; no cross-unit dependence "
                 "at t given X",
             ],
@@ -29994,7 +30108,10 @@ def _build_registry() -> None:
                 ParamSpec("seed", "int", False, 0),
             ],
             returns="KernelIVResult",
-            example='sp.kernel_iv(df, y="wage", treat="schooling", instrument="compulsory")',
+            example=(
+                'sp.kernel_iv(df, y="wage", treat="schooling", '
+                'instrument="compulsory")'
+            ),
             tags=["iv", "kernel", "non-parametric", "uniform-ci", "continuous"],
             reference="Lob et al. (2025). arXiv:2511.21603.",
         )
@@ -30416,7 +30533,10 @@ def _build_registry() -> None:
                 ParamSpec("seed", "int", False, 0),
             ],
             returns="ContinuousLATEResult",
-            example='sp.continuous_iv_late(df, y="y", treat="d", instrument="z", n_quantiles=5)',
+            example=(
+                'sp.continuous_iv_late(df, y="y", treat="d", instrument="z", '
+                "n_quantiles=5)"
+            ),
             tags=["iv", "late", "continuous-instrument", "complier"],
             reference="Zeng et al. (2025). arXiv:2504.03063.",
         )
@@ -30737,7 +30857,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="BridgeResult",
-            example='sp.bridge(df, kind="did_sc", y="wage", group="state", time="year", first_treat="g")',
+            example=(
+                'sp.bridge(df, kind="did_sc", y="wage", group="state", time="year", '
+                'first_treat="g")'
+            ),
             tags=["bridge", "causal", "identification", "doubly-robust"],
             reference=(
                 "Sun-Xie-Zhang (2503.11375); Ferman et al. (2510.26723); "
@@ -30770,7 +30893,10 @@ def _build_registry() -> None:
                 ParamSpec("n_iter", "int", False, 100, "Fitted-Q iterations"),
             ],
             returns="CausalDQNResult",
-            example='sp.causal_dqn(df, state="s", action="a", reward="r", next_state="s_next")',
+            example=(
+                'sp.causal_dqn(df, state="s", action="a", reward="r", '
+                'next_state="s_next")'
+            ),
             tags=["rl", "causal", "policy", "offline"],
             reference=(
                 "Li, Zhang & Bareinboim (2025). arXiv:2510.21110. Cunha et al. "
@@ -30800,7 +30926,9 @@ def _build_registry() -> None:
                 ParamSpec("covariates", "list", False, None),
             ],
             returns="CausalResult",
-            example='sp.fortified_pci(df, y="y", treat="d", proxy_z=["z"], proxy_w=["w"])',
+            example=(
+                'sp.fortified_pci(df, y="y", treat="d", proxy_z=["z"], proxy_w=["w"])'
+            ),
             tags=["proximal", "pci", "unobserved-confounding", "fortified"],
             reference="Yu, Shi & Tchetgen Tchetgen (2025). arXiv:2506.13152.",
         )
@@ -30824,7 +30952,10 @@ def _build_registry() -> None:
                 ParamSpec("covariates", "list", False, None),
             ],
             returns="CausalResult",
-            example='sp.bidirectional_pci(df, y="y", treat="d", proxy_z=["z"], proxy_w=["w"])',
+            example=(
+                'sp.bidirectional_pci(df, y="y", treat="d", proxy_z=["z"], '
+                'proxy_w=["w"])'
+            ),
             tags=["proximal", "pci", "bidirectional"],
             reference="Min, Zhang & Luo (2025). arXiv:2507.13965.",
         )
@@ -30857,7 +30988,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalResult",
-            example='sp.pci_mtp(df, y="y", treat="d", proxy_z=["z"], proxy_w=["w"], delta=0.1)',
+            example=(
+                'sp.pci_mtp(df, y="y", treat="d", proxy_z=["z"], proxy_w=["w"], '
+                "delta=0.1)"
+            ),
             tags=["proximal", "mtp", "modified-treatment-policy", "pci"],
             reference="Olivas-Martinez, Gilbert & Rotnitzky (2025). arXiv:2512.12038.",
         )
@@ -30885,7 +31019,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CrossClusterRCTResult",
-            example='sp.cluster_cross_interference(df, y="y", cluster="city", treat="d", neighbour_treat_share="neighbour_d")',
+            example=(
+                'sp.cluster_cross_interference(df, y="y", cluster="city", treat="d", '
+                'neighbour_treat_share="neighbour_d")'
+            ),
             tags=["interference", "spillover", "cluster-rct", "sutva"],
             reference="Leung (2023). arXiv:2310.18836.",
         )
@@ -30941,7 +31078,10 @@ def _build_registry() -> None:
                 ParamSpec("alpha", "float", False, 0.1),
             ],
             returns="FairConformalResult",
-            example='sp.conformal_fair_ite(df, y="y", treat="d", covariates=["x1","x2"], protected="race")',
+            example=(
+                'sp.conformal_fair_ite(df, y="y", treat="d", covariates=["x1","x2"], '
+                'protected="race")'
+            ),
             tags=["conformal", "fairness", "ite", "counterfactual"],
             reference="arXiv:2510.08724 / 2510.12822 (2025).",
         )
@@ -31134,7 +31274,8 @@ def _build_registry() -> None:
             ],
             returns="CausalMASResult",
             example=(
-                "sp.causal_llm.causal_mas(variables=['age','sex','treatment','outcome'])"
+                "sp.causal_llm.causal_mas(variables=['age','sex','treatment',"
+                "'outcome'])"
             ),
             tags=["llm", "causal_discovery", "multi_agent", "dag"],
             reference="arXiv:2509.00987 (2025).",
@@ -32507,7 +32648,10 @@ def _build_registry() -> None:
                 ParamSpec("alpha", "float", False, 0.05),
             ],
             returns="QTEResult",
-            example='sp.qte(df, y="earnings", treatment="training", quantiles=[0.25, 0.5, 0.75])',
+            example=(
+                'sp.qte(df, y="earnings", treatment="training", quantiles=[0.25, 0.5, '
+                "0.75])"
+            ),
             tags=["qte", "quantile", "distributional", "causal"],
             reference=(
                 "Koenker & Bassett (1978); Firpo (2007); Chernozhukov & Hansen (2005)"
@@ -32717,7 +32861,10 @@ def _build_registry() -> None:
                 FailureMode(
                     symptom="Exposure function misspecified",
                     exception="statspai.AssumptionWarning",
-                    remedy="Compare estimates under exposure_fn in {fraction, any, count}.",
+                    remedy=(
+                        "Compare estimates under exposure_fn in {fraction, any, "
+                        "count}."
+                    ),
                     alternative="",
                 ),
             ],
@@ -32990,7 +33137,10 @@ def _build_registry() -> None:
                 ParamSpec("alpha", "float", False, 0.05),
             ],
             returns="DyadicRegressionResult",
-            example='sp.dyadic_regression(df, y="trade", covariates=["dist"], i="i", j="j")',
+            example=(
+                'sp.dyadic_regression(df, y="trade", covariates=["dist"], i="i", '
+                'j="j")'
+            ),
             tags=["network", "dyadic", "robust", "regression", "sna"],
             reference="aronow2015cluster",
             validation_notes=_network_api_evidence,
@@ -33080,7 +33230,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="CausalResult with pairwise contrasts",
-            example='sp.multi_treatment(df, y="wage", treat="program", covariates=["age","edu"])',
+            example=(
+                'sp.multi_treatment(df, y="wage", treat="program", '
+                'covariates=["age","edu"])'
+            ),
             tags=["multi_treatment", "multi_arm", "aipw", "causal"],
             reference="Robins et al. (1994); Imbens (2000); Yang et al. (2016)",
             pre_conditions=[
@@ -33560,7 +33713,9 @@ def _build_registry() -> None:
                 FailureMode(
                     symptom="Assignment was deterministic (e.g. UCB)",
                     exception="statspai.MethodIncompatibility",
-                    remedy="Collect data with a randomized rule and a probability floor.",
+                    remedy=(
+                        "Collect data with a randomized rule and a probability floor."
+                    ),
                     alternative="",
                 ),
             ],
@@ -34505,7 +34660,8 @@ def _build_registry() -> None:
                 "with bootstrap SE (heuristic); (iii) 'dose_response' local-"
                 "linear regression of ΔY=Y_post−Y_pre on baseline dose; (iv) "
                 "'cgs' Callaway-Goodman-Bacon-Sant'Anna (2024) ATT(d|g,t) MVP "
-                "— 2-period design, OR only, bootstrap SE, [formulas unverified] markers "
+                "— 2-period design, OR only, bootstrap SE, [formulas unverified] "
+                "markers "
                 "on paper formulas. Full CGS parity (cohort aggregation, DR/"
                 "IPW, analytical IF variance) is on the roadmap — see "
                 "docs/rfc/continuous_did_cgs.md."
@@ -39565,7 +39721,10 @@ def _build_registry() -> None:
                 ParamSpec("drop_zero_proxy", "bool", False, True),
             ],
             returns="ProductionResult",
-            example='sp.olley_pakes(df, output="y", free="l", state="k", proxy="i", panel_id="id", time="year")',
+            example=(
+                'sp.olley_pakes(df, output="y", free="l", state="k", proxy="i", '
+                'panel_id="id", time="year")'
+            ),
             tags=["production", "tfp", "olley-pakes", "structural", "panel"],
             reference="Olley & Pakes (1996, Econometrica) [@olley1996dynamics]",
             alternatives=[
@@ -39610,7 +39769,10 @@ def _build_registry() -> None:
                 ParamSpec("seed", "int", False, None),
             ],
             returns="ProductionResult",
-            example='sp.levinsohn_petrin(df, output="y", free="l", state="k", proxy="m", panel_id="id", time="year")',
+            example=(
+                'sp.levinsohn_petrin(df, output="y", free="l", state="k", proxy="m", '
+                'panel_id="id", time="year")'
+            ),
             tags=["production", "tfp", "levinsohn-petrin", "structural", "panel"],
             reference=(
                 "Levinsohn & Petrin (2003, Rev. Econ. Stud.) "
@@ -39660,7 +39822,10 @@ def _build_registry() -> None:
                 ParamSpec("seed", "int", False, None),
             ],
             returns="ProductionResult",
-            example='sp.acf(df, output="y", free="l", state="k", proxy="m", panel_id="id", time="year", boot_reps=200, seed=0)',
+            example=(
+                'sp.acf(df, output="y", free="l", state="k", proxy="m", '
+                'panel_id="id", time="year", boot_reps=200, seed=0)'
+            ),
             tags=[
                 "production",
                 "tfp",
@@ -39750,7 +39915,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="ProductionResult",
-            example='sp.wooldridge_prod(df, output="y", free="l", state="k", proxy="m", panel_id="id", time="year")',
+            example=(
+                'sp.wooldridge_prod(df, output="y", free="l", state="k", proxy="m", '
+                'panel_id="id", time="year")'
+            ),
             tags=["production", "tfp", "wooldridge", "gmm", "structural", "panel"],
             reference=(
                 "Wooldridge (2009, Economics Letters) [@wooldridge2009estimating]"
@@ -40085,7 +40253,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="pd.Series of firm-time markups",
-            example='mu = sp.markup(res, revenue="log_rev", input_cost="log_mat", flexible_input="m")',
+            example=(
+                'mu = sp.markup(res, revenue="log_rev", input_cost="log_mat", '
+                'flexible_input="m")'
+            ),
             tags=["markup", "deloecker-warzynski", "production", "structural"],
             reference="De Loecker & Warzynski (2012, AER) [@deloecker2012markups]",
             alternatives=["prod_fn"],
@@ -42468,7 +42639,10 @@ def _build_registry() -> None:
                 ),
             ],
             returns="dict with beta_oster, breakdown_delta, identified_set",
-            example='sp.oster_bounds(df, y="wage", treat="college", controls=["age", "edu"], delta=1.0)',
+            example=(
+                'sp.oster_bounds(df, y="wage", treat="college", controls=["age", '
+                '"edu"], delta=1.0)'
+            ),
             tags=["sensitivity", "oster", "selection", "diagnostic"],
             reference="Oster (2019) JBES [@oster2019unobservable]",
             pre_conditions=[
@@ -42549,7 +42723,10 @@ def _build_registry() -> None:
                     "frame no longer exists (results hold it weakly).",
                 ),
             ],
-            returns="Result of the same type; model_info['vcov_refit'] records the request.",
+            returns=(
+                "Result of the same type; model_info['vcov_refit'] records the "
+                "request."
+            ),
             example='sp.vcov(sp.regress("y ~ x", data=df), "cluster state")',
             tags=["vce", "standard errors", "cluster", "robust", "postestimation"],
             pre_conditions=[
@@ -42647,7 +42824,9 @@ def _build_registry() -> None:
                 ParamSpec("alpha", "float", False, 0.05),
             ],
             returns="dict with statistic / pvalue / ci_lower / ci_upper",
-            example='sp.wild_cluster_bootstrap(df, y="y", x=["d", "x1"], cluster="state")',
+            example=(
+                'sp.wild_cluster_bootstrap(df, y="y", x=["d", "x1"], cluster="state")'
+            ),
             tags=["inference", "cluster", "wild-bootstrap", "few-clusters", "cgm"],
             reference="Cameron, Gelbach & Miller (2008) RES [@cameron2008bootstrap]",
             pre_conditions=[
@@ -42942,7 +43121,10 @@ def _build_registry() -> None:
                 ParamSpec("alpha", "float", False, 0.05),
             ],
             returns="CausalResult",
-            example='sp.rd_flex(df, y="y", x="score", c=0, W=["age","baseline"], learner="boost")',
+            example=(
+                'sp.rd_flex(df, y="y", x="score", c=0, W=["age","baseline"], '
+                'learner="boost")'
+            ),
             tags=["rd", "flexible", "ml", "covariate", "noack-olma-rothe"],
             reference=(
                 "Noack, Olma & Rothe (2025) arXiv:2107.07942 [@noack2025flexible]"
@@ -42989,7 +43171,10 @@ def _build_registry() -> None:
                 ParamSpec("alpha", "float", False, 0.05),
             ],
             returns="CausalResult with bias-aware CI",
-            example='sp.rd_bias_aware_fuzzy(df, y="earnings", x="age", fuzzy="retired", c=65)',
+            example=(
+                'sp.rd_bias_aware_fuzzy(df, y="earnings", x="age", fuzzy="retired", '
+                "c=65)"
+            ),
             tags=["rd", "fuzzy", "bias-aware", "weak-iv", "noack-rothe"],
             reference=(
                 "Noack & Rothe (2024) Econometrica 92(3):687-711 "
@@ -45738,9 +45923,15 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         ],
         "failure_modes": [
             {
-                "symptom": "identify() selects an estimator inconsistent with the study design",
+                "symptom": (
+                    "identify() selects an estimator inconsistent with the study "
+                    "design"
+                ),
                 "exception": "AssumptionWarning",
-                "remedy": "Override design or estimator explicitly and rerun the diagnostic plan.",
+                "remedy": (
+                    "Override design or estimator explicitly and rerun the diagnostic "
+                    "plan."
+                ),
                 "alternative": "sp.recommend",
             },
         ],
@@ -45758,9 +45949,15 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         ],
         "failure_modes": [
             {
-                "symptom": "Missing citations, assumptions, or validation notes in generated text",
+                "symptom": (
+                    "Missing citations, assumptions, or validation notes in generated "
+                    "text"
+                ),
                 "exception": "AssumptionWarning",
-                "remedy": "Call sp.audit() or attach citations before rendering the paper section.",
+                "remedy": (
+                    "Call sp.audit() or attach citations before rendering the paper "
+                    "section."
+                ),
                 "alternative": "sp.audit",
             },
         ],
@@ -45780,7 +45977,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Ambiguous estimand or missing exclusion rule",
                 "exception": "ValueError",
-                "remedy": "Fill the missing design fields before exporting the preregistration.",
+                "remedy": (
+                    "Fill the missing design fields before exporting the "
+                    "preregistration."
+                ),
                 "alternative": "sp.causal_question",
             },
         ],
@@ -45801,7 +46001,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "No valid adjustment set or cycle detected",
                 "exception": "IdentificationError",
-                "remedy": "Inspect graph structure, remove cycles, or use sensitivity analysis for unobserved common causes.",
+                "remedy": (
+                    "Inspect graph structure, remove cycles, or use sensitivity "
+                    "analysis for unobserved common causes."
+                ),
                 "alternative": "sp.identify",
             },
         ],
@@ -45823,7 +46026,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Unstable graph proposals across repeated runs",
                 "exception": "AssumptionWarning",
-                "remedy": "Increase critique rounds, fix the random seed/model release, and compare with constraint-based discovery.",
+                "remedy": (
+                    "Increase critique rounds, fix the random seed/model release, and "
+                    "compare with constraint-based discovery."
+                ),
                 "alternative": "sp.causal_discovery",
             },
         ],
@@ -45842,9 +46048,14 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         ],
         "failure_modes": [
             {
-                "symptom": "Returned graph violates required or forbidden edge constraints",
+                "symptom": (
+                    "Returned graph violates required or forbidden edge constraints"
+                ),
                 "exception": "ValueError",
-                "remedy": "Tighten constraints and validate the returned graph before estimation.",
+                "remedy": (
+                    "Tighten constraints and validate the returned graph before "
+                    "estimation."
+                ),
                 "alternative": "sp.llm_dag_validate",
             },
         ],
@@ -45863,7 +46074,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Graph fails acyclicity, variable, or edge-policy checks",
                 "exception": "ValueError",
-                "remedy": "Revise the graph or feed failures back into the constrained DAG generator.",
+                "remedy": (
+                    "Revise the graph or feed failures back into the constrained DAG "
+                    "generator."
+                ),
                 "alternative": "sp.llm_dag_constrained",
             },
         ],
@@ -45881,9 +46095,14 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         ],
         "failure_modes": [
             {
-                "symptom": "A group has zero positives, zero negatives, or no predictions",
+                "symptom": (
+                    "A group has zero positives, zero negatives, or no predictions"
+                ),
                 "exception": "ValueError",
-                "remedy": "Aggregate sparse groups or report the metric as undefined for that group.",
+                "remedy": (
+                    "Aggregate sparse groups or report the metric as undefined for "
+                    "that group."
+                ),
                 "alternative": "sp.demographic_parity",
             },
         ],
@@ -45906,9 +46125,15 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         ],
         "failure_modes": [
             {
-                "symptom": "No structural path model or unresolved descendants of protected attribute",
+                "symptom": (
+                    "No structural path model or unresolved descendants of protected "
+                    "attribute"
+                ),
                 "exception": "IdentificationError",
-                "remedy": "Specify the structural graph and decide which descendants are admissible.",
+                "remedy": (
+                    "Specify the structural graph and decide which descendants are "
+                    "admissible."
+                ),
                 "alternative": "sp.fairness_audit",
             },
         ],
@@ -45928,9 +46153,14 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         ],
         "failure_modes": [
             {
-                "symptom": "Poor pre-period fit or unstable posterior predictive interval",
+                "symptom": (
+                    "Poor pre-period fit or unstable posterior predictive interval"
+                ),
                 "exception": "AssumptionWarning",
-                "remedy": "Add controls, lengthen the pre-period, or use synthetic control as a robustness check.",
+                "remedy": (
+                    "Add controls, lengthen the pre-period, or use synthetic control "
+                    "as a robustness check."
+                ),
                 "alternative": "sp.synth",
             },
         ],
@@ -45953,7 +46183,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Large pre-treatment imbalance after optimization",
                 "exception": "AssumptionWarning",
-                "remedy": "Revise donor pool, add predictors, or report the design as weakly supported.",
+                "remedy": (
+                    "Revise donor pool, add predictors, or report the design as "
+                    "weakly supported."
+                ),
                 "alternative": "sp.synth",
             },
         ],
@@ -45972,7 +46205,9 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         ],
         "failure_modes": [
             {
-                "symptom": "Missing protocol field or inconsistent time-zero definition",
+                "symptom": (
+                    "Missing protocol field or inconsistent time-zero definition"
+                ),
                 "exception": "ValueError",
                 "remedy": "Fill every TARGET protocol field before emulation.",
                 "alternative": "sp.target_trial_checklist",
@@ -45992,7 +46227,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Checklist contains many TODO fields",
                 "exception": "AssumptionWarning",
-                "remedy": "Complete protocol, assignment, censoring, and analysis-plan fields before reporting.",
+                "remedy": (
+                    "Complete protocol, assignment, censoring, and analysis-plan "
+                    "fields before reporting."
+                ),
                 "alternative": "sp.target_trial_protocol",
             },
         ],
@@ -46012,7 +46250,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Extreme or non-finite inverse-probability weights",
                 "exception": "NumericalInstability",
-                "remedy": "Inspect positivity, truncate weights, or simplify the censoring model.",
+                "remedy": (
+                    "Inspect positivity, truncate weights, or simplify the censoring "
+                    "model."
+                ),
                 "alternative": "sp.ipcw",
             },
         ],
@@ -46032,7 +46273,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Sparse treatment histories or exploding weights",
                 "exception": "AssumptionWarning",
-                "remedy": "Coarsen histories, truncate weights, or switch to a simpler MSM/g-formula specification.",
+                "remedy": (
+                    "Coarsen histories, truncate weights, or switch to a simpler "
+                    "MSM/g-formula specification."
+                ),
                 "alternative": "sp.msm",
             },
         ],
@@ -46052,7 +46296,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Singleton PSU or missing survey weights",
                 "exception": "ValueError",
-                "remedy": "Collapse sparse strata, provide weights, or report unweighted analysis explicitly.",
+                "remedy": (
+                    "Collapse sparse strata, provide weights, or report unweighted "
+                    "analysis explicitly."
+                ),
                 "alternative": "sp.svymean",
             },
         ],
@@ -46071,9 +46318,14 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         ],
         "failure_modes": [
             {
-                "symptom": "Near-deterministic treatment propensity or unstable policy value",
+                "symptom": (
+                    "Near-deterministic treatment propensity or unstable policy value"
+                ),
                 "exception": "AssumptionWarning",
-                "remedy": "Audit overlap, trim unsupported regions, or report policy results as exploratory.",
+                "remedy": (
+                    "Audit overlap, trim unsupported regions, or report policy "
+                    "results as exploratory."
+                ),
                 "alternative": "sp.causal_forest",
             },
         ],
@@ -46093,7 +46345,9 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Candidate policy selects actions absent from logs",
                 "exception": "AssumptionWarning",
-                "remedy": "Restrict action space or use conservative off-policy evaluation.",
+                "remedy": (
+                    "Restrict action space or use conservative off-policy evaluation."
+                ),
                 "alternative": "sp.ipw",
             },
         ],
@@ -46112,7 +46366,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Sparse transitions or non-ergodic state-action graph",
                 "exception": "AssumptionWarning",
-                "remedy": "Aggregate states, shorten horizon, or use off-policy bounds instead of point policy value.",
+                "remedy": (
+                    "Aggregate states, shorten horizon, or use off-policy bounds "
+                    "instead of point policy value."
+                ),
                 "alternative": "sp.sharp_ope_unobserved",
             },
         ],
@@ -46151,7 +46408,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Selection node opens an unblocked path to the outcome",
                 "exception": "IdentificationError",
-                "remedy": "Find additional adjustment variables or report non-transportability.",
+                "remedy": (
+                    "Find additional adjustment variables or report "
+                    "non-transportability."
+                ),
                 "alternative": "sp.transport_weights_fn",
             },
         ],
@@ -46171,7 +46431,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "MLE fails to converge or sigma is near zero",
                 "exception": "NumericalInstability",
-                "remedy": "Rescale covariates, simplify the model, or compare with censored quantile alternatives.",
+                "remedy": (
+                    "Rescale covariates, simplify the model, or compare with censored "
+                    "quantile alternatives."
+                ),
                 "alternative": "sp.qreg",
             },
         ],
@@ -46192,7 +46455,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Instrument proliferation or AR(2) test rejects",
                 "exception": "AssumptionWarning",
-                "remedy": "Collapse instruments, reduce lag depth, or compare with fixed-effects estimates.",
+                "remedy": (
+                    "Collapse instruments, reduce lag depth, or compare with "
+                    "fixed-effects estimates."
+                ),
                 "alternative": "sp.panel",
             },
         ],
@@ -46203,7 +46469,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
     #  Panel dispatcher + HDFE family
     # ------------------------------------------------------------------ #
     "panel": {
-        "example": "sp.panel(data=df, formula='y ~ x1 + x2', entity='firm', time='year', method='fe')",
+        "example": (
+            "sp.panel(data=df, formula='y ~ x1 + x2', entity='firm', time='year', "
+            "method='fe')"
+        ),
         "reference": "wooldridge2010econometric",
         "pre_conditions": [
             "Data is a long-format panel keyed by (entity, time) with at least 2 time "
@@ -46225,19 +46494,29 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Hausman test rejects RE",
                 "exception": "AssumptionWarning",
-                "remedy": "Switch to fixed effects (method='fe') or correlated random effects (method='mundlak').",
+                "remedy": (
+                    "Switch to fixed effects (method='fe') or correlated random "
+                    "effects (method='mundlak')."
+                ),
                 "alternative": "sp.panel",
             },
             {
-                "symptom": "Few clusters (< 30) inflate Type I error with cluster-robust SEs",
+                "symptom": (
+                    "Few clusters (< 30) inflate Type I error with cluster-robust SEs"
+                ),
                 "exception": "AssumptionWarning",
-                "remedy": "Use wild-cluster bootstrap or CR2/CR3 small-sample corrections.",
+                "remedy": (
+                    "Use wild-cluster bootstrap or CR2/CR3 small-sample corrections."
+                ),
                 "alternative": "sp.wild_cluster_bootstrap",
             },
             {
                 "symptom": "High-dimensional fixed effects make the design singular",
                 "exception": "NumericalInstability",
-                "remedy": "Switch to method='hdfe' / feols for absorption, or drop singletons.",
+                "remedy": (
+                    "Switch to method='hdfe' / feols for absorption, or drop "
+                    "singletons."
+                ),
                 "alternative": "sp.feols",
             },
         ],
@@ -46245,7 +46524,9 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         "typical_n_min": 100,
     },
     "feols": {
-        "example": "sp.feols('y ~ x1 + x2 | firm + year', data=df, vcov={'CRV1': 'firm'})",
+        "example": (
+            "sp.feols('y ~ x1 + x2 | firm + year', data=df, vcov={'CRV1': 'firm'})"
+        ),
         "reference": "correia2017linear",
         "pre_conditions": [
             "Data is a long-format DataFrame; FE columns are categorical or "
@@ -46258,19 +46539,28 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         "assumptions": [
             "Strict exogeneity conditional on the absorbed fixed effects.",
             "No perfect collinearity after FE absorption (within-transformation rank).",
-            "Cluster structure for `vcov={'CRV1': '...'}` matches the relevant dependence.",
+            (
+                "Cluster structure for `vcov={'CRV1': '...'}` matches the relevant "
+                "dependence."
+            ),
         ],
         "failure_modes": [
             {
                 "symptom": "Singleton groups dropped warning",
                 "exception": "AssumptionWarning",
-                "remedy": "Aggregate small categories or accept the drop; verify estimand is unchanged.",
+                "remedy": (
+                    "Aggregate small categories or accept the drop; verify estimand "
+                    "is unchanged."
+                ),
                 "alternative": "sp.panel",
             },
             {
                 "symptom": "Slow convergence on > 3 high-cardinality FEs",
                 "exception": "NumericalInstability",
-                "remedy": "Reduce FE dimension, switch to Rust HDFE backend, or simplify the model.",
+                "remedy": (
+                    "Reduce FE dimension, switch to Rust HDFE backend, or simplify "
+                    "the model."
+                ),
                 "alternative": "sp.fast.feols",
             },
         ],
@@ -46293,13 +46583,19 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Convergence failure or extreme exponentiated predictions",
                 "exception": "NumericalInstability",
-                "remedy": "Drop large-magnitude regressors, rescale, or switch to OLS on log(1+y) (with caveats).",
+                "remedy": (
+                    "Drop large-magnitude regressors, rescale, or switch to OLS on "
+                    "log(1+y) (with caveats)."
+                ),
                 "alternative": "sp.regress",
             },
             {
                 "symptom": "Separation: some FE level perfectly predicts zero outcomes",
                 "exception": "AssumptionWarning",
-                "remedy": "Drop perfectly-predicted groups and rerun; document the restriction.",
+                "remedy": (
+                    "Drop perfectly-predicted groups and rerun; document the "
+                    "restriction."
+                ),
                 "alternative": "",
             },
         ],
@@ -46310,7 +46606,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
     #  Decomposition dispatcher + key methods
     # ------------------------------------------------------------------ #
     "decompose": {
-        "example": "sp.decompose('oaxaca', data=df, y='log_wage', group='female', x=['education', 'experience'])",
+        "example": (
+            "sp.decompose('oaxaca', data=df, y='log_wage', group='female', "
+            "x=['education', 'experience'])"
+        ),
         "reference": "fortin2011decomposition",
         "pre_conditions": [
             "Data contains a binary or categorical group indicator with both groups "
@@ -46331,13 +46630,19 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Trimming warning at common-support boundaries",
                 "exception": "AssumptionWarning",
-                "remedy": "Inspect propensity-score support; restrict the analysis sample or use bounds.",
+                "remedy": (
+                    "Inspect propensity-score support; restrict the analysis sample "
+                    "or use bounds."
+                ),
                 "alternative": "sp.dfl_decompose",
             },
             {
                 "symptom": "RIF coefficients explode at distribution tails",
                 "exception": "NumericalInstability",
-                "remedy": "Use higher-bandwidth kernel density, restrict quantile range, or switch to FFL.",
+                "remedy": (
+                    "Use higher-bandwidth kernel density, restrict quantile range, or "
+                    "switch to FFL."
+                ),
                 "alternative": "sp.ffl_decompose",
             },
         ],
@@ -46350,7 +46655,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         "typical_n_min": 200,
     },
     "dfl_decompose": {
-        "example": "sp.dfl_decompose(data=df, y='log_wage', group='female', x=['education', 'experience'])",
+        "example": (
+            "sp.dfl_decompose(data=df, y='log_wage', group='female', x=['education', "
+            "'experience'])"
+        ),
         "reference": "dinardo1996labor",
         "pre_conditions": [
             "Binary group indicator with sufficient overlap on covariates.",
@@ -46367,7 +46675,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Extreme propensity-score weights inflate variance",
                 "exception": "NumericalInstability",
-                "remedy": "Trim or stabilize weights, or restrict to the common-support region.",
+                "remedy": (
+                    "Trim or stabilize weights, or restrict to the common-support "
+                    "region."
+                ),
                 "alternative": "sp.ffl_decompose",
             },
         ],
@@ -46375,7 +46686,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         "typical_n_min": 500,
     },
     "ffl_decompose": {
-        "example": "sp.ffl_decompose(data=df, y='log_wage', group='female', x=['education'], stat='variance')",
+        "example": (
+            "sp.ffl_decompose(data=df, y='log_wage', group='female', x=['education'], "
+            "stat='variance')"
+        ),
         "reference": "firpo2009unconditional",
         "pre_conditions": [
             "Outcome is continuous (e.g. log earnings) with adequate distributional "
@@ -46394,7 +46708,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "RIF instability at extreme quantiles",
                 "exception": "NumericalInstability",
-                "remedy": "Avoid quantiles below ~0.05 or above ~0.95; widen the kernel bandwidth.",
+                "remedy": (
+                    "Avoid quantiles below ~0.05 or above ~0.95; widen the kernel "
+                    "bandwidth."
+                ),
                 "alternative": "sp.dfl_decompose",
             },
         ],
@@ -46402,7 +46719,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         "typical_n_min": 500,
     },
     "oaxaca": {
-        "example": "sp.oaxaca(data=df, y='log_wage', group='female', x=['education', 'experience'])",
+        "example": (
+            "sp.oaxaca(data=df, y='log_wage', group='female', x=['education', "
+            "'experience'])"
+        ),
         "reference": "oaxaca1973male",
         "pre_conditions": [
             "Binary group indicator with both groups represented.",
@@ -46416,9 +46736,14 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         ],
         "failure_modes": [
             {
-                "symptom": "Detailed decomposition signs flip when reference group changes",
+                "symptom": (
+                    "Detailed decomposition signs flip when reference group changes"
+                ),
                 "exception": "AssumptionWarning",
-                "remedy": "Report aggregated decomposition only, or use pooled reference (Neumark / Cotton).",
+                "remedy": (
+                    "Report aggregated decomposition only, or use pooled reference "
+                    "(Neumark / Cotton)."
+                ),
                 "alternative": "sp.ffl_decompose",
             },
         ],
@@ -46449,7 +46774,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Log-likelihood fails to maximize / eigenvalue extreme",
                 "exception": "NumericalInstability",
-                "remedy": "Check W normalization and isolated units; bound rho away from boundary.",
+                "remedy": (
+                    "Check W normalization and isolated units; bound rho away from "
+                    "boundary."
+                ),
                 "alternative": "sp.sar_gmm",
             },
             {
@@ -46481,7 +46809,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Common-factor test rejects",
                 "exception": "AssumptionWarning",
-                "remedy": "Switch to SDM (Spatial Durbin Model) which nests SEM under a parameter restriction.",
+                "remedy": (
+                    "Switch to SDM (Spatial Durbin Model) which nests SEM under a "
+                    "parameter restriction."
+                ),
                 "alternative": "sp.sdm",
             },
         ],
@@ -46506,7 +46837,9 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Indirect / total impacts have wide bias-corrected CIs",
                 "exception": "NumericalInstability",
-                "remedy": "Increase MCMC / bootstrap draws for impact CIs, or simplify W.",
+                "remedy": (
+                    "Increase MCMC / bootstrap draws for impact CIs, or simplify W."
+                ),
                 "alternative": "sp.impacts",
             },
         ],
@@ -46517,7 +46850,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
     #  Mendelian randomization core (variants inherit via _INHERITANCE_SEEDS)
     # ------------------------------------------------------------------ #
     "mr_ivw": {
-        "example": "sp.mr_ivw(beta_exposure=beta_x, beta_outcome=beta_y, se_exposure=se_x, se_outcome=se_y)",
+        "example": (
+            "sp.mr_ivw(beta_exposure=beta_x, beta_outcome=beta_y, se_exposure=se_x, "
+            "se_outcome=se_y)"
+        ),
         "reference": "burgess2013mendelian",
         "pre_conditions": [
             "Two-sample MR summary data: beta_exposure, beta_outcome, SE_exposure, "
@@ -46539,13 +46875,19 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Cochran's Q rejects homogeneity (pleiotropy)",
                 "exception": "AssumptionWarning",
-                "remedy": "Use MR-Egger to allow directional pleiotropy, or weighted median / MR-PRESSO.",
+                "remedy": (
+                    "Use MR-Egger to allow directional pleiotropy, or weighted median "
+                    "/ MR-PRESSO."
+                ),
                 "alternative": "sp.mr_egger",
             },
             {
                 "symptom": "Weak-instrument bias (F-stat < 10)",
                 "exception": "AssumptionWarning",
-                "remedy": "Drop weak SNPs, use MR-RAPS for measurement error, or report bounds.",
+                "remedy": (
+                    "Drop weak SNPs, use MR-RAPS for measurement error, or report "
+                    "bounds."
+                ),
                 "alternative": "sp.mr_raps",
             },
         ],
@@ -46553,7 +46895,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         "typical_n_min": 10,
     },
     "mr_egger": {
-        "example": "sp.mr_egger(beta_exposure=beta_x, beta_outcome=beta_y, se_exposure=se_x, se_outcome=se_y)",
+        "example": (
+            "sp.mr_egger(beta_exposure=beta_x, beta_outcome=beta_y, se_exposure=se_x, "
+            "se_outcome=se_y)"
+        ),
         "reference": "bowden2015mendelian",
         "pre_conditions": [
             "Two-sample summary data with > ~15 instruments for the intercept test to "
@@ -46570,7 +46915,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Egger intercept non-zero (directional pleiotropy)",
                 "exception": "AssumptionWarning",
-                "remedy": "Trust Egger slope estimate; sensitivity-check with weighted median or MR-PRESSO outlier removal.",
+                "remedy": (
+                    "Trust Egger slope estimate; sensitivity-check with weighted "
+                    "median or MR-PRESSO outlier removal."
+                ),
                 "alternative": "sp.mr_presso",
             },
         ],
@@ -46578,7 +46926,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         "typical_n_min": 15,
     },
     "mr_presso": {
-        "example": "sp.mr_presso(beta_exposure=beta_x, beta_outcome=beta_y, se_exposure=se_x, se_outcome=se_y)",
+        "example": (
+            "sp.mr_presso(beta_exposure=beta_x, beta_outcome=beta_y, "
+            "se_exposure=se_x, se_outcome=se_y)"
+        ),
         "reference": "verbanck2018detection",
         "pre_conditions": [
             "Two-sample summary statistics with at least ~10 SNP instruments.",
@@ -46593,7 +46944,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "All SNPs flagged as outliers",
                 "exception": "AssumptionWarning",
-                "remedy": "Relax outlier threshold or use mode-based estimator (mr_mode) instead.",
+                "remedy": (
+                    "Relax outlier threshold or use mode-based estimator (mr_mode) "
+                    "instead."
+                ),
                 "alternative": "sp.mr_mode",
             },
         ],
@@ -46601,7 +46955,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
         "typical_n_min": 10,
     },
     "mr_raps": {
-        "example": "sp.mr_raps(beta_exposure=beta_x, beta_outcome=beta_y, se_exposure=se_x, se_outcome=se_y)",
+        "example": (
+            "sp.mr_raps(beta_exposure=beta_x, beta_outcome=beta_y, se_exposure=se_x, "
+            "se_outcome=se_y)"
+        ),
         # NOTE: Zhao et al. (2020) RAPS reference is not in paper.bib yet.
         # Adding `reference` here would fail the §10 zero-hallucination
         # check.  Leave empty until the bib entry is added.
@@ -46620,7 +46977,10 @@ _AGENT_CARD_SEED_METADATA: Dict[str, Dict[str, Any]] = {
             {
                 "symptom": "Robust-loss tuning parameter does not stabilize",
                 "exception": "NumericalInstability",
-                "remedy": "Use Huber loss with fixed scale, or fall back to IVW with delta-method SEs.",
+                "remedy": (
+                    "Use Huber loss with fixed scale, or fall back to IVW with "
+                    "delta-method SEs."
+                ),
                 "alternative": "sp.mr_ivw",
             },
         ],
@@ -46921,7 +47281,8 @@ def _parse_docstring_params(doc: str) -> Dict[str, Dict[str, Any]]:
     current_desc: List[str] = []
 
     header_re = re.compile(
-        r"^\s*([*]{0,2}[A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[*]{0,2}[A-Za-z_][A-Za-z0-9_]*)*)\s*:\s*(.+?)\s*$"
+        r"^\s*([*]{0,2}[A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[*]{0,"
+        r"2}[A-Za-z_][A-Za-z0-9_]*)*)\s*:\s*(.+?)\s*$"
     )
     google_re = re.compile(
         r"^\s*([*]{0,2}[A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\):\s*(.*)$"
@@ -46934,7 +47295,8 @@ def _parse_docstring_params(doc: str) -> Dict[str, Dict[str, Any]]:
     # indented description line; only accepted when the next non-blank line
     # is indented (i.e. a real description follows).
     barename_re = re.compile(
-        r"^([*]{0,2}[A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[*]{0,2}[A-Za-z_][A-Za-z0-9_]*)*)\s*$"
+        r"^([*]{0,2}[A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[*]{0,"
+        r"2}[A-Za-z_][A-Za-z0-9_]*)*)\s*$"
     )
 
     _ident = r"[*]{0,2}[A-Za-z_][A-Za-z0-9_]*"
