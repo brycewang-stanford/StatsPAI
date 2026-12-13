@@ -1059,6 +1059,11 @@ from .panel.panel_binary import panel_logit, panel_probit
 
 # Panel FGLS
 from .panel.panel_fgls import panel_fgls
+from .panel.portfolio_sort import (  # noqa: E402
+    PortfolioSortResult,
+    assign_portfolios,
+    portfolio_sort,
+)
 
 # Panel Unit Root Tests
 from .panel.unit_root import PanelUnitRootResult, panel_unitroot
@@ -2269,6 +2274,9 @@ __all__ = [
     "abnormal_returns",
     "AbnormalReturnsResult",
     "fama_macbeth",
+    "assign_portfolios",
+    "portfolio_sort",
+    "PortfolioSortResult",
     "itcv",
     "RidgeResult",
     # Bayesian econometrics by MCMC

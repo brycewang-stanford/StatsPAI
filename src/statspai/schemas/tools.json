@@ -1618,6 +1618,76 @@
     "name": "assign_placebo_dates"
   },
   {
+    "description": "Assign units to portfolios (deciles, quintiles, a 30/40/30 split) at breakpoints of a characteristic in each period, optionally computed from a subsample such as NYSE stocks or within another sort. Adds a group column; Stata xtile / astile, R tidyfinance::assign_portfolio. Breakpoints that fall on an observation are exact, so a stock is not misplaced by rounding. Validation: certified parity evidence. Assumptions: The characteristic is known when the portfolio is formed. Pre-conditions: One row per unit and period; A numeric characteristic without infinite values. Failure modes: Many units share one value, so breakpoints coincide and a portfolio is empty -> Use fewer portfolios or cuts= at percentiles where the variable does not bunch; cuts written as fractions, (0.3, 0.7) -> Write percentiles: (30, 70), as in sp.winsor. Alternatives: sp.portfolio_sort, sp.winsor. Typical minimum N: 10.",
+    "input_schema": {
+      "properties": {
+        "breakpoint_sample": {
+          "description": "Rows the breakpoints are computed from: a query string such as 'exchcd == 1' (NYSE breakpoints), a boolean column or a mask. Every row is assigned either way",
+          "type": "boolean"
+        },
+        "cuts": {
+          "description": "Percentiles of the breakpoints instead of n, e.g. (30, 70)",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "method": {
+          "default": "linear",
+          "description": "Quantile definition: 'linear' (R type 7), 'stata' or 'sas' (type 2, behind Stata xtile), or a method name of numpy.percentile",
+          "type": "string"
+        },
+        "n": {
+          "description": "Number of equal-sized portfolios (10)",
+          "type": "integer"
+        },
+        "name": {
+          "default": "portfolio",
+          "description": "Name of the new column",
+          "type": "string"
+        },
+        "ties": {
+          "default": "lower",
+          "description": "Portfolio of a value equal to a breakpoint: 'lower' (Stata xtile, R cut) or 'upper' (R tidyfinance)",
+          "enum": [
+            "lower",
+            "upper"
+          ],
+          "type": "string"
+        },
+        "time": {
+          "description": "Period column; None treats data as one cross-section",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "var": {
+          "description": "Characteristic to sort on",
+          "type": "string"
+        },
+        "within": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Columns whose groups get their own breakpoints, for a dependent sort"
+        }
+      },
+      "required": [
+        "time",
+        "var"
+      ],
+      "type": "object"
+    },
+    "name": "assign_portfolios"
+  },
+  {
     "description": "Comprehensive assumption audit for any estimated model.",
     "input_schema": {
       "properties": {
@@ -35020,6 +35090,133 @@
       "type": "object"
     },
     "name": "policy_value"
+  },
+  {
+    "description": "Portfolio sort of empirical asset pricing: equal- or value-weighted returns of portfolios formed on a characteristic each period, the high-minus-low (long-short) spread, Newey-West t statistics and factor-model alphas; one-way, or two-way with an independent or dependent control sort, NYSE or all-stock breakpoints. R tidyfinance, Stata portfolio. Validation: certified parity evidence. Do NOT use when: Several characteristics must be held fixed at once: sorts on three or more run out of units; Few periods: the standard error comes from the time series of the spread. Assumptions: The characteristic and the weights were known before the return was earned; The spread series is stationary, with autocorrelation that dies out within the chosen lags. Pre-conditions: One row per unit and period, with the return that follows the sort on the same row; Enough units per period to fill every portfolio. Failure modes: A large spread because ret is the return of the period in which the characteristic was measured -> Put next period's return on the row, or lag the characteristic; the function takes no lag; Empty cells in an independent two-way sort of correlated variables -> Use control_sort='depe...",
+    "input_schema": {
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "Significance level",
+          "type": "number"
+        },
+        "breakpoint_sample": {
+          "description": "Rows the breakpoints are computed from: a query string such as 'exchcd == 1' (NYSE breakpoints), a boolean column or a mask. Every row is assigned either way",
+          "type": "boolean"
+        },
+        "by": {
+          "description": "Characteristic to sort on",
+          "type": "string"
+        },
+        "characteristics": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Columns to average by portfolio"
+        },
+        "control": {
+          "description": "Second sort variable to hold fixed (two-way sort)",
+          "type": "string"
+        },
+        "control_cuts": {
+          "description": "Percentile breakpoints of control instead of control_n",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "control_n": {
+          "description": "Portfolios of control (5)",
+          "type": "integer"
+        },
+        "control_sort": {
+          "default": "independent",
+          "description": "Breakpoints of by over the whole period ('independent') or within each control group ('dependent')",
+          "enum": [
+            "independent",
+            "dependent"
+          ],
+          "type": "string"
+        },
+        "cuts": {
+          "description": "Percentile breakpoints of by instead of n, e.g. (30, 70)",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "factors": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Factor columns, one value per period; adds alphas and loadings. ret should then be an excess return"
+        },
+        "id": {
+          "description": "Unit column; a unit repeated within a period is refused",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "lags": {
+          "description": "Newey-West lags; default floor(4 (T/100)^(2/9))",
+          "type": "integer"
+        },
+        "method": {
+          "default": "linear",
+          "description": "Quantile definition: 'linear' (R type 7), 'stata' or 'sas' (type 2, behind Stata xtile), or a method name of numpy.percentile",
+          "type": "string"
+        },
+        "n": {
+          "description": "Portfolios of by (10, or 5 in a two-way sort)",
+          "type": "integer"
+        },
+        "ret": {
+          "description": "Return earned after the characteristic is known; no lag is taken",
+          "type": "string"
+        },
+        "ties": {
+          "default": "lower",
+          "description": "Portfolio of a value equal to a breakpoint: 'lower' (Stata xtile, R cut) or 'upper' (R tidyfinance)",
+          "enum": [
+            "lower",
+            "upper"
+          ],
+          "type": "string"
+        },
+        "time": {
+          "description": "Period column",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "weights": {
+          "description": "Weight column, usually market value at formation; equal weights by default",
+          "type": "string",
+          "x-statspai-role": "column"
+        }
+      },
+      "required": [
+        "by",
+        "ret",
+        "time"
+      ],
+      "type": "object"
+    },
+    "name": "portfolio_sort"
   },
   {
     "description": "Chiappori-Salanie conditional positive-correlation test for asymmetric information in insurance: given the variables the insurer prices on, are coverage and claims positively correlated? Bivariate probit (test rho = 0, as Stata biprobit) or the score test on two probits' generalized residuals. Validation: certified parity evidence. Assumptions: covariates contain everything the insurer prices on; Probit links for coverage and claims; A rejection signals asymmetric information but does not separate adverse selection from moral hazard. Failure modes: method must be 'biprobit' or 'residuals', got <method> -> Use method='biprobit' or method='residuals'; sp.positive_correlation_test: alpha must be in (0, 1); got <alpha> -> Pass e.g. alpha=0.05; weights are supported only with method='residuals' -> Use method='residuals' for weighted data. Alternatives: sp.biprobit, sp.efc_welfare, sp.pooled_price_ratio.",

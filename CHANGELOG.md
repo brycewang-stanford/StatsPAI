@@ -4,6 +4,24 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`sp.portfolio_sort`**: the portfolio sort of empirical asset pricing.
+  Equal- or value-weighted returns by portfolio, the high-minus-low
+  spread, Newey-West t statistics and factor alphas, one-way or two-way
+  (independent or dependent), with breakpoints from all rows or a
+  subsample such as NYSE stocks. Equals Stata `newey` and R `sandwich` to
+  1e-10, R `tidyfinance` 1.0.0 to 1e-10 once its breakpoints are corrected
+  for rounding, and the Stata command `portfolio` [@zhu2022portfolio] to
+  1e-6.
+- **`sp.assign_portfolios`** adds the group column only, also for
+  conditional sorts (`within=`), and returns a polars frame for a polars
+  frame. Same group as Stata `xtile` for every row of the test panel.
+  Breakpoints that fall on an observation are exact: in floating point they
+  can miss it by one unit in the last place, and the stock then changes
+  portfolio.
+- Guide: `docs/guides/portfolio_sorts.md`.
+
 ## [1.52.0] — 2026-12-13
 
 A small release. Two new functions decide by computation whether two

@@ -599,6 +599,56 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "reference."
         ),
     },
+    "assign_portfolios": {
+        "status": "bit-exact",
+        "reference": "Stata 18 xtile by period (3, 5, 7 and 10 groups of a "
+        "continuous and a coarse variable); base R quantile type 7",
+        "reference_versions": {"R": "R version 4.5.2 (2025-10-31)", "Stata": "18"},
+        "tolerance": "identical group for each of 5,928 rows",
+        "sides": ["py", "R", "Stata"],
+        "test": [
+            "tests/reference_parity/test_portfolio_sort_parity.py",
+            "tests/reference_parity/_fixtures/portfolio_sort_R.json",
+            "tests/reference_parity/_fixtures/portfolio_sort_Stata.csv",
+            "tests/reference_parity/_fixtures/portfolio_sort_Stata_groups.csv",
+        ],
+        "note": (
+            "Frozen-R and frozen-Stata fixtures on a committed synthetic "
+            "panel of 60 months."
+        ),
+    },
+    "portfolio_sort": {
+        "status": "bit-exact",
+        "reference": "tidyfinance::compute_portfolio_returns (one-way, NYSE "
+        "breakpoints, independent and dependent two-way, equal and value "
+        "weights); sandwich::NeweyWest; Stata 18 newey; Stata portfolio "
+        "(st0697)",
+        "reference_versions": {
+            "R": "R version 4.5.2 (2025-10-31)",
+            "tidyfinance": "1.0.0",
+            "sandwich": "3.1.1",
+            "Stata": "18",
+        },
+        "tolerance": "portfolio returns 1e-10 abs; means, alphas, Newey-West "
+        "SE and p-values 1e-10 rel (sandwich, newey); tables 1e-6 rel "
+        "(st0697)",
+        "sides": ["py", "R", "Stata"],
+        "test": [
+            "tests/reference_parity/test_portfolio_sort_parity.py",
+            "tests/reference_parity/_fixtures/portfolio_sort_R.json",
+            "tests/reference_parity/_fixtures/portfolio_sort_Stata.csv",
+            "tests/reference_parity/_fixtures/portfolio_sort_Stata_groups.csv",
+            "tests/reference_parity/_fixtures/portfolio_sort_st0697.csv",
+        ],
+        "note": (
+            "Frozen fixtures on a committed synthetic panel. tidyfinance is "
+            "run with a breakpoint function that puts a breakpoint back on "
+            "the observation it equals: stats::quantile can exceed it by one "
+            "unit in the last place, which moves that stock one portfolio "
+            "down. The unmodified run is kept, and the test rebuilds it from "
+            "R's floating-point rule."
+        ),
+    },
     "fama_macbeth": {
         "status": "bit-exact",
         "reference": "plm::pmg; sandwich::NeweyWest on the coefficient "

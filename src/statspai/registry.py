@@ -18024,6 +18024,300 @@ def _build_registry() -> None:
 
     register(
         FunctionSpec(
+            name="assign_portfolios",
+            category="panel",
+            description=(
+                "Assign units to portfolios (deciles, quintiles, a 30/40/30 "
+                "split) at breakpoints of a characteristic in each period, "
+                "optionally computed from a subsample such as NYSE stocks or "
+                "within another sort. Adds a group column; Stata xtile / "
+                "astile, R tidyfinance::assign_portfolio. Breakpoints that "
+                "fall on an observation are exact, so a stock is not "
+                "misplaced by rounding."
+            ),
+            params=[
+                ParamSpec("data", "DataFrame", True),
+                ParamSpec("var", "str", True, description="Characteristic to sort on"),
+                ParamSpec(
+                    "time",
+                    "str",
+                    True,
+                    description="Period column; None treats data as one cross-section",
+                ),
+                ParamSpec(
+                    "n", "int", False, None, "Number of equal-sized portfolios (10)"
+                ),
+                ParamSpec(
+                    "cuts",
+                    "list",
+                    False,
+                    None,
+                    "Percentiles of the breakpoints instead of n, e.g. (30, 70)",
+                ),
+                ParamSpec(
+                    "breakpoint_sample",
+                    "str | boolean mask",
+                    False,
+                    None,
+                    "Rows the breakpoints are computed from: a query string "
+                    "such as 'exchcd == 1' (NYSE breakpoints), a boolean "
+                    "column or a mask. Every row is assigned either way",
+                ),
+                ParamSpec(
+                    "within",
+                    "str | list",
+                    False,
+                    None,
+                    "Columns whose groups get their own breakpoints, for a "
+                    "dependent sort",
+                ),
+                ParamSpec(
+                    "method",
+                    "str",
+                    False,
+                    "linear",
+                    "Quantile definition: 'linear' (R type 7), 'stata' or "
+                    "'sas' (type 2, behind Stata xtile), or a method name of "
+                    "numpy.percentile",
+                ),
+                ParamSpec(
+                    "ties",
+                    "str",
+                    False,
+                    "lower",
+                    "Portfolio of a value equal to a breakpoint: 'lower' "
+                    "(Stata xtile, R cut) or 'upper' (R tidyfinance)",
+                    ["lower", "upper"],
+                ),
+                ParamSpec("name", "str", False, "portfolio", "Name of the new column"),
+            ],
+            returns="DataFrame",
+            example='sp.assign_portfolios(df, "size", time="month", n=10, '
+            "breakpoint_sample='exchcd == 1')",
+            tags=["panel", "finance", "asset pricing", "portfolio", "quantile"],
+            reference="fama1992cross",
+            assumptions=[
+                "The characteristic is known when the portfolio is formed",
+            ],
+            pre_conditions=[
+                "One row per unit and period",
+                "A numeric characteristic without infinite values",
+            ],
+            failure_modes=[
+                FailureMode(
+                    symptom="Many units share one value, so breakpoints "
+                    "coincide and a portfolio is empty",
+                    exception="AssumptionWarning",
+                    remedy="Use fewer portfolios or cuts= at percentiles "
+                    "where the variable does not bunch.",
+                    alternative="",
+                ),
+                FailureMode(
+                    symptom="cuts written as fractions, (0.3, 0.7)",
+                    exception="MethodIncompatibility",
+                    remedy="Write percentiles: (30, 70), as in sp.winsor.",
+                    alternative="",
+                ),
+            ],
+            alternatives=["portfolio_sort", "winsor"],
+            typical_n_min=10,
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="portfolio_sort",
+            category="panel",
+            description=(
+                "Portfolio sort of empirical asset pricing: equal- or "
+                "value-weighted returns of portfolios formed on a "
+                "characteristic each period, the high-minus-low (long-short) "
+                "spread, Newey-West t statistics and factor-model alphas; "
+                "one-way, or two-way with an independent or dependent "
+                "control sort, NYSE or all-stock breakpoints. R tidyfinance, "
+                "Stata portfolio."
+            ),
+            params=[
+                ParamSpec("data", "DataFrame", True),
+                ParamSpec(
+                    "ret",
+                    "str",
+                    True,
+                    description="Return earned after the characteristic is "
+                    "known; no lag is taken",
+                ),
+                ParamSpec("by", "str", True, description="Characteristic to sort on"),
+                ParamSpec("time", "str", True, description="Period column"),
+                ParamSpec(
+                    "control",
+                    "str",
+                    False,
+                    None,
+                    "Second sort variable to hold fixed (two-way sort)",
+                ),
+                ParamSpec(
+                    "control_sort",
+                    "str",
+                    False,
+                    "independent",
+                    "Breakpoints of by over the whole period ('independent') "
+                    "or within each control group ('dependent')",
+                ),
+                ParamSpec(
+                    "n",
+                    "int",
+                    False,
+                    None,
+                    "Portfolios of by (10, or 5 in a two-way sort)",
+                ),
+                ParamSpec("control_n", "int", False, None, "Portfolios of control (5)"),
+                ParamSpec(
+                    "cuts",
+                    "list",
+                    False,
+                    None,
+                    "Percentile breakpoints of by instead of n, e.g. (30, 70)",
+                ),
+                ParamSpec(
+                    "control_cuts",
+                    "list",
+                    False,
+                    None,
+                    "Percentile breakpoints of control instead of control_n",
+                ),
+                ParamSpec(
+                    "breakpoint_sample",
+                    "str | boolean mask",
+                    False,
+                    None,
+                    "Rows the breakpoints are computed from: a query string "
+                    "such as 'exchcd == 1' (NYSE breakpoints), a boolean "
+                    "column or a mask. Every row is assigned either way",
+                ),
+                ParamSpec(
+                    "method",
+                    "str",
+                    False,
+                    "linear",
+                    "Quantile definition: 'linear' (R type 7), 'stata' or "
+                    "'sas' (type 2, behind Stata xtile), or a method name of "
+                    "numpy.percentile",
+                ),
+                ParamSpec(
+                    "ties",
+                    "str",
+                    False,
+                    "lower",
+                    "Portfolio of a value equal to a breakpoint: 'lower' "
+                    "(Stata xtile, R cut) or 'upper' (R tidyfinance)",
+                    ["lower", "upper"],
+                ),
+                ParamSpec(
+                    "weights",
+                    "str",
+                    False,
+                    None,
+                    "Weight column, usually market value at formation; equal "
+                    "weights by default",
+                ),
+                ParamSpec(
+                    "factors",
+                    "str | list",
+                    False,
+                    None,
+                    "Factor columns, one value per period; adds alphas and "
+                    "loadings. ret should then be an excess return",
+                ),
+                ParamSpec(
+                    "lags",
+                    "int",
+                    False,
+                    None,
+                    "Newey-West lags; default floor(4 (T/100)^(2/9))",
+                ),
+                ParamSpec(
+                    "characteristics",
+                    "str | list",
+                    False,
+                    None,
+                    "Columns to average by portfolio",
+                ),
+                ParamSpec(
+                    "id",
+                    "str",
+                    False,
+                    None,
+                    "Unit column; a unit repeated within a period is refused",
+                ),
+                ParamSpec("alpha", "float", False, 0.05, "Significance level"),
+            ],
+            returns="PortfolioSortResult",
+            example='sp.portfolio_sort(df, "ret", "bm", time="month", '
+            'weights="mktcap", factors="mkt", lags=6)',
+            tags=[
+                "panel",
+                "finance",
+                "accounting",
+                "asset pricing",
+                "portfolio",
+                "anomaly",
+            ],
+            reference="fama1992cross",
+            assumptions=[
+                "The characteristic and the weights were known before the "
+                "return was earned",
+                "The spread series is stationary, with autocorrelation that "
+                "dies out within the chosen lags",
+            ],
+            pre_conditions=[
+                "One row per unit and period, with the return that follows "
+                "the sort on the same row",
+                "Enough units per period to fill every portfolio",
+            ],
+            failure_modes=[
+                FailureMode(
+                    symptom="A large spread because ret is the return of the "
+                    "period in which the characteristic was measured",
+                    exception="",
+                    remedy="Put next period's return on the row, or lag the "
+                    "characteristic; the function takes no lag.",
+                    alternative="",
+                ),
+                FailureMode(
+                    symptom="Empty cells in an independent two-way sort of "
+                    "correlated variables",
+                    exception="AssumptionWarning",
+                    remedy="Use control_sort='dependent' or fewer groups.",
+                    alternative="sp.fama_macbeth",
+                ),
+                FailureMode(
+                    symptom="A unit appears twice in a period after a merge",
+                    exception="DataInsufficient",
+                    remedy="Pass id= to have it checked; keep one row per "
+                    "unit and period.",
+                    alternative="",
+                ),
+                FailureMode(
+                    symptom="A factor column varies across units within a " "period",
+                    exception="MethodIncompatibility",
+                    remedy="Factors are one number per period; a unit-level "
+                    "column belongs in by= or characteristics=.",
+                    alternative="",
+                ),
+            ],
+            not_recommended_when=[
+                "Several characteristics must be held fixed at once: sorts "
+                "on three or more run out of units",
+                "Few periods: the standard error comes from the time series "
+                "of the spread",
+            ],
+            alternatives=["fama_macbeth", "assign_portfolios", "abnormal_returns"],
+            typical_n_min=500,
+        )
+    )
+
+    register(
+        FunctionSpec(
             name="abnormal_returns",
             category="timeseries",
             description=(

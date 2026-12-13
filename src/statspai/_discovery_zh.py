@@ -215,6 +215,16 @@ ZH_TERMS: Tuple[Tuple[str, str], ...] = (
     ("\u4efd\u989d\u79fb\u52a8", "shift share"),
     # 巴蒂克
     ("\u5df4\u8482\u514b", "bartik"),
+    # 资产定价
+    ("\u8d44\u4ea7\u5b9a\u4ef7", "portfolio sort asset pricing"),
+    # 组合分组
+    ("\u7ec4\u5408\u5206\u7ec4", "portfolio sort"),
+    # 投资组合
+    ("\u6295\u8d44\u7ec4\u5408", "portfolio sort"),
+    # 多空组合
+    ("\u591a\u7a7a\u7ec4\u5408", "long short portfolio sort"),
+    # 十分位组合
+    ("\u5341\u5206\u4f4d\u7ec4\u5408", "decile portfolio sort"),
     # 面板数据
     ("\u9762\u677f\u6570\u636e", "panel"),
     # 面板

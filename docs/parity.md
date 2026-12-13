@@ -27,13 +27,13 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 
 | evidence kind | grade | functions |
 | --- | --- | ---: |
-| **Compared against R/Stata** (T2) | bit-exact | 529 |
+| **Compared against R/Stata** (T2) | bit-exact | 531 |
 | | aligned | 77 |
-| | **subtotal** | **606** |
+| | **subtotal** | **608** |
 | **No external software reference** | analytical-only (T1) | 472 |
 | | external-replication (published numbers) | 54 |
 | | **subtotal** | **526** |
-| No numerical evidence yet | unverified | 723 |
+| No numerical evidence yet | unverified | 724 |
 
 ### Honest denominators
 
@@ -41,10 +41,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 606 | 1109 | 1120 | 54.1% |
+| estimator callables | 608 | 1111 | 1122 | 54.2% |
 | infrastructure (parity N/A) | 0 | 17 | 247 | 0.0% |
-| result / exception classes | 0 | 6 | 488 | 0.0% |
-| **all registered** | 606 | 1132 | 1855 | 32.7% |
+| result / exception classes | 0 | 6 | 489 | 0.0% |
+| **all registered** | 608 | 1134 | 1858 | 32.7% |
 
 ### Coverage by estimator family
 
@@ -56,7 +56,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | timeseries | 24 | 81 | 81 |
 | regression | 55 | 78 | 78 |
 | inference | 34 | 74 | 75 |
-| panel | 38 | 53 | 53 |
+| panel | 40 | 55 | 55 |
 | bayes | 13 | 53 | 53 |
 | diagnostics | 24 | 43 | 47 |
 | spatial | 28 | 42 | 42 |
@@ -97,7 +97,7 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 | censoring | 1 | 1 | 1 |
 | synth | 0 | 1 | 1 |
 
-## bit-exact — 529 functions
+## bit-exact — 531 functions
 
 Machine-tolerance agreement with a named R/Stata reference.
 
@@ -111,6 +111,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `anderson_rubin_ci` | R ivmodel::AR.test confidence set | ivmodel 1.9.1; car 3.1.5; metafor 5.0.1 | Both endpoints at 5e-15 after the boundary bisection replaced the grid-point endpoints (previously 8.1e-3 / 4.9e-3). A reference-free test also asserts the two AR entry points agree with each other and that neither endpoint lands exactly on a grid node. | — / — | [`test_weakiv_meta_parity.py`](../tests/reference_parity/test_weakiv_meta_parity.py) |
 | `anderson_rubin_test` | R ivmodel::AR.test | ivmodel 1.9.1; car 3.1.5; metafor 5.0.1 | Statistic 1.1e-15, p-value 1.2e-13, degrees of freedom exact, and the analytic AR confidence set 1.2e-14. | — / — | [`test_weakiv_meta_parity.py`](../tests/reference_parity/test_weakiv_meta_parity.py) |
 | `arima` | stats::arima | R 4.5.2; stats 4.5.2 | rel_est<=1e-06, rel_se<=1e-06 | 7.6e-07 / 1.4e-08 | [`39_arima.py`](../tests/r_parity/39_arima.py) (+2) |
+| `assign_portfolios` | Stata 18 xtile by period (3, 5, 7 and 10 groups of a continuous and a coarse variable); base R quantile type 7 | R 4.5.2; Stata 18 | identical group for each of 5,928 rows | — / — | [`test_portfolio_sort_parity.py`](../tests/reference_parity/test_portfolio_sort_parity.py) (+3) |
 | `assortativity` | R igraph::assortativity_degree | igraph 2.3.3; sna 2.8; ergm 4.12.0; dyadRobust 0.0.1.0001 | 1.2e-16 on karate. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) |
 | `attributable_risk` | base-R closed form (attributable fraction exposed + PAF) | R 4.5.2 | AFE + PAF point estimates 1e-12 abs (observed 0); CI not pinned | — / — | [`test_epi_extra_parity.py`](../tests/reference_parity/test_epi_extra_parity.py) (+1) |
 | `attrition_bounds` | Stata leebounds 1.5 as shipped (upper bound, tie branch) | leebounds 1.5; Stata 18 | 1e-12 rel | — / — | [`test_misc_sens_stata_parity.py`](../tests/reference_parity/test_misc_sens_stata_parity.py) (+1) |
@@ -459,6 +460,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `poisson` | stats::glm(family=poisson()) | R 4.5.2; stats 4.5.2 | rel_est<=1e-06, rel_se<=1e-06 | 9.2e-15 / 8.7e-12 | [`58_poisson.py`](../tests/r_parity/58_poisson.py) (+2) |
 | `policy_tree` | policytree::policy_tree | R 4.5.2; policytree 1.2.4 | rel_est<=1e-06, rel_se<=1e-06 | 9.6e-16 / 1.4e-16 | [`70_policy_tree.py`](../tests/r_parity/70_policy_tree.py) (+2) |
 | `policy_value` | grf::average_treatment_effect(subset = policy == 1) x mean(policy) on grf get_scores; policytree::double_robust_scores reward contrast | R 4.5.2; grf 2.6.1; policytree 1.2.4 | 1e-12 rel (observed 6.7e-16) | — / — | [`test_r2_teffects_parity.py`](../tests/reference_parity/test_r2_teffects_parity.py) (+1) |
+| `portfolio_sort` | tidyfinance::compute_portfolio_returns (one-way, NYSE breakpoints, independent and dependent two-way, equal and value weights); sandwich::NeweyWest; Stata 18 newey; Stata portfolio (st0697) | R 4.5.2; tidyfinance 1.0.0; sandwich 3.1.1; Stata 18 | portfolio returns 1e-10 abs; means, alphas, Newey-West SE and p-values 1e-10 rel (sandwich, newey); tables 1e-6 rel (st0697) | — / — | [`test_portfolio_sort_parity.py`](../tests/reference_parity/test_portfolio_sort_parity.py) (+4) |
 | `positive_correlation_test` | Stata 18 biprobit (method='biprobit') | Stata 18 | log likelihood and LR statistic 1e-12 relative; rho and athrho 1e-8 (observed 1.6e-9); athrho standard error and Wald statistic 1e-8 (observed 2e-10) | — / — | [`test_positive_correlation_test_stata_parity.py`](../tests/reference_parity/test_positive_correlation_test_stata_parity.py) (+1) |
 | `power_case_control` | Stata power twoproportions; R stats::power.prop.test(strict=TRUE) | R 4.5.2; Stata 18 MP | 1e-11 rel vs Stata (observed 4e-13, Stata's normal CDF); 1e-10 vs R (observed 6e-16) | — / — | [`test_survival_epi_R_parity.py`](../tests/reference_parity/test_survival_epi_R_parity.py) (+2) |
 | `power_cluster_rct` | base-R closed form (design-effect-inflated z-approx power) | R 4.5.2 | power 1e-12 abs (observed ~2e-16) | — / — | [`test_power_extra_parity.py`](../tests/reference_parity/test_power_extra_parity.py) (+1) |
@@ -1257,6 +1259,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `yun_nonlinear` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `ztest` | [`test_textbook_syllabus_stata_parity.py`](../tests/reference_parity/test_textbook_syllabus_stata_parity.py) |
 
-## unverified — 723 functions
+## unverified — 724 functions
 
 These are registered public functions with no cross-language or published-reference parity evidence attached **yet**. This is the honest coverage gap, not a claim of incorrectness — many are frontier methods with no Stata/R sibling to align against. Query any of them with `sp.parity_status(name)`; the closing roadmap lives in [`docs/dev/parity_status_roadmap.md`](dev/parity_status_roadmap.md).

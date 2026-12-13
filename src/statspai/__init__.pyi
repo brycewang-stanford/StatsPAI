@@ -1226,6 +1226,7 @@ from .output.sumstats import balance_table as balance_table
 from .output.sumstats import sumstats as sumstats
 from .output.tab import tab as tab
 from .panel import panel as panel
+from .panel._portfolio_result import PortfolioSortResult as PortfolioSortResult
 from .panel.akm import AKMResult as AKMResult
 from .panel.akm import akm as akm
 from .panel.cadf import cips as cips
@@ -1254,6 +1255,8 @@ from .panel.panel_reg import PanelResults as PanelResults
 from .panel.panel_reg import balance_panel as balance_panel
 from .panel.panel_reg import panel_compare as panel_compare
 from .panel.pggls import pggls as pggls
+from .panel.portfolio_sort import assign_portfolios as assign_portfolios
+from .panel.portfolio_sort import portfolio_sort as portfolio_sort
 from .panel.unit_root import PanelUnitRootResult as PanelUnitRootResult
 from .panel.unit_root import panel_unitroot as panel_unitroot
 from .panel.xt_tools import xtoverid as xtoverid

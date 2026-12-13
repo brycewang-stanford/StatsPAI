@@ -19977,6 +19977,215 @@
     }
   },
   {
+    "description": "Assign units to portfolios (deciles, quintiles, a 30/40/30 split) at breakpoints of a characteristic in each period, optionally computed from a subsample such as NYSE stocks or within another sort. Adds a group column; Stata xtile / astile, R tidyfinance::assign_portfolio. Breakpoints that fall on an observation are exact, so a stock is not misplaced by rounding. Validation: certified parity evidence.",
+    "name": "assign_portfolios",
+    "parameters": {
+      "properties": {
+        "breakpoint_sample": {
+          "description": "Rows the breakpoints are computed from: a query string such as 'exchcd == 1' (NYSE breakpoints), a boolean column or a mask. Every row is assigned either way",
+          "type": "boolean"
+        },
+        "cuts": {
+          "description": "Percentiles of the breakpoints instead of n, e.g. (30, 70)",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "data": {
+          "description": "Long-format panel, one row per unit and period.",
+          "type": "object",
+          "x-statspai-role": "dataframe"
+        },
+        "method": {
+          "default": "linear",
+          "description": "Quantile definition: 'linear' (R type 7), 'stata' or 'sas' (type 2, behind Stata xtile), or a method name of numpy.percentile",
+          "type": "string"
+        },
+        "n": {
+          "description": "Number of equal-sized portfolios (10)",
+          "type": "integer"
+        },
+        "name": {
+          "default": "portfolio",
+          "description": "Name of the new column",
+          "type": "string"
+        },
+        "ties": {
+          "default": "lower",
+          "description": "Portfolio of a value equal to a breakpoint: 'lower' (Stata xtile, R cut) or 'upper' (R tidyfinance)",
+          "enum": [
+            "lower",
+            "upper"
+          ],
+          "type": "string"
+        },
+        "time": {
+          "description": "Period column; None treats data as one cross-section",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "var": {
+          "description": "Characteristic to sort on",
+          "type": "string"
+        },
+        "within": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Columns whose groups get their own breakpoints, for a dependent sort"
+        }
+      },
+      "required": [
+        "data",
+        "var",
+        "time"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Portfolio sort of empirical asset pricing: equal- or value-weighted returns of portfolios formed on a characteristic each period, the high-minus-low (long-short) spread, Newey-West t statistics and factor-model alphas; one-way, or two-way with an independent or dependent control sort, NYSE or all-stock breakpoints. R tidyfinance, Stata portfolio. Validation: certified parity evidence. Do NOT use when: Several characteristics must be held fixed at once: sorts on three or more run out of units; Few periods: the standard error comes from the time series of the spread.",
+    "name": "portfolio_sort",
+    "parameters": {
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "Significance level",
+          "type": "number"
+        },
+        "breakpoint_sample": {
+          "description": "Rows the breakpoints are computed from: a query string such as 'exchcd == 1' (NYSE breakpoints), a boolean column or a mask. Every row is assigned either way",
+          "type": "boolean"
+        },
+        "by": {
+          "description": "Characteristic to sort on",
+          "type": "string"
+        },
+        "characteristics": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Columns to average by portfolio"
+        },
+        "control": {
+          "description": "Second sort variable to hold fixed (two-way sort)",
+          "type": "string"
+        },
+        "control_cuts": {
+          "description": "Percentile breakpoints of control instead of control_n",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "control_n": {
+          "description": "Portfolios of control (5)",
+          "type": "integer"
+        },
+        "control_sort": {
+          "default": "independent",
+          "description": "Breakpoints of by over the whole period ('independent') or within each control group ('dependent')",
+          "enum": [
+            "independent",
+            "dependent"
+          ],
+          "type": "string"
+        },
+        "cuts": {
+          "description": "Percentile breakpoints of by instead of n, e.g. (30, 70)",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "data": {
+          "description": "Long-format panel, one row per unit and period.",
+          "type": "object",
+          "x-statspai-role": "dataframe"
+        },
+        "factors": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Factor columns, one value per period; adds alphas and loadings. ret should then be an excess return"
+        },
+        "id": {
+          "description": "Unit column; a unit repeated within a period is refused",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "lags": {
+          "description": "Newey-West lags; default floor(4 (T/100)^(2/9))",
+          "type": "integer"
+        },
+        "method": {
+          "default": "linear",
+          "description": "Quantile definition: 'linear' (R type 7), 'stata' or 'sas' (type 2, behind Stata xtile), or a method name of numpy.percentile",
+          "type": "string"
+        },
+        "n": {
+          "description": "Portfolios of by (10, or 5 in a two-way sort)",
+          "type": "integer"
+        },
+        "ret": {
+          "description": "Return earned after the characteristic is known; no lag is taken",
+          "type": "string"
+        },
+        "ties": {
+          "default": "lower",
+          "description": "Portfolio of a value equal to a breakpoint: 'lower' (Stata xtile, R cut) or 'upper' (R tidyfinance)",
+          "enum": [
+            "lower",
+            "upper"
+          ],
+          "type": "string"
+        },
+        "time": {
+          "description": "Period column",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "weights": {
+          "description": "Weight column, usually market value at formation; equal weights by default",
+          "type": "string",
+          "x-statspai-role": "column"
+        }
+      },
+      "required": [
+        "data",
+        "ret",
+        "by",
+        "time"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "description": "Event study on security returns: abnormal returns around each event from a market, market-adjusted, mean-adjusted or factor model fitted on a pre-event estimation window, cumulative abnormal returns with forecast-error standard errors, and tests of their mean (cross-sectional t, Patell, BMP, the Kolari-Pynnonen adjustments for cross-correlation, their generalized rank test, and the Wilcoxon signed-rank test). Stata estudy. Not the event-study plot of a DiD design, which is sp.event_study. Validation: certified parity evidence. Do NOT use when: Long horizons (months to years): cumulative abnormal returns from a daily model are badly behaved; use buy-and-hold or calendar-time portfolio methods; A single common event date with many securities: the cross-section is one draw of the market; a calendar-time portfolio regression is cleaner; A policy evaluation with treated and control units over time: that is sp.did / sp.event_study.",
     "name": "abnormal_returns",
     "parameters": {

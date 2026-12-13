@@ -47,7 +47,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `matching` | 25,499 | 46 | 49 |
 | `rd` | 25,378 | 43 | 57 |
 | `inference` | 24,974 | 52 | 76 |
-| `panel` | 22,125 | 42 | 39 |
+| `panel` | 23,773 | 45 | 42 |
 | `mcmc` | 20,879 | 34 | 57 |
 | `core` | 20,491 | 42 | 8 |
 | `smart` | 18,136 | 22 | 31 |
