@@ -18163,8 +18163,9 @@ def _build_registry() -> None:
                     False,
                     "lower",
                     "Portfolio of a value equal to a breakpoint: 'lower' "
-                    "(Stata xtile, R cut) or 'upper' (R tidyfinance)",
-                    ["lower", "upper"],
+                    "(Stata xtile, R cut), 'upper' (R tidyfinance) or 'both' "
+                    "(Bali-Engle-Murray: every portfolio it touches)",
+                    ["lower", "upper", "both"],
                 ),
                 ParamSpec("name", "str", False, "portfolio", "Name of the new column"),
             ],
@@ -18286,8 +18287,9 @@ def _build_registry() -> None:
                     False,
                     "lower",
                     "Portfolio of a value equal to a breakpoint: 'lower' "
-                    "(Stata xtile, R cut) or 'upper' (R tidyfinance)",
-                    ["lower", "upper"],
+                    "(Stata xtile, R cut), 'upper' (R tidyfinance) or 'both' "
+                    "(Bali-Engle-Murray: every portfolio it touches)",
+                    ["lower", "upper", "both"],
                 ),
                 ParamSpec(
                     "weights",

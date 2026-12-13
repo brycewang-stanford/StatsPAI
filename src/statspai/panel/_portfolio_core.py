@@ -65,11 +65,11 @@ def split_points(
 
 def check_rules(method: str, ties: str, *, function: str) -> None:
     """Refuse an unknown quantile definition or tie rule before any work."""
-    if ties not in ("lower", "upper"):
+    if ties not in ("lower", "upper", "both"):
         raise MethodIncompatibility(
-            f"{function}: ties must be 'lower' or 'upper', got {ties!r}.",
+            f"{function}: ties must be 'lower', 'upper' or 'both', got {ties!r}.",
             recovery_hint="'lower' puts a value equal to a breakpoint in the "
-            "portfolio below it, 'upper' in the one above.",
+            "portfolio below it, 'upper' in the one above, 'both' in each.",
         )
     if method in TYPE2 or method == "linear":
         return
@@ -146,6 +146,35 @@ def assign(
         cuts[codes[start]] = points
         labels[members] = 1 + np.searchsorted(points, values[members], side=side)
     return labels, cuts
+
+
+def label_range(
+    values: np.ndarray,
+    groups: np.ndarray,
+    n_groups: int,
+    reference: np.ndarray,
+    probs: List[Fraction],
+    method: str,
+    ties: str,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """First and last portfolio of every row, and the breakpoints.
+
+    They differ only with ``ties='both'``, where portfolio ``k`` is
+    ``B[k-1] <= x <= B[k]``: a value on a breakpoint, or on several that
+    coincide, belongs to every portfolio it touches.
+    """
+    args = (values, groups, n_groups, reference, probs, method)
+    first, cuts = assign(*args, "upper" if ties == "upper" else "lower")
+    last = assign(*args, "upper")[0] if ties == "both" else first
+    return first, last, cuts
+
+
+def expand(first: np.ndarray, last: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """One entry per membership: the row it comes from and its portfolio."""
+    times = last - first + 1
+    rows = np.repeat(np.arange(len(first)), times)
+    step = np.arange(len(rows)) - np.repeat(np.cumsum(times) - times, times)
+    return rows, first[rows] + step
 
 
 def row_mask(spec: Any, data: pd.DataFrame, *, function: str, name: str) -> np.ndarray:

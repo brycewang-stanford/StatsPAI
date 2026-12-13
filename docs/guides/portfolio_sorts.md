@@ -68,13 +68,24 @@ all of them, and also reports the spread of the control variable.
 
 | choice | default | other implementations |
 | --- | --- | --- |
-| a value equal to a breakpoint | `ties="lower"`, the portfolio below | Stata `xtile` and R `cut` agree; R `tidyfinance` puts it above, `ties="upper"` |
+| a value equal to a breakpoint | `ties="lower"`, the portfolio below | Stata `xtile` and R `cut` agree; R `tidyfinance` puts it above, `ties="upper"`; Bali, Engle and Murray put it in both, `ties="both"` |
 | quantile definition | `method="linear"`, R type 7 | `tidyfinance` agrees; Stata `xtile` and `portfolio` use type 2, `method="stata"` |
 | a stock with a missing return | counts in the breakpoints, not in the average | `tidyfinance` reports no return for that portfolio and month |
 | a stock with a missing weight | counts in the breakpoints, not in the value-weighted average | `tidyfinance` agrees |
 
 Ties matter for coarse variables such as a share price, where many stocks
-sit exactly on a breakpoint.
+sit exactly on a breakpoint. Two breakpoints can then coincide, and a
+one-sided rule leaves the portfolio between them empty, with a warning. The
+textbook rule of @bali2016empirical avoids that. Portfolio *k* holds every
+stock with a value from breakpoint *k* - 1 to breakpoint *k*, both included,
+so a stock on a breakpoint is held twice or more. The neighbouring
+portfolios then overlap, which pulls their returns together.
+`res.diagnostics["n_extra_memberships"]` counts the repeats. To follow the
+book:
+
+```python
+res = sp.portfolio_sort(df, "ret", "bm", time="month", ties="both", lags=6)
+```
 
 ## Rounding can move a stock
 
@@ -119,6 +130,9 @@ On one committed panel of 5,928 stock-months:
   [@zhu2022portfolio] to 1e-6.
 
 The test is `tests/reference_parity/test_portfolio_sort_parity.py`.
+`ties="both"` has no R or Stata fixture. `tests/test_portfolio_sort.py`
+checks every membership and cell return of one-way, independent and
+dependent sorts against the definition, on bunched values.
 
 ## Not covered
 

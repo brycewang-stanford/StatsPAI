@@ -55,6 +55,30 @@ def test_breakpoint_on_an_observation_follows_ties():
     assert _labels(x, n=10, ties="upper") == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10]
 
 
+def test_ties_both_is_every_portfolio_whose_closed_interval_holds_the_value():
+    # both breakpoints are 1, so the middle stock is in all three portfolios
+    df = pd.DataFrame({"t": 1, "x": [0.5, 1.0, 1.0, 1.0, 1.5]}, index=list("abcde"))
+    out = sp.assign_portfolios(df, "x", time="t", n=3, ties="both")
+    assert out["portfolio"].tolist() == [1, 1, 2, 3, 1, 2, 3, 1, 2, 3, 3]
+    assert list(out.index) == list("abbbcccddde")
+    # the one-sided rules leave portfolios empty on the same data
+    with pytest.warns(AssumptionWarning, match="empty portfolio"):
+        one = sp.assign_portfolios(df, "x", time="t", n=3)
+    assert set(one["portfolio"]) == {1, 3}
+
+
+def test_ties_both_keeps_unassigned_rows_and_polars():
+    pl = pytest.importorskip("polars")
+    df = pd.DataFrame({"t": 1, "x": [1.0, np.nan, 2.0, 3.0], "k": list("abcd")})
+    out = sp.assign_portfolios(df, "x", time="t", n=2, ties="both")
+    assert out["k"].tolist() == ["a", "b", "c", "c", "d"]
+    assert out["portfolio"].isna().tolist() == [False, True, False, False, False]
+    back = sp.assign_portfolios(pl.from_pandas(df), "x", time="t", n=2, ties="both")
+    assert isinstance(back, pl.DataFrame)
+    assert back["k"].to_list() == out["k"].tolist()
+    assert back["portfolio"].to_list() == [1, None, 1, 2, 2]
+
+
 @pytest.mark.parametrize("size", [11, 21, 81, 101, 121, 501])
 @pytest.mark.parametrize("method", ["linear", "stata"])
 def test_breakpoints_have_no_rounding_error(size, method):
@@ -159,7 +183,7 @@ def test_polars_frame_comes_back(panel):
         (dict(cuts=(70, 30)), "increasing"),
         (dict(cuts=(0, 50)), "increasing"),
         (dict(cuts=(0.3, 0.7)), "below 1"),
-        (dict(ties="both"), "ties"),
+        (dict(ties="middle"), "ties"),
         (dict(method="type2"), "quantile method"),
         (dict(name="x"), "already has"),
     ],
@@ -285,6 +309,61 @@ def test_dependent_sort_equals_two_assignments(panel):
     )
     for key in want.columns:
         np.testing.assert_allclose(res.returns[key], want[key], atol=1e-13)
+
+
+def _holds(value, cuts, port):
+    """The membership rule itself: B[port-1] <= value <= B[port]."""
+    edges = [-np.inf, *cuts, np.inf]
+    return edges[port - 1] <= value <= edges[port]
+
+
+@pytest.mark.parametrize("how", [None, "independent", "dependent"])
+@pytest.mark.parametrize("weights", [None, "cap"])
+def test_ties_both_returns_follow_the_membership_rule(panel, how, weights):
+    df = panel[panel["month"] <= panel["month"].unique()[11]].copy()
+    df["x"] = df["x"].round(0)  # bunched: most breakpoints hit many stocks
+    df["z"] = df["z"].round(0)
+    kwargs = {} if how is None else dict(control="z", control_n=3, control_sort=how)
+    res = sp.portfolio_sort(
+        df, "ret", "x", time="month", n=4, weights=weights, ties="both", **kwargs
+    )
+    w = df["cap"] if weights else pd.Series(1.0, index=df.index)
+    for month, stocks in df.groupby("month"):
+        for c in [None] if how is None else [1, 2, 3]:
+            inside = stocks
+            if c is not None:
+                points = res.control_breakpoints.loc[month]
+                inside = stocks[[_holds(v, points, c) for v in stocks["z"]]]
+            if how == "dependent":
+                cuts = res.breakpoints.loc[(month, c)]
+                assert np.allclose(cuts, np.percentile(inside["x"], cuts.index))
+            else:
+                cuts = res.breakpoints.loc[month]
+            for port in range(1, 5):
+                held = inside[[_holds(v, cuts, port) for v in inside["x"]]]
+                key = port if c is None else (c, port)
+                assert res.counts.loc[month, key] == len(held)
+                if len(held):
+                    expect = np.average(held["ret"], weights=w[held.index])
+                    assert res.returns.loc[month, key] == pytest.approx(expect)
+    assert res.diagnostics["n_rows_used"] == len(df)
+    assert res.diagnostics["n_extra_memberships"] > 0
+
+
+@pytest.mark.parametrize("how", ["independent", "dependent"])
+def test_ties_rules_agree_when_no_value_is_on_a_breakpoint(panel, how):
+    # 60 distinct values: no quartile or median falls on one. 30 in each
+    # half: none does there either.
+    kwargs = dict(
+        time="month", n=4, control="z", control_n=2, control_sort=how, weights="cap"
+    )
+    lower, both = (
+        sp.portfolio_sort(panel, "ret", "x", ties=t, **kwargs)
+        for t in ("lower", "both")
+    )
+    assert both.diagnostics["n_extra_memberships"] == 0
+    pd.testing.assert_frame_equal(lower.returns, both.returns)
+    pd.testing.assert_frame_equal(lower.table, both.table)
 
 
 def test_a_missing_return_leaves_the_breakpoints_alone(panel):

@@ -16,7 +16,8 @@ Conventions, each of which moves the numbers:
 
 * *Ties.* A value equal to a breakpoint goes to the portfolio below it
   (``ties='lower'``), as Stata ``xtile`` and R ``cut``. R ``tidyfinance``
-  puts it above (``ties='upper'``).
+  puts it above (``ties='upper'``) and [@bali2016empirical] in both
+  (``ties='both'``).
 * *Quantiles.* ``method='linear'`` is R's default (type 7); ``'stata'`` is
   ``_pctile``, the definition behind ``xtile``.
 * *Breakpoint sample.* All units by default; ``breakpoint_sample`` limits it,
@@ -41,7 +42,14 @@ from .._frame_input import returns_input_frame
 from .._input_validation import check_columns, require_finite
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ..exceptions import warn as _warn
-from ._portfolio_core import assign, check_rules, period_codes, row_mask, split_points
+from ._portfolio_core import (
+    check_rules,
+    expand,
+    label_range,
+    period_codes,
+    row_mask,
+    split_points,
+)
 from ._portfolio_result import AVERAGE, SPREAD, PortfolioSortResult
 
 RowSpec = Union[str, pd.Series, np.ndarray, Sequence[bool], None]
@@ -50,6 +58,8 @@ RowSpec = Union[str, pd.Series, np.ndarray, Sequence[bool], None]
 def _assign_columns(arguments: Dict[str, Any]) -> Optional[List[str]]:
     """Columns one ``assign_portfolios`` call reads (None: cannot tell)."""
     if isinstance(arguments.get("breakpoint_sample"), str):
+        return None
+    if arguments.get("ties") == "both":  # the rows change, not a column
         return None
     within = arguments.get("within")
     keys = [] if within is None else [within] if isinstance(within, str) else [*within]
@@ -101,8 +111,9 @@ def _warn_empty(
             "cross-section(s) have an empty portfolio, because units are few "
             "or many share one value and breakpoints coincide.",
             stacklevel=4,
-            recovery_hint="Use fewer portfolios, or cuts= at percentiles "
-            "where the sort variable does not bunch.",
+            recovery_hint="Use fewer portfolios, cuts= at percentiles where "
+            "the sort variable does not bunch, or ties='both', which puts a "
+            "value on a breakpoint in every portfolio it touches.",
             diagnostics={"n_cross_sections": short},
         )
     return short
@@ -119,7 +130,7 @@ def assign_portfolios(
     breakpoint_sample: RowSpec = None,
     within: Union[str, Sequence[str], None] = None,
     method: str = "linear",
-    ties: Literal["lower", "upper"] = "lower",
+    ties: Literal["lower", "upper", "both"] = "lower",
     name: str = "portfolio",
 ) -> pd.DataFrame:
     """Sort units into portfolios at breakpoints of each cross-section.
@@ -151,10 +162,11 @@ def assign_portfolios(
         Quantile definition. ``'linear'`` is R's type 7. ``'stata'`` (or
         ``'sas'``) is the type 2 behind Stata's ``xtile``. Any other name is
         passed to :func:`numpy.percentile`.
-    ties : {'lower', 'upper'}, default 'lower'
+    ties : {'lower', 'upper', 'both'}, default 'lower'
         Portfolio of a value equal to a breakpoint: the one below it, as
-        Stata ``xtile`` and R ``cut``, or the one above, as R
-        ``tidyfinance``.
+        Stata ``xtile`` and R ``cut``, the one above, as R ``tidyfinance``,
+        or both, the rule of [@bali2016empirical]. With ``'both'`` the row
+        is repeated, once per portfolio it belongs to.
     name : str, default 'portfolio'
         Name of the new column.
 
@@ -162,7 +174,8 @@ def assign_portfolios(
     -------
     pd.DataFrame
         ``data`` with the column ``name``: 1 for the lowest values, missing
-        where a row is not assigned. A polars frame comes back as one.
+        where a row is not assigned. A polars frame comes back as one. There
+        is one row per input row, except with ``ties='both'``.
 
     Notes
     -----
@@ -185,7 +198,7 @@ def assign_portfolios(
 
     References
     ----------
-    fama1992cross
+    bali2016empirical, fama1992cross
     """
     function = "assign_portfolios"
     probs = split_points(n, cuts, default=10, function=function)
@@ -202,7 +215,7 @@ def assign_portfolios(
     by = [*([] if time is None else [time]), *keys]
     if by:
         grouped = data.groupby(by, dropna=True, sort=True, observed=True)
-        groups = grouped.ngroup().to_numpy().astype(np.int64)
+        groups = grouped.ngroup().fillna(-1).to_numpy().astype(np.int64)
         groups = np.where(data[by].isna().any(axis=1).to_numpy(), -1, groups)
     else:
         groups = np.zeros(len(data), dtype=np.int64)
@@ -216,9 +229,10 @@ def assign_portfolios(
             f"{function}: no row has both {var!r} and a period.",
             recovery_hint="Check var= and time= for missing values.",
         )
-    labels, points = assign(values, groups, size, base, probs, method, ties)
-    _warn_empty(points, labels, groups, what=f"sp.{function}")
-    out = data.copy()
+    first, last, points = label_range(values, groups, size, base, probs, method, ties)
+    rows, labels = expand(first, last)
+    _warn_empty(points, labels, groups[rows], what=f"sp.{function}")
+    out = data.copy() if ties != "both" else data.iloc[rows].copy()
     column = pd.array(labels, dtype="Int64")
     column[labels == 0] = pd.NA
     out[name] = column
@@ -295,7 +309,7 @@ def portfolio_sort(
     control_cuts: Optional[Sequence[float]] = None,
     breakpoint_sample: RowSpec = None,
     method: str = "linear",
-    ties: Literal["lower", "upper"] = "lower",
+    ties: Literal["lower", "upper", "both"] = "lower",
     weights: Optional[str] = None,
     factors: Union[str, Sequence[str], None] = None,
     lags: Optional[int] = None,
@@ -399,7 +413,7 @@ def portfolio_sort(
 
     References
     ----------
-    fama1992cross, fama1993common, newey1987simple, zhu2022portfolio
+    bali2016empirical, fama1992cross, fama1993common, newey1987simple, zhu2022portfolio
     """
     function = "portfolio_sort"
     check_rules(method, ties, function=function)
@@ -492,23 +506,42 @@ def portfolio_sort(
     size = len(periods)
     groups = np.where(sortable, codes, -1)
 
+    # ``take`` maps a membership to its row; a row has several only with
+    # ties='both'.
+    take = np.arange(len(data))
     k, m = len(probs) + 1, 1
     control_labels = np.ones(len(data), dtype=np.int64)
     control_points = None
     if second is not None:
         m = len(control_probs) + 1
-        control_labels, control_points = assign(
+        first, last, control_points = label_range(
             second, groups, size, base, control_probs, method, ties
         )
-        _warn_empty(control_points, control_labels, groups, what=f"{control} sort")
-        groups = np.where(control_labels > 0, groups, -1)
-        if dependent:
-            groups = np.where(groups >= 0, groups * m + control_labels - 1, -1)
-    n_cross = size * m if dependent else size
-    labels, points = assign(signal, groups, n_cross, base, probs, method, ties)
+        take, control_labels = expand(first, last)
+        _warn_empty(
+            control_points, control_labels, groups[take], what=f"{control} sort"
+        )
+        groups = np.where(first > 0, groups, -1)
+    if dependent:
+        groups = groups[take]
+        groups = np.where(groups >= 0, groups * m + control_labels - 1, -1)
+        first, last, points = label_range(
+            signal[take], groups, size * m, base[take], probs, method, ties
+        )
+    else:
+        first, last, points = label_range(
+            signal, groups, size, base, probs, method, ties
+        )
+        groups, first, last = groups[take], first[take], last[take]
+    again, labels = expand(first, last)
+    groups, control_labels, take = groups[again], control_labels[again], take[again]
     empty = _warn_empty(points, labels, groups, what=f"{by} sort")
 
     # --- returns ---------------------------------------------------------
+    market = None
+    if factor_names:
+        market = _factor_frame(data, factor_names, codes, size)
+    codes, outcome, weight = codes[take], outcome[take], weight[take]
     placed = labels > 0
     has_return = placed & ~np.isnan(outcome)
     counted = has_return & ~np.isnan(weight)
@@ -563,9 +596,6 @@ def portfolio_sort(
     # --- tests -----------------------------------------------------------
     live = int((~returns.isna().all(axis=1)).sum())
     n_lags = int(np.floor(4 * (live / 100) ** (2 / 9))) if lags is None else int(lags)
-    market = None
-    if factor_names:
-        market = _factor_frame(data, factor_names, codes, size)
     records, betas, gaps = [], [], 0
     for column in returns.columns:
         series = returns[column].to_numpy(dtype=float)
@@ -618,7 +648,9 @@ def portfolio_sort(
     profile = None
     if traits:
         plain = np.arange(1, m + 1) if control is None else rows[:m]
-        profile = _profile(data, traits, cell, placed, (size, m, k), plain, control)
+        profile = _profile(
+            data, traits, take, cell, placed, (size, m, k), plain, control
+        )
     loadings = None
     if betas:
         loadings = pd.DataFrame(betas, index=returns.columns, columns=factor_names)
@@ -656,10 +688,13 @@ def portfolio_sort(
             "ties": ties,
         },
         diagnostics={
-            "n_rows_used": int(counted.sum()),
+            "n_rows_used": int(len(np.unique(take[counted]))),
+            "n_extra_memberships": int(counted.sum() - len(np.unique(take[counted]))),
             "n_missing_sort": int(len(data) - sortable.sum()),
-            "n_missing_return": int((placed & np.isnan(outcome)).sum()),
-            "n_missing_weight": int((has_return & np.isnan(weight)).sum()),
+            "n_missing_return": int(len(np.unique(take[placed & np.isnan(outcome)]))),
+            "n_missing_weight": int(
+                len(np.unique(take[has_return & np.isnan(weight)]))
+            ),
             "n_cross_sections_with_empty_portfolio": empty,
             "n_empty_cells": hollow,
         },
@@ -675,6 +710,7 @@ def _names(columns: Union[str, Sequence[str], None]) -> List[str]:
 def _profile(
     data: pd.DataFrame,
     traits: List[str],
+    take: np.ndarray,
     cell: np.ndarray,
     placed: np.ndarray,
     shape: Tuple[int, int, int],
@@ -685,7 +721,7 @@ def _profile(
     n_cells = int(np.prod(shape))
     out = {}
     for name in traits:
-        values = _numeric(data, name, function="portfolio_sort")
+        values = _numeric(data, name, function="portfolio_sort")[take]
         ok = placed & ~np.isnan(values)
         total = np.bincount(cell[ok], weights=values[ok], minlength=n_cells)
         number = np.bincount(cell[ok], minlength=n_cells)

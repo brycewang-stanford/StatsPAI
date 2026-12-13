@@ -10,7 +10,8 @@ All notable changes to StatsPAI will be documented in this file.
   Equal- or value-weighted returns by portfolio, the high-minus-low
   spread, Newey-West t statistics and factor alphas, one-way or two-way
   (independent or dependent), with breakpoints from all rows or a
-  subsample such as NYSE stocks. Equals Stata `newey` and R `sandwich` to
+  subsample such as NYSE stocks. A value on a breakpoint goes to the
+  portfolio below, the one above, or both (`ties=`). Equals Stata `newey` and R `sandwich` to
   1e-10, R `tidyfinance` 1.0.0 to 1e-10 once its breakpoints are corrected
   for rounding, and the Stata command `portfolio` [@zhu2022portfolio] to
   1e-6.

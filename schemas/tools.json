@@ -1648,10 +1648,11 @@
         },
         "ties": {
           "default": "lower",
-          "description": "Portfolio of a value equal to a breakpoint: 'lower' (Stata xtile, R cut) or 'upper' (R tidyfinance)",
+          "description": "Portfolio of a value equal to a breakpoint: 'lower' (Stata xtile, R cut), 'upper' (R tidyfinance) or 'both' (Bali-Engle-Murray: every portfolio it touches)",
           "enum": [
             "lower",
-            "upper"
+            "upper",
+            "both"
           ],
           "type": "string"
         },
@@ -35191,10 +35192,11 @@
         },
         "ties": {
           "default": "lower",
-          "description": "Portfolio of a value equal to a breakpoint: 'lower' (Stata xtile, R cut) or 'upper' (R tidyfinance)",
+          "description": "Portfolio of a value equal to a breakpoint: 'lower' (Stata xtile, R cut), 'upper' (R tidyfinance) or 'both' (Bali-Engle-Murray: every portfolio it touches)",
           "enum": [
             "lower",
-            "upper"
+            "upper",
+            "both"
           ],
           "type": "string"
         },
