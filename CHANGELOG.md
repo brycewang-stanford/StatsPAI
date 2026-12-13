@@ -4,6 +4,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.52.0] — 2026-12-13
+
+A small release. Two new functions decide by computation whether two
+analyses are the same, and correct the p-value of an analysis that an AI
+agent selected.
+
 ### Added
 
 - **`sp.match_analyses(analyses, data)`** decides by computation which
@@ -23,6 +29,12 @@ All notable changes to StatsPAI will be documented in this file.
   estimate and the interval equal the authors' R code on 16 count
   configurations.
 - Guide: `docs/guides/same_analysis.md`.
+
+### Changed
+
+- The old coefficient labels of 1.48 and 1.49 (`_cons`, `const`, ...)
+  keep answering with a `DeprecationWarning`, now until 1.54 at the
+  earliest.
 
 ### Fixed
 

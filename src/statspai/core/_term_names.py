@@ -51,7 +51,7 @@ RENAMED_IN = "1.48"
 #: release that renamed the constant of the multi-equation models
 #: (heckman, heckprobit, betareg, frontier, var)
 RENAMED_IN_SYSTEMS = "1.49"
-REMOVED_IN = "1.52"
+REMOVED_IN = "1.54"
 
 _R = TypeVar("_R")
 

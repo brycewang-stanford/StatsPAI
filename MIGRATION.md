@@ -102,7 +102,7 @@ returning a number; add `beta_constraints=` to identify β first.
 Single-equation fits give the same numbers as before.
 
 **Old coefficient labels.** The labels renamed in 1.48 and 1.49
-(`_cons`, `const`, `eq:_cons`, `select:const`, ...) answer until 1.52 at the earliest,
+(`_cons`, `const`, `eq:_cons`, `select:const`, ...) answer until 1.54 at the earliest,
 with a `DeprecationWarning`, in these places:
 
 - `params`, `std_errors`, `bse`, `tvalues`, `pvalues`, by `[]`, `.loc`,
@@ -554,7 +554,7 @@ return the coefficient through 1.49, with a
 `std_errors`, `tvalues` and `pvalues`, by `[]`, `.loc`, `.get` and `in`.
 Covariance matrices (`vcov()`), `conf_int()`, `tidy()` and derived Series
 (`result.params + 0`, `.copy()`) carry the new labels only. Replace the old
-labels before 1.52.
+labels before 1.54.
 
 **IV order.** Read IV coefficients by name (`result.params["educ"]`), not
 by position. `data_info["iv"]` (the stored structural design) keeps the

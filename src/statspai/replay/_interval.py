@@ -86,7 +86,8 @@ def _event(
         z = s >= obs - _STAT_GUARD if greater else s <= obs + _STAT_GUARD
         return np.asarray(z | np.isnan(s))
 
-    left, right = np.full(len(j), -1), np.full(len(j), n1 + 1)
+    left: np.ndarray = np.full(len(j), -1)
+    right: np.ndarray = np.full(len(j), n1 + 1)
     while np.any(right - left > 1):
         mid = (left + right) // 2
         yes = inside(np.clip(mid, 0, n1))
