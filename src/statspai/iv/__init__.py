@@ -118,6 +118,7 @@ from types import ModuleType
 from typing import Any, Dict, Optional
 
 import numpy as np
+import pandas as pd
 
 from .._input_validation import MissingPolicy, checks_input
 
@@ -898,6 +899,12 @@ def _attach_augmented_diagnostics(model: Any, result: Any) -> None:
         D = model.X_endog
         Z = model.Z
         W = model.X_exog
+        # Analytic weights: the design the coefficients were estimated on,
+        # every column (the constant too) times sqrt(w). Until 1.51.1 the
+        # statistics below ignored the weights.
+        sw = getattr(model, "_sqrt_weights", None)
+        if sw is not None:
+            D, Z, W = (np.asarray(a, dtype=float) * sw[:, None] for a in (D, Z, W))
 
         # Match the rank test's covariance to the estimator's own vcov --
         # ivreg2 reports the cluster-robust rk statistics when the fit is
@@ -920,7 +927,8 @@ def _attach_augmented_diagnostics(model: Any, result: Any) -> None:
         # Under absorb= the FE block spans the constant and X_exog carries
         # no intercept, so the old unconditional ``W[:, 1:]`` silently
         # dropped a genuine control from the reduced form.
-        has_const = W.shape[1] >= 1 and np.allclose(W[:, 0], 1.0)
+        # With weights that column is sqrt(w) and stays among the controls.
+        has_const = sw is None and W.shape[1] >= 1 and np.allclose(W[:, 0], 1.0)
         exog_rf = W[:, 1:] if has_const else W
         if exog_rf.shape[1] == 0:
             exog_rf = None
@@ -992,7 +1000,21 @@ def _attach_augmented_diagnostics(model: Any, result: Any) -> None:
             absorb_ctx is not None or getattr(model, "data", None) is not None
         ):
             try:
-                if absorb_ctx is not None:
+                if sw is not None:
+                    from ..diagnostics.weak_iv import _effective_f
+
+                    ep = _effective_f(
+                        D[:, 0],
+                        Z,
+                        W,
+                        (
+                            pd.DataFrame(cluster_values)
+                            if cluster_values is not None
+                            else None
+                        ),
+                        _of_vcov,
+                    )
+                elif absorb_ctx is not None:
                     # Absorbed fits: re-run on the source frame so the
                     # effective F describes the same residualised design,
                     # with the same FE absorption and clustering.

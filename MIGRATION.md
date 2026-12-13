@@ -27,6 +27,7 @@ Correctness fixes. Fits outside the described case do not move.
 | `sp.mlogit(...).iia_test`, negative statistic | p = 1 | p = NaN | none |
 | `sp.sdid(se_method="noinference")` or with covariates, `treated_unit=` form | `unit_weights` one column per cohort | `["unit", "weight"]`, as the other `se_method` values | read the two columns |
 | `sp.rlasso(control={"iteration": "lassopack"})`, `sp.rlasso(absorb=)`, correlated columns | stopped early, about 1e-5 from lassopack | converged to 1e-10 | re-run if the digits matter |
+| `sp.ivreg` / `sp.iv` with `weights=`: KP rk LM, KP rk Wald F, effective F, SW conditional F | computed without the weights | weighted, as in `ivreg2` and `weakivtest` | re-read them; the interval in `report` can change |
 | `sp.statespace` standard errors of parameters on a small scale | up to 4e-3 off | correct to about 1e-6 | re-run if the digits matter |
 | `sp.bayes_its(time=)` with a numeric column not advancing by 1 | slope change per row | per unit of the column | divide by the step for the old unit |
 

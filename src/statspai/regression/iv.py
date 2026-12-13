@@ -2046,6 +2046,9 @@ class IVRegression(BaseModel):
         y_orig = np.asarray(y_fit, dtype=float)
         if weights is not None:
             sw = np.sqrt(self._resolve_iv_weights(weights, len(y_fit)))
+        # read by the rank tests attached afterwards (iv/__init__.py)
+        self._sqrt_weights = sw
+        if sw is not None:
             y_fit = y_orig * sw
             X_exog_fit = X_exog_fit * sw[:, None]
             X_endog_fit = X_endog_fit * sw[:, None]

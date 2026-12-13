@@ -12711,7 +12711,8 @@
         "tests/reference_parity/test_track_a_alias_equivalence.py",
         "tests/reference_parity/test_two_step_bootstrap_known_answer.py",
         "tests/reference_parity/test_vce_grammar_stata_parity.py",
-        "tests/reference_parity/test_vce_menu_parity.py"
+        "tests/reference_parity/test_vce_menu_parity.py",
+        "tests/reference_parity/test_weighted_iv_rank_stata_parity.py"
       ],
       "also_verified_by": [
         "external_parity",

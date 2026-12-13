@@ -73,9 +73,20 @@ calculation. `MIGRATION.md` lists what moves.
   lassopack's tolerance. On highly correlated columns the coefficients
   were about 1e-5 away from Stata's and moved with the units of the data.
   The default (`hdm`) iteration is unchanged.
+- **Weak-instrument statistics of weighted IV fits.** `sp.ivreg(...,
+  weights=)` and `sp.iv(..., weights=)` computed the Kleibergen-Paap rk
+  LM and Wald F, the effective F and the Sanderson-Windmeijer F without
+  the weights. The report block, which adjusts the interval for weak
+  instruments, read that effective F. They now match Stata `ivreg2` and
+  `weakivtest`. Estimates, standard errors and the first-stage F were
+  right.
 - **`sp.statespace`** standard errors use a finer Hessian step for
   parameters on a small scale. They were up to 4e-3 off, in relative
   terms, and changed with the units of the data.
+- **`sp.garch(constraints="positive_variance")`** could report missing
+  standard errors at a proper maximum, depending on the platform. The
+  check for an estimate on the edge of the region compared a rounding
+  error with a fixed bound. It is now a score statistic without units.
 - **`sp.bayes_its` with a date column** fits its trend on the row position,
   as `sp.its` does. Dates entered as nanoseconds since 1970. With a
   numeric column that does not advance by one per row, the slope change is

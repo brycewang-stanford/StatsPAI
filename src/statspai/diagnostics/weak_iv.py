@@ -220,6 +220,80 @@ def _mop_bias_bounds(
     return {"tsls": _mop_sup(tsls), "liml": _mop_sup(liml)}
 
 
+def _effective_f(
+    D: np.ndarray,
+    Z: np.ndarray,
+    W: np.ndarray,
+    cluster_frame: Optional[pd.DataFrame],
+    vcov: str,
+    fe_dof: int = 0,
+) -> Dict[str, Any]:
+    """Effective and classical first-stage F of one endogenous regressor.
+
+    ``W`` holds the included exogenous columns, the constant among them. For
+    a fit with analytic weights all three arrays are scaled by ``sqrt(w)``,
+    the constant too, with ``w`` averaging one.
+    """
+    n, k_z, k_w = len(D), Z.shape[1], W.shape[1]
+    # Partial out controls from D and Z
+    if k_w:
+        D_t = _partial_out(D, W)
+        Z_t = _partial_out(Z, W)
+    else:
+        D_t, Z_t = D, Z
+
+    # First-stage OLS on residualized variables
+    ZtZt = Z_t.T @ Z_t
+    try:
+        ZtZt_inv = np.linalg.inv(ZtZt)
+    except np.linalg.LinAlgError:
+        ZtZt_inv = np.linalg.pinv(ZtZt)
+
+    pi_hat = ZtZt_inv @ (Z_t.T @ D_t)
+    eta_hat = D_t - Z_t @ pi_hat
+
+    # Classical first-stage F (for comparison + classic path)
+    rss_u = float(eta_hat @ eta_hat)
+    df_resid = n - k_w - k_z - fe_dof
+    sigma2_eta = rss_u / df_resid if df_resid > 0 else np.nan
+    # Test H0: pi=0 via Wald form: F = pi' (Z_t'Z_t) pi / (k_z * sigma2)
+    num = float(pi_hat @ ZtZt @ pi_hat)
+    f_first = num / (k_z * sigma2_eta) if sigma2_eta > 0 else np.nan
+
+    # HC meat: Omega_hat = sum_i eta_i^2 * z_i z_i'
+    g_min = 0
+    if cluster_frame is not None:
+        omega_hat = _cluster_meat_multiway(Z_t, eta_hat, cluster_frame)
+        g_min = min(
+            int(cluster_frame.iloc[:, j].nunique())
+            for j in range(cluster_frame.shape[1])
+        )
+        if df_resid > 0:
+            omega_hat = omega_hat * ((g_min / max(g_min - 1, 1)) * ((n - 1) / df_resid))
+    elif vcov == "classic":
+        omega_hat = sigma2_eta * ZtZt
+    elif vcov in ("HC0", "HC1"):
+        # Σ η̂_i² z_i z_i' = Z' diag(η̂²) Z
+        omega_hat = (Z_t * (eta_hat**2)[:, None]).T @ Z_t
+        if vcov == "HC1" and df_resid > 0:
+            omega_hat = omega_hat * (n / df_resid)
+    else:
+        raise ValueError(f"vcov must be 'classic', 'HC0', or 'HC1'; got {vcov!r}")
+
+    # Olea-Pflueger F_eff = pi' (Z'Z) pi / tr(Omega * (Z'Z)^{-1})
+    trace_term = float(np.trace(omega_hat @ ZtZt_inv))
+    f_eff = num / trace_term if trace_term > 0 else np.nan
+    return {
+        "F_eff": f_eff,
+        "first_stage_F": f_first,
+        "df_resid": df_resid,
+        "ZtZ": ZtZt,
+        "Z": Z_t,
+        "resid": eta_hat,
+        "g_min": g_min,
+    }
+
+
 @records_call("effective_f_test")
 @accepts_aliases(vce="vcov")
 def effective_f_test(
@@ -402,54 +476,12 @@ def effective_f_test(
             cluster_frame,
         )
 
-    # Partial out controls from D and Z
-    if k_w:
-        D_t = _partial_out(D, W)
-        Z_t = _partial_out(Z, W)
-    else:
-        D_t, Z_t = D, Z
-
-    # First-stage OLS on residualized variables
-    ZtZt = Z_t.T @ Z_t
-    try:
-        ZtZt_inv = np.linalg.inv(ZtZt)
-    except np.linalg.LinAlgError:
-        ZtZt_inv = np.linalg.pinv(ZtZt)
-
-    pi_hat = ZtZt_inv @ (Z_t.T @ D_t)
-    eta_hat = D_t - Z_t @ pi_hat
-
-    # Classical first-stage F (for comparison + classic path)
-    rss_u = float(eta_hat @ eta_hat)
-    df_resid = n - k_w - k_z - fe_dof
-    sigma2_eta = rss_u / df_resid if df_resid > 0 else np.nan
-    # Test H0: pi=0 via Wald form: F = pi' (Z_t'Z_t) pi / (k_z * sigma2)
-    num = float(pi_hat @ ZtZt @ pi_hat)
-    f_first = num / (k_z * sigma2_eta) if sigma2_eta > 0 else np.nan
-
-    # HC meat: Omega_hat = sum_i eta_i^2 * z_i z_i'
+    fs = _effective_f(D, Z, W, cluster_frame, vcov, fe_dof)
+    f_eff, f_first, df_resid = fs["F_eff"], fs["first_stage_F"], fs["df_resid"]
+    ZtZt, Z_t, eta_hat = fs["ZtZ"], fs["Z"], fs["resid"]
     if cluster_frame is not None:
-        omega_hat = _cluster_meat_multiway(Z_t, eta_hat, cluster_frame)
-        g_min = min(
-            int(cluster_frame.iloc[:, j].nunique())
-            for j in range(cluster_frame.shape[1])
-        )
-        if df_resid > 0:
-            omega_hat = omega_hat * ((g_min / max(g_min - 1, 1)) * ((n - 1) / df_resid))
+        g_min = fs["g_min"]
         vcov = f"cluster({', '.join(cluster_names)})"
-    elif vcov == "classic":
-        omega_hat = sigma2_eta * ZtZt
-    elif vcov in ("HC0", "HC1"):
-        # Σ η̂_i² z_i z_i' = Z' diag(η̂²) Z
-        omega_hat = (Z_t * (eta_hat**2)[:, None]).T @ Z_t
-        if vcov == "HC1" and df_resid > 0:
-            omega_hat = omega_hat * (n / df_resid)
-    else:
-        raise ValueError(f"vcov must be 'classic', 'HC0', or 'HC1'; got {vcov!r}")
-
-    # Olea-Pflueger F_eff = pi' (Z'Z) pi / tr(Omega * (Z'Z)^{-1})
-    trace_term = float(np.trace(omega_hat @ ZtZt_inv))
-    f_eff = num / trace_term if trace_term > 0 else np.nan
 
     # Interpretation
     if np.isnan(f_eff):
