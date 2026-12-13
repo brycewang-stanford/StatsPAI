@@ -468,3 +468,26 @@ def test_statespace_standard_errors_do_not_depend_on_the_units_of_the_data():
         return np.asarray(m.std_errors) / units
 
     np.testing.assert_allclose(ratios(0.007), ratios(1.0), rtol=2e-6)
+
+
+def test_interior_maximum_is_judged_without_units():
+    """A sharply identified parameter has scores so large that their sum is
+    rounding and still exceeds 1e-3 in its natural scale. That is a maximum
+    (Windows dropped the standard errors of the federal funds ARCH(2))."""
+    from statspai.timeseries._garch_exog import interior_maximum
+
+    rng = np.random.default_rng(0)
+    S = rng.normal(size=(500, 3)) * np.array([1.0, 1e4, 10.0])
+    S -= S.mean(axis=0)
+    S[0, 1] += 2e-3
+    scale = np.ones(3)
+    assert abs(S[:, 1].sum()) > 1e-3
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert interior_maximum(S, scale)
+        assert interior_maximum(S, np.array([1e-3, 1.0, 1e3]))
+    # a likelihood that still rises: the mean score is 0.3 of its spread
+    with pytest.warns(RuntimeWarning, match="not an interior maximum"):
+        assert not interior_maximum(S + np.array([0.3, 0.0, 0.0]), scale)
+    with pytest.warns(RuntimeWarning):
+        assert not interior_maximum(np.full((500, 3), np.nan), scale)

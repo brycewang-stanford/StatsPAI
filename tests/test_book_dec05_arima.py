@@ -125,8 +125,9 @@ def test_bekes_monthly_dummies_and_trend_match_stata_likelihood():
     X = np.column_stack([(month == k).astype(float) for k in range(2, 13)] + [t])
     r = _quiet(sp.arima, p, order=(2, 0, 0), exog=X, trend="c")
     # Stata 18: arima p mo2-mo12 t, ar(1 2) -> e(ll) = -257.4738316910
-    # (1.47.0: -257.4738317182)
-    assert r.log_likelihood == pytest.approx(-257.4738316910, abs=1e-8)
+    # (1.47.0: -257.4738317182). Changing the data by 1e-15 moves ours by up
+    # to 1.2e-8, which is also the gap on Windows; 2e-8 still refuses 1.47.0.
+    assert r.log_likelihood == pytest.approx(-257.4738316910, abs=2e-8)
     # Stata e(b): t .597261928, ar L1 1.933117342. Next to the near-unit AR
     # root the trend sits on a flat ridge: with the likelihood equal to 1e-8,
     # t lands 4e-6 (macOS) or 1.6e-5 (Linux BLAS) off Stata, 3e-5 of its SE

@@ -158,6 +158,11 @@ def warn_if_degenerate(s2: np.ndarray, floor: float) -> bool:
     return False
 
 
+#: Score statistic below which an estimate counts as a stationary point: the
+#: log likelihood could rise by about half of it.
+_STATIONARY = 1e-6
+
+
 def interior_maximum(scores: np.ndarray, scale: np.ndarray) -> bool:
     """Whether a ``constraints='positive_variance'`` estimate is a
     stationary point; warn when it is not.
@@ -167,18 +172,27 @@ def interior_maximum(scores: np.ndarray, scale: np.ndarray) -> bool:
     (an explosive variance equation on data with little volatility
     clustering). The search then stops on that edge with a large score,
     and the curvature there is no basis for standard errors. The test is
-    the score in units of each parameter's natural scale, which is below
-    1e-4 at an interior maximum after the Newton steps.
+    the score statistic ``s' (S'S)^{-1} s`` (``S`` the per-observation
+    scores, ``s`` their sum), which does not depend on the units of the
+    parameters: about 1e-13 at an interior maximum and above 10 on the edge.
+    Until 1.51.1 it was the largest scaled score against 1e-3. Where a
+    parameter is known to 1e-3 of its scale, rounding alone reaches that.
     """
     import warnings
 
-    grad = np.abs(np.sum(scores, axis=0) * np.asarray(scale, float))
-    if np.all(np.isfinite(grad)) and float(np.max(grad)) < 1e-3:
-        return True
+    S = np.asarray(scores, float) * np.asarray(scale, float)
+    stat = float("nan")
+    if np.all(np.isfinite(S)):
+        # s' (S'S)^{-1} s is the explained sum of squares of 1 on S
+        size = np.sqrt(np.sum(S**2, axis=0))
+        S = S / np.where(size > 0.0, size, 1.0)
+        stat = float(np.sum(S @ np.linalg.lstsq(S, np.ones(len(S)), rcond=None)[0]))
+        if stat < _STATIONARY:
+            return True
     warnings.warn(
         "garch: with constraints='positive_variance' the likelihood rises up "
         "to the edge of the region where the conditional variances stay "
-        f"positive (largest scaled score {float(np.nanmax(grad)):.3g}); the "
+        f"positive (score statistic {stat:.3g}, zero at a maximum); the "
         "estimate is not an interior maximum, so its standard errors are "
         "set to NaN. constraints='stationary' fits the restricted model.",
         RuntimeWarning,

@@ -52,3 +52,4 @@
 - **`sp.bayes_its` 的时钟与 `sp.its` 相同（同日，⚠️）**：共用 `timeseries/its.py::_clock`。日期列只排序和标注，趋势按行号；数值列本身就是时钟，`t_post` 也按它计。
 - **不要把子模块命名成与公开函数同名**（`timeseries/tvp_var_sv.py` 已改为 `_tvp_var_sv.py`）：惰性导入时子模块会盖住 `sp.tvp_var_sv`。
 - **`sp.statespace` 的 Hessian 步长（2026-12-13）**：`_statespace_core._STEP_CAP = 1e-4`，单轴上负对数似然的变化不超过它。原值 1 让小量纲参数的步长宽到一个多标准误，标准误差到 4e-3，并随数据量纲变。改这个常数后跑 `test_statespace_standard_errors_do_not_depend_on_the_units_of_the_data`。
+- **`sp.garch` 的内部极大判据（2026-12-13）**：`_garch_exog.interior_maximum` 用得分统计量 s'(S'S)⁻¹s < 1e-6，与参数量纲无关（内部极大约 1e-13，边界解大于 10）。不要改回"缩放得分 < 1e-3"：识别很强的参数光舍入误差就到 9.5e-4，Windows 上曾因此把标准误清空。
