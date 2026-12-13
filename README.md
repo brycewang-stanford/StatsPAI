@@ -765,6 +765,10 @@ For Claude Desktop, Cursor, and other clients:
 See the [MCP workflow guide](docs/guides/economist_mcp_workflow.md) for data
 handoff, result handles, and the recommended detect → estimate → audit loop.
 
+The server's tools and schemas can also be browsed on its Glama listing:
+
+[![brycewang-stanford/StatsPAI MCP server](https://glama.ai/mcp/servers/brycewang-stanford/StatsPAI/badges/score.svg)](https://glama.ai/mcp/servers/brycewang-stanford/StatsPAI)
+
 **As a Claude Code skill** — `statspai skill install` copies the packaged
 `statspai-analysis` skill (applied-econ / epidemiology / ML-causal pipelines
 with paper-ready exports) into `~/.claude/skills`; `statspai skill validate`
