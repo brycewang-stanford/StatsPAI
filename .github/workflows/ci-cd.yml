@@ -363,7 +363,9 @@ jobs:
   # and from the same source path, added together.
   coverage:
     needs: [set-matrix, test]
-    if: needs.set-matrix.outputs.full == 'true'
+    # Also when a platform leg failed: the Windows result says nothing about
+    # coverage, and the first run of this job was skipped for it.
+    if: ${{ !cancelled() && needs.set-matrix.outputs.full == 'true' }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
