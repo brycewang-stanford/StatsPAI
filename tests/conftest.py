@@ -27,6 +27,8 @@ import sys  # noqa: E402
 import pytest  # noqa: E402
 import scipy.optimize  # noqa: F401 — stabilise PyO3 type registry
 
+from ._heavy_tests import HEAVY_TESTS  # noqa: E402
+
 _HAS_PYFIXEST = importlib.util.find_spec("pyfixest") is not None
 
 
@@ -47,6 +49,14 @@ def _fresh_specification_counter():  # type: ignore[no-untyped-def]
     if mod is not None:
         mod.reset_specification_counter()
     yield
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items):  # type: ignore[no-untyped-def]
+    """Mark the tests of ``_heavy_tests.py``, before ``-m`` is applied."""
+    for item in items:
+        if item.nodeid.split("[", 1)[0] in HEAVY_TESTS:
+            item.add_marker(pytest.mark.heavy)
 
 
 @pytest.hookimpl(hookwrapper=True)

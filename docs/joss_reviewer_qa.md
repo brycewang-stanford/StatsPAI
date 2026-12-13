@@ -33,7 +33,7 @@ mechanisms make the breadth auditable rather than assertable:
 3. **Coverage is honest and rising.** The CI line-coverage gate was lifted
    from a 15% placeholder to **60%** against a measured **70.5%** baseline
    (historical full-suite coverage XML snapshot). The current CI gate uses the
-   `coverage.xml` generated inside the same job, while `.coverage_campaign/`
+   `coverage.xml` generated inside the same run, while `.coverage_campaign/`
    tracks the dedicated campaign driving the six core estimator modules
    (`did iv rd synth dml panel`) to **≥95%** line coverage under the full
    suite — test-only, with real numerical assertions, no mocking of numerical

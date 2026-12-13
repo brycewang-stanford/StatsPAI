@@ -55,7 +55,8 @@ jobs:
   # Decide the test matrix based on trigger:
   #   - pull_request / push: one fast current-contract gate on ubuntu-latest × 3.10
   #   - schedule / release / publish dispatch / manual full dispatch: the
-  #     full matrix, three legs (see set-matrix)
+  #     full matrix, three platform legs and one for the heavy tests (see
+  #     set-matrix)
   # Rationale: the old push-to-main path ran 13 full pytest shards on every
   # commit, which is too slow/noisy for the current repository size and cancels
   # useful follow-up checks during bursty publication work. Full historical
@@ -66,6 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.compute.outputs.matrix }}
+      full: ${{ steps.compute.outputs.full }}
     env:
       EVENT_NAME: ${{ github.event_name }}
       PUBLISH_TARGET: ${{ inputs.publish_target || 'none' }}
@@ -74,12 +76,17 @@ jobs:
       - id: compute
         shell: bash
         run: |
-          # Full matrix, three legs (2026-12-13; eleven before):
+          # Full matrix, three platform legs (2026-12-13; eleven before):
           #   Linux 3.10    the oldest supported Python and its older
           #                 dependencies; coverage and the static gates
           #   Linux 3.13    the newest release of every dependency, pandas 3
           #                 and scikit-learn 1.10 at the time of writing
           #   Windows 3.13  the platform nobody on the project has
+          # and one Linux 3.10 job for the 500 test functions that take
+          # seventy percent of the time (tests/_heavy_tests.py). The platform
+          # legs skip those; nothing is left out of the run. The three defects
+          # that the run of 2026-12-12 found on some platforms only were all
+          # in tests that stay on the platform legs.
           # The other legs repeated these. test-pandas3 installed the same
           # numpy, scipy, pandas, scikit-learn and pyfixest as Linux 3.13.
           # What this gives up: of some 120 failures in the run of
@@ -91,15 +98,17 @@ jobs:
              [ "$EVENT_NAME" = "schedule" ] ||
              [ "$TEST_SCOPE" = "full" ] ||
              [ "$PUBLISH_TARGET" != "none" ]; then
-            echo 'matrix={"include":[{"os":"ubuntu-latest","python-version":"3.10","test_scope":"full"},{"os":"ubuntu-latest","python-version":"3.13","test_scope":"full"},{"os":"windows-latest","python-version":"3.13","test_scope":"full"}]}' >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[{"os":"ubuntu-latest","python-version":"3.10","test_scope":"full"},{"os":"ubuntu-latest","python-version":"3.13","test_scope":"full"},{"os":"windows-latest","python-version":"3.13","test_scope":"full"},{"os":"ubuntu-latest","python-version":"3.10","test_scope":"heavy"}]}' >> "$GITHUB_OUTPUT"
+            echo 'full=true' >> "$GITHUB_OUTPUT"
           else
             echo 'matrix={"include":[{"os":"ubuntu-latest","python-version":"3.10","test_scope":"fast"}]}' >> "$GITHUB_OUTPUT"
+            echo 'full=false' >> "$GITHUB_OUTPUT"
           fi
 
   test:
     needs: set-matrix
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 240
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}
@@ -148,10 +157,11 @@ jobs:
       # of skipping them. Other matrix entries may skip optional pins; the
       # count-drift guard degrades gracefully (see test_jss_validation_api.py).
       # Mirrors the flake8 / mypy / coverage canonical-env gating below.
-      if: matrix.test_scope == 'full' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: matrix.test_scope != 'fast' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
       run: pip install -e ".[parity,rd-cct]"
 
-    - name: Lint with flake8 (hard syntax errors — all matrix entries)
+    - name: Lint with flake8 (hard syntax errors — every platform leg)
+      if: matrix.test_scope != 'heavy'
       # E9/F63/F7/F82 are real syntax / undefined-name breakage and must be
       # zero on every OS × Python combo.
       run: |
@@ -162,12 +172,12 @@ jobs:
       # f-string tokenisation makes pyflakes report more on 3.12/3.13), so the
       # ``scripts/quality_gate.py`` count ratchet is pinned to one canonical
       # interpreter — same pattern as the mypy gate below — to stay stable.
-      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
       run: |
         python scripts/quality_gate.py flake8
 
     - name: Type baseline with mypy
-      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
       run: |
         python scripts/quality_gate.py mypy
 
@@ -177,7 +187,7 @@ jobs:
       # via the default pytest suite, so a fresh ``pytest`` clone is never gated
       # by a count that drifts transiently during feature merges. The matching
       # pytest contract tests are skipped unless STATSPAI_RUN_QUALITY_GATES=1.
-      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
       run: |
         python scripts/error_taxonomy_audit.py --check
 
@@ -189,7 +199,7 @@ jobs:
       #   se_menu_matrix — SE/vcov coverage drift; validates every referenced
       #     estimator + SE function still resolves, and ratchets native cells
       #     up / unsafe cells down.
-      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
       run: |
         python scripts/signature_house_style.py --check
         python scripts/se_menu_matrix.py --check
@@ -262,34 +272,37 @@ jobs:
           tests/test_agent_native_gaps.py \
           -q --no-header -o addopts=''
 
-    - name: Test with pytest (full coverage)
-      if: matrix.test_scope == 'full' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+    - name: Test with pytest (full, with coverage data)
+      if: matrix.test_scope != 'fast' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
       # The DiD paper gallery (tests/external_parity/test_did_paper_gallery.py)
       # needs four public datasets that are fetched, not shipped (~7 MB,
-      # SHA-256 pinned). Only this one full-scope job downloads them; every
-      # other job skips those tests.
+      # SHA-256 pinned). Only the Linux 3.10 jobs of a full run download them;
+      # every other job skips those tests.
+      # The two Linux 3.10 jobs each measure their own tests; the ``coverage``
+      # job adds the two together and holds the result to the thresholds.
       env:
         STATSPAI_FETCH_DATASETS: "1"
+        COVERAGE_FILE: coverage-${{ matrix.test_scope }}.data
+        MARK: ${{ matrix.test_scope == 'heavy' && 'heavy and not slow' || 'not heavy and not slow' }}
       run: |
-        pytest tests/ -q -n auto --dist worksteal --cov=statspai --cov-report=xml --cov-report=term-missing --cov-fail-under=60
+        pytest tests/ -q -n auto --dist worksteal -m "$MARK" -o addopts='' --durations=40 --cov=statspai --cov-report=
 
-    # Per-module ratchet for the six core estimators (did iv rd synth dml panel).
-    # The repo-wide --cov-fail-under above is a soft floor; this gate locks each
-    # core module at the hard ≥95% the coverage campaign achieved so none can
-    # silently regress. Reuses the CI-generated coverage.xml just produced.
-    # Ratchet the --min upward only after a higher number is confirmed green here.
-    - name: Core-module coverage ratchet (did/iv/rd/synth/dml/panel ≥ 95%)
-      if: matrix.test_scope == 'full' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
-      run: |
-        python scripts/coverage_campaign.py report --xml coverage.xml --check --min 95
+    - name: Keep the coverage data
+      if: matrix.test_scope != 'fast' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      uses: actions/upload-artifact@v7
+      with:
+        name: coverage-${{ matrix.test_scope }}
+        path: coverage-${{ matrix.test_scope }}.data
+        if-no-files-found: error
+        retention-days: 3
 
     - name: Test with pytest (full no coverage)
       if: ${{ matrix.test_scope == 'full' && !(matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10') }}
       run: |
-        pytest tests/ -q -n auto --dist worksteal -m 'not slow' -o addopts=''
+        pytest tests/ -q -n auto --dist worksteal -m 'not heavy and not slow' -o addopts='' --durations=40
 
     - name: Build and smoke installed wheel (bare install — lazy-import guard)
-      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      if: matrix.test_scope != 'heavy' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
       shell: bash
       # Installs ONLY the wheel + its core runtime deps — no extras
       # (no torch / jax / pymc / pyfixest / matplotlib). The estimator
@@ -346,8 +359,42 @@ jobs:
               f"DiD ATT={float(att.estimate):.4f}")
         PY
 
+  # Coverage of a full run: the light and the heavy half, both from Linux 3.10
+  # and from the same source path, added together.
+  coverage:
+    needs: [set-matrix, test]
+    if: needs.set-matrix.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.10'
+
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: coverage-*
+        merge-multiple: true
+
+    - name: Combine the two halves
+      run: |
+        python -m pip install coverage
+        coverage combine coverage-full.data coverage-heavy.data
+        coverage xml
+        coverage report --fail-under=60
+
+    # Per-module ratchet for the six core estimators (did iv rd synth dml panel).
+    # The repo-wide --fail-under above is a soft floor; this gate locks each
+    # core module at the hard ≥95% the coverage campaign achieved so none can
+    # silently regress. Reuses the CI-generated coverage.xml just produced.
+    # Ratchet the --min upward only after a higher number is confirmed green here.
+    - name: Core-module coverage ratchet (did/iv/rd/synth/dml/panel ≥ 95%)
+      run: |
+        python scripts/coverage_campaign.py report --xml coverage.xml --check --min 95
+
     - name: Upload coverage to Codecov
-      if: matrix.test_scope == 'full' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
       uses: codecov/codecov-action@v7
       with:
         files: ./coverage.xml
@@ -421,7 +468,7 @@ jobs:
         path: dist/
 
   publish-test:
-    needs: test
+    needs: [test, coverage]
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'release' && github.event.action == 'published') ||
@@ -456,7 +503,7 @@ jobs:
         skip-existing: true
 
   publish-prod:
-    needs: test
+    needs: [test, coverage]
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'release' && github.event.action == 'published') ||

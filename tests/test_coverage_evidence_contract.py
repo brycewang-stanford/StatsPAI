@@ -23,19 +23,17 @@ def test_root_coverage_xml_is_not_a_committed_evidence_artifact():
     assert proc.stdout.strip() == ""
 
 
-def test_ci_coverage_ratchet_consumes_same_job_generated_xml():
+def test_ci_coverage_ratchet_consumes_xml_generated_in_the_same_run():
     workflow = _read(".github/workflows/ci-cd.yml")
-    coverage_step = (
-        "pytest tests/ -q -n auto --dist worksteal --cov=statspai --cov-report=xml "
-        "--cov-report=term-missing --cov-fail-under=60"
-    )
-    ratchet_step = (
-        "python scripts/coverage_campaign.py report --xml coverage.xml --check --min 95"
-    )
-
-    assert coverage_step in workflow
-    assert ratchet_step in workflow
-    assert workflow.index(coverage_step) < workflow.index(ratchet_step)
+    steps = [
+        "--cov=statspai --cov-report=\n",
+        "coverage combine coverage-full.data coverage-heavy.data",
+        "coverage xml",
+        "coverage report --fail-under=60",
+        "scripts/coverage_campaign.py report --xml coverage.xml --check --min 95",
+    ]
+    positions = [workflow.index(step) for step in steps]
+    assert positions == sorted(positions)
     assert "CI-generated coverage.xml just produced" in workflow
 
 
@@ -47,4 +45,4 @@ def test_coverage_campaign_and_docs_do_not_call_root_xml_committed_truth():
     assert "committed `coverage.xml`" not in reviewer_qa
     assert "working artifact, not a committed source of truth" in script
     assert "The current CI gate uses the" in reviewer_qa
-    assert "`coverage.xml` generated inside the same job" in reviewer_qa
+    assert "`coverage.xml` generated inside the same run" in reviewer_qa
