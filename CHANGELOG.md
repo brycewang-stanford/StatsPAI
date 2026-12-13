@@ -4,6 +4,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `sp.prod_fn` / `sp.wooldridge_prod`, and the second stage of the OP, LP
+  and ACF estimators: with log inputs far from zero, rounding could make
+  the estimator discard its last refinement step and return estimates
+  about 1e-7 (relative) short of the optimum.
+
 ## [1.51.1] — 2026-12-13
 
 A patch release. StatsPAI runs on scikit-learn 1.10, where `sp.dml` with

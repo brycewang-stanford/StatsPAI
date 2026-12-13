@@ -498,9 +498,7 @@ class _OPLPStage2:
         sse = lambda th: float(np.sum(self._residual(th)[0] ** 2))  # noqa: E731
         # The two sums of squares agree to rounding at a stationary point, so
         # the comparison carries a relative slack of that size.
-        if np.all(np.isfinite(polish.x)) and sse(polish.x) <= sse(fit.x) * (
-            1.0 + 1e-12
-        ):
+        if np.all(np.isfinite(polish.x)) and sse(polish.x) <= sse(fit.x) * (1.0 + 1e-9):
             fit.x = polish.x
         # Converged when xi is orthogonal to every Jacobian column (cosine).
         xi, _, _, J = self._residual(fit.x)

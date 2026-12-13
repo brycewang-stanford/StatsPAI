@@ -120,10 +120,15 @@ def test_large_n_path_reproduces_the_dense_path(monkeypatch, fn, fml, kw):
     big = fn(W, data=df, formula=fml, **kw)
     assert big.model_info["logdet_method"] == "sparse_lu"
     assert big.model_info["trace_method"] == "sparse_lu"
-    # 1e-6: the large-n search starts from the (-0.999, 0.999) bracket, not
-    # the eigenvalue bracket, so the optimiser stops at a different point
-    # within its 1e-10 tolerance; SEs inherit that.
-    np.testing.assert_allclose(big.params, dense.params, rtol=1e-6)
+    # The large-n search starts from the (-0.999, 0.999) bracket, not the
+    # eigenvalue bracket. A search on function values finds rho to about
+    # sqrt(machine eps) only, whatever its xatol, so the two stop some 3e-8
+    # apart and the coefficients follow: up to 4e-7 of a standard error in
+    # 30 fits with the data moved by 1e-15, and on Windows. Hence the bound
+    # in standard errors; W_x is 0.04 with a standard error of 0.15, where a
+    # relative 1e-6 is below that noise.
+    gap = (big.params - dense.params).abs() / dense.std_errors
+    assert gap.max() < 2e-6
     np.testing.assert_allclose(big.std_errors, dense.std_errors, rtol=1e-6)
     assert big.diagnostics["Log-Likelihood"] == pytest.approx(
         dense.diagnostics["Log-Likelihood"], abs=1e-6

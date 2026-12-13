@@ -258,10 +258,11 @@ class _WooldridgeGMM:
 
         polish = optimize.root(gradient, fit.x, method="hybr", options={"xtol": 1e-15})
         sse = lambda th: float(np.sum(self._scaled(th) ** 2))  # noqa: E731
-        # equal to rounding at a stationary point, hence the relative slack
-        if np.all(np.isfinite(polish.x)) and sse(polish.x) <= sse(fit.x) * (
-            1.0 + 1e-12
-        ):
+        # Equal up to rounding at a stationary point, hence the slack. Rounding
+        # alone moves the criterion by 1e-12 of itself when the log inputs are
+        # far from zero; a slack of that size threw away some polished
+        # solutions and kept LM's, 1e-7 away.
+        if np.all(np.isfinite(polish.x)) and sse(polish.x) <= sse(fit.x) * (1.0 + 1e-9):
             fit.x = polish.x
         return fit
 
