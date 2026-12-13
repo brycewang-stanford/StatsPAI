@@ -126,7 +126,10 @@ calculation. `MIGRATION.md` lists what moves.
 - `sp.estat` refuses `variables=` for a test that ignores it, and every
   test now has `df`, `df1` and `df2`.
 - `sp.sdid`: `model_info["unit_weights"]` and `["time_weights"]` have one
-  shape for a block design, whatever `se_method` is.
+  shape for a block design, whatever `se_method` is. With
+  `se_method="noinference"` or covariates, the first is now a table with
+  columns `unit` and `weight` and the second a Series; code that takes
+  `.iloc[:, 0]` of either has to change (see `MIGRATION.md`).
 - The MCP ledger lock retries on Windows.
 - Messages: `sp.feols` names the spellings that need writing out
   (`i(g, ref=)`, `C(g) + x + C(g):x`); `result.residuals.mean()` says to

@@ -25,7 +25,8 @@ Correctness fixes. Fits outside the described case do not move.
 | `sp.rook_weights` on coordinate rings that do not repeat the first point | one edge missing | all edges | re-run |
 | `sp.qreg` with most outcomes tied at the quantile | standard errors of 0 | NaN and a warning | bootstrap |
 | `sp.mlogit(...).iia_test`, negative statistic | p = 1 | p = NaN | none |
-| `sp.sdid(se_method="noinference")` or with covariates, `treated_unit=` form | `unit_weights` one column per cohort | `["unit", "weight"]`, as the other `se_method` values | read the two columns |
+| `sp.sdid(se_method="noinference")` or with covariates, `treated_unit=` form | `model_info["unit_weights"]`: one column per cohort, units in the index | columns `["unit", "weight"]`, largest weight first, as the other `se_method` values | `.set_index("unit")["weight"]`; `.iloc[:, 0]` was the weights and is now the unit names or ids, which raises no error when they are numbers |
+| the same calls | `model_info["time_weights"]`: one-column DataFrame | Series indexed by period | drop `.iloc[:, 0]` |
 | `sp.rlasso(control={"iteration": "lassopack"})`, `sp.rlasso(absorb=)`, correlated columns | stopped early, about 1e-5 from lassopack | converged to 1e-10 | re-run if the digits matter |
 | `sp.ivreg` / `sp.iv` with `weights=`: KP rk LM, KP rk Wald F, effective F, SW conditional F | computed without the weights | weighted, as in `ivreg2` and `weakivtest` | re-read them; the interval in `report` can change |
 | `sp.statespace` standard errors of parameters on a small scale | up to 4e-3 off | correct to about 1e-6 | re-run if the digits matter |
