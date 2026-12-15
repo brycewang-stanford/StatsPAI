@@ -403,7 +403,8 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
         "note": "StatsPAI bootstraps (B = 1000), mediation::mediate draws "
                 "quasi-Bayesian simulations (sims = 200) and the Stata "
                 "bridge reports delta-method SEs; point effects agree at "
-                "1e-15.",
+                "1e-15. sp.mediate(inference='delta') gives the paramed "
+                "SEs to 1e-15 (test_track_a_convention_switches.py).",
     }],
     "42_nbreg": [{
         "side": "R", "quantity": "se", "rows": r"^beta_(intercept|x1|x2)$",

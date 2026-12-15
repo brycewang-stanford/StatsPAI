@@ -18379,7 +18379,8 @@
         "tests/reference_parity/test_mediate_nonlinear_stata_parity.py",
         "tests/reference_parity/test_mediate_po_bootstrap.py",
         "tests/reference_parity/test_mediate_potential_outcomes.py",
-        "tests/reference_parity/test_mediate_weights_Stata_parity.py"
+        "tests/reference_parity/test_mediate_weights_Stata_parity.py",
+        "tests/reference_parity/test_track_a_convention_switches.py"
       ],
       "also_verified_by": [
         "external_parity",

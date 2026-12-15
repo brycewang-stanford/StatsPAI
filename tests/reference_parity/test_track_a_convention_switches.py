@@ -7,6 +7,9 @@ reference's quantity, this file runs it on the committed Track A data
 and compares it with the committed golden, so the claim "the gap is the
 convention and nothing else" is checked rather than argued.
 
+Entries: 17_etwfe (Stata ``jwdid``, ``fe='unit'``) and 36_mediation
+(Stata ``paramed``, ``inference='delta'``).
+
 Options pinned elsewhere are not repeated: ``sp.oaxaca(vce='analytic')``
 (``test_oaxaca_analytic_parity.py``), ``sp.probit(information=
 'expected')`` (``test_binary_information_parity.py``), and the rows that
@@ -74,3 +77,32 @@ def test_etwfe_fe_unit_is_jwdid(mpdta, cgroup, tag):
         ref = stata[f"att_group_{tag}_{g}"]
         assert detail.loc[g, "att"] == pytest.approx(ref["estimate"], rel=1e-9)
         assert detail.loc[g, "se"] == pytest.approx(ref["se"], rel=1e-9)
+
+
+# ---------------------------------------------------------------------------
+# 36_mediation, Stata side: paramed's delta-method SEs (inference='delta')
+# ---------------------------------------------------------------------------
+
+
+def test_mediate_delta_is_paramed():
+    """The Stata bridge runs ``paramed ..., nointer`` (delta-method SEs on
+    the classical OLS covariances); StatsPAI's default bootstraps, as R
+    ``mediation``. ``inference='delta'`` is paramed's computation.
+    Closed form: 1e-9 relative."""
+    import pandas as pd
+
+    stata = _golden("tests/stata_parity/results/36_mediation_Stata.json")
+    df = pd.read_csv(ROOT / "tests" / "r_parity" / "data" / "36_mediation.csv")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fit = sp.mediate(df, y="y", treat="treat", mediator="m", inference="delta")
+    detail = fit.detail.set_index("effect")
+    for label, stat in (
+        ("ACME (indirect)", "acme"),
+        ("ADE (direct)", "ade"),
+        ("Total Effect", "total_effect"),
+    ):
+        assert detail.loc[label, "estimate"] == pytest.approx(
+            stata[stat]["estimate"], rel=1e-9
+        )
+        assert detail.loc[label, "se"] == pytest.approx(stata[stat]["se"], rel=1e-9)
