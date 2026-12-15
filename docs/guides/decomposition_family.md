@@ -145,6 +145,12 @@ Point estimates are the same under both. On the Card (1995) black-white
 wage gap the explained part has SE 0.0080 with fixed means and 0.0115
 with stochastic means.
 
+The group regressions use HC1 by default (`vce(robust)`). Stata's
+`oaxaca` without options uses the classical OLS covariance instead.
+`vce="analytic"` gives that, so Stata's default standard errors are
+`sp.oaxaca(..., vce="analytic", means="stochastic")`. It is not offered
+with `reference="pooled"`.
+
 ## Reference parity
 
 The plug-in Oaxaca, RIF, FFL, DFL, and Kitagawa estimators are

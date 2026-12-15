@@ -35,12 +35,13 @@ from ._results import DecompResultMixin
 def _ols(
     y: np.ndarray,
     X: np.ndarray,
+    robust: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    OLS with HC1 robust variance. Thin wrapper around
-    ``_common.wls`` for this module's historical call signature.
+    OLS with HC1 robust variance (``robust=True``) or the classical
+    ``s^2 (X'X)^{-1}``. Thin wrapper around ``_common.wls``.
     """
-    return _ols_wls(y, X, w=None, robust=True)
+    return _ols_wls(y, X, w=None, robust=robust)
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -109,8 +110,10 @@ class OaxacaResult(DecompResultMixin):
         reference: Union[str, int],
         var_names: List[str],
         means: str = "fixed",
+        vce: str = "robust",
     ):
         self.means = means
+        self.vce = vce
         self.overall = overall
         self.detailed = detailed
         self.group_stats = group_stats
@@ -227,11 +230,20 @@ class OaxacaResult(DecompResultMixin):
                 lines.append(f"  {label + ':':<20s}{o[key]:>10.4f}{se_txt}")
 
         lines.append("")
-        if getattr(self, "means", "fixed") == "stochastic":
-            how = "  treated as estimated (Stata: oaxaca ..., vce(robust))."
-        else:
-            how = "  held fixed (Stata: oaxaca ..., vce(robust) fixed)."
-        lines.append("  SEs: delta method on HC1 group regressions, covariate means")
+        vce_used = getattr(self, "vce", "robust")
+        fixed = getattr(self, "means", "fixed") != "stochastic"
+        opts = [
+            o
+            for o, on in (("vce(robust)", vce_used != "analytic"), ("fixed", fixed))
+            if on
+        ]
+        stata_cmd = "oaxaca ..., " + " ".join(opts) if opts else "oaxaca ..."
+        state = "held fixed" if fixed else "treated as estimated"
+        how = f"  {state} (Stata: {stata_cmd})."
+        regs = "classical OLS" if vce_used == "analytic" else "HC1"
+        lines.append(
+            f"  SEs: delta method on {regs} group regressions, covariate means"
+        )
         lines.append(how)
 
         # Detailed table
@@ -590,6 +602,7 @@ def oaxaca(
     detail: bool = True,
     alpha: float = 0.05,
     means: str = "fixed",
+    vce: str = "robust",
 ) -> OaxacaResult:
     """
     Oaxaca-Blinder decomposition of mean outcome gaps.
@@ -628,6 +641,13 @@ def oaxaca(
         vce(robust) fixed``). ``'stochastic'`` adds their sampling
         variance (Jann 2008; the default of Stata ``oaxaca ...,
         vce(robust)``). Point estimates are the same.
+    vce : {'robust', 'analytic'}, default 'robust'
+        Covariance of the group regressions. ``'robust'`` is HC1
+        (Stata ``vce(robust)``); ``'analytic'`` is the classical OLS
+        covariance ``s^2 (X'X)^{-1}``, the default of Stata ``oaxaca``.
+        Stata's default standard errors are therefore
+        ``vce='analytic', means='stochastic'``. Not available with
+        ``reference='pooled'``.
 
     Returns
     -------
@@ -676,6 +696,26 @@ def oaxaca(
             recovery_hint="Use means='fixed' or means='stochastic'.",
             diagnostics={"means": means},
         )
+    if vce not in ("robust", "analytic"):
+        raise MethodIncompatibility(
+            f"vce={vce!r} is not recognised.",
+            recovery_hint=(
+                "Use vce='robust' (HC1) or vce='analytic' (classical OLS, "
+                "the default of Stata oaxaca)."
+            ),
+            diagnostics={"vce": vce},
+        )
+    if vce == "analytic" and reference == "pooled":
+        raise MethodIncompatibility(
+            "vce='analytic' is not available with reference='pooled'.",
+            recovery_hint=(
+                "The pooled reference correlates three regressions; its "
+                "variance is implemented for HC1 scores only. Use "
+                "vce='robust', or reference=0, 1, 'cotton' or 'reimers'."
+            ),
+            diagnostics={"vce": vce, "reference": reference},
+        )
+    robust = vce == "robust"
     stochastic = means == "stochastic"
     data = data.copy()
     x = list(x)
@@ -714,8 +754,8 @@ def oaxaca(
     X_b = _add_constant(X_b_raw)
 
     # ── OLS for each group ───────────────────────────────────────────
-    beta_a, vcov_a, resid_a = _ols(y_a, X_a)
-    beta_b, vcov_b, resid_b = _ols(y_b, X_b)
+    beta_a, vcov_a, resid_a = _ols(y_a, X_a, robust=robust)
+    beta_b, vcov_b, resid_b = _ols(y_b, X_b, robust=robust)
 
     # Means (with constant = 1)
     mean_X_a = np.concatenate([[1.0], X_a_raw.mean(axis=0)])
@@ -917,6 +957,7 @@ def oaxaca(
         reference=reference,
         var_names=x,
         means=means,
+        vce=vce,
     )
     result.alpha = alpha
     return result

@@ -21863,6 +21863,7 @@
       "additional_tests": [
         "tests/reference_parity/test_estimator_options_stata_parity.py",
         "tests/reference_parity/test_gaps_econ_parity.py",
+        "tests/reference_parity/test_oaxaca_analytic_parity.py",
         "tests/reference_parity/test_oaxaca_threefold_r_parity.py",
         "tests/reference_parity/test_probe_econ_parity.py"
       ],

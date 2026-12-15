@@ -189836,7 +189836,8 @@
         "method_name": "ClassVar[str]",
         "overall": "Dict[str, float]",
         "reference": "Union[str, int]",
-        "var_names": "List[str]"
+        "var_names": "List[str]",
+        "vce": "str"
       }
     },
     "signature": {
@@ -189885,6 +189886,15 @@
               "string"
             ]
           },
+          "vce": {
+            "default": "robust",
+            "description": "Covariance of the group regressions. ``'robust'`` is HC1 (Stata ``vce(robust)``); ``'analytic'`` is the classical OLS covariance ``s^2 (X'X)^{-1}``, the default of Stata ``oaxaca``. Stata's default standard errors are therefore ``vce='analytic', means='stochastic'``. Not available with ``reference='pooled'``.",
+            "enum": [
+              "robust",
+              "analytic"
+            ],
+            "type": "string"
+          },
           "x": {
             "description": "Covariate names.",
             "items": {
@@ -189913,8 +189923,8 @@
       "Cross-language parity (bit-exact) vs oaxaca::oaxaca [R version 4.5.2 (2025-10-31), oaxaca 0.1.5]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 30_oaxaca -- tests/r_parity/30_oaxaca.py",
       "tests/reference_parity/test_estimator_options_stata_parity.py",
       "tests/reference_parity/test_gaps_econ_parity.py",
-      "tests/reference_parity/test_oaxaca_threefold_r_parity.py",
-      "tests/reference_parity/test_probe_econ_parity.py"
+      "tests/reference_parity/test_oaxaca_analytic_parity.py",
+      "tests/reference_parity/test_oaxaca_threefold_r_parity.py"
     ],
     "validation_status": "certified"
   },

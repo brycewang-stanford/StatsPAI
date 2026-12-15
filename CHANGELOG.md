@@ -13,6 +13,12 @@ All notable changes to StatsPAI will be documented in this file.
   to 1e-7; the remaining gap is R's IRLS stopping rule, not the formula.
   Point estimates are the same either way, and for logit the two
   coincide.
+- **`sp.oaxaca(vce="analytic")`**: the classical OLS covariance of the
+  group regressions, which is what Stata `oaxaca` uses when no `vce()` is
+  given. With `means="stochastic"` it reproduces Stata's default
+  standard errors to 1e-9: twofold for all four references, threefold,
+  the detailed contributions and the group means. The default stays HC1
+  (`vce(robust)`). Refused with `reference="pooled"`.
 
 ### Tests
 

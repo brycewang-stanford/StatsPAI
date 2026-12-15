@@ -377,7 +377,10 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
          "note": "Stata oaxaca's default uses classical group regressions "
                  "and stochastic covariate means; StatsPAI uses HC1 and "
                  "holds the means fixed, which oaxaca, vce(robust) fixed "
-                 "reproduces on all three threefold components."},
+                 "reproduces on all three threefold components. "
+                 "sp.oaxaca(vce='analytic', means='stochastic') gives "
+                 "the Stata default rows to 1e-15 "
+                 "(test_oaxaca_analytic_parity.py)."},
     ],
     "36_mediation": [{
         "side": "R|Stata", "quantity": "se", "rows": r"^(acme|ade)$",

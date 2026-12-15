@@ -1,0 +1,281 @@
+tag,kind,name,value
+ref0,b,overall:group_1, 6.33610048715717955e+00
+ref0,se,overall:group_1, 8.82749476509918016e-03
+ref0,b,overall:group_2, 6.01810862227829269e+00
+ref0,se,overall:group_2, 1.59127005786449151e-02
+ref0,b,overall:difference, 3.17991864878886865e-01
+ref0,se,overall:difference, 1.81972169172502779e-02
+ref0,b,overall:explained, 1.13542430402303829e-01
+ref0,se,overall:explained, 1.16025975314753838e-02
+ref0,b,overall:unexplained, 2.04449434476583036e-01
+ref0,se,overall:unexplained, 1.80346096590519416e-02
+ref0,b,explained:educ, 1.26443756835813215e-01
+ref0,se,explained:educ, 1.07250508144041377e-02
+ref0,b,explained:exper,-1.22228603295034766e-01
+ref0,se,explained:exper, 1.94213618900778984e-02
+ref0,b,explained:expersq, 6.35991745249449014e-02
+ref0,se,explained:expersq, 1.41111571386015461e-02
+ref0,b,explained:south, 3.96128551073682486e-02
+ref0,se,explained:south, 7.04642947224601735e-03
+ref0,b,explained:smsa, 6.11524722921248827e-03
+ref0,se,explained:smsa, 3.16767694415565678e-03
+ref0,b,unexplained:educ, 3.69614736582068795e-02
+ref0,se,unexplained:educ, 1.01095552155229765e-01
+ref0,b,unexplained:exper, 5.52010638048130775e-01
+ref0,se,unexplained:exper, 1.63091419617980932e-01
+ref0,b,unexplained:expersq,-2.08983122535041699e-01
+ref0,se,unexplained:expersq, 8.48047352968622353e-02
+ref0,b,unexplained:south, 8.06715856314059454e-02
+ref0,se,unexplained:south, 2.62409224842939590e-02
+ref0,b,unexplained:smsa, 8.69657565205072224e-03
+ref0,se,unexplained:smsa, 2.57915900832386379e-02
+ref0,b,unexplained:_cons,-2.64907715978169200e-01
+ref0,se,unexplained:_cons, 1.64792129755537559e-01
+ref1,b,overall:group_1, 6.33610048715717955e+00
+ref1,se,overall:group_1, 8.82749476509918016e-03
+ref1,b,overall:group_2, 6.01810862227829269e+00
+ref1,se,overall:group_2, 1.59127005786449151e-02
+ref1,b,overall:difference, 3.17991864878886865e-01
+ref1,se,overall:difference, 1.81972169172502779e-02
+ref1,b,overall:explained, 1.80458408370052226e-01
+ref1,se,overall:explained, 1.78786727570706232e-02
+ref1,b,overall:unexplained, 1.37533456508834640e-01
+ref1,se,overall:unexplained, 2.20633030511750601e-02
+ref1,b,explained:educ, 1.21176065432557531e-01
+ref1,se,explained:educ, 1.50402399593612870e-02
+ref1,b,explained:exper,-4.62607894947407242e-02
+ref1,se,explained:exper, 2.07146124352396606e-02
+ref1,b,explained:expersq, 1.51585292266705179e-02
+ref1,se,explained:expersq, 1.67427734066976017e-02
+ref1,b,explained:south, 8.47707033218193379e-02
+ref1,se,explained:south, 1.36603175783361602e-02
+ref1,b,explained:smsa, 5.61389988374614082e-03
+ref1,se,explained:smsa, 3.12557834756135074e-03
+ref1,b,unexplained:educ, 4.22291650614625702e-02
+ref1,se,unexplained:educ, 1.15503120568823933e-01
+ref1,b,unexplained:exper, 4.76042824247836782e-01
+ref1,se,unexplained:exper, 1.40512040195045485e-01
+ref1,b,unexplained:expersq,-1.60542477236767317e-01
+ref1,se,unexplained:expersq, 6.50179787800022613e-02
+ref1,b,unexplained:south, 3.55137374169548561e-02
+ref1,se,unexplained:south, 1.15720797484628914e-02
+ref1,b,unexplained:smsa, 9.19792299751706968e-03
+ref1,se,unexplained:smsa, 2.72776773455436390e-02
+ref1,b,unexplained:_cons,-2.64907715978169200e-01
+ref1,se,unexplained:_cons, 1.64792129755537559e-01
+reimers,b,overall:group_1, 6.33610048715717955e+00
+reimers,se,overall:group_1, 8.82749476509918016e-03
+reimers,b,overall:group_2, 6.01810862227829269e+00
+reimers,se,overall:group_2, 1.59127005786449151e-02
+reimers,b,overall:difference, 3.17991864878886865e-01
+reimers,se,overall:difference, 1.81972169172502779e-02
+reimers,b,overall:explained, 1.47000419386178471e-01
+reimers,se,overall:explained, 1.21560237738159004e-02
+reimers,b,overall:unexplained, 1.70991445492708394e-01
+reimers,se,overall:unexplained, 1.80735595004096715e-02
+reimers,b,explained:educ, 1.23809911134185380e-01
+reimers,se,explained:educ, 1.08945189472642746e-02
+reimers,b,explained:exper,-8.42446963948877414e-02
+reimers,se,explained:exper, 1.58713435530905035e-02
+reimers,b,explained:expersq, 3.93788518758077105e-02
+reimers,se,explained:expersq, 1.14287985333946397e-02
+reimers,b,explained:south, 6.21917792145937967e-02
+reimers,se,explained:south, 7.95137989975501676e-03
+reimers,b,explained:smsa, 5.86457355647931455e-03
+reimers,se,explained:smsa, 3.05499982399980901e-03
+reimers,b,unexplained:educ, 3.95953193598347214e-02
+reimers,se,unexplained:educ, 1.08299185315229737e-01
+reimers,b,unexplained:exper, 5.14026731147983806e-01
+reimers,se,unexplained:exper, 1.51723365404171223e-01
+reimers,b,unexplained:expersq,-1.84762799885904522e-01
+reimers,se,unexplained:expersq, 7.48363893707573863e-02
+reimers,b,unexplained:south, 5.80926615241804042e-02
+reimers,se,unexplained:south, 1.88771221655159652e-02
+reimers,b,unexplained:smsa, 8.94724932478389509e-03
+reimers,se,unexplained:smsa, 2.65343214630541849e-02
+reimers,b,unexplained:_cons,-2.64907715978169200e-01
+reimers,se,unexplained:_cons, 1.64792129755537559e-01
+cotton,b,overall:group_1, 6.33610048715717955e+00
+cotton,se,overall:group_1, 8.82749476509918016e-03
+cotton,b,overall:group_2, 6.01810862227829269e+00
+cotton,se,overall:group_2, 1.59127005786449151e-02
+cotton,b,overall:difference, 3.17991864878886865e-01
+cotton,se,overall:difference, 1.81972169172502779e-02
+cotton,b,overall:explained, 1.29170979409386710e-01
+cotton,se,overall:explained, 1.10003095505200911e-02
+cotton,b,overall:unexplained, 1.88820885469500155e-01
+cotton,se,overall:unexplained, 1.74971075960056663e-02
+cotton,b,explained:educ, 1.25213462132661074e-01
+cotton,se,explained:educ, 1.01888415516483942e-02
+cotton,b,explained:exper,-1.04485954424072686e-01
+cotton,se,explained:exper, 1.67635970680542652e-02
+cotton,b,explained:expersq, 5.22856284635894314e-02
+cotton,se,explained:expersq, 1.18307252883983506e-02
+cotton,b,explained:south, 5.01596880956581767e-02
+cotton,se,explained:south, 6.50579409853653014e-03
+cotton,b,explained:smsa, 5.99815514155043784e-03
+cotton,se,explained:smsa, 3.09275051997709742e-03
+cotton,b,unexplained:educ, 3.81917683613590339e-02
+cotton,se,unexplained:educ, 1.04460397035208152e-01
+cotton,b,unexplained:exper, 5.34267989177168778e-01
+cotton,se,unexplained:exper, 1.57763929330042685e-01
+cotton,b,unexplained:expersq,-1.97669576473686243e-01
+cotton,se,unexplained:expersq, 8.01333028790832264e-02
+cotton,b,unexplained:south, 7.01247526431160173e-02
+cotton,se,unexplained:south, 2.27975180575387126e-02
+cotton,b,unexplained:smsa, 8.81366773971277266e-03
+cotton,se,unexplained:smsa, 2.61384459550320636e-02
+cotton,b,unexplained:_cons,-2.64907715978169200e-01
+cotton,se,unexplained:_cons, 1.64792129755537559e-01
+threefold,b,overall:group_1, 6.33610048715717955e+00
+threefold,se,overall:group_1, 8.82749476509918016e-03
+threefold,b,overall:group_2, 6.01810862227829269e+00
+threefold,se,overall:group_2, 1.59127005786449151e-02
+threefold,b,overall:difference, 3.17991864878886865e-01
+threefold,se,overall:difference, 1.81972169172502779e-02
+threefold,b,overall:endowments, 1.80458408370052226e-01
+threefold,se,overall:endowments, 1.78786727570706232e-02
+threefold,b,overall:coefficients, 2.04449434476583036e-01
+threefold,se,overall:coefficients, 1.80346096590519589e-02
+threefold,b,overall:interaction,-6.69159779677483968e-02
+threefold,se,overall:interaction, 1.78173724804003113e-02
+threefold,b,endowments:educ, 1.21176065432557531e-01
+threefold,se,endowments:educ, 1.50402399593612870e-02
+threefold,b,endowments:exper,-4.62607894947407242e-02
+threefold,se,endowments:exper, 2.07146124352396606e-02
+threefold,b,endowments:expersq, 1.51585292266705179e-02
+threefold,se,endowments:expersq, 1.67427734066976017e-02
+threefold,b,endowments:south, 8.47707033218193379e-02
+threefold,se,endowments:south, 1.36603175783361602e-02
+threefold,b,endowments:smsa, 5.61389988374614082e-03
+threefold,se,endowments:smsa, 3.12557834756135074e-03
+threefold,b,coefficients:educ, 3.69614736582068795e-02
+threefold,se,coefficients:educ, 1.01095552155229765e-01
+threefold,b,coefficients:exper, 5.52010638048130775e-01
+threefold,se,coefficients:exper, 1.63091419617980932e-01
+threefold,b,coefficients:expersq,-2.08983122535041699e-01
+threefold,se,coefficients:expersq, 8.48047352968622353e-02
+threefold,b,coefficients:south, 8.06715856314059454e-02
+threefold,se,coefficients:south, 2.62409224842939590e-02
+threefold,b,coefficients:smsa, 8.69657565205072224e-03
+threefold,se,coefficients:smsa, 2.57915900832386344e-02
+threefold,b,coefficients:_cons,-2.64907715978169200e-01
+threefold,se,coefficients:_cons, 1.64792129755537559e-01
+threefold,b,interaction:educ, 5.26769140325568808e-03
+threefold,se,interaction:educ, 1.44121092711732065e-02
+threefold,b,interaction:exper,-7.59678138002940345e-02
+threefold,se,interaction:exper, 2.45961530995032207e-02
+threefold,b,interaction:expersq, 4.84406452982743818e-02
+threefold,se,interaction:expersq, 2.08906843020748752e-02
+threefold,b,interaction:south,-4.51578482144510893e-02
+threefold,se,interaction:south, 1.48194169944624327e-02
+threefold,b,interaction:smsa, 5.01347345466347338e-04
+threefold,se,interaction:smsa, 1.50822371019814741e-03
+ref0_fixed,b,overall:group_1, 6.33610048715717955e+00
+ref0_fixed,se,overall:group_1, 7.81971775361194922e-03
+ref0_fixed,b,overall:group_2, 6.01810862227829269e+00
+ref0_fixed,se,overall:group_2, 1.36433455113606130e-02
+ref0_fixed,b,overall:difference, 3.17991864878886865e-01
+ref0_fixed,se,overall:difference, 1.57254209002022499e-02
+ref0_fixed,b,overall:explained, 1.13542430402303829e-01
+ref0_fixed,se,overall:explained, 8.12262322484409716e-03
+ref0_fixed,b,overall:unexplained, 2.04449434476583036e-01
+ref0_fixed,se,overall:unexplained, 1.76993183637476348e-02
+ref0_fixed,b,explained:educ, 1.26443756835813215e-01
+ref0_fixed,se,explained:educ, 6.73506505618396388e-03
+ref0_fixed,b,explained:exper,-1.22228603295034766e-01
+ref0_fixed,se,explained:exper, 1.05469115991819289e-02
+ref0_fixed,b,explained:expersq, 6.35991745249449014e-02
+ref0_fixed,se,explained:expersq, 1.04339749889779555e-02
+ref0_fixed,b,explained:south, 3.96128551073682486e-02
+ref0_fixed,se,explained:south, 6.76490734299328971e-03
+ref0_fixed,b,explained:smsa, 6.11524722921248827e-03
+ref0_fixed,se,explained:smsa, 6.97955420780045134e-04
+ref0_fixed,b,unexplained:educ, 3.69614736582068795e-02
+ref0_fixed,se,unexplained:educ, 1.01095088807093642e-01
+ref0_fixed,b,unexplained:exper, 5.52010638048130775e-01
+ref0_fixed,se,unexplained:exper, 1.62844014909109380e-01
+ref0_fixed,b,unexplained:expersq,-2.08983122535041699e-01
+ref0_fixed,se,unexplained:expersq, 8.45476178647773108e-02
+ref0_fixed,b,unexplained:south, 8.06715856314059454e-02
+ref0_fixed,se,unexplained:south, 2.61676040881659126e-02
+ref0_fixed,b,unexplained:smsa, 8.69657565205072224e-03
+ref0_fixed,se,unexplained:smsa, 2.57906197450399610e-02
+ref0_fixed,b,unexplained:_cons,-2.64907715978169200e-01
+ref0_fixed,se,unexplained:_cons, 1.64792129755537559e-01
+cotton_fixed,b,overall:group_1, 6.33610048715717955e+00
+cotton_fixed,se,overall:group_1, 7.81971775361194922e-03
+cotton_fixed,b,overall:group_2, 6.01810862227829269e+00
+cotton_fixed,se,overall:group_2, 1.36433455113606130e-02
+cotton_fixed,b,overall:difference, 3.17991864878886865e-01
+cotton_fixed,se,overall:difference, 1.57254209002022499e-02
+cotton_fixed,b,overall:explained, 1.29170979409386710e-01
+cotton_fixed,se,overall:explained, 7.18040523384723840e-03
+cotton_fixed,b,overall:unexplained, 1.88820885469500155e-01
+cotton_fixed,se,overall:unexplained, 1.72871941566807852e-02
+cotton_fixed,b,explained:educ, 1.25213462132661074e-01
+cotton_fixed,se,explained:educ, 5.95784965999756732e-03
+cotton_fixed,b,explained:exper,-1.04485954424072686e-01
+cotton_fixed,se,explained:exper, 9.30984491278791411e-03
+cotton_fixed,b,explained:expersq, 5.22856284635894314e-02
+cotton_fixed,se,explained:expersq, 8.88618706597614494e-03
+cotton_fixed,b,explained:south, 5.01596880956581767e-02
+cotton_fixed,se,explained:south, 6.00758576190156112e-03
+cotton_fixed,b,explained:smsa, 5.99815514155043784e-03
+cotton_fixed,se,explained:smsa, 6.16583366814105432e-04
+cotton_fixed,b,unexplained:educ, 3.81917683613590339e-02
+cotton_fixed,se,unexplained:educ, 1.04460126506191117e-01
+cotton_fixed,b,unexplained:exper, 5.34267989177168778e-01
+cotton_fixed,se,unexplained:exper, 1.57609905313891546e-01
+cotton_fixed,b,unexplained:expersq,-1.97669576473686243e-01
+cotton_fixed,se,unexplained:expersq, 7.99705335649164434e-02
+cotton_fixed,b,unexplained:south, 7.01247526431160173e-02
+cotton_fixed,se,unexplained:south, 2.27465067109236391e-02
+cotton_fixed,b,unexplained:smsa, 8.81366773971277266e-03
+cotton_fixed,se,unexplained:smsa, 2.61378687806224537e-02
+cotton_fixed,b,unexplained:_cons,-2.64907715978169200e-01
+cotton_fixed,se,unexplained:_cons, 1.64792129755537559e-01
+threefold_fixed,b,overall:group_1, 6.33610048715717955e+00
+threefold_fixed,se,overall:group_1, 7.81971775361194922e-03
+threefold_fixed,b,overall:group_2, 6.01810862227829269e+00
+threefold_fixed,se,overall:group_2, 1.36433455113606130e-02
+threefold_fixed,b,overall:difference, 3.17991864878886865e-01
+threefold_fixed,se,overall:difference, 1.57254209002022499e-02
+threefold_fixed,b,overall:endowments, 1.80458408370052226e-01
+threefold_fixed,se,overall:endowments, 1.53189776388815181e-02
+threefold_fixed,b,overall:coefficients, 2.04449434476583036e-01
+threefold_fixed,se,overall:coefficients, 1.76993183637476521e-02
+threefold_fixed,b,overall:interaction,-6.69159779677483968e-02
+threefold_fixed,se,overall:interaction, 1.73392065548954311e-02
+threefold_fixed,b,endowments:educ, 1.21176065432557531e-01
+threefold_fixed,se,endowments:educ, 1.27368316996323751e-02
+threefold_fixed,b,endowments:exper,-4.62607894947407242e-02
+threefold_fixed,se,endowments:exper, 1.97736896129575950e-02
+threefold_fixed,b,endowments:expersq, 1.51585292266705179e-02
+threefold_fixed,se,endowments:expersq, 1.65889459092727586e-02
+threefold_fixed,b,endowments:south, 8.47707033218193379e-02
+threefold_fixed,se,endowments:south, 1.29922372382349598e-02
+threefold_fixed,b,endowments:smsa, 5.61389988374614082e-03
+threefold_fixed,se,endowments:smsa, 1.31279437630412539e-03
+threefold_fixed,b,coefficients:educ, 3.69614736582068795e-02
+threefold_fixed,se,coefficients:educ, 1.01095088807093642e-01
+threefold_fixed,b,coefficients:exper, 5.52010638048130775e-01
+threefold_fixed,se,coefficients:exper, 1.62844014909109380e-01
+threefold_fixed,b,coefficients:expersq,-2.08983122535041699e-01
+threefold_fixed,se,coefficients:expersq, 8.45476178647773108e-02
+threefold_fixed,b,coefficients:south, 8.06715856314059454e-02
+threefold_fixed,se,coefficients:south, 2.61676040881659126e-02
+threefold_fixed,b,coefficients:smsa, 8.69657565205072224e-03
+threefold_fixed,se,coefficients:smsa, 2.57906197450399576e-02
+threefold_fixed,b,coefficients:_cons,-2.64907715978169200e-01
+threefold_fixed,se,coefficients:_cons, 1.64792129755537559e-01
+threefold_fixed,b,interaction:educ, 5.26769140325568808e-03
+threefold_fixed,se,interaction:educ, 1.44079139036777434e-02
+threefold_fixed,b,interaction:exper,-7.59678138002940345e-02
+threefold_fixed,se,interaction:exper, 2.24106257206385350e-02
+threefold_fixed,b,interaction:expersq, 4.84406452982743818e-02
+threefold_fixed,se,interaction:expersq, 1.95974733180426831e-02
+threefold_fixed,b,interaction:south,-4.51578482144510893e-02
+threefold_fixed,se,interaction:south, 1.46479418285936584e-02
+threefold_fixed,b,interaction:smsa, 5.01347345466347338e-04
+threefold_fixed,se,interaction:smsa, 1.48679885789974550e-03
