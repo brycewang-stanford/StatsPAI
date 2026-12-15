@@ -76,8 +76,25 @@ def test_enrich_payload_attaches_derived_citation_with_bibtex():
 
 
 def test_free_text_reference_without_bibkey_yields_no_citation():
-    # odds_ratio's reference is prose with no [@key] token -> nothing to cite.
-    assert build_citations("odds_ratio") == []
+    # A reference that is prose, with neither a [@key] token nor a bare
+    # bib key, -> nothing to cite.
+    import re
+
+    from statspai.registry import _REGISTRY, _ensure_full_registry
+
+    _ensure_full_registry()
+    key_shape = re.compile(r"(?<![\w@])[a-z][a-z0-9_]*\d{4}[a-z0-9_]*(?!\w)")
+    prose = [
+        name
+        for name, spec in _REGISTRY.items()
+        if name not in _CITATIONS_BY_TOOL
+        and getattr(spec, "reference", "")
+        and "[@" not in spec.reference
+        and not key_shape.search(spec.reference)
+    ]
+    assert prose, "no prose-only reference left to test"
+    for name in prose:
+        assert build_citations(name) == [], name
 
 
 def test_unknown_tool_yields_no_citation():

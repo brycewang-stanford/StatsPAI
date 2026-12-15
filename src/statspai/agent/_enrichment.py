@@ -745,9 +745,10 @@ def build_citations(tool_name: str) -> List[str]:
     carded estimators carry their reference automatically instead of
     requiring a second hand-maintained table.
     """
-    keys = list(_CITATIONS_BY_TOOL.get(tool_name, []))
-    if keys:
-        return keys
+    if tool_name in _CITATIONS_BY_TOOL:
+        # An entry left empty on purpose (a dispatcher such as ``did``, whose
+        # paper depends on the method chosen) stays empty.
+        return list(_CITATIONS_BY_TOOL[tool_name])
     return _bib_keys_from_reference(tool_name)
 
 
