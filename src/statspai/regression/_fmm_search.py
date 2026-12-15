@@ -131,7 +131,7 @@ def _multistart(
 def _class_stat(model: core.MixtureModel, theta: np.ndarray, key: str) -> np.ndarray:
     if key == "share":
         wn = model.w / model.w.sum()
-        return wn @ np.exp(np.real(model.class_log_prior(theta)))
+        return np.asarray(wn @ np.exp(np.real(model.class_log_prior(theta))))
     return model.class_location(theta)
 
 

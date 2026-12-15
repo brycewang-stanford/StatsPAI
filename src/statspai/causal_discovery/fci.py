@@ -400,7 +400,7 @@ def fci(
             return discrete_pvalue(X, x, y, S, ci_test)
 
     elif ci_test == "kci":
-        pvalue = kernel_pvalue(X, options)
+        pvalue = kernel_pvalue(X, options)  # type: ignore[assignment]
 
     else:
 

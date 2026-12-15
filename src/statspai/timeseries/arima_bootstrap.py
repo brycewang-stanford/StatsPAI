@@ -245,7 +245,7 @@ def arima_bootstrap(
     arma = result.params[arma_names].to_numpy(float)
     w = _difference(y, d, D, o.s)
     n = w.size
-    trend = np.empty((n, 0))
+    trend: np.ndarray = np.empty((n, 0))
     if det is not None:
         base = np.ones(y.size) if det == "const" else np.arange(1.0, y.size + 1.0)
         trend = _difference(base, d, D, o.s)[:, None]

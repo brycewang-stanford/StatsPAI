@@ -37571,7 +37571,7 @@
     }
   },
   {
-    "description": "[experimental] Text-as-treatment ATE in the spirit of Veitch, Sridhar and Blei. Embeds a text column into n_components features (default hash embedder, deterministic) and uses them as confounder adjustment in OLS with HC1 SEs. Validation status: experimental. Known limitations: embedder='sbert' requires the optional sentence-transformers extra; the bundled 'hash' embedder is a deterministic fallback, not a published parity reference; linear adjustment for one embedding; the fine-tuned model of Veitch, Sridhar and Blei is sp.causal_bert.",
+    "description": "[experimental] Text-as-treatment ATE in the spirit of Veitch, Sridhar and Blei. Embeds a text column into n_components features (default hash embedder, deterministic) and uses them as confounder adjustment in OLS with HC1 SEs. Validation status: experimental. Known limitations: embedder='sbert' requires the optional sentence-transformers extra; the bundled 'hash' embedder is a deterministic fallback, not a published parity reference; linear adjustment for one embedding only; the fine-tuned model of Veitch, Sridhar and Blei is sp.causal_bert.",
     "name": "text_treatment_effect",
     "parameters": {
       "properties": {
@@ -51608,9 +51608,7 @@
             null
           ],
           "description": "Open interval of the mean, (0, 1)",
-          "items": {
-            "type": "string"
-          },
+          "items": {},
           "type": "array"
         },
         "default_link": {
@@ -62041,7 +62039,7 @@
     }
   },
   {
-    "description": "Bayes factor for a correlation under a stretched beta prior, by exact integration, with the posterior of rho. R BayesFactor::correlationBF, JASP. Validation: certified evidence with scoped limitations. Known limitations: R's one-sided values are not a reference: they do not average to R's own two-sided value, as ours do.",
+    "description": "Bayes factor for a correlation under a stretched beta prior, by exact integration, with the posterior of rho. R BayesFactor::correlationBF, JASP. Validation: certified evidence with scoped limitations. Known limitations: one-sided values: the convention can differ from R's, whose one-sided values do not average to its own two-sided value (ours do).",
     "name": "bf_correlation",
     "parameters": {
       "properties": {
@@ -64898,7 +64896,10 @@
           ],
           "description": "Prior of a standard deviation: ('pc', u, a) for P(sd > u) = a, ('half_cauchy', s), ('half_normal', s), ('exponential', rate) or ('gamma', shape, rate) on the precision",
           "items": {
-            "type": "string"
+            "type": [
+              "number",
+              "string"
+            ]
           },
           "type": "array"
         },
@@ -65030,7 +65031,10 @@
           ],
           "description": "Prior of a standard deviation: ('pc', u, a) for P(sd > u) = a, ('half_cauchy', s), ('half_normal', s), ('exponential', rate) or ('gamma', shape, rate) on the precision",
           "items": {
-            "type": "string"
+            "type": [
+              "number",
+              "string"
+            ]
           },
           "type": "array"
         },
@@ -65138,7 +65142,10 @@
           ],
           "description": "Prior of a standard deviation: ('pc', u, a) for P(sd > u) = a, ('half_cauchy', s), ('half_normal', s), ('exponential', rate) or ('gamma', shape, rate) on the precision",
           "items": {
-            "type": "string"
+            "type": [
+              "number",
+              "string"
+            ]
           },
           "type": "array"
         },

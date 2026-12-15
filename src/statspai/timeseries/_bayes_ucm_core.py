@@ -299,7 +299,7 @@ class UcmModel(MarginalModel):
             th += [float(p1), float(p2)] if ok else [0.5, 0.0]
         if self.drift:
             th.append(float(self.drift_prior[0]))
-        return self.to_u(np.array(th)[None, :])[0]
+        return np.asarray(self.to_u(np.array(th)[None, :])[0])
 
     def draw_states(
         self, rng: np.random.Generator, th: np.ndarray, horizon: int = 0

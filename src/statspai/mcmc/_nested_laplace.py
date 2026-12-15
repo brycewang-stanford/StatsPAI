@@ -96,6 +96,7 @@ def eta_variance(model: LatentGaussian, ap: Approximation) -> np.ndarray:
         out,
     )
     if ap.HC is not None:
+        assert ap.S is not None
         G = model.A @ ap.HC
         out -= np.einsum("ij,jk,ik->i", G, ap.S, G)
     return np.maximum(out, 0.0)
@@ -253,7 +254,7 @@ class Explorer:
                 j = 0
                 while j < 40:
                     j += 1
-                    z = np.zeros(d)
+                    z: np.ndarray = np.zeros(d)
                     z[k] = sign * j * h
                     v = self.value(hg.to_theta(z[None, :])[0])
                     nodes.append(z[k])
@@ -348,7 +349,7 @@ def weighted_summary(
     o = np.argsort(x)
     xs, ws = x[o], w[o]
     mean = float(ws @ xs)
-    sd = float(np.sqrt(max(ws @ (xs - mean) ** 2, 0.0)))
+    sd = float(np.sqrt(max(float(ws @ (xs - mean) ** 2), 0.0)))
     cdf = np.cumsum(ws) - 0.5 * ws
     return mean, sd, np.interp(probs, cdf, xs)
 

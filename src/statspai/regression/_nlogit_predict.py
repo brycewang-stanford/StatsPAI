@@ -78,7 +78,7 @@ def alternative_index(frame: pd.DataFrame, state: Dict[str, Any]) -> np.ndarray:
                 diagnostics={"alternative": a},
             )
         lookup[a] = hit[0]
-    return frame[state["alt"]].map(lookup).to_numpy(dtype=int)
+    return np.asarray(frame[state["alt"]].map(lookup).to_numpy(dtype=int))
 
 
 def nlogit_columns(

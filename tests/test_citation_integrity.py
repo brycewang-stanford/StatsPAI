@@ -129,11 +129,16 @@ def test_no_two_entries_share_a_doi():
     )
 
 
-# The only same-title pair that is two distinct works, not a preprint beside
-# its published version: the Zenodo software deposit and the JOSS paper about
-# it carry the same title but different DOIs (code archive vs. article).
+# Same-title pairs that are two distinct works, not a preprint beside its
+# published version: the Zenodo software deposit and the JOSS paper about it
+# (code archive vs. article); Hansen's (2022) and Hayashi's (2000) textbooks,
+# both "Econometrics" from Princeton; and the ordinal goodness-of-fit tests of
+# Lipsitz et al. (1996, Applied Statistics) and Pulkstenis and Robinson
+# (2004, Statistics in Medicine), two papers with one title.
 _SAME_TITLE_DISTINCT_WORKS = {
     frozenset({"wang2026statspai", "wang2026statspaijoss"}),
+    frozenset({"hansen2022econometrics", "hayashi2000econometrics"}),
+    frozenset({"lipsitz1996goodness", "pulkstenis2004goodness"}),
 }
 
 

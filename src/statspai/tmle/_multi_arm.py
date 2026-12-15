@@ -184,6 +184,7 @@ def fit_tsm(
     Ys = scale.down(Y)
     Q_in = _given(Q, n, K, "Q", levels)
     g_in = _given(g1W, n, K, "g1W", levels)
+    g: np.ndarray
     Qb, g = np.empty((n, K)), np.empty((n, K))
     dummies = (code[:, None] == np.arange(1, K)[None, :]).astype(float)
     for tr, te in fl.fold_splits(folds, n):

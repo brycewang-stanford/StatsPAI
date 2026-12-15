@@ -168,7 +168,8 @@ class NPTriangularResult(ResultProtocolMixin):
 def _grid(W: np.ndarray, names: List[str], p: int, at: Any) -> pd.DataFrame:
     if at is None:
         out = pd.DataFrame(np.median(W, axis=0)[None].repeat(25, 0), columns=names)
-        out[names[0]] = np.linspace(*np.quantile(W[:, 0], [0.05, 0.95]), 25)
+        lo, hi = np.quantile(W[:, 0], [0.05, 0.95])
+        out[names[0]] = np.linspace(lo, hi, 25)
         return out
     if not isinstance(at, pd.DataFrame):
         if len(names) > 1:

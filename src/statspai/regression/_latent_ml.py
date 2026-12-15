@@ -243,7 +243,7 @@ class LatentModel:
 
         def curvature(u: np.ndarray) -> np.ndarray:
             h = 1e-5
-            A = np.empty((self.C, self.q, self.q))
+            A: np.ndarray = np.empty((self.C, self.q, self.q))
             for j in range(self.q):
                 d = np.zeros(self.q)
                 d[j] = h
@@ -252,9 +252,9 @@ class LatentModel:
             ev, U = np.linalg.eigh(A)
             # the prior alone has unit curvature; a density that is not log
             # concave may fall below it, never use less than a tenth
-            return np.einsum("cij,cj,ckj->cik", U, np.maximum(ev, 0.1), U)
+            return np.asarray(np.einsum("cij,cj,ckj->cik", U, np.maximum(ev, 0.1), U))
 
-        u = np.zeros((self.C, self.q))
+        u: np.ndarray = np.zeros((self.C, self.q))
         f = value(u)
         for _ in range(60):
             step = np.linalg.solve(curvature(u), slope(u)[:, :, None])[:, :, 0]
@@ -385,7 +385,9 @@ def maximise_latent(
     theta = np.asarray(theta0, dtype=float).copy()
     w = model.w
 
-    def at(th: np.ndarray, nodes: Any, grad: bool = True) -> Tuple[float, Any]:
+    def at(
+        th: np.ndarray, nodes: Tuple[np.ndarray, np.ndarray], grad: bool = True
+    ) -> Tuple[float, Any]:
         with np.errstate(all="ignore"):
             r = np.real(reduced(th))
             if not np.all(np.isfinite(r)):

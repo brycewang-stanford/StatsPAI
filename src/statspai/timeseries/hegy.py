@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Any, ClassVar, Dict, List, Optional, Tuple, Union
+from typing import Any, ClassVar, Dict, List, Optional, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -165,7 +165,7 @@ def _regressors(y: np.ndarray, s: int, lags: int) -> Tuple[np.ndarray, np.ndarra
 def _deterministic(trend: str, s: int, n: int, first: int) -> np.ndarray:
     """Deterministic terms of the observations ``first .. n - 1``."""
     t = np.arange(first, n)
-    cols = []
+    cols: List[np.ndarray] = []
     if trend != "n":
         cols.append(np.ones(t.size))
     if trend in ("ct", "cts"):
@@ -232,7 +232,7 @@ def _null_draws(
         left -= size
     draws = np.concatenate(out)
     draws.setflags(write=False)
-    return draws
+    return cast(np.ndarray, draws)
 
 
 def _least_squares(d: np.ndarray, Z: np.ndarray) -> float:

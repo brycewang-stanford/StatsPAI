@@ -38,7 +38,9 @@ def quantities(
     missing = [c for c in cols if c not in data.columns]
     if missing:
         raise ColumnNotFound.from_missing(missing, list(data.columns), context=fn)
-    A = data[cols].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
+    A: np.ndarray = (
+        data[cols].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
+    )
     if A.shape[0] == 0:
         raise DataInsufficient(f"{fn}: data has no rows.", recovery_hint="Pass units.")
     if not np.all(np.isfinite(A)):

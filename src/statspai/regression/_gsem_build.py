@@ -110,7 +110,7 @@ def make_response(
     _check(name, family, fam, y, who)
     X, names, info = _design(rhs, sub, family not in ("ologit", "oprobit"), who)
     X, names, _, _ = drop_collinear(X, names, who)
-    mods = {t.strip("`"): m for t, m in terms if m is not None}
+    mods: Dict[str, Mod] = {t.strip("`"): m for t, m in terms if m is not None}
     lost = [t for t in mods if t not in names]
     if lost:
         raise MethodIncompatibility(
@@ -224,12 +224,12 @@ class Layout:
                 m = ("fix", 1.0) if (dep, lat) in self.unit else mod
                 add(f"{dep}:{lat}", ("beta", q_of[dep], q_of[lat]), m)
         for r, resp in enumerate(responses):
-            for a, aux in enumerate(resp.aux):
+            for j_aux, aux in enumerate(resp.aux):
                 if aux == "var":
                     mod = spec.variances.get(resp.name)
-                    add(f"/var(e.{resp.name})", ("aux", r, a), mod)
+                    add(f"/var(e.{resp.name})", ("aux", r, j_aux), mod)
                 else:
-                    add(f"/{resp.name}:{aux}", ("aux", r, a), None)
+                    add(f"/{resp.name}:{aux}", ("aux", r, j_aux), None)
         extra = [
             v
             for v in spec.variances

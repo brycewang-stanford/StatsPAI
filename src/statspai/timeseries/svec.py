@@ -13,6 +13,7 @@ from typing import (
     Optional,
     Sequence,
     Tuple,
+    cast,
 )
 
 import numpy as np
@@ -365,7 +366,7 @@ class SVECResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         def show(t: pd.DataFrame) -> str:
-            return t.to_string(float_format=lambda v: f"{v:.4f}")
+            return cast(str, t.to_string(float_format=lambda v: f"{v:.4f}"))
 
         how = f"bootstrap, {self.reps} draws" if self.reps else "asymptotic"
         lines = [
@@ -653,7 +654,7 @@ def _bootstrap(
     levels, X = fit._levels, fit._X
     D = X[:, r + k * p :]
     case = str(fit.trend)
-    inside = np.empty((T, 0))
+    inside: np.ndarray = np.empty((T, 0))
     if case == "rc":
         inside = np.ones((T, 1))
     elif case == "rt":

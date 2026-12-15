@@ -275,10 +275,10 @@ def average_cov(psi: np.ndarray, groups: Optional[np.ndarray]) -> np.ndarray:
     """Covariance of averages from their influence values (one column each)."""
     n = psi.shape[0]
     if groups is None:
-        return np.asarray(psi.T @ psi) / n**2
+        return np.asarray(psi.T @ psi / n**2)
     t = sum_by_cluster(psi, groups)
     g = t.shape[0]
-    return np.asarray(t.T @ t) / n**2 * g / (g - 1.0)
+    return np.asarray(t.T @ t / n**2 * g / (g - 1.0))
 
 
 def average_intervals(

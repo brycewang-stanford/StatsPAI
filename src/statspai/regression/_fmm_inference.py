@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Optional, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -97,13 +97,13 @@ def margins(
     labels = [f"{j}.Class" for j in range(1, model.K + 1)]
 
     def prob(t: np.ndarray) -> np.ndarray:
-        return wn @ np.exp(model.class_log_prior(t))
+        return cast(np.ndarray, wn @ np.exp(model.class_log_prior(t)))
 
     def mean(t: np.ndarray) -> np.ndarray:
         mu = model.class_mean(t)
         if mu.ndim == 3:  # K x J outcome probabilities, class by class
-            return np.einsum("i,ikj->kj", wn, mu).ravel()
-        return wn @ mu
+            return cast(np.ndarray, np.einsum("i,ikj->kj", wn, mu).ravel())
+        return cast(np.ndarray, wn @ mu)
 
     index = pd.Index(labels, name="class")
     mean_index: Any = index

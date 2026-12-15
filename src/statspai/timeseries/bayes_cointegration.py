@@ -147,7 +147,7 @@ def _read_pattern(pattern: Any, rows: List[str], rank: int) -> np.ndarray:
     """The fixed elements of ``beta`` (NaN where free)."""
     k1 = len(rows)
     if pattern is None:
-        out = np.full((k1, rank), np.nan)
+        out: np.ndarray = np.full((k1, rank), np.nan)
         out[:rank] = np.eye(rank)
         return out
     if isinstance(pattern, pd.DataFrame):

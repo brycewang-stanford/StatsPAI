@@ -31,7 +31,7 @@ def ergodic(P: np.ndarray) -> np.ndarray:
     b = np.zeros(M + 1)
     b[-1] = 1.0
     out: np.ndarray = np.clip(np.linalg.lstsq(A, b, rcond=None)[0], 1e-300, None)
-    return out / out.sum()
+    return np.asarray(out / out.sum())
 
 
 def draw_transitions(
@@ -324,7 +324,7 @@ def bayes_mswitch(
         )
     cp, _ = _per_regime(coef_prior, 1, "coef_prior", "(mean, variance)")
     if transition_prior is None:
-        tp = np.full((M, M), 1.0 / (M - 1))
+        tp: np.ndarray = np.full((M, M), 1.0 / (M - 1))
         np.fill_diagonal(tp, 5.0)
     else:
         tp = np.array(transition_prior, dtype=float)
@@ -400,7 +400,7 @@ def bayes_mswitch(
             if not keep and it >= len(burn):
                 continue
             B, g = smp.split(b)
-            lab = np.arange(M)
+            lab: np.ndarray = np.arange(M)
             if order_by is not None:
                 lab = np.argsort(B[0] if order_by == "intercept" else s2)
             v = s2[lab] if switch_variance else s2[:1]

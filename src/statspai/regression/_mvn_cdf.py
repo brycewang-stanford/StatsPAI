@@ -159,7 +159,7 @@ def mvn_cdf(a: Any, R: Any) -> np.ndarray:
                 if dr:
                     b, Rb = _conditional(ar, Rr, (i, j))
                     d = d + dr * _phi2(ar[:, i], ar[:, j], Rr[i, j]) * _value(b, Rb)
-    return val + 1j * d
+    return np.asarray(val + 1j * d)
 
 
 def mvn_logcdf(a: Any, R: Any) -> np.ndarray:

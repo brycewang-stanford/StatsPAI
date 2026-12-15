@@ -175,7 +175,7 @@ class BayesMixlogitResult(BayesChoiceResult):
     def _delta_draws(self) -> np.ndarray:
         hb = self._hb
         cols = [f"{x}:{z}" for z in hb["z_names"] for x in hb["random"]]
-        return (
+        return np.asarray(
             self.draws[cols]
             .to_numpy()
             .reshape(len(self.draws), len(hb["z_names"]), len(hb["random"]))

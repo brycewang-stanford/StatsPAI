@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import warnings
 from numbers import Real
-from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -958,7 +958,9 @@ def callaway_santanna(
     # A weight that belongs to the row (weights_period='base' or
     # 'earlier') decides with the
     # outcome whether the row is usable, as Stata's estimation sample does.
-    _row_weight = [weights] if weights_period != "constant" and weights in data else []
+    _row_weight: List[str] = (
+        [cast(str, weights)] if weights_period != "constant" and weights in data else []
+    )
     data = _drop_unusable_rows(
         data,
         columns=[y, t, i, *(x or []), *_row_weight],

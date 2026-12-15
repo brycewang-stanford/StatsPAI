@@ -37,7 +37,7 @@ de Chaisemartin, C. and D'Haultfoeuille, X. (2020).
 """
 
 import warnings
-from typing import Any, Dict, List, Literal, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -61,6 +61,7 @@ from ._arg_roles import check_unit_is_not_treatment as _check_unit_is_not_treatm
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import fe_dof_not_nested as _fe_dof_not_nested
+from ._drdid_cells import _CellsEstimate
 from ._drdid_cells import cluster_codes as _drdid_cluster_codes
 from ._drdid_cells import cluster_se as _drdid_cluster_se
 from ._drdid_cells import ipw_cells_rc as _ipw_cells_rc
@@ -2954,6 +2955,7 @@ def drdid(
     # ``DRDID`` 1.2.3 to machine precision. The R wrapper's own mapping is
     # followed exactly: ``estMethod='imp' -> drdid_imp_rc``,
     # ``'trad' -> drdid_rc``.
+    from ._rcs import RCSResult
     from ._rcs import drdid_imp_rc as _drdid_imp_rc
     from ._rcs import drdid_rc as _drdid_rc
     from ._rcs import ipw_did_rc as _ipw_did_rc
@@ -2962,6 +2964,7 @@ def drdid(
     from ._rcs import twfe_did_rc as _twfe_did_rc
 
     x_rc = X[:, 1:] if X.shape[1] > 1 else None
+    res: Union[RCSResult, _CellsEstimate]
     if est_method == "dr":
         if method == "imp":
             res = _drdid_imp_rc(
@@ -3057,7 +3060,7 @@ def drdid(
     }
 
     if est_method == "ipw_cells":
-        rcs_model_info["n_trimmed"] = res.trimmed
+        rcs_model_info["n_trimmed"] = cast(_CellsEstimate, res).trimmed
     if n_clusters is not None:
         rcs_model_info.update(cluster=cluster, n_clusters=n_clusters)
 

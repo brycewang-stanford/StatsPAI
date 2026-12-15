@@ -20,7 +20,7 @@ RULES = ("ct", "fit", "tstat")
 def moments(y: np.ndarray, d: np.ndarray, w: np.ndarray) -> np.ndarray:
     """Per row: count, then for the treated and the controls the count and
     the sums of ``w``, ``wy``, ``w^2``, ``w^2 y``, ``w^2 y^2``."""
-    parts = [np.ones(len(y))]
+    parts: List[np.ndarray] = [np.ones(len(y))]
     for arm in (d, 1.0 - d):
         v = arm * w
         parts += [arm, v, v * y, v**2, v**2 * y, v**2 * y**2]

@@ -219,6 +219,7 @@ def fit_erm(
                     levels == 2 and set(frame[v].unique()) <= {0, 1}
                 )
                 main_rhs += f" + {v}" if plain else f" + C({v})"
+    levels_t: List[Any]
     position, levels_t, t_kind = None, [], ""
     if tvar is not None:
         position, levels_t, t_kind = _discrete(frame[tvar], tvar, who, "treatment")
@@ -279,7 +280,7 @@ def fit_erm(
     def add(name: str, text: str, k: str, levels: Any, y: np.ndarray) -> None:
         X, names, _ = _design(text, frame, k != "oprobit", who)
         X, names, drop, _ = drop_collinear(X, names, who)
-        omitted.extend(f"{name}:{d}" for d in drop)
+        omitted.extend({**d, "variable": f"{name}:{d['variable']}"} for d in drop)
         eqs.append(Equation(name, k, X, list(names), y, everyone, levels))
 
     if sel is not None:

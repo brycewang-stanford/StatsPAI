@@ -146,7 +146,7 @@ class CVFolds(Sequence[Pair]):
         """Scheme, number of folds and sizes as text."""
         tab = self.to_frame()
         head = f"Cross-validation folds: {self.scheme}, {len(self)} folds, n={self.n}"
-        return head + "\n" + tab.to_string(index=False, max_rows=20)
+        return head + "\n" + str(tab.to_string(index=False, max_rows=20))
 
     def __repr__(self) -> str:
         return f"CVFolds(scheme={self.scheme!r}, n={self.n}, folds={len(self)})"

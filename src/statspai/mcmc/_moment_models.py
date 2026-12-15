@@ -150,7 +150,7 @@ class AdaptiveMH:
         st = {**st, "h": hist}
         if (i + 1) % 100 == 0 and i >= 199:
             H = np.array(hist[len(hist) // 3 :])
-            S = np.cov(H, rowvar=False).reshape(self.k, self.k)
+            S: np.ndarray = np.cov(H, rowvar=False).reshape(self.k, self.k)
             moved = len(np.unique(H[:, 0]))
             if moved > 10 * self.k:
                 S = S + 1e-8 * np.diag(np.diag(self.cov))

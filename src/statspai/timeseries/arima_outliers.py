@@ -104,7 +104,7 @@ def _innovations(result: Any) -> np.ndarray:
     from ._arimax_result import ARIMAXResult
 
     if isinstance(result, ARIMAXResult):
-        return result.residuals.to_numpy(float)
+        return np.asarray(result.residuals.to_numpy(float))
     fitted = getattr(result, "_model", None)
     filt = getattr(fitted, "filter_results", None)
     if filt is None:  # conditional sum of squares

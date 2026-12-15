@@ -25,7 +25,7 @@ two-block sampler creeps.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, cast
 
 import numpy as np
 from scipy import linalg, special
@@ -283,7 +283,7 @@ def sample_mixed(
         beta = np.array(start[0], dtype=float)
         D = np.array(start[1], dtype=float)
         s2 = float(start[2]) if has_s2 else 1.0
-        b = np.zeros((n_groups, q))
+        b: np.ndarray = np.zeros((n_groups, q))
         tau[:] = s2
         if latent:
             target = X @ beta
@@ -378,7 +378,9 @@ def sample_mixed(
 
             def lq(v: np.ndarray) -> np.ndarray:
                 z = (v - mode) / sd  # noqa: B023
-                return -0.5 * (_OBS_NU + 1.0) * np.log1p(z * z / _OBS_NU)
+                return cast(
+                    np.ndarray, -0.5 * (_OBS_NU + 1.0) * np.log1p(z * z / _OBS_NU)
+                )
 
             ratio = (
                 index_loglik(y, cand, trials)

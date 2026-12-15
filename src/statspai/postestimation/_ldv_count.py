@@ -27,7 +27,7 @@ default prediction.
 from __future__ import annotations
 
 import re
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Optional, Tuple, cast
 
 import numpy as np
 from scipy import stats
@@ -196,7 +196,7 @@ def count_model(result: Any, predict: Optional[str] = None) -> Optional[_LDVMode
     adapter = getattr(result, "_margins_adapter", None)
     if callable(adapter):
         # sp.count_reg, sp.qcount, sp.bivariate_count, sp.tnbreg (NB1) ...
-        return adapter(predict)
+        return cast(Optional[_LDVModel], adapter(predict))
     state = getattr(result, "_count_state", None)
     if isinstance(state, dict):
         theta = np.asarray(state["theta"], dtype=float)

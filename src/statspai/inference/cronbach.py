@@ -286,10 +286,10 @@ def cronbach_alpha(
     if pairwise:
         matrix, counts = _pairwise_cov(arr)
         if counts.min() < 2:
-            i, j = np.unravel_index(int(np.argmin(counts)), counts.shape)
+            i0, j0 = np.unravel_index(int(np.argmin(counts)), counts.shape)
             raise DataInsufficient(
-                f"cronbach_alpha: items {names[i]!r} and {names[j]!r} are "
-                f"observed together on {int(counts[i, j])} row(s).",
+                f"cronbach_alpha: items {names[i0]!r} and {names[j0]!r} are "
+                f"observed together on {int(counts[i0, j0])} row(s).",
                 recovery_hint="Drop one of the items from the scale.",
             )
     sd = np.nanstd(arr, axis=0, ddof=1)

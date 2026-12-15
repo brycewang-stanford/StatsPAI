@@ -129,7 +129,7 @@ class _EIV:
         Z: np.ndarray,
         wbar: np.ndarray,
         info: np.ndarray,
-        reps: List[Optional[Tuple[np.ndarray, np.ndarray]]],
+        reps: List[Optional[Tuple[float, float]]],
         family: str,
         pb: Tuple[np.ndarray, np.ndarray],
         pa: Tuple[np.ndarray, np.ndarray],
@@ -278,7 +278,9 @@ def _split_terms(formula: str, errs: List[str]) -> Tuple[str, str]:
 def _measurements(
     work: pd.DataFrame, error: Mapping[str, Any]
 ) -> Tuple[np.ndarray, np.ndarray, List[Any]]:
-    wbar, info, reps = [], [], []
+    wbar: List[np.ndarray] = []
+    info: List[np.ndarray] = []
+    reps: List[Optional[Tuple[float, float]]] = []
     for v, spec in error.items():
         if isinstance(spec, (list, tuple)):
             W = work[list(spec)].to_numpy(dtype=float)
@@ -417,10 +419,10 @@ def bayes_measurement_error(
         raise MethodIncompatibility(
             f"{_FN}: family must be 'gaussian', 'probit' or 'logit'; got {family!r}."
         )
-    for nm, v in (("sigma_prior", sigma_prior), ("error_prior", error_prior)):
-        if len(v) != 2 or min(v) <= 0:
+    for nm, pair in (("sigma_prior", sigma_prior), ("error_prior", error_prior)):
+        if len(pair) != 2 or min(pair) <= 0:
             raise MethodIncompatibility(
-                f"{_FN}: {nm} must be two positive numbers (shape, rate); got {v!r}."
+                f"{_FN}: {nm} must be two positive numbers (shape, rate); got {pair!r}."
             )
     if not isinstance(error, Mapping) or not error:
         raise MethodIncompatibility(

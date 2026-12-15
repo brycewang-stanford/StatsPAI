@@ -208,7 +208,8 @@ def _sandwich_parts(
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Observed information, and the cross-product of the weighted scores."""
     P = theta.size
-    A, B = np.zeros((P, P)), np.zeros((P, P))
+    A: np.ndarray = np.zeros((P, P))
+    B: np.ndarray = np.zeros((P, P))
     stacked, codes = [], []
     for grp in groups:
         for j in range(P):
@@ -313,7 +314,7 @@ def fit_sem_multi(
             )
     if group is None:
         levels: List[Any] = [None]
-        member = [np.arange(n)]
+        member: List[np.ndarray] = [np.arange(n)]
     else:
         col = data.loc[usable, group]
         levels = _group_levels(col)

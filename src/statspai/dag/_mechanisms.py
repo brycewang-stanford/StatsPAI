@@ -188,10 +188,10 @@ class Additive:
         return np.asarray(self.pool[rng.integers(0, len(self.pool), n)])
 
     def value(self, parents: pd.DataFrame, noise: np.ndarray) -> np.ndarray:
-        return self.mean(parents) + np.asarray(noise, dtype=float)
+        return np.asarray(self.mean(parents) + np.asarray(noise, dtype=float))
 
     def noise_of(self, parents: pd.DataFrame, value: np.ndarray) -> np.ndarray:
-        return np.asarray(value, dtype=float) - self.mean(parents)
+        return np.asarray(np.asarray(value, dtype=float) - self.mean(parents))
 
 
 class Classifier:

@@ -89,7 +89,7 @@ def candidate_cuts(
     if last < first:
         return np.empty(0, dtype=int)
     i = np.arange(first, last + 1)
-    return i[z_sorted[i - 1] < z_sorted[i]]
+    return np.asarray(i[z_sorted[i - 1] < z_sorted[i]])
 
 
 def simulate_tar(

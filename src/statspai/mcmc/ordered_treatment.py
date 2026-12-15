@@ -82,7 +82,7 @@ def log_rectangle(
         out = np.empty_like(val)
         out[~small] = np.log(val[~small])
         out[small] = fixed
-        return out
+        return np.asarray(out)
     return np.asarray(np.log(val))
 
 

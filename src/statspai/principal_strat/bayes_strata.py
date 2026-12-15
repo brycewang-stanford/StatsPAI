@@ -333,7 +333,7 @@ def bayes_principal_strat(
         b = np.array(b, dtype=float)
         for j in range(0, effects, 2):
             b[:, j] = np.where(np.isnan(b[:, j]), b[:, j + 1], b[:, j])
-        return b * by + add
+        return np.asarray(b * by + add)
 
     pieces, rate = run_sampler(
         ctl,

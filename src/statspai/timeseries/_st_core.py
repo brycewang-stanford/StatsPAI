@@ -111,7 +111,7 @@ def _newton(
     at rounding level."""
     val, g = f(u)
     for _ in range(25):
-        H = np.empty((2, 2))
+        H: np.ndarray = np.empty((2, 2))
         for i in range(2):
             e = np.zeros(2)
             e[i] = 1e-5 * scale[i]
@@ -152,7 +152,7 @@ def step_cuts(profile: Profile, lo: float, hi: float) -> np.ndarray:
     keep &= (cut > profile.X1.shape[1]) & (profile.T - cut > profile.X2.shape[1])
     cut, mid = cut[keep], mid[keep]
     if cut.size == 0:
-        return cut.astype(float)
+        return np.asarray(cut.astype(float))
     S = np.broadcast_to(Y.T @ Y, (cut.size, profile.k, profile.k)).copy()
     for X, low in ((profile.X1, True), (profile.X2, False)):
         Q = np.linalg.qr(X)[0][order]  # orthonormal columns, same fit

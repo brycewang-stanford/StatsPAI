@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -171,7 +171,7 @@ def scaled_error(
     """The error of the GLARMA recursion (see ``_glarma_loop``)."""
     d = y - mu
     if residuals == "identity":
-        return d
+        return cast(np.ndarray, d)
     v = variance(mu, family, shape, trials)
     if residuals == "pearson":
         return np.asarray(d / np.sqrt(v))
@@ -345,7 +345,7 @@ def maximise(
     def full(r: np.ndarray) -> np.ndarray:
         out = theta.copy()
         out[free] = r
-        return out
+        return cast(np.ndarray, out)
 
     lo_f, hi_f = lo[free] * scale[free], hi[free] * scale[free]
 

@@ -34,6 +34,7 @@ from ._parity_taxonomy import (
 )
 from ._schema_enrich import column_role as _column_role
 from ._schema_enrich import item_type_from_default as _item_type_from_default
+from ._schema_enrich import mixed_item_types as _mixed_item_types
 
 
 @dataclass
@@ -45,7 +46,7 @@ class ParamSpec:
     required: bool = True
     default: Any = None
     description: str = ""
-    enum: Optional[List[str]] = None
+    enum: Optional[List[Any]] = None
 
 
 @dataclass
@@ -322,7 +323,13 @@ class FunctionSpec:
                     # ``propensity_bounds=[0.05, 0.95]`` annotated as a bare
                     # ``tuple``: the default says what the items are.
                     item_type = from_default
-                prop["items"] = {"type": item_type}
+                mixed = _mixed_item_types(p.default) if item_type == "string" else None
+                if mixed is not None:
+                    # ``smooth_prior=("pc", 1.0, 0.01)``: a tagged tuple, not
+                    # a list of strings; ``(None, None)`` says nothing.
+                    prop["items"] = {"type": mixed} if mixed else {}
+                else:
+                    prop["items"] = {"type": item_type}
             if p.enum:
                 prop["enum"] = list(p.enum)
             if p.default is not None:
@@ -32587,8 +32594,8 @@ def _build_registry() -> None:
                 "embedder='sbert' requires the optional sentence-transformers "
                 "extra; the bundled 'hash' embedder is a deterministic "
                 "fallback, not a published parity reference",
-                "linear adjustment for one embedding; the fine-tuned model "
-                "of Veitch, Sridhar and Blei is sp.causal_bert",
+                "linear adjustment for one embedding only; the fine-tuned "
+                "model of Veitch, Sridhar and Blei is sp.causal_bert",
             ],
             assumptions=[
                 "All text-derived confounding is captured by the embedding",
@@ -45906,8 +45913,9 @@ def _build_registry() -> None:
             returns="EconometricResults",
             example='sp.eivreg("y ~ x + z", df, reliability={"x": 0.8})',
             tags=[
-                "measurement_error",
-                "errors_in_variables",
+                "measurement error",
+                "errors in variables",
+                "regression",
                 "reliability",
                 "attenuation",
                 "stata",
@@ -46034,8 +46042,8 @@ def _build_registry() -> None:
             returns="EconometricResults",
             example='sp.simex("y ~ w + z", df, error_sd={"w": 0.5})',
             tags=[
-                "measurement_error",
-                "errors_in_variables",
+                "measurement error",
+                "errors in variables",
                 "simulation",
                 "glm",
                 "attenuation",

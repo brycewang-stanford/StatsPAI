@@ -247,7 +247,7 @@ def make_breaks(
     """Bin limits over the observed range, at quantiles or evenly spaced."""
     if kind == "equal_range":
         return np.linspace(a.min(), a.max(), k + 1)
-    return np.unique(np.quantile(a, np.linspace(0, 1, k + 1)))
+    return np.asarray(np.unique(np.quantile(a, np.linspace(0, 1, k + 1))))
 
 
 def fit_density(

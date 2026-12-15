@@ -105,7 +105,7 @@ class BayesAPCResult(BayesRegressResult):
             }
         )
 
-    def plot(self, ax: Any = None, **kwargs: Any) -> Any:
+    def plot(self, ax: Any = None, **kwargs: Any) -> Any:  # type: ignore[override]
         """Three panels: age rates, period and cohort rate ratios, with
         credible bands. ``kind=`` passes to the trace plots of
         :class:`BayesRegressResult`."""

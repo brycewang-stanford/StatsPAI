@@ -193,6 +193,7 @@ def asymptotic_pca(
             recovery_hint="Use 'series' for factors of fluctuations over time.",
         )
     cap = min(T, N) - 1
+    v: Any  # the loop's option value, later the eigenvectors
     for label, v in (("n_factors", n_factors), ("max_factors", max_factors)):
         if v is not None and (
             isinstance(v, bool)

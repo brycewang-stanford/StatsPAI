@@ -301,6 +301,8 @@ def anm(
         )
     Z = _complete(data, [x, y], "anm")
     n = len(Z)
+    fit_rows: np.ndarray
+    test_rows: np.ndarray
     fit_rows = test_rows = np.arange(n)
     if split:
         order = np.random.default_rng(seed).permutation(n)
@@ -505,7 +507,7 @@ def resit(
         if not len(parents):
             return Z[:, j]
         P = Z[:, list(parents)]
-        return Z[:, j] - _predict(regressor, P, Z[:, j], P)
+        return np.asarray(Z[:, j] - _predict(regressor, P, Z[:, j], P))
 
     left = list(range(d))
     order: List[int] = []

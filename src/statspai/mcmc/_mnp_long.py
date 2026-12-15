@@ -137,7 +137,7 @@ def _ghk(
             if a < m - 1:
                 z[:, :, a] = ndtri(np.clip(u[:, :, a] * cut, 1e-15, 1 - 1e-15))
         out[:, j] = prob.mean(axis=0)
-    return out / out.sum(axis=1, keepdims=True)
+    return np.asarray(out / out.sum(axis=1, keepdims=True))
 
 
 def fit_long(

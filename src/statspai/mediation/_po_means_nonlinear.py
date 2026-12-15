@@ -103,13 +103,13 @@ def _integrated_mean(
 ) -> np.ndarray:
     """``E[G(eta + c M)]`` for ``M ~ N(m_mean, s2)``; ``c`` may vary by row."""
     if family == "linear":
-        return eta + c * m_mean
+        return np.asarray(eta + c * m_mean)
     if family == "probit":
         return np.asarray(
             stats.norm.cdf((eta + c * m_mean) / np.sqrt(1.0 + c * c * s2))
         )
     if family == "poisson":
-        return np.exp(eta + c * m_mean + 0.5 * c * c * s2)
+        return np.asarray(np.exp(eta + c * m_mean + 0.5 * c * c * s2))
     # logit: Gauss-Hermite over the normal mediator
     nodes = m_mean[:, None] + np.sqrt(2.0 * max(s2, 0.0)) * _GH_NODES[None, :]
     vals = 1.0 / (1.0 + np.exp(-(eta[:, None] + np.reshape(c, (-1, 1)) * nodes)))

@@ -303,7 +303,7 @@ class Outcome:
     def training(self, k: int, a: float, preds: List[np.ndarray]) -> np.ndarray:
         """Response of the nested regression on the training rows of fold k."""
         if self.pl.outcome_learner is None:
-            return preds[k][self.splits[k][0]]
+            return np.asarray(preds[k][self.splits[k][0]])
         return self.inner[k][a]
 
 

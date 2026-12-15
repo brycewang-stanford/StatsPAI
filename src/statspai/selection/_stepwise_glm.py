@@ -150,7 +150,7 @@ def _without_collinear(
 ) -> Tuple[List[Term], List[str]]:
     """The candidates without the columns that those before them (and the
     constant) determine, and the names of these."""
-    basis = np.full((len(frame), 1), 1.0 / np.sqrt(max(len(frame), 1)))
+    basis: np.ndarray = np.full((len(frame), 1), 1.0 / np.sqrt(max(len(frame), 1)))
     kept: List[Term] = []
     gone: List[str] = []
     for term in terms:

@@ -465,7 +465,7 @@ def star(
             f"{reg}:L{j}" for j in which
         ]
     labels += ["gamma", "c"]
-    V = np.full((k, k), np.nan)
+    V: np.ndarray = np.full((k, k), np.nan)
     if np.all(col > 0):
         Js = J / col
         JJ = Js.T @ Js

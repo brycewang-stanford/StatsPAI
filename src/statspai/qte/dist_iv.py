@@ -425,7 +425,7 @@ def dist_iv(
 
     # ---- standard errors ------------------------------------------- #
     if se == "none":
-        se_q = np.full(len(taus), np.nan)
+        se_q: np.ndarray = np.full(len(taus), np.nan)
     elif se == "analytic":
         se_q = _analytic_se(Y, D, Z, pi, taus, q1, q0, share)
     else:
@@ -514,7 +514,7 @@ def _dist_iv_aai(
     def fit(rows: np.ndarray) -> Any:
         y, d, z, x1 = Y[rows], D[rows], Z[rows], X1[rows]
         if X is None:
-            pi = np.full(len(y), z.mean())
+            pi: np.ndarray = np.full(len(y), z.mean())
         else:
             pi = logit_propensity(x1[:, 1:], z)
         keep = (pi >= trim) & (pi <= 1 - trim) & (pi > 0) & (pi < 1)

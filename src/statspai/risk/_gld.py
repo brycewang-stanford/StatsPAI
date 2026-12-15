@@ -219,7 +219,7 @@ def _raw_lmoments(dist: str, l3: float, l4: float) -> np.ndarray:
     low, high = _power_lmoments(l3), _power_lmoments(l4) * _MIRROR
     if dist == "gld_rs":
         return np.asarray(low - high)
-    out = np.empty(4)
+    out: np.ndarray = np.empty(4)
     for part, a, sign in ((low, l3, 1.0), (high, l4, -1.0)):
         b = a if abs(a) > 1e-9 else 1e-9
         val = (

@@ -31,7 +31,7 @@ References
 import re
 import warnings
 import zlib
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -620,7 +620,7 @@ def _gmm_fit(
 
     def _moments(resid: np.ndarray) -> np.ndarray:
         if wmatrix == "cluster":
-            S, _ = _cluster_meat(W, resid, w_codes)
+            S, _ = _cluster_meat(W, resid, cast(np.ndarray, w_codes))
             S /= n
         elif wmatrix == "hac":
             S = hac_meat(W, resid, str(hac_kernel), int(hac_lags or 0))
@@ -1288,7 +1288,8 @@ def _hansen_j(
         # them, and the same J from their covariance alone (what ivreg2
         # reports with partial()).
         W = _residualize(W[:, k_exog:], W[:, :k_exog])
-        S = _moment_cov(W)
+        # same settings as the call above, which returned a matrix
+        S = cast(np.ndarray, _moment_cov(W))
         if not _full_rank_moments(S):
             return {"statistic": np.nan, "pvalue": np.nan, "df": int(df)}
         exog = X[:, :k_exog]

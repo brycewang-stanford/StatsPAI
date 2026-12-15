@@ -618,26 +618,8 @@ def test_external_rejects_statspai_internal_training_origin(monkeypatch, store_o
         estimator.fit(external_predictions=predictions, store_oof=store_oof)
 
 
-@pytest.mark.parametrize("model", ["iivm"])
-def test_store_only_rejects_other_models_before_any_work(monkeypatch, model):
-    frame, _ = _external_fixture()
-    frame["z"] = [0, 1, 0, 1]
-    instrument = "z" if model in {"pliv", "iivm"} else None
-    _forbid_external_internal_work(monkeypatch, reject_score=True)
-    with pytest.raises(NotImplementedError, match="model='irm'"):
-        library_dml(
-            frame,
-            y="y",
-            treat="d",
-            covariates=["x"],
-            model=model,
-            instrument=instrument,
-            ml_g=NoFitRegressor(),
-            ml_m=NoFitClassifier(),
-            ml_r=NoFitClassifier(),
-            n_folds=2,
-            store_oof=True,
-        )
+# store_oof=True now covers every model (plr, pliv, iivm keep a residual
+# table: tests/test_dml_iivm_retention.py), so no model is left to reject.
 
 
 def test_store_only_rejects_atte_normalized_and_weighted_before_work(monkeypatch):

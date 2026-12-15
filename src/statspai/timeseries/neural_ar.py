@@ -359,7 +359,7 @@ def nnar(
                 f"nnar: start must hold {n_w} finite weights.",
                 recovery_hint="Use the order of NNARResult.weights.",
             )
-        starts = [w0]
+        starts: List[np.ndarray] = [w0]
         repeats = 1
     else:
         rng = np.random.default_rng(seed)

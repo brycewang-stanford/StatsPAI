@@ -625,7 +625,7 @@ class ERMResult(ResultProtocolMixin):
 
         def one(theta: np.ndarray, X: np.ndarray) -> np.ndarray:
             if kind == "xb":
-                return (X @ theta[self._model.beta[0]])[:, None]
+                return np.asarray((X @ theta[self._model.beta[0]])[:, None])
             return self._given(
                 theta, X, None, None if kind == "fix" else self._discrete(True)
             )

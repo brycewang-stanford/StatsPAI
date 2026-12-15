@@ -27,7 +27,7 @@ def fit_gpd_pwm(excess: np.ndarray, function: str) -> Tuple[np.ndarray, np.ndarr
         )
     xi = 2.0 - a0 / (a0 - 2.0 * a1)
     beta = 2.0 * a0 * a1 / (a0 - 2.0 * a1)
-    V = np.full((2, 2), np.nan)
+    V: np.ndarray = np.full((2, 2), np.nan)
     if xi < 0.5:
         # in Hosking and Wallis's sign, k = -xi
         d = (1.0 - 2.0 * xi) * (3.0 - 2.0 * xi) * n

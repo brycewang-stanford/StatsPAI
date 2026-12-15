@@ -266,11 +266,13 @@ def npiv(
     >>> bool(np.all(np.abs(r.h_values - [1.0, 0.0, 1.0]) < 0.15))
     True
     """
-    Y = _grab(y, data).reshape(-1)
-    D = _grab(endog, data).reshape(-1)
-    Z = _grab(instruments, data, cols=True)
+    Y: np.ndarray = _grab(y, data).reshape(-1)
+    D: np.ndarray = _grab(endog, data).reshape(-1)
+    Z: np.ndarray = _grab(instruments, data, cols=True)
     Z = Z.reshape(len(Z), -1)
-    X = np.empty((len(Y), 0)) if exog is None else _grab(exog, data, cols=True)
+    X: np.ndarray = (
+        np.empty((len(Y), 0)) if exog is None else _grab(exog, data, cols=True)
+    )
     X = X.reshape(len(X), -1)
     if not len(Y) == len(D) == len(Z) == len(X):
         raise MethodIncompatibility(

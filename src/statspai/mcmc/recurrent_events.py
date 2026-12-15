@@ -371,7 +371,7 @@ def bayes_recurrent(
     lik: Likelihood
     row: Optional[np.ndarray] = None
     const = 0.0
-    edges = np.empty(0)
+    edges: np.ndarray = np.empty(0)
     if baseline == "piecewise":
         if np.ndim(cuts) == 0:
             k = int(cuts)
@@ -511,7 +511,7 @@ def bayes_recurrent(
             from ._core import design_for
 
             return np.asarray(design_for(info_d, names=slopes, data=new))
-        return new[slopes].to_numpy(dtype=float)
+        return np.asarray(new[slopes].to_numpy(dtype=float))
 
     def cumhaz(dr: pd.DataFrame, t: np.ndarray) -> np.ndarray:
         if baseline == "piecewise":

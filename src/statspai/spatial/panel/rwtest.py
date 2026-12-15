@@ -225,7 +225,7 @@ def rwtest(
         term = (tij * rho**2 - 1.0) / np.sqrt(2.0)
     term = np.where(ok, term, 0.0)
 
-    def value(total_: np.ndarray, count: np.ndarray) -> np.ndarray:
+    def value(total_: np.ndarray, count: Union[np.ndarray, float]) -> np.ndarray:
         power = 1.0 if test == "rho" else 0.5
         return np.asarray(total_ / count**power)
 

@@ -532,7 +532,7 @@ def _central_grad(f: Callable[[np.ndarray], float], x: np.ndarray) -> np.ndarray
 def _gradient_oim_cov(model: GeneralLMM, full: np.ndarray) -> Optional[np.ndarray]:
     """Inverse curvature of half the deviance, from the analytic gradient."""
     k = full.size
-    H = np.zeros((k, k))
+    H: np.ndarray = np.zeros((k, k))
     h = 1e-3
     for i in range(k):
         e = np.zeros(k)

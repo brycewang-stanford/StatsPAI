@@ -443,7 +443,7 @@ def _conditional_mean(u_side: np.ndarray, su: float, sv: float) -> np.ndarray:
     if su == 0:
         return np.zeros_like(u_side)
     if sv == 0:
-        return np.maximum(u_side, 0.0)
+        return np.asarray(np.maximum(u_side, 0.0))
     total = su**2 + sv**2
     mu = u_side * su**2 / total
     s = su * sv / np.sqrt(total)

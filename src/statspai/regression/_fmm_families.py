@@ -30,7 +30,7 @@ family         ancillary                Stata
 
 from __future__ import annotations
 
-from typing import Any, ClassVar, Dict, List, Optional, Tuple
+from typing import Any, ClassVar, Dict, List, Optional, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -131,7 +131,7 @@ class NegBin(Family):
             )
 
     def split_variable(self, y: np.ndarray) -> np.ndarray:
-        return np.log1p(y)
+        return cast(np.ndarray, np.log1p(y))
 
     def start_aux(self, y: np.ndarray, extra: Dict[str, np.ndarray]) -> np.ndarray:
         return np.array([-0.5])
@@ -181,7 +181,7 @@ class Gamma(Family):
             )
 
     def split_variable(self, y: np.ndarray) -> np.ndarray:
-        return np.log(y)
+        return cast(np.ndarray, np.log(y))
 
     def start_aux(self, y: np.ndarray, extra: Dict[str, np.ndarray]) -> np.ndarray:
         return np.array([0.5 * np.log(max(float(np.var(np.log(y))), 1e-3))])
@@ -490,7 +490,7 @@ class Survival(Family):
             )
 
     def split_variable(self, y: np.ndarray) -> np.ndarray:
-        return np.log(y)
+        return cast(np.ndarray, np.log(y))
 
     def start_aux(self, y: np.ndarray, extra: Dict[str, np.ndarray]) -> np.ndarray:
         if not self.aux:
@@ -515,6 +515,7 @@ class Survival(Family):
         if self.name in ("weibull", "exponential"):
             a = aux[0][None, :] if self.aux else np.zeros((1, 1))
             p = np.exp(a)
+            deta: Union[float, np.ndarray]
             if self.metric == "ph":
                 w = eta + p * lt
                 deta, dw_da = 1.0, p * lt

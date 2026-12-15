@@ -353,7 +353,7 @@ def neural_net(
         Z = (M[rows] - mean) / sd
         net = Network([M.shape[1], *layers, K if K > 2 else 1], activation, output)
         if start is not None:
-            first = [np.asarray(start, dtype=float).ravel()]
+            first: List[np.ndarray] = [np.asarray(start, dtype=float).ravel()]
             if len(first[0]) != net.n_weights:
                 raise MethodIncompatibility(
                     f"neural_net: start has {len(first[0])} values, the network "

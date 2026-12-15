@@ -270,7 +270,7 @@ def check_beta(beta: Any, k: int, fn: str) -> Optional[np.ndarray]:
     if beta is None:
         return None
     try:
-        b = np.atleast_1d(np.asarray(beta, dtype=float)).ravel()
+        b: np.ndarray = np.atleast_1d(np.asarray(beta, dtype=float)).ravel()
     except (TypeError, ValueError):
         b = np.array([np.nan])
     if b.size != k - 1 or not np.all(np.isfinite(b)):
@@ -535,7 +535,7 @@ def _check_thresholds(threshold: Any, n_thresholds: int) -> Optional[np.ndarray]
     if threshold is None:
         return None
     try:
-        th = np.atleast_1d(np.asarray(threshold, dtype=float)).ravel()
+        th: np.ndarray = np.atleast_1d(np.asarray(threshold, dtype=float)).ravel()
     except (TypeError, ValueError):
         th = np.array([np.nan])
     if (

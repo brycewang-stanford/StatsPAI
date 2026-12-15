@@ -288,9 +288,9 @@ class VARMAResult(ResultProtocolMixin):
             tri = np.tril_indices(k)
             S = self._sigma
             # n Cov(s_ij, s_kl) = s_ik s_jl + s_il s_jk
-            i, j = tri
-            Vs = (S[np.ix_(i, i)] * S[np.ix_(j, j)] + S[np.ix_(i, j)] * S[
-                np.ix_(j, i)
+            ti, tj = tri
+            Vs = (S[np.ix_(ti, ti)] * S[np.ix_(tj, tj)] + S[np.ix_(ti, tj)] * S[
+                np.ix_(tj, ti)
             ]) / self.n_obs  # fmt: skip
             Js = []
             for a, b in zip(*tri):
@@ -339,7 +339,7 @@ class VARMAResult(ResultProtocolMixin):
                 for g, lag in enumerate(red.ma_lags):
                     if t - lag >= 0:
                         zz[:, t] += ee[:, t - lag] @ red.ma[g].T
-            return zz[:, T:]
+            return np.asarray(zz[:, T:])
 
         point = extend(self._levels[None], a[None], red.c)[0]
         psi = core.psi_weights(red, h)

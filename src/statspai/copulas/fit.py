@@ -474,7 +474,7 @@ def _fit_inversion(
                 dep = R[iu]
         par, conv = dep, True
         p = len(spec.names)
-        vcov = np.full((p, p), np.nan)
+        vcov: np.ndarray = np.full((p, p), np.nan)
         vcov[: spec.n_dep, : spec.n_dep] = V_dep
         if spec.free_df:
             from scipy.optimize import minimize_scalar

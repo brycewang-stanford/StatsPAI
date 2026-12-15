@@ -82723,7 +82723,7 @@
     ],
     "category": "causal_text",
     "cost_profile": "",
-    "description": "[experimental] Text-as-treatment ATE in the spirit of Veitch, Sridhar and Blei. Embeds a text column into n_components features (default hash embedder, deterministic) and uses them as confounder adjustment in OLS with HC1 SEs. Validation status: experimental. Known limitations: embedder='sbert' requires the optional sentence-transformers extra; the bundled 'hash' embedder is a deterministic fallback, not a published parity reference; linear adjustment for one embedding; the fine-tuned model of Veitch, Sridhar and Blei is sp.causal_bert.",
+    "description": "[experimental] Text-as-treatment ATE in the spirit of Veitch, Sridhar and Blei. Embeds a text column into n_components features (default hash embedder, deterministic) and uses them as confounder adjustment in OLS with HC1 SEs. Validation status: experimental. Known limitations: embedder='sbert' requires the optional sentence-transformers extra; the bundled 'hash' embedder is a deterministic fallback, not a published parity reference; linear adjustment for one embedding only; the fine-tuned model of Veitch, Sridhar and Blei is sp.causal_bert.",
     "evidence": {
       "grade": "T1",
       "grade_basis": "derived from status and sides",
@@ -82758,7 +82758,7 @@
     "inherits_from": null,
     "limitations": [
       "embedder='sbert' requires the optional sentence-transformers extra; the bundled 'hash' embedder is a deterministic fallback, not a published parity reference",
-      "linear adjustment for one embedding; the fine-tuned model of Veitch, Sridhar and Blei is sp.causal_bert"
+      "linear adjustment for one embedding only; the fine-tuned model of Veitch, Sridhar and Blei is sp.causal_bert"
     ],
     "name": "text_treatment_effect",
     "not_recommended_when": [],
@@ -82797,7 +82797,7 @@
       "payload_schema": "result.schema.json"
     },
     "signature": {
-      "description": "[experimental] Text-as-treatment ATE in the spirit of Veitch, Sridhar and Blei. Embeds a text column into n_components features (default hash embedder, deterministic) and uses them as confounder adjustment in OLS with HC1 SEs. Validation status: experimental. Known limitations: embedder='sbert' requires the optional sentence-transformers extra; the bundled 'hash' embedder is a deterministic fallback, not a published parity reference; linear adjustment for one embedding; the fine-tuned model of Veitch, Sridhar and Blei is sp.causal_bert.",
+      "description": "[experimental] Text-as-treatment ATE in the spirit of Veitch, Sridhar and Blei. Embeds a text column into n_components features (default hash embedder, deterministic) and uses them as confounder adjustment in OLS with HC1 SEs. Validation status: experimental. Known limitations: embedder='sbert' requires the optional sentence-transformers extra; the bundled 'hash' embedder is a deterministic fallback, not a published parity reference; linear adjustment for one embedding only; the fine-tuned model of Veitch, Sridhar and Blei is sp.causal_bert.",
       "name": "text_treatment_effect",
       "parameters": {
         "properties": {
@@ -113026,9 +113026,7 @@
               null
             ],
             "description": "Open interval of the mean, (0, 1)",
-            "items": {
-              "type": "string"
-            },
+            "items": {},
             "type": "array"
           },
           "default_link": {
@@ -114108,10 +114106,11 @@
       "failure_modes": "curated",
       "not_recommended_when": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "LatentResult",
       "description": "LatentResult",
@@ -132547,10 +132546,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "DataFrame",
       "description": "pd.DataFrame",
@@ -132666,10 +132666,11 @@
       "example": "curated",
       "failure_modes": "curated",
       "pre_conditions": "curated",
+      "reference": "curated",
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "",
+    "reference": "statacorp2023stata",
     "returns": {
       "class": "DataFrame",
       "description": "pd.DataFrame",
@@ -136372,7 +136373,7 @@
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "Bayes factor for a correlation under a stretched beta prior, by exact integration, with the posterior of rho. R BayesFactor::correlationBF, JASP. Validation: certified evidence with scoped limitations. Known limitations: R's one-sided values are not a reference: they do not average to R's own two-sided value, as ours do.",
+    "description": "Bayes factor for a correlation under a stretched beta prior, by exact integration, with the posterior of rho. R BayesFactor::correlationBF, JASP. Validation: certified evidence with scoped limitations. Known limitations: one-sided values: the convention can differ from R's, whose one-sided values do not average to its own two-sided value (ours do).",
     "evidence": {
       "grade": "T2",
       "grade_basis": "derived from status and sides",
@@ -136411,7 +136412,7 @@
     ],
     "inherits_from": null,
     "limitations": [
-      "R's one-sided values are not a reference: they do not average to R's own two-sided value, as ours do"
+      "one-sided values: the convention can differ from R's, whose one-sided values do not average to its own two-sided value (ours do)"
     ],
     "name": "bf_correlation",
     "not_recommended_when": [],
@@ -136443,7 +136444,7 @@
       }
     },
     "signature": {
-      "description": "Bayes factor for a correlation under a stretched beta prior, by exact integration, with the posterior of rho. R BayesFactor::correlationBF, JASP. Validation: certified evidence with scoped limitations. Known limitations: R's one-sided values are not a reference: they do not average to R's own two-sided value, as ours do.",
+      "description": "Bayes factor for a correlation under a stretched beta prior, by exact integration, with the posterior of rho. R BayesFactor::correlationBF, JASP. Validation: certified evidence with scoped limitations. Known limitations: one-sided values: the convention can differ from R's, whose one-sided values do not average to its own two-sided value (ours do).",
       "name": "bf_correlation",
       "parameters": {
         "properties": {
@@ -141816,7 +141817,10 @@
             ],
             "description": "Prior of a standard deviation: ('pc', u, a) for P(sd > u) = a, ('half_cauchy', s), ('half_normal', s), ('exponential', rate) or ('gamma', shape, rate) on the precision",
             "items": {
-              "type": "string"
+              "type": [
+                "number",
+                "string"
+              ]
             },
             "type": "array"
           },
@@ -142056,7 +142060,10 @@
             ],
             "description": "Prior of a standard deviation: ('pc', u, a) for P(sd > u) = a, ('half_cauchy', s), ('half_normal', s), ('exponential', rate) or ('gamma', shape, rate) on the precision",
             "items": {
-              "type": "string"
+              "type": [
+                "number",
+                "string"
+              ]
             },
             "type": "array"
           },
@@ -142271,7 +142278,10 @@
             ],
             "description": "Prior of a standard deviation: ('pc', u, a) for P(sd > u) = a, ('half_cauchy', s), ('half_normal', s), ('exponential', rate) or ('gamma', shape, rate) on the precision",
             "items": {
-              "type": "string"
+              "type": [
+                "number",
+                "string"
+              ]
             },
             "type": "array"
           },
@@ -171264,9 +171274,10 @@
     "provenance": {
       "example": "docstring",
       "failure_modes": "source",
+      "reference": "curated",
       "returns": "docstring"
     },
-    "reference": "",
+    "reference": "cattaneo2024binscatter",
     "returns": {
       "class": "tuple",
       "description": "matplotlib.figure.Figure: The binned data (columns: x_mean, y_mean, n, [ci_lower, ci_upper]). With method='binsreg', bin_data.attrs['binsreg'] holds the number of bins, the selection (rot_poly / rot / dpi), the knots,",

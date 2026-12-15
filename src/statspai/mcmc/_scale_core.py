@@ -37,7 +37,7 @@ def cutpoints(k: int, e: float) -> Optional[np.ndarray]:
         return None
     if np.any(np.diff(c) <= 1e-8):
         return None
-    return np.r_[-np.inf, c, np.inf]
+    return np.asarray(np.r_[-np.inf, c, np.inf])
 
 
 def curvature_range(k: int, limit: float) -> Tuple[float, float]:

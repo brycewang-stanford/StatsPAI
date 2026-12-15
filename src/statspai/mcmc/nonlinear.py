@@ -65,7 +65,7 @@ class BayesNLResult(BayesRegressResult):
 
     def _sd(self, index: Any = None) -> np.ndarray:
         d = self._draw_rows(index)[:, self._extras["n_mean"]]
-        return _to_sigma(self._extras["scale"], d)[:, None]
+        return np.asarray(_to_sigma(self._extras["scale"], d)[:, None])
 
     def posterior_linpred(
         self, data: Optional[pd.DataFrame] = None, index: Optional[Any] = None

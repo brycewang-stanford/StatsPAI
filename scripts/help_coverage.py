@@ -70,9 +70,14 @@ FLOORS: Dict[str, float] = {
 # 173 after ``statspai/_reference_seeds.py`` mapped existing paper.bib keys
 # (2026-11-06); 130 after 42 verified entries were added to paper.bib for
 # the seeds (2026-11-07). Lower it when you add references; never raise it
-# without a recorded reason.
+# without a recorded reason. Raised to 142 on 2026-12-15: the batch 7 retest
+# validated 13 functions with no verified paper.bib source yet -- the ten
+# time-value functions (fv, interest_rate, ipmt, irr, mirr, nper, npv, pmt,
+# ppmt, pv: arithmetic, matched to numpy-financial), nnar (R forecast),
+# bayes_conjugate and performance_measures. Each needs a verified entry,
+# not one written from memory.
 CEILINGS: Dict[str, int] = {
-    "validated_without_reference": 130,
+    "validated_without_reference": 142,
 }
 
 

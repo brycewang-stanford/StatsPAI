@@ -38,7 +38,7 @@ firpo2007efficient, koenker1978regression, athey2006identification
 from __future__ import annotations
 
 import warnings
-from typing import Any, List, Literal, Optional
+from typing import Any, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -774,7 +774,7 @@ def qte(
     raise AssertionError(method)  # pragma: no cover - validated above
 
 
-def _check_trim(trim: Any, trim_method: Any) -> tuple:
+def _check_trim(trim: Any, trim_method: Any) -> Tuple[float, str]:
     """Validate ``trim`` / ``trim_method`` of the Firpo estimators."""
     if trim_method not in ("clip", "drop"):
         raise MethodIncompatibility(

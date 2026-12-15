@@ -114,7 +114,7 @@ class Glm:
                 e0 = np.log(-np.log(1.0 - m0))
         else:
             e0 = np.log(y + 0.1 * max(float(np.mean(y)), 1e-8))
-        beta = np.linalg.lstsq(X, e0, rcond=None)[0]
+        beta: np.ndarray = np.linalg.lstsq(X, e0, rcond=None)[0]
 
         def size(b: np.ndarray) -> Tuple[float, np.ndarray]:
             with np.errstate(all="ignore"):

@@ -308,7 +308,7 @@ class MixedResult(ResultProtocolMixin):
             )
         if self._cov_type == "three-level-nested":
             # one row per inner group holding outer + inner intercept
-            rows = np.array([b.row_idx[0] for b in self._blocks])
+            rows = np.array([cast(np.ndarray, b.row_idx)[0] for b in self._blocks])
             none = np.zeros((rows.size, self.n_fixed))
             V = None if joint else np.zeros((self.n_fixed, self.n_fixed))
             var = system.variance(none, system.Z[rows], np.zeros(rows.size), V)

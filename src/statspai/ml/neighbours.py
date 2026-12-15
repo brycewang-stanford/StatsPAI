@@ -67,7 +67,7 @@ def _vote(
 ) -> np.ndarray:
     """Average outcome, or class shares, over the neighbours of each row."""
     if kernel == "uniform":
-        w = np.ones(len(rows))
+        w: np.ndarray = np.ones(len(rows))
     else:
         near = np.zeros(n_test, dtype=bool)
         near[rows[dist == 0.0]] = True

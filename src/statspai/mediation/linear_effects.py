@@ -22,7 +22,7 @@ errors (:func:`._med_core.stacked_influence`).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -449,7 +449,11 @@ def mediate_linear(
     if a0 == a1:
         raise MethodIncompatibility(f"{_FN}: the two treat_values are the same.")
     q = len(md.m_names)
-    m_at = np.full(q, float(m)) if np.ndim(m) == 0 else np.asarray(m, dtype=float)
+    m_at = (
+        np.full(q, float(cast(float, m)))
+        if np.ndim(m) == 0
+        else np.asarray(m, dtype=float)
+    )
     if m_at.shape != (q,):
         raise MethodIncompatibility(
             f"{_FN}: m has {m_at.size} value(s) for {q} mediator(s).",

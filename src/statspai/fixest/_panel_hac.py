@@ -137,7 +137,7 @@ def meat(scores: np.ndarray, rows: pd.DataFrame, hac: PanelHAC) -> Tuple[Any, in
             out += G if lag == 0 else _bartlett(lag, hac.lag) * (G + G.T)
         return out, T
     if hac.unit is None:
-        unit = np.zeros(len(t), dtype=np.int64)
+        unit: np.ndarray = np.zeros(len(t), dtype=np.int64)
     else:
         unit = np.asarray(pd.factorize(rows[hac.unit])[0], dtype=np.int64)
     cell = unit * T + t

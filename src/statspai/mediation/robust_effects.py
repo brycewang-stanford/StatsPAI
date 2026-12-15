@@ -142,10 +142,14 @@ def _natural_scores(
         w1 = _weight(r / pa[b], d == a, md, o)
         w2 = _weight(1.0 / pa[b], d == b, md, o)
         if o.density == "treatment":
+
+            def response(k: int, a: float = a) -> np.ndarray:
+                return mu.training(k, a, preds[a])
+
             v = nu.nested(
                 md,
                 pl,
-                lambda k, a=a: mu.training(k, a, preds[a]),
+                response,
                 b,
                 fractional=fractional,
             )[0]

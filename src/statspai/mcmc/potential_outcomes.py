@@ -234,7 +234,7 @@ class _TwoPart(_Base):
         self.ly = np.log(np.where(self.pos, y, 1.0))
 
     def start(self, rng: np.random.Generator, jitter: bool) -> Dict[str, Any]:
-        g = np.zeros((2, self.k))
+        g: np.ndarray = np.zeros((2, self.k))
         if jitter:
             g = rng.normal(0, 0.5, g.shape)
         s2 = [float(np.var(self.ly[a & self.pos], ddof=1)) for a in self.arm]

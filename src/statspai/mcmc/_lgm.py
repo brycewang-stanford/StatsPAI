@@ -291,13 +291,14 @@ class Approximation:
     def draw(self, rng: np.random.Generator) -> np.ndarray:
         """A centred draw (add ``mean`` for a draw of the field)."""
         z = rng.standard_normal(self.mean.size)
-        return self.constrain(self.factor.scale_normal(z)[None, :])[0]
+        return np.asarray(self.constrain(self.factor.scale_normal(z)[None, :])[0])
 
     def variances(self) -> np.ndarray:
         v = self.factor.variances()
         if self.HC is not None:
+            assert self.S is not None
             v = v - np.einsum("ij,jk,ik->i", self.HC, self.S, self.HC)
-        return np.maximum(v, 0.0)
+        return np.asarray(np.maximum(v, 0.0))
 
 
 # --------------------------------------------------------------------- model
@@ -477,6 +478,7 @@ class LatentGaussian:
         halving. ``extra = (a, c)`` adds the constraint ``a'x = c``."""
         theta = np.asarray(theta, dtype=float)
         Q = self.precision(theta)
+        rhs: np.ndarray
         C, rhs = self.C, np.zeros(0 if self.C is None else self.C.shape[0])
         if extra is not None:
             a = extra[0][None, :]
@@ -538,6 +540,7 @@ class LatentGaussian:
         if C is not None:
             # with extra the row a is not orthonormal to the others; that
             # constant does not depend on theta or on the value c
+            assert S is not None
             log_norm -= 0.5 * float(np.linalg.slogdet(S)[1])
         out = Approximation(
             theta=theta,

@@ -119,7 +119,7 @@ def _bspline_knots(
             recovery_hint="Pass limits= for a single value of new data.",
         )
     if knots is not None:
-        t = np.asarray(knots, dtype=float).reshape(-1)
+        t: np.ndarray = np.asarray(knots, dtype=float).reshape(-1)
     else:
         groups = int(nknots) + 1 if n is None else n
         if isinstance(groups, bool) or int(groups) != groups or groups < 2:

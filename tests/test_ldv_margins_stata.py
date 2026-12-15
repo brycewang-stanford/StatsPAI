@@ -215,12 +215,12 @@ def _npdf(a):
 def test_tobit_pr_ame_equals_closed_form(df, fits):
     st = fits["tobit"]._ml_state
     terms = st["terms"]
-    assert terms == ["Intercept", "C(g)[T.2]", "C(g)[T.3]", "x1", "x2"]
-    X = np.column_stack([np.ones(len(df)), df.g2, df.g3, df.x1, df.x2])
+    assert terms == ["Intercept", "x1", "x2", "C(g)[T.2]", "C(g)[T.3]"]
+    X = np.column_stack([np.ones(len(df)), df.x1, df.x2, df.g2, df.g3])
 
     def ame(t):  # d Pr(y > 0) / d x1 = phi(xb / s) b1 / s
         s = np.exp(t[-1])
-        return np.mean(_npdf((X @ t[:-1]) / s)) * t[3] / s
+        return np.mean(_npdf((X @ t[:-1]) / s)) * t[1] / s
 
     est, se = _complex_step_se(ame, st["theta"], st["vcov"])
     row = sp.margins(fits["tobit"], data=df, predict="pr(0,.)", variables=["x1"])

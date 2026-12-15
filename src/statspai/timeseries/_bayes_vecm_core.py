@@ -117,7 +117,7 @@ class LinearBeta(MarginalModel):
             np.isfinite(self.lo) & np.isfinite(self.hi), 0.5 * (self.lo + self.hi), th
         )
         th = np.where((th <= self.lo) | (th >= self.hi), mid, th)
-        return self.to_u(th[None, :])[0]
+        return np.asarray(self.to_u(th[None, :])[0])
 
     def rest(
         self, rng: np.random.Generator, th: np.ndarray

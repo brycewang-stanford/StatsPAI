@@ -540,7 +540,7 @@ def _index_covariance(
     code: Optional[np.ndarray],
 ) -> np.ndarray:
     R = slope[:, None] * (Z - W @ Z)
-    w = np.ones(u.size)
+    w: np.ndarray = np.ones(u.size)
     if binary:
         P = np.clip(G, 1e-6, 1.0 - 1e-6)
         w = 1.0 / (P * (1.0 - P))

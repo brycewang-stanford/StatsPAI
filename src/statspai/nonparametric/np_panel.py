@@ -52,8 +52,8 @@ class _Panel:
         self.n = y.size
         self.units = int(code.max()) + 1
         self.starts = np.flatnonzero(np.r_[True, np.diff(code) > 0])
-        self.T = np.bincount(code).astype(float)
-        self.theta = np.zeros(self.units)
+        self.T: np.ndarray = np.bincount(code).astype(float)
+        self.theta: np.ndarray = np.zeros(self.units)
         if how == "fe":
             self.theta = 1.0 / self.T
 
@@ -301,7 +301,8 @@ class NPPanelResult(ResultProtocolMixin):
             newdata = pd.DataFrame({v: [base[v]] * points for v in self._x})
             v = self._x[0]
             if v in cont:
-                newdata[v] = np.linspace(*np.quantile(f[v], [0.01, 0.99]), points)
+                lo, hi = np.quantile(f[v], [0.01, 0.99])
+                newdata[v] = np.linspace(lo, hi, points)
             else:
                 values = np.sort(f[v].unique())
                 newdata = newdata.iloc[: len(values)].assign(**{v: values})

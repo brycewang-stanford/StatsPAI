@@ -148,7 +148,7 @@ def _two_sides(
     n = len(names)
     eye = np.eye(n)
     if right == "meandev":
-        side = np.full((n, n), 1.0 / n)
+        side: np.ndarray = np.full((n, n), 1.0 / n)
         return eye, side, [(f"({m})", "Mean") for m in names]
     if right == "meanotherdev":
         side = (np.ones((n, n)) - eye) / (n - 1)

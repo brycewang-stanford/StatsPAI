@@ -668,8 +668,8 @@ def _pooled_quantiles(
         "low": float(view.ppf(0.1 / order.size)),
         "high": float(view.ppf(1.0 - 0.1 / order.size)),
     }
-    lo = np.full(u.size, min(order[0], extra["low"]) - 1e-12)
-    hi = np.full(u.size, max(order[-1], extra["high"]) + 1e-12)
+    lo: np.ndarray = np.full(u.size, min(order[0], extra["low"]) - 1e-12)
+    hi: np.ndarray = np.full(u.size, max(order[-1], extra["high"]) + 1e-12)
     for _ in range(100):
         mid = 0.5 * (lo + hi)
         below = cdf(mid) < u

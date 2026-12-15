@@ -267,7 +267,7 @@ def random_forest(
     def one(stream: Any) -> Tuple[Any, np.ndarray, np.ndarray, np.ndarray]:
         rng = np.random.default_rng(stream)
         if not replace and size == n:
-            rows = np.arange(n)
+            rows: np.ndarray = np.arange(n)
         else:
             rows = rng.choice(n, size=size, replace=replace, p=prob)
         tree = kind(

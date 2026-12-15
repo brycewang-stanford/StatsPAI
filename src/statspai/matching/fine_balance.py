@@ -26,7 +26,9 @@ def _cells(frame: pd.DataFrame, on: Union[str, Sequence[str]], who: str) -> np.n
             f"{who}: {columns} has missing values.",
             recovery_hint="Give missing its own level, for instance with fillna.",
         )
-    return frame.groupby(columns, sort=True, observed=True).ngroup().to_numpy()
+    return np.asarray(
+        frame.groupby(columns, sort=True, observed=True).ngroup().to_numpy()
+    )
 
 
 def expand_for_fine_balance(

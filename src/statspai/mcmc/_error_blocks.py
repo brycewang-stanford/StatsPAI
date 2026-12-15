@@ -63,7 +63,7 @@ class VarianceBlock:
 def pacf_to_ar(r: np.ndarray) -> np.ndarray:
     """Coefficients of a stationary AR(p) from its partial
     autocorrelations (Durbin-Levinson)."""
-    phi = np.zeros(0)
+    phi: np.ndarray = np.zeros(0)
     for rk in r:
         phi = np.append(phi - rk * phi[::-1], rk)
     return phi
@@ -219,7 +219,7 @@ class ARMABlock:
         a = np.append(1.0, -theta)
         zi = signal.lfiltic([1.0], a, past[::-1])
         tail, _ = signal.lfilter([1.0], a, e[p:n], zi=zi)
-        return np.concatenate([past, tail])[:n]
+        return np.asarray(np.concatenate([past, tail])[:n])
 
 
 def ar_autocov(phi: np.ndarray) -> np.ndarray:

@@ -433,7 +433,7 @@ def price_change_model(
             ext[t] = col
 
     def design(part: str) -> np.ndarray:
-        cols = [np.ones(n - m)]
+        cols: List[np.ndarray] = [np.ones(n - m)]
         for t in tokens[part]:
             if t in ext:
                 cols.append(ext[t][m:])

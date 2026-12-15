@@ -118,7 +118,7 @@ def moran_local_residuals(
     n = e.size
     M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
     if X is None:
-        Xd = np.ones((n, 1))
+        Xd: np.ndarray = np.ones((n, 1))
         e = e - e.mean()
     else:
         Xd = np.asarray(X, dtype=float)

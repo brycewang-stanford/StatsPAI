@@ -29,7 +29,7 @@ class _Transfer(NamedTuple):
 def _intervention(kind: str, at: int, n: int) -> np.ndarray:
     t = np.arange(n, dtype=float)
     if kind == "pulse":
-        return (t == at).astype(float)
+        return np.asarray((t == at).astype(float))
     if kind == "step":
         return (t >= at).astype(float)
     return np.maximum(t - at + 1.0, 0.0)
@@ -182,7 +182,7 @@ class ARIMAXResult(CoefMixin):
         unit[tr.delay] = 1.0
         resp = lag_filter(unit, w, d)
         back = lag_filter(unit, np.ones(1), d)
-        jac = np.empty((resp.size, len(keys)))
+        jac: np.ndarray = np.empty((resp.size, len(keys)))
         for j in range(tr.num + 1):
             jac[:, j] = np.r_[np.zeros(j), back[: back.size - j]]
         twice = lag_filter(resp, np.ones(1), d)

@@ -108,7 +108,9 @@ class GMMSystemResult(SURResult):
         )
         return info
 
-    def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+    def tidy(  # type: ignore[override]
+        self, conf_level: Optional[float] = None
+    ) -> pd.DataFrame:
         """One row per coefficient; ``conf_level`` replaces the level of the
         intervals."""
         low, high = self.conf_int_lower, self.conf_int_upper
@@ -255,7 +257,7 @@ class _System:
                 w = _kernel_weight(self.kernel, j, self.lags)
                 cross = g[j:].T @ g[:-j] / self.n
                 S = S + w * (cross + cross.T)
-        return S
+        return np.asarray(S)
 
     @property
     def _truncated(self) -> bool:

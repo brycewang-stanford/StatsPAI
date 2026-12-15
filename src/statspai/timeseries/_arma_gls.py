@@ -211,7 +211,7 @@ def from_region(a: np.ndarray, shrink: float = 0.98) -> np.ndarray:
     for _ in range(200):
         r = ar_to_pacf(a)
         if r is not None and np.all(np.abs(r) < 1.0 - 1e-6):
-            return np.arctanh(r)
+            return np.asarray(np.arctanh(r))
         a = a * shrink ** np.arange(1, a.size + 1)
     return np.zeros(a.size)
 
@@ -468,7 +468,9 @@ class ArmaRegression:
             return np.full((k, k), np.nan)
         d = 1.0 / np.sqrt(np.maximum(np.abs(np.diag(H)), 1e-300))
         try:
-            return -np.linalg.inv(H * d[:, None] * d[None, :]) * d[:, None] * d[None, :]
+            return np.asarray(
+                -np.linalg.inv(H * d[:, None] * d[None, :]) * d[:, None] * d[None, :]
+            )
         except np.linalg.LinAlgError:
             return np.full((k, k), np.nan)
 

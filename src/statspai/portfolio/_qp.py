@@ -52,7 +52,7 @@ def _solve_strict(
     AL = half(A.T) if A.shape[0] else np.zeros((n, 0))  # columns L^{-1} a_j
     active: List[int] = []
     sign: List[float] = []
-    u = np.zeros(0)
+    u: np.ndarray = np.zeros(0)
     max_iter = 50 * (n + A.shape[0]) + 100
     for _ in range(max_iter):
         slack = A @ x - b

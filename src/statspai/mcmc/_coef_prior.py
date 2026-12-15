@@ -410,7 +410,7 @@ class CoefPrior:
             A = self.con.A
             m = A @ mu
             C = A @ V @ A.T
-            lo, hi = self.con.lower, self.con.upper
+            lo, hi = self.con.lower, self.con.upper  # type: ignore[assignment]
             if np.linalg.matrix_rank(C) == A.shape[0]:
                 val = stats.multivariate_normal.cdf(
                     hi,

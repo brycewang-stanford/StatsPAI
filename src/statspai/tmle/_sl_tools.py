@@ -14,6 +14,7 @@ from typing import (
     Sequence,
     Tuple,
     Union,
+    cast,
 )
 
 import numpy as np
@@ -583,7 +584,7 @@ def sl_importance(
             total = 0.0
             for perm in perms:
                 Xp = Xa.copy()
-                Xp[:, cols] = Xa[np.ix_(perm, cols)]
+                Xp[:, cols] = Xa[np.ix_(perm, cast(Any, cols))]
                 pred = np.zeros(len(rows))
                 for f, models in enumerate(fitted):
                     at = Xp[rows[pos[f]]]

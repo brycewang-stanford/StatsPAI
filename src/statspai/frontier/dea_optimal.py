@@ -106,7 +106,7 @@ def _prices(
         value = [value[g] for g in goods]
     if isinstance(value, str):
         value = [value]
-    items = list(value) if not np.isscalar(value) else [value]
+    items: List[Any] = list(value) if not np.isscalar(value) else [value]
     if len(items) != len(goods):
         raise MethodIncompatibility(
             f"{fn}: {name} has {len(items)} prices for {len(goods)} goods.",

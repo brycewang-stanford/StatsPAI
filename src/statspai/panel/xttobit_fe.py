@@ -33,6 +33,8 @@ _FN = "sp.xttobit_fe"
 
 def _pairs(rows_of: List[np.ndarray], which: str) -> Tuple[np.ndarray, np.ndarray]:
     first, second = [], []
+    later: np.ndarray
+    earlier: np.ndarray
     for rows in rows_of:
         m = len(rows)
         if which == "adjacent":
@@ -216,7 +218,7 @@ def xttobit_fe(
     else:
         order = np.argsort(unit, kind="stable")
     X = sign * frame[xs].to_numpy(dtype=float)
-    starts = np.zeros(0, dtype=int)
+    starts: np.ndarray = np.zeros(0, dtype=int)
     if len(order):
         starts = np.flatnonzero(np.r_[True, np.diff(unit[order]) != 0])
     rows_of = [r for r in np.split(order, starts[1:]) if len(r) > 1]

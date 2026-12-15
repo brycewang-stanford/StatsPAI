@@ -87,8 +87,9 @@ class Grower:
         or the weighted sum of the centred outcome)."""
         if self.K:
             right = self._all - stat
-            return self._parent - (
-                _impurity(stat, self.criterion) + _impurity(right, self.criterion)
+            return np.asarray(
+                self._parent
+                - (_impurity(stat, self.criterion) + _impurity(right, self.criterion))
             )
         wr = self._weight - wl
         ok = (wl > 0) & (wr > 0)
@@ -119,7 +120,7 @@ class Grower:
         count = np.bincount(code)
         wt = np.bincount(code, weights=self._w)
         if self.K:
-            stat = np.zeros((L, self.K))
+            stat: np.ndarray = np.zeros((L, self.K))
             np.add.at(stat, code, self._stat)
         else:
             stat = np.bincount(code, weights=self._stat)
@@ -130,7 +131,7 @@ class Grower:
                 for size in range(0, L - 1)
                 for c in combinations(range(1, L), size)
             ]
-            member = np.zeros((len(sets), L))
+            member: np.ndarray = np.zeros((len(sets), L))
             for i, c in enumerate(sets):
                 member[i, c] = 1.0
         else:  # ordered by the outcome, the best division is a cut

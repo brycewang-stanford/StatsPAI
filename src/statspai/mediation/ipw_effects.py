@@ -230,7 +230,7 @@ def _robust_cov(md: mc.MedData, s: _Spec) -> np.ndarray:
             v = d * (1 - r) / (r * (1 - p))
             cross.append((v * (y - mu[2 + j]))[:, None])
         out: np.ndarray = np.column_stack([psi[0]] + logit + psi[1:] + cross)
-        return out * md.w[:, None]
+        return np.asarray(out * md.w[:, None])
 
     phi = mc.stacked_influence(theta, moments)[:, -len(means) :]
     V = mc.influence_cov(phi, md.cluster)

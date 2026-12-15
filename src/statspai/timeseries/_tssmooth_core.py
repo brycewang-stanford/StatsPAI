@@ -262,7 +262,7 @@ def running_median(x: np.ndarray, span: int, offset: int = 0) -> np.ndarray:
     if offset:
         mids[0], mids[-1] = x[0], x[-1]
         return mids
-    return np.r_[x[0], mids, x[-1]]
+    return np.asarray(np.r_[x[0], mids, x[-1]])
 
 
 def hanning(x: np.ndarray) -> np.ndarray:

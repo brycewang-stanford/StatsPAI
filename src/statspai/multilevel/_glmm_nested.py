@@ -535,7 +535,7 @@ def fit_marginal(
 
     labels, vals = _vc_natural(theta[p:], levels, names, layout.covs, tail_natural)
     vc_se: Dict[str, float] = {}
-    cov_beta = np.full((p, p), np.nan)
+    cov_beta: np.ndarray = np.full((p, p), np.nan)
     if cov_full is not None:
         cov_beta = cov_full[:p, :p]
         se_vc = _delta_se(natural, theta[p:], cov_full[p:, p:])

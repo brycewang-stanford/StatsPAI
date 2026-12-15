@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, List, Literal, Optional, Tuple
+from typing import Any, List, Literal, Optional, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -65,7 +65,11 @@ class BayesHeckmanResult(BayesRegressResult):
         self, data: Optional[pd.DataFrame], index: Optional[Any], which: str
     ) -> np.ndarray:
         p = self._parts
-        X = p[which] if data is None else design_for(*p["info_" + which], data)
+        X = (
+            p[which]
+            if data is None
+            else design_for(*cast(Tuple[Any, Any], p["info_" + which]), data)
+        )
         K = p["X"].shape[1]
         d = self.draws.to_numpy()
         d = d if index is None else d[np.asarray(index)]
@@ -367,7 +371,7 @@ def bayes_heckman(
         """The left-hand side with NaN where it cannot be computed."""
         yy, _ = create_design_matrices(f"{expr} ~ 1", frame)
         v = np.asarray(yy, dtype=float).reshape(len(yy), -1)[:, 0]
-        return pd.Series(v, index=yy.index).reindex(frame.index).to_numpy()
+        return np.asarray(pd.Series(v, index=yy.index).reindex(frame.index).to_numpy())
 
     y = outcome(lhs)
     if dep:

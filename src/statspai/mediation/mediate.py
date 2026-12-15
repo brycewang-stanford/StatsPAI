@@ -23,7 +23,7 @@ confounders affected by treatment.
 """
 
 import warnings
-from typing import Any, Callable, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -221,7 +221,7 @@ def _mediate_po_bootstrap(
     """
     from ._po_bootstrap import bootstrap_po_effects
 
-    kw = dict(
+    kw: Dict[str, Any] = dict(
         y=y,
         treat=treat,
         mediator=mediator,

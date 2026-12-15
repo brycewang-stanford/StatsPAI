@@ -523,13 +523,13 @@ def reg_var_errors(
         B, A = unpack(theta)
         U, a = innovations(B, A)
         w = np.linalg.solve(a.T @ a / n, a.T).T
-        return np.einsum("ptk,tk->p", jacobian(U, A), w)
+        return np.asarray(np.einsum("ptk,tk->p", jacobian(U, A), w))
 
     def information(J: np.ndarray, S: np.ndarray) -> np.ndarray:
         W = np.linalg.solve(S, J.transpose(2, 0, 1).reshape(k, -1)).reshape(
             k, J.shape[0], n
         )
-        return np.einsum("ptk,krt->pr", J, W, optimize=True)
+        return np.asarray(np.einsum("ptk,krt->pr", J, W, optimize=True))
 
     def value(theta: np.ndarray) -> float:
         return core.concentrated(innovations(*unpack(theta))[1], k)[0]

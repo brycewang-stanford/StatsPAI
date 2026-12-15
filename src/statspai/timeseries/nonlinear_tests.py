@@ -318,7 +318,7 @@ def tsay_test(
     x, m, selected = _prepare(y, order, "tsay_test")
     X, target = _lag_matrix(x, m, constant)
     lags = X[:, int(constant) :]
-    use = np.arange(m)
+    use: np.ndarray = np.arange(m)
     if not float(min_abs_t) >= 0.0:
         raise MethodIncompatibility(
             f"tsay_test: min_abs_t={min_abs_t!r} must be zero or positive.",

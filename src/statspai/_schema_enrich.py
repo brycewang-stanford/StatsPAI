@@ -593,6 +593,36 @@ def param_spelling(func_name: str, obj: Any) -> Dict[str, Dict[str, Any]]:
 # --------------------------------------------------------------------------
 
 
+def mixed_item_types(default: Any) -> Optional[List[str]]:
+    """JSON types of a list/tuple default whose members are not all strings.
+
+    ``None`` when the default is not such a sequence (or is all strings),
+    the sorted member types otherwise (``("pc", 1.0)`` gives ``["number",
+    "string"]``), and ``[]`` when every member is ``None``.
+    """
+    if not isinstance(default, (list, tuple)) or not default:
+        return None
+    if all(isinstance(v, str) for v in default):
+        return None
+    kinds = set()
+    for v in default:
+        if v is None:
+            continue
+        if isinstance(v, bool):
+            kinds.add("boolean")
+        elif isinstance(v, (int, float)):
+            kinds.add("number")
+        elif isinstance(v, str):
+            kinds.add("string")
+        else:
+            return None
+    if not kinds:
+        return []
+    if any(v is None for v in default):
+        kinds.add("null")
+    return sorted(kinds)
+
+
 def item_type_from_default(default: Any) -> Any:
     """JSON item type implied by a list/tuple default (``[0.05, 0.95]``).
 
@@ -954,6 +984,7 @@ __all__ = [
     "column_role",
     "param_spelling",
     "item_type_from_default",
+    "mixed_item_types",
     "result_class_for",
     "result_fields",
     "returns_block",

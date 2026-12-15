@@ -174,7 +174,10 @@ LIMITATIONS_DESCRIPTIVE_ONLY: Dict[str, List[str]] = {
     ],
     "text_treatment_effect": [
         "embedder='sbert' requires the optional sentence-transformers",
-        "Veitch et al. (2020) full BERT/topic-model recipe",
+        "linear adjustment for one embedding only",
+    ],
+    "bf_correlation": [
+        "one-sided values: the convention can differ from R's",
     ],
     "principal_strat": [
         # The function now implements the basic AIR / Wald LATE under

@@ -35,7 +35,7 @@ def sample_pwm(data: np.ndarray, count: int) -> Tuple[np.ndarray, np.ndarray]:
     x = data[order]
     ranks = np.arange(n, dtype=float)
     b = np.empty(count)
-    weight = np.ones(n)
+    weight: np.ndarray = np.ones(n)
     for r in range(count):
         if r:
             weight = weight * (ranks - r + 1.0) / (n - r)

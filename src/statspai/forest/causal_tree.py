@@ -468,7 +468,7 @@ def causal_tree(
             f"causal_tree: {treat!r} must be coded 0/1.",
             recovery_hint="Use sp.causal_forest for a continuous treatment.",
         )
-    w = np.ones(t.n)
+    w: np.ndarray = np.ones(t.n)
     if propensity is not None:
         e = rows[propensity].to_numpy(dtype=float)
         if not ((e > 0) & (e < 1)).all():

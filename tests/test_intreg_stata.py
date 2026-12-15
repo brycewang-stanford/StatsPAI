@@ -21,8 +21,9 @@ _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
 STATA = json.loads((_FIX / "stata_margins.json").read_text(encoding="utf-8"))
 FORMULA = "ilo + ihi ~ x1 + x2 + C(g)"
-# ours: const, 2.g, 3.g, x1, x2, lnsigma; Stata: x1 x2 1b.g 2.g 3.g _cons
-_ORDER = [3, 4, 1, 2, 0, 5]
+# ours, in written order: const, x1, x2, 2.g, 3.g, lnsigma;
+# Stata: x1 x2 1b.g 2.g 3.g _cons
+_ORDER = [1, 2, 3, 4, 0, 5]
 
 
 @pytest.fixture(scope="module")
@@ -89,7 +90,7 @@ def test_margins_match_stata(df, tag, predict, weights, rtol):
 def test_pr_margin_equals_closed_form(df):
     r = sp.intreg(df, formula=FORMULA)
     d = df[df[["ilo", "ihi"]].notna().any(axis=1)]
-    X = np.column_stack([np.ones(len(d)), d.g == 2, d.g == 3, d.x1, d.x2]).astype(float)
+    X = np.column_stack([np.ones(len(d)), d.x1, d.x2, d.g == 2, d.g == 3]).astype(float)
     th, V = r._ml_state["theta"], r._ml_state["vcov"]
 
     def phi(a):
@@ -98,7 +99,7 @@ def test_pr_margin_equals_closed_form(df):
     def ame(t):  # d Pr(0 < y < 2) / d x1
         s = np.exp(t[-1])
         xb = X @ t[:-1]
-        return np.mean(phi(-xb / s) - phi((2 - xb) / s)) * t[3] / s
+        return np.mean(phi(-xb / s) - phi((2 - xb) / s)) * t[1] / s
 
     J = np.array(
         [np.imag(ame(th + 1j * 1e-30 * np.eye(6)[i])) / 1e-30 for i in range(6)]

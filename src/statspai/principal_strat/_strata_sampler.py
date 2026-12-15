@@ -335,8 +335,8 @@ class StrataSampler:
         shut = np.ones(self.n, dtype=bool)
         for rows, _, _ in self.open:
             shut[rows] = False
-        g = self.fixed[shut]
-        out = float((lp[shut, g] + cells[shut, self.index[g, self.z[shut]]]).sum())
+        gs = self.fixed[shut]
+        out = float((lp[shut, gs] + cells[shut, self.index[gs, self.z[shut]]]).sum())
         for rows, arm, g in self.open:
             a = lp[rows, g] + cells[rows, self.index[g, arm]]
             b = lp[rows, 0] + cells[rows, self.index[0, arm]]

@@ -180,7 +180,7 @@ class _Space:
             head = np.r_[par[0], np.log(sd)]
         base = P[np.arange(self.k), self.ref][:, None]
         with np.errstate(divide="ignore"):
-            return np.r_[head, np.log(P / base)[self.free]]
+            return np.asarray(np.r_[head, np.log(P / base)[self.free]])
 
     def unpack(self, u: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         k = self.k
@@ -203,7 +203,7 @@ class _Space:
     def natural(self, u: np.ndarray) -> np.ndarray:
         """Reported parameters: emission, then the transition matrix by row."""
         par, P = self.unpack(u)
-        return np.r_[par.ravel(), P.ravel()]
+        return np.asarray(np.r_[par.ravel(), P.ravel()])
 
 
 @records_call("hmm")

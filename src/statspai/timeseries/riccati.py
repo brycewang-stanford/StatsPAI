@@ -61,7 +61,7 @@ def _covariance(a: np.ndarray, k: int, name: str, fn: str) -> np.ndarray:
             f"{fn}: {name} must be a symmetric {k} x {k} matrix.",
             recovery_hint="Check the order of the arguments.",
         )
-    return 0.5 * (a + a.T)
+    return np.asarray(0.5 * (a + a.T))
 
 
 def _residual(
@@ -90,7 +90,7 @@ def _iterate(
     maxiter: int = 200_000,
 ) -> np.ndarray:
     """Value iteration from ``Q``, for a weight ``R`` that is singular."""
-    X = Q.copy()
+    X: np.ndarray = Q.copy()
     for _ in range(maxiter):
         E, _ = _residual(X, A, B, Q, R, S)
         X = X + 0.5 * (E + E.T)

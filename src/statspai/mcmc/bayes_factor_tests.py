@@ -11,7 +11,7 @@ quadrature instead of simulation, so most results carry no Monte Carlo error.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -204,8 +204,12 @@ def _scale(fn: str, scale: Any, table: Dict[str, float], name: str = "scale") ->
     if isinstance(scale, str):
         if scale in table:
             return float(table[scale])
-    elif np.isscalar(scale) and np.isfinite(float(scale)) and float(scale) > 0:
-        return float(scale)
+    elif (
+        np.isscalar(scale)
+        and np.isfinite(float(cast(float, scale)))
+        and float(cast(float, scale)) > 0
+    ):
+        return float(cast(float, scale))
     raise _fail(fn, f"{name} must be positive or one of {list(table)}; got {scale!r}.")
 
 

@@ -3,7 +3,7 @@ bounded) by constraint weighting, and isotonic regression."""
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -503,7 +503,7 @@ def npshape(
         c0 = np.zeros((size, 0), dtype=regs.c.dtype)
     else:
         size = check_count(250 if points is None else points, "points", fn, 2)
-        pick = np.arange(n)
+        pick: np.ndarray = np.arange(n)
         if n > size:
             pick = np.sort(rng.choice(n, size, replace=False))
         x0, c0 = regs.x[pick], regs.c[pick]
@@ -600,7 +600,10 @@ class IsotonicResult(ResultProtocolMixin):
         v = x[self._x] if isinstance(x, pd.DataFrame) else x
         s = self.steps
         knots = np.column_stack([s["x_first"], s["x_last"]]).ravel()
-        return np.interp(np.asarray(v, dtype=float), knots, np.repeat(s["g"], 2))
+        return cast(
+            np.ndarray,
+            np.interp(np.asarray(v, dtype=float), knots, np.repeat(s["g"], 2)),
+        )
 
     def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
         """The blocks.
@@ -670,7 +673,7 @@ def isotonic(
     frame, rows = complete_rows(data, list(dict.fromkeys(cols)), fn, needed=2)
     yv = numeric_columns(frame, [y], fn)[:, 0]
     xv = numeric_columns(frame, [x], fn)[:, 0]
-    w = np.ones(yv.size)
+    w: np.ndarray = np.ones(yv.size)
     if weights is not None:
         w = numeric_columns(frame, [weights], fn)[:, 0]
         if not np.all(w > 0):

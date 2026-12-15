@@ -34,7 +34,7 @@ weights of one observation add up to one.
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 from numpy.polynomial import polynomial as P
@@ -307,7 +307,7 @@ class ContinuousKernel:
             m = (a_t >= a) & (a_t < b)
             if m.any():
                 out[m] = der(a_t[m])
-        return out * np.sign(t)
+        return cast(np.ndarray, out * np.sign(t))
 
 
 @lru_cache(maxsize=None)

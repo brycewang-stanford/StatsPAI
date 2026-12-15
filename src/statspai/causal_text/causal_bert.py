@@ -536,6 +536,7 @@ def causal_bert(
     for arm in (0.0, 1.0):
         rows = rng.permutation(np.flatnonzero(d == arm))
         fold[rows] = np.arange(len(rows)) % int(n_folds)
+    e: np.ndarray
     mu0, mu1, e = np.empty(n), np.empty(n), np.empty(n)
     history, checks, cut = [], [], []
     cov = frame[cov_names].to_numpy(dtype=float).reshape(n, len(cov_names))

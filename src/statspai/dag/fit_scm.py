@@ -589,6 +589,7 @@ class FittedSCM(ResultProtocolMixin):
                 f"FittedSCM.distribution_change: statistic={statistic!r}.",
                 recovery_hint="Use 'mean', 'var' or a function of a sample.",
             )
+        f: Callable[..., Any]
         f = {"mean": np.mean, "var": np.var}.get(statistic, statistic)  # type: ignore
         new = self._refit(_clean(new_data, self.order, "FittedSCM.distribution_change"))
         rng = np.random.default_rng(seed)

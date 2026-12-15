@@ -118,7 +118,7 @@ def check_residual_options(
 
 def _ar_from_pacf(pacf: np.ndarray) -> np.ndarray:
     """AR coefficients with these partial autocorrelations (Durbin-Levinson)."""
-    phi = np.zeros(0)
+    phi: np.ndarray = np.zeros(0)
     for r in pacf:
         phi = np.append(phi - r * phi[::-1], r)
     return np.asarray(phi)
@@ -166,7 +166,7 @@ def _ma_acf(theta: np.ndarray, max_lag: int) -> np.ndarray:
 def _acf_from_pacf(pacf: np.ndarray) -> np.ndarray:
     """Correlations at lags ``1 .. K`` with these partial autocorrelations."""
     rho: List[float] = []
-    phi = np.zeros(0)
+    phi: np.ndarray = np.zeros(0)
     v = 1.0
     for r in pacf:
         prev = np.asarray(rho[::-1], dtype=float)
@@ -178,7 +178,7 @@ def _acf_from_pacf(pacf: np.ndarray) -> np.ndarray:
 
 def _pacf_from_acf(rho: np.ndarray) -> np.ndarray:
     out = np.zeros(rho.size)
-    phi = np.zeros(0)
+    phi: np.ndarray = np.zeros(0)
     v = 1.0
     for k in range(rho.size):
         prev = np.asarray(rho[:k][::-1], dtype=float)

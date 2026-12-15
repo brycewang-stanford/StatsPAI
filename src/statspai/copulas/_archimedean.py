@@ -27,7 +27,7 @@ def _logsum_poly(coef: np.ndarray, x: np.ndarray) -> np.ndarray:
 
 def _gumbel_poly(a: float, d: int) -> np.ndarray:
     """``(-1)^d psi^(d)(t) = psi(t) t^-d Q(t^a)`` for ``psi = exp(-t^a)``."""
-    Q = np.zeros(d + 1)
+    Q: np.ndarray = np.zeros(d + 1)
     Q[0] = 1.0
     k = np.arange(d + 1)
     for n in range(d):

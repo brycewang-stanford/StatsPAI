@@ -276,7 +276,9 @@ def _relevel(
     need not average to zero."""
     ok = np.isfinite(L).all(axis=1)
     g = grid[ok]
-    inside = np.flatnonzero((D >= g[0]) & (D <= g[-1])) if len(g) > 1 else []
+    inside: Union[np.ndarray, List[int]] = (
+        np.flatnonzero((D >= g[0]) & (D <= g[-1])) if len(g) > 1 else []
+    )
     if len(inside) < 5:
         return L
     pos = np.clip(np.searchsorted(g, D[inside]) - 1, 0, len(g) - 2)

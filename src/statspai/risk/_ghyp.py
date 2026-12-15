@@ -103,7 +103,7 @@ class _Bessel:
             k = kve(nu, z)
             ok = np.isfinite(k) & (k > 0)
             if part == "level":
-                out = np.log(np.where(ok, k, 1.0))
+                out: np.ndarray = np.log(np.where(ok, k, 1.0))
                 if not ok.all():
                     out[~ok] = _quadrature(nu, z[~ok])[0]
                 return out

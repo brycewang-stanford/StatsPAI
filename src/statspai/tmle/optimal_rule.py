@@ -260,7 +260,7 @@ def _nuisances(s: _Settings, rows: np.ndarray, seed: int) -> Tuple[Any, Any]:
 
 def _propensity(s: _Settings, rows: np.ndarray, g: Any) -> np.ndarray:
     raw = s.known[rows] if s.known is not None else g(s.W[rows])
-    return np.clip(raw, *s.bounds)
+    return np.asarray(np.clip(raw, *s.bounds))
 
 
 def _scores(s: _Settings, rows: np.ndarray, q: Any, g: Any) -> np.ndarray:
@@ -554,7 +554,7 @@ def optimal_rule(
                     "optimal_rule: newdata has missing covariates.",
                     recovery_hint="Drop or impute those rows.",
                 )
-            return frame[names].to_numpy(dtype=float)
+            return np.asarray(frame[names].to_numpy(dtype=float))
 
         V = columns(1, rule_cols, info_v)
         W = columns(0, covariates, info_w) if min_propensity else V
@@ -648,7 +648,7 @@ def _known(value: Any, n: int, K: int, keep: np.ndarray) -> Optional[np.ndarray]
             f"{_FN}: the known probabilities do not add up to one in each row.",
             recovery_hint="Give the probability of every arm.",
         )
-    return p[keep]
+    return np.asarray(p[keep])
 
 
 def _check_options(

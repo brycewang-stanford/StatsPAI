@@ -112,6 +112,8 @@ def _refuse_unrelated(models: Sequence[Any]) -> None:
             diagnostics={"nobs": ns},
         )
     ys = [_data(m).get("y") for m in models]
+    a: Optional[np.ndarray]
+    b: Optional[np.ndarray]
     for j, y in enumerate(ys[1:], start=2):
         if (
             y is None
@@ -174,7 +176,7 @@ def _scaled_table(
     fit: List[float],
     df_resid: List[int],
     scale: float,
-    df_scale: int,
+    df_scale: float,
     stat: str,
     columns: Tuple[str, str],
 ) -> pd.DataFrame:

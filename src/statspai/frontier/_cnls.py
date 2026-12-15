@@ -106,7 +106,7 @@ def cnls_qp(
     """
     n = len(y)
     w = np.ones(n) if weights is None else np.asarray(weights, dtype=float)
-    size = np.ones(n)
+    size: np.ndarray = np.ones(n)
     if rts == "crs":
         size = (X / np.maximum(np.abs(X).mean(axis=0), 1e-300)).sum(axis=1)
         size = np.where(size > 0, size, 1.0)

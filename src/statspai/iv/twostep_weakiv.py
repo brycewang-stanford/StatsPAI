@@ -33,7 +33,18 @@ from a one-dimensional integral.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    List,
+    Literal,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+    cast,
+)
 
 import numpy as np
 import pandas as pd
@@ -393,7 +404,9 @@ class _Profile:
         full[:, self.others] = rest
         return crit(*self.md.at(full, self.target))
 
-    def best(self, crit: Criterion, x: Sequence[float]) -> np.ndarray:
+    def best(
+        self, crit: Criterion, x: Union[Sequence[float], np.ndarray]
+    ) -> np.ndarray:
         """Minimum of ``crit(AR, K)`` over the other coefficients at each x."""
         xs = np.asarray(x, dtype=float)
         if not self.others:
@@ -404,7 +417,7 @@ class _Profile:
             )
         center = self.conditional(xs)
         offsets = self.design * self.scale
-        value = np.full(len(xs), np.inf)
+        value: np.ndarray = np.full(len(xs), np.inf)
         spread = 1.0
         for step in range(16):
             rest = (center[:, None, :] + offsets[None] * spread).reshape(
@@ -453,7 +466,7 @@ def _one_coefficient(
 
     def margin(ar: np.ndarray, k: np.ndarray) -> np.ndarray:
         # minus the largest weight at which the point is in the preliminary set
-        return -(chi - k) / np.maximum(ar, 1e-300)
+        return cast(np.ndarray, -(chi - k) / np.maximum(ar, 1e-300))
 
     values = prof.best(lc, points)
     if grid is None:

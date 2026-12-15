@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -53,7 +53,7 @@ class _Likelihood:
         self.errors = errors
         self.order = list(order)
         m = max(order)
-        cols = [np.ones(n - p)] if constant else []
+        cols: List[np.ndarray] = [np.ones(n - p)] if constant else []
         cols += [y[p - j : n - j] for j in ar]
         Xall = np.column_stack(cols) if cols else np.empty((n - p, 0))
         self.start = p + m if errors else max(p, m)
@@ -189,11 +189,16 @@ class RandomCoefficientResult(CoefMixin):
     coef_path: Optional[pd.DataFrame] = field(repr=False, default=None)
     _state: Dict[str, Any] = field(repr=False, default_factory=dict)
 
-    @property
-    def _citation_keys(self) -> Tuple[str, ...]:  # type: ignore[override]
-        if self.model == "rcar":
-            return ("nicholls1982random",)
-        return ("tsay1987conditional",)
+    # both keys on the class (what the result can cite); each fit keeps the
+    # one of its own model
+    _citation_keys: ClassVar[Tuple[str, ...]] = (
+        "nicholls1982random",
+        "tsay1987conditional",
+    )
+
+    def __post_init__(self) -> None:
+        key = "nicholls1982random" if self.model == "rcar" else "tsay1987conditional"
+        object.__setattr__(self, "_citation_keys", (key,))
 
     def _paths(
         self, y0: np.ndarray, e0: np.ndarray, steps: int, paths: int, rng: Any

@@ -190,7 +190,7 @@ class BETELResult(BayesRegressResult):
         w = np.exp(e - e.max())
         return np.asarray(w / w.sum())
 
-    def log_marginal_likelihood(
+    def log_marginal_likelihood(  # type: ignore[override]
         self, draws: int = 4000, seed: Optional[int] = 0, **_: Any
     ) -> float:
         """Log marginal likelihood by importance sampling from a Student-t

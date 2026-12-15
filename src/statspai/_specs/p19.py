@@ -576,8 +576,9 @@ SPECS = [
         typical_n_min=10,
         validation_notes=[f"Two-sided value against R BayesFactor: {_BF}."],
         limitations=[
-            "R's one-sided values are not a reference: they do not average to "
-            "R's own two-sided value, as ours do"
+            "one-sided values: the convention can differ from R's, whose "
+            "one-sided values do not average to its own two-sided value "
+            "(ours do)"
         ],
     ),
     _spec(

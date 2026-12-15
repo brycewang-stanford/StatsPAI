@@ -26,7 +26,7 @@ analytic.
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, cast
 
 import numpy as np
 from scipy import linalg
@@ -121,7 +121,7 @@ class _Model:
                 dZ = np.empty_like(Z)
                 dZ[:, 0] = -psi / c * Z[:, 0]
                 dZ[:, 1:] = -Z[:, :-1]
-                h = np.einsum("itk,itl->kl", dZ, KZs)
+                h = np.einsum("itk,itl->kl", dZ, cast(np.ndarray, KZs))
                 dC["psi"] = h + h.T
                 dlog["psi"] = 2.0 * N * psi / (1.0 - psi**2)
         if self.re == "none":

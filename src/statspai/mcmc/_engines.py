@@ -384,7 +384,7 @@ def griddy_chain(
         for j in range(k):
             x = np.linspace(lo[j], hi[j], points)
             trial = cur.copy()
-            logf = np.empty(points)
+            logf: np.ndarray = np.empty(points)
             for i, xi in enumerate(x):
                 trial[j] = xi
                 logf[i] = lp(trial)

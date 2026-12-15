@@ -175,9 +175,9 @@ def centre_rows(B: np.ndarray, alpha: float, grouped: bool) -> np.ndarray:
     ridge and the grouped penalty, the median for the lasso."""
     K = B.shape[1]
     if grouped or alpha <= 0.0:
-        return B - B.mean(axis=1, keepdims=True)
+        return np.asarray(B - B.mean(axis=1, keepdims=True))
     if alpha >= 1.0:
-        return B - np.median(B, axis=1)[:, None]
+        return np.asarray(B - np.median(B, axis=1)[:, None])
     b = np.sort(B, axis=1)
     edge = np.concatenate(
         [np.full((len(B), 1), -np.inf), b, np.full((len(B), 1), np.inf)], axis=1
@@ -188,7 +188,7 @@ def centre_rows(B: np.ndarray, alpha: float, grouped: bool) -> np.ndarray:
     cost = np.abs(b[:, None, :] - t[:, :, None])
     total = (alpha * cost + 0.5 * (1.0 - alpha) * cost**2).sum(axis=2)
     best = t[np.arange(len(B)), total.argmin(axis=1)]
-    return B - best[:, None]
+    return np.asarray(B - best[:, None])
 
 
 def _active_newton(

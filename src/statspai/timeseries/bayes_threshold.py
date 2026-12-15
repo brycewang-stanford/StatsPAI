@@ -8,7 +8,7 @@ draws are independent.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
@@ -308,12 +308,14 @@ def bayes_tar(
         parts = [sg[j].stats(edges[:, j], edges[:, j + 1]) for j in range(regimes)]
         if common_variance:
             lml = sg[0].log_ml(
-                sum(s[0] for s in parts),
-                sum(s[1] for s in parts),
-                sum(s[2] for s in parts),
+                cast(np.ndarray, sum(s[0] for s in parts)),
+                cast(np.ndarray, sum(s[1] for s in parts)),
+                cast(np.ndarray, sum(s[2] for s in parts)),
             )  # fmt: skip
         else:
-            lml = sum(sg[j].log_ml(*parts[j][:3]) for j in range(regimes))
+            lml = cast(
+                np.ndarray, sum(sg[j].log_ml(*parts[j][:3]) for j in range(regimes))
+            )
         cells.append(
             {"d": d, "seg": sg, "edges": edges, "lml": lml, "w": weight, "stats": parts}
         )
@@ -544,7 +546,7 @@ def _forecast(
     for h in range(horizon):
         t = back + h
         reg = (path[row, t - d][:, None] > thresholds).sum(axis=1) if R > 1 else 0 * row
-        val = np.empty(m)
+        val: np.ndarray = np.empty(m)
         for j in range(R):
             b = out[:, starts[j] : starts[j + 1]]
             mean = b[:, 0] + sum(

@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -94,7 +94,7 @@ def _recursive_residuals(X: np.ndarray, y: np.ndarray) -> np.ndarray:
         )
     for t in range(k, n):
         b = np.linalg.lstsq(X[:t], y[:t], rcond=None)[0]
-        Rt = np.linalg.qr(X[:t], mode="r")
+        Rt = cast(np.ndarray, np.linalg.qr(X[:t], mode="r"))
         lever = np.linalg.solve(Rt.T, X[t])
         out[t - k] = (y[t] - X[t] @ b) / np.sqrt(1.0 + lever @ lever)
     return out

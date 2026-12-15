@@ -325,9 +325,9 @@ class Full:
                 for i, c in enumerate(self.spec.coefs):
                     if c.kind == "ma":
                         theta[i] = ma[c.lag - 1, c.eq, c.var]
-                return np.concatenate([theta, S[self.tri]])
+                return np.asarray(np.concatenate([theta, S[self.tri]]))
         theta = shrink(self.spec, theta, ("ma", "sma"), radius**-2.0)
-        return np.concatenate([self.res.free(theta), x[self.n_free :]])
+        return np.asarray(np.concatenate([self.res.free(theta), x[self.n_free :]]))
 
 
 def covariance(

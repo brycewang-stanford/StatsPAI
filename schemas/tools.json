@@ -12402,9 +12402,7 @@
         "bounds": {
           "default": [],
           "description": "Open interval of the mean, (0, 1)",
-          "items": {
-            "type": "string"
-          },
+          "items": {},
           "type": "array"
         },
         "default_link": {

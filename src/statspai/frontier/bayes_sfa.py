@@ -243,7 +243,7 @@ class FrontierModel(MarginalModel):
         tail = [np.log(sv2), 2.0 * np.log(su)]
         if self.dist == "truncated-normal":
             tail.append(0.0)
-        return np.r_[z, tail]
+        return np.asarray(np.r_[z, tail])
 
 
 def _inefficiency_prior(

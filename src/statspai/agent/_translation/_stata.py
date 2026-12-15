@@ -5821,8 +5821,8 @@ STATA_COMMAND_MAP.update(_gs.HANDLERS)
 STATA_COMMAND_MAP.update(_mht.HANDLERS)
 STATA_COMMAND_MAP.update(_ivinfer.HANDLERS)
 STATA_COMMAND_MAP.update(_akm.HANDLERS)
-STATA_COMMAND_MAP.update(_systems.HANDLERS)
-STATA_COMMAND_MAP.update(_more_models.HANDLERS)
+STATA_COMMAND_MAP.update(_systems.HANDLERS)  # type: ignore[has-type]
+STATA_COMMAND_MAP.update(_more_models.HANDLERS)  # type: ignore[has-type]
 
 _POSTEST_HANDLERS = frozenset(
     {

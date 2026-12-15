@@ -8,7 +8,7 @@ likelihood given by its per-observation terms. Used by ``sp.tar``,
 
 from __future__ import annotations
 
-from typing import Any, Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -50,7 +50,7 @@ def check_trim(trim: Any, fn: str) -> Tuple[float, float]:
     (``(trim, 1 - trim)``) or a pair."""
     try:
         if np.isscalar(trim):
-            a, b = float(trim), 1.0 - float(trim)
+            a, b = float(cast(Any, trim)), 1.0 - float(cast(Any, trim))
         else:
             a, b = (float(v) for v in trim)
     except (TypeError, ValueError):

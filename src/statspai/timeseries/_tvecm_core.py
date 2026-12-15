@@ -24,7 +24,7 @@ def differences(
     n = d.shape[0]
     Y = d[lags:]
     L = levels[lags : lags + Y.shape[0]]
-    blocks = [np.ones((Y.shape[0], 1))] if constant else []
+    blocks: List[np.ndarray] = [np.ones((Y.shape[0], 1))] if constant else []
     blocks += [d[lags - j : n - j] for j in range(1, lags + 1)]
     Z = np.hstack(blocks) if blocks else np.empty((Y.shape[0], 0))
     return Y, L, Z
@@ -67,7 +67,7 @@ def candidate_indices(
     evenly spaced ranks when there are more."""
     n = w_sorted.size
     low = max(int(np.ceil(trim * n - 1e-9)), min_obs, 1)
-    i = np.arange(low, n - low + 1)
+    i: np.ndarray = np.arange(low, n - low + 1)
     i = i[i < n]
     i = i[w_sorted[i - 1] < w_sorted[i]]
     if n_grid is not None and i.size > n_grid:
@@ -164,8 +164,8 @@ class Sorted:
         """Residual cross products with cuts ``i <= j`` (two regimes when
         they are equal)."""
         if self.common == "ect":
-            return self.syy - self.ect_gain(i, j)
-        S = self.low(i) + self.high(j)
+            return np.asarray(self.syy - self.ect_gain(i, j))
+        S: np.ndarray = self.low(i) + self.high(j)
         two = j > i
         if np.any(two):
             S = S.copy()
@@ -174,7 +174,7 @@ class Sorted:
 
     def criterion(self, S: np.ndarray, kind: str) -> np.ndarray:
         if kind == "ssr":
-            return np.einsum("mii,i->m", S, self.sy**2)
+            return np.asarray(np.einsum("mii,i->m", S, self.sy**2))
         sign, ld = np.linalg.slogdet(S / self.T)
         out = np.where(sign > 0, ld, np.inf) + 2.0 * np.log(self.sy).sum()
         return np.where(np.isfinite(out), out, np.inf)

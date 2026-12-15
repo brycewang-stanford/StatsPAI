@@ -149,7 +149,7 @@ def _null_draws(n: int, degree: int, lags: int, n_sim: int, seed: int) -> np.nda
         tau, rho, omega2 = _statistics(y, degree, weights)
         out.append(np.column_stack([tau / np.sqrt(omega2), rho / omega2]))
         left -= size
-    draws = np.concatenate(out)
+    draws: np.ndarray = np.concatenate(out)
     draws.setflags(write=False)
     return draws
 

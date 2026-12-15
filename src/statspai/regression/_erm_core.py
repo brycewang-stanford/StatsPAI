@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import itertools
 from dataclasses import dataclass, field
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Any, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -354,7 +354,9 @@ def _log_rectangle(
         lo, up = lower[0], upper[0]
         # the difference of the two tails that does not cancel
         tail = np.real(lo) > 0
-        P = np.where(tail, norm_cdf(-lo) - norm_cdf(-up), norm_cdf(up) - norm_cdf(lo))
+        P: Union[np.ndarray, float] = np.where(
+            tail, norm_cdf(-lo) - norm_cdf(-up), norm_cdf(up) - norm_cdf(lo)
+        )
     else:
         P = 0.0
         for pick in itertools.product((0, 1), repeat=len(both)):

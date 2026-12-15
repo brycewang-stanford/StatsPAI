@@ -110,7 +110,6 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "rkd": "card2015inference",
     "robust_synth": "abadie2021penalized, doudchenko2016balancing",
     "sbw": "zubizarreta2015stable",
-    "spatial_panel": "elhorst2014spatial, lee2010estimation",
     "synth_rmspe_filter": "abadie2010synthetic",
     "twfe_decomposition": "goodmanbacon2021difference, dechaisemartin2020two",
     "wild_cluster_boot": "cameron2008bootstrap, mammen1993bootstrap, webb2014reworking",
@@ -147,7 +146,6 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "demean": "correia2017linear",
     "hdfe_ols": "correia2017linear",
     "aft": "kalbfleisch2002statistical",
-    "survreg": "kalbfleisch2002statistical",
     "auc": "hanley1982meaning",
     "diagnostic_test": "altman1994statistics",
     "auto_cate": "nie2021quasi, chernozhukov2018double",
@@ -197,7 +195,6 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "its": "wagner2002segmented, lopezbernal2016interrupted",
     "ivqreg": "chernozhukov2005model, chernozhukov2008instrumental",
     "lasso_iv": "belloni2012sparse",
-    "lasso_select": "tibshirani1996regression",
     "stepwise": "hastie2009elements",
     "ltmle": "vanderlaan2012targeted, lendle2017ltmle",
     "ltmle_msm": "vanderlaan2012targeted, lendle2017ltmle",
@@ -205,7 +202,6 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "mendelian_randomization": (
         "burgess2013mendelian, bowden2015mendelian, bowden2016consistent"
     ),
-    "meologit": "mccullagh1980regression, hedeker1996mixor",
     "mi_estimate": "rubin1987multiple",
     "mice": "buuren2011mice, rubin1987multiple",
     "moran_residuals": "moran1950notes, anselin1988spatial",
@@ -432,4 +428,9 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "pagan_hall": "pagan1983diagnostic",
     "cumby_huizinga": "cumby1992testing",
     "jarque_bera": "jarque1987test",
+    # validated in the batch 7 retest (2026-12-15)
+    "binscatter": "cattaneo2024binscatter",
+    "xtheckman": "statacorp2023stata",
+    "orthog": "statacorp2023stata",
+    "orthpoly": "statacorp2023stata",
 }
