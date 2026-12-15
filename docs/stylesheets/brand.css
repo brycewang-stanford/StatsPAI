@@ -1,0 +1,17 @@
+/* StatsPAI brand colours (logo kit 2026-12): Klein blue #2340F5, ink #15161A.
+   Material reads these when the palette uses primary/accent "custom". */
+:root > * {
+  --md-primary-fg-color: #2340F5;
+  --md-primary-fg-color--light: #5A6FF8;
+  --md-primary-fg-color--dark: #1A30BE;
+  --md-accent-fg-color: #1A30BE;
+  --md-accent-fg-color--transparent: rgba(35, 64, 245, 0.1);
+}
+
+/* On the dark scheme the full-strength blue is too dark for text links;
+   the kit's light blue (#8FA0FF) is its dark-background variant. */
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #8FA0FF;
+  --md-accent-fg-color: #B4C0FF;
+  --md-accent-fg-color--transparent: rgba(143, 160, 255, 0.1);
+}

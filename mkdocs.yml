@@ -13,14 +13,14 @@ theme:
   favicon: logo/favicon.ico
   palette:
     - scheme: default
-      primary: indigo
-      accent: indigo
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Switch to dark mode
     - scheme: slate
-      primary: indigo
-      accent: indigo
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
         name: Switch to light mode
@@ -88,6 +88,9 @@ validation:
     anchors: warn
     absolute_links: warn
     unrecognized_links: warn
+
+extra_css:
+  - stylesheets/brand.css
 
 extra_javascript:
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js

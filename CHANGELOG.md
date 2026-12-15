@@ -73,7 +73,9 @@ All notable changes to StatsPAI will be documented in this file.
 
 - **New logo.** The README banner and footer carry the simplified S mark
   and serif wordmark, and the documentation site now has a matching header
-  logo and favicon.
+  logo and favicon. Both banners are redrawn in the logo's palette (ink,
+  Klein blue `#2340F5`, paper), and the documentation theme uses the same
+  blue in place of Material's indigo.
 
 ## [1.53.0] — 2026-12-15
 
