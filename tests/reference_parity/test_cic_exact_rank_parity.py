@@ -50,7 +50,13 @@ def _identity_panel() -> pd.DataFrame:
 
 @pytest.fixture(scope="module")
 def identity():
-    df = pd.read_csv(FIX / "cic_identity.csv")
+    # Python's float() is correctly rounded, so these are the doubles R
+    # and Stata read. pandas' default CSV parser is not exactly round-trip
+    # on every platform (Linux CI differed in the last bit on half the
+    # rows). The identity holds either way: equal strings give equal
+    # doubles.
+    df = pd.read_csv(FIX / "cic_identity.csv", dtype={"y": str})
+    df["y"] = [float(v) for v in df["y"]]
     pd.testing.assert_frame_equal(df, _identity_panel(), check_exact=True)
     df["post"] = (df["t"] == 2).astype(int)
     return df
