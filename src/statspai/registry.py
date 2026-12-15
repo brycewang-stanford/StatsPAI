@@ -1379,7 +1379,9 @@ def _build_registry() -> None:
                 "weak-instruments",
             ],
             reference=(
-                "Wooldridge (2010); Stock & Yogo (2005); Fuller (1977); Hansen (1982)"
+                "Wooldridge (2010) [@wooldridge2010econometric]; Stock & Yogo (2005) "
+                "[@stock2005testing]; Fuller (1977) [@fuller1977some]; Hansen (1982) "
+                "[@hansen1982large]"
             ),
             pre_conditions=[
                 "formula includes the (endog ~ instruments) parenthesised block",
@@ -1695,7 +1697,7 @@ def _build_registry() -> None:
                 'select="employed", z=["age", "kids"])'
             ),
             tags=["selection", "heckman", "bias"],
-            reference="Heckman (1979)",
+            reference="Heckman (1979) [@heckman1979sample]",
         )
     )
 
@@ -1974,7 +1976,7 @@ def _build_registry() -> None:
             returns="EconometricResults",
             example='sp.tobit(df, y="hours", x=["wage", "kids"], ll=0)',
             tags=["censored", "tobit", "limited"],
-            reference="Tobin (1958)",
+            reference="Tobin (1958) [@tobin1958estimation]",
         )
     )
 
@@ -2037,7 +2039,10 @@ def _build_registry() -> None:
                 'endog="other_income", instruments=["husband_educ"])'
             ),
             tags=["iv", "probit", "endogeneity", "binary", "limited"],
-            reference="Newey (1987); Rivers and Vuong (1988)",
+            reference=(
+                "Newey (1987) [@newey1987efficient]; Rivers and Vuong (1988) "
+                "[@rivers1988limited]"
+            ),
             assumptions=[
                 "Outcome error and reduced-form errors are jointly normal.",
                 "Instruments are excluded from the outcome equation and "
@@ -2133,7 +2138,10 @@ def _build_registry() -> None:
                 'instruments=["experience"], ll=0)'
             ),
             tags=["iv", "tobit", "endogeneity", "censored", "limited"],
-            reference="Newey (1987); Smith and Blundell (1986)",
+            reference=(
+                "Newey (1987) [@newey1987efficient]; Smith and Blundell (1986) "
+                "[@smith1986exogeneity]"
+            ),
             assumptions=[
                 "Outcome error and reduced-form errors are jointly normal "
                 "and homoskedastic.",
@@ -2254,7 +2262,10 @@ def _build_registry() -> None:
                 'instruments=["distance", "tolls"], errors="multiplicative")'
             ),
             tags=["iv", "poisson", "count", "gmm", "endogeneity", "ppml"],
-            reference="Mullahy (1997); Windmeijer and Santos Silva (1997)",
+            reference=(
+                "Mullahy (1997) [@mullahy1997instrumental]; Windmeijer and Santos "
+                "Silva (1997)"
+            ),
             assumptions=[
                 "Conditional mean is exp(x'b).",
                 "Instruments are uncorrelated with the additive (or "
@@ -2339,7 +2350,7 @@ def _build_registry() -> None:
                 'z=["age", "employer_offer"])'
             ),
             tags=["count", "poisson", "endogenous treatment", "selection"],
-            reference="Terza (1998)",
+            reference="Terza (1998) [@terza1998estimating]",
             assumptions=[
                 "Outcome error and treatment error are jointly normal.",
                 "Conditional on the outcome error, the count is Poisson with "
@@ -2447,7 +2458,7 @@ def _build_registry() -> None:
                 'alt="mode", nests={"ground": ["bus", "car"], "air": ["air"]})'
             ),
             tags=["discrete choice", "nested logit", "iia", "multinomial"],
-            reference="Heiss (2002)",
+            reference="Heiss (2002) [@heiss2002structural]",
             assumptions=[
                 "Unobserved utilities are generalised extreme value with "
                 "the given nesting structure.",
@@ -2498,7 +2509,7 @@ def _build_registry() -> None:
             example="sp.vuong(sp.nbreg(data=df, y='y', x=xs), "
             "sp.hurdle(data=df, y='y', x=xs))",
             tags=["diagnostics", "model selection", "non-nested", "count"],
-            reference="Vuong (1989)",
+            reference="Vuong (1989) [@vuong1989likelihood]",
             assumptions=[
                 "The two models are non-nested and do not coincide at the truth.",
                 "Both are fitted by maximum likelihood on the same observations.",
@@ -2560,7 +2571,10 @@ def _build_registry() -> None:
             returns="dict",
             example='sp.cmtest(sp.tobit(df, y="hours", x=["wage"], ll=0), "normality")',
             tags=["diagnostics", "tobit", "probit", "normality", "specification"],
-            reference="Newey (1985); Tauchen (1985); Skeels and Vella (1999)",
+            reference=(
+                "Newey (1985) [@newey1985maximum]; Tauchen (1985) "
+                "[@tauchen1985diagnostic]; Skeels and Vella (1999) [@skeels1999monte]"
+            ),
             assumptions=[
                 "Under the null the latent error is normal and homoskedastic.",
             ],
@@ -2667,7 +2681,10 @@ def _build_registry() -> None:
                 'data=df, cluster="person")'
             ),
             tags=["count", "negative-binomial", "nbreg", "overdispersion"],
-            reference="Cameron & Trivedi (2013) Regression Analysis of Count Data",
+            reference=(
+                "Cameron & Trivedi (2013) Regression Analysis of Count Data "
+                "[@cameron2013regression]"
+            ),
             alternatives=["poisson", "ppmlhdfe", "xtnbreg", "menbreg"],
         )
     )
@@ -2952,8 +2969,9 @@ def _build_registry() -> None:
             example='sp.did(df, y="wage", treat="treated", time="post")',
             tags=["did", "causal", "treatment", "panel", "staggered", "ddd", "sdid"],
             reference=(
-                "Roth et al. (2023); Callaway & Sant'Anna (2021); Goodman-Bacon "
-                "(2021)"
+                "Roth et al. (2023) [@roth2023whats]; Callaway & Sant'Anna (2021) "
+                "[@callaway2021difference]; Goodman-Bacon (2021) "
+                "[@goodmanbacon2021difference]"
             ),
             pre_conditions=[
                 "data is panel or repeated cross-section with a time column",
@@ -3418,7 +3436,9 @@ def _build_registry() -> None:
                 'i="worker")'
             ),
             tags=["did", "staggered", "causal", "cs", "group_time"],
-            reference="Callaway & Sant'Anna (2021) J. Econometrics",
+            reference=(
+                "Callaway & Sant'Anna (2021) J. Econometrics [@callaway2021difference]"
+            ),
             pre_conditions=[
                 "panel data with unit × time × outcome",
                 "g column: first-treated period; 0, NaN or inf for never-treated",
@@ -3667,7 +3687,7 @@ def _build_registry() -> None:
                 "donut",
                 "fuzzy",
             ],
-            reference="Calonico, Cattaneo, Titiunik (2014)",
+            reference="Calonico, Cattaneo, Titiunik (2014) [@calonico2014robust]",
             pre_conditions=[
                 "running variable x is continuous with support on both sides of c",
                 "treatment assignment is determined by the cutoff c (sharp) or "
@@ -3775,7 +3795,8 @@ def _build_registry() -> None:
             ),
             tags=["agent", "routing", "decision", "guide"],
             reference=(
-                "Baker, Callaway, Cunningham, Goodman-Bacon & Sant'Anna (2026) JEL"
+                "Baker, Callaway, Cunningham, Goodman-Bacon & Sant'Anna (2026) JEL "
+                "[@baker2026difference]"
             ),
             pre_conditions=[
                 "Answers use the keys and values listed by sp.decision_guide(family)",
@@ -3891,7 +3912,7 @@ def _build_registry() -> None:
             returns="CausalResult (or the method's own result class)",
             example='sp.rd(df, y="outcome", x="score", c=0)',
             tags=["rd", "regression discontinuity", "causal", "dispatcher"],
-            reference="Calonico, Cattaneo & Titiunik (2014)",
+            reference="Calonico, Cattaneo & Titiunik (2014) [@calonico2014robust]",
             inherits_from="rdrobust",
             alternatives=["sp.rdrobust", "sp.rd_honest", "sp.rdrandinf"],
         )
@@ -3971,9 +3992,11 @@ def _build_registry() -> None:
                 "conformal",
             ],
             reference=(
-                "Abadie et al. (2010); Ferman & Pinto (2021); Doudchenko & Imbens "
-                "(2016); Xu (2017); Ben-Michael et al. (2022); Chernozhukov et al. "
-                "(2021)"
+                "Abadie et al. (2010) [@abadie2010synthetic]; Ferman & Pinto (2021) "
+                "[@ferman2021synthetic]; Doudchenko & Imbens (2016) "
+                "[@doudchenko2016balancing]; Xu (2017) [@xu2017generalized]; "
+                "Ben-Michael et al. (2022) [@benmichael2022synthetic]; Chernozhukov et "
+                "al. (2021) [@chernozhukov2021exact]"
             ),
             pre_conditions=[
                 "panel data in long form (unit × time × outcome)",
@@ -4220,7 +4243,10 @@ def _build_registry() -> None:
                 "irm",
                 "pliv",
             ],
-            reference="Chernozhukov et al. (2018) Econometrics Journal",
+            reference=(
+                "Chernozhukov et al. (2018) Econometrics Journal "
+                "[@chernozhukov2018double]"
+            ),
             pre_conditions=[
                 "data is tabular (DataFrame); covariates include all confounders "
                 "conditional on which unconfoundedness holds",
@@ -4418,7 +4444,7 @@ def _build_registry() -> None:
                 "representation_learning",
                 "pytorch",
             ],
-            reference="Shalit, Johansson & Sontag (2017) ICML",
+            reference="Shalit, Johansson & Sontag (2017) ICML [@shalit2017estimating]",
             pre_conditions=_neural_common_pre,
             assumptions=_neural_common_assumptions,
             failure_modes=_neural_common_failures,
@@ -4466,7 +4492,7 @@ def _build_registry() -> None:
                 "representation_balance",
                 "pytorch",
             ],
-            reference="Shalit, Johansson & Sontag (2017) ICML",
+            reference="Shalit, Johansson & Sontag (2017) ICML [@shalit2017estimating]",
             pre_conditions=_neural_common_pre,
             assumptions=_neural_common_assumptions
             + [
@@ -4519,7 +4545,7 @@ def _build_registry() -> None:
                 "targeted_regularisation",
                 "pytorch",
             ],
-            reference="Shi, Blei & Veitch (2019) NeurIPS",
+            reference="Shi, Blei & Veitch (2019) NeurIPS [@shi2019adapting]",
             pre_conditions=_neural_common_pre,
             assumptions=_neural_common_assumptions
             + [
@@ -6770,8 +6796,8 @@ def _build_registry() -> None:
                 "x-learner",
             ],
             reference=(
-                "Künzel, Sekhon, Bickel & Yu (2019) PNAS; Nie & Wager (2021) "
-                "Biometrika"
+                "Künzel, Sekhon, Bickel & Yu (2019) PNAS [@kunzel2019metalearners]; "
+                "Nie & Wager (2021) Biometrika [@nie2021quasi]"
             ),
             pre_conditions=[
                 "binary treatment (0/1)",
@@ -7171,8 +7197,8 @@ def _build_registry() -> None:
             example='sp.match(df, y="y", treat="treat", covariates=["x1","x2"])',
             tags=["matching", "propensity", "psm", "treatment"],
             reference=(
-                "Rosenbaum & Rubin (1983); Ho et al. (2007) Political Analysis; "
-                "Stuart (2010) Statistical Science"
+                "Rosenbaum & Rubin (1983) [@rosenbaum1983central]; Ho et al. (2007) "
+                "Political Analysis; Stuart (2010) Statistical Science"
             ),
             pre_conditions=[
                 "binary treatment 0/1",
@@ -7539,7 +7565,7 @@ def _build_registry() -> None:
             tags=["matching", "propensity", "psm", "psmatch2", "stata", "did"],
             reference=(
                 "Leuven & Sianesi (2003) PSMATCH2 (SSC S432001); Rosenbaum & Rubin "
-                "(1983)"
+                "(1983) [@rosenbaum1983central]"
             ),
             pre_conditions=[
                 "binary treatment 0/1",
@@ -7881,7 +7907,10 @@ def _build_registry() -> None:
                 "system-gmm",
                 "dynamic",
             ],
-            reference="Wooldridge (2010); Mundlak (1978); Arellano & Bond (1991)",
+            reference=(
+                "Wooldridge (2010) [@wooldridge2010econometric]; Mundlak (1978) "
+                "[@mundlak1978pooling]; Arellano & Bond (1991) [@arellano1991some]"
+            ),
         )
     )
 
@@ -8022,7 +8051,10 @@ def _build_registry() -> None:
                 'time="year")'
             ),
             tags=["gmm", "dynamic", "panel", "arellano-bond"],
-            reference="Arellano & Bond (1991); Blundell & Bond (1998)",
+            reference=(
+                "Arellano & Bond (1991) [@arellano1991some]; Blundell & Bond (1998) "
+                "[@blundell1998initial]"
+            ),
         )
     )
 
@@ -8073,7 +8105,10 @@ def _build_registry() -> None:
                 "twostep=True, collapse=True)"
             ),
             tags=["gmm", "dynamic", "panel", "blundell-bond", "system-gmm"],
-            reference="Blundell & Bond (1998); Roodman (2009)",
+            reference=(
+                "Blundell & Bond (1998) [@blundell1998initial]; Roodman (2009) "
+                "[@roodman2009xtabond]"
+            ),
         )
     )
 
@@ -8126,7 +8161,7 @@ def _build_registry() -> None:
                 'intervention_time="2020-03-15")'
             ),
             tags=["timeseries", "bayesian", "impact", "intervention"],
-            reference="Brodersen et al. (2015)",
+            reference="Brodersen et al. (2015) [@brodersen2015inferring]",
         )
     )
 
@@ -9782,7 +9817,10 @@ def _build_registry() -> None:
                 'instruments=["meduc"], id="id")'
             ),
             tags=["panel", "iv", "random-effects", "2sls"],
-            reference="Balestra and Varadharajan-Krishnakumar (1987); Baltagi (1981)",
+            reference=(
+                "Balestra and Varadharajan-Krishnakumar (1987) [@balestra1987full]; "
+                "Baltagi (1981) [@baltagi1981simultaneous]"
+            ),
         )
     )
 
@@ -9866,7 +9904,7 @@ def _build_registry() -> None:
                 'correlation="ar1")'
             ),
             tags=["panel", "tscs", "pcse", "beck-katz", "prais-winsten"],
-            reference="Beck and Katz (1995)",
+            reference="Beck and Katz (1995) [@beck1995what]",
         )
     )
 
@@ -19531,7 +19569,7 @@ def _build_registry() -> None:
                 'controls=["experience"], benchmark=["experience"])'
             ),
             tags=["sensitivity", "omitted-variable", "robustness"],
-            reference="Cinelli & Hazlett (2020)",
+            reference="Cinelli & Hazlett (2020) [@cinelli2020making]",
         )
     )
 
@@ -19618,7 +19656,9 @@ def _build_registry() -> None:
                 '["x1", "x2"]])'
             ),
             tags=["robustness", "specification", "multiverse"],
-            reference="Simonsohn, Simmons & Nelson (2020)",
+            reference=(
+                "Simonsohn, Simmons & Nelson (2020) [@simonsohn2020specification]"
+            ),
         )
     )
 
@@ -20040,7 +20080,7 @@ def _build_registry() -> None:
                 'estimand="ATT")'
             ),
             tags=["ipw", "weighting", "propensity", "treatment"],
-            reference="Hirano, Imbens & Ridder (2003)",
+            reference="Hirano, Imbens & Ridder (2003) [@hirano2003efficient]",
         )
     )
 
@@ -20092,7 +20132,10 @@ def _build_registry() -> None:
                 "collider",
                 "bad control",
             ],
-            reference="Pearl (2009); Cunningham (2021)",
+            reference=(
+                "Pearl (2009) [@pearl2009causality]; Cunningham (2021) "
+                "[@cunningham2021causal]"
+            ),
         )
     )
     register(
@@ -20115,7 +20158,7 @@ def _build_registry() -> None:
             returns="DAG object with pre-built structure",
             example='g = sp.dag_example("discrimination"); print(g.summary("D", "Y"))',
             tags=["dag", "causal", "example", "textbook", "mixtape"],
-            reference="Cunningham (2021) ch.3",
+            reference="Cunningham (2021) ch.3 [@cunningham2021causal]",
         )
     )
 
@@ -20182,7 +20225,9 @@ def _build_registry() -> None:
                 'treated_unit="CA", treatment_time=1989)'
             ),
             tags=["synth", "augmented", "scm", "bias-correction"],
-            reference="Ben-Michael, Feller & Rothstein (2021)",
+            reference=(
+                "Ben-Michael, Feller & Rothstein (2021) [@benmichael2021augmented]"
+            ),
         )
     )
 
@@ -20212,7 +20257,7 @@ def _build_registry() -> None:
             returns="EconometricResults with ρ (rho) parameter",
             example='sp.sar(W, data=df, formula="crime ~ income + education")',
             tags=["spatial", "sar", "lag", "ml", "weights"],
-            reference="Anselin (1988)",
+            reference="Anselin (1988) [@anselin1988spatial]",
         )
     )
 
@@ -20241,7 +20286,7 @@ def _build_registry() -> None:
             returns="EconometricResults with λ (lambda) parameter",
             example='sp.sem(W, data=df, formula="crime ~ income + education")',
             tags=["spatial", "sem", "error", "ml"],
-            reference="Anselin (1988)",
+            reference="Anselin (1988) [@anselin1988spatial]",
         )
     )
 
@@ -20263,7 +20308,7 @@ def _build_registry() -> None:
             returns="EconometricResults with ρ, β, θ, and effect decomposition",
             example='sp.sdm(W, data=df, formula="crime ~ income + education")',
             tags=["spatial", "sdm", "durbin", "spillover"],
-            reference="LeSage & Pace (2009)",
+            reference="LeSage & Pace (2009) [@lesage2009introduction]",
         )
     )
 
@@ -20314,7 +20359,7 @@ def _build_registry() -> None:
             ),
             example='sp.bootstrap(df, lambda d: d["y"].mean(), n_boot=2000)',
             tags=["bootstrap", "inference", "ci", "resampling"],
-            reference="Efron & Tibshirani (1993)",
+            reference="Efron & Tibshirani (1993) [@efron1993introduction]",
         )
     )
 
@@ -20440,7 +20485,10 @@ def _build_registry() -> None:
                 'covariates=["age","edu"])'
             ),
             tags=["g-computation", "g-formula", "standardization", "causal", "robins"],
-            reference="Robins (1986); Hernán & Robins (2020) ch. 13",
+            reference=(
+                "Robins (1986) [@robins1986new]; Hernán & Robins (2020) ch. 13 "
+                "[@hernan2020causal]"
+            ),
         )
     )
 
@@ -20515,7 +20563,10 @@ def _build_registry() -> None:
                 "mediator",
                 "unobserved-confounding",
             ],
-            reference="Pearl (1995); Fulcher et al. (2020)",
+            reference=(
+                "Pearl (1995) [@pearl1995causal]; Fulcher et al. (2020) "
+                "[@fulcher2020robust]"
+            ),
         )
     )
 
@@ -20624,7 +20675,10 @@ def _build_registry() -> None:
                 'time_varying=["L_lag"], baseline=["V"])'
             ),
             tags=["msm", "iptw", "time-varying", "robins", "g-methods", "causal"],
-            reference="Robins, Hernán & Brumback (2000); Cole & Hernán (2008)",
+            reference=(
+                "Robins, Hernán & Brumback (2000) [@robins2000marginal]; Cole & Hernán "
+                "(2008) [@cole2008constructing]"
+            ),
         )
     )
 
@@ -20659,7 +20713,9 @@ def _build_registry() -> None:
                 'tv_confounders=["L"])'
             ),
             tags=["mediation", "interventional", "indirect-effect", "causal"],
-            reference="VanderWeele, Vansteelandt & Robins (2014)",
+            reference=(
+                "VanderWeele, Vansteelandt & Robins (2014) [@vanderweele2014effect]"
+            ),
         )
     )
 
@@ -20706,8 +20762,8 @@ def _build_registry() -> None:
             example='sp.proximal(df, y="y", treat="d", proxy_z=["z"], proxy_w=["w"])',
             tags=["proximal", "unobserved-confounding", "bridge", "causal", "2sls"],
             reference=(
-                "Tchetgen Tchetgen et al. (2020); Miao, Geng & Tchetgen Tchetgen "
-                "(2018)"
+                "Tchetgen Tchetgen et al. (2020) [@tchetgen2020introduction]; Miao, "
+                "Geng & Tchetgen Tchetgen (2018)"
             ),
             pre_conditions=[
                 "at least one treatment-side proxy Z (independent of outcome given U, "
@@ -20839,7 +20895,8 @@ def _build_registry() -> None:
             example='sp.principal_strat(df, y="y", treat="d", strata="s")',
             tags=["principal-stratification", "sace", "late", "compliance", "causal"],
             reference=(
-                "Frangakis & Rubin (2002); Zhang & Rubin (2003); Ding & Lu (2017)"
+                "Frangakis & Rubin (2002) [@frangakis2002principal]; Zhang & Rubin "
+                "(2003) [@zhang2003estimation]; Ding & Lu (2017) [@ding2017principal]"
             ),
             limitations=[
                 "Always-survivor SACE under encouragement design (Mealli "
@@ -20972,8 +21029,8 @@ def _build_registry() -> None:
             example='sp.mediate(df, y="y", treat="d", mediator="m")',
             tags=["mediation", "NDE", "NIE", "imai-keele-tingley", "causal"],
             reference=(
-                "Imai, Keele & Tingley (2010) Psych Methods; VanderWeele (2015) "
-                "Explanation in Causal Inference"
+                "Imai, Keele & Tingley (2010) Psych Methods [@imai2010general]; "
+                "VanderWeele (2015) Explanation in Causal Inference"
             ),
             pre_conditions=[
                 "binary treatment 0/1",
@@ -21214,8 +21271,8 @@ def _build_registry() -> None:
             ),
             tags=["bartik", "shift-share", "iv", "causal", "labor", "trade"],
             reference=(
-                "Adão, Kolesár & Morales (2019) QJE; Borusyak, Hull & Jaravel (2022) "
-                "ReStud"
+                "Adão, Kolesár & Morales (2019) QJE [@ado2019shift]; Borusyak, Hull & "
+                "Jaravel (2022) ReStud [@borusyak2022quasi]"
             ),
             pre_conditions=[
                 "pre-period shares are pre-determined (measured strictly before the "
@@ -21430,7 +21487,8 @@ def _build_registry() -> None:
             example='sp.bayes_mte(df, y="y", treat="d", instrument="z")',
             tags=["bayes", "mte", "heckman-vytlacil", "hte", "late"],
             reference=(
-                "Heckman & Vytlacil (2005, 2007); Brinch, Mogstad & Wiswall (2017)"
+                "Heckman & Vytlacil (2005, 2007) [@heckman2005structural]; Brinch, "
+                "Mogstad & Wiswall (2017) [@brinch2017beyond]"
             ),
             pre_conditions=[
                 "pymc installed",
@@ -21531,7 +21589,7 @@ def _build_registry() -> None:
                 'time_zero="enroll", followup_end="end", outcome="event")'
             ),
             tags=["target_trial", "epidemiology", "observational", "JAMA"],
-            reference="Hernan & Robins (2016); JAMA (2022)",
+            reference="Hernan & Robins (2016) [@hernan2016using]; JAMA (2022)",
         )
     )
     register(
@@ -21554,7 +21612,7 @@ def _build_registry() -> None:
             ],
             returns="CloneCensorWeightResult",
             tags=["target_trial", "ccw", "longitudinal", "dynamic_strategy"],
-            reference="Cain et al. 2010; Hernan et al. 2016",
+            reference="Cain et al. 2010 [@cain2010when]; Hernan et al. 2016",
         )
     )
     register(
@@ -21584,7 +21642,10 @@ def _build_registry() -> None:
             ],
             returns="IPCWResult",
             tags=["censoring", "weighting", "survival", "What If"],
-            reference="Robins & Finkelstein (2000); Cole & Hernan (2008)",
+            reference=(
+                "Robins & Finkelstein (2000) [@robins2000correcting]; Cole & Hernan "
+                "(2008) [@cole2008constructing]"
+            ),
         )
     )
 
@@ -21939,7 +22000,7 @@ def _build_registry() -> None:
             ],
             returns="SWIGGraph",
             tags=["dag", "swig", "counterfactual"],
-            reference="Richardson & Robins (2013)",
+            reference="Richardson & Robins (2013) [@richardson2013single]",
         )
     )
 
@@ -21989,7 +22050,10 @@ def _build_registry() -> None:
             ],
             returns="TransportWeightResult",
             tags=["transport", "external_validity", "weighting"],
-            reference="Stuart et al. (2011); Dahabreh et al. (2020)",
+            reference=(
+                "Stuart et al. (2011) [@stuart2011propensity]; Dahabreh et al. (2020) "
+                "[@dahabreh2020extending]"
+            ),
         )
     )
     register(
@@ -22049,7 +22113,10 @@ def _build_registry() -> None:
             ],
             returns="OPEResult",
             tags=["ope", "contextual_bandits", "rl"],
-            reference="Dudik, Langford & Li (2011); Swaminathan & Joachims (2015)",
+            reference=(
+                "Dudik, Langford & Li (2011); Swaminathan & Joachims (2015) "
+                "[@swaminathan2015counterfactual]"
+            ),
         )
     )
 
@@ -22076,7 +22143,7 @@ def _build_registry() -> None:
             ],
             returns="CEVAEResult",
             tags=["neural_causal", "vae", "latent_confounder"],
-            reference="Louizos et al. (2017)",
+            reference="Louizos et al. (2017) [@louizos2017causal]",
         )
     )
 
@@ -22111,7 +22178,7 @@ def _build_registry() -> None:
                 "What If",
                 "bang_robins",
             ],
-            reference="Robins (1986); Bang & Robins (2005)",
+            reference="Robins (1986) [@robins1986new]; Bang & Robins (2005)",
         )
     )
 
@@ -22171,7 +22238,10 @@ def _build_registry() -> None:
             returns="OR2x2Result",
             example="sp.epi.odds_ratio(50, 20, 30, 40)",
             tags=["epidemiology", "odds_ratio", "2x2", "contingency"],
-            reference="Woolf (1955); Rothman, Greenland & Lash (2008)",
+            reference=(
+                "Woolf (1955) [@woolf1955estimating]; Rothman, Greenland & Lash (2008) "
+                "[@rothman2008modern]"
+            ),
         )
     )
     register(
@@ -22204,7 +22274,9 @@ def _build_registry() -> None:
             returns="RR2x2Result",
             example="sp.epi.relative_risk(50, 950, 10, 990)",
             tags=["epidemiology", "relative_risk", "risk_ratio"],
-            reference="Katz (1978); Rothman, Greenland & Lash (2008)",
+            reference=(
+                "Katz (1978); Rothman, Greenland & Lash (2008) [@rothman2008modern]"
+            ),
         )
     )
     register(
@@ -22308,7 +22380,10 @@ def _build_registry() -> None:
             ],
             returns="MantelHaenszelResult",
             tags=["epidemiology", "stratification", "mantel_haenszel", "confounding"],
-            reference="Mantel & Haenszel (1959); Robins, Breslow & Greenland (1986)",
+            reference=(
+                "Mantel & Haenszel (1959) [@mantel1959statistical]; Robins, Breslow & "
+                "Greenland (1986)"
+            ),
         )
     )
     register(
@@ -22325,7 +22400,10 @@ def _build_registry() -> None:
             ],
             returns="tuple (chi2, p_value)",
             tags=["epidemiology", "homogeneity", "stratification"],
-            reference="Breslow & Day (1980); Tarone (1985)",
+            reference=(
+                "Breslow & Day (1980) [@breslow1980statistical]; Tarone (1985) "
+                "[@tarone1985heterogeneity]"
+            ),
         )
     )
     register(
@@ -22364,7 +22442,7 @@ def _build_registry() -> None:
             ],
             returns="StandardizedRateResult",
             tags=["epidemiology", "standardization", "age_adjustment"],
-            reference="Rothman, Greenland & Lash (2008) ch. 3",
+            reference="Rothman, Greenland & Lash (2008) ch. 3 [@rothman2008modern]",
         )
     )
     register(
@@ -22466,7 +22544,7 @@ def _build_registry() -> None:
             ],
             returns="PleiotropyResult",
             tags=["mendelian_randomization", "egger", "pleiotropy"],
-            reference="Bowden et al. (2015)",
+            reference="Bowden et al. (2015) [@bowden2015mendelian]",
         )
     )
     register(
@@ -22524,7 +22602,7 @@ def _build_registry() -> None:
             ],
             returns="SteigerResult",
             tags=["mendelian_randomization", "directionality", "steiger"],
-            reference="Hemani et al. (2017)",
+            reference="Hemani et al. (2017) [@hemani2017orienting]",
         )
     )
     register(
@@ -22546,7 +22624,7 @@ def _build_registry() -> None:
             ],
             returns="MRPressoResult",
             tags=["mendelian_randomization", "outlier_detection", "presso"],
-            reference="Verbanck et al. (2018)",
+            reference="Verbanck et al. (2018) [@verbanck2018detection]",
         )
     )
     register(
@@ -22567,7 +22645,7 @@ def _build_registry() -> None:
             ],
             returns="RadialResult",
             tags=["mendelian_randomization", "radial", "outlier_detection"],
-            reference="Bowden et al. (2018)",
+            reference="Bowden et al. (2018) [@bowden2018improving]",
         )
     )
 
@@ -22620,7 +22698,9 @@ def _build_registry() -> None:
                 "ipw",
                 "dynamic_regime",
             ],
-            reference="Hernan & Robins (2020) Causal Inference: What If",
+            reference=(
+                "Hernan & Robins (2020) Causal Inference: What If [@hernan2020causal]"
+            ),
         )
     )
     register(
@@ -22713,7 +22793,10 @@ def _build_registry() -> None:
             returns="EstimatorRecommendation",
             example="sp.dag('X -> Y; Z -> X; Z -> Y').recommend_estimator('X', 'Y')",
             tags=["dag", "identification", "estimator_recommendation"],
-            reference="Pearl (2009); Greenland, Pearl & Robins (1999)",
+            reference=(
+                "Pearl (2009) [@pearl2009causality]; Greenland, Pearl & Robins (1999) "
+                "[@greenland1999causal]"
+            ),
         )
     )
 
@@ -22854,7 +22937,7 @@ def _build_registry() -> None:
                 "f_statistic",
                 "weak_iv",
             ],
-            reference="Staiger & Stock (1997)",
+            reference="Staiger & Stock (1997) [@staiger1997instrumental]",
         )
     )
 
@@ -22895,7 +22978,7 @@ def _build_registry() -> None:
                 "sensitivity",
                 "specificity",
             ],
-            reference="Altman & Bland (1994)",
+            reference="Altman & Bland (1994) [@altman1994statistics]",
         )
     )
     register(
@@ -22938,7 +23021,7 @@ def _build_registry() -> None:
             ],
             returns="ROCResult",
             tags=["epidemiology", "ROC", "AUC", "binary_classification"],
-            reference="Hanley & McNeil (1982)",
+            reference="Hanley & McNeil (1982) [@hanley1982meaning]",
         )
     )
     register(
@@ -22963,7 +23046,7 @@ def _build_registry() -> None:
             ],
             returns="KappaResult",
             tags=["epidemiology", "agreement", "kappa", "inter_rater_reliability"],
-            reference="Cohen (1960); Landis & Koch (1977)",
+            reference="Cohen (1960) [@cohen1960coefficient]; Landis & Koch (1977)",
         )
     )
 
@@ -23225,8 +23308,10 @@ def _build_registry() -> None:
             example="sp.did(df, ...).sensitivity()",
             tags=["sensitivity", "robustness", "evalue", "oster", "rosenbaum"],
             reference=(
-                "VanderWeele & Ding (2017); Oster (2019); "
-                "Rosenbaum (2002); Cinelli & Hazlett (2020)"
+                "VanderWeele & Ding (2017) [@vanderweele2017sensitivity]; Oster (2019) "
+                "[@oster2019unobservable]; Rosenbaum (2002) "
+                "[@rosenbaum2002observational]; Cinelli & Hazlett (2020) "
+                "[@cinelli2020making]"
             ),
         )
     )
@@ -23266,7 +23351,10 @@ def _build_registry() -> None:
                 "surrogates=['s1','s2'], long_term_outcome='Y')"
             ),
             tags=["surrogate", "long_term", "causal", "ate"],
-            reference=("Athey, Chetty, Imbens & Kang (2019). NBER WP 26463."),
+            reference=(
+                "Athey, Chetty, Imbens & Kang (2019). NBER WP 26463 "
+                "[@athey2019surrogate]."
+            ),
         )
     )
 
@@ -23330,7 +23418,10 @@ def _build_registry() -> None:
             ],
             returns="EvidenceSynthesisResult",
             tags=["transport", "rwe", "synthesis"],
-            reference="arXiv:2511.19735 (2025); Dahabreh et al. 2020.",
+            reference=(
+                "arXiv:2511.19735 (2025); Dahabreh et al. 2020 "
+                "[@dahabreh2020extending]."
+            ),
         )
     )
     register(
@@ -23552,7 +23643,10 @@ def _build_registry() -> None:
             ],
             returns="SharpOPEResult",
             tags=["ope", "sensitivity", "sharp", "bandit"],
-            reference="Hess, Frauen, Melnychuk & Feuerriegel (arXiv:2502.13022, 2025).",
+            reference=(
+                "Hess, Frauen, Melnychuk & Feuerriegel (arXiv:2502.13022, 2025) "
+                "[@hess2025efficient]."
+            ),
         )
     )
     register(
@@ -23598,7 +23692,7 @@ def _build_registry() -> None:
             ],
             returns="NetworkHTEResult",
             tags=["interference", "network", "hte", "orthogonal"],
-            reference="Wu & Yuan (arXiv:2509.18484, 2025).",
+            reference="Wu & Yuan (arXiv:2509.18484, 2025) [@wu2025estimating].",
         )
     )
     register(
@@ -23618,7 +23712,9 @@ def _build_registry() -> None:
             ],
             returns="InwardOutwardResult",
             tags=["interference", "spillover", "directional"],
-            reference="Fang, Airoldi & Forastiere (arXiv:2506.06615, 2025).",
+            reference=(
+                "Fang, Airoldi & Forastiere (arXiv:2506.06615, 2025) [@fang2025inward]."
+            ),
         )
     )
 
@@ -28784,8 +28880,8 @@ def _build_registry() -> None:
             ),
             tags=["bayes", "did", "staggered", "hierarchical", "posterior"],
             reference=(
-                "Callaway & Sant'Anna (2021); Gelman & Hill (2006) hierarchical "
-                "models"
+                "Callaway & Sant'Anna (2021) [@callaway2021difference]; Gelman & Hill "
+                "(2006) hierarchical models [@gelman2006data]"
             ),
             pre_conditions=[
                 "pymc installed (pip install 'statspai[bayes]')",
@@ -28869,7 +28965,10 @@ def _build_registry() -> None:
                 "instrument='quarter_of_birth')"
             ),
             tags=["bayes", "iv", "2sls", "weak-iv", "posterior"],
-            reference="Kleibergen & Zivot (2003); Chen et al. (2018) weak-IV Bayesian",
+            reference=(
+                "Kleibergen & Zivot (2003) [@kleibergen2003bayesian]; Chen et al. "
+                "(2018) weak-IV Bayesian"
+            ),
             pre_conditions=[
                 "pymc installed",
                 "instrument column(s) exist; exclusion restriction is defensible a "
@@ -28948,7 +29047,10 @@ def _build_registry() -> None:
                 "exposures=['beta_ldl','beta_hdl'])"
             ),
             tags=["mr", "mvmr", "multivariable", "mendelian"],
-            reference="Sanderson et al. (IJE 2019); Yao et al. (arXiv:2509.11519).",
+            reference=(
+                "Sanderson et al. (IJE 2019) [@sanderson2019examination]; Yao et al. "
+                "(arXiv:2509.11519)."
+            ),
         )
     )
 
@@ -28969,7 +29071,10 @@ def _build_registry() -> None:
             ],
             returns="MediationMRResult",
             tags=["mr", "mediation", "two_step"],
-            reference="Burgess, Daniel, Butterworth, Thompson (IJE 2015).",
+            reference=(
+                "Burgess, Daniel, Butterworth, Thompson (IJE 2015) "
+                "[@burgess2015network]."
+            ),
         )
     )
 
@@ -29023,8 +29128,8 @@ def _build_registry() -> None:
             returns="MRBMAResult",
             tags=["mr", "bma", "bayesian", "model_averaging"],
             reference=(
-                "Zuber, Colijn, Klaver & Burgess (Nat Commun 11:29, 2020; "
-                "doi:10.1038/s41467-019-13870-3)."
+                "Zuber, Colijn, Klaver & Burgess (Nat Commun 11:29, 2020 "
+                "[@zuber2020selecting]; doi:10.1038/s41467-019-13870-3)."
             ),
         )
     )
@@ -29159,7 +29264,10 @@ def _build_registry() -> None:
                 "weak_instruments",
                 "pleiotropy",
             ],
-            reference="Wang, Zhao, Bowden, Hemani et al. (2021) PLoS Genet 17(6).",
+            reference=(
+                "Wang, Zhao, Bowden, Hemani et al. (2021) PLoS Genet 17(6) "
+                "[@wang2021causal]."
+            ),
         )
     )
     register(
@@ -29194,7 +29302,7 @@ def _build_registry() -> None:
                 "sparse_pleiotropy",
                 "bic",
             ],
-            reference="Xue, Shen & Pan (2021) AJHG 108(7).",
+            reference="Xue, Shen & Pan (2021) AJHG 108(7) [@xue2021constrained].",
         )
     )
     register(
@@ -29254,8 +29362,8 @@ def _build_registry() -> None:
                 "outlier_resistant",
             ],
             reference=(
-                "Zhao, Wang, Hemani, Bowden & Small (2020) "
-                "Annals of Statistics 48(3)."
+                "Zhao, Wang, Hemani, Bowden & Small (2020) Annals of Statistics 48(3) "
+                "[@zhao2020statistical]."
             ),
         )
     )
@@ -29311,7 +29419,8 @@ def _build_registry() -> None:
             ),
             tags=["bcf", "longitudinal", "panel", "hte"],
             reference=(
-                "Prevot, Häring, Nichols, Holmes & Ganjgahi (arXiv:2508.08418, 2025)."
+                "Prevot, Häring, Nichols, Holmes & Ganjgahi (arXiv:2508.08418, 2025) "
+                "[@prevot2025hierarchical]."
             ),
         )
     )
@@ -29335,7 +29444,7 @@ def _build_registry() -> None:
             returns="LPCMCIResult",
             example="sp.lpcmci(df, variables=['gdp','inflation'], tau_max=4)",
             tags=["causal_discovery", "time_series", "latent", "lpcmci"],
-            reference="Gerhardus & Runge (NeurIPS 2020).",
+            reference="Gerhardus & Runge (NeurIPS 2020) [@gerhardus2020high].",
         )
     )
     register(
@@ -29359,7 +29468,7 @@ def _build_registry() -> None:
             returns="DYNOTEARSResult",
             example="sp.dynotears(df, lag=2)",
             tags=["causal_discovery", "time_series", "notears", "svar"],
-            reference="Pamfil et al. (AISTATS 2020).",
+            reference="Pamfil et al. (AISTATS 2020) [@pamfil2020dynotears].",
         )
     )
 
@@ -29463,7 +29572,9 @@ def _build_registry() -> None:
                 "protected='gender')"
             ),
             tags=["fairness", "preprocessing", "residualize"],
-            reference="Chen & Zhu (arXiv:2403.17852v3, 2024).",
+            reference=(
+                "Chen & Zhu (arXiv:2403.17852v3, 2024) [@chen2024counterfactual]."
+            ),
         )
     )
 
@@ -29504,7 +29615,7 @@ def _build_registry() -> None:
             ],
             returns="FairnessResult",
             tags=["fairness", "equalized_odds", "audit"],
-            reference="Hardt, Price, Srebro (2016), NeurIPS.",
+            reference="Hardt, Price, Srebro (2016), NeurIPS [@hardt2016equality].",
         )
     )
 
@@ -29556,7 +29667,7 @@ def _build_registry() -> None:
             tags=["surrogate", "long_term", "proximal", "unobserved_confounding"],
             reference=(
                 "Imbens, Kallus, Mao & Wang (2025). JRSS-B 87(2), 362-388. "
-                "arXiv:2202.07234."
+                "arXiv:2202.07234 [@imbens2025long]."
             ),
         )
     )
@@ -29777,7 +29888,7 @@ def _build_registry() -> None:
             tags=["dml", "causal", "model_averaging", "ensemble", "plr"],
             reference=(
                 "Ahrens, Hansen, Schaffer & Wiemann (2025). JAE 40(3):249-269. DOI "
-                "10.1002/jae.3103."
+                "10.1002/jae.3103 [@ahrens2025model]."
             ),
         )
     )
@@ -30010,9 +30121,10 @@ def _build_registry() -> None:
                 "long_panel",
             ],
             reference=(
-                "Clarke & Polselli (2025) Econometrics Journal 29(1) 69-86, "
-                "DOI 10.1093/ectj/utaf011; "
-                "Chernozhukov et al. (2018); Cameron & Miller (2015)."
+                "Clarke & Polselli (2025) Econometrics Journal 29(1) 69-86, DOI "
+                "10.1093/ectj/utaf011 [@clarke2025double]; Chernozhukov et al. (2018) "
+                "[@chernozhukov2018double]; Cameron & Miller (2015) "
+                "[@cameron2015practitioner]."
             ),
             pre_conditions=[
                 "long panel: at least unit and outcome columns; include_time_fe=True "
@@ -30197,7 +30309,11 @@ def _build_registry() -> None:
                 "min_records=5)"
             ),
             tags=["diversity", "ecology", "entropy", "outcome-construction"],
-            reference="Shannon (1948); Simpson (1949); Pielou (1966); Hill (1973).",
+            reference=(
+                "Shannon (1948) [@shannon1948mathematical]; Simpson (1949) "
+                "[@simpson1949measurement]; Pielou (1966) [@pielou1966measurement]; "
+                "Hill (1973) [@hill1973diversity]."
+            ),
         )
     )
 
@@ -30468,11 +30584,11 @@ def _build_registry() -> None:
             ],
             reference=(
                 "Lal, Lockhart, Xu and Zu (2024) Political Analysis 32(4), 521-540. "
-                "Lee, McCrary, Moreira and Porter (2022) AER 112(10), 3260-3290. "
-                "Olea and Pflueger (2013) JBES 31(3), 358-369. "
-                "Conley, Hansen and Rossi (2012) ReStat 94(1), 260-272. "
-                "Blandhol, Bonney, Mogstad and Torgovitsky (2022/2025) NBER WP 29709. "
-                "Słoczyński (2024) arXiv:2011.06695."
+                "Lee, McCrary, Moreira and Porter (2022) AER 112(10), 3260-3290. Olea "
+                "and Pflueger (2013) JBES 31(3), 358-369. Conley, Hansen and Rossi "
+                "(2012) ReStat 94(1), 260-272. Blandhol, Bonney, Mogstad and "
+                "Torgovitsky (2022/2025) NBER WP 29709. Słoczyński (2024) "
+                "arXiv:2011.06695 [@lal2024much]."
             ),
         )
     )
@@ -30764,7 +30880,10 @@ def _build_registry() -> None:
             returns="CausalResult",
             example='sp.hal_tmle(df, y="y", treat="d", covariates=["x1","x2","x3"])',
             tags=["tmle", "hal", "semiparametric", "causal", "double-robust"],
-            reference="Li, Qiu, Wang & van der Laan (2025). arXiv:2506.17214.",
+            reference=(
+                "Li, Qiu, Wang & van der Laan (2025). arXiv:2506.17214 "
+                "[@li2025regularized]."
+            ),
             limitations=[
                 "variant='projection' raises NotImplementedError — the "
                 "Riesz-projection targeting step from Li-Qiu-Wang-vdL "
@@ -30902,7 +31021,7 @@ def _build_registry() -> None:
             tags=["rl", "causal", "policy", "offline"],
             reference=(
                 "Li, Zhang & Bareinboim (2025). arXiv:2510.21110. Cunha et al. "
-                "(2512.18135)."
+                "(2512.18135) [@li2025confounding]."
             ),
         )
     )
@@ -30959,7 +31078,7 @@ def _build_registry() -> None:
                 'proxy_w=["w"])'
             ),
             tags=["proximal", "pci", "bidirectional"],
-            reference="Min, Zhang & Luo (2025). arXiv:2507.13965.",
+            reference="Min, Zhang & Luo (2025). arXiv:2507.13965 [@min2025regression].",
         )
     )
 
@@ -30995,7 +31114,10 @@ def _build_registry() -> None:
                 "delta=0.1)"
             ),
             tags=["proximal", "mtp", "modified-treatment-policy", "pci"],
-            reference="Olivas-Martinez, Gilbert & Rotnitzky (2025). arXiv:2512.12038.",
+            reference=(
+                "Olivas-Martinez, Gilbert & Rotnitzky (2025). arXiv:2512.12038 "
+                "[@olivas2025proximal]."
+            ),
         )
     )
 
@@ -31539,7 +31661,10 @@ def _build_registry() -> None:
                 "experimental",
                 "agent-native",
             ],
-            reference="Veitch, Sridhar & Blei (UAI 2019); arXiv:1905.12741.",
+            reference=(
+                "Veitch, Sridhar & Blei (UAI 2019) [@veitch2019adapting]; "
+                "arXiv:1905.12741."
+            ),
             stability="experimental",
             limitations=[
                 "embedder='sbert' requires the optional sentence-transformers "
@@ -31672,10 +31797,10 @@ def _build_registry() -> None:
                 "agent-native",
             ],
             reference=(
-                "Egami, Hinck, Stewart & Wei (NeurIPS 2023); "
-                "arXiv:2306.04746. Hausman et al. (1998). Fuller "
-                "(1987) doi:10.1002/9780470316665; Carroll et al. "
-                "(2006) doi:10.1201/9781420010138."
+                "Egami, Hinck, Stewart & Wei (NeurIPS 2023) [@egami2023imperfect]; "
+                "arXiv:2306.04746. Hausman et al. (1998). Fuller (1987) "
+                "doi:10.1002/9780470316665; Carroll et al. (2006) "
+                "doi:10.1201/9781420010138 [@carroll2006measurement]."
             ),
             stability="experimental",
             limitations=[
@@ -31901,7 +32026,7 @@ def _build_registry() -> None:
                 "outcome='vote', endog='expo', shares=S, shocks=g)"
             ),
             tags=["bartik", "shift_share", "iv", "political_science"],
-            reference="Park (2026), arXiv:2603.00135 [park2026shift].",
+            reference="Park (2026), arXiv:2603.00135 [@park2026shift].",
         )
     )
 
@@ -32007,7 +32132,7 @@ def _build_registry() -> None:
                 "outcome='vote', endog='exp', shares=S, shocks=G)"
             ),
             tags=["bartik", "shift_share", "iv", "panel", "political_science"],
-            reference="Park (2026), arXiv:2603.00135 [park2026shift].",
+            reference="Park (2026), arXiv:2603.00135 [@park2026shift].",
         )
     )
 
@@ -32163,9 +32288,11 @@ def _build_registry() -> None:
                 "two-sample",
             ],
             reference=(
-                "Burgess et al. 2013; Bowden et al. 2015/2016/2017/2018; "
-                "Verbanck et al. 2018; Hartwig et al. 2017; Sanderson et al. "
-                "2019; Zuber et al. 2020."
+                "Burgess et al. 2013 [@burgess2013mendelian]; Bowden et al. "
+                "2015/2016/2017/2018 [@bowden2015mendelian]; Verbanck et al. 2018 "
+                "[@verbanck2018detection]; Hartwig et al. 2017 [@hartwig2017robust]; "
+                "Sanderson et al. 2019 [@sanderson2019examination]; Zuber et al. 2020 "
+                "[@zuber2020selecting]."
             ),
             pre_conditions=[
                 "SNP-summary statistics for exposure and outcome aligned by SNP",
@@ -32281,7 +32408,8 @@ def _build_registry() -> None:
             ],
             reference=(
                 "Lei & Candès 2021 JRSS-B; Tibshirani et al. 2019 NeurIPS; "
-                "Kim-Jeong-Barber-Lee 2024; Romano et al. 2019."
+                "Kim-Jeong-Barber-Lee 2024; Romano et al. 2019 "
+                "[@romano2019conformalized]."
             ),
             pre_conditions=[
                 "calibration sample disjoint from training sample (auto-split or "
@@ -32393,10 +32521,11 @@ def _build_registry() -> None:
                 "causal",
             ],
             reference=(
-                "Hudgens & Halloran 2008 JASA; Aronow & Samii 2017 AoAS; "
-                "Manski 1993; Bramoullé-Djebbari-Fortin 2009; "
-                "Wu & Yuan 2025 (arXiv:2509.18484); Bai 2022; Ding et al. 2025; "
-                "Zhou et al. 2025; Zhao et al. 2026."
+                "Hudgens & Halloran 2008 JASA [@hudgens2008toward]; Aronow & Samii "
+                "2017 AoAS; Manski 1993 [@manski1993identification]; "
+                "Bramoullé-Djebbari-Fortin 2009; Wu & Yuan 2025 (arXiv:2509.18484) "
+                "[@wu2025estimating]; Bai 2022; Ding et al. 2025; Zhou et al. 2025; "
+                "Zhao et al. 2026."
             ),
             pre_conditions=[
                 "clustered data OR network / adjacency matrix",
@@ -32486,8 +32615,9 @@ def _build_registry() -> None:
             example='sp.qdid(df, y="wage", group="treat", time="post")',
             tags=["qte", "qdid", "cic", "distributional", "did", "causal"],
             reference=(
-                "Koenker & Bassett (1978) for the quantiles; Athey & Imbens "
-                "(2006) Econometrica §5 for why CiC is preferred to QDiD"
+                "Koenker & Bassett (1978) for the quantiles [@koenker1978regression]; "
+                "Athey & Imbens (2006) Econometrica §5 for why CiC is preferred to "
+                "QDiD [@athey2006identification]"
             ),
             pre_conditions=[
                 "panel or repeated cross-section",
@@ -32571,7 +32701,10 @@ def _build_registry() -> None:
                 'time="year", t=1978, tmin1=1975, tmin2=1974)'
             ),
             tags=["qte", "qtt", "did", "panel", "distributional", "causal"],
-            reference=("Callaway & Li (2019) Quantitative Economics 10(4), 1579-1618"),
+            reference=(
+                "Callaway & Li (2019) Quantitative Economics 10(4), 1579-1618 "
+                "[@callaway2019quantile]"
+            ),
             pre_conditions=[
                 "balanced panel over three periods",
                 "binary treatment, read at period t",
@@ -32656,7 +32789,9 @@ def _build_registry() -> None:
             ),
             tags=["qte", "quantile", "distributional", "causal"],
             reference=(
-                "Koenker & Bassett (1978); Firpo (2007); Chernozhukov & Hansen (2005)"
+                "Koenker & Bassett (1978) [@koenker1978regression]; Firpo (2007) "
+                "[@firpo2007efficient]; Chernozhukov & Hansen (2005) "
+                "[@chernozhukov2005model]"
             ),
             pre_conditions=[
                 "binary treatment (all methods)",
@@ -32752,7 +32887,10 @@ def _build_registry() -> None:
             returns="DoseResponseResult",
             example='sp.dose_response(df, y="y", treat="dose", covariates=["x1","x2"])',
             tags=["continuous_treatment", "dose_response", "gps", "causal"],
-            reference="Hirano & Imbens (2004); Kennedy et al. (2017) JRSSB",
+            reference=(
+                "Hirano & Imbens (2004) [@hirano2004propensity]; Kennedy et al. (2017) "
+                "JRSSB [@kennedy2017parametric]"
+            ),
             pre_conditions=[
                 "treat is continuous (numeric, not binary)",
                 "covariates comprise the confounding set",
@@ -33237,7 +33375,10 @@ def _build_registry() -> None:
                 'covariates=["age","edu"])'
             ),
             tags=["multi_treatment", "multi_arm", "aipw", "causal"],
-            reference="Robins et al. (1994); Imbens (2000); Yang et al. (2016)",
+            reference=(
+                "Robins et al. (1994) [@robins1994estimation]; Imbens (2000); Yang et "
+                "al. (2016)"
+            ),
             pre_conditions=[
                 "treat is integer-valued with ≥ 2 distinct levels",
                 "covariates comprise the confounding set",
@@ -35101,7 +35242,10 @@ def _build_registry() -> None:
             returns="CausalResult",
             example=('sp.did_2x2(df, y="earnings", treat="treated", time="year")'),
             tags=["did", "2x2", "canonical", "causal"],
-            reference="Card & Krueger (1994); Angrist & Pischke (2009) MHE Ch.5",
+            reference=(
+                "Card & Krueger (1994) [@cardkrueger1994minimum]; Angrist & Pischke "
+                "(2009) MHE Ch.5 [@angrist2009mostly]"
+            ),
             pre_conditions=[
                 "data has exactly two time periods (pre, post)",
                 "treat is 0/1 constant within unit (unit-level, not time-varying)",
@@ -37300,8 +37444,11 @@ def _build_registry() -> None:
                 'window=(-3, 3), crit_dist="t")'
             ),
             tags=["did", "event_study", "twfe", "ols", "lead_lag"],
-            reference="Standard event-study; Roth (2022) on pre-test bias; "
-            "Sun & Abraham (2021) on dynamic contamination.",
+            reference=(
+                "Standard event-study; Roth (2022) on pre-test bias "
+                "[@roth2022pretest]; Sun & Abraham (2021) on dynamic contamination "
+                "[@sun2021estimating]."
+            ),
             pre_conditions=[
                 "panel with unit × time × outcome",
                 "treat_time column gives first-treatment period (or 0/NaN)",
@@ -38559,9 +38706,11 @@ def _build_registry() -> None:
                 'covariates=["age","edu"])'
             ),
             tags=["did", "overlap", "propensity", "weighted", "causal"],
-            reference="Li, Morgan & Zaslavsky (2018) JASA on overlap weights; "
-            "applied to DiD by several authors [formulas unverified — specific "
-            "citation to be confirmed].",
+            reference=(
+                "Li, Morgan & Zaslavsky (2018) JASA on overlap weights "
+                "[@li2018balancing]; applied to DiD by several authors [formulas "
+                "unverified — specific citation to be confirmed]."
+            ),
             pre_conditions=[
                 "2 periods, binary treat",
                 "covariates with variation",
@@ -39615,9 +39764,10 @@ def _build_registry() -> None:
                 "markup",
             ],
             reference=(
-                "Olley & Pakes (1996, Econometrica); Levinsohn & Petrin "
-                "(2003, RES); Ackerberg, Caves & Frazer (2015, Econometrica); "
-                "Wooldridge (2009, EL)."
+                "Olley & Pakes (1996, Econometrica) [@olley1996dynamics]; Levinsohn & "
+                "Petrin (2003, RES) [@levinsohn2003estimating]; Ackerberg, Caves & "
+                "Frazer (2015, Econometrica) [@ackerberg2015identification]; "
+                "Wooldridge (2009, EL) [@wooldridge2009estimating]."
             ),
             pre_conditions=[
                 "Long panel with at least 2 consecutive years per firm (lag operator).",

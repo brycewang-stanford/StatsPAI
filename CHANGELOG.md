@@ -23,6 +23,21 @@ All notable changes to StatsPAI will be documented in this file.
   portfolio.
 - Guide: `docs/guides/portfolio_sorts.md`.
 
+### Fixed
+
+- `result.report()` on a result without a pre-trend test, such as an
+  `sp.aggte` aggregate, said that "not rejecting is weak evidence for
+  parallel trends", as if a test had been run and not rejected. It now
+  says that no test is attached. No number changes.
+
+### Documentation
+
+- 116 registry references written as free text now also carry the key of
+  their entry in `paper.bib` (175 citations), so agent cards and the
+  website can show the full reference and its DOI. A key was added only
+  where exactly one entry matches the authors, their number and the year.
+  Ambiguous ones, such as "Hernan (2016)", stay as text.
+
 ## [1.52.0] — 2026-12-13
 
 A small release. Two new functions decide by computation whether two

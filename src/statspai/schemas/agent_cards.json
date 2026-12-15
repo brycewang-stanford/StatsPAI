@@ -404,7 +404,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Wooldridge (2010); Stock & Yogo (2005); Fuller (1977); Hansen (1982)",
+    "reference": "Wooldridge (2010) [@wooldridge2010econometric]; Stock & Yogo (2005) [@stock2005testing]; Fuller (1977) [@fuller1977some]; Hansen (1982) [@hansen1982large]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults",
@@ -1175,7 +1175,7 @@
       "reference": "curated",
       "returns": "curated"
     },
-    "reference": "Heckman (1979)",
+    "reference": "Heckman (1979) [@heckman1979sample]",
     "returns": {
       "class": "CausalResult",
       "description": "EconometricResults",
@@ -1920,7 +1920,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Tobin (1958)",
+    "reference": "Tobin (1958) [@tobin1958estimation]",
     "returns": {
       "class": "CausalResult",
       "description": "EconometricResults",
@@ -2140,7 +2140,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Newey (1987); Rivers and Vuong (1988)",
+    "reference": "Newey (1987) [@newey1987efficient]; Rivers and Vuong (1988) [@rivers1988limited]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults",
@@ -2307,7 +2307,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Newey (1987); Smith and Blundell (1986)",
+    "reference": "Newey (1987) [@newey1987efficient]; Smith and Blundell (1986) [@smith1986exogeneity]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults",
@@ -2485,7 +2485,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Mullahy (1997); Windmeijer and Santos Silva (1997)",
+    "reference": "Mullahy (1997) [@mullahy1997instrumental]; Windmeijer and Santos Silva (1997)",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults",
@@ -2690,7 +2690,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Terza (1998)",
+    "reference": "Terza (1998) [@terza1998estimating]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults",
@@ -2852,7 +2852,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Heiss (2002)",
+    "reference": "Heiss (2002) [@heiss2002structural]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults",
@@ -3028,7 +3028,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Vuong (1989)",
+    "reference": "Vuong (1989) [@vuong1989likelihood]",
     "returns": {
       "class": "dict",
       "description": "dict",
@@ -3123,7 +3123,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Newey (1985); Tauchen (1985); Skeels and Vella (1999)",
+    "reference": "Newey (1985) [@newey1985maximum]; Tauchen (1985) [@tauchen1985diagnostic]; Skeels and Vella (1999) [@skeels1999monte]",
     "returns": {
       "class": "dict",
       "description": "dict",
@@ -3248,7 +3248,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Cameron & Trivedi (2013) Regression Analysis of Count Data",
+    "reference": "Cameron & Trivedi (2013) Regression Analysis of Count Data [@cameron2013regression]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults",
@@ -3719,7 +3719,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Roth et al. (2023); Callaway & Sant'Anna (2021); Goodman-Bacon (2021)",
+    "reference": "Roth et al. (2023) [@roth2023whats]; Callaway & Sant'Anna (2021) [@callaway2021difference]; Goodman-Bacon (2021) [@goodmanbacon2021difference]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -4362,7 +4362,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Callaway & Sant'Anna (2021) J. Econometrics",
+    "reference": "Callaway & Sant'Anna (2021) J. Econometrics [@callaway2021difference]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -4811,7 +4811,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Calonico, Cattaneo, Titiunik (2014)",
+    "reference": "Calonico, Cattaneo, Titiunik (2014) [@calonico2014robust]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -5164,7 +5164,7 @@
       "reference": "curated",
       "returns": "curated"
     },
-    "reference": "Baker, Callaway, Cunningham, Goodman-Bacon & Sant'Anna (2026) JEL",
+    "reference": "Baker, Callaway, Cunningham, Goodman-Bacon & Sant'Anna (2026) JEL [@baker2026difference]",
     "returns": {
       "class": "dict",
       "description": "dict: routes / pending_routes / unanswered / next_question / guide",
@@ -5363,7 +5363,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Calonico, Cattaneo & Titiunik (2014)",
+    "reference": "Calonico, Cattaneo & Titiunik (2014) [@calonico2014robust]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult (or the method's own result class)",
@@ -5560,7 +5560,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Abadie et al. (2010); Ferman & Pinto (2021); Doudchenko & Imbens (2016); Xu (2017); Ben-Michael et al. (2022); Chernozhukov et al. (2021)",
+    "reference": "Abadie et al. (2010) [@abadie2010synthetic]; Ferman & Pinto (2021) [@ferman2021synthetic]; Doudchenko & Imbens (2016) [@doudchenko2016balancing]; Xu (2017) [@xu2017generalized]; Ben-Michael et al. (2022) [@benmichael2022synthetic]; Chernozhukov et al. (2021) [@chernozhukov2021exact]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -5879,7 +5879,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Chernozhukov et al. (2018) Econometrics Journal",
+    "reference": "Chernozhukov et al. (2018) Econometrics Journal [@chernozhukov2018double]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -6189,7 +6189,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Shalit, Johansson & Sontag (2017) ICML",
+    "reference": "Shalit, Johansson & Sontag (2017) ICML [@shalit2017estimating]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -6445,7 +6445,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Shalit, Johansson & Sontag (2017) ICML",
+    "reference": "Shalit, Johansson & Sontag (2017) ICML [@shalit2017estimating]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -6706,7 +6706,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Shi, Blei & Veitch (2019) NeurIPS",
+    "reference": "Shi, Blei & Veitch (2019) NeurIPS [@shi2019adapting]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -9972,7 +9972,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Kunzel, Sekhon, Bickel & Yu (2019) PNAS; Nie & Wager (2021) Biometrika",
+    "reference": "Kunzel, Sekhon, Bickel & Yu (2019) PNAS [@kunzel2019metalearners]; Nie & Wager (2021) Biometrika [@nie2021quasi]",
     "returns": {
       "class": "CausalResult",
       "description": "Meta-learner result with CATE predictions",
@@ -10207,7 +10207,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Rosenbaum & Rubin (1983); Ho et al. (2007) Political Analysis; Stuart (2010) Statistical Science",
+    "reference": "Rosenbaum & Rubin (1983) [@rosenbaum1983central]; Ho et al. (2007) Political Analysis; Stuart (2010) Statistical Science",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -10779,7 +10779,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Leuven & Sianesi (2003) PSMATCH2 (SSC S432001); Rosenbaum & Rubin (1983)",
+    "reference": "Leuven & Sianesi (2003) PSMATCH2 (SSC S432001); Rosenbaum & Rubin (1983) [@rosenbaum1983central]",
     "returns": {
       "class": "PSMatch2Result",
       "description": "PSMatch2Result (.matched_data / .pstest() / .balance() / .psplot() / .psm_did())",
@@ -11383,7 +11383,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Wooldridge (2010); Mundlak (1978); Arellano & Bond (1991)",
+    "reference": "Wooldridge (2010) [@wooldridge2010econometric]; Mundlak (1978) [@mundlak1978pooling]; Arellano & Bond (1991) [@arellano1991some]",
     "returns": {
       "class": "PanelResults",
       "description": "PanelResults",
@@ -11614,7 +11614,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Arellano & Bond (1991); Blundell & Bond (1998)",
+    "reference": "Arellano & Bond (1991) [@arellano1991some]; Blundell & Bond (1998) [@blundell1998initial]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -11996,7 +11996,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Blundell & Bond (1998); Roodman (2009)",
+    "reference": "Blundell & Bond (1998) [@blundell1998initial]; Roodman (2009) [@roodman2009xtabond]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -12198,7 +12198,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Brodersen et al. (2015)",
+    "reference": "Brodersen et al. (2015) [@brodersen2015inferring]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalImpactEstimator result",
@@ -16061,7 +16061,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Balestra and Varadharajan-Krishnakumar (1987); Baltagi (1981)",
+    "reference": "Balestra and Varadharajan-Krishnakumar (1987) [@balestra1987full]; Baltagi (1981) [@baltagi1981simultaneous]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults",
@@ -16281,7 +16281,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Beck and Katz (1995)",
+    "reference": "Beck and Katz (1995) [@beck1995what]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults",
@@ -47096,7 +47096,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Cinelli & Hazlett (2020)",
+    "reference": "Cinelli & Hazlett (2020) [@cinelli2020making]",
     "returns": {
       "class": "SensemakrResult",
       "description": "Sensitivity analysis result",
@@ -47250,7 +47250,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Simonsohn, Simmons & Nelson (2020)",
+    "reference": "Simonsohn, Simmons & Nelson (2020) [@simonsohn2020specification]",
     "returns": {
       "class": "SpecCurveResult",
       "description": "SpecCurveResult",
@@ -47950,7 +47950,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Hirano, Imbens & Ridder (2003)",
+    "reference": "Hirano, Imbens & Ridder (2003) [@hirano2003efficient]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -48260,7 +48260,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Pearl (2009); Cunningham (2021)",
+    "reference": "Pearl (2009) [@pearl2009causality]; Cunningham (2021) [@cunningham2021causal]",
     "returns": {
       "class": "DAG",
       "description": "DAG object with .adjustment_sets(), .frontdoor_sets(), .backdoor_paths(), .noncausal_paths(), .path_status(), .bad_controls(), .do(), .summary(), .d_separated(), .implied_independencies(), .test_implications(data), .plot()",
@@ -48386,7 +48386,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Ben-Michael, Feller & Rothstein (2021)",
+    "reference": "Ben-Michael, Feller & Rothstein (2021) [@benmichael2021augmented]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult with period-level effects and placebo inference",
@@ -48604,7 +48604,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Anselin (1988)",
+    "reference": "Anselin (1988) [@anselin1988spatial]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults with rho (rho) parameter",
@@ -48757,7 +48757,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Anselin (1988)",
+    "reference": "Anselin (1988) [@anselin1988spatial]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults with lambda (lambda) parameter",
@@ -48903,7 +48903,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "LeSage & Pace (2009)",
+    "reference": "LeSage & Pace (2009) [@lesage2009introduction]",
     "returns": {
       "class": "EconometricResults",
       "description": "EconometricResults with rho, beta, theta, and effect decomposition",
@@ -49051,7 +49051,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Efron & Tibshirani (1993)",
+    "reference": "Efron & Tibshirani (1993) [@efron1993introduction]",
     "returns": {
       "class": "BootstrapResult",
       "description": "BootstrapResult for a scalar statistic; EconometricResults (bootstrap SEs, covariance, z inference) for a vector or a fitted result with .params",
@@ -49332,7 +49332,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Robins (1986); Hernan & Robins (2020) ch. 13",
+    "reference": "Robins (1986) [@robins1986new]; Hernan & Robins (2020) ch. 13 [@hernan2020causal]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -49552,7 +49552,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Pearl (1995); Fulcher et al. (2020)",
+    "reference": "Pearl (1995) [@pearl1995causal]; Fulcher et al. (2020) [@fulcher2020robust]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -49752,7 +49752,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Robins, Hernan & Brumback (2000); Cole & Hernan (2008)",
+    "reference": "Robins, Hernan & Brumback (2000) [@robins2000marginal]; Cole & Hernan (2008) [@cole2008constructing]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -49997,7 +49997,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "VanderWeele, Vansteelandt & Robins (2014)",
+    "reference": "VanderWeele, Vansteelandt & Robins (2014) [@vanderweele2014effect]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult (IIE; IDE and Total in .detail)",
@@ -50205,7 +50205,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Tchetgen Tchetgen et al. (2020); Miao, Geng & Tchetgen Tchetgen (2018)",
+    "reference": "Tchetgen Tchetgen et al. (2020) [@tchetgen2020introduction]; Miao, Geng & Tchetgen Tchetgen (2018)",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -50402,7 +50402,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Frangakis & Rubin (2002); Zhang & Rubin (2003); Ding & Lu (2017)",
+    "reference": "Frangakis & Rubin (2002) [@frangakis2002principal]; Zhang & Rubin (2003) [@zhang2003estimation]; Ding & Lu (2017) [@ding2017principal]",
     "returns": {
       "class": "PrincipalStratResult",
       "description": "PrincipalStratResult",
@@ -50588,7 +50588,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Imai, Keele & Tingley (2010) Psych Methods; VanderWeele (2015) Explanation in Causal Inference",
+    "reference": "Imai, Keele & Tingley (2010) Psych Methods [@imai2010general]; VanderWeele (2015) Explanation in Causal Inference",
     "returns": {
       "class": "CausalResult",
       "description": "MediationAnalysis with .NDE, .NIE, .total, .proportion_mediated",
@@ -51030,7 +51030,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Adao, Kolesar & Morales (2019) QJE; Borusyak, Hull & Jaravel (2022) ReStud",
+    "reference": "Adao, Kolesar & Morales (2019) QJE [@ado2019shift]; Borusyak, Hull & Jaravel (2022) ReStud [@borusyak2022quasi]",
     "returns": {
       "class": "EconometricResults",
       "description": "BartikIV result",
@@ -51697,7 +51697,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Heckman & Vytlacil (2005, 2007); Brinch, Mogstad & Wiswall (2017)",
+    "reference": "Heckman & Vytlacil (2005, 2007) [@heckman2005structural]; Brinch, Mogstad & Wiswall (2017) [@brinch2017beyond]",
     "returns": {
       "class": "BayesianMTEResult",
       "description": "CausalResult with .mte_grid, .posterior, .rhat, .divergences",
@@ -51964,7 +51964,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Hernan & Robins (2016); JAMA (2022)",
+    "reference": "Hernan & Robins (2016) [@hernan2016using]; JAMA (2022)",
     "returns": {
       "class": "TargetTrialProtocol",
       "description": "TargetTrialProtocol",
@@ -52149,7 +52149,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Cain et al. 2010; Hernan et al. 2016",
+    "reference": "Cain et al. 2010 [@cain2010when]; Hernan et al. 2016",
     "returns": {
       "class": "CloneCensorWeightResult",
       "description": "CloneCensorWeightResult",
@@ -52298,7 +52298,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Robins & Finkelstein (2000); Cole & Hernan (2008)",
+    "reference": "Robins & Finkelstein (2000) [@robins2000correcting]; Cole & Hernan (2008) [@cole2008constructing]",
     "returns": {
       "class": "IPCWResult",
       "description": "IPCWResult",
@@ -53041,7 +53041,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Richardson & Robins (2013)",
+    "reference": "Richardson & Robins (2013) [@richardson2013single]",
     "returns": {
       "class": "SWIGGraph",
       "description": "SWIGGraph",
@@ -53289,7 +53289,7 @@
       "reference": "curated",
       "returns": "curated"
     },
-    "reference": "Stuart et al. (2011); Dahabreh et al. (2020)",
+    "reference": "Stuart et al. (2011) [@stuart2011propensity]; Dahabreh et al. (2020) [@dahabreh2020extending]",
     "returns": {
       "class": "TransportWeightResult",
       "description": "TransportWeightResult",
@@ -53569,7 +53569,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Dudik, Langford & Li (2011); Swaminathan & Joachims (2015)",
+    "reference": "Dudik, Langford & Li (2011); Swaminathan & Joachims (2015) [@swaminathan2015counterfactual]",
     "returns": {
       "class": "OPEResult",
       "description": "OPEResult",
@@ -53694,7 +53694,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Louizos et al. (2017)",
+    "reference": "Louizos et al. (2017) [@louizos2017causal]",
     "returns": {
       "class": "CEVAEResult",
       "description": "CEVAEResult",
@@ -53837,7 +53837,7 @@
       "reference": "curated",
       "returns": "curated"
     },
-    "reference": "Robins (1986); Bang & Robins (2005)",
+    "reference": "Robins (1986) [@robins1986new]; Bang & Robins (2005)",
     "returns": {
       "class": "ICEResult",
       "description": "ICEResult",
@@ -54005,7 +54005,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Woolf (1955); Rothman, Greenland & Lash (2008)",
+    "reference": "Woolf (1955) [@woolf1955estimating]; Rothman, Greenland & Lash (2008) [@rothman2008modern]",
     "returns": {
       "class": "OR2x2Result",
       "description": "OR2x2Result",
@@ -54146,7 +54146,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Katz (1978); Rothman, Greenland & Lash (2008)",
+    "reference": "Katz (1978); Rothman, Greenland & Lash (2008) [@rothman2008modern]",
     "returns": {
       "class": "RR2x2Result",
       "description": "RR2x2Result",
@@ -54684,7 +54684,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Mantel & Haenszel (1959); Robins, Breslow & Greenland (1986)",
+    "reference": "Mantel & Haenszel (1959) [@mantel1959statistical]; Robins, Breslow & Greenland (1986)",
     "returns": {
       "class": "MantelHaenszelResult",
       "description": "MantelHaenszelResult",
@@ -54812,7 +54812,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Breslow & Day (1980); Tarone (1985)",
+    "reference": "Breslow & Day (1980) [@breslow1980statistical]; Tarone (1985) [@tarone1985heterogeneity]",
     "returns": {
       "class": "tuple",
       "description": "tuple (chi2, p_value)",
@@ -54922,7 +54922,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Rothman, Greenland & Lash (2008) ch. 3",
+    "reference": "Rothman, Greenland & Lash (2008) ch. 3 [@rothman2008modern]",
     "returns": {
       "class": "StandardizedRateResult",
       "description": "StandardizedRateResult",
@@ -55533,7 +55533,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Bowden et al. (2015)",
+    "reference": "Bowden et al. (2015) [@bowden2015mendelian]",
     "returns": {
       "class": "PleiotropyResult",
       "description": "PleiotropyResult",
@@ -55823,7 +55823,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Hemani et al. (2017)",
+    "reference": "Hemani et al. (2017) [@hemani2017orienting]",
     "returns": {
       "class": "SteigerResult",
       "description": "SteigerResult",
@@ -56000,7 +56000,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Verbanck et al. (2018)",
+    "reference": "Verbanck et al. (2018) [@verbanck2018detection]",
     "returns": {
       "class": "MRPressoResult",
       "description": "MRPressoResult",
@@ -56164,7 +56164,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Bowden et al. (2018)",
+    "reference": "Bowden et al. (2018) [@bowden2018improving]",
     "returns": {
       "class": "RadialResult",
       "description": "RadialResult",
@@ -56291,7 +56291,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Hernan & Robins (2020) Causal Inference: What If",
+    "reference": "Hernan & Robins (2020) Causal Inference: What If [@hernan2020causal]",
     "returns": {
       "class": "LongitudinalResult",
       "description": "LongitudinalResult",
@@ -57317,7 +57317,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Staiger & Stock (1997)",
+    "reference": "Staiger & Stock (1997) [@staiger1997instrumental]",
     "returns": {
       "class": "FStatisticResult",
       "description": "FStatisticResult",
@@ -57438,7 +57438,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Altman & Bland (1994)",
+    "reference": "Altman & Bland (1994) [@altman1994statistics]",
     "returns": {
       "class": "DiagnosticTestResult",
       "description": "DiagnosticTestResult",
@@ -57587,7 +57587,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Hanley & McNeil (1982)",
+    "reference": "Hanley & McNeil (1982) [@hanley1982meaning]",
     "returns": {
       "class": "ROCResult",
       "description": "ROCResult",
@@ -57719,7 +57719,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Cohen (1960); Landis & Koch (1977)",
+    "reference": "Cohen (1960) [@cohen1960coefficient]; Landis & Koch (1977)",
     "returns": {
       "class": "KappaResult",
       "description": "KappaResult",
@@ -58305,7 +58305,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "VanderWeele & Ding (2017); Oster (2019); Rosenbaum (2002); Cinelli & Hazlett (2020)",
+    "reference": "VanderWeele & Ding (2017) [@vanderweele2017sensitivity]; Oster (2019) [@oster2019unobservable]; Rosenbaum (2002) [@rosenbaum2002observational]; Cinelli & Hazlett (2020) [@cinelli2020making]",
     "returns": {
       "class": "SensitivityDashboard",
       "description": "SensitivityDashboard",
@@ -58510,7 +58510,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Athey, Chetty, Imbens & Kang (2019). NBER WP 26463.",
+    "reference": "Athey, Chetty, Imbens & Kang (2019). NBER WP 26463 [@athey2019surrogate].",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -58879,7 +58879,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "arXiv:2511.19735 (2025); Dahabreh et al. 2020.",
+    "reference": "arXiv:2511.19735 (2025); Dahabreh et al. 2020 [@dahabreh2020extending].",
     "returns": {
       "class": "EvidenceSynthesisResult",
       "description": "EvidenceSynthesisResult",
@@ -60341,7 +60341,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Hess, Frauen, Melnychuk & Feuerriegel (arXiv:2502.13022, 2025).",
+    "reference": "Hess, Frauen, Melnychuk & Feuerriegel (arXiv:2502.13022, 2025) [@hess2025efficient].",
     "returns": {
       "class": "SharpOPEResult",
       "description": "SharpOPEResult",
@@ -60614,7 +60614,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Wu & Yuan (arXiv:2509.18484, 2025).",
+    "reference": "Wu & Yuan (arXiv:2509.18484, 2025) [@wu2025estimating].",
     "returns": {
       "class": "NetworkHTEResult",
       "description": "NetworkHTEResult",
@@ -60772,7 +60772,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Fang, Airoldi & Forastiere (arXiv:2506.06615, 2025).",
+    "reference": "Fang, Airoldi & Forastiere (arXiv:2506.06615, 2025) [@fang2025inward].",
     "returns": {
       "class": "InwardOutwardResult",
       "description": "InwardOutwardResult",
@@ -72625,7 +72625,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Callaway & Sant'Anna (2021); Gelman & Hill (2006) hierarchical models",
+    "reference": "Callaway & Sant'Anna (2021) [@callaway2021difference]; Gelman & Hill (2006) hierarchical models [@gelman2006data]",
     "returns": {
       "class": "BayesianDIDResult",
       "description": "CausalResult with .posterior, .rhat, .ess_bulk, .ess_tail, .divergences",
@@ -72896,7 +72896,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Kleibergen & Zivot (2003); Chen et al. (2018) weak-IV Bayesian",
+    "reference": "Kleibergen & Zivot (2003) [@kleibergen2003bayesian]; Chen et al. (2018) weak-IV Bayesian",
     "returns": {
       "class": "BayesianIVResult",
       "description": "CausalResult with .posterior, .rhat, .ess_bulk, .divergences",
@@ -73164,7 +73164,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Sanderson et al. (IJE 2019); Yao et al. (arXiv:2509.11519).",
+    "reference": "Sanderson et al. (IJE 2019) [@sanderson2019examination]; Yao et al. (arXiv:2509.11519).",
     "returns": {
       "class": "MVMRResult",
       "description": "MVMRResult",
@@ -73305,7 +73305,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Burgess, Daniel, Butterworth, Thompson (IJE 2015).",
+    "reference": "Burgess, Daniel, Butterworth, Thompson (IJE 2015) [@burgess2015network].",
     "returns": {
       "class": "MediationMRResult",
       "description": "MediationMRResult",
@@ -73484,7 +73484,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Zuber, Colijn, Klaver & Burgess (Nat Commun 11:29, 2020; doi:10.1038/s41467-019-13870-3).",
+    "reference": "Zuber, Colijn, Klaver & Burgess (Nat Commun 11:29, 2020 [@zuber2020selecting]; doi:10.1038/s41467-019-13870-3).",
     "returns": {
       "class": "MRBMAResult",
       "description": "MRBMAResult",
@@ -73984,7 +73984,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Wang, Zhao, Bowden, Hemani et al. (2021) PLoS Genet 17(6).",
+    "reference": "Wang, Zhao, Bowden, Hemani et al. (2021) PLoS Genet 17(6) [@wang2021causal].",
     "returns": {
       "class": "GrappleResult",
       "description": "GrappleResult",
@@ -74171,7 +74171,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Xue, Shen & Pan (2021) AJHG 108(7).",
+    "reference": "Xue, Shen & Pan (2021) AJHG 108(7) [@xue2021constrained].",
     "returns": {
       "class": "MRcMLResult",
       "description": "MRcMLResult",
@@ -74359,7 +74359,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Zhao, Wang, Hemani, Bowden & Small (2020) Annals of Statistics 48(3).",
+    "reference": "Zhao, Wang, Hemani, Bowden & Small (2020) Annals of Statistics 48(3) [@zhao2020statistical].",
     "returns": {
       "class": "MRRapsResult",
       "description": "MRRapsResult",
@@ -74617,7 +74617,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Prevot, Haring, Nichols, Holmes & Ganjgahi (arXiv:2508.08418, 2025).",
+    "reference": "Prevot, Haring, Nichols, Holmes & Ganjgahi (arXiv:2508.08418, 2025) [@prevot2025hierarchical].",
     "returns": {
       "class": "BCFLongResult",
       "description": "BCFLongResult",
@@ -74797,7 +74797,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Gerhardus & Runge (NeurIPS 2020).",
+    "reference": "Gerhardus & Runge (NeurIPS 2020) [@gerhardus2020high].",
     "returns": {
       "class": "LPCMCIResult",
       "description": "LPCMCIResult",
@@ -74935,7 +74935,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Pamfil et al. (AISTATS 2020).",
+    "reference": "Pamfil et al. (AISTATS 2020) [@pamfil2020dynotears].",
     "returns": {
       "class": "DYNOTEARSResult",
       "description": "DYNOTEARSResult",
@@ -75402,7 +75402,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Chen & Zhu (arXiv:2403.17852v3, 2024).",
+    "reference": "Chen & Zhu (arXiv:2403.17852v3, 2024) [@chen2024counterfactual].",
     "returns": {
       "class": "DataFrame",
       "description": "DataFrame",
@@ -75637,7 +75637,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Hardt, Price, Srebro (2016), NeurIPS.",
+    "reference": "Hardt, Price, Srebro (2016), NeurIPS [@hardt2016equality].",
     "returns": {
       "class": "FairnessResult",
       "description": "FairnessResult",
@@ -75899,7 +75899,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Imbens, Kallus, Mao & Wang (2025). JRSS-B 87(2), 362-388. arXiv:2202.07234.",
+    "reference": "Imbens, Kallus, Mao & Wang (2025). JRSS-B 87(2), 362-388. arXiv:2202.07234 [@imbens2025long].",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -76328,7 +76328,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Ahrens, Hansen, Schaffer & Wiemann (2025). JAE 40(3):249-269. DOI 10.1002/jae.3103.",
+    "reference": "Ahrens, Hansen, Schaffer & Wiemann (2025). JAE 40(3):249-269. DOI 10.1002/jae.3103 [@ahrens2025model].",
     "returns": {
       "class": "DMLAveragingResult",
       "description": "DMLAveragingResult",
@@ -76755,7 +76755,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Clarke & Polselli (2025) Econometrics Journal 29(1) 69-86, DOI 10.1093/ectj/utaf011; Chernozhukov et al. (2018); Cameron & Miller (2015).",
+    "reference": "Clarke & Polselli (2025) Econometrics Journal 29(1) 69-86, DOI 10.1093/ectj/utaf011 [@clarke2025double]; Chernozhukov et al. (2018) [@chernozhukov2018double]; Cameron & Miller (2015) [@cameron2015practitioner].",
     "returns": {
       "class": "DMLPanelResult",
       "description": "DMLPanelResult",
@@ -77116,7 +77116,7 @@
       "reference": "curated",
       "returns": "curated"
     },
-    "reference": "Shannon (1948); Simpson (1949); Pielou (1966); Hill (1973).",
+    "reference": "Shannon (1948) [@shannon1948mathematical]; Simpson (1949) [@simpson1949measurement]; Pielou (1966) [@pielou1966measurement]; Hill (1973) [@hill1973diversity].",
     "returns": {
       "class": "float",
       "description": "float | Series | DataFrame",
@@ -77652,7 +77652,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Lal, Lockhart, Xu and Zu (2024) Political Analysis 32(4), 521-540. Lee, McCrary, Moreira and Porter (2022) AER 112(10), 3260-3290. Olea and Pflueger (2013) JBES 31(3), 358-369. Conley, Hansen and Rossi (2012) ReStat 94(1), 260-272. Blandhol, Bonney, Mogstad and Torgovitsky (2022/2025) NBER WP 29709. Soczynski (2024) arXiv:2011.06695.",
+    "reference": "Lal, Lockhart, Xu and Zu (2024) Political Analysis 32(4), 521-540. Lee, McCrary, Moreira and Porter (2022) AER 112(10), 3260-3290. Olea and Pflueger (2013) JBES 31(3), 358-369. Conley, Hansen and Rossi (2012) ReStat 94(1), 260-272. Blandhol, Bonney, Mogstad and Torgovitsky (2022/2025) NBER WP 29709. Soczynski (2024) arXiv:2011.06695 [@lal2024much].",
     "returns": {
       "class": "IVDiagResult",
       "description": "IVDiagResult",
@@ -78485,7 +78485,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Li, Qiu, Wang & van der Laan (2025). arXiv:2506.17214.",
+    "reference": "Li, Qiu, Wang & van der Laan (2025). arXiv:2506.17214 [@li2025regularized].",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -79011,7 +79011,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Li, Zhang & Bareinboim (2025). arXiv:2510.21110. Cunha et al. (2512.18135).",
+    "reference": "Li, Zhang & Bareinboim (2025). arXiv:2510.21110. Cunha et al. (2512.18135) [@li2025confounding].",
     "returns": {
       "class": "CausalDQNResult",
       "description": "CausalDQNResult",
@@ -79316,7 +79316,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Min, Zhang & Luo (2025). arXiv:2507.13965.",
+    "reference": "Min, Zhang & Luo (2025). arXiv:2507.13965 [@min2025regression].",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -79480,7 +79480,7 @@
       "returns": "curated",
       "typical_n_min": "family"
     },
-    "reference": "Olivas-Martinez, Gilbert & Rotnitzky (2025). arXiv:2512.12038.",
+    "reference": "Olivas-Martinez, Gilbert & Rotnitzky (2025). arXiv:2512.12038 [@olivas2025proximal].",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -81346,7 +81346,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Veitch, Sridhar & Blei (UAI 2019); arXiv:1905.12741.",
+    "reference": "Veitch, Sridhar & Blei (UAI 2019) [@veitch2019adapting]; arXiv:1905.12741.",
     "returns": {
       "class": "TextTreatmentResult",
       "description": "TextTreatmentResult",
@@ -81520,7 +81520,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Egami, Hinck, Stewart & Wei (NeurIPS 2023); arXiv:2306.04746. Hausman et al. (1998). Fuller (1987) doi:10.1002/9780470316665; Carroll et al. (2006) doi:10.1201/9781420010138.",
+    "reference": "Egami, Hinck, Stewart & Wei (NeurIPS 2023) [@egami2023imperfect]; arXiv:2306.04746. Hausman et al. (1998). Fuller (1987) doi:10.1002/9780470316665; Carroll et al. (2006) doi:10.1201/9781420010138 [@carroll2006measurement].",
     "returns": {
       "class": "LLMAnnotatorResult",
       "description": "LLMAnnotatorResult",
@@ -81974,7 +81974,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Park (2026), arXiv:2603.00135 [park2026shift].",
+    "reference": "Park (2026), arXiv:2603.00135 [@park2026shift].",
     "returns": {
       "class": "ShiftSharePoliticalResult",
       "description": "ShiftSharePoliticalResult",
@@ -82397,7 +82397,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Park (2026), arXiv:2603.00135 [park2026shift].",
+    "reference": "Park (2026), arXiv:2603.00135 [@park2026shift].",
     "returns": {
       "class": "ShiftSharePoliticalPanelResult",
       "description": "ShiftSharePoliticalPanelResult",
@@ -82779,7 +82779,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Burgess et al. 2013; Bowden et al. 2015/2016/2017/2018; Verbanck et al. 2018; Hartwig et al. 2017; Sanderson et al. 2019; Zuber et al. 2020.",
+    "reference": "Burgess et al. 2013 [@burgess2013mendelian]; Bowden et al. 2015/2016/2017/2018 [@bowden2015mendelian]; Verbanck et al. 2018 [@verbanck2018detection]; Hartwig et al. 2017 [@hartwig2017robust]; Sanderson et al. 2019 [@sanderson2019examination]; Zuber et al. 2020 [@zuber2020selecting].",
     "returns": {
       "class": "dict",
       "description": "dict | MRResult | MVMRResult | MediationMRResult | MRBMAResult | MRPressoResult | RadialResult | LeaveOneOutResult | SteigerResult | HeterogeneityResult | PleiotropyResult | FStatisticResult | ModeBasedResult",
@@ -82936,7 +82936,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Lei & Candes 2021 JRSS-B; Tibshirani et al. 2019 NeurIPS; Kim-Jeong-Barber-Lee 2024; Romano et al. 2019.",
+    "reference": "Lei & Candes 2021 JRSS-B; Tibshirani et al. 2019 NeurIPS; Kim-Jeong-Barber-Lee 2024; Romano et al. 2019 [@romano2019conformalized].",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult | ConformalCounterfactualResult | ConformalITEResult | ConformalDensityResult | MultiDPConformalResult | DebiasedConformalResult | FairConformalResult | ContinuousConformalResult | InterferenceConformalResult | tuple",
@@ -83064,7 +83064,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Hudgens & Halloran 2008 JASA; Aronow & Samii 2017 AoAS; Manski 1993; Bramoulle-Djebbari-Fortin 2009; Wu & Yuan 2025 (arXiv:2509.18484); Bai 2022; Ding et al. 2025; Zhou et al. 2025; Zhao et al. 2026.",
+    "reference": "Hudgens & Halloran 2008 JASA [@hudgens2008toward]; Aronow & Samii 2017 AoAS; Manski 1993 [@manski1993identification]; Bramoulle-Djebbari-Fortin 2009; Wu & Yuan 2025 (arXiv:2509.18484) [@wu2025estimating]; Bai 2022; Ding et al. 2025; Zhou et al. 2025; Zhao et al. 2026.",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult | NetworkExposureResult | PeerEffectsResult | NetworkHTEResult | InwardOutwardResult | MatchedPairResult | CrossClusterRCTResult | StaggeredClusterRCTResult | DNCGNNDiDResult",
@@ -83221,7 +83221,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Koenker & Bassett (1978) for the quantiles; Athey & Imbens (2006) Econometrica Section 5 for why CiC is preferred to QDiD",
+    "reference": "Koenker & Bassett (1978) for the quantiles [@koenker1978regression]; Athey & Imbens (2006) Econometrica Section 5 for why CiC is preferred to QDiD [@athey2006identification]",
     "returns": {
       "class": "QTEResult",
       "description": "QTEResult",
@@ -83384,7 +83384,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Callaway & Li (2019) Quantitative Economics 10(4), 1579-1618",
+    "reference": "Callaway & Li (2019) Quantitative Economics 10(4), 1579-1618 [@callaway2019quantile]",
     "returns": {
       "class": "QTEResult",
       "description": "QTEResult",
@@ -83573,7 +83573,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Koenker & Bassett (1978); Firpo (2007); Chernozhukov & Hansen (2005)",
+    "reference": "Koenker & Bassett (1978) [@koenker1978regression]; Firpo (2007) [@firpo2007efficient]; Chernozhukov & Hansen (2005) [@chernozhukov2005model]",
     "returns": {
       "class": "QTEResult",
       "description": "QTEResult",
@@ -83783,7 +83783,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Hirano & Imbens (2004); Kennedy et al. (2017) JRSSB",
+    "reference": "Hirano & Imbens (2004) [@hirano2004propensity]; Kennedy et al. (2017) JRSSB [@kennedy2017parametric]",
     "returns": {
       "class": "CausalResult",
       "description": "DoseResponseResult",
@@ -85303,7 +85303,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Robins et al. (1994); Imbens (2000); Yang et al. (2016)",
+    "reference": "Robins et al. (1994) [@robins1994estimation]; Imbens (2000); Yang et al. (2016)",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult with pairwise contrasts",
@@ -88609,7 +88609,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Card & Krueger (1994); Angrist & Pischke (2009) MHE Ch.5",
+    "reference": "Card & Krueger (1994) [@cardkrueger1994minimum]; Angrist & Pischke (2009) MHE Ch.5 [@angrist2009mostly]",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -92033,7 +92033,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Standard event-study; Roth (2022) on pre-test bias; Sun & Abraham (2021) on dynamic contamination.",
+    "reference": "Standard event-study; Roth (2022) on pre-test bias [@roth2022pretest]; Sun & Abraham (2021) on dynamic contamination [@sun2021estimating].",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult with event_study DataFrame",
@@ -94383,7 +94383,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Li, Morgan & Zaslavsky (2018) JASA on overlap weights; applied to DiD by several authors [formulas unverified -- specific citation to be confirmed].",
+    "reference": "Li, Morgan & Zaslavsky (2018) JASA on overlap weights [@li2018balancing]; applied to DiD by several authors [formulas unverified -- specific citation to be confirmed].",
     "returns": {
       "class": "CausalResult",
       "description": "CausalResult",
@@ -96375,7 +96375,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Olley & Pakes (1996, Econometrica); Levinsohn & Petrin (2003, RES); Ackerberg, Caves & Frazer (2015, Econometrica); Wooldridge (2009, EL).",
+    "reference": "Olley & Pakes (1996, Econometrica) [@olley1996dynamics]; Levinsohn & Petrin (2003, RES) [@levinsohn2003estimating]; Ackerberg, Caves & Frazer (2015, Econometrica) [@ackerberg2015identification]; Wooldridge (2009, EL) [@wooldridge2009estimating].",
     "returns": {
       "class": "ProductionResult",
       "description": "ProductionResult",
