@@ -241,7 +241,7 @@ def test_method_comparison_by_importance_sampling():
         return ll + lp + log_ig(ltv, 2, 1) + log_ig(ltw, 2, 1)
 
     start = np.array([0, 1, 5, 1, -1, 0, 0.3, 0])
-    th, w = importance(log_post, start, 4000, 2)
+    th, w = importance(log_post, start, 8000, 2)
     fit = sp.bayes_method_comparison(
         d,
         "m1",

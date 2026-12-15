@@ -297,7 +297,12 @@ def test_nnar_reaches_the_minimum_of_nnet(r):
 
 
 def test_rcar_matches_stata_mlexp():
-    for vce, tag, scale in (("oim", "", 1.0), ("robust", "_robust", 1.0)):
+    # the robust sandwich of mlexp takes numerical scores as well as the
+    # numerical Hessian: omega[2,2] is 2.0e-4 off on macOS, 2.6e-4 on Linux
+    for vce, tag, scale, se_tol in (
+        ("oim", "", 1.0, 2 * NUMERIC_SE),
+        ("robust", "_robust", 1.0, 4 * NUMERIC_SE),
+    ):
         fit = sp.rcar(series("rca"), 2, vce=vce)
         if vce == "robust":  # Stata multiplies by N / (N - 1)
             scale = np.sqrt(fit.n_obs / (fit.n_obs - 1))
@@ -308,7 +313,7 @@ def test_rcar_matches_stata_mlexp():
         close(
             fit.std_errors[order] * scale,
             _reorder(STATA[f"rcar{tag}_se"]),
-            2 * NUMERIC_SE,
+            se_tol,
         )
         close(fit.log_likelihood, STATA["rcar_ll"], EXACT)
 

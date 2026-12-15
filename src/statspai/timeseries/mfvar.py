@@ -206,6 +206,11 @@ def _inferred_rule(index: pd.DatetimeIndex) -> Optional[str]:
     if base.endswith("S") and anchor:
         anchor = _MONTHS[_MONTHS.index(anchor) - 1]
     base = base.rstrip("SE")
+    if base == "Q" and anchor:
+        # Q-SEP and Q-DEC cut the same quarters but label them differently;
+        # pandas 2 calls quarter starts QS-OCT (Q-SEP), pandas 3 QS-JAN
+        # (Q-DEC). Name them by the calendar: OCT, NOV or DEC year ends
+        anchor = _MONTHS[9 + _MONTHS.index(anchor) % 3]
     return f"{base}-{anchor}" if anchor else base
 
 
