@@ -429,8 +429,7 @@ def test_bayes_its_level_shift(pymc):
 
 @pytest.fixture(scope="module")
 def roy_data():
-    # MTE(u) = 2 - 2u, so the ATE is 1 and the treated-minus-untreated
-    # contrast at propensity p is g(p) = 2 - p.
+    # MTE(u) = 2 - 2u, so the ATE is 1.
     rng = np.random.default_rng(0)
     n = 3000
     z = rng.normal(size=n)
@@ -463,16 +462,16 @@ def test_bayes_mte_latent_mode_recovers_the_mte_curve(pymc, roy_data):
     assert res.posterior_mean == pytest.approx(1.0, abs=0.15)
 
 
-def test_bayes_mte_default_mode_is_the_effect_at_propensity(pymc, roy_data):
-    # The documented caveat, pinned: the default curve is g(p), which has
-    # half the slope of the MTE here and averages 1.5, not 1.
+def test_bayes_mte_default_mode_is_local_iv(pymc, roy_data):
+    # Since 1.39 the default polynomial mode is local IV (115b34ba5), so
+    # it recovers the MTE itself, b = (2, -2), not g(p) = 2 - p. Each
+    # coefficient must sit within 2.5 posterior sd of the truth.
     res = sp.bayes_mte(roy_data, y="y", treat="d", instrument="z", poly_u=1, **NUTS)
-    slope, intercept = np.polyfit(
-        res.mte_curve["u"], res.mte_curve["posterior_mean"], 1
-    )
-    assert intercept == pytest.approx(2.0, abs=0.3)
-    assert slope == pytest.approx(-1.0, abs=0.4)
-    assert "treatment-effect-at-propensity" in res.method
+    b = res.trace.posterior["b_mte"].values.reshape(-1, 2)
+    mean, sd = b.mean(axis=0), b.std(axis=0)
+    assert np.all(np.abs(mean - np.array([2.0, -2.0])) < 2.5 * sd)
+    assert res.posterior_mean == pytest.approx(1.0, abs=0.15)
+    assert "local-IV" in res.method
 
 
 # --------------------------------------------------------------------- #
