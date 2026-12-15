@@ -64,6 +64,12 @@ All notable changes to StatsPAI will be documented in this file.
   covariate cells; score estimated from covariates, calipers, the three
   `m.order` values, `ratio = 2` with and without replacement).
 
+### Changed
+
+- **New logo.** The README banner and footer carry the simplified S mark
+  and serif wordmark, and the documentation site now has a matching header
+  logo and favicon.
+
 ## [1.53.0] — 2026-12-15
 
 Portfolio sorts, and the answers to a retest of 1.51.1 on the scripts of

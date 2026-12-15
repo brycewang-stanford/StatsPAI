@@ -9,6 +9,8 @@ edit_uri: edit/main/docs/
 theme:
   name: material
   custom_dir: overrides
+  logo: logo/mark-white.svg
+  favicon: logo/favicon.ico
   palette:
     - scheme: default
       primary: indigo
