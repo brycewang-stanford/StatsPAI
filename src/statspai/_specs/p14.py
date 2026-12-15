@@ -587,8 +587,8 @@ SPECS: List[FunctionSpec] = [
         validation_notes=[
             "tests/test_factor_mf_global_var.py: least squares on the stacked "
             "vector, Wald test from restricted and unrestricted regressions, "
-            "alignment of monthly with calendar and fiscal quarters. No other "
-            "package was compared.",
+            "alignment of monthly with calendar and fiscal quarters. Not "
+            "compared with an outside implementation.",
         ],
     ),
     FunctionSpec(
