@@ -274,7 +274,7 @@ class EstimationResult(ResultProtocolMixin):
 class CausalQuestion:
     """Pre-registered causal question declaration.
 
-    Fields map directly onto the Target Trial Protocol (Hernán 2016)
+    Fields map directly onto the Target Trial Protocol (Hernán & Robins 2016)
     and the "PICOTS + identification" rubric the article describes.
 
     Examples

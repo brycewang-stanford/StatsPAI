@@ -45,10 +45,16 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
-- `result.report()` on a result without a pre-trend test, such as an
-  `sp.aggte` aggregate, said that "not rejecting is weak evidence for
-  parallel trends", as if a test had been run and not rejected. It now
-  says that no test is attached. No number changes.
+- `sp.aggte(...).report()` did not see the pre-trend test of the fit it
+  came from and said that "not rejecting is weak evidence for parallel
+  trends", also when that test rejects. `sp.aggte` now keeps the fit's test
+  in `model_info['fit_pretrend_test']` and the report reads it, so a dynamic
+  aggregate of a rejecting fit gets the same treatment as the fit: the
+  report names the rejection and offers the trend-robust intervals. The
+  report's status and interval can therefore change for such aggregates;
+  the estimates, standard errors and `pretrend_test` of `sp.aggte` do not.
+  A result with no test at all (`pretest="none"`) is now described as
+  having none.
 
 ### Documentation
 
@@ -56,7 +62,11 @@ All notable changes to StatsPAI will be documented in this file.
   their entry in `paper.bib` (175 citations), so agent cards and the
   website can show the full reference and its DOI. A key was added only
   where exactly one entry matches the authors, their number and the year.
-  Ambiguous ones, such as "Hernan (2016)", stay as text.
+  Ambiguous ones stay as text.
+- Two target-trial references now point at their papers: `clone_censor_weight`
+  cites Hernán et al. (2016) [@hernan2016specifying], new in `paper.bib`,
+  and `causal_question` cites Hernán & Robins (2016) [@hernan2016using]
+  in place of a single-author "Hernan (2016)".
 
 ## [1.52.0] — 2026-12-13
 

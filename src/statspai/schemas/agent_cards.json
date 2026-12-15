@@ -52149,7 +52149,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Cain et al. 2010 [@cain2010when]; Hernan et al. 2016",
+    "reference": "Cain et al. 2010 [@cain2010when]; Hernan et al. 2016 [@hernan2016specifying]",
     "returns": {
       "class": "CloneCensorWeightResult",
       "description": "CloneCensorWeightResult",
@@ -56874,7 +56874,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Hernan (2016); Angrist & Pischke (2008)",
+    "reference": "Hernan & Robins (2016) [@hernan2016using]; Angrist & Pischke (2008)",
     "returns": {
       "class": "CausalQuestion",
       "description": "CausalQuestion",

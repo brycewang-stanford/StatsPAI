@@ -20,9 +20,8 @@ time-varying confounders.
 
 References
 ----------
-* Hernan et al. (2016) Target Trial Emulation.
-* Cain et al. (2010) When to Start Antiretroviral Therapy: A Dynamic
-  Regime Approach.
+hernan2016specifying
+cain2010when
 """
 
 from __future__ import annotations

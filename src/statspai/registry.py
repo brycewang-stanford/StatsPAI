@@ -21612,7 +21612,10 @@ def _build_registry() -> None:
             ],
             returns="CloneCensorWeightResult",
             tags=["target_trial", "ccw", "longitudinal", "dynamic_strategy"],
-            reference="Cain et al. 2010 [@cain2010when]; Hernan et al. 2016",
+            reference=(
+                "Cain et al. 2010 [@cain2010when]; Hernan et al. 2016 "
+                "[@hernan2016specifying]"
+            ),
         )
     )
     register(
@@ -22872,7 +22875,9 @@ def _build_registry() -> None:
                 "q.identify(); q.estimate(); q.report()"
             ),
             tags=["workflow", "estimand", "DSL", "target_trial", "identification"],
-            reference="Hernan (2016); Angrist & Pischke (2008)",
+            reference=(
+                "Hernan & Robins (2016) [@hernan2016using]; Angrist & Pischke (2008)"
+            ),
         )
     )
 
