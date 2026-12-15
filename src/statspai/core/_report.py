@@ -385,6 +385,17 @@ def _did_report(result: Any) -> Optional[Dict[str, Any]]:
             f"the pre-trend test rejects parallel trends (p = {p_pre:.3g}): the "
             "conventional estimate carries the bias of the differential trend."
         )
+    elif p_pre is None:
+        # e.g. an sp.aggte aggregate: it does not carry the test of the fit
+        # it came from, so "did not reject" would describe a test not run.
+        rep["basis"].append(
+            "no pre-trend test is attached to this result (an sp.aggte "
+            "aggregate does not carry the test of the fit it came from). A "
+            f"test would have power {power:.2f} against a linear differential "
+            f"trend of {slope:.3g} per period, the trend that would move the "
+            "truth out of the conventional interval, so parallel trends "
+            "cannot be taken as shown (Roth 2022)."
+        )
     else:
         rep["basis"].append(
             f"the pre-trend test has power {power:.2f} against a linear "

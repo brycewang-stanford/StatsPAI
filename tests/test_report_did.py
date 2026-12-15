@@ -125,3 +125,26 @@ def test_honest_did_accepts_the_names_the_literature_uses_for_the_bound():
     for kw in ({"Mbar": 1.0}, {"m_bar": 1}, {"M": [1.0]}):
         got = sp.honest_did(es, method="relative_magnitude", **kw)
         assert got.equals(ref)
+
+
+def test_aggregate_without_a_pretrend_test_does_not_claim_one_was_run():
+    # sp.aggte results carry no pre-trend test. The basis used to say "not
+    # rejecting is weak evidence" for a panel whose own test rejects.
+    df = sp.dgp_did(
+        n_units=200,
+        n_periods=10,
+        effect=0.0,
+        staggered=True,
+        trend_violation=0.1,
+        seed=1,
+    )
+    df["first_treat"] = df["first_treat"].fillna(0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        cs = sp.callaway_santanna(df, y="y", g="first_treat", t="time", i="unit")
+        rep = sp.aggte(cs, type="dynamic").report()
+    assert cs.report()["pretrend_pvalue"] < 0.05
+    assert "pretrend_pvalue" not in rep
+    text = " ".join(rep["basis"])
+    assert "no pre-trend test is attached" in text
+    assert "not rejecting" not in text
