@@ -209,6 +209,7 @@ Colab 等远程 runtime 回传 benchmark 结果时不直推 main，按 [`docs/de
 | [`iv.md`](docs/dev/modules/iv.md) | 工具变量与 MTE |
 | [`formulas_covariates.md`](docs/dev/modules/formulas_covariates.md) | 公式写法、协变量与处理变量的输入约定 |
 | [`treatment_effects.md`](docs/dev/modules/treatment_effects.md) | TMLE、IPW/AIPW、匹配、反驳检验 |
+| [`nonparametric.md`](docs/dev/modules/nonparametric.md) | 多元核回归与密度、平滑、非参数检验、半参数与形状约束 |
 | [`dml.md`](docs/dev/modules/dml.md) | 双重机器学习 |
 | [`causal_discovery_dag.md`](docs/dev/modules/causal_discovery_dag.md) | 因果发现与 DAG |
 | [`structural.md`](docs/dev/modules/structural.md) | 结构模型（BLP、路径分析、生产函数、DDC） |

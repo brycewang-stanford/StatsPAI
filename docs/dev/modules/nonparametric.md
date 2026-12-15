@@ -1,0 +1,29 @@
+# 非参数与半参数方法
+
+> 2026-12-15 新建（第七批问题汇总）。改 `nonparametric/` 的代码前先读完本文件；新的约定直接写在这里，CLAUDE.md §11 只留索引。核密度与局部多项式的早期约定仍在 [`timeseries.md`](timeseries.md)「风险与非参数平滑第三批」。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### Nonparametric estimation A: kernels, densities, smoothers
+
+- 多元核的公共核心在 `nonparametric/_np_kernels.py`、`_np_mixed.py`、`_np_locfit.py`、`_np_search.py`、`_np_inference.py`，不要另写一套核或带宽搜索。
+- `kernel="epan"` 是方差为 1 的 Epanechnikov（Stata 默认、np 的 `epanechnikov`）；`"epanechnikov"` 的支撑是 [-1, 1]。
+- 有序变量的距离是数值之差，不是位次之差（与 np 一致）；标签才用位次。
+- np 的 LS-CV 对 li-racine / wang-van-ryzin 在全部整数上求和；racine-li-yan 按观测归一化。np 对 racineliyan 报告的准则值与它报告的带宽对不上，不要去凑。
+- np 的 `npcdensbw(cv.ls)` 在平方项里保留第 i 个观测，我们按发表的公式去掉；`ConditionalCriterion(square_loo=False)` 复现 np。
+- `npregress` 的平均效应用 HC0 型影响函数，单点用 HC3 型。换成同一种会差 10% 到 75%（模拟）。
+- 带宽搜索的 `ftol` 不要放宽。某个带宽趋于无穷时准则下降很慢，1e-8 会停在平台上（2026-12-14 实测变差）。
+- R `smooth.spline` 的惩罚用 0.333 代替 1/3；`convention="r"` 复现，默认用精确值。权重会缩放到和为 n，所以 `lam` 随之变化。
+- R `loess` 在 span > 1 时带宽乘 sqrt(span)，帮助页写的是 span^(1/p)。
+- `dpik` 默认 `truncate=TRUE` 会丢掉最大的观测；`dpill` 的先导核在 4 个带宽处截断。两者都会让带宽和我们的不同。
+- Stata 18.0 的 `makespline bspline, uniformknots` 自己报错，没有参考值。
+
+### Nonparametric estimation B: tests, semiparametrics, shape constraints
+
+- 检验的公共部分在 `_np_semi_common.py`，核与带宽用 P17 的 `_np_*`，不要另写。
+- `npspec_test` 的 Li-Wang 统计量除以 n(n-1)，np 除以 n^2，差因子 (n-1)/n；p 值一律用自助法，正态近似在 5% 水平只拒绝 1%。
+- `npsig_test` 默认 `pivot=True`。`pivot=False` 才等于 np 的 `In`，但真零假设下拒绝 22%，不要改成默认。
+- `npadditive`、`smooth_coef` 的标准误用留一残差，普通残差会低估。
+- `single_index` 的方差等于 np `npindex`；Stata `sls` 报告 Hessian 方差，是另一个量。小样本覆盖偏低已试过 HC3 与自助法，无改善。
+- `npshape` 的检验在约束边界（常数函数）上拒绝 19%，是零假设复合造成的，已写入文档。
+- `nppanel(method="fe")` 直接解线性方程组，不迭代；书作者的 `npfe` 停得早、`wang` 结果不合理，不要去凑。

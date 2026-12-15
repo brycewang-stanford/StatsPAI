@@ -537,6 +537,29 @@ surface.
 Rule of thumb: `sp.gelbach` decomposes **estimates**; `sp.mediate`
 decomposes **effects**. Pick by the noun in your research question.
 
+### Several mediators, weighting and the efficient score
+
+`sp.mediate_linear`, `sp.mediate_ipw` and `sp.mediate_mr` take one
+mediator or a list, and confounders that the treatment has moved
+(`post_confounders=`). They are the regression, weighting and
+efficient-score routes to the same effects, as Stata `cmed linear`,
+`cmed ipw` and `cmed mr` / `cmed dml`:
+
+```python
+sp.mediate_linear(df, "y", "d", ["m1", "m2"], covariates=["x"])
+sp.mediate_ipw(df, "y", "d", "m", covariates=["x"])
+sp.mediate_mr(df, "y", "d", "m", covariates=["x"])   # cross-fitted learners
+```
+
+`sp.mediate_linear` averages the effects over the sample. `cmed` evaluates
+them at the covariate means; pass `at="means"` to get its numbers. Without
+treatment-covariate interactions the two are the same.
+
+When the question is a shift in who gets treated rather than everybody
+against nobody, `sp.mediate_shift(df, "y", "d", "m", covariates=["x"],
+delta=2.0)` gives the direct and indirect effects of multiplying everybody's
+odds of treatment by `delta` (R `medshift`).
+
 ## 9. Stata / R command mapping
 
 | Task | Stata | R | StatsPAI |
@@ -549,6 +572,8 @@ decomposes **effects**. Pick by the noun in your research question.
 | Four-way mediation/interaction decomposition | `med4way` (user-written) | — | `sp.four_way_decomposition` |
 | Front-door adjustment | — | — | `sp.front_door` |
 | Coefficient-change decomposition | `b1x2` (Gelbach's command) | — | `sp.gelbach` |
+| Several mediators: regression, weighting, efficient score | `cmed linear`, `cmed ipw`, `cmed mr`, `cmed dml` | `CMAverse::cmest` | `sp.mediate_linear`, `sp.mediate_ipw`, `sp.mediate_mr` |
+| Effects of shifting the odds of treatment | — | `medshift` | `sp.mediate_shift` |
 
 Default conventions worth knowing when matching numbers across stacks:
 `sp.mediate`'s bootstrap keeps the simulation path of R

@@ -89,3 +89,36 @@
 - `llr_stata_compat=True` 的退化窗口按 Stata `lpoly`：正权重行少于两行给缺失；否则局部阶数降到窗口内不同 x 的个数减一。
 - nnmatch 偏差校正回归共线时，删哪个协变量按 Stata `teffects` 的主元扫描（剩余平方和最大的先扫，剩下的删掉），不是 `_rmcoll` 的保留靠前者。
 - Firpo QTE/QTT 带协变量的解析 SE 计入 logit 倾向得分的估计（叠加 M 估计）。Stata `ivqte, variance` 的公式把第一阶段项加上而不是减去，Monte Carlo 下其 SE 约为抽样 SD 的 1.65 倍，**不要**拿它当 SE 参照；点估计仍与 ivqte 逐位一致。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### DiD, IV, synthetic control, RD, QTE
+
+- `qte(parity="stata")`：权重平移量 `c = mean(D/p - (1-D)/(1-p))`。
+- `dist_iv(method="aai")` 的标准误用线性权重步的影响函数。ivqte 的公式是非参数权重步的，协变量系数的标准误约为 bootstrap 的两倍。不要改回 2002 年论文的方差。
+
+### Treatment effects, matching, sensitivity, designs
+
+- **`sp.match(ties=)` 三种口径**：默认按数据行序取第一个，与 `arm::matching`（不放回）一致；`"matchit"` 是 MatchIt 的规则（在按得分排好的全体单位里离得最近的一个，同距取左侧；ratio > 1 时从该侧上一次配到的位置起算）。规则由 MatchIt 4.7.2 的黑箱输出推出，没有读源码，实现在 `matching/_matchit_ties.py`。不要把默认改成 `"matchit"`。
+- **`sp.nnmatch` 的 `dtol=0`** 复现 `nnmatch.ado`：权重是 float32，累加是 float64。默认 `dtol=1e-8` 等价于整数精确计算，两者在带权重时可以不同。
+- **`sp.tebalance` 的加权方差用 Stata 口径**，与 `sp.ps_balance` 不同，不要合并成一个。
+- **`sp.rosenbaum_mstat`**：R 的区间端点受 `uniroot` 容差限制（约 1e-4），比对区间时用这个容差，比对偏差值用 1e-10。
+- **`sp.informed_sensitivity`** 用自写的原始对偶内点法解凸 QCQP，不依赖 Gurobi / CVXR。松弛变量必须作为独立未知量保留，早先的对数障碍和线搜索版本都会停滞。无影响结果的约束不起作用时，它的偏差值不唯一，测试只在约束起作用时比较。
+- **`sp.dose_response(method="hirano_imbens")`**：`n_bootstrap=0` 给联立方程的精确夹心误差。Stata 的零偏度变换求根很松，`lnskew0` / `bcskew0` 的比对容差因此是 1e-4 / 2e-3。`test(Bayes_factor)` 不提供。
+- **`sp.g_estimation(se_method="sandwich")`** 对齐 `geex`；DTRreg 的 `sandwich` 把处理模型当已知，数字不同是正常的。
+
+### Mediation and targeted learning
+
+- 中介的共用代码在 `mediation/_med_core.py`（取数、加权最小二乘、logit、叠加方程方差、自助法）和 `_nuisance.py`（交叉拟合）。新估计量放在这上面，不要再写一套。
+- 有处理后混杂时自然效应不可识别，`mediate_*` 直接拒绝，只给干预效应和 CDE，不要改成警告。
+- `cmed` 默认在协变量均值处取效应（`at="means"`），我们默认对样本平均；没有协变量交互时两者相同。对 `cmed` 时要传 `at="means"`。
+- `cmed` 和 cmedR 只有自助法标准误，所以 parity 只比点估计；我们的夹心标准误另用自助法和覆盖率验证。`medDML`、medoutcon、`dyntreatDML` 自己抽折，只能要求差在标准误的一部分以内，不能写成 T2。
+- `mediate_interventional` 的默认 `n_mc=500` 让自助法标准误偏大（书中例子 0.1317，精确算法 0.1109），因为每次重抽都带模拟噪声。默认没有改，需要时用 `n_mc=None`。
+- `tmle_shift` 默认 `fluctuation="weighted"`，txshift 默认是 `standard`。结果模型错误且密度比被截断时，`standard` 有明显偏差，`weighted` 没有，不要改回去。
+- txshift 把密度截在 1/n 以上；外部给定的结果回归在 `tmle` 时要 [0,1] 尺度，在 one-step 时要原始尺度。重做 fixture 要照此处理。
+- 条件密度：训练折以外的值可能落在所有分箱之外，外侧分箱因此扩到全样本范围，危险率截在 1e-6，平滑密度混入 10% 的直方图。去掉任何一个都会出现零密度和 NaN。
+- survtmle 1.1.3.9000 有两种事件时，方差按「先组后事件」排，标签却按「先事件后组」印，生成脚本里已换回。竞争风险的点估计因停止规则不同只到 0.1 个标准误，不能写成对齐。
+- polle 和 survtmle 的方差除以 n，我们除以 n - 1；测试里显式乘了这个因子。
+- origami 1.0.8 的 `folds_vfold_rolling_origin_pooled` 返回的位置不是数据行号，没有进 fixture，我们的版本按性质检验。
+- Super Learner 的折不构成划分时（滚动、自助），元学习器用堆叠的样本外预测，`cv_rows_` 记录对应的行。pipeline 的权重传给每一个接受权重的步骤。
+- 新函数的默认学习器是线性模型、提升树和均值的 Super Learner。3000 行以下用 `GradientBoosting`，因为 `HistGradientBoosting` 的线程在机器繁忙时慢十倍。

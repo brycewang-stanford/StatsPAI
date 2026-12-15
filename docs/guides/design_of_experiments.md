@@ -415,6 +415,39 @@ runs. It is not a convergence proof, and the optimum is located up to the
 spacing of the candidate points. Finish with a local optimiser from
 `res.best` when more digits are needed.
 
+## Will the whole study answer the question
+
+The power formulas in `sp.power` cover standard designs. For any other
+design, write the study down as code and simulate it. A design has a
+model (potential outcomes), an inquiry (the number you want to know), an
+assignment, a measurement step and an estimator. `sp.diagnose_design`
+repeats the study and reports bias, spread, power and coverage
+[@blair2019declaring].
+
+```python
+def model(rng, n, tau):
+    x = rng.normal(size=n)
+    u = 0.7 * x + rng.normal(size=n)
+    return pd.DataFrame({"x": x, "Y0": u, "Y1": u + tau})
+
+design = sp.declare_design(
+    model,
+    inquiry={"ATE": "Y1 - Y0"},
+    estimator={"plain": "Y ~ Z", "adjusted": "Y ~ Z + x"},
+    assignment={"prob": [0.5, 0.5]},
+    measurement={"Y": ("Y0", "Y1")},
+    n=100, tau=0.5)
+
+diagnosis = sp.diagnose_design(sp.redesign(design, n=[50, 100, 200]),
+                               sims=500, seed=1)
+print(diagnosis.table[["n", "estimator", "bias", "rmse", "power", "coverage"]])
+```
+
+Every diagnosand has a Monte Carlo standard error in the same table, so
+read a power of 0.80 from 500 simulations as 0.80 plus or minus 0.02.
+`design.estimate(data)` runs the declared estimators on the real data
+later, which keeps the analysis equal to the one that was diagnosed.
+
 ## How the functions were checked
 
 | Function | Reference | Result |
@@ -434,8 +467,9 @@ spacing of the candidate points. Finish with a local optimiser from
 | `sp.split_data` | `twinning::twin`, `SPlit` | Twinning returns the same rows from the same start. SPlit on par. |
 | `sp.gp_regress` | `rkriging` | Predictions equal to 1e-10 at given hyperparameters. Fitted values agree to 1e-4. |
 | `sp.sequential_design` | known optima | Recovers the optimum of test functions. |
+| `sp.diagnose_design` | `DeclareDesign::diagnose_design` | Diagnosands of the same simulations equal to 1e-12. |
 
-All of these R packages are GPL or LGPL. Nothing was translated from
+Except for `DeclareDesign` (MIT), these R packages are GPL or LGPL. Nothing was translated from
 them. The implementations follow the papers and were compared with R as a
 black box.
 

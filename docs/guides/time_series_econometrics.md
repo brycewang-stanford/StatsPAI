@@ -160,7 +160,73 @@ For the distribution of returns itself, `statspai.risk` has
 `"t"`, `"sstd"`, `"ged"`, `"gpd"` ...), `sp.fit_distribution`,
 `sp.sample_quantile(x, probs, type=)` (R's nine types; type 2 is Stata
 `_pctile`), `sp.hill`, `sp.gpd_fit`, `sp.gev_fit` and
-`sp.extremal_index`.
+`sp.extremal_index`. The full guide to these is
+[Risk, dependence and portfolios](risk_and_portfolio.md). Several return
+series with time-varying correlations are fitted by `sp.mgarch`, see
+[Multivariate volatility models](multivariate_garch.md).
+
+### Nonlinear autoregressions and count series
+
+Test linearity before fitting a regime model. Each test has the model it
+points to:
+
+```python
+sp.tsay_test(y, order=2)                  # quadratic terms in the lags
+sp.tar_test(y, order=2, delay=1)          # linear AR against a threshold AR
+sp.star_test(y, order=2, delay=1)         # against a smooth transition
+sp.tvecm_test(df, ["r_short", "r_long"])  # linear against threshold adjustment
+```
+
+Then fit the model the test supports:
+
+```python
+sp.tar(y, p1=2, p2=2, delay=1)            # two-regime TAR (TSA::tar)
+sp.star(y, order=2, model="lstar")        # logistic or exponential transition
+sp.stvar(df, ["y", "p"], lags=2, threshold_var="y")   # smooth-transition VAR
+sp.tvecm(df, ["r_short", "r_long"], lags=1, n_thresholds=1)
+sp.nnar(y, lags=3, size=2)                # one hidden layer, as forecast::nnetar
+```
+
+The threshold searches try every observed value, so they never stop at a
+worse minimum than a coarse grid. For a smooth transition the search also
+tries the step limit, because with a few hundred observations least squares
+often ends there even when the true process is smooth; the warning then
+gives the best smooth fit and its `start=`.
+
+Counts that depend on their own past have two families. `sp.glarma(y,
+exog, ar=1, ma=1, family="poisson")` puts ARMA terms of the scaled
+residuals in the linear predictor (R `glarma`; also negative binomial and
+binomial). `sp.acm(y, order=(1, 1))` lets the conditional mean follow a
+GARCH-like recursion (R `NTS::ACMx`).
+
+### Interventions, seasonal unit roots, hidden states and long memory
+
+An intervention or another input series enters an ARIMA model through a
+transfer function. The same exact likelihood serves outlier search and the
+bootstrap:
+
+```python
+fit = sp.arimax(y, order=(0, 1, 1), seasonal_order=(0, 1, 1, 12),
+                exog=step)                # step: a 0/1 Series; TSA::arimax
+sp.arima_outliers(fit)                    # additive and innovation outliers
+sp.arima_bootstrap(fit, n_boot=999, seed=1)
+sp.arma_subsets(y, ar_lags=12, ma_lags=12)   # ARMA with gaps in the lags
+```
+
+Seasonal data can have unit roots at the seasonal frequencies as well as
+at zero. `sp.hegy_test(y, period=4)` tests each frequency, with p-values
+simulated for the sample size, deterministic terms and lags at hand.
+`sp.schmidt_phillips_test(y, degree=1)` tests a unit root around a
+polynomial trend.
+
+`sp.hmm(y, n_states=2)` fits a hidden Markov model with normal or Poisson
+observations. It starts from every vertex of the initial distribution,
+because the EM algorithm cannot leave one. For long memory,
+`sp.rescaled_range_test(y)` is Lo's modified R/S test and
+`sp.arfima_simulate(n, d=0.3)` draws an ARFIMA series exactly. In the
+frequency domain, `sp.lagged_regression(y, x)` estimates a distributed
+lag from the cross-spectrum and `sp.extract_signal(y, band=(0, 0.05))`
+keeps the chosen frequencies.
 
 ## Several series
 
@@ -243,6 +309,34 @@ px.fevd(20)                               # share of the full forecast-error var
 ab.historical_decomposition()             # actual = baseline + shock contributions
 ```
 
+Forecasts can start inside the sample, and the parameters of each equation
+can be checked for constancy:
+
+```python
+fit.forecast(8, dynamic="2019Q1")         # Stata fcast compute, dynamic()
+fit.predict("stdp")                       # standard error of the linear prediction
+fit.fluctuation_test("ols-cusum")         # R vars::stability, any type
+sp.varsoc(df, ["y", "p"], maxlag=4, exog=["oil"], exog_lags=4)   # VARX(p, s)
+```
+
+### Vector moving averages (VARMA)
+
+A short VARMA can replace a long VAR. Its orders are not read off one
+criterion, and with both parts present the model may not be identified, so
+choose the orders first:
+
+```python
+sp.eccm(df, ["y", "p"]).order             # two-way table of Tiao and Tsay
+k = sp.kronecker_index(df, ["y", "p"]).index   # echelon form, always identified
+fit = sp.varma(df, ["y", "p"], kronecker=k)
+fit = sp.varma(df, ["y", "p"], p=1, q=1, method="exact")   # Stata sspace
+fit.forecast(8); fit.psi_weights(12); fit.mq(12)
+```
+
+The moving-average matrices carry a plus sign, as in Stata. R's `MTS`
+reports them with a minus sign. Use `method="exact"` when a moving-average
+root is close to one, and `missing="ml"` for gaps in the data.
+
 ### Local projections: IV, state-dependent and panel
 
 ```python
@@ -294,6 +388,34 @@ distributions. Once the rank is fixed, hypotheses about the cointegrating
 vectors and the loadings are ordinary chi-squared tests, and they are
 where the economics usually sits.
 
+For a single relation, `sp.cointreg` gives the cointegrating vector with
+standard errors that can be read as usual:
+
+```python
+fit = sp.cointreg(df, "consumption", ["income"], method="fmols")
+fit = sp.cointreg(df, "consumption", ["income"], method="dols", leads="bic")
+```
+
+`"fmols"`, `"ccr"` and `"dols"` all correct least squares for the
+correlation between the equilibrium error and the innovations of the
+regressors. Test for cointegration first. The estimators assume it.
+
+Zeros in the impact and in the long-run effects identify permanent and
+transitory shocks behind a fitted VECM. A column of zeros in `long_run`
+makes the shock transitory:
+
+```python
+vecm = sp.vec(df, ["y", "c", "i"], lags=1, rank=1)
+nan = float("nan")
+s = sp.svec(vecm, short_run=[[nan, 0, nan], [nan] * 3, [nan] * 3],
+            long_run=[[nan, nan, 0]] * 3)          # R vars::SVEC
+s.irf(20); s.fevd(20); s.overid
+```
+
+When a series jumps to another level at some date, `sp.johansen` tends to
+miss the cointegration. `sp.coint_level_shift` estimates the date and
+removes the shift before the trace test.
+
 ### State space models and the Kalman filter (chapter 17)
 
 Write the model as `X[t] = F X[t-1] + V[t]`, `Y[t] = A + G X[t] + W[t]`
@@ -310,6 +432,11 @@ def build(theta):                                  # unknown parameters
 fit = sp.statespace(y, build, start=[0.5, 0.0, 0.0])
 fit.table; fit.filter.states("smoothed")
 ```
+
+With constant matrices the covariances settle whatever the data.
+`sp.kalman_steady_state(F, G, Q, R)` gives the limit and its gain, and
+`sp.kalman_filter(..., init="steady_state")` starts there. `sp.dare` solves
+the Riccati equation behind both.
 
 Missing values in `y` are allowed anywhere, which is what makes mixed
 frequencies easy: a quarterly state observed through an annual series is
@@ -361,6 +488,13 @@ sp.gw_test(e1, e2, instruments="lag")       # Giacomini-White, one-step forecast
 sp.fluctuation_test(e1, e2, window=40)      # Giacomini-Rossi
 ```
 
+`sp.mfvar(monthly, quarterly)` puts the months of a quarter side by side
+in one VAR, so causality runs in both directions and
+`fit.mixed_granger("ip", "gdp")` tests it. `sp.gvar(panel, variables,
+weights, id=, time=)` links one small VAR per country through weighted
+averages of the others. `sp.asymptotic_pca` extracts common factors from a
+panel with more series than periods.
+
 `sp.midas_lags` builds the high-frequency lag columns. `sp.panel_var`
 needs a balanced panel; its two-step fit reports Windmeijer SEs and
 Hansen's J.
@@ -405,6 +539,18 @@ over time. Report both before claiming that it did.
 | `sp.cross_spectrum` | R `spec.pgram` |
 | `sp.arfima`, `sp.gph`, `sp.ar_yw`, `sp.ucm` | Stata `arfima`, `ucm`; R `fracdiff`, `longmemo`, `ar.yw` |
 | `sp.dwtest` | R `lmtest::dwtest`, `CompQuadForm::imhof` |
+| `sp.tar`, `sp.tar_test`, `sp.tsay_test` | R `TSA::tar`, `tlrt`, `Tsay.test`; NTS `F.test` |
+| `sp.star`, `sp.star_test` | Stata `nl`, `regress`; R `tsDyn::lstar` |
+| `sp.stvar` | Stata `nlsur, ifgnls`; R `sstvars` (likelihood at our estimates) |
+| `sp.tvecm`, `sp.tvecm_test` | R `tsDyn::TVECM`, `TVECM.HStest`, `TVECM.SeoTest` |
+| `sp.nnar` | R `nnet` |
+| `sp.glarma`, `sp.acm` | R `glarma`, `NTS::ACMx` |
+| `sp.arimax`, `sp.arima_outliers`, `sp.arma_subsets` | R `TSA::arimax`, `detectAO`, `detectIO`, `armasubsets` |
+| `sp.arima_bootstrap` | R `TSA::arima.boot` (pure AR) and direct simulation |
+| `sp.hegy_test`, `sp.schmidt_phillips_test` | R `uroot::hegy.test` statistics, `urca::ur.sp`; the published tables |
+| `sp.hmm` | R `depmixS4`, `HiddenMarkov` |
+| `sp.rescaled_range_test`, `sp.arfima_simulate` | Stata `lomodrs`; R `fracdiff.sim`, `fdSperio` |
+| `sp.lagged_regression`, `sp.extract_signal` | R `astsa::LagReg`, `SigExtract` with the options that copy them |
 | `sp.cumulative_periodogram_test` | Stata `wntestb` |
 | `sp.tsfilter` | Stata `tsfilter`, statsmodels |
 | `sp.unitroot` | statsmodels, Stata |
@@ -423,9 +569,18 @@ over time. Report both before claiming that it did.
 | `sp.granger_causality(id=, time=)` | R `plm::pgrangertest`, Stata `xtgcause` |
 | `sp.johansen`, `sp.vec`, `sp.johansen_lrtest` | Stata `vecrank`, `vec`; R `urca` |
 | `sp.var(constraints=)`, `sp.vec(..._constraints=)` | Stata `var, constraints()`, `svar, varconst()`, `vec` |
+| `sp.varma` | Stata `sspace` (exact), R `MTS`, statsmodels (missing values) |
+| `sp.eccm`, `sp.kronecker_index`, `sp.scm_order`, `sp.varma_impute`, `sp.reg_var_errors` | R `MTS` |
+| `sp.asymptotic_pca`, `sp.constrained_factor` | R `MTS` |
+| `sp.svec` | R `vars::SVEC` |
+| `sp.coint_level_shift` | invariance and simulated size; the date of R `urca::cajolst`, not its statistic |
+| `sp.mfvar`, `sp.gvar` | the regressions and formulas written out (no package compared) |
 | `sp.midas`, `sp.tvar`, `sp.panel_var` | R `midasr`, `tsDyn`, `panelvar` |
 | `sp.gw_test`, `sp.fluctuation_test` | Stata (the n R² statistic); the DM test when the window is the sample |
 | `sp.kalman_filter`, `sp.statespace` | R `KFAS`, statsmodels |
+| `sp.dare`, `sp.kalman_steady_state` | closed form of the local level model; the limit of the filter |
+| `sp.cointreg` | Stata `cointreg` (st0272), `newey`; R `cointReg` |
+| `sp.cusum_test(method="recursive-estimates")` | R `strucchange::efp`, `sctest` |
 | `sp.mswitch` | Stata `mswitch`, statsmodels |
 | `sp.mswitch_lrtest` | rejection rates in simulations (no reference implementation) |
 | `sp.tvp_var` | `sp.dlm` and R `KFAS` (Kalman); discounted least squares (forgetting) |

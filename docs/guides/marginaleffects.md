@@ -72,6 +72,26 @@ any `by=` columns.
 `comparison="ratio"` and `"lnratio"` are per row. Once averaged (the
 `avg_` functions or `by=`), they become the ratio of the average
 predictions (`"ratioavg"`, `"lnratioavg"`), as in marginaleffects.
+`"lift"` is `(high - low) / low`, `"lnor"` the log odds ratio of two
+probabilities, and a function of the two arrays of predictions is
+accepted too. `cross=True` changes several variables at once:
+
+```python
+sp.avg_comparisons(fit, "treat", comparison="lift")
+sp.avg_comparisons(fit, "treat", comparison=lambda hi, lo: hi.mean() / lo.mean())
+sp.avg_comparisons(fit, ["treat", "x"], cross=True)      # one row per combination
+```
+
+## Chosen profiles
+
+`sp.datagrid` builds the rows to evaluate: every combination of the values
+you give, the other variables at their mean or mode.
+
+```python
+sp.predictions(fit, newdata=sp.datagrid(model=fit, treat=[0, 1], x="fivenum"))
+sp.datagrid(model=fit, region="unique", grid_type="balanced")
+sp.datagrid(model=fit, treat=[0, 1], grid_type="counterfactual")   # data twice
+```
 
 ## Defaults that differ from `sp.margins`
 
@@ -129,6 +149,43 @@ probability; after `sp.clogit(alt=)` and `sp.mprobit`, `sp.margins` gives the
 average dy/dx of each alternative's probability, as Stata `margins` after
 `cmclogit` and `cmmprobit`.
 
+Two-part count models, parametric survival models and choice models have
+their own statistics:
+
+```python
+zi = sp.zinb("y ~ x1 + x2", data=df, inflate=["x1"])
+sp.margins(zi, data=df)                        # d E(y) / dx, Stata's default
+sp.margins(zi, data=df, predict="pr(0)")       # d Pr(y = 0) / dx
+sp.avg_predictions(zi, type="pr(1,3)")         # average Pr(1 <= y <= 3)
+
+sv = sp.survreg("t + died ~ x1 + x2", data=df, dist="weibull")
+sp.margins(sv, data=df)                        # median time, as after streg
+sp.margins(sv, data=df, predict="mean time")   # or "hr", "surv(5)", ...
+
+nl = sp.nlogit(trips, y="chosen", x=["cost"], chid="trip", alt="mode",
+               nests={"ground": ["bus", "car"], "air": ["air"]})
+sp.margins(nl, data=trips)                     # by outcome and alternative
+sp.margins_at(nl, data=trips, at={"cost": 2})  # one alternative at a time
+sp.margins(nl, data=trips, method="mem")       # at the means (estat mfx)
+```
+
+After a choice model `alternative="simultaneous"` changes a regressor in
+every alternative together, and `alternative="car"` in that one.
+`sp.listcoef` lists odds ratios, percent changes and standardized
+coefficients, `sp.mchange` the changes in a prediction for +1, +1 SD and a
+marginal change of every regressor, and `sp.countfit` compares the Poisson,
+negative binomial and zero-inflated models (SPost's commands of the same
+names).
+
+After `sp.bayes_mixed` and `sp.bayes_regress`, `sp.avg_predictions`,
+`sp.avg_comparisons` and `sp.margins` summarise the posterior draws: the
+estimate is the posterior mean and the interval a credible interval. There
+is no p-value. After `sp.bayes_mixed` the predictions include the posterior
+draws of the group effects, as in R `brms`; for the fixed part of the model
+use `fit.posterior_epred(data, include_random=False)`. A group outside the
+estimation sample is refused unless `fit.posterior_epred(...,
+new_groups="sample")` draws its effects.
+
 After a mixed model (`sp.melogit`, `sp.mepoisson`, `sp.meglm`) these
 functions and `sp.margins` set the random effects to zero: the estimate is
 `g^{-1}(x'b + offset)`, as Stata's `predict(mu fixedonly)` and R's
@@ -170,6 +227,58 @@ sp.hypotheses(fit, ["exp(x) = 2", "x * z = 0.1"], joint=True, joint_test="chisq"
 With `joint_test="f"` (the default) the statistic is `W / q` on `q` and
 the fit's residual degrees of freedom, also after a logit, as
 marginaleffects reports it.
+
+A formula compares the rows of a table with each other, within the groups
+of a column after `|`. It can be written in the first call:
+
+```python
+sp.avg_predictions(fit, by="region", hypothesis="difference ~ pairwise")
+sp.avg_predictions(fit, by="region", hypothesis="ratio ~ reference")
+sp.hypotheses(tab, "difference ~ sequential")
+```
+
+`equivalence=(low, high)` adds the two one-sided tests. A
+`p_value_equiv` below 0.05 says the estimate lies inside the bounds at the
+5% level; a large `p_value` alone does not say that.
+
+```python
+sp.avg_comparisons(fit, "treat", equivalence=(-0.02, 0.02))
+```
+
+## Bootstrap, simulation and conformal intervals
+
+`sp.inferences` takes a table and replaces its delta-method inference:
+
+```python
+eff = sp.avg_comparisons(fit, "treat", comparison="ratio")
+sp.inferences(eff, "bootstrap", R=1000, conf_type="bca", seed=1)
+sp.inferences(eff, "simulation", R=5000, seed=1)     # no refits
+
+p = sp.predictions(fit_ols, newdata=new)
+sp.inferences(p, "conformal_split", data_calib=calib)   # covers new outcomes
+```
+
+## Machine-learning models
+
+Any fitted object with `predict` or `predict_proba` works. It has no
+coefficients, so the table has no standard errors until `sp.inferences`
+refits the model on bootstrap samples:
+
+```python
+rf = RandomForestClassifier(random_state=0).fit(df[cols], df["y"])
+eff = sp.avg_comparisons(rf, "treat", newdata=df)
+sp.inferences(eff, "bootstrap", R=200, data_train=df, y="y", seed=1)
+```
+
+This describes the fitted model. For a treatment effect with valid
+inference after machine learning use `sp.dml`.
+
+## Profile-likelihood intervals
+
+`sp.profile_ci(fit)`, or `fit.conf_int(method="profile")`, gives the values
+of each coefficient that a likelihood-ratio test does not reject (R
+`confint(glm(...))`) after `logit`, `probit`, `cloglog`, `poisson`, `nbreg`
+and `glm`.
 
 ## Fixed-effects models
 

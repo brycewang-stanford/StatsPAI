@@ -25,20 +25,20 @@
 - **`sp.dwtest`（同日，`diagnostics/dwtest.py`）**：`exact=None` 跟 R 的规则，n < 100 用 Imhof 精确法，否则用精确矩正态近似。R 默认的 Pan 算法（15 次迭代）在 n = 150 的例子上给出 0.273，是错的，精确值以 `CompQuadForm::imhof` 为参照（0.000174197470548）。`estat dwatson` 只对无权重拟合加 p 值。
 - **`sp.ucm`（同日）**：惰性导入 statsmodels。cycle 选项拿掉了，因为在 Stata 的估计值处 statsmodels 的似然是 −159.42，Stata 是 −159.84，对不上。BSM（StructTS）用 `model='lltrend', seasonal=s`。
 - **受约束 VAR / VEC（同日，`_var_constrained.py`、`_vec_constrained.py`）**：`isure=True` 是 Stata 默认的迭代 SURE，`isure=False` 是 `noisure`。有约束时 `irf(ci=)`、`fevd(ci=)`、`granger_table`、`lag_exclusion`、`lm_test`、`granger_causality` 和 svar 的 bootstrap / proxy 路径一律抛 `MethodIncompatibility`。FPE 按每个方程的平均自由参数数计算（Stata），无约束时与原来逐位相同。书中一个只给 `aeq()`、B = I 的 svar 例子 Stata 停在局部极大（LL −1262.67），我们找到更高的 −1201.59；Stata 的 `from()` 在我们的点报 "initial values not feasible"，无法推到同一点。未接线：`vecrank, ic` 表在私有的 `timeseries/_vecrank_ic.py`（五种 trend 逐秩与 Stata 一致），还没挂到 `sp.johansen`，要改 `cointegration.py`。
-- **MIDAS、TVAR、面板 VAR、预测比较（同日）**：`sp.midas` 的 SE 对的是 midasr 的 `vcov()`，不是 `summary()` 默认显示的那种；我们的 SSR 不大于 R，因为 R 的 nls 在自己的容差处早停。`sp.tvar` 只有一个门限（两区制）。`sp.panel_var` 只收平衡面板。`sp.gw_test` 只做一步预测，多步 GW 没做（未决）。**STVAR 与 GVAR 拒绝**：没有能跑的参考实现（tsDyn 只有单变量 LSTAR，书里的 STVAR 是自定的网格搜索；GVAR 在 Stata 没有官方命令，CRAN 上只有贝叶斯的 BGVAR）。没有参考实现前不要再接这两项。
+- **MIDAS、TVAR、面板 VAR、预测比较（同日）**：`sp.midas` 的 SE 对的是 midasr 的 `vcov()`，不是 `summary()` 默认显示的那种；我们的 SSR 不大于 R，因为 R 的 nls 在自己的容差处早停。`sp.tvar` 只有一个门限（两区制）。`sp.panel_var` 只收平衡面板。`sp.gw_test` 只做一步预测，多步 GW 没做（未决）。STVAR 与 GVAR 当时拒绝；2026-12-15 起由 `sp.stvar`（共同协方差对 Stata `nlsur, ifgnls`，分区制协方差对 R `sstvars`）与 `sp.gvar` 提供，见文末「1.51.1 复测批次」。
 - **DF-GLS 选阶（同日）**：`lags='maic' | 'sic' | 'seqt'` 按 Stata `dfgls` 的规则（`_unit_root_extras.dfgls_stata_lag`），只配 `test='dfgls'`。没有任何阶数通过序贯 t 时 Stata 返回 optlag = −1，我们回落到 0 阶。
 - **风险与极值（同日，`statspai.risk`，惰性加载）**：参照是**收紧收敛后的 R 解**，不是 `MASS::fitdistr`、`sstdFit`、`sgedFit` 或 evir 的原始输出。它们早停；evir 的 `par.ses` 来自 `optim` 默认步长 1e-3 的 Hessian，小量纲数据上 sigma 的 SE 差 18%；evir `rlevel.gev` 的区间不满足它自己的 profile 判据。GED / sged 在 ν < 2 时众数处有尖点，位置参数 SE 用解析观测信息，numDeriv 随步长偏小约 13%。Brooks 指南有两个数不复现：它的 "Hill" ξ = 1.9026 以最差收益为参照点，不是标准 Hill；它的 GPD VaR 公式指数写成 `^ξ`，应为 `^(-ξ)`（evir `riskmeasures` 同标准公式）。evir `hill(option="quantile")` 的数没能复现，`hill(p=)` 用教材 Weissman 估计量，只有恒等式测试。`alpha < 0.5` 指收益下尾，与 `GARCHResult.value_at_risk` 同一约定。
 - **`sp.garch` 第三批（2026-12-08，第三批教材报告，`_garch_exog.py`）**：`exog=` 与 `constraints='positive_variance'` 都走扩展路径，默认路径不变。`positive_variance` 去掉 omega > 0、符号与平稳约束，只要求样本内每个条件方差不低于残差方差的 1e-6（否则似然在方差趋零时无界）；估计落在正方差区域边缘时告警、SE 记 NaN、`diagnostics['interior']=False`；持续性 ≥ 1 只告警。aparch / tgarch 的 |gamma| < 1、delta > 0 与分布参数的界照旧。方差递推和解析得分走 numba 核（首次调用约 1 秒编译与读缓存）。**Stata `arch` 的默认运行会停在局部极大**：Hamilton fed-funds 的 ar(1) ARCH(2) 我们 −202.421857526，Stata 默认停在 −206.5125；`arch y L.y, arch(1/2)` 我们 −188.1161994693，Stata 默认 −192.26。用 `from(b, copy)` 从我们的点起步，Stata 收敛到同一个值、SE 一致到 1e-4，所以这类差别以我们的极大为准。**EGARCH 在 |z| 尖点处的 SE 依赖差分步长（tsay-chen A1 已拒绝，有证据）**：SPY 上一个观测的 |z| 尖点离 mu-hat 只有 1e-4，落在 Stata 的差分步长之内，Stata 的 SE 随步长在我们值的 0.94 到 1.11 倍之间摆动；连续的模拟 EGARCH（T=2000）上我们的 OIM SE 与 Stata 18 `arch, earch(1) egarch(1) vce(oim)` 五个参数一致到 1e-5，提议的 1e-3 自然尺度步长反而让 mu 偏 4.9%。不要改 Hessian 步长去追 SPY 的数。未接线：`_stata_basics.py::_h_arch` 仍拒绝均值方程的回归元（可改译成 `exog=`，滞后回归元要先建列），它在 ~648 行说 "sp.garch keeps alpha >= 0" 的注释应指向 `constraints='positive_variance'`。
 - **`sp.arima` 的公因子脊起点与边界极大（2026-12-08，⚠️，`_arima_starts.py`）**：定阶的混合 ARMA（默认 `statespace` 路径）除原有起点外，再从"公因子脊"起步：把 ARMA(p−1, q−1) 的估计（ARMA(1,1) 时为 0）在 AR 多项式乘 `(1 − rB)`、MA 多项式乘 `(1 − 0.98 rB)`，r = ±0.5、±0.9、±0.97，每个起点跑拟牛顿、单纯形、拟牛顿。五个 Pfaff 窗口与 Stata 的 3×3 多起点一致，混合拟合慢约 1.9 倍。**只采纳内部极大**：从脊起点到达、MA 根模小于 `RIDGE_INTERIOR = 1.001` 的极大只记在 `model_info['boundary_maximum']`（`log_likelihood`、`ma_root_modulus`、`arma`），不采纳；它比采纳的解高出超过 1.92（5% 似然比临界值的一半）时发 `AssumptionWarning`，更小的差静默记录（HSI 0.22、air 0.65）。理由：采纳全部边界极大会让 40 个内部真值的模拟拟合（n=150）里 9 个跑到 θ = −1 的退化点，这 9 个 R 全部给我们原来的解，Stata 给 7 个。npext ARMA(3,2) 因此仍是 R 的 −47.163492，Stata 的 −44.032579（MA 根在单位圆上）被记录并告警。`ic=` 只配 `auto=True`，是 `forecast::auto.arima(ic=)` 的口径（9.0.2，阶、均值、对数似然、准则到 1e-6）。MA 单位根告警写明信息阵近奇异、SE 不可信；`vce='opg'` 时再说明 OPG SE 会成倍膨胀（白噪声 ARMA(3,3) 的 sigma2 OPG SE 1.413，OIM 0.044）。`_arima_css.py` 已把 `vce` 传给 `_unit_root_violation`。**未决（owner）**：是否采纳边界极大（npext 会对上 Stata，但常与 R 不同）。
-- **VAR / VEC 第三批（2026-12-08，`_coint_exog.py`、`_var_tests.py`、`mts_tests.py`、`_unit_root_ers.py`）**：**`sp.vec` 的 SE 除数是 `T − floor(n_params / K)`**（⚠️），`n_params` 数短期系数、alpha 和自由的 beta（有约束时取 Jacobian 的秩），即 Stata `_vecu.ado` 的规则；`floor((K + nz1 − r)·r / K) ≠ r`（rc / rt 再 +1）时才与旧值不同，最先出现在 K ≥ 4、trend 为 c / n / ct。`ts_coint.csv`（K=4, r=2）五种 trend 的 SE 与 Stata `vec` 一致到 1e-10。`exog=` 是列名表；`season=` 是 ≥ 2 的整数，生成中心化季节哑变量，`data` 第一行是第 1 季，同 Stata `sindicators()` 与 urca `ca.jo(season=)`；`sp.johansen_lrtest` 也接了这两个参数（urca `blrtest` / `alrtest` 带 season 的测试）。ADF 的 `lags='seqt'` 是 Hayashi 的 |t| ≥ 1.645 序贯规则，在 `max_lags` 的共同样本上选；ADF 的 `z_rho = n·rho/(1 − Σζ)`。ERS P 检验的临界值抄自 urca `ur.ers` 打印的表，还没与原论文的表核对。`sp.bvar(prior_mean=)` 只改 Minnesota 先验的自身一阶滞后均值，对 Stata `bayes, minnfixedcovprior(mean())` 是模拟对照（4 个 MCSE 以内），不是 parity。**未做**：VEC 的 fluctuation 检验；Schmidt-Phillips（urca `ur.sp` 的长期方差权重写成 `(2(l−j)/l)^2`，看着像 bug，没有原文无法核对，owner 决定）；HEGY（p 值要 `uroot` 的响应面，GPL 源码，**不得阅读或移植**，只能另做模拟）。
+- **VAR / VEC 第三批（2026-12-08，`_coint_exog.py`、`_var_tests.py`、`mts_tests.py`、`_unit_root_ers.py`）**：**`sp.vec` 的 SE 除数是 `T − floor(n_params / K)`**（⚠️），`n_params` 数短期系数、alpha 和自由的 beta（有约束时取 Jacobian 的秩），即 Stata `_vecu.ado` 的规则；`floor((K + nz1 − r)·r / K) ≠ r`（rc / rt 再 +1）时才与旧值不同，最先出现在 K ≥ 4、trend 为 c / n / ct。`ts_coint.csv`（K=4, r=2）五种 trend 的 SE 与 Stata `vec` 一致到 1e-10。`exog=` 是列名表；`season=` 是 ≥ 2 的整数，生成中心化季节哑变量，`data` 第一行是第 1 季，同 Stata `sindicators()` 与 urca `ca.jo(season=)`；`sp.johansen_lrtest` 也接了这两个参数（urca `blrtest` / `alrtest` 带 season 的测试）。ADF 的 `lags='seqt'` 是 Hayashi 的 |t| ≥ 1.645 序贯规则，在 `max_lags` 的共同样本上选；ADF 的 `z_rho = n·rho/(1 − Σζ)`。ERS P 检验的临界值抄自 urca `ur.ers` 打印的表，还没与原论文的表核对。`sp.bvar(prior_mean=)` 只改 Minnesota 先验的自身一阶滞后均值，对 Stata `bayes, minnfixedcovprior(mean())` 是模拟对照（4 个 MCSE 以内），不是 parity。**未做**（2026-12-15 起三项都已做，见文末）：VEC 的 fluctuation 检验；Schmidt-Phillips（urca `ur.sp` 的长期方差权重写成 `(2(l−j)/l)^2`，看着像 bug，没有原文无法核对，owner 决定）；HEGY（p 值要 `uroot` 的响应面，GPL 源码，**不得阅读或移植**，只能另做模拟）。
 - **状态空间、马尔可夫转换与 DLM（2026-12-08，⚠️，`_statespace_core.py`、`_mswitch_pinned.py`、`_dlm_inference.py`）**：`hessian_steps` 只在默认差分步长让目标函数变化超过 1 nat 或得到非有限值时缩小步长，通过的步长逐位不变；Hessian、OPG 得分、梯度和缩放梯度收敛判据都用它。Hamilton coninc 模型与 Stata `sspace` 剩下的 7.4e-4 差别来自 Stata 自己的数值 Hessian（我们的 Hessian 对步长稳定到 1e-5），与 arima 的 1e-3 约定相符。`sp.mswitch` 转移矩阵某行的参照概率（最后一项）在 0 时，该行改以最大项为参照重写并重算 Hessian；其余行数值不变。Stata 在这个边界报 r(430)，没有参照，证据是对内部解强制重写全部行时复现原 delta 法 SE 到 1e-10（oim 与 robust）。`sp.dlm(method='mle')` 的方差 SE 是对数方差上的数值 Hessian 经 delta 法变回，Wald 上下界在 0 处截断，同 Stata `ucm` 的打印；Gibbs 的 `tidy()` 用后验 sd 与可信区间。`sp.factor(order='stata')` 按 Stata `factor, ml` 排列 ML 因子，默认 `'r'`（R `factanal`）。`sp.threshold(vce=)` 接受 `'iid' | 'homoskedastic' | 'classical' | 'conventional'`（= `'ols'`）和 `'white'`（= `'hc0'`）。**未决（owner，需弃用周期）**：`MarkovSwitchingResult.params` 是否改成按 `theta` 顺序（Stata 名字）的 Series、表格留给 `coef_table`；`DLMResult.params` 是否改成方差而不是最后一期平滑状态（现已加 `last_coefficients` 别名，故意不加 `std_errors`）。
 - **风险与非参数平滑第三批（2026-12-08，`risk/backtest.py`、`nonparametric/_bw_cv.py`）**：`sp.rolling_var` 第 t 期预测只用到 t−1 为止的数据。`sp.var_backtest` 的 Christoffersen 检验把空格子按 0·log0 = 0 计，所以 `n11 = 0` 时统计量有限（书中代码得 NaN），参照 `rugarch::VaRTest`。书中 EWMA 的 ES 回测（Listing 8.15）接着上一个循环的 `s11` 算，要复现只能传 `init=<数值>`，这个 nES 没有直接对。`kdensity(bw_method='lscv' | 'lcv')` 与 `lpoly(bandwidth='cv' | 'aicc')` 精确计算准则、不分箱：先在对数网格上搜，再对几个最好的局部极小做 Brent；紧支撑核的准则是锯齿状的，细化前先在区间里做一遍密网格扫描；最优点落在搜索区间端点时发 `RuntimeWarning`；只收无权重数据、n ≤ 20000（n = 1000 时 lpoly CV 约 8 秒）。参照 R `np`（`nmulti=20`）。**np 0.60 的 uniform 核 cv.ls 准则值有误**：它在 h = 1.652 处报 −0.402，直接数值积分是 −0.2709，与我们一致，所以 uniform 核的 LSCV 不能拿 np 作参照。`triweight` 核在 Stata 和 np 都没有，以 statsmodels `KDEUnivariate(kernel='triw')` 和闭式矩为证据。未做：`smooth.spline`。
 - **谱分析第三批（2026-12-08，`_spectral_lagwindow.py`、`eacf.py`、`boxcox_ar.py`）**：滞后窗的核自变量是 `k(j/(q+1))`，与 `lrvar` 的 bandwidth `q+1` 等价（直接复用 `lrvar._kernel_weights`）；区间用 `df = 2n/Σk²` 的卡方近似。`sp.periodogram(method='ar', ic=)` 对 astsa `spec.ic` 时注意 `spec.ic` 默认先去线性趋势，我们不去，用户自己先去趋势（docstring 已写）。`sp.boxcox_ar` 先把序列除以 `max|y| + 1`，因为 TSA 这样做；这只给剖面似然加一个常数，不改 mle 和区间。TSA `BoxCox.ar` 忽略它自己的 `order` 参数，我们的 `order_max` 是生效的。`method='mle'` 与 R 的对数似然相对差 < 1e-5，来自 R `arima0` 没有收敛（它自己报 convergence 警告），我们的似然不低于 R。未做：`armasubsets`（要 leaps 式最优子集）。
 
 ### 第三批教材报告的待定项：决定（2026-12-08）
 
-- `sp.arima` 不采用 MA 根落在单位圆上的边界极大值，保留与 R `arima(method='ML')` 一致的内点解；边界解记在 `model_info['boundary_maximum']`，似然差超过 1.92 时发 `AssumptionWarning`。理由：40 次模拟中有 9 次会被拉到 θ = -1 的退化点，R 全部给出内点解。
-- Schmidt-Phillips 与 HEGY 单位根检验不做。urca 的 `ur.sp` 长期方差权重看起来有误，又没有可核对的原文公式；HEGY 的 p 值需要 GPL 的 `uroot` 响应面。没有可对齐的参考，就不加。
+- `sp.arima` 不采用 MA 根落在单位圆上的边界极大值，保留与 R `arima(method='ML')` 一致的内点解；边界解记在 `model_info['boundary_maximum']`，似然差超过 1.92 时发 `AssumptionWarning`。理由：40 次模拟中有 9 次会被拉到 θ = -1 的退化点，R 全部给出内点解。2026-12-15 起 `boundary='adopt'` 返回边界解（Stata 的数）。
+- ~~Schmidt-Phillips 与 HEGY 单位根检验不做。~~ 2026-12-15 作废：`sp.schmidt_phillips_test` 用 Bartlett 权并以模拟重现原文表 1B，`sp.hegy_test` 的 p 值现场模拟（不读 `uroot`），见文末「1.51.1 复测批次」。
 - `sp.mswitch` 的 `params` 保持表格形式（另有 `coef_table`），`sp.dlm` 的 `params` 保持最后一期平滑状态（另有 `last_coefficients`）。改形状要走弃用流程，收益小于对现有代码的破坏。
 
 ### 第六批教材报告的约定（2026-12-09）
@@ -54,3 +54,73 @@
 - **`sp.statespace` 的 Hessian 步长（2026-12-13）**：`_statespace_core._STEP_CAP = 1e-4`，单轴上负对数似然的变化不超过它。原值 1 让小量纲参数的步长宽到一个多标准误，标准误差到 4e-3，并随数据量纲变。改这个常数后跑 `test_statespace_standard_errors_do_not_depend_on_the_units_of_the_data`。
 - **`sp.garch` 的内部极大判据（2026-12-13）**：`_garch_exog.interior_maximum` 用得分统计量 s'(S'S)⁻¹s < 1e-6，与参数量纲无关（内部极大约 1e-13，边界解大于 10）。不要改回"缩放得分 < 1e-3"：识别很强的参数光舍入误差就到 9.5e-4，Windows 上曾因此把标准误清空。
 - **`sp.garch` 单位圆外的搜索只收极大点（2026-12-15，⚠️）**：`positive_variance` 下 `_garch_pocket.pocket_search` 从根模 1.005 到 1.02 的起点爬坡，爬完的点得分统计量（`_garch_exog.score_statistic`）须小于 `_POCKET_STATIONARY = 1e-2` 才保留（真极大约 1e-12，原地不动的爬坡大于 2）。单位圆外的似然可以随根模一直升到方差变负（Daníelsson 第 8 章第 2151 天窗口约 1.03），没有极大；原来根模 1.02 处原地不动的起点因为似然最高被选中，而搜索是否走到这个起点取决于前面某次爬坡停在哪，数据 1e-12 的扰动或换一台 CPU 就会改变结果。不要去掉这个判据，也不要为了「似然更高」把这种点收回来。回归测试 `tests/test_garch_pocket_stall.py` 用模拟的平稳 GARCH(1,1)（seed 7）复现同一形状。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### Nonlinear univariate time series and threshold systems
+
+- **STVAR 现在有参考实现**：上文「STVAR 与 GVAR 当时拒绝」一条已改。共同协方差对 Stata `nlsur, ifgnls`，分区制协方差对 R `sstvars`（在我们的估计点上比似然）。
+- **STAR 的搜索必须包含「阶跃极限」**：gamma 很大时过渡比 c 的网格还窄，只靠 40 点网格会漏掉全局最小值（交付前在两条模拟序列上查到：394.310 对 394.030，397.932 对 397.033）。现在对每两个相邻观测值之间都试一个断点。不要为了省时间删掉 `_st_core.step_cuts`。
+- **几百个观测时，真过程是平滑的，最小二乘也常常停在阶跃**（gamma = 4、n = 400 时 40 条里 28 条；n = 3000 时 18 条）。这是数据的性质，不是优化失败。警告里会给出最好的平滑解和对应的 `start=`。
+- **牛顿收尾不许走出搜索框**：曾把 c 推到 11.4，而序列最大值只有 2.3。走出去就按边界解报告。
+- **`sp.tar` 的 AIC 比 TSA 大 4**，因为我们把两个方差算作参数。TSA 的 `rss2` 漏了一个残差平方，用它的 `rms2` 对。
+- **`NTS::PRnd` 1.1.3 不能当参考**：原假设下统计量标准差约 0.26，应为 1。
+- **`NTS::rcAR` 1.1.3 不能当参考**：方差对滞后值是线性的，不是二次型。`NTS::ACMx` 带回归元时，没有像手册写的那样把滞后计数除以 exp(x'b)。
+- **`glarma` 1.7.1 的三处差异不要去「修」成一致**：(1) Poisson + score 残差，R 的 NR 矩阵不是它自己似然的 Hessian，SE 差 1% 到 8%；(2) 负二项混合模型停在较低的局部极大（-788.83 对 -788.04，-788.93 对 -788.72），同一点上两边似然相等；(3) 二元 ARMA(1,1) identity 残差对 theta 的导数不对，停在 -787.957，我们是 -787.914。
+- **score 残差口径**：`(y - mu) / (d mu / d W)`，负二项也是这样。
+- **`sp.tvecm` 与 tsDyn 的阈值不同是因为网格**：我们试每个观测值。稳健 SE 不带 Stata 的 HC1 因子（Hansen-Seo 的口径）。
+- **`tvecm_test(null='no_cointegration')` 与 `TVECM.SeoTest`**：R 乘的是序列全长，不是估计样本；R 还要求中间区制也有观测，我们允许为空。**R 的自助法不能当参考**：80 期无协整序列上它的 90% 临界值是 37.7，独立模拟 1000 对随机游走得 24.2，我们是 24.1；滞后 2 阶时它自己的 `check = TRUE` 也还原不出原统计量。
+- **无协整检验只能用残差自助法**：原假设下回归元不平稳，固定回归元自助法不成立，所以直接拒绝。
+- **固定回归元的 sup-LM 在 n = 200 时偏拒绝**（名义 10% 实际约 16.5%）。
+- **`nnar` 不比较权重**：隐藏单元可以换序、变号，只比目标函数和预测值。
+
+### Linear univariate time series tools
+
+- **`sp.arimax` / `arima_outliers` / `arima_bootstrap`（2026-12-15，`_arma_gls.py`）**：三者共用精确似然。收敛用牛顿减量判断（`_is_maximum`），不要改回"缩放梯度小于常数"，识别很强的系数会误报。TSA 在季节模型上的 ma1 / sma1 标准误不可信（小于把分母系数固定后的标准误，信息矩阵不允许）；固定分母后 `stats::arima`、TSA 和我们一致到 3e-5。差分序列的对数似然与 R 差约 3e-5，因为 R 的初始状态不是真正的扩散先验。
+- **`TSA::arima.boot` 1.3.1 有误**：含 MA 项时新息方差和 MA 系数都不对，纯 MA 直接报错；残差不中心化，水平偏移 mean(e)/(1−φ)。只在纯 AR 上与它对比，其余与 R 的直接模拟对比。
+- **`sp.arma_subsets`**：`ar_order` 默认不低于候选 AR 滞后的最大值，否则残差滞后是序列滞后的线性组合。
+- **`sp.hegy_test`**：p 值按样本量、确定项和滞后现场模拟（有缓存），不用 uroot 的响应面（GPL，而且中段最多差 0.14，尾部 0.015 以内）。正弦项系数的符号与 uroot 一致。
+- **`sp.schmidt_phillips_test`**：长期方差用 Bartlett 权。urca 的权 `(2(L−j)/L)^2` 不是核函数，方差可能为负并给出 NaN；代入它的方差比后统计量相同（1e-10）。urca 在 degree ≥ 2 时 tau 的临界值取错了行，我们的模拟重现原文表 1B。
+- **`sp.lagged_regression` / `sp.extract_signal`**：默认与 astsa 不同，astsa 丢掉零频率（脉冲响应之和被压成 0，低通滤波器在零频的增益约 0.5）。`ends="astsa"`、`keep_zero=False` 重现它。`LagReg` 对 ts 对象把 t 期的产出与 t−1 期的预测配对，MSE 偏大，不要拿来对齐。
+- **`sp.hmm`**：EM 离不开初始分布的顶点，所以每个顶点都要各起一次；depmixS4 随机起 30 次仍会停在较低的局部极大，fixture 也是逐顶点起的。depmixS4 的标准误用单步数值 Hessian，正态模型上差 0.7%；我们与外推 Hessian 一致到 1e-5。数值 Hessian 的步长固定 1e-3（坐标已标准化），不要换回相对步长，接近零的坐标会用到 1e-6 的步长，标准误错 2e-4。
+- **`sp.rescaled_range_test`**：全部 n 个观测，自协方差除以 n。Stata `lomodrs` 用全样本均值中心化，但极差和协方差只取后 n−q 期，协方差各自中心化后除以 n−q−1，再乘 sqrt(n−q)；据此换算后一致到 1e-12。极差若落在前 q 期，两者可差几个百分点。
+- **`sp.arfima_simulate`**：`ma` 的符号随 Stata 和 `sp.arfima`，与 `fracdiff.sim` 相反。
+
+### Multivariate linear time series
+
+- VARMA 的 MA 矩阵取正号（与 Stata、`sp.arima` 一致），MTS 的 `Theta = -M`。不要改回负号。
+- MTS 的优化器带边界约束，提前停止。对齐 MTS 要在它的估计值上比似然函数，不要比估计值。`REGts` 默认边界会绑定，fixture 传了宽边界。
+- `sspace` 默认初值会落到不可逆的局部极大，`.do` 里必须给起始矩阵。
+- `varsoc(exog_lags=)` 所有格子用同一样本。MTS `VARXorder` 每格样本不同，惩罚项只数一个外生变量，所以选出的阶数可能不同。
+- `bh6lrtest`：urca 的迭代没有到达极大值（收紧 `conv.val` 统计量反而变大）。我们用多起点交替法，BFGS 直接优化验证过。不要为了对上 urca 而改。
+- `cajolst`：突变日期和临界值与 urca 一致，统计量不一致。urca 对所有秩用同一组确定项估计，T = 100 时真实零假设下 5% 水平拒绝 77%（我们 9%，T = 400 时 8%）。p 值来自 10 万次模拟（`_lst_tables.py`，生成脚本在 `_fixtures`）。
+- 波动检验：VECM 方程没有常数项时残差和不为零，OLS-CUSUM / OLS-MOSUM 的极限不是布朗桥。用布朗桥 5% 水平会拒绝 27%，所以 `_residual_sup` 按常数未被张成的份额模拟。strucchange 在这里仍用布朗桥。
+- strucchange 的 Rec-MOSUM 方差除数是 `m - k`，我们用 `m - 1`（与 Rec-CUSUM 一致）。
+- `mfvar` 的季度索引要保留锚定月（`QE-NOV`、`QS-FEB`），`_inferred_rule` 处理，不要简化成 `Q`。
+- `gvar` 是水平形式，不施加单元内的协整秩约束。
+- SVEC 的渐近标准误把 VECM 系数当已知，bootstrap 才包含它们的不确定性。
+
+### Volatility models
+
+- `mgarch` 的起始规则是从 Stata 18 / rmgarch 的输出反推的，不要按手册“改正”：Stata DCC 第一期的滞后外积是全 1 矩阵，`Q_0 = [(1-a-b)R + a Σzz']/(1-b)`（求和不除以 T）；rmgarch `dccfit` 也用全 1 矩阵，`cgarchfit` 用 0。
+- 两步法的相关目标是 `cov(z)`（中心化、除以 T-1），与 rmgarch 一致；不要换成 `z'z/T`。
+- rmgarch 打印的 DCC 标准误与我们最多差 10%，来自它的粗步长 Hessian；我们的公式由 `tests/test_mgarch.py` 的暴力堆叠三明治验证。
+- rugarch 的 robust 标准误用的是滞后阶 `floor(1.2 T^(1/3))` 的 Newey-West，不是 `S'S`；`sp.garch(vce="robust")` 不跟它。
+- Stata `predict, dynamic()` 用样本均值代替未来的平方冲击；`MGARCHResult.forecast` 是条件期望，只有一步预测相同。
+- EGARCH / TGARCH 的 `|eps|` 在零点有折点：数值 Hessian 一旦跨过折点，误差是 1/步长 量级。`hessian="exact"` 固定残差符号。默认 `hessian="auto"`（协调者决定，2026-12-15）：有残差落在折点的差分步长之内时自动改用 exact，并记 `diagnostics["shocks_at_kink"]`；否则仍是数值 Hessian，旧数逐位不变。`hessian="numeric"` 跨折点时警告（`shocks_at_kink`），不要删这个警告。
+- BEKK 的 `C` 对角元为 0 时 `CC'` 奇异，似然对该元素是偶函数，没有曲率：按边界处理（该列固定，标准误为 NaN），见 `Bekk.edge`。
+- `copula="angles"` 的默认窗口取 `max(K, K(K-1)/2)+1`；MTS 在 K=2 时默认窗口为 2，会直接报错。
+- `variance_form="multiplicative"` 时参数名是 `ln_omega`（Stata 的 `HET:_cons`），`res.omega` 仍是 `exp(ln_omega)`。
+
+### Portfolios, distributions, extremes, copulas, robust covariance
+
+- **自由度参数叫 `dof=`，不叫 `df=`**：`sp.copula`、`copula_fit`、`skew_t`、`skew_t_fit`、`robust_cov` 都是。`df` 在命名规范里是数据框的旧拼写。`params` 表里的行名仍是 `df`，和 `fit_distribution(dist="t")` 一致。
+- **`evir` / `fExtremes` 的 GPD-PWM 协方差**：非对角元的符号是 Hosking-Wallis 的 k = -xi 的符号，我们的是 xi 的，为负。模拟证实我们的方向，不要改成和 R 一样。
+- **`evd` 的轮廓似然区间**在网格上插值，误差约 1e-3；我们沿似然等高线求端点，测试直接对照约束似然的最大值。
+- **R `copula` 的 itau 标准误**：Frank 族报 .138，模拟是 .48，我们的是 .48。`mpl` 的标准误两边是不同的一致估计量（我们是经验三明治），只要求 25% 以内。Clayton 的 `mpl` 在 R 里要用 `optim.method="BFGS"`，默认方法停在低 0.1 的对数似然上。
+- **历史法 ES**：我们正好平均最差的 alpha*T 期（边上的一期按比例计），各资产的贡献才能加总；PerformanceAnalytics 取分位点以外各期的平均，不可比，没有写成 parity。
+- **`modified` VaR 的除数**：`portfolio_risk` 默认 `ddof=0`，等于 R 对组合自身收益序列的 `VaR(method="modified")`；R 的分项版本用 T - 1，要写 `ddof=1`。Cornish-Fisher 分位数不单调时给警告。
+- **MVE** 用 D 最优设计求最小体积椭球，体积不大于 rrcov 的 `CovMve`（它的搜索不穷尽），所以不比数字。起点取马氏距离最大的点；改用主轴起点会失去仿射等变性。
+- **VG 的 `lambda <= 1/2`** 似然无界，拟合被限制在 1/2 以上。正态样本拟合双曲族没有内点极大值，会警告并给 `converged=False`。
+- **二次规划**是自写的对偶有效集法（`portfolio/_qp.py`），线性规划用 HiGHS。不可行报 `MethodIncompatibility`，夏普比没有最大值报 `IdentificationFailure`。FRAPO 的 `PGMV` 用内点法，精度不够做参照，所以对照 quadprog。
+- **`risk/evt.py` 拆分**：Hill 在 `hill.py`，极值指数与去聚类在 `clusters.py`；旧的导入路径仍可用。

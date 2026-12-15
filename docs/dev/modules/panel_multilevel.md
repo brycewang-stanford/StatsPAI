@@ -70,3 +70,53 @@
 - **`lrtest` 的参数个数从 AIC 反推（同日，⚠️）**：`nbreg` 的 alpha 不在 `params` 里。`boundary=True` 对 Poisson 与 NB 给 chibar2(01)。
 - **混合模型之后的边际效应（同日，⚠️，`postestimation/_glmm_scale.py`）**：响应尺度、随机效应取零，等于 Stata `predict(mu fixedonly)`、R `re.form = NA`。两家的**默认**都不是这个（Stata `margins` 默认对随机效应积分）。`meologit` 拒绝。
 - **`sp.assign_portfolios` / `sp.portfolio_sort`（`panel/portfolio_sort.py` + `_portfolio_core.py` + `_portfolio_result.py`，2026-12-13 起）**：约定，**不要改回**：(1) 分位数位置用 `Fraction` 精确计算。`(N-1)·i/n` 为整数时断点就是某个观测值，浮点插值会偏一个 ulp，那只股票就换组（R `quantile(1:11, ...)` 的第 7 个断点是 7.0000000000000009，tidyfinance 1.0.0 因此把 7 放进第 6 组；测试面板 60 个月里有 12 个月受影响）。对 tidyfinance 的夹具用 `snapped` 断点函数，`uni_raw` 保留它的原始输出并由测试重建。(2) 默认 `ties="lower"` 跟 Stata `xtile` 和 R `cut`；tidyfinance 是 `"upper"`，Bali–Engle–Murray 教科书是 `"both"`（闭区间，断点重合时中间组不空；一行变多行，实现里 `take` 把成员关系映回原行，测试按定义逐个核对）。(3) 缺失收益的单位**计入断点、不进均值**，否则断点依赖组合形成之后的信息。(4) 双变量分组只用两个排序变量都不缺的行；`average` 对有单位的 control 组等权平均；条件分组不给 control 方向的价差。(5) `cuts=` 与 `sp.winsor` 一样写百分位数 (30, 70)，全部小于 1 时拒绝。(6) 标准误一律走 `sp.regress(robust="hac", hac_small=True)`，不另写 sandwich。`st0697` 只比输出，没有读源码。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### Multilevel models
+
+- **嵌套 GLMM 的求积（`multilevel/_glmm_tree.py`、`_glmm_nested.py`）**：按层消元（Pinheiro 和 Chao 2006），节点放在联合众数和曲率上，`nAGQ=1` 就是联合 Laplace。参照是 Stata `intmethod(mcaghermite)`。Stata 每个 Newton 步固定自适应节点，停点离最大值有求积误差那么远，所以点数少时不要比估计值，把 Stata 的估计值代进我们的似然去比。
+- **零方差的陷阱**：嵌套似然在某个方差接近零时很平，优化会停在零。`restart_zero_variances` / `escape_zero_variances` 从较大的方差重新出发，不要删。
+- **交叉随机效应只有 Laplace**。Stata `intmethod(laplace)` 的估计值和似然与我们一致，标准误不一致：合成数据上差 0.6%–0.8%，MLMUS salamander 上系数的标准误小 7%–9%。我们与 glmmTMB（自动微分的 Hessian）一致到 1e-6，标准误以它为准，已写进 `meglm` 的 Notes。
+- **稳健方差**：对全部参数（含方差分量、切点、尺度）做夹心，得分按最高层分组求和，乘 C/(C−1)。`sp.meglm(family="gaussian")` 与 `sp.mixed` 的稳健标准误差 0.86%，不是错误：Stata 的 `meglm` 用完整观测 Hessian，`mixed` 把 beta 与方差参数当作分块对角，两边各自与 Stata 一致。
+- **带随机效应的预测标准误**：`se_type="joint"`（默认）是 lme4 `re.form=NULL` 的口径，同时含 beta 与随机效应的不确定性；`se_type="fixed"` 是 marginaleffects 的口径，把随机效应当作已知。未见过的组，我们加上先验方差 z'Gz，lme4 不加。
+- **lme4 2.0.1 的问题**：有两个随机因子时，`predict(se.fit=TRUE)` 某一行的标准误会随 newdata 里其他行变化（同一行 0.383 与 0.275）。这种情形不拿它当参照，我们对照稠密矩阵公式（1.7e-16）。
+- **Stata `mixed, residuals()` 有四处不跟**：(a) `ar 3` 遇到只有三行且有缺口的组，e(ll) 不等于它自己估计值处的正态密度（−598.15712 与 −598.17211）；(b) `ma 2, by()` 停在比最大值低 8.9 的地方；(c) MA(2) 可能报告不可逆的根，我们报告可逆的那个，自协方差相同；(d) 不平衡数据上 banded / unstructured 的 Kenward-Roger 内部不一致，我们与 R mmrm 的观测信息版本一致。
+- **`dfmethod="kroger"` 与 `"kroger_firstorder"`**：后者略去协方差对参数的二阶导项，这是 Stata 的做法；默认仍是前者。
+- **公式入口（`multilevel/_formula.py`）**：装饰器 `formula_interface` 把 lme4 公式翻成列参数，结果的 `model_info` 里保留原式。`Intercept` 等别名由 `_term_synonyms.CoefSeries` 提供，存储的名字仍是 `_cons`。
+- gllamm 没有 `sologit`，尺度协变量的 logit 版本以 `ordinal::clmm2` 为参照。
+
+### Panel: variance components, LM tests, systems, dynamic panels, FE tobit
+
+- **随机效应方差分量（2026-12-14 起）**：`panel/_ec_operator.py` 的 `ErrorComponents` 给出单向 / 双向、平衡 / 非平衡误差协方差的
+  `solve / half / logdet / traces`，迭代与 ML（`_re_iterated.py`）都走它，不要另写 theta 公式。非平衡 ANOVA 的期望在
+  `_re_variants.anova_traces`，`sp.xtivreg(random_method=)` 用同一份，把 2SLS 的结构回归元代进去，与 plm 对到 1e-9。
+- **`sp.panel_lm_test`**：默认 `convention="score"`。`xttest1` / `pbsytest` 用有滞后的行的平方和做分母，T=5 时 5% 检验拒绝 12–13%，
+  只在 `convention="xttest1"` 下照抄，不要改默认。
+- **`sp.panel_system`**：矩条件分组内、组间两块。共同工具用 `(S^-1 kron X)'u`，方程各自的工具用 `X_j'u_j`（前者要求工具对每个方程都外生）。
+  plm 的 `plm(list(...))` 把 `sigma_e` 在组间权重里算了两次，且系统那一步不看 `inst.method`；对 plm 的办法是把它的两个矩阵当已知传入。
+- **`sp.xttobit_fe`**：删失 LSQ 目标凸、分段二次，牛顿法加岭；截尾目标非凸，写成两个凸函数之差逐步线性化，三个起点取最小。
+  只有删失 LSQ 有解析方差，其余按单位自助。plm `pldv` 的标准误偏小，不要对齐。
+- **`sp.keane_runkle`**：滤波阵是 `S^-1` 的下三角 Cholesky 的转置（上三角），工具不滤波。与 `xtkr` 比较要先 `set type double`。
+- **`sp.xtabond`**：`sigma2_divisor="n"` 是 xtabond2 的口径；`constant=True` 在差分 GMM 里加一个只以常数为工具的水平方程，斜率不变。
+  xtabond2 的 `small` 只缩放 AR 检验方差的一部分，且会缩放聚类拟合的 Hansen，两处都不跟。
+- **Dickey-Fuller 渐近分布**：`panel/_df_distribution.py` 的节点由 `_generate_df_distribution.py` 写入，不要手改。没有读 MacKinnon
+  1996 在 urca / plm 里的表（GPL）。
+- **`sp.panel_var(method="fe")`**：`panelvar::pvarfeols` 的标准误因变量减全样本均值、滞后项减可用期均值，再除以 N-k，测试里复现，不跟。
+
+### Spatial econometrics, spatial panels, frontier / DEA
+
+空间（`spatial/`）：
+- `sp.spautolm(family="CAR", weights=)` 要求精度矩阵对称（`weights_i w_ij = weights_j w_ji`）。`spatialreg::spautolm` 在 W 对称、权重不等时直接用不对称的 `T(I - λW)` 当精度矩阵，似然比对称模型低 1 以上；测试里用公式复现了 R 的数，不要改成跟 R 一样。
+- `moran_residuals` / `moran_local_residuals` 的精确与鞍点法与 R 差 3e-7，来自 R 的 `uniroot` / `integrate` 默认容差，不是我们的误差。
+- `sp.spatial_panel(serial=)`：`splm::spreml` 的误差参数标准误用有限差分，与我们的解析 Hessian 最多差 1.1%（pooled、sem、带滞后）；我们的数用稠密 NT×NT 似然核过。splm 在 Produc 数据的 `semsrre` 上会提前停（LL 2022.85，我们 2023.01）。`vce="gls"` 把 ρ 当已知，带空间滞后时偏小，默认不用它。
+- `sp.rwtest`：splm 的随机化抽的是「同样数目的单元对」（`links`），同一单元的两对并不独立；`units` 重排单元位置，是精确检验。`order=` 是累计的（不超过 order 步）。
+
+前沿（`frontier/`）：
+- `sp.dea` 的产出方向报 F ≥ 1（Farrell），与 Benchmarking 一致；Stata `dea` 等程序报 1/F。图方向用 1e-12 精度求解，R 是二分法（5e-7），所以测试容差是 1e-6。
+- `irs2` 的松弛：R 报的是凸 irs 规划的松弛，与它自己的效率值不是同一技术，我们按 irs2 算，不要对齐。前沿上的单元乘子不唯一，只比较无效单元。
+- `profit` + `fdh`：R 允许「什么都不生产」，我们不允许；`max(我们, 0)` 等于 R。
+- `sp.dea_boot`：R 不报带宽。默认规则是距离的 nrd0，校正后的效率与 R 差不超过 0.009。名义 95% 区间在 n = 25 到 60 时只覆盖 60% 到 72% 的单元，这是方法本身的问题，写在 docstring 里。
+- `sp.malmquist(method="dea")`：指数大于 1 总是增长；R 的 `ORIENTATION="out"` 报倒数。
+- `_cnls.py` 内点法：重复的自变量行（crs 下成比例的行）必须先合并，否则可行域没有内点，迭代会失败；正规方程先做对角缩放再分解。`criterion="log"` 用牛顿步解一串二次规划，`"relative"` 是 R 的近似。
+- `sp.stoned` 的单元效率是 E[u|e]（JLMS）。R 的 `eff` 在生产模型里会大于 1，对 u ≥ 0 不可能成立，不要对齐。

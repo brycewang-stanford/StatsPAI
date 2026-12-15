@@ -116,9 +116,12 @@ itself a diagnostic worth reporting.
 
 Random effects use the variance components of Stata `xtreg, re` by
 default. `random_method="swar" | "amemiya" | "walhus" | "nerlove"` gives
-plm's estimators, and `effect="twoways"` adds a time component (balanced
-panels only); both reproduce plm 2.6.7. `method="mle"` takes `robust=` or
-`cluster=` (Stata `xtreg, mle vce(robust)`).
+plm's estimators, and `effect="twoways"` adds a time component, on balanced
+and unbalanced panels; both reproduce plm 2.6.7. `iterate=True` repeats the
+step from variance components to coefficients until it settles, and
+`random_method="imle"` is the Gaussian maximum likelihood estimator of both
+models. `method="mle"` takes `robust=` or `cluster=` (Stata
+`xtreg, mle vce(robust)`).
 
 ```python
 sp.panel(df, "y ~ x", entity="id", time="t", method="re",
@@ -216,6 +219,16 @@ The full diagnostic battery: Hausman (FE vs RE)
 [@hausman1978specification], Breusch-Pagan LM (pooled vs RE)
 [@breusch1980lagrange], F-test on the unit effects, and the Pesaran CD
 test for cross-sectional dependence [@pesaran2004general].
+
+`sp.panel_lm_test` puts the Lagrange multiplier tests on one table: unit
+effect, time effect, both, and serial correlation, with versions that stay
+valid when the other departure is present (Stata `xttest0` and `xttest1`,
+R `plm::plmtest` and `pbsytest`).
+
+```python
+lm = sp.panel_lm_test(df, "log_wage ~ training", id="worker", time="year")
+print(lm.table)
+```
 
 **Two practical caveats:**
 
@@ -490,6 +503,28 @@ unit-root null even though the process is stationary — persistent
 series in short panels routinely defeat unit-root tests. Treat a
 non-rejection as "cannot tell", not "unit root confirmed".
 
+## 7b. Systems, and censored outcomes
+
+Several outcomes of the same units are more precise together when their
+errors are correlated. `sp.panel_system` estimates random-effects SUR and,
+with endogenous regressors, EC3SLS [@baltagi1981simultaneous];
+`model="fe"` gives the within versions.
+
+```python
+sp.panel_system({"wage": ("log_wage", ["training"]),
+                 "hours": ("hours", ["training", "kids"])},
+                df, id="worker", time="year")
+```
+
+A dummy per unit makes a tobit inconsistent when the panel is short.
+`sp.xttobit_fe` leaves the unit effects free and assumes no distribution
+[@honore1992trimmed]; `sp.xttobit` is the normal random-effects model.
+
+```python
+sp.xttobit_fe(df, y="hours", x=["training", "kids"], id="worker",
+              time="year", ll=0)
+```
+
 ## 8. Common pitfalls
 
 ### 8.1 Unbalanced panels
@@ -648,7 +683,7 @@ from here.
 | First difference              | `reg d.y d.x`                        | `plm(y ~ x, model="fd")`                    | `sp.panel(..., method="fd")`                                              |
 | Hausman test                  | `hausman fe re`                      | `phtest(fe, re)`                            | `fe.hausman_test()` or `sp.hausman_test(df, y=, x=, id=, time=)`          |
 | BP LM test                    | `xttest0`                            | `plmtest(pooled, type="bp")`                | `re.bp_lm_test()`, or `sp.xttest0(re)` (Stata's chibar2)                  |
-| General FGLS                  | `xtgls`                              | `pggls(..., model="within")`                | `sp.pggls(df, "y ~ x", id="id", time="t", model="within")` (balanced)     |
+| General FGLS                  | `xtgls`                              | `pggls(..., model="within")`                | `sp.pggls(df, "y ~ x", id="id", time="t", model="within")`                |
 | Random coefficients           | `xtrc y x`                           | `pvcm(..., model="random")`                 | `sp.xtrc(df, "y ~ x", id="id")`                                           |
 | Mean group / CCE              | `xtmg y x, cce`                      | `pmg(...)`, `pcce(...)`                     | `sp.xtmg(df, "y ~ x", id="id", time="t", method="cce")`                   |
 | Cross-sectional dependence    | `xtcd`                               | `pcdtest(..., test="cd")`                   | `sp.pcdtest(df, "y", id="id", time="t", test="cd")`                       |
@@ -663,6 +698,10 @@ from here.
 | Dynamic panel GMM             | `xtabond y x`                        | `pgmm(...)`                                 | `sp.xtabond(df, y="y", x=["x"], id="id", time="t")`; a singular two-step weight needs `singular_weight="invsym"` (xtabond2) or `"pinv"` (pgmm) |
 | Panel IV (RE / FE / BE)       | `xtivreg y x (d = z), re [ec2sls]`   | `plm(y ~ x + d \| x + z, model="random")`   | `sp.xtivreg(df, y="y", x="x", endog="d", instruments="z", id="id")`       |
 | Panel IV in first differences | `xtivreg y x (d = z), fd small first` | `plm(..., model="fd")` (no IV)              | `sp.xtivreg(df, ..., method="fd", time="t", small=True, first=True)`      |
+| LM tests, serial correlation  | `xttest0`, `xttest1`                 | `plmtest(...)`, `pbsytest(...)`             | `sp.panel_lm_test(df, "y ~ x", id="id", time="t")`                        |
+| Systems with unit effects     | —                                    | `plm(list(a = ..., b = ...))`               | `sp.panel_system({"a": ("y1", ["x"]), "b": ("y2", ["z"])}, df, id="id")`  |
+| Forward-filtered 2SLS         | `xtkr`                               | —                                           | `sp.keane_runkle(df, y="D.y", endog="L.D.y", instruments="L2.y", id="id", time="t")` |
+| Fixed-effects tobit           | `pantob`                             | `pldv(..., model="fd")`                     | `sp.xttobit_fe(df, y="y", x=["x"], id="id", ll=0)`                        |
 | Panel-corrected SEs           | `xtpcse y x, correlation(ar1)`       | `pcse::pcse(lm(...))`                       | `sp.xtpcse(df, y="y", x="x", id="id", time="t", correlation="ar1")`       |
 | Panel unit root               | `xtunitroot ips y`                   | `purtest(y, test="ips")`                    | `sp.panel_unitroot(df, variable="y", id="id", time="t", test="ips")`      |
 

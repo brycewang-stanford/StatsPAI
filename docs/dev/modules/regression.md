@@ -57,7 +57,7 @@
 - **有限因变量第二轮（2026-12-05，第二批教材报告第二轮）**：`sp.rreg`（`regression/robust_reg.py`）的系数与权重对 Stata 到 1e-9，SE 差 4e-4 到 2e-3（相对），因为 Stata `rreg` 的 SE 公式没有公开，docstring 写明，**不要为了这个差距调公式**。`sp.robreg(method='rreg')` 转给它，M / S / MM 的选项按名拒绝。`sp.tpoisson` 的 `model_info['lr_chi2']` 对照极大化的仅常数模型（62.99），Stata 表头的 chi2（77.96）用 ln(ȳ) 处的 ll_0，测试两个都复现。`sp.fitstat` 计数 R² 要按类别**标签**比（ologit / mlogit 存的是 0..J−1 编码）；拟合数据被回收后算不了 McKelvey-Zavoina，发 `UserWarning`。拒绝：Small-Hsiao IIA（随机切分样本，无法逐数对齐）、异方差 logit（Croissant 指的是 HMNL，另一种模型）。没做：slogit、rologit、asclogit、mlogit 约束 / lrcombine、mprobit 稳健方差与 margins、gnbreg、count `estat gof`、qcount、eprobit。
 - **margins 与 marginaleffects 的路由（同日）**：`sp.margins` 先看 `clogit(alt=)` 的 choice state（`_choice_margins.py`），再看 `ldv_model(result) or count_model(result, predict)`。`sp.predictions` / `avg_predictions` / `comparisons` / `avg_comparisons` 经 `marginaleffects._ldv_route` 走同一引擎，`type=` 非 `'response'` 时就是 Stata 的 `predict()`；该引擎没有的 `wts=`、`df=`、`vcov=False`、预测的 `variables=`、非 difference 的 `comparison` 按名拒绝。`avg_slopes` 仍指向 `sp.margins`。`margins(expression=)` 对字符串表达式解析求导；Stata 用数值导数，`predict()*(1-predict())` 在 logit 后点估计差 9e-5、SE 差 4e-5，以我们的解析值为准（独立 delta 法核对到 3e-11）。非线性表达式改用 z 推断，与 Stata 同。`vce='unconditional'` 只覆盖 regress / logit / probit / poisson / nbreg 的稳健或聚类拟合，无权重、无吸收固定效应。
 - **SUR 推断与其他后估计（同日）**：`SURResult.data_info` 在 `small=False` 时不放 `df_resid`，所以 `sp.test` / `sp.lincom` 给 chi2 / z（⚠️，= Stata `test` after `sureg` / `reg3`）；`small=True` 保留 F / t。`three_sls(method='2sls')` 的跨方程协方差为 0，与 Stata 同。`sp.anova(weights=)` 把权重归一到均值 1（Stata aweights），R 的平方和用原始权重，F 相同；行按公式顺序（patsy 会按阶数重排项）。`sp.cfregress` 只与 Stata 18 `gmm` 在同一组矩上对过（没有 Stata 19 的 `cfregress`），聚类方差不乘 G/(G−1)，同 Stata `gmm`。`sp.levpredict` 对 Stata `levpredict`。未接线：`sp.cnsreg` 能调用但不出现在 `dir(sp)`，要在 `src/statspai/__init__.py` 加 `__dir__`。
-- **学习与聚类（同日）**：`sp.lowess` 有两套约定，`convention='stata'`（`mean` / `noweight` / `logit` / `adjust`）与 `'r'`（`iter` / `delta`），选项不跨约定。`sp.pls` 的系数在原始预测变量尺度（scikit-learn `coef_`），R `coef()` 是标准化尺度；0 个成分时 R 不管 folds 都报留一，我们用给定的 folds。`sp.kmeans` 用 Stata 的并列规则；`sp.discrim` 的典则函数按 Stata 的符号规范（最后一个系数为负）。拒绝：boosting、SVM（重复 scikit-learn），与 `rpart` 一致的 CART（要 rpart 的 cp 剪枝和用 R 随机数抽的 10 折，Stata 又没有 CART 可对；树回归用 `sp.ctree` / `sp.regression_forest`）。`sp.shrinkage` 的 lasso 网格搜索加了 strong rule 筛选和 KKT 检查（`selection/_lasso_screen.py`），CV 表移动 ≤ 8.7e-9，报告的最终拟合不筛选。
+- **学习与聚类（同日）**：`sp.lowess` 有两套约定，`convention='stata'`（`mean` / `noweight` / `logit` / `adjust`）与 `'r'`（`iter` / `delta`），选项不跨约定。`sp.pls` 的系数在原始预测变量尺度（scikit-learn `coef_`），R `coef()` 是标准化尺度；0 个成分时 R 不管 folds 都报留一，我们用给定的 folds。`sp.kmeans` 用 Stata 的并列规则；`sp.discrim` 的典则函数按 Stata 的符号规范（最后一个系数为负）。boosting、SVM、与 `rpart` 一致的 CART 当时拒绝，2026-12-14 起由 `sp.boosting`、`sp.svm`、`sp.tree` 提供（见文末）。`sp.shrinkage` 的 lasso 网格搜索加了 strong rule 筛选和 KKT 检查（`selection/_lasso_screen.py`），CV 表移动 ≤ 8.7e-9，报告的最终拟合不筛选。
 - **公式项的顺序（同日，Facure C2，只记录不改代码）**：`sp.regress`（以及 `sp.ivreg` 的外生块）按 patsy 规则排项，只含分类因子的项（`C(weekday)` 哑变量）紧跟 `Intercept`、排在数值项之前，不论写在公式哪里；Stata `regress` 和 `sp.feols` 保持书写顺序。`sp.ivreg` 的顺序是 Intercept、内生变量、`C()` 项、数值外生项。比较系数要按名字，不要按位置。MIGRATION.md 有原句。
 - **`sp.glm` 第三批（2026-12-08，⚠️，`regression/_glm_fit.py`）**：(1) **逆高斯的典范连接是 1/mu²**（`"power(-2)"`），`FAMILIES` / `_get_link` 由 `sp.gee` 和 `sp.gam` 共用，所以三者一起改；geepack 拒绝 1/mu² 连接，`sp.gee` 的 IG 现在对 glm / R。(2) **负二项族区分 `default_link`（`log`）与 `canonical_link`（`nbinomial`）**：旧代码把 `log` 标成典范连接，于是只按离差规则停、并给期望信息 SE。现在 alpha 与 IRLS 交替到 alpha 稳定，alpha 用解析 Newton 步细化，默认 SE 是观测信息（Stata `family(nbinomial ml)`）；`information='expected'` 回到 R `glm.nb` 的口径。`nb_alpha=` 固定 alpha，`link='nbinomial'` 必须配它。(3) **IRLS 步长减半**同 R `glm.fit`：线性预测或均值越出有效域、或离差非有限时减半；第一步向常数均值拟合减半；减到底仍无效则抛 `ConvergenceFailure`。从没越界的拟合逐位不变。(4) 对数似然用 R 的离散度：Gaussian 为 deviance/n（有先验权重时加 R 的 Σlog(w)/2），gamma 与 IG 为 deviance/Σw。(5) 有 `offset=` / `exposure=` 时零模型是截距加 offset（无常数时只有 offset），用 IRLS 拟合。(6) **Stata `glm, vce(opg)` 是 (N−1)/N · φ² · (S'S)⁻¹**（实验得出），而 `logit, vce(opg)` 没有 (N−1)/N；与 `cluster=` / `weights=` / `lags=` 同用拒绝。(7) Gaussian 的尺度当作冗余参数；要 ML 尺度及其稳健 SE，用 `sp.mle(vce='robust')` 加 ln(sigma) 参数（Notes 已写）。**未决（owner）**：无截距且无 offset 时零模型仍用 mean(y)（R 用 linkinv(0)）；AIC / BIC 的 k 不含离散度参数（R 加 1）；`'hac nwest'` 不带数字时用我们的默认滞后规则，不是 Stata 的 N−2。
 - **计数模型第三批（2026-12-08，⚠️，`_count_null.py`、`_zi_starts.py`、`_zero_inflation_check.py`）**：**`sp.poisson` / `sp.nbreg` 的零模型保留常数与 offset**（Stata `e(ll_0)`）；Poisson 用闭式，NB 对常数和离散度一起最大化。**`sp.ppmlhdfe` 的零模型不含 offset**，因为 Stata `ppmlhdfe` 报的 `e(ll_0)`（−503.475790212）就不含。`sp.nbreg` 的 alpha 落在边界时，系数方差取 Poisson 极限（系数块，不求奇异联合矩阵的逆），`ln_alpha` 行为 NaN，ll 为 Poisson ll，发一条说明模型退化为 Poisson 的 `RuntimeWarning`，记 `model_info['dispersion_at_boundary']`；无 offset 时边界上的零模型取 NB 零模型与 Poisson 零模型的较大者（α → 0 的上确界）。NB2 内层得分迭代对降低似然的步减半，alpha 剖面带权重。zinb 在原起点之外再从 NB2 拟合起步两次（膨胀部分一次用原来的初值、一次用 y = 0 对膨胀变量的 logit 作初值），zip 同样从 Poisson 拟合起步，保留最好的（`_zi_starts.minimize_from_starts`）；原起点只在别的起点相对好出 1e-8 以上时才被替换。zip / zinb / hurdle 的平坦似然检查一律读模型（OIM）SE，不看 `robust=`。**未决**：(1) `count_model='negbin'` 的 hurdle 在 α 处于边界时优化器会早停，模型 SE 约 2e3，低于 1e4 的告警阈值，所以不告警。(2) `_negbin.py::negbin_joint` 在 α 略高于 1e-8 时仍沿平坦的 ln α 走 Newton；`count.py` 已兜住，更干净的做法是像 zinb 的 `_settle_nb_boundary` 那样设下限。(3) zip / zinb / hurdle 的标签已改成 `eq:var`（见上文 C1b 第三步）。
@@ -79,3 +79,113 @@
 - **mprobit 的 `_choice_effect`（同日）**：在 `_mprobit_predict.py::choice_effect`，用 `functools.partial` 挂到结果上。不要写回闭包，否则结果不能 pickle。
 - **qreg 的标准误退化（同日）**：结果变量在该分位数处大量并列时稀疏度估计为 0，标准误报 NaN 并告警，不报 0。
 - **`rlasso` 的收敛容差（2026-12-13）**：`iteration="lassopack"` 与 `absorb=` 走 `_lassopack_fit`，在标准化系数上迭代到 1e-10（lassopack 的 `tolopt`）；hdm 路径保留 R 的 1e-5（原始量纲）。不要把两条路径合并成一个容差：前者收紧才对得上 Stata，后者收紧就对不上 R。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### Marginal-effects toolkit, postestimation A
+
+- `inferences` 的 `conformal_cv+` 是 Barber 等人的 CV+,与 MAPIE 一致。R marginaleffects 0.32 同名方法是「全样本拟合值 ± 折外残差的一个分位数」,不是 CV+,测试里断言了这个机制。不要改成跟 R。
+- `lift` 对多水平因子每个对比一行。R 0.32 给它们同一个标签 `liftavg`,返回两者的平均,不要照抄。
+- `mtest="holm"` 取逐步最大值(R `p.adjust`)。Stata 打印的是未取最大值的 `(m-j+1)p`,测试里两种都核对。
+- Stata `stepwise` 双向模式先在起始方向连走两步,再交替;共线候选在搜索前剔除。step 顺序与 125 个 Stata 日志逐步一致。
+- logit / probit / cloglog 的 HC2 / HC3 用期望信息(bread 与杠杆值一致),等于 R sandwich;默认 OIM 方差仍是观测信息,跟 Stata。
+- `profile_ci` 用精确重拟合求根。R `confint` 是样条插值,差在第 4 位,不要为对齐 R 改成插值。负二项连 alpha 一起剖面;R `confint(glm.nb)` 固定 theta,要那个数用 `sp.glm(..., nb_alpha=)`。
+- `profile_ci` 拒绝稳健 / 聚类方差的拟合;分离时一端为 inf 是正确答案。
+- R `summary.glm` 的 Pearson 离散度用倒数第二步的工作权重,Gamma 例子里与其自身系数处的精确值差 4.9e-8。
+- R marginaleffects 的 SE 用数值 Jacobian(步长 1e-5),噪声随 1/h 放大;对 `expdydx` 等斜率类比较时,fixture 用 h=0.01 与 0.005 外推。
+- `avg_*` 表的 bootstrap 在估计样本上会连协变量抽样一起算;给了 `newdata=` 则行固定。
+
+### Margins and fit statistics after count, choice and survival models
+
+- 两段计数模型的 fitstat 零模型是「两个方程都只留常数」（SPost 与 `pscl::pR2` 一致），不是 Stata `e(ll_0)`（保留零膨胀方程的回归元）。零模型的零部分有闭式，不要改成重新拟合。
+- Stata 的 `tpoisson` 存的 `e(ll_0)` 不是常数模型的最大似然（`tpoisson y` 自己报的 ll 是 -828.958，`e(ll_0)` 是 -834.556），我们用最大值，不要为了对齐改回去。
+- SPost 的三处错误不复现，`test_spost_parity.py` 各有一条测试说明：`listcoef` 在 `tobit` 之后把误差方差又平方了一次（标准化系数随 y 的单位变）；`zip` / `zinb` 的零膨胀方程用了计数方程回归元的标准差；`fitstat` 在 `zip` / `zinb` 之后存的 p 值属于另一个检验。
+- 选择模型的 `method="mem"` 对应 `asclogit` + `estat mfx`（一个代表性个案），不是 `cmclogit` + `margins, atmeans`。`at=` 默认一次只改一个备选项，与 `cmclogit` 相同。
+- `streg` 之后 margins 的默认是 `median time`。有 frailty 时默认 `unconditional`，共享 frailty 时默认 `alpha1`，与 Stata 相同。gamma frailty 下对数正态等分布的无条件均值是无穷大，所以拒绝。
+- `pr(k)` 斜率与 Stata 差到 2e-6，是 Stata 数值求导的误差，我们与解析导数差 1e-12，不要放宽自己这边的步长。
+- `mchange` 的截尾区间用 Stata `centile` 的分位数（numpy `weibull`），不是 `_pctile`。
+- 贝叶斯拟合的 avg_predictions 用后验均值（与 `fit.params` 一致），R marginaleffects 对 brms 默认用后验中位数。p 值留空。
+- 新的 LDV 适配器从 `_ldv_models.ldv_model()` 接入，`marginaleffects.py` 不用改。
+
+### Discrete-choice and ordered models
+
+- `hausman` 的广义逆按 p * 1e-9 * 最大奇异值截断（黑箱二分得到），不要改回 1e-8。`mlogtest` 检验基准类时以剩余第一类为基准重估；统计量接近奇异时 Stata 自己随基准类变化到 1e-7。
+- `mlogit(rrr=True)` 返回 `RatioResults`（P04 的类）。`output` 里 `_ModelData.ratio` 记录哪些系数已是 `exp(b)`，`regtable` 据此不再二次取指数，其他水平的区间在对数尺度上算。新的比率选项返回 `RatioResults` 就自动得到这些行为。
+- `slogit` / `rologit` / `ordinal_model` / `hevlogit` / `mvprobit` 共用 `_ml_engine.newton_maximise`（解析得分与 Hessian，Stata 的 scaled-gradient 判据）。新的似然模型先用它，不要再写 BFGS 加有限差分。
+- `rologit` 的精确并列似然默认用高精度求积；`n_points=15` 才是 Stata `exactm` 的 Laguerre 规则。Stata 在 robust 加并列时自动换成 Efron。
+- `ordinal_model` 的符号：四种模型里正系数都表示结果更高。oglm 的 cloglog 与 clm / 本包的 loglog 对调；VGAM 的标准误用期望信息，只有 adjacent 能直接比。clm 的 cauchit 分布函数只精确到 3e-6。
+- `hevlogit` 默认求积精确到舍入误差；R `mlogit` 的 40 点 Laguerre 在测试数据上偏差 0.7 个对数似然，对照 R 必须传 `n_points=40`。R 的协方差是得分外积。尺度比小于 0.04 时判定为边界解，给警告，标准误为 NaN；求积在比值 0.02 以下不提供似然。
+- `score_test` 对随机系数默认用方差得分在零点的精确形式（不需要模拟，按人求外积）。R `scoretest` 在标准差 0.1 处求模拟得分并按选择情境求外积，用 `at_sd=0.1, n_draws=40, halton_burn=99, opg_by="situation"` 复现。
+- `mixlogit` 的 `halton_burn=15` 对应 gmnl `haltons=NA` 与 Stata `burn(15)`，`halton_burn=99` 对应 R `mlogit` 的 `halton=NA`。截断正态在似然里有折点，Hessian 在冻结正部集合后计算。
+- `mvprobit` 两到三个方程走 Gauss 求积，四个以上走 Halton GHK；传 `draws=` 可在同一批均匀数上与其他程序逐位比较。常数项名是 `<eq>:Intercept`，与 `biprobit` 一致。
+- `ordinal_gof` 的 Pulkstenis-Robinson 自由度按分类变量的设计列数扣减；generalhoslem 按变量个数扣减，用 `n_terms=` 复现。
+- `power_logistic` 的效应是 x 每变动一单位的对数优势比；`p0` 必填。WebPower 0.9.5 在 R >= 4.2 下必须显式传 `family=` 和 `alternative=`，否则报错。功效对效应不是单调的，`mde` 返回达到目标的最小效应。
+- `core/_diag_keys.py` 的同义键只影响 `[]` 和 `.get`，不影响 `in`、遍历和导出；新估计器用 logit 的键名，不要再发明拼写，新拼写加进 `SYNONYM_GROUPS`。
+
+### Count models and GLM
+
+- 计数模型的结构是「对数概率 × 观测机制」：`_count_pmf.py` 只写分布，`_count_observe.py` 只写截断 / 删失 / 堆积 / 零膨胀，`_index_ml.py` 是共用的最大似然。加新分布只改第一个文件。NB1 写成 `alpha_i = delta / mu_i` 的 NB2，不要另写一套。
+- 概率函数必须能接受复数（一阶导用复步长），不要在里面写 `np.abs`、比较或取整。
+- Stata 社区命令的几处输出不跟，`count_reg` docstring 已写明：`nbregw` 在 `/lnrhom2` 旁边印的是 `ln(rho-1)` 的标准误；`nbregf` 的常数等于我们的减 `ln theta`；`heapcr` 默认权重随距离变大；官方 `cpoisson` 两个界同时起作用时似然不对，用 `mlexp` 核对。
+- `bivcnto` 把 `theta` 印成 `atanhtheta` / `lnthetap1`。它的 `molkin` 独立性 LR 不等于 2(ll − 两个 Poisson 的 ll 之和)，原因没有查清，我们用后者。
+- `bivcnto` 在一个边际没有过度离散时停在 `ln(alpha) = -18`，`lgamma(1/alpha)` 已丢掉八位有效数字，对数似然反而比极限高 2e-5，标准误最多差 3.7%。我们按极限（Poisson 边际）估计并警告，不要为了对齐去追那组标准误。
+- `xtgee, corr(ar k)` 会丢掉行数不超过 k 的组，我们保留。`xtgee, family(nbinomial #)` 在 alpha ≠ 1 时用 `1/alpha` 算工作相关，statsmodels 与我们一致。
+- Stata `glm, family(nbinomial ml) link(nbinomial)` 把 alpha 固定在 `nbreg` 的估计值；联合估计的参考是 SSC `cnbreg`。
+- `vce(hac anderson #)` 用全部滞后，`#` 只是带宽。与 Stata 差 2e-8，原因没有查清（换成截短的 π 不能复现）。
+- GLM 残差：`cbind()` 结果的 `pearson` / `deviance` 必须含试验次数的平方根，`response` / `working` 留在比例的尺度上（与 R 相同）。`studentized` 按 Stata 定义只除以离散度的平方根，不是外学生化。
+- Stata 的 Cook 距离在 `irls` 下用 phi = 1，我们对齐的是默认 `ml` 的输出。
+- `irr=True` 的结果用 `regression/_ratio_results.py::RatioResults`：表里是 `exp(b)` 和 delta 法标准误，z、p、区间来自 `b`。新的「报告比率」选项都用它，不要把比率直接交给 `EconometricResults`，那样检验的是比率等于 0。
+- `sp.glm` 的 HC2 / HC3 总用期望信息（杠杆值只属于它），与 `information=` 无关；HC0 / robust / cluster 仍按 `information=`，默认观测信息，同 Stata。
+- `qcount` 两边都有随机抖动，不能写成 T2；用报告的模拟误差作容差。
+
+### Finite mixtures, extended regression models, latent-variable models
+
+- 潜变量模型共用 `regression/_latent_ml.py`（均值方差自适应 Gauss-Hermite）。`xtheckman` 的 Hessian 在每次扰动时重新放置节点，`gsem` 的节点固定。两种写法都来自 Stata 的实测，不要统一；积分点增加时二者一致。
+- Stata 的 `margins, predict(mu marginal)` 用拟合时的 7 个节点积分，`sp.gsem` 的 `margins` 用 30 个节点，在有闭式解的情形等于闭式解。对照测试里临时换成 7 个节点。
+- Stata 18.0 的 `xtheckman` 在数据未按面板排序时会收敛到更低的似然且不给提示，做对照前先 `sort`。
+- `xtheckman` 两个随机效应的相关系数到 ±1 时报专门的错误，提示改用共享效应的 `gsem`。`mtreatreg` 的高斯结果方差趋于 0 时同样报专门的错误（因子方差固定为 1 且互相独立，换基准类别会换模型）。
+- SSC `mtreatreg` 的 Halton 序列从第 20 个元素开始，基准是频数最大的类别；gamma 的常数项是尺度的对数，换算见测试。
+- `nlsur` 的 `nls` 第二步用 S 的对角加权；cluster 因子是 G/(G-1)*(n-1)/(n-k)，robust 无小样本因子。Stata 不写 `hasconstants()` 时报非中心化 R2。
+- `pglm` 默认标准误用数据处的导数（同 Stata `gmm`），`vce='expected'` 复现 SJ 程序；带 `[pw=]` 时 SJ 程序返回的点估计未加权，不要对齐。Stata `gmm` 的 cluster 协方差没有 G/(G-1)，我们有。
+- SEM 多组：Stata 默认载荷和截距跨组相等，lavaan 默认全部自由，我们跟 lavaan；带组的 RMSEA 乘 sqrt(G)。Stata 的 robust 有 N/(N-1)，lavaan MLR 没有，我们跟 lavaan。lavaan 的迭代停得早，非闭式模型只能对到约 5e-6。
+- `fmm: mlogit` 的基准是第一个类别；`class_order='mean'` 会重排类别，与 Stata 对照时先对齐次序。
+- `_design_rebuild.py` 是“在新数据上重建设计矩阵”的唯一入口，带因子水平记忆；新的 `predict` / `margins` 都走它。
+
+### Systems, GMM, cointegrating regressions, robust regression, small tools
+
+- **`sp.gmm_system` 的 `vce(unadjusted)`**：Stata 的 `vce(unadjusted)` 在没写 `wmatrix()` 时会把权重也换成 unadjusted；这里要写 `wmatrix="unadjusted"`。一步估计加 `vce(unadjusted)` 时，Stata 把方程之间的协方差置零并打印 J；我们给出完整的协方差，J 为 NaN（权重不是有效权重，J 不服从卡方）。
+- **约束 2SLS 的权重**是 `diag(1/sigma_ii)`，不是 3SLS 的权重。带约束时 `reg3, 2sls` 默认不打开 `dfk` 和 `small`。
+- **`sp.cointreg` 的四处差异不要「修」**：(1) st0272 的 `dlead(p) dlag(q)` 名字是反的；(2) st0272 预白化后的单侧协方差不等于所拟合 VAR 的自协方差之和，我们用后者，并有精确代数测试；(3) st0272 的 `est(dols) nodivn` 忘了除以 T，标准误大 `sqrt(T)` 倍；(4) R `cointRegFM` 的偏差项乘 T，而求和只有 T - 1 行，测试里放回这个因子就得到 R 的数。
+- **第一步 OLS 的样本**：`first_step_sample="common"`（T - 1 行，Stata）或 `"all"`（T 行，R）。去掉 x 的确定性趋势时始终用全部行。
+- **LTS 搜索**：p 元素子集不超过 10,000 个时全部作为起点，每个起点都迭代到收敛（只走 2 步 C-step 会漏掉最优解）；h 子集不超过 50,000 个时穷举。默认的小样本修正是按当前设计模拟的，与 robustbase 的拟合公式差 7% 以内，不算 parity；对照 R 时用 `small_sample=False`。
+- **`ltsReg` 的 `summary()`** 在 stackloss、alpha = .5 时用另一组权重算标准误，与它自己报告的权重不一致，差 28%。我们用报告的权重。
+- **波动检验的 p 值**：RE 用布朗桥的闭式分布，与 strucchange 一致；ME 与 OLS-MOSUM 是自己模拟的分布，strucchange 用临界值表插值，只在 .01 到 .2 之间可比。
+- **`sp.irr`**：先隔离指数和的全部实根再二分。多根时默认返回离 0 最近的（numpy-financial 的规则）并警告。`interest_rate` 没有叫 `rate`，因为 `sp.rate` 是因果森林的 RATE。
+- **`sp.mle` 的边界**：落在边界上的参数没有标准误（NaN），其余参数的协方差取自由块；不要给边界参数硬算一个。
+- **`sp.kalman_steady_state`**：R 奇异时 Schur 解法失败，退回 Riccati 迭代。带单位根又没有噪声的状态没有稳态（增益趋于 0），报 `ConvergenceFailure`。
+- **`_censored_result.py`**：`tobit` 与 `intreg` 共用的截尾正态矩，极端截点用对数尺度算，不要改回直接相除。
+
+### Machine learning and regularisation
+
+- `sp.lasso_linear` 跟 Stata `lasso linear` 的目标函数（`RSS/(2n) + λ Σ κ|b|`）。插件惩罚的起点是与结果最相关的五个惩罚变量的 OLS，loading 带 `n/(n-s)`；这两点和停止规则手册没写，是从 Stata 18 输出认出来的。`vce(cluster)` 的 loading 没有推出来，用 `sp.rlasso(cluster=)`。
+- lassopack 的坐标下降从岭回归解出发。列共线时 lasso 解不唯一，起点决定落在哪个解，不要改成从 0 出发。
+- gamlr 的自由度是 Gamma 分布概率之和，不是非零系数个数；自动网格的第一段就是空模型；`cvsd` 除以 `sqrt(K-1)`。
+- 多项 lasso（ungrouped）每行系数减中位数（glmnet 的约定），`alpha < 1` 时按岭项另算；类别数为偶数时中位数不唯一，取法见 `_multinomial_cd.centre_rows`。
+
+预测模型（`statspai.ml`，新）：
+
+- `sp.tree` 对齐 rpart：交叉验证用相邻 `cp` 的几何平均乘以根节点风险，再按训练折的样本量缩放。用同一份 `foldid` 对，不要去复现 R 的随机折。两类分类时 rpart 有时跳过一棵惩罚误差更小的子树；我们的序列用穷举证明是最优的，测试里只钉了这个差别。
+- `sp.boosting` 的约定是 gbm，`sp.svm` 是 e1071（结果与预测变量都标准化、ddof=1），`sp.neural_net` 是 nnet（平方和不除以 2，decay 乘所有权重，包括截距）。sigmoid 核不是正定核，LIBSVM 的终点取决于哪个类在前，不要写等值断言。
+- `sp.random_forest` 用 scikit-learn 建树，三个以上水平的类别变量是一组哑变量；与 R 只能在「不抽样」的单棵树上逐位比，其余按 R 多次运行的离散程度比。
+- `sp.local_gp`：laGP 的 `garg` 帮助页说 nugget 先验用残差平方的最大值，实际返回值用的是均值（四组数据验证），我们跟返回值。
+- `sp.topic_model`：maptpx 1.9-7 的 Bayes 因子与论文公式对不上，而且随内部参数 `dcut` 线性变化，所以按论文 (12)-(14) 式算，不要去凑它。词表小时 Bayes 因子会在真值之后继续缓慢上升，`select="dispersion"` 更可靠。离散度的残差平方和一致，自由度的数法不同。
+- `sp.pca_impute` 默认固定用观测格的均值（ISLP 和 softImpute 的做法）；`recenter=True` 每步重估均值，缺失多时更准。
+
+### "decided not to change" items without another owner
+
+- regression.md：`sp.regress` 默认 `collinear='omit'` 按书写顺序删后出现的列，且只删精确共线（剩余平方和 < 1e-18）。Stata `regress` / `_rmcoll` 的规则是：在去均值的交叉积上每次取剩余平方和最大的列，剩余不足自身平方和 1e-9 的列删掉（2026-12 黑箱实测，二分到 1.000e-9，与尺度、平移、权重无关）。`collinear='stata'` 复现它（`core._collinear.stata_omissions`）。精确并列（一组虚拟变量的最后两个）在 Stata 由舍入决定，这里删较早的一个（Mixtape 的 `t1`、`judge_pre_2` 因此一致）。不要把默认改成 Stata 规则：近共线时它会改变所有系数，而且依赖单位。
+- regression.md：gamma / 逆高斯 `sp.glm` 的 AIC 按估计的离散参数（R），Stata 按离散参数 1；`estat(..., 'ic', version='stata')` 读 `model_info['ll_dispersion1']`，只在无权重或频数权重时存。
+- regression.md：`sp.biprobit` 默认前缀 `eq1:` / `eq2:` 是负责人决定（Track A 91 依赖），`equation_names='outcome'` 只是可选。
+- cross_cutting：表格函数的 Stata 列名（`dy/dx`、`AC`、`Prob>Q`）保持默认；`tidy=True` 走 `core/_tidy_option.py` 统一改名，新表格函数照此加，不要改默认列名。
+- cross_cutting：`residuals()` / `predict()` 默认仍返回数组；对齐数据用 `as_series=True`。数组形式的结果（`sp.rlasso`）用 `CallableArray` 让 `fit.residuals()` 也能调用，切片后不再带行标签，`as_series` 会拒绝。
+- panel_multilevel.md：`mixlogit` 与 Stata `cmxtmixlogit` 逐位对齐的写法是 `intmethod(halton) intpoints(R) intburn(b)` 对 `n_draws=R, halton_burn=b, halton_shift=False, robust=False`；Stata 默认的 Hammersley 序列没有实现。

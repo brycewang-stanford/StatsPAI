@@ -38,3 +38,30 @@
 
 - **`sp.gmm` 的收敛标志与重估 S 的 J（2026-12-08，Sheppard / QuantEcon 报告，`gmm/general_gmm.py`）**：Gauss-Newton 收尾 `_gauss_newton_polish` 除了相对步长 < 1e-14，还在 Gauss-Newton 下降量 `ḡ'WD (D'WD)⁻¹ D'Wḡ <= 1e-12 * 目标函数` 时判为收敛：小残差、矩条件多的问题（Sheppard §31.3，52 个矩、42 个参数）Gauss-Newton 是线性收敛，步长停在 1e-10 量级，目标函数却已经不能再降。只改标志，迭代路径不变，所以估计值逐位不变。真正未收敛时发 `ConvergenceWarning`（CUE 走 BFGS 的 `success`，也会告警）。`J_stat` 保持用估计时的权重（= Stata `estat overid`，也 = R gmm 1.9.1 `specTest`，已实测 2e-11，`tests/fixtures/book_dec08b_gmm/`；报告里说 R 用重估 S 的说法不对）；另给 `J_stat_reestimated`（S 在最终估计处重估，QuantEcon 讲义的版本，Hansen-Singleton NLAG=1 上 1.7704，讲义约 1.77）。**不要**把 `J_stat` 改成重估版：会与 Stata、R 都不一致。
 - **加权 IV 的弱识别统计量（2026-12-13，⚠️）**：`iv/__init__.py::_attach_augmented_diagnostics` 对加权拟合把 D、Z、W（含常数列）都乘 √w（`IVRegression._sqrt_weights`，均值为 1），KP rk、SW F 与有效 F 因此和系数用同一个设计。有效 F 的算式只有一份，在 `diagnostics/weak_iv.py::_effective_f`，`sp.effective_f_test` 也调它。对 Stata `ivreg2` / `weakivtest` 到 1e-8（`test_weighted_iv_rank_stata_parity.py`）。`weakivtest` 的有效 F 随权重总和变化，取参考值前先把权重除以均值。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### Linear engine (OLS / IV / LIML / feols HAC)
+
+- 大样本线性代数走 `core/_projection.TallGram`（`n*k*k >= 2e7` 才启用）：列先缩放到单位长度，Cholesky 主元都 >= 1e-3 才认可，求解后再做一步精化；不认可就退回 QR / SVD。小样本仍走原路径，数值逐位不变。不要为了「统一」把阈值降到 0，也不要去掉精化步（弱工具下 LIML 会少四位有效数字）。
+- 改这条路径后，用一个 pytest 插件把各模块的 `_LARGE` 设为 0，再跑一遍 IV / OLS 测试；这次靠它查出一处真缺陷。把列缩放到单位长度会掩盖「被控制变量完全解释、只剩舍入误差」的工具变量，所以秩检查还要看原始列长之比。
+- `core/_factor_levels.C` 只在建设计矩阵时（`fast_factor_levels()` 内）把长列换成 Categorical；返回的是带 `contrast` 属性的 Series，不是 patsy 的盒子（patsy 见到盒子会逐行循环）。预测新数据时必须关闭。
+- 聚类数不多于矩条件数时，Hansen J 用「先把外生变量投影掉」的矩计算（矩阵非奇异时与原式恒等，ivreg2 的 `partial()` 同此）；有效 GMM 在过度识别时直接拒绝（Stata r(498)）。
+- 迭代 GMM 的停止规则以标准误为单位（默认 1e-10）；Stata 默认 `eps(1e-6) weps(1e-6)`，对拍时两边都收紧到 1e-13。
+- 加权 HC2 的 Bell-McCaffrey 自由度照 Stata：把权重当行数用，所以 `[pw]` 的自由度随权重单位变化（乘 10，自由度约乘 10）。这是 Stata 的口径，不是我们的错；权重均值偏离 1 超过 1% 时给出警告。
+- `sp.feols` 的 DK / NW 以 fixest 为准：滞后按样本内出现过的时期排序计数（不看日历间隔），因子 `(n-1)/(n-K) * T/(T-1)`，`K` 计入全部吸收的固定效应（时间效应也不算嵌套），自由度 `T-1`，负特征值置零。pyfixest 0.70 在非平衡面板上的 NW 与 fixest 不同，不要拿它当参考。Stata `xtscc, fe` 不把个体效应计入 `K`，要对它用 `sp.panel(robust="driscoll-kraay", ssc="stata")`。
+- 提示去重的判据是「行是有放回抽出来的」（`rows_drawn_with_replacement`）或「同一模型的窗口」，不是「同一公式」。蒙特卡洛每次新数据仍会提示，真正的设定搜索照常警告。已知漏网：数据取值很粗、又重新编了 id 列的重抽样。
+- `sp.iv(absorb=)` 与写成虚拟变量的结果在 2SLS / LIML 下相等；Fuller、GMM、JIVE 因 `N - K` 或矩的个数不同，本来就不等，ivreghdfe 也如此。
+
+### Nonparametric estimation B: tests, semiparametrics, shape constraints
+
+- `sp.iv.npiv` 是筛 2SLS，参考是 R `npiv`。**不要改回「先拟合 D 再对拟合值做级数」**，h 非线性时不一致。
+- `npiv` 只用 E[u|z]=0；`npiv_cf`、`kernel_iv` 另外假设三角模型。两类假设不同，结果可以不同。
+- `kernel_iv` 的带含第一阶段与水平项的影响函数，单工具变量路径的 `h_hat` 保持不变。默认带宽下覆盖约 0.82，缺口来自平滑偏差。
+- `npiv_cf` 各阶数取 1 时必须等于 2SLS + HC0（估计与标准误），这是改动后的第一道检查。
+
+### DiD, IV, synthetic control, RD, QTE
+
+- `twostep_weakiv` 的权重 a 和临界值用数值积分，Stata 用 10^6 次模拟，第三位小数不同。Stata `md2s` 的点估计用方差矩阵而不是它的逆加权，这里不跟。
+- 多个内生变量时的投影要用网格逐级细化，Nelder-Mead 会停在局部极小（实测上端错到 .2133）。
+- `local_iv(parity="stata")`：mtefe 的 MPRTE1（logit / linear 首阶段）和半参数三个 MPRTE 的密度权重错位，不复现，docstring 有列。

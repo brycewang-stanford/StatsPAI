@@ -264,6 +264,47 @@ fine grid (or finer) when reporting. The larger Γ\* is, the more
 hidden bias the finding tolerates; a Γ\* barely above 1 means even
 mild unmatched heterogeneity could account for the entire result.
 
+#### Matched sets, several outcomes, and outcomes the treatment cannot change
+
+`sp.rosenbaum_bounds` takes pairs and the signed-rank statistic. These
+functions take a data frame with one row per unit and a matched-set column.
+
+| Question | Function |
+| --- | --- |
+| One treated unit with one or more controls, or full matching; effect size and interval at each Γ | `sp.rosenbaum_mstat` |
+| Several outcomes that should all move in a stated direction | `sp.coherent_signed_rank`, with `sp.planned_scheffe` for the multiplicity correction |
+| High and low doses instead of treated and control | `sp.crosscut_test` |
+| An outcome known to be unaffected by the treatment | `sp.informed_sensitivity` |
+
+```python
+import numpy as np
+import pandas as pd
+import statspai as sp
+
+rng = np.random.default_rng(3)
+n = 200
+df = pd.DataFrame({"set": np.repeat(np.arange(n), 3),
+                   "z": np.tile([1, 0, 0], n)})
+u = rng.normal(size=3 * n)
+df["y"] = 0.8 * df["z"] + u + 0.5 * rng.normal(size=3 * n)
+df["placebo"] = u + 0.3 * rng.normal(size=3 * n)
+
+res = sp.informed_sensitivity(df, "y", "placebo", "z", "set",
+                              gamma=[2, 3], alpha=0.04, alpha_bias=0.01)
+print(res.detail[["Gamma", "pvalue", "pvalue_uninformed"]].round(4))
+#    Gamma  pvalue  pvalue_uninformed
+# 0    2.0  0.0007             0.0011
+# 1    3.0  0.0607             0.2933
+```
+
+The usual worst case may assume a hidden bias that would also have
+shifted the placebo outcome. The informed analysis leaves out every bias
+the placebo outcome rules out at level `alpha_bias`, and adds that level
+to the error rate, so choose both levels before looking. `gamma_bias` is
+the smallest Γ compatible with the placebo outcome. A value above 1 says
+that the placebo outcome itself shows hidden bias
+[@rosenbaum2023sensitivity].
+
 ## Branch 2 — Difference-in-differences
 
 The threatened assumption is parallel trends *after* treatment — which

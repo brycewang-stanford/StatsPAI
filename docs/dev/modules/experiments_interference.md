@@ -40,3 +40,10 @@
 - `moran_residuals` 默认双侧，R `lm.morantest` 的单侧用 `alternative='greater'`。`sp.moran` 有孤立单元时仍用全部 n；R `adjust.n=TRUE` 的口径只在 `sp.spatial_correlogram` 里使用。
 - `sp.fisher_exact` 的默认 p 值保持 `b / m`（= Stata `permute` 的 c/n，随机抽样时可以为 0）。结果另有 `p_value_plus_one` / `p_one_sided_plus_one` = `(b + 1) / (m + 1)`（Phipson-Smyth，`phipson2010permutation`）和 `enumerated`；全部枚举时两者相等（2026-12-08，Remix 报告 B2）。
 - **空间 ML 的稠密 / 稀疏分界（2026-12-13，`spatial/models/ml.py::_use_dense`）**：n ≤ 1000 走特征值；1000 到 5000 之间，只有 W 的绝对行和 ≤ 1 且平均邻居数 ≤ 12 才走稀疏 LU（快 4 到 8 倍，数字差 1e-7 以内），否则仍走稠密。行和条件不能去掉：没有特征值时搜索区间是 (-0.999, 0.999)，谱半径大于 1 时会越出可行域。邻居多时 LU 填充，反而更慢（30 个邻居时持平）。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### Treatment effects, matching, sensitivity, designs
+
+- **`sp.declare_design`**：各步是普通函数或字典，参数按名字注入，字典里用 `"$name"` 引用参数。诊断量各带蒙特卡洛标准误。`sp.diagnose_design` 也接受一张现成的模拟结果表，R 的 DeclareDesign 比对就是在同一张表上做的。
+- **`sp.attrition_bounds`**：未知 `method` 抛 `MethodIncompatibility`（是 `ValueError` 的子类）。

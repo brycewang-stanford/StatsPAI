@@ -150,7 +150,7 @@ print(sp.fast.torch_device_info())
 sp.tarnet(df, y="y", treat="d", covariates=["x1", "x2"])
 sp.cfrnet(df, y="y", treat="d", covariates=["x1", "x2"])
 sp.dragonnet(df, y="y", treat="d", covariates=["x1", "x2"])
-sp.cevae(df, y="y", treat="d", covariates=["x1", "x2"])
+sp.cevae(df[["x1", "x2"]].to_numpy(), df["d"].to_numpy(), df["y"].to_numpy())
 sp.deepiv(df, y="y", treat="d", instruments=["z"], covariates=["x1"])
 ```
 

@@ -84,3 +84,14 @@
 - **已结（2026-11-23）**：`sp.pretrends_power` / `sp.pretrends_slope_for_power` 同一输入两次调用在第 8 位不同的问题，已用固定 `rng` 解决（`did/pretrends.py::_RECTANGLE_SEED`，见上文「已定」一条）。`tests/test_did_workflow.py` 里那条 1e-5 的容差随之改成逐位相等。
 - **`callaway_santanna(weights_period='base')` 与 BJS 前趋势 F（2026-12-05，第二批教材报告）**：把 csdid 当黑盒跑出来的规则是：每个 ATT(g,t) 用基期那一行的权重，聚合时每个队列用各单位权重的均值；`'base'` 照此实现（`did/_cs_tv_weights.py`），与 `csdid y [iw=w], method(reg)` 的 ATT(g,t)、SE 和 `estat simple / event / group` 对到 1e-8。它要求 `weights=` 和平衡面板，拒绝 `design=` 与 `panel=False`；默认 `'constant'` 不变。BJS 的 `pretrend_test` 另报 F：`df_denom` 是剔除单元素组之后的 G−1，= Stata `e(pre_F)` / `e(pre_p)`；内嵌面板上差 1.7e-8，来自 `did_imputation` 的迭代固定效应求解。
 - **`sp.did_multiplegt_stat`（2026-12-05，第二批教材报告第二轮，`did/did_multiplegt_stat.py`）**：只做 `exact_match=True` 的 AS / WAS（switchers 与前一期处理水平相同的 stayers 精确匹配）。点估计和 SE 与 Stata 差 ≤ 1.6e-7，因为 Stata 的中间变量用 float 存；switcher / stayer 计数完全一致。书中 numdailies 数据上 AS 是 0.0061187 对 Stata 0.0060609：Stata 用回归求格均值，某期基期水平有 10 个以上时丢精度，证据是 Stata 自己精确算出的格均值 .0139209 等于我们的值，而 `did_multiplegt_stat` 内部给出 .0136048。**未决（owner 决定）**：DR 估计量（`exact_match=False`，Stata 的默认）没有实现，现在抛 `MethodIncompatibility`。原始文献在 paper.bib 的 key 是 `dechaisemartin2022difference`。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### DiD, IV, synthetic control, RD, QTE
+
+- `drdid(cluster=)`：影响函数按簇求和后 `sqrt(sum s_g^2) / n`，不乘 G/(G-1)。Stata `drdid, cluster()` 就是这样，20 个设定一致到 5e-8。不要补小样本因子。
+- `drdid(est_method="ipw_cells")` 对照 `causalweight::didweight` 1.1.6（黑箱）。帮助页写 probit，实际是 logit；超过 `1 - trim` 的处理组行只计入 ntrimmed，不从均值里删。`trim_level = 1 - trim`。
+- `did_multiplegt_stat(exact_match=False)`：Stata 的 DR-AS 等于论文的 AS 乘以换组者占比（分母多了 stayers）。我们保留论文的定义，测试核对这个精确倍数。不要改成 Stata 的。
+- `se_scale="panel"` 是 Stata 的口径，有单位未用到时偏大；`"sample"` 的离散度正确。默认没改，见 Requests。
+- `did_multiplegt_dyn(parity="stata")`：规则写在 `_dcdh_reference_sample.py`。R 包不这样做，所以不是默认。
+- `weights_period="earlier"` 是 csdid `[iw=]` 的口径，`"base"` 只在 `base_period="universal"` 时不同。

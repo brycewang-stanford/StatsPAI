@@ -17,3 +17,20 @@
 ### 第三批教材报告的待定项：决定（2026-12-08）
 
 - `partial_corr_pvalue` 在 `n − |Z| − 3 ≤ 0` 时返回 1.0，与 pcalg 2.7.12 `zStat` 的做法相同（统计量为 NA 时取 0）。PC / FCI 依赖这个约定，不改成抛错。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+
+### causal discovery, graphical causal models, deep CATE
+
+- `causal_discovery/_kernels.py` 是 HSIC 与 KCI 的唯一实现。HSIC 用 V 统计量矩（dHSIC 口径），带宽是全部点对距离的上中位数（含零）；超过 1000 行时 dHSIC 抽样算带宽，我们用全部行。KCI 与 causal-learn 比对时要把它的特征值阈值设为 0，否则 p 值差约 4e-5。
+- Cressie-Read：gcastle 在 2x2 表上做 Yates 校正，我们不做，不要改。
+- `ci_test="kci"` 的 PC / FCI 与 causal-learn 自带的 PC / FCI 不完全一致，原因是它合并 sepset 的方式和 Possible-D-SEP；把同样的 p 值喂给 pcalg 则完全一致。以 pcalg 为准。
+- `sp.notears_mlp` 的目标函数与作者代码逐位一致。默认惩罚下，没有线性成分的关系（如 y = x^2）会停在空图，作者代码也一样，已写进 docstring，不是 bug。
+- `sp.golem(noise="unequal")` 必须从等方差解出发。多起点取最小目标值反而更差（20 次里对 5 次，单起点对 20 次），不要"改进"成多起点。
+- `sp.deci` 的边后验是每对变量一个三选一（i->j、j->i、无边），不要改回每个方向一个 Bernoulli：循环惩罚会同时压掉真边的两个方向。每行各抽一张图，惩罚从 1/n 起步，第 0 轮只训练网络。三者缺一，四变量非线性例子就认错。目标非凸，默认 `n_starts=3` 取目标值最小的一次，各次目标值在 `model_info["objectives"]`。
+- `sp.deci` 的效应在没有重叠时不可信：b 几乎由 a 决定时 do(b=1) 落到数据没有的区域，图对了效应也会在 0 到 1.3 之间乱跳。测试用 b 的噪声 0.7 的设计，不要把噪声调小。
+- `sp.fit_scm`：灵活回归的噪声取五折样本外残差，反事实的溯因用全样本拟合；下游是类别变量时拒绝反事实。`distribution_change` 不做机制变化检验，对照 `dowhy.gcm.distribution_change_of_graphs`，不是 `distribution_change`。
+- `sp.cevae`：编码器必须看到 t 和 y，损失按维度求和。回归测试是 "8 个代理变量、隐藏二值混杂、真值 2"。
+- `sp.causal_bert`：结果头和倾向得分头各取自己的最优轮次。倾向得分过拟合会让双稳健得分带偏。
+- `sp.causal_bert` 的区间偏窄：模拟中 n=4000 时偏差 0.06、覆盖率 0.25，代入任一真实干扰函数偏差就降到 0.01 以下，所以得分公式没错，是网络学习误差收敛慢于标准误。docstring 已写明。最后一轮验证损失仍下降 1% 以上就警告，测试里 12 轮的小 transformer 就是这样估出 1.27 的。

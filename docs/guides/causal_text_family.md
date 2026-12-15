@@ -14,16 +14,16 @@
 
 ## Status
 
-**Experimental.** Two methods ship in v1.6 — the rest of the family
-(text-as-confounder via topic models, text-as-outcome, full Veitch
-CEVAE) is on the v1.7 roadmap. Both estimators flag themselves with
+**Experimental.** Two methods ship in v1.6. Text as a confounder via
+topic models and text as an outcome are not covered yet; the fine-tuned
+model of Veitch, Sridhar and Blei is `sp.causal_bert`. Both estimators flag themselves with
 `result.diagnostics["status"] == "experimental"`.
 
 ## Functions
 
 | Function | Treatment type | Method |
 |----------|---------------|--------|
-| `sp.text_treatment_effect` | Text-derived (binary or continuous) | OLS with embedding projection as adjustment (Veitch-Wang-Blei 2020 MVP) |
+| `sp.text_treatment_effect` | Text-derived (binary or continuous) | OLS with an embedding projection as adjustment (linear version of Veitch, Sridhar and Blei) |
 | `sp.llm_annotator_correct` | Binary, LLM-labelled | Hausman-style measurement-error correction (Egami et al. 2023) |
 
 ## Decision tree
@@ -81,9 +81,9 @@ print(result.summary())
 ### Caveats (text-as-treatment)
 
 1. **Strong assumption**: all text-based confounding is captured by the
-   embedding projection. The MVP uses a single shared low-dimensional
-   space — the full Veitch et al. (2020) recipe uses a CEVAE with
-   separate treatment- and outcome-relevant subspaces.
+   embedding projection. The function adjusts linearly for one
+   embedding. `sp.causal_bert` trains propensity and outcome heads on
+   the text, as Veitch, Sridhar and Blei do.
 2. **Hash embedder is coarse**: works for prototyping; switch to
    `embedder='sbert'` when you have the budget.
 3. **No nonlinear outcome model**: linear OLS only. For nonlinear

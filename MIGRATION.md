@@ -13,6 +13,56 @@ Correctness fix. Fits outside the described case do not move.
 | --- | --- | --- | --- |
 | `sp.garch(..., constraints="positive_variance")` where the result had `diagnostics["explosive_root"]` near 1.02 and `diagnostics["interior"] is False` | a point that is not a maximum, which could change with 1e-12 changes in the data or with the CPU | the best maximum found (the same as Stata's `arch` in the Daníelsson backtest) | re-run |
 
+## 1.52.0 → next release: ⚠️ retest of 1.51.1 on the textbook scripts (unreleased)
+
+Correctness fixes. Fits outside the described case do not move. New
+options default to the old behaviour.
+
+| Call | Before | Now | What to do |
+| --- | --- | --- | --- |
+| `sp.poisson` / `sp.nbreg` / `sp.xtnbreg` / `sp.xtpoisson(irr=True)` | z, p and interval tested IRR = 0, interval symmetric around the ratio | test of b = 0, interval exp of the interval of b, as Stata (`nbreg` `x2`: p 6e-22 → .146) | re-read the tests; ratios and SEs are unchanged |
+| `sp.mlogit(rrr=True)` | same: RRR = 0 tested, symmetric interval | as Stata (`[2]b`: p 1.7e-5 → .87) | re-read the tests |
+| `sp.regtable(..., eform=True)` of a fit that already reports ratios | ratio exponentiated again (1.705 shown as 5.50) | shown once | re-run the table |
+| `sp.test` / `sp.lincom` / `sp.nlcom` after `sp.mlogit(rrr=True)` or `sp.xtpoisson(irr=True)` | the ratio taken as the coefficient | the coefficient b, as after `sp.poisson(irr=True)` | re-run |
+| `sp.fitstat` after `sp.tpoisson` / `sp.tnbreg` | log likelihood 0, so every statistic wrong | the log likelihood (tpoisson −757.70999, as Stata) | re-run |
+| `sp.poisson(weights=, weights_as="frequency")` | deviance, Pearson chi2, dispersion and overdispersion test unweighted | weighted, as Stata (deviance 1267.168 → 2580.0628) | re-run; coefficients and SEs unchanged |
+| `fit.residuals("pearson" / "deviance")` after `sp.glm("cbind(s, f) ~ x", family="binomial")` | without the square root of the number of trials | with it, as R and Stata (.8000 → 2.4000) | re-run; 0/1 outcomes unchanged |
+| `sp.glm(robust="hc2" / "hc3")`, non-canonical link | observed-information bread with expected-information leverages | expected information throughout, as R `sandwich` (cloglog HC3 .2230 → .2396) | re-run; canonical links unchanged |
+| `sp.mlogit(...).iia_test` | base category not tested; rank cutoff 1e-8 | base tested; Stata's cutoff p·1e-9·σmax (−.580 with 21 df → −.905 with 19 df, Stata the same) | re-run |
+| nested `sp.meologit` / `sp.meglm` and other nested `me*` fits | could stop at a zero variance below the maximum (0.002 in log likelihood) | the maximum, as Stata to 1e-12 | re-run |
+| 2SLS / LIML Hansen J with a cluster variance and no more clusters than moments | a rounding residue (163840.0) | with the exogenous regressors partialled out, as `ivreg2, partial()`; NaN if still singular | re-run |
+| `sp.iv(method="gmm", cluster=)`, over-identified, clusters ≤ moments | inverted a singular matrix | raises `DataInsufficient`, as Stata r(498) | use 2SLS or more clusters |
+| `sp.feols(vcov="NW")` on an unbalanced panel | pyfixest 0.70's numbers (0.05% to 1.7% off) | R fixest's | re-run |
+| `sp.feols` / `sp.fepois` / `sp.feglm` with both `vcov=` and `cluster=` that disagree | one of them silently ignored | raises | pass one of them |
+| `sp.rlasso`, lassopack iteration, two collinear penalised columns | another solution of the same problem | the one Stata `rlasso` reports (.0197034 → .0196945) | re-run if the digits matter |
+| `sp.nnmatch(weights=, dtol=0)` | weights of the matches added exactly | in single precision, as `nnmatch.ado` (one more match possible) | the default `dtol=1e-8` is unchanged |
+| `sp.conformal_regression` and conformal ranks at levels where `(1 − alpha)(n + 1)` is a whole number | floating point could take the next order statistic | the right one (slightly narrower) | none; alpha .05, .1, .2 unaffected |
+| `sp.comparisons(comparison="ratioavg" / "lnratioavg" / "lnoravg")` without `by=` | the same average on each of n rows | one row per contrast, as R | take the single row |
+| `sp.rdmc` / `sp.rdms` rows | `se` was the robust SE (announced since 1.48) | `se` is the conventional SE; `se_robust`, CI and p unchanged | read `se_robust` |
+| `sp.did_multiplegt_stat(switchers="down")` on a panel with missing rows | pooled estimate and all SEs (AS .113278, SE .412421) | as Stata (.117404, SE .351898) | re-run |
+| `sp.binscatter(method="binsreg", ci=True)`, regressor on a scale ≤ 1e-5 | regressor dropped from the variance, wrong bands and bin count | as R and Stata binsreg (1e-6) | re-run |
+| `sp.binscatter(method="binsreg")` when `n j / J` is a whole number below in floating point | lower observation as the edge | midpoint, as R `quantile(type = 2)` | none; dots unchanged |
+| `sp.iv.npiv` / `sp.iv(method="npiv")` | first stage fitted, series on the fitted values (inconsistent for non-linear h) | sieve 2SLS as R `npiv` (at d = 1.5: .611 → .962, truth .997) | re-run; `extra` keys changed, see the docstring |
+| `sp.kernel_iv` | band without the first-stage term | with it (d = −1.5: [−1.028, −.723] → [−1.146, −.605]); `h_hat` unchanged | re-run |
+| `sp.garch(model="egarch" / "tgarch")`, a shock within the difference step of the kink | standard errors that depend on the step | `hessian="auto"` switches to the exact Hessian there and records `diagnostics["shocks_at_kink"]` | `hessian="numeric"` gives the old numbers |
+| `sp.bayes_mixed(family="logit")`, 0/1 outcome | Metropolis draws | Polya-Gamma draws (same posterior, other draws for a seed) | `sampler="metropolis"` for the old draws |
+| `posterior_epred` / `posterior_linpred` after `sp.bayes_mixed`, and the marginal-effects functions on it | group effects left out | included | `include_random=False` for the old numbers; `fit.predict()` is unchanged |
+| `sp.cevae` / `sp.CEVAE` (torch) | effect moved with the units of the outcome (adding 50 to y: 1.03 → 1.77, truth 1.00); not the evidence lower bound of Louizos et al. (proxy design, truth 2.0: 3.00 to 3.15) | outcome and covariates standardised inside; the model of the article (1.85 to 2.17); default `n_epochs` 200 → 500 | re-run |
+| `sp.arima` subset model whose lags share a factor | `model_info["root_moduli"]` in B (a 0.6 at lag 12 reported as 1.04, with a warning) | in B^12 | none; estimates unchanged |
+| `sp.ps_balance` | table without the raw variance ratio | extra column `variance_ratio_raw` | select columns by name |
+| `sp.attrition_bounds(method="manski")` | dict of bounds | also `se_lower`, `se_upper`, `ci_lower`, `ci_upper`, `ci_method`, `alpha` | none |
+| multilevel results | `pvalues` an ndarray; `tidy()` without `conf_low` / `conf_high` | labelled Series; columns filled | index by name |
+| `PanelVARResult.pvalues` | ndarray | DataFrame (variable by equation), as `params` | index by name |
+| formula fits built by patsy (`sp.regress`, `sp.glm`, `sp.logit`, `sp.probit`, `sp.poisson`, `sp.nbreg`, `sp.qreg`, `sp.tobit`, `sp.gee`, `sp.gam` and the others) | coefficients in patsy's order, factor terms first (`Intercept, C(g)[T.1], x`) | the order the formula is written, as R, Stata and `sp.feols` (`Intercept, x, C(g)[T.1]`); values unchanged (largest difference 1.6e-12) | pick coefficients by name, not by position (`params["x"]`, not `params.iloc[1]`) |
+| the same fits with perfectly collinear regressors | the column dropped was decided by patsy's order (`y ~ d2 + C(g) + x` dropped `d2`) | the later written one is dropped, as Stata and R (`C(g)[T.2]`) | write the regressor to keep first; `collinear="stata"` in `sp.regress` for Stata's base-level rule |
+| `sp.iv` / `sp.ivreg` with factor or transformed exogenous terms | exogenous columns in patsy's order | written order; the endogenous regressors still come first, as Stata `ivregress` | pick coefficients by name |
+| `sp.stata("cmclogit ...")` / `asclogit` without `basealternative()` | base = the most chosen alternative | the first alternative, as Stata 18 | add `basealternative()` to keep the old base |
+| `sp.stata("spearman ...")` | `r(p)` from the t approximation | the beta p-value of Stata 18 | none |
+| `sp.stata("xtgee ..., vce(robust)")` | robust SEs without Stata's G/(G-1) | with it, as Stata | none |
+| `sp.stata("streg ..., shared()")`, PH Weibull / Gompertz | model-based SEs | `robust="streg"`, Stata's default with shared frailty | none |
+| `sp.stata("estat gof")` after `poisson` | the Hosmer-Lemeshow path of a logit (wrong) | deviance and Pearson goodness-of-fit tests, as Stata | re-run |
+| `sp.stata("alpha ...")` | replaced the last estimate | r-class: `r(alpha)` etc., the estimate stays | none |
+
 ## 1.51.0 → 1.51.1: ⚠️ retest of the textbook scripts (2026-12-13)
 
 Correctness fixes. Fits outside the described case do not move.

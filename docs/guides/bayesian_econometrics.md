@@ -38,7 +38,8 @@ import statspai as sp
 | 8 | stochastic volatility (`stochvol::svsample`) | `sp.stochvol(returns)` |
 | 7 | `MCMCregress` on several outcomes, `bayesm::rsurGibbs` | `sp.bayes_sur(["y1 ~ x", "y2 ~ z"], df)` |
 | 7 | `bayesm::rmvpGibbs` (multivariate probit) | `sp.bayes_mvprobit(["y1 ~ x", "y2 ~ x"], df)` |
-| 6 | `bayesm::rmnpGibbs` (multinomial probit) | `sp.bayes_mnprobit("choice ~ x", df)` |
+| 6 | `bayesm::rmnpGibbs` (multinomial probit) | `sp.bayes_mnprobit("choice ~ x", df)`; with attributes of the alternatives `sp.bayes_mnprobit("choice ~ price", long, chid=, alt=)` |
+| 6 | `bayesm::rmnlIndepMetrop` (logit with attributes of the alternatives) | `sp.bayes_clogit(long, "choice", ["price"], chid=, alt=)` |
 | 11 | finite mixtures, Dirichlet process mixtures | `sp.bayes_mixture("y ~ 1", df, components=3 / 'dp')` |
 | 7, 13 | `bayesm::rivGibbs` | `sp.bayes_ivreg("y ~ x + (d ~ z)", df)` |
 | 9 | `MCMChregress`, hierarchical logit and Poisson | `sp.bayes_mixed(family='normal' / 'logit' / 'poisson')` |
@@ -49,11 +50,11 @@ import statspai as sp
 | 12 | BART | `sp.bart("y ~ x1 + x2", df)`, `family='binary'` |
 | 12 | Gaussian process regression | `sp.gp_regress("y ~ x", df)` |
 | 14 | approximate Bayesian computation, synthetic likelihood | `sp.abc(simulate, s_obs, prior, method='rejection' / 'synthetic')` |
-| 14 | variational Bayes for the linear model | `sp.bayes_regress(inference='vb')` |
+| 14 | variational Bayes for the linear model, logit, probit and Poisson | `sp.bayes_regress(inference='vb')` |
+| 14 | importance sampling; subsampling MCMC | `sp.importance_sampling`; `inference='subsample'` |
 | 13 | Bayesian IV, DiD, RD | `sp.bayes_iv`, `sp.bayes_did`, `sp.bayes_rd`, `sp.bayes_fuzzy_rd` (PyMC) |
 
 Not covered: more than one endogenous regressor in `sp.bayes_ivreg`,
-multinomial probit with regressors that vary across alternatives,
 Bayesian splines, INLA, and chapter 13's exponentially tilted empirical
 likelihood and general Bayes posteriors.
 
@@ -219,7 +220,45 @@ Other models add one prior each.
 | `negbin` | `alpha`, with variance `mu + alpha mu^2` | `size_prior=(shape, rate)` on `1 / alpha` |
 | `quantile` | scale `sigma` of the asymmetric Laplace | `scale_prior=(n0, s0)`, or fix it with `scale=` |
 | `oprobit` | cutpoints | `cut_prior_var` on the log distance between cutpoints |
-| `t` | none, `dof` is fixed | |
+| `t` | none with a fixed `dof`; `dof` with `dof='estimate'` | `dof_prior`, an exponential with mean 25 by default |
+
+### Other priors, constraints and cutpoints
+
+`coef_prior=` replaces the normal prior, for all slopes or by name. The
+spread of a normal is written out as `sd=` or `var=`, because Stan reads the
+second number as a standard deviation and Stata as a variance.
+
+```python
+sp.bayes_regress("y ~ x + z", df, seed=1,
+                 coef_prior={"x": "cauchy(0, 2.5)", "z": "laplace(0, 0.5)"})
+sp.bayes_regress("y ~ x + z", df, constraints=["x > 0", "x + z < 1"], seed=1)
+sp.bayes_regress("rating ~ x", df, model="ologit", seed=1,
+                 cut_prior={"cut1": "normal(0, sd=1)", "cut2": "normal(1, sd=0.5)"})
+```
+
+A constraint cuts the prior to the region, so the marginal likelihood is
+that of the constrained model and two fits give the Bayes factor of the
+constraint.
+
+The regularised horseshoe is `sp.bayes_shrink(prior="horseshoe",
+slab_scale=, slab_df=, p0=)`. `prior="pointmass"` sets coefficients to
+exactly zero under a g-prior, and its inclusion probabilities are averages
+of conditional probabilities.
+
+### Errors that are not iid normal
+
+| the book's model | call |
+| --- | --- |
+| t errors, degrees of freedom unknown | `model="t", dof="estimate"` |
+| skew-normal errors | `model="skewnormal"` |
+| known weights | `weights="w"` |
+| variance `sigma2 * z^g` | `variance="np.log(z)"` |
+| variance `sigma2 * (1 + a z)^2` | `variance="z", variance_link="square"` |
+| AR(p) or MA(q) errors | `ar=1` or `ma=1`, with `time=` to order the rows |
+
+`sp.savage_dickey(fit, "ar1")` and `sp.savage_dickey(fit, "lnsigma2:z")` test
+the structure of the errors. The intercept of the skew-normal model is a
+location; the mean of `y` differs from it by `delta * sqrt(2 / pi)`.
 
 ## Things that differ from the R packages
 
@@ -237,11 +276,11 @@ threshold to zero and moves every coefficient. `sp.bayes_regress` reports
 the slopes and `J - 1` cutpoints, the parameterisation of `sp.oprobit` and
 Stata, and cannot be given the restricted model by accident.
 
-**The hierarchical logit and Poisson have no extra error term.**
-`MCMChlogit` and `MCMChpoisson` add an observation-level normal error to
-the linear index. `sp.bayes_mixed` fits the usual generalised linear mixed
-model, the one `sp.melogit` and Stata's `melogit` fit by maximum
-likelihood.
+**The hierarchical logit and Poisson have no extra error term by
+default.** `MCMChlogit` and `MCMChpoisson` add an observation-level normal
+error to the linear index; that model is `obs_error=True`. Without it
+`sp.bayes_mixed` fits the usual generalised linear mixed model, the one
+`sp.melogit` and Stata's `melogit` fit by maximum likelihood.
 
 **The fixed effects of a hierarchical model have their marginal
 spread.** On the public-capital panel `MCMChregress` reports a posterior
@@ -290,6 +329,21 @@ the Bayes factor moves when it changes.
 Under the conjugate prior the Savage-Dickey ratio compares with a
 restricted model whose prior for `sigma2` has one more degree of freedom.
 The docstring gives the exact statement.
+
+## Bayes factors of the classical tests
+
+```python
+sp.bf_ttest("score", data=df, group="treated")       # t tests
+sp.bf_correlation("x", "y", data=df)
+sp.bf_contingency("smoker", "ill", data=df, sampling="rows")
+sp.bf_anova("rt ~ cond * group", df, random="subject")
+sp.bf_regression("y ~ x1 + x2 + x3", df)
+```
+
+These are the defaults of R `BayesFactor` and JASP, computed by quadrature
+instead of simulation. The numbers depend on the scale of the prior, so
+report it: `scale="medium"` is a Cauchy with scale `sqrt(2) / 2` on the
+standardised mean difference.
 
 ## Model averaging
 
@@ -343,6 +397,68 @@ each variance component that comes from it, and a warning is raised above
 or the groups very few. Report how the variance components move when
 `re_prior` changes.
 
+The hierarchical linear model of Rossi, Allenby and McCulloch
+(`bayesm::rhierLinearModel`) gives every group its own coefficients and its
+own error variance, and lets characteristics of the group shift the
+coefficients.
+
+```python
+fit = sp.bayes_mixed("y ~ x", df, group="id", random=["x"],
+                     unit_regressors=["z"], error_variance="group")
+fit.group_sigma2
+```
+
+`family="t"` replaces the normal errors by Student-t errors, and
+`obs_error=True` adds overdispersion to a logit or Poisson model.
+
+A 0/1 logit is sampled with Polya-Gamma variables, with the fixed effects
+and the covariance matrix drawn after integrating out the group effects.
+`sampler="metropolis"` is the sampler of releases through 1.52 and returns
+the same draws for the same seed.
+
+### Predictions for groups, and MRP
+
+`fit.random_draws` keeps the draws of every group's effects.
+`posterior_epred`, `sp.avg_predictions` and `sp.poststratify` include them,
+so multilevel regression and poststratification needs no extra step.
+
+```python
+fit = sp.bayes_mixed("vote ~ age + educ", survey, group="state", family="logit")
+sp.poststratify(fit, census_cells, count="N", by="state")   # state estimates
+fit.posterior_epred(new, include_random=False)              # the fixed part
+fit.posterior_epred(new, new_groups="sample")               # states not sampled
+```
+
+`fit.predict()` still gives the fixed part unless `include_random=True`.
+
+## Choice models
+
+Long data, one row per case and alternative, as for `sp.clogit`.
+
+| model | R `bayesm` | StatsPAI |
+| --- | --- | --- |
+| conditional logit | `rmnlIndepMetrop` | `sp.bayes_clogit` |
+| probit with correlated errors | `rmnpGibbs` | `sp.bayes_mnprobit(..., chid=, alt=)` |
+| coefficients that differ by person | `rhierMnlRwMixture`, `rhierMnlDP` | `sp.bayes_mixlogit(components=1 / K / 'dp')` |
+| brands people trade up to | `llnhlogit` (likelihood) | `sp.bayes_nhlogit` |
+
+```python
+fit = sp.bayes_mixlogit(df, "buy", "trip", x_random=["price", "feature"],
+                        alt="brand", panel_id="household",
+                        unit_regressors=["income"], seed=1)
+fit.unit_coefficients()                  # every household, with intervals
+fit.heterogeneity_density("price")       # their distribution
+fit.predict(scenario, population=True)   # market shares
+```
+
+The inverse-Wishart prior of the spread of the coefficients is on the scale
+of the coefficients. Measure prices so that coefficients are of order one,
+and look at the warning that tells how much of the spread is prior.
+
+`sp.bayes_mvn_mixture` is the mixture of multivariate normals on its own
+(`rnmixGibbs`, `rDPGibbs`), and `sp.bayes_scale_usage` separates how
+respondents use a rating scale from what they think (`rscaleUsage`).
+
 ## Instrumental variables
 
 ```python
@@ -369,6 +485,10 @@ the inverse-Wishart prior of the error covariance; the default here adds
 0.02 to the sums of squared residuals, and `sigma_prior=(3, 1.0)` is the
 `bayesm` prior.
 
+`errors="dp"` gives the two errors a Dirichlet process mixture of normals
+(`bayesm::rivDP`). With skewed or heavy-tailed errors the interval for the
+effect is shorter than under normality.
+
 ## Time-varying coefficients
 
 ```python
@@ -387,6 +507,63 @@ estimated at zero says the data do not ask for that coefficient to move.
 The filter, smoother and likelihood are those of the R package `dlm` and
 agree with it to nine digits; `dlm::dlmLL` is the negative log likelihood
 without the `2 pi` constant.
+
+## Models with their own function
+
+| question | call |
+| --- | --- |
+| when did the rate change, and how often | `sp.bayes_changepoint("count", df, time="year", prior=(2, 1), n_changes=range(4))` |
+| hazard ratios | `sp.bayes_cox("Surv(time, event) ~ x", df)`, `baseline="piecewise"` for survival curves from a full likelihood |
+| a dose chosen on unobservables | `sp.bayes_ordered_treatment("y ~ x", "dose ~ x + z", df)` and `.effects()` |
+| a growth or dose-response curve | `sp.bayes_nl("y ~ {a} - {b} * {g}^x", df, priors={...})` |
+| one proportion, rate or mean | `sp.bayes_conjugate("deaths", df, model="poisson", prior=(2, 1))` |
+| the likelihood of a state-space model without a Kalman filter | `sp.smc_filter(y, init, transition, log_obs)` |
+| volatility, with the GARCH likelihood of `sp.garch` | `sp.bayes_garch(returns, p=1, q=1, dist="t", seed=1)` |
+| a threshold or Markov-switching autoregression | `sp.bayes_tar(y, ar_order=2, delay=[1, 2])`, `sp.bayes_mswitch(y, regimes=2, ar_order=1)` |
+| trend and cycle, with or without stochastic volatility | `sp.bayes_ucm(gdp, trend="smooth", cycle="ar2")`, `volatility="sv"` for UC-SV |
+| common factors of a panel of series, gaps allowed | `sp.bayes_dfm(panel_wide, factors=1)` |
+| cointegration | `sp.bayes_vecm(df, ["m", "y", "r"], lags=1, rank=1)`, `prior="space"` or `"linear"` |
+| inefficiency of firms | `sp.bayes_frontier(df, "lny", ["lnk", "lnl"], dist="exponential")` |
+| a latent Gaussian model without MCMC (INLA) | `sp.inla("y ~ x", df, effects={"region": "iid", "year": "rw2"}, family="poisson", exposure="pop")` |
+| smooth terms | `sp.bayes_gam('y ~ s(age) + s(region, bs="re")', df, family="poisson")` |
+| age, period and cohort effects | `sp.bayes_apc(df, "deaths", "age", "year", exposure="pop")` |
+| repeated events of one subject | `sp.bayes_recurrent("stop + event ~ treat", df, id="id", entry="start")` |
+| repeated measures with an unstructured covariance | `sp.bayes_mvn("y ~ t + x", df, id="id", time="t")` |
+| sample selection | `sp.bayes_heckman("wage ~ educ", df, select="work ~ educ + kids")` |
+| a quantile with an endogenous regressor | `sp.bayes_ivqr("y ~ x + (d ~ z)", df, tau=0.25)` |
+| moment conditions without a likelihood (BETEL) | `sp.betel("y ~ x + (d ~ z1 + z2)", df, slack=["z2"])` |
+| a regressor measured with error, two methods of measurement | `sp.bayes_measurement_error("y ~ x + z", df, error={"x": ["x1", "x2"]})`, `sp.bayes_method_comparison(df, "old", "new", id="patient")` |
+| synthetic difference in differences with a posterior | `sp.bayes_sdid(df, "packs", "state", "year", "treated")` |
+| missing potential outcomes of an experiment | `sp.bayes_impute_po(df, "earnings", "treat", covariates=["age"])` |
+| noncompliance, by principal strata | `sp.bayes_principal_strat(df, "flu", "vaccinated", "reminder", outcome="binary")` |
+
+## Your own posterior
+
+`sp.bayes_custom` takes a log likelihood and priors by name. A parameter can
+be a vector, and bounds come from the prior or from `bounds=`.
+
+```python
+def loglik(p, d):
+    e = d["y"] - p["a"] - d[["x", "z"]].to_numpy() @ p["b"]
+    return float(-len(d) * np.log(p["sigma"]) - 0.5 * e @ e / p["sigma"] ** 2)
+
+start = {"a": 0.0, "b": np.zeros(2), "sigma": 1.0}
+priors = {"a": "normal(0, sd=10)", "b": "normal(0, sd=2)",
+          "sigma": "half_cauchy(0, 2.5)"}
+sp.bayes_custom(loglik, start, df, priors=priors, sampler="nuts", seed=1)
+```
+
+`sampler=` is a random walk by default, `"nuts"` or `"hmc"` (with `grad=` or
+numerical derivatives), or `"griddy"` for the griddy Gibbs sampler. With up
+to three parameters `sp.bayes_quadrature` integrates the same function
+without simulation error, and `sp.importance_sampling` draws independently
+and says through the Pareto k when its weights cannot be trusted.
+
+For very many rows, `sp.bayes_regress(model="logit", inference="vb")` is a
+Gaussian approximation and `inference="subsample"` a chain that reads only
+part of the data at each step. The first has too little spread when the
+posterior is skewed; the second reports the variance of its likelihood
+estimate, which should stay below one.
 
 ## Diagnostics for any chain
 
@@ -425,4 +602,20 @@ or by Gauss-Hermite quadrature, and the IV sampler with the error
 covariance integrated out in closed form.
 
 The book's examples are rerun on its own data against long runs of
-`MCMCpack` and `bayesm`. This is a screen, not a parity claim.
+`MCMCpack` and `bayesm`. This is a screen, not a parity claim. The choice
+models are compared in the same way with `bayesm` and Stata's `bayes:`
+prefix on committed files
+(`tests/reference_parity/test_bayes_choice_parity.py`).
+
+Priors by coefficient, estimated degrees of freedom, cutpoint priors and the
+variance function are compared with Stata's `bayes:` and `bayesmh`
+(`tests/reference_parity/test_bayes_extensions_parity.py`), the Bayes factors
+with `BayesFactor` and the change-point model with `MCMCpack`.
+
+The models in the table above have their own reference: R-INLA for
+`sp.inla` and `sp.bayes_apc`, `rstan` for `sp.bayes_gam`, `momentfit` and
+`gmm` for the ETEL step of `sp.betel`, `bvartools` and `bayesGARCH` for
+the time-series samplers, and Stata 18 `bayesmh` / `bayes:` for
+`sp.bayes_mvn`, `sp.bayes_heckman` and `sp.bayes_recurrent`. The others
+are checked against exact integration, closed forms or importance
+sampling, as above.

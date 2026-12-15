@@ -6,23 +6,23 @@ Each card is checked against a real call on small data: the required arguments, 
 
 - functions audited: **93**
 - functions with a card defect: **0**
-- enum values tried: **780** (700 accepted, 80 need a precondition, 0 refused by the function)
+- enum values tried: **823** (716 accepted, 107 need a precondition, 0 refused by the function)
 
 `precondition` means the call failed for a reason other than the value itself: it needs other arguments, other data or an optional package. Those are listed below so the card can say what the value needs. `rejected` means the schema advertises a value the function does not accept, which is a defect.
 
 | Function | Result class | Enum values ok / precondition / rejected | Card fields curated / inherited / other | Defects |
 | --- | --- | ---: | ---: | --- |
-| `regress` | EconometricResults | 16 / 5 / 0 | 8 / 0 / 0 | none |
-| `ivreg` | EconometricResults | 2 / 0 / 0 | 4 / 0 / 6 | none |
-| `iv` | EconometricResults | 21 / 17 / 0 | 10 / 0 / 0 | none |
+| `regress` | EconometricResults | 19 / 5 / 0 | 8 / 0 / 0 | none |
+| `ivreg` | EconometricResults | 2 / 3 / 0 | 4 / 0 / 6 | none |
+| `iv` | EconometricResults | 22 / 22 / 0 | 10 / 0 / 0 | none |
 | `logit` | EconometricResults | 4 / 0 / 0 | 1 / 0 / 8 | none |
 | `probit` | EconometricResults | 4 / 0 / 0 | 0 / 0 / 8 | none |
 | `poisson` | EconometricResults | 2 / 0 / 0 | 1 / 0 / 8 | none |
 | `qreg` | QuantileRegressionResult | 9 / 1 / 0 | 8 / 0 / 0 | none |
 | `feols` | EconometricResults | 7 / 0 / 0 | 8 / 0 / 2 | none |
-| `panel` | PanelResults | 15 / 0 / 0 | 8 / 0 / 0 | none |
+| `panel` | PanelResults | 15 / 6 / 0 | 8 / 0 / 0 | none |
 | `did` | CausalResult | 25 / 6 / 0 | 10 / 0 / 0 | none |
-| `callaway_santanna` | CausalResult | 27 / 1 / 0 | 5 / 0 / 5 | none |
+| `callaway_santanna` | CausalResult | 27 / 2 / 0 | 5 / 0 / 5 | none |
 | `sun_abraham` | CausalResult | 13 / 0 / 0 | 5 / 0 / 5 | none |
 | `did_imputation` | CausalResult | 8 / 0 / 0 | 5 / 0 / 5 | none |
 | `gardner_did` | CausalResult | 4 / 0 / 0 | 6 / 0 / 4 | none |
@@ -32,23 +32,23 @@ Each card is checked against a real call on small data: the required arguments, 
 | `bacon_decomposition` | BaconDecompositionResult | 3 / 0 / 0 | 10 / 0 / 0 | none |
 | `rdrobust` | CausalResult | 25 / 1 / 0 | 9 / 0 / 1 | none |
 | `rddensity` | CausalResult | 2 / 0 / 0 | 6 / 0 / 3 | none |
-| `synth` | CausalResult | 33 / 7 / 0 | 10 / 0 / 0 | none |
+| `synth` | CausalResult | 35 / 7 / 0 | 10 / 0 / 0 | none |
 | `sdid` | CausalResult | 10 / 2 / 0 | 3 / 0 / 7 | none |
 | `dml` | CausalResult | 6 / 2 / 0 | 10 / 0 / 0 | none |
 | `metalearner` | CausalResult | 5 / 0 / 0 | 8 / 0 / 0 | none |
 | `causal_forest` | CausalForest | 2 / 3 / 0 | 8 / 0 / 0 | none |
 | `psm` | CausalResult | 0 / 0 / 0 | 1 / 0 / 6 | none |
-| `match` | CausalResult | 42 / 2 / 0 | 9 / 0 / 0 | none |
+| `match` | CausalResult | 43 / 2 / 0 | 9 / 0 / 0 | none |
 | `ipw` | CausalResult | 9 / 2 / 0 | 3 / 0 / 5 | none |
 | `aipw` | CausalResult | 4 / 4 / 0 | 8 / 0 / 0 | none |
-| `tmle` | CausalResult | 9 / 2 / 0 | 8 / 0 / 0 | none |
+| `tmle` | CausalResult | 10 / 2 / 0 | 8 / 0 / 0 | none |
 | `nbreg` | EconometricResults | 8 / 0 / 0 | 8 / 0 / 0 | none |
-| `glm` | GLMResults | 17 / 3 / 0 | 0 / 0 / 8 | none |
+| `glm` | GLMResults | 11 / 6 / 0 | 0 / 0 / 8 | none |
 | `ppmlhdfe` | EconometricResults | 5 / 0 / 0 | 1 / 0 / 9 | none |
 | `hdfe_ols` | FEOLSResult | 15 / 0 / 0 | 8 / 0 / 2 | none |
 | `ologit` | EconometricResults | 0 / 0 / 0 | 0 / 0 / 9 | none |
 | `mlogit` | EconometricResults | 0 / 0 / 0 | 0 / 0 / 9 | none |
-| `tobit` | LimitedDepResult | 2 / 0 / 0 | 8 / 0 / 0 | none |
+| `tobit` | CensoredRegResult | 2 / 0 / 0 | 8 / 0 / 0 | none |
 | `cloglog` | EconometricResults | 4 / 0 / 0 | 0 / 0 / 8 | none |
 | `fepois` | EconometricResults | 5 / 0 / 0 | 6 / 0 / 2 | none |
 | `feglm` | EconometricResults | 3 / 0 / 0 | 1 / 0 / 7 | none |
@@ -62,19 +62,19 @@ Each card is checked against a real call on small data: the required arguments, 
 | `rd_honest` | CausalResult | 8 / 0 / 0 | 4 / 0 / 6 | none |
 | `wooldridge_did` | CausalResult | 0 / 0 / 0 | 10 / 0 / 0 | none |
 | `lp_did` | CausalResult | 2 / 0 / 0 | 9 / 0 / 0 | none |
-| `did_multiplegt_dyn` | CausalResult | 7 / 1 / 0 | 6 / 0 / 4 | none |
-| `fect` | CausalResult | 17 / 2 / 0 | 9 / 0 / 0 | none |
+| `did_multiplegt_dyn` | CausalResult | 8 / 1 / 0 | 6 / 0 / 4 | none |
+| `fect` | CausalResult | 18 / 2 / 0 | 9 / 0 / 0 | none |
 | `interflex` | CausalResult | 10 / 2 / 0 | 0 / 0 / 7 | none |
-| `xtabond` | CausalResult | 15 / 0 / 0 | 8 / 0 / 0 | none |
+| `xtabond` | CausalResult | 17 / 0 / 0 | 8 / 0 / 0 | none |
 | `sensemakr` | SensemakrResult | 0 / 0 / 0 | 8 / 0 / 0 | none |
 | `oster_bounds` | OsterBoundsResult | 0 / 0 / 0 | 8 / 0 / 0 | none |
 | `rdbwselect` | DataFrame | 26 / 0 / 0 | 0 / 0 / 10 | none |
 | `rd_discrete` | CausalResult | 8 / 0 / 0 | 4 / 0 / 6 | none |
-| `mixed` | MixedResult | 2 / 0 / 0 | 5 / 0 / 3 | none |
+| `mixed` | MixedResult | 8 / 8 / 0 | 5 / 0 / 3 | none |
 | `liml` | EconometricResults | 0 / 0 / 0 | 0 / 0 / 10 | none |
 | `aggte` | CausalResult | 6 / 3 / 0 | 10 / 0 / 0 | none |
 | `honest_did` | DataFrame | 14 / 0 / 0 | 7 / 0 / 3 | none |
-| `drdid` | CausalResult | 9 / 0 / 0 | 10 / 0 / 0 | none |
+| `drdid` | CausalResult | 9 / 1 / 0 | 10 / 0 / 0 | none |
 | `did_multiplegt` | CausalResult | 4 / 0 / 0 | 5 / 0 / 5 | none |
 | `gsynth` | CausalResult | 7 / 0 / 0 | 3 / 0 / 7 | none |
 | `psmatch2` | PSMatch2Result | 20 / 0 / 0 | 8 / 0 / 0 | none |
@@ -83,11 +83,11 @@ Each card is checked against a real call on small data: the required arguments, 
 | `iv_diag` | IVDiagResult | 3 / 0 / 0 | 5 / 0 / 5 | none |
 | `g_computation` | CausalResult | 8 / 3 / 0 | 3 / 0 / 5 | none |
 | `sqreg` | DataFrame | 0 / 0 / 0 | 1 / 0 / 8 | none |
-| `qte` | QTEResult | 9 / 0 / 0 | 8 / 0 / 0 | none |
+| `qte` | QTEResult | 10 / 0 / 0 | 8 / 0 / 0 | none |
 | `kaplan_meier` | KMResult | 6 / 0 / 0 | 1 / 0 / 8 | none |
 | `cox` | CoxResult | 7 / 0 / 0 | 1 / 0 / 8 | none |
 | `var` | VARResult | 4 / 0 / 0 | 6 / 0 / 2 | none |
-| `arima` | ARIMAResult | 11 / 2 / 0 | 0 / 0 / 8 | none |
+| `arima` | ARIMAResult | 13 / 2 / 0 | 0 / 0 / 8 | none |
 | `its` | ITSResult | 0 / 0 / 0 | 1 / 0 / 7 | none |
 | `kitagawa_decompose` | KitagawaResult | 3 / 0 / 0 | 0 / 0 / 7 | none |
 | `cic` | CICResult | 0 / 0 / 0 | 8 / 0 / 0 | none |
@@ -96,7 +96,7 @@ Each card is checked against a real call on small data: the required arguments, 
 | `rkd` | RKDResult | 5 / 0 / 0 | 5 / 0 / 5 | none |
 | `rosenbaum_bounds` | RosenbaumResult | 8 / 0 / 0 | 1 / 0 / 6 | none |
 | `front_door` | CausalResult | 7 / 0 / 0 | 3 / 0 / 5 | none |
-| `lasso_select` | SelectionResult | 3 / 0 / 0 | 1 / 0 / 8 | none |
+| `lasso_select` | SelectionResult | 4 / 0 / 0 | 0 / 0 / 9 | none |
 | `conformal_cate` | CausalResult | 0 / 0 / 0 | 1 / 0 / 7 | none |
 | `anderson_rubin_ci` | WeakIVConfidenceSet | 0 / 0 / 0 | 2 / 0 / 7 | none |
 | `rdplacebo` | DataFrame | 11 / 0 / 0 | 7 / 0 / 2 | none |
@@ -113,6 +113,9 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.regress(hac_kernel='truncated')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
 - `sp.regress(hac_bandwidth='andrews')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
 - `sp.regress(hac_bandwidth='nw1994')`: MethodIncompatibility: regress: hac_lags=, hac_small=, hac_panel=, hac_kernel=, hac_bandwidth= and hac_prewhite= only apply to robust='hac'; this call asks for 'no
+- `sp.ivreg(hac_kernel='bartlett')`: MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'. -> recovery: Pass robust='hac', hac_
+- `sp.ivreg(hac_kernel='parzen')`: MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'. -> recovery: Pass robust='hac', hac_
+- `sp.ivreg(hac_kernel='quadraticspectral')`: MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'. -> recovery: Pass robust='hac', hac_
 - `sp.iv(method='jive_mw')`: TypeError: jive() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
 - `sp.iv(method='many_weak_ar')`: TypeError: many_weak_ar() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
 - `sp.iv(method='post_lasso')`: TypeError: bch_post_lasso_iv() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
@@ -127,10 +130,21 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.iv(method='bayes')`: TypeError: bayesian_iv() missing 3 required positional arguments: 'y', 'endog', and 'instruments'
 - `sp.iv(method='continuous_late')`: TypeError: continuous_iv_late() missing 3 required positional arguments: 'y', 'treat', and 'instrument'
 - `sp.iv(method='shift_share')`: TypeError: bartik() missing 4 required positional arguments: 'y', 'endog', 'shares', and 'shocks'
+- `sp.iv(robust='hac')`: MethodIncompatibility: robust='hac' needs hac_lags= (the number of lags, as in Stata's vce(hac bartlett #) / wmatrix(hac bartlett #); ivreg2's bw() is # + 1). ->
 - `sp.iv(wmatrix='robust')`: MethodIncompatibility: wmatrix= is the GMM weight matrix; method='2sls' has none. -> recovery: Pass method='gmm', or drop wmatrix=.
 - `sp.iv(wmatrix='unadjusted')`: MethodIncompatibility: wmatrix= is the GMM weight matrix; method='2sls' has none. -> recovery: Pass method='gmm', or drop wmatrix=.
 - `sp.iv(wmatrix='cluster')`: MethodIncompatibility: wmatrix= is the GMM weight matrix; method='2sls' has none. -> recovery: Pass method='gmm', or drop wmatrix=.
+- `sp.iv(wmatrix='hac')`: MethodIncompatibility: wmatrix= is the GMM weight matrix; method='2sls' has none. -> recovery: Pass method='gmm', or drop wmatrix=.
+- `sp.iv(hac_kernel='bartlett')`: MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'. -> recovery: Pass robust='hac', hac_
+- `sp.iv(hac_kernel='parzen')`: MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'. -> recovery: Pass robust='hac', hac_
+- `sp.iv(hac_kernel='quadraticspectral')`: MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'. -> recovery: Pass robust='hac', hac_
 - `sp.qreg(vce='cluster')`: MethodIncompatibility: qreg: vce='cluster' needs a cluster column. -> recovery: Pass cluster='<column>' or vce='cluster <column>'.
+- `sp.panel(random_method='swar')`: MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none. -> recove
+- `sp.panel(random_method='amemiya')`: MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none. -> recove
+- `sp.panel(random_method='walhus')`: MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none. -> recove
+- `sp.panel(random_method='nerlove')`: MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none. -> recove
+- `sp.panel(random_method='sa')`: MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none. -> recove
+- `sp.panel(random_method='imle')`: MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none. -> recove
 - `sp.did(method='2x2')`: MethodIncompatibility: Treatment variable 'first_treat' must have exactly 2 values, got 4: [np.int64(0), np.int64(2004), np.int64(2006), np.int64(2007)] -> recov
 - `sp.did(method='ddd')`: MethodIncompatibility: 'subgroup' is required for Triple Differences (DDD). Provide the name of a binary column indicating the affected subgroup. -> recovery: Pa
 - `sp.did(method='sdid')`: DataInsufficient: sdid: cohort(s) adopting at [2004] have fewer than two pre-treatment periods, so the noise level that scales the regularisation is undefined
@@ -138,6 +152,7 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.did(crit_dist='residual')`: MethodIncompatibility: sp.did: crit_dist='residual' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Calla
 - `sp.did(crit_dist='normal')`: MethodIncompatibility: sp.did: crit_dist='normal' is implemented by the 2x2 and Sun-Abraham estimators; method='callaway_santanna' has no crit_dist option (Callawa
 - `sp.callaway_santanna(weights_period='base')`: MethodIncompatibility: callaway_santanna: weights_period='base' needs weights=. -> recovery: Pass the weight column as weights=.
+- `sp.callaway_santanna(weights_period='earlier')`: MethodIncompatibility: callaway_santanna: weights_period='earlier' needs weights=. -> recovery: Pass the weight column as weights=.
 - `sp.etwfe(family='logit')`: MethodIncompatibility: family='logit' needs a 0/1 outcome; column 'lemp' has 2500 value(s) outside {0, 1}. -> recovery: Recode the outcome to 0/1 or use family='
 - `sp.etwfe(family='binomial')`: MethodIncompatibility: family='binomial' needs a 0/1 outcome; column 'lemp' has 2500 value(s) outside {0, 1}. -> recovery: Recode the outcome to 0/1 or use famil
 - `sp.etwfe(separated='drop')`: MethodIncompatibility: etwfe(separated='drop') applies to family='poisson' with fe='unit'. -> recovery: Drop separated= for the linear ETWFE.
@@ -170,6 +185,9 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.glm(link='probit')`: ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings. -> recovery: Try another link (link='log' keeps the m
 - `sp.glm(link='cloglog')`: ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings. -> recovery: Try another link (link='log' keeps the m
 - `sp.glm(link='loglog')`: ConvergenceFailure: glm: IRLS cannot find a step that is not outside the domain, even after 30 halvings. -> recovery: Try another link (link='log' keeps the m
+- `sp.glm(hac_kernel='bartlett')`: MethodIncompatibility: glm: hac_kernel='bartlett' needs robust='hac' and no other kernel; the variance asked for is 'nonrobust'. -> recovery: Pass robust='hac',
+- `sp.glm(hac_kernel='parzen')`: MethodIncompatibility: glm: hac_kernel='parzen' needs robust='hac' and no other kernel; the variance asked for is 'nonrobust'. -> recovery: Pass robust='hac', la
+- `sp.glm(hac_kernel='qs')`: MethodIncompatibility: glm: hac_kernel='qs' needs robust='hac' and no other kernel; the variance asked for is 'nonrobust'. -> recovery: Pass robust='hac', lags=4
 - `sp.mediate(mediator_model='logit')`: MethodIncompatibility: mediate: mediator_model='logit' needs a 0/1 mediator. -> recovery: Use mediator_model='linear' for a continuous mediator.
 - `sp.mediate(mediator_model='probit')`: MethodIncompatibility: mediate: mediator_model='probit' needs a 0/1 mediator. -> recovery: Use mediator_model='linear' for a continuous mediator.
 - `sp.mediate(outcome_model='logit')`: MethodIncompatibility: mediate: outcome_model='logit' needs a 0/1 outcome.
@@ -180,9 +198,18 @@ Each card is checked against a real call on small data: the required arguments, 
 - `sp.fect(method='mc')`: MethodIncompatibility: method='mc' needs a positive nuclear-norm penalty lam= (or cv=True) -> recovery: Pass lam= (a positive number), or cv=True to choose it by
 - `sp.interflex(estimator='kernel')`: MethodIncompatibility: estimator='kernel' needs a positive bandwidth bw= (or cv=True to cross-validate it) -> recovery: Pass bw= (in units of the moderator), or
 - `sp.interflex(vce='bootstrap')`: MethodIncompatibility: vce='bootstrap' is available for estimator='kernel'; the linear and binning estimators report delta-method SEs -> recovery: Use estimator=
+- `sp.mixed(vce='cluster')`: ValueError: vce='cluster' needs the cluster= column
+- `sp.mixed(residuals='ar1')`: MethodIncompatibility: sp.mixed: residuals='ar1' needs residuals_time=<time column> (Stata: residuals(..., t(varname))). -> recovery: Pass residuals_time='<colum
+- `sp.mixed(residuals='ar')`: MethodIncompatibility: sp.mixed: residuals='ar' needs residuals_time=<time column> (Stata: residuals(..., t(varname))). -> recovery: Pass residuals_time='<column
+- `sp.mixed(residuals='ma')`: MethodIncompatibility: sp.mixed: residuals='ma' needs residuals_time=<time column> (Stata: residuals(..., t(varname))). -> recovery: Pass residuals_time='<column
+- `sp.mixed(residuals='banded')`: MethodIncompatibility: sp.mixed: residuals='banded' needs residuals_time=<time column> (Stata: residuals(..., t(varname))). -> recovery: Pass residuals_time='<co
+- `sp.mixed(residuals='toeplitz')`: MethodIncompatibility: sp.mixed: residuals='toeplitz' needs residuals_time=<time column> (Stata: residuals(..., t(varname))). -> recovery: Pass residuals_time='<
+- `sp.mixed(residuals='exponential')`: MethodIncompatibility: sp.mixed: residuals='exponential' needs residuals_time=<time column> (Stata: residuals(..., t(varname))). -> recovery: Pass residuals_time
+- `sp.mixed(residuals='unstructured')`: MethodIncompatibility: sp.mixed: residuals='unstructured' needs residuals_time=<time column> (Stata: residuals(..., t(varname))). -> recovery: Pass residuals_tim
 - `sp.aggte(agg_weights='csdid')`: MethodIncompatibility: agg_weights='csdid' weights each cell by its own count of treated observations (repeated cross-sections) or of treated units seen in both of
 - `sp.aggte(parity='r')`: MethodIncompatibility: aggte: parity='r' was passed, but the fit was estimated with parity=None. The base period and comparison-group conventions are set when ATT(
 - `sp.aggte(parity='stata')`: MethodIncompatibility: aggte: parity='stata' was passed, but the fit was estimated with parity=None. The base period and comparison-group conventions are set when
+- `sp.drdid(est_method='ipw_cells')`: MethodIncompatibility: drdid: est_method='ipw_cells' is for repeated cross-sections and takes no id=. -> recovery: Use est_method='ipw' for a panel, or drop id=
 - `sp.g_computation(outcome_model='logit')`: MethodIncompatibility: g_computation: outcome_model='logit' needs a 0/1 outcome. -> recovery: Recode the outcome to 0/1, or use outcome_model='linear' or 'poisso
 - `sp.g_computation(outcome_model='poisson')`: MethodIncompatibility: g_computation: outcome_model='poisson' needs a non-negative outcome. -> recovery: Use outcome_model='linear' for this outcome.
 - `sp.g_computation(contrast='odds_ratio')`: MethodIncompatibility: g_computation: contrast='odds_ratio' is not defined for these standardised means (a ratio needs positive means, an odds ratio means strictly

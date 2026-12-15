@@ -19,3 +19,9 @@
 - **`rdwinselect` 停止规则（2026-12-05，⚠️，第二批教材报告第二轮，`_locrand_core.window_sequence`）**：对称序列在某一侧当前位置之外只剩 **≤ `wobs`** 个观测时就停（原来是 `< wobs`，恰好剩 `wobs` 个时多给一个窗口）。无并列数据上与 Stata rdlocrand 3.0 一致。两侧都有并列时是**有记录的部分对齐（owner 已决定）**：160 个合成序列里 113 个与 Stata 一致，其余 47 个差在一侧越过并列段时的位置推进；试过的 6 种规则都对不上，局部特征相同的数据在 Stata 里走出不同的推进（如 d = 83 与 d = 124），说明它用了别的内部状态。证据在 docstring，不要再为个别序列加特例。
 - **rdmc / rdms 稳健行的 `se`（同日，弃用第一步）**：`inference='robust'` 的行里 `estimate` 是常规估计、`se` 是稳健偏差校正 SE，两者不配对。读 `row['se']` / `.get('se')` 现在发 `DeprecationWarning`（`rdmulti._RobustRow`），数值不变；`summary()` 与 DataFrame 输出用 `dict.__getitem__` 绕开，不警告。rdms 行新增 `se_conventional` / `ci_conventional`。至少一个小版本缓冲后再把 `se` 改成常规 SE，并登记 MIGRATION。仓库里还在读 `cr['se']` 的测试（`test_rdmulti_parity.py`、`test_rdms_points_parity.py`、`test_book_rd_practical.py`）应改读 `se_robust`。
 - **`sp.lprobust`（同日，`nonparametric/lprobust_grid.py`）**：网格求值、选带宽和 `covgrid` 对 Stata / R nprobust 到 1e-12。顶层名字是 `_register_lazy("nonparametric.lprobust_grid", ...)`，**不要**在 `nonparametric/__init__.py` 导出函数 `lprobust`，那会遮住同名子模块并弄坏 `test_did_had_parity`。**未决（性能）**：`_lprobust_bw.nn_variance` 每块是 O(n²)，n = 9 万选带宽 245 秒，17.2 万预计 30 分钟以上；建议改成排序后的一维最近邻。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### DiD, IV, synthetic control, RD, QTE
+
+- `rdmc` / `rdms` 行里的 `se` 从 1.53 起是常规标准误。

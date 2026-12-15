@@ -27,13 +27,13 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 
 | evidence kind | grade | functions |
 | --- | --- | ---: |
-| **Compared against R/Stata** (T2) | bit-exact | 531 |
-| | aligned | 77 |
-| | **subtotal** | **608** |
-| **No external software reference** | analytical-only (T1) | 472 |
-| | external-replication (published numbers) | 54 |
-| | **subtotal** | **526** |
-| No numerical evidence yet | unverified | 724 |
+| **Compared against R/Stata** (T2) | bit-exact | 574 |
+| | aligned | 245 |
+| | **subtotal** | **819** |
+| **No external software reference** | analytical-only (T1) | 480 |
+| | external-replication (published numbers) | 52 |
+| | **subtotal** | **532** |
+| No numerical evidence yet | unverified | 915 |
 
 ### Honest denominators
 
@@ -41,10 +41,10 @@ The all-registered denominator understates coverage: it counts result and except
 
 | denominator | cross-language | any evidence | total | cross-lang share |
 | --- | ---: | ---: | ---: | ---: |
-| estimator callables | 608 | 1111 | 1122 | 54.2% |
-| infrastructure (parity N/A) | 0 | 17 | 247 | 0.0% |
-| result / exception classes | 0 | 6 | 489 | 0.0% |
-| **all registered** | 608 | 1134 | 1858 | 32.7% |
+| estimator callables | 808 | 1316 | 1355 | 59.6% |
+| infrastructure (parity N/A) | 11 | 28 | 259 | 4.2% |
+| result / exception classes | 0 | 7 | 652 | 0.0% |
+| **all registered** | 819 | 1351 | 2266 | 36.1% |
 
 ### Coverage by estimator family
 
@@ -52,52 +52,53 @@ Families with zero cross-language rows are the highest-leverage targets when a r
 
 | family | cross-language | any evidence | estimator callables |
 | --- | ---: | ---: | ---: |
-| causal | 200 | 369 | 373 |
-| timeseries | 24 | 81 | 81 |
-| regression | 55 | 78 | 78 |
-| inference | 34 | 74 | 75 |
-| panel | 40 | 55 | 55 |
-| bayes | 13 | 53 | 53 |
-| diagnostics | 24 | 43 | 47 |
-| spatial | 28 | 42 | 42 |
-| experimental | 16 | 31 | 31 |
+| causal | 218 | 386 | 393 |
+| timeseries | 64 | 124 | 127 |
+| regression | 88 | 110 | 110 |
+| bayes | 31 | 80 | 88 |
+| inference | 44 | 80 | 86 |
+| panel | 48 | 60 | 60 |
+| diagnostics | 34 | 53 | 57 |
+| spatial | 36 | 49 | 49 |
+| nonparametric | 30 | 34 | 40 |
+| experimental | 17 | 33 | 34 |
+| postestimation | 21 | 25 | 25 |
 | decomposition | 21 | 25 | 25 |
 | network | 23 | 24 | 24 |
+| structural | 8 | 20 | 20 |
 | mendelian | 18 | 20 | 20 |
-| structural | 7 | 19 | 19 |
-| postestimation | 14 | 19 | 19 |
 | epi | 17 | 18 | 18 |
-| power | 8 | 14 | 14 |
-| nonparametric | 10 | 12 | 13 |
-| survival | 8 | 11 | 11 |
+| multivariate | 9 | 14 | 15 |
+| power | 9 | 15 | 15 |
+| causal_discovery | 9 | 13 | 14 |
+| survival | 11 | 14 | 14 |
+| frontier | 10 | 14 | 14 |
 | robustness | 4 | 9 | 10 |
+| dag | 7 | 10 | 10 |
 | survey | 6 | 9 | 9 |
-| dag | 6 | 9 | 9 |
 | conformal_causal | 3 | 9 | 9 |
-| frontier | 5 | 9 | 9 |
-| causal_discovery | 3 | 7 | 7 |
+| neural_causal | 1 | 6 | 6 |
 | target_trial | 2 | 6 | 6 |
 | transport | 3 | 6 | 6 |
 | interference | 3 | 6 | 6 |
 | fairness | 0 | 6 | 6 |
-| neural_causal | 0 | 5 | 5 |
-| multivariate | 0 | 5 | 5 |
 | longitudinal | 2 | 5 | 5 |
 | bartik | 4 | 4 | 4 |
 | other | 2 | 4 | 4 |
 | surrogate | 0 | 3 | 3 |
 | causal_rl | 0 | 3 | 3 |
+| causal_text | 0 | 2 | 3 |
 | assimilation | 0 | 3 | 3 |
 | missing | 1 | 3 | 3 |
 | mediation | 2 | 3 | 3 |
 | gformula | 1 | 2 | 2 |
 | ope | 0 | 2 | 2 |
-| causal_text | 0 | 2 | 2 |
 | forest | 0 | 1 | 1 |
 | censoring | 1 | 1 | 1 |
 | synth | 0 | 1 | 1 |
+| iv | 0 | 1 | 1 |
 
-## bit-exact — 531 functions
+## bit-exact — 574 functions
 
 Machine-tolerance agreement with a named R/Stata reference.
 
@@ -110,9 +111,11 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `ancova` | Stata regress, vce(robust) / vce(cluster) | Stata 18 | 1e-9 rel | — / — | [`test_misc_sens_stata_parity.py`](../tests/reference_parity/test_misc_sens_stata_parity.py) |
 | `anderson_rubin_ci` | R ivmodel::AR.test confidence set | ivmodel 1.9.1; car 3.1.5; metafor 5.0.1 | Both endpoints at 5e-15 after the boundary bisection replaced the grid-point endpoints (previously 8.1e-3 / 4.9e-3). A reference-free test also asserts the two AR entry points agree with each other and that neither endpoint lands exactly on a grid node. | — / — | [`test_weakiv_meta_parity.py`](../tests/reference_parity/test_weakiv_meta_parity.py) |
 | `anderson_rubin_test` | R ivmodel::AR.test | ivmodel 1.9.1; car 3.1.5; metafor 5.0.1 | Statistic 1.1e-15, p-value 1.2e-13, degrees of freedom exact, and the analytic AR confidence set 1.2e-14. | — / — | [`test_weakiv_meta_parity.py`](../tests/reference_parity/test_weakiv_meta_parity.py) |
+| `aple` | R spatialreg::aple | R 4.5.2; spatialreg 1.4.3 | 1e-12 rel | — / — | [`test_spatial_rates_esda_R_parity.py`](../tests/reference_parity/test_spatial_rates_esda_R_parity.py) (+1) |
 | `arima` | stats::arima | R 4.5.2; stats 4.5.2 | rel_est<=1e-06, rel_se<=1e-06 | 7.6e-07 / 1.4e-08 | [`39_arima.py`](../tests/r_parity/39_arima.py) (+2) |
 | `assign_portfolios` | Stata 18 xtile by period (3, 5, 7 and 10 groups of a continuous and a coarse variable); base R quantile type 7 | R 4.5.2; Stata 18 | identical group for each of 5,928 rows | — / — | [`test_portfolio_sort_parity.py`](../tests/reference_parity/test_portfolio_sort_parity.py) (+3) |
 | `assortativity` | R igraph::assortativity_degree | igraph 2.3.3; sna 2.8; ergm 4.12.0; dyadRobust 0.0.1.0001 | 1.2e-16 on karate. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) |
+| `asymptotic_pca` | R MTS::apca | R 4.5.2; MTS 1.2.1 | 1e-12 abs on factors and loadings up to sign and the scale sqrt(T) | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+2) |
 | `attributable_risk` | base-R closed form (attributable fraction exposed + PAF) | R 4.5.2 | AFE + PAF point estimates 1e-12 abs (observed 0); CI not pinned | — / — | [`test_epi_extra_parity.py`](../tests/reference_parity/test_epi_extra_parity.py) (+1) |
 | `attrition_bounds` | Stata leebounds 1.5 as shipped (upper bound, tie branch) | leebounds 1.5; Stata 18 | 1e-12 rel | — / — | [`test_misc_sens_stata_parity.py`](../tests/reference_parity/test_misc_sens_stata_parity.py) (+1) |
 | `attrition_test` | Stata tabulate, chi2; regress | Stata 18 | 1e-10 rel | — / — | [`test_misc_sens_stata_parity.py`](../tests/reference_parity/test_misc_sens_stata_parity.py) |
@@ -158,24 +161,32 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `cmtest` | R micsr 0.1-5 `cmtest` (Croissant 2025, Microeconometrics with R) | micsr 0.1-5 | Tobit: normality, heteroskedasticity, skewness and kurtosis statistics, Hessian form and outer-product form, at 1e-9 (observed 4e-11 to 4e-16). Probit: 1e-6 (observed 8e-7 and 4e-8); micsr::binomreg stops 1e-8 short of the probit optimum and the statistic inherits it, the coefficients of both sides are compared in the same test. | — / — | [`test_cmtest_micsr_parity.py`](../tests/reference_parity/test_cmtest_micsr_parity.py) |
 | `cnsreg` | Stata cnsreg with two linear constraints (default, vce(robust), vce(cluster)) | Stata 18 | coefficients, standard errors, root MSE and F 1e-9 relative | — / — | [`test_hansen_methods_stata_parity.py`](../tests/reference_parity/test_hansen_methods_stata_parity.py) (+1) |
 | `cohen_kappa` | base-R closed form (Cohen's kappa point estimate) | R 4.5.2 | kappa + agreements 1e-12 abs (observed ~1e-16); SE not pinned | — / — | [`test_epi_extra_parity.py`](../tests/reference_parity/test_epi_extra_parity.py) (+1) |
+| `common_volatility` | R MTS::comVol | R 4.5.2; MTS 1.2.1 | 1e-12 on eigenvalues (rel) and on the transformation matrix (abs, up to the sign of a column) | — / — | [`test_mgarch_r_parity.py`](../tests/reference_parity/test_mgarch_r_parity.py) (+1) |
 | `compare_metalearners` | R DoubleML::DoubleMLIRM(score = 'ATE') on supplied folds for the average effect; econml TLearner / XLearner for the spread of the effects | R 4.5.2; DoubleML 1.0.2; mlr3 1.6.0; mlr3learners 0.14.0; econml 0.16.0 | 1e-9 relative on the average effect and its standard error (observed 1e-15); 1e-10 absolute on cate_std and cate_iqr | — / — | [`test_metalearner_tools_parity.py`](../tests/reference_parity/test_metalearner_tools_parity.py) (+2) |
 | `conformal_counterfactual` | cfcausal conformalCf_split steps with estimand='unconditional' (cfcausal::conformal per arm, weights 1/e(x) and 1/(1-e(x))), split supplied | R 4.5.2; cfcausal 0.2.1 (GitHub lihualei71/cfcausal e4ca670); conformalInference 1.1 (GitHub ryantibs/conformal 15c51c6) | 1e-12 relative on both arms' lower, upper and centre (observed <= 2.1e-15); infinite band where overlap fails | — / — | [`test_conformal_cfcausal_r_parity.py`](../tests/reference_parity/test_conformal_cfcausal_r_parity.py) (+1) |
 | `conformal_synth` | scinference (Chernozhukov-Wuthrich-Zhu authors' package, GitHub kwuthrich/scinference 567c688): estimation_method='sc', permutation_method='mb' | R 4.5.2; scinference 0.0.0.9000 567c6889ce0a1d269a62d415b88aa6baf723a3fe; limSolve 2.0.3; quadprog 1.5.8 | p-values exact (rank statistics); ATT 1e-9 rel (observed 9e-16); CI end points exact on the grid | — / — | [`test_synth_rest_R_parity.py`](../tests/reference_parity/test_synth_rest_R_parity.py) (+1) |
 | `conley` | Stata acreg (Colella, Lalive, Sakalli & Thoenig) | Stata 18 MP; acreg 1.1.0 | SE 1e-9 rel (observed ~5e-15); absorbed-IV spatial 1e-10 | — / — | [`test_conley_acreg_spacetime_parity.py`](../tests/reference_parity/test_conley_acreg_spacetime_parity.py) (+1) |
 | `conley_sensitivity` | Stata acreg spatial HAC at 25, 75, 150 and 300 km, OLS and 2SLS, uniform and Bartlett kernels | Stata 18; acreg 1.1.0 | standard errors 1e-9 relative (observed 6e-13) | — / — | [`test_ivreport_stata_parity.py`](../tests/reference_parity/test_ivreport_stata_parity.py) (+1) |
+| `constrained_factor` | R MTS::hfactor | R 4.5.2; MTS 1.2.1 | 1e-12 abs up to sign, after the documented divisors T and T - 1 | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+2) |
 | `continuous_did` | fixest::feols(y ~ dose:post | id + time) (method='twfe') | R 4.5.2; fixest 0.14.0 | slope & SE 1e-9 rel (observed 2.2e-15), iid / ~id / ~region, balanced + unbalanced | — / — | [`test_did_synth_didvar_parity.py`](../tests/reference_parity/test_did_synth_didvar_parity.py) (+1) |
 | `contrast` | Stata 18 margins r.g / rb3.g / ar.g / gw.g | Stata 18 | 1e-10 rel (observed <= 7.9e-15 est / 4.9e-15 SE) | — / — | [`test_r2_postest_parity.py`](../tests/reference_parity/test_r2_postest_parity.py) (+1) |
+| `copula` | R copula dCopula, pCopula, tau, lambda for normalCopula, tCopula(df = 4), claytonCopula, gumbelCopula, frankCopula, joeCopula in two and three dimensions | R 4.5.2; copula 1.1.7 | 1e-12 rel on densities, 1e-12 abs on distribution functions and tau, 1e-9 abs on the tail coefficients (R's own precision for Clayton) | — / — | [`test_copula_parity.py`](../tests/reference_parity/test_copula_parity.py) (+1) |
 | `cox` | survival::coxph | R 4.5.2; survival 3.8.3 | rel_est<=1e-06, rel_se<=1e-06 | 8.4e-16 / 2.1e-10 | [`24_coxph.py`](../tests/r_parity/24_coxph.py) (+2) |
 | `cr2_se` | clubSandwich::vcovCR(type="CR2"/"CR3") | R 4.5.2; clubSandwich 0.6.2 | rel_est<=1e-06, rel_se<=1e-06 | 1.8e-08 / 2.2e-08 | [`53_cr2.py`](../tests/r_parity/53_cr2.py) (+2) |
 | `cr3_jackknife_vcov` | R sandwich::vcovJK(center='estimate'), summclust (CV3); Stata regress, vce(jackknife, cluster() mse double) | R 4.5.2; sandwich 3.1.1; summclust 0.7.0; Stata 18 | vcov 1e-10 rel (observed 6.5e-14 R, SE 4.3e-15 Stata) | — / — | [`test_inference_sens_R_parity.py`](../tests/reference_parity/test_inference_sens_R_parity.py) (+3) |
+| `cronbach_alpha` | Stata alpha, asis | Stata 18 | 1e-12 rel | — / — | [`test_estimator_options_stata_parity.py`](../tests/reference_parity/test_estimator_options_stata_parity.py) (+2) |
 | `ctree` | partykit::ctree (quadratic test statistic, Bonferroni and univariate tests) | R 4.5.2; partykit 1.3.0 | tree shape, split variables, cut points and level sets, terminal node and prediction of every row exact; test statistics 1e-9 relative; adjusted p-values 1e-7 relative | — / — | [`test_ctree_partykit_parity.py`](../tests/reference_parity/test_ctree_partykit_parity.py) (+1) |
 | `cuminc` | R cmprsk::cuminc (estimate, var, Tests); Stata stcompet (ci, se, hi, lo) | R 4.5.2; cmprsk 2.2.12; Stata 18 MP; stcompet 1.0.7 (06nov2012) | 1e-10 rel (observed: CIF 6e-16, Gray variance 3e-13, delta SE 2e-16, Gray test 9e-15) | — / — | [`test_survival_epi_R_parity.py`](../tests/reference_parity/test_survival_epi_R_parity.py) (+2) |
 | `cumulative_periodogram_test` | Stata 18 wntestb | Stata 18 | statistic 1e-12 rel; p-value 2e-8 abs | — / — | [`test_spectral_parity.py`](../tests/reference_parity/test_spectral_parity.py) (+1) |
 | `cusum_test` | strucchange::efp(type = 'Rec-CUSUM') + sctest 1.5.4; Stata 18 estat sbcusum | R 4.5.2; strucchange 1.5.4; Stata 18 | process, statistic and p-value 1e-10 rel (observed 7.1e-14); Stata boundary constants 3e-6 | — / — | [`test_timeseries_R_parity.py`](../tests/reference_parity/test_timeseries_R_parity.py) (+2) |
+| `cv_folds` | R origami::make_folds | R 4.5.2; origami 1.0.8 | identical row sets | — / — | [`test_cv_folds.py`](../tests/test_cv_folds.py) (+1) |
 | `dag` | dagitty::adjustmentSets(type = 'minimal'), impliedConditionalIndependencies, dseparated, instrumentalVariables, paths | R 4.5.2; dagitty 0.3.4 | exact: sets and truth values, on 120 random graphs (1,440 d-separation statements) | — / — | [`test_dag_dagitty_parity.py`](../tests/reference_parity/test_dag_dagitty_parity.py) (+3) |
 | `das_gupta` | R DasGuptR::dgnpop (product rate function, summed over strata) | DasGuptR 2.2.0; ddecompose 1.0.0; cdgd 1.0.1 | Das Gupta's Table 2.1 (two factors) and Table 6.5 (four factors x six age groups), every factor effect and both crude rates at 1e-10. | — / — | [`test_decomp_R_parity.py`](../tests/reference_parity/test_decomp_R_parity.py) |
 | `ddd` | Stata 18 MP regress [aw=w], robust (aweight HC1) | Stata 18 MP | b / se 1e-12 abs (observed <= 3e-15) | — / — | [`test_did2x2_ddd_weighted_robust_parity.py`](../tests/reference_parity/test_did2x2_ddd_weighted_robust_parity.py) |
 | `ddd_heterogeneous` | triplediff::ddd + agg_ddd | R 4.5.2; triplediff 0.2.4 | rel_est<=1e-06, rel_se<=1e-06 | 5.7e-15 / — | [`77_ddd.py`](../tests/r_parity/77_ddd.py) (+1) |
+| `dea` | R Benchmarking::dea, slack, sdea, dea.direct, mea, dea.add | R 4.5.2; Benchmarking 0.33 | 5e-12 abs on scores, peer weights and multipliers, 5e-11 on slacks; 1e-6 for orientation graph (bisection in R) | — / — | [`test_dea_R_parity.py`](../tests/reference_parity/test_dea_R_parity.py) (+1) |
+| `dea_optimal` | R Benchmarking::cost.opt, revenue.opt, profit.opt | R 4.5.2; Benchmarking 0.33 | 1e-11 rel on optimal quantities and values | — / — | [`test_dea_R_parity.py`](../tests/reference_parity/test_dea_R_parity.py) (+1) |
+| `decluster` | R evd::clusters (run length 1 and 3, cluster maxima); R extRemes::decluster(method = 'intervals') (number of clusters) | R 4.5.2; evd 2.3.7.1; extRemes 2.2.1 | exact | — / — | [`test_evt_laws_parity.py`](../tests/reference_parity/test_evt_laws_parity.py) (+1) |
 | `decompose` | oaxaca::oaxaca | R 4.5.2; oaxaca 0.1.5 | rel_est<=1e-06, rel_se<=1e-06 | 2.6e-15 / 2.1e-15 | [`30_oaxaca.py`](../tests/r_parity/30_oaxaca.py) (+2) |
 | `degree_centrality` | R igraph::degree | igraph 2.3.3 | Normalised on karate and raw in / out / all modes on a 40-node directed graph, exact. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) (+1) |
 | `demean` | textbook mean-within (algorithmic) | R 4.5.2 | rel_est<=1e-06, rel_se<=1e-06 | 3.5e-15 / 8.8e-15 | [`68_demean_within.py`](../tests/r_parity/68_demean_within.py) (+2) |
@@ -210,12 +221,19 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `doubly_robust` | Open Bandit Pipeline (obp) 0.5.7 DoublyRobust (lambda_ inf and 2; same reward model via q_hat=) | obp 0.5.7 | value 1e-12 rel (observed 1.8e-16); SE identity 1e-10 | — / — | [`test_ml_causal_obp_parity.py`](../tests/reference_parity/test_ml_causal_obp_parity.py) (+1) |
 | `drdid` | DRDID::drdid_imp_panel | R 4.5.2; DRDID 1.3.0 | rel_est<=1e-06, rel_se<=1e-06 | 2.6e-15 / 2.2e-16 | [`38_drdid.py`](../tests/r_parity/38_drdid.py) (+2) |
 | `dyadic_regression` | R dyadRobust (Aronow-Samii-Assenova dyadic-robust variance) | igraph 2.3.3; sna 2.8; ergm 4.12.0; dyadRobust 0.0.1.0001 | Coefficients 7e-16 and standard errors 2e-15 on undirected and directed dyads, after the 1.28.0 fix to the shared-member weighting; also asserted against a brute-force construction of the definition. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) |
+| `eb_moran` | R spdep::EBImoran.mc | R 4.5.2; spdep 1.4.2 | 1e-12 rel on the standardised rates and the statistic | — / — | [`test_spatial_rates_esda_R_parity.py`](../tests/reference_parity/test_spatial_rates_esda_R_parity.py) (+1) |
+| `eb_rates` | R spdep::EBest, EBlocal, probmap; DCluster::empbaysmooth, lognormalEB | R 4.5.2; spdep 1.4.2; DCluster 0.2.10 | 1e-12 rel on smoothed rates of EBest / EBlocal, 1e-10 on Poisson tails and the gamma model, 1e-9 on the lognormal model | — / — | [`test_spatial_rates_esda_R_parity.py`](../tests/reference_parity/test_spatial_rates_esda_R_parity.py) (+1) |
 | `ebalance` | ebal::ebalance 0.2.1 (Hainmueller 2012) | — | ATT rel <= 1e-5 (observed 3.2e-7); moment gap <= 1e-10 | — / — | [`test_matching_r_parity.py`](../tests/reference_parity/test_matching_r_parity.py) (+1) |
+| `eccm` | R MTS::Eccm | R 4.5.2; MTS 1.2.1 | 1e-9 abs on p-values and cross-correlation matrices | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+2) |
 | `effective_f_test` | Stata weakivtest (Montiel Olea & Pflueger) after ivreg2; R ivDiag::eff_F 1.0.6 | Stata 18 MP; weakivtest 10/28/2020; ivreg2 4.1.12; R 4.5.2; ivDiag 1.0.6 | F_eff rel 1e-9 on 6 designs (observed 3.7e-14 vs Stata, 1.3e-12 vs ivDiag for k = 1) | — / — | [`test_rd_iv_R_parity.py`](../tests/reference_parity/test_rd_iv_R_parity.py) (+2) |
 | `eigenvector_centrality` | R sna::evcent (unit L2 norm, as here) | sna 2.8; igraph 2.3.3 | 5e-11 undirected, 8e-11 directed -- power-iteration tolerance on both sides. igraph::eigen_centrality max-scales instead (and 2.x ignores scale = FALSE), so it agrees only up to one scalar; the earlier note claiming the igraph convention was wrong. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) (+1) |
+| `eintreg` | Stata eintreg | Stata 18.0 MP | log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically) | — / — | [`test_erm_stata_parity.py`](../tests/reference_parity/test_erm_stata_parity.py) (+1) |
 | `eivreg` | eivtools::eivreg 0.1-8 (a port of Stata's eivreg; archived on CRAN, installed from the archive into a private library, see R_ENVIRONMENT.md); Stata side is the built-in eivreg, the canonical implementation | R 4.5.2; eivtools 0.1.8 | rel_est<=1e-06, rel_se<=1e-06 | 3.2e-15 / 4.7e-15 | [`90_eivreg.py`](../tests/r_parity/90_eivreg.py) (+2) |
 | `energy_distance` | halfmoon::bal_energy (unweighted and weighted) | halfmoon 0.2.0; R 4.5.2 | 1e-9 relative (observed 1e-14) | — / — | [`test_matching_balance_r_parity.py`](../tests/reference_parity/test_matching_balance_r_parity.py) (+2) |
 | `engle_granger` | egranger 1.0.6 (Stata SSC); urca::ur.df on lm residuals; aTSA::coint.test | R 4.5.2; urca 1.3.4; aTSA 3.1.2.1; Stata 18; egranger 1.0.6 | Z(t) and step-1 coefficients 1e-10 rel (observed 2.1e-13); MacKinnon (2010) critical values 1e-12 vs egranger | — / — | [`test_timeseries_R_parity.py`](../tests/reference_parity/test_timeseries_R_parity.py) (+2) |
+| `eoprobit` | Stata eoprobit | Stata 18.0 MP | log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically) | — / — | [`test_erm_stata_parity.py`](../tests/reference_parity/test_erm_stata_parity.py) (+1) |
+| `eprobit` | Stata eprobit | Stata 18.0 MP | log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically) | — / — | [`test_erm_stata_parity.py`](../tests/reference_parity/test_erm_stata_parity.py) (+1) |
+| `eregress` | Stata eregress | Stata 18.0 MP | log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically) | — / — | [`test_erm_stata_parity.py`](../tests/reference_parity/test_erm_stata_parity.py) (+1) |
 | `ergm` | R ergm::ergm(estimate = 'MPLE') | igraph 2.3.3; sna 2.8; ergm 4.12.0; dyadRobust 0.0.1.0001 | Coefficients 2e-16 to 7e-13 for edges + triangle + nodematch + nodecov + absdiff (undirected) and edges + mutual (directed); standard errors 2e-8 (directed) and <= 3.2e-7 (undirected), inside the 1e-6 budget. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) |
 | `esize` | Stata 18 MP esize twosample, all (with and without unequal) | Stata 18 MP | estimates and interval limits 1e-8 rel (observed <= 1e-12) | — / — | [`test_effect_size_power_ttest_parity.py`](../tests/reference_parity/test_effect_size_power_ttest_parity.py) |
 | `ess` | WeightIt::ESS and halfmoon::ess, overall and by group | WeightIt 1.7.0; halfmoon 0.2.0; R 4.5.2 | 1e-9 relative (observed 2e-14) | — / — | [`test_matching_balance_r_parity.py`](../tests/reference_parity/test_matching_balance_r_parity.py) (+2) |
@@ -304,6 +322,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `ips` | Open Bandit Pipeline (obp) 0.5.7 InverseProbabilityWeighting (lambda_ inf and 2) | obp 0.5.7 | value 1e-12 rel (observed 0.0); SE identity 1e-10 | — / — | [`test_ml_causal_obp_parity.py`](../tests/reference_parity/test_ml_causal_obp_parity.py) (+1) |
 | `ipw` | base R stats::glm(binomial) + hand-rolled Hajek weighted means | — | Hajek ATE/ATT estimate 1e-9 (observed <= 2e-15; SE not pinned) | — / — | [`test_ipw_parity.py`](../tests/reference_parity/test_ipw_parity.py) (+1) |
 | `irf` | vars::irf 1.6.1; Stata 18 irf create | R 4.5.2; vars 1.6.1; Stata 18 | 1e-10 rel vs vars, 1e-9 vs Stata irf file (observed 2.6e-14) | — / — | [`test_timeseries_R_parity.py`](../tests/reference_parity/test_timeseries_R_parity.py) (+2) |
+| `isotonic` | R stats::isoreg | R 4.5.2 | fits 1e-12 rel | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+3) |
 | `itcv` | Stata 18 pkonfound (ITCV and RIR); the formula of Frank (2000) evaluated in R | R 4.5.2; Stata 18 | threshold, correlations and benchmark impacts 1e-9 rel (R); 1e-6 rel (pkonfound, fed rounded inputs) | — / — | [`test_accounting_research_parity.py`](../tests/reference_parity/test_accounting_research_parity.py) (+2) |
 | `its` | lm + sandwich::NeweyWest 3.1.1; Stata 18 newey; itsa 1.0.0 (SSC) | R 4.5.2; sandwich 3.1.1; Stata 18; itsa 1.0.0 | coefficients and Newey-West SE 1e-10 rel (observed 7.9e-14); itsa 1e-6 (glm2 IRLS) | — / — | [`test_timeseries_R_parity.py`](../tests/reference_parity/test_timeseries_R_parity.py) (+2) |
 | `iv` | AER::ivreg | R 4.5.2; AER 1.2.16 | rel_est<=1e-06, rel_se<=1e-06 | 6.8e-13 / 5.6e-13 | [`02_iv.py`](../tests/r_parity/02_iv.py) (+3) |
@@ -329,6 +348,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `kitagawa_decompose` | R DasGuptR::dgnpop with ratefunction sum(size*rate)/sum(size) | DasGuptR 2.2.0; ddecompose 1.0.0; cdgd 1.0.1 | Rate and composition effects on Das Gupta's Table 5.1 at 1e-10; interaction exactly 0. | — / — | [`test_decomp_R_parity.py`](../tests/reference_parity/test_decomp_R_parity.py) |
 | `knn_weights` | R spdep::knearneigh + knn2nb | spdep 1.4.2; spatialreg 1.4.3 | Neighbour sets identical for all 120 points, k=4, on a random point set chosen so no distance ties make the answer non-unique. | — / — | [`test_spdep_parity.py`](../tests/reference_parity/test_spdep_parity.py) |
 | `krippendorff_alpha` | Stata kalpha 1.3.0 and kappaetc 2.1.0; R irr::kripp.alpha 0.85 | Stata 18.0 MP; kalpha 1.3.0; kappaetc 2.1.0; R 4.5.2; irr 0.85 | 1e-10 rel (observed 2e-16), four levels with missing codings | — / — | [`test_krippendorff_alpha_parity.py`](../tests/reference_parity/test_krippendorff_alpha_parity.py) (+2) |
+| `kronecker_index` | R MTS::Kronid | R 4.5.2; MTS 1.2.1 | 1e-9 rel on statistics, 1e-9 abs on p-values, equal indices | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+2) |
 | `ksmirnov` | Stata 18 ksmirnov | Stata 18 | D statistics and p-values 1e-9 rel | — / — | [`test_kohler_kreuter_stata_parity.py`](../tests/reference_parity/test_kohler_kreuter_stata_parity.py) (+1) |
 | `ktau` | Stata 18 ktau | Stata 18 | tau-a, tau-b, score, its standard error and p-value 1e-9 rel | — / — | [`test_kohler_kreuter_stata_parity.py`](../tests/reference_parity/test_kohler_kreuter_stata_parity.py) (+1) |
 | `kwallis` | Stata 18 kwallis | Stata 18 | chi-squared with and without ties 1e-5 rel | — / — | [`test_kohler_kreuter_stata_parity.py`](../tests/reference_parity/test_kohler_kreuter_stata_parity.py) (+1) |
@@ -338,6 +358,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `linear_calibration` | survey::calibrate(calfun='linear', unbounded); Stata svycal regress | R 4.5.2; survey 4.5; Stata 18 MP | calibrated weights 1e-12 rel (observed 5.5e-15) | — / — | [`test_survey_calib_R_parity.py`](../tests/reference_parity/test_survey_calib_R_parity.py) (+2) |
 | `lingam` | lingam.DirectLiNGAM (Python, measure 'pwling'): causal order | python 3.11.15; lingam 1.13.0; numpy 2.2.6 | exact: the causal order is a permutation, equal on 40 data sets | — / — | [`test_lingam_package_parity.py`](../tests/reference_parity/test_lingam_package_parity.py) (+1) |
 | `lm_tests` | R spdep::lm.RStests | spdep 1.4.2; spatialreg 1.4.3 | All five statistics and their p-values at 1e-9. Before the fix: LM_err 39.47 against 19.58, and Robust_LM_err 20.49 (p=6e-6) against 0.0397 (p=0.84) -- the Anselin lag-vs-error decision rule, reversed. | — / — | [`test_spdep_parity.py`](../tests/reference_parity/test_spdep_parity.py) |
+| `lmoments` | R lmom::samlmu(nmom = 5) | R 4.5.2; lmom 3.3 | 1e-12 rel on l1 and l2, 1e-10 on the ratios | — / — | [`test_evt_laws_parity.py`](../tests/reference_parity/test_evt_laws_parity.py) (+1) |
 | `lmtp` | lmtp::lmtp_tmle and lmtp_sdr (SL.glm, folds = 1) | R 4.5.2; lmtp 1.5.4 | 3e-7 relative on estimate and SE (observed <= 1.9e-7 on the binary TMLE rows); density ratios 1e-11 | — / — | [`test_lmtp_parity.py`](../tests/reference_parity/test_lmtp_parity.py) (+1) |
 | `local_projections` | lpirfs::lp_lin | R 4.5.2; lpirfs 0.2.5 | rel_est<=1e-06, rel_se<=1e-06 | 5.0e-15 / 4.4e-15 | [`34_lp.py`](../tests/r_parity/34_lp.py) (+2) |
 | `logit` | stats::glm(family=binomial("logit")) | R 4.5.2; stats 4.5.2 | rel_est<=1e-06, rel_se<=1e-06 | 2.7e-11 / 2.7e-11 | [`57_logit.py`](../tests/r_parity/57_logit.py) (+2) |
@@ -385,8 +406,10 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `mendelian_randomization` | R MendelianRandomization::mr_allmethods(method = 'main') | MendelianRandomization 0.10.0 | 1e-12 rel | — / — | [`test_misc_sens_R_parity.py`](../tests/reference_parity/test_misc_sens_R_parity.py) |
 | `meologit` | Stata 18 meologit intmethod(mcaghermite) intpoints(7) / intmethod(laplace); ordinal::clmm | Stata 18 MP; R 4.5.2; ordinal 2025.12.29 | AGHQ-7 vs Stata estimates rtol 1e-6 (observed 3.8e-7), SEs incl. cutpoints rtol 2e-6 (observed 1.3e-6; 5.7e-7 at Stata's estimates); objective identity vs Stata and clmm rtol 1e-11 (observed <= 1.4e-11) | — / — | [`test_panel_glmm_parity.py`](../tests/reference_parity/test_panel_glmm_parity.py) |
 | `mepoisson` | Stata 18 mepoisson, intmethod(laplace) / intmethod(mcaghermite) intpoints(7); lme4::glmer(nAGQ = 1 / 7) | Stata 18 MP; R 4.5.2; lme4 2.0.1 | objective identity at Stata's estimates rtol 1e-11 (observed 6.6e-12); Laplace estimates / SEs vs Stata rtol 1e-6 (observed 9.0e-11 / 1.2e-7); AGHQ-7 vs lme4 rtol 1e-6 (observed 4.4e-8 / 9.3e-8) | — / — | [`test_panel_glmm_parity.py`](../tests/reference_parity/test_panel_glmm_parity.py) |
+| `mestreg` | Stata 18 MP `mestreg` (weibull, exponential, lognormal, loglogistic, gamma; mvaghermite and mcaghermite; random intercept, random slope independent and unstructured, two nested levels; vce(oim), vce(robust), vce(cluster)); R parfm (Weibull, lognormal frailty, with and without left truncation) | Stata 18 MP; R 4.5.2; parfm 2.7.8 | 1e-7 rel on coefficients, variances, covariances and standard errors (observed 5e-8 or better), 1e-11 on the log likelihood, at equal quadrature points; nested model 5e-5 / 5e-4 at 7 points and 1e-7 at 15. parfm: 2e-5 on the estimates, 2e-5 abs on the log likelihood | — / — | [`test_mestreg_parity.py`](../tests/reference_parity/test_mestreg_parity.py) (+2) |
 | `meta_analysis` | R metafor::rma (method='FE' and 'DL') | ivmodel 1.9.1; car 3.1.5; metafor 5.0.1 | 6.2e-16 across all nine reported quantities: fixed and random pooled effect and standard error, tau^2, Cochran Q and its p-value, I^2 and H^2. REML is not implemented here, which is a capability gap rather than a disagreement. | — / — | [`test_weakiv_meta_parity.py`](../tests/reference_parity/test_weakiv_meta_parity.py) |
 | `metalearner` | econml.metalearners SLearner / TLearner / XLearner | — | S / T / X conditional-average-treatment-effect vectors match econml elementwise to 1e-12 absolute (observed <= 1.1e-15) when both fitting stages use the same base learner | — / — | [`test_metalearner_econml_parity.py`](../tests/external_parity/test_metalearner_econml_parity.py) |
+| `mgarch_diag` | R MTS::MCHdiag | R 4.5.2; MTS 1.2.1 | 1e-12 rel on the four statistics | — / — | [`test_mgarch_r_parity.py`](../tests/reference_parity/test_mgarch_r_parity.py) (+1) |
 | `mgwr` | PySAL mgwr 2.2.1 Sel_BW(multi=True).search() + MGWR.fit() (authors' implementation); fixed-bandwidth back-fitting also GWmodel::gwr.multiscale 2.4.1 | python 3.13.9; mgwr 2.2.1; numpy 2.2.6; R 4.5.2; GWmodel 2.4.1 | bandwidths, initial bandwidth, bandwidth history and iteration count exact; betas 1e-9 rel (observed 3.0e-12); SEs, ENP_j, tr(S), sigma2, AICc/AIC/BIC 1e-10 rel (observed <= 1e-15); SOC path 1e-9 (observed 8e-13) | — / — | [`test_r2_spatial_parity.py`](../tests/reference_parity/test_r2_spatial_parity.py) (+3) |
 | `mi_estimate` | R mice::pool; Stata mi estimate: regress | mice 3.19.0; Stata 18 | 1e-9 rel (p, CI via t quantiles at fractional df); 1e-12 est/SE/df | — / — | [`test_misc_sens_R_parity.py`](../tests/reference_parity/test_misc_sens_R_parity.py) (+1) |
 | `mixed` | lme4::lmer | R 4.5.2; lme4 2.0.1 | rel_est<=1e-06, rel_se<=1e-06 | 2.6e-12 / 8.3e-11 | [`25_lmm.py`](../tests/r_parity/25_lmm.py) (+2) |
@@ -396,6 +419,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `mmpc` | R bnlearn::mmpc and si.hiton.pc (tests "cor" / "mi", alpha 0.05) | R 4.5.2; bnlearn 5.2.1 | exact: the skeleton is a set of edges | — / — | [`test_mmhc_bnlearn_parity.py`](../tests/reference_parity/test_mmhc_bnlearn_parity.py) (+1) |
 | `moran` | R spdep::moran.test (randomisation null) | spdep 1.4.2; spatialreg 1.4.3 | I 1.9e-15, expectation, variance and z all at 1e-15 on the row-standardised lattice. | — / — | [`test_spdep_parity.py`](../tests/reference_parity/test_spdep_parity.py) |
 | `moran_local` | R spdep::localmoran | spdep 1.4.2; spatialreg 1.4.3 | Every Ii at 8.1e-15. | — / — | [`test_spdep_parity.py`](../tests/reference_parity/test_spdep_parity.py) |
+| `moran_local_residuals` | R spdep::localmoran.exact, localmoran.sad | R 4.5.2; spdep 1.4.2 | 1e-10 rel on the statistic and its moments, 3e-7 abs on the normal deviates, 1e-7 on p-values (default tolerances of uniroot and integrate in R) | — / — | [`test_spatial_rates_esda_R_parity.py`](../tests/reference_parity/test_spatial_rates_esda_R_parity.py) (+1) |
 | `moran_residuals` | R spdep::lm.morantest | spdep 1.4.2; spatialreg 1.4.3 | Statistic 5e-16; the p-value at 1e-7 once X is supplied so the Cliff-Ord regression-residual null can be formed. Both spdep alternatives are recorded because lm.morantest defaults to one-sided. | — / — | [`test_spdep_parity.py`](../tests/reference_parity/test_spdep_parity.py) |
 | `morris_screening` | sensitivity 1.31.0 morris statistics (mu, mu*, sigma) from the same trajectories and responses | R 4.5.2; sensitivity 1.31.0 | 1e-10 absolute on effects of order 100 | — / — | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) (+1) |
 | `mprobit` | Stata mprobit (independent errors of variance one, intpoints(120)): base outcome 1 and 3, noconstant | Stata 18 | coefficients 1e-8 relative (observed 1.2e-9), standard errors 1e-6 (observed 2.8e-7), log likelihood 1e-10 | — / — | [`test_regcmd_stata_r_parity.py`](../tests/reference_parity/test_regcmd_stata_r_parity.py) (+1) |
@@ -434,12 +458,17 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `nlogit` | Stata 18 MP official `nlogit` (RUM-consistent); R mlogit `mlogit(nests = ...)` | Stata 18 MP; mlogit 2.0.0 | Stata, every block at 1e-6: coefficients 1e-10, standard errors 4e-8 under vce(oim) and 8e-8 under vce(robust) and vce(cluster), log-likelihood 1e-11, LR test of IIA 1e-12. R: coefficients at 1e-6 and log-likelihoods at 1e-8 with separate dissimilarity parameters, a common one, and no constants. | — / — | [`test_nlogit_parity.py`](../tests/reference_parity/test_nlogit_parity.py) |
 | `nls` | R stats::nls with the analytic gradient from deriv() and sandwich::sandwich / vcovCL (gnr, HC1, cluster); Stata nl (gnr, robust, cluster, hc2, hc3) | R 4.5.2; sandwich 3.1.1; Stata 18 | against R: estimates and standard errors 1e-8 relative at tol=1e-12 (observed 3e-9), 1e-6 at the default tol=1e-10 (estimates 2e-7); against Stata nl: estimates 1e-7, standard errors 1e-6 (observed 4.2e-7) | — / — | [`test_regcmd_stata_r_parity.py`](../tests/reference_parity/test_regcmd_stata_r_parity.py) (+2) |
 | `noisy_covariates` | Agarwal and Singh replication package (Zenodo 10.5281/zenodo.19866751, CC-BY-4.0), src/wt/stage2.R::rrr_iv, the method authors' own code | R 4.5.2 | estimate and SE 1e-12 relative on standardised covariates (observed 1e-15), 1e-8 on raw covariates (observed 5e-12 to 2.6e-10; the R reference moves 1.8e-11 across platforms) | — / — | [`test_noisy_covariates_authors_parity.py`](../tests/reference_parity/test_noisy_covariates_authors_parity.py) (+1) |
+| `npdeneq_test` | R np npdeneqtest | R 4.5.2; np 0.70-5 | statistic and its standardised form 1e-11 rel at a given bandwidth | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+3) |
+| `npspec_test` | R np npcmstest | R 4.5.2; np 0.70-5 | statistic and standardised statistic 1e-10 rel after the known factor (n - 1) / n | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+3) |
 | `number_needed_to_treat` | base-R closed form (NNT = 1/risk difference) | R 4.5.2 | estimate 1e-12 abs (observed 0); CI not pinned | — / — | [`test_epi_parity.py`](../tests/reference_parity/test_epi_parity.py) (+1) |
 | `oaxaca` | oaxaca::oaxaca | R 4.5.2; oaxaca 0.1.5 | rel_est<=1e-06, rel_se<=1e-06 | 2.6e-15 / 2.1e-15 | [`30_oaxaca.py`](../tests/r_parity/30_oaxaca.py) (+3) |
 | `odds_ratio` | base-R closed form (Woolf logit; = epiR::epi.2by2) | R 4.5.2 | estimate, se_log, CI 1e-12 abs (observed 0) | — / — | [`test_epi_parity.py`](../tests/reference_parity/test_epi_parity.py) (+1) |
 | `ologit` | MASS::polr(method="logistic") | R 4.5.2; MASS 7.3.65 | rel_est<=1e-06, rel_se<=1e-06 | 1.5e-07 / 3.4e-07 | [`45_ologit.py`](../tests/r_parity/45_ologit.py) (+2) |
 | `oneway` | Stata 18 oneway | Stata 18 | F, sums of squares and Bartlett's test 1e-9 rel | — / — | [`test_kohler_kreuter_stata_parity.py`](../tests/reference_parity/test_kohler_kreuter_stata_parity.py) (+1) |
 | `oprobit` | MASS::polr(method="probit") | R 4.5.2; MASS 7.3.65 | rel_est<=1e-06, rel_se<=1e-06 | 3.7e-07 / 2.1e-10 | [`49_oprobit.py`](../tests/r_parity/49_oprobit.py) (+2) |
+| `ordinal_gof` | generalhoslem::logitgof(ord = TRUE), lipsitz.test, pulkrob.chisq, pulkrob.deviance | R 4.5.2; generalhoslem 1.3.4; ordinal 2025.12.29 | statistic and p-value 1e-8 rel, degrees of freedom exact | — / — | [`test_ordinal_gof_parity.py`](../tests/reference_parity/test_ordinal_gof_parity.py) (+1) |
+| `orthog` | Stata orthog | Stata 18 | 1e-11 rel / 1e-12 abs on the columns, 1e-12 abs on the matrix (observed 3e-14) | — / — | [`test_spline_basis_parity.py`](../tests/reference_parity/test_spline_basis_parity.py) (+3) |
+| `orthpoly` | Stata orthpoly | Stata 18 | 1e-11 rel / 1e-12 abs on the columns, 1e-12 abs on the matrix (observed 3e-14) | — / — | [`test_spline_basis_parity.py`](../tests/reference_parity/test_spline_basis_parity.py) (+3) |
 | `oster_bounds` | Stata psacalc (Oster); R robomit::o_delta / o_beta | Stata 18; psacalc 2.1; R 4.5.2; robomit 1.0.7 | 1e-12 rel vs psacalc (observed 4.4e-14); 5e-7 abs vs robomit (it rounds to 6 dp) | — / — | [`test_inference_sens_R_parity.py`](../tests/reference_parity/test_inference_sens_R_parity.py) (+3) |
 | `oster_delta` | Stata psacalc (Oster); R robomit::o_delta / o_beta | Stata 18; psacalc 2.1; R 4.5.2; robomit 1.0.7 | 1e-12 rel vs psacalc (observed 4.4e-14); 5e-7 abs vs robomit | — / — | [`test_inference_sens_R_parity.py`](../tests/reference_parity/test_inference_sens_R_parity.py) (+3) |
 | `overlap_weights` | WeightIt::weightit 1.7.0 (method='glm'), R 4.5.2 | R 4.5.2; WeightIt 1.7.0 | All four estimands of the shared-propensity family (Li, Li & Li 2019 Table 1) relative to WeightIt: ATO 2.5e-14, ATE 4.1e-14, ATT 2.3e-14, ATC 4.1e-14. The propensity score itself matches R glm(family=binomial) to 2.6e-14 absolute. | — / — | [`test_overlap_weights_r_parity.py`](../tests/reference_parity/test_overlap_weights_r_parity.py) (+1) |
@@ -456,10 +485,13 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `pc_algorithm` | pcalg::pc(skel.method = 'stable') with gaussCItest, and with bnlearn::ci.test(test = 'x2-adf') as its independence test | R 4.5.2; pcalg 2.7.12; bnlearn 5.2.1 | graphs compared for equality: Gaussian data, every directed and undirected edge of the CPDAG and every separating set; categorical data, skeleton and every separating set | — / — | [`test_ness_causal_ai_parity.py`](../tests/reference_parity/test_ness_causal_ai_parity.py) (+1) |
 | `pcmci` | tigramite PCMCI.run_pcmci(tau_min = 1) with ParCorr(significance = 'analytic') | python 3.11.15; tigramite 5.2.10.1; numpy 2.2.6 | 1e-10 absolute on the MCI p-values and partial correlations of every lagged link (observed 1e-15); link decisions exact | — / — | [`test_pcmci_tigramite_parity.py`](../tests/reference_parity/test_pcmci_tigramite_parity.py) (+1) |
 | `peer_effects` | ivreg::ivreg + sandwich::vcovHC(type = 'HC0') and Stata ivregress 2sls, vce(robust): y on 1, Wy, X[, WX] with instruments 1, X, WX, W^2X, W^3X | R 4.5.2; ivreg 0.6.7; sandwich 3.1.1; Stata Stata 18 MP (07 Jun 2023) | 1e-9 relative on every coefficient and SE (observed 3.8e-14 R, 2.7e-14 Stata) | — / — | [`test_interference_r_parity.py`](../tests/reference_parity/test_interference_r_parity.py) (+2) |
+| `performance_measures` | R PerformanceAnalytics Return.annualized, StdDev.annualized, SharpeRatio, SortinoRatio, DownsideDeviation, maxDrawdown, CalmarRatio, AverageDrawdown, PainIndex, UlcerIndex, Omega, TrackingError, InformationRatio, CAPM.beta, CAPM.alpha, UpDownRatios (Capture), VaR and ES (gaussian, modified) | R 4.5.2; PerformanceAnalytics 2.1.0 | 1e-9 rel | — / — | [`test_portfolio_parity.py`](../tests/reference_parity/test_portfolio_parity.py) (+1) |
 | `periodogram` | stats::spec.pgram, stats::spec.ar; Stata 18 pergram | R 4.5.2; Stata 18 | frequencies, spectrum, degrees of freedom, bandwidth and band 1e-9 rel | — / — | [`test_spectral_parity.py`](../tests/reference_parity/test_spectral_parity.py) (+2) |
 | `poisson` | stats::glm(family=poisson()) | R 4.5.2; stats 4.5.2 | rel_est<=1e-06, rel_se<=1e-06 | 9.2e-15 / 8.7e-12 | [`58_poisson.py`](../tests/r_parity/58_poisson.py) (+2) |
 | `policy_tree` | policytree::policy_tree | R 4.5.2; policytree 1.2.4 | rel_est<=1e-06, rel_se<=1e-06 | 9.6e-16 / 1.4e-16 | [`70_policy_tree.py`](../tests/r_parity/70_policy_tree.py) (+2) |
 | `policy_value` | grf::average_treatment_effect(subset = policy == 1) x mean(policy) on grf get_scores; policytree::double_robust_scores reward contrast | R 4.5.2; grf 2.6.1; policytree 1.2.4 | 1e-12 rel (observed 6.7e-16) | — / — | [`test_r2_teffects_parity.py`](../tests/reference_parity/test_r2_teffects_parity.py) (+1) |
+| `portfolio_optimize` | R quadprog::solve.QP (minimum variance long-only, with short sales, boxed; target return with and without short sales; long-only tangency; maximum diversification); R FRAPO PMaxDD, PAveDD, PCDaR, PMinCDaR | R 4.5.2; quadprog 1.5.8; FRAPO 0.4.2 | 1e-9 abs on the weights | — / — | [`test_portfolio_parity.py`](../tests/reference_parity/test_portfolio_parity.py) (+1) |
+| `portfolio_risk` | R PerformanceAnalytics StdDev, VaR and ES with portfolio_method = 'component', methods gaussian and modified; R FRAPO dr, cr, rhow | R 4.5.2; PerformanceAnalytics 2.1.0; FRAPO 0.4.2 | 1e-11 rel on the contributions, 1e-12 rel on the totals and ratios | — / — | [`test_portfolio_parity.py`](../tests/reference_parity/test_portfolio_parity.py) (+1) |
 | `portfolio_sort` | tidyfinance::compute_portfolio_returns (one-way, NYSE breakpoints, independent and dependent two-way, equal and value weights); sandwich::NeweyWest; Stata 18 newey; Stata portfolio (st0697) | R 4.5.2; tidyfinance 1.0.0; sandwich 3.1.1; Stata 18 | portfolio returns 1e-10 abs; means, alphas, Newey-West SE and p-values 1e-10 rel (sandwich, newey); tables 1e-6 rel (st0697) | — / — | [`test_portfolio_sort_parity.py`](../tests/reference_parity/test_portfolio_sort_parity.py) (+4) |
 | `positive_correlation_test` | Stata 18 biprobit (method='biprobit') | Stata 18 | log likelihood and LR statistic 1e-12 relative; rho and athrho 1e-8 (observed 1.6e-9); athrho standard error and Wald statistic 1e-8 (observed 2e-10) | — / — | [`test_positive_correlation_test_stata_parity.py`](../tests/reference_parity/test_positive_correlation_test_stata_parity.py) (+1) |
 | `power_case_control` | Stata power twoproportions; R stats::power.prop.test(strict=TRUE) | R 4.5.2; Stata 18 MP | 1e-11 rel vs Stata (observed 4e-13, Stata's normal CDF); 1e-10 vs R (observed 6e-16) | — / — | [`test_survival_epi_R_parity.py`](../tests/reference_parity/test_survival_epi_R_parity.py) (+2) |
@@ -530,6 +562,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `robust_synth` | scpi::scest(w.constr = list(name = 'ols')) with scdata(constant = TRUE) and stats::lm (unconstrained SC with intercept); glmnet (ridge / lasso / elastic net, unpenalised intercept) | R 4.5.2; scpi 4.0.1; glmnet 4.1.10 | OLS weights / intercept / fitted path 1e-10 rel (observed 8.4e-13); penalised paths 1e-8 rel, weights atol 1e-10 (observed 3.4e-11 abs, glmnet's coordinate-descent stop) | — / — | [`test_did_synth_synthvar_parity.py`](../tests/reference_parity/test_did_synth_synthvar_parity.py) (+1) |
 | `robvar` | Stata 18 robvar | Stata 18 | W0, W50 and W10 1e-9 rel | — / — | [`test_kohler_kreuter_stata_parity.py`](../tests/reference_parity/test_kohler_kreuter_stata_parity.py) (+1) |
 | `roc_curve` | R pROC::roc/auc/var/ci.auc (DeLong); Stata roctab (default and hanley) | R 4.5.2; pROC 1.19.0.1; Stata 18 MP | 1e-10 rel (observed 6e-15) | — / — | [`test_survival_epi_R_parity.py`](../tests/reference_parity/test_survival_epi_R_parity.py) (+2) |
+| `rologit` | Stata rologit | Stata 18.0 MP | coefficients and standard errors 1e-9 rel, log-likelihood 1e-11 rel | — / — | [`test_discrete_choice_parity.py`](../tests/reference_parity/test_discrete_choice_parity.py) (+1) |
 | `rook_weights` | spdep::poly2nb(queen = FALSE) + nb2listw(style = 'W') | R 4.5.2; spdep 1.4.2; sf 1.1.1; spData 2.3.5 | neighbour sets exact; weights 1e-12 rel (observed 0) | — / — | [`test_spatial_survey_R_parity.py`](../tests/reference_parity/test_spatial_survey_R_parity.py) (+1) |
 | `rosenbaum_bounds` | R DOS2::senWilcox (Rosenbaum); Stata rbounds; R stats::binom.test (sign test); R rbounds::psens (zero_method='wilcox', 4-dp) | R 4.5.2; DOS2 0.5.2; rbounds 2.2; Stata 18; rbounds (Stata) 1.1.6 | bounding p-values 1e-12 rel (observed 4.6e-15); Stata sig- 1e-15 abs; psens at its own 4-dp rounding | — / — | [`test_inference_sens_R_parity.py`](../tests/reference_parity/test_inference_sens_R_parity.py) (+3) |
 | `rosenbaum_gamma` | R DOS2::senWilcox (Rosenbaum); Stata rbounds | R 4.5.2; DOS2 0.5.2; Stata 18; rbounds (Stata) 1.1.6 | bounding p-values 1e-12 rel (observed 4.6e-15) | — / — | [`test_inference_sens_R_parity.py`](../tests/reference_parity/test_inference_sens_R_parity.py) (+1) |
@@ -543,6 +576,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `sdm` | spatialreg::lagsarlm / spatialreg::errorsarlm / spatialreg::lagsarlm(Durbin=TRUE) | R 4.5.2; spatialreg 1.4.3 | rel_est<=1e-06, rel_se<=1e-06 | 4.1e-08 / 3.6e-08 | [`65_spatial.py`](../tests/r_parity/65_spatial.py) (+2) |
 | `sem` | spatialreg::lagsarlm / spatialreg::errorsarlm / spatialreg::lagsarlm(Durbin=TRUE) | R 4.5.2; spatialreg 1.4.3 | rel_est<=1e-06, rel_se<=1e-06 | 4.1e-08 / 3.6e-08 | [`65_spatial.py`](../tests/r_parity/65_spatial.py) (+2) |
 | `sem_gmm` | spatialreg::stsls(W2X=FALSE) / spatialreg::GMerrorsar | R 4.5.2; spatialreg 1.4.3 | rel_est<=1e-06, rel_se<=1e-06 | 4.6e-08 / 7.3e-16 | [`66_spatial_gmm.py`](../tests/r_parity/66_spatial_gmm.py) (+2) |
+| `semipar` | Stata semipar (SSC); R np npplreg | Stata 18; R 4.5.2; np 0.70-5 | Stata coefficients and standard errors 1e-10 rel; np coefficients 1e-11 rel | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+5) |
 | `sensemakr` | sensemakr::sensemakr | R 4.5.2; sensemakr 0.1.6 | rel_est<=1e-06, rel_se<=1e-06 | 5.8e-13 / 6.6e-13 | [`22_sensemakr.py`](../tests/r_parity/22_sensemakr.py) (+2) |
 | `sensitivity_specificity` | R epiR::epi.tests (method wilson / exact); Stata diagti | R 4.5.2; epiR 2.0.94; Stata 18 MP; diagt 2.032 (diagti 2.053) | 1e-12 rel on intervals, 1e-10 on ratios (observed 2e-15) | — / — | [`test_survival_epi_R_parity.py`](../tests/reference_parity/test_survival_epi_R_parity.py) (+2) |
 | `series` | R lm on poly(raw = TRUE) and splines::bs with sandwich::vcovHC / vcovCL | R 4.5.2; sandwich 3.1.1 | 1e-8 relative on the cross-validation criterion, the fitted function, its standard errors and the linear coefficient (observed <= 4e-9); 1e-7 on the derivative | — / — | [`test_series_R_parity.py`](../tests/reference_parity/test_series_R_parity.py) (+1) |
@@ -552,11 +586,15 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `shift_share_se` | R ShiftShareSE::ivreg_ss (Adao, Kolesar & Morales), AKM row; Stata SSC ivreg_ss | R 4.5.2; ShiftShareSE 1.1.0; Stata 18 MP; ivreg_ss SSC 20241116 | 1e-9 rel on beta and the AKM / AKM0 / EHW / Homoscedastic SEs; observed <= 6e-14 | — / — | [`test_did_synth_shiftshare_parity.py`](../tests/reference_parity/test_did_synth_shiftshare_parity.py) (+2) |
 | `signrank` | Stata 18 signrank | Stata 18 | z, positive rank sum and adjusted variance 1e-9 rel | — / — | [`test_kohler_kreuter_stata_parity.py`](../tests/reference_parity/test_kohler_kreuter_stata_parity.py) (+1) |
 | `simex` | R simex 1.8 simex(asymptotic=TRUE) and mcsimex, fed the same pseudo-errors and re-misclassified vectors as StatsPAI | R 4.5.2; simex 1.8 | estimates and asymptotic SEs 1e-12 relative (observed 8e-15); jackknife SEs 1e-8 (observed 1.7e-9, R glm covariance at the pre-update weights); rational extrapolant 1e-6 (observed 2.9e-7, R nls stopping rule) | — / — | [`test_simex_r_parity.py`](../tests/reference_parity/test_simex_r_parity.py) (+1) |
+| `slogit` | Stata slogit | Stata 18.0 MP | coefficients and standard errors 1e-9 rel, log-likelihood 1e-11 rel | — / — | [`test_discrete_choice_parity.py`](../tests/reference_parity/test_discrete_choice_parity.py) (+1) |
 | `slx` | R spatialreg::lmSLX | spdep 1.4.2; spatialreg 1.4.3 | Every coefficient at 1e-10. | — / — | [`test_spdep_parity.py`](../tests/reference_parity/test_spdep_parity.py) |
 | `snips` | Open Bandit Pipeline (obp) 0.5.7 SelfNormalizedInverseProbabilityWeighting | obp 0.5.7 | value 1e-12 rel (observed 0.0); delta-method SE identity 1e-10 and equal to sp.ope.snips | — / — | [`test_ml_causal_obp_parity.py`](../tests/reference_parity/test_ml_causal_obp_parity.py) (+1) |
 | `source_decompose` | Stata descogini (Lerman-Yitzhaki) | Stata 18 MP; descogini SSC | With gini='population': total Gini, and each source's S_k, G_k, R_k and share of the total at 1e-12. The default n/(n-1)-corrected Gini differs by exactly that factor; S_k, R_k and shares are identical. | — / — | [`test_decomp_R_parity.py`](../tests/reference_parity/test_decomp_R_parity.py) |
+| `spatial_correlogram` | R spdep::sp.correlogram | R 4.5.2; spdep 1.4.2 | 1e-10 rel on statistic, expectation and variance | — / — | [`test_spatial_rates_esda_R_parity.py`](../tests/reference_parity/test_spatial_rates_esda_R_parity.py) (+2) |
+| `spatial_hettest` | R spatialreg::bptest.Sarlm | R 4.5.2; spatialreg 1.4.3 | 3e-7 rel on the statistic, degrees of freedom identical | — / — | [`test_spatial_rates_esda_R_parity.py`](../tests/reference_parity/test_spatial_rates_esda_R_parity.py) (+1) |
 | `spatial_iv` | sphet::spreg(model = 'lag', het = TRUE) 2.1.1 | R 4.5.2; sphet 2.1.1; spdep 1.4.2 | coefficients and HC0 SEs 1e-10 rel (observed 9.5e-14 / 6.8e-14) | — / — | [`test_spatial_survey_R_parity.py`](../tests/reference_parity/test_spatial_survey_R_parity.py) (+1) |
 | `spatial_treatment` | Pollmann's spatialTreat-example reference code (R + Rcpp, MIT, commit a73bca9), the method author's own implementation | R 4.5.2; Rcpp 1.1.1.1.1; data.table 1.18.2.1 | estimate, both means, standard error and variance components 1e-9 relative | — / — | [`test_spatial_treatment_R_parity.py`](../tests/reference_parity/test_spatial_treatment_R_parity.py) (+1) |
+| `spautolm` | R spatialreg::spautolm | R 4.5.2; spatialreg 1.4.3 | 1e-7 rel on coefficients, standard errors and log likelihood, 1e-6 on fitted values | — / — | [`test_spatial_rates_esda_R_parity.py`](../tests/reference_parity/test_spatial_rates_esda_R_parity.py) (+1) |
 | `spearman` | Stata 18 spearman | Stata 18 | rho and p-value 1e-9 rel | — / — | [`test_kohler_kreuter_stata_parity.py`](../tests/reference_parity/test_kohler_kreuter_stata_parity.py) (+1) |
 | `spillover_did` | R did::att_gt(control_group='nevertreated') + did::aggte(type='simple') per group (direct / ring r, ring cohort = exposure onset); single cohort also fixest::feols(dbar ~ treat + ring1 + ring2, vcov='hetero', ssc(adj=FALSE)) | did 2.5.1; DRDID 1.3.0; fixest 0.14.0 | Direct and ring effects, their SEs and every (group, onset cohort, period) cell at 1e-9 relative on a single-cohort and a staggered spatial panel; observed agreement 1e-14. The ring construction is recomputed independently in R from the coordinates. | — / — | [`test_did_synth_misc_parity.py`](../tests/reference_parity/test_did_synth_misc_parity.py) |
 | `split_data` | twinning 1.1 twin (method='twinning': the test rows from a given start, numeric and factor columns, rows not divisible by r) and SPlit 1.3 subsample (nearest-row rule) | R 4.5.2; twinning 1.1; SPlit 1.3 | identical row indices | — / — | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) (+1) |
@@ -570,7 +608,9 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `staggered_synth` | augsynth::multisynth 0.2.0 (Ben-Michael, Feller & Rothstein; partially pooled SCM for staggered adoption) | R 4.5.2; augsynth 0.2.0; osqp 1.0.0 | ATT, per-unit / per-cohort ATT, event-time ATT and jackknife SE 1e-8 rel (observed <= 2.6e-11); weights 1e-8 abs (observed 2.1e-10); nu 1e-8, imbalance norms 1e-6 rel | — / — | [`test_did_synth_synthvar_parity.py`](../tests/reference_parity/test_did_synth_synthvar_parity.py) (+1) |
 | `standardize` | arm::rescale (all four binary rules) and coefficients of arm::standardize(lm) refitted on sp.standardize(df, formula=) | R 4.5.2; arm 1.15.3 | 1e-12 abs on rescaled columns, 1e-9 rel on refitted coefficients | — / — | [`test_regression_stories_r_parity.py`](../tests/reference_parity/test_regression_stories_r_parity.py) (+1) |
 | `standardize_coefs` | Stata regress, beta (e(beta), with and without [aw=]) and regress / ivreg2 / reghdfe / ivreghdfe on z-scored or x-only z-scored variables | Stata 18; ivreg2 4.1.12; reghdfe 6.13.1; ivreghdfe 1.1.4 | e(beta) 1e-10 relative; coefficients 1e-10 absolute and standard errors 1e-9 relative on the refits (observed 1e-13) | — / — | [`test_ivreport_stata_parity.py`](../tests/reference_parity/test_ivreport_stata_parity.py) (+3) |
+| `star_test` | Stata 18 regress / test and manova (Rao's F) on the auxiliary regression | Stata 18 MP | 1e-8 rel on F and p-value, degrees of freedom identical | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
 | `statespace` | statsmodels MLEModel; KFAS likelihood | R 4.5.2; KFAS 1.6.0; statsmodels 0.14.6 | likelihood 1e-9 rel at common parameters; estimates 1e-6; standard errors 1e-5 | — / — | [`test_statespace_parity.py`](../tests/reference_parity/test_statespace_parity.py) (+1) |
+| `stintreg` | Stata 18 MP `stintreg` (exponential, weibull, gompertz, lognormal, loglogistic, ggamma; vce(oim), vce(robust), vce(cluster), vce(opg), ancillary(), anc2()); R survival::survreg(type = 'interval2'), flexsurv::flexsurvreg(gengamma), icenReg::ic_par(weibull, ph) | Stata 18 MP; R 4.5.2; survival 3.8.3; flexsurv 2.4.0; icenReg 2.0.16 | 1e-6 rel on coefficients (5e-7 abs near zero) and standard errors, 1e-11 on the log likelihood against Stata; 1e-9 rel against survreg, 1e-6 against flexsurv and icenReg (observed 2e-8 and 2e-7) | — / — | [`test_stintreg_parity.py`](../tests/reference_parity/test_stintreg_parity.py) (+2) |
 | `structural_break` | strucchange::Fstats + sctest(type = 'supF') / breakpoints; mbreaks::dosequa (Bai-Perron sequential); Stata estat sbsingle | R 4.5.2; strucchange 1.5.4; mbreaks 1.0.1; Stata 18 | statistics 1e-10 rel (observed <= 1e-14); sup-F p-values 1e-10 rel for p > 1e-6, 1e-13 abs below (R uses 1 - pchisq); break dates exact | — / — | [`test_r2_ts_parity.py`](../tests/reference_parity/test_r2_ts_parity.py) (+3) |
 | `subcluster_wild_bootstrap` | Stata boottest, bootcluster() (CRVE clustered at g6, signs flipped at s12) | Stata 18; boottest 4.5.3 | p exact (multiple of 1/4096); t 1e-10 rel (observed 1.8e-14) | — / — | [`test_inference_sens_stata_parity.py`](../tests/reference_parity/test_inference_sens_stata_parity.py) (+1) |
 | `subgroup_analysis` | Stata regress + testparm | Stata 18 | 1e-9 rel | — / — | [`test_misc_sens_stata_parity.py`](../tests/reference_parity/test_misc_sens_stata_parity.py) |
@@ -595,6 +635,9 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `synthesise_evidence` | R metafor::rma(method = 'FE') | metafor 5.0.1 | 1e-12 rel | — / — | [`test_misc_sens_R_parity.py`](../tests/reference_parity/test_misc_sens_R_parity.py) |
 | `tF_adjustment` | R ivDiag::tF 1.0.6 (LMMP 2022 tF table) | R 4.5.2; ivDiag 1.0.6 | rel 1e-12 on the same 26 F values (observed 0) | — / — | [`test_rd_iv_R_parity.py`](../tests/reference_parity/test_rd_iv_R_parity.py) (+1) |
 | `tF_critical_value` | R ivDiag::tF 1.0.6 (LMMP 2022 tF table) | R 4.5.2; ivDiag 1.0.6 | critical value at 26 F values from 4 to 1e4: rel 1e-12 (observed 0) | — / — | [`test_rd_iv_R_parity.py`](../tests/reference_parity/test_rd_iv_R_parity.py) (+1) |
+| `tail_dependence` | R FRAPO::tdc, method EmpTC (lower tail) and EVT (upper tail), k = 30 | R 4.5.2; FRAPO 0.4.2 | 1e-12 abs | — / — | [`test_portfolio_parity.py`](../tests/reference_parity/test_portfolio_parity.py) (+1) |
+| `tar` | R TSA::tar | R 4.5.2; TSA 1.3.1 | 1e-9 rel on threshold and regime error variances, 1e-8 on coefficients; orders and regime sizes identical | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
+| `tar_test` | R TSA::tlrt (lr); NTS::thr.test (arranged) | R 4.5.2; TSA 1.3.1; NTS 1.1.3 | 1e-9 rel on the statistics, 1e-8 on the tlrt p-value, degrees of freedom identical | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
 | `target_trial_emulate` | stats::lm(Y ~ A, weights = w) + sandwich::vcovHC(type = 'HC0') on the eligible subset; weights from ipw::ipwpoint (unweighted, unstabilised, stabilised) | R 4.5.2; ipw 1.3.0; ltmle 1.3.0; sandwich 3.1.1; SuperLearner 2.0.40 | 1e-9 relative on estimate and SE (observed 1.2e-15) | — / — | [`test_tte_longitudinal_r_parity.py`](../tests/reference_parity/test_tte_longitudinal_r_parity.py) (+1) |
 | `test_calibration` | grf::test_calibration 2.6.1 (vcov.type HC3 default and HC1), forest outputs held fixed | R 4.5.2; grf 2.6.1; sandwich 3.1.1 | coef, se, t 1e-10 rel (observed 1.1e-15); one-sided p-value 1e-8 rel (observed 1.6e-13) | — / — | [`test_ml_causal_R_parity.py`](../tests/reference_parity/test_ml_causal_R_parity.py) (+1) |
 | `three_sls` | R systemfit::systemfit(method='3SLS') | R 4.5.2; systemfit 1.1.30 | coef 1e-9 abs (observed <= 1e-15); SE ~5e-3 rel | — / — | [`test_threesls_parity.py`](../tests/reference_parity/test_threesls_parity.py) (+1) |
@@ -609,6 +652,7 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `unified_sensitivity` | R EValue::evalues.OLS; sensemakr::sensemakr (rv_q, rv_qa) | EValue 4.1.4; sensemakr 0.1.6 | 1e-10 rel | — / — | [`test_misc_sens_R_parity.py`](../tests/reference_parity/test_misc_sens_R_parity.py) |
 | `var` | vars::VAR | R 4.5.2; vars 1.6.1 | rel_est<=1e-06, rel_se<=1e-06 | 3.1e-15 / 6.6e-15 | [`33_var.py`](../tests/r_parity/33_var.py) (+2) |
 | `variable_importance` | grf 2.6.1 variable_importance (decay 2, depth 4) from grf's split frequencies, for nine forest kinds | R 4.5.2; grf 2.6.1 | 1e-12 absolute | — / — | [`test_grf_family_operator_parity.py`](../tests/reference_parity/test_grf_family_operator_parity.py) (+1) |
+| `varma_impute` | R MTS::Vmiss and MTS::Vpmiss | R 4.5.2; MTS 1.2.1 | 1e-10 rel on the estimates | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+2) |
 | `vif` | R car::vif | ivmodel 1.9.1; car 3.1.5; metafor 5.0.1 | 2.0e-16 on every variance inflation factor, once the returned values stopped being rounded to two decimals. | — / — | [`test_weakiv_meta_parity.py`](../tests/reference_parity/test_weakiv_meta_parity.py) |
 | `vuong` | R pscl 1.5.9 `vuong`, on glm, MASS::glm.nb, zeroinfl and hurdle fits; Stata 18 MP `zip` / `zinb`, forcevuong | pscl 1.5.9; Stata 18 MP | Raw, AIC-corrected and BIC-corrected statistics at 1e-6 on five model pairs (observed 6e-8 at worst, which is where R's optimisers stopped); the per-observation log-likelihoods under them at 1e-7 against R's own densities. pscl::vuong only prints, so the statistic is rebuilt in the R script and checked against the printed lines. Stata's forcevuong statistic for the two zero-inflated pairs agrees at 1e-6 (observed 2e-10 and 1e-9). | — / — | [`test_vuong_pscl_parity.py`](../tests/reference_parity/test_vuong_pscl_parity.py) |
 | `waic` | loo::waic (estimates, pointwise elpd and p) | R 4.5.2; loo 2.9.0 | 1e-9 abs pointwise, 1e-8 on the estimates | — / — | [`test_regression_stories_r_parity.py`](../tests/reference_parity/test_regression_stories_r_parity.py) (+1) |
@@ -635,91 +679,259 @@ Machine-tolerance agreement with a named R/Stata reference.
 | `zip_model` | pscl::zeroinfl(dist="poisson") | R 4.5.2; pscl 1.5.9 | rel_est<=1e-06, rel_se<=1e-06 | 1.2e-07 / 2.8e-08 | [`63_zip.py`](../tests/r_parity/63_zip.py) (+2) |
 | `zivot_andrews` | urca::ur.za | R 4.5.2; urca 1.3.4 | minimum t statistic, the path over break dates and the regression at the break 1e-7 rel; break date equal | — / — | [`test_zivot_andrews_parity.py`](../tests/reference_parity/test_zivot_andrews_parity.py) (+1) |
 
-## aligned — 77 functions
+## aligned — 245 functions
 
 Agreement within a documented, pre-registered looser tolerance.
 
 | function | reference | versions | tolerance | rel err (R / Stata) | test |
 | --- | --- | --- | --- | --- | --- |
 | `ackerberg_caves_frazer` | Stata prodest, method(lp) acf valueadded; R prodest::prodestACF | Stata 18 MP; prodest SSC; R prodest 1.0.2 | StatsPAI returns an exact root of the just-identified moment conditions (criterion < 1e-25), the one nearest the stage-1 coefficients; R stops 2.4e-6 (relative) from that root with criterion 9e-16. Stata's Nelder-Mead stops at non-roots (criterion 4e-6 / 7e-6), which the test records. The parity panel has three roots, all reported in diagnostics['acf_roots']. | — / — | [`test_prodest_parity.py`](../tests/reference_parity/test_prodest_parity.py) |
+| `acm` | R NTS::ACMx | R 4.5.2; NTS 1.1.3 | log-likelihood at R's estimates 1e-9 rel for the three families; Poisson estimates 1e-3 | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
 | `aft` | survival::survreg (Weibull AFT) | R 4.5.2; survival 3.8.3 | coefficients & log-scale 5e-5 abs (observed ~1e-5) | — / — | [`test_aft_parity.py`](../tests/reference_parity/test_aft_parity.py) (+1) |
+| `anm` | Python causal-learn ANM | causal-learn 0.1.4.8 | p-values 1e-3 absolute (equal to 1e-9 with one scikit-learn version; the Gaussian process optimiser varies between versions) | — / — | [`test_anm_resit_parity.py`](../tests/reference_parity/test_anm_resit_parity.py) (+1) |
+| `arfima_simulate` | R fracdiff::fracdiff.sim with given innovations | R 4.5.2; fracdiff 1.5.3 | 1e-12 abs | — / — | [`test_long_memory_parity.py`](../tests/reference_parity/test_long_memory_parity.py) (+1) |
+| `arima_bootstrap` | R TSA::arima.boot (pure autoregressions) and direct simulation with stats::arima | R 4.5.2; TSA 1.3.1 | distribution of the estimates within Monte Carlo error, 3000 series each | — / — | [`test_arima_bootstrap_parity.py`](../tests/reference_parity/test_arima_bootstrap_parity.py) (+1) |
+| `arima_outliers` | R TSA::detectAO and TSA::detectIO | R 4.5.2; TSA 1.3.1 | same periods flagged; statistics to the precision of R's ARMA estimates | — / — | [`test_arimax_parity.py`](../tests/reference_parity/test_arimax_parity.py) (+1) |
+| `arimax` | R TSA::arimax (xtransf, transfer, io, fixed orders, seasonal) | R 4.5.2; TSA 1.3.1 | log likelihood at TSA's estimates 1e-10 (5e-5 for differenced series, where R's start is not diffuse), estimates within 1e-4 standard errors, standard errors 1e-4 rel (2e-2 for the seasonal model, see the note) | — / — | [`test_arimax_parity.py`](../tests/reference_parity/test_arimax_parity.py) (+1) |
+| `arma_subsets` | R TSA::armasubsets (leaps::regsubsets) | R 4.5.2; TSA 1.3.1; leaps 3.2 | identical subsets; residual sums of squares, R2 and BIC 1e-11 rel; Cp 1e-9 abs; coefficients 1e-11 abs | — / — | [`test_arma_subsets_parity.py`](../tests/reference_parity/test_arma_subsets_parity.py) (+1) |
+| `association_rules` | R arules::apriori, arules::interestMeasure | R 4.5.2; arules 1.7-15 | same rules; 1e-12 rel on the measures, 1e-8 on Fisher p-values | — / — | [`test_rules_parity.py`](../tests/reference_parity/test_rules_parity.py) (+2) |
 | `augsynth` | augsynth::augsynth | R 4.5.2; augsynth 0.2.0 | rel_est<=2e-05, rel_se<=1e-06 | 7.9e-06 / 9.4e-13 | [`18_augsynth.py`](../tests/r_parity/18_augsynth.py) (+2) |
 | `avg_comparisons` | marginaleffects::avg_comparisons on lm / glm (logit, probit, poisson) fits with interactions, factors and squared terms | R 4.5.2; marginaleffects 0.32.0 | estimates 1e-8 relative; standard errors 2e-5 relative (slopes: estimates 1e-6, standard errors 2e-4), the precision of the reference's numerical Jacobian | — / — | [`test_marginaleffects_r_parity.py`](../tests/reference_parity/test_marginaleffects_r_parity.py) (+1) |
 | `avg_predictions` | marginaleffects::avg_predictions on lm / glm (logit, probit, poisson) fits with interactions, factors and squared terms | R 4.5.2; marginaleffects 0.32.0 | estimates 1e-8 relative; standard errors 2e-5 relative (slopes: estimates 1e-6, standard errors 2e-4), the precision of the reference's numerical Jacobian | — / — | [`test_marginaleffects_r_parity.py`](../tests/reference_parity/test_marginaleffects_r_parity.py) (+1) |
 | `avg_slopes` | marginaleffects::avg_slopes on lm / glm (logit, probit, poisson) fits with interactions, factors and squared terms | R 4.5.2; marginaleffects 0.32.0 | estimates 1e-8 relative; standard errors 2e-5 relative (slopes: estimates 1e-6, standard errors 2e-4), the precision of the reference's numerical Jacobian | — / — | [`test_marginaleffects_r_parity.py`](../tests/reference_parity/test_marginaleffects_r_parity.py) (+1) |
 | `balance_vs_randomization` | iTOS::evalBal | iTOS 1.0.3 | the p-values of the matched sample, their minimum, truncated product and count below alpha 1e-8 relative under five settings; the shares of better-balanced simulated experiments within Monte Carlo error only | — / — | [`test_rosenbaum_itos_parity.py`](../tests/reference_parity/test_rosenbaum_itos_parity.py) (+1) |
+| `bayes_apc` | R-INLA rw2 age, period and cohort effects with the same constraints and priors | R 4.5.2; INLA 25.10.19 | means within 4 Monte Carlo errors plus 0.04 R-INLA sd, sds within 20% for a 5,000-draw chain (a 60,000-draw run agreed to 0.016 sd and 1.4%) | — / — | [`test_bayes_special_parity.py`](../tests/reference_parity/test_bayes_special_parity.py) (+2) |
+| `bayes_changepoint` | R MCMCpack::MCMCpoissonChange | R 4.5.2; MCMCpack 1.7.2 | four Monte Carlo standard errors of R's 20,000 kept draws; enumeration of all configurations to 1e-9 | — / — | [`test_bayes_changepoint_parity.py`](../tests/reference_parity/test_bayes_changepoint_parity.py) (+1) |
+| `bayes_dfm` | R bvartools dynamic factor model Gibbs sampler (initial factor fixed at zero) | R 4.5.2; bvartools 0.3.0 | loadings, AR coefficients and variances within 4 combined MCSE; factor path within 0.05 posterior sd plus 4 MCSE | — / — | [`test_bayes_macro_parity.py`](../tests/reference_parity/test_bayes_macro_parity.py) (+1) |
+| `bayes_gam` | rstan, the same penalised-spline model written in Stan | R 4.5.2; rstan 2.32.7 | posterior means within 4 combined Monte Carlo errors, sds within 15% | — / — | [`test_bayes_gam_parity.py`](../tests/reference_parity/test_bayes_gam_parity.py) (+2) |
+| `bayes_garch` | R bayesGARCH::bayesGARCH (GARCH(1,1) with Student-t errors) on the first 750 observations of the package's dem2gbp data | R 4.5.2; bayesGARCH 2.2.0 | omega, alpha, beta and nu posterior means within 4 combined MCSE | — / — | [`test_bayes_macro_parity.py`](../tests/reference_parity/test_bayes_macro_parity.py) (+2) |
+| `bayes_heckman` | Stata bayes: heckman with the same priors | stata 18 | posterior means within 4 combined Monte Carlo errors, sds within 15% | — / — | [`test_bayes_special_parity.py`](../tests/reference_parity/test_bayes_special_parity.py) (+2) |
+| `bayes_mvn` | Stata bayesmh with likelihood(mvnormal) and the same normal and inverse Wishart priors | stata 18 | posterior means within 4 combined Monte Carlo errors, sds within 15% | — / — | [`test_bayes_special_parity.py`](../tests/reference_parity/test_bayes_special_parity.py) (+2) |
+| `bayes_ordered_treatment` | Stata eoprobit / eregress with entreat(, nointeract) | Stata 18 | 2e-8 abs on the log likelihood at Stata's estimates | — / — | [`test_bayes_extensions_parity.py`](../tests/reference_parity/test_bayes_extensions_parity.py) (+1) |
+| `bayes_recurrent` | Stata bayes: mestreg, Weibull, gap time, gamma prior of the frailty precision | stata 18 | posterior means within 4 combined Monte Carlo errors, sds within 15% | — / — | [`test_bayes_special_parity.py`](../tests/reference_parity/test_bayes_special_parity.py) (+2) |
+| `bayes_regress` | Stata bayes: / bayesmh | Stata 18 | four combined Monte Carlo standard errors on posterior means, 6 percent on posterior standard deviations (12 percent for the degrees of freedom) | — / — | [`test_bayes_extensions_parity.py`](../tests/reference_parity/test_bayes_extensions_parity.py) (+1) |
+| `bayes_vecm` | R bvartools post_coint_kls (Koop, Leon-Gonzalez and Strachan 2010 prior on the cointegration space) | R 4.5.2; bvartools 0.3.0 | Pi within 4 combined MCSE; beta median within 0.02 of its posterior spread; Sigma within 4 MCSE | — / — | [`test_bayes_macro_parity.py`](../tests/reference_parity/test_bayes_macro_parity.py) (+2) |
+| `betel` | R momentfit (ETEL estimate, implied probabilities) and gmm (tilting vector, log likelihood) | R 4.5.2; momentfit 1.0; gmm 1.9.1 | ETEL estimate 1e-6 relative, log likelihood 1e-10 at a second point, tilting vector 1e-8 absolute, implied probabilities 2e-9 | — / — | [`test_betel_parity.py`](../tests/reference_parity/test_betel_parity.py) (+2) |
+| `bf_anova` | R BayesFactor::anovaBF / lmBF | R 4.5.2; BayesFactor 0.9.12-4.8 | five combined Monte Carlo standard errors of R's simple sampler (1e6 iterations) | — / — | [`test_bayes_factor_tests_parity.py`](../tests/reference_parity/test_bayes_factor_tests_parity.py) (+1) |
+| `bf_contingency` | R BayesFactor::contingencyTableBF | R 4.5.2; BayesFactor 0.9.12-4.8 | 1e-9 rel on the log Bayes factor | — / — | [`test_bayes_factor_tests_parity.py`](../tests/reference_parity/test_bayes_factor_tests_parity.py) (+1) |
+| `bf_correlation` | R BayesFactor::correlationBF | R 4.5.2; BayesFactor 0.9.12-4.8 | 1e-10 rel on the log Bayes factor (two-sided) | — / — | [`test_bayes_factor_tests_parity.py`](../tests/reference_parity/test_bayes_factor_tests_parity.py) (+1) |
+| `bf_regression` | R BayesFactor::regressionBF | R 4.5.2; BayesFactor 0.9.12-4.8 | 1e-8 abs on the log Bayes factor | — / — | [`test_bayes_factor_tests_parity.py`](../tests/reference_parity/test_bayes_factor_tests_parity.py) (+1) |
+| `bf_ttest` | R BayesFactor::ttestBF | R 4.5.2; BayesFactor 0.9.12-4.8 | 2e-8 abs on the log Bayes factor | — / — | [`test_bayes_factor_tests_parity.py`](../tests/reference_parity/test_bayes_factor_tests_parity.py) (+1) |
+| `binscatter` | binsreg (Cattaneo, Crump, Farrell and Feng) | R 4.5.2; binsreg 2.2; Stata 18; binsreg_Stata 2.2; binscatter_Stata 7.02 | 1e-11 rel on dots and bin means, bin counts equal, 1e-6 on interval ends | — / — | [`test_binsreg_ties_parity.py`](../tests/reference_parity/test_binsreg_ties_parity.py) (+4) |
+| `bipoisson` | Stata mybipoisson (Gould, Pitblado and Poi) | Stata 18.0 MP | coefficients 3e-4 of a standard error, standard errors 1e-4 rel, log-likelihood 1e-7 abs | — / — | [`test_count_models_b7_parity.py`](../tests/reference_parity/test_count_models_b7_parity.py) (+1) |
+| `bivariate_count` | Stata bivcnto (st0433) | Stata 18.0 MP; bivcnto st0433 | coefficients 3e-4 of a standard error, standard errors 1e-4 rel (bivcnto's default ml tolerance), log-likelihood 1e-7 abs | — / — | [`test_count_models_b7_parity.py`](../tests/reference_parity/test_count_models_b7_parity.py) (+1) |
 | `blp` | pyblp 1.2.0 (Conlon & Gortmaker), identical Halton nodes via agent_data | pyblp 1.2.0; numpy 2.2.6; python 3.10.20 | beta, sigma, SEs, objective/N, own elasticities 1e-6 rel (observed <= 1.6e-8) | — / — | [`test_blp_pyblp_parity.py`](../tests/reference_parity/test_blp_pyblp_parity.py) (+1) |
+| `boosting` | R gbm::gbm (bag.fraction = 1) | R 4.5.2; gbm 2.3.1 | 1e-9 rel on regression predictions and errors, 1e-8 for classes and influence | — / — | [`test_ml_r_parity.py`](../tests/reference_parity/test_ml_r_parity.py) (+2) |
 | `breakdown_m` | HonestDiD::findOptimalFLCI 0.2.8 (Rambachan & Roth), breakdown by uniroot on the bound facing zero | R 4.5.2; HonestDiD 0.2.8; CVXR 1.8.2 | vs HonestDiD with its Monte-Carlo folded-normal quantile replaced by the exact one: 1e-9 (observed 6.1e-11); vs HonestDiD as shipped: 1e-3 (observed 4.3e-4), the simulation error of .qfoldednormal (1e6 draws, seed 0; 1.96224 vs exact 1.95996 at mu = 0) | — / — | [`test_did_synth_R_parity.py`](../tests/reference_parity/test_did_synth_R_parity.py) (+1) |
+| `bvar` | R bvartools post_normal + ssvs (SSVS Gibbs loop) and stoch_vol (VAR with stochastic volatility) | R 4.5.2; bvartools 0.3.0 | coefficients and Sigma within 4 combined MCSE; SSVS inclusion within 4 MCSE scaled for chain length plus 0.005; SV log-volatility path within 0.15 posterior sd | — / — | [`test_bayes_macro_parity.py`](../tests/reference_parity/test_bayes_macro_parity.py) (+2) |
 | `cate_eval` | grf::rank_average_treatment_effect 2.6.1 (AUTOC, QINI, TOC), fed grf's nuisances; shares sp.rate's operator | R 4.5.2; grf 2.6.1 | Point estimate (AUTOC, QINI) and TOC curve on q = 0.1..1 exact at 1e-10 rel (observed 4.6e-15), including a 30-group tied-priority case against rank_average_treatment_effect.fit. SE is T3: the analytic rank-corrected influence-function SE is compared with grf's half-sample bootstrap (R = 2000) at 6% rel (observed 2.6% AUTOC, 1.7% QINI). | — / — | [`test_ml_causal_R_parity.py`](../tests/reference_parity/test_ml_causal_R_parity.py) (+1) |
 | `causal_forest` | grf::causal_forest | R 4.5.2; grf 2.6.1 | rel_est<=0.01, rel_se<=0.05 | 8.1e-04 / — | [`13_causal_forest.py`](../tests/r_parity/13_causal_forest.py) (+1) |
+| `causal_tree` | R causalTree::causalTree, causalTree::honest.causalTree | R 4.5.2; causalTree 0.0 (GitHub susanathey/causalTree) | 1e-8 rel on leaf effects, gains and honest estimates | — / — | [`test_causal_tree_parity.py`](../tests/reference_parity/test_causal_tree_parity.py) (+2) |
 | `cbps` | CBPS::CBPS 0.24 (Imai & Ratkovic 2014) | — | ATE over/exact and ATT exact: rel <= 5e-3 (R's optimiser slack). ATT over is NOT pinned to R -- CBPS's ATT gradient mis-scales the balance block by n/n_1 and stops off-stationarity; StatsPAI is asserted to attain strictly better covariate balance instead. | — / — | [`test_matching_r_parity.py`](../tests/reference_parity/test_matching_r_parity.py) (+1) |
 | `centrality` | R igraph degree / betweenness / closeness / page_rank / eigen_centrality | igraph 2.3.3; sna 2.8; ergm 4.12.0; dyadRobust 0.0.1.0001 | degree, betweenness (normalised and raw), closeness and PageRank at 1e-10 on Zachary's karate club. The eigenvector column is L2-normalised (networkx) where igraph max-scales it: the ratio is constant across nodes to 1e-14, so it is the same vector under a documented normalisation. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) |
 | `cfm_decompose` | Stata cdeco, method(logit) 1.0.2 with drprocess (Chernozhukov, Fernandez-Val & Melly) | Stata 18.0 MP; cdeco 1.0.2 01mar2023 (bmelly/Stata counterfactual, Distribution-Date 20220803) | CDFs at the thresholds 1e-8 abs (observed 2.4e-10: Stata's logit stops at its default tolerance); quantiles 1e-12 abs (observed 0) | — / — | [`test_decomp_qte_parity.py`](../tests/reference_parity/test_decomp_qte_parity.py) (+1) |
+| `charma` | Stata 18 mlexp with the conditional likelihood written out | Stata 18 MP | log-likelihood 1e-9 rel, estimates 1e-5, standard errors 1e-4 (numerical Hessian on Stata's side) | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
 | `cic` | qte::CiC | R 4.5.2; qte 2.0.0 | rel_est<=1e-06 | 2.4e-15 / 6.0e-03 | [`74_cic.py`](../tests/r_parity/74_cic.py) (+2) |
 | `cloglog` | stats::glm(binomial('cloglog')) | R 4.5.2 | coefficients 5e-5 abs (observed ~1e-5; IRLS convergence) | — / — | [`test_glm_ext_parity.py`](../tests/reference_parity/test_glm_ext_parity.py) (+1) |
+| `cme` | Stata gsem (same likelihood) | Stata 18.0 MP | estimates 1e-7 of a standard error, standard errors 1e-6 rel, log likelihood 1e-12 rel, at 12 points | — / — | [`test_mismeasured_stata_parity.py`](../tests/reference_parity/test_mismeasured_stata_parity.py) (+1) |
+| `cnls` | R Benchmarking::stoned (first stage) | R 4.5.2; Benchmarking 0.33 | 2e-5 rel on fitted values (tolerance of the QP solver in R) | — / — | [`test_dea_R_parity.py`](../tests/reference_parity/test_dea_R_parity.py) (+1) |
+| `coherent_signed_rank` | R DOS2::cohere | R 4.5.2; DOS2 0.5.2 | 1e-10 rel | — / — | [`test_coherent_crosscut_parity.py`](../tests/reference_parity/test_coherent_crosscut_parity.py) |
+| `cointreg` | Stata cointreg (Wang and Wu, st0272), Stata newey, R cointReg::cointRegD | Stata 18; st0272 SJ 12-3; R 4.5.2; cointReg 0.2.0 | 2e-7 rel against st0272, which keeps its results in single precision; 1e-10 against newey and 1e-9 against cointRegD | — / — | [`test_cointreg_parity.py`](../tests/reference_parity/test_cointreg_parity.py) (+3) |
 | `community_detection` | R igraph::cluster_louvain (T3: randomised on both sides) | igraph 2.3.3; sna 2.8; ergm 4.12.0; dyadRobust 0.0.1.0001 | T3, not T2: 200 seeded runs on karate have mean modularity within four combined standard errors of igraph's 200 runs (0.4157 vs 0.4145), and both reach the same maximum, 0.41979, the known optimum for this graph. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) |
 | `comparisons` | marginaleffects::comparisons on lm / glm (logit, probit, poisson) fits with interactions, factors and squared terms | R 4.5.2; marginaleffects 0.32.0 | estimates 1e-8 relative; standard errors 2e-5 relative (slopes: estimates 1e-6, standard errors 2e-4), the precision of the reference's numerical Jacobian | — / — | [`test_marginaleffects_r_parity.py`](../tests/reference_parity/test_marginaleffects_r_parity.py) (+1) |
+| `conditional_density` | R glm on the pooled hazard table; R sl3 Lrnr_density_semiparametric | R 4.5.2; sl3 1.4.5 | hazards 1e-9 rel; location-scale density 1e-4 abs | — / — | [`test_tmle_shift_parity.py`](../tests/reference_parity/test_tmle_shift_parity.py) (+1) |
 | `conditional_lr_ci` | R ivmodel::CLR | ivmodel 1.9.1 | Monte Carlo by construction and graded as such: ivmodel integrates Moreira's conditional distribution while StatsPAI simulates it, so the two cannot agree deterministically. The test asserts the error SHRINKS with n_sim rather than pinning a number -- 3.8e-3 at n_sim=5,000 and 1.7e-4 at 200,000 -- which is the only honest statement about a simulated critical value. The endpoints themselves are bisected off-grid, so the residual is the critical value and not the grid. | — / — | [`test_weakiv_meta_parity.py`](../tests/reference_parity/test_weakiv_meta_parity.py) |
 | `conformal_ite_interval` | cfcausal naive ITE rule (conformalIteNaive: [L1 - U0, U1 - L0] from counterfactual bands at alpha/2) on the unconditional counterfactual bands | R 4.5.2; cfcausal 0.2.1 (GitHub lihualei71/cfcausal e4ca670); conformalInference 1.1 (GitHub ryantibs/conformal 15c51c6) | 1e-12 relative (observed <= 2.6e-15) with the reference run under StatsPAI's target population | — / — | [`test_conformal_cfcausal_r_parity.py`](../tests/reference_parity/test_conformal_cfcausal_r_parity.py) (+1) |
+| `copula_fit` | R copula::fitCopula (mpl and itau for six families, ml for Gumbel, a Clayton-Gumbel mixture, a trivariate Gaussian); R QRM::fit.tcopula(method = 'Kendall') | R 4.5.2; copula 1.1.7; QRM 0.4.35 | 1e-6 abs on the log likelihood and 1e-5 abs on the parameters (2e-3 on the degrees of freedom) for mpl; 1e-8 rel on the itau estimates; 1e-6 rel and 1e-5 rel on estimate and standard error for ml | — / — | [`test_copula_parity.py`](../tests/reference_parity/test_copula_parity.py) (+1) |
+| `count_reg` | Stata gnbreg, cpoisson, tpoisson, tnbreg; nbregp, gpoisson, zigp, zignbreg, zinbregp, nbregf, nbregw, zinbregf, zinbregw, pigreg, heapr, heapcr (user-written) | Stata 18.0 MP; nbregp/gpoisson st0279_2; nbregf/nbregw st0351_1; heapr/heapcr st0388 | coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs; Famoye constant 1e-5 of a standard error after its change of parameter, Waring ln(rho-2) standard error 1e-5 rel after the delta method; tnbreg with ll(1) standard errors 1e-4 rel (finite-difference Hessian in Stata) | — / — | [`test_count_models_b7_parity.py`](../tests/reference_parity/test_count_models_b7_parity.py) (+1) |
+| `countfit` | SPost13 countfit | Stata 18; countfit 3.2.2 | predicted probabilities 3e-8 abs or 5e-8 rel; Pearson contributions 5e-6 rel; AIC, BIC, LR and Vuong statistics to the three printed decimals | — / — | [`test_spost_parity.py`](../tests/reference_parity/test_spost_parity.py) (+1) |
 | `cox_frailty` | R survival::coxph(... + frailty(id, theta=, sparse=FALSE)); Stata stcox, shared() | R 4.5.2; survival 3.8.3; Stata 18 MP | fixed theta: beta and SE 1e-9, integrated log likelihood 1e-10 (observed 4e-14); theta maximiser 1e-6 vs R optimize (observed 5e-8) and 5e-5 vs Stata e(theta) (observed 7.5e-6) | — / — | [`test_survival_epi_R_parity.py`](../tests/reference_parity/test_survival_epi_R_parity.py) (+2) |
+| `cpoisson` | Stata cpoisson (one limit); Stata mlexp (two limits) | Stata 18.0 MP | coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs | — / — | [`test_count_models_b7_parity.py`](../tests/reference_parity/test_count_models_b7_parity.py) (+1) |
+| `crosscut_test` | R DOS2::crosscut | R 4.5.2; DOS2 0.5.2 | 1e-10 rel | — / — | [`test_coherent_crosscut_parity.py`](../tests/reference_parity/test_coherent_crosscut_parity.py) |
 | `ctmle` | ctmle::ctmleDiscrete: the greedy and the pre-ordered sequence of candidate estimators | R 4.5.2; ctmle 0.1.2 | 1e-7 relative on the estimate at every step of the sequence (observed 5e-9), order of entry exact, 12 cases | — / — | [`test_ctmle_R_parity.py`](../tests/reference_parity/test_ctmle_R_parity.py) (+1) |
+| `custom_family` | R glm(family = quasi(variance = , link = )) | R 4.5.2 | coefficients 2e-8 abs, standard errors and dispersion 2e-8 rel, deviance 1e-12 rel | — / — | [`test_glm_gee_b7_parity.py`](../tests/reference_parity/test_glm_gee_b7_parity.py) (+1) |
+| `custom_link` | R poisson(link = <link-glm object>) | R 4.5.2 | coefficients 2e-8 abs, standard errors 2e-8 rel, deviance 1e-12 rel | — / — | [`test_glm_gee_b7_parity.py`](../tests/reference_parity/test_glm_gee_b7_parity.py) (+1) |
+| `datagrid` | R marginaleffects::datagrid | R 4.5.2; marginaleffects 0.32.0 | 1e-7 rel on numeric columns (means: 1e-12); factor, string and integer columns, row order and column order identical | — / — | [`test_me_toolkit_parity.py`](../tests/reference_parity/test_me_toolkit_parity.py) (+1) |
+| `dea_boot` | R Benchmarking::dea.boot | R 4.5.2; Benchmarking 0.33 | Bias, corrected score, variance and interval from the replicates of R to 1e-10; own draws within Monte Carlo error at the bandwidth R used | — / — | [`test_dea_R_parity.py`](../tests/reference_parity/test_dea_R_parity.py) (+1) |
 | `demeaned_synth` | augsynth::augsynth(progfunc = 'None', fixedeff = TRUE) 0.2.0 (de-meaned SCM) | R 4.5.2; augsynth 0.2.0; osqp 1.0.0 | gap path and ATT 1e-7 rel (observed 1.2e-9); weights 1e-8 abs | — / — | [`test_did_synth_synthvar_parity.py`](../tests/reference_parity/test_did_synth_synthvar_parity.py) (+1) |
+| `diagnose_design` | R DeclareDesign::diagnose_design | R 4.5.2; DeclareDesign 2.0.0; estimatr 2.0.0 | same simulations 1e-12; own simulations within three Monte Carlo errors | — / — | [`test_design_diagnosis_parity.py`](../tests/reference_parity/test_design_diagnosis_parity.py) |
+| `did_multiplegt_stat` | Stata did_multiplegt_stat (SSC) | Stata 18 | 5e-7 abs (exact matching), 2e-7 abs (doubly robust) | — / — | [`test_did_multiplegt_stat_parity.py`](../tests/reference_parity/test_did_multiplegt_stat_parity.py) (+2) |
+| `discrete_hazard` | SSC `pgmhaz8` 2.1.1 (gamma frailty) and `hshaz` 1.2.0 (two mass points), S. P. Jenkins, on Stata 18 MP | Stata 18 MP; pgmhaz8 2.1.1; hshaz 1.2.0 | simulated data 1e-6 rel on coefficients and standard errors (hshaz on the gamma data 2e-6 / 1e-5); Stata's 48-spell cancer data 1e-5 on coefficients and 1e-5 (gamma) / 5e-5 (mass points) on standard errors; log likelihoods 1e-12 rel | — / — | [`test_discrete_hazard_parity.py`](../tests/reference_parity/test_discrete_hazard_parity.py) (+1) |
+| `dist_iv` | Stata ivqte (Frolich and Melly), option aai | Stata 18; ivqte 2.1.15 | 1e-5 abs on coefficients | — / — | [`test_ivqte_parity.py`](../tests/reference_parity/test_ivqte_parity.py) (+1) |
 | `dml_model_averaging` | ddml::ddml_plm 0.3.1 (shortstack = TRUE, ensemble_type = 'nnls1'), OLS candidates, shared folds | R 4.5.2; ddml 0.3.1; sandwich 3.1.1 | short-stacking weights 1e-10 (observed 4.4e-14); ddml's final lm(y_r ~ d_r) with intercept and HC1 SE rebuilt from StatsPAI's stacked residuals at 1e-10 (observed 4.8e-16) | — / — | [`test_ml_causal_dml_parity.py`](../tests/reference_parity/test_ml_causal_dml_parity.py) (+2) |
+| `dmr` | R distrom::dmr, textir::srproj | R 4.5.2; distrom 1.0-2; textir 2.0-5 | 2e-8 abs on coefficients, 1e-8 on probabilities and projections | — / — | [`test_penalised_r_parity.py`](../tests/reference_parity/test_penalised_r_parity.py) (+2) |
 | `doe_optimal` | AlgDesign 1.2.1.2 optFederov (D, A, I) on the same candidate sets | R 4.5.2; AlgDesign 1.2.1.2 | saturated degree-9 polynomial: the same ten runs (1e-12) and D value (1e-9); 14-run quadratic in three factors: D and A values 1e-9 relative, I value no worse than optFederov's design | — / — | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) (+1) |
+| `extract_signal` | R astsa::SigExtract | R 4.5.2; astsa 2.5 | filter coefficients 1e-13 abs, filtered series 1e-12 abs | — / — | [`test_spectral_filter_parity.py`](../tests/reference_parity/test_spectral_filter_parity.py) (+1) |
 | `factorial_design` | FrF2 2.3-5 minimum aberration catalogue (resolution and word length pattern) and DoE.base 1.2-5 GWLP of the catalogued L9 / L18 arrays | R 4.5.2; FrF2 2.3.5; DoE.base 1.2.5 | resolution and word length pattern equal as integers; designs compared up to isomorphism, not run by run | — / — | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) (+1) |
+| `fine_balance_distance` | R DOS2::fine, optmatch::pairmatch | R 4.5.2; DOS2 0.5.2; optmatch 0.10.8 | matrix 1e-9 abs, total distance 1e-10 abs | — / — | [`test_fine_balance_parity.py`](../tests/reference_parity/test_fine_balance_parity.py) |
+| `fit_distribution` | R MASS::fitdistr | R 4.5.2; MASS 7.3.65 | log-likelihood 1e-10 rel; estimates 3e-6 and standard errors 1e-5 rel, the tolerance of fitdistr's optimiser and numerical Hessian | — / — | [`test_fitdistr_parity.py`](../tests/reference_parity/test_fitdistr_parity.py) (+2) |
+| `fit_scm` | Python dowhy.gcm | dowhy 0.14 | counterfactuals 1e-10; Monte Carlo quantities within 4 standard errors of the reference | — / — | [`test_fit_scm_dowhy_parity.py`](../tests/reference_parity/test_fit_scm_dowhy_parity.py) (+1) |
+| `fitstat` | SPost13 fitstat | Stata 18; fitstat 4.1.10 | two-part, tobit and truncated count models 1e-9 rel (observed 2e-14); logit and ologit 1e-7 rel | — / — | [`test_spost_parity.py`](../tests/reference_parity/test_spost_parity.py) (+2) |
 | `fmm` | Stata 18 fmm (regress / logit / poisson, lcprob()); R flexmix 2.3-20 as a second reference for Poisson | Stata 18.0 MP; flexmix 2.3-20 | ll 2.2e-16, coefficients and SEs 1.4e-8 on 12 of 13 cases (budget 1e-6); 2-class logit without lcprob 1e-5 / 2e-5 (observed 1.2e-6 / 5.4e-6): Stata's e(ll) exceeds its own ll at e(b) by 3.6e-7 | — / — | [`test_fmm_stata_parity.py`](../tests/reference_parity/test_fmm_stata_parity.py) (+3) |
 | `full_match` | MatchIt::matchit(method = 'full') 4.7.2, optmatch 0.10.8; lm + sandwich::vcovCL | R 4.5.2; MatchIt 4.7.2; optmatch 0.10.8; sandwich 3.1.1 | Total matched distance <= optmatch's, and equal to it to 1e-7 at optmatch tol = 1e-9. Given optmatch's matched sets: ATT, ATE and matched-set-clustered standard error 1e-9. The estimate from StatsPAI's own sets is not pinned (5% screen): the optimum is nearly flat and the sets are not unique. | — / — | [`test_yuksel_aydede_causal_ml_parity.py`](../tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py) (+1) |
+| `fv` | numpy_financial.fv | numpy-financial 1.0.0 | 1e-9 rel | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
+| `gamma_lasso` | R gamlr::gamlr, gamlr::cv.gamlr | R 4.5.2; gamlr 1.13-9 | 5e-8 abs on coefficients, 1e-7 rel on degrees of freedom and cross-validated deviances | — / — | [`test_penalised_r_parity.py`](../tests/reference_parity/test_penalised_r_parity.py) (+2) |
 | `garch` | Stata 18 arch; rugarch::ugarchfit 1.5.6 | R 4.5.2; rugarch 1.5.6; Stata 18 | log-likelihood at the reference optimum 1e-12 (observed 8.5e-16); vs Stata: b 1e-5, SE 2e-5 (observed 8.2e-6 / 1e-5); vs rugarch: params 5e-4, SE at their parameters 1e-2 | — / — | [`test_timeseries_R_parity.py`](../tests/reference_parity/test_timeseries_R_parity.py) (+2) |
+| `gengam` | Stata streg, distribution(ggamma) time | Stata 18.0 MP | estimates 1e-6 of a standard error, standard errors 1e-6 rel, log likelihood 1e-11 rel, predictions 1e-7 rel, margins 1e-7 rel with standard errors 1e-5 rel | — / — | [`test_cost_regressions_parity.py`](../tests/reference_parity/test_cost_regressions_parity.py) (+1) |
 | `genmatch` | Matching::Match 4.10-15 (Weight = 3, Weight.matrix) | — | Deterministic kernel only: given the same diagonal W, the 1-NN assignment agrees with Matching::Match on all 163 uniquely matched treated units on MatchIt::lalonde. | — / — | [`test_matching_r_parity.py`](../tests/reference_parity/test_matching_r_parity.py) (+1) |
+| `gev_fit` | R ismev::rlarg.fit (r = 1, 2, 4, and with missing order statistics); R lmom::pelgev; R evd::fgev(prob =) with profile interval | R 4.5.2; ismev 1.43; lmom 3.3; evd 2.3.7.1 | 1e-7 abs on the negative log likelihood, 3e-5 abs on the estimates, 2e-4 rel on the standard errors; 2e-6 for PWM (the rational approximation in pelgev); 1e-3 rel on the profile end points | — / — | [`test_evt_laws_parity.py`](../tests/reference_parity/test_evt_laws_parity.py) (+1) |
+| `glarma` | R glarma::glarma | R 4.5.2; glarma 1.7.1 | log-likelihood 1e-10 rel, estimates, fitted means and standard errors 1e-6, for Poisson and binomial models | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
+| `gmm_system` | Stata gmm with equation-specific instruments() | Stata 18 | 1e-8 rel on coefficients, standard errors and J; 1e-7 on covariances | — / — | [`test_system_gmm_parity.py`](../tests/reference_parity/test_system_gmm_parity.py) (+2) |
+| `gnbreg` | Stata gnbreg | Stata 18.0 MP | coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs | — / — | [`test_count_models_b7_parity.py`](../tests/reference_parity/test_count_models_b7_parity.py) (+1) |
+| `golem` | Python gcastle GOLEM | gcastle 1.0.4 | objective and gradient 1e-12; weights 5e-3, equal graphs, objective never above the reference | — / — | [`test_dag_learners_parity.py`](../tests/reference_parity/test_dag_learners_parity.py) (+1) |
 | `gp_regress` | rkriging 1.0.2 ordinary kriging, Gaussian kernel: predictions and sd at given hyperparameters, and the fitted interpolator (restricted likelihood) | R 4.5.2; rkriging 1.0.2 | at given hyperparameters 1e-10 absolute on mean, predictions and sd; fitted: hyperparameters 1e-4 relative, predictions and expected improvement 2e-4 absolute | — / — | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) (+1) |
+| `gpd_fit` | R evir::gpd(method = 'pwm') and riskmeasures; R evd::fpot(mper =) with profile interval | R 4.5.2; evir 1.7.4; evd 2.3.7.1 | 1e-10 rel on the PWM estimates and standard errors; 2e-5 rel on the return level, 2e-5 abs on the shape; 2e-4 abs on quantiles below and above the threshold | — / — | [`test_evt_laws_parity.py`](../tests/reference_parity/test_evt_laws_parity.py) (+1) |
+| `gpoisson` | Stata gpoisson and zigp (user-written) | Stata 18.0 MP; gpoisson st0279_2 | coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs | — / — | [`test_count_models_b7_parity.py`](../tests/reference_parity/test_count_models_b7_parity.py) (+1) |
+| `gpscore` | Stata gpscore / doseresponse (Bia and Mattei) | Stata 18 | scores 2e-6, curves 2e-7; scores after the zero-skewness transforms 2e-4 and 2e-3, where Stata stops early; balance table to the printed digits | — / — | [`test_gps_hirano_imbens_parity.py`](../tests/reference_parity/test_gps_hirano_imbens_parity.py) |
 | `grapple` | GRAPPLE::grappleRobustEst (GitHub jingshuw/GRAPPLE 317e837) | GRAPPLE 0.2.2 | sandwich at GRAPPLE's estimates 1e-6 (l2 1e-12); fitted beta 1e-3, tau2 / SE 1e-4 | — / — | [`test_misc_sens_R_parity.py`](../tests/reference_parity/test_misc_sens_R_parity.py) |
+| `gsem` | Stata gsem | Stata 18.0 MP | estimates and standard errors 1e-5 (of a standard error, and rel), log likelihood 1e-10 rel, at the same number of adaptive quadrature points (observed 4e-9 and 1.3e-7 at worst) | — / — | [`test_latent_models_stata_parity.py`](../tests/reference_parity/test_latent_models_stata_parity.py) (+1) |
+| `hegy_test` | R uroot::hegy.test | R 4.5.2; uroot 2.1.3 | statistics 1e-8 rel, coefficients 1e-10 abs | — / — | [`test_hegy_parity.py`](../tests/reference_parity/test_hegy_parity.py) (+1) |
+| `hevlogit` | mlogit::mlogit(heterosc = TRUE) | R 4.5.2; mlogit 2.0.0 | with n_points=40: coefficients 1e-5 rel, log-likelihood 1e-12 rel | — / — | [`test_choice_models_parity.py`](../tests/reference_parity/test_choice_models_parity.py) (+1) |
 | `hits` | R igraph::hits_scores | igraph 2.3.3; sna 2.8; ergm 4.12.0; dyadRobust 0.0.1.0001 | Hub and authority vectors are igraph's up to normalisation: L1 here (documented), max = 1 in igraph; the ratio is constant across nodes to 1e-11. | — / — | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) |
+| `hmm` | R depmixS4 (estimated first state) and HiddenMarkov (stationary chain, Viterbi) | R 4.5.2; depmixS4 1.5.4; HiddenMarkov 1.8.14 | log likelihood 1e-7 abs, response parameters 1e-5 abs, transition probabilities 1e-6 abs, smoothed probabilities 2e-5 abs; standard errors 1e-3 rel (1e-2 for the normal model); Viterbi paths identical | — / — | [`test_hmm_parity.py`](../tests/reference_parity/test_hmm_parity.py) (+1) |
+| `hsic_test` | R dHSIC::dhsic.test | dHSIC 2.2 | statistic 1e-10 relative, bandwidth 1e-12, gamma p-value 1e-8 | — / — | [`test_kernel_ci_parity.py`](../tests/reference_parity/test_kernel_ci_parity.py) (+1) |
 | `hypotheses` | marginaleffects::hypotheses on lm / glm (logit, probit, poisson) fits with interactions, factors and squared terms | R 4.5.2; marginaleffects 0.32.0 | estimates 1e-8 relative; standard errors 2e-5 relative (slopes: estimates 1e-6, standard errors 2e-4), the precision of the reference's numerical Jacobian | — / — | [`test_marginaleffects_r_parity.py`](../tests/reference_parity/test_marginaleffects_r_parity.py) (+1) |
+| `inferences` | R boot::boot.ci / marginaleffects::inferences; MAPIE | R 4.5.2; marginaleffects 0.32.0; mapie 1.6.0 | intervals from given draws and conformal intervals 1e-9 rel; class sets identical | — / — | [`test_inferences_parity.py`](../tests/reference_parity/test_inferences_parity.py) (+3) |
+| `informed_sensitivity` | R informedSen | R 4.5.2; informedSen 1.0.7; CVXR 1.8.2 | decisions identical, deviates 1e-6 rel | — / — | [`test_informed_sensitivity_parity.py`](../tests/reference_parity/test_informed_sensitivity_parity.py) (+1) |
+| `inla` | R-INLA inla() with the same priors and strategy | R 4.5.2; INLA 25.10.19 | fixed-effect means within 0.003 to 0.01 posterior sd and sds within 1.5% to 3% (full laplace, four models); random-effect means and lower tails within 0.08 sd; hyperparameter summaries 0.6% relative; marginal likelihood 0.01 for a proper prior | — / — | [`test_inla_parity.py`](../tests/reference_parity/test_inla_parity.py) (+2) |
+| `interest_rate` | numpy_financial.rate | numpy-financial 1.0.0 | 1e-9 rel | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
+| `ipmt` | numpy_financial.ipmt | numpy-financial 1.0.0 | 1e-9 rel | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
+| `irr` | numpy_financial.irr | numpy-financial 1.0.0 | 1e-9 abs | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
 | `iv_wild_bootstrap` | boottest after ivregress 2sls, small (WRE, Rademacher weights enumerated over 2^12 sign vectors): over- and just-identified, with and without an exogenous control, beta0 = 0 and 0.5, levels 95 / 93.75 / 90, two endogenous regressors; the disjoint weak-IV confidence set with boottest's default and a wide grid | Stata 18; boottest 4.5.3 | p-values exact (counts over 4,096 enumerated sign vectors), t-statistics 1e-9 relative (observed 2e-15); confidence bounds within 0.02 standard errors (observed 0.006 with one endogenous regressor, 0.018 with two) | — / — | [`test_regcmd_stata_r_parity.py`](../tests/reference_parity/test_regcmd_stata_r_parity.py) (+2) |
+| `kci_test` | Python causal-learn kci | causal-learn 0.1.4.8 | statistic and gamma p-value 1e-7 relative | — / — | [`test_kernel_ci_parity.py`](../tests/reference_parity/test_kernel_ci_parity.py) (+1) |
+| `keane_runkle` | Stata SSC xtkr | stata 18 | coefficients 1e-9 relative with set type double; standard errors up to one scalar common to all coefficients (0.998 to 1.007), checked to be common to 1e-8 | — / — | [`test_keane_runkle_parity.py`](../tests/reference_parity/test_keane_runkle_parity.py) (+1) |
+| `knn` | R class::knn, class::knn.cv, FNN::knn.reg | R 4.5.2; class 7.3-23; FNN 1.1.4.1 | equal classes; 1e-12 on vote shares, 1e-10 on means | — / — | [`test_ml_r_parity.py`](../tests/reference_parity/test_ml_r_parity.py) (+2) |
+| `lagged_regression` | R astsa::LagReg | R 4.5.2; astsa 2.5 | coefficients 1e-12 abs, fitted equation 1e-11 abs | — / — | [`test_spectral_filter_parity.py`](../tests/reference_parity/test_spectral_filter_parity.py) (+1) |
+| `lasso_linear` | Stata lasso linear, selection(plugin | bic | none), lassoselect | Stata 18 | 1e-12 rel on the penalty, 1e-6 abs on coefficients | — / — | [`test_stata_lasso_parity.py`](../tests/reference_parity/test_stata_lasso_parity.py) (+4) |
 | `lcsf` | sfaR::sfalcmcross 1.0.1 (2 classes, half-normal) | R 4.5.2; sfaR 1.0.1 | estimates 1e-6 rel (observed 1.1e-8); OIM SEs 1e-6 rel (observed 8.6e-8) | — / — | [`test_frontier_struct_R_parity.py`](../tests/reference_parity/test_frontier_struct_R_parity.py) (+1) |
 | `levinsohn_petrin` | Stata prodest, method(lp) valueadded (Rovigatti & Mollisi); R prodest::prodestLP | Stata 18 MP; prodest SSC; R prodest 1.0.2 | As olley_pakes with materials as the proxy: free-input coefficient at 1e-12 against both; state coefficient at the minimiser, R 1.3e-6 and Stata up to 1.8e-3 away where their optimisers stop. | — / — | [`test_prodest_parity.py`](../tests/reference_parity/test_prodest_parity.py) |
 | `lincom` | Stata 18 lincom (after regress / ivregress / logit / poisson) | Stata 18 | 1e-6 rel (observed <= 2.3e-15 on linear fits, <= 2.3e-8 overall) | — / — | [`test_postestimation_stata_parity.py`](../tests/reference_parity/test_postestimation_stata_parity.py) (+1) |
+| `listcoef` | SPost13 listcoef | Stata 18; listcoef 5.0.0 | 1e-7 rel (observed 1.7e-8 after logit, below 1e-10 after the other models) | — / — | [`test_spost_parity.py`](../tests/reference_parity/test_spost_parity.py) (+1) |
+| `local_gp` | R laGP::aGP | R 4.5.2; laGP 1.5-10 | equal local designs; 1e-6 rel on predictions, 3e-6 on variances, 3e-5 on lengthscale and nugget | — / — | [`test_local_gp_parity.py`](../tests/reference_parity/test_local_gp_parity.py) (+2) |
+| `local_iv` | Stata mtefe (SSC), parity='stata' | Stata 18; mtefe 20190513 | 1e-6 on coefficients, effects, the curve and analytic standard errors; 1e-5 rel in the tail of the semiparametric curve | — / — | [`test_local_iv_parity.py`](../tests/reference_parity/test_local_iv_parity.py) (+1) |
+| `loess` | R stats::loess(statistics = 'exact') | R 4.5.2 | 1e-7 rel on fits, predictions, standard errors, sigma, enp, degrees of freedom (observed 5e-9) | — / — | [`test_smoothers_parity.py`](../tests/reference_parity/test_smoothers_parity.py) (+3) |
+| `ltsreg` | R robustbase::ltsReg(use.correction = FALSE) | R 4.5.2; robustbase 0.99.7; MASS 7.3.65 | 1e-9 rel on raw and reweighted coefficients, scales and standard errors; weights identical | — / — | [`test_robust_fluctuation_parity.py`](../tests/reference_parity/test_robust_fluctuation_parity.py) (+1) |
 | `malmquist` | sfaR::sfacross 1.0.1 per period + sfaR::efficiencies (teBC / teJLMS); TC from sfaR betas | R 4.5.2; sfaR 1.0.1; metafrontier 0.3.1 | EC / TC / M 1e-6 rel (observed 2.7e-7); metafrontier::malmquist_meta(method='sfa') EC_group and 1/TC_group 1e-4 (observed 1.8e-5, reference optim BFGS with finite-difference gradients) | — / — | [`test_r2_frontier_parity.py`](../tests/reference_parity/test_r2_frontier_parity.py) (+1) |
 | `margins` | Stata 18 margins, dydx(*) | Stata 18 | 1e-6 rel (observed 2.7e-7 AME / 7.5e-8 SE on probit and logit-with-interaction; <= 1e-10 otherwise) | — / — | [`test_postestimation_stata_parity.py`](../tests/reference_parity/test_postestimation_stata_parity.py) (+1) |
+| `matched_set_balance` | Stata SSC imbalance | Stata 18 | 1e-6 rel after a 1-to-k match and 1e-5 after full matching (the ado stores single precision) | — / — | [`test_te_balance_parity.py`](../tests/reference_parity/test_te_balance_parity.py) |
+| `mchange` | SPost13 mchange | Stata 18; mchange 4.0.0 | 5e-7 rel or 1e-7 abs on changes, standard errors, statistics, p-values, confidence limits and end points (observed 1.5e-7) | — / — | [`test_spost_parity.py`](../tests/reference_parity/test_spost_parity.py) (+1) |
+| `mecloglog` | Stata 18 mecloglog intmethod(mcaghermite) intpoints(12), vce(robust), vce(cluster); estat icc | Stata 18 MP | log-likelihood 2e-9 rel; estimates and SEs incl. the variance component rtol 5e-6; ICC and its SE rtol 1e-5 | — / — | [`test_glmm_multilevel_parity.py`](../tests/reference_parity/test_glmm_multilevel_parity.py) (+1) |
+| `mediate_ipw` | Stata cmed ipw; R cmedR::ipwmed, ipwpath, ipwcde | stata 18; cmed 0.5.1; R 4.5.2; cmedR 0.1.1 | 2e-7 rel on every effect | — / — | [`test_mediation_cmed_parity.py`](../tests/reference_parity/test_mediation_cmed_parity.py) (+2) |
+| `mediate_linear` | Stata cmed linear; R cmedR::linmed, linpath, rwrlite | stata 18; cmed 0.5.1; R 4.5.2; cmedR 0.1.1 | 1e-9 rel on every effect | — / — | [`test_mediation_cmed_parity.py`](../tests/reference_parity/test_mediation_cmed_parity.py) (+2) |
+| `mediate_mr` | Stata cmed mr; the authors' program for the interventional means | stata 18; cmed 0.5.1 | 2e-7 rel on every effect | — / — | [`test_mediation_cmed_parity.py`](../tests/reference_parity/test_mediation_cmed_parity.py) (+1) |
+| `mediate_shift` | R medshift | R 4.5.2; medshift 0.1.4 | 1e-7 rel on the means, 1e-6 on the standard errors | — / — | [`test_mediation_dml_parity.py`](../tests/reference_parity/test_mediation_dml_parity.py) (+1) |
 | `melogit` | lme4::glmer | R 4.5.2; lme4 2.0.1 | rel_est<=0.0002, rel_se<=1e-06 | 1.7e-04 / 1.4e-08 | [`26_glmm_logit.py`](../tests/r_parity/26_glmm_logit.py) (+2) |
+| `meoprobit` | Stata 18 meoprobit intmethod(mcaghermite) intpoints(12), vce(robust), vce(cluster); Stata gllamm link(soprobit) with s() and thresh(); ordinal::clmm2(link = 'probit', scale =, nominal =) | Stata 18 MP; gllamm 2.3.20; R 4.5.2; ordinal 2025.12.29 | log-likelihood 1e-9 abs vs gllamm and clmm2, 2e-9 rel vs meoprobit; estimates and SEs incl. cutpoints, scale coefficients and the random-intercept parameter rtol 5e-6 | — / — | [`test_glmm_multilevel_parity.py`](../tests/reference_parity/test_glmm_multilevel_parity.py) (+4) |
+| `meprobit` | Stata 18 meprobit intmethod(mcaghermite): nested three-level model with 15 points, vce(oim); two-level model with 12 points, vce(robust) and vce(cluster) | Stata 18 MP | log-likelihood 2e-9 rel; estimates and SEs incl. the variance components rtol 2e-6 (three levels) and 5e-6 (robust, cluster); ICC and its SE rtol 1e-6 | — / — | [`test_glmm_multilevel_parity.py`](../tests/reference_parity/test_glmm_multilevel_parity.py) (+1) |
+| `mgarch` | Stata 18 MP `mgarch ccc | dcc | vcc | dvech` (two and three series; normal and t; arch(1/2), regressors in the mean, het(); oim and robust); R rmgarch dccfit, cgarchfit, gogarchfit, dccforecast; MTS EWMAvol, MCholV, dccFit, mtCopula; mgarchBEKK BEKK | Stata 18 MP; R 4.5.2; rmgarch 1.4.3; rugarch 1.5.6; MTS 1.2.1; mgarchBEKK 0.0.5 | Stata: log likelihood 1e-8 abs (diagonal VECH: Stata stops 1.1e-5 lower), estimates within 2e-4 of a standard error (VECH 5e-3), standard errors at Stata's estimates 5e-5 rel (4e-4 with two ARCH lags). R: covariance paths at the reference's estimates 1e-12 abs (rmgarch), 1e-13 (MTS EWMA), 1e-7 (MTS DCC and angles, univariate inputs differ in the seventh digit); two-step DCC estimates within 0.03 of a standard error; GO-GARCH estimates 5e-5 rel | — / — | [`test_mgarch_stata_parity.py`](../tests/reference_parity/test_mgarch_stata_parity.py) (+3) |
+| `mirr` | numpy_financial.mirr | numpy-financial 1.0.0 | 1e-11 rel | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
+| `mkspline` | Stata makespline bspline; Stata mkspline | Stata 18 | B-spline columns 1e-14 abs, knots 1e-14 rel, regression on the basis 1e-10 rel | — / — | [`test_spline_basis_parity.py`](../tests/reference_parity/test_spline_basis_parity.py) (+4) |
+| `mlogtest` | Stata mlogtest, smhsiao (SPost13), hausman, suest | Stata 18.0 MP; mlogtest/smhsiao spost13_ado | Wald, LR and combining tests 1e-8 rel; Hausman and suest 1e-6 rel (Stata's own value moves by 1e-7 with the base category); Small-Hsiao 1e-7 rel on the same half-samples | — / — | [`test_discrete_choice_parity.py`](../tests/reference_parity/test_discrete_choice_parity.py) (+1) |
 | `mmqreg` | Stata 18 MP with SSC mmqreg 2.6 (run as a black box): one and two absorbed sets and none, q(10 / 25 / 50 / 75 / 90), vce default (GLS) / robust / cluster | Stata 18 MP (born 07 Jun 2023); mmqreg 2.6 | Location, scale and quantile coefficients and the 12 x 12 covariance of the three equations 1e-10 (observed <= 4e-12) on 18 fits; density e(fden) and e(qval) 1e-10. On 6 fits where n tau is an integer Stata returns the other end of a tied sample quantile (see note): there the quantile coefficients differ by up to 1.7% and agree to 1e-10 once tau is moved 1e-11 to select that end. | — / — | [`test_mmqreg.py`](../tests/test_mmqreg.py) (+1) |
 | `model_averaging_dml` | ddml::ddml_plm 0.3.1 (shortstack = TRUE, ensemble_type = 'nnls1'), OLS candidates, shared folds | R 4.5.2; ddml 0.3.1; sandwich 3.1.1 | short-stacking weights 1e-10 (observed 4.4e-14); ddml's final lm(y_r ~ d_r) with intercept and HC1 SE rebuilt from StatsPAI's stacked residuals at 1e-10 (observed 4.8e-16) | — / — | [`test_ml_causal_dml_parity.py`](../tests/reference_parity/test_ml_causal_dml_parity.py) (+2) |
 | `mr_raps` | R mr.raps 0.4.3 (simple / overdispersed / overdispersed.robust) | MendelianRandomization 0.10.0; TwoSampleMR 0.7.9; RadialMR 1.2.4; MRPRESSO 1.0; mr.raps 0.4.3 | Simple and L2-overdispersed fits (beta, SE, tau2) at 1e-8. Robust Huber / Tukey: the sandwich reproduces R's SEs at 1e-10 when evaluated at R's own (beta, tau2) and integrate() moments; the fitted values agree to 5e-5 (beta), 5e-4 (SE), 1.5e-3 (tau2) because R stops uniroot at its default tolerance and integrate() at 1.2e-4 -- a test shows StatsPAI's root satisfies the estimating equation more tightly than R's. | — / — | [`test_mr_R_parity.py`](../tests/reference_parity/test_mr_R_parity.py) |
+| `mtreatreg` | Stata gsem (same likelihood); SSC mtreatreg (Deb) | Stata 18.0 MP | quadrature: estimates and standard errors 1e-5 (of a standard error, and rel), log likelihood 1e-10 rel, at the same number of adaptive quadrature points; simulated: estimates 2e-6 of a standard error, standard errors 1e-5 rel, log likelihood 1e-12 rel | — / — | [`test_latent_models_stata_parity.py`](../tests/reference_parity/test_latent_models_stata_parity.py) (+1) |
+| `mvprobit` | Stata biprobit; ml with egen mvnp (st0101); mvprobit 3.0.2 (SSC) | Stata 18.0 MP | biprobit 1e-5 rel; three equations on the same uniform draws: log-likelihood 1e-12, coefficients 1e-6, standard errors 1e-5 rel; mvprobit with its own 400 draws 0.08 standard errors | — / — | [`test_probit_systems_parity.py`](../tests/reference_parity/test_probit_systems_parity.py) (+1) |
+| `neural_net` | R nnet::nnet | R 4.5.2; nnet 7.3-20 | 5e-6 abs on weights, 1e-6 on predictions | — / — | [`test_ml_r_parity.py`](../tests/reference_parity/test_ml_r_parity.py) (+2) |
+| `nlsur` | Stata nlsur | Stata 18.0 MP | estimates 1e-6 of a standard error, standard errors and e(Sigma) 1e-6 rel, log likelihood 1e-10 rel, RMSE 1e-7 rel | — / — | [`test_nlsur_stata_parity.py`](../tests/reference_parity/test_nlsur_stata_parity.py) (+1) |
+| `nnar` | R nnet::nnet (the engine of tsDyn::nnetTs and forecast::nnetar) | R 4.5.2; nnet 7.3.20 | minimum of the penalised sum of squares 1e-7 rel, sum of squares 1e-6, predictions at two points 5e-6 | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
 | `notears` | notears.linear.notears_linear (authors' implementation, lambda1 = 0.1, least-squares loss) | python 3.11.15; notears 3.0 (github.com/xunzheng/notears 4a9ab19); scipy 1.13.1 | thresholded graph exact on 16 designs (44 edges); edge weights 5e-2 absolute (observed <= 1.2e-2) | — / — | [`test_notears_reference_parity.py`](../tests/reference_parity/test_notears_reference_parity.py) (+1) |
+| `notears_mlp` | the authors' Python package notears (notears_nonlinear) | notears 3.0 | objective and gradient 1e-12; weights from the same start 2e-2 and equal graphs | — / — | [`test_dag_learners_parity.py`](../tests/reference_parity/test_dag_learners_parity.py) (+1) |
+| `npcdensity` | R np npcdens / npcdensbw / npcdist / npcdistbw / npqreg | R 4.5.2; np 0.70-5 | densities 1e-11 rel; distribution function 1e-9; cv.ml criterion 1e-12 at np's bandwidths; cv_cdf criterion not worse by 1e-10, bandwidths 1e-3; quantiles 5e-4 abs (npqreg's search) | — / — | [`test_np_kernel_parity.py`](../tests/reference_parity/test_np_kernel_parity.py) (+2) |
+| `npdensity` | R np npudens / npudensbw / npudist | R 4.5.2; np 0.70-5 | densities 1e-11 rel; distribution function 1e-9 (np's normal cdf); cv criteria 2e-9 at np's bandwidths, our minimum not worse | — / — | [`test_np_kernel_parity.py`](../tests/reference_parity/test_np_kernel_parity.py) (+2) |
+| `nper` | numpy_financial.nper | numpy-financial 1.0.0 | 1e-9 rel | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
+| `npregress` | R np npreg / npregbw; Stata npregress kernel | R 4.5.2; np 0.70-5; Stata 18 | at given bandwidths 1e-11 rel on fits, 1e-9 on derivatives (2e-6 with np's 4th-order Epanechnikov, whose constant is rounded), 1e-12 on R-squared and criteria; Stata fits, averages, derivatives 1e-11; cross-validated bandwidths 2e-5 vs Stata, 1e-3 vs np (its search tolerance) | — / — | [`test_np_kernel_parity.py`](../tests/reference_parity/test_np_kernel_parity.py) (+4) |
+| `npshape` | R quadprog solve.QP on the same program | R 4.5.2; quadprog 1.5.8 | weights 1e-7 rel, distance 1e-6, constrained curve 1e-8 | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+3) |
+| `npsig_test` | R np npsigtest (pivot = FALSE) | R 4.5.2; np 0.70-5 | unstudentised statistic 1e-11 rel | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+3) |
+| `npv` | numpy_financial.npv | numpy-financial 1.0.0 | 1e-10 rel | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
 | `olley_pakes` | Stata prodest, method(op) valueadded (Rovigatti & Mollisi); R prodest::prodestOP | Stata 18 MP; prodest SSC; R prodest 1.0.2 | Simulated unbalanced panel with 31 calendar gaps. Free-input coefficient (stage-1 OLS) at 1e-12 against both, polynomial degree 2 and 3. State coefficient: StatsPAI solves the first-order condition and has a sum of squares no larger than at either reference estimate; the references stop their optimisers early (R BFGS 5.9e-6 away, Stata Nelder-Mead at tolerance 1e-5 up to 4.3e-3 away). | — / — | [`test_prodest_parity.py`](../tests/reference_parity/test_prodest_parity.py) |
 | `optimal_design` | Stata 18 power twomeans, knownsds (and cluster m1() m2() rho()): sample sizes, cluster counts and the minimum detectable difference | Stata Stata 18 MP (07 Jun 2023) | sample sizes and cluster counts equal (integers); unrounded n and detectable difference 2.5e-6 relative, rebuilt to 1e-9 | — / — | [`test_optimal_design_stata_parity.py`](../tests/reference_parity/test_optimal_design_stata_parity.py) (+1) |
 | `optimal_match` | optmatch::pairmatch 0.10.8 on a logit propensity score | — | Total matched distance <= optmatch's (1 + 1e-6). The matched pairs are not pinned: the assignment problem is degenerate on this data, so equally optimal solutions report different ATTs. | — / — | [`test_matching_r_parity.py`](../tests/reference_parity/test_matching_r_parity.py) (+1) |
+| `optimal_rule` | R polle::policy_learn / policy_eval | R 4.5.2; polle 1.6.7 | 2e-9 rel on value and standard error | — / — | [`test_optimal_rule_parity.py`](../tests/reference_parity/test_optimal_rule_parity.py) (+1) |
+| `ordinal_model` | ordinal::clm, VGAM::vglm (cratio, sratio, acat), Stata oglm and ocratio (SSC) | Stata 18.0 MP; ordinal 2025.12.29; VGAM 1.1.14; R 4.5.2 | cumulative models: coefficients and standard errors 1e-6 rel, log-likelihood 1e-11 rel (cauchit against clm 2e-5 and 1e-5); stopping and continuation ratios against the stacked binary regression 1e-9 rel; VGAM coefficients 1e-6 rel (cloglog 5e-6) | — / — | [`test_discrete_choice_parity.py`](../tests/reference_parity/test_discrete_choice_parity.py) (+2) |
+| `panel_lm_test` | R plm::plmtest / pbsytest / pbltest; Stata xttest0 and SSC xttest1 (st0143) | plm 2.6.7; stata 18 | statistics to 1e-10 relative against plm and xttest0 (Baltagi-Li 1e-6, it rests on an ML fit), 1e-7 against xttest1 | — / — | [`test_panel_lm_parity.py`](../tests/reference_parity/test_panel_lm_parity.py) (+2) |
+| `panel_system` | R plm with a list of formulas (random-effects SUR, EC3SLS, within systems, restrict.matrix) | plm 2.6.7 | coefficients 1e-8 relative at plm's covariance matrices; standard errors up to one scalar (plm multiplies by the residual variance) | — / — | [`test_panel_system_parity.py`](../tests/reference_parity/test_panel_system_parity.py) (+1) |
+| `pca_impute` | R softImpute::softImpute(type = 'svd') | R 4.5.2; softImpute 1.4.3 | 1e-6 rel on completed cells and singular values | — / — | [`test_pca_impute_parity.py`](../tests/reference_parity/test_pca_impute_parity.py) (+2) |
+| `pglm` | Stata gmm on the same estimating equations; Stata Journal pglm (st0092) | Stata 18.0 MP; pglm st0092 (SJ 5-4) | against gmm: estimates 1e-6 of a standard error, standard errors 5e-6 rel (gmm differentiates numerically); against pglm with vce='expected': estimates 2e-6 of a standard error, standard errors 2e-6 rel (its search stops at a relative change of about 5e-7) | — / — | [`test_cost_regressions_parity.py`](../tests/reference_parity/test_cost_regressions_parity.py) (+1) |
+| `planned_scheffe` | R sensitivitymult::planScheffe | R 4.5.2; sensitivitymult 1.0.2 | 1.5e-5 rel (root tolerance in R) | — / — | [`test_coherent_crosscut_parity.py`](../tests/reference_parity/test_coherent_crosscut_parity.py) |
+| `pmt` | numpy_financial.pmt | numpy-financial 1.0.0 | 1e-9 rel | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
+| `power_logistic` | WebPower::wp.logistic | R 4.5.2; WebPower 0.9.5 | power 1e-12 rel (Bernoulli), 1e-6 rel (other predictors); sample size 1e-5 rel | — / — | [`test_power_logistic_parity.py`](../tests/reference_parity/test_power_logistic_parity.py) (+1) |
+| `pp_fit` | R extRemes::fevd(type = 'PP') | R 4.5.2; extRemes 2.2.1 | 1e-7 abs on the negative log likelihood, 3e-5 abs on the estimates, 5e-4 rel on the standard errors | — / — | [`test_evt_laws_parity.py`](../tests/reference_parity/test_evt_laws_parity.py) (+1) |
+| `ppmt` | numpy_financial.ppmt | numpy-financial 1.0.0 | 1e-9 rel | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
 | `predictions` | marginaleffects::predictions on lm / glm (logit, probit, poisson) fits with interactions, factors and squared terms | R 4.5.2; marginaleffects 0.32.0 | estimates 1e-8 relative; standard errors 2e-5 relative (slopes: estimates 1e-6, standard errors 2e-4), the precision of the reference's numerical Jacobian | — / — | [`test_marginaleffects_r_parity.py`](../tests/reference_parity/test_marginaleffects_r_parity.py) (+1) |
+| `price_change_model` | Stata 18 logit (activity, direction) and mlexp with the geometric likelihood (sizes) | Stata 18 MP | logit parts 1e-8 rel on coefficients and standard errors, size parts 1e-5, log-likelihoods 1e-9, robust standard errors of the activity part 1e-8 | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
+| `profile_ci` | R stats::confint(glm) and roots over full glm() refits; MASS::glm.nb | R 4.5.2; MASS 7.3-65 | 1e-7 rel against the roots over refits (nbreg with its dispersion profiled 1e-6); 4e-4 rel against confint, whose spline differs from R's own roots by up to 3.4e-4 | — / — | [`test_profile_ci_parity.py`](../tests/reference_parity/test_profile_ci_parity.py) (+1) |
 | `pscore` | Stata 18 pscore (Becker and Ichino, st0026_2) | Stata 18; pscore st0026_2 | blocks, common-support flags and the list of unbalanced (covariate, block) pairs exact; scores and coefficients 1e-8 relative; t-test p-values 1e-10; log likelihood 1e-9; standard errors 5e-5 | — / — | [`test_pscore_stata_parity.py`](../tests/reference_parity/test_pscore_stata_parity.py) (+1) |
+| `pv` | numpy_financial.pv | numpy-financial 1.0.0 | 1e-9 rel | — / — | [`test_time_value_parity.py`](../tests/reference_parity/test_time_value_parity.py) (+1) |
 | `qdid` | qte::QDiD 1.3.1 | — | max deviation / scale < 0.08, sign agreement on the large effects and correlation > 0.999. R's quantiles come from BMisc::weighted_quantile (stats::optimize on a piecewise-linear check function, which has plateaus where every point is a minimiser) while sp.qdid interpolates the empirical inverse CDF; on this fixture the gap is at most ~152 currency units against effects running to ~8900. | — / — | [`test_qdid_parity.py`](../tests/reference_parity/test_qdid_parity.py) (+1) |
 | `qte` | qte::ci.qte / qte::ci.qtet 1.3.1 (Firpo 2007) | — | max relative deviation < 0.01 on lalonde.exp / lalonde.psid. Both sides minimise the same weighted check function; R's BMisc::weighted_quantile uses a golden-section search whose answer on a plateau is an optimiser artifact, so point-value equality is not asserted. | — / — | [`test_firpo_qte_parity.py`](../tests/reference_parity/test_firpo_qte_parity.py) (+1) |
+| `qvf` | Stata gmm on the stacked estimating equations | Stata 18.0 MP | estimates 1e-8 of a standard error, standard errors 1e-7 rel | — / — | [`test_mismeasured_stata_parity.py`](../tests/reference_parity/test_mismeasured_stata_parity.py) (+1) |
 | `rate` | grf::rank_average_treatment_effect and rank_average_treatment_effect.fit 2.6.1 (AUTOC, QINI, TOC), forest outputs held fixed | R 4.5.2; grf 2.6.1 | Point estimate (AUTOC, QINI) and TOC curve on q = 0.1..1 exact at 1e-10 rel (observed 4.6e-15), including a 30-group tied-priority case against rank_average_treatment_effect.fit. SE is T3: the analytic rank-corrected influence-function SE is compared with grf's half-sample bootstrap (R = 2000) at 6% rel (observed 2.6% AUTOC, 1.7% QINI). | — / — | [`test_ml_causal_R_parity.py`](../tests/reference_parity/test_ml_causal_R_parity.py) (+1) |
+| `rcal` | Stata gmm on the stacked estimating equations | Stata 18.0 MP | estimates 1e-8 of a standard error, standard errors 1e-7 rel | — / — | [`test_mismeasured_stata_parity.py`](../tests/reference_parity/test_mismeasured_stata_parity.py) (+1) |
+| `rcar` | Stata 18 mlexp with the conditional likelihood written out | Stata 18 MP | log-likelihood 1e-9 rel, estimates 1e-5, standard errors 2e-4 (numerical Hessian on Stata's side) | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
 | `rd_bias_aware_fuzzy` | R RDHonest 1.0.1.9000, RDHonest(y | d ~ x) | R 4.5.2; RDHonest 1.0.1.9000 | estimate, std.error, maximum.bias, conf.low/high, M, first stage: rel 1e-9 at fixed h and M (observed 1.1e-14), 1e-6 with selected h (observed 3.5e-8, optimiser) | — / — | [`test_rd_iv_rd_R_parity.py`](../tests/reference_parity/test_rd_iv_rd_R_parity.py) (+1) |
 | `rd_discrete` | R RDHonest::RDHonest / RDHonestBME 1.0.1.9000 (Kolesar) | R; RDHonest 1.0.1.9000 | estimate, std.error, maximum.bias, conf.low/high rel 1e-9 at fixed h and for BME; 1e-6 when RDHonest selects h and M (optimiser) | — / — | [`test_rd_open_R_parity.py`](../tests/reference_parity/test_rd_open_R_parity.py) (+1) |
 | `rdrbounds` | R rdlocrand::rdrbounds 2.0 | R 4.5.2; rdlocrand 2.0 | upper and lower bounds within 4 pooled binomial SEs at 4000 draws (Monte Carlo on both sides, not parity) | — / — | [`test_rd_iv_rd_R_parity.py`](../tests/reference_parity/test_rd_iv_rd_R_parity.py) (+1) |
 | `rdsensitivity` | R rdlocrand::rdsensitivity / rdrandinf 2.0 | R 4.5.2; rdlocrand 2.0 | per-window estimates rel 1e-9 (rdrandinf observed statistic); randomization p-values within 4 pooled binomial SEs at 4000 draws (Monte Carlo on both sides, not parity) | — / — | [`test_rd_iv_rd_R_parity.py`](../tests/reference_parity/test_rd_iv_rd_R_parity.py) (+1) |
+| `reg_var_errors` | R MTS::REGts | R 4.5.2; MTS 1.2.1 | 1e-7 abs on the log likelihood, 1e-5 abs on the coefficients (stopping rule of the MTS optimiser) | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+2) |
+| `rescaled_range_test` | R urca::ur.kpss (long-run variance) and Stata lomodrs (SSC) | R 4.5.2; urca 1.3.4; Stata 18 | long-run variance 1e-12 rel; lomodrs statistic 1e-12 rel after its sample convention | — / — | [`test_long_memory_parity.py`](../tests/reference_parity/test_long_memory_parity.py) (+2) |
 | `residual_balance` | balanceHD::approx.balance and residualBalance.ate (optimizer = 'quadprog', fit.method = 'none') | balanceHD 1.0 | weights and pure-weighting estimates 2e-5: balanceHD's quadprog path stops short of the optimum of the strictly convex programme (its objective is 1e-10 to 1e-8 above ours in every setting, asserted) | — / — | [`test_residual_balance_balancehd.py`](../tests/reference_parity/test_residual_balance_balancehd.py) (+1) |
+| `resit` | Python lingam.RESIT | lingam 1.13.0 | equal causal orders on 12 graphs, equal graphs on at least 11 | — / — | [`test_anm_resit_parity.py`](../tests/reference_parity/test_anm_resit_parity.py) (+1) |
 | `rlassologit` | R hdm::rlassologit 0.3.2 (glmnet 4.1.10 engine) | R 4.5.2; hdm 0.3.2; glmnet 4.1.10 | support exact; post-Lasso atol 1e-5 (observed rel 1.7e-10); post=False atol 1e-4 (observed 1.3e-6: glmnet coordinate-descent convergence) | — / — | [`test_rlassologit_parity.py`](../tests/reference_parity/test_rlassologit_parity.py) (+1) |
+| `robust_cov` | R robustbase::covMcd (alpha 0.5 and 0.75) and covOGK; R rrcov::CovSest (bisquare), CovMMest, CovMest; R MASS::cov.trob(nu = 5) | R 4.5.2; robustbase 0.99.7; rrcov 1.7.7; MASS 7.3.65 | 1e-10 rel for mcd and ogk (raw and reweighted), 1e-9 for m and t, 1e-7 for s, 1e-4 for mm | — / — | [`test_robust_scatter_parity.py`](../tests/reference_parity/test_robust_scatter_parity.py) (+1) |
+| `rosenbaum_mstat` | R sensitivitymult / sensitivitymw / sensitivitymv / sensitivityfull | R 4.5.2; sensitivitymult 1.0.2; sensitivitymw 2.1; sensitivitymv 1.4.4; sensitivityfull 1.5.6 | p-values and deviates 1e-10 rel; interval ends 1.3e-4 (uniroot tolerance in R) | — / — | [`test_rosenbaum_mstat_parity.py`](../tests/reference_parity/test_rosenbaum_mstat_parity.py) |
+| `rwtest` | R splm::rwtest | R 4.5.2; splm 1.6.5; plm 2.6.7 | p-values within Monte Carlo error (4 standard errors at 4999 and 19999 draws) | — / — | [`test_spatial_panel_serial_R_parity.py`](../tests/reference_parity/test_spatial_panel_serial_R_parity.py) (+1) |
 | `sarar_gmm` | spatialreg::gstsls 1.4.3 (Kelejian-Prucha GS2SLS) | R 4.5.2; spatialreg 1.4.3; spdep 1.4.2 | beta, rho and SEs 1e-9 rel (observed 3.8e-11 / 3.0e-11); lambda 1e-7 rel (observed 6.5e-9) | — / — | [`test_spatial_survey_R_parity.py`](../tests/reference_parity/test_spatial_survey_R_parity.py) (+1) |
 | `scest` | R scpi::scest (w.constr simplex / lasso / ridge / ols / L1-L2, V = 'separate') | scpi 4.0.1; CVXR 1.9.2; clarabel 0.11.2; osqp 1.0.0 | ols and lasso weights at 1e-9 abs; ridge Q / lambda and L1-L2 Q2 at 1e-10. simplex / ridge / L1-L2 weights are bounded by the conic solver: R's objective exceeds StatsPAI's exact optimum by <= 1e-7 relative (CLARABEL gap 1e-8), R's point is feasible, and ||w_R - w_py|| <= sqrt(gap / lambda_min(B'B)) (observed 2.0e-6 / 1.4e-5 / 2.9e-7). | — / — | [`test_did_synth_scpi_parity.py`](../tests/reference_parity/test_did_synth_scpi_parity.py) (+1) |
+| `schmidt_phillips_test` | R urca::ur.sp | R 4.5.2; urca 1.3.4 | uncorrected statistics with urca's variance ratio 1e-10 rel | — / — | [`test_schmidt_phillips_parity.py`](../tests/reference_parity/test_schmidt_phillips_parity.py) (+1) |
+| `scm_order` | R MTS::SCMid and MTS::SCMid2 | R 4.5.2; MTS 1.2.1 | equal tables of zero canonical correlations, equal orders | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+2) |
+| `score_test` | mlogit::scoretest | R 4.5.2; mlogit 2.0.0 | statistic 1e-5 rel or better | — / — | [`test_choice_models_parity.py`](../tests/reference_parity/test_choice_models_parity.py) (+1) |
 | `scpi` | R scpi::scpi (effect = 'unit-time', u.missp, u.sigma = HC1, u.order = e.order = 1, rho = type-2, e.method = all) | scpi 4.0.1; CVXR 1.9.2; ECOSolveR 0.6.1; Qtools 1.6.0; quantreg 6.1 | On R's weights: rho, Q.star, u.mean, Omega, Sigma, e.mean at 1e-9; out-of-sample e.var and gaussian / ls / qreg bounds at 1e-9 against R with rrq(method = 'br') (exact LP) and 5e-4 abs against the default Frisch-Newton rrq. In-sample simulation fed R's draws: per-draw median <= 1e-6 and max <= 2e-4 vs ECOS at 1e-12, quantile bounds at 1e-5; vs default ECOS (1e-8) bounds within 2e-3 abs. Average-effect CI = scdataMulti(effect = 'unit') within 5e-4. J > T0 (California, 38 donors) covered. | — / — | [`test_did_synth_scpi_parity.py`](../tests/reference_parity/test_did_synth_scpi_parity.py) (+1) |
 | `shapley_inequality` | Stata shapley2 1.5 (Chavez Juarez) over regress + ineqdeco (Jenkins) | Stata 18.0 MP; shapley2 1.5 10jun15 (SSC) | value function v(S) 1e-11 rel (observed 1.4e-13); Shapley values 1e-6 rel (observed 2.7e-7, shapley2 routes v(S) through float variables); totals 1e-12 | — / — | [`test_decomp_qte_parity.py`](../tests/reference_parity/test_decomp_qte_parity.py) (+1) |
 | `shapley_r2` | R domir 1.3.0 and relaimpo 2.2.7 (lmg); Stata shapley2 1.5 | R 4.5.2; domir 1.3.0; relaimpo 2.2.7; Stata 18.0 MP; shapley2 1.5 10jun15 (SSC) | R 1e-10 rel (observed 8e-15); Stata 1e-6 rel (observed 3.2e-7, shapley2 stores subset R2 as float) | — / — | [`test_shapley_r2_parity.py`](../tests/reference_parity/test_shapley_r2_parity.py) (+2) |
+| `silverman_test` | R multimode bw.crit | R 4.5.2; multimode 1.5 | critical bandwidths 1e-5 abs (the stopping rule of bw.crit) | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+3) |
+| `single_index` | R np npindex; Stata sls (SSC) | R 4.5.2; np 0.70-5; Stata 18 | np: coefficients, bandwidth, variance and fits 1e-6 rel (its simplex tolerance), criterion 1e-12; Stata: coefficients 1e-8, sum of squares 1e-12 at its bandwidth | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+5) |
+| `skew_t` | R sn dmst, pmst, dmsn, pmsn, dst, pst, qst, mean and vcov of makeSECdistr, affineTransSECdistr | R 4.5.2; sn 2.1.3 | 1e-11 rel on densities, 1e-12 on moments and affine transformations, 2e-5 abs on bivariate probabilities (quasi-Monte Carlo on both sides), 1e-9 abs and 1e-6 rel on univariate probabilities and quantiles | — / — | [`test_robust_scatter_parity.py`](../tests/reference_parity/test_robust_scatter_parity.py) (+1) |
+| `skew_t_fit` | R sn::selm (family ST and SN, direct parameters) | R 4.5.2; sn 2.1.3 | 1e-6 abs on the log likelihood, 2e-3 rel on the parameters, 2e-2 rel on the standard errors | — / — | [`test_robust_scatter_parity.py`](../tests/reference_parity/test_robust_scatter_parity.py) (+1) |
+| `sl_importance` | R sl3::importance(type = 'remove') | R 4.5.2; sl3 1.4.5 | 1e-10 abs | — / — | [`test_sl_tools_parity.py`](../tests/reference_parity/test_sl_tools_parity.py) (+1) |
+| `sl_screener` | R SuperLearner::screen.corP, screen.corRank; sl3 Lrnr_sl | R 4.5.2; SuperLearner 2.0.40; sl3 1.4.5 | identical column sets; weights 1e-10 abs, risks 1e-10 rel | — / — | [`test_sl_tools_parity.py`](../tests/reference_parity/test_sl_tools_parity.py) (+1) |
 | `slopes` | marginaleffects::slopes on lm / glm (logit, probit, poisson) fits with interactions, factors and squared terms | R 4.5.2; marginaleffects 0.32.0 | estimates 1e-8 relative; standard errors 2e-5 relative (slopes: estimates 1e-6, standard errors 2e-4), the precision of the reference's numerical Jacobian | — / — | [`test_marginaleffects_r_parity.py`](../tests/reference_parity/test_marginaleffects_r_parity.py) (+1) |
+| `smooth_coef` | R np npscoef / npscoefbw | R 4.5.2; np 0.70-5 | coefficients and fits 1e-11 rel at a given bandwidth; cross-validated bandwidth 1e-6, criterion 1e-12 | — / — | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+3) |
+| `smooth_spline` | R stats::smooth.spline | R 4.5.2 | convention='r': lambda 1e-10, df, criteria, predictions, derivatives 1e-9 rel (leave-one-out criterion 1e-8; all.knots 1e-6); GCV-selected lambda 1e-5, fit 1e-6 | — / — | [`test_smoothers_parity.py`](../tests/reference_parity/test_smoothers_parity.py) (+3) |
+| `smoothed_gph` | R fracdiff::fdSperio | R 4.5.2; fracdiff 1.5.3 | d 1e-12 abs, asymptotic standard error 7e-7 rel, regression standard error 1e-12 rel after R's divisor m - 1 | — / — | [`test_long_memory_parity.py`](../tests/reference_parity/test_long_memory_parity.py) (+1) |
+| `snet` | Python catenets SNet | catenets 0.2.4 | outputs, penalty and loss 1e-6 at equal weights | — / — | [`test_snet_parity.py`](../tests/reference_parity/test_snet_parity.py) (+1) |
 | `sobol_indices` | sensitivity 1.31.0 soboljansen on the same two input matrices (estimator='jansen') | R 4.5.2; sensitivity 1.31.0 | 1e-12 absolute after the divisor rescaling | — / — | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) (+1) |
 | `spatial_panel` | splm::spml(model = 'within') 1.6.5; Stata xsmle 1.4.5 fe type(ind) vce(oim) | R 4.5.2; splm 1.6.5; plm 2.6.7; Stata 18; xsmle version 1.4.5 5jun2017 | vs splm: estimates and SEs 1e-7 rel (observed 7.2e-8 / 1.3e-8, the splm optimize floor); vs xsmle (tightened ml tolerances): estimates and beta SEs 1e-9 (observed 2.5e-13 / 8.5e-11), spatial-parameter SE 1e-8 (observed 3.0e-9) | — / — | [`test_spatial_survey_R_parity.py`](../tests/reference_parity/test_spatial_survey_R_parity.py) (+2) |
+| `star` | Stata 18 nl (LSTAR, ESTAR; ols and robust); R tsDyn::lstar | R 4.5.2; Stata 18 MP; tsDyn 11.0.6 | coefficients 2e-6 rel, standard errors 1e-5, residual sum of squares 1e-9 against Stata; sum of squares 1e-7 against tsDyn, whose optimiser stops at coefficients within 1e-3 | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+2) |
+| `stepwise` | Stata stepwise; R step(glm) | Stata 18; R 4.5.2 | order of every move identical; final coefficients and standard errors 1e-6 rel, nbreg 1e-5 (Stata); AIC / BIC after every move and final log likelihood 1e-9 rel (R) | — / — | [`test_stata_mtest_stepwise_parity.py`](../tests/reference_parity/test_stata_mtest_stepwise_parity.py) (+3) |
+| `stoned` | R Benchmarking::stoned | R 4.5.2; Benchmarking 0.33 | 2e-5 rel on frontier and sigma_u | — / — | [`test_dea_R_parity.py`](../tests/reference_parity/test_dea_R_parity.py) (+1) |
+| `stvar` | Stata 18 nlsur, ifgnls (one covariance); R sstvars::STVAR (one per regime) | R 4.5.2; Stata 18 MP; sstvars 1.2.6 | Stata: log-likelihood 1e-9, coefficients and standard errors 1e-5 rel. sstvars: log-likelihood at our estimates 1e-9, standard errors 2e-5 | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+3) |
+| `survival_tmle` | R survtmle (method = 'hazard') | R 4.5.2; survtmle 1.1.3.9000 | one event type: survival 5e-7 abs, standard errors 1e-6 rel | — / — | [`test_survival_tmle_parity.py`](../tests/reference_parity/test_survival_tmle_parity.py) (+1) |
+| `svec` | R vars::SVEC | R 4.5.2; vars 1.6.1; urca 1.3.4 | 1e-8 abs on the impact and long-run matrices, 1e-8 rel on the overidentification test | — / — | [`test_var_extensions_parity.py`](../tests/reference_parity/test_var_extensions_parity.py) (+2) |
+| `svm` | R e1071::svm (LIBSVM) | R 4.5.2; e1071 1.7-17 | 1e-6 on decision values and predictions | — / — | [`test_ml_r_parity.py`](../tests/reference_parity/test_ml_r_parity.py) (+2) |
+| `tebalance` | Stata tebalance summarize / overid after teffects ipw | Stata 18 | differences, variance ratios and chi2 1e-8 rel; bconly chi2 1e-7 | — / — | [`test_te_balance_parity.py`](../tests/reference_parity/test_te_balance_parity.py) (+1) |
 | `test` | Stata 18 test (after regress / ivregress / logit / poisson) | Stata 18 | 1e-6 rel (observed <= 2.3e-15 on linear fits, <= 8e-10 on ML fits, far-tail p <= 4.7e-8) | — / — | [`test_postestimation_stata_parity.py`](../tests/reference_parity/test_postestimation_stata_parity.py) (+1) |
 | `tighten_blocks` | tightenBlock::tighten | tightenBlock 0.1.7 | objective exactly equal on truncated costs, the same block penalty and the same number of dropped blocks at three subset prices | — / — | [`test_rosenbaum_itos_parity.py`](../tests/reference_parity/test_rosenbaum_itos_parity.py) (+1) |
+| `tmle_shift` | R txshift | R 4.5.2; txshift 0.4.0 | 1e-8 rel on estimate and standard error | — / — | [`test_tmle_shift_parity.py`](../tests/reference_parity/test_tmle_shift_parity.py) (+1) |
+| `topic_model` | R maptpx::topics | R 4.5.2; maptpx 1.9-7 | 1e-7 abs on topics and weights | — / — | [`test_topics_parity.py`](../tests/reference_parity/test_topics_parity.py) (+2) |
+| `tree` | R rpart::rpart, rpart::prune | R 4.5.2; rpart 4.1.24 | 1e-10 rel | — / — | [`test_ml_r_parity.py`](../tests/reference_parity/test_ml_r_parity.py) (+2) |
 | `trimming` | propensity::ps_trim (method = 'adaptive', the Crump et al. rule, and method = 'ps' with bounds 0.1 / 0.9) | propensity 0.1.0; R 4.5.2 | fixed bounds: the kept rows are R's. Crump: cutoff 1e-10 relative and the same kept rows when the sample equation gamma = 2 mean(g | g <= gamma) has one root; with several roots each side returns a root and the kept sets differ by the rows between them | — / — | [`test_matching_balance_r_parity.py`](../tests/reference_parity/test_matching_balance_r_parity.py) (+2) |
+| `tssmooth` | Stata tssmooth nl (compound smoothers with even spans, splitting, twicing) and tssmooth shwinters (samp0(), s0(), sn0_0(), altstarts, normalize) | Stata 18 | nonlinear smoothers 1e-12 abs, shwinters 1e-12 rel | — / — | [`test_tssmooth_ext_parity.py`](../tests/reference_parity/test_tssmooth_ext_parity.py) (+1) |
+| `tvecm` | R tsDyn::TVECM; Stata 18 regress for the standard errors | R 4.5.2; Stata 18 MP; tsDyn 11.0.6 | at tsDyn's threshold: sum of squares and AIC 1e-9 rel, coefficients 1e-8; standard errors 1e-8 against Stata | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+2) |
+| `tvecm_test` | R tsDyn::TVECM.HStest; tsDyn::TVECM.SeoTest (statistic) | R 4.5.2; tsDyn 11.0.6 | sup-LM 1e-9 rel with a given vector, 1e-7 with the estimated one, its bootstrap p-value within 4 simulation standard errors; Wald statistic of no cointegration at tsDyn's thresholds 1e-9 | — / — | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) (+1) |
 | `two_criteria_match` | iTOS::makematch with addcaliper / addinteger / addMahal / addNearExact / addquantile | iTOS 1.0.3 | cost matrices 1e-10; optimal objective exactly equal on integer costs and on costs truncated to integers as makematch does; on the costs as given ours is lower and equals an independent LP solution to 1e-10 | — / — | [`test_rosenbaum_itos_parity.py`](../tests/reference_parity/test_rosenbaum_itos_parity.py) (+1) |
+| `twostep_weakiv` | Stata twostepweakiv (SSC) | Stata 18; twostepweakiv 1.0.02 | 1e-6 rel on the AR and K statistics, the weight a_diff and the 2SLS Wald statistic and variance; 2e-3 on gamma_hat and LC critical values, which Stata simulates | — / — | [`test_twostep_weakiv_parity.py`](../tests/reference_parity/test_twostep_weakiv_parity.py) (+1) |
+| `varma` | Stata sspace (exact likelihood); R MTS VARMA, sVARMA, Kronfit, SCMfit | Stata 18; R 4.5.2; MTS 1.2.1 | exact likelihood: 1e-8 abs on the log likelihood, 1e-9 abs on the coefficients, 1e-6 rel on standard errors, 1e-8 rel on forecasts; conditional likelihood: 1e-9 abs on the log likelihood at the MTS estimates | — / — | [`test_varma_parity.py`](../tests/reference_parity/test_varma_parity.py) (+4) |
 | `weakrobust` | R ivmodel::CLR 1.9.1; Stata weakiv 2.4.07 (md small) | R 4.5.2; ivmodel 1.9.1; Stata 18 MP; weakiv 2.4.07 | CLR statistic and p-value vs ivmodel rel 1e-9 (observed 1.2e-11); CLR set vs ivmodel 5e-5 (observed 1.2e-5, ivmodel's uniroot default tolerance); CLR / K / AR vs Stata weakiv 1e-6 (observed 1.1e-7 / 1.1e-7 / 2.1e-8, not bisected further) | — / — | [`test_rd_iv_R_parity.py`](../tests/reference_parity/test_rd_iv_R_parity.py) (+2) |
 | `xtfrontier` | frontier::sfa | R 4.5.2; frontier 1.1.8 | rel_est<=5e-06, rel_se<=1e-06 | 9.7e-07 / 3.8e-13 | [`29_panel_sfa.py`](../tests/r_parity/29_panel_sfa.py) (+2) |
+| `xtheckman` | Stata xtheckman | Stata 18.0 MP | estimates 1e-5 of a standard error (observed 2e-10), standard errors 1e-5 rel (observed 6.4e-7), log likelihood 1e-10 rel | — / — | [`test_latent_models_stata_parity.py`](../tests/reference_parity/test_latent_models_stata_parity.py) (+1) |
 | `xtintreg` | Stata 18 MP xtintreg: default (mvaghermite) fits at 12 and 40 nodes, non-adaptive intmethod(ghermite) intpoints(100), left- and right-censored intervals, a collinear regressor | Stata 18 MP (born 07 Jun 2023) | Estimates and log-likelihood 1e-6 against every Stata fit that reached its maximum (observed <= 2e-7); standard errors 1e-6 against the non-adaptive 100-node fits (observed <= 6.8e-8). Against Stata's default adaptive fits the standard errors differ by up to 0.47% (interval data) and 2.3% (right-censored) on se(sigma_e), compared at 5e-2. | — / — | [`test_xttobit_stata.py`](../tests/test_xttobit_stata.py) (+1) |
 | `xtivreg` | Stata 18 MP xtivreg: re (G2SLS, ec2sls, nosa), fe, be, fd; vce conventional / robust / cluster; small, first, regress; one and two endogenous regressors; unbalanced, balanced and gapped panels, time-invariant regressors and instruments. R plm within and between IV. | Stata 18 MP (born 07 Jun 2023); R 4.5.2; plm 2.6.7 | 1e-12 relative on coefficients, standard errors, sigma_u, sigma_e, rho and the three R-squared for 33 of 41 Stata fits (observed <= 2.3e-14) and for the 6 plm fits (observed <= 3e-14). The other 8 are random-effects fits whose sigma_e divisor Stata counts differently (see note): under Stata's count 7 agree to 1e-12 on every number and the eighth's sigma_e is reproduced from our within sum of squares; by default sigma_e and rho differ by <= 2.5e-3, coefficients by <= 1.2e-4 and standard errors by <= 8.2e-4. Options (stata_xtivreg_opts.json, 20 fits and 8 first stages): coefficients and standard errors 1e-12 (observed <= 1.6e-13), model chi2 / F, small-sample df and the reported scalars 1e-11 except the Stata conventions listed in the note. | — / — | [`test_xtivreg_stata.py`](../tests/test_xtivreg_stata.py) (+5) |
+| `xttobit_fe` | R plm::pldv(model = 'fd', objfun = 'lsq') | plm 2.6.7 | point estimates 1e-8 relative (censored) and 1e-6 (truncated, optimiser tolerance) | — / — | [`test_xttobit_fe_parity.py`](../tests/reference_parity/test_xttobit_fe_parity.py) (+1) |
 | `zinb` | pscl::zeroinfl(dist="negbin") | R 4.5.2; pscl 1.5.9 | rel_est<=3e-06, rel_se<=1e-06 | 9.5e-07 / 4.5e-11 | [`64_zinb.py`](../tests/r_parity/64_zinb.py) (+2) |
 | `zisf` | Stata chks 1.1 (estimation(zsf) eoption(ml)); R sfa::zsfm 1.2.0 (ZISF / ZISF_Z, likelihood at its optimum) | R 4.5.2; sfa 1.2.0; numDeriv 2016.8.1.1; stata 18; chks 1.1 (chks.pkg dated 20190320) | estimates and OIM SEs 1e-6 rel (observed chks 8.6e-8 / 9.4e-8; sfa likelihood at its optimum 1.3e-8 / 5.4e-8); sfa's reported L-BFGS-B point 5e-5 / 5e-4 (observed 1.6e-5 / 1.8e-4) | — / — | [`test_r2_frontier_parity.py`](../tests/reference_parity/test_r2_frontier_parity.py) (+2) |
 
-## external-replication — 54 functions
+## external-replication — 52 functions
 
 Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_REFERENCE_VALUES.md`.
 
@@ -730,7 +942,6 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `balance_table` | [`test_facure_causal_inference_in_python.py`](../tests/external_parity/test_facure_causal_inference_in_python.py) |
 | `bayes_mixed` | [`test_ramirez_hassan_bayes.py`](../tests/external_parity/test_ramirez_hassan_bayes.py) |
 | `bayes_r2` | [`test_gelman_ros_examples.py`](../tests/external_parity/test_gelman_ros_examples.py) |
-| `bayes_regress` | [`test_gelman_ros_examples.py`](../tests/external_parity/test_gelman_ros_examples.py) (+1) |
 | `bds` | [`test_maitra_static_dynamic.py`](../tests/external_parity/test_maitra_static_dynamic.py) |
 | `bitest` | [`test_gow_ding_accounting.py`](../tests/external_parity/test_gow_ding_accounting.py) |
 | `boxcox_lambda` | [`test_hyndman_fpp_pythonic.py`](../tests/external_parity/test_hyndman_fpp_pythonic.py) |
@@ -766,7 +977,6 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `rolling` | [`test_maitra_static_dynamic.py`](../tests/external_parity/test_maitra_static_dynamic.py) |
 | `shrinkage` | [`test_dogan_python_econometrics.py`](../tests/external_parity/test_dogan_python_econometrics.py) |
 | `simple_forecast` | [`test_hyndman_fpp_pythonic.py`](../tests/external_parity/test_hyndman_fpp_pythonic.py) |
-| `stepwise` | [`test_ding_linear_model.py`](../tests/external_parity/test_ding_linear_model.py) |
 | `stl` | [`test_hyndman_fpp_pythonic.py`](../tests/external_parity/test_hyndman_fpp_pythonic.py) |
 | `svar` | [`test_neusser_time_series.py`](../tests/external_parity/test_neusser_time_series.py) |
 | `swilk` | [`test_maitra_static_dynamic.py`](../tests/external_parity/test_maitra_static_dynamic.py) |
@@ -780,7 +990,7 @@ Reproduces published-paper numbers; sources in `tests/external_parity/PUBLISHED_
 | `vec` | [`test_dogan_python_econometrics.py`](../tests/external_parity/test_dogan_python_econometrics.py) (+1) |
 | `winsor` | [`test_gow_ding_accounting.py`](../tests/external_parity/test_gow_ding_accounting.py) |
 
-## analytical-only — 472 functions
+## analytical-only — 480 functions
 
 Recovers a known DGP truth / closed-form identity within tolerance; no cross-package reference. See `tests/reference_parity/REFERENCES.md`.
 
@@ -791,7 +1001,8 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `DAG` | [`test_dag_instruments_dagitty_parity.py`](../tests/reference_parity/test_dag_instruments_dagitty_parity.py) |
 | `DoubleML` | [`test_dml_cluster_doubleml_parity.py`](../tests/reference_parity/test_dml_cluster_doubleml_parity.py) (+1) |
 | `RlassoRegressor` | [`test_yuksel_aydede_causal_ml_parity.py`](../tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py) |
-| `W` | [`test_spatial_gini_pointpattern_parity.py`](../tests/reference_parity/test_spatial_gini_pointpattern_parity.py) (+1) |
+| `SuperLearner` | [`test_sl_tools_parity.py`](../tests/reference_parity/test_sl_tools_parity.py) |
+| `W` | [`test_spatial_gini_pointpattern_parity.py`](../tests/reference_parity/test_spatial_gini_pointpattern_parity.py) (+2) |
 | `a_learning` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
 | `abc` | [`test_bayes_nonparametric_exact.py`](../tests/reference_parity/test_bayes_nonparametric_exact.py) |
 | `acd` | [`test_book_dec05r2_ts_garch_parity.py`](../tests/reference_parity/test_book_dec05r2_ts_garch_parity.py) |
@@ -801,7 +1012,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `akm` | [`test_akm_pytwoway_parity.py`](../tests/reference_parity/test_akm_pytwoway_parity.py) |
 | `always_treat` | [`test_longitudinal_parity.py`](../tests/reference_parity/test_longitudinal_parity.py) |
 | `amplify` | [`test_rosenbaum_itos_parity.py`](../tests/reference_parity/test_rosenbaum_itos_parity.py) |
-| `anova` | [`test_postest_dec05r2_parity.py`](../tests/reference_parity/test_postest_dec05r2_parity.py) |
+| `anova` | [`test_model_tools_r_parity.py`](../tests/reference_parity/test_model_tools_r_parity.py) (+1) |
 | `ar_yw` | [`test_ar_yw_parity.py`](../tests/reference_parity/test_ar_yw_parity.py) |
 | `arfima` | [`test_arfima_parity.py`](../tests/reference_parity/test_arfima_parity.py) |
 | `arma_acf` | [`test_book_dec05_arma_utils_parity.py`](../tests/reference_parity/test_book_dec05_arma_utils_parity.py) |
@@ -822,7 +1033,10 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `bart_causal` | [`test_bart_causal_seed_screen.py`](../tests/reference_parity/test_bart_causal_seed_screen.py) (+1) |
 | `bayes_arima` | [`test_bayes_timeseries_exact_posterior.py`](../tests/reference_parity/test_bayes_timeseries_exact_posterior.py) |
 | `bayes_bootstrap` | [`test_bayes_regress_exact_posterior.py`](../tests/reference_parity/test_bayes_regress_exact_posterior.py) |
-| `bayes_custom` | [`test_bayes_custom_exact_posterior.py`](../tests/reference_parity/test_bayes_custom_exact_posterior.py) |
+| `bayes_clogit` | [`test_bayes_choice_parity.py`](../tests/reference_parity/test_bayes_choice_parity.py) |
+| `bayes_conjugate` | [`test_bayes_integration_exact.py`](../tests/reference_parity/test_bayes_integration_exact.py) |
+| `bayes_cox` | [`test_bayes_new_models_exact_posterior.py`](../tests/reference_parity/test_bayes_new_models_exact_posterior.py) |
+| `bayes_custom` | [`test_bayes_custom_exact_posterior.py`](../tests/reference_parity/test_bayes_custom_exact_posterior.py) (+1) |
 | `bayes_did` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `bayes_dml` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `bayes_factor` | [`test_bayes_regress_exact_posterior.py`](../tests/reference_parity/test_bayes_regress_exact_posterior.py) |
@@ -830,13 +1044,18 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `bayes_hte_iv` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `bayes_its` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `bayes_iv` | [`test_bayes_diagnostics_parity.py`](../tests/reference_parity/test_bayes_diagnostics_parity.py) |
-| `bayes_ivreg` | [`test_bayes_regress_exact_posterior.py`](../tests/reference_parity/test_bayes_regress_exact_posterior.py) |
+| `bayes_ivreg` | [`test_bayes_choice_parity.py`](../tests/reference_parity/test_bayes_choice_parity.py) (+1) |
+| `bayes_mixlogit` | [`test_bayes_choice_parity.py`](../tests/reference_parity/test_bayes_choice_parity.py) |
 | `bayes_mixture` | [`test_bayes_latent_exact_posterior.py`](../tests/reference_parity/test_bayes_latent_exact_posterior.py) |
-| `bayes_mnprobit` | [`test_bayes_latent_exact_posterior.py`](../tests/reference_parity/test_bayes_latent_exact_posterior.py) |
+| `bayes_mnprobit` | [`test_bayes_choice_parity.py`](../tests/reference_parity/test_bayes_choice_parity.py) (+1) |
 | `bayes_mte` | [`test_mte_local_iv_identity.py`](../tests/reference_parity/test_mte_local_iv_identity.py) (+1) |
+| `bayes_mvn_mixture` | [`test_bayes_choice_parity.py`](../tests/reference_parity/test_bayes_choice_parity.py) |
 | `bayes_mvprobit` | [`test_bayes_latent_exact_posterior.py`](../tests/reference_parity/test_bayes_latent_exact_posterior.py) |
+| `bayes_nl` | [`test_bayes_new_models_exact_posterior.py`](../tests/reference_parity/test_bayes_new_models_exact_posterior.py) |
+| `bayes_quadrature` | [`test_bayes_integration_exact.py`](../tests/reference_parity/test_bayes_integration_exact.py) |
 | `bayes_rd` | [`test_bayes_diagnostics_parity.py`](../tests/reference_parity/test_bayes_diagnostics_parity.py) |
-| `bayes_shrink` | [`test_bayes_more_exact_posterior.py`](../tests/reference_parity/test_bayes_more_exact_posterior.py) (+1) |
+| `bayes_scale_usage` | [`test_bayes_choice_parity.py`](../tests/reference_parity/test_bayes_choice_parity.py) |
+| `bayes_shrink` | [`test_bayes_more_exact_posterior.py`](../tests/reference_parity/test_bayes_more_exact_posterior.py) (+2) |
 | `bayes_sur` | [`test_bayes_more_exact_posterior.py`](../tests/reference_parity/test_bayes_more_exact_posterior.py) |
 | `bayes_synth` | [`test_bayes_synth_parity.py`](../tests/reference_parity/test_bayes_synth_parity.py) |
 | `bcf` | [`test_bcf_parity.py`](../tests/reference_parity/test_bcf_parity.py) |
@@ -857,7 +1076,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `breakdown_frontier` | [`test_breakdown_frontier_parity.py`](../tests/reference_parity/test_breakdown_frontier_parity.py) |
 | `bridge` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `bunching` | [`test_bunching_parity.py`](../tests/reference_parity/test_bunching_parity.py) |
-| `bvar` | [`test_timeseries_R_parity.py`](../tests/reference_parity/test_timeseries_R_parity.py) (+1) |
 | `calibrate_cate` | [`test_panel_forest_recovery.py`](../tests/reference_parity/test_panel_forest_recovery.py) |
 | `cardinality_match` | [`test_cardinality_match_parity.py`](../tests/reference_parity/test_cardinality_match_parity.py) |
 | `cate_by_group` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
@@ -887,6 +1105,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `cluster_cate` | [`test_ml_causal_recovery_parity_round2.py`](../tests/reference_parity/test_ml_causal_recovery_parity_round2.py) |
 | `cluster_staggered_rollout` | [`test_oct2026_correctness_fixes.py`](../tests/reference_parity/test_oct2026_correctness_fixes.py) |
 | `cohort_anchored_event_study` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
+| `coint_level_shift` | [`test_var_extensions_parity.py`](../tests/reference_parity/test_var_extensions_parity.py) |
 | `compare_event_study_conventions` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `conformal` | [`test_linear_model_extensions_parity.py`](../tests/reference_parity/test_linear_model_extensions_parity.py) (+1) |
 | `conformal_cate` | [`test_conformal_causal_parity.py`](../tests/reference_parity/test_conformal_causal_parity.py) (+1) |
@@ -906,12 +1125,13 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `cortab` | [`test_pcdtest_cips_parity.py`](../tests/reference_parity/test_pcdtest_cips_parity.py) |
 | `counterfactual_fairness` | [`test_fairness_parity.py`](../tests/reference_parity/test_fairness_parity.py) |
 | `counterfactual_policy_optimization` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
-| `cronbach_alpha` | [`test_cronbach_alpha_parity.py`](../tests/reference_parity/test_cronbach_alpha_parity.py) |
 | `cross_spectrum` | [`test_cross_spectrum_parity.py`](../tests/reference_parity/test_cross_spectrum_parity.py) |
 | `cs_jackknife` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
 | `cs_report` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `cuped` | [`test_cuped_known_truth.py`](../tests/reference_parity/test_cuped_known_truth.py) |
 | `cv_error` | [`test_book_dec05r2_learn_parity.py`](../tests/reference_parity/test_book_dec05r2_learn_parity.py) |
+| `dare` | [`test_riccati.py`](../tests/test_riccati.py) |
+| `declare_design` | [`test_design_diagnosis_parity.py`](../tests/reference_parity/test_design_diagnosis_parity.py) |
 | `deepiv` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) (+1) |
 | `demographic_parity` | [`test_fairness_parity.py`](../tests/reference_parity/test_fairness_parity.py) |
 | `design_robust_event_study` | [`test_oct2026_correctness_fixes.py`](../tests/reference_parity/test_oct2026_correctness_fixes.py) |
@@ -926,7 +1146,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `did_few_treated` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) (+1) |
 | `did_forest` | [`test_panel_forest_recovery.py`](../tests/reference_parity/test_panel_forest_recovery.py) |
 | `did_misclassified` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
-| `did_multiplegt_stat` | [`test_did_multiplegt_stat_parity.py`](../tests/reference_parity/test_did_multiplegt_stat_parity.py) |
 | `did_report` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `did_summary` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `didregress` | [`test_didregress_dlang_stata.py`](../tests/reference_parity/test_didregress_dlang_stata.py) (+1) |
@@ -936,13 +1155,13 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `discrim` | [`test_book_dec05r2_learn_parity.py`](../tests/reference_parity/test_book_dec05r2_learn_parity.py) |
 | `disparity_decompose` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `dispersiontest` | [`test_dispersiontest_aer_parity.py`](../tests/reference_parity/test_dispersiontest_aer_parity.py) |
-| `dist_iv` | [`test_decomp_qte_parity.py`](../tests/reference_parity/test_decomp_qte_parity.py) (+1) |
 | `distance_to_feature` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `distributional_te` | [`test_distributional_te_inference.py`](../tests/reference_parity/test_distributional_te_inference.py) (+1) |
 | `diversity_index` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `dl_propensity_score` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `dm_test` | [`test_forecast_stability_parity.py`](../tests/reference_parity/test_forecast_stability_parity.py) (+1) |
 | `dml_diagnostics` | [`test_ml_causal_dml_parity.py`](../tests/reference_parity/test_ml_causal_dml_parity.py) |
+| `dml_sequence` | [`test_dml_sequence_parity.py`](../tests/reference_parity/test_dml_sequence_parity.py) |
 | `dnc_gnn_did` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
 | `dragonnet` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `dwtest` | [`test_dwtest_parity.py`](../tests/reference_parity/test_dwtest_parity.py) |
@@ -958,8 +1177,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `factor` | [`test_hansen_methods_stata_parity.py`](../tests/reference_parity/test_hansen_methods_stata_parity.py) |
 | `fairness_audit` | [`test_fairness_parity.py`](../tests/reference_parity/test_fairness_parity.py) |
 | `fisher_test` | [`test_fisher_test_parity.py`](../tests/reference_parity/test_fisher_test_parity.py) |
-| `fit_distribution` | [`test_risk_reference.py`](../tests/reference_parity/test_risk_reference.py) |
-| `fitstat` | [`test_fitstat_spost_parity.py`](../tests/reference_parity/test_fitstat_spost_parity.py) |
 | `fluctuation_test` | [`test_forecast_stability_parity.py`](../tests/reference_parity/test_forecast_stability_parity.py) |
 | `focal_cate` | [`test_ml_causal_recovery_parity_round2.py`](../tests/reference_parity/test_ml_causal_recovery_parity_round2.py) |
 | `forest_diagnostics` | [`test_ml_causal_R_parity.py`](../tests/reference_parity/test_ml_causal_R_parity.py) |
@@ -970,17 +1187,15 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `fourier_terms` | [`test_forecasting_r_parity.py`](../tests/reference_parity/test_forecasting_r_parity.py) |
 | `fracpoly` | [`test_postest_dec05r2_parity.py`](../tests/reference_parity/test_postest_dec05r2_parity.py) |
 | `from_r` | [`test_accounting_research_parity.py`](../tests/reference_parity/test_accounting_research_parity.py) |
-| `from_stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+17) |
+| `from_stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+19) |
 | `frontdoor` | [`test_frontdoor_parity.py`](../tests/reference_parity/test_frontdoor_parity.py) |
 | `fuzzy_did` | [`test_fuzzy_did_stata_parity.py`](../tests/reference_parity/test_fuzzy_did_stata_parity.py) |
 | `general_bunching` | [`test_bunching_parity.py`](../tests/reference_parity/test_bunching_parity.py) |
 | `geolift` | [`test_geolift_parity.py`](../tests/reference_parity/test_geolift_parity.py) |
-| `gev_fit` | [`test_risk_reference.py`](../tests/reference_parity/test_risk_reference.py) |
 | `gformula_mc` | [`test_gformula_family_parity.py`](../tests/reference_parity/test_gformula_family_parity.py) (+1) |
 | `gformula_survival` | [`test_gformula_survival_stata_parity.py`](../tests/reference_parity/test_gformula_survival_stata_parity.py) |
 | `gnn_causal` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `gns` | [`test_spatial_durbin_error_Stata_parity.py`](../tests/reference_parity/test_spatial_durbin_error_Stata_parity.py) (+1) |
-| `gpd_fit` | [`test_risk_reference.py`](../tests/reference_parity/test_risk_reference.py) |
 | `gph` | [`test_gph_parity.py`](../tests/reference_parity/test_gph_parity.py) |
 | `gqtest` | [`test_gqtest_parity.py`](../tests/reference_parity/test_gqtest_parity.py) |
 | `gw_test` | [`test_forecast_stability_parity.py`](../tests/reference_parity/test_forecast_stability_parity.py) |
@@ -999,6 +1214,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `identify_counterfactual` | [`test_counterfactual_identification.py`](../tests/test_counterfactual_identification.py) (+2) |
 | `identify_transport` | [`test_misc_sens_R_parity.py`](../tests/reference_parity/test_misc_sens_R_parity.py) |
 | `immortal_time_check` | [`test_target_trial_parity.py`](../tests/reference_parity/test_target_trial_parity.py) |
+| `importance_sampling` | [`test_bayes_integration_exact.py`](../tests/reference_parity/test_bayes_integration_exact.py) |
 | `influence_functions` | [`test_aggte_r_did_parity.py`](../tests/reference_parity/test_aggte_r_did_parity.py) |
 | `instrumental_forest` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
 | `interference` | [`test_interference_parity.py`](../tests/reference_parity/test_interference_parity.py) (+1) |
@@ -1008,6 +1224,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `iv_forest` | [`test_grf_family_operator_parity.py`](../tests/reference_parity/test_grf_family_operator_parity.py) (+1) |
 | `ivqreg` | [`test_ivqreg_parity.py`](../tests/reference_parity/test_ivqreg_parity.py) (+1) |
 | `jackknife` | [`test_hansen_methods_stata_parity.py`](../tests/reference_parity/test_hansen_methods_stata_parity.py) |
+| `kalman_steady_state` | [`test_riccati.py`](../tests/test_riccati.py) |
 | `keenan_test` | [`test_book_dec05r2_ts_garch_parity.py`](../tests/reference_parity/test_book_dec05r2_ts_garch_parity.py) |
 | `kernel_iv` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `kfold_split` | [`test_oct2026_reanchor_known_truth.py`](../tests/reference_parity/test_oct2026_reanchor_known_truth.py) |
@@ -1027,7 +1244,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `loneway` | [`test_qiu_jiaping_methods_stata.py`](../tests/reference_parity/test_qiu_jiaping_methods_stata.py) |
 | `long_term_from_short` | [`test_surrogate_parity.py`](../tests/reference_parity/test_surrogate_parity.py) |
 | `loo_predict` | [`test_oct2026_reanchor_known_truth.py`](../tests/reference_parity/test_oct2026_reanchor_known_truth.py) |
-| `lowess` | [`test_book_dec05r2_learn_parity.py`](../tests/reference_parity/test_book_dec05r2_learn_parity.py) |
+| `lowess` | [`test_book_dec05r2_learn_parity.py`](../tests/reference_parity/test_book_dec05r2_learn_parity.py) (+1) |
 | `lpcmci` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
 | `lprobust` | [`test_lprobust_grid_parity.py`](../tests/reference_parity/test_lprobust_grid_parity.py) |
 | `machado_mata` | [`test_decomp_qte_parity.py`](../tests/reference_parity/test_decomp_qte_parity.py) |
@@ -1036,10 +1253,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `match_distance` | [`test_matching_b_dec08_parity.py`](../tests/reference_parity/test_matching_b_dec08_parity.py) |
 | `matrix_completion` | [`test_matrix_completion_parity.py`](../tests/reference_parity/test_matrix_completion_parity.py) |
 | `mdp_policy_value` | [`test_oct2026_reanchor_known_truth.py`](../tests/reference_parity/test_oct2026_reanchor_known_truth.py) |
-| `mecloglog` | [`test_me_binary_ordinal_links_parity.py`](../tests/reference_parity/test_me_binary_ordinal_links_parity.py) |
-| `mediate_paths` | [`test_mediate_paths_parity.py`](../tests/reference_parity/test_mediate_paths_parity.py) |
-| `meoprobit` | [`test_me_binary_ordinal_links_parity.py`](../tests/reference_parity/test_me_binary_ordinal_links_parity.py) |
-| `meprobit` | [`test_me_binary_ordinal_links_parity.py`](../tests/reference_parity/test_me_binary_ordinal_links_parity.py) |
+| `mediate_paths` | [`test_mediate_paths_parity.py`](../tests/reference_parity/test_mediate_paths_parity.py) (+1) |
 | `meta_regression` | [`test_gaps_meta_parity.py`](../tests/reference_parity/test_gaps_meta_parity.py) |
 | `metafrontier` | [`test_frontier_efficiency_parity.py`](../tests/reference_parity/test_frontier_efficiency_parity.py) (+1) |
 | `mhbounds` | [`test_mhbounds_parity.py`](../tests/reference_parity/test_mhbounds_parity.py) |
@@ -1047,9 +1261,8 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `mice` | [`test_imputation_parity.py`](../tests/reference_parity/test_imputation_parity.py) (+1) |
 | `midas` | [`test_midas_parity.py`](../tests/reference_parity/test_midas_parity.py) |
 | `midas_lags` | [`test_midas_parity.py`](../tests/reference_parity/test_midas_parity.py) |
-| `mkspline` | [`test_postest_dec05r2_parity.py`](../tests/reference_parity/test_postest_dec05r2_parity.py) |
 | `ml_bounds` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
-| `mle` | [`test_mle_mlexp_parity.py`](../tests/reference_parity/test_mle_mlexp_parity.py) |
+| `mle` | [`test_mle_mlexp_parity.py`](../tests/reference_parity/test_mle_mlexp_parity.py) (+1) |
 | `mmhc` | [`test_mmhc_bnlearn_parity.py`](../tests/reference_parity/test_mmhc_bnlearn_parity.py) |
 | `model_average` | [`test_hansen_methods_stata_parity.py`](../tests/reference_parity/test_hansen_methods_stata_parity.py) |
 | `moulton` | [`test_moulton_stata_parity.py`](../tests/reference_parity/test_moulton_stata_parity.py) |
@@ -1062,6 +1275,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `multi_arm_forest` | [`test_grf_family_statistical_parity.py`](../tests/reference_parity/test_grf_family_statistical_parity.py) |
 | `multi_regression_forest` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
 | `multi_score_rd` | [`test_oct2026_correctness_fixes.py`](../tests/reference_parity/test_oct2026_correctness_fixes.py) |
+| `multinomial_acm` | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) |
 | `network_exposure` | [`test_interference_parity.py`](../tests/reference_parity/test_interference_parity.py) |
 | `network_graph` | [`test_network_parity.py`](../tests/reference_parity/test_network_parity.py) |
 | `network_hte` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
@@ -1071,13 +1285,15 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `noether_test` | [`test_rosenbaum_itos_parity.py`](../tests/reference_parity/test_rosenbaum_itos_parity.py) |
 | `nonlinear_icp` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
 | `notch` | [`test_notch_parity.py`](../tests/reference_parity/test_notch_parity.py) |
+| `npiv_cf` | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+4) |
+| `nppanel` | [`test_np_semi_parity.py`](../tests/reference_parity/test_np_semi_parity.py) (+3) |
 | `offline_safe_policy` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `opreg` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
 | `orthogonal_to_bias` | [`test_fairness_parity.py`](../tests/reference_parity/test_fairness_parity.py) |
 | `outlier_indicator` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `overlap_weighted_did` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) (+1) |
 | `panel_compare` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
-| `panel_var` | [`test_panel_var_parity.py`](../tests/reference_parity/test_panel_var_parity.py) |
+| `panel_var` | [`test_panel_var_fe_parity.py`](../tests/reference_parity/test_panel_var_fe_parity.py) (+1) |
 | `partial_identification` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `particle_filter` | [`test_assimilation_parity.py`](../tests/reference_parity/test_assimilation_parity.py) |
 | `pate` | [`test_pate_parity.py`](../tests/reference_parity/test_pate_parity.py) |
@@ -1085,7 +1301,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `pcdtest` | [`test_pcdtest_cips_parity.py`](../tests/reference_parity/test_pcdtest_cips_parity.py) |
 | `pci_mtp` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
 | `pcorr` | [`test_pcorr_corr2data_parity.py`](../tests/reference_parity/test_pcorr_corr2data_parity.py) |
-| `pggls` | [`test_pggls_plm_parity.py`](../tests/reference_parity/test_pggls_plm_parity.py) |
+| `pggls` | [`test_pggls_plm_parity.py`](../tests/reference_parity/test_pggls_plm_parity.py) (+1) |
 | `phillips_ouliaris` | [`test_book_dec05r2_ts_garch_parity.py`](../tests/reference_parity/test_book_dec05r2_ts_garch_parity.py) |
 | `pls` | [`test_book_dec05r2_learn_parity.py`](../tests/reference_parity/test_book_dec05r2_learn_parity.py) |
 | `policy_targeting` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
@@ -1105,6 +1321,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `pretrends_equivalence` | [`test_fect_equivalence_parity.py`](../tests/reference_parity/test_fect_equivalence_parity.py) |
 | `pretrends_summary` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `pretrends_test` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) (+1) |
+| `prnd_test` | [`test_nonlinear_ts_parity.py`](../tests/reference_parity/test_nonlinear_ts_parity.py) |
 | `probability_forest` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
 | `prod_fn` | [`test_structural_parity.py`](../tests/reference_parity/test_structural_parity.py) |
 | `proximal_regression` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
@@ -1114,11 +1331,13 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `ps_select` | [`test_matching_b_dec08_parity.py`](../tests/reference_parity/test_matching_b_dec08_parity.py) |
 | `pwcorr` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `q_learning` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
+| `qcount` | [`test_count_models_b7_parity.py`](../tests/reference_parity/test_count_models_b7_parity.py) |
 | `qqsynth` | [`test_oct2026_fifth_pass.py`](../tests/reference_parity/test_oct2026_fifth_pass.py) |
 | `qte_hd_panel` | [`test_hd_panel_qte.py`](../tests/reference_parity/test_hd_panel_qte.py) |
 | `quadrat_test` | [`test_spatial_gini_pointpattern_parity.py`](../tests/reference_parity/test_spatial_gini_pointpattern_parity.py) |
 | `quantile_forest` | [`test_grf_family_statistical_parity.py`](../tests/reference_parity/test_grf_family_statistical_parity.py) |
 | `quasi_untreated_test` | [`test_did_had_parity.py`](../tests/reference_parity/test_did_had_parity.py) |
+| `random_forest` | [`test_ml_r_parity.py`](../tests/reference_parity/test_ml_r_parity.py) |
 | `random_sample` | [`test_random_sample_randomizr_parity.py`](../tests/reference_parity/test_random_sample_randomizr_parity.py) |
 | `randomize` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) (+1) |
 | `rank` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
@@ -1150,7 +1369,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `read_gwt` | [`test_spatial_correlogram_gal_R_parity.py`](../tests/reference_parity/test_spatial_correlogram_gal_R_parity.py) |
 | `regime` | [`test_longitudinal_parity.py`](../tests/reference_parity/test_longitudinal_parity.py) |
 | `regression_forest` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
-| `regtable` | [`test_gaps_econ_parity.py`](../tests/reference_parity/test_gaps_econ_parity.py) |
+| `regtable` | [`test_gaps_econ_parity.py`](../tests/reference_parity/test_gaps_econ_parity.py) (+1) |
 | `replay_correction` | [`test_replay_correction_parity.py`](../tests/reference_parity/test_replay_correction_parity.py) |
 | `result_card` | [`test_hdfe_fit_stats_reghdfe.py`](../tests/reference_parity/test_hdfe_fit_stats_reghdfe.py) |
 | `ripley` | [`test_spatial_gini_pointpattern_parity.py`](../tests/reference_parity/test_spatial_gini_pointpattern_parity.py) |
@@ -1164,7 +1383,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `rreg` | [`test_rreg_stata_parity.py`](../tests/reference_parity/test_rreg_stata_parity.py) |
 | `runtest` | [`test_runtest_parity.py`](../tests/reference_parity/test_runtest_parity.py) |
 | `rwd_rct_concordance` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
-| `savage_dickey` | [`test_bayes_regress_exact_posterior.py`](../tests/reference_parity/test_bayes_regress_exact_posterior.py) |
+| `savage_dickey` | [`test_bayes_extensions_exact_posterior.py`](../tests/reference_parity/test_bayes_extensions_exact_posterior.py) (+2) |
 | `scalar_iv_projection` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `scigan` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
 | `sdem` | [`test_spatial_durbin_error_Stata_parity.py`](../tests/reference_parity/test_spatial_durbin_error_Stata_parity.py) |
@@ -1179,18 +1398,18 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `share_within_buffer` | [`test_oct2026_fourth_pass.py`](../tests/reference_parity/test_oct2026_fourth_pass.py) |
 | `sharp_ope_unobserved` | [`test_ope_parity.py`](../tests/reference_parity/test_ope_parity.py) |
 | `sktest` | [`test_dynamic_modelling_parity.py`](../tests/reference_parity/test_dynamic_modelling_parity.py) (+1) |
+| `smc_filter` | [`test_bayes_integration_exact.py`](../tests/reference_parity/test_bayes_integration_exact.py) |
 | `smm` | [`test_smm_known_truth.py`](../tests/reference_parity/test_smm_known_truth.py) |
 | `snaft` | [`test_snaft_whatif_parity.py`](../tests/reference_parity/test_snaft_whatif_parity.py) |
 | `snmm` | [`test_frontier_known_truth_recovery.py`](../tests/reference_parity/test_frontier_known_truth_recovery.py) |
 | `space_filling` | [`test_joseph_doe_parity.py`](../tests/reference_parity/test_joseph_doe_parity.py) |
-| `spatial_correlogram` | [`test_spatial_correlogram_gal_R_parity.py`](../tests/reference_parity/test_spatial_correlogram_gal_R_parity.py) |
 | `spatial_did` | [`test_spatial_models_parity.py`](../tests/reference_parity/test_spatial_models_parity.py) (+1) |
 | `spatial_gini` | [`test_spatial_gini_pointpattern_parity.py`](../tests/reference_parity/test_spatial_gini_pointpattern_parity.py) |
 | `spec_curve` | [`test_gaps_econ_parity.py`](../tests/reference_parity/test_gaps_econ_parity.py) (+1) |
 | `spillover` | [`test_interference_parity.py`](../tests/reference_parity/test_interference_parity.py) |
 | `srm_test` | [`test_gaps_ml_parity.py`](../tests/reference_parity/test_gaps_ml_parity.py) |
-| `ssc` | [`test_ssc_presets_Stata_parity.py`](../tests/reference_parity/test_ssc_presets_Stata_parity.py) |
-| `stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+13) |
+| `ssc` | [`test_ssc_presets_Stata_parity.py`](../tests/reference_parity/test_ssc_presets_Stata_parity.py) (+1) |
+| `stata` | [`test_bitest_stata_parity.py`](../tests/reference_parity/test_bitest_stata_parity.py) (+14) |
 | `stochastic_dominance` | [`test_distributional_te_parity.py`](../tests/reference_parity/test_distributional_te_parity.py) |
 | `stochvol` | [`test_bayes_timeseries_exact_posterior.py`](../tests/reference_parity/test_bayes_timeseries_exact_posterior.py) |
 | `structural_mdp` | [`test_oct2026_second_pass.py`](../tests/reference_parity/test_oct2026_second_pass.py) |
@@ -1220,15 +1439,14 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `te_rank` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `te_summary` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `text_treatment_effect` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
-| `tnbreg` | [`test_tnbreg_stata_parity.py`](../tests/reference_parity/test_tnbreg_stata_parity.py) |
-| `tpoisson` | [`test_tpoisson_stata_parity.py`](../tests/reference_parity/test_tpoisson_stata_parity.py) |
+| `tnbreg` | [`test_count_models_b7_parity.py`](../tests/reference_parity/test_count_models_b7_parity.py) (+3) |
+| `tpoisson` | [`test_spost_parity.py`](../tests/reference_parity/test_spost_parity.py) (+1) |
 | `translog_design` | [`test_translog_design_parity.py`](../tests/reference_parity/test_translog_design_parity.py) |
 | `transport_generalize` | [`test_transport_parity.py`](../tests/reference_parity/test_transport_parity.py) |
 | `trim_and_fill` | [`test_gaps_meta_parity.py`](../tests/reference_parity/test_gaps_meta_parity.py) |
 | `truncated_product` | [`test_rosenbaum_itos_parity.py`](../tests/reference_parity/test_rosenbaum_itos_parity.py) |
 | `ts_features` | [`test_forecasting_r_parity.py`](../tests/reference_parity/test_forecasting_r_parity.py) |
-| `tsay_test` | [`test_book_dec05r2_ts_garch_parity.py`](../tests/reference_parity/test_book_dec05r2_ts_garch_parity.py) |
-| `tssmooth` | [`test_tssmooth_parity.py`](../tests/reference_parity/test_tssmooth_parity.py) |
+| `tsay_test` | [`test_book_dec05r2_ts_garch_parity.py`](../tests/reference_parity/test_book_dec05r2_ts_garch_parity.py) (+1) |
 | `tune_causal_forest` | [`test_tune_causal_forest.py`](../tests/test_tune_causal_forest.py) |
 | `tvar` | [`test_tvar_parity.py`](../tests/reference_parity/test_tvar_parity.py) |
 | `tvp_var_sv` | [`test_tvp_var_sv_parity.py`](../tests/reference_parity/test_tvp_var_sv_parity.py) |
@@ -1242,7 +1460,7 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `var_autocov` | [`test_book_dec08_ts_var_parity.py`](../tests/reference_parity/test_book_dec08_ts_var_parity.py) |
 | `var_backtest` | [`test_book_dec08_risk_nonparam_parity.py`](../tests/reference_parity/test_book_dec08_risk_nonparam_parity.py) |
 | `vcnet` | [`test_oct2026_third_pass.py`](../tests/reference_parity/test_oct2026_third_pass.py) |
-| `vcov` | [`test_fixest_postestimation_parity.py`](../tests/reference_parity/test_fixest_postestimation_parity.py) (+1) |
+| `vcov` | [`test_fixest_postestimation_parity.py`](../tests/reference_parity/test_fixest_postestimation_parity.py) (+2) |
 | `vcov_compare` | [`test_vcov_refit_identity.py`](../tests/reference_parity/test_vcov_refit_identity.py) |
 | `weighted_rank` | [`test_rosenbaum_itos_parity.py`](../tests/reference_parity/test_rosenbaum_itos_parity.py) |
 | `weighted_rank_power` | [`test_rosenbaum_itos_parity.py`](../tests/reference_parity/test_rosenbaum_itos_parity.py) |
@@ -1259,6 +1477,6 @@ Recovers a known DGP truth / closed-form identity within tolerance; no cross-pac
 | `yun_nonlinear` | [`test_closed_form_identities.py`](../tests/reference_parity/test_closed_form_identities.py) |
 | `ztest` | [`test_textbook_syllabus_stata_parity.py`](../tests/reference_parity/test_textbook_syllabus_stata_parity.py) |
 
-## unverified — 724 functions
+## unverified — 915 functions
 
 These are registered public functions with no cross-language or published-reference parity evidence attached **yet**. This is the honest coverage gap, not a claim of incorrectness — many are frontier methods with no Stata/R sibling to align against. Query any of them with `sp.parity_status(name)`; the closing roadmap lives in [`docs/dev/parity_status_roadmap.md`](dev/parity_status_roadmap.md).

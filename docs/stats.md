@@ -12,8 +12,8 @@
 
 | Ecosystem / Project                  | Method     |  Files | Lines of code | Primary focus                      |
 | ------------------------------------ | ---------- | -----: | ------------: | ---------------------------------- |
-| **StatsPAI** `src/statspai/`         | measured   |  1,519 |   **860,098** | validation-tiered causal inference |
-| StatsPAI tests (`tests/`)            | measured   |  2,739 |       603,777 | —                                  |
+| **StatsPAI** `src/statspai/`         | measured   |  2,069 | **1,087,769** | validation-tiered causal inference |
+| StatsPAI tests (`tests/`)            | measured   |  3,170 |       680,338 | —                                  |
 | statsmodels 0.14.x                   | measured   |    948 |   **381,981** | GLM / time series / general        |
 | linearmodels                         | measured   |    131 |        36,607 | panel / IV                         |
 | **Python causal-inference subtotal** |            |  1,079 |   **418,588** |                                    |
@@ -39,83 +39,87 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 
 | Module              | LOC    | Files | Registered functions (`sp.*`) |
 | ------------------- | -----: | ----: | ----------------------------: |
-| `did` | 71,136 | 113 | 107 |
-| `agent` | 57,301 | 91 | 4 |
-| `timeseries` | 52,810 | 108 | 127 |
-| `regression` | 49,165 | 81 | 79 |
-| `synth` | 34,508 | 52 | 56 |
-| `matching` | 25,499 | 46 | 49 |
-| `rd` | 25,378 | 43 | 57 |
-| `inference` | 24,974 | 52 | 76 |
-| `panel` | 23,773 | 45 | 42 |
-| `mcmc` | 20,879 | 34 | 57 |
-| `core` | 20,491 | 42 | 8 |
-| `smart` | 18,136 | 22 | 31 |
-| `diagnostics` | 17,502 | 32 | 50 |
-| `forest` | 16,939 | 18 | 33 |
-| `output` | 15,986 | 23 | 42 |
-| `spatial` | 13,452 | 44 | 53 |
-| `iv` | 12,802 | 24 | 25 |
-| `dml` | 11,603 | 28 | 17 |
-| `postestimation` | 11,351 | 24 | 25 |
-| `decomposition` | 10,733 | 20 | 34 |
-| `multilevel` | 10,336 | 18 | 15 |
-| `fast` | 9,499 | 20 | 0 |
-| `structural` | 9,330 | 26 | 21 |
-| `survival` | 9,221 | 19 | 20 |
-| `plots` | 8,900 | 21 | 9 |
-| `utils` | 8,073 | 19 | 46 |
-| `dag` | 7,264 | 13 | 27 |
-| `tmle` | 6,747 | 11 | 15 |
-| `causal_discovery` | 6,736 | 17 | 26 |
-| `fixest` | 6,545 | 10 | 4 |
+| `timeseries` | 86,914 | 189 | 222 |
+| `regression` | 73,370 | 149 | 119 |
+| `did` | 71,872 | 116 | 107 |
+| `agent` | 59,746 | 95 | 4 |
+| `mcmc` | 48,065 | 97 | 113 |
+| `synth` | 35,020 | 54 | 56 |
+| `panel` | 27,808 | 56 | 48 |
+| `matching` | 26,907 | 51 | 54 |
+| `inference` | 25,501 | 53 | 76 |
+| `rd` | 25,393 | 43 | 57 |
+| `_specs` | 22,880 | 38 | 0 |
+| `core` | 22,178 | 50 | 8 |
+| `postestimation` | 20,649 | 53 | 34 |
+| `diagnostics` | 19,943 | 38 | 59 |
+| `smart` | 18,227 | 22 | 31 |
+| `forest` | 17,897 | 20 | 35 |
+| `nonparametric` | 16,714 | 37 | 53 |
+| `spatial` | 16,404 | 51 | 63 |
+| `output` | 16,082 | 23 | 42 |
+| `iv` | 15,966 | 28 | 31 |
+| `multilevel` | 14,663 | 29 | 15 |
+| `survival` | 13,155 | 28 | 26 |
+| `dml` | 12,162 | 29 | 18 |
+| `tmle` | 10,952 | 19 | 26 |
+| `decomposition` | 10,778 | 20 | 34 |
+| `structural` | 10,398 | 28 | 21 |
+| `fast` | 9,509 | 20 | 0 |
+| `causal_discovery` | 9,255 | 23 | 37 |
+| `plots` | 9,034 | 21 | 9 |
+| `frontier` | 8,982 | 17 | 24 |
+| `utils` | 8,703 | 20 | 58 |
+| `dag` | 8,458 | 15 | 29 |
+| `mediation` | 8,133 | 19 | 13 |
+| `selection` | 7,840 | 21 | 19 |
+| `experimental` | 7,128 | 16 | 31 |
+| `fixest` | 7,036 | 11 | 4 |
+| `gmm` | 6,742 | 15 | 7 |
 | `mendelian` | 5,996 | 14 | 41 |
+| `risk` | 5,908 | 19 | 25 |
 | `doe` | 5,893 | 14 | 24 |
-| `gmm` | 5,848 | 14 | 5 |
-| `experimental` | 5,800 | 13 | 26 |
-| `metalearners` | 5,612 | 10 | 25 |
-| `bayes` | 5,455 | 12 | 20 |
-| `nonparametric` | 5,310 | 12 | 20 |
-| `frontier` | 5,285 | 8 | 12 |
+| `metalearners` | 5,623 | 10 | 25 |
+| `bayes` | 5,461 | 12 | 20 |
+| `qte` | 4,821 | 10 | 12 |
+| `ml` | 4,797 | 12 | 18 |
 | `workflow` | 4,788 | 5 | 3 |
-| `mediation` | 4,508 | 10 | 9 |
 | `robustness` | 4,472 | 8 | 14 |
+| `multivariate` | 4,430 | 10 | 18 |
 | `datasets` | 4,351 | 9 | 5 |
-| `qte` | 4,306 | 9 | 12 |
 | `interference` | 4,047 | 12 | 23 |
-| `selection` | 3,941 | 10 | 12 |
-| `bounds` | 3,936 | 8 | 12 |
-| `rlasso` | 3,766 | 8 | 10 |
-| `survey` | 3,751 | 10 | 12 |
+| `bounds` | 3,955 | 8 | 12 |
+| `rlasso` | 3,919 | 9 | 10 |
+| `measurement_error` | 3,918 | 12 | 6 |
+| `neural_causal` | 3,905 | 7 | 19 |
+| `survey` | 3,893 | 10 | 12 |
 | `network` | 3,657 | 9 | 33 |
 | `epi` | 3,565 | 7 | 23 |
-| `neural_causal` | 3,458 | 6 | 18 |
+| `power` | 3,397 | 9 | 17 |
 | `bartik` | 3,353 | 6 | 9 |
+| `conformal_causal` | 3,281 | 11 | 22 |
+| `causal_text` | 3,276 | 6 | 8 |
 | `adverse_selection` | 3,263 | 9 | 10 |
-| `conformal_causal` | 3,149 | 10 | 22 |
 | `causal_llm` | 3,143 | 10 | 15 |
-| `crossval` | 3,013 | 7 | 2 |
-| `power` | 3,008 | 8 | 16 |
-| `policy_learning` | 2,975 | 6 | 8 |
-| `causal_text` | 2,662 | 5 | 7 |
-| `measurement_error` | 2,611 | 8 | 3 |
-| `risk` | 2,457 | 8 | 17 |
-| `multivariate` | 2,250 | 5 | 10 |
+| `portfolio` | 3,038 | 9 | 14 |
+| `crossval` | 3,015 | 7 | 2 |
+| `policy_learning` | 2,980 | 6 | 8 |
+| `dose_response` | 2,561 | 6 | 7 |
+| `principal_strat` | 2,112 | 4 | 5 |
+| `question` | 2,109 | 3 | 6 |
 | `ope` | 2,106 | 4 | 9 |
-| `question` | 2,105 | 3 | 6 |
 | `proximal` | 2,065 | 8 | 13 |
-| `mht` | 1,975 | 5 | 10 |
+| `copulas` | 1,993 | 7 | 6 |
+| `mht` | 1,992 | 5 | 10 |
 | `bcf` | 1,952 | 5 | 8 |
 | `target_trial` | 1,639 | 7 | 9 |
-| `dose_response` | 1,542 | 4 | 5 |
 | `fairness` | 1,502 | 3 | 9 |
 | `gformula` | 1,483 | 4 | 6 |
 | `bunching` | 1,449 | 5 | 8 |
+| `dtr` | 1,437 | 6 | 8 |
 | `bridge` | 1,345 | 8 | 2 |
+| `replay` | 1,298 | 5 | 4 |
 | `imputation` | 1,274 | 4 | 4 |
-| `replay` | 1,268 | 5 | 4 |
-| `principal_strat` | 1,257 | 2 | 3 |
-| `dtr` | 1,203 | 5 | 8 |
 | `causal_impact` | 1,200 | 3 | 3 |
 | `longitudinal` | 1,178 | 3 | 7 |
 | `causal_rl` | 1,103 | 5 | 12 |
@@ -133,7 +137,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `checks` | 154 | 2 | 0 |
 | `causal` | 124 | 1 | 0 |
 | `schemas` | 0 | 0 | 0 |
-| **Total** | **879,548** | **1570** | **1846** |
+| **Total** | **1,087,769** | **2069** | **2266** |
 ## 3 · Causal-inference coverage matrix (full)
 
 Legend: B = broad API coverage within this comparison table; Y = implemented entry points; P = partial, scattered, or single-algorithm support; N = no first-class entry point. These are API-breadth labels, not validation tiers.

@@ -27,3 +27,52 @@
 ### 第三批教材报告的待定项：决定（2026-12-08）
 
 - `sp.bma` 的 always 项不加 g 先验（Stata `bmaregress` 会加）。这需要新选项，留到以后；差异已在文档里写明。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### Bayesian choice, marketing and hierarchical models
+
+- **选择模型、混合分布与层次模型（2026-12，`mcmc/choice.py`、`mixlogit_hb.py`、`mvn_mix.py`、`nonhomothetic.py`、`scale_usage.py`、`_iv_dp.py`、`_mixed_gibbs.py`）**：长表输入共用 `choice.choice_arrays`（底层是 `regression/_choice_data.prepare_choice`），新增选择模型不要另写一套校验。混合分布的分配一律在分量参数积分掉之后抽（`_mvn_core.NormalMixture`，Neal 算法 3），DP、有限混合、HB logit、DP 误差 IV 共用这一个类。
+- **证据分三层**：小模型精确答案（网格积分、6 个点的全部划分）、Geweke 联合分布检验（`test_bayes_choice_joint_distribution.py`）、与 bayesm / MCMCpack / Stata 长链比较（`test_bayes_choice_parity.py`，按合并的 MC 标准误算 z）。第三层只算 S，不写成「对齐」，没有进 `parity_promotions`。
+- **Geweke 检验不是万能的**：故意删掉刻度使用模型里曲率步的 Jacobian，联合检验没有发现，固定其余参数后对网格条件后验的检验差 55 个标准误。改采样器的某一步时给这一步单独写条件分布检验。
+- **`bayes_mixed` 的 `delta_prior` 按 D 缩放**：`vec(Delta) | D ~ N(0, D ⊗ A^-1)` 带一个 `|D|^(-k/2)` 因子，等于平坦先验加上 k 个自由度（k = 1 + unit_regressors 个数）。与公式里直接写交互项的结果差一点是先验不同，不是 bug，测试里用这个恒等式。
+- **DP 混合的矩只对已占用的簇求**：把基测度的原子算进去，`mean_precision=0.01` 时协方差大到没有意义。
+- **非位似 logit 用 HMC**：随机游走的有效样本量只有 5 到 26，`_hmc.py` 下 12000 次抽样有 950 到 3800。
+- **bayesm 3.1.7 / MCMCpack 1.7.2 当参考时的坑**（全部黑盒跑出来的）：`rscaleUsage` 在网格上抽 `Lambda`，网格里有奇异矩阵，链一旦落上去 `Lambda` 和 `tau` 就再也不动，自带的 `customerSat` 数据也一样，只能用多条短链并丢掉落入奇异点的，`e` 动得很慢，要从两端各起一半链；`rivDP` 传 `Prioralpha` 报 `Istarmin` 未找到、`SCALE = FALSE` 报 `scalex` 未找到，只能用默认的浓度先验；`rDPGibbs` 的基测度自由度在只有一个簇时与文档先验的闭式不符（14.65 对 9.69），所以 `learn_base=True` 不声称等于 bayesm；`rhierMnlRwMixture` 两个分量配默认 `Amu = 0.01` 时两边都几乎不混合，比较时用 `Amu = 1`；`MCMChpoisson` 在 R 4.2 以后被自己的计数检查拦住，改用 Stata `mepoisson ... || obs:`；`MCMChlogit` 的 `sigma2` 上尾比我们略厚（97.5% 分位高 0.2 到 0.3 个 sd），原因没有查清，只比较均值。
+- **HB logit 里独占一簇的人后验左尾很重**：一条链的均值不稳（两条 5 万次的链是 -2.70 和 -2.88，bayesm 是 -2.83），中位数三者都是 -2.61，比较时用中位数。
+
+### Bayesian time series and macro
+
+- 新采样器全部有精确性证据：小例子与穷举 / 积分 / 稠密正态对照，大例子用单步 Geweke 不变性检验（先验抽参数、模拟数据、跑几步、对均值变化做 z 检验）。逐次条件法配批均值曾给出 |z|≈2.5–2.9 的假警报，不要用它。
+- 对数波动率用精确块核（numba），不用 KSC 混合近似。所以与 bvartools 比时波动率路径只能在 0.15 后验标准差内一致，系数则在 MCSE 内一致。
+- `bayes_vecm(prior="space")`：秩小于变量数时，(alpha, beta) 到 (A, B) 的 Jacobian 给 B 的先验多出 |B'P^{-1}B|^{(K-k1)/2}，已用 Metropolis 修正。是联合不变性检验发现的（修正前 z = -10），不要删。
+- `bayes_garch(presample=)`：默认 'stata'（样本方差起步），'zero' 是 R bayesGARCH 的约定。两者是不同的量，与 R 对齐时必须用 'zero'。
+- `bayes_mswitch` 的初始分布取遍历分布，靠 MH 修正保持精确；`states` 长度是 T - p。
+- `bayes_dfm(initial='zero')` 对应 bvartools 的约定；默认 'diffuse' 给前 p 个因子 N(0, 10)。
+- 已有的 `bvar` / `stochvol` / `bayes_arima` 默认路径一个数都没变（抽样 md5 一致）。
+
+### Bayesian causal and special models (done)
+
+- 共享层：`mcmc/_gibbs.run_sampler` 是带 `start/step/row` 的通用链循环；`adapt` 只在 burn-in 调用，`keep` 只看保留的抽样。新采样器沿用它，`continue_from` 才能与一条长链逐位相同。
+- `_lgm.py` + `_lgm_likelihoods.py` + `_lgm_effects.py` + `_sparse_chol.py` 是 `sp.inla`/`bayes_gam`/`bayes_apc`/`bayes_recurrent` 的共同潜高斯层；FieldSampler 步长被限制在 [0.7, 1.8] x 2.4/sqrt(d)，放开会让 ESS 掉到几十。
+- R-INLA 不是金标准：其 rw2 + 额外趋势约束要设 `rankdef=2`，模型 C 的边际似然与精确值差 2.4；差异时以 brute-force 求积为裁判，别把我们的数改去贴 R-INLA。
+- `bayes_apc` 的斜率依赖 `drift=` 是设计（线性趋势不可识别），速率和曲率不依赖；不要“修”成唯一斜率。
+- `bayes_recurrent` 的 entry 缺省按数据行序（同一 id 内）推断，不排序；排序会把误传的 gap time 掩盖掉。
+- `bayes_heckman` 的 rho 先验是 `rho/sqrt(1-rho^2) ~ N(0, t)`，与结果单位无关；Stata 对齐时用 logdensity 写同一先验。
+- `bayes_impute_po` 默认 IG(1, 0.01) 是 Imbens-Rubin 书中的先验，对配对小样本会出方差尖峰，文档建议 `'uniform'`；不要改默认。两部分模型的 ate 均值在先验下无有限期望，读中位数。
+- `bayes_sdid` 区间只描述噪声，不含权重失配；处理组在控制组边缘时覆盖率约 0.90（`sp.sdid` placebo 0.85），已写入 Notes。
+- Ramirez 书里的 "SDiD" 实际是交错 DiD（可用 `sp.bayes_did`/`bayes_regress` 做）；本包交付的是贝叶斯合成 DiD，书中情形不受影响。
+- `bayes_principal_strat`：结局与系数在标准化数据上设先验；`prior_obs` 按 Hirano 等的人工数据分配（层 4w、每格 w、排除约束层 2w）。书中 Stan 代码层权重是 w（注释 "should be 4 times?"），我们取 4w；按书的权重复现了 −0.15。书中 generated quantities 对 always-taker 写错了向量（`Y_1_00[n]`），影响很小。
+- 放松排除约束时后验可双峰（150 个样本的测试 DGP 就是）：单个 t 提议的重要性抽样会漏掉一个峰，所以测试用可分辨的 DGP；采样器加了“层求和后”的自适应随机游走才能在两峰间移动，别删。
+
+### Bayesian regression models
+
+- 变点模型的 Markov 先验（Chib 1998）里，最后一个区段是吸收态，不给它的停留概率加权。先前的实现加了权，枚举测试用了同一个错误定义所以没发现，是 R `MCMCpack` 的对照抓出来的。不要改回去。
+- 变点的边际似然以「所有变点都落在样本内」为条件，比 Chib 的数大一个已知常数，这样不同变点数之间才可比。
+- 偏正态误差写作 `delta |u| + sigma v`，均值不为零，截距是位置参数；`predict` 已加上 `delta sqrt(2/pi)`。
+- 先验文本里 `normal(0, 10)` 会被拒绝，必须写 `sd=` 或 `var=`：Stata 读作方差，Stan 读作标准差。
+- Gibbs 类模型的续链与一次长链逐位相同；Metropolis 类模型整段抽提议，续链只保证可复现。
+- R `BayesFactor` 的单侧相关检验不能当参考：它的两个单侧值平均后不等于它自己的双侧值，我们的相等。它的 ANOVA 默认重要性抽样在一个设计上偏约 0.6%，二维求积与我们一致，所以 fixture 用 `method="simple"`。
+- 辅助粒子滤波第一阶段用 0.8/0.2 的防御性混合权重；去掉混合后似然估计的方差会失控。
+- 有序处理的似然对应 Stata `entreat(d = ..., nointeract nocutsinteract)`，缺省的 `entreat()` 给每个处理水平各自的系数和切点，是另一个模型。
+- 检查后验时，先确认测试自己写的密度与 docstring 一致：偏正态的测试曾按错误的 docstring 写成零均值，表现为重要性样本过薄，不是采样器的问题。

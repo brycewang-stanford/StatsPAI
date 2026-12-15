@@ -18,3 +18,10 @@
 - **回归法 V 的 sweep 规则与 `custom_v=`（2026-12-05，⚠️，第二批教材报告）**：`regression_based_v` 对所有数据形状都用 Stata 的 sweep 规则（`_swept_columns`），不再只在单位数不够时用；满秩设计上它就是普通最小二乘，结果不变。Haiti 上权重由此等于 Stata `synth`。`sp.synth(custom_v=)` = Stata `customV()`：与 Stata 一样先把预测变量按标准差缩放，同一个 V 用于处理单位和每一个安慰剂（含并行路径），`model_info['custom_v']` 归一到和为 1；与 `v_method='nested'` / `'equal'` 同用拒绝。`fect(cv=True)` 在 `random_state` 为 None 时用 `seed` 定折。
 - **`mspe_period` 的区间写法（2026-12-08，Remix 报告 B1）**：`mspe_period=slice(a, b)` 是闭区间，和 `special_predictors` 里的 `slice` 一样（`_resolve_period_spec`），对应 Stata `mspeperiod(a(1)b)`。列表或元组仍是逐个列出的时期；两元素元组如果两端之间还有数据里的时期，发 `UserWarning` 指出只用了两期（得克萨斯例子里 `(1985, 1993)` 让州 6 的权重从 0.408 变成 0.514）。不把元组改读成区间：那会悄悄改变已有调用的结果。
 - **`sp.sdid` 的权重只有一种形状（2026-12-13）**：`treated_unit=` 写法一律是 `["unit", "weight"]` 的表加 `time_weights` 序列，走 `treat=` 路径（noinference、协变量）时由 `_sdid_block_via_treat` 转换。`treat=` 写法仍是每个队列一列。
+
+## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
+
+### DiD, IV, synthetic control, RD, QTE
+
+- `bias_correct="ols"` 对照 allsynth。Stata 把权重舍入到三位小数，所以端到端只到 2e-3；给定同一组权重是 3e-6。ridge 的随机折没有对照。
+- `fect(parity="stata")` 只改迭代和停止规则；`tol` 足够小时两者相同。

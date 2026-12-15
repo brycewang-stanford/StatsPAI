@@ -68,6 +68,451 @@ All notable changes to StatsPAI will be documented in this file.
   and `causal_question` cites Hernán & Robins (2016) [@hernan2016using]
   in place of a single-author "Hernan (2016)".
 
+### Retest of 1.51.1 on 108 textbook reports
+
+A retest of 1.51.1 against the scripts of 108 textbooks left 381 open
+items: wrong numbers, missing options and missing functions. Each is
+answered here, against Stata 18, R or a known truth where one exists.
+Results that change are listed in `MIGRATION.md` under
+"1.52.0 → next release" with ⚠️. Where the old behaviour was kept by
+decision, an opt-in option now gives the other convention.
+
+#### Marginal effects and postestimation
+
+- `sp.avg_comparisons`, `sp.predictions`, `sp.slopes` and `sp.hypotheses` take `equivalence=(low, high)` and add
+  the two one-sided tests (TOST).
+- `sp.hypotheses` reads formulas such as `"difference ~ pairwise | g"`, weight matrices and numbers, and the
+  table functions accept `hypothesis=` directly.
+- `sp.comparisons` / `sp.avg_comparisons`: `cross=True` changes several variables at once. New comparisons
+  `lift`, slopes and elasticities, or your own function of the two predictions.
+- `sp.datagrid` builds the rows to evaluate, as R `marginaleffects::datagrid`.
+- `sp.inferences` gives bootstrap, simulation or conformal inference to a marginal-effects table.
+- `sp.predictions`, `sp.comparisons` and `sp.slopes` work on scikit-learn and other models with `predict` or
+  `predict_proba`. They have no standard errors until `sp.inferences` adds them.
+- `sp.conformal_regression` has `method="cv+"` with `folds=`.
+- `sp.logit`, `sp.probit` and `sp.cloglog` accept `vce="hc2"` and `"hc3"`, equal to R `sandwich::vcovHC`.
+- `sp.test(..., mtest="holm")` also tests each restriction on its own with adjusted p-values (Stata `mtest`).
+- `sp.stepwise(family="logit", ...)` selects terms for binary and count models with Stata's `stepwise` rules, or
+  by AIC / BIC as R `step`.
+- `sp.profile_ci` and `fit.conf_int(method="profile")` give profile-likelihood intervals (R `confint(glm)`).
+- `sp.comparisons(comparison="ratioavg")` returns one row per contrast instead of n identical rows.
+- `sp.conformal_regression`: a rounding error could pick the next order statistic when `(1 - alpha)(n + 1)` is a
+  whole number; fixed (slightly narrower intervals at unusual levels).
+
+#### Margins and fit statistics after count, choice and survival models
+
+- `sp.margins`, `sp.margins_at`, `sp.avg_predictions`, `sp.avg_comparisons` and their unit-level forms work after `sp.zip_model`, `sp.zinb` and `sp.hurdle`, for the expected count (default), `pr(k)`, `pr(a,b)` and the parts of the model, with delta-method standard errors (checked against Stata 18).
+- `sp.margins` and its family work after `sp.survreg` and `sp.stintreg`: median time (Stata's default), mean time, log times, hazard ratio, linear prediction and `surv(t)`, with and without frailty.
+- `sp.margins` and `sp.margins_at` work after `sp.nlogit`. After `sp.clogit(alt=)`, `sp.mprobit` and `sp.nlogit` they accept `at=`, `method="mem"`, `contrast=`, `subset=` and the new `alternative=` (one alternative at a time, all together, or a named one).
+- `sp.nlogit` takes `case_vars=`, and its result predicts choice, conditional and nest probabilities and inclusive values for new data.
+- `sp.listcoef` (new) lists odds ratios or factor changes, percent changes and standardized coefficients, as SPost's `listcoef`.
+- `sp.mchange` (new) tabulates the change of a prediction for +1, +1 SD, a marginal change or any amount of each regressor, as SPost's `mchange`.
+- `sp.countfit` (new) fits the Poisson, negative binomial, ZIP and ZINB models on one sample and compares coefficients, predicted counts, AIC, BIC and tests, as SPost's `countfit`.
+- `sp.fitstat` covers zero-inflated, hurdle, tobit and truncated count models.
+- `sp.fitstat` (⚠️ correctness fix): after `sp.tpoisson` and `sp.tnbreg` it read the truncation limit as the log-likelihood and reported `ll = 0`. All its statistics change there.
+- `sp.avg_predictions`, `sp.avg_comparisons` and `sp.margins` work after `sp.bayes_mixed` and `sp.bayes_regress` and summarise the posterior draws.
+
+#### Discrete-choice and ordered models
+
+- `sp.mlogit(constraints=)`: linear constraints within and across equations (Stata `constraint`).
+- **Correctness fix**: `sp.mlogit(rrr=True)` tests a ratio of one and exponentiates the interval of the coefficient, as Stata `mlogit, rrr`; it tested a ratio of zero, so every term looked significant.
+- **Correctness fix**: `sp.regtable(eform=True)` does not exponentiate a fit that already reports ratios.
+- `sp.mlogtest`: Wald / LR tests of regressors, combining outcomes, Hausman, suest and Small-Hsiao tests of IIA.
+- **Correctness fix**: `mlogit(...).iia_test` covers the base category and follows Stata `hausman` when the covariance difference is nearly singular.
+- `sp.slogit` (stereotype logit), `sp.rologit` (rank-ordered logit with ties and incomplete rankings), `sp.hevlogit` (heteroskedastic logit), `sp.mvprobit` (multivariate probit).
+- `sp.ordinal_model`: cumulative, continuation, stopping and adjacent-category models with five links, a scale equation and non-parallel slopes.
+- `sp.ordinal_gof`: ordinal Hosmer-Lemeshow, Lipsitz and Pulkstenis-Robinson tests.
+- `sp.score_test`: score tests after `clogit` and `mixlogit` (R `mlogit::scoretest`).
+- `sp.mixlogit`: censored, truncated, Johnson S_B and zero-mean normal coefficients, correlation within a subset, about four times faster on the Stata comparison data (3.2 s to 0.7 s).
+- `sp.mprobit(start=, maxiter=, vce=, cluster=)`; `maxiter=0` evaluates the likelihood at given values.
+- `sp.power("logistic")` / `sp.power_logistic` (Demidenko 2007).
+- `result.diagnostics` accepts every spelling of the likelihood statistics; `[2]Intercept` reads `[2]_cons`; `brant_test` can be called.
+
+#### Count models and GLM
+
+- `sp.count_reg` (new): count regression with a choice of distribution (Poisson, NB2, NB1, NB-P, generalized Poisson, Famoye, Waring, Poisson-inverse Gaussian) and of observation (zero inflation, truncation, censoring, heaped reports), checked against Stata 18.
+- `sp.gnbreg`, `sp.gpoisson`, `sp.cpoisson` (new): short entries for the generalized negative binomial, generalized Poisson and censored count models.
+- `sp.qcount` (new): quantile regression for counts (Machado and Santos Silva), with a report of the simulation noise.
+- `sp.bivariate_count` and `sp.bipoisson` (new): two correlated counts, by a common shock, shared frailty, Famoye's factor or a copula.
+- `sp.tnbreg` takes `dispersion="constant"` for the zero-truncated NB1.
+- `sp.glm` has a Tweedie family with given or estimated power, linear `constraints=`, HAC variances with three kernels, and the canonical negative binomial link with alpha estimated.
+- `sp.custom_family` and `sp.custom_link` (new): a variance function or link of your own in `sp.glm`.
+- `sp.glm` results have `influence()` (leverage, Cook's distance) and standardized, studentized and modified residuals.
+- `sp.gee` takes `corstr="ar2"` and higher orders, and a negative binomial family with a known `nb_alpha=`.
+- `sp.estat(result, "gof")` gives the deviance and Pearson goodness-of-fit tests after a Poisson fit.
+- `sp.poisson` (⚠️ correctness fix): with whole-number frequency weights the printed deviance, Pearson statistic, dispersion and overdispersion test ignored the weights. Coefficients and standard errors do not change.
+- `sp.glm` (⚠️ correctness fix): Pearson and deviance residuals after a `cbind(successes, failures)` outcome now count the trials of the row, as R and Stata do.
+- `sp.poisson`, `sp.nbreg` and `sp.xtnbreg` with `irr=True` (⚠️ correctness fix): z, the p-value and the interval are now those of the coefficient, as in Stata. They tested whether the ratio is zero, so every ratio looked significant. Estimates and standard errors do not change.
+- `sp.glm` (⚠️ correctness fix): `robust="hc2"` and `"hc3"` with a non-canonical link (probit, cloglog, gamma with a log link) now equal R `sandwich`.
+
+#### Finite mixtures, extended regressions and latent-variable models
+
+- `sp.eregress`, `sp.eprobit`, `sp.eoprobit`, `sp.eintreg` fit linear, probit, ordered and interval regressions with endogenous covariates, sample selection and an endogenous treatment jointly (Stata extended regression models).
+- `sp.gsem` fits generalized structural equation models with Gaussian latent variables; `sp.xtheckman` a panel regression with sample selection; `sp.mtreatreg` the effect of an endogenous treatment with several categories.
+- `sp.fmm` has ten more families, censored durations, several responses, `lcbase=`, `.margins()` and `.predict()` by class.
+- `sp.path_analysis` takes groups with equality constraints, sampling weights, clusters, and sandwich or observed-information standard errors.
+- `sp.nlsur`, `sp.gengam`, `sp.pglm`, and for regressors measured with error `sp.rcal`, `sp.qvf`, `sp.cme`.
+
+#### Survival models and conditional-moment tests
+
+- `sp.stintreg`: new. Parametric survival regression when the event is only known to lie between two examinations (Stata `stintreg`, R `icenReg`). Six distributions, both metrics, covariates in the ancillary parameters.
+- `sp.mestreg`: new. Parametric survival models with normal random effects: shared lognormal frailty, random slopes and two nested levels, by adaptive quadrature (Stata `mestreg`). Delayed entry is supported and takes the selection of survivors into account.
+- `sp.discrete_hazard`: new. Discrete-time proportional hazards for durations recorded in whole periods, with gamma frailty (Stata `pgmhaz8`) or Heckman-Singer mass points (Stata `hshaz`).
+- `sp.survreg`: `dist='ggamma'` fits the generalized gamma. `ancillary=` and `ancillary2=` let the shape and scale parameters depend on covariates.
+- `sp.survreg`: `shared=` with `frailty='lognormal'` fits a normal random effect through `sp.mestreg`.
+- `sp.survreg`: `vce='streg'` reproduces the standard errors Stata prints for a shared frailty with a Weibull or Gompertz hazard. The default remains the exact observed information.
+- `sp.cmtest`: `test='reset'` for probit, tobit and duration fits, and `test='exponential'`, a general test of the distribution assumed by `sp.survreg`.
+
+#### Multilevel models
+
+- `sp.mixed`: residual structures `ar`, `ma`, `toeplitz`, `banded`, `exponential` of any order; `vce="robust"` and
+  `cluster=` with residual structures and nested levels; `residual_covariates=` for an error variance that depends on
+  covariates; `dfmethod="kroger_firstorder"`, Stata's Kenward-Roger variant.
+- `sp.meglm`, `sp.melogit`, `sp.meprobit`, `sp.mecloglog`, `sp.mepoisson`, `sp.menbreg`, `sp.megamma`, `sp.meologit`,
+  `sp.meoprobit`: adaptive quadrature for nested levels (`nAGQ=`), crossed random effects (`crossed=True`, Laplace),
+  `vce="robust"`, `cluster=`, `noconstant=`.
+- `sp.meologit` / `sp.meoprobit`: `scale_covariates=` and `threshold_covariates=` (gllamm `soprobit`, clmm2).
+- All multilevel functions accept an lme4 formula, and `predict()` gives standard errors with the random effects included.
+- `Intercept` and `(Intercept)` find the coefficient `_cons` in multilevel results.
+- Correctness fix: nested `me*` fits no longer stop at a zero variance component below the maximum.
+
+#### Panel data
+
+- `sp.panel(method="re")`: `iterate=True`, `random_method="imle"`, and two-way effects on unbalanced panels.
+- `sp.panel_lm_test`: Breusch-Pagan, Honda, King-Wu, standardised, Gourieroux-Holly-Monfort, Bera-Sosa-Escudero-Yoon and
+  Baltagi-Li tests on one table.
+- `sp.keane_runkle`: forward-filtered 2SLS for panels with serially correlated errors (Stata `xtkr`).
+- `sp.panel_system`: random-effects SUR, EC3SLS and within systems with constraints across equations.
+- `sp.xttobit_fe`: Honore's fixed-effects tobit for censored and truncated outcomes.
+- `sp.xtivreg`: Amemiya-MaCurdy and Breusch-Mizon-Schmidt instruments, instruments used for their within variation only,
+  and plm's variance components.
+- `sp.pggls` takes unbalanced panels.
+- `sp.xtabond`: `small=`, `artests=`, `sigma2_divisor=` and a constant in difference GMM.
+- `sp.panel_unitroot(p_approx="asymptotic")`: accurate Dickey-Fuller p-values.
+- `sp.panel_var(method="fe")`: panel VAR by within least squares.
+- `sp.estat(fit, "endogenous", variables=...)` after `sp.xtivreg` tests some of the endogenous regressors.
+
+#### Linear models, IV and HAC
+
+- `sp.iv`, `sp.liml` and `sp.regress` are much faster on large samples with many dummies. 2SLS on 330,000 rows with 59 controls and 180 instruments takes 3.5 s instead of 20 s of CPU time (Stata 18: 12.8 s). Estimates agree with the previous route to rounding, and ill-conditioned designs still use the orthogonal factorisation.
+- `sp.iv(absorb=..., weights=...)` now works, with analytic, sampling or frequency weights and any variance. It equals the regression with weighted dummies and Stata `ivreghdfe [aw]` / `[fw]`.
+- `sp.iv(method="igmm")` is iterated GMM, Stata `ivregress gmm, igmm`. `gmm_tol=` and `gmm_max_iter=` control the iteration, and `sp.from_stata` translates the option.
+- `sp.iv` and `sp.ivreg` show `small=True` in their signature. The default did not change.
+- `sp.regress(robust="hc2", dfadjust=True, weights=...)` gives Stata's weighted HC2 with Bell-McCaffrey degrees of freedom, for `[aw=]` and, with `weights_as="sampling"`, `[pw=]`.
+- `sp.feols(vcov="DK")` and `vcov="NW"` run without pyfixest, also with weights, `ssc=` and instruments. `panel_id` is no longer needed for Driscoll-Kraay.
+- Correctness fix: `sp.feols(vcov="NW")` on an unbalanced panel now equals R fixest. The numbers from pyfixest differed by up to 2 percent.
+- Correctness fix: the Hansen J statistic of `sp.iv` with no more clusters than moment conditions was a rounding residue. It now equals `ivreg2, partial()`.
+- Correctness fix: `sp.iv(method="gmm", cluster=...)` refuses an over-identified model with no more clusters than moment conditions, as Stata does.
+- Bootstrap, rolling and recursive loops no longer repeat the missing-rows note and the specification-search warning for every refit, also when the index is reset. A real search over specifications is warned about as before.
+
+#### Systems, GMM, cointegrating regressions and robust regression
+
+- `sp.gmm_system`: new. GMM for several linear equations, each with its own instruments, weighted over all equations (Stata `gmm` with `instruments(eq: ...)`), with constraints across equations and Hansen's J.
+- `sp.cointreg`: new. Cointegrating vectors by fully modified OLS, canonical cointegrating regression or dynamic OLS, with valid standard errors (Stata `cointreg`, R `cointReg`).
+- `sp.ltsreg`: new. Least trimmed squares, which tolerates close to half the sample being outliers (R `robustbase::ltsReg`). Also `sp.robreg(method="lts")`.
+- `sp.dare`, `sp.kalman_steady_state`: new. The discrete Riccati equation and the steady state of the Kalman filter. `sp.kalman_filter(init="steady_state")` starts there.
+- `sp.irr`, `sp.npv`, `sp.mirr`, `sp.xirr`, `sp.xnpv`, `sp.pv`, `sp.fv`, `sp.pmt`, `sp.nper`, `sp.interest_rate`, `sp.ipmt`, `sp.ppmt`: new. Finance arithmetic with the semantics of numpy-financial. `sp.irr` warns when the cash flows have several internal rates and can return all of them.
+- `sp.fit_distribution`: twelve more families (R `MASS::fitdistr`), parameters held fixed, a frozen scipy distribution and a Kolmogorov-Smirnov test that allows for the estimated parameters.
+- `sp.three_sls`: `constraints=` (Stata `reg3, constraints()`).
+- `sp.anova(m1, m2, ...)`: compares fitted nested models as R does.
+- `sp.cusum_test`: fluctuation tests on recursive and moving estimates and the OLS-MOSUM test (R `strucchange::efp`).
+- `sp.mle`: `lower=` and `upper=` bounds.
+- `sp.suest`: `subset=` fits each equation on its own rows, `names=` labels them.
+- `sp.oaxaca`: `group_means` gives the two group means and their difference with standard errors.
+- `sp.tobit`, `sp.intreg`: `predict()` for new data with Stata's `ystar()`, `e()`, `pr()` and standard errors.
+- `sp.nls`: `vce="opg"`. `sp.cronbach_alpha`: `missing="pairwise"`. `sp.spearman`: `pvalue="beta"`. `sp.gmm`: `weight_is_efficient=True`.
+- `sp.bootstrap`, `sp.jackknife`: results of a vector statistic have `.bias` and `.replicates`.
+
+#### Spatial econometrics and frontier analysis
+
+- `sp.dea`: new. Data envelopment analysis (R `Benchmarking::dea`, `sdea`, `dea.direct`, `mea`, `dea.add`) under eight technologies, with slacks, peers, multipliers, super-efficiency, scale efficiency and directional measures.
+- `sp.dea_optimal`: new. Cost, revenue and profit efficiency with the split into technical and allocative parts (R `cost.opt`, `revenue.opt`, `profit.opt`).
+- `sp.dea_boot`: new. Simar-Wilson smoothed bootstrap: bias-corrected scores, standard errors, intervals (R `dea.boot`).
+- `sp.cnls`, `sp.stoned`: new. Shape-constrained least squares without a functional form, and the stochastic nonparametric frontier built on it (R `Benchmarking::stoned`).
+- `sp.malmquist`: `method="dea"` computes the index from DEA technologies, with several outputs, `rts=` and `orientation=`.
+- `sp.spatial_panel`: AR(1) errors (`serial="ar1"`), pooled models (`effects="pooled"`), models without a spatial term (`model="linear"`), three structures of the random effects (`unit_effects=`), a second weights matrix (`W_error=`) and GLS standard errors (`vce="gls"`). Covers every error structure of R `splm::spreml`.
+- `sp.rwtest`: new. Randomised-W test of spatial dependence in panels (R `splm::rwtest`), valid with common factors.
+- `sp.spautolm`: new. SAR, CAR and SMA error models with precision weights (R `spatialreg::spautolm`).
+- `sp.eb_rates`, `sp.eb_moran`: new. Empirical Bayes smoothing of small-area rates (R `EBest`, `EBlocal`, `probmap`, DCluster `empbaysmooth`, `lognormalEB`) and Moran's I for rates (R `EBImoran.mc`).
+- `sp.moran`, `sp.moran_local`: `population=` tests against a constant risk instead of exchangeable values.
+- `sp.moran_residuals`: `method="exact"` and `"saddlepoint"`; `sp.moran_local_residuals`: new, the local versions (R `lm.morantest.exact`, `lm.morantest.sad`, `localmoran.exact`, `localmoran.sad`).
+- `sp.spatial_hettest`: new. Breusch-Pagan test after spatial regressions (R `bptest.Sarlm`).
+- `sp.aple`: new. Approximate profile-likelihood estimate of spatial dependence (R `aple`).
+- `sp.spatial_correlogram`: `method="C"` gives Geary's C by lag.
+
+#### Nonlinear time series
+
+- `sp.tar`: new. Two-regime threshold autoregression with its own lag order and variance in each regime (R `TSA::tar`), simulation and interval forecasts. `sp.tar_simulate` generates such a series.
+- `sp.tar_test`: new. Chan's likelihood ratio test and Tsay's arranged-autoregression F test of linearity. `sp.prnd_test`: new. Pena-Rodriguez portmanteau test.
+- `sp.star`, `sp.star_test`: new. LSTAR and ESTAR models by nonlinear least squares, and the linearity tests that choose between them.
+- `sp.stvar`: new. Smooth-transition VAR with one error covariance or one per regime (R `sstvars`), with generalised impulse responses.
+- `sp.tvecm`, `sp.tvecm_test`: new. Threshold cointegration: two or three regimes, the Hansen-Seo sup-LM test, and Seo's test of no cointegration.
+- `sp.nnar`: new. Neural-network autoregression with fixed seeds.
+- `sp.rcar`, `sp.charma`: new. Random-coefficient autoregression and Tsay's CHARMA volatility model by maximum likelihood.
+- `sp.price_change_model`: new. Activity-direction-size decomposition of transaction price changes.
+- `sp.glarma`, `sp.acm`, `sp.multinomial_acm`: new. Serially dependent counts and states: GLARMA regression, autoregressive conditional mean models, Russell-Engle multinomial model.
+- `sp.tvar`: `grid=` searches an equally spaced grid or given values. `sp.tsay_test`: `min_abs_t=` keeps only the lags that matter in the linear autoregression.
+
+#### Univariate time series
+
+- `sp.arimax`: new. Transfer-function and intervention models with rational distributed lags, pulses, steps, ramps and innovation outliers (R `TSA::arimax`). `sp.arima_outliers` finds the outliers (R `detectAO`, `detectIO`).
+- `sp.arma_subsets`: new. Best-subset search over the lags of an ARMA model (R `TSA::armasubsets`).
+- `sp.arima_bootstrap`: new. Model-based bootstrap of an ARIMA fit (R `TSA::arima.boot`).
+- `sp.hegy_test`: new. Seasonal unit roots, quarterly, monthly or any even period (R `uroot::hegy.test`).
+- `sp.schmidt_phillips_test`: new. Unit root around a polynomial trend (R `urca::ur.sp`).
+- `sp.lagged_regression`, `sp.extract_signal`: new. Impulse responses from the cross-spectrum and band filters by design (R `astsa::LagReg`, `SigExtract`).
+- `sp.hmm`: new. Hidden Markov models for continuous and count series, with standard errors and the Viterbi path (R `depmixS4`, `HiddenMarkov`).
+- `sp.rescaled_range_test`, `sp.smoothed_gph`, `sp.arfima_simulate`: new. Lo's R/S test, Reisen's estimate of the memory parameter and exact ARFIMA simulation (Stata `lomodrs`, R `fracdiff`).
+- `sp.tssmooth`: nonlinear smoothers accept even spans, splitting and twicing (`"4253eh,twice"`); `shwinters` accepts starting values `s0=` and `seasonal0=`, `altstarts=` and `normalize=`.
+- `sp.arima(boundary="adopt")`: returns a higher maximum on the unit circle, where Stata's `arima` can stop. The default is unchanged.
+- `sp.arima`: a subset model with one seasonal lag no longer gets a near-unit-root warning it did not deserve.
+
+#### Multivariate time series
+
+- `sp.varma` estimates vector ARMA models (VMA, VARMA, seasonal, Kronecker and scalar-component forms) by conditional or exact maximum likelihood, with missing values. Order tools `sp.eccm`, `sp.kronecker_index`, `sp.scm_order`. Checked against Stata `sspace` and R `MTS`.
+- `sp.varma_impute` (missing values of a VARMA) and `sp.reg_var_errors` (regression with VAR errors).
+- `sp.asymptotic_pca` and `sp.constrained_factor`.
+- `sp.mfvar` (stacked mixed-frequency VAR) and `sp.gvar` (global VAR with GIRF, GFEVD, persistence profiles, weak-exogeneity tests).
+- `sp.svec` (structural VECM, R `vars::SVEC`), `sp.coint_level_shift` (cointegration rank with a level shift) and `sp.johansen_lrtest(restricted_vectors=)` (restrictions on some of the cointegrating vectors).
+- VAR and VECM results forecast from inside the sample (`forecast(dynamic=)`), give in-sample predictions and `stdp` (`predict()`), and run every fluctuation test of `vars::stability`. `sp.var(exog_lags=)` and `sp.varsoc(exog_lags=)` fit and choose VARX(p, s).
+
+#### Volatility models
+
+- `sp.mgarch` fits multivariate GARCH models: constant, dynamic and varying conditional correlations (Stata `mgarch ccc`, `dcc`, `vcc`), diagonal VECH (`mgarch dvech`), BEKK, RiskMetrics with an estimated decay, Cholesky volatility, GO-GARCH and copula GARCH. The result gives covariance and correlation paths, forecasts, portfolio value at risk and volatility impulse responses.
+- `sp.mgarch_diag` tests whether a multivariate volatility model leaves conditional heteroskedasticity in its residuals (R `MTS::MCHdiag`).
+- `sp.common_volatility` finds combinations of series without ARCH effects (R `MTS::comVol`).
+- `sp.garch` takes regressors in the variance equation: `variance_exog=`, multiplicative as Stata's `het()` or additive as rugarch's `external.regressors`.
+- `sp.garch` takes linear constraints on its parameters (`linear_constraints=`, Stata `constraints()`) and a likelihood conditional on the first observations (`presample="conditional"`, Stata `condobs()`).
+- `sp.garch(dist="t_scale")` fits a Student t with its own scale, so the degrees of freedom can be below 2.
+- `sp.garch(model="egarch", hessian="exact")` gives standard errors that do not depend on the numerical difference step. The default now warns when a shock so close to zero makes its standard errors unreliable.
+
+#### Risk, distributions, copulas and portfolios
+
+- `sp.portfolio_optimize`, `sp.portfolio_frontier`: new. Minimum variance, efficient, tangency, maximum diversification, risk parity, minimum tail dependence, minimum CVaR and drawdown-constrained portfolios with short-sale, box and linear constraints (R `quadprog`, `fPortfolio`, `FRAPO`).
+- `sp.portfolio_risk`, `sp.performance_measures`: new. Risk contributions of the assets to volatility, VaR and expected shortfall, and the usual performance ratios and drawdowns (R `PerformanceAnalytics`).
+- `sp.black_litterman`, `sp.entropy_pooling`, `sp.copula_opinion_pooling`: new. Three ways to combine market data with views.
+- `sp.copula`, `sp.copula_fit`, `sp.pseudo_observations`, `sp.tail_dependence`: new. Gaussian, t, Clayton, Gumbel, Frank and Joe copulas, survival versions and mixtures (R `copula`).
+- `sp.robust_cov`: new. MCD, MVE, OGK, S, MM, M, t and Stahel-Donoho estimates of location and covariance (R `robustbase`, `rrcov`).
+- `sp.skew_t`, `sp.skew_t_fit`: new. Multivariate skew-t and skew-normal distributions (R `sn`).
+- `sp.decluster`, `sp.pp_fit`, `sp.lmoments`, `sp.compare_distributions`: new.
+- `sp.fit_distribution`, `sp.value_at_risk`: generalised hyperbolic, hyperbolic, normal inverse Gaussian, variance gamma and generalised lambda distributions; `fit_distribution(method="lmom")`, likelihood-ratio tests between nested fits, the shape triangle.
+- `sp.gev_fit`: `r=` largest values per block, `method="pwm"`. `sp.gpd_fit`: `method="pwm"`, return levels. Both: profile-likelihood intervals for parameters and return levels.
+- `sp.value_at_risk(method="gpd", extrapolate=True)`: quantiles inside the threshold, with a warning. The default still refuses them.
+- `sp.rolling_var(method="fit", dist=)`: refits a distribution on every window.
+
+#### Kernels, densities and smoothers
+
+- New `sp.npregress`: kernel regression on continuous and categorical regressors with cross-validated bandwidths, derivatives,
+  average effects and margins (R `np::npreg`, Stata `npregress kernel`).
+- New `sp.npdensity` and `sp.npcdensity`: joint and conditional densities, distribution functions, quantiles and cell
+  probabilities for mixed data (R `np::npudens`, `npcdens`, `npcdist`).
+- New `sp.smooth_spline` (R `smooth.spline`) and `sp.loess` (R `loess`, exact standard errors).
+- New `sp.orthpoly` and `sp.orthog` (Stata `orthpoly`, `orthog`).
+- `sp.mkspline(bspline=True)` gives the B-spline basis of Stata `makespline bspline`.
+- `sp.lpoly(deriv=)` estimates derivatives; `bandwidth="dpi"` and `sp.kdensity(bw_method="dpi")` are the direct plug-in rules of
+  Ruppert-Sheather-Wand and Sheather-Jones.
+- `sp.lowess(...).predict(newdata)` evaluates the smoother at new points.
+
+#### Nonparametric tests, semiparametric and shape-constrained models
+
+- `sp.npspec_test`, `sp.npsig_test`, `sp.nphet_test`: bootstrap tests of functional form, significance and homoskedasticity against
+  nonparametric alternatives (R `npcmstest`, `npsigtest`).
+- `sp.npdeneq_test`, `sp.npdens_test`, `sp.npindep_test`, `sp.npsym_test`, `sp.silverman_test`: tests of equal densities, a parametric
+  family, independence, symmetry and the number of modes.
+- `sp.semipar`: partially linear regression (Stata `semipar`, R `npplreg`).
+- `sp.single_index`: Ichimura and Klein-Spady estimators (Stata `sls`, R `npindex`).
+- `sp.npadditive` and `sp.smooth_coef`: additive and smooth-coefficient kernel regression (R `npscoef`).
+- `sp.nppanel`: kernel regression with fixed or random effects, with a bootstrap test of one against the other.
+- `sp.npshape` and `sp.isotonic`: kernel regression under monotonicity, curvature and bounds, with a test of the constraints; isotonic
+  regression.
+- `sp.npiv_cf`: nonparametric triangular IV by a control function, with several endogenous regressors and an exogeneity test.
+- `sp.kernel_iv` accepts several instruments and exogenous regressors (`exog=`).
+- **⚠️ correctness fix** `sp.iv.npiv` is now sieve two-stage least squares. It used a series in the fitted first stage, which does not
+  estimate a nonlinear function consistently. All its estimates change; they now equal R `npiv`.
+- **⚠️ correctness fix** the uniform band of `sp.kernel_iv` now includes the sampling error of the first stage and of the level. Bands are
+  usually wider; the estimates are unchanged.
+
+#### Bayesian regression
+
+- `sp.bayes_regress`: priors by coefficient (`coef_prior="cauchy(0, 2.5)"`, Student-t, Laplace, flat), linear inequality constraints (`constraints=`), priors on the cutpoints of ordered models (`cut_prior=`).
+- `sp.bayes_regress`: t errors with the degrees of freedom estimated (`dof="estimate"`), skew-normal errors, adjacent-category logit, precision weights, a variance function, AR and MA errors.
+- `sp.bayes_regress`: variational Bayes for logit, probit and Poisson, and a subsampling chain for very many rows (`inference="subsample"`).
+- `sp.bayes_shrink(prior="pointmass")`: coefficients that are exactly zero, under a g-prior, with inclusion probabilities.
+- `sp.bayes_custom`: named vector parameters, priors and bounds by name, and the samplers NUTS, HMC and griddy Gibbs next to the random walk.
+- `sp.bf_ttest`, `sp.bf_correlation`, `sp.bf_contingency`, `sp.bf_anova`, `sp.bf_regression`: default Bayes factors, equal to R BayesFactor.
+- `sp.bayes_changepoint`: when a rate, a share or a mean changed, and how often, without simulation.
+- `sp.bayes_cox`: Bayesian proportional hazards with survival curves.
+- `sp.bayes_ordered_treatment`: effect of an ordered treatment chosen on unobservables, on an ordered or continuous outcome.
+- `sp.bayes_nl`: Bayesian nonlinear regression with the formulas of `sp.nls`.
+- `sp.bayes_conjugate`, `sp.bayes_quadrature`, `sp.importance_sampling`: small posteriors in closed form, on a lattice, or by weighted draws.
+- `sp.smc_filter`: particle filter for a state-space model given by functions, with an unbiased likelihood.
+
+#### Bayesian time series and macro models
+
+- `sp.bvar(prior="ssvs")` adds stochastic search variable selection (George, Sun and Ni 2008), with inclusion probabilities in `result.inclusion`.
+- `sp.bvar(volatility="sv")` fits a VAR with constant coefficients and Cholesky stochastic volatility.
+- `sp.bayes_garch` fits Bayesian ARCH / GARCH with normal or Student-t errors, by Metropolis or griddy Gibbs.
+- `sp.bayes_tar` fits a Bayesian threshold AR with the threshold and delay integrated out exactly.
+- `sp.bayes_mswitch` fits a Bayesian Markov-switching regression.
+- `sp.bayes_ucm` fits a Bayesian unobserved-components model with an AR(1) or AR(2) cycle, optionally with stochastic volatility in the trend (UC-SV).
+- `sp.bayes_dfm` fits a Bayesian dynamic factor model; missing values are allowed.
+- `sp.bayes_vecm` fits a Bayesian VECM with a prior on the cointegration space or on linearly normalised beta.
+- `sp.bayes_frontier` fits a Bayesian stochastic frontier (cross-section or panel).
+- `sp.stochvol(in_mean=True)` adds the stochastic-volatility-in-mean model.
+- `sp.bayes_arima(log_prior=)` accepts any user prior; `init="conditional"` uses the conditional likelihood.
+
+#### Bayesian choice and hierarchical models
+
+- `sp.bayes_clogit`, `sp.bayes_mixlogit`, `sp.bayes_nhlogit`: Bayesian choice models with attributes of the alternatives
+  (conditional logit, hierarchical mixed logit with normal, mixture or Dirichlet-process heterogeneity, non-homothetic logit).
+- `sp.bayes_mnprobit` takes long data with attributes (`chid=`, `alt=`).
+- `sp.bayes_mvn_mixture`: finite and Dirichlet-process mixtures of multivariate normals. `sp.bayes_scale_usage`: ratings from
+  respondents who use the scale differently.
+- `sp.bayes_ivreg(errors="dp")`: Dirichlet-process errors.
+- `sp.bayes_mixed`: an error variance per group, unit regressors, observation-level and Student-t errors, stored group effects.
+- `sp.poststratify` gives multilevel regression and poststratification after `sp.bayes_mixed`.
+- ⚠️ `sp.bayes_mixed(family="logit")` uses a Polya-Gamma sampler for 0/1 outcomes: draws for a given seed change, the posterior
+  does not. `sampler="metropolis"` keeps the old draws.
+- ⚠️ Predictions from `sp.bayes_mixed` through `posterior_epred`, `sp.avg_predictions`, `sp.avg_comparisons` and `sp.margins`
+  include the group effects; `include_random=False` gives the earlier numbers.
+
+#### Bayesian causal and latent Gaussian models
+
+- `sp.inla` fits latent Gaussian models by integrated nested Laplace approximation: iid, random-walk, AR(1), Besag, Leroux and generic effects with gaussian, binomial, Poisson or negative binomial outcomes. Matches R-INLA and, where they differ, exact integration.
+- `sp.bayes_gam` is a Bayesian GAM: penalised splines, tensor products and random effects with sampled smoothing parameters. Checked against Stan.
+- `sp.bayes_apc` fits Bayesian age-period-cohort models for rates, with the unidentified linear trend placed explicitly (`drift=`). Checked against R-INLA.
+- `sp.bayes_recurrent` fits frailty models for recurrent events on the gap or calendar timescale. Checked against Stata `bayes: mestreg`.
+- `sp.bayes_mvn` fits repeated measures with an unstructured covariance and missing occasions. Checked against Stata `bayesmh`.
+- `sp.bayes_heckman` is a Bayesian sample selection model. Checked against Stata `bayes: heckman`.
+- `sp.bayes_ivqr` gives quasi-posterior inference for instrumental variable quantile regression.
+- `sp.betel` is Bayesian exponentially tilted empirical likelihood for moment condition models, with slack conditions and marginal likelihoods to compare them. Its estimator matches R momentfit.
+- `sp.bayes_measurement_error` corrects regressions for covariates measured with error, from replicates or a known error variance.
+- `sp.bayes_method_comparison` compares two measurement methods with replicate measurements.
+- `sp.bayes_sdid` gives a posterior for synthetic difference in differences: the weights and the effect on the treated.
+- `sp.bayes_impute_po` analyses randomised experiments by imputing missing potential outcomes (Imbens and Rubin, chapters 8 to 10): sample and population effects, quantile effects, blocks and pairs.
+- `sp.bayes_principal_strat` estimates complier effects under non-compliance by Bayesian principal stratification, with covariates and optional relaxed exclusion restrictions (Imbens and Rubin, chapter 25).
+
+#### DiD, IV, synthetic control, RD and QTE
+
+- `sp.local_iv`: marginal treatment effects by local instrumental variables, with a normal, polynomial or semiparametric curve and the ATE, ATT, ATU, LATE, PRTE and marginal policy effects. Standard errors carry the first stage. `parity="stata"` gives the numbers of `mtefe`.
+- `sp.twostep_weakiv`: the linear combination test and two-step confidence sets of Andrews (2018), for one or several endogenous regressors, with the distortion cutoff that says when the Wald interval is safe (Stata `twostepweakiv`).
+- `sp.synth(bias_correct="ols")` and `"ridge"`: the bias correction of Abadie and L'Hour (2021) for the estimate, the gaps and the placebo distribution (Stata `allsynth`).
+- `sp.drdid(cluster=)`: cluster-robust standard errors for every estimator, on panels and repeated cross-sections, equal to Stata `drdid, cluster()`.
+- `sp.drdid(est_method="ipw_cells")`: weights each comparison cell to the treated post-period rows with its own logit, for repeated cross-sections whose composition changes (R `causalweight::didweight`).
+- `sp.dist_iv(method="aai")`: conditional quantile treatment effects for compliers (Abadie, Angrist and Imbens 2002).
+- `sp.qte(parity="stata")`: the trimming and weight shift of Stata `ivqte`.
+- `sp.did_multiplegt_stat(exact_match=False)`: the doubly robust version, with `order=`, `extrapolate=` and `se_scale=`.
+- `sp.did_multiplegt_dyn(parity="stata")`: the estimation sample of the Stata command on panels with holes.
+- `sp.fect(parity="stata")`: the iterations and stopping rule of the Stata command.
+- `sp.aggte(type="dynamic")` reports the average of the pre-treatment effects in `model_info["pre_average"]` (csdid's `Pre_avg`).
+- `sp.callaway_santanna(weights_period="earlier")` and `"base"` accept unbalanced panels and missing weights.
+- `sp.binscatter(ties="stata")`: the bins of Stata `binscatter` and, with `method="binsreg"`, of Stata `binsreg`.
+- `sp.cluster_cate` accepts `I(x**2)`, `C(g)` and text columns in `covariates=`.
+  Changed
+- `sp.rdmc`, `sp.rdms`: the `se` of each row is now the conventional standard error that belongs to `estimate`. It was the robust one, with a DeprecationWarning since 1.48. Use `se_robust` with `estimate_robust`.
+  Fixed (correctness)
+- `sp.did_multiplegt_stat(switchers="down")` on panels with missing rows: pooled estimate and standard errors were wrong.
+- `sp.binscatter(method="binsreg", ci=True)`: intervals were wrong when the regressor was measured on a very small scale.
+  MIGRATION text
+  > **`sp.rdmc` / `sp.rdms`: meaning of `se`.** Each row holds `estimate` (conventional) and, through 1.52, `se` was the robust bias-corrected standard error, which belongs to `estimate_robust`. From 1.53 `se` equals `se_conventional`. Code that read `row["se"]` for robust inference should read `row["se_robust"]`; `ci_lower`, `ci_upper` and `p_value` have not changed and stay robust.
+
+#### Treatment effects, matching, sensitivity and designs
+
+- `sp.informed_sensitivity`: sensitivity analysis for matched sets that uses outcomes known to be unaffected by the treatment. Hidden biases that the unaffected outcomes rule out are left out of the worst case. Matches R `informedSen` 1.0.7.
+- `sp.rosenbaum_mstat`: sensitivity analysis with Huber M-statistics for pairs, sets with several controls and full matching, with inner trimming, set weights, point-estimate ranges and confidence intervals. Matches R `sensitivitymult`, `sensitivitymw`, `sensitivitymv` and `sensitivityfull`.
+- `sp.coherent_signed_rank`, `sp.planned_scheffe`: one signed-rank sensitivity analysis for several outcomes with a stated direction, and the correction for one planned comparison plus all others.
+- `sp.crosscut_test`: cross-cut test of dose and response with its sensitivity analysis and plot.
+- `sp.fine_balance_distance`, `sp.optimal_match(fine=)`: fine and near-fine balance through an enlarged distance matrix.
+- `sp.tebalance`: covariate balance after weighting for binary and multi-valued treatments in the convention of Stata `tebalance summarize`, with the overidentification test of `tebalance overid`.
+- `sp.matched_set_balance`: imbalance within matched sets under four set weightings (SSC `imbalance`).
+- `sp.gpscore`, `sp.dose_response(method="hirano_imbens")`: the generalized propensity score of Hirano and Imbens with its normality and balance tests, and the dose-response curve and its derivative (SSC `gpscore`, `doseresponse`).
+- `sp.dose_response(method="dr")`: `density_floor=` and `trim=` handle units whose treatment density is near zero. The refusal on no overlap names both options.
+- `sp.declare_design`, `sp.redesign`, `sp.diagnose_design`: write a study down as code, simulate it, and read bias, RMSE, power, coverage and any other diagnosand with its Monte Carlo standard error. Matches R `DeclareDesign` on the same simulations.
+- `sp.match(ties="matchit")`: the choice of R `MatchIt` among equally close controls on a score. The default is unchanged and follows the order of the data.
+- `sp.g_computation(cluster=)`: clustered analytic standard errors and whole-cluster bootstrap (Stata `teffects ra, vce(cluster)`).
+- `sp.g_estimation(se_method="sandwich")`: closed-form standard errors that carry the estimated treatment and outcome models through all stages (R `geex`).
+- `sp.attrition_bounds(method="double_sampling")`: bounds for a design that follows up a random sample of the missing units, with standard errors and an interval (R `attrition`). `method="manski"` now also returns standard errors and an interval.
+- `sp.manski_bounds(ci_method=)`: Bonferroni or Imbens-Manski interval.
+- `sp.dml(model="iivm", store_oof=True)`: `get_residuals()` returns the cross-fitted predictions and scores of the interactive IV model.
+- `sp.ps_balance`: new column `variance_ratio_raw`, the variance ratio before adjustment.
+- `sp.nnmatch(dtol=0)`: with `weights=`, the weights are added up in single precision as in `nnmatch.ado`. The default is unchanged.
+
+#### Mediation and targeted learning
+
+- `sp.mediate_linear`, `sp.mediate_ipw` and `sp.mediate_mr` (new): mediation with several mediators, path-specific effects and confounders that the treatment has moved. They cover Stata `cmed linear`, `cmed ipw`, `cmed mr` and `cmed dml`, and equal `cmed` 0.5.1 wherever it has no random step.
+- `sp.mediate_shift` (new): direct and indirect effects of raising or lowering everybody's odds of treatment, checked against R medshift.
+- `sp.dml_sequence` (new): debiased machine learning for treatment sequences over several periods.
+- `sp.optimal_rule` (new): learns who gains from which arm and estimates the value of that rule, with a budget or realistic limits if needed. Its one-step estimator equals R polle.
+- `sp.tmle_shift` and `sp.conditional_density` (new): the effect of shifting a continuous treatment, over a grid of shifts, and the conditional density behind it. Checked against R txshift.
+- `sp.survival_tmle` (new): adjusted survival curves, cumulative incidence and restricted mean survival time by arm, checked against R survtmle.
+- `sp.cv_folds`, `sp.sl_screener` and `sp.sl_importance` (new): fold schemes for panels and time series, covariate screening inside the folds, and variable importance for a Super Learner.
+- `sp.tmle` takes `estimand="TSM"` for treatments with more than two levels.
+- `sp.mediate`, `sp.four_way_decomposition` and `sp.mediate_paths` accept products of treatment or mediator with the covariates.
+- `sp.mediate_interventional` accepts a treatment-mediator interaction and logit, ordered logit or Poisson models, and `n_mc=None` computes the means without simulation.
+- `sp.super_learner` accepts scikit-learn pipelines with weights, and folds that overlap or leave rows out.
+
+#### Causal discovery, graphical causal models and deep CATE
+
+- `sp.kci_test` and `sp.hsic_test`: kernel tests of conditional and joint independence, equal to causal-learn and R dHSIC. `ci_test="kci"` and `ci_test="cressie-read"` in `sp.pc_algorithm`, `sp.fci` and `DAG.test_implications`, with `ci_options=`.
+- `sp.anm`, `sp.resit`: causal direction and order from additive noise.
+- `sp.notears_mlp`, `sp.golem`, `sp.deci`: nonlinear NOTEARS, GOLEM and DECI.
+- `sp.fit_scm`: fit a structural causal model on a known graph; interventions, unit counterfactuals, average effects, attribution of outliers and of distribution changes (the questions of `dowhy.gcm`).
+- `sp.snet` (Curth and van der Schaar) and `sp.causal_bert` (Veitch, Sridhar and Blei).
+- **Correctness fix**: `sp.cevae` depended on the units of the outcome and did not adjust for the hidden confounder; it now fits the model of the article on standardised data. Estimates change.
+- The docstrings of `sp.text_treatment_effect` named the wrong authors and described the article as a CEVAE.
+
+#### Machine learning and regularisation
+
+- `sp.lasso_linear` is new: the lasso with the conventions of Stata's `lasso linear` (plug-in penalty, BIC, or any penalty of its grid).
+- `sp.gamma_lasso` is new: gamma-lasso paths for Gaussian, binomial and Poisson outcomes with AICc or cross-validation (R `gamlr`).
+- `sp.dmr` is new: distributed multinomial regression for many categories and the projection of multinomial inverse regression (R `distrom`, `textir`).
+- `sp.tree`, `sp.random_forest`, `sp.boosting`, `sp.knn`, `sp.svm` and `sp.neural_net` are new: prediction from a DataFrame or a formula, with the conventions of R `rpart`, `randomForest`, `gbm`, `class`, `e1071` and `nnet`.
+- `sp.causal_tree` is new: honest causal trees with pruning and standard errors (R `causalTree`).
+- `sp.local_gp` is new: local approximate Gaussian process regression for large samples (R `laGP`).
+- `sp.topic_model` is new: topic models by posterior maximisation (R `maptpx`).
+- `sp.association_rules` is new: frequent item sets and association rules (R `arules`).
+- `sp.pca_impute` is new: matrix completion by iterated principal components (R `softImpute`).
+- `sp.glmnet` fits multinomial and grouped multinomial models, takes scipy sparse matrices, selects by AICc, and has `standardize_response=False` for the penalty scale of scikit-learn.
+- `sp.lasso_select` accepts `method="aicc"`.
+- `sp.rlasso` with `control={"iteration": "lassopack"}`: correctness fix for collinear columns.
+- `sp.shrinkage`: lasso cross-validation with more predictors than rows is about 14 times faster.
+
+#### Formulas and the Stata / R translators
+
+- Formula estimators (`sp.regress`, `sp.glm`, `sp.logit`, `sp.poisson`, `sp.qreg`, `sp.tobit`, `sp.gee` and others) now list coefficients in the order the formula is written, as R, Stata and `sp.feols` do. Before, patsy put factor terms first. The values do not change. Code that picks coefficients by position should pick them by name.
+- With perfectly collinear regressors, the one dropped is now the later written one, as in Stata and R. `sp.regress(collinear='stata')` also follows Stata's choice of base level.
+- `sp.from_stata` / `sp.stata` translate `reg3`, `sureg` with `constraints()`, `hetregress`, `asclogit`, `cmclogit`, `margins` with `eyex()`, `dyex()`, `eydx()` and `expression()`, `gnbreg`, `gpoisson`, `cpoisson`, `tnbreg, dispersion(constant)`, `qcount`, `stintreg`, `xtscc`, `cointreg`, `alpha, asis`, `xtreg, pa`, `xtgee, corr(ar k)`, `glm, vce(hac)` and `glm, constraints()`.
+- `sp.stata`: `streg` takes `distribution(ggamma)`, `ancillary()` and `anc2()`. `ivregress [fw=]` runs with frequency weights.
+- `sp.stata`: `cmclogit` and `asclogit` without `basealternative()` take the first alternative as base, as Stata 18. `spearman` reports Stata 18's beta p-value. `xtgee, vce(robust)` carries Stata's G/(G-1). `estat gof` after `poisson` gives the deviance and Pearson tests.
+
+#### Options that reproduce Stata's defaults
+
+- `sp.estat(result, test, version="stata")` gives what Stata prints without options: `hettest` on the fitted values (normal version), `reset` with powers up to 4, and `ic` after a gamma or inverse Gaussian `sp.glm` at dispersion 1. The defaults are unchanged.
+- `sp.regress(..., collinear="stata")` omits the columns Stata's `regress` omits. Stata keeps the columns with the most variation left and also drops nearly collinear ones (less than 1e-9 of their variation left). The default still drops the later member of an exactly collinear set.
+- `sp.biprobit(..., equation_names="outcome")` labels the coefficients by the outcome names, as Stata (`employed:age`).
+- `sp.margins`, `sp.margins_at` and `sp.corrgram` take `tidy=True` for the column names of `result.tidy()` (`estimate`, `std_error`, `p_value`, ...).
+- `result.predict(as_series=True)` returns predictions labelled by the data rows, so `df["yhat"] = fit.predict(as_series=True)` works after rows were dropped.
+- `sp.sureg(...).tidy(stata_names=True)` writes the constants as `eq:_cons`.
+- `sp.rlasso(...).residuals` can also be called, `fit.residuals(as_series=True)` included, as on other results.
+- `sp.engle_granger` and `sp.johansen` results have `.tidy()`: one row per null hypothesis.
+- `sp.glm` with a gamma or inverse Gaussian family stores Stata's log likelihood in `model_info["ll_dispersion1"]`.
+
+#### Other changes
+
+- `sp.garch(model="egarch" / "tgarch")` takes `hessian="auto"`, the new default: where a residual lies within the difference step of the kink of `|z|`, the exact Hessian is used and `diagnostics["shocks_at_kink"]` records it; elsewhere the numbers are those of before. `hessian="numeric"` gives the old standard errors.
+- `sp.feols`, `sp.fepois` and `sp.feglm` refuse `vcov=` and `cluster=` together when they disagree; one of them was ignored before, as R `fixest` refuses.
+- `sp.xtpoisson(irr=True)` reports z, p and intervals of the coefficient, as Stata, and leaves `lnalpha` on its own scale. `sp.test`, `sp.lincom` and `sp.nlcom` read `sp.mlogit(rrr=True)` and `sp.xtpoisson(irr=True)` on the coefficient scale.
+- `sp.iv(method="kernel")` takes several instruments.
+- `sp.estat(ordered_fit, "gof")` runs `sp.ordinal_gof`.
+- Formula fits on data with repeated index labels no longer stop with a bare length error.
+- A result whose coefficient labels have aliases keeps the name of its `params` Series through pickling.
+- `import statspai` no longer loads numba; the sparse GLM solvers load it when first used.
+- `sp.search_functions("zero-inflated count model")` ranks `sp.zip_model` and `sp.zinb` first.
+- Guides: multivariate GARCH, risk and portfolios, kernel and semiparametric regression (new); time series, mediation, ML causal estimators and Bayesian econometrics extended. New developer notes in `docs/dev/modules/nonparametric.md`.
+- `sp.iv` and `sp.ivreg` list factor and transformed exogenous regressors in written order, as the other formula fits now do; the endogenous regressors still come first, as Stata `ivregress`.
+- `sp.vcov(result, vce)` can refit `sp.panel_var`, `sp.panel_system`, `sp.varma`, `sp.npregress`, `sp.semipar`, `sp.single_index`, `sp.twostep_weakiv`, `sp.local_iv`, `sp.lasso_linear` and `sp.meologit`: their results now record the call.
+- `dml_sequence` is importable from `statspai.dml`.
+
 ## [1.52.0] — 2026-12-13
 
 A small release. Two new functions decide by computation whether two

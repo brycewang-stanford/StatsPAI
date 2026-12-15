@@ -145,6 +145,8 @@ nav:
       - "Hansen's Econometrics: the book's computations in StatsPAI": guides/hansen_econometrics.md
       - "Forecasting: the Principles and Practice workflow (ETS, ARIMA, STL, cross-validation, reconciliation)": guides/forecasting_fpp.md
       - "Time series econometrics: correlogram, spectrum, filters, GARCH, VAR bands, cointegration tests, Kalman filter": guides/time_series_econometrics.md
+      - "Multivariate GARCH: CCC, DCC, VCC, BEKK, GO-GARCH and copula GARCH": guides/multivariate_garch.md
+      - "Risk and portfolios: value at risk, expected shortfall, extremes, copulas, optimisation": guides/risk_and_portfolio.md
       - "Design-Based Econometrics (Zhao, 2nd edition): the Stata do-files, chapter by chapter": guides/design_based_econometrics.md
       - "Ding, A First Course in Causal Inference: every chapter's estimator as one call": guides/ding_first_course.md
       - "Wager, Causal Inference: A Statistical Learning Approach, chapter by chapter": guides/wager_causal_inference.md
@@ -174,6 +176,7 @@ nav:
       - "Matched designs and sensitivity analysis (two-criteria matching, weighted rank tests)": guides/observational_block_designs.md
       - "Design of experiments: factorial, optimal and space-filling designs, sensitivity analysis": guides/design_of_experiments.md
       - "Conditional inference trees: sp.ctree and its partykit equivalents": guides/conditional_inference_trees.md
+      - "Kernel and semiparametric regression: np-style kernels, smoothers, tests, shape constraints": guides/kernel_and_semiparametric_regression.md
       - "Choosing a dynamic panel estimator (Arellano-Bond / Blundell-Bond)": guides/choosing_dynamic_panel_estimator.md
       - "PSM-DID and the Stata psmatch2 workflow": guides/psm_did.md
       - "Choosing an ML causal estimator (DML / TMLE / metalearner / causal_forest)": guides/choosing_ml_causal_estimator.md

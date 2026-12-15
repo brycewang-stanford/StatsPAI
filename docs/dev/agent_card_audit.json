@@ -4,8 +4,8 @@
   "n_functions": 93,
   "n_with_defects": 0,
   "enum_values": {
-    "ok": 700,
-    "precondition": 80,
+    "ok": 716,
+    "precondition": 107,
     "rejected": 0
   },
   "functions": [
@@ -83,10 +83,21 @@
           "omit": {
             "status": "ok"
           },
+          "stata": {
+            "status": "ok"
+          },
           "raise": {
             "status": "ok"
           },
           "pinv": {
+            "status": "ok"
+          }
+        },
+        "cluster_df": {
+          "min": {
+            "status": "ok"
+          },
+          "per_term": {
             "status": "ok"
           }
         },
@@ -174,6 +185,20 @@
               "weights": "ypos"
             }
           }
+        },
+        "hac_kernel": {
+          "bartlett": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'.\n  -> recovery: Pass robust='hac', hac_"
+          },
+          "parzen": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'.\n  -> recovery: Pass robust='hac', hac_"
+          },
+          "quadraticspectral": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'.\n  -> recovery: Pass robust='hac', hac_"
+          }
         }
       },
       "alternatives": [
@@ -258,6 +283,9 @@
             "status": "ok"
           },
           "gmm": {
+            "status": "ok"
+          },
+          "igmm": {
             "status": "ok"
           },
           "jive": {
@@ -356,6 +384,10 @@
           },
           "hc3": {
             "status": "ok"
+          },
+          "hac": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: robust='hac' needs hac_lags= (the number of lags, as in Stata's vce(hac bartlett #) / wmatrix(hac bartlett #); ivreg2's bw() is # + 1).\n  ->"
           }
         },
         "wmatrix": {
@@ -370,6 +402,10 @@
           "cluster": {
             "status": "precondition",
             "error": "MethodIncompatibility: wmatrix= is the GMM weight matrix; method='2sls' has none.\n  -> recovery: Pass method='gmm', or drop wmatrix=."
+          },
+          "hac": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: wmatrix= is the GMM weight matrix; method='2sls' has none.\n  -> recovery: Pass method='gmm', or drop wmatrix=."
           }
         },
         "gmm_vcov": {
@@ -378,6 +414,20 @@
           },
           "efficient": {
             "status": "ok"
+          }
+        },
+        "hac_kernel": {
+          "bartlett": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'.\n  -> recovery: Pass robust='hac', hac_"
+          },
+          "parzen": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'.\n  -> recovery: Pass robust='hac', hac_"
+          },
+          "quadraticspectral": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: hac_lags= / hac_kernel= set the HAC weight matrix or variance and need wmatrix='hac' or robust='hac'.\n  -> recovery: Pass robust='hac', hac_"
           }
         }
       },
@@ -790,6 +840,32 @@
           "linearmodels": {
             "status": "ok"
           }
+        },
+        "random_method": {
+          "swar": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none.\n  -> recove"
+          },
+          "amemiya": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none.\n  -> recove"
+          },
+          "walhus": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none.\n  -> recove"
+          },
+          "nerlove": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none.\n  -> recove"
+          },
+          "sa": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none.\n  -> recove"
+          },
+          "imle": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.panel: random_method=, effect='twoways' and iterate=True choose the random-effects variance components; method='fe' has none.\n  -> recove"
+          }
         }
       },
       "alternatives": [
@@ -1111,6 +1187,10 @@
           "base": {
             "status": "precondition",
             "error": "MethodIncompatibility: callaway_santanna: weights_period='base' needs weights=.\n  -> recovery: Pass the weight column as weights=."
+          },
+          "earlier": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: callaway_santanna: weights_period='earlier' needs weights=.\n  -> recovery: Pass the weight column as weights=."
           }
         }
       },
@@ -2110,6 +2190,14 @@
           "kernel_ridge": {
             "status": "ok"
           }
+        },
+        "bias_correct": {
+          "ols": {
+            "status": "ok"
+          },
+          "ridge": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -2609,6 +2697,9 @@
           },
           "first": {
             "status": "ok"
+          },
+          "matchit": {
+            "status": "ok"
           }
         },
         "se_method": {
@@ -2908,6 +2999,9 @@
           "OR": {
             "status": "precondition",
             "error": "MethodIncompatibility: tmle: estimand='OR' is not defined for this outcome: the ratio needs a non-negative outcome with positive targeted means, and the odds ratio"
+          },
+          "TSM": {
+            "status": "ok"
           }
         },
         "fluctuation": {
@@ -3048,29 +3142,6 @@
         "matches": true
       },
       "enums": {
-        "family": {
-          "gaussian": {
-            "status": "ok"
-          },
-          "binomial": {
-            "status": "ok",
-            "with": {
-              "formula": "yb ~ d + x1"
-            }
-          },
-          "poisson": {
-            "status": "ok"
-          },
-          "gamma": {
-            "status": "ok"
-          },
-          "inverse_gaussian": {
-            "status": "ok"
-          },
-          "negative_binomial": {
-            "status": "ok"
-          }
-        },
         "link": {
           "identity": {
             "status": "ok"
@@ -3132,6 +3203,20 @@
             "with": {
               "weights": "ypos"
             }
+          }
+        },
+        "hac_kernel": {
+          "bartlett": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: glm: hac_kernel='bartlett' needs robust='hac' and no other kernel; the variance asked for is 'nonrobust'.\n  -> recovery: Pass robust='hac', "
+          },
+          "parzen": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: glm: hac_kernel='parzen' needs robust='hac' and no other kernel; the variance asked for is 'nonrobust'.\n  -> recovery: Pass robust='hac', la"
+          },
+          "qs": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: glm: hac_kernel='qs' needs robust='hac' and no other kernel; the variance asked for is 'nonrobust'.\n  -> recovery: Pass robust='hac', lags=4"
           }
         }
       },
@@ -3392,7 +3477,7 @@
       "base_call": "ok",
       "result_class": {
         "declared": "CausalResult",
-        "actual": "LimitedDepResult",
+        "actual": "CensoredRegResult",
         "matches": true
       },
       "enums": {
@@ -4300,6 +4385,11 @@
           "switchers": {
             "status": "ok"
           }
+        },
+        "parity": {
+          "stata": {
+            "status": "ok"
+          }
         }
       },
       "alternatives": [
@@ -4432,6 +4522,11 @@
             "status": "ok"
           },
           "1pct": {
+            "status": "ok"
+          }
+        },
+        "parity": {
+          "stata": {
             "status": "ok"
           }
         }
@@ -4615,6 +4710,14 @@
             "status": "ok"
           },
           "level": {
+            "status": "ok"
+          }
+        },
+        "sigma2_divisor": {
+          "n-k": {
+            "status": "ok"
+          },
+          "n": {
             "status": "ok"
           }
         },
@@ -4967,15 +5070,11 @@
       "required": {
         "signature": [
           "data",
-          "y",
-          "x_fixed",
-          "group"
+          "y"
         ],
         "schema": [
           "data",
-          "y",
-          "x_fixed",
-          "group"
+          "y"
         ],
         "schema_only": {}
       },
@@ -4991,6 +5090,65 @@
             "status": "ok"
           },
           "ml": {
+            "status": "ok"
+          }
+        },
+        "vce": {
+          "oim": {
+            "status": "ok"
+          },
+          "robust": {
+            "status": "ok",
+            "with": {
+              "method": "ml"
+            }
+          },
+          "cluster": {
+            "status": "precondition",
+            "error": "ValueError: vce='cluster' needs the cluster= column"
+          }
+        },
+        "residuals": {
+          "independent": {
+            "status": "ok"
+          },
+          "exchangeable": {
+            "status": "ok"
+          },
+          "ar1": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.mixed: residuals='ar1' needs residuals_time=<time column> (Stata: residuals(..., t(varname))).\n  -> recovery: Pass residuals_time='<colum"
+          },
+          "ar": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.mixed: residuals='ar' needs residuals_time=<time column> (Stata: residuals(..., t(varname))).\n  -> recovery: Pass residuals_time='<column"
+          },
+          "ma": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.mixed: residuals='ma' needs residuals_time=<time column> (Stata: residuals(..., t(varname))).\n  -> recovery: Pass residuals_time='<column"
+          },
+          "banded": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.mixed: residuals='banded' needs residuals_time=<time column> (Stata: residuals(..., t(varname))).\n  -> recovery: Pass residuals_time='<co"
+          },
+          "toeplitz": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.mixed: residuals='toeplitz' needs residuals_time=<time column> (Stata: residuals(..., t(varname))).\n  -> recovery: Pass residuals_time='<"
+          },
+          "exponential": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.mixed: residuals='exponential' needs residuals_time=<time column> (Stata: residuals(..., t(varname))).\n  -> recovery: Pass residuals_time"
+          },
+          "unstructured": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: sp.mixed: residuals='unstructured' needs residuals_time=<time column> (Stata: residuals(..., t(varname))).\n  -> recovery: Pass residuals_tim"
+          }
+        },
+        "dfmethod": {
+          "kroger": {
+            "status": "ok"
+          },
+          "kroger_firstorder": {
             "status": "ok"
           }
         }
@@ -5293,6 +5451,10 @@
           },
           "twfe": {
             "status": "ok"
+          },
+          "ipw_cells": {
+            "status": "precondition",
+            "error": "MethodIncompatibility: drdid: est_method='ipw_cells' is for repeated cross-sections and takes no id=.\n  -> recovery: Use est_method='ipw' for a panel, or drop id= "
           },
           "all": {
             "status": "ok"
@@ -5971,6 +6133,11 @@
             "status": "ok"
           }
         },
+        "parity": {
+          "stata": {
+            "status": "ok"
+          }
+        },
         "se": {
           "auto": {
             "status": "ok"
@@ -6263,6 +6430,14 @@
           "bic": {
             "status": "precondition",
             "error": "MethodIncompatibility: arima: ic='bic' chooses among models and needs auto=True; a fixed order reports aic, bic and aicc anyway.\n  -> recovery: Pass auto=True, or "
+          }
+        },
+        "boundary": {
+          "interior": {
+            "status": "ok"
+          },
+          "adopt": {
+            "status": "ok"
           }
         }
       },
@@ -6740,6 +6915,9 @@
           },
           "aic": {
             "status": "ok"
+          },
+          "aicc": {
+            "status": "ok"
           }
         }
       },
@@ -6771,8 +6949,7 @@
       ],
       "provenance": {
         "family": 6,
-        "docstring": 2,
-        "curated": 1
+        "docstring": 3
       }
     },
     {

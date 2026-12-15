@@ -499,7 +499,7 @@ As of v1.7.2, **142 estimators** are instrumented (>15× original 9-baseline):
 | `sp.causal_discovery.ges` (Greedy Equivalence Search)    | **P19**  |
 | `sp.causal_discovery.lingam` (LiNGAM)                    | **P19**  |
 | `sp.causal_discovery.dynotears` (dynamic NOTEARS)        | **P19**  |
-| `sp.causal_text.text_treatment_effect` (Veitch-Wang-Blei)| **P20**  |
+| `sp.causal_text.text_treatment_effect` (Veitch-Sridhar-Blei)| **P20**  |
 | `sp.neural_causal.gnn_causal` (GCN-AIPW under network)   | **P20**  |
 | `sp.fairness.demographic_parity`                         | **P20**  |
 | `sp.epi.bradford_hill` (Bradford-Hill viewpoints)        | **P21**  |
