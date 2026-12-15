@@ -1169,8 +1169,10 @@ def test_registered_pins_join_at_machine_level():
                 "27_glmm_aghq",
             }:
                 # Every convention gap carries rows that reproduce it, except
-                # the two whose reconstruction is a different fit (jwdid
-                # without ivar(); 30 quadrature points), recorded in the note.
+                # the two whose reconstruction is a different fit, recorded in
+                # the note: 17_etwfe (sp.etwfe(fe="unit") is jwdid's design,
+                # pinned in test_track_a_convention_switches.py) and 27 (30
+                # quadrature points).
                 assert pin, f"{module}: convention entry without pinned_by"
             if not pin:
                 continue

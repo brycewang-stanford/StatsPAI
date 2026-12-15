@@ -127,7 +127,7 @@
     "continuous_q50": 1.685668376668894,
     "stata_command": "cic all y treat post, at(10(10)90) vce(none)",
     "estimator": "discrete_ci -- the discrete-support CIC under conditional independence, the like-for-like counterpart of qte::CiC",
-    "headline_gap": "qte_50 rel 6.0e-3 and cic_ATT rel 1.2e-3 are inverse-CDF tie-break differences; the other eight deciles are bit-identical",
+    "headline_gap": "qte_50 rel 6.0e-3: cic's running-sum ECDF reaches 0.4999999999999987 at the 144th of 288 outcomes, so its median is the 145th order statistic; the ATT and the other eight deciles agree with StatsPAI at machine precision",
     "se_convention": "vce(none) here and se=FALSE in R; StatsPAI's SEs are bootstrap, so no SE row is joined",
     "stata_bridge_status": "materialized 2026-08-06 with licensed Stata 18"
   },

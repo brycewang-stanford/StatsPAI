@@ -13,22 +13,25 @@
 *
 *     estimator      ATT        q10        q50
 *     ------------------------------------------------
-*     py / qte::CiC  1.9093840  2.0151497  1.6790716
+*     qte::CiC       1.9093840  2.0151497  1.6790716
+*     StatsPAI       1.9116044  2.0151497  1.6790716
 *     discrete_ci    1.9116044  2.0151497  1.6892037
 *     continuous     1.8891203  2.0044213  1.6856684
 *
-* Result: eight of the nine quantile treatment effects (q10--q40, q60--q90)
-* agree with qte::CiC at machine precision under `discrete_ci`. Two rows do
-* not, and they are registered in compare.py::STATA_HEADLINE_GAP_EXCEPTIONS
-* rather than tolerated silently:
+* Result (2026-12-15): under `discrete_ci` the ATT and eight of the nine
+* deciles agree with StatsPAI at machine precision. Two rows differ between
+* the references, each by one order statistic of floating-point rounding:
 *
-*   qte_50  -- rel 6.0e-3. The median is the one probability where the two
-*              implementations' inverse-CDF tie-break differs; every other
-*              decile is bit-identical, which localises the disagreement to
-*              the tie rule rather than to the estimator.
-*   cic_ATT -- rel 1.2e-3. The ATT integrates the estimated counterfactual
-*              distribution, so it inherits the same tie rule at every
-*              crossing rather than at one point.
+*   cic_ATT -- qte::CiC is 1.2e-3 away. With n00 = n01 = 312 the
+*              counterfactual rank k / 312 * 312 lands above k for 18 of
+*              the 288 treated units and qte::CiC takes the next order
+*              statistic; cic and StatsPAI (integer arithmetic) do not.
+*              Registered in compare.py::ROW_GAP_NOTES, pinned by this row.
+*   qte_50  -- this side is 6.0e-3 away. cic accumulates the empirical CDF
+*              as a running sum of 1/288, which reaches 0.4999999999999987
+*              at the 144th outcome, so the median takes the 145th; exact
+*              arithmetic (StatsPAI, qte::CiC) gives the 144th. Registered
+*              in compare.py::STATA_HEADLINE_GAP_EXCEPTIONS.
 *
 * Standard errors are not compared: the R side runs se = FALSE, this runs
 * vce(none), and StatsPAI's come from its own bootstrap.
@@ -68,7 +71,7 @@ stata_parity_extra_num, key(continuous_q50)  val(`=B[1, "continuous:q50"]')
 
 stata_parity_extra, key(stata_command) val("cic all y treat post, at(10(10)90) vce(none)")
 stata_parity_extra, key(estimator) val("discrete_ci -- the discrete-support CIC under conditional independence, the like-for-like counterpart of qte::CiC")
-stata_parity_extra, key(headline_gap) val("qte_50 rel 6.0e-3 and cic_ATT rel 1.2e-3 are inverse-CDF tie-break differences; the other eight deciles are bit-identical")
+stata_parity_extra, key(headline_gap) val("qte_50 rel 6.0e-3: cic's running-sum ECDF reaches 0.4999999999999987 at the 144th of 288 outcomes, so its median is the 145th order statistic; the ATT and the other eight deciles agree with StatsPAI at machine precision")
 stata_parity_extra, key(se_convention) val("vce(none) here and se=FALSE in R; StatsPAI's SEs are bootstrap, so no SE row is joined")
 stata_parity_extra, key(stata_bridge_status) val("materialized 2026-08-06 with licensed Stata 18")
 

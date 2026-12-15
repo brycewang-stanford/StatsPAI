@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "2f7b03ea40b2aa44f7e2f29ec41d620cc2170dc3be51195b3eb43da9d748256b",
+  "aggregate_sha256": "29ae86c4b8ac62dd517e03f80c42c4b987c1271cfa941837daa8b722e6cc8027",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -2718,9 +2718,9 @@
       "sha256": "0996abc57a4f7c9d52b73ee9c96cb636c7abc9155aa7e613c92180f2bca5b907"
     },
     {
-      "bytes": 3454,
+      "bytes": 3803,
       "path": "tests/stata_parity/74_cic.do",
-      "sha256": "e2fa36e0e11fe542730203f2a8ec913378322f66f9ef86c24c8694ca7f86256f"
+      "sha256": "c7617fdd146752450b5398eb393e67f4168647d0584b1d12577f4aa5ae0b4d35"
     },
     {
       "bytes": 6468,
@@ -3183,9 +3183,9 @@
       "sha256": "16f257a2d1ea0d65724fd694677aba337dfcdbca6f10f08f5a0ea9f4880c1d13"
     },
     {
-      "bytes": 3173,
+      "bytes": 3271,
       "path": "tests/stata_parity/results/74_cic_Stata.json",
-      "sha256": "59575e43ea55777ef1436292a5657f217876e85d0f4f41676a2003950dd25230"
+      "sha256": "1624c46e7939b1b712b049bff9621f868b44d1005777be8b6f8ae877aebb3645"
     },
     {
       "bytes": 4718,
