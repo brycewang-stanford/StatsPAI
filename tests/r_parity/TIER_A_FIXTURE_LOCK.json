@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "e59243e2053d185cec1a6e0fc838e0d0866a1b97b7becf1003455d98d9e4a182",
+  "aggregate_sha256": "b5b55b26c6633b91bc4a391c6111a8ede978629de192faa7b2ab27e9316793a3",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -958,9 +958,9 @@
       "sha256": "04c36c161c6e73da21b5428632be472695713d966cf73cc7169270c0904dc3b0"
     },
     {
-      "bytes": 124995,
+      "bytes": 125364,
       "path": "tests/r_parity/compare.py",
-      "sha256": "d45a9a1bade81261d45e3fba7c8d3038b04092b5e775e29ded8aefe46cae9f27"
+      "sha256": "8dc875b61b22e8945e988995d3e37bd24e5ac5d302932651f50783db1940a295"
     },
     {
       "bytes": 104713,

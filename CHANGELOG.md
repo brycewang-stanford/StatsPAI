@@ -22,6 +22,11 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Tests
 
+- `test_track_a_convention_switches.py`: Track A rows registered as a
+  convention, reproduced by a StatsPAI option on the committed data.
+  First entry: `sp.etwfe(fe="unit")` gives every Stata `jwdid` row of
+  module 17 to 5e-13 (the default design is 6e-4 away on the SEs, a
+  degrees-of-freedom count).
 - **Original-data parity: three rows compared different estimators.**
   The StatsPAI side of the NHEFS chapter 15 g-computation row fitted an
   outcome model without the `qsmk × smokeintensity` term the R side has

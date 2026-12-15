@@ -333,7 +333,10 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
                  "cluster and leaves them out of K (17); StatsPAI and R etwfe "
                  "fit cohort and period effects and count them (20), and "
                  "sqrt((2500-17)/(2500-20)) = 1.000605 is the whole gap. The "
-                 "per-cohort never-treated rows join at 2e-15."},
+                 "per-cohort never-treated rows join at 2e-15. "
+                 "sp.etwfe(fe='unit') is jwdid's design and gives every "
+                 "Stata row to 5e-13 "
+                 "(test_track_a_convention_switches.py)."},
     ],
     "18_augsynth": [{
         "side": "R", "quantity": "est", "rows": r"^(att_augmented|pre_rmspe)$",
@@ -406,7 +409,10 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
         "note": "stats::glm reports the expected information, which differs "
                 "from the observed information for the probit link; "
                 "sampleSelection::probit reports the observed information "
-                "(StatsPAI's and Stata probit's convention).",
+                "(StatsPAI's and Stata probit's convention). "
+                "sp.probit(information='expected') gives the glm rows to "
+                "1e-7, the accuracy of glm's IRLS stopping rule "
+                "(test_binary_information_parity.py).",
     }],
     "51_newey": [{
         "side": "Stata", "quantity": "se", "rows": r"^beta_(intercept|x)$",

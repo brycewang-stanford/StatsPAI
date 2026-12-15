@@ -10059,6 +10059,7 @@
         "tests/reference_parity/test_event_study_vcov_R_parity.py",
         "tests/reference_parity/test_honest_did_lvec_window_Stata_parity.py",
         "tests/reference_parity/test_track_a_alias_equivalence.py",
+        "tests/reference_parity/test_track_a_convention_switches.py",
         "tests/reference_parity/test_validation_entry_points.py"
       ],
       "also_verified_by": [
@@ -21865,7 +21866,8 @@
         "tests/reference_parity/test_gaps_econ_parity.py",
         "tests/reference_parity/test_oaxaca_analytic_parity.py",
         "tests/reference_parity/test_oaxaca_threefold_r_parity.py",
-        "tests/reference_parity/test_probe_econ_parity.py"
+        "tests/reference_parity/test_probe_econ_parity.py",
+        "tests/reference_parity/test_track_a_convention_switches.py"
       ],
       "also_verified_by": [
         "reference_parity"
@@ -24583,6 +24585,7 @@
         "tests/reference_parity/test_risk_class_selection_known_truth.py",
         "tests/reference_parity/test_spost_parity.py",
         "tests/reference_parity/test_survey_replicate_parity.py",
+        "tests/reference_parity/test_track_a_convention_switches.py",
         "tests/reference_parity/test_vce_grammar_stata_parity.py",
         "tests/reference_parity/test_vuong_pscl_parity.py"
       ],

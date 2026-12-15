@@ -83,6 +83,7 @@ Checked against Stata 18 by the tests in `tests/test_book_dec05_*.py`.
 | `spearman x y` (Stata 18) | `sp.spearman(..., pvalue="beta")` | The default here is the t approximation, `r(p)` of Stata 17. |
 | `suest m w` after `regress ... if g==0`, `regress ... if g==1` | `sp.suest(df, [f, f], subset=["g == 0", "g == 1"])` | The samples may overlap. |
 | `oaxaca y x, by(g)`: `group_1`, `group_2`, `difference` with standard errors | `sp.oaxaca(..., vce="analytic", means="stochastic").group_means` | Stata's default is classical group regressions (`vce(analytic)`); StatsPAI's default is HC1, `oaxaca, vce(robust)`. `means="fixed"` is `oaxaca, fixed`. |
+| `jwdid y, ivar(i) tvar(t) gvar(g)` then `estat simple` / `estat group` | `sp.etwfe(df, y="y", group="i", time="t", first_treat="g", fe="unit")` | `jwdid` absorbs unit effects and leaves them out of the cluster factor's `K`. The default `fe` (R `etwfe`'s cohort dummies) gives the same estimates and SEs 0.06% larger on `mpdta`. |
 | `predict p, ystar(0,2.5)` / `e()` / `pr()` after `tobit`, `intreg` | `r.predict(new, what="ystar(0,2.5)", se=True)` | Standard errors are those of `predictnl`. |
 | `mlexp ..., vce(opg)` for a nonlinear regression | `sp.nls(..., vce="opg")` | |
 | `rlasso y x*, robust` (Lasso coefficients) | `sp.rlasso(X, y, post=False, control={"iteration": "lassopack", "lassopsi": False})` | Without `lassopsi=False`, `post=False` gives `rlasso, robust lassopsi`. lassopack's `tolzero(1e-4)` is the default under the lassopack iteration. |
