@@ -4,6 +4,21 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- ⚠️ **correctness fix: `sp.cic` counterfactual ranks.** A treated unit of
+  control-pre rank `k` maps to the `ceil(k * n01 / n00)`-th control-post
+  order statistic. The code formed this from the float `k / n00 * n01`,
+  which lands a few ulps above `k` for some `k` when the two control cells
+  have the same size, as in every balanced panel. Those units took the
+  next order statistic. Quantiles at a probability where `p * n` is an
+  integer had the same problem (`0.4 * 300`). On a panel whose true ATT
+  is 0 the old code returned -5.7e-4; it now returns 0, as Stata `cic`
+  does. On Track A module 74 the ATT moves from 1.9093840 to 1.9116044,
+  which is Stata `cic`'s value to 3e-16. `qte::CiC` has the same rounding
+  and now differs from StatsPAI on the ATT (1.2e-3); the nine deciles
+  still agree with it to 4e-15.
+
 ### Added
 
 - **`sp.probit` and `sp.cloglog` take `information="expected"`.** The

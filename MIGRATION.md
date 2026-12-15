@@ -5,6 +5,16 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.53.0 → next: ⚠️ `sp.cic` counterfactual ranks (2026-12-15)
+
+Correctness fix. Results move only where a rank or a quantile fell on a
+rounding boundary.
+
+| Call | Before | Now | What to do |
+| --- | --- | --- | --- |
+| `sp.cic(...)` on a panel whose two control cells have the same size (every balanced panel) | some treated units mapped one control-post order statistic too high, so the ATT was off (Track A 74: 1.9093840) | exact ranks (1.9116044, as Stata `cic`) | re-run; `qte::CiC` keeps the old numbers |
+| `sp.cic(quantiles=[...])` where `tau * n` is an integer in exact arithmetic (`0.4` with 300 treated) | the next order statistic | the generalised inverse, as Stata `cic` | re-run |
+
 ## 1.52.0 → 1.53.0: ⚠️ `sp.garch` positive-variance search (2026-12-15)
 
 Correctness fix. Fits outside the described case do not move.

@@ -3395,7 +3395,7 @@
    "result_sha256": "48e70fda585db0bb0bbce9bd73592a60bfcb18771a06575dc4984f3a0ed774ad"
   },
   "74_cic": {
-   "seconds": 0.93,
+   "seconds": 2.21,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3414,7 +3414,7 @@
     "src/statspai/_build_info.py": "903fb565e7705345dbc7bf6965be614c37421881824c18358349d81126ddf1ce",
     "src/statspai/_input_validation.py": "b19bccb561b5fe77c9bd866a254794b1af31c362c5d7119b3cf111f0c330f759",
     "src/statspai/core/results.py": "135248cb06fcfc411f8ccd1b8a861b8219592751e6a7c00905073e599233714e",
-    "src/statspai/did/cic.py": "fd027e84444c65027034a44d6fc4da70051f82e04484758454ef7494fcb22ff8",
+    "src/statspai/did/cic.py": "60f1abcb5d7f23b0b924359df5cdc3b372c35e3406ee569f1204fb44b305abc9",
     "src/statspai/output/_lineage.py": "cf08e7168fbbe3c31c3979c3dc3c88d2777f50df10c132d5bb4f5b2c376c242c",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
@@ -3424,8 +3424,8 @@
     "pandas": "3.1.1",
     "scikit-learn": "1.9.1"
    },
-   "source_sha256": "a8f87483603eeff406df81d6c9da752a2c6168f4f0a87e1920b02acee8c052e5",
-   "result_sha256": "d3d56f2a4ae9438cd0805edd150b3e3ae0a13719f7e2d67806600da54a418a8b"
+   "source_sha256": "16be784f77e14aa233a840483fdda61734bbd814cf495d3aac5dcdca95b83a23",
+   "result_sha256": "f31ada0930d1ed8e1527becc32a661813f1df3fcbe384b3f86ca2fb957760eb6"
   },
   "75_stacked": {
    "seconds": 1.31,

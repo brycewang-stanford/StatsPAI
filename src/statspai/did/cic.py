@@ -82,7 +82,12 @@ def _quantile_func(x: np.ndarray, probs: np.ndarray) -> np.ndarray:
     xs = np.sort(x)
     n = len(xs)
     p = np.asarray(probs, dtype=float)
-    k = np.clip(np.ceil(p * n).astype(int), 1, n)
+    # ``p * n`` a few ulps above an integer (0.3 * 10 = 3.0000000000000004)
+    # is that integer; without the fuzz ``ceil`` skips to the next order
+    # statistic. Same fuzz as R's quantile(type = 1).
+    m = p * n
+    m = m - 4.0 * np.finfo(float).eps * np.maximum(np.abs(m), 1.0)
+    k = np.clip(np.ceil(m).astype(int), 1, n)
     return np.asarray(xs[k - 1], dtype=float)
 
 
@@ -203,8 +208,20 @@ def _counterfactual_map(y00: np.ndarray, y01: np.ndarray, y: np.ndarray) -> np.n
     read off the control-post outcome at that rank (``F_01^{-1}``). Applying
     this to the treated-pre sample ``y10`` gives the counterfactual
     treated-post distribution ``F_{Y^N,11}`` (A&I 2006, eq. 9).
+
+    ``F_00(y) = k / n00`` and ``F_01^{-1}(k / n00)`` is the ``j``-th order
+    statistic of ``y01`` with ``j = ceil(k * n01 / n00)``, computed in
+    integers. Through 1.53.0 this went through the float ``k / n00 * n01``,
+    which lands a few ulps above ``k`` for some ``k`` when ``n00 == n01``
+    (every balanced panel), so those units took the next order statistic.
     """
-    return _quantile_func(y01, _ecdf(y00, y))
+    s00 = np.sort(np.asarray(y00, dtype=float))
+    s01 = np.sort(np.asarray(y01, dtype=float))
+    n00, n01 = len(s00), len(s01)
+    k = np.searchsorted(s00, np.asarray(y, dtype=float), side="right").astype(np.int64)
+    j = -((-k * n01) // n00)  # ceil(k * n01 / n00) in exact integer arithmetic
+    j = np.clip(j, 1, n01)
+    return np.asarray(s01[j - 1], dtype=float)
 
 
 def _counterfactual_quantiles(

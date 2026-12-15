@@ -223,15 +223,14 @@ UNMATCHED_ROWS: dict[str, list[str]] = {}
 
 STATA_HEADLINE_GAP_EXCEPTIONS: dict[str, str] = {
     "74_cic": (
-        "cic (Kranker) vs qte::CiC inverse-CDF tie-break. Under the "
-        "like-for-like discrete_ci estimator eight of the nine decile "
-        "treatment effects are bit-identical to qte::CiC; qte_50 differs at "
-        "rel 6.0e-3 and cic_ATT -- which integrates the same counterfactual "
-        "distribution -- at rel 1.2e-3. The disagreement is localised to the "
-        "tie rule at a probability where the empirical CDF is flat, not to "
-        "the estimator: the alternative `continuous` estimator is ~1% away on "
-        "every row and is recorded in the module's extra block so the choice "
-        "is auditable. py<->R remains at 4.4e-15 throughout."
+        "qte_50 only (rel 6.0e-3). cic (Kranker's port of the Athey-Imbens "
+        "Matlab) builds the empirical CDF as a running sum of 1/n, which "
+        "reaches 0.4999999999999987 at the 144th of 288 treated-post "
+        "outcomes, so the median takes the 145th order statistic; with "
+        "exact arithmetic it is the 144th, as in StatsPAI and qte::CiC. "
+        "The ATT and the other eight deciles join Stata's discrete_ci at "
+        "3e-16. The `continuous` column (recorded in the module's extra "
+        "block) is a different estimator, ~1% away on every row."
     ),
 }
 
@@ -338,6 +337,19 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
                  "Stata row to 5e-13 "
                  "(test_track_a_convention_switches.py)."},
     ],
+    "74_cic": [{
+        "side": "R", "quantity": "est", "rows": r"^cic_ATT$",
+        "kind": "reference_numerics",
+        "pinned_by": r"^cic_ATT$", "pin_side": "Stata",
+        "note": "With n00 = n01 = 312 the counterfactual of a treated unit "
+                "of control-pre rank k is the k-th control-post order "
+                "statistic. qte::CiC (and sp.cic through 1.53.0) reach it "
+                "through the float k/312*312, which lands above k for 18 of "
+                "the 288 units and takes the next one. Stata cic and "
+                "StatsPAI (integer arithmetic) agree at 3e-16; on a panel "
+                "whose true ATT is 0, qte::CiC returns -5.7e-4 "
+                "(tests/reference_parity/test_cic_exact_rank_parity.py).",
+    }],
     "18_augsynth": [{
         "side": "R", "quantity": "est", "rows": r"^(att_augmented|pre_rmspe)$",
         "kind": "reference_numerics",
@@ -756,9 +768,12 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # while sp.stacked_did clusters on the stacked unit-cohort id, so the
     # SEs answer slightly different questions by design.
     "75_stacked": {"rel_est": 1e-6},
-    # CIC: ATT and all nine QTEs match qte::CiC at machine precision
-    # (worst 4.4e-15). No rel_se -- the R call runs se=FALSE.
-    "74_cic": {"rel_est": 1e-6},
+    # CIC: all nine QTEs match qte::CiC at machine precision (worst
+    # 4.4e-15); the ATT matches Stata cic at 3e-16 and sits 1.2e-3 from
+    # qte::CiC, whose counterfactual ranks round up for 18 of 288 units
+    # (ROW_GAP_NOTES, pinned by the Stata row). No rel_se -- the R call
+    # runs se=FALSE.
+    "74_cic": {"rel_est": 2e-3},
     # Gardner two-stage: point estimate matches did2s at 4.8e-08 and the
     # SE at 2.7e-10 (Stata did2s: 2.4e-12 / 1.3e-14). sp.gardner_did's
     # vce='analytic' is the did2s corrected clustered variance -- the
@@ -1745,7 +1760,10 @@ HEADLINE: dict[str, dict[str, Any]] = {
         ),
         "metric": "rel_est",
         "verdict": "\\textbf{PASS}",
-        "gap_note": "machine precision vs qte::CiC (worst 4.4e-15)",
+        "gap_note": (
+            "QTEs at machine precision vs qte::CiC; ATT matches Stata cic "
+            "(3e-16), qte::CiC rounds its ranks (1.2e-3)"
+        ),
     },
     "05_sunab": {
         "name": "Sun--Abraham event study",

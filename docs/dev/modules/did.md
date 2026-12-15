@@ -95,3 +95,4 @@
 - `se_scale="panel"` 是 Stata 的口径，有单位未用到时偏大；`"sample"` 的离散度正确。默认没改，见 Requests。
 - `did_multiplegt_dyn(parity="stata")`：规则写在 `_dcdh_reference_sample.py`。R 包不这样做，所以不是默认。
 - `weights_period="earlier"` 是 csdid `[iw=]` 的口径，`"base"` 只在 `base_period="universal"` 时不同。
+- **`sp.cic` 的秩用整数算（2026-12-15，⚠️）**：处理组前期值在控制组前期的秩为 `k`，反事实是控制组后期第 `ceil(k * n01 / n00)` 个次序统计量，`_counterfactual_map` 用整数算；`_quantile_func` 对 `p * n` 减 4 ulp 的 fuzz（R `quantile(type = 1)` 的做法）。旧代码走浮点 `k / n00 * n01`，`n00 == n01`（所有平衡面板）时部分单位跳到下一个次序统计量。`qte::CiC` 有同样的舍入（黑箱：真实 ATT 为 0 的面板上它给 -5.7e-4，浮点版公式对它到 1e-12），Stata `cic`（A&I Matlab 的移植）给精确值。Track A 74：ATT 对 Stata 3e-16、对 R 1.2e-3（`ROW_GAP_NOTES` 登记 reference_numerics，Stata 行钉住），九个分位数对 R 4e-15；Stata 的 q50 差 6e-3 是 `cic` 用 1/n 累加的 ECDF 在第 144 个点只到 0.4999999999999987。`fuzzy_did` 的 `cic_quantile='exact'` 是同一个问题的同一种处理。**不要**为了对上 `qte::CiC` 改回浮点。证据：`tests/reference_parity/test_cic_exact_rank_parity.py`、`test_cic_qte_parity.py`（两份 fixture 都有 Stata 黑箱输出）。

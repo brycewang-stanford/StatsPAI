@@ -7,9 +7,11 @@ Runs ``sp.cic`` on a two-period panel; the companion R script runs
 while ``qte::CiC`` takes explicit ``t`` / ``tmin1`` values, so the CSV keeps
 the raw 1/2 coding and this side derives ``post``.
 
-Tolerance: rel < 1e-6 on the ATT and on each quantile treatment effect.
-Standard errors are not compared -- the R call runs with ``se = FALSE`` and
-StatsPAI's come from its own bootstrap.
+Tolerance: rel < 1e-6 on each quantile treatment effect. The ATT agrees
+with Stata ``cic`` at 3e-16 and sits 1.2e-3 from ``qte::CiC``, which rounds
+the counterfactual rank of 18 of the 288 treated units up by one (see
+``compare.py::ROW_GAP_NOTES``). Standard errors are not compared -- the R
+call runs with ``se = FALSE`` and StatsPAI's come from its own bootstrap.
 """
 
 from __future__ import annotations
