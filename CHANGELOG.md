@@ -4,6 +4,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.53.0] — 2026-12-15
+
+Portfolio sorts, and the answers to a retest of 1.51.1 on the scripts of
+108 textbooks. Several results change; each is marked ⚠️ below and
+listed in `MIGRATION.md`.
+
 ### Added
 
 - **`sp.portfolio_sort`**: the portfolio sort of empirical asset pricing.
@@ -74,7 +80,7 @@ A retest of 1.51.1 against the scripts of 108 textbooks left 381 open
 items: wrong numbers, missing options and missing functions. Each is
 answered here, against Stata 18, R or a known truth where one exists.
 Results that change are listed in `MIGRATION.md` under
-"1.52.0 → next release" with ⚠️. Where the old behaviour was kept by
+"1.52.0 → 1.53.0" with ⚠️. Where the old behaviour was kept by
 decision, an opt-in option now gives the other convention.
 
 #### Marginal effects and postestimation

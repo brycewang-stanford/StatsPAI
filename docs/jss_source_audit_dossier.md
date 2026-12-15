@@ -22,7 +22,7 @@ the exact audit artifacts under `Paper-JSS/replication/results/`.
 ## Software Scope
 
 StatsPAI exposes a unified Python interface for causal inference and applied
-econometrics. The live registry reports 1,855 registered public functions
+econometrics. The live registry reports 2,266 registered public functions
 across 87 submodules:
 
 ```bash
@@ -36,8 +36,8 @@ does not mean every registered helper is numerically validated.
 
 ## Validation Boundary
 
-Current JSS source-snapshot audit counts: 605 `certified`, 524 `validated`, 722 `api_stable`, and 4 `experimental` registry symbols. The certified/validated
-surface is therefore 1129 symbols, while 650 stable auto-registered symbols
+Current JSS source-snapshot audit counts: 818 `certified`, 530 `validated`, 914 `api_stable`, and 4 `experimental` registry symbols. The certified/validated
+surface is therefore 1348 symbols, while 812 stable auto-registered symbols
 remain API-stable but not parity-backed.
 
 The `validated` tier requires known-truth recovery or replication of
@@ -47,11 +47,11 @@ API stability; they do not by themselves promote a function to `validated`.
 `certified` is reserved for entries in the main cross-language or published
 reference parity harness.
 
-The source-snapshot evidence audit checks that all 1129 certified/validated symbols
+The source-snapshot evidence audit checks that all 1348 certified/validated symbols
 have registry-attached evidence notes and that those notes resolve to source
-files included in the JSS package. The current archive includes 924
+files included in the JSS package. The current archive includes 1142
 registry-evidence source files.
-The current source snapshot also tracks 924 registry-evidence source files
+The current source snapshot also tracks 1142 registry-evidence source files
 in the live validation-note inventory.
 
 ## Reproducible Audit Artifacts
