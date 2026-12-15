@@ -109,6 +109,12 @@ def test_enrich_with_alternatives():
     assert "sp.did" in desc
 
 
+def test_enrich_mixed_alternative_names():
+    card = {"alternatives": ["iv", "sp.liml", "sp.fast.feols"]}
+    desc = _enrich_description("Base.", card)
+    assert "Alternatives: sp.iv, sp.liml, sp.fast.feols." in desc
+
+
 def test_enrich_truncation():
     """Overly long descriptions are truncated to MAX_DESCRIPTION_LEN."""
     base = "x" * 1100

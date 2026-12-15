@@ -167,7 +167,8 @@ def _enrich_description(base_desc: str, card: Optional[Dict[str, Any]]) -> str:
 
     alts = card.get("alternatives") or []
     if alts:
-        chunks.append(f"Alternatives: {', '.join(f'sp.{a}' for a in alts[:4])}.")
+        names = (clean(a).removeprefix("sp.") for a in alts[:4])
+        chunks.append(f"Alternatives: {', '.join(f'sp.{name}' for name in names)}.")
 
     nmin = card.get("typical_n_min")
     if nmin:

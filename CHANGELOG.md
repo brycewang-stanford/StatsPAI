@@ -6,6 +6,11 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- **Doubled `sp.` prefix in MCP tool descriptions.** Agent cards list
+  alternatives sometimes as `regress` and sometimes as `sp.regress`; the
+  description builder prefixed both, so the shipped tool manifest read
+  `Alternatives: sp.sp.regress, ...` in 134 tools. Names are now prefixed
+  once.
 - ⚠️ **correctness fix: `sp.cic` counterfactual ranks.** A treated unit of
   control-pre rank `k` maps to the `ceil(k * n01 / n00)`-th control-post
   order statistic. The code formed this from the float `k / n00 * n01`,
