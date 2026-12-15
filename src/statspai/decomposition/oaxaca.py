@@ -593,6 +593,7 @@ class GelbachResult(DecompResultMixin):
 # ════════════════════════════════════════════════════════════════════════
 
 
+@records_call("oaxaca")
 def oaxaca(
     data: pd.DataFrame,
     y: str,
