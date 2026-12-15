@@ -73,9 +73,12 @@ def test_skew_t_law_is_sn(sn):
     st, normal = skew_t(XI, OMEGA, ALPHA, 5), skew_t(XI, OMEGA, ALPHA)
     np.testing.assert_allclose(st.pdf(sn["q"]), sn["dst"], rtol=1e-11)
     np.testing.assert_allclose(normal.pdf(sn["q"]), sn["dsn"], rtol=1e-10)
-    # multivariate probabilities by quasi-Monte Carlo on both sides
+    # Multivariate probabilities by quasi-Monte Carlo on our side, to the
+    # 1e-5 the docstring states. sn's normal values are exact here (2-d
+    # quadrature agrees to 1e-15); ours are 6e-7 to 3e-6 off depending on
+    # the QMC seed, SciPy version and platform (2.1e-6 on Linux CI)
     np.testing.assert_allclose(st.cdf(sn["q"]), sn["pst"], atol=2e-5)
-    np.testing.assert_allclose(normal.cdf(sn["q"]), sn["psn"], atol=2e-6)
+    np.testing.assert_allclose(normal.cdf(sn["q"]), sn["psn"], atol=1e-5)
     np.testing.assert_allclose(st.mean(), sn["mean"], rtol=1e-12)
     np.testing.assert_allclose(np.ravel(st.cov()), sn["vcov"], rtol=1e-12)
 
