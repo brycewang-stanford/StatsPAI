@@ -2891,6 +2891,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_betareg_information_parity.py",
         "tests/reference_parity/test_vce_grammar_stata_parity.py"
       ],
       "also_verified_by": [

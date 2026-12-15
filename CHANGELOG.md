@@ -19,6 +19,10 @@ All notable changes to StatsPAI will be documented in this file.
   standard errors to 1e-9: twofold for all four references, threefold,
   the detailed contributions and the group means. The default stays HC1
   (`vce(robust)`). Refused with `reference="pooled"`.
+- **`sp.betareg(information="expected")`**: standard errors from the
+  Fisher information, the default of R `betareg`. Matches R to 2e-11 on
+  all four mean links, with constant or modelled precision. The default
+  stays the observed information (Stata `betareg`, R `hessian = TRUE`).
 
 ### Tests
 

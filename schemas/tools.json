@@ -4615,6 +4615,15 @@
           "type": "string",
           "x-statspai-role": "column"
         },
+        "information": {
+          "default": "observed",
+          "description": "Information matrix behind the model-based standard errors. ``'observed'`` is the Hessian of the log-likelihood (Stata ``betareg``; R ``betareg(..., hessian = TRUE)``). ``'expected'`` is the Fisher information, the default of R ``betareg``. Point estimates are the same. Only with ``robust='nonrobust'``.",
+          "enum": [
+            "observed",
+            "expected"
+          ],
+          "type": "string"
+        },
         "link": {
           "default": "logit",
           "description": "Link for mean: 'logit', 'probit', 'cloglog'.",

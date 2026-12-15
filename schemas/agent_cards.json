@@ -204297,6 +204297,15 @@
             "type": "object",
             "x-statspai-role": "dataframe"
           },
+          "information": {
+            "default": "observed",
+            "description": "Information matrix behind the model-based standard errors. ``'observed'`` is the Hessian of the log-likelihood (Stata ``betareg``; R ``betareg(..., hessian = TRUE)``). ``'expected'`` is the Fisher information, the default of R ``betareg``. Point estimates are the same. Only with ``robust='nonrobust'``.",
+            "enum": [
+              "observed",
+              "expected"
+            ],
+            "type": "string"
+          },
           "link": {
             "default": "logit",
             "description": "Link for mean: 'logit', 'probit', 'cloglog'.",
@@ -204356,6 +204365,7 @@
       "R parity module 61_betareg",
       "Stata parity module 61_betareg",
       "Cross-language parity (bit-exact) vs betareg::betareg(link.phi=\"log\") [R version 4.5.2 (2025-10-31), betareg 3.2.4]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 61_betareg -- tests/r_parity/61_betareg.py",
+      "tests/reference_parity/test_betareg_information_parity.py",
       "tests/reference_parity/test_vce_grammar_stata_parity.py"
     ],
     "validation_status": "certified"

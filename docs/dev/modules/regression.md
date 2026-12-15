@@ -189,3 +189,4 @@
 - cross_cutting：表格函数的 Stata 列名（`dy/dx`、`AC`、`Prob>Q`）保持默认；`tidy=True` 走 `core/_tidy_option.py` 统一改名，新表格函数照此加，不要改默认列名。
 - cross_cutting：`residuals()` / `predict()` 默认仍返回数组；对齐数据用 `as_series=True`。数组形式的结果（`sp.rlasso`）用 `CallableArray` 让 `fit.residuals()` 也能调用，切片后不再带行标签，`as_series` 会拒绝。
 - panel_multilevel.md：`mixlogit` 与 Stata `cmxtmixlogit` 逐位对齐的写法是 `intmethod(halton) intpoints(R) intburn(b)` 对 `n_draws=R, halton_burn=b, halton_shift=False, robust=False`；Stata 默认的 Hammersley 序列没有实现。
+- **期望 vs 观测信息矩阵（2026-12-15）**：`sp.probit` / `sp.cloglog` / `sp.betareg` 加 `information='expected'`，默认仍是 `'observed'`（Stata 口径）。R `glm` 和 R `betareg` 默认报期望（Fisher）信息，非规范连接下两者不同（logit 两者相同）。betareg 的 Fisher 信息在 `fracreg._beta_expected_information` 里从对数似然自己推导（log 精度连接），对 R betareg 3.2.4 的四种均值连接、可变精度都到 2e-11；probit / cloglog 对 R glm 到 1e-7，剩下的是 glm IRLS 停在 score 5e-7 处，不是公式差。`'expected'` 只配 `robust='nonrobust'`（betareg），稳健 SE 的 bread 用哪个信息矩阵没有验证过，先拒绝。

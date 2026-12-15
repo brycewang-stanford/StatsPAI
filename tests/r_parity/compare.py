@@ -429,7 +429,9 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
         "note": "betareg's default SEs are the analytic expected "
                 "information; hessian = TRUE reports the observed "
                 "information (StatsPAI's and Stata betareg's convention), "
-                "to the ~1e-7 accuracy of optim's numerical Hessian.",
+                "to the ~1e-7 accuracy of optim's numerical Hessian. "
+                "sp.betareg(information='expected') gives the default "
+                "rows to 1e-13 (test_betareg_information_parity.py).",
     }],
     "76_pretrends": [
         {"side": "R", "quantity": "est",

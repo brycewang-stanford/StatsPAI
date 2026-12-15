@@ -2773,7 +2773,7 @@
    "result_sha256": "df787e8ca6670fbb9898fe24d1c3b68cbb8a2095f2684c3b80b08bf3804feafc"
   },
   "61_betareg": {
-   "seconds": 0.98,
+   "seconds": 3.26,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2791,7 +2791,7 @@
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa",
     "src/statspai/regression/_optim_helpers.py": "0698217fc65539443ba82f70897f6b61e0cb4dfc306186ae5121663b64c307ef",
-    "src/statspai/regression/fracreg.py": "fb1562e2daa1478be26611eab2df2656a71b7474c0b707554ae638da62d04e8f"
+    "src/statspai/regression/fracreg.py": "e4b3fbd6b0da662436cf02465ab633215bd7f64b36803ce06dd9710636262523"
    },
    "dependency_versions": {
     "numpy": "2.4.6",
