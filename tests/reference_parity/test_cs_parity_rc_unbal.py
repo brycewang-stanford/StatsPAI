@@ -337,8 +337,8 @@ def test_parity_stata_matches_csdid(key):
             )
         if type_ == "dynamic":
             pre_avg = ref[ref.name == "Pre_avg"].iloc[0]
-            pre_cells = agg.detail.loc[agg.detail["relative_time"] < 0, "att"]
-            _close([pre_cells.mean()], [pre_avg.b], rtol, "Pre_avg")
+            pre = agg.model_info["pre_average"]
+            _close([pre["estimate"], pre["se"]], [pre_avg.b, pre_avg.se], rtol, "Pre")
 
 
 @pytest.mark.parametrize("design", ["rcs", "unbal"])

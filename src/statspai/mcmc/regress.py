@@ -13,9 +13,9 @@ causal designs (DiD, RD, IV, ...) with PyMC see :mod:`statspai.bayes`.
 from __future__ import annotations
 
 import re
-import time
 import warnings
 from dataclasses import dataclass, field
+from time import perf_counter
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
@@ -34,6 +34,8 @@ from ..exceptions import (
     StatsPAIWarning,
 )
 from ..output._lineage import records_provenance
+from . import _approx as A
+from . import _marglik as ML
 from . import _models as M
 from . import _workflow as W
 from ._chains import (
@@ -52,6 +54,7 @@ from ._core import (
     rows_by_position,
     spawn_rngs,
 )
+from ._extended import ExtOptions, intercept_first
 from .diagnostics import (
     _spectrum0_ar,
     gelman_rubin,
@@ -78,6 +81,10 @@ _MODEL_ALIASES = {
     "negative_binomial": "negbin",
     "qreg": "quantile",
     "binomial": "logit",
+    "skew_normal": "skewnormal",
+    "skew-normal": "skewnormal",
+    "adjacent": "acat",
+    "adjacent_category": "acat",
 }
 
 _CITATIONS = {
@@ -97,6 +104,9 @@ _CITATIONS = {
     "sur": ("zellner1962efficient", "rossi2005bayesian"),
     "lasso": ("park2008bayesian",),
     "ssvs": ("george1993variable",),
+    "skewnormal": ("azzalini1999statistical",),
+    "acat": ("metropolis1953equation", "hastings1970monte"),
+    "pointmass": ("smith1996nonparametric",),
     "horseshoe": ("carvalho2010horseshoe", "makalic2016simple"),
     "iv": ("rossi2005bayesian",),
     "stochvol": ("kastner2014ancillarity",),
@@ -330,6 +340,7 @@ class _PredictiveMethods:
     _model: Any
     _offset: Any
     _trials: Any
+    _ext: Any
     _frame: Any
     _call: Dict[str, Any]
     _design_info: Any
@@ -382,7 +393,7 @@ class _PredictiveMethods:
 
     def _outcome_and_rows(self, data: pd.DataFrame) -> Tuple[np.ndarray, pd.DataFrame]:
         """Outcome of new data on the model's scale, and the rows used."""
-        if self.model in ("oprobit", "ologit", "mlogit"):
+        if self.model in M.ORDERED + ("mlogit",):
             lhs = self.formula.split("~", 1)[0].strip()
             check_columns(
                 data,
@@ -474,6 +485,7 @@ class _PredictiveMethods:
             rng,
             self._offset_for(data),
             self._trials_for(data),
+            None if self._ext is None else self._ext.aux_for(data),
         )
 
     def log_lik(
@@ -489,7 +501,7 @@ class _PredictiveMethods:
         mdl = self._predictive_model("log_lik()")
         d = self._draw_rows(index)
         if data is None:
-            y = mdl.yi if self.model in ("oprobit", "ologit", "mlogit") else mdl.y
+            y = mdl.yi if self.model in M.ORDERED + ("mlogit",) else mdl.y
             return W.pointwise_log_lik(
                 mdl, d, y, mdl.X, self._offset_for(None), self._trials_for(None)
             )
@@ -498,7 +510,13 @@ class _PredictiveMethods:
         y, rows = self._outcome_and_rows(data)
         X = self._design(rows)
         return W.pointwise_log_lik(
-            mdl, d, y, X, self._offset_for(rows), self._trials_for(rows)
+            mdl,
+            d,
+            y,
+            X,
+            self._offset_for(rows),
+            self._trials_for(rows),
+            None if self._ext is None else self._ext.aux_for(rows),
         )
 
     def _refit(self, data: pd.DataFrame) -> Any:
@@ -507,6 +525,10 @@ class _PredictiveMethods:
         if call.get("offset") is not None and not isinstance(call["offset"], str):
             raise MethodIncompatibility(
                 "Refitting needs the offset as a column name, not an array."
+            )
+        if call.get("weights") is not None and not isinstance(call["weights"], str):
+            raise MethodIncompatibility(
+                "Refitting needs the weights as a column name, not an array."
             )
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", StatsPAIWarning)
@@ -594,6 +616,7 @@ class BayesRegressResult(_PredictiveMethods, ResultProtocolMixin):
     _call: Dict[str, Any] = field(default_factory=dict, repr=False)
     _offset: Any = field(default=None, repr=False)
     _trials: Any = field(default=None, repr=False)
+    _ext: Any = field(default=None, repr=False)
     inits: Optional[pd.DataFrame] = field(default=None, repr=False)
     burnin_draws: Optional[pd.DataFrame] = field(default=None, repr=False)
     burnin_chain: Optional[np.ndarray] = field(default=None, repr=False)
@@ -728,8 +751,17 @@ class BayesRegressResult(_PredictiveMethods, ResultProtocolMixin):
     def __repr__(self) -> str:  # pragma: no cover - cosmetic
         return self.summary()
 
-    def tidy(self) -> pd.DataFrame:
-        out = self.table.reset_index().rename(columns={"index": "term"})
+    def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+        table = self.table
+        if conf_level is not None and conf_level != self.level:
+            if not 0.0 < conf_level < 1.0:
+                raise MethodIncompatibility(
+                    f"conf_level must be in (0, 1); got {conf_level}."
+                )
+            a = 0.5 * (1.0 - conf_level)
+            q = self.draws[list(table.index)].quantile([a, 1.0 - a])
+            table = table.assign(lower=q.iloc[0], upper=q.iloc[1])
+        out = table.reset_index().rename(columns={"index": "term"})
         out = out.rename(columns={"mean": "estimate", "sd": "std_error"})
         return out
 
@@ -812,6 +844,11 @@ class BayesRegressResult(_PredictiveMethods, ResultProtocolMixin):
                 "is implemented for sp.bayes_regress, sp.bayes_shrink, "
                 "sp.bayes_mixed and sp.bayes_ivreg."
             )
+        if getattr(self._model, "no_design", False):
+            raise MethodIncompatibility(
+                "predict() needs a regression design; this fit has a user-written "
+                "density. Evaluate your own function on result.draws."
+            )
         if data is None:
             return np.asarray(self._model.X)
         # a multinomial logit repeats the design columns once per level;
@@ -850,9 +887,10 @@ class BayesRegressResult(_PredictiveMethods, ResultProtocolMixin):
         X = self._design(data)
         d = self.draws.to_numpy()
         if what == "probabilities":
-            if self.model not in ("oprobit", "ologit", "mlogit"):
+            if self.model not in M.ORDERED + ("mlogit",):
                 raise MethodIncompatibility(
-                    "what='probabilities' is for model='oprobit' and 'mlogit'."
+                    "what='probabilities' is for the ordered models (ologit, "
+                    "oprobit, acat) and 'mlogit'."
                 )
             probs = self._model.category_probabilities(d, X)
             return pd.DataFrame(probs, columns=[str(v) for v in self._model.levels])
@@ -886,10 +924,16 @@ class BayesRegressResult(_PredictiveMethods, ResultProtocolMixin):
 
         Parameters
         ----------
-        method : {'exact', 'chib', 'gelfand-dey', 'laplace'}, optional
+        method : {'exact', 'chib', 'chib-jeliazkov', 'gelfand-dey', 'bridge', \
+'laplace'}, optional
             ``'exact'``: closed form, conjugate model only.
-            ``'chib'``: Chib (1995) from the Gibbs output; normal and
-            probit models.
+            ``'chib'``: Chib (1995) from the Gibbs output; normal, probit,
+            Student-t (fixed ``dof``) and tobit models with a normal prior
+            (the last two with a reduced run).
+            ``'chib-jeliazkov'``: Chib and Jeliazkov (2001), one block with
+            an independence kernel fitted to the draws; every model.
+            ``'bridge'``: bridge sampling (Gronau et al. 2017) with a
+            normal proposal fitted to half of the draws; every model.
             ``'gelfand-dey'``: Gelfand and Dey (1994) with Geweke's
             truncated normal weighting density; every model.
             ``'laplace'``: Laplace approximation at the posterior mode;
@@ -959,16 +1003,29 @@ class BayesRegressResult(_PredictiveMethods, ResultProtocolMixin):
         elif method == "exact":
             raise MethodIncompatibility(
                 "Only model='conjugate' has an exact marginal likelihood. Use "
-                "'chib', 'gelfand-dey' or 'laplace'."
+                "'chib', 'bridge', 'gelfand-dey' or 'laplace'."
+            )
+        elif not _proper_prior(mdl):
+            raise MethodIncompatibility(
+                "A marginal likelihood needs a proper prior; this fit has a flat "
+                "prior on some coefficients, or a cutpoint prior whose constant is "
+                "unknown.",
+                recovery_hint="State a proper prior, for instance "
+                "coef_prior='normal(0, sd=10)'.",
             )
         elif method == "chib":
-            if not getattr(mdl, "has_chib", False):
+            reduced = isinstance(mdl, (M.StudentTModel, M.TobitModel))
+            if not (reduced or getattr(mdl, "has_chib", False)):
                 raise MethodIncompatibility(
-                    f"Chib's method is implemented for the normal and probit "
-                    f"models, not model='{self.model}'. Use 'gelfand-dey'."
+                    "Chib's method is implemented for the normal and probit "
+                    "models, for t and tobit, with a normal prior, not for this fit "
+                    f"(model='{self.model}'). Use 'bridge' or 'gelfand-dey'."
                 )
             d = self.draws.to_numpy()
-            if self.model == "probit":
+            if reduced:
+                got = ML.chib_reduced(mdl, d)
+                val, info = got.pop("log_marginal_likelihood"), got
+            elif self.model == "probit":
                 val, info = mdl.chib(d, self._extras["cond_mean"])
             else:
                 val, info = mdl.chib(d)
@@ -983,10 +1040,14 @@ class BayesRegressResult(_PredictiveMethods, ResultProtocolMixin):
             out = {"log_marginal_likelihood": float(val), "method": "laplace"}
         elif method == "gelfand-dey":
             out = _gelfand_dey(mdl, self.draws.to_numpy(), alpha)
+        elif method == "bridge":
+            out = ML.bridge(mdl, self.draws.to_numpy())
+        elif method == "chib-jeliazkov":
+            out = ML.chib_jeliazkov(mdl, self.draws.to_numpy())
         else:
             raise MethodIncompatibility(
-                "method must be 'exact', 'chib', 'gelfand-dey' or 'laplace'; "
-                f"got {method!r}."
+                "method must be 'exact', 'chib', 'chib-jeliazkov', 'gelfand-dey', "
+                f"'bridge' or 'laplace'; got {method!r}."
             )
         self._lml_cache[key] = dict(out)
         return out
@@ -1061,6 +1122,13 @@ class BayesRegressResult(_PredictiveMethods, ResultProtocolMixin):
         return fig
 
 
+def _proper_prior(mdl: Any) -> bool:
+    """Whether the stated prior of the model integrates to one."""
+    cut = getattr(mdl, "cut_prior", None)
+    prior = getattr(mdl, "coef_prior", None) or getattr(mdl, "prior", None)
+    return bool(getattr(prior, "proper", True) and (cut is None or cut.proper))
+
+
 def _gelfand_dey(mdl: Any, draws: np.ndarray, alpha: float) -> Dict[str, Any]:
     """Gelfand and Dey (1994) estimator with Geweke's (1999) truncated
     normal weighting density, on the model's unconstrained scale."""
@@ -1098,7 +1166,9 @@ def _gelfand_dey(mdl: Any, draws: np.ndarray, alpha: float) -> Dict[str, Any]:
     shift = np.max(log_w[idx])
     w = np.exp(log_w - shift)  # zeros outside the truncation region
     mean_w = w.mean()
-    lml = -(np.log(mean_w) + shift)
+    # under constraints the weighting density loses the mass outside them
+    share = ML.region_share(mdl, center, chol, stats.chi2.ppf(1.0 - alpha, d))
+    lml = -(np.log(mean_w) + shift) + np.log(share)
     s0 = _spectrum0_ar(w)
     mcse = float(np.sqrt(s0 / n) / mean_w) if np.isfinite(s0) else float("nan")
     return {
@@ -1154,7 +1224,7 @@ def bayes_regress(
     scale_prior: Tuple[float, float] = (0.001, 0.001),
     lower: Optional[float] = None,
     upper: Optional[float] = None,
-    dof: float = 5.0,
+    dof: Union[float, str] = 5.0,
     size_prior: Optional[Tuple[float, float]] = None,
     cut_prior_var: float = 1.0,
     inference: str = "mcmc",
@@ -1166,12 +1236,27 @@ def bayes_regress(
     continue_from: Optional["BayesRegressResult"] = None,
     verbose: bool = False,
     keep_burnin: bool = False,
+    coef_prior: Any = None,
+    constraints: Any = None,
+    weights: Any = None,
+    variance: Optional[str] = None,
+    variance_link: str = "exp",
+    variance_prior: Any = None,
+    ar: int = 0,
+    ma: int = 0,
+    arma_prior: Any = None,
+    ar_start: str = "stationary",
+    time: Optional[str] = None,
+    dof_prior: Any = None,
+    cut_prior: Any = None,
+    subsample: Optional[int] = None,
 ) -> BayesRegressResult:
     """Bayesian regression by MCMC.
 
-    Fits one of ten likelihoods with a normal prior on the coefficients
-    and returns the posterior draws with their summary, convergence
-    diagnostics and marginal likelihood.
+    Fits one of thirteen likelihoods with a normal prior on the
+    coefficients (or another, ``coef_prior=``) and returns the posterior
+    draws with their summary, convergence diagnostics and marginal
+    likelihood.
 
     Parameters
     ----------
@@ -1207,6 +1292,15 @@ def bayes_regress(
         Chib (1992).
         ``'quantile'``  asymmetric Laplace likelihood at ``quantile=``,
         Kozumi and Kobayashi (2011).
+        ``'acat'``      adjacent-category logit for an ordered outcome,
+        ``log(P(y=j+1) / P(y=j)) = x'b - cut_j`` (R ``brms::acat()``); the
+        cutpoints need not be in increasing order; Metropolis.
+        ``'skewnormal'``  linear model with skew-normal errors
+        ``e = delta |u| + sigma v``, ``u`` and ``v`` standard normal:
+        ``delta`` carries the skewness and moves the mean, so the intercept
+        is the location, not the mean, and ``E(y) = x'b + delta sqrt(2 /
+        pi)`` (``predict`` adds it). ``delta`` has the prior width of an intercept
+        unless ``coef_prior={"delta": ...}`` sets it; Gibbs.
         ``'mlogit'``    multinomial logit, first level of the outcome as
         the base; coefficients are named ``<level>:<term>``; random-walk
         Metropolis.
@@ -1254,8 +1348,9 @@ def bayes_regress(
     lower, upper : float, optional
         Censoring points for ``model='tobit'``. Observations at or beyond
         a point are treated as censored there.
-    dof : float, default 5
-        Degrees of freedom for ``model='t'``.
+    dof : float or 'estimate', default 5
+        Degrees of freedom for ``model='t'``. ``'estimate'`` samples them
+        with the prior ``dof_prior``; they are then the parameter ``dof``.
     size_prior : (shape, rate), optional
         Gamma prior on the size ``1 / alpha`` of the negative binomial.
         Default ``(0.5, 0.1)``; ``(1, 1)``, an Exponential(1), with
@@ -1268,29 +1363,36 @@ def bayes_regress(
         internal parameterisation, so ``-cut1`` takes the ``Intercept``
         entry of ``prior_mean`` / ``prior_var`` (mean zero and the default
         variance unless set). Ignored by the other models.
-    inference : {'mcmc', 'vb'}, default 'mcmc'
-        ``'vb'`` (``model='normal'`` only): mean-field variational Bayes,
-        ``q(beta) q(sigma2)`` by coordinate ascent. Fast and
-        deterministic; the means are close to the posterior means, the
-        standard deviations are too small when coefficients and variance
-        are dependent a posteriori. ``draws`` are then independent draws
-        from the approximation and ``model_info['elbo']`` is the evidence
-        lower bound.
+    inference : {'mcmc', 'vb', 'subsample'}, default 'mcmc'
+        ``'vb'``: variational Bayes. For ``model='normal'`` mean field,
+        ``q(beta) q(sigma2)`` by coordinate ascent: the means are close to
+        the posterior means, the standard deviations too small when
+        coefficients and variance are dependent a posteriori. For logit,
+        probit and poisson the best normal approximation to the posterior,
+        with a full covariance matrix. ``draws`` are then independent
+        draws from the approximation and ``model_info['elbo']`` is the
+        evidence lower bound.
+        ``'subsample'`` (logit, probit, poisson): for very many rows.
+        Every Metropolis step evaluates the likelihood on ``subsample``
+        rows and corrects with a second-order expansion at the mode
+        (Quiroz et al. 2019); the target differs from the posterior by a
+        bias that vanishes with ``model_info['loglik_variance']``, which
+        should be well below one.
     prior : {'vague', 'weakly_informative'}, optional
         Omitted, it is ``'weakly_informative'`` for the models that have
         one (normal, logit, probit, poisson, negbin) when ``prior_mean`` and
         ``prior_var`` are left at their defaults and ``inference='mcmc'``,
         and ``'vague'`` otherwise. ``'vague'`` uses ``prior_mean`` and
-        ``prior_var`` as given. ``'weakly_informative'`` scales independent normal priors to the
-        data (models normal, logit, probit, poisson, negbin): standard
-        deviation ``2.5 sd(y) / sd(x)`` for each slope and ``2.5 sd(y)``
-        for the intercept, centred at ``mean(y)``, with the regressors
-        centred; ``sd(y)`` is replaced by 1 and ``mean(y)`` by 0 outside
-        the Gaussian model. These are the defaults of R ``rstanarm``.
-        They rule out effects that are absurd on the scale of the data
-        and little else, so the result does not depend on the units of
-        the regressors, as it does under a fixed ``prior_var``.
-        ``prior_mean`` and ``prior_var`` must be left at their defaults.
+        ``prior_var`` as given. ``'weakly_informative'`` scales independent
+        normal priors to the data (models normal, logit, probit, poisson,
+        negbin): standard deviation ``2.5 sd(y) / sd(x)`` for each slope and
+        ``2.5 sd(y)`` for the intercept, centred at ``mean(y)``, with the
+        regressors centred; ``sd(y)`` is replaced by 1 and ``mean(y)`` by 0
+        outside the Gaussian model. These are the defaults of R ``rstanarm``.
+        They rule out effects that are absurd on the scale of the data and
+        little else, so the result does not depend on the units of the
+        regressors, as it does under a fixed ``prior_var``. ``prior_mean`` and
+        ``prior_var`` must be left at their defaults.
 
         .. versionchanged:: 1.40.0
             Omitted, it was ``'vague'`` (a fixed ``N(0, 1000)``, ``N(0,
@@ -1340,6 +1442,60 @@ def bayes_regress(
         Keep the burn-in iterations in ``result.burnin_draws`` so that
         ``plot(kind='trace')`` can show them. They are never used in the
         summaries.
+    coef_prior : dict or str, optional
+        Priors by coefficient in place of the normal one, for example
+        ``{"x1": "laplace(0, 0.5)", "x2": "cauchy(0, 2.5)"}``; the key
+        ``"*"`` stands for the rest, and one string for every coefficient,
+        the intercept included. ``normal(mean, sd=)``, ``t(df, loc, scale)``,
+        ``cauchy(loc, scale)``, ``laplace(loc, scale)`` or ``flat``.
+        Coefficients without an entry keep the prior of ``prior_mean`` /
+        ``prior_var`` / ``prior``. All models but ``'conjugate'``.
+    constraints : str, list or dict, optional
+        Linear inequalities on the coefficients, which cut the prior to
+        that region: ``"x1 > 0"``, ``["x1 + x2 <= 1", "0 < x3 < 1"]`` or
+        ``{"x1": (0, None)}``. All models but ``'conjugate'``.
+    weights : str or array, optional
+        Known precision weights, ``Var(e_i) = sigma2 / w_i`` (models
+        normal, t and skewnormal).
+    variance : str, optional
+        Regressors of the error variance, written like a right-hand side:
+        ``"z"``, ``"np.log(z)"``. Their coefficients are the parameters
+        ``lnsigma2:<term>`` (models normal, t and skewnormal).
+    variance_link : {'exp', 'square'}, default 'exp'
+        ``'exp'``: ``sigma2 * exp(z'g)``; with ``variance="np.log(z)"``
+        the power function ``sigma2 * z ** g``. ``'square'``:
+        ``sigma2 * (1 + z'a) ** 2`` (models normal and t).
+    variance_prior : str or dict, optional
+        Prior of the variance coefficients, one for all or by term
+        (``{"z": ...}``): any univariate prior such as ``"normal(0,
+        sd=1)"``, ``"uniform(0, 3)"`` or ``"flat"``. Default normal with
+        mean 0 and standard deviation 5 per standard deviation of the term.
+    ar, ma : int, default 0
+        Order of autoregressive or moving-average errors (one of the two;
+        ``model='normal'``). Parameters ``ar1``, ... or ``ma1``, ...,
+        restricted to the stationary or invertible region.
+    arma_prior : str, optional
+        Prior of every AR or MA coefficient, cut to that region, such as
+        ``"normal(0, sd=0.3)"``. Default uniform over the region.
+    ar_start : {'stationary', 'conditional'}, default 'stationary'
+        ``'stationary'`` uses the exact likelihood, ``'conditional'``
+        conditions on the first ``ar`` observations.
+    time : str, optional
+        Time column that orders the rows for ``ar=`` and ``ma=``; without
+        it the order of ``data`` is the time order.
+    dof_prior : str, optional
+        Prior of the degrees of freedom when they are estimated; default
+        ``"exponential(mean=25)"``.
+    cut_prior : str or dict, optional
+        Ordered models: priors stated on the cutpoints themselves, instead
+        of ``cut_prior_var``: one prior for every cutpoint, cut to
+        increasing order (``"normal(0, sd=2)"``, or by name ``{"cut1": ...,
+        "cut2": ...}``), or the first cutpoint and the distances between
+        neighbours: ``{"cut1": "normal(0, sd=1)", "gap": "gamma(5,
+        scale=0.2)"}``. With ``'acat'`` the cutpoints have no order.
+    subsample : int, optional
+        Rows per evaluation with ``inference='subsample'``; default
+        ``5 sqrt(n)``.
 
     Returns
     -------
@@ -1389,7 +1545,9 @@ def bayes_regress(
     albert1993bayesian, cowles1996accelerating, chib1992bayes,
     chib1995marginal, gelfand1990sampling, gelfand1994bayesian,
     geweke1999using, kozumi2011gibbs, ramirezhassan2026introduction,
-    gelman2008weakly, gelman2020regression
+    gelman2008weakly, gelman2020regression, chib2001marginal,
+    gronau2017tutorial, azzalini1999statistical, quiroz2019speeding,
+    opper2009variational
     """
     model_in = str(model).lower()
     model_key = _MODEL_ALIASES.get(model_in, model_in)
@@ -1428,6 +1586,20 @@ def bayes_regress(
         "offset": offset,
         "exposure": exposure,
         "trials": trials,
+        "coef_prior": coef_prior,
+        "constraints": constraints,
+        "weights": weights,
+        "variance": variance,
+        "variance_link": variance_link,
+        "variance_prior": variance_prior,
+        "ar": ar,
+        "ma": ma,
+        "arma_prior": arma_prior,
+        "ar_start": ar_start,
+        "time": time,
+        "dof_prior": dof_prior,
+        "cut_prior": cut_prior,
+        "subsample": subsample,
     }
     mean_given = prior_mean is not None
     if prior_mean is None:
@@ -1440,7 +1612,7 @@ def bayes_regress(
             if model_key in W.WEAK_PRIOR_MODELS
             and prior_var is None
             and not mean_given
-            and str(inference).lower() == "mcmc"
+            and (str(inference).lower() != "vb" or model_key != "normal")
             else "vague"
         )
     prior_kind = str(prior).lower().replace("-", "_")
@@ -1457,8 +1629,27 @@ def bayes_regress(
     if not 0.0 < level < 1.0:
         raise MethodIncompatibility(f"level must be in (0, 1); got {level}.")
     inference = str(inference).lower()
-    if inference not in ("mcmc", "vb"):
-        raise MethodIncompatibility("inference must be 'mcmc' or 'vb'.")
+    if inference not in ("mcmc", "vb", "subsample"):
+        raise MethodIncompatibility("inference must be 'mcmc', 'vb' or 'subsample'.")
+    ext = ExtOptions(
+        model=model_key,
+        coef_prior=coef_prior,
+        constraints=constraints,
+        weights=weights,
+        variance=variance,
+        variance_link=variance_link,
+        variance_prior=variance_prior,
+        ar=ar,
+        ma=ma,
+        arma_prior=arma_prior,
+        ar_start=ar_start,
+        time=time,
+        dof=dof,
+        dof_prior=dof_prior,
+        cut_prior=cut_prior,
+        subsample=subsample,
+        inference=inference,
+    )
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility(
             "sp.bayes_regress: "
@@ -1470,6 +1661,7 @@ def bayes_regress(
         )
     # rows are matched to the design by label further down
     data = rows_by_position(data)
+    data = ext.rows(data)
 
     user_formula = formula
     grouped = _CBIND_OUTCOME.match(formula)
@@ -1508,7 +1700,7 @@ def bayes_regress(
 
     levels: List[Any] = []
     work = data
-    if model_key in ("oprobit", "ologit", "mlogit"):
+    if model_key in M.ORDERED + ("mlogit",):
         lhs = formula.split("~", 1)[0].strip()
         check_columns(
             data,
@@ -1534,6 +1726,12 @@ def bayes_regress(
     X = np.asarray(X_df, dtype=float)
     xnames = [str(c) for c in X_df.columns]
     design_info = getattr(X_df, "design_info", None)
+    frame = work.loc[y_df.index] if hasattr(y_df, "index") else work
+    if ext.structured:
+        complete = ext.variance_design(formula.split("~", 1)[0], frame)
+        keep_rows = frame.index.isin(complete.index)
+        y, X, frame = y[keep_rows], X[keep_rows], complete
+        ext.finish_rows(frame, data)
     n, k = X.shape
     n_par, what = k, "coefficients"
     if model_key == "mlogit":
@@ -1565,7 +1763,6 @@ def bayes_regress(
             "meaningful."
         )
 
-    frame = work.loc[y_df.index] if hasattr(y_df, "index") else work
     offset_spec = _OffsetSpec.build(offset, exposure, work, frame, model_key)
     trials_spec: Optional[_TrialsSpec] = None
     if trials is not None:
@@ -1590,14 +1787,15 @@ def bayes_regress(
                 "the data; leave prior_mean and prior_var at their defaults, "
                 "or use prior='vague' with your own."
             )
-        if inference != "mcmc":
+        if inference == "vb" and model_key == "normal":
             raise MethodIncompatibility(
-                "prior='weakly_informative' is available with inference='mcmc'."
+                "prior='weakly_informative' is not available with inference='vb' "
+                "for model='normal'."
             )
         prior_mean, prior_var, weak_info = W.weakly_informative_prior(
             model_key, y, X, xnames
         )
-        if model_key == "normal" and sigma2_prior is None:
+        if model_key in ("normal", "skewnormal") and sigma2_prior is None:
             exp_sigma_rate = 1.0 / float(np.std(y, ddof=1))
         if size_prior is None:
             size_prior = (1.0, 1.0)
@@ -1607,6 +1805,7 @@ def bayes_regress(
             "logit": 100.0,
             "oprobit": 100.0,
             "ologit": 100.0,
+            "acat": 100.0,
             "mlogit": 100.0,
         }.get(model_key, 1000.0)
     a0, d0 = (float(v) for v in (sigma2_prior or (0.001, 0.001)))
@@ -1689,14 +1888,40 @@ def bayes_regress(
         )
         return res
 
-    if inference == "vb" and model_key != "normal":
+    if inference == "vb" and model_key not in ("normal",) + A.INDEX_MODELS:
         raise MethodIncompatibility(
-            "inference='vb' is implemented for model='normal' only."
+            "inference='vb' is implemented for models normal, logit, probit and "
+            "poisson.",
+            recovery_hint="Use inference='mcmc' for this model.",
         )
-    if model_key == "normal" and exp_sigma_rate is not None:
-        mdl: Any = W.NormalExpSigmaModel(
-            y, X, xnames, prior_mean, prior_var, exp_sigma_rate
+    if model_key in M.ORDERED:
+        X, xnames = intercept_first(X, xnames)
+    if ext.used:
+        mdl: Any = ext.build(
+            y,
+            X,
+            xnames,
+            prior_mean,
+            prior_var,
+            sigma2_prior=(a0, d0),
+            sigma_rate=exp_sigma_rate,
+            tune=tune,
+            levels=levels,
+            size_prior=(float(size_prior[0]), float(size_prior[1])),
+            cut_prior_var=cut_prior_var,
+            trials=None if trials_spec is None else trials_spec.values,
+            lower=lower,
+            upper=upper,
+            quantile=quantile,
+            scale=scale,
+            scale_prior=(float(scale_prior[0]), float(scale_prior[1])),
+            prior_info=prior_info,
+            info=info,
         )
+        if trials_spec is not None:
+            info["trials"] = trials_spec.label
+    elif model_key == "normal" and exp_sigma_rate is not None:
+        mdl = W.NormalExpSigmaModel(y, X, xnames, prior_mean, prior_var, exp_sigma_rate)
         prior_info["sigma"] = f"Exponential(rate {exp_sigma_rate:.5g})"
     elif model_key == "normal":
         mdl = M.NormalModel(y, X, xnames, prior_mean, prior_var, a0, d0)
@@ -1706,7 +1931,7 @@ def bayes_regress(
             _note_default_prior(res, default_prior, mdl.b0, mdl.B0)
             return res
     elif model_key == "t":
-        mdl = M.StudentTModel(y, X, xnames, prior_mean, prior_var, a0, d0, dof)
+        mdl = M.StudentTModel(y, X, xnames, prior_mean, prior_var, a0, d0, float(dof))
         prior_info["sigma2"] = f"InvGamma({a0 / 2:g}, {d0 / 2:g})"
         info["dof"] = float(dof)
     elif model_key == "probit":
@@ -1755,17 +1980,6 @@ def bayes_regress(
         info["levels"] = [str(v) for v in levels]
         info["base_level"] = str(levels[0])
     else:  # oprobit, ologit
-        if "Intercept" not in xnames:
-            raise MethodIncompatibility(
-                "An ordered model needs the default intercept term in the "
-                "formula (it is absorbed into the cutpoints)."
-            )
-        order = [xnames.index("Intercept")] + [
-            i for i, c in enumerate(xnames) if c != "Intercept"
-        ]
-        if order != list(range(k)):
-            X = X[:, order]
-            xnames = [xnames[i] for i in order]
         ordered_cls = (
             M.OrderedProbitModel if model_key == "oprobit" else M.OrderedLogitModel
         )
@@ -1781,6 +1995,36 @@ def bayes_regress(
     if offset_spec is not None:
         mdl.offset = offset_spec.values
         info["offset"] = offset_spec.label
+    if inference == "vb":
+        d_df, table, vb_info = A.vb_fit(mdl, draws, spawn_rngs(seed, 1)[0], level)
+        res = BayesRegressResult(
+            model=model_key,
+            formula=user_formula,
+            params=table["mean"].copy(),
+            std_errors=table["sd"].copy(),
+            table=table,
+            draws=d_df,
+            chain=np.zeros(draws, dtype=int),
+            n_obs=n,
+            n_draws=draws,
+            burnin=0,
+            thin=1,
+            chains=1,
+            sampler="Gaussian variational Bayes",
+            acceptance_rate=None,
+            prior=prior_info,
+            level=level,
+            model_info={**info, **vb_info},
+            diagnostics_info={"warnings": []},
+            _model=mdl,
+            _design_info=design_info,
+            _frame=frame,
+            _call=call,
+            _offset=offset_spec,
+            _trials=trials_spec,
+        )
+        _note_default_prior(res, default_prior, mdl.b0, mdl.B0)
+        return res
 
     chain_key = model_fingerprint(mdl)
     prev: Optional[BayesRegressResult] = None
@@ -1825,7 +2069,7 @@ def bayes_regress(
             + (f" ({run_burnin} burn-in)" if run_burnin else "")
             + (f", continuing from draw {prev.n_draws // chains}" if prev else "")
         )
-        t0 = time.perf_counter()
+        t0 = perf_counter()
         out = mdl.sample(rngs[c], n_iter, jitter=chains > 1, start=starts[c])
         keep = slice(run_burnin, n_iter, thin)
         pieces.append(out["draws"][keep])
@@ -1848,7 +2092,7 @@ def bayes_regress(
                 if key.endswith("_accept"):
                     rate_parts.setdefault(key, []).append(float(val))
         progress.say(
-            f"chain {c + 1}/{chains} done in {time.perf_counter() - t0:.2f} s"
+            f"chain {c + 1}/{chains} done in {perf_counter() - t0:.2f} s"
             + (f", acceptance {out['accept']:.2f}" if out["accept"] is not None else "")
         )
     for key, val in list(extras.items()):
@@ -1943,6 +2187,7 @@ def bayes_regress(
         _call=call,
         _offset=offset_spec,
         _trials=trials_spec,
+        _ext=ext if ext.used else None,
         inits=(
             prev.inits
             if prev is not None
@@ -1974,7 +2219,14 @@ def bayes_regress(
         f"{diag_info['max_split_rhat']:.3f}"
     )
 
+    if inference == "subsample":
+        info["loglik_variance"] = float(extras["loglik_variance"])
     msgs = []
+    if inference == "subsample" and info["loglik_variance"] > 1.0:
+        msgs.append(
+            "the variance of the estimated log-likelihood is "
+            f"{info['loglik_variance']:.2g} (it should be below one; raise subsample=)"
+        )
     if diag_info["min_ess"] < 100:
         worst = str(table["ess"].idxmin())
         msgs.append(
@@ -2117,8 +2369,16 @@ def _note_default_prior(
     if not default_prior:
         return
     k = b0.size
+    stated = set((res.prior.get("coef_prior") or {}))
     names = list(res.table.index)[:k]
-    if res.model in M.ORDERED:
+    if res.model == "acat":
+        # minus every cutpoint has the intercept's prior; the slopes theirs
+        names = ["-cut1"] + names[: k - 1]
+        post_mean = res.table["mean"].to_numpy()[: k - 1]
+        post_sd = res.table["sd"].to_numpy()[: k - 1]
+        post_mean = np.append(-res.table.loc["cut1", "mean"], post_mean)
+        post_sd = np.append(res.table.loc["cut1", "sd"], post_sd)
+    elif res.model in M.ORDERED:
         # prior is on (intercept, slopes); reported are slopes then cuts
         post_mean = np.append(
             -res.table.loc["cut1", "mean"], res.table["mean"].to_numpy()[: k - 1]
@@ -2130,13 +2390,26 @@ def _note_default_prior(
     else:
         post_mean = res.table["mean"].to_numpy()[:k]
         post_sd = res.table["sd"].to_numpy()[:k]
+    sd0 = np.sqrt(np.diag(B0))
+    if stated or "cut_prior" in res.prior:
+        # coefficients with a prior of their own are not under the default
+        use = np.array(
+            [
+                nm not in stated and not (nm == "-cut1" and "cut_prior" in res.prior)
+                for nm in names
+            ]
+        )
+        if not use.any():
+            return
+        names = [nm for nm, u in zip(names, use) if u]
+        post_mean, post_sd, b0, sd0 = (v[use] for v in (post_mean, post_sd, b0, sd0))
     note_default_prior(
         res.diagnostics_info["warnings"],
         names,
         post_mean,
         post_sd,
         b0,
-        np.sqrt(np.diag(B0)),
+        sd0,
         advice=(
             "Use prior='weakly_informative' (priors "
             "scaled to the data), set prior_var= (and prior_mean=) to "

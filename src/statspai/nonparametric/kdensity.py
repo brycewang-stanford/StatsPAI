@@ -302,6 +302,14 @@ def kdensity(
           percentiles (unweighted only).
         * ``'sheather-jones'``: Sheather-Jones solve-the-equation
           (R ``bw.SJ``, computed without binning).
+        * ``'dpi'``: the direct plug-in rule of Sheather and Jones, ``[R(K) /
+          (mu2(K)^2 psi4 n)]^(1/5)`` with ``psi4 = int f''^2`` estimated in
+          two stages from pilot bandwidths that start at the normal
+          reference [@wand1994kernel]. R ``KernSmooth::dpik(truncate =
+          FALSE)`` is the same rule on data binned to ``gridsize`` points
+          (equal to 1e-7 at 20001 points); its default ``truncate = TRUE``
+          leaves the largest observation out. Uses the constants of
+          ``kernel``. Unweighted only; added in 1.53.
         * ``'lscv'``: least-squares cross-validation, the minimiser of
           ``int f_h^2 - (2/n) sum_i f_{h,-i}(x_i)`` (R np ``npudensbw(bwmethod
           = "cv.ls")``; R ``bw.ucv`` for the Gaussian kernel, which bins
@@ -310,7 +318,7 @@ def kdensity(
           ``sum_i log f_{h,-i}(x_i)`` (np ``bwmethod = "cv.ml"``).
           Unweighted only; added in 1.48.
 
-        Each rule is applied as-is whatever the kernel. Note that the
+        The other rules are applied as-is whatever the kernel. Note that the
         ``'epanechnikov'`` kernel here has support [-1, 1] (Stata's
         ``epan2``), not the unit-variance form of R ``density`` and Stata's
         default ``epanechnikov``. The cross-validated bandwidths use the
@@ -404,6 +412,16 @@ def kdensity(
             bandwidth = _stata_bw(x_data)
         elif bw_method == "sheather-jones":
             bandwidth = _sheather_jones_bw(x_data)
+        elif bw_method == "dpi":
+            if weights is not None:
+                raise MethodIncompatibility(
+                    "sp.kdensity: bw_method='dpi' is implemented for unweighted "
+                    "data only",
+                    recovery_hint="Drop weights= or pass a numeric bandwidth.",
+                )
+            from ._plugin_bw import dpi_density_bandwidth
+
+            bandwidth = dpi_density_bandwidth(x_data, kernel)
         elif bw_method in ("lscv", "lcv"):
             if weights is not None:
                 raise MethodIncompatibility(
@@ -419,7 +437,7 @@ def kdensity(
         else:
             raise MethodIncompatibility(
                 "bw_method must be one of 'silverman', 'nrd0', 'stata', "
-                "'sheather-jones', 'lscv' or 'lcv'"
+                "'sheather-jones', 'dpi', 'lscv' or 'lcv'"
             )
     assert bandwidth is not None
 

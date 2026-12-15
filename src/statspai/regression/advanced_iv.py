@@ -38,6 +38,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._projection import TallGram, group_sums
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
@@ -301,56 +302,29 @@ def liml(
     k = X_all.shape[1]
 
     # Projections are applied, never formed: the n x n matrices used here
-    # before made sp.liml O(n^2) in memory (10 GB at n = 20,000).
-    from .iv import _projector
+    # before made sp.liml O(n^2) in memory (10 GB at n = 20,000). On a large
+    # design one certified factor of the instruments carries all of them.
+    from .iv import _liml_kappa, _projector
 
-    proj_x = _projector(X_exog, np.linalg.inv(X_exog.T @ X_exog))
-    proj_z = _projector(Z_all, np.linalg.inv(Z_all.T @ Z_all))
+    tall = TallGram.of(Z_all)
+    if tall is None:
+        proj_z = _projector(Z_all, np.linalg.inv(Z_all.T @ Z_all))
 
-    # Compute LIML κ via the Anderson (1951) generalized symmetric
-    # eigenvalue problem:  S_exog v = κ S_full v , with
-    #   S_full = W0' M_full W0   (residuals from full model)
-    #   S_exog = W0' M_exog W0   (residuals from exog-only model)
-    # and W0 = [Y, X_endog]. Both are symmetric PSD and
-    # S_exog ≽ S_full in the Loewner order (extra residualisation
-    # shrinks SSR), so all eigenvalues κ ≥ 1 and κ_LIML is the SMALLEST.
-    #
-    # The previous implementation used ``np.linalg.eigvals(inv(A) @ B)``
-    # on the non-symmetric product, which silently returned complex
-    # eigenvalues and produced a biased κ — the same bug already fixed
-    # in ``iv.py::_liml_kappa``. Fixed here by aligning to that
-    # canonical implementation: ``scipy.linalg.eigh(S_exog, S_full)``.
-    W = np.column_stack([Y.reshape(-1, 1), X_endog])
-    S_full = W.T @ (W - proj_z(W))  # W0' M_full W0
-    S_exog = W.T @ (W - proj_x(W))  # W0' M_exog W0
-
-    try:
-        from scipy.linalg import eigh as _sp_eigh
-
-        eigvals = _sp_eigh(S_exog, S_full, eigvals_only=True)
-        kappa = float(np.min(eigvals))
-        if not np.isfinite(kappa) or kappa < 1 - 1e-8:
-            warnings.warn(
-                f"LIML κ = {kappa} outside expected [1, ∞); falling back "
-                "to 2SLS (κ = 1).",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-            kappa = 1.0
-    except Exception:
-        warnings.warn(
-            "LIML generalized eigenvalue solve failed; falling back to 2SLS.",
-            RuntimeWarning,
-            stacklevel=2,
-        )
-        kappa = 1.0
+    # kappa is the smallest generalized eigenvalue of Anderson (1951). It is
+    # the routine of sp.iv(method="liml"), which forms kappa - 1 directly; the
+    # version that stood here took it as the difference of two cross-products
+    # and lost the digits that cancel when kappa is close to one.
+    kappa = _liml_kappa(Y, X_exog, X_endog, Z_excl, tall)
 
     if fuller is not None:
         kappa = kappa - fuller / (n - Z_all.shape[1])
 
     # k-class estimator: β = (X'(I - κMz)X)^{-1} X'(I - κMz)Y, with
     # (I - κMz) X = (1 - κ) X + κ Pz X.
-    PzX = proj_z(X_all)
+    if tall is not None:
+        PzX = np.column_stack([X_exog, tall.project(X_endog)])
+    else:
+        PzX = proj_z(X_all)
     AX = (1.0 - kappa) * X_all + kappa * PzX
     XtWX = X_all.T @ AX
     try:
@@ -360,6 +334,11 @@ def liml(
         beta = np.full(k, np.nan)
 
     resid = Y - X_all @ beta
+    if tall is not None and np.all(np.isfinite(beta)):
+        # One step of refinement: with weak instruments X'(I - kappa M)X is
+        # ill conditioned and the solve alone is good to nine digits only.
+        beta = beta + np.linalg.solve(XtWX, AX.T @ resid)
+        resid = Y - X_all @ beta
 
     # Standard errors
     try:
@@ -414,8 +393,7 @@ def liml(
         clusters = df[cluster].values
         unique_cl, codes = np.unique(clusters, return_inverse=True)
         n_cl = len(unique_cl)
-        summed = np.zeros((n_cl, k))
-        np.add.at(summed, codes, scores)
+        summed = group_sums(scores, codes, n_cl)
         # ``ivregress liml, vce(cluster)`` without ``small`` carries no
         # finite-sample factor at all (read off Stata 18).
         correction = n_cl / (n_cl - 1) * (n - 1) / (n - k) if small else 1.0
@@ -461,7 +439,9 @@ def liml(
     try:
         from .iv import _first_stage_diagnostics
 
-        _fs = _first_stage_diagnostics(X_exog, X_endog, Z_all, n, Z_excl.shape[1])
+        _fs = _first_stage_diagnostics(
+            X_exog, X_endog, Z_all, n, Z_excl.shape[1], tall=tall
+        )
         _fvals = [
             fs["f_statistic"]
             for fs in _fs

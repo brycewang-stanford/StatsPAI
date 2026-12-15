@@ -31,8 +31,8 @@ from .var import (
     normal_var_es,
 )
 
-RollingMethod = Literal["historical", "normal", "ewma"]
-_ROLLING = ("historical", "normal", "ewma")
+RollingMethod = Literal["historical", "normal", "ewma", "fit"]
+_ROLLING = ("historical", "normal", "ewma", "fit")
 VaRScale = Literal["return", "loss"]
 
 
@@ -310,6 +310,43 @@ def _ewma_variance(
     return s2
 
 
+def _rolling_fit(
+    y: np.ndarray,
+    window: int,
+    a: float,
+    dist: str,
+    method: str,
+    every: int,
+    var: np.ndarray,
+    es: np.ndarray,
+) -> int:
+    """Fill ``var`` and ``es`` from fits to the windows; returns how many fits
+    had no interior maximum (reported once)."""
+    import warnings
+
+    from ..exceptions import ConvergenceWarning
+    from .fit import fit_distribution
+
+    n_bad = 0
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        for i in range(0, var.size, every):
+            fit = fit_distribution(
+                y[i : i + window], dist, method=method  # type: ignore[arg-type]
+            )
+            n_bad += not fit["converged"]
+            var[i : i + every] = fit.value_at_risk(a)
+            es[i : i + every] = fit.expected_shortfall(a)
+    if n_bad:
+        warnings.warn(
+            f"rolling_var: {n_bad} of {len(range(0, var.size, every))} fits of "
+            f"dist={dist!r} have no interior maximum of the likelihood.",
+            ConvergenceWarning,
+            stacklevel=3,
+        )
+    return n_bad
+
+
 def rolling_var(
     x: Any,
     window: int,
@@ -323,6 +360,9 @@ def rolling_var(
     zero_mean: bool = False,
     ddof: int = 1,
     portfolio_weights: Optional[Any] = None,
+    dist: str = "t",
+    fit_method: Literal["ml", "lmom"] = "ml",
+    refit_every: int = 1,
 ) -> RollingVaRResult:
     """One-step-ahead VaR and ES forecasts from a moving window or EWMA.
 
@@ -344,12 +384,14 @@ def rolling_var(
         Probability of the VaR quantile, as in :func:`value_at_risk`
         (below 0.5 the lower tail of returns, above 0.5 the upper tail of
         losses).
-    method : {"historical", "normal", "ewma"}, default "historical"
+    method : {"historical", "normal", "ewma", "fit"}, default "historical"
         ``"historical"``: :func:`value_at_risk` with ``method="historical"``
         on each window (``type=``, ``es_rule=``). ``"normal"``: the
         moving-window normal (``mean + sd z``, ``zero_mean=``, ``ddof=``).
         ``"ewma"``: RiskMetrics, mean zero and variance
-        ``s2_t = lam s2_{t-1} + (1 - lam) x_{t-1}^2``.
+        ``s2_t = lam s2_{t-1} + (1 - lam) x_{t-1}^2``. ``"fit"``: the
+        quantile and tail mean of the distribution ``dist`` fitted to each
+        window by :func:`fit_distribution`.
     lam : float, default 0.94
         EWMA decay, in (0, 1).
     init : {"window", "full"} or float, default "window"
@@ -372,6 +414,15 @@ def rolling_var(
         covariance recursion ``S_t = lam S_{t-1} + (1 - lam) x_{t-1}
         x_{t-1}'`` equals the EWMA variance of ``x @ w`` started at
         ``w' S_1 w``, so the two are computed the same way.
+    dist : str, default "t"
+        Distribution of ``method="fit"``: any name of
+        :func:`fit_distribution`.
+    fit_method : {"ml", "lmom"}, default "ml"
+        Estimator of ``method="fit"``; ``"lmom"`` (L-moments, for ``"gld"``)
+        is much faster.
+    refit_every : int, default 1
+        With ``method="fit"``, estimate the parameters every this many
+        periods and keep them in between.
 
     Returns
     -------
@@ -407,7 +458,7 @@ def rolling_var(
     if not isinstance(method, str) or method not in _ROLLING:
         raise MethodIncompatibility(
             f"rolling_var: method={method!r} is not supported.",
-            recovery_hint="Use 'historical', 'normal' or 'ewma'.",
+            recovery_hint="Use 'historical', 'normal', 'ewma' or 'fit'.",
             diagnostics={"method": repr(method)},
         )
     check_es_rule(es_rule, "rolling_var")
@@ -444,7 +495,12 @@ def rolling_var(
             recovery_hint="E.g. window=250 (one year of daily returns).",
         )
     window = int(window)
-    min_window = {"historical": 1, "normal": ddof + 1, "ewma": 1}[method]
+    min_window = {"historical": 1, "normal": ddof + 1, "ewma": 1, "fit": 8}[method]
+    if int(refit_every) != refit_every or refit_every < 1:
+        raise MethodIncompatibility(
+            f"rolling_var: refit_every={refit_every!r} must be a positive integer.",
+            recovery_hint="1 fits every window; 20 about once a trading month.",
+        )
     if method == "ewma" and init == "window":
         min_window = 2
     if window < min_window or window >= n:
@@ -466,6 +522,8 @@ def rolling_var(
         sigma = np.sqrt(s2)
         for i in range(k):
             var[i], es[i] = normal_var_es(0.0, float(sigma[i]), a)
+    elif method == "fit":
+        n_bad = _rolling_fit(y, window, a, dist, fit_method, int(refit_every), var, es)
     else:
         from numpy.lib.stride_tricks import sliding_window_view
 
@@ -529,4 +587,6 @@ def rolling_var(
     }
     if method == "ewma":
         out["lam"] = float(lam)
+    if method == "fit":
+        out.update(dist=dist, refit_every=int(refit_every), n_not_converged=n_bad)
     return RollingVaRResult(**out)

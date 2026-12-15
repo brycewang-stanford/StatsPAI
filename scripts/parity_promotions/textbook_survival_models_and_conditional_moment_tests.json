@@ -1,0 +1,65 @@
+{
+  "stintreg": {
+    "status": "bit-exact",
+    "reference": "Stata 18 MP `stintreg` (exponential, weibull, gompertz, lognormal, loglogistic, ggamma; vce(oim), vce(robust), vce(cluster), vce(opg), ancillary(), anc2()); R survival::survreg(type = 'interval2'), flexsurv::flexsurvreg(gengamma), icenReg::ic_par(weibull, ph)",
+    "reference_versions": {
+      "Stata": "18 MP",
+      "R": "R version 4.5.2 (2025-10-31)",
+      "survival": "3.8.3",
+      "flexsurv": "2.4.0",
+      "icenReg": "2.0.16"
+    },
+    "tolerance": "1e-6 rel on coefficients (5e-7 abs near zero) and standard errors, 1e-11 on the log likelihood against Stata; 1e-9 rel against survreg, 1e-6 against flexsurv and icenReg (observed 2e-8 and 2e-7)",
+    "sides": [
+      "py",
+      "Stata",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_stintreg_parity.py",
+      "tests/reference_parity/_fixtures/stintreg_stata.csv",
+      "tests/reference_parity/_fixtures/stintreg_r.csv"
+    ],
+    "note": "300 synthetic rows with interval-, left- and right-censored and exact times; 29 Stata fits. Stata's log likelihood uses the density of log t for exact rows except for the log-logistic, mapped in the test (model_info['ll_log_time']). Its ln_p is minus log(sigma) in the AFT metric. Stata's chi2 is compared after vce(robust) and vce(cluster) only: under vce(oim) it is a likelihood-ratio statistic, ours is a Wald test. Predictions compared after the log-logistic fit (median, mean, three rows)."
+  },
+  "mestreg": {
+    "status": "bit-exact",
+    "reference": "Stata 18 MP `mestreg` (weibull, exponential, lognormal, loglogistic, gamma; mvaghermite and mcaghermite; random intercept, random slope independent and unstructured, two nested levels; vce(oim), vce(robust), vce(cluster)); R parfm (Weibull, lognormal frailty, with and without left truncation)",
+    "reference_versions": {
+      "Stata": "18 MP",
+      "R": "R version 4.5.2 (2025-10-31)",
+      "parfm": "2.7.8"
+    },
+    "tolerance": "1e-7 rel on coefficients, variances, covariances and standard errors (observed 5e-8 or better), 1e-11 on the log likelihood, at equal quadrature points; nested model 5e-5 / 5e-4 at 7 points and 1e-7 at 15. parfm: 2e-5 on the estimates, 2e-5 abs on the log likelihood",
+    "sides": [
+      "py",
+      "Stata",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_mestreg_parity.py",
+      "tests/reference_parity/_fixtures/mestreg_stata.csv",
+      "tests/reference_parity/_fixtures/mestreg_parfm.json"
+    ],
+    "note": "398 synthetic rows in 60 groups. Not compared: the Gompertz distribution (Stata's mestreg has none) and delayed entry against Stata (mestreg refuses it; compared with parfm under the Laplace approximation, and with scipy integration in tests/test_mestreg.py). The Laplace fit agrees with Stata to 1e-4 on the estimates; Stata's Laplace standard errors differ from the curvature of its Laplace likelihood by up to 1.4 percent and are not followed. At 25 points Stata's gamma model stops with 'initial values not feasible', so the gamma is compared at 7 points."
+  },
+  "discrete_hazard": {
+    "status": "aligned",
+    "reference": "SSC `pgmhaz8` 2.1.1 (gamma frailty) and `hshaz` 1.2.0 (two mass points), S. P. Jenkins, on Stata 18 MP",
+    "reference_versions": {
+      "Stata": "18 MP",
+      "pgmhaz8": "2.1.1",
+      "hshaz": "1.2.0"
+    },
+    "tolerance": "simulated data 1e-6 rel on coefficients and standard errors (hshaz on the gamma data 2e-6 / 1e-5); Stata's 48-spell cancer data 1e-5 on coefficients and 1e-5 (gamma) / 5e-5 (mass points) on standard errors; log likelihoods 1e-12 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_discrete_hazard_parity.py",
+      "tests/reference_parity/_fixtures/discrete_hazard_stata.csv"
+    ],
+    "note": "Both commands maximise with numerical derivatives, which is the size of the differences; the derivatives here are exact to rounding. With three mass points hshaz stops at a local maximum from its default start and sp.discrete_hazard finds one 3.9 log likelihood units higher: asserted, not compared. When the gamma variance goes to zero pgmhaz8 reports 3e-8 and the model without heterogeneity is returned here."
+  }
+}

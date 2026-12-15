@@ -1,0 +1,80 @@
+{
+  "datagrid": {
+    "status": "aligned",
+    "reference": "R marginaleffects::datagrid",
+    "reference_versions": {
+      "R": "4.5.2",
+      "marginaleffects": "0.32.0"
+    },
+    "tolerance": "1e-7 rel on numeric columns (means: 1e-12); factor, string and integer columns, row order and column order identical",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_me_toolkit_parity.py",
+      "tests/reference_parity/_fixtures/me_toolkit_R.json"
+    ],
+    "note": "Every grid_type, by=, named values, named summaries (fivenum, range, unique) and the FUN_* arguments on a frame with numeric, integer, 0/1, boolean, string and categorical columns; rowidcf counts from 0 here and from 1 in R."
+  },
+  "inferences": {
+    "status": "aligned",
+    "reference": "R boot::boot.ci / marginaleffects::inferences; MAPIE",
+    "reference_versions": {
+      "R": "4.5.2",
+      "marginaleffects": "0.32.0",
+      "mapie": "1.6.0"
+    },
+    "tolerance": "intervals from given draws and conformal intervals 1e-9 rel; class sets identical",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_inferences_parity.py",
+      "tests/reference_parity/_fixtures/boot_ci_R.json",
+      "tests/reference_parity/_fixtures/cv_plus_mapie.json",
+      "tests/reference_parity/_fixtures/me_toolkit_R.json"
+    ],
+    "note": "The random parts are compared through shared draws: boot.ci norm / basic / perc / bca on R's own resample indices, split conformal intervals and softmax sets on the same calibration rows, CV+ intervals and sets on MAPIE's folds. Bootstrap replicates equal direct refits; simulation is checked against closed forms. R marginaleffects' conformal_cv+ is a different interval (the fitted value plus or minus one quantile of the out-of-fold residuals, not CV+ of Barber et al.); a test asserts that mechanism."
+  },
+  "profile_ci": {
+    "status": "aligned",
+    "reference": "R stats::confint(glm) and roots over full glm() refits; MASS::glm.nb",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MASS": "7.3-65"
+    },
+    "tolerance": "1e-7 rel against the roots over refits (nbreg with its dispersion profiled 1e-6); 4e-4 rel against confint, whose spline differs from R's own roots by up to 3.4e-4",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_profile_ci_parity.py",
+      "tests/reference_parity/_fixtures/profile_ci_R.json"
+    ],
+    "note": "Fifteen models on committed data: logit (also weighted, with a factor, at 90%, and 12 rows), probit, cloglog, Poisson with and without exposure, grouped binomial, Gaussian identity and log, Gamma inverse / log / identity, inverse Gaussian; negative binomial with theta held (confint(glm.nb)) and with theta refitted."
+  },
+  "stepwise": {
+    "status": "aligned",
+    "reference": "Stata stepwise; R step(glm)",
+    "reference_versions": {
+      "Stata": "18",
+      "R": "4.5.2"
+    },
+    "tolerance": "order of every move identical; final coefficients and standard errors 1e-6 rel, nbreg 1e-5 (Stata); AIC / BIC after every move and final log likelihood 1e-9 rel (R)",
+    "sides": [
+      "py",
+      "Stata",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_stata_mtest_stepwise_parity.py",
+      "tests/reference_parity/_fixtures/mtest_stepwise_stata.txt",
+      "tests/reference_parity/test_stepwise_glm_parity.py",
+      "tests/reference_parity/_fixtures/stepwise_glm_R.json"
+    ],
+    "note": "family= logit, probit, cloglog, poisson, nbreg by p-value: pr(), pe(), pr() pe() and pr() pe() forward, Wald and LR, grouped terms, weights, robust and clustered variance. AIC / BIC: forward, backward and both from either end. The least-squares path (family='ols') keeps its own tests."
+  }
+}

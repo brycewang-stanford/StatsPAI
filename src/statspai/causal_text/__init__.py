@@ -2,8 +2,8 @@
 
 Two methods to start the family:
 
-* :func:`text_treatment_effect` — Veitch-Wang-Blei (2020) text-as-
-  treatment via embedding adjustment.  Estimates the ATE of a
+* :func:`text_treatment_effect` — text-as-treatment via linear
+  adjustment for an embedding.  Estimates the ATE of a
   user-supplied treatment indicator while controlling for the
   confounding variation captured in the text embedding.
 

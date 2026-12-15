@@ -22,6 +22,7 @@ import pandas as pd
 from .._export_path import checks_export_path
 from .._frame_input import accepts_frames
 from ..exceptions import MethodIncompatibility
+from ._diag_keys import with_key_synonyms
 from ._method_access import array_method
 from ._result_access import DiDAccessorsMixin
 
@@ -678,7 +679,7 @@ class EconometricResults:
             and self.data_info.get("n_obs") is not None
         ):
             self.data_info["nobs"] = self.data_info["n_obs"]
-        self.diagnostics = diagnostics or {}
+        self.diagnostics = with_key_synonyms(diagnostics)
         # The significance level requested at fit time (``sp.logit(...,
         # alpha=0.1)``) is the default for every interval this object
         # reports. It used to be ignored: the stored bounds were always 95%.
@@ -984,7 +985,9 @@ class EconometricResults:
         out._compute_statistics()
         return out
 
-    def conf_int(self, alpha: Optional[float] = None) -> pd.DataFrame:
+    def conf_int(
+        self, alpha: Optional[float] = None, method: str = "wald"
+    ) -> pd.DataFrame:
         """
         Return confidence intervals for parameters
 
@@ -993,12 +996,25 @@ class EconometricResults:
         alpha : float, optional
             Significance level. Defaults to the fit-time level (0.05 unless
             the estimator was called with ``alpha=``).
+        method : {"wald", "profile"}, default "wald"
+            ``"profile"`` gives the profile-likelihood intervals of
+            ``sp.profile_ci`` (R ``confint(glm(...))``), for logit, probit,
+            cloglog, Poisson, negative binomial and GLM fits.
 
         Returns
         -------
         pd.DataFrame
             Confidence intervals
         """
+        if method == "profile":
+            from ..postestimation.profile_ci import profile_ci
+
+            return profile_ci(self, alpha=alpha)
+        if method != "wald":
+            raise MethodIncompatibility(
+                f"conf_int: method={method!r} is not one of 'wald', 'profile'.",
+                recovery_hint="method='profile' for profile-likelihood intervals.",
+            )
         alpha = self.alpha if alpha is None else alpha
         alpha = _validate_probability(alpha, name="alpha")
         stats = _scipy_stats()
@@ -1318,7 +1334,8 @@ class EconometricResults:
         alpha: float = 0.05,
         *,
         newdata: Optional[pd.DataFrame] = None,
-    ) -> Union[np.ndarray, pd.DataFrame]:
+        as_series: bool = False,
+    ) -> Union[np.ndarray, pd.Series, pd.DataFrame]:
         """
         Generate predictions from the fitted model.
 
@@ -1351,10 +1368,16 @@ class EconometricResults:
             One minus the coverage of the interval.
         newdata : pd.DataFrame, optional
             Alias of ``data`` (the R spelling).
+        as_series : bool, default False
+            ``True`` returns the point predictions as a ``pd.Series`` on the
+            row labels of ``data``, or of the rows the fit used when
+            ``data`` is None (:attr:`sample_index`), so that
+            ``df["yhat"] = fit.predict(as_series=True)`` also works when
+            rows were dropped for missing values.
 
         Returns
         -------
-        np.ndarray or pd.DataFrame
+        np.ndarray, pd.Series or pd.DataFrame
             The predictions (``"mean"``, ``"link"``), or a DataFrame with
             columns ``yhat``, ``se``, ``lower``, ``upper``.
 
@@ -1389,6 +1412,16 @@ class EconometricResults:
                     recovery_hint="Drop one of data= / newdata=.",
                 )
             data = newdata
+        if as_series and what in ("mean", "link"):
+            from ._fitted_series import sample_series
+
+            values = self.predict(data, what=what, alpha=alpha)
+            return sample_series(
+                values,
+                self.sample_index if data is None else data.index,
+                "predictions",
+                "predict()",
+            )
         inverse = self._inverse_link()
         from ..fixest._fixef import has_fixed_effects
 
@@ -1724,6 +1757,12 @@ class EconometricResults:
         first-differenced) model, so ``y`` is not ``fitted + residual``
         there; a first difference sits on the row of the later period.
 
+        The array has one value per row the fit used. After rows with
+        missing values were dropped it is shorter than the data, and
+        ``df["u"] = fit.residuals()`` stops in pandas ("Length of values
+        ... does not match length of index"). Write ``df["u"] =
+        fit.residuals(as_series=True)``: the dropped rows get NaN.
+
         Parameters
         ----------
         as_series : bool, default False
@@ -1769,7 +1808,10 @@ class EconometricResults:
         Fitted values on the estimation sample.
 
         The predicted mean of the outcome (for a model with a link, on the
-        scale of the outcome); the same numbers as ``predict()``.
+        scale of the outcome); the same numbers as ``predict()``. To add
+        them to the data use ``df["yhat"] =
+        fit.fitted_values(as_series=True)``, which also works after rows
+        with missing values were dropped.
 
         Parameters
         ----------

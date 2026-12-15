@@ -721,7 +721,8 @@ def _lag_root_moduli(params: pd.Series, period: int) -> Dict[str, float]:
     Each polynomial is taken in its own lag unit: the seasonal ones in
     ``B^s``, so a seasonal AR coefficient of 0.6 has a root of modulus
     1.67 and not the ``0.6^(-1/s)`` of the product polynomial that
-    ``_near_unit_root`` measures (1.04 for monthly data). Keys are
+    ``_near_unit_root`` measures (1.04 for monthly data), and a subset
+    model with lag 12 alone in ``B^12`` for the same reason. Keys are
     ``'ar'``, ``'ma'``, ``'seasonal_ar'`` and ``'seasonal_ma'``, for the
     polynomials the model has.
     """
@@ -737,10 +738,11 @@ def _lag_root_moduli(params: pd.Series, period: int) -> Dict[str, float]:
                     coefs[int(tail) // step] = float(value)
             if not coefs:
                 continue
-            poly = np.zeros(max(coefs) + 1)
+            unit = int(np.gcd.reduce(list(coefs)))
+            poly = np.zeros(max(coefs) // unit + 1)
             poly[0] = 1.0
             for lag, c in coefs.items():
-                poly[lag] += sign * c
+                poly[lag // unit] += sign * c
             roots = np.roots(poly[::-1])  # highest power first
             key = f"seasonal_{kind}" if seasonal else kind
             out[key] = float(np.min(np.abs(roots))) if roots.size else np.inf
@@ -837,6 +839,7 @@ def arima(
     vce: str = "opg",
     ic: str = "aicc",
     n_starts: int = 0,
+    boundary: str = "interior",
 ) -> ARIMAResult:
     """Fit ARIMA(p,d,q) or SARIMAX.
 
@@ -983,6 +986,15 @@ def arima(
         many starts ran and whether one of them gave the answer. Stata's
         ``arima`` has no such search: the answer there depends on
         ``from()``.
+    boundary : {'interior', 'adopt'}, default 'interior'
+        What to do when the likelihood of a mixed model is higher at a point
+        with a moving-average root on the unit circle than at the best
+        invertible maximum (see Notes). ``'interior'`` returns the invertible
+        maximum, as R's ``arima(method="ML")`` does, and records the other.
+        ``'adopt'`` returns the boundary maximum, where Stata's ``arima``
+        sometimes stops, and records the invertible one in
+        ``model_info['interior_maximum']``. Fixed orders with both AR and MA
+        terms, full lag lists and ``method='statespace'`` only.
     trend : {None, 'c', 'n'}, optional
         Deterministic term. ``'c'`` estimates a constant: the mean of the
         series when it is not differenced (``const``), the mean of the
@@ -1062,7 +1074,8 @@ def arima(
     recorded in ``model_info['boundary_maximum']`` (log-likelihood, root
     modulus, ARMA coefficients), with an ``AssumptionWarning`` when it is
     higher by more than 1.92 (a likelihood-ratio difference significant at
-    5%); Stata's ``arima`` sometimes stops there. Where the best maximum
+    5%); Stata's ``arima`` sometimes stops there, and ``boundary='adopt'``
+    returns it. Where the best maximum
     puts a root on the unit circle, the root-modulus warning says so. The
     automatic search does not use these starts (it drops such models).
 
@@ -1313,6 +1326,21 @@ def arima(
             diagnostics={"n_starts": n_starts, "method": method, "auto": auto},
         )
 
+    if boundary not in ("interior", "adopt"):
+        raise MethodIncompatibility(
+            f"arima: boundary must be 'interior' or 'adopt', got {boundary!r}.",
+            recovery_hint="'interior' is R's answer; 'adopt' returns a higher "
+            "maximum on the unit circle, where Stata's arima can stop.",
+            diagnostics={"boundary": boundary},
+        )
+    if boundary == "adopt" and (auto or method_norm != "statespace"):
+        raise MethodIncompatibility(
+            "arima: boundary='adopt' applies to a fixed order fitted by "
+            "method='statespace'.",
+            recovery_hint="Pass order=(p, d, q) and the default method.",
+            diagnostics={"method": method, "auto": auto},
+        )
+
     if not auto:
         order = _lags.normalise_order(order)
         if n_starts and (_lags.is_subset(order[0]) or _lags.is_subset(order[2])):
@@ -1487,6 +1515,8 @@ def arima(
             self.converged = converged
             # a higher maximum on the invertibility boundary, not adopted
             self.edge: Optional[Dict[str, Any]] = None
+            # the invertible maximum, when the boundary one was adopted
+            self.interior: Optional[Dict[str, Any]] = None
             # what the random starts of ``n_starts=`` did
             self.multistart: Optional[Dict[str, Any]] = None
 
@@ -1777,6 +1807,18 @@ def arima(
                 raise FloatingPointError("the likelihood is not finite at the optimum")
             return fit_
 
+        def describe(fit_: Any) -> Dict[str, Any]:
+            """The maximum that is recorded rather than returned."""
+            return {
+                "log_likelihood": float(fit_.llf) - n_eff * float(np.log(unit)),
+                "ma_root_modulus": float(np.abs(fit_.maroots).min()),
+                "arma": {
+                    nm: float(v)
+                    for nm, v in zip(fit_.names, fit_.params)
+                    if nm.startswith(("ar.", "ma."))
+                },
+            }
+
         n_par = k_ns + int(seas_sm[0]) + int(seas_sm[2])
         ridge_edge: Any = None
         ridge_starts: list = []
@@ -1968,6 +2010,13 @@ def arima(
                 elif alt.llf > best.llf + 1e-7:
                     best = alt
                     from_random = i_guess >= n_ridge
+        interior: Any = None
+        if (
+            boundary == "adopt"
+            and ridge_edge is not None
+            and ridge_edge.llf > best.llf + 1e-4
+        ):
+            interior, best, ridge_edge = best, ridge_edge, None
         converged = (getattr(best, "mle_retvals", None) or {}).get(
             "converged"
         ) is not False
@@ -2036,15 +2085,9 @@ def arima(
             and ridge_edge.llf > best.llf + 1e-4
         ):
             # a higher maximum with a moving-average root on the unit circle
-            out.edge = {
-                "log_likelihood": float(ridge_edge.llf) - n_eff * float(np.log(unit)),
-                "ma_root_modulus": float(np.abs(ridge_edge.maroots).min()),
-                "arma": {
-                    nm: float(v)
-                    for nm, v in zip(ridge_edge.names, ridge_edge.params)
-                    if nm.startswith(("ar.", "ma."))
-                },
-            }
+            out.edge = describe(ridge_edge)
+        if interior is not None:
+            out.interior = describe(interior)
         return out
 
     constant: Optional[bool] = None
@@ -2298,6 +2341,8 @@ def arima(
         _model_info["near_unit_root"] = False
     if getattr(fit_, "multistart", None) is not None:
         _model_info["multistart"] = fit_.multistart
+    if getattr(fit_, "interior", None) is not None:
+        _model_info["interior_maximum"] = fit_.interior
     _edge = getattr(fit_, "edge", None)
     if _edge is not None:
         _model_info["boundary_maximum"] = _edge
@@ -2318,7 +2363,7 @@ def arima(
                 "parameterised fit; Stata's arima can stop there). The "
                 "estimates returned are the best invertible maximum, the "
                 "one R's arima reports; model_info['boundary_maximum'] "
-                "holds the other.",
+                "holds the other and boundary='adopt' returns it.",
                 recovery_hint="Fewer AR and MA terms, or another difference "
                 "of the series, usually removes the boundary maximum; "
                 "sp.arima(y, auto=True) chooses the order.",

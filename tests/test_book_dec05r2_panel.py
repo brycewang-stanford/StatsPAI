@@ -180,16 +180,25 @@ def test_twoway_theta_identity(re_data: dict) -> None:
     )
 
 
-def test_twoways_refuses_unbalanced_panel(re_data: dict) -> None:
-    with pytest.raises(MethodIncompatibility, match="balanced panel"):
-        sp.panel(
-            re_data["unbal"],
-            "y ~ x1 + x2",
-            entity="id",
-            time="year",
-            method="re",
-            effect="twoways",
-        )
+def test_twoways_on_an_unbalanced_panel_is_gls(re_data: dict) -> None:
+    """Refused until 2026-12; the slopes are the GLS ones at the reported
+    components (dense covariance). plm parity: test_panel_re_components_parity."""
+    d = re_data["unbal"]
+    fit = sp.panel(
+        d, "y ~ x1 + x2", entity="id", time="year", method="re", effect="twoways"
+    )
+    mi = fit.model_info
+    Z = pd.get_dummies(d["id"]).to_numpy(float)
+    D = pd.get_dummies(d["year"]).to_numpy(float)
+    V = (
+        mi["sigma_e"] ** 2 * np.eye(len(d))
+        + mi["sigma_u"] ** 2 * Z @ Z.T
+        + mi["sigma_lambda"] ** 2 * D @ D.T
+    )
+    X = np.column_stack([np.ones(len(d)), d["x1"], d["x2"]])
+    ViX = np.linalg.solve(V, X)
+    b = np.linalg.solve(X.T @ ViX, ViX.T @ d["y"].to_numpy())
+    np.testing.assert_allclose(fit.params.to_numpy(), b, rtol=1e-9)
 
 
 def test_random_method_needs_method_re(re_data: dict) -> None:
@@ -385,10 +394,8 @@ def test_pggls_matches_plm(model: str) -> None:
     assert fit.data_info["df_resid"] == n_rows - len(coef)
 
 
-def test_pggls_refuses_unbalanced_and_short_panels() -> None:
+def test_pggls_refuses_short_panels() -> None:
     d = _pggls_panel()
-    with pytest.raises(MethodIncompatibility, match="balanced panel"):
-        sp.pggls(d.iloc[1:], "y ~ x1 + x2", id="id", time="year")
     few = d[d["id"] <= 4]
     with pytest.raises(DataInsufficient, match="rank below"):
         sp.pggls(few, "y ~ x1 + x2", id="id", time="year")

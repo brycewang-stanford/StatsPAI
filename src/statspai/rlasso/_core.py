@@ -55,10 +55,12 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar, Dict, List, Optional, Tuple
 
 import numpy as np
+import pandas as pd
 from scipy import stats
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._method_access import CallableArray
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -468,7 +470,13 @@ def _update_loadings(
 
 @dataclass
 class RLassoFit(ResultProtocolMixin):
-    """Result of :func:`rlasso` — mirrors the fields of an ``hdm`` ``rlasso``."""
+    """Result of :func:`rlasso` — mirrors the fields of an ``hdm`` ``rlasso``.
+
+    ``residuals`` is an array and may also be called as on a regression
+    result: ``fit.residuals()`` returns the same numbers,
+    ``fit.residuals(as_series=True)`` a ``pd.Series`` with the row labels of
+    the ``y`` (or ``X``) passed to :func:`rlasso`.
+    """
 
     #: Verified paper.bib keys (CLAUDE.md §10).
     _citation_keys: ClassVar[Tuple[str, ...]] = (
@@ -497,6 +505,14 @@ class RLassoFit(ResultProtocolMixin):
     absorb_levels: Tuple[int, ...] = ()
     #: Penalty-loading iteration used: ``"hdm"`` or ``"lassopack"``.
     iteration: str = "hdm"
+
+    def __post_init__(self) -> None:
+        self.residuals = CallableArray.wrap(self.residuals)
+
+    def _with_labels(self, labels: Any) -> "RLassoFit":
+        rows = pd.RangeIndex(self.n) if labels is None else labels
+        self.residuals = CallableArray.wrap(self.residuals, rows)
+        return self
 
     @property
     def n_selected(self) -> int:
@@ -650,13 +666,18 @@ def rlasso(
     This is the rigorous (plug-in) Lasso of R ``hdm::rlasso`` and of the
     community package lassopack (Stata ``rlasso``). Stata's official
     ``lasso linear ..., selection(plugin)`` is a different implementation
-    of the plug-in idea and is not reproduced by any option here: on a
-    120-row test design (``tests/test_book_dec05_systems.py``) its
-    penalised coefficient on ``x1`` is 0.3441, against 0.3482 from
-    lassopack ``rlasso, robust`` (``post=False``, ``lassopsi=False``
-    here) and 0.2502 from ``rlasso, robust lassopsi``; the supports, and
-    so the post-Lasso coefficients, agreed in that design but need not in
-    general. Compare against lassopack ``rlasso`` or ``hdm::rlasso``.
+    of the plug-in idea, with its own penalty level, loadings and
+    iteration: use :func:`statspai.lasso_linear`, which reproduces it. On a
+    120-row test design (``tests/test_book_dec05_systems.py``) the penalised
+    coefficient on ``x1`` is 0.3441 there, against 0.3482 from lassopack
+    ``rlasso, robust`` (``post=False``, ``lassopsi=False`` here) and 0.2502
+    from ``rlasso, robust lassopsi``.
+
+    Under ``iteration="lassopack"`` coordinate descent starts from the ridge
+    solution, as lassopack's does. With linearly dependent columns (a
+    variable and ten times the variable, say) the lasso has many solutions
+    with the same fit; the start decides which one is reported, and with it
+    Stata's split between such columns is reproduced.
 
     Examples
     --------
@@ -672,6 +693,9 @@ def rlasso(
     >>> fit.beta.shape
     (20,)
     """
+    labels = next(
+        (v.index for v in (y, X) if isinstance(v, (pd.Series, pd.DataFrame))), None
+    )
     X = np.asarray(X, dtype=float)
     if X.ndim == 1:
         X = X.reshape(-1, 1)
@@ -770,7 +794,7 @@ def rlasso(
                 colnames=list(colnames),
                 absorb_levels=absorb_levels,
                 iteration=ctrl["iteration"],
-            )
+            )._with_labels(labels)
     return _package(
         coefTemp,
         ind1,
@@ -788,7 +812,7 @@ def rlasso(
         post,
         colnames,
         absorb_levels,
-    )
+    )._with_labels(labels)
 
 
 def _hdm_iterate(
@@ -880,6 +904,7 @@ def _lassopack_fit(
     post: bool,
     tolzero: Optional[float] = None,
     lassopsi: bool = False,
+    lambda0: float = 0.0,
 ) -> tuple:
     """One Lasso fit: ``(coef, support, residuals, loading residuals)``.
 
@@ -890,20 +915,13 @@ def _lassopack_fit(
     """
     # lassopack iterates to 1e-10 (``tolopt``) on standardised coefficients;
     # hdm's 1e-5 on the raw ones left correlated columns 7e-4 short.
+    # The ridge start picks the minimiser lassopack reports when columns are
+    # linearly dependent and the solution is not unique (``_shooting``).
+    from ._shooting import lasso_from_ridge
+
     sy = float(np.sqrt(np.mean(yc**2))) or 1.0
-    coef = np.nan_to_num(
-        _lasso_shooting(
-            Xc,
-            yc,
-            lam,
-            XX,
-            Xy,
-            max_iter=10_000,
-            opt_tol=1e-10,
-            zero_threshold=0.0,
-            scale=np.sqrt(np.mean(Xc**2, axis=0)) / sy,
-        ),
-        nan=0.0,
+    coef = lasso_from_ridge(
+        XX, Xy, lam, lambda0, scale=np.sqrt(np.mean(Xc**2, axis=0)) / sy
     )
     coef = _apply_tolzero(coef, Xc, yc, tolzero)
     ind = np.abs(coef) > 0
@@ -957,7 +975,9 @@ def _lassopack_iterate(
     lassopsi = ctrl.get("lassopsi")
     lassopsi = (not post) if lassopsi is None else bool(lassopsi)
     tolzero = ctrl.get("tolzero")
-    coef, ind, e, e_psi = _lassopack_fit(Xc, yc, lam, XX, Xy, post, tolzero, lassopsi)
+    coef, ind, e, e_psi = _lassopack_fit(
+        Xc, yc, lam, XX, Xy, post, tolzero, lassopsi, lambda0
+    )
     it = 1
     delta = np.inf
     while it < ctrl["numIter"] and delta > ctrl["tol"]:
@@ -967,7 +987,7 @@ def _lassopack_iterate(
         Ups = _score_norm(Xc, e_psi, codes) / np.sqrt(n)
         lam = lambda0 * Ups
         coef, ind, e, e_psi = _lassopack_fit(
-            Xc, yc, lam, XX, Xy, post, tolzero, lassopsi
+            Xc, yc, lam, XX, Xy, post, tolzero, lassopsi, lambda0
         )
         it += 1
     return coef, ind, e, Ups, lam, lambda0, it

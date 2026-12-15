@@ -297,7 +297,7 @@ def callaway_santanna(
     parity: Optional[Literal["r", "stata"]] = None,
     *,
     missing: MissingPolicy = "drop",
-    weights_period: Literal["constant", "base"] = "constant",
+    weights_period: Literal["constant", "base", "earlier"] = "constant",
 ) -> CausalResult:
     """
     Callaway & Sant'Anna (2021) estimator for staggered DID.
@@ -359,9 +359,28 @@ def callaway_santanna(
 
         Must be constant within unit; a time-varying column raises
         :class:`~statspai.exceptions.MethodIncompatibility` unless
-        ``weights_period='base'``. Weights are
+        ``weights_period=`` says which period's weight counts. Weights are
         renormalised to mean 1 over the estimation sample, matching
         ``DRDID``/``did``, so the reported ATT is scale-invariant.
+    weights_period : {'constant', 'base', 'earlier'}, default 'constant'
+        Which row's weight an ATT(g, t) uses when ``weights`` changes over
+        time.
+
+        - ``'constant'`` requires one weight per unit and raises otherwise.
+        - ``'base'`` takes the weight of the cell's base period.
+        - ``'earlier'`` takes the weight of the earlier of the cell's two
+          periods, the rule of Stata ``csdid [iw=]``. It differs from
+          ``'base'`` only in the pre-treatment cells of
+          ``base_period='universal'`` (``csdid, long2``), whose base period
+          is the later one.
+
+        The last two weight the cohorts in an aggregate by each unit's mean
+        weight over its observed periods. They drop the rows without a
+        weight, with a warning, and accept an unbalanced panel under
+        ``balance='pair'``; add ``parity='stata'`` to aggregate with csdid's
+        per-cell weight mass, ATT(g, t), standard errors and every ``estat``
+        aggregate then equal csdid's. They need ``panel=True`` and no
+        ``design=``.
     estimator : str, default 'dr'
         Estimation method, one of:
 
@@ -936,9 +955,13 @@ def callaway_santanna(
     # Drop unusable rows before any other validation so the never-treated,
     # cohort, and (g, t)-pair checks below all see the real estimation sample
     # rather than rows the estimator would silently discard.
+    # A weight that belongs to the row (weights_period='base' or
+    # 'earlier') decides with the
+    # outcome whether the row is usable, as Stata's estimation sample does.
+    _row_weight = [weights] if weights_period != "constant" and weights in data else []
     data = _drop_unusable_rows(
         data,
-        columns=[y, t, i, *(x or [])],
+        columns=[y, t, i, *(x or []), *_row_weight],
         function="callaway_santanna",
     )
     x = _independent_covariates(data, x, function="callaway_santanna")
@@ -1132,11 +1155,14 @@ def callaway_santanna(
             recovery_hint="Pass balance='full' to keep the complete units "
             "(the others then contribute zero but keep their PSUs).",
         )
-    if use_unbalanced and weights_period == "base":
+    if use_unbalanced and weights_period != "constant":
         raise MethodIncompatibility(
-            "callaway_santanna: weights_period='base' needs a balanced panel "
-            "(every unit observed with a weight in every period).",
-            recovery_hint="Pass balance='full' to keep the complete units.",
+            f"callaway_santanna: weights_period={weights_period!r} weights "
+            "within-unit differences, which allow_unbalanced_panel / balance='none' "
+            "does not form.",
+            recovery_hint="Pass balance='pair' (the default) to use every unit "
+            "seen in a cell's two periods, or balance='full' to keep the "
+            "complete units.",
         )
     if (not panel) or use_unbalanced:
         _rcs_result = _callaway_santanna_rcs(
@@ -1204,9 +1230,9 @@ def callaway_santanna(
         data, y, g, t, i, x, weights if weights_period == "constant" else None
     )
     base_weights: Optional[pd.DataFrame] = None
-    if weights_period == "base":
+    if weights_period != "constant":
         # csdid's rule for a weight that changes within unit: each ATT(g, t)
-        # takes the base-period row's weight, the aggregates the unit's
+        # takes the weight of one of its two rows, the aggregates the unit's
         # mean weight (did/_cs_tv_weights.py).
         assert weights is not None
         unit_weights, base_weights = unit_period_weights(
@@ -1269,7 +1295,9 @@ def callaway_santanna(
             (
                 unit_weights
                 if base_weights is None
-                else base_weights[base_val].to_numpy(dtype=float)
+                else base_weights[
+                    base_val if weights_period == "base" else min(base_val, t_val)
+                ].to_numpy(dtype=float)
             ),
             anticipation=anticipation,
             x_wide=x_wide,

@@ -164,8 +164,6 @@ def test_bad_weights_fail_loudly() -> None:
 
 def test_unsupported_weighted_paths_refuse() -> None:
     df = _data()
-    with pytest.raises(MethodIncompatibility, match="absorb"):
-        sp.iv(FORMULA, data=df, weights="w", absorb="g")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         with pytest.raises(MethodIncompatibility, match="weighted"):

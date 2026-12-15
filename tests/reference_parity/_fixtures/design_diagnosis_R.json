@@ -1,0 +1,140 @@
+{
+  "small": [
+    {
+      "design": "N = 30",
+      "N": 30,
+      "inquiry": "ATE",
+      "estimator": "adjusted",
+      "outcome": "Y",
+      "term": "Z",
+      "n_sims": 60,
+      "mean_estimand": 0.300286262216395,
+      "mean_estimate": 0.289690320372269,
+      "bias": -0.0105959418441258,
+      "sd_estimate": 0.406483329449193,
+      "rmse": 0.399379242639698,
+      "power": 0.15,
+      "coverage": 0.95
+    },
+    {
+      "design": "N = 30",
+      "N": 30,
+      "inquiry": "ATE",
+      "estimator": "plain",
+      "outcome": "Y",
+      "term": "Z",
+      "n_sims": 60,
+      "mean_estimand": 0.300286262216395,
+      "mean_estimate": 0.263102513131318,
+      "bias": -0.0371837490850767,
+      "sd_estimate": 0.570217980660708,
+      "rmse": 0.562532684633493,
+      "power": 0.1,
+      "coverage": 0.883333333333333
+    },
+    {
+      "design": "N = 30",
+      "N": 30,
+      "inquiry": "Y0bar",
+      "n_sims": 60,
+      "mean_estimand": 0.0287509117813416
+    },
+    {
+      "design": "N = 60",
+      "N": 60,
+      "inquiry": "ATE",
+      "estimator": "adjusted",
+      "outcome": "Y",
+      "term": "Z",
+      "n_sims": 60,
+      "mean_estimand": 0.299242228727739,
+      "mean_estimate": 0.312868481902978,
+      "bias": 0.0136262531752394,
+      "sd_estimate": 0.23968664732351,
+      "rmse": 0.238684056046218,
+      "power": 0.233333333333333,
+      "coverage": 1
+    },
+    {
+      "design": "N = 60",
+      "N": 60,
+      "inquiry": "ATE",
+      "estimator": "plain",
+      "outcome": "Y",
+      "term": "Z",
+      "n_sims": 60,
+      "mean_estimand": 0.299242228727739,
+      "mean_estimate": 0.277947001134992,
+      "bias": -0.0212952275927468,
+      "sd_estimate": 0.366886094382807,
+      "rmse": 0.364198801254475,
+      "power": 0.15,
+      "coverage": 0.933333333333333
+    },
+    {
+      "design": "N = 60",
+      "N": 60,
+      "inquiry": "Y0bar",
+      "n_sims": 60,
+      "mean_estimand": -0.0138654465142667
+    }
+  ],
+  "big": [
+    {
+      "design": "design",
+      "inquiry": "ATE",
+      "estimator": "adjusted",
+      "outcome": "Y",
+      "term": "Z",
+      "n_sims": 4000,
+      "mean_estimand": 0.300164246767072,
+      "mean_estimate": 0.297663970132231,
+      "bias": -0.00250027663484031,
+      "sd_estimate": 0.269880819238442,
+      "rmse": 0.269241540864179,
+      "power": 0.20125,
+      "coverage": 0.948,
+      "se(mean_estimand)": 0.000183354693982333,
+      "se(mean_estimate)": 0.00433748994766577,
+      "se(bias)": 0.00430541577825574,
+      "se(sd_estimate)": 0.00294360149265976,
+      "se(rmse)": 0.00293386288306227,
+      "se(power)": 0.00702849726964069,
+      "se(coverage)": 0.00352153974111343
+    },
+    {
+      "design": "design",
+      "inquiry": "ATE",
+      "estimator": "plain",
+      "outcome": "Y",
+      "term": "Z",
+      "n_sims": 4000,
+      "mean_estimand": 0.300164246767072,
+      "mean_estimate": 0.298233435786976,
+      "bias": -0.00193081098009567,
+      "sd_estimate": 0.35013868715678,
+      "rmse": 0.349616317933888,
+      "power": 0.13575,
+      "coverage": 0.9485,
+      "se(mean_estimand)": 0.000183354693982333,
+      "se(mean_estimate)": 0.00564262579200219,
+      "se(bias)": 0.00561217679358023,
+      "se(sd_estimate)": 0.00395809137529116,
+      "se(rmse)": 0.00395225437105557,
+      "se(power)": 0.00547441284339238,
+      "se(coverage)": 0.00351003228377829
+    },
+    {
+      "design": "design",
+      "inquiry": "Y0bar",
+      "n_sims": 4000,
+      "mean_estimand": 0.00233374194139692,
+      "se(mean_estimand)": 0.00242754642806212
+    }
+  ],
+  "versions": {
+    "R": ["R version 4.5.2 (2025-10-31)"],
+    "DeclareDesign": ["2.0.0"],
+    "estimatr": ["2.0.0"]
+  }
+}

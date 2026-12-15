@@ -1,0 +1,209 @@
+{
+  "mediate_linear": {
+    "status": "aligned",
+    "reference": "Stata cmed linear; R cmedR::linmed, linpath, rwrlite",
+    "reference_versions": {
+      "stata": "18",
+      "cmed": "0.5.1",
+      "R": "4.5.2",
+      "cmedR": "0.1.1"
+    },
+    "tolerance": "1e-9 rel on every effect",
+    "sides": [
+      "py",
+      "stata",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_mediation_cmed_parity.py",
+      "tests/reference_parity/_fixtures/mediation_cmed_stata.csv",
+      "tests/reference_parity/_fixtures/mediation_cmed_r.csv"
+    ],
+    "note": "Point estimates of natural, path-specific, controlled direct and interventional effects, with and without products. Both packages bootstrap their errors, so standard errors are not compared; the sandwich here is checked against the bootstrap in tests/test_mediate_several_mediators.py."
+  },
+  "mediate_ipw": {
+    "status": "aligned",
+    "reference": "Stata cmed ipw; R cmedR::ipwmed, ipwpath, ipwcde",
+    "reference_versions": {
+      "stata": "18",
+      "cmed": "0.5.1",
+      "R": "4.5.2",
+      "cmedR": "0.1.1"
+    },
+    "tolerance": "2e-7 rel on every effect",
+    "sides": [
+      "py",
+      "stata",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_mediation_cmed_parity.py",
+      "tests/reference_parity/_fixtures/mediation_cmed_stata.csv",
+      "tests/reference_parity/_fixtures/mediation_cmed_r.csv"
+    ],
+    "note": "Point estimates only, with and without censored weights. The bound is the size of the stopping rules of the logits."
+  },
+  "mediate_mr": {
+    "status": "aligned",
+    "reference": "Stata cmed mr; the authors' program for the interventional means",
+    "reference_versions": {
+      "stata": "18",
+      "cmed": "0.5.1"
+    },
+    "tolerance": "2e-7 rel on every effect",
+    "sides": [
+      "py",
+      "stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_mediation_cmed_parity.py",
+      "tests/reference_parity/_fixtures/mediation_cmed_stata.csv"
+    ],
+    "note": "Point estimates with parametric working models. The cross-fitted versions draw their own folds in R causalweight::medDML and medoutcon and are only required to agree within half a standard error (test_mediation_dml_parity.py)."
+  },
+  "mediate_shift": {
+    "status": "aligned",
+    "reference": "R medshift",
+    "reference_versions": {
+      "R": "4.5.2",
+      "medshift": "0.1.4"
+    },
+    "tolerance": "1e-7 rel on the means, 1e-6 on the standard errors",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_mediation_dml_parity.py",
+      "tests/reference_parity/_fixtures/mediation_dml_r.csv"
+    ],
+    "note": "The one-step estimator on the same folds with GLM nuisances and normalize=True."
+  },
+  "optimal_rule": {
+    "status": "aligned",
+    "reference": "R polle::policy_learn / policy_eval",
+    "reference_versions": {
+      "R": "4.5.2",
+      "polle": "1.6.7"
+    },
+    "tolerance": "2e-9 rel on value and standard error",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_optimal_rule_parity.py",
+      "tests/reference_parity/_fixtures/optimal_rule_r.csv"
+    ],
+    "note": "estimator='onestep' on the same folds with linear nuisances. polle divides the variance by n, this function by n - 1; the test applies the factor. The TMLE default and the budget have no deterministic reference and rest on known truths."
+  },
+  "tmle_shift": {
+    "status": "aligned",
+    "reference": "R txshift",
+    "reference_versions": {
+      "R": "4.5.2",
+      "txshift": "0.4.0"
+    },
+    "tolerance": "1e-8 rel on estimate and standard error",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_tmle_shift_parity.py",
+      "tests/reference_parity/_fixtures/tmle_shift_r.csv"
+    ],
+    "note": "Targeting step, one-step correction and influence function for a given density and outcome regression, both fluctuations, binary and continuous outcomes. The estimated density is covered by conditional_density."
+  },
+  "conditional_density": {
+    "status": "aligned",
+    "reference": "R glm on the pooled hazard table; R sl3 Lrnr_density_semiparametric",
+    "reference_versions": {
+      "R": "4.5.2",
+      "sl3": "1.4.5"
+    },
+    "tolerance": "hazards 1e-9 rel; location-scale density 1e-4 abs",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_tmle_shift_parity.py",
+      "tests/reference_parity/_fixtures/tmle_shift.csv"
+    ],
+    "note": "sl3 evaluates its kernel density by interpolation on a grid, hence the absolute bound on the second one."
+  },
+  "survival_tmle": {
+    "status": "aligned",
+    "reference": "R survtmle (method = 'hazard')",
+    "reference_versions": {
+      "R": "4.5.2",
+      "survtmle": "1.1.3.9000"
+    },
+    "tolerance": "one event type: survival 5e-7 abs, standard errors 1e-6 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_survival_tmle_parity.py",
+      "tests/reference_parity/_fixtures/survival_tmle_r.csv"
+    ],
+    "note": "survtmle divides the variance by n, this function by n - 1; the test applies the factor. With two event types the estimates agree within a tenth of a standard error (the fluctuations stop at different points) and are not claimed as aligned."
+  },
+  "cv_folds": {
+    "status": "bit-exact",
+    "reference": "R origami::make_folds",
+    "reference_versions": {
+      "R": "4.5.2",
+      "origami": "1.0.8"
+    },
+    "tolerance": "identical row sets",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/test_cv_folds.py",
+      "tests/reference_parity/_fixtures/cv_folds_r.csv"
+    ],
+    "note": "Schemes without random numbers: leave-one-out, resubstitution, rolling origin and rolling window, also pooled over a panel. The random schemes are checked by their properties."
+  },
+  "sl_screener": {
+    "status": "aligned",
+    "reference": "R SuperLearner::screen.corP, screen.corRank; sl3 Lrnr_sl",
+    "reference_versions": {
+      "R": "4.5.2",
+      "SuperLearner": "2.0.40",
+      "sl3": "1.4.5"
+    },
+    "tolerance": "identical column sets; weights 1e-10 abs, risks 1e-10 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_sl_tools_parity.py",
+      "tests/reference_parity/_fixtures/sl_tools_r.csv"
+    ],
+    "note": "Correlation screeners only. 'coefs' and 'importance' depend on the learner that is passed and are checked on a known signal."
+  },
+  "sl_importance": {
+    "status": "aligned",
+    "reference": "R sl3::importance(type = 'remove')",
+    "reference_versions": {
+      "R": "4.5.2",
+      "sl3": "1.4.5"
+    },
+    "tolerance": "1e-10 abs",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_sl_tools_parity.py",
+      "tests/reference_parity/_fixtures/sl_tools_r.csv"
+    ],
+    "note": "Importance by removal on the same folds. Permutation importance uses random numbers and is checked against its closed form."
+  }
+}

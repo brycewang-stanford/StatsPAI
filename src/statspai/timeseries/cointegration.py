@@ -44,6 +44,12 @@ class CointegrationResult(ResultProtocolMixin):
     the test statistic(s), critical values, estimated cointegration rank
     and a formatted ``.summary()``.
 
+    This is a test result, so it has no ``params``. ``tidy()`` gives the
+    test as a table, one row per null hypothesis; after :func:`johansen`
+    the estimated cointegrating vectors are the columns of
+    ``eigenvectors``. Coefficients with standard errors come from
+    ``sp.vec`` (Stata ``vec``) or ``sp.cointreg``.
+
     Examples
     --------
     >>> import statspai as sp
@@ -111,6 +117,47 @@ class CointegrationResult(ResultProtocolMixin):
         if self.test_type == "Engle-Granger":
             return float(self.test_stats)
         return np.asarray(self.test_stats, dtype=float)
+
+    def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+        """The test as a table, one row per null hypothesis.
+
+        Columns: ``term`` (the null: ``"no cointegration"``, or ``"rank <=
+        r"`` for the trace and ``"rank = r"`` for the maximum-eigenvalue
+        test), ``statistic``, ``p_value`` (MacKinnon's for Engle-Granger,
+        NaN for Johansen, whose distribution is tabulated),
+        ``critical_value`` (5% for Engle-Granger, the ``alpha`` of the call
+        for Johansen) and ``reject``. ``conf_level`` is accepted for the
+        common interface and must be left out: there is no interval.
+        """
+        if conf_level is not None:
+            raise MethodIncompatibility(
+                "CointegrationResult.tidy: a test has no confidence interval.",
+                recovery_hint="Leave conf_level out.",
+            )
+        if self.test_type == "Engle-Granger":
+            stats_ = np.array([float(self.test_stats)])
+            crit = np.array([float(self.critical_values[1])])
+            terms = ["no cointegration"]
+            p = [np.nan if self.pvalue is None else float(self.pvalue)]
+            reject = stats_ < crit
+        else:
+            stats_ = np.asarray(self.test_stats, dtype=float).ravel()
+            crit = np.full(stats_.size, np.nan)
+            given = np.asarray(self.critical_values, dtype=float).ravel()
+            crit[: given.size] = given[: stats_.size]
+            rel = "=" if "maxeig" in self.test_type else "<="
+            terms = [f"rank {rel} {r}" for r in range(stats_.size)]
+            p = [np.nan] * stats_.size
+            reject = stats_ > crit
+        return pd.DataFrame(
+            {
+                "term": terms,
+                "statistic": stats_,
+                "p_value": p,
+                "critical_value": crit,
+                "reject": reject,
+            }
+        )
 
     def __repr__(self) -> str:
         if self.test_type == "Engle-Granger":

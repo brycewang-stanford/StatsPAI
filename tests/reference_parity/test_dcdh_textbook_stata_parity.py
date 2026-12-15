@@ -394,10 +394,9 @@ def test_regress_cr2_dfadjust(df, ref):
 
 
 def test_regress_dfadjust_refusals(df):
+    """Weights are no longer refused: test_linear_engine_stata_parity.py."""
     with pytest.raises(sp.exceptions.MethodIncompatibility, match="Bell-McCaffrey"):
         sp.regress("y ~ x", data=df, robust="hc1", dfadjust=True)
-    with pytest.raises(sp.exceptions.MethodIncompatibility):
-        sp.regress("y ~ x", data=df, robust="hc2", dfadjust=True, weights="w")
 
 
 def _sa(df, **kwargs):

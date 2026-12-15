@@ -1,0 +1,144 @@
+{
+  "bf_ttest": {
+    "status": "aligned",
+    "reference": "R BayesFactor::ttestBF",
+    "reference_versions": {
+      "R": "4.5.2",
+      "BayesFactor": "0.9.12-4.8"
+    },
+    "tolerance": "2e-8 abs on the log Bayes factor",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_factor_tests_parity.py",
+      "tests/reference_parity/_fixtures/bayes_factor_tests.json"
+    ],
+    "note": "One-sample, paired and two-sample tests, the three prior scales, one-sided and interval nulls."
+  },
+  "bf_correlation": {
+    "status": "aligned",
+    "reference": "R BayesFactor::correlationBF",
+    "reference_versions": {
+      "R": "4.5.2",
+      "BayesFactor": "0.9.12-4.8"
+    },
+    "tolerance": "1e-10 rel on the log Bayes factor (two-sided)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_factor_tests_parity.py",
+      "tests/reference_parity/_fixtures/bayes_factor_tests.json"
+    ],
+    "note": "Two-sided values. R's one-sided values do not average to its own two-sided value and are not used."
+  },
+  "bf_contingency": {
+    "status": "aligned",
+    "reference": "R BayesFactor::contingencyTableBF",
+    "reference_versions": {
+      "R": "4.5.2",
+      "BayesFactor": "0.9.12-4.8"
+    },
+    "tolerance": "1e-9 rel on the log Bayes factor",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_factor_tests_parity.py",
+      "tests/reference_parity/_fixtures/bayes_factor_tests.json"
+    ],
+    "note": "All five sampling plans of Gunel and Dickey."
+  },
+  "bf_regression": {
+    "status": "aligned",
+    "reference": "R BayesFactor::regressionBF",
+    "reference_versions": {
+      "R": "4.5.2",
+      "BayesFactor": "0.9.12-4.8"
+    },
+    "tolerance": "1e-8 abs on the log Bayes factor",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_factor_tests_parity.py",
+      "tests/reference_parity/_fixtures/bayes_factor_tests.json"
+    ],
+    "note": "Every subset of the regressors."
+  },
+  "bf_anova": {
+    "status": "aligned",
+    "reference": "R BayesFactor::anovaBF / lmBF",
+    "reference_versions": {
+      "R": "4.5.2",
+      "BayesFactor": "0.9.12-4.8"
+    },
+    "tolerance": "five combined Monte Carlo standard errors of R's simple sampler (1e6 iterations)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_factor_tests_parity.py",
+      "tests/reference_parity/_fixtures/bayes_factor_tests.json"
+    ],
+    "note": "Fixed factors, interactions, a random factor and a covariate; R integrates by simulation, sp by quadrature or a lattice."
+  },
+  "bayes_changepoint": {
+    "status": "aligned",
+    "reference": "R MCMCpack::MCMCpoissonChange",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MCMCpack": "1.7.2"
+    },
+    "tolerance": "four Monte Carlo standard errors of R's 20,000 kept draws; enumeration of all configurations to 1e-9",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_changepoint_parity.py",
+      "tests/reference_parity/_fixtures/bayes_changepoint.json"
+    ],
+    "note": "Poisson model with the Markov prior of Chib (1998), one and two changes. The marginal likelihood here is conditional on all changes falling in the sample; the test adds that constant."
+  },
+  "bayes_ordered_treatment": {
+    "status": "aligned",
+    "reference": "Stata eoprobit / eregress with entreat(, nointeract)",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "2e-8 abs on the log likelihood at Stata's estimates",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_extensions_parity.py",
+      "tests/reference_parity/_fixtures/bayes_extensions_stata.csv"
+    ],
+    "note": "The likelihood is compared, and Stata's maximum is a maximum of ours; the posterior is checked by importance sampling."
+  },
+  "bayes_regress": {
+    "status": "aligned",
+    "reference": "Stata bayes: / bayesmh",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "four combined Monte Carlo standard errors on posterior means, 6 percent on posterior standard deviations (12 percent for the degrees of freedom)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_extensions_parity.py",
+      "tests/reference_parity/_fixtures/bayes_extensions_stata.csv"
+    ],
+    "note": "t errors with estimated degrees of freedom; Laplace, Cauchy, t and flat priors by coefficient; cutpoint priors; an exponential variance function. The other models have exact-posterior tests."
+  }
+}

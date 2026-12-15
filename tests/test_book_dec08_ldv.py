@@ -395,7 +395,7 @@ def test_mixlogit_rejects_unknown_distribution_by_name():
         {"ch": [0, 0, 1, 1], "x": [0.0, 1.0, 0.0, 2.0], "y": [0, 1, 1, 0]}
     )
     with pytest.raises(ValueError, match="'uniform'"):
-        sp.mixlogit(long, y="y", chid="ch", x_random=["x"], random_dist={"x": "sb"})
+        sp.mixlogit(long, y="y", chid="ch", x_random=["x"], random_dist={"x": "beta"})
 
 
 # ---------------------------------------------------------------- mprobit

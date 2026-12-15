@@ -27,7 +27,7 @@ quadrature.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -99,9 +99,9 @@ def _fit_outcome(
 
 
 def _integrated_mean(
-    eta: np.ndarray, c: float, m_mean: np.ndarray, s2: float, family: str
+    eta: np.ndarray, c: Any, m_mean: np.ndarray, s2: float, family: str
 ) -> np.ndarray:
-    """``E[G(eta + c M)]`` for ``M ~ N(m_mean, s2)``."""
+    """``E[G(eta + c M)]`` for ``M ~ N(m_mean, s2)``; ``c`` may vary by row."""
     if family == "linear":
         return eta + c * m_mean
     if family == "probit":
@@ -112,7 +112,7 @@ def _integrated_mean(
         return np.exp(eta + c * m_mean + 0.5 * c * c * s2)
     # logit: Gauss-Hermite over the normal mediator
     nodes = m_mean[:, None] + np.sqrt(2.0 * max(s2, 0.0)) * _GH_NODES[None, :]
-    vals = 1.0 / (1.0 + np.exp(-(eta[:, None] + c * nodes)))
+    vals = 1.0 / (1.0 + np.exp(-(eta[:, None] + np.reshape(c, (-1, 1)) * nodes)))
     return np.asarray(vals @ _GH_WEIGHTS / np.sqrt(np.pi))
 
 
@@ -130,6 +130,8 @@ def potential_outcome_mediation_nonlinear(
     alpha: float = 0.05,
     weights: Optional[str] = None,
     design: Any = None,
+    treat_by: Sequence[str] = (),
+    mediator_by: Sequence[str] = (),
 ) -> Dict[str, Any]:
     """Potential-outcome means and natural effects, any supported model pair.
 
@@ -139,7 +141,9 @@ def potential_outcome_mediation_nonlinear(
     validated ``SurveyDesign`` on the rows of ``data``) supplies the weights
     and replaces the sandwich by the design-based (linearisation) variance
     of the same estimating equations; intervals then use the design
-    degrees of freedom.
+    degrees of freedom. ``treat_by`` lists covariates that enter both models
+    multiplied by the treatment, ``mediator_by`` those multiplied by the
+    mediator in the outcome model (``cxd`` and ``cxm`` of Stata ``cmed``).
 
     Same return structure as
     :func:`statspai.mediation._po_means.potential_outcome_mediation`, plus
@@ -159,7 +163,11 @@ def potential_outcome_mediation_nonlinear(
             f"got {mediator_model!r}.",
         )
     _check_mediation_columns(data, y, treat, mediator, list(covariates or []))
-    data, covs = _expand_categorical_covariates(data, list(covariates or []))
+    names = list(covariates or [])
+    _, jd = _expand_categorical_covariates(data, [c for c in names if c in treat_by])
+    _, jm = _expand_categorical_covariates(data, [c for c in names if c in mediator_by])
+    data, covs = _expand_categorical_covariates(data, names)
+    cxd, cxm = [covs.index(c) for c in jd], [covs.index(c) for c in jm]
     cols = [y, treat, mediator, *covs] + ([weights] if weights else [])
     clean = data[cols].dropna()
     n = len(clean)
@@ -219,8 +227,13 @@ def potential_outcome_mediation_nonlinear(
         )
 
     ones = np.ones(n)
-    W = np.column_stack([ones, D, M] + ([D * M] if interaction else []) + [X])
-    Z = np.column_stack([ones, D, X])
+    Xd, Xm = X[:, cxd], X[:, cxm]
+    W = np.column_stack(
+        [ones, D, M]
+        + ([D * M] if interaction else [])
+        + [X, D[:, None] * Xd, M[:, None] * Xm]
+    )
+    Z = np.column_stack([ones, D, X, D[:, None] * Xd])
     kb, ka = W.shape[1], Z.shape[1]
     if n <= kb + 4:
         raise DataInsufficient(
@@ -249,14 +262,18 @@ def potential_outcome_mediation_nonlinear(
 
     def po_matrix(b: np.ndarray, al: np.ndarray, var: float) -> np.ndarray:
         """n x 4 matrix of g_dd'(x_i)."""
-        x_part = X @ b[x_start:] if X.shape[1] else np.zeros(n)
+        e1 = x_start + X.shape[1]
+        e2 = e1 + len(cxd)
+        x_part = X @ b[x_start:e1]
+        d_part = Xd @ b[e1:e2]
+        m_part = Xm @ b[e2:]
+        a1 = 2 + X.shape[1]
         b_dm = b[3] if interaction else 0.0
         out = np.empty((n, 4))
         for j, (d, d_prime) in enumerate(arms):
-            eta = b[0] + b[1] * d + x_part
-            c = b[2] + b_dm * d
-            idx = al[0] + al[1] * d_prime + (X @ al[2:] if X.shape[1] else 0.0)
-            idx = np.broadcast_to(idx, (n,)).astype(float)
+            eta = b[0] + b[1] * d + x_part + d * d_part
+            c = b[2] + b_dm * d + m_part
+            idx = al[0] + al[1] * d_prime + X @ al[2:a1] + d_prime * (Xd @ al[a1:])
             if link == "linear":
                 out[:, j] = _integrated_mean(eta, c, idx, var, family)
             else:
@@ -373,8 +390,10 @@ def potential_outcome_mediation_nonlinear(
         ["_cons", treat, mediator]
         + ([f"{treat}:{mediator}"] if interaction else [])
         + covs
+        + [f"{treat}:{covs[j]}" for j in cxd]
+        + [f"{mediator}:{covs[j]}" for j in cxm]
     )
-    med_names = ["_cons", treat] + covs
+    med_names = ["_cons", treat] + covs + [f"{treat}:{covs[j]}" for j in cxd]
     return {
         "effects": effects,
         "po_means": _table(list(_PO_LABELS), mu, V_mu),

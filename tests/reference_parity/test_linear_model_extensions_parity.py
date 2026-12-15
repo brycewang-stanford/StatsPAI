@@ -1206,7 +1206,7 @@ def test_conformal_regression_small_samples_and_refusals(heavy):
         via, sp.conformal_regression("y ~ x", heavy, heavy.head(3))
     )
     with pytest.raises(sp.MethodIncompatibility, match="method"):
-        sp.conformal_regression("y ~ x", heavy, method="cv+")
+        sp.conformal_regression("y ~ x", heavy, method="loo")
     with pytest.raises(sp.MethodIncompatibility, match="alpha"):
         sp.conformal_regression("y ~ x", heavy, alpha=1.5)
 
@@ -1285,12 +1285,8 @@ def test_stata_lines_for_xtgee_and_boxcox_reproduce_stata(df, stata):
     close(fit.std_errors, [stata[key, f"se_model_{v}"] for v in GEE_X], ITER)
     key = "binomial_ar1_nmp"
     close(ar1.params, [stata[key, f"b_{v}"] for v in GEE_X], ITER)
-    G = df["id"].nunique()
-    close(
-        ar1.std_errors * np.sqrt(G / (G - 1)),
-        [stata[key, f"se_robust_{v}"] for v in GEE_X],
-        ITER,
-    )
+    # vce(robust) is translated with Stata's G/(G-1) (ssc="stata")
+    close(ar1.std_errors, [stata[key, f"se_robust_{v}"] for v in GEE_X], ITER)
     bc = sp.stata("boxcox y x1 x2 x3 x4 x5 x6 treat", data=df)
     assert bc.lambda_ == pytest.approx(stata["boxcox", "lambda"], abs=1e-7)
 

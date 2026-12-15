@@ -25,7 +25,10 @@ import ast
 from collections import Counter
 from pathlib import Path
 
-REGISTRY = Path(__file__).resolve().parents[1] / "src" / "statspai" / "registry.py"
+SRC = Path(__file__).resolve().parents[1] / "src" / "statspai"
+REGISTRY = SRC / "registry.py"
+#: Newer families keep their specs in ``statspai/_specs``, one module each.
+SPEC_FILES = [REGISTRY, *sorted((SRC / "_specs").glob("*.py"))]
 
 # Deliberately empty. A duplicate is never acceptable: whichever spec is
 # registered second wins and the first one's curation is lost in silence.
@@ -36,9 +39,9 @@ KNOWN_DUPLICATES: dict = {}
 
 def _spec_names() -> list[str]:
     """Every ``name=`` passed to a ``FunctionSpec(...)`` call, in order."""
-    tree = ast.parse(REGISTRY.read_text(encoding="utf-8"))
     names: list[str] = []
-    for node in ast.walk(tree):
+    trees = [ast.parse(path.read_text(encoding="utf-8")) for path in SPEC_FILES]
+    for node in (node for tree in trees for node in ast.walk(tree)):
         if not isinstance(node, ast.Call):
             continue
         func = node.func

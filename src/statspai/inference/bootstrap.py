@@ -214,7 +214,8 @@ def bootstrap(
     BootstrapResult
         With ``bias`` (``mean(boot_distribution) - estimate``, as R
         ``boot`` prints it). A vector statistic returns
-        ``EconometricResults`` with the bias in ``model_info['bias']``.
+        ``EconometricResults`` with ``bias`` (one value per statistic; also
+        ``model_info['bias']``) and ``replicates``.
 
     Examples
     --------
@@ -575,7 +576,7 @@ def _bootstrap_vector(
     return_indices: bool = False,
 ) -> "EconometricResults":
     """Stata ``bootstrap _b``: SEs and covariance from the replicates."""
-    from ..core.results import EconometricResults
+    from ._replicate_results import ReplicateResults
 
     p = len(names)
     draws: np.ndarray = np.full((n_boot, p), np.nan)
@@ -632,7 +633,7 @@ def _bootstrap_vector(
         },
         index=names,
     )
-    res = EconometricResults(
+    res = ReplicateResults(
         params=pd.Series(theta, index=names),
         std_errors=pd.Series(se, index=names),
         model_info={

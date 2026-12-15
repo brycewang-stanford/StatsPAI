@@ -12,6 +12,7 @@ from typing import Any, List, Optional, Sequence, Tuple
 import numpy as np
 
 from . import _garch_dists as _gd
+from ._garch_restrict import omega_path
 
 MODEL_CODES = {
     "garch": 0,
@@ -35,7 +36,7 @@ def _ext_loop(
     psi: np.ndarray,
     psi_lags: np.ndarray,
     transform: int,
-    omega: float,
+    omega: np.ndarray,
     alpha: np.ndarray,
     gamma: np.ndarray,
     beta: np.ndarray,
@@ -46,6 +47,7 @@ def _ext_loop(
     r0: int,
     m_r: float,
     kappa: float,
+    signs: np.ndarray,
 ) -> tuple:
     """Variances, innovations and disturbances, one date at a time.
 
@@ -62,7 +64,11 @@ def _ext_loop(
     sigma2``). Before the sample: variances ``m``, squared shocks ``m``,
     threshold and EGARCH shock terms zero, APARCH news ``pre_news[i]``,
     NGARCH news ``m (1 + gamma_i^2)``. The first ``r0`` variances are
-    ``m_r`` (the rugarch start; ``r0 = 0`` for Stata's).
+    ``m_r`` (the rugarch start; ``r0 = 0`` for Stata's). ``omega`` is the
+    constant of each date (it moves with variance regressors). ``signs``
+    (empty, or one per date) replaces the sign of ``eps`` in the EGARCH
+    term ``|z| = sign(eps) z`` and in ``|eps|`` of the power models (used
+    for ``delta = 1`` only, where the term is linear in ``eps``).
     """
     n = w.shape[0]
     q = alpha.shape[0]
@@ -79,12 +85,13 @@ def _ext_loop(
         if t < r0:
             v = m_r
         elif code == 2:
-            v = omega
+            v = omega[t]
             for i in range(q):
                 k = t - 1 - i
                 if k >= 0:
                     z = eps[k] / np.sqrt(s2[k])
-                    v += alpha[i] * z + gamma[i] * (abs(z) - kappa)
+                    size = abs(z) if signs.shape[0] == 0 else signs[k] * z
+                    v += alpha[i] * z + gamma[i] * (size - kappa)
             for j in range(p):
                 k = t - 1 - j
                 v += beta[j] * (np.log(s2[k]) if k >= 0 else log_m)
@@ -94,11 +101,12 @@ def _ext_loop(
                 v = -700.0
             v = np.exp(v)
         elif code == 3:
-            vd = omega
+            vd = omega[t]
             for i in range(q):
                 k = t - 1 - i
                 if k >= 0:
-                    vd += alpha[i] * (abs(eps[k]) - gamma[i] * eps[k]) ** delta
+                    size = abs(eps[k]) if signs.shape[0] == 0 else signs[k] * eps[k]
+                    vd += alpha[i] * (size - gamma[i] * eps[k]) ** delta
                 else:
                     vd += alpha[i] * pre_news[i]
             for j in range(p):
@@ -106,7 +114,7 @@ def _ext_loop(
                 vd += beta[j] * (s2[k] ** (delta / 2.0) if k >= 0 else m_pow)
             v = vd ** (2.0 / delta) if vd > 0.0 else np.nan
         elif code == 4:
-            v = omega
+            v = omega[t]
             for i in range(q):
                 k = t - 1 - i
                 if k >= 0:
@@ -118,7 +126,7 @@ def _ext_loop(
                 k = t - 1 - j
                 v += beta[j] * (s2[k] if k >= 0 else m)
         else:
-            v = omega
+            v = omega[t]
             for i in range(q):
                 k = t - 1 - i
                 v += alpha[i] * (eps[k] * eps[k] if k >= 0 else m)
@@ -170,8 +178,9 @@ def _kernel() -> Any:
 class Layout:
     """Positions of the blocks of the full parameter vector ``theta``:
     ``(mu?, b.., psi.., rho.., ma.., omega, first.., second.., beta..,
-    delta?, dist..)`` with ``b`` the coefficients of the regressors of the
-    mean (``exog=``)."""
+    g.., delta?, dist..)`` with ``b`` the coefficients of the regressors of
+    the mean (``exog=``) and ``g`` those of the variance
+    (``variance_exog=``)."""
 
     def __init__(
         self,
@@ -185,6 +194,8 @@ class Layout:
         p: int,
         dist: str,
         x_names: Sequence[str] = (),
+        z_names: Sequence[str] = (),
+        z_exponential: bool = False,
     ) -> None:
         self.mean = mean
         self.x_names = tuple(str(v) for v in x_names)
@@ -204,9 +215,14 @@ class Layout:
         self.a_sl = slice(self.jv + 1, self.jv + 1 + q)
         self.g_sl = slice(self.jv + 1 + q, self.jv + 1 + q + n_g)
         self.b_sl = slice(self.jv + 1 + q + n_g, self.jv + 1 + q + n_g + p)
+        # regressors of the variance, and whether the constant and they
+        # enter as ``exp(ln_omega + z'g)``
+        self.z_names = tuple(str(v) for v in z_names)
+        self.z_sl = slice(self.b_sl.stop, self.b_sl.stop + len(self.z_names))
+        self.z_exponential = bool(z_exponential) and bool(self.z_names)
         self.has_delta = model == "aparch"
-        self.j_delta = self.b_sl.stop if self.has_delta else -1
-        self.j_dist = self.b_sl.stop + int(self.has_delta)
+        self.j_delta = self.z_sl.stop if self.has_delta else -1
+        self.j_dist = self.z_sl.stop + int(self.has_delta)
         self.n_dist = _gd.N_DIST_PARAMS[dist]
         self.K = self.j_dist + self.n_dist
 
@@ -219,12 +235,15 @@ class Layout:
             + ["archm" if lag == 0 else f"archm[L{lag}]" for lag in lag_list]
             + [f"ar[{k + 1}]" for k in range(self.n_ar)]
             + [f"ma[{lag}]" for lag in self.ma_lags]
-            + ["omega"]
+            + ["ln_omega" if self.z_exponential else "omega"]
             + [f"{first}[{i + 1}]" for i in range(self.q)]
             + [f"{second}[{i + 1}]" for i in range(self.n_g)]
             + [f"beta[{j + 1}]" for j in range(self.p)]
+            + [f"het:{v}" for v in self.z_names]
             + (["delta"] if self.has_delta else [])
-            + {"normal": [], "t": ["nu"], "skewt": ["nu", "skew"]}[self.dist]
+            + {"normal": [], "t": ["nu"], "skewt": ["nu", "skew"], "t_scale": ["nu"]}[
+                self.dist
+            ]
         )
 
     def delta_of(self, theta: np.ndarray) -> float:
@@ -246,11 +265,17 @@ def filter_ext(
     in_mean: Any,
     m_fixed: Optional[float] = None,
     X: Optional[np.ndarray] = None,
+    Z: Optional[np.ndarray] = None,
+    signs: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Variances, innovations, disturbances and log-likelihood terms.
 
     ``X`` (T x ``lay.n_x``) holds the regressors of the mean; the
-    disturbance starts from ``y - mu - X b``."""
+    disturbance starts from ``y - mu - X b``. ``Z`` (T x the number of
+    ``lay.z_names``) holds those of the variance, ``signs`` the signs held
+    fixed in the EGARCH term (for derivatives at a point).
+    ``presample='conditional'``: the first ``max(p, q)`` likelihood terms
+    are zero."""
     from scipy.signal import lfilter
 
     theta = np.asarray(theta, float)
@@ -261,7 +286,10 @@ def filter_ext(
     ma_full = np.zeros(max(lay.ma_lags) if lay.ma_lags else 0)
     for lag, coef in zip(lay.ma_lags, theta[lay.j_ma : lay.jv]):
         ma_full[lag - 1] = coef
-    omega = float(theta[lay.jv])
+    omega = omega_path(
+        float(theta[lay.jv]), theta[lay.z_sl], Z, y.shape[0], lay.z_exponential
+    )
+    held = np.zeros(0) if signs is None else np.ascontiguousarray(signs, dtype=float)
     alpha = np.ascontiguousarray(theta[lay.a_sl], dtype=float)
     gamma = np.ascontiguousarray(theta[lay.g_sl], dtype=float)
     beta = np.ascontiguousarray(theta[lay.b_sl], dtype=float)
@@ -279,7 +307,7 @@ def filter_ext(
         out: tuple = _kernel()(
             w, rho, ma_full, psi, np.asarray(mean_lags, dtype=np.int64),
             int(transform), omega, alpha, gamma, beta, float(delta), code,
-            float(m), pre_news, int(r0), float(m_r), kappa,
+            float(m), pre_news, int(r0), float(m_r), kappa, held,
         )  # fmt: skip
         return out
 
@@ -337,4 +365,6 @@ def filter_ext(
     # an explosive trial point overflows; the caller rejects it
     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         ll_t = _gd.loglik_terms(eps, s2, lay.dist, extra)
+    if presample == "conditional":
+        ll_t[: max(lay.p, lay.q)] = 0.0
     return s2, eps, u, ll_t

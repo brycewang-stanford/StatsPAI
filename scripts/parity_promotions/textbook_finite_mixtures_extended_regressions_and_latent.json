@@ -1,0 +1,224 @@
+{
+  "eregress": {
+    "status": "bit-exact",
+    "reference": "Stata eregress",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_erm_stata_parity.py",
+      "tests/reference_parity/_fixtures/erm_Stata.json"
+    ],
+    "note": "22 extended regression models on one synthetic CSV over the four commands; here one continuous or binary endogenous covariate, exogenous treatment, two- and three-level endogenous treatment with and without interactions, povariance and pocorrelation, selection with an endogenous covariate, robust and cluster. Predictions are the average structural function of Stata's predict."
+  },
+  "eprobit": {
+    "status": "bit-exact",
+    "reference": "Stata eprobit",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_erm_stata_parity.py",
+      "tests/reference_parity/_fixtures/erm_Stata.json"
+    ],
+    "note": "22 extended regression models on one synthetic CSV over the four commands; here one continuous or binary endogenous covariate, endogenous treatment (also with pocorrelation and robust), selection with an endogenous covariate or treatment, treatment with a continuous or a binary endogenous covariate. One margins standard error, with three discrete equations, is graded at 2e-4: Stata differentiates numerically a ratio of trivariate to bivariate normal probabilities there; a separate finite-difference computation agrees with ours to 1e-6. Predictions are the average structural function of Stata's predict."
+  },
+  "eoprobit": {
+    "status": "bit-exact",
+    "reference": "Stata eoprobit",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_erm_stata_parity.py",
+      "tests/reference_parity/_fixtures/erm_Stata.json"
+    ],
+    "note": "22 extended regression models on one synthetic CSV over the four commands; here a continuous endogenous covariate and an endogenous binary treatment. Predictions are the average structural function of Stata's predict."
+  },
+  "eintreg": {
+    "status": "bit-exact",
+    "reference": "Stata eintreg",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "log likelihood 1e-12 rel, coefficients 1e-7 of a standard error, standard errors 5e-7 rel, estat teffects 1e-7 rel, margins estimates 2e-7 rel and standard errors 1e-5 rel (Stata differentiates numerically)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_erm_stata_parity.py",
+      "tests/reference_parity/_fixtures/erm_Stata.json"
+    ],
+    "note": "22 extended regression models on one synthetic CSV over the four commands; here a continuous endogenous covariate and an endogenous binary treatment with povariance. Predictions are the average structural function of Stata's predict."
+  },
+  "xtheckman": {
+    "status": "aligned",
+    "reference": "Stata xtheckman",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "estimates 1e-5 of a standard error (observed 2e-10), standard errors 1e-5 rel (observed 6.4e-7), log likelihood 1e-10 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_latent_models_stata_parity.py",
+      "tests/reference_parity/_fixtures/latent_models_Stata.json"
+    ],
+    "note": "Seven points per effect; oim, robust and cluster. Stata takes the Hessian with the quadrature nodes re-adapted at each perturbation, and so does this function. Predictions: selection probability, conditional and unconditional mean 1e-8 rel. Stata needs data sorted by panel; unsorted data gave it a lower maximum without a warning."
+  },
+  "gsem": {
+    "status": "aligned",
+    "reference": "Stata gsem",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "estimates and standard errors 1e-5 (of a standard error, and rel), log likelihood 1e-10 rel, at the same number of adaptive quadrature points (observed 4e-9 and 1.3e-7 at worst)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_latent_models_stata_parity.py",
+      "tests/reference_parity/_fixtures/latent_models_Stata.json"
+    ],
+    "note": "A count with an endogenous binary regressor, a one-factor model with logit and ordered-logit items, a MIMIC model with probit and ordered-probit items and clustered errors, a random intercept shared by a count and a binary response, two correlated random intercepts. Stata averages marginal predictions over the 7 nodes of the fit; with these nodes margins agree to 1e-7, with the default 30 they equal the closed form where there is one."
+  },
+  "mtreatreg": {
+    "status": "aligned",
+    "reference": "Stata gsem (same likelihood); SSC mtreatreg (Deb)",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "quadrature: estimates and standard errors 1e-5 (of a standard error, and rel), log likelihood 1e-10 rel, at the same number of adaptive quadrature points; simulated: estimates 2e-6 of a standard error, standard errors 1e-5 rel, log likelihood 1e-12 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_latent_models_stata_parity.py",
+      "tests/reference_parity/_fixtures/latent_models_Stata.json"
+    ],
+    "note": "Negative binomial (NB2, NB1), gamma and Gaussian outcomes against gsem with 10 points. The SSC program with 50 Halton draws per row, base = most frequent category, for the negative binomial, gamma, Gaussian and logit outcomes; its gamma constant and shape are converted. Its negbin1 fit did not converge on these data and is not compared."
+  },
+  "nlsur": {
+    "status": "aligned",
+    "reference": "Stata nlsur",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "estimates 1e-6 of a standard error, standard errors and e(Sigma) 1e-6 rel, log likelihood 1e-10 rel, RMSE 1e-7 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_nlsur_stata_parity.py",
+      "tests/reference_parity/_fixtures/nlsur_Stata.json"
+    ],
+    "note": "Two exponential means, and a nonlinear and a linear equation that share a parameter; nls, fgnls and ifgnls with default, robust and cluster covariances (15 fits). Stata reports an uncentered R-squared unless hasconstants() names the constant; the reference uses it."
+  },
+  "gengam": {
+    "status": "aligned",
+    "reference": "Stata streg, distribution(ggamma) time",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "estimates 1e-6 of a standard error, standard errors 1e-6 rel, log likelihood 1e-11 rel, predictions 1e-7 rel, margins 1e-7 rel with standard errors 1e-5 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_cost_regressions_parity.py",
+      "tests/reference_parity/_fixtures/costs_Stata.json"
+    ],
+    "note": "Constant and covariate-dependent scale and shape, robust, cluster and weights; Wald tests of the Weibull and gamma special cases."
+  },
+  "pglm": {
+    "status": "aligned",
+    "reference": "Stata gmm on the same estimating equations; Stata Journal pglm (st0092)",
+    "reference_versions": {
+      "Stata": "18.0 MP",
+      "pglm": "st0092 (SJ 5-4)"
+    },
+    "tolerance": "against gmm: estimates 1e-6 of a standard error, standard errors 5e-6 rel (gmm differentiates numerically); against pglm with vce='expected': estimates 2e-6 of a standard error, standard errors 2e-6 rel (its search stops at a relative change of about 5e-7)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_cost_regressions_parity.py",
+      "tests/reference_parity/_fixtures/costs_Stata.json"
+    ],
+    "note": "Power and quadratic variances, estimated and fixed link, clusters and sampling weights. With [pw=] the Stata Journal program returned the unweighted point estimates, so the weighted case is compared with gmm only."
+  },
+  "rcal": {
+    "status": "aligned",
+    "reference": "Stata gmm on the stacked estimating equations",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "estimates 1e-8 of a standard error, standard errors 1e-7 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_mismeasured_stata_parity.py",
+      "tests/reference_parity/_fixtures/mismeasured_Stata.json"
+    ],
+    "note": "The compiled plug-in of the Stata Journal program rcal does not load in Stata 18 on macOS, so the program itself was not run. Poisson, logit, Gaussian outcomes, robust and cluster; gmm has no G/(G-1) with clusters, ours has."
+  },
+  "qvf": {
+    "status": "aligned",
+    "reference": "Stata gmm on the stacked estimating equations",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "estimates 1e-8 of a standard error, standard errors 1e-7 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_mismeasured_stata_parity.py",
+      "tests/reference_parity/_fixtures/mismeasured_Stata.json"
+    ],
+    "note": "The compiled plug-in of the Stata Journal program qvf does not load in Stata 18 on macOS, so the program itself was not run. Poisson, logit, Gaussian and gamma outcomes, robust and cluster; gmm has no G/(G-1) with clusters, ours has."
+  },
+  "cme": {
+    "status": "aligned",
+    "reference": "Stata gsem (same likelihood)",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "estimates 1e-7 of a standard error, standard errors 1e-6 rel, log likelihood 1e-12 rel, at 12 points",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_mismeasured_stata_parity.py",
+      "tests/reference_parity/_fixtures/mismeasured_Stata.json"
+    ],
+    "note": "Replicates with Poisson, logit, gamma and Gaussian outcomes, oim, robust and cluster, and one measurement with a known error variance. The Stata Journal program cme (gllamm) was not run."
+  }
+}

@@ -37,7 +37,7 @@ from ..exceptions import (
 __all__ = ["nls"]
 
 _PARAM = re.compile(r"\{\s*([A-Za-z_]\w*)\s*(?:=\s*([^{}]+?)\s*)?\}")
-_VCE = ("ols", "hc1", "hc2", "hc3", "cluster")
+_VCE = ("ols", "hc1", "hc2", "hc3", "cluster", "opg")
 #: The relative offset below which the fit counts as converged: the default
 #: ``tol`` of R's ``nls``.
 _CONVERGED_OFFSET = 1e-5
@@ -409,6 +409,34 @@ def _gauss_newton_polish(
 _WHAT = ("mean", "link", "confidence", "prediction")
 
 
+def _opg_vcov(J: np.ndarray, resid: np.ndarray, names: List[str]) -> np.ndarray:
+    """Outer-product-of-gradients covariance of the normal likelihood.
+
+    ``J`` and ``resid`` are the Jacobian and the residuals on the rows
+    scaled by the square root of the weights. The scores are those of
+    ``(theta, ln sigma)`` with ``sigma^2 = RSS / n`` concentrated in; the
+    ``theta`` block of the inverse is returned.
+    """
+    n = resid.size
+    s2 = float(resid @ resid) / n
+    scores = np.column_stack([J * (resid / s2)[:, None], resid**2 / s2 - 1.0])
+    # equilibrate: the outer product carries the squared units of every
+    # parameter, and its inverse must not depend on them
+    size = np.sqrt(np.einsum("ij,ij->j", scores, scores))
+    if not np.all(size > 0) or np.linalg.cond(scores / size) > 1e10:
+        raise NumericalInstability(
+            "sp.nls: the outer product of the scores is singular, so "
+            "vce='opg' is not defined (an exact fit, or fewer residuals that "
+            "differ from zero than parameters).",
+            recovery_hint="Use vce='robust'.",
+            diagnostics={"parameters": names},
+        )
+    R = np.linalg.qr(scores / size, mode="r")
+    inv = np.linalg.inv(R)
+    V: np.ndarray = (inv @ inv.T) / np.outer(size, size)
+    return V[:-1, :-1]
+
+
 def _check_what(what: str, alpha: float, who: str) -> None:
     if what not in _WHAT:
         raise MethodIncompatibility(
@@ -574,8 +602,14 @@ def nls(
         can overflow.
     y : str, optional
         Outcome column when ``formula`` is a function.
-    vce : {'ols', 'robust', 'hc2', 'hc3'}, default 'ols'
-        Covariance estimator; ``'robust'`` is HC1.
+    vce : {'ols', 'robust', 'hc2', 'hc3', 'opg'}, default 'ols'
+        Covariance estimator; ``'robust'`` is HC1. ``'opg'`` inverts the
+        outer product of the per-observation scores of the normal
+        log-likelihood in the parameters and ``ln(sigma)``, at the
+        estimates and ``sigma^2 = RSS / n``: what Stata reports after
+        ``mlexp (lnnormalden(y, m(x, theta), exp({lnsigma}))), vce(opg)``
+        (``nl`` itself has no such option). It assumes normal,
+        homoskedastic errors, and no ``n - k`` factor is applied.
     cluster : str, optional
         Column to cluster on. Overrides ``vce``.
     tol : float, default 1e-10
@@ -677,7 +711,7 @@ def nls(
         vce = "cluster"
     if vce not in _VCE or (vce == "cluster" and cluster is None):
         raise MethodIncompatibility(
-            f"sp.nls: vce={vce!r} is not 'ols', 'robust', 'hc2' or 'hc3'.",
+            f"sp.nls: vce={vce!r} is not 'ols', 'robust', 'hc2', 'hc3' or 'opg'.",
             recovery_hint="Use vce='robust', or cluster='<column>'.",
         )
     check_columns(data, {"cluster": cluster}, function="sp.nls")
@@ -930,6 +964,8 @@ def nls(
         cov = sandwich_vcov(
             bread, J * resid[:, None], clusters=clusters, correction="stata"
         )
+    elif vce == "opg":
+        cov = _opg_vcov(J, resid, names)
     else:
         if vce == "hc1":
             weight = np.full(n, n / df_resid)

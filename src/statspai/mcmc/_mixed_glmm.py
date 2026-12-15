@@ -83,12 +83,13 @@ def sample_glmm(
     start: Any = None,
     keep_burn: bool = False,
     trials: Optional[np.ndarray] = None,
+    store: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
     """One chain. Returns the kept draws (fixed effects, ``alpha`` for the
     negative binomial, then the elements of ``D``), the running moments of
     the random effects, the fixed-effect acceptance rate, the starting
     point, the burn-in draws and the state a continued chain needs."""
-    from .mixed import _Running
+    from ._mixed_result import _Running
 
     n, k = X.shape
     q = W.shape[1]
@@ -278,6 +279,8 @@ def sample_glmm(
                 out[kept, :n_lead] = lead()
                 out[kept, n_lead:] = [D[i, j] for i, j in pos]
                 running.add(b)
+                if store is not None:
+                    store[kept] = b
                 kept += 1
         elif it < len(burn):
             burn[it, :n_lead] = lead()

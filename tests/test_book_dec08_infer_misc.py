@@ -143,7 +143,7 @@ def test_ivreg_frequency_cr2_equals_expanded_rows():
     np.testing.assert_allclose(a.std_errors.values, b.std_errors.values, rtol=1e-12)
 
 
-def test_iv_frequency_weights_refuse_fractions_and_absorb():
+def test_iv_frequency_weights_refuse_fractions():
     df = _iv_fw_data()
     with pytest.raises(MethodIncompatibility, match="whole numbers"):
         sp.iv(
@@ -152,14 +152,17 @@ def test_iv_frequency_weights_refuse_fractions_and_absorb():
             weights=df["wt"] + 0.5,
             weights_as="frequency",
         )
-    with pytest.raises(MethodIncompatibility):
-        sp.iv(
-            "y ~ (d ~ z) + x1",
-            data=df,
-            weights="wt",
-            weights_as="frequency",
-            absorb="g",
-        )
+
+
+def test_iv_frequency_weights_with_absorbed_effects_are_repeated_rows():
+    df = _iv_fw_data()
+    rows = df.loc[df.index.repeat(df["wt"].astype(int))].reset_index(drop=True)
+    fml = "y ~ (d ~ z) + x1"
+    a = _quiet(sp.iv, fml, data=df, weights="wt", weights_as="frequency", absorb="g")
+    b = _quiet(sp.iv, fml, data=rows, absorb="g")
+    np.testing.assert_allclose(a.params, b.params, rtol=1e-11)
+    np.testing.assert_allclose(a.std_errors, b.std_errors, rtol=1e-11)
+    assert a.data_info["nobs"] == len(rows)
 
 
 def test_iv_unweighted_fit_unchanged_by_frequency_support():

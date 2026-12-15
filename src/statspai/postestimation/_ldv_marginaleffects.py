@@ -24,6 +24,11 @@ import pandas as pd
 from scipy import stats
 
 from ..exceptions import MethodIncompatibility
+from ._bayes_predictions import (
+    PosteriorModel,
+    posterior_comparisons,
+    posterior_predictions,
+)
 from ._contrast_specs import (
     column_from_stored_design,
     design_levels,
@@ -180,6 +185,15 @@ def ldv_predictions(
     predict: Optional[str] = None,
 ) -> pd.DataFrame:
     """Predictions (unit-level, or averaged overall / by group)."""
+    if isinstance(model, PosteriorModel):
+        return posterior_predictions(
+            model,
+            newdata,
+            by=by,
+            average=average,
+            conf_level=conf_level,
+            predict=predict,
+        )
     fn = "avg_predictions" if average else "predictions"
     ctx = _context(model, newdata, predict)
     _Sample(model, ctx, newdata, fn)  # refuses factor levels the fit never saw
@@ -279,6 +293,16 @@ def ldv_comparisons(
 ) -> pd.DataFrame:
     """Contrasts of predictions (``+1`` / ``1 - 0`` / level vs first, or
     the change ``variables={name: change}`` asks for)."""
+    if isinstance(model, PosteriorModel):
+        return posterior_comparisons(
+            model,
+            variables,
+            newdata,
+            by=by,
+            average=average,
+            conf_level=conf_level,
+            predict=predict,
+        )
     fn = "avg_comparisons" if average else "comparisons"
     ctx = _context(model, newdata, predict)
     if variables is None:

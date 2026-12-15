@@ -223,17 +223,18 @@ def test_tobit_pr_slope_analytic(data):
 
     tb = sp.tobit("ycens ~ x + C(h) + C(g)", data=data, ll=0, vce="robust")
     st = tb._ml_state
-    assert st["terms"] == ["Intercept", "C(h)[T.1]", "C(g)[T.2]", "C(g)[T.3]", "x"]
+    # written order (x before the factors), as Stata and R
+    assert st["terms"] == ["Intercept", "x", "C(h)[T.1]", "C(g)[T.2]", "C(g)[T.3]"]
     th = st["theta"]
     X = np.column_stack(
-        [np.ones(len(data)), data.h == 1, data.g == 2, data.g == 3, data.x]
+        [np.ones(len(data)), data.x, data.h == 1, data.g == 2, data.g == 3]
     ).astype(float)
     s = np.exp(th[-1])
     z = X @ th[:-1] / s
     phi = stats.norm.pdf(z)
-    gi = phi * th[4] / s
-    Gb = ((-z * phi)[:, None] * X * th[4] / s**2).mean(0)
-    Gb[4] += (phi / s).mean()
+    gi = phi * th[1] / s
+    Gb = ((-z * phi)[:, None] * X * th[1] / s**2).mean(0)
+    Gb[1] += (phi / s).mean()
     G = np.r_[Gb, (gi * (z**2 - 1)).mean()]
     delta = sp.margins(tb, data, predict="pr(0,.)", variables=["x"]).iloc[0]
     assert delta["dy/dx"] == pytest.approx(gi.mean(), rel=1e-9)

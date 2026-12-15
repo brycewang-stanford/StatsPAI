@@ -83,6 +83,9 @@ def fit_dynamic_panel(
     sample: Optional[str] = None,
     iv_missing: str = "drop",
     singular_weight: str = "refuse",
+    small: bool = False,
+    artests: int = 2,
+    sigma2_divisor: str = "n-k",
 ) -> DynPanelFit:
     """Fit Arellano-Bond difference GMM or Blundell-Bond system GMM.
 
@@ -118,6 +121,17 @@ def fit_dynamic_panel(
             "sp.xtabond: singular_weight must be 'refuse', 'invsym' (xtabond2) "
             f"or 'pinv' (plm::pgmm), got {singular_weight!r}."
         )
+    if sigma2_divisor not in ("n-k", "n"):
+        raise MethodIncompatibility(
+            "sp.xtabond: sigma2_divisor must be 'n-k' (Stata's xtabond) or 'n' "
+            f"(xtabond2), got {sigma2_divisor!r}."
+        )
+    if isinstance(artests, bool) or int(artests) != artests or artests < 1:
+        raise MethodIncompatibility(
+            "sp.xtabond: artests must be a positive integer, the highest "
+            f"order of the Arellano-Bond test, got {artests!r}."
+        )
+    artests = int(artests)
     ginv = "pinv" if singular_weight == "pinv" else "invsym"
     if ah_instrument not in ("levels", "differences"):
         raise ValueError(
@@ -143,14 +157,14 @@ def fit_dynamic_panel(
         # The constant differences away, so it is only identified once the
         # level equation is stacked in; xtabond2 includes it by default there.
         constant = system
-    if constant and not system:
-        raise NotImplementedError(
-            "constant=True requires method='system': in a pure first-differenced "
-            "GMM the intercept is differenced away, and Stata's `xtabond` default "
-            "recovers it from an extra level moment that StatsPAI does not "
-            "implement. Use method='system' (which reports _cons) or accept the "
-            "`noconstant` parameterisation."
-        )
+    # Difference GMM with a constant is Stata's default xtabond: the level
+    # equation is stacked with one instrument, the constant itself. That is
+    # one moment for one parameter, E[y - x'b - _cons] = 0, so the slopes are
+    # those of the fit without it. Its weight has no cross block with the
+    # differenced equation (Stata's xtdpd, xtabond2's h(2)).
+    level_constant = bool(constant) and not system
+    if level_constant and h == 3:
+        h = 2
 
     x_terms = parse_terms(x)
     pre_terms = parse_terms(predetermined)
@@ -293,7 +307,7 @@ def fit_dynamic_panel(
             gmm_blocks=gmm_blocks,
             iv_blocks=iv_blocks,
             transform=transform,
-            level_equation=system,
+            level_equation=system or level_constant,
             constant=constant,
             row_mask=row_mask,
             iv_missing_zero=iv_missing == "zero",
@@ -338,7 +352,7 @@ def fit_dynamic_panel(
             }
         kept = [n for n in dummy_names if period_of[n] in present]
         dummy_iv = list(kept)
-        if constant and len(kept) == len(present):
+        if constant and system and len(kept) == len(present):
             kept = kept[:-1]
             if both_equations:
                 # The level equation's constant instrument equals the sum
@@ -405,7 +419,10 @@ def fit_dynamic_panel(
     resid1 = dy - W @ beta1
     Omega1 = moment_covariance(Z, resid1, meat_rows, index=meat_index)
     V1_robust = robust_sandwich(Minv1, WZ, A1, Omega1)
-    sigma2 = level_sigma2(resid1, design, k)
+    # ``small`` asks for the N - K divisor in the covariance whatever the
+    # Sargan statistic uses, which is how xtabond2's small option behaves.
+    sigma2_sargan = level_sigma2(resid1, design, 0 if sigma2_divisor == "n" else k)
+    sigma2 = level_sigma2(resid1, design, k) if small else sigma2_sargan
 
     # The efficient (two-step) solve is computed even when the reported
     # estimate is one-step, because the heteroskedasticity-robust Hansen J is
@@ -549,7 +566,7 @@ def fit_dynamic_panel(
         )
     se = np.sqrt(np.maximum(var_diag, 0.0))
 
-    ar1, ar2, ar_note = _serial_correlation_tests(
+    ar_tests = _serial_correlation_tests(
         panel,
         design,
         beta,
@@ -559,14 +576,28 @@ def fit_dynamic_panel(
         Minv_final,
         classical=(steps == 1 and not robust),
         sigma2=sigma2,
+        orders=max(artests, 2),
     )
+    df_small: Optional[int] = None
+    if small:
+        # xtabond2's small: the classical one-step covariance has the N - K
+        # divisor already, the others get the usual cluster factor. The
+        # specification tests above are left as they are.
+        n_eq = design.n_rows_level if system else design.n_rows_diff
+        if steps == 1 and not robust:
+            df_small = n_eq - k
+        else:
+            g = design.n_clusters
+            vcov = vcov * ((n_eq - 1) / (n_eq - k) * g / (g - 1))
+            se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
+            df_small = g - int(bool(constant))
 
     # Redundant instrument columns add no moment condition: the degrees of
     # freedom count the rank of Z, as Stata's xtabond and xtabond2 do by
     # dropping the collinear columns first.
     instrument_rank = psd_rank(Z.T @ Z)
     overid_df = instrument_rank - k
-    sargan = overid_test(Z, resid1, A1, overid_df, scale=sigma2)
+    sargan = overid_test(Z, resid1, A1, overid_df, scale=sigma2_sargan)
     hansen = overid_test(Z, resid2, A2, overid_df, scale=1.0)
     diff_hansen = difference_in_hansen(design, hansen["stat"], k, Omega1)
 
@@ -598,28 +629,33 @@ def fit_dynamic_panel(
         sigma2=sigma2,
         resid=resid,
         design=design,
-        ar1=ar1,
-        ar2=ar2,
+        ar1=ar_tests[0],
+        ar2=ar_tests[1],
+        ar_tests=ar_tests,
+        artests=artests,
+        small=bool(small),
+        df_small=df_small,
+        sigma2_divisor=sigma2_divisor,
         sargan=sargan,
         hansen=hansen,
         difference_in_hansen=diff_hansen,
         gap_warning=gap_note,
-        ar_note=ar_note,
         instrument_warning=instrument_note,
         hansen_warning=hansen_note,
     )
 
 
 def _serial_correlation_tests(
-    panel, design, beta, resid, vcov, weight, Minv, *, classical, sigma2
+    panel, design, beta, resid, vcov, weight, Minv, *, classical, sigma2, orders
 ):
-    """AR(1) and AR(2) tests on the first-differenced residuals.
+    """AR(1) to AR(``orders``) tests on the first-differenced residuals.
 
     The test is always run in first differences (Roodman 2009, Sec. 3.5:
     deviations residuals are all mutually related), so after estimation in
     forward orthogonal deviations the residuals are recomputed on the
     first-differenced version of the same specification. Level-equation
-    rows of system GMM do not enter. Returns ``(ar1, ar2, note)``.
+    rows of system GMM do not enter. Returns one ``{'z', 'pvalue'}`` per
+    order.
     """
     if design.transform == "fd":
         test, resid_test = design, resid
@@ -667,9 +703,7 @@ def _serial_correlation_tests(
         n_groups=n_groups,
         classical_blocks=blocks,
     )
-    ar1 = serial_correlation_test(1, **common)
-    ar2 = serial_correlation_test(2, **common)
-    return ar1, ar2, None
+    return [serial_correlation_test(j, **common) for j in range(1, orders + 1)]
 
 
 def _level_operator(design, rows, n_periods: int) -> np.ndarray:

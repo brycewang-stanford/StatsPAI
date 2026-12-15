@@ -194,6 +194,8 @@ def stochvol(
     keep_burnin: bool = False,
     covariates: Any = None,
     beta_prior: Tuple[float, float] = (0.0, 1e8),
+    in_mean: bool = False,
+    in_mean_prior: Tuple[float, float] = (0.0, 100.0),
 ) -> BayesRegressResult:
     """Stochastic volatility model for a return series.
 
@@ -253,12 +255,18 @@ def stochvol(
     beta_prior : (mean, variance), default (0, 1e8)
         Independent normal prior of each coefficient in ``beta``; the
         default is R ``stochvol``'s ``priorbeta = c(0, 10000)`` (mean, sd).
+    in_mean : bool, default False
+        Stochastic volatility in mean: add ``in_mean * exp(h_t)``, the
+        variance of the date, to the mean of ``y_t``. With ``demean=True``
+        the mean also has an intercept, named ``Intercept``.
+    in_mean_prior : (mean, variance), default (0, 100)
+        Normal prior of the coefficient ``in_mean``.
 
     Returns
     -------
     BayesRegressResult
         ``model='stochvol'``, parameters ``mu``, ``phi``, ``sigma`` (then
-        the coefficients of ``covariates``, by name).
+        the coefficients of ``covariates``, by name, and ``in_mean``).
         ``model_info['volatility']`` is a DataFrame with the posterior
         mean and interval of the standard deviation ``exp(h_t / 2)`` at
         every date.
@@ -270,6 +278,11 @@ def stochvol(
     conditional, the generalised least squares posterior
     ``N(P^{-1} (X' W y + b0 / B0), P^{-1})`` with
     ``P = X' W X + I / B0`` and ``W = diag(exp(-h_t))``.
+
+    With ``in_mean=True`` the mixture device below is not available. The
+    path is drawn in random blocks of 25 dates from a Gaussian centred at
+    the mode of the block, with a Metropolis correction, so that sampler
+    has no approximation error.
 
     The log chi-square error of ``log y_t^2`` is approximated by a
     mixture of seven normals; the approximation error is small next to
@@ -340,6 +353,13 @@ def stochvol(
     if np.ptp(r) <= 1e-12 * float(np.abs(r).max()):
         raise MethodIncompatibility("The series is constant.")
     Xreg, xnames = _sv_design(covariates, data, n, demean, index)
+    if not isinstance(in_mean, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"sp.stochvol: in_mean must be True or False; got {in_mean!r}.",
+            recovery_hint="in_mean=True adds the variance exp(h_t) to the mean.",
+        )
+    if in_mean and Xreg is None and demean:
+        Xreg, xnames = np.ones((n, 1)), ["Intercept"]
     if Xreg is None and demean:
         r = r - r.mean()
     if np.allclose(r, 0.0):
@@ -351,6 +371,25 @@ def stochvol(
         raise MethodIncompatibility("sp.stochvol: The prior scales must be positive.")
     notes = []
     offset = 0.0
+    if in_mean:
+        from ._sv_mean import stochvol_in_mean
+
+        return stochvol_in_mean(
+            r,
+            Xreg,
+            xnames,
+            index,
+            (b_mu, B_mu, a0, b0, B_sig),
+            beta_prior,
+            in_mean_prior,
+            ctl,
+            draws=draws,
+            burnin=burnin,
+            thin=thin,
+            chains=chains,
+            seed=seed,
+            level=level,
+        )
     if Xreg is not None:
         return _stochvol_regression(
             r,

@@ -1,0 +1,178 @@
+{
+  "varma": {
+    "status": "aligned",
+    "reference": "Stata sspace (exact likelihood); R MTS VARMA, sVARMA, Kronfit, SCMfit",
+    "reference_versions": {
+      "Stata": "18",
+      "R": "4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "exact likelihood: 1e-8 abs on the log likelihood, 1e-9 abs on the coefficients, 1e-6 rel on standard errors, 1e-8 rel on forecasts; conditional likelihood: 1e-9 abs on the log likelihood at the MTS estimates",
+    "sides": [
+      "py",
+      "Stata",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_varma_parity.py",
+      "tests/reference_parity/_fixtures/mts_varma_data.csv",
+      "tests/reference_parity/_fixtures/mts_varma.json",
+      "tests/reference_parity/_fixtures/mts_varma_seasonal.csv",
+      "tests/reference_parity/_fixtures/varma_exact_Stata.csv"
+    ],
+    "note": "Stata sspace with the stationary start gives the same VARMA(1,1) and VMA(1). MTS evaluates the same conditional likelihood, but its optimiser stops before the maximum, so its estimates differ from ours by up to 0.05 standard errors and its likelihood is never above ours; only the likelihood function is compared at its tolerance. Missing values are checked against the statsmodels Kalman filter, not against Stata or R."
+  },
+  "eccm": {
+    "status": "bit-exact",
+    "reference": "R MTS::Eccm",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "1e-9 abs on p-values and cross-correlation matrices",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_varma_parity.py",
+      "tests/reference_parity/_fixtures/mts_varma_data.csv",
+      "tests/reference_parity/_fixtures/mts_varma.json"
+    ],
+    "note": "Both versions of the test, with and without demeaning."
+  },
+  "kronecker_index": {
+    "status": "bit-exact",
+    "reference": "R MTS::Kronid",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "1e-9 rel on statistics, 1e-9 abs on p-values, equal indices",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_varma_parity.py",
+      "tests/reference_parity/_fixtures/mts_varma_data.csv",
+      "tests/reference_parity/_fixtures/mts_varma.json"
+    ],
+    "note": "Three series, four lags."
+  },
+  "scm_order": {
+    "status": "aligned",
+    "reference": "R MTS::SCMid and MTS::SCMid2",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "equal tables of zero canonical correlations, equal orders",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_varma_parity.py",
+      "tests/reference_parity/_fixtures/mts_varma_data.csv",
+      "tests/reference_parity/_fixtures/mts_varma.json"
+    ],
+    "note": "The two-way tables and the orders are equal. The transformation matrix is not compared: MTS centres the weight vectors before it removes the components already found, so the rows after the first differ slightly."
+  },
+  "varma_impute": {
+    "status": "bit-exact",
+    "reference": "R MTS::Vmiss and MTS::Vpmiss",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "1e-10 rel on the estimates",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_varma_parity.py",
+      "tests/reference_parity/_fixtures/mts_varma_data.csv",
+      "tests/reference_parity/_fixtures/mts_varma.json"
+    ],
+    "note": "A VAR(2) with one missing row and with one missing component. MTS gives no standard errors; ours are checked against the joint normal distribution."
+  },
+  "reg_var_errors": {
+    "status": "aligned",
+    "reference": "R MTS::REGts",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "1e-7 abs on the log likelihood, 1e-5 abs on the coefficients (stopping rule of the MTS optimiser)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_varma_parity.py",
+      "tests/reference_parity/_fixtures/mts_varma_data.csv",
+      "tests/reference_parity/_fixtures/mts_varma.json"
+    ],
+    "note": "REGts is run with wide bounds (se.par); with its default bounds of 1.3 to 1.5 standard errors it stops at a bound on these data. Standard errors are not compared: REGts uses another approximation of the information."
+  },
+  "asymptotic_pca": {
+    "status": "bit-exact",
+    "reference": "R MTS::apca",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "1e-12 abs on factors and loadings up to sign and the scale sqrt(T)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_varma_parity.py",
+      "tests/reference_parity/_fixtures/mts_varma_data.csv",
+      "tests/reference_parity/_fixtures/mts_varma.json"
+    ],
+    "note": "Cross-sectional demeaning, as MTS. The default demean='series' and the Bai-Ng criteria have no counterpart in MTS::apca."
+  },
+  "constrained_factor": {
+    "status": "bit-exact",
+    "reference": "R MTS::hfactor",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "1e-12 abs up to sign, after the documented divisors T and T - 1",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_varma_parity.py",
+      "tests/reference_parity/_fixtures/mts_varma_data.csv",
+      "tests/reference_parity/_fixtures/mts_varma.json"
+    ],
+    "note": "MTS scales the factors by T - 1 and the loadings by T; the comparison applies that factor."
+  },
+  "svec": {
+    "status": "aligned",
+    "reference": "R vars::SVEC",
+    "reference_versions": {
+      "R": "4.5.2",
+      "vars": "1.6.1",
+      "urca": "1.3.4"
+    },
+    "tolerance": "1e-8 abs on the impact and long-run matrices, 1e-8 rel on the overidentification test",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_var_extensions_parity.py",
+      "tests/reference_parity/_fixtures/var_dynamic_data.csv",
+      "tests/reference_parity/_fixtures/svec_urca.json"
+    ],
+    "note": "Three deterministic cases just identified, one over-identified. vars has bootstrap standard errors only, with another random number stream; they are not compared."
+  }
+}

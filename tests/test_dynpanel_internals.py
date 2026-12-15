@@ -421,9 +421,17 @@ class TestFitGuards:
         assert dummied["n_params"] > plain["n_params"]
         assert dummied["n_instruments"] > plain["n_instruments"]
 
-    def test_constant_requires_the_level_equation(self):
-        with pytest.raises(NotImplementedError, match="method='system'"):
-            self._fit(self._panel(), constant=True)
+    def test_constant_adds_one_level_moment(self):
+        fit = self._fit(self._panel(), constant=True)
+        plain = self._fit(self._panel())
+        assert fit["n_instruments"] == plain["n_instruments"] + 1
+        assert fit["names"] == plain["names"] + ["_cons"]
+        assert fit["n_obs"] == plain["n_obs"]
+
+    @pytest.mark.parametrize("bad", [{"artests": 0}, {"sigma2_divisor": "N"}])
+    def test_bad_options_are_refused(self, bad):
+        with pytest.raises(ValueError, match=list(bad)[0]):
+            self._fit(self._panel(), **bad)
 
     def test_cluster_is_recorded_on_the_result(self):
         fit = self._fit(self._panel(), cluster="grp")

@@ -1,0 +1,77 @@
+{
+  "bvar": {
+    "status": "aligned",
+    "reference": "R bvartools post_normal + ssvs (SSVS Gibbs loop) and stoch_vol (VAR with stochastic volatility)",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "bvartools": "0.3.0"
+    },
+    "tolerance": "coefficients and Sigma within 4 combined MCSE; SSVS inclusion within 4 MCSE scaled for chain length plus 0.005; SV log-volatility path within 0.15 posterior sd",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_macro_parity.py",
+      "tests/reference_parity/_fixtures/bayes_macro_R.json",
+      "tests/test_bayes_ts_samplers.py"
+    ],
+    "note": "Monte Carlo agreement, not identical draws. prior='ssvs' (George, Sun and Ni 2008) and volatility='stochastic' on one simulated two-variable VAR(2). bvartools draws the log volatilities with the Kim-Shephard-Chib mixture approximation; StatsPAI uses an exact block kernel, so the volatility path is compared at 0.15 posterior sd (coefficients agree within |z| 1.0). The lag-1/lag-2 inclusion mode is sticky in both samplers (.9975 against 1). Exactness of each sampler is checked separately by one-step Geweke invariance tests."
+  },
+  "bayes_dfm": {
+    "status": "aligned",
+    "reference": "R bvartools dynamic factor model Gibbs sampler (initial factor fixed at zero)",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "bvartools": "0.3.0"
+    },
+    "tolerance": "loadings, AR coefficients and variances within 4 combined MCSE; factor path within 0.05 posterior sd plus 4 MCSE",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_macro_parity.py",
+      "tests/reference_parity/_fixtures/bayes_macro_R.json"
+    ],
+    "note": "Monte Carlo agreement (|z| < 1.7) with initial='zero' to match the bvartools convention. The default initial='diffuse' (first factors N(0, 10)) is checked by Geweke invariance with missing values, for both initial settings."
+  },
+  "bayes_vecm": {
+    "status": "aligned",
+    "reference": "R bvartools post_coint_kls (Koop, Leon-Gonzalez and Strachan 2010 prior on the cointegration space)",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "bvartools": "0.3.0"
+    },
+    "tolerance": "Pi within 4 combined MCSE; beta median within 0.02 of its posterior spread; Sigma within 4 MCSE",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_macro_parity.py",
+      "tests/reference_parity/_fixtures/bayes_macro_R.json",
+      "tests/test_bayes_ts_samplers.py"
+    ],
+    "note": "Monte Carlo agreement (Pi within |z| 1.2) for prior='space' with K equal to the number of endogenous variables. For k1 different from K, StatsPAI adds the Jacobian Metropolis correction that the joint invariance test showed is needed; that case has no R reference. prior='linear' (Bauwens and Lubrano) is checked against 2-D quadrature."
+  },
+  "bayes_garch": {
+    "status": "aligned",
+    "reference": "R bayesGARCH::bayesGARCH (GARCH(1,1) with Student-t errors) on the first 750 observations of the package's dem2gbp data",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "bayesGARCH": "2.2.0"
+    },
+    "tolerance": "omega, alpha, beta and nu posterior means within 4 combined MCSE",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_bayes_macro_parity.py",
+      "tests/reference_parity/_fixtures/bayes_garch_dem2gbp.csv",
+      "tests/reference_parity/_fixtures/bayes_macro_R.json"
+    ],
+    "note": "Monte Carlo agreement with presample='zero', the bayesGARCH convention (pre-sample squared error and variance set to zero). The default presample='stata' starts the recursion from the sample variance, which moves the omega posterior mean between .036 and .044 on these data; that is a different quantity, not a gap. The likelihood equals sp.garch at the same parameters."
+  }
+}

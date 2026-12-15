@@ -922,6 +922,11 @@ def power(
         ``power onecorrelation``: ``effect_size`` is the correlation under
         the alternative, ``r0=`` the null value; see
         :func:`statspai.power.correlation.power_onecorrelation`);
+        ``'logistic'`` (alias ``'logit'``, Wald test of one slope in a
+        logistic regression, R ``WebPower::wp.logistic``: ``effect_size`` is
+        the log odds ratio, or give ``p1=`` / ``odds_ratio=``; ``p0=``,
+        ``family=`` and ``parameter=`` describe the baseline and the
+        predictor; see :func:`power_logistic`);
         ``'ttest'`` / ``'twomeans'`` /
         ``'onemean'`` / ``'pairedmeans'`` (exact noncentral-t power via
         :func:`power_ttest`, with ``effect_size`` the difference in outcome
@@ -1018,6 +1023,12 @@ def power(
         return power_onecorrelation(
             n=n, effect_size=effect_size, power=power_target, **kwargs
         )
+    if design in ("logistic", "logit"):
+        from .logistic import power_logistic
+
+        return power_logistic(
+            n=n, effect_size=effect_size, power=power_target, **kwargs
+        )
     if design == "cluster_rct" and "cluster_size" in kwargs:
         if kwargs["cluster_size"] is None:
             from ._solvers import solve_cluster_size
@@ -1037,7 +1048,13 @@ def power(
     if design not in _DESIGN_FUNCTIONS:
         supported = ", ".join(
             sorted(
-                {*_DESIGN_FUNCTIONS, *_TTEST_DESIGNS, "onecorrelation", "simulation"}
+                {
+                    *_DESIGN_FUNCTIONS,
+                    *_TTEST_DESIGNS,
+                    "logistic",
+                    "onecorrelation",
+                    "simulation",
+                }
             )
         )
         raise ValueError(f"Unknown design {design!r}. Supported designs: {supported}")

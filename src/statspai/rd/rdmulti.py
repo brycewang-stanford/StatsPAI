@@ -38,30 +38,38 @@ from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 from ._core import _kernel_fn
 
-_SE_KEY_DEPRECATION = (
-    "rdmc / rdms: in a cutoff row with inference='robust', row['se'] is the "
-    "robust bias-corrected SE while row['estimate'] is the conventional "
-    "estimate, so estimate / se is not a z statistic. A future release will "
-    "make row['se'] the conventional SE that goes with row['estimate']. Read "
-    "row['se_robust'] (with row['estimate_robust']) or row['se_conventional'] "
-    "(with row['estimate']) instead."
-)
 
+def _robust_row(
+    est: float,
+    est_bc: float,
+    se_conv: float,
+    se_rb: float,
+    n: int,
+    bandwidth: float,
+    z_crit: float,
+) -> Dict[str, Any]:
+    """One cutoff row on the rdmulti convention.
 
-class _RobustRow(Dict[str, Any]):
-    """A ``cutoff_results`` row on the rdmulti convention (conventional
-    estimate, robust inference). Reading the ambiguous ``"se"`` key warns
-    (:class:`DeprecationWarning`); every other key reads as in a dict."""
-
-    def __getitem__(self, key: str) -> Any:
-        if key == "se":
-            warnings.warn(_SE_KEY_DEPRECATION, DeprecationWarning, stacklevel=2)
-        return dict.__getitem__(self, key)
-
-    def get(self, key: str, default: Any = None) -> Any:
-        if key == "se" and key in self:
-            warnings.warn(_SE_KEY_DEPRECATION, DeprecationWarning, stacklevel=2)
-        return dict.get(self, key, default)
+    The point estimate is conventional and the interval and p-value are the
+    robust bias-corrected ones. ``se`` is the standard error of ``estimate``,
+    so ``estimate / se`` is the conventional z statistic.
+    """
+    return {
+        "estimate": est,
+        "se": se_conv,
+        "ci_lower": est_bc - z_crit * se_rb,
+        "ci_upper": est_bc + z_crit * se_rb,
+        "p_value": float(2 * stats.norm.sf(abs(est_bc / se_rb))),
+        "n": n,
+        "bandwidth": bandwidth,
+        "estimate_robust": est_bc,
+        "se_robust": se_rb,
+        "ci_robust": (est_bc - z_crit * se_rb, est_bc + z_crit * se_rb),
+        "estimate_conventional": est,
+        "se_conventional": se_conv,
+        "ci_conventional": (est - z_crit * se_conv, est + z_crit * se_conv),
+        "inference": "robust",
+    }
 
 
 class RDMultiResult(ResultProtocolMixin):
@@ -76,16 +84,25 @@ class RDMultiResult(ResultProtocolMixin):
     ``inference`` says how to read them:
 
     - ``inference == 'robust'`` (``cutoff_var=`` path and :func:`rdms`),
-      the rdmulti convention: ``estimate`` is the **conventional** point
-      estimate while ``se``, ``ci_lower`` / ``ci_upper`` and ``p_value``
-      are **robust bias-corrected**, so ``se`` equals ``se_robust`` and
-      the interval is centred on ``estimate_robust``, not on ``estimate``.
-      Use the explicitly named fields to avoid mixing the two:
+      the rdmulti convention: ``estimate`` and ``se`` are the
+      **conventional** point estimate and its standard error, while
+      ``ci_lower`` / ``ci_upper`` and ``p_value`` are **robust
+      bias-corrected**, so the interval is centred on ``estimate_robust``,
+      not on ``estimate``. The explicitly named fields never mix the two:
       ``estimate_conventional`` / ``se_conventional`` /
       ``ci_conventional`` and ``estimate_robust`` / ``se_robust`` /
-      ``ci_robust``.
+      ``ci_robust``. Report ``estimate`` with ``se`` or with the robust
+      interval, as ``rdmc`` / ``rdms`` print it.
+
+      .. versionchanged:: 1.53.0
+         ``se`` is ``se_conventional``. It was ``se_robust``, which belongs
+         to ``estimate_robust``; reading it warned since 1.48.0.
     - ``inference == 'conventional'`` (shared ``cutoffs=`` path): a plain
       local-linear fit, every field is conventional.
+
+    ``pooled_se`` keeps the robust standard error that ``pooled_ci`` uses;
+    ``pooled_se_conventional`` is the one that goes with
+    ``pooled_estimate``.
 
     Examples
     --------
@@ -121,6 +138,7 @@ class RDMultiResult(ResultProtocolMixin):
         pooled_estimate_robust: Optional[float] = None,
         normalized: Optional[Dict[str, Any]] = None,
         inference: str = "conventional",
+        pooled_se_conventional: Optional[float] = None,
     ) -> None:
         self.cutoff_results = cutoff_results  # list of dicts
         self.pooled_estimate = pooled_estimate
@@ -136,6 +154,9 @@ class RDMultiResult(ResultProtocolMixin):
         self.pooled_estimate_robust = pooled_estimate_robust
         self.normalized = normalized
         self.inference = inference
+        self.pooled_se_conventional = (
+            pooled_se if inference == "conventional" else pooled_se_conventional
+        )
 
     @staticmethod
     def _label(cr: Dict[str, Any]) -> str:
@@ -145,6 +166,8 @@ class RDMultiResult(ResultProtocolMixin):
     def summary(self) -> str:
         points = any("label" in cr for cr in self.cutoff_results)
         w = max([10] + [len(self._label(cr)) for cr in self.cutoff_results])
+        se_key = "se_robust" if self.inference == "robust" else "se"
+        se_head = "Robust SE" if self.inference == "robust" else "SE"
         rule = 55 + w
         lines = [
             ("Multi-Score" if points else "Multi-Cutoff")
@@ -155,14 +178,14 @@ class RDMultiResult(ResultProtocolMixin):
             f"Total observations: {self.n_total}",
             "",
             f"{'Point' if points else 'Cutoff':<{w}s} {'N':>6s} {'Estimate':>10s} "
-            f"{'SE':>10s} {'95% CI':>22s} {'p-value':>10s}",
+            f"{se_head:>10s} {'95% CI':>22s} {'p-value':>10s}",
             "-" * rule,
         ]
         for cr in self.cutoff_results:
             ci = f"[{cr['ci_lower']:.4f}, {cr['ci_upper']:.4f}]"
             lines.append(
                 f"{self._label(cr):<{w}s} {cr['n']:>6d} {cr['estimate']:>10.4f} "
-                f"{dict.__getitem__(cr, 'se'):>10.4f} {ci:>22s} "
+                f"{cr[se_key]:>10.4f} {ci:>22s} "
                 f"{cr['p_value']:>10.4f}"
             )
 
@@ -183,7 +206,7 @@ class RDMultiResult(ResultProtocolMixin):
             ci_nz = f"[{nz['ci_lower']:.4f}, {nz['ci_upper']:.4f}]"
             lines.append(
                 f"{'Pooled':<{w}s} {nz['n']:>6d} {nz['estimate']:>10.4f} "
-                f"{dict.__getitem__(nz, 'se'):>10.4f} {ci_nz:>22s} "
+                f"{nz['se_robust']:>10.4f} {ci_nz:>22s} "
                 f"{nz['p_value']:>10.4f}"
             )
         lines.append("=" * rule)
@@ -486,27 +509,14 @@ def _rdmc_unit_cutoffs(
         # which is the reason rdrobust exists.
         detail = fit.detail
         assert detail is not None
-        tau = float(detail["estimate"][0])
-        tau_bc = float(detail["estimate"][1])
-        se_conv = float(detail["se"][0])
-        se_rb = float(detail["se"][1])
-        return _RobustRow(
-            {
-                "estimate": tau,
-                "se": se_rb,
-                "ci_lower": tau_bc - z_crit * se_rb,
-                "ci_upper": tau_bc + z_crit * se_rb,
-                "p_value": float(2 * stats.norm.sf(abs(tau_bc / se_rb))),
-                "n": n_h,
-                "bandwidth": h,
-                "estimate_robust": tau_bc,
-                "se_robust": se_rb,
-                "ci_robust": (tau_bc - z_crit * se_rb, tau_bc + z_crit * se_rb),
-                "estimate_conventional": tau,
-                "se_conventional": se_conv,
-                "ci_conventional": (tau - z_crit * se_conv, tau + z_crit * se_conv),
-                "inference": "robust",
-            }
+        return _robust_row(
+            float(detail["estimate"][0]),
+            float(detail["estimate"][1]),
+            float(detail["se"][0]),
+            float(detail["se"][1]),
+            n_h,
+            h,
+            z_crit,
         )
 
     cutoff_results = []
@@ -521,7 +531,7 @@ def _rdmc_unit_cutoffs(
         h = float(np.ravel(fit.model_info["bandwidth_h"])[0])
         ok = sub[[y, x]].notna().all(axis=1).to_numpy()
         xs = sub[x].to_numpy(dtype=float)[ok] - float(c)
-        row: Dict[str, Any] = _RobustRow({"cutoff": float(c)})
+        row: Dict[str, Any] = {"cutoff": float(c)}
         row.update(_row(fit, int(np.sum(np.abs(xs) <= h)), h))
         cutoff_results.append(row)
 
@@ -535,6 +545,13 @@ def _rdmc_unit_cutoffs(
     pooled_se = float(
         np.sqrt(
             np.sum(w**2 * np.array([cr["se_robust"] ** 2 for cr in cutoff_results]))
+        )
+    )
+    pooled_se_conv = float(
+        np.sqrt(
+            np.sum(
+                w**2 * np.array([cr["se_conventional"] ** 2 for cr in cutoff_results])
+            )
         )
     )
     for cr, wi in zip(cutoff_results, w):
@@ -565,6 +582,7 @@ def _rdmc_unit_cutoffs(
         pooled_estimate_robust=pooled_bc,
         normalized=normalized,
         inference="robust",
+        pooled_se_conventional=pooled_se_conv,
     )
 
 
@@ -675,8 +693,9 @@ def rdms(
     CausalResult or RDMultiResult
         A :class:`RDMultiResult` when ``cutoff1`` / ``cutoff2`` are
         sequences or ``xnorm`` is given: ``cutoff_results`` holds, per
-        boundary point, the conventional estimate with the robust standard
-        error, interval and p-value; ``pooled_estimate`` is the ``xnorm``
+        boundary point, the conventional estimate and its standard error
+        with the robust bias-corrected interval and p-value (robust SE in
+        ``se_robust``); ``pooled_estimate`` is the ``xnorm``
         RD (NaN without ``xnorm``). Otherwise a :class:`CausalResult`:
         ``estimate`` / ``se`` / ``ci`` are the bias-corrected point estimate
         with robust inference. ``model_info`` carries the selected
@@ -865,26 +884,6 @@ def _rdms_points(
         )
     z_crit = stats.norm.ppf(1 - alpha / 2)
 
-    def _row(
-        est: float, est_bc: float, se: float, n_h: int, h: float, se_conv: float
-    ) -> Dict[str, Any]:
-        return {
-            "estimate": est,
-            "se": se,
-            "ci_lower": est_bc - z_crit * se,
-            "ci_upper": est_bc + z_crit * se,
-            "p_value": float(2 * stats.norm.sf(abs(est_bc / se))),
-            "n": n_h,
-            "bandwidth": h,
-            "estimate_robust": est_bc,
-            "se_robust": se,
-            "ci_robust": (est_bc - z_crit * se, est_bc + z_crit * se),
-            "estimate_conventional": est,
-            "se_conventional": se_conv,
-            "ci_conventional": (est - z_crit * se_conv, est + z_crit * se_conv),
-            "inference": "robust",
-        }
-
     rows: List[Dict[str, Any]] = []
     point_kw: Dict[str, Any] = dict(rdrobust_kwargs)
     for a, b in zip(c1, c2):
@@ -903,25 +902,25 @@ def _rdms_points(
         )
         assert isinstance(fit, CausalResult)
         mi = fit.model_info
-        row: Dict[str, Any] = _RobustRow(
-            {
-                "cutoff": (float(a), float(b)),
-                "label": f"({a:g},{b:g})",
-            }
-        )
+        row: Dict[str, Any] = {
+            "cutoff": (float(a), float(b)),
+            "label": f"({a:g},{b:g})",
+        }
         row.update(
-            _row(
+            _robust_row(
                 float(mi["conventional"]["estimate"]),
                 float(fit.estimate),
+                float(mi["conventional"]["se"]),
                 float(fit.se),
                 int(mi["n_effective_left"] + mi["n_effective_right"]),
                 float(np.ravel(mi["bandwidth_h"])[0]),
-                float(mi["conventional"]["se"]),
+                z_crit,
             )
         )
         rows.append(row)
 
     pooled, pooled_bc, pooled_se = float("nan"), float("nan"), float("nan")
+    pooled_se_conv = float("nan")
     pooled_p: Optional[float] = None
     n_total = int(len(data))
     if xnorm is not None:
@@ -935,6 +934,7 @@ def _rdms_points(
         assert detail is not None
         pooled = float(detail["estimate"][0])
         pooled_bc = float(detail["estimate"][1])
+        pooled_se_conv = float(detail["se"][0])
         pooled_se = float(detail["se"][1])
         pooled_p = float(2 * stats.norm.sf(abs(pooled_bc / pooled_se)))
     return RDMultiResult(
@@ -948,6 +948,7 @@ def _rdms_points(
         pooled_pvalue=pooled_p,
         pooled_estimate_robust=pooled_bc if xnorm is not None else None,
         inference="robust",
+        pooled_se_conventional=pooled_se_conv,
     )
 
 
@@ -990,26 +991,16 @@ def _rdms_cumulative(
         fit = _rdrobust(frame, y=y, x=score, c=c, kernel=kernel, alpha=alpha, **kw)
         detail = fit.detail
         assert detail is not None
-        est, est_bc = float(detail["estimate"][0]), float(detail["estimate"][1])
-        se = float(detail["se"][1])
-        se_conv = float(detail["se"][0])
         mi = fit.model_info
-        return {
-            "estimate": est,
-            "se": se,
-            "ci_lower": est_bc - z_crit * se,
-            "ci_upper": est_bc + z_crit * se,
-            "p_value": float(2 * stats.norm.sf(abs(est_bc / se))),
-            "n": int(mi["n_effective_left"] + mi["n_effective_right"]),
-            "bandwidth": float(np.ravel(mi["bandwidth_h"])[0]),
-            "estimate_robust": est_bc,
-            "se_robust": se,
-            "ci_robust": (est_bc - z_crit * se, est_bc + z_crit * se),
-            "estimate_conventional": est,
-            "se_conventional": se_conv,
-            "ci_conventional": (est - z_crit * se_conv, est + z_crit * se_conv),
-            "inference": "robust",
-        }
+        return _robust_row(
+            float(detail["estimate"][0]),
+            float(detail["estimate"][1]),
+            float(detail["se"][0]),
+            float(detail["se"][1]),
+            int(mi["n_effective_left"] + mi["n_effective_right"]),
+            float(np.ravel(mi["bandwidth_h"])[0]),
+            z_crit,
+        )
 
     rows: List[Dict[str, Any]] = []
     for j, c in enumerate(cuts):
@@ -1022,18 +1013,19 @@ def _rdms_cumulative(
                     f"{c:g}."
                 )
             frame = data.loc[(xv >= lo) & (xv <= hi)]
-        row: Dict[str, Any] = _RobustRow({"cutoff": float(c)})
+        row: Dict[str, Any] = {"cutoff": float(c)}
         row.update(_fit(frame, x, float(c)))
         if ranges is not None:
             row["range"] = (float(ranges[j][0]), float(ranges[j][1]))
         rows.append(row)
 
-    pooled = pooled_bc = pooled_se = float("nan")
+    pooled = pooled_bc = pooled_se = pooled_se_conv = float("nan")
     pooled_p: Optional[float] = None
     if xnorm is not None:
         prow = _fit(data, xnorm, 0.0)
         pooled, pooled_bc = prow["estimate"], prow["estimate_robust"]
-        pooled_se, pooled_p = prow["se"], prow["p_value"]
+        pooled_se, pooled_p = prow["se_robust"], prow["p_value"]
+        pooled_se_conv = prow["se_conventional"]
     return RDMultiResult(
         cutoff_results=rows,
         pooled_estimate=pooled,
@@ -1045,4 +1037,5 @@ def _rdms_cumulative(
         pooled_pvalue=pooled_p,
         pooled_estimate_robust=pooled_bc if xnorm is not None else None,
         inference="robust",
+        pooled_se_conventional=pooled_se_conv,
     )

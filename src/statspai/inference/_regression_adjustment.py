@@ -17,6 +17,7 @@ from typing import Dict, Optional, Tuple
 import numpy as np
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._glm_adjustment import influence_se
 
 __all__ = ["regression_adjustment"]
 
@@ -50,12 +51,14 @@ def regression_adjustment(
     *,
     estimand: str,
     Z: Optional[np.ndarray] = None,
+    clusters: Optional[np.ndarray] = None,
 ) -> Tuple[float, float, Dict[str, float]]:
     """Effect, standard error and the untreated potential-outcome mean.
 
     ``X`` and ``Z`` carry their intercept column. ``Z`` switches on the
     inverse-probability weights: ``1 / p`` and ``1 / (1 - p)`` for the ATE,
-    ``1`` and ``p / (1 - p)`` for the ATT.
+    ``1`` and ``p / (1 - p)`` for the ATT. ``clusters`` (codes ``0 .. G - 1``)
+    sums the influence function within clusters before squaring.
     """
     n = len(y)
     treated = d == 1
@@ -122,9 +125,9 @@ def regression_adjustment(
         xbar = X.mean(axis=0)
         psi = (m1 - m0 - tau) + if_beta1 @ xbar - if_beta0 @ xbar
         psi0 = (m0 - pom0) + if_beta0 @ xbar
-    se = float(np.sqrt(np.mean(psi**2) / n))
+    se = influence_se(psi, clusters)
     return (
         tau,
         se,
-        {"pomean0": pom0, "pomean0_se": float(np.sqrt(np.mean(psi0**2) / n))},
+        {"pomean0": pom0, "pomean0_se": influence_se(psi0, clusters)},
     )

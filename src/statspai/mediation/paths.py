@@ -39,6 +39,8 @@ import pandas as pd
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._interactions import BoolOrList, split_terms
+from ._med_core import products
 
 __all__ = ["mediate_paths"]
 
@@ -74,6 +76,8 @@ def _estimate(
     interaction: bool,
     outcome_model: str,
     ps: bool,
+    cxd: Sequence[int] = (),
+    cxm: Sequence[int] = (),
 ) -> Dict[str, Any]:
     """Point estimates of every ``psi`` and both decompositions."""
     n = len(Y)
@@ -85,6 +89,9 @@ def _estimate(
             cols.append(Ms[k])
             if interaction:
                 cols.append(a[:, None] * Ms[k])
+        cols.append(a[:, None] * X[:, list(cxd)])
+        for k in range(j):
+            cols.append(products(Ms[k], X[:, list(cxm)]))
         return np.column_stack(cols)
 
     fits = []
@@ -155,6 +162,8 @@ def mediate_paths(
     n_boot: int = 500,
     alpha: float = 0.05,
     seed: int = 42,
+    treat_by_covariates: BoolOrList = False,
+    mediator_by_covariates: BoolOrList = False,
 ) -> CausalResult:
     """Path-specific effects of a binary treatment through ordered mediators.
 
@@ -191,6 +200,13 @@ def mediate_paths(
         refitted) for the standard errors and percentile intervals.
     alpha : float, default 0.05
     seed : int, default 42
+    treat_by_covariates : bool or list of str, default False
+        Treatment x covariate products in every outcome model (``cxd`` of
+        Stata ``cmed impute``): ``True`` for all covariates, or names.
+        ``'a:x'`` in ``covariates`` is the same.
+    mediator_by_covariates : bool or list of str, default False
+        Products of every mediator with the covariates in the outcome models
+        (``cxm``). With one mediator ``'m:x'`` in ``covariates`` works too.
 
     Returns
     -------
@@ -252,7 +268,16 @@ def mediate_paths(
             "mediate_paths: a column appears in two mediator blocks.",
             recovery_hint="Each mediator column belongs to one block.",
         )
-    cov = list(covariates or [])
+    cov, by_d, by_m = split_terms(
+        covariates,
+        treat,
+        med_cols,
+        treat_by_covariates,
+        mediator_by_covariates,
+        getattr(data, "columns", []),
+        "mediate_paths",
+    )
+    cxd, cxm = [cov.index(c) for c in by_d], [cov.index(c) for c in by_m]
     check_columns(
         data,
         {"y": y, "treat": treat, "mediators": med_cols, "covariates": cov or None},
@@ -286,13 +311,14 @@ def mediate_paths(
     Ms = [df[b].to_numpy(dtype=float) for b in blocks]
     n = len(df)
     n_par = 2 + X.shape[1] + sum(m.shape[1] for m in Ms) * (2 if interaction else 1)
+    n_par += len(cxd) + len(cxm) * len(med_cols)
     if n <= n_par + 1:
         raise DataInsufficient(
             f"mediate_paths: {n} rows for an outcome model with {n_par} terms.",
             recovery_hint="Use fewer covariates or mediators.",
         )
 
-    point = _estimate(Y, A, X, Ms, interaction, outcome_model, ps)
+    point = _estimate(Y, A, X, Ms, interaction, outcome_model, ps, cxd, cxm)
     K = len(Ms)
     keys = ["direct"] + [f"via_M{j}" for j in range(K, 0, -1)]
 
@@ -315,6 +341,8 @@ def mediate_paths(
                 interaction,
                 outcome_model,
                 ps,
+                cxd,
+                cxm,
             )
         except (MethodIncompatibility, np.linalg.LinAlgError, ValueError):
             n_failed += 1
@@ -357,6 +385,8 @@ def mediate_paths(
         "mediators": blocks,
         "decomposition": decomposition,
         "interaction": interaction,
+        "treat_by_covariates": by_d,
+        "mediator_by_covariates": by_m,
         "outcome_model": outcome_model,
         "n_boot": int(n_boot),
         "n_boot_failed": n_failed,

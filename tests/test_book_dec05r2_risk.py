@@ -264,8 +264,8 @@ def test_parametric_var_dispatch_equals_fit():
 
 
 def test_fit_distribution_edge_cases():
-    with pytest.raises(MethodIncompatibility, match="dist='cauchy'"):
-        sp.fit_distribution(X, dist="cauchy")
+    with pytest.raises(MethodIncompatibility, match="dist='gumbel'"):
+        sp.fit_distribution(X, dist="gumbel")
     with pytest.raises(DataInsufficient, match="constant"):
         sp.fit_distribution(np.ones(50), dist="t")
     with pytest.raises(DataInsufficient, match="cannot identify"):

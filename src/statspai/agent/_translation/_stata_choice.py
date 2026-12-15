@@ -35,7 +35,7 @@ _OPTIONS = {
     "basealternative": 4, "casevars": 5, "noconstant": 6, "vce": 3,
     "robust": 1, "altwise": 4, "nolog": 3, "scalealternative": 5,
     "correlation": 3, "stddev": 3, "intpoints": 4, "intmethod": 4,
-    "random": 4,
+    "random": 4, "case": 4, "alternatives": 3,
 }  # fmt: skip
 
 
@@ -56,26 +56,35 @@ def _option(options: Dict[str, Optional[str]], name: str) -> Optional[str]:
 
 
 def _cmclogit(session: "StataSession", line: str) -> bool:
+    """``cmclogit`` after ``cmset``, and ``asclogit``, which names the case
+    and alternative variables in ``case()`` / ``alternatives()``."""
     import statspai as sp
 
     from ._stata_run import _qualified
 
-    declared = session.stored.get("cm")
-    if not declared or declared[1] is None:
-        raise StataExprError(
-            "cmclogit needs the case and alternative variables: put `cmset "
-            "caseid altvar` before it"
-        )
-    case, alt = declared
     try:
         cmd = _parse(line)
     except StataParseError as exc:
         raise StataExprError(str(exc)) from None
+    options = dict(cmd.options)
+    if cmd.command.startswith("asclogit"):
+        case = _option(options, "case")
+        alt = _option(options, "alternatives")
+        if not case or not alt:
+            raise StataExprError("asclogit needs case() and alternatives()")
+        case, alt = case.strip(), alt.strip()
+    else:
+        declared = session.stored.get("cm")
+        if not declared or declared[1] is None:
+            raise StataExprError(
+                "cmclogit needs the case and alternative variables: put `cmset "
+                "caseid altvar` before it"
+            )
+        case, alt = declared
     data = session.data
     if data is None or not cmd.varlist:
         raise StataExprError("cmclogit needs data and an outcome variable")
     y, alt_vars = cmd.varlist[0], list(cmd.varlist[1:])
-    options = dict(cmd.options)
     base_text = _option(options, "basealternative")
     case_vars = (_option(options, "casevars") or "").split()
     constant = _option(options, "noconstant") is None
@@ -104,9 +113,10 @@ def _cmclogit(session: "StataSession", line: str) -> bool:
     levels = sorted(frame[alt].unique())
     name_of = {lv: labels.get(lv, labels.get(int(lv), f"{lv:g}")) for lv in levels}
     if base_text is None or base_text == "":
-        # Stata's default: the alternative chosen most often
-        chosen = frame.loc[frame[y] == 1, alt].value_counts()
-        base = chosen.index[0]
+        # Stata 18's default is the first alternative in sort order, also
+        # when another one is chosen more often (checked on Stata 18 MP:
+        # tests/reference_parity/test_cm_default_base_Stata_parity.py)
+        base = levels[0]
     else:
         match = [lv for lv in levels if name_of[lv] == base_text]
         if not match and re.fullmatch(r"-?\d+(\.\d+)?", base_text):
@@ -665,7 +675,7 @@ def choice_line(session: "StataSession", line: str) -> Optional[bool]:
     if m:
         session.stored["cm"] = (m.group(1), m.group(2))
         return False
-    if _CMCLOGIT.match(line):
+    if _CMCLOGIT.match(line) or re.match(r"\s*asclogit\b", line):
         return _cmclogit(session, line)
     if re.match(r"\s*cmmprobit\b", line):
         return _cmmprobit(session, line)

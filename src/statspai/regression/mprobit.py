@@ -27,13 +27,15 @@ from __future__ import annotations
 
 import functools
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
 from scipy import optimize, special
 
 from .._input_validation import check_columns
+from ..core._call_record import records_call
+from ..core._term_names import attach_constant_synonyms
 from ..core.results import EconometricResults
 from ..exceptions import (
     ConvergenceWarning,
@@ -146,6 +148,29 @@ def _hermite_nodes(m: int) -> Tuple[np.ndarray, np.ndarray]:
     return z, w / np.sqrt(2.0 * np.pi)
 
 
+def _start_vector(start: Any, names: List[str]) -> np.ndarray:
+    """``start=`` in the order of ``names``."""
+    if isinstance(start, (pd.Series, Mapping)):
+        got = {str(k): v for k, v in dict(start).items()}
+        missing = [v for v in names if v not in got]
+        extra = [k for k in got if k not in names]
+        if missing or extra:
+            raise MethodIncompatibility(
+                f"sp.mprobit: start= misses {missing} and has the unknown " f"{extra}.",
+                recovery_hint=f"The parameters are {names}.",
+            )
+        out = np.array([got[v] for v in names], dtype=float)
+    else:
+        out = np.asarray(start, dtype=float).ravel()
+    if out.size != len(names) or not np.all(np.isfinite(out)):
+        raise MethodIncompatibility(
+            f"sp.mprobit: start= needs {len(names)} finite values; got {out.size}.",
+            recovery_hint=f"The parameters are {names}.",
+        )
+    return out
+
+
+@records_call("mprobit")
 def mprobit(
     data: pd.DataFrame,
     y: str,
@@ -160,6 +185,10 @@ def mprobit(
     constants: bool = True,
     n_points: Optional[int] = None,
     alpha: float = 0.05,
+    start: Union[Mapping[str, float], Sequence[float], pd.Series, None] = None,
+    maxiter: int = 1000,
+    vce: Optional[str] = None,
+    cluster: Optional[str] = None,
 ) -> EconometricResults:
     """
     Multinomial probit choice model, by maximum likelihood.
@@ -203,6 +232,21 @@ def mprobit(
         integral and ``n_points`` is the number of Gauss-Hermite points
         (default 64); no simulation is involved.
     alpha : float, default 0.05
+    start : mapping, Series or sequence of float, optional
+        Starting values of every parameter, in the order and under the names
+        of ``params`` (``earlier_fit.params`` can be passed as it is).
+        Default: the independent model, then the covariance it implies.
+    maxiter : int, default 1000
+        Iterations of the search. ``maxiter=0`` evaluates the log likelihood,
+        the probabilities and the information at ``start`` without moving
+        (Stata ``from(b0, copy) iterate(0)``); ``model_info['converged']`` is
+        then False.
+    vce : {None, 'nonrobust', 'robust', 'cluster'}, optional
+        ``None``: observed information. ``'robust'``: sandwich with the case
+        as the unit, times ``N / (N - 1)``, as Stata ``mprobit`` /
+        ``cmmprobit``.
+    cluster : str, optional
+        Cluster variable, constant within cases; factor ``G / (G - 1)``.
 
     Returns
     -------
@@ -218,7 +262,7 @@ def mprobit(
 
     Notes
     -----
-    Standard errors are from the observed information, computed by finite
+    The observed information and the scores of the sandwich are finite
     differences of the log likelihood.
 
     The covariance parameters of an unstructured model are weakly
@@ -274,7 +318,17 @@ def mprobit(
             recovery_hint="The data are in long form, one row per case and "
             "alternative.",
         )
-    cols = [y, chid, alt] + xs + zs
+    from ..core._vcov_spec import parse_se_request
+
+    req = parse_se_request(
+        vce, cluster, function="mprobit", supported=("nonrobust", "robust", "cluster")
+    )
+    if int(maxiter) < 0:
+        raise MethodIncompatibility(
+            f"sp.mprobit: maxiter={maxiter} is negative.",
+            recovery_hint="Use 0 to evaluate the likelihood at start=.",
+        )
+    cols = [y, chid, alt] + xs + zs + ([req.cluster] if req.cluster else [])
     check_columns(
         data,
         {
@@ -283,6 +337,7 @@ def mprobit(
             "alt": alt,
             "x": x if isinstance(x, str) else xs,
             "case_vars": case_vars if isinstance(case_vars, str) else zs,
+            "cluster": req.cluster,
         },
         function="sp.mprobit",
     )
@@ -356,6 +411,7 @@ def mprobit(
         + [f"{a}:{v}" for a in others for v in zs + (["_cons"] if constants else [])]
         + cov_names
     )
+    given = None if start is None else _start_vector(start, names)
     chosen = np.argmax(Y, axis=1)
     fine = _nodes(d - 1, n_points)
     # a coarse rule carries the search; the fine one finishes it
@@ -425,10 +481,11 @@ def mprobit(
         return G
 
     def fit_structure(
-        kind: Tuple[str, str], start: np.ndarray, kc: int
+        kind: Tuple[str, str], start: np.ndarray, kc: int, search: bool = True
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float]:
-        """Maximise for one covariance structure. Returns the estimate, the
-        Hessian of minus the log likelihood, the gradient and the value."""
+        """Maximise for one covariance structure (``search=False``: stay at
+        ``start``). Returns the estimate, the Hessian of minus the log
+        likelihood, the scores by case and the value."""
 
         def split(theta: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
             return design @ theta[:k_beta], covariance(theta[k_beta:], kind)
@@ -451,6 +508,17 @@ def mprobit(
                 down[k_beta + m] -= h
                 g[k_beta + m] = (value(up) - value(down)) / (2.0 * h)
             return g
+
+        def scores(theta: np.ndarray) -> np.ndarray:
+            V, sigma = split(theta)
+            out = np.zeros((n, theta.size))
+            out[:, :k_beta] = np.einsum("ij,ijk->ik", d_utility(V, sigma), design)
+            for m, h in enumerate(steps(theta)):
+                up, down = theta.copy(), theta.copy()
+                up[k_beta + m] += h
+                down[k_beta + m] -= h
+                out[:, k_beta + m] = (logp(*split(up)) - logp(*split(down))) / (2 * h)
+            return out
 
         def hess(theta: np.ndarray) -> np.ndarray:
             V, sigma = split(theta)
@@ -501,10 +569,18 @@ def mprobit(
             return H
 
         use_one_dim(kind)
+        if not search:
+            rule["now"] = fine
+            if value(start) >= 1e300:
+                raise NumericalInstability(
+                    "sp.mprobit: the log likelihood is not finite at start=.",
+                    recovery_hint="Check the covariance parameters of start=.",
+                )
+            return start, hess(start), scores(start), -value(start)
         rule["now"] = coarse
         found = optimize.minimize(
             value, start, jac=grad, method="BFGS",
-            options={"gtol": 1e-5 * n, "maxiter": 1000},
+            options={"gtol": 1e-5 * n, "maxiter": int(maxiter)},
         )  # fmt: skip
         theta = np.asarray(found.x, dtype=float)
         rule["now"] = fine
@@ -524,7 +600,7 @@ def mprobit(
             H, g = hess(theta), grad(theta)
             if moved < 1e-7:
                 break
-        return theta, H, g, -value(theta)
+        return theta, H, scores(theta), -value(theta)
 
     def start_covariance() -> np.ndarray:
         if structure[0] == "independent":
@@ -540,15 +616,21 @@ def mprobit(
     # the model with independent homoskedastic errors first: it is the
     # start of the richer ones, and its likelihood is their reference
     simple = ("independent", "homoskedastic")
-    theta, H, grad_final, ll = fit_structure(simple, np.zeros(k_beta), 0)
-    ll_independent = ll
-    if k_cov:
-        theta, H, grad_final, ll = fit_structure(
-            structure, np.concatenate([theta, start_covariance()]), k_cov
-        )
-    grad_norm = float(np.max(np.abs(grad_final)))
-    converged = bool(grad_norm < 1e-3 * max(1.0, np.sqrt(n)))
-    if not converged:
+    move = int(maxiter) > 0
+    ll_independent = float("nan")
+    if given is not None and (k_cov == 0 or not move):
+        theta, H, S, ll = fit_structure(structure, given, k_cov, move)
+        ll_independent = ll if k_cov == 0 else ll_independent
+    else:
+        theta, H, S, ll = fit_structure(simple, np.zeros(k_beta), 0, move)
+        ll_independent = ll
+        if k_cov:
+            if given is None:
+                given = np.concatenate([theta, start_covariance()])
+            theta, H, S, ll = fit_structure(structure, given, k_cov, move)
+    grad_norm = float(np.max(np.abs(S.sum(axis=0))))
+    converged = move and bool(grad_norm < 1e-3 * max(1.0, np.sqrt(n)))
+    if move and not converged:
         warnings.warn(
             f"sp.mprobit: the gradient is {grad_norm:.3g} at the reported "
             "estimate; the likelihood is nearly flat in some direction, "
@@ -557,14 +639,40 @@ def mprobit(
             stacklevel=2,
         )
     eigen = np.linalg.eigvalsh((H + H.T) / 2.0)
-    if eigen.min() <= 1e-10 * max(eigen.max(), 1.0):
+    singular = not eigen.min() > 1e-10 * max(eigen.max(), 1.0)
+    if singular and move:
         raise NumericalInstability(
             "sp.mprobit: the information matrix is singular at the estimate; "
             "a parameter is not identified.",
             recovery_hint="Use correlation='independent', or drop a regressor "
             "that does not vary enough across alternatives.",
         )
-    cov = np.linalg.inv((H + H.T) / 2.0)
+    if singular:
+        # evaluated at given values, where the surface need not be concave
+        cov = np.full_like(H, np.nan)
+    else:
+        from ..core._vcov import ml_vcov
+        from ._optim_helpers import require_two_clusters
+
+        clusters = None
+        if req.cluster:
+            labels_ = df[req.cluster].to_numpy().reshape(n, J)
+            if not np.all(labels_ == labels_[:, [0]]):
+                raise MethodIncompatibility(
+                    "sp.mprobit: a case spans more than one cluster.",
+                    recovery_hint="Cluster on a variable that is constant "
+                    "within case.",
+                )
+            clusters = labels_[:, 0]
+            require_two_clusters(clusters, "sp.mprobit")
+        cov = np.asarray(
+            ml_vcov(
+                np.linalg.inv((H + H.T) / 2.0),
+                S if req.kind != "nonrobust" else None,
+                kind=req.kind,
+                clusters=clusters,
+            )
+        )
     se = np.sqrt(np.diag(cov))
 
     def probabilities(theta: np.ndarray, V: Optional[np.ndarray] = None) -> np.ndarray:
@@ -610,7 +718,8 @@ def mprobit(
         "probabilities": pd.DataFrame(
             P, index=sizes.index, columns=[str(a) for a in alts]
         ),
-        "robust": "nonrobust",
+        "evaluated_at_start": not move,
+        "robust": req.kind if req.cluster is None else f"cluster({req.cluster})",
     }
     result = EconometricResults(
         params=pd.Series(theta, index=names),
@@ -653,4 +762,4 @@ def mprobit(
     }
     setattr(result, "predict", functools.partial(bound_mprobit_predict, state))
     setattr(result, "_choice_effect", functools.partial(choice_effect, state, cov))
-    return result
+    return attach_constant_synonyms(result, "mprobit")

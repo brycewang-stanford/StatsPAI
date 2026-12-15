@@ -101,6 +101,9 @@ def xtabond(
     sample: Optional[str] = None,
     iv_missing: str = "drop",
     singular_weight: str = "refuse",
+    small: bool = False,
+    artests: int = 2,
+    sigma2_divisor: str = "n-k",
 ) -> CausalResult:
     """
     Arellano-Bond / Blundell-Bond dynamic panel GMM estimator.
@@ -267,8 +270,12 @@ def xtabond(
     constant : bool, optional
         Include an intercept. Defaults to ``True`` for ``method='system'``
         (where the level equation identifies it, as in ``xtabond2``) and
-        ``False`` for ``method='difference'`` (where it differences away);
-        requesting it for difference GMM raises ``NotImplementedError``.
+        ``False`` for ``method='difference'`` (where it differences away).
+        ``constant=True`` with difference GMM is Stata's own ``xtabond``
+        default: one more moment, that the level residuals average to zero,
+        identifies ``_cons``. The slopes do not change, because the moment
+        brings one parameter with it. Their classical standard errors move
+        with the ``N - k`` divisor, and ``n_instruments`` goes up by one.
     h : {1, 2, 3}, default 3
         ``xtabond2``'s ``h()``: the a-priori error covariance weighting the
         one-step moments. ``3`` is ``[[MM', M], [M', I]]``; ``2`` zeroes the
@@ -337,6 +344,31 @@ def xtabond(
         Stata's ``xtdpd`` does. That only matters when the weight is
         singular although there are more clusters than moments (for example
         moments dated in sparsely observed periods).
+    small : bool, default False
+        Finite-sample inference, as ``xtabond2 ..., small``: t instead of
+        normal quantiles, and the robust, clustered and two-step covariances
+        times ``(N - 1) / (N - k) * G / (G - 1)``. ``N`` is ``n_obs`` and
+        ``G`` the number of units or clusters. The degrees of freedom are
+        ``N - k`` for the classical one-step covariance, else ``G - 1``, and
+        ``G`` in a model without a constant. They are kept in
+        ``model_info['df_inference']``. The Sargan and Hansen statistics
+        and the serial correlation tests do not change. ``xtabond2`` rescales
+        part of the variance of the serial correlation tests as well when the
+        covariance is classical, and the tests of a ``cluster=`` fit.
+    artests : int, default 2
+        Highest order of the Arellano-Bond test for serial correlation
+        (``xtabond``'s and ``xtabond2``'s ``artests()``). Orders 1 and 2 are
+        always computed; ``artests=3`` adds ``ar3_z`` and ``ar3_p`` to
+        ``model_info`` and a row to ``sp.estat(fit, "abond")``.
+    sigma2_divisor : {'n-k', 'n'}, default 'n-k'
+        Divisor of the error variance, where ``N`` counts the transformed
+        equations. ``'n-k'`` is Stata's ``xtabond``; ``'n'`` is ``xtabond2``.
+        It sets the scale of the Sargan statistic and, for the classical
+        one-step covariance, of the standard errors and of the serial
+        correlation tests. Robust results do not depend on it. With
+        ``small=True`` the covariance and the serial correlation tests use
+        ``n-k`` in any case and the Sargan statistic follows this option, as
+        in ``xtabond2``.
 
     Returns
     -------
@@ -358,8 +390,9 @@ def xtabond(
         ``σ̂² = ê*'ê* / (2 (N* − k))`` over the *transformed* rows only
         (level residuals still contain α_i and carry no information about
         σ²). ``xtabond2`` divides by ``2 N*`` instead, so its Sargan sits a
-        factor ``N*/(N* − k)`` higher; the Hansen J, which has no such free
-        scale, matches ``xtabond2`` exactly.
+        factor ``N*/(N* − k)`` higher; ``sigma2_divisor='n'`` reproduces it.
+        The Hansen J, which has no such free scale, matches ``xtabond2``
+        exactly.
 
     Examples
     --------
@@ -405,10 +438,10 @@ def xtabond(
     fixed effects α_i, then uses lagged levels Y_{i,t-2}, Y_{i,t-3}, ...
     as a block-diagonal set of GMM instruments for ΔY_{i,t-1}.
 
-    No constant / time trend is included (unlike Stata's *default*
+    No constant is included by default (unlike Stata's *default*
     ``xtabond``, which adds a ``_cons`` via a level moment). This matches
-    Stata's ``xtabond ..., noconstant``; the reported ρ / β coefficients
-    are identical to Stata's ``_cons`` run when the series has no drift.
+    Stata's ``xtabond ..., noconstant``; ``constant=True`` gives Stata's
+    default. The ρ / β coefficients are the same in the two runs.
 
     **Missing values are handled per variable, not per row.** A covariate
     that is unobserved at period *t* costs only the equations that need it;
@@ -496,22 +529,27 @@ def xtabond(
         sample=sample,
         iv_missing=iv_missing,
         singular_weight=singular_weight,
+        small=_require_bool(small, argument="small"),
+        artests=artests,
+        sigma2_divisor=sigma2_divisor,
     )
 
     beta = np.asarray(fit["beta"], dtype=float)
     se = np.asarray(fit["se"], dtype=float)
     names = list(fit["names"])
 
-    z_crit = stats.norm.ppf(1 - alpha / 2)
+    # reference distribution: normal, or t with small=True
+    dist = stats.norm if fit["df_small"] is None else stats.t(fit["df_small"])
+    z_crit = dist.ppf(1 - alpha / 2)
     rho = float(beta[0])
     rho_se = float(se[0])
     z_val = rho / rho_se if rho_se > 0 else np.nan
-    pvalue = float(2 * stats.norm.sf(abs(z_val))) if np.isfinite(z_val) else np.nan
+    pvalue = float(2 * dist.sf(abs(z_val))) if np.isfinite(z_val) else np.nan
     ci = (rho - z_crit * rho_se, rho + z_crit * rho_se)
 
     with np.errstate(divide="ignore", invalid="ignore"):
         z_stats = np.where(se > 0, beta / se, np.nan)
-    pvals = 2 * stats.norm.sf(np.abs(z_stats))
+    pvals = 2 * dist.sf(np.abs(z_stats))
     detail = pd.DataFrame(
         {
             "variable": names,
@@ -576,12 +614,20 @@ def xtabond(
         "hansen_df": hansen["df"],
         "difference_in_hansen": fit["difference_in_hansen"],
         "hansen_p": hansen["pvalue"],
+        "small_sample": fit["small"],
+        "artests": max(fit["artests"], 2),
+        "sigma2_divisor": sigma2_divisor,
+        "sigma2": fit["sigma2"],
     }
+    for order, test in enumerate(fit["ar_tests"][2:], start=3):
+        model_info[f"ar{order}_z"] = test["z"]
+        model_info[f"ar{order}_p"] = test["pvalue"]
+    if fit["df_small"] is not None:
+        model_info["df_inference"] = fit["df_small"]
     for key, note in (
         ("gap_warning", fit["gap_warning"]),
         ("instrument_warning", fit["instrument_warning"]),
         ("hansen_warning", fit["hansen_warning"]),
-        ("ar_note", fit["ar_note"]),
     ):
         if note:
             model_info[key] = note

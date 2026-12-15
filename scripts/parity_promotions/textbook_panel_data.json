@@ -1,0 +1,51 @@
+{
+ "panel_lm_test": {
+  "status": "aligned",
+  "reference": "R plm::plmtest / pbsytest / pbltest; Stata xttest0 and SSC xttest1 (st0143)",
+  "reference_versions": {"plm": "2.6.7", "stata": "18"},
+  "tolerance": "statistics to 1e-10 relative against plm and xttest0 (Baltagi-Li 1e-6, it rests on an ML fit), 1e-7 against xttest1",
+  "sides": ["py", "R", "Stata"],
+  "test": [
+   "tests/reference_parity/test_panel_lm_parity.py",
+   "tests/reference_parity/_fixtures/panel_ec_R.json",
+   "tests/reference_parity/_fixtures/panel_ec_stata.txt"
+  ],
+  "note": "The default convention='score' scales the lag products by the sum of squares of all residuals; convention='xttest1' gives the numbers of xttest1 and pbsytest, whose serial-correlation tests over-reject in short panels (measured in tests/test_panel_lm_tests.py). Gaps inside units have no reference."
+ },
+ "keane_runkle": {
+  "status": "aligned",
+  "reference": "Stata SSC xtkr",
+  "reference_versions": {"stata": "18"},
+  "tolerance": "coefficients 1e-9 relative with set type double; standard errors up to one scalar common to all coefficients (0.998 to 1.007), checked to be common to 1e-8",
+  "sides": ["py", "Stata"],
+  "test": [
+   "tests/reference_parity/test_keane_runkle_parity.py",
+   "tests/reference_parity/_fixtures/xtkr_stata.txt"
+  ],
+  "note": "The scalar of xtkr's standard errors is not located; a simulation in tests/test_keane_runkle.py and the report back ours. xtkr refuses unbalanced panels, so those rest on simulation."
+ },
+ "panel_system": {
+  "status": "aligned",
+  "reference": "R plm with a list of formulas (random-effects SUR, EC3SLS, within systems, restrict.matrix)",
+  "reference_versions": {"plm": "2.6.7"},
+  "tolerance": "coefficients 1e-8 relative at plm's covariance matrices; standard errors up to one scalar (plm multiplies by the residual variance)",
+  "sides": ["py", "R"],
+  "test": [
+   "tests/reference_parity/test_panel_system_parity.py",
+   "tests/reference_parity/_fixtures/panel_system_R.json"
+  ],
+  "note": "The default covariance matrices differ from plm's, which counts the idiosyncratic covariance twice in the weight of the unit means. plm uses its inst.method for the variance components only and always the Baltagi instruments in the system step. Equation-specific instruments are not comparable: plm's estimates there lose information that the moment conditions contain."
+ },
+ "xttobit_fe": {
+  "status": "aligned",
+  "reference": "R plm::pldv(model = 'fd', objfun = 'lsq')",
+  "reference_versions": {"plm": "2.6.7"},
+  "tolerance": "point estimates 1e-8 relative (censored) and 1e-6 (truncated, optimiser tolerance)",
+  "sides": ["py", "R"],
+  "test": [
+   "tests/reference_parity/test_xttobit_fe_parity.py",
+   "tests/reference_parity/_fixtures/xttobit_fe_R.json"
+  ],
+  "note": "pldv standard errors are not compared: they are 0.35 to 0.6 times the sampling spread in simulation. pldv fails for objfun='lad' (singular), so the LAD versions rest on a direct search for the minimum and on recovery of known coefficients. pantob is not on SSC."
+ }
+}

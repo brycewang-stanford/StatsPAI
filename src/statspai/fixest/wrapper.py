@@ -346,6 +346,8 @@ def _native_eligible(
 
 def _native_vcov(p: Any) -> Any:
     """The ``vcov`` a native plan answers, in the form the notes read."""
+    if p.hac is not None:
+        return p.hac.kind
     if p.vcov == "cr1":
         if isinstance(p.cluster, list):
             return {"CRV1": "+".join(p.cluster)}
@@ -454,7 +456,7 @@ def _native_feols(
     except Exception as exc:
         if strict or not _native.refused(exc):
             raise
-        if _pyfixest_installed():
+        if _pyfixest_installed() and p.hac is None:
             return None
         p, out = _fit_without_redundant(
             p, exc, lambda q: _native.fit_feols(q, fml, lean=lean), "sp.feols"
@@ -472,7 +474,7 @@ def _native_feols(
         entry="sp.feols",
         fe=p.fe,
         cluster=p.cluster,
-        vcov=p.vcov,
+        vcov=p.vcov if p.hac is None else p.hac.kind,
         weights=weights,
     )
     return out
@@ -1107,17 +1109,54 @@ def _note_weights(result: Any, data: pd.DataFrame, vcov: Any, weights: Any) -> N
     result.model_info = info
 
 
-def _require_hac_ids(vcov: Any, kwargs: Dict[str, Any], data: Any, entry: str) -> None:
+def _one_variance(vcov: Any, cluster: Optional[str], entry: str) -> Optional[str]:
+    """``cluster=`` beside a ``vcov=`` that does not use it is an error.
+
+    The fit took ``vcov=`` and dropped the clustering without a word, so a
+    call that names a cluster printed unclustered standard errors. R fixest
+    refuses the pair too. The menus that read ``cluster=`` (CR2 / CR3,
+    jackknife, wild bootstrap) and a ``vcov=`` that names the same columns
+    are not a conflict. Returns the ``cluster`` still to be read: ``None``
+    when ``vcov`` says the same, so both spellings take one route.
+    """
+    if cluster is None or vcov is None:
+        return cluster
+    if isinstance(vcov, dict):
+        named = {c.strip() for v in vcov.values() for c in str(v).split("+")}
+        if named == {c.strip() for c in str(cluster).split("+")}:
+            return None
+    elif not isinstance(vcov, str):
+        return cluster
+    elif vcov.lower() not in (
+        {"iid", "hetero", "robust", "hc0", "hc1", "hc2", "hc3", "twoway"}
+        | {"dk", "nw", "conley"}
+    ):
+        return cluster
+    raise MethodIncompatibility(
+        f"{entry}: vcov={vcov!r} and cluster={cluster!r} were both given and ask "
+        "for different variances.",
+        recovery_hint=f"Pass cluster={cluster!r} alone for cluster-robust standard "
+        f"errors, or vcov={vcov!r} alone.",
+        diagnostics={"vcov": vcov, "cluster": cluster},
+    )
+
+
+def _require_hac_ids(
+    vcov: Any, kwargs: Dict[str, Any], data: Any, entry: str, delegated: bool = True
+) -> None:
     """Driscoll-Kraay / Newey-West need the panel's time (and unit) ids.
 
     pyfixest reads them from ``vcov_kwargs``; without them it failed with
-    ``KeyError: None`` (``sp.vcov(fit, 'DK')`` reached that).
+    ``KeyError: None`` (``sp.vcov(fit, 'DK')`` reached that). The unit is
+    optional where the variance does not use it and StatsPAI computes it:
+    Driscoll-Kraay in ``sp.feols`` (``delegated=False``).
     """
     if not isinstance(vcov, str) or vcov.upper() not in ("DK", "NW"):
         return
     kind = vcov.upper()
     vk = kwargs.get("vcov_kwargs") or {}
-    need = ["time_id", "lag"] + (["panel_id"] if kind == "DK" else [])
+    unit_needed = kind == "DK" and delegated
+    need = ["time_id", "lag"] + (["panel_id"] if unit_needed else [])
     missing = [k for k in need if vk.get(k) is None]
     example = "vcov_kwargs={'time_id': 'year', 'panel_id': 'firm', 'lag': 2}"
     label = "Driscoll-Kraay" if kind == "DK" else "Newey-West"
@@ -2090,8 +2129,15 @@ def feols(
           — Conley spatial HAC (Stata ``acreg`` planar-distance convention).
         - ``"DK"`` / ``"NW"`` with ``vcov_kwargs={'time_id': 't',
           'panel_id': 'id', 'lag': L}`` — Driscoll-Kraay / Newey-West panel
-          HAC through pyfixest (R ``fixest`` ``DK(L)`` / ``NW(L)`` with
-          ``panel.id = ~id + t``); without the ids they raise.
+          HAC with Bartlett weights on StatsPAI's engine, also with
+          ``weights=``, ``ssc=`` and the IV form. The conventions are R
+          ``fixest``'s (``DK(L)`` / ``NW(L)`` with ``panel.id = ~id + t``):
+          the lag counts the ordered periods of the sample, the factor is
+          ``(n-1)/(n-K) * T/(T-1)`` with every absorbed effect in ``K``, and
+          the t tests have ``T - 1`` degrees of freedom. Without absorbed
+          effects ``"DK"`` is Stata ``xtscc, lag(L)``; ``xtscc, fe`` leaves
+          the unit effects out of ``K``. ``lag`` and ``time_id`` are
+          required; ``panel_id`` is needed by ``"NW"`` when periods repeat.
     weights : str, optional
         Column name for regression weights. Alone they are analytic
         weights (Stata ``[aw=]``, R ``fixest`` ``weights=``).
@@ -2243,7 +2289,8 @@ def feols(
     if fixef_rm is None:  # explicit None: the default
         fixef_rm = "singleton"
     vcov = stata_vce_to_fixest(vcov, function="feols")
-    _require_hac_ids(vcov, kwargs, data, "feols")
+    cluster = _one_variance(vcov, cluster, "sp.feols")
+    _require_hac_ids(vcov, kwargs, data, "feols", delegated=False)
     if weights_as is not None:
         # Resolve the declaration once, then run the ordinary call inside
         # it: the fit has several return paths and the weight diagnostic
@@ -2418,6 +2465,7 @@ def feols(
             fixef_rm=fixef_rm,
             extra=kwargs,
         )
+    _require_hac_ids(vcov, kwargs, data, "feols")  # pyfixest reads both ids
     if (
         backend == "pyfixest"
         and len(data) >= 1_000_000
@@ -2491,8 +2539,8 @@ def feols(
         )
 
     # Grammar convenience: `cluster="firm"` is shorthand for one-way CRV1, so the
-    # SE keyword reads the same as `sp.regress(..., cluster=...)`. An explicit
-    # `vcov=` always wins if both are given.
+    # SE keyword reads the same as `sp.regress(..., cluster=...)`. A `vcov=` that
+    # asks for something else was refused above.
     if cluster is not None and vcov is None:
         vcov = {"CRV1": cluster}
 
@@ -2932,6 +2980,7 @@ def fepois(
     if fixef_rm is None:  # explicit None: the default
         fixef_rm = "singleton"
     vcov = stata_vce_to_fixest(vcov, function="fepois")
+    cluster = _one_variance(vcov, cluster, "sp.fepois")
     _require_hac_ids(vcov, kwargs, data, "fepois")
     # numpy integer arithmetic wraps around silently: I(x**2) on an int16
     # column (what pd.read_stata returns for a Stata int) is garbage.
@@ -3233,6 +3282,7 @@ def feglm(
     True
     """
     vcov = stata_vce_to_fixest(vcov, function="feglm")
+    cluster = _one_variance(vcov, cluster, "sp.feglm")
     _require_hac_ids(vcov, kwargs, data, "feglm")
     # numpy integer arithmetic wraps around silently: I(x**2) on an int16
     # column (what pd.read_stata returns for a Stata int) is garbage.

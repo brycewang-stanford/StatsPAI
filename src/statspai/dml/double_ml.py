@@ -217,7 +217,12 @@ def dml(
         ``m_hat`` = E[D|X] (PLIV adds ``z``, ``r_hat`` = E[Z|X],
         ``z_resid``; the PLR IV-type score adds ``g_hat``), the residuals
         ``y_resid`` / ``d_resid`` and the score ``psi`` at that
-        repetition's estimate. Not available for ``model='iivm'``.
+        repetition's estimate. ``model='iivm'`` returns ``z``, ``g0_hat`` /
+        ``g1_hat`` = E[Y|Z=z,X], ``r0_hat`` / ``r1_hat`` = P(D=1|Z=z,X),
+        ``m_hat`` = P(Z=1|X) as used in the score (``m_hat_raw`` before
+        trimming), the residuals at the observed instrument value, and the
+        reduced-form and first-stage scores ``psi_y`` and ``psi_d``: the
+        estimate is the ratio of their (weighted) means.
         Ordinary result serialization omits these individual-level records.
     observation_ids : sequence of str, optional
         Python-only stable row IDs. Internal IDs are checked before complete-case

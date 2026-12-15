@@ -8,17 +8,33 @@ generalised Pareto tail fitted beyond a threshold (:func:`sp.gpd_fit`).
 
 from __future__ import annotations
 
-from typing import Any, Dict, Literal, Optional
+import warnings
+from typing import Any, Dict, Literal, Optional, get_args
 
 import numpy as np
 from scipy import stats
 
 from .._dict_result import DictResult
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 from ._common import as_returns, check_alpha, portfolio_returns
 
-VaRMethod = Literal["historical", "normal", "t", "std", "sstd", "ged", "sged", "gpd"]
-_METHODS = ("historical", "normal", "t", "std", "sstd", "ged", "sged", "gpd")
+VaRMethod = Literal[
+    "historical",
+    "normal",
+    "t",
+    "std",
+    "sstd",
+    "ged",
+    "sged",
+    "gpd",
+    "ghyp",
+    "hyp",
+    "nig",
+    "vg",
+    "gld",
+    "gld_rs",
+]
+_METHODS = get_args(VaRMethod)
 ESRule = Literal["strict", "order"]
 _ES_RULES = ("strict", "order")
 
@@ -213,6 +229,7 @@ def value_at_risk(
     es_rule: ESRule = "strict",
     zero_mean: bool = False,
     portfolio_weights: Optional[Any] = None,
+    extrapolate: bool = False,
 ) -> RiskMeasureResult:
     """Value at risk and expected shortfall of a return (or loss) series.
 
@@ -228,14 +245,17 @@ def value_at_risk(
         the mean below it); above 0.5 the upper tail of a loss series
         (``0.99``: the 99% quantile and the mean above it), as in Tsay's
         ``RMeasure`` and evir's ``riskmeasures``.
-    method : {"historical", "normal", "t", "std", "sstd", "ged", "sged", "gpd"}
+    method : str, default "historical"
         ``"historical"``: the sample quantile (``type=``) and the mean of
         the observations strictly beyond it. ``"normal"``: ``mean + sd *
         z_alpha`` with the sample standard deviation (``ddof=``) and the
         normal tail mean. ``"t"`` ... ``"sged"``: the quantile and tail
         mean of the distribution fitted by :func:`fit_distribution`.
-        ``"gpd"``: a generalised Pareto distribution fitted to the
-        observations beyond ``threshold`` (:func:`gpd_fit`).
+        ``"ghyp"``, ``"hyp"``, ``"nig"``, ``"vg"``, ``"gld"`` and
+        ``"gld_rs"``: likewise, for the generalised hyperbolic family and the
+        generalised lambda distribution. ``"gpd"``: a generalised Pareto
+        distribution fitted to the observations beyond ``threshold``
+        (:func:`gpd_fit`).
     type : int, default 7
         Sample-quantile definition of ``method="historical"``, numbered as
         R's ``quantile(type=)`` (see :func:`sample_quantile`).
@@ -271,6 +291,10 @@ def value_at_risk(
         covariance matrix (Danielsson, Listings 5.5 and 5.11).
 
         .. versionadded:: 1.48
+    extrapolate : bool, default False
+        Only for ``method="gpd"``: allow an ``alpha`` that lies inside the
+        threshold (less extreme than the share of observations beyond it) by
+        continuing the tail formula, with a warning. By default this raises.
 
     Returns
     -------
@@ -318,6 +342,11 @@ def value_at_risk(
             "value_at_risk: zero_mean=True applies to method='normal' only.",
             recovery_hint="Drop zero_mean= or use method='normal'.",
         )
+    if extrapolate and method != "gpd":
+        raise MethodIncompatibility(
+            "value_at_risk: extrapolate=True applies to method='gpd' only.",
+            recovery_hint="Drop extrapolate= or use method='gpd'.",
+        )
     data = as_returns(
         portfolio_returns(x, portfolio_weights, "value_at_risk"), "value_at_risk"
     )
@@ -352,8 +381,10 @@ def value_at_risk(
 
         gpd = gpd_fit(data, threshold=threshold, tail="upper" if upper else "lower")
         p_loss = a if upper else 1.0 - a
-        var = gpd.value_at_risk(p_loss)
-        es = gpd.expected_shortfall(p_loss)
+        var = gpd.value_at_risk(p_loss, extrapolate=extrapolate)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", AssumptionWarning)  # given above
+            es = gpd.expected_shortfall(p_loss, extrapolate=extrapolate)
         out["fit"] = gpd
     else:
         from .fit import fit_distribution

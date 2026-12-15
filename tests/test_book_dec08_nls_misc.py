@@ -398,9 +398,8 @@ def test_cr2_dfadjust_takes_weights():
         [0.005643208337193904, 0.083618661333329417, 0.219689641749163944],
         rtol=1e-8,
     )
-    # without clusters Stata's weighted HC2 df follow another convention
-    with pytest.raises(MethodIncompatibility, match="weights="):
-        sp.regress("y ~ z + x", data=d, weights="w", robust="hc2", dfadjust=True)
+    # without clusters Stata's weighted HC2 df follow another convention:
+    # tests/reference_parity/test_linear_engine_stata_parity.py
 
 
 @pytest.mark.filterwarnings("ignore::statspai.exceptions.AssumptionWarning")

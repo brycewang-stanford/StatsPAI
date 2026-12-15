@@ -1,0 +1,586 @@
+"""Semiparametric single-index models: Ichimura's least squares and the
+Klein-Spady likelihood for a binary outcome."""
+
+from __future__ import annotations
+
+import warnings
+from typing import Any, List, Optional, Sequence, Tuple, Union
+
+import numpy as np
+import pandas as pd
+from scipy.optimize import minimize
+from scipy.stats import qmc
+
+from .._frame_input import accepts_frames
+from ..core._call_record import records_call
+from ..core.results import EconometricResults
+from ..exceptions import (
+    ConvergenceWarning,
+    DataInsufficient,
+    IdentificationFailure,
+    MethodIncompatibility,
+)
+from ._np_kernels import continuous_kernel
+from ._np_semi_common import (
+    RefitSpec,
+    check_choice,
+    check_count,
+    complete_rows,
+    name_list,
+    numeric_columns,
+)
+
+__all__ = ["single_index", "SingleIndexResult"]
+
+_TINY = 1e-300
+_CLIP = 1e-12
+
+
+class _Index:
+    """Leave-one-out local constant regression of ``y`` on ``X b`` with
+    ``b = (1, theta)``, its criterion and gradient."""
+
+    def __init__(self, y: np.ndarray, X: np.ndarray, kernel: str, binary: bool):
+        self.y, self.X, self.binary = y, X, binary
+        self.n, self.k = X.shape
+        self.kern = continuous_kernel(kernel, 2, "single_index")
+
+    def _kernel(self, v: np.ndarray, h: float) -> Tuple[np.ndarray, np.ndarray]:
+        """``K(u)`` and ``K'(u)`` with ``u_ij = (v_j - v_i) / h``."""
+        u = (v[None, :] - v[:, None]) / h
+        if self.kern.name == "gaussian" and self.kern.order == 2:
+            K = np.exp(-0.5 * u * u)
+            return K, -u * K
+        return np.asarray(self.kern(u)), np.asarray(self.kern.deriv(u))
+
+    def index(self, theta: np.ndarray) -> np.ndarray:
+        return np.asarray(self.X[:, 0] + self.X[:, 1:] @ theta)
+
+    def criterion(
+        self, theta: np.ndarray, logh: float, y: Optional[np.ndarray] = None
+    ) -> Tuple[float, np.ndarray]:
+        """Mean squared leave-one-out error, or minus the mean
+        log likelihood, and its gradient in ``(theta, log h)``."""
+        y = self.y if y is None else y
+        h = float(np.exp(logh))
+        v = self.index(theta)
+        K, dK = self._kernel(v, h)
+        np.fill_diagonal(K, 0.0)
+        np.fill_diagonal(dK, 0.0)
+        D = K.sum(axis=1)
+        if np.any(D <= _TINY):
+            return float("inf"), np.zeros(self.k)
+        G = K @ y / D
+        S = dK * (y[None, :] - G[:, None])  # d G_i / d v_j times h D_i
+        if self.binary:
+            P = np.clip(G, _CLIP, 1.0 - _CLIP)
+            value = -float(np.mean(y * np.log(P) + (1.0 - y) * np.log1p(-P)))
+            w = np.where((G > _CLIP) & (G < 1.0 - _CLIP), (P - y) / (P * (1 - P)), 0.0)
+        else:
+            value = float(np.mean((y - G) ** 2))
+            w = 2.0 * (G - y)
+        w = w / (D * h * self.n)
+        # sum_i w_i sum_j S_ij (x_j - x_i)
+        dt = (w @ S) @ self.X[:, 1:] - (w * S.sum(axis=1)) @ self.X[:, 1:]
+        # d u / d log h = -u
+        dh = -float(w @ ((S @ v) - v * S.sum(axis=1)))
+        return value, np.concatenate([dt, [dh]])
+
+    def fit_at(
+        self, v0: np.ndarray, v: np.ndarray, h: float, y: np.ndarray
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """``(G, G', weights)`` of the regression at the points ``v0``."""
+        u = (v[None, :] - v0[:, None]) / h
+        if self.kern.name == "gaussian" and self.kern.order == 2:
+            K = np.exp(-0.5 * u * u)
+            dK = u * K / h
+        else:
+            K, dK = np.asarray(self.kern(u)), -np.asarray(self.kern.deriv(u)) / h
+        D = K.sum(axis=1)
+        D = np.where(D <= _TINY, np.nan, D)
+        G = K @ y / D
+        return G, (dK @ y - G * dK.sum(axis=1)) / D, K / D[:, None]
+
+
+class SingleIndexResult(EconometricResults):
+    """Result of ``sp.single_index``.
+
+    ``params``, ``std_errors``, ``vcov()``, ``conf_int()``, ``sp.test`` and
+    ``sp.lincom`` refer to the free index coefficients; the base variable
+    has the coefficient 1 and is not listed.
+
+    Attributes
+    ----------
+    index_coefficients : Series
+        All index coefficients, the 1 of the base variable included.
+    index : ndarray
+        ``x'b`` at the observations.
+    g_prime : ndarray
+        Derivative of the link function at the observations.
+    average_derivatives : Series
+        ``mean(G'(x'b)) b``: average partial effects, which do not depend
+        on the normalisation.
+    bandwidth : float
+        Bandwidth of the link function, in units of the index.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame(rng.normal(size=(100, 2)), columns=["a", "b"])
+    >>> df["y"] = np.tanh(df.a + 0.5 * df.b) + 0.2 * rng.normal(size=100)
+    >>> r = sp.single_index(df, "y", ["a", "b"], n_starts=1)
+    >>> isinstance(r, sp.SingleIndexResult)
+    True
+    >>> float(r.index_coefficients["a"])
+    1.0
+    """
+
+    _citation_keys = ("ichimura1993semiparametric",)
+    index_coefficients: pd.Series
+    index: np.ndarray
+    g_prime: np.ndarray
+    average_derivatives: pd.Series
+    bandwidth: float
+    _refit_spec: Optional[RefitSpec]
+    _engine: _Index
+    _x: List[str]
+
+    @accepts_frames
+    def predict(
+        self, data: Optional[pd.DataFrame] = None, what: str = "mean", **_: Any
+    ) -> np.ndarray:
+        """Predicted mean (probability) at ``data``.
+
+        Parameters
+        ----------
+        data : DataFrame, optional
+            Rows with the columns of ``x``. Default: the estimation sample.
+        what : {"mean", "index", "derivative"}, default "mean"
+            ``G(x'b)``, ``x'b`` or ``G'(x'b)``.
+
+        Returns
+        -------
+        ndarray
+            Missing where no observation lies within the bandwidth.
+        """
+        check_choice(
+            what, ("mean", "index", "derivative"), "what", "single_index.predict"
+        )
+        e = self._engine
+        theta = self.params.to_numpy(dtype=float)
+        if data is None:
+            v0 = self.index
+        else:
+            from .._input_validation import check_columns
+
+            names = self._x
+            check_columns(data, {v: v for v in names}, function="single_index.predict")
+            X0 = data[names].to_numpy(dtype=float)
+            v0 = X0[:, 0] + X0[:, 1:] @ theta
+        if what == "index":
+            return np.asarray(v0)
+        g, d, _w = e.fit_at(v0, self.index, self.bandwidth, e.y)
+        return g if what == "mean" else d
+
+    def plot(  # type: ignore[override]
+        self, ax: Any = None, points: bool = True
+    ) -> Any:
+        """Plot the link function against the index."""
+        import matplotlib.pyplot as plt
+
+        if ax is None:
+            _, ax = plt.subplots()
+        o = np.argsort(self.index)
+        if points:
+            ax.scatter(self.index, self._engine.y, s=10, alpha=0.4)
+        ax.plot(self.index[o], self.predict()[o])
+        ax.set_xlabel("index x'b")
+        ax.set_ylabel("G(x'b)")
+        return ax
+
+
+@records_call("single_index")
+def single_index(
+    data: pd.DataFrame,
+    y: str,
+    x: Sequence[str],
+    method: str = "ichimura",
+    bandwidth: Union[str, float] = "cv",
+    base: Optional[str] = None,
+    kernel: str = "gaussian",
+    vce: Optional[str] = None,
+    cluster: Optional[str] = None,
+    start: Optional[Sequence[float]] = None,
+    n_starts: int = 4,
+    alpha: float = 0.05,
+) -> SingleIndexResult:
+    """Semiparametric single-index model ``E[y | x] = G(x'b)``.
+
+    The link function ``G`` is unknown and estimated by kernel regression
+    on the index. ``"ichimura"`` minimises the leave-one-out sum of
+    squares (Ichimura 1993 [@ichimura1993semiparametric]; with the
+    bandwidth, Hardle, Hall and Ichimura 1993 [@hardle1993optimal]);
+    ``"klein-spady"`` maximises the leave-one-out log likelihood of a
+    binary outcome and reaches the semiparametric efficiency bound (Klein
+    and Spady 1993 [@klein1993efficient]). R ``np::npindex``, Stata ``sls``.
+
+    Parameters
+    ----------
+    data : DataFrame
+        The sample.
+    y : str
+        Outcome; 0/1 for ``"klein-spady"``.
+    x : sequence of str
+        Two or more numeric regressors, no constant (location and scale are
+        not identified).
+    method : {"ichimura", "klein-spady"}, default "ichimura"
+        Criterion.
+    bandwidth : "cv" or float, default "cv"
+        ``"cv"`` minimises the criterion over the coefficients and the
+        bandwidth together. A number fixes the bandwidth.
+    base : str, optional
+        Regressor whose coefficient is set to 1: continuous, and known to
+        matter. Default: the first of ``x``.
+    kernel : str, default "gaussian"
+        Kernel of the index.
+    vce : str, optional
+        ``"robust"`` (default for ``"ichimura"``), ``"nonrobust"`` (error
+        variance constant; for ``"klein-spady"``, its default, the inverse
+        information) or ``"cluster"``.
+    cluster : str, optional
+        Cluster column; implies ``vce="cluster"``.
+    start : sequence of float, optional
+        Starting values of the free coefficients, in the order of ``x``
+        without ``base``.
+    n_starts : int, default 4
+        Local searches. The candidates are the least-squares ratios, the
+        signs and a fixed set of directions; the criterion often has
+        several minima.
+    alpha : float, default 0.05
+        Significance level of the intervals.
+
+    Returns
+    -------
+    SingleIndexResult
+
+    Notes
+    -----
+    With ``r_i = G'(v_i) (x_i - E[x | v_i])`` for the free regressors, the
+    robust covariance is ``A^-1 (sum u_i^2 r_i r_i') A^-1``, ``A = sum r_i
+    r_i'``; this is ``vcov`` of ``npindex(method = "ichimura")``. Leaving
+    out the projection on the index, or treating ``G`` as known, gives
+    standard errors that are too small. For ``"klein-spady"`` the
+    information is ``sum r_i r_i' / (G_i (1 - G_i))``. Standard errors take
+    the bandwidth as given. In small samples they are too short with the
+    cross-validated bandwidth: in a simulation the 95% intervals covered
+    86% at ``n = 150`` and 91% at ``n = 400``; with ``1.06 s n^(-1/5)``
+    given as ``bandwidth`` they covered 95%.
+
+    Stata ``sls`` restricts the bandwidth to 0.4-1.6 times a pilot value
+    and trims 1% at each end: at its bandwidth, without trimming, the
+    estimates coincide.
+
+    References
+    ----------
+    [@ichimura1993semiparametric], [@hardle1993optimal],
+    [@klein1993efficient]
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(1)
+    >>> df = pd.DataFrame(rng.normal(size=(150, 2)), columns=["a", "b"])
+    >>> df["y"] = np.sin(df.a - 0.5 * df.b) + 0.2 * rng.normal(size=150)
+    >>> r = sp.single_index(df, "y", ["a", "b"], n_starts=2)
+    >>> bool(abs(r.params["b"] + 0.5) < 0.1)
+    True
+    """
+    fn = "single_index"
+    check_choice(method, ("ichimura", "klein-spady"), "method", fn)
+    n_starts = check_count(n_starts, "n_starts", fn, 1)
+    binary = method == "klein-spady"
+    vce = (
+        "cluster"
+        if cluster is not None
+        else (vce or ("nonrobust" if binary else "robust"))
+    )
+    check_choice(vce, ("nonrobust", "robust", "cluster"), "vce", fn)
+    if vce == "cluster" and cluster is None:
+        raise MethodIncompatibility(
+            f"{fn}: vce='cluster' needs cluster=.", recovery_hint="Name the column."
+        )
+    xs = name_list(x, "x", fn)
+    if len(xs) < 2 or y in xs:
+        raise MethodIncompatibility(
+            f"{fn}: x needs two or more regressors other than y, got {xs}.",
+            recovery_hint="With one regressor use sp.npregress.",
+        )
+    if base is not None:
+        if base not in xs:
+            raise MethodIncompatibility(
+                f"{fn}: base={base!r} is not in x.", recovery_hint=f"Use one of {xs}."
+            )
+        xs = [base, *[v for v in xs if v != base]]
+    frame, rows = complete_rows(data, [y, *xs, *([cluster] if cluster else [])], fn)
+    yv = numeric_columns(frame, [y], fn)[:, 0]
+    X = numeric_columns(frame, xs, fn)
+    _check_design(X, xs, fn)
+    if binary and not set(np.unique(yv)) == {0.0, 1.0}:
+        raise MethodIncompatibility(
+            f"{fn}: method='klein-spady' needs an outcome with the values 0 and 1.",
+            recovery_hint="Use method='ichimura' for other outcomes.",
+        )
+    n, k = X.shape
+    if n < 5 * k:
+        raise DataInsufficient(
+            f"{fn}: {n} observations for {k} regressors.",
+            recovery_hint="Use fewer regressors.",
+            diagnostics={"n": n},
+        )
+    # standardised regressors: the search works on coefficients of equal size
+    sd = X.std(axis=0, ddof=1)
+    engine = _Index(yv, (X - X.mean(axis=0)) / sd, kernel, binary)
+    fixed = None
+    if isinstance(bandwidth, str):
+        check_choice(bandwidth, ("cv",), "bandwidth", fn)
+    else:
+        fixed = float(bandwidth)
+        if not (np.isfinite(fixed) and fixed > 0):
+            raise MethodIncompatibility(
+                f"{fn}: bandwidth must be positive, got {bandwidth!r}.",
+                recovery_hint="Use bandwidth='cv'.",
+            )
+    first = None
+    if start is not None:
+        first = np.asarray(start, dtype=float).reshape(-1) * sd[1:] / sd[0]
+        if first.size != k - 1:
+            raise MethodIncompatibility(
+                f"{fn}: start needs {k - 1} values, got {first.size}.",
+                recovery_hint="Leave out the base variable.",
+            )
+    theta, h, value, ok = _search(
+        engine, None if fixed is None else fixed / sd[0], first, n_starts
+    )
+    if not ok:
+        warnings.warn(
+            f"{fn}: the search did not converge; the best point found is used.",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
+    coef = theta * sd[0] / sd[1:]
+    h_index = h * sd[0]
+    raw = _Index(yv, X, kernel, binary)
+    v = raw.index(coef)
+    G, slope, W = raw.fit_at(v, v, h_index, yv)
+    resid = yv - G
+    code = None if cluster is None else pd.factorize(frame[cluster].to_numpy())[0]
+    cov = _index_covariance(X[:, 1:], slope, W, G, resid, binary, vce, code)
+    names = pd.Index(xs[1:])
+    full = pd.Series([1.0, *coef], index=xs)
+    res = SingleIndexResult(
+        params=pd.Series(coef, index=names),
+        std_errors=pd.Series(np.sqrt(np.diag(cov)), index=names),
+        model_info={
+            "model_type": "Semiparametric single-index model",
+            "method": (
+                "Klein-Spady likelihood" if binary else "Ichimura least squares"
+            ),
+            "base": f"{xs[0]} (coefficient 1)",
+            "kernel": kernel,
+            "robust": vce,
+            "cluster": cluster,
+            "alpha": alpha,
+            "converged": bool(ok),
+            "inference_distribution": "normal",
+        },
+        data_info={
+            "nobs": n,
+            "df_model": k - 1,
+            "dependent_var": y,
+            "var_names": list(names),
+            "var_cov": cov,
+            "residuals": resid,
+            "fitted_values": G,
+            "sample_index": pd.Index(data.index[rows]),
+        },
+        diagnostics={
+            "Bandwidth": h_index,
+            "Criterion": value,
+            "R-squared": float(np.corrcoef(yv, G)[0, 1] ** 2),
+        },
+    )
+    if binary:
+        res.diagnostics["Log-Likelihood (leave-one-out)"] = -value * n
+        res._citation_keys = ("klein1993efficient",)  # type: ignore[misc]
+    res.alpha = alpha
+    res.index_coefficients = full
+    res.index, res.g_prime, res.bandwidth = v, slope, h_index
+    res.average_derivatives = full * float(np.mean(slope))
+    res._engine, res._x = raw, xs
+    res._refit_spec = (
+        None
+        if binary
+        else RefitSpec(
+            y=yv,
+            fitted=G,
+            refit=lambda Y: _refit(engine, theta, h, Y),
+            frame=frame[xs],
+            names=xs,
+            rows=rows,
+            label="single-index model",
+        )
+    )
+    return res
+
+
+def _check_design(X: np.ndarray, xs: List[str], fn: str) -> None:
+    sd = X.std(axis=0)
+    flat = [v for v, s in zip(xs, sd) if not s > 1e-12 * (1.0 + abs(s))]
+    if flat:
+        raise IdentificationFailure(
+            f"{fn}: {flat} does not vary.",
+            recovery_hint="Leave the constant out of x; the link absorbs it.",
+        )
+    Z = (X - X.mean(axis=0)) / sd
+    if np.linalg.cond(Z) > 1e8:
+        raise IdentificationFailure(
+            f"{fn}: the regressors are collinear.",
+            recovery_hint="Drop the redundant regressor.",
+        )
+    if np.unique(X[:, 0]).size < min(10, X.shape[0] // 4):
+        warnings.warn(
+            f"{fn}: the base variable {xs[0]!r} takes few values; the index "
+            "coefficients are identified through a continuous base variable.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+
+
+def _starts(e: _Index, first: Optional[np.ndarray]) -> List[np.ndarray]:
+    """Candidate coefficients: given, least squares, zero, and directions
+    spread over the half sphere."""
+    m = e.k - 1
+    out = [] if first is None else [first]
+    b = np.linalg.lstsq(e.X, e.y - e.y.mean(), rcond=None)[0]
+    if abs(b[0]) > 1e-3 * np.abs(b).max():
+        out.append(np.clip(b[1:] / b[0], -50.0, 50.0))
+    out.append(np.zeros(m))
+    for s in (1.0, -1.0):
+        out.append(np.full(m, s))
+    u = qmc.Halton(m, scramble=False).random(6 * m + 7)[1:]
+    out.extend(np.tan((u - 0.5) * np.pi * 0.9))
+    return out
+
+
+def _search(
+    e: _Index, h: Optional[float], first: Optional[np.ndarray], n_starts: int
+) -> Tuple[np.ndarray, float, float, bool]:
+    m = e.k - 1
+    trials = []
+    for t in _starts(e, first):
+        rot = 1.06 * float(np.std(e.index(t), ddof=1)) * e.n ** (-0.2)
+        for start in [0.5 * rot, rot, 2.0 * rot] if h is None else [h]:
+            lh = float(np.log(start))
+            trials.append((e.criterion(t, lh)[0], t, lh))
+    if not any(np.isfinite(v[0]) for v in trials):
+        raise DataInsufficient(
+            "single_index: the criterion is not finite at any starting point.",
+            recovery_hint="Use a larger bandwidth or the gaussian kernel.",
+        )
+    trials.sort(key=lambda v: v[0])
+    chosen: List[Tuple[float, np.ndarray, float]] = []
+    for c in trials:
+        if np.isfinite(c[0]) and all(not np.array_equal(c[1], d[1]) for d in chosen):
+            chosen.append(c)
+        if len(chosen) == n_starts:
+            break
+    wall = 10.0 * (abs(chosen[-1][0]) + 1.0)
+
+    def f(p: np.ndarray) -> Tuple[float, np.ndarray]:
+        lh = p[m] if h is None else np.log(h)
+        v, g = e.criterion(p[:m], float(lh))
+        if not np.isfinite(v):
+            return wall, np.zeros(p.size)
+        return v, g if h is None else g[:m]
+
+    best: Any = None
+    for _, t, lh in chosen:
+        p0 = np.append(t, lh) if h is None else t
+        r = minimize(
+            f,
+            p0,
+            jac=True,
+            method="L-BFGS-B",
+            bounds=[(None, None)] * m + ([(lh - 5.0, lh + 9.0)] if h is None else []),
+            options={"maxiter": 400, "ftol": 1e-15, "gtol": 1e-9},
+        )
+        if best is None or r.fun < best.fun:
+            best = r
+    grad = f(best.x)[1]
+    ok = bool(best.success) or float(np.abs(grad).max()) < 1e-5 * max(
+        abs(best.fun), 1e-8
+    )
+    lh = best.x[m] if h is None else np.log(h)
+    return best.x[:m], float(np.exp(lh)), float(best.fun), ok
+
+
+def _index_covariance(
+    Z: np.ndarray,
+    slope: np.ndarray,
+    W: np.ndarray,
+    G: np.ndarray,
+    u: np.ndarray,
+    binary: bool,
+    vce: str,
+    code: Optional[np.ndarray],
+) -> np.ndarray:
+    R = slope[:, None] * (Z - W @ Z)
+    w = np.ones(u.size)
+    if binary:
+        P = np.clip(G, 1e-6, 1.0 - 1e-6)
+        w = 1.0 / (P * (1.0 - P))
+    A = (R * w[:, None]).T @ R
+    d = np.sqrt(np.diag(A))
+    if not np.all(d > 0) or np.linalg.cond(A / np.outer(d, d)) > 1e12:
+        raise IdentificationFailure(
+            "single_index: the information matrix is singular; the estimated link "
+            "is flat.",
+            recovery_hint="Check that the base variable matters, or set the "
+            "bandwidth.",
+        )
+    bread = np.linalg.inv(A)
+    if vce == "nonrobust":
+        return np.asarray(bread if binary else float(np.mean(u * u)) * bread)
+    from ..core._vcov import sandwich_vcov
+
+    return sandwich_vcov(
+        bread,
+        R * (w * u)[:, None],
+        clusters=code,
+        correction="none" if code is None else "cgm",
+    )
+
+
+def _refit(e: _Index, theta: np.ndarray, h: float, Y: np.ndarray) -> np.ndarray:
+    """Fitted values for other outcomes, bandwidth fixed, coefficients
+    searched again from the estimate."""
+    out = np.empty_like(Y)
+    lh = float(np.log(h))
+    for b in range(Y.shape[1]):
+        y = Y[:, b]
+
+        def f(t: np.ndarray, y: np.ndarray = y) -> Tuple[float, np.ndarray]:
+            v, g = e.criterion(t, lh, y)
+            return (v, g[:-1]) if np.isfinite(v) else (1e10, np.zeros(t.size))
+
+        r = minimize(
+            f, theta, jac=True, method="L-BFGS-B", options={"maxiter": 60, "ftol": 1e-9}
+        )
+        v = e.index(r.x)
+        out[:, b] = e.fit_at(v, v, h, y)[0]
+    return out

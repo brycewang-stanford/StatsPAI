@@ -61,6 +61,9 @@ from ._arg_roles import check_unit_is_not_treatment as _check_unit_is_not_treatm
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import fe_dof_not_nested as _fe_dof_not_nested
+from ._drdid_cells import cluster_codes as _drdid_cluster_codes
+from ._drdid_cells import cluster_se as _drdid_cluster_se
+from ._drdid_cells import ipw_cells_rc as _ipw_cells_rc
 from ._etwfe_glm_design import normalise_hettype as _normalise_hettype
 from ._etwfe_nonlinear import _ETWFE_GLM_FAMILIES
 from ._etwfe_nonlinear import etwfe_glm as _etwfe_glm_impl
@@ -2348,6 +2351,7 @@ def drdid(
     weights: Optional[str] = None,
     trim_level: float = 0.995,
     variance_convention: Literal["delta", "reference"] = "delta",
+    cluster: Optional[str] = None,
 ) -> CausalResult:
     """
     Doubly Robust Difference-in-Differences (Sant'Anna & Zhao 2020).
@@ -2397,7 +2401,7 @@ def drdid(
            On repeated cross-sections this argument used to do nothing:
            both settings returned ``DRDID::drdid_rc1`` regardless. It now
            selects ``drdid_imp_rc`` / ``drdid_rc`` as documented.
-    est_method : {'dr', 'ipw', 'reg', 'twfe'}, default ``'dr'``
+    est_method : {'dr', 'ipw', 'reg', 'twfe', 'ipw_cells', 'all'}, default ``'dr'``
         Which estimator family to use. With ``method`` and the two flags
         below this reaches all 14 estimators of R ``DRDID`` 1.2.3:
 
@@ -2413,6 +2417,21 @@ def drdid(
         ``'twfe'`` is included for comparison, not as a recommendation:
         with covariates it is exactly the specification Sant'Anna & Zhao
         (2020) and Caetano & Callaway (2024) warn about.
+
+        ``'ipw_cells'`` (repeated cross-sections only) weights each of the
+        three comparison cells to the covariate distribution of the treated
+        rows in the post-period, with one logit per cell, as R
+        ``causalweight::didweight`` does. ``'ipw'`` fits a single model of
+        treatment status on both periods, which is only right when the
+        covariates of a treatment group are distributed alike in the two
+        periods; use ``'ipw_cells'`` when the composition of the groups
+        changes over time [@abadie2005semiparametric]. ``didweight(trim=t)``
+        is ``trim_level = 1 - t`` (its default is ``t = 0.05``).
+        ``didweight`` bootstraps its standard error; here it is the
+        influence function, which includes the three logits.
+
+        .. versionadded:: 1.53.0
+           ``'ipw_cells'``.
 
         ``'all'`` fits the doubly robust, outcome-regression and weighting
         estimators on the same sample and lists them in ``.detail``, one
@@ -2464,6 +2483,15 @@ def drdid(
 
         .. versionchanged:: 1.40.0
            ⚠️ The default was the R convention (``'reference'``).
+    cluster : str, optional
+        Column of cluster identifiers. The influence function is summed
+        within clusters before it is squared, for every ``est_method``, and
+        no small-sample factor is applied, as Stata ``drdid, cluster()``.
+        With ``id=`` every unit must stay in one cluster. Without ``id=``,
+        ``cluster=`` with the unit identifier gives the standard error for
+        a panel analysed as repeated cross-sections.
+
+        .. versionadded:: 1.53.0
     alpha : float, default 0.05
         Significance level.
     n_boot : int, default 500
@@ -2537,6 +2565,7 @@ def drdid(
             weights=weights,
             trim_level=trim_level,
             variance_convention=variance_convention,
+            cluster=cluster,
         )
     df = data.copy()
 
@@ -2556,9 +2585,18 @@ def drdid(
             "treat": group,
             "time": time,
             "covariates": covariates if id is None else None,
+            "cluster": cluster,
         },
         function="sp.drdid",
     )
+    if est_method == "ipw_cells" and id is not None:
+        raise MethodIncompatibility(
+            "drdid: est_method='ipw_cells' is for repeated cross-sections and "
+            "takes no id=.",
+            recovery_hint="Use est_method='ipw' for a panel, or drop id= and "
+            "pass the unit identifier as cluster=.",
+            diagnostics={"est_method": est_method, "id": id},
+        )
 
     # ── Validate method ─────────────────────────────────────────────
     # Only the improved (locally-efficient) and traditional DR-DID
@@ -2569,10 +2607,10 @@ def drdid(
             f"method must be 'imp' (improved, locally efficient) or 'trad' "
             f"(traditional DR-DID); got {method!r}."
         )
-    if est_method not in ("dr", "ipw", "reg", "twfe"):
+    if est_method not in ("dr", "ipw", "reg", "twfe", "ipw_cells"):
         raise MethodIncompatibility(
-            "est_method must be 'dr', 'ipw', 'reg', 'twfe' or 'all'; got "
-            f"{est_method!r}."
+            "est_method must be 'dr', 'ipw', 'reg', 'twfe', 'ipw_cells' or "
+            f"'all'; got {est_method!r}."
         )
     if not (0.0 < float(trim_level) <= 1.0):
         raise MethodIncompatibility(
@@ -2644,6 +2682,8 @@ def drdid(
         needed = [id, y, group, time] + covariates_list
         if weights is not None:
             needed.append(weights)
+        if cluster is not None and cluster not in needed:
+            needed.append(cluster)
         missing = [col for col in needed if col not in df.columns]
         if missing:
             raise ColumnNotFound.from_missing(
@@ -2681,6 +2721,20 @@ def drdid(
             wide[f"{group}_pre"].to_numpy() == wide[f"{group}_post"].to_numpy()
         ):
             raise MethodIncompatibility(f"'{group}' must be time-invariant within id")
+
+        panel_codes = None
+        if cluster is not None:
+            if panel_df.groupby(id)[cluster].nunique().max() > 1:
+                raise MethodIncompatibility(
+                    f"drdid: cluster={cluster!r} changes within {id!r}; with "
+                    "id= every unit must stay in one cluster.",
+                    recovery_hint="Cluster on a variable that is constant "
+                    "within a unit, or on the unit itself.",
+                    diagnostics={"cluster": cluster, "id": id},
+                )
+            first = panel_df.drop_duplicates(id).set_index(id)
+            labels = wide[id] if cluster == id else first[cluster].loc[wide[id]]
+            panel_codes = _drdid_cluster_codes(labels.to_numpy(), cluster)
 
         D_panel = (wide[f"{group}_pre"] == g_vals[1]).astype(float).to_numpy()
         y0 = wide[f"{y}_pre"].astype(float).to_numpy()
@@ -2762,12 +2816,18 @@ def drdid(
                     ),
                     weights=np.concatenate([w_panel, w_panel]),
                 )
-                att_hat, att_se = float(_res.att), float(_res.se)
+                att_hat, att_se, _inf = float(_res.att), float(_res.se), _res.influence
                 engine_name = "twfe_did_panel"
             ci = (att_hat - z_crit_panel * att_se, att_hat + z_crit_panel * att_se)
             ps_fit = _pscore_diagnostic(X_panel, D_panel)
             ps_flag = 0
 
+        n_clusters = None
+        if panel_codes is not None:
+            # The TWFE regression stacks the two periods (two rows a unit).
+            reps = len(_inf) // len(panel_codes)
+            att_se, n_clusters = _drdid_cluster_se(_inf, np.tile(panel_codes, reps))
+            ci = (att_hat - z_crit_panel * att_se, att_hat + z_crit_panel * att_se)
         t_stat = att_hat / att_se if att_se > 0 else np.nan
         pvalue = float(2 * stats.norm.sf(abs(t_stat)))
         detail = pd.DataFrame(
@@ -2803,6 +2863,8 @@ def drdid(
             "n_boot": n_boot,
             "covariates": covariates_list,
         }
+        if n_clusters is not None:
+            panel_model_info.update(cluster=cluster, n_clusters=n_clusters)
 
         _result = CausalResult(
             method=(f"DID panel via DRDID::{engine_name} " "(Sant'Anna & Zhao 2020)"),
@@ -2829,6 +2891,7 @@ def drdid(
                     "time": time,
                     "id": id,
                     "covariates": covariates,
+                    "cluster": cluster,
                     "method": method,
                     "alpha": alpha,
                     "n_boot": n_boot,
@@ -2864,6 +2927,11 @@ def drdid(
     for j in range(X.shape[1]):
         valid &= np.isfinite(X[:, j])
     G, T, Y, X, w_vec = G[valid], T[valid], Y[valid], X[valid], w_vec[valid]
+    rc_codes = (
+        None
+        if cluster is None
+        else _drdid_cluster_codes(df[cluster].to_numpy()[valid], cluster)
+    )
     n = len(Y)
 
     # ── Estimation ──────────────────────────────────────────────────
@@ -2925,12 +2993,18 @@ def drdid(
     elif est_method == "reg":
         res = _reg_did_rc(Y, T, G, x_rc, weights=w_vec)
         engine_name = "reg_did_rc"
+    elif est_method == "ipw_cells":
+        res = _ipw_cells_rc(Y, T, G, x_rc, weights=w_vec, trim_level=trim_level)
+        engine_name = "ipw_cells"
     else:  # "twfe"
         res = _twfe_did_rc(Y, T, G, x_rc, weights=w_vec)
         engine_name = "twfe_did_rc"
 
     att_hat, att_se = float(res.att), float(res.se)
     influence = res.influence
+    n_clusters = None
+    if rc_codes is not None:
+        att_se, n_clusters = _drdid_cluster_se(influence, rc_codes)
 
     t_stat = att_hat / att_se if att_se > 0 else np.nan
     pvalue = float(2 * stats.norm.sf(abs(t_stat)))
@@ -2958,11 +3032,16 @@ def drdid(
     n_treated = int(G.sum())
     n_control = int((1 - G).sum())
 
+    reference = (
+        "causalweight::didweight"
+        if est_method == "ipw_cells"
+        else f"DRDID::{engine_name}"
+    )
     rcs_model_info: Dict[str, Any] = {
         "method": "improved" if method == "imp" else "traditional",
         "est_method": est_method,
         "engine": engine_name,
-        "drdid_reference": f"DRDID::{engine_name}",
+        "drdid_reference": reference,
         "panel": False,
         "se_method": "influence_function",
         "n_treated": n_treated,
@@ -2977,9 +3056,16 @@ def drdid(
         ),
     }
 
+    if est_method == "ipw_cells":
+        rcs_model_info["n_trimmed"] = res.trimmed
+    if n_clusters is not None:
+        rcs_model_info.update(cluster=cluster, n_clusters=n_clusters)
+
     _result = CausalResult(
         method=(
-            f"DID repeated cross-sections via DRDID::{engine_name} "
+            "DID repeated cross-sections, one propensity model per cell"
+            if est_method == "ipw_cells"
+            else f"DID repeated cross-sections via {reference} "
             "(Sant'Anna & Zhao 2020)"
         ),
         estimand="ATT",
@@ -3005,6 +3091,7 @@ def drdid(
                 "treat": group,
                 "time": time,
                 "covariates": covariates,
+                "cluster": cluster,
                 "method": method,
                 "alpha": alpha,
                 "n_boot": n_boot,

@@ -165,31 +165,57 @@ def _pair(name: str, value: Any) -> Tuple[float, float]:
     return a, b
 
 
-def _parse_nl(smoother: Any) -> List[str]:
-    if not isinstance(smoother, str) or not smoother:
+def _parse_nl(smoother: Any) -> Tuple[List[str], bool]:
+    """Steps of a compound smoother, and whether ``,twice`` was asked for."""
+    if not isinstance(smoother, str) or not smoother.strip():
         raise MethodIncompatibility(
-            "tssmooth: method='nl' needs smoother=, e.g. '3rh' or '53h'.",
-            recovery_hint="sp.tssmooth(df, 'y', method='nl', smoother='3rh')",
+            "tssmooth: method='nl' needs smoother=, e.g. '4253eh' or '3rssh'.",
+            recovery_hint="sp.tssmooth(df, 'y', method='nl', smoother='4253eh')",
         )
-    steps = list(smoother.lower())
-    bad = [c for c in steps if not re.fullmatch(r"[13579hre]", c)]
-    if bad:
+    text, _, suffix = smoother.lower().replace(" ", "").partition(",")
+    if suffix not in ("", "twice") or (suffix == "" and "," in smoother):
+        raise MethodIncompatibility(
+            f"tssmooth: smoother {smoother!r}: only ',twice' may follow the comma.",
+            recovery_hint="e.g. '4253eh,twice'",
+        )
+    steps = list(text)
+    bad = [c for c in steps if not re.fullmatch(r"[1-9rseh]", c)]
+    if bad or not steps:
         raise MethodIncompatibility(
             f"tssmooth: smoother {smoother!r} uses {sorted(set(bad))}; "
-            "supported are odd running-median spans 1-9, 'r' (repeat the "
-            "preceding median until it converges), 'h' (hanning) and 'e' "
-            "(end-point rule).",
-            recovery_hint="Even spans, splitting ('s') and ',twice' of Stata's "
-            "tssmooth nl are not implemented.",
+            "supported are running-median spans 1-9, 'r' (repeat the preceding "
+            "median or splitting until nothing changes), 's' (splitting), 'h' "
+            "(hanning) and 'e' (end-point rule), with ',twice' at the end.",
+            recovery_hint="e.g. '3rh', '4253eh', '3rssh,twice'",
         )
     for i, c in enumerate(steps):
-        if c == "r" and (i == 0 or not steps[i - 1].isdigit()):
+        prev = steps[i - 1] if i else ""
+        if c == "r" and not (prev == "s" or (prev.isdigit() and int(prev) % 2)):
             raise MethodIncompatibility(
                 f"tssmooth: in smoother {smoother!r}, 'r' must follow a "
-                "running-median span.",
-                recovery_hint="e.g. '3r'",
+                "running median of odd span or 's'.",
+                recovery_hint="A repeated even-span median need not settle down; "
+                "use e.g. '3r' or '43r2'.",
             )
-    return steps
+        if c == "s":
+            j = i - 1
+            while j >= 0 and steps[j] in ("s", "r"):
+                j -= 1
+            if j < 0 or steps[j] != "3":
+                raise MethodIncompatibility(
+                    f"tssmooth: in smoother {smoother!r}, 's' must follow '3', "
+                    "'3r' or another 's'.",
+                    recovery_hint="Splitting repairs the two-point flats that "
+                    "medians of three leave, e.g. '3rssh'.",
+                )
+    if sum(c.isdigit() and int(c) % 2 == 0 for c in steps) % 2:
+        raise MethodIncompatibility(
+            f"tssmooth: smoother {smoother!r} has an odd number of even spans.",
+            recovery_hint="An even-span median sits half-way between "
+            "observations; a second one puts the series back on them, as in "
+            "'42' or '4253eh'.",
+        )
+    return steps, bool(suffix)
 
 
 def _ma_weights(window: Any, weights: Any, center: Any) -> Tuple[np.ndarray, int]:
@@ -248,6 +274,9 @@ def tssmooth(
     weights: Optional[Sequence[float]] = None,
     center: Optional[int] = None,
     smoother: Optional[str] = None,
+    seasonal0: Optional[Sequence[float]] = None,
+    altstarts: bool = False,
+    normalize: bool = False,
 ) -> TSSmoothResult:
     """Smooth or forecast one series the way Stata's ``tssmooth`` does.
 
@@ -273,13 +302,17 @@ def tssmooth(
         one-step forecast errors; give all or none.
     s0 : float or pair, optional
         Starting values (Stata ``s0()``): ``S[0]`` for ``exponential``;
-        ``(S1[0], S2[0])`` for ``dexponential``; ``(a[0], b[0])`` for
-        ``hwinters``. Not available for ``shwinters``.
+        ``(S1[0], S2[0])`` for ``dexponential``; ``(a[0], b[0])``, level
+        and slope, for ``hwinters`` and ``shwinters``. For ``shwinters`` the
+        seasonal starting values are still estimated from the first half of
+        the sample (the multiplicative ones with the slope given here), unless
+        ``seasonal0`` gives them too. Not together with ``samp0``.
     samp0 : int, optional
         Observations used for the starting values (Stata ``samp0()``),
         default half the sample (``n // 2``). For ``shwinters`` it counts
         years of ``period`` observations, default half the number of years
-        (incomplete years counted, rounded down).
+        (incomplete years counted, rounded down). Stata's ``shwinters,
+        samp0()`` counts years too.
     forecast : int, default 0
         Periods to forecast after the sample (Stata ``forecast()``).
     period : int, optional
@@ -297,10 +330,28 @@ def tssmooth(
     center : int, optional
         See ``weights``.
     smoother : str, optional
-        ``nl``: the smoother, applied left to right. Odd digits 1-9 are
-        running medians of that span, ``r`` repeats the preceding median
-        until nothing changes, ``h`` is hanning ``(1, 2, 1) / 4`` and ``e``
-        Tukey's end-point rule (``"3rh"``, ``"53h"``, ``"5eh"``).
+        ``nl``: the smoother, applied left to right, in Stata's (and
+        Tukey's) notation. Digits 1-9 are running medians of that span; even
+        spans give values half-way between the observations and must come in
+        pairs, which need not be adjacent (``"42"``, ``"4253eh"``). ``r``
+        repeats the preceding odd-span median, or splitting, until nothing
+        changes. ``s`` splits two-point flat tops and valleys, after ``3``,
+        ``3r`` or ``s`` (``"3rssh"``). ``h`` is hanning ``(1, 2, 1) / 4`` and
+        ``e`` Tukey's end-point rule. ``",twice"`` at the end smooths the rough
+        with the same smoother and adds the result back (``"4253eh,twice"``).
+    seasonal0 : sequence of float, optional
+        ``shwinters``: the ``period`` seasonal starting values (Stata
+        ``sn0_0()``), factors or additive terms, the first for the season of
+        the first observation. Level and slope still start from ``s0`` or
+        the first years of the sample.
+    altstarts : bool, default False
+        ``shwinters``: Stata's alternative starting values: level and slope
+        from the regression on time alone, seasonal terms from the season
+        means relative to the overall mean.
+    normalize : bool, default False
+        ``shwinters``: report seasonal terms that average one
+        (multiplicative) or zero (additive), with the level and slope adjusted
+        so that every forecast is unchanged.
 
     Returns
     -------
@@ -334,6 +385,20 @@ def tssmooth(
     (an ``alpha`` near 1, a ``beta`` near 0); there this function's sum
     of squares is never larger, but the parameters can differ in the third
     decimal. Give the parameters to reproduce a Stata run exactly.
+
+    ``normalize=True`` equals Stata's ``normalize`` in the multiplicative
+    model. In the additive model Stata 18 re-centres the seasonal terms once a
+    year without moving the level into the forecast of the next observation, so
+    its fitted value for the first season of every year and all its
+    out-of-sample forecasts change with the option (they are off by that
+    year's drift in the mean seasonal term); here the forecasts are the
+    same with and without it.
+
+    The nonlinear smoothers reproduce Stata's ``smooth`` and ``tssmooth nl``.
+    Splitting compares neighbouring values for equality; on data that are not
+    exactly representable Stata's extrapolation of a flat stretch can miss its
+    level by a rounding error and leave a value unsplit (or split it again)
+    where this function does not.
 
     R's ``HoltWinters`` gives different numbers for the same model
     because its starting values differ (its help page): ``x[1]`` for the
@@ -388,7 +453,20 @@ def tssmooth(
         )
 
     _refuse_foreign(
-        key, alpha, beta, gamma, s0, samp0, period, seasonal, window, weights, smoother
+        key,
+        alpha,
+        beta,
+        gamma,
+        s0,
+        samp0,
+        period,
+        seasonal,
+        window,
+        weights,
+        smoother,
+        seasonal0,
+        altstarts,
+        normalize,
     )
     if key in ("ma", "nl") and horizon:
         raise MethodIncompatibility(
@@ -421,15 +499,18 @@ def tssmooth(
             detail={"weights": w.tolist(), "center": c},
         )
     if key == "nl":
-        steps = _parse_nl(smoother)
+        steps, twice = _parse_nl(smoother)
         if n < 3:
             raise DataInsufficient(
                 f"tssmooth: {n} observations are too few for a nonlinear smoother.",
                 recovery_hint="Use a longer series.",
             )
+        smooth = core.nonlinear(x, steps)
+        if twice:
+            smooth = smooth + core.nonlinear(x - smooth, steps)
         return TSSmoothResult(
             method=key,
-            smoothed=wrap(core.nonlinear(x, steps)),
+            smoothed=wrap(smooth),
             params={},
             estimated=False,
             rss=None,
@@ -457,7 +538,20 @@ def tssmooth(
         )
     fixed = [_unit(k, given[k]) for k in names] if supplied else None
     if key == "shwinters":
-        return _shwinters(x, n, horizon, period, seasonal, samp0, fixed, wrap)
+        return _shwinters(
+            x,
+            n,
+            horizon,
+            period,
+            seasonal,
+            samp0,
+            fixed,
+            wrap,
+            s0,
+            seasonal0,
+            bool(altstarts),
+            bool(normalize),
+        )
 
     m = core.half_sample(n) if samp0 is None else _samp0(samp0, n, 2)
     if key == "exponential":
@@ -544,6 +638,9 @@ def _refuse_foreign(
     window: Any,
     weights: Any,
     smoother: Any,
+    seasonal0: Any,
+    altstarts: Any,
+    normalize: Any,
 ) -> None:
     """Refuse options that belong to another method instead of ignoring them."""
     allowed = {
@@ -552,7 +649,18 @@ def _refuse_foreign(
         "exponential": {"alpha", "s0", "samp0"},
         "dexponential": {"alpha", "s0", "samp0"},
         "hwinters": {"alpha", "beta", "s0", "samp0"},
-        "shwinters": {"alpha", "beta", "gamma", "samp0", "period", "seasonal"},
+        "shwinters": {
+            "alpha",
+            "beta",
+            "gamma",
+            "s0",
+            "samp0",
+            "period",
+            "seasonal",
+            "seasonal0",
+            "altstarts",
+            "normalize",
+        },
     }[key]
     passed = {
         "alpha": alpha is not None,
@@ -565,6 +673,9 @@ def _refuse_foreign(
         "window": window is not None,
         "weights": weights is not None,
         "smoother": smoother is not None,
+        "seasonal0": seasonal0 is not None,
+        "altstarts": bool(altstarts),
+        "normalize": bool(normalize),
     }
     foreign = sorted(k for k, v in passed.items() if v and k not in allowed)
     if foreign:
@@ -639,6 +750,10 @@ def _shwinters(
     samp0: Any,
     fixed: Optional[List[float]],
     wrap: Any,
+    s0: Any,
+    seasonal0: Any,
+    altstarts: bool,
+    normalize: bool,
 ) -> TSSmoothResult:
     if period is None:
         raise MethodIncompatibility(
@@ -657,9 +772,22 @@ def _shwinters(
             recovery_hint="Use 'multiplicative' or 'additive'.",
         )
     mult = seasonal == "multiplicative"
+    clashes = [
+        (s0 is not None and samp0 is not None, "s0", "samp0"),
+        (altstarts and s0 is not None, "altstarts", "s0"),
+        (altstarts and seasonal0 is not None, "altstarts", "seasonal0"),
+    ]
+    for both, one, other in clashes:
+        if both:
+            raise MethodIncompatibility(
+                f"tssmooth: {one}= and {other}= both set the starting values.",
+                recovery_hint=f"Give {one}= or {other}=, not both.",
+            )
+    line = None if s0 is None else _pair("s0", s0)
     years_avail = n // L
     years = core.half_years(n, L) if samp0 is None else _samp0(samp0, years_avail, 2)
-    if years < 2 or years > years_avail:
+    given_starts = line is not None and seasonal0 is not None
+    if not given_starts and (years < 2 or years > years_avail):
         raise DataInsufficient(
             f"tssmooth: {n} observations give {years} year(s) of {L} seasons "
             "for the starting values; at least two complete years are needed.",
@@ -672,7 +800,27 @@ def _shwinters(
             "and its seasonal factors; the series must be positive.",
             recovery_hint="Use seasonal='additive', or model a positive series.",
         )
-    a0, b0, s_init = core.seasonal_starts(x, L, years, mult)
+    if altstarts:
+        a0, b0, s_init = core.alternative_starts(x, L, years, mult)
+    elif line is not None and seasonal0 is not None:
+        a0, b0 = line
+        s_init = np.empty(0)
+    else:
+        a0, b0, s_init = core.seasonal_starts(x, L, years, mult, line)
+    if seasonal0 is not None:
+        s_init = np.asarray(seasonal0, dtype=float).ravel()
+        if s_init.size != L or not np.all(np.isfinite(s_init)):
+            raise MethodIncompatibility(
+                f"tssmooth: seasonal0 needs {L} finite numbers, one per season, "
+                f"got {seasonal0!r}.",
+                recovery_hint="The first is for the season of the first observation.",
+            )
+        if mult and np.any(s_init <= 0):
+            raise MethodIncompatibility(
+                "tssmooth: multiplicative seasonal factors must be positive.",
+                recovery_hint="seasonal0 holds factors around 1; use "
+                "seasonal='additive' for additive terms.",
+            )
 
     def run(p: np.ndarray) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
         return core.run_shwinters(x, p[0], p[1], p[2], a0, b0, s_init, mult, horizon)
@@ -688,5 +836,10 @@ def _shwinters(
         years,
         wrap,
     )
-    res.detail.update({"period": L, "seasonal": seasonal})
+    if normalize:
+        level, slope, terms = core.normalise_seasonal(
+            res.final["level"], res.final["slope"], res.final["seasonal"], mult
+        )
+        res.final.update({"level": level, "slope": slope, "seasonal": terms})
+    res.detail.update({"period": L, "seasonal": seasonal, "normalize": normalize})
     return res

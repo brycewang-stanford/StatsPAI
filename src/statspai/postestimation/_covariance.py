@@ -271,35 +271,39 @@ class _CoefficientScaleView:
 def coefficient_scale(result: Any) -> Any:
     """``result`` on the scale of its estimated coefficients.
 
-    ``sp.poisson`` / ``sp.nbreg`` / ``sp.xtnbreg`` with ``irr=True`` report
-    ``exp(b)`` with standard errors ``exp(b) se(b)``. Stata's ``test`` /
-    ``lincom`` / ``nlcom`` after ``poisson, irr`` work on ``e(b) = b``, so
-    these functions read such a fit through this view: ``b``, ``se(b)`` and
-    the covariance of ``b``. Ancillary parameters (names starting with
-    ``/``) are not exponentiated by the fits and are left as they are.
+    ``sp.poisson`` / ``sp.nbreg`` / ``sp.xtnbreg`` / ``sp.xtpoisson`` with
+    ``irr=True`` and ``sp.mlogit`` with ``rrr=True`` report ``exp(b)`` with
+    standard errors ``exp(b) se(b)``. Stata's ``test`` / ``lincom`` /
+    ``nlcom`` after ``poisson, irr`` work on ``e(b) = b``, so these
+    functions read such a fit through this view: ``b``, ``se(b)`` and the
+    covariance of ``b``. Ancillary parameters (names starting with ``/``, or
+    listed in ``data_info["not_ratios"]``) are not exponentiated by the fits
+    and are left as they are.
     Any other result is returned unchanged.
     """
     model_info = getattr(result, "model_info", None) or {}
     params = getattr(result, "params", None)
-    if not model_info.get("irr") or not isinstance(params, pd.Series):
+    ratios = model_info.get("irr") or model_info.get("rrr")
+    if not ratios or not isinstance(params, pd.Series):
         return result
+    data_info = dict(getattr(result, "data_info", None) or {})
+    plain = set(data_info.get("not_ratios") or ())
     names = [str(n) for n in params.index]
-    expo = np.array([not n.startswith("/") for n in names])
+    expo = np.array([not n.startswith("/") and n not in plain for n in names])
     reported = params.to_numpy(dtype=float)
     se = _standard_errors(result, len(params))
     b = reported.copy()
     b[expo] = np.log(reported[expo])
     se_b = se.copy()
     se_b[expo] = se[expo] / reported[expo]
-    data_info = dict(getattr(result, "data_info", None) or {})
     # sp.xtnbreg(irr=True) maps its covariance to the IRR scale (J V J'),
-    # sp.poisson / sp.nbreg keep the b-scale matrix: undo the former.
+    # sp.poisson / sp.nbreg / sp.mlogit keep the b-scale matrix: undo the former.
     V_reported, _ = coefficient_covariance(result)
     if V_reported is not None:
         scale = np.where(expo, 1.0 / reported, 1.0)
         data_info["var_cov"] = V_reported * np.outer(scale, scale)
     view_info = dict(model_info)
-    view_info["irr"] = False
+    view_info["irr"] = view_info["rrr"] = False
     return _CoefficientScaleView(
         pd.Series(b, index=params.index),
         pd.Series(se_b, index=params.index),

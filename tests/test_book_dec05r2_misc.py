@@ -19,6 +19,7 @@ import warnings
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 import statspai as sp
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
@@ -282,7 +283,7 @@ def test_rdwinselect_tied_score_sequence_matches_stata() -> None:
 
 
 # ---------------------------------------------------------------------------
-# rdmc / rdms: deprecation of the ambiguous row["se"]
+# rdmc / rdms: row["se"] goes with row["estimate"]
 # ---------------------------------------------------------------------------
 
 
@@ -296,19 +297,28 @@ def _rdmc_unit_cutoffs() -> sp.RDMultiResult:
     return sp.rdmc(df, y="y", x="x", cutoff_var="c")
 
 
-def test_rdmc_robust_row_se_warns_but_named_fields_do_not() -> None:
-    res = _rdmc_unit_cutoffs()
-    row = res.cutoff_results[0]
-    with pytest.warns(DeprecationWarning, match="row\\['se'\\] is the robust"):
-        se = row["se"]
+def test_rdmc_row_se_is_the_se_of_row_estimate() -> None:
+    """``se`` pairs with ``estimate`` in every row, without a warning."""
     with warnings.catch_warnings():
         warnings.simplefilter("error", DeprecationWarning)
-        assert se == row["se_robust"]
-        assert row["estimate"] == row["estimate_conventional"]
+        res = _rdmc_unit_cutoffs()
         res.summary()
-        pd.DataFrame(res.cutoff_results)
-    with pytest.warns(DeprecationWarning):
-        row.get("se")
+        rows = [*res.cutoff_results, res.normalized]
+        for row in rows:
+            assert row["se"] == row["se_conventional"] == row.get("se")
+            assert row["estimate"] == row["estimate_conventional"]
+            z = stats.norm.ppf(0.975)
+            lo, hi = row["ci_conventional"]
+            assert lo == pytest.approx(row["estimate"] - z * row["se"], rel=1e-12)
+            assert hi == pytest.approx(row["estimate"] + z * row["se"], rel=1e-12)
+    # effective-sample-size weights: the two pooled standard errors
+    w = np.array([r["weight"] for r in res.cutoff_results])
+    for key, pooled in (
+        ("se_conventional", res.pooled_se_conventional),
+        ("se_robust", res.pooled_se),
+    ):
+        se = np.array([r[key] for r in res.cutoff_results])
+        assert pooled == pytest.approx(np.sqrt(np.sum((w * se) ** 2)), rel=1e-12)
 
 
 def test_rdms_rows_carry_conventional_se() -> None:

@@ -1,0 +1,63 @@
+{
+  "mgarch": {
+    "status": "aligned",
+    "reference": "Stata 18 MP `mgarch ccc | dcc | vcc | dvech` (two and three series; normal and t; arch(1/2), regressors in the mean, het(); oim and robust); R rmgarch dccfit, cgarchfit, gogarchfit, dccforecast; MTS EWMAvol, MCholV, dccFit, mtCopula; mgarchBEKK BEKK",
+    "reference_versions": {
+      "Stata": "18 MP",
+      "R": "R version 4.5.2",
+      "rmgarch": "1.4.3",
+      "rugarch": "1.5.6",
+      "MTS": "1.2.1",
+      "mgarchBEKK": "0.0.5"
+    },
+    "tolerance": "Stata: log likelihood 1e-8 abs (diagonal VECH: Stata stops 1.1e-5 lower), estimates within 2e-4 of a standard error (VECH 5e-3), standard errors at Stata's estimates 5e-5 rel (4e-4 with two ARCH lags). R: covariance paths at the reference's estimates 1e-12 abs (rmgarch), 1e-13 (MTS EWMA), 1e-7 (MTS DCC and angles, univariate inputs differ in the seventh digit); two-step DCC estimates within 0.03 of a standard error; GO-GARCH estimates 5e-5 rel",
+    "sides": [
+      "py",
+      "Stata",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_mgarch_stata_parity.py",
+      "tests/reference_parity/test_mgarch_r_parity.py",
+      "tests/reference_parity/_fixtures/mgarch_Stata.csv",
+      "tests/reference_parity/_fixtures/mgarch_R.csv"
+    ],
+    "note": "800 simulated dates (mgarch_data.csv). Known differences, not asserted equal: rmgarch's printed DCC standard errors are within 10% of ours (its Hessian uses one coarse step; our formula is checked by brute force in tests/test_mgarch.py); MTS bounds the DCC coefficient at .049999 and stops there, our maximum is higher; mgarchBEKK is compared through the covariance recursion at its estimates after date 400, not through the estimates (its start differs). Stata's `predict, dynamic()` replaces future squared shocks by their sample average; our forecasts are conditional expectations, equal one step ahead, and the test reproduces Stata's rule."
+  },
+  "mgarch_diag": {
+    "status": "bit-exact",
+    "reference": "R MTS::MCHdiag",
+    "reference_versions": {
+      "R": "R version 4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "1e-12 rel on the four statistics",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_mgarch_r_parity.py",
+      "tests/reference_parity/_fixtures/mgarch_R.csv"
+    ],
+    "note": "Three simulated series with the EWMA covariance path (decay .96), 10 lags."
+  },
+  "common_volatility": {
+    "status": "bit-exact",
+    "reference": "R MTS::comVol",
+    "reference_versions": {
+      "R": "R version 4.5.2",
+      "MTS": "1.2.1"
+    },
+    "tolerance": "1e-12 on eigenvalues (rel) and on the transformation matrix (abs, up to the sign of a column)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_mgarch_r_parity.py",
+      "tests/reference_parity/_fixtures/mgarch_R.csv"
+    ],
+    "note": "With a VAR(1) and 10 lags, and without a VAR and 5 lags."
+  }
+}

@@ -15,6 +15,10 @@ Every distribution is standardised to mean zero and unit variance, so
   the unit-variance t. ``xi = 1`` is the symmetric t; ``xi > 1`` puts
   more mass on the right.
 
+``'t_scale'`` is the exception: Student t itself, ``eps_t = sigma_t T_nu``,
+for any ``nu > 0``. ``sigma2_t`` is then the squared scale; the variance is
+``sigma2_t nu / (nu - 2)`` and exists only for ``nu > 2``.
+
 The functions take the distribution parameters as a tuple: ``()`` for
 the normal, ``(nu,)`` for the t, ``(nu, xi)`` for the skewed t.
 """
@@ -27,8 +31,10 @@ import numpy as np
 from scipy import integrate, stats
 from scipy.special import gammaln
 
+from ..exceptions import MethodIncompatibility
+
 #: number of parameters each distribution adds at the end of theta
-N_DIST_PARAMS = {"normal": 0, "t": 1, "skewt": 2}
+N_DIST_PARAMS = {"normal": 0, "t": 1, "skewt": 2, "t_scale": 1}
 
 
 def _t_log_density(u: np.ndarray, nu: float) -> np.ndarray:
@@ -64,6 +70,14 @@ def log_density(z: np.ndarray, dist: str, extra: Tuple[float, ...]) -> np.ndarra
     nu = float(extra[0])
     if dist == "t":
         return _t_log_density(z, nu)
+    if dist == "t_scale":
+        out = (
+            gammaln((nu + 1.0) / 2.0)
+            - gammaln(nu / 2.0)
+            - 0.5 * np.log(np.pi * nu)
+            - 0.5 * (nu + 1.0) * np.log1p(z * z / nu)
+        )
+        return out
     xi = float(extra[1])
     mean, sd = _skew_moments(nu, xi)
     x = sd * z + mean
@@ -90,6 +104,8 @@ def cdf(z: float, dist: str, extra: Tuple[float, ...]) -> float:
     if dist == "normal":
         return float(stats.norm.cdf(z))
     nu = float(extra[0])
+    if dist == "t_scale":
+        return float(stats.t.cdf(z, nu))
     c = float(np.sqrt((nu - 2.0) / nu))
     if dist == "t":
         return float(stats.t.cdf(z / c, nu))
@@ -109,6 +125,8 @@ def quantile(p: float, dist: str, extra: Tuple[float, ...]) -> float:
     if dist == "normal":
         return float(stats.norm.ppf(p))
     nu = float(extra[0])
+    if dist == "t_scale":
+        return float(stats.t.ppf(p, nu))
     c = float(np.sqrt((nu - 2.0) / nu))
     if dist == "t":
         return float(stats.t.ppf(p, nu) * c)
@@ -174,6 +192,12 @@ def tail_mean(alpha: float, dist: str, extra: Tuple[float, ...]) -> float:
     """``E[z | z <= q_alpha]`` for ``alpha < 0.5``, ``E[z | z >= q_alpha]``
     for ``alpha > 0.5``: the expected shortfall of the standardised
     innovation, by numerical integration."""
+    if dist == "t_scale" and not float(extra[0]) > 1.0:
+        raise MethodIncompatibility(
+            f"expected_shortfall: a Student t with nu = {float(extra[0]):.3f} "
+            "has no mean, so the shortfall is infinite.",
+            recovery_hint="Report value_at_risk instead.",
+        )
     q = quantile(alpha, dist, extra)
 
     def integrand(z: float) -> float:

@@ -5,11 +5,16 @@ The canonical binscatter of ``sp.binscatter(method='binsreg')``:
 * bins at the empirical quantiles of ``x`` (the averaged-inverse-CDF
   quantile, R ``type = 2``), each bin ``(k_{j-1}, k_j]`` with the first one
   closed, as R ``binsreg`` 2.2 assigns them. An interior knot is itself an
-  observation whenever ``n j / J`` is not an integer. Stata ``binsreg``
-  2.2 puts such observations sometimes in the lower and sometimes in the
-  upper bin (10,000 exponential draws in 33 bins: counts 303, 304, 303,
-  302, ...), a pattern no fixed convention reproduces, so its dots can
-  differ from R's and these in the third digit;
+  observation whenever ``n j / J`` is not an integer, and R puts it in the
+  lower bin. Stata ``binsreg`` 2.2 passes the knots through macros, which
+  keep 16 digits: the observation goes to the upper bin when its own
+  16-digit rounding is below it (10,000 exponential draws in 33 bins:
+  counts 303, 304, 303, 302, ...), so Stata's dots can differ from R's in
+  the third digit. ``ties='stata'`` applies that rounding
+  (:func:`stata_macro_round`) and reproduces Stata's bins. The automatic
+  choice of the number of bins keeps R's rule: Stata's selection step
+  assigns a few such observations in yet another way that was not
+  identified, which moves the (unrounded) choice by about 0.1%;
 * covariates enter the same regression as the bin indicators,
   ``y = sum_j 1{x in bin j} b_j + w'g + e``, and the dot of bin ``j`` is
   ``b_j + mean(w)'g`` placed at the mean of ``x`` in the bin -- not the
@@ -47,6 +52,7 @@ of the bin selection is not implemented (a warning says so).
 from __future__ import annotations
 
 import warnings
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -60,12 +66,59 @@ __all__ = ["binsreg_knots", "binsreg_series", "select_nbins"]
 _Z975 = norm.ppf(0.975)
 
 
-def binsreg_knots(x: np.ndarray, n_bins: int) -> np.ndarray:
-    """Quantile-spaced knots: min, the ``j / J`` quantiles, max."""
-    knots: np.ndarray = np.quantile(
-        x, np.linspace(0.0, 1.0, n_bins + 1), method="averaged_inverted_cdf"
-    )
-    knots[0], knots[-1] = float(np.min(x)), float(np.max(x))
+def stata_macro_round(value: float) -> float:
+    """The number Stata keeps after ``local m = value`` and back.
+
+    A macro stores a double in ``%18.0g`` form: 16 significant digits from
+    1 upwards, 16 decimals between 1e-5 and 1, and 12 significant digits
+    below. The digits are rounded half up from a 19-digit expansion. Found
+    by sending 4,000 doubles between 1e-9 and 1e9 through a macro in Stata
+    18; all 4,000 come back as this function returns them.
+    """
+    number = Decimal(f"{float(value):.18e}")
+    if number == 0:
+        return 0.0
+    exponent = number.adjusted()
+    if exponent >= 0:
+        last = exponent - 15
+    elif exponent >= -5:
+        last = -16
+    else:
+        last = exponent - 11
+    unit = Decimal(1).scaleb(last)
+    return float(number.quantize(unit, rounding=ROUND_HALF_UP))
+
+
+def binsreg_knots(x: np.ndarray, n_bins: int, ties: str = "r") -> np.ndarray:
+    """Quantile-spaced knots: min, the ``j / J`` quantiles, max.
+
+    The quantile at ``n j / J`` is the next observation up, or the mean of
+    two neighbours when ``n j / J`` is an integer. ``ties='r'`` follows R's
+    ``quantile(type = 2)`` in floating point as well: ``n * (j / J)`` that
+    lands a rounding error above an integer is not treated as one.
+    ``ties='stata'`` decides it exactly and rounds the knot as a Stata
+    macro does.
+    """
+    xs = np.sort(np.asarray(x, dtype=float))
+    n, steps = xs.size, np.arange(n_bins + 1)
+    if ties == "stata":
+        whole = (n * steps) % n_bins == 0
+        lower = np.where(whole, n * steps // n_bins, -(-n * steps // n_bins))
+    else:
+        position = n * np.linspace(0.0, 1.0, n_bins + 1)
+        near = np.round(position)
+        gap = position - near
+        whole = (gap <= 4.0 * np.finfo(float).eps) & (
+            gap > -1e-9 * np.maximum(position, 1.0)
+        )
+        lower = np.where(whole, near, np.ceil(position)).astype(int)
+    low = np.clip(lower, 1, n)
+    high = np.clip(lower + whole, 1, n)
+    knots: np.ndarray = 0.5 * (xs[low - 1] + xs[high - 1])
+    knots = np.where(low == high, xs[low - 1], knots)
+    knots[0], knots[-1] = xs[0], xs[-1]
+    if ties == "stata":
+        knots[1:-1] = [stata_macro_round(k) for k in knots[1:-1]]
     return knots
 
 
@@ -88,9 +141,15 @@ def _spline_basis(x: np.ndarray, knots: np.ndarray) -> np.ndarray:
 
 def _hc1(X: np.ndarray, e: np.ndarray) -> np.ndarray:
     n, k = X.shape
+    # Unit-length columns: the rank cutoff of pinv is relative to the largest
+    # singular value, so a regressor measured on a small scale (x of order
+    # 1e-5) would otherwise be dropped from the bread.
+    size = np.sqrt(np.sum(X**2, axis=0))
+    size = np.where(size > 0, size, 1.0)
+    X = X / size
     bread = np.linalg.pinv(X.T @ X)
     meat = (X * (e**2)[:, None]).T @ X
-    V: np.ndarray = bread @ meat @ bread * n / (n - k)
+    V: np.ndarray = bread @ meat @ bread * n / (n - k) / np.outer(size, size)
     return V
 
 
@@ -123,7 +182,12 @@ def _rot(x: np.ndarray, y: np.ndarray, w: Optional[np.ndarray]) -> int:
     return int(np.ceil((2.0 * bias / var) ** (1.0 / 3.0) * n ** (1.0 / 3.0)))
 
 
-def _dpi(x: np.ndarray, y: np.ndarray, w: Optional[np.ndarray], start: int) -> int:
+def _dpi(
+    x: np.ndarray,
+    y: np.ndarray,
+    w: Optional[np.ndarray],
+    start: int,
+) -> int:
     n = len(y)
     knots = binsreg_knots(x, start)
     idx = _bin_index(x, knots)
@@ -147,7 +211,9 @@ def _dpi(x: np.ndarray, y: np.ndarray, w: Optional[np.ndarray], start: int) -> i
 
 
 def select_nbins(
-    x: np.ndarray, y: np.ndarray, w: Optional[np.ndarray] = None
+    x: np.ndarray,
+    y: np.ndarray,
+    w: Optional[np.ndarray] = None,
 ) -> Dict[str, int]:
     """IMSE-optimal number of bins of the canonical binscatter.
 
@@ -208,6 +274,7 @@ def binsreg_series(
     nsims: int,
     simsgrid: int,
     seed: Optional[int],
+    ties: str = "r",
 ) -> Dict[str, Any]:
     """Dots, intervals and band of one series (see the module docstring)."""
     x = np.asarray(x, dtype=float)
@@ -222,7 +289,7 @@ def binsreg_series(
         J = int(n_bins)
     if selection.get("veryfew"):
         return _veryfew_series(x, y, w, ci, cb, level, nsims, seed, selection)
-    knots = np.unique(binsreg_knots(x, J))
+    knots = np.unique(binsreg_knots(x, J, ties))
     if len(knots) - 1 < J:
         selection["unique_knots"] = True
     J = len(knots) - 1

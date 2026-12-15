@@ -1,0 +1,99 @@
+{
+  "twostep_weakiv": {
+    "status": "aligned",
+    "reference": "Stata twostepweakiv (SSC)",
+    "reference_versions": {
+      "Stata": "18",
+      "twostepweakiv": "1.0.02"
+    },
+    "tolerance": "1e-6 rel on the AR and K statistics, the weight a_diff and the 2SLS Wald statistic and variance; 2e-3 on gamma_hat and LC critical values, which Stata simulates",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_twostep_weakiv_parity.py",
+      "tests/reference_parity/_fixtures/twostep_weakiv_Stata.csv"
+    ],
+    "note": "Synthetic data (twostep_weakiv.csv): one endogenous regressor with three instruments (robust, iid, clustered) and two with refined projection. The md2s point estimate is not compared as equal: version 1.0.02 weights by the first-step variance matrix instead of its inverse, and the test checks that number separately. Size and coverage are covered by a simulation in tests/test_twostep_weakiv.py."
+  },
+  "local_iv": {
+    "status": "aligned",
+    "reference": "Stata mtefe (SSC), parity='stata'",
+    "reference_versions": {
+      "Stata": "18",
+      "mtefe": "20190513"
+    },
+    "tolerance": "1e-6 on coefficients, effects, the curve and analytic standard errors; 1e-5 rel in the tail of the semiparametric curve",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_local_iv_parity.py",
+      "tests/reference_parity/_fixtures/local_iv_mte_Stata.csv"
+    ],
+    "note": "Nine specifications on synthetic data: normal (three variances), polynomial, logit and linear first stages, semiparametric with three settings. Not reproduced and listed in the docstring: MPRTE1 after a logit or linear first stage and the three semiparametric MPRTE, where mtefe pairs the density of the propensity score with the wrong support points. The default settings (two-stage standard errors, exact sample moments) are checked against simulation, not against mtefe."
+  },
+  "did_multiplegt_stat": {
+    "status": "aligned",
+    "reference": "Stata did_multiplegt_stat (SSC)",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "5e-7 abs (exact matching), 2e-7 abs (doubly robust)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_did_multiplegt_stat_parity.py",
+      "tests/reference_parity/test_dcdh_stat_dr_parity.py",
+      "tests/reference_parity/_fixtures/dcdh_stat_dr_Stata.csv"
+    ],
+    "note": "Exact matching on the previous treatment (AS, WAS, placebos) and the doubly robust version (exact_match=False): WAS estimates and standard errors equal Stata's. Stata's doubly robust AS is the paper's AS times the share of switchers among switchers and stayers; StatsPAI returns the paper's and the test checks the exact factor."
+  },
+  "dist_iv": {
+    "status": "aligned",
+    "reference": "Stata ivqte (Frolich and Melly), option aai",
+    "reference_versions": {
+      "Stata": "18",
+      "ivqte": "2.1.15"
+    },
+    "tolerance": "1e-5 abs on coefficients",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_ivqte_parity.py",
+      "tests/reference_parity/_fixtures/ivqte_weights_Stata.csv"
+    ],
+    "note": "method='aai' only: quantile regression coefficients at three quantiles and two trims, and the complier share. Standard errors are not compared as equal: ivqte uses the variance of a nonparametric weight step although both programs fit a linear one; StatsPAI's agrees with the bootstrap. The default method='unconditional' is covered by known-truth tests (tests/reference_parity/test_dist_iv_parity.py)."
+  },
+  "binscatter": {
+    "status": "aligned",
+    "reference": "binsreg (Cattaneo, Crump, Farrell and Feng)",
+    "reference_versions": {
+      "R": "4.5.2",
+      "binsreg": "2.2",
+      "Stata": "18",
+      "binsreg_Stata": "2.2",
+      "binscatter_Stata": "7.02"
+    },
+    "tolerance": "1e-11 rel on dots and bin means, bin counts equal, 1e-6 on interval ends",
+    "sides": [
+      "py",
+      "R",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_binsreg_ties_parity.py",
+      "tests/test_binsreg_parity.py",
+      "tests/reference_parity/_fixtures/binsreg_ties_R.csv",
+      "tests/reference_parity/_fixtures/binsreg_ties_Stata.csv",
+      "tests/reference_parity/_fixtures/binscatter_ties_Stata.csv"
+    ],
+    "note": "method='binsreg': the default bins against R, ties='stata' against Stata, five regressors on different scales with 28 to 50 bins, one control, and the default number of bins. The number of bins on a regressor with mass points and the simulated critical value of the band are not compared as equal. method='classic' with ties='stata' against Stata binscatter 7.02 (15 designs, 1e-6: its file holds seven digits)."
+  }
+}

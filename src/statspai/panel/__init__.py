@@ -216,6 +216,21 @@ def panel(
     -------
     Result object whose type depends on ``method``.
 
+    Notes
+    -----
+    Two numbers of Stata's ``xtreg`` need an argument or another field:
+
+    - ``method='be'``: ``nobs`` is the number of groups, the units the
+      between regression uses, as in R ``plm``. Stata's ``e(N)``, the
+      number of rows, is ``result.model_info['n_rows']`` and its ``e(N_g)``
+      is ``result.model_info['n_groups']``. The estimates are the same.
+    - ``robust='robust'`` or ``cluster='<entity>'`` with ``fe`` / ``re`` /
+      ``twoway`` / ``pooled`` / ``fd``: the default small-sample factor is
+      that of ``linearmodels``. ``ssc='stata'`` gives the standard errors
+      of ``xtreg, vce(cluster id)`` (``G/(G-1)`` and its degrees of
+      freedom), ``ssc='fixest'`` those of R ``fixest``, ``ssc='none'`` no
+      factor.
+
     Examples
     --------
     >>> import statspai as sp

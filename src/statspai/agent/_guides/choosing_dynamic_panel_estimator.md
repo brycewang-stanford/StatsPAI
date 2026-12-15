@@ -250,6 +250,32 @@ errors are valid at any cluster count).
 
 ---
 
+## 5e. Matching `xtabond` or `xtabond2`, option by option
+
+| You want | Pass |
+|---|---|
+| `xtabond2, small` (t and F inference) | `small=True` |
+| `xtabond2, artests(3)` / `xtabond, artests(3)` | `artests=3` |
+| the Sargan statistic and classical SEs of `xtabond2` | `sigma2_divisor="n"` |
+| `xtabond` without `noconstant` | `constant=True` |
+
+Stata's `xtabond` adds a constant through one equation in levels. The slopes
+do not move. `xtabond2` divides the error variance by the number of
+observations and `xtabond` by the residual degrees of freedom, so their
+Sargan statistics differ on the same fit.
+
+## 5f. Few moments, serially correlated errors: Keane-Runkle
+
+GMM here rests on errors without serial correlation. `sp.keane_runkle`
+[@keane1992estimation] allows any pattern over time with 2SLS and few
+instruments, filtering forward so that predetermined instruments stay valid
+(SSC `xtkr`).
+
+```python
+sp.keane_runkle(df, y="D.y", x="D.x", endog="L.D.y",
+                instruments=["L2.y", "L.x"], id="id", time="year")
+```
+
 ## 6. Reading the diagnostics
 
 ```python
@@ -289,7 +315,7 @@ sp.estat(res, "all")        # all three
 - **Sargan scale.** StatsPAI follows `xtabond`
   ($\hat\sigma^2 = \hat e^{*\prime}\hat e^{*}/(2(N^{*}-k))$ over transformed
   rows); `xtabond2` divides by $2N^{*}$, so its Sargan sits a factor
-  $N^{*}/(N^{*}-k)$ higher. The Hansen J has no such free scale and matches
+  $N^{*}/(N^{*}-k)$ higher (`sigma2_divisor="n"` gives it). The Hansen J has no such free scale and matches
   both.
 
 Coefficients, standard errors, the Arellano-Bond AR(1) and AR(2)

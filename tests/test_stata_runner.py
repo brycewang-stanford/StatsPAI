@@ -163,7 +163,9 @@ class TestPostestimationTranslationsDispatch:
         )
 
     @pytest.mark.parametrize(
-        "line", ["margins", "margins grp", "margins, eyex(x1)", "contrast x1 x2"]
+        # one slope at a time: eyex() and dydx() together have no sp call
+        "line",
+        ["margins", "margins grp", "margins, eyex(x1) dydx(x2)", "contrast x1 x2"],
     )
     def test_quantities_sp_does_not_compute_are_refused(self, line):
         assert not sp.from_stata(line)["ok"]

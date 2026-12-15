@@ -88,6 +88,8 @@ class VECResult(ResultProtocolMixin):
         self._dY: np.ndarray = fields["dY"]
         self._levels: np.ndarray = fields["levels"]
         self._B: np.ndarray = fields["B"]
+        #: labels of the rows of ``_levels`` in the index of the data
+        self._index: Optional[pd.Index] = fields.get("index")
         self._omega: np.ndarray = fields["omega"]
         self._bread: np.ndarray = fields["bread"]
         # covariance of the free rows of beta, row-major (row, relation)
@@ -235,6 +237,51 @@ class VECResult(ResultProtocolMixin):
         return arch_lm(self.residuals.to_numpy(dtype=float), lags, "vec.arch_test")
 
     # ------------------------------------------------------------- tables
+    def fluctuation_test(
+        self,
+        method: str = "ols-cusum",
+        *,
+        bandwidth: float = 0.15,
+        alpha: float = 0.05,
+    ) -> pd.DataFrame:
+        """Fluctuation test of parameter constancy of each error-correction
+        equation, given the cointegrating relations
+        (``strucchange::efp`` and ``sctest`` on the equation of
+        ``urca::cajorls``).
+
+        Parameters
+        ----------
+        method : str, default 'ols-cusum'
+            One of the methods of ``VARResult.fluctuation_test``.
+        bandwidth : float, default 0.15
+        alpha : float, default 0.05
+
+        Returns
+        -------
+        pandas.DataFrame
+            ``statistic``, ``pvalue`` and ``reject`` per equation;
+            ``attrs['process']`` holds the processes. The relations are
+            estimated at a faster rate than the other coefficients, so
+            taking them as known does not change the limit. When the
+            equations have no constant the residuals do not sum to zero, and
+            the limit of ``'ols-cusum'`` and ``'ols-mosum'`` is a Brownian
+            bridge plus ``t`` times an independent normal; the p-value then
+            comes from 20,000 draws of that law. ``strucchange`` keeps the
+            bridge there and centres the residuals in the variance only.
+        """
+        from ._var_stability import equation_stability
+
+        eqs = [f"D_{v}" for v in self.var_names]
+        return equation_stability(
+            np.asarray(self._X, dtype=float),
+            np.asarray(self._dY, dtype=float),
+            eqs,
+            [str(v) for v in self.coefs[eqs[0]].index],
+            method,
+            bandwidth,
+            alpha,
+        )
+
     def equation_table(self) -> pd.DataFrame:
         """Per equation: number of coefficients, root MSE (divisor ``T -
         d``), R-squared about zero, and the Wald chi-squared that every
@@ -406,9 +453,15 @@ class VECResult(ResultProtocolMixin):
         return pd.DataFrame(rows)
 
     def forecast(
-        self, steps: int = 1, alpha: float = 0.05, *, sigma_df: str = "ml"
+        self,
+        steps: int = 1,
+        alpha: float = 0.05,
+        *,
+        sigma_df: str = "ml",
+        dynamic: Any = None,
     ) -> pd.DataFrame:
-        """Dynamic forecasts of the levels ``steps`` periods past the sample.
+        """Dynamic forecasts of the levels ``steps`` periods past the
+        sample, or from a period inside it.
 
         Each forecast feeds the next through the error-correction
         equations, deterministic terms (and the seasonal dummies of
@@ -421,6 +474,10 @@ class VECResult(ResultProtocolMixin):
         ``T``) or, with
         ``sigma_df='unbiased'``, the one with divisor ``T - d`` that
         Stata's ``fcast compute`` uses after ``vec`` (see :meth:`irf`).
+
+        ``dynamic`` is the index label of the first period to forecast
+        inside the estimation sample (Stata ``fcast compute, dynamic()``):
+        observed levels are used before it, forecasts from it on.
 
         Returns
         -------
@@ -448,14 +505,20 @@ class VECResult(ResultProtocolMixin):
         beta_y = beta.loc[names].to_numpy()
         cons = beta.loc["_cons"].to_numpy() if "_cons" in beta.index else 0.0
         slope = beta.loc["_trend"].to_numpy() if "_trend" in beta.index else 0.0
-        levels = [row for row in self._levels[-(m + 1) :]]  # oldest first
+        from ._var_predict import forecast_origin
+
+        n = len(self._levels)
+        origin, periods = forecast_origin(
+            self._index, n, m + 1, dynamic, "VECResult.forecast"
+        )
+        levels = [row for row in self._levels[origin - m - 1 : origin]]
         phi = self._ma_weights(steps)
         sigma = self._sigma(sigma_df, "vec.forecast")
         mse = np.zeros((k, k))
         z = float(stats.norm.ppf(1.0 - alpha / 2.0))
         rows = []
         for h in range(1, steps + 1):
-            clock = float(T + h)
+            clock = float(T + h - (n - origin))
             # the relation is dated t - 1, and so is its trend
             ce = levels[-1] @ beta_y + cons + slope * (clock - 1.0)
             parts = [np.atleast_1d(ce)]
@@ -464,8 +527,8 @@ class VECResult(ResultProtocolMixin):
                 from ._coint_exog import centred_seasonals
 
                 s_count, start = self._season
-                # the h-th period after the last sample row
-                pos = start + len(self._levels) - 1 + h
+                # the h-th period from the origin
+                pos = start + origin - 1 + h
                 parts.append(centred_seasonals(1, s_count, pos)[0])
             if self.trend in ("c", "rt", "ct"):
                 parts.append(np.ones(1))
@@ -482,7 +545,26 @@ class VECResult(ResultProtocolMixin):
                 row[f"{name}_lower"] = float(point[i] - z * se[i])
                 row[f"{name}_upper"] = float(point[i] + z * se[i])
             rows.append(row)
-        return pd.DataFrame(rows, index=pd.RangeIndex(1, steps + 1, name="horizon"))
+        out = pd.DataFrame(rows, index=pd.RangeIndex(1, steps + 1, name="horizon"))
+        if dynamic is not None:
+            out.attrs["periods"] = periods[:steps]
+        return out
+
+    def predict(self, kind: str = "xb") -> pd.DataFrame:
+        """In-sample predictions (Stata ``predict`` after ``vec``).
+
+        Parameters
+        ----------
+        kind : {'xb', 'residuals', 'stdp', 'ce', 'levels'}, default 'xb'
+            Fitted differences, residuals, the standard error of the linear
+            prediction ``sqrt(x_t' V_i x_t)`` (``V_i`` the covariance of the
+            coefficients of equation ``i`` given ``beta``), the cointegrating
+            relations at ``t``, or the fitted levels. One column per
+            equation, per relation for ``'ce'``.
+        """
+        from ._var_predict import vec_predict
+
+        return vec_predict(self, kind)
 
     def stability(self) -> pd.DataFrame:
         """Eigenvalues of the companion matrix (Stata ``vecstable``).

@@ -10165,6 +10165,23 @@ _FROZEN_PROMOTIONS.update(
 )
 
 
+#: Promotions of newer families, one JSON file per family, so that this module
+#: stops growing and parallel work does not meet in one dict literal.
+PROMOTION_DIR = Path(__file__).resolve().parent / "parity_promotions"
+
+
+def _load_promotion_files(target: Dict[str, Dict[str, Any]]) -> None:
+    for path in sorted(PROMOTION_DIR.glob("*.json")):
+        entries = json.loads(path.read_text(encoding="utf-8"))
+        repeated = sorted(set(entries) & set(target))
+        if repeated:
+            raise ValueError(f"{path.name} repeats the promotions of {repeated}")
+        target.update(entries)
+
+
+_load_promotion_files(_FROZEN_PROMOTIONS)
+
+
 # --------------------------------------------------------------------------- #
 #  Source parsers
 # --------------------------------------------------------------------------- #

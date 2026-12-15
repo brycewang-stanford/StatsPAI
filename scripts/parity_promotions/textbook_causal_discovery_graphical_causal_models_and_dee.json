@@ -1,0 +1,131 @@
+{
+ "hsic_test": {
+  "status": "aligned",
+  "reference": "R dHSIC::dhsic.test",
+  "reference_versions": {
+   "dHSIC": "2.2"
+  },
+  "tolerance": "statistic 1e-10 relative, bandwidth 1e-12, gamma p-value 1e-8",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_kernel_ci_parity.py",
+   "tests/reference_parity/_fixtures/kernel_ci_R.json"
+  ],
+  "note": "Two to four variables, groups and ties. dHSIC takes the bandwidth from a random 1,000 rows when there are more; sp.hsic_test uses all rows."
+ },
+ "kci_test": {
+  "status": "aligned",
+  "reference": "Python causal-learn kci",
+  "reference_versions": {
+   "causal-learn": "0.1.4.8"
+  },
+  "tolerance": "statistic and gamma p-value 1e-7 relative",
+  "sides": [
+   "py"
+  ],
+  "test": [
+   "tests/reference_parity/test_kernel_ci_parity.py",
+   "tests/reference_parity/_fixtures/kernel_ci_causal_learn.json"
+  ],
+  "note": "The reference was run with its eigenvalue threshold set to 0; at its default 1e-5 the p-value moves by about 4e-5 relative."
+ },
+ "anm": {
+  "status": "aligned",
+  "reference": "Python causal-learn ANM",
+  "reference_versions": {
+   "causal-learn": "0.1.4.8"
+  },
+  "tolerance": "p-values 1e-3 absolute (equal to 1e-9 with one scikit-learn version; the Gaussian process optimiser varies between versions)",
+  "sides": [
+   "py"
+  ],
+  "test": [
+   "tests/reference_parity/test_anm_resit_parity.py",
+   "tests/reference_parity/_fixtures/anm_resit.json"
+  ],
+  "note": "Compared with test='kci', the test causal-learn uses. The default test='hsic' is compared through sp.hsic_test."
+ },
+ "resit": {
+  "status": "aligned",
+  "reference": "Python lingam.RESIT",
+  "reference_versions": {
+   "lingam": "1.13.0"
+  },
+  "tolerance": "equal causal orders on 12 graphs, equal graphs on at least 11",
+  "sides": [
+   "py"
+  ],
+  "test": [
+   "tests/reference_parity/test_anm_resit_parity.py",
+   "tests/reference_parity/_fixtures/anm_resit.json"
+  ],
+  "note": "lingam ranks by the HSIC statistic of another implementation; one pruning decision near the level can differ."
+ },
+ "notears_mlp": {
+  "status": "aligned",
+  "reference": "the authors' Python package notears (notears_nonlinear)",
+  "reference_versions": {
+   "notears": "3.0"
+  },
+  "tolerance": "objective and gradient 1e-12; weights from the same start 2e-2 and equal graphs",
+  "sides": [
+   "py"
+  ],
+  "test": [
+   "tests/reference_parity/test_dag_learners_parity.py",
+   "tests/reference_parity/_fixtures/dag_learners.json"
+  ],
+  "note": "The optimiser stops on a relative change of 2e-9 in an objective that is flat near the optimum. Starting values from the seed differ between the two packages, so calls are comparable only from a common start."
+ },
+ "golem": {
+  "status": "aligned",
+  "reference": "Python gcastle GOLEM",
+  "reference_versions": {
+   "gcastle": "1.0.4"
+  },
+  "tolerance": "objective and gradient 1e-12; weights 5e-3, equal graphs, objective never above the reference",
+  "sides": [
+   "py"
+  ],
+  "test": [
+   "tests/reference_parity/test_dag_learners_parity.py",
+   "tests/reference_parity/_fixtures/dag_learners.json"
+  ],
+  "note": "gcastle runs a fixed 20,000 Adam steps; sp.golem minimises the same objective to a tight tolerance."
+ },
+ "fit_scm": {
+  "status": "aligned",
+  "reference": "Python dowhy.gcm",
+  "reference_versions": {
+   "dowhy": "0.14"
+  },
+  "tolerance": "counterfactuals 1e-10; Monte Carlo quantities within 4 standard errors of the reference",
+  "sides": [
+   "py"
+  ],
+  "test": [
+   "tests/reference_parity/test_fit_scm_dowhy_parity.py",
+   "tests/reference_parity/_fixtures/fit_scm_dowhy.json"
+  ],
+  "note": "Distribution change is compared with distribution_change_of_graphs: distribution_change first drops mechanisms whose change is not significant."
+ },
+ "snet": {
+  "status": "aligned",
+  "reference": "Python catenets SNet",
+  "reference_versions": {
+   "catenets": "0.2.4"
+  },
+  "tolerance": "outputs, penalty and loss 1e-6 at equal weights",
+  "sides": [
+   "py"
+  ],
+  "test": [
+   "tests/reference_parity/test_snet_parity.py",
+   "tests/reference_parity/_fixtures/snet_catenets.json"
+  ],
+  "note": "Needs torch. Training is random and is not compared number by number. catenets applies a softmax before a cross-entropy that applies another; sp.snet uses one, so the propensity loss is left out of the comparison of the loss."
+ }
+}

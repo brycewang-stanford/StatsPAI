@@ -546,6 +546,9 @@ def sar(
         estimates are the same; in finite samples the standard errors
         differ, mostly on the spatial parameter (159 Georgia counties:
         ``rho`` 0.1005 against 0.0958).
+        The default is ``"eim"`` in ``sp.sar`` / ``sp.sem`` / ``sp.sdm`` and
+        ``"oim"`` in ``sp.sdem`` / ``sp.sac`` / ``sp.gns``; pass ``vce=`` to
+        compare the standard errors of two models.
 
     Examples
     --------
@@ -686,6 +689,9 @@ def sem(
         estimates are the same; in finite samples the standard errors
         differ, mostly on the spatial parameter (159 Georgia counties:
         ``lambda`` 0.1405 against 0.1442).
+        The default is ``"eim"`` in ``sp.sar`` / ``sp.sem`` / ``sp.sdm`` and
+        ``"oim"`` in ``sp.sdem`` / ``sp.sac`` / ``sp.gns``; pass ``vce=`` to
+        compare the standard errors of two models.
 
     Examples
     --------
@@ -821,6 +827,9 @@ def sdm(
         ``(beta, theta, rho, sigma2)`` (Stata ``spregress, ml dvarlag(W)
         ivarlag(W: ...)``, default ``vce(oim)``). The point estimates do not
         depend on it.
+        The default is ``"eim"`` in ``sp.sar`` / ``sp.sem`` / ``sp.sdm`` and
+        ``"oim"`` in ``sp.sdem`` / ``sp.sac`` / ``sp.gns``; pass ``vce=`` to
+        compare the standard errors of two models.
 
     Examples
     --------
@@ -1062,6 +1071,9 @@ def sac(
         ml``); ``"eim"`` the expected information, the asymptotic
         covariance of R ``spatialreg::sacsarlm`` (``method = "eigen"``).
         The point estimates do not depend on it.
+        The default is ``"eim"`` in ``sp.sar`` / ``sp.sem`` / ``sp.sdm`` and
+        ``"oim"`` in ``sp.sdem`` / ``sp.sac`` / ``sp.gns``; pass ``vce=`` to
+        compare the standard errors of two models.
 
     Returns
     -------

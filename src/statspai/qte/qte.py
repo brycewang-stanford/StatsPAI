@@ -38,7 +38,7 @@ firpo2007efficient, koenker1978regression, athey2006identification
 from __future__ import annotations
 
 import warnings
-from typing import Any, List, Optional
+from typing import Any, List, Literal, Optional
 
 import numpy as np
 import pandas as pd
@@ -564,6 +564,8 @@ def qte(
     se: str = "auto",
     trim: float = 0.001,
     trim_method: str = "clip",
+    *,
+    parity: Optional[Literal["stata"]] = None,
 ) -> QTEResult:
     """Quantile treatment effect estimation.
 
@@ -641,6 +643,17 @@ def qte(
         Either way the counts are in ``model_info['n_trimmed_low']`` /
         ``['n_trimmed_high']`` and a warning reports them. The bootstrap
         applies the same rule in every replicate.
+    parity : {'stata'}, optional
+        For ``method='firpo_qte'`` with ``controls``: the quantiles of Stata
+        ``ivqte``. It drops rows outside the bound (``trim_method='drop'``
+        whatever is passed) and then shifts the weights of the rows left by
+        ``c = mean(D/p - (1-D)/(1-p))``, down for the treated and up for the
+        controls, so that the two arms have the same total. ``c`` is zero in
+        expectation at the true score, but a step function can move by a
+        whole data point: on the LaLonde-CPS sample with many scores near the
+        bound the shift changes the quantile effects by 1 to 5 percent. Standard
+        errors stay those of this function and account for the shift. The
+        default keeps the unshifted weights of [@firpo2007efficient].
 
     Returns
     -------
@@ -714,6 +727,20 @@ def qte(
         raise ValueError("treatment must be binary (0/1).")
     dv = dv_raw.astype(int)
 
+    if parity not in (None, "stata"):
+        raise MethodIncompatibility(
+            f"sp.qte: parity must be None or 'stata', got {parity!r}."
+        )
+    if parity == "stata":
+        if method != "firpo_qte":
+            raise MethodIncompatibility(
+                f"sp.qte: parity='stata' is the Firpo QTE of ivqte; got "
+                f"method={method!r}.",
+                recovery_hint="Use method='firpo_qte', or drop parity=.",
+                diagnostics={"method": method},
+            )
+        trim_method = "drop"
+
     if method in ("firpo_qte", "firpo_qtt"):
         return _qte_firpo(
             df,
@@ -728,6 +755,7 @@ def qte(
             seed,
             se,
             *_check_trim(trim, trim_method),
+            equalize=parity == "stata",
         )
     if trim != 0.001 or trim_method != "clip":
         raise MethodIncompatibility(
@@ -781,6 +809,7 @@ def _qte_firpo(
     se: str,
     trim: float = 0.001,
     trim_method: str = "clip",
+    equalize: bool = False,
 ) -> QTEResult:
     """Firpo (2007) efficient unconditional QTE / QTT."""
     from ._firpo import (
@@ -829,10 +858,10 @@ def _qte_firpo(
                 stacklevel=3,
             )
 
-    q1, q0 = firpo_quantiles(yv, dv, pscore, taus, estimand)
+    q1, q0 = firpo_quantiles(yv, dv, pscore, taus, estimand, equalize)
     effects = q1 - q0
 
-    w1, w0 = firpo_weights(dv, pscore, estimand)
+    w1, w0 = firpo_weights(dv, pscore, estimand, equalize)
     ate = float(np.sum(w1 * yv) / np.sum(w1) - np.sum(w0 * yv) / np.sum(w0))
 
     if se == "auto":
@@ -862,7 +891,17 @@ def _qte_firpo(
             p_used = p_raw.copy()
             p_used[keep] = pscore
             influence = firpo_influence_logit(
-                y_in, d_in, X_in, p_raw, p_used, keep, taus, q1, q0, estimand
+                y_in,
+                d_in,
+                X_in,
+                p_raw,
+                p_used,
+                keep,
+                taus,
+                q1,
+                q0,
+                estimand,
+                equalize,
             )
             se_arr = np.std(influence, axis=0, ddof=1) / np.sqrt(len(y_in))
         z = stats.norm.ppf(1 - alpha / 2)
@@ -893,7 +932,7 @@ def _qte_firpo(
                     yb, db = yb[kb], db[kb]
                     if db.size == 0 or db.min() == db.max():
                         continue
-                qb1, qb0 = firpo_quantiles(yb, db, pb, taus, estimand)
+                qb1, qb0 = firpo_quantiles(yb, db, pb, taus, estimand, equalize)
                 boot[b] = qb1 - qb0
             except ValueError:
                 continue
@@ -938,6 +977,7 @@ def _qte_firpo(
             "n_trimmed_low": n_low,
             "n_trimmed_high": n_high,
             "n_obs_input": n_input,
+            "parity": "stata" if equalize else None,
         },
         ci_lower_uniform=uni_lo,
         ci_upper_uniform=uni_hi,

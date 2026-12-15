@@ -16,7 +16,7 @@ Two approaches that go beyond the "nearest-neighbour" heuristic:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -81,6 +81,7 @@ class OptimalMatchResult(ResultProtocolMixin):
     n_treated: int
     n_matched: int
     n_unmatched_treated: int = 0
+    fine_balance: Optional[pd.DataFrame] = None  # levels of fine=, per arm
 
     @property
     def att(self) -> float:
@@ -113,6 +114,9 @@ class OptimalMatchResult(ResultProtocolMixin):
             ]
         else:
             lines.append(f"ATT           : {self.ate:.4f}  (SE = {self.se:.4f})")
+        if self.fine_balance is not None:
+            off = int(self.fine_balance["difference"].clip(lower=0).sum())
+            lines.append(f"Fine balance  : off by {off} unit(s)")
         return "\n".join(lines)
 
     def __repr__(self) -> str:
@@ -190,6 +194,7 @@ def optimal_match(
     metric: str = "mahalanobis",
     caliper: Optional[float] = None,
     distance: Any = None,
+    fine: Optional[Union[str, Sequence[str]]] = None,
 ) -> OptimalMatchResult:
     """Optimal 1:1 matching via the Hungarian algorithm.
 
@@ -227,6 +232,14 @@ def optimal_match(
         array with the treated units in rows and the controls in columns,
         each in data order. ``inf`` forbids a pairing; a treated unit
         with no permitted control left is not matched (with a warning).
+    fine : str or list of str, optional
+        Nominal column(s) to balance finely: the matched controls get the
+        same number of units at every (joint) level as the treated, whoever
+        is paired with whom [@rosenbaum2007minimum], and the total distance
+        is minimised subject to that. If a level has too few controls the
+        match comes as close as possible, with a warning. The counts are in
+        ``.fine_balance``. Needs more controls than treated units; the
+        expanded matrix is that of :func:`fine_balance_distance`.
 
     See Also
     --------
@@ -268,8 +281,9 @@ def optimal_match(
     if isinstance(covariates, str):
         covariates = [covariates]
     covs = list(covariates) if covariates is not None else []
+    fine_cols = [fine] if isinstance(fine, str) else list(fine or [])
     full = data[data[treatment].notna()]
-    kept = full[[outcome] + covs].notna().all(axis=1).to_numpy()
+    kept = full[[outcome] + covs + fine_cols].notna().all(axis=1).to_numpy()
     df = full[kept].reset_index(drop=True)
     require_binary_treatment(
         df[treatment], function="optimal_match", argument=treatment
@@ -333,6 +347,9 @@ def optimal_match(
         D = _distance_matrix(
             X[treated_idx], X[ctrl_idx], metric=metric, ps_treat=ps_t, ps_ctrl=ps_c
         )
+    n_t, n_c = D.shape
+    if fine_cols:
+        D, level = _with_fine_balance(D, df, t, fine_cols)
     finite = np.isfinite(D)
     if not finite.all():
         # A forbidden pair costs more than any set of permitted ones, so the
@@ -344,7 +361,7 @@ def optimal_match(
         row_ind, col_ind = optimize.linear_sum_assignment(np.where(finite, D, big))
         ok = finite[row_ind, col_ind]
         row_ind, col_ind = row_ind[ok], col_ind[ok]
-        n_forbidden = int(min(D.shape) - ok.sum())
+        n_forbidden = int(min(n_t, n_c) - (row_ind < n_t).sum())
         if n_forbidden:
             import warnings
 
@@ -359,6 +376,8 @@ def optimal_match(
             )
     else:
         row_ind, col_ind = optimize.linear_sum_assignment(D)
+    if fine_cols:  # the extra rows and the controls they discard
+        row_ind, col_ind = row_ind[row_ind < n_t], col_ind[row_ind < n_t]
     dists = D[row_ind, col_ind]
 
     if caliper is not None:
@@ -387,6 +406,7 @@ def optimal_match(
         n_treated=len(treated_idx),
         n_matched=len(pairs),
         n_unmatched_treated=int(len(treated_idx) - len(pairs)),
+        fine_balance=(_fine_table(df, fine_cols, level, pairs) if fine_cols else None),
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -400,6 +420,7 @@ def optimal_match(
                 "covariates": covs,
                 "metric": metric if distance is None else "user distance",
                 "caliper": caliper,
+                "fine": fine_cols or None,
             },
             data=data,
             overwrite=False,
@@ -407,6 +428,53 @@ def optimal_match(
     except Exception:  # pragma: no cover
         pass
     return _result
+
+
+def _with_fine_balance(
+    cost: np.ndarray, df: pd.DataFrame, t: np.ndarray, columns: List[str]
+) -> Tuple[np.ndarray, np.ndarray]:
+    """The expanded cost matrix and the level of every unit."""
+    import warnings
+
+    from ..exceptions import AssumptionWarning, MethodIncompatibility
+    from .fine_balance import _cells, expand_for_fine_balance
+
+    n_t, n_c = cost.shape
+    if n_t >= n_c:
+        raise MethodIncompatibility(
+            f"optimal_match: fine= chooses among spare controls, but there are "
+            f"{n_c} controls for {n_t} treated units.",
+            recovery_hint="Use sp.full_match when controls are scarce.",
+        )
+    level = _cells(df, columns, "optimal_match")
+    finite = cost[np.isfinite(cost)]
+    # one unit out of balance costs more than any set of pairs, so balance
+    # comes first and distance second
+    penalty = (float(finite.max()) + 1.0) * (n_t + 1.0) if finite.size else 1.0
+    full, shortage = expand_for_fine_balance(
+        cost, level[t == 1], level[t == 0], penalty
+    )
+    if shortage:
+        warnings.warn(
+            f"optimal_match: fine balance on {columns} is infeasible; "
+            f"{shortage} treated unit(s) exceed the controls of their level. The "
+            "match comes as close as possible.",
+            AssumptionWarning,
+            stacklevel=3,
+        )
+    return full, level
+
+
+def _fine_table(
+    df: pd.DataFrame, columns: List[str], level: np.ndarray, pairs: pd.DataFrame
+) -> pd.DataFrame:
+    k = int(level.max()) + 1
+    first = [int(np.flatnonzero(level == j)[0]) for j in range(k)]
+    table = df.loc[first, columns].reset_index(drop=True)
+    table["treated"] = np.bincount(level[pairs["treated_idx"]], minlength=k)
+    table["control"] = np.bincount(level[pairs["control_idx"]], minlength=k)
+    table["difference"] = table["treated"] - table["control"]
+    return table
 
 
 # --------------------------------------------------------------------- #
@@ -453,8 +521,8 @@ class CardinalityMatchResult(ResultProtocolMixin):
     True
     >>> res.n_matched_pairs
     106
-    >>> round(res.ate, 2)
-    1.84
+    >>> bool(abs(res.ate - 2) < 0.3)
+    True
     >>> bool((res.balance['|SMD|'] <= 0.1).all())
     True
     """
@@ -507,6 +575,12 @@ def cardinality_match(
     pairs are the matched controls each assigned to a treated unit by
     optimal (Hungarian) assignment on the Mahalanobis distance.
 
+    The largest number of pairs is unique, the set that attains it often is
+    not: several sets of controls can have that size and meet the
+    tolerance. Which one comes back depends on the version of the solver
+    in SciPy, so ``ate`` can differ in the second digit between
+    installations while ``n_matched_pairs`` does not.
+
     .. versionchanged:: 1.22
        Previously relaxed to a continuous LP and rounded the weights by a
        threshold. Rounding does not preserve the balance constraints, so
@@ -535,8 +609,8 @@ def cardinality_match(
     ...                            smd_tolerance=0.1)
     >>> res.n_matched_pairs
     106
-    >>> round(res.ate, 2)
-    1.84
+    >>> bool(abs(res.ate - 2) < 0.3)
+    True
     >>> bool((res.balance['|SMD|'] <= 0.1).all())
     True
     """

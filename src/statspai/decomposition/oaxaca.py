@@ -88,6 +88,8 @@ class OaxacaResult(DecompResultMixin):
     >>> print(res.summary())  # doctest: +SKIP
     """
 
+    #: level of the intervals in :attr:`group_means` (set by ``sp.oaxaca``)
+    alpha: float = 0.05
     method_name = "Oaxaca-Blinder Decomposition"
     bib_keys = (
         "blinder1973wage",
@@ -114,6 +116,34 @@ class OaxacaResult(DecompResultMixin):
         self.group_stats = group_stats
         self.reference = reference
         self.var_names = var_names
+
+    @property
+    def group_means(self) -> pd.DataFrame:
+        """Mean outcome of each group and their difference, with the
+        standard errors Stata's ``oaxaca`` prints on its ``group_1``,
+        ``group_2`` and ``difference`` lines.
+
+        The mean is the prediction ``xbar' b`` of the group's own
+        regression. With ``means='fixed'`` its variance is ``xbar' V(b)
+        xbar``; with ``means='stochastic'`` ``b' V(xbar) b`` is added.
+        """
+        gs, o = self.group_stats, self.overall
+        est = np.array([gs["mean_a"], gs["mean_b"], o["gap"]], dtype=float)
+        se = np.array([gs["mean_a_se"], gs["mean_b_se"], o["gap_se"]], dtype=float)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            z = np.where(se > 0, est / se, np.nan)
+        crit = float(stats.norm.ppf(1 - self.alpha / 2))
+        return pd.DataFrame(
+            {
+                "estimate": est,
+                "se": se,
+                "z": z,
+                "pvalue": 2 * stats.norm.sf(np.abs(z)),
+                "ci_lower": est - crit * se,
+                "ci_upper": est + crit * se,
+            },
+            index=[f"{gs['group_var']}=0", f"{gs['group_var']}=1", "difference"],
+        )
 
     # ── Pretty text summary ──────────────────────────────────────────
 
@@ -149,13 +179,15 @@ class OaxacaResult(DecompResultMixin):
         lines.append("━" * w)
         lines.append(
             f"  Group A ({gs['group_var']}=0): "
-            f"mean {gs['y_var']} = {gs['mean_a']:.4f}    N = {gs['n_a']}"
+            f"mean {gs['y_var']} = {gs['mean_a']:.4f}"
+            f" (SE {gs['mean_a_se']:.4f})    N = {gs['n_a']}"
         )
         lines.append(
             f"  Group B ({gs['group_var']}=1): "
-            f"mean {gs['y_var']} = {gs['mean_b']:.4f}    N = {gs['n_b']}"
+            f"mean {gs['y_var']} = {gs['mean_b']:.4f}"
+            f" (SE {gs['mean_b_se']:.4f})    N = {gs['n_b']}"
         )
-        lines.append(f"  Raw gap:            {gap:.4f}")
+        lines.append(f"  Raw gap:            {gap:.4f}   SE={o['gap_se']:.4f}")
         lines.append("")
         lines.append(f"  Decomposition (reference: {ref_label}):")
         lines.append("  " + "─" * (w - 4))
@@ -611,7 +643,12 @@ def oaxaca(
     uncorrelated, and the two groups as independent. The term
     ``trace(V(xbar) V(beta))`` of the exact variance of a product is
     left out, as in Stata. ``overall['gap_se']`` is the standard error
-    of the raw gap under the same rule.
+    of the raw gap under the same rule, and ``result.group_means`` the
+    table of the two group means and the gap with standard errors (the
+    ``group_1``, ``group_2`` and ``difference`` lines of Stata's
+    ``oaxaca``). With fixed means and OLS the standard error of a group
+    mean is ``s_e / sqrt(n)`` up to the robust correction, not the raw
+    ``sd(y) / sqrt(n)``; with stochastic means it is close to the latter.
 
     Examples
     --------
@@ -842,13 +879,19 @@ def oaxaca(
     var_coef = mean_X_b @ vcov_ab @ mean_X_b
     var_inter = diff_X @ vcov_ab @ diff_X
     # Raw gap = xbar_a' beta_a - xbar_b' beta_b (OLS with a constant).
-    var_gap = mean_X_a @ vcov_a @ mean_X_a + mean_X_b @ vcov_b @ mean_X_b
+    var_mean_a = mean_X_a @ vcov_a @ mean_X_a
+    var_mean_b = mean_X_b @ vcov_b @ mean_X_b
     if stochastic:
         vx_ab = vx_a + vx_b
         var_endow = var_endow + beta_b @ vx_ab @ beta_b
         var_coef = var_coef + diff_beta @ vx_b @ diff_beta
         var_inter = var_inter + diff_beta @ vx_ab @ diff_beta
-        var_gap = var_gap + beta_a @ vx_a @ beta_a + beta_b @ vx_b @ beta_b
+        var_mean_a = var_mean_a + beta_a @ vx_a @ beta_a
+        var_mean_b = var_mean_b + beta_b @ vx_b @ beta_b
+    # the groups are independent samples
+    var_gap = var_mean_a + var_mean_b
+    group_stats["mean_a_se"] = float(np.sqrt(max(var_mean_a, 0.0)))
+    group_stats["mean_b_se"] = float(np.sqrt(max(var_mean_b, 0.0)))
 
     overall = {
         "gap": gap,
@@ -867,7 +910,7 @@ def oaxaca(
         "gap_se": float(np.sqrt(max(var_gap, 0.0))),
     }
 
-    return OaxacaResult(
+    result = OaxacaResult(
         overall=overall,
         detailed=detailed_df,
         group_stats=group_stats,
@@ -875,6 +918,8 @@ def oaxaca(
         var_names=x,
         means=means,
     )
+    result.alpha = alpha
+    return result
 
 
 # ════════════════════════════════════════════════════════════════════════

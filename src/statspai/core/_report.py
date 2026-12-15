@@ -519,6 +519,10 @@ def _cluster_report(result: Any) -> Optional[Dict[str, Any]]:
     mi = getattr(result, "model_info", None) or {}
     if not isinstance(mi, dict) or not hasattr(result, "params"):
         return None
+    # A treatment-effect result has one estimate and no per-coefficient
+    # intervals; the bootstrap below is for regression coefficients.
+    if not hasattr(result, "conf_int_lower"):
+        return None
     cluster = mi.get("cluster")
     g = _f(mi.get("n_clusters"))
     if not isinstance(cluster, str) or g is None:

@@ -18,7 +18,7 @@ Both links are canonical, so the score of a coefficient vector is
 
 from __future__ import annotations
 
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 
@@ -32,10 +32,37 @@ __all__ = [
     "glm_mean",
     "glm_by_arm",
     "contrast_of_means",
+    "influence_se",
+    "resample_rows",
 ]
 
 OUTCOME_MODELS: Tuple[str, ...] = ("linear", "logit", "poisson")
 CONTRASTS: Tuple[str, ...] = ("difference", "ratio", "odds_ratio")
+
+
+def influence_se(psi: np.ndarray, clusters: Optional[np.ndarray] = None) -> float:
+    """Standard error of a mean with influence values ``psi``.
+
+    ``sqrt(sum psi_i^2) / n``; with cluster codes ``0 .. G - 1`` the sum runs
+    over the within-cluster totals. No ``G / (G - 1)`` factor, as in Stata
+    ``teffects ..., vce(cluster c)``.
+    """
+    n = len(psi)
+    if clusters is not None:
+        psi = np.bincount(clusters, weights=psi)
+    return float(np.sqrt(np.sum(psi**2)) / n)
+
+
+def resample_rows(
+    rng: np.random.Generator, n: int, clusters: Optional[np.ndarray] = None
+) -> np.ndarray:
+    """Row indices of one bootstrap resample, of rows or of whole clusters."""
+    if clusters is None:
+        return np.asarray(rng.integers(0, n, size=n))
+    order = np.argsort(clusters, kind="stable")
+    bounds = np.concatenate([[0], np.cumsum(np.bincount(clusters))])
+    draw = rng.integers(0, len(bounds) - 1, size=len(bounds) - 1)
+    return np.concatenate([order[bounds[g] : bounds[g + 1]] for g in draw])
 
 
 def check_outcome(y: np.ndarray, model: str) -> None:
@@ -145,7 +172,10 @@ def glm_by_arm(
 
 
 def contrast_of_means(
-    pom: np.ndarray, psi: np.ndarray, contrast: str
+    pom: np.ndarray,
+    psi: np.ndarray,
+    contrast: str,
+    clusters: Optional[np.ndarray] = None,
 ) -> Tuple[float, float, float, float]:
     """Contrast of ``E Y(1)`` and ``E Y(0)`` with delta-method errors.
 
@@ -154,12 +184,11 @@ def contrast_of_means(
     the estimate is the delta-method one on the natural scale and the log
     pair is what the confidence interval is built from.
     """
-    n = len(psi)
     m0, m1 = float(pom[0]), float(pom[1])
     p0, p1 = psi[:, 0], psi[:, 1]
     if contrast == "difference":
         est = m1 - m0
-        return est, float(np.sqrt(np.mean((p1 - p0) ** 2) / n)), np.nan, np.nan
+        return est, influence_se(p1 - p0, clusters), np.nan, np.nan
     if contrast == "ratio":
         if not (m0 > 0 and m1 > 0):
             raise MethodIncompatibility(
@@ -178,6 +207,6 @@ def contrast_of_means(
             )
         log_est = float(np.log(m1 / (1 - m1)) - np.log(m0 / (1 - m0)))
         g = p1 / (m1 * (1 - m1)) - p0 / (m0 * (1 - m0))
-    log_se = float(np.sqrt(np.mean(g**2) / n))
+    log_se = influence_se(g, clusters)
     est = float(np.exp(log_est))
     return est, est * log_se, log_est, log_se

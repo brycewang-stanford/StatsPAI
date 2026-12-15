@@ -1,9 +1,10 @@
 """Scalar measures of fit (SPost ``fitstat``).
 
 ``sp.fitstat(result)`` reports, after ``logit`` / ``probit``, ``ologit`` /
-``oprobit``, ``mlogit``, ``poisson`` / ``nbreg`` (and any result carrying
-its model and intercept-only log-likelihoods), the measures of Long and
-Freese's ``fitstat``: deviance and LR chi2, the pseudo-R2 family
+``oprobit``, ``mlogit``, ``poisson`` / ``nbreg``, the zero-inflated,
+hurdle and zero-truncated count models and ``tobit`` (and any result
+carrying its model and intercept-only log-likelihoods), the measures of
+Long and Freese's ``fitstat``: deviance and LR chi2, the pseudo-R2 family
 (McFadden and adjusted, Cox-Snell / ML, Cragg-Uhler / Nagelkerke,
 McKelvey-Zavoina, Efron, Tjur, count and adjusted count) and AIC / BIC
 (including ``BIC'``).
@@ -14,6 +15,11 @@ Conventions are ``fitstat``'s: ``K`` counts every estimated parameter
 linear prediction in McKelvey-Zavoina uses ``N - 1``; the count R2
 predicts the outcome with the largest probability (``p > 0.5`` for a
 binary outcome).
+
+Two-part count models are compared with the model that has a constant in
+*both* equations, as SPost's ``fitstat`` and R's ``pscl::pR2`` do; Stata's
+own ``LR chi2`` and ``e(ll_0)`` after ``zip`` / ``zinb`` keep the
+inflation regressors. After ``tobit``, ``K`` counts ``sigma``.
 """
 
 from __future__ import annotations
@@ -55,7 +61,44 @@ def _kind(result: Any) -> str:
         return table[mt]
     if mt.startswith("NegBin (NB2)"):
         return "nbreg"
+    if mt == "Truncated Poisson":
+        return "tpoisson"
+    if mt == "Truncated negative binomial":
+        return "tnbreg"
+    zi = (getattr(result, "data_info", None) or {}).get("zi_kind")
+    if zi:
+        return str(zi)
+    state = getattr(result, "_ml_state", None)
+    if isinstance(state, dict) and state.get("model") == "tobit":
+        return "tobit"
     return "other"
+
+
+def _null_loglik(result: Any, kind: str) -> Optional[float]:
+    """Intercept-only log-likelihood of a model that does not store it."""
+    from ._fitstat_null import tobit_null_loglik, twopart_null_loglik
+
+    if kind == "tobit":
+        design = getattr(result, "_cm_design", None)
+        if design is None:
+            raise MethodIncompatibility(
+                "fitstat: not available after a weighted tobit, whose "
+                "pseudo-likelihood has no likelihood-ratio measures.",
+                recovery_hint="Refit without weights=, or test the regressors "
+                "with sp.test.",
+            )
+        return tobit_null_loglik(design["y"], design["ll"], design["ul"])
+    if kind.startswith(("zip", "zinb", "hurdle")):
+        y = (getattr(result, "data_info", None) or {}).get("y")
+        if y is None:
+            return None
+        # with a constant mean the NB1 and NB2 forms are the same model
+        return twopart_null_loglik(
+            np.asarray(y, dtype=float),
+            negbin=not kind.endswith(("zip", "poisson")),
+            inflated=not kind.startswith("hurdle"),
+        )
+    return None
 
 
 def _ordered_xb(result: Any) -> Optional[np.ndarray]:
@@ -80,10 +123,12 @@ def fitstat(result: Any) -> pd.Series:
     ----------
     result : fitted result
         From ``sp.logit``, ``sp.probit``, ``sp.ologit``, ``sp.oprobit``,
-        ``sp.mlogit``, ``sp.poisson`` or ``sp.nbreg``; other results work
-        when they store the model and intercept-only log-likelihoods
-        (``model_info['ll']`` / ``'ll_null'`` or ``'log_likelihood'`` /
-        ``'log_likelihood_0'``), giving the likelihood-based measures.
+        ``sp.mlogit``, ``sp.poisson``, ``sp.nbreg``, ``sp.zip_model``,
+        ``sp.zinb``, ``sp.hurdle``, ``sp.tpoisson``, ``sp.tnbreg`` or
+        ``sp.tobit``; other results work when they store the model and
+        intercept-only log-likelihoods (``model_info['ll']`` / ``'ll_null'``
+        or ``'log_likelihood'`` / ``'log_likelihood_0'``), giving the
+        likelihood-based measures.
 
     Returns
     -------
@@ -93,7 +138,8 @@ def fitstat(result: Any) -> pd.Series:
         ``r2_mcfadden``, ``r2_mcfadden_adj``, ``r2_ml`` (Cox-Snell),
         ``r2_cu`` (Cragg-Uhler / Nagelkerke), ``aic``, ``aic_n``,
         ``bic``, ``bic_prime``; after binary and ordinal models
-        ``r2_mz`` (McKelvey-Zavoina), ``var_ystar``, ``var_error``; after
+        and ``tobit`` ``r2_mz`` (McKelvey-Zavoina; SPost 4.1 leaves it out
+        after ``tobit``), ``var_ystar``, ``var_error``; after
         binary models ``r2_efron`` and ``r2_tjur``; after binary,
         ordinal and multinomial models ``r2_count`` and
         ``r2_count_adj``. Measures that do not apply are absent.
@@ -102,6 +148,13 @@ def fitstat(result: Any) -> pd.Series:
     ------
     MethodIncompatibility
         When the result carries no log-likelihoods.
+
+    Notes
+    -----
+    ``ll_0`` is the maximized likelihood of the model with constants only:
+    in **both** equations after the zero-inflated and hurdle models (SPost
+    and ``pscl::pR2`` in R; Stata's own ``e(ll_0)`` after ``zip`` keeps the
+    inflation regressors), and with ``sigma`` free after ``tobit``.
 
     Examples
     --------
@@ -119,20 +172,26 @@ def fitstat(result: Any) -> pd.Series:
     mi = getattr(result, "model_info", None) or {}
     di = getattr(result, "data_info", None) or {}
     dg = getattr(result, "diagnostics", None) or {}
-    ll = _first(mi, "ll", "log_likelihood")
-    if ll is None:
-        ll = _first(dg, "log_likelihood", "Log-Likelihood")
+    kind = _kind(result)
+    if kind in ("tpoisson", "tnbreg"):
+        # model_info["ll"] is the truncation point of these two
+        ll = _first(dg, "log_likelihood")
+    else:
+        ll = _first(mi, "ll", "log_likelihood")
+        if ll is None:
+            ll = _first(dg, "log_likelihood", "Log-Likelihood")
     ll0 = _first(mi, "ll_null", "log_likelihood_0", "ll_0")
     if ll0 is None:
         ll0 = _first(dg, "ll_null", "Log-Likelihood_0", "Log-Lik. (null)")
+    if ll0 is None and ll is not None:
+        ll0 = _null_loglik(result, kind)
     if ll is None or ll0 is None:
         raise MethodIncompatibility(
             "fitstat: this result stores no model and intercept-only "
             "log-likelihoods.",
             recovery_hint="Use it after sp.logit / probit / ologit / oprobit / "
-            "mlogit / poisson / nbreg.",
+            "mlogit / poisson / nbreg / zip_model / zinb / hurdle / tobit.",
         )
-    kind = _kind(result)
     N = int(_first(di, "nobs", "n_obs") or 0)
     if N <= 0:
         raise MethodIncompatibility(
@@ -151,7 +210,14 @@ def fitstat(result: Any) -> pd.Series:
         "ologit": len(cats) - 1,
         "oprobit": len(cats) - 1,
         "mlogit": len(cats) - 1,
+        "tpoisson": 1,
+        "tnbreg": 2,
+        "tobit": 2,
+        "zip": 2,
+        "hurdle_poisson": 2,
     }.get(kind)
+    if k0 is None and kind.startswith(("zinb", "hurdle")):
+        k0 = 3  # two constants and the dispersion
     lr = 2.0 * (ll - ll0)
     lr_df = int(K - k0) if k0 is not None else int(_first(mi, "lr_df") or K - 1)
     out: Dict[str, float] = {
@@ -217,6 +283,14 @@ def fitstat(result: Any) -> pd.Series:
             n_mode = float(pd.Series(yv).value_counts().max())
             out["r2_count"] = correct / N
             out["r2_count_adj"] = (correct - n_mode) / (N - n_mode)
+    elif kind == "tobit":
+        design = getattr(result, "_cm_design")
+        xb_t = design["X"] @ result.params.to_numpy(dtype=float)[:-1]
+        v_err = float(result.params.iloc[-1]) ** 2
+        v_xb = float(np.var(xb_t, ddof=1))
+        out["r2_mz"] = v_xb / (v_xb + v_err)
+        out["var_ystar"] = v_xb + v_err
+        out["var_error"] = v_err
     out["aic"] = -2.0 * ll + 2.0 * K
     out["aic_n"] = out["aic"] / N
     out["bic"] = -2.0 * ll + K * np.log(N)

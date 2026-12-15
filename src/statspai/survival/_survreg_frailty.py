@@ -155,6 +155,73 @@ def shared_frailty(
     )
 
 
+def streg_information(
+    V: np.ndarray,
+    family: str,
+    params: np.ndarray,
+    X: np.ndarray,
+    times: np.ndarray,
+    kind: str,
+    groups: SharedGroups,
+) -> np.ndarray:
+    """Covariance matrix printed by Stata ``streg, shared()`` in the
+    proportional-hazards metric (Weibull, Gompertz).
+
+    With ``H_i`` the cumulative hazard of row ``i`` without frailty and
+    ``phi_j`` the group term that depends on ``sum_i H_i``, the derivative
+    in ``b`` and the ancillary parameter ``a`` contains
+
+        ``phi_j'' (sum_i x_i H_i) (sum_i dH_i/da)``.
+
+    Stata's analytic Hessian has ``(sum_i x_i dH_i/da) (sum_i H_i)`` in its
+    place: the two sums carry each other's factor. The product is the same
+    for the constant, so only the slopes' rows with ``a`` are affected.
+    Located by comparing the inverse of ``e(V)`` with the exact information
+    element by element; every other element agrees to 1e-8. ``V`` is the
+    exact covariance matrix in the order (constant, slopes, ``a``,
+    ``log(theta)``).
+    """
+    k = X.shape[1]
+    a, ln_theta = params[k], params[k + 1]
+    th = float(np.exp(ln_theta))
+    rate = np.exp(X @ params[:k])
+    if family == "weibull":
+        H = rate * times ** np.exp(a)
+        Ha = H * np.exp(a) * np.log(times)
+    else:  # gompertz: H = rate (e^{a t} - 1) / a
+        at = a * times
+        if abs(a) * float(np.max(times)) < 1e-4:
+            H = rate * times * (1 + at / 2 + at**2 / 6)
+            Ha = rate * times**2 * (0.5 + at / 3 + at**2 / 8)
+        else:
+            H = rate * np.expm1(at) / a
+            Ha = (rate * times * np.exp(at) - H) / a
+    total = np.asarray(groups.M @ H)
+    D = groups.D
+    if kind == "gamma":
+        curv = (1.0 / th + D) * th**2 / (1.0 + th * total) ** 2
+    else:
+        # d^2/dH^2 of -(D - 1/2) log(u) / 2 + log K(sqrt(u) / th): complex
+        # step of the first derivative, itself a Bessel ratio
+        nu = np.abs(D - 0.5)
+        root = np.sqrt(1.0 + 2.0 * th * total)
+        z = root / th
+        ratio = special.kve(nu + 1.0, z) / special.kve(nu, z)
+        # (log K)' = nu / z - ratio and, from Bessel's equation,
+        # (log K)'' = 1 + nu^2 / z^2 - (log K)' / z - (log K)'^2
+        g1 = nu / z - ratio
+        g2 = 1.0 + (nu / z) ** 2 - g1 / z - g1**2
+        dz, d2z = 1.0 / root, -th / root**3
+        curv = 2.0 * (D - 0.5) * th**2 / root**4 + g2 * dz**2 + g1 * d2z
+    swapped = (groups.M @ (X * Ha[:, None])) * total[:, None]
+    exact = (groups.M @ (X * H[:, None])) * np.asarray(groups.M @ Ha)[:, None]
+    shift = -np.sum(curv[:, None] * (swapped - exact), axis=0)
+    info = np.linalg.inv(V)
+    info[:k, k] += shift
+    info[k, :k] += shift
+    return np.asarray(np.linalg.inv(info))
+
+
 def aft_to_ph(
     params: pd.Series, V: np.ndarray
 ) -> Tuple[pd.Series, pd.Series, np.ndarray]:

@@ -352,7 +352,7 @@ def match(
         ``psmatch2 , radius caliper()`` at the width ``caliper * sd``).
     replace : bool, default True
         Match with replacement (nearest-neighbor only).
-    ties : {'all', 'first'}, default 'all'
+    ties : {'all', 'first', 'matchit'}, default 'all'
         What to do, under matching with replacement, when more units are
         exactly as close as the ``n_matches``-th nearest. ``'all'`` keeps
         every one of them and splits the weight, as Stata ``teffects`` and
@@ -361,7 +361,19 @@ def match(
         rule of Stata ``psmatch2`` without its ``ties`` option; a warning
         then says how many units were affected. With continuous covariates
         there are no exact ties and the two agree. Before 1.39 the default
-        was ``'first'``.
+        was ``'first'``. Without replacement both take the first free
+        control in data order; that is also the rule of ``arm::matching``
+        (with ``m_order='data'``) and of ``MatchIt`` on a distance matrix.
+        ``'matchit'`` picks the control that R ``MatchIt::matchit(method =
+        "nearest")`` picks on a propensity score, with or without
+        replacement. MatchIt lists all units by score, equal scores in data
+        order, and compares the closest control on either side of the
+        treated unit: at equal distance the one fewer places away in the list
+        wins, then the left one. It is not the first or the last control of
+        a tie. Use it to reproduce a MatchIt sample (with
+        ``m_order='largest'``, its default order, and ``ratio_order='rounds'``
+        for several matches); it needs ``estimand='ATT'`` and the score as
+        the distance.
     tie_tolerance : float, default 0
         With ``ties='all'``, how far apart two scaled squared distances may
         be and still count as tied.
@@ -1248,8 +1260,10 @@ class MatchEstimator:
             )
         self.replace = bool(replace)
         self.ties = str(ties).lower()
-        if self.ties not in ("first", "all"):
-            raise ValueError(f"match: ties must be 'first' or 'all', got {ties!r}")
+        if self.ties not in ("first", "all", "matchit"):
+            raise MethodIncompatibility(
+                f"match: ties must be 'first', 'all' or 'matchit', got {ties!r}"
+            )
         self.tie_tolerance = float(tie_tolerance)
         if self.tie_tolerance < 0:
             raise ValueError("match: tie_tolerance must be >= 0")
@@ -1385,6 +1399,7 @@ class MatchEstimator:
                 self.distance = None  # CEM doesn't use distance
 
         self._validate()
+        self._validate_matchit_ties()
 
     def _validate(self) -> None:
         if self.strata_col is not None and self.method != "stratify":
@@ -1640,6 +1655,31 @@ class MatchEstimator:
         if self.estimand != "ATT" and self.se_method == "psmatch2":
             raise MethodIncompatibility(
                 "match: se_method='psmatch2' is only defined for estimand='ATT'"
+            )
+
+    def _validate_matchit_ties(self) -> None:
+        """``ties='matchit'`` is a rule for a scalar score, one way round."""
+        if self.ties != "matchit":
+            return
+        problems = []
+        if self.method != "nearest" or self.distance != "propensity":
+            problems.append("a distance other than the propensity score")
+        if self.estimand != "ATT":
+            problems.append("estimand='ATE'")
+        if self._has_pair_options:
+            problems.append("exact= / covariate_calipers= / mahvars=")
+        if not self.replace and self.m_order in ("closest", "farthest"):
+            problems.append(f"m_order={self.m_order!r}")
+        if not self.replace and self.n_matches > 1 and self.ratio_order != "rounds":
+            problems.append("ratio_order='unit' with several matches")
+        if problems:
+            raise MethodIncompatibility(
+                "match: ties='matchit' reproduces nearest-neighbour matching on "
+                f"a propensity score in R MatchIt; not with {', '.join(problems)}.",
+                recovery_hint="Use ties='all' (with replacement) or ties='first', "
+                "or pass ratio_order='rounds' and m_order='largest', MatchIt's "
+                "defaults.",
+                diagnostics={"problems": problems},
             )
 
     @property
@@ -2676,7 +2716,7 @@ class MatchEstimator:
         it; the count does.
         """
         stats = getattr(self, "_tie_stats", None)
-        if not stats or not self.replace:
+        if not stats or not self.replace or self.ties == "matchit":
             return
         n_tied = int(stats["targets"])
         model_info["n_units_with_tied_matches"] = n_tied
@@ -4101,6 +4141,10 @@ class MatchEstimator:
             target_order = np.arange(n_target, dtype=float)
         if pool_order is None:
             pool_order = np.arange(dist.shape[1], dtype=float)
+        if self.ties == "matchit" and dist.shape[1] > 0:
+            return self._nn_match_matchit(
+                dist, caliper, target_order, pool_order, pscore_target, pscore_pool
+            )
 
         def _nearest_indices(d: np.ndarray, k: int) -> np.ndarray:
             finite = np.isfinite(d)
@@ -4222,6 +4266,34 @@ class MatchEstimator:
         return self._nn_match_replace(
             dist, caliper, pool_order, pscore_target, pscore_pool
         )
+
+    def _nn_match_matchit(
+        self,
+        dist: np.ndarray,
+        caliper: Optional[float],
+        target_order: np.ndarray,
+        pool_order: np.ndarray,
+        pscore_target: Optional[np.ndarray],
+        pscore_pool: Optional[np.ndarray],
+    ) -> Tuple[List[np.ndarray], List[np.ndarray]]:
+        """Matches with R ``MatchIt``'s choice among equally close controls."""
+        from ._matchit_ties import matchit_neighbors
+
+        found = matchit_neighbors(
+            np.asarray(pscore_target, dtype=float),
+            np.asarray(pscore_pool, dtype=float),
+            target_order,
+            pool_order,
+            int(self.n_matches),
+            (
+                np.arange(dist.shape[0])
+                if self.replace
+                else self._target_processing_order(dist, target_order, pscore_target)
+            ),
+            self.replace,
+            caliper,
+        )
+        return found, [np.full(len(m), 1.0 / max(len(m), 1)) for m in found]
 
     def _nn_match_noreplace_score(
         self,

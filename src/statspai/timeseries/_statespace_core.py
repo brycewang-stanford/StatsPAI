@@ -255,9 +255,10 @@ def initial_state(
 ) -> Tuple[np.ndarray, np.ndarray, str]:
     """Moments of ``X_0`` and the rule that produced the covariance."""
     m = F.shape[1]
-    if init not in ("auto", "stationary", "diffuse"):
+    if init not in ("auto", "stationary", "diffuse", "steady_state"):
         raise MethodIncompatibility(
-            f"init={init!r} is not one of 'auto', 'stationary', 'diffuse', " "'exact'."
+            f"init={init!r} is not one of 'auto', 'stationary', 'diffuse', "
+            "'exact', 'steady_state'."
         )
     mean = np.zeros(m) if x0 is None else np.array(x0, dtype=float).reshape(-1)
     if mean.shape != (m,):

@@ -20,13 +20,19 @@ van der Laan, M. J., Polley, E. C., & Hubbard, A. E. (2007).
 Super Learner. Statistical Applications in Genetics and Molecular Biology, 6(1). [@vanderlaan2007super]
 """
 
+from ._sl_tools import LearnerScreener, sl_importance, sl_screener
 from .collaborative import ctmle
+from .cv_schemes import CVFolds, cv_folds
+from .density import ConditionalDensity, conditional_density
 from .hal_tmle import HALClassifier, HALRegressor, hal_tmle
 from .lmtp import lmtp
 from .ltmle import LTMLEResult, ltmle
 from .ltmle_msm import LTMLEMSMResult, ltmle_msm
 from .ltmle_survival import LTMLESurvivalResult, ltmle_survival
+from .optimal_rule import OptimalRuleResult, optimal_rule
+from .shift import tmle_shift
 from .super_learner import SuperLearner, super_learner
+from .survival_curves import survival_tmle
 from .tmle import TMLE, tmle
 
 __all__ = [
@@ -45,4 +51,15 @@ __all__ = [
     "ctmle",
     "HALRegressor",
     "HALClassifier",
+    "optimal_rule",
+    "OptimalRuleResult",
+    "tmle_shift",
+    "conditional_density",
+    "ConditionalDensity",
+    "survival_tmle",
+    "cv_folds",
+    "CVFolds",
+    "sl_screener",
+    "sl_importance",
+    "LearnerScreener",
 ]

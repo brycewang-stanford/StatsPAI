@@ -161,6 +161,7 @@ def fit_re_variant(
     cov_kwargs: Dict[str, Any],
     random_method: str,
     effect: str,
+    iterate: bool = False,
 ) -> CREFit:
     """Random-effects GLS with plm's ``random.method`` / ``effect``
     variance components (see :mod:`._re_variants`)."""
@@ -169,7 +170,7 @@ def fit_re_variant(
     complete = dep.notna().to_numpy() & exog.notna().all(axis=1).to_numpy()
     if not complete.all():
         dep, exog = dep[complete], exog[complete]
-    comps = re_components(dep, exog, random_method, effect)
+    comps = re_components(dep, exog, random_method, effect, iterate=iterate)
     comps["random_method"] = random_method
     return fit_cre(dep, exog, [], cov_kwargs, components=comps)
 
@@ -230,6 +231,7 @@ def fit_cre(
             "re_theta_summary": components.get("theta_summary"),
             "re_sigma2_lambda": components.get("sigma2_lambda"),
             "re_random_method": components.get("random_method"),
+            "re_fit_info": components.get("fit_info") or {},
         }
     pooled = PooledOLS(wy, wx).fit(**cov_kwargs)
 

@@ -257,6 +257,34 @@ _COMMAND_OPTIONS: Dict[str, _Table] = {
     "prais": (("rhotype", 3), ("twostep", 3)),
     # [R] cnsreg: constraints(), minimum abbreviation c().
     "cnsreg": (("constraints", 1),),
+    # [R] reg3, [R] sureg: constraints() is c(); isure is written out
+    "reg3": (("constraints", 1), ("endog", 4), ("exog", 4), ("inst", 4)),
+    "sureg": (("constraints", 1),),
+    # batch-7 translations (_stata_more_models.py), from the syntax diagrams
+    "cointreg": (
+        ("kernel", 4),
+        ("bwidth", 4),
+        ("eqtrend", 3),
+        ("xtrend", 2),
+        ("eqdet", 3),
+        ("xdet", 2),
+        ("dmaxorder", 4),
+        ("btrunc", 4),
+    ),
+    "qcount": (("quantile", 1), ("repetition", 1)),
+    "stintreg": (("distribution", 1), ("ancillary", 3), ("tratio", 2)),
+    "tnbreg": (("dispersion", 4),),
+    "alpha": (
+        ("casewise", 1),
+        ("detail", 1),
+        ("generate", 1),
+        ("item", 1),
+        ("label", 1),
+        ("min", 1),
+        ("reverse", 1),
+        ("std", 1),
+        ("asis", 1),
+    ),
     "nl": (("initial", 2),),
     # [TS] threshold: threshvar(), regionvars(), trim(), nthresholds(),
     # optthresh(), consinvariant, ssrs; none has a documented abbreviation.
@@ -322,7 +350,12 @@ _COMMAND_OPTIONS: Dict[str, _Table] = {
     "rdms": (("cvar", 1),),
     "rdmcplot": (("cvar", 1),),
     # [ST] streg: distribution(), frailty(), time and tratio.
-    "streg": (("distribution", 1), ("frailty", 2), ("tratio", 2)),
+    "streg": (
+        ("distribution", 1),
+        ("frailty", 2),
+        ("tratio", 2),
+        ("ancillary", 3),
+    ),
     # [XT] xtregar: rhot:ype(), two:step; [XT] xttobit / xtintreg:
     # intm:ethod(), intp:oints().
     "xtregar": (("rhotype", 4), ("twostep", 3)),
@@ -543,6 +576,11 @@ _DISPLAY_BY_COMMAND = {
     "stcrreg": {"noshr", "noshow"},
     "power": {"table", "graph", "notitle", "saving", "parallel"},
     "gsbounds": {"nopvalues", "graphbounds", "matlistopts"},
+    # what reg3 / sureg print besides the system
+    "reg3": {"first", "nofooter", "corr"},
+    "sureg": {"nofooter", "corr"},
+    "alpha": {"item", "label", "detail"},
+    "stintreg": {"nohr", "noshow"},
 }
 
 

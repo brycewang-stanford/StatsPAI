@@ -25,21 +25,23 @@ the restrictions the path diagram imposes; and latent variables measured by
 several error-prone indicators, whose effects a regression on any one
 indicator would attenuate.
 
-The estimation is in :mod:`statspai.structural._sem_engine`. Multiple groups
-and categorical indicators are not implemented.
+The estimation is in :mod:`statspai.structural._sem_engine`, with sampling
+weights, clusters or several groups in :mod:`statspai.structural._sem_multi`.
+Categorical indicators are not implemented here (see :func:`statspai.gsem`).
 """
 
 from __future__ import annotations
 
 import ast
 import re
-from typing import Any, ClassVar, Dict, List, Literal, Optional, Tuple
+from typing import Any, ClassVar, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import MethodIncompatibility
 from ._sem_engine import fit_sem
+from ._sem_multi import EQUAL, fit_sem_multi
 
 __all__ = ["path_analysis", "PathAnalysisResult"]
 
@@ -82,6 +84,11 @@ class PathAnalysisResult(ResultProtocolMixin):
         Rows used. ``n_dropped`` counts the rest, and ``n_patterns`` the
         distinct patterns of missing values among the rows used (one with
         complete data).
+    group_sizes : pandas.Series or None
+        Rows per group, with ``group=``. Then ``params`` has a ``group``
+        column, ``implied_cov``, ``sample_cov`` and ``latent_cov`` are dicts
+        of tables by group level, and ``implied_mean`` and ``r2`` have one
+        column per group.
 
     Examples
     --------
@@ -117,6 +124,7 @@ class PathAnalysisResult(ResultProtocolMixin):
         implied_mean: Optional[pd.Series] = None,
         factor_scores: Optional[pd.DataFrame] = None,
         n_patterns: int = 1,
+        group_sizes: Optional[pd.Series] = None,
     ) -> None:
         self.params = params
         self.fit = fit
@@ -132,6 +140,7 @@ class PathAnalysisResult(ResultProtocolMixin):
         self.implied_mean = implied_mean
         self.factor_scores = factor_scores
         self.n_patterns = n_patterns
+        self.group_sizes = group_sizes
 
     def effect(self, name: str) -> pd.Series:
         """The row of a defined (``:=``) or labelled parameter."""
@@ -150,8 +159,13 @@ class PathAnalysisResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         f = self.fit
+        latent = (
+            next(iter(self.latent_cov.values()))
+            if isinstance(self.latent_cov, dict)
+            else self.latent_cov
+        )
         lines = [
-            ("Structural equation model" if len(self.latent_cov) else "Path analysis")
+            ("Structural equation model" if len(latent) else "Path analysis")
             + " (maximum likelihood)",
             "=" * 66,
             f"  Observations : {self.n_obs}"
@@ -166,10 +180,14 @@ class PathAnalysisResult(ResultProtocolMixin):
             f"  Model test   : chi2({f['df']}) = {f['chisq']:.3f}"
             + (f", p = {f['pvalue']:.4f}" if f["df"] > 0 else "  (saturated)"),
         ]
+        if self.group_sizes is not None:
+            sizes = ", ".join(f"{k} {v}" for k, v in self.group_sizes.items())
+            lines.insert(3, f"  Groups       : {sizes}")
         if "chisq_scaled" in f and f["df"] > 0:
             lines.append(
                 f"  Scaled test  : chi2({f['df']}) = {f['chisq_scaled']:.3f}, "
-                f"p = {f['pvalue_scaled']:.4f}  (Satorra-Bentler)"
+                f"p = {f['pvalue_scaled']:.4f}  "
+                + ("(Satorra-Bentler)" if self.se == "robust" else "(Yuan-Bentler)")
             )
         if f["df"] > 0:
             lines.append(
@@ -188,9 +206,13 @@ class PathAnalysisResult(ResultProtocolMixin):
         with pd.option_context("display.width", 200, "display.precision", 4):
             lines.append(shown.to_string(index=False, na_rep=""))
         lines.append("-" * 66)
-        lines.append(
-            "R-squared: " + ", ".join(f"{k} {v:.3f}" for k, v in self.r2.items())
-        )
+        if isinstance(self.r2, pd.DataFrame):
+            lines.append("R-squared:")
+            lines.append(self.r2.to_string(float_format=lambda v: f"{v:.3f}"))
+        else:
+            lines.append(
+                "R-squared: " + ", ".join(f"{k} {v:.3f}" for k, v in self.r2.items())
+            )
         return "\n".join(lines)
 
     def __repr__(self) -> str:
@@ -247,11 +269,11 @@ def _safe_eval(expr: str, values: Dict[str, float]) -> float:
 
 
 def _parse(model: str) -> Dict[str, Any]:
-    Term = Tuple[str, str, Optional[str], Optional[float]]
+    Term = Tuple[str, str, Any, Any]  # a tuple label holds one per group
     loadings: List[Term] = []
     regressions: List[Term] = []
     covariances: List[Term] = []
-    intercepts: List[Tuple[str, Optional[str], Optional[float]]] = []
+    intercepts: List[Tuple[str, Any, Any]] = []
     defined: List[Tuple[str, str]] = []
     statements: List[str] = []
     for raw in model.replace(";", "\n").splitlines():
@@ -261,13 +283,18 @@ def _parse(model: str) -> Dict[str, Any]:
     if not statements:
         raise MethodIncompatibility("path_analysis: the model is empty.")
 
-    def modifier(term: str) -> Tuple[str, Optional[str], Optional[float]]:
-        """``(variable, label, fixed)``; a fixed value of NaN means ``NA*``."""
+    def modifier(term: str) -> Tuple[str, Any, Any]:
+        """``(variable, label, fixed)``; a fixed value of NaN means ``NA*``,
+        and ``c(...)`` gives tuples with one element per group."""
         term = term.strip()
         if "*" not in term:
             return term.replace(" ", ""), None, None
         mod, var = (t.strip() for t in term.split("*", 1))
         var = var.replace(" ", "")
+        per_group = re.fullmatch(r"c\((.*)\)", mod)
+        if per_group:
+            parts = [modifier(f"{m}*{var}") for m in per_group.group(1).split(",")]
+            return var, tuple(a[1] for a in parts), tuple(a[2] for a in parts)
         if mod == "NA":
             return var, None, float("nan")
         try:
@@ -277,7 +304,8 @@ def _parse(model: str) -> Dict[str, Any]:
                 raise MethodIncompatibility(
                     f"path_analysis: cannot read the modifier {mod!r} in "
                     f"{term!r}; use a label, a number or NA.",
-                    recovery_hint="start(), equal() and c() are not supported.",
+                    recovery_hint="start() and equal() are not supported; "
+                    "c(...) gives one modifier per group.",
                 ) from None
             return var, mod, None
 
@@ -352,6 +380,10 @@ def path_analysis(
     auto_cov_y: bool = False,
     missing: str = "listwise",
     rmsea_divisor: Literal["n", "n-1"] = "n",
+    group: Optional[str] = None,
+    group_equal: Union[str, Sequence[str]] = (),
+    weights: Optional[str] = None,
+    cluster: Optional[str] = None,
 ) -> PathAnalysisResult:
     """Fit a path model or a structural equation model by maximum likelihood.
 
@@ -381,12 +413,16 @@ def path_analysis(
     data : pandas.DataFrame
         One numeric column per observed variable. See ``missing`` for rows
         with missing values.
-    se : {'standard', 'robust'}, default 'standard'
+    se : {'standard', 'robust', 'sandwich', 'oim'}, default 'standard'
         ``'standard'`` uses the expected information matrix and is correct
         under multivariate normality. ``'robust'`` is the Satorra-Bentler
         sandwich built from the fourth moments of the data, with a scaled
         test statistic, for when the disturbances are heavy-tailed or
-        heteroskedastic (lavaan's ``estimator = "MLM"``).
+        heteroskedastic (lavaan's ``estimator = "MLM"``). ``'sandwich'`` is
+        the Huber-White covariance of the casewise scores with the observed
+        information (lavaan's ``estimator = "MLR"``), which weights,
+        clusters and groups allow; weights or clusters imply it.
+        ``'oim'`` is the inverse observed information, Stata's default.
     alpha : float, default 0.05
         One minus the confidence level.
     meanstructure : bool, default False
@@ -424,7 +460,29 @@ def path_analysis(
         ``'n-1'`` reproduces Stata's ``estat gof``, which is larger by
         ``sqrt(N / (N - 1))``. Both conventions are in common use. The
         chi-square, CFI, TLI and SRMR are the same in lavaan and Stata and
-        do not depend on this option.
+        do not depend on this option. With groups the RMSEA carries the
+        factor ``sqrt(number of groups)`` of lavaan.
+    group : str, optional
+        Column of a multiple-group model: the model is fitted to each of its
+        levels at once, with every parameter free to differ unless it is
+        tied. A label used once, ``y ~ b*x``, is one parameter common to all
+        groups; ``y ~ c(b1, b2)*x`` gives each group its own, in the order
+        of the levels (sorted, or the order of a categorical), and
+        ``c(1, NA)*x`` fixes it in the first group only. Group-specific
+        labels make differences testable: ``gap := b1 - b2``.
+    group_equal : str or list of str, optional
+        Classes of parameters to hold equal across groups: ``"loadings"``,
+        ``"intercepts"``, ``"regressions"``, ``"residuals"``,
+        ``"residual_covariances"``, ``"means"`` (of the latent variables),
+        ``"lv_variances"`` and ``"lv_covariances"`` (lavaan
+        ``group.equal``). With equal intercepts the latent means are free
+        in all groups but the first. ``["loadings", "intercepts",
+        "regressions"]`` is the default of Stata's ``sem, group()``.
+    weights : str, optional
+        Column of sampling weights (Stata ``[pw=]``, lavaan
+        ``sampling.weights``), rescaled to sum to the number of rows.
+    cluster : str, optional
+        Cluster identifier of the rows.
 
     Returns
     -------
@@ -446,6 +504,14 @@ def path_analysis(
     that differs is ``auto_cov_y``:
     a model with two or more terminal outcomes needs ``auto_cov_y=True`` to
     reproduce ``sem()``, or the covariance written out.
+
+    With ``group=`` or ``cluster=`` the means are modelled, as in lavaan. The
+    sandwich has no small-sample factor, as in lavaan; the variances of
+    Stata's ``vce(robust)`` are larger by ``N / (N - 1)``. With clusters the
+    factor is ``G / (G - 1)``, as in both. ``chisq_scaled`` is then the
+    Yuan-Bentler statistic of lavaan's ``MLR``.
+    ``chisq`` of two fits that differ only in ``group_equal`` gives the
+    likelihood-ratio test of the restrictions (measurement invariance).
 
     A latent variable is identified by its indicators alone only with three
     or more of them (two, if it is related to something else in the model).
@@ -492,13 +558,23 @@ def path_analysis(
     >>> fit2 = sp.path_analysis("skill =~ t1 + t2 + t3\\ny ~ b*skill", df2)
     >>> bool(abs(fit2.effect("b")["est"] - 0.8) < 0.15)
     True
+
+    The same regression in two groups, with its difference:
+
+    >>> df["school"] = np.repeat(["a", "b"], n // 2)
+    >>> df.loc[df["school"] == "b", "y"] += 0.5 * df["m1"]
+    >>> fit3 = sp.path_analysis("y ~ c(ba, bb)*m1 + m2 + x\\ngap := bb - ba",
+    ...                         df, group="school")
+    >>> bool(abs(fit3.effect("gap")["est"] - 0.5) < 0.2)
+    True
     """
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility("path_analysis: data must be a DataFrame.")
     se = str(se).lower()
-    if se not in ("standard", "robust"):
+    if se not in ("standard", "robust", "sandwich", "oim"):
         raise MethodIncompatibility(
-            f"path_analysis: se must be 'standard' or 'robust', got {se!r}."
+            "path_analysis: se must be 'standard', 'robust', 'sandwich' or 'oim', "
+            f"got {se!r}."
         )
     if not (0.0 < alpha < 1.0):
         raise MethodIncompatibility("path_analysis: alpha must be between 0 and 1.")
@@ -513,6 +589,62 @@ def path_analysis(
             f"path_analysis: rmsea_divisor must be 'n' or 'n-1', got {rmsea_divisor!r}."
         )
     spec = _parse(model)
+    equal = [group_equal] if isinstance(group_equal, str) else list(group_equal)
+    equal = [str(v).lower().replace(".", "_") for v in equal]
+    unknown = [v for v in equal if v not in EQUAL]
+    if unknown or (equal and group is None):
+        raise MethodIncompatibility(
+            (
+                f"path_analysis: group_equal does not know {unknown}."
+                if unknown
+                else "path_analysis: group_equal needs group=."
+            ),
+            recovery_hint=f"Choose among {list(EQUAL)}.",
+        )
+    if (
+        group is not None
+        or weights is not None
+        or cluster is not None
+        or se in ("sandwich", "oim")
+    ):
+        if se == "robust" or (weights is not None and se == "oim"):
+            raise MethodIncompatibility(
+                f"path_analysis: se={se!r} is not available with "
+                + ("weights=." if weights is not None else "group= or cluster=."),
+                recovery_hint="Use se='sandwich'.",
+            )
+        if weights is not None or cluster is not None:
+            se = "sandwich"
+        pieces = fit_sem_multi(
+            spec,
+            data,
+            se=se,
+            alpha=alpha,
+            meanstructure=bool(meanstructure),
+            std_lv=bool(std_lv),
+            growth=bool(growth),
+            auto_cov_y=bool(auto_cov_y),
+            evaluate=_safe_eval,
+            missing=how,
+            rmsea_divisor=divisor,
+            group=group,
+            group_equal=equal,
+            weights=weights,
+            cluster=cluster,
+        )
+        return PathAnalysisResult(model=model, se=se, **pieces)
+    per_group = [
+        t
+        for key in ("loadings", "regressions", "covariances", "intercepts")
+        for t in spec[key]
+        if isinstance(t[-1], tuple)
+    ]
+    if per_group:
+        raise MethodIncompatibility(
+            "path_analysis: a c(...) modifier gives one value per group and "
+            "needs group=.",
+            recovery_hint="Pass group=<column>, or write a single modifier.",
+        )
     pieces = fit_sem(
         spec,
         data,

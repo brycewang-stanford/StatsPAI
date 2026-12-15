@@ -45,7 +45,12 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from ._spec_counter import is_resample, multiplicity_violation, record_specifications
+from ._spec_counter import (
+    first_search_warning,
+    is_resample,
+    multiplicity_violation,
+    record_specifications,
+)
 
 __all__ = [
     "check_design",
@@ -676,6 +681,8 @@ def check_design(
         are written for would otherwise count one "specification" per
         group).
     """
+    from ._silence import is_silenced
+
     user, stacklevel = _call_site()
     if not user or not isinstance(data, pd.DataFrame) or not isinstance(formula, str):
         return []
@@ -695,7 +702,7 @@ def check_design(
         _warn(found, entry, stacklevel + 1)
         return found
     n_used = _n_used(result)
-    key = "|".join(
+    model = "|".join(
         str(x)
         for x in (
             entry,
@@ -704,13 +711,19 @@ def check_design(
             vcov if not isinstance(vcov, Mapping) else sorted(vcov.items()),
             cluster,
             weights if isinstance(weights, str) else (weights is not None),
-            # a bootstrap resample (repeated row labels) drops a different
-            # number of incomplete rows each time; it is the same
-            # specification, so its N is not part of the key
-            "resample" if is_resample(data) else n_used,
         )
     )
-    record = record_specifications(data, spec["outcome"], [key])
+    # a bootstrap resample (repeated row labels) drops a different number of
+    # incomplete rows each time; it is the same specification, so its N is
+    # not part of the key
+    key = f"{model}|{'resample' if is_resample(data) else n_used}"
+    record = record_specifications(
+        data,
+        spec["outcome"],
+        [key],
+        model=model,
+        columns=[spec["outcome"], *spec["regressors"]],
+    )
     _put(result, "multiplicity", record)
     extra = multiplicity_violation(record)
     if extra is not None:
@@ -719,6 +732,12 @@ def check_design(
         stored = _get_list(result)
         stored.extend(found)
         _put(result, DESIGN_VIOLATIONS_KEY, stored)
+    if extra is not None and extra["severity"] == "warning":
+        # once per model and dataset: a rolling-window loop is one model
+        silenced = is_silenced("specification_search")
+        if not silenced and not first_search_warning(data, spec["outcome"], model):
+            _warn([v for v in found if v is not extra], entry, stacklevel + 1)
+            return found
     _warn(found, entry, stacklevel + 1)  # + the frame of _warn itself
     return found
 

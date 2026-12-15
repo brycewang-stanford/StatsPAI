@@ -174,7 +174,7 @@ def test_robreg_reads_factor_terms(dirty):
 
 def test_robreg_refusals(dirty):
     with pytest.raises(MethodIncompatibility, match="method must be"):
-        sp.robreg("y ~ x", dirty, method="lts")
+        sp.robreg("y ~ x", dirty, method="lms")
     with pytest.raises(MethodIncompatibility, match="uses the bisquare"):
         sp.robreg("y ~ x", dirty, method="mm", psi="huber")
     with pytest.raises(MethodIncompatibility, match="not both"):

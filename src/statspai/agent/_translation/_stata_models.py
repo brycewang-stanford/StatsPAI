@@ -58,7 +58,7 @@ def _numbers(text: str) -> List[int]:
 def constraints_written_out(store: Dict[int, str], line: str) -> str:
     """``constraints(1 2)`` with the text of constraints 1 and 2. Raises
     ``KeyError`` for a number that was never defined."""
-    if not re.match(r"\s*cnsreg\b", line):
+    if not re.match(r"\s*(?:cnsreg|reg3|sureg|glm)\b", line):
         return line
 
     def write(m: "re.Match[str]") -> str:

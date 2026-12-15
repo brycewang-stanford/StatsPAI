@@ -175,7 +175,6 @@ def test_translated_command_reproduces_stata(ref, card, options):
     [
         (", wmatrix(cluster cl) vce(robust)", "vce"),
         (", wmatrix(hac bartlett 2)", "wmatrix"),
-        (", igmm", "igmm"),
     ],
 )
 def test_combinations_without_a_counterpart_are_reported(card, options, lost):

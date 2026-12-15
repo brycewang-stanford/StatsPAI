@@ -4,8 +4,11 @@
 count observed only when it lies above ``ll`` (and, optionally, below
 ``ul``), most often the zero-truncated case ``ll = 0`` (the number of
 visits among visitors). Observation ``i`` contributes
-``ln f(y_i) - ln Pr(ll < Y <= ul - 1)``, with ``f`` the Poisson or NB2
-probability function and mean ``mu_i = exp(x_i'b)``.
+``ln f(y_i) - ln Pr(ll < Y <= ul - 1)``, with ``f`` the Poisson, NB2 or NB1
+probability function and mean ``mu_i = exp(x_i'b)``. NB1 (variance
+``mu (1 + delta)``, Stata's ``dispersion(constant)``) is NB2 with an
+``alpha_i = delta / mu_i`` of its own in every row, which is how the code
+below writes it.
 """
 
 from __future__ import annotations
@@ -26,7 +29,8 @@ __all__ = ["tpoisson", "tnbreg"]
 
 
 def _log_pmf(j: Any, xb: np.ndarray, lnalpha: Optional[Any]) -> np.ndarray:
-    """``ln Pr(Y = j)`` for Poisson (``lnalpha`` None) or NB2; complex-safe."""
+    """``ln Pr(Y = j)`` for Poisson (``lnalpha`` None) or NB2 (``lnalpha`` a
+    scalar, or one value per row for NB1); complex-safe."""
     j = np.asarray(j, dtype=float)
     mu = np.exp(xb)
     if lnalpha is None:
@@ -165,6 +169,7 @@ def _fit(
     cluster: Any,
     alpha: float,
     formula: Optional[str],
+    constant: bool = False,
 ) -> EconometricResults:
     from ..core._vcov import ml_vcov
     from ..core._vcov_spec import parse_se_request
@@ -190,9 +195,12 @@ def _fit(
         )
     k = X.shape[1]
 
+    def log_alpha(last: Any, xb: np.ndarray) -> Any:
+        return last - xb if constant else last
+
     def obs_loglik(t: np.ndarray) -> np.ndarray:
         xb = X @ t[:k]
-        lna = t[k] if negbin else None
+        lna = log_alpha(t[k], xb) if negbin else None
         return np.asarray(_log_pmf(Y, xb, lna) - _log_inside(xb, lna, lo, hi))
 
     # start: Poisson on log(y) via least squares, then the truncated Poisson
@@ -218,7 +226,8 @@ def _fit(
             clusters=cl,
         )
     )
-    names = [INTERCEPT] + x_names + (["lnalpha"] if negbin else [])
+    last_name = "lndelta" if constant else "lnalpha"
+    names = [INTERCEPT] + x_names + ([last_name] if negbin else [])
     se = se_from_vcov(V)
     p = len(theta)
 
@@ -227,7 +236,7 @@ def _fit(
 
     def null_ll(t: np.ndarray) -> np.ndarray:
         xb = X0 @ t[:1]
-        lna = t[1] if negbin else None
+        lna = log_alpha(t[1], xb) if negbin else None
         return np.asarray(_log_pmf(Y, xb, lna) - _log_inside(xb, lna, lo, hi))
 
     t0, *_ = ml_fit(
@@ -244,6 +253,8 @@ def _fit(
         "gradient_norm": gnorm,
         "n_iter": n_iter,
         "vce": kind if cluster is None else f"cluster({cluster})",
+        "robust": kind,
+        "cluster": cluster,
         "ll_null": ll0,
         "lr_chi2": lr,
         "lr_df": k - 1,
@@ -253,6 +264,8 @@ def _fit(
     }
     if negbin:
         info["dispersion"] = float(np.exp(theta[k]))
+        info["dispersion_type"] = "NB1" if constant else "NB2"
+        info["dispersion_label"] = "delta" if constant else "alpha"
         # LR test of alpha = 0 against the truncated Poisson (boundary:
         # chibar2(01), half the chi2(1) tail, as Stata prints)
         lr_a = max(2.0 * (loglik - ll_pois), 0.0)
@@ -280,7 +293,10 @@ def _fit(
             "bic": -2.0 * loglik + np.log(n) * p,
         },
     )
-    _bind_count_predict(res, x_names, negbin, lo, hi)
+    _bind_count_predict(res, x_names, negbin, lo, hi, constant)
+    if constant:
+        _bind_margins(res, names[:k], V, lo, formula)
+        return res
     res._count_state = {  # type: ignore[attr-defined]
         "model": "tnbreg" if negbin else "tpoisson",
         "terms": list(names[:k]),
@@ -295,19 +311,55 @@ def _fit(
     return res
 
 
+def _bind_margins(
+    res: EconometricResults,
+    terms: List[str],
+    V: np.ndarray,
+    ll: Optional[int],
+    formula: Optional[str],
+) -> None:
+    """``sp.margins`` after the truncated NB1, read through the adapter of
+    ``sp.count_reg`` (the same likelihood)."""
+    from ._count_observe import Observation
+    from ._count_pmf import DISTS
+
+    k = len(terms)
+    res.data_info["var_cov"] = V
+    if formula is not None:
+        res.model_info["formula"] = formula
+    res._count = Observation(  # type: ignore[attr-defined]
+        DISTS["nb1"], truncate=(ll, None)
+    )
+    res._count_terms = {  # type: ignore[attr-defined]
+        "eqs": {"mean": list(terms)},
+        "written": {"mean": list(terms)},
+        "positions": [np.arange(k), np.array([k])],
+        "index_names": ["mean", "lndelta"],
+    }
+
+    def adapter(predict: Optional[str] = None) -> Any:
+        from ..postestimation._ldv_count_reg import CountRegModel
+
+        return CountRegModel(res)
+
+    res._margins_adapter = adapter  # type: ignore[attr-defined]
+
+
 def _bind_count_predict(
     res: EconometricResults,
     x_names: List[str],
     negbin: bool,
     lo: Optional[int],
     hi: Optional[int],
+    constant: bool,
 ) -> None:
     from ._ldv_predict import bind_predict
 
-    lna = float(res.params["lnalpha"]) if negbin else None
+    last = float(res.params.iloc[-1]) if negbin else None
 
     def cond_mean(idx: Dict[str, np.ndarray]) -> np.ndarray:
         xb = idx["xb"]
+        lna = last - xb if constant and last is not None else last
         start = 0 if lo is None else lo + 1
         inside = np.exp(_log_inside(xb, lna, lo, hi))
         if hi is not None:
@@ -409,11 +461,14 @@ def tnbreg(
     alpha: float = 0.05,
     *,
     formula: Optional[str] = None,
+    dispersion: str = "mean",
 ) -> EconometricResults:
-    """Truncated negative binomial (NB2) regression (Stata ``tnbreg``).
+    """Truncated negative binomial regression (Stata ``tnbreg``).
 
-    ``Var(Y) = mu (1 + alpha mu)`` before truncation, Stata's default
-    ``dispersion(mean)``; ``alpha`` is estimated as ``lnalpha``.
+    NB2 by default: ``Var(Y) = mu (1 + alpha mu)`` before truncation
+    (Stata's ``dispersion(mean)``), ``alpha`` estimated as ``lnalpha``.
+    ``dispersion="constant"`` is NB1, ``Var(Y) = mu (1 + delta)``, with
+    ``lndelta``.
 
     Parameters
     ----------
@@ -432,13 +487,17 @@ def tnbreg(
         ``model_info['dispersion']``).
     formula : str, optional
         ``"y ~ x1 + x2"`` in place of ``y=`` / ``x=``.
+    dispersion : {'mean', 'constant'}, default 'mean'
+        ``'mean'`` is NB2, ``'constant'`` NB1 (Stata ``tnbreg,
+        dispersion(constant)``, the zero-truncated NB1 for ``ll=0``).
 
     Returns
     -------
     EconometricResults
-        Coefficients then ``lnalpha``; ``model_info['dispersion']`` is
-        ``alpha`` and ``model_info['lr_alpha']`` the boundary LR test of
-        ``alpha = 0`` (``chibar2(01)``) against ``sp.tpoisson``.
+        Coefficients then ``lnalpha`` (``lndelta`` for NB1);
+        ``model_info['dispersion']`` is ``alpha`` (``delta``) and
+        ``model_info['lr_alpha']`` the boundary LR test that it is zero
+        (``chibar2(01)``) against ``sp.tpoisson``.
 
     Examples
     --------
@@ -452,4 +511,25 @@ def tnbreg(
     >>> list(fit.params.index)
     ['Intercept', 'x', 'lnalpha']
     """
-    return _fit("tnbreg", True, data, y, x, ll, None, vce, cluster, alpha, formula)
+    kinds = {"mean": False, "nb2": False, "constant": True, "nb1": True}
+    constant = kinds.get(str(dispersion).strip().lower())
+    if constant is None:
+        raise MethodIncompatibility(
+            f"tnbreg: dispersion={dispersion!r} is not 'mean' or 'constant'.",
+            recovery_hint="dispersion='mean' is NB2, dispersion='constant' is NB1.",
+            diagnostics={"dispersion": repr(dispersion)},
+        )
+    return _fit(
+        "tnbreg",
+        True,
+        data,
+        y,
+        x,
+        ll,
+        None,
+        vce,
+        cluster,
+        alpha,
+        formula,
+        constant=constant,
+    )

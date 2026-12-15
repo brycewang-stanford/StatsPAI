@@ -21,7 +21,7 @@ Im, K.S., Pesaran, M.H. & Shin, Y. (2003).
 """
 
 import warnings
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 import numpy as np
 import pandas as pd
@@ -29,6 +29,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._df_distribution import df_tau_pvalue
 
 # ---------------------------------------------------------------------------
 # Tabulated moments. Checked cell-by-cell against plm's copies (adj.levinlin,
@@ -499,6 +500,7 @@ def panel_unitroot(
     convention: str = "stata",
     dfcor: Optional[bool] = None,
     robust: bool = True,
+    p_approx: Literal["mackinnon1994", "asymptotic", "mackinnon1996"] = "mackinnon1994",
 ) -> PanelUnitRootResult:
     """
     Panel unit root test.
@@ -550,12 +552,10 @@ def panel_unitroot(
           conventions, so ``'plm'`` is ``purtest(test='madwu',
           p.approx='MacKinnon1994')``, except that a unit statistic above
           the range of the approximation gets p = 1 here (as in Stata and
-          statsmodels) where plm extends the polynomial. plm's default
-          ``p.approx='MacKinnon1996'`` is another approximation, not
-          implemented (HousePricesUS, lags=2, trend='ct': ``P`` = 99.7226
-          here, 99.7678 with MacKinnon1994 in plm, the difference being
-          one unit's p of 0.9776 against 1, and 99.8431 with plm's
-          default).
+          statsmodels) where plm extends the polynomial (HousePricesUS,
+          lags=2, trend='ct': ``P`` = 99.7226 here, 99.7678 in plm, the
+          difference being one unit's p of 0.9776 against 1). For plm's
+          default, ``p.approx='MacKinnon1996'``, see ``p_approx``.
     dfcor : bool, optional
         Residual variance of the per-unit ADF regressions (IPS, Fisher,
         plm-LLC) and of the Hadri residuals: rss/(n - K) if True, rss/n if
@@ -565,6 +565,16 @@ def panel_unitroot(
         Hadri only: heteroskedasticity-consistent version (unit-specific
         variances; Stata ``hadri, robust``, plm ``Hcons = TRUE``). False
         pools the variance (Stata default, plm ``Hcons = FALSE``).
+    p_approx : {'mackinnon1994', 'asymptotic', 'mackinnon1996'}
+        P-values of the unit ADF statistics, hence the Fisher test.
+        ``'mackinnon1994'`` (default) is the cubic approximation Stata uses;
+        it is off by up to 0.01 in the middle of the distribution and stops
+        at 1 above its fitted range. ``'asymptotic'`` is the limiting
+        Dickey-Fuller distribution itself, computed by numerical inversion
+        to six digits. ``'mackinnon1996'`` is the same option under the name
+        plm uses for it: plm's values are MacKinnon's simulation estimate of
+        that distribution and differ from these by less than 2e-4, so the
+        Fisher statistic agrees to about three digits, not to rounding.
 
     Returns
     -------
@@ -602,6 +612,18 @@ def panel_unitroot(
         raise MethodIncompatibility("trend must be 'n', 'c' or 'ct'")
     if convention not in ("stata", "plm"):
         raise MethodIncompatibility("convention must be 'stata' or 'plm'")
+    if p_approx not in ("mackinnon1994", "asymptotic", "mackinnon1996"):
+        raise MethodIncompatibility(
+            "p_approx must be 'mackinnon1994', 'asymptotic' or 'mackinnon1996'; "
+            f"got {p_approx!r}.",
+            recovery_hint="'asymptotic' is the accurate one, 'mackinnon1994' "
+            "what Stata prints.",
+        )
+    unit_pvalue = (
+        mackinnon1994_pvalue
+        if p_approx == "mackinnon1994"
+        else lambda t, det: float(df_tau_pvalue(t, det))
+    )
     if dfcor is None:
         dfcor = convention == "stata"
     if test in ("ips", "hadri") and trend == "n":
@@ -738,7 +760,7 @@ def panel_unitroot(
             {
                 "unit": unit,
                 "t_stat": f["t"],
-                "p_value": mackinnon1994_pvalue(f["t"], trend),
+                "p_value": unit_pvalue(f["t"], trend),
                 "lags": L_i,
             }
         )
@@ -793,7 +815,7 @@ def panel_unitroot(
         )
 
     if test == "fisher":
-        p = np.array([mackinnon1994_pvalue(t, trend) for t in t_i])
+        p = np.array([unit_pvalue(t, trend) for t in t_i])
         n = n_valid
         P = float(-2.0 * np.sum(np.log(p)))
         Zs = float(np.sum(stats.norm.ppf(p)) / np.sqrt(n))

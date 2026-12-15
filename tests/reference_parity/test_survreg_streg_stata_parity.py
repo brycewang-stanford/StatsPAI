@@ -201,7 +201,9 @@ def test_stata_script_reproduces_the_blocks(data, stata):
 def test_streg_translation_refuses_what_it_cannot_carry(data):
     bad = sp.exceptions.MethodIncompatibility
     assert not sp.from_stata("streg x1, dist(gompertz) time")["ok"]
-    assert not sp.from_stata("streg x1, dist(ggamma)")["ok"]
+    # dist(ggamma) is translated since batch 7 (numbers pinned in
+    # test_stata_translation_p28_parity.py)
+    assert sp.from_stata("streg x1, dist(ggamma)")["ok"]
     assert not sp.from_stata("streg x1, dist(weibull) time frailty(invgaussian)")["ok"]
     with pytest.raises(bad, match="not declared as survival data"):
         sp.stata("streg x1, dist(weibull) time", data=data)

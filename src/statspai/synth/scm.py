@@ -254,6 +254,7 @@ def synth(
     y: Optional[str] = None,
     *,
     missing: MissingPolicy = "drop",
+    bias_correct: Optional[Literal["ols", "ridge"]] = None,
     **kwargs: Any,
 ) -> CausalResult:
     """Public ``sp.synth`` entry point — see ``_dispatch_synth_impl`` for
@@ -266,8 +267,8 @@ def synth(
     SCM backend having to opt in. The 20-method dispatcher itself
     lives in :func:`_dispatch_synth_impl`.
 
-    Only ``missing`` is described here; the other parameters are described
-    in the dispatcher's docstring.
+    Only ``missing`` and ``bias_correct`` are described here; the other
+    parameters are described in the dispatcher's docstring.
 
     Parameters
     ----------
@@ -280,9 +281,34 @@ def synth(
         'predictors': 'drop'}``: ``'response'`` is the outcome,
         ``'predictors'`` every other column the call uses (weights and
         cluster included), and a role left out is ``'drop'``.
+    bias_correct : {None, 'ols', 'ridge'}, default None
+        Bias correction for inexact matching on the predictors
+        [@abadie2021penalized], for ``method='classic'`` (and
+        ``'penalized'``). A regression of each period's outcome on the
+        predictors, fitted on the donors, predicts the part of the gap that
+        comes from the difference between the treated unit's predictors and
+        the synthetic control's, and that part is removed. ``'ols'`` is the
+        default of ``bcorrect()`` in Stata's ``allsynth``. ``'ridge'`` is for
+        many predictors or few donors: a ridge regression whose penalty
+        minimises the leave-one-donor-out error (``bias_penalty=`` sets it;
+        predictors are standardised and the objective is ``mean(e**2) +
+        bias_penalty * sum(b**2)``; ``allsynth`` draws random folds for each
+        period instead). ``allsynth``'s ``posonly`` is not offered: a unique
+        synthetic control has at most one donor more than predictors, so that
+        regression has no degrees of freedom left.
+
+        The estimate, gap table, placebo distribution, p-value and interval
+        are then the corrected ones; the others are in
+        ``model_info['uncorrected']``. For the placebos the regression is
+        refitted without the placebo unit; ``bias_placebo='donors'`` keeps
+        the treated unit's regression instead, as Stata does.
+
+        .. versionadded:: 1.53.0
 
     References
     ----------
+    [@abadie2021penalized]
+
     Abadie, A., Diamond, A. and Hainmueller, J. (2010). Synthetic control
     methods for comparative case studies. *Journal of the American
     Statistical Association*. [@abadie2010synthetic]
@@ -329,6 +355,8 @@ def synth(
         method=method,
         inference=inference,
     )
+    if bias_correct is not None:
+        kwargs["bias_correct"] = bias_correct
     _result = _dispatch_synth_impl(
         data=fit_data,
         outcome=outcome,
@@ -366,6 +394,7 @@ def synth(
                 "alpha": alpha,
                 "inference": inference,
                 "treatment": treatment,
+                "bias_correct": bias_correct,
                 **{
                     k: v
                     for k, v in kwargs.items()
@@ -672,6 +701,19 @@ def _dispatch_synth_impl(
                 alternative_functions=["sp.geolift", "sp.sdid"],
             )
 
+    if kwargs.get("bias_correct") is not None and (
+        method not in ("classic", "classic_adh", "adh", "penalized", "ridge")
+        or inference in ("conformal", "ttest")
+        or kwargs.get("backend", "native") != "native"
+    ):
+        raise MethodIncompatibility(
+            "synth: bias_correct= is available for method='classic' and "
+            "'penalized' with placebo inference and the native backend; got "
+            f"method={method!r}, inference={inference!r}.",
+            recovery_hint="Drop bias_correct=, or use method='augmented' for a "
+            "correction based on pre-treatment outcomes.",
+        )
+
     # --- t-test override (debiased K-fold synthetic control) ---
     if inference == "ttest":
         from .ttest import synth_ttest
@@ -780,6 +822,9 @@ def _dispatch_synth_impl(
         mspe_period = kwargs.pop("mspe_period", None)
         loo = bool(kwargs.pop("loo", False))
         custom_v = kwargs.pop("custom_v", None)
+        bias_correct = kwargs.pop("bias_correct", None)
+        bias_penalty = kwargs.pop("bias_penalty", None)
+        bias_placebo = kwargs.pop("bias_placebo", None)
         # Anything left over used to be dropped here, so a misspelled option
         # (``v_methd=``) silently fell back to the default.
         from ..core._vcov_spec import reject_unknown_kwargs
@@ -830,7 +875,27 @@ def _dispatch_synth_impl(
                 custom_v=custom_v,
             )
 
-        result = build().fit(placebo=placebo)
+        if bias_correct is None:
+            if bias_penalty is not None or bias_placebo is not None:
+                raise MethodIncompatibility(
+                    "synth: bias_penalty= and bias_placebo= need bias_correct=.",
+                    recovery_hint="Pass bias_correct='ols' or 'ridge'.",
+                )
+        else:
+            from ._bias_correct import apply_bias_correction, validate_options
+
+            bias_placebo = "refit" if bias_placebo is None else bias_placebo
+            validate_options(bias_correct, bias_penalty, bias_placebo)
+
+        def correct(fitted: CausalResult, scm: "SyntheticControl") -> CausalResult:
+            if bias_correct is not None:
+                apply_bias_correction(
+                    fitted, scm, bias_correct, bias_penalty, bias_placebo
+                )
+            return fitted
+
+        scm = build()
+        result = correct(scm.fit(placebo=placebo), scm)
         from . import _classic_report as report
 
         info = result.model_info
@@ -844,7 +909,8 @@ def _dispatch_synth_impl(
                 result.pvalue = info["placebo_pvalue"]
 
         def refit(**changes: Any) -> CausalResult:
-            return build(**changes).fit(placebo=False)
+            other = build(**changes)
+            return correct(other.fit(placebo=False), other)
 
         if placebo_time is not None:
             report.placebo_time_table(info, placebo_time, refit)

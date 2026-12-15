@@ -16,6 +16,9 @@ model's residual mean square:
 
 The degrees of freedom of a term are the rank it adds, so empty cells and
 collinear columns are handled the way Stata does.
+
+``anova(m1, m2, ...)`` compares fitted models instead
+(:mod:`._anova_models`).
 """
 
 from __future__ import annotations
@@ -119,14 +122,66 @@ def _formula_and_data(
     return formula, data, weights
 
 
+def _compared_models(
+    model: Any, data: Any, typ: Any, weights: Any, more: Sequence[Any]
+) -> Optional[List[Any]]:
+    """The fitted models of an ``anova(m1, m2, ...)`` call, or None when the
+    call is the one-model form. Positional models land in ``data``, ``typ``
+    and ``weights``."""
+    from ._anova_models import is_fitted_model
+
+    if isinstance(model, (list, tuple)):
+        if data is not None or more:
+            raise MethodIncompatibility(
+                "anova: pass the models as one list or as separate arguments, "
+                "not both.",
+            )
+        return list(model)
+    if not is_fitted_model(data):
+        if data is not None and not isinstance(data, pd.DataFrame):
+            raise MethodIncompatibility(
+                f"anova: the second argument is a {type(data).__name__}; it "
+                "must be a DataFrame (the table of one model) or another "
+                "fitted model (a comparison of nested models).",
+                recovery_hint="sp.anova('y ~ C(a)', data=df) or "
+                "sp.anova(m_small, m_large).",
+            )
+        if more or is_fitted_model(typ) or is_fitted_model(weights):
+            raise MethodIncompatibility(
+                "anova: a DataFrame and fitted models cannot be mixed; to "
+                "compare models pass only the models.",
+                recovery_hint="sp.anova(m1, m2, m3).",
+            )
+        return None
+    models = [model, data]
+    if is_fitted_model(typ):
+        models.append(typ)
+        if weights is not None:
+            models.append(weights)
+            models.extend(more)
+    elif typ != 3 or weights is not None or more:
+        raise MethodIncompatibility(
+            "anova: typ= and weights= do not apply to a comparison of fitted "
+            "models.",
+            recovery_hint="sp.anova(m1, m2, ...) reads everything from the fits.",
+        )
+    return models
+
+
 def anova(
     model: Union[str, Any],
-    data: Optional[pd.DataFrame] = None,
+    data: Union[pd.DataFrame, Any, None] = None,
     typ: int = 3,
     weights: Optional[str] = None,
+    *models: Any,
+    test: Optional[str] = None,
 ) -> pd.DataFrame:
     """
-    Analysis-of-variance table of a linear model.
+    Analysis-of-variance table of a linear model, or a comparison of models.
+
+    ``sp.anova(formula, data=df)`` tabulates the terms of one linear model.
+    ``sp.anova(m1, m2, ...)`` compares fitted nested models, each against
+    the one before it, as R's ``anova(m1, m2)``.
 
     Equivalent to Stata's ``anova y a##b`` (``typ=3``, partial sums of
     squares, the default) and ``anova ..., sequential`` (``typ=1``), and to
@@ -147,15 +202,32 @@ def anova(
         Column of analytic weights (Stata ``[aweight]``, R ``lm(weights=)``):
         the table of the weighted least-squares fit. Read from the fit when
         ``model`` is a result fitted with ``weights='<column>'``.
+    *models : results
+        ``sp.anova(m1, m2, m3, ...)``, or ``sp.anova([m1, m2, ...])``:
+        fitted models of the same outcome on the same rows, the smaller one
+        usually first. Linear regressions give R's ``anova.lm`` table,
+        ``sp.glm`` / ``logit`` / ``probit`` / ``poisson`` fits R's
+        ``anova.glm`` table and other maximum-likelihood fits a table of
+        likelihood-ratio tests. The regressors are checked to be nested.
+    test : {'F', 'chi2'}, optional
+        Test of a comparison. Default: ``'F'`` for linear models and for
+        GLMs whose dispersion is estimated (gaussian, gamma, inverse
+        gaussian), ``'chi2'`` otherwise.
 
     Returns
     -------
     pd.DataFrame
-        One row per term plus ``Residual``, indexed by the term names of the
-        formula, with columns ``sum_sq``, ``df``, ``mean_sq``, ``F``,
-        ``pvalue``. ``.attrs`` holds ``typ``, ``n``, ``r2``, ``root_mse``
-        and ``model`` (the model sum of squares, df, F and p-value: Stata's
-        "Model" row).
+        For one model, one row per term plus ``Residual``, indexed by the term
+        names of the formula, with columns ``sum_sq``, ``df``, ``mean_sq``,
+        ``F``, ``pvalue``. ``.attrs`` holds ``typ``, ``n``, ``r2``,
+        ``root_mse`` and ``model`` (the model sum of squares, df, F and
+        p-value: Stata's "Model" row). For a comparison, one row per model
+        (``Model 1``, ...) with ``df_resid``, ``rss`` (``deviance_resid`` for
+        GLMs), ``df`` and ``sum_sq`` (``deviance``) relative to the row above,
+        the statistic ``F`` or ``chi2`` and ``pvalue``; other likelihood fits
+        have ``n_params`` and ``log_likelihood`` in place of the first two.
+        ``.attrs`` holds ``scale`` (the dispersion in every denominator),
+        ``df_scale``, ``test`` and ``formulas``.
 
     Notes
     -----
@@ -168,6 +240,16 @@ def anova(
     of every row uses the full model's residual mean square. Without
     interactions types II and III coincide and each row equals the joint
     test of the term's coefficients (Stata ``testparm``).
+
+    In a comparison the F statistics of all rows share one denominator, the
+    residual mean square (or dispersion) of the model with the fewest
+    residual degrees of freedom, as in R. The tests compare sums of squares
+    or likelihoods, so they assume what the classical standard errors
+    assume; after a robust or clustered fit a warning says so, and
+    ``result.test(...)`` gives the robust Wald test. After a weighted fit
+    the sums of squares are those of weights averaging one (Stata
+    ``[aweight]``), R's ``lm(weights=)`` keeps the raw weights; F and the
+    p-value are the same.
 
     Examples
     --------
@@ -183,8 +265,26 @@ def anova(
     ['C(a)', 'C(b)', 'C(a):C(b)', 'Residual']
     >>> int(tab.loc["C(a)", "df"])
     2
+
+    Compare two nested regressions:
+
+    >>> small = sp.regress("y ~ C(a)", data=df)
+    >>> large = sp.regress("y ~ C(a) * C(b)", data=df)
+    >>> sp.anova(small, large).columns.tolist()
+    ['df_resid', 'rss', 'df', 'sum_sq', 'F', 'pvalue']
     """
     import patsy
+
+    compared = _compared_models(model, data, typ, weights, models)
+    if compared is not None:
+        from ._anova_models import anova_models
+
+        return anova_models(compared, test=test)
+    if test is not None:
+        raise MethodIncompatibility(
+            "anova: test= applies to a comparison of fitted models; the table "
+            "of one model has F tests.",
+        )
 
     if typ not in (1, 2, 3):
         raise MethodIncompatibility(f"anova: typ must be 1, 2 or 3; got {typ!r}.")

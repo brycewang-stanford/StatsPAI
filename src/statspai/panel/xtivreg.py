@@ -15,7 +15,9 @@ exogenous regressors) and instruments ``X = [X1, X2]``:
   ``theta_i = 1 - sqrt(s2_nu / (T_i s2_mu + s2_nu))``, and the GLS
   instruments are the quasi-demeaned ``X`` (G2SLS, Balestra and
   Varadharajan-Krishnakumar, the default) or ``X`` within-transformed plus
-  its panel means (``ec2sls=True``, Baltagi's EC2SLS).
+  its panel means (``ec2sls=True``, Baltagi's EC2SLS); ``inst_method=``
+  adds the Amemiya-MaCurdy and Breusch-Mizon-Schmidt sets and
+  ``random_method=`` the variance components of R's ``plm``.
 
 The formulas are those of Stata's documentation for ``xtivreg``, with the
 conventions its output shows where the manual is silent (balanced panels
@@ -26,7 +28,7 @@ evidence is ``tests/test_xtivreg_stata.py``.
 from __future__ import annotations
 
 import warnings
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -43,6 +45,12 @@ from ._xtivreg_extras import fd_pairs as _fd_pairs
 from ._xtivreg_extras import first_stage as _first_stage
 from ._xtivreg_extras import model_test as _model_test
 from ._xtivreg_extras import ols_fit as _ols_fit
+from ._xtivreg_re import (
+    check_re_options,
+    ec_instruments,
+    iv_components,
+    warn_within_constant,
+)
 
 __all__ = ["xtivreg"]
 
@@ -229,6 +237,9 @@ def xtivreg(
     small: bool = False,
     first: bool = False,
     regress: bool = False,
+    inst_method: Optional[Literal["bvk", "baltagi", "am", "bms"]] = None,
+    within_instruments: Union[str, Sequence[str], None] = None,
+    random_method: Literal["swar", "walhus", "amemiya", "nerlove"] = "swar",
 ) -> EconometricResults:
     """
     Instrumental-variables regression for panel data.
@@ -301,6 +312,32 @@ def xtivreg(
         ``y`` on ``endog`` and ``x`` without instrumenting. ``'fe'`` then
         equals Stata's ``xtreg, fe``; ``'re'`` keeps the variance
         components of ``xtivreg``, which are not those of ``xtreg, re``.
+    inst_method : {None, 'bvk', 'baltagi', 'am', 'bms'}, optional
+        ``method='re'`` only: the instruments of the quasi-demeaned
+        equation (``inst.method`` of R's ``plm``). ``'bvk'``, the default:
+        the quasi-demeaned instruments (G2SLS). ``'baltagi'``: their within
+        parts and panel means (EC2SLS; same as ``ec2sls=True``). ``'am'``
+        adds the value of each instrument in every period
+        (Amemiya-MaCurdy), and ``'bms'`` the deviations from the panel mean
+        in every period of the ``within_instruments``
+        (Breusch-Mizon-Schmidt). ``'am'`` and ``'bms'`` need ``time=`` and
+        a balanced panel; they assume that an instrument is uncorrelated
+        with the panel effect in every period separately.
+    within_instruments : str or list of str, optional
+        Names in ``x`` or ``instruments`` that are uncorrelated with the
+        idiosyncratic error but correlated with the panel effect. Only
+        their within part is used as an instrument, and they do not enter
+        the between 2SLS behind ``sigma_u``. Needs ``inst_method`` other
+        than ``'bvk'``. The third part of a ``plm`` formula ``y ~ x | z1 |
+        z2``, whose second part ``z1`` is used both ways.
+    random_method : {'swar', 'walhus', 'amemiya', 'nerlove'}, default 'swar'
+        ``method='re'`` only: the residuals the variance components come
+        from (``random.method`` of ``plm``). ``'swar'``: within and between
+        2SLS, as Stata. ``'walhus'``: pooled 2SLS. ``'amemiya'``: within
+        2SLS. ``'nerlove'``: ``sigma_e`` from the within 2SLS without a
+        degrees-of-freedom correction and ``sigma_u`` the standard
+        deviation of the estimated panel effects. The last three do not
+        need the between 2SLS to be identified.
 
     Returns
     -------
@@ -365,6 +402,9 @@ def xtivreg(
     ----------
     balestra1987full
     baltagi1981simultaneous
+    baltagi1992note
+    amemiya1986instrumental
+    breusch1989efficient
     """
     from ..core._vcov_spec import parse_se_request
 
@@ -377,6 +417,10 @@ def xtivreg(
         raise MethodIncompatibility(
             "xtivreg: ec2sls= and nosa= apply to method='re' only.",
         )
+    w_only = _as_list(within_instruments)
+    inst_set = check_re_options(
+        m, ec2sls, nosa, inst_method, w_only, str(random_method), time
+    )
     if id is None:
         raise MethodIncompatibility(
             "xtivreg: id= names the panel identifier.",
@@ -415,6 +459,7 @@ def xtivreg(
             f"xtivreg: {len(en)} endogenous regressor(s) need at least as many "
             f"excluded instruments; got {len(iv)}.",
         )
+    needs_time = m == "fd" or inst_set in ("am", "bms")
     check_columns(
         data,
         {
@@ -424,12 +469,13 @@ def xtivreg(
             "instruments": iv,
             "id": id,
             "cluster": cluster,
-            "time": time if m == "fd" else None,
+            "within_instruments": w_only,
+            "time": time if needs_time else None,
         },
         function="xtivreg",
     )
     extra = [cluster] if cluster else []
-    if m == "fd":
+    if needs_time:
         extra.append(time)
     cols = list(dict.fromkeys([y, id] + xs + en + iv + extra))
     complete = data[cols].notna().all(axis=1).to_numpy()
@@ -644,6 +690,9 @@ def xtivreg(
             ]
             if drop and len(drop) < len(iv):
                 Xb = np.delete(Xbar, drop, axis=1)
+        if w_only:  # correlated with the panel effect: no between instrument
+            single = [j for j, v in enumerate(xs + iv) if v in w_only]
+            Xb = np.delete(Xbar, single, axis=1)
         # regressors whose panel means are collinear (period dummies on a
         # balanced panel: their means are constants) are left out of the
         # between regression, as Stata does
@@ -651,10 +700,25 @@ def xtivreg(
         Zb = Zbar[:, bkeep]
         if len(bkeep) < K:
             info["between_omitted"] = [names[j] for j in range(K) if j not in bkeep]
-        fb = _tsls(ybar, Zb, Xb)
-        ub = ybar - Zb @ fb["d"]
-        ssb = float(np.sum(Ti * ub * ub))
-        if nosa:
+        if random_method == "swar":
+            fb = _tsls(ybar, Zb, Xb)
+            ub = ybar - Zb @ fb["d"]
+            ssb = float(np.sum(Ti * ub * ub))
+        if random_method != "swar":
+            if random_method == "walhus":
+                pooled = np.column_stack([Xw[:, :-1], Xb[codes]]) if w_only else X
+                e0 = _tsls(yv, Z, pooled)["e"]
+            else:
+                if len(wkeep) < K:
+                    warn_within_constant(
+                        [names[j] for j in range(K) if j not in wkeep],
+                        str(random_method),
+                    )
+                e0 = yv - Z[:, wkeep] @ fw["d"]
+            s2_nu, s2_mu = iv_components(
+                str(random_method), e0, codes, Ti, float(fw["e"] @ fw["e"]), Z
+            )
+        elif nosa:
             s2_nu = float(fw["e"] @ fw["e"]) / (N - n)
             s2_mu = (ssb - n * s2_nu) / N
         else:
@@ -668,18 +732,10 @@ def xtivreg(
         ys = yv - th * ybar[codes]
         Zs = Z - th[:, None] * Zbar[codes]
         Xs = X - th[:, None] * Xbar[codes]
-        if ec2sls:
-            # Baltagi's EC2SLS instruments: the within part and the panel
-            # means of X. Stata adds the GLS-transformed constant
-            # (1 - theta_i), a separate column from the constant mean (1)
-            # on an unbalanced panel; with it the estimates match
-            # xtivreg, ec2sls to 1e-14 (found by testing instrument sets
-            # against its output; without it they differ by ~2e-3).
-            Xg = np.column_stack([(X - Xbar[codes])[:, :-1], Xbar[codes], 1.0 - th])
-            g_names = (
-                [v + "_d" for v in xs + iv]
-                + [v + "_m" for v in xs + iv]
-                + ["_cons_m", INTERCEPT]
+        if inst_set != "bvk":
+            periods = df[time] if inst_set in ("am", "bms") else None
+            Xg, g_names = ec_instruments(
+                X, Xbar, codes, periods, xs + iv, w_only, inst_set, theta
             )
         else:
             Xg = Xs
@@ -711,8 +767,20 @@ def xtivreg(
                     "max": float(theta.max()),
                 }
             ),
-            estimator="EC2SLS" if ec2sls else "G2SLS",
-            variance_components="Baltagi-Chang" if nosa else "Swamy-Arora",
+            estimator={
+                "bvk": "G2SLS",
+                "baltagi": "EC2SLS",
+                "am": "Amemiya-MaCurdy",
+                "bms": "Breusch-Mizon-Schmidt",
+            }[inst_set],
+            inst_method=inst_set,
+            within_instruments=w_only,
+            variance_components={
+                "swar": "Baltagi-Chang" if nosa else "Swamy-Arora",
+                "walhus": "Wallace-Hussain",
+                "amemiya": "Amemiya",
+                "nerlove": "Nerlove",
+            }[str(random_method)],
         )
     d = fit["d"]
     se = np.sqrt(np.clip(np.diag(V), 0.0, None))

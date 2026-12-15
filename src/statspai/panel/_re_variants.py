@@ -27,10 +27,12 @@ and ``walhus`` are the quadratic unbiased estimators: the expectations of
 ``e'Qe`` and ``e'Pe`` are linear in ``(s2_e, s2_u)`` with coefficients that
 are traces of the residual operator, and the two equations are solved (the
 between regression is then weighted by ``T_i``). ``nerlove`` weights the
-unit effects by ``T_i``. Two-way (balanced panels only): the same residuals,
+unit effects by ``T_i``. Two-way, balanced panel: the same residuals,
 with ``Q`` the two-way within operator and divisors ``(N-1)(T-1) [- k]``,
-``N`` (or ``N - k - 1``) and ``T`` (or ``T - k - 1``). A negative variance is
-set to zero, with a warning, as ``plm`` does.
+``N`` (or ``N - k - 1``) and ``T`` (or ``T - k - 1``); the unbalanced two-way
+model, the iterated versions and maximum likelihood (``imle``) are in
+:mod:`._re_iterated`. A negative variance is set to zero, with a warning, as
+``plm`` does.
 
 Every formula above is checked number for number against ``plm`` 2.6.7
 (``plm(..., model = "random", random.method =, effect =)``) in
@@ -59,7 +61,7 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["RANDOM_METHODS", "RE_EFFECTS", "re_components"]
 
-RANDOM_METHODS = ("swar", "amemiya", "walhus", "nerlove", "sa")
+RANDOM_METHODS = ("swar", "amemiya", "walhus", "nerlove", "sa", "imle")
 RE_EFFECTS = ("individual", "twoways")
 
 
@@ -209,7 +211,29 @@ def _oneway(parts: Dict[str, Any], random_method: str) -> Tuple[float, float]:
         s2e = eQe / (n - N)
         return s2e, (ePe / N - s2e) / T
 
-    # unbalanced: E[e'Qe] = a11 s2e + a12 s2u, E[e'Pe] = a21 s2e + a22 s2u
+    A = anova_traces(random_method, Xs, Xc, unit, Ti)
+    s2e, s2u = np.linalg.solve(A, [eQe, ePe])
+    return float(s2e), float(s2u)
+
+
+def anova_traces(
+    random_method: str,
+    Xs: np.ndarray,
+    Xc: np.ndarray,
+    unit: np.ndarray,
+    Ti: np.ndarray,
+) -> np.ndarray:
+    """Expectations of the one-way quadratic forms on an unbalanced panel.
+
+    ``E[e'Qe] = a11 s2e + a12 s2u``, ``E[e'Pe] = a21 s2e + a22 s2u`` for the
+    pooled residuals (``'walhus'``) or the within residuals recentred at
+    their mean (``'amemiya'``); returns ``[[a11, a12], [a21, a22]]``.
+    """
+    n, N = len(unit), len(Ti)
+
+    def within(M: np.ndarray) -> np.ndarray:
+        return np.asarray(M - _group_mean(M, unit, N)[unit], dtype=float)
+
     xsum = _group_mean(Xc, unit, N) * Ti[:, None]
     zz_c = xsum.T @ xsum  # X'ZZ'X
     sum_t2 = float(Ti @ Ti)
@@ -222,14 +246,15 @@ def _oneway(parts: Dict[str, Any], random_method: str) -> Tuple[float, float]:
         a21 = N - float(np.trace(A @ XPX))
         a22 = n - 2.0 * float(np.trace(A @ zz_c)) + float(np.trace(A @ XPX @ A @ zz_c))
     else:
+        Xw = within(Xs)
+        k = _rank(Xw, Xs)
         G = np.linalg.pinv(Xw.T @ Xw)
         Xd = Xs - Xs.mean(axis=0)
         Xp = _group_mean(Xd, unit, N)[unit]
         a11, a12 = float(n - N - k), 0.0
         a21 = N - 1.0 + float(np.trace(G @ (Xp.T @ Xp)))
         a22 = n - sum_t2 / n
-    s2e, s2u = np.linalg.solve(np.array([[a11, a12], [a21, a22]]), [eQe, ePe])
-    return float(s2e), float(s2u)
+    return np.array([[a11, a12], [a21, a22]], dtype=float)
 
 
 def _twoway(parts: Dict[str, Any], random_method: str) -> Tuple[float, float, float]:
@@ -300,7 +325,11 @@ def _twoway(parts: Dict[str, Any], random_method: str) -> Tuple[float, float, fl
 
 
 def re_components(
-    dep: pd.Series, exog: pd.DataFrame, random_method: str, effect: str
+    dep: pd.Series,
+    exog: pd.DataFrame,
+    random_method: str,
+    effect: str,
+    iterate: bool = False,
 ) -> Dict[str, Any]:
     """Variance components and the GLS transformation.
 
@@ -309,7 +338,8 @@ def re_components(
     with one row per unit, for the one-way model), ``decomposition`` (the
     ``variance_decomposition`` layout of linearmodels) and ``transform``, a
     function ``(M, unit_codes, period_codes) -> M*`` applying the
-    quasi-demeaning to an array whose rows follow the codes.
+    quasi-demeaning to an array whose rows follow the codes. ``iterate``
+    repeats components and GLS to the fixed point (:mod:`._re_iterated`).
     """
     parts = _split(dep, exog)
     N, T, Ti = parts["N"], parts["T"], parts["Ti"]
@@ -320,9 +350,76 @@ def re_components(
             diagnostics={"N": N},
         )
     units = pd.Index(np.unique(dep.index.get_level_values(0)))
-    if effect == "individual":
-        s2e, s2u = _oneway(parts, random_method)
-        s2u = _clip("unit-effect", s2u, random_method)
+    twoways = effect == "twoways"
+    if twoways and random_method == "sa":
+        raise MethodIncompatibility(
+            "sp.panel(method='re', random_method='sa') is Stata's one-way "
+            "xtreg, re sa; it has no two-way form.",
+            recovery_hint="Use effect='individual', or random_method='swar' "
+            "for plm's two-way Swamy-Arora.",
+            diagnostics={"random_method": random_method, "effect": effect},
+        )
+    if iterate and random_method in ("sa", "imle"):
+        raise MethodIncompatibility(
+            f"sp.panel(method='re', iterate=True) does not go with "
+            f"random_method={random_method!r}: "
+            + (
+                "'imle' is already the converged maximum of the likelihood."
+                if random_method == "imle"
+                else "'sa' is Stata's one-step xtreg, re sa."
+            ),
+            recovery_hint="Drop iterate=, or use random_method='swar', "
+            "'walhus', 'amemiya' or 'nerlove'.",
+            diagnostics={"random_method": random_method},
+        )
+    if twoways and T < 2:
+        raise DataInsufficient(
+            "sp.panel(method='re', effect='twoways'): needs two or more periods.",
+            recovery_hint="Use effect='individual'.",
+            diagnostics={"T": T},
+        )
+    balanced = bool(np.all(Ti == T)) and len(dep) == N * T
+    if random_method in ("amemiya", "nerlove") and not iterate:
+        from ._cre import within_rank_deficient
+
+        if within_rank_deficient(exog):
+            warnings.warn(
+                f"sp.panel(method='re', random_method={random_method!r}): the "
+                "within regression does not identify every slope (a regressor "
+                "is constant within units), so its effect is counted in the "
+                "unit-effect variance. plm refuses this combination.",
+                UserWarning,
+                stacklevel=6,
+            )
+    extra: Dict[str, Any] = {}
+    s2: Tuple[float, ...]
+    start_method = "walhus" if random_method == "imle" else random_method
+    if not twoways:
+        s2 = _oneway(parts, start_method)
+    elif balanced:
+        s2 = _twoway(parts, start_method)
+    else:
+        from ._re_iterated import twoway_unbalanced_components
+
+        s2 = twoway_unbalanced_components(parts, start_method)
+    if random_method == "imle":
+        from ._re_iterated import ml_components
+
+        fit = ml_components(parts, twoways, s2)
+        s2 = fit["components"]
+        extra = {
+            "log_likelihood": fit["log_likelihood"],
+            "re_converged": fit["converged"],
+        }
+    elif iterate:
+        from ._re_iterated import iterated_components
+
+        it = iterated_components(parts, random_method, twoways, s2)
+        s2 = it["raw"]
+        extra = {"re_iterations": it["iterations"], "re_converged": it["converged"]}
+    s2e = float(s2[0])
+    s2u = _clip("unit-effect", s2[1], random_method)
+    if not twoways:
         theta_u = 1.0 - np.sqrt(s2e / (Ti * s2u + s2e))
         theta = pd.DataFrame(theta_u, index=units, columns=["theta"])
 
@@ -346,40 +443,10 @@ def re_components(
             "transform": transform,
             "theta_summary": None,
             "sigma2_lambda": None,
+            "fit_info": extra,
         }
 
-    if not np.all(Ti == T) or len(dep) != N * T:
-        raise MethodIncompatibility(
-            "sp.panel(method='re', effect='twoways') needs a balanced panel: "
-            f"{len(dep)} rows for {N} units and {T} periods.",
-            recovery_hint="Pass balance=True, or use the one-way model "
-            "(effect='individual') or method='twoway' (two-way fixed effects).",
-            diagnostics={"n": len(dep), "N": N, "T": T},
-        )
-    if random_method == "sa":
-        raise MethodIncompatibility(
-            "sp.panel(method='re', random_method='sa') is Stata's one-way "
-            "xtreg, re sa; it has no two-way form.",
-            recovery_hint="Use effect='individual', or random_method='swar' "
-            "for plm's two-way Swamy-Arora.",
-            diagnostics={"random_method": random_method, "effect": effect},
-        )
-    s2e, s2u, s2l = _twoway(parts, random_method)
-    s2u = _clip("unit-effect", s2u, random_method)
-    s2l = _clip("time-effect", s2l, random_method)
-    s1 = T * s2u + s2e
-    s2 = N * s2l + s2e
-    s3 = T * s2u + N * s2l + s2e
-    se = np.sqrt(s2e)
-    th1 = 1.0 - se / np.sqrt(s1)
-    th2 = 1.0 - se / np.sqrt(s2)
-    th3 = th1 + th2 + se / np.sqrt(s3) - 1.0
-
-    def transform2(M: np.ndarray, u: np.ndarray, p: np.ndarray) -> np.ndarray:
-        mu = _group_mean(M, u, int(u.max()) + 1)[u]
-        mt = _group_mean(M, p, int(p.max()) + 1)[p]
-        return np.asarray(M - th1 * mu - th2 * mt + th3 * M.mean(axis=0), dtype=float)
-
+    s2l = _clip("time-effect", s2[2], random_method)
     total = s2u + s2l + s2e
     decomposition = pd.Series(
         {
@@ -389,12 +456,52 @@ def re_components(
             "Percent due to Effects": s2u / total if total > 0 else 0.0,
         }
     )
-    return {
-        "theta": pd.DataFrame(np.full(N, th1), index=units, columns=["theta"]),
+    common = {
         "decomposition": decomposition,
+        "sigma2_lambda": float(s2l),
+        "fit_info": extra,
+    }
+    if not balanced:
+        Nt = np.bincount(parts["period"]).astype(float)
+        th_u = 1.0 - np.sqrt(s2e / (Ti * s2u + s2e))
+        th_t = 1.0 - np.sqrt(s2e / (Nt * s2l + s2e))
+
+        def transform_u(M: np.ndarray, u: np.ndarray, p: np.ndarray) -> np.ndarray:
+            from ._ec_operator import ErrorComponents
+
+            return ErrorComponents(u, p, s2u / s2e, s2l / s2e).half(M)
+
+        return {
+            **common,
+            "theta": pd.DataFrame(th_u, index=units, columns=["theta"]),
+            "transform": transform_u,
+            "theta_summary": {
+                name: {
+                    "min": float(v.min()),
+                    "median": float(np.median(v)),
+                    "max": float(v.max()),
+                }
+                for name, v in (("id", th_u), ("time", th_t))
+            },
+        }
+    s1 = T * s2u + s2e
+    s2t = N * s2l + s2e
+    s3 = T * s2u + N * s2l + s2e
+    se = np.sqrt(s2e)
+    th1 = 1.0 - se / np.sqrt(s1)
+    th2 = 1.0 - se / np.sqrt(s2t)
+    th3 = th1 + th2 + se / np.sqrt(s3) - 1.0
+
+    def transform2(M: np.ndarray, u: np.ndarray, p: np.ndarray) -> np.ndarray:
+        mu = _group_mean(M, u, int(u.max()) + 1)[u]
+        mt = _group_mean(M, p, int(p.max()) + 1)[p]
+        return np.asarray(M - th1 * mu - th2 * mt + th3 * M.mean(axis=0), dtype=float)
+
+    return {
+        **common,
+        "theta": pd.DataFrame(np.full(N, th1), index=units, columns=["theta"]),
         "transform": transform2,
         "theta_summary": {"id": float(th1), "time": float(th2), "total": float(th3)},
-        "sigma2_lambda": float(s2l),
     }
 
 

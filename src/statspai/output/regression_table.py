@@ -1320,8 +1320,16 @@ class RegtableResult:
         # leave the cell empty instead of printing "()".
         return f"({se_txt})" if se_txt else ""
 
+    def _exp_columns(self) -> List[bool]:
+        """Columns shown as ``exp(b)``: exponentiated here, or by the fit
+        (``rrr=True``, ``irr=True``)."""
+        return [
+            f or m.ratio is not None
+            for f, m in zip(self.eform_flags, self._all_models_flat())
+        ]
+
     def _has_any_eform(self) -> bool:
-        return any(self.eform_flags)
+        return any(self._exp_columns())
 
     def _has_apply_coef_no_deriv(self) -> bool:
         """True when apply_coef is set without a matching derivative.
@@ -1878,13 +1886,14 @@ class RegtableResult:
 
     def _eform_note(self) -> str:
         """Footer note explaining the eform transformation."""
-        if all(self.eform_flags):
+        shown = self._exp_columns()
+        if all(shown):
             return (
                 "Coefficients reported as exp(b); standard errors via "
                 "delta method (exp(b)·SE). Stars from p-values of the "
                 "untransformed estimates."
             )
-        cols = [i + 1 for i, f in enumerate(self.eform_flags) if f]
+        cols = [i + 1 for i, f in enumerate(shown) if f]
         col_str = ", ".join(f"({c})" for c in cols)
         return (
             f"Columns {col_str} report exp(b) (delta-method SE); "
@@ -2836,6 +2845,8 @@ class RegtableResult:
                     # "z" for the normal, None when the fit did not say.
                     "reference_df": _reference_df_json(m, term),
                 }
+                if m.ratio is not None and bool(m.ratio.get(term, False)):
+                    coefs[str(term)]["ratio"] = True
             models.append(
                 {
                     "label": str(label),
@@ -3035,6 +3046,11 @@ class RegtableResult:
                     else None
                 ),
                 ci_df=_reference_df_from_json(coefs, terms),
+                ratio=(
+                    pd.Series({t: bool(coefs[t].get("ratio")) for t in terms})
+                    if any(coefs[t].get("ratio") for t in terms)
+                    else None
+                ),
             )
 
         models = [_build_model(m) for m in payload.get("models", [])]
@@ -3360,6 +3376,7 @@ _MODEL_TERM_SERIES = (
     "conf_int_lower",
     "conf_int_upper",
     "ci_df",
+    "ratio",
 )
 
 
@@ -3696,6 +3713,8 @@ def regtable(
         list (length matches ``n_models``) to mix transformed and
         untransformed columns (e.g. logit + OLS in the same table). A
         footer note transparently flags which columns are exponentiated.
+        A fit that already reports ratios (``sp.mlogit(rrr=True)``,
+        ``sp.poisson(irr=True)``) is shown as it is, not exponentiated again.
     column_spanners : list of (label, span), optional
         Multi-row header above the model labels — each tuple groups
         ``span`` consecutive columns under ``label``. Spans must
@@ -4042,6 +4061,10 @@ def regtable(
                 },
             )
         eform_flags = [bool(f) for f in eform_seq]
+    # A fit that already reports ratios (rrr=True, irr=True) is not
+    # exponentiated a second time.
+    in_order = [m for panel in panels for m in panel.models]
+    eform_flags = [f and m.ratio is None for f, m in zip(eform_flags, in_order)]
 
     # eform and apply_coef are mutually exclusive — both transform the
     # point estimate, and silently combining them would hide whichever

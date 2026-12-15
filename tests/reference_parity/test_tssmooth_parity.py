@@ -296,7 +296,7 @@ def test_tssmooth_refuses_foreign_and_bad_options():
     with pytest.raises(MethodIncompatibility):
         sp.tssmooth(d, "s", "shwinters")  # no period
     with pytest.raises(MethodIncompatibility):
-        sp.tssmooth(d, "y", "nl", smoother="4253h")  # even spans
+        sp.tssmooth(d, "y", "nl", smoother="43")  # one even span
     with pytest.raises(MethodIncompatibility):
         sp.tssmooth(d, "y", "shwinters", period=4)  # y is not positive
     with pytest.raises(MethodIncompatibility):

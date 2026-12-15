@@ -1,0 +1,285 @@
+{
+  "gmm_system": {
+    "status": "aligned",
+    "reference": "Stata gmm with equation-specific instruments()",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "1e-8 rel on coefficients, standard errors and J; 1e-7 on covariances",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_system_gmm_parity.py",
+      "tests/reference_parity/_fixtures/gmm_system_data.csv",
+      "tests/reference_parity/_fixtures/gmm_system_stata.csv"
+    ],
+    "note": "Fourteen fits of two equations with different instruments: robust, centred, unadjusted, clustered and HAC (Bartlett, Parzen, quadratic spectral) weights, robust and unadjusted covariances, iterated, identity first step, a common coefficient across equations. One-step with vce(unadjusted): the standard errors are equal, but Stata sets the covariances between the equations to zero and prints a J statistic, which is not chi-squared at that weight and is NaN here."
+  },
+  "cointreg": {
+    "status": "aligned",
+    "reference": "Stata cointreg (Wang and Wu, st0272), Stata newey, R cointReg::cointRegD",
+    "reference_versions": {
+      "Stata": "18",
+      "st0272": "SJ 12-3",
+      "R": "4.5.2",
+      "cointReg": "0.2.0"
+    },
+    "tolerance": "2e-7 rel against st0272, which keeps its results in single precision; 1e-10 against newey and 1e-9 against cointRegD",
+    "sides": [
+      "py",
+      "Stata",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_cointreg_parity.py",
+      "tests/reference_parity/_fixtures/cointreg_data.csv",
+      "tests/reference_parity/_fixtures/cointreg_stata.csv",
+      "tests/reference_parity/_fixtures/model_tools_R.json"
+    ],
+    "note": "FMOLS and CCR with fixed, nwfixed and Andrews bandwidths, constant, trend and no deterministic terms; DOLS with leads and lags, rescaled and HAC standard errors. Not covered by this claim: prewhitened coefficients (st0272 uses another one-sided covariance; ours is checked against the fitted VAR), the Newey-West automatic bandwidth, and the FMOLS coefficients of R cointRegFM, which multiply the one-sided covariance by T instead of T - 1 (a test reproduces R's numbers with that factor; its standard errors, long-run variance and bandwidth are equal at 1e-8)."
+  },
+  "ltsreg": {
+    "status": "aligned",
+    "reference": "R robustbase::ltsReg(use.correction = FALSE)",
+    "reference_versions": {
+      "R": "4.5.2",
+      "robustbase": "0.99.7",
+      "MASS": "7.3.65"
+    },
+    "tolerance": "1e-9 rel on raw and reweighted coefficients, scales and standard errors; weights identical",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_robust_fluctuation_parity.py",
+      "tests/reference_parity/_fixtures/lts_robustbase.json"
+    ],
+    "note": "stackloss and starsCYG at coverage .5 and .75, a synthetic set at .75. At .5 on the synthetic set our trimmed sum of squares is lower than ltsReg's, and it is never above that of MASS::lqs. The default small-sample factors are simulated for the design instead of read from ltsReg's fitted formula: same quantity within 7 per cent, not a parity claim. R's summary at coverage .5 on stackloss uses a second set of weights for its standard errors."
+  },
+  "npv": {
+    "status": "aligned",
+    "reference": "numpy_financial.npv",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-10 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Forty synthetic sets of 3 to 25 cash flows."
+  },
+  "irr": {
+    "status": "aligned",
+    "reference": "numpy_financial.irr",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-9 abs",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Forty synthetic sets of 3 to 25 cash flows. With several rates both return the one nearest to zero; ours warns and can return all of them."
+  },
+  "mirr": {
+    "status": "aligned",
+    "reference": "numpy_financial.mirr",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-11 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Forty synthetic sets of 3 to 25 cash flows."
+  },
+  "pv": {
+    "status": "aligned",
+    "reference": "numpy_financial.pv",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-9 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Thirty synthetic annuities, payments at the end and at the beginning of the period."
+  },
+  "fv": {
+    "status": "aligned",
+    "reference": "numpy_financial.fv",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-9 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Thirty synthetic annuities, payments at the end and at the beginning of the period."
+  },
+  "pmt": {
+    "status": "aligned",
+    "reference": "numpy_financial.pmt",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-9 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Thirty synthetic annuities, payments at the end and at the beginning of the period."
+  },
+  "nper": {
+    "status": "aligned",
+    "reference": "numpy_financial.nper",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-9 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Thirty synthetic annuities, payments at the end and at the beginning of the period."
+  },
+  "interest_rate": {
+    "status": "aligned",
+    "reference": "numpy_financial.rate",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-9 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Thirty synthetic annuities, payments at the end and at the beginning of the period."
+  },
+  "ipmt": {
+    "status": "aligned",
+    "reference": "numpy_financial.ipmt",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-9 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Thirty synthetic annuities, payments at the end and at the beginning of the period."
+  },
+  "ppmt": {
+    "status": "aligned",
+    "reference": "numpy_financial.ppmt",
+    "reference_versions": {
+      "numpy-financial": "1.0.0"
+    },
+    "tolerance": "1e-9 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_time_value_parity.py",
+      "tests/reference_parity/_fixtures/time_value_npf.json"
+    ],
+    "note": "Thirty synthetic annuities, payments at the end and at the beginning of the period."
+  },
+  "cronbach_alpha": {
+    "status": "bit-exact",
+    "reference": "Stata alpha, asis",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "1e-12 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_estimator_options_stata_parity.py",
+      "tests/reference_parity/_fixtures/estopt_alpha.csv",
+      "tests/reference_parity/_fixtures/estopt_stata.csv"
+    ],
+    "note": "Four items with missing values: pairwise (Stata's default), standardized, casewise (the default here) and min(3)."
+  },
+  "fit_distribution": {
+    "status": "aligned",
+    "reference": "R MASS::fitdistr",
+    "reference_versions": {
+      "R": "4.5.2",
+      "MASS": "7.3.65"
+    },
+    "tolerance": "log-likelihood 1e-10 rel; estimates 3e-6 and standard errors 1e-5 rel, the tolerance of fitdistr's optimiser and numerical Hessian",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_fitdistr_parity.py",
+      "tests/reference_parity/_fixtures/fitdistr_mass.json",
+      "tests/test_fit_families.py"
+    ],
+    "note": "Gamma, lognormal, exponential, Weibull, beta, logistic, Cauchy, Poisson, negative binomial, geometric and chi-squared samples of 200. The Pareto family and fixed= are checked against closed forms. The return distributions (t, std, sstd, ged, sged) are not part of this entry."
+  },
+  "dare": {
+    "status": "analytical-only",
+    "reference": "closed forms and the limit of the recursion",
+    "reference_versions": {},
+    "tolerance": "1e-10 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/test_riccati.py"
+    ],
+    "note": "Scalar equation with the golden ratio as its solution, and the limit of 2,000 steps of the finite-horizon recursion with a cross weight."
+  },
+  "kalman_steady_state": {
+    "status": "analytical-only",
+    "reference": "closed forms and the limit of the recursion",
+    "reference_versions": {},
+    "tolerance": "1e-10 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/test_riccati.py"
+    ],
+    "note": "Closed form of the local level model; limit of sp.kalman_filter for three states and two observables; noiseless AR(2)."
+  }
+}

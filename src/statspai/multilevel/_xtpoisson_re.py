@@ -157,6 +157,7 @@ def xtpoisson(
     True
     """
     from ..core.results import EconometricResults
+    from ..regression._ratio_results import RatioResults
 
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility("sp.xtpoisson: data must be a pandas DataFrame.")
@@ -310,6 +311,8 @@ def xtpoisson(
         "var_names": names,
         "inference": "z",
     }
+    if irr:
+        data_info["not_ratios"] = ["lnalpha"]
     diagnostics = {
         "Log-Likelihood": ll,
         "AIC": model_info["aic"],
@@ -321,7 +324,8 @@ def xtpoisson(
             "distribution": "chibar2(01)",
         },
     }
-    return EconometricResults(
+    # the test and the interval of a ratio are those of its coefficient
+    return (RatioResults if irr else EconometricResults)(
         params=pd.Series(params, index=names),
         std_errors=pd.Series(se, index=names),
         model_info=model_info,

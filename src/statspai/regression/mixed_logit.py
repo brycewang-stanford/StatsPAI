@@ -21,8 +21,10 @@ Capabilities
 ------------
 - Long-format panel (repeated choices per individual share draws)
 - Mix of fixed and random coefficients
-- Random-coef distributions: normal, log-normal, triangular, uniform
-- Diagonal OR fully correlated (Cholesky) covariance
+- Random-coef distributions: normal, log-normal, censored normal, truncated
+  normal, Johnson's S_B, zero-mean normal error components, triangular, uniform
+- Diagonal OR fully correlated (Cholesky) covariance, or correlation within a
+  subset of the coefficients
 - Halton sequence draws with per-individual scrambling
 - Robust SEs via outer-product-of-gradients (OPG) sandwich
 
@@ -50,11 +52,12 @@ Simulated Likelihood." *Stata Journal*, 7(3), 388-401. [@hole2007fitting]
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+import warnings
+from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
+from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
@@ -62,93 +65,18 @@ from ..core._call_record import records_call
 from ..core._validate import require_bool_flag
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult, EconometricResults
+from ..exceptions import ConvergenceWarning, MethodIncompatibility
+from ._mixed_distributions import (
+    DISTRIBUTIONS,
+    NORMAL_BASED,
+    RandomCoefficients,
+    canonical_distribution,
+)
+from ._mixed_draws import _halton_draws
 
 
 def _as_float_array(value: Any) -> np.ndarray:
     return np.asarray(value, dtype=float)
-
-
-# ---------------------------------------------------------------------------
-# Halton sequence (with scrambling, Bhat 2003)
-# ---------------------------------------------------------------------------
-
-_PRIMES = [
-    2,
-    3,
-    5,
-    7,
-    11,
-    13,
-    17,
-    19,
-    23,
-    29,
-    31,
-    37,
-    41,
-    43,
-    47,
-    53,
-    59,
-    61,
-    67,
-    71,
-    73,
-    79,
-    83,
-    89,
-    97,
-]
-
-
-def _halton(n: int, base: int, skip: int = 10) -> np.ndarray:
-    """Generate ``n`` Halton points in base ``base`` (drops first ``skip``)."""
-    total = n + skip
-    out = np.zeros(total)
-    for i in range(total):
-        f = 1.0
-        r = 0.0
-        k = i + 1
-        while k > 0:
-            f /= base
-            r += f * (k % base)
-            k //= base
-        out[i] = r
-    return out[skip:]
-
-
-def _halton_draws(
-    n_draws: int,
-    n_dim: int,
-    n_ind: int,
-    seed: int = 0,
-    burn: int = 10,
-    shift: bool = True,
-) -> np.ndarray:
-    """
-    Halton draws reshaped to ``(n_ind, n_draws, n_dim)``.
-
-    Dimension d uses prime ``_PRIMES[d]``; the first ``burn`` points of each
-    sequence are discarded and individual i takes the next ``n_draws``
-    consecutive points.  With ``shift=True`` one uniform shift per
-    dimension (seeded by ``seed``) is added modulo 1 (randomised-start
-    Halton, Bhat 2003).  ``burn=15, shift=False`` is exactly the draw
-    matrix of Stata ``mixlogit`` (Hole 2007): ``invnormal(halton(nrep,
-    krnd, 1 + burn + nrep*(n-1)))`` for individual n.
-    """
-    total = n_ind * n_draws
-    U2 = np.empty((total, n_dim))
-    for d in range(n_dim):
-        U2[:, d] = _halton(total, _PRIMES[d % len(_PRIMES)], skip=burn)
-    if shift:
-        rng = np.random.default_rng(seed)
-        U_shifted = (U2 + rng.uniform(0.0, 1.0, size=(1, n_dim))) % 1.0
-    else:
-        U_shifted = U2
-    # Clip to avoid Φ⁻¹(0) = -∞ / Φ⁻¹(1) = +∞
-    U_clipped = np.clip(U_shifted, 1e-12, 1.0 - 1e-12)
-    U3 = U_clipped.reshape(n_ind, n_draws, n_dim)
-    return _as_float_array(stats.norm.ppf(U3))
 
 
 # (Per-column distribution transforms are applied inside
@@ -179,7 +107,7 @@ def mixlogit(
     panel_id: Optional[str] = None,
     alt: Optional[str] = None,
     n_draws: int = 500,
-    correlated: bool = False,
+    correlated: Union[bool, List[str]] = False,
     robust: bool = True,
     alpha: float = 0.05,
     maxiter: int = 200,
@@ -213,13 +141,23 @@ def mixlogit(
         Columns entering with random coefficients (at least one required).
     random_dist : dict, optional
         Per-random-variable distribution — one of
-        ``'normal'`` (default), ``'lognormal'``, ``'triangular'``,
-        ``'uniform'``. With ``m`` the ``mean_`` and ``s`` the ``sd_``
-        parameter: normal ``m + s z``; lognormal ``exp(m + s z)``;
+        ``'normal'`` (default), ``'lognormal'``, ``'censored_normal'``,
+        ``'truncated_normal'``, ``'johnson_sb'``, ``'zero_mean_normal'``,
+        ``'triangular'``, ``'uniform'`` (the R ``mlogit`` / ``gmnl`` codes
+        ``'n'``, ``'ln'``, ``'cn'``, ``'tn'``, ``'sb'``, ``'t'``, ``'u'``
+        are accepted). With ``m`` the ``mean_`` and ``s`` the ``sd_``
+        parameter: normal ``m + s z``; lognormal ``exp(m + s z)``; censored
+        normal ``max(0, m + s z)``, a share ``Phi(-m / s)`` at exactly zero;
+        truncated normal, the normal given that it is positive; Johnson S_B
+        ``1 / (1 + exp(-(m + s z)))``, between 0 and 1 (multiply the
+        regressor by the upper bound for another range); zero-mean normal
+        ``s z``, an error component without a ``mean_`` parameter;
         triangular ``m + s t`` with ``t`` triangular on ``[-1, 1]``;
         uniform ``m + s (2u - 1)``, uniform on ``[m - s, m + s]`` (R
         ``mlogit`` ``rpar = 'u'``; ``s`` is the half-width, not the
-        standard deviation, which is ``s / sqrt(3)``).
+        standard deviation, which is ``s / sqrt(3)``). For a negative
+        coefficient under a one-sided distribution, change the sign of the
+        regressor.
     panel_id : str, optional
         Individual identifier. When provided, the SAME draws of the
         random coefficients are used for every choice of the individual
@@ -227,9 +165,15 @@ def mixlogit(
     n_draws : int, default 500
         Number of Halton draws per individual. Rule-of-thumb: use
         ``>= 1000`` for correlated models or precise inference.
-    correlated : bool, default False
-        If True, estimate a full Cholesky factor of ``cov(beta_random)``;
-        otherwise only diagonal standard deviations.
+    correlated : bool or list of str, default False
+        If True, estimate a full Cholesky factor ``L`` of the covariance of
+        the random coefficients; otherwise only standard deviations. A list
+        names the coefficients of ``x_random`` that are correlated; the
+        others stay independent of them and of each other. The correlated
+        coefficients may mix every distribution built on a normal: ``L`` is
+        then the factor of the covariance of the underlying normals
+        ``m + L z`` (as R ``mlogit`` and ``gmnl``), not of the coefficients.
+        ``'triangular'`` and ``'uniform'`` cannot be correlated.
     robust : bool, default True
         Huber sandwich ``H⁻¹ B H⁻¹`` with ``B`` the outer product of the
         per-individual scores (Stata ``mixlogit, robust``).  ``False`` →
@@ -251,7 +195,12 @@ def mixlogit(
         ``halton_seed``).  ``halton_burn=15, halton_shift=False`` with
         ``n_draws=50`` reproduces the draws of Stata ``mixlogit``'s defaults
         (``nrep(50) burn(15)``), so the simulated likelihood is the same
-        function and the estimates agree to optimiser precision.
+        function and the estimates agree to optimiser precision. Stata's
+        ``cmxtmixlogit`` integrates over a Hammersley sequence by default,
+        so its numbers agree within simulation error only; ``cmxtmixlogit
+        ..., intmethod(halton) intpoints(R) intburn(b)`` is the same
+        likelihood as ``n_draws=R, halton_burn=b, halton_shift=False``
+        (with ``robust=False`` for its default standard errors).
 
     Returns
     -------
@@ -260,7 +209,11 @@ def mixlogit(
 
         1. fixed-coef estimates,
         2. random-coef means (``mean_<name>``),
-        3. random-coef scales (``sd_<name>`` or full Cholesky entries).
+        3. random-coef scales (``sd_<name>`` or full Cholesky entries;
+           with a list in ``correlated``, the Cholesky entries of its
+           members, then the ``sd_<name>`` of the others). ``L[i,j]`` counts
+           the correlated coefficients in the order of ``x_random``
+           (``model_info['cholesky_names']``).
 
     Notes
     -----
@@ -349,7 +302,7 @@ class _MixedLogitFitter:
         random_dist: Dict[str, str],
         panel_id: Optional[str],
         n_draws: int,
-        correlated: bool,
+        correlated: Union[bool, List[str]],
         robust: bool,
         alpha: float,
         maxiter: int,
@@ -393,23 +346,52 @@ class _MixedLogitFitter:
             },
             function="mixlogit",
         )
-        for name, d in (self.random_dist or {}).items():
-            if d not in ("normal", "lognormal", "triangular", "uniform"):
-                raise ValueError(
-                    f"distribution '{d}' not supported; use 'normal', "
-                    "'lognormal', 'triangular' or 'uniform'."
+        self._check_distributions()
+
+    def _check_distributions(self) -> None:
+        self.random_dist = {
+            name: canonical_distribution(d) for name, d in self.random_dist.items()
+        }
+        for name, d in self.random_dist.items():
+            if d not in DISTRIBUTIONS:
+                raise MethodIncompatibility(
+                    f"mixlogit: distribution '{d}' not supported; use one of "
+                    f"{list(DISTRIBUTIONS)}.",
+                    recovery_hint="random_dist maps a name in x_random to a "
+                    "distribution.",
                 )
             if name not in self.x_random:
-                raise ValueError(f"random_dist key '{name}' not in x_random")
-        if self.correlated:
-            for name in self.x_random:
-                dist = (self.random_dist or {}).get(name, "normal")
-                if dist != "normal":
-                    raise ValueError(
-                        f"correlated=True requires all random coefficients to be "
-                        f"'normal'; got '{dist}' for '{name}'. Set correlated=False "
-                        f"to mix distributions (Train 2009 §6.3)."
-                    )
+                raise MethodIncompatibility(
+                    f"mixlogit: random_dist key '{name}' not in x_random",
+                    recovery_hint=f"x_random is {self.x_random}.",
+                )
+        if isinstance(self.correlated, (bool, np.bool_)):
+            members = list(self.x_random) if self.correlated else []
+        else:
+            members = (
+                [self.correlated]
+                if isinstance(self.correlated, str)
+                else list(self.correlated)
+            )
+            unknown = [n for n in members if n not in self.x_random]
+            if unknown or len(members) < 2:
+                raise MethodIncompatibility(
+                    "mixlogit: correlated= as a list names two or more columns "
+                    f"of x_random; got {members}.",
+                    recovery_hint=f"x_random is {self.x_random}.",
+                )
+        for name in members:
+            dist = self.random_dist.get(name, "normal")
+            if dist not in NORMAL_BASED:
+                raise MethodIncompatibility(
+                    "mixlogit: correlated=True requires random coefficients "
+                    f"built on a normal; got '{dist}' for '{name}'.",
+                    recovery_hint="Pass correlated=[...] with the other "
+                    "coefficients, or choose one of "
+                    f"{list(NORMAL_BASED)} for '{name}'.",
+                )
+        self.rc = RandomCoefficients.build(self.x_random, self.random_dist, members)
+        self.correlated = bool(members)
 
     # ------------------------- data prep ------------------------------
 
@@ -417,7 +399,13 @@ class _MixedLogitFitter:
         # Sort rows so each ``chid`` is contiguous. Using a stable sort
         # preserves the within-chid alternative ordering.
         sort_cols = [self.panel_id, self.chid] if self.panel_id else [self.chid]
-        df = self.data.sort_values(sort_cols, kind="mergesort").reset_index(drop=True)
+        order = (
+            self.data[sort_cols]
+            .reset_index(drop=True)
+            .sort_values(sort_cols, kind="mergesort")
+            .index.to_numpy()
+        )
+        df = self.data.iloc[order].reset_index(drop=True)
 
         # Encode chid / panel_id via ``pd.factorize(sort=False)`` which
         # assigns integer codes in FIRST-APPEARANCE order. Because the
@@ -472,171 +460,8 @@ class _MixedLogitFitter:
             "n_ind": n_ind,
             "n_sit": n_sit,
             "n_rows": len(df),
+            "order": order,  # row -> position in the caller's frame
         }
-
-    # ------------------- log-likelihood helpers -----------------------
-
-    def _unpack(
-        self,
-        theta: np.ndarray,
-        kf: int,
-        kr: int,
-    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """
-        theta layout:
-            [ fixed (kf) | mean_random (kr) | scale_params (n_scale) ]
-
-        ``n_scale`` = kr (diagonal) OR kr*(kr+1)/2 (full Cholesky).
-        """
-        bf = theta[:kf]
-        mu = theta[kf : kf + kr]
-        sc = theta[kf + kr :]
-        return bf, mu, sc
-
-    def _apply_draws(
-        self,
-        zR: np.ndarray,
-        mu: np.ndarray,
-        sc: np.ndarray,
-        kr: int,
-    ) -> np.ndarray:
-        """
-        Build per-individual random-coefficient draws from standard-normal
-        base ``zR`` shaped ``(n_ind, R, kr)``.
-
-        - ``correlated=True``  → β = μ + L z,  L lower-Cholesky of Σ
-                                  (all dims must be 'normal')
-        - ``correlated=False`` → β_k = μ_k + |σ_k| · t_k(z_k)
-                                  where t_k is the inverse CDF of the
-                                  per-dim distribution (normal / lognormal /
-                                  triangular / uniform) applied to Φ(z_k).
-
-        This keeps the (μ, σ) parameter interpretation intact for every
-        distribution — unlike re-standardizing by empirical sample moments,
-        which breaks identification.
-        """
-        if self.correlated:
-            # Cholesky-based full covariance (all dims normal)
-            L = np.zeros((kr, kr))
-            L[np.tril_indices(kr)] = sc
-            diag = np.arange(kr)
-            L[diag, diag] = np.abs(L[diag, diag])
-            return _as_float_array(mu[None, None, :] + zR @ L.T)
-
-        # Diagonal: transform each dim independently
-        beta = np.empty_like(zR)
-        sig = np.abs(sc)  # (kr,); sign not identified, see run()
-        for k, name in enumerate(self.x_random):
-            dist = (self.random_dist or {}).get(name, "normal")
-            z_k = zR[..., k]
-            if dist == "normal":
-                beta[..., k] = mu[k] + sig[k] * z_k
-            elif dist == "lognormal":
-                beta[..., k] = np.exp(mu[k] + sig[k] * z_k)
-            elif dist == "triangular":
-                # Map standard-normal draw to Unif(0,1) via Φ, then apply
-                # the inverse CDF of Triangular(-1, 0, 1), then shift-scale.
-                u = stats.norm.cdf(z_k)
-                t = np.where(
-                    u < 0.5,
-                    -1.0 + np.sqrt(2.0 * np.clip(u, 0, 1)),
-                    1.0 - np.sqrt(2.0 * np.clip(1.0 - u, 0, 1)),
-                )
-                beta[..., k] = mu[k] + sig[k] * t
-            elif dist == "uniform":
-                # Unif(-1, 1) from Φ(z), then shift-scale: Unif(m - s, m + s)
-                beta[..., k] = mu[k] + sig[k] * (2.0 * stats.norm.cdf(z_k) - 1.0)
-            else:  # pragma: no cover — validated in __init__
-                raise ValueError(f"distribution '{dist}' not supported")
-        return _as_float_array(beta)
-
-    def _grad_ll(
-        self,
-        theta: np.ndarray,
-        D: Dict[str, Any],
-        kf: int,
-        kr: int,
-        draws: np.ndarray,
-        eps: float,
-    ) -> np.ndarray:
-        """Central-difference gradient of total log-likelihood (sum_i ℓ_i)."""
-        p = len(theta)
-        g = np.zeros(p)
-        for j in range(p):
-            tp = theta.copy()
-            tp[j] += eps
-            tm = theta.copy()
-            tm[j] -= eps
-            ll_p = self._loglik_per_ind(tp, D, kf, kr, draws).sum()
-            ll_m = self._loglik_per_ind(tm, D, kf, kr, draws).sum()
-            g[j] = (ll_p - ll_m) / (2.0 * eps)
-        return _as_float_array(g)
-
-    def _loglik_per_ind(
-        self,
-        theta: np.ndarray,
-        D: Dict[str, Any],
-        kf: int,
-        kr: int,
-        draws: np.ndarray,
-    ) -> np.ndarray:
-        bf, mu, sc = self._unpack(theta, kf, kr)
-
-        Xr = _as_float_array(D["Xr"])  # (N_rows, kr)
-        Xf = _as_float_array(D["Xf"])  # (N_rows, kf)
-        y = _as_float_array(D["y"])
-        ind_of_row = np.asarray(D["ind_of_row"], dtype=np.int64)
-        sit_starts = np.asarray(D["sit_starts"], dtype=np.int64)
-        sit_to_ind = np.asarray(D["sit_to_ind"], dtype=np.int64)
-        n_sit = int(D["n_sit"])
-        n_ind = int(D["n_ind"])
-        R = draws.shape[1]
-
-        beta_draws = self._apply_draws(draws, mu, sc, kr)  # (n_ind, R, kr)
-
-        # Utility from random coefs for each row × draw
-        Xr_beta = np.einsum("nk,nrk->nr", Xr, beta_draws[ind_of_row])  # (N_rows, R)
-
-        if kf > 0:
-            util = (Xf @ bf)[:, None] + Xr_beta  # (N_rows, R)
-        else:
-            util = Xr_beta
-
-        # Segmented log-sum-exp over each situation block (rows are
-        # already sorted to be contiguous by construction of ``_prepare``).
-        lse = np.empty((n_sit, R))
-        chosen_row = np.empty(n_sit, dtype=np.int64)
-        for s in range(n_sit):
-            a, b = sit_starts[s], sit_starts[s + 1]
-            block = util[a:b]  # (n_alt_s, R)
-            m = block.max(axis=0, keepdims=True)
-            lse[s] = m.ravel() + np.log(np.sum(np.exp(block - m), axis=0))
-            # Chosen alternative (exactly one validated in _prepare)
-            rel = np.argmax(y[a:b])
-            chosen_row[s] = a + rel
-        logP_sit = util[chosen_row] - lse  # (n_sit, R)
-
-        # For each individual, simulated likelihood = mean over draws of
-        # product over their situations.
-        #   ℓ_i(theta) = log(1/R * sum_r prod_s P_{s,r})
-        # Vectorised accumulator via np.add.at (sit_to_ind is bounded).
-        sum_logP_per_ind_per_draw = np.zeros((n_ind, R))
-        np.add.at(sum_logP_per_ind_per_draw, sit_to_ind, logP_sit)
-
-        # Numerically stable log-mean-exp with underflow guard: if every
-        # draw is effectively -inf (pathological parameter region during
-        # line-search), return a large finite negative instead of NaN.
-        m = sum_logP_per_ind_per_draw.max(axis=1, keepdims=True)
-        shifted = sum_logP_per_ind_per_draw - m
-        mean_exp = np.mean(np.exp(shifted), axis=1)
-        # mean_exp ∈ (0, 1]; never exactly 0 unless shifted == -inf rowwise.
-        log_mean = np.where(
-            mean_exp > 0,
-            np.log(np.maximum(mean_exp, 1e-300)),
-            -1e300,
-        )
-        ll_per_ind = m.ravel() + log_mean
-        return _as_float_array(ll_per_ind)
 
     # ---------------------- optimization ------------------------------
 
@@ -646,8 +471,6 @@ class _MixedLogitFitter:
         kr = len(self.x_random)
 
         n_ind = int(D["n_ind"])
-        n_sit = int(D["n_sit"])
-        n_rows = int(D["n_rows"])
 
         draws = _halton_draws(
             self.n_draws,
@@ -659,96 +482,21 @@ class _MixedLogitFitter:
         )
 
         # Initial values: zero fixed, zero means, unit scales
-        theta0 = np.concatenate(
-            [
-                np.zeros(kf),
-                np.zeros(kr),
-                (np.eye(kr)[np.tril_indices(kr)] if self.correlated else np.ones(kr)),
-            ]
+        theta0 = np.concatenate([np.zeros(kf), self.rc.start()])
+        # L-BFGS-B and Newton on the closed-form scores. Through 1.52 both the
+        # gradient and the Hessian were finite differences, which left 1e-7
+        # in the standard errors.
+        from ._mixed_likelihood import maximise
+
+        theta_hat, ll_hat, scores, hessian, opt = maximise(
+            D, self.rc, draws, theta0, self.maxiter, self.tol, self.verbose
         )
-
-        def neg_ll(theta: np.ndarray) -> float:
-            ll_i = self._loglik_per_ind(theta, D, kf, kr, draws)
-            val = float(-ll_i.sum())
-            if self.verbose:
-                print(f"  f={val:.6f}")
-            return val
-
-        # Central differences: the forward-difference gradient BFGS uses by
-        # default stalls about 1e-7 short of the optimum, where it is limited
-        # by rounding rather than by ``tol`` and lands on different digits on
-        # different BLAS builds (Linux CI missed Stata's correlated Sigma by
-        # 1.3e-6). With '3-point' the fit agrees with Stata mixlogit to 4e-9.
-        opt = optimize.minimize(
-            neg_ll,
-            theta0,
-            method="BFGS",
-            jac="3-point",
-            options={"maxiter": self.maxiter, "gtol": self.tol, "disp": self.verbose},
-        )
-        theta_hat = _as_float_array(opt.x)
-        ll_hat = float(-opt.fun)
-
-        # The standard deviations (diagonal case) and the Cholesky diagonal
-        # enter the likelihood only through their absolute value, so their
-        # sign is not identified; report the positive representative (Stata
-        # mixlogit prints a note asking the reader to do the same).  The
-        # likelihood is unchanged and the variance below is evaluated at the
-        # flipped point, so it carries the matching signs.
-        flip = np.ones_like(theta_hat)
-        if self.correlated:
-            rows, cols = np.tril_indices(kr)
-            diag_pos = kf + kr + np.where(rows == cols)[0]
-        else:
-            diag_pos = kf + kr + np.arange(kr)
-        flip[diag_pos] = np.where(theta_hat[diag_pos] < 0, -1.0, 1.0)
-        theta_hat = theta_hat * flip
-
-        # --- Standard errors -----------------------------------------
-        #
-        # For simulated MLE with common random numbers across all theta
-        # evaluations, SEs use per-individual scores computed via
-        # CENTRAL finite differences (bias O(h²) vs forward O(h)) and a
-        # numerical Hessian from those scores. Step size h ~ R^{-1/2} is
-        # chosen larger than the simulation-noise floor (Train 2009
-        # §10.1). ``eps=1e-4`` is a safe default for R ≥ 200.
-        #
-        # ``robust=True``  → OPG-sandwich using the information-matrix
-        #                   identity that, at the MLE, B ≈ A, so
-        #                   V = A^{-1} B A^{-1}.
-        # ``robust=False`` → plain numerical Hessian inverse.
-        p = len(theta_hat)
-        eps = 1e-4
-        scores = np.zeros((n_ind, p))
-        for j in range(p):
-            th_plus = theta_hat.copy()
-            th_plus[j] += eps
-            th_minus = theta_hat.copy()
-            th_minus[j] -= eps
-            ll_p = self._loglik_per_ind(th_plus, D, kf, kr, draws)
-            ll_m = self._loglik_per_ind(th_minus, D, kf, kr, draws)
-            scores[:, j] = (ll_p - ll_m) / (2.0 * eps)
-
+        H = -hessian
         B = scores.T @ scores  # outer-product-of-gradients
-        # Numerical Hessian via finite differences on the total log-lik
-        grad_plus = np.zeros((p, p))
-        grad_minus = np.zeros((p, p))
-        for j in range(p):
-            th_plus = theta_hat.copy()
-            th_plus[j] += eps
-            th_minus = theta_hat.copy()
-            th_minus[j] -= eps
-            # reuse central-difference gradient of full LL (sum over i)
-            grad_plus[j] = self._grad_ll(th_plus, D, kf, kr, draws, eps)
-            grad_minus[j] = self._grad_ll(th_minus, D, kf, kr, draws, eps)
-        H = -(grad_plus - grad_minus) / (2.0 * eps)  # -∂²ℓ/∂θ∂θ'
-        H = 0.5 * (H + H.T)  # symmetrize
         try:
             np.linalg.cholesky(H)
             H_inv = _as_float_array(np.linalg.inv(H))
         except np.linalg.LinAlgError:
-            import warnings
-
             warnings.warn(
                 "mixlogit: the observed information is not positive definite "
                 "at the estimate (flat or boundary direction); standard errors "
@@ -765,13 +513,56 @@ class _MixedLogitFitter:
         else:
             V = H_inv
 
-        # BFGS on a finite-difference gradient routinely ends with
-        # "precision loss" at the optimum; certify convergence by the
-        # score instead.
-        grad_hat = self._grad_ll(theta_hat, D, kf, kr, draws, eps)
+        grad_hat = scores.sum(axis=0)
+        # |s| has a kink at zero: a scale that went there with a negative
+        # score is a constrained maximum, not a failure to converge
+        at = kf + self.rc.scale_positions()
+        at_zero = [int(i) for i in at if theta_hat[i] < 1e-3 and grad_hat[i] <= 0]
+        grad_hat[at_zero] = 0.0
         grad_norm = float(np.max(np.abs(grad_hat)))
         converged = bool(opt.success) or grad_norm < 1e-4
+        if not converged:
+            # Stata ml's rule g' (-H)^{-1} g. A censored normal leaves a kink
+            # in the simulated likelihood at every draw that crosses zero, so
+            # the score need not vanish at the maximum.
+            limit = 1e-4 if "censored_normal" in self.rc.dists else 1e-6
+            converged = 0.0 <= float(grad_hat @ H_inv @ grad_hat) < limit
+        if at_zero:
+            labels = list(self.x_fixed) + self.rc.param_names()
+            warnings.warn(
+                f"mixlogit: {[labels[i] for i in at_zero]} went to zero, the "
+                "boundary of the parameter space: no heterogeneity is found in "
+                "that direction, and the standard errors assume an interior "
+                "maximum. Consider a fixed coefficient.",
+                UserWarning,
+                stacklevel=3,
+            )
+        if not converged:
+            warnings.warn(
+                "mixlogit: the optimiser stopped without meeting the "
+                f"convergence criterion (largest score {grad_norm:.2g}); the "
+                "estimates are not a maximum.",
+                ConvergenceWarning,
+                stacklevel=3,
+            )
+        return self._result(
+            D, theta_hat, ll_hat, V, converged, grad_norm, opt, names_fixed=kf
+        )
 
+    def _result(
+        self,
+        D: Dict[str, Any],
+        theta_hat: np.ndarray,
+        ll_hat: float,
+        V: np.ndarray,
+        converged: bool,
+        grad_norm: float,
+        opt: Any,
+        names_fixed: int,
+    ) -> EconometricResults:
+        kf, kr = names_fixed, len(self.x_random)
+        n_ind, n_sit = int(D["n_ind"]), int(D["n_sit"])
+        n_rows = int(D["n_rows"])
         se = _as_float_array(np.sqrt(np.clip(np.diag(V), 0, np.inf)))
         t_stat = _as_float_array(theta_hat / np.where(se > 0, se, 1))
         pvals = _as_float_array(2 * stats.norm.sf(np.abs(t_stat)))
@@ -779,22 +570,15 @@ class _MixedLogitFitter:
         ci_lo = _as_float_array(theta_hat - zcrit * se)
         ci_hi = _as_float_array(theta_hat + zcrit * se)
 
-        # Parameter names
-        names = (
-            list(self.x_fixed)
-            + [f"mean_{x}" for x in self.x_random]
-            + (
-                [f"L[{i},{j}]" for i, j in zip(*np.tril_indices(kr))]
-                if self.correlated
-                else [f"sd_{x}" for x in self.x_random]
-            )
-        )
+        names = list(self.x_fixed) + self.rc.param_names()
 
         model_info = {
             "model_type": "Mixed Logit",
             "method": "Simulated Maximum Likelihood (Halton)",
             "n_draws": self.n_draws,
             "correlated": self.correlated,
+            "cholesky_names": [self.x_random[k] for k in self.rc.group],
+            "random_dist": dict(zip(self.x_random, self.rc.dists)),
             "robust_se": self.robust,
             "log_likelihood": float(ll_hat),
             "converged": converged,
@@ -824,13 +608,33 @@ class _MixedLogitFitter:
             "pvalue": pd.Series(pvals, index=names),
         }
 
-        return EconometricResults(
+        result = EconometricResults(
             params=pd.Series(theta_hat, index=names),
             std_errors=pd.Series(se, index=names),
             model_info=model_info,
             data_info=data_info,
             diagnostics=diagnostics,
         )
+        # what sp.score_test evaluates a larger model on
+        setattr(
+            result,
+            "_score_state",
+            {
+                "kind": "mixlogit",
+                "design": D,
+                "theta": theta_hat,
+                "random": self.rc,
+                "x_fixed": list(self.x_fixed),
+                "panel_id": self.panel_id,
+                "draws": {
+                    "n_draws": self.n_draws,
+                    "seed": self.halton_seed,
+                    "burn": self.halton_burn,
+                    "shift": self.halton_shift,
+                },
+            },
+        )
+        return result
 
 
 # ---------------------------------------------------------------------------

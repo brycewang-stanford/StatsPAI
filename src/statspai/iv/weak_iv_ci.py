@@ -44,6 +44,7 @@ import numpy as np
 import pandas as pd
 from scipy import integrate, optimize, special, stats
 
+from ..core._projection import TallGram
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 
@@ -337,6 +338,12 @@ def _check_instrument_rank(
     wrong answer — so detect the condition here and say what to do about it.
     """
     if Zt.size == 0 or Zt.shape[1] == 0:
+        return
+    tall = TallGram.of(Zt)
+    if tall is not None and tall.length.min() > 1e-6 * tall.length.max():
+        # Full rank certified from the cross-product (large designs). The
+        # certificate looks at unit-length columns, so a column that is the
+        # rounding residue of partialling out is caught by its length.
         return
     rank = int(np.linalg.matrix_rank(Zt))
     k = int(Zt.shape[1])

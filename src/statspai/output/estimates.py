@@ -208,6 +208,7 @@ class _ModelData:
         "df_resid",
         "ci_alpha",
         "ci_df",
+        "ratio",
     )
 
     params: pd.Series
@@ -224,6 +225,9 @@ class _ModelData:
     #: Reference-distribution df per term (``inf`` = normal), as the fit
     #: computed its own intervals; ``None`` when the fit does not say.
     ci_df: Optional[pd.Series]
+    #: Terms the fit already reports as ``exp(b)`` (``rrr=True``,
+    #: ``irr=True``); ``None`` when there are none.
+    ratio: Optional[pd.Series]
 
     def __init__(
         self,
@@ -238,6 +242,7 @@ class _ModelData:
         df_resid: Optional[float] = None,
         ci_alpha: Optional[float] = None,
         ci_df: Optional[pd.Series] = None,
+        ratio: Optional[pd.Series] = None,
     ):
         # One row for the constant whatever the estimator calls it (Stata's
         # ``_cons``, statsmodels' ``const``, R's ``(Intercept)``).
@@ -258,6 +263,8 @@ class _ModelData:
             )
             if isinstance(ci_df, pd.Series):
                 ci_df = ci_df.rename(index=rename)
+            if isinstance(ratio, pd.Series):
+                ratio = ratio.rename(index=rename)
         for attr, val in zip(
             self.__slots__,
             [
@@ -272,6 +279,7 @@ class _ModelData:
                 df_resid,
                 0.05 if ci_alpha is None else float(ci_alpha),
                 ci_df,
+                ratio,
             ],
         ):
             object.__setattr__(self, attr, val)
@@ -310,7 +318,21 @@ def _ci_bounds(model: "_ModelData", var: str, alpha: float) -> Tuple[float, floa
         crit = sp_stats.norm.ppf(1 - alpha / 2)
     b = float(model.params[var])
     se_f = float(se)
+    ratio = getattr(model, "ratio", None)
+    if ratio is not None and bool(ratio.get(var, False)) and b > 0:
+        # exp(b) with its delta-method SE: the interval is that of b
+        half = crit * se_f / b
+        return float(b * np.exp(-half)), float(b * np.exp(half))
     return b - crit * se_f, b + crit * se_f
+
+
+def _fit_ratio_terms(result: Any) -> Optional[pd.Series]:
+    """Which terms the fit reports as ``exp(b)``; ``None`` if none."""
+    from ..regression._ratio_results import RatioResults
+
+    if not isinstance(result, RatioResults):
+        return None
+    return pd.Series(result._log_scale()[0], index=result.params.index)
 
 
 def _fit_ci_alpha(result: Any) -> float:
@@ -642,6 +664,7 @@ def _extract_model_data(result: Any) -> _ModelData:
         df_resid=df_resid,
         ci_alpha=_fit_ci_alpha(result),
         ci_df=_fit_ci_df(result, params.index),
+        ratio=_fit_ratio_terms(result),
     )
 
 

@@ -154,6 +154,25 @@ period effects, or staggered adoption: see
    - YES → `design='tmle'`.
    - NO → `design='dml'` (PLR for continuous T, IRM for binary T).
 
+## 3a. Questions the four estimators do not answer
+
+- **Who should be treated?** `sp.optimal_rule(df, "y", "d", covariates)`
+  learns a treatment rule, optionally under a `budget=`, and estimates what
+  it is worth. Its one-step estimator equals R `polle`.
+- **What if the dose moved a little?** For a continuous treatment,
+  `sp.tmle_shift(df, "y", "dose", covariates, shift=1.0)` estimates the
+  mean outcome after shifting everybody's dose (R `txshift`), with
+  `sp.conditional_density` for the density behind it.
+- **Treatment sequences over several periods.**
+  `sp.dml_sequence(df, "y", ["d1", "d2"], [["x1"], ["x1", "x2"]])`
+  compares sequences by debiased machine learning.
+- **Survival outcomes.** `sp.survival_tmle(df, "time", "event", "d",
+  covariates)` gives adjusted survival curves, cumulative incidence and the
+  restricted mean survival time by arm (R `survtmle`).
+- **Folds for panels and series.** `sp.cv_folds(scheme="rolling_origin",
+  ...)` or `id=` / `cluster=` keep related rows together; pass the result
+  to `sp.super_learner(fold_indices=)`.
+
 ## 4. What the planner records
 
 Every plan attached to a `CausalQuestion` records the assumptions you

@@ -549,7 +549,8 @@ class PSBalanceResult(ResultProtocolMixin):
     ----------
     table : DataFrame
         Balance statistics per covariate: mean_treat, mean_control,
-        smd_raw, smd_weighted, variance_ratio, ks_stat.
+        smd_raw, smd_weighted, variance_ratio and ks_stat (both weighted),
+        variance_ratio_raw (unweighted).
     ps : Series
         Estimated propensity scores.
 
@@ -735,6 +736,13 @@ def ps_balance(
     PSBalanceResult
         Object with ``.table``, ``.ps``, ``.summary()``, ``.love_plot()``.
 
+    See Also
+    --------
+    tebalance : The weighted statistics in the convention of Stata
+        ``tebalance summarize``, the overidentification test of balance, and
+        treatments with more than two levels.
+    matched_set_balance : Standardized differences averaged over matched sets.
+
     Examples
     --------
     Simulated data with confounded treatment assignment:
@@ -808,6 +816,7 @@ def ps_balance(
         mean_c = np.mean(x_c)
         smd_raw = _smd(x_t, x_c)
         smd_weighted = _smd(x_t, x_c, w_t, w_c, sd_denom=sd_denom)
+        vr_raw = _variance_ratio(x_t, x_c)
         vr = _variance_ratio(x_t, x_c, w_t, w_c)
         ks = _ks_stat(x_t, x_c, w_t, w_c)
 
@@ -820,6 +829,7 @@ def ps_balance(
                 "smd_weighted": smd_weighted,
                 "variance_ratio": vr,
                 "ks_stat": ks,
+                "variance_ratio_raw": vr_raw,
             }
         )
 

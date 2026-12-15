@@ -26,7 +26,13 @@ import pandas as pd
 
 from ..core._call_record import records_call
 from ..core.results import EconometricResults
-from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
+from ..exceptions import (
+    AssumptionWarning,
+    ConvergenceWarning,
+    DataInsufficient,
+    MethodIncompatibility,
+)
+from ._mle_bounds import BoundSpec, maximise_in_box, read_bounds, restrict
 
 __all__ = ["mle"]
 
@@ -397,7 +403,11 @@ class _NewtonModel:
 
 
 def _maximise(
-    lik: _Likelihood, theta0: np.ndarray, maxiter: int, tol: float
+    lik: _Likelihood,
+    theta0: np.ndarray,
+    maxiter: int,
+    tol: float,
+    inside: Optional[Callable[[np.ndarray], bool]] = None,
 ) -> Tuple[np.ndarray, int]:
     """Newton-Raphson inside a trust region, with backing off.
 
@@ -419,6 +429,10 @@ def _maximise(
     both left the domain of a beta mixture (Blair, Coppock and
     Humphreys, declaration 19.2) whose density written with ``gammaln``
     stays finite there, so nothing called them back.
+
+    ``inside`` marks the points a step may go to (the box of ``lower=`` /
+    ``upper=``); a step that leaves it is treated as one that leaves the
+    parameter space.
     """
     theta = np.asarray(theta0, dtype=float).copy()
     ll = lik.total(theta)
@@ -442,7 +456,7 @@ def _maximise(
                 break
         step, length, gain = model.step(radius)
         cand = theta + step
-        ll_new = lik.total(cand)
+        ll_new = lik.total(cand) if inside is None or inside(cand) else -np.inf
         if model.concave and model.decrement < tol:
             # at the maximum: a last (full) step if it does not lose
             if length < float(np.linalg.norm(model.full)):
@@ -482,6 +496,8 @@ def mle(
     maxiter: int = 500,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    lower: BoundSpec = None,
+    upper: BoundSpec = None,
 ) -> EconometricResults:
     """Maximum likelihood estimation of a user-written log-likelihood.
 
@@ -537,6 +553,13 @@ def mle(
         the log-likelihood.
     alpha : float, default 0.05
         Significance level of the confidence intervals.
+    lower, upper : dict, sequence or float, optional
+        Bounds of the parameters (R ``bbmle::mle2(method="L-BFGS-B",
+        lower=, upper=)``): a dict ``{"name": value}`` for some of them, one
+        value per parameter, or one number for all. ``start`` must lie
+        inside. When no bound binds the result is that of the unbounded
+        call. A parameter that ends on a bound is listed in
+        ``model_info['at_bound']`` with a warning, see Notes.
 
     Returns
     -------
@@ -568,6 +591,14 @@ def mle(
     to back off. A singular Hessian at the maximum (a parameter not
     identified) gives NaN standard errors with a warning rather than
     numbers from a pseudo-inverse.
+
+    A maximum on a bound is not a zero of the score, and the estimate of
+    that parameter is not asymptotically normal. Its standard error is
+    therefore NaN and the other parameters get the standard errors of the
+    fit with it fixed at the bound (what a refit without it reports).
+    ``bbmle`` inverts the Hessian of all parameters there instead, under a
+    warning that the result may be unreliable. ``aic`` and ``bic`` count
+    every parameter, as ``bbmle`` does.
 
     Examples
     --------
@@ -614,6 +645,7 @@ def mle(
             recovery_hint="Pass cluster=<column name or labels>.",
         )
     theta0, names = _as_start(start, param_names)
+    box = read_bounds(lower, upper, names, theta0)
     lik = _Likelihood(loglik, data, gradient)
     lik.choose_mode(theta0, derivatives)
     if not lik.per_obs and (kind != "oim" or gradient is not None):
@@ -624,20 +656,36 @@ def mle(
             "log-likelihoods instead of their sum.",
         )
 
-    theta, n_iter = _maximise(lik, theta0, maxiter, tol)
+    free = np.ones(theta0.size, dtype=bool)
+    optimal = True
+    if box is None:
+        theta, n_iter = _maximise(lik, theta0, maxiter, tol)
+    else:
+        theta, n_iter, free, optimal = maximise_in_box(
+            lik, theta0, box[0], box[1], maxiter, tol, _maximise
+        )
     ll = lik.total(theta)
     if not np.isfinite(ll):
         raise MethodIncompatibility(
             "mle: the log-likelihood is not finite at the end of the search.",
             recovery_hint="Reparameterise (exp() for scales) or change start=.",
         )
-    H = lik.hessian(theta)
-    S = lik.scores(theta) if lik.per_obs else None
+    # From here on ``theta`` and the derivatives are those of the free
+    # parameters; a parameter on its bound is held there.
+    theta_all = theta
+    if free.any():
+        lik = restrict(lik, theta_all, free)
+        theta = theta_all[free]
+        H = lik.hessian(theta)
+        S = lik.scores(theta) if lik.per_obs else None
+    else:  # every parameter on a bound
+        H = np.zeros((0, 0))
+        S = lik.scores(theta)[:, free] if lik.per_obs else None
 
     from ._optim_helpers import newton_converged, se_from_vcov
 
     n = int(S.shape[0]) if S is not None else (len(data) if data is not None else 0)
-    k = theta.size
+    k = int(free.sum())
     try:
         eig = np.linalg.eigvalsh(-0.5 * (H + H.T))
         concave = bool(np.all(eig > 0))
@@ -648,14 +696,18 @@ def mle(
     # finite-difference scores the rule must also hold at twice the step,
     # so a gradient that is zero only through truncation error does not
     # pass.
-    g_tot = S.sum(axis=0) if S is not None else lik.scores(theta).sum(axis=0)
-    small = bool(np.all(np.isfinite(g_tot))) and float(np.max(np.abs(g_tot))) < 1e-6
-    converged = concave and (newton_converged(g_tot, H) or small)
-    if converged and lik.mode == "numeric" and gradient is None:
+    if S is not None or k == 0:
+        g_tot = np.zeros(0) if S is None else S.sum(axis=0)
+    else:
+        g_tot = lik.scores(theta).sum(axis=0)
+    small = bool(np.all(np.isfinite(g_tot))) and bool(np.all(np.abs(g_tot) < 1e-6))
+    converged = k == 0 or (concave and (newton_converged(g_tot, H) or small))
+    if converged and k and lik.mode == "numeric" and gradient is None:
         g_wide = lik.scores(theta, widen=2.0).sum(axis=0)
         converged = newton_converged(g_wide, H) or (
             bool(np.all(np.isfinite(g_wide))) and float(np.max(np.abs(g_wide))) < 1e-6
         )
+    converged = converged and optimal
     if not converged:
         warnings.warn(
             "mle: no maximum was reached (the Hessian is not negative "
@@ -709,7 +761,18 @@ def mle(
                     recovery_hint="Use vce='robust' or a coarser model.",
                 )
         V = ml_vcov(bread, S, kind=kind, clusters=cl)
-    se = se_from_vcov(V)
+    se = se_from_vcov(V) if k else np.empty(0)
+    at_bound = [name for name, inner in zip(names, free) if not inner]
+    if at_bound:
+        warnings.warn(
+            AssumptionWarning(
+                f"mle: {at_bound} ended on a bound. Their standard errors are "
+                "not defined, and the others are those of the fit with these "
+                "parameters fixed there.",
+                diagnostics={"at_bound": at_bound},
+            ),
+            stacklevel=2,
+        )
     if not np.all(np.isfinite(se)):
         warnings.warn(
             "mle: some standard errors are not defined (singular or "
@@ -718,6 +781,14 @@ def mle(
             stacklevel=2,
         )
 
+    if at_bound:
+        keep = np.flatnonzero(free)
+        V_all = np.full((free.size, free.size), np.nan)
+        V_all[np.ix_(keep, keep)] = V
+        se_all = np.full(free.size, np.nan)
+        se_all[keep] = se
+        V, se = V_all, se_all
+    theta, k = theta_all, theta_all.size
     params = pd.Series(theta, index=names)
     std_errors = pd.Series(se, index=names)
     bic = -2.0 * ll + np.log(n) * k if n > 0 else float("nan")
@@ -727,31 +798,39 @@ def mle(
         "vce": kind,
         "derivatives": "analytic" if gradient is not None else lik.mode,
         "converged": bool(converged),
-        "gradient_norm": float(np.max(np.abs(g_tot))),
+        "gradient_norm": float(np.max(np.abs(g_tot))) if g_tot.size else 0.0,
         "n_iter": n_iter,
         "alpha": alpha,
     }
+    if box is not None:
+        model_info["at_bound"] = at_bound
+        model_info["bounds"] = {
+            name: (float(a), float(b)) for name, a, b in zip(names, *box)
+        }
     if kind == "cluster":
         model_info["cluster"] = cluster if isinstance(cluster, str) else "array"
         model_info["n_clusters"] = int(len(pd.unique(np.asarray(cl))))
-    result = EconometricResults(
-        params=params,
-        std_errors=std_errors,
-        model_info=model_info,
-        data_info={
-            "n_obs": n,
-            "nobs": n,
-            "df_resid": max(n - k, 1) if n else 1,
-            "inference": "z",
-            "var_cov": V,
-            "var_names": list(names),
-        },
-        diagnostics={
-            "log_likelihood": float(ll),
-            "aic": -2.0 * ll + 2.0 * k,
-            "bic": float(bic),
-        },
-    )
+    with warnings.catch_warnings():
+        if at_bound:  # already explained above
+            warnings.filterwarnings("ignore", "Standard errors are not finite")
+        result = EconometricResults(
+            params=params,
+            std_errors=std_errors,
+            model_info=model_info,
+            data_info={
+                "n_obs": n,
+                "nobs": n,
+                "df_resid": max(n - k, 1) if n else 1,
+                "inference": "z",
+                "var_cov": V,
+                "var_names": list(names),
+            },
+            diagnostics={
+                "log_likelihood": float(ll),
+                "aic": -2.0 * ll + 2.0 * k,
+                "bic": float(bic),
+            },
+        )
     from ._ldv_predict import refuse_predict
 
     refuse_predict(

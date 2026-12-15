@@ -221,12 +221,15 @@ class PanelResults(EconometricResults):
 
         Parameters
         ----------
-        type : {'level', 'dmean'}, default 'level'
+        type : {'level', 'dmean', 'dfirst'}, default 'level'
             ``'level'`` is ``ybar_i - xbar_i'b``, R ``plm::fixef`` (its
             default ``type='level'``). ``'dmean'`` subtracts their mean over
             the observations, so the effects average to zero over the rows:
             Stata ``predict u`` after ``xtreg, fe`` (the constant it reports
             is ``model_info['constant']``) and ``plm::fixef(type='dmean')``.
+            ``'dfirst'`` subtracts the effect of the first unit and leaves
+            that unit out: the coefficients of the unit dummies in a
+            regression with an intercept, ``plm::fixef(type='dfirst')``.
 
         Returns
         -------
@@ -259,11 +262,15 @@ class PanelResults(EconometricResults):
                     diagnostics={"method": self._method},
                 )
             return super().fixef()
-        if type not in ("level", "dmean"):
-            raise ValueError(f"type must be 'level' or 'dmean', got {type!r}.")
+        if type not in ("level", "dmean", "dfirst"):
+            raise MethodIncompatibility(
+                f"type must be 'level', 'dmean' or 'dfirst', got {type!r}."
+            )
         effects, counts = self._fe_effects
         if type == "dmean":
             effects = effects - float((effects * counts).sum() / counts.sum())
+        elif type == "dfirst":
+            effects = (effects - float(effects.iloc[0])).iloc[1:]
         return {str(effects.name): effects.copy()}
 
     def _stored_design(
@@ -850,6 +857,7 @@ def panel(
     dk_lags: Optional[int] = None,
     random_method: Optional[str] = None,
     effect: str = "individual",
+    iterate: bool = False,
 ) -> PanelResults:
     """Public ``sp.panel`` entry point — see ``_dispatch_panel_impl``
     for the full docstring on methods and parameters.
@@ -901,6 +909,7 @@ def panel(
             dk_lags=dk_lags,
             random_method=random_method,
             effect=effect,
+            iterate=iterate,
         )
     _panel_design_checks(_result, data, formula, entity, time, method, robust, cluster)
     _result = _public_term_labels(_result)
@@ -932,6 +941,7 @@ def panel(
                 "dk_lags": dk_lags,
                 "random_method": random_method,
                 "effect": effect,
+                "iterate": iterate,
             },
             data=data,
             overwrite=False,
@@ -996,6 +1006,7 @@ def _dispatch_panel_impl(
     dk_lags: Optional[int] = None,
     random_method: Optional[str] = None,
     effect: str = "individual",
+    iterate: bool = False,
 ) -> PanelResults:
     """
     Unified panel regression with Stata-style syntax.
@@ -1018,7 +1029,8 @@ def _dispatch_panel_impl(
         - ``'fe'``          Fixed Effects (within estimator)
         - ``'re'``          Random Effects (GLS)
         - ``'be'``          Between estimator (``nobs`` is the number of
-          groups, not rows; see Notes)
+          groups, as in R ``plm``; Stata's ``e(N)``, the number of rows, is
+          ``model_info['n_rows']``; see Notes)
         - ``'mle'``         Random Effects by Gaussian maximum likelihood
           (Stata ``xtreg, mle``; native). Standard errors from the observed
           information of the full likelihood; ``model_info`` carries
@@ -1143,7 +1155,7 @@ def _dispatch_panel_impl(
         ``regress D.y D.x, nocons``). The intercept is the coefficient
         ``const``; in levels it is a linear time trend. Wooldridge's
         first-difference equations (chapter 13) include it.
-    random_method : {'swar', 'amemiya', 'walhus', 'nerlove', 'sa'}, optional
+    random_method : {'swar', 'amemiya', 'walhus', 'nerlove', 'sa', 'imle'}, optional
         ``method='re'`` only: the estimator of the variance components, R
         ``plm(model='random', random.method=)``. Left out, the components
         are Stata's ``xtreg, re`` (Swamy-Arora; on an unbalanced panel
@@ -1159,14 +1171,33 @@ def _dispatch_panel_impl(
         variance is set to zero with a warning. Matches plm 2.6.7 on
         balanced and unbalanced panels (coefficients, components, theta
         and classical SEs); with ``ssc='none'`` and ``cluster='entity'``
-        the SEs are plm's ``vcovHC``.
+        the SEs are plm's ``vcovHC``. ``'imle'`` takes the components that
+        maximise the Gaussian likelihood (one-way or two-way; R
+        ``lme4::lmer(y ~ x + (1|id) + (1|time), REML=FALSE)``); the
+        coefficients are those of ``method='mle'`` in the one-way model, and
+        the standard errors are GLS ones at the estimated components.
     effect : {'individual', 'twoways'}, default 'individual'
         ``method='re'`` only: ``'twoways'`` adds a random time effect, R
-        ``plm(model='random', effect='twoways')``, on a balanced panel (an
-        unbalanced panel is refused). The variance components follow
-        ``random_method`` (``'swar'`` when it is left out); ``model_info``
-        gains ``sigma_lambda`` and ``theta`` becomes ``{'id', 'time',
-        'total'}``. Stata has no two-way random-effects ``xtreg``.
+        ``plm(model='random', effect='twoways')``. The variance components
+        follow ``random_method`` (``'swar'`` when it is left out);
+        ``model_info`` gains ``sigma_lambda`` and ``theta`` becomes
+        ``{'id', 'time', 'total'}``. On an unbalanced panel the components
+        are the quadratic unbiased estimators compared by Baltagi, Song and
+        Jung [@baltagi2002comparative] and the GLS step inverts the exact
+        covariance; components (``'nerlove'`` apart) and coefficients match
+        plm 2.6.7, whose *standard errors* are there divided by ``sigma_e``
+        once too often and are not followed. Stata has no two-way
+        random-effects ``xtreg``.
+    iterate : bool, default False
+        ``method='re'`` only: recompute the components from the GLS
+        residuals, refit, and repeat until they stop moving
+        (``random_method`` as start and rule, ``'swar'`` when it is left
+        out). On a balanced one-way panel iterated ``'walhus'`` and
+        ``'amemiya'`` end at the maximum likelihood estimates
+        [@breusch1987maximum] and iterated ``'swar'``, which corrects for the
+        degrees of freedom of the coefficients, at the restricted maximum
+        likelihood ones (two-way panels too). ``model_info['re_iterations']``
+        counts the steps.
 
     Returns
     -------
@@ -1182,8 +1213,8 @@ def _dispatch_panel_impl(
     and its degrees of freedom count units. Stata's ``xtreg, be`` reports
     the row count as ``e(N)`` and the group count as ``e(N_g)``; those two
     are ``model_info['n_rows']`` and ``model_info['n_groups']``, and the
-    summary prints both. Whether ``nobs`` should switch to rows is an open
-    decision; it has not changed.
+    summary prints both. ``nobs`` counts groups on purpose, as R ``plm``'s
+    ``nobs()`` does for ``model='between'``.
 
     Examples
     --------
@@ -1270,7 +1301,9 @@ def _dispatch_panel_impl(
             diagnostics={"method": canonical, "constant": constant},
             recovery_hint="Drop constant=, or use method='fd'.",
         )
-    random_method, effect = _resolve_re_variant(random_method, effect, canonical)
+    random_method, effect = _resolve_re_variant(
+        random_method, effect, canonical, iterate
+    )
 
     # --- Parse formula ---
     if not isinstance(formula, str) or "~" not in formula:
@@ -1411,6 +1444,7 @@ def _dispatch_panel_impl(
                 ssc=ssc,
                 random_method=random_method,
                 effect=effect,
+                iterate=iterate,
             )
             result.model_info["omitted"] = list(omitted)
             result.model_info["formula"] = formula
@@ -1597,6 +1631,7 @@ def _dispatch_panel_impl(
                 dk_lags=dk_lags,
                 random_method=random_method,
                 effect=effect,
+                iterate=iterate,
             ),
             term_labels,
         )
@@ -1894,6 +1929,7 @@ def _fit_linearmodels(
     dk_lags: Optional[int] = None,
     random_method: Optional[str] = None,
     effect: str = "individual",
+    iterate: bool = False,
 ) -> PanelResults:
     # linearmodels is a core dependency (see pyproject.toml ``dependencies``);
     # import lazily to keep module-import time low, but do not mask a broken
@@ -1996,7 +2032,9 @@ def _fit_linearmodels(
     if re_exog is not None and random_method is not None:
         from ._cre import fit_re_variant
 
-        lm_result = fit_re_variant(dep, re_exog, cov_kwargs, random_method, effect)
+        lm_result = fit_re_variant(
+            dep, re_exog, cov_kwargs, random_method, effect, iterate=iterate
+        )
     elif re_exog is not None and within_rank_deficient(re_exog):
         # a regressor constant within unit: linearmodels' variance
         # components count it as a within parameter (see _cre)
@@ -2686,7 +2724,10 @@ def _convert_lm_result(
 
 
 def _resolve_re_variant(
-    random_method: Optional[str], effect: Optional[str], canonical: str
+    random_method: Optional[str],
+    effect: Optional[str],
+    canonical: str,
+    iterate: bool = False,
 ) -> Tuple[Optional[str], str]:
     """Check ``random_method=`` / ``effect=``; ``(None, 'individual')`` is
     the default Stata ``xtreg, re`` path."""
@@ -2708,19 +2749,20 @@ def _resolve_re_variant(
             f"sp.panel: random_method={random_method!r} is not one of "
             f"{list(RANDOM_METHODS)}.",
             diagnostics={"random_method": random_method},
-            recovery_hint="Pass 'swar', 'amemiya', 'walhus', 'nerlove' or "
-            "'sa', or leave it out for Stata's xtreg, re components.",
+            recovery_hint="Pass 'swar', 'amemiya', 'walhus', 'nerlove', "
+            "'sa' or 'imle' (maximum likelihood; iterate=True iterates one of "
+            "the others), or leave it out for Stata's xtreg, re components.",
         )
-    if (rm is not None or eff != "individual") and canonical != "re":
+    if (rm is not None or eff != "individual" or iterate) and canonical != "re":
         raise _panel_method_error(
-            "sp.panel: random_method= and effect='twoways' choose the "
-            f"random-effects variance components; method={canonical!r} has "
-            "none.",
+            "sp.panel: random_method=, effect='twoways' and iterate=True "
+            f"choose the random-effects variance components; method={canonical!r} "
+            "has none.",
             diagnostics={"method": canonical, "random_method": rm, "effect": eff},
             recovery_hint="Use method='re', or drop random_method= / effect= "
-            "(two-way fixed effects are method='twoway').",
+            "/ iterate= (two-way fixed effects are method='twoway').",
         )
-    if eff == "twoways" and rm is None:
+    if (eff == "twoways" or iterate) and rm is None:
         rm = "swar"
     return rm, eff
 
@@ -2738,8 +2780,20 @@ def _re_variant_info(lm_result: Any, model_info: Dict[str, Any]) -> None:
         model_info["effect"] = "individual"
     if s2l is not None:
         model_info["sigma_lambda"] = float(np.sqrt(max(s2l, 0.0)))
+    fit_info = getattr(lm_result, "re_fit_info", None) or {}
+    if "re_iterations" in fit_info:
+        model_info["iterate"] = True
+        model_info["re_iterations"] = fit_info["re_iterations"]
+    if "re_converged" in fit_info:
+        model_info["converged"] = fit_info["re_converged"]
+    if "log_likelihood" in fit_info:
+        model_info["log_likelihood"] = fit_info["log_likelihood"]
     if getattr(lm_result, "re_random_method", None) == "sa":
         model_info["re_reference"] = "Stata xtreg, re sa"
+    elif "log_likelihood" in fit_info:
+        model_info["re_reference"] = "Gaussian maximum likelihood"
+    elif "re_iterations" in fit_info:
+        model_info["re_reference"] = "iterated GLS"
     else:
         model_info["re_reference"] = "plm(model='random', random.method=, effect=)"
 

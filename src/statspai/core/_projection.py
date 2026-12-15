@@ -17,15 +17,18 @@ condition number of ``W``. Two things make it safe here:
   leaves in the column space (of relative size ``cond^2 * eps``) is
   removed by the second, so the residuals are accurate to the square of
   that, below the error of the SVD route for any design that passes.
+
+:class:`TallGram` keeps the factor, so that an estimator that projects on one
+design many times (2SLS, LIML and their diagnostics) forms ``W'W`` once.
 """
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Optional, Tuple
 
 import numpy as np
 from scipy import sparse
-from scipy.linalg import cho_solve
+from scipy.linalg import cho_solve, solve_triangular
 
 #: smallest Cholesky pivot of the unit-length cross-product that the
 #: normal-equations route accepts (a column with at least one millionth of
@@ -34,6 +37,117 @@ _MIN_PIVOT = 1e-3
 
 #: rows per column below which the SVD is cheap enough to keep
 _TALL = 8
+
+#: ``n * k * k`` from which an estimator takes :class:`TallGram` in place of
+#: its orthogonal factorisation. Below it the factorisation costs a few
+#: milliseconds, so the two routes are not worth telling apart there.
+_LARGE = 2e7
+
+
+def _certified_cholesky(
+    gram: np.ndarray, min_pivot: float = _MIN_PIVOT
+) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    """``(L, length)`` with ``L L' = gram`` after scaling to unit columns.
+
+    ``None`` when a column is zero or not finite, the matrix is not positive
+    definite, or a pivot is below ``min_pivot`` (see the module docstring).
+    """
+    length = np.sqrt(np.diag(gram))
+    if not np.all(np.isfinite(length)) or not np.all(length > 0):
+        return None
+    try:
+        chol = np.linalg.cholesky(gram / np.outer(length, length))
+    except np.linalg.LinAlgError:
+        return None
+    if not np.diag(chol).min() >= min_pivot:
+        return None
+    return chol, length
+
+
+def weighted_gram(X: np.ndarray, weights: np.ndarray) -> np.ndarray:
+    """``X' diag(w) X`` for ``w >= 0``, by blocks of rows through BLAS."""
+    k = X.shape[1]
+    root = np.sqrt(weights)
+    out = np.zeros((k, k))
+    step = 32_768
+    for lo in range(0, X.shape[0], step):
+        part = X[lo : lo + step] * root[lo : lo + step, None]
+        out += part.T @ part
+    return out
+
+
+class TallGram:
+    """Least squares on one tall design, its cross-product formed once.
+
+    Built by :meth:`of`, which returns ``None`` for a design that is small,
+    short, rank deficient or ill conditioned; the caller then keeps its
+    orthogonal factorisation. Every solve is followed by one step of
+    refinement on the residuals, so the coefficients carry the error of a
+    backward-stable solver and not that of the normal equations.
+    """
+
+    __slots__ = ("W", "gram", "chol", "length", "_inverse")
+
+    def __init__(
+        self, W: np.ndarray, gram: np.ndarray, chol: np.ndarray, length: np.ndarray
+    ) -> None:
+        self.W, self.gram, self.chol, self.length = W, gram, chol, length
+        self._inverse: Optional[np.ndarray] = None
+
+    @classmethod
+    def of(cls, W: np.ndarray, gram: Optional[np.ndarray] = None) -> "TallGram | None":
+        """The factor of ``W``, or ``None`` when the route does not apply."""
+        W = np.asarray(W, dtype=float)
+        if W.ndim != 2 or W.shape[1] == 0 or W.shape[0] < _TALL * W.shape[1]:
+            return None
+        if W.size * W.shape[1] < _LARGE:
+            return None
+        if gram is None:
+            gram = W.T @ W
+        factor = _certified_cholesky(gram)
+        return None if factor is None else cls(W, gram, *factor)
+
+    def leading(self, k: int) -> "TallGram | None":
+        """The factor of the first ``k`` columns, at no further cost."""
+        if k == 0:
+            return None
+        return TallGram(
+            self.W[:, :k], self.gram[:k, :k], self.chol[:k, :k], self.length[:k]
+        )
+
+    def solve(self, B: np.ndarray) -> np.ndarray:
+        """``(W'W)^{-1} B``."""
+        scale = self.length[:, None] if B.ndim == 2 else self.length
+        out: np.ndarray = cho_solve((self.chol, True), B / scale) / scale
+        return out
+
+    def fit(self, M: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """Coefficients and residuals of the regression of ``M`` on ``W``."""
+        M = np.asarray(M, dtype=float)
+        coef = self.solve(self.W.T @ M)
+        resid = M - self.W @ coef
+        step = self.solve(self.W.T @ resid)
+        return coef + step, np.asarray(resid - self.W @ step, dtype=float)
+
+    def residualize(self, M: np.ndarray) -> np.ndarray:
+        """Residuals of ``M`` on ``W``."""
+        return self.fit(M)[1]
+
+    def project(self, M: np.ndarray) -> np.ndarray:
+        """Fitted values of ``M`` on ``W``."""
+        return np.asarray(np.asarray(M, dtype=float) - self.fit(M)[1], dtype=float)
+
+    def inverse(self) -> np.ndarray:
+        """``(W'W)^{-1}``, symmetric."""
+        if self._inverse is None:
+            half = solve_triangular(
+                self.chol,
+                np.diag(1.0 / self.length),
+                lower=True,
+                check_finite=False,
+            )
+            self._inverse = np.asarray(half.T @ half, dtype=float)
+        return self._inverse
 
 
 def gram_residualize(M: np.ndarray, W: np.ndarray) -> Optional[np.ndarray]:
@@ -47,16 +161,10 @@ def gram_residualize(M: np.ndarray, W: np.ndarray) -> Optional[np.ndarray]:
     M = np.asarray(M, dtype=float)
     if W.ndim != 2 or W.shape[1] == 0 or W.shape[0] < _TALL * W.shape[1]:
         return None
-    gram = W.T @ W
-    length = np.sqrt(np.diag(gram))
-    if not np.all(np.isfinite(length)) or not np.all(length > 0):
+    factor = _certified_cholesky(W.T @ W)
+    if factor is None:
         return None
-    try:
-        chol = np.linalg.cholesky(gram / np.outer(length, length))
-    except np.linalg.LinAlgError:
-        return None
-    if not np.diag(chol).min() >= _MIN_PIVOT:
-        return None
+    chol, length = factor
     scale = length[:, None] if M.ndim == 2 else length
     out = M
     for _ in range(2):

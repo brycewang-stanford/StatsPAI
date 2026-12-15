@@ -823,7 +823,7 @@ def vif(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------- information criteria
-def information_criteria(result: Any) -> Dict[str, Any]:
+def information_criteria(result: Any, *, version: str = "iid") -> Dict[str, Any]:
     """Log likelihood, AIC, BIC and HQIC.
 
     ``AIC = -2 log L + 2k`` and ``BIC = -2 log L + k log N`` with ``k`` the
@@ -831,6 +831,10 @@ def information_criteria(result: Any) -> Dict[str, Any]:
     (R's ``AIC()`` adds one for the error variance of a linear model). For a
     linear fit the Gaussian log likelihood is evaluated at the maximum
     likelihood variance ``RSS / N``.
+
+    ``version="stata"`` differs after ``sp.glm`` with a gamma or inverse
+    Gaussian family only: Stata's ``glm`` evaluates those likelihoods at
+    dispersion 1, StatsPAI (like R) at the estimated dispersion.
     """
     info = getattr(result, "data_info", None) or {}
     diag = getattr(result, "diagnostics", None) or {}
@@ -841,6 +845,16 @@ def information_criteria(result: Any) -> Dict[str, Any]:
     # a likelihood the model reports itself comes first: after logit the
     # residuals are not Gaussian errors
     ll = model.get("ll", diag.get("Log-Likelihood", diag.get("log_likelihood")))
+    if version == "stata" and model.get("family") in ("gamma", "inverse_gaussian"):
+        ll = model.get("ll_dispersion1")
+        if ll is None:
+            raise MethodIncompatibility(
+                "sp.estat ic: the log likelihood at dispersion 1 is stored for "
+                "gamma and inverse Gaussian fits without weights or with "
+                "frequency weights.",
+                recovery_hint="Drop version='stata', or refit with "
+                "weights_as='frequency'.",
+            )
     if ll is None or not np.isfinite(ll):
         if resid is None or info.get("X") is None:
             raise MethodIncompatibility(

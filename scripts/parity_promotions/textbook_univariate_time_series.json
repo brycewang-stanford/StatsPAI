@@ -1,0 +1,119 @@
+{
+  "arimax": {
+    "status": "aligned",
+    "reference": "R TSA::arimax (xtransf, transfer, io, fixed orders, seasonal)",
+    "reference_versions": {"R": "4.5.2", "TSA": "1.3.1"},
+    "tolerance": "log likelihood at TSA's estimates 1e-10 (5e-5 for differenced series, where R's start is not diffuse), estimates within 1e-4 standard errors, standard errors 1e-4 rel (2e-2 for the seasonal model, see the note)",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_arimax_parity.py", "tests/reference_parity/_fixtures/arimax_tsa.json"],
+    "note": "Exact likelihood on both sides, TSA restarted until its likelihood stops rising. In the seasonal model TSA's numerical Hessian gives standard errors of the two moving-average coefficients below those with the denominator known, which no information matrix allows; with the denominator fixed stats::arima, TSA::arimax and StatsPAI agree to 3e-5."
+  },
+  "arima_outliers": {
+    "status": "aligned",
+    "reference": "R TSA::detectAO and TSA::detectIO",
+    "reference_versions": {"R": "4.5.2", "TSA": "1.3.1"},
+    "tolerance": "same periods flagged; statistics to the precision of R's ARMA estimates",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_arimax_parity.py", "tests/reference_parity/_fixtures/arimax_tsa.json"],
+    "note": "Robust and maximum-likelihood innovation scale."
+  },
+  "arma_subsets": {
+    "status": "aligned",
+    "reference": "R TSA::armasubsets (leaps::regsubsets)",
+    "reference_versions": {"R": "4.5.2", "TSA": "1.3.1", "leaps": "3.2"},
+    "tolerance": "identical subsets; residual sums of squares, R2 and BIC 1e-11 rel; Cp 1e-9 abs; coefficients 1e-11 abs",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_arma_subsets_parity.py", "tests/reference_parity/_fixtures/arma_subsets_tsa.json"],
+    "note": "Same long autoregression given to both. tests/test_arma_subsets.py compares the search with full enumeration."
+  },
+  "arima_bootstrap": {
+    "status": "aligned",
+    "reference": "R TSA::arima.boot (pure autoregressions) and direct simulation with stats::arima",
+    "reference_versions": {"R": "4.5.2", "TSA": "1.3.1"},
+    "tolerance": "distribution of the estimates within Monte Carlo error, 3000 series each",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_arima_bootstrap_parity.py", "tests/reference_parity/_fixtures/arima_bootstrap_r.json"],
+    "note": "A comparison in distribution. arima.boot 1.3.1 simulates moving-average terms with the wrong coefficients, so models with them are compared with direct simulation in R. It does not centre the resampled residuals; StatsPAI does."
+  },
+  "hegy_test": {
+    "status": "aligned",
+    "reference": "R uroot::hegy.test",
+    "reference_versions": {"R": "4.5.2", "uroot": "2.1.3"},
+    "tolerance": "statistics 1e-8 rel, coefficients 1e-10 abs",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_hegy_parity.py", "tests/reference_parity/_fixtures/hegy_uroot.json"],
+    "note": "Quarterly and monthly series, deterministic terms and lags of every kind. P-values are simulated for the regression at hand; uroot's response surfaces differ from simulation by up to 0.14 in the middle of the distribution and 0.015 in the tail."
+  },
+  "schmidt_phillips_test": {
+    "status": "aligned",
+    "reference": "R urca::ur.sp",
+    "reference_versions": {"R": "4.5.2", "urca": "1.3.4"},
+    "tolerance": "uncorrected statistics with urca's variance ratio 1e-10 rel",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_schmidt_phillips_parity.py", "tests/reference_parity/_fixtures/schmidt_phillips_urca.json"],
+    "note": "urca corrects for serial correlation with the weights (2 (L - j) / L)^2, which can give a negative variance; StatsPAI uses Bartlett weights, so the corrected statistics differ by that ratio. Critical values reproduce the tables of the article."
+  },
+  "lagged_regression": {
+    "status": "aligned",
+    "reference": "R astsa::LagReg",
+    "reference_versions": {"R": "4.5.2", "astsa": "2.5"},
+    "tolerance": "coefficients 1e-12 abs, fitted equation 1e-11 abs",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_spectral_filter_parity.py", "tests/reference_parity/_fixtures/spectral_filter_astsa.json"],
+    "note": "With ends='astsa'. The default interpolates the response at frequency zero, which LagReg leaves out."
+  },
+  "extract_signal": {
+    "status": "aligned",
+    "reference": "R astsa::SigExtract",
+    "reference_versions": {"R": "4.5.2", "astsa": "2.5"},
+    "tolerance": "filter coefficients 1e-13 abs, filtered series 1e-12 abs",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_spectral_filter_parity.py", "tests/reference_parity/_fixtures/spectral_filter_astsa.json"],
+    "note": "With keep_zero=False; SigExtract drops frequency zero, which halves the gain there."
+  },
+  "hmm": {
+    "status": "aligned",
+    "reference": "R depmixS4 (estimated first state) and HiddenMarkov (stationary chain, Viterbi)",
+    "reference_versions": {"R": "4.5.2", "depmixS4": "1.5.4", "HiddenMarkov": "1.8.14"},
+    "tolerance": "log likelihood 1e-7 abs, response parameters 1e-5 abs, transition probabilities 1e-6 abs, smoothed probabilities 2e-5 abs; standard errors 1e-3 rel (1e-2 for the normal model); Viterbi paths identical",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_hmm_parity.py", "tests/reference_parity/_fixtures/hmm_r.json"],
+    "note": "depmixS4 is started from every vertex of the initial distribution, which EM cannot leave. Its one-step Hessian is off by up to 0.7% on the normal model; StatsPAI meets the extrapolated Hessian to 1e-5."
+  },
+  "rescaled_range_test": {
+    "status": "aligned",
+    "reference": "R urca::ur.kpss (long-run variance) and Stata lomodrs (SSC)",
+    "reference_versions": {"R": "4.5.2", "urca": "1.3.4", "Stata": "18"},
+    "tolerance": "long-run variance 1e-12 rel; lomodrs statistic 1e-12 rel after its sample convention",
+    "sides": ["py", "R", "Stata"],
+    "test": ["tests/reference_parity/test_long_memory_parity.py", "tests/reference_parity/_fixtures/long_memory_r.json", "tests/reference_parity/_fixtures/long_memory_lomodrs.csv"],
+    "note": "lomodrs uses the last n - q dates for the range and the covariances; StatsPAI uses all n, so the printed statistics differ for q > 0. The distribution reproduces the published table."
+  },
+  "smoothed_gph": {
+    "status": "aligned",
+    "reference": "R fracdiff::fdSperio",
+    "reference_versions": {"R": "4.5.2", "fracdiff": "1.5.3"},
+    "tolerance": "d 1e-12 abs, asymptotic standard error 7e-7 rel, regression standard error 1e-12 rel after R's divisor m - 1",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_long_memory_parity.py", "tests/reference_parity/_fixtures/long_memory_r.json"],
+    "note": "R rounds the Parzen constant 151 / 280 to 0.539285."
+  },
+  "arfima_simulate": {
+    "status": "aligned",
+    "reference": "R fracdiff::fracdiff.sim with given innovations",
+    "reference_versions": {"R": "4.5.2", "fracdiff": "1.5.3"},
+    "tolerance": "1e-12 abs",
+    "sides": ["py", "R"],
+    "test": ["tests/reference_parity/test_long_memory_parity.py", "tests/reference_parity/_fixtures/long_memory_r.json"],
+    "note": "Fractional noise from the same shocks. The default circulant draw is checked against the theoretical covariance matrix (tests/test_long_memory.py)."
+  },
+  "tssmooth": {
+    "status": "aligned",
+    "reference": "Stata tssmooth nl (compound smoothers with even spans, splitting, twicing) and tssmooth shwinters (samp0(), s0(), sn0_0(), altstarts, normalize)",
+    "reference_versions": {"Stata": "18"},
+    "tolerance": "nonlinear smoothers 1e-12 abs, shwinters 1e-12 rel",
+    "sides": ["py", "Stata"],
+    "test": ["tests/reference_parity/test_tssmooth_ext_parity.py", "tests/reference_parity/_fixtures/_generate_tssmooth_ext.do"],
+    "note": "Series that are multiples of 1/1024, so that medians and halves are exact in both programs."
+  }
+}

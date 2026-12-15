@@ -444,4 +444,4 @@ def test_spatial_correlogram_refuses_too_high_order():
     with pytest.raises(ValueError, match="reduce order"):
         sp.spatial_correlogram(y, sp.W(nb), order=5)
     with pytest.raises(ValueError, match="method"):
-        sp.spatial_correlogram(y, sp.W(nb), order=1, method="C")
+        sp.spatial_correlogram(y, sp.W(nb), order=1, method="G")

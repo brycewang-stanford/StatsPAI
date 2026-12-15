@@ -16,7 +16,7 @@ statistic has no chi-squared distribution).
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -44,21 +44,36 @@ def _ols_resid(X: np.ndarray, Y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
 
 
 def _search(
-    Y: np.ndarray, X: np.ndarray, z: np.ndarray, trim: float
+    Y: np.ndarray,
+    X: np.ndarray,
+    z: np.ndarray,
+    trim: float,
+    grid: Union[int, np.ndarray, None] = None,
 ) -> Tuple[float, float, np.ndarray, np.ndarray]:
     """Threshold minimising the total SSR; returns ``(gamma, ssr,
-    candidates, ssr by candidate)``."""
+    candidates, ssr by candidate)``. ``grid`` replaces the observed values
+    by equally spaced points between the trimming quantiles, or by the
+    values given."""
     T = Y.shape[0]
-    order = np.sort(z)
-    lo = int(np.ceil(trim * T))
-    hi = int(np.floor((1.0 - trim) * T))
-    cands = np.unique(order[lo - 1 : hi])
+    if grid is None:
+        order = np.sort(z)
+        lo = int(np.ceil(trim * T))
+        hi = int(np.floor((1.0 - trim) * T))
+        cands = np.unique(order[lo - 1 : hi])
+        share = trim * T
+    else:
+        if isinstance(grid, np.ndarray):
+            cands = np.unique(grid)
+        else:
+            ends = np.quantile(z, [trim, 1.0 - trim])
+            cands = np.linspace(ends[0], ends[1], grid)
+        share = 0.0  # the ends of the grid do the trimming
     ssr = np.full(cands.size, np.nan)
     m = X.shape[1]
     for i, g in enumerate(cands):
         low = z <= g
         n_low = int(low.sum())
-        if n_low < trim * T or T - n_low < trim * T or min(n_low, T - n_low) <= m:
+        if n_low < share or T - n_low < share or min(n_low, T - n_low) <= m:
             continue
         r1 = _ols_resid(X[low], Y[low])[1]
         r2 = _ols_resid(X[~low], Y[~low])[1]
@@ -190,7 +205,7 @@ class TVARResult(ResultProtocolMixin):
             Yb, Xb = _design(sim, lags, trend)
             zb = _threshold_series(sim, fit["z_external"], z_col, lags, delay)
             _, rl = _ols_resid(Xb, Yb)
-            g, _, _, _ = _search(Yb, Xb, zb, trim)
+            g, _, _, _ = _search(Yb, Xb, zb, trim, fit["grid"])
             low = zb <= g
             r = np.vstack(
                 [_ols_resid(Xb[low], Yb[low])[1], _ols_resid(Xb[~low], Yb[~low])[1]]
@@ -247,6 +262,7 @@ def tvar(
     delay: int = 1,
     trim: float = 0.15,
     trend: str = "c",
+    grid: Union[int, Sequence[float], None] = None,
 ) -> TVARResult:
     """Two-regime threshold VAR by conditional least squares.
 
@@ -280,6 +296,13 @@ def tvar(
         ``trim`` and ``1 - trim`` quantiles.
     trend : {'c', 'n'}, default 'c'
         A regime-specific constant, or none.
+    grid : int or sequence of float, optional
+        Candidate thresholds. Default: every observed value between the
+        trimming quantiles, which finds the least-squares estimate. An
+        integer ``m`` takes ``m`` equally spaced points from the ``trim``
+        to the ``1 - trim`` quantile (linear interpolation), the usual
+        shortcut in macroeconomic code. A sequence gives the values
+        themselves.
 
     Returns
     -------
@@ -359,6 +382,21 @@ def tvar(
             "be one of the lags of the model.",
             recovery_hint="Raise lags or lower delay.",
         )
+    values: Union[int, np.ndarray, None] = None
+    if grid is not None:
+        if isinstance(grid, (int, np.integer)) and not isinstance(grid, bool):
+            values = int(grid)
+            bad = values < 2
+        else:
+            points = np.asarray(grid, dtype=float).ravel()
+            bad = points.size == 0 or not np.all(np.isfinite(points))
+            values = points
+        if bad or isinstance(grid, bool):
+            raise MethodIncompatibility(
+                f"tvar: grid={grid!r} must be an integer of at least 2 or a "
+                "list of thresholds.",
+                recovery_hint="grid=100 searches 100 equally spaced points.",
+            )
     from .var import _consecutive_rows
 
     cols = names + ([zname] if external else [])
@@ -380,7 +418,7 @@ def tvar(
     z_col = names.index(zname) if not external else -1
     Y, X = _design(levels, lags, trend)
     z = _threshold_series(levels, z_ext, z_col, lags, delay)
-    gamma, ssr, cands, ssr_grid = _search(Y, X, z, float(trim))
+    gamma, ssr, cands, ssr_grid = _search(Y, X, z, float(trim), values)
     low = z <= gamma
     B1, r1 = _ols_resid(X[low], Y[low])
     B2, r2 = _ols_resid(X[~low], Y[~low])
@@ -420,6 +458,7 @@ def tvar(
             "lags": lags,
             "trend": trend,
             "trim": float(trim),
+            "grid": values,
             "delay": delay,
             "z_col": z_col,
             "z_external": z_ext,

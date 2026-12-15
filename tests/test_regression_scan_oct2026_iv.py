@@ -259,8 +259,12 @@ class TestWeights:
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
                     sp.ivreg(F, df, weights="w", **kw)
-        with pytest.raises(MethodIncompatibility, match="not supported"):
-            _fit(F, df, absorb="g", weights="w")
+        # absorb= weights the group means: the regression on the dummies
+        a = _fit(F, df, absorb="g", weights="w")
+        b = _fit(F + " + C(g)", df, weights="w")
+        for k in a.params.index:
+            assert a.params[k] == pytest.approx(b.params[k], rel=1e-10)
+            assert a.std_errors[k] == pytest.approx(b.std_errors[k], rel=1e-10)
 
 
 class TestClustersAndSmallSample:

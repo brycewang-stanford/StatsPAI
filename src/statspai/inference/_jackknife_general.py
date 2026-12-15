@@ -24,6 +24,7 @@ from ..exceptions import (
     MethodIncompatibility,
     StatsPAIError,
 )
+from ._replicate_results import ReplicateResults
 from .basic_tests import _check_alpha
 from .bootstrap import _as_statistic_vector
 
@@ -135,8 +136,8 @@ def jackknife(
         For a scalar statistic, a :class:`JackknifeResult`. For a vector,
         an ``EconometricResults`` with the full-sample values as
         coefficients, jackknife standard errors and covariance, and t
-        inference with ``n - 1`` degrees of freedom; the leave-one-out
-        values are in ``model_info['replicates']``.
+        inference with ``n - 1`` degrees of freedom, plus ``bias`` (one
+        value per coefficient) and the leave-one-out values ``replicates``.
 
     Notes
     -----
@@ -279,7 +280,7 @@ def jackknife(
             replicates=replicates[:, 0],
             cluster=cluster,
         )
-    res = EconometricResults(
+    res = ReplicateResults(
         params=pd.Series(full, index=labels),
         std_errors=pd.Series(se, index=labels),
         model_info={

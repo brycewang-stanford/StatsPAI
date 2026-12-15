@@ -129,6 +129,9 @@ def sdem(
         to the coefficients (R ``spatialreg::errorsarlm(Durbin = TRUE)``,
         and the default of ``sp.sar`` / ``sp.sem`` / ``sp.sdm``). The point
         estimates do not depend on it.
+        The default is ``"eim"`` in ``sp.sar`` / ``sp.sem`` / ``sp.sdm`` and
+        ``"oim"`` in ``sp.sdem`` / ``sp.sac`` / ``sp.gns``; pass ``vce=`` to
+        compare the standard errors of two models.
 
     Returns
     -------
@@ -184,6 +187,9 @@ def gns(
         ``"oim"`` observed information (Stata ``spregress, ml``);
         ``"eim"`` expected information (R ``spatialreg::sacsarlm(Durbin =
         TRUE)``, ``method = "eigen"``).
+        The default is ``"eim"`` in ``sp.sar`` / ``sp.sem`` / ``sp.sdm`` and
+        ``"oim"`` in ``sp.sdem`` / ``sp.sac`` / ``sp.gns``; pass ``vce=`` to
+        compare the standard errors of two models.
 
     Returns
     -------

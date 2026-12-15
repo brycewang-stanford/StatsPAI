@@ -28,12 +28,14 @@ __all__ = [
     "INTERCEPT",
     "INTERCEPT_SPELLINGS",
     "LEGACY_INTERCEPTS",
+    "SYNONYM",
     "REMOVED_IN",
     "RENAMED_IN_SYSTEMS",
     "TermAliasFrame",
     "TermAliasSeries",
     "aliased",
     "aliased_frame",
+    "attach_constant_synonyms",
     "attach_term_aliases",
     "intercept_aliases",
     "relabel_terms",
@@ -52,6 +54,9 @@ RENAMED_IN = "1.48"
 #: (heckman, heckprobit, betareg, frontier, var)
 RENAMED_IN_SYSTEMS = "1.49"
 REMOVED_IN = "1.54"
+#: in place of a release: the label is a second name for the term, not a
+#: retired one, and answers without a warning
+SYNONYM = "synonym"
 
 _R = TypeVar("_R")
 
@@ -122,6 +127,8 @@ def _translate_key(owner: Any, key: Any, present: Any) -> Any:
         if isinstance(k, str) and k in aliases and not present(k):
             new = aliases[k]
             versions = getattr(owner, "_term_renamed_in", None) or {}
+            if versions.get(k) == SYNONYM:
+                return new
             warnings.warn(
                 renamed_message(
                     getattr(owner, "_term_owner", None), k, new, versions.get(k)
@@ -142,7 +149,8 @@ def _translate_key(owner: Any, key: Any, present: Any) -> Any:
 class TermAliasSeries(pd.Series):
     """A coefficient Series that still answers to retired labels."""
 
-    _metadata = ["_term_aliases", "_term_owner", "_term_renamed_in"]
+    # ``_name`` is pandas' own entry: without it a pickled Series loses its name
+    _metadata = ["_name", "_term_aliases", "_term_owner", "_term_renamed_in"]
 
     @property
     def _constructor(self) -> Any:  # derived objects are plain Series
@@ -273,6 +281,25 @@ def attach_term_aliases(
         if attr in state and isinstance(state[attr], pd.Series):
             state[attr] = aliased(state[attr], merged, owner, versions)
     return result
+
+
+def attach_constant_synonyms(result: _R, owner: str) -> _R:
+    """Let ``[2]Intercept`` read ``[2]_cons`` in a multi-equation result.
+
+    Every label that is ``_cons``, alone or behind an equation prefix
+    (``[eq]_cons``, ``eq:_cons``), also answers to ``Intercept`` and
+    ``(Intercept)`` in that place. No warning: neither name is retired.
+    """
+    params = getattr(result, "params", None)
+    if not isinstance(params, pd.Series):
+        return result
+    synonyms: Dict[str, str] = {}
+    for label in map(str, params.index):
+        prefix = label[: -len("_cons")]
+        if label.endswith("_cons") and (not prefix or prefix[-1] in "]:"):
+            for name in (INTERCEPT, "(Intercept)"):
+                synonyms[prefix + name] = label
+    return attach_term_aliases(result, synonyms, owner, SYNONYM)
 
 
 _LABELLED_SERIES = _SERIES_ATTRS + ("conf_int_lower", "conf_int_upper")

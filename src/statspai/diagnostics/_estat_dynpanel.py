@@ -59,7 +59,7 @@ def estat_abond(result: Any, alpha: float = 0.05) -> Dict[str, Any]:
     """
     info = _require(result, "abond")
     rows: List[Dict[str, Any]] = []
-    for order in (1, 2):
+    for order in range(1, int(info.get("artests", 2)) + 1):
         z = float(info.get(f"ar{order}_z", np.nan))
         p = float(info.get(f"ar{order}_p", np.nan))
         rows.append(

@@ -32,6 +32,12 @@ geometric-mean Malmquist index; ``M > 1`` = productivity growth).
     ``Delta y - 0.5 (beta_t + beta_{t+1})' Delta x``.  This was the only
     behaviour before StatsPAI 1.29.0.
 
+``method="dea"`` replaces the fitted frontiers by the DEA technology of each
+period, as in R ``Benchmarking::malmquist``: with ``E^s(t)`` the efficiency of a
+unit's period-``t`` quantities against the period-``s`` technology, ``EC =
+E^{t+1}(t+1) / E^t(t)`` and ``TC = sqrt(E^t(t+1) / E^{t+1}(t+1) * E^t(t) /
+E^{t+1}(t))``.
+
 References
 ----------
 fare1992productivity, battese1988prediction.
@@ -45,7 +51,7 @@ Fuentes, H. J., Grifell-Tatje, E. & Perelman, S. (2001).  A parametric
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Literal, Sequence, Union
 
 import numpy as np
 import pandas as pd
@@ -96,10 +102,13 @@ class MalmquistResult(ResultProtocolMixin):
     data_info: Dict[str, Any]
 
     def summary(self) -> str:
+        if self.data_info.get("method") == "dea":
+            how = f"DEA, {self.data_info['rts']}, {self.data_info['orientation']}"
+        else:
+            how = f"SFA, EC from {self.data_info.get('efficiency', 'bc')!r}"
         lines = [
             "=" * 80,
-            "Malmquist Productivity Index (SFA, EC from "
-            f"{self.data_info.get('efficiency', 'bc')!r})",
+            f"Malmquist Productivity Index ({how})",
             "=" * 80,
             f"Periods : {self.data_info['periods']}",
             f"N units : {self.data_info['n_units']}",
@@ -116,7 +125,7 @@ class MalmquistResult(ResultProtocolMixin):
 
 def malmquist(
     data: pd.DataFrame,
-    y: str,
+    y: Union[str, Sequence[str]],
     x: List[str],
     id: str,
     time: str,
@@ -125,9 +134,15 @@ def malmquist(
     cost: bool = False,
     efficiency: str = "bc",
     overflow_threshold: float = 1e6,
+    method: Literal["sfa", "dea"] = "sfa",
+    rts: Literal["crs", "vrs", "drs", "irs", "fdh"] = "crs",
+    orientation: Literal["out", "in"] = "out",
     **frontier_kwargs: Any,
 ) -> MalmquistResult:
-    """Compute the Malmquist productivity index via period-by-period SFA.
+    """Malmquist productivity index from stochastic or DEA frontiers.
+
+    ``method="sfa"`` fits one stochastic frontier per period, ``"dea"``
+    spans each period's technology by its observed units.
 
     .. versionchanged:: 1.29.0
        The default efficiency change is now the ratio of predicted
@@ -149,6 +164,22 @@ def malmquist(
         the distance, so EC and M include the change in noise (the
         deterministic-frontier convention; the pre-1.29.0 default).  TC is
         the same under all three.
+    method : {'sfa', 'dea'}, default 'sfa'
+        ``'sfa'``: variables in logs, one output, the options above.
+        ``'dea'``: variables in **levels** (nonnegative), ``y`` can be a list
+        of outputs, no functional form and no noise. ``dist``, ``cost``,
+        ``efficiency`` and the frontier options do not apply.
+    rts : {'crs', 'vrs', 'drs', 'irs', 'fdh'}, default 'crs'
+        ``method='dea'``: technology, as in :func:`dea`. Under ``'crs'`` the
+        index measures total factor productivity and every comparison across
+        periods exists. Otherwise a unit can lie outside what the other
+        period's technology covers; its index is then missing, with a
+        warning.
+    orientation : {'out', 'in'}, default 'out'
+        ``method='dea'``: efficiency as output shortfall or input excess. The
+        two agree under ``'crs'``. Both are scaled so that an index above 1
+        is growth; ``Benchmarking::malmquist`` with ``ORIENTATION='out'``
+        reports the reciprocal.
     overflow_threshold : float, default 1e6
         Any firm-level ``m_index`` / ``ec`` / ``tc`` whose absolute value
         exceeds this is replaced with NaN and a UserWarning is emitted.
@@ -185,6 +216,15 @@ def malmquist(
     >>> "Malmquist" in res.summary()
     True
 
+    The same data in levels with DEA frontiers:
+
+    >>> df["out"], df["inp"] = np.exp(df["y"]), np.exp(df["x1"])
+    >>> dea = sp.malmquist(df, y="out", x=["inp"], id="id", time="t",
+    ...                    method="dea")
+    >>> bool(np.allclose(dea.index_table["m_index"],
+    ...                  dea.index_table["ec"] * dea.index_table["tc"]))
+    True
+
     Notes
     -----
     Assumes the dependent variable ``y`` is already in log form for a
@@ -194,6 +234,38 @@ def malmquist(
     is not a technical-efficiency score under the fitted stochastic
     frontier.  The default ``'bc'`` uses the model's efficiency predictor.
     """
+    if method == "dea":
+        return _malmquist_dea(
+            data,
+            y,
+            x,
+            id,
+            time,
+            rts=rts,
+            orientation=orientation,
+            overflow_threshold=overflow_threshold,
+            unused={
+                **frontier_kwargs,
+                **({"dist": dist} if dist != "half-normal" else {}),
+                **({"cost": cost} if cost else {}),
+                **({"efficiency": efficiency} if efficiency != "bc" else {}),
+            },
+        )
+    if method != "sfa":
+        raise MethodIncompatibility(
+            f"malmquist: method must be 'sfa' or 'dea'; got {method!r}.",
+            recovery_hint="'dea' takes inputs and outputs in levels.",
+        )
+    if (rts, orientation) != ("crs", "out"):
+        raise MethodIncompatibility(
+            "malmquist: rts= and orientation= apply to method='dea' only.",
+            recovery_hint="Pass method='dea', or leave them out.",
+        )
+    if not isinstance(y, str):
+        raise MethodIncompatibility(
+            "malmquist: method='sfa' takes one output column.",
+            recovery_hint="Use method='dea' for several outputs.",
+        )
     _reserved = {"data", "y", "x", "id", "time", "dist", "cost"}
     _bad = _reserved & set(frontier_kwargs.keys())
     if _bad:
@@ -381,6 +453,130 @@ def malmquist(
             "time_col": time,
             "orientation": "cost" if cost else "output",
             "efficiency": efficiency,
+            "method": "sfa",
+        },
+    )
+
+
+def _malmquist_dea(
+    data: pd.DataFrame,
+    y: Union[str, Sequence[str]],
+    x: Union[str, Sequence[str]],
+    id: str,
+    time: str,
+    *,
+    rts: str,
+    orientation: str,
+    overflow_threshold: float,
+    unused: Dict[str, Any],
+) -> MalmquistResult:
+    """Malmquist index between consecutive periods with DEA technologies."""
+    import warnings
+
+    from ..exceptions import AssumptionWarning, ColumnNotFound, DataInsufficient
+    from ._dea_data import columns_of, quantities
+    from ._dea_lp import check_rts
+    from .dea import evaluate
+
+    fn = "sp.malmquist(method='dea')"
+    if unused:
+        raise MethodIncompatibility(
+            f"{fn}: {sorted(unused)} belong to the stochastic frontier.",
+            recovery_hint="Leave them out, or use method='sfa'.",
+        )
+    rts = check_rts(rts, fn, ("crs", "vrs", "drs", "irs", "fdh"))
+    if orientation not in ("in", "out"):
+        raise MethodIncompatibility(
+            f"{fn}: orientation must be 'in' or 'out'; got {orientation!r}.",
+            recovery_hint="They agree under rts='crs'.",
+        )
+    xs, ys = columns_of(x, "x", fn), columns_of(y, "y", fn)
+    missing = [c for c in (id, time) if c not in data.columns]
+    if missing:
+        raise ColumnNotFound.from_missing(missing, list(data.columns), context=fn)
+    df = data[[id, time] + xs + ys].sort_values([id, time]).reset_index(drop=True)
+    if df.duplicated([id, time]).any():
+        raise MethodIncompatibility(
+            f"{fn}: ({id}, {time}) pairs repeat.",
+            recovery_hint="One row per unit and period.",
+        )
+    X, Y = quantities(df, xs, "x", fn), quantities(df, ys, "y", fn)
+    periods = sorted(df[time].unique())
+    if len(periods) < 2:
+        raise DataInsufficient(
+            f"{fn}: needs at least two periods.", recovery_hint="Check time=."
+        )
+    where = {t: np.nonzero((df[time] == t).to_numpy())[0] for t in periods}
+    ids = df[id].to_numpy()
+
+    def score(rows: np.ndarray, t: Any) -> np.ndarray:
+        ref = where[t]
+        e = evaluate(X[ref], Y[ref], X[rows], Y[rows], rts, orientation)["eff"]
+        e = np.where(np.isfinite(e) & (e > 0), e, np.nan)
+        return np.asarray(1.0 / e if orientation == "out" else e)
+
+    parts = []
+    for t0, t1 in zip(periods[:-1], periods[1:]):
+        pos = {u: r for r, u in zip(where[t1], ids[where[t1]])}
+        pairs = [(r, pos[u]) for r, u in zip(where[t0], ids[where[t0]]) if u in pos]
+        if not pairs:
+            continue
+        a, b = (np.array(v) for v in zip(*pairs))
+        e00, e01 = score(a, t0), score(a, t1)
+        e10, e11 = score(b, t0), score(b, t1)
+        ec = e11 / e00
+        tc = np.sqrt(e10 / e11 * e00 / e01)
+        parts.append(
+            pd.DataFrame(
+                {
+                    id: ids[a],
+                    f"{time}_from": t0,
+                    f"{time}_to": t1,
+                    "m_index": ec * tc,
+                    "ec": ec,
+                    "tc": tc,
+                    "e00": e00,
+                    "e01": e01,
+                    "e10": e10,
+                    "e11": e11,
+                }
+            )
+        )
+    if not parts:
+        raise DataInsufficient(
+            f"{fn}: no unit is observed in two consecutive periods.",
+            recovery_hint="Check id= and time=.",
+        )
+    table = pd.concat(parts).sort_values([id, f"{time}_from"]).reset_index(drop=True)
+    for col in ("m_index", "ec", "tc"):
+        table.loc[table[col].abs() > overflow_threshold, col] = np.nan
+    n_bad = int(table["m_index"].isna().sum())
+    if n_bad:
+        warnings.warn(
+            f"{fn}: {n_bad} of {len(table)} indices are missing because a unit "
+            f"lies outside the other period's technology under rts={rts!r}. "
+            "With rts='crs' every comparison exists.",
+            AssumptionWarning,
+            stacklevel=3,
+        )
+    by_period = table.groupby(f"{time}_to")[["m_index", "ec", "tc"]].agg(
+        ["mean", "std", "count"]
+    )
+    return MalmquistResult(
+        index_table=table,
+        period_frontiers={},
+        summary_by_period=by_period,
+        data_info={
+            "periods": periods,
+            "n_units": df[id].nunique(),
+            "n_obs": len(df),
+            "dep_var": ys[0] if len(ys) == 1 else ys,
+            "regressors": xs,
+            "id_col": id,
+            "time_col": time,
+            "orientation": "output" if orientation == "out" else "input",
+            "method": "dea",
+            "rts": rts,
         },
     )
 

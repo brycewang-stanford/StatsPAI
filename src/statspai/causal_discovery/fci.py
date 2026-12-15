@@ -56,7 +56,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -260,6 +260,7 @@ def fci(
     possible_dsep: bool = True,
     forbidden: Optional[Sequence[Tuple[str, str]]] = None,
     required: Optional[Sequence[Tuple[str, str]]] = None,
+    ci_options: Optional[Dict[str, Any]] = None,
 ) -> FCIResult:
     """
     Run FCI. Returns a :class:`FCIResult` with the learned PAG.
@@ -269,23 +270,25 @@ def fci(
     data : pd.DataFrame
     variables : sequence of str, optional
         Columns to use. Defaults to all numeric columns under
-        ``ci_test='fisherz'`` and to all columns under the categorical
-        tests.
+        ``ci_test='fisherz'`` or ``'kci'`` and to all columns under the
+        categorical tests.
     alpha : float, default 0.05
         Significance level for CI tests.
     max_cond_size : int, optional
         Max size of conditioning set.
-    ci_test : {'fisherz', 'chi-square', 'g-test'}, default 'fisherz'
-        Conditional independence test, the same ones as
-        :func:`sp.pc_algorithm`. ``'fisherz'`` is the partial-correlation
-        test for numeric columns; ``'chi-square'`` / ``'g-test'``
+    ci_test : {'fisherz', 'kci', 'chi-square', 'g-test', 'cressie-read'}
+        Conditional independence test, default ``'fisherz'``, the same
+        ones as :func:`sp.pc_algorithm`. ``'fisherz'`` is the
+        partial-correlation test for numeric columns; ``'kci'`` the kernel
+        test (:func:`sp.kci_test`) for numeric columns with relations of
+        any form; ``'chi-square'`` / ``'g-test'`` / ``'cressie-read'``
         cross-tabulate categorical columns (at most 20 levels each),
-        summing Pearson's statistic or the likelihood ratio over the
+        summing Pearson's statistic, the likelihood ratio or the power
+        divergence with exponent 2/3 over the
         strata of the conditioning set with degrees of freedom counted
         from the levels present in each stratum (``bnlearn``'s
         ``"x2-adf"`` / ``"mi-adf"``). Aliases: ``'chi2'`` / ``'chisq'``
-        and ``'g2'`` / ``'gsq'``. The kernel test (KCI) is not
-        implemented.
+        and ``'g2'`` / ``'gsq'``.
     possible_dsep : bool, default True
         Run the Possible-D-SEP pass, which FCI needs to be correct when
         there are latent common causes: without it an edge can survive
@@ -306,6 +309,9 @@ def fci(
         A pair in both lists counts as required. A collider that put an
         arrowhead at ``a`` is overruled and listed in
         ``orientation_conflicts``.
+    ci_options : dict, optional
+        Options of ``ci_test='kci'``, as in :func:`sp.kci_test`:
+        ``width``, ``method`` ('gamma' or 'spectral'), ``n_null``, ``seed``.
 
     Returns
     -------
@@ -349,10 +355,18 @@ def fci(
     ----------
     zhang2008completeness
     """
-    from ._ci import DISCRETE_TESTS, canonical_ci_test, discrete_pvalue, encode_discrete
+    from ._ci import (
+        DISCRETE_TESTS,
+        canonical_ci_test,
+        check_ci_options,
+        discrete_pvalue,
+        encode_discrete,
+        kernel_pvalue,
+    )
     from ._data import check_alpha, check_gaussian_columns, numeric_columns
 
     ci_test = canonical_ci_test(ci_test, "fci")
+    options = check_ci_options(ci_options, ci_test, "fci")
     check_alpha(alpha, "fci")
     discrete = ci_test in DISCRETE_TESTS
     if variables is None:
@@ -384,6 +398,9 @@ def fci(
 
         def pvalue(x: int, y: int, S: List[int]) -> float:
             return discrete_pvalue(X, x, y, S, ci_test)
+
+    elif ci_test == "kci":
+        pvalue = kernel_pvalue(X, options)
 
     else:
 
@@ -461,6 +478,7 @@ def fci(
                 "possible_dsep": possible_dsep,
                 "forbidden": [tuple(p) for p in forbidden or []],
                 "required": [tuple(p) for p in required or []],
+                "ci_options": options,
             },
             data=data,
             overwrite=False,

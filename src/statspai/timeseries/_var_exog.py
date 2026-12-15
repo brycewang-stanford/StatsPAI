@@ -16,7 +16,13 @@ import pandas as pd
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
-__all__ = ["estimation_sample", "future_exog"]
+__all__ = [
+    "estimation_sample",
+    "future_exog",
+    "lagged_future",
+    "sample_start",
+    "with_exog_lags",
+]
 
 
 def estimation_sample(
@@ -84,6 +90,72 @@ def estimation_sample(
         )
     # rows lo .. hi are estimated on; the ``lags`` rows before lo are lags
     return levels[lo : hi + 1 + lags], x_all[lags + lo : lags + hi + 1]
+
+
+def sample_start(
+    data: pd.DataFrame,
+    variables: Sequence[str],
+    exog_names: Sequence[str],
+    lags: int,
+) -> int:
+    """Position in ``data`` of the first row of :func:`estimation_sample`."""
+    first = int(np.flatnonzero(data[list(variables)].notna().all(axis=1).to_numpy())[0])
+    if exog_names:
+        ok = data[list(exog_names)].notna().all(axis=1).to_numpy()[first + lags :]
+        first += int(np.flatnonzero(ok)[0])
+    return first
+
+
+def with_exog_lags(
+    data: pd.DataFrame, names: Sequence[str], lags: int, who: str
+) -> Tuple[pd.DataFrame, List[str]]:
+    """``data`` with the columns ``L1.x``, ..., ``L<lags>.x`` of every
+    exogenous variable, and the names in the order ``x``, ``L1.x``, ..."""
+    if isinstance(lags, bool) or int(lags) != lags or lags < 0:
+        raise MethodIncompatibility(
+            f"{who}: exog_lags must be a non-negative integer, got {lags!r}.",
+            recovery_hint="exog_lags=1 adds the first lag.",
+        )
+    lags = int(lags)
+    names = [str(v) for v in names]
+    if lags == 0:
+        return data, names
+    if not names:
+        raise MethodIncompatibility(
+            f"{who}: exog_lags={lags} without exog=.",
+            recovery_hint="Name the exogenous variables in exog=.",
+        )
+    from ._forecast_common import require_time_order
+
+    require_time_order(data.index, fn=who)
+    out = data.copy()
+    labels = list(names)
+    for j in range(1, lags + 1):
+        for v in names:
+            label = f"L{j}.{v}"
+            if label in data.columns:
+                raise MethodIncompatibility(
+                    f"{who}: the data already have a column {label!r}.",
+                    recovery_hint="Rename it, or drop exog_lags= and name the "
+                    "lag columns in exog=.",
+                )
+            out[label] = data[v].shift(j)
+            labels.append(label)
+    return out, labels
+
+
+def lagged_future(
+    base: List[str], lags: int, last_row: np.ndarray, exog: Any, steps: int
+) -> np.ndarray:
+    """Future regressors ``x, L1.x, ..., L<lags>.x`` from the future values
+    of ``x`` and the last row of the estimation sample."""
+    k = len(base)
+    new = future_exog(base, exog, steps)
+    past = np.asarray(last_row, dtype=float).reshape(lags + 1, k)[::-1]
+    path = np.vstack([past, new])
+    return np.hstack(
+        [path[lags + 1 - j : lags + 1 - j + steps] for j in range(lags + 1)]
+    )
 
 
 def future_exog(names: List[str], exog: Any, steps: int) -> np.ndarray:

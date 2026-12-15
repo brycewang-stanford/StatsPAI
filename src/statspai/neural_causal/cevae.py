@@ -21,6 +21,9 @@ raises ``ImportError``, as TARNet, CFRNet and DragonNet do. Until October
 2026 a numpy fallback ran instead. Its encoder step had a zero gradient, so
 it regressed the outcome on a fixed random projection of ``X`` and missed
 whatever confounding the projection dropped.
+
+The columns of ``X`` and the outcome are standardised before training and
+the effects scaled back, so the result does not depend on their units.
 """
 
 from __future__ import annotations
@@ -35,6 +38,8 @@ from .._aliases import accepts_aliases
 from .._export_path import checks_export_path
 from .._result_serialize import ResultProtocolMixin
 from ..core._validate import require_binary_treatment
+from ..exceptions import ConvergenceFailure
+from ..utils._rng import preserve_global_rng
 
 
 @dataclass
@@ -225,14 +230,16 @@ class CEVAE:
         z_dim: int = 4,
         hidden: int = 32,
         lr: float = 1e-2,
-        n_epochs: int = 200,
+        n_epochs: int = 500,
         seed: int | None = 0,
+        n_draws: int = 100,
     ):
         self.z_dim = z_dim
         self.hidden = hidden
         self.lr = lr
         self.n_epochs = n_epochs
         self.seed = seed
+        self.n_draws = n_draws
         self._torch_ok = _try_import_torch()
 
     def fit(
@@ -253,6 +260,7 @@ class CEVAE:
         return self._fit_torch(X, t, y)
 
     # --------- Torch path (preferred) ---------
+    @preserve_global_rng
     def _fit_torch(self, X: np.ndarray, t: np.ndarray, y: np.ndarray) -> CEVAEResult:
         import torch
         import torch.nn as nn
@@ -263,69 +271,97 @@ class CEVAE:
 
         device = resolve_torch_device()
 
+        # The decoder and the weights of the loss terms are built for
+        # variables of unit scale. On raw values the answer depends on the
+        # units: adding 50 to the outcome used to nearly double the effect.
+        x_sd, y_sd = X.std(axis=0), float(y.std())
+        X = (X - X.mean(axis=0)) / np.where(x_sd > 0, x_sd, 1.0)
+        y_sd = y_sd if y_sd > 0 else 1.0
+        y = (y - y.mean()) / y_sd
+
         Xt = torch.tensor(X, dtype=torch.float32, device=device)
         tt = torch.tensor(t, dtype=torch.float32, device=device).unsqueeze(-1)
         yt = torch.tensor(y, dtype=torch.float32, device=device).unsqueeze(-1)
-        n, d = Xt.shape
+        d, H, Z = Xt.shape[1], self.hidden, self.z_dim
 
-        H, Z = self.hidden, self.z_dim
+        def net(a: int, b: int) -> Any:
+            return nn.Sequential(nn.Linear(a, H), nn.ELU(), nn.Linear(H, b))
 
-        class Enc(nn.Module):
-            def __init__(self) -> None:
-                super().__init__()
-                self.net = nn.Sequential(nn.Linear(d, H), nn.ELU())
-                self.mu = nn.Linear(H, Z)
-                self.logv = nn.Linear(H, Z)
+        # Generative side: p(x|z), p(t|z) and one p(y|t, z) per arm, with
+        # noise scales that are estimated. Inference side: q(z|x, t, y), and
+        # q(t|x), q(y|x, t) to fill in the two a new unit does not have.
+        m = nn.ModuleDict(
+            {
+                "x": net(Z, d),
+                "t": net(Z, 1),
+                "y0": net(Z, 1),
+                "y1": net(Z, 1),
+                "z": net(d + 2, 2 * Z),
+                "qt": net(d, 1),
+                "qy": net(d + 1, 1),
+            }
+        ).to(device)
+        log_sd = nn.ParameterDict(
+            {
+                "x": nn.Parameter(torch.zeros(d)),
+                "y": nn.Parameter(torch.zeros(1)),
+                "qy": nn.Parameter(torch.zeros(1)),
+            }
+        ).to(device)
+        opt = torch.optim.Adam([*m.parameters(), *log_sd.parameters()], lr=self.lr)
 
-            def forward(self, x: Any) -> Any:
-                h = self.net(x)
-                return self.mu(h), self.logv(h)
+        def draw_z(x: Any, t_: Any, y_: Any) -> Any:
+            mu, logv = m["z"](torch.cat([x, t_, y_], dim=1)).chunk(2, dim=1)
+            return mu + torch.randn_like(mu) * torch.exp(0.5 * logv), mu, logv
 
-        class Dec(nn.Module):
-            def __init__(self) -> None:
-                super().__init__()
-                self.x_head = nn.Sequential(nn.Linear(Z, H), nn.ELU(), nn.Linear(H, d))
-                self.t_head = nn.Sequential(nn.Linear(Z, H), nn.ELU(), nn.Linear(H, 1))
-                self.y_head = nn.Sequential(
-                    nn.Linear(Z + 1, H), nn.ELU(), nn.Linear(H, 1)
-                )
+        def normal(residual: Any, scale: Any) -> Any:
+            """Minus the Gaussian log density, without its constant."""
+            return (0.5 * (residual * torch.exp(-scale)) ** 2 + scale).sum(dim=1)
 
-            def forward(self, z: Any, t: Any) -> Any:
-                x_hat = self.x_head(z)
-                t_logit = self.t_head(z)
-                zt = torch.cat([z, t], dim=-1)
-                y_hat = self.y_head(zt)
-                return x_hat, t_logit, y_hat
-
-        enc, dec = Enc().to(device), Dec().to(device)
-        opt = torch.optim.Adam(
-            list(enc.parameters()) + list(dec.parameters()), lr=self.lr
-        )
+        def bernoulli(logit: Any) -> Any:
+            return F.binary_cross_entropy_with_logits(logit, tt, reduction="none").sum(
+                dim=1
+            )
 
         history = []
-        for epoch in range(self.n_epochs):
-            mu, logv = enc(Xt)
-            std = torch.exp(0.5 * logv)
-            eps = torch.randn_like(mu)
-            z = mu + eps * std
-
-            x_hat, t_logit, y_hat = dec(z, tt)
-            rec_x = F.mse_loss(x_hat, Xt)
-            rec_t = F.binary_cross_entropy_with_logits(t_logit, tt)
-            rec_y = F.mse_loss(y_hat, yt)
-            kld = -0.5 * torch.mean(1 + logv - mu.pow(2) - logv.exp())
-            loss = rec_x + rec_t + rec_y + kld
-
+        for _ in range(self.n_epochs):
+            z, mu, logv = draw_z(Xt, tt, yt)
+            y_hat = tt * m["y1"](z) + (1 - tt) * m["y0"](z)
+            # minus the evidence lower bound of one unit
+            loss = (
+                normal(Xt - m["x"](z), log_sd["x"])
+                + bernoulli(m["t"](z))
+                + normal(yt - y_hat, log_sd["y"])
+                - 0.5 * (1 + logv - mu**2 - logv.exp()).sum(dim=1)
+            ).mean()
+            # and the two auxiliary regressions
+            loss = (
+                loss
+                + (
+                    bernoulli(m["qt"](Xt))
+                    + normal(yt - m["qy"](torch.cat([Xt, tt], dim=1)), log_sd["qy"])
+                ).mean()
+            )
             opt.zero_grad()
             loss.backward()
             opt.step()
             history.append(float(loss.item()))
+        if not np.isfinite(history).all():
+            raise ConvergenceFailure(
+                "cevae: the training loss is not finite.",
+                recovery_hint="Lower lr (the default is 0.01).",
+            )
 
+        # E[y | do(t), x], the latent integrated out over q(z | x)
         with torch.no_grad():
-            mu, _ = enc(Xt)
-            _, _, y1 = dec(mu, torch.ones_like(tt))
-            _, _, y0 = dec(mu, torch.zeros_like(tt))
-            ite = (y1 - y0).squeeze(-1).cpu().numpy()
+            effect = torch.zeros_like(yt)
+            for _ in range(self.n_draws):
+                t_ = torch.bernoulli(torch.sigmoid(m["qt"](Xt)))
+                y_ = m["qy"](torch.cat([Xt, t_], dim=1))
+                y_ = y_ + torch.exp(log_sd["qy"]) * torch.randn_like(yt)
+                z, _, _ = draw_z(Xt, t_, y_)
+                effect += (m["y1"](z) - m["y0"](z)) / self.n_draws
+        ite = effect.squeeze(-1).cpu().numpy().astype(float) * y_sd
         return CEVAEResult(
             ate=float(ite.mean()),
             ite=ite,

@@ -21,6 +21,8 @@ import functools
 import inspect
 from typing import Any, Callable, Optional
 
+import numpy as np
+
 
 class _BoundArrayMethod:
     """A bound method that refuses to stand in for the data it returns."""
@@ -128,4 +130,41 @@ class array_method:
         return _BoundArrayMethod(self.func, obj, self.name, self._hint)
 
 
-__all__ = ["array_method"]
+class CallableArray(np.ndarray):
+    """An array that may also be called: ``fit.residuals`` is ``fit.residuals()``.
+
+    For results whose ``residuals`` has always been an array
+    (``sp.rlasso``), so that the spelling of :class:`EconometricResults`
+    works there too, ``as_series=`` included. Arithmetic gives plain arrays.
+    """
+
+    _labels: Any = None
+
+    @classmethod
+    def wrap(cls, values: Any, labels: Any = None) -> "CallableArray":
+        out: CallableArray = np.asarray(values, dtype=float).view(cls)
+        out._labels = labels
+        return out
+
+    def __array_wrap__(self, out: Any, context: Any = None, *args: Any) -> Any:
+        # ufunc and reduction results: the base array, scalars as scalars
+        plain = np.asarray(out)
+        return plain if plain.ndim else plain[()]
+
+    def __call__(self, as_series: bool = False) -> Any:
+        plain = np.asarray(self)
+        if not as_series:
+            return plain
+        from ._fitted_series import sample_series
+
+        # a slice or copy of the array has no labels and is refused
+        return sample_series(plain, self._labels, "residuals", "residuals()")
+
+    def __deepcopy__(self, memo: Any) -> "CallableArray":
+        return CallableArray.wrap(np.array(self), self._labels)
+
+    def __reduce__(self) -> Any:
+        return (CallableArray.wrap, (np.asarray(self), self._labels))
+
+
+__all__ = ["CallableArray", "array_method"]

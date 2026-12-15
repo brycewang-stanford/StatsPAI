@@ -1,0 +1,143 @@
+{
+  "count_reg": {
+    "status": "aligned",
+    "reference": "Stata gnbreg, cpoisson, tpoisson, tnbreg; nbregp, gpoisson, zigp, zignbreg, zinbregp, nbregf, nbregw, zinbregf, zinbregw, pigreg, heapr, heapcr (user-written)",
+    "reference_versions": {
+      "Stata": "18.0 MP",
+      "nbregp/gpoisson": "st0279_2",
+      "nbregf/nbregw": "st0351_1",
+      "heapr/heapcr": "st0388"
+    },
+    "tolerance": "coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs; Famoye constant 1e-5 of a standard error after its change of parameter, Waring ln(rho-2) standard error 1e-5 rel after the delta method; tnbreg with ll(1) standard errors 1e-4 rel (finite-difference Hessian in Stata)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_count_models_b7_parity.py",
+      "tests/reference_parity/_fixtures/b7_count_models_stata.csv"
+    ],
+    "note": "Every distribution, zero inflation, heaping (heapr; heapcr with the uniform option), truncation and censoring on 600 synthetic rows, with oim, robust, cluster, frequency and sampling weights and exposure. Censoring from both sides is compared with the likelihood written out in Stata mlexp, not with cpoisson, whose two-limit likelihood differs. heapcr without uniform is not compared: its weights grow with the distance from the heap."
+  },
+  "gnbreg": {
+    "status": "aligned",
+    "reference": "Stata gnbreg",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_count_models_b7_parity.py",
+      "tests/reference_parity/_fixtures/b7_count_models_stata.csv"
+    ],
+    "note": "oim, robust, cluster, [fw=] with exposure, [pw=]; LR chi2 and constant-only log-likelihood."
+  },
+  "gpoisson": {
+    "status": "aligned",
+    "reference": "Stata gpoisson and zigp (user-written)",
+    "reference_versions": {
+      "Stata": "18.0 MP",
+      "gpoisson": "st0279_2"
+    },
+    "tolerance": "coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_count_models_b7_parity.py",
+      "tests/reference_parity/_fixtures/b7_count_models_stata.csv"
+    ],
+    "note": "Coefficients, atanh(delta), LR tests, exposure with robust standard errors, zero inflation."
+  },
+  "cpoisson": {
+    "status": "aligned",
+    "reference": "Stata cpoisson (one limit); Stata mlexp (two limits)",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "coefficients 3e-6 of a standard error, standard errors 2e-6 rel, log-likelihood 1e-7 abs",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_count_models_b7_parity.py",
+      "tests/reference_parity/_fixtures/b7_count_models_stata.csv"
+    ],
+    "note": "cpoisson 18.0 with both limits does not sum the one-sided contributions, so that case is compared with the likelihood written out in mlexp."
+  },
+  "bivariate_count": {
+    "status": "aligned",
+    "reference": "Stata bivcnto (st0433)",
+    "reference_versions": {
+      "Stata": "18.0 MP",
+      "bivcnto": "st0433"
+    },
+    "tolerance": "coefficients 3e-4 of a standard error, standard errors 1e-4 rel (bivcnto's default ml tolerance), log-likelihood 1e-7 abs",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_count_models_b7_parity.py",
+      "tests/reference_parity/_fixtures/b7_count_models_stata.csv"
+    ],
+    "note": "Famoye's factor with Poisson, NB2 and generalized Poisson margins, the Marshall-Olkin shared frailty, and normal, Frank and Clayton copulas with Poisson, NB2 and generalized Poisson margins."
+  },
+  "bipoisson": {
+    "status": "aligned",
+    "reference": "Stata mybipoisson (Gould, Pitblado and Poi)",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "coefficients 3e-4 of a standard error, standard errors 1e-4 rel, log-likelihood 1e-7 abs",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_count_models_b7_parity.py",
+      "tests/reference_parity/_fixtures/b7_count_models_stata.csv"
+    ],
+    "note": "Different regressors in the two equations, constant shock."
+  },
+  "custom_family": {
+    "status": "aligned",
+    "reference": "R glm(family = quasi(variance = , link = ))",
+    "reference_versions": {
+      "R": "4.5.2"
+    },
+    "tolerance": "coefficients 2e-8 abs, standard errors and dispersion 2e-8 rel, deviance 1e-12 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_glm_gee_b7_parity.py",
+      "tests/reference_parity/_fixtures/b7_glm_tweedie_R.json"
+    ],
+    "note": "Wedderburn's variance (mu (1 - mu))^2 with a logit link and V(mu) = mu with a log link on an outcome with zeros; the quasi-deviance is by quadrature here and closed form in R."
+  },
+  "custom_link": {
+    "status": "aligned",
+    "reference": "R poisson(link = <link-glm object>)",
+    "reference_versions": {
+      "R": "4.5.2"
+    },
+    "tolerance": "coefficients 2e-8 abs, standard errors 2e-8 rel, deviance 1e-12 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_glm_gee_b7_parity.py",
+      "tests/reference_parity/_fixtures/b7_glm_tweedie_R.json"
+    ],
+    "note": "A scaled square-root link with the derivative taken numerically."
+  }
+}

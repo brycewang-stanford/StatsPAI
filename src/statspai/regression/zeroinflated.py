@@ -364,14 +364,15 @@ def _log_poisson_pmf(y: np.ndarray, mu: np.ndarray) -> np.ndarray:
     )
 
 
-def _log_nb2_pmf(y: np.ndarray, mu: np.ndarray, alpha: float) -> np.ndarray:
+def _log_nb2_pmf(y: np.ndarray, mu: np.ndarray, alpha: Any) -> np.ndarray:
     """
-    Log P(Y=y | mu, alpha) for NB2 parameterization.
+    Log P(Y=y | mu, alpha) for NB2 parameterization (NB1 when ``alpha`` is
+    ``delta / mu``, one value per row).
 
     Var(Y) = mu + alpha * mu^2.  Let r = 1/alpha.
     P(Y=y) = Gamma(y+r)/(Gamma(r)*y!) * (r/(r+mu))^r * (mu/(r+mu))^y
     """
-    r = 1.0 / max(alpha, 1e-10)
+    r = 1.0 / np.maximum(alpha, 1e-10)
     # accurate as alpha -> 0 (see _nb_loglik)
     return _as_float_array(nb_log_pmf(y, np.maximum(mu, 1e-20), r))
 
@@ -1416,7 +1417,10 @@ def hurdle(
         Regressors of the count part, and of the zero hurdle unless
         ``zero=`` (or a ``| z`` block in the formula) names its own.
     count_model : str, default "poisson"
-        Count distribution: "poisson" or "negbin".
+        Count distribution: "poisson", "negbin" (NB2, variance
+        ``mu (1 + alpha mu)``) or "nb1" (NB1, variance ``mu (1 + delta)``;
+        the zero part equals a logit and the count part
+        ``sp.tnbreg(dispersion="constant")``).
     robust : str, default "nonrobust"
     cluster : str, optional
     maxiter : int, default 200
@@ -1432,7 +1436,8 @@ def hurdle(
     EconometricResults
         ``params`` are the hurdle coefficients (``hurdle_*``), the count
         coefficients (``count_*``) and, for ``count_model='negbin'``,
-        ``ln_alpha``. ``vcov()`` is their full covariance; ``predict()``
+        ``ln_alpha`` (``ln_delta`` for ``"nb1"``). ``vcov()`` is their full
+        covariance; ``predict()``
         gives the expected count, ``Pr(y > 0)``, ``Pr(y = 0)`` and the
         count-part mean (see :meth:`TwoPartCountResults.predict`).
 
@@ -1505,12 +1510,22 @@ def hurdle(
     data, x_vars = _expand_terms(data, x_vars, "hurdle")
     data, zero_vars = _expand_terms(data, zero_vars, "hurdle")
 
-    if str(count_model).lower() not in ("poisson", "negbin", "nb", "nbreg"):
+    nb1 = str(count_model).lower() in ("nb1", "negbin1")
+    if not nb1 and str(count_model).lower() not in (
+        "poisson",
+        "negbin",
+        "nb",
+        "nb2",
+        "nbreg",
+    ):
         raise MethodIncompatibility(
-            f"hurdle: unknown count_model={count_model!r}. Choose 'poisson' "
-            "or 'negbin'.",
-            recovery_hint="Use count_model='poisson' or count_model='negbin'.",
-            diagnostics={"count_model": count_model, "valid": ["poisson", "negbin"]},
+            f"hurdle: unknown count_model={count_model!r}. Choose 'poisson', "
+            "'negbin' (NB2) or 'nb1'.",
+            recovery_hint="Use count_model='poisson', 'negbin' or 'nb1'.",
+            diagnostics={
+                "count_model": count_model,
+                "valid": ["poisson", "negbin", "nb1"],
+            },
         )
     all_vars = list(set([dep_var] + x_vars + zero_vars))
     _require_plain_columns(data, [dep_var] + x_vars + zero_vars, "hurdle")
@@ -1582,7 +1597,12 @@ def hurdle(
             },
         )
 
-    use_negbin = count_model.lower() in ("negbin", "nb", "nbreg")
+    use_negbin = count_model.lower() != "poisson"
+
+    def nb_alpha(value: Any, mean: np.ndarray) -> Any:
+        """NB1 is NB2 with ``alpha = delta / mu`` in each row."""
+        return value / mean if nb1 else value
+
     # k_hurdle params + k_count params (+ 1 if negbin for log_alpha)
     k_hurdle = X_h.shape[1]
     k_count = k
@@ -1602,7 +1622,7 @@ def hurdle(
 
         # Part 2: truncated count for positive obs
         if use_negbin:
-            disp = np.exp(np.clip(theta[-1], -10, 10))
+            disp = nb_alpha(np.exp(np.clip(theta[-1], -10, 10)), mu[pos_mask])
             log_f = _log_nb2_pmf(Y_pos, mu[pos_mask], disp)
             log_f0 = _log_nb2_pmf(np.zeros(pos_mask.sum()), mu[pos_mask], disp)
         else:
@@ -1625,7 +1645,7 @@ def hurdle(
         ll[zero_mask] = np.log(np.maximum(1 - p[zero_mask], 1e-20))
 
         if use_negbin:
-            disp = np.exp(np.clip(theta[-1], -10, 10))
+            disp = nb_alpha(np.exp(np.clip(theta[-1], -10, 10)), mu[pos_mask])
             log_f = _log_nb2_pmf(Y[pos_mask], mu[pos_mask], disp)
             log_f0 = _log_nb2_pmf(np.zeros(pos_mask.sum()), mu[pos_mask], disp)
         else:
@@ -1659,7 +1679,7 @@ def hurdle(
         zd = X_h @ theta[:k_hurdle]  # index of P(Y > 0)
         mu = np.exp(X @ theta[k_hurdle : k_hurdle + k_count])
         if use_negbin:
-            m = np.exp(-theta[-1])  # 1 / alpha
+            m = np.exp(-theta[-1]) * (mu if nb1 else 1.0)  # 1 / alpha
             log_f0 = nb_log_pmf_zero(mu, m)
             log_f = nb_log_pmf(Y, mu, m)
         else:
@@ -1689,12 +1709,14 @@ def hurdle(
     p_hat = _logit(X_h @ delta_hat)
     mu_hat = np.exp(np.clip(X @ beta_hat, -20, 20))
     dispersion_at_boundary = False
+    # what makes alpha small: Var / mu - 1 = alpha mu (NB2) or delta (NB1)
+    mean_mu = 1.0 if nb1 else float(np.mean(mu_hat))
     if use_negbin:
         se, dispersion_at_boundary, V = _nb_standard_errors(
             H,
             score_obs,
             alpha_hat=float(np.exp(theta_hat[-1])),
-            mean_mu=float(np.mean(mu_hat)),
+            mean_mu=mean_mu,
             robust=robust,
             clusters=clusters,
             obs_loglik=obs_loglik,
@@ -1707,7 +1729,7 @@ def hurdle(
     # Predicted values
     if use_negbin:
         alpha_hat = float(np.exp(theta_hat[-1]))
-        f0 = np.exp(_log_nb2_pmf(np.zeros(n), mu_hat, alpha_hat))
+        f0 = np.exp(_log_nb2_pmf(np.zeros(n), mu_hat, nb_alpha(alpha_hat, mu_hat)))
     else:
         alpha_hat = None
         f0 = np.exp(-mu_hat)
@@ -1719,7 +1741,7 @@ def hurdle(
     # Assemble names
     all_names = hurdle_names + count_names_from_vars(var_names)
     if use_negbin:
-        all_names.append("ln_alpha")
+        all_names.append("ln_delta" if nb1 else "ln_alpha")
 
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
@@ -1734,7 +1756,7 @@ def hurdle(
             nb_args=(
                 dict(
                     alpha_hat=float(np.exp(theta_hat[-1])),
-                    mean_mu=float(np.mean(mu_hat)),
+                    mean_mu=mean_mu,
                     obs_loglik=obs_loglik,
                     theta=theta_hat,
                 )
@@ -1819,7 +1841,9 @@ def hurdle(
         diagnostics["alpha_dispersion"] = float(alpha_hat)
 
     model_info["alpha"] = alpha
-    data_info["zi_kind"] = "hurdle_negbin" if use_negbin else "hurdle_poisson"
+    data_info["zi_kind"] = (
+        "hurdle_nb1" if nb1 else "hurdle_negbin" if use_negbin else "hurdle_poisson"
+    )
     return TwoPartCountResults(
         params=params,
         std_errors=std_errors,

@@ -31,6 +31,7 @@ from scipy import stats as sp_stats
 from .._aliases import accepts_aliases
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, MethodIncompatibility, NumericalInstability
+from ._stacked import stacked_sandwich
 
 
 @accepts_aliases(seed="random_state")
@@ -46,6 +47,7 @@ def g_estimation(
     propensity_model: str = "logit",
     weights: Optional[str] = None,
     effect_modifiers: Optional[List[List[str]]] = None,
+    se_method: str = "bootstrap",
 ) -> CausalResult:
     """
     G-estimation for a multi-stage dynamic treatment regime.
@@ -94,6 +96,15 @@ def g_estimation(
         ``model_info['blip_coefficients']`` / ``['blip_se']``; the stage's
         ``blip_estimate`` is then the blip averaged over the sample, and
         its rule reads "Treat if blip > 0".
+    se_method : {'bootstrap', 'sandwich'}, default 'bootstrap'
+        ``'sandwich'`` gives closed-form standard errors from the stacked
+        estimating equations of every stage: the treatment model, the
+        treatment-free model and the blip, with the later stages' blips
+        entering the earlier stages' outcomes. ``n_bootstrap`` is then not
+        used. For one stage this is the robust error of R ``drgee``
+        without its factor ``sqrt(n / (n - 1))``. ``DTRreg(var.estim =
+        "sandwich")`` takes the treatment model as known, so its errors
+        differ a little (usually they are larger).
 
     Notes
     -----
@@ -155,6 +166,7 @@ def g_estimation(
         propensity_model=propensity_model,
         weights=weights,
         effect_modifiers=effect_modifiers,
+        se_method=se_method,
     )
     return est.fit()
 
@@ -173,6 +185,10 @@ class GEstimation:
     alpha : float
     n_bootstrap : int
     random_state : int
+    propensity_model : {'logit', 'linear'}
+    weights : str, optional
+    effect_modifiers : list of list of str, optional
+    se_method : {'bootstrap', 'sandwich'}
 
     Examples
     --------
@@ -215,7 +231,15 @@ class GEstimation:
         propensity_model: str = "logit",
         weights: Optional[str] = None,
         effect_modifiers: Optional[List[List[str]]] = None,
+        se_method: str = "bootstrap",
     ) -> None:
+        if se_method not in ("bootstrap", "sandwich"):
+            raise MethodIncompatibility(
+                "g_estimation: se_method must be 'bootstrap' or 'sandwich'; got "
+                f"{se_method!r}.",
+                recovery_hint="Use se_method='sandwich' for closed-form errors.",
+            )
+        self.se_method = se_method
         if propensity_model not in ("logit", "linear"):
             raise MethodIncompatibility(
                 "propensity_model must be 'logit' or 'linear', got "
@@ -324,9 +348,98 @@ class GEstimation:
             Y, A, X_stages, n, P_stages, W, M_stages
         )
         blip_coefs = [c.copy() for c in self._last_coefs]
+        total_value = float(sum(psi_estimates))  # sum of the stage effects
+        if self.se_method == "sandwich":
+            se_psis, se_total, se_coefs = stacked_sandwich(
+                Y,
+                A,
+                X_stages,
+                P_stages,
+                M_stages,
+                blip_coefs,
+                weights=W,
+                propensity_model=self.propensity_model,
+            )
+            n_failed = 0
+        else:
+            se_psis, se_total, se_coefs, n_failed = self._bootstrap(
+                Y, A, X_stages, P_stages, W, M_stages
+            )
+
+        z_crit = sp_stats.norm.ppf(1 - self.alpha / 2)
+
+        if se_total > 0:
+            pvalue = float(2 * sp_stats.norm.sf(abs(total_value / se_total)))
+        else:
+            pvalue = 0.0
+
+        ci = (total_value - z_crit * se_total, total_value + z_crit * se_total)
+
+        detail_rows = []
+        for k in range(self.n_stages):
+            detail_rows.append(
+                {
+                    "stage": k + 1,
+                    "treatment": self.treatments[k],
+                    "blip_estimate": psi_estimates[k],
+                    "se": se_psis[k],
+                    "optimal_rule": optimal_rules[k],
+                }
+            )
+        detail = pd.DataFrame(detail_rows)
+
+        model_info = {
+            "n_stages": self.n_stages,
+            "psi_estimates": list(psi_estimates),
+            "optimal_rules": optimal_rules,
+            "total_value_optimal": float(total_value),
+            "propensity_model": self.propensity_model,
+            "propensity_covariates": [list(c) for c in self.propensity_covariates],
+            "weights": self.weights,
+            "se_method": self.se_method,
+            "n_bootstrap_failed": n_failed,
+        }
+        if any(self.effect_modifiers):
+            names = [
+                [t] + [f"{t}:{m_}" for m_ in mods]
+                for t, mods in zip(self.treatments, self.effect_modifiers)
+            ]
+            model_info["effect_modifiers"] = [list(m_) for m_ in self.effect_modifiers]
+            model_info["blip_coefficients"] = [
+                dict(zip(nm, map(float, c))) for nm, c in zip(names, blip_coefs)
+            ]
+            model_info["blip_se"] = [
+                dict(zip(nm, map(float, sc))) for nm, sc in zip(names, se_coefs)
+            ]
+
+        return CausalResult(
+            method="G-Estimation (Robins 2004)",
+            estimand="Optimal DTR Value",
+            estimate=float(total_value),
+            se=se_total,
+            pvalue=pvalue,
+            ci=ci,
+            alpha=self.alpha,
+            n_obs=n,
+            detail=detail,
+            model_info=model_info,
+            _citation_key="g_estimation",
+        )
+
+    def _bootstrap(
+        self,
+        Y: np.ndarray,
+        A: List[np.ndarray],
+        X_stages: List[np.ndarray],
+        P_stages: List[np.ndarray],
+        W: Optional[np.ndarray],
+        M_stages: List[np.ndarray],
+    ) -> Tuple[np.ndarray, float, List[np.ndarray], int]:
+        """Standard errors of the stage effects, their sum and the blip
+        coefficients from resampled rows, and the number of samples lost."""
+        n = len(Y)
         boot_coefs: List[List[np.ndarray]] = [[] for _ in range(self.n_stages)]
 
-        # Bootstrap
         rng = np.random.RandomState(self.random_state)
         boot_psis = np.zeros((self.n_bootstrap, self.n_stages))
 
@@ -361,7 +474,7 @@ class GEstimation:
                 "samples do not identify the effect and are left out of the "
                 "standard errors.",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=3,
             )
             boot_psis = boot_psis[usable]
             boot_coefs = [
@@ -370,69 +483,9 @@ class GEstimation:
 
         se_psis = np.std(boot_psis, axis=0, ddof=1)
 
-        # Overall value: sum of stage effects (average blip)
-        total_value = sum(psi_estimates)
         se_total = float(np.std(np.sum(boot_psis, axis=1), ddof=1))
-
-        z_crit = sp_stats.norm.ppf(1 - self.alpha / 2)
-
-        if se_total > 0:
-            pvalue = float(2 * sp_stats.norm.sf(abs(total_value / se_total)))
-        else:
-            pvalue = 0.0
-
-        ci = (total_value - z_crit * se_total, total_value + z_crit * se_total)
-
-        detail_rows = []
-        for k in range(self.n_stages):
-            detail_rows.append(
-                {
-                    "stage": k + 1,
-                    "treatment": self.treatments[k],
-                    "blip_estimate": psi_estimates[k],
-                    "se": se_psis[k],
-                    "optimal_rule": optimal_rules[k],
-                }
-            )
-        detail = pd.DataFrame(detail_rows)
-
-        model_info = {
-            "n_stages": self.n_stages,
-            "psi_estimates": list(psi_estimates),
-            "optimal_rules": optimal_rules,
-            "total_value_optimal": float(total_value),
-            "propensity_model": self.propensity_model,
-            "propensity_covariates": [list(c) for c in self.propensity_covariates],
-            "weights": self.weights,
-            "n_bootstrap_failed": n_failed,
-        }
-        if any(self.effect_modifiers):
-            names = [
-                [t] + [f"{t}:{m_}" for m_ in mods]
-                for t, mods in zip(self.treatments, self.effect_modifiers)
-            ]
-            model_info["effect_modifiers"] = [list(m_) for m_ in self.effect_modifiers]
-            model_info["blip_coefficients"] = [
-                dict(zip(nm, map(float, c))) for nm, c in zip(names, blip_coefs)
-            ]
-            model_info["blip_se"] = [
-                dict(zip(nm, map(float, np.std(np.vstack(bc), axis=0, ddof=1))))
-                for nm, bc in zip(names, boot_coefs)
-            ]
-
-        return CausalResult(
-            method="G-Estimation (Robins 2004)",
-            estimand="Optimal DTR Value",
-            estimate=float(total_value),
-            se=se_total,
-            pvalue=pvalue,
-            ci=ci,
-            alpha=self.alpha,
-            n_obs=n,
-            detail=detail,
-            model_info=model_info,
-            _citation_key="g_estimation",
-        )
+        se_coefs = [np.std(np.vstack(bc), axis=0, ddof=1) for bc in boot_coefs]
+        return se_psis, se_total, se_coefs, n_failed
 
     def _backward_induction(
         self,

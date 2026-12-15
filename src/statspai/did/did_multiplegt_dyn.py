@@ -152,8 +152,8 @@ Here such a group stays a control until it switches. On the Gentzkow,
 Shapiro and Sinkinson (2011) newspaper panel this is one county out of
 1,195: three switchers keep their only control, 1,122 switchers contribute to
 the first effect instead of 1,119, and the effect is 0.014548 against
-0.014424. Removing that county from the input reproduces the reference on
-every effect, placebo, standard error and test.
+0.014424. ``parity='stata'`` removes such groups and reproduces the reference
+on every effect, placebo, standard error and test.
 
 With ``controls=`` the covariate slopes are estimated, and the analytic
 variance carries the term for that (``U^{var,X}`` of the companion paper):
@@ -188,7 +188,7 @@ offered until the arithmetic is located.
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -208,6 +208,7 @@ from ..exceptions import (
 )
 from . import _core as _dc
 from . import _dcdh_arrays as _arr
+from ._dcdh_reference_sample import reference_dropped_groups
 
 # What a resampled panel can raise when an event has no comparison cell or
 # a cell is empty; the replicate is then recorded as missing.
@@ -257,6 +258,7 @@ def did_multiplegt_dyn(
     design: Optional[float] = None,
     by_path: Optional[int] = None,
     normalized_weights: bool = False,
+    parity: Optional[Literal["stata"]] = None,
 ) -> CausalResult:
     """dCDH (2024) intertemporal event-study DiD estimator.
 
@@ -507,6 +509,22 @@ def did_multiplegt_dyn(
         the current treatment and of each of its lags (rows ``k`` = lag,
         columns = horizon; each column sums to one). Stata
         ``normalized_weights``.
+    parity : {'stata'}, optional
+        Use the estimation sample of Stata ``did_multiplegt_dyn``. It matters
+        only on a panel with holes: for each period-one treatment the
+        command drops the periods at which no group with that treatment is
+        still unswitched, and then the groups whose remaining post-switch
+        treatments average to their period-one treatment, even though such a
+        group is a valid control until it switches. By default those groups
+        stay in, so a few more switchers keep a control;
+        ``model_info['groups_reference_drops']`` lists them either way. On
+        the newspaper panel of Gentzkow, Shapiro and Sinkinson (2011) it is
+        one county of 1,195 that matters: the first effect is 0.014548 from 1,122
+        switchers by default and 0.014424 from 1,119 with ``parity``, Stata's
+        number. R ``DIDmultiplegtDYN`` 2.3.4 applies the rule too, but it and
+        Stata can differ on a panel with many holes.
+
+        .. versionadded:: 1.53.0
 
     Returns
     -------
@@ -556,6 +574,12 @@ def did_multiplegt_dyn(
             f"switchers must be None, 'in' or 'out', got {switchers!r}. "
             "dCDH recommend estimating switch-in and switch-out effects "
             "separately rather than pooling them."
+        )
+    if parity not in (None, "stata"):
+        raise MethodIncompatibility(
+            f"did_multiplegt_dyn: parity must be None or 'stata', got {parity!r}.",
+            recovery_hint="Drop parity=, or pass parity='stata'.",
+            diagnostics={"parity": repr(parity)},
         )
     if control not in {"not_yet_treated", "never_treated"}:
         raise ValueError(
@@ -708,6 +732,18 @@ def did_multiplegt_dyn(
                 diagnostics={"trends_nonparam": trends_nonparam},
             )
         df["_tcell"] = df[trends_nonparam].astype(str).agg("\u241f".join, axis=1)
+
+    # Groups the reference leaves out on a panel with holes (module docstring,
+    # "Where the reference is not followed").
+    left_out = reference_dropped_groups(
+        df,
+        group=group,
+        time=time,
+        treatment=treatment,
+        cells="_tcell" if trends_nonparam else None,
+    )
+    if parity is not None and left_out:
+        df = df.loc[~df[group].isin(left_out)].reset_index(drop=True)
 
     # Identify each unit's FIRST switch, in either direction, and which way
     # it went. A unit that turns treatment off is as much a switcher as one
@@ -1281,6 +1317,8 @@ def did_multiplegt_dyn(
             # (g, t) cells removed by Design Restriction 2: the group had by
             # then been both above and below its period-one treatment.
             "n_dropped_bidirectional": n_bidirectional,
+            "parity": parity,
+            "groups_reference_drops": left_out,
             "design": design_table,
             "by_path": by_path_out,
             "normalized_weights": norm_weights,

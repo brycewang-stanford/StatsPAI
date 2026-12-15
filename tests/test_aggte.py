@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import statspai as sp
 from statspai.did import aggte, callaway_santanna
 
 # --------------------------------------------------------------------------- #
@@ -364,3 +365,49 @@ def test_aggte_group_overall_fixed_share_matches_stata_csdid():
         default.se
     )  # dropping the share term is anti-conservative
     assert fixed.model_info["share_variance"] is False
+
+
+# ---------------------------------------------------------------------------
+# pre-treatment average (Stata csdid's Pre_avg)
+# ---------------------------------------------------------------------------
+
+
+def _cs_fit(**kw):
+    df = sp.dgp_did(n_units=150, n_periods=8, staggered=True, seed=3)
+    df["first_treat"] = df["first_treat"].fillna(0)
+    return sp.callaway_santanna(df, y="y", g="first_treat", t="time", i="unit", **kw)
+
+
+def test_pre_average_is_the_mean_lead_with_its_joint_se():
+    es = sp.aggte(_cs_fit(base_period="varying"), type="dynamic")
+    pre = es.model_info["pre_average"]
+    lead = es.detail["relative_time"].to_numpy() < 0
+    w = lead / lead.sum()
+    assert pre["event_times"] == es.detail.loc[lead, "relative_time"].tolist()
+    np.testing.assert_allclose(
+        pre["estimate"], w @ es.detail["att"].to_numpy(), atol=1e-14
+    )
+    # delta method on the reported joint covariance of the cells
+    np.testing.assert_allclose(
+        pre["se"], np.sqrt(w @ es.model_info["vcov"] @ w), rtol=1e-12
+    )
+    np.testing.assert_allclose(
+        pre["ci"][1] - pre["ci"][0], 2 * 1.959963984540054 * pre["se"], rtol=1e-12
+    )
+
+
+def test_pre_average_follows_window_and_bootstrap():
+    fit = _cs_fit(base_period="varying")
+    two = sp.aggte(fit, type="dynamic", min_e=-2).model_info["pre_average"]
+    assert two["event_times"] == [-2, -1]
+    none = sp.aggte(fit, type="dynamic", min_e=0)
+    assert none.model_info["pre_average"] is None
+    assert "pre_average" not in sp.aggte(fit, type="group").model_info
+    a = sp.aggte(fit, type="dynamic").model_info["pre_average"]
+    b = sp.aggte(
+        fit, type="dynamic", bstrap=True, cband=False, n_boot=4000, random_state=1
+    ).model_info["pre_average"]
+    assert a["estimate"] == b["estimate"]
+    # 4,000 multiplier draws: the bootstrap SE has Monte Carlo error of
+    # about 1 / sqrt(2 * 4000) = 1.1%, so 5% is more than four of them.
+    np.testing.assert_allclose(a["se"], b["se"], rtol=0.05)

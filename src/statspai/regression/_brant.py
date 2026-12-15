@@ -20,13 +20,51 @@ the unweighted mean and ignored the correlation between the fits.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+import pandas as pd
 from scipy import stats
 
+from .._dict_result import DictResult
 from ..exceptions import NumericalInstability
 from ._ml_newton import logit_newton
+
+
+class BrantTest(DictResult):
+    """Brant's test: ``{regressor: {'chi2', 'df', 'pvalue'}}`` and
+    ``'_omnibus'``.
+
+    ``fit.brant_test`` is an attribute while other results have methods
+    (``cox.ph_test()``), so the mapping can also be called:
+    ``fit.brant_test()`` is ``fit.brant_test``.
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd, statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> d = pd.DataFrame({"x": rng.normal(size=500)})
+    >>> d["y"] = np.digitize(d.x + rng.logistic(size=500), [-1, 1])
+    >>> fit = sp.ologit("y ~ x", data=d)
+    >>> fit.brant_test()["x"] == fit.brant_test["x"]
+    True
+    >>> list(fit.brant_test().tidy().columns)
+    ['term', 'chi2', 'df', 'pvalue']
+    """
+
+    _title: ClassVar[str] = "Brant test of the parallel regression assumption"
+
+    def __call__(self) -> "BrantTest":
+        return self
+
+    def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
+        """One row per regressor, the joint test last."""
+        rows = [{"term": "all" if k == "_omnibus" else k, **v} for k, v in self.items()]
+        return pd.DataFrame(rows, columns=["term", "chi2", "df", "pvalue"])
+
+    def summary(self) -> str:
+        table = self.tidy().to_string(index=False, float_format="%.3f")
+        return f"{self._title}\n{'=' * len(self._title)}\n{table}"
 
 
 def _wald(diff: np.ndarray, V: np.ndarray) -> float:
@@ -119,4 +157,4 @@ def brant_test(
         "df": df_all,
         "pvalue": float(stats.chi2.sf(chi2_all, df_all)),
     }
-    return out, np.vstack([b[1:] for b in b_list])
+    return BrantTest(out), np.vstack([b[1:] for b in b_list])

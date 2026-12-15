@@ -14,11 +14,11 @@ orders.
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from scipy import special
+from scipy import signal, special
 
 from .._input_validation import check_columns
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
@@ -129,6 +129,14 @@ def _log_pacf_prior(r: np.ndarray) -> float:
     return float(val)
 
 
+def _log_pacf_jacobian(r: np.ndarray) -> float:
+    """``log |d coefficients / d partial autocorrelations|``."""
+    val = 0.0
+    for k, rk in enumerate(r, start=1):
+        val += ((k - 1) // 2) * np.log1p(rk) + (k // 2) * np.log1p(-rk)
+    return float(val)
+
+
 class _ArmaModel:
     """Posterior kernel of an ARMA(p, q) model on the unconstrained scale
     ``(const, atanh(pacf_ar), atanh(pacf_ma), log sigma2)``."""
@@ -141,6 +149,8 @@ class _ArmaModel:
         constant: bool,
         mean_prior: Tuple[float, float],
         sigma2_prior: Tuple[float, float],
+        log_prior: Optional[Callable[[Dict[str, float]], float]] = None,
+        conditional: bool = False,
     ) -> None:
         self.w = np.ascontiguousarray(w, dtype=float)
         self.p, self.q, self.constant = p, q, constant
@@ -153,6 +163,7 @@ class _ArmaModel:
             + ["sigma2"]
         )
         self.k = len(self.names)
+        self.log_prior, self.conditional = log_prior, conditional
 
     # -- transforms --------------------------------------------------------
     def split(self, u: np.ndarray) -> Tuple[float, np.ndarray, np.ndarray, float]:
@@ -196,19 +207,55 @@ class _ArmaModel:
     def log_likelihood(
         self, mu: float, phi: np.ndarray, theta: np.ndarray, sigma2: float
     ) -> float:
+        if self.conditional:
+            # given the first p values, with zero shocks before the sample
+            e = signal.lfilter([1.0], np.r_[1.0, theta], self._ar_errors(mu, phi))
+            return float(
+                -0.5 * e.size * np.log(2.0 * np.pi * sigma2)
+                - 0.5 * float(e @ e) / sigma2
+            )
         slf, ssq, _, _ = _arma_filter()(self.w - mu, phi, theta)
         n = self.w.size
         return float(
             -0.5 * n * np.log(2.0 * np.pi * sigma2) - 0.5 * slf - 0.5 * ssq / sigma2
         )
 
+    def _ar_errors(self, mu: float, phi: np.ndarray) -> np.ndarray:
+        """``z_t - phi(L) z_t`` from date ``p + 1`` on, ``z = w - mu``."""
+        z = self.w - mu
+        out = z[self.p :].copy()
+        for j, coef in enumerate(phi, start=1):
+            out -= coef * z[self.p - j : z.size - j]
+        return np.asarray(out)
+
+    def user_prior(self, th: np.ndarray) -> float:
+        """``log_prior`` at the reported parameters; -inf where it is."""
+        assert self.log_prior is not None
+        got = self.log_prior(dict(zip(self.names, map(float, th))))
+        val = np.asarray(got, dtype=float)
+        if val.ndim != 0 or np.isnan(val) or val == np.inf:
+            raise MethodIncompatibility(
+                "sp.bayes_arima: log_prior must return one number, or -inf "
+                f"outside its support; got {got!r} at "
+                f"{dict(zip(self.names, np.round(th, 4).tolist()))}.",
+                recovery_hint="Return the log density, not the density.",
+            )
+        return float(val)
+
     def log_kernel(self, u: np.ndarray) -> float:
         mu, ua, um, ls = self.split(np.asarray(u, dtype=float))
         if abs(ls) > 500 or np.any(np.abs(ua) > 18) or np.any(np.abs(um) > 18):
-            return -np.inf
+            return -float("inf")
         ra, rm = np.tanh(ua), np.tanh(um)
         s2 = float(np.exp(ls))
-        val = self.log_likelihood(mu, pacf_to_coefs(ra), -pacf_to_coefs(rm), s2)
+        ar, ma = pacf_to_coefs(ra), -pacf_to_coefs(rm)
+        val = self.log_likelihood(mu, ar, ma, s2)
+        if self.log_prior is not None:
+            th = np.concatenate([[mu] if self.constant else [], ar, ma, [s2]])
+            lp = self.user_prior(th)
+            val += lp + _log_pacf_jacobian(ra) + _log_pacf_jacobian(rm) + ls
+            val += float(np.log1p(-ra * ra).sum() + np.log1p(-rm * rm).sum())
+            return float(val) if np.isfinite(val) else -np.inf
         # priors, with the Jacobians of tanh and exp
         val += _log_pacf_prior(ra) + float(np.log1p(-ra * ra).sum())
         val += _log_pacf_prior(rm) + float(np.log1p(-rm * rm).sum())
@@ -262,6 +309,8 @@ def bayes_arima(
     continue_from: Any = None,
     verbose: bool = False,
     keep_burnin: bool = False,
+    log_prior: Optional[Callable[[Dict[str, float]], float]] = None,
+    init: str = "stationary",
 ) -> BayesRegressResult:
     """Bayesian ARIMA(p, d, q) with the exact Gaussian likelihood.
 
@@ -316,6 +365,20 @@ def bayes_arima(
         Keep the burn-in iterations in ``result.burnin_draws`` (shown
         by ``plot(kind='trace')``); they are never used in the
         summaries.
+    log_prior : callable, optional
+        Your own prior. It is called with a dict of the parameters as
+        reported (``'const'``, ``'ar.L1'``, ..., ``'sigma2'``) and returns
+        the log of their joint density, or ``-inf`` outside its support. It
+        replaces ``mean_prior``, ``sigma2_prior`` and the uniform prior of
+        the coefficients, inside the stationary and invertible region. It is
+        a density of ``sigma2``: a prior stated for ``sigma`` needs the
+        factor ``1 / (2 sigma)``. See the last example.
+    init : {'stationary', 'conditional'}, default 'stationary'
+        Likelihood of the start of the series. ``'stationary'``: exact, the
+        first values come from the stationary distribution.
+        ``'conditional'``: given the first ``p`` values, with zero shocks
+        before them; marginal likelihoods of models with different ``p``
+        then condition on different data.
 
     Returns
     -------
@@ -345,6 +408,18 @@ def bayes_arima(
     >>> list(fit.params.index)
     ['const', 'ar.L1', 'sigma2']
     >>> bool(0.4 < fit.params["ar.L1"] < 0.8)
+    True
+
+    An AR(1) without a constant, uniform prior on the coefficient and a
+    half-normal prior with variance 10 on ``sigma``:
+
+    >>> def log_prior(p):
+    ...     s = np.sqrt(p["sigma2"])
+    ...     return -0.5 * s**2 / 10 - np.log(2 * s)
+    >>> own = sp.bayes_arima(y, order=(1, 0, 0), constant=False, seed=1,
+    ...                      log_prior=log_prior, init="conditional",
+    ...                      draws=1000, burnin=300)
+    >>> bool(0.4 < own.params["ar.L1"] < 0.8)
     True
 
     References
@@ -394,6 +469,25 @@ def bayes_arima(
         )
     if constant is None:
         constant = d == 0
+    if init not in ("stationary", "conditional"):
+        raise MethodIncompatibility(
+            f"sp.bayes_arima: init={init!r} is not 'stationary' or 'conditional'.",
+            recovery_hint="Use init='stationary' for the exact likelihood.",
+        )
+    if log_prior is not None:
+        if not callable(log_prior):
+            raise MethodIncompatibility(
+                "sp.bayes_arima: log_prior must be a function of a dict.",
+                recovery_hint="For instance lambda p: -0.5 * p['ar.L1'] ** 2.",
+            )
+        if not (
+            is_default(mean_prior, (0.0, 1e6))
+            and is_default(sigma2_prior, (0.001, 0.001))
+        ):
+            raise MethodIncompatibility(
+                "sp.bayes_arima: log_prior replaces mean_prior and sigma2_prior.",
+                recovery_hint="Put every prior into log_prior.",
+            )
     m0, v0 = (float(v) for v in mean_prior)
     a0, d0 = (float(v) for v in sigma2_prior)
     if v0 <= 0 or a0 <= 0 or d0 <= 0:
@@ -415,7 +509,16 @@ def bayes_arima(
     if np.allclose(w, w[0]):
         raise MethodIncompatibility("The series is constant after differencing.")
 
-    mdl = _ArmaModel(w, p, q, bool(constant), (m0, v0), (a0, d0))
+    mdl = _ArmaModel(
+        w,
+        p,
+        q,
+        bool(constant),
+        (m0, v0),
+        (a0, d0),
+        log_prior=log_prior,
+        conditional=init == "conditional",
+    )
     mode, cov = mdl.mode()
     scale = 2.38 / np.sqrt(k) if tune is None else float(tune)
     if scale <= 0:
@@ -482,6 +585,7 @@ def bayes_arima(
         "constant": bool(constant),
         "series": str(name),
         "mode": pd.Series(mdl.from_u(mode)[0], index=mdl.names),
+        "init": init,
     }
 
     if horizon:
@@ -535,12 +639,16 @@ def bayes_arima(
         acceptance_rate=ctl.rate(
             float(np.mean(accepts)), None if prev is None else prev.acceptance_rate
         ),
-        prior={
-            "const": f"N({m0:g}, {v0:g})" if constant else "none",
-            "ar": "uniform over the stationary region",
-            "ma": "uniform over the invertible region",
-            "sigma2": f"IG({a0 / 2:g}, {d0 / 2:g})",
-        },
+        prior=(
+            {
+                "const": f"N({m0:g}, {v0:g})" if constant else "none",
+                "ar": "uniform over the stationary region",
+                "ma": "uniform over the invertible region",
+                "sigma2": f"IG({a0 / 2:g}, {d0 / 2:g})",
+            }
+            if log_prior is None
+            else {"all": "log_prior, inside the stationary and invertible region"}
+        ),
         level=level,
         model_info=info,
         diagnostics_info=diag,
@@ -558,7 +666,7 @@ def bayes_arima(
         )
         diag["warnings"].append(text)
         warnings.warn(text, ConvergenceWarning, stacklevel=2)
-    if constant and is_default(mean_prior, (0.0, 1e6)):
+    if constant and log_prior is None and is_default(mean_prior, (0.0, 1e6)):
         # A prior that binds hard can hide from its own posterior: the AR
         # root goes to one, which frees the level, and the constant then
         # sits near the prior mean. So the level of the series itself is

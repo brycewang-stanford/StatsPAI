@@ -271,6 +271,11 @@ FALSE_FRIENDS: Dict[str, Tuple[str, ...]] = {
         "bagged_forecast",
         "seasonal_dummies",
         "tssmooth",
+        "hegy_test",
+        # One of the three axes of an age-period-cohort model (the column
+        # of calendar periods next to age= and cohort=), as in R-INLA and
+        # the APC literature; time= would hide which axis it is.
+        "bayes_apc",
     ),
     # Degrees of freedom of the reference distribution (marginaleffects'
     # `df=`), not a data frame.

@@ -361,17 +361,23 @@ def test_nested_glmm_matches_stata_and_glmmtmb(fn, ll_stata: float, tmb) -> None
     assert r._nested_groups == {"cl": 40, "sub": 120}
 
 
-def test_nested_glmm_refuses_quadrature_and_random_prediction() -> None:
+def test_nested_glmm_quadrature_prediction_and_crossed_refusal() -> None:
     d = _nested_binary()
+    # nAGQ > 1 used to be refused here; tests/reference_parity/
+    # test_glmm_multilevel_parity.py compares it with Stata's melogit.
     with pytest.raises(MethodIncompatibility):
-        sp.melogit(d, "y", ["x"], ["cl", "sub"], nAGQ=3)
+        sp.melogit(d, "y", ["x"], ["cl", "sub"], nAGQ=3, crossed=True)
     r = sp.melogit(d, "y", ["x"], ["cl", "sub"])
-    with pytest.raises(MethodIncompatibility):
-        r.predict(d, include_random=True)
     eta = r.predict(d, include_random=False, type="linear")
     np.testing.assert_allclose(
         eta.values, r.fixed_effects["_cons"] + r.fixed_effects["x"] * d["x"].values
     )
+    # With the random effects, a row adds the mode of its cluster and the
+    # mode of its subcluster, so the difference is constant within "sub".
+    full = r.predict(d, include_random=True, type="linear")
+    gap = (full - eta).groupby([d["cl"], d["sub"]])
+    assert float((gap.max() - gap.min()).max()) < 1e-10
+    assert float(gap.first().std()) > 0.1
 
 
 # ---------------------------------------------------------------------------

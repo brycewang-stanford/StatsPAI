@@ -6,14 +6,16 @@ The model is a finite mixture of ``K`` regressions that share one design
     f(y_i | x_i, z_i) = sum_k pi_k(z_i) f_k(y_i | x_i' b_k),
 
 with class probabilities from a multinomial logit in ``z_i`` (class 1 is
-the base, its coefficients are zero) and a Gaussian, logit or Poisson
-class density. This is Stata's ``fmm k, lcprob(z): regress | logit |
-poisson y x``.
+the base, its coefficients are zero). The class density is Gaussian, logit
+or Poisson here, or one of :mod:`._fmm_families`. This is Stata's ``fmm k,
+lcprob(z): <command> y x``.
 
 The parameter vector stacks the class-membership coefficients of classes
-``2..K`` (``q`` each), the outcome coefficients of every class (``p``
-each), and for the Gaussian family the log standard deviation of every
-class. The per-observation scores are analytic; every operation is
+``2..K`` (``q`` each), the outcome coefficients of every class (``p`` for
+each of the family's ``m`` linear predictors; ``m > 1`` only for the
+multinomial logit), and the ancillary parameters, each for every class (the
+log standard deviation in the Gaussian family). The per-observation scores
+are analytic; every operation is
 complex-safe, so the Hessian is the complex-step derivative of the total
 score, exact to rounding. EM supplies the start; Newton-Raphson on the full
 likelihood takes it to the maximum.
@@ -21,14 +23,17 @@ likelihood takes it to the maximum.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Tuple, cast
+from typing import Any, Dict, List, Optional, Tuple, cast
 
 import numpy as np
 from scipy import special
 
-from ..exceptions import ConvergenceFailure, NumericalInstability
+from ..exceptions import ConvergenceFailure, MethodIncompatibility, NumericalInstability
+from ._fmm_families import FAMILY_NAMES, Family
 
-FAMILIES = ("gaussian", "logit", "poisson")
+#: families whose density is written out in this module
+_BUILTIN = ("gaussian", "logit", "poisson")
+FAMILIES = FAMILY_NAMES
 _LOG_2PI = float(np.log(2.0 * np.pi))
 
 
@@ -62,6 +67,8 @@ class MixtureModel:
         K: int,
         family: str,
         w: np.ndarray,
+        density: Optional[Family] = None,
+        extra: Optional[Dict[str, np.ndarray]] = None,
     ) -> None:
         self.y = np.asarray(y, dtype=float)
         self.X = np.asarray(X, dtype=float)
@@ -71,23 +78,54 @@ class MixtureModel:
         self.family = family
         self.n, self.p = self.X.shape
         self.q = self.Z.shape[1]
+        self.density = density
+        self.extra = extra or {}
+        if density is None and family not in _BUILTIN:
+            raise MethodIncompatibility(f"family {family!r} needs its density object")
+        self.m = density.m if density is not None else 1
+        self.n_aux = (
+            len(density.aux) if density is not None else int(family == "gaussian")
+        )
         self.n_gamma = (self.K - 1) * self.q
-        self.n_beta = self.K * self.p
-        self.n_scale = self.K if family == "gaussian" else 0
+        self.pm = self.p * self.m
+        self.n_beta = self.K * self.pm
+        self.n_scale = self.K * self.n_aux
+        #: a class variance can collapse onto a few points (the likelihood
+        #: is then unbounded)
+        self.variances: List[int] = (
+            [0]
+            if family in ("gaussian", "tobit")
+            else list(getattr(density, "variances", []))
+        )
+        self.has_variance = bool(self.variances)
         self.size = self.n_gamma + self.n_beta + self.n_scale
         if family == "poisson":
             self._lgy = special.gammaln(self.y + 1.0)
-        self.y_scale = float(np.var(self.y)) if family == "gaussian" else 1.0
+        self.y_scale = 1.0
+        if self.has_variance:
+            ys = self.extra.get("ys")
+            self.y_scale = float(
+                np.var(self.y)
+                if ys is None
+                else min(v for v in np.var(ys, axis=0) if v > 0)
+            )
 
     # -- layout ---------------------------------------------------------
+    def min_variance(self, theta: np.ndarray) -> np.ndarray:
+        """Smallest error variance of each class."""
+        lns = self.unpack(theta)[2][self.variances]
+        return np.asarray(np.exp(2.0 * lns).min(axis=0))
+
     def unpack(self, theta: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """``(G, B, lns)``: ``G`` is ``q x K`` with a zero base column."""
+        """``(G, B, aux)``: ``G`` is ``q x K`` with a zero base column, ``B``
+        ``p m x K`` (``p`` rows per linear predictor) and ``aux``
+        ``n_aux x K`` (log standard deviations in the Gaussian family)."""
         G = np.zeros((self.q, self.K), dtype=theta.dtype)
         if self.K > 1:
             G[:, 1:] = theta[: self.n_gamma].reshape(self.K - 1, self.q).T
-        B = theta[self.n_gamma : self.n_gamma + self.n_beta].reshape(self.K, self.p).T
-        lns = theta[self.n_gamma + self.n_beta :]
-        return G, B, lns
+        B = theta[self.n_gamma : self.n_gamma + self.n_beta].reshape(self.K, self.pm).T
+        aux = theta[self.n_gamma + self.n_beta :].reshape(self.n_aux, self.K)
+        return G, B, aux
 
     def pack(
         self, G: np.ndarray, B: np.ndarray, lns: Optional[np.ndarray]
@@ -102,8 +140,8 @@ class MixtureModel:
     def permute(self, theta: np.ndarray, order: np.ndarray) -> np.ndarray:
         """The same point with classes relabelled: new class ``j`` is old
         class ``order[j]``; the new class 1 becomes the base."""
-        G, B, lns = self.unpack(theta)
-        return self.pack(G[:, order], B[:, order], lns[order] if self.n_scale else None)
+        G, B, aux = self.unpack(theta)
+        return self.pack(G[:, order], B[:, order], aux[:, order])
 
     # -- likelihood pieces ---------------------------------------------
     def class_log_prior(
@@ -113,38 +151,73 @@ class MixtureModel:
         eta = (self.Z if Z is None else Z) @ G
         return cast(np.ndarray, eta - _lse(eta)[:, None])
 
+    def linear_predictor(
+        self, theta: np.ndarray, X: Optional[np.ndarray] = None
+    ) -> np.ndarray:
+        """``n x K``, or ``n x K x m`` for a family with several equations."""
+        _, B, _ = self.unpack(theta)
+        X = self.X if X is None else X
+        if self.m == 1:
+            return cast(np.ndarray, X @ B)
+        return np.stack(
+            [X @ B[j * self.p : (j + 1) * self.p] for j in range(self.m)], axis=2
+        )
+
     def class_mean(
         self, theta: np.ndarray, X: Optional[np.ndarray] = None
     ) -> np.ndarray:
-        """``n x K`` class-specific mean of the outcome."""
-        _, B, _ = self.unpack(theta)
-        eta = (self.X if X is None else X) @ B
+        """``n x K`` class-specific mean of the outcome; ``n x K x J`` class
+        probabilities of the ``J`` outcomes for a categorical family."""
+        eta = self.linear_predictor(theta, X)
+        if self.density is not None:
+            return self.density.mean(eta, self.unpack(theta)[2])
         if self.family == "gaussian":
             return cast(np.ndarray, eta)
         if self.family == "logit":
             return cast(np.ndarray, np.exp(eta - _softplus(eta)))
         return cast(np.ndarray, np.exp(eta))
 
+    def class_location(self, theta: np.ndarray) -> np.ndarray:
+        """Sample average of the class means, ``K`` numbers: the mean
+        category position for a categorical outcome, the first of several
+        responses."""
+        mu = np.real(self.class_mean(theta))
+        if self.family == "joint":
+            mu = mu[:, :, 0]
+        elif mu.ndim == 3:
+            mu = mu @ np.arange(mu.shape[2], dtype=float)
+        return cast(np.ndarray, (self.w / self.w.sum()) @ mu)
+
     def _log_density(
-        self, theta: np.ndarray, X: np.ndarray, y: np.ndarray
-    ) -> Tuple[np.ndarray, np.ndarray, Any]:
-        """``log f_ik``, the derivative of it in ``x_i' b_k`` and, for the
-        Gaussian family, the standardised squared residual."""
-        _, B, lns = self.unpack(theta)
-        eta = X @ B
+        self,
+        theta: np.ndarray,
+        X: np.ndarray,
+        y: np.ndarray,
+        extra: Optional[Dict[str, np.ndarray]] = None,
+        grad: bool = True,
+    ) -> Tuple[np.ndarray, np.ndarray, List[np.ndarray]]:
+        """``log f_ik``, its derivatives in the linear predictors (``n x K x
+        m``) and in each ancillary parameter (a list of ``n x K``)."""
+        eta = self.linear_predictor(theta, X)
+        aux = self.unpack(theta)[2]
+        if self.density is not None:
+            return self.density.parts(
+                eta, aux, y, self.extra if extra is None else extra, grad
+            )
         yc = y[:, None]
         if self.family == "gaussian":
+            lns = aux[0]
             s2 = np.exp(2.0 * lns)[None, :]
             r = yc - eta
             q2 = r * r / s2
             logf = -0.5 * _LOG_2PI - lns[None, :] - 0.5 * q2
-            return logf, r / s2, q2
+            return logf, (r / s2)[:, :, None], [q2 - 1.0]
         if self.family == "logit":
             sp_ = _softplus(eta)
-            return yc * eta - sp_, yc - np.exp(eta - sp_), None
+            return yc * eta - sp_, (yc - np.exp(eta - sp_))[:, :, None], []
         mu = np.exp(eta)
         lgy = self._lgy if y is self.y else special.gammaln(y + 1.0)
-        return yc * eta - mu - lgy[:, None], yc - mu, None
+        return yc * eta - mu - lgy[:, None], (yc - mu)[:, :, None], []
 
     def joint(
         self,
@@ -152,19 +225,21 @@ class MixtureModel:
         X: Optional[np.ndarray] = None,
         Z: Optional[np.ndarray] = None,
         y: Optional[np.ndarray] = None,
-    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Any]:
-        """``(l_i, log prior, posterior, d log f / d eta, q2)``."""
+        extra: Optional[Dict[str, np.ndarray]] = None,
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, List[np.ndarray]]:
+        """``(l_i, log prior, posterior, d log f / d eta, [d log f / d aux])``."""
         X = self.X if X is None else X
         y = self.y if y is None else y
         log_pi = self.class_log_prior(theta, Z)
-        logf, u, q2 = self._log_density(theta, X, y)
+        logf, u, v = self._log_density(theta, X, y, extra)
         a = log_pi + logf
         ll = _lse(a)
         post = np.exp(a - ll[:, None])
-        return ll, log_pi, post, u, q2
+        return ll, log_pi, post, u, v
 
     def obs_loglik(self, theta: np.ndarray) -> np.ndarray:
-        return self.joint(theta)[0]
+        log_pi = self.class_log_prior(theta)
+        return _lse(log_pi + self._log_density(theta, self.X, self.y, grad=False)[0])
 
     def loglik(self, theta: np.ndarray) -> float:
         with np.errstate(all="ignore"):
@@ -173,16 +248,17 @@ class MixtureModel:
 
     def scores(self, theta: np.ndarray) -> np.ndarray:
         """``n x size`` per-observation (unweighted) scores."""
-        _, log_pi, post, u, q2 = self.joint(theta)
+        _, log_pi, post, u, v = self.joint(theta)
         cols = []
         if self.K > 1:
             d = post - np.exp(log_pi)
             for k in range(1, self.K):
                 cols.append(d[:, [k]] * self.Z)
         for k in range(self.K):
-            cols.append((post[:, k] * u[:, k])[:, None] * self.X)
-        if self.n_scale:
-            cols.append(post * (q2 - 1.0))
+            for j in range(self.m):
+                cols.append((post[:, k] * u[:, k, j])[:, None] * self.X)
+        for v_a in v:
+            cols.append(post * v_a)
         return np.hstack(cols)
 
     def total_score(self, theta: np.ndarray) -> np.ndarray:
@@ -238,6 +314,75 @@ def _weighted_mlogit_step(
     return G
 
 
+def _class_newton(
+    model: MixtureModel, Wk: np.ndarray, par: np.ndarray, steps: int
+) -> np.ndarray:
+    """Newton steps on one class's weighted log-likelihood in its own
+    coefficients and ancillary parameters, for a family of
+    :mod:`._fmm_families`. Steps that lower the likelihood are halved."""
+    one = MixtureModel(
+        model.y,
+        model.X,
+        np.ones((model.n, 1)),
+        1,
+        model.family,
+        Wk,
+        model.density,
+        model.extra,
+    )
+    ll = one.loglik(par)
+    for _ in range(steps):
+        with np.errstate(all="ignore"):
+            g = one.total_score(par)
+            A = -one.hessian(par)
+        if not (np.all(np.isfinite(g)) and np.all(np.isfinite(A))):
+            break
+        d = _unit_diagonal_scale(A)
+        ev, U = np.linalg.eigh(A * np.outer(d, d))
+        lam = np.maximum(np.abs(ev), 1e-6 * max(1.0, float(np.abs(ev).max())))
+        step = d * (U @ ((U.T @ (d * g)) / lam))
+        big = float(np.max(np.abs(step))) if step.size else 0.0
+        if big > 3.0:
+            step *= 3.0 / big
+        t = 1.0
+        for _half in range(12):
+            cand = par + t * step
+            ll_c = one.loglik(cand)
+            if np.isfinite(ll_c) and ll_c >= ll - 1e-12 * abs(ll):
+                par, ll = cand, ll_c
+                break
+            t *= 0.5
+        else:
+            break
+        if big < 1e-8:
+            break
+    return par
+
+
+def pooled_start(model: MixtureModel) -> np.ndarray:
+    """One-class estimate ``(b, aux)``: where every class starts."""
+    assert model.density is not None
+    if model.family == "joint":
+        par = model.density.start(  # type: ignore[attr-defined]
+            model.X, model.w, model.extra
+        )
+        return _class_newton(model, model.w, par, 50)
+    par = np.concatenate(
+        [np.zeros(model.pm), model.density.start_aux(model.y, model.extra)]
+    )
+    if model.density.name not in ("mlogit", "ologit", "oprobit", "probit", "cloglog"):
+        target = (
+            model.y
+            if model.family == "tobit"
+            else model.density.split_variable(model.y)
+        )
+        if getattr(model.density, "metric", "") == "ph":
+            target = -target
+        Xw = model.X.T * model.w
+        par[: model.p] = np.linalg.lstsq(Xw @ model.X, Xw @ target, rcond=None)[0]
+    return _class_newton(model, model.w, par, 50)
+
+
 def _m_step_outcome(
     model: MixtureModel, Wk: np.ndarray, b: np.ndarray
 ) -> Tuple[np.ndarray, Optional[float]]:
@@ -271,15 +416,24 @@ def _m_step_outcome(
 
 
 def em(
-    model: MixtureModel, R: np.ndarray, max_iter: int, tol: float
+    model: MixtureModel,
+    R: np.ndarray,
+    max_iter: int,
+    tol: float,
+    start: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, int]:
     """EM (one or a few Newton steps in the non-Gaussian M-steps, i.e. a
-    generalised EM) from the posterior matrix ``R``. Returns the point and
-    the number of iterations."""
+    generalised EM) from the posterior matrix ``R``. ``start`` is the
+    one-class estimate (:func:`pooled_start`), computed when omitted.
+    Returns the point and the number of iterations."""
     K, w = model.K, model.w
     G = np.zeros((model.q, K))
-    B = np.zeros((model.p, K))
-    lns = np.zeros(K)
+    B = np.zeros((model.pm, K))
+    lns = np.zeros((model.n_aux, K))
+    if model.density is not None:
+        pooled = pooled_start(model) if start is None else start
+        B[:] = pooled[: model.pm, None]
+        lns[:] = pooled[model.pm :, None]
     floor = 1e-10 * model.y_scale
     ll_old = -np.inf
     theta = None
@@ -299,6 +453,11 @@ def em(
         else:
             G = _weighted_mlogit_step(model.Z, R, w, G)
         for k in range(K):
+            if model.density is not None:
+                par = np.concatenate([B[:, k], lns[:, k]])
+                par = _class_newton(model, Wr[:, k], par, 6 if it == 1 else 2)
+                B[:, k], lns[:, k] = par[: model.pm], par[model.pm :]
+                continue
             B[:, k], s2 = _m_step_outcome(model, Wr[:, k], B[:, k])
             if s2 is not None:
                 if not np.isfinite(s2) or s2 <= floor:
@@ -308,7 +467,7 @@ def em(
                         recovery_hint="Use fewer classes or more starts.",
                         diagnostics={"class": k + 1, "variance": s2},
                     )
-                lns[k] = 0.5 * np.log(s2)
+                lns[0, k] = 0.5 * np.log(s2)
         theta = model.pack(G, B, lns if model.n_scale else None)
         with np.errstate(all="ignore"):
             ll_i, _, R, _, _ = model.joint(theta)
@@ -404,8 +563,8 @@ def newton(
         else:
             break
         theta, ll = cand, ll_c
-        if model.n_scale:
-            s2 = np.exp(2.0 * model.unpack(theta)[2])
+        if model.has_variance:
+            s2 = model.min_variance(theta)
             if np.any(s2 <= floor):
                 k = int(np.argmin(s2))
                 raise NumericalInstability(
@@ -443,6 +602,12 @@ def initial_posterior(
         base = model.y - model.X @ b
     elif model.family == "poisson":
         base = np.log1p(model.y)
+    elif model.family == "joint":
+        S = model.density.split_matrix(model.extra)  # type: ignore[union-attr]
+        a = np.ones(S.shape[1]) if rng is None else rng.normal(size=S.shape[1])
+        base = S @ a
+    elif model.density is not None:
+        base = np.asarray(model.density.split_variable(model.y), dtype=float).copy()
     else:
         base = model.y.copy()
     sd = float(np.std(base))

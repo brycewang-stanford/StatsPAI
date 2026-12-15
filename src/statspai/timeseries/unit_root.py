@@ -139,6 +139,12 @@ class UnitRootResult(ResultProtocolMixin):
         the ordinary regression p-value, not the unit-root test's.
         ``None`` for KPSS.
 
+    Notes
+    -----
+    This is a test result, so it has no ``params``. ``regression`` holds
+    the coefficients of the test regression, and ``tidy()`` gives the test
+    as one row (``term``, ``statistic``, ``p_value``, ...).
+
     Examples
     --------
     >>> import numpy as np, pandas as pd

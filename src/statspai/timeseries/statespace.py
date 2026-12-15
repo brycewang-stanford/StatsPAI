@@ -117,9 +117,15 @@ def _run(
     if init == "exact":
         start = (mats.get("x0"), mats.get("P0"), diffuse)
         return exact.run_exact(yv, sysm, m, start, smooth, compiled)
+    start_cov = mats.get("P0")
+    steady = init == "steady_state" and start_cov is None
+    if steady:
+        start_cov = _steady_start(sysm)
     x0, P0, rule = core.initial_state(
-        sysm["F"], sysm["Q"], mats.get("x0"), mats.get("P0"), init, kappa
+        sysm["F"], sysm["Q"], mats.get("x0"), start_cov, init, kappa
     )
+    if steady:
+        rule = "steady_state"
     mask = np.isfinite(yv)
     y0 = np.where(mask, yv, 0.0)
     kf, ks = core.kernels(compiled)
@@ -140,6 +146,23 @@ def _run(
             sysm["F"],
         )
     return res
+
+
+def _steady_start(sysm: Dict[str, np.ndarray]) -> np.ndarray:
+    """Filtered covariance of the steady state, so that the predicted
+    covariance of the first date is already the limit."""
+    from .riccati import kalman_steady_state
+
+    if any(sysm[k].shape[0] > 1 for k in ("F", "G", "Q", "R")):
+        raise MethodIncompatibility(
+            "init='steady_state' needs constant F, G, Q and R.",
+            recovery_hint="With time-varying matrices there is no steady state; "
+            "pass P0, or use init='diffuse' or 'exact'.",
+        )
+    out: np.ndarray = kalman_steady_state(
+        sysm["F"][0], sysm["G"][0], sysm["Q"][0], sysm["R"][0]
+    )["filtered_cov"]
+    return out
 
 
 def _rule(init: str, diffuse: Optional[Any]) -> str:
@@ -213,15 +236,19 @@ def kalman_filter(
     x0, P0 : array-like, optional
         Mean and covariance of the state one step before the first
         observation. ``x0`` defaults to zero; ``P0`` follows ``init``.
-    init : {'auto', 'stationary', 'diffuse', 'exact'}, default 'auto'
-        Rule for ``P0`` when it is not given. ``'stationary'`` solves
-        ``P0 = F P0 F' + Q`` and needs constant ``F`` and ``Q`` with every
-        eigenvalue of ``F`` inside the unit circle. ``'diffuse'`` sets
-        ``P0 = kappa I``, an approximation. ``'auto'`` is stationary when
-        ``F`` is stable and ``'diffuse'`` otherwise. ``'exact'`` is the
-        exact diffuse filter and smoother: the states marked in
-        ``diffuse`` (all of them by default) start with infinite variance
+    init : str, default 'auto'
+        ``'auto'``, ``'stationary'``, ``'diffuse'``, ``'exact'`` or
+        ``'steady_state'``: rule for ``P0`` when it is not given.
+        ``'stationary'`` solves ``P0 = F P0 F' + Q`` and needs constant ``F``
+        and ``Q`` with every eigenvalue of ``F`` inside the unit circle.
+        ``'diffuse'`` sets ``P0 = kappa I``, an approximation. ``'auto'`` is
+        stationary when ``F`` is stable and ``'diffuse'`` otherwise.
+        ``'exact'`` is the exact diffuse filter and smoother: the states marked
+        in ``diffuse`` (all of them by default) start with infinite variance
         and ``loglik`` is the diffuse log-likelihood; see Notes.
+        ``'steady_state'`` starts from the limit of the filter's own covariance
+        (:func:`sp.kalman_steady_state`), so the gain is the same at every date
+        with complete data.
     kappa : float, default 1e7
         Variance of the initial state under ``init='diffuse'``.
     diffuse : sequence of bool, or symmetric matrix, optional

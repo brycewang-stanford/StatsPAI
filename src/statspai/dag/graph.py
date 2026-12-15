@@ -1115,12 +1115,17 @@ class DAG:
             One column per observed node that appears in an implication.
         max_cond : int, optional
             Passed to :meth:`implied_independencies`.
-        test : {'auto', 'fisher-z', 'chi-square', 'g-test'}, default 'auto'
+        test : {'auto', 'fisher-z', 'kci', 'chi-square', 'g-test', 'cressie-read'}
+            Default ``'auto'``.
+
             - ``'fisher-z'``: the partial correlation of ``x`` and ``y``
               given ``Z``, zero under the independence if the relations
               are linear; ``atanh(r) * sqrt(n - |Z| - 3)`` is standard
               normal under the null, as in
               ``dagitty::localTests(type = "cis")``. Numeric columns.
+            - ``'kci'``: the kernel conditional independence test
+              (:func:`sp.kci_test`), for numeric columns with relations
+              of any form.
             - ``'chi-square'``: for categorical columns. Pearson's
               statistic is computed in each stratum of ``Z`` and summed;
               the degrees of freedom are summed likewise, counting in
@@ -1129,6 +1134,7 @@ class DAG:
               ``bnlearn::ci.test(test = "x2-adf")``.
             - ``'g-test'``: the likelihood-ratio statistic in place of
               Pearson's (``bnlearn::ci.test(test = "mi-adf")``).
+            - ``'cressie-read'``: the power divergence with exponent 2/3.
             - ``'auto'``: ``'chi-square'`` when any column involved is
               not numeric, ``'fisher-z'`` otherwise.
 
@@ -1138,7 +1144,8 @@ class DAG:
             One row per implication, with ``x``, ``y``, ``given``,
             ``p_value`` and ``p_holm`` (Holm-adjusted over the
             implications tested). The Fisher z test adds
-            ``partial_corr``; the categorical tests add ``statistic``,
+            ``partial_corr``, the kernel test ``statistic``; the
+            categorical tests add ``statistic``,
             ``df`` and ``cramers_v`` (the square root of the statistic
             over ``n`` times the smaller table dimension less one, a
             measure of the departure that does not grow with ``n``). An
@@ -1176,7 +1183,7 @@ class DAG:
         from ..exceptions import ColumnNotFound, MethodIncompatibility
         from ._ci_tests import discrete_ci_test
 
-        tests = ("auto", "fisher-z", "chi-square", "g-test")
+        tests = ("auto", "fisher-z", "kci", "chi-square", "g-test", "cressie-read")
         if test not in tests:
             raise MethodIncompatibility(
                 f"test_implications: test={test!r} is not one of {tests}."
@@ -1199,17 +1206,18 @@ class DAG:
         ]
         if test == "auto":
             test = "chi-square" if labelled else "fisher-z"
-        if test == "fisher-z" and labelled:
+        numeric_test = test in ("fisher-z", "kci")
+        if numeric_test and labelled:
             raise MethodIncompatibility(
-                "test_implications: test='fisher-z' is a partial correlation "
-                f"and needs numeric columns; {labelled} are not.",
+                f"test_implications: test={test!r} needs numeric columns; "
+                f"{labelled} are not.",
                 recovery_hint=(
                     "Use test='chi-square' (the default for such data), or "
                     "code the categories as numbers if they are ordered."
                 ),
                 diagnostics={"non_numeric_columns": labelled},
             )
-        if test != "fisher-z":
+        if not numeric_test:
             wide = [c for c in used if c not in labelled and data[c].nunique() > 20]
             if wide:
                 raise MethodIncompatibility(
@@ -1226,6 +1234,20 @@ class DAG:
         for a, b, z in implications:
             cols = [a, b, *sorted(z)]
             given = ", ".join(sorted(z))
+            if test == "kci":
+                from ..causal_discovery.kernel_tests import kci_test
+
+                fit = kci_test(data, a, b, sorted(z) or None)
+                rows.append(
+                    {
+                        "x": a,
+                        "y": b,
+                        "given": given,
+                        "statistic": fit.statistic,
+                        "p_value": fit.pvalue,
+                    }
+                )
+                continue
             if test == "fisher-z":
                 frame = data[cols].dropna().to_numpy(dtype=float)
                 n = frame.shape[0]
@@ -1275,8 +1297,8 @@ class DAG:
                 }
             )
 
-        middle = (
-            ["partial_corr"] if test == "fisher-z" else ["statistic", "df", "cramers_v"]
+        middle = {"fisher-z": ["partial_corr"], "kci": ["statistic"]}.get(
+            test, ["statistic", "df", "cramers_v"]
         )
         out = pd.DataFrame(rows, columns=["x", "y", "given", *middle, "p_value"])
         holm = np.full(len(out), np.nan)

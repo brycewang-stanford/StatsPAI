@@ -117,10 +117,13 @@ def test_npiv_custom_grid():
 
 
 def test_npiv_helpers():
-    P = _npiv._poly_basis(np.array([0.0, 1.0, 2.0]), 2)
-    assert P.shape == (3, 3)
-    B = _npiv._bspline_basis(np.linspace(0, 1, 30), 4, n_knots=8)
-    assert B.shape[0] == 30
+    x = np.linspace(0, 1, 30)
+    P = _npiv._Basis(x, 2, "polynomial")
+    assert P(x).shape == (30, 3)
+    B = _npiv._Basis(x, 6, "auto")
+    assert B.kind == "bspline"
+    np.testing.assert_allclose(B(x).sum(axis=1), 1.0)  # the constant is spanned
+    np.testing.assert_allclose(B.free(np.zeros(1)), 0.0)
     M = np.arange(6.0).reshape(3, 2)
     np.testing.assert_array_equal(_npiv._residualize(M, None), M)
     arr = _npiv._grab(np.array([1.0, 2.0]), None)

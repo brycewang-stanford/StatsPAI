@@ -1,4 +1,4 @@
-"""Panel VAR by GMM (Arellano-Bover / Holtz-Eakin, Newey and Rosen).
+"""Panel VAR by GMM (Arellano-Bover / Holtz-Eakin, Newey and Rosen) or OLS.
 
 ``y_it = A_1 y_i,t-1 + ... + A_p y_i,t-p + mu_i + e_it`` with unit fixed
 effects ``mu_i``. The fixed effects are removed by forward orthogonal
@@ -9,6 +9,10 @@ instruments per period ("GMM-style"). All equations share the instruments;
 the two-step estimator weights the stacked moments of all equations by
 their joint covariance and reports Windmeijer-corrected standard errors.
 The conventions are those of R's ``panelvar::pvargmm``.
+
+``method='fe'`` is least squares on the within-transformed data, equation
+by equation (``panelvar::pvarfeols``, or Stata's ``xtreg, fe`` / ``areg`` of
+each variable on the lags).
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ..gmm._dynpanel._estimate import psd_rank
 
@@ -114,6 +119,12 @@ class PanelVARResult(ResultProtocolMixin):
         the two-step weight matrix. None after a one-step fit (whose weight
         matrix is not efficient) or with exact identification.
     n_obs, n_groups, n_instruments : int
+    method : {'gmm', 'fe'}
+    sigma_u : pandas.DataFrame or None
+        ``method='fe'``: covariance of the residuals across equations, with
+        the divisor of the standard errors.
+    df_resid : int or None
+        ``method='fe'``: degrees of freedom of the t distribution.
 
     Examples
     --------
@@ -150,12 +161,19 @@ class PanelVARResult(ResultProtocolMixin):
         self.n_obs: int = f["n_obs"]
         self.n_groups: int = f["n_groups"]
         self.n_instruments: int = f["n_instruments"]
+        self.method: str = f.get("method", "gmm")
+        self.vce: str = f.get("vce", "robust")
+        self.df_resid: Optional[int] = f.get("df_resid")
+        self.sigma_u: Optional[pd.DataFrame] = f.get("sigma_u")
 
     @property
     def pvalues(self) -> pd.DataFrame:
-        """Two-sided standard-normal p-values of ``coefs / std_errors``."""
+        """Two-sided p-values of ``coefs / std_errors``: standard normal
+        after GMM, t with ``df_resid`` degrees of freedom after
+        ``method='fe'``."""
         z = (self.coefs / self.std_errors).abs()
-        return 2.0 * stats.norm.sf(z)
+        dist = stats.norm if self.df_resid is None else stats.t(self.df_resid)
+        return pd.DataFrame(2.0 * dist.sf(z), index=z.index, columns=z.columns)
 
     def lag_matrices(self) -> List[np.ndarray]:
         """``A_1 .. A_p`` (K x K; row = equation)."""
@@ -181,11 +199,19 @@ class PanelVARResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         """Coefficients, standard errors and Hansen's J."""
-        lines = [
-            f"Panel VAR({self.lags}), GMM {self.steps}, transformation "
-            f"{self.transformation}: {self.n_obs} obs, {self.n_groups} groups, "
-            f"{self.n_instruments} instruments",
-        ]
+        head = f"Panel VAR({self.lags}), "
+        if self.method == "fe":
+            head += (
+                f"fixed-effects OLS ({self.vce} standard errors): "
+                f"{self.n_obs} obs, {self.n_groups} groups"
+            )
+        else:
+            head += (
+                f"GMM {self.steps}, transformation "
+                f"{self.transformation}: {self.n_obs} obs, {self.n_groups} groups, "
+                f"{self.n_instruments} instruments"
+            )
+        lines = [head]
         for eq in self.var_names:
             tab = pd.DataFrame({"coef": self.coefs[eq], "se": self.std_errors[eq]})
             lines += [f"-- {eq}", tab.to_string(float_format=lambda v: f"{v:.6g}")]
@@ -204,6 +230,109 @@ class PanelVARResult(ResultProtocolMixin):
         )
 
 
+def _panel_var_fe(
+    frame: pd.DataFrame,
+    names: List[str],
+    id: str,
+    time: str,
+    lags: int,
+    vce: Optional[str],
+) -> PanelVARResult:
+    """Within-transformed OLS, equation by equation."""
+    from ..core._vcov_spec import parse_se_request
+    from ..panel._fd_periods import fd_clock
+    from ..utils.tsops import TimeClock
+
+    req = parse_se_request(
+        vce, None, function="panel_var", supported=("nonrobust", "robust")
+    )
+    if frame.duplicated([id, time]).any():
+        raise MethodIncompatibility(
+            "panel_var: some unit has two rows for the same period.",
+            recovery_hint="One row per unit and period.",
+        )
+    # a lag is one step of the panel's clock (its distinct periods, or the
+    # delta of sp.xtset), the rule of sp.panel(method='fd')
+    step = fd_clock(frame, time, id).values
+    grid = pd.DataFrame({"unit": frame[id].to_numpy(), "period": step})
+    keep = np.isfinite(step) & frame[id].notna().to_numpy()
+    frame, grid = frame.loc[keep], grid.loc[keep]
+    clock = TimeClock(grid, "unit", "period")
+    Y = frame[names].to_numpy(dtype=float)
+    X = np.column_stack(
+        [
+            clock.at(Y[:, j], -lag)
+            for lag in range(1, lags + 1)
+            for j in range(Y.shape[1])
+        ]
+    )
+    ok = np.isfinite(Y).all(axis=1) & np.isfinite(X).all(axis=1)
+    codes, units = pd.factorize(frame[id].to_numpy()[ok], sort=True)
+    Y, X = Y[ok], X[ok]
+    n, G, k = len(Y), len(units), X.shape[1]
+    df = n - G - k
+    if df <= 0:
+        raise DataInsufficient(
+            f"panel_var: {n} complete rows of {G} unit(s) do not identify {k} "
+            "lag coefficients and the unit effects.",
+            recovery_hint="Use fewer lags, or more periods per unit.",
+        )
+    count = np.bincount(codes).astype(float)[:, None]
+
+    def within(a: np.ndarray) -> np.ndarray:
+        total = np.zeros((G, a.shape[1]))
+        np.add.at(total, codes, a)
+        return np.asarray(a - (total / count)[codes])
+
+    Yw, Xw = within(Y), within(X)
+    scale = np.linalg.norm(Xw, axis=0)
+    if np.any(scale <= 1e-12 * np.linalg.norm(X, axis=0)) or (
+        np.linalg.matrix_rank(Xw / np.where(scale > 0, scale, 1.0)) < k
+    ):
+        raise DataInsufficient(
+            "panel_var: the lagged variables are collinear after removing the "
+            "unit means.",
+            recovery_hint="Drop a variable that is constant within units or a "
+            "combination of the others.",
+        )
+    B, *_ = np.linalg.lstsq(Xw, Yw, rcond=None)
+    E = Yw - Xw @ B
+    XXi = np.linalg.inv(Xw.T @ Xw)
+    sigma = E.T @ E / df
+    df_t = df
+    if req.kind == "robust":
+        K = Y.shape[1]
+        score = np.zeros((G, k * K))
+        np.add.at(score, codes, np.hstack([Xw * E[:, [j]] for j in range(K)]))
+        bread = np.kron(np.eye(K), XXi)
+        # the constant counts as a parameter, as in Stata's xtreg, fe
+        factor = G / (G - 1) * (n - 1) / (n - k - 1)
+        V = factor * bread @ (score.T @ score) @ bread
+        df_t = G - 1
+    else:
+        V = np.kron(sigma, XXi)
+    rows = [f"L{j}.{v}" for j in range(1, lags + 1) for v in names]
+    labels = [f"{eq}:{r}" for eq in names for r in rows]
+    return PanelVARResult(
+        var_names=names,
+        lags=lags,
+        transformation="within",
+        steps="ols",
+        method="fe",
+        vce=req.kind,
+        coefs=pd.DataFrame(B, index=rows, columns=names),
+        vcov=pd.DataFrame(V, index=labels, columns=labels),
+        params=pd.Series(B.ravel(order="F"), index=labels),
+        hansen=None,
+        n_obs=int(n),
+        n_groups=int(G),
+        n_instruments=0,
+        df_resid=int(df_t),
+        sigma_u=pd.DataFrame(sigma, index=names, columns=names),
+    )
+
+
+@records_call("panel_var")
 def panel_var(
     data: pd.DataFrame,
     variables: Sequence[str],
@@ -215,8 +344,10 @@ def panel_var(
     steps: str = "twostep",
     max_instr_lags: Optional[int] = None,
     collapse: bool = False,
+    method: str = "gmm",
+    vce: Optional[str] = None,
 ) -> PanelVARResult:
-    """Panel vector autoregression with unit fixed effects, by GMM.
+    """Panel vector autoregression with unit fixed effects, by GMM or OLS.
 
     ==============================================  =========================
     Call                                            R ``panelvar``
@@ -228,6 +359,8 @@ def panel_var(
                                                     max_instr_dependent_vars=
                                                     99, min_instr_dependent_
                                                     vars=2)``
+    ``sp.panel_var(df, ['y1', 'y2'], 'id', 'year',  ``pvarfeols(c("y1",
+    lags=1, method='fe')``                          "y2"), lags=1)``
     ==============================================  =========================
 
     Parameters
@@ -237,8 +370,9 @@ def panel_var(
     variables : list of str
         The endogenous variables.
     id, time : str
-        Unit and period columns. The panel must be balanced (every unit
-        observed in every period, no missing values).
+        Unit and period columns. GMM needs a balanced panel (every unit
+        observed in every period, no missing values); ``method='fe'`` does
+        not.
     lags : int, default 1
     transformation : {'fod', 'fd'}, default 'fod'
         Forward orthogonal deviations (levels dated ``t - 1`` and earlier
@@ -253,6 +387,21 @@ def panel_var(
         equation (all by default).
     collapse : bool, default False
         One instrument per lag distance instead of one per period and lag.
+    method : {'gmm', 'fe'}, default 'gmm'
+        ``'fe'`` (or ``'ols'``) is least squares after subtracting each
+        unit's means: every equation is ``xtreg y L(1/p).(y1 y2 ...), fe``.
+        The within transformation correlates the lagged variables with the
+        error, so the estimate is biased by a term of order ``1/T``
+        [@nickell1981biases]: use it when the panel is long, and GMM when it
+        is short. The options ``transformation``, ``steps``,
+        ``max_instr_lags`` and ``collapse`` are for GMM only. A lag is the
+        value one period earlier, so a gap costs the rows that need it.
+    vce : {'nonrobust', 'robust'}, optional
+        ``method='fe'`` only. ``'nonrobust'`` (default) is the classical
+        covariance with ``n_obs - n_groups - k`` degrees of freedom, joint
+        over the equations; ``'robust'`` clusters on the unit with the
+        factor ``G/(G-1) * (N-1)/(N-k-1)`` of ``xtreg, fe vce(robust)``. GMM
+        standard errors are always robust.
 
     Returns
     -------
@@ -261,7 +410,8 @@ def panel_var(
     Raises
     ------
     MethodIncompatibility
-        Unknown options, an unbalanced panel, repeated unit-period rows.
+        Unknown options, an unbalanced panel (GMM), repeated unit-period
+        rows.
     DataInsufficient
         Too few periods for the lags and the transformation.
 
@@ -291,6 +441,30 @@ def panel_var(
     True
     """
     names = [str(v) for v in variables]
+    if method not in ("gmm", "fe", "ols"):
+        raise MethodIncompatibility(
+            f"panel_var: method must be 'gmm' or 'fe', got {method!r}.",
+            recovery_hint="'fe' (same as 'ols') is within-transformed OLS.",
+        )
+    if method == "gmm" and vce not in (None, "robust"):
+        raise MethodIncompatibility(
+            "panel_var: the GMM standard errors are robust (Windmeijer-corrected "
+            f"for two steps); vce={vce!r} is an option of method='fe'.",
+            recovery_hint="Leave vce= out, or pass method='fe'.",
+        )
+    if method != "gmm":
+        given = {
+            "transformation": transformation != "fod",
+            "steps": steps != "twostep",
+            "max_instr_lags": max_instr_lags is not None,
+            "collapse": bool(collapse),
+        }
+        if any(given.values()):
+            raise MethodIncompatibility(
+                f"panel_var: {[k for k, v in given.items() if v]} are options of "
+                f"the GMM estimator and do nothing with method={method!r}.",
+                recovery_hint="Leave them out, or use method='gmm'.",
+            )
     if transformation not in ("fod", "fd"):
         raise MethodIncompatibility(
             f"panel_var: transformation must be 'fod' or 'fd', got {transformation!r}.",
@@ -322,6 +496,8 @@ def panel_var(
             recovery_hint="Check variables=, id= and time=.",
         )
     frame = data[[id, time] + names]
+    if method != "gmm":
+        return _panel_var_fe(frame, names, id, time, lags, vce)
     if frame[names].isna().any().any():
         raise MethodIncompatibility(
             "panel_var: the variables have missing values; the GMM "

@@ -81,6 +81,8 @@ class SelectionResult(ResultProtocolMixin):
     coefficients: Optional[Dict[str, float]] = None
     lasso_path: Optional[Dict[str, Any]] = None
     path: Optional[pd.DataFrame] = None
+    #: the fitted result of the final model (``family`` other than OLS)
+    fit: Any = None
 
     # ------------------------------------------------------------------
     # Display helpers
@@ -96,8 +98,12 @@ class SelectionResult(ResultProtocolMixin):
         fm = self.final_model
         lines.append(f"  Observations : {fm.get('n', '?')}")
         lines.append(f"  Variables    : {fm.get('k', '?')}")
-        lines.append(f"  R²           : {fm.get('r_squared', 0):.4f}")
-        lines.append(f"  Adj. R²      : {fm.get('adj_r_squared', 0):.4f}")
+        if "log_likelihood" in fm:
+            lines.append(f"  Log lik.     : {fm['log_likelihood']:.4f}")
+            lines.append(f"  Pseudo R²    : {fm['pseudo_r_squared']:.4f}")
+        else:
+            lines.append(f"  R²           : {fm.get('r_squared', 0):.4f}")
+            lines.append(f"  Adj. R²      : {fm.get('adj_r_squared', 0):.4f}")
         lines.append(f"  AIC          : {fm.get('aic', 0):.2f}")
         lines.append(f"  BIC          : {fm.get('bic', 0):.2f}")
         lines.append("")
@@ -357,8 +363,11 @@ def stepwise(
     verbose: bool = True,
     start: Optional[Literal["empty", "full"]] = None,
     path: bool = False,
+    family: Literal["ols", "logit", "probit", "cloglog", "poisson", "nbreg"] = "ols",
+    test: Literal["wald", "lr"] = "wald",
+    fit_options: Optional[Dict[str, Any]] = None,
 ) -> SelectionResult:
-    """Stepwise variable selection for OLS regression.
+    """Stepwise variable selection for a linear, binary or count regression.
 
     Parameters
     ----------
@@ -367,7 +376,10 @@ def stepwise(
     y : str
         Name of the dependent variable column.
     x : list[str]
-        Candidate independent variable column names.
+        Candidate independent variable column names. With another ``family``
+        than ``"ols"`` an element may be a list of columns that enter and
+        leave together (the dummies of a factor), tested jointly: Stata's
+        ``(x1 x2)``.
     method : {"forward", "backward", "both"}
         Selection strategy. Default ``"both"`` (bidirectional).
     criterion : {"aic", "bic", "adjr2", "pvalue", "cp"}
@@ -413,13 +425,38 @@ def stepwise(
         follows this sequence until it stops. ``selected`` is still the
         model where the criterion stops. Not available for
         ``method="both"``.
+    family : {"ols", "logit", "probit", "cloglog", "poisson", "nbreg"}
+        The regression the terms are selected for, default least squares.
+        The others are fitted by ``sp.logit``, ``sp.probit`` ... and take
+        ``criterion`` ``"pvalue"``, ``"aic"`` or ``"bic"``. With
+        ``"pvalue"`` the search is that of Stata's ``stepwise, pr() pe():
+        logit y ...``, step by step: ``method="backward"`` is ``pr()``,
+        ``"forward"`` is ``pe()``, ``"both"`` with ``start="full"`` is
+        ``pr() pe()`` and with ``start="empty"`` ``pr() pe() forward``.
+    test : {"wald", "lr"}, default "wald"
+        Test behind the p-values when ``family`` is not ``"ols"``: the Wald
+        test of the term in the fitted model, or the likelihood-ratio test
+        against the model without it (Stata's ``lr``).
+    fit_options : dict, optional
+        Arguments passed on to the estimator when ``family`` is not
+        ``"ols"``: ``{"weights": "w"}``, ``{"vce": "robust"}``,
+        ``{"cluster": "firm"}``, ``{"exposure": "pop"}``.
 
     Returns
     -------
     SelectionResult
         ``history`` has one row per move with the ``action``, the
         ``variable`` moved, the criterion, ``r_squared``, ``rss`` and the
-        ``variables`` in the model after the move.
+        ``variables`` in the model after the move. With another ``family``
+        than ``"ols"``: the ``p_value`` behind the move, ``log_likelihood``,
+        ``aic``, ``bic`` and ``variables``; ``final_model`` then has the
+        log-likelihood, McFadden's pseudo R-squared, ``aic``, ``bic``,
+        ``n`` and ``k``, and the fitted result itself is in ``.fit``.
+
+    Notes
+    -----
+    Standard errors and p-values of the selected model ignore the search
+    and are too small; confirm a selected model on other data.
 
     Examples
     --------
@@ -433,7 +470,44 @@ def stepwise(
     True
     >>> bool(set(res.selected).isdisjoint(res.dropped))
     True
+    >>> logit = sp.stepwise(
+    ...     df.assign(high=(df["log_wage"] > df["log_wage"].median()).astype(int)),
+    ...     y="high", x=["female", "education", "experience"], family="logit",
+    ...     method="backward", criterion="pvalue", alpha_out=0.2, verbose=False)
+    >>> "education" in logit.selected
+    True
     """
+    if family != "ols":
+        from ._stepwise_glm import stepwise_glm
+
+        glm_result: SelectionResult = stepwise_glm(
+            data,
+            y,
+            x,
+            family=family,
+            method=method,
+            criterion=criterion,
+            alpha_in=alpha_in,
+            alpha_out=alpha_out,
+            start=start,
+            path=path,
+            test=test,
+            fit_options=fit_options,
+            verbose=verbose,
+        )
+        return glm_result
+    if test != "wald" or fit_options:
+        raise MethodIncompatibility(
+            "stepwise: test= and fit_options= are for family='logit', 'probit', "
+            "'cloglog', 'poisson' or 'nbreg'.",
+            recovery_hint="Drop them, or set family=.",
+        )
+    if any(not isinstance(v, str) for v in ([x] if isinstance(x, str) else x)):
+        raise MethodIncompatibility(
+            "stepwise: groups of columns are available with family='logit', "
+            "'probit', 'cloglog', 'poisson' or 'nbreg' only.",
+            recovery_hint="List the columns one by one.",
+        )
     check_columns(
         data,
         {"y": y, "x": x if isinstance(x, str) else list(x)},
@@ -810,7 +884,7 @@ def lasso_select(
     data: pd.DataFrame,
     y: str,
     x: list[str],
-    method: Literal["cv", "bic", "aic"] = "cv",
+    method: Literal["cv", "bic", "aic", "aicc"] = "cv",
     n_folds: int = 10,
     n_lambda: int = 100,
     eps: float = 1e-3,
@@ -822,7 +896,7 @@ def lasso_select(
     """LASSO-based variable selection.
 
     Solves  min (1/2n)||y - Xβ||² + λ||β||₁  via coordinate descent.
-    Selects λ by K-fold cross-validation, BIC, or AIC.
+    Selects λ by K-fold cross-validation, BIC, AIC, or the corrected AIC.
 
     With ``method="cv"`` every training fold is centred and scaled on its
     own rows and the error is pooled over observations. On the same folds
@@ -839,8 +913,13 @@ def lasso_select(
         Dependent variable column.
     x : list[str]
         Candidate independent variables.
-    method : {"cv", "bic", "aic"}
-        How to choose the regularisation parameter λ.
+    method : {"cv", "bic", "aic", "aicc"}
+        How to choose the regularisation parameter λ. ``"aicc"`` is the
+        small-sample corrected AIC [@hurvich1989regression],
+        ``n log(RSS / n) + 2 d n / (n - d - 1)`` with ``d`` the number of
+        non-zero coefficients plus one for the intercept, as R ``gamlr``
+        reports it. Prefer it to ``"aic"`` when the candidates are many
+        relative to the rows: AIC then overfits.
     n_folds : int
         Number of cross-validation folds (only for ``method="cv"``).
     n_lambda : int
@@ -872,6 +951,10 @@ def lasso_select(
     'lasso_bic'
     >>> bool(res.lasso_path["lambda_best"] > 0)
     True
+
+    References
+    ----------
+    [@tibshirani1996regression], [@hurvich1989regression]
     """
     check_columns(
         data,
@@ -886,11 +969,12 @@ def lasso_select(
 
     if p == 0:
         raise ValueError("x must contain at least one variable name.")
-    if method not in ("cv", "bic", "aic"):
+    if method not in ("cv", "bic", "aic", "aicc"):
         # anything else used to fall through to the AIC branch
         raise MethodIncompatibility(
-            f"lasso_select: method must be 'cv', 'bic' or 'aic', got {method!r}.",
-            recovery_hint="Pass method='cv', 'bic' or 'aic' (lower case).",
+            "lasso_select: method must be 'cv', 'bic', 'aic' or 'aicc', got "
+            f"{method!r}.",
+            recovery_hint="Pass method='cv', 'bic', 'aic' or 'aicc' (lower case).",
         )
 
     # Standardise X and centre y
@@ -939,6 +1023,14 @@ def lasso_select(
             k_nonzero = int(np.sum(np.abs(coef_matrix[i]) > 1e-10))
             if method == "bic":
                 scores[i] = n * np.log(rss / n + 1e-300) + k_nonzero * np.log(n)
+            elif method == "aicc":
+                d = k_nonzero + 1.0
+                room = n - d - 1.0  # no criterion without degrees of freedom
+                scores[i] = (
+                    n * np.log(rss / n + 1e-300) + 2.0 * d * n / room
+                    if room > 0
+                    else np.inf
+                )
             else:  # aic
                 scores[i] = n * np.log(rss / n + 1e-300) + 2 * k_nonzero
         best_idx = int(np.argmin(scores))

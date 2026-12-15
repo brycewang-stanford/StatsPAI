@@ -78,6 +78,7 @@ def firpo_weights(
     D: np.ndarray,
     pscore: np.ndarray,
     estimand: str = "qte",
+    equalize: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Firpo (2007) reweighting weights for the two potential-outcome arms.
 
@@ -88,6 +89,11 @@ def firpo_weights(
     pscore : ndarray
         ``P(D = 1 | X)`` per observation.
     estimand : {'qte', 'qtt'}
+    equalize : bool, default False
+        QTE only. Subtract ``c = mean(D/p - (1-D)/(1-p))`` from the treated
+        weights and add it to the control weights, so that the two arms carry
+        the same total. ``c`` has mean zero; it is what Stata ``ivqte`` does
+        (found from the weights it saves).
 
     Returns
     -------
@@ -106,7 +112,11 @@ def firpo_weights(
         )
     estimand = estimand.lower()
     if estimand == "qte":
-        return D / p, (1.0 - D) / (1.0 - p)
+        w1, w0 = D / p, (1.0 - D) / (1.0 - p)
+        if equalize:
+            c = float(np.mean(w1 - w0))
+            w1, w0 = w1 - c * D, w0 + c * (1.0 - D)
+        return w1, w0
     if estimand == "qtt":
         return D, (1.0 - D) * p / (1.0 - p)
     raise ValueError(f"estimand must be 'qte' or 'qtt', got {estimand!r}")
@@ -118,9 +128,10 @@ def firpo_quantiles(
     pscore: np.ndarray,
     taus: np.ndarray,
     estimand: str = "qte",
+    equalize: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Reweighted marginal quantiles ``(q1, q0)`` at each level in ``taus``."""
-    w1, w0 = firpo_weights(D, pscore, estimand)
+    w1, w0 = firpo_weights(D, pscore, estimand, equalize)
     Y = np.asarray(Y, dtype=float)
     q1 = weighted_quantile(Y, taus, w1)
     q0 = weighted_quantile(Y, taus, w0)
@@ -225,6 +236,7 @@ def firpo_influence_logit(
     q1: np.ndarray,
     q0: np.ndarray,
     estimand: str = "qte",
+    equalize: bool = False,
 ) -> np.ndarray:
     """Influence values of the Firpo QTE/QTT with a fitted logit ``p(X)``.
 
@@ -263,6 +275,10 @@ def firpo_influence_logit(
     taus, q1, q0 : ndarray
         Quantile levels and the two reweighted marginal quantiles.
     estimand : {'qte', 'qtt'}
+    equalize : bool, default False
+        The weights carry the shift of :func:`firpo_weights`; its own
+        sampling error ``c = mean(v)``, ``v = D/p - (1-D)/(1-p)``, then adds
+        ``-/+ E[1{arm} (1{Y <= q_j} - tau)]`` times the influence of ``c``.
 
     Returns
     -------
@@ -301,6 +317,16 @@ def firpo_influence_logit(
             "the collinear controls or use se='bootstrap'."
         ) from exc
 
+    shift_if = np.zeros(n)
+    if equalize:
+        # influence of the shift c, on the input rows
+        v = (D - p) / (p * (1.0 - p)) * keep
+        share = float(np.mean(keep))
+        c = float(np.mean(v)) / share
+        slope = (Xc * (dw1 - dw0)[:, None]).mean(axis=0)
+        shift_if = (keep * (v - c) + if_g @ slope) / share
+        w1, w0 = w1 - c * D * keep, w0 + c * (1.0 - D) * keep
+
     out = np.full((n, len(taus)), np.nan)
     ew1, ew0 = float(np.mean(w1)), float(np.mean(w0))
     if ew1 <= 0 or ew0 <= 0:
@@ -315,8 +341,10 @@ def firpo_influence_logit(
         u0 = (Y <= q0[j]).astype(float) - tau
         g1 = (Xc * (dw1 * u1)[:, None]).mean(axis=0)
         g0 = (Xc * (dw0 * u0)[:, None]).mean(axis=0)
-        psi1 = -(w1 * u1 + if_g @ g1) / (ew1 * f1[j])
-        psi0 = -(w0 * u0 + if_g @ g0) / (ew0 * f0[j])
+        a1 = float(np.mean(keep * D * u1)) * shift_if
+        a0 = float(np.mean(keep * (1.0 - D) * u0)) * shift_if
+        psi1 = -(w1 * u1 + if_g @ g1 - a1) / (ew1 * f1[j])
+        psi0 = -(w0 * u0 + if_g @ g0 + a0) / (ew0 * f0[j])
         out[:, j] = psi1 - psi0
     return out
 

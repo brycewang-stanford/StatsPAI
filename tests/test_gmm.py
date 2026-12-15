@@ -402,11 +402,20 @@ class TestSystemGMMProperties:
         assert list(sys_fit.detail["variable"])[-1] == "_cons"
         assert "_cons" not in list(diff_fit.detail["variable"])
 
-    def test_constant_rejected_for_difference_gmm(self):
-        """Fail loudly rather than silently ignoring constant=True."""
+    def test_constant_in_difference_gmm_leaves_the_slopes(self):
+        """Stata's default xtabond: one level moment identifies _cons."""
         df = self._persistent_panel(0)
-        with pytest.raises(NotImplementedError, match="method='system'"):
-            xtabond(df, y="y", id="id", time="time", constant=True)
+        fit = xtabond(df, y="y", id="id", time="time", constant=True)
+        plain = xtabond(df, y="y", id="id", time="time")
+        assert fit.estimate == pytest.approx(plain.estimate, rel=1e-9)
+        assert fit.se == pytest.approx(plain.se, rel=1e-9)
+        assert list(fit.detail["variable"]) == ["L1.y", "_cons"]
+        # the moment: the level residuals average to zero
+        lag = df.sort_values(["id", "time"]).groupby("id")["y"].shift()
+        ok = lag.notna()
+        level = df.sort_values(["id", "time"])["y"][ok]
+        cons = (level - fit.estimate * lag[ok]).mean()
+        assert fit.detail["coefficient"][1] == pytest.approx(cons, rel=1e-9)
 
     def test_unknown_method_rejected(self):
         df = self._persistent_panel(0)

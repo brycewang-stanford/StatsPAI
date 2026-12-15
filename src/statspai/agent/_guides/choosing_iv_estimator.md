@@ -267,6 +267,13 @@ too restrictive, v1.2 ships two non-parametric alternatives:
 |---------------------------------------------------------|------------------------------------------------------------------|
 | Structural function `h*(d)` + **uniform** bootstrap CI  | `sp.kernel_iv(df, y, treat, instrument, n_boot=200)`             |
 | LATE on the **maximal complier class** (continuous Z)   | `sp.continuous_iv_late(df, y, treat, instrument, n_quantiles=5)` |
+| Triangular model: several endogenous regressors, partial effects, exogeneity test | `sp.npiv_cf(df, y, endog, instruments, exog=...)` |
+| Sieve 2SLS under `E[u given z] = 0` only                | `sp.iv.npiv(y, d, z, data=df)`                                   |
+
+`sp.kernel_iv` and `sp.npiv_cf` take several instruments and exogenous
+regressors (`exog=`). See
+[Kernel and semiparametric regression](kernel_and_semiparametric_regression.md)
+for when the control function and the sieve estimators differ.
 
 - `sp.kernel_iv` (Lob et al. 2025, arXiv:2511.21603) delivers a uniform
   confidence band over the whole `D`-grid, not just pointwise.

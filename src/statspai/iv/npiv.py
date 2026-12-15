@@ -1,24 +1,21 @@
 """
-Nonparametric IV (NPIV) via sieve estimation — Newey and Powell (2003).
+Nonparametric IV (NPIV) by sieve two-stage least squares.
 
-In many empirical settings the structural function ``h(D)`` in
-``Y = h(D) + U`` with ``E[U | Z] = 0`` may be nonlinear. Standard
-2SLS imposes linearity; NPIV lifts that restriction by approximating
-``h`` and the first stage using sieve (polynomial / B-spline) bases:
+The structural function ``h`` in ``Y = h(D) + X'b + U`` with
+``E[U | Z, X] = 0`` is approximated by a series ``p(D)'c`` and the
+coefficients solve the sample moment conditions
 
-    Stage 1:  D = g(Z) + V    — sieve of Z of degree ``k_z``
-    Stage 2:  Y = h(D̂) + U    — sieve of D̂ of degree ``k_d``
+    sum_i q(Z_i, X_i) (Y_i - p(D_i)'c - X_i'b) = 0
 
-where D̂ is the first-stage fit. Penalized 2SLS (Tikhonov
-regularization ``α``) stabilises the ill-posed inverse problem.
+with a series ``q`` of the instruments: two-stage least squares in which
+*every* series term of ``D`` is an endogenous regressor (Newey and Powell
+2003; Blundell, Chen and Kristensen 2007). The series are global
+polynomials or cubic B-splines with knots at the quantiles.
 
-This module provides:
-- :func:`npiv` — full nonparametric IV estimator returning the
-  :class:`NPIVResult` with fitted ``h``, SE band, first-stage fit, etc.
-
-The basis is either **polynomial** (Vandermonde) or **B-spline**
-(``scipy.interpolate.BSpline``). When ``basis='auto'``, polynomial is
-used for low degree and B-spline for high degree.
+Regressing ``Y`` on ``p(Dhat)``, with ``Dhat`` the first-stage fit, is a
+different and inconsistent procedure unless ``h`` is linear, because the
+series of a projection is not the projection of the series. This function
+computed it until December 2026.
 
 References
 ----------
@@ -30,7 +27,8 @@ Blundell, R., Chen, X. and Kristensen, D. (2007). "Semi-Nonparametric
     75(6), 1613-1669. [@blundell2007semi]
 
 Darolles, S., Fan, Y., Florens, J.-P. and Renault, E. (2011). "Nonparametric
-    instrumental regression." *Econometrica*, 79(5), 1541-1565. [@darolles2011nonparametric]
+    instrumental regression." *Econometrica*, 79(5), 1541-1565.
+    [@darolles2011nonparametric]
 """
 
 from __future__ import annotations
@@ -42,11 +40,47 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
 
 
 @dataclass
 class NPIVResult(ResultProtocolMixin):
-    """Nonparametric IV estimation result."""
+    """Nonparametric IV estimation result.
+
+    Attributes
+    ----------
+    h_values, h_se : ndarray
+        Structural function on ``d_grid`` (control variables at their
+        means) and its pointwise standard error, robust to
+        heteroskedasticity.
+    d_grid : ndarray
+        Treatment values, in the units of the data.
+    first_stage_f : float
+        F statistic of the instrument series in the regression of ``D``.
+        It says nothing about the nonlinear terms: see
+        ``extra["ill_posedness"]``.
+    residuals : ndarray
+        ``Y - h(D) - X'b`` for the rows without missing values.
+    extra : dict
+        ``theta`` (series coefficients, then those of the controls),
+        ``cov`` (their covariance), ``center`` and ``scale`` of ``D`` in
+        the polynomial basis, ``ill_posedness`` (the inverse of the
+        smallest canonical correlation of the two series; large values
+        mean an imprecise ``h``), ``rows`` (positions used).
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(0)
+    >>> z, v = rng.normal(size=(2, 500))
+    >>> d = z + 0.5 * v
+    >>> df = pd.DataFrame({"y": d**2 + v, "d": d, "z": z})
+    >>> r = sp.iv.npiv("y", "d", "z", data=df, k_d=2, k_z=3)
+    >>> isinstance(r, sp.iv.NPIVResult)
+    True
+    """
 
     h_values: np.ndarray
     h_se: np.ndarray
@@ -67,8 +101,9 @@ class NPIVResult(ResultProtocolMixin):
             f"  Observations         : {self.n_obs}",
             f"  Basis                : {self.basis_type}  (k_d={self.k_d}, "
             f"k_z={self.k_z})",
-            f"  Regularization α     : {self.regularization:.4g}",
+            f"  Ridge penalty        : {self.regularization:.4g}",
             f"  First-stage F        : {self.first_stage_f:.2f}",
+            f"  Ill-posedness        : {self.extra['ill_posedness']:.2f}",
             f"  h(D) evaluated at    : {len(self.d_grid)} grid points "
             f"[{self.d_grid.min():.2f}, {self.d_grid.max():.2f}]",
         ]
@@ -94,47 +129,39 @@ def _grab(v: Any, data: Any, cols: bool = False) -> np.ndarray:
     return np.asarray(v, dtype=float)
 
 
-def _poly_basis(X: np.ndarray, K: int) -> np.ndarray:
-    """Return [1, X, X², ..., X^K] basis matrix, shape (n, K+1)."""
-    X = np.asarray(X, dtype=float).reshape(-1)
-    return np.vander(X, N=K + 1, increasing=True)
+class _Basis:
+    """Series of one variable: ``K + 1`` functions whose span contains the
+    constant, fixed by the sample it is built from."""
 
+    def __init__(self, x: np.ndarray, K: int, kind: str):
+        self.K, self.kind = int(K), kind
+        self.center, self.scale = float(x.mean()), float(x.std()) or 1.0
+        if kind == "auto":
+            self.kind = "polynomial" if K <= 5 else "bspline"
+        elif kind not in ("polynomial", "bspline"):
+            raise MethodIncompatibility(
+                f"npiv: Unknown basis: {kind!r}.",
+                recovery_hint="Use 'auto', 'polynomial' or 'bspline'.",
+            )
+        if self.kind == "bspline":
+            deg = min(3, self.K)
+            inner = np.quantile(x, np.linspace(0, 1, self.K - deg + 2)[1:-1])
+            lo, hi = float(x.min()), float(x.max())
+            inner = np.unique(inner[(inner > lo) & (inner < hi)])
+            self.knots = np.r_[[lo] * (deg + 1), inner, [hi] * (deg + 1)]
+            self.deg = deg
 
-def _bspline_basis(X: np.ndarray, K: int, n_knots: int = 10) -> np.ndarray:
-    """B-spline basis matrix."""
-    from scipy.interpolate import BSpline
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        if self.kind == "polynomial":
+            return np.vander((x - self.center) / self.scale, self.K + 1, True)
+        from scipy.interpolate import BSpline
 
-    X = np.asarray(X, dtype=float).reshape(-1)
-    lo, hi = float(X.min()), float(X.max())
-    knots = np.linspace(lo, hi, n_knots)
-    internal = knots[1:-1]
-    # use degree = min(3, K) for stability
-    deg = min(3, K)
-    t = np.concatenate(
-        [
-            np.full(deg + 1, lo),
-            internal,
-            np.full(deg + 1, hi),
-        ]
-    )
-    n_basis = len(t) - deg - 1
-    B = np.zeros((len(X), n_basis))
-    for j in range(n_basis):
-        c = np.zeros(n_basis)
-        c[j] = 1.0
-        spl = BSpline(t, c, deg, extrapolate=True)
-        B[:, j] = spl(X)
-    return B
+        size = len(self.knots) - self.deg - 1
+        return np.asarray(BSpline(self.knots, np.eye(size), self.deg)(x))
 
-
-def _build_basis(X: np.ndarray, K: int, basis: str) -> np.ndarray:
-    if basis == "polynomial":
-        return _poly_basis(X, K)
-    if basis == "bspline":
-        return _bspline_basis(X, K)
-    if basis == "auto":
-        return _poly_basis(X, K) if K <= 5 else _bspline_basis(X, K)
-    raise ValueError(f"Unknown basis: {basis}")
+    def free(self, x: np.ndarray) -> np.ndarray:
+        """The functions without the constant: zero at ``x = 0``."""
+        return np.asarray((self(x) - self(np.zeros(1)))[:, 1:])
 
 
 def _residualize(M: np.ndarray, W: Optional[np.ndarray]) -> np.ndarray:
@@ -144,10 +171,18 @@ def _residualize(M: np.ndarray, W: Optional[np.ndarray]) -> np.ndarray:
     return np.asarray(M - W @ b)
 
 
+def _orthonormal(Q: np.ndarray) -> np.ndarray:
+    """Orthonormal basis of the columns of ``Q``; redundant ones (a
+    polynomial in an instrument with few values) are dropped."""
+    norm = np.linalg.norm(Q, axis=0)
+    u, s, _ = np.linalg.svd(Q / np.where(norm > 0, norm, 1.0), full_matrices=False)
+    return np.asarray(u[:, s > 1e-10 * s[0]])
+
+
 def npiv(
     y: Union[np.ndarray, pd.Series, str],
     endog: Union[np.ndarray, pd.Series, str],
-    instruments: Union[np.ndarray, pd.DataFrame],
+    instruments: Union[np.ndarray, pd.DataFrame, pd.Series, str, list],
     exog: Any = None,
     data: Optional[pd.DataFrame] = None,
     k_d: int = 4,
@@ -158,101 +193,191 @@ def npiv(
     add_const: bool = True,
 ) -> NPIVResult:
     """
-    Nonparametric IV via sieve estimation.
+    Nonparametric IV by sieve two-stage least squares.
+
+    Estimates ``h`` in ``Y = h(D) + X'b + U``, ``E[U | Z, X] = 0``: the
+    series of ``D`` is instrumented by the series of ``Z``
+    [@newey2003instrumental]. R ``npiv::npiv`` with fixed dimensions.
 
     Parameters
     ----------
-    y : outcome.
-    endog : endogenous regressor D (continuous or discrete).
-    instruments : excluded instruments Z.
-    exog : exogenous controls X (optional; intercept is added automatically).
-    data : DataFrame for string inputs.
+    y : str, array or Series
+        Outcome.
+    endog : str, array or Series
+        Endogenous regressor ``D``.
+    instruments : str, list of str, array or DataFrame
+        Excluded instruments ``Z``. With several, the instrument series
+        is the union of the series of each.
+    exog : str, list of str or array, optional
+        Exogenous controls; they enter linearly and instrument
+        themselves.
+    data : DataFrame, optional
+        Data holding the named columns.
     k_d : int, default 4
-        Degree of the sieve for the structural function ``h(D)``.
+        Dimension of the series of ``D`` besides the constant: the
+        polynomial degree, or, for B-splines, the number of functions
+        minus one (degree 3 and ``k_d - 3`` interior knots at the
+        quantiles). It is the smoothing parameter: too large a value
+        gives a noisy ``h``, the more so the weaker the instruments.
     k_z : int, default 4
-        Degree of the sieve for the first stage ``g(Z)``.
-    basis : {'auto', 'polynomial', 'bspline'}
+        The same for each instrument. Identification needs at least
+        ``k_d`` instrument terms.
+    basis : {"auto", "polynomial", "bspline"}, default "auto"
+        ``"auto"`` uses polynomials up to dimension 5 and B-splines above.
     regularization : float, default 0.0
-        Tikhonov penalty α. Set > 0 (e.g. 0.01) to stabilise ill-posed
-        problems when ``k_d`` is large.
+        Ridge penalty on the non-constant series coefficients, added to
+        their projected cross-product matrix (``D`` standardised for
+        polynomials).
     d_grid : array, optional
-        Evaluation grid for ``h(D)`` output. Defaults to 100 points
-        over the sample range of D.
-    add_const : bool, default True.
+        Values of ``D`` at which ``h`` is returned, in the units of the
+        data. Default: 100 points over the sample range. The series
+        estimate is imprecise at the ends of that range.
+    add_const : bool, default True
+        Include a constant. With ``False`` the estimate satisfies
+        ``h(0) = 0``.
 
     Returns
     -------
     NPIVResult
+
+    Notes
+    -----
+    Standard errors are the two-stage least squares sandwich (HC0) of the
+    series regression evaluated at the grid, for the given dimensions:
+    they do not cover the approximation error of the series. A choice of
+    ``k_d`` can be judged by the stability of ``h`` and by
+    ``extra["ill_posedness"]``.
+
+    References
+    ----------
+    [@newey2003instrumental], [@blundell2007semi],
+    [@darolles2011nonparametric]
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(1)
+    >>> z, v = rng.normal(size=(2, 2000))
+    >>> d = z + 0.5 * v
+    >>> df = pd.DataFrame({"y": d**2 + v, "d": d, "z": z})
+    >>> r = sp.iv.npiv("y", "d", "z", data=df, k_d=2, k_z=3, d_grid=[-1.0, 0.0, 1.0])
+    >>> bool(np.all(np.abs(r.h_values - [1.0, 0.0, 1.0]) < 0.15))
+    True
     """
     Y = _grab(y, data).reshape(-1)
     D = _grab(endog, data).reshape(-1)
     Z = _grab(instruments, data, cols=True)
-    if Z.ndim == 1:
-        Z = Z.reshape(-1, 1)
-
+    Z = Z.reshape(len(Z), -1)
+    X = np.empty((len(Y), 0)) if exog is None else _grab(exog, data, cols=True)
+    X = X.reshape(len(X), -1)
+    if not len(Y) == len(D) == len(Z) == len(X):
+        raise MethodIncompatibility(
+            "npiv: y, endog, instruments and exog have different lengths.",
+            recovery_hint="Pass column names together with data=.",
+        )
+    if int(k_d) < 1 or int(k_z) < 1:
+        raise MethodIncompatibility(
+            "npiv: k_d and k_z must be at least 1.",
+            recovery_hint="k_d=1 is linear two-stage least squares.",
+        )
+    if not regularization >= 0:
+        raise MethodIncompatibility(
+            "npiv: regularization must be non-negative.",
+            recovery_hint="Use 0 for the unpenalised estimate.",
+        )
+    full = np.column_stack([Y, D, Z, X])
+    rows = np.flatnonzero(np.isfinite(full).all(axis=1))
+    Y, D, Z, X = Y[rows], D[rows], Z[rows], X[rows]
     n = len(Y)
-    if exog is None:
-        W = np.ones((n, 1)) if add_const else np.empty((n, 0))
+    terms = int(k_d) + int(k_z) * Z.shape[1] + X.shape[1] + 1
+    if n <= terms:
+        raise DataInsufficient(
+            f"npiv: {n} complete observations for {terms} series terms.",
+            recovery_hint="Lower k_d and k_z.",
+            diagnostics={"n_obs": n, "terms": terms},
+        )
+    if np.ptp(D) == 0:
+        raise IdentificationFailure(
+            "npiv: the endogenous regressor is constant.",
+            recovery_hint="Check the column and the estimation sample.",
+        )
+
+    # Series. The constant is spanned by the first block of each side.
+    base_d = _Basis(D, int(k_d), basis)
+    one = np.ones((n, 1))
+    ex = X - X.mean(axis=0) if add_const else X
+    if add_const:
+        P = np.column_stack([base_d(D), ex])
     else:
-        Wx = _grab(exog, data, cols=True)
-        if Wx.ndim == 1:
-            Wx = Wx.reshape(-1, 1)
-        W = np.column_stack([np.ones(n), Wx]) if add_const else Wx
+        P = np.column_stack([base_d.free(D), ex])
+    own = [_Basis(z, int(k_z), basis)(z) for z in Z.T if np.ptp(z) > 0]
+    instr = [_residualize(b, one) for b in own] if add_const else own
+    excluded = np.column_stack(instr) if instr else np.empty((n, 0))
+    const = one if add_const else np.empty((n, 0))
+    Q = _orthonormal(np.column_stack([const, ex, excluded]))
+    J = P.shape[1]
+    if Q.shape[1] < J:
+        raise IdentificationFailure(
+            f"npiv: {Q.shape[1]} independent instrument terms for {J} "
+            "coefficients, so h is not identified at this dimension.",
+            recovery_hint="Lower k_d, raise k_z, or add instruments. A binary "
+            "instrument identifies a linear h only.",
+            diagnostics={"instrument_terms": int(Q.shape[1]), "coefficients": J},
+        )
+    Pq = Q.T @ P
+    u_svd = np.linalg.svd(Q.T @ _orthonormal(P), compute_uv=False)
+    weakest = float(u_svd[-1])
+    if weakest < 1e-8:
+        raise IdentificationFailure(
+            "npiv: a combination of the series terms of the endogenous "
+            "regressor is uncorrelated with every instrument term.",
+            recovery_hint="Lower k_d or use stronger instruments.",
+            diagnostics={"smallest_canonical_correlation": weakest},
+        )
 
-    # Partial out exogenous controls
-    Yt = _residualize(Y.reshape(-1, 1), W).ravel()
-    Dt = _residualize(D.reshape(-1, 1), W).ravel()
-    Zt = _residualize(Z, W)
-
-    # === Stage 1: sieve regression of D on Z ===
-    if Zt.shape[1] == 1:
-        z_scalar = Zt[:, 0]
-    else:
-        # Multi-instrument: build tensor-product basis would be complex;
-        # use first-stage fitted value from linear projection as the index.
-        pi_lin, *_ = np.linalg.lstsq(Zt, Dt, rcond=None)
-        z_scalar = Zt @ pi_lin  # scalar index, preserves instrument info
-    Phi_Z = _build_basis(z_scalar, k_z, basis)
-    pi_hat, *_ = np.linalg.lstsq(Phi_Z, Dt, rcond=None)
-    Dt_hat = Phi_Z @ pi_hat
-    resid_fs = Dt - Dt_hat
-    # First-stage F
-    rss_full = float(resid_fs @ resid_fs)
-    rss_red = float(Dt @ Dt)
-    df_d = max(n - Phi_Z.shape[1], 1)
-    first_f = (
-        ((rss_red - rss_full) / Phi_Z.shape[1]) / (rss_full / df_d)
-        if rss_full > 0
-        else np.inf
-    )
-
-    # === Stage 2: sieve regression of Y on h(D̂) ===
-    Phi_D = _build_basis(Dt_hat, k_d, basis)
-    k_all = Phi_D.shape[1]
-    # Tikhonov ridge: (Phi'Phi + α I)^{-1} Phi'Y
-    PtP = Phi_D.T @ Phi_D
+    # Two-stage least squares, with an optional ridge on h.
+    A = Pq.T @ Pq
     if regularization > 0:
-        PtP += regularization * np.eye(k_all)
-    try:
-        theta = np.linalg.solve(PtP, Phi_D.T @ Yt)
-    except np.linalg.LinAlgError:  # pragma: no cover
-        theta = np.linalg.lstsq(PtP, Phi_D.T @ Yt, rcond=None)[0]
+        size = J - X.shape[1]
+        if add_const and base_d.kind == "bspline":
+            # The constant is the sum of the functions: leave it free.
+            pen = np.eye(size) - np.full((size, size), 1.0 / size)
+        else:
+            pen = np.eye(size)
+            if add_const:
+                pen[0, 0] = 0.0
+        A[:size, :size] += regularization * pen
+        bread = np.linalg.inv(A)
+        theta = bread @ (Pq.T @ (Q.T @ Y))
+    else:
+        theta = np.linalg.lstsq(Pq, Q.T @ Y, rcond=None)[0]
+        half = np.linalg.pinv(Pq)
+        bread = half @ half.T
+    residuals = Y - P @ theta
+    score = (Q @ Pq) * residuals[:, None]
+    cov_theta = bread @ (score.T @ score) @ bread
 
-    fitted = Phi_D @ theta
-    residuals = Yt - fitted
+    # First stage of D itself.
+    W = np.column_stack([const, ex])
+    r_full = _residualize(D.reshape(-1, 1), Q).ravel()
+    r_null = _residualize(D.reshape(-1, 1), W).ravel()
+    rss = float(r_full @ r_full)
+    extra_terms = Q.shape[1] - (np.linalg.matrix_rank(W) if W.shape[1] else 0)
+    first_f = float("inf")
+    if rss > 1e-20 * float(r_null @ r_null):
+        gain = float(r_null @ r_null) - rss
+        first_f = (gain / max(extra_terms, 1)) / (rss / (n - Q.shape[1]))
 
-    # === Evaluate h on grid ===
+    # h on the grid, controls at their means.
     if d_grid is None:
-        lo, hi = float(Dt_hat.min()), float(Dt_hat.max())
-        d_grid = np.linspace(lo, hi, 100)
-    Phi_grid = _build_basis(d_grid, k_d, basis)
-    h_grid = Phi_grid @ theta
-
-    # HC1 SE for h on grid (sandwich)
-    sigma2 = float(residuals @ residuals) / max(n - k_all, 1)
-    cov_theta = sigma2 * np.linalg.inv(PtP)
-    h_var = np.einsum("ij,jk,ik->i", Phi_grid, cov_theta, Phi_grid)
-    h_se = np.sqrt(np.maximum(h_var, 0))
+        d_grid = np.linspace(float(D.min()), float(D.max()), 100)
+    d_grid = np.asarray(d_grid, dtype=float).reshape(-1)
+    at = base_d(d_grid) if add_const else base_d.free(d_grid)
+    h_grid = at @ theta[: at.shape[1]]
+    block = cov_theta[: at.shape[1], : at.shape[1]]
+    h_se = np.sqrt(np.maximum(np.einsum("ij,jk,ik->i", at, block, at), 0.0))
 
     _result = NPIVResult(
         h_values=h_grid,
@@ -265,7 +390,14 @@ def npiv(
         k_z=k_z,
         n_obs=n,
         residuals=residuals,
-        extra={"theta": theta, "pi_hat": pi_hat, "D_hat": Dt_hat},
+        extra={
+            "theta": theta,
+            "cov": cov_theta,
+            "center": base_d.center,
+            "scale": base_d.scale,
+            "ill_posedness": 1.0 / weakest,
+            "rows": rows,
+        },
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

@@ -104,6 +104,10 @@ def bayes_ivreg(
     continue_from: Any = None,
     verbose: bool = False,
     keep_burnin: bool = False,
+    errors: str = "normal",
+    alpha: float = 1.0,
+    alpha_prior: Optional[Tuple[float, float]] = None,
+    max_components: Optional[int] = None,
 ) -> BayesRegressResult:
     """Bayesian linear instrumental variables by Gibbs sampling.
 
@@ -172,6 +176,23 @@ def bayes_ivreg(
         Keep the burn-in iterations in ``result.burnin_draws`` (shown
         by ``plot(kind='trace')``); they are never used in the
         summaries.
+    errors : {'normal', 'dp'}, default 'normal'
+        ``'dp'`` gives the pair of errors a Dirichlet process mixture of
+        normals (R ``bayesm::rivDP``): skewed, heavy-tailed or
+        heterogeneous errors are then modelled, and the interval for the
+        effect is shorter than under normality when they are far from
+        normal. The error means replace the intercepts, so
+        ``prior_mean`` / ``prior_var`` entries of intercepts are ignored.
+        The scale of the base measure has the hyperprior of ``bayesm``
+        (see ``learn_base`` in :func:`statspai.bayes_mvn_mixture`), or is
+        fixed by ``sigma_prior`` when given.
+    alpha : float, default 1
+        ``errors='dp'``: concentration of the process.
+    alpha_prior : (shape, rate), optional
+        ``errors='dp'``: Gamma prior of the concentration, then sampled.
+    max_components : int, optional
+        ``errors='dp'``: cap on the number of clusters; ``min(n, 50)`` by
+        default.
 
     Returns
     -------
@@ -182,7 +203,9 @@ def bayes_ivreg(
         variances of the structural equation and of the first stage) and
         the first-stage coefficients, prefixed ``fs:``.
         ``model_info['first_stage_F']`` is the usual F statistic of the
-        excluded instruments.
+        excluded instruments. With ``errors='dp'`` the intercepts, ``rho``
+        and the variances are moments over the occupied clusters, and
+        ``n_clusters`` is the number of occupied clusters.
 
     Notes
     -----
@@ -214,11 +237,32 @@ def bayes_ivreg(
 
     References
     ----------
-    rossi2005bayesian, ramirezhassan2026introduction
+    rossi2005bayesian, ramirezhassan2026introduction,
+    conley2008semiparametric
     """
     check_mcmc_args(draws, burnin, thin, chains)
+    if errors not in ("normal", "dp"):
+        raise MethodIncompatibility(
+            f"sp.bayes_ivreg: errors must be 'normal' or 'dp'; got {errors!r}."
+        )
+    if errors == "normal" and (
+        alpha != 1.0 or alpha_prior is not None or max_components is not None
+    ):
+        raise MethodIncompatibility(
+            "sp.bayes_ivreg: alpha, alpha_prior and max_components apply to "
+            "errors='dp' only."
+        )
+    if not alpha > 0 or (alpha_prior is not None and min(alpha_prior) <= 0):
+        raise MethodIncompatibility(
+            "sp.bayes_ivreg: alpha and alpha_prior must be positive."
+        )
     ctl = ChainRun(
         "bayes_ivreg",
+        no_inits=(
+            "with errors='dp' the state includes the cluster of every observation."
+            if errors == "dp"
+            else None
+        ),
         inits=inits,
         continue_from=continue_from,
         verbose=verbose,
@@ -311,6 +355,53 @@ def bayes_ivreg(
     delta_ols = np.linalg.solve(ZtZ, Ztd)
     What = np.column_stack([X, Z @ delta_ols])
     theta_2sls = np.linalg.lstsq(What, y, rcond=None)[0]
+
+    weak = (
+        f"Weak instruments: the first-stage F statistic is {f_stat:.2f}. "
+        "The posterior of the effect is then far from normal, its mean "
+        "may not exist and it depends on the priors. Report the median "
+        "and the interval, and how they move with prior_var."
+    )
+    if errors == "dp":
+        from ._iv_dp import fit_dp
+
+        res = fit_dp(
+            ctl,
+            formula,
+            y,
+            d,
+            X,
+            Z,
+            xnames,
+            znames,
+            endog,
+            prior_mean,
+            prior_var,
+            first_stage_prior_var,
+            None if sigma_prior is None else (nu0, V0),
+            alpha,
+            alpha_prior,
+            max_components,
+            draws,
+            burnin,
+            thin,
+            chains,
+            seed,
+            level,
+            {
+                "endogenous": endog,
+                "instruments": znames[kx:],
+                "n_instruments": int(n_inst),
+                "first_stage_F": float(f_stat),
+                "tsls": {nm: float(v) for nm, v in zip(wnames, theta_2sls)},
+            },
+            (theta_2sls, delta_ols),
+            _IVShim(W, wnames),
+        )
+        if f_stat < 10.0:
+            res.diagnostics_info["warnings"].append(weak)
+            warnings.warn(weak, AssumptionWarning, stacklevel=2)
+        return res
 
     names = wnames + ["rho", "sigma2_y", "sigma2_d"] + [f"fs:{c}" for c in znames]
     init_names = names[kw:]
@@ -483,14 +574,8 @@ def bayes_ivreg(
     ctl.attach(res, names, info)
     ctl.done(diag_info["min_ess"], diag_info["max_split_rhat"])
     if f_stat < 10.0:
-        text = (
-            f"Weak instruments: the first-stage F statistic is {f_stat:.2f}. "
-            "The posterior of the effect is then far from normal, its mean "
-            "may not exist and it depends on the priors. Report the median "
-            "and the interval, and how they move with prior_var."
-        )
-        diag_info["warnings"].append(text)
-        warnings.warn(text, AssumptionWarning, stacklevel=2)
+        diag_info["warnings"].append(weak)
+        warnings.warn(weak, AssumptionWarning, stacklevel=2)
     msgs = []
     if diag_info["min_ess"] < 100:
         worst = str(table["ess"].idxmin())

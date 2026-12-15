@@ -7,18 +7,20 @@ prior on ``beta`` and an inverse-Wishart prior on ``D``. Gaussian outcomes
 use the blocked Gibbs sampler of Chib and Carlin (1999), which draws
 ``beta`` with the random effects integrated out. Binary or binomial
 (logit) and count (Poisson, negative binomial) outcomes use Metropolis
-steps inside the same scheme (``_mixed_glmm.py``).
+steps inside the same scheme (``_mixed_glmm.py``). A 0/1 logit, Student-t
+errors, an error variance per group, an observation-level error in the
+index and group-level regressors with a prior scaled by ``D`` use the
+partially collapsed Gibbs sampler of ``_mixed_gibbs.py``.
 """
 
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import linalg, special
+from scipy import linalg
 
 from .._input_validation import check_columns
 from ..core.utils import create_design_matrices
@@ -29,22 +31,31 @@ from ..exceptions import (
     StatsPAIWarning,
 )
 from ..output._lineage import records_provenance
-from ._chains import ChainRun, as_array
+from ._chains import ChainRun
 from ._core import (
     check_mcmc_args,
+    is_default,
     normal_prior,
     note_default_prior,
-    rinvgamma,
-    rinvwishart,
-    rmvnorm_prec,
     rows_by_position,
     spawn_rngs,
 )
+from ._mixed_gibbs import ScaledBlock, sample_mixed
 from ._mixed_glmm import sample_glmm
+from ._mixed_normal import _sample_normal
+from ._mixed_result import (
+    KEEP_RANDOM_LIMIT,
+    BayesMixedResult,
+    _MixedShim,
+    _re_names,
+    _Running,
+    add_group_interactions,
+    group_regressors,
+    group_variance_table,
+)
 from .diagnostics import gelman_rubin, mcmc_summary
-from .regress import BayesRegressResult
 
-_FAMILIES = ("normal", "logit", "poisson", "negbin")
+_FAMILIES = ("normal", "logit", "poisson", "negbin", "t")
 #: sum of squares the default prior adds to each variance component
 _DEFAULT_PRIOR_SS = 0.02
 _ALIASES = {
@@ -56,271 +67,130 @@ _ALIASES = {
     "nbreg": "negbin",
     "negative_binomial": "negbin",
     "nb": "negbin",
+    "student": "t",
+    "student_t": "t",
 }
 
 
-class _MixedShim:
-    """Model interface for ``predict`` (fixed part of the model)."""
-
-    def __init__(self, X: np.ndarray, xnames: List[str], family: str):
-        self.X = X
-        self.k = X.shape[1]
-        self.xnames = xnames
-        self.family = family
-
-    def linear_predictor(self, draws: np.ndarray, X: np.ndarray) -> np.ndarray:
-        return np.asarray(draws[:, : self.k] @ X.T)
-
-    def expected_value(self, eta: np.ndarray) -> np.ndarray:
-        if self.family == "logit":
-            return np.asarray(special.expit(eta))
-        if self.family in ("poisson", "negbin"):
-            return np.asarray(np.exp(eta))
-        return eta
-
-
-@dataclass
-class BayesMixedResult(BayesRegressResult):
-    """Posterior of a hierarchical model fitted by :func:`bayes_mixed`.
-
-    Everything of :class:`BayesRegressResult`, plus:
-
-    Attributes
-    ----------
-    random_effects : pd.DataFrame
-        Posterior mean and standard deviation of every group's random
-        effects (columns ``<term>`` and ``<term>_sd``), indexed by group.
-    re_cov : pd.DataFrame
-        Posterior mean of the covariance matrix ``D`` of the random
-        effects.
-    n_groups : int
-
-    Notes
-    -----
-    ``predict`` returns the fixed part ``x' beta`` (on the outcome scale
-    of the family at a random effect of zero); add ``random_effects`` for
-    a group-specific prediction.
-
-    Examples
-    --------
-    >>> import numpy as np, pandas as pd
-    >>> import statspai as sp
-    >>> rng = np.random.default_rng(0)
-    >>> g = np.repeat(np.arange(30), 6)
-    >>> df = pd.DataFrame({"id": g, "x": rng.normal(size=180)})
-    >>> df["y"] = 1 + 0.5 * df["x"] + rng.normal(size=30)[g] + rng.normal(size=180)
-    >>> fit = sp.bayes_mixed("y ~ x", df, group="id", draws=500, burnin=200, seed=1)
-    >>> isinstance(fit, sp.BayesMixedResult)
-    True
-    >>> list(fit.params.index)
-    ['Intercept', 'x', 'sigma2', 'var(Intercept)']
-    >>> fit.random_effects.shape
-    (30, 2)
-    """
-
-    random_effects: pd.DataFrame = field(default_factory=pd.DataFrame)
-    re_cov: pd.DataFrame = field(default_factory=pd.DataFrame)
-    n_groups: int = 0
-
-    _citation_keys = ("chib1999mcmc",)
-
-    def cite(self, format: str = "keys") -> Any:  # noqa: A002
-        """The verified ``paper.bib`` key of the sampler."""
-        if format == "json":
-            return {
-                "citation_keys": list(self._citation_keys),
-                "source": "paper.bib",
-                "resolve_with": "sp.bibtex(keys=[...])",
-            }
-        if format != "keys":
-            raise MethodIncompatibility(
-                f"format must be 'keys' or 'json'; got {format!r}"
-            )
-        return "\n".join(self._citation_keys)
-
-    def log_marginal_likelihood(
-        self, method: Optional[str] = None, alpha: float = 0.05
-    ) -> float:
+def _scaled_block(
+    delta_prior: Optional[Tuple[Any, Any]], index: np.ndarray
+) -> ScaledBlock:
+    """Prior of the coefficients on the group-level regressors."""
+    m, q = index.shape
+    mean, prec = (0.0, 0.01) if delta_prior is None else delta_prior
+    mu = np.asarray(mean, dtype=float)
+    if mu.ndim == 0:
+        mu = np.full((m, q), float(mu))
+    A = np.asarray(prec, dtype=float)
+    if A.ndim == 0:
+        A = np.eye(m) * float(A)
+    if mu.shape != (m, q) or A.shape != (m, m):
         raise MethodIncompatibility(
-            "A marginal likelihood is not implemented for hierarchical "
-            "models: it requires integrating the random effects out of "
-            "every posterior ordinate."
+            "sp.bayes_mixed: delta_prior must be (mean, precision) with mean a "
+            f"number or a {m} x {q} matrix (constant and unit_regressors by "
+            f"random term) and precision a number or a {m} x {m} matrix; got "
+            f"shapes {mu.shape} and {A.shape}."
         )
-
-    def marginal_likelihood_details(
-        self, method: Optional[str] = None, alpha: float = 0.05
-    ) -> Dict[str, Any]:
-        self.log_marginal_likelihood()
-        return {}  # pragma: no cover
-
-    def summary(self) -> str:
-        base = (
-            super()
-            .summary()
-            .replace(
-                f"Bayesian {self.model} regression",
-                f"Bayesian hierarchical {self.model} model",
-                1,
-            )
+    A = 0.5 * (A + A.T)
+    if np.linalg.eigvalsh(A).min() <= 0:
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: the precision in delta_prior must be positive " "definite."
         )
-        sizes = self.model_info.get("group_sizes", {})
-        extra = (
-            f"Groups: {self.n_groups}"
-            f"    Observations per group: min {sizes.get('min')}, "
-            f"mean {sizes.get('mean'):.1f}, max {sizes.get('max')}"
-        )
-        lines = base.split("\n")
-        lines.insert(2, extra)
-        return "\n".join(lines)
-
-    def to_dict(self, *args: Any, **kwargs: Any) -> Dict[str, Any]:
-        out = super().to_dict(*args, **kwargs)
-        out["n_groups"] = int(self.n_groups)
-        out["re_cov"] = {
-            str(r): {str(c): float(v) for c, v in row.items()}
-            for r, row in self.re_cov.iterrows()
-        }
-        return out
+    return ScaledBlock(index, mu, A)
 
 
-def _re_names(wnames: Sequence[str]) -> Tuple[List[str], List[Tuple[int, int]]]:
-    """Names and (row, col) positions of the reported elements of D."""
-    names, pos = [], []
-    q = len(wnames)
-    for a in range(q):
-        names.append(f"var({wnames[a]})")
-        pos.append((a, a))
-    for a in range(q):
-        for b in range(a + 1, q):
-            names.append(f"cov({wnames[a]},{wnames[b]})")
-            pos.append((a, b))
-    return names, pos
-
-
-class _Running:
-    """Running mean and variance of the random effects over kept draws."""
-
-    def __init__(self, shape: Tuple[int, int]):
-        self.n = 0
-        self.s1 = np.zeros(shape)
-        self.s2 = np.zeros(shape)
-
-    def add(self, b: np.ndarray) -> None:
-        self.n += 1
-        self.s1 += b
-        self.s2 += b * b
-
-    def merge(self, other: "_Running") -> None:
-        self.n += other.n
-        self.s1 += other.s1
-        self.s2 += other.s2
-
-    def moments(self) -> Tuple[np.ndarray, np.ndarray]:
-        mean = self.s1 / self.n
-        var = np.clip(self.s2 / self.n - mean * mean, 0.0, None)
-        return mean, np.sqrt(var * self.n / max(self.n - 1, 1))
-
-
-def _sample_normal(
-    rng: np.random.Generator,
-    y: np.ndarray,
-    X: np.ndarray,
-    W: np.ndarray,
-    gidx: np.ndarray,
-    n_groups: int,
-    prior: Dict[str, Any],
-    n_iter: int,
-    burnin: int,
-    thin: int,
-    jitter: bool,
-    start: Any = None,
-    keep_burn: bool = False,
-) -> Dict[str, Any]:
-    n, k = X.shape
-    q = W.shape[1]
-    b0, B0inv = prior["b0"], prior["B0inv"]
-    a0, d0 = prior["a0"], prior["d0"]
-    r0, R0 = prior["r0"], prior["R0"]
-    # per-group sufficient statistics
-    order = np.argsort(gidx, kind="stable")
-    starts = np.searchsorted(gidx[order], np.arange(n_groups))
-
-    def gsum(arr: np.ndarray) -> np.ndarray:
-        return np.add.reduceat(arr[order], starts, axis=0)
-
-    WtW = gsum(W[:, :, None] * W[:, None, :])  # N x q x q
-    WtX = gsum(W[:, :, None] * X[:, None, :])  # N x q x k
-    Wty = gsum(W * y[:, None])  # N x q
-    XtX = X.T @ X
-    Xty = X.T @ y
-    B0inv_b0 = B0inv @ b0
-
-    running = _Running((n_groups, q))
-    if start is not None:
-        # the state the first step uses: sigma2, D and, when continuing,
-        # the running moments of the random effects
-        s2, D = float(start[0]), as_array(start[1])
-        if len(start) > 2:
-            running.n, running.s1, running.s2 = (
-                int(start[2]),
-                as_array(start[3]),
-                as_array(start[4]),
-            )
+def _group_variance_prior(
+    prior: Optional[Tuple[float, Any]], y: np.ndarray, codes: np.ndarray, n_groups: int
+) -> Tuple[float, np.ndarray]:
+    """``(nu, ssq_i)``; the default is ``(3, var(y_i))``."""
+    nu, ssq = (3.0, None) if prior is None else prior
+    if ssq is None:
+        sizes = np.bincount(codes, minlength=n_groups)
+        mean = np.bincount(codes, y, n_groups) / sizes
+        ss = np.bincount(codes, (y - mean[codes]) ** 2, n_groups)
+        val = ss / np.maximum(sizes - 1, 1)
+        # one row, or a constant outcome, says nothing about the scale
+        val = np.where(val > 0, val, np.var(y, ddof=1))
     else:
-        beta = np.linalg.lstsq(X, y, rcond=None)[0]
-        e = y - X @ beta
-        s2 = float(e @ e / max(n - k, 1))
-        D = np.eye(q) * max(s2, 1e-8)
-        if jitter:
-            s2 *= float(np.exp(rng.normal(scale=0.5)))
-            D = D * float(np.exp(rng.normal(scale=0.5)))
-    n_keep = (n_iter - burnin) // thin
-    npar = k + 1 + q * (q + 1) // 2
-    out = np.empty((n_keep, npar))
-    burn = np.empty((burnin if keep_burn else 0, npar))
-    _, pos = _re_names([""] * q)
-    # beta is drawn first, with the random effects integrated out
-    first = np.concatenate([np.full(k, np.nan), [s2], [D[i, j] for i, j in pos]])
-    kept = 0
-    for it in range(n_iter):
-        Dinv = linalg.inv(D)
-        M = s2 * Dinv[None, :, :] + WtW  # N x q x q
-        rhs = np.concatenate([WtX, Wty[:, :, None]], axis=2)
-        sol = np.linalg.solve(M, rhs)  # N x q x (k + 1)
-        A, a = sol[:, :, :k], sol[:, :, k]
-        # beta with the random effects integrated out
-        XVX = (XtX - np.einsum("gqk,gql->kl", WtX, A)) / s2
-        XVy = (Xty - np.einsum("gqk,gq->k", WtX, a)) / s2
-        beta, _ = rmvnorm_prec(rng, B0inv_b0 + XVy, B0inv + XVX)
-        # random effects
-        mean_b = a - A @ beta
-        chol = np.linalg.cholesky(M)
-        z = rng.standard_normal((n_groups, q, 1))
-        dev = np.linalg.solve(np.swapaxes(chol, 1, 2), z)[:, :, 0]
-        b = mean_b + np.sqrt(s2) * dev
-        # error variance
-        resid = y - X @ beta - np.einsum("nq,nq->n", W, b[gidx])
-        s2 = rinvgamma(rng, (a0 + n) / 2.0, (d0 + float(resid @ resid)) / 2.0)
-        # covariance of the random effects
-        D = rinvwishart(rng, r0 + n_groups, r0 * R0 + b.T @ b)
-        if it >= burnin and (it - burnin) % thin == 0:
-            out[kept, :k] = beta
-            out[kept, k] = s2
-            out[kept, k + 1 :] = [D[i, j] for i, j in pos]
-            running.add(b)
-            kept += 1
-        elif it < len(burn):
-            burn[it, :k] = beta
-            burn[it, k] = s2
-            burn[it, k + 1 :] = [D[i, j] for i, j in pos]
-    return {
-        "out": out,
-        "running": running,
-        "accept": None,
-        "first": first,
-        "burn": burn,
-        "state": (s2, D.copy(), running.n, running.s1.copy(), running.s2.copy()),
-    }
+        val = np.asarray(ssq, dtype=float)
+        val = np.full(n_groups, float(val)) if val.ndim == 0 else val
+    if val.shape != (n_groups,) or not (float(nu) > 0 and np.all(val > 0)):
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: group_variance_prior must be (df, scale) with df "
+            f"positive and scale a positive number or one per group ({n_groups})."
+        )
+    return float(nu), val
+
+
+def _choose_engine(
+    fam: str,
+    sampler: str,
+    error_variance: str,
+    obs_error: bool,
+    scaled: bool,
+    bernoulli: bool,
+) -> Tuple[str, str]:
+    """The sampler (``'normal'``, ``'glmm'`` or ``'gibbs'``) and the error
+    structure the partially collapsed sampler needs to know."""
+    if error_variance not in ("common", "group"):
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: error_variance must be 'common' or 'group'; got "
+            f"{error_variance!r}."
+        )
+    if sampler not in ("auto", "metropolis", "polya-gamma", "collapsed"):
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: sampler must be 'auto', 'metropolis', "
+            f"'polya-gamma' or 'collapsed'; got {sampler!r}."
+        )
+    if sampler == "collapsed" and fam != "normal":
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: sampler='collapsed' is for family='normal'; the "
+            "other families that have it use it already."
+        )
+    if sampler == "metropolis" and (fam in ("normal", "t") or obs_error):
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: sampler='metropolis' is for the logit, Poisson and "
+            "negative binomial families without obs_error; this model has a "
+            "Gibbs sampler."
+        )
+    if sampler == "polya-gamma" and (fam != "logit" or obs_error):
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: sampler='polya-gamma' is for family='logit' "
+            "without obs_error."
+        )
+    if error_variance == "group" and fam != "normal":
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: error_variance='group' is for family='normal'; "
+            f"got family={fam!r}."
+        )
+    if obs_error and fam not in ("logit", "poisson"):
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: obs_error=True adds a normal error to the index "
+            f"of a logit or Poisson model; family={fam!r} has its own "
+            "dispersion."
+        )
+    if obs_error:
+        return "gibbs", "index"
+    if fam == "t":
+        return "gibbs", "t"
+    if error_variance == "group":
+        return "gibbs", "group"
+    if fam == "normal":
+        collapsed = scaled or sampler == "collapsed"
+        return ("gibbs" if collapsed else "normal"), "common"
+    if fam == "logit":
+        if sampler == "polya-gamma" or (sampler == "auto" and (bernoulli or scaled)):
+            return "gibbs", "common"
+    if scaled:
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: unit_regressors= and delta_prior= need a sampler "
+            "with normal full conditionals: family='normal', 't', 'logit' "
+            "(not sampler='metropolis'), or 'poisson' with obs_error=True.",
+            recovery_hint="Write the interactions with the group-level "
+            "variables in the formula; their prior is then prior_mean= / "
+            "prior_var=.",
+        )
+    return "glmm", "common"
 
 
 @records_provenance("sp.bayes_mixed", record_defaults=("seed",))
@@ -347,6 +217,14 @@ def bayes_mixed(
     keep_burnin: bool = False,
     trials: Optional[str] = None,
     size_prior: Optional[Tuple[float, float]] = None,
+    error_variance: str = "common",
+    group_variance_prior: Optional[Tuple[float, Any]] = None,
+    unit_regressors: Optional[Sequence[str]] = None,
+    delta_prior: Optional[Tuple[Any, Any]] = None,
+    obs_error: bool = False,
+    dof: float = 5.0,
+    sampler: str = "auto",
+    keep_random: Optional[bool] = None,
 ) -> BayesMixedResult:
     """Bayesian hierarchical model for longitudinal / panel data.
 
@@ -371,22 +249,28 @@ def bayes_mixed(
         Columns with a random slope. They should also appear in the
         formula, so that the random slope is a deviation from the fixed
         one.
-    family : {'normal', 'logit', 'poisson', 'negbin'}
+    family : {'normal', 'logit', 'poisson', 'negbin', 't'}
         ``'normal'``: Gaussian errors with variance ``sigma2``; blocked
         Gibbs sampler of Chib and Carlin (1999). ``'logit'`` /
         ``'poisson'`` / ``'negbin'``: the usual generalised linear mixed
-        model (Stata ``melogit`` / ``mepoisson`` / ``menbreg``), sampled by
-        Metropolis steps for the fixed and the random effects.
+        model (Stata ``melogit`` / ``mepoisson`` / ``menbreg``). A 0/1
+        logit is sampled with Polya-Gamma variables, the others by
+        Metropolis steps for the fixed and the random effects (see
+        ``sampler``).
         ``'negbin'`` is the mean-dispersion negative binomial, variance
         ``mu + alpha mu^2``, with a random-walk step on ``log(1 / alpha)``
-        and ``alpha`` reported after the fixed effects.
+        and ``alpha`` reported after the fixed effects. ``'t'``: Student-t
+        errors with ``dof`` degrees of freedom and squared scale
+        ``sigma2``, for outcomes with outliers.
     random_intercept : bool, default True
     prior_mean, prior_var
         Normal prior of the fixed effects, as in
         :func:`statspai.bayes_regress`. Default variance 1000 (100 for
         logit).
     sigma2_prior : (alpha0, delta0), default (0.001, 0.001)
-        ``sigma2 ~ InvGamma(alpha0 / 2, delta0 / 2)``, normal family.
+        ``sigma2 ~ InvGamma(alpha0 / 2, delta0 / 2)``: the error variance
+        of the normal family, the squared scale of ``'t'`` and the
+        variance of the observation-level error with ``obs_error=True``.
     re_prior : (df, scale), optional
         ``D ~ InvWishart(df, df * scale)``, whose mean is
         ``df * scale / (df - q - 1)``. ``scale`` may be a number, a vector
@@ -440,6 +324,53 @@ def bayes_mixed(
     size_prior : (shape, rate), optional
         ``family='negbin'`` only: Gamma prior on the size ``1 / alpha``,
         as in :func:`statspai.bayes_regress`. Default ``(0.5, 0.1)``.
+    error_variance : {'common', 'group'}
+        ``'group'`` (normal family) gives every group its own error
+        variance ``sigma2_i``, reported in ``result.group_sigma2`` in place
+        of ``sigma2``. With ``unit_regressors`` this is the hierarchical
+        linear model of Rossi, Allenby and McCulloch (R
+        ``bayesm::rhierLinearModel``).
+    group_variance_prior : (df, scale), optional
+        Prior of those variances, ``sigma2_i ~ df * scale_i / chi2(df)``;
+        ``scale`` a number or one value per group (in sorted order).
+        Default ``(3, var(y_i))``, the one of ``bayesm``.
+    unit_regressors : list of str, optional
+        Columns describing the groups (constant within a group). Each one
+        shifts the mean of every random coefficient: the coefficients of
+        group ``i`` are ``N(Delta' (1, z_i), D)``. The effects are reported
+        as ``<term>:<z>``, and ``<z>`` for the random intercept. The
+        random terms must also be in the formula; their coefficients are
+        the first row of ``Delta``. Center the columns to read those as
+        the effects at the average group.
+    delta_prior : (mean, precision), optional
+        ``vec(Delta) | D ~ N(vec(mean), D (x) precision^{-1})``, a prior
+        scaled by the covariance of the random effects; default
+        ``(0, 0.01)`` when ``unit_regressors`` is given. Passed alone it
+        puts this prior on the coefficients of the random terms.
+        ``prior_mean`` / ``prior_var`` then apply to the other columns of
+        the formula only.
+    obs_error : bool, default False
+        ``family='poisson'`` or ``'logit'``: add ``e_it ~ N(0, sigma2)`` to
+        the linear index of every row, for overdispersion (R
+        ``MCMCpack::MCMChpoisson`` / ``MCMChlogit``, Stata
+        ``|| id: || obs:``). For a 0/1 outcome the data hardly speak about
+        ``sigma2``, so that model asks for an explicit ``sigma2_prior``.
+    dof : float, default 5
+        Degrees of freedom of ``family='t'``.
+    sampler : {'auto', 'metropolis', 'polya-gamma', 'collapsed'}
+        ``family='logit'``: ``'polya-gamma'`` is a Gibbs sampler with
+        Polya-Gamma variables, the fixed effects and ``D`` drawn with the
+        random effects integrated out; ``'metropolis'`` the random-walk
+        sampler of earlier releases; ``'auto'`` takes the first for a 0/1
+        outcome and the second for grouped binomial data.
+        ``family='normal'``: ``'collapsed'`` also draws ``D`` with the
+        random effects integrated out, which mixes far better than the
+        default when a variance component is small next to the noise in
+        each group's data.
+    keep_random : bool, optional
+        Keep every draw of the group effects in ``result.random_draws``,
+        which predictions for a group need. Default: keep them up to ten
+        million numbers (draws x groups x terms).
 
     Returns
     -------
@@ -457,14 +388,20 @@ def bayes_mixed(
     percent; set ``re_prior`` and report how the results move.
 
     R ``MCMCpack::MCMChlogit`` and ``MCMChpoisson`` add an
-    observation-level normal error to the linear index. The models here
-    do not; they are the ones ``sp.melogit`` / ``sp.mepoisson`` and Stata
-    ``melogit`` / ``mepoisson`` fit by maximum likelihood. An
-    observation-level effect is a group per row (Stata ``|| obs:``),
-    which ``family='poisson'`` and the binomial ``family='logit'`` with
-    ``trials`` accept; the normal, Bernoulli and negative binomial models
-    refuse it, since there the effect is not separable from the error
-    distribution (or, for the negative binomial, only through its shape).
+    observation-level normal error to the linear index; that model is
+    ``obs_error=True``. Without it the models are the ones ``sp.melogit`` /
+    ``sp.mepoisson`` and Stata ``melogit`` / ``mepoisson`` fit by maximum
+    likelihood. An observation-level effect with no other group is a group
+    per row (Stata ``|| obs:``), which ``family='poisson'`` and the
+    binomial ``family='logit'`` with ``trials`` accept; the normal, t,
+    Bernoulli and negative binomial models refuse it, since there the
+    effect is not separable from the error distribution (or, for the
+    negative binomial, only through its shape).
+
+    The result's ``posterior_epred`` includes the group effects, and so do
+    ``sp.avg_predictions``, ``sp.avg_comparisons`` and ``sp.poststratify``
+    (multilevel regression and poststratification); see
+    :class:`BayesMixedResult`.
 
     Examples
     --------
@@ -484,9 +421,19 @@ def bayes_mixed(
     >>> list(slopes.re_cov.columns)
     ['Intercept', 'x']
 
+    Group-level regressors and a variance per group (``rhierLinearModel``):
+
+    >>> df["z"] = rng.normal(size=40)[g]
+    >>> own = sp.bayes_mixed("y ~ x", df, group="id", random=["x"],
+    ...                      unit_regressors=["z"], error_variance="group",
+    ...                      draws=500, burnin=200, seed=1)
+    >>> list(own.params.index[:4])
+    ['Intercept', 'x', 'z', 'x:z']
+
     References
     ----------
-    chib1999mcmc, ramirezhassan2026introduction
+    chib1999mcmc, polson2013bayesian, rossi2005bayesian,
+    ramirezhassan2026introduction
     """
     fam = _ALIASES.get(str(family).lower(), str(family).lower())
     if fam not in _FAMILIES:
@@ -539,7 +486,13 @@ def bayes_mixed(
         )
     if trials is not None:
         check_columns(data, {"trials": trials}, function="sp.bayes_mixed")
-    extra_cols = [trials] if trials is not None else []
+    unit = (
+        [unit_regressors]
+        if isinstance(unit_regressors, str)
+        else (list(unit_regressors or []))
+    )
+    check_columns(data, {"unit_regressors": unit}, function="sp.bayes_mixed")
+    extra_cols = ([trials] if trials is not None else []) + unit
     work = data.loc[data[[group] + random + extra_cols].notna().all(axis=1)]
     y_df, X_df = create_design_matrices(formula, work)
     idx = X_df.index if hasattr(X_df, "index") else work.index
@@ -575,9 +528,35 @@ def bayes_mixed(
                 "integers."
             )
     bernoulli = fam == "logit" and (n_trials is None or bool(np.all(n_trials == 1)))
-    if n_groups == n and (fam in ("normal", "negbin") or bernoulli):
+    scaled = bool(unit) or delta_prior is not None
+    engine, errors = _choose_engine(
+        fam, str(sampler).lower(), error_variance, bool(obs_error), scaled, bernoulli
+    )
+    if group_variance_prior is not None and errors != "group":
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: group_variance_prior= is for error_variance='group'."
+        )
+    if fam == "t" and not float(dof) > 0:
+        raise MethodIncompatibility(
+            f"sp.bayes_mixed: dof must be positive; got {dof!r}."
+        )
+    if obs_error and n_groups == n:
+        raise DataInsufficient(
+            "Every group has a single observation; its effect and the "
+            "observation-level error of obs_error=True are the same thing."
+        )
+    if obs_error and bernoulli and is_default(sigma2_prior, (0.001, 0.001)):
+        raise MethodIncompatibility(
+            "sp.bayes_mixed: a 0/1 outcome carries almost no information on "
+            "the variance of an observation-level error, so its posterior is "
+            "the prior's doing.",
+            recovery_hint="State the prior, e.g. sigma2_prior=(6, 2) (mean "
+            "0.5), or drop obs_error=True.",
+        )
+    if n_groups == n and (fam in ("normal", "negbin", "t") or bernoulli):
         what = {
             "normal": "the Gaussian errors",
+            "t": "the errors",
             "negbin": "the negative binomial's own overdispersion (use "
             "family='poisson' for an observation-level effect)",
         }.get(fam, "a binary outcome")
@@ -628,10 +607,45 @@ def bayes_mixed(
             stacklevel=2,
         )
 
+    block: Optional[ScaledBlock] = None
+    free = np.arange(k)  # columns under prior_mean / prior_var
+    if scaled:
+        if not_fixed:
+            raise MethodIncompatibility(
+                f"sp.bayes_mixed: {not_fixed} must be in the formula: with "
+                "unit_regressors= or delta_prior= the coefficients of the "
+                "random terms are the mean of the groups' coefficients."
+            )
+        index = np.empty((1 + len(unit), q), dtype=int)
+        index[0] = [xnames.index(w) for w in wnames]
+        free = np.setdiff1d(free, index[0])
+        if unit:
+            index[1:] = k + np.arange(len(unit) * q).reshape(len(unit), q)
+            X = add_group_interactions(X, W, group_regressors(work, group, unit))
+            xnames = xnames + [
+                z if w == "Intercept" else f"{w}:{z}" for z in unit for w in wnames
+            ]
+            k = X.shape[1]
+            if len(set(xnames)) < k or np.linalg.matrix_rank(X) < k:
+                raise MethodIncompatibility(
+                    f"sp.bayes_mixed: the unit_regressors {unit} and their "
+                    "products with the random terms are collinear with the "
+                    "formula's columns.",
+                    recovery_hint="Do not repeat them in the formula, and do "
+                    "not pass more of them than there are groups.",
+                )
+        block = _scaled_block(delta_prior, index)
+
     default_prior = prior_var is None
     if prior_var is None:
         prior_var = 100.0 if fam == "logit" else 1000.0
-    b0, B0, B0inv = normal_prior(k, prior_mean, prior_var, xnames)
+    b0, B0inv, B0_sd = np.zeros(k), np.zeros((k, k)), np.full(k, np.inf)
+    if len(free):
+        free_names = [xnames[j] for j in free]
+        b0[free], B0, B0inv[np.ix_(free, free)] = normal_prior(
+            len(free), prior_mean, prior_var, free_names
+        )
+        B0_sd[free] = np.sqrt(np.diag(B0))
     a0, d0 = (float(v) for v in sigma2_prior)
     if a0 <= 0 or d0 <= 0:
         raise MethodIncompatibility(
@@ -682,9 +696,22 @@ def bayes_mixed(
                 "(shape, rate) of the Gamma prior on the size 1 / alpha."
             )
         prior["size_prior"] = (size_sh, size_rt)
+    if block is not None:
+        prior["block"] = block
+        prior["delta"] = (block.index, block.mean, block.A)
+    if errors == "group":
+        prior["group_nu"], prior["group_ssq"] = _group_variance_prior(
+            group_variance_prior, y, codes, n_groups
+        )
+    if fam == "t":
+        prior["dof"] = float(dof)
 
     re_names, pos = _re_names(wnames)
-    aux = {"normal": ["sigma2"], "negbin": ["alpha"]}.get(fam, [])
+    aux = {"normal": ["sigma2"], "negbin": ["alpha"], "t": ["sigma2"]}.get(fam, [])
+    if errors == "index":
+        aux = ["sigma2"]
+    elif errors == "group":
+        aux = []
     names = xnames + aux + re_names
 
     def cov_from(vals: np.ndarray) -> np.ndarray:
@@ -695,19 +722,23 @@ def bayes_mixed(
 
     # the state a chain starts from: (sigma2, D) for the normal model,
     # (beta, D) for logit and Poisson, (beta, D, alpha) for the negative
-    # binomial
-    n_lead = {"normal": 1, "negbin": k + 1}.get(fam, k)
-    init_names = (["sigma2"] if fam == "normal" else xnames + aux) + re_names
+    # binomial, (beta, D, sigma2) for the partially collapsed sampler
+    plain = engine == "normal"
+    gibbs = engine == "gibbs"
+    n_lead = 1 if plain else k + len(aux)
+    init_names = (["sigma2"] if plain else xnames + aux) + re_names
 
     def to_state(row: np.ndarray) -> Tuple[Any, ...]:
-        if fam == "normal":
+        if plain:
             return float(row[0]), cov_from(row[n_lead:])
-        if fam == "negbin":
+        if fam == "negbin" or (gibbs and aux):
             return np.array(row[:k], dtype=float), cov_from(row[n_lead:]), row[k]
+        if gibbs:
+            return np.array(row[:k], dtype=float), cov_from(row[n_lead:]), np.var(y)
         return np.array(row[:k], dtype=float), cov_from(row[n_lead:])
 
     def support(row: np.ndarray) -> bool:
-        positive = (fam != "normal" or row[0] > 0) and (fam != "negbin" or row[k] > 0)
+        positive = (not plain or row[0] > 0) and (plain or not aux or row[k] > 0)
         return bool(positive and np.linalg.eigvalsh(cov_from(row[n_lead:])).min() > 0)
 
     parts: Dict[str, Any] = {
@@ -717,10 +748,12 @@ def bayes_mixed(
         "groups": codes,
         "family": fam,
         "names": names,
-        "prior": prior,
+        "prior": {a: b for a, b in prior.items() if a != "block"},
     }
     if n_trials is not None:
         parts["trials"] = n_trials
+    if gibbs:
+        parts["engine"] = ["gibbs", errors]
     ctl.setup(
         parts,
         chains=chains,
@@ -732,7 +765,7 @@ def bayes_mixed(
         make_rngs=lambda c: spawn_rngs(seed, c),
         exact=True,
         init_names=init_names,
-        drawn_first=xnames if fam == "normal" else (),
+        drawn_first=xnames if plain else (),
         support=support,
         support_text=(
             "the variances (and alpha) must be positive and the covariance "
@@ -745,9 +778,45 @@ def bayes_mixed(
     running = _Running((n_groups, q))
     accepts: List[float] = []
     match = [(xnames.index(w), j) for j, w in enumerate(wnames) if w in xnames]
+    if keep_random is None:
+        keep_random = chains * draws * n_groups * q <= KEEP_RANDOM_LIMIT
+    stores: List[Optional[np.ndarray]] = [
+        np.empty((draws, n_groups, q)) if keep_random else None for _ in range(chains)
+    ]
+    tau_pieces: List[np.ndarray] = []
+    tau_running = _Running((n_groups, 1))
     for ch in range(chains):
         ctl.begin(ch)
-        if fam == "normal":
+        if gibbs:
+            got = sample_mixed(
+                ctl.rngs[ch],
+                y,
+                X,
+                W,
+                codes,
+                n_groups,
+                prior,
+                n_iter,
+                run_burnin,
+                thin,
+                chains > 1,
+                family=fam,
+                errors=errors,
+                start=ctl.starts[ch],
+                keep_burn=ctl.keep_burnin,
+                trials=(
+                    None
+                    if bernoulli and not obs_error
+                    else (
+                        np.ones(n) if fam == "logit" and n_trials is None else n_trials
+                    )
+                ),
+                store=stores[ch],
+            )
+            if got["tau"] is not None:
+                tau_pieces.append(got["tau"])
+                tau_running.merge(got["tau_running"])
+        elif plain:
             got = _sample_normal(
                 ctl.rngs[ch],
                 y,
@@ -762,6 +831,7 @@ def bayes_mixed(
                 chains > 1,
                 start=ctl.starts[ch],
                 keep_burn=ctl.keep_burnin,
+                store=stores[ch],
             )
         else:
             got = sample_glmm(
@@ -781,6 +851,7 @@ def bayes_mixed(
                 start=ctl.starts[ch],
                 keep_burn=ctl.keep_burnin,
                 trials=n_trials,
+                store=stores[ch],
             )
         pieces.append(got["out"])
         running.merge(got["running"])
@@ -797,6 +868,22 @@ def bayes_mixed(
     )
     d_df = pd.DataFrame(arr, columns=names)
     chain_idx = ctl.chain_index()
+    earlier = None if prev is None else prev.random_draws
+    random_draws: Optional[np.ndarray] = None
+    if keep_random and (prev is None or earlier is not None):
+        random_draws = ctl.stack(
+            [s for s in stores if s is not None],
+            earlier,
+            None if prev is None else prev.chain,
+        )
+    group_sigma2 = group_sigma2_draws = None
+    if errors == "group":
+        group_sigma2 = group_variance_table(tau_running, uniques, group)
+        group_sigma2_draws = ctl.stack(
+            tau_pieces,
+            None if prev is None else prev.group_sigma2_draws,
+            None if prev is None else prev.chain,
+        )
 
     ess = np.zeros(len(names))
     for ch in range(chains):
@@ -830,7 +917,12 @@ def bayes_mixed(
     info: Dict[str, Any] = {
         "family": fam,
         "random_terms": wnames,
+        "random_columns": random,
         "group": group,
+        **({"unit_regressors": unit} if unit else {}),
+        **({"obs_error": True} if obs_error else {}),
+        **({"error_variance": "group"} if errors == "group" else {}),
+        **({"dof": float(dof)} if fam == "t" else {}),
         **({"trials": trials} if trials is not None else {}),
         "group_sizes": {
             "min": int(sizes.min()),
@@ -838,7 +930,7 @@ def bayes_mixed(
             "max": int(sizes.max()),
         },
     }
-    if fam == "normal" and q == 1:
+    if fam == "normal" and errors == "common" and q == 1:
         icc = d_df[re_names[0]] / (d_df[re_names[0]] + d_df["sigma2"])
         info["icc"] = {
             "mean": float(icc.mean()),
@@ -858,11 +950,24 @@ def bayes_mixed(
         diag_info["max_split_rhat"] = float(gr.table["psrf"].max())
     except (MethodIncompatibility, DataInsufficient):
         diag_info["max_split_rhat"] = float("nan")
-    sampler = (
-        "blocked Gibbs (random effects integrated out of the fixed-effect draw)"
-        if fam == "normal"
-        else "Metropolis within Gibbs, proposals tuned in the burn-in"
+    polya = gibbs and fam == "logit" and not obs_error
+    how = (
+        "partially collapsed Gibbs"
+        + (" with Polya-Gamma variables" if polya else "")
+        + " (fixed effects and covariance drawn with the random effects "
+        "integrated out)"
+        if gibbs
+        else (
+            "blocked Gibbs (random effects integrated out of the fixed-effect draw)"
+            if plain
+            else "Metropolis within Gibbs, proposals tuned in the burn-in"
+        )
     )
+    info["citation_keys"] = ["chib1999mcmc"]
+    if polya:
+        info["citation_keys"].insert(0, "polson2013bayesian")
+    if scaled or errors == "group":
+        info["citation_keys"].insert(0, "rossi2005bayesian")
     res = BayesMixedResult(
         model=fam,
         formula=formula,
@@ -876,7 +981,7 @@ def bayes_mixed(
         burnin=burnin,
         thin=thin,
         chains=chains,
-        sampler=sampler,
+        sampler=how,
         acceptance_rate=float(np.mean(accepts)) if accepts else None,
         prior={
             "coefficients": "normal",
@@ -886,7 +991,25 @@ def bayes_mixed(
             "re_scale": R0,
             **(
                 {"sigma2": f"InvGamma({a0 / 2:g}, {d0 / 2:g})"}
-                if fam == "normal"
+                if "sigma2" in aux
+                else {}
+            ),
+            **(
+                {
+                    "group_sigma2": f"{prior['group_nu']:g} * scale / "
+                    f"chi2({prior['group_nu']:g})",
+                    "group_sigma2_scale": prior["group_ssq"],
+                }
+                if errors == "group"
+                else {}
+            ),
+            **(
+                {
+                    "Delta": "normal, covariance D (x) inverse(precision)",
+                    "delta_mean": block.mean,
+                    "delta_precision": block.A,
+                }
+                if block is not None
                 else {}
             ),
             **(
@@ -900,9 +1023,13 @@ def bayes_mixed(
         diagnostics_info=diag_info,
         _model=_MixedShim(X, xnames, fam),
         _design_info=design_info,
+        _frame=work,
         random_effects=re_df,
         re_cov=re_cov,
         n_groups=n_groups,
+        random_draws=random_draws,
+        group_sigma2=group_sigma2,
+        group_sigma2_draws=group_sigma2_draws,
     )
     ctl.attach(res, names, info)
     ctl.done(diag_info["min_ess"], diag_info["max_split_rhat"])
@@ -945,13 +1072,13 @@ def bayes_mixed(
         )
         diag_info["warnings"].append(text)
         warnings.warn(text, ConvergenceWarning, stacklevel=2)
-    if default_prior:
+    if default_prior and len(free):
         note_default_prior(
             diag_info["warnings"],
-            xnames,
-            table["mean"].to_numpy()[:k],
-            table["sd"].to_numpy()[:k],
-            b0,
-            np.sqrt(np.diag(B0)),
+            [xnames[j] for j in free],
+            table["mean"].to_numpy()[free],
+            table["sd"].to_numpy()[free],
+            b0[free],
+            B0_sd[free],
         )
     return res

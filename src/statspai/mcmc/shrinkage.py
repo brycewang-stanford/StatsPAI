@@ -8,6 +8,8 @@ Bayesian shrinkage and variable selection in the linear model:
   McCulloch (1993): every slope is drawn from a narrow "spike" or a wide
   "slab", and the posterior probability of the slab is the inclusion
   probability.
+* ``prior='pointmass'`` -- variable selection with a point mass at zero and
+  a g-prior on the included slopes (Smith and Kohn 1996).
 
 Regressors are standardised for the prior and the coefficients reported
 on the original scale. The intercept has a flat prior.
@@ -27,6 +29,7 @@ from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibi
 from ..output._lineage import records_provenance
 from ._chains import ChainRun, as_array
 from ._core import check_mcmc_args, rinvgamma, rmvnorm_prec, spawn_rngs
+from ._point_mass import PointMass
 from .diagnostics import mcmc_summary
 from .regress import BayesRegressResult
 
@@ -169,6 +172,7 @@ def bayes_shrink(
     continue_from: Any = None,
     verbose: bool = False,
     keep_burnin: bool = False,
+    g_prior: Optional[float] = None,
 ) -> BayesRegressResult:
     """Linear regression with a shrinkage or a variable-selection prior.
 
@@ -184,16 +188,21 @@ def bayes_shrink(
         Rows with a missing value in the outcome or a regressor are dropped
         before fitting (listwise deletion), with an ``AssumptionWarning`` that
         counts them; ``n_obs`` on the result is the number of rows used.
-    prior : {'lasso', 'ssvs', 'horseshoe'}
+    prior : {'lasso', 'ssvs', 'pointmass', 'horseshoe'}
         ``'lasso'``: ``beta_j | sigma ~ Laplace(0, sigma / lam)``.
         ``'ssvs'``: ``beta_j ~ (1 - g_j) N(0, spike^2) + g_j N(0, slab^2)``
         with ``g_j ~ Bernoulli(inclusion)``.
-        ``'horseshoe'``: ``beta_j | sigma ~ N(0, sigma^2 tau^2 lam_j^2)``
-        with half-Cauchy local scales ``lam_j ~ C+(0, 1)`` and global
-        scale ``tau ~ C+(0, global_scale)`` (Carvalho, Polson and Scott
-        2010). Small coefficients are shrunk hard toward zero and large
-        ones almost not at all, which neither the lasso nor a ridge
-        prior does.
+        ``'pointmass'``: ``beta_j`` is exactly zero with probability
+        ``1 - inclusion`` and the included slopes have the g-prior
+        ``N(0, g sigma^2 (X'X)^-1)``, ``g = g_prior``, (Smith
+        and Kohn 1996). The share of draws in which a slope is not zero is its
+        inclusion probability. For the probabilities of whole models see
+        :func:`statspai.bma` with ``method='gprior'``, which has the same
+        marginal likelihoods. ``'horseshoe'``: ``beta_j | sigma ~ N(0, sigma^2
+        tau^2 lam_j^2)`` with half-Cauchy local scales ``lam_j ~ C+(0, 1)`` and
+        global scale ``tau ~ C+(0, global_scale)`` (Carvalho, Polson and Scott
+        2010). Small coefficients are shrunk hard toward zero and large ones
+        almost not at all, which neither the lasso nor a ridge prior does.
     lam : float, optional
         Lasso penalty. When omitted it is estimated, with the prior
         ``lam^2 ~ Gamma(shape, rate)`` given by ``lam_prior``.
@@ -203,9 +212,10 @@ def bayes_shrink(
         of ``sd(y)`` per standard deviation of the regressor. A slope
         smaller than a few ``spike_sd`` counts as zero.
     inclusion : float, default 0.5
-        SSVS: prior probability of the slab.
+        SSVS and point mass: prior probability that a slope is in the slab.
     sigma2_prior : (alpha0, delta0)
-        ``sigma2 ~ InvGamma(alpha0 / 2, delta0 / 2)``.
+        ``sigma2 ~ InvGamma(alpha0 / 2, delta0 / 2)``. ``(0, 0)``, the
+        improper ``1 / sigma2``, is allowed with ``prior='pointmass'``.
     standardize : bool, default True
         Scale every regressor to unit standard deviation for the prior.
         Without it the prior treats a regressor in dollars and one in
@@ -275,19 +285,22 @@ def bayes_shrink(
         summaries. The intercept is drawn only at kept iterations, so
         its burn-in rows hold its conditional mean given the slopes,
         not a draw: drawing it would change the kept draws.
+    g_prior : float, optional
+        Point mass: the factor of the g-prior. Default the number of
+        observations (unit information).
 
     Returns
     -------
     BayesRegressResult
-        ``model='lasso'`` or ``'ssvs'``. Coefficients are on the original
-        scale. For SSVS ``table['pip']`` is the posterior inclusion
-        probability; for the lasso ``lam`` is among the parameters when
-        estimated. For the horseshoe ``tau`` is among the parameters,
-        ``table['shrinkage']`` is the posterior mean of each
-        coefficient's shrinkage factor (0: untouched, 1: shrunk to zero)
-        and ``model_info['m_eff']`` the posterior mean of the effective
-        number of unshrunk coefficients. The fit supports
-        ``posterior_predict``, ``log_lik`` and so :func:`statspai.loo`.
+        ``model`` is the prior. Coefficients are on the original
+        scale. For SSVS and the point mass ``table['pip']`` is the
+        posterior inclusion probability; for the lasso ``lam`` is
+        among the parameters when estimated. For the horseshoe ``tau`` is among
+        the parameters, ``table['shrinkage']`` is the posterior mean of each
+        coefficient's shrinkage factor (0: untouched, 1: shrunk to zero) and
+        ``model_info['m_eff']`` the posterior mean of the effective number of
+        unshrunk coefficients. The fit supports ``posterior_predict``,
+        ``log_lik`` and so :func:`statspai.loo`.
 
     Notes
     -----
@@ -314,13 +327,22 @@ def bayes_shrink(
     References
     ----------
     park2008bayesian, george1993variable, carvalho2010horseshoe,
-    makalic2016simple, piironen2017sparsity, polson2013bayesian
+    makalic2016simple, piironen2017sparsity, polson2013bayesian,
+    smith1996nonparametric
     """
     prior = str(prior).lower()
     if prior in ("hs", "horseshoe"):
         prior = "horseshoe"
-    if prior not in ("lasso", "ssvs", "horseshoe"):
-        raise MethodIncompatibility("prior must be 'lasso', 'ssvs' or 'horseshoe'.")
+    if prior not in ("lasso", "ssvs", "pointmass", "horseshoe"):
+        raise MethodIncompatibility(
+            "prior must be 'pointmass', 'lasso', 'ssvs' or 'horseshoe'."
+        )
+    if g_prior is not None and (prior != "pointmass" or not g_prior > 0):
+        raise MethodIncompatibility(
+            "sp.bayes_shrink: g_prior is a positive number and belongs to "
+            "prior='pointmass'.",
+            recovery_hint="Drop g_prior=, or pass prior='pointmass'.",
+        )
     if prior != "horseshoe" and (
         global_scale is not None or p0 is not None or slab_scale is not None
     ):
@@ -383,7 +405,8 @@ def bayes_shrink(
     if family_key not in ("gaussian", "normal"):
         raise MethodIncompatibility("family must be 'gaussian' or 'logit'.")
     a0, d0 = (float(v) for v in sigma2_prior)
-    if a0 <= 0 or d0 <= 0:
+    improper = prior == "pointmass" and a0 == 0 and d0 == 0
+    if (a0 <= 0 or d0 <= 0) and not improper:
         raise MethodIncompatibility(
             "sp.bayes_shrink: sigma2_prior must be two positive numbers."
         )
@@ -440,7 +463,7 @@ def bayes_shrink(
         m_eff_sum = 0.0
         zvar = np.diag(ZtZ) / n
     else:
-        if not (0 < spike_sd < slab_sd):
+        if prior == "ssvs" and not (0 < spike_sd < slab_sd):
             raise MethodIncompatibility("Need 0 < spike_sd < slab_sd.")
         if not 0.0 < inclusion < 1.0:
             raise MethodIncompatibility("inclusion must be in (0, 1).")
@@ -449,6 +472,10 @@ def bayes_shrink(
     s2 = max(float(((yc - Z @ beta) ** 2).sum()) / max(n - 1, 1), 1e-12)
     tau2 = np.ones(p)
     gam = np.ones(p, dtype=bool)
+    if prior == "pointmass":
+        gam = np.zeros(p, dtype=bool)
+        g_used = float(n) if g_prior is None else float(g_prior)
+        select = PointMass(ZtZ, Zty, yty, n, g_used, inclusion, a0, d0)
     out_g = np.zeros(p)
     scale_names = (
         ["sigma2"]
@@ -467,6 +494,7 @@ def bayes_shrink(
             "settings": [lam, lam_prior, spike_sd, slab_sd, inclusion, a0, d0],
             "horseshoe": [global_scale, p0, slab_scale, slab_df],
             "standardize": bool(standardize),
+            **({"g": g_used} if prior == "pointmass" else {}),
         },
         chains=1,
         thin=thin,
@@ -576,6 +604,9 @@ def bayes_shrink(
                 glob2 = min(max(glob2, 1e-300), 1e300)
                 nu_aux = (1.0 + 1.0 / loc2) / rng.gamma(1.0, size=p)
                 xi_aux = float((1.0 / tau0**2 + 1.0 / glob2) / rng.gamma(1.0))
+        elif prior == "pointmass":
+            gam, on_prob = select.sweep(rng, gam)
+            beta, s2 = select.coefficients(rng, gam)
         else:
             dvar = np.where(gam, v1, v0)
             beta, _ = rmvnorm_prec(rng, Zty / s2, ZtZ / s2 + np.diag(1.0 / dvar))
@@ -605,6 +636,8 @@ def bayes_shrink(
             )
             if prior == "ssvs":
                 out_g += gam
+            elif prior == "pointmass":
+                out_g += on_prob
             kept += 1
     state: Dict[str, Any] = {
         "s2": s2,
@@ -657,11 +690,15 @@ def bayes_shrink(
         }
     )
     info: Dict[str, Any] = {"prior": prior, "standardize": bool(standardize)}
-    if prior == "ssvs":
+    if prior in ("ssvs", "pointmass"):
         pip = pd.Series(np.nan, index=table.index)
         pip.loc[names] = out_g / n_kept
         table["pip"] = pip
-        info.update({"spike_sd": spike_sd, "slab_sd": slab_sd, "inclusion": inclusion})
+        info["inclusion"] = inclusion
+        if prior == "ssvs":
+            info.update({"spike_sd": spike_sd, "slab_sd": slab_sd})
+        else:
+            info["g"] = g_used
     elif prior == "horseshoe":
         shrink = pd.Series(np.nan, index=table.index)
         shrink.loc[names] = out_k / n_kept
@@ -696,7 +733,9 @@ def bayes_shrink(
         prior={
             "slopes": prior,
             "intercept": "flat",
-            "sigma2": f"InvGamma({a0 / 2:g}, {d0 / 2:g})",
+            "sigma2": (
+                "1 / sigma2" if improper else f"InvGamma({a0 / 2:g}, {d0 / 2:g})"
+            ),
         },
         level=level,
         model_info=info,

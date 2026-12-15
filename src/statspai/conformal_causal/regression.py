@@ -6,15 +6,16 @@ when the errors are normal and homoskedastic and can be badly off when they
 are not. The intervals here need only that the observations are
 exchangeable: whatever the error distribution, and whether or not the
 linear model is right, they cover a new outcome with probability at least
-``1 - alpha`` (``1 - 2 alpha`` for the jackknife+).
+``1 - alpha`` (about ``1 - 2 alpha`` for the jackknife+ and CV+).
 
-Three constructions, all for least squares, all computed without refitting
-in a loop:
+Four constructions, all for least squares:
 
 * ``"split"`` -- fit on one part of the sample, take a quantile of the
   absolute residuals on the other [@lei2018distribution].
 * ``"jackknife+"`` -- every observation's leave-one-out fit and
   leave-one-out residual, from the hat matrix [@barber2021predictive].
+* ``"cv+"`` -- the same with whole folds left out [@barber2021predictive],
+  one refit per fold.
 * ``"full"`` -- the set of outcome values for the new point that would not
   make it look unusual next to the rest once the model is refitted with
   it. For least squares the residuals are linear in the candidate value,
@@ -29,12 +30,16 @@ import numpy as np
 import pandas as pd
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._conformal_core import fold_labels, plus_interval, split_quantile
 
 _METHODS = {
     "split": "split",
     "jackknife+": "jackknife+",
     "jackknife_plus": "jackknife+",
     "jackknifeplus": "jackknife+",
+    "cv+": "cv+",
+    "cv_plus": "cv+",
+    "cvplus": "cv+",
     "full": "full",
 }
 
@@ -91,7 +96,6 @@ def _full_interval(
 def _jackknife_plus(
     X: np.ndarray, y: np.ndarray, X0: np.ndarray, alpha: float
 ) -> Tuple[np.ndarray, np.ndarray]:
-    n = X.shape[0]
     G = np.linalg.pinv(X.T @ X)
     beta = G @ (X.T @ y)
     h = np.einsum("ij,jk,ik->i", X, G, X)
@@ -106,13 +110,37 @@ def _jackknife_plus(
     # prediction at each new point from the fit without observation i:
     # x0'b - x0'(X'X)^-1 x_i e_i / (1 - h_i)
     pred = (X0 @ beta)[:, None] - (X0 @ G @ X.T) * loo[None, :]
-    lo_all = np.sort(pred - np.abs(loo)[None, :], axis=1)
-    hi_all = np.sort(pred + np.abs(loo)[None, :], axis=1)
-    k_lo = int(np.floor(alpha * (n + 1)))
-    k_hi = int(np.ceil((1.0 - alpha) * (n + 1)))
-    lower = lo_all[:, k_lo - 1] if k_lo >= 1 else np.full(len(X0), -np.inf)
-    upper = hi_all[:, k_hi - 1] if k_hi <= n else np.full(len(X0), np.inf)
-    return lower, upper
+    return plus_interval(pred, np.abs(loo), alpha)
+
+
+def _cv_plus(
+    X: np.ndarray,
+    y: np.ndarray,
+    X0: np.ndarray,
+    alpha: float,
+    folds: int,
+    rng: np.random.Generator,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """CV+: the jackknife+ with the rows left out a fold at a time."""
+    n, p = X.shape
+    label = fold_labels(n, folds, rng)
+    residual = np.empty(n)
+    left_out = np.empty((len(X0), n))
+    for k in range(folds):
+        held = label == k
+        Xt = X[~held]
+        if len(Xt) < p or np.linalg.matrix_rank(Xt) < np.linalg.matrix_rank(X):
+            raise DataInsufficient(
+                f"conformal_regression: without fold {k + 1} of {folds} the "
+                "coefficients are not identified.",
+                recovery_hint="Use more folds (each leaves out fewer rows), or "
+                "drop the regressor that only a few rows identify.",
+                diagnostics={"n_obs": n, "n_coefficients": p, "folds": folds},
+            )
+        beta = np.linalg.lstsq(Xt, y[~held], rcond=None)[0]
+        residual[held] = np.abs(y[held] - X[held] @ beta)
+        left_out[:, held] = (X0 @ beta)[:, None]
+    return plus_interval(left_out, residual, alpha)
 
 
 def conformal_regression(
@@ -123,6 +151,7 @@ def conformal_regression(
     alpha: float = 0.1,
     train_frac: float = 0.5,
     seed: Optional[int] = None,
+    folds: int = 10,
 ) -> pd.DataFrame:
     """
     Distribution-free prediction intervals for a least-squares regression.
@@ -142,13 +171,18 @@ def conformal_regression(
         Rows to predict. When omitted, each row of ``data`` is predicted
         from all the others (its own outcome plays no part in its
         interval), which is the way to check coverage on a sample.
-    method : {"jackknife+", "split", "full"}, default "jackknife+"
+    method : {"jackknife+", "cv+", "split", "full"}, default "jackknife+"
         ``"split"`` fits on a random ``train_frac`` of the sample and
         calibrates on the rest: the cheapest, exact ``1 - alpha``
         coverage, wider intervals because each step sees part of the
         data. ``"jackknife+"`` uses every observation for both: coverage
         at least ``1 - 2 alpha`` in the worst case and close to ``1 -
-        alpha`` in practice. ``"full"`` is the exact conformal set for
+        alpha`` in practice. ``"cv+"`` leaves out one of ``folds`` folds
+        instead of one row: the same order statistics, slightly wider
+        intervals because each fit sees fewer rows, and a guarantee a
+        little below ``1 - 2 alpha`` (by at most ``sqrt(2 / n)``); with
+        ``folds`` equal to the number of rows it is the jackknife+.
+        ``"full"`` is the exact conformal set for
         least squares: coverage at least ``1 - alpha``, the most work per
         new point (it grows with the square of the sample size).
     alpha : float, default 0.1
@@ -156,7 +190,10 @@ def conformal_regression(
     train_frac : float, default 0.5
         Share of the sample used for fitting under ``method="split"``.
     seed : int, optional
-        Seed of the random split (``method="split"`` only).
+        Seed of the random split (``method="split"``) or of the assignment
+        to folds (``method="cv+"``).
+    folds : int, default 10
+        Number of folds of ``method="cv+"``.
 
     Returns
     -------
@@ -201,7 +238,7 @@ def conformal_regression(
     if key is None:
         raise MethodIncompatibility(
             f"conformal_regression: method={method!r} is not 'jackknife+', "
-            "'split' or 'full'.",
+            "'cv+', 'split' or 'full'.",
             diagnostics={"method": method},
         )
     if not 0.0 < alpha < 1.0:
@@ -274,9 +311,7 @@ def conformal_regression(
                 )
             fit_rows, cal_rows = perm[:n_fit], perm[n_fit:]
             beta = np.linalg.lstsq(Xs[fit_rows], ys[fit_rows], rcond=None)[0]
-            scores = np.sort(np.abs(ys[cal_rows] - Xs[cal_rows] @ beta))
-            k = int(np.ceil((1.0 - alpha) * (len(scores) + 1)))
-            q = scores[k - 1] if k <= len(scores) else np.inf
+            q = split_quantile(np.abs(ys[cal_rows] - Xs[cal_rows] @ beta), alpha)
             centre = Z @ beta
             return centre, centre - q, centre + q
 
@@ -292,6 +327,33 @@ def conformal_regression(
                 keep[i] = True
         else:
             yhat, lower, upper = split_interval(X, y, X0)
+    elif key == "cv+":
+        rng = np.random.default_rng(seed)
+        available = n - 1 if in_sample else n
+        if (
+            isinstance(folds, bool)
+            or int(folds) != folds
+            or not (2 <= folds <= available)
+        ):
+            raise MethodIncompatibility(
+                f"conformal_regression: folds must be a whole number from 2 to "
+                f"{available}, the number of rows; got {folds!r}.",
+                recovery_hint="folds=10 is usual.",
+                diagnostics={"folds": folds, "n_obs": available},
+            )
+        folds = int(folds)
+        if in_sample:
+            yhat = np.empty(m)
+            keep = np.ones(n, dtype=bool)
+            for i in range(n):
+                keep[i] = False
+                lo, hi = _cv_plus(X[keep], y[keep], X[i : i + 1], alpha, folds, rng)
+                yhat[i] = fit_predict(X[keep], y[keep], X[i : i + 1])[0]
+                lower[i], upper[i] = lo[0], hi[0]
+                keep[i] = True
+        else:
+            yhat = fit_predict(X, y, X0)
+            lower, upper = _cv_plus(X, y, X0, alpha, folds, rng)
     elif key == "jackknife+":
         if in_sample:
             yhat = np.empty(m)

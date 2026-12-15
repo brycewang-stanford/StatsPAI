@@ -762,12 +762,9 @@ def test_rdmc_rows_name_conventional_and_robust_fields() -> None:
         res = sp.rdmc(df, y="y", x="x", cutoff_var="cut")
     for row in res.cutoff_results:
         assert row["inference"] == "robust"
-        # The legacy fields keep their values: conventional point estimate,
-        # robust standard error and interval.
+        # Conventional point estimate with its own SE; robust interval.
         assert row["estimate"] == row["estimate_conventional"]
-        with pytest.warns(DeprecationWarning, match="se_robust"):
-            legacy_se = row["se"]
-        assert legacy_se == row["se_robust"]
+        assert row["se"] == row["se_conventional"]
         assert row["ci_robust"] == (row["ci_lower"], row["ci_upper"])
         # Each named pair is coherent: an interval centred on its estimate.
         lo, hi = row["ci_robust"]

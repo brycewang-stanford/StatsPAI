@@ -120,11 +120,18 @@ class GARCHResult(ResultProtocolMixin):
     exog_names: tuple = ()
     #: restrictions imposed on the variance coefficients (``constraints=``)
     constraints: str = "stationary"
+    #: regressors of the variance (``variance_exog=``), their coefficients
+    #: and how they enter
+    variance_exog_names: tuple = ()
+    variance_coef: Optional[np.ndarray] = None
+    variance_form: Optional[str] = None
+    #: the ``linear_constraints=`` imposed
+    linear_constraints: tuple = ()
 
     def _dist_extra(self) -> tuple:
         """Parameters of the innovation distribution, as
         :mod:`statspai.timeseries._garch_dists` takes them."""
-        if self.dist == "t" and self.nu is not None:
+        if self.dist in ("t", "t_scale") and self.nu is not None:
             return (float(self.nu),)
         if self.dist == "skewt" and self.nu is not None and self.skew is not None:
             return (float(self.nu), float(self.skew))
@@ -183,16 +190,28 @@ class GARCHResult(ResultProtocolMixin):
                 self.model, self.alpha, second, self.beta,
                 float(self.delta or 2.0), self.dist, self._dist_extra(),
             )  # fmt: skip
+        if self.dist == "t_scale":
+            from ._garch_ext import scale_persistence
+
+            return scale_persistence(
+                self.alpha, self.gamma, self.beta, float(self.nu or 0.0)
+            )
         half = 0.0 if self.gamma is None else 0.5 * float(np.sum(self.gamma))
         return float(self.alpha.sum() + self.beta.sum() + half)
 
-    def forecast(self, horizon: int = 1) -> np.ndarray:
+    def forecast(self, horizon: int = 1, variance_exog: Any = None) -> np.ndarray:
         """Multi-step ahead variance forecast (analytic recursion).
 
         E[eps^2_{T+h}] = sigma^2_{T+h|T} for h >= 1, so future squared shocks
         are replaced by their forecasts; every ARCH and GARCH lag is used.
+
+        ``variance_exog`` (``horizon`` x k, columns in the order of
+        :attr:`variance_exog_names`) holds the future regressors of the
+        variance; required when the model was fitted with
+        ``variance_exog=``. With ``dist='t_scale'`` the forecast is the
+        squared scale; beyond one step it needs ``nu > 2``.
         """
-        out = self._forecast_variance(horizon)
+        out = self._forecast_variance(horizon, variance_exog)
         if not np.all(out > 0):
             # possible only without the sign restrictions
             # (constraints='positive_variance')
@@ -206,13 +225,28 @@ class GARCHResult(ResultProtocolMixin):
             )
         return out
 
-    def _forecast_variance(self, horizon: int) -> np.ndarray:
+    def _forecast_variance(self, horizon: int, variance_exog: Any = None) -> np.ndarray:
+        om: Any = None
+        if self.variance_exog_names or variance_exog is not None:
+            from ._garch_restrict import future_omega
+
+            om = future_omega(self, horizon, variance_exog)
         if self.model == "egarch":
-            return self._forecast_egarch(horizon)
+            return self._forecast_egarch(horizon, om)
         if self.model in ("aparch", "tgarch", "ngarch"):
             from ._garch_ext import forecast_ext
 
-            return forecast_ext(self, horizon)
+            return forecast_ext(self, horizon, om)
+        factor = 1.0  # E[eps^2] / sigma2
+        if self.dist == "t_scale":
+            nu = float(self.nu or 0.0)
+            if horizon > 1 and nu <= 2.0:
+                raise MethodIncompatibility(
+                    f"forecast: with nu = {nu:.3f} <= 2 the squared shock has no "
+                    "expectation, so only one step ahead is defined.",
+                    recovery_hint="Use horizon=1, or simulate the model.",
+                )
+            factor = nu / (nu - 2.0) if nu > 2.0 else 1.0
         eps = np.asarray(self.residuals, float)
         eps2 = list(eps**2)
         # squared negative shocks; a future one is half the variance for a
@@ -227,18 +261,18 @@ class GARCHResult(ResultProtocolMixin):
         s2 = list(np.asarray(self.sigma2, float))
         out = np.empty(horizon)
         for h in range(horizon):
-            v = self.omega
+            v = self.omega if om is None else om[h]
             for i in range(self.q):
                 v += self.alpha[i] * eps2[-1 - i] + gam[i] * neg2[-1 - i]
             for j in range(self.p):
                 v += self.beta[j] * s2[-1 - j]
             out[h] = v
-            eps2.append(v)
-            neg2.append(0.5 * v)
+            eps2.append(factor * v)
+            neg2.append(0.5 * factor * v)
             s2.append(v)
         return out
 
-    def _forecast_egarch(self, horizon: int) -> np.ndarray:
+    def _forecast_egarch(self, horizon: int, om: Any = None) -> np.ndarray:
         """``exp`` of the forecast of the log variance. Exact one step
         ahead; further out it is the exponential of the expected log
         variance, which is below the expected variance.
@@ -275,7 +309,7 @@ class GARCHResult(ResultProtocolMixin):
         n = len(z)
         out = np.empty(horizon)
         for h in range(horizon):
-            v = self.omega
+            v = self.omega if om is None else om[h]
             for i in range(self.q):
                 idx = n + h - 1 - i
                 if idx < n:  # an observed shock
@@ -288,7 +322,9 @@ class GARCHResult(ResultProtocolMixin):
             out[h] = np.exp(v)
         return out
 
-    def forecast_mean(self, horizon: int = 1, exog: Any = None) -> np.ndarray:
+    def forecast_mean(
+        self, horizon: int = 1, exog: Any = None, variance_exog: Any = None
+    ) -> np.ndarray:
         """Multi-step forecast of the series: the constant mean plus the
         ARMA forecast of the disturbance (``ar=``, ``ma=``; future
         innovations at zero).
@@ -302,6 +338,9 @@ class GARCHResult(ResultProtocolMixin):
             future periods (``horizon`` x k, columns in the order of
             :attr:`exog_names`). Required when the model was fitted with
             ``exog=``, refused otherwise.
+        variance_exog : array-like, optional
+            Future regressors of the variance, as in :meth:`forecast`; read
+            only when the variance enters the mean (``in_mean=``).
 
         Returns
         -------
@@ -347,7 +386,7 @@ class GARCHResult(ResultProtocolMixin):
             # the forecast variance stands in for the forecast of g)
             psi = np.atleast_1d(np.asarray(self.archm, float))
             path = np.concatenate(
-                [np.asarray(self.sigma2, float), self.forecast(horizon)]
+                [np.asarray(self.sigma2, float), self.forecast(horizon, variance_exog)]
             )
             g = {"sd": np.sqrt, "log": np.log}.get(self.in_mean or "", lambda v: v)
             n = len(self.sigma2)
@@ -372,7 +411,9 @@ class GARCHResult(ResultProtocolMixin):
             out[lag - 1] = coef
         return out
 
-    def _horizon_moments(self, alpha: float, horizon: int, who: str) -> tuple:
+    def _horizon_moments(
+        self, alpha: float, horizon: int, who: str, variance_exog: Any = None
+    ) -> tuple:
         """Mean and standard deviation of the sum of the next ``horizon``
         observations, after checking the arguments."""
         if not 0.0 < alpha < 1.0:
@@ -388,8 +429,8 @@ class GARCHResult(ResultProtocolMixin):
                 "the sum of the next h (an h-period return).",
             )
         h = int(horizon)
-        means = self.forecast_mean(h)
-        variances = self.forecast(h)
+        means = self.forecast_mean(h, variance_exog=variance_exog)
+        variances = self.forecast(h, variance_exog)
         if h == 1:
             return float(means[0]), float(np.sqrt(variances[0]))
         rho = np.zeros(0) if self.ar is None else np.asarray(self.ar, float)
@@ -398,7 +439,9 @@ class GARCHResult(ResultProtocolMixin):
         )
         return float(np.sum(means)), float(np.sqrt(var_sum))
 
-    def value_at_risk(self, alpha: float = 0.01, horizon: int = 1) -> float:
+    def value_at_risk(
+        self, alpha: float = 0.01, horizon: int = 1, variance_exog: Any = None
+    ) -> float:
         """Value at risk: the ``alpha`` quantile of the forecast
         distribution of the next observation, or of the sum of the next
         ``horizon`` observations.
@@ -411,6 +454,8 @@ class GARCHResult(ResultProtocolMixin):
             (``0.99``), as in Tsay's ``RMeasure``.
         horizon : int, default 1
             Number of periods summed (an ``horizon``-period log return).
+        variance_exog : array-like, optional
+            Future regressors of the variance, as in :meth:`forecast`.
 
         Returns
         -------
@@ -431,15 +476,17 @@ class GARCHResult(ResultProtocolMixin):
         distribution, the usual approximation (the sum of GARCH shocks is
         not exactly normal or t).
         """
-        m, s = self._horizon_moments(alpha, horizon, "value_at_risk")
-        if self.dist == "skewt":
+        m, s = self._horizon_moments(alpha, horizon, "value_at_risk", variance_exog)
+        if self.dist in ("skewt", "t_scale"):
             from ._garch_dists import quantile
 
-            return float(m + s * quantile(alpha, "skewt", self._dist_extra()))
+            return float(m + s * quantile(alpha, self.dist, self._dist_extra()))
         nu = float(self.nu) if self.dist == "t" and self.nu is not None else None
         return _gn.tail_measures(m, s, alpha, nu)[0]
 
-    def expected_shortfall(self, alpha: float = 0.01, horizon: int = 1) -> float:
+    def expected_shortfall(
+        self, alpha: float = 0.01, horizon: int = 1, variance_exog: Any = None
+    ) -> float:
         """Expected shortfall: the mean of the forecast distribution beyond
         :meth:`value_at_risk` at the same ``alpha`` and ``horizon``.
 
@@ -452,6 +499,8 @@ class GARCHResult(ResultProtocolMixin):
             VaR]`` (a loss series, Tsay's ``RMeasure``).
         horizon : int, default 1
             Number of periods summed.
+        variance_exog : array-like, optional
+            Future regressors of the variance, as in :meth:`forecast`.
 
         Returns
         -------
@@ -468,11 +517,13 @@ class GARCHResult(ResultProtocolMixin):
                 recovery_hint="Use a small alpha (lower tail) or a large one "
                 "(upper tail).",
             )
-        m, s = self._horizon_moments(alpha, horizon, "expected_shortfall")
-        if self.dist == "skewt":
+        m, s = self._horizon_moments(
+            alpha, horizon, "expected_shortfall", variance_exog
+        )
+        if self.dist in ("skewt", "t_scale"):
             from ._garch_dists import tail_mean
 
-            return float(m + s * tail_mean(alpha, "skewt", self._dist_extra()))
+            return float(m + s * tail_mean(alpha, self.dist, self._dist_extra()))
         nu = float(self.nu) if self.dist == "t" and self.nu is not None else None
         return _gn.tail_measures(m, s, alpha, nu)[1]
 
@@ -530,6 +581,8 @@ class GARCHResult(ResultProtocolMixin):
             head += ", Student t innovations"
         elif self.dist == "skewt":
             head += ", skewed Student t innovations"
+        elif self.dist == "t_scale":
+            head += ", unscaled Student t innovations"
         lines = [
             head,
             "-" * 40,
@@ -538,6 +591,12 @@ class GARCHResult(ResultProtocolMixin):
             f"AIC            : {self.aic:.4f}",
             f"BIC            : {self.bic:.4f}",
             f"Persistence    : {self.persistence:.4f}",
+        ]
+        if self.variance_exog_names or self.linear_constraints:
+            from ._garch_restrict import describe
+
+            lines += [f"{k} : {v}" for k, v in describe(self).items()]
+        lines += [
             "",
             "Parameters:",
         ]
@@ -1094,6 +1153,10 @@ def garch(
     ssc: Optional[str] = None,
     exog: Any = None,
     constraints: Literal["stationary", "positive_variance"] = "stationary",
+    variance_exog: Any = None,
+    variance_form: Literal["multiplicative", "additive"] = "multiplicative",
+    linear_constraints: Any = None,
+    hessian: Literal["auto", "exact", "numeric"] = "auto",
 ) -> GARCHResult:
     """Fit GARCH(p,q) by conditional maximum likelihood.
 
@@ -1114,7 +1177,7 @@ def garch(
         ``False`` (or ``'zero'``), μ = 0. ``'const'``, ``'none'`` and
         ``'noconstant'`` are accepted too. Autoregressive terms go in
         ``ar=``.
-    presample : {'stata', 'rugarch'}, default 'stata'
+    presample : {'stata', 'rugarch', 'conditional'}, default 'stata'
         How the recursion is started; both use ``m = mean(ε²)`` at the
         current μ. ``'stata'``: pre-sample ε² and σ² equal ``m`` and every
         observation's σ² follows the recursion (Stata ``arch``, default
@@ -1123,21 +1186,29 @@ def garch(
         ``'aparch'`` / ``'tgarch'`` ``sigma^delta = mean(|eps|^delta)``
         there, as rugarch's apARCH / fGARCH). Not defined for ``'gjr'`` and
         ``'egarch'``. The log-likelihood sums over all observations in
-        both cases.
+        both cases. ``'conditional'``: the recursion starts as with
+        ``'stata'`` and the first ``max(p, q)`` observations are left out
+        of the likelihood (Stata's ``condobs()``), so that an ARCH(q)
+        likelihood conditions on observed shocks only; ``n`` counts the
+        rest.
     vce : {'oim', 'opg', 'robust'}, default 'oim'
         Covariance of the estimates: inverse observed information (Hessian
         of the log-likelihood, by central differences of the analytic
-        score), outer product of the scores (Stata's ``arch`` default), or
-        the Bollerslev-Wooldridge sandwich ``H^{-1} (S'S) H^{-1}``
-        (rugarch's robust covariance; Stata multiplies it by ``N / (N -
-        1)``, see ``ssc``).
+        score), outer product of the scores (``'opg'``; what Stata's
+        ``arch`` reports unless ``vce(oim)`` is given, so pass
+        ``vce='opg'`` to compare with its default output), or
+        the Bollerslev-Wooldridge sandwich ``H^{-1} (S'S) H^{-1}`` (Stata
+        multiplies it by ``N / (N - 1)``, see ``ssc``). rugarch's printed
+        robust standard errors replace ``S'S`` by a Newey-West sum with
+        ``floor(1.2 T^(1/3))`` lags, so they differ from these by several
+        percent; the sandwich of its scores and Hessian agrees.
     ar : int, default 0
         Autoregressive terms of the mean equation, written as AR
         disturbances: ``y_t = mu + u_t``, ``u_t = sum_k rho_k u_{t-k} +
         eps_t`` (Stata ``arch y, ar(1/k)``; ``rugarch`` ``armaOrder =
         c(k, 0)``). Pre-sample disturbances are zero, so every observation
         enters the likelihood.
-    dist : {'normal', 't', 'skewt'}, default 'normal'
+    dist : {'normal', 't', 'skewt', 't_scale'}, default 'normal'
         Distribution of the standardised innovation ``z_t``. ``'t'`` is
         Student t scaled to unit variance, with the degrees of freedom
         ``nu > 2`` estimated (Stata ``distribution(t)``, ``rugarch``
@@ -1146,7 +1217,12 @@ def garch(
         rescaled to mean zero and unit variance, with ``nu`` and the
         skewness ``skew`` (``xi > 0``; 1 is symmetric, above 1 skews to
         the right) estimated: fGarch and rugarch ``'sstd'``. Stata has no
-        skewed t.
+        skewed t. ``'t_scale'`` (``'garch'`` and ``'gjr'`` only) leaves the
+        t unstandardised, ``eps_t = sqrt(h_t) t_nu``: ``h_t`` is the
+        squared scale, not the variance, and any ``nu > 0`` is allowed,
+        ``nu <= 2`` (infinite variance) included. ``sigma2`` and
+        :meth:`GARCHResult.forecast` are then squared scales, and the
+        persistence of the variance is infinite for ``nu <= 2``.
     model : {'garch', 'gjr', 'egarch', 'igarch', 'aparch', 'tgarch', \
 'ngarch'}, default 'garch'
         The variance equation.
@@ -1262,9 +1338,61 @@ def garch(
         0``) and of the innovation distribution stay. A persistence of one
         or more warns (the long-run variance does not exist) but keeps the
         standard errors, and :meth:`GARCHResult.forecast` raises when a
-        forecast variance is not positive.
+        forecast variance is not positive. Where a comparison with Stata's
+        unconstrained ``arch`` differs by more than rounding, this option is
+        the one to set.
 
         .. versionadded:: 1.48
+    variance_exog : array-like, str or list of str, optional
+        Regressors ``z_t`` of the variance equation, given as ``exog=`` is;
+        their coefficients are named ``het:<column>``. ``forecast`` then
+        needs their future values. How they enter is ``variance_form``.
+
+        .. versionadded:: 1.53
+    variance_form : {'multiplicative', 'additive'}, default 'multiplicative'
+        ``'multiplicative'``: the constant of the variance equation becomes
+        ``exp(ln_omega + z_t' g)``, positive whatever the sign of ``g``
+        (Stata ``arch ..., het(z)``, whose ``HET:_cons`` is ``ln_omega``).
+        ``'additive'``: it becomes ``omega + z_t' g`` (rugarch
+        ``variance.model = list(external.regressors = )``); ``omega`` and
+        ``g`` may be negative here as long as every conditional variance is
+        positive, where rugarch bounds both at zero. For ``'egarch'`` the
+        log variance is modelled and the term is ``omega + z_t' g`` in it
+        under both.
+
+        .. versionadded:: 1.53
+    linear_constraints : str or list of str, optional
+        Linear restrictions on the parameters, by name: ``['alpha[2] = 2/3
+        * alpha[1]', 'alpha[3] = 1/3 * alpha[1]']``, ``'alpha[1] + beta[1]
+        = 0.95'``. Stata's spellings ``[ARCH]L2.arch``, ``[ARCH]L.garch``
+        and ``[ARCH]_cons`` are read too (``constraint`` / ``arch ...,
+        constraints()``). As many parameters as there are independent
+        restrictions are solved from the others; their standard errors
+        follow from the constrained covariance ``A V A'``, as in Stata.
+
+        .. versionadded:: 1.53
+    hessian : {'auto', 'exact', 'numeric'}, default 'auto'
+        ``model='egarch'`` and ``'tgarch'`` only: how the information
+        matrix of ``vce='oim'`` / ``'robust'`` treats ``|eps_t|``. Its slope
+        jumps at zero, and a central difference that moves a shock across
+        zero adds an error of the order of one over the step.
+        ``'numeric'`` (as Stata's ``vce(oim)``) warns when that happens.
+        ``'exact'`` holds the sign of each shock at the estimate, which is
+        the one-sided second derivative: smooth, the same for every step,
+        and consistent, since the jump terms have expectation zero.
+        ``'auto'`` takes the numerical matrix where no shock is that close
+        to zero, where the two agree, and the exact one otherwise; the
+        number of such shocks is in ``diagnostics['shocks_at_kink']``. In
+        300 simulated EGARCH(1,1) samples of 1,000 observations the two
+        differed by more than 5% in one sample out of ten, the numerical
+        standard error of ``mu`` ranging from zero to four times the exact
+        one; intervals from ``'exact'`` covered ``mu`` in 96% of the
+        samples, from ``'numeric'`` in 90%.
+
+        .. versionchanged:: 1.53
+           Earlier releases always used ``'numeric'``, without a warning.
+
+        .. versionadded:: 1.53
 
     Notes
     -----
@@ -1447,6 +1575,25 @@ def garch(
     >>> free = sp.garch(eps, constraints="positive_variance")
     >>> free.constraints
     'positive_variance'
+
+    A regressor in the variance (Stata ``arch y, het(x) arch(1)
+    garch(1)``), and an ARCH(3) with declining weights estimated
+    conditionally on the first three observations:
+
+    >>> het = sp.garch(eps, variance_exog=x)
+    >>> list(het.params.index)
+    ['mu', 'ln_omega', 'alpha[1]', 'beta[1]', 'het:x1']
+    >>> het.forecast(2, variance_exog=[0.0, 1.0]).shape
+    (2,)
+    >>> tri = sp.garch(
+    ...     eps, p=0, q=3, presample="conditional",
+    ...     linear_constraints=["alpha[2] = 2/3 * alpha[1]",
+    ...                         "alpha[3] = 1/3 * alpha[1]"])
+    >>> round(float(tri.params["alpha[3]"] / tri.params["alpha[1]"]), 6)
+    0.333333
+    >>> tri.n
+    397
+
     >>> print(res.summary())  # doctest: +SKIP
 
     References
@@ -1461,6 +1608,7 @@ def garch(
     [@engle1993measuring],
     [@fernandez1998bayesian]
     """
+    given = dict(locals())  # the call as made, see hessian="auto" below
     from . import _garch_exog as _gxo
 
     mean = _mean_flag(mean, "garch")
@@ -1468,7 +1616,16 @@ def garch(
     free_variance = constraints == "positive_variance"
     X_mean: Optional[np.ndarray] = None
     x_names: List[str] = []
-    if exog is None:
+    Z_var: Optional[np.ndarray] = None
+    z_names: List[str] = []
+    if variance_exog is not None:
+        from . import _garch_restrict as _gr
+
+        _gr.check_form(variance_form)
+        y, X_mean, x_names, Z_var, z_names = _gr.read_all(y, exog, variance_exog, data)
+        if X_mean is not None:
+            _gxo.check_design(X_mean, mean)
+    elif exog is None:
         y = _series_argument(y, data, "garch")
     else:
         y, X_mean, x_names = _gxo.series_and_regressors(y, exog, data)
@@ -1489,8 +1646,11 @@ def garch(
         )
     if T < max(p, q) + 10:
         raise ValueError("Time series too short for GARCH estimation.")
-    if presample not in ("stata", "rugarch"):
-        raise MethodIncompatibility("presample must be 'stata' or 'rugarch'")
+    if presample not in ("stata", "rugarch", "conditional"):
+        raise MethodIncompatibility(
+            "garch: presample must be 'stata', 'rugarch' or 'conditional'; got "
+            f"{presample!r}."
+        )
     if vce not in ("oim", "opg", "robust"):
         raise MethodIncompatibility("vce must be 'oim', 'opg' or 'robust'")
     if ssc not in (None, "stata"):
@@ -1510,11 +1670,30 @@ def garch(
             recovery_hint="Check the series (returns, not a price level "
             "that never moves).",
         )
-    if dist not in ("normal", "t", "skewt"):
+    if dist not in ("normal", "t", "skewt", "t_scale"):
         raise MethodIncompatibility(
-            f"garch: dist={dist!r} is not 'normal', 't' or 'skewt'.",
+            f"garch: dist={dist!r} is not 'normal', 't', 'skewt' or 't_scale'.",
             recovery_hint="dist='t' fits Student t innovations, dist='skewt' "
-            "the skewed t of fGarch / rugarch ('sstd').",
+            "the skewed t of fGarch / rugarch ('sstd'), dist='t_scale' a t "
+            "with its own scale and any nu > 0.",
+        )
+    if dist == "t_scale" and model not in ("garch", "gjr"):
+        raise MethodIncompatibility(
+            f"garch: dist='t_scale' is not defined for model={model!r}.",
+            recovery_hint="Use model='garch' or 'gjr', or dist='t'.",
+        )
+    if hessian not in ("auto", "numeric", "exact"):
+        raise MethodIncompatibility(
+            f"garch: hessian={hessian!r} is not 'auto', 'exact' or 'numeric'.",
+            recovery_hint="'exact' removes the kink of |eps| from the "
+            "information matrix of an EGARCH or TGARCH model.",
+        )
+    if hessian == "exact" and model not in ("egarch", "tgarch"):
+        raise MethodIncompatibility(
+            "garch: hessian='exact' is for model='egarch' and 'tgarch', whose "
+            "|eps| term has a kink; the other likelihoods have none that "
+            "matters.",
+            recovery_hint="Drop hessian=.",
         )
     n_ar = int(ar)
     if n_ar < 0 or n_ar != ar:
@@ -1530,7 +1709,7 @@ def garch(
             "threshold model in the standard deviation, 'ngarch' Engle and "
             "Ng's nonlinear asymmetric model.",
         )
-    if model not in _gx.RUGARCH_MODELS and presample != "stata":
+    if model not in _gx.RUGARCH_MODELS and presample == "rugarch":
         raise MethodIncompatibility(
             f"garch: presample={presample!r} is not defined for " f"model={model!r}.",
             recovery_hint="Leave presample at its default for 'gjr' and 'egarch'.",
@@ -1571,6 +1750,12 @@ def garch(
     # what the filter needs: False, or (transform code, lags)
     in_mean = (code, tuple(lag_list)) if mean_kind else False
     n_psi = len(lag_list)
+    if in_mean and presample == "conditional":
+        raise MethodIncompatibility(
+            "garch: in_mean= needs every date; presample='conditional' drops "
+            "the first ones.",
+            recovery_hint="Use presample='stata' or 'rugarch'.",
+        )
     if in_mean and presample != "stata" and model not in _gx.RUGARCH_MODELS:
         raise MethodIncompatibility(
             f"garch: in_mean= with presample={presample!r} is not defined "
@@ -1592,8 +1777,16 @@ def garch(
             )
         n_g = int(threshold)
     extended = ma_lags or fixed or dist == "skewt" or model in _gx.NEW_MODELS
+    extended = (
+        extended
+        or Z_var is not None
+        or linear_constraints is not None
+        or presample == "conditional"
+        or dist == "t_scale"
+        or hessian == "exact"
+    )
     if extended or X_mean is not None or (in_mean and presample == "rugarch"):
-        if T < max(p, q) + len(ma_lags) + n_ar + len(x_names) + 10:
+        if T < max(p, q) + len(ma_lags) + n_ar + len(x_names) + len(z_names) + 10:
             raise DataInsufficient(
                 "garch: the series is too short for the requested model."
             )
@@ -1603,8 +1796,11 @@ def garch(
                 y, p=p, q=q, mean=mean, presample=presample, vce=vce,
                 n_ar=n_ar, ma_lags=ma_lags, dist=dist, model=model, n_g=n_g,
                 in_mean=in_mean, lag_list=lag_list, fixed=fixed, X=X_mean,
-                x_names=x_names, constraints=constraints,
+                x_names=x_names, constraints=constraints, Z=Z_var,
+                z_names=z_names, z_form=variance_form,
+                linear_constraints=linear_constraints, hessian=hessian,
             ),
+            variance_form=variance_form,
             p=p, q=q, vce=vce, presample=presample, model=model, dist=dist,
             mean_kind=mean_kind, lag_list=lag_list, constraints=constraints,
         ), ssc)  # fmt: skip
@@ -1945,6 +2141,7 @@ def garch(
     # likelihood rises across it.
     J_bound: Optional[np.ndarray] = None
     bound_info: Optional[dict] = None
+    kinked = 0  # shocks within a difference step of zero (EGARCH)
     pers_coef = np.zeros(K)
     if model != "egarch":
         pers_coef[jv + 1 : jv + 1 + q] = 1.0
@@ -1981,6 +2178,17 @@ def garch(
     if general or J_bound is not None:
         s2, eps, u, ll_t = _filter(theta)
         scores = _gn.numeric_scores(_terms, theta, scale)
+        if model == "egarch" and vce != "opg":
+            kinked = _gn.shocks_at_kink(
+                lambda th: np.asarray(_filter(th)[1]), theta, scale
+            )
+            if kinked and hessian == "auto":
+                exact = garch(**dict(given, hessian="exact"))
+                exact.diagnostics = dict(
+                    exact.diagnostics or {}, shocks_at_kink=kinked
+                )  # fmt: skip
+                return exact
+            _gn.warn_kinked(kinked, stacklevel=2)
         H = _gn.numeric_hessian(_raw_neg_ll, theta, scale, richardson=True)
     else:
         s2, eps, ll_t, scores = _garch_filter(theta, y, p, q, mean, presample, True)
@@ -2168,6 +2376,10 @@ def garch(
     if bound_info is not None:
         bound_info["persistence"] = persistence_hat
         _result.diagnostics = bound_info
+    if kinked:
+        _result.diagnostics = dict(
+            _result.diagnostics or {}, shocks_at_kink=kinked
+        )  # fmt: skip
     try:
         from ..output._lineage import attach_provenance as _attach_prov
 
@@ -2248,6 +2460,7 @@ def _result_extended(
     mean_kind: Optional[str],
     lag_list: List[int],
     constraints: str = "stationary",
+    variance_form: str = "multiplicative",
 ) -> GARCHResult:
     """A :class:`GARCHResult` from the output of the extended path."""
     lay = fit["layout"]
@@ -2267,7 +2480,7 @@ def _result_extended(
     second = np.asarray(theta[lay.g_sl], float)
     extra = lay.dist_params(theta)
     res = GARCHResult(
-        omega=float(theta[lay.jv]),
+        omega=float(np.exp(theta[lay.jv]) if lay.z_exponential else theta[lay.jv]),
         alpha=np.zeros(0) if model == "egarch" else first,
         beta=np.asarray(theta[lay.b_sl], float),
         mu=float(theta[0]) if lay.mean else 0.0,
@@ -2307,6 +2520,11 @@ def _result_extended(
     res.fixed = fit["fixed"] or None
     res.exog_names = lay.x_names
     res.constraints = constraints
+    if lay.z_names:
+        res.variance_exog_names = lay.z_names
+        res.variance_coef = np.asarray(theta[lay.z_sl], float)
+        res.variance_form = variance_form
+    res.linear_constraints = tuple(fit["linear_constraints"])
     return res
 
 

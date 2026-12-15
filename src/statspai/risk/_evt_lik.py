@@ -136,6 +136,70 @@ def fit_gev_ml(
     return _fit(obs, natural, starts, to_natural, function)
 
 
+def rlargest_logpdf(m: np.ndarray, xi: Any, sigma: Any, mu: Any) -> Any:
+    """Log density of the ``r`` largest values of each block (rows of ``m``,
+    in decreasing order): ``exp(-t_r) prod t_k^(1 + xi) / sigma`` with ``t = (1
+    + xi z)^(-1/xi)``. A row may end in NaN: its block then has fewer values.
+    Complex-safe."""
+    seen = np.isfinite(m)
+    count = seen.sum(axis=1)
+    last = np.take_along_axis(m, count[:, None] - 1, axis=1)
+    z = (np.where(seen, m, last) - mu) / sigma
+    if abs(np.real(xi)) < _XI_ZERO:
+        logt = -z
+        inside = np.ones(m.shape[0], dtype=bool)
+    else:
+        arg = 1.0 + xi * z
+        ok = np.real(arg) > 0
+        inside = ok.all(axis=1)
+        logt = -np.log(np.where(ok, arg, 1.0)) / xi
+    val = (
+        (1.0 + xi) * (logt * seen).sum(axis=1)
+        - count * np.log(sigma)
+        - np.exp(logt[:, -1])
+    )
+    return np.where(inside, val, -np.inf)
+
+
+def fit_rlargest_ml(
+    top: np.ndarray, function: str
+) -> Tuple[np.ndarray, np.ndarray, float, bool]:
+    """ML fit of ``(xi, sigma, mu)`` to the ``r`` largest values per block."""
+    c = float(np.mean(top[:, 0]))
+    s = float(np.std(top[:, 0]))
+    if not s > 0:
+        raise MethodIncompatibility(
+            f"{function}: the block maxima are all equal.",
+            recovery_hint="Use longer blocks or check the series.",
+        )
+    m = (top - c) / s
+
+    def obs(u: Any) -> Any:
+        return rlargest_logpdf(m, u[0], np.exp(u[1]), u[2])
+
+    def natural(t: Any) -> Any:
+        return rlargest_logpdf(top, t[0], t[1], t[2])
+
+    sig0 = np.sqrt(6.0) / np.pi
+    mu0 = -0.5772156649 * sig0
+    low = float(np.nanmin(m))
+    starts = []
+    for xi0 in (0.1, -0.1, 0.3, 0.02):
+        sig = sig0
+        # every value must be inside the support
+        if xi0 > 0 and 1.0 + xi0 * (low - mu0) / sig <= 0:
+            sig = 1.1 * xi0 * (mu0 - low)
+        if xi0 < 0 and 1.0 + xi0 * (float(np.nanmax(m)) - mu0) / sig <= 0:
+            sig = -1.1 * xi0 * (float(np.nanmax(m)) - mu0)
+        starts.append([xi0, np.log(sig), mu0])
+
+    def to_natural(u: np.ndarray) -> np.ndarray:
+        u = np.real(u)
+        return np.array([u[0], s * np.exp(u[1]), c + s * u[2]], dtype=float)
+
+    return _fit(obs, natural, starts, to_natural, function)
+
+
 def gev_return_level(theta: np.ndarray, k: float) -> float:
     """Level exceeded with probability ``1 / k`` by one block maximum."""
     xi, sigma, mu = (float(v) for v in theta)

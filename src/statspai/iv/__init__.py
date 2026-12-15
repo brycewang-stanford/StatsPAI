@@ -121,6 +121,8 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import MissingPolicy, checks_input
+from ..core._projection import _LARGE
+from ..core._projection import residualize as _residualize
 
 # ─── Weak-identification diagnostics ────────────────────────────────────
 from ..diagnostics.weak_iv import (
@@ -253,6 +255,7 @@ _METHOD_ALIASES: Dict[str, str] = {
     "liml": "liml",
     "fuller": "fuller",
     "gmm": "gmm",
+    "igmm": "igmm",
     "jive": "jive",  # AIK 1999 within K-class
     # Modern JIVE variants
     "jive1": "jive1",
@@ -338,7 +341,7 @@ def _iv_provenance(
 
 
 # Methods that consume a Patsy-style ``"y ~ (endog ~ z) + x"`` formula.
-_FORMULA_METHODS = frozenset({"2sls", "liml", "fuller", "gmm", "jive"})
+_FORMULA_METHODS = frozenset({"2sls", "liml", "fuller", "gmm", "igmm", "jive"})
 
 
 @checks_input("iv", outcome=("formula", "y"))
@@ -351,6 +354,7 @@ def _dispatch(
     missing: MissingPolicy = "drop",
     weights: Any = None,
     weights_as: Optional[str] = None,
+    small: bool = True,
     **kwargs: Any,
 ) -> Any:
     """
@@ -360,7 +364,7 @@ def _dispatch(
     ----------
     formula : str, optional
         ``"y ~ (endog ~ z1 + z2) + x1"``.  Required for k-class methods
-        (2sls/liml/fuller/gmm/jive) when ``y/endog/instruments/exog``
+        (2sls/liml/fuller/gmm/igmm/jive) when ``y/endog/instruments/exog``
         kwargs are not given.  Ignored by methods that only accept the
         explicit-args style.
     data : DataFrame, optional.
@@ -373,7 +377,7 @@ def _dispatch(
         Olea-Pflueger effective F into ``result.diagnostics``.
     weights : str or array-like, optional
         Regression weights for the k-class methods (2sls / liml / fuller /
-        gmm / jive): a column name or one strictly positive value per row.
+        gmm / igmm / jive): a column name or one strictly positive value per row.
         On their own they are analytic weights, Stata's ``[aw=]``, as in
         ``sp.regress``. Methods that take no weights refuse the argument.
     weights_as : {'analytic', 'frequency', 'sampling'}, optional
@@ -384,12 +388,20 @@ def _dispatch(
         ``sp.iv(f, data=df, weights="w", weights_as="sampling",
         cluster="g", small=False)`` is ``ivregress 2sls ... [pw=w],
         vce(cluster g)``. ``'frequency'`` (Stata ``[fw=]``, k-class
-        methods, no ``absorb=``) fits the data with every row repeated
+        methods) fits the data with every row repeated
         ``w`` times: non-negative whole numbers, ``nobs = sum(w)``.
+    small : bool, default True
+        Small-sample statistics for the k-class methods, as Stata's
+        ``ivregress ..., small`` (``N - K`` divisor, HC1, a
+        ``G/(G-1) * (N-1)/(N-K)`` cluster factor, t / F inference).
+        ``small=False`` is ``ivregress`` without ``small`` (``N`` divisor,
+        HC0, no cluster factor, z / chi2). Note that Stata's ``ivregress``
+        defaults to the large-sample statistics; R ``AER::ivreg``,
+        ``fixest`` and ``ivreg2, small`` do not.
     **kwargs
         Method-specific options (e.g. ``fuller_alpha=4`` for Fuller,
         ``bandwidth=`` for Kernel IV, ``n_folds=`` for IVDML). For the
-        k-class formula methods (2sls / liml / fuller / gmm / jive):
+        k-class formula methods (2sls / liml / fuller / gmm / igmm / jive):
 
         - ``robust`` (str, default ``'nonrobust'``) or its alias ``vce``:
           ``'nonrobust'``, ``'robust'`` (HC1), ``'hc0'`` - ``'hc3'``,
@@ -397,13 +409,6 @@ def _dispatch(
           (2SLS only) are the variances of :func:`statspai.ivreg`.
         - ``cluster`` (str or list of str): cluster variable(s); several
           give multiway clustering.
-        - ``small`` (bool, default True): small-sample statistics, as
-          Stata's ``ivregress ..., small`` (``N - K`` divisor, HC1, a
-          ``G/(G-1) * (N-1)/(N-K)`` cluster factor, t / F inference).
-          ``small=False`` is ``ivregress`` without ``small`` (``N``
-          divisor, HC0, no cluster factor, z / chi2). Note that Stata's
-          ``ivregress`` defaults to the large-sample statistics; R
-          ``AER::ivreg``, ``fixest`` and ``ivreg2, small`` do not.
         - ``fuller_alpha`` (float, default 1.0), ``absorb``, ``alpha``,
           ``gmm_vcov``, ``wmatrix``: see :func:`statspai.regression.iv.iv`.
     missing : {'drop', 'raise'} or dict, default 'drop'
@@ -435,6 +440,8 @@ def _dispatch(
         kwargs["weights"] = weights
     if weights_as is not None:
         kwargs["weights_as"] = weights_as
+    if small is not True:
+        kwargs["small"] = small  # refused by the methods that have no such choice
     key = method.lower().strip().replace("-", "_")
     canon = _METHOD_ALIASES.get(key)
     if canon is None:
@@ -587,13 +594,14 @@ def _dispatch(
 
     # ── 5. ML / nonparametric ────────────────────────────────────────
     if canon == "kernel":
-        # kernel_iv uses singular ``treat``/``instrument`` — translate
-        # and unwrap a singleton list of instruments.
+        # kernel_iv uses singular ``treat``/``instrument``; the instrument
+        # is one column or a list of them.
         _rename(
             kwargs,
             {"endog": "treat", "treatment": "treat", "instruments": "instrument"},
         )
-        _unwrap_singleton_str(kwargs, "instrument")
+        if isinstance(kwargs.get("instrument"), tuple):
+            kwargs["instrument"] = list(kwargs["instrument"])
         return kernel_iv(data=data, **kwargs)
     if canon == "npiv":
         return npiv(data=data, **kwargs)
@@ -779,7 +787,7 @@ def _rename(kwargs: Dict[str, Any], mapping: Dict[str, str]) -> None:
 def _unwrap_singleton_str(kwargs: Dict[str, Any], key: str) -> None:
     """Unwrap a singleton list/tuple under ``key`` to a bare string.
 
-    Some submethods (kernel_iv, continuous_iv_late) take a single
+    Some submethods (continuous_iv_late) take a single
     ``instrument`` column name, not a list — but the dispatcher's unified
     contract uses ``instruments=[...]``.  Translate when there's exactly
     one element; raise a clear error if the user passed multiple to a
@@ -932,14 +940,25 @@ def _attach_augmented_diagnostics(model: Any, result: Any) -> None:
         exog_rf = W[:, 1:] if has_const else W
         if exog_rf.shape[1] == 0:
             exog_rf = None
+        # On a large design partial the exogenous regressors out once, for
+        # the rank statistics and the effective F alike; their count is then
+        # charged to the degrees of freedom by hand.
+        n_partialled = 0
+        if W.shape[1] and D.shape[0] * (W.shape[1] + Z.shape[1]) ** 2 >= _LARGE:
+            n_partialled = W.shape[1]
+            D_rf, Z_rf = _residualize(D, W), _residualize(Z, W)
+            exog_rf, add_const = None, False
+        else:
+            D_rf, Z_rf, add_const = D, Z, has_const
         kp = kleibergen_paap_rk(
-            endog=D,
-            instruments=Z,
+            endog=D_rf,
+            instruments=Z_rf,
             exog=exog_rf,
-            add_const=has_const,
+            add_const=add_const,
             cov_type=cov_type,
             cluster=cluster_values,
-            n_absorbed=int((result.model_info or {}).get("fe_dof_charged", 0) or 0),
+            n_absorbed=n_partialled
+            + int((result.model_info or {}).get("fe_dof_charged", 0) or 0),
             # robust='hac': the rk statistics take the fit's kernel and
             # lags, as ivreg2 ..., robust bw() prints them
             hac_lags=(result.model_info or {}).get("hac_lags"),
@@ -977,8 +996,8 @@ def _attach_augmented_diagnostics(model: Any, result: Any) -> None:
                 f"endog{j}" for j in range(D.shape[1])
             ]
             sw = sw_first_stage(
-                _partial(np.asarray(D, dtype=float), W),
-                _partial(np.asarray(Z, dtype=float), W),
+                D_rf if n_partialled else _partial(np.asarray(D, dtype=float), W),
+                Z_rf if n_partialled else _partial(np.asarray(Z, dtype=float), W),
                 names,
                 groups=(
                     cluster_values[:, 0]
@@ -1000,19 +1019,21 @@ def _attach_augmented_diagnostics(model: Any, result: Any) -> None:
             absorb_ctx is not None or getattr(model, "data", None) is not None
         ):
             try:
-                if sw is not None:
+                if sw is not None or (n_partialled and absorb_ctx is None):
                     from ..diagnostics.weak_iv import _effective_f
 
                     ep = _effective_f(
-                        D[:, 0],
-                        Z,
-                        W,
+                        D_rf[:, 0],
+                        Z_rf,
+                        W[:, :0] if n_partialled else W,
                         (
                             pd.DataFrame(cluster_values)
                             if cluster_values is not None
                             else None
                         ),
                         _of_vcov,
+                        n_partialled
+                        + int((result.model_info or {}).get("fe_dof_charged", 0) or 0),
                     )
                 elif absorb_ctx is not None:
                     # Absorbed fits: re-run on the source frame so the

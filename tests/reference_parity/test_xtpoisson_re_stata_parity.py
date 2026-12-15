@@ -72,3 +72,26 @@ def test_xtpoisson_irr_is_exp_of_coefficients() -> None:
     np.testing.assert_allclose(
         irr.std_errors.to_numpy()[:2], np.exp(b[:2]) * s[:2], rtol=1e-6
     )
+
+
+def test_xtpoisson_irr_table_matches_stata() -> None:
+    """``xtpoisson y x, re irr``, ``r(table)``: the test and the interval are
+    those of the coefficient. They were of IRR = 0, with a symmetric interval."""
+    fit = sp.xtpoisson(_data(), "y", ["x"], "id", irr=True)
+    z = [5.20031084329342, 4.04697828478339]
+    p = [1.98955507183607e-07, 0.0000518830523458264]
+    lower = [1.30364928991514, 1.34779298817301, -1.06387373814968]
+    upper = [1.79669192235599, 2.36095408852901, 0.0966874998335999]
+    np.testing.assert_allclose(fit.tvalues.to_numpy()[:2], z, rtol=1e-6)
+    np.testing.assert_allclose(fit.pvalues.to_numpy()[:2], p, rtol=1e-6)
+    ci = fit.conf_int().to_numpy()
+    np.testing.assert_allclose(ci[:, 0], lower, rtol=1e-6)
+    np.testing.assert_allclose(ci[:, 1], upper, rtol=1e-6)
+
+
+def test_wald_tests_after_xtpoisson_irr_use_the_coefficients() -> None:
+    plain = sp.xtpoisson(_data(), "y", ["x"], "id")
+    ratio = sp.xtpoisson(_data(), "y", ["x"], "id", irr=True)
+    for term in ("x = 0", "lnalpha = 0"):
+        a, b = sp.test(plain, term), sp.test(ratio, term)
+        assert b["statistic"] == pytest.approx(a["statistic"], rel=1e-8)

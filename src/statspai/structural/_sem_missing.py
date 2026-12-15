@@ -8,16 +8,17 @@ closed form with missing values and are found by the EM algorithm.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
 __all__ = ["_patterns", "_saturated_moments"]
 
 
-def _patterns(Z: np.ndarray) -> List[Dict[str, Any]]:
+def _patterns(Z: np.ndarray, w: Optional[np.ndarray] = None) -> List[Dict[str, Any]]:
     """Rows grouped by which variables they observe, with the group's mean
-    and covariance (divisor: the group's size) of the observed ones."""
+    and covariance (divisor: the group's size) of the observed ones. With
+    weights, sizes are sums of weights and moments are weighted."""
     seen = ~np.isnan(Z)
     _, first, inverse = np.unique(seen, axis=0, return_index=True, return_inverse=True)
     out = []
@@ -25,6 +26,14 @@ def _patterns(Z: np.ndarray) -> List[Dict[str, Any]]:
         idx = np.flatnonzero(seen[row])
         rows = np.flatnonzero(np.ravel(inverse) == g)
         block = Z[np.ix_(rows, idx)]
+        if w is not None:
+            v = w[rows]
+            size = float(v.sum())
+            mean = v @ block / size
+            dev = block - mean
+            out.append({"idx": idx, "rows": rows, "n": size, "mean": mean,
+                        "S": (dev * v[:, None]).T @ dev / size})  # fmt: skip
+            continue
         mean = block.mean(axis=0)
         dev = block - mean
         out.append({"idx": idx, "rows": rows, "n": len(rows), "mean": mean,
@@ -33,11 +42,13 @@ def _patterns(Z: np.ndarray) -> List[Dict[str, Any]]:
 
 
 def _saturated_moments(
-    Z: np.ndarray, patterns: List[Dict[str, Any]]
+    Z: np.ndarray, patterns: List[Dict[str, Any]], w: Optional[np.ndarray] = None
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Maximum-likelihood mean and covariance of incomplete normal data, by
     the EM algorithm."""
     n, p = Z.shape
+    if w is not None:
+        n = float(w.sum())  # type: ignore[assignment]
     mu = np.nanmean(Z, axis=0)
     S = np.diag(np.nanvar(Z, axis=0))
     for _ in range(20000):
@@ -53,8 +64,13 @@ def _saturated_moments(
                 t2[np.ix_(mis, mis)] += g["n"] * (
                     S[np.ix_(mis, mis)] - S[np.ix_(mis, o)] @ slope
                 )
-            t1 += block.sum(axis=0)
-            t2 += block.T @ block
+            if w is None:
+                t1 += block.sum(axis=0)
+                t2 += block.T @ block
+            else:
+                v = w[g["rows"]]
+                t1 += v @ block
+                t2 += (block * v[:, None]).T @ block
         mu_new = t1 / n
         S_new = t2 / n - np.outer(mu_new, mu_new)
         S_new = 0.5 * (S_new + S_new.T)

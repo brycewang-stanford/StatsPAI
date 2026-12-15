@@ -20,7 +20,7 @@ from scipy import optimize, stats
 
 import statspai as sp
 from statspai.exceptions import MethodIncompatibility
-from statspai.postestimation._choice_margins import choice_margins
+from statspai.postestimation._choice_margins import choice_margins, choice_margins_at
 from statspai.postestimation._ldv_count import count_model
 from statspai.postestimation._ldv_marginaleffects import (
     ldv_comparisons,
@@ -617,7 +617,7 @@ def test_clogit_case_vars_match_cmclogit(choice):
 def test_choice_margins_match_cmclogit(choice):
     fit = _cl(choice)
     # margins
-    pm = choice_margins(fit).set_index("outcome")
+    pm = choice_margins_at(fit, None, {}).set_index("outcome")
     np.testing.assert_allclose(
         pm["margin"].to_numpy(), [0.18, 0.56, 0.26], rtol=ML_RTOL
     )
@@ -880,8 +880,9 @@ def test_public_margins_reach_count_and_choice_engines(d, choice):
     assert dc.loc[("bus", "bus"), "dy/dx"] == pytest.approx(
         -0.035795227201201, rel=ML_RTOL
     )
+    # method='mem' is available since 1.53 (test_choice_margins_at_parity.py)
     with pytest.raises(MethodIncompatibility, match="clogit"):
-        sp.margins(fit, variables="cost", method="mem")
+        sp.margins(fit, variables="cost", predict="xb")
 
 
 def test_public_marginaleffects_reach_ldv_engine(d):

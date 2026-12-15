@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -227,7 +227,9 @@ def savage_dickey(result: Any, param: str, value: float = 0.0) -> Dict[str, Any]
     ----------
     result : BayesRegressResult
     param : str
-        A coefficient of the model.
+        A coefficient of the model, or another parameter with a prior of its
+        own: ``ar1``, ``lnsigma2:z``, ``dof`` (:func:`statspai.bayes_regress`),
+        or a parameter of :func:`statspai.bayes_custom` with ``priors=``.
     value : float, default 0
 
     Returns
@@ -272,15 +274,34 @@ def savage_dickey(result: Any, param: str, value: float = 0.0) -> Dict[str, Any]
             "prior is stated for. Compare marginal likelihoods with "
             "sp.bayes_factor instead."
         )
-    if param not in xnames:
-        raise MethodIncompatibility(
-            f"{param!r} is not a coefficient of the model; choose from " f"{xnames}."
+    if hasattr(mdl, "marginal_prior_logpdf"):  # a user-written density
+        return _savage_dickey_kernel(
+            result, param, value, mdl.marginal_prior_logpdf(param, value)
         )
-    j = xnames.index(param)
+    extended = getattr(result, "_ext", None) is not None
+    aux = list(getattr(mdl, "aux_names", [])) if extended else []
+    stated: Any = getattr(mdl, "coef_prior", None) or getattr(mdl, "prior", None)
+    if extended and stated is not None:
+        xnames = list(stated.names)
+    if param not in xnames + aux:
+        raise MethodIncompatibility(
+            f"{param!r} is not a coefficient of the model; choose from "
+            f"{xnames + aux}."
+        )
+    if param in aux and param in ("sigma2", "sigma"):
+        raise MethodIncompatibility(
+            f"savage_dickey: {param!r} is a scale; a point null for it is not "
+            "tested here.",
+            recovery_hint="Test a coefficient, or an AR, MA or variance parameter.",
+        )
+    j = xnames.index(param) if param in xnames else 0
     b0, B0 = mdl.b0, mdl.B0
+    if extended and param in xnames:
+        b0, B0 = stated.b0, stated.B0
     offdiag = B0[j].copy()
     offdiag[j] = 0.0
-    if np.any(np.abs(offdiag) > 1e-12 * B0[j, j]):
+    own_prior = param in aux or (extended and j in stated.entries)
+    if not own_prior and np.any(np.abs(offdiag) > 1e-12 * B0[j, j]):
         warnings.warn(
             f"The prior of {param!r} is correlated with other coefficients; "
             "the Savage-Dickey ratio then tests the restriction with the "
@@ -309,9 +330,17 @@ def savage_dickey(result: Any, param: str, value: float = 0.0) -> Dict[str, Any]
         )
         estimator = "exact"
     else:
-        prior_den = float(stats.norm.pdf(value, b0[j], np.sqrt(B0[j, j])))
-        log_prior = float(stats.norm.logpdf(value, b0[j], np.sqrt(B0[j, j])))
-        if result.model == "normal":
+        if extended:
+            log_prior = (
+                float(mdl.aux_prior_logpdf(param, value))
+                if param in aux
+                else stated.marginal_logpdf(j, value)
+            )
+            prior_den = float(np.exp(log_prior))
+        else:
+            prior_den = float(stats.norm.pdf(value, b0[j], np.sqrt(B0[j, j])))
+            log_prior = float(stats.norm.logpdf(value, b0[j], np.sqrt(B0[j, j])))
+        if result.model == "normal" and not extended:
             s2 = result.draws["sigma2"].to_numpy()
             logs = np.empty(s2.size)
             for g, v in enumerate(s2):
@@ -332,18 +361,51 @@ def savage_dickey(result: Any, param: str, value: float = 0.0) -> Dict[str, Any]
             post_den = float(np.exp(log_post))
             estimator = "rao-blackwell"
         else:
-            tail = min((draws <= value).mean(), (draws >= value).mean())
-            if tail * draws.size >= 50:
-                post_den = float(stats.gaussian_kde(draws)(value)[0])
-                with np.errstate(divide="ignore"):
-                    log_post = float(np.log(post_den))
-                estimator = "kernel"
-            else:
-                post_den = float(stats.norm.pdf(value, draws.mean(), draws.std(ddof=1)))
-                log_post = float(
-                    stats.norm.logpdf(value, draws.mean(), draws.std(ddof=1))
-                )
-                estimator = "normal approximation (value is in the tail of the draws)"
+            post_den, log_post, estimator = _density_at(draws, value)
+    return _dickey(param, value, post_den, log_post, prior_den, log_prior, estimator)
+
+
+def _density_at(draws: np.ndarray, value: float) -> Tuple[float, float, str]:
+    """Posterior density of a scalar at ``value`` from its draws."""
+    tail = min((draws <= value).mean(), (draws >= value).mean())
+    if tail * draws.size >= 50:
+        dens = float(stats.gaussian_kde(draws)(value)[0])
+        with np.errstate(divide="ignore"):
+            return dens, float(np.log(dens)), "kernel"
+    m, sd = draws.mean(), draws.std(ddof=1)
+    return (
+        float(stats.norm.pdf(value, m, sd)),
+        float(stats.norm.logpdf(value, m, sd)),
+        "normal approximation (value is in the tail of the draws)",
+    )
+
+
+def _savage_dickey_kernel(
+    result: Any, param: str, value: float, log_prior: float
+) -> Dict[str, Any]:
+    """The ratio from the draws and a stated prior density."""
+    draws = result.draws[param].to_numpy()
+    post_den, log_post, estimator = _density_at(draws, value)
+    return _dickey(
+        param,
+        value,
+        post_den,
+        log_post,
+        float(np.exp(log_prior)),
+        log_prior,
+        estimator,
+    )
+
+
+def _dickey(
+    param: str,
+    value: float,
+    post_den: float,
+    log_post: float,
+    prior_den: float,
+    log_prior: float,
+    estimator: str,
+) -> Dict[str, Any]:
     if post_den > 0.0 and prior_den > 0.0:
         log_bf01 = float(np.log(post_den) - np.log(prior_den))
     else:

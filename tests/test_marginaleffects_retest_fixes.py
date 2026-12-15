@@ -378,10 +378,21 @@ def cells():
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
-def test_poststratify_refuses_to_drop_the_group_effects(bayes_mixed, cells):
-    with pytest.raises(MethodIncompatibility, match="grouping column 's'") as err:
-        sp.poststratify(bayes_mixed, cells, by="s")
-    assert "posterior_epred" in err.value.recovery_hint
+def test_poststratify_adds_the_group_effects(bayes_mixed, cells):
+    """MRP draw by draw: the group effects enter every cell prediction."""
+    table = sp.poststratify(bayes_mixed, cells, by="s").table
+    d = bayes_mixed.draws
+    codes = bayes_mixed.random_effects.index.get_indexer(cells["s"])
+    eta = (d["Intercept"] + 2.0 * d["x"]).to_numpy()[:, None] + (
+        bayes_mixed.random_draws[:, codes, 0]
+    )
+    p = 1 / (1 + np.exp(-eta))
+    want = [*p.mean(axis=0), (p @ np.array([1, 3]) / 4).mean()]
+    got = [table.loc["s=0", "estimate"], table.loc["s=19", "estimate"]]
+    got.append(table.loc["overall", "estimate"])
+    np.testing.assert_allclose(got, want, rtol=1e-12)
+    with pytest.raises(MethodIncompatibility, match="not in the estimation"):
+        sp.poststratify(bayes_mixed, cells.assign(s=[0, 999]))
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")

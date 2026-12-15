@@ -463,6 +463,24 @@ def _gof(session: "StataSession", rest: str) -> bool:
     from ...diagnostics._estat_regression import is_weighted
 
     m = re.search(r"group\(\s*(\d+)\s*\)", rest)
+    model = getattr(session.last, "model_info", None) or {}
+    if str(model.get("family") or "").lower() == "poisson":
+        # after poisson: the deviance and Pearson tests, r(chi2_d) r(chi2_p)
+        from ...diagnostics._estat_count import estat_gof
+
+        call = (getattr(session, "_last_call", None) or {}).get("arguments") or {}
+        if m:
+            raise StataExprError("estat gof, group() follows logit / probit")
+        if is_weighted(session.last) and call.get("weights_as") != "frequency":
+            raise StataExprError("estat gof: pweights not allowed (Stata r(101))")
+        res = estat_gof(session.last)
+        session.output = res
+        session.stored["r"] = {"chi2_d": res["deviance"],
+                               "p_d": res["deviance_pvalue"],
+                               "chi2_p": res["pearson"],
+                               "p_p": res["pearson_pvalue"],
+                               "df": float(res["df"])}  # fmt: skip
+        return True
     if session.last is not None and is_weighted(session.last):
         # sp.stata refuses [iw=] and Stata's logit / probit take no [aw=],
         # so a weighted fit here came from [pw=] (or [fw=] expanded into

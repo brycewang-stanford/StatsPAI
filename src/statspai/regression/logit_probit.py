@@ -1083,7 +1083,7 @@ def _fit_binary(
         robust,
         cluster,
         function=link,
-        supported=("nonrobust", "robust", "hc0", "hc1", "cluster"),
+        supported=("nonrobust", "robust", "hc0", "hc1", "hc2", "hc3", "cluster"),
     )
     robust, cluster = se_req.kind, se_req.cluster
 
@@ -1128,6 +1128,20 @@ def _fit_binary(
         assert svy_rows is not None
         vcov = design_sandwich(s_obs, _mle_vcov(H), svy, svy_rows)
         svy_df = design_df(svy, svy_rows)
+    elif se_req.kind in ("hc2", "hc3"):
+        from ._binary_hc import leverage_vcov
+
+        vcov = leverage_vcov(
+            beta,
+            y_vec,
+            X_mat,
+            cdf_func,
+            pdf_func,
+            w,
+            se_req.kind,
+            frequency=fw_mode,
+            function=link,
+        )
     elif fw_mode and w is not None:
         vcov = _frequency_vcov(
             _mle_vcov(H), s_obs, w, se_req.kind, cluster_arr, float(n_obs)
@@ -1141,6 +1155,8 @@ def _fit_binary(
         "robust": "Robust (sandwich, N/(N-1))",
         "hc0": "HC0 (sandwich, no small-sample factor)",
         "hc1": "HC1 (sandwich, N/(N-K))",
+        "hc2": "HC2 (leverage-adjusted sandwich, expected information)",
+        "hc3": "HC3 (leverage-adjusted sandwich, expected information)",
         "cluster": f"Clustered ({cluster})",
     }[se_req.kind]
     if opg:
@@ -1637,6 +1653,10 @@ def logit(
         match Stata use ``'robust'``. ``result.inference_rule()`` reports
         which one a fit used. ``'opg'`` is Stata's ``vce(opg)``, the
         inverse outer product of the scores (unweighted fits only).
+        ``'hc2'`` / ``'hc3'`` divide each score by ``(1 - h)^(1/2)`` /
+        ``(1 - h)``, ``h`` the leverage of the row (R ``sandwich::vcovHC``
+        on a ``glm``; not available in Stata), for small samples with
+        influential rows; they use the expected information.
     cluster : str, optional
         Column name for clustered standard errors.
     weights : str, optional
@@ -1808,6 +1828,10 @@ def probit(
         match Stata use ``'robust'``. ``result.inference_rule()`` reports
         which one a fit used. ``'opg'`` is Stata's ``vce(opg)``, the
         inverse outer product of the scores (unweighted fits only).
+        ``'hc2'`` / ``'hc3'`` divide each score by ``(1 - h)^(1/2)`` /
+        ``(1 - h)``, ``h`` the leverage of the row (R ``sandwich::vcovHC``
+        on a ``glm``; not available in Stata), for small samples with
+        influential rows; they use the expected information.
     cluster : str, optional
         Column name for clustered standard errors.
     weights : str, optional
@@ -1967,6 +1991,10 @@ def cloglog(
         match Stata use ``'robust'``. ``result.inference_rule()`` reports
         which one a fit used. ``'opg'`` is Stata's ``vce(opg)``, the
         inverse outer product of the scores (unweighted fits only).
+        ``'hc2'`` / ``'hc3'`` divide each score by ``(1 - h)^(1/2)`` /
+        ``(1 - h)``, ``h`` the leverage of the row (R ``sandwich::vcovHC``
+        on a ``glm``; not available in Stata), for small samples with
+        influential rows; they use the expected information.
     cluster : str, optional
         Column name for clustered standard errors.
     weights : str, optional

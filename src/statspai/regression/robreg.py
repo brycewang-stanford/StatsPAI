@@ -435,12 +435,14 @@ def robreg(
     formula : str
         Regression formula, e.g. ``"y ~ x1 + x2"``.
     data : pd.DataFrame
-    method : {'mm', 'm', 's', 'rreg'}, default 'mm'
+    method : {'mm', 'm', 's', 'rreg', 'lts'}, default 'mm'
         ``'mm'``: S estimate for the scale and start, then a bisquare M
         step at that scale (R ``lmrob``, Stata ``robreg mm``). ``'m'``:
         Huber or bisquare M estimate (R ``MASS::rlm``, Stata ``robreg m``).
         ``'s'``: the S estimate alone. ``'rreg'``: Stata's ``rreg``
         (:func:`statspai.rreg`), which takes none of the M / S / MM options.
+        ``'lts'``: least trimmed squares with reweighting
+        (:func:`statspai.ltsreg`) at the given ``breakdown``.
     psi : {'huber', 'bisquare'}, optional
         The M step's rho function. ``method='m'`` defaults to ``'huber'``;
         MM and S use the bisquare, which is what makes them resistant to
@@ -575,9 +577,34 @@ def robreg(
         from .robust_reg import rreg
 
         return rreg(data=data, formula=formula, alpha=alpha)
+    if method_key == "lts":
+        from .lts import ltsreg
+
+        other = [psi, efficiency, tuning, tuning_s, None if vce == "robust" else vce]
+        if any(v is not None for v in other) or init != "ls" or scale != "mad":
+            raise MethodIncompatibility(
+                "robreg(method='lts'): psi=, efficiency=, tuning=, tuning_s=, "
+                "init=, scale= and vce= belong to the M / S / MM estimators.",
+                recovery_hint="Call sp.ltsreg(formula, data, ...) for the options "
+                "of least trimmed squares.",
+            )
+        if not 0.0 < breakdown <= 0.5:
+            raise MethodIncompatibility(
+                f"robreg: breakdown must lie in (0, 0.5], got {breakdown!r}.",
+                recovery_hint="0.5 resists the most contamination.",
+            )
+        return ltsreg(
+            formula,
+            data,
+            coverage=1.0 - breakdown,
+            n_resample=n_resample,
+            seed=random_state,
+            alpha=alpha,
+        )
     if method_key not in ("m", "s", "mm"):
         raise MethodIncompatibility(
-            f"robreg: method must be 'm', 's', 'mm' or 'rreg', got {method!r}."
+            f"robreg: method must be 'm', 's', 'mm', 'lts' or 'rreg', got {method!r}.",
+            recovery_hint="'mm' is the general recommendation.",
         )
     vce_key = str(vce).lower()
     if vce_key not in ("robust", "huber", "avar1"):

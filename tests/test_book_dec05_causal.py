@@ -229,14 +229,15 @@ def test_dml_pliv_store_oof_and_repeats():
         res.get_residuals(rep=2)
 
 
-def test_dml_iivm_store_oof_still_refused():
+def test_dml_iivm_store_oof_keeps_the_residual_table():
     rng = np.random.default_rng(2)
     n = 200
     df = pd.DataFrame({"x1": rng.normal(size=n), "z": rng.integers(0, 2, n)})
     df["d"] = ((df.z + rng.normal(size=n)) > 0.5).astype(float)
     df["y"] = df.d + df.x1 + rng.normal(size=n)
-    with pytest.raises(NotImplementedError, match="model='irm'"):
-        sp.dml(df, "y", "d", ["x1"], model="iivm", instrument="z", store_oof=True)
+    res = sp.dml(df, "y", "d", ["x1"], model="iivm", instrument="z", store_oof=True)
+    t = res.get_residuals()
+    assert t.psi_y.mean() / t.psi_d.mean() == pytest.approx(res.estimate, rel=1e-12)
 
 
 # --------------------------------------------------------------------------

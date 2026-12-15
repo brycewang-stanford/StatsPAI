@@ -70,8 +70,11 @@ class _Context:
         predict: Optional[str],
         outcome: Any,
     ) -> None:
+        from ._bayes_predictions import PosteriorModel
         from .margins import _apply_subset, _averaging_weights
 
+        if isinstance(model, PosteriorModel):
+            raise model.refuse("this margins function")
         self.model = model
         self.opt = model.parse(predict)
         self._theta_steps: Optional[np.ndarray] = None
@@ -329,8 +332,13 @@ def ldv_margins(
     effect combined with each row's influence on the parameters and its
     deviation from the average.
     """
+    from ._bayes_predictions import PosteriorModel, posterior_slopes
     from .margins import _inference_dict, _level_label, _same_level
 
+    if isinstance(model, PosteriorModel):
+        if method != "ame" or subset is not None or predict or outcome is not None:
+            raise model.refuse("margins with method=, subset=, predict= or category=")
+        return posterior_slopes(model, data, variables, at, alpha)
     ctx = _Context(model, data, at, subset, predict, outcome)
     uncond = None
     if unconditional:

@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
+from scipy import sparse
 from scipy.special import expit
 
 from .._frame_input import accepts_frames
@@ -34,6 +35,17 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
+from ._glmnet_cv import (
+    IC_RULES,
+    SparsePath,
+    cv_summary,
+    effective_df,
+    fold_labels,
+    information_criteria,
+    penalty_factors,
+    user_lambdas,
+)
+from ._sparse_glm import Design, is_matrix, matrix_names, read_matrix
 
 __all__ = ["glmnet", "GlmnetResult"]
 
@@ -139,6 +151,7 @@ class _Path:
         intercept: bool,
         tol: float,
         max_iter: int,
+        standardize_response: bool = True,
     ) -> None:
         self.n, self.p = X.shape
         self.family, self.alpha, self.vp = family, alpha, vp
@@ -162,6 +175,9 @@ class _Path:
                     "glmnet: the outcome is constant.",
                     recovery_hint="There is nothing to fit.",
                 )
+            if not standardize_response:
+                # tol is stated for an outcome of unit variance
+                self.tol, self.ys = tol * self.ys**2, 1.0
             yc = (y - self.ym) / self.ys
             self.gram = self.Z.T @ self.Z / self.n
             self.xty = self.Z.T @ yc / self.n
@@ -495,23 +511,30 @@ class GlmnetResult(ResultProtocolMixin):
     @accepts_frames
     def predict(
         self,
-        data: pd.DataFrame,
+        data: Any,
         s: Union[None, str, float] = None,
         type: str = "response",
     ) -> np.ndarray:
-        """Predictions at ``s``. ``type='link'`` is the linear predictor;
-        ``'response'`` is the mean (a probability for a binomial fit)."""
+        """Predictions at ``s`` for a DataFrame, or for a matrix holding the
+        predictors in the order of the fit. ``type='link'`` is the linear
+        predictor; ``'response'`` is the mean (a probability for a binomial
+        fit)."""
         a0, b = self._at(s)
-        absent = [c for c in self.x if c not in data.columns]
-        if absent:
-            raise ColumnNotFound.from_missing(
-                absent,
-                list(data.columns),
-                message=f"glmnet: the prediction data lack column(s) {absent}.",
-                extra_hint="Pass every predictor of the fit, including "
-                "those whose coefficient is zero.",
-            )
-        eta = a0 + data[self.x].to_numpy(dtype=float) @ b
+        if is_matrix(data):
+            from .gamma_lasso import predictor_matrix
+
+            eta = a0 + np.asarray(predictor_matrix(data, self.x, "glmnet") @ b)
+        else:
+            absent = [c for c in self.x if c not in data.columns]
+            if absent:
+                raise ColumnNotFound.from_missing(
+                    absent,
+                    list(data.columns),
+                    message=f"glmnet: the prediction data lack column(s) {absent}.",
+                    extra_hint="Pass every predictor of the fit, including "
+                    "those whose coefficient is zero.",
+                )
+            eta = a0 + data[self.x].to_numpy(dtype=float) @ b
         if type == "link" or self.family == "gaussian":
             return np.asarray(eta, dtype=float)
         if type != "response":
@@ -555,9 +578,9 @@ class GlmnetResult(ResultProtocolMixin):
 
 @refuses_label_columns("x")
 def glmnet(
-    data: pd.DataFrame,
-    y: str,
-    x: Sequence[str],
+    data: Any,
+    y: Any,
+    x: Optional[Sequence[str]] = None,
     *,
     alpha: float = 1.0,
     lambda_: Union[None, float, Sequence[float]] = None,
@@ -574,7 +597,9 @@ def glmnet(
     seed: Optional[int] = None,
     tol: float = 1e-18,
     max_iter: int = 100_000,
-) -> GlmnetResult:
+    type_multinomial: str = "ungrouped",
+    standardize_response: bool = True,
+) -> Any:
     """Lasso, ridge and elastic net with the conventions of R ``glmnet``.
 
     Minimises, over the intercept and the coefficients,
@@ -587,12 +612,17 @@ def glmnet(
 
     Parameters
     ----------
-    data : pandas.DataFrame
-        Rows with a missing outcome or predictor are dropped.
-    y : str
-        Outcome. For ``family='binomial'`` it must be coded 0/1.
+    data : pandas.DataFrame, scipy sparse matrix or 2-D array
+        Rows with a missing outcome or predictor are dropped. A scipy sparse
+        matrix (one column per predictor) is fitted without being made
+        dense, except with ``family='multinomial'``.
+    y : str or array
+        Outcome: a column of the DataFrame, or with a matrix the vector of
+        outcomes. For ``family='binomial'`` it must be coded 0/1; for
+        ``'multinomial'`` any labels.
     x : sequence of str
-        Predictors, in their original units.
+        Predictors, in their original units. Required with a DataFrame; with
+        a matrix the names of its columns (default ``x0, x1, ...``).
     alpha : float, default 1.0
         Mixing weight: 1 is the lasso, 0 the ridge.
     lambda_ : float or sequence of float, optional
@@ -600,7 +630,10 @@ def glmnet(
         values, log-spaced from the smallest penalty that sets every
         penalised coefficient to zero down to ``lambda_min_ratio`` of it,
         stopped early once the deviance explained no longer improves.
-    family : {'gaussian', 'binomial'}
+    family : {'gaussian', 'binomial', 'multinomial'}
+        ``'multinomial'`` is the symmetric multinomial logit: coefficients
+        for every class, no reference class, and a
+        :class:`GlmnetMultinomialResult` in return.
     penalty_factor : sequence of float, optional
         Multiplier ``v_j`` of the penalty of each predictor. 0 leaves a
         predictor unpenalised; weights ``1 / |b_j|`` from a first-stage fit
@@ -613,9 +646,13 @@ def glmnet(
     foldid : sequence of int or str, optional
         Fold label of each row (or a column holding it). Without it rows
         are assigned at random with ``seed``.
-    rule : {'min', '1se'}, default 'min'
+    rule : {'min', '1se', 'aic', 'aicc', 'bic'}, default 'min'
         Which penalty ``params``, ``coef()`` and ``predict()`` use by
-        default.
+        default: the one with the smallest cross-validated error, the
+        largest within a standard error of it, or the one that minimises an
+        information criterion on the full-sample path (no cross-validation
+        is run then, and ``path`` gains the three criteria and their degrees
+        of freedom ``df_ic``).
     n_lambda : int, default 100
     lambda_min_ratio : float, optional
         Default ``1e-4`` with more rows than predictors, else ``0.01``.
@@ -632,10 +669,18 @@ def glmnet(
         to 6e-4 from that in the coefficients of the test designs; at
         ``thresh = 1e-14`` it agrees to 1e-6.
     max_iter : int, default 100000
+    type_multinomial : {'ungrouped', 'grouped'}, default 'ungrouped'
+        Multinomial penalty: on every coefficient separately, or on the
+        Euclidean norm of each predictor's coefficients across classes, so
+        that a predictor enters or leaves all classes together.
+    standardize_response : bool, default True
+        Gaussian outcome only. ``False`` states the ridge part of the
+        penalty in the units of the outcome as well, the scaling of
+        scikit-learn (see Notes). The lasso is the same either way.
 
     Returns
     -------
-    GlmnetResult
+    GlmnetResult or GlmnetMultinomialResult
 
     Notes
     -----
@@ -657,6 +702,10 @@ def glmnet(
       ``Ridge(alpha=n * lambda_ / sd(y))``. With ``standardize=True``,
       fit scikit-learn on the predictors divided by their standard
       deviation (divisor ``n``) and divide its coefficients by it.
+      ``standardize_response=False`` removes the factor ``sd(y)``: then
+      ``c = 1``, and ``glmnet(alpha, lambda_, standardize=False,
+      standardize_response=False)`` is ``ElasticNet(alpha=lambda_,
+      l1_ratio=alpha)``.
     * The first point of a path built here is the fit with an infinite
       penalty, and the path stops early once the deviance explained no
       longer improves. For the ridge, where no finite penalty sets the
@@ -672,6 +721,20 @@ def glmnet(
       with probabilities held in ``[1e-5, 1 - 1e-5]``, averaged within
       fold; ``cvsd`` is the standard error of the fold means, weighted by
       fold size.
+
+    * The information criteria are ``-2 log L + c d`` with ``c = 2`` (AIC),
+      ``log n`` (BIC) and ``2 n / (n - d - 1)`` (AICc, Hurvich and Tsai
+      1989, the default of R ``gamlr``). ``-2 log L`` is ``n log(RSS / n)``
+      for a Gaussian outcome and the deviance otherwise. ``d`` counts the
+      non-zero coefficients and the intercept; with a ridge part
+      (``alpha < 1``) the non-zero ones count by the trace of their smoother
+      matrix. For the multinomial lasso ``d`` is the number of non-zero
+      coefficients plus ``K - 1`` intercepts.
+    * The multinomial penalties are ``sum_jk |b_jk|`` and ``sum_j ||b_j||``.
+      The intercepts are reported centred. With an even number of classes
+      the pure lasso can have several solutions that differ by a constant
+      across the classes of a predictor; the fitted probabilities are the
+      same.
 
     :func:`statspai.shrinkage` is the other penalised regression in the
     package: ridge, lasso and principal components with the penalty stated
@@ -702,44 +765,110 @@ def glmnet(
     ----------
     [@friedman2010regularization],
     [@zou2005regularization],
-    [@zou2006adaptive]
+    [@zou2006adaptive],
+    [@hurvich1989regression]
     """
-    if family not in ("gaussian", "binomial"):
+    if family not in ("gaussian", "binomial", "multinomial"):
         raise MethodIncompatibility(
-            f"glmnet: family must be 'gaussian' or 'binomial', got {family!r}.",
-            recovery_hint="Other families are not implemented.",
+            "glmnet: family must be 'gaussian', 'binomial' or 'multinomial', "
+            f"got {family!r}.",
+            recovery_hint="For counts use sp.gamma_lasso(family='poisson').",
+        )
+    if type_multinomial not in ("ungrouped", "grouped"):
+        raise MethodIncompatibility(
+            "glmnet: type_multinomial must be 'ungrouped' or 'grouped', got "
+            f"{type_multinomial!r}."
         )
     if not 0.0 <= float(alpha) <= 1.0:
         raise MethodIncompatibility("glmnet: alpha must lie in [0, 1].")
-    if rule not in ("min", "1se"):
+    if rule not in ("min", "1se", *IC_RULES):
         raise MethodIncompatibility(
-            f"glmnet: rule must be 'min' or '1se', got {rule!r}.",
+            "glmnet: rule must be 'min', '1se', 'aic', 'aicc' or 'bic', got "
+            f"{rule!r}.",
             recovery_hint="Use rule='min'.",
+        )
+    design: Optional[Design] = None
+    if is_matrix(data):
+        names = matrix_names(data.shape[1], x, "glmnet")
+        if len(set(names)) != len(names):
+            raise MethodIncompatibility("glmnet: the names in x must be unique.")
+        if sparse.issparse(data) and family != "multinomial":
+            design, yv, keep = read_matrix(data, y, names, "glmnet")
+            if isinstance(foldid, str):
+                raise MethodIncompatibility(
+                    "glmnet: with a matrix, foldid must be a vector.",
+                    recovery_hint="Pass one fold label per row.",
+                )
+            x = names
+        else:
+            dense = data.toarray() if sparse.issparse(data) else data
+            outcome = np.asarray(y).ravel() if not isinstance(y, str) else None
+            if outcome is None or len(outcome) != len(dense):
+                raise MethodIncompatibility(
+                    "glmnet: with a matrix of predictors, y must be the vector "
+                    "of outcomes, one per row.",
+                    recovery_hint="Pass y=outcome_array.",
+                )
+            data = pd.DataFrame(dense, columns=names)
+            y = "y"
+            while y in names:
+                y = "_" + y
+            data[y] = outcome
+            x = names
+    elif x is None:
+        raise MethodIncompatibility(
+            "glmnet: x (the predictor names) is required with a DataFrame.",
+            recovery_hint="Pass x=[...].",
+        )
+    if family == "multinomial":
+        from ._glmnet_multinomial import fit_multinomial
+
+        return fit_multinomial(
+            data,
+            y,
+            [x] if isinstance(x, str) else list(x),
+            alpha=float(alpha),
+            lambda_=lambda_,
+            penalty_factor=penalty_factor,
+            cv=cv and rule not in IC_RULES,
+            n_folds=n_folds,
+            foldid=foldid,
+            rule=rule,
+            n_lambda=n_lambda,
+            lambda_min_ratio=lambda_min_ratio,
+            standardize=standardize,
+            intercept=intercept,
+            seed=seed,
+            max_iter=max_iter,
+            grouped=type_multinomial == "grouped",
         )
     x_arg = x
     x = [x] if isinstance(x, str) else list(x)
     if not x:
         raise MethodIncompatibility("glmnet: at least one predictor is required.")
-    check_columns(
-        data,
-        {
-            "y": y,
-            "x": x_arg if isinstance(x_arg, str) else x,
-            "foldid": foldid if isinstance(foldid, str) else None,
-        },
-        function="glmnet",
-    )
-    keep = data[[y, *x]].notna().all(axis=1).to_numpy()
-    df = data.loc[keep]
-    try:
-        X = df[x].to_numpy(dtype=float)
-        yv = df[y].to_numpy(dtype=float)
-    except (TypeError, ValueError) as exc:
-        raise MethodIncompatibility(
-            "glmnet: the outcome and predictors must be numeric.",
-            recovery_hint="Encode categorical predictors as indicators.",
-        ) from exc
-    n, p = X.shape
+    if design is None:
+        check_columns(
+            data,
+            {
+                "y": y,
+                "x": x_arg if isinstance(x_arg, str) else x,
+                "foldid": foldid if isinstance(foldid, str) else None,
+            },
+            function="glmnet",
+        )
+        keep = data[[y, *x]].notna().all(axis=1).to_numpy()
+        df = data.loc[keep]
+        try:
+            X = df[x].to_numpy(dtype=float)
+            yv = df[y].to_numpy(dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise MethodIncompatibility(
+                "glmnet: the outcome and predictors must be numeric.",
+                recovery_hint="Encode categorical predictors as indicators.",
+            ) from exc
+        n, p = X.shape
+    else:
+        n, p = design.n, design.p
     if n < 3:
         raise DataInsufficient("glmnet: fewer than three complete rows.")
     if family == "binomial" and not np.isin(np.unique(yv), (0.0, 1.0)).all():
@@ -752,31 +881,40 @@ def glmnet(
     if penalty_factor is None:
         vp = np.ones(p)
     else:
-        vp = np.asarray(penalty_factor, dtype=float).ravel()
-        if len(vp) != p or (vp < 0).any() or not np.isfinite(vp).all():
-            raise MethodIncompatibility(
-                f"glmnet: penalty_factor needs {p} finite non-negative values.",
-                recovery_hint="One multiplier per predictor, in the order of x.",
-            )
-        if vp.sum() <= 0:
-            raise MethodIncompatibility(
-                "glmnet: every penalty factor is zero; that is an "
-                "unpenalised regression.",
-                recovery_hint="Use sp.regress or sp.logit.",
-            )
-        vp = vp * p / vp.sum()
+        vp = penalty_factors(penalty_factor, p)
 
-    def path_of(Xm: np.ndarray, ym: np.ndarray) -> _Path:
+    def path_of(rows: Optional[np.ndarray] = None) -> Any:
+        """The path object on all rows, or on the rows of a mask."""
+        ym = yv if rows is None else yv[rows]
+        if design is not None:
+            return SparsePath(
+                design if rows is None else design.rows(rows),
+                ym,
+                family,
+                float(alpha),
+                vp,
+                standardize,
+                intercept,
+                max_iter,
+                standardize_response,
+            )
         return _Path(
-            Xm, ym, family, float(alpha), vp, standardize, intercept, tol, max_iter
+            X if rows is None else X[rows],
+            ym,
+            family,
+            float(alpha),
+            vp,
+            standardize,
+            intercept,
+            tol,
+            max_iter,
+            standardize_response,
         )
 
-    full = path_of(X, yv)
+    full = path_of()
     user_path = lambda_ is not None
     if user_path:
-        lambdas = np.sort(np.atleast_1d(np.asarray(lambda_, dtype=float)))[::-1]
-        if (lambdas < 0).any() or not np.isfinite(lambdas).all():
-            raise MethodIncompatibility("glmnet: lambda_ must be non-negative.")
+        lambdas = user_lambdas(lambda_)
     else:
         ratio = (
             float(lambda_min_ratio)
@@ -793,30 +931,9 @@ def glmnet(
 
     cv_table: Optional[pd.DataFrame] = None
     lam_min = lam_1se = float("nan")
-    if cv and k > 1:
-        if foldid is None:
-            rng = np.random.default_rng(seed)
-            folds = rng.permutation(np.arange(n) % int(n_folds))
-        else:
-            raw = (
-                data.loc[keep, foldid].to_numpy()
-                if isinstance(foldid, str)
-                else np.asarray(foldid)
-            )
-            if not isinstance(foldid, str) and len(raw) == len(data):
-                raw = raw[keep]
-            if len(raw) != n:
-                raise MethodIncompatibility(
-                    f"glmnet: foldid needs one label per row ({n}).",
-                    recovery_hint="Pass a column name or an aligned vector.",
-                )
-            folds = pd.factorize(raw, sort=True)[0]
+    if cv and k > 1 and rule not in IC_RULES:
+        folds = fold_labels(foldid, data, keep, n, n_folds, seed)
         K = int(folds.max()) + 1
-        if K < 3:
-            raise MethodIncompatibility(
-                "glmnet: cross-validation needs at least three folds.",
-                recovery_hint="Use n_folds >= 3.",
-            )
         fold_err = np.full((K, k), np.nan)
         sizes = np.bincount(folds, minlength=K).astype(float)
         for f in range(K):
@@ -826,7 +943,7 @@ def glmnet(
                     "glmnet: a training fold holds one class only.",
                     recovery_hint="Use fewer folds or stratified fold labels.",
                 )
-            sub = path_of(X[~test], yv[~test])
+            sub = path_of(~test)
             if user_path:
                 out = sub.fit(lambdas, auto=False)
                 a0_f, beta_f = out["a0"], out["beta"]
@@ -845,7 +962,11 @@ def glmnet(
                     [np.interp(lambdas, grid, out["beta"][::-1, j]) for j in range(p)]
                 )
             converged = converged and sub.converged
-            eta = a0_f[:, None] + beta_f @ X[test].T  # k x n_test
+            if design is None:
+                eta = a0_f[:, None] + beta_f @ X[test].T  # k x n_test
+            else:
+                held = design.csc[np.flatnonzero(test)]
+                eta = a0_f[:, None] + np.asarray(held @ beta_f.T).T
             if family == "gaussian":
                 fold_err[f] = np.mean((yv[test][None, :] - eta) ** 2, axis=1)
             else:
@@ -854,22 +975,8 @@ def glmnet(
                 fold_err[f] = -2.0 * np.mean(
                     yt * np.log(prob) + (1 - yt) * np.log(1 - prob), axis=1
                 )
-        wts = sizes / sizes.sum()
-        cvm = wts @ fold_err
-        cvsd = np.sqrt(wts @ (fold_err - cvm) ** 2 / (K - 1))
-        i_min = int(np.argmin(cvm))
-        lam_min = float(lambdas[i_min])
-        within = cvm <= cvm[i_min] + cvsd[i_min]
-        lam_1se = float(lambdas[within].max())
-        cv_table = pd.DataFrame(
-            {
-                "lambda": lambdas,
-                "cvm": cvm,
-                "cvsd": cvsd,
-                "cvup": cvm + cvsd,
-                "cvlo": cvm - cvsd,
-                "nzero": (fit["beta"] != 0).sum(axis=1),
-            }
+        cv_table, lam_min, lam_1se = cv_summary(
+            lambdas, fold_err, sizes, (fit["beta"] != 0).sum(axis=1)
         )
     if not converged:
         bad = sorted(set(full.failed), reverse=True)
@@ -892,7 +999,38 @@ def glmnet(
             ConvergenceWarning,
             stacklevel=2,
         )
-    if cv_table is None:
+    ic: Optional[pd.DataFrame] = None
+    if rule in IC_RULES:
+        # the path on the scale the penalty applies to
+        if design is None:
+            M, unit, ys = full.Z, np.where(full.sd > 0, full.sd, 1.0), full.ys
+        else:
+            dense = sparse.issparse(design.csc) and float(alpha) < 1.0
+            M = design.csc.toarray() if dense else np.zeros((n, p))
+            unit, ys = np.where(full.unit > 0, full.unit, 1.0), full.ys
+            M = M / unit if dense else M
+        dfs = np.empty(k)
+        for i in range(k):
+            b_i = fit["beta"][i] * unit
+            w = np.ones(n)
+            if family == "binomial" and float(alpha) < 1.0:
+                shift = fit["a0"][i]
+                if design is None:
+                    shift = shift + fit["beta"][i] @ full.mean
+                pr = expit(shift + M @ b_i)
+                w = pr * (1.0 - pr)
+            l2 = lambdas[i] / ys * (1.0 - float(alpha)) * vp
+            dfs[i] = effective_df(M, b_i, l2, w)
+        if family == "gaussian":
+            scale2 = float(full.null_dev * full.ys**2)
+            with np.errstate(divide="ignore"):
+                m2ll = n * np.log(scale2 * (1.0 - fit["dev"]))
+        else:
+            m2ll = n * float(full.null_dev) * (1.0 - fit["dev"])
+        ic = information_criteria(m2ll, dfs, n)
+        ic.insert(0, "df_ic", dfs)
+        chosen, how = float(lambdas[int(np.argmin(ic[rule]))]), rule
+    elif cv_table is None:
         chosen, how = float(lambdas[-1]), "last penalty of the path"
     elif rule == "min":
         chosen, how = lam_min, "lambda.min"
@@ -909,6 +1047,8 @@ def glmnet(
             "dev_ratio": fit["dev"],
         }
     )
+    if ic is not None:
+        path = pd.concat([path, ic], axis=1)
     return GlmnetResult(
         params=pd.Series(fit["beta"][i], index=x),
         intercept=float(fit["a0"][i]),
@@ -928,6 +1068,8 @@ def glmnet(
             "penalty_factor": vp,
             "standardize": bool(standardize),
             "intercept": bool(intercept),
+            "standardize_response": bool(standardize_response),
+            "sparse": design is not None,
             "lambda_max": float(full.lambda_max),
             "converged": bool(converged),
             "null_deviance": float(full.null_dev),

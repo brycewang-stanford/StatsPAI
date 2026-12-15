@@ -36,7 +36,7 @@ from ..core._term_names import (
     attach_term_aliases,
 )
 from ..core._vcov_spec import accepts_vce
-from ..exceptions import ColumnNotFound, MethodIncompatibility
+from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 
 
 @dataclass
@@ -47,7 +47,8 @@ class SuestResult(ResultProtocolMixin):
     ----------
     params : pd.Series
         Coefficients, indexed ``"<equation>:<term>"`` (the equation name is
-        its dependent variable); each constant is ``"<equation>:Intercept"``.
+        its dependent variable unless ``names=`` or ``subset=`` gave
+        another); each constant is ``"<equation>:Intercept"``.
     vcov : pd.DataFrame
         Joint covariance of all coefficients.
     n_obs : dict
@@ -228,13 +229,22 @@ def _equation_spec(data: pd.DataFrame, eq: Any) -> Dict[str, Any]:
 
 
 def _fit_equation(
-    data: pd.DataFrame, spec: Dict[str, Any], tol: float
+    data: pd.DataFrame,
+    spec: Dict[str, Any],
+    tol: float,
+    mask: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
     """OLS of one equation on its own complete rows (FEs swept by FWL)."""
     from ..core._collinear import drop_collinear
 
     y = spec["y"]
-    rows = np.flatnonzero(data[spec["columns"]].notna().all(axis=1).to_numpy())
+    complete = data[spec["columns"]].notna().all(axis=1).to_numpy()
+    rows = np.flatnonzero(complete if mask is None else complete & mask)
+    if rows.size < 2:
+        raise DataInsufficient(
+            f"sp.suest: the equation for {y!r} has {rows.size} complete row(s).",
+            recovery_hint="Check its subset= and the missing values.",
+        )
     sub = data.iloc[rows]
     if spec["plain"]:
         X = np.column_stack([sub[spec["xs"]].to_numpy(dtype=float), np.ones(len(rows))])
@@ -302,6 +312,53 @@ def _fit_equation(
     }
 
 
+def _subset_mask(data: pd.DataFrame, rule: Any, j: int) -> Optional[np.ndarray]:
+    """Rows of one equation: None (all), a query string or a row mask."""
+    if rule is None:
+        return None
+    from ..panel._portfolio_core import row_mask
+
+    mask = row_mask(rule, data, function="sp.suest", name=f"subset[{j}]")
+    if not mask.any():
+        raise _fail(
+            f"sp.suest: subset[{j}] selects no rows.",
+            "Check the condition against the values of the column.",
+        )
+    return mask
+
+
+def _equation_names(
+    outcomes: List[str], names: Optional[Sequence[str]], has_subset: bool
+) -> List[str]:
+    """Equation labels: given, the outcomes, or ``y_1``, ``y_2`` when the
+    same outcome is fitted on several subsets."""
+    if names is not None:
+        out = [names] if isinstance(names, str) else [str(v) for v in names]
+        if len(out) != len(outcomes) or len(set(out)) != len(out):
+            raise _fail(
+                f"sp.suest: names= needs {len(outcomes)} distinct names, one per "
+                f"equation; got {out}.",
+                "E.g. names=['men', 'women'].",
+            )
+        if any(":" in v for v in out):
+            raise _fail(
+                "sp.suest: an equation name cannot contain ':'.",
+                "Coefficients are labelled '<equation>:<term>'.",
+            )
+        return out
+    if len(set(outcomes)) == len(outcomes):
+        return outcomes
+    if not has_subset:
+        raise MethodIncompatibility(
+            "Each equation needs a distinct dependent variable.",
+            recovery_hint="Name the equations with names=['a', 'b'] to fit one "
+            "outcome twice.",
+        )
+    return [
+        f"{y}_{j + 1}" if outcomes.count(y) > 1 else y for j, y in enumerate(outcomes)
+    ]
+
+
 def _multiway_vcov(IF: np.ndarray, keys: List[np.ndarray], cluster_df: str) -> tuple:
     """Cameron-Gelbach-Miller inclusion-exclusion on the stacked scores.
 
@@ -342,6 +399,8 @@ def suest(
     equations: Sequence[Any],
     cluster: Optional[Union[str, Sequence[str]]] = None,
     cluster_df: str = "min",
+    subset: Optional[Sequence[Any]] = None,
+    names: Optional[Sequence[str]] = None,
 ) -> SuestResult:
     """Joint (seemingly unrelated) inference across separately fitted OLS equations.
 
@@ -375,6 +434,18 @@ def suest(
         on every term, with ``G_min`` the smallest cluster count (reghdfe,
         fixest), or each term's own ``G/(G-1)`` (Stata ``regress, vce(cluster
         a b)``). One-way clustering is the same either way.
+    subset : list, optional
+        One entry per equation, the rows it is fitted on: a query string
+        (``"female == 0"``), a boolean column name, a boolean array over
+        the rows of ``data``, or None for all rows. A single entry applies to
+        every equation. This is Stata's ``regress y x if ...`` before
+        ``suest``: the samples may overlap or not, and the robust or clustered
+        covariance between the equations comes from the rows (clusters) they
+        share.
+    names : list of str, optional
+        Equation names used in the coefficient labels. Default: the
+        outcome of each equation; when one outcome is fitted on several
+        subsets, ``<y>_1``, ``<y>_2``, ... by position.
 
     Returns
     -------
@@ -412,6 +483,15 @@ def suest(
     >>> res2 = sp.suest(d, ["y1 ~ x | t", "y2 ~ x | t"], cluster=["c", "t"])
     >>> res2.vce
     'cluster(c t)'
+
+    The same equation on two samples, as ``suest men women``:
+
+    >>> d["female"] = np.tile([0, 1], 100)
+    >>> res3 = sp.suest(d, ["y1 ~ x", "y1 ~ x"],
+    ...                 subset=["female == 0", "female == 1"],
+    ...                 names=["men", "women"])
+    >>> list(res3.params.index)
+    ['men:x', 'men:Intercept', 'women:x', 'women:Intercept']
     """
     if cluster_df not in ("min", "per_term"):
         raise _fail(
@@ -431,12 +511,17 @@ def suest(
                 "Pass a column name, a list of them, or None.",
             )
     specs = [_equation_spec(data, eq) for eq in equations]
-    names = [s["y"] for s in specs]
-    if len(set(names)) != len(names):
-        raise MethodIncompatibility(
-            "Each equation needs a distinct dependent variable.",
-            recovery_hint="Copy the column under a new name for a second equation.",
-        )
+    if subset is None or isinstance(subset, str):
+        rules: List[Any] = [subset] * len(specs)
+    else:
+        rules = list(subset)
+        if len(rules) != len(specs):
+            raise _fail(
+                f"sp.suest: subset= has {len(rules)} entries for {len(specs)} "
+                "equations.",
+                "Give one condition per equation, None for all rows.",
+            )
+    labels_eq = _equation_names([s["y"] for s in specs], names, subset is not None)
     n = len(data)
     named = {c: c for s in specs for c in s["columns"]}
     for c in cl_names:
@@ -451,9 +536,9 @@ def suest(
     # rows in at least one equation's estimation sample (Stata's union of
     # the e(sample)s): the clusters and the robust n are counted on them
     used = np.zeros(n, dtype=bool)
-    for spec in specs:
-        y = spec["y"]
-        fit = _fit_equation(data, spec, tol=1e-12)
+    for j, (spec, y) in enumerate(zip(specs, labels_eq)):
+        mask = _subset_mask(data, rules[j], j)
+        fit = _fit_equation(data, spec, tol=1e-12, mask=mask)
         used[fit["rows"]] = True
         F = np.zeros((n, len(fit["names"])))
         F[fit["rows"]] = fit["IF"]
@@ -526,7 +611,7 @@ def suest(
         n_obs=n_obs,
         n_clusters=G,
         vce=vce,
-        equations=names,
+        equations=labels_eq,
         cluster_info=cluster_info,
         omitted=omitted,
         absorbed=absorbed,

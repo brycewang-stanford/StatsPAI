@@ -537,3 +537,13 @@ def prediction_design(design_info: Any, names: Sequence[str], data: Any) -> np.n
         ),
         diagnostics={"columns": bad},
     )
+
+
+def check_conf_level(conf_level: Optional[float], level: float) -> None:
+    """``tidy(conf_level=)`` of a result that keeps only its own interval."""
+    if conf_level is not None and abs(float(conf_level) - level) > 1e-12:
+        raise MethodIncompatibility(
+            f"tidy: the intervals of this result have level {level}; got "
+            f"conf_level={conf_level}.",
+            recovery_hint=f"Refit with level={conf_level}.",
+        )

@@ -61,7 +61,11 @@ from ..core._collinear import drop_collinear, independent_columns
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._nnmatch_pivot import stata_pivot_order
-from ._nnmatch_weighted import weighted_metric_transform, weighted_neighbour_sets
+from ._nnmatch_weighted import (
+    counted_weights,
+    weighted_metric_transform,
+    weighted_neighbour_sets,
+)
 
 __all__ = ["nnmatch"]
 
@@ -431,7 +435,11 @@ def nnmatch(
         uses weighted moments. Every formula is ``nnmatch.ado`` 1.3.1's,
         the variance included (for the population ATE it keeps the
         ``K_m^2 + 2 K_m - K'_m`` factor of the unweighted formula). With
-        unit weights the results are the unweighted ones.
+        unit weights the results are the unweighted ones. Weights that
+        should reach ``n_matches`` exactly (0.7 + 0.2 + 0.1) do so here
+        whatever their rounding. ``nnmatch.ado`` adds them up in single
+        precision and may then take one more unit; ``dtol=0`` reproduces
+        that.
 
     Returns
     -------
@@ -816,7 +824,13 @@ def nnmatch(
                 continue
             wg = W[rows]
             sets = weighted_neighbour_sets(
-                Xw[rows], Xw[rows], h + wg, wg, dtol, exact_rows=code, exact_pool=code
+                Xw[rows],
+                Xw[rows],
+                h + counted_weights(wg, dtol),
+                wg,
+                dtol,
+                exact_rows=code,
+                exact_pool=code,
             )
             for local, s in enumerate(sets):
                 ws = wg[s]

@@ -90,6 +90,7 @@ def tmle(
     se_method: str = "influence",
     n_boot: int = 200,
     design: Optional[Any] = None,
+    reference: Any = None,
 ) -> CausalResult:
     """
     Estimate causal effects using TMLE with Super Learner.
@@ -101,7 +102,8 @@ def tmle(
     y : str
         Outcome variable (binary or continuous).
     treat : str
-        Binary treatment variable (0/1).
+        Binary treatment variable (0/1); any discrete variable with
+        ``estimand='TSM'``.
     covariates : list of str
         Covariate names.
     outcome_library : list of sklearn estimators, optional
@@ -134,8 +136,16 @@ def tmle(
         - ``'OR'``: the marginal odds ratio; needs an outcome in [0, 1].
           It is not the coefficient of a logistic regression, which is a
           conditional odds ratio.
+        - ``'TSM'``: the treatment-specific mean ``E[Y(a)]`` of every level
+          of a treatment with two or more values (numbers or labels), with
+          all differences, ratios and odds ratios against ``reference=``
+          and a joint test of equal means (R ``tmle3``'s
+          ``tmle3_TSM_all``). The treatment probabilities come from one
+          Super Learner per level, rescaled to add up to one; each mean has
+          its own targeting step. ``Q`` and ``g1W`` then have one column per
+          level, in sorted order.
 
-        For the last four each arm's mean is targeted
+        For ``'EY1'``, ``'EY0'``, ``'RR'`` and ``'OR'`` each arm's mean is targeted
         (``fluctuation='per_arm'``), and ``result.detail`` lists all of
         EY1, EY0, ATE, RR and OR that are defined for the outcome. The
         ratio and odds-ratio intervals are built on the log scale and are
@@ -237,6 +247,9 @@ def tmle(
         too: the estimator is refitted with every replicate's weights
         and the replicate variance replaces the linearisation (R
         ``svrepdesign`` / Stata ``svy brr`` / ``svy jackknife``).
+    reference : optional
+        With ``estimand='TSM'``, the treatment level the contrasts are taken
+        against; the lowest by default.
 
     Returns
     -------
@@ -305,6 +318,40 @@ def tmle(
     ('ATE', 2.0)
     >>> report = result.summary()
     """
+    if isinstance(estimand, str) and estimand.upper() == "TSM":
+        if design is not None or se_method != "influence" or fluctuation == "single":
+            raise MethodIncompatibility(
+                "tmle: estimand='TSM' targets each mean on its own and reports "
+                "influence-function standard errors; design=, "
+                "se_method='bootstrap' and fluctuation='single' do not apply.",
+                recovery_hint="Drop them; weights= and cluster= work.",
+            )
+        from ._multi_arm import fit_tsm
+
+        return fit_tsm(
+            data,
+            y,
+            treat,
+            list(covariates),
+            outcome_library=outcome_library,
+            propensity_library=propensity_library,
+            n_folds=n_folds,
+            alpha=alpha,
+            propensity_bounds=propensity_bounds,
+            random_state=random_state,
+            Q=Q,
+            g1W=g1W,
+            q_bound=q_bound,
+            fold_indices=fold_indices,
+            weights=weights,
+            cluster=cluster,
+            reference=reference,
+        )
+    if reference is not None:
+        raise MethodIncompatibility(
+            "tmle: reference= names the base level of estimand='TSM'.",
+            recovery_hint="Drop it, or pass estimand='TSM'.",
+        )
     if design is not None and getattr(design, "is_replicate_design", False):
         _args = dict(locals())
         from ..survey._replicate_refit import replicate_refit
@@ -597,7 +644,7 @@ class TMLE:
         if not isinstance(estimand, str) or estimand.upper() not in _ESTIMANDS:
             raise MethodIncompatibility(
                 f"tmle: unknown estimand={estimand!r}.",
-                recovery_hint="Use one of " + ", ".join(_ESTIMANDS) + ".",
+                recovery_hint="Use one of " + ", ".join(_ESTIMANDS) + ", TSM.",
                 diagnostics={"estimand": estimand},
             )
         estimand = estimand.upper()

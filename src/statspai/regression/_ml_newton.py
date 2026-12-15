@@ -218,22 +218,18 @@ def logit_newton(
     return b, np.linalg.inv(info)
 
 
-def mlogit_newton(
-    X: np.ndarray,
-    y_idx: np.ndarray,
-    n_cats: int,
-    base: int,
-    maxiter: int = 100,
-    tol: float = 1e-8,
-) -> Tuple[np.ndarray, float, np.ndarray, np.ndarray, int, bool]:
-    """Multinomial logit by Newton-Raphson with the analytic Hessian.
+def mlogit_derivatives(
+    X: np.ndarray, y_idx: np.ndarray, n_cats: int, base: int
+) -> Tuple[
+    Callable[[np.ndarray], Tuple[float, np.ndarray]],
+    Callable[[np.ndarray], Tuple[float, np.ndarray, np.ndarray]],
+]:
+    """Closed-form pieces of the multinomial logit likelihood.
 
-    ``theta`` stacks the ``k`` coefficients of each non-base category.
-    Score of observation ``i``: ``(1[y_i = a] - P_ia) x_i`` in block ``a``;
-    Hessian block ``(a, b)``: ``-sum_i P_ia (1[a = b] - P_ib) x_i x_i'``.
-    The log-likelihood is globally concave, so Newton from zero converges;
-    step halving guards the first steps. Returns
-    ``(theta, loglik, scores, Hessian, iterations, converged)``.
+    Returns ``(parts, derivatives)``: ``parts(theta)`` is the log-likelihood
+    and the ``(n, J)`` probabilities, ``derivatives(theta)`` the
+    log-likelihood, the per-observation scores and the Hessian. ``theta``
+    stacks the ``k`` coefficients of each non-base category.
     """
     n, k = X.shape
     non_base = [j for j in range(n_cats) if j != base]
@@ -264,7 +260,28 @@ def mlogit_newton(
                     H[b * k : (b + 1) * k, a * k : (a + 1) * k] = blk.T
         return ll, S, H
 
-    theta = np.zeros(m * k)
+    return parts, derivatives
+
+
+def mlogit_newton(
+    X: np.ndarray,
+    y_idx: np.ndarray,
+    n_cats: int,
+    base: int,
+    maxiter: int = 100,
+    tol: float = 1e-8,
+) -> Tuple[np.ndarray, float, np.ndarray, np.ndarray, int, bool]:
+    """Multinomial logit by Newton-Raphson with the analytic Hessian.
+
+    ``theta`` stacks the ``k`` coefficients of each non-base category.
+    Score of observation ``i``: ``(1[y_i = a] - P_ia) x_i`` in block ``a``;
+    Hessian block ``(a, b)``: ``-sum_i P_ia (1[a = b] - P_ib) x_i x_i'``.
+    The log-likelihood is globally concave, so Newton from zero converges;
+    step halving guards the first steps. Returns
+    ``(theta, loglik, scores, Hessian, iterations, converged)``.
+    """
+    parts, derivatives = mlogit_derivatives(X, y_idx, n_cats, base)
+    theta = np.zeros((n_cats - 1) * X.shape[1])
     ll, S, H = derivatives(theta)
     converged, polish, it = False, 0, 0
     for it in range(1, maxiter + 1):

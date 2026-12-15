@@ -265,6 +265,12 @@ def test_parity_stata_matches_csdid(key):
             _close(agg.detail["att"], cells.b, rtol, f"{type_} cells")
             _close(agg.detail["se"], cells.se, rtol, f"{type_} cell SEs")
             _close(agg.detail["ci_lower"], cells.ll, rtol, f"{type_} cell CI")
+        if type_ == "dynamic":
+            ref_pre = ref[ref.name == "Pre_avg"].iloc[0]
+            pre = agg.model_info["pre_average"]
+            _close([pre["estimate"], pre["se"]], [ref_pre.b, ref_pre.se], rtol, "Pre")
+            _close(list(pre["ci"]), [ref_pre.ll, ref_pre.ul], rtol, "Pre_avg CI")
+            assert pre["event_times"] == [-4, -3, -2, -1][-len(pre["event_times"]) :]
 
 
 def test_stata_wboot_estat_is_analytic():

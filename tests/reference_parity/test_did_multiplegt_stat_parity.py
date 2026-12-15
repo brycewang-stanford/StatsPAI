@@ -11,12 +11,13 @@ rows missing), written with ``to_csv`` and read with ``import delimited
     did_multiplegt_stat y g t d, estimator(as was) placebo(1) exact_match ///
         graph_off switchers(up)
 
-Numbers are ``e(AS)``, ``e(WAS)``, ``e(Placebo_1_AS)`` and
-``e(Placebo_1_WAS)`` (estimate, SE; pooled row then periods 2-6, or 3-6
-for the placebo) read at full precision. Stata keeps intermediate
-variables in single precision (relative 6e-8), so the measured gap is up
-to 1.6e-7 in absolute terms (1.8e-6 relative on the smallest estimate);
-the tolerance is 5e-7 absolute. Switcher and stayer counts agree exactly.
+and the second one with ``switchers(down)``. Numbers are ``e(AS)``,
+``e(WAS)``, ``e(Placebo_1_AS)`` and ``e(Placebo_1_WAS)`` (estimate, SE; pooled
+row then periods 2-6, or 3-6 for the placebo) read at full precision. Stata
+keeps intermediate variables in single precision (relative 6e-8), so the
+measured gap is up to 1.6e-7 in absolute terms (1.8e-6 relative on the
+smallest estimate); the tolerance is 5e-7 absolute. Switcher and stayer counts
+agree exactly.
 
 The ``tiny`` panel below is checked the same way with ``estimator(as)``
 and ``placebo(1)``.
@@ -112,6 +113,36 @@ _STATA = {
         (0.2854277988274892, 1.4218688884425819, 5, 22),
         (1.285723050435384, 3.07327980047456, 3, 22),
     ],
+    ("down", "AS", 0): [
+        (0.11740420004986, 0.351898199781756, 22, 210),
+        (0.631611051693405, 0.810374175577176, 3, 39),
+        (0.00697661835748791, 1.28719058803483, 6, 38),
+        (0.306798011695906, 0.492245966631838, 3, 49),
+        (0.00958264880952383, 0.738609016733384, 7, 47),
+        (-0.124607207207207, 1.95223478834995, 3, 37),
+    ],
+    ("down", "AS", 1): [
+        (0.232229403617197, 0.526677158960728, 12, 121),
+        (0.44779717948718, 0.797158149410295, 5, 31),
+        (0.40082, 1.08119719610728, 1, 20),
+        (-0.473576923076923, 1.45891734626533, 5, 39),
+        (2.47937096774194, 0.607254250204435, 1, 31),
+    ],
+    ("down", "WAS", 0): [
+        (0.11740420004986, 0.351898199781756, 22, 210),
+        (0.631611051693405, 0.810374175577176, 3, 39),
+        (0.00697661835748791, 1.28719058803483, 6, 38),
+        (0.306798011695906, 0.492245966631838, 3, 49),
+        (0.00958264880952383, 0.738609016733384, 7, 47),
+        (-0.124607207207207, 1.95223478834995, 3, 37),
+    ],
+    ("down", "WAS", 1): [
+        (0.232229403617197, 0.526677158960728, 12, 121),
+        (0.44779717948718, 0.797158149410295, 5, 31),
+        (0.40082, 1.08119719610728, 1, 20),
+        (-0.473576923076923, 1.45891734626533, 5, 39),
+        (2.47937096774194, 0.607254250204435, 1, 31),
+    ],
 }
 
 
@@ -122,7 +153,7 @@ def results() -> dict:
         sw: sp.did_multiplegt_stat(
             df, "y", "g", "t", "d", placebo=1, switchers=sw
         ).detail
-        for sw in (None, "up")
+        for sw in (None, "up", "down")
     }
 
 

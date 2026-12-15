@@ -124,12 +124,15 @@ def _attrition_frame():
     )
 
 
-def test_attrition_bounds_alpha_is_removed():
-    # Deprecated in 1.42 (no interval is computed), removed in 1.43.
+def test_attrition_bounds_alpha_is_refused_where_there_is_no_interval():
+    # Deprecated in 1.42 (no interval was computed), removed in 1.43; back as a
+    # keyword with the intervals of the extreme-value methods. Lee's bounds
+    # still have no interval here.
     df = _attrition_frame()
-    with pytest.raises(TypeError, match="alpha"):
+    with pytest.raises(MethodIncompatibility, match="alpha"):
         sp.attrition_bounds(df, "y", "t", "o", alpha=0.1)
-    assert "alpha" not in inspect.signature(sp.attrition_bounds).parameters
+    alpha = inspect.signature(sp.attrition_bounds).parameters["alpha"]
+    assert alpha.kind is inspect.Parameter.KEYWORD_ONLY
 
 
 def test_balance_check_alpha_is_removed():

@@ -23,7 +23,7 @@ confounders affected by treatment.
 """
 
 import warnings
-from typing import Any, List, Optional, Tuple
+from typing import Any, Callable, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -33,6 +33,7 @@ from .._input_validation import check_columns
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
+from ._interactions import BoolOrList, split_terms
 
 
 def _attach_mediate_provenance(
@@ -62,6 +63,8 @@ def _mediate_robust(
     treat_values: Optional[Tuple[float, float]] = None,
     weights: Optional[str] = None,
     design: Any = None,
+    treat_by: Sequence[str] = (),
+    mediator_by: Sequence[str] = (),
 ) -> CausalResult:
     """Potential-outcome mediation packaged as a ``CausalResult``."""
     fit = _po_fit(
@@ -77,6 +80,8 @@ def _mediate_robust(
         treat_values=treat_values,
         weights=weights,
         design=design,
+        treat_by=treat_by,
+        mediator_by=mediator_by,
     )
     res = _po_result(fit, interaction=interaction, alpha=alpha)
     if design is not None:
@@ -101,6 +106,8 @@ def _po_fit(
     treat_values: Optional[Tuple[float, float]] = None,
     weights: Optional[str] = None,
     design: Any = None,
+    treat_by: Sequence[str] = (),
+    mediator_by: Sequence[str] = (),
 ) -> dict:
     """Potential-outcome means, effects and their sandwich variance."""
     from ._po_means import potential_outcome_mediation
@@ -111,6 +118,8 @@ def _po_fit(
         and treat_values is None
         and weights is None
         and design is None
+        and not treat_by
+        and not mediator_by
     ):
         return potential_outcome_mediation(
             data,
@@ -135,6 +144,8 @@ def _po_fit(
         alpha=alpha,
         weights=weights,
         design=design,
+        treat_by=treat_by,
+        mediator_by=mediator_by,
     )
 
 
@@ -198,6 +209,8 @@ def _mediate_po_bootstrap(
     seed: int,
     pvalue_method: str,
     weights: Optional[str] = None,
+    treat_by: Sequence[str] = (),
+    mediator_by: Sequence[str] = (),
 ) -> CausalResult:
     """``inference='bootstrap'`` for the potential-outcome estimator.
 
@@ -219,6 +232,8 @@ def _mediate_po_bootstrap(
         outcome_model=outcome_model,
         treat_values=treat_values,
         weights=weights,
+        treat_by=treat_by,
+        mediator_by=mediator_by,
     )
     cols = (
         [y, treat, mediator] + list(covariates or []) + ([weights] if weights else [])
@@ -325,6 +340,8 @@ def mediate(
     treat_values: Optional[Tuple[float, float]] = None,
     weights: Optional[str] = None,
     design: Any = None,
+    treat_by_covariates: BoolOrList = False,
+    mediator_by_covariates: BoolOrList = False,
 ) -> CausalResult:
     """
     Causal mediation analysis.
@@ -445,6 +462,15 @@ def mediate(
         keep reporting conventions aligned across a mediation study.
     seed : int, default 42
         Random seed for reproducibility.
+    treat_by_covariates : bool or list of str, default False
+        Treatment x covariate products in the outcome and the mediator model
+        (``cxd`` of Stata ``cmed``): ``True`` for every covariate, or the
+        names of some. Writing ``'d:x'`` in ``covariates`` is the same. The
+        potential-outcome estimator is used, so the effects average over the
+        covariates.
+    mediator_by_covariates : bool or list of str, default False
+        Mediator x covariate products in the outcome model (``cxm``), or
+        ``'m:x'`` in ``covariates``.
 
     Returns
     -------
@@ -488,6 +514,18 @@ def mediate(
     ----------
     imai2010general, vanderweele2014unification
     """
+    by_d: List[str] = []
+    by_m: List[str] = []
+    if isinstance(data, pd.DataFrame):
+        covariates, by_d, by_m = split_terms(
+            covariates,
+            treat,
+            [mediator],
+            treat_by_covariates,
+            mediator_by_covariates,
+            data.columns,
+            "mediate",
+        )
     if isinstance(data, pd.DataFrame) and covariates:
         # a plain text / category covariate becomes g[T.level] indicators
         # (core/_covariates.py); it used to be cast to float. ``C(g)``
@@ -503,6 +541,8 @@ def mediate(
             )
             cols = info["columns"] if info else {}
             covariates = [n for c in covariates for n in (cols.get(c) or [c])]
+            by_d = [n for c in by_d for n in (cols.get(c) or [c])]
+            by_m = [n for c in by_m for n in (cols.get(c) or [c])]
     if inference not in ("bootstrap", "delta", "robust"):
         raise ValueError(
             "inference must be 'bootstrap', 'delta' or 'robust'; " f"got {inference!r}"
@@ -513,6 +553,8 @@ def mediate(
         or outcome_model != "linear"
         or treat_values is not None
         or weights is not None
+        or by_d
+        or by_m
     )
     if design is not None:
         from ..survey.linearization import check_design
@@ -553,6 +595,8 @@ def mediate(
             seed=seed,
             pvalue_method=pvalue_method,
             weights=weights,
+            treat_by=by_d,
+            mediator_by=by_m,
         )
         _attach_mediate_provenance(
             _result,
@@ -572,13 +616,16 @@ def mediate(
                 "outcome_model": outcome_model,
                 "treat_values": treat_values,
                 "weights": weights,
+                "treat_by_covariates": by_d,
+                "mediator_by_covariates": by_m,
             },
         )
         return _result
     if inference == "delta" and po_only:
         raise MethodIncompatibility(
-            "mediate: interaction=True, a non-linear mediator_model or "
-            "outcome_model, treat_values= and weights= are estimated from "
+            "mediate: interaction=True, covariate interactions, a non-linear "
+            "mediator_model or outcome_model, treat_values= and weights= are "
+            "estimated from "
             "potential-outcome means, which have no closed-form delta "
             "(Sobel) variance here.",
             recovery_hint="Pass inference='robust' (sandwich) or "
@@ -606,6 +653,8 @@ def mediate(
             alpha=alpha,
             weights=weights,
             design=design,
+            treat_by=by_d,
+            mediator_by=by_m,
         )
         _attach_mediate_provenance(
             _result,
@@ -622,6 +671,8 @@ def mediate(
                 "outcome_model": outcome_model,
                 "treat_values": treat_values,
                 "weights": weights,
+                "treat_by_covariates": by_d,
+                "mediator_by_covariates": by_m,
             },
         )
         return _result
@@ -1083,11 +1134,14 @@ def mediate_interventional(
     mediator: str,
     covariates: Optional[List[str]] = None,
     tv_confounders: Optional[List[str]] = None,
-    n_mc: int = 500,
+    n_mc: Optional[int] = 500,
     n_boot: int = 500,
     alpha: float = 0.05,
     pvalue_method: str = "bootstrap_sign",
     seed: int = 42,
+    interaction: bool = False,
+    confounder_models: Union[str, Mapping[str, str], None] = None,
+    mediator_model: str = "linear",
 ) -> CausalResult:
     """
     Interventional (in)direct effects (VanderWeele, Vansteelandt,
@@ -1131,8 +1185,11 @@ def mediate_interventional(
         modelled linearly on ``[1, D, covariates]`` and integrated over
         its law under the intervened treatment, so the D -> L -> Y path
         is part of the direct effect.
-    n_mc : int, default 500
-        Monte Carlo draws of M for the stochastic intervention.
+    n_mc : int or None, default 500
+        Monte Carlo draws of M for the stochastic intervention. ``None``
+        computes the means exactly (the outcome model is linear in the
+        mediator and the confounders, so their conditional means suffice),
+        as do the last three options; ``n_mc`` then plays no role.
     n_boot : int, default 500
         Nonparametric bootstrap replications.
     alpha : float, default 0.05
@@ -1151,6 +1208,15 @@ def mediate_interventional(
           causal-inference surface (e.g. ``sp.aipw``, ``sp.dml``).
     seed : int, default 42
         Random seed.
+    interaction : bool, default False
+        Include the treatment x mediator product in the outcome model, as
+        Stata ``cmed`` does by default.
+    confounder_models : str or dict, optional
+        Model of each treatment-induced confounder given treatment and
+        covariates: ``'linear'`` (default), ``'logit'``, ``'poisson'`` or
+        ``'ologit'``, one for all or ``{'l1': 'logit'}``.
+    mediator_model : {'linear', 'logit', 'poisson', 'ologit'}, default 'linear'
+        Model of the mediator given treatment and covariates.
 
     Returns
     -------
@@ -1182,14 +1248,20 @@ def mediate_interventional(
 
     Notes
     -----
-    **Linear outcome model assumption.** The current implementation
-    hard-codes an OLS outcome regression Y ~ D + M + X_base + X_tv.
+    **Linear outcome model assumption.** The outcome regression is OLS,
+    Y ~ D + M (+ D x M) + X_base + X_tv.
     This permits the Monte-Carlo integration to collapse analytically
     via the linearity of OLS predictions in the treatment-induced
     confounder block (X_tv), giving an O(n_mc + n) cost instead of
     O(n × n_mc). Non-linear outcome models (gradient boosting, neural
     nets, etc.) would break this vectorisation and are not currently
-    supported — passing a custom learner is not exposed via the API.
+    supported; ``sp.mediate_mr(post_confounders=...)`` takes learners.
+
+    With ``interaction=True`` and linear models the estimates equal Stata
+    ``cmed linear y m l d = c`` (regression with residuals); with a logit
+    confounder model they are the limit of ``cmed simulate`` as its number
+    of simulations grows
+    (``tests/reference_parity/test_mediation_cmed_parity.py``).
 
     References
     ----------
@@ -1310,8 +1382,26 @@ def mediate_interventional(
         total = EY_11 - EY_00
         return float(iie), float(ide), float(total)
 
+    exact = (
+        n_mc is None
+        or interaction
+        or confounder_models is not None
+        or mediator_model != "linear"
+    )
+    compute: Callable[..., Tuple[float, float, float]] = _compute
+    l_families: List[str] = ["linear"] * len(tv_confounders)
+    if exact:
+        from . import _densities as dens
+        from . import _interventional as itv
+
+        m_family = dens.check_family(
+            M, mediator_model, mediator, "mediate_interventional"
+        )
+        l_families = itv.families(confounder_models, tv_confounders, X_tv)
+        compute = itv.exact_effects(bool(interaction), m_family, l_families)
+
     rng = np.random.default_rng(seed)
-    iie_hat, ide_hat, total_hat = _compute(Y, D, M, X_base, X_tv, rng)
+    iie_hat, ide_hat, total_hat = compute(Y, D, M, X_base, X_tv, rng)
 
     # Bootstrap — failures leave NaN and are reported rather than silently
     # substituted with the point estimate (which would shrink SE).
@@ -1323,7 +1413,7 @@ def mediate_interventional(
     for b in range(n_boot):
         idx = rng.integers(0, n, size=n)
         try:
-            a, d, t = _compute(Y[idx], D[idx], M[idx], X_base[idx], X_tv[idx], rng)
+            a, d, t = compute(Y[idx], D[idx], M[idx], X_base[idx], X_tv[idx], rng)
             boot_iie[b], boot_ide[b], boot_total[b] = a, d, t
         except Exception as e:
             n_failed += 1
@@ -1403,7 +1493,10 @@ def mediate_interventional(
         "n_boot": n_boot,
         "n_boot_failed": n_failed,
         "n_boot_success": n_success,
-        "n_mc": n_mc,
+        "n_mc": None if exact else n_mc,
+        "interaction": bool(interaction),
+        "mediator_model": mediator_model,
+        "confounder_models": dict(zip(tv_confounders, l_families)),
         "pvalue_method": pvalue_method,
         "tv_confounders": tv_confounders,
         "covariates": covariates,
@@ -1441,6 +1534,9 @@ def mediate_interventional(
                 "alpha": alpha,
                 "pvalue_method": pvalue_method,
                 "seed": seed,
+                "interaction": bool(interaction),
+                "confounder_models": confounder_models,
+                "mediator_model": mediator_model,
             },
             data=data,
             overwrite=False,

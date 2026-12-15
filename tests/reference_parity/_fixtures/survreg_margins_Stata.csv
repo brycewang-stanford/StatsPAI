@@ -1,0 +1,204 @@
+R|exponential|median time|pred|_cons|    2.04606716399464|    .123094457661035
+R|exponential|median time|dydx|x|    1.09309690117322|    .151862188382584
+R|exponential|median time|dydx|0b.f|                   0|                   0
+R|exponential|median time|dydx|1.f|   -.804825565359971|    .199548720423649
+R|exponential|mean time|pred|_cons|    2.95185095082081|    .177587763801515
+R|exponential|mean time|dydx|x|    1.57700547645169|     .21909059656944
+R|exponential|mean time|dydx|0b.f|                   0|                   0
+R|exponential|mean time|dydx|1.f|   -1.16111785192549|    .287887949368621
+R|exponential|median lntime|pred|_cons|    .547703351923663|   .0488506455047303
+R|exponential|median lntime|dydx|x|    .534242922228088|   .0520564891231516
+R|exponential|median lntime|dydx|0b.f|                   0|                   0
+R|exponential|median lntime|dydx|1.f|   -.407487651195699|    .097325506390706
+R|exponential|mean lntime|pred|_cons|    .337000607603795|   .0488506454858025
+R|exponential|mean lntime|dydx|x|    .534242922228088|   .0520565179195089
+R|exponential|mean lntime|dydx|0b.f|                   0|                   0
+R|exponential|mean lntime|dydx|1.f|   -.407487651195699|   .0973255063907203
+R|exponential|hr|pred|_cons|    1.39742642606328|    .129370968674991
+R|exponential|hr|dydx|x|   -.746565177514915|    .110350344448883
+R|exponential|hr|dydx|0b.f|                   0|                   0
+R|exponential|hr|dydx|1.f|    .561065281860297|    .168796531712747
+R|exponential|xb|pred|_cons|   -.914216272505328|    .048850645406139
+R|exponential|xb|dydx|x|   -.534242921833328|   .0520565087887809
+R|exponential|xb|dydx|0b.f|                   0|                   0
+R|exponential|xb|dydx|1.f|    .407487651195699|   .0973255063907064
+R|weibull|median time|pred|_cons|     2.3375988798669|    .101082834084334
+R|weibull|median time|dydx|x|    1.15767169495313|    .117183495640048
+R|weibull|median time|dydx|0b.f|                   0|                   0
+R|weibull|median time|dydx|1.f|   -.901606159267333|    .157628428861104
+R|weibull|mean time|pred|_cons|    2.72791822876959|    .111632903635363
+R|weibull|mean time|dydx|x|    1.35097331992168|     .13682716015468
+R|weibull|mean time|dydx|0b.f|                   0|                   0
+R|weibull|mean time|dydx|1.f|   -1.05215137559286|    .183432063262278
+R|weibull|median lntime|pred|_cons|    .702391995633347|   .0371719297833198
+R|weibull|median lntime|dydx|x|    .495239668597281|   .0366220008938536
+R|weibull|median lntime|dydx|0b.f|                   0|                   0
+R|weibull|median lntime|dydx|1.f|    -.39872592544639|   .0669959885520479
+R|weibull|mean lntime|pred|_cons|    .557239878180642|   .0398496808495776
+R|weibull|mean lntime|dydx|x|    .495239668597281|   .0366221241750327
+R|weibull|mean lntime|dydx|0b.f|                   0|                   0
+R|weibull|mean lntime|dydx|1.f|    -.39872592544639|   .0669959885520343
+R|weibull|hr|pred|_cons|    1.70738575733251|    .170256777011165
+R|weibull|hr|dydx|x|   -1.22742197777182|    .182653430293984
+R|weibull|hr|dydx|0b.f|                   0|                   0
+R|weibull|hr|dydx|1.f|    .958278721706714|    .231435665944594
+R|weibull|xb|pred|_cons|    -1.3861048057395|   .0788963891690591
+R|weibull|xb|dydx|x|   -.718889666085344|   .0575356908826544
+R|weibull|xb|dydx|0b.f|                   0|                   0
+R|weibull|xb|dydx|1.f|    .578790362809605|   .0996261469074883
+R|weibull, time|median time|pred|_cons|     2.3375988798669|    .101082834167619
+R|weibull, time|median time|dydx|x|    1.15767169495313|    .117183726815652
+R|weibull, time|median time|dydx|0b.f|                   0|                   0
+R|weibull, time|median time|dydx|1.f|   -.901606159267333|    .157628429584061
+R|weibull, time|mean time|pred|_cons|    2.72791822876959|    .111632903657711
+R|weibull, time|mean time|dydx|x|    1.35097332150072|     .13682733027197
+R|weibull, time|mean time|dydx|0b.f|                   0|                   0
+R|weibull, time|mean time|dydx|1.f|   -1.05215137559286|    .183432063049948
+R|weibull, time|median lntime|pred|_cons|    .702391995633347|   .0371719298860272
+R|weibull, time|median lntime|dydx|x|    .495239668597281|    .036622170783584
+R|weibull, time|median lntime|dydx|0b.f|                   0|                   0
+R|weibull, time|median lntime|dydx|1.f|    -.39872592544639|   .0669959885500363
+R|weibull, time|mean lntime|pred|_cons|    .557239878180642|   .0398496808693455
+R|weibull, time|mean lntime|dydx|x|    .495239668597281|   .0366221167744185
+R|weibull, time|mean lntime|dydx|0b.f|                   0|                   0
+R|weibull, time|mean lntime|dydx|1.f|    -.39872592544639|   .0669959885500362
+R|weibull, time|hr|pred|_cons|    1.70738575733251|      .1702567769719
+R|weibull, time|hr|dydx|x|    -1.2274219769823|    .182653734489315
+R|weibull, time|hr|dydx|0b.f|                   0|                   0
+R|weibull, time|hr|dydx|1.f|    .958278721706714|    .231435667827595
+R|weibull, time|xb|pred|_cons|     .95488100173495|   .0342097899292868
+R|weibull, time|xb|dydx|x|    .495239668597281|   .0366220975137517
+R|weibull, time|xb|dydx|0b.f|                   0|                   0
+R|weibull, time|xb|dydx|1.f|    -.39872592544639|   .0669959885500463
+R|gompertz|median time|pred|_cons|    2.39517979240803|    .111261997487773
+R|gompertz|median time|dydx|x|    1.24324902777877|     .10745290466459
+R|gompertz|median time|dydx|0b.f|                   0|                   0
+R|gompertz|median time|dydx|1.f|   -1.02983044837035|    .176662542373092
+R|gompertz|median lntime|pred|_cons|    .693895603310916|   .0432141537787798
+R|gompertz|median lntime|dydx|x|    .561890158578436|   .0400227528215585
+R|gompertz|median lntime|dydx|0b.f|                   0|                   0
+R|gompertz|median lntime|dydx|1.f|    -.47281537050599|   .0787123770732527
+R|gompertz|hr|pred|_cons|     1.7538654621291|    .181908551325736
+R|gompertz|hr|dydx|x|   -1.23790679527724|    .193003833114436
+R|gompertz|hr|dydx|0b.f|                   0|                   0
+R|gompertz|hr|dydx|1.f|    1.00491222031378|    .247155458587204
+R|gompertz|xb|pred|_cons|   -1.32570014855617|   .0780117140679916
+R|gompertz|xb|dydx|x|   -.705816279406904|   .0583649717648092
+R|gompertz|xb|dydx|0b.f|                   0|                   0
+R|gompertz|xb|dydx|1.f|    .591333694037703|    .102359270008085
+R|loglogistic|median time|pred|_cons|    2.21709415545625|    .104420498672414
+R|loglogistic|median time|dydx|x|    1.14452376495578|    .127545657310697
+R|loglogistic|median time|dydx|0b.f|                   0|                   0
+R|loglogistic|median time|dydx|1.f|   -.709304761773696|    .178164644882708
+R|loglogistic|mean time|pred|_cons|    3.53846522819221|    .225997981885885
+R|loglogistic|mean time|dydx|x|    1.82665112882915|    .220541857433201
+R|loglogistic|mean time|dydx|0b.f|                   0|                   0
+R|loglogistic|mean time|dydx|1.f|   -1.13204494700898|    .288935333279783
+R|loglogistic|median lntime|pred|_cons|    .647444753654095|   .0401713274689922
+R|loglogistic|median lntime|dydx|x|    .516226954511673|   .0421014963921509
+R|loglogistic|median lntime|dydx|0b.f|                   0|                   0
+R|loglogistic|median lntime|dydx|1.f|   -.328379760340753|   .0808127422565651
+R|loglogistic|mean lntime|pred|_cons|    .647444753654095|   .0401713274689922
+R|loglogistic|mean lntime|dydx|x|    .516226954511673|   .0421014963921509
+R|loglogistic|mean lntime|dydx|0b.f|                   0|                   0
+R|loglogistic|mean lntime|dydx|1.f|   -.328379760340753|   .0808127422565651
+R|loglogistic|xb|pred|_cons|    .647444753654095|   .0401713274693069
+R|loglogistic|xb|dydx|x|    .516226954906433|   .0421014923414269
+R|loglogistic|xb|dydx|0b.f|                   0|                   0
+R|loglogistic|xb|dydx|1.f|   -.328379760340753|   .0808127422565619
+R|lognormal|median time|pred|_cons|    2.06058471398614|    .105595909090768
+R|lognormal|median time|dydx|x|    1.05574550336156|     .13020354280013
+R|lognormal|median time|dydx|0b.f|                   0|                   0
+R|lognormal|median time|dydx|1.f|   -.649049397719573|    .178822378957557
+R|lognormal|mean time|pred|_cons|    3.22139584308011|    .201763923320673
+R|lognormal|mean time|dydx|x|    1.65048985641145|    .214158480432621
+R|lognormal|mean time|dydx|0b.f|                   0|                   0
+R|lognormal|mean time|dydx|1.f|   -1.01468530634822|    .282526284029017
+R|lognormal|median lntime|pred|_cons|     .57548887174405|   .0437751297528726
+R|lognormal|median lntime|dydx|x|    .512352389527711|   .0464097926071127
+R|lognormal|median lntime|dydx|0b.f|                   0|                   0
+R|lognormal|median lntime|dydx|1.f|   -.323043621952428|   .0877369164631443
+R|lognormal|mean lntime|pred|_cons|     .57548887174405|   .0437751297528726
+R|lognormal|mean lntime|dydx|x|    .512352389527711|   .0464097926071127
+R|lognormal|mean lntime|dydx|0b.f|                   0|                   0
+R|lognormal|mean lntime|dydx|1.f|   -.323043621952428|   .0877369164631443
+R|lognormal|xb|pred|_cons|     .57548887174405|   .0437751297520065
+R|lognormal|xb|dydx|x|    .512352389527711|   .0464097926071127
+R|lognormal|xb|dydx|0b.f|                   0|                   0
+R|lognormal|xb|dydx|1.f|   -.323043621952428|   .0877369164631439
+R|ggamma|median time|pred|_cons|    2.37633831154506|    .107435899606453
+R|ggamma|median time|dydx|x|    1.16620029984327|    .116492839060477
+R|ggamma|median time|dydx|0b.f|                   0|                   0
+R|ggamma|median time|dydx|1.f|   -.934963485623513|     .15768017235505
+R|ggamma|mean time|pred|_cons|    2.72073977571891|    .108491546907944
+R|ggamma|mean time|dydx|x|    1.33521709696306|    .133324270119799
+R|ggamma|mean time|dydx|0b.f|                   0|                   0
+R|ggamma|mean time|dydx|1.f|    -1.0704672528411|    .177586786967826
+R|ggamma|median lntime|pred|_cons|    .719988721325928|   .0401272471648399
+R|ggamma|median lntime|dydx|x|    .490755164291277|   .0359652183130644
+R|ggamma|median lntime|dydx|0b.f|                   0|                   0
+R|ggamma|median lntime|dydx|1.f|   -.407075755205879|   .0649455072603028
+R|ggamma|mean lntime|pred|_cons|    .550392353900605|   .0414135609558947
+R|ggamma|mean lntime|dydx|x|    .490755165080797|   .0359651779603522
+R|ggamma|mean lntime|dydx|0b.f|                   0|                   0
+R|ggamma|mean lntime|dydx|1.f|   -.407075755205879|   .0649455072603013
+R|ggamma|xb|pred|_cons|    1.00671614494831|   .0559121258340213
+R|ggamma|xb|dydx|x|    .490755164686037|   .0359651940722037
+R|ggamma|xb|dydx|0b.f|                   0|                   0
+R|ggamma|xb|dydx|1.f|   -.407075755205879|   .0649455072603021
+R|weibull|median time|at|1bn._at|    2.05890059846753|   .0783110527733376
+R|weibull|median time|at|2._at|    3.37843241314954|    .183000449347299
+R|weibull|median time|mem|x|    .999678592730272|   .0848157551257757
+R|weibull|surv(5)|pred|_cons|    .141079977923473|   .0117659227765993
+R|gamma|median time|pred|_cons|    2.79238386170996|   .0961681015738183
+R|gamma|median time|dydx|x|    1.13680799878436|    .105660374482702
+R|gamma|median time alpha1|pred|_cons|    2.34796541377368|    .101802947506243
+R|gamma|median time alpha1|dydx|x|    .955880708291472|   .0910141333260096
+R|gamma|mean time alpha1|pred|_cons|    2.70874875011786|    .141983914382217
+R|gamma|mean time alpha1|dydx|x|    1.10275929032609|    .109127665290921
+R|gamma|median lntime|pred|_cons|    .915661054267294|   .0315817590550168
+R|gamma|median lntime|dydx|x|    .407110216590773|   .0306635423885924
+R|invgaussian|median time|pred|_cons|    2.86994174146053|   .0990705573390721
+R|invgaussian|median time|dydx|x|    1.11610300185246|    .108303418359614
+R|invgaussian|median time alpha1|pred|_cons|    2.15179131992175|    .165149358925435
+R|invgaussian|median time alpha1|dydx|x|    .836818642180636|   .0990664578629524
+R|invgaussian|mean time alpha1|pred|_cons|    2.50570814883418|    .231229270926378
+R|invgaussian|mean time alpha1|dydx|x|    .974454757841888|    .125994206884251
+R|invgaussian|median lntime|pred|_cons|    .952407628976021|   .0312916853593164
+R|invgaussian|median lntime|dydx|x|    .388893957478223|   .0306966773757687
+R|interval weibull|median time|pred|_cons|    2.29049070167777|    .115284721312913
+R|interval weibull|median time|dydx|x|    1.24568270102594|    .138248879264543
+R|interval weibull|median time|dydx|0b.f|                   0|                   0
+R|interval weibull|median time|dydx|1.f|   -.985664804231404|    .174686769394354
+R|interval weibull|mean time|pred|_cons|    2.80302767197009|    .137486229268342
+R|interval weibull|mean time|dydx|x|    1.52442578400977|    .171755431933125
+R|interval weibull|mean time|dydx|0b.f|                   0|                   0
+R|interval weibull|mean time|dydx|1.f|   -1.20622437782604|    .214374639207182
+R|interval weibull|hr|pred|_cons|    1.75669944942133|    .133745366542964
+R|interval weibull|hr|dydx|x|   -1.24327456085509|    .171930865269895
+R|interval weibull|hr|dydx|0b.f|                   0|                   0
+R|interval weibull|hr|dydx|1.f|    .993369963436171|    .228985740613464
+R|interval gompertz|median time|pred|_cons|     2.1883579723106|    .130548288329249
+R|interval gompertz|median time|dydx|x|     1.2548446730594|    .146498694179475
+R|interval gompertz|median time|dydx|0b.f|                   0|                   0
+R|interval gompertz|median time|dydx|1.f|   -.992150133432394|    .197666406902938
+R|interval gompertz|hr|pred|_cons|    1.60740639941195|    .117962294027542
+R|interval gompertz|hr|dydx|x|   -1.01604212314607|    .146038745064229
+R|interval gompertz|hr|dydx|0b.f|                   0|                   0
+R|interval gompertz|hr|dydx|1.f|    .810251725917037|    .205115821817362
+R|interval lognormal|median time|pred|_cons|    2.02950516191389|   .0982188196367305
+R|interval lognormal|median time|dydx|x|    1.05025283019545|    .124434779306884
+R|interval lognormal|median time|dydx|0b.f|                   0|                   0
+R|interval lognormal|median time|dydx|1.f|   -.669740002060214|    .167901468715966
+R|interval lognormal|mean time|pred|_cons|    3.02838406045495|    .184074540699976
+R|interval lognormal|mean time|dydx|x|    1.56716473987578|    .199820298177439
+R|interval lognormal|mean time|dydx|0b.f|                   0|                   0
+R|interval lognormal|mean time|dydx|1.f|   -.999371662093004|     .25480901600235
+R|interval ggamma|median time|pred|_cons|    2.21872972882698|    .119080055384166
+R|interval ggamma|median time|dydx|x|    1.19631216572987|    .138621884187354
+R|interval ggamma|median time|dydx|0b.f|                   0|                   0
+R|interval ggamma|median time|dydx|1.f|   -.902798056755459|    .182072523404592
+R|interval ggamma|mean time|pred|_cons|     2.8218962461922|    .143715528907023
+R|interval ggamma|mean time|dydx|x|    1.52153223747791|    .175658151114925
+R|interval ggamma|mean time|dydx|0b.f|                   0|                   0
+R|interval ggamma|mean time|dydx|1.f|    -1.1482256781112|    .225299273030537

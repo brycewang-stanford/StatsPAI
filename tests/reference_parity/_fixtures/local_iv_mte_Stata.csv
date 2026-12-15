@@ -1,0 +1,1969 @@
+spec,stat,name,value,se
+normal,b,beta0:x,     .494966431264329,     .052456141829167
+normal,b,beta0:w,     .147128644590424,     .115453684416109
+normal,b,beta0:_cons,     .925061204851422,     .102265533299609
+normal,b,beta1-beta0:x,     .364159359701819,    .0916699056816736
+normal,b,beta1-beta0:w,     .086137949274112,     .194076321518779
+normal,b,beta1-beta0:_cons,      .57414051907374,     .117591306440131
+normal,b,k:mills,    -.374823177811806,     .258108838689721
+normal,b,effects:ate,     .609454927007504,     .095679278225842
+normal,b,effects:att,     .873829328950892,     .184196838534527
+normal,b,effects:atut,      .32437355376794,      .18160384878951
+normal,b,effects:late,     .602042984777518,    .0963457731298838
+normal,b,effects:mprte1,     .600313610009594,    .0960857789047233
+normal,b,effects:mprte2,     .587076564144163,     .095814848305266
+normal,b,effects:mprte3,     .431685812364473,     .150527084245928
+normal,b,effects:prte,     .562230994475013,     .100298587694663
+normal,b,mte:u1,     1.48142402985123,     .614766051828931
+normal,b,mte:u2,     1.37924762011806,     .545368163991902
+normal,b,mte:u3,     1.31441996402289,     .501476507468152
+normal,b,mte:u4,     1.26565264358511,     .468551887711498
+normal,b,mte:u5,     1.22598419049673,     .441843224015226
+normal,b,mte:u6,     1.19222010651218,     .419171657477062
+normal,b,mte:u7,     1.16261560997577,     .399347903979538
+normal,b,mte:u8,     1.13610831429575,     .381648374748065
+normal,b,mte:u9,     1.11200098940245,     .365598650741684
+normal,b,mte:u10,     1.08981015733463,     .350870172825025
+normal,b,mte:u11,     1.06918609463517,     .337225671293977
+normal,b,mte:u12,     1.04986721029662,     .324488054673582
+normal,b,mte:u13,     1.03165242945286,     .312521584789877
+normal,b,mte:u14,     1.01438365538332,     .301219928329934
+normal,b,mte:u15,     .997934183647827,     .290498269641943
+normal,b,mte:u16,     .982200790992185,     .280287931268938
+normal,b,mte:u17,     .967098179349367,     .270532602216508
+normal,b,mte:u18,     .952554978090731,     .261185630696549
+normal,b,mte:u19,     .938510806107816,     .252208041707437
+normal,b,mte:u20,     .924914072289196,      .24356706057365
+normal,b,mte:u21,      .91172030146984,     .235234997621623
+normal,b,mte:u22,      .89889084143442,     .227188395933551
+normal,b,mte:u23,     .886391850935346,     .219407374433319
+normal,b,mte:u24,     .874193498107849,     .211875118670899
+normal,b,mte:u25,     .862269318577491,     .204577485298162
+normal,b,mte:u26,     .850595696287502,     .197502695635648
+normal,b,mte:u27,     .839151439704714,     .190641100329166
+normal,b,mte:u28,     .827917432923524,     .183985001784903
+normal,b,mte:u29,     .816876346143857,     .177528524429418
+normal,b,mte:u30,     .806012393626872,     .171267525239498
+normal,b,mte:u31,     .795311129919364,     .165199538663933
+normal,b,mte:u32,      .78475927715037,     .159323751159184
+normal,b,mte:u33,     .774344577726397,     .153641001160371
+normal,b,mte:u34,     .764055667914934,     .148153800433136
+normal,b,mte:u35,     .753881968702316,     .142866372385577
+normal,b,mte:u36,     .743813591008502,     .137784702017429
+normal,b,mte:u37,     .733841252886434,     .132916590684436
+normal,b,mte:u38,     .723956206763375,     .128271706704024
+normal,b,mte:u39,     .714150175122424,     .123861620010911
+normal,b,mte:u40,      .70441529329428,     .119699805675892
+normal,b,mte:u41,     .694744058247253,     .115801597397752
+normal,b,mte:u42,     .685129282438934,     .112184068622722
+normal,b,mte:u43,      .67556405193457,     .108865816679462
+normal,b,mte:u44,     .666041688111762,     .105866625615882
+normal,b,mte:u45,     .656555712363835,     .103206988004866
+normal,b,mte:u46,     .647099813289076,     .100907476567734
+normal,b,mte:u47,     .637667815913219,    .0989879740954225
+normal,b,mte:u48,     .628253652540405,    .0974667942588373
+normal,b,mte:u49,     .618851334865307,    .0963597533879037
+normal,b,mte:u50,     .609454927007504,     .095679278225842
+normal,b,mte:u51,     .600058519149702,    .0954336492391507
+normal,b,mte:u52,     .590656201474603,    .0956264761341434
+normal,b,mte:u53,      .58124203810179,    .0962564785933037
+normal,b,mte:u54,     .571810040725932,     .097317604096095
+normal,b,mte:u55,     .562354141651174,    .0987994654949701
+normal,b,mte:u56,     .552868165903247,     .100688036315821
+normal,b,mte:u57,     .543345802080439,     .102966512336348
+normal,b,mte:u58,     .533780571576074,     .105616239031666
+normal,b,mte:u59,     .524165795767756,     .108617614457864
+normal,b,mte:u60,     .514494560720729,     .111950899748464
+normal,b,mte:u61,     .504759678892584,     .115596896735046
+normal,b,mte:u62,     .494953647251633,     .119537477652454
+normal,b,mte:u63,     .485068601128575,     .123755971523693
+normal,b,mte:u64,     .475096263006507,     .128237424414266
+normal,b,mte:u65,     .465027885312693,     .132968756973109
+normal,b,mte:u66,     .454854186100075,     .137938844131488
+normal,b,mte:u67,     .444565276288611,     .143138540267243
+normal,b,mte:u68,     .434150576864639,     .148560670045818
+normal,b,mte:u69,     .423598724095644,     .154200001587236
+normal,b,mte:u70,     .412897460388136,     .160053215241879
+normal,b,mte:u71,     .402033507871152,      .16611887843837
+normal,b,mte:u72,     .390992421091484,     .172397434938439
+normal,b,mte:u73,     .379758414310295,     .178891215424228
+normal,b,mte:u74,     .368314157727507,     .185604475630392
+normal,b,mte:u75,     .356640535437518,      .19254346818861
+normal,b,mte:u76,      .34471635590716,     .199716554972662
+normal,b,mte:u77,     .332518003079663,     .207134368062493
+normal,b,mte:u78,     .320019012580589,     .214810029599843
+normal,b,mte:u79,     .307189552545168,     .222759443997729
+normal,b,mte:u80,     .293995781725813,     .231001680543467
+normal,b,mte:u81,     .280399047907192,     .239559470961264
+normal,b,mte:u82,     .266354875924278,     .248459855860995
+normal,b,mte:u83,     .251811674665642,     .257735027598056
+normal,b,mte:u84,     .236709063022823,     .267423437163553
+normal,b,mte:u85,     .220975670367181,     .277571263023616
+normal,b,mte:u86,     .204526198631687,     .288234386577948
+normal,b,mte:u87,     .187257424562153,     .299481092941849
+normal,b,mte:u88,     .169042643718393,     .311395836484675
+normal,b,mte:u89,     .149723759379842,     .324084614115319
+normal,b,mte:u90,     .129099696680382,     .337682845936287
+normal,b,mte:u91,     .106908864612563,     .352367316187977
+normal,b,mte:u92,    .0828015397192556,     .368374988746878
+normal,b,mte:u93,    .0562942440392354,     .386034105164957
+normal,b,mte:u94,    .0266897475028274,     .405818734673288
+normal,b,mte:u95,  -.00707433648172118,     .428452048408608
+normal,b,mte:u96,   -.0467427895700991,     .455122775009644
+normal,b,mte:u97,   -.0955101100078795,     .488008919824262
+normal,b,mte:u98,    -.160337766103049,     .531859956058403
+normal,b,mte:u99,    -.262514175836222,     .601210805265126
+normal,support,1,                  .01,
+normal,support,2,                  .02,
+normal,support,3,                  .03,
+normal,support,4,                  .04,
+normal,support,5,                  .05,
+normal,support,6,                  .06,
+normal,support,7,                  .07,
+normal,support,8,                  .08,
+normal,support,9,                  .09,
+normal,support,10,                   .1,
+normal,support,11,                  .11,
+normal,support,12,                  .12,
+normal,support,13,                  .13,
+normal,support,14,                  .14,
+normal,support,15,                  .15,
+normal,support,16,                  .16,
+normal,support,17,                  .17,
+normal,support,18,                  .18,
+normal,support,19,                  .19,
+normal,support,20,                   .2,
+normal,support,21,                  .21,
+normal,support,22,                  .22,
+normal,support,23,                  .23,
+normal,support,24,                  .24,
+normal,support,25,                  .25,
+normal,support,26,                  .26,
+normal,support,27,                  .27,
+normal,support,28,                  .28,
+normal,support,29,                  .29,
+normal,support,30,                   .3,
+normal,support,31,                  .31,
+normal,support,32,                  .32,
+normal,support,33,                  .33,
+normal,support,34,                  .34,
+normal,support,35,                  .35,
+normal,support,36,                  .36,
+normal,support,37,                  .37,
+normal,support,38,                  .38,
+normal,support,39,                  .39,
+normal,support,40,                   .4,
+normal,support,41,                  .41,
+normal,support,42,                  .42,
+normal,support,43,                  .43,
+normal,support,44,                  .44,
+normal,support,45,                  .45,
+normal,support,46,                  .46,
+normal,support,47,                  .47,
+normal,support,48,                  .48,
+normal,support,49,                  .49,
+normal,support,50,                   .5,
+normal,support,51,                  .51,
+normal,support,52,                  .52,
+normal,support,53,                  .53,
+normal,support,54,                  .54,
+normal,support,55,                  .55,
+normal,support,56,                  .56,
+normal,support,57,                  .57,
+normal,support,58,                  .58,
+normal,support,59,                  .59,
+normal,support,60,                   .6,
+normal,support,61,                  .61,
+normal,support,62,                  .62,
+normal,support,63,                  .63,
+normal,support,64,                  .64,
+normal,support,65,                  .65,
+normal,support,66,                  .66,
+normal,support,67,                  .67,
+normal,support,68,                  .68,
+normal,support,69,                  .69,
+normal,support,70,                   .7,
+normal,support,71,                  .71,
+normal,support,72,                  .72,
+normal,support,73,                  .73,
+normal,support,74,                  .74,
+normal,support,75,                  .75,
+normal,support,76,                  .76,
+normal,support,77,                  .77,
+normal,support,78,                  .78,
+normal,support,79,                  .79,
+normal,support,80,                   .8,
+normal,support,81,                  .81,
+normal,support,82,                  .82,
+normal,support,83,                  .83,
+normal,support,84,                  .84,
+normal,support,85,                  .85,
+normal,support,86,                  .86,
+normal,support,87,                  .87,
+normal,support,88,                  .88,
+normal,support,89,                  .89,
+normal,support,90,                   .9,
+normal,support,91,                  .91,
+normal,support,92,                  .92,
+normal,support,93,                  .93,
+normal,support,94,                  .94,
+normal,support,95,                  .95,
+normal,support,96,                  .96,
+normal,support,97,                  .97,
+normal,support,98,                  .98,
+normal,support,99,                  .99,
+normal,p_X,,    .0003805579459142,
+normal,p_U,,     .146977548128873,
+normal_robust,b,beta0:x,     .494966431264329,    .0541784437191011
+normal_robust,b,beta0:w,     .147128644590424,     .128044444569456
+normal_robust,b,beta0:_cons,     .925061204851422,     .105327903155341
+normal_robust,b,beta1-beta0:x,     .364159359701819,    .0927694551366618
+normal_robust,b,beta1-beta0:w,     .086137949274112,     .204645530683717
+normal_robust,b,beta1-beta0:_cons,      .57414051907374,     .116076088350136
+normal_robust,b,k:mills,    -.374823177811806,     .259948459743603
+normal_robust,b,effects:ate,     .609454927007504,    .0965655866701701
+normal_robust,b,effects:att,     .873829328950892,      .19391069861414
+normal_robust,b,effects:atut,      .32437355376794,     .173740642075697
+normal_robust,b,effects:late,     .602042984777518,    .0961008298358729
+normal_robust,b,effects:mprte1,     .600313610009594,    .0956123151355822
+normal_robust,b,effects:mprte2,     .587076564144163,    .0949422310568007
+normal_robust,b,effects:mprte3,     .431685812364473,     .142557347231495
+normal_robust,b,effects:prte,     .562230994475013,    .0973914997151865
+normal_robust,b,mte:u1,     1.48142402985123,     .629700644042995
+normal_robust,b,mte:u2,     1.37924762011806,     .559750487767067
+normal_robust,b,mte:u3,     1.31441996402289,     .515498475403722
+normal_robust,b,mte:u4,     1.26565264358511,     .482295664537118
+normal_robust,b,mte:u5,     1.22598419049673,     .455354881841338
+normal_robust,b,mte:u6,     1.19222010651218,     .432480606103838
+normal_robust,b,mte:u7,     1.16261560997577,     .412474381787561
+normal_robust,b,mte:u8,     1.13610831429575,     .394606976065131
+normal_robust,b,mte:u9,     1.11200098940245,     .378400210808212
+normal_robust,b,mte:u10,     1.08981015733463,     .363522866990883
+normal_robust,b,mte:u11,     1.06918609463517,     .349735697753088
+normal_robust,b,mte:u12,     1.04986721029662,     .336860078646359
+normal_robust,b,mte:u13,     1.03165242945286,     .324759037337397
+normal_robust,b,mte:u14,     1.01438365538332,     .313325211892623
+normal_robust,b,mte:u15,     .997934183647827,     .302472900969635
+normal_robust,b,mte:u16,     .982200790992185,     .292132640554582
+normal_robust,b,mte:u17,     .967098179349367,     .282247400350905
+normal_robust,b,mte:u18,     .952554978090731,     .272769852374012
+normal_robust,b,mte:u19,     .938510806107816,     .263660369468885
+normal_robust,b,mte:u20,     .924914072289196,     .254885533144593
+normal_robust,b,mte:u21,      .91172030146984,     .246417004732737
+normal_robust,b,mte:u22,      .89889084143442,     .238230660994226
+normal_robust,b,mte:u23,     .886391850935346,     .230305925840131
+normal_robust,b,mte:u24,     .874193498107849,     .222625250098565
+normal_robust,b,mte:u25,     .862269318577491,     .215173704995649
+normal_robust,b,mte:u26,     .850595696287502,     .207938664509829
+normal_robust,b,mte:u27,     .839151439704714,     .200909558432658
+normal_robust,b,mte:u28,     .827917432923524,     .194077682735142
+normal_robust,b,mte:u29,     .816876346143857,     .187436057286152
+normal_robust,b,mte:u30,     .806012393626872,     .180979323483441
+normal_robust,b,mte:u31,     .795311129919364,     .174703676190852
+normal_robust,b,mte:u32,      .78475927715037,     .168606825688871
+normal_robust,b,mte:u33,     .774344577726397,     .162687986237078
+normal_robust,b,mte:u34,     .764055667914934,      .15694788836454
+normal_robust,b,mte:u35,     .753881968702316,     .151388812156152
+normal_robust,b,mte:u36,     .743813591008502,     .146014638563352
+normal_robust,b,mte:u37,     .733841252886434,     .140830915080225
+normal_robust,b,mte:u38,     .723956206763375,     .135844930910476
+normal_robust,b,mte:u39,     .714150175122424,     .131065794914186
+normal_robust,b,mte:u40,      .70441529329428,     .126504507083632
+normal_robust,b,mte:u41,     .694744058247253,     .122174011023755
+normal_robust,b,mte:u42,     .685129282438934,     .118089210992707
+normal_robust,b,mte:u43,      .67556405193457,     .114266932793696
+normal_robust,b,mte:u44,     .666041688111762,     .110725803840987
+normal_robust,b,mte:u45,     .656555712363835,     .107486025147847
+normal_robust,b,mte:u46,     .647099813289076,     .104569008412632
+normal_robust,b,mte:u47,     .637667815913219,     .101996856816418
+normal_robust,b,mte:u48,     .628253652540405,     .099791680565536
+normal_robust,b,mte:u49,     .618851334865307,    .0979747587313044
+normal_robust,b,mte:u50,     .609454927007504,    .0965655866701702
+normal_robust,b,mte:u51,     .600058519149702,    .0955808793038316
+normal_robust,b,mte:u52,     .590656201474603,    .0950336275722213
+normal_robust,b,mte:u53,      .58124203810179,    .0949323193270249
+normal_robust,b,mte:u54,     .571810040725932,    .0952804289887188
+normal_robust,b,mte:u55,     .562354141651174,      .09607624983409
+normal_robust,b,mte:u56,     .552868165903247,    .0973130939258941
+normal_robust,b,mte:u57,     .543345802080439,    .0989798294299193
+normal_robust,b,mte:u58,     .533780571576074,     .101061677883941
+normal_robust,b,mte:u59,     .524165795767756,      .10354116616718
+normal_robust,b,mte:u60,     .514494560720729,     .106399123562154
+normal_robust,b,mte:u61,     .504759678892584,     .109615629978223
+normal_robust,b,mte:u62,     .494953647251633,     .113170848992901
+normal_robust,b,mte:u63,     .485068601128575,     .117045709933251
+normal_robust,b,mte:u64,     .475096263006507,     .121222429979483
+normal_robust,b,mte:u65,     .465027885312693,     .125684886726602
+normal_robust,b,mte:u66,     .454854186100075,     .130418863202881
+normal_robust,b,mte:u67,     .444565276288611,      .13541219226094
+normal_robust,b,mte:u68,     .434150576864639,     .140654827502035
+normal_robust,b,mte:u69,     .423598724095644,     .146138865407626
+normal_robust,b,mte:u70,     .412897460388136,     .151858539667114
+normal_robust,b,mte:u71,     .402033507871152,     .157810204843646
+normal_robust,b,mte:u72,     .390992421091484,     .163992323118122
+normal_robust,b,mte:u73,     .379758414310295,     .170405465194189
+normal_robust,b,mte:u74,     .368314157727507,     .177052334644912
+normal_robust,b,mte:u75,     .356640535437518,     .183937824053719
+normal_robust,b,mte:u76,      .34471635590716,     .191069111243268
+normal_robust,b,mte:u77,     .332518003079663,     .198455804716356
+normal_robust,b,mte:u78,     .320019012580589,      .20611014923535
+normal_robust,b,mte:u79,     .307189552545168,     .214047305422404
+normal_robust,b,mte:u80,     .293995781725813,     .222285721698545
+normal_robust,b,mte:u81,     .280399047907192,     .230847623338408
+normal_robust,b,mte:u82,     .266354875924278,      .23975965277293
+normal_robust,b,mte:u83,     .251811674665642,     .249053708925116
+normal_robust,b,mte:u84,     .236709063022823,     .258768053578853
+normal_robust,b,mte:u85,     .220975670367181,     .268948783286215
+normal_robust,b,mte:u86,     .204526198631687,     .279651812401092
+normal_robust,b,mte:u87,     .187257424562153,     .290945587390622
+normal_robust,b,mte:u88,     .169042643718393,     .302914874168448
+normal_robust,b,mte:u89,     .149723759379842,     .315666165204288
+normal_robust,b,mte:u90,     .129099696680382,     .329335612335043
+normal_robust,b,mte:u91,     .106908864612563,     .344101049148182
+normal_robust,b,mte:u92,    .0828015397192556,     .360200937112052
+normal_robust,b,mte:u93,    .0562942440392354,     .377965681773624
+normal_robust,b,mte:u94,    .0266897475028274,     .397872567699919
+normal_robust,b,mte:u95,  -.00707433648172118,     .420649763852804
+normal_robust,b,mte:u96,   -.0467427895700991,     .447494314389383
+normal_robust,b,mte:u97,   -.0955101100078795,     .480599576292003
+normal_robust,b,mte:u98,    -.160337766103049,     .524748652891013
+normal_robust,b,mte:u99,    -.262514175836222,     .594579676861688
+normal_robust,support,1,                  .01,
+normal_robust,support,2,                  .02,
+normal_robust,support,3,                  .03,
+normal_robust,support,4,                  .04,
+normal_robust,support,5,                  .05,
+normal_robust,support,6,                  .06,
+normal_robust,support,7,                  .07,
+normal_robust,support,8,                  .08,
+normal_robust,support,9,                  .09,
+normal_robust,support,10,                   .1,
+normal_robust,support,11,                  .11,
+normal_robust,support,12,                  .12,
+normal_robust,support,13,                  .13,
+normal_robust,support,14,                  .14,
+normal_robust,support,15,                  .15,
+normal_robust,support,16,                  .16,
+normal_robust,support,17,                  .17,
+normal_robust,support,18,                  .18,
+normal_robust,support,19,                  .19,
+normal_robust,support,20,                   .2,
+normal_robust,support,21,                  .21,
+normal_robust,support,22,                  .22,
+normal_robust,support,23,                  .23,
+normal_robust,support,24,                  .24,
+normal_robust,support,25,                  .25,
+normal_robust,support,26,                  .26,
+normal_robust,support,27,                  .27,
+normal_robust,support,28,                  .28,
+normal_robust,support,29,                  .29,
+normal_robust,support,30,                   .3,
+normal_robust,support,31,                  .31,
+normal_robust,support,32,                  .32,
+normal_robust,support,33,                  .33,
+normal_robust,support,34,                  .34,
+normal_robust,support,35,                  .35,
+normal_robust,support,36,                  .36,
+normal_robust,support,37,                  .37,
+normal_robust,support,38,                  .38,
+normal_robust,support,39,                  .39,
+normal_robust,support,40,                   .4,
+normal_robust,support,41,                  .41,
+normal_robust,support,42,                  .42,
+normal_robust,support,43,                  .43,
+normal_robust,support,44,                  .44,
+normal_robust,support,45,                  .45,
+normal_robust,support,46,                  .46,
+normal_robust,support,47,                  .47,
+normal_robust,support,48,                  .48,
+normal_robust,support,49,                  .49,
+normal_robust,support,50,                   .5,
+normal_robust,support,51,                  .51,
+normal_robust,support,52,                  .52,
+normal_robust,support,53,                  .53,
+normal_robust,support,54,                  .54,
+normal_robust,support,55,                  .55,
+normal_robust,support,56,                  .56,
+normal_robust,support,57,                  .57,
+normal_robust,support,58,                  .58,
+normal_robust,support,59,                  .59,
+normal_robust,support,60,                   .6,
+normal_robust,support,61,                  .61,
+normal_robust,support,62,                  .62,
+normal_robust,support,63,                  .63,
+normal_robust,support,64,                  .64,
+normal_robust,support,65,                  .65,
+normal_robust,support,66,                  .66,
+normal_robust,support,67,                  .67,
+normal_robust,support,68,                  .68,
+normal_robust,support,69,                  .69,
+normal_robust,support,70,                   .7,
+normal_robust,support,71,                  .71,
+normal_robust,support,72,                  .72,
+normal_robust,support,73,                  .73,
+normal_robust,support,74,                  .74,
+normal_robust,support,75,                  .75,
+normal_robust,support,76,                  .76,
+normal_robust,support,77,                  .77,
+normal_robust,support,78,                  .78,
+normal_robust,support,79,                  .79,
+normal_robust,support,80,                   .8,
+normal_robust,support,81,                  .81,
+normal_robust,support,82,                  .82,
+normal_robust,support,83,                  .83,
+normal_robust,support,84,                  .84,
+normal_robust,support,85,                  .85,
+normal_robust,support,86,                  .86,
+normal_robust,support,87,                  .87,
+normal_robust,support,88,                  .88,
+normal_robust,support,89,                  .89,
+normal_robust,support,90,                   .9,
+normal_robust,support,91,                  .91,
+normal_robust,support,92,                  .92,
+normal_robust,support,93,                  .93,
+normal_robust,support,94,                  .94,
+normal_robust,support,95,                  .95,
+normal_robust,support,96,                  .96,
+normal_robust,support,97,                  .97,
+normal_robust,support,98,                  .98,
+normal_robust,support,99,                  .99,
+normal_robust,p_X,,    .0004584183881222,
+normal_robust,p_U,,     .149854693193649,
+normal_cluster,b,beta0:x,     .498137852058885,     .055232106608726
+normal_cluster,b,beta0:_cons,     .960609848187791,    .0919287370937815
+normal_cluster,b,beta1-beta0:x,     .358299000339554,    .0984089509592578
+normal_cluster,b,beta1-beta0:_cons,     .645579658043421,    .0923416529226606
+normal_cluster,b,k:mills,    -.380293077845624,     .222627595726739
+normal_cluster,b,effects:ate,       .6482613466465,    .0921289705850608
+normal_cluster,b,effects:att,     .912446252283115,     .167694919137858
+normal_cluster,b,effects:atut,     .363379659201334,     .157490747513314
+normal_cluster,b,effects:late,     .641224571595559,    .0929664398395723
+normal_cluster,b,effects:mprte1,     .638624786708921,    .0911057982510906
+normal_cluster,b,effects:mprte2,     .625556410041115,    .0909879547783905
+normal_cluster,b,effects:mprte3,     .467950182692186,      .12927794427406
+normal_cluster,b,mte:u1,     1.53295533980512,     .540132304142176
+normal_cluster,b,mte:u2,     1.42928784099277,     .480420134566348
+normal_cluster,b,mte:u3,     1.36351413668272,     .442672324149977
+normal_cluster,b,mte:u4,     1.31403514102445,      .41436791652463
+normal_cluster,b,mte:u5,     1.27378779504541,     .391415814429257
+normal_cluster,b,mte:u6,     1.23953098228884,      .37193998646655
+normal_cluster,b,mte:u7,     1.20949445900971,     .354916511602151
+normal_cluster,b,mte:u8,        1.18260033491,     .339722449637513
+normal_cluster,b,mte:u9,     1.15814120504557,     .325949393377037
+normal_cluster,b,mte:u10,     1.13562653592533,     .313314513245172
+normal_cluster,b,mte:u11,     1.11470150047943,     .301613570573103
+normal_cluster,b,mte:u12,     1.09510069022927,     .290694130479499
+normal_cluster,b,mte:u13,     1.07662009596667,     .280439353412968
+normal_cluster,b,mte:u14,     1.05909931382118,      .27075770718036
+normal_cluster,b,mte:u15,     1.04240979031907,     .261576175397174
+normal_cluster,b,mte:u16,     1.02644679584018,     .252835624727731
+normal_cluster,b,mte:u17,     1.01112378753882,     .244487555970901
+normal_cluster,b,mte:u18,     .996368353254674,      .23649177119994
+normal_cluster,b,mte:u19,     .982119230720802,     .228814664469636
+normal_cluster,b,mte:u20,     .968324075942175,     .221427947565673
+normal_cluster,b,mte:u21,     .954937764715173,     .214307686013669
+normal_cluster,b,mte:u22,      .94192108076182,     .207433560809989
+normal_cluster,b,mte:u23,     .929239688979687,     .200788297413504
+normal_cluster,b,mte:u24,     .916863322159209,     .194357220830094
+normal_cluster,b,mte:u25,     .904765129723894,     .188127907328928
+normal_cluster,b,mte:u26,     .892921150981213,     .182089911402751
+normal_cluster,b,mte:u27,     .881309885143996,     .176234552242023
+normal_cluster,b,mte:u28,     .869911937342854,      .17055474801044
+normal_cluster,b,mte:u29,     .858709724879064,     .165044889089456
+normal_cluster,b,mte:u30,     .847687231648064,     .159700743530251
+normal_cluster,b,mte:u31,     .836829801390085,     .154519389429042
+normal_cluster,b,mte:u32,     .826123962466459,     .149499169965745
+normal_cluster,b,mte:u33,     .815557278405186,     .144639667505232
+normal_cluster,b,mte:u34,      .80511821963961,     .139941693506129
+normal_cluster,b,mte:u35,     .794796052773545,       .1354072910395
+normal_cluster,b,mte:u36,     .784580744412825,     .131039746495625
+normal_cluster,b,mte:u37,     .774462877156327,     .126843606547608
+normal_cluster,b,mte:u38,     .764433575775527,     .122824695640928
+normal_cluster,b,mte:u39,      .75448444195739,     .118990128194716
+normal_cluster,b,mte:u40,     .744607496261286,     .115348308369447
+normal_cluster,b,mte:u41,     .734795126161674,     .111908908765956
+normal_cluster,b,mte:u42,     .725040039226316,     .108682817943517
+normal_cluster,b,mte:u43,     .715335220623465,     .105682045464172
+normal_cluster,b,mte:u44,     .705673894267709,     .102919572704245
+normal_cluster,b,mte:u45,     .696049487008243,     .100409138468024
+normal_cluster,b,mte:u46,     .686455595339294,    .0981649511110393
+normal_cluster,b,mte:u47,      .67688595417346,    .0962013239884874
+normal_cluster,b,mte:u48,     .667334407267291,    .0945322388651935
+normal_cluster,b,mte:u49,     .657794878926435,     .093170852173432
+normal_cluster,b,mte:u50,       .6482613466465,    .0921289705850608
+normal_cluster,b,mte:u51,     .638727814366565,     .091416533276994
+normal_cluster,b,mte:u52,     .629188286025709,    .0910411458638725
+normal_cluster,b,mte:u53,      .61963673911954,    .0910077125962193
+normal_cluster,b,mte:u54,     .610067097953706,     .091318207351871
+normal_cluster,b,mte:u55,     .600473206284758,    .0919716102487254
+normal_cluster,b,mte:u56,     .590848799025292,    .0929640175770639
+normal_cluster,b,mte:u57,     .581187472669535,    .0942889120572995
+normal_cluster,b,mte:u58,     .571482654066685,    .0959375625345283
+normal_cluster,b,mte:u59,     .561727567131327,    .0978995105860283
+normal_cluster,b,mte:u60,     .551915197031714,     .100163097711893
+normal_cluster,b,mte:u61,      .54203825133561,     .102715990275123
+normal_cluster,b,mte:u62,     .532089117517474,     .105545668074416
+normal_cluster,b,mte:u63,     .522059816136673,       .1086398536585
+normal_cluster,b,mte:u64,     .511941948880176,     .111986870746965
+normal_cluster,b,mte:u65,     .501726640519455,     .115575929688912
+normal_cluster,b,mte:u66,      .49140447365339,     .119397344937004
+normal_cluster,b,mte:u67,     .480965414887814,     .123442693950195
+normal_cluster,b,mte:u68,     .470398730826542,     .127704929143007
+normal_cluster,b,mte:u69,     .459692891902916,     .132178455058876
+normal_cluster,b,mte:u70,     .448835461644936,     .136859182462664
+normal_cluster,b,mte:u71,     .437812968413936,     .141744570036709
+normal_cluster,b,mte:u72,     .426610755950147,     .146833663213922
+normal_cluster,b,mte:u73,     .415212808149005,     .152127138658658
+normal_cluster,b,mte:u74,     .403601542311787,     .157627362186755
+normal_cluster,b,mte:u75,     .391757563569106,     .163338467616694
+normal_cluster,b,mte:u76,     .379659371133791,      .16926646425452
+normal_cluster,b,mte:u77,     .367283004313314,     .175419381530692
+normal_cluster,b,mte:u78,      .35460161253118,     .181807460856495
+normal_cluster,b,mte:u79,     .341584928577828,     .188443407247128
+normal_cluster,b,mte:u80,     .328198617350826,      .19534271697503
+normal_cluster,b,mte:u81,     .314403462572199,     .202524102951382
+normal_cluster,b,mte:u82,     .300154340038327,     .210010047443243
+normal_cluster,b,mte:u83,     .285398905754185,     .217827523320348
+normal_cluster,b,mte:u84,     .270075897452819,     .226008942226822
+normal_cluster,b,mte:u85,     .254112902973935,     .234593414075057
+normal_cluster,b,mte:u86,     .237423379471825,     .243628442432396
+normal_cluster,b,mte:u87,     .219902597326328,     .253172244031708
+normal_cluster,b,mte:u88,     .201422003063731,     .263296984484851
+normal_cluster,b,mte:u89,     .181821192813571,     .274093397404315
+normal_cluster,b,mte:u90,     .160896157367666,     .285677560987554
+normal_cluster,b,mte:u91,     .138381488247435,       .2982011682595
+normal_cluster,b,mte:u92,     .113922358382997,     .311867712558929
+normal_cluster,b,mte:u93,    .0870282342832857,     .326959241860959
+normal_cluster,b,mte:u94,    .0569917110041585,     .343883293702845
+normal_cluster,b,mte:u95,     .022734898247587,     .363261759683892
+normal_cluster,b,mte:u96,   -.0175124477314503,     .386117153718951
+normal_cluster,b,mte:u97,    -.066991443389715,      .41432332966409
+normal_cluster,b,mte:u98,    -.132765147699772,     .451967263914974
+normal_cluster,b,mte:u99,    -.236432646512115,     .511558928994621
+normal_cluster,support,1,                  .01,
+normal_cluster,support,2,                  .02,
+normal_cluster,support,3,                  .03,
+normal_cluster,support,4,                  .04,
+normal_cluster,support,5,                  .05,
+normal_cluster,support,6,                  .06,
+normal_cluster,support,7,                  .07,
+normal_cluster,support,8,                  .08,
+normal_cluster,support,9,                  .09,
+normal_cluster,support,10,                   .1,
+normal_cluster,support,11,                  .11,
+normal_cluster,support,12,                  .12,
+normal_cluster,support,13,                  .13,
+normal_cluster,support,14,                  .14,
+normal_cluster,support,15,                  .15,
+normal_cluster,support,16,                  .16,
+normal_cluster,support,17,                  .17,
+normal_cluster,support,18,                  .18,
+normal_cluster,support,19,                  .19,
+normal_cluster,support,20,                   .2,
+normal_cluster,support,21,                  .21,
+normal_cluster,support,22,                  .22,
+normal_cluster,support,23,                  .23,
+normal_cluster,support,24,                  .24,
+normal_cluster,support,25,                  .25,
+normal_cluster,support,26,                  .26,
+normal_cluster,support,27,                  .27,
+normal_cluster,support,28,                  .28,
+normal_cluster,support,29,                  .29,
+normal_cluster,support,30,                   .3,
+normal_cluster,support,31,                  .31,
+normal_cluster,support,32,                  .32,
+normal_cluster,support,33,                  .33,
+normal_cluster,support,34,                  .34,
+normal_cluster,support,35,                  .35,
+normal_cluster,support,36,                  .36,
+normal_cluster,support,37,                  .37,
+normal_cluster,support,38,                  .38,
+normal_cluster,support,39,                  .39,
+normal_cluster,support,40,                   .4,
+normal_cluster,support,41,                  .41,
+normal_cluster,support,42,                  .42,
+normal_cluster,support,43,                  .43,
+normal_cluster,support,44,                  .44,
+normal_cluster,support,45,                  .45,
+normal_cluster,support,46,                  .46,
+normal_cluster,support,47,                  .47,
+normal_cluster,support,48,                  .48,
+normal_cluster,support,49,                  .49,
+normal_cluster,support,50,                   .5,
+normal_cluster,support,51,                  .51,
+normal_cluster,support,52,                  .52,
+normal_cluster,support,53,                  .53,
+normal_cluster,support,54,                  .54,
+normal_cluster,support,55,                  .55,
+normal_cluster,support,56,                  .56,
+normal_cluster,support,57,                  .57,
+normal_cluster,support,58,                  .58,
+normal_cluster,support,59,                  .59,
+normal_cluster,support,60,                   .6,
+normal_cluster,support,61,                  .61,
+normal_cluster,support,62,                  .62,
+normal_cluster,support,63,                  .63,
+normal_cluster,support,64,                  .64,
+normal_cluster,support,65,                  .65,
+normal_cluster,support,66,                  .66,
+normal_cluster,support,67,                  .67,
+normal_cluster,support,68,                  .68,
+normal_cluster,support,69,                  .69,
+normal_cluster,support,70,                   .7,
+normal_cluster,support,71,                  .71,
+normal_cluster,support,72,                  .72,
+normal_cluster,support,73,                  .73,
+normal_cluster,support,74,                  .74,
+normal_cluster,support,75,                  .75,
+normal_cluster,support,76,                  .76,
+normal_cluster,support,77,                  .77,
+normal_cluster,support,78,                  .78,
+normal_cluster,support,79,                  .79,
+normal_cluster,support,80,                   .8,
+normal_cluster,support,81,                  .81,
+normal_cluster,support,82,                  .82,
+normal_cluster,support,83,                  .83,
+normal_cluster,support,84,                  .84,
+normal_cluster,support,85,                  .85,
+normal_cluster,support,86,                  .86,
+normal_cluster,support,87,                  .87,
+normal_cluster,support,88,                  .88,
+normal_cluster,support,89,                  .89,
+normal_cluster,support,90,                   .9,
+normal_cluster,support,91,                  .91,
+normal_cluster,support,92,                  .92,
+normal_cluster,support,93,                  .93,
+normal_cluster,support,94,                  .94,
+normal_cluster,support,95,                  .95,
+normal_cluster,support,96,                  .96,
+normal_cluster,support,97,                  .97,
+normal_cluster,support,98,                  .98,
+normal_cluster,support,99,                  .99,
+normal_cluster,p_X,,    .0007878846830986,
+normal_cluster,p_U,,    .0955478672438224,
+polynomial2,b,beta0:x,     .492090068363181,    .0524195942782516
+polynomial2,b,beta0:w,     .143382455712682,     .115358094716612
+polynomial2,b,beta0:_cons,     .811181347555731,     .127446574123552
+polynomial2,b,beta1-beta0:x,     .366548635306862,    .0915004565973473
+polynomial2,b,beta1-beta0:w,    .0878001425211737,     .193826505678881
+polynomial2,b,beta1-beta0:_cons,     .832826077806324,     .201646105101289
+polynomial2,b,k:p1,    -7.81405401202007,     4.37717735317622
+polynomial2,b,k:p2,     6.70105434886356,     4.26008333859515
+polynomial2,b,effects:ate,      .85761880746862,     .184639547678444
+polynomial2,b,effects:att,     1.09043813484085,      .23381145921016
+polynomial2,b,effects:atut,     .606573763507178,     .228141095525143
+polynomial2,b,effects:late,     .628122165823254,    .0976707756115484
+polynomial2,b,effects:mprte1,      .61849257861413,    .0966861265147546
+polynomial2,b,effects:mprte2,     .747811506280811,     .139218153566914
+polynomial2,b,effects:mprte3,     .612739604902831,     .175093732411402
+polynomial2,b,effects:prte,     .595268623652887,     .101881861886267
+polynomial2,b,mte:u1,     2.46465901975359,      .94178816863965
+polynomial2,b,mte:u2,     2.38852879593805,     .900715618219681
+polynomial2,b,mte:u3,     2.31373878299228,     .860550927607819
+polynomial2,b,mte:u4,     2.24028898091629,     .821299718831579
+polynomial2,b,mte:u5,     2.16817938971006,     .782968338565155
+polynomial2,b,mte:u6,     2.09741000937361,     .745563970817534
+polynomial2,b,mte:u7,     2.02798083990693,     .709094769654243
+polynomial2,b,mte:u8,     1.95989188131003,     .673570015766935
+polynomial2,b,mte:u9,      1.8931431335829,     .639000301391808
+polynomial2,b,mte:u10,     1.82773459672554,     .605397748832026
+polynomial2,b,mte:u11,     1.76366627073795,     .572776268620742
+polynomial2,b,mte:u12,     1.70093815562013,      .54115186408671
+polynomial2,b,mte:u13,     1.63955025137209,     .510542989596969
+polynomial2,b,mte:u14,     1.57950255799382,     .480970969771822
+polynomial2,b,mte:u15,     1.52079507548533,     .452460486021397
+polynomial2,b,mte:u16,      1.4634278038466,     .425040134057631
+polynomial2,b,mte:u17,     1.40740074307765,     .398743050341183
+polynomial2,b,mte:u18,     1.35271389317847,     .373607594806681
+polynomial2,b,mte:u19,     1.29936725414907,     .349678058847267
+polynomial2,b,mte:u20,     1.24736082598944,     .327005337555249
+polynomial2,b,mte:u21,     1.19669460869958,     .305647458866072
+polynomial2,b,mte:u22,     1.14736860227949,      .28566979497553
+polynomial2,b,mte:u23,     1.09938280672917,     .267144691677443
+polynomial2,b,mte:u24,     1.05273722204863,     .250150146607015
+polynomial2,b,mte:u25,     1.00743184823786,     .234767074288542
+polynomial2,b,mte:u26,     .963466685296865,     .221074671986035
+polynomial2,b,mte:u27,     .920841733225641,     .209143539340672
+polynomial2,b,mte:u28,      .87955699202419,     .199026613939657
+polynomial2,b,mte:u29,     .839612461692512,     .190748710970274
+polynomial2,b,mte:u30,     .801008142230606,     .184296364049938
+polynomial2,b,mte:u31,     .763744033638473,      .17961036317204
+polynomial2,b,mte:u32,     .727820135916113,     .176583342669732
+polynomial2,b,mte:u33,     .693236449063525,     .175063692256882
+polynomial2,b,mte:u34,     .659992973080711,     .174865262312179
+polynomial2,b,mte:u35,     .628089707967669,       .1757806657276
+polynomial2,b,mte:u36,     .597526653724399,     .177595253500639
+polynomial2,b,mte:u37,     .568303810350903,     .180099252368863
+polynomial2,b,mte:u38,     .540421177847179,     .183096651594223
+polynomial2,b,mte:u39,     .513878756213227,     .186410569688849
+polynomial2,b,mte:u40,     .488676545449048,     .189885605985655
+polynomial2,b,mte:u41,     .464814545554643,     .193388005528997
+polynomial2,b,mte:u42,      .44229275653001,      .19680446210129
+polynomial2,b,mte:u43,     .421111178375149,     .200040220110508
+polynomial2,b,mte:u44,     .401269811090061,      .20301693474531
+polynomial2,b,mte:u45,     .382768654674747,     .205670574769952
+polynomial2,b,mte:u46,     .365607709129204,     .207949523883558
+polynomial2,b,mte:u47,     .349786974453435,     .209812952608882
+polynomial2,b,mte:u48,     .335306450647438,     .211229483110851
+polynomial2,b,mte:u49,     .322166137711214,     .212176143447306
+polynomial2,b,mte:u50,     .310366035644762,     .212637596915184
+polynomial2,b,mte:u51,     .299906144448084,     .212605630338174
+polynomial2,b,mte:u52,     .290786464121178,     .212078888450984
+polynomial2,b,mte:u53,     .283006994664044,     .211062847586125
+polynomial2,b,mte:u54,     .276567736076684,     .209570029211104
+polynomial2,b,mte:u55,     .271468688359096,     .207620461507361
+polynomial2,b,mte:u56,     .267709851511281,       .2052424041891
+polynomial2,b,mte:u57,     .265291225533238,     .202473356833762
+polynomial2,b,mte:u58,     .264212810424969,     .199361371993632
+polynomial2,b,mte:u59,     .264474606186472,     .195966687665819
+polynomial2,b,mte:u60,     .266076612817747,     .192363673459851
+polynomial2,b,mte:u61,     .269018830318796,     .188643042170156
+polynomial2,b,mte:u62,     .273301258689617,     .184914201415455
+polynomial2,b,mte:u63,     .278923897930211,     .181307495081606
+polynomial2,b,mte:u64,     .285886748040577,     .177975902707821
+polynomial2,b,mte:u65,     .294189809020717,     .175095536544245
+polynomial2,b,mte:u66,     .303833080870629,     .172864052952747
+polynomial2,b,mte:u67,     .314816563590313,     .171495997932892
+polynomial2,b,mte:u68,     .327140257179771,     .171214326880406
+polynomial2,b,mte:u69,     .340804161639001,     .172238064794477
+polynomial2,b,mte:u70,     .355808276968004,      .17476731245024
+polynomial2,b,mte:u71,     .372152603166779,     .178968179918374
+polynomial2,b,mte:u72,     .389837140235327,     .184960996992856
+polynomial2,b,mte:u73,     .408861888173648,     .192814635671615
+polynomial2,b,mte:u74,     .429226846981742,     .202547999870839
+polynomial2,b,mte:u75,     .450932016659608,     .214137559613267
+polynomial2,b,mte:u76,     .473977397207247,     .227528337446063
+polynomial2,b,mte:u77,     .498362988624659,     .242645526670223
+polynomial2,b,mte:u78,     .524088790911844,     .259404667455499
+polynomial2,b,mte:u79,     .551154804068801,     .277719381451024
+polynomial2,b,mte:u80,     .579561028095532,     .297506551278608
+polynomial2,b,mte:u81,     .609307462992034,     .318689336479372
+polynomial2,b,mte:u82,      .64039410875831,     .341198590048928
+polynomial2,b,mte:u83,     .672820965394357,     .364973211711718
+polynomial2,b,mte:u84,     .706588032900178,     .389959862349678
+polynomial2,b,mte:u85,     .741695311275771,      .41611233962282
+polynomial2,b,mte:u86,     .778142800521138,     .443390809664035
+polynomial2,b,mte:u87,     .815930500636277,     .471761012126076
+polynomial2,b,mte:u88,     .855058411621188,     .501193503327653
+polynomial2,b,mte:u89,     .895526533475873,     .531662968923187
+polynomial2,b,mte:u90,      .93733486620033,     .563147617573362
+polynomial2,b,mte:u91,      .98048340979456,      .59562865588594
+polynomial2,b,mte:u92,     1.02497216425856,     .629089839126397
+polynomial2,b,mte:u93,     1.07080112959234,     .663517089665191
+polynomial2,b,mte:u94,     1.11797030579589,     .698898174432035
+polynomial2,b,mte:u95,     1.16647969286921,     .735222432928537
+polynomial2,b,mte:u96,      1.2163292908123,     .772480548099587
+polynomial2,b,mte:u97,     1.26751909962517,     .810664353290057
+polynomial2,b,mte:u98,      1.3200491193078,     .849766669458574
+polynomial2,b,mte:u99,     1.37391934986022,     .889781167704605
+polynomial2,support,1,                  .01,
+polynomial2,support,2,                  .02,
+polynomial2,support,3,                  .03,
+polynomial2,support,4,                  .04,
+polynomial2,support,5,                  .05,
+polynomial2,support,6,                  .06,
+polynomial2,support,7,                  .07,
+polynomial2,support,8,                  .08,
+polynomial2,support,9,                  .09,
+polynomial2,support,10,                   .1,
+polynomial2,support,11,                  .11,
+polynomial2,support,12,                  .12,
+polynomial2,support,13,                  .13,
+polynomial2,support,14,                  .14,
+polynomial2,support,15,                  .15,
+polynomial2,support,16,                  .16,
+polynomial2,support,17,                  .17,
+polynomial2,support,18,                  .18,
+polynomial2,support,19,                  .19,
+polynomial2,support,20,                   .2,
+polynomial2,support,21,                  .21,
+polynomial2,support,22,                  .22,
+polynomial2,support,23,                  .23,
+polynomial2,support,24,                  .24,
+polynomial2,support,25,                  .25,
+polynomial2,support,26,                  .26,
+polynomial2,support,27,                  .27,
+polynomial2,support,28,                  .28,
+polynomial2,support,29,                  .29,
+polynomial2,support,30,                   .3,
+polynomial2,support,31,                  .31,
+polynomial2,support,32,                  .32,
+polynomial2,support,33,                  .33,
+polynomial2,support,34,                  .34,
+polynomial2,support,35,                  .35,
+polynomial2,support,36,                  .36,
+polynomial2,support,37,                  .37,
+polynomial2,support,38,                  .38,
+polynomial2,support,39,                  .39,
+polynomial2,support,40,                   .4,
+polynomial2,support,41,                  .41,
+polynomial2,support,42,                  .42,
+polynomial2,support,43,                  .43,
+polynomial2,support,44,                  .44,
+polynomial2,support,45,                  .45,
+polynomial2,support,46,                  .46,
+polynomial2,support,47,                  .47,
+polynomial2,support,48,                  .48,
+polynomial2,support,49,                  .49,
+polynomial2,support,50,                   .5,
+polynomial2,support,51,                  .51,
+polynomial2,support,52,                  .52,
+polynomial2,support,53,                  .53,
+polynomial2,support,54,                  .54,
+polynomial2,support,55,                  .55,
+polynomial2,support,56,                  .56,
+polynomial2,support,57,                  .57,
+polynomial2,support,58,                  .58,
+polynomial2,support,59,                  .59,
+polynomial2,support,60,                   .6,
+polynomial2,support,61,                  .61,
+polynomial2,support,62,                  .62,
+polynomial2,support,63,                  .63,
+polynomial2,support,64,                  .64,
+polynomial2,support,65,                  .65,
+polynomial2,support,66,                  .66,
+polynomial2,support,67,                  .67,
+polynomial2,support,68,                  .68,
+polynomial2,support,69,                  .69,
+polynomial2,support,70,                   .7,
+polynomial2,support,71,                  .71,
+polynomial2,support,72,                  .72,
+polynomial2,support,73,                  .73,
+polynomial2,support,74,                  .74,
+polynomial2,support,75,                  .75,
+polynomial2,support,76,                  .76,
+polynomial2,support,77,                  .77,
+polynomial2,support,78,                  .78,
+polynomial2,support,79,                  .79,
+polynomial2,support,80,                   .8,
+polynomial2,support,81,                  .81,
+polynomial2,support,82,                  .82,
+polynomial2,support,83,                  .83,
+polynomial2,support,84,                  .84,
+polynomial2,support,85,                  .85,
+polynomial2,support,86,                  .86,
+polynomial2,support,87,                  .87,
+polynomial2,support,88,                  .88,
+polynomial2,support,89,                  .89,
+polynomial2,support,90,                   .9,
+polynomial2,support,91,                  .91,
+polynomial2,support,92,                  .92,
+polynomial2,support,93,                  .93,
+polynomial2,support,94,                  .94,
+polynomial2,support,95,                  .95,
+polynomial2,support,96,                  .96,
+polynomial2,support,97,                  .97,
+polynomial2,support,98,                  .98,
+polynomial2,support,99,                  .99,
+polynomial2,p_X,,    .0003324906048001,
+polynomial2,p_U,,     .114277079775776,
+logit,b,beta0:x,     .496841858491411,    .0543603241587447
+logit,b,beta0:w,     .146757618692792,     .127915246099542
+logit,b,beta0:_cons,     .949996852355431,    .0994207162732391
+logit,b,beta1-beta0:x,     .361341853354505,    .0928353350148315
+logit,b,beta1-beta0:w,    .0863717726648105,     .203994241724903
+logit,b,beta1-beta0:_cons,     .569286011148941,     .116290280527631
+logit,b,k:p1,    -1.00929776543992,     .778487841450271
+logit,b,effects:ate,     .604667794641347,    .0965451981594397
+logit,b,effects:att,     .829416697983741,     .182028446169588
+logit,b,effects:atut,     .361235983685894,     .162242027903755
+logit,b,effects:late,     .596763234010863,    .0959701415089036
+logit,b,effects:mprte1,      .74858814072257,     .119734748344659
+logit,b,effects:mprte2,     .584380909556005,    .0949336443343878
+logit,b,effects:mprte3,     .450218536079232,     .138997682020538
+logit,b,effects:prte,     .566195844110909,    .0974427866730391
+logit,b,mte:u1,     1.09922369970691,     .410272417300706
+logit,b,mte:u2,     1.08913072205251,     .402702743808766
+logit,b,mte:u3,     1.07903774439811,     .395141432917771
+logit,b,mte:u4,     1.06894476674371,     .387588974055464
+logit,b,mte:u5,     1.05885178908931,      .38004589495781
+logit,b,mte:u6,     1.04875881143491,     .372512765422951
+logit,b,mte:u7,     1.03866583378051,     .364990201506402
+logit,b,mte:u8,     1.02857285612611,     .357478870217767
+logit,b,mte:u9,     1.01847987847171,     .349979494788644
+logit,b,mte:u10,     1.00838690081731,     .342492860592328
+logit,b,mte:u11,     .998293923162914,     .335019821808761
+logit,b,mte:u12,     .988200945508515,     .327561308943363
+logit,b,mte:u13,     .978107967854116,     .320118337326155
+logit,b,mte:u14,     .968014990199717,     .312692016738662
+logit,b,mte:u15,     .957922012545318,     .305283562340947
+logit,b,mte:u16,     .947829034890919,      .29789430710056
+logit,b,mte:u17,     .937736057236519,     .290525715960092
+logit,b,mte:u18,      .92764307958212,     .283179402021374
+logit,b,mte:u19,     .917550101927721,     .275857145073493
+logit,b,mte:u20,     .907457124273322,     .268560912850085
+logit,b,mte:u21,     .897364146618923,     .261292885470503
+logit,b,mte:u22,     .887271168964524,     .254055483601493
+logit,b,mte:u23,     .877178191310125,        .246851400973
+logit,b,mte:u24,     .867085213655725,     .239683641996141
+logit,b,mte:u25,     .856992236001326,      .23255556536577
+logit,b,mte:u26,     .846899258346927,     .225470934686733
+logit,b,mte:u27,     .836806280692528,     .218433977343915
+logit,b,mte:u28,     .826713303038129,     .211449453042358
+logit,b,mte:u29,      .81662032538373,      .20452273367379
+logit,b,mte:u30,      .80652734772933,     .197659896414889
+logit,b,mte:u31,     .796434370074931,     .190867832218911
+logit,b,mte:u32,     .786341392420532,     .184154372103965
+logit,b,mte:u33,     .776248414766133,     .177528433829406
+logit,b,mte:u34,     .766155437111734,     .171000191621808
+logit,b,mte:u35,     .756062459457335,     .164581271459804
+logit,b,mte:u36,     .745969481802935,     .158284973891438
+logit,b,mte:u37,     .735876504148536,     .152126525195832
+logit,b,mte:u38,     .725783526494137,     .146123355560842
+logit,b,mte:u39,     .715690548839738,     .140295399341602
+logit,b,mte:u40,     .705597571185339,      .13466540675443
+logit,b,mte:u41,      .69550459353094,     .129259247793377
+logit,b,mte:u42,      .68541161587654,     .124106176992688
+logit,b,mte:u43,     .675318638222141,       .1192390114821
+logit,b,mte:u44,     .665225660567742,     .114694155102052
+logit,b,mte:u45,     .655132682913343,     .110511380562257
+logit,b,mte:u46,     .645039705258944,      .10673326527768
+logit,b,mte:u47,     .634946727604545,     .103404174305258
+logit,b,mte:u48,     .624853749950145,     .100568709221736
+logit,b,mte:u49,     .614760772295746,     .098269608471578
+logit,b,mte:u50,     .604667794641347,    .0965451981594398
+logit,b,mte:u51,     .594574816986948,    .0954266382620226
+logit,b,mte:u52,     .584481839332549,    .0949353461898862
+logit,b,mte:u53,      .57438886167815,    .0950810458832534
+logit,b,mte:u54,      .56429588402375,    .0958608328785554
+logit,b,mte:u55,     .554202906369351,    .0972594568046958
+logit,b,mte:u56,     .544109928714952,    .0992507594911788
+logit,b,mte:u57,     .534016951060553,     .101799966822511
+logit,b,mte:u58,     .523923973406154,     .104866400216705
+logit,b,mte:u59,     .513830995751755,     .108406176980894
+logit,b,mte:u60,     .503738018097356,     .112374575348132
+logit,b,mte:u61,     .493645040442956,     .116727887951381
+logit,b,mte:u62,     .483552062788557,     .121424722072421
+logit,b,mte:u63,     .473459085134158,     .126426797392785
+logit,b,mte:u64,     .463366107479759,     .131699338386664
+logit,b,mte:u65,      .45327312982536,     .137211169471844
+logit,b,mte:u66,     .443180152170961,     .142934610882159
+logit,b,mte:u67,     .433087174516561,     .148845253911888
+logit,b,mte:u68,     .422994196862162,     .154921673435359
+logit,b,mte:u69,     .412901219207763,     .161145117368745
+logit,b,mte:u70,     .402808241553364,     .167499198408287
+logit,b,mte:u71,     .392715263898965,     .173969602939443
+logit,b,mte:u72,     .382622286244566,     .180543824846639
+logit,b,mte:u73,     .372529308590166,     .187210927291804
+logit,b,mte:u74,     .362436330935767,     .193961332663286
+logit,b,mte:u75,     .352343353281368,     .200786639255294
+logit,b,mte:u76,     .342250375626969,     .207679462398694
+logit,b,mte:u77,      .33215739797257,     .214633297428061
+logit,b,mte:u78,     .322064420318171,     .221642401835326
+logit,b,mte:u79,     .311971442663771,     .228701694094465
+logit,b,mte:u80,     .301878465009372,     .235806666860549
+logit,b,mte:u81,     .291785487354973,     .242953312498395
+logit,b,mte:u82,     .281692509700574,     .250138059151064
+logit,b,mte:u83,     .271599532046175,     .257357715799694
+logit,b,mte:u84,     .261506554391776,     .264609424985711
+logit,b,mte:u85,     .251413576737376,     .271890622061075
+logit,b,mte:u86,     .241320599082977,     .279199000001979
+logit,b,mte:u87,     .231227621428578,     .286532478967584
+logit,b,mte:u88,     .221134643774179,     .293889179910336
+logit,b,mte:u89,      .21104166611978,     .301267401650574
+logit,b,mte:u90,     .200948688465381,      .30866560091799
+logit,b,mte:u91,     .190855710810981,     .316082374938395
+logit,b,mte:u92,     .180762733156582,     .323516446208205
+logit,b,mte:u93,     .170669755502183,     .330966649152952
+logit,b,mte:u94,     .160576777847784,     .338431918411573
+logit,b,mte:u95,     .150483800193385,     .345911278526444
+logit,b,mte:u96,     .140390822538986,     .353403834851459
+logit,b,mte:u97,     .130297844884587,     .360908765517676
+logit,b,mte:u98,     .120204867230187,     .368425314319098
+logit,b,mte:u99,     .110111889575788,     .375952784400669
+logit,support,1,                  .01,
+logit,support,2,                  .02,
+logit,support,3,                  .03,
+logit,support,4,                  .04,
+logit,support,5,                  .05,
+logit,support,6,                  .06,
+logit,support,7,                  .07,
+logit,support,8,                  .08,
+logit,support,9,                  .09,
+logit,support,10,                   .1,
+logit,support,11,                  .11,
+logit,support,12,                  .12,
+logit,support,13,                  .13,
+logit,support,14,                  .14,
+logit,support,15,                  .15,
+logit,support,16,                  .16,
+logit,support,17,                  .17,
+logit,support,18,                  .18,
+logit,support,19,                  .19,
+logit,support,20,                   .2,
+logit,support,21,                  .21,
+logit,support,22,                  .22,
+logit,support,23,                  .23,
+logit,support,24,                  .24,
+logit,support,25,                  .25,
+logit,support,26,                  .26,
+logit,support,27,                  .27,
+logit,support,28,                  .28,
+logit,support,29,                  .29,
+logit,support,30,                   .3,
+logit,support,31,                  .31,
+logit,support,32,                  .32,
+logit,support,33,                  .33,
+logit,support,34,                  .34,
+logit,support,35,                  .35,
+logit,support,36,                  .36,
+logit,support,37,                  .37,
+logit,support,38,                  .38,
+logit,support,39,                  .39,
+logit,support,40,                   .4,
+logit,support,41,                  .41,
+logit,support,42,                  .42,
+logit,support,43,                  .43,
+logit,support,44,                  .44,
+logit,support,45,                  .45,
+logit,support,46,                  .46,
+logit,support,47,                  .47,
+logit,support,48,                  .48,
+logit,support,49,                  .49,
+logit,support,50,                   .5,
+logit,support,51,                  .51,
+logit,support,52,                  .52,
+logit,support,53,                  .53,
+logit,support,54,                  .54,
+logit,support,55,                  .55,
+logit,support,56,                  .56,
+logit,support,57,                  .57,
+logit,support,58,                  .58,
+logit,support,59,                  .59,
+logit,support,60,                   .6,
+logit,support,61,                  .61,
+logit,support,62,                  .62,
+logit,support,63,                  .63,
+logit,support,64,                  .64,
+logit,support,65,                  .65,
+logit,support,66,                  .66,
+logit,support,67,                  .67,
+logit,support,68,                  .68,
+logit,support,69,                  .69,
+logit,support,70,                   .7,
+logit,support,71,                  .71,
+logit,support,72,                  .72,
+logit,support,73,                  .73,
+logit,support,74,                  .74,
+logit,support,75,                  .75,
+logit,support,76,                  .76,
+logit,support,77,                  .77,
+logit,support,78,                  .78,
+logit,support,79,                  .79,
+logit,support,80,                   .8,
+logit,support,81,                  .81,
+logit,support,82,                  .82,
+logit,support,83,                  .83,
+logit,support,84,                  .84,
+logit,support,85,                  .85,
+logit,support,86,                  .86,
+logit,support,87,                  .87,
+logit,support,88,                  .88,
+logit,support,89,                  .89,
+logit,support,90,                   .9,
+logit,support,91,                  .91,
+logit,support,92,                  .92,
+logit,support,93,                  .93,
+logit,support,94,                  .94,
+logit,support,95,                  .95,
+logit,support,96,                  .96,
+logit,support,97,                  .97,
+logit,support,98,                  .98,
+logit,support,99,                  .99,
+logit,p_X,,    .0005137535429084,
+logit,p_U,,     .195312752653865,
+linear,b,beta0:x,     .482702660760401,    .0550594341936354
+linear,b,beta0:w,     .152240483716122,     .122937311374043
+linear,b,beta0:_cons,     .877201242023667,    .0979093006615171
+linear,b,beta1-beta0:x,     .385795162266366,    .0972807660647286
+linear,b,beta1-beta0:w,    .0734968772267447,     .209175259705666
+linear,b,beta1-beta0:_cons,     .643017564368503,     .126091619402279
+linear,b,k:p1,    -1.33072095405887,     .712918791304813
+linear,b,effects:ate,     .673711366525975,     .102854525602044
+linear,b,effects:att,     .964567546102584,      .17754002411019
+linear,b,effects:atut,     .358367326491534,     .167899240902149
+linear,b,effects:late,      .62132283145985,    .0971230580906692
+linear,b,effects:mprte1,     .578783790164815,     .120816933250686
+linear,b,effects:mprte2,     .651006676265573,     .102273569789619
+linear,b,effects:mprte3,      .52322165178152,     .122038549471157
+linear,b,effects:prte,     .571987493177074,     .119128111133086
+linear,b,mte:u1,     1.32576463401482,     .374542739049536
+linear,b,mte:u2,     1.31245742447423,     .367689602403852
+linear,b,mte:u3,     1.29915021493365,     .360847162518533
+linear,b,mte:u4,     1.28584300539306,     .354016039636694
+linear,b,mte:u5,     1.27253579585247,     .347196901747439
+linear,b,mte:u6,     1.25922858631188,     .340390469147701
+linear,b,mte:u7,     1.24592137677129,     .333597519521296
+linear,b,mte:u8,      1.2326141672307,     .326818893602452
+linear,b,mte:u9,     1.21930695769011,     .320055501500754
+linear,b,mte:u10,     1.20599974814952,     .313308329775744
+linear,b,mte:u11,     1.19269253860894,     .306578449362366
+linear,b,mte:u12,     1.17938532906835,     .299867024463508
+linear,b,mte:u13,     1.16607811952776,     .293175322543291
+linear,b,mte:u14,     1.15277090998717,     .286504725574861
+linear,b,mte:u15,     1.13946370044658,     .279856742719716
+linear,b,mte:u16,     1.12615649090599,      .27323302464243
+linear,b,mte:u17,      1.1128492813654,     .266635379695591
+linear,b,mte:u18,     1.09954207182481,     .260065792245293
+linear,b,mte:u19,     1.08623486228423,     .253526443448275
+linear,b,mte:u20,     1.07292765274364,     .247019734838109
+linear,b,mte:u21,     1.05962044320305,     .240548315130343
+linear,b,mte:u22,     1.04631323366246,     .234115110715228
+linear,b,mte:u23,     1.03300602412187,     .227723360371656
+linear,b,mte:u24,     1.01969881458128,     .221376654806494
+linear,b,mte:u25,     1.00639160504069,     .215078981698044
+linear,b,mte:u26,     .993084395500105,     .208834776998039
+linear,b,mte:u27,     .979777185959516,     .202648983318379
+linear,b,mte:u28,     .966469976418927,     .196527116288627
+linear,b,mte:u29,     .953162766878339,      .19047533980564
+linear,b,mte:u30,      .93985555733775,     .184500551088671
+linear,b,mte:u31,     .926548347797161,     .178610476374068
+linear,b,mte:u32,     .913241138256572,     .172813777893197
+linear,b,mte:u33,     .899933928715984,     .167120172419328
+linear,b,mte:u34,     .886626719175395,     .161540561066908
+linear,b,mte:u35,     .873319509634806,     .156087169077911
+linear,b,mte:u36,     .860012300094218,     .150773692905296
+linear,b,mte:u37,     .846705090553629,     .145615449848028
+linear,b,mte:u38,      .83339788101304,     .140629522637267
+linear,b,mte:u39,     .820090671472451,     .135834887567689
+linear,b,mte:u40,     .806783461931863,     .131252509935876
+linear,b,mte:u41,     .793476252391274,     .126905384791216
+linear,b,mte:u42,     .780169042850685,     .122818494756064
+linear,b,mte:u43,     .766861833310096,      .11901865089087
+linear,b,mte:u44,     .753554623769508,     .115534178952463
+linear,b,mte:u45,     .740247414228919,     .112394414421516
+linear,b,mte:u46,      .72694020468833,     .109628978471436
+linear,b,mte:u47,     .713632995147742,     .107266826599954
+linear,b,mte:u48,     .700325785607153,     .105335093380876
+linear,b,mte:u49,     .687018576066564,      .10385779868113
+linear,b,mte:u50,     .673711366525975,     .102854525602044
+linear,b,mte:u51,     .660404156985387,     .102339216175189
+linear,b,mte:u52,     .647096947444798,     .102319243246232
+linear,b,mte:u53,     .633789737904209,       .1027948955455
+linear,b,mte:u54,     .620482528363621,     .103759357180633
+linear,b,mte:u55,     .607175318823032,     .105199184861219
+linear,b,mte:u56,     .593868109282443,     .107095207311023
+linear,b,mte:u57,     .580560899741854,     .109423713166371
+linear,b,mte:u58,     .567253690201266,     .112157769315551
+linear,b,mte:u59,     .553946480660677,       .1152685216057
+linear,b,mte:u60,     .540639271120088,     .118726364254474
+linear,b,mte:u61,     .527332061579499,     .122501908987606
+linear,b,mte:u62,     .514024852038911,     .126566727392029
+linear,b,mte:u63,     .500717642498322,      .13089387266197
+linear,b,mte:u64,     .487410432957733,     .135458207424898
+linear,b,mte:u65,     .474103223417145,     .140236573894561
+linear,b,mte:u66,     .460796013876556,       .1452078441311
+linear,b,mte:u67,     .447488804335967,     .150352884832044
+linear,b,mte:u68,     .434181594795378,     .155654465397024
+linear,b,mte:u69,      .42087438525479,     .161097131753944
+linear,b,mte:u70,     .407567175714201,     .166667062616646
+linear,b,mte:u71,     .394259966173612,     .172351919930628
+linear,b,mte:u72,     .380952756633023,     .178140701376427
+linear,b,mte:u73,     .367645547092435,     .184023599874027
+linear,b,mte:u74,     .354338337551846,     .189991872918043
+linear,b,mte:u75,     .341031128011257,     .196037723104036
+linear,b,mte:u76,     .327723918470669,     .202154190224499
+linear,b,mte:u77,      .31441670893008,     .208335054686988
+linear,b,mte:u78,     .301109499389491,      .21457475163247
+linear,b,mte:u79,     .287802289848902,     .220868294930354
+linear,b,mte:u80,     .274495080308314,     .227211210140139
+linear,b,mte:u81,     .261187870767725,     .233599475517069
+linear,b,mte:u82,     .247880661227136,     .240029470171795
+linear,b,mte:u83,     .234573451686547,     .246497928552461
+linear,b,mte:u84,     .221266242145959,     .253001900488821
+linear,b,mte:u85,      .20795903260537,     .259538716113522
+linear,b,mte:u86,     .194651823064781,     .266105955050529
+linear,b,mte:u87,     .181344613524193,      .27270141933157
+linear,b,mte:u88,     .168037403983604,     .279323109566949
+linear,b,mte:u89,     .154730194443015,     .285969203956381
+linear,b,mte:u90,     .141422984902426,     .292638039778395
+linear,b,mte:u91,     .128115775361838,     .299328097043756
+linear,b,mte:u92,     .114808565821249,     .306037984039449
+linear,b,mte:u93,      .10150135628066,     .312766424525752
+linear,b,mte:u94,    .0881941467400713,      .31951224638019
+linear,b,mte:u95,    .0748869371994826,     .326274371509326
+linear,b,mte:u96,     .061579727658894,     .333051806872889
+linear,b,mte:u97,    .0482725181183052,     .339843636485054
+linear,b,mte:u98,    .0349653085777165,     .346649014275353
+linear,b,mte:u99,    .0216580990371278,     .353467157706853
+linear,support,1,                  .01,
+linear,support,2,                  .02,
+linear,support,3,                  .03,
+linear,support,4,                  .04,
+linear,support,5,                  .05,
+linear,support,6,                  .06,
+linear,support,7,                  .07,
+linear,support,8,                  .08,
+linear,support,9,                  .09,
+linear,support,10,                   .1,
+linear,support,11,                  .11,
+linear,support,12,                  .12,
+linear,support,13,                  .13,
+linear,support,14,                  .14,
+linear,support,15,                  .15,
+linear,support,16,                  .16,
+linear,support,17,                  .17,
+linear,support,18,                  .18,
+linear,support,19,                  .19,
+linear,support,20,                   .2,
+linear,support,21,                  .21,
+linear,support,22,                  .22,
+linear,support,23,                  .23,
+linear,support,24,                  .24,
+linear,support,25,                  .25,
+linear,support,26,                  .26,
+linear,support,27,                  .27,
+linear,support,28,                  .28,
+linear,support,29,                  .29,
+linear,support,30,                   .3,
+linear,support,31,                  .31,
+linear,support,32,                  .32,
+linear,support,33,                  .33,
+linear,support,34,                  .34,
+linear,support,35,                  .35,
+linear,support,36,                  .36,
+linear,support,37,                  .37,
+linear,support,38,                  .38,
+linear,support,39,                  .39,
+linear,support,40,                   .4,
+linear,support,41,                  .41,
+linear,support,42,                  .42,
+linear,support,43,                  .43,
+linear,support,44,                  .44,
+linear,support,45,                  .45,
+linear,support,46,                  .46,
+linear,support,47,                  .47,
+linear,support,48,                  .48,
+linear,support,49,                  .49,
+linear,support,50,                   .5,
+linear,support,51,                  .51,
+linear,support,52,                  .52,
+linear,support,53,                  .53,
+linear,support,54,                  .54,
+linear,support,55,                  .55,
+linear,support,56,                  .56,
+linear,support,57,                  .57,
+linear,support,58,                  .58,
+linear,support,59,                  .59,
+linear,support,60,                   .6,
+linear,support,61,                  .61,
+linear,support,62,                  .62,
+linear,support,63,                  .63,
+linear,support,64,                  .64,
+linear,support,65,                  .65,
+linear,support,66,                  .66,
+linear,support,67,                  .67,
+linear,support,68,                  .68,
+linear,support,69,                  .69,
+linear,support,70,                   .7,
+linear,support,71,                  .71,
+linear,support,72,                  .72,
+linear,support,73,                  .73,
+linear,support,74,                  .74,
+linear,support,75,                  .75,
+linear,support,76,                  .76,
+linear,support,77,                  .77,
+linear,support,78,                  .78,
+linear,support,79,                  .79,
+linear,support,80,                   .8,
+linear,support,81,                  .81,
+linear,support,82,                  .82,
+linear,support,83,                  .83,
+linear,support,84,                  .84,
+linear,support,85,                  .85,
+linear,support,86,                  .86,
+linear,support,87,                  .87,
+linear,support,88,                  .88,
+linear,support,89,                  .89,
+linear,support,90,                   .9,
+linear,support,91,                  .91,
+linear,support,92,                  .92,
+linear,support,93,                  .93,
+linear,support,94,                  .94,
+linear,support,95,                  .95,
+linear,support,96,                  .96,
+linear,support,97,                  .97,
+linear,support,98,                  .98,
+linear,support,99,                  .99,
+linear,p_X,,    .0004023720222042,
+linear,p_U,,    .0624533849382072,
+semi,b,beta0:x,     .492771400808685,                    .
+semi,b,beta0:w,     .140809497295166,                    .
+semi,b,beta1-beta0:x,     .367159364335987,                    .
+semi,b,beta1-beta0:w,    .0955523411215389,                    .
+semi,b,effects:ate,     .745091730953995,                    .
+semi,b,effects:att,     1.03297252322022,                    .
+semi,b,effects:atut,     .467142600564187,                    .
+semi,b,effects:late,     .705497360029765,                    .
+semi,b,effects:mprte1,     .663494902633189,                    .
+semi,b,effects:mprte2,     .645517652882907,                    .
+semi,b,effects:mprte3,     .559200215214792,                    .
+semi,b,effects:prte,     .669096011531468,                    .
+semi,b,mte:u8,      2.2678741683243,                    .
+semi,b,mte:u9,     2.15184994450816,                    .
+semi,b,mte:u10,     2.03347589654808,                    .
+semi,b,mte:u11,     1.93210319670804,                    .
+semi,b,mte:u12,     1.83675460217843,                    .
+semi,b,mte:u13,     1.74961072001188,                    .
+semi,b,mte:u14,     1.67903574519334,                    .
+semi,b,mte:u15,     1.61267383121974,                    .
+semi,b,mte:u16,     1.55407811160989,                    .
+semi,b,mte:u17,     1.50336611430106,                    .
+semi,b,mte:u18,      1.4519145190453,                    .
+semi,b,mte:u19,     1.39987133610558,                    .
+semi,b,mte:u20,     1.34874430997161,                    .
+semi,b,mte:u21,     1.30146696503265,                    .
+semi,b,mte:u22,     1.25628888139373,                    .
+semi,b,mte:u23,     1.21293611921121,                    .
+semi,b,mte:u24,     1.16965391157283,                    .
+semi,b,mte:u25,     1.12552721750975,                    .
+semi,b,mte:u26,     1.08319595487238,                    .
+semi,b,mte:u27,     1.04005904023298,                    .
+semi,b,mte:u28,     .997159921712957,                    .
+semi,b,mte:u29,     .955644675287415,                    .
+semi,b,mte:u30,     .915442927219187,                    .
+semi,b,mte:u31,     .875748536562004,                    .
+semi,b,mte:u32,     .836335813860271,                    .
+semi,b,mte:u33,     .797883891709982,                    .
+semi,b,mte:u34,     .760753927478495,                    .
+semi,b,mte:u35,        .725579338065,                    .
+semi,b,mte:u36,      .69238443652723,                    .
+semi,b,mte:u37,     .661988117484817,                    .
+semi,b,mte:u38,     .636821961338512,                    .
+semi,b,mte:u39,     .615164729875401,                    .
+semi,b,mte:u40,      .59515711583735,                    .
+semi,b,mte:u41,     .577235271356751,                    .
+semi,b,mte:u42,     .559871692124648,                    .
+semi,b,mte:u43,     .542683205635729,                    .
+semi,b,mte:u44,     .527599802379688,                    .
+semi,b,mte:u45,      .51643446062379,                    .
+semi,b,mte:u46,     .505748248484451,                    .
+semi,b,mte:u47,     .495623312791794,                    .
+semi,b,mte:u48,     .487152116320294,                    .
+semi,b,mte:u49,     .482764620209121,                    .
+semi,b,mte:u50,     .479482811900254,                    .
+semi,b,mte:u51,     .476709900203842,                    .
+semi,b,mte:u52,     .473297770805977,                    .
+semi,b,mte:u53,     .469052379548565,                    .
+semi,b,mte:u54,     .466232660746579,                    .
+semi,b,mte:u55,     .464000491875513,                    .
+semi,b,mte:u56,     .462784836297267,                    .
+semi,b,mte:u57,     .467527872201194,                    .
+semi,b,mte:u58,     .473110869849336,                    .
+semi,b,mte:u59,     .478740742454317,                    .
+semi,b,mte:u60,     .483282267439345,                    .
+semi,b,mte:u61,     .489038504859342,                    .
+semi,b,mte:u62,     .494159246477002,                    .
+semi,b,mte:u63,     .499343370602765,                    .
+semi,b,mte:u64,     .503425481802634,                    .
+semi,b,mte:u65,     .506945600938527,                    .
+semi,b,mte:u66,     .510437886912978,                    .
+semi,b,mte:u67,     .514938474234373,                    .
+semi,b,mte:u68,     .520176856027791,                    .
+semi,b,mte:u69,     .525445817198805,                    .
+semi,b,mte:u70,      .53192409071099,                    .
+semi,b,mte:u71,     .539250693679399,                    .
+semi,b,mte:u72,     .546232144661569,                    .
+semi,b,mte:u73,     .552971929995648,                    .
+semi,b,mte:u74,     .559807545383935,                    .
+semi,b,mte:u75,     .566788212145372,                    .
+semi,b,mte:u76,     .573770455890022,                    .
+semi,b,mte:u77,     .580683625827671,                    .
+semi,b,mte:u78,     .585772226208071,                    .
+semi,b,mte:u79,     .593987244439428,                    .
+semi,b,mte:u80,      .61139956841285,                    .
+semi,b,mte:u81,     .638011704096673,                    .
+semi,b,mte:u82,     .662411412725732,                    .
+semi,b,mte:u83,     .682866321575151,                    .
+semi,b,mte:u84,     .700776777774949,                    .
+semi,b,mte:u85,     .717474643406948,                    .
+semi,b,mte:u86,     .716030980723173,                    .
+semi,b,mte:u87,     .707095160466212,                    .
+semi,b,mte:u88,     .690402332981257,                    .
+semi,b,mte:u89,     .661144308752119,                    .
+semi,b,mte:u90,     .617785690073686,                    .
+semi,b,mte:u91,     .549567432384677,                    .
+semi,b,mte:u92,     .476531242240184,                    .
+semi,b,mte:u93,     .374121606136759,                    .
+semi,b,mte:u94,     .232131890278159,                    .
+semi,b,mte:u95,     .095155228848459,                    .
+semi,b,mte:u96,   -.0508378653927473,                    .
+semi,b,mte:u97,    -.218909245094808,                    .
+semi,b,mte:u98,    -.443835673230778,                    .
+semi,b,mte:u99,    -.731864989145455,                    .
+semi,support,1,                  .08,
+semi,support,2,                  .09,
+semi,support,3,                   .1,
+semi,support,4,                  .11,
+semi,support,5,                  .12,
+semi,support,6,                  .13,
+semi,support,7,                  .14,
+semi,support,8,                  .15,
+semi,support,9,                  .16,
+semi,support,10,                  .17,
+semi,support,11,                  .18,
+semi,support,12,                  .19,
+semi,support,13,                   .2,
+semi,support,14,                  .21,
+semi,support,15,                  .22,
+semi,support,16,                  .23,
+semi,support,17,                  .24,
+semi,support,18,                  .25,
+semi,support,19,                  .26,
+semi,support,20,                  .27,
+semi,support,21,                  .28,
+semi,support,22,                  .29,
+semi,support,23,                   .3,
+semi,support,24,                  .31,
+semi,support,25,                  .32,
+semi,support,26,                  .33,
+semi,support,27,                  .34,
+semi,support,28,                  .35,
+semi,support,29,                  .36,
+semi,support,30,                  .37,
+semi,support,31,                  .38,
+semi,support,32,                  .39,
+semi,support,33,                   .4,
+semi,support,34,                  .41,
+semi,support,35,                  .42,
+semi,support,36,                  .43,
+semi,support,37,                  .44,
+semi,support,38,                  .45,
+semi,support,39,                  .46,
+semi,support,40,                  .47,
+semi,support,41,                  .48,
+semi,support,42,                  .49,
+semi,support,43,                   .5,
+semi,support,44,                  .51,
+semi,support,45,                  .52,
+semi,support,46,                  .53,
+semi,support,47,                  .54,
+semi,support,48,                  .55,
+semi,support,49,                  .56,
+semi,support,50,                  .57,
+semi,support,51,                  .58,
+semi,support,52,                  .59,
+semi,support,53,                   .6,
+semi,support,54,                  .61,
+semi,support,55,                  .62,
+semi,support,56,                  .63,
+semi,support,57,                  .64,
+semi,support,58,                  .65,
+semi,support,59,                  .66,
+semi,support,60,                  .67,
+semi,support,61,                  .68,
+semi,support,62,                  .69,
+semi,support,63,                   .7,
+semi,support,64,                  .71,
+semi,support,65,                  .72,
+semi,support,66,                  .73,
+semi,support,67,                  .74,
+semi,support,68,                  .75,
+semi,support,69,                  .76,
+semi,support,70,                  .77,
+semi,support,71,                  .78,
+semi,support,72,                  .79,
+semi,support,73,                   .8,
+semi,support,74,                  .81,
+semi,support,75,                  .82,
+semi,support,76,                  .83,
+semi,support,77,                  .84,
+semi,support,78,                  .85,
+semi,support,79,                  .86,
+semi,support,80,                  .87,
+semi,support,81,                  .88,
+semi,support,82,                  .89,
+semi,support,83,                   .9,
+semi,support,84,                  .91,
+semi,support,85,                  .92,
+semi,support,86,                  .93,
+semi,support,87,                  .94,
+semi,support,88,                  .95,
+semi,support,89,                  .96,
+semi,support,90,                  .97,
+semi,support,91,                  .98,
+semi,support,92,                  .99,
+semi,weightsmprte2,1,    .0033500837520938,
+semi,weightsmprte2,2,    .0067001675041876,
+semi,weightsmprte2,3,   .00837520938023451,
+semi,weightsmprte2,4,    .0016750418760469,
+semi,weightsmprte2,5,    .0050251256281407,
+semi,weightsmprte2,6,    .0100502512562814,
+semi,weightsmprte2,7,    .0033500837520938,
+semi,weightsmprte2,8,    .0067001675041876,
+semi,weightsmprte2,9,    .0100502512562814,
+semi,weightsmprte2,10,    .0100502512562814,
+semi,weightsmprte2,11,    .0067001675041876,
+semi,weightsmprte2,12,    .0117252931323283,
+semi,weightsmprte2,13,    .0016750418760469,
+semi,weightsmprte2,14,   .00837520938023451,
+semi,weightsmprte2,15,   .00837520938023451,
+semi,weightsmprte2,16,    .0117252931323283,
+semi,weightsmprte2,17,    .0050251256281407,
+semi,weightsmprte2,18,   .00837520938023451,
+semi,weightsmprte2,19,    .0134003350083752,
+semi,weightsmprte2,20,    .0117252931323283,
+semi,weightsmprte2,21,    .0100502512562814,
+semi,weightsmprte2,22,    .0050251256281407,
+semi,weightsmprte2,23,    .0150753768844221,
+semi,weightsmprte2,24,    .0117252931323283,
+semi,weightsmprte2,25,    .0134003350083752,
+semi,weightsmprte2,26,    .0100502512562814,
+semi,weightsmprte2,27,     .016750418760469,
+semi,weightsmprte2,28,    .0050251256281407,
+semi,weightsmprte2,29,    .0067001675041876,
+semi,weightsmprte2,30,    .0050251256281407,
+semi,weightsmprte2,31,    .0016750418760469,
+semi,weightsmprte2,32,    .0184254606365159,
+semi,weightsmprte2,33,    .0100502512562814,
+semi,weightsmprte2,34,   .00837520938023451,
+semi,weightsmprte2,35,    .0117252931323283,
+semi,weightsmprte2,36,    .0100502512562814,
+semi,weightsmprte2,37,   .00837520938023451,
+semi,weightsmprte2,38,   .00837520938023451,
+semi,weightsmprte2,39,    .0067001675041876,
+semi,weightsmprte2,40,    .0134003350083752,
+semi,weightsmprte2,41,    .0100502512562814,
+semi,weightsmprte2,42,    .0050251256281407,
+semi,weightsmprte2,43,    .0033500837520938,
+semi,weightsmprte2,44,     .016750418760469,
+semi,weightsmprte2,45,    .0100502512562814,
+semi,weightsmprte2,46,    .0117252931323283,
+semi,weightsmprte2,47,    .0150753768844221,
+semi,weightsmprte2,48,     .016750418760469,
+semi,weightsmprte2,49,     .016750418760469,
+semi,weightsmprte2,50,    .0067001675041876,
+semi,weightsmprte2,51,    .0184254606365159,
+semi,weightsmprte2,52,   .00837520938023451,
+semi,weightsmprte2,53,    .0134003350083752,
+semi,weightsmprte2,54,     .016750418760469,
+semi,weightsmprte2,55,    .0100502512562814,
+semi,weightsmprte2,56,    .0184254606365159,
+semi,weightsmprte2,57,    .0134003350083752,
+semi,weightsmprte2,58,    .0117252931323283,
+semi,weightsmprte2,59,    .0117252931323283,
+semi,weightsmprte2,60,    .0134003350083752,
+semi,weightsmprte2,61,    .0117252931323283,
+semi,weightsmprte2,62,    .0100502512562814,
+semi,weightsmprte2,63,   .00837520938023451,
+semi,weightsmprte2,64,     .016750418760469,
+semi,weightsmprte2,65,     .016750418760469,
+semi,weightsmprte2,66,   .00837520938023451,
+semi,weightsmprte2,67,    .0134003350083752,
+semi,weightsmprte2,68,    .0134003350083752,
+semi,weightsmprte2,69,    .0050251256281407,
+semi,weightsmprte2,70,    .0050251256281407,
+semi,weightsmprte2,71,    .0150753768844221,
+semi,weightsmprte2,72,    .0251256281407035,
+semi,weightsmprte2,73,    .0134003350083752,
+semi,weightsmprte2,74,    .0100502512562814,
+semi,weightsmprte2,75,    .0100502512562814,
+semi,weightsmprte2,76,   .00837520938023451,
+semi,weightsmprte2,77,     .016750418760469,
+semi,weightsmprte2,78,    .0050251256281407,
+semi,weightsmprte2,79,    .0117252931323283,
+semi,weightsmprte2,80,    .0033500837520938,
+semi,weightsmprte2,81,    .0100502512562814,
+semi,weightsmprte2,82,     .016750418760469,
+semi,weightsmprte2,83,    .0134003350083752,
+semi,weightsmprte2,84,    .0100502512562814,
+semi,weightsmprte2,85,    .0117252931323283,
+semi,weightsmprte2,86,    .0050251256281407,
+semi,weightsmprte2,87,    .0067001675041876,
+semi,weightsmprte2,88,     .016750418760469,
+semi,weightsmprte2,89,   .00837520938023451,
+semi,weightsmprte2,90,    .0117252931323283,
+semi,weightsmprte2,91,    .0067001675041876,
+semi,weightsmprte2,92,   .00837520938023451,
+semi_bw,b,beta0:x,     .498793538535116,                    .
+semi_bw,b,beta0:w,     .151049999029175,                    .
+semi_bw,b,beta1-beta0:x,      .35680290568969,                    .
+semi_bw,b,beta1-beta0:w,    .0792772762365183,                    .
+semi_bw,b,effects:ate,     .706241253025936,                    .
+semi_bw,b,effects:att,     .835214938915712,                    .
+semi_bw,b,effects:atut,     .559859548153565,                    .
+semi_bw,b,effects:late,     .691580436465868,                    .
+semi_bw,b,effects:mprte1,     .658281434080982,                    .
+semi_bw,b,effects:mprte2,     .666168003358435,                    .
+semi_bw,b,effects:mprte3,     .634990534141173,                    .
+semi_bw,b,effects:prte,     .665827390988447,                    .
+semi_bw,b,mte:u8,     1.83196482075898,                    .
+semi_bw,b,mte:u9,     1.78568666660544,                    .
+semi_bw,b,mte:u10,     1.73530824591654,                    .
+semi_bw,b,mte:u11,     1.67977094146414,                    .
+semi_bw,b,mte:u12,     1.62358400608734,                    .
+semi_bw,b,mte:u13,     1.56491052600429,                    .
+semi_bw,b,mte:u14,       1.506434966933,                    .
+semi_bw,b,mte:u15,     1.44326813093484,                    .
+semi_bw,b,mte:u16,     1.37471513066978,                    .
+semi_bw,b,mte:u17,     1.31119890227601,                    .
+semi_bw,b,mte:u18,      1.2541022031055,                    .
+semi_bw,b,mte:u19,     1.20265776071046,                    .
+semi_bw,b,mte:u20,     1.15736344132952,                    .
+semi_bw,b,mte:u21,     1.11728555076824,                    .
+semi_bw,b,mte:u22,     1.07407674497934,                    .
+semi_bw,b,mte:u23,     1.03303664094573,                    .
+semi_bw,b,mte:u24,     .996213095669745,                    .
+semi_bw,b,mte:u25,     .963112996803664,                    .
+semi_bw,b,mte:u26,     .930402263701902,                    .
+semi_bw,b,mte:u27,     .900423666986063,                    .
+semi_bw,b,mte:u28,     .873729430160043,                    .
+semi_bw,b,mte:u29,     .850186431622585,                    .
+semi_bw,b,mte:u30,     .830060985650115,                    .
+semi_bw,b,mte:u31,     .812058025037036,                    .
+semi_bw,b,mte:u32,     .795229452239261,                    .
+semi_bw,b,mte:u33,     .778792724070484,                    .
+semi_bw,b,mte:u34,     .762995206609785,                    .
+semi_bw,b,mte:u35,     .748013738215786,                    .
+semi_bw,b,mte:u36,     .733726659459154,                    .
+semi_bw,b,mte:u37,     .720042402890124,                    .
+semi_bw,b,mte:u38,     .706890623299344,                    .
+semi_bw,b,mte:u39,     .694216632885531,                    .
+semi_bw,b,mte:u40,     .681977402192442,                    .
+semi_bw,b,mte:u41,      .67013896740589,                    .
+semi_bw,b,mte:u42,     .658674264577615,                    .
+semi_bw,b,mte:u43,     .647561838423471,                    .
+semi_bw,b,mte:u44,     .636784910738366,                    .
+semi_bw,b,mte:u45,       .6263304284887,                    .
+semi_bw,b,mte:u46,     .616188614727908,                    .
+semi_bw,b,mte:u47,     .606352653610911,                    .
+semi_bw,b,mte:u48,     .596818225756104,                    .
+semi_bw,b,mte:u49,     .587583415109478,                    .
+semi_bw,b,mte:u50,     .578648680421056,                    .
+semi_bw,b,mte:u51,       .5700166553427,                    .
+semi_bw,b,mte:u52,     .561692293345948,                    .
+semi_bw,b,mte:u53,     .553682943377088,                    .
+semi_bw,b,mte:u54,     .545998483880586,                    .
+semi_bw,b,mte:u55,     .538651768752106,                    .
+semi_bw,b,mte:u56,     .531658719674031,                    .
+semi_bw,b,mte:u57,     .525039006033838,                    .
+semi_bw,b,mte:u58,     .518816656023524,                    .
+semi_bw,b,mte:u59,     .513020928903058,                    .
+semi_bw,b,mte:u60,     .507687444894859,                    .
+semi_bw,b,mte:u61,     .502859864686818,                    .
+semi_bw,b,mte:u62,     .498591805495759,                    .
+semi_bw,b,mte:u63,     .494949866557204,                    .
+semi_bw,b,mte:u64,     .492017640555622,                    .
+semi_bw,b,mte:u65,     .489901473822244,                    .
+semi_bw,b,mte:u66,     .488738850237439,                    .
+semi_bw,b,mte:u67,     .488710943191588,                    .
+semi_bw,b,mte:u68,     .489905786461096,                    .
+semi_bw,b,mte:u69,     .492516305832771,                    .
+semi_bw,b,mte:u70,     .496159930061394,                    .
+semi_bw,b,mte:u71,     .501155995068776,                    .
+semi_bw,b,mte:u72,     .506958641283274,                    .
+semi_bw,b,mte:u73,     .514035081419813,                    .
+semi_bw,b,mte:u74,     .521247954301585,                    .
+semi_bw,b,mte:u75,     .529253070113635,                    .
+semi_bw,b,mte:u76,     .537280055843958,                    .
+semi_bw,b,mte:u77,     .545494855874926,                    .
+semi_bw,b,mte:u78,     .555373914866769,                    .
+semi_bw,b,mte:u79,     .562207649687543,                    .
+semi_bw,b,mte:u80,     .564613762505813,                    .
+semi_bw,b,mte:u81,     .567826305528126,                    .
+semi_bw,b,mte:u82,     .570083962457625,                    .
+semi_bw,b,mte:u83,     .573166856096137,                    .
+semi_bw,b,mte:u84,     .574334194191422,                    .
+semi_bw,b,mte:u85,     .576217797546367,                    .
+semi_bw,b,mte:u86,     .578051938298999,                    .
+semi_bw,b,mte:u87,     .583301040539567,                    .
+semi_bw,b,mte:u88,     .593381404462734,                    .
+semi_bw,b,mte:u89,     .602729389065688,                    .
+semi_bw,b,mte:u90,     .608583951202051,                    .
+semi_bw,b,mte:u91,     .619712237037759,                    .
+semi_bw,b,mte:u92,     .636788787883067,                    .
+semi_bw,b,mte:u93,         .64317823457,                    .
+semi_bw,b,mte:u94,     .640223036903585,                    .
+semi_bw,b,mte:u95,     .638877209298242,                    .
+semi_bw,b,mte:u96,      .63962822454152,                    .
+semi_bw,b,mte:u97,     .644116946542765,                    .
+semi_bw,b,mte:u98,     .644928567443133,                    .
+semi_bw,b,mte:u99,      .64599720162137,                    .
+semi_bw,support,1,                  .08,
+semi_bw,support,2,                  .09,
+semi_bw,support,3,                   .1,
+semi_bw,support,4,                  .11,
+semi_bw,support,5,                  .12,
+semi_bw,support,6,                  .13,
+semi_bw,support,7,                  .14,
+semi_bw,support,8,                  .15,
+semi_bw,support,9,                  .16,
+semi_bw,support,10,                  .17,
+semi_bw,support,11,                  .18,
+semi_bw,support,12,                  .19,
+semi_bw,support,13,                   .2,
+semi_bw,support,14,                  .21,
+semi_bw,support,15,                  .22,
+semi_bw,support,16,                  .23,
+semi_bw,support,17,                  .24,
+semi_bw,support,18,                  .25,
+semi_bw,support,19,                  .26,
+semi_bw,support,20,                  .27,
+semi_bw,support,21,                  .28,
+semi_bw,support,22,                  .29,
+semi_bw,support,23,                   .3,
+semi_bw,support,24,                  .31,
+semi_bw,support,25,                  .32,
+semi_bw,support,26,                  .33,
+semi_bw,support,27,                  .34,
+semi_bw,support,28,                  .35,
+semi_bw,support,29,                  .36,
+semi_bw,support,30,                  .37,
+semi_bw,support,31,                  .38,
+semi_bw,support,32,                  .39,
+semi_bw,support,33,                   .4,
+semi_bw,support,34,                  .41,
+semi_bw,support,35,                  .42,
+semi_bw,support,36,                  .43,
+semi_bw,support,37,                  .44,
+semi_bw,support,38,                  .45,
+semi_bw,support,39,                  .46,
+semi_bw,support,40,                  .47,
+semi_bw,support,41,                  .48,
+semi_bw,support,42,                  .49,
+semi_bw,support,43,                   .5,
+semi_bw,support,44,                  .51,
+semi_bw,support,45,                  .52,
+semi_bw,support,46,                  .53,
+semi_bw,support,47,                  .54,
+semi_bw,support,48,                  .55,
+semi_bw,support,49,                  .56,
+semi_bw,support,50,                  .57,
+semi_bw,support,51,                  .58,
+semi_bw,support,52,                  .59,
+semi_bw,support,53,                   .6,
+semi_bw,support,54,                  .61,
+semi_bw,support,55,                  .62,
+semi_bw,support,56,                  .63,
+semi_bw,support,57,                  .64,
+semi_bw,support,58,                  .65,
+semi_bw,support,59,                  .66,
+semi_bw,support,60,                  .67,
+semi_bw,support,61,                  .68,
+semi_bw,support,62,                  .69,
+semi_bw,support,63,                   .7,
+semi_bw,support,64,                  .71,
+semi_bw,support,65,                  .72,
+semi_bw,support,66,                  .73,
+semi_bw,support,67,                  .74,
+semi_bw,support,68,                  .75,
+semi_bw,support,69,                  .76,
+semi_bw,support,70,                  .77,
+semi_bw,support,71,                  .78,
+semi_bw,support,72,                  .79,
+semi_bw,support,73,                   .8,
+semi_bw,support,74,                  .81,
+semi_bw,support,75,                  .82,
+semi_bw,support,76,                  .83,
+semi_bw,support,77,                  .84,
+semi_bw,support,78,                  .85,
+semi_bw,support,79,                  .86,
+semi_bw,support,80,                  .87,
+semi_bw,support,81,                  .88,
+semi_bw,support,82,                  .89,
+semi_bw,support,83,                   .9,
+semi_bw,support,84,                  .91,
+semi_bw,support,85,                  .92,
+semi_bw,support,86,                  .93,
+semi_bw,support,87,                  .94,
+semi_bw,support,88,                  .95,
+semi_bw,support,89,                  .96,
+semi_bw,support,90,                  .97,
+semi_bw,support,91,                  .98,
+semi_bw,support,92,                  .99,
+semi_gauss,b,beta0:x,     .492212127519388,                    .
+semi_gauss,b,beta0:w,      .14266427362768,                    .
+semi_gauss,b,beta1-beta0:x,     .368285615614048,                    .
+semi_gauss,b,beta1-beta0:w,    .0920061551122095,                    .
+semi_gauss,b,effects:ate,     .541918034089534,                    .
+semi_gauss,b,effects:att,     .947595897748469,                    .
+semi_gauss,b,effects:atut,     .153323189740097,                    .
+semi_gauss,b,effects:late,      .54389583986821,                    .
+semi_gauss,b,effects:mprte1,     .497453636447309,                    .
+semi_gauss,b,effects:mprte2,     .441434425752903,                    .
+semi_gauss,b,effects:mprte3,     .263229755838389,                    .
+semi_gauss,b,effects:prte,     .496261296301854,                    .
+semi_gauss,b,mte:u8,     2.67807441836073,                    .
+semi_gauss,b,mte:u9,     2.53889867116517,                    .
+semi_gauss,b,mte:u10,     2.40320972914062,                    .
+semi_gauss,b,mte:u11,      2.2715355522196,                    .
+semi_gauss,b,mte:u12,     2.14430297217588,                    .
+semi_gauss,b,mte:u13,     2.02184530663342,                    .
+semi_gauss,b,mte:u14,     1.90441016503636,                    .
+semi_gauss,b,mte:u15,     1.79216766467885,                    .
+semi_gauss,b,mte:u16,     1.68521821933908,                    .
+semi_gauss,b,mte:u17,     1.58359976594969,                    .
+semi_gauss,b,mte:u18,     1.48729625695455,                    .
+semi_gauss,b,mte:u19,     1.39624438403601,                    .
+semi_gauss,b,mte:u20,     1.31034008769571,                    .
+semi_gauss,b,mte:u21,     1.22944596930788,                    .
+semi_gauss,b,mte:u22,     1.15339631816312,                    .
+semi_gauss,b,mte:u23,      1.0820035803096,                    .
+semi_gauss,b,mte:u24,     1.01506312192075,                    .
+semi_gauss,b,mte:u25,     .952357673073942,                    .
+semi_gauss,b,mte:u26,      .89366229225727,                    .
+semi_gauss,b,mte:u27,     .838747411244082,                    .
+semi_gauss,b,mte:u28,     .787383348035986,                    .
+semi_gauss,b,mte:u29,     .739342364841082,                    .
+semi_gauss,b,mte:u30,     .694402013774555,                    .
+semi_gauss,b,mte:u31,     .652348007185094,                    .
+semi_gauss,b,mte:u32,     .612975656832943,                    .
+semi_gauss,b,mte:u33,      .57609230404798,                    .
+semi_gauss,b,mte:u34,     .541519373248854,                    .
+semi_gauss,b,mte:u35,       .5090932515822,                    .
+semi_gauss,b,mte:u36,      .47866696961328,                    .
+semi_gauss,b,mte:u37,     .450111549282607,                    .
+semi_gauss,b,mte:u38,     .423316341124477,                    .
+semi_gauss,b,mte:u39,     .398190037248103,                    .
+semi_gauss,b,mte:u40,     .374660902998462,                    .
+semi_gauss,b,mte:u41,     .352677175496462,                    .
+semi_gauss,b,mte:u42,     .332206476122923,                    .
+semi_gauss,b,mte:u43,     .313235565549946,                    .
+semi_gauss,b,mte:u44,     .295769692263981,                    .
+semi_gauss,b,mte:u45,      .27983111552021,                    .
+semi_gauss,b,mte:u46,     .265457814516447,                    .
+semi_gauss,b,mte:u47,     .252701773386455,                    .
+semi_gauss,b,mte:u48,     .241626568471002,                    .
+semi_gauss,b,mte:u49,     .232305049708253,                    .
+semi_gauss,b,mte:u50,     .224816644676449,                    .
+semi_gauss,b,mte:u51,     .219244183369867,                    .
+semi_gauss,b,mte:u52,     .215670798100208,                    .
+semi_gauss,b,mte:u53,     .214176516706538,                    .
+semi_gauss,b,mte:u54,     .214834790040945,                    .
+semi_gauss,b,mte:u55,     .217708928964516,                    .
+semi_gauss,b,mte:u56,     .222848596378385,                    .
+semi_gauss,b,mte:u57,     .230286330404245,                    .
+semi_gauss,b,mte:u58,     .240034172718923,                    .
+semi_gauss,b,mte:u59,     .252080447930938,                    .
+semi_gauss,b,mte:u60,     .266386819542086,                    .
+semi_gauss,b,mte:u61,     .282885112479213,                    .
+semi_gauss,b,mte:u62,     .301475236345725,                    .
+semi_gauss,b,mte:u63,     .322022514962268,                    .
+semi_gauss,b,mte:u64,      .34435567458014,                    .
+semi_gauss,b,mte:u65,     .368265005172144,                    .
+semi_gauss,b,mte:u66,     .393500922047707,                    .
+semi_gauss,b,mte:u67,     .419772001865612,                    .
+semi_gauss,b,mte:u68,     .446744762361999,                    .
+semi_gauss,b,mte:u69,     .474042160668638,                    .
+semi_gauss,b,mte:u70,     .501243046133955,                    .
+semi_gauss,b,mte:u71,     .527881675128222,                    .
+semi_gauss,b,mte:u72,     .553447584391123,                    .
+semi_gauss,b,mte:u73,     .577384930903195,                    .
+semi_gauss,b,mte:u74,     .599093588706171,                    .
+semi_gauss,b,mte:u75,     .617928963769724,                    .
+semi_gauss,b,mte:u76,     .633202872687193,                    .
+semi_gauss,b,mte:u77,     .644184592426029,                    .
+semi_gauss,b,mte:u78,     .650102283655813,                    .
+semi_gauss,b,mte:u79,      .65014482155018,                    .
+semi_gauss,b,mte:u80,      .64346416282041,                    .
+semi_gauss,b,mte:u81,      .62917823436893,                    .
+semi_gauss,b,mte:u82,     .606374379076317,                    .
+semi_gauss,b,mte:u83,     .574113531394476,                    .
+semi_gauss,b,mte:u84,     .531435101434894,                    .
+semi_gauss,b,mte:u85,     .477362279036031,                    .
+semi_gauss,b,mte:u86,     .410909872047751,                    .
+semi_gauss,b,mte:u87,     .331089713002564,                    .
+semi_gauss,b,mte:u88,     .236920069367509,                    .
+semi_gauss,b,mte:u89,     .127434413953068,                    .
+semi_gauss,b,mte:u90,   .00169132373691196,                    .
+semi_gauss,b,mte:u91,    -.141215725614961,                    .
+semi_gauss,b,mte:u92,    -.302143412100156,                    .
+semi_gauss,b,mte:u93,    -.481891572106228,                    .
+semi_gauss,b,mte:u94,    -.681187242175214,                    .
+semi_gauss,b,mte:u95,     -.90067235162206,                    .
+semi_gauss,b,mte:u96,    -1.14089029374341,                    .
+semi_gauss,b,mte:u97,    -1.40227393120892,                    .
+semi_gauss,b,mte:u98,    -1.68512557167613,                    .
+semi_gauss,b,mte:u99,    -1.98961273293651,                    .
+semi_gauss,support,1,                  .08,
+semi_gauss,support,2,                  .09,
+semi_gauss,support,3,                   .1,
+semi_gauss,support,4,                  .11,
+semi_gauss,support,5,                  .12,
+semi_gauss,support,6,                  .13,
+semi_gauss,support,7,                  .14,
+semi_gauss,support,8,                  .15,
+semi_gauss,support,9,                  .16,
+semi_gauss,support,10,                  .17,
+semi_gauss,support,11,                  .18,
+semi_gauss,support,12,                  .19,
+semi_gauss,support,13,                   .2,
+semi_gauss,support,14,                  .21,
+semi_gauss,support,15,                  .22,
+semi_gauss,support,16,                  .23,
+semi_gauss,support,17,                  .24,
+semi_gauss,support,18,                  .25,
+semi_gauss,support,19,                  .26,
+semi_gauss,support,20,                  .27,
+semi_gauss,support,21,                  .28,
+semi_gauss,support,22,                  .29,
+semi_gauss,support,23,                   .3,
+semi_gauss,support,24,                  .31,
+semi_gauss,support,25,                  .32,
+semi_gauss,support,26,                  .33,
+semi_gauss,support,27,                  .34,
+semi_gauss,support,28,                  .35,
+semi_gauss,support,29,                  .36,
+semi_gauss,support,30,                  .37,
+semi_gauss,support,31,                  .38,
+semi_gauss,support,32,                  .39,
+semi_gauss,support,33,                   .4,
+semi_gauss,support,34,                  .41,
+semi_gauss,support,35,                  .42,
+semi_gauss,support,36,                  .43,
+semi_gauss,support,37,                  .44,
+semi_gauss,support,38,                  .45,
+semi_gauss,support,39,                  .46,
+semi_gauss,support,40,                  .47,
+semi_gauss,support,41,                  .48,
+semi_gauss,support,42,                  .49,
+semi_gauss,support,43,                   .5,
+semi_gauss,support,44,                  .51,
+semi_gauss,support,45,                  .52,
+semi_gauss,support,46,                  .53,
+semi_gauss,support,47,                  .54,
+semi_gauss,support,48,                  .55,
+semi_gauss,support,49,                  .56,
+semi_gauss,support,50,                  .57,
+semi_gauss,support,51,                  .58,
+semi_gauss,support,52,                  .59,
+semi_gauss,support,53,                   .6,
+semi_gauss,support,54,                  .61,
+semi_gauss,support,55,                  .62,
+semi_gauss,support,56,                  .63,
+semi_gauss,support,57,                  .64,
+semi_gauss,support,58,                  .65,
+semi_gauss,support,59,                  .66,
+semi_gauss,support,60,                  .67,
+semi_gauss,support,61,                  .68,
+semi_gauss,support,62,                  .69,
+semi_gauss,support,63,                   .7,
+semi_gauss,support,64,                  .71,
+semi_gauss,support,65,                  .72,
+semi_gauss,support,66,                  .73,
+semi_gauss,support,67,                  .74,
+semi_gauss,support,68,                  .75,
+semi_gauss,support,69,                  .76,
+semi_gauss,support,70,                  .77,
+semi_gauss,support,71,                  .78,
+semi_gauss,support,72,                  .79,
+semi_gauss,support,73,                   .8,
+semi_gauss,support,74,                  .81,
+semi_gauss,support,75,                  .82,
+semi_gauss,support,76,                  .83,
+semi_gauss,support,77,                  .84,
+semi_gauss,support,78,                  .85,
+semi_gauss,support,79,                  .86,
+semi_gauss,support,80,                  .87,
+semi_gauss,support,81,                  .88,
+semi_gauss,support,82,                  .89,
+semi_gauss,support,83,                   .9,
+semi_gauss,support,84,                  .91,
+semi_gauss,support,85,                  .92,
+semi_gauss,support,86,                  .93,
+semi_gauss,support,87,                  .94,
+semi_gauss,support,88,                  .95,
+semi_gauss,support,89,                  .96,
+semi_gauss,support,90,                  .97,
+semi_gauss,support,91,                  .98,
+semi_gauss,support,92,                  .99,

@@ -17,10 +17,13 @@ Non-parametric methods for doubly robust estimation of continuous
 treatment effects. JRSS-B, 79(4), 1229-1245. [@kennedy2017parametric]
 """
 
-from .gps import dose_response, DoseResponse
-from .vcnet import vcnet, scigan, VCNetResult
+from .gps import DoseResponse, dose_response
+from .gpscore import GPScoreResult, gpscore
+from .vcnet import VCNetResult, scigan, vcnet
 
 __all__ = [
+    "gpscore",
+    "GPScoreResult",
     "dose_response",
     "DoseResponse",
     "vcnet",

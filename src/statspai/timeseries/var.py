@@ -103,6 +103,11 @@ class VARResult(ResultProtocolMixin):
         self._X: Optional[np.ndarray] = None
         self._Y: Optional[np.ndarray] = None
         self._levels: Optional[np.ndarray] = None
+        #: labels of the rows of ``_levels`` in the index of the data
+        self._index: Optional[pd.Index] = None
+        #: the exogenous variables without their lags, and the lag count
+        self._exog_base: List[str] = []
+        self._exog_lags: int = 0
         #: constraints of ``sp.var(..., constraints=)`` as given, and the
         #: constrained coefficient covariance
         self._constraints: Optional[List[str]] = None
@@ -435,23 +440,68 @@ class VARResult(ResultProtocolMixin):
 
         return instant_causality(self, cause)
 
-    def fluctuation_test(self) -> pd.DataFrame:
-        """Recursive-estimates fluctuation test of parameter constancy,
-        equation by equation (R ``vars::stability(type='fluctuation')``,
-        i.e. ``strucchange::efp(type='RE')`` and ``sctest``).
+    def fluctuation_test(
+        self,
+        method: str = "recursive-estimates",
+        *,
+        bandwidth: float = 0.15,
+        alpha: float = 0.05,
+    ) -> pd.DataFrame:
+        """Fluctuation test of parameter constancy, equation by equation (R
+        ``vars::stability``, i.e. ``strucchange::efp`` and ``sctest``).
 
-        For each ``i`` the coefficients estimated on the first ``i``
-        observations are compared with the full-sample ones,
-        ``i / sqrt(T) (X_i'X_i / i)^{1/2} (b_i - b) / sigma``; the
-        statistic is the largest absolute component over ``i``, with the
-        p-value of the supremum of ``m`` independent Brownian bridges
-        (``m`` regressors). Returns ``statistic`` and ``pvalue`` per
-        equation; ``attrs['process']`` holds each fluctuation process.
-        The OLS-CUSUM variant is :func:`statspai.cusum_test` per
-        equation."""
-        from ._var_tests import fluctuation
+        Parameters
+        ----------
+        method : str, default 'recursive-estimates'
+            ``'recursive-estimates'`` (``type='RE'`` or ``'fluctuation'``)
+            compares the coefficients estimated on the first ``i``
+            observations with the full-sample ones, ``i / sqrt(T) (X_i'X_i /
+            i)^{1/2} (b_i - b) / sigma``; ``'moving-estimates'`` (``'ME'``)
+            uses a rolling window. ``'ols-cusum'``, ``'ols-mosum'``,
+            ``'recursive-cusum'`` and ``'recursive-mosum'`` cumulate, or sum
+            over a window, the least-squares or the recursive residuals.
+            ``'score-cusum'`` and ``'score-mosum'`` do so with the scores of
+            the coefficients and of the variance.
+        bandwidth : float, default 0.15
+            Window of the moving methods as a share of the sample.
+        alpha : float, default 0.05
+            Level of the column ``reject``.
 
-        return fluctuation(self)
+        Returns
+        -------
+        pandas.DataFrame
+            ``statistic`` (the largest absolute component of the process,
+            weighted by the boundary for ``'recursive-cusum'``) and
+            ``pvalue`` per equation, from independent Brownian bridges or
+            motions, one per coordinate; ``reject`` for the methods other
+            than the default. ``attrs['process']`` holds the processes. The
+            laws of the windowed methods are simulated (20,000 paths).
+            ``strucchange`` interpolates a table of upper quantiles instead,
+            so its p-values of these methods above about 0.1 are too small,
+            and it scales the recursive MOSUM by ``sum (w - mean w)^2 /
+            (m - k)`` where the recursive CUSUM, and this method, use the
+            variance of the ``m`` recursive residuals.
+        """
+        if method == "recursive-estimates":
+            from ._var_tests import fluctuation
+
+            return fluctuation(self)
+        from ._var_stability import equation_stability
+
+        if self._X is None or self._Y is None:
+            raise MethodIncompatibility(
+                "fluctuation_test: this VARResult does not carry its data.",
+                recovery_hint="Re-fit with sp.var(...).",
+            )
+        return equation_stability(
+            np.asarray(self._X, dtype=float),
+            np.asarray(self._Y, dtype=float),
+            [str(v) for v in self.var_names],
+            [str(v) for v in self.coefs[self.var_names[0]].index],
+            method,
+            bandwidth,
+            alpha,
+        )
 
     def autocov(
         self, lags: int = 12, sigma_df: Optional[str] = None
@@ -505,8 +555,10 @@ class VARResult(ResultProtocolMixin):
         sigma_df: Optional[str] = None,
         param_uncertainty: bool = False,
         exog: Any = None,
+        dynamic: Any = None,
     ) -> pd.DataFrame:
-        """Dynamic forecasts ``steps`` periods past the sample.
+        """Dynamic forecasts ``steps`` periods past the sample, or from a
+        period inside it (``dynamic=``).
 
         The standard errors take the coefficients as known unless
         ``param_uncertainty=True``, which adds the asymptotic variance of
@@ -528,7 +580,15 @@ class VARResult(ResultProtocolMixin):
             dumvar=)``; Stata reads them from the rows after the sample).
             Required when the model has exogenous variables, refused when
             it has none. The values are treated as known: they add nothing
-            to the forecast standard errors.
+            to the forecast standard errors. With ``exog_lags=`` give the
+            variables themselves; their lags are filled in.
+        dynamic : index label, optional
+            First period to forecast, a label of the index of the data
+            inside the estimation sample (Stata ``fcast compute,
+            dynamic()``): observed values are used before it and forecasts
+            from it on. ``exog`` then covers only the periods after the
+            sample. ``attrs['periods']`` lists the labels of the in-sample
+            horizons.
         """
         from .var_diagnostics import forecast
 
@@ -539,7 +599,25 @@ class VARResult(ResultProtocolMixin):
             sigma_df=sigma_df,
             param_uncertainty=param_uncertainty,
             exog=exog,
+            dynamic=dynamic,
         )
+
+    def predict(self, kind: str = "xb") -> pd.DataFrame:
+        """One-step predictions on the estimation sample (Stata ``predict``
+        after ``var``), one column per equation.
+
+        Parameters
+        ----------
+        kind : {'xb', 'residuals', 'stdp'}, default 'xb'
+            Fitted values, residuals, or the standard error of the linear
+            prediction ``sqrt(x_t' V_i x_t)`` with ``V_i`` the covariance of
+            the coefficients of equation ``i``. It does not include the
+            innovation variance, so it is not a forecast standard error
+            (see :meth:`forecast`).
+        """
+        from ._var_predict import var_predict
+
+        return var_predict(self, kind)
 
     def plot_irf(
         self,
@@ -702,6 +780,7 @@ def var(
     exog: Optional[List[str]] = None,
     constraints: Optional[Any] = None,
     isure: bool = True,
+    exog_lags: int = 0,
 ) -> VARResult:
     """
     Estimate a Vector Autoregression (VAR) model.
@@ -754,6 +833,10 @@ def var(
         With ``constraints``: iterate the SUR estimator to convergence (the
         constrained maximum-likelihood estimate, Stata's default) or stop
         after the two-step feasible GLS (``False``, Stata's ``noisure``).
+    exog_lags : int, default 0
+        Also include this many lags of every ``exog`` variable, labelled
+        ``L1.<x>``, ... : the VARX(p, s) model of R ``MTS::VARX``.
+        :func:`statspai.varsoc` with ``exog_lags=`` chooses both orders.
 
     Returns
     -------
@@ -806,6 +889,11 @@ def var(
             "are not among the endogenous variables.",
             recovery_hint="Check the names passed to exog=.",
         )
+    exog_base = list(exog_names)
+    if exog_lags:
+        from ._var_exog import with_exog_lags
+
+        data, exog_names = with_exog_lags(data, exog_base, exog_lags, "sp.var")
     if trend not in ("c", "ct", "n"):
         raise MethodIncompatibility(
             f"sp.var: trend must be 'c' (constant), 'ct' (constant and "
@@ -819,7 +907,7 @@ def var(
             "with sp.varsoc.",
         )
     lags = int(lags)
-    from ._var_exog import estimation_sample
+    from ._var_exog import estimation_sample, sample_start
 
     var_data, exog_data = estimation_sample(
         data, list(variables), exog_names, lags, "sp.var"
@@ -982,6 +1070,9 @@ def var(
     result._lags = lags
     result._trend = trend
     result._exog = exog_names
+    result._exog_base, result._exog_lags = exog_base, int(exog_lags)
+    start = sample_start(data, variables, exog_names, lags)
+    result._index = data.index[start : start + len(var_data)]
     # Store (X'X)^{-1} so granger_causality can form the proper coefficient
     # covariance σ²·(X'X)^{-1} for its Wald test (not just the SE diagonal).
     result._XtX_inv = XtX_inv

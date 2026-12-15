@@ -17,6 +17,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._covariates import expands_categorical_covariates
 
 
 @dataclass
@@ -66,6 +67,7 @@ class ClusterCATEResult(ResultProtocolMixin):
         return "\n".join(rows)
 
 
+@expands_categorical_covariates("covariates")
 def cluster_cate(
     data: pd.DataFrame,
     y: str,
@@ -82,7 +84,14 @@ def cluster_cate(
     ----------
     data : pd.DataFrame
     y, treat : str
+        Outcome and 0/1 treatment columns.
     covariates : list of str
+        Columns that define the clusters. Text and ``category`` columns and the
+        formula terms ``I(age**2)``, ``C(education)`` and ``age:wt`` are built
+        first (a factor enters as dummies without its first level). K-means uses
+        Euclidean distance on the columns as they are, so a column with a large
+        spread, such as a square, carries most of the weight: rescale the
+        columns first if that is not intended.
     n_clusters : int, default 4
         Number of K-means clusters.
     alpha : float

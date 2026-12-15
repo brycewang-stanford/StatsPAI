@@ -1,4 +1,5 @@
-"""Linear and restricted cubic spline bases (Stata ``mkspline``).
+"""Linear, restricted cubic and B-spline bases (Stata ``mkspline`` and
+``makespline bspline``).
 
 * Linear splines with given knots ``k_1 < ... < k_{m}``: ``m + 1`` columns.
   The default coding gives each column the slope of its own segment
@@ -10,16 +11,21 @@
 * Restricted cubic splines (``cubic=True``): linear beyond the outer knots,
   in Stata's scaling (each nonlinear column divided by ``(k_n - k_1)^2``),
   with knots at Harrell's default percentiles for ``nknots`` = 3 ... 7.
+* B-splines (``bspline=True``) of order 1 to 3 as Stata ``makespline
+  bspline``: the variable is rescaled to [0, 1] and the boundary knots are
+  put at ``-bsepsilon`` and ``1 + bsepsilon``. Column ``j`` is the de Boor
+  B-spline on the knots ``j, ..., j + order + 1`` ([@deboor1978practical]).
 
 Percentiles are Stata's ``centile`` (which ``mkspline`` uses): rank ``R =
 (N + 1) p / 100`` interpolated between the neighbouring order statistics.
 Default cubic knots are then held within the 5th smallest and 5th largest
-values, as Stata does.
+values, as Stata does. ``makespline`` places its knots by the other
+definition, that of ``summarize, detail``.
 """
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Sequence
+from typing import Any, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -77,6 +83,95 @@ def _cubic_basis(x: np.ndarray, t: np.ndarray) -> np.ndarray:
     return np.column_stack(cols)
 
 
+def _percentile(x: np.ndarray, p: float) -> float:
+    """Percentile of Stata's ``summarize, detail`` / ``_pctile`` of the
+    sorted finite values ``x``."""
+    P = x.size * p / 100.0
+    k = int(np.floor(P + 1e-9))
+    if abs(P - k) <= 1e-9:
+        return float((x[k - 1] + x[k]) / 2.0)
+    return float(x[k])
+
+
+def _bspline_knots(
+    xs: np.ndarray,
+    knots: Optional[Sequence[float]],
+    n: Optional[int],
+    pctile: bool,
+    nknots: int,
+    limits: Optional[Sequence[float]],
+) -> Tuple[np.ndarray, Tuple[float, float]]:
+    """Interior knots and range of a B-spline of the sorted values ``xs``."""
+    if knots is not None and n is not None:
+        raise MethodIncompatibility("mkspline: give either knots= or n=, not both.")
+    span = (float(xs[0]), float(xs[-1]))
+    if limits is not None:
+        ends = np.asarray(limits, dtype=float).reshape(-1)
+        if ends.size != 2 or not np.isfinite(ends).all() or not ends[0] < ends[1]:
+            raise MethodIncompatibility(
+                f"mkspline: limits must be two increasing numbers; got {limits!r}.",
+                recovery_hint="Use the .attrs['limits'] of an earlier basis.",
+            )
+        span = (float(ends[0]), float(ends[1]))
+    if not span[0] < span[1]:
+        raise DataInsufficient(
+            "mkspline(bspline=True): the variable does not vary.",
+            recovery_hint="Pass limits= for a single value of new data.",
+        )
+    if knots is not None:
+        t = np.asarray(knots, dtype=float).reshape(-1)
+    else:
+        groups = int(nknots) + 1 if n is None else n
+        if isinstance(groups, bool) or int(groups) != groups or groups < 2:
+            raise MethodIncompatibility(
+                "mkspline(bspline=True): at least one interior knot is needed.",
+                recovery_hint="nknots=1 puts one at the median.",
+            )
+        if n is None or pctile:
+            t = np.array(
+                [_percentile(xs, 100.0 * j / groups) for j in range(1, int(groups))]
+            )
+        else:
+            width = (span[1] - span[0]) / groups
+            t = span[0] + width * np.arange(1, int(groups))
+    if (
+        t.size == 0
+        or np.any(np.diff(t) <= 0)
+        or not (t[0] > span[0] and t[-1] < span[1])
+    ):
+        raise MethodIncompatibility(
+            f"mkspline(bspline=True): interior knots must increase strictly inside "
+            f"{span}; got {t.tolist()}.",
+            recovery_hint="Use fewer knots if the variable has few distinct values.",
+        )
+    return t, span
+
+
+def _bspline_basis(
+    x: np.ndarray,
+    knots: np.ndarray,
+    order: int,
+    limits: Tuple[float, float],
+    bsepsilon: float,
+) -> np.ndarray:
+    """``len(knots) + order + 1`` B-splines of ``x`` rescaled to [0, 1]."""
+    from scipy.interpolate import BSpline
+
+    lo, hi = limits
+    u = (x - lo) / (hi - lo)
+    if np.any(u < -bsepsilon) or np.any(u > 1.0 + bsepsilon):
+        raise MethodIncompatibility(
+            "mkspline(bspline=True): values of the variable lie beyond the "
+            f"boundary knots of limits={limits}.",
+            recovery_hint="Widen limits= or drop those rows; a B-spline basis "
+            "does not extrapolate.",
+        )
+    inner = (knots - lo) / (hi - lo)
+    ends = np.ones(order + 1)
+    t = np.concatenate([-bsepsilon * ends, inner, (1.0 + bsepsilon) * ends])
+    return np.asarray(BSpline.design_matrix(u, t, order).toarray())
+
+
 def mkspline(
     data: pd.DataFrame,
     variable: str,
@@ -87,9 +182,14 @@ def mkspline(
     cubic: bool = False,
     nknots: int = 5,
     prefix: Optional[str] = None,
+    bspline: bool = False,
+    order: int = 3,
+    bsepsilon: float = 0.01,
+    limits: Optional[Sequence[float]] = None,
 ) -> pd.DataFrame:
     """
-    Spline basis columns of a variable (Stata ``mkspline``).
+    Spline basis columns of a variable (Stata ``mkspline`` and
+    ``makespline bspline``).
 
     Parameters
     ----------
@@ -114,16 +214,44 @@ def mkspline(
         nonlinear columns, linear below the first and above the last knot.
     nknots : int, default 5
         Number of knots of the cubic spline when ``knots`` is not given
-        (3 to 7, at Harrell's percentiles as Stata).
+        (3 to 7, at Harrell's percentiles as Stata), or of interior knots
+        of the B-spline when neither ``knots`` nor ``n`` is given (at equally
+        spaced percentiles, Stata ``makespline bspline x, knots(#)``, whose
+        own default is one).
     prefix : str, optional
         Column-name stub; default ``variable + "_sp"``. Columns are
         ``<prefix>1``, ``<prefix>2``, ...
+    bspline : bool, default False
+        B-spline basis of Stata ``makespline bspline``: ``order + 1`` more
+        columns than interior knots. The columns add up to one, so a
+        regression with a constant omits one of them.
+
+        .. versionadded:: 1.53
+    order : int, default 3
+        Order of the B-spline: 1 (linear), 2 (quadratic) or 3 (cubic).
+    bsepsilon : float, default 0.01
+        Distance of the two boundary knots of a B-spline from the ends of
+        the variable, as a share of its range (Stata ``bsepsilon()``).
+    limits : (float, float), optional
+        Range that a B-spline rescales to [0, 1]; default the minimum and
+        maximum of the variable. Pass ``.attrs['limits']`` and ``knots`` of
+        the estimation sample to evaluate the same basis on new data.
 
     Returns
     -------
     pd.DataFrame
         The basis columns, indexed like ``data`` (missing where the
-        variable is missing). ``.attrs['knots']`` holds the knots.
+        variable is missing). ``.attrs['knots']`` holds the knots and, for
+        a B-spline, ``.attrs['limits']`` the range used.
+
+    Notes
+    -----
+    The B-spline basis spans the same functions as a piecewise polynomial of
+    that order with the same knots, so fitted values agree; its columns are
+    nearly orthogonal where the truncated powers are nearly collinear.
+    Because the boundary knots lie outside the data, the first and last
+    column do not reach one at the ends of the sample. Interior knots by
+    ``n`` (equal widths) are Stata's ``uniformknots``.
 
     Examples
     --------
@@ -134,6 +262,9 @@ def mkspline(
     [[8.0, 0.0], [10.0, 0.0], [12.0, 0.0], [12.0, 2.0], [12.0, 4.0], [12.0, 6.0]]
     >>> sp.mkspline(df, "educ", knots=[12], marginal=True)["educ_sp2"].tolist()
     [0.0, 0.0, 0.0, 2.0, 4.0, 6.0]
+    >>> b = sp.mkspline(df, "educ", knots=[12], bspline=True)
+    >>> b.shape, round(float(b.sum(axis=1).max()), 10)
+    ((6, 5), 1.0)
     """
     if variable not in data.columns:
         raise ColumnNotFound.from_missing(
@@ -151,7 +282,27 @@ def mkspline(
             f"mkspline: {variable!r} has fewer than two non-missing values."
         )
     stub = prefix if prefix is not None else f"{variable}_sp"
-    if cubic:
+    span: Optional[Tuple[float, float]] = None
+    if bspline:
+        if cubic or marginal:
+            raise MethodIncompatibility(
+                "mkspline: bspline=True does not combine with cubic= or marginal=.",
+                recovery_hint="order=3 gives cubic B-splines.",
+            )
+        t, span = _bspline_knots(xs, knots, n, pctile, nknots, limits)
+        if isinstance(order, bool) or order not in (1, 2, 3):
+            raise MethodIncompatibility(
+                f"mkspline: order must be 1, 2 or 3; got {order!r}.",
+                recovery_hint="order=3 (cubic) is the default.",
+            )
+        if not (np.isfinite(bsepsilon) and bsepsilon >= 0):
+            raise MethodIncompatibility(
+                f"mkspline: bsepsilon must be nonnegative; got {bsepsilon!r}.",
+                recovery_hint="Stata's default is 0.01.",
+            )
+        basis = np.full((x_all.size, t.size + order + 1), np.nan)
+        basis[ok] = _bspline_basis(x_all[ok], t, int(order), span, float(bsepsilon))
+    elif cubic:
         if marginal or n is not None or pctile:
             raise MethodIncompatibility(
                 "mkspline(cubic=True) takes knots= or nknots=, not n= / "
@@ -217,4 +368,6 @@ def mkspline(
     out = pd.DataFrame(basis, index=data.index, columns=names)
     out.attrs["knots"] = [float(v) for v in t]
     out.attrs["kind"] = "cubic" if cubic else ("marginal" if marginal else "linear")
+    if span is not None:
+        out.attrs["kind"], out.attrs["limits"] = "bspline", span
     return out

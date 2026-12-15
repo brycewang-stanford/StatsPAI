@@ -152,7 +152,15 @@ def run_margins(session: "StataSession", line: str) -> Optional[bool]:
     names = [name for name, _ in options]
     terms = body.split()
     at_specs = [value or "" for name, value in options if name == "at"]
-    dydx = next((value for name, value in options if name == "dydx"), None)
+    slopes = [(n, v) for n, v in options if n in ("dydx", "eyex", "eydx", "dyex")]
+    if len(slopes) > 1:
+        raise StataExprError(
+            f"margins: {[n for n, _ in slopes]} together; write one margins "
+            "line for each"
+        )
+    slope = slopes[0][0] if slopes else "dydx"
+    dydx = slopes[0][1] if slopes else None
+    expression = next((v for n, v in options if n == "expression"), None)
     over = next((value for name, value in options if name == "over"), None)
     atmeans = "atmeans" in names
     simple_at = len(at_specs) <= 1 and all("(" not in s for s in at_specs)
@@ -161,9 +169,15 @@ def run_margins(session: "StataSession", line: str) -> Optional[bool]:
     plain = dydx is not None and not terms and simple_at and over is None
     if plain and not post and predicted is None and not _weighted(session.last):
         return None  # the plain marginal effect: one sp.margins call
+    if (
+        expression is not None and dydx is None and not terms and not at_specs
+        and over is None and not post and predicted is None and not atmeans
+        and not _weighted(session.last)
+    ):  # fmt: skip
+        return None  # the average of the expression: one sp.margins_at call
     known = {"at", "dydx", "over", "atmeans", "level", "post", "noestimcheck",
              "nose", "vsquish", "noatlegend", "cformat", "predict",
-             "asobserved"}  # fmt: skip
+             "asobserved", "eyex", "eydx", "dyex", "expression"}  # fmt: skip
     unknown = sorted(set(names) - known)
     if unknown:
         raise StataExprError(f"margins: option(s) {unknown} are not implemented")
@@ -217,9 +231,10 @@ def run_margins(session: "StataSession", line: str) -> Optional[bool]:
             return sp.margins(
                 fit, data=data, variables=wanted, at=at or None,
                 method="mem" if atmeans else "ame", alpha=alpha,
+                slope=slope, expression=expression,
             )  # fmt: skip
         return _compute(fit, data, tables, scenarios, means, groups, dydx,
-                        over, atmeans, alpha)  # fmt: skip
+                        over, atmeans, alpha, slope, expression)  # fmt: skip
 
     out = compute(result)
     out.attrs["session_margins"] = True
@@ -241,6 +256,8 @@ def _compute(
     over: Optional[str],
     atmeans: bool,
     alpha: float,
+    slope: str = "dydx",
+    expression: Optional[str] = None,
 ) -> pd.DataFrame:
     """The margins table of ``result`` (one fit; see :func:`run_margins`)."""
     import statspai as sp
@@ -252,7 +269,10 @@ def _compute(
             grid = {**means, **scenario, **factor_grid}
             if dydx is None:
                 for key, sub in groups:
-                    table = sp.margins_at(result, data=sub, at=grid, alpha=alpha)
+                    table = sp.margins_at(
+                        result, data=sub, at=grid, alpha=alpha,
+                        expression=expression,
+                    )  # fmt: skip
                     # the test statistic and its p-value, as the table prints
                     table["z"] = table["margin"] / table["se"]
                     dof = _residual_df(result)
@@ -274,6 +294,7 @@ def _compute(
                     table = sp.margins(
                         result, data=sub, variables=variables, at=at or None,
                         method="mem" if atmeans and not at else "ame", alpha=alpha,
+                        slope=slope, expression=expression,
                     )  # fmt: skip
                     table = table.copy()
                     for name, value in zip(order, point):

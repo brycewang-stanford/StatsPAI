@@ -1,0 +1,252 @@
+{
+  "lasso_linear": {
+    "status": "aligned",
+    "reference": "Stata lasso linear, selection(plugin | bic | none), lassoselect",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "1e-12 rel on the penalty, 1e-6 abs on coefficients",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_stata_lasso_parity.py",
+      "tests/reference_parity/_fixtures/stata_lasso.csv",
+      "tests/reference_parity/_fixtures/stata_lasso_a.csv",
+      "tests/reference_parity/_fixtures/stata_lasso_b.csv",
+      "tests/reference_parity/_fixtures/stata_lasso_c.csv"
+    ],
+    "note": "Thirteen plug-in lassos with robust and iid loadings, with and without unpenalised regressors, plus the BIC grid. Cluster loadings (vce(cluster)) are not implemented."
+  },
+  "gamma_lasso": {
+    "status": "aligned",
+    "reference": "R gamlr::gamlr, gamlr::cv.gamlr",
+    "reference_versions": {
+      "R": "4.5.2",
+      "gamlr": "1.13-9"
+    },
+    "tolerance": "5e-8 abs on coefficients, 1e-7 rel on degrees of freedom and cross-validated deviances",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_penalised_r_parity.py",
+      "tests/reference_parity/_fixtures/penalised_R.json",
+      "tests/reference_parity/_fixtures/penalised_R_data.csv"
+    ],
+    "note": "Gaussian, binomial and Poisson outcomes by gamma 0, 2 and 10; AICc, AIC, BIC and cross-validation with the same folds select the same segment."
+  },
+  "dmr": {
+    "status": "aligned",
+    "reference": "R distrom::dmr, textir::srproj",
+    "reference_versions": {
+      "R": "4.5.2",
+      "distrom": "1.0-2",
+      "textir": "2.0-5"
+    },
+    "tolerance": "2e-8 abs on coefficients, 1e-8 on probabilities and projections",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_penalised_r_parity.py",
+      "tests/reference_parity/_fixtures/penalised_R.json",
+      "tests/reference_parity/_fixtures/penalised_R_data.csv"
+    ],
+    "note": "Continuous and factor covariates, binned and unbinned counts."
+  },
+  "tree": {
+    "status": "aligned",
+    "reference": "R rpart::rpart, rpart::prune",
+    "reference_versions": {
+      "R": "4.5.2",
+      "rpart": "4.1.24"
+    },
+    "tolerance": "1e-10 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_ml_r_parity.py",
+      "tests/reference_parity/_fixtures/ml_R.json",
+      "tests/reference_parity/_fixtures/ml_R_data.csv"
+    ],
+    "note": "Nodes, risks, importance and the cp table with cross-validated errors and standard errors on the same folds: regression with a five-level category, weighted regression, two and three classes. Complete rows only; no surrogate splits. In one two-class case rpart passes over a subtree that has the smallest penalised error; the sequence here was proven optimal by enumeration."
+  },
+  "boosting": {
+    "status": "aligned",
+    "reference": "R gbm::gbm (bag.fraction = 1)",
+    "reference_versions": {
+      "R": "4.5.2",
+      "gbm": "2.3.1"
+    },
+    "tolerance": "1e-9 rel on regression predictions and errors, 1e-8 for classes and influence",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_ml_r_parity.py",
+      "tests/reference_parity/_fixtures/ml_R.json",
+      "tests/reference_parity/_fixtures/ml_R_data.csv"
+    ],
+    "note": "Deterministic fits. With subsampling the draws differ and nothing is claimed."
+  },
+  "knn": {
+    "status": "aligned",
+    "reference": "R class::knn, class::knn.cv, FNN::knn.reg",
+    "reference_versions": {
+      "R": "4.5.2",
+      "class": "7.3-23",
+      "FNN": "1.1.4.1"
+    },
+    "tolerance": "equal classes; 1e-12 on vote shares, 1e-10 on means",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_ml_r_parity.py",
+      "tests/reference_parity/_fixtures/ml_R.json",
+      "tests/reference_parity/_fixtures/ml_R_data.csv"
+    ],
+    "note": "Votes tied between classes are drawn at random by R and excluded."
+  },
+  "svm": {
+    "status": "aligned",
+    "reference": "R e1071::svm (LIBSVM)",
+    "reference_versions": {
+      "R": "4.5.2",
+      "e1071": "1.7-17"
+    },
+    "tolerance": "1e-6 on decision values and predictions",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_ml_r_parity.py",
+      "tests/reference_parity/_fixtures/ml_R.json",
+      "tests/reference_parity/_fixtures/ml_R_data.csv"
+    ],
+    "note": "Radial, linear and polynomial kernels, two and three classes, epsilon regression. The sigmoid kernel is not positive definite and its solution depends on the order of the classes; only the pairs that agree in order are compared."
+  },
+  "neural_net": {
+    "status": "aligned",
+    "reference": "R nnet::nnet",
+    "reference_versions": {
+      "R": "4.5.2",
+      "nnet": "7.3-20"
+    },
+    "tolerance": "5e-6 abs on weights, 1e-6 on predictions",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_ml_r_parity.py",
+      "tests/reference_parity/_fixtures/ml_R.json",
+      "tests/reference_parity/_fixtures/ml_R_data.csv"
+    ],
+    "note": "The criterion has many minima, so the comparison is at the weights R found; from them the optimiser here reaches a value at least as low."
+  },
+  "causal_tree": {
+    "status": "aligned",
+    "reference": "R causalTree::causalTree, causalTree::honest.causalTree",
+    "reference_versions": {
+      "R": "4.5.2",
+      "causalTree": "0.0 (GitHub susanathey/causalTree)"
+    },
+    "tolerance": "1e-8 rel on leaf effects, gains and honest estimates",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_causal_tree_parity.py",
+      "tests/reference_parity/_fixtures/causal_tree_R.json",
+      "tests/reference_parity/_fixtures/causal_tree_R_data.csv"
+    ],
+    "note": "Rules CT and fit, honest and adaptive, before pruning. For the t-statistic rule only the first split is compared: deeper ones in causalTree do not maximise the statistic its vignette defines."
+  },
+  "local_gp": {
+    "status": "aligned",
+    "reference": "R laGP::aGP",
+    "reference_versions": {
+      "R": "4.5.2",
+      "laGP": "1.5-10"
+    },
+    "tolerance": "equal local designs; 1e-6 rel on predictions, 3e-6 on variances, 3e-5 on lengthscale and nugget",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_local_gp_parity.py",
+      "tests/reference_parity/_fixtures/local_gp_R.json",
+      "tests/reference_parity/_fixtures/local_gp_R_data.csv"
+    ],
+    "note": "ALC and nearest-neighbour designs, fixed and estimated nugget. laGP stops its search for the mode at sqrt(machine epsilon); at its parameters the predictions agree to 1e-9. Separable lengthscales are not implemented."
+  },
+  "topic_model": {
+    "status": "aligned",
+    "reference": "R maptpx::topics",
+    "reference_versions": {
+      "R": "4.5.2",
+      "maptpx": "1.9-7"
+    },
+    "tolerance": "1e-7 abs on topics and weights",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_topics_parity.py",
+      "tests/reference_parity/_fixtures/topics_R.json",
+      "tests/reference_parity/_fixtures/topics_R_data.csv"
+    ],
+    "note": "At the mode R found. The sum of squared residuals behind the dispersion agrees to 1e-5; its degrees of freedom and the log Bayes factor differ from the package and follow the paper (Taddy 2012, equations 12 to 15)."
+  },
+  "association_rules": {
+    "status": "aligned",
+    "reference": "R arules::apriori, arules::interestMeasure",
+    "reference_versions": {
+      "R": "4.5.2",
+      "arules": "1.7-15"
+    },
+    "tolerance": "same rules; 1e-12 rel on the measures, 1e-8 on Fisher p-values",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_rules_parity.py",
+      "tests/reference_parity/_fixtures/rules_R.json",
+      "tests/reference_parity/_fixtures/rules_R_data.csv"
+    ],
+    "note": "Two settings of the thresholds and lengths, redundant rules, and the frequent item sets."
+  },
+  "pca_impute": {
+    "status": "aligned",
+    "reference": "R softImpute::softImpute(type = 'svd')",
+    "reference_versions": {
+      "R": "4.5.2",
+      "softImpute": "1.4.3"
+    },
+    "tolerance": "1e-6 rel on completed cells and singular values",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_pca_impute_parity.py",
+      "tests/reference_parity/_fixtures/pca_impute_R.json",
+      "tests/reference_parity/_fixtures/pca_impute_R_data.csv"
+    ],
+    "note": "Ranks 1 and 2 without a penalty, rank 3 with one, on the standardised USArrests with 20 cells removed. softImpute stops about 2e-7 from its fixed point."
+  }
+}

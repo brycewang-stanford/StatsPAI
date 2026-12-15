@@ -697,6 +697,18 @@ def _h_rank_correlation(cmd: StataCommand) -> Dict[str, Any]:
         )
     tool = "ktau" if cmd.command == "ktau" else "spearman"
     args: Dict[str, Any] = {"x": cmd.varlist[0], "y": cmd.varlist[1]}
+    if tool == "spearman":
+        # Stata 18's r(p) is the beta approximation; r(p_tdist) is the t one
+        args["pvalue"] = "beta"
+        return _emit(
+            tool,
+            args,
+            f"sp.{tool}(df, {_kw(args)})",
+            semantics=[
+                "pvalue='beta' is Stata 18's default r(p); Stata 17 and "
+                "earlier (and r(p_tdist)) use Student's t, pvalue='t'."
+            ],
+        )
     return _emit(tool, args, f"sp.{tool}(df, {_kw(args)})")
 
 

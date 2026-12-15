@@ -28,6 +28,7 @@ from scipy import optimize, special, stats
 
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
+from ..core._term_names import attach_constant_synonyms
 from ..core._vcov import ml_vcov
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility, StatsPAIWarning
@@ -301,7 +302,7 @@ def gologit(
         "y": y,
         "nobs": n,
     }
-    return res
+    return attach_constant_synonyms(res, "gologit")
 
 
 def _label(c: Any) -> str:

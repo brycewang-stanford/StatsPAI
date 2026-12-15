@@ -1,0 +1,226 @@
+{
+  "npdeneq_test": {
+    "status": "bit-exact",
+    "reference": "R np npdeneqtest",
+    "reference_versions": {
+      "R": "4.5.2",
+      "np": "0.70-5"
+    },
+    "tolerance": "statistic and its standardised form 1e-11 rel at a given bandwidth",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). Statistic 'isd' for one variable. The bootstrap p-value is not compared draw by draw; rejection rates are simulated (validation notes). statistic='entropy' is checked against its integral, not np."
+  },
+  "silverman_test": {
+    "status": "aligned",
+    "reference": "R multimode bw.crit",
+    "reference_versions": {
+      "R": "4.5.2",
+      "multimode": "1.5"
+    },
+    "tolerance": "critical bandwidths 1e-5 abs (the stopping rule of bw.crit)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). Critical bandwidths for one to three modes. The bootstrap p-value is not compared."
+  },
+  "npspec_test": {
+    "status": "bit-exact",
+    "reference": "R np npcmstest",
+    "reference_versions": {
+      "R": "4.5.2",
+      "np": "0.70-5"
+    },
+    "tolerance": "statistic and standardised statistic 1e-10 rel after the known factor (n - 1) / n",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). method='li-wang' with a linear null at a given bandwidth; npcmstest divides by n^2 where sp.npspec_test uses the U-statistic's n (n - 1). The other methods have no reference here."
+  },
+  "npsig_test": {
+    "status": "aligned",
+    "reference": "R np npsigtest (pivot = FALSE)",
+    "reference_versions": {
+      "R": "4.5.2",
+      "np": "0.70-5"
+    },
+    "tolerance": "unstudentised statistic 1e-11 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). Local constant and local linear, two continuous regressors, given bandwidths. The default studentised statistic uses a sandwich variance where np uses an asymptotic formula, and is not compared; method='lavergne-vuong' is checked by enumeration."
+  },
+  "semipar": {
+    "status": "bit-exact",
+    "reference": "Stata semipar (SSC); R np npplreg",
+    "reference_versions": {
+      "Stata": "18",
+      "R": "4.5.2",
+      "np": "0.70-5"
+    },
+    "tolerance": "Stata coefficients and standard errors 1e-10 rel; np coefficients 1e-11 rel",
+    "sides": [
+      "py",
+      "R",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R",
+      "tests/reference_parity/_fixtures/np_semi_stata.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.do"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). Stata: bandwidth='stata', conventional, robust and clustered variance, local constant and linear, gaussian and Epanechnikov kernels. np: given bandwidths, local constant and linear, coefficients only. The curve g has no reference number here."
+  },
+  "smooth_coef": {
+    "status": "aligned",
+    "reference": "R np npscoef / npscoefbw",
+    "reference_versions": {
+      "R": "4.5.2",
+      "np": "0.70-5"
+    },
+    "tolerance": "coefficients and fits 1e-11 rel at a given bandwidth; cross-validated bandwidth 1e-6, criterion 1e-12",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). Local constant, one continuous z. The standard errors of np differ in definition and are not compared; ours are checked by coverage in simulation."
+  },
+  "single_index": {
+    "status": "aligned",
+    "reference": "R np npindex; Stata sls (SSC)",
+    "reference_versions": {
+      "R": "4.5.2",
+      "np": "0.70-5",
+      "Stata": "18"
+    },
+    "tolerance": "np: coefficients, bandwidth, variance and fits 1e-6 rel (its simplex tolerance), criterion 1e-12; Stata: coefficients 1e-8, sum of squares 1e-12 at its bandwidth",
+    "sides": [
+      "py",
+      "R",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R",
+      "tests/reference_parity/_fixtures/np_semi_stata.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.do"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). Ichimura: coefficients, variance, fits. Klein-Spady: coefficients, bandwidth and criterion, not the variance. sls reports a Hessian variance, a different quantity, not compared."
+  },
+  "npshape": {
+    "status": "aligned",
+    "reference": "R quadprog solve.QP on the same program",
+    "reference_versions": {
+      "R": "4.5.2",
+      "quadprog": "1.5.8"
+    },
+    "tolerance": "weights 1e-7 rel, distance 1e-6, constrained curve 1e-8",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). One increasing constraint, local constant, adjust='weights' and 'response'. The quadratic program is set up in base R from the definition and solved by quadprog; no package implements the estimator as a whole. The bootstrap test is checked by simulation."
+  },
+  "isotonic": {
+    "status": "bit-exact",
+    "reference": "R stats::isoreg",
+    "reference_versions": {
+      "R": "4.5.2"
+    },
+    "tolerance": "fits 1e-12 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). Unweighted, no ties. Weights and ties are checked against the min-max formula."
+  },
+  "nppanel": {
+    "status": "analytical-only",
+    "reference": "closed forms of the definitions, evaluated in base R",
+    "reference_versions": {
+      "R": "4.5.2"
+    },
+    "tolerance": "fits and derivatives 1e-10 rel",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). No package implements these estimators. The committed R script evaluates the definitions of the pooled, Lin-Carroll and Henderson-Carroll-Li estimators at given bandwidths and variance components. method='wang' and 'profile' are checked against unit-by-unit iteration and dummy variables in tests/test_np_panel_shape.py."
+  },
+  "npiv_cf": {
+    "status": "analytical-only",
+    "reference": "definition of the local polynomial control function, evaluated in base R; two-stage least squares as the degree-one case",
+    "reference_versions": {
+      "R": "4.5.2"
+    },
+    "tolerance": "estimate and derivative 1e-10 rel; degree-one case 1e-8 including standard errors",
+    "sides": [
+      "py"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_semi_parity.py",
+      "tests/reference_parity/_fixtures/np_semi_data.csv",
+      "tests/reference_parity/_fixtures/np_semi_r.json",
+      "tests/reference_parity/_fixtures/_generate_np_semi.R",
+      "tests/test_npiv_triangular.py"
+    ],
+    "note": "np_semi_data.csv (80 synthetic rows). No package implements the estimator. The series method is checked by its two-stage least squares case and by recovery and coverage in simulation."
+  }
+}

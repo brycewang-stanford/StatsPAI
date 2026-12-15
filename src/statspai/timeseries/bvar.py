@@ -81,6 +81,15 @@ class BVARResult(ResultProtocolMixin):
     # degrees of freedom of the coefficient marginals
     log_marginal_likelihood: Optional[float] = None
     t_df: Optional[float] = None
+    # prior='ssvs': posterior inclusion probabilities of the coefficients and,
+    # with ssvs_covariance, of the Cholesky factor of the precision matrix
+    inclusion: Optional[pd.DataFrame] = None
+    covariance_inclusion: Optional[pd.DataFrame] = None
+    # volatility='sv': posterior mean and sd of the error standard deviations
+    # by date, and the draws of the innovation variances of the log variances
+    volatility: Optional[pd.DataFrame] = None
+    volatility_sd: Optional[pd.DataFrame] = None
+    volatility_var_draws: Optional[np.ndarray] = None
 
     def forecast(self, horizon: int = 8) -> pd.DataFrame:
         K = self.sigma.shape[0]
@@ -173,7 +182,14 @@ class BVARResult(ResultProtocolMixin):
             "minnesota": "Minnesota prior",
             "conjugate": "conjugate normal-Wishart prior",
             "normal-wishart": "independent normal-Wishart prior, Gibbs",
+            "ssvs": "stochastic search variable selection, Gibbs",
         }.get(self.prior, self.prior)
+        if self.volatility is not None:
+            title = {
+                "minnesota": "Minnesota prior",
+                "normal-wishart": "independent normal prior",
+                "ssvs": "stochastic search variable selection",
+            }.get(self.prior, self.prior) + ", stochastic volatility, Gibbs"
         lines = [
             f"Bayesian VAR ({title})",
             f"  lags = {self.lags}, K = {K}, T = {self.n}",
@@ -194,6 +210,19 @@ class BVARResult(ResultProtocolMixin):
         if self.coef_sd is not None:
             sd = pd.DataFrame(self.coef_sd, index=rows, columns=self.var_names)
             lines += ["", f"Posterior SD{note}:", str(sd.head(show).round(3))]
+        if self.inclusion is not None:
+            lines += [
+                "",
+                f"Posterior inclusion probabilities{note}:",
+                str(self.inclusion.head(show).round(3)),
+            ]
+        if self.volatility is not None:
+            at = [0, len(self.volatility) // 2, len(self.volatility) - 1]
+            lines += [
+                "",
+                "Error standard deviations, first, middle and last date:",
+                str(self.volatility.iloc[at].round(4)),
+            ]
         return "\n".join(lines)
 
     def __repr__(self) -> str:
@@ -279,7 +308,7 @@ def bvar(
     lambda3: float = 1.0,
     lambda4: float = 100.0,
     sigma: str = "ar",
-    prior_mean: Any = 1.0,
+    prior_mean: Any = None,
     prior: str = "minnesota",
     coef_prior_var: Any = None,
     sigma_df: Optional[float] = None,
@@ -287,6 +316,11 @@ def bvar(
     draws: int = 5000,
     burnin: int = 1000,
     seed: Optional[int] = None,
+    volatility: str = "constant",
+    volatility_prior: Any = None,
+    ssvs_scales: Any = (0.1, 10.0),
+    ssvs_prob: float = 0.5,
+    ssvs_covariance: bool = False,
 ) -> BVARResult:
     """Bayesian VAR with the original Minnesota (Litterman) prior, or a
     normal-Wishart prior with ``Sigma`` estimated.
@@ -329,15 +363,18 @@ def bvar(
         (Litterman's original; Stata ``arcov``), or the diagonal of the OLS
         VAR residual variances ``diag(U'U) / n`` (Stata ``varcov``). The
         prior-variance scales ``s_i^2`` follow the same choice.
-    prior_mean : float, sequence of float or dict, default 1.0
+    prior_mean : float, sequence of float or dict, optional
         Prior mean ``m_i`` of each variable's own first lag; every other
-        coefficient has prior mean 0. A scalar applies to every variable
-        (0 for stationary series, as in Koop and Korobilis' code; 1, the
-        random walk, is Litterman's), a sequence gives one value per
+        coefficient has prior mean 0. Default 1, and 0 with
+        ``prior='ssvs'``, where the spike says "this lag is not needed". A
+        scalar applies to every variable (0 for stationary series, as in
+        Koop and Korobilis' code; 1, the random walk, is Litterman's), a
+        sequence gives one value per
         column of ``data``, a dict maps column names to values (missing
         names keep 1). Stata's ``minnfixedcovprior(mean(m_1, ..., m_K))``.
         It applies to every ``prior``.
-    prior : {'minnesota', 'conjugate', 'normal-wishart'}, default 'minnesota'
+    prior : {'minnesota', 'conjugate', 'normal-wishart', 'ssvs'}, default \
+'minnesota'
         ``'minnesota'``: the prior above with ``Sigma`` fixed at
         ``Sigma0``. ``'conjugate'``: ``B | Sigma ~ MN(B0, V0, Sigma)`` and
         ``Sigma ~ IW(sigma_df, sigma_scale)``, posterior in closed form
@@ -349,6 +386,12 @@ def bvar(
         ``sigma = list(df = sigma_df, scale = sigma_scale)``). For both,
         ``B0`` is 0 except the own first lags (``prior_mean``), and
         ``lambda1`` to ``lambda4`` are not used.
+        ``'ssvs'``: stochastic search variable selection [@george2008bayesian].
+        Every lag coefficient is ``N(m, (c0 se)^2)`` with probability
+        ``1 - ssvs_prob`` and ``N(m, (c1 se)^2)`` with probability
+        ``ssvs_prob``, ``se`` being its least squares standard error and
+        ``(c0, c1) = ssvs_scales``; the constants always have the wide prior.
+        ``.inclusion`` has the posterior inclusion probabilities.
     coef_prior_var : float or array, optional
         Prior variance of the coefficients under the two normal-Wishart
         priors, default 100. A scalar, or one value per row of ``coef``
@@ -363,7 +406,31 @@ def bvar(
         ``s`` is ``s I``; default ``Sigma0`` from ``sigma=``, so the prior
         mean of ``Sigma`` is ``Sigma0``).
     draws, burnin, seed : optional
-        Gibbs settings for ``prior='normal-wishart'``.
+        Gibbs settings for ``prior='normal-wishart'``, ``prior='ssvs'`` and
+        ``volatility='sv'``.
+    volatility : {'constant', 'sv'}, default 'constant'
+        ``'sv'``: time-varying error covariances, ``L u_t = e_t`` with ``L``
+        unit lower triangular and ``e_it ~ N(0, exp(h_it))``, each ``h_i`` a
+        random walk. The log variances are drawn from their exact
+        conditional (no mixture approximation). With every prior except
+        ``'conjugate'``; ``prior='minnesota'`` then keeps its coefficient
+        prior, and the covariances are estimated. ``.sigma`` is the
+        covariance at the last date and ``.volatility`` the error standard
+        deviations by date.
+    volatility_prior : dict, optional
+        ``initial_mean`` (default ``log s_i^2``) and ``initial_var`` (10) of
+        the log variance before the sample; ``shape`` (3) and ``scale``
+        (0.02) of the inverse gamma prior of the innovation variance of the
+        log variances; ``covariance_var`` (10) of the elements of ``L``.
+    ssvs_scales, ssvs_prob : optional
+        Spike and slab standard deviations in units of the least squares
+        standard error, default ``(0.1, 10)``, and the prior inclusion
+        probability, default 0.5.
+    ssvs_covariance : bool, default False
+        Also select the elements of the upper triangular ``Psi`` in
+        ``Sigma^{-1} = Psi Psi'``, with standard deviations 0.1 and 6 and
+        ``Gamma(0.01, 0.01)`` priors of the squared diagonal, instead of the
+        inverse-Wishart prior. See ``.covariance_inclusion``.
 
     Returns
     -------
@@ -392,10 +459,16 @@ def bvar(
     >>> conj = sp.bvar(df, lags=1, prior="conjugate", prior_mean=0.0)
     >>> bool(conj.log_marginal_likelihood < 0)
     True
+    >>> sel = sp.bvar(df, lags=2, prior="ssvs", draws=300, burnin=100, seed=1)
+    >>> bool(sel.inclusion.loc["L1.gdp", "gdp"] > 0.9)
+    True
+    >>> sv = sp.bvar(df, lags=1, volatility="sv", draws=100, burnin=50, seed=1)
+    >>> sv.volatility.shape
+    (119, 2)
 
     References
     ----------
-    [@litterman1986forecasting]
+    [@litterman1986forecasting], [@george2008bayesian]
     """
     from .var import _consecutive_rows
 
@@ -419,12 +492,34 @@ def bvar(
     if sigma not in ("ar", "var"):
         raise MethodIncompatibility("sigma must be 'ar' or 'var'")
     prior = str(prior).lower().replace("_", "-")
-    if prior not in ("minnesota", "conjugate", "normal-wishart"):
+    if prior not in ("minnesota", "conjugate", "normal-wishart", "ssvs"):
         raise MethodIncompatibility(
-            "bvar: prior must be 'minnesota', 'conjugate' or 'normal-wishart'.",
+            "bvar: prior must be 'minnesota', 'conjugate', 'normal-wishart' or "
+            "'ssvs'.",
             recovery_hint="Use prior='minnesota' (Sigma fixed), 'conjugate' "
-            "(closed form) or 'normal-wishart' (Gibbs).",
+            "(closed form), 'normal-wishart' or 'ssvs' (Gibbs).",
         )
+    if volatility not in ("constant", "sv") or (
+        volatility == "sv" and prior == "conjugate"
+    ):
+        raise MethodIncompatibility(
+            f"bvar: volatility={volatility!r} with prior={prior!r} is not "
+            "available.",
+            recovery_hint="volatility is 'constant' or 'sv'; 'sv' works with "
+            "prior='minnesota', 'normal-wishart' and 'ssvs'.",
+        )
+    if ssvs_covariance and prior != "ssvs":
+        raise MethodIncompatibility(
+            "bvar: ssvs_covariance needs prior='ssvs'.",
+            recovery_hint="Pass prior='ssvs' or drop ssvs_covariance.",
+        )
+    if volatility == "constant" and volatility_prior is not None:
+        raise MethodIncompatibility(
+            "bvar: volatility_prior needs volatility='sv'.",
+            recovery_hint="Add volatility='sv' or drop volatility_prior.",
+        )
+    if prior_mean is None:
+        prior_mean = 0.0 if prior == "ssvs" else 1.0
     if prior == "minnesota" and (
         coef_prior_var is not None or sigma_df is not None or sigma_scale is not None
     ):
@@ -472,7 +567,34 @@ def bvar(
                     ) ** 2
         v0[m - 1, i] = s2[i] * (lambda1 * lambda4) ** 2
 
-    if prior != "minnesota":
+    if prior == "ssvs" or volatility == "sv":
+        from ._bvar_ssvs_sv import fit
+
+        _result = fit(
+            prior,
+            Y,
+            X,
+            b0,
+            v0,
+            Sigma0,
+            coef_prior_var=coef_prior_var,
+            sigma_df=sigma_df,
+            sigma_scale=sigma_scale,
+            volatility=volatility,
+            volatility_prior=volatility_prior,
+            ssvs_scales=ssvs_scales,
+            ssvs_prob=ssvs_prob,
+            ssvs_covariance=bool(ssvs_covariance),
+            draws=draws,
+            burnin=burnin,
+            seed=seed,
+            index=frame.index[lags:],
+            var_names=var_names,
+            lags=lags,
+            lambda1=lambda1,
+            lambda2=lambda2,
+        )
+    elif prior != "minnesota":
         from ._bvar_priors import fit_normal_wishart
 
         _result = fit_normal_wishart(
@@ -514,6 +636,8 @@ def bvar(
                 "sigma": sigma,
                 "prior_mean": prior_mean,
                 "prior": prior,
+                "volatility": volatility,
+                "seed": seed,
             },
             data=data,
             overwrite=False,

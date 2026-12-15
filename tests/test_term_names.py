@@ -524,3 +524,15 @@ def test_panel_hausman_unchanged_by_the_labels(panel_df):
         refit = fe.hausman_test()["statistic"]
         given = fe.hausman_test(efficient=re_)["statistic"]
     np.testing.assert_allclose(refit, given, rtol=1e-8)
+
+
+def test_alias_series_keeps_name_and_aliases_through_pickle():
+    """pandas lists ``_name`` in ``Series._metadata``; a subclass that replaces
+    the list without it unpickles to a Series without a name."""
+    s = TermAliasSeries(pd.Series([1.0, 2.0], index=["_cons", "x"], name="b"))
+    s._term_aliases = {"Intercept": "_cons"}
+    s._term_renamed_in = {"Intercept": "synonym"}
+    back = pickle.loads(pickle.dumps(s))
+    pd.testing.assert_series_equal(back, s)
+    assert back.name == "b"
+    assert back["Intercept"] == 1.0

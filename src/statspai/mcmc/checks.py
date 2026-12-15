@@ -57,7 +57,7 @@ def _no_grouped(fit: Any, what: str) -> None:
 
 def _observed(fit: Any) -> np.ndarray:
     mdl = fit._model
-    y = mdl.yi if fit.model in ("oprobit", "ologit", "mlogit") else mdl.y
+    y = mdl.yi if fit.model in ("oprobit", "ologit", "acat", "mlogit") else mdl.y
     return np.asarray(y, dtype=float)
 
 
@@ -393,7 +393,7 @@ def bayes_r2(fit: Any, kind: str = "model", level: float = 0.95) -> BayesR2Resul
     _check_level(level)
     _need_model(fit, "bayes_r2")
     _no_grouped(fit, "bayes_r2")
-    if fit.model in ("oprobit", "ologit", "mlogit", "quantile", "tobit"):
+    if fit.model in ("oprobit", "ologit", "acat", "mlogit", "quantile", "tobit"):
         raise MethodIncompatibility(
             f"R-squared is not defined for model='{fit.model}': the outcome "
             "scale has no variance for the model to explain."
@@ -470,7 +470,7 @@ def loo_r2(
         )
     _need_model(fit, "loo_r2")
     _no_grouped(fit, "loo_r2")
-    if fit.model in ("oprobit", "ologit", "mlogit", "quantile", "tobit"):
+    if fit.model in ("oprobit", "ologit", "acat", "mlogit", "quantile", "tobit"):
         raise MethodIncompatibility(
             f"R-squared is not defined for model='{fit.model}'."
         )

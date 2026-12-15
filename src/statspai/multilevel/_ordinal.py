@@ -52,16 +52,26 @@ from __future__ import annotations
 
 import contextvars
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
 from scipy import special
 from scipy.optimize import minimize
 
+from ..core._call_record import records_call
 from ..exceptions import MethodIncompatibility
 from . import _glmm_ri as _ri
 from ._core import _GroupBlock, _initial_theta, _n_cov_params, _prepare_frame, _unpack_G
+from ._formula import formula_interface, require_column_call
+from ._glmm_robust import check_vce, refuse_crossed_robust
+from ._ordinal_model import (
+    encode_outcome,
+    fit_ordinal_multilevel,
+    ordinal_robust,
+    threshold_labels,
+)
+from ._ranef_system import RanefTerm, build_system
 from .glmm import (
     _DAMP_AFTER,
     MEGLMResult,
@@ -512,20 +522,12 @@ def _meologit_impl(
     tol: float = 1e-6,
     alpha: float = 0.05,
     curvature: str = "observed",
+    vce: str = "oim",
+    cluster: Optional[str] = None,
 ) -> MEGLMResult:
     """Body of :func:`meologit` (the link is read from ``_ORD_LINK``)."""
     if cov_type not in ("unstructured", "diagonal", "identity"):
         raise ValueError(f"unknown cov_type {cov_type!r}")
-    if isinstance(group, (list, tuple)):
-        if len(group) != 1:
-            raise ValueError(
-                "meologit() supports a single grouping variable; "
-                "collapse nested levels into one key first."
-            )
-        group = group[0]
-    if not isinstance(group, str):
-        raise TypeError("`group` must be a column name string")
-
     nAGQ = int(nAGQ)
     if nAGQ < 1:
         raise ValueError(f"nAGQ must be >= 1, got {nAGQ}")
@@ -544,39 +546,14 @@ def _meologit_impl(
         )
 
     extra_cols = [offset] if offset else []
-    df = _prepare_frame(data, y, x_fixed + extra_cols, [group], x_random_cols)
+    groups = [group] + ([cluster] if cluster and cluster != group else [])
+    df = _prepare_frame(data, y, x_fixed + extra_cols, groups, x_random_cols)
 
     # Encode y as 1..K integer codes preserving sort order.
-    y_raw = df[y]
-    if isinstance(y_raw.dtype, pd.CategoricalDtype):
-        # an unordered Categorical of text labels has alphabetical
-        # categories unless they were declared; refuse it as sp.ologit does
-        from ..regression.multinomial import require_ordered_outcome
-
-        require_ordered_outcome(y_raw, function="meologit()")
-        # The categories' order is the outcome order; a category with no
-        # observation has no threshold to estimate (R clmm uses the
-        # observed levels).
-        levels = list(y_raw.cat.remove_unused_categories().cat.categories)
-    elif pd.api.types.is_numeric_dtype(y_raw) or pd.api.types.is_bool_dtype(y_raw):
-        levels = sorted(y_raw.dropna().unique().tolist())
-    else:
-        # Sorting labels alphabetically put "high" < "low" < "medium".
-        raise MethodIncompatibility(
-            f"meologit(): the outcome {y!r} is not numeric and not an ordered "
-            "categorical, so the order of its categories is not known.",
-            recovery_hint=(
-                "Pass pd.Categorical(values, categories=[lowest, ..., highest], "
-                "ordered=True), or numeric codes in outcome order."
-            ),
-            diagnostics={"dtype": str(y_raw.dtype)},
-        )
+    codes, levels = encode_outcome(df[y], y)
     K = len(levels)
-    if K < 3:
-        raise ValueError(f"meologit() requires at least 3 outcome categories; got {K}.")
-    code_map = {lvl: k + 1 for k, lvl in enumerate(levels)}
     df = df.copy()
-    df[y] = df[y].map(code_map).astype(int)
+    df[y] = codes
 
     # Build per-group blocks.  meologit has NO intercept in β: drop it from X.
     p_fixed = len(x_fixed)  # no intercept
@@ -784,13 +761,43 @@ def _meologit_impl(
             cov_beta_conditional = np.full((p_fixed, p_fixed), np.nan)
     else:
         cov_beta_conditional = np.zeros((0, 0))
+    cluster_name: Optional[str] = None
+    n_clusters: Optional[int] = None
+    if vce != "oim":
+        cluster_name = cluster if vce == "cluster" else group
+        if cov_full is None or not np.all(np.isfinite(cov_full)):
+            raise MethodIncompatibility(
+                f"meologit(): vce={vce!r} needs a positive definite observed "
+                "information, which this fit does not have (a variance "
+                "component at zero or a correlation at one?).",
+                recovery_hint="Use vce='oim', or drop the degenerate random effect.",
+                diagnostics={"vce": vce},
+            )
+        cov_full, n_clusters = ordinal_robust(
+            df,
+            group=group,
+            cluster=str(cluster_name),
+            X=df[x_fixed].to_numpy(dtype=float),
+            codes=codes,
+            K=K,
+            off=df[offset].to_numpy(dtype=float) if offset else np.zeros(len(df)),
+            slopes=x_random_cols,
+            cov_type=cov_type,
+            n_cov=n_cov_pars,
+            observed=observed,
+            link=_ORD_LINK.get(),
+            n_points=nAGQ,
+            theta=theta_hat,
+            cov_full=cov_full,
+            loglik=-fun_hat,
+        )
     threshold_se = np.full(n_thr, np.nan)
     if cov_full is not None and np.all(np.isfinite(cov_full)):
         cov_beta = cov_full[:p_fixed, :p_fixed]
         cov_delta = cov_full[p_fixed : p_fixed + n_thr, p_fixed : p_fixed + n_thr]
         cov_kappa = J_kappa @ cov_delta @ J_kappa.T
         threshold_se = np.sqrt(np.maximum(np.diag(cov_kappa), 0.0))
-        vce_method = "oim"
+        vce_method = vce
     else:
         cov_beta = cov_beta_conditional
         vce_method = "conditional_information"
@@ -844,7 +851,20 @@ def _meologit_impl(
         if vc_se_arr is not None:
             vc_se = dict(zip(vc, (float(v) for v in vc_se_arr)))
 
-    threshold_names = [f"cut{k + 1}|{levels[k]}/{levels[k + 1]}" for k in range(K - 1)]
+    threshold_names = threshold_labels(levels)
+    term = RanefTerm(
+        level=group,
+        key_cols=[group],
+        names=list(random_names),
+        labels=list(keys),
+        G=G_hat,
+        b=random_effects_df.to_numpy(dtype=float),
+    )
+    X_df = df[x_fixed].to_numpy(dtype=float)
+    eta_df = X_df @ beta_hat + np.einsum("nq,nq->n", term.z(df), term.b[term.codes(df)])
+    if offset:
+        eta_df = eta_df + df[offset].to_numpy(dtype=float)
+    W_df = _ordinal_observed_weight(codes, eta_df, kappa_hat)
     method = "laplace" if nAGQ == 1 else f"AGHQ(nAGQ={nAGQ})"
 
     return MEGLMResult(
@@ -884,16 +904,23 @@ def _meologit_impl(
         _offset_name=offset,
         thresholds=pd.Series(kappa_hat, index=threshold_names),
         thresholds_se=pd.Series(threshold_se, index=threshold_names),
+        _vce=vce,
+        _cluster=cluster_name,
+        _n_clusters=n_clusters,
+        _outcome_levels=list(levels),
+        _system=build_system(df, [term], X_df, W_df),
     )
 
 
+@records_call("meologit")
+@formula_interface
 def meologit(
     data: pd.DataFrame,
     y: str,
-    x_fixed: Sequence[str],
-    group: str,
-    x_random: Optional[Sequence[str]] = None,
-    cov_type: str = "unstructured",
+    x_fixed: Optional[Sequence[str]] = None,
+    group: "str | Sequence[str] | None" = None,
+    x_random: "Sequence[str] | Dict[str, Sequence[str]] | None" = None,
+    cov_type: "str | Dict[str, str]" = "unstructured",
     offset: Optional[str] = None,
     nAGQ: int = 1,
     maxiter: int = 300,
@@ -901,37 +928,90 @@ def meologit(
     alpha: float = 0.05,
     curvature: str = "observed",
     link: str = "logit",
+    vce: str = "oim",
+    cluster: Optional[str] = None,
+    crossed: bool = False,
+    noconstant: "bool | Sequence[str]" = False,
+    scale_covariates: Optional[Sequence[str]] = None,
+    threshold_covariates: Optional[Sequence[str]] = None,
 ) -> MEGLMResult:
     """
     Random-effects ordinal logit (Stata ``meologit``, R ``ordinal::clmm``).
 
-    The outcome ``y`` is treated as ordered categorical with K levels.
-    If ``y`` is numeric it is coerced to integer codes 1..K based on
-    sorted unique values.  A pandas categorical is ordered by its
-    categories (unused categories are dropped).  Strings and other
-    dtypes are refused: their order is not known.
+    ``P(y <= k | u) = F(kappa_k - x'b - z'u)`` with logistic ``F``
+    (``link='probit'``: standard normal, Stata ``meoprobit``).  No
+    intercept enters the coefficients: the K-1 cutpoints take its role.
 
-    No intercept enters β — its role is taken by the K-1 thresholds.
-    Returns an :class:`MEGLMResult` with ``family='ordinal'`` and
-    ``thresholds`` / ``thresholds_se`` populated.
+    Parameters
+    ----------
+    data : DataFrame
+        Long-format data.
+    y : str
+        Ordered outcome with K >= 3 categories: numeric (sorted values) or
+        an ordered categorical (unused categories are dropped); strings
+        are refused, their order is not known.  Or an lme4 formula that
+        replaces ``x_fixed``, ``group``, ``x_random``, ``cov_type``,
+        ``crossed`` and ``noconstant``: ``sp.meologit(df, "y ~ x + C(f) +
+        (1 | g)")``.
+    x_fixed : list of str
+        Regressors.
+    group : str or list of str
+        Grouping column, or nested levels outermost first (``crossed=True``:
+        crossed factors).
+    x_random, cov_type, noconstant
+        Random slopes and covariance structure, as in :func:`meglm`.
+    offset : str, optional
+        Column added to the linear predictor.
+    nAGQ : int, default 1
+        1: Laplace approximation (Stata ``intmethod(laplace)``, ``clmm``'s
+        default).  k: adaptive Gauss-Hermite quadrature with
+        mode-curvature nodes (Stata ``intmethod(mcaghermite)
+        intpoints(k)``, ``clmm(nAGQ = k)``).  Stata's own default,
+        ``mvaghermite`` with 7 points, re-centres the nodes at the
+        posterior mean and is not implemented.
+    maxiter, tol, alpha
+        Optimiser controls and level of the intervals.  L-BFGS-B is
+        finished with Newton steps on the numerical gradient and Hessian.
+    curvature : {"observed", "expected"}, default "observed"
+        As in :func:`meglm`; ``"expected"`` needs one grouping level.
+    link : {"logit", "probit"}, default "logit"
+        See :func:`meoprobit` for the probit.
+    vce : {"oim", "robust", "cluster"}, default "oim"
+        ``"oim"``: inverse observed information.  ``"robust"``: sandwich
+        clustered on the highest grouping level, Stata ``vce(robust)``.
+        ``"cluster"``: clustered on ``cluster``.  The sandwich covers the
+        cutpoints and variance components too.
+    cluster : str, optional
+        Cluster column (passing it selects ``vce="cluster"``).
+    crossed : bool, default False
+        The columns of ``group`` are crossed factors (Laplace only).
+    scale_covariates : list of str, optional
+        Heteroskedastic latent error, ``ln sigma_i = s_i'zeta`` without a
+        constant: every term of the linear predictor and the cutpoints is
+        divided by ``sigma_i``.  Stata ``gllamm, link(soprobit) s()``, R
+        ``ordinal::clmm2(scale = )``.  Reported in ``scale_effects`` /
+        ``scale_effects_se``.
+    threshold_covariates : list of str, optional
+        Cutpoints that shift with covariates, ``kappa_k + t_i'gamma_k``
+        (partial proportional odds): ``gllamm, thresh()``,
+        ``clmm2(nominal = )``.  Reported in ``threshold_effects`` (rows
+        cutpoints, columns covariates); not also in ``x_fixed``.
 
-    ``nAGQ=1`` (default) is the Laplace approximation (Stata
-    ``intmethod(laplace)``, ``clmm``'s default); ``nAGQ=k`` is adaptive
-    Gauss-Hermite quadrature with mode-curvature nodes (Stata
-    ``intmethod(mcaghermite) intpoints(k)``, ``clmm(nAGQ = k)``).  Stata's
-    own default, ``mvaghermite`` with 7 points, re-centres the nodes at the
-    posterior mean and is not implemented.  ``curvature`` is as in
-    :func:`meglm`: ``'observed'`` (default) is the Laplace approximation
-    proper; ``'expected'`` uses Fisher weights.  L-BFGS-B is finished with
-    Newton steps on the numerical gradient and Hessian, and the standard
-    errors are the inverse of that Hessian (``vce(oim)``), threshold SEs by
-    the delta method from the ordered reparameterisation.  With random
-    slopes and ``nAGQ > 1`` see :func:`meglm` (Notes) for how the
-    estimates relate to Stata's.
+    Returns
+    -------
+    MEGLMResult
+        ``family='ordinal'`` with ``thresholds`` / ``thresholds_se``.
 
-    ``link='probit'`` fits the random-effects ordered probit (Stata
-    ``meoprobit``, R ``ordinal::clmm(link = "probit")``); see
-    :func:`meoprobit`.
+    Notes
+    -----
+    Cutpoint standard errors are the delta method from an ordered
+    reparameterisation.  With random slopes and ``nAGQ > 1`` see
+    :func:`meglm` (Notes) for how the estimates relate to Stata's.
+
+    References
+    ----------
+    mccullagh1980regression
+    hedeker1996mixor
 
     Examples
     --------
@@ -954,24 +1034,78 @@ def meologit(
     'ordinal'
     >>> bool(res.fixed_effects["x"] > 0)  # recovers the positive slope
     True
+    >>> probs = res.predict(df.head(2))  # category probabilities
+    >>> list(probs.columns)
+    [1, 2, 3]
     """
+    require_column_call("meologit", x_fixed, group)
     if link not in ("logit", "probit"):
         raise ValueError(f"meologit(): link must be 'logit' or 'probit', got {link!r}")
+    func = "meoprobit" if link == "probit" else "meologit"
+    vce, cluster = check_vce(vce, cluster, func)
+    levels = [group] if isinstance(group, str) else list(group or [])
+    if not levels or not all(isinstance(g, str) for g in levels):
+        raise TypeError("`group` must be a column name string or a list of them")
+    if crossed and len(levels) < 2:
+        raise MethodIncompatibility(
+            f"{func}(): crossed=True needs two or more group columns.",
+            recovery_hint="Pass group=['a', 'b'].",
+        )
+    refuse_crossed_robust(crossed, vce, func)
+    scale = list(scale_covariates or [])
+    threshold = list(threshold_covariates or [])
+    general = (
+        len(levels) > 1
+        or bool(scale or threshold)
+        or noconstant is not False
+        or isinstance(x_random, dict)
+        or isinstance(cov_type, dict)
+    )
+    if general and curvature != "observed":
+        raise MethodIncompatibility(
+            f"{func}(): curvature={curvature!r} is available with one grouping "
+            "level and no scale / threshold covariates only.",
+            recovery_hint="Drop curvature=.",
+        )
     token = _ORD_LINK.set(link)
     try:
+        if general:
+            fit: MEGLMResult = fit_ordinal_multilevel(
+                data,
+                y,
+                list(x_fixed or []),
+                levels,
+                x_random,
+                cov_type,
+                noconstant,
+                crossed,
+                offset,
+                int(nAGQ),
+                maxiter,
+                min(tol, 1e-8),
+                alpha,
+                link,
+                vce,
+                cluster,
+                scale,
+                threshold,
+            )
+            return fit
         return _meologit_impl(
             data,
             y,
-            x_fixed,
-            group,
-            x_random,
-            cov_type,
+            list(x_fixed or []),
+            levels[0],
+            cast("Optional[Sequence[str]]", x_random),
+            str(cov_type),
             offset,
             nAGQ,
             maxiter,
             tol,
             alpha,
             curvature,
+            vce,
+            cluster,
         )
     finally:
         _ORD_LINK.reset(token)

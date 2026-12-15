@@ -8,6 +8,7 @@ from typing import Any, Optional, Sequence
 import numpy as np
 import pandas as pd
 
+from ..exceptions import MethodIncompatibility
 from . import _oof_serialization as _json
 from ._residual_retention import residual_table
 from .oof import OOFBundle, OOFPredictions
@@ -109,8 +110,8 @@ def get_result_oof(result: Any) -> "OOFBundle":
     bundle = result.__dict__.get("_dml_oof_bundle")
     if bundle is None:
         if residual_table(result) is not None:
-            raise ValueError(
-                "this model='plr' / 'pliv' fit retained a residual table, "
+            raise MethodIncompatibility(
+                "this model='plr' / 'pliv' / 'iivm' fit retained a residual table, "
                 "not an IRM OOFBundle; call get_residuals() instead"
             )
         raise ValueError(_UNAVAILABLE)
@@ -162,7 +163,8 @@ def get_result_residuals(result: Any, rep: Optional[int]) -> pd.DataFrame:
     IRM ATE fits rebuild it from the retained ``OOFBundle``; PLR / PLIV fits
     return the residual table kept by ``_residual_retention`` (columns
     ``l_hat`` / ``m_hat`` (/ ``r_hat``), ``y_resid`` / ``d_resid`` (/
-    ``z_resid``) and the score ``psi``).
+    ``z_resid``) and the score ``psi``), and IIVM fits the same kind of table
+    with their five nuisances.
     """
     plm = residual_table(result)
     if plm is not None:

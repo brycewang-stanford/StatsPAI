@@ -21,6 +21,14 @@ estimator with SuperLearner nuisances, a kernel density for the
 standardized treatment residual and a binned smoother; the curves agree
 in shape on shared fixtures but not to parity (see
 ``tests/test_dose_response_dr.py``).
+
+Weak overlap. The pseudo-outcome divides by the estimated density of the
+observed dose. ``density_floor`` raises densities below it, ``trim`` takes
+the rows below it out of the smoother. Both are stated for the density of
+``T / sd(T)``, so they do not depend on the units of the treatment. Either
+one leaves the averages ``m`` and ``mubar`` over all rows, hence the target
+population, unchanged; the curve then leans on the outcome regression at
+the rows concerned (double robustness holds only away from them).
 """
 
 from __future__ import annotations
@@ -47,7 +55,10 @@ def _pseudo_outcomes(
     outcome_model: Any,
     n_folds: int,
     random_state: int,
-) -> Tuple[np.ndarray, Dict[str, Any]]:
+    density_floor: Optional[float] = None,
+    trim: Optional[float] = None,
+) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
+    """Pseudo-outcomes, the mask of the rows the smoother uses, diagnostics."""
     from sklearn.linear_model import LinearRegression
     from sklearn.model_selection import KFold, cross_val_predict
 
@@ -126,25 +137,48 @@ def _pseudo_outcomes(
         m_hat = np.interp(T, tq, m_q)
         mubar = np.interp(T, tq, mubar_q)
     pi_obs = stats.norm.pdf((T - mean_t) / np.sqrt(var_t)) / np.sqrt(var_t)
-    small = pi_obs < 1e-8 * np.max(pi_obs)
+    scaled = pi_obs * float(np.std(T, ddof=1))
+    keep = np.ones(n, dtype=bool)
+    n_floored = 0
+    if trim is not None:
+        keep = scaled >= trim
+        if keep.sum() < 30:
+            raise DataInsufficient(
+                f"dose_response(method='dr'): trim={trim:g} leaves "
+                f"{int(keep.sum())} rows; the smoother needs 30.",
+                recovery_hint="Lower trim=, or use density_floor= instead.",
+            )
+    if density_floor is not None:
+        low = keep & (scaled < density_floor)
+        n_floored = int(low.sum())
+        pi_obs = np.maximum(pi_obs, density_floor / float(np.std(T, ddof=1)))
+    small = keep & (pi_obs < 1e-8 * np.max(pi_obs))
     if small.any():
         raise NumericalInstability(
             "dose_response(method='dr'): the treatment density is numerically "
             f"zero at the observed dose for {int(small.sum())} units "
             "(no overlap).",
             recovery_hint="Restrict the sample to doses that are plausible "
-            "for every covariate value, or use a better treatment model.",
+            "for every covariate value, use a better treatment model, or bound "
+            "the density with density_floor= (say 0.01) or drop the rows with "
+            "trim=.",
         )
-    xi = (Y - mu_obs) / pi_obs * m_hat + mubar
-    ratio = m_hat / pi_obs
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        xi = (Y - mu_obs) / pi_obs * m_hat + mubar
+        ratio = m_hat / pi_obs
     info = {
-        "max_density_ratio": float(ratio.max()),
+        "max_density_ratio": float(ratio[keep].max()),
+        "min_scaled_density": float(scaled.min()),
+        "density_floor": density_floor,
+        "n_floored": n_floored,
+        "trim": trim,
+        "n_trimmed": int((~keep).sum()),
         "n_folds": int(max(n_folds, 1)),
         "treatment_model": type(tm).__name__,
         "outcome_model": type(om).__name__,
         "marginal_averages": "exact" if exact else "400-point grid, interpolated",
     }
-    return xi, info
+    return xi, keep, info
 
 
 def _local_linear_weights(
@@ -210,16 +244,34 @@ def dr_curve(
     n_folds: int,
     random_state: int,
     alpha: float,
+    density_floor: Optional[float] = None,
+    trim: Optional[float] = None,
 ) -> Dict[str, Any]:
+    for name, bound in (("density_floor", density_floor), ("trim", trim)):
+        if bound is not None and not 0 < bound < 1:
+            raise MethodIncompatibility(
+                f"dose_response: {name} must be between 0 and 1 (a density of "
+                f"the standardized dose, whose normal peak is 0.4); got {bound!r}."
+            )
     n = len(Y)
     if n < 30:
         raise DataInsufficient(
             f"dose_response(method='dr'): {n} complete rows are too few.",
             recovery_hint="Use more data.",
         )
-    xi, info = _pseudo_outcomes(
-        Y, T, X, treatment_model, outcome_model, n_folds, random_state
+    xi_all, keep, info = _pseudo_outcomes(
+        Y,
+        T,
+        X,
+        treatment_model,
+        outcome_model,
+        n_folds,
+        random_state,
+        density_floor,
+        trim,
     )
+    xi_all[~keep] = np.nan
+    xi, T_all, T = xi_all[keep], T, T[keep]
     if info["max_density_ratio"] > _DENSITY_RATIO_ALARM:
         import warnings
 
@@ -247,7 +299,7 @@ def dr_curve(
             ),
             stacklevel=4,
         )
-    sd_t = float(np.std(T, ddof=1))
+    sd_t = float(np.std(T_all, ddof=1))
     if bandwidth is None:
         grid = sd_t * np.geomspace(0.05, 1.5, 25)
         risks = np.array([loo_risk(T, xi, h) for h in grid])
@@ -269,7 +321,7 @@ def dr_curve(
     z = stats.norm.ppf(1 - alpha / 2)
     est = np.empty(len(dose_grid))
     se = np.empty(len(dose_grid))
-    infl = np.empty((len(dose_grid), n))
+    infl = np.empty((len(dose_grid), len(T)))
     for g, t0 in enumerate(dose_grid):
         w0, w1 = _local_linear_weights(T, float(t0), h)
         b0, b1 = float(w0 @ xi), float(w1 @ xi)
@@ -285,6 +337,6 @@ def dr_curve(
         "bandwidth": h,
         "bw_risk": bw_risk,
         "influence": infl,
-        "pseudo_outcomes": xi,
+        "pseudo_outcomes": xi_all,
         "info": info,
     }

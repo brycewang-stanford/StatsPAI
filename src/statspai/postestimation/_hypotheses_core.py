@@ -1,15 +1,27 @@
-"""Restriction parsing and joint Wald tests behind :func:`sp.hypotheses`."""
+"""Restrictions, equivalence tests and joint Wald tests of estimates.
+
+Behind :func:`sp.hypotheses` and the ``hypothesis=`` / ``equivalence=``
+arguments of the marginaleffects-style functions.
+"""
 
 from __future__ import annotations
 
+import numbers
 import re
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from ..exceptions import MethodIncompatibility
+from ._covariance import AttrArray
+from ._hypothesis_formula import (
+    Restrictions,
+    formula_restrictions,
+    is_formula,
+    matrix_restrictions,
+)
 
 _B_INDEX = re.compile(r"(?<![A-Za-z0-9_])b(\d+)(?![A-Za-z0-9_])")
 
@@ -31,22 +43,8 @@ def _table_jacobian(table: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
             "avg_comparisons / avg_predictions (or a subset of its rows).",
         )
     J = np.asarray(jac, dtype=float)
-    labels = table.attrs.get("jacobian_index")
-    if labels is not None and tuple(table.index) != tuple(labels):
-        pos = {lab: i for i, lab in enumerate(labels)}
-        try:
-            rows = [pos[lab] for lab in table.index]
-        except (KeyError, TypeError):
-            rows = None
-        if rows is None or len(set(table.index)) != len(table.index):
-            raise MethodIncompatibility(
-                "hypotheses: the rows of this table are not rows of the table "
-                "its Jacobian was computed for (re-indexed or combined "
-                "tables lose the link).",
-                recovery_hint="Test on the table returned by the "
-                "marginaleffects function, or on a subset of its rows that "
-                "keeps the original index.",
-            )
+    rows = _row_positions(table)
+    if rows is not None:
         J = J[rows]
     elif J.shape[0] != len(table):
         raise MethodIncompatibility(
@@ -56,6 +54,152 @@ def _table_jacobian(table: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
             "function.",
         )
     return J, np.asarray(V, dtype=float)
+
+
+def _row_positions(table: pd.DataFrame) -> Optional[List[int]]:
+    """Positions of the rows of ``table`` in the table it was cut from;
+    None when it is that table."""
+    labels = table.attrs.get("jacobian_index")
+    if labels is None or tuple(table.index) == tuple(labels):
+        return None
+    pos = {lab: i for i, lab in enumerate(labels)}
+    try:
+        rows = [pos[lab] for lab in table.index]
+    except (KeyError, TypeError):
+        rows = None
+    if rows is None or len(set(table.index)) != len(table.index):
+        raise MethodIncompatibility(
+            "hypotheses: the rows of this table are not rows of the table "
+            "its Jacobian was computed for (re-indexed or combined "
+            "tables lose the link).",
+            recovery_hint="Test on the table returned by the "
+            "marginaleffects function, or on a subset of its rows that "
+            "keeps the original index.",
+        )
+    return rows
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, numbers.Real) and not isinstance(value, (bool, np.bool_))
+
+
+def _restrictions(
+    hypothesis: Any,
+    beta: np.ndarray,
+    names: List[str],
+    table: Optional[pd.DataFrame],
+) -> Restrictions:
+    """``hypothesis`` as functions of the estimates ``beta``."""
+    if is_formula(hypothesis):
+        return formula_restrictions(hypothesis, beta, table, names)
+    if isinstance(hypothesis, (np.ndarray, pd.DataFrame)) or (
+        isinstance(hypothesis, (list, tuple))
+        and len(hypothesis) > 0
+        and all(_is_number(v) for v in hypothesis)
+    ):
+        parsed = matrix_restrictions(hypothesis, beta.size)
+        return parsed._replace(value=parsed.gradient @ beta)
+    texts = _hypothesis_list(hypothesis)
+    pairs = [_parse_restriction(h, beta, names) for h in texts]
+    return Restrictions(
+        pd.DataFrame({"term": texts}),
+        np.array([v for v, _ in pairs]),
+        np.vstack([g for _, g in pairs]),
+        0.0,
+    )
+
+
+def hypothesis_table(
+    hypothesis: Any,
+    beta: np.ndarray,
+    jac: Optional[np.ndarray],
+    V: Optional[np.ndarray],
+    names: List[str],
+    table: Optional[pd.DataFrame],
+    df: float,
+    conf_level: float,
+) -> pd.DataFrame:
+    """One row per hypothesis, with inference when ``jac`` is given.
+
+    ``jac`` (rows: estimates) and ``V`` give the covariance of the
+    estimates, ``jac V jac'``.
+    """
+    from ._me_model import inference_columns
+
+    found = _restrictions(hypothesis, beta, names, table)
+    out = found.labels.copy()
+    out["estimate"] = found.value
+    out.attrs.update(
+        {
+            "function": "hypotheses",
+            "conf_level": conf_level,
+            "df": df,
+            "jacobian_index": tuple(out.index),
+            "null": found.null,
+        }
+    )
+    if jac is None or V is None:
+        return out
+    J = found.gradient @ jac
+    se = np.sqrt(np.maximum(np.einsum("ij,jk,ik->i", J, V, J), 0.0))
+    columns = inference_columns(found.value, se, df, conf_level, found.null)
+    known = se > 0
+    for name, column in columns.items():
+        if name in ("statistic", "p_value"):
+            column = np.where(known, column, np.nan)
+        out[name] = column
+    out.attrs.update(
+        {
+            "jacobian": AttrArray(J),
+            "vcov_coefficients": AttrArray(V),
+        }
+    )
+    return out
+
+
+def equivalence_columns(
+    table: pd.DataFrame, bounds: Any, fn: str = "hypotheses"
+) -> pd.DataFrame:
+    """Add the two one-sided tests against ``bounds = (low, high)``.
+
+    ``statistic_noninf = (estimate - low) / se`` with its upper-tail
+    probability, ``statistic_nonsup = (estimate - high) / se`` with its
+    lower-tail probability, and ``p_value_equiv``, the larger of the two
+    (TOST), on the reference distribution of the table.
+    """
+    try:
+        low, high = (float(b) for b in bounds)
+    except (TypeError, ValueError):
+        low, high = np.nan, np.nan
+    if not low <= high:
+        raise MethodIncompatibility(
+            f"{fn}: equivalence= needs two numbers (low, high) with low <= "
+            f"high; got {bounds!r}.",
+            recovery_hint="The interval of values that count as equivalent, "
+            "e.g. equivalence=(-0.1, 0.1).",
+        )
+    if "std_error" not in table.columns:
+        raise MethodIncompatibility(
+            f"{fn}: equivalence= tests need standard errors, which this table "
+            "does not have.",
+            recovery_hint="Keep vcov=True; for a machine-learning model there "
+            "are none to use.",
+        )
+    df = float(table.attrs.get("df", np.inf))
+    dist = stats.norm if not np.isfinite(df) else stats.t(df)
+    est = table["estimate"].to_numpy(dtype=float)
+    se = table["std_error"].to_numpy(dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        noninf, nonsup = (est - low) / se, (est - high) / se
+    out = table.copy()
+    out["statistic_noninf"] = noninf
+    out["statistic_nonsup"] = nonsup
+    out["p_value_noninf"] = dist.sf(noninf)
+    out["p_value_nonsup"] = dist.cdf(nonsup)
+    out["p_value_equiv"] = np.maximum(out["p_value_noninf"], out["p_value_nonsup"])
+    out.attrs.update(table.attrs)
+    out.attrs["equivalence"] = (low, high)
+    return out
 
 
 def _hypothesis_list(hypothesis: Any) -> List[str]:

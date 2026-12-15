@@ -1,0 +1,1282 @@
+Stata 18 07 Jun 2023
+DATA regress_bonferroni joint    .0741769598719612
+DATA regress_bonferroni columns F df p adjustp
+DATA regress_bonferroni row 1    .0112781310908928                    1     .915478736697961                    1
+DATA regress_bonferroni row 2     8.43062624739186                    1   .00389659773439446    .0155863909375779
+DATA regress_bonferroni row 3     .179625616507261                    1     .671925876631092                    1
+DATA regress_bonferroni row 4   .00630917349868294                    1     .936730588785426                    1
+DATA regress_holm joint    .0741769598719612
+DATA regress_holm columns F df p adjustp
+DATA regress_holm row 1    .0112781310908928                    1     .915478736697961                    1
+DATA regress_holm row 2     8.43062624739186                    1   .00389659773439446    .0155863909375779
+DATA regress_holm row 3     .179625616507261                    1     .671925876631092                    1
+DATA regress_holm row 4   .00630917349868294                    1     .936730588785426     .936730588785426
+DATA regress_sidak joint    .0741769598719612
+DATA regress_sidak columns F df p adjustp
+DATA regress_sidak row 1    .0112781310908928                    1     .915478736697961     .999948965493616
+DATA regress_sidak row 2     8.43062624739186                    1   .00389659773439446    .0154955265191777
+DATA regress_sidak row 3     .179625616507261                    1     .671925876631092     .988415216867951
+DATA regress_sidak row 4   .00630917349868294                    1     .936730588785426     .999983975843726
+DATA regress_noadjust joint    .0741769598719612
+DATA regress_noadjust columns F df p
+DATA regress_noadjust row 1    .0112781310908928                    1     .915478736697961                    .
+DATA regress_noadjust row 2     8.43062624739186                    1   .00389659773439446                    .
+DATA regress_noadjust row 3     .179625616507261                    1     .671925876631092                    .
+DATA regress_noadjust row 4   .00630917349868294                    1     .936730588785426                    .
+DATA regress_list_holm joint  3.3741727140947e-15
+DATA regress_list_holm columns F df p adjustp
+DATA regress_list_holm row 1     27.3695009089345                    1  2.7331397003774e-07  5.4662794007548e-07
+DATA regress_list_holm row 2     8.43062624739186                    1   .00389659773439446   .00389659773439446
+DATA regress_list_holm row 3     47.4478527717482                    1  2.2370605813252e-11  6.7111817439756e-11
+DATA regress_equal_sidak joint  .000137867807076913
+DATA regress_equal_sidak columns F df p adjustp
+DATA regress_equal_sidak row 1     16.2589738488352                    1  .000066315718683447   .00013262703959227
+DATA regress_equal_sidak row 2     7.28707698921092                    1   .00724357122435352    .0144346731246247
+DATA logit_bonferroni joint  .000196360784815645
+DATA logit_bonferroni columns chi2 df p adjustp
+DATA logit_bonferroni row 1     .877431192106064                    1     .348906221712064                    1
+DATA logit_bonferroni row 2     14.8278466204723                    1  .000117783441829373  .000471133767317492
+DATA logit_bonferroni row 3     4.73246220707031                    1    .0295984844956806     .118393937982722
+DATA logit_bonferroni row 4     1.36274255838862                    1     .243062737268973     .972250949075891
+DATA logit_holm joint  .000196360784815645
+DATA logit_holm columns chi2 df p adjustp
+DATA logit_holm row 1     .877431192106064                    1     .348906221712064     .348906221712064
+DATA logit_holm row 2     14.8278466204723                    1  .000117783441829373  .000471133767317492
+DATA logit_holm row 3     4.73246220707031                    1    .0295984844956806    .0887954534870417
+DATA logit_holm row 4     1.36274255838862                    1     .243062737268973     .486125474537945
+DATA logit_sidak joint  .000196360784815645
+DATA logit_sidak columns chi2 df p adjustp
+DATA logit_sidak row 1     .877431192106064                    1     .348906221712064     .820289198397419
+DATA logit_sidak row 2     14.8278466204723                    1  .000117783441829373  .000471050536218209
+DATA logit_sidak row 3     4.73246220707031                    1    .0295984844956806     .113240470187857
+DATA logit_sidak row 4     1.36274255838862                    1     .243062737268973     .671723691297305
+DATA logit_noadjust joint  .000196360784815645
+DATA logit_noadjust columns chi2 df p
+DATA logit_noadjust row 1     .877431192106064                    1     .348906221712064                    .
+DATA logit_noadjust row 2     14.8278466204723                    1  .000117783441829373                    .
+DATA logit_noadjust row 3     4.73246220707031                    1    .0295984844956806                    .
+DATA logit_noadjust row 4     1.36274255838862                    1     .243062737268973                    .
+RUN logit_pr
+p = 0.9541 >= 0.2000, removing x2
+p = 0.3935 >= 0.2000, removing wb
+p = 0.3076 >= 0.2000, removing xz
+p = 0.2390 >= 0.2000, removing x
+DATA logit_pr w     .446764429613978     .272516248843036
+DATA logit_pr wx     .848860392225272     .117830204631412
+DATA logit_pr z    -.543246290708751     .138764591970806
+DATA logit_pr z2     .163301441133788     .106774824919763
+DATA logit_pr b      .37844312675878     .235652913409913
+DATA logit_pr _cons      -.1599099298189     .376310043239429
+RUN logit_pe
+p = 0.0000 <  0.1000, adding x
+p = 0.0001 <  0.1000, adding z
+p = 0.0847 <  0.1000, adding b
+DATA logit_pe x     1.07546693259284     .142894671331001
+DATA logit_pe z    -.496285684739562     .127988611532732
+DATA logit_pe b     .405168845140709     .234981463829927
+DATA logit_pe _cons     .508678045816633     .164934776330539
+RUN logit_prpe
+p = 0.9541 >= 0.2000, removing x2
+p = 0.3935 >= 0.2000, removing wb
+p = 0.3076 >= 0.2000, removing xz
+p = 0.2390 >= 0.2000, removing x
+DATA logit_prpe w     .446764429613978     .272516248843036
+DATA logit_prpe wx     .848860392225272     .117830204631412
+DATA logit_prpe z    -.543246290708751     .138764591970806
+DATA logit_prpe z2     .163301441133788     .106774824919763
+DATA logit_prpe b      .37844312675878     .235652913409913
+DATA logit_prpe _cons      -.1599099298189     .376310043239429
+RUN logit_forward
+p = 0.0000 <  0.1000, adding x
+p = 0.0001 <  0.1000, adding z
+p = 0.0847 <  0.1000, adding b
+DATA logit_forward x     1.07546693259284     .142894671331001
+DATA logit_forward z    -.496285684739562     .127988611532732
+DATA logit_forward b     .405168845140709     .234981463829927
+DATA logit_forward _cons     .508678045816633     .164934776330539
+RUN logit_prpe_lr
+p = 0.9541 >= 0.2000, removing x2
+p = 0.3930 >= 0.2000, removing wb
+p = 0.3022 >= 0.2000, removing xz
+p = 0.2343 >= 0.2000, removing x
+DATA logit_prpe_lr w     .446764429613978     .272516248843036
+DATA logit_prpe_lr wx     .848860392225272     .117830204631412
+DATA logit_prpe_lr z    -.543246290708751     .138764591970806
+DATA logit_prpe_lr z2     .163301441133788     .106774824919763
+DATA logit_prpe_lr b      .37844312675878     .235652913409913
+DATA logit_prpe_lr _cons      -.1599099298189     .376310043239429
+RUN logit_forward_groups_lr
+p = 0.0000 <  0.1000, adding wx wb
+p = 0.0001 <  0.1000, adding z z2
+DATA logit_forward_groups_lr wx     .833371291143858     .116320659733823
+DATA logit_forward_groups_lr wb     .297026747271194     .177516950447729
+DATA logit_forward_groups_lr z    -.543269957709163     .138409822773036
+DATA logit_forward_groups_lr z2     .160114463922916     .106508987356362
+DATA logit_forward_groups_lr _cons     .386019148388724     .177564038152077
+RUN logit_groups
+p = 0.8459 >= 0.2000, removing g1 g2
+p = 0.4434 >= 0.2000, removing x x2
+p = 0.2379 >= 0.2000, removing b
+p = 0.2526 >= 0.2000, removing w
+DATA logit_groups wx     .833371291143858     .116320659733823
+DATA logit_groups wb     .297026747271194     .177516950447729
+DATA logit_groups z    -.543269957709163     .138409822773036
+DATA logit_groups z2     .160114463922916     .106508987356362
+DATA logit_groups _cons     .386019148388724     .177564038152077
+RUN probit_pr
+p = 0.8855 >= 0.2000, removing x2
+p = 0.4062 >= 0.2000, removing wb
+p = 0.2306 >= 0.2000, removing w
+p = 0.3093 >= 0.2000, removing wx
+DATA probit_pr x     .616214654805587    .0804343814977379
+DATA probit_pr xz      .11838530326408    .0912380981846994
+DATA probit_pr z    -.302584362565886    .0791743290495406
+DATA probit_pr z2    .0855457347510851    .0607804254215522
+DATA probit_pr b     .258504596548244     .140071225968123
+DATA probit_pr _cons     .214889571228778     .109939457342751
+RUN probit_pe
+p = 0.0000 <  0.1000, adding x
+p = 0.0001 <  0.1000, adding z
+p = 0.0793 <  0.1000, adding b
+DATA probit_pe x     .631406762433962    .0788603494489411
+DATA probit_pe z    -.302330068328641    .0752822677757738
+DATA probit_pe b     .244405698844146     .139300145058571
+DATA probit_pe _cons      .30314939625959    .0969434537813431
+RUN probit_prpe
+p = 0.8855 >= 0.2000, removing x2
+p = 0.4062 >= 0.2000, removing wb
+p = 0.2306 >= 0.2000, removing w
+p = 0.3093 >= 0.2000, removing wx
+DATA probit_prpe x     .616214654805587    .0804343814977379
+DATA probit_prpe xz      .11838530326408    .0912380981846994
+DATA probit_prpe z    -.302584362565886    .0791743290495406
+DATA probit_prpe z2    .0855457347510851    .0607804254215522
+DATA probit_prpe b     .258504596548244     .140071225968123
+DATA probit_prpe _cons     .214889571228778     .109939457342751
+RUN probit_forward
+p = 0.0000 <  0.1000, adding x
+p = 0.0001 <  0.1000, adding z
+p = 0.0793 <  0.1000, adding b
+DATA probit_forward x     .631406762433962    .0788603494489411
+DATA probit_forward z    -.302330068328641    .0752822677757738
+DATA probit_forward b     .244405698844146     .139300145058571
+DATA probit_forward _cons      .30314939625959    .0969434537813431
+RUN probit_prpe_lr
+p = 0.8853 >= 0.2000, removing x2
+p = 0.4060 >= 0.2000, removing wb
+p = 0.2294 >= 0.2000, removing w
+p = 0.3077 >= 0.2000, removing wx
+DATA probit_prpe_lr x     .616214654805587    .0804343814977379
+DATA probit_prpe_lr xz      .11838530326408    .0912380981846994
+DATA probit_prpe_lr z    -.302584362565886    .0791743290495406
+DATA probit_prpe_lr z2    .0855457347510851    .0607804254215522
+DATA probit_prpe_lr b     .258504596548244     .140071225968123
+DATA probit_prpe_lr _cons     .214889571228778     .109939457342751
+RUN probit_forward_groups_lr
+p = 0.0000 <  0.1000, adding wx wb
+p = 0.0001 <  0.1000, adding z z2
+DATA probit_forward_groups_lr wx     .475171529557194    .0614550465406905
+DATA probit_forward_groups_lr wb      .16958779695485     .104142221814126
+DATA probit_forward_groups_lr z    -.320683410499751    .0783057084644294
+DATA probit_forward_groups_lr z2    .0854310479288422    .0600901468868834
+DATA probit_forward_groups_lr _cons     .242026029769419     .105244300814294
+RUN probit_groups
+p = 0.8485 >= 0.2000, removing g1 g2
+p = 0.3256 >= 0.2000, removing x x2
+p = 0.2523 >= 0.2000, removing b
+p = 0.2975 >= 0.2000, removing w
+DATA probit_groups wx     .475171529557194    .0614550465406905
+DATA probit_groups wb      .16958779695485     .104142221814126
+DATA probit_groups z    -.320683410499751    .0783057084644294
+DATA probit_groups z2    .0854310479288422    .0600901468868834
+DATA probit_groups _cons     .242026029769419     .105244300814294
+RUN cloglog_pr
+p = 0.5794 >= 0.2000, removing wb
+p = 0.3997 >= 0.2000, removing w
+p = 0.2419 >= 0.2000, removing z2
+DATA cloglog_pr x     .341658751624466     .250314646677221
+DATA cloglog_pr x2   -.0856401968136173    .0655862456351305
+DATA cloglog_pr z    -.310599817515933     .078174545375983
+DATA cloglog_pr wx     .246847135218051     .190012479390791
+DATA cloglog_pr b     .278491513294804     .143754526586756
+DATA cloglog_pr xz     .140534508517643     .092906913119512
+DATA cloglog_pr _cons    -.060251697777363     .115305700715467
+RUN cloglog_pe
+p = 0.0000 <  0.1000, adding x
+p = 0.0001 <  0.1000, adding z
+p = 0.0331 <  0.1000, adding b
+DATA cloglog_pe x      .64756013946994    .0821623344356868
+DATA cloglog_pe z    -.309186619090426    .0782894885871349
+DATA cloglog_pe b     .305276901637822     .143237106298726
+DATA cloglog_pe _cons    -.121634330631667     .102427838794527
+RUN cloglog_prpe
+p = 0.5794 >= 0.2000, removing wb
+p = 0.3997 >= 0.2000, removing w
+p = 0.2419 >= 0.2000, removing z2
+DATA cloglog_prpe x     .341658751624466     .250314646677221
+DATA cloglog_prpe x2   -.0856401968136173    .0655862456351305
+DATA cloglog_prpe z    -.310599817515933     .078174545375983
+DATA cloglog_prpe wx     .246847135218051     .190012479390791
+DATA cloglog_prpe b     .278491513294804     .143754526586756
+DATA cloglog_prpe xz     .140534508517643     .092906913119512
+DATA cloglog_prpe _cons    -.060251697777363     .115305700715467
+RUN cloglog_forward
+p = 0.0000 <  0.1000, adding x
+p = 0.0001 <  0.1000, adding z
+p = 0.0331 <  0.1000, adding b
+DATA cloglog_forward x      .64756013946994    .0821623344356868
+DATA cloglog_forward z    -.309186619090426    .0782894885871349
+DATA cloglog_forward b     .305276901637822     .143237106298726
+DATA cloglog_forward _cons    -.121634330631667     .102427838794527
+RUN cloglog_prpe_lr
+p = 0.5793 >= 0.2000, removing wb
+p = 0.3994 >= 0.2000, removing w
+p = 0.2500 >= 0.2000, removing z2
+DATA cloglog_prpe_lr x     .341658751624466     .250314646677221
+DATA cloglog_prpe_lr x2   -.0856401968136173    .0655862456351305
+DATA cloglog_prpe_lr z    -.310599817515933     .078174545375983
+DATA cloglog_prpe_lr wx     .246847135218051     .190012479390791
+DATA cloglog_prpe_lr b     .278491513294804     .143754526586756
+DATA cloglog_prpe_lr xz     .140534508517643     .092906913119512
+DATA cloglog_prpe_lr _cons    -.060251697777363     .115305700715467
+RUN cloglog_forward_groups_lr
+p = 0.0000 <  0.1000, adding wx wb
+p = 0.0001 <  0.1000, adding z z2
+DATA cloglog_forward_groups_lr wx     .498545487290016    .0654030813870092
+DATA cloglog_forward_groups_lr wb     .203412546215647     .105295538201623
+DATA cloglog_forward_groups_lr z    -.303781036513383    .0765484011987576
+DATA cloglog_forward_groups_lr z2    .0796266866134049    .0595872392651731
+DATA cloglog_forward_groups_lr _cons    -.166440632240407     .112844776446602
+RUN cloglog_groups
+p = 0.8092 >= 0.2000, removing g1 g2
+p = 0.3887 >= 0.2000, removing wx wb
+p = 0.3142 >= 0.2000, removing w
+DATA cloglog_groups x     .668603167276181     .085961768553034
+DATA cloglog_groups x2   -.0678923636939953    .0626899032647138
+DATA cloglog_groups z    -.287785846836349    .0761971334615628
+DATA cloglog_groups z2    .0762884404938503     .059163007332588
+DATA cloglog_groups b     .300361662967132     .144526153813064
+DATA cloglog_groups _cons    -.134855612531843        .129788343497
+RUN poisson_pr
+p = 0.5214 >= 0.2000, removing z2
+p = 0.3264 >= 0.2000, removing x2
+p = 0.3300 >= 0.2000, removing xz
+p = 0.2250 >= 0.2000, removing wx
+DATA poisson_pr x     .400948303668074    .0435954064422822
+DATA poisson_pr w    -.232004969766873     .135189882760556
+DATA poisson_pr z    -.352924031766748    .0434617476812765
+DATA poisson_pr wb     .310408415646822     .193182866984564
+DATA poisson_pr b    -.368758368900023     .257241226753091
+DATA poisson_pr _cons     .554831105764675     .174846796269831
+RUN poisson_pe
+p = 0.0000 <  0.1000, adding x
+p = 0.0000 <  0.1000, adding z
+DATA poisson_pe x     .405080400209185    .0426380019186429
+DATA poisson_pe z     -.35280980609874    .0434181963283728
+DATA poisson_pe _cons      .27636902255765    .0455376505413667
+RUN poisson_prpe
+p = 0.5214 >= 0.2000, removing z2
+p = 0.3264 >= 0.2000, removing x2
+p = 0.3300 >= 0.2000, removing xz
+p = 0.2250 >= 0.2000, removing wx
+DATA poisson_prpe x     .400948303668074    .0435954064422822
+DATA poisson_prpe w    -.232004969766873     .135189882760556
+DATA poisson_prpe z    -.352924031766748    .0434617476812765
+DATA poisson_prpe wb     .310408415646822     .193182866984564
+DATA poisson_prpe b    -.368758368900023     .257241226753091
+DATA poisson_prpe _cons     .554831105764675     .174846796269831
+RUN poisson_forward
+p = 0.0000 <  0.1000, adding x
+p = 0.0000 <  0.1000, adding z
+DATA poisson_forward x     .405080400209185    .0426380019186429
+DATA poisson_forward z     -.35280980609874    .0434181963283728
+DATA poisson_forward _cons      .27636902255765    .0455376505413667
+RUN poisson_prpe_lr
+p = 0.5175 >= 0.2000, removing z2
+p = 0.3151 >= 0.2000, removing x2
+p = 0.3312 >= 0.2000, removing xz
+p = 0.2262 >= 0.2000, removing wx
+DATA poisson_prpe_lr x     .400948303668074    .0435954064422822
+DATA poisson_prpe_lr w    -.232004969766873     .135189882760556
+DATA poisson_prpe_lr z    -.352924031766748    .0434617476812765
+DATA poisson_prpe_lr wb     .310408415646822     .193182866984564
+DATA poisson_prpe_lr b    -.368758368900023     .257241226753091
+DATA poisson_prpe_lr _cons     .554831105764675     .174846796269831
+RUN poisson_forward_groups_lr
+p = 0.0000 <  0.1000, adding x x2
+p = 0.0000 <  0.1000, adding z z2
+DATA poisson_forward_groups_lr x     .423424182648608    .0495427294787117
+DATA poisson_forward_groups_lr x2   -.0211585679523428    .0301354810543351
+DATA poisson_forward_groups_lr z    -.358797865377573    .0472658073606905
+DATA poisson_forward_groups_lr z2   -.0227992629062957    .0375983840582685
+DATA poisson_forward_groups_lr _cons     .312439158224969    .0587505085704126
+RUN poisson_groups
+p = 0.4300 >= 0.2000, removing g1 g2
+DATA poisson_groups x     .261665076869855     .136666529432612
+DATA poisson_groups x2   -.0230900202525347    .0310651923930555
+DATA poisson_groups z    -.355523919481549    .0473026452176608
+DATA poisson_groups z2   -.0233026575332274    .0376443082979441
+DATA poisson_groups b    -.418754781805571     .257766651160081
+DATA poisson_groups w    -.278105348747648     .139141392582272
+DATA poisson_groups wx     .124059236529591     .100590431650982
+DATA poisson_groups wb     .331459124147216     .192564890931167
+DATA poisson_groups _cons     .657465525614969     .184290077590419
+RUN nbreg_pr
+p = 0.5221 >= 0.2000, removing wx
+p = 0.4567 >= 0.2000, removing z2
+p = 0.4444 >= 0.2000, removing xz
+p = 0.4810 >= 0.2000, removing x2
+DATA nbreg_pr x     .383738086943896    .0590867910215394
+DATA nbreg_pr w    -.447543562559233      .18530530420698
+DATA nbreg_pr z    -.410654576197134    .0600480465677682
+DATA nbreg_pr wb     .540837057517706     .260822146666138
+DATA nbreg_pr b    -.771298846203585     .341495259378417
+DATA nbreg_pr _cons     1.38775676357856     .239321809045843
+DATA nbreg_pr lnalpha     -.30935991355531     .128316433245584
+RUN nbreg_pe
+p = 0.0000 <  0.1000, adding z
+p = 0.0000 <  0.1000, adding x
+DATA nbreg_pe z    -.410796845453515    .0604817653402762
+DATA nbreg_pe x     .395494986540245    .0589026344015791
+DATA nbreg_pe _cons     .790829843158361     .056352021640638
+DATA nbreg_pe lnalpha    -.273786864873841     .126565079551624
+RUN nbreg_prpe
+p = 0.5221 >= 0.2000, removing wx
+p = 0.4567 >= 0.2000, removing z2
+p = 0.4444 >= 0.2000, removing xz
+p = 0.4810 >= 0.2000, removing x2
+DATA nbreg_prpe x     .383738086943896    .0590867910215394
+DATA nbreg_prpe w    -.447543562559233      .18530530420698
+DATA nbreg_prpe z    -.410654576197134    .0600480465677682
+DATA nbreg_prpe wb     .540837057517706     .260822146666138
+DATA nbreg_prpe b    -.771298846203585     .341495259378417
+DATA nbreg_prpe _cons     1.38775676357856     .239321809045843
+DATA nbreg_prpe lnalpha     -.30935991355531     .128316433245584
+RUN nbreg_forward
+p = 0.0000 <  0.1000, adding z
+p = 0.0000 <  0.1000, adding x
+DATA nbreg_forward z    -.410796845453515    .0604817653402762
+DATA nbreg_forward x     .395494986540245    .0589026344015791
+DATA nbreg_forward _cons     .790829843158361     .056352021640638
+DATA nbreg_forward lnalpha    -.273786864873841     .126565079551624
+RUN nbreg_prpe_lr
+p = 0.5221 >= 0.2000, removing wx
+p = 0.4571 >= 0.2000, removing z2
+p = 0.4441 >= 0.2000, removing xz
+p = 0.4825 >= 0.2000, removing x2
+DATA nbreg_prpe_lr x     .383738086943896    .0590867910215394
+DATA nbreg_prpe_lr w    -.447543562559233      .18530530420698
+DATA nbreg_prpe_lr z    -.410654576197134    .0600480465677682
+DATA nbreg_prpe_lr wb     .540837057517706     .260822146666138
+DATA nbreg_prpe_lr b    -.771298846203585     .341495259378417
+DATA nbreg_prpe_lr _cons     1.38775676357856     .239321809045843
+DATA nbreg_prpe_lr lnalpha     -.30935991355531     .128316433245584
+RUN nbreg_forward_groups_lr
+p = 0.0000 <  0.1000, adding z z2
+p = 0.0000 <  0.1000, adding x x2
+DATA nbreg_forward_groups_lr z    -.412998092054028    .0608579580205246
+DATA nbreg_forward_groups_lr z2   -.0338420171484505    .0494564576124542
+DATA nbreg_forward_groups_lr x     .398392761277691    .0591362818342245
+DATA nbreg_forward_groups_lr x2   -.0172120170298419    .0405376394905967
+DATA nbreg_forward_groups_lr _cons     .835465964488939    .0777668394171218
+DATA nbreg_forward_groups_lr lnalpha    -.277309037109522     .126823586504732
+RUN nbreg_groups
+p = 0.6463 >= 0.2000, removing g1 g2
+DATA nbreg_groups x     .493174065967484     .177804009758093
+DATA nbreg_groups x2   -.0244087374571887    .0412738338664392
+DATA nbreg_groups z     -.41425201431006    .0606023087459665
+DATA nbreg_groups z2   -.0350029658302586     .049219220769897
+DATA nbreg_groups b     -.78616143903972     .343410062672001
+DATA nbreg_groups w    -.445894836618097     .185156253053618
+DATA nbreg_groups wx   -.0831842065599003     .132224278722475
+DATA nbreg_groups wb     .547467434085123     .260908710138686
+DATA nbreg_groups _cons     1.44285585526337     .247005102430865
+DATA nbreg_groups lnalpha    -.314389477819808     .128641564119861
+RUN regress_pr
+p = 0.9995 >= 0.2000, removing z2
+p = 0.4400 >= 0.2000, removing wx
+p = 0.3390 >= 0.2000, removing w
+p = 0.2416 >= 0.2000, removing xz
+DATA regress_pr x     1.05336393856731    .0511771313621517
+DATA regress_pr x2     .440468255192766    .0328260424698645
+DATA regress_pr z     .113227079876332    .0530860547003581
+DATA regress_pr wb     .238757117288109     .163415126566999
+DATA regress_pr b     .722745534072637     .228377516220358
+DATA regress_pr _cons     1.24397023424001    .0805974387803094
+RUN regress_pe
+p = 0.0000 <  0.1000, adding x
+p = 0.0000 <  0.1000, adding x2
+p = 0.0000 <  0.1000, adding b
+p = 0.0354 <  0.1000, adding z
+DATA regress_pe x     1.06139810083546    .0509538752873438
+DATA regress_pe x2     .443885088908793    .0327896252029459
+DATA regress_pe b     1.02144605302866     .101927292983371
+DATA regress_pe z     .112186873389057    .0531574649277236
+DATA regress_pe _cons     1.23966824493453    .0806592359072131
+RUN regress_prpe
+p = 0.9995 >= 0.2000, removing z2
+p = 0.4400 >= 0.2000, removing wx
+p = 0.3390 >= 0.2000, removing w
+p = 0.2416 >= 0.2000, removing xz
+DATA regress_prpe x     1.05336393856731    .0511771313621517
+DATA regress_prpe x2     .440468255192766    .0328260424698645
+DATA regress_prpe z     .113227079876332    .0530860547003581
+DATA regress_prpe wb     .238757117288109     .163415126566999
+DATA regress_prpe b     .722745534072637     .228377516220358
+DATA regress_prpe _cons     1.24397023424001    .0805974387803094
+RUN regress_forward
+p = 0.0000 <  0.1000, adding x
+p = 0.0000 <  0.1000, adding x2
+p = 0.0000 <  0.1000, adding b
+p = 0.0354 <  0.1000, adding z
+DATA regress_forward x     1.06139810083546    .0509538752873438
+DATA regress_forward x2     .443885088908793    .0327896252029459
+DATA regress_forward b     1.02144605302866     .101927292983371
+DATA regress_forward z     .112186873389057    .0531574649277236
+DATA regress_forward _cons     1.23966824493453    .0806592359072131
+RUN regress_groups
+p = 0.3725 >= 0.2000, removing w
+p = 0.2374 >= 0.2000, removing wx wb
+DATA regress_groups x      1.0503610441552    .0507364994794991
+DATA regress_groups x2     .443855102982352    .0326082849271399
+DATA regress_groups z     .103940849684956    .0531627039018143
+DATA regress_groups z2   .00114280735261352    .0418920562836005
+DATA regress_groups b     1.02885165382421     .101232928568474
+DATA regress_groups g1     .204962197178977      .12269849775843
+DATA regress_groups g2     .367322589931321     .123906275938999
+DATA regress_groups _cons     1.04379281675004     .113160972946905
+RUN logit_robust
+p = 0.9703 >= 0.2000, removing x2
+p = 0.3838 >= 0.2000, removing wb
+p = 0.2586 >= 0.2000, removing x
+p = 0.2056 >= 0.2000, removing z2
+DATA logit_robust w     .427882618058395     .272158319600481
+DATA logit_robust wx     .824492343505892     .140049420684224
+DATA logit_robust z    -.456046416394594     .124836141386466
+DATA logit_robust xz     .194706542480612     .131686608549235
+DATA logit_robust b     .379074229960876     .234049921769137
+DATA logit_robust _cons    -.026980024660848     .353613844445028
+RUN poisson_tight
+p = 0.0000 <  0.5000, adding x
+p = 0.0000 <  0.5000, adding z
+p = 0.3725 <  0.5000, adding xz
+p = 0.3501 <  0.5000, adding x2
+p = 0.3789 <  0.5000, adding wx
+p = 0.2918 <  0.5000, adding w
+p = 0.4959 <  0.5000, adding z2
+DATA poisson_tight x     .286635439738314     .135204598985718
+DATA poisson_tight z    -.377850654752526    .0510517142478174
+DATA poisson_tight xz    .0476321494781441    .0440352621337549
+DATA poisson_tight x2   -.0265052480092634    .0310506197169518
+DATA poisson_tight wx     .118110553053053     .100082525628963
+DATA poisson_tight w    -.108790445675427     .101091921744627
+DATA poisson_tight z2   -.0255891092699022    .0375775328050151
+DATA poisson_tight _cons      .44482940497704     .136452592284514
+RUN path_logit_5_
+p = 0.9702 >= 0.0600, removing g1
+p = 0.9513 >= 0.0600, removing x2
+p = 0.5667 >= 0.0600, removing g2
+p = 0.3935 >= 0.0600, removing wb
+p = 0.3076 >= 0.0600, removing xz
+p = 0.2390 >= 0.0600, removing x
+p = 0.1262 >= 0.0600, removing z2
+p = 0.1156 >= 0.0600, removing b
+p = 0.1227 >= 0.0600, removing w
+DATA path_logit_5_ z    -.477544556464164     .126617175185337
+DATA path_logit_5_ wx     .817003981430289     .114348924447539
+DATA path_logit_5_ _cons     .684274069720708     .120060448893948
+RUN path_logit_5_forward
+p = 0.0000 <  0.0500, adding x
+p = 0.0001 <  0.0500, adding z
+DATA path_logit_5_forward x     1.05479336887743     .141478428514531
+DATA path_logit_5_forward z    -.484355530046466     .127221073557607
+DATA path_logit_5_forward _cons     .707054181276795     .121056511508732
+RUN path_logit_20_
+p = 0.9702 >= 0.2100, removing g1
+p = 0.9513 >= 0.2100, removing x2
+p = 0.5667 >= 0.2100, removing g2
+p = 0.3935 >= 0.2100, removing wb
+p = 0.3076 >= 0.2100, removing xz
+p = 0.2390 >= 0.2100, removing x
+DATA path_logit_20_ w     .446764429613978     .272516248843036
+DATA path_logit_20_ wx     .848860392225272     .117830204631412
+DATA path_logit_20_ z    -.543246290708751     .138764591970806
+DATA path_logit_20_ z2     .163301441133788     .106774824919763
+DATA path_logit_20_ b      .37844312675878     .235652913409913
+DATA path_logit_20_ _cons      -.1599099298189     .376310043239429
+RUN path_logit_20_forward
+p = 0.0000 <  0.2000, adding x
+p = 0.0001 <  0.2000, adding z
+p = 0.0847 <  0.2000, adding b
+p = 0.1036 <  0.2000, adding z2
+DATA path_logit_20_forward x     1.08032143848496     .143462860659441
+DATA path_logit_20_forward z    -.556712456051045     .139408097758532
+DATA path_logit_20_forward b     .416314411769005     .235898200622379
+DATA path_logit_20_forward z2     .175092584666524     .107567287118032
+DATA path_logit_20_forward _cons     .365682551205575     .185906234364055
+RUN path_logit_34_
+p = 0.9702 >= 0.3500, removing g1
+p = 0.9513 >= 0.3500, removing x2
+p = 0.5667 >= 0.3500, removing g2
+p = 0.3935 >= 0.3500, removing wb
+DATA path_logit_34_ x     .481198071447626     .436651988200153
+DATA path_logit_34_ wx     .459526512291801     .343584535539952
+DATA path_logit_34_ z    -.510226136037669     .143025870660574
+DATA path_logit_34_ z2     .159456820148265     .109098706203495
+DATA path_logit_34_ b     .410332987349133     .238003782647752
+DATA path_logit_34_ xz     .167266685205783     .163955628382716
+DATA path_logit_34_ w     .357619857837928     .280225626499051
+DATA path_logit_34_ _cons   -.0773704033254392     .387977773825613
+RUN path_logit_34_forward
+p = 0.0000 <  0.3400, adding x
+p = 0.0001 <  0.3400, adding z
+p = 0.0847 <  0.3400, adding b
+p = 0.1036 <  0.3400, adding z2
+p = 0.2759 <  0.3400, adding wx
+p = 0.2010 <  0.3400, adding w
+p = 0.3076 <  0.3400, adding xz
+DATA path_logit_34_forward x     .481198071447626     .436651988200152
+DATA path_logit_34_forward z    -.510226136037669     .143025870660574
+DATA path_logit_34_forward b     .410332987349133     .238003782647752
+DATA path_logit_34_forward z2     .159456820148265     .109098706203495
+DATA path_logit_34_forward wx     .459526512291801     .343584535539951
+DATA path_logit_34_forward w     .357619857837928     .280225626499051
+DATA path_logit_34_forward xz     .167266685205783     .163955628382716
+DATA path_logit_34_forward _cons   -.0773704033254399     .387977773825614
+RUN path_logit_49_
+p = 0.9702 >= 0.5000, removing g1
+p = 0.9513 >= 0.5000, removing x2
+p = 0.5667 >= 0.5000, removing g2
+DATA path_logit_49_ x     .528626405811251      .44137455733294
+DATA path_logit_49_ wb    -.465284564147891     .545231734643306
+DATA path_logit_49_ z    -.511406021776296     .143329902101907
+DATA path_logit_49_ z2     .160927884165577     .109359096011728
+DATA path_logit_49_ b     .974071314536664      .70396748034897
+DATA path_logit_49_ xz     .170178813872342     .164427333917958
+DATA path_logit_49_ w     .580884018761874     .384701925798302
+DATA path_logit_49_ wx     .427282126047396     .345069292652467
+DATA path_logit_49_ _cons    -.350819337372243     .503084785634586
+RUN path_logit_49_forward
+p = 0.0000 <  0.4900, adding x
+p = 0.0001 <  0.4900, adding z
+p = 0.0847 <  0.4900, adding b
+p = 0.1036 <  0.4900, adding z2
+p = 0.2759 <  0.4900, adding wx
+p = 0.2010 <  0.4900, adding w
+p = 0.3076 <  0.4900, adding xz
+p = 0.3935 <  0.4900, adding wb
+DATA path_logit_49_forward x     .528626405811251     .441374557332941
+DATA path_logit_49_forward z    -.511406021776296     .143329902101907
+DATA path_logit_49_forward b     .974071314536662     .703967480348971
+DATA path_logit_49_forward z2     .160927884165577     .109359096011728
+DATA path_logit_49_forward wx     .427282126047396     .345069292652468
+DATA path_logit_49_forward w     .580884018761873     .384701925798302
+DATA path_logit_49_forward xz     .170178813872342     .164427333917958
+DATA path_logit_49_forward wb    -.465284564147889     .545231734643307
+DATA path_logit_49_forward _cons    -.350819337372242     .503084785634586
+RUN path_poisson_5_
+p = 0.7667 >= 0.0600, removing g2
+p = 0.4603 >= 0.0600, removing z2
+p = 0.3196 >= 0.0600, removing x2
+p = 0.3930 >= 0.0600, removing xz
+p = 0.2375 >= 0.0600, removing g1
+p = 0.2250 >= 0.0600, removing wx
+p = 0.1517 >= 0.0600, removing b
+p = 0.4422 >= 0.0600, removing wb
+p = 0.4129 >= 0.0600, removing w
+DATA path_poisson_5_ x     .405080400209185    .0426380019186429
+DATA path_poisson_5_ z     -.35280980609874    .0434181963283728
+DATA path_poisson_5_ _cons      .27636902255765    .0455376505413667
+RUN path_poisson_5_forward
+p = 0.0000 <  0.0500, adding x
+p = 0.0000 <  0.0500, adding z
+DATA path_poisson_5_forward x     .405080400209185    .0426380019186429
+DATA path_poisson_5_forward z     -.35280980609874    .0434181963283728
+DATA path_poisson_5_forward _cons      .27636902255765    .0455376505413667
+RUN path_poisson_20_
+p = 0.7667 >= 0.2100, removing g2
+p = 0.4603 >= 0.2100, removing z2
+p = 0.3196 >= 0.2100, removing x2
+p = 0.3930 >= 0.2100, removing xz
+p = 0.2375 >= 0.2100, removing g1
+p = 0.2250 >= 0.2100, removing wx
+DATA path_poisson_20_ x     .400948303668074    .0435954064422822
+DATA path_poisson_20_ wb     .310408415646822     .193182866984564
+DATA path_poisson_20_ z    -.352924031766748    .0434617476812765
+DATA path_poisson_20_ w    -.232004969766873     .135189882760556
+DATA path_poisson_20_ b    -.368758368900023     .257241226753091
+DATA path_poisson_20_ _cons     .554831105764675     .174846796269831
+RUN path_poisson_20_forward
+p = 0.0000 <  0.2000, adding x
+p = 0.0000 <  0.2000, adding z
+DATA path_poisson_20_forward x     .405080400209185    .0426380019186429
+DATA path_poisson_20_forward z     -.35280980609874    .0434181963283728
+DATA path_poisson_20_forward _cons      .27636902255765    .0455376505413667
+RUN path_poisson_34_
+p = 0.7667 >= 0.3500, removing g2
+p = 0.4603 >= 0.3500, removing z2
+DATA path_poisson_34_ x     .264167604007651     .136745827936651
+DATA path_poisson_34_ x2   -.0309345928960884    .0310781059613112
+DATA path_poisson_34_ z    -.363198075499096    .0471507772933433
+DATA path_poisson_34_ g1    .0954431629567282     .086921756566406
+DATA path_poisson_34_ b    -.432591113145586     .257883539501621
+DATA path_poisson_34_ xz    .0444040072568366     .043497117530899
+DATA path_poisson_34_ w    -.276442931445876     .139639957199596
+DATA path_poisson_34_ wx     .130054573981439     .100973020011263
+DATA path_poisson_34_ wb     .346208512799721     .192765441469543
+DATA path_poisson_34_ _cons     .601831408794802     .185270910128695
+RUN path_poisson_34_forward
+p = 0.0000 <  0.3400, adding x
+p = 0.0000 <  0.3400, adding z
+p = 0.2450 <  0.3400, adding g1
+DATA path_poisson_34_forward x      .40624332445899    .0425977093572745
+DATA path_poisson_34_forward z    -.352824256322629    .0433017587061682
+DATA path_poisson_34_forward g1     .100417881224939      .08638020177798
+DATA path_poisson_34_forward _cons     .240808240513351    .0554248847297775
+RUN path_poisson_49_
+p = 0.7667 >= 0.5000, removing g2
+DATA path_poisson_49_ x     .262043436924667     .136790928585338
+DATA path_poisson_49_ x2   -.0290072414332429    .0311596470799071
+DATA path_poisson_49_ z    -.375637901145844    .0510770684608312
+DATA path_poisson_49_ z2   -.0277942995968772    .0376473293065932
+DATA path_poisson_49_ b    -.429539200121647     .257646072515036
+DATA path_poisson_49_ xz     .045793597968162    .0443110441291048
+DATA path_poisson_49_ w    -.276219164588741     .139288666973209
+DATA path_poisson_49_ wx     .132452013415806     .101038678276371
+DATA path_poisson_49_ wb     .342571660448037     .192555717662854
+DATA path_poisson_49_ g1     .101142133986161    .0871933476231078
+DATA path_poisson_49_ _cons     .621488064005221     .186789385464896
+RUN path_poisson_49_forward
+p = 0.0000 <  0.4900, adding x
+p = 0.0000 <  0.4900, adding z
+p = 0.2450 <  0.4900, adding g1
+p = 0.4109 <  0.4900, adding wx
+p = 0.2856 <  0.4900, adding w
+p = 0.4070 <  0.4900, adding z2
+p = 0.4048 <  0.4900, adding xz
+p = 0.3894 <  0.4900, adding x2
+DATA path_poisson_49_forward x     .286963040474856     .135380478407358
+DATA path_poisson_49_forward z    -.377341478771829    .0511215953741684
+DATA path_poisson_49_forward g1    .0983352844879214    .0871887072624565
+DATA path_poisson_49_forward wx     .118598942345003     .100262659692347
+DATA path_poisson_49_forward w    -.105644372154484     .101231372769976
+DATA path_poisson_49_forward z2   -.0292711749168002    .0376514005520665
+DATA path_poisson_49_forward xz    .0432397548759237    .0441598187622586
+DATA path_poisson_49_forward x2   -.0265625054249157    .0308620281253754
+DATA path_poisson_49_forward _cons     .409610728657372     .140186294948857
+RUN path_probit_5_
+p = 0.9793 >= 0.0600, removing g1
+p = 0.8785 >= 0.0600, removing x2
+p = 0.5635 >= 0.0600, removing g2
+p = 0.4062 >= 0.0600, removing wb
+p = 0.2306 >= 0.0600, removing w
+p = 0.3093 >= 0.0600, removing wx
+p = 0.1944 >= 0.0600, removing xz
+p = 0.1345 >= 0.0600, removing z2
+p = 0.0793 >= 0.0600, removing b
+DATA path_probit_5_ x     .620046581048053     .078393390029277
+DATA path_probit_5_ z    -.295546004258489    .0748109935583692
+DATA path_probit_5_ _cons     .420907370970113    .0706206167472892
+RUN path_probit_5_forward
+p = 0.0000 <  0.0500, adding x
+p = 0.0001 <  0.0500, adding z
+DATA path_probit_5_forward x     .620046581048053     .078393390029277
+DATA path_probit_5_forward z    -.295546004258489    .0748109935583692
+DATA path_probit_5_forward _cons     .420907370970113    .0706206167472892
+RUN path_probit_20_
+p = 0.9793 >= 0.2100, removing g1
+p = 0.8785 >= 0.2100, removing x2
+p = 0.5635 >= 0.2100, removing g2
+p = 0.4062 >= 0.2100, removing wb
+p = 0.2306 >= 0.2100, removing w
+p = 0.3093 >= 0.2100, removing wx
+DATA path_probit_20_ x     .616214654805587    .0804343814977379
+DATA path_probit_20_ xz      .11838530326408    .0912380981846994
+DATA path_probit_20_ z    -.302584362565886    .0791743290495406
+DATA path_probit_20_ z2    .0855457347510851    .0607804254215522
+DATA path_probit_20_ b     .258504596548244     .140071225968123
+DATA path_probit_20_ _cons     .214889571228778     .109939457342751
+RUN path_probit_20_forward
+p = 0.0000 <  0.2000, adding x
+p = 0.0001 <  0.2000, adding z
+p = 0.0793 <  0.2000, adding b
+p = 0.1345 <  0.2000, adding z2
+p = 0.1944 <  0.2000, adding xz
+DATA path_probit_20_forward x     .616214654805587    .0804343814977379
+DATA path_probit_20_forward z    -.302584362565886    .0791743290495406
+DATA path_probit_20_forward b     .258504596548243     .140071225968123
+DATA path_probit_20_forward z2     .085545734751085    .0607804254215522
+DATA path_probit_20_forward xz      .11838530326408    .0912380981846994
+DATA path_probit_20_forward _cons     .214889571228778     .109939457342751
+RUN path_probit_34_
+p = 0.9793 >= 0.3500, removing g1
+p = 0.8785 >= 0.3500, removing x2
+p = 0.5635 >= 0.3500, removing g2
+p = 0.4062 >= 0.3500, removing wb
+DATA path_probit_34_ x     .319933662551382     .252104268173768
+DATA path_probit_34_ wx     .234973148376583     .192058814444792
+DATA path_probit_34_ z    -.301100885332178     .079600773924636
+DATA path_probit_34_ z2    .0864418582561415    .0608823804346828
+DATA path_probit_34_ b     .250408078394259     .141136346997657
+DATA path_probit_34_ xz     .117886010343885    .0919438369247545
+DATA path_probit_34_ w     .196846563536666     .164209126143493
+DATA path_probit_34_ _cons   -.0253740339385512     .231555086130628
+RUN path_probit_34_forward
+p = 0.0000 <  0.3400, adding x
+p = 0.0001 <  0.3400, adding z
+p = 0.0793 <  0.3400, adding b
+p = 0.1345 <  0.3400, adding z2
+p = 0.1944 <  0.3400, adding xz
+p = 0.3093 <  0.3400, adding wx
+p = 0.2306 <  0.3400, adding w
+DATA path_probit_34_forward x     .319933662551381     .252104268173767
+DATA path_probit_34_forward z    -.301100885332178     .079600773924636
+DATA path_probit_34_forward b     .250408078394259     .141136346997657
+DATA path_probit_34_forward z2    .0864418582561416    .0608823804346828
+DATA path_probit_34_forward xz     .117886010343885    .0919438369247545
+DATA path_probit_34_forward wx     .234973148376584     .192058814444792
+DATA path_probit_34_forward w     .196846563536666     .164209126143493
+DATA path_probit_34_forward _cons   -.0253740339385518     .231555086130628
+RUN path_probit_49_
+p = 0.9793 >= 0.5000, removing g1
+p = 0.8785 >= 0.5000, removing x2
+p = 0.5635 >= 0.5000, removing g2
+DATA path_probit_49_ x     .345795555340565     .254443335900914
+DATA path_probit_49_ wb    -.269573383409519     .324522660526522
+DATA path_probit_49_ z    -.301260079650067    .0795955478578456
+DATA path_probit_49_ z2    .0866280249552107    .0609344613854238
+DATA path_probit_49_ b     .581408906317313     .423282467655989
+DATA path_probit_49_ xz     .118166882457658     .092032744806453
+DATA path_probit_49_ w     .327083612098474      .22741379810996
+DATA path_probit_49_ wx     .218362159985344     .193016146505113
+DATA path_probit_49_ _cons    -.186985379763425      .30255464280007
+RUN path_probit_49_forward
+p = 0.0000 <  0.4900, adding x
+p = 0.0001 <  0.4900, adding z
+p = 0.0793 <  0.4900, adding b
+p = 0.1345 <  0.4900, adding z2
+p = 0.1944 <  0.4900, adding xz
+p = 0.3093 <  0.4900, adding wx
+p = 0.2306 <  0.4900, adding w
+p = 0.4062 <  0.4900, adding wb
+DATA path_probit_49_forward x     .345795555340566     .254443335900914
+DATA path_probit_49_forward z    -.301260079650067    .0795955478578456
+DATA path_probit_49_forward b     .581408906317312      .42328246765599
+DATA path_probit_49_forward z2    .0866280249552108    .0609344613854238
+DATA path_probit_49_forward xz     .118166882457658     .092032744806453
+DATA path_probit_49_forward wx     .218362159985343     .193016146505113
+DATA path_probit_49_forward w     .327083612098473     .227413798109961
+DATA path_probit_49_forward wb    -.269573383409519     .324522660526523
+DATA path_probit_49_forward _cons    -.186985379763425     .302554642800071
+RUN mix_logit_2_1_
+p = 0.9589 >= 0.0300, removing z
+p = 0.6780 >= 0.0300, removing x
+p = 0.2342 >= 0.0300, removing xz
+p = 0.0976 >= 0.0300, removing b
+p = 0.0624 >= 0.0300, removing r
+DATA mix_logit_2_1_ s     1.09765139517428     .136957057371529
+DATA mix_logit_2_1_ _cons     .164712660098183     .120409740905906
+RUN mix_logit_2_1_forward
+p = 0.0000 <  0.0200, adding s
+DATA mix_logit_2_1_forward s     1.09765139517428     .136957057371529
+DATA mix_logit_2_1_forward _cons     .164712660098183     .120409740905906
+RUN mix_logit_2_20_
+p = 0.9589 >= 0.2200, removing z
+p = 0.6780 >= 0.2200, removing x
+p = 0.2342 >= 0.2200, removing xz
+DATA mix_logit_2_20_ s     1.36052748305955     .203921717057425
+DATA mix_logit_2_20_ r    -.542722079506064     .309559124359443
+DATA mix_logit_2_20_ b     .391616989291496     .236403193871793
+DATA mix_logit_2_20_ _cons   .00845729385330911     .174023630414198
+RUN mix_logit_2_20_forward
+p = 0.0000 <  0.0200, adding s
+DATA mix_logit_2_20_forward s     1.09765139517428     .136957057371529
+DATA mix_logit_2_20_forward _cons     .164712660098183     .120409740905906
+RUN mix_logit_10_1_
+p = 0.9589 >= 0.1100, removing z
+p = 0.6780 >= 0.1100, removing x
+p = 0.2342 >= 0.1100, removing xz
+DATA mix_logit_10_1_ s     1.36052748305955     .203921717057425
+DATA mix_logit_10_1_ r    -.542722079506064     .309559124359443
+DATA mix_logit_10_1_ b     .391616989291496     .236403193871793
+DATA mix_logit_10_1_ _cons   .00845729385330911     .174023630414198
+RUN mix_logit_10_1_forward
+p = 0.0000 <  0.1000, adding s
+p = 0.0624 <  0.1000, adding r
+p = 0.0976 <  0.1000, adding b
+DATA mix_logit_10_1_forward s     1.36052748305955     .203921717057425
+DATA mix_logit_10_1_forward r    -.542722079506064     .309559124359443
+DATA mix_logit_10_1_forward b     .391616989291496     .236403193871793
+DATA mix_logit_10_1_forward _cons   .00845729385330911     .174023630414198
+RUN mix_logit_10_20_
+p = 0.9589 >= 0.3000, removing z
+p = 0.6780 >= 0.3000, removing x
+DATA mix_logit_10_20_ s     1.31647248163593     .206549181067652
+DATA mix_logit_10_20_ r    -.530709149577609     .315538027700993
+DATA mix_logit_10_20_ b     .399572834417246     .237172642881147
+DATA mix_logit_10_20_ xz     .186369747957747     .156657534387674
+DATA mix_logit_10_20_ _cons    .0020034139470912     .175658236439911
+RUN mix_logit_10_20_forward
+p = 0.0000 <  0.1000, adding s
+p = 0.0624 <  0.1000, adding r
+p = 0.0976 <  0.1000, adding b
+DATA mix_logit_10_20_forward s     1.36052748305955     .203921717057425
+DATA mix_logit_10_20_forward r    -.542722079506064     .309559124359443
+DATA mix_logit_10_20_forward b     .391616989291496     .236403193871793
+DATA mix_logit_10_20_forward _cons   .00845729385330911     .174023630414198
+RUN mix_logit_25_1_
+p = 0.9589 >= 0.2600, removing z
+p = 0.6780 >= 0.2600, removing x
+DATA mix_logit_25_1_ s     1.31647248163593     .206549181067652
+DATA mix_logit_25_1_ r    -.530709149577609     .315538027700993
+DATA mix_logit_25_1_ b     .399572834417246     .237172642881147
+DATA mix_logit_25_1_ xz     .186369747957747     .156657534387674
+DATA mix_logit_25_1_ _cons    .0020034139470912     .175658236439911
+RUN mix_logit_25_1_forward
+p = 0.0000 <  0.2500, adding s
+p = 0.0624 <  0.2500, adding r
+p = 0.0976 <  0.2500, adding b
+p = 0.2342 <  0.2500, adding xz
+DATA mix_logit_25_1_forward s     1.31647248163593     .206549181067652
+DATA mix_logit_25_1_forward r    -.530709149577609     .315538027700993
+DATA mix_logit_25_1_forward b     .399572834417246     .237172642881147
+DATA mix_logit_25_1_forward xz     .186369747957747     .156657534387674
+DATA mix_logit_25_1_forward _cons    .0020034139470912     .175658236439911
+RUN mix_logit_25_20_
+p = 0.9589 >= 0.4500, removing z
+p = 0.6780 >= 0.4500, removing x
+DATA mix_logit_25_20_ s     1.31647248163593     .206549181067652
+DATA mix_logit_25_20_ r    -.530709149577609     .315538027700993
+DATA mix_logit_25_20_ b     .399572834417246     .237172642881147
+DATA mix_logit_25_20_ xz     .186369747957747     .156657534387674
+DATA mix_logit_25_20_ _cons    .0020034139470912     .175658236439911
+RUN mix_logit_25_20_forward
+p = 0.0000 <  0.2500, adding s
+p = 0.0624 <  0.2500, adding r
+p = 0.0976 <  0.2500, adding b
+p = 0.2342 <  0.2500, adding xz
+DATA mix_logit_25_20_forward s     1.31647248163593     .206549181067652
+DATA mix_logit_25_20_forward r    -.530709149577609     .315538027700993
+DATA mix_logit_25_20_forward b     .399572834417246     .237172642881147
+DATA mix_logit_25_20_forward xz     .186369747957747     .156657534387674
+DATA mix_logit_25_20_forward _cons    .0020034139470912     .175658236439911
+RUN mix_logit_45_1_
+p = 0.9589 >= 0.4600, removing z
+p = 0.6780 >= 0.4600, removing x
+DATA mix_logit_45_1_ s     1.31647248163593     .206549181067652
+DATA mix_logit_45_1_ r    -.530709149577609     .315538027700993
+DATA mix_logit_45_1_ b     .399572834417246     .237172642881147
+DATA mix_logit_45_1_ xz     .186369747957747     .156657534387674
+DATA mix_logit_45_1_ _cons    .0020034139470912     .175658236439911
+RUN mix_logit_45_1_forward
+p = 0.0000 <  0.4500, adding s
+p = 0.0624 <  0.4500, adding r
+p = 0.0976 <  0.4500, adding b
+p = 0.2342 <  0.4500, adding xz
+DATA mix_logit_45_1_forward s     1.31647248163593     .206549181067652
+DATA mix_logit_45_1_forward r    -.530709149577609     .315538027700993
+DATA mix_logit_45_1_forward b     .399572834417246     .237172642881147
+DATA mix_logit_45_1_forward xz     .186369747957747     .156657534387674
+DATA mix_logit_45_1_forward _cons    .0020034139470912     .175658236439911
+RUN mix_logit_45_20_
+p = 0.9589 >= 0.6500, removing z
+p = 0.6780 >= 0.6500, removing x
+DATA mix_logit_45_20_ s     1.31647248163593     .206549181067652
+DATA mix_logit_45_20_ r    -.530709149577609     .315538027700993
+DATA mix_logit_45_20_ b     .399572834417246     .237172642881147
+DATA mix_logit_45_20_ xz     .186369747957747     .156657534387674
+DATA mix_logit_45_20_ _cons    .0020034139470912     .175658236439911
+RUN mix_logit_45_20_forward
+p = 0.0000 <  0.4500, adding s
+p = 0.0624 <  0.4500, adding r
+p = 0.0976 <  0.4500, adding b
+p = 0.2342 <  0.4500, adding xz
+DATA mix_logit_45_20_forward s     1.31647248163593     .206549181067652
+DATA mix_logit_45_20_forward r    -.530709149577609     .315538027700993
+DATA mix_logit_45_20_forward b     .399572834417246     .237172642881147
+DATA mix_logit_45_20_forward xz     .186369747957747     .156657534387674
+DATA mix_logit_45_20_forward _cons    .0020034139470912     .175658236439911
+RUN mix_poisson_2_1_
+p = 0.8872 >= 0.0300, removing b
+p = 0.4045 >= 0.0300, removing s
+p = 0.3309 >= 0.0300, removing xz
+p = 0.2981 >= 0.0300, removing r
+DATA mix_poisson_2_1_ z     -.35280980609874    .0434181963283729
+DATA mix_poisson_2_1_ x     .405080400209185    .0426380019186429
+DATA mix_poisson_2_1_ _cons      .27636902255765    .0455376505413667
+RUN mix_poisson_2_1_forward
+p = 0.0000 <  0.0200, adding s
+p = 0.0037 <  0.0200, adding z
+p = 0.0091 <  0.0200, adding x
+p = 0.4129 >= 0.0300, removing s
+DATA mix_poisson_2_1_forward x     .405080400209185    .0426380019186429
+DATA mix_poisson_2_1_forward z     -.35280980609874    .0434181963283728
+DATA mix_poisson_2_1_forward _cons      .27636902255765    .0455376505413667
+RUN mix_poisson_2_20_
+p = 0.8872 >= 0.2200, removing b
+p = 0.4045 >= 0.2200, removing s
+p = 0.3309 >= 0.2200, removing xz
+p = 0.2981 >= 0.2200, removing r
+DATA mix_poisson_2_20_ z     -.35280980609874    .0434181963283729
+DATA mix_poisson_2_20_ x     .405080400209185    .0426380019186429
+DATA mix_poisson_2_20_ _cons      .27636902255765    .0455376505413667
+RUN mix_poisson_2_20_forward
+p = 0.0000 <  0.0200, adding s
+p = 0.0037 <  0.0200, adding z
+p = 0.0091 <  0.0200, adding x
+p = 0.4129 >= 0.2200, removing s
+DATA mix_poisson_2_20_forward x     .405080400209185    .0426380019186429
+DATA mix_poisson_2_20_forward z     -.35280980609874    .0434181963283728
+DATA mix_poisson_2_20_forward _cons      .27636902255765    .0455376505413667
+RUN mix_poisson_10_1_
+p = 0.8872 >= 0.1100, removing b
+p = 0.4045 >= 0.1100, removing s
+p = 0.3309 >= 0.1100, removing xz
+p = 0.2981 >= 0.1100, removing r
+DATA mix_poisson_10_1_ z     -.35280980609874    .0434181963283729
+DATA mix_poisson_10_1_ x     .405080400209185    .0426380019186429
+DATA mix_poisson_10_1_ _cons      .27636902255765    .0455376505413667
+RUN mix_poisson_10_1_forward
+p = 0.0000 <  0.1000, adding s
+p = 0.0037 <  0.1000, adding z
+p = 0.0091 <  0.1000, adding x
+p = 0.4129 >= 0.1100, removing s
+DATA mix_poisson_10_1_forward x     .405080400209185    .0426380019186429
+DATA mix_poisson_10_1_forward z     -.35280980609874    .0434181963283728
+DATA mix_poisson_10_1_forward _cons      .27636902255765    .0455376505413667
+RUN mix_poisson_10_20_
+p = 0.8872 >= 0.3000, removing b
+p = 0.4045 >= 0.3000, removing s
+p = 0.3309 >= 0.3000, removing xz
+DATA mix_poisson_10_20_ z    -.380685812330207    .0510532620124838
+DATA mix_poisson_10_20_ r     -.10121068423997    .0972639517946682
+DATA mix_poisson_10_20_ x     .431126876808657    .0493536511515675
+DATA mix_poisson_10_20_ _cons       .3034536287536    .0520261527862885
+RUN mix_poisson_10_20_forward
+p = 0.0000 <  0.1000, adding s
+p = 0.0037 <  0.1000, adding z
+p = 0.0091 <  0.1000, adding x
+p = 0.4129 >= 0.3000, removing s
+DATA mix_poisson_10_20_forward x     .405080400209185    .0426380019186429
+DATA mix_poisson_10_20_forward z     -.35280980609874    .0434181963283728
+DATA mix_poisson_10_20_forward _cons      .27636902255765    .0455376505413667
+RUN mix_poisson_25_1_
+p = 0.8872 >= 0.2600, removing b
+p = 0.4045 >= 0.2600, removing s
+p = 0.3309 >= 0.2600, removing xz
+p = 0.2981 >= 0.2600, removing r
+DATA mix_poisson_25_1_ z     -.35280980609874    .0434181963283729
+DATA mix_poisson_25_1_ x     .405080400209185    .0426380019186429
+DATA mix_poisson_25_1_ _cons      .27636902255765    .0455376505413667
+RUN mix_poisson_25_1_forward
+p = 0.0000 <  0.2500, adding s
+p = 0.0037 <  0.2500, adding z
+p = 0.0091 <  0.2500, adding x
+p = 0.4129 >= 0.2600, removing s
+DATA mix_poisson_25_1_forward x     .405080400209185    .0426380019186429
+DATA mix_poisson_25_1_forward z     -.35280980609874    .0434181963283728
+DATA mix_poisson_25_1_forward _cons      .27636902255765    .0455376505413667
+RUN mix_poisson_25_20_
+p = 0.8872 >= 0.4500, removing b
+DATA mix_poisson_25_20_ s    -.201239838409757        .241430649649
+DATA mix_poisson_25_20_ r    -.113030896837863    .0972892708820753
+DATA mix_poisson_25_20_ x     .623817787385574     .230513666677661
+DATA mix_poisson_25_20_ z     -.50160524904168     .133702200879276
+DATA mix_poisson_25_20_ xz    .0377255401979513    .0410794039677369
+DATA mix_poisson_25_20_ _cons     .402181704029973     .130755956030443
+RUN mix_poisson_25_20_forward
+p = 0.0000 <  0.2500, adding s
+p = 0.0037 <  0.2500, adding z
+p = 0.0091 <  0.2500, adding x
+DATA mix_poisson_25_20_forward s     -.19660454711339     .240110734274011
+DATA mix_poisson_25_20_forward z    -.451689410237316     .128328768336297
+DATA mix_poisson_25_20_forward x     .585352988208112     .224297050633872
+DATA mix_poisson_25_20_forward _cons     .373700707835445      .12662510467186
+RUN mix_poisson_45_1_
+p = 0.8872 >= 0.4600, removing b
+DATA mix_poisson_45_1_ s    -.201239838409757        .241430649649
+DATA mix_poisson_45_1_ r    -.113030896837863    .0972892708820753
+DATA mix_poisson_45_1_ x     .623817787385574     .230513666677661
+DATA mix_poisson_45_1_ z     -.50160524904168     .133702200879276
+DATA mix_poisson_45_1_ xz    .0377255401979513    .0410794039677369
+DATA mix_poisson_45_1_ _cons     .402181704029973     .130755956030443
+RUN mix_poisson_45_1_forward
+p = 0.0000 <  0.4500, adding s
+p = 0.0037 <  0.4500, adding z
+p = 0.0091 <  0.4500, adding x
+p = 0.2714 <  0.4500, adding r
+p = 0.3584 <  0.4500, adding xz
+DATA mix_poisson_45_1_forward s    -.201239838409756        .241430649649
+DATA mix_poisson_45_1_forward z     -.50160524904168     .133702200879276
+DATA mix_poisson_45_1_forward x     .623817787385574     .230513666677661
+DATA mix_poisson_45_1_forward r    -.113030896837863    .0972892708820753
+DATA mix_poisson_45_1_forward xz    .0377255401979513    .0410794039677369
+DATA mix_poisson_45_1_forward _cons     .402181704029973     .130755956030443
+RUN mix_poisson_45_20_
+p = 0.8872 >= 0.6500, removing b
+DATA mix_poisson_45_20_ s    -.201239838409757        .241430649649
+DATA mix_poisson_45_20_ r    -.113030896837863    .0972892708820753
+DATA mix_poisson_45_20_ x     .623817787385574     .230513666677661
+DATA mix_poisson_45_20_ z     -.50160524904168     .133702200879276
+DATA mix_poisson_45_20_ xz    .0377255401979513    .0410794039677369
+DATA mix_poisson_45_20_ _cons     .402181704029973     .130755956030443
+RUN mix_poisson_45_20_forward
+p = 0.0000 <  0.4500, adding s
+p = 0.0037 <  0.4500, adding z
+p = 0.0091 <  0.4500, adding x
+p = 0.2714 <  0.4500, adding r
+p = 0.3584 <  0.4500, adding xz
+DATA mix_poisson_45_20_forward s    -.201239838409756        .241430649649
+DATA mix_poisson_45_20_forward z     -.50160524904168     .133702200879276
+DATA mix_poisson_45_20_forward x     .623817787385574     .230513666677661
+DATA mix_poisson_45_20_forward r    -.113030896837863    .0972892708820753
+DATA mix_poisson_45_20_forward xz    .0377255401979513    .0410794039677369
+DATA mix_poisson_45_20_forward _cons     .402181704029973     .130755956030443
+RUN mix_probit_2_1_
+p = 0.8311 >= 0.0300, removing z
+p = 0.7496 >= 0.0300, removing x
+p = 0.1718 >= 0.0300, removing xz
+p = 0.1216 >= 0.0300, removing r
+p = 0.0705 >= 0.0300, removing b
+DATA mix_probit_2_1_ s     .653221756063816    .0766635218748909
+DATA mix_probit_2_1_ _cons    .0984401832637506    .0726414449023438
+RUN mix_probit_2_1_forward
+p = 0.0000 <  0.0200, adding s
+DATA mix_probit_2_1_forward s     .653221756063816    .0766635218748909
+DATA mix_probit_2_1_forward _cons    .0984401832637506    .0726414449023438
+RUN mix_probit_2_20_
+p = 0.8311 >= 0.2200, removing z
+p = 0.7496 >= 0.2200, removing x
+DATA mix_probit_2_20_ s     .755204385710847     .108927548330798
+DATA mix_probit_2_20_ r    -.268817631990675     .177365621618746
+DATA mix_probit_2_20_ b      .24447086703753     .140801992209788
+DATA mix_probit_2_20_ xz     .122940693336296    .0899631006252228
+DATA mix_probit_2_20_ _cons  -.00161727069487965     .104739991076797
+RUN mix_probit_2_20_forward
+p = 0.0000 <  0.0200, adding s
+DATA mix_probit_2_20_forward s     .653221756063816    .0766635218748909
+DATA mix_probit_2_20_forward _cons    .0984401832637506    .0726414449023438
+RUN mix_probit_10_1_
+p = 0.8311 >= 0.1100, removing z
+p = 0.7496 >= 0.1100, removing x
+p = 0.1718 >= 0.1100, removing xz
+p = 0.1216 >= 0.1100, removing r
+DATA mix_probit_10_1_ s     .667808479537008    .0775379150777653
+DATA mix_probit_10_1_ b     .252310892943846     .139521207636484
+DATA mix_probit_10_1_ _cons   -.0300065795904561     .101624683987935
+RUN mix_probit_10_1_forward
+p = 0.0000 <  0.1000, adding s
+p = 0.0705 <  0.1000, adding b
+DATA mix_probit_10_1_forward s     .667808479537008    .0775379150777653
+DATA mix_probit_10_1_forward b     .252310892943846     .139521207636484
+DATA mix_probit_10_1_forward _cons   -.0300065795904561     .101624683987935
+RUN mix_probit_10_20_
+p = 0.8311 >= 0.3000, removing z
+p = 0.7496 >= 0.3000, removing x
+DATA mix_probit_10_20_ s     .755204385710847     .108927548330798
+DATA mix_probit_10_20_ r    -.268817631990675     .177365621618746
+DATA mix_probit_10_20_ b      .24447086703753     .140801992209788
+DATA mix_probit_10_20_ xz     .122940693336296    .0899631006252228
+DATA mix_probit_10_20_ _cons  -.00161727069487965     .104739991076797
+RUN mix_probit_10_20_forward
+p = 0.0000 <  0.1000, adding s
+p = 0.0705 <  0.1000, adding b
+DATA mix_probit_10_20_forward s     .667808479537008    .0775379150777653
+DATA mix_probit_10_20_forward b     .252310892943846     .139521207636484
+DATA mix_probit_10_20_forward _cons   -.0300065795904561     .101624683987935
+RUN mix_probit_25_1_
+p = 0.8311 >= 0.2600, removing z
+p = 0.7496 >= 0.2600, removing x
+DATA mix_probit_25_1_ s     .755204385710847     .108927548330798
+DATA mix_probit_25_1_ r    -.268817631990675     .177365621618746
+DATA mix_probit_25_1_ b      .24447086703753     .140801992209788
+DATA mix_probit_25_1_ xz     .122940693336296    .0899631006252228
+DATA mix_probit_25_1_ _cons  -.00161727069487965     .104739991076797
+RUN mix_probit_25_1_forward
+p = 0.0000 <  0.2500, adding s
+p = 0.0705 <  0.2500, adding b
+p = 0.1216 <  0.2500, adding r
+p = 0.1718 <  0.2500, adding xz
+DATA mix_probit_25_1_forward s     .755204385710847     .108927548330798
+DATA mix_probit_25_1_forward b      .24447086703753     .140801992209788
+DATA mix_probit_25_1_forward r    -.268817631990675     .177365621618746
+DATA mix_probit_25_1_forward xz     .122940693336296    .0899631006252228
+DATA mix_probit_25_1_forward _cons  -.00161727069487962     .104739991076797
+RUN mix_probit_25_20_
+p = 0.8311 >= 0.4500, removing z
+p = 0.7496 >= 0.4500, removing x
+DATA mix_probit_25_20_ s     .755204385710847     .108927548330798
+DATA mix_probit_25_20_ r    -.268817631990675     .177365621618746
+DATA mix_probit_25_20_ b      .24447086703753     .140801992209788
+DATA mix_probit_25_20_ xz     .122940693336296    .0899631006252228
+DATA mix_probit_25_20_ _cons  -.00161727069487965     .104739991076797
+RUN mix_probit_25_20_forward
+p = 0.0000 <  0.2500, adding s
+p = 0.0705 <  0.2500, adding b
+p = 0.1216 <  0.2500, adding r
+p = 0.1718 <  0.2500, adding xz
+DATA mix_probit_25_20_forward s     .755204385710847     .108927548330798
+DATA mix_probit_25_20_forward b      .24447086703753     .140801992209788
+DATA mix_probit_25_20_forward r    -.268817631990675     .177365621618746
+DATA mix_probit_25_20_forward xz     .122940693336296    .0899631006252228
+DATA mix_probit_25_20_forward _cons  -.00161727069487962     .104739991076797
+RUN mix_probit_45_1_
+p = 0.8311 >= 0.4600, removing z
+p = 0.7496 >= 0.4600, removing x
+DATA mix_probit_45_1_ s     .755204385710847     .108927548330798
+DATA mix_probit_45_1_ r    -.268817631990675     .177365621618746
+DATA mix_probit_45_1_ b      .24447086703753     .140801992209788
+DATA mix_probit_45_1_ xz     .122940693336296    .0899631006252228
+DATA mix_probit_45_1_ _cons  -.00161727069487965     .104739991076797
+RUN mix_probit_45_1_forward
+p = 0.0000 <  0.4500, adding s
+p = 0.0705 <  0.4500, adding b
+p = 0.1216 <  0.4500, adding r
+p = 0.1718 <  0.4500, adding xz
+DATA mix_probit_45_1_forward s     .755204385710847     .108927548330798
+DATA mix_probit_45_1_forward b      .24447086703753     .140801992209788
+DATA mix_probit_45_1_forward r    -.268817631990675     .177365621618746
+DATA mix_probit_45_1_forward xz     .122940693336296    .0899631006252228
+DATA mix_probit_45_1_forward _cons  -.00161727069487962     .104739991076797
+RUN mix_probit_45_20_
+p = 0.8311 >= 0.6500, removing z
+p = 0.7496 >= 0.6500, removing x
+DATA mix_probit_45_20_ s     .755204385710847     .108927548330798
+DATA mix_probit_45_20_ r    -.268817631990675     .177365621618746
+DATA mix_probit_45_20_ b      .24447086703753     .140801992209788
+DATA mix_probit_45_20_ xz     .122940693336296    .0899631006252228
+DATA mix_probit_45_20_ _cons  -.00161727069487965     .104739991076797
+RUN mix_probit_45_20_forward
+p = 0.0000 <  0.4500, adding s
+p = 0.0705 <  0.4500, adding b
+p = 0.1216 <  0.4500, adding r
+p = 0.1718 <  0.4500, adding xz
+DATA mix_probit_45_20_forward s     .755204385710847     .108927548330798
+DATA mix_probit_45_20_forward b      .24447086703753     .140801992209788
+DATA mix_probit_45_20_forward r    -.268817631990675     .177365621618746
+DATA mix_probit_45_20_forward xz     .122940693336296    .0899631006252228
+DATA mix_probit_45_20_forward _cons  -.00161727069487962     .104739991076797
+RUN mix_cloglog_2_1_
+p = 0.4876 >= 0.0300, removing z
+p = 0.8179 >= 0.0300, removing x
+p = 0.2155 >= 0.0300, removing xz
+p = 0.1455 >= 0.0300, removing r
+p = 0.0373 >= 0.0300, removing b
+DATA mix_cloglog_2_1_ s     .657299157600367     .079124739257682
+DATA mix_cloglog_2_1_ _cons    -.296926560896282     .084679542961163
+RUN mix_cloglog_2_1_forward
+p = 0.0000 <  0.0200, adding s
+DATA mix_cloglog_2_1_forward s     .657299157600367     .079124739257682
+DATA mix_cloglog_2_1_forward _cons    -.296926560896282     .084679542961163
+RUN mix_cloglog_2_20_
+p = 0.4876 >= 0.2200, removing z
+p = 0.8179 >= 0.2200, removing x
+DATA mix_cloglog_2_20_ s     .765756128373273     .109643546812763
+DATA mix_cloglog_2_20_ r    -.247901741393087     .180317296100343
+DATA mix_cloglog_2_20_ b     .297720265722572     .143714164847801
+DATA mix_cloglog_2_20_ xz     .114569812776206    .0924999232283713
+DATA mix_cloglog_2_20_ _cons    -.433222423932174     .119627983252965
+RUN mix_cloglog_2_20_forward
+p = 0.0000 <  0.0200, adding s
+DATA mix_cloglog_2_20_forward s     .657299157600367     .079124739257682
+DATA mix_cloglog_2_20_forward _cons    -.296926560896282     .084679542961163
+RUN mix_cloglog_10_1_
+p = 0.4876 >= 0.1100, removing z
+p = 0.8179 >= 0.1100, removing x
+p = 0.2155 >= 0.1100, removing xz
+p = 0.1455 >= 0.1100, removing r
+DATA mix_cloglog_10_1_ s     .683934360978711     .081465307807138
+DATA mix_cloglog_10_1_ b      .29803111588185      .14313427243032
+DATA mix_cloglog_10_1_ _cons    -.455299847036221     .117168242939765
+RUN mix_cloglog_10_1_forward
+p = 0.0000 <  0.1000, adding s
+p = 0.0373 <  0.1000, adding b
+DATA mix_cloglog_10_1_forward s     .683934360978711     .081465307807138
+DATA mix_cloglog_10_1_forward b      .29803111588185      .14313427243032
+DATA mix_cloglog_10_1_forward _cons    -.455299847036221     .117168242939765
+RUN mix_cloglog_10_20_
+p = 0.4876 >= 0.3000, removing z
+p = 0.8179 >= 0.3000, removing x
+DATA mix_cloglog_10_20_ s     .765756128373273     .109643546812763
+DATA mix_cloglog_10_20_ r    -.247901741393087     .180317296100343
+DATA mix_cloglog_10_20_ b     .297720265722572     .143714164847801
+DATA mix_cloglog_10_20_ xz     .114569812776206    .0924999232283713
+DATA mix_cloglog_10_20_ _cons    -.433222423932174     .119627983252965
+RUN mix_cloglog_10_20_forward
+p = 0.0000 <  0.1000, adding s
+p = 0.0373 <  0.1000, adding b
+DATA mix_cloglog_10_20_forward s     .683934360978711     .081465307807138
+DATA mix_cloglog_10_20_forward b      .29803111588185      .14313427243032
+DATA mix_cloglog_10_20_forward _cons    -.455299847036221     .117168242939765
+RUN mix_cloglog_25_1_
+p = 0.4876 >= 0.2600, removing z
+p = 0.8179 >= 0.2600, removing x
+DATA mix_cloglog_25_1_ s     .765756128373273     .109643546812763
+DATA mix_cloglog_25_1_ r    -.247901741393087     .180317296100343
+DATA mix_cloglog_25_1_ b     .297720265722572     .143714164847801
+DATA mix_cloglog_25_1_ xz     .114569812776206    .0924999232283713
+DATA mix_cloglog_25_1_ _cons    -.433222423932174     .119627983252965
+RUN mix_cloglog_25_1_forward
+p = 0.0000 <  0.2500, adding s
+p = 0.0373 <  0.2500, adding b
+p = 0.1455 <  0.2500, adding r
+p = 0.2155 <  0.2500, adding xz
+DATA mix_cloglog_25_1_forward s     .765756128373273     .109643546812763
+DATA mix_cloglog_25_1_forward b     .297720265722572     .143714164847801
+DATA mix_cloglog_25_1_forward r    -.247901741393087     .180317296100343
+DATA mix_cloglog_25_1_forward xz     .114569812776206    .0924999232283713
+DATA mix_cloglog_25_1_forward _cons    -.433222423932174     .119627983252965
+RUN mix_cloglog_25_20_
+p = 0.4876 >= 0.4500, removing z
+p = 0.8179 >= 0.4500, removing x
+DATA mix_cloglog_25_20_ s     .765756128373273     .109643546812763
+DATA mix_cloglog_25_20_ r    -.247901741393087     .180317296100343
+DATA mix_cloglog_25_20_ b     .297720265722572     .143714164847801
+DATA mix_cloglog_25_20_ xz     .114569812776206    .0924999232283713
+DATA mix_cloglog_25_20_ _cons    -.433222423932174     .119627983252965
+RUN mix_cloglog_25_20_forward
+p = 0.0000 <  0.2500, adding s
+p = 0.0373 <  0.2500, adding b
+p = 0.1455 <  0.2500, adding r
+p = 0.2155 <  0.2500, adding xz
+DATA mix_cloglog_25_20_forward s     .765756128373273     .109643546812763
+DATA mix_cloglog_25_20_forward b     .297720265722572     .143714164847801
+DATA mix_cloglog_25_20_forward r    -.247901741393087     .180317296100343
+DATA mix_cloglog_25_20_forward xz     .114569812776206    .0924999232283713
+DATA mix_cloglog_25_20_forward _cons    -.433222423932174     .119627983252965
+RUN mix_cloglog_45_1_
+p = 0.4876 >= 0.4600, removing z
+p = 0.8179 >= 0.4600, removing x
+DATA mix_cloglog_45_1_ s     .765756128373273     .109643546812763
+DATA mix_cloglog_45_1_ r    -.247901741393087     .180317296100343
+DATA mix_cloglog_45_1_ b     .297720265722572     .143714164847801
+DATA mix_cloglog_45_1_ xz     .114569812776206    .0924999232283713
+DATA mix_cloglog_45_1_ _cons    -.433222423932174     .119627983252965
+RUN mix_cloglog_45_1_forward
+p = 0.0000 <  0.4500, adding s
+p = 0.0373 <  0.4500, adding b
+p = 0.1455 <  0.4500, adding r
+p = 0.2155 <  0.4500, adding xz
+DATA mix_cloglog_45_1_forward s     .765756128373273     .109643546812763
+DATA mix_cloglog_45_1_forward b     .297720265722572     .143714164847801
+DATA mix_cloglog_45_1_forward r    -.247901741393087     .180317296100343
+DATA mix_cloglog_45_1_forward xz     .114569812776206    .0924999232283713
+DATA mix_cloglog_45_1_forward _cons    -.433222423932174     .119627983252965
+RUN mix_cloglog_45_20_
+DATA mix_cloglog_45_20_ s      .47187887843485     .416412464891632
+DATA mix_cloglog_45_20_ r    -.240806127783073     .190730770893214
+DATA mix_cloglog_45_20_ x      .27523515777469     .378195417464126
+DATA mix_cloglog_45_20_ z    -.152208086547716     .219266610127248
+DATA mix_cloglog_45_20_ b     .300919812677786     .144060385317942
+DATA mix_cloglog_45_20_ xz     .116392490155614    .0931471790821324
+DATA mix_cloglog_45_20_ _cons     -.29232719401783     .225569211947469
+RUN mix_cloglog_45_20_forward
+p = 0.0000 <  0.4500, adding s
+p = 0.0373 <  0.4500, adding b
+p = 0.1455 <  0.4500, adding r
+p = 0.2155 <  0.4500, adding xz
+DATA mix_cloglog_45_20_forward s     .765756128373273     .109643546812763
+DATA mix_cloglog_45_20_forward b     .297720265722572     .143714164847801
+DATA mix_cloglog_45_20_forward r    -.247901741393087     .180317296100343
+DATA mix_cloglog_45_20_forward xz     .114569812776206    .0924999232283713
+DATA mix_cloglog_45_20_forward _cons    -.433222423932174     .119627983252965

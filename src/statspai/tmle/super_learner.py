@@ -30,6 +30,7 @@ from scipy.optimize import minimize
 from .._aliases import accepts_aliases
 from ..core._learners import positive_class_proba
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._sl_tools import fit_one, learner_name, resolve_folds, takes_weights
 
 # sklearn is imported lazily inside the methods that need it so that
 # ``import statspai`` doesn't pull ~245 sklearn submodules through this
@@ -69,12 +70,15 @@ def super_learner(
     task : str, default 'regression'
         'regression' or 'classification'.
     random_state : int, default 42
-    fold_indices : array-like of int, optional
+    fold_indices : array-like of int, CVFolds or list of pairs, optional
         The validation fold of every row (one id per row, at least two
         distinct ids), used instead of the internal ``KFold`` split: R
         ``SuperLearner``'s ``cvControl = list(validRows = ...)``, ``sl3``'s
-        ``folds``, and the convention of ``sp.tmle(fold_indices=...)``.
-        ``n_folds`` is then not used.
+        ``folds``, and the convention of ``sp.tmle(fold_indices=...)``. A
+        :func:`cv_folds` result or a list of (training rows, validation
+        rows) also works, and need not validate every row once: with rolling
+        origins or resampling the validation predictions of all folds are
+        stacked before the weights are fitted. ``n_folds`` is then not used.
     meta : {'cc_ls', 'nnls', 'discrete'}, default 'cc_ls'
         How the cross-validated predictions are combined. ``'cc_ls'``
         (the default, as before) minimises the squared error over the
@@ -260,8 +264,7 @@ class SuperLearner:
         self._validate_fit_controls()
         X, y = self._prepare_fit_arrays(X, y)
         n = len(y)
-        fold_ids = self._user_folds(n)
-        n_splits = self.n_folds if fold_ids is None else int(np.unique(fold_ids).size)
+        given = resolve_folds(self.fold_indices, n)
         sw: Optional[np.ndarray] = None
         if sample_weight is not None:
             sw = np.asarray(sample_weight, dtype=np.float64).ravel()
@@ -272,19 +275,6 @@ class SuperLearner:
                     diagnostics={"n": n, "n_weights": int(sw.shape[0])},
                 )
 
-        def _fit_one(model: Any, Xf: np.ndarray, yf: np.ndarray, wf: Any) -> None:
-            if wf is None:
-                model.fit(Xf, yf)
-                return
-            try:
-                model.fit(Xf, yf, sample_weight=wf)
-            except TypeError as exc:
-                raise MethodIncompatibility(
-                    f"SuperLearner: {type(model).__name__}.fit does not accept "
-                    "sample_weight, so it cannot be fitted with weights.",
-                    recovery_hint="Use learners that accept sample_weight.",
-                ) from exc
-
         # The library actually fitted lives in ``library_``; ``library``
         # stays the constructor argument (scikit-learn's contract), so a
         # refit -- weighted or not -- starts from the same place.
@@ -293,9 +283,7 @@ class SuperLearner:
         if library is None:
             library = self._default_library()
             if sw is not None:
-                from sklearn.utils.validation import has_fit_parameter
-
-                kept = [m for m in library if has_fit_parameter(m, "sample_weight")]
+                kept = [m for m in library if takes_weights(m)]
                 self.dropped_learners_ = [
                     type(m).__name__ for m in library if m not in kept
                 ]
@@ -349,7 +337,7 @@ class SuperLearner:
                     diagnostics={"classes": uniq.tolist()},
                 )
             _, class_counts = np.unique(y, return_counts=True)
-            if fold_ids is None and np.min(class_counts) < self.n_folds:
+            if given is None and np.min(class_counts) < self.n_folds:
                 raise DataInsufficient(
                     "SuperLearner(task='classification') needs at least "
                     "n_folds observations in each class.",
@@ -368,11 +356,9 @@ class SuperLearner:
         # classes (essential when one class is rare); the previous plain
         # KFold could put all positives into a single fold and crash
         # downstream `predict_proba` calls on constant-class folds.
-        if fold_ids is not None:
-            split_iter = [
-                (np.flatnonzero(fold_ids != k), np.flatnonzero(fold_ids == k))
-                for k in np.unique(fold_ids)
-            ]
+        split_iter: Any
+        if given is not None:
+            split_iter = given
         elif self.task == "classification":
             splitter = StratifiedKFold(
                 n_splits=self.n_folds,
@@ -388,49 +374,58 @@ class SuperLearner:
             )
             split_iter = splitter.split(X)
 
-        cv_preds = np.zeros((n, n_learners))
-        self.fold_ids_ = np.empty(n, dtype=np.int64)
-
-        for fold_idx, (train_idx, test_idx) in enumerate(split_iter):
-            self.fold_ids_[test_idx] = fold_idx
-            X_tr, y_tr = X[train_idx], y[train_idx]
-            X_te = X[test_idx]
-
+        # The validation rows of all folds one after the other. They are put
+        # back in the order of the data when every row is validated once; with
+        # rolling or resampled folds they stay stacked (``cv_rows_``).
+        self.cv_splits_ = list(split_iter)
+        blocks = []
+        for train_idx, test_idx in self.cv_splits_:
+            block = np.empty((len(test_idx), n_learners))
             for k, learner in enumerate(self.library_):
                 m = clone(learner)
-                _fit_one(m, X_tr, y_tr, None if sw is None else sw[train_idx])
-                if self.task == "classification" and hasattr(m, "predict_proba"):
-                    cv_preds[test_idx, k] = positive_class_proba(
-                        m, X_te, context="SuperLearner"
-                    )
-                else:
-                    cv_preds[test_idx, k] = m.predict(X_te)
+                fit_one(
+                    m, X[train_idx], y[train_idx], None if sw is None else sw[train_idx]
+                )
+                block[:, k] = self._predict_one(m, X[test_idx])
+            blocks.append(block)
+        rows = np.concatenate([v for _, v in self.cv_splits_])
+        fold = np.repeat(np.arange(len(blocks)), [len(b) for b in blocks])
+        cv_preds = np.vstack(blocks)
+        if len(rows) == n and np.unique(rows).size == n:
+            order = np.argsort(rows)
+            rows, fold, cv_preds = rows[order], fold[order], cv_preds[order]
+        self.cv_rows_ = rows
+        self.fold_ids_ = fold.astype(np.int64)
 
         # Step 2: combine the cross-validated predictions (meta-learner):
         # the simplex least squares by default (_cc_ls_weights)
-        Z = cv_preds
+        Z, y_cv = cv_preds, y[rows]
+        sw_cv = None if sw is None else sw[rows]
         # CV risk per learner
         self.cv_risks_ = np.array(
-            [np.average((y - Z[:, k]) ** 2, weights=sw) for k in range(n_learners)]
+            [
+                np.average((y_cv - Z[:, k]) ** 2, weights=sw_cv)
+                for k in range(n_learners)
+            ]
         )
         if self.meta == "discrete":
             weights = np.zeros(n_learners)
             weights[int(np.argmin(self.cv_risks_))] = 1.0
         elif self.meta == "nnls":
-            weights = _nnls_weights(Z, y, sw)
+            weights = _nnls_weights(Z, y_cv, sw_cv)
         else:
-            weights = _cc_ls_weights(Z, y, sw)
+            weights = _cc_ls_weights(Z, y_cv, sw_cv)
 
         self.weights_ = weights
         self.meta_ = self.meta
-        self.n_cv_folds_ = n_splits
+        self.n_cv_folds_ = len(self.cv_splits_)
         self.cv_preds_ = cv_preds
 
         # Step 3: Refit all learners on full data
         self._fitted_learners = []
         for learner in self.library_:
             m = clone(learner)
-            _fit_one(m, X, y, sw)
+            fit_one(m, X, y, sw)
             self._fitted_learners.append(m)
 
         self.n_features_in_ = X.shape[1]
@@ -438,33 +433,6 @@ class SuperLearner:
             self.classes_ = np.array([0.0, 1.0])
         self._fitted = True
         return self
-
-    def _user_folds(self, n: int) -> Optional[np.ndarray]:
-        """``fold_indices`` as integer fold ids, validated; ``None`` if unset."""
-        if self.fold_indices is None:
-            return None
-        raw = np.asarray(self.fold_indices).ravel()
-        if raw.shape[0] != n:
-            raise MethodIncompatibility(
-                f"SuperLearner.fit(): fold_indices has {raw.shape[0]} entries "
-                f"for {n} rows.",
-                recovery_hint="Pass one fold id per row of X.",
-                diagnostics={"n": n, "n_fold_indices": int(raw.shape[0])},
-            )
-        if raw.dtype.kind == "f":
-            if not np.all(np.isfinite(raw)) or not np.array_equal(raw, np.round(raw)):
-                raise MethodIncompatibility(
-                    "SuperLearner.fit(): fold_indices must be whole numbers.",
-                    recovery_hint="Use integer fold ids such as 0, 1, ..., K-1.",
-                )
-        _, ids = np.unique(raw, return_inverse=True)
-        if ids.max() < 1:
-            raise MethodIncompatibility(
-                "SuperLearner.fit(): fold_indices holds a single fold; the "
-                "cross-validated predictions need at least two.",
-                recovery_hint="Assign the rows to two or more folds.",
-            )
-        return np.asarray(ids, dtype=np.int64)
 
     def _validate_fit_controls(self) -> None:
         """Validate scalar controls before cross-validation starts."""
@@ -605,6 +573,12 @@ class SuperLearner:
             )
         return X_arr
 
+    def _predict_one(self, m: Any, X: np.ndarray) -> np.ndarray:
+        """One base learner's prediction: P(Y = 1) for classifiers."""
+        if self.task == "classification" and hasattr(m, "predict_proba"):
+            return np.asarray(positive_class_proba(m, X, context="SuperLearner"))
+        return np.asarray(m.predict(X), dtype=np.float64).ravel()
+
     def predict(self, X: Any) -> np.ndarray:
         """
         Predict using the weighted ensemble.
@@ -635,10 +609,7 @@ class SuperLearner:
 
         preds = np.zeros((n, n_learners))
         for k, m in enumerate(self._fitted_learners):
-            if self.task == "classification" and hasattr(m, "predict_proba"):
-                preds[:, k] = positive_class_proba(m, X, context="SuperLearner")
-            else:
-                preds[:, k] = m.predict(X)
+            preds[:, k] = self._predict_one(m, X)
 
         out = preds @ self.weights_
         # Classification: clip ensemble output away from {0, 1} so
@@ -668,18 +639,18 @@ class SuperLearner:
 
         lines = []
         lines.append("Super Learner Ensemble")
-        lines.append("-" * 50)
-        lines.append(f"{'Learner':<30} {'Weight':>8} {'CV Risk':>10}")
-        lines.append("-" * 50)
+        lines.append("-" * 55)
+        lines.append(f"{'Learner':<34} {'Weight':>8} {'CV Risk':>10}")
+        lines.append("-" * 55)
 
         for k, learner in enumerate(self.library_):
-            name = type(learner).__name__
+            name = learner_name(learner)
             w = self.weights_[k]
             risk = self.cv_risks_[k]
             marker = " *" if w > 0.01 else ""
-            lines.append(f"{name:<30} {w:>8.4f} {risk:>10.6f}{marker}")
+            lines.append(f"{name:<34} {w:>8.4f} {risk:>10.6f}{marker}")
 
-        lines.append("-" * 50)
+        lines.append("-" * 55)
         return "\n".join(lines)
 
     def _default_library(self) -> List[Any]:

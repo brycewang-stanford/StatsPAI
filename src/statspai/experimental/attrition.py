@@ -228,6 +228,12 @@ def attrition_bounds(
     trimming: str = "quantile",
     y_lower: Optional[float] = None,
     y_upper: Optional[float] = None,
+    *,
+    attempted: Optional[str] = None,
+    followup: Optional[str] = None,
+    strata: Optional[str] = None,
+    alpha: float = 0.05,
+    ci_method: str = "imbens_manski",
 ) -> Dict[str, Any]:
     """
     Compute bounds on treatment effects under attrition.
@@ -242,11 +248,17 @@ def attrition_bounds(
     observed : str, optional
         Indicator for observed outcome. If None, uses non-missing y.
     method : str, default 'lee'
-        Bounding method: 'lee' (Lee 2009), 'manski' (worst-case).
+        Bounding method: 'lee' (Lee 2009), 'manski' (worst-case),
+        'double_sampling' (worst-case after an intensive follow-up).
         ``'manski'`` gives the extreme-value (Horowitz-Manski) attrition
         bounds: the missing outcomes of each arm are filled with the lowest
         and the highest value the outcome can take
         [@horowitz2000nonparametric].
+        ``'double_sampling'`` uses a second round of data collection in a
+        random sample of the initial nonrespondents: those who answer stand
+        for the nonrespondents who would, so only the share that refuses
+        twice is filled with the extremes [@coppock2017combining]. It needs
+        ``attempted``, with ``observed`` the response to the first round.
     trimming : {'quantile', 'exact'}, default 'quantile'
         Lee trimming rule, as in :func:`sp.lee_bounds`: Lee's
         sample-quantile estimator, or fractional trimming of the
@@ -257,18 +269,42 @@ def attrition_bounds(
         .. versionchanged:: 1.43
             ``alpha=`` (deprecated in 1.42, never used: no interval is
             computed) is removed, so ``trimming`` moves up one place. For
-            an interval for the identified set use :func:`sp.lee_bounds`.
+            an interval around Lee's bounds use :func:`sp.lee_bounds`. It
+            came back, keyword-only, with the intervals of the two
+            extreme-value methods.
     y_lower, y_upper : float, optional
-        For ``method='manski'``: the logical limits of the outcome (0 and 1
-        for a binary outcome) used to fill the missing outcomes. Default
+        For ``method='manski'`` and ``'double_sampling'``: the logical
+        limits of the outcome (0 and 1 for a binary outcome) used to fill
+        the missing outcomes. Default
         ``None`` uses the observed minimum / maximum, which is narrower
         than the worst case whenever the observed outcomes do not reach
         the limits. They must contain the observed range.
+    attempted : str, optional
+        For ``method='double_sampling'``: 1 for the initial nonrespondents
+        drawn at random for the follow-up, else 0.
+    followup : str, optional
+        For ``method='double_sampling'``: 1 if the follow-up obtained the
+        outcome. Default: the outcome of an attempted unit is not missing.
+    strata : str, optional
+        For ``method='manski'`` and ``'double_sampling'``: compute the bounds
+        within the levels of this column and average them by sample share.
+    alpha : float, default 0.05
+        One minus the level of the confidence interval (not for ``'lee'``).
+    ci_method : {'imbens_manski', 'bonferroni'}, default 'imbens_manski'
+        ``'imbens_manski'`` covers the effect with probability
+        ``1 - alpha`` [@imbens2004confidence]; ``'bonferroni'`` puts
+        ``z_{1 - alpha/2}`` standard errors outside each bound and covers the
+        whole identified set (``bonf.ci`` of R ``experiment::ATEbounds``).
+        Not for ``'lee'``: see :func:`sp.lee_bounds`.
 
     Returns
     -------
     dict
-        Keys: 'lower_bound', 'upper_bound', 'naive_ate', 'method', 'n_obs'.
+        Keys: 'lower_bound', 'upper_bound', 'naive_ate', 'method', 'n_obs',
+        'n_total', 'attrition_rate'. ``'manski'`` and ``'double_sampling'``
+        add 'se_lower', 'se_upper', 'ci_lower', 'ci_upper', 'ci_method' and
+        'alpha', and double sampling 'n_attempted' and 'n_followup'.
+        'naive_ate' compares the units that responded at first.
 
     Notes
     -----
@@ -277,8 +313,15 @@ def attrition_bounds(
     (the estimation sample of :func:`sp.lee_bounds`). ``treatment`` and
     ``observed`` must be coded 0/1.
 
-    Double-sampling bounds (an intensive follow-up of a random subsample
-    of the attriters) are not implemented.
+    Standard errors come from a formula and treat the arms as independent
+    samples. For ``'manski'`` it is the two-sample error of the filled
+    outcomes (R ``experiment::ATEbounds``). For ``'double_sampling'`` each
+    arm's mean has the variance ``[p s1^2 + p (1 - p) (m1 - m2)^2] / n +
+    (1 - p)^2 v2 / m``, with ``p`` the first-round response rate, ``m1`` and
+    ``s1^2`` the respondents' mean and variance, and ``m2`` and ``v2`` those of
+    the ``m`` units followed up (R ``attrition::estimator_ds``). The limits
+    of the outcome are taken as known: with the defaults, which are sample
+    extremes, the interval ignores their sampling error.
 
     Before 1.30 ``method='lee'`` kept ``n - ceil(q n)`` observations,
     one fewer than Lee's sample-quantile rule whenever ``q n`` is not an
@@ -303,16 +346,66 @@ def attrition_bounds(
     >>> bool(res["lower_bound"] <= res["naive_ate"] <= res["upper_bound"])
     True
 
+    Half of the units lost at first are called back:
+
+    >>> df["called"] = ((observed == 0) & (rng.random(n) < 0.5)).astype(int)
+    >>> late = (df["called"] == 1) & (rng.random(n) < 0.8)
+    >>> df.loc[late, "y"] = rng.normal(size=int(late.sum()))
+    >>> res = sp.attrition_bounds(df, y="y", treatment="treated",
+    ...                           observed="observed", attempted="called",
+    ...                           method="double_sampling", y_lower=-4, y_upper=5)
+    >>> bool(res["ci_lower"] < res["lower_bound"] < res["upper_bound"])
+    True
+
     References
     ----------
-    [@lee2009training]
+    [@lee2009training; @horowitz2000nonparametric; @coppock2017combining;
+    @imbens2004confidence]
     """
     from ..core._validate import require_binary_treatment
+    from ._extreme_bounds import bounds_interval, check_ci_method
 
-    if method != "manski" and (y_lower is not None or y_upper is not None):
+    if method not in ("lee", "manski", "double_sampling"):
         raise MethodIncompatibility(
-            "attrition_bounds: y_lower / y_upper are used by method='manski' only.",
+            "attrition_bounds: method must be 'lee', 'manski' or "
+            f"'double_sampling'; got {method!r}.",
+            recovery_hint="Unknown method: choose one of the three.",
+        )
+    if method == "lee" and (y_lower is not None or y_upper is not None):
+        raise MethodIncompatibility(
+            "attrition_bounds: y_lower / y_upper are used by method='manski' only, "
+            "or by 'double_sampling'.",
             recovery_hint="Drop them, or pass method='manski'.",
+        )
+    if method == "lee" and (
+        strata is not None or alpha != 0.05 or ci_method != "imbens_manski"
+    ):
+        raise MethodIncompatibility(
+            "attrition_bounds: method='lee' has no strata=, alpha= or ci_method= "
+            "here (no interval is computed).",
+            recovery_hint="Use sp.lee_bounds for an interval around Lee's bounds.",
+        )
+    if (method == "double_sampling") != (attempted is not None) or (
+        followup is not None and method != "double_sampling"
+    ):
+        raise MethodIncompatibility(
+            "attrition_bounds: method='double_sampling' needs attempted=, the "
+            "column that marks the nonrespondents drawn for the follow-up; the "
+            "other methods take neither attempted= nor followup=.",
+            recovery_hint="Pass attempted= with method='double_sampling'.",
+        )
+    if method == "double_sampling" and observed is None:
+        raise MethodIncompatibility(
+            "attrition_bounds: method='double_sampling' needs observed=, the "
+            "response to the first round.",
+            recovery_hint="The outcome column also holds the follow-up answers, "
+            "so it does not say who responded at first.",
+        )
+    check_ci_method(ci_method, "attrition_bounds")
+    if not 0 < alpha < 1:
+        raise MethodIncompatibility(
+            f"attrition_bounds: alpha must be between 0 and 1; got {alpha}.",
+            recovery_hint="Use alpha=0.05 for a 95% interval.",
         )
     df = data.copy()
     if observed is None:
@@ -352,6 +445,7 @@ def attrition_bounds(
     obs_mask = df[observed] == 1
     treat_mask = df[treatment] == 1
 
+    extra: Dict[str, Any] = {}
     # Naive ATE (complete cases only)
     y_treat = df.loc[obs_mask & treat_mask, y].values
     y_control = df.loc[obs_mask & ~treat_mask, y].values
@@ -388,44 +482,23 @@ def attrition_bounds(
                 abs(p_treat - p_control) / max(p_treat, p_control),
             )
 
-    elif method == "manski":
-        # Manski worst-case bounds
-        y_all = df.loc[obs_mask, y].values
-        y_min, y_max = y_all.min(), y_all.max()
-        if (y_lower is not None and y_lower > y_min) or (
-            y_upper is not None and y_upper < y_max
-        ):
-            raise MethodIncompatibility(
-                f"attrition_bounds: the outcome limits [{y_lower}, {y_upper}] "
-                f"do not contain the observed range [{y_min}, {y_max}].",
-                recovery_hint="Pass the logical limits of the outcome, or leave "
-                "y_lower / y_upper as None to use the observed range.",
-            )
-        if y_lower is not None:
-            y_min = float(y_lower)
-        if y_upper is not None:
-            y_max = float(y_upper)
-
-        n_treat_miss = (~obs_mask & treat_mask).sum()
-        n_control_miss = (~obs_mask & ~treat_mask).sum()
-        n_treat_obs = (obs_mask & treat_mask).sum()
-        n_control_obs = (obs_mask & ~treat_mask).sum()
-
-        # Lower bound: missing treated get y_min, missing control get y_max
-        lower = (y_treat.sum() + n_treat_miss * y_min) / (
-            n_treat_obs + n_treat_miss
-        ) - (y_control.sum() + n_control_miss * y_max) / (
-            n_control_obs + n_control_miss
-        )
-
-        # Upper bound: missing treated get y_max, missing control get y_min
-        upper = (y_treat.sum() + n_treat_miss * y_max) / (
-            n_treat_obs + n_treat_miss
-        ) - (y_control.sum() + n_control_miss * y_min) / (
-            n_control_obs + n_control_miss
-        )
     else:
-        raise ValueError(f"Unknown method: {method}")
+        extra = _filled_bounds(
+            df,
+            y,
+            obs_mask.to_numpy(),
+            treat_mask.to_numpy(),
+            y_lower,
+            y_upper,
+            attempted,
+            followup,
+            strata,
+        )
+        lower, upper = extra.pop("lower_bound"), extra.pop("upper_bound")
+        ci = bounds_interval(
+            lower, upper, extra["se_lower"], extra["se_upper"], alpha, ci_method
+        )
+        extra.update(ci_lower=ci[0], ci_upper=ci[1], ci_method=ci_method, alpha=alpha)
 
     if lower > upper:
         lower, upper = upper, lower
@@ -438,4 +511,81 @@ def attrition_bounds(
         "n_obs": obs_mask.sum(),
         "n_total": len(df),
         "attrition_rate": 1 - obs_mask.mean(),
+        **extra,
     }
+
+
+def _filled_bounds(
+    df: pd.DataFrame,
+    y: str,
+    observed: np.ndarray,
+    treated: np.ndarray,
+    y_lower: Optional[float],
+    y_upper: Optional[float],
+    attempted: Optional[str],
+    followup: Optional[str],
+    strata: Optional[str],
+) -> Dict[str, Any]:
+    """Bounds that fill the missing outcomes with the outcome's limits."""
+    from ..core._validate import require_binary_treatment
+    from ._extreme_bounds import extreme_bounds
+
+    values = df[y].to_numpy(dtype=float)
+    tried = reached = None
+    known = observed.copy()
+    counts: Dict[str, Any] = {}
+    if attempted is not None:
+        flag = df[attempted].fillna(0)
+        if not flag.isin([0, 1]).all():
+            require_binary_treatment(
+                flag, function="attrition_bounds", argument="attempted"
+            )
+        tried = flag.to_numpy(dtype=float) == 1
+        if (tried & observed).any():
+            raise MethodIncompatibility(
+                f"attrition_bounds: {int((tried & observed).sum())} units in "
+                f"{attempted!r} had responded in the first round.",
+                recovery_hint="Only initial nonrespondents belong to the "
+                "follow-up sample; set the others to 0.",
+            )
+        answered = ~np.isnan(values)
+        if followup is not None:
+            answered = df[followup].fillna(0).to_numpy(dtype=float) == 1
+        reached = tried & answered
+        if np.isnan(values[reached]).any():
+            raise MethodIncompatibility(
+                f"attrition_bounds: {int(np.isnan(values[reached]).sum())} units "
+                f"have {followup!r} == 1 but no outcome.",
+                recovery_hint=f"Fill {y!r} with the follow-up answers.",
+            )
+        known |= reached
+        counts = {"n_attempted": int(tried.sum()), "n_followup": int(reached.sum())}
+    y_min, y_max = float(values[known].min()), float(values[known].max())
+    if (y_lower is not None and y_lower > y_min) or (
+        y_upper is not None and y_upper < y_max
+    ):
+        raise MethodIncompatibility(
+            f"attrition_bounds: the outcome limits [{y_lower}, {y_upper}] "
+            f"do not contain the observed range [{y_min}, {y_max}].",
+            recovery_hint="Pass the logical limits of the outcome, or leave "
+            "y_lower / y_upper as None to use the observed range.",
+        )
+    codes = None
+    if strata is not None:
+        codes, _ = pd.factorize(df[strata])
+        if (codes < 0).any():
+            raise MethodIncompatibility(
+                f"attrition_bounds: {strata!r} has missing values.",
+                recovery_hint="Give every unit a stratum.",
+            )
+    out = extreme_bounds(
+        values,
+        treated.astype(int),
+        observed,
+        y_min if y_lower is None else float(y_lower),
+        y_max if y_upper is None else float(y_upper),
+        attempted=tried,
+        r2=reached,
+        strata=codes,
+    )
+    return {**out, **counts}

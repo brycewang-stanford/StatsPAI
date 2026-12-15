@@ -298,8 +298,11 @@ def test_mixed_vce_refusals():
     with pytest.raises(MethodIncompatibility, match="nested within"):
         sp.mixed(d, "wm", ["occ2"], "id", method="ml", cluster="occasion")
     t = _three_level()
-    with pytest.raises(NotImplementedError, match="two-level"):
-        sp.mixed(t, "y", ["x"], ["school", "cls"], method="ml", vce="robust")
+    # nested levels cluster on the highest one (Stata: vce(robust))
+    r = sp.mixed(t, "y", ["x"], ["school", "cls"], method="ml", vce="robust")
+    info = r.to_econometric_results().model_info
+    assert info["vce"] == "robust" and info["cluster"] == "school"
+    assert info["n_clusters"] == t["school"].nunique()
 
 
 # ---------------------------------------------------------------------------

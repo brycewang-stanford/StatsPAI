@@ -5,11 +5,13 @@ can take many values and change in either direction, when some units keep
 their treatment unchanged between two consecutive periods ("stayers").
 
 For each pair of consecutive periods ``(t-1, t)`` a unit is a *switcher*
-when ``D_t != D_{t-1}`` and a *stayer* otherwise. With ``exact_match``,
-switchers are compared with stayers that had the same treatment at
-``t-1``: the counterfactual outcome change of a switcher is the mean
-outcome change of the stayers in its cell ``D_{t-1}``. Then, with
-``r = dY - m`` the switcher's outcome change net of its cell's stayer mean,
+when ``D_t != D_{t-1}`` and a *stayer* otherwise. With ``exact_match=False``
+the stayers' outcome change is modelled as a function of ``D_{t-1}`` and
+reweighted (see ``_dcdh_stat_dr.py``). With ``exact_match``, switchers are
+compared with stayers that had the same treatment at ``t-1``: the
+counterfactual outcome change of a switcher is the mean outcome change of the
+stayers in its cell ``D_{t-1}``. Then, with ``r = dY - m`` the switcher's
+outcome change net of its cell's stayer mean,
 
 * AS (average of slopes):            ``sum r / dD``  /  number of switchers;
 * WAS (weighted average of slopes):  ``sum sgn(dD) r``  /  ``sum |dD|``.
@@ -39,12 +41,23 @@ treatment level; with ten or more distinct baseline levels in a period
 that regression loses precision and Stata's period estimates drift from
 the exact cell means (by about 1e-4 on the Gentzkow-Shapiro-Sinkinson
 newspaper panel). StatsPAI uses the exact cell means.
+
+Doubly robust version, also read off Stata output: the WAS agrees with
+Stata (estimate and standard error). For the AS, Stata's number is the
+paper's estimator multiplied by the period's share of switchers: the sum of
+the switchers' net slopes is divided by the number of switchers *and*
+stayers, where the ``exact_match`` version of the same command divides by
+the number of switchers. A panel with one constant slope shows it (the WAS
+returns the slope and the AS the slope times the share of switchers).
+StatsPAI divides by the number of switchers in both versions, so the two
+agree on the estimand; multiply a period's AS by ``n_switchers /
+(n_switchers + n_stayers)`` to get Stata's number.
 """
 
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -53,7 +66,8 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import require_columns
 from ..core.results import CausalResult
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
+from ._dcdh_stat_dr import doubly_robust_terms, parse_orders
 
 __all__ = ["did_multiplegt_stat"]
 
@@ -105,10 +119,56 @@ def _period_pieces(
     return frame.loc[keep].reset_index(drop=True), dropped_sw, dropped_st
 
 
+def _matched_terms(
+    base: np.ndarray, dD: np.ndarray, dY: np.ndarray, which: str
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Unit contributions to the numerator and the denominator when the
+    switchers are compared with the stayers of their own cell."""
+    sw = dD != 0
+    stay_mean = pd.Series(np.where(sw, np.nan, dY)).groupby(base).transform("mean")
+    r = dY - stay_mean.to_numpy()
+    safe = np.where(sw, dD, 1.0)
+    if which == "as":
+        c = np.where(sw, 1.0 / safe, 0.0)
+        b = sw.astype(float)
+    else:
+        c = np.where(sw, np.sign(dD), 0.0)
+        b = np.where(sw, np.abs(dD), 0.0)
+    c_cell = pd.Series(c).groupby(base).transform("sum").to_numpy()
+    n0_cell = pd.Series((~sw).astype(float)).groupby(base).transform("sum").to_numpy()
+    phi: np.ndarray = np.where(sw, c * r, -(c_cell / n0_cell) * r)
+    return phi, b
+
+
+def _overlap_frame(
+    frame: pd.DataFrame, switchers: Optional[str], extrapolate: bool
+) -> Tuple[pd.DataFrame, int, int]:
+    """Sample of the doubly robust version: every unit, or with
+    ``extrapolate=False`` without the switchers whose previous treatment lies
+    outside the range of the stayers'."""
+    if switchers == "up":
+        frame = frame[frame["dD"] >= 0]
+    elif switchers == "down":
+        frame = frame[frame["dD"] <= 0]
+    sw = frame["dD"] != 0
+    stay_base = frame.loc[~sw, "base"]
+    if not len(stay_base) or not sw.any():
+        return frame.iloc[:0], int(sw.sum()), int((~sw).sum())
+    keep = pd.Series(True, index=frame.index)
+    if not extrapolate:
+        keep = ~sw | frame["base"].between(stay_base.min(), stay_base.max())
+    return frame.loc[keep].reset_index(drop=True), int((~keep).sum()), 0
+
+
 def _estimate(
-    pieces: List[Tuple[Any, pd.DataFrame, int]], which: str
+    pieces: List[Tuple[Any, pd.DataFrame, int]],
+    which: str,
+    orders: Optional[Tuple[int, int, int, int]] = None,
+    se_scale: str = "panel",
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Period and pooled AS / WAS estimates with analytic standard errors.
+
+    ``orders`` selects the doubly robust version (``None``: exact matching).
 
     Each piece is ``(period, frame, n_units)`` with ``n_units`` the number
     of units in the period's population: all units, less the switchers in
@@ -131,42 +191,40 @@ def _estimate(
         base = p["base"].to_numpy()
         dD = p["dD"].to_numpy(dtype=float)
         dY = p["dY"].to_numpy(dtype=float)
-        stay_mean = pd.Series(np.where(sw, np.nan, dY)).groupby(base).transform("mean")
-        r = dY - stay_mean.to_numpy()
-        safe = np.where(sw, dD, 1.0)
-        if which == "as":
-            c = np.where(sw, 1.0 / safe, 0.0)
-            b = sw.astype(float)
+        if orders is None:
+            phi, b = _matched_terms(base, dD, dY, which)
         else:
-            c = np.where(sw, np.sign(dD), 0.0)
-            b = np.where(sw, np.abs(dD), 0.0)
+            phi, b, row["min_stayer_prob"] = doubly_robust_terms(
+                base.astype(float), dD, dY, which, orders
+            )
         B = float(b.sum())
-        th = float((c * r).sum() / B)
-        c_cell = pd.Series(c).groupby(base).transform("sum").to_numpy()
-        n0_cell = (
-            pd.Series((~sw).astype(float)).groupby(base).transform("sum").to_numpy()
-        )
-        k = c_cell / n0_cell
-        psi = (n_units / B) * np.where(sw, c * r - th * b, -k * r)
+        th = float(phi.sum() / B)
+        net = (phi - th * b) / B
+        psi = (n_units if se_scale == "panel" else len(p)) * net
         se = float(np.sqrt(np.var(psi, ddof=1) / len(p))) if len(p) > 1 else np.nan
         row.update(estimate=th, se=se)
         rows.append(row)
         theta.append(th)
         weight.append(B / n_units)
-        ifs.append((p["unit"].to_numpy(), psi, b))
+        ifs.append((p["unit"].to_numpy(), psi, net, b, n_units))
     if not theta:
         empty = {"period": np.nan, "estimate": np.nan, "se": np.nan}
         return rows, {**empty, "n_switchers": 0, "n_stayers": 0}
     TH, P = np.array(theta), np.array(weight)
     th_all = float((P * TH).sum() / P.sum())
     units, contrib = [], []
-    for j, (u, psi, b) in enumerate(ifs):
+    for j, (u, psi, net, b, n_pop) in enumerate(ifs):
         units.append(u)
-        contrib.append((P[j] * psi + (TH[j] - th_all) * (b - P[j])) / P.sum())
+        if se_scale == "panel":
+            c = P[j] * psi + (TH[j] - th_all) * (b - P[j])
+        else:
+            c = P[j] * net + (TH[j] - th_all) * (b - b.mean()) / n_pop
+        contrib.append(c / P.sum())
     by_unit = pd.Series(np.concatenate(contrib)).groupby(np.concatenate(units)).sum()
     n_present = len(by_unit)
+    scale = 1.0 / n_present if se_scale == "panel" else float(n_present)
     se_all = (
-        float(np.sqrt(np.var(by_unit.to_numpy(), ddof=1) / n_present))
+        float(np.sqrt(np.var(by_unit.to_numpy(), ddof=1) * scale))
         if n_present > 1
         else np.nan
     )
@@ -193,14 +251,19 @@ def did_multiplegt_stat(
     exact_match: bool = True,
     switchers: Optional[str] = None,
     alpha: float = 0.05,
+    order: Union[int, Sequence[int]] = 1,
+    extrapolate: bool = True,
+    se_scale: Literal["panel", "sample"] = "panel",
 ) -> CausalResult:
     """Average slopes of a non-binary treatment with stayers (AS / WAS).
 
-    The ``exact_match`` estimators of Stata / R ``did_multiplegt_stat``:
-    for every pair of consecutive periods, units whose treatment changes
-    (switchers) are compared with units whose treatment stays at the
-    switcher's previous level (stayers), and the outcome change net of the
-    stayers' is divided by the treatment change.
+    The estimators of Stata / R ``did_multiplegt_stat``
+    [@dechaisemartin2022difference]: for every pair of consecutive periods,
+    units whose treatment changes (switchers) are compared with units whose
+    treatment does not change (stayers), and the outcome change net of the
+    stayers' is divided by the treatment change. The comparison is made at
+    equal previous treatment, either by matching exactly on it or with a
+    doubly robust adjustment for a continuous treatment.
 
     Parameters
     ----------
@@ -226,13 +289,42 @@ def did_multiplegt_stat(
         between those periods.
     exact_match : bool, default True
         Match switchers with stayers of the same previous treatment.
-        ``False`` (the doubly robust estimator, Stata's default) is not
-        implemented and raises.
+        ``False`` is the doubly robust estimator, the default of Stata's
+        command: the stayers' outcome change is regressed on a polynomial of
+        the previous treatment and the remainder is reweighted by logits for
+        staying, increasing and decreasing the treatment. Use it when the
+        treatment is continuous.
+
+        .. versionchanged:: 1.53.0
+           ``exact_match=False`` is available.
     switchers : {'up', 'down'}, optional
         Keep only switchers whose treatment increases (``'up'``) or
         decreases (``'down'``).
     alpha : float, default 0.05
         Level of the normal confidence intervals.
+    order : int or sequence of four int, default 1
+        Polynomial orders in the previous treatment for
+        ``exact_match=False``: one for all functions, or ``(outcome change
+        of stayers, P(stay), P(increase), P(decrease))``, as Stata's
+        ``order()``. The AS uses the first order also for the regression of
+        ``1 / dD``.
+    extrapolate : bool, default True
+        With ``exact_match=False``, keep the switchers whose previous
+        treatment lies outside the range of the stayers' previous
+        treatments. ``False`` drops them (Stata's ``noextrapolation``).
+    se_scale : {'panel', 'sample'}, default 'panel'
+        Scale of the standard errors. ``'panel'`` is Stata's: the influence
+        function is scaled by the number of units in the panel and divided
+        by the square root of the number of units *used*. The two numbers
+        differ when units of a period are not used (missing rows, cells
+        without stayers, every placebo), and the standard error is then too
+        large by the factor panel / used. ``'sample'`` uses the number of
+        units used in both places; its standard errors match the sampling
+        variation. Estimates are the same under both. (Stata's
+        ``noextrapolation`` already uses the second scale, and so does
+        ``extrapolate=False`` here.)
+
+        .. versionadded:: 1.53.0
 
     Returns
     -------
@@ -247,21 +339,35 @@ def did_multiplegt_stat(
     Raises
     ------
     MethodIncompatibility
-        For ``exact_match=False``, an unknown ``estimator`` or
-        ``switchers``, a non-numeric treatment, or repeated unit-period
-        rows.
+        For an unknown ``estimator``, ``switchers`` or ``order``, a
+        non-numeric treatment, or repeated unit-period rows.
     DataInsufficient
         When no period has switchers with matching stayers.
+    IdentificationFailure
+        When the previous treatment separates the switchers from the stayers
+        of a period (doubly robust version).
+    ConvergenceFailure
+        When a logit of the doubly robust version does not converge.
 
     Notes
     -----
     Treatment levels are matched exactly, so a continuous treatment whose
     previous values are all distinct leaves no cell with both switchers
-    and stayers. Switchers dropped for want of stayers at their previous
-    level are counted in ``model_info['n_switchers_dropped']`` and
-    trigger a warning. The pooled standard error treats units as
-    independent across periods (the influence function is summed by
-    unit).
+    and stayers; pass ``exact_match=False`` then. Switchers dropped for want of
+    stayers at their previous level are counted in
+    ``model_info['n_switchers_dropped']`` and trigger a warning. The pooled
+    standard error treats units as independent across periods (the influence
+    function is summed by unit).
+
+    With ``exact_match=False`` the WAS and its standard error agree with
+    Stata's. Stata's AS is this function's AS times the period's share of
+    switchers, ``n_switchers / (n_switchers + n_stayers)``: its sum of slopes
+    is divided by the number of switchers and stayers instead of the number
+    of switchers, so with a constant slope ``b`` Stata's AS tends to
+    ``b * P(switch)``. The function keeps the paper's estimator. The
+    standard error treats the fitted nuisance functions as known, which is
+    valid to first order when both sets of functions are well specified. A
+    warning is issued when some fitted probability of staying is below 0.01.
 
     Examples
     --------
@@ -281,14 +387,16 @@ def did_multiplegt_stat(
     True
     >>> sorted(res.detail['estimator'].unique())
     ['AS', 'WAS']
+
+    A continuous treatment, with quadratic adjustment:
+
+    >>> df['dose'] = df['d'] + df['g'] / 400
+    >>> dr = sp.did_multiplegt_stat(
+    ...     df, 'y', 'g', 't', 'dose', estimator='was', exact_match=False, order=2)
+    >>> bool(abs(dr.estimate - 1.5) < 0.3)
+    True
     """
-    if not exact_match:
-        raise MethodIncompatibility(
-            "did_multiplegt_stat: only exact_match=True is implemented; the "
-            "doubly robust estimator (exact_match=False) is not available.",
-            recovery_hint="Pass exact_match=True (switchers are compared with "
-            "stayers of the same previous treatment).",
-        )
+    orders = None if exact_match else parse_orders(order)
     ests = [estimator] if isinstance(estimator, str) else list(estimator)
     ests = [str(e).lower() for e in ests]
     if (
@@ -313,6 +421,11 @@ def did_multiplegt_stat(
     ):
         raise MethodIncompatibility(
             "did_multiplegt_stat: placebo must be a non-negative integer."
+        )
+    if se_scale not in ("panel", "sample"):
+        raise MethodIncompatibility(
+            "did_multiplegt_stat: se_scale must be 'panel' or 'sample'; "
+            f"got {se_scale!r}."
         )
     if not 0 < alpha < 1:
         raise MethodIncompatibility(
@@ -344,12 +457,14 @@ def did_multiplegt_stat(
     if switchers is not None:
         for k in range(1, len(periods)):
             step = wide_d.iloc[:, k] - wide_d.iloc[:, k - 1]
-            opposite[k] = int(
-                (step < 0).sum() if switchers == "up" else (step > 0).sum()
-            )
+            # for "down" the units without a treatment change on record
+            # leave it too (Stata counts a missing change as an increase)
+            gone = (step < 0) if switchers == "up" else ~(step <= 0)
+            opposite[k] = int(gone.sum())
 
     records: List[Dict[str, Any]] = []
     dropped: Dict[str, Dict[str, int]] = {}
+    p_stay: List[float] = []
     for lag in range(placebo + 1):
         pieces: List[Tuple[Any, pd.DataFrame, int]] = []
         d_sw = d_st = 0
@@ -357,14 +472,19 @@ def did_multiplegt_stat(
             frame = _pair_frame(wide_d, wide_y, k, lag)
             if frame is None:
                 continue
-            p, a, b_ = _period_pieces(frame, switchers)
+            if exact_match:
+                p, a, b_ = _period_pieces(frame, switchers)
+            else:
+                p, a, b_ = _overlap_frame(frame, switchers, extrapolate)
             d_sw += a
             d_st += b_
-            pieces.append((periods[k], p, n_units - opposite[k]))
+            n_pop = n_units - opposite[k] if extrapolate or exact_match else len(p)
+            pieces.append((periods[k], p, n_pop))
         key = "effect" if lag == 0 else f"placebo_{lag}"
         dropped[key] = {"switchers": d_sw, "stayers": d_st}
         for which in ests:
-            rows, pooled = _estimate(pieces, which)
+            rows, pooled = _estimate(pieces, which, orders, se_scale)
+            p_stay += [r_["min_stayer_prob"] for r_ in rows if "min_stayer_prob" in r_]
             for level, rr in [("aggregate", pooled)] + [("period", r_) for r_ in rows]:
                 est, se = rr["estimate"], rr["se"]
                 ok = np.isfinite(se) and se > 0
@@ -395,15 +515,28 @@ def did_multiplegt_stat(
         raise DataInsufficient(
             "did_multiplegt_stat: no period has switchers with stayers at "
             "the same previous treatment.",
-            recovery_hint="Check that the treatment takes repeated values; a "
-            "continuous treatment needs exact_match=False (not implemented).",
+            recovery_hint="Check that the treatment takes repeated values and "
+            "that some units keep it; for a continuous treatment pass "
+            "exact_match=False.",
             diagnostics={"dropped": dropped},
         )
     if dropped["effect"]["switchers"] > 0:
         warnings.warn(
             f"did_multiplegt_stat: {dropped['effect']['switchers']} switchers "
-            "have no stayer with the same previous treatment and are left out.",
+            + (
+                "have no stayer with the same previous treatment and are left out."
+                if exact_match
+                else "have a previous treatment outside the stayers' range (or no "
+                "stayer in their period) and are left out."
+            ),
             UserWarning,
+            stacklevel=2,
+        )
+    if p_stay and min(p_stay) < 0.01:
+        warnings.warn(
+            "did_multiplegt_stat: the smallest fitted probability of staying is "
+            f"{min(p_stay):.2g}; a few stayers carry very large weights.",
+            AssumptionWarning,
             stacklevel=2,
         )
     n_used = int(head["n_switchers"] + head["n_stayers"])
@@ -419,7 +552,11 @@ def did_multiplegt_stat(
         detail=detail,
         model_info={
             "estimator": [e.upper() for e in ests],
-            "exact_match": True,
+            "exact_match": bool(exact_match),
+            "order": orders,
+            "se_scale": se_scale,
+            "extrapolate": None if exact_match else bool(extrapolate),
+            "min_stayer_prob": min(p_stay) if p_stay else None,
             "switchers": switchers,
             "placebo": int(placebo),
             "n_units": n_units,

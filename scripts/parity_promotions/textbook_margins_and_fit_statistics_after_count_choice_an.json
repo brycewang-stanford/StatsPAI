@@ -1,0 +1,75 @@
+{
+  "listcoef": {
+    "status": "aligned",
+    "reference": "SPost13 listcoef",
+    "reference_versions": {
+      "Stata": "18",
+      "listcoef": "5.0.0"
+    },
+    "tolerance": "1e-7 rel (observed 1.7e-8 after logit, below 1e-10 after the other models)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_spost_parity.py",
+      "tests/reference_parity/_fixtures/spost_Stata.csv"
+    ],
+    "note": "tests/reference_parity/_fixtures/ldv_margins_counts.csv (900 synthetic rows); Stata fits with tolerance(1e-12). Coefficients, statistics, p-values, factor / percent / standardized coefficients and standard deviations after logit, probit, ologit, mlogit (18 ordered comparisons), nbreg, zinb, regress; after a weighted logit the coefficients and standard deviations only. Two SPost outputs are not reproduced and the test asserts why: bStdY and bStdXY after tobit (SPost squares the error variance, so they depend on the unit of y) and the standard deviations of the zinb inflation equation (SPost takes those of the count equation's regressors). clogit, hurdle, tpoisson, tnbreg and intreg are covered by definition tests or not compared."
+  },
+  "mchange": {
+    "status": "aligned",
+    "reference": "SPost13 mchange",
+    "reference_versions": {
+      "Stata": "18",
+      "mchange": "4.0.0"
+    },
+    "tolerance": "5e-7 rel or 1e-7 abs on changes, standard errors, statistics, p-values, confidence limits and end points (observed 1.5e-7)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_spost_parity.py",
+      "tests/reference_parity/_fixtures/spost_Stata.csv"
+    ],
+    "note": "tests/reference_parity/_fixtures/ldv_margins_counts.csv (900 synthetic rows); Stata fits with tolerance(1e-12). logit (all amounts centered, at the means, 10% trimmed range at a fixed covariate), poisson with a three-level factor, ologit by category, zinb expected count and Pr(0), Pr(2). Survival, tobit, hurdle and multinomial models share the code but are not compared with SPost."
+  },
+  "countfit": {
+    "status": "aligned",
+    "reference": "SPost13 countfit",
+    "reference_versions": {
+      "Stata": "18",
+      "countfit": "3.2.2"
+    },
+    "tolerance": "predicted probabilities 3e-8 abs or 5e-8 rel; Pearson contributions 5e-6 rel; AIC, BIC, LR and Vuong statistics to the three printed decimals",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_spost_parity.py",
+      "tests/reference_parity/_fixtures/spost_Stata.csv"
+    ],
+    "note": "tests/reference_parity/_fixtures/ldv_margins_counts.csv (900 synthetic rows); Stata fits with tolerance(1e-12). Observed and predicted shares of the counts 0-9 after the four models. countfit fits nbreg at Stata's default tolerance, 1.4e-8 from the maximum, which is the largest gap in the probabilities. The p-value SPost prints beside the ZIP against ZINB comparison is not compared."
+  },
+  "fitstat": {
+    "status": "aligned",
+    "reference": "SPost13 fitstat",
+    "reference_versions": {
+      "Stata": "18",
+      "fitstat": "4.1.10"
+    },
+    "tolerance": "two-part, tobit and truncated count models 1e-9 rel (observed 2e-14); logit and ologit 1e-7 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_spost_parity.py",
+      "tests/reference_parity/test_fitstat_spost_parity.py",
+      "tests/reference_parity/_fixtures/spost_Stata.csv"
+    ],
+    "note": "tests/reference_parity/_fixtures/ldv_margins_counts.csv (900 synthetic rows); Stata fits with tolerance(1e-12). All sixteen scalars after zip, zinb, tobit, tnbreg; likelihood, AIC and BIC after tpoisson, whose e(ll_0) in Stata is not the constant-only maximum (Stata's own constant-only tpoisson reports the StatsPAI value). The p-value SPost stores after zip / zinb belongs to another test and is not compared. mlogit, oprobit and hurdle are not compared with SPost."
+  }
+}

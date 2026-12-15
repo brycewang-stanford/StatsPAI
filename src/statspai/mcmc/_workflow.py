@@ -32,10 +32,12 @@ PREDICTIVE_MODELS = (
     "tobit",
     "quantile",
     "mlogit",
+    "skewnormal",
+    "acat",
 )
 
 #: models that accept ``prior='weakly_informative'``
-WEAK_PRIOR_MODELS = ("normal", "logit", "probit", "poisson", "negbin")
+WEAK_PRIOR_MODELS = ("normal", "logit", "probit", "poisson", "negbin", "skewnormal")
 
 
 # ---------------------------------------------------------------------
@@ -71,7 +73,7 @@ def weakly_informative_prior(
             "prior_mean= and prior_var= for this model."
         )
     n, k = X.shape
-    gaussian = model_key == "normal"
+    gaussian = model_key in ("normal", "skewnormal")
     s_y = float(np.std(y, ddof=1)) if gaussian else 1.0
     m_y = float(np.mean(y)) if gaussian else 0.0
     if gaussian and not s_y > 0:
@@ -243,10 +245,15 @@ def pointwise_log_lik(
     X: np.ndarray,
     offset: Any = 0.0,
     trials: Any = None,
+    aux: Any = None,
 ) -> np.ndarray:
-    """Log density of each observation under each draw: ``draws x n``."""
+    """Log density of each observation under each draw: ``draws x n``.
+
+    ``aux`` holds the weights and variance regressors of new rows."""
     name = model.name
     y = np.asarray(y, dtype=float)
+    if hasattr(model, "pointwise"):
+        return np.asarray(model.pointwise(draws, y, X, aux))
     if name == "mlogit":
         eta = _mlogit_eta(model, draws, X)
         own = np.take_along_axis(
@@ -319,10 +326,13 @@ def predictive_draws(
     rng: np.random.Generator,
     offset: Any = 0.0,
     trials: Any = None,
+    aux: Any = None,
 ) -> np.ndarray:
     """One outcome per draw and observation from the predictive
     distribution: ``draws x n``."""
     name = model.name
+    if hasattr(model, "simulate"):
+        return np.asarray(model.simulate(draws, X, rng, aux))
     n_draws, n = draws.shape[0], X.shape[0]
     if name == "mlogit":
         prob = special.softmax(_mlogit_eta(model, draws, X), axis=2)
@@ -382,6 +392,9 @@ def residual_variance(
     censored outcomes).
     """
     name = model.name
+    if hasattr(model, "residual_variance"):
+        got = model.residual_variance(draws, mu)
+        return None if got is None else np.asarray(got)
     if name in ("normal", "conjugate"):
         return np.asarray(draws[:, getattr(model, "sigma2_index", -1)])
     if name == "t":

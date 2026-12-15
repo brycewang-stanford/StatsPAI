@@ -31,6 +31,7 @@ import pandas as pd
 from scipy import special
 
 from ..exceptions import MethodIncompatibility
+from ._formula import formula_interface
 from .glmm import _Family
 
 __all__ = [
@@ -185,11 +186,12 @@ def binomial_link_family(link: str) -> _Family:
 # ---------------------------------------------------------------------------
 
 
+@formula_interface
 def meprobit(
     data: pd.DataFrame,
     y: str,
-    x_fixed: Sequence[str],
-    group: Union[str, Sequence[str]],
+    x_fixed: Optional[Sequence[str]] = None,
+    group: Union[str, Sequence[str], None] = None,
     x_random: Optional[Sequence[str]] = None,
     trials: Optional[str] = None,
     nAGQ: int = 1,
@@ -206,11 +208,13 @@ def meprobit(
     data : DataFrame
         Long-format data.
     y : str
-        Binary outcome (successes when ``trials`` is given).
+        Binary outcome (successes when ``trials`` is given), or an lme4
+        formula ``"y ~ x + (1 | g)"`` in place of ``x_fixed``, ``group``
+        and ``x_random`` (see :func:`mixed`).
     x_fixed : list of str
         Fixed-effect regressors; an intercept is added.
     group : str or list of str
-        Grouping column, or nested levels outermost first (Laplace only).
+        Grouping column, or nested levels outermost first.
     x_random : list of str, optional
         Random slopes (innermost level when ``group`` is a list).
     trials : str, optional
@@ -219,8 +223,9 @@ def meprobit(
         Quadrature points per random effect; 1 is the Laplace
         approximation.
     **kw
-        Passed to :func:`meglm` (``cov_type``, ``offset``, ``maxiter``,
-        ``tol``, ``alpha``).
+        Passed to :func:`meglm` (``vce``, ``cluster``, ``crossed``,
+        ``cov_type``, ``noconstant``, ``offset``, ``maxiter``, ``tol``,
+        ``alpha``).
 
     Returns
     -------
@@ -257,11 +262,12 @@ def meprobit(
     )
 
 
+@formula_interface
 def mecloglog(
     data: pd.DataFrame,
     y: str,
-    x_fixed: Sequence[str],
-    group: Union[str, Sequence[str]],
+    x_fixed: Optional[Sequence[str]] = None,
+    group: Union[str, Sequence[str], None] = None,
     x_random: Optional[Sequence[str]] = None,
     trials: Optional[str] = None,
     nAGQ: int = 1,
@@ -278,11 +284,13 @@ def mecloglog(
     data : DataFrame
         Long-format data.
     y : str
-        Binary outcome (successes when ``trials`` is given).
+        Binary outcome (successes when ``trials`` is given), or an lme4
+        formula ``"y ~ x + (1 | g)"`` in place of ``x_fixed``, ``group``
+        and ``x_random`` (see :func:`mixed`).
     x_fixed : list of str
         Fixed-effect regressors; an intercept is added.
     group : str or list of str
-        Grouping column, or nested levels outermost first (Laplace only).
+        Grouping column, or nested levels outermost first.
     x_random : list of str, optional
         Random slopes (innermost level when ``group`` is a list).
     trials : str, optional
@@ -291,8 +299,9 @@ def mecloglog(
         Quadrature points per random effect; 1 is the Laplace
         approximation.
     **kw
-        Passed to :func:`meglm` (``cov_type``, ``offset``, ``maxiter``,
-        ``tol``, ``alpha``).
+        Passed to :func:`meglm` (``vce``, ``cluster``, ``crossed``,
+        ``cov_type``, ``noconstant``, ``offset``, ``maxiter``, ``tol``,
+        ``alpha``).
 
     Returns
     -------
@@ -330,11 +339,12 @@ def mecloglog(
     )
 
 
+@formula_interface
 def meoprobit(
     data: pd.DataFrame,
     y: str,
-    x_fixed: Sequence[str],
-    group: str,
+    x_fixed: Optional[Sequence[str]] = None,
+    group: Union[str, Sequence[str], None] = None,
     x_random: Optional[Sequence[str]] = None,
     nAGQ: int = 1,
     **kw: Any,
@@ -349,19 +359,22 @@ def meoprobit(
     data : DataFrame
         Long-format data.
     y : str
-        Ordered outcome (numeric codes or an ordered categorical).
+        Ordered outcome (numeric codes or an ordered categorical), or an
+        lme4 formula (see :func:`mixed`).
     x_fixed : list of str
         Regressors (no intercept: the thresholds take its place).
     group : str
-        Grouping column.
+        Grouping column, or nested levels outermost first.
     x_random : list of str, optional
         Random slopes.
     nAGQ : int, default 1
         Quadrature points per random effect; 1 is the Laplace
         approximation.
     **kw
-        Passed to :func:`meologit` (``cov_type``, ``offset``, ``maxiter``,
-        ``tol``, ``alpha``, ``curvature``).
+        Passed to :func:`meologit` (``vce``, ``cluster``, ``crossed``,
+        ``scale_covariates``, ``threshold_covariates``, ``cov_type``,
+        ``noconstant``, ``offset``, ``maxiter``, ``tol``, ``alpha``,
+        ``curvature``).
 
     Returns
     -------

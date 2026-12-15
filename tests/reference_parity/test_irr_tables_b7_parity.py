@@ -1,0 +1,94 @@
+"""``irr=True`` against the coefficient tables of Stata 18 (``r(table)``).
+
+Reference: ``_fixtures/_generate_b7_irr_Stata.do`` on ``b7_count_data.csv``
+and ``b7_gee_data.csv`` (synthetic).
+"""
+
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import statspai as sp
+
+FIX = Path(__file__).parent / "_fixtures"
+F = "y ~ x1 + x2"
+
+
+@lru_cache(maxsize=None)
+def _tables():
+    ref = pd.read_csv(
+        FIX / "b7_irr_stata.csv", skipinitialspace=True, na_values=[".b", "."]
+    )
+    ref["term"] = ref["name"].str.split(":").str[-1].replace("_cons", "Intercept")
+    return (
+        pd.read_csv(FIX / "b7_count_data.csv"),
+        pd.read_csv(FIX / "b7_gee_data.csv"),
+        ref,
+    )
+
+
+CASES = {
+    "poisson": (sp.poisson, {}),
+    "poisson_robust_90": (
+        sp.poisson,
+        dict(robust="robust", exposure="expo", alpha=0.1),
+    ),
+    "nbreg": (sp.nbreg, {}),
+    "nbreg_constant_cluster": (sp.nbreg, dict(dispersion="constant", cluster="id")),
+    "xtnbreg_fe": (sp.xtnbreg, dict(model="fe")),
+    "xtnbreg_re": (sp.xtnbreg, dict(model="re")),
+}
+
+
+def _fit(case, irr=True):
+    fn, opts = CASES[case]
+    counts, panel, _ = _tables()
+    if fn is sp.xtnbreg:
+        return fn("yn ~ x1 + x2", data=panel, entity="id", time="t", irr=irr, **opts)
+    return fn(F, data=counts, irr=irr, **opts)
+
+
+@pytest.mark.parametrize("case", list(CASES))
+def test_irr_table(case):
+    ours = _fit(case).tidy().set_index("term")
+    ref = _tables()[2]
+    ref = ref[ref["case"] == case].set_index("term")
+    # x2 and the constant of the conditional model: x2 is constant within
+    # the panels and the likelihood is flat in it (standard error of the
+    # ratio 3.7 at an estimate of .88), so two maximisers stop 1e-4 apart
+    terms = ["x1"] if case == "xtnbreg_fe" else ["x1", "x2", "Intercept"]
+    for term in terms:
+        a, b = ours.loc[term], ref.loc[term]
+        # both programs stop on a convergence rule: 1e-6 covers the distance
+        # to the maximum except for the standard error of the FE model
+        for col, name in (
+            ("estimate", "b"),
+            ("std_error", "se"),
+            ("statistic", "z"),
+            ("conf_low", "lo"),
+            ("conf_high", "hi"),
+        ):
+            assert a[col] == pytest.approx(b[name], rel=3e-6), (term, col)
+        # the p-value multiplies the error of z by z^2 in the tail
+        tol = 3e-6 * max(1.0, b["z"] ** 2)
+        assert a["p_value"] == pytest.approx(b["p"], rel=tol), term
+
+
+@pytest.mark.parametrize("case", list(CASES))
+def test_irr_tests_the_coefficient(case):
+    """exp() changes the scale of the table, not the test or the interval."""
+    ratio, plain = _fit(case), _fit(case, irr=False)
+    np.testing.assert_allclose(ratio.tvalues, plain.tvalues, rtol=1e-9)
+    np.testing.assert_allclose(ratio.pvalues, plain.pvalues, rtol=1e-7)
+    expo = [n for n in plain.params.index if not n.startswith("/")]
+    for alpha in (None, 0.01):
+        want = np.exp(plain.conf_int(alpha).loc[expo])
+        np.testing.assert_allclose(ratio.conf_int(alpha).loc[expo], want, rtol=1e-9)
+    rest = [n for n in plain.params.index if n.startswith("/")]
+    if rest:  # /ln_r and /ln_s are not ratios
+        np.testing.assert_allclose(
+            ratio.conf_int().loc[rest], plain.conf_int().loc[rest], rtol=1e-9
+        )

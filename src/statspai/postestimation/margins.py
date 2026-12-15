@@ -24,8 +24,9 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._tidy_option import MARGINS_TIDY, tidy_option
 from ..exceptions import ColumnNotFound, MethodIncompatibility, StatsPAIWarning
-from ._choice_margins import choice_margins, choice_state
+from ._choice_margins import choice_margins, choice_margins_at, choice_state
 from ._contrast_general import general_contrast
 from ._contrast_ops import parse_contrast_spec
 from ._covariance import coefficient_covariance, inference_df, require_covariance
@@ -50,6 +51,7 @@ from ._margins_grid import (
 from ._unconditional import build_unconditional, check_unconditional
 
 
+@tidy_option(MARGINS_TIDY)
 def margins(
     result: Any,
     data: Optional[pd.DataFrame] = None,
@@ -65,6 +67,8 @@ def margins(
     slope: str = "dydx",
     expression: Any = None,
     vce: str = "delta",
+    alternative: Any = None,
+    tidy: bool = False,
 ) -> pd.DataFrame:
     """
     Compute marginal effects from a fitted model.
@@ -78,9 +82,12 @@ def margins(
     it is the mean at random effects of zero, Stata's ``margins,
     predict(mu fixedonly)``; Stata's own default there,
     ``predict(mu marginal)``, averages over the random effects and is not
-    available. After the choice models ``sp.clogit(alt=)`` and
-    ``sp.mprobit`` the effects are reported by outcome and alternative, as
-    Stata's ``margins`` after ``cmclogit`` / ``cmmprobit``.
+    available. After the choice models ``sp.clogit(alt=)``, ``sp.nlogit``
+    and ``sp.mprobit`` the effects are reported by outcome and alternative,
+    as Stata's ``margins`` after ``cmclogit`` / ``cmmprobit`` (see
+    ``alternative=``). After the Bayesian fits ``sp.bayes_mixed`` and
+    ``sp.bayes_regress`` the table holds the posterior mean, standard
+    deviation and credible interval of each average slope.
 
     * **Continuous variables** — ``dy/dx`` of the prediction, differentiating
       *through* every term the variable enters: interactions, and formula
@@ -156,7 +163,21 @@ def margins(
         - ``ivprobit`` (``method='mle'``): ``'xb'`` (default, as Stata 18),
           ``'pr'`` (average structural function).
         - ``panel_probit`` / ``panel_logit`` (random effects): ``'pu0'``,
-          ``Pr(y=1 | u_i = 0)``, the one scale reported (also the default).
+          ``Pr(y=1 | u_i = 0)``, the one scale reported (also the default);
+        - ``zip_model`` / ``zinb``: ``'n'`` (default, the expected count
+          with the structural zeros), ``'count'`` (the mean of the count
+          part, ``exp(xb)``), ``'pr'`` (the probability of a structural
+          zero), ``'pr(k)'``, ``'pr(a,b)'`` (``'.'`` for no upper limit),
+          ``'xb'``;
+        - ``hurdle``: ``'n'`` (default), ``'positive'`` (Pr(y > 0)),
+          ``'cm'`` (E(y | y > 0)), ``'count'``, ``'pr(k)'``,
+          ``'pr(a,b)'``, ``'xb'``;
+        - ``poisson`` / ``nbreg``: ``'pr(k)'``, ``'pr(a,b)'``, ``'ir'``;
+          ``tpoisson`` / ``tnbreg`` add ``'cm'`` and ``'cpr(k)'``;
+        - ``survreg``: ``'median time'`` (default, as Stata after
+          ``streg``), ``'mean time'``, ``'median lntime'``,
+          ``'mean lntime'``, ``'hr'``, ``'surv(t)'``, ``'xb'``; after a
+          fit with frailty add ``unconditional`` (default) or ``alpha1``.
     category : scalar or list, optional
         Restrict a multiple-outcome prediction (``mlogit`` / ``ologit`` /
         ``oprobit``) to these outcome categories (Stata
@@ -214,6 +235,24 @@ def margins(
         ``predict=``). After ``sp.svyglm`` it is refused (Stata's design-
         based version is not implemented); its ``vce='delta'`` matches
         Stata's ``margins`` after ``svy:``.
+
+    alternative : optional
+        After a choice model only: how ``at=`` and an effect "at the means"
+        treat a regressor that varies over the alternatives. ``None`` or
+        ``'each'`` sets it for one alternative at a time, the others as
+        observed, and reports one block per alternative (Stata's default
+        after ``cmclogit``); ``'simultaneous'`` sets it for all
+        alternatives at once; the name of an alternative sets it for that
+        one. With ``method='mem'`` the default is ``'simultaneous'``: one
+        representative case with every regressor at its mean by
+        alternative, as Stata's ``estat mfx`` after ``asclogit``. A value
+        by alternative can be given directly:
+        ``at={"cost": {"bus": 3.0}}``.
+    tidy : bool, default False
+        ``True`` gives the same table under the column names of
+        ``result.tidy()`` whatever ``slope`` is: ``term``, ``estimate``,
+        ``std_error``, ``statistic``, ``p_value``, ``conf_low``,
+        ``conf_high``. The ``outcome`` and ``at`` columns keep their names.
 
     Returns
     -------
@@ -291,11 +330,31 @@ def margins(
                 slope,
                 expression,
                 vce,
+                alternative,
             ),
             grid,
         )
     if choice_state(result) is not None:
-        return _choice_dydx(result, data, variables, at, method, alpha, predict)
+        _choice_options(
+            "margins",
+            predict=predict,
+            category=category,
+            expression=expression,
+            slope=None if slope == "dydx" else slope,
+            vce=None if vce == "delta" else vce,
+        )
+        out = choice_margins(
+            result,
+            variables,
+            data,
+            alpha,
+            at=at,
+            method=method,
+            alternative=alternative,
+            subset=subset,
+        )
+        return out if vcov else _without_inference(out)
+    _refuse_alternative(alternative, "margins")
     ldv = ldv_model(result) or count_model(result, predict)
     if ldv is not None and expression is not None:
         raise MethodIncompatibility(
@@ -517,7 +576,8 @@ class _MarginsContext:
             raise MethodIncompatibility(
                 "this margins function is not available after limited-"
                 "dependent-variable models (mlogit, ologit, oprobit, tobit, "
-                "heckman, heckprobit, ivprobit, intreg).",
+                "heckman, heckprobit, ivprobit, intreg, the zero-inflated, "
+                "hurdle and truncated count models, survreg).",
                 recovery_hint="Use sp.margins (dy/dx) or sp.margins_at "
                 "(predictive margins and their contrasts), with predict=.",
             )
@@ -1011,7 +1071,7 @@ def _response_link(result: Any) -> str:
     if choice_state(result) is not None:
         raise MethodIncompatibility(
             "this function is not available after a choice model (sp.clogit "
-            "with alt=, sp.mprobit): it predicts one probability per "
+            "with alt=, sp.nlogit, sp.mprobit): it predicts one probability per "
             "alternative, each a function of every alternative's regressors, "
             "not a single index.",
             recovery_hint="Use sp.margins(result, data=...) for dy/dx by "
@@ -1324,30 +1384,29 @@ def _t_or_z(df: float) -> Tuple[Any, Any]:
     return stats.norm.ppf, stats.norm.sf
 
 
-def _choice_dydx(
-    result: Any,
-    data: Any,
-    variables: Any,
-    at: Any,
-    method: str,
-    alpha: float,
-    predict: Any,
-) -> pd.DataFrame:
-    """dy/dx by alternative after ``clogit(alt=)`` / ``mprobit`` (Stata
-    margins after cmclogit / cmmprobit): every regressor when ``variables`` is None."""
-    if at is not None or method != "ame" or predict is not None:
+def _choice_options(fn: str, **given: Any) -> None:
+    """Refuse the options that have no meaning after a choice model."""
+    used = [k for k, v in given.items() if v is not None]
+    if used:
         raise MethodIncompatibility(
-            "margins after clogit(alt=) / mprobit gives average dy/dx of "
-            "Pr(outcome) by alternative; at=, method='mem' and predict= are "
-            "not available.",
-            recovery_hint="Drop at= / method= / predict=.",
+            f"{fn}: {used} are not available after a choice model (sp.clogit "
+            "with alt=, sp.nlogit, sp.mprobit); its one prediction is the "
+            "probability of each alternative.",
+            recovery_hint="at=, method=, alternative= and subset= are available.",
+            diagnostics={"options": used},
         )
-    if variables is None:
-        st = choice_state(result) or {}
-        variables = list(st.get("alt_vars", [])) + list(st.get("case_vars", []))
-    return choice_margins(result, variables, data, alpha)
 
 
+def _refuse_alternative(alternative: Any, fn: str) -> None:
+    if alternative is not None:
+        raise MethodIncompatibility(
+            f"{fn}: alternative= applies after a choice model (sp.clogit with "
+            "alt=, sp.nlogit, sp.mprobit).",
+            recovery_hint="Drop alternative=.",
+        )
+
+
+@tidy_option(MARGINS_TIDY)
 def margins_at(
     result: Any,
     data: pd.DataFrame,
@@ -1359,6 +1418,8 @@ def margins_at(
     category: Any = None,
     vcov: bool = True,
     expression: Any = None,
+    alternative: Any = None,
+    tidy: bool = False,
 ) -> pd.DataFrame:
     """
     Compute predictive margins at specific covariate values.
@@ -1417,6 +1478,18 @@ def margins_at(
         prediction (Stata ``margins, at(...) expression(exp(xb()))``); see
         :func:`margins` for the syntax. Index models only.
 
+    alternative : optional
+        After a choice model only: ``None`` or ``'each'`` sets a regressor
+        that varies over the alternatives for one alternative at a time,
+        ``'simultaneous'`` for all at once, and the name of an alternative
+        for that one; see :func:`margins`.
+    tidy : bool, default False
+        ``True`` names the columns as ``result.tidy()`` and
+        ``sp.margins(tidy=True)`` do: ``estimate`` (instead of ``margin``
+        or ``contrast``), ``std_error``, ``conf_low``, ``conf_high``, and
+        with ``contrast`` also ``statistic`` and ``p_value``. The *at*
+        columns keep their names.
+
     Returns
     -------
     pd.DataFrame
@@ -1453,15 +1526,12 @@ def margins_at(
             f"got {contrast!r}"
         )
     if choice_state(result) is not None:
-        if at or contrast is not None or subset is not None:
-            raise MethodIncompatibility(
-                "margins_at after clogit(alt=) / mprobit gives the predictive "
-                "margin of each alternative; at=, contrast= and subset= are not "
-                "available there.",
-                recovery_hint="Call sp.margins_at(result, data=df, at={}), "
-                "or sp.margins for dy/dx by alternative.",
-            )
-        return choice_margins(result, None, data, alpha)
+        _choice_options(
+            "margins_at", predict=predict, category=category, expression=expression
+        )
+        out = choice_margins_at(result, data, at, alpha, contrast, alternative, subset)
+        return out if vcov else _without_inference(out)
+    _refuse_alternative(alternative, "margins_at")
     ldv = ldv_model(result) or count_model(result, predict)
     if ldv is not None and expression is not None:
         raise MethodIncompatibility(

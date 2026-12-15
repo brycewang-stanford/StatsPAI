@@ -53,14 +53,15 @@ class _CountOption(_Option):
         return self.name
 
 
-def _pmf_cdf(mu: np.ndarray, lnalpha: Optional[float]) -> Tuple[Any, Any]:
-    """(pmf(k), cdf(k)) callables of Poisson(mu) or NB2(mu, alpha)."""
+def _pmf_cdf(mu: np.ndarray, lnalpha: Any) -> Tuple[Any, Any]:
+    """(pmf(k), cdf(k)) callables of Poisson(mu) or NB2(mu, alpha); ``alpha``
+    may differ across rows (NB1 has ``alpha_i = delta / mu_i``)."""
     if lnalpha is None:
         return (
             lambda k: stats.poisson.pmf(k, mu),
             lambda k: stats.poisson.cdf(k, mu),
         )
-    a = float(np.exp(lnalpha))
+    a = np.exp(lnalpha)
     size = 1.0 / a
     p = 1.0 / (1.0 + a * mu)
     return (
@@ -192,6 +193,10 @@ def count_model(result: Any, predict: Optional[str] = None) -> Optional[_LDVMode
     (their default ``n`` stays with the single-index margins), provided the
     fit has no offset, exposure, weights or absorbed fixed effects.
     """
+    adapter = getattr(result, "_margins_adapter", None)
+    if callable(adapter):
+        # sp.count_reg, sp.qcount, sp.bivariate_count, sp.tnbreg (NB1) ...
+        return adapter(predict)
     state = getattr(result, "_count_state", None)
     if isinstance(state, dict):
         theta = np.asarray(state["theta"], dtype=float)

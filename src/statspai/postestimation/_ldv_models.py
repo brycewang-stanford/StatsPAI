@@ -550,11 +550,29 @@ def _same(a: Any, b: Any) -> bool:
         return str(a) == str(b)
 
 
-def ldv_model(result: Any) -> Optional[_LDVModel]:
-    """The margins adapter for ``result``, or None when it is not an LDV fit."""
+def ldv_model(result: Any) -> Any:
+    """The margins adapter for ``result``, or None when it is not an LDV fit.
+
+    An :class:`_LDVModel`, or a ``PosteriorModel`` after a Bayesian
+    regression, whose predictions are posterior draws.
+    """
+    from ._bayes_predictions import posterior_model
+
+    posterior = posterior_model(result)
+    if posterior is not None:
+        return posterior
     state = getattr(result, "_ml_state", None)
     if isinstance(state, dict):
         return _from_state(result, state)
+    if (getattr(result, "data_info", None) or {}).get("zi_kind") is not None:
+        from ._ldv_twopart import twopart_model
+
+        return twopart_model(result)
+    from ._ldv_survreg import survreg_model
+
+    survival = survreg_model(result)
+    if survival is not None:
+        return survival
     pred = getattr(result, "predict", None)
     args = getattr(pred, "args", None)
     func = getattr(pred, "func", None)

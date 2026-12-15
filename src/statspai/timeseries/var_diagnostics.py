@@ -72,6 +72,7 @@ def varsoc(
     trend: str = "c",
     alpha: float = 0.05,
     exog: Optional[Sequence[str]] = None,
+    exog_lags: Optional[int] = None,
 ) -> pd.DataFrame:
     """Lag-order selection statistics for a VAR.
 
@@ -97,6 +98,11 @@ def varsoc(
         Exogenous variables that enter every model contemporaneously
         (Stata ``varsoc, exog()``). A row in which only an exogenous
         variable is missing still supplies lags.
+    exog_lags : int, optional
+        Choose the number of lags of ``exog`` as well: every VARX(``p``,
+        ``s``) with ``p <= maxlag`` and ``s <= exog_lags`` is fitted on the
+        same observations, and the table is indexed by the pair ``(lag,
+        exog_lag)`` (R ``MTS::VARXorder``). See Notes.
 
     Returns
     -------
@@ -124,6 +130,15 @@ def varsoc(
     criterion minimised at lag 0 here selects 0 where Stata cannot. If the
     series have non-zero means, lag 0 is not a sensible candidate and the
     large ``LR`` at lag 1 mostly reflects the missing constant.
+
+    With ``exog_lags=`` the first ``max(maxlag, exog_lags)`` rows are set
+    aside for every model, ``attrs['selected']`` holds a pair ``(p, s)`` per
+    criterion, and there is no ``LR`` column because the models are not a
+    nested sequence; ``n_params`` counts the coefficients of the system.
+    ``MTS::VARXorder`` fits each model on its own sample and, with several
+    exogenous variables, counts the coefficients of one only, so its
+    criteria are not comparable across rows and can pick another pair. Fit
+    the choice with ``sp.var(..., lags=p, exog=exog, exog_lags=s)``.
 
     SBIC and HQIC are consistent for the true order; AIC and FPE
     overestimate it with positive probability in large samples but can
@@ -197,6 +212,10 @@ def varsoc(
             f"with {k} variable(s).",
             recovery_hint="Lower maxlag.",
         )
+    if exog_lags is not None:
+        from ._var_exog_order import varx_table
+
+        return varx_table(data, variables, exog_names, maxlag, exog_lags, trend)
     rows: List[Dict[str, float]] = []
     previous = np.nan
     for p in range(maxlag + 1):
@@ -380,8 +399,10 @@ def forecast(
     sigma_df: Any = None,
     param_uncertainty: bool = False,
     exog: Any = None,
+    dynamic: Any = None,
 ) -> pd.DataFrame:
-    """Dynamic forecasts ``steps`` periods past the estimation sample.
+    """Dynamic forecasts ``steps`` periods past the estimation sample, or
+    from the period ``dynamic`` inside it.
 
     Each forecast feeds the next. The standard error is the root of the
     forecast-error variance ``sum_i Phi_i Sigma Phi_i'`` built from the
@@ -415,6 +436,8 @@ def forecast(
         endogenous dynamics alone, as in ``vars::predict(dumvar=)``; the
         point forecasts are those of Stata's ``fcast compute`` with the
         values in the rows after the sample.
+    dynamic : index label, optional
+        First period to forecast, inside the sample (Stata ``dynamic()``).
 
     Returns
     -------
@@ -432,16 +455,44 @@ def forecast(
         raise MethodIncompatibility(
             "forecast: steps must be at least 1.", recovery_hint="Use steps=1."
         )
-    from ._var_exog import future_exog
+    from ._var_exog import future_exog, lagged_future
+    from ._var_predict import forecast_origin
 
     exog_names = list(getattr(result, "_exog", None) or [])
-    x_future = future_exog(exog_names, exog, int(steps))
+    steps = int(steps)
+    n_levels = len(result._levels)
+    origin, periods = forecast_origin(
+        result._index, n_levels, result.lags, dynamic, "VARResult.forecast"
+    )
+    # rows still inside the sample have their exogenous values in the design
+    seen = result._X[origin - result.lags :, result._X.shape[1] - len(exog_names) :]
+    seen = seen[:steps]
+    beyond = steps - len(seen)
+    if beyond == 0:
+        if exog is not None:
+            raise MethodIncompatibility(
+                "forecast: exog was given but every period to forecast is "
+                "inside the sample, where the values are known.",
+                recovery_hint="Drop exog=.",
+            )
+        x_future = seen
+    elif result._exog_lags:
+        last = result._X[-1, result._X.shape[1] - len(exog_names) :]
+        x_future = np.vstack(
+            [
+                seen,
+                lagged_future(result._exog_base, result._exog_lags, last, exog, beyond),
+            ]
+        )
+    else:
+        x_future = np.vstack([seen, future_exog(exog_names, exog, beyond)])
     names = list(result.var_names)
     k, p = len(names), result.lags
     B = result._B
     trend = result._trend or "c"
     T = result._Y.shape[0]
-    history = [result._levels[-lag] for lag in range(1, p + 1)]  # most recent first
+    # most recent first
+    history = [result._levels[origin - lag] for lag in range(1, p + 1)]
     sigma = np.asarray(result.sigma_u, dtype=float)
     if sigma_df is None:
         sigma_df = (
@@ -475,7 +526,7 @@ def forecast(
         if trend in ("c", "ct"):
             x = np.append(x, 1.0)
         if trend == "ct":
-            x = np.append(x, float(T + h))
+            x = np.append(x, float(origin - p + h))
         x = np.concatenate([x, x_future[h - 1]])
         point = x @ B
         mse = mse + phi[h - 1] @ sigma @ phi[h - 1].T
@@ -495,7 +546,10 @@ def forecast(
             row[f"{name}_upper"] = float(point[i] + z * se[i])
         rows.append(row)
         history.insert(0, point)
-    return pd.DataFrame(rows, index=pd.RangeIndex(1, steps + 1, name="horizon"))
+    out = pd.DataFrame(rows, index=pd.RangeIndex(1, steps + 1, name="horizon"))
+    if dynamic is not None:
+        out.attrs["periods"] = periods[:steps]
+    return out
 
 
 def _coefficient_uncertainty_setup(

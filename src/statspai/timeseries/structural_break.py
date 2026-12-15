@@ -1065,9 +1065,13 @@ def cusum_test(
     x: Optional[List[str]] = None,
     alpha: float = 0.05,
     method: str = "recursive",
+    *,
+    bandwidth: float = 0.15,
+    rescale: bool = True,
+    functional: str = "max",
 ) -> Dict[str, Any]:
     """
-    CUSUM test for parameter stability.
+    CUSUM and other fluctuation tests for parameter stability.
 
     Tests H0: parameters are stable vs H1: parameter shift.
 
@@ -1079,16 +1083,36 @@ def cusum_test(
     x : list of str, optional
         Regressors.
     alpha : float, default 0.05
-    method : {'recursive', 'ols'}, default 'recursive'
-        Which residuals are cumulated. ``'recursive'`` is the test of
-        Brown, Durbin and Evans on one-step-ahead prediction errors.
-        ``'ols'`` is the test of Ploberger and Kramer on the residuals of
-        the full-sample fit, ``cumsum(e) / (s sqrt(n))`` with ``s**2 =
-        RSS / (n - k)``; its limit is a Brownian bridge, so the boundary
-        is a constant (1.358 at 5%). This is
-        ``strucchange::efp(type="OLS-CUSUM")`` and Stata's ``estat
-        sbcusum, ols``. statsmodels' ``breaks_cusumolsresid`` divides the
-        residual sum of squares by ``n`` unless ``ddof=k`` is passed.
+    method : str, default 'recursive'
+        ``'recursive'`` and ``'ols'``: which residuals are cumulated.
+        ``'recursive'`` is the test of Brown, Durbin and Evans on
+        one-step-ahead prediction errors. ``'ols'`` is the test of Ploberger
+        and Kramer on the residuals of the full-sample fit, ``cumsum(e) / (s
+        sqrt(n))`` with ``s**2 = RSS / (n - k)``; its limit is a Brownian
+        bridge, so the boundary is a constant (1.358 at 5%). This is
+        ``strucchange::efp(type="OLS-CUSUM")`` and Stata's ``estat sbcusum,
+        ols``. statsmodels' ``breaks_cusumolsresid`` divides the residual sum
+        of squares by ``n`` unless ``ddof=k`` is passed.
+
+        ``'recursive-estimates'``: the fluctuation test of Ploberger,
+        Kraemer and Kontrus [@ploberger1989new] on the difference between
+        the estimates of the first ``t`` observations and of all of them
+        (``efp(type="RE")``). ``'moving-estimates'``: the same with a
+        rolling window (``efp(type="ME")`` [@chu1995mosum]).
+        ``'ols-mosum'``: sums of the full-sample residuals over a rolling
+        window (``efp(type="OLS-MOSUM")``). The estimates tests also see
+        changes in slopes that leave the mean of the residuals alone.
+    bandwidth : float, default 0.15
+        Window of ``'moving-estimates'`` and ``'ols-mosum'`` as a share of
+        the sample (``h`` of ``efp``).
+    rescale : bool, default True
+        Standardise the estimates with the second moments of the rows they
+        come from; ``False`` uses those of the whole sample (``rescale`` of
+        ``efp``).
+    functional : {'max', 'range'}, default 'max'
+        ``'max'``: the largest absolute value over time and coefficients.
+        ``'range'``: the largest range over time, for
+        ``'recursive-estimates'`` only.
 
     Returns
     -------
@@ -1113,8 +1137,19 @@ def cusum_test(
         across the sample -- *not* a constant), ``'reject'`` (True if the path
         crosses that boundary anywhere), and ``'n_obs'``.
 
+        For the other methods ``'process'`` (a DataFrame, one column per
+        coefficient, indexed by the last observation used), ``'statistic'``,
+        ``'p_value'``, ``'critical_value'``, ``'reject'``, ``'window'``,
+        ``'n_obs'`` and ``'method'``.
+
     Notes
     -----
+    P-values of the estimates tests come from the limit, independent
+    Brownian bridges (one per coefficient). For the windowed methods that
+    limit has no closed form and is simulated (20,000 paths, fixed seed,
+    error about 0.0015 at 0.05); ``strucchange`` interpolates a published
+    table, whose p-values stop at 0.01 and are rough above 0.2.
+
     This is the recursive-residual CUSUM of Brown, Durbin & Evans (1975), as
     in R's ``strucchange::efp(type="Rec-CUSUM")``. Its boundary is linear in
     the recursion index with coefficient ``a`` (0.948 at the 5% level), not
@@ -1123,7 +1158,7 @@ def cusum_test(
 
     References
     ----------
-    brown1975techniques, ploberger1992cusum
+    brown1975techniques, ploberger1992cusum, ploberger1989new, chu1995mosum
 
     Examples
     --------
@@ -1141,6 +1176,9 @@ def cusum_test(
     >>> ols = sp.cusum_test(df, y="y", x=["x"], method="ols")
     >>> round(ols["critical_value"], 3)
     1.358
+    >>> re = sp.cusum_test(df, y="y", x=["x"], method="recursive-estimates")
+    >>> list(re["process"].columns), bool(re["reject"])
+    (['Intercept', 'x'], False)
     >>> res["n_obs"]
     120
     >>> bool(res["reject"])
@@ -1150,9 +1188,23 @@ def cusum_test(
     n = len(y_data)
     k = X_data.shape[1]
 
-    if method not in ("recursive", "ols"):
+    estimates = ("recursive-estimates", "moving-estimates", "ols-mosum")
+    if method not in ("recursive", "ols", *estimates):
         raise MethodIncompatibility(
-            f"cusum_test: method must be 'recursive' or 'ols', got {method!r}."
+            "cusum_test: method must be 'recursive', 'ols', "
+            f"{', '.join(map(repr, estimates))}, got {method!r}.",
+            recovery_hint="'ols' is the usual CUSUM test on residuals.",
+        )
+    if functional not in ("max", "range"):
+        raise MethodIncompatibility(
+            f"cusum_test: functional must be 'max' or 'range', got {functional!r}.",
+            recovery_hint="'range' is for method='recursive-estimates'.",
+        )
+    if method in ("recursive", "ols") and functional != "max":
+        raise MethodIncompatibility(
+            f"cusum_test: functional={functional!r} is for "
+            "method='recursive-estimates'.",
+            recovery_hint="Drop functional=.",
         )
     if n <= k + 1:
         raise DataInsufficient(
@@ -1162,6 +1214,22 @@ def cusum_test(
     beta = np.linalg.lstsq(X_data, y_data, rcond=None)[0]
     e = y_data - X_data @ beta
     _refuse_exact_fit(y_data, float(e @ e), "cusum_test")
+    if method in estimates:
+        from ._fluctuation_process import fluctuation_process
+
+        if not 0.0 < alpha < 1.0:
+            raise MethodIncompatibility(
+                f"cusum_test: alpha must lie in (0, 1); got {alpha!r}.",
+                recovery_hint="0.05 is usual.",
+            )
+        out = fluctuation_process(
+            X_data, y_data, method, bandwidth, bool(rescale), functional, alpha
+        )
+        names = (
+            ["residuals"] if method == "ols-mosum" else ["Intercept", *(list(x or []))]
+        )
+        path = pd.DataFrame(out["process"], index=out.pop("index"), columns=names)
+        return {**out, "process": path, "n_obs": n, "method": method}
     if method == "ols":
         from scipy.stats import kstwobign
 

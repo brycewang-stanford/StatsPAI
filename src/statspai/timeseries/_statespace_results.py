@@ -53,7 +53,8 @@ class KalmanResult(ResultProtocolMixin):
     x0, P0 : ndarray
         Moments of the initial state that were used.
     init : str
-        ``'user'``, ``'stationary'``, ``'diffuse'`` or ``'exact'``.
+        ``'user'``, ``'stationary'``, ``'diffuse'``, ``'exact'`` or
+        ``'steady_state'``.
     predicted_cov_inf, filtered_cov_inf : ndarray or None
         Under the exact diffuse initial state, the part of the covariance
         that is multiplied by infinity, ``(T, m, m)``; zero once the data

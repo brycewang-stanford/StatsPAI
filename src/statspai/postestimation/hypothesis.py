@@ -30,12 +30,14 @@ from scipy import stats as sp_stats
 
 from ..exceptions import MethodIncompatibility
 from ._covariance import coefficient_scale, inference_df, require_covariance
+from ._mtest import MTEST, separate_tests
 
 
 def test(
     result: Any,
     hypothesis: Union[str, Sequence[str]],
     omitted: Literal["error", "skip"] = "error",
+    mtest: Optional[Literal["bonferroni", "holm", "sidak", "noadjust"]] = None,
 ) -> dict[str, Any]:
     """
     Wald test for linear restrictions on coefficients.
@@ -73,6 +75,13 @@ def test(
         restrictions and tests the rest, as Stata's ``test`` does
         (``(1) o.judge_pre_8 = 0 ... constraint 1 dropped``); the dropped
         ones are listed under ``omitted_dropped``.
+    mtest : {'bonferroni', 'holm', 'sidak', 'noadjust'}, optional
+        Also test each restriction on its own, with p-values adjusted for
+        testing them all: Stata's ``test ..., mtest()``. With ``m``
+        restrictions, ``'bonferroni'`` is ``min(1, m p)``, ``'sidak'``
+        ``1 - (1 - p)^m`` and ``'holm'`` the step-down version of the
+        first [@holm1979simple]; ``'noadjust'`` reports ``p`` alone. The
+        joint test is unchanged.
 
     Returns
     -------
@@ -84,6 +93,17 @@ def test(
         ``chi2`` (the Wald statistic), ``distribution`` (``"F"`` or
         ``"chi2"``) and ``hypothesis``. Linearly dependent restrictions are
         dropped, as Stata does; ``q`` counts the independent ones.
+        With ``mtest=``, ``mtest`` is a DataFrame with one row per
+        restriction: ``hypothesis``, ``statistic`` (F or chi-squared),
+        ``df``, ``p_value`` and ``p_adjusted``.
+
+    Notes
+    -----
+    Holm's adjusted p-values are made non-decreasing in the order of the
+    unadjusted ones, so that a restriction is never rejected while one with
+    a smaller p-value is not (the definition, and R's ``p.adjust``). Stata's
+    ``mtest(holm)`` prints ``(m - j + 1) p`` without that step; the two
+    differ only where an earlier product is larger.
 
     Raises
     ------
@@ -109,7 +129,19 @@ def test(
     >>> bool(joint["pvalue"] < 0.05)
     True
     >>> restr = sp.test(result, "x1 + x2 = 1")  # beta1 + beta2 = 1?
+    >>> each = sp.test(result, "x1 x2 x3", mtest="holm")["mtest"]
+    >>> list(each["hypothesis"])
+    ['x1 = 0', 'x2 = 0', 'x3 = 0']
+
+    References
+    ----------
+    [@holm1979simple]
     """
+    if mtest is not None and mtest not in MTEST:
+        raise MethodIncompatibility(
+            f"test(): mtest={mtest!r} is not one of {list(MTEST)}.",
+            recovery_hint="E.g. sp.test(fit, 'x1 x2', mtest='holm').",
+        )
     if omitted not in ("error", "skip"):
         raise MethodIncompatibility(
             f"test(): omitted={omitted!r} is not 'error' or 'skip'."
@@ -146,8 +178,13 @@ def test(
             recovery_hint="Check for coefficients with zero variance.",
         ) from exc
 
-    extra = {"omitted_dropped": list(skipped)} if skipped else {}
+    extra: Dict[str, Any] = {"omitted_dropped": list(skipped)} if skipped else {}
     df_resid = inference_df(result)
+    if mtest is not None:
+        # one restriction at a time, so Hotelling's F is the F(1, B) itself
+        extra["mtest"] = separate_tests(
+            R, r, diff, np.diag(meat), float(df_resid), list(params.index), mtest
+        )
     if hotelling:
         # An orthogonal-series long-run variance with B terms (robust='ewc'):
         # W is Hotelling T2(q, B), and (B - q + 1) / (B q) * W is

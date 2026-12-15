@@ -255,5 +255,6 @@ def test_variational_bayes_fixed_point_and_bound(two_slopes):
         vb.log_marginal_likelihood()
     with pytest.raises(sp.MethodIncompatibility, match="independent draws"):
         vb.diagnostics()
-    with pytest.raises(sp.MethodIncompatibility, match="model='normal' only"):
+    # logit, probit and poisson have their own approximation since batch 7
+    with pytest.raises(sp.MethodIncompatibility, match="normal, logit, probit and"):
         sp.bayes_regress("y ~ a", two_slopes, model="t", inference="vb")

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
+
+Tail = Literal["upper", "lower"]
 
 
 def as_returns(x: Any, function: str) -> np.ndarray:
@@ -95,3 +97,15 @@ def portfolio_returns(x: Any, portfolio_weights: Any, function: str) -> Any:
         )
     port = as_returns(mat.reshape(-1), function).reshape(mat.shape) @ w
     return pd.Series(port, index=index) if index is not None else port
+
+
+def tail_series(x: Any, tail: str, function: str) -> np.ndarray:
+    """The series whose upper tail is modelled: ``x`` or ``-x``."""
+    if tail not in ("upper", "lower"):
+        raise MethodIncompatibility(
+            f"{function}: tail={tail!r} must be 'upper' or 'lower'.",
+            recovery_hint="'upper' models large values (losses); 'lower' "
+            "models small values (negative returns) through -x.",
+        )
+    data = as_returns(x, function)
+    return -data if tail == "lower" else data

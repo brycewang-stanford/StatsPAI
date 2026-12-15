@@ -285,7 +285,7 @@ class TestLogitDegenerateInputs:
         with pytest.raises(ValueError, match="Provide either"):
             sp.logit()
         with pytest.raises(MethodIncompatibility, match="not available"):
-            sp.logit("b ~ x1", df, robust="hc2")
+            sp.logit("b ~ x1", df, robust="hc4")
 
     def test_nonconvergence_is_announced(self):
         df = _data()

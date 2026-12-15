@@ -76,6 +76,7 @@ from scipy import stats as sp_stats
 
 from ..exceptions import MethodIncompatibility
 from . import _estat_regression as _reg
+from ._estat_count import estat_gof
 from ._estat_did import DID_AGGREGATIONS, estat_did_aggregate
 from .gqtest import _gq_from_estat
 
@@ -126,7 +127,11 @@ def estat(
         ``'endogenous'``, ``'overid'``, ``'firststage'``,
         ``'classification'`` (after ``sp.logit`` / ``sp.probit``; after a
         fit with ``weights_as='frequency'`` and whole-number weights, the
-        counts are weighted as Stata's ``[fweight=]``), ``'all'``.
+        counts are weighted as Stata's ``[fweight=]``), ``'gof'`` (after
+        ``sp.poisson`` or ``sp.glm(family='poisson')`` the deviance and
+        Pearson goodness-of-fit tests; after ``sp.logit`` / ``sp.probit``
+        :func:`statspai.logit_gof`; after ``sp.ologit`` and the other
+        ordered models :func:`statspai.ordinal_gof`), ``'all'``.
         After ``sp.var``: ``'varlmar'`` (LM test for residual
         autocorrelation, at lag orders 1 .. ``lags``),
         ``'varwle'`` (lag exclusion), ``'varstable'`` (eigenvalues),
@@ -147,7 +152,7 @@ def estat(
     powers : int, default 3
         Highest power added by the RESET test (``3`` adds the square and the
         cube, as R's ``lmtest::resettest``; Stata's ``estat ovtest`` is
-        ``powers=4``).
+        ``powers=4`` or ``version='stata'``).
     alpha : float, default 0.05
         Significance level for interpretation strings.
     variables : {'rhs', 'fitted'}, list of str or ndarray, optional
@@ -158,14 +163,24 @@ def estat(
         is the special form of White's test: the squared residuals on the
         fitted values and their squares, two restrictions whatever the
         number of regressors. ``'gqtest'``: the variable to order by.
-        Other tests refuse ``variables``.
-    version : {'iid', 'normal', 'fstat'}, default 'iid'
+        ``'endogenous'`` after ``sp.xtivreg(method='fe')``: the endogenous
+        regressors to test, the others staying instrumented (a chi-squared
+        statistic, Stata's ``dmexogxt varlist``). Other tests refuse
+        ``variables``.
+    version : {'iid', 'normal', 'fstat', 'stata'}, default 'iid'
         ``'iid'`` is Koenker's N R-squared, valid without normal errors;
         ``'normal'`` (``'hettest'`` only) is the original score statistic,
         the default of Stata's ``estat hettest``; ``'fstat'`` is the F
         statistic of the auxiliary regression, for ``'hettest'``,
-        ``'white'``, ``'bgodfrey'``, ``'durbinalt'`` and ``'archlm'``. Any
-        other test refuses a ``version`` other than ``'iid'``.
+        ``'white'``, ``'bgodfrey'``, ``'durbinalt'`` and ``'archlm'``.
+        ``'stata'`` asks for what Stata 18 computes without options:
+        ``'hettest'`` becomes the ``'normal'`` test on the fitted values
+        (or on ``variables`` when given), ``'reset'`` uses ``powers=4``,
+        and ``'ic'`` after ``sp.glm`` with a gamma or inverse Gaussian
+        family takes the likelihood at dispersion 1. For the four other
+        tests above, and for ``'ic'`` after any other fit, the default is
+        already Stata's. Any other test refuses a ``version`` other than
+        ``'iid'``.
     rhs : bool, default False
         ``'reset'``: add powers of the regressors instead of powers of the
         fitted values (Stata's ``estat ovtest, rhs``). ``'hettest'``: the
@@ -254,17 +269,41 @@ def estat(
     # version= is read by five tests only; elsewhere it was dropped without
     # a word (sp.estat(r, 'reset', version='fstat') gave the chi2 form).
     _versioned = ("hettest", "white", "bgodfrey", "durbinalt", "archlm")
-    if str(version).lower() != "iid" and test not in _versioned:
+    version = str(version).lower()
+    stata = version == "stata"
+    if stata and test in _versioned + ("reset", "ic"):
+        if test == "hettest":
+            version = "normal"
+            if variables is None and not rhs:
+                variables = "fitted"
+        else:
+            version = "iid"
+        if test == "reset":
+            if powers not in (3, 4):
+                raise MethodIncompatibility(
+                    f"sp.estat reset: version='stata' is powers=4; got "
+                    f"powers={powers!r}.",
+                    recovery_hint="Pass powers= without version=.",
+                )
+            powers = 4
+    if version != "iid" and test not in _versioned:
         raise MethodIncompatibility(
             f"sp.estat {test}: version={version!r} is not an option of this " "test.",
             recovery_hint="version= applies to "
             + ", ".join(repr(t) for t in _versioned)
-            + "; leave it out for this test.",
+            + " (and 'stata' to 'reset' and 'ic'); leave it out for this test.",
         )
 
     # variables= likewise: a subset named for another test was dropped, and
     # the joint test came back under its name.
-    if variables is not None and test not in ("hettest", "white", "gqtest"):
+    panel_iv = (getattr(result, "model_info", None) or {}).get("model_type") == (
+        "Panel IV"
+    )
+    if (
+        variables is not None
+        and test not in ("hettest", "white", "gqtest")
+        and not (test == "endogenous" and panel_iv)
+    ):
         hint = (
             "variables= applies to 'hettest', 'white' and 'gqtest'; leave it "
             "out for this test."
@@ -344,12 +383,17 @@ def estat(
         ),
         "dwatson": lambda: _estat_dwatson(result, alpha=alpha),
         "vif": lambda: _reg.vif(result, alpha=alpha),
-        "ic": lambda: _reg.information_criteria(result),
+        "ic": lambda: _reg.information_criteria(
+            result, version="stata" if stata else "iid"
+        ),
         "classification": lambda: _estat_classification(result, threshold=threshold),
+        "gof": lambda: estat_gof(result),
         "linktest": lambda: _estat_linktest(result, alpha=alpha),
         "normality": lambda: _estat_normality(result, alpha=alpha),
         "leverage": lambda: _estat_leverage(result, alpha=alpha),
-        "endogenous": lambda: _estat_endogenous(result, alpha=alpha),
+        "endogenous": lambda: _estat_endogenous(
+            result, alpha=alpha, variables=variables
+        ),
         "overid": lambda: _estat_overid(result, alpha=alpha),
         "firststage": lambda: _estat_firststage(result, alpha=alpha),
         "ptrends": lambda: _estat_did_test(result, "ptrends", alpha=alpha),
@@ -970,7 +1014,9 @@ def _iv_stat(result: Any, *keys: str) -> Any:
     return None
 
 
-def _estat_endogenous(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
+def _estat_endogenous(
+    result: Any, *, alpha: float = 0.05, variables: Any = None
+) -> Dict[str, Any]:
     """Durbin-Wu-Hausman endogeneity test (for IV results)."""
     mi = getattr(result, "model_info", None) or {}
     if mi.get("model_type") == "Panel IV":
@@ -987,6 +1033,10 @@ def _estat_endogenous(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
                 + ".",
                 recovery_hint="Refit with sp.xtivreg(..., method='fe').",
             )
+        if variables is not None:
+            from ..panel._xtivreg_dmexog import dm_exogeneity_subset
+
+            dm = dm_exogeneity_subset(dm, variables)
         df_num, df_den = dm["df"]
         reject_dm = bool(dm["pvalue"] < alpha)
         return {
@@ -995,8 +1045,12 @@ def _estat_endogenous(result: Any, *, alpha: float = 0.05) -> Dict[str, Any]:
             "H1": "Endogeneity matters: use the IV fixed-effects estimator",
             "tested": list(dm["tested"]),
             "statistic": float(dm["statistic"]),
-            "statistic_label": f"F({int(df_num)}, {int(df_den)})",
-            "df": (int(df_num), int(df_den)),
+            "statistic_label": (
+                f"chi2({int(df_num)})"
+                if df_den is None
+                else f"F({int(df_num)}, {int(df_den)})"
+            ),
+            "df": int(df_num) if df_den is None else (int(df_num), int(df_den)),
             "pvalue": float(dm["pvalue"]),
             "interpretation": (
                 f"REJECT H0 at {alpha:.0%}: the endogenous regressors matter; "

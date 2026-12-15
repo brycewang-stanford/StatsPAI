@@ -32,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 from ..core.results import EconometricResults
+from ._panel_hac import PanelHAC, covariance, is_panel_hac, read_request
 
 _F = TypeVar("_F", bound=Callable[..., Any])
 
@@ -132,6 +133,9 @@ class Plan:
     #: fixest small-sample switches (``sp.feols`` OLS and ``sp.fepois``);
     #: None = defaults
     ssc: Optional[Dict[str, Any]] = None
+    #: Driscoll-Kraay / Newey-West (``vcov`` is then 'iid', the variance the
+    #: engine computes before :mod:`._panel_hac` replaces it)
+    hac: Optional[PanelHAC] = None
 
     @property
     def formula(self) -> str:
@@ -142,10 +146,14 @@ class Plan:
 
     @property
     def vcov_label(self) -> str:
+        if self.hac is not None:
+            return "HAC"
         return {"iid": "iid", "hc1": "hetero", "cr1": "CRV"}[self.vcov]
 
     @property
     def vcov_detail(self) -> str:
+        if self.hac is not None:
+            return self.hac.label
         return {"iid": "iid", "hc1": "hetero", "cr1": "CRV1"}[self.vcov]
 
 
@@ -599,6 +607,11 @@ def plan(
         if isinstance(normalized, str):
             return normalized
         ssc_cfg = normalized
+    hac: Optional[PanelHAC] = None
+    if is_panel_hac(vcov) and cluster is None and not (poisson or binomial):
+        options = dict(extra)
+        hac = read_request(vcov, options.pop("vcov_kwargs", None) or {})
+        extra, vcov = options, "iid"
     if extra:
         return f"pyfixest keywords {sorted(extra)}"
     if fixef_rm not in ("none", "singleton"):
@@ -631,6 +644,11 @@ def plan(
     used += [
         c for c in ([weights] if weights is not None else []) + cl_cols if c not in used
     ]
+    # The panel ids of a HAC variance are read after the fit, on its rows:
+    # a missing one is an error there, not a dropped row.
+    hac_cols = [] if hac is None else [c for c in (hac.time, hac.unit) if c is not None]
+    if any(c not in data.columns for c in hac_cols):
+        return "a column is missing"
     if any(c not in data.columns for c in used):
         return "a column is missing"  # pyfixest reports it by name
     if data.columns.duplicated().any():
@@ -664,7 +682,8 @@ def plan(
                 return f"cluster column {c!r} has missing values"
             missing |= col.isna().to_numpy()
     n_missing = int(missing.sum())
-    work = data.loc[~missing, used] if n_missing else data
+    held = used + [c for c in hac_cols if c not in used]
+    work = data.loc[~missing, held] if n_missing else data
     if len(work) == 0:
         return "no complete rows"
     if weights is not None and (work[weights].to_numpy() <= 0).any():
@@ -683,8 +702,8 @@ def plan(
         if isinstance(expanded, str):
             return expanded
         rhs_names, dummies, renames = expanded
-        keep_cols = set(fe) | set(cl_cols) | {lhs, weights}
-        frame = {c: work[c] for c in used if c not in factors or c in keep_cols}
+        keep_cols = set(fe) | set(cl_cols) | set(hac_cols) | {lhs, weights}
+        frame = {c: work[c] for c in held if c not in factors or c in keep_cols}
         frame.update(dummies)
         work = pd.DataFrame(frame, index=work.index, copy=False)
     else:
@@ -703,6 +722,7 @@ def plan(
         endog=endog,
         instr=instr,
         ssc=ssc_cfg,
+        hac=hac,
     )
 
 
@@ -848,6 +868,28 @@ def _attach_fe(
     attach(out, p.data, keep, p.fe, np.asarray(eta, dtype=float), X, beta)
 
 
+def _record_hac(
+    p: Plan,
+    model_info: Dict[str, Any],
+    data_info: Dict[str, Any],
+    T: int,
+    n_negative: int,
+) -> None:
+    """What a Driscoll-Kraay / Newey-West variance used, on the result."""
+    if p.hac is None or not T:
+        return
+    model_info["hac"] = {
+        "kind": p.hac.kind,
+        "kernel": "bartlett",
+        "lag": p.hac.lag,
+        "time_id": p.hac.time,
+        "panel_id": p.hac.unit,
+        "n_periods": T,
+        "negative_eigenvalues": n_negative,
+    }
+    data_info["df_inference"] = T - 1
+
+
 @_names_user_columns
 def fit_feols(
     p: Plan, fml: str, *, lean: bool = False, coef_only: bool = False
@@ -915,6 +957,20 @@ def fit_feols(
             # fixest's t tests use N - K with the same K (k_fixef='none':
             # the slopes only), whether or not k_adj applies it to V
             df_t = N - _ssc_k(p.ssc, p.vcov, k, int(a["df_k"]), int(a["df_k_cluster"]))
+    n_hac = n_negative_hac = 0
+    if p.hac is not None and not coef_only:
+        root = np.sqrt(w)
+        Xs = np.asarray(a["X_dem"], dtype=float) * root[:, None]
+        V, n_hac, n_negative_hac = covariance(
+            Xs,
+            np.asarray(a["resid"], dtype=float) * root,
+            np.linalg.inv(Xs.T @ Xs),
+            p.data.loc[np.asarray(a["keep_mask"], dtype=bool)],
+            p.hac,
+            ssc=p.ssc,
+            df_k=int(a["df_k"]),
+        )
+        df_t = n_hac - 1
     if coef_only:
         V = np.full((k, k), np.nan)
     se, t, pv = _inference(params, V, p, df_t, normal=False)
@@ -983,6 +1039,7 @@ def fit_feols(
     }
     if G:
         data_info["df_inference"] = G - 1
+    _record_hac(p, model_info, data_info, n_hac, n_negative_hac)
     if not lean:
         sw = np.sqrt(w)[:, None] if weighted else None
         X = np.asarray(a["X_dem"], dtype=float)
@@ -1086,7 +1143,14 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
     df_k = k + fe_dof
     dims: List[Tuple[np.ndarray, int]] = list(a["cl_dims"])
     G = int(a["n_clusters"]) if p.vcov == "cr1" else 0
-    if p.vcov == "iid":
+    n_hac = n_negative_hac = 0
+    rows = None
+    if p.hac is not None:
+        rows = p.data.loc[np.asarray(a["keep_mask"], dtype=bool)]
+        V, n_hac, n_negative_hac = covariance(
+            Xhat, u_s, bread, rows, p.hac, ssc=None, df_k=df_k
+        )
+    elif p.vcov == "iid":
         V = bread * float(u_s @ u_s) / max(n - df_k, 1)
     elif p.vcov == "hc1":
         S = u_s[:, None] * Xhat
@@ -1098,7 +1162,7 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
         V *= (G / (G - 1.0)) * ((n - 1.0) / max(n - df_k, 1))
     names = list(p.rhs) + p.endog
     params = pd.Series(beta, index=names)
-    df_t = (G - 1) if G else n - df_k
+    df_t = (G - 1) if G else (n_hac - 1) if n_hac else n - df_k
     n_negative = 0
     if isinstance(p.cluster, list):
         from ..inference.jackknife import psd_adjust
@@ -1120,7 +1184,11 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
     if k_en == 1:
         v_s = En[:, 0] - Z @ Pi[:, 0]
         kz = Z.shape[1]
-        if p.vcov == "iid":
+        if p.hac is not None and rows is not None:
+            V1, _, _ = covariance(
+                Z, v_s, ZtZ_inv, rows, p.hac, ssc=None, df_k=kz + fe_dof
+            )
+        elif p.vcov == "iid":
             V1 = ZtZ_inv * float(v_s @ v_s) / max(n - (kz + fe_dof), 1)
         elif p.vcov == "hc1":
             S1 = v_s[:, None] * Z
@@ -1197,6 +1265,7 @@ def fit_feols_iv(p: Plan, fml: str, *, lean: bool = False) -> EconometricResults
         data_info["fitted_values"] = np.asarray(a["y"], dtype=float) - u
     if G:
         data_info["df_inference"] = G - 1
+    _record_hac(p, model_info, data_info, n_hac, n_negative_hac)
     if not lean:
         # The 2SLS structure on the residualised columns, under the ``iv``
         # namespace sp.ivreg uses: the WRE wild bootstrap reads it there.

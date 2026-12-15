@@ -110,27 +110,7 @@ def geary(
         raise ValueError(
             "assumption must be 'randomisation' or 'normality', " f"got {assumption!r}"
         )
-
-    # Closed-form null (Cliff & Ord 1981). S1 and S2 are the standard
-    # weight moments; the randomisation null additionally needs the
-    # standardised fourth moment k = m4 / m2^2.
-    Sd = S.toarray() if hasattr(S, "toarray") else np.asarray(S)
-    S1 = 0.5 * float(np.sum((Sd + Sd.T) ** 2))
-    S2 = float(np.sum((Sd.sum(axis=1) + Sd.sum(axis=0)) ** 2))
-    if n > 3:
-        if assumption == "normality":
-            VC = ((2 * S1 + S2) * (n - 1) - 4 * S0**2) / (2 * (n + 1) * S0**2)
-        else:
-            m2 = float(np.sum(z**2)) / n
-            m4 = float(np.sum(z**4)) / n
-            kk = m4 / m2**2
-            VC = (
-                (n - 1) * S1 * (n**2 - 3 * n + 3 - (n - 1) * kk)
-                - 0.25 * (n - 1) * S2 * (n**2 + 3 * n - 6 - (n**2 - n + 2) * kk)
-                + S0**2 * (n**2 - 3 - (n - 1) ** 2 * kk)
-            ) / (n * (n - 2) * (n - 3) * S0**2)
-    else:  # pragma: no cover - degenerate
-        VC = np.nan
+    VC = _geary_variance(z, S, n, assumption)
     if np.isfinite(VC) and VC > 0:
         # (E - C)/sd, not (C - E)/sd: C below its expectation means POSITIVE
         # autocorrelation, so this orientation makes a positive z mean the
@@ -163,3 +143,45 @@ def geary(
         p_sim=p_sim,
         simulations=sims,
     )
+
+
+def _geary_variance(z: np.ndarray, S: Any, n_eff: int, assumption: str) -> float:
+    """Closed-form ``Var[C]`` (Cliff & Ord 1981) for centred ``z``.
+
+    ``S1`` and ``S2`` are the standard weight moments; the randomisation
+    null additionally needs the standardised fourth moment ``k = m4 /
+    m2^2``, taken over every unit. ``n_eff`` is ``z.size`` for ``sp.geary``
+    and the number of units with neighbours in the correlogram. ``NaN``
+    when ``n_eff <= 3``.
+    """
+    n = float(n_eff)
+    if n <= 3:
+        return float("nan")
+    S0 = float(S.sum())
+    S_plus = S + S.T
+    S1 = 0.5 * float(S_plus.multiply(S_plus).sum())
+    marg = np.asarray(S.sum(axis=1)).ravel() + np.asarray(S.sum(axis=0)).ravel()
+    S2 = float(np.sum(marg**2))
+    if assumption == "normality":
+        return float(((2 * S1 + S2) * (n - 1) - 4 * S0**2) / (2 * (n + 1) * S0**2))
+    m2 = float(np.sum(z**2)) / z.size
+    m4 = float(np.sum(z**4)) / z.size
+    kk = m4 / m2**2
+    return float(
+        (
+            (n - 1) * S1 * (n**2 - 3 * n + 3 - (n - 1) * kk)
+            - 0.25 * (n - 1) * S2 * (n**2 + 3 * n - 6 - (n**2 - n + 2) * kk)
+            + S0**2 * (n**2 - 3 - (n - 1) ** 2 * kk)
+        )
+        / (n * (n - 2) * (n - 3) * S0**2)
+    )
+
+
+def _geary_moments(
+    z: np.ndarray, S: Any, n_eff: int, assumption: str
+) -> "tuple[float, float, float]":
+    """``(C, E[C], Var[C])`` with ``n_eff`` units (see ``_moran_moments``)."""
+    coo = S.tocoo()
+    num = float(np.sum(coo.data * (z[coo.row] - z[coo.col]) ** 2))
+    C = (n_eff - 1) * num / (2.0 * float(S.sum()) * float(z @ z))
+    return C, 1.0, _geary_variance(z, S, n_eff, assumption)

@@ -20,12 +20,11 @@ all parameters follows by the chain rule.
 from __future__ import annotations
 
 import functools
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 
-from ..exceptions import MethodIncompatibility
 from ._covariance import require_covariance
 
 #: step of the stencils, in a utility (the errors have a standard deviation
@@ -55,14 +54,7 @@ class _MProbit:
         if data is None:
             self.design = np.asarray(st["design"], dtype=float)
         else:
-            cols = [st["chid"], st["alt"]] + st["alt_vars"] + st["case_vars"]
-            present = [c for c in cols if c in data.columns]
-            # rows the fit dropped for a missing value; a case that loses a
-            # row is then refused as incomplete, as at fit time
-            dep = (getattr(result, "data_info", None) or {}).get("dependent_var")
-            if dep in data.columns:
-                present.append(dep)
-            self.design, _ = _design_on(data.dropna(subset=present), st)
+            self.design, _ = _design_on(data, st)
         self.st = st
         self.alts = list(st["alts"])
         self.k_beta = int(st["k_beta"])
@@ -130,61 +122,35 @@ class _MProbit:
 
     def effect(self, position: List[Optional[int]]) -> Tuple[np.ndarray, np.ndarray]:
         """Average change of each ``Pr(j)`` when utility ``k`` moves at the
-        rate of parameter ``position[k]`` (None: it does not move)."""
+        rate of parameter ``position[k]`` (None: it does not move), and its
+        Jacobian."""
         rate = np.array([0.0 if c is None else self.theta[c] for c in position])
         jac = np.einsum("jkm,k->jm", self.dG, rate)
         for k, c in enumerate(position):
             if c is not None:
                 jac[:, c] += self.G[:, k]
-        return self.G @ rate, self.se(jac)
+        return self.G @ rate, jac
 
     def se(self, jac: np.ndarray) -> np.ndarray:
         var = np.einsum("ij,jk,ik->i", jac, self.V, jac)
         return np.asarray(np.sqrt(np.clip(var, 0.0, None)))
 
+    # -- the engine interface of _choice_margins ----------------------------
+    def prediction(self) -> Tuple[np.ndarray, np.ndarray]:
+        return self.pbar, self.dp
 
-def mprobit_margins(
-    result: Any,
-    st: Dict[str, Any],
-    variables: Optional[Sequence[str]],
-    data: Optional[pd.DataFrame],
-    alpha: float,
-) -> pd.DataFrame:
-    """Predictive margins (``variables=None``) or dy/dx by alternative."""
-    from ._choice_margins import _rows
+    def alt_effect(self, var: str, k: int) -> Tuple[np.ndarray, np.ndarray]:
+        col = list(self.st["names"]).index(var)
+        return self.effect([col if i == k else None for i in range(len(self.alts))])
 
-    known = st["alt_vars"] + st["case_vars"]
-    unknown = [v for v in variables or () if v not in known]
-    if unknown:
-        raise MethodIncompatibility(
-            f"margins after mprobit: {unknown} are neither alternative-specific "
-            "regressors nor case variables of the fit.",
-            recovery_hint=f"Variables: {known}.",
-            diagnostics={"unknown": unknown, "available": known},
+    def case_effect(self, var: str) -> Tuple[np.ndarray, np.ndarray]:
+        names = list(self.st["names"])
+        return self.effect(
+            [
+                None if a == self.st["base"] else names.index(f"{a}:{var}")
+                for a in self.alts
+            ]
         )
-    mp = _MProbit(result, st, data)
-    alts = mp.alts
-    if variables is None:
-        meta: List[Dict[str, Any]] = [{"outcome": a} for a in alts]
-        return _rows(mp.pbar, mp.se(mp.dp), meta, alpha, "margin")
-    names = list(st["names"])
-    pieces: List[pd.DataFrame] = []
-    for var in variables:
-        if var in st["alt_vars"]:
-            col = names.index(var)
-            for k, alt in enumerate(alts):
-                est, se = mp.effect([col if i == k else None for i in range(len(alts))])
-                meta = [
-                    {"variable": var, "outcome": a, "alternative": alt} for a in alts
-                ]
-                pieces.append(_rows(est, se, meta, alpha, "dy/dx"))
-            continue
-        est, se = mp.effect(
-            [None if a == st["base"] else names.index(f"{a}:{var}") for a in alts]
-        )
-        meta = [{"variable": var, "outcome": a, "alternative": None} for a in alts]
-        pieces.append(_rows(est, se, meta, alpha, "dy/dx"))
-    return pd.concat(pieces, ignore_index=True)
 
 
-__all__ = ["mprobit_margins", "mprobit_state"]
+__all__ = ["mprobit_state"]

@@ -575,6 +575,9 @@ ENUM_CONTEXT: Dict[Tuple[str, str, str], Dict[str, Any]] = {
     ("psmatch2", "method", "radius"): {"caliper": 0.05},
     ("psmatch2", "radius_weights", "pairs"): {"method": "radius", "caliper": 0.05},
     ("g_computation", "se_method", "analytic"): {"by_arm": True},
+    # robust / cluster variances are for ML fits (REML is not a sum of
+    # cluster contributions; Stata refuses it too), as the card says
+    ("mixed", "vce", "robust"): {"method": "ml"},
     ("g_computation", "estimand", "dose_response"): {
         "treat": "dc",
         "treat_values": [-1.0, 0.0, 1.0],

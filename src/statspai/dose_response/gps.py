@@ -25,7 +25,7 @@ Kennedy, E. H., Ma, Z., McHugh, M. D., & Small, D. S. (2017).
 treatment effects." JRSS-B, 79(4), 1229-1245. [@kennedy2017parametric]
 """
 
-from typing import TYPE_CHECKING, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -70,6 +70,16 @@ def dose_response(
     method: str = "gps",
     bandwidth: Optional[float] = None,
     n_folds: int = 5,
+    *,
+    density_floor: Optional[float] = None,
+    trim: Optional[float] = None,
+    doses: Optional[Sequence[float]] = None,
+    transform: str = "identity",
+    treat_degree: int = 2,
+    gps_degree: int = 2,
+    interaction: bool = True,
+    outcome_type: str = "linear",
+    delta: Optional[float] = None,
 ) -> CausalResult:
     """
     Estimate the dose-response function for a continuous treatment.
@@ -108,13 +118,23 @@ def dose_response(
         with both default models warns. For an average slope with valid
         inference use ``sp.dml(model='plr')``.
     n_bootstrap : int, default 200
-        Bootstrap iterations for confidence bands.
+        Bootstrap iterations for confidence bands. With
+        ``method='hirano_imbens'``, 0 gives the analytic standard error of the
+        stacked estimating equations instead.
     alpha : float, default 0.05
         Significance level.
     random_state : int, default 42
-    method : {'gps', 'dr'}, default 'gps'
+    method : {'gps', 'dr', 'hirano_imbens'}, default 'gps'
         ``'gps'``: the generalized-propensity-score regression of Hirano
-        and Imbens (2004) with bootstrap bands (the default, unchanged).
+        and Imbens (2004) with machine-learning models for both steps and
+        bootstrap bands (the default, unchanged).
+        ``'hirano_imbens'``: the parametric form of that paper as Stata
+        ``doseresponse`` computes it: a normal model of the (transformed)
+        treatment by maximum likelihood, a polynomial regression of the
+        outcome on the treatment and its score, and the average over all
+        rows at each dose. :func:`sp.gpscore` reports that treatment model
+        and tests the balance. ``treatment_model`` / ``outcome_model`` are
+        not used.
         ``'dr'``: the doubly robust curve of Kennedy, Ma, McHugh and Small
         (2017): a local linear regression of the pseudo-outcome
         ``(Y - mu(X, T)) / pi(T | X) * mean_j pi(T | X_j) + mean_j
@@ -133,6 +153,36 @@ def dose_response(
         ``method='dr'``: kernel bandwidth in units of the treatment.
     n_folds : int, default 5
         ``method='dr'``: cross-fitting folds (1 = no cross-fitting).
+    density_floor : float, optional
+        ``method='dr'``: lower bound for the estimated conditional density of
+        the treatment, stated for the standardized dose ``T / sd(T)`` (a
+        normal density peaks at 0.4), say 0.01. Without it a row whose dose
+        has a density of numerically zero stops the estimation.
+        ``model_info['n_floored']`` counts the rows concerned.
+    trim : float, optional
+        ``method='dr'``: rows whose standardized density is below this value
+        are left out of the smoother (``model_info['n_trimmed']``); they still
+        count in the averages over the covariates, so the target population is
+        the whole sample. Where either bound binds, the curve rests on the
+        outcome model.
+    doses : sequence of float, optional
+        Doses at which to evaluate the curve, instead of ``n_dose_points``
+        equally spaced ones (Stata ``tpoints()``). Any method.
+    transform : {'identity', 'log', 'lnskew0', 'bcskew0', 'boxcox'}
+        ``method='hirano_imbens'``: function of the treatment modelled as
+        normal, see :func:`sp.gpscore`. The outcome regression always uses
+        the treatment on its own scale.
+    treat_degree, gps_degree : {1, 2, 3}, default 2
+        ``method='hirano_imbens'``: powers of the treatment and of its score
+        in the outcome regression. The default is the quadratic of the paper;
+        Stata's defaults are linear.
+    interaction : bool, default True
+        ``method='hirano_imbens'``: include treatment times score.
+    outcome_type : {'linear', 'logit', 'poisson'}, default 'linear'
+        ``method='hirano_imbens'``: outcome regression.
+    delta : float, optional
+        ``method='hirano_imbens'``: also report the effect of raising the
+        dose by ``delta`` (columns ``delta_effect``, ``delta_se``).
 
     Returns
     -------
@@ -177,11 +227,48 @@ def dose_response(
     (10, 6)
     >>> list(curve.columns)
     ['dose', 'response', 'se', 'ci_lower', 'ci_upper', 'marginal_effect']
+
+    The parametric curve of Hirano and Imbens (Stata ``doseresponse``), with
+    analytic standard errors:
+
+    >>> hi = sp.dose_response(df, y="outcome", treat="dosage",
+    ...                       covariates=["age", "weight"],
+    ...                       method="hirano_imbens", doses=[15, 20, 25],
+    ...                       n_bootstrap=0)
+    >>> hi.detail["dose"].tolist()
+    [15.0, 20.0, 25.0]
+
+    References
+    ----------
+    [@hirano2004propensity], [@kennedy2017parametric], [@bia2008stata]
     """
-    if method not in ("gps", "dr"):
+    if method not in ("gps", "dr", "hirano_imbens"):
         raise MethodIncompatibility(
-            f"dose_response: method must be 'gps' or 'dr'; got {method!r}.",
+            "dose_response: method must be 'gps', 'dr' or 'hirano_imbens'; got "
+            f"{method!r}.",
             recovery_hint="Use method='dr' for the doubly robust curve.",
+        )
+    _refuse_foreign_options(
+        method,
+        dr={"density_floor": density_floor, "trim": trim},
+        hirano_imbens={
+            "transform": None if transform == "identity" else transform,
+            "treat_degree": None if treat_degree == 2 else treat_degree,
+            "gps_degree": None if gps_degree == 2 else gps_degree,
+            "interaction": None if interaction else False,
+            "outcome_type": None if outcome_type == "linear" else outcome_type,
+            "delta": delta,
+        },
+    )
+    if method == "hirano_imbens" and (
+        treatment_model is not None or outcome_model is not None
+    ):
+        raise MethodIncompatibility(
+            "dose_response(method='hirano_imbens') fits a normal treatment model "
+            "and a polynomial outcome regression; treatment_model= and "
+            "outcome_model= belong to method='gps' and method='dr'.",
+            recovery_hint="Use transform=, treat_degree=, gps_degree=, "
+            "outcome_type=, or method='gps'.",
         )
     if method == "gps" and treatment_model is None and outcome_model is None:
         import warnings
@@ -220,7 +307,30 @@ def dose_response(
     est.method = method
     est.bandwidth = bandwidth
     est.n_folds = int(n_folds)
+    est.density_floor = density_floor
+    est.trim = trim
+    est.doses = None if doses is None else np.unique(np.asarray(doses, dtype=float))
+    est.hi_options = {
+        "transform": transform,
+        "treat_degree": treat_degree,
+        "gps_degree": gps_degree,
+        "interaction": bool(interaction),
+        "outcome_type": outcome_type,
+    }
+    est.delta = delta
     return est.fit()
+
+
+def _refuse_foreign_options(method: str, **groups: Dict[str, Any]) -> None:
+    """An option of another method would be ignored; say so instead."""
+    for owner, options in groups.items():
+        given = [name for name, value in options.items() if value is not None]
+        if given and owner != method:
+            raise MethodIncompatibility(
+                f"dose_response: {', '.join(given)} belong(s) to "
+                f"method={owner!r}; got method={method!r}.",
+                recovery_hint=f"Add method={owner!r} or drop the option.",
+            )
 
 
 # ======================================================================
@@ -277,6 +387,11 @@ class DoseResponse:
     method: str
     bandwidth: Optional[float]
     n_folds: int
+    density_floor: Optional[float] = None
+    trim: Optional[float] = None
+    doses: Optional[np.ndarray] = None
+    hi_options: Optional[Dict[str, Any]] = None
+    delta: Optional[float] = None
 
     def __init__(
         self,
@@ -355,16 +470,35 @@ class DoseResponse:
         else:
             t_lo, t_hi = self.dose_range
         dose_grid = np.linspace(t_lo, t_hi, self.n_dose_points)
+        if self.doses is not None:
+            dose_grid = self.doses
+            t_lo, t_hi = float(dose_grid[0]), float(dose_grid[-1])
         # Headline contrast: the curve at the 75th minus the 25th
         # percentile of the observed dose. Both paths evaluate the curve
         # pointwise, so the two extra doses leave the grid values as they
         # were.
         q25, q75 = (float(q) for q in np.percentile(T, [25, 75]))
         eval_grid = np.concatenate([dose_grid, [q25, q75]])
-        k = self.n_dose_points
+        k = len(dose_grid)
 
         if getattr(self, "method", "gps") == "dr":
             return self._fit_dr(Y, T, X, dose_grid, t_lo, t_hi, q25, q75)
+        if getattr(self, "method", "gps") == "hirano_imbens":
+            from .hirano_imbens import hirano_imbens_curve
+
+            return hirano_imbens_curve(
+                Y,
+                T,
+                X,
+                dose_grid,
+                (q25, q75),
+                delta=self.delta,
+                n_bootstrap=self.n_bootstrap,
+                alpha=self.alpha,
+                random_state=self.random_state,
+                opts=dict(self.hi_options or {}),
+                covariate_names=self.covariates,
+            )
 
         # Estimate dose-response curve
         full_curve = self._estimate_curve(Y, T, X, eval_grid, n)
@@ -386,8 +520,8 @@ class DoseResponse:
 
         # Average marginal effect (numerical derivative)
         if len(dose_grid) >= 2:
-            dt = dose_grid[1] - dose_grid[0]
-            marginal_effects = np.gradient(dr_curve, dt)
+            spacing = dose_grid[1] - dose_grid[0] if self.doses is None else dose_grid
+            marginal_effects = np.gradient(dr_curve, spacing)
             avg_marginal_effect = float(np.mean(marginal_effects))
         else:
             avg_marginal_effect = 0.0
@@ -421,7 +555,7 @@ class DoseResponse:
 
         model_info = {
             "dose_range": (float(t_lo), float(t_hi)),
-            "n_dose_points": self.n_dose_points,
+            "n_dose_points": k,
             "avg_marginal_effect": avg_marginal_effect,
             "effect_25_to_75": effect_iqr,
             "dose_25": q25,
@@ -471,6 +605,8 @@ class DoseResponse:
             n_folds=self.n_folds,
             random_state=self.random_state,
             alpha=self.alpha,
+            density_floor=self.density_floor,
+            trim=self.trim,
         )
         # The last two evaluation points are the quartiles of the dose.
         effect = float(out["est"][k + 1] - out["est"][k])

@@ -1104,7 +1104,7 @@ class _DoubleMLBase:
         store_oof : bool, default False
             Retain all repeats for ``get_oof()`` and ``get_residuals()``
             (IRM ATE), or the residual table for ``get_residuals()``
-            (PLR / PLIV). Internal retained IRM fits reject subgroup-mean
+            (PLR / PLIV / IIVM). Internal retained IRM fits reject subgroup-mean
             fallback.
         observation_ids : sequence of str or None, default None
             Unique IDs in input row order; generated ordinal IDs otherwise.

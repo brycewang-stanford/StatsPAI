@@ -10,14 +10,14 @@ chi-squared, unlike the rank tests themselves.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, List, Optional, Sequence
+from typing import Any, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import DataInsufficient, MethodIncompatibility
+from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 from ._coint_exog import levels_and_exog
 from .cointegration import _JOHANSEN_TREND_ALIASES, _johansen_residuals
 from .var import _require_independent_series
@@ -34,7 +34,7 @@ class JohansenLRTest(ResultProtocolMixin):
     statistic, df, pvalue : float, int, float
         Likelihood-ratio statistic and its chi-squared reference.
     hypothesis : str
-        ``'beta'``, ``'beta_known'`` or ``'loading'``.
+        ``'beta'``, ``'beta_partial'``, ``'beta_known'`` or ``'loading'``.
     rank : int
         Cointegration rank held fixed under both hypotheses.
     eigenvalues, eigenvalues_restricted : ndarray
@@ -79,6 +79,7 @@ class JohansenLRTest(ResultProtocolMixin):
     def summary(self) -> str:
         what = {
             "beta": "beta = H phi (the same restrictions on every vector)",
+            "beta_partial": "beta = (H phi, psi) (restrictions on some vectors)",
             "beta_known": "the given vectors lie in the cointegration space",
             "loading": "alpha = A psi (restrictions on the loadings)",
         }[self.hypothesis]
@@ -145,6 +146,79 @@ def _matrix(value: Any, rows: int, name: str, row_names: List[str]) -> np.ndarra
     return M
 
 
+def _conditional_rrr(
+    fixed: np.ndarray,
+    span: np.ndarray,
+    count: int,
+    S00: np.ndarray,
+    S01: np.ndarray,
+    S11: np.ndarray,
+) -> np.ndarray:
+    """Best ``count`` vectors in the column space of ``span`` given the
+    cointegrating vectors ``fixed``: reduced-rank regression after both sets
+    of residuals are conditioned on ``fixed' R1``."""
+    P = fixed @ np.linalg.solve(fixed.T @ S11 @ fixed, fixed.T)
+    S00c = S00 - S01 @ P @ S01.T
+    S01c = (S01 - S01 @ P @ S11) @ span
+    S11c = span.T @ (S11 - S11 @ P @ S11) @ span
+    # directions of span that fixed already covers carry no information
+    w, v = np.linalg.eigh((S11c + S11c.T) / 2.0)
+    keep = v[:, w > 1e-10 * w.max()] if w.max() > 0 else v[:, :0]
+    if keep.shape[1] < count:
+        raise MethodIncompatibility(
+            "johansen_lrtest: the restricted and the free vectors coincide.",
+            recovery_hint="Lower restricted_vectors or add columns to beta.",
+        )
+    _, vec = _gen_eig(
+        keep.T @ S01c.T @ np.linalg.solve(S00c, S01c) @ keep, keep.T @ S11c @ keep
+    )
+    return np.asarray(span @ keep @ vec[:, :count])
+
+
+def _partly_restricted(
+    H: np.ndarray,
+    r1: int,
+    r2: int,
+    S00: np.ndarray,
+    S01: np.ndarray,
+    S11: np.ndarray,
+) -> np.ndarray:
+    """Maximum likelihood of ``beta = (H phi, psi)`` with ``r1`` vectors in
+    the span of ``H`` and ``r2`` free ones, by switching between the two
+    blocks (Johansen and Juselius 1992)."""
+
+    def objective(b: np.ndarray) -> float:
+        C = S00 - S01 @ b @ np.linalg.solve(b.T @ S11 @ b, (S01 @ b).T)
+        return float(np.linalg.slogdet(C)[1])
+
+    full = np.eye(S11.shape[0])
+    _, vec_h = _gen_eig(H.T @ S01.T @ np.linalg.solve(S00, S01) @ H, H.T @ S11 @ H)
+    _, vec = _gen_eig(S01.T @ np.linalg.solve(S00, S01), S11)
+    starts = [H @ vec_h[:, :r1]]
+    for i in range(r1 + 1):
+        # leave out one unrestricted vector at a time
+        starts.append(_conditional_rrr(vec[:, i : i + r2], H, r1, S00, S01, S11))
+    best: Tuple[float, np.ndarray] = (np.inf, full)
+    for phi in starts:
+        value = np.inf
+        for _ in range(5000):
+            psi = _conditional_rrr(phi, full, r2, S00, S01, S11)
+            phi = _conditional_rrr(psi, H, r1, S00, S01, S11)
+            new = objective(np.hstack([phi, psi]))
+            if value - new < 1e-15 * max(abs(new), 1.0):
+                break
+            value = new
+        else:
+            raise ConvergenceFailure(
+                "johansen_lrtest: the switching algorithm did not converge.",
+                recovery_hint="The restricted vectors are weakly identified; "
+                "check beta and restricted_vectors.",
+            )
+        if new < best[0]:
+            best = (new, np.hstack([phi, psi]))
+    return best[1]
+
+
 def _normalise(beta: np.ndarray) -> np.ndarray:
     out = beta.copy()
     for j in range(out.shape[1]):
@@ -166,6 +240,7 @@ def johansen_lrtest(
     loading: Any = None,
     exog: Optional[Sequence[str]] = None,
     season: Optional[int] = None,
+    restricted_vectors: Optional[int] = None,
 ) -> JohansenLRTest:
     """Test linear restrictions on the cointegrating vectors or the loadings.
 
@@ -175,6 +250,8 @@ def johansen_lrtest(
     Argument              Hypothesis                     ``urca``
     ====================  =============================  ==================
     ``beta=H``            ``beta = H phi``               ``blrtest``
+    ... and               ``beta = (H phi, psi)``        ``bh6lrtest``
+    ``restricted_vectors``
     ``beta_known=b``      ``beta = (b, psi)``            ``bh5lrtest``
     ``loading=A``         ``alpha = A psi``              ``alrtest``
     ====================  =============================  ==================
@@ -214,6 +291,10 @@ def johansen_lrtest(
     season : int, optional
         Centred seasonal dummies (4 for quarterly data), the first row of
         ``data`` being the first season, as ``urca::ca.jo(season=)``.
+    restricted_vectors : int, optional
+        With ``beta=H``: only this number ``r1 < rank`` of the vectors is a
+        combination of the columns of ``H``, and the other ``r2 = rank - r1``
+        are free. By default all of them are restricted.
 
     Returns
     -------
@@ -237,6 +318,9 @@ def johansen_lrtest(
     * ``beta = H phi``: ``|lambda H'S11H - H'S10 S00^{-1} S01 H| = 0``,
       ``LR = T sum_{i<=r} ln[(1 - lambda*_i) / (1 - lambda_i)]``,
       ``df = r (K - s)``.
+    * ``beta = (H phi, psi)``: the two blocks are estimated in turn, each
+      given the other, until the likelihood stops rising; ``df = r1 (K - s -
+      r2)`` (Johansen and Juselius 1992). It needs ``r1 <= s < K - r2``.
     * ``alpha = A psi``: the same problem after conditioning both sets of
       residuals on ``A_perp' R0``, ``df = r (K - m)``.
     * ``beta = (b, psi)``: the known directions first, then the free ones
@@ -282,6 +366,11 @@ def johansen_lrtest(
         raise MethodIncompatibility(
             "johansen_lrtest: give exactly one of beta=, beta_known=, loading=.",
             recovery_hint="Test one hypothesis per call.",
+        )
+    if restricted_vectors is not None and beta is None:
+        raise MethodIncompatibility(
+            "johansen_lrtest: restricted_vectors= goes with beta=.",
+            recovery_hint="Give the matrix H in beta=.",
         )
     if variables is None:
         variables = data.select_dtypes(include=[np.number]).columns.tolist()
@@ -339,20 +428,37 @@ def johansen_lrtest(
         hypothesis = "beta"
         H = _matrix(beta, K if np.shape(beta)[0] == K else k1, "beta", beta_names[:K])
         s_free = H.shape[1]
-        if not r <= s_free < K + (H.shape[0] - K):
+        r1 = r if restricted_vectors is None else int(restricted_vectors)
+        if not 1 <= r1 <= r or (restricted_vectors is not None and r1 == r):
+            raise MethodIncompatibility(
+                f"johansen_lrtest: restricted_vectors must be from 1 to {r - 1} "
+                f"at rank = {r}, got {restricted_vectors!r}.",
+                recovery_hint="Leave it out to restrict every vector.",
+            )
+        r2 = r - r1
+        if not r1 <= s_free < H.shape[0] - r2:
             raise MethodIncompatibility(
                 f"johansen_lrtest: beta has {s_free} columns; it needs at "
-                f"least rank = {r} and fewer than {H.shape[0]} to restrict "
-                "anything.",
+                f"least {r1} and fewer than {H.shape[0] - r2} to restrict "
+                f"{r1} of {r} vectors.",
+                recovery_hint="Each column of beta is a direction that stays " "free.",
             )
-        df = r * (H.shape[0] - s_free)
+        df = r1 * (H.shape[0] - s_free - r2)
         H = widen(H)
-        lam_r, vec = _gen_eig(
-            H.T @ S01.T @ np.linalg.solve(S00, S01) @ H, H.T @ S11 @ H
-        )
+        if r2:
+            hypothesis = "beta_partial"
+            b_hat = _partly_restricted(H, r1, r2, S00, S01, S11)
+            lam_r, _ = _gen_eig(
+                b_hat.T @ S01.T @ np.linalg.solve(S00, S01) @ b_hat,
+                b_hat.T @ S11 @ b_hat,
+            )
+        else:
+            lam_r, vec = _gen_eig(
+                H.T @ S01.T @ np.linalg.solve(S00, S01) @ H, H.T @ S11 @ H
+            )
+            b_hat = H @ vec[:, :r]
         lam_r = np.clip(lam_r, 0.0, 1.0 - 1e-15)
         stat = T * float(np.sum(np.log((1 - lam_r[:r]) / (1 - lam[:r]))))
-        b_hat = H @ vec[:, :r]
         a_hat = S01 @ b_hat @ np.linalg.inv(b_hat.T @ S11 @ b_hat)
     elif loading is not None:
         hypothesis = "loading"

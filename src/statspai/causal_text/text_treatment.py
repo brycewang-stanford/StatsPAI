@@ -1,4 +1,4 @@
-"""Text-as-treatment estimation (Veitch-Wang-Blei 2020) — MVP.
+"""Text-adjusted treatment effects in the spirit of Veitch, Sridhar and Blei.
 
 Estimate the average treatment effect of a (typically binary)
 treatment indicator while controlling for the confounding variation
@@ -16,11 +16,10 @@ Approach (simplified MVP):
        sandwich formula computed locally (so we don't pull in
        statsmodels for the MVP).
 
-Status: **experimental.**  The full Veitch et al. (2020) recipe uses a
-neural causal effect variational autoencoder (CEVAE) with a separate
-embedding space for treatment-relevant vs outcome-relevant text
-variation.  The MVP uses a single shared low-dimensional projection;
-this is a coarser approximation but produces an unbiased ATE estimate
+Status: **experimental.**  The article fine-tunes a language model with
+propensity and outcome heads (CausalBERT, ``sp.causal_bert`` here).  This
+function adjusts linearly for a fixed embedding instead; it is a coarser
+approximation that produces an unbiased ATE estimate
 under the (strong) assumption that all text-based confounding is
 captured by the projection.
 
@@ -301,7 +300,7 @@ def text_treatment_effect(
         "embedder": embedder if isinstance(embedder, str) else "callable",
         "n_obs": int(n),
         "status": "experimental",
-        "method_family": "text-as-treatment (Veitch-Wang-Blei 2020 MVP)",
+        "method_family": "text-as-treatment (linear adjustment for an embedding)",
     }
 
     _result = TextTreatmentResult(

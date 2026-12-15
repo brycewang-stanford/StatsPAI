@@ -38,7 +38,11 @@ def line_on_time(x: np.ndarray) -> Tuple[float, float]:
 
 
 def seasonal_starts(
-    x: np.ndarray, period: int, years: int, multiplicative: bool
+    x: np.ndarray,
+    period: int,
+    years: int,
+    multiplicative: bool,
+    line: Optional[Tuple[float, float]] = None,
 ) -> Tuple[float, float, np.ndarray]:
     """``a(0)``, ``b(0)`` and ``s(1 - L) .. s(0)`` from the first ``years``
     years (``[TS] tssmooth shwinters``, Methods and formulas).
@@ -47,7 +51,8 @@ def seasonal_starts(
     mean_1 - L b(0) / 2``, seasonal factors from the deviation-adjusted
     values, scaled to sum to ``L``. Additive: the regression of ``x`` on
     time and ``L`` seasonal dummies, ``a(0)`` the season-1 intercept and the
-    seasonal terms relative to it.
+    seasonal terms relative to it. ``line`` replaces ``(a(0), b(0))``; the
+    multiplicative factors, which are ratios to the trend, then use its slope.
     """
     L = period
     block = x[: years * L]
@@ -56,6 +61,8 @@ def seasonal_starts(
         means = Y.mean(axis=1)
         b0 = (means[-1] - means[0]) / ((years - 1) * L)
         a0 = means[0] - L / 2.0 * b0
+        if line is not None:
+            a0, b0 = line
         j = np.arange(1.0, L + 1.0)
         S = Y / (means[:, None] - ((L + 1) / 2.0 - j)[None, :] * b0)
         s = S.mean(axis=0)
@@ -64,7 +71,34 @@ def seasonal_starts(
     D = np.tile(np.eye(L), (years, 1))
     coef = np.linalg.lstsq(np.column_stack([t, D]), block, rcond=None)[0]
     a0 = float(coef[1])
-    return a0, float(coef[0]), coef[1:] - a0
+    seasonal = coef[1:] - a0
+    if line is not None:
+        return line[0], line[1], seasonal
+    return a0, float(coef[0]), seasonal
+
+
+def alternative_starts(
+    x: np.ndarray, period: int, years: int, multiplicative: bool
+) -> Tuple[float, float, np.ndarray]:
+    """Stata's ``altstarts``: ``a(0)`` and ``b(0)`` from the regression of the
+    first ``years`` years on time alone, the seasonal terms from the season
+    means relative to the overall mean (ratios or differences)."""
+    block = x[: years * period]
+    a0, b0 = line_on_time(block)
+    means = block.reshape(years, period).mean(axis=0)
+    mu = block.mean()
+    return a0, b0, means / mu if multiplicative else means - mu
+
+
+def normalise_seasonal(
+    level: float, slope: float, seasonal: np.ndarray, multiplicative: bool
+) -> Tuple[float, float, np.ndarray]:
+    """Seasonal terms with mean one (multiplicative) or zero (additive), the
+    level (and slope) changed so that every forecast stays what it was."""
+    m = float(seasonal.mean())
+    if multiplicative:
+        return level * m, slope * m, seasonal / m
+    return level + m, slope, seasonal - m
 
 
 # ---------------------------------------------------------------------------
@@ -199,16 +233,36 @@ def minimise_sse(
 # ---------------------------------------------------------------------------
 
 
-def running_median(x: np.ndarray, span: int) -> np.ndarray:
-    """Running median of an odd span; near the ends the window shrinks to the
-    longest odd window that fits, so the end points are copied."""
-    out = x.copy()
-    h = span // 2
+def running_median(x: np.ndarray, span: int, offset: int = 0) -> np.ndarray:
+    """Running median of any span.
+
+    Odd span: one value per input value, the window shrinking near the ends
+    to the longest odd window that fits, so the end points are copied. Even
+    span: the medians sit half-way between observations, the window shrinking
+    to the longest even window that fits, and the two end values are copied.
+    ``offset`` says where the input sits: 0 on the observations, 1 on the
+    half-way points (one value more than there are observations). An even
+    span moves from one to the other, so a pair of them returns a series of
+    the original length, whose end values are the ends of the half-point
+    series, copied.
+    """
     n = x.size
-    for t in range(n):
-        k = min(h, t, n - 1 - t)
-        out[t] = np.median(x[t - k : t + k + 1])
-    return out
+    if span % 2:
+        out = x.copy()
+        h = span // 2
+        for t in range(n):
+            k = min(h, t, n - 1 - t)
+            out[t] = np.median(x[t - k : t + k + 1])
+        return out
+    h = span // 2
+    mids = np.empty(n - 1)
+    for t in range(1, n):  # between x[t - 1] and x[t]
+        k = min(h, t, n - t)
+        mids[t - 1] = np.median(x[t - k : t + k])
+    if offset:
+        mids[0], mids[-1] = x[0], x[-1]
+        return mids
+    return np.r_[x[0], mids, x[-1]]
 
 
 def hanning(x: np.ndarray) -> np.ndarray:
@@ -218,36 +272,82 @@ def hanning(x: np.ndarray) -> np.ndarray:
     return out
 
 
-def end_point(smooth: np.ndarray, raw: np.ndarray) -> np.ndarray:
-    """Tukey's end-point rule: median of the data value, the smoothed
-    neighbour and the straight-line extrapolation from the next two."""
-    out = smooth.copy()
-    out[0] = np.median([raw[0], smooth[1], 3.0 * smooth[1] - 2.0 * smooth[2]])
-    out[-1] = np.median([raw[-1], smooth[-2], 3.0 * smooth[-2] - 2.0 * smooth[-3]])
+def _end_rule(end: float, inner: float, next_inner: float) -> float:
+    """Median of the end value, its neighbour and the straight line through the
+    next two, ``3 inner - 2 next_inner``. Written so that the extrapolation of
+    a flat stretch is exactly its level: ``3 v - 2 v`` need not equal ``v`` in
+    floating point, and the splitting operator compares values for equality."""
+    return float(np.median([end, inner, inner + 2.0 * (inner - next_inner)]))
+
+
+def end_point(z: np.ndarray) -> np.ndarray:
+    """Tukey's end-point rule at both ends of the series."""
+    out = z.copy()
+    out[0] = _end_rule(z[0], z[1], z[2])
+    out[-1] = _end_rule(z[-1], z[-2], z[-3])
     return out
 
 
+def repeated_median(x: np.ndarray, span: int) -> np.ndarray:
+    """Odd-span running median repeated until nothing changes."""
+    y = x
+    for _ in range(10 * x.size + 10):
+        z = running_median(y, span)
+        if np.array_equal(z, y):
+            break
+        y = z
+    return y
+
+
+def split(y: np.ndarray) -> np.ndarray:
+    """Tukey's splitting operator: wherever two adjacent equal values form a
+    peak or a valley, the series is cut between them, the end-point rule
+    sets the two values from their own side, and the rejoined series is
+    smoothed by repeated medians of three. As in Stata's ``smooth``, a flat in
+    positions 2 and 3 is left alone (there is no second value before it to
+    extrapolate from), and of one in positions ``n - 2`` and ``n - 1`` only
+    the left value is reset."""
+    n = y.size
+    out = y.copy()
+    for t in range(2, n - 2):
+        if y[t] != y[t + 1]:
+            continue
+        if (y[t - 1] - y[t]) * (y[t + 2] - y[t]) > 0.0:
+            out[t] = _end_rule(y[t], y[t - 1], y[t - 2])
+            if t + 3 < n:
+                out[t + 1] = _end_rule(y[t], y[t + 2], y[t + 3])
+    return repeated_median(out, 3)
+
+
 def nonlinear(x: np.ndarray, steps: Sequence[str]) -> np.ndarray:
-    """Apply the parsed smoother steps left to right: an odd digit is a
-    running median, ``"r"`` repeats the preceding median until nothing
-    changes, ``"h"`` is hanning and ``"e"`` the end-point rule."""
+    """Apply the parsed smoother steps left to right: a digit is a running
+    median of that span, a digit or ``"s"`` followed by ``"r"`` is repeated
+    until nothing changes, ``"s"`` is splitting, ``"h"`` hanning and ``"e"``
+    the end-point rule. Even spans come in pairs (checked by the caller)."""
     y = x.copy()
-    last_span: Optional[int] = None
-    for step in steps:
+    offset = 0
+    for i, step in enumerate(steps):
+        repeat = i + 1 < len(steps) and steps[i + 1] == "r"
         if step.isdigit():
-            last_span = int(step)
-            y = running_median(y, last_span)
-        elif step == "r":
-            assert last_span is not None
-            for _ in range(10 * x.size + 10):
-                z = running_median(y, last_span)
+            span = int(step)
+            if span % 2 == 0:
+                y = running_median(y, span, offset)
+                offset = 1 - offset
+            elif repeat:
+                y = repeated_median(y, span)
+            else:
+                y = running_median(y, span)
+        elif step == "s":
+            z = split(y)
+            for _ in range(10 * x.size + 10 if repeat else 0):
                 if np.array_equal(z, y):
                     break
-                y = z
+                y, z = z, split(z)
+            y = z
         elif step == "h":
             y = hanning(y)
-        else:  # "e"
-            y = end_point(y, x)
+        elif step == "e":
+            y = end_point(y)
     return y
 
 

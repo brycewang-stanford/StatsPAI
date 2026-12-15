@@ -13,12 +13,16 @@ Both statistics are computed as the R package TSA's ``Keenan.test`` and
 ``Tsay.test`` compute them (checked as black boxes), and the order is by
 default chosen as R's ``ar()`` chooses it: the Akaike criterion of the
 Yule-Walker fits up to ``floor(10 log10 n)`` lags.
+
+``prnd_test`` is the portmanteau test of Pena and Rodriguez on the
+determinant of the autocorrelation matrix, for a series, its absolute
+values or the residuals of a fitted model.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Any, ClassVar, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -27,7 +31,13 @@ from scipy import stats
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
-__all__ = ["keenan_test", "tsay_test", "NonlinearityTestResult"]
+__all__ = [
+    "keenan_test",
+    "tsay_test",
+    "prnd_test",
+    "NonlinearityTestResult",
+    "PortmanteauTestResult",
+]
 
 
 @dataclass
@@ -175,6 +185,17 @@ def _resid(X: np.ndarray, v: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     return v - fit, fit
 
 
+def _t_ratios(X: np.ndarray, v: np.ndarray) -> np.ndarray:
+    """Least-squares t-ratios of ``v`` on ``X``."""
+    Q, R = np.linalg.qr(X)
+    b = np.linalg.solve(R, Q.T @ v)
+    e = v - X @ b
+    s2 = float(e @ e) / (X.shape[0] - X.shape[1])
+    r_inv = np.linalg.inv(R)
+    out: np.ndarray = b / np.sqrt(s2 * np.sum(r_inv**2, axis=1))
+    return out
+
+
 def keenan_test(
     y: Any, order: Optional[int] = None, constant: bool = True
 ) -> NonlinearityTestResult:
@@ -253,7 +274,10 @@ def keenan_test(
 
 
 def tsay_test(
-    y: Any, order: Optional[int] = None, constant: bool = True
+    y: Any,
+    order: Optional[int] = None,
+    constant: bool = True,
+    min_abs_t: float = 0.0,
 ) -> NonlinearityTestResult:
     """Tsay's F test of linearity against quadratic terms in the lags.
 
@@ -266,6 +290,11 @@ def tsay_test(
         :func:`_ar_order_aic` (at least 1).
     constant : bool, default True
         Include an intercept (R's ``TSA::Tsay.test`` does).
+    min_abs_t : float, default 0.0
+        Build the products only from the lags whose t-ratio in the linear
+        autoregression is at least this large in absolute value, the
+        ``thres=`` of ``NTS::F.test``. It saves degrees of freedom at a
+        high order; when no lag passes, all are used.
 
     Returns
     -------
@@ -273,7 +302,9 @@ def tsay_test(
         The F statistic ``((RSS_0 - RSS_1) / k) / (RSS_1 / (n - m - p -
         k))`` of adding the ``k = m (m + 1) / 2`` products ``y_{t-i}
         y_{t-j}`` (``i <= j``) to the autoregression, with ``p`` its
-        number of coefficients and ``n - m`` observations.
+        number of coefficients and ``n - m`` observations. With
+        ``min_abs_t`` the products of the ``s`` lags kept, ``k = s (s +
+        1) / 2``.
 
     Examples
     --------
@@ -287,8 +318,18 @@ def tsay_test(
     x, m, selected = _prepare(y, order, "tsay_test")
     X, target = _lag_matrix(x, m, constant)
     lags = X[:, int(constant) :]
+    use = np.arange(m)
+    if not float(min_abs_t) >= 0.0:
+        raise MethodIncompatibility(
+            f"tsay_test: min_abs_t={min_abs_t!r} must be zero or positive.",
+            recovery_hint="1.645 keeps the lags significant at 10%.",
+        )
+    if min_abs_t > 0.0:
+        t_lags = np.abs(_t_ratios(X, target))[int(constant) :]
+        passed = np.flatnonzero(t_lags >= float(min_abs_t))
+        use = passed if passed.size else use
     prods = np.column_stack(
-        [lags[:, i] * lags[:, j] for i in range(m) for j in range(i, m)]
+        [lags[:, i] * lags[:, j] for a, i in enumerate(use) for j in use[a:]]
     )
     k = prods.shape[1]
     n_used = target.size
@@ -316,4 +357,183 @@ def tsay_test(
         order_selected=selected,
         constant=bool(constant),
         n_obs=int(n_used),
+    )
+
+
+@dataclass
+class PortmanteauTestResult(ResultProtocolMixin):
+    """Outcome of :func:`prnd_test`.
+
+    Attributes
+    ----------
+    test : str
+    statistic, pvalue : float
+        ``ND`` and its upper-tail normal probability.
+    determinant_statistic : float
+        ``D = -n / (m + 1) log |R_m|``.
+    gamma_pvalue : float
+        Upper tail of ``D`` under the gamma approximation.
+    shape, rate : float
+        Parameters of that gamma distribution.
+    lags, model_df, n_obs : int
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import statspai as sp
+    >>> res = sp.prnd_test(np.random.default_rng(0).standard_normal(400), 8)
+    >>> isinstance(res, sp.PortmanteauTestResult), res.lags
+    (True, 8)
+    """
+
+    test: str
+    statistic: float
+    pvalue: float
+    determinant_statistic: float
+    gamma_pvalue: float
+    shape: float
+    rate: float
+    lags: int
+    model_df: int
+    n_obs: int
+
+    _citation_keys: ClassVar[Tuple[str, ...]] = ("pena2006log",)
+
+    def summary(self) -> str:
+        return (
+            f"{self.test}, {self.lags} lags"
+            f"{f', {self.model_df} fitted ARMA terms' if self.model_df else ''}, "
+            f"n = {self.n_obs}\n"
+            f"ND = {self.statistic:.4f}, p = {self.pvalue:.4g} "
+            f"(gamma approximation: D = {self.determinant_statistic:.4f}, "
+            f"p = {self.gamma_pvalue:.4g})"
+        )
+
+    def __repr__(self) -> str:
+        return self.summary()
+
+
+def prnd_test(
+    y: Any, lags: int = 10, model_df: int = 0, standardize: bool = True
+) -> PortmanteauTestResult:
+    """Pena-Rodriguez portmanteau test on the autocorrelation matrix.
+
+    Parameters
+    ----------
+    y : array-like or pandas.Series
+        A series, its absolute or squared values (a test of nonlinearity
+        or of changing volatility), or the residuals of an ARMA model.
+    lags : int, default 10
+        Largest lag ``m``.
+    model_df : int, default 0
+        ``p + q`` when ``y`` holds the residuals of an ARMA(p, q).
+    standardize : bool, default True
+        Multiply the squared autocorrelation at lag ``k`` by ``(n + 2) /
+        (n - k)``, the Ljung-Box correction. ``False`` uses the plain ones.
+
+    Returns
+    -------
+    PortmanteauTestResult
+        ``D = -n / (m + 1) log |R_m|`` with ``R_m`` the autocorrelation
+        matrix of order ``m + 1``, its gamma p-value, and ``ND``, the power
+        of ``D`` that is nearly standard normal. Large values reject; the
+        p-values are upper-tail.
+
+    Raises
+    ------
+    MethodIncompatibility
+        The approximation has no positive parameters for this ``lags`` and
+        ``model_df`` (take more lags).
+
+    Notes
+    -----
+    Under independence ``D`` behaves like ``sum_k w_k chi2_1`` with ``w_k =
+    (m + 1 - k) / (m + 1)``; the gamma distribution matches its first two
+    moments and the power in ``ND`` its third.
+
+    ``NTS::PRnd`` (version 1.1.3) multiplies by ``1 / sqrt(shape)`` where
+    the standardisation needs ``sqrt(shape)``: its statistic is ours
+    divided by ``shape`` (3.9 for 10 lags), with standard deviation 0.26
+    and not 1 under independence, so it almost never rejects. It also
+    scales the autocorrelation, not its square, by ``(n + 2) / (n - k)``.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import statspai as sp
+    >>> rng = np.random.default_rng(1)
+    >>> e = rng.standard_normal(500)
+    >>> y = e[1:] + 0.4 * e[:-1]
+    >>> bool(sp.prnd_test(y, lags=8).pvalue < 0.001)
+    True
+
+    References
+    ----------
+    [@pena2006log]
+    """
+    for nm, v, low in (("lags", lags, 1), ("model_df", model_df, 0)):
+        if isinstance(v, bool) or int(v) != v or v < low:
+            raise MethodIncompatibility(
+                f"prnd_test: {nm}={v!r} must be an integer of at least {low}.",
+                recovery_hint=f"Pass {nm} as a whole number.",
+            )
+    x, m, _ = _prepare(y, int(lags), "prnd_test")
+    s = int(model_df)
+    n = x.size
+    if n < m + 2:
+        raise DataInsufficient(
+            f"prnd_test: {n} observations are too few for {m} lags.",
+            recovery_hint="Use fewer lags.",
+        )
+    xc = x - x.mean()
+    c0 = float(xc @ xc)
+    if not c0 > 0:
+        raise DataInsufficient("prnd_test: the series is constant.")
+    r = np.array([1.0] + [float(xc[: n - k] @ xc[k:]) / c0 for k in range(1, m + 1)])
+    if standardize:
+        r[1:] *= np.sqrt((n + 2.0) / (n - np.arange(1, m + 1)))
+    from scipy.linalg import toeplitz
+
+    sign, logdet = np.linalg.slogdet(toeplitz(r))
+    if sign <= 0:
+        raise MethodIncompatibility(
+            "prnd_test: the standardised autocorrelation matrix is not "
+            "positive definite (the series is close to a unit root or short "
+            "for this many lags).",
+            recovery_hint="Use fewer lags or standardize=False.",
+        )
+    d_stat = float(-n / (m + 1.0) * logdet)
+    # cumulants of sum_k w_k chi2_1, less the s terms lost to the ARMA fit
+    k1 = m / 2.0 - s
+    half_k2 = m * (2.0 * m + 1.0) / (6.0 * (m + 1.0)) - s
+    eighth_k3 = m * m / (4.0 * (m + 1.0)) - s
+    if min(k1, half_k2) <= 0:
+        raise MethodIncompatibility(
+            f"prnd_test: {m} lags are too few with {s} fitted ARMA terms.",
+            recovery_hint="Use more lags.",
+            diagnostics={"lags": m, "model_df": s},
+        )
+    shape = k1 * k1 / (2.0 * half_k2)
+    rate = k1 / (2.0 * half_k2)
+    power = 1.0 - 2.0 * k1 * eighth_k3 / (3.0 * half_k2**2)
+    if not power > 0:
+        raise MethodIncompatibility(
+            f"prnd_test: the normal approximation is not defined for {m} lags "
+            f"with {s} fitted ARMA terms.",
+            recovery_hint="Use more lags.",
+            diagnostics={"lags": m, "model_df": s},
+        )
+    centre = 1.0 + power * (power - 1.0) / (2.0 * shape)
+    nd = float(((d_stat / k1) ** power - centre) * np.sqrt(shape) / power)
+    return PortmanteauTestResult(
+        test="Pena-Rodriguez portmanteau test",
+        statistic=nd,
+        pvalue=float(stats.norm.sf(nd)),
+        determinant_statistic=d_stat,
+        gamma_pvalue=float(stats.gamma.sf(d_stat, shape, scale=1.0 / rate)),
+        shape=float(shape),
+        rate=float(rate),
+        lags=m,
+        model_df=s,
+        n_obs=n,
     )

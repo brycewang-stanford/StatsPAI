@@ -14,7 +14,7 @@
   (``deviance / n``), the value R ``logLik`` reports and Stata reports for
   the Gaussian family.
 * ``split_glm_vce`` / ``opg_glm_cov``: ``vce='opg'`` and
-  ``vce='hac nwest L'`` (Stata grammar) for ``sp.glm``.
+  ``vce='hac kernel L'`` (Stata grammar) for ``sp.glm``.
 
 Families are told apart by ``family.name`` so this module does not import
 ``glm.py``.
@@ -31,7 +31,13 @@ from scipy import special
 
 from ..exceptions import ConvergenceFailure, MethodIncompatibility, NumericalInstability
 
-_POSITIVE_MEAN = ("poisson", "gamma", "inverse_gaussian", "negative_binomial")
+_POSITIVE_MEAN = (
+    "poisson",
+    "gamma",
+    "inverse_gaussian",
+    "negative_binomial",
+    "tweedie",
+)
 _MAX_HALVINGS = 30
 
 
@@ -40,6 +46,8 @@ def _mu_in_support(family: Any, mu: np.ndarray) -> bool:
     binomial mean is left to the clamp below, as it always was."""
     if not np.all(np.isfinite(mu)):
         return False
+    if hasattr(family, "mean_ok"):  # sp.custom_family(bounds=)
+        return bool(family.mean_ok(mu))
     if family.name in _POSITIVE_MEAN:
         return bool(np.all(mu > 0))
     return True
@@ -49,7 +57,7 @@ def _clamp_mu(family: Any, mu: np.ndarray) -> np.ndarray:
     """Keep the IRLS weights, variance and deviance finite."""
     if family.name == "binomial":
         return np.clip(mu, 1e-15, 1 - 1e-15)
-    if family.name == "gaussian":
+    if family.name == "gaussian" or hasattr(family, "mean_ok"):
         return mu
     return np.clip(mu, 1e-15, 1e15)
 
@@ -124,7 +132,11 @@ def irls(
             )
         mu = _clamp_mu(family, mu_raw)
         dev_new = family.deviance(y, mu, weights)
-        if params_old is not None and not np.isfinite(dev_new):
+        if (
+            params_old is not None
+            and not np.isfinite(dev_new)
+            and getattr(family, "deviance_exists", True)
+        ):
             params, eta, mu_raw = _halve(
                 X,
                 offset,
@@ -157,7 +169,10 @@ def irls(
             param_change = np.max(np.abs(params - params_old)) / (
                 np.max(np.abs(params)) + 1e-10
             )
-            if param_change < tol:
+            # with no deviance at all the coefficients are the only guide
+            if param_change < (
+                tol if getattr(family, "deviance_exists", True) else min(tol, 1e-11)
+            ):
                 converged = True
                 break
 
@@ -358,7 +373,7 @@ def nb_alpha_newton(
 # --------------------------------------------------------------------------
 
 _VCE_WRAPPER = re.compile(r"^\s*vce\s*\((?P<body>.*)\)\s*$", re.IGNORECASE)
-_HAC = re.compile(r"^hac(?:\s+(?P<kernel>[a-z]+))?(?:\s+(?P<lags>\S+))?$")
+_HAC = re.compile(r"^hac(?:\s+(?P<kernel>[a-z_]+))?(?:\s+(?P<lags>\S+))?$")
 
 
 def _check_lags(lags: Any) -> int:
@@ -380,14 +395,15 @@ def _check_lags(lags: Any) -> int:
 
 def split_glm_vce(
     robust: Any, cluster: Any, weights: Any, lags: Any
-) -> Tuple[Any, bool, Optional[int]]:
-    """Take ``opg`` and Stata's ``hac nwest L`` out of ``robust=``.
+) -> Tuple[Any, bool, Optional[int], Optional[str]]:
+    """Take ``opg`` and Stata's ``hac kernel L`` out of ``robust=``.
 
-    Returns ``(robust, is_opg, lags)``. ``robust`` comes back in a form
-    the shared parser accepts (``'nonrobust'`` for OPG, ``'hac'`` for a
-    HAC request).
+    Returns ``(robust, is_opg, lags, kernel)``. ``robust`` comes back in a
+    form the shared parser accepts (``'nonrobust'`` for OPG, ``'hac'`` for a
+    HAC request); ``kernel`` is None unless the request names one.
     """
     from ._count_vce import split_opg_request
+    from ._glm_hac import hac_kernel_name
 
     robust, is_opg = split_opg_request(robust, cluster, weights, "glm")
     if lags is not None:
@@ -398,26 +414,21 @@ def split_glm_vce(
                 "glm: lags= is for robust='hac', not 'opg'.",
                 recovery_hint="Drop lags= or pass robust='hac'.",
             )
-        return robust, True, None
+        return robust, True, None, None
     if not isinstance(robust, str):
-        return robust, False, lags
+        return robust, False, lags, None
     text = robust.strip()
     wrapped = _VCE_WRAPPER.match(text)
     if wrapped is not None:
         text = wrapped.group("body").strip()
     hac = _HAC.match(text.lower().replace(",", " ").strip())
     if hac is None:
-        return robust, False, lags
+        return robust, False, lags, None
     kernel, inline = hac.group("kernel"), hac.group("lags")
     if kernel is not None and kernel.isdigit() and inline is None:
         kernel, inline = None, kernel
-    if kernel not in (None, "nwest", "bartlett"):
-        raise MethodIncompatibility(
-            f"glm: the HAC kernel {kernel!r} is not available; only the "
-            "Newey-West (Bartlett) kernel is.",
-            recovery_hint="Write robust='hac nwest 4' or robust='hac', lags=4.",
-            diagnostics={"robust": robust},
-        )
+    if kernel is not None:
+        kernel = hac_kernel_name(kernel)
     if inline is not None:
         inline_lags = _check_lags(float(inline) if _is_number(inline) else inline)
         if lags is not None and lags != inline_lags:
@@ -427,7 +438,7 @@ def split_glm_vce(
                 recovery_hint="Give the number of lags once.",
             )
         lags = inline_lags
-    return "hac", False, lags
+    return "hac", False, lags, kernel
 
 
 def _is_number(text: str) -> bool:

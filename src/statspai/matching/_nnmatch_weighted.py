@@ -70,6 +70,17 @@ def weighted_metric_transform(X: np.ndarray, metric: str, w: np.ndarray) -> np.n
     return X @ L
 
 
+def counted_weights(w: np.ndarray, dtol: float) -> np.ndarray:
+    """The weights that are added up to decide when a set is complete.
+
+    ``dtol=0`` asks for the comparisons of ``nnmatch.ado``, which holds the
+    weights in single precision.
+    """
+    if dtol > 0:
+        return w
+    return np.asarray(w, dtype=np.float32).astype(float)
+
+
 def weighted_neighbour_sets(
     Xw_rows: np.ndarray,
     Xw_pool: np.ndarray,
@@ -84,7 +95,11 @@ def weighted_neighbour_sets(
     """For each row, the pool positions nearest to it whose weights first
     reach ``need[row]``, every unit within ``dtol`` of the last distance
     included. A row whose admissible units weigh less keeps all of them.
+    Weights that miss the target by rounding only have reached it; with
+    ``dtol=0`` the sum of :func:`counted_weights` is compared exactly.
     """
+    slack = 1e-9 if dtol > 0 else 0.0
+    w_reach = counted_weights(w_pool, dtol)
     out: List[np.ndarray] = []
     for start in range(0, Xw_rows.shape[0], _CHUNK):
         block = Xw_rows[start : start + _CHUNK]
@@ -100,9 +115,9 @@ def weighted_neighbour_sets(
             d = dist[r]
             order = np.argsort(d, kind="stable")
             finite = np.isfinite(d[order])
-            cum = np.cumsum(np.where(finite, w_pool[order], 0.0))
+            cum = np.cumsum(np.where(finite, w_reach[order], 0.0))
             target = float(need[start + r])
-            hit = np.flatnonzero(finite & (cum >= target - 1e-9 * max(1.0, target)))
+            hit = np.flatnonzero(finite & (cum >= target - slack * max(1.0, target)))
             if hit.size == 0:
                 out.append(np.flatnonzero(np.isfinite(d)))
             else:

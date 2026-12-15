@@ -516,6 +516,11 @@ def bayes_mnprobit(
     continue_from: Any = None,
     verbose: bool = False,
     keep_burnin: bool = False,
+    chid: Optional[str] = None,
+    alt: Optional[str] = None,
+    case_vars: Optional[Sequence[str]] = None,
+    base: Any = None,
+    constants: bool = True,
 ) -> BayesRegressResult:
     """Bayesian multinomial probit.
 
@@ -528,8 +533,12 @@ def bayes_mnprobit(
     Parameters
     ----------
     formula : str
-        ``"choice ~ x1 + x2"``. The regressors describe the decision
-        maker; every non-base category gets its own coefficients.
+        ``"choice ~ x1 + x2"``. Without ``chid=`` / ``alt=`` the data
+        have one row per decision maker, the regressors describe him and
+        every non-base category gets its own coefficients. With them the
+        data are in long form, ``choice`` is 1 on the chosen row, and the
+        right-hand side lists attributes that vary over the alternatives
+        (price), one coefficient each.
     data : DataFrame
         Rows with a missing value in the outcome or a regressor are dropped
         before fitting (listwise deletion), with an ``AssumptionWarning`` that
@@ -564,6 +573,17 @@ def bayes_mnprobit(
         Keep the burn-in iterations in ``result.burnin_draws`` (shown
         by ``plot(kind='trace')``); they are never used in the
         summaries.
+    chid, alt : str, optional
+        Long form (R ``bayesm::rmnpGibbs``, Stata ``cmmprobit``): the case
+        identifier and the column naming the alternatives. Every case must
+        list every alternative once.
+    case_vars : list of str, optional
+        Long form: variables that are constant within a case, one
+        coefficient per alternative but the base.
+    base : optional
+        Long form: base alternative; the first in sorted order by default.
+    constants : bool, default True
+        Long form: a constant for every alternative but the base.
 
     Returns
     -------
@@ -573,7 +593,10 @@ def bayes_mnprobit(
         that level relative to the base, in units of the standard
         deviation of the first utility difference. ``var(level)`` and
         ``cov(a,b)`` are the covariance of the utility differences
-        relative to its first element.
+        relative to its first element. In long form the attributes'
+        coefficients carry their own names, the result is a
+        :class:`BayesChoiceResult` and ``predict()`` gives the choice
+        probabilities (GHK simulation, 200 points per posterior draw).
 
     Notes
     -----
@@ -596,6 +619,18 @@ def bayes_mnprobit(
     >>> list(fit.params.index)[:4]
     ['b:Intercept', 'b:x', 'c:Intercept', 'c:x']
 
+    Attributes of the alternatives, data in long form:
+
+    >>> d = pd.DataFrame({"case": np.repeat(np.arange(n), 3),
+    ...                   "alt": np.tile(["a", "b", "c"], n),
+    ...                   "price": rng.normal(size=3 * n)})
+    >>> v = -d["price"] + rng.normal(size=3 * n)
+    >>> d["pick"] = (v == v.groupby(d["case"]).transform("max")).astype(int)
+    >>> fit = sp.bayes_mnprobit("pick ~ price", d, chid="case", alt="alt",
+    ...                         draws=500, burnin=200, seed=1)
+    >>> list(fit.params.index)[:3]
+    ['price', 'b:Intercept', 'c:Intercept']
+
     References
     ----------
     mcculloch1994exact, rossi2005bayesian
@@ -613,6 +648,33 @@ def bayes_mnprobit(
     if not isinstance(formula, str) or "~" not in formula:
         raise MethodIncompatibility(
             f"formula must look like 'choice ~ x1 + x2'; got {formula!r}."
+        )
+    if chid is not None or alt is not None:
+        from ._mnp_long import fit_long
+
+        return fit_long(
+            data,
+            formula,
+            chid,
+            alt,
+            case_vars,
+            base,
+            constants,
+            prior_mean,
+            prior_var,
+            sigma_prior,
+            draws,
+            burnin,
+            thin,
+            chains,
+            seed,
+            level,
+            ctl,
+        )
+    if case_vars or base is not None or constants is not True:
+        raise MethodIncompatibility(
+            "sp.bayes_mnprobit: case_vars=, base= and constants= are for data "
+            "in long form; pass chid= and alt= as well."
         )
     lhs = formula.split("~", 1)[0].strip()
     if lhs not in data.columns:

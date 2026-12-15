@@ -184,7 +184,7 @@ def test_hac_zero_lags_is_hc0(counts):
         {"robust": "robust", "lags": 2},
         {"robust": "hac", "lags": -1},
         {"robust": "hac", "lags": 1.5},
-        {"robust": "hac gallant 3"},
+        {"robust": "hac triangle 3"},
         {"robust": "hac nwest 3", "lags": 2},
     ],
 )
@@ -297,7 +297,7 @@ def test_nb_canonical_link_matches_stata(counts):
         {"family": "poisson", "nb_alpha": 0.5},
         {"family": "negative_binomial", "nb_alpha": 0.0},
         {"family": "negative_binomial", "nb_alpha": -1.0},
-        {"family": "negative_binomial", "link": "nbinomial"},
+        {"family": "poisson", "link": "nbinomial"},
     ],
 )
 def test_nb_alpha_refusals(counts, kwargs):

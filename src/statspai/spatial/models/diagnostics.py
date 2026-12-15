@@ -10,12 +10,14 @@ Five tests, each distributed χ² under H0:
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
 from scipy import stats as sp_stats
 
+from ...exceptions import MethodIncompatibility
 from .ml import _coerce_W, _parse_formula
 
 
@@ -109,7 +111,7 @@ def lm_tests(
 
     def pv(stat: float, df: int = 1) -> float:
         if not np.isfinite(stat) or stat < 0:
-            return np.nan
+            return float("nan")
         return float(sp_stats.chi2.sf(stat, df=df))
 
     return {
@@ -128,8 +130,13 @@ def moran_residuals(
     X: Optional[np.ndarray] = None,
     alternative: str = "two-sided",
     details: bool = False,
+    method: str = "normal",
 ) -> Union[Tuple[float, float], Any]:
     """Moran's I applied to regression residuals (quick LM-err companion).
+
+    With ``X`` the null distribution can be the normal approximation
+    (R ``spdep::lm.morantest``), the saddlepoint approximation
+    (``lm.morantest.sad``) or the exact one (``lm.morantest.exact``).
 
     Parameters
     ----------
@@ -158,6 +165,16 @@ def moran_residuals(
         Return a ``SpatialStatistic`` with ``value`` (I), ``expectation``
         (E[I]), ``variance`` (Var[I]), ``z_score`` and ``p_norm`` instead of
         the ``(I, p)`` tuple -- the estimate vector ``lm.morantest`` prints.
+    method : {"normal", "saddlepoint", "exact"}, default "normal"
+        Null distribution of I. ``"exact"`` inverts the characteristic
+        function of the ratio of quadratic forms under normal errors
+        ([@imhof1961computing]), ``"saddlepoint"`` approximates it
+        ([@tiefelsdorf2002saddlepoint]). Both need ``X`` and the eigenvalues
+        of an ``n x n`` matrix, so keep ``n`` in the low thousands. The
+        ``z_score`` of ``details=True`` is then the normal deviate with the
+        same upper tail (the "standard deviate" R prints) and ``p_norm`` its
+        p-value. For a weighted regression pass ``sqrt(w) * e`` and
+        ``sqrt(w) * X``.
 
     Returns
     -------
@@ -175,17 +192,47 @@ def moran_residuals(
     >>> I, p = sp.moran_residuals(resid, w)
     >>> bool(np.isfinite(I) and np.isfinite(p))
     True
+    >>> I2, p2 = sp.moran_residuals(
+    ...     resid - resid.mean(), w, X=np.ones((80, 1)), method="exact"
+    ... )
+    >>> bool(0 <= p2 <= 1)
+    True
+
+    See Also
+    --------
+    moran_local_residuals : The local statistics, with the same methods.
     """
     from ..esda._base import SpatialStatistic
     from ..esda.moran import _check_alternative, _normal_p, moran
 
     alt = _check_alternative(alternative)
+    if method not in ("normal", "saddlepoint", "exact"):
+        raise MethodIncompatibility(
+            "moran_residuals: method must be 'normal', 'saddlepoint' or "
+            f"'exact'; got {method!r}.",
+            recovery_hint="Pick one of the three null distributions.",
+        )
+    if method != "normal" and X is None:
+        raise MethodIncompatibility(
+            f"moran_residuals: method={method!r} needs the design matrix X.",
+            recovery_hint="Pass X= with the regression's constant; for the raw "
+            "variable pass its deviations from the mean and X=np.ones((n, 1)).",
+        )
     u = np.asarray(residuals, dtype=float).ravel()
     M = _coerce_W(W, n_expected=len(u), row_normalize=row_normalize)
 
-    def _out(I: float, EI: float, VI: float, null: str) -> Any:  # noqa: E741
-        zi = (I - EI) / np.sqrt(VI)
-        p = float(_normal_p(zi, alt))
+    def _out(
+        I: float,  # noqa: E741
+        EI: float,
+        VI: float,
+        null: str,
+        tail: Optional[Tuple[float, float]] = None,
+    ) -> Any:
+        if tail is None:
+            zi = (I - EI) / np.sqrt(VI)
+            p = float(_normal_p(zi, alt))
+        else:
+            zi, p = tail
         if not details:
             return I, p
         return SpatialStatistic(
@@ -195,7 +242,7 @@ def moran_residuals(
             variance=float(VI),
             z_score=float(zi),
             p_norm=p,
-            extras={"alternative": alt, "null": null},
+            extras={"alternative": alt, "null": null, "method": method},
         )
 
     if X is None:
@@ -233,7 +280,26 @@ def moran_residuals(
             recovery_hint="Check that X has fewer columns than n - 2 and that "
             "W has non-zero links.",
         )
-    return _out(I, EI, VI, "regression residuals")
+    if method == "normal":
+        return _out(I, EI, VI, "regression residuals")
+    from ..esda._quadform import (
+        deviate,
+        exact_upper,
+        residual_basis,
+        residual_eigenvalues,
+        saddlepoint_upper,
+        two_sided,
+    )
+
+    basis, _ = residual_basis(Xd)
+    gamma = residual_eigenvalues(U * (n / S0), basis)
+    if method == "exact":
+        upper = exact_upper(gamma, I)
+        tail = (deviate(upper), two_sided(upper, alt))
+    else:
+        zs = saddlepoint_upper(gamma, I)[0]
+        tail = (zs, float(_normal_p(zs, alt)))
+    return _out(I, EI, VI, "regression residuals", tail)
 
 
 def _from_sparse(M: Any) -> Any:
@@ -245,3 +311,74 @@ def _from_sparse(M: Any) -> Any:
     neighbors = {i: np.where(Md[i] != 0)[0].tolist() for i in range(n)}
     weights = {i: Md[i, neighbors[i]].tolist() for i in range(n)}
     return _W(neighbors, weights)
+
+
+def aple(x: Any, W: Any, row_normalize: bool = True) -> float:
+    """APLE, a closed-form estimate of the autoregressive parameter.
+
+    The approximate profile-likelihood estimator of Li, Calder and Cressie
+    (2007): the maximiser of a second-order expansion at zero of the profile
+    likelihood of the simultaneous autoregression ``x = rho W x + e``::
+
+        APLE = x' (W + W')/2 x / x' (W'W + tr(W W)/n I) x
+
+    It estimates ``rho`` itself, where Moran's I is only a test statistic
+    for it. R ``spatialreg::aple``.
+
+    Parameters
+    ----------
+    x : array_like
+        Variable with mean zero, e.g. regression residuals; subtract the
+        mean of a raw variable first.
+    W : ndarray, scipy.sparse, or ``statspai.spatial.weights.W``
+        Spatial weights, rows in the order of ``x``.
+    row_normalize : bool, default True
+        Divide each row of ``W`` by its sum.
+
+    Returns
+    -------
+    float
+
+    Notes
+    -----
+    The approximation is good for weak and moderate dependence. For the
+    maximum-likelihood estimate fit ``sp.spautolm`` or ``sp.sem``.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import statspai as sp
+    >>> nb = {i: [j for j in (i - 1, i + 1) if 0 <= j < 40] for i in range(40)}
+    >>> x = np.sin(np.arange(40) / 4.0)
+    >>> round(sp.aple(x - x.mean(), sp.W(nb)), 3)
+    0.667
+
+    See Also
+    --------
+    spautolm : The simultaneous autoregression by maximum likelihood.
+    moran_residuals : Moran's I of regression residuals.
+
+    References
+    ----------
+    [@li2007beyond].
+    """
+    from ..esda._base import finite_vector
+
+    v = finite_vector(x, "x", "aple")
+    n = v.size
+    M = _coerce_W(W, n_expected=n, row_normalize=row_normalize)
+    if not float(v @ v) > 0 or M.nnz == 0:
+        raise MethodIncompatibility(
+            "aple: x is identically zero or W has no nonzero weight.",
+            recovery_hint="Pass a centred variable and weights that link units.",
+        )
+    if abs(float(v.mean())) > 1e-8 * float(np.sqrt(v @ v / n)):
+        warnings.warn(
+            "aple: x does not have mean zero; the estimator assumes a centred "
+            "variable such as regression residuals.",
+            UserWarning,
+            stacklevel=2,
+        )
+    Wx = np.asarray(M @ v).ravel()
+    trace = float(M.multiply(M.T).sum())  # tr(W W) = sum_ij w_ij w_ji
+    return float((v @ Wx) / (Wx @ Wx + trace / n * (v @ v)))

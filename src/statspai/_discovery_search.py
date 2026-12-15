@@ -157,6 +157,7 @@ SYNONYMS: Dict[str, Tuple[str, ...]] = {
     "seqtest": ("sequential test", "sequential", "always valid"),
     "offpolicy": ("off-policy", "ope", "policy evaluation"),
     "srm": ("sample ratio mismatch", "srm"),
+    "zeroinflated": ("zero-inflated", "zero inflated", "zip", "zinb"),
 }
 
 #: Multi-word vocabulary, longest first, collapsed to one concept token.
@@ -271,6 +272,8 @@ PHRASES: Tuple[Tuple[str, str], ...] = (
     ("sequential testing", "seqtest"),
     ("sequential tests", "seqtest"),
     ("sequential test", "seqtest"),
+    ("zero-inflated", "zeroinflated"),
+    ("zero inflated", "zeroinflated"),
 )
 
 #: Paraphrases an applied researcher types instead of the design name
@@ -317,6 +320,9 @@ PATTERNS: Tuple[Tuple["re.Pattern[str]", str], ...] = tuple(
 #: every target must be an entry point that actually estimates the concept.
 CONCEPT_TARGETS: Dict[str, Tuple[str, ...]] = {
     "metaanalysis": ("meta_analysis", "trim_and_fill", "meta_regression"),
+    # The dedicated zero-inflated fits; sp.count_reg(inflate=...) also
+    # covers zero inflation and is found through its description.
+    "zeroinflated": ("zip_model", "zinb"),
     "metaregression": ("meta_regression",),
     "trimfill": ("trim_and_fill",),
     "weibull": ("aft", "survreg"),

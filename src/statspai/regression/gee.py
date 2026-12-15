@@ -18,6 +18,7 @@ unless its ``nmp`` option is given.
 
 from __future__ import annotations
 
+import re
 import warnings
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -35,7 +36,7 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
 )
-from .glm import FAMILIES, _get_link, require_outcome_in_support
+from .glm import FAMILIES, NegativeBinomial, _get_link, require_outcome_in_support
 
 _CORSTR = {
     "independence": "independence",
@@ -53,6 +54,42 @@ _CORSTR = {
 }
 
 
+_AR_ORDER = re.compile(r"^ar[\s_(-]*(\d+)\)?$")
+
+
+def _read_corstr(corstr: Any) -> Tuple[str, int]:
+    """``(structure, order)``; ``'ar2'`` / ``'ar 2'`` is ``('ar', 2)``."""
+    key = str(corstr).strip().lower()
+    order = _AR_ORDER.match(key)
+    if order is not None and int(order.group(1)) >= 2:
+        return "ar", int(order.group(1))
+    kind = _CORSTR.get("ar1" if order is not None and order.group(1) == "1" else key)
+    if kind is None:
+        raise MethodIncompatibility(
+            f"gee: corstr={corstr!r} is not one of 'independence', "
+            "'exchangeable', 'ar1', 'ar2' ('ar3', ...), 'ar-m', 'unstructured'.",
+            recovery_hint="Stata corr(ar 2) is corstr='ar2'.",
+            diagnostics={"corstr": corstr},
+        )
+    return kind, 1
+
+
+def _ar_autocorrelations(first: np.ndarray, m: int) -> np.ndarray:
+    """Autocorrelations at lags ``0 .. m-1`` of the AR(k) process whose
+    first ``k`` ones are ``first`` (Yule-Walker, then the recursion)."""
+    k = len(first)
+    head = np.r_[1.0, first]
+    lag = np.abs(np.subtract.outer(np.arange(k), np.arange(k)))
+    try:
+        phi = np.linalg.solve(head[lag], first)
+    except np.linalg.LinAlgError:
+        return np.full(m, np.nan)
+    out = list(head)
+    for _ in range(k + 1, m):
+        out.append(float(np.dot(phi, out[-1 : -k - 1 : -1])))
+    return np.asarray(out[:m], dtype=float)
+
+
 def _working_correlation(kind: str, alpha: Any, m: int) -> np.ndarray:
     """The ``m x m`` working correlation matrix of one cluster."""
     if kind == "independence" or m == 1:
@@ -64,6 +101,9 @@ def _working_correlation(kind: str, alpha: Any, m: int) -> np.ndarray:
     if kind in ("ar1", "ar-m"):
         lag = np.abs(np.subtract.outer(np.arange(m), np.arange(m)))
         return np.asarray(float(alpha) ** lag, dtype=float)
+    if kind == "ar":
+        lag = np.abs(np.subtract.outer(np.arange(m), np.arange(m)))
+        return np.asarray(_ar_autocorrelations(np.asarray(alpha), m)[lag])
     return np.asarray(alpha, dtype=float)[:m, :m]
 
 
@@ -73,6 +113,7 @@ def _estimate_alpha(
     phi: float,
     p: int,
     correct: bool,
+    order: int = 1,
 ) -> Any:
     """Moment estimator of the working-correlation parameters.
 
@@ -130,6 +171,22 @@ def _estimate_alpha(
                 recovery_hint="Use corstr='independence'.",
             )
         return float(num / (denom * phi))
+    if kind == "ar":
+        # Stata xtgee, corr(ar k): the pooled moment at each of the first k
+        # lags; the correlations further out follow from Yule-Walker
+        out = np.empty(order)
+        for j in range(1, order + 1):
+            num = sum(float(np.sum(r[:-j] * r[j:])) for r in resid if len(r) > j)
+            denom = sum(len(r) - j for r in resid if len(r) > j)
+            denom -= p if correct else 0
+            if denom <= 0:
+                raise DataInsufficient(
+                    f"gee: no within-cluster pairs {j} positions apart to "
+                    f"estimate the AR({order}) correlation.",
+                    recovery_hint="Use a lower order or corstr='independence'.",
+                )
+            out[j - 1] = num / (denom * phi)
+        return out
     # unstructured: one correlation per pair of positions; clusters shorter
     # than the longest contribute to the positions they have
     m_max = max(len(r) for r in resid)
@@ -164,6 +221,7 @@ def gee(
     ssc: str = "r",
     offset: Optional[str] = None,
     exposure: Optional[str] = None,
+    nb_alpha: Optional[float] = None,
 ) -> EconometricResults:
     """
     Generalized estimating equations for clustered and longitudinal data.
@@ -188,16 +246,18 @@ def gee(
     family : {"gaussian", "binomial", "poisson", "gamma", "inverse_gaussian", \
 "negative_binomial"}, default "gaussian"
         Variance function of the marginal model. ``"negative_binomial"``
-        is ``mu + mu^2``: the overdispersion parameter is held at one,
-        not estimated. A binomial outcome must lie in [0, 1], a Poisson
-        or negative binomial one must be non-negative.
+        is ``mu + nb_alpha mu^2`` with a known ``nb_alpha``. A binomial
+        outcome must lie in [0, 1], a Poisson or negative binomial one must
+        be non-negative.
     link : str, optional
         Link function; the family's canonical link when omitted.
-    corstr : {"independence", "exchangeable", "ar1", "ar-m", "unstructured"}
+    corstr : {"independence", "exchangeable", "ar1", "ar2", "ar-m", \
+"unstructured"}
         Working correlation. ``"independence"`` gives the pooled GLM point
         estimates with a cluster-robust covariance. ``"ar1"`` and
         ``"ar-m"`` are the same AR(1) structure with Stata's and R
-        ``gee``'s estimator of its parameter (see Notes).
+        ``gee``'s estimator of its parameter (see Notes). ``"ar2"``,
+        ``"ar3"`` ... are Stata's ``corr(ar 2)``, ``corr(ar 3)``.
     time : str, optional
         Column that orders observations within a cluster. Needed for
         ``"ar1"`` and ``"unstructured"`` unless the rows are already in
@@ -244,13 +304,18 @@ def gee(
         predictor with coefficient one (Stata ``xtgee, exposure()``, e.g.
         a rate model with the Poisson family and log link). Given with
         ``offset=`` the two add up.
+    nb_alpha : float, optional
+        Overdispersion of ``family="negative_binomial"`` (Stata ``xtgee,
+        family(nbinomial #)``), held fixed; 1 when omitted, as in Stata.
+        An estimate to plug in: ``sp.nbreg(...)`` on the pooled data.
 
     Returns
     -------
     EconometricResults
         Coefficients with normal-based inference. ``model_info`` carries
         ``scale``, ``working_correlation``, ``corr_alpha`` (the scalar
-        parameter for exchangeable and AR(1)), ``se_model``, ``se_robust``,
+        parameter for exchangeable and AR(1), the first ``k``
+        autocorrelations for AR(k)), ``se_model``, ``se_robust``,
         ``n_clusters`` and ``iterations``, and ``omitted``: the regressors
         left out because they are constant or an exact linear combination
         of earlier ones (one ``{"variable", "reason"}`` record each; a
@@ -299,6 +364,20 @@ def gee(
     consistent; the coefficients differ by a few percent of a standard
     error.
 
+    For ``corstr="ar2"`` and higher orders the first ``k`` autocorrelations
+    are pooled moments like the one of ``"ar1"`` and the rest follow from
+    the Yule-Walker recursion, as in Stata ``xtgee, corr(ar k)`` and
+    ``xtreg, pa corr(ar k)``. Stata leaves out the clusters with ``k`` rows
+    or fewer; they are kept here, since the working correlation of their
+    rows is defined. Drop them first to reproduce its numbers.
+
+    With ``family="negative_binomial"`` and ``nb_alpha`` other than 1, Stata
+    18's ``xtgee`` estimates the working correlation from residuals
+    standardised with ``1 / nb_alpha`` in place of ``nb_alpha`` (its
+    estimating equation for the coefficients uses ``nb_alpha``), so its
+    coefficients differ slightly from these under any structure but
+    independence. Python ``statsmodels`` agrees with this function.
+
     A cluster-level working correlation requires every cluster to be small
     enough to factor: memory grows with the square of the largest cluster.
 
@@ -322,13 +401,7 @@ def gee(
     ----------
     [@liang1986longitudinal]
     """
-    kind = _CORSTR.get(str(corstr).lower())
-    if kind is None:
-        raise MethodIncompatibility(
-            f"gee: corstr={corstr!r} is not one of 'independence', "
-            "'exchangeable', 'ar1', 'ar-m', 'unstructured'.",
-            diagnostics={"corstr": corstr},
-        )
+    kind, ar_order = _read_corstr(corstr)
     ssc_key = str(ssc).lower()
     if ssc_key not in ("r", "stata"):
         raise MethodIncompatibility(
@@ -366,6 +439,16 @@ def gee(
             extra_diagnostics={"column": next(iter(named.values()))},
         )
     fam = FAMILIES[fam_key]()
+    if isinstance(fam, NegativeBinomial):
+        fam.alpha = 1.0 if nb_alpha is None else _positive("nb_alpha", nb_alpha)
+        fam.fixed = True  # known, so link='nbinomial' is available
+    elif nb_alpha is not None:
+        raise MethodIncompatibility(
+            f"gee: nb_alpha= is the dispersion of family='negative_binomial'; "
+            f"family={family!r} has none.",
+            recovery_hint="Pass family='negative_binomial' or drop nb_alpha=.",
+            diagnostics={"family": family, "nb_alpha": nb_alpha},
+        )
     lnk = _get_link(link, fam)
 
     # rows are matched by position from here on: the labels of ``data``
@@ -441,6 +524,7 @@ def gee(
             phi_b,
             p,
             dof_correction,
+            ar_order,
         )
         return mu_b, v, pearson, phi_b, a_b
 
@@ -537,16 +621,22 @@ def gee(
 
     model_info: Dict[str, Any] = {
         "model_type": "GEE",
-        "method": f"GEE ({fam_key}, {lnk.name} link, {kind})",
+        "method": f"GEE ({fam_key}, {lnk.name} link, "
+        f"{kind if kind != 'ar' else f'ar{ar_order}'})",
         "family": fam_key,
         "link": lnk.name,
-        "corstr": kind,
+        "corstr": kind if kind != "ar" else f"ar{ar_order}",
         "vce": vce_key,
         "robust": "cluster" if vce_key == "robust" else "nonrobust",
         "cluster": id,
         "scale": phi,
         "scale_fixed": None if scale is None else float(scale),
-        "corr_alpha": None if isinstance(a_hat, np.ndarray) else float(a_hat),
+        "corr_alpha": (
+            (a_hat if kind == "ar" else None)
+            if isinstance(a_hat, np.ndarray)
+            else float(a_hat)
+        ),
+        "nb_alpha": fam.alpha if isinstance(fam, NegativeBinomial) else None,
         "working_correlation": wc,
         "se_model": pd.Series(np.sqrt(np.diag(cov_model)), index=names),
         "se_robust": pd.Series(np.sqrt(np.diag(cov_robust)), index=names),
@@ -583,7 +673,10 @@ def gee(
         "Cluster size (max)": m_max,
         "Iterations": int(iterations),
     }
-    if model_info["corr_alpha"] is not None and kind != "independence":
+    if kind == "ar":
+        for j, value in enumerate(np.asarray(a_hat), start=1):
+            diagnostics[f"Working correlation (lag {j})"] = float(value)
+    elif model_info["corr_alpha"] is not None and kind != "independence":
         diagnostics["Working correlation"] = model_info["corr_alpha"]
     quasi = _quasi_likelihood(fam_key, y, mu_hat)
     if quasi is not None:
@@ -607,6 +700,20 @@ def gee(
         data_info=data_info,
         diagnostics=diagnostics,
     )
+
+
+def _positive(name: str, value: Any) -> float:
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        v = float("nan")
+    if not np.isfinite(v) or v <= 0:
+        raise MethodIncompatibility(
+            f"gee: {name} must be a positive number, got {value!r}.",
+            recovery_hint="Use family='poisson' for a variance without alpha.",
+            diagnostics={name: repr(value)},
+        )
+    return v
 
 
 def _offset_column(
@@ -664,6 +771,9 @@ def _check_alpha(kind: str, a_hat: Any, m_max: int) -> None:
         ok = lo < float(a_hat) < 1.0
     elif kind in ("ar1", "ar-m"):
         ok = abs(float(a_hat)) < 1.0
+    elif kind == "ar":
+        R = _working_correlation(kind, a_hat, m_max)
+        ok = bool(np.all(np.isfinite(R)) and np.min(np.linalg.eigvalsh(R)) > 1e-10)
     elif kind == "unstructured":
         ok = bool(np.min(np.linalg.eigvalsh(np.asarray(a_hat))) > 1e-10)
     else:

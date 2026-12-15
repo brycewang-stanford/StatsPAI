@@ -18,11 +18,12 @@ Two different algorithms go by the name *lowess*:
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
 
+from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -71,6 +72,7 @@ class LowessResult(ResultProtocolMixin):
         options: Dict[str, Any],
         y_name: str,
         x_name: str,
+        robustness: Optional[np.ndarray] = None,
     ) -> None:
         self.method = f"Lowess ({convention} convention)"
         self.fitted = fitted
@@ -81,6 +83,92 @@ class LowessResult(ResultProtocolMixin):
         self.options = options
         self.y_name = y_name
         self.x_name = x_name
+        # robustness weights of the last pass, in the order of ``table``
+        self._robustness = robustness
+
+    @accepts_frames
+    def predict(
+        self,
+        newdata: Union[pd.DataFrame, pd.Series, np.ndarray, Sequence[float]],
+        method: Optional[str] = None,
+    ) -> pd.Series:
+        """Smoothed value at other values of ``x``.
+
+        Parameters
+        ----------
+        newdata : pandas.DataFrame, or array-like of float
+            A frame with the column ``x``, or the values themselves.
+        method : {'fit', 'interpolate'}, optional
+            ``'fit'``: a local line at each point, on its nearest
+            observations with the robustness weights of the last iteration
+            (R convention only, and its default; statsmodels
+            ``lowess(xvals=)``). ``'interpolate'``: straight lines between
+            the smoothed values at the data, tied values averaged (the only
+            choice for the Stata convention, whose windows are defined by
+            the rank of an observation).
+
+        Returns
+        -------
+        pandas.Series
+            Missing where ``x`` is missing or outside the range of the data.
+        """
+        if isinstance(newdata, pd.DataFrame):
+            if self.x_name not in newdata.columns:
+                raise MethodIncompatibility(
+                    f"sp.lowess: newdata has no column {self.x_name!r}.",
+                    recovery_hint="Pass a frame with the smoothing variable or "
+                    "an array of its values.",
+                )
+            values = pd.to_numeric(newdata[self.x_name], errors="coerce")
+            at, index = values.to_numpy(dtype=float), newdata.index
+        else:
+            at = np.atleast_1d(np.asarray(newdata, dtype=float))
+            if at.ndim != 1:
+                raise MethodIncompatibility(
+                    "sp.lowess: newdata must be one-dimensional.",
+                    recovery_hint="Pass the values of x to evaluate at.",
+                )
+            index = (
+                newdata.index
+                if isinstance(newdata, pd.Series)
+                else pd.RangeIndex(at.size)
+            )
+        how = method or ("fit" if self.convention == "r" else "interpolate")
+        if how not in ("fit", "interpolate") or (
+            how == "fit" and self.convention == "stata"
+        ):
+            raise MethodIncompatibility(
+                f"sp.lowess: predict(method={method!r}) is not available with "
+                f"convention={self.convention!r}.",
+                recovery_hint="Use 'interpolate', or smooth with convention='r' "
+                "for method='fit'.",
+            )
+        xs = self.table["x"].to_numpy()
+        ys = self.table["y"].to_numpy()
+        out = np.full(at.size, np.nan)
+        inside = np.flatnonzero((at >= xs[0]) & (at <= xs[-1]))
+        if how == "interpolate":
+            knots = self.table.groupby("x", sort=True)["fitted"].mean()
+            out[inside] = np.interp(
+                at[inside], knots.index.to_numpy(dtype=float), knots.to_numpy()
+            )
+        else:
+            n = xs.size
+            ns = max(2, min(n, int(self.bwidth * n + 1e-7)))
+            for i in inside:
+                left = _nearest_window(xs, float(at[i]), ns)
+                value, ok = _r_local(
+                    xs,
+                    ys,
+                    float(at[i]),
+                    left,
+                    left + ns - 1,
+                    self._robustness,
+                    float(xs[-1] - xs[0]),
+                )
+                if ok:
+                    out[i] = value
+        return pd.Series(out, index=index, name="lowess")
 
     def residuals(self) -> pd.Series:
         """``y`` minus the smoothed value, indexed like ``fitted``."""
@@ -160,6 +248,15 @@ def _stata_smooth(
     return out, flat
 
 
+def _nearest_window(x: np.ndarray, at: float, size: int) -> int:
+    """First index of the ``size`` consecutive sorted points nearest to
+    ``at`` (the leftmost such window, as in LOWESS)."""
+    left = 0
+    while left + size < x.size and at - x[left] > x[left + size] - at:
+        left += 1
+    return left
+
+
 def _r_local(
     x: np.ndarray,
     y: np.ndarray,
@@ -198,11 +295,12 @@ def _r_local(
 
 def _r_smooth(
     x: np.ndarray, y: np.ndarray, f: float, nsteps: int, delta: float
-) -> np.ndarray:
-    """Cleveland's LOWESS (R's ``lowess``) on data sorted by ``x``."""
+) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+    """Cleveland's LOWESS (R's ``lowess``) on data sorted by ``x``: the
+    smoothed values and the robustness weights they were computed with."""
     n = x.size
     if n < 2:
-        return y.copy()
+        return y.copy(), None
     ns = max(2, min(n, int(f * n + 1e-7)))
     xrange = float(x[-1] - x[0])
     fit = np.empty(n)
@@ -245,7 +343,7 @@ def _r_smooth(
             1.0,
             np.where(res <= 0.999 * cmad, (1.0 - (res / cmad) ** 2) ** 2, 0.0),
         )
-    return fit
+    return fit, rw
 
 
 def lowess(
@@ -303,7 +401,8 @@ def lowess(
     -------
     LowessResult
         ``fitted`` (indexed like the rows used), ``table`` (sorted by
-        ``x``), ``residuals()``, ``plot()``.
+        ``x``), ``predict()`` (the smoother at other values of ``x``),
+        ``residuals()``, ``plot()``.
 
     Notes
     -----
@@ -335,6 +434,8 @@ def lowess(
     >>> r = sp.lowess(df, "y", "x", convention="r")
     >>> r.bwidth == 2 / 3
     True
+    >>> r.predict([2.0, 5.0, 8.0]).round(1).tolist()
+    [0.4, -0.4, 0.4]
     """
     if not isinstance(data, pd.DataFrame):
         raise MethodIncompatibility(
@@ -400,6 +501,7 @@ def lowess(
     ys, xs = values[order, 0], values[order, 1]
 
     options: Dict[str, Any] = {}
+    robustness: Optional[np.ndarray] = None
     if convention == "stata":
         smooth, flat = _stata_smooth(xs, ys, bwidth, mean, not noweight)
         if flat and not mean:
@@ -447,7 +549,7 @@ def lowess(
                 f"sp.lowess: delta={delta!r} must be nonnegative.",
                 recovery_hint="R's default is 1% of the range of x.",
             )
-        smooth = _r_smooth(xs, ys, bwidth, int(nsteps), step)
+        smooth, robustness = _r_smooth(xs, ys, bwidth, int(nsteps), step)
         options = {"iter": int(nsteps), "delta": step}
 
     index = frame.index[order]
@@ -461,4 +563,5 @@ def lowess(
         options=options,
         y_name=y,
         x_name=x,
+        robustness=robustness,
     )

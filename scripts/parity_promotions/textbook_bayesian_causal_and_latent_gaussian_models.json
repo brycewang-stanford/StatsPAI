@@ -1,0 +1,93 @@
+{
+ "inla": {
+  "status": "aligned",
+  "reference": "R-INLA inla() with the same priors and strategy",
+  "reference_versions": {"R": "4.5.2", "INLA": "25.10.19"},
+  "tolerance": "fixed-effect means within 0.003 to 0.01 posterior sd and sds within 1.5% to 3% (full laplace, four models); random-effect means and lower tails within 0.08 sd; hyperparameter summaries 0.6% relative; marginal likelihood 0.01 for a proper prior",
+  "sides": ["py", "R"],
+  "test": [
+   "tests/reference_parity/test_inla_parity.py",
+   "tests/reference_parity/_fixtures/inla_R.json",
+   "tests/reference_parity/_fixtures/_generate_inla.R"
+  ],
+  "note": "Both sides are approximations; where they differ, brute-force quadrature over the hyperparameters is the referee (same file), and sp.inla was the closer one for the intercept sd of the poisson iid model (0.15016 vs exact 0.15042, R-INLA 0.14837). R-INLA's marginal likelihood for intrinsic models counts constraints differently and is not compared."
+ },
+ "bayes_gam": {
+  "status": "aligned",
+  "reference": "rstan, the same penalised-spline model written in Stan",
+  "reference_versions": {"R": "4.5.2", "rstan": "2.32.7"},
+  "tolerance": "posterior means within 4 combined Monte Carlo errors, sds within 15%",
+  "sides": ["py", "R"],
+  "test": [
+   "tests/reference_parity/test_bayes_gam_parity.py",
+   "tests/reference_parity/_fixtures/bayes_gam_Stan.json",
+   "tests/reference_parity/_fixtures/_generate_bayes_gam_Stan.R"
+  ],
+  "note": "Poisson and binomial outcomes. Monte Carlo agreement, not same-bytes: both sides are samplers."
+ },
+ "bayes_apc": {
+  "status": "aligned",
+  "reference": "R-INLA rw2 age, period and cohort effects with the same constraints and priors",
+  "reference_versions": {"R": "4.5.2", "INLA": "25.10.19"},
+  "tolerance": "means within 4 Monte Carlo errors plus 0.04 R-INLA sd, sds within 20% for a 5,000-draw chain (a 60,000-draw run agreed to 0.016 sd and 1.4%)",
+  "sides": ["py", "R"],
+  "test": [
+   "tests/reference_parity/test_bayes_special_parity.py",
+   "tests/reference_parity/_fixtures/bayes_apc_R.json",
+   "tests/reference_parity/_fixtures/_generate_bayes_apc.R"
+  ],
+  "note": "R-INLA needs rankdef=2 on the period effect with the extra trend constraint, set in the generator; R-INLA is itself a Laplace approximation."
+ },
+ "bayes_mvn": {
+  "status": "aligned",
+  "reference": "Stata bayesmh with likelihood(mvnormal) and the same normal and inverse Wishart priors",
+  "reference_versions": {"stata": "18"},
+  "tolerance": "posterior means within 4 combined Monte Carlo errors, sds within 15%",
+  "sides": ["py", "Stata"],
+  "test": [
+   "tests/reference_parity/test_bayes_special_parity.py",
+   "tests/reference_parity/_fixtures/bayes_special_stata.csv",
+   "tests/reference_parity/_fixtures/_generate_bayes_special_stata.do"
+  ],
+  "note": "Monte Carlo agreement of two samplers; complete data (missing occasions rest on tests/test_bayes_repeated_measures.py integration)."
+ },
+ "bayes_heckman": {
+  "status": "aligned",
+  "reference": "Stata bayes: heckman with the same priors",
+  "reference_versions": {"stata": "18"},
+  "tolerance": "posterior means within 4 combined Monte Carlo errors, sds within 15%",
+  "sides": ["py", "Stata"],
+  "test": [
+   "tests/reference_parity/test_bayes_special_parity.py",
+   "tests/reference_parity/_fixtures/bayes_special_stata.csv",
+   "tests/reference_parity/_fixtures/_generate_bayes_special_stata.do"
+  ],
+  "note": "Stata's prior on rho is set to match rho_prior_var through a logdensity; see the do-file."
+ },
+ "bayes_recurrent": {
+  "status": "aligned",
+  "reference": "Stata bayes: mestreg, Weibull, gap time, gamma prior of the frailty precision",
+  "reference_versions": {"stata": "18"},
+  "tolerance": "posterior means within 4 combined Monte Carlo errors, sds within 15%",
+  "sides": ["py", "Stata"],
+  "test": [
+   "tests/reference_parity/test_bayes_special_parity.py",
+   "tests/reference_parity/_fixtures/bayes_special_stata.csv",
+   "tests/reference_parity/_fixtures/_generate_bayes_special_stata.do"
+  ],
+  "note": "Gap-time scale only; the calendar scale with delayed entry, the piecewise baseline and the other frailty priors rest on quadrature in tests/test_bayes_recurrent.py."
+ },
+ "betel": {
+  "status": "aligned",
+  "reference": "R momentfit (ETEL estimate, implied probabilities) and gmm (tilting vector, log likelihood)",
+  "reference_versions": {"R": "4.5.2", "momentfit": "1.0", "gmm": "1.9.1"},
+  "tolerance": "ETEL estimate 1e-6 relative, log likelihood 1e-10 at a second point, tilting vector 1e-8 absolute, implied probabilities 2e-9",
+  "sides": ["py", "R"],
+  "test": [
+   "tests/reference_parity/test_betel_parity.py",
+   "tests/reference_parity/_fixtures/betel_R.json",
+   "tests/reference_parity/_fixtures/_generate_betel.R"
+  ],
+  "note": "The comparison is of the flat-prior mode and the likelihood it is built on; the posterior itself is checked by integration in tests/test_bayes_moment_models.py."
+ }
+}

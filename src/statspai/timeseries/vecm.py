@@ -25,7 +25,7 @@ from .._input_validation import check_columns
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._vecm_result import VECResult
 from .ardl import _check_alpha
-from .var import _require_independent_series
+from .var import _consecutive_rows, _require_independent_series
 
 __all__ = ["vec", "VECResult"]
 
@@ -193,6 +193,9 @@ def vec(
     levels, extra, extra_names, phase = levels_and_exog(
         data, names, exog, season, "sp.vec"
     )
+    n_dummies = phase[0] - 1 if phase else 0
+    used = names + extra_names[: len(extra_names) - n_dummies]
+    sample_index = _consecutive_rows(data[used], "sp.vec").index
     _require_independent_series(levels, names, "sp.vec", constant=case != "n")
     n = levels.shape[0]
     T = n - lags - 1
@@ -418,5 +421,6 @@ def vec(
         beta_cov=cov_beta,
         exog_names=extra_names,
         season=phase,
+        index=sample_index,
         **fields,
     )

@@ -29,7 +29,7 @@ from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core._vcov import ml_vcov
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
-from ._limited_dep_result import LimitedDepResult
+from ._censored_result import CensoredRegResult, fit_factor_levels
 from ._optim_helpers import (
     LocationScaleStandardiser,
     inverse_information,
@@ -166,7 +166,9 @@ def intreg(
         counts the uncensored, left-, right- and interval-censored rows and
         gives ``lnsigma``, the log-likelihood and the Wald test of the
         slopes. ``sp.margins`` reports Stata's ``predict`` statistics
-        (``xb`` by default, ``e(a,b)``, ``ystar(a,b)``, ``pr(a,b)``).
+        (``xb`` by default, ``e(a,b)``, ``ystar(a,b)``, ``pr(a,b)``);
+        ``result.predict(newdata, what=, se=True)`` gives them row by row,
+        with standard errors, also after ``het=`` (``sigma_i = exp(z'g)``).
 
     Examples
     --------
@@ -283,6 +285,7 @@ def intreg(
             alpha,
             y_lower,
             y_upper,
+            formula_text,
         )
     std = LocationScaleStandardiser(X_raw, outcome_scale(mid_raw), intercept=0)
     X = std.X
@@ -383,7 +386,7 @@ def intreg(
     z_crit = stats.norm.ppf(1 - alpha / 2)
     j = 1 if k > 1 else 0
     est, s_e = float(beta[j]), float(se[j])
-    res = LimitedDepResult(
+    res = CensoredRegResult(
         method="Interval regression",
         estimand=f"beta_{names[j]}",
         estimate=est,
@@ -407,6 +410,19 @@ def intreg(
         "formula": formula_text,
         "nobs": n,
     }
+    res._censored_state = {
+        "model": "intreg",
+        "theta": np.asarray(theta, dtype=float),
+        "V": np.asarray(V, dtype=float),
+        "terms": names,
+        "ls_terms": [INTERCEPT],
+        "limits": (-np.inf, np.inf),
+        "formula": formula_text,
+        "factor_levels": fit_factor_levels(names, df),
+        "X": X_raw,
+        "Z": np.ones((n, 1)),
+        "index": df.index,
+    }
     return attach_term_aliases(res, {"const": INTERCEPT}, "sp.intreg")
 
 
@@ -427,6 +443,7 @@ def _intreg_het_result(
     alpha: float,
     y_lower: str,
     y_upper: str,
+    formula: Optional[str],
 ) -> CausalResult:
     """``intreg ..., het()``: fit and the result object."""
     from ._intreg_het import fit_intreg_het
@@ -489,7 +506,7 @@ def _intreg_het_result(
     z_crit = stats.norm.ppf(1 - alpha / 2)
     j = 1 if k > 1 else 0
     est, s_e = float(theta[j]), float(se[j])
-    res = LimitedDepResult(
+    res = CensoredRegResult(
         method="Interval regression",
         estimand=f"beta_{names[j]}",
         estimate=est,
@@ -502,4 +519,17 @@ def _intreg_het_result(
         model_info=model_info,
         _citation_key="intreg",
     )
+    res._censored_state = {
+        "model": "intreg",
+        "theta": np.asarray(theta, dtype=float),
+        "V": np.asarray(V, dtype=float),
+        "terms": names[:k],
+        "ls_terms": [INTERCEPT] + list(het_vars),
+        "limits": (-np.inf, np.inf),
+        "formula": formula,
+        "factor_levels": fit_factor_levels(names[:k], df),
+        "X": X_raw,
+        "Z": Z,
+        "index": df.index,
+    }
     return attach_term_aliases(res, {"const": INTERCEPT}, "sp.intreg")

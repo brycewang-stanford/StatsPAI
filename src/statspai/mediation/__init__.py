@@ -20,10 +20,14 @@ Baron, R.M. and Kenny, D.A. (1986).
 """
 
 from .four_way import FourWayResult, four_way_decomposition
+from .ipw_effects import mediate_ipw
 from .iv_mediate import IVMediateResult, iv_mediate
+from .linear_effects import mediate_linear
 from .mediate import MediationAnalysis, mediate, mediate_interventional
 from .paths import mediate_paths
+from .robust_effects import mediate_mr
 from .sensitivity import MediateSensitivityResult, mediate_sensitivity
+from .shift_effects import mediate_shift
 
 __all__ = [
     "mediate",
@@ -36,4 +40,8 @@ __all__ = [
     "FourWayResult",
     "iv_mediate",
     "IVMediateResult",
+    "mediate_linear",
+    "mediate_ipw",
+    "mediate_mr",
+    "mediate_shift",
 ]

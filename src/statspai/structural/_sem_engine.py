@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -25,6 +25,7 @@ from scipy import optimize, stats
 
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._sem_missing import _patterns, _saturated_moments
+from ._sem_table import Moments, n_moments, parameter_table, variables
 
 __all__ = ["fit_sem"]
 
@@ -88,53 +89,9 @@ def fit_sem(
     rmsea_divisor: str = "n",
 ) -> Dict[str, Any]:
     """Fit the parsed model; returns the pieces of the result object."""
-    loadings = spec["loadings"]
-    regressions = spec["regressions"]
-    latents: List[str] = []
-    for lat, _, _, _ in loadings:
-        if lat not in latents:
-            latents.append(lat)
-    for lat in latents:
-        if lat in data.columns:
-            raise MethodIncompatibility(
-                f"path_analysis: the latent variable {lat!r} has the name of "
-                "a column of data.",
-                recovery_hint="Rename the latent variable.",
-            )
-    lat_set = set(latents)
-    indicators = {ind for _, ind, _, _ in loadings}
-    lhs_reg = {lhs for lhs, _, _, _ in regressions}
-    rhs_reg = {var for _, var, _, _ in regressions}
-
-    seen_order: List[str] = []
-    for _, ind, _, _ in loadings:
-        seen_order.append(ind)
-    for lhs, _, _, _ in regressions:
-        seen_order.append(lhs)
-    for _, var, _, _ in regressions:
-        seen_order.append(var)
-    for a, b, _, _ in spec["covariances"]:
-        seen_order.extend([a, b])
-    for var, _, _ in spec["intercepts"]:
-        seen_order.append(var)
-    observed: List[str] = []
-    for v in seen_order:
-        if v not in lat_set and v not in observed:
-            observed.append(v)
-    ov_x = [
-        v for v in observed
-        if v in rhs_reg and v not in lhs_reg and v not in indicators
-    ]  # fmt: skip
-    ov_y = [v for v in observed if v not in ov_x]
-    names = ov_y + ov_x + latents
-    q, k, n_lat = len(ov_y), len(ov_x), len(latents)
-    p = q + k
-    m = p + n_lat
-    idx = {v: i for i, v in enumerate(names)}
-    is_x = np.zeros(m, dtype=bool)
-    is_x[q:p] = True
-    is_lat = np.zeros(m, dtype=bool)
-    is_lat[p:] = True
+    lay = variables(spec, data)
+    ov_y, ov_x, latents, names = lay.ov_y, lay.ov_x, lay.latents, lay.names
+    q, k, n_lat, p, m = lay.sizes
 
     frame = _columns(data, ov_y + ov_x)
     n_all = len(frame)
@@ -176,200 +133,25 @@ def fit_sem(
     Sxx = S[q:, q:]
     # full information implies a mean structure, missing values or not
     mean_on = bool(meanstructure or growth or spec["intercepts"] or missing == "fiml")
-
-    # ---- parameter table ------------------------------------------------
-    entries: List[Dict[str, Any]] = []
-    label_to_free: Dict[str, int] = {}
-    n_free = 0
-
-    def add(
-        kind: str, i: int, j: int, label: Optional[str], fixed: Optional[float]
-    ) -> None:
-        nonlocal n_free
-        entry: Dict[str, Any] = {
-            "kind": kind, "i": i, "j": j, "label": label or "", "fixed": fixed,
-        }  # fmt: skip
-        if fixed is not None:
-            entry["free"] = None
-        elif label and label in label_to_free:
-            entry["free"] = label_to_free[label]
-        else:
-            entry["free"] = n_free
-            if label:
-                label_to_free[label] = n_free
-            n_free += 1
-        entries.append(entry)
-
-    def free_or(fixed: Optional[float], default: Optional[float]) -> Optional[float]:
-        """A modifier of NaN (lavaan's ``NA*``) frees the parameter."""
-        if fixed is None:
-            return default
-        return None if math.isnan(fixed) else fixed
-
-    paths: Set[Tuple[int, int]] = set()
-    first_of: Set[str] = set()
-    merged: Dict[Tuple[str, str], List[Any]] = {}
-    for lat, ind, label, fixed in loadings:  # f =~ NA*a + l*a: one loading
-        if (lat, ind) in merged:
-            slot = merged[(lat, ind)]
-            slot[0] = label or slot[0]
-            slot[1] = fixed if fixed is not None else slot[1]
-        else:
-            merged[(lat, ind)] = [label, fixed]
-    for (lat, ind), (label, fixed) in merged.items():
-        if lat == ind:
-            raise MethodIncompatibility(f"path_analysis: {lat!r} is its own indicator.")
-        default = None
-        if lat not in first_of:
-            first_of.add(lat)
-            if not std_lv:
-                default = 1.0  # the marker indicator sets the scale
-        paths.add((idx[ind], idx[lat]))
-        add("load", idx[ind], idx[lat], label, free_or(fixed, default))
-    for lhs, var, label, fixed in regressions:
-        if lhs == var:
-            raise MethodIncompatibility(
-                f"path_analysis: {lhs!r} is regressed on itself."
-            )
-        if (idx[lhs], idx[var]) in paths:
-            raise MethodIncompatibility(
-                f"path_analysis: the path {lhs} ~ {var} appears twice."
-            )
-        paths.add((idx[lhs], idx[var]))
-        add("reg", idx[lhs], idx[var], label, free_or(fixed, None))
-
-    explicit_var: Dict[int, Tuple[Optional[str], Optional[float]]] = {}
-    cov_pairs: Set[Tuple[int, int]] = set()
-    for a, b, label, fixed in spec["covariances"]:
-        for v in (a, b):
-            if v not in idx:
-                raise MethodIncompatibility(
-                    f"path_analysis: {v!r} in '{a} ~~ {b}' is not a variable "
-                    "of the model."
-                )
-        ia, ib = idx[a], idx[b]
-        if is_x[ia] and is_x[ib]:
-            continue  # exogenous (co)variances are held at the sample values
-        if is_x[ia] or is_x[ib]:
-            raise MethodIncompatibility(
-                f"path_analysis: '{a} ~~ {b}' relates a disturbance to an "
-                "exogenous variable, which would make that variable "
-                "endogenous.",
-                recovery_hint="Add an equation for it, or drop the covariance.",
-            )
-        if ia == ib:
-            explicit_var[ia] = (label, fixed)
-            continue
-        pair = (max(ia, ib), min(ia, ib))
-        if pair in cov_pairs:
-            continue
-        cov_pairs.add(pair)
-        add("psi", ia, ib, label, free_or(fixed, None))
-
-    # Covariances nobody wrote: exogenous latent variables covary; terminal
-    # outcomes do only on request.
-    dependent = {idx[v] for v in lhs_reg} | {idx[v] for v in indicators}
-    lv_exo = [idx[v] for v in latents if idx[v] not in dependent]
-    auto_groups = [lv_exo]
-    if auto_cov_y:
-        auto_groups.append(
-            [
-                idx[v] for v in ov_y + latents
-                if v in lhs_reg and v not in rhs_reg and v not in indicators
-            ]  # fmt: skip
-        )
-    for group in auto_groups:
-        for a_, ia in enumerate(group):
-            for ib in group[a_ + 1 :]:
-                pair = (max(ia, ib), min(ia, ib))
-                if pair not in cov_pairs:
-                    cov_pairs.add(pair)
-                    add("psi", ia, ib, None, None)
-    for i in list(range(q)) + list(range(p, m)):
-        label, fixed = explicit_var.get(i, (None, None))
-        default = 1.0 if (std_lv and is_lat[i]) else None
-        add("psi", i, i, label, free_or(fixed, default))
-
-    if mean_on:
-        explicit_int = {idx[v]: (lab, fx) for v, lab, fx in spec["intercepts"]
-                        if v in idx}  # fmt: skip
-        for v, _, _ in spec["intercepts"]:
-            if v not in idx:
-                raise MethodIncompatibility(
-                    f"path_analysis: {v!r} in '{v} ~ 1' is not a variable of "
-                    "the model."
-                )
-            if is_x[idx[v]]:
-                raise MethodIncompatibility(
-                    f"path_analysis: {v!r} is exogenous; its mean is held at "
-                    "the sample value and cannot be modelled.",
-                )
-        for i in list(range(q)) + list(range(p, m)):
-            label, fixed = explicit_int.get(i, (None, None))
-            # growth curves put the means on the latent variables
-            default = (
-                (None if growth else 0.0) if is_lat[i] else (0.0 if growth else None)
-            )
-            if i in explicit_int and fixed is None:
-                default = None  # 'v ~ 1' frees it
-            add("int", i, i, label, free_or(fixed, default))
-
-    n_moments = p * (p + 1) // 2 - k * (k + 1) // 2 + (q if mean_on else 0)
-    df_model = n_moments - n_free
+    table = parameter_table(
+        spec,
+        lay,
+        mean_on=mean_on,
+        std_lv=std_lv,
+        growth=growth,
+        auto_cov_y=auto_cov_y,
+    )
+    entries, label_to_free, n_free, paths = table
+    df_model = n_moments(lay, mean_on) - n_free
     if df_model < 0:
         raise MethodIncompatibility(
             f"path_analysis: the model has {n_free} free parameters and only "
-            f"{n_moments} moments; it is not identified.",
+            f"{n_moments(lay, mean_on)} moments; it is not identified.",
             recovery_hint="Remove a path or a residual covariance, or add "
             "indicators.",
         )
-
-    # ---- implied moments and their derivatives ---------------------------
-    def matrices(theta: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        B = np.zeros((m, m))
-        Psi = np.zeros((m, m))
-        a0 = np.zeros(m)
-        Psi[q:p, q:p] = Sxx
-        a0[q:p] = zbar[q:]
-        for e in entries:
-            val = e["fixed"] if e["free"] is None else theta[e["free"]]
-            if e["kind"] in ("load", "reg"):
-                B[e["i"], e["j"]] = val
-            elif e["kind"] == "psi":
-                Psi[e["i"], e["j"]] = val
-                Psi[e["j"], e["i"]] = val
-            else:
-                a0[e["i"]] = val
-        return B, Psi, a0
-
-    def implied(theta: np.ndarray) -> Dict[str, np.ndarray]:
-        B, Psi, a0 = matrices(theta)
-        A = np.linalg.inv(np.eye(m) - B)
-        full = A @ Psi @ A.T
-        eta = A @ a0
-        return {"A": A, "Psi": Psi, "full": full, "eta": eta,
-                "Sigma": full[:p, :p], "mu": eta[:p]}  # fmt: skip
-
-    def jacobian(mom: Dict[str, np.ndarray]) -> Tuple[np.ndarray, np.ndarray]:
-        """d Sigma / d theta and d mu / d theta, one slice per parameter."""
-        A, full, eta = mom["A"], mom["full"], mom["eta"]
-        dS = np.zeros((n_free, p, p))
-        dM = np.zeros((n_free, p))
-        for e in entries:
-            f = e["free"]
-            if f is None:
-                continue
-            i, j = e["i"], e["j"]
-            if e["kind"] in ("load", "reg"):
-                half = np.outer(A[:p, i], full[j, :p])
-                dS[f] += half + half.T
-                dM[f] += A[:p, i] * eta[j]
-            elif e["kind"] == "psi":
-                d = np.outer(A[:p, i], A[:p, j])
-                dS[f] += d if i == j else d + d.T
-            else:
-                dM[f] += A[:p, i]
-        return dS, dM
+    engine = Moments(lay, table, Sxx, zbar[q:])
+    implied, jacobian = engine.implied, engine.jacobian
 
     logdet_S = float(np.linalg.slogdet(S)[1])
     bad = (1e10, np.zeros(n_free))
@@ -470,8 +252,8 @@ def fit_sem(
         if e["kind"] == "load":
             theta0[f] = 1.0
         elif e["kind"] == "psi" and i == j:
-            theta0[f] = 0.05 if is_lat[i] else 0.5 * S[i, i]
-        elif e["kind"] == "int" and not is_lat[i]:
+            theta0[f] = 0.05 if i >= p else 0.5 * S[i, i]
+        elif e["kind"] == "int" and i < p:
             theta0[f] = zbar[i]
     if n_free:
         res = optimize.minimize(

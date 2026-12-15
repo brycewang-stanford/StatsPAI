@@ -4,8 +4,12 @@
 does not have: moving-average terms in the mean (``ma=``), the
 integrated, asymmetric power, Zakoian threshold or Engle-Ng nonlinear
 variance equations (``model='igarch'``, ``'aparch'``, ``'tgarch'``,
-``'ngarch'``), skewed Student t innovations (``dist='skewt'``) or
-parameters held at given values (``fixed=``). Calls that use none of
+``'ngarch'``), skewed or unscaled Student t innovations (``dist='skewt'``,
+``'t_scale'``), parameters held at given values (``fixed=``), regressors of
+the variance (``variance_exog=``), linear constraints
+(``linear_constraints=``), a conditional likelihood
+(``presample='conditional'``) or the exact EGARCH information
+(``hessian='exact'``). Calls that use none of
 these never reach this module, so their numbers are unchanged.
 
 Constraints are affine, ``theta = A r + b`` with ``r`` the free
@@ -27,6 +31,7 @@ from ..exceptions import MethodIncompatibility
 from . import _garch_dists as _gd
 from . import _garch_numerics as _gn
 from . import _garch_pocket as _gp
+from . import _garch_restrict as _gr
 from ._garch_exog import (
     VARIANCE_FLOOR,
     interior_maximum,
@@ -67,7 +72,9 @@ def persistence_of(
     return float(alpha.sum() + beta.sum())
 
 
-def forecast_ext(res: Any, horizon: int) -> np.ndarray:
+def forecast_ext(
+    res: Any, horizon: int, omega: Optional[np.ndarray] = None
+) -> np.ndarray:
     """Variance forecasts of the APARCH / TGARCH / NGARCH models: exact
     one step ahead; further out a future news term is replaced by its
     expectation, which is exact for NGARCH and gives the forecast of
@@ -80,13 +87,14 @@ def forecast_ext(res: Any, horizon: int) -> np.ndarray:
     q, p = alpha.size, beta.size
     extra = res._dist_extra()
     out = np.empty(horizon)
+    om = np.full(horizon, res.omega) if omega is None else omega
     if res.model == "ngarch":
         th = np.asarray(res.theta, float)
         hist_e = list(eps)
         hist_s = list(s2)
         n = len(hist_e)
         for h in range(horizon):
-            v = res.omega
+            v = om[h]
             for i in range(q):
                 k = n + h - 1 - i
                 if k < n:
@@ -107,7 +115,7 @@ def forecast_ext(res: Any, horizon: int) -> np.ndarray:
     sd = list(s2 ** (delta / 2.0))
     n = len(sd)
     for h in range(horizon):
-        v = res.omega
+        v = om[h]
         for i in range(q):
             k = n + h - 1 - i
             if k < n:
@@ -119,6 +127,21 @@ def forecast_ext(res: Any, horizon: int) -> np.ndarray:
         sd.append(v)
         out[h] = v ** (2.0 / delta)
     return out
+
+
+#: models whose variance has a kink at a zero shock
+KINKED = ("egarch", "tgarch")
+
+
+def scale_persistence(
+    alpha: np.ndarray, gamma: Optional[np.ndarray], beta: np.ndarray, nu: float
+) -> float:
+    """Persistence of the squared scale with ``dist='t_scale'``: ``E eps^2
+    = nu / (nu - 2)`` times the squared scale; infinite for ``nu <= 2``."""
+    if nu <= 2.0:
+        return float("inf")
+    half = 0.0 if gamma is None else 0.5 * float(np.sum(gamma))
+    return float((alpha.sum() + half) * nu / (nu - 2.0) + beta.sum())
 
 
 def _affine(
@@ -168,11 +191,17 @@ def fit_extended(
     X: Optional[np.ndarray] = None,
     x_names: Sequence[str] = (),
     constraints: str = "stationary",
+    Z: Optional[np.ndarray] = None,
+    z_names: Sequence[str] = (),
+    z_form: str = "multiplicative",
+    linear_constraints: Any = None,
+    hessian: str = "auto",
 ) -> Dict[str, Any]:
     """Maximum likelihood on the extended path; returns the pieces
     :func:`statspai.timeseries.garch.garch` puts into a ``GARCHResult``.
 
-    ``X`` / ``x_names``: regressors of the mean (``exog=``).
+    ``X`` / ``x_names``: regressors of the mean (``exog=``); ``Z`` /
+    ``z_names`` / ``z_form``: those of the variance (``variance_exog=``).
     ``constraints='positive_variance'`` drops the sign and stationarity
     restrictions on the variance coefficients; the conditional variances
     must still be positive and finite at every date of the sample."""
@@ -188,7 +217,11 @@ def fit_extended(
             recovery_hint="Use presample='stata' for lagged in-mean terms or "
             "an ARMA mean.",
         )
-    lay = Layout(mean, len(lag_list), n_ar, ma_lags, model, q, n_g, p, dist, x_names)
+    exponential = z_form == "multiplicative" and model != "egarch"
+    lay = Layout(
+        mean, len(lag_list), n_ar, ma_lags, model, q, n_g, p, dist, x_names,
+        z_names, exponential,
+    )  # fmt: skip
     K = lay.K
     names = lay.names(lag_list)
     clash = sorted({nm for nm in names if names.count(nm) > 1})
@@ -242,6 +275,13 @@ def fit_extended(
                 "coefficient besides the solved one must be free."
             )
     A, b0, free = _affine(K, fixed_idx, derived, pers_idx)
+    solved: List[int] = []
+    labels: List[str] = []
+    if linear_constraints is not None:
+        C, d, labels = _gr.linear_rows(linear_constraints, names)
+        A, b0, free, solved = _gr.impose(A, b0, free, C, d)
+    n_z = len(lay.z_names)
+    additive_z = bool(n_z) and not lay.z_exponential and model != "egarch"
 
     # -- feasibility of a full parameter vector
     omega_floor = 0.0 if lay.jv in fixed_idx else None
@@ -249,7 +289,7 @@ def fit_extended(
     def feasible(th: np.ndarray) -> bool:
         omega = th[lay.jv]
         a, g, bb = th[lay.a_sl], th[lay.g_sl], th[lay.b_sl]
-        if lay.n_dist and not th[lay.j_dist] > 2.0:
+        if lay.n_dist and not th[lay.j_dist] > (0.0 if dist == "t_scale" else 2.0):
             return False
         if dist == "skewt" and not th[lay.j_dist + 1] > 0.0:
             return False
@@ -262,12 +302,17 @@ def fit_extended(
             return True
         if model == "egarch":
             return bool(abs(bb.sum()) < 1.0)
-        if omega_floor is not None:
+        if n_z:
+            om_ok = True  # exp(), or the variances are checked one by one
+        elif omega_floor is not None:
             om_ok = omega >= 0.0
         else:
             om_ok = omega > 0.0
         if not (om_ok and np.all(a >= 0) and np.all(bb >= 0)):
             return False
+        if dist == "t_scale":
+            # no variance to be stationary when nu <= 2
+            return bool(np.all(a[:n_g] + g >= 0) and bb.sum() < 1.0)
         if model == "garch":
             return bool(a.sum() + bb.sum() < 1.0)
         if model == "gjr":
@@ -280,23 +325,25 @@ def fit_extended(
             return bool(lay.delta_of(th) > 0.0)
         return True  # igarch, ngarch
 
-    held: dict = {"m": None}
+    held: dict = {"m": None, "signs": None}
 
     def full(r: np.ndarray) -> np.ndarray:
         out: np.ndarray = A @ np.asarray(r, float) + b0
         return out
 
     def terms(r: np.ndarray) -> np.ndarray:
-        return filter_ext(full(r), y, lay, presample, in_mean, held["m"], X)[3]
+        return filter_ext(
+            full(r), y, lay, presample, in_mean, held["m"], X, Z, held["signs"]
+        )[3]
 
     def objective(r: np.ndarray) -> float:
         th = full(r)
         if not feasible(th):
             return 1e15
-        s2_f, _, _, ll_t = filter_ext(th, y, lay, presample, in_mean, held["m"], X)
+        s2_f, _, _, ll_t = filter_ext(th, y, lay, presample, in_mean, held["m"], X, Z)
         if not np.all(np.isfinite(ll_t)):
             return 1e15
-        if free_variance and not np.min(s2_f) >= floor["s2"]:
+        if (free_variance or additive_z) and not np.min(s2_f) >= floor["s2"]:
             return 1e15
         return float(-ll_t.sum())
 
@@ -317,7 +364,7 @@ def fit_extended(
         eps0 = y - design @ coef
     var0 = float(np.mean(eps0**2))
     sd0 = float(np.sqrt(var0))
-    floor["s2"] = VARIANCE_FLOOR * var0 if free_variance else 0.0
+    floor["s2"] = VARIANCE_FLOOR * var0 if free_variance or additive_z else 0.0
     rho0 = np.zeros(n_ar)
     if n_ar:
         lagged = np.column_stack(
@@ -337,7 +384,9 @@ def fit_extended(
         head = ([y_mean] if mean else []) + list(b_x) + [0.0] * lay.n_psi
         head += list(rho0)
         head += [0.0] * lay.n_ma
-        tail = {"normal": [], "t": [8.0], "skewt": [8.0, 1.0]}[dist]
+        tail = {
+            "normal": [], "t": [8.0], "skewt": [8.0, 1.0], "t_scale": [5.0],
+        }[dist]  # fmt: skip
         if model == "egarch":
             omega = float(np.log(var0)) * (1.0 - sum(bb))
             mid = [0.0] * q + [2.0 * v for v in a]
@@ -359,10 +408,19 @@ def fit_extended(
         if model == "igarch":
             omega = 0.05 * var0
         delta_part = [d0] if model == "aparch" else []
-        th = np.asarray(head + [omega] + mid + list(bb) + delta_part + tail, float)
+        if dist == "t_scale":
+            # squared scale 3/5 of the variance at nu = 5
+            omega, mid = 0.6 * omega, [0.6 * v for v in mid]
+        if lay.z_exponential:
+            omega = float(np.log(omega))
+        th = np.asarray(
+            head + [omega] + mid + list(bb) + [0.0] * n_z + delta_part + tail, float
+        )
         for i, val in fixed_idx.items():
             th[i] = val
-        if model in ("garch", "gjr") and lay.jv not in fixed_idx and fixed_idx:
+        if model in ("garch", "gjr") and lay.jv not in fixed_idx and fixed_idx and (
+            not n_z
+        ):  # fmt: skip
             # omega from the persistence of the coefficients actually used
             # (fixed ARCH / GARCH values replace the grid's)
             pers = th[lay.a_sl].sum() + 0.5 * th[lay.g_sl].sum() + th[lay.b_sl].sum()
@@ -419,10 +477,15 @@ def fit_extended(
                 "aparch": (-0.9999, 0.9999),
                 "tgarch": (-0.9999, 0.9999),
             }.get(model, wide)
+    if n_z:
+        sd_z = np.std(cast(np.ndarray, Z), axis=0)
+        scale[lay.z_sl] = (var0 if additive_z else 1.0) / sd_z
+        bounds[lay.jv] = wide
+        scale[lay.jv] = var0 if additive_z else 1.0
     if lay.has_delta:
         bounds[lay.j_delta] = (0.01, 10.0)
     if lay.n_dist:
-        bounds[lay.j_dist] = (2.01, 1e4)
+        bounds[lay.j_dist] = (2.01, 1e4) if dist != "t_scale" else (0.05, 1e4)
     if dist == "skewt":
         bounds[lay.j_dist + 1] = (0.05, 20.0)
     r_bounds = [bounds[i] for i in free]
@@ -497,7 +560,7 @@ def fit_extended(
     free_set = set(int(i) for i in free)
 
     def s2_full(th: np.ndarray) -> np.ndarray:
-        return filter_ext(th, y, lay, presample, in_mean, held["m"], X)[0]
+        return filter_ext(th, y, lay, presample, in_mean, held["m"], X, Z)[0]
 
     def objective_full(th: np.ndarray) -> float:
         return objective(np.asarray(th, float)[free])
@@ -510,6 +573,7 @@ def fit_extended(
         and not in_mean
         and len(free) == K
         and derived is None
+        and not n_z
     ):
         # a better maximum across the unit circle of the lagged-variance
         # polynomial (r is the full vector here: nothing is fixed)
@@ -527,23 +591,42 @@ def fit_extended(
             held["m"] = None
             m_now = float(
                 np.mean(
-                    filter_ext(full(r_hat), y, lay, presample, in_mean, None, X)[1] ** 2
+                    filter_ext(full(r_hat), y, lay, presample, in_mean, None, X, Z)[1]
+                    ** 2
                 )
             )
             held["m"] = m_now
             r_hat = climb([r_hat])
             m_next = float(
                 np.mean(
-                    filter_ext(full(r_hat), y, lay, presample, in_mean, m_now, X)[1]
+                    filter_ext(full(r_hat), y, lay, presample, in_mean, m_now, X, Z)[1]
                     ** 2
                 )
             )
             if abs(m_next - m_now) <= 1e-11 * abs(m_now):
                 break
     theta = full(r_hat)
-    s2, eps, u, ll_t = filter_ext(theta, y, lay, presample, in_mean, held["m"], X)
+    s2, eps, u, ll_t = filter_ext(theta, y, lay, presample, in_mean, held["m"], X, Z)
+    if hessian == "exact":
+        held["signs"] = np.where(eps < 0.0, -1.0, 1.0)
     if free_variance:
         warn_if_degenerate(s2, floor["s2"])
+    diagnostics: Dict[str, Any] = {"estimation_path": "extended"}
+    if hessian != "exact" and model in KINKED and vce != "opg":
+
+        def shocks(r: np.ndarray) -> np.ndarray:
+            return filter_ext(
+                full(r), y, lay, presample, in_mean, held["m"], X, Z
+            )[1]  # fmt: skip
+
+        kinked = _gn.shocks_at_kink(shocks, r_hat, r_scale)
+        if kinked:
+            diagnostics["shocks_at_kink"] = kinked
+        if kinked and hessian == "auto":
+            hessian = "exact"
+            held["signs"] = np.where(eps < 0.0, -1.0, 1.0)
+        else:
+            _gn.warn_kinked(kinked, stacklevel=3)
     scores = _gn.numeric_scores(terms, r_hat, r_scale)
     H = _gn.numeric_hessian(raw, r_hat, r_scale, richardson=True)
 
@@ -586,6 +669,7 @@ def fit_extended(
         if model != "egarch"
         and not free_variance
         and i not in fixed_idx
+        and i not in solved
         and theta[i] <= 1e-8
     ]
     if at_zero:
@@ -607,7 +691,15 @@ def fit_extended(
         pers = persistence_of(model, first, gamma_hat, beta_hat, delta_hat, dist, extra)
         if model == "gjr":
             pers = float(first.sum() + 0.5 * gamma_hat.sum() + beta_hat.sum())
-    diagnostics: Dict[str, Any] = {"estimation_path": "extended"}
+        if dist == "t_scale":
+            pers = scale_persistence(first, gamma_hat, beta_hat, extra[0])
+    if labels:
+        diagnostics["linear_constraints"] = {
+            "constraints": labels,
+            "solved": [names[i] for i in solved],
+        }
+    if hessian == "exact":
+        diagnostics["hessian"] = "signs of the shocks held fixed"
     if fixed_idx:
         diagnostics["fixed"] = {names[i]: v for i, v in fixed_idx.items()}
     if derived is not None:
@@ -616,7 +708,7 @@ def fit_extended(
         )
     if pers is not None:
         diagnostics["persistence"] = pers
-        if model != "igarch" and pers >= 1.0 - 1e-6:
+        if model != "igarch" and pers >= 1.0 - 1e-6 and dist != "t_scale":
             warnings.warn(
                 f"garch: the estimated persistence of model={model!r} is "
                 f"{pers:.6f}: the variance process is not covariance "
@@ -650,5 +742,6 @@ def fit_extended(
         "n_free": len(free),
         "diagnostics": diagnostics,
         "fixed": {names[i]: v for i, v in fixed_idx.items()},
-        "T": T,
+        "T": T - (max(p, q) if presample == "conditional" else 0),
+        "linear_constraints": labels,
     }

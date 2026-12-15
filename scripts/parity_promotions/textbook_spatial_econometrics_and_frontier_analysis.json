@@ -1,0 +1,239 @@
+{
+ "eb_rates": {
+  "status": "bit-exact",
+  "reference": "R spdep::EBest, EBlocal, probmap; DCluster::empbaysmooth, lognormalEB",
+  "reference_versions": {
+   "R": "4.5.2",
+   "spdep": "1.4.2",
+   "DCluster": "0.2.10"
+  },
+  "tolerance": "1e-12 rel on smoothed rates of EBest / EBlocal, 1e-10 on Poisson tails and the gamma model, 1e-9 on the lognormal model",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_rates_esda_R_parity.py",
+   "tests/reference_parity/_fixtures/spatial_rates_esda_R.json"
+  ],
+  "note": "North Carolina SIDS counts shipped with spData. DCluster is run to convergence (maxiter = 5000, tol = 1e-14) because its defaults stop early. The expected= input is checked by identity in tests/test_spatial_rates_esda.py."
+ },
+ "eb_moran": {
+  "status": "bit-exact",
+  "reference": "R spdep::EBImoran.mc",
+  "reference_versions": {
+   "R": "4.5.2",
+   "spdep": "1.4.2"
+  },
+  "tolerance": "1e-12 rel on the standardised rates and the statistic",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_rates_esda_R_parity.py",
+   "tests/reference_parity/_fixtures/spatial_rates_esda_R.json"
+  ],
+  "note": "Binary and row-standardised weights. The permutation p-value uses other random numbers and is compared within Monte Carlo error."
+ },
+ "moran_local_residuals": {
+  "status": "bit-exact",
+  "reference": "R spdep::localmoran.exact, localmoran.sad",
+  "reference_versions": {
+   "R": "4.5.2",
+   "spdep": "1.4.2"
+  },
+  "tolerance": "1e-10 rel on the statistic and its moments, 3e-7 abs on the normal deviates, 1e-7 on p-values (default tolerances of uniroot and integrate in R)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_rates_esda_R_parity.py",
+   "tests/reference_parity/_fixtures/spatial_rates_esda_R.json"
+  ],
+  "note": "Columbus data, 49 units, two weight styles and two alternatives."
+ },
+ "aple": {
+  "status": "bit-exact",
+  "reference": "R spatialreg::aple",
+  "reference_versions": {
+   "R": "4.5.2",
+   "spatialreg": "1.4.3"
+  },
+  "tolerance": "1e-12 rel",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_rates_esda_R_parity.py",
+   "tests/reference_parity/_fixtures/spatial_rates_esda_R.json"
+  ],
+  "note": "Columbus regression residuals."
+ },
+ "spautolm": {
+  "status": "bit-exact",
+  "reference": "R spatialreg::spautolm",
+  "reference_versions": {
+   "R": "4.5.2",
+   "spatialreg": "1.4.3"
+  },
+  "tolerance": "1e-7 rel on coefficients, standard errors and log likelihood, 1e-6 on fitted values",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_rates_esda_R_parity.py",
+   "tests/reference_parity/_fixtures/spatial_rates_esda_R.json"
+  ],
+  "note": "SAR, CAR and SMA with binary and row-standardised weights, with and without population weights. Exception: for CAR with unequal weights and a symmetric W, spautolm uses the asymmetric matrix T(I - lambda W) as a precision matrix; ours requires a symmetric precision. Both formulas are in the test and agree where the model is defined."
+ },
+ "spatial_hettest": {
+  "status": "bit-exact",
+  "reference": "R spatialreg::bptest.Sarlm",
+  "reference_versions": {
+   "R": "4.5.2",
+   "spatialreg": "1.4.3"
+  },
+  "tolerance": "3e-7 rel on the statistic, degrees of freedom identical",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_rates_esda_R_parity.py",
+   "tests/reference_parity/_fixtures/spatial_rates_esda_R.json"
+  ],
+  "note": "After lag, error, Durbin and SAC fits, studentized and not. The remaining gap is the stopping rule of the two optimisers."
+ },
+ "spatial_correlogram": {
+  "status": "bit-exact",
+  "reference": "R spdep::sp.correlogram",
+  "reference_versions": {
+   "R": "4.5.2",
+   "spdep": "1.4.2"
+  },
+  "tolerance": "1e-10 rel on statistic, expectation and variance",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_rates_esda_R_parity.py",
+   "tests/reference_parity/_fixtures/spatial_rates_esda_R.json",
+   "tests/reference_parity/test_spatial_correlogram_gal_R_parity.py"
+  ],
+  "note": "Methods I, C and corr, three weight styles, both null assumptions, five lags."
+ },
+ "rwtest": {
+  "status": "aligned",
+  "reference": "R splm::rwtest",
+  "reference_versions": {
+   "R": "4.5.2",
+   "splm": "1.6.5",
+   "plm": "2.6.7"
+  },
+  "tolerance": "p-values within Monte Carlo error (4 standard errors at 4999 and 19999 draws)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_panel_serial_R_parity.py",
+   "tests/reference_parity/_fixtures/spatial_panel_serial_R.json"
+  ],
+  "note": "splm returns no statistic for the randomised test, only the p-value. Statistics rho, CD and scaled LM at orders 1 and 2 and three alternatives, one unbalanced panel and unit-by-unit regressions. The null distribution is checked against the enumeration of all draws for six units in tests/test_spatial_panel_serial.py; permute='units' has no counterpart in R."
+ },
+ "dea": {
+  "status": "bit-exact",
+  "reference": "R Benchmarking::dea, slack, sdea, dea.direct, mea, dea.add",
+  "reference_versions": {
+   "R": "4.5.2",
+   "Benchmarking": "0.33"
+  },
+  "tolerance": "5e-12 abs on scores, peer weights and multipliers, 5e-11 on slacks; 1e-6 for orientation graph (bisection in R)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dea_R_parity.py",
+   "tests/reference_parity/_fixtures/dea_R.json"
+  ],
+  "note": "Synthetic 24 units, two inputs and two outputs, all eight technologies of Benchmarking. Under irs2 the slacks of R come from the convex irs programme and are not compared. Multipliers are compared for inefficient units, where they are unique."
+ },
+ "dea_optimal": {
+  "status": "bit-exact",
+  "reference": "R Benchmarking::cost.opt, revenue.opt, profit.opt",
+  "reference_versions": {
+   "R": "4.5.2",
+   "Benchmarking": "0.33"
+  },
+  "tolerance": "1e-11 rel on optimal quantities and values",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dea_R_parity.py",
+   "tests/reference_parity/_fixtures/dea_R.json"
+  ],
+  "note": "Cost and revenue under five technologies, profit under vrs and fdh (R also allows inactivity under fdh)."
+ },
+ "dea_boot": {
+  "status": "aligned",
+  "reference": "R Benchmarking::dea.boot",
+  "reference_versions": {
+   "R": "4.5.2",
+   "Benchmarking": "0.33"
+  },
+  "tolerance": "Bias, corrected score, variance and interval from the replicates of R to 1e-10; own draws within Monte Carlo error at the bandwidth R used",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dea_R_parity.py",
+   "tests/reference_parity/_fixtures/dea_R.json"
+  ],
+  "note": "R does not report its bandwidth. It was backed out from the replicates; our default rule gives corrected scores within 0.009 of R's."
+ },
+ "cnls": {
+  "status": "aligned",
+  "reference": "R Benchmarking::stoned (first stage)",
+  "reference_versions": {
+   "R": "4.5.2",
+   "Benchmarking": "0.33"
+  },
+  "tolerance": "2e-5 rel on fitted values (tolerance of the QP solver in R)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dea_R_parity.py",
+   "tests/reference_parity/_fixtures/dea_R.json"
+  ],
+  "note": "16 designs: production and cost, additive and multiplicative (criterion='relative'), vrs and crs. The optimality conditions of our solution are verified with a linear programme; criterion='log' has no counterpart."
+ },
+ "stoned": {
+  "status": "aligned",
+  "reference": "R Benchmarking::stoned",
+  "reference_versions": {
+   "R": "4.5.2",
+   "Benchmarking": "0.33"
+  },
+  "tolerance": "2e-5 rel on frontier and sigma_u",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dea_R_parity.py",
+   "tests/reference_parity/_fixtures/dea_R.json"
+  ],
+  "note": "Moments and pseudolikelihood. Unit efficiencies are not compared: those of R can exceed 1 in a production model; ours are E[u|e], checked by numerical integration."
+ }
+}

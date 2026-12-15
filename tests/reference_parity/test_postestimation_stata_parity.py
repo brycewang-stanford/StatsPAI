@@ -159,15 +159,16 @@ def test_margins_is_not_the_index_coefficient_after_logit():
 
 
 def test_margins_refuses_unsupported_models():
-    # A two-equation count model: Stata's margins after zinb averages the
-    # mixture mean, which index-model margins do not compute. (ologit and
-    # the other LDV models are supported since bd370d02, with Stata parity
-    # in tests/test_ldv_margins_stata.py.)
+    # A link whose inverse the index-model margins do not have. (The LDV and
+    # the zero-inflated models, once the example here, are supported: parity
+    # in tests/test_ldv_margins_stata.py and test_twopart_margins_parity.py.)
+    d = _data()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        r = sp.zinb("yz ~ x1 + x2", _data())
+        d = d.assign(u=1 / (1 + np.exp(d.yl.mean() - d.yl)))
+        r = sp.glm("u ~ x1", data=d, family="gamma", link="inverse")
     with pytest.raises(MethodIncompatibility, match="prediction scale"):
-        sp.margins(r, data=_data())
+        sp.margins(r, data=d)
     with pytest.raises(MethodIncompatibility, match="do not enter the model"):
         sp.margins(sp.regress("yl ~ x1", _data()), variables=["x2"])
 

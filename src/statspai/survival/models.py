@@ -2454,6 +2454,50 @@ def _information_defect(H: np.ndarray, scales: np.ndarray) -> List[int]:
     return flagged or [int(np.argmax(load))]
 
 
+def _gaussian_frailty(
+    data: pd.DataFrame,
+    duration: str,
+    event: str,
+    x: List[str],
+    shared: Optional[str],
+    start: Optional[str],
+    dist: str,
+    metric: Optional[str],
+    alpha: float,
+    vce: str,
+    cluster: Optional[str],
+    ancillary: bool,
+) -> EconometricResults:
+    """``survreg(frailty='lognormal', shared=)``: the mestreg model."""
+    from ..exceptions import MethodIncompatibility
+    from ._mestreg import mestreg
+
+    if shared is None or ancillary or vce == "opg":
+        raise MethodIncompatibility(
+            "survreg(frailty='lognormal'): a normal random effect is not "
+            "available without shared= (the groups), with ancillary "
+            "covariates or with vce='opg'.",
+            recovery_hint="Name the group column in shared=, or use "
+            "frailty='gamma' for one frailty per row.",
+            alternative_functions=["sp.mestreg"],
+        )
+    if metric is None:  # the default of survreg, not of mestreg
+        metric = "ph" if str(dist).lower() == "gompertz" else "aft"
+    return mestreg(
+        data=data,
+        duration=duration,
+        event=event,
+        x=x,
+        group=shared,
+        start=start,
+        dist=dist,
+        metric=metric,
+        vce=vce,
+        cluster=cluster,
+        alpha=alpha,
+    )
+
+
 @records_call("survreg")
 @accepts_aliases(vce="robust")
 def survreg(
@@ -2470,6 +2514,8 @@ def survreg(
     metric: Optional[str] = None,
     shared: Optional[str] = None,
     start: Optional[str] = None,
+    ancillary: Optional[List[str]] = None,
+    ancillary2: Optional[List[str]] = None,
 ) -> EconometricResults:
     """
     Parametric survival model (AFT or proportional-hazards metric).
@@ -2495,7 +2541,12 @@ def survreg(
         Covariate columns (or formula RHS).
     dist : str, default ``'weibull'``
         Distribution: ``'weibull'``, ``'exponential'``, ``'lognormal'``,
-        ``'loglogistic'`` or ``'gompertz'``. The Gompertz model, Stata
+        ``'loglogistic'``, ``'ggamma'`` or ``'gompertz'``. ``'ggamma'`` is
+        the generalized gamma of Stata ``streg, distribution(ggamma)`` and
+        R ``flexsurvreg(dist = "gengamma")``, with ancillary parameters
+        ``log(sigma)`` and ``kappa``; ``kappa = 1`` is the Weibull,
+        ``kappa = 0`` the lognormal and ``kappa = sigma`` the gamma model,
+        so a Wald test of ``kappa`` chooses among them. The Gompertz model, Stata
         ``streg, dist(gompertz)``, has hazard ``exp(x'b + gamma t)`` and
         exists only in the proportional-hazards metric; its ancillary
         parameter ``gamma`` (unrestricted in sign) is reported as
@@ -2505,11 +2556,13 @@ def survreg(
         Stata's ``vce(robust)``), ``'cluster'`` or ``'opg'`` (inverse of
         the outer product of the per-observation scores, Stata
         ``vce(opg)``; not with ``cluster=`` or ``shared=``). ``vce=`` is
-        an alias.
+        an alias. ``'streg'`` is for ``shared=`` only and reproduces the
+        standard errors Stata's ``streg, shared()`` prints for a Weibull or
+        Gompertz in the proportional-hazards metric; see Notes.
     cluster : str, optional
         Cluster column; implies the cluster sandwich.
     alpha : float, default 0.05
-    frailty : {None, 'gamma', 'invgaussian'}, optional
+    frailty : {None, 'gamma', 'invgaussian', 'lognormal'}, optional
         Unobserved heterogeneity. ``'gamma'`` multiplies each
         observation's hazard by a gamma variable with mean one and
         variance ``theta``, as Stata's ``streg, frailty(gamma)``. The
@@ -2523,6 +2576,11 @@ def survreg(
         ``theta = 0``, whose p-value is halved because the null is on the
         boundary. Ignoring heterogeneity biases a Weibull fit towards
         negative duration dependence.
+        ``'lognormal'`` (alias ``'gaussian'``), with ``shared=``, is a
+        normal random effect in the linear predictor: the model is that of
+        Stata ``mestreg``, and the call is passed to :func:`sp.mestreg`,
+        whose result is returned (robust and cluster variances and delayed
+        entry are then available).
     metric : {'aft', 'ph'}, optional
         Default ``'aft'``, except ``'ph'`` for ``dist='gompertz'``.
         ``'aft'`` reports the accelerated-failure-time coefficients of
@@ -2551,6 +2609,15 @@ def survreg(
         unshared frailty, by the marginal ``S_theta(start)``). Must satisfy
         ``0 <= start < duration``; ``0`` means no truncation. Not
         available with ``shared=``.
+    ancillary : list of str, optional
+        Covariates of the first ancillary parameter, Stata ``streg,
+        ancillary(varlist)``: ``log(sigma)`` (``ln_p`` with
+        ``metric='ph'``, ``gamma`` for the Gompertz) becomes linear in
+        them, with a constant, reported as ``'log(sigma):z'`` and
+        ``'log(sigma):_cons'``.
+    ancillary2 : list of str, optional
+        Covariates of ``kappa`` of the generalized gamma (Stata
+        ``anc2()``).
 
     Returns
     -------
@@ -2571,6 +2638,22 @@ def survreg(
         in which the likelihood is flat or not concave (a coefficient
         running off to infinity, as when no event occurs in one level of
         a dummy).
+
+    Notes
+    -----
+    Standard errors of a shared frailty are the exact observed information
+    (R ``parfm`` and Stata's own ``ml`` with a numerical Hessian give the
+    same numbers). ``streg, shared()`` prints slightly different ones for
+    the Weibull and the Gompertz: in the cross derivative of a slope and the
+    shape parameter its Hessian multiplies ``sum x dH/da`` by ``sum H``
+    where the derivative is ``sum x H`` times ``sum dH/da``, over the rows
+    of a group. ``vce='streg'`` makes the same exchange and returns Stata's
+    numbers. The exponential, lognormal and log-logistic are not affected,
+    and for them the option changes nothing.
+
+    References
+    ----------
+    [@prentice1974log], [@cox2007parametric]
 
     Examples
     --------
@@ -2645,6 +2728,9 @@ def survreg(
         )
     from ..regression._count_vce import opg_vcov, split_opg_request
 
+    want_streg = str(robust).lower().strip() == "streg"
+    if want_streg:
+        robust = "nonrobust"
     robust, want_opg = split_opg_request(robust, cluster, None, "survreg")
     se_req = parse_se_request(
         robust,
@@ -2655,11 +2741,26 @@ def survreg(
     se_kind, cluster = se_req.kind, se_req.cluster
     from . import _survreg_frailty as _sf
 
+    if str(frailty).lower().strip() in ("lognormal", "gaussian", "normal"):
+        return _gaussian_frailty(
+            data,
+            duration,
+            event,
+            list(x),
+            shared,
+            start,
+            dist,
+            metric,
+            alpha,
+            vce="opg" if want_opg else se_kind,
+            cluster=cluster,
+            ancillary=bool(ancillary or ancillary2),
+        )
     frailty_kind = _sf.frailty_kind(frailty)
     if frailty_kind not in (None,) + _sf.FRAILTY_KINDS:
         raise MethodIncompatibility(
             f"survreg: frailty={frailty!r} is not available; use 'gamma', "
-            "'invgaussian' or None."
+            "'invgaussian', 'lognormal' (with shared=) or None."
         )
     if shared is not None:
         if frailty_kind is None:
@@ -2680,7 +2781,13 @@ def survreg(
                 "frailty with cluster= for a sandwich.",
             )
 
-    cols_needed = [duration, event] + list(x)
+    anc1 = [ancillary] if isinstance(ancillary, str) else list(ancillary or [])
+    anc2 = [ancillary2] if isinstance(ancillary2, str) else list(ancillary2 or [])
+    if anc1 or anc2:
+        from ._param_common import numeric_columns
+
+        numeric_columns(data, anc1 + anc2, "survreg")
+    cols_needed = [duration, event] + list(x) + anc1 + anc2
     if isinstance(cluster, str):
         cols_needed.append(cluster)
     if start is not None:
@@ -2737,17 +2844,20 @@ def survreg(
     param_names = ["_cons"] + list(x)
 
     # ---- Select distribution -----------------------------------------
-    dist_lower = dist.lower()
+    from . import _families as _fam
+
+    dist_lower = _fam.canonical_dist(dist)
     if dist_lower not in (
         "weibull",
         "exponential",
         "lognormal",
         "loglogistic",
         "gompertz",
+        "ggamma",
     ):
-        raise ValueError(
-            "dist must be weibull/exponential/lognormal/loglogistic/gompertz, "
-            f"got {dist!r}"
+        raise MethodIncompatibility(
+            "dist must be weibull/exponential/lognormal/loglogistic/gompertz/"
+            f"ggamma, got {dist!r}"
         )
     if metric is None:
         metric = "ph" if dist_lower == "gompertz" else "aft"
@@ -2772,6 +2882,37 @@ def survreg(
         )
     family = "weibull" if dist_lower == "exponential" else dist_lower
     has_scale = dist_lower != "exponential"
+    if (anc1 and not has_scale) or (anc2 and family != "ggamma"):
+        raise MethodIncompatibility(
+            f"survreg: the {dist_lower} model has no ancillary parameter for "
+            f"{'ancillary2' if anc2 else 'ancillary'}=.",
+            recovery_hint="ancillary= needs a distribution with a scale or "
+            "shape parameter; ancillary2= is for dist='ggamma' (kappa).",
+        )
+    if want_streg and (
+        shared is None
+        or anc1
+        or anc2
+        or family == "ggamma"
+        or (dist_lower == "weibull" and metric == "aft")
+    ):
+        raise MethodIncompatibility(
+            "survreg(vce='streg'): for a shared frailty, without ancillary "
+            "covariates, and for the Weibull in the metric='ph' form only "
+            "(streg, time prints a third set of standard errors).",
+            recovery_hint="Drop vce='streg' for the exact observed "
+            "information, or add shared= and metric='ph'.",
+        )
+    # covariates in an ancillary parameter, or a second one: the general
+    # path of _families. sigma then varies by row, so the PH form of the
+    # Weibull is fitted in its own parameters instead of by delta method.
+    general = bool(anc1 or anc2) or family == "ggamma"
+    native_ph = general and metric == "ph"
+    anc_labels = list(_fam.ancillary_names(dist_lower, "ph" if native_ph else "aft"))
+    Z_blocks = [
+        np.column_stack([np.ones(len(T))] + [data[v].to_numpy(dtype=float) for v in b])
+        for b in [anc1, anc2][: len(anc_labels)]
+    ]
     log_t = np.log(T)
     events = E > 0
     groups = (
@@ -2785,6 +2926,16 @@ def survreg(
         frailty; complex-step safe. ``design`` is ``X`` or its leading
         columns (the constant-only model that supplies the start)."""
         q = design.shape[1]
+        if general:
+            full = q == p
+            anc, pos = [], q
+            for Z in Z_blocks:
+                width = Z.shape[1] if full else 1
+                anc.append(Z[:, :width] @ theta[pos : pos + width])
+                pos += width
+            return _fam.family_parts(
+                family, str(metric), times, design @ theta[:q], tuple(anc)
+            )
         if family == "gompertz":
             return _sf.gompertz_parts(design @ theta[:q], theta[q], times)
         ln_s = theta[q] if has_scale else 0.0
@@ -2835,9 +2986,10 @@ def survreg(
         est, scores, H, _ = ml_newton_polish(fn, bfgs(fn, start))
         return est, scores, H, float(np.sum(np.real(fn(est))))
 
-    k_base = p + (1 if has_scale else 0)
+    anc_sizes = [Z.shape[1] for Z in Z_blocks]
+    k_base = p + sum(anc_sizes)
     theta0 = np.zeros(k_base)
-    if family == "gompertz":
+    if family == "gompertz" or native_ph:
         # exponential start: log of the event rate
         theta0[0] = float(np.log(max(E.sum(), 1.0) / T.sum()))
     else:
@@ -2850,10 +3002,15 @@ def survreg(
     def defect(H: np.ndarray) -> List[int]:
         scales = np.ones(H.shape[0])
         scales[:p] = x_sd
+        pos = p
+        for Z in Z_blocks:
+            z_sd = np.std(Z, axis=0)
+            scales[pos : pos + Z.shape[1]] = np.where(z_sd > 0, z_sd, 1.0)
+            pos += Z.shape[1]
         if family == "gompertz":
             # gamma is a rate per unit of t: its curvature scales with t^2
             t_sd = float(np.std(T))
-            scales[p] = t_sd if t_sd > 0 else 1.0
+            scales[p:k_base] *= t_sd if t_sd > 0 else 1.0
         return _information_defect(H, scales)
 
     starts = []
@@ -2864,15 +3021,21 @@ def survreg(
         # is flat in it: the log-logistic hazard tends to 1 / (sigma t)
         # whatever x'b, so with delayed entry ``sick`` ran to -4.5 and the
         # fit stopped 132 log-likelihood units below the maximum.
+        first = p + np.concatenate([[0], np.cumsum(anc_sizes)])[:-1].astype(int)
         const = bfgs(
             lambda t: obs_loglik(t, False, X[:, :1]),
-            np.concatenate([theta0[:1], theta0[p:]]),
+            np.concatenate([theta0[:1], theta0[first]]),
         )
         from_const = theta0.copy()
         from_const[0] = const[0]
-        from_const[p:] = const[1:]
+        from_const[first] = const[1:]
         starts.append(from_const)
     starts.append(theta0)
+    if family == "ggamma":
+        # the Weibull corner (kappa = 1); theta0 is the lognormal one
+        corner = theta0.copy()
+        corner[p + anc_sizes[0]] = 1.0
+        starts.append(corner)
     fit0 = None
     for start_value in starts:
         candidate = fit(False, start_value)
@@ -2944,8 +3107,13 @@ def survreg(
     se_all = se_from_vcov(var_mat)
     grad_norm = float(np.max(np.abs(scores.sum(axis=0))))
     est_names = list(param_names)
-    if has_scale:
-        est_names.append("gamma" if family == "gompertz" else "log(sigma)")
+    anc_names: List[str] = []
+    for label, block in zip(anc_labels, [anc1, anc2]):
+        if block:
+            anc_names += [f"{label}:{v}" for v in ["_cons"] + block]
+        else:
+            anc_names.append(label)
+    est_names += anc_names
     if len(est) > k_base:
         est_names.append("log(theta)")
     flat = [est_names[j] for j in defect(H)]
@@ -2964,13 +3132,14 @@ def survreg(
 
     beta_hat = est[:p]
     log_sigma_hat = float(est[p]) if has_scale else 0.0
+    anc_est = est[p:k_base]
     all_param_names = list(param_names)
     all_params = list(beta_hat)
     all_se = list(se_all[:p])
     if has_scale:
-        all_param_names.append("gamma" if family == "gompertz" else "log(sigma)")
-        all_params.append(log_sigma_hat)
-        all_se.append(se_all[p])
+        all_param_names += anc_names
+        all_params += [float(v) for v in anc_est]
+        all_se += list(se_all[p:k_base])
     if frailty_kind is not None:
         all_param_names.append("log(theta)")
         if at_boundary:
@@ -3024,11 +3193,17 @@ def survreg(
         "AIC": -2 * loglik_val + 2 * n_params,
         "BIC": -2 * loglik_val + np.log(n) * n_params,
     }
-    if family == "gompertz":
+    if anc1:
+        pass  # the ancillary parameter varies by row
+    elif family == "gompertz":
         diagnostics["gamma"] = log_sigma_hat
+    elif native_ph:
+        diagnostics["shape p"] = np.exp(log_sigma_hat)
     else:
         diagnostics["sigma"] = np.exp(log_sigma_hat)
-    if dist_lower == "weibull":
+    if family == "ggamma" and not anc2:
+        diagnostics["kappa"] = float(anc_est[-1])
+    if dist_lower == "weibull" and not general:
         diagnostics["shape (1/sigma)"] = 1.0 / np.exp(log_sigma_hat)
     if frailty_info:
         diagnostics["theta (frailty variance)"] = frailty_info["theta"]
@@ -3040,7 +3215,7 @@ def survreg(
     if metric == "ph":
         model_info["metric"] = "ph"
         model_info["method"] = "Proportional hazards — Maximum Likelihood"
-    if metric == "ph" and family != "gompertz":
+    if metric == "ph" and family != "gompertz" and not native_ph:
         k = len(params_s)
         V = np.full((k, k), np.nan)
         V0 = np.asarray(var_mat, dtype=float)
@@ -3049,10 +3224,45 @@ def survreg(
         if at_boundary:
             se_s.iloc[-1] = np.nan
         data_info_dict["var_cov"] = V_ph
-    return EconometricResults(
+    if want_streg and groups is not None:
+        model_info["vce"] = model_info["robust"] = "streg"
+        if metric == "ph" and has_scale and not at_boundary:
+            V_streg = _sf.streg_information(
+                np.asarray(data_info_dict["var_cov"], dtype=float),
+                family,
+                params_s.to_numpy(dtype=float),
+                X,
+                T,
+                str(frailty_kind),
+                groups,
+            )
+            data_info_dict["var_cov"] = V_streg
+            se_s = pd.Series(se_from_vcov(V_streg), index=se_s.index, name="se")
+    result = EconometricResults(
         params=params_s,
         std_errors=se_s,
         model_info=model_info,
         data_info=data_info_dict,
         diagnostics=diagnostics,
     )
+    if groups is None:
+        # read by sp.cmtest, in the parameters the likelihood was maximised in
+        from ._cm_duration import DurationDesign
+
+        native = "ph" if (native_ph or family == "gompertz") else "aft"
+        result._cm_design = {  # type: ignore[attr-defined]
+            "model": "duration",
+            "fit": DurationDesign(
+                dist_lower,
+                native,
+                T,
+                T0,
+                events,
+                X,
+                Z_blocks,
+                frailty_kind if len(est) > k_base else None,
+                np.asarray(est, dtype=float),
+                param_names,
+            ),
+        }
+    return result

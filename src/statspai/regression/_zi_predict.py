@@ -9,7 +9,8 @@ those of Stata's ``predict`` after ``zip`` / ``zinb`` and R ``pscl``.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+import re
+from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
 import pandas as pd
@@ -22,6 +23,8 @@ from ..exceptions import MethodIncompatibility
 
 _WHAT_ZI = ("mean", "count", "link", "inflate", "pr0")
 _WHAT_HURDLE = ("mean", "count", "link", "positive", "pr0")
+_WHAT_INFERENCE = ("se", "confidence")
+_PR_K = re.compile(r"^\s*pr\s*\(")
 
 
 _OWNERS = {"zip": "sp.zip_model", "zinb": "sp.zinb"}
@@ -39,7 +42,10 @@ def _new_label(name: str, hurdle: bool) -> str:
         if name.startswith(eq + "_"):
             base = name[len(eq) + 1 :]
             return f"{eq}:{INTERCEPT if base == 'const' else base}"
-    if hurdle and name != "ln_alpha":  # hurdle's count equation (omitted terms)
+    if hurdle and name not in (
+        "ln_alpha",
+        "ln_delta",
+    ):  # hurdle's count equation (omitted terms)
         return f"count:{INTERCEPT if name == 'const' else name}"
     return INTERCEPT if name == "const" else name
 
@@ -112,7 +118,8 @@ class TwoPartCountResults(EconometricResults):
         alpha: float = 0.05,
         *,
         newdata: Optional[pd.DataFrame] = None,
-    ) -> np.ndarray:
+        of: str = "mean",
+    ) -> Union[np.ndarray, pd.DataFrame]:
         """
         Predictions of the two-part count model.
 
@@ -125,22 +132,34 @@ class TwoPartCountResults(EconometricResults):
         what : str, default "mean"
             For ``zip_model`` / ``zinb``: ``"mean"`` the expected count
             ``(1 - pi) mu`` (Stata ``predict, n``), ``"count"`` the mean of
-            the count part ``mu = exp(x'b)`` (``predict, ir``), ``"link"``
+            the count part ``mu = exp(x'b)`` (not Stata's ``predict, ir``,
+            which includes ``1 - pi`` and equals ``n`` here), ``"link"``
             ``x'b`` (``predict, xb``), ``"inflate"`` the probability of a
             structural zero ``pi`` (``predict, pr``), ``"pr0"`` the
             probability of a zero ``pi + (1 - pi) f(0)`` (``predict,
             pr(0)``). For ``hurdle``: ``"mean"`` ``p mu / (1 - f(0))``,
             ``"count"`` and ``"link"`` as above for the untruncated count
             part, ``"positive"`` ``p = Pr(y > 0)``, ``"pr0"`` ``1 - p``.
+            After all of them, ``"pr(k)"`` is ``Pr(y = k)`` and
+            ``"pr(a,b)"`` ``Pr(a <= y <= b)`` (``"pr(4,.)"``: no upper
+            limit). ``"se"`` is the delta-method standard error of the
+            prediction ``of=`` in each row, and ``"confidence"`` that
+            prediction with its standard error and confidence interval.
         alpha : float, default 0.05
-            Unused; kept for the signature of ``EconometricResults.predict``.
+            One minus the coverage of the ``"confidence"`` interval, which
+            is ``yhat +/- z se`` as Stata's ``margins`` reports.
         newdata : pd.DataFrame, optional
             Alias of ``data``.
+        of : str, default "mean"
+            The prediction ``what="se"`` / ``"confidence"`` refer to: any of
+            the other ``what=`` values.
 
         Returns
         -------
-        np.ndarray
-            One prediction per row.
+        np.ndarray or pd.DataFrame
+            One prediction per row; with ``what="confidence"`` the columns
+            ``yhat``, ``se``, ``lower``, ``upper``. For averages over rows
+            use ``sp.margins`` / ``sp.margins_at`` / ``sp.avg_predictions``.
 
         Examples
         --------
@@ -153,19 +172,34 @@ class TwoPartCountResults(EconometricResults):
         >>> p0 = fit.predict(what="pr0")
         >>> bool(np.all((p0 > 0) & (p0 < 1)))
         True
+        >>> list(fit.predict(what="confidence", of="pr(2)").columns)
+        ['yhat', 'se', 'lower', 'upper']
         """
         info = self.data_info
         kind = str(info.get("zi_kind", ""))
         hurdle = kind.startswith("hurdle")
         valid = _WHAT_HURDLE if hurdle else _WHAT_ZI
-        if what not in valid:
+        inference = what in _WHAT_INFERENCE
+        target, label = (of, "of") if inference else (what, "what")
+        if not inference and of != "mean":
             raise MethodIncompatibility(
-                f"predict(): what={what!r} is not one of {valid} for this model.",
+                f"predict(): of={of!r} applies to what='se' and "
+                f"what='confidence', not to what={what!r}.",
+                recovery_hint=f"Write what={of!r} for the prediction itself.",
+            )
+        if target not in valid and not _PR_K.match(str(target)):
+            raise MethodIncompatibility(
+                f"predict(): {label}={target!r} is not one of {valid} or "
+                "'pr(k)' / 'pr(a,b)' for this model.",
                 recovery_hint=(
-                    "Interval predictions are not offered for the two-part "
-                    "count models; use sp.margins for standard errors."
+                    "what='se' and what='confidence' give the standard error "
+                    "and interval of the prediction of=; sp.margins, "
+                    "sp.margins_at and sp.avg_predictions average over rows."
                 ),
-                diagnostics={"what": repr(what), "valid": list(valid)},
+                diagnostics={
+                    label: repr(target),
+                    "valid": list(valid) + list(_WHAT_INFERENCE),
+                },
             )
         if newdata is not None:
             if data is not None:
@@ -199,6 +233,8 @@ class TwoPartCountResults(EconometricResults):
             gz, bc = theta[:kz], theta[kz : kz + kc]
         else:
             bc, gz = theta[:kc], theta[kc : kc + kz]
+        if inference or target not in valid:
+            return _with_adapter(self, what, target, Xc, Xz, alpha)
         eta = Xc @ bc
         if what == "link":
             return np.asarray(eta)
@@ -206,9 +242,11 @@ class TwoPartCountResults(EconometricResults):
         if what == "count":
             return np.asarray(mu)
         zidx = Xz @ gz
-        negbin = kind in ("zinb", "hurdle_negbin")
+        negbin = kind in ("zinb", "hurdle_negbin", "hurdle_nb1")
         if negbin:
-            a = float(np.exp(theta[-1]))
+            a = np.exp(theta[-1])
+            if kind == "hurdle_nb1":
+                a = a / mu  # NB1: alpha_i = delta / mu_i
             f0 = np.exp(-np.log1p(a * mu) / a)
         else:
             f0 = np.exp(-mu)
@@ -225,3 +263,55 @@ class TwoPartCountResults(EconometricResults):
         if what == "pr0":
             return np.asarray(pi + (1.0 - pi) * f0)
         return np.asarray((1.0 - pi) * mu)
+
+
+def _with_adapter(
+    result: TwoPartCountResults,
+    what: str,
+    target: str,
+    Xc: np.ndarray,
+    Xz: np.ndarray,
+    alpha: float,
+) -> Union[np.ndarray, pd.DataFrame]:
+    """``pr(k)`` predictions and row-level delta-method standard errors, from
+    the adapter ``sp.margins`` uses.
+
+    A prediction depends on the parameters through the two indices and
+    ``ln alpha``; it is differentiated in those three scalars (five-point
+    stencil, step 5e-3) and the rest is the chain rule.
+    """
+    from scipy import stats
+
+    from ..postestimation._ldv_twopart import twopart_model
+
+    model: Any = twopart_model(result)
+    opt = model.parse(target)
+    theta = model.theta
+    pc, pz = model.eq_pos
+    idx = [Xc @ theta[pc], Xz @ theta[pz]]
+    yhat = np.asarray(model.predict(theta, idx, opt))[:, 0]
+    if what not in _WHAT_INFERENCE:
+        return yhat
+    h = 5e-3
+    stencil = ((-2.0, 1.0), (-1.0, -8.0), (1.0, 8.0), (2.0, -1.0))
+
+    def slope(shift: Any) -> np.ndarray:
+        total = np.zeros(len(yhat))
+        for step, weight in stencil:
+            th, moved = shift(step * h)
+            total += weight * np.asarray(model.predict(th, moved, opt))[:, 0]
+        return total / (12.0 * h)
+
+    J = np.zeros((len(yhat), theta.size))
+    J[:, pc] = slope(lambda t: (theta, [idx[0] + t, idx[1]]))[:, None] * Xc
+    J[:, pz] = slope(lambda t: (theta, [idx[0], idx[1] + t]))[:, None] * Xz
+    if model.lnalpha_pos is not None:
+        unit = np.eye(theta.size)[model.lnalpha_pos]
+        J[:, model.lnalpha_pos] = slope(lambda t: (theta + t * unit, idx))
+    se = np.sqrt(np.clip(np.einsum("ij,jk,ik->i", J, model.V, J), 0.0, None))
+    if what == "se":
+        return np.asarray(se)
+    z = float(stats.norm.ppf(1.0 - alpha / 2.0))
+    return pd.DataFrame(
+        {"yhat": yhat, "se": se, "lower": yhat - z * se, "upper": yhat + z * se}
+    )

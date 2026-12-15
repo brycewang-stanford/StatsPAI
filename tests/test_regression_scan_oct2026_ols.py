@@ -190,8 +190,6 @@ class TestWeightedVarianceMenu:
             )
         with pytest.raises(MethodIncompatibility, match="not implemented with"):
             sp.regress("y ~ x1 + x2", df, vce="wild", cluster="g", weights="w")
-        with pytest.raises(MethodIncompatibility, match="not implemented with"):
-            sp.regress("y ~ x1 + x2", df, robust="hc2", dfadjust=True, weights="w")
 
 
 class TestHacOptions:

@@ -41,7 +41,7 @@ Political Science*; [@xu2017generalized]; [@bai2009panel];
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -53,6 +53,7 @@ from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
+from ._fect_stata import stata_em
 
 __all__ = ["fect"]
 
@@ -475,8 +476,12 @@ def _inter_fe_core(
     max_iter: int,
     mc: int = 0,
     lam: float = 0.0,
+    rule: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """fect ``inter_fe_ub`` / ``inter_fe_mc`` on the untreated-cell mask ``II``."""
+    """fect ``inter_fe_ub`` / ``inter_fe_mc`` on the untreated-cell mask ``II``.
+
+    ``rule="stata"`` runs the iterations of Stata's command instead.
+    """
     T, N = Y.shape
     YY = np.where(II == 1, Y, 0.0)
     p = 0 if X is None else X.shape[2]
@@ -491,7 +496,11 @@ def _inter_fe_core(
         if force == 0 and r == 0:
             mu_Y = float(YY.sum() / II.sum())
             YY = _fe_adj(YY - mu_Y, II)
-        if r > 0 or mc == 1:
+        if rule == "stata" and (force > 0 or r > 0 or mc == 1):
+            out = stata_em(
+                YY, Y0, None, II, b0, force, mc, 1 if mc else r, lam, tol, max_iter
+            )
+        elif r > 0 or mc == 1:
             out = _fe_ad_inter_iter(
                 YY, Y0, II, force, mc, r if mc == 0 else 1, 0, lam, tol, max_iter
             )
@@ -512,7 +521,11 @@ def _inter_fe_core(
         out["validX"] = 0
     else:
         xxinv = _xx_inv(XX)
-        if r == 0 and mc == 0:
+        if rule == "stata":
+            out = stata_em(
+                YY, Y0, XX, II, b0, force, mc, 1 if mc else r, lam, tol, max_iter
+            )
+        elif r == 0 and mc == 0:
             out = _fe_ad_covar_iter(XX, xxinv, YY, Y0, II, b0, force, tol, max_iter)
         else:
             out = _fe_ad_inter_covar_iter(
@@ -629,6 +642,7 @@ def _fect_fit(
     tol: float,
     max_iter: int,
     hide: Optional[np.ndarray] = None,
+    rule: Optional[str] = None,
 ) -> Dict[str, Any]:
     """One full fect fit on matrices; returns fit surface and effects.
 
@@ -642,13 +656,13 @@ def _fect_fit(
         II = np.where(hide, 0, II)
     Y0, beta0 = _initial_fit(Y, X, II, force)
     if method == "fe":
-        est = _inter_fe_core(Y, Y0, X, II, beta0, 0, force, tol, max_iter)
+        est = _inter_fe_core(Y, Y0, X, II, beta0, 0, force, tol, max_iter, rule=rule)
     elif method == "ife":
-        est = _inter_fe_core(Y, Y0, X, II, beta0, r, force, tol, max_iter)
+        est = _inter_fe_core(Y, Y0, X, II, beta0, r, force, tol, max_iter, rule=rule)
     else:
         lam_use = float(lam)
         est = _inter_fe_core(
-            Y, Y0, X, II, beta0, 1, force, tol, max_iter, mc=1, lam=lam_use
+            Y, Y0, X, II, beta0, 1, force, tol, max_iter, mc=1, lam=lam_use, rule=rule
         )
         # fect reports lambda relative to the largest singular value of the
         # initial residual matrix on the untreated cells.
@@ -742,6 +756,7 @@ def fect(
     f_threshold: float = 0.5,
     proportion: float = 0.3,
     pre_periods: Optional[Sequence[int]] = None,
+    parity: Optional[Literal["stata"]] = None,
 ) -> CausalResult:
     """
     Counterfactual estimators for TSCS data (fect; Liu, Wang and Xu 2024).
@@ -882,6 +897,12 @@ def fect(
         their treated-cell count is at least this share of the largest.
     pre_periods : (int, int), optional
         fect ``pre.periods``: restrict the pre-trend tests to this window.
+    parity : {None, 'stata'}, default None
+        ``'stata'`` runs the iterations of Stata's ``fect`` command instead
+        of the R package's (see Notes). It matters when the tolerance is
+        loose; at a tight tolerance the two agree.
+
+        .. versionadded:: 1.53.0
 
     With ``vce`` set, ``model_info['pretrend_test']`` holds fect's
     ``test.out``: the pre-trend F test, its equivalence version and the
@@ -905,6 +926,31 @@ def fect(
         ``CV.out.mc``: pooled ``MSPE``, ``GMSPE``, ``Moment``, their
         fold-level SEs and, for ``ife``, ``sigma2`` / ``IC`` / ``PC``),
         the per-fold scores and the holdout sizes.
+
+    Notes
+    -----
+    Differences from Stata's ``fect`` command. The defaults of this function
+    are those of the R package ``fect`` 2.4; the Stata command differs in
+    two respects, and either can move the estimate:
+
+    * *Where the iterations stop.* Both commands iterate until a relative
+      change falls below ``tol``, but Stata measures the change on the
+      untreated cells only and does not check the factors separately, so at
+      the same ``tol`` it stops earlier than R and this function. Weak
+      factors make the difference large: with ``tol=1e-4`` the two can
+      report quite different effects from the same data, neither of them
+      converged. ``parity='stata'`` reproduces Stata's path at any
+      tolerance (defaults of the Stata command: ``tol=1e-5``,
+      ``max_iter=2000``). The remedy is a tighter ``tol`` (and a larger
+      ``max_iter``), at which all three programs agree.
+    * *How cross-validation picks the model.* Stata's ``cv`` hides blocks of
+      3 consecutive periods in 10 rounds and takes the smallest mean squared
+      prediction error. The default here is R's: rolling windows, 20 folds
+      and the one-standard-error rule, which prefers fewer factors and can
+      choose none. For Stata's scheme pass ``cv=True, cv_method='block',
+      k=10, cv_nobs=3, cv_donut=0, cv_rule='min', parity='stata'``. Stata
+      draws its folds from a fixed internal seed, which cannot be
+      reproduced, so the scores agree up to the randomness of the folds.
 
     Examples
     --------
@@ -950,6 +996,11 @@ def fect(
     if force_key not in _FORCE:
         raise ValueError("force must be 'none', 'unit', 'time', or 'two-way'")
     force_int = _FORCE[force_key]
+    if parity not in (None, "stata"):
+        raise MethodIncompatibility(
+            f"fect: parity must be None or 'stata'; got {parity!r}.",
+            recovery_hint="Leave it out for the iterations of the R package.",
+        )
     if vce not in (None, "bootstrap", "jackknife"):
         raise ValueError("vce must be None, 'bootstrap', or 'jackknife'")
     if n_boot is not None and vce != "bootstrap":
@@ -1128,6 +1179,7 @@ def fect(
             criterion=str(criterion).lower(),
             cv_rule=str(cv_rule).lower(),
             rng=np.random.default_rng(seed if random_state is None else random_state),
+            rule=parity,
         )
         if method == "ife":
             r = int(cv_info["selected"])
@@ -1147,6 +1199,7 @@ def fect(
             float(tol),
             int(max_iter),
             hide=hb,
+            rule=parity,
         )
 
     main = _refit(Yz, D, I, X, hide)
@@ -1239,6 +1292,7 @@ def fect(
                     float(tol),
                     int(max_iter),
                     hide,
+                    parity,
                 )["est"]
             )
             tost_thr = 0.36 * float(np.sqrt(fe_est["sigma2"]))
@@ -1336,6 +1390,7 @@ def fect(
         "lambda": float(lam) if method == "mc" else None,
         "lambda_norm": est.get("lambda_norm"),
         "tol": float(tol),
+        "parity": parity,
         "max_iter": int(max_iter),
         "niter": int(est.get("niter", 0)),
         "converged": bool(est.get("niter", 0) <= max_iter),

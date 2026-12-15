@@ -1,0 +1,263 @@
+{
+  "portfolio_optimize": {
+    "status": "bit-exact",
+    "reference": "R quadprog::solve.QP (minimum variance long-only, with short sales, boxed; target return with and without short sales; long-only tangency; maximum diversification); R FRAPO PMaxDD, PAveDD, PCDaR, PMinCDaR",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "quadprog": "1.5.8",
+      "FRAPO": "0.4.2"
+    },
+    "tolerance": "1e-9 abs on the weights",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_portfolio_parity.py",
+      "tests/reference_parity/_fixtures/portfolio_parity.json"
+    ],
+    "note": "260 simulated periods, five assets. Not compared with R: risk_parity, min_tail_dependence, min_cvar, max_utility and the CVaR limit; tests/test_portfolio.py checks them by optimality conditions, closed forms or an independently written linear programme. FRAPO's PGMV (cccp interior point) is less precise than quadprog and was not used."
+  },
+  "portfolio_risk": {
+    "status": "bit-exact",
+    "reference": "R PerformanceAnalytics StdDev, VaR and ES with portfolio_method = 'component', methods gaussian and modified; R FRAPO dr, cr, rhow",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "PerformanceAnalytics": "2.1.0",
+      "FRAPO": "0.4.2"
+    },
+    "tolerance": "1e-11 rel on the contributions, 1e-12 rel on the totals and ratios",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_portfolio_parity.py",
+      "tests/reference_parity/_fixtures/portfolio_parity.json"
+    ],
+    "note": "At ddof=1, which is the default for sd and normal; R's component version of the modified measures uses the divisor T - 1, its one-series version T (our default for method='modified'). method='historical' follows another convention than R (documented in the docstring) and is not compared."
+  },
+  "performance_measures": {
+    "status": "bit-exact",
+    "reference": "R PerformanceAnalytics Return.annualized, StdDev.annualized, SharpeRatio, SortinoRatio, DownsideDeviation, maxDrawdown, CalmarRatio, AverageDrawdown, PainIndex, UlcerIndex, Omega, TrackingError, InformationRatio, CAPM.beta, CAPM.alpha, UpDownRatios (Capture), VaR and ES (gaussian, modified)",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "PerformanceAnalytics": "2.1.0"
+    },
+    "tolerance": "1e-9 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_portfolio_parity.py",
+      "tests/reference_parity/_fixtures/portfolio_parity.json"
+    ],
+    "note": "22 measures of one simulated series of 260 periods against a benchmark. VaR and ES change sign (ours are losses). Historical ES averages exactly alpha*T periods, R those beyond the quantile: not compared."
+  },
+  "tail_dependence": {
+    "status": "bit-exact",
+    "reference": "R FRAPO::tdc, method EmpTC (lower tail) and EVT (upper tail), k = 30",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "FRAPO": "0.4.2"
+    },
+    "tolerance": "1e-12 abs",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_portfolio_parity.py",
+      "tests/reference_parity/_fixtures/portfolio_parity.json"
+    ],
+    "note": "Five simulated series without ties."
+  },
+  "copula": {
+    "status": "bit-exact",
+    "reference": "R copula dCopula, pCopula, tau, lambda for normalCopula, tCopula(df = 4), claytonCopula, gumbelCopula, frankCopula, joeCopula in two and three dimensions",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "copula": "1.1.7"
+    },
+    "tolerance": "1e-12 rel on densities, 1e-12 abs on distribution functions and tau, 1e-9 abs on the tail coefficients (R's own precision for Clayton)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_copula_parity.py",
+      "tests/reference_parity/_fixtures/copula_parity.json"
+    ],
+    "note": "The three-dimensional distribution functions are compared where R computes them without simulation. Survival versions, mixtures, conditional distributions and random numbers are checked by identities in tests/test_copulas.py."
+  },
+  "copula_fit": {
+    "status": "aligned",
+    "reference": "R copula::fitCopula (mpl and itau for six families, ml for Gumbel, a Clayton-Gumbel mixture, a trivariate Gaussian); R QRM::fit.tcopula(method = 'Kendall')",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "copula": "1.1.7",
+      "QRM": "0.4.35"
+    },
+    "tolerance": "1e-6 abs on the log likelihood and 1e-5 abs on the parameters (2e-3 on the degrees of freedom) for mpl; 1e-8 rel on the itau estimates; 1e-6 rel and 1e-5 rel on estimate and standard error for ml",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_copula_parity.py",
+      "tests/reference_parity/_fixtures/copula_parity.json"
+    ],
+    "note": "Standard errors of mpl are another consistent estimator than R's (empirical sandwich against an integral under the fitted copula; within 25 percent at n = 250) and are validated by simulation in tests/test_copulas.py. itau standard errors within 2 percent of R for Gaussian, Clayton and Gumbel; R's value for Frank (.138) does not match a simulation (.48), ours does. irho standard errors are not compared."
+  },
+  "robust_cov": {
+    "status": "aligned",
+    "reference": "R robustbase::covMcd (alpha 0.5 and 0.75) and covOGK; R rrcov::CovSest (bisquare), CovMMest, CovMest; R MASS::cov.trob(nu = 5)",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "robustbase": "0.99.7",
+      "rrcov": "1.7.7",
+      "MASS": "7.3.65"
+    },
+    "tolerance": "1e-10 rel for mcd and ogk (raw and reweighted), 1e-9 for m and t, 1e-7 for s, 1e-4 for mm",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_robust_scatter_parity.py",
+      "tests/reference_parity/_fixtures/robust_cov_parity.json"
+    ],
+    "note": "One bivariate sample of 48 rows with 6 outliers, small enough for an exhaustive subset search. CovMMest stops its reweighting after a coarse change, which is the 1e-4. method='mve' finds ellipsoids of a volume no larger than rrcov CovMve, whose subset search is not exhaustive, so the numbers are not compared; method='sde' has no R comparison (random directions)."
+  },
+  "skew_t": {
+    "status": "aligned",
+    "reference": "R sn dmst, pmst, dmsn, pmsn, dst, pst, qst, mean and vcov of makeSECdistr, affineTransSECdistr",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "sn": "2.1.3"
+    },
+    "tolerance": "1e-11 rel on densities, 1e-12 on moments and affine transformations, 2e-5 abs on bivariate probabilities (quasi-Monte Carlo on both sides), 1e-9 abs and 1e-6 rel on univariate probabilities and quantiles",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_robust_scatter_parity.py",
+      "tests/reference_parity/_fixtures/skew_t_parity.json"
+    ],
+    "note": "Bivariate law with five degrees of freedom and its skew-normal limit; univariate law with four."
+  },
+  "skew_t_fit": {
+    "status": "aligned",
+    "reference": "R sn::selm (family ST and SN, direct parameters)",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "sn": "2.1.3"
+    },
+    "tolerance": "1e-6 abs on the log likelihood, 2e-3 rel on the parameters, 2e-2 rel on the standard errors",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_robust_scatter_parity.py",
+      "tests/reference_parity/_fixtures/skew_t_parity.json"
+    ],
+    "note": "selm stops at a relative change of about 1e-8 in the likelihood, which leaves the third digit of flat directions open. family='t' is checked against the t M-estimator in tests/test_robust_cov.py."
+  },
+  "decluster": {
+    "status": "bit-exact",
+    "reference": "R evd::clusters (run length 1 and 3, cluster maxima); R extRemes::decluster(method = 'intervals') (number of clusters)",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "evd": "2.3.7.1",
+      "extRemes": "2.2.1"
+    },
+    "tolerance": "exact",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_evt_laws_parity.py",
+      "tests/reference_parity/_fixtures/evt_parity.json"
+    ],
+    "note": "One dependent simulated series."
+  },
+  "pp_fit": {
+    "status": "aligned",
+    "reference": "R extRemes::fevd(type = 'PP')",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "extRemes": "2.2.1"
+    },
+    "tolerance": "1e-7 abs on the negative log likelihood, 3e-5 abs on the estimates, 5e-4 rel on the standard errors",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_evt_laws_parity.py",
+      "tests/reference_parity/_fixtures/evt_parity.json"
+    ],
+    "note": "The estimates stop at the tolerance of R's optim. Profile-likelihood intervals are checked against the constrained likelihood in tests/test_risk_evt_tools.py."
+  },
+  "lmoments": {
+    "status": "bit-exact",
+    "reference": "R lmom::samlmu(nmom = 5)",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "lmom": "3.3"
+    },
+    "tolerance": "1e-12 rel on l1 and l2, 1e-10 on the ratios",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_evt_laws_parity.py",
+      "tests/reference_parity/_fixtures/evt_parity.json"
+    ],
+    "note": "Standard errors are validated by simulation, not against R."
+  },
+  "gpd_fit": {
+    "status": "aligned",
+    "reference": "R evir::gpd(method = 'pwm') and riskmeasures; R evd::fpot(mper =) with profile interval",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "evir": "1.7.4",
+      "evd": "2.3.7.1"
+    },
+    "tolerance": "1e-10 rel on the PWM estimates and standard errors; 2e-5 rel on the return level, 2e-5 abs on the shape; 2e-4 abs on quantiles below and above the threshold",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_evt_laws_parity.py",
+      "tests/reference_parity/_fixtures/evt_parity.json"
+    ],
+    "note": "evir reports the covariance of xi and beta with the sign of Hosking and Wallis's k = -xi; ours is negative, confirmed by simulation. evd interpolates the profile likelihood on a mesh (3e-3 rel on the end points); ours are checked against the likelihood itself."
+  },
+  "gev_fit": {
+    "status": "aligned",
+    "reference": "R ismev::rlarg.fit (r = 1, 2, 4, and with missing order statistics); R lmom::pelgev; R evd::fgev(prob =) with profile interval",
+    "reference_versions": {
+      "R": "R version 4.5.2 (2025-10-31)",
+      "ismev": "1.43",
+      "lmom": "3.3",
+      "evd": "2.3.7.1"
+    },
+    "tolerance": "1e-7 abs on the negative log likelihood, 3e-5 abs on the estimates, 2e-4 rel on the standard errors; 2e-6 for PWM (the rational approximation in pelgev); 1e-3 rel on the profile end points",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_evt_laws_parity.py",
+      "tests/reference_parity/_fixtures/evt_parity.json"
+    ],
+    "note": "The ML estimates stop at the tolerance of R's optim."
+  }
+}

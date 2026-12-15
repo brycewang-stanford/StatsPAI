@@ -1,0 +1,177 @@
+{
+  "tebalance": {
+    "status": "aligned",
+    "reference": "Stata tebalance summarize / overid after teffects ipw",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "differences, variance ratios and chi2 1e-8 rel; bconly chi2 1e-7",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_te_balance_parity.py",
+      "tests/test_te_balance.py"
+    ],
+    "note": "Binary logit and probit with ATE and ATT weights, and a multinomial treatment. The overidentification test is compared for the binary treatment, the only case Stata has; for several levels it is checked by brute-force minimisation."
+  },
+  "matched_set_balance": {
+    "status": "aligned",
+    "reference": "Stata SSC imbalance",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "1e-6 rel after a 1-to-k match and 1e-5 after full matching (the ado stores single precision)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_te_balance_parity.py"
+    ],
+    "note": "set_weights='equal'. The ado counts the unmatched rows as one more set; here they are left out, and passing them as a set gives its number. The other weights are definitions checked in tests/test_te_balance.py."
+  },
+  "gpscore": {
+    "status": "aligned",
+    "reference": "Stata gpscore / doseresponse (Bia and Mattei)",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "scores 2e-6, curves 2e-7; scores after the zero-skewness transforms 2e-4 and 2e-3, where Stata stops early; balance table to the printed digits",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_gps_hirano_imbens_parity.py"
+    ],
+    "note": "Every transformation and index. The Bayes-factor version of the balance test is not offered."
+  },
+  "rosenbaum_mstat": {
+    "status": "aligned",
+    "reference": "R sensitivitymult / sensitivitymw / sensitivitymv / sensitivityfull",
+    "reference_versions": {
+      "R": "4.5.2",
+      "sensitivitymult": "1.0.2",
+      "sensitivitymw": "2.1",
+      "sensitivitymv": "1.4.4",
+      "sensitivityfull": "1.5.6"
+    },
+    "tolerance": "p-values and deviates 1e-10 rel; interval ends 1.3e-4 (uniroot tolerance in R)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_rosenbaum_mstat_parity.py"
+    ],
+    "note": "One treated individual per set with one or more controls, and full matching."
+  },
+  "crosscut_test": {
+    "status": "aligned",
+    "reference": "R DOS2::crosscut",
+    "reference_versions": {
+      "R": "4.5.2",
+      "DOS2": "0.5.2"
+    },
+    "tolerance": "1e-10 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_coherent_crosscut_parity.py"
+    ],
+    "note": "Counts, exact and approximate p-values and bounds."
+  },
+  "coherent_signed_rank": {
+    "status": "aligned",
+    "reference": "R DOS2::cohere",
+    "reference_versions": {
+      "R": "4.5.2",
+      "DOS2": "0.5.2"
+    },
+    "tolerance": "1e-10 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_coherent_crosscut_parity.py"
+    ],
+    "note": "Wilcoxon and U-statistic scores, weights of both signs, Scheffe correction."
+  },
+  "planned_scheffe": {
+    "status": "aligned",
+    "reference": "R sensitivitymult::planScheffe",
+    "reference_versions": {
+      "R": "4.5.2",
+      "sensitivitymult": "1.0.2"
+    },
+    "tolerance": "1.5e-5 rel (root tolerance in R)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_coherent_crosscut_parity.py"
+    ],
+    "note": "The critical values also solve the joint-level equation to 1e-9."
+  },
+  "informed_sensitivity": {
+    "status": "aligned",
+    "reference": "R informedSen",
+    "reference_versions": {
+      "R": "4.5.2",
+      "informedSen": "1.0.7",
+      "CVXR": "1.8.2"
+    },
+    "tolerance": "decisions identical, deviates 1e-6 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_informed_sensitivity_parity.py",
+      "tests/reference_parity/_fixtures/informed_sensitivity_R.json"
+    ],
+    "note": "informedSen needs the commercial solver Gurobi. It ran unchanged with a stand-in package that solves the same model object with CVXR / Clarabel, so the problem statement is R's and the solver is not. The p-value and the thresholds have no counterpart in R; R's decision flips 0.001 on either side of them."
+  },
+  "fine_balance_distance": {
+    "status": "aligned",
+    "reference": "R DOS2::fine, optmatch::pairmatch",
+    "reference_versions": {
+      "R": "4.5.2",
+      "DOS2": "0.5.2",
+      "optmatch": "0.10.8"
+    },
+    "tolerance": "matrix 1e-9 abs, total distance 1e-10 abs",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_fine_balance_parity.py"
+    ],
+    "note": "Optimal pairings can tie, so the total distance and the balance are compared, not the pairs."
+  },
+  "diagnose_design": {
+    "status": "aligned",
+    "reference": "R DeclareDesign::diagnose_design",
+    "reference_versions": {
+      "R": "4.5.2",
+      "DeclareDesign": "2.0.0",
+      "estimatr": "2.0.0"
+    },
+    "tolerance": "same simulations 1e-12; own simulations within three Monte Carlo errors",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_design_diagnosis_parity.py"
+    ],
+    "note": "Seven default diagnosands. Monte Carlo errors are in closed form here and bootstrapped in R."
+  }
+}

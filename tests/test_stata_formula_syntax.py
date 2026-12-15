@@ -64,8 +64,9 @@ def test_continuous_square_and_factor(fv):
     # reg y c.x##c.x i.h: x, c.x#c.x, 1.h, _cons
     got = _coefs("y ~ c.x##c.x + i.h", fv)
     want = [0.30938625188349789, 0.84812038823268976, 0.015570735297156049]
-    np.testing.assert_allclose(sorted(got[[0, 2, 3]]), sorted(want), rtol=1e-9)
-    assert 0.49199088212872366 == pytest.approx(got[1], rel=1e-9)
+    # terms come out in written order: _cons, x, x^2, 1.h
+    np.testing.assert_allclose(sorted(got[[0, 1, 2]]), sorted(want), rtol=1e-9)
+    assert 0.49199088212872366 == pytest.approx(got[3], rel=1e-9)
 
 
 def test_base_level(fv):

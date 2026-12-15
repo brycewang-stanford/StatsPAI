@@ -452,8 +452,8 @@ def test_stat_switchers_and_aliases():
 
 def test_stat_errors():
     df = _stat_panel()
-    with pytest.raises(MethodIncompatibility, match="only exact_match=True"):
-        sp.did_multiplegt_stat(df, "y", "g", "t", "d", exact_match=False)
+    with pytest.raises(MethodIncompatibility, match="order must be"):
+        sp.did_multiplegt_stat(df, "y", "g", "t", "d", exact_match=False, order=-1)
     with pytest.raises(MethodIncompatibility, match="estimator must be"):
         sp.did_multiplegt_stat(df, "y", "g", "t", "d", estimator="dr")
     with pytest.raises(MethodIncompatibility, match="more than one row"):

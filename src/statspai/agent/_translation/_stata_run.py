@@ -69,6 +69,7 @@ _DESCRIPTIVE_TOOLS = frozenset(
         "ranksum", "signrank", "kwallis", "spearman", "ktau", "ksmirnov",
         "median_test", "robvar", "oneway", "loneway", "pscore",
         "xtsum", "xtserial", "sdtest", "ztest", "prtest", "sktest", "swilk", "ci",
+        "cronbach_alpha", "hegy_test",
     }  # fmt: skip
 )
 
@@ -1215,6 +1216,11 @@ class StataSession:
                      "rho": float(np.corrcoef(values.T)[0, 1])}  # fmt: skip
         elif tool in _CLASSIC_R:
             r = _CLASSIC_R[tool](out)
+        elif tool == "cronbach_alpha" and hasattr(out, "average_interitem"):
+            # alpha: r(cov), or r(rho) with std
+            what = "rho" if out.standardized else "cov"
+            r = {"alpha": float(out.alpha), "k": float(out.n_items),
+                 what: float(out.average_interitem)}  # fmt: skip
         elif tool == "estat" and isinstance(out, dict) and "statistic" in out:
             label = str(out.get("statistic_label") or "")
             key = "F" if label.startswith("F") else "chi2"

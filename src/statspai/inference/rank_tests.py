@@ -33,7 +33,12 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
+from ..exceptions import (
+    ColumnNotFound,
+    DataInsufficient,
+    MethodIncompatibility,
+    NumericalInstability,
+)
 
 __all__ = [
     "ClassicTestResult",
@@ -509,27 +514,94 @@ def _pair(
     return a[keep].to_numpy(), b[keep].to_numpy()
 
 
-def spearman(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
+def _centred_power_sums(r: np.ndarray) -> Tuple[float, float, float]:
+    """Second, third and fourth power sums of the centred ranks."""
+    c = r - r.mean()
+    return float(np.sum(c**2)), float(np.sum(c**3)), float(np.sum(c**4))
+
+
+def _spearman_beta_tails(rx: np.ndarray, ry: np.ndarray) -> Tuple[float, float]:
+    """Lower and upper tail of ``T = sum(x_i y_i)`` from a fitted beta.
+
+    A four-parameter beta distribution is fitted to the exact first four
+    moments of ``T`` over the permutations of one of the (mid-)ranks
+    against the other, and the tails are read off it: the approximation of
+    Stata 18's ``spearman`` ([R] spearman, Methods and formulas). The
+    moments of Stuart, Ord and Arnold are symmetric sums over distinct
+    indices; with centred ranks (first power sum zero) each is a polynomial
+    in the power sums, so they cost O(n).
+    """
+    n = rx.size
+    p2, p3, p4 = _centred_power_sums(rx)
+    q2, q3, q4 = _centred_power_sums(ry)
+    n1, n2, n3 = n - 1.0, n - 2.0, n - 3.0
+    var = p2 * q2 / n1
+    # E T^3: terms x_i^3; x_i^2 x_j; x_i x_j x_k
+    m3 = p3 * q3 * (1.0 / n + 3.0 / (n * n1) + 4.0 / (n * n1 * n2))
+    # E T^4: x_i^4; x_i^3 x_j; x_i^2 x_j^2; x_i^2 x_j x_k; x_i x_j x_k x_l
+    s22 = (p2**2 - p4) * (q2**2 - q4) / 4.0
+    s211 = (2 * p4 - p2**2) * (2 * q4 - q2**2) / 4.0
+    s1111 = (p2**2 - 2 * p4) * (q2**2 - 2 * q4) / 64.0
+    m4 = (
+        p4 * q4 * (1.0 / n + 4.0 / (n * n1))
+        + 12.0 * s22 / (n * n1)
+        + 24.0 * s211 / (n * n1 * n2)
+        + 576.0 * s1111 / (n * n1 * n2 * n3)
+    )
+    skew, kurt = m3 / var**1.5, m4 / var**2
+    r = 6.0 * (kurt - skew**2 - 1.0) / (6.0 + 3.0 * skew**2 - 2.0 * kurt)
+    d2 = 1.0 - 24.0 * (r + 1.0) / (
+        (r + 2.0) * (r + 3.0) * kurt - 3.0 * (r - 6.0) * (r + 1.0)
+    )
+    d = float(np.sqrt(max(d2, 0.0)))
+    small, large = r * (1.0 - d) / 2.0, r * (1.0 + d) / 2.0
+    a, b = (small, large) if skew > 0 else (large, small)
+    if not (np.isfinite(a) and np.isfinite(b) and a > 0 and b > 0):
+        raise NumericalInstability(
+            "spearman: no beta distribution matches the first four moments of "
+            "the permutation distribution of these ranks.",
+            recovery_hint="Use pvalue='t', or permutation inference.",
+            diagnostics={"skewness": skew, "kurtosis": kurt, "n": n},
+        )
+    width = float(np.sqrt(var * (a + b + 1.0) / (a * b)))
+    lo, hi = -a * width, b * width
+    t_obs = float(np.sum((rx - rx.mean()) * (ry - ry.mean())))
+    s = min(max((t_obs - lo) / (hi - lo), 0.0), 1.0)
+    return float(stats.beta.cdf(s, a, b)), float(stats.beta.sf(s, a, b))
+
+
+def spearman(
+    data: pd.DataFrame, x: str, y: str, pvalue: str = "t"
+) -> ClassicTestResult:
     """Spearman's rank correlation and the test that it is zero.
 
-    The correlation of the ranks (ties get their mean rank). The p-value
-    refers ``t = rho sqrt((n - 2) / (1 - rho^2))`` to Student's t with
-    ``n - 2`` degrees of freedom, as R's ``cor.test(method = "spearman",
-    exact = FALSE)``, SciPy's ``spearmanr`` and Stata 17 and earlier do.
-    Stata 18's ``spearman`` reports a different default p-value, from a
-    beta distribution fitted to four moments of rho; this one is its
-    ``r(p_tdist)``. rho itself is the same in all of them.
+    The correlation of the ranks (ties get their mean rank). The default
+    p-value refers ``t = rho sqrt((n - 2) / (1 - rho^2))`` to Student's t
+    with ``n - 2`` degrees of freedom, as R's ``cor.test(method =
+    "spearman", exact = FALSE)``, SciPy's ``spearmanr`` and Stata 17 and
+    earlier do. Stata 18's ``spearman`` reports a different one, from a
+    beta distribution fitted to four moments of rho: ``pvalue="beta"``.
+    rho itself is the same in all of them.
 
     Parameters
     ----------
     data : pandas.DataFrame
     x, y : str
+    pvalue : {'t', 'beta'}, default 't'
+        Reference distribution of the p-value. ``'t'``: Student's t (Stata
+        18's ``r(p_tdist)``). ``'beta'``: the default ``r(p)`` of Stata 18.
+        The first four moments of ``sum(rank_x * rank_y)`` over all
+        permutations are computed exactly (ties included) and a
+        four-parameter beta distribution is fitted to them; the two-sided
+        p-value is twice the smaller tail. Needs at least four pairs.
 
     Returns
     -------
     ClassicTestResult
         ``statistic`` is rho itself; ``estimates`` holds ``rho`` (Stata's
-        ``r(rho)``, also readable as ``.rho``) and ``t``, the t statistic.
+        ``r(rho)``, also readable as ``.rho``) and ``t``, the t statistic;
+        with ``pvalue='beta'`` also ``p_lower`` and ``p_upper`` (Stata's
+        ``r(p_l)`` and ``r(p_u)``) and ``p_tdist``.
 
     Examples
     --------
@@ -538,7 +610,14 @@ def spearman(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
     >>> df = pd.DataFrame({"x": [1.0, 2, 3, 4, 5], "y": [2.0, 1, 4, 3, 5]})
     >>> round(sp.spearman(df, "x", "y").statistic, 2)
     0.8
+    >>> round(sp.spearman(df, "x", "y", pvalue="beta").pvalue, 4)
+    0.1077
     """
+    if pvalue not in ("t", "beta"):
+        raise MethodIncompatibility(
+            f"spearman: pvalue must be 't' or 'beta'; got {pvalue!r}.",
+            recovery_hint="pvalue='beta' is the default p-value of Stata 18.",
+        )
     a, b = _pair(data, x, y, "spearman")
     n = a.size
     if np.unique(a).size < 2 or np.unique(b).size < 2:
@@ -546,12 +625,23 @@ def spearman(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
             "spearman: one of the variables is constant, so the rank "
             "correlation is undefined.",
         )
-    rho = float(np.corrcoef(stats.rankdata(a), stats.rankdata(b))[0, 1])
+    ra, rb = stats.rankdata(a), stats.rankdata(b)
+    rho = float(np.corrcoef(ra, rb)[0, 1])
     if abs(rho) >= 1:
         t, p = float("inf"), 0.0
     else:
         t = rho * np.sqrt((n - 2) / (1 - rho**2))
         p = float(2 * stats.t.sf(abs(t), n - 2))
+    estimates = {"rho": rho, "t": float(t)}
+    if pvalue == "beta":
+        if n < 4:
+            raise DataInsufficient(
+                "spearman: pvalue='beta' needs at least four complete pairs.",
+                recovery_hint="Use pvalue='t'.",
+            )
+        p_l, p_u = _spearman_beta_tails(ra, rb)
+        estimates.update({"p_lower": p_l, "p_upper": p_u, "p_tdist": p})
+        p = min(1.0, 2.0 * min(p_l, p_u))
     return ClassicTestResult(
         method="Spearman's rank correlation",
         statistic=rho,
@@ -559,7 +649,7 @@ def spearman(data: pd.DataFrame, x: str, y: str) -> ClassicTestResult:
         statistic_name="rho",
         df=n - 2,
         n_obs=n,
-        estimates={"rho": rho, "t": float(t)},
+        estimates=estimates,
     )
 
 

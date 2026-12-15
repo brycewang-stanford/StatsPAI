@@ -8,6 +8,7 @@ from typing import Any, Dict, Optional, Tuple
 import numpy as np
 from scipy import stats as sp_stats
 
+from ...exceptions import MethodIncompatibility
 from ..weights.core import W
 from ._base import SpatialStatistic, permutation_pvalue
 
@@ -24,6 +25,7 @@ def moran(
     two_tailed: bool = True,
     seed: Optional[int] = None,
     assumption: str = "randomisation",
+    population: Optional[Any] = None,
 ) -> SpatialStatistic:
     """Global Moran's I — test for global spatial autocorrelation.
 
@@ -59,6 +61,16 @@ def moran(
         ``"randomisation"`` is the Cliff-Ord randomisation variance with the
         sample kurtosis term; ``"normality"`` the variance under a normal
         ``y``, ``(n^2 S1 - n S2 + 3 S0^2) / ((n^2 - 1) S0^2) - E[I]^2``.
+        Ignored with ``population=``.
+    population : array_like, optional
+        Population at risk, when ``y`` holds counts of cases: the null is
+        then a constant risk instead of exchangeable values. ``permutations``
+        data sets are drawn as ``y*_i ~ Poisson(r * population_i)`` with ``r
+        = sum(y) / sum(population)``, and ``expectation``, ``variance``,
+        ``z_score`` and ``p_norm`` are the mean and variance of their
+        Moran's I (the parametric bootstrap of Bivand, Pebesma and
+        Gomez-Rubio 2013, chapter 9). With ``two_tailed=False`` both
+        p-values are upper-tail.
 
     Returns
     -------
@@ -106,6 +118,8 @@ def moran(
         raise ValueError("Weights matrix has zero total — cannot compute Moran's I.")
     if float(z @ z) == 0:
         raise ValueError("Variable has zero variance.")
+    if population is not None:
+        return _constant_risk_moran(y, population, S, permutations, two_tailed, seed)
     I, EI, VI = _moran_moments(z, S, n, assumption)  # noqa: E741
     if np.isfinite(VI):
         z_score = (I - EI) / np.sqrt(VI)
@@ -138,6 +152,51 @@ def moran(
         p_sim=p_sim,
         simulations=sims,
         extras={"assumption": assumption},
+    )
+
+
+def _constant_risk_moran(
+    y: Any,
+    population: Any,
+    S: Any,
+    draws: int,
+    two_tailed: bool,
+    seed: Optional[int],
+) -> SpatialStatistic:
+    """Moran's I of counts against Poisson counts with a common risk."""
+    from .rates import counts_and_population, simulated_pvalue
+
+    if not draws or draws < 2:
+        raise MethodIncompatibility(
+            "moran: population= simulates the null, so permutations must be at "
+            f"least 2; got {draws!r}.",
+            recovery_hint="Use permutations=999 or more.",
+        )
+    cases, pop = counts_and_population(y, population, "moran")
+    n = cases.size
+    S0 = float(S.sum())
+    mu = pop * (cases.sum() / pop.sum())
+
+    def statistic(v: np.ndarray) -> float:
+        d = v - v.mean()
+        return float((n / S0) * (d @ (S @ d)) / (d @ d))
+
+    value = statistic(cases)
+    rng = np.random.default_rng(seed)
+    sims = np.array([statistic(rng.poisson(mu).astype(float)) for _ in range(draws)])
+    mean, var = float(sims.mean()), float(sims.var(ddof=1))
+    z = (value - mean) / np.sqrt(var)
+    alt = "two-sided" if two_tailed else "greater"
+    return SpatialStatistic(
+        name="Moran's I (constant-risk null)",
+        value=value,
+        expectation=mean,
+        variance=var,
+        z_score=z,
+        p_norm=float(_normal_p(z, alt)),
+        p_sim=simulated_pvalue(value, sims, alt),
+        simulations=sims,
+        extras={"assumption": "constant risk", "rate": float(cases.sum() / pop.sum())},
     )
 
 
@@ -182,6 +241,7 @@ def moran_local(
     seed: Optional[int] = None,
     conditional: bool = True,
     alternative: str = "two-sided",
+    population: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Local Moran's I (LISA) — per-location spatial association.
 
@@ -208,7 +268,17 @@ def moran_local(
         unconditional randomisation moments of Anselin (1995).
     alternative : {"two-sided", "greater", "less"}, default "two-sided"
         Alternative of the analytic ``p_norm`` (``"two.sided"`` is accepted
-        as well, as in ``spdep``). The permutation ``p_sim`` is unaffected.
+        as well, as in ``spdep``). The permutation ``p_sim`` is unaffected,
+        except with ``population=``, where both p-values follow it.
+    population : array_like, optional
+        Population at risk, when ``y`` holds counts of cases. The statistic
+        is then the constant-risk local Moran of Waller and Gotway (2004),
+        ``I_i = u_i sum_j w_ij u_j`` with ``u_i = (y_i - r x_i) / sqrt(r
+        x_i)``, ``x`` the population and ``r = sum(y) / sum(x)``; ``p_sim``
+        compares it with ``permutations`` draws ``y*_i ~ Poisson(r x_i)``.
+        Given ``r`` the ``u_i`` are independent with mean 0 and variance 1,
+        so ``E_Is`` is 0 and ``Var_Is`` is ``sum_j w_ij^2`` (``conditional``
+        does not apply).
 
     Returns
     -------
@@ -218,7 +288,8 @@ def moran_local(
         deviate, ``spdep::localmoran``'s ``E.Ii`` / ``Var.Ii`` / ``Z.Ii``
         with ``mlvar = TRUE``), ``p_norm`` (normal p-value of ``Z_Is``),
         ``p_sim`` (permutation pseudo p-values, ``None`` when
-        ``permutations=0``) and ``simulations``.
+        ``permutations=0``) and ``simulations``. With ``population=`` also
+        ``u`` (the standardised counts), ``expected`` and ``rate``.
 
     Raises
     ------
@@ -252,8 +323,12 @@ def moran_local(
     ----------
     Anselin, L. (1995). Local indicators of spatial association---LISA.
     *Geographical Analysis*, 27(2), 93-115. [@anselin1995local]
+
+    Constant-risk version: [@waller2004applied].
     """
     alt = _check_alternative(alternative)
+    if population is not None:
+        return _constant_risk_local(y, population, w, permutations, alt, seed)
     z = _center(y)
     n = z.size
     m2 = np.sum(z**2) / n
@@ -287,6 +362,51 @@ def moran_local(
         "p_norm": p_norm,
         "p_sim": p_sim,
         "simulations": sims,
+    }
+
+
+def _constant_risk_local(
+    y: Any, population: Any, w: W, draws: int, alt: str, seed: Optional[int]
+) -> Dict[str, Any]:
+    """Waller-Gotway local Moran of standardised Poisson counts."""
+    from .rates import counts_and_population, simulated_pvalue
+
+    cases, pop = counts_and_population(y, population, "moran_local")
+    S = w.sparse.tocsr()
+    n = cases.size
+    if S.shape != (n, n):
+        raise MethodIncompatibility(
+            f"moran_local: w has {S.shape[0]} units, there are {n} counts.",
+            recovery_hint="Pass weights whose rows follow the order of the counts.",
+        )
+    rate = float(cases.sum() / pop.sum())
+    mu = rate * pop
+    root = np.sqrt(mu)
+    u = (cases - mu) / root
+    Ii = u * np.asarray(S @ u).ravel()
+    own = np.asarray(S.diagonal()).ravel()
+    off = np.asarray(S.multiply(S).sum(axis=1)).ravel() - own**2
+    # Var(u_i^2) = 2 + 1 / mu_i for a Poisson count
+    var = off + own**2 * (2.0 + 1.0 / mu)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        Zi = np.where(var > 0, (Ii - own) / np.sqrt(var), np.nan)
+    sims = p_sim = None
+    if draws and draws > 0:
+        rng = np.random.default_rng(seed)
+        us = (rng.poisson(mu, size=(int(draws), n)) - mu) / root
+        sims = us * np.asarray(S @ us.T).T
+        p_sim = np.array([simulated_pvalue(Ii[i], sims[:, i], alt) for i in range(n)])
+    return {
+        "Is": Ii,
+        "E_Is": own,
+        "Var_Is": var,
+        "Z_Is": Zi,
+        "p_norm": _normal_p(Zi, alt),
+        "p_sim": p_sim,
+        "simulations": sims,
+        "u": u,
+        "expected": mu,
+        "rate": rate,
     }
 
 

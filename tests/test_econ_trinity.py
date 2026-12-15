@@ -300,7 +300,7 @@ class TestAdversarial:
             sp.mixlogit(df, y="y", chid="chid", x_random=["x"], n_draws=50, maxiter=10)
 
     def test_mixlogit_correlated_rejects_non_normal(self):
-        """B3-related: correlated=True must reject lognormal/triangular."""
+        """B3-related: correlated=True must reject triangular / uniform."""
         df = pd.DataFrame(
             {
                 "chid": [0, 0, 1, 1],
@@ -315,7 +315,7 @@ class TestAdversarial:
                 y="y",
                 chid="chid",
                 x_random=["x1", "x2"],
-                random_dist={"x1": "lognormal"},
+                random_dist={"x1": "triangular"},
                 correlated=True,
                 n_draws=20,
                 maxiter=5,

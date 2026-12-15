@@ -1,0 +1,58 @@
+{
+  "probit_reset": {
+    "statistic": 0.979009125505735,
+    "df": 2,
+    "pvalue": 0.612929987318135
+  },
+  "probit_reset_opg": {
+    "statistic": 1.03742071810663,
+    "df": 2,
+    "pvalue": 0.595287760620592
+  },
+  "probit_reset_234": {
+    "statistic": 0.995250875574135,
+    "df": 3,
+    "pvalue": 0.802401103814376
+  },
+  "probit_reset_2": {
+    "statistic": 0.098780447523584,
+    "df": {},
+    "pvalue": 0.921312593171986
+  },
+  "tobit_reset_opg": {
+    "statistic": 0.583944317335651,
+    "df": 2,
+    "pvalue": 0.746789327293652
+  },
+  "tobit_reset_micsr_hessian": {
+    "statistic": 0.389553499912399,
+    "df": 2,
+    "pvalue": 0.823018376436275
+  },
+  "weibull_coef": [1.05331378542211, -0.245778217232435, -0.349380968895236, 1.28371866468257],
+  "weibull_score": 5.16391483851297e-06,
+  "weibull_23": {
+    "statistic": 49.8433902822008,
+    "df": 2,
+    "pvalue": 1.50191488180714e-11
+  },
+  "weibull_234": {
+    "statistic": 197.921768662728,
+    "df": 3,
+    "pvalue": 1.18631148415842e-42
+  },
+  "weibull_23_opg": {
+    "statistic": 95.5486072520138,
+    "df": 2,
+    "pvalue": 1.78600865214388e-21
+  },
+  "weibull_234_opg": {
+    "statistic": 277.690608271221,
+    "df": 3,
+    "pvalue": 6.69155146547669e-60
+  },
+  "_meta": {
+    "R": "R version 4.5.2 (2025-10-31)",
+    "micsr": "0.1.5"
+  }
+}

@@ -31,7 +31,7 @@ coefficients and, for a normal mediator, its variance.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, Tuple
+from typing import Any, Callable, Dict, Sequence, Tuple
 
 import numpy as np
 
@@ -139,13 +139,22 @@ def components(
     a0: float,
     a1: float,
     m_star: float,
+    cxd: Sequence[int] = (),
+    cxm: Sequence[int] = (),
 ) -> Callable[[np.ndarray], np.ndarray]:
     """Map the stacked parameters ``(theta, beta[, sigma2])`` to :data:`NAMES`.
+
+    ``theta`` is ordered constant, A, M, A*M, C, then A*C for the covariates
+    ``cxd`` and M*C for ``cxm``; ``beta`` constant, A, C, then A*C.
 
     Written with operations that accept complex input, so that the
     complex-step derivative of the returned function is exact.
     """
     log_linear = yreg != "linear"
+    nc = len(cvals)
+    c_d, c_m = cvals[list(cxd)], cvals[list(cxm)]
+    e1 = 4 + nc
+    e2 = e1 + len(cxd)
 
     def f(p: np.ndarray) -> np.ndarray:
         th = p[:k_theta]
@@ -153,13 +162,13 @@ def components(
         s2 = p[k_theta + k_beta] if mreg == "linear" else None
 
         def base(a: float) -> Any:
-            return th[0] + th[1] * a + th[4:] @ cvals
+            return th[0] + th[1] * a + th[4:e1] @ cvals + a * (th[e1:e2] @ c_d)
 
         def slope(a: float) -> Any:
-            return th[2] + th[3] * a
+            return th[2] + th[3] * a + th[e2:] @ c_m
 
         def med_index(a: float) -> Any:
-            return be[0] + be[1] * a + be[2:] @ cvals
+            return be[0] + be[1] * a + be[2 : 2 + nc] @ cvals + a * (be[2 + nc :] @ c_d)
 
         def g(a: float, ap: float) -> Any:
             s = slope(a)

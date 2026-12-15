@@ -3598,6 +3598,415 @@ __all__ = [
     "TwoCriteriaMatchResult",
     "balance_vs_randomization",
     "BalanceRandomizationResult",
+    # ---- Book-report batch 7 (2026-12): specs in statspai/_specs ----
+    "datagrid",
+    "inferences",
+    "profile_ci",
+    "listcoef",
+    "ListCoefResult",
+    "mchange",
+    "MChangeResult",
+    "countfit",
+    "CountFitResult",
+    "mlogtest",
+    "MlogTestResult",
+    "ordinal_model",
+    "slogit",
+    "rologit",
+    "hevlogit",
+    "score_test",
+    "ScoreTestResult",
+    "mvprobit",
+    "ordinal_gof",
+    "OrdinalGofResult",
+    "power_logistic",
+    "count_reg",
+    "gnbreg",
+    "gpoisson",
+    "cpoisson",
+    "CountRegResults",
+    "qcount",
+    "QCountResults",
+    "bivariate_count",
+    "bipoisson",
+    "BivariateCountResults",
+    "custom_family",
+    "custom_link",
+    "eregress",
+    "eprobit",
+    "eoprobit",
+    "eintreg",
+    "ERMResult",
+    "xtheckman",
+    "gsem",
+    "LatentResult",
+    "mtreatreg",
+    "nlsur",
+    "NLSURResult",
+    "gengam",
+    "pglm",
+    "MeanModelResult",
+    "rcal",
+    "qvf",
+    "cme",
+    "stintreg",
+    "StintregResult",
+    "mestreg",
+    "MEStregResult",
+    "discrete_hazard",
+    "DiscreteHazardResult",
+    "panel_lm_test",
+    "PanelLMTestResult",
+    "keane_runkle",
+    "panel_system",
+    "PanelSystemResult",
+    "xttobit_fe",
+    "gmm_system",
+    "GMMSystemResult",
+    "cointreg",
+    "CointRegResult",
+    "npv",
+    "irr",
+    "mirr",
+    "xnpv",
+    "xirr",
+    "pv",
+    "fv",
+    "pmt",
+    "nper",
+    "interest_rate",
+    "ipmt",
+    "ppmt",
+    "ltsreg",
+    "dare",
+    "kalman_steady_state",
+    "RiccatiResult",
+    "KalmanSteadyState",
+    "eb_rates",
+    "eb_moran",
+    "EBRatesResult",
+    "moran_local_residuals",
+    "aple",
+    "spautolm",
+    "spatial_hettest",
+    "SpatialHetTestResult",
+    "rwtest",
+    "RWTestResult",
+    "dea",
+    "DEAResult",
+    "dea_optimal",
+    "DEAOptimalResult",
+    "dea_boot",
+    "DEABootResult",
+    "cnls",
+    "stoned",
+    "CNLSResult",
+    "StonedResult",
+    "tar",
+    "tar_simulate",
+    "TARResult",
+    "tar_test",
+    "TARTestResult",
+    "prnd_test",
+    "PortmanteauTestResult",
+    "star",
+    "STARResult",
+    "star_test",
+    "STARTestResult",
+    "stvar",
+    "STVARResult",
+    "tvecm",
+    "TVECMResult",
+    "tvecm_test",
+    "TVECMTestResult",
+    "nnar",
+    "NNARResult",
+    "rcar",
+    "charma",
+    "RandomCoefficientResult",
+    "price_change_model",
+    "PriceChangeResult",
+    "glarma",
+    "GLARMAResult",
+    "acm",
+    "ACMResult",
+    "multinomial_acm",
+    "MultinomialACMResult",
+    "arimax",
+    "ARIMAXResult",
+    "arima_outliers",
+    "ARIMAOutlierResult",
+    "arma_subsets",
+    "ARMASubsetsResult",
+    "arima_bootstrap",
+    "ARIMABootstrapResult",
+    "hegy_test",
+    "HEGYResult",
+    "schmidt_phillips_test",
+    "SchmidtPhillipsResult",
+    "lagged_regression",
+    "LaggedRegressionResult",
+    "extract_signal",
+    "SignalExtractionResult",
+    "hmm",
+    "HMMResult",
+    "rescaled_range_test",
+    "RescaledRangeResult",
+    "smoothed_gph",
+    "SmoothedGPHResult",
+    "arfima_simulate",
+    "varma",
+    "VARMAResult",
+    "eccm",
+    "ECCMResult",
+    "kronecker_index",
+    "KroneckerResult",
+    "scm_order",
+    "SCMResult",
+    "varma_impute",
+    "VARMAImputeResult",
+    "reg_var_errors",
+    "RegVARErrorsResult",
+    "asymptotic_pca",
+    "AsymptoticPCAResult",
+    "constrained_factor",
+    "ConstrainedFactorResult",
+    "mfvar",
+    "MFVARResult",
+    "gvar",
+    "GVARResult",
+    "svec",
+    "SVECResult",
+    "coint_level_shift",
+    "LevelShiftCointegrationResult",
+    "mgarch",
+    "MGARCHResult",
+    "mgarch_diag",
+    "common_volatility",
+    "CommonVolatilityResult",
+    "portfolio_optimize",
+    "portfolio_frontier",
+    "PortfolioResult",
+    "PortfolioFrontierResult",
+    "portfolio_risk",
+    "PortfolioRiskResult",
+    "performance_measures",
+    "PerformanceResult",
+    "black_litterman",
+    "entropy_pooling",
+    "copula_opinion_pooling",
+    "BlackLittermanResult",
+    "EntropyPoolingResult",
+    "OpinionPoolingResult",
+    "copula",
+    "CopulaModel",
+    "copula_fit",
+    "pseudo_observations",
+    "CopulaFitResult",
+    "tail_dependence",
+    "robust_cov",
+    "RobustCovResult",
+    "skew_t",
+    "skew_t_fit",
+    "SkewTModel",
+    "SkewTFitResult",
+    "decluster",
+    "DeclusterResult",
+    "pp_fit",
+    "PointProcessResult",
+    "lmoments",
+    "LMomentsResult",
+    "compare_distributions",
+    "DistributionComparison",
+    "npregress",
+    "NPRegressResult",
+    "npdensity",
+    "NPDensityResult",
+    "npcdensity",
+    "NPConditionalDensityResult",
+    "orthpoly",
+    "orthog",
+    "smooth_spline",
+    "SmoothSplineResult",
+    "loess",
+    "LoessResult",
+    "KernelTestResult",
+    "npdeneq_test",
+    "npdens_test",
+    "npindep_test",
+    "npsym_test",
+    "silverman_test",
+    "npspec_test",
+    "npsig_test",
+    "nphet_test",
+    "semipar",
+    "SemiparResult",
+    "single_index",
+    "SingleIndexResult",
+    "npadditive",
+    "NPAdditiveResult",
+    "smooth_coef",
+    "SmoothCoefResult",
+    "npiv_cf",
+    "NPTriangularResult",
+    "nppanel",
+    "NPPanelResult",
+    "npshape",
+    "NPShapeResult",
+    "isotonic",
+    "IsotonicResult",
+    "bf_ttest",
+    "bf_correlation",
+    "bf_contingency",
+    "BayesFactorTestResult",
+    "bf_anova",
+    "bf_regression",
+    "smc_filter",
+    "SMCFilterResult",
+    "bayes_changepoint",
+    "BayesChangepointResult",
+    "bayes_conjugate",
+    "BayesConjugateResult",
+    "bayes_quadrature",
+    "BayesQuadratureResult",
+    "importance_sampling",
+    "ImportanceSamplingResult",
+    "bayes_nl",
+    "BayesNLResult",
+    "bayes_cox",
+    "BayesCoxResult",
+    "bayes_ordered_treatment",
+    "BayesOrderedTreatmentResult",
+    "BayesTimeSeriesResult",
+    "bayes_garch",
+    "bayes_frontier",
+    "BayesFrontierResult",
+    "bayes_vecm",
+    "BayesVECMResult",
+    "bayes_tar",
+    "bayes_mswitch",
+    "bayes_ucm",
+    "bayes_dfm",
+    "bayes_clogit",
+    "BayesChoiceResult",
+    "bayes_mvn_mixture",
+    "BayesMVNMixtureResult",
+    "bayes_mixlogit",
+    "BayesMixlogitResult",
+    "bayes_nhlogit",
+    "bayes_scale_usage",
+    "BayesScaleUsageResult",
+    "inla",
+    "INLAResult",
+    "bayes_gam",
+    "BayesGAMResult",
+    "bayes_apc",
+    "BayesAPCResult",
+    "bayes_recurrent",
+    "BayesRecurrentResult",
+    "bayes_mvn",
+    "BayesMVNResult",
+    "bayes_heckman",
+    "BayesHeckmanResult",
+    "bayes_ivqr",
+    "BayesIVQRResult",
+    "betel",
+    "BETELResult",
+    "bayes_measurement_error",
+    "BayesMeasurementErrorResult",
+    "bayes_method_comparison",
+    "BayesMethodComparisonResult",
+    "bayes_sdid",
+    "BayesSDIDResult",
+    "bayes_impute_po",
+    "BayesPOResult",
+    "bayes_principal_strat",
+    "BayesStrataResult",
+    "twostep_weakiv",
+    "TwoStepWeakIVResult",
+    "local_iv",
+    "LocalIVResult",
+    "tebalance",
+    "TebalanceResult",
+    "matched_set_balance",
+    "MatchedSetBalanceResult",
+    "gpscore",
+    "GPScoreResult",
+    "rosenbaum_mstat",
+    "MStatSensitivityResult",
+    "crosscut_test",
+    "CrosscutResult",
+    "coherent_signed_rank",
+    "CoherentTestResult",
+    "planned_scheffe",
+    "fine_balance_distance",
+    "informed_sensitivity",
+    "InformedSensitivityResult",
+    "declare_design",
+    "redesign",
+    "ResearchDesign",
+    "diagnose_design",
+    "DesignDiagnosis",
+    "mediate_linear",
+    "mediate_ipw",
+    "mediate_mr",
+    "mediate_shift",
+    "dml_sequence",
+    "cv_folds",
+    "CVFolds",
+    "sl_screener",
+    "sl_importance",
+    "LearnerScreener",
+    "optimal_rule",
+    "OptimalRuleResult",
+    "conditional_density",
+    "ConditionalDensity",
+    "tmle_shift",
+    "survival_tmle",
+    "hsic_test",
+    "kci_test",
+    "IndependenceTestResult",
+    "anm",
+    "resit",
+    "ANMResult",
+    "RESITResult",
+    "notears_mlp",
+    "golem",
+    "fit_scm",
+    "FittedSCM",
+    "snet",
+    "causal_bert",
+    "deci",
+    "DECIResult",
+    "lasso_linear",
+    "LassoLinearResult",
+    "gamma_lasso",
+    "GammaLassoResult",
+    "GlmnetMultinomialResult",
+    "dmr",
+    "DMRResult",
+    "causal_tree",
+    "CausalTreeResult",
+    "tree",
+    "TreeResult",
+    "random_forest",
+    "RandomForestResult",
+    "boosting",
+    "BoostingResult",
+    "knn",
+    "KNNResult",
+    "svm",
+    "SVMResult",
+    "neural_net",
+    "NeuralNetResult",
+    "local_gp",
+    "LocalGPResult",
+    "topic_model",
+    "TopicModelResult",
+    "association_rules",
+    "AssociationRulesResult",
+    "pca_impute",
+    "PCAImputeResult",
 ]
 
 
@@ -3737,6 +4146,336 @@ def _register_lazy(modname, *names):
 
 
 _LAZY_ATTRS: dict = {}
+
+# Book-report batch 7 (2026-12), one line per module.
+_register_lazy("postestimation.datagrid", "datagrid")
+_register_lazy("postestimation.inferences", "inferences")
+_register_lazy("postestimation.profile_ci", "profile_ci")
+_register_lazy("postestimation.listcoef", "listcoef", "ListCoefResult")
+_register_lazy("postestimation.mchange", "mchange", "MChangeResult")
+_register_lazy("postestimation.countfit", "countfit", "CountFitResult")
+_register_lazy("regression.mlogtest", "mlogtest", "MlogTestResult")
+_register_lazy("regression.ordinal_model", "ordinal_model")
+_register_lazy("regression.slogit", "slogit")
+_register_lazy("regression.rologit", "rologit")
+_register_lazy("regression.hevlogit", "hevlogit")
+_register_lazy("regression.score_test", "score_test", "ScoreTestResult")
+_register_lazy("regression.mvprobit", "mvprobit")
+_register_lazy("regression.ordinal_gof", "ordinal_gof", "OrdinalGofResult")
+_register_lazy("power.logistic", "power_logistic")
+_register_lazy(
+    "regression.count_reg",
+    "count_reg",
+    "gnbreg",
+    "gpoisson",
+    "cpoisson",
+    "CountRegResults",
+)
+_register_lazy("regression.qcount", "qcount", "QCountResults")
+_register_lazy(
+    "regression.bicount", "bivariate_count", "bipoisson", "BivariateCountResults"
+)
+_register_lazy("regression.glm_custom", "custom_family", "custom_link")
+_register_lazy("regression.erm", "eregress", "eprobit", "eoprobit", "eintreg")
+_register_lazy("regression._erm_result", "ERMResult")
+_register_lazy("regression.xtheckman", "xtheckman")
+_register_lazy("regression.gsem", "gsem")
+_register_lazy("regression._latent_result", "LatentResult")
+_register_lazy("regression.mtreatreg", "mtreatreg")
+_register_lazy("regression.nlsur", "nlsur", "NLSURResult")
+_register_lazy("regression.gengam", "gengam")
+_register_lazy("regression.pglm", "pglm")
+_register_lazy("regression._mean_result", "MeanModelResult")
+_register_lazy("measurement_error.rcal", "rcal")
+_register_lazy("measurement_error.qvf", "qvf")
+_register_lazy("measurement_error.cme", "cme")
+_register_lazy("survival._stintreg", "stintreg", "StintregResult")
+_register_lazy("survival._mestreg", "mestreg", "MEStregResult")
+_register_lazy("survival._discrete_hazard", "discrete_hazard", "DiscreteHazardResult")
+_register_lazy("panel.panel_lm", "panel_lm_test", "PanelLMTestResult")
+_register_lazy("panel.keane_runkle", "keane_runkle")
+_register_lazy("panel.panel_system", "panel_system", "PanelSystemResult")
+_register_lazy("panel.xttobit_fe", "xttobit_fe")
+_register_lazy("gmm.system_gmm", "gmm_system", "GMMSystemResult")
+_register_lazy("timeseries.cointreg", "cointreg", "CointRegResult")
+_register_lazy(
+    "utils.time_value",
+    "npv",
+    "irr",
+    "mirr",
+    "xnpv",
+    "xirr",
+    "pv",
+    "fv",
+    "pmt",
+    "nper",
+    "interest_rate",
+    "ipmt",
+    "ppmt",
+)
+_register_lazy("regression.lts", "ltsreg")
+_register_lazy(
+    "timeseries.riccati",
+    "dare",
+    "kalman_steady_state",
+    "RiccatiResult",
+    "KalmanSteadyState",
+)
+_register_lazy("spatial.esda.rates", "eb_rates", "eb_moran", "EBRatesResult")
+_register_lazy("spatial.esda.residual_moran", "moran_local_residuals")
+_register_lazy("spatial.models.diagnostics", "aple")
+_register_lazy("spatial.models.spautolm", "spautolm")
+_register_lazy("spatial.models.hettest", "spatial_hettest", "SpatialHetTestResult")
+_register_lazy("spatial.panel.rwtest", "rwtest", "RWTestResult")
+_register_lazy("frontier.dea", "dea", "DEAResult")
+_register_lazy("frontier.dea_optimal", "dea_optimal", "DEAOptimalResult")
+_register_lazy("frontier.dea_boot", "dea_boot", "DEABootResult")
+_register_lazy("frontier.stoned", "cnls", "stoned", "CNLSResult", "StonedResult")
+_register_lazy("timeseries.threshold_ar", "tar", "tar_simulate", "TARResult")
+_register_lazy("timeseries.threshold_ar_tests", "tar_test", "TARTestResult")
+_register_lazy("timeseries.nonlinear_tests", "prnd_test", "PortmanteauTestResult")
+_register_lazy("timeseries.smooth_transition", "star", "STARResult")
+_register_lazy("timeseries.smooth_transition_tests", "star_test", "STARTestResult")
+_register_lazy("timeseries.smooth_transition_var", "stvar", "STVARResult")
+_register_lazy("timeseries.threshold_vecm", "tvecm", "TVECMResult")
+_register_lazy("timeseries.threshold_vecm_test", "tvecm_test", "TVECMTestResult")
+_register_lazy("timeseries.neural_ar", "nnar", "NNARResult")
+_register_lazy(
+    "timeseries.random_coefficient", "rcar", "charma", "RandomCoefficientResult"
+)
+_register_lazy("timeseries.price_change", "price_change_model", "PriceChangeResult")
+_register_lazy("timeseries.glarma_model", "glarma", "GLARMAResult")
+_register_lazy("timeseries.acm_model", "acm", "ACMResult")
+_register_lazy("timeseries.acm_multinomial", "multinomial_acm", "MultinomialACMResult")
+_register_lazy("timeseries.arimax", "arimax", "ARIMAXResult")
+_register_lazy("timeseries.arima_outliers", "arima_outliers", "ARIMAOutlierResult")
+_register_lazy("timeseries.arma_subsets", "arma_subsets", "ARMASubsetsResult")
+_register_lazy("timeseries.arima_bootstrap", "arima_bootstrap", "ARIMABootstrapResult")
+_register_lazy("timeseries.hegy", "hegy_test", "HEGYResult")
+_register_lazy(
+    "timeseries.schmidt_phillips", "schmidt_phillips_test", "SchmidtPhillipsResult"
+)
+_register_lazy(
+    "timeseries.spectral_filter",
+    "lagged_regression",
+    "LaggedRegressionResult",
+    "extract_signal",
+    "SignalExtractionResult",
+)
+_register_lazy("timeseries.hmm", "hmm", "HMMResult")
+_register_lazy(
+    "timeseries.long_memory",
+    "rescaled_range_test",
+    "RescaledRangeResult",
+    "smoothed_gph",
+    "SmoothedGPHResult",
+    "arfima_simulate",
+)
+_register_lazy("timeseries.varma", "varma", "VARMAResult")
+_register_lazy(
+    "timeseries.varma_order",
+    "eccm",
+    "ECCMResult",
+    "kronecker_index",
+    "KroneckerResult",
+    "scm_order",
+    "SCMResult",
+)
+_register_lazy(
+    "timeseries.varma_impute",
+    "varma_impute",
+    "VARMAImputeResult",
+    "reg_var_errors",
+    "RegVARErrorsResult",
+)
+_register_lazy(
+    "timeseries.factor_models",
+    "asymptotic_pca",
+    "AsymptoticPCAResult",
+    "constrained_factor",
+    "ConstrainedFactorResult",
+)
+_register_lazy("timeseries.mfvar", "mfvar", "MFVARResult")
+_register_lazy("timeseries.gvar", "gvar", "GVARResult")
+_register_lazy("timeseries.svec", "svec", "SVECResult")
+_register_lazy(
+    "timeseries.coint_level_shift", "coint_level_shift", "LevelShiftCointegrationResult"
+)
+_register_lazy("timeseries.multivariate_garch", "mgarch", "MGARCHResult")
+_register_lazy(
+    "timeseries._mgarch_tools",
+    "mgarch_diag",
+    "common_volatility",
+    "CommonVolatilityResult",
+)
+_register_lazy(
+    "portfolio.optimize",
+    "portfolio_optimize",
+    "portfolio_frontier",
+    "PortfolioResult",
+    "PortfolioFrontierResult",
+)
+_register_lazy("portfolio.risk", "portfolio_risk", "PortfolioRiskResult")
+_register_lazy("portfolio.performance", "performance_measures", "PerformanceResult")
+_register_lazy(
+    "portfolio.views",
+    "black_litterman",
+    "entropy_pooling",
+    "copula_opinion_pooling",
+    "BlackLittermanResult",
+    "EntropyPoolingResult",
+    "OpinionPoolingResult",
+)
+_register_lazy("copulas.model", "copula", "CopulaModel")
+_register_lazy("copulas.fit", "copula_fit", "pseudo_observations", "CopulaFitResult")
+_register_lazy("copulas.tail", "tail_dependence")
+_register_lazy("multivariate.robust_cov", "robust_cov", "RobustCovResult")
+_register_lazy(
+    "multivariate.skew_t", "skew_t", "skew_t_fit", "SkewTModel", "SkewTFitResult"
+)
+_register_lazy("risk.clusters", "decluster", "DeclusterResult")
+_register_lazy("risk.point_process", "pp_fit", "PointProcessResult")
+_register_lazy("risk.lmoments", "lmoments", "LMomentsResult")
+_register_lazy("risk.compare", "compare_distributions", "DistributionComparison")
+_register_lazy("nonparametric.npregress", "npregress", "NPRegressResult")
+_register_lazy("nonparametric.npdensity", "npdensity", "NPDensityResult")
+_register_lazy("nonparametric.npcdensity", "npcdensity", "NPConditionalDensityResult")
+_register_lazy("regression.orthog", "orthpoly", "orthog")
+_register_lazy("nonparametric.smooth_spline", "smooth_spline", "SmoothSplineResult")
+_register_lazy("nonparametric.loess", "loess", "LoessResult")
+_register_lazy("nonparametric._np_semi_common", "KernelTestResult")
+_register_lazy(
+    "nonparametric.tests_density",
+    "npdeneq_test",
+    "npdens_test",
+    "npindep_test",
+    "npsym_test",
+)
+_register_lazy("nonparametric.tests_modality", "silverman_test")
+_register_lazy(
+    "nonparametric.tests_regression", "npspec_test", "npsig_test", "nphet_test"
+)
+_register_lazy("nonparametric.semipar", "semipar", "SemiparResult")
+_register_lazy("nonparametric.single_index", "single_index", "SingleIndexResult")
+_register_lazy("nonparametric.additive", "npadditive", "NPAdditiveResult")
+_register_lazy("nonparametric.varying_coef", "smooth_coef", "SmoothCoefResult")
+_register_lazy("iv.npiv_cf", "npiv_cf", "NPTriangularResult")
+_register_lazy("nonparametric.np_panel", "nppanel", "NPPanelResult")
+_register_lazy(
+    "nonparametric.shape", "npshape", "NPShapeResult", "isotonic", "IsotonicResult"
+)
+_register_lazy(
+    "mcmc.bayes_factor_tests",
+    "bf_ttest",
+    "bf_correlation",
+    "bf_contingency",
+    "BayesFactorTestResult",
+)
+_register_lazy("mcmc.bayes_factor_models", "bf_anova", "bf_regression")
+_register_lazy("mcmc.state_space_smc", "smc_filter", "SMCFilterResult")
+_register_lazy("mcmc.change_points", "bayes_changepoint", "BayesChangepointResult")
+_register_lazy("mcmc.conjugate_models", "bayes_conjugate", "BayesConjugateResult")
+_register_lazy("mcmc.deterministic", "bayes_quadrature", "BayesQuadratureResult")
+_register_lazy("mcmc.importance", "importance_sampling", "ImportanceSamplingResult")
+_register_lazy("mcmc.nonlinear", "bayes_nl", "BayesNLResult")
+_register_lazy("mcmc.hazard_models", "bayes_cox", "BayesCoxResult")
+_register_lazy(
+    "mcmc.ordered_treatment", "bayes_ordered_treatment", "BayesOrderedTreatmentResult"
+)
+_register_lazy("mcmc._ts_common", "BayesTimeSeriesResult")
+_register_lazy("timeseries.bayes_volatility", "bayes_garch")
+_register_lazy("frontier.bayes_sfa", "bayes_frontier", "BayesFrontierResult")
+_register_lazy("timeseries.bayes_cointegration", "bayes_vecm", "BayesVECMResult")
+_register_lazy("timeseries.bayes_threshold", "bayes_tar")
+_register_lazy("timeseries.bayes_switching", "bayes_mswitch")
+_register_lazy("timeseries.bayes_components", "bayes_ucm")
+_register_lazy("timeseries.bayes_factor_model", "bayes_dfm")
+_register_lazy("mcmc.choice", "bayes_clogit", "BayesChoiceResult")
+_register_lazy("mcmc.mvn_mix", "bayes_mvn_mixture", "BayesMVNMixtureResult")
+_register_lazy("mcmc.mixlogit_hb", "bayes_mixlogit", "BayesMixlogitResult")
+_register_lazy("mcmc.nonhomothetic", "bayes_nhlogit")
+_register_lazy("mcmc.scale_usage", "bayes_scale_usage", "BayesScaleUsageResult")
+_register_lazy("mcmc.nested_laplace", "inla", "INLAResult")
+_register_lazy("mcmc.smooths", "bayes_gam", "BayesGAMResult")
+_register_lazy("mcmc.age_period_cohort", "bayes_apc", "BayesAPCResult")
+_register_lazy("mcmc.recurrent_events", "bayes_recurrent", "BayesRecurrentResult")
+_register_lazy("mcmc.repeated_measures", "bayes_mvn", "BayesMVNResult")
+_register_lazy("mcmc.sample_selection", "bayes_heckman", "BayesHeckmanResult")
+_register_lazy("mcmc.iv_quantile", "bayes_ivqr", "BayesIVQRResult")
+_register_lazy("mcmc.tilted_likelihood", "betel", "BETELResult")
+_register_lazy(
+    "mcmc.errors_in_covariates",
+    "bayes_measurement_error",
+    "BayesMeasurementErrorResult",
+)
+_register_lazy(
+    "mcmc.method_agreement", "bayes_method_comparison", "BayesMethodComparisonResult"
+)
+_register_lazy("mcmc.synthetic_did", "bayes_sdid", "BayesSDIDResult")
+_register_lazy("mcmc.potential_outcomes", "bayes_impute_po", "BayesPOResult")
+_register_lazy(
+    "principal_strat.bayes_strata", "bayes_principal_strat", "BayesStrataResult"
+)
+_register_lazy("iv.twostep_weakiv", "twostep_weakiv", "TwoStepWeakIVResult")
+_register_lazy("iv.local_iv", "local_iv", "LocalIVResult")
+_register_lazy("matching.tebalance", "tebalance", "TebalanceResult")
+_register_lazy("matching.set_balance", "matched_set_balance", "MatchedSetBalanceResult")
+_register_lazy("dose_response.gpscore", "gpscore", "GPScoreResult")
+_register_lazy(
+    "diagnostics.rosenbaum_mstat", "rosenbaum_mstat", "MStatSensitivityResult"
+)
+_register_lazy("diagnostics.crosscut", "crosscut_test", "CrosscutResult")
+_register_lazy(
+    "diagnostics.rosenbaum_coherent",
+    "coherent_signed_rank",
+    "CoherentTestResult",
+    "planned_scheffe",
+)
+_register_lazy("matching.fine_balance", "fine_balance_distance")
+_register_lazy(
+    "diagnostics.informed_sensitivity",
+    "informed_sensitivity",
+    "InformedSensitivityResult",
+)
+_register_lazy("experimental.declare", "declare_design", "redesign", "ResearchDesign")
+_register_lazy("experimental.diagnose", "diagnose_design", "DesignDiagnosis")
+_register_lazy("mediation.linear_effects", "mediate_linear")
+_register_lazy("mediation.ipw_effects", "mediate_ipw")
+_register_lazy("mediation.robust_effects", "mediate_mr")
+_register_lazy("mediation.shift_effects", "mediate_shift")
+_register_lazy("dml.sequence_dml", "dml_sequence")
+_register_lazy("tmle.cv_schemes", "cv_folds", "CVFolds")
+_register_lazy("tmle._sl_tools", "sl_screener", "sl_importance", "LearnerScreener")
+_register_lazy("tmle.optimal_rule", "optimal_rule", "OptimalRuleResult")
+_register_lazy("tmle.density", "conditional_density", "ConditionalDensity")
+_register_lazy("tmle.shift", "tmle_shift")
+_register_lazy("tmle.survival_curves", "survival_tmle")
+_register_lazy(
+    "causal_discovery.kernel_tests", "hsic_test", "kci_test", "IndependenceTestResult"
+)
+_register_lazy("causal_discovery.anm", "anm", "resit", "ANMResult", "RESITResult")
+_register_lazy("causal_discovery.notears_mlp", "notears_mlp")
+_register_lazy("causal_discovery.golem", "golem")
+_register_lazy("dag.fit_scm", "fit_scm", "FittedSCM")
+_register_lazy("neural_causal.snet", "snet")
+_register_lazy("causal_text.causal_bert", "causal_bert")
+_register_lazy("causal_discovery.deci", "deci", "DECIResult")
+_register_lazy("selection.lasso_linear", "lasso_linear", "LassoLinearResult")
+_register_lazy("selection.gamma_lasso", "gamma_lasso", "GammaLassoResult")
+_register_lazy("selection._glmnet_multinomial", "GlmnetMultinomialResult")
+_register_lazy("selection.dmr", "dmr", "DMRResult")
+_register_lazy("forest.causal_tree", "causal_tree", "CausalTreeResult")
+_register_lazy("ml.cart", "tree", "TreeResult")
+_register_lazy(
+    "ml.ensembles", "random_forest", "RandomForestResult", "boosting", "BoostingResult"
+)
+_register_lazy("ml.neighbours", "knn", "KNNResult")
+_register_lazy("ml.support_vector", "svm", "SVMResult")
+_register_lazy("ml.feedforward", "neural_net", "NeuralNetResult")
+_register_lazy("ml.local_gp", "local_gp", "LocalGPResult")
+_register_lazy("ml.topics", "topic_model", "TopicModelResult")
+_register_lazy("ml.rules", "association_rules", "AssociationRulesResult")
+_register_lazy("multivariate.pca_impute", "pca_impute", "PCAImputeResult")
 
 # Stata / R migration on-ramps (and their coverage matrix). Lazily exposed so a
 # Python user can call ``sp.from_stata(...)`` / ``sp.from_r(...)`` directly,

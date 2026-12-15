@@ -13,6 +13,7 @@ standard errors were wrong there.
 
 from __future__ import annotations
 
+import warnings
 from typing import Callable, Optional, Tuple
 
 import numpy as np
@@ -92,6 +93,43 @@ def _second_differences(
                 + fun(theta - ei - ek)
             ) / (4.0 * h[i] * h[k])
     return H
+
+
+def shocks_at_kink(
+    eps_of: Callable[[np.ndarray], np.ndarray],
+    theta: np.ndarray,
+    scale: np.ndarray,
+) -> int:
+    """Number of shocks whose sign changes within the steps of
+    :func:`numeric_hessian`.
+
+    The EGARCH and TGARCH variances are functions of ``|eps|``. A second
+    difference that moves a shock across zero picks up the jump of the slope
+    divided by the step, an error that can outweigh the information of the
+    whole sample.
+    """
+    h = 4.0 * steps(theta, scale, _H_STEP)  # the widest step taken
+    base = eps_of(theta) < 0.0
+    moved = np.zeros(base.shape, dtype=bool)
+    for i in range(theta.size):
+        for sign in (-1.0, 1.0):
+            shifted = theta.copy()
+            shifted[i] += sign * h[i]
+            moved |= (eps_of(shifted) < 0.0) != base
+    return int(moved.sum())
+
+
+def warn_kinked(count: int, stacklevel: int = 3) -> None:
+    """Warn that ``count`` shocks make the numerical information unreliable."""
+    if count:
+        warnings.warn(
+            f"garch: {count} shock(s) are so close to zero that the numerical "
+            "information matrix differences across the kink of |eps|; the "
+            "standard errors can be far off. Pass hessian='auto' or 'exact' "
+            "(or vce='opg').",
+            RuntimeWarning,
+            stacklevel=stacklevel + 1,
+        )
 
 
 def newton_polish(

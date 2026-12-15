@@ -106,9 +106,7 @@ def test_fci_categorical_takes_labels():
     assert out.skeleton.values[0, 2] == 0  # A _||_ C | B in the chain
 
 
-def test_unknown_or_unimplemented_ci_test_raises():
-    with pytest.raises(MethodIncompatibility, match="KCI"):
-        sp.fci(_cat(), ci_test="kci")
+def test_unknown_ci_test_raises():
     with pytest.raises(MethodIncompatibility, match="not one of"):
         sp.pc_algorithm(_cat(), ci_test="spearman")
 

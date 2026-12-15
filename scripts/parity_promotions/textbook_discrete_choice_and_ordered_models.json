@@ -1,0 +1,166 @@
+{
+  "mlogtest": {
+    "status": "aligned",
+    "reference": "Stata mlogtest, smhsiao (SPost13), hausman, suest",
+    "reference_versions": {
+      "Stata": "18.0 MP",
+      "mlogtest/smhsiao": "spost13_ado"
+    },
+    "tolerance": "Wald, LR and combining tests 1e-8 rel; Hausman and suest 1e-6 rel (Stata's own value moves by 1e-7 with the base category); Small-Hsiao 1e-7 rel on the same half-samples",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_discrete_choice_parity.py",
+      "tests/reference_parity/_fixtures/b7_discrete_stata.txt"
+    ],
+    "note": "All seven tests on one synthetic outcome with four categories. The random halves of the Small-Hsiao test are Stata's, read from the fixture; a random split of sp.mlogtest itself is not comparable."
+  },
+  "slogit": {
+    "status": "bit-exact",
+    "reference": "Stata slogit",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "coefficients and standard errors 1e-9 rel, log-likelihood 1e-11 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_discrete_choice_parity.py",
+      "tests/reference_parity/_fixtures/b7_discrete_stata.txt"
+    ],
+    "note": "One and two dimensions, oim, robust and cluster standard errors, Stata's corner constraints."
+  },
+  "rologit": {
+    "status": "bit-exact",
+    "reference": "Stata rologit",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "coefficients and standard errors 1e-9 rel, log-likelihood 1e-11 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_discrete_choice_parity.py",
+      "tests/reference_parity/_fixtures/b7_discrete_stata.txt"
+    ],
+    "note": "Complete, tied (exactm, Efron, Breslow) and incomplete rankings. The exact likelihood is compared with n_points=15, Stata's Gauss-Laguerre rule; the default rule is more accurate. Robust standard errors with ties are compared under Efron because Stata switches to it."
+  },
+  "ordinal_model": {
+    "status": "aligned",
+    "reference": "ordinal::clm, VGAM::vglm (cratio, sratio, acat), Stata oglm and ocratio (SSC)",
+    "reference_versions": {
+      "Stata": "18.0 MP",
+      "ordinal": "2025.12.29",
+      "VGAM": "1.1.14",
+      "R": "4.5.2"
+    },
+    "tolerance": "cumulative models: coefficients and standard errors 1e-6 rel, log-likelihood 1e-11 rel (cauchit against clm 2e-5 and 1e-5); stopping and continuation ratios against the stacked binary regression 1e-9 rel; VGAM coefficients 1e-6 rel (cloglog 5e-6)",
+    "sides": [
+      "py",
+      "R",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_discrete_choice_parity.py",
+      "tests/reference_parity/_fixtures/b7_discrete_r.txt",
+      "tests/reference_parity/_fixtures/b7_discrete_stata.txt"
+    ],
+    "note": "Cumulative with five links and a scale equation (clm, oglm; oim, robust, cluster). Continuation, stopping and adjacent models with parallel, free and partly parallel slopes (VGAM): coefficients and log-likelihood only, because VGAM's standard errors use expected information; the standard errors are compared with Stata's logit / probit / cloglog on the stacked data, and with VGAM for the adjacent model, where the two coincide. clm evaluates the Cauchy distribution to about 3e-6."
+  },
+  "hevlogit": {
+    "status": "aligned",
+    "reference": "mlogit::mlogit(heterosc = TRUE)",
+    "reference_versions": {
+      "R": "4.5.2",
+      "mlogit": "2.0.0"
+    },
+    "tolerance": "with n_points=40: coefficients 1e-5 rel, log-likelihood 1e-12 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_choice_models_parity.py",
+      "tests/reference_parity/_fixtures/b7_choice_r.txt"
+    ],
+    "note": "Compared on R's 40-point Gauss-Laguerre rule. The default rule here is accurate to rounding and gives a different optimum: on the fixture R's rule misses the integral by 0.7 in the log-likelihood. R's covariance is the outer product of the scores, which the test rebuilds; sp.hevlogit reports the observed information or the sandwich."
+  },
+  "score_test": {
+    "status": "aligned",
+    "reference": "mlogit::scoretest",
+    "reference_versions": {
+      "R": "4.5.2",
+      "mlogit": "2.0.0"
+    },
+    "tolerance": "statistic 1e-5 rel or better",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_choice_models_parity.py",
+      "tests/reference_parity/_fixtures/b7_choice_r.txt"
+    ],
+    "note": "Added regressors, heteroskedasticity, nests, random coefficients with and without correlation, cross-section and panel. For random coefficients R evaluates the simulated score at a standard deviation of 0.1 and sums the outer product over choice situations; at_sd=0.1, opg_by='situation' reproduces it. The default (exact score of the variance at zero, outer product over people) has no reference program and rests on tests/test_choice_family.py."
+  },
+  "mvprobit": {
+    "status": "aligned",
+    "reference": "Stata biprobit; ml with egen mvnp (st0101); mvprobit 3.0.2 (SSC)",
+    "reference_versions": {
+      "Stata": "18.0 MP"
+    },
+    "tolerance": "biprobit 1e-5 rel; three equations on the same uniform draws: log-likelihood 1e-12, coefficients 1e-6, standard errors 1e-5 rel; mvprobit with its own 400 draws 0.08 standard errors",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_probit_systems_parity.py",
+      "tests/reference_parity/_fixtures/b7_probit_stata.txt"
+    ],
+    "note": "oim, robust and cluster standard errors. The comparison with mvprobit itself is within simulation error only. Four equations: the joint probability is compared with egen mvnp, not a complete fit."
+  },
+  "ordinal_gof": {
+    "status": "bit-exact",
+    "reference": "generalhoslem::logitgof(ord = TRUE), lipsitz.test, pulkrob.chisq, pulkrob.deviance",
+    "reference_versions": {
+      "R": "4.5.2",
+      "generalhoslem": "1.3.4",
+      "ordinal": "2025.12.29"
+    },
+    "tolerance": "statistic and p-value 1e-8 rel, degrees of freedom exact",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_ordinal_gof_parity.py",
+      "tests/reference_parity/_fixtures/b7_ordinal_gof.csv"
+    ],
+    "note": "After proportional-odds and cloglog fits of ordinal::clm. The Pulkstenis-Robinson degrees of freedom subtract the design columns of the categorical variables; R subtracts the number of variables, reproduced with n_terms. Stata ologitgof was not run."
+  },
+  "power_logistic": {
+    "status": "aligned",
+    "reference": "WebPower::wp.logistic",
+    "reference_versions": {
+      "R": "4.5.2",
+      "WebPower": "0.9.5"
+    },
+    "tolerance": "power 1e-12 rel (Bernoulli), 1e-6 rel (other predictors); sample size 1e-5 rel",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_power_logistic_parity.py",
+      "tests/reference_parity/_fixtures/b7_power_logistic.csv"
+    ],
+    "note": "Six predictor distributions, three alternatives. The remaining gaps are the tolerances of R's integrate() and uniroot()."
+  }
+}

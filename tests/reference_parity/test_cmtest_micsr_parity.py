@@ -136,7 +136,7 @@ def test_refusals(data, probit):
     with pytest.raises(bad, match="sp.probit or sp.tobit"):
         sp.cmtest(sp.logit(data=data, y="yb", x=X))
     with pytest.raises(bad, match="not available"):
-        sp.cmtest(probit, test="reset")
+        sp.cmtest(probit, test="linktest")
     w = data.assign(w=1.0 + (data["x2"] > 0))
     with pytest.raises(bad, match="sp.probit or sp.tobit|weights"):
         sp.cmtest(sp.tobit(w, "yc", X, weights="w"))

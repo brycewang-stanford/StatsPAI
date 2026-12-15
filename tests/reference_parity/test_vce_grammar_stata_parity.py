@@ -493,7 +493,7 @@ def test_ivreg_accepts_cluster_keyword_with_cluster_argument():
 @pytest.mark.parametrize(
     "family,kw",
     [
-        ("logit", {"vce": "hc3"}),
+        ("logit", {"vce": "bogus"}),
         ("poisson", {"vce": "hc3"}),
         ("nbreg", {"vce": "hc2"}),
         ("ologit", {"vce": "bogus"}),

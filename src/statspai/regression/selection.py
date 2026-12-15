@@ -30,6 +30,7 @@ from ..core._label_guard import refuses_label_columns
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
+from ..exceptions import MethodIncompatibility
 from ._optim_helpers import robust_convergence
 
 
@@ -51,6 +52,7 @@ def biprobit(
     maxiter: int = 200,
     tol: float = 1e-8,
     alpha: float = 0.05,
+    equation_names: str = "eq",
 ) -> EconometricResults:
     """
     Bivariate probit model.
@@ -77,10 +79,19 @@ def biprobit(
     cluster : str, optional
     maxiter : int, default 200
     alpha : float, default 0.05
+    equation_names : {'eq', 'outcome'}, default 'eq'
+        Prefix of the coefficient labels. ``'eq'`` gives ``eq1:x`` and
+        ``eq2:x``. ``'outcome'`` uses the names of the two outcomes, as
+        Stata's ``biprobit`` labels its equations: ``employed:x``. The
+        numbers are the same.
 
     Returns
     -------
     EconometricResults
+        Coefficients labelled ``<equation>:<regressor>`` with
+        ``<equation>:Intercept`` for the constants (Stata ``_cons``), then
+        the correlation ``rho`` (Stata reports ``/athrho``, its inverse
+        hyperbolic tangent, and ``rho`` below the table).
 
     Examples
     --------
@@ -101,7 +112,18 @@ def biprobit(
     ...                      x1=['age', 'education'])
     >>> bool('rho' in result.model_info)  # error correlation reported
     True
+    >>> named = sp.biprobit(df, y1='employed', y2='married', x1=['age'],
+    ...                     equation_names='outcome')
+    >>> list(named.params.index)[:2]
+    ['employed:Intercept', 'employed:age']
     """
+    if equation_names not in ("eq", "outcome"):
+        raise MethodIncompatibility(
+            f"sp.biprobit: equation_names={equation_names!r} is not one of "
+            "'eq', 'outcome'.",
+            recovery_hint="Use 'eq' (eq1:x, eq2:x) or 'outcome' (the names of "
+            "the two outcomes, as Stata).",
+        )
     from ..core._vcov import ml_vcov
     from ..core._vcov_spec import parse_se_request
     from ._optim_helpers import inverse_information, ml_newton_polish, se_from_vcov
@@ -204,6 +226,11 @@ def biprobit(
         )
         for n in old_names
     ]
+    if equation_names == "outcome":
+        new_names = [
+            f"{y1 if n.startswith('eq1:') else y2}:{n.split(':', 1)[1]}"
+            for n in new_names
+        ]
     names = new_names + ["rho"]
     param_vals = np.concatenate([beta1, beta2, [rho]])
     se_vals = np.concatenate([se[:k1], se[k1 : k1 + k2], [rho_se]])
@@ -243,6 +270,8 @@ def biprobit(
             "bic": -2 * ll + np.log(n) * k_total,
         },
     )
+    if equation_names == "outcome":
+        return fit  # new labels: no earlier spelling to keep alive
     return attach_term_aliases(
         fit, dict(zip(old_names, new_names)), "sp.biprobit", RENAMED_IN_SYSTEMS
     )

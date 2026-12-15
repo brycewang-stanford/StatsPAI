@@ -70,6 +70,8 @@ class _Model:
     #: run continued from its last state and generator equals one longer
     #: run; False for samplers that draw a whole run's proposals at once
     exact_continuation = True
+    #: a prior other than the joint normal one (``_models_ext``)
+    coef_prior: Any = None
 
     def __init__(
         self,
@@ -100,7 +102,7 @@ class _Model:
 
     @property
     def n_par(self) -> int:
-        return self.k + len(self.aux_names)
+        return int(self.k + len(self.aux_names))
 
     def to_u(self, draws: np.ndarray) -> np.ndarray:
         return np.asarray(draws, dtype=float)
@@ -112,6 +114,8 @@ class _Model:
         raise MethodIncompatibility(f"model='{self.name}' does not define this step.")
 
     def log_prior(self, theta: np.ndarray) -> float:
+        if self.coef_prior is not None:
+            return float(self.coef_prior.log_density(theta[: self.k]))
         return log_mvnorm(theta[: self.k], self.b0, self.B0)
 
     def log_jac(self, u: np.ndarray) -> float:
@@ -1031,7 +1035,7 @@ class OrderedProbitModel(_Model):
 
     @property
     def n_par(self) -> int:
-        return self.k + self.nd
+        return int(self.k + self.nd)
 
     # internal vector: (intercept, slopes, d_2 .. d_{J-1})
     def _cuts(self, d: np.ndarray) -> np.ndarray:
@@ -1297,7 +1301,8 @@ class MultinomialLogitModel(_RWModel):
         )
 
 
-ORDERED = ("oprobit", "ologit")
+#: models with an ordered outcome and cutpoints in place of an intercept
+ORDERED = ("oprobit", "ologit", "acat")
 
 MODELS = (
     "normal",
@@ -1312,4 +1317,6 @@ MODELS = (
     "tobit",
     "quantile",
     "mlogit",
+    "skewnormal",
+    "acat",
 )

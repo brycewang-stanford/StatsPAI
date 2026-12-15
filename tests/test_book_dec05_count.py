@@ -212,7 +212,10 @@ def test_zip_predict_with_factor_on_new_rows():
     with pytest.raises(MethodIncompatibility, match="did not see"):
         fit.predict(bad)
     with pytest.raises(MethodIncompatibility, match="what"):
-        fit.predict(what="confidence")
+        fit.predict(what="interval")
+    # what="confidence" adds delta-method bounds around the same prediction
+    band = fit.predict(rows, what="confidence")
+    np.testing.assert_allclose(band["yhat"], fit.predict(rows), rtol=1e-12)
 
 
 # --- categorical:kleiber-zeileis:C4, hurdle zero part regressors ----------

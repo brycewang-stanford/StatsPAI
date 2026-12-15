@@ -34,6 +34,7 @@ from ..exceptions import (
 )
 from ..output._lineage import records_provenance
 from ._nb_loglik import lgamma_ratio_excess as _lgamma_ratio_excess
+from ._ratio_results import RatioResults
 
 # ---------------------------------------------------------------------------
 # Internal helpers
@@ -1442,7 +1443,10 @@ def _ppml_hdfe_irls(
 
 
 def _overdispersion_test(
-    y: np.ndarray, mu: np.ndarray, df_resid: Optional[int] = None
+    y: np.ndarray,
+    mu: np.ndarray,
+    df_resid: Optional[int] = None,
+    freq: Optional[np.ndarray] = None,
 ) -> Tuple[float, float, float]:
     """
     Cameron-Trivedi regression-based test for overdispersion.
@@ -1461,14 +1465,17 @@ def _overdispersion_test(
     only how the excess variance *changes* with the mean: counts with a
     Pearson dispersion of 12 passed with p = 0.44.
 
+    ``freq`` are frequency weights: the test on the expanded rows.
+
     Returns (t statistic, p-value, alpha).
     """
+    f = np.ones(len(y)) if freq is None else freq
     aux = ((y - mu) ** 2 - y) / mu
-    sxx = float(mu @ mu)
-    alpha_hat = float(mu @ aux) / sxx
+    sxx = float(mu @ (f * mu))
+    alpha_hat = float(mu @ (f * aux)) / sxx
     resid = aux - alpha_hat * mu
-    n = len(y)
-    s2 = float(resid @ resid) / (n - 1)
+    n = len(y) if freq is None else int(round(float(freq.sum())))
+    s2 = float(resid @ (f * resid)) / (n - 1)
     se = np.sqrt(s2 / sxx)
     if not np.isfinite(se) or se <= 0:
         return float("nan"), float("nan"), alpha_hat
@@ -1553,7 +1560,9 @@ def poisson(
         Exposure variable (will be logged and used as offset).
     irr : bool, default False
         If True, report Incidence Rate Ratios (exp(beta)) instead of
-        raw coefficients.
+        raw coefficients, with delta-method standard errors. ``z``, the
+        p-value and the interval are those of the coefficient, the interval
+        exponentiated (Stata ``poisson, irr``): they test ``IRR = 1``.
     maxiter : int, default 100
         Maximum IRLS iterations.
     tol : float, default 1e-8
@@ -1731,19 +1740,23 @@ def poisson(
     aic = -2 * ll + 2 * k
     bic = -2 * ll + np.log(n_obs) * k
 
-    # Goodness of fit
+    # Goodness of fit; frequency weights count each row w times
+    freq = w_arr if fw_mode else None
     deviance = 2 * np.sum(
-        np.where(
-            y_arr > 0,
-            y_arr * np.log(np.maximum(y_arr, 1e-300) / mu),
-            0,
+        _obs_weighted(
+            np.where(
+                y_arr > 0,
+                y_arr * np.log(np.maximum(y_arr, 1e-300) / mu),
+                0,
+            )
+            - (y_arr - mu),
+            freq,
         )
-        - (y_arr - mu)
     )
-    pearson_chi2 = np.sum((y_arr - mu) ** 2 / mu)
+    pearson_chi2 = np.sum(_obs_weighted((y_arr - mu) ** 2 / mu, freq))
 
     # Overdispersion test
-    od_stat, od_pval, od_alpha = _overdispersion_test(y_arr, mu)
+    od_stat, od_pval, od_alpha = _overdispersion_test(y_arr, mu, freq=freq)
 
     # IRR transform
     if irr:
@@ -1838,6 +1851,7 @@ def poisson(
         "offset": offset,
         "exposure": exposure,
         "weights": weights,
+        "fit_weights": w_arr,
     }
     if len(data) == n:
         # labels of the rows the fit used (e(sample)), in fit order
@@ -1859,7 +1873,7 @@ def poisson(
         # Pearson chi2 over the residual degrees of freedom: 1 for a
         # Poisson, and the `dispersion` a quasi-Poisson fit would report.
         "Dispersion (Pearson chi2 / df)": float(pearson_chi2)
-        / max(len(y_arr) - len(beta), 1),
+        / max(n_obs - len(beta), 1),
         "Overdispersion test (C-T)": od_stat,
         "Overdispersion p-value": od_pval,
         "Overdispersion alpha (C-T)": od_alpha,
@@ -1867,7 +1881,7 @@ def poisson(
 
     model_info["alpha"] = alpha
     return _with_old_intercept(
-        EconometricResults(
+        (RatioResults if irr else EconometricResults)(
             params=params_series,
             std_errors=se_series,
             model_info=model_info,
@@ -1945,7 +1959,8 @@ def nbreg(
         Exposure variable (will be logged). With ``offset=`` as well the
         linear predictor carries ``offset + log(exposure)``.
     irr : bool, default False
-        Report Incidence Rate Ratios.
+        Report Incidence Rate Ratios, with the test and the interval of
+        the coefficient as in :func:`poisson`.
     dispersion : str, default "mean"
         Dispersion parameterization:
         - "mean" (NB2): Var(y) = mu + alpha * mu^2
@@ -2432,7 +2447,7 @@ def nbreg(
 
     model_info["alpha"] = alpha
     return _with_old_intercept(
-        EconometricResults(
+        (RatioResults if irr else EconometricResults)(
             params=params_series,
             std_errors=se_series,
             model_info=model_info,
@@ -2978,7 +2993,7 @@ def _xtnbreg_hhg(
         )
     model_info["alpha"] = alpha
     return _with_old_intercept(
-        EconometricResults(
+        (RatioResults if irr else EconometricResults)(
             params=pd.Series(params_arr, index=names),
             std_errors=pd.Series(ses_arr, index=names),
             model_info=model_info,

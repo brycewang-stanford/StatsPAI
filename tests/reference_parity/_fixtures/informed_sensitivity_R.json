@@ -1,0 +1,153 @@
+{
+  "cases": [
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 1.05,
+      "alpha": [0.05, 0.05],
+      "inner": 0,
+      "trim": 3,
+      "feasible": false,
+      "rejects": false,
+      "deviates": ["NA", "NA"],
+      "text": "To continue the analysis, try a larger Gamma."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 2.2,
+      "alpha": [0.05, 0.05],
+      "inner": 0,
+      "trim": 3,
+      "feasible": false,
+      "rejects": false,
+      "deviates": ["NA", "NA"],
+      "text": "To continue the analysis, try a larger Gamma."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 2.5,
+      "alpha": [0.05, 0.05],
+      "inner": 0,
+      "trim": 3,
+      "feasible": true,
+      "rejects": true,
+      "deviates": [2.99889608222951, 1.95996398453967],
+      "text": "The test on the primary outcome at level  0.05 rejects the hypothesis of no effect in the presence of a bias of at most Gamma =  2.5  inside the confidence set formed by the test for bias."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 3,
+      "alpha": [0.05, 0.05],
+      "inner": 0,
+      "trim": 3,
+      "feasible": true,
+      "rejects": true,
+      "deviates": [2.39526579210725, 1.95996398449264],
+      "text": "The test on the primary outcome at level  0.05 rejects the hypothesis of no effect in the presence of a bias of at most Gamma =  3  inside the confidence set formed by the test for bias."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 3,
+      "alpha": [0.04, 0.01],
+      "inner": 0,
+      "trim": 3,
+      "feasible": true,
+      "rejects": true,
+      "deviates": [2.39422752362762, 1.99296973945835],
+      "text": "The test on the primary outcome at level  0.04 rejects the hypothesis of no effect in the presence of a bias of at most Gamma =  3  inside the confidence set formed by the test for bias."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 6,
+      "alpha": [0.05, 0.05],
+      "inner": 0,
+      "trim": 3,
+      "feasible": true,
+      "rejects": false,
+      "deviates": [0.728429870969957, 0.799403689692793],
+      "text": "The test on the primary outcome at level  0.05 fails to reject the hypothesis of no effect in the presence of a bias of at most Gamma =  6  inside the confidence set formed by the test for bias."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 3,
+      "alpha": [0.05, 0.05],
+      "inner": 0.5,
+      "trim": 2,
+      "feasible": true,
+      "rejects": true,
+      "deviates": [2.58193709675447, 1.89918910273703],
+      "text": "The test on the primary outcome at level  0.05 rejects the hypothesis of no effect in the presence of a bias of at most Gamma =  3  inside the confidence set formed by the test for bias."
+    },
+    {
+      "cols": ["y", "bias1", "bias2"],
+      "gamma": 3,
+      "alpha": [0.04, 0.005, 0.005],
+      "inner": 0,
+      "trim": 3,
+      "feasible": true,
+      "rejects": true,
+      "deviates": [2.39422752362115, 1.99296973945102, -0.782834092511698],
+      "text": "The test on the primary outcome at level  0.04  rejects the hypothesis of no effect in the presence of a bias of at most Gamma =  3  inside the confidence set formed by the tests for bias."
+    },
+    {
+      "cols": ["y", "bias1", "bias2"],
+      "gamma": 1.2,
+      "alpha": [0.03, 0.01, 0.01],
+      "inner": 0,
+      "trim": 3,
+      "feasible": false,
+      "rejects": false,
+      "deviates": ["NA", "NA", "NA"],
+      "text": "To continue the analysis, try a larger Gamma."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 2.3942,
+      "alpha": [0.05, 0.05],
+      "inner": 0,
+      "trim": 3,
+      "feasible": false,
+      "rejects": false,
+      "deviates": ["NA", "NA"],
+      "text": "To continue the analysis, try a larger Gamma."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 2.3962,
+      "alpha": [0.05, 0.05],
+      "inner": 0,
+      "trim": 3,
+      "feasible": true,
+      "rejects": true,
+      "deviates": [3.41005685717565, 1.95996398454069],
+      "text": "The test on the primary outcome at level  0.05 rejects the hypothesis of no effect in the presence of a bias of at most Gamma =  2.3962  inside the confidence set formed by the test for bias."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 3.5414,
+      "alpha": [0.05, 0.05],
+      "inner": 0,
+      "trim": 3,
+      "feasible": true,
+      "rejects": true,
+      "deviates": [1.96065949030807, 1.66864222590285],
+      "text": "The test on the primary outcome at level  0.05 rejects the hypothesis of no effect in the presence of a bias of at most Gamma =  3.5414  inside the confidence set formed by the test for bias."
+    },
+    {
+      "cols": ["y", "bias1"],
+      "gamma": 3.5434,
+      "alpha": [0.05, 0.05],
+      "inner": 0,
+      "trim": 3,
+      "feasible": true,
+      "rejects": false,
+      "deviates": [1.95920480440286, 1.66747431267323],
+      "text": "The test on the primary outcome at level  0.05 fails to reject the hypothesis of no effect in the presence of a bias of at most Gamma =  3.5434  inside the confidence set formed by the test for bias."
+    }
+  ],
+  "versions": {
+    "R": "R version 4.5.2 (2025-10-31)",
+    "informedSen": "1.0.7",
+    "CVXR": "1.8.2",
+    "sensitivitymult": "1.0.2"
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "npregress": {
+    "status": "aligned",
+    "reference": "R np npreg / npregbw; Stata npregress kernel",
+    "reference_versions": {
+      "R": "4.5.2",
+      "np": "0.70-5",
+      "Stata": "18"
+    },
+    "tolerance": "at given bandwidths 1e-11 rel on fits, 1e-9 on derivatives (2e-6 with np's 4th-order Epanechnikov, whose constant is rounded), 1e-12 on R-squared and criteria; Stata fits, averages, derivatives 1e-11; cross-validated bandwidths 2e-5 vs Stata, 1e-3 vs np (its search tolerance)",
+    "sides": [
+      "py",
+      "R",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_kernel_parity.py",
+      "tests/reference_parity/_fixtures/np_kernel_np.json",
+      "tests/reference_parity/_fixtures/_generate_np_kernel.R",
+      "tests/reference_parity/_fixtures/np_kernel_stata.csv",
+      "tests/reference_parity/_fixtures/_generate_np_kernel_Stata.do"
+    ],
+    "note": "np_kernel_data.csv (150 synthetic rows; continuous, unordered and ordered columns). np: local constant, linear and quadratic, second- and fourth-order kernels, every discrete kernel. Stata: local linear with a factor, kernel='epan' / 'gaussian', discrete_terms='linear', given bandwidths; margins at(). Standard errors: analytic here, 1,000 bootstrap draws in Stata, compared within 8% only. Stata's imaic criterion and its derivative-bandwidth criterion with factors are different quantities and are not reproduced."
+  },
+  "npdensity": {
+    "status": "aligned",
+    "reference": "R np npudens / npudensbw / npudist",
+    "reference_versions": {
+      "R": "4.5.2",
+      "np": "0.70-5"
+    },
+    "tolerance": "densities 1e-11 rel; distribution function 1e-9 (np's normal cdf); cv criteria 2e-9 at np's bandwidths, our minimum not worse",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_kernel_parity.py",
+      "tests/reference_parity/_fixtures/np_kernel_np.json",
+      "tests/reference_parity/_fixtures/_generate_np_kernel.R"
+    ],
+    "note": "np_kernel_data.csv (150 synthetic rows; continuous, unordered and ordered columns). Eight kernel settings. Criteria compared with the Aitchison-Aitken and Li-Racine kernels; np's reported criterion for okertype='racineliyan' is not its criterion at the reported bandwidth and is not compared. Standard errors are checked by simulation, not against np."
+  },
+  "npcdensity": {
+    "status": "aligned",
+    "reference": "R np npcdens / npcdensbw / npcdist / npcdistbw / npqreg",
+    "reference_versions": {
+      "R": "4.5.2",
+      "np": "0.70-5"
+    },
+    "tolerance": "densities 1e-11 rel; distribution function 1e-9; cv.ml criterion 1e-12 at np's bandwidths; cv_cdf criterion not worse by 1e-10, bandwidths 1e-3; quantiles 5e-4 abs (npqreg's search)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_np_kernel_parity.py",
+      "tests/reference_parity/_fixtures/np_kernel_np.json",
+      "tests/reference_parity/_fixtures/_generate_np_kernel.R"
+    ],
+    "note": "np_kernel_data.csv (150 synthetic rows; continuous, unordered and ordered columns). The cv_ls criterion follows the published leave-one-out form; np keeps observation i in the squared term, reproduced (2e-9) only through an internal switch. Quantiles are the exact inverse of the distribution function to 1e-12. Standard errors are checked by simulation."
+  },
+  "smooth_spline": {
+    "status": "aligned",
+    "reference": "R stats::smooth.spline",
+    "reference_versions": {
+      "R": "4.5.2"
+    },
+    "tolerance": "convention='r': lambda 1e-10, df, criteria, predictions, derivatives 1e-9 rel (leave-one-out criterion 1e-8; all.knots 1e-6); GCV-selected lambda 1e-5, fit 1e-6",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_smoothers_parity.py",
+      "tests/reference_parity/_fixtures/smoothers_R.json",
+      "tests/reference_parity/_fixtures/_generate_smoothers.R",
+      "tests/reference_parity/_fixtures/smooth_basis_data.csv"
+    ],
+    "note": "120 rows with ties and outliers; spar, lambda, df, nknots, all.knots, weights, cv = TRUE. The default convention='exact' integrates the penalty with 1/3 where R has 0.333 and differs by construction (checked against scipy's make_smoothing_spline). Intervals have no counterpart in R and are checked by simulation."
+  },
+  "loess": {
+    "status": "aligned",
+    "reference": "R stats::loess(statistics = 'exact')",
+    "reference_versions": {
+      "R": "4.5.2"
+    },
+    "tolerance": "1e-7 rel on fits, predictions, standard errors, sigma, enp, degrees of freedom (observed 5e-9)",
+    "sides": [
+      "py",
+      "R"
+    ],
+    "test": [
+      "tests/reference_parity/test_smoothers_parity.py",
+      "tests/reference_parity/_fixtures/smoothers_R.json",
+      "tests/reference_parity/_fixtures/_generate_smoothers.R",
+      "tests/reference_parity/_fixtures/smooth_basis_data.csv"
+    ],
+    "note": "13 settings: span below and above 1, degree 0 to 2, weights, family='symmetric' (fits only), interpolated and direct surface, two and three regressors with surface='direct'. R's interpolated surface for several regressors and its approximate statistics are not implemented."
+  },
+  "orthpoly": {
+    "status": "bit-exact",
+    "reference": "Stata orthpoly",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "1e-11 rel / 1e-12 abs on the columns, 1e-12 abs on the matrix (observed 3e-14)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_spline_basis_parity.py",
+      "tests/reference_parity/_fixtures/smooth_basis_stata.csv",
+      "tests/reference_parity/_fixtures/_generate_smooth_basis_Stata.do",
+      "tests/reference_parity/_fixtures/smooth_basis_data.csv"
+    ],
+    "note": "Degree 4, and degree 3 with frequency weights; first ten rows and the poly() matrix."
+  },
+  "orthog": {
+    "status": "bit-exact",
+    "reference": "Stata orthog",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "1e-11 rel / 1e-12 abs on the columns, 1e-12 abs on the matrix (observed 3e-14)",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_spline_basis_parity.py",
+      "tests/reference_parity/_fixtures/smooth_basis_stata.csv",
+      "tests/reference_parity/_fixtures/_generate_smooth_basis_Stata.do",
+      "tests/reference_parity/_fixtures/smooth_basis_data.csv"
+    ],
+    "note": "Three variables, unweighted; first ten rows and the matrix(). Weights are checked by the Gram matrix only."
+  },
+  "mkspline": {
+    "status": "aligned",
+    "reference": "Stata makespline bspline; Stata mkspline",
+    "reference_versions": {
+      "Stata": "18"
+    },
+    "tolerance": "B-spline columns 1e-14 abs, knots 1e-14 rel, regression on the basis 1e-10 rel",
+    "sides": [
+      "py",
+      "Stata"
+    ],
+    "test": [
+      "tests/reference_parity/test_spline_basis_parity.py",
+      "tests/reference_parity/_fixtures/smooth_basis_stata.csv",
+      "tests/reference_parity/_fixtures/_generate_smooth_basis_Stata.do",
+      "tests/reference_parity/_fixtures/smooth_basis_data.csv",
+      "tests/reference_parity/test_postest_dec05r2_parity.py"
+    ],
+    "note": "bspline=True: five of makespline's settings (knotslist, knots, order 1 to 3, bsepsilon); uniformknots stops with an error in Stata 18.0 and is not compared. The restricted cubic basis is compared on its knots and two column means in test_postest_dec05r2_parity.py; the linear basis is checked by its definition."
+  }
+}

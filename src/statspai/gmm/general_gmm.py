@@ -253,6 +253,7 @@ def gmm(
     center: bool = False,
     sandwich_weight: str = "reestimated",
     small: bool = True,
+    weight_is_efficient: bool = False,
 ) -> EconometricResults:
     """
     General GMM estimator for arbitrary moment conditions.
@@ -273,13 +274,13 @@ def gmm(
     W : np.ndarray, optional
         Weighting matrix ``(q, q)`` for the first step. Defaults to the
         identity. Supplying one and asking for ``se='unadjusted'`` warns
-        unless it happens to be efficient.
+        unless ``weight_is_efficient=True`` declares it efficient.
     method : {'onestep', 'twostep', 'iterative', 'cue'}, default 'twostep'
     se : {'robust', 'unadjusted'}, default 'robust'
         ``'robust'`` returns the sandwich, valid for any ``W``.
         ``'unadjusted'`` returns the efficient-GMM variance
         ``(D'WD)^{-1}/n``, which describes the estimator *only* at the
-        efficient weight; otherwise it warns.
+        efficient weight; otherwise it warns (see ``weight_is_efficient``).
     maxiter : int, default 200
     tol : float, default 1e-8
     param_names : list of str, optional
@@ -319,6 +320,16 @@ def gmm(
         :func:`sp.iv` with ``small=True``). ``False``: the normal, as Stata
         ``gmm`` and R ``gmm::summary`` report. The variance is the same;
         ``result.inference_rule()`` states which applies.
+    weight_is_efficient : bool, default False
+        Declare that the ``W`` you pass is a consistent estimate of
+        ``S^{-1}``, the inverse of the covariance of the moments. SUR and
+        3SLS written as one-step GMM are the usual case: under conditional
+        homoskedasticity the weight ``inv(Sigma kron Z'Z/n)`` is efficient
+        although it is not the heteroskedasticity-robust ``S^{-1}``, and
+        ``(D'WD)^{-1}/n`` is the textbook variance. With
+        ``method='onestep', se='unadjusted'`` the warning is then dropped
+        and Hansen's J is reported, at that weight. It is a statement about
+        your weight that nothing checks; ``W`` must be given.
 
     Returns
     -------
@@ -327,7 +338,8 @@ def gmm(
         ``converged``, and ``n_iter`` (0 when the closed form was used).
         ``J_stat`` / ``J_p`` are ``None`` after ``method='onestep'`` (with
         ``J_note``): J is chi2 only at the efficient weight, and Stata's
-        ``estat overid`` is not available after one-step estimation.
+        ``estat overid`` is not available after one-step estimation;
+        ``weight_is_efficient=True`` brings it back.
         ``J_stat`` uses the weight the final round was minimised with
         (Stata ``estat overid``); ``J_stat_reestimated`` / ``J_p_reestimated``
         re-evaluate ``S`` at the final estimate (the QuantEcon lectures'
@@ -379,6 +391,25 @@ def gmm(
         raise MethodIncompatibility(
             f"gmm: small must be True or False, got {small!r}.",
             recovery_hint="small=True: t(n - k); small=False: z (Stata gmm).",
+        )
+
+    if not isinstance(weight_is_efficient, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            "gmm: weight_is_efficient must be True or False, got "
+            f"{weight_is_efficient!r}.",
+            recovery_hint="It declares that the W you pass estimates S^-1.",
+        )
+    if weight_is_efficient and (W is None or method != "onestep"):
+        raise MethodIncompatibility(
+            "gmm: weight_is_efficient=True describes a weight you pass for "
+            "method='onestep'; "
+            + (
+                "W= was not given."
+                if W is None
+                else f"method={method!r} replaces W after the first step."
+            ),
+            recovery_hint="Pass W= with method='onestep', or drop "
+            "weight_is_efficient (the updating methods weight by S^-1).",
         )
 
     theta0 = np.asarray(theta0, dtype=float).ravel()
@@ -513,6 +544,7 @@ def gmm(
 
     n_iter_total = 0
     converged = True
+    declared_efficient = bool(weight_is_efficient)
 
     if method == "cue":
 
@@ -536,7 +568,8 @@ def gmm(
         n_iter_total += it
         converged = converged and ok
         W_opt = W1
-        weight_is_efficient = W is None and False  # identity is not efficient
+        # the identity is not efficient; a user weight is when declared so
+        weight_is_efficient = declared_efficient
 
         if method in ("twostep", "iterative"):
             W_opt = _safe_inv(S_at(theta_hat))
@@ -574,7 +607,13 @@ def gmm(
     # evaluated at the same S, so the variance re-anchors S at the final
     # estimate while J keeps the weight that was actually minimised.
     W_est = W_opt
-    reanchored = weight_is_efficient and sandwich_weight == "reestimated"
+    # A declared weight is the S^-1 of the user's assumptions: it is not
+    # re-estimated.
+    reanchored = (
+        weight_is_efficient
+        and not declared_efficient
+        and sandwich_weight == "reestimated"
+    )
 
     # Three numerically distinct routes to the same variance, tried in
     # order of accuracy:
@@ -627,7 +666,9 @@ def gmm(
                 "(W != S^-1), so (D'WD)^-1/n is not the variance of the "
                 "estimator that was computed and understates it. Use "
                 "se='robust' for the sandwich, or a weight-updating method "
-                "('twostep', 'iterative', 'cue').",
+                "('twostep', 'iterative', 'cue'). If your W is the efficient "
+                "weight under assumptions you maintain (SUR / 3SLS under "
+                "homoskedasticity), pass weight_is_efficient=True.",
                 UserWarning,
                 stacklevel=2,
             )
@@ -641,7 +682,7 @@ def gmm(
     J_stat: Optional[float]
     J_p: Optional[float]
     J_note: Optional[str] = None
-    if method == "onestep":
+    if method == "onestep" and not declared_efficient:
         # n gbar'W gbar is chi2(q - k) only at the efficient weight; Stata's
         # `estat overid` is "not available after one-step estimation".
         # Until 1.40.2 it was reported with a chi2 p-value at any weight.
@@ -702,6 +743,7 @@ def gmm(
             "vcov": vcov,
             "center": center,
             "sandwich_weight": sandwich_weight,
+            "weight_declared_efficient": declared_efficient,
             "affine": is_affine,
             "analytic_jacobian": jacobian is not None,
             "se_type": se_label,

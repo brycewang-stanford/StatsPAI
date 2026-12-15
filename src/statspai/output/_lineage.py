@@ -154,12 +154,18 @@ def compute_data_hash(data: Any, length: int = 12) -> Optional[str]:
                             f"{data.index.name}"
                         ).encode()
                     )
-                    arr = np.ascontiguousarray(arr)
                     digest.update(str(arr.shape).encode())
                     digest.update(str(arr.dtype).encode())
-                    # The array's own buffer: the same bytes as ``tobytes()``
-                    # (so the same digest) without a copy of the frame.
-                    digest.update(memoryview(arr).cast("B"))
+                    # The array's own buffer, row by row: the same bytes as
+                    # ``tobytes()`` (so the same digest) without a copy of
+                    # the frame. A frame stored by column is turned over a
+                    # few thousand rows at a time, which stays in cache.
+                    step = len(arr) or 1
+                    if not arr.flags.c_contiguous:
+                        step = 4096
+                    for lo in range(0, len(arr), step):
+                        part = np.ascontiguousarray(arr[lo : lo + step])
+                        digest.update(memoryview(part).cast("B"))
                     return digest.hexdigest()[:length]
 
             row_h = pd.util.hash_pandas_object(data, index=True).values.tobytes()
@@ -724,6 +730,9 @@ _MISSING_BY_DESIGN = frozenset(
         "transport_weights",
         "mice",
         "heckman",
+        "inla",
+        "bayes_heckman",
+        "bayes_mvn",
     }
 )
 
@@ -732,6 +741,9 @@ _MISSING_BY_DESIGN = frozenset(
 _EDGE_NOTED: Dict[int, Any] = {}
 #: (function, incomplete columns) already noted on a bootstrap resample.
 _RESAMPLE_NOTED: set = set()
+#: (function, incomplete columns, columns of the frame) already noted at all;
+#: for rows lost to lags at the edges, the incomplete columns with their counts
+_NOTED: set = set()
 
 
 def _is_shift_column(data: Any, col: Any) -> bool:
@@ -839,6 +851,17 @@ def _note_listwise_deletion(
         seen = _EDGE_NOTED.get(key)
         if seen is not None and seen() is data:
             return
+        # Expanding windows df.iloc[:t] are new frames with the same lag at
+        # the start: the same note, for every t.
+        ekey = (
+            name,
+            tuple(sorted((str(c), k) for c, k in by_column.items())),
+            tuple(sorted(map(str, data.columns))),
+        )
+        if ekey in _NOTED:
+            return
+        if len(_NOTED) < 4096:
+            _NOTED.add(ekey)
         try:
             import weakref
 
@@ -848,9 +871,9 @@ def _note_listwise_deletion(
         edge_note = (
             " The dropped rows are all at the start or end of the data, as "
             "lags, leads and differences leave them; further notes of this "
-            "kind for this data frame are not repeated."
+            "kind for this data are not repeated."
         )
-    from ..core._spec_counter import is_resample
+    from ..core._spec_counter import is_resample, rows_drawn_with_replacement
 
     if is_resample(data):
         # A bootstrap loop fits the same model on a new resample each time
@@ -866,6 +889,19 @@ def _note_listwise_deletion(
             "replacement); further notes of this kind for this function "
             "and these columns are not repeated."
         )
+    elif not edge_only:
+        # The same loop with ``reset_index(drop=True)``: the labels are
+        # unique, the rows are not. A frame of other observations (a Monte
+        # Carlo draw, the next group) has no repeated rows and is noted.
+        nkey = (
+            name,
+            tuple(sorted(map(str, by_column))),
+            tuple(sorted(map(str, data.columns))),
+        )
+        if nkey in _NOTED and rows_drawn_with_replacement(data, used):
+            return
+        if len(_NOTED) < 4096:
+            _NOTED.add(nkey)
     warnings.warn(
         AssumptionWarning(
             f"{name}: {n_dropped} of {len(data)} rows dropped for missing "

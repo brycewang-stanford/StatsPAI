@@ -270,6 +270,14 @@ class DoubleMLIIVM(_DoubleMLBase):
             den_var = abs(float(np.sum(w * psi_b)))
             se = float(np.sqrt(num_var)) / den_var if den_var > 0 else 0.0
 
+        self._last_rep_oof = {
+            "g0_hat": g0,
+            "g1_hat": g1,
+            "r0_hat": r0,
+            "r1_hat": r1,
+            "m_hat": m_hat,
+            "m_hat_raw": m_hat_raw,
+        }
         # Linear score elements in the DoubleML convention (theta = -sum
         # psi_b / sum psi_a), i.e. ours with the numerator/denominator
         # roles relabelled, for the base class's cluster recomputation.

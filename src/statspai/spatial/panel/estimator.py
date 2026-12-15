@@ -23,7 +23,7 @@ Lee, L.-F. & Yu, J. (2010). "Estimation of spatial autoregressive panel
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Literal
+from typing import Any, Dict, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -35,8 +35,8 @@ from ...core._call_record import records_call
 from ...exceptions import ConvergenceFailure, MethodIncompatibility
 from ..models.ml import _coerce_W
 
-EffectKind = Literal["fe", "twoways", "re"]
-ModelKind = Literal["sar", "sem", "sdm", "sac"]
+EffectKind = Literal["fe", "twoways", "re", "pooled"]
+ModelKind = Literal["sar", "sem", "sdm", "sac", "linear"]
 
 
 # --------------------------------------------------------------------- #
@@ -92,6 +92,12 @@ class SpatialPanelResult(ResultProtocolMixin):
     T: int
     #: ``effects="re"``: ``sigma_u``, ``sigma_e`` and their standard errors
     variance_components: Dict[str, float] = field(default_factory=dict)
+    #: ``"ar1"`` when the remainder errors are serially correlated
+    serial: Optional[str] = None
+    #: spatial structure of the random effects
+    unit_effects: Optional[str] = None
+    #: covariance matrix of ``params`` (random-effects and pooled models)
+    vcov: Optional[pd.DataFrame] = None
 
     def summary(self) -> str:
         lines = [
@@ -110,6 +116,17 @@ class SpatialPanelResult(ResultProtocolMixin):
             se = self.std_errors[name]
             t = coef / se if se and np.isfinite(se) and se > 0 else np.nan
             lines.append(f"  {name:<15s}  {coef: .4f}   (se={se: .4f}, t={t: .3f})")
+        comp = self.variance_components
+        if comp:
+            lines += ["", "Variance components:"]
+            for name in ("sigma_u", "sigma_e", "phi"):
+                if name in comp:
+                    lines.append(
+                        f"  {name:<15s}  {comp[name]: .4f}   "
+                        f"(se={comp.get('se_' + name, np.nan): .4f})"
+                    )
+        if self.serial is not None:
+            lines.append("psi: first-order serial correlation of the errors")
         return "\n".join(lines)
 
     def __repr__(self) -> str:
@@ -135,22 +152,32 @@ def spatial_panel(
     row_normalize: bool = True,
     vce: str = "information",
     twoways_lag: str = "splm",
+    serial: Optional[Literal["ar1"]] = None,
+    unit_effects: Literal["independent", "kkp", "general"] = "independent",
+    W_error: Any = None,
 ) -> SpatialPanelResult:
-    """Fit a spatial panel model by concentrated ML (Elhorst 2014).
+    """Fit a spatial panel model by maximum likelihood.
+
+    Fixed effects by concentrated likelihood; random effects, pooled models
+    and first-order serial correlation of the errors by full likelihood.
 
     Parameters
     ----------
     data : pd.DataFrame
         Long-format panel; must be balanced.
     formula : str
-        ``"y ~ x1 + x2"``. Constant is dropped (absorbed by the entity FE).
+        ``"y ~ x1 + x2"``. With fixed effects the constant is absorbed;
+        random-effects and pooled models have one, and ``"y ~ 1"`` is then
+        a model with nothing else.
     entity, time : str
         Column names identifying entity and time dimensions.
     W : sparse matrix, ndarray, or :class:`statspai.spatial.weights.W`
         N × N spatial weights matrix aligned with ``sorted(data[entity].unique())``.
-    model : {"sar", "sem", "sdm", "sac"}
-        ``"sac"`` (spatial lag and spatial error) needs ``effects="re"``.
-    effects : {"fe", "twoways", "re"}
+    model : {"sar", "sem", "sdm", "sac", "linear"}
+        ``"sac"`` (spatial lag and spatial error) and ``"linear"`` (no
+        spatial term, to test against) need ``effects="re"`` or
+        ``"pooled"``.
+    effects : {"fe", "twoways", "re", "pooled"}
         ``"fe"`` = entity FE only. ``"twoways"`` = entity + time demeaning.
         ``"re"`` = random unit effects ``c_i ~ N(0, sigma_u^2)`` by full
         maximum likelihood with a constant, as Stata ``spxtregress, re``
@@ -160,9 +187,10 @@ def spatial_panel(
         deviations ``sigma_u`` / ``sigma_e`` and their SEs are in
         ``result.variance_components``. Stata's ``dvarlag`` coefficient
         is ``rho`` here and its ``errorlag`` coefficient ``lambda``.
+        ``"pooled"`` = no unit effects.
     row_normalize : bool, default True
         Row-standardise ``W``.
-    vce : {"information", "oim"}, default "information"
+    vce : {"information", "oim", "gls"}, default "information"
         ``"information"``: inverse of the analytic information matrix of
         ``(sigma^2, rho, beta)`` evaluated at the estimates, as
         ``splm::spml(model = "within")`` reports. ``"oim"``: inverse of the
@@ -170,6 +198,13 @@ def spatial_panel(
         ``vce(oim)`` default of Stata's ``xsmle``. The two differ in the
         ``rho``-``rho`` term (expected ``tr(WA'WA)`` + ``beta'X'(WA)'WAX beta``
         against observed ``(Wy)'(Wy)``) and so in every SE.
+        Random-effects and pooled models use the observed information of
+        all parameters for either value. ``"gls"`` (``effects="pooled"``,
+        or ``"re"`` with ``serial``) gives the slopes the generalised
+        least-squares covariance at the estimated ``rho``, ``lambda``,
+        ``psi`` and ``phi``, the default of ``splm::spreml``. It treats
+        these as known, which understates the standard errors of the slopes
+        in a model with a spatial lag.
     twoways_lag : {"splm", "within"}, default "splm"
         Spatial lag regressor of SAR / SDM under ``effects="twoways"``
         (ignored otherwise: under entity effects the two coincide).
@@ -185,13 +220,47 @@ def spatial_panel(
         with an O(1/N) bias in ``rho`` that does not vanish as ``T`` grows
         (see ``docs/dev/campaign_phase3``). ``"within"`` supports
         ``vce="oim"`` only.
+    serial : {None, "ar1"}, default None
+        ``"ar1"``: the remainder errors follow ``v_t = psi v_{t-1} + a_t``
+        within each unit (``effects="re"`` or ``"pooled"``). In a panel
+        with serial correlation the random-effects model without it takes
+        persistence for unit effects, and its standard errors are too
+        small. ``splm::spreml`` names: ``model="sem"`` with
+        ``effects="re"`` is ``"semsrre"``, with ``"pooled"`` ``"semsr"``;
+        ``model="linear"`` gives ``"srre"`` and ``"sr"``; ``"sar"`` /
+        ``"sac"`` add ``lag=TRUE``. Without ``serial`` the names lose
+        ``sr``.
+    unit_effects : {"independent", "kkp", "general"}, default "independent"
+        Spatial structure of the random effects when the errors have one
+        (``model="sem"`` / ``"sac"``). ``"independent"``: none
+        (Anselin-Baltagi). ``"kkp"``: the same ``lambda`` as the remainder
+        errors (Kapoor, Kelejian and Prucha; ``"sem2re"`` and
+        ``"sem2srre"``). ``"general"``: a second parameter ``lambda_u``
+        (``"semgre"``), which contains the other two.
+    W_error : optional
+        Weights of the spatial error when they differ from ``W``
+        (``effects="re"`` / ``"pooled"``), as ``w2`` of ``spreml``.
 
     Returns
     -------
     SpatialPanelResult
         ``params`` / ``std_errors`` indexed ``[x..., rho]`` (``[x..., W_x...,
         rho]`` for SDM, ``[x..., lambda]`` for SEM), ``sigma2 = e'e / NT``
-        and the full log-likelihood.
+        and the full log-likelihood. Random-effects and pooled models start
+        with ``const``, add ``psi`` for serial correlation, and report
+        ``sigma_u``, ``sigma_e`` (standard deviation of the innovation
+        ``a_t``) and ``phi = sigma_u^2 / sigma_e^2`` with standard errors in
+        ``variance_components``; ``sigma2`` is then ``sigma_e^2``.
+
+    Notes
+    -----
+    A variance of the unit effects estimated at zero is reported as zero with
+    a warning, and the other standard errors are those of the pooled model.
+
+    References
+    ----------
+    [@elhorst2014spatial], [@lee2010estimation], [@millo2014maximum],
+    [@baltagi2007testing], [@kapoor2007panel], [@baltagi2013generalized].
 
     Examples
     --------
@@ -221,6 +290,15 @@ def spatial_panel(
     (8, 6)
     >>> bool(np.isfinite(res.params["x"]))
     True
+
+    Random effects, spatial errors and serial correlation together:
+
+    >>> full = sp.spatial_panel(
+    ...     df, "y ~ x", entity="id", time="year", W=W, model="sem",
+    ...     effects="re", serial="ar1",
+    ... )
+    >>> list(full.params.index)
+    ['const', 'x', 'lambda', 'psi']
     """
     if twoways_lag not in ("splm", "within"):
         raise MethodIncompatibility(
@@ -239,27 +317,65 @@ def spatial_panel(
                 "Use vce='oim' with twoways_lag='within', or twoways_lag='splm'."
             ),
         )
-    if vce not in ("information", "oim"):
-        raise MethodIncompatibility(f"vce must be 'information' or 'oim'; got {vce!r}")
-    if model not in ("sar", "sem", "sdm", "sac"):
+    if vce not in ("information", "oim", "gls"):
         raise MethodIncompatibility(
-            f"model must be 'sar', 'sem', 'sdm' or 'sac'; got {model!r}",
-            recovery_hint="Pick one of the four spatial specifications.",
+            f"vce must be 'information', 'oim' or 'gls'; got {vce!r}"
         )
-    if effects not in ("fe", "twoways", "re"):
+    if model not in ("sar", "sem", "sdm", "sac", "linear"):
         raise MethodIncompatibility(
-            f"effects must be 'fe', 'twoways' or 're'; got {effects!r}",
-            recovery_hint="Use 'fe' (within), 'twoways' or 're' (random effects).",
+            f"model must be 'sar', 'sem', 'sdm', 'sac' or 'linear'; got {model!r}",
+            recovery_hint="Pick one of the five spatial specifications.",
         )
-    if model == "sac" and effects != "re":
+    if effects not in ("fe", "twoways", "re", "pooled"):
         raise MethodIncompatibility(
-            "model='sac' is implemented with effects='re' only.",
-            recovery_hint="Pass effects='re', or use model='sar' / 'sem'.",
+            f"effects must be 'fe', 'twoways', 're' or 'pooled'; got {effects!r}",
+            recovery_hint="Use 'fe' (within), 'twoways', 're' (random effects) "
+            "or 'pooled' (no unit effects).",
+        )
+    if serial not in (None, "ar1"):
+        raise MethodIncompatibility(
+            f"serial must be None or 'ar1'; got {serial!r}",
+            recovery_hint="Use serial='ar1' for first-order serial correlation.",
+        )
+    if unit_effects not in ("independent", "kkp", "general"):
+        raise MethodIncompatibility(
+            "unit_effects must be 'independent', 'kkp' or 'general'; got "
+            f"{unit_effects!r}",
+            recovery_hint="Use 'independent' unless the unit effects are "
+            "spatially correlated themselves.",
+        )
+    if unit_effects != "independent" and not (
+        effects == "re" and model in ("sem", "sac")
+    ):
+        raise MethodIncompatibility(
+            f"unit_effects={unit_effects!r} needs effects='re' and a spatial "
+            "error (model='sem' or 'sac').",
+            recovery_hint="Pass effects='re', model='sem'.",
+        )
+    by_likelihood = effects in ("re", "pooled")
+    if model in ("sac", "linear") and not by_likelihood:
+        raise MethodIncompatibility(
+            f"model={model!r} is implemented with effects='re' or 'pooled' only.",
+            recovery_hint="Pass effects='re' / 'pooled', or use model='sar' / 'sem'."
+            + (" sp.panel fits the non-spatial model." if model == "linear" else ""),
+        )
+    if not by_likelihood and (serial, W_error, vce == "gls") != (None, None, False):
+        raise MethodIncompatibility(
+            "serial=, W_error= and vce='gls' need effects='re' or 'pooled'.",
+            recovery_hint="The within transform does not remove serial "
+            "correlation; use effects='re' with serial='ar1'.",
+        )
+    if W_error is not None and model not in ("sem", "sac"):
+        raise MethodIncompatibility(
+            "W_error= needs a spatial error (model='sem' or 'sac').",
+            recovery_hint="Use model='sac' for a lag and an error.",
         )
     if "~" not in formula:
         raise ValueError("formula must be of the form 'y ~ x1 + x2'")
     dep, indep_str = [s.strip() for s in formula.split("~", 1)]
     indep = [v.strip() for v in indep_str.split("+") if v.strip()]
+    if by_likelihood:
+        indep = [v for v in indep if v != "1"]  # the constant is always there
 
     entities = sorted(data[entity].unique())
     times = sorted(data[time].unique())
@@ -273,6 +389,52 @@ def spatial_panel(
     M = _coerce_W(W, n_expected=N, row_normalize=row_normalize)
     if M.shape != (N, N):
         raise ValueError(f"W shape {M.shape} does not match N entities = {N}")
+
+    own_engine = (
+        effects == "pooled"
+        or serial is not None
+        or unit_effects != "independent"
+        or model == "linear"
+        or W_error is not None
+        or (by_likelihood and vce == "gls")
+    )
+    if own_engine:
+        from ._serial import fit_serial_panel
+
+        Wd = M.toarray()
+        We = Wd
+        if W_error is not None:
+            We = _coerce_W(W_error, n_expected=N, row_normalize=row_normalize).toarray()
+        fit = fit_serial_panel(
+            Y,
+            X_mats,
+            list(indep),
+            Wd,
+            We,
+            model,
+            serial=serial is not None,
+            re="none" if effects == "pooled" else unit_effects,
+            vce="gls" if vce == "gls" else "oim",
+        )
+        params = pd.Series(fit["params"], index=fit["names"])
+        lag_name = next((v for v in ("rho", "lambda") if v in params.index), "none")
+        return SpatialPanelResult(
+            params=params,
+            std_errors=pd.Series(fit["se"], index=fit["names"]),
+            model=model,
+            effects=effects,
+            spatial_param=lag_name,
+            spatial_param_value=float(params.get(lag_name, 0.0)),
+            sigma2=fit["sigma2"],
+            log_likelihood=fit["loglik"],
+            residuals=fit["residuals"],
+            N=N,
+            T=T,
+            variance_components=fit["components"],
+            serial=serial,
+            unit_effects=unit_effects if effects == "re" else None,
+            vcov=pd.DataFrame(fit["vcov"], index=fit["names"], columns=fit["names"]),
+        )
 
     if effects == "re":
         from ._re import fit_re
@@ -359,7 +521,7 @@ def spatial_panel(
     def _ldet(theta: float) -> float:
         return float(np.sum(np.log(np.abs(1 - theta * eigvals))))
 
-    def _maximise(neg_ll, score) -> float:
+    def _maximise(neg_ll: Any, score: Any) -> float:
         """Maximise the concentrated log-likelihood.
 
         A bounded Brent search locates the maximum, but on a flat likelihood
@@ -490,7 +652,7 @@ def spatial_panel(
 
     else:  # SEM-FE: (I - λW) premultiplied to both sides
 
-        def _filtered(lam: float):
+        def _filtered(lam: float) -> Tuple[np.ndarray, np.ndarray]:
             y_s = _apply_spatial(lam, Y_w).flatten(order="F")
             X_s = np.column_stack(
                 [_apply_spatial(lam, x).flatten(order="F") for x in X_w]

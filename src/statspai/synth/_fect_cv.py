@@ -385,6 +385,7 @@ def run_fect_cv(
     criterion: str,
     cv_rule: str,
     rng: np.random.Generator,
+    rule: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Cross-validate ``r`` (``method="ife"``) or ``lam`` (``method="mc"``)
     exactly as ``fect:::fect_cv`` does, returning the selected value and
@@ -405,7 +406,8 @@ def run_fect_cv(
     T, N = Yz.shape
     p = 0 if X is None else X.shape[2]
     II = ((I == 1) & (D == 0)).astype(int)
-    cv_tol = max(float(tol), 1e-3)  # fect: cv_tol <- max(tol, 0.001)
+    # fect (R): cv_tol <- max(tol, 0.001); the Stata command uses tol
+    cv_tol = float(tol) if rule == "stata" else max(float(tol), 1e-3)
     Y0, beta0 = _initial_fit(Yz, X, II, force)
     T_on = np.full((T, N), np.nan)
     for j in range(N):
@@ -515,7 +517,9 @@ def run_fect_cv(
         row: Dict[str, float] = {}
         if method == "ife":
             r_i = int(gval)
-            full = _inter_fe_core(Yz, Y0, X, II, beta0, r_i, force, cv_tol, max_iter)
+            full = _inter_fe_core(
+                Yz, Y0, X, II, beta0, r_i, force, cv_tol, max_iter, rule=rule
+            )
             row.update(
                 {
                     "r": r_i,
@@ -531,7 +535,16 @@ def run_fect_cv(
             for (cv_id, est_id), (II_cv, Y0cv, b0cv) in zip(folds, fold_init):
                 if method == "ife":
                     fit = _inter_fe_core(
-                        Yz, Y0cv, X, II_cv, b0cv, int(gval), force, cv_tol, max_iter
+                        Yz,
+                        Y0cv,
+                        X,
+                        II_cv,
+                        b0cv,
+                        int(gval),
+                        force,
+                        cv_tol,
+                        max_iter,
+                        rule=rule,
                     )["fit"]
                 else:
                     fit = _inter_fe_core(
@@ -546,6 +559,7 @@ def run_fect_cv(
                         max_iter,
                         mc=1,
                         lam=gval,
+                        rule=rule,
                     )["fit"]
                 resid = flat_Y[est_id] - fit.ravel(order="F")[est_id]
                 fold_res.append((resid, _relative_period_index(T_on, est_id)))

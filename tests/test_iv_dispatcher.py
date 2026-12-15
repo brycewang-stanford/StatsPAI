@@ -249,10 +249,12 @@ def test_ambiguous_alias_raises(iv_data):
         )
 
 
-def test_kernel_with_multiple_instruments_raises(iv_data):
-    """Singular-instrument methods reject multi-instrument lists clearly."""
-    with pytest.raises(ValueError, match="single 'instrument' column"):
-        sp.iv(method="kernel", y="y", endog="d", instruments=["z1", "z2"], data=iv_data)
+def test_kernel_takes_several_instruments(iv_data):
+    """A list of instruments reaches ``sp.kernel_iv`` unchanged."""
+    cols = dict(y="y", data=iv_data)
+    via = sp.iv(method="kernel", endog="d", instruments=["z1", "z2"], **cols)
+    direct = sp.kernel_iv(treat="d", instrument=["z1", "z2"], **cols)
+    np.testing.assert_array_equal(via.h_hat, direct.h_hat)
 
 
 def test_formula_methods_require_formula_and_data(iv_data):

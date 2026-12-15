@@ -28,13 +28,15 @@ Each group's contribution is evaluated from its cross-products with
 
 from __future__ import annotations
 
-from typing import Optional, Sequence, Tuple
+from dataclasses import dataclass
+from typing import Any, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..exceptions import MethodIncompatibility
 from ._core import _GroupBlock, _n_cov_params, _unpack_G
 
-__all__ = ["lmm_sandwich"]
+__all__ = ["lmm_sandwich", "general_sandwich", "RobustParts"]
 
 
 class _CrossProducts:
@@ -187,3 +189,130 @@ def lmm_sandwich(
     V = A_inv @ (S_c.T @ S_c) @ A_inv * (n_clusters / (n_clusters - 1.0))
     V = 0.5 * (V + V.T)
     return V[:p, :p], (V[p:, p:] if A_inv_t is not None else None), n_clusters
+
+
+# ---------------------------------------------------------------------------
+# General engine: nested levels, slopes and residual structures
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class RobustParts:
+    """Output of :func:`general_sandwich`."""
+
+    V_beta: np.ndarray
+    V_theta: Optional[np.ndarray]
+    n_clusters: int
+    name: Any
+
+
+def _dense_sigma(model: Any, rows: np.ndarray, full: np.ndarray) -> np.ndarray:
+    """Marginal covariance of ``rows`` at the raw parameters ``full``."""
+    par, s2 = full[:-1], float(np.exp(full[-1]))
+    S = np.zeros((rows.size, rows.size))
+    k = 0
+    for t in model.terms:
+        L = t.lower(par[k : k + t.n_par])
+        k += t.n_par
+        ZL = t.Zt[rows] @ L
+        same = t.codes[rows][:, None] == t.codes[rows][None, :]
+        S += np.where(same, ZL @ ZL.T, 0.0)
+    resid = model.resid
+    rpar = par[model.n_term_par :]
+    levs = resid.level_pars(rpar)
+    R = np.zeros_like(S)
+    blk = resid.block[rows]
+    for b in np.unique(blk):
+        at = np.flatnonzero(blk == b)
+        lev = int(resid.by_codes[rows[at[0]]])
+        times = resid.time[rows[at]] if resid.time is not None else None
+        pos = (
+            times
+            if times is not None and resid.time_values is not None
+            else range(at.size)
+        )
+        R[np.ix_(at, at)] = resid.relative_matrix(lev, levs[lev], pos, times)
+    if resid.scale_Z is not None:
+        dsd = np.exp(resid.scale_Z[rows] @ resid.scale_pars(rpar))
+        R *= dsd[:, None] * dsd[None, :]
+    return np.asarray(s2 * (S + R))
+
+
+def _component_scores(
+    model: Any, fit: Any, rows: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Scores of one independent block in ``beta`` and the raw parameters."""
+    full = fit.full
+    Sinv = np.linalg.inv(_dense_sigma(model, rows, full))
+    X = model.X[rows]
+    r = model.y[rows] - X @ fit.beta
+    Pr = Sinv @ r
+    s_theta = np.zeros(full.size)
+    for k in range(full.size - 1):
+        h = 1e-4 * max(1.0, abs(full[k]))
+        e = np.zeros(full.size)
+        e[k] = h
+        dS = (
+            8.0
+            * (
+                _dense_sigma(model, rows, full + e)
+                - _dense_sigma(model, rows, full - e)
+            )
+            - (
+                _dense_sigma(model, rows, full + 2 * e)
+                - _dense_sigma(model, rows, full - 2 * e)
+            )
+        ) / (12.0 * h)
+        s_theta[k] = 0.5 * (float(Pr @ dS @ Pr) - float(np.sum(Sinv * dS)))
+    # d Sigma / d ln(sigma2) = Sigma
+    s_theta[-1] = 0.5 * (float(r @ Pr) - rows.size)
+    return X.T @ Pr, s_theta
+
+
+def general_sandwich(
+    fit: Any, comp: np.ndarray, cluster_codes: np.ndarray, name: Any
+) -> RobustParts:
+    """Cluster-robust covariance for a fit of :mod:`._lmm_general`.
+
+    The same estimator as :func:`lmm_sandwich`: block-diagonal ``A^{-1}``
+    (``(X'V^{-1}X)^{-1}`` and the inverse curvature of the profiled ML
+    criterion), analytic scores of the independent blocks ``comp`` of the
+    data (two rows share a block when a random effect or a residual block
+    links them), summed over clusters, times ``c / (c - 1)``.
+    """
+    model = fit.model
+    order = np.argsort(comp, kind="stable")
+    bounds = np.flatnonzero(np.diff(comp[order], prepend=-1))
+    ends = np.append(bounds[1:], comp.size)
+    n_par = fit.full.size
+    p = model.p
+    G = np.zeros((int(cluster_codes.max()) + 1, p + n_par))
+    for s, e in zip(bounds, ends):
+        rows = np.sort(order[s:e])
+        cl = np.unique(cluster_codes[rows])
+        if cl.size != 1:
+            raise MethodIncompatibility(
+                f"sp.mixed: the cluster column {name!r} takes {cl.size} values "
+                "within one independent block of the data; the highest-level "
+                "groups must be nested within the clusters.",
+                recovery_hint="Cluster on the highest grouping level or a "
+                "coarser column.",
+            )
+        s_b, s_t = _component_scores(model, fit, rows)
+        G[cl[0], :p] += s_b
+        G[cl[0], p:] += s_t
+    c = int(G.shape[0])
+    if c < 2:
+        raise MethodIncompatibility(
+            f"sp.mixed: robust standard errors need two or more clusters, got {c}.",
+            recovery_hint="Use vce='oim' or a finer cluster column.",
+        )
+    fac = c / (c - 1.0)
+    A = fit.cov_beta
+    V_beta = fac * A @ (G[:, :p].T @ G[:, :p]) @ A
+    V_theta = None
+    if fit.theta_cov is not None:
+        T = fit.theta_cov
+        V_theta = fac * T @ (G[:, p:].T @ G[:, p:]) @ T
+        V_theta = 0.5 * (V_theta + V_theta.T)
+    return RobustParts(0.5 * (V_beta + V_beta.T), V_theta, c, name)

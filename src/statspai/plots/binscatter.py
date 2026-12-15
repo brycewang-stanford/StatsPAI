@@ -29,7 +29,7 @@ Stepner, M. (2013).
 Statistical Software Components, Boston College.
 """
 
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -69,6 +69,7 @@ def binscatter(
     nsims: int = 500,
     simsgrid: int = 20,
     seed: Optional[int] = None,
+    ties: Optional[Literal["stata"]] = None,
 ) -> Tuple:
     """
     Binned scatter plot with optional residualization.
@@ -158,6 +159,20 @@ def binscatter(
         Evaluation points inside each bin for the band.
     seed : int, optional
         Seed of the band's simulation.
+    ties : {'stata'}, optional
+        ``'stata'`` puts an observation that is itself a quantile cut point in
+        the bin where Stata puts it, so bin counts and dots equal Stata's:
+        those of ``binscatter`` (``xtile`` cut points, upper end included)
+        with ``method='classic'``, and those of ``binsreg`` 2.2 with
+        ``method='binsreg'``, where the cut points are rounded to 16 digits
+        first and the observation goes up or down depending on its last
+        digits. The defaults are interpolated cut points with the lower end
+        included (``'classic'``) and the rule of R ``binsreg``, lower bin
+        (``'binsreg'``). Counts differ by one or two a bin and the dots in
+        the second or third digit. With ``weights`` the classic bins are
+        Stata's already.
+
+        .. versionadded:: 1.53.0
 
     Returns
     -------
@@ -268,6 +283,19 @@ def binscatter(
             f"binscatter: method must be 'classic' or 'binsreg', not {method!r}",
             recovery_hint="Pass method='binsreg' for the CCFF (2024) binscatter.",
         )
+    if ties not in (None, "stata"):
+        raise MethodIncompatibility(
+            f"binscatter: ties must be None or 'stata', not {ties!r}",
+            recovery_hint="Pass ties='stata' for the bins of Stata.",
+            diagnostics={"ties": ties},
+        )
+    if ties == "stata" and method == "classic" and not quantiles:
+        raise MethodIncompatibility(
+            "binscatter: ties='stata' is about quantile bins, but "
+            "quantiles=False asks for bins of equal width",
+            recovery_hint="Drop ties= or quantiles=False.",
+            diagnostics={"ties": ties, "quantiles": quantiles},
+        )
     if method == "binsreg" and absorb:
         raise MethodIncompatibility(
             "binscatter(method='binsreg') does not absorb fixed effects",
@@ -369,6 +397,7 @@ def binscatter(
                 nsims,
                 simsgrid,
                 seed,
+                ties or "r",
             )
             bin_df = series["dots"]
             binsreg_info[group_val] = {
@@ -411,7 +440,9 @@ def binscatter(
             X_plot = X_resid - _wmean(X_resid, W) + X_level
 
             # --- Step 3: Bin ---
-            bin_df = _compute_bins(X_plot, Y_plot, n_bins, quantiles, W, ci, ci_level)
+            bin_df = _compute_bins(
+                X_plot, Y_plot, n_bins, quantiles, W, ci, ci_level, ties
+            )
 
         if group_val is not None:
             bin_df["group"] = group_val
@@ -608,19 +639,23 @@ def _compute_bins(
     W: Optional[np.ndarray],
     ci: bool,
     ci_level: float,
+    ties: Optional[str] = None,
 ) -> pd.DataFrame:
     """Compute bin means (and optionally CIs)."""
     from scipy import stats as sp_stats
 
     # Determine bin edges
     right_closed = False
-    if quantiles and W is not None:
+    if quantiles and (W is not None or ties == "stata"):
         # Equal-weight bins at the weighted quantiles, as Stata's
         # ``xtile ... [aw=]`` forms them for binscatter: cut points are
         # ``_pctile`` weighted percentiles and a bin is ``(c_{k-1}, c_k]``.
         from ..output.sumstats import weighted_percentile
 
-        cuts = [weighted_percentile(X, W, 100.0 * k / n_bins) for k in range(1, n_bins)]
+        mass = np.ones_like(X) if W is None else W
+        cuts = [
+            weighted_percentile(X, mass, 100.0 * k / n_bins) for k in range(1, n_bins)
+        ]
         edges = np.unique(np.r_[X.min(), cuts, X.max()])
         n_bins_actual = len(edges) - 1
         right_closed = True

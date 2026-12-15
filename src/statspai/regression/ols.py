@@ -14,6 +14,8 @@ from .._aliases import accepts_aliases
 from .._frame_input import accepts_frames
 from .._input_validation import ZERO_DF_COEF_ONLY_HINT, MissingPolicy, checks_input
 from ..core._call_record import records_call
+from ..core._collinear import stata_omissions
+from ..core._projection import TallGram
 from ..core._vcov_spec import markout_clusters
 from ..core.base import BaseEstimator, BaseModel
 from ..core.results import EconometricResults
@@ -24,6 +26,7 @@ from ..exceptions import (
     DataInsufficient,
     MethodIncompatibility,
     NumericalInstability,
+    StatsPAIWarning,
 )
 
 _NORMAL_EQUATION_COND_MAX = 1e8
@@ -104,10 +107,21 @@ def _crossprod_fit_if_well_conditioned(
     cross-product path is only used when the small k x k system is comfortably
     conditioned, so the expected normal-equation precision loss stays far below
     the estimator tolerances while avoiding QR's fixed cost on common designs.
+
+    The condition number is that of the columns as they are measured, so a
+    regressor in large units (a birth year next to state dummies) fails the
+    test without any column being close to the others. A large design that
+    fails it gets a second look through :class:`TallGram`, which scales the
+    columns, certifies the pivots and refines the solution; only a design
+    that is ill conditioned in that sense pays for the QR.
     """
     XtX = X.T @ X
     cond = np.linalg.cond(XtX)
     if not np.isfinite(cond) or cond > _NORMAL_EQUATION_COND_MAX:
+        tall = TallGram.of(X, XtX)
+        if tall is not None:
+            params, residuals = tall.fit(y)
+            return params, y - residuals, residuals, tall.inverse()
         raise np.linalg.LinAlgError("ill-conditioned cross-product system")
     XtX_inv = np.linalg.solve(XtX, np.eye(XtX.shape[0]))
     params = XtX_inv @ (X.T @ y)
@@ -344,12 +358,13 @@ def _written_column_order(
 
 
 def _collinear_omissions(X: np.ndarray, var_names: List[str]) -> List[Tuple[int, str]]:
-    """Columns Stata's ``regress`` would omit, scanned left to right.
+    """Columns to omit from a collinear design, scanned left to right.
 
     Returns ``(column index, reason)`` pairs. A column is omitted when it adds
     nothing to the columns kept before it, so the *later* member of a
-    collinear set goes, as with Stata's ``_rmcoll``. Three structural cases
-    are covered:
+    collinear set goes. (Stata's ``regress`` and ``_rmcoll`` choose by the
+    size of the columns instead: ``core._collinear.stata_omissions``.) Three
+    structural cases are covered:
 
     * a zero column, or a constant column after the intercept;
     * a column proportional to a kept one (``|corr| = 1``; through the origin
@@ -1213,17 +1228,19 @@ class OLSRegression(BaseModel):
             Independent variables (alternative to formula)
         var_names : List[str], optional
             Variable names when using y, X directly
-        collinear : {'omit', 'raise', 'pinv'}, default 'omit'
+        collinear : {'omit', 'stata', 'raise', 'pinv'}, default 'omit'
             Rank-deficient design: omit the later member of each collinear
-            set with a warning (Stata ``regress``), raise
-            :class:`NumericalInstability`, or keep every column and return
-            the minimum-norm least-squares coefficients without inference
+            set with a warning, omit by the rule of Stata's ``regress``
+            (``'stata'``), raise :class:`NumericalInstability`, or keep
+            every column and return the minimum-norm least-squares
+            coefficients without inference
             (``'pinv'``, see :func:`regress`).
         """
         super().__init__()
-        if collinear not in ("omit", "raise", "pinv"):
+        if collinear not in ("omit", "stata", "raise", "pinv"):
             raise MethodIncompatibility(
-                f"collinear must be 'omit', 'raise' or 'pinv', got {collinear!r}"
+                "collinear must be 'omit', 'raise' or 'pinv', or 'stata'; got "
+                f"{collinear!r}"
             )
         self.collinear = collinear
 
@@ -1379,9 +1396,9 @@ class OLSRegression(BaseModel):
             )
 
         # A rank-deficient design: omit the later member of each collinear set
-        # as Stata's ``regress`` does (``collinear='omit'``, the default), or
-        # fail loudly (``collinear='raise'``). Never return unidentified
-        # coefficients.
+        # (``collinear='omit'``, the default), choose as Stata's ``regress``
+        # does (``'stata'``), or fail loudly (``collinear='raise'``). Never
+        # return unidentified coefficients.
         collinear = getattr(self, "collinear", "omit")
         # 'pinv' finds the deficiency exactly as 'omit' does (so the two
         # agree on which designs are rank-deficient), fits the identified
@@ -1397,13 +1414,20 @@ class OLSRegression(BaseModel):
         written_rank = {
             name: pos for pos, name in enumerate(names_written[i] for i in order)
         }
-        if collinear == "omit":
-            drops = [
-                (order[j], r)
-                for j, r in _collinear_omissions(
-                    self.X[:, order], [self.var_names[i] for i in order]
-                )
-            ]
+        if collinear in ("omit", "stata"):
+            if collinear == "stata":
+                scan_w = kwargs.get("weights", None)
+                if scan_w is not None:
+                    scan_w = self._resolve_weights(scan_w, design_index)
+                drops = stata_omissions(self.X, self.var_names, scan_w)
+                collinear = "omit"
+            else:
+                drops = [
+                    (order[j], r)
+                    for j, r in _collinear_omissions(
+                        self.X[:, order], [self.var_names[i] for i in order]
+                    )
+                ]
             if drops:
                 omitted = [
                     {"variable": self.var_names[j], "reason": r} for j, r in drops
@@ -2053,6 +2077,80 @@ def _sample_codes(base: Any, data: pd.DataFrame, column: str) -> np.ndarray:
     return codes
 
 
+def _weighted_hc2_dfadjust(
+    formula: str, data: pd.DataFrame, weights: Any, weights_as: Any, collinear: str
+) -> EconometricResults:
+    """``regress [aw=w], vce(hc2, dfadjust)``, and ``[pw=w]``."""
+    from ._hc2_dof import weighted_hc2_dof
+
+    rows = data.reset_index(drop=True)
+    base = regress(
+        formula=formula, data=rows, robust="hc2", collinear=collinear, weights=weights
+    )
+    di = dict(base.data_info)
+    position = np.asarray(di["sample_index"])
+    raw = np.asarray(di["analytic_weights"], dtype=float)
+    scale = float(raw.mean())
+    counts = w = raw / scale  # [aw=]: sums to N
+    if weights_as == "sampling":
+        counts = raw
+        if abs(scale - 1.0) > 0.01:
+            warnings.warn(
+                "regress: Stata's degrees of freedom for [pw=w], vce(hc2, "
+                "dfadjust) grow with the unit of the weights, which average "
+                f"{scale:.4g} here. Divide the weights by their mean, "
+                "or pass weights_as='analytic', for degrees of freedom that "
+                "do not depend on it.",
+                StatsPAIWarning,
+                stacklevel=3,
+            )
+    V, dof = weighted_hc2_dof(
+        np.asarray(di["X"], dtype=float),
+        np.asarray(di["y"], dtype=float).ravel(),
+        w,
+        counts,
+    )
+    names = list(base.params.index)
+    se = np.sqrt(np.diag(V))
+    di["sample_index"] = data.index[position]
+    di["var_cov"] = V
+    di["df_resid"] = float(len(w) - len(names))
+    di.pop("df_inference", None)
+    di["df_by_coefficient"] = {n: float(v) for n, v in zip(names, dof)}
+    info = dict(base.model_info)
+    info.update(
+        se_type="HC2",
+        vcov_type="HC2, Bell-McCaffrey degrees of freedom",
+        cluster=None,
+        dfadjust=True,
+        weights=weights if isinstance(weights, str) else "array",
+    )
+    if weights_as is not None:
+        info["weights_as"] = weights_as
+    diagnostics = dict(base.diagnostics)
+    diagnostics["satterthwaite_dof"] = dict(di["df_by_coefficient"])
+    from ..output._lineage import attach_provenance
+
+    return attach_provenance(  # type: ignore[no-any-return]
+        EconometricResults(
+            params=base.params.copy(),
+            std_errors=pd.Series(se, index=names),
+            model_info=info,
+            data_info=di,
+            diagnostics=diagnostics,
+        ),
+        function="sp.regress",
+        params={
+            "formula": formula,
+            "robust": "hc2",
+            "dfadjust": True,
+            "weights": weights if isinstance(weights, str) else "<array>",
+            "weights_as": weights_as,
+        },
+        data=data,
+    )
+
+
 def _record_kernel_hac(result: EconometricResults, opts: Dict[str, Any]) -> None:
     """Write the kernel, bandwidth and prewhitening of a kernel-HAC fit."""
     mi = result.model_info
@@ -2462,8 +2560,12 @@ def regress(
         degrees of freedom are in ``diagnostics['satterthwaite_dof']``.
         With ``weights=`` and ``cluster=`` both are computed on the
         weighted design, as Stata's ``regress [aw=w], vce(hc2 clustvar,
-        dfadjust)``; ``robust='hc2', dfadjust=True`` without clusters does
-        not take weights.
+        dfadjust)``. Without clusters the weighted numbers are those of
+        ``regress [aw=w], vce(hc2, dfadjust)``, and of ``[pw=w]`` with
+        ``weights_as='sampling'``. Stata's degrees of freedom under
+        ``[pw=]`` grow with the unit the weights are in (ten times the
+        weights, about ten times the degrees of freedom); a warning says so
+        when the weights do not average one.
     ewc_df : int, optional
         With ``robust='ewc'``: the number of cosine terms ``nu``, which is
         also the degrees of freedom of the t distribution used for p-values
@@ -2505,10 +2607,22 @@ def regress(
         'predictors': 'drop'}``: ``'response'`` is the outcome,
         ``'predictors'`` every other column the call uses (weights and
         cluster included), and a role left out is ``'drop'``.
-    collinear : {'omit', 'raise', 'pinv'}, default 'omit'
+    collinear : {'omit', 'stata', 'raise', 'pinv'}, default 'omit'
         What to do with a rank-deficient design. ``'omit'`` drops the later
-        member of each collinear set with a warning (Stata ``regress``) and
-        lists it in ``model_info['omitted']``. ``'raise'`` raises
+        member of each collinear set with a warning and lists it in
+        ``model_info['omitted']``. ``'stata'`` omits the columns Stata's
+        ``regress`` omits: it sweeps out the column with the largest sum of
+        squares left, again and again, and omits a column once less than
+        1e-9 of its own sum of squares is left. So of a full set of dummies
+        Stata omits a rare one rather than the last one, and it also omits
+        columns that are only nearly collinear, which ``'omit'`` keeps (it
+        omits exact dependence only). With exact dependence the fitted
+        values and the coefficients outside the collinear set are the same
+        under both rules; with near dependence every coefficient can
+        differ. Two columns with exactly the same amount left (the last two
+        of a full set of dummies) are separated in Stata by rounding; here
+        the earlier one is omitted, so the omitted member of such a pair
+        can still differ. ``'raise'`` raises
         ``NumericalInstability``. ``'pinv'`` keeps every column and returns
         the minimum-norm least-squares coefficients, ``pinv(X) @ y`` (the
         statsmodels ``OLS.fit(method='pinv')`` convention; under weights,
@@ -2900,9 +3014,7 @@ def regress(
                 diagnostics={"vce": vce_kw, "cluster": cluster},
             )
         if cluster is None and weights is not None:
-            # Stata's vce(hc2, dfadjust) [aw=] degrees of freedom follow a
-            # convention not reproduced here (the clustered form is).
-            _refuse_weights(weights, "robust='hc2', dfadjust=True")
+            return _weighted_hc2_dfadjust(formula, data, weights, weights_as, collinear)
         from ..inference.jackknife import cr2_se
 
         # With weights the fit is least squares on rows scaled by sqrt(w):

@@ -18,7 +18,7 @@ Amemiya, T. (1984).
 *Journal of Econometrics*, 24(1-2), 3-61. [@amemiya1984tobit]
 """
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -31,7 +31,7 @@ from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
-from ._limited_dep_result import LimitedDepResult
+from ._censored_result import CensoredRegResult, fit_factor_levels
 
 
 @records_call("tobit")
@@ -111,7 +111,12 @@ def tobit(
     Returns
     -------
     CausalResult
-        MLE coefficients, sigma, and marginal effects.
+        MLE coefficients and sigma. ``result.predict(newdata, what=)``
+        gives Stata's ``predict`` statistics: ``'xb'`` (default),
+        ``'ystar'`` (mean of the censored outcome), ``'e'`` (mean given
+        uncensored), ``'pr'`` (probability of being uncensored), each also
+        with limits as ``'ystar(a,b)'``, plus ``'stdp'`` and ``'stdf'``;
+        ``se=True`` adds delta-method standard errors and intervals.
 
     Examples
     --------
@@ -208,13 +213,26 @@ def tobit(
     Y = df[y].values.astype(float)
     X = np.column_stack([np.ones(len(df))] + [df[v].values.astype(float) for v in x])
     n, k = X.shape
+    levels = fit_factor_levels(list(x), data.loc[data.index.isin(df.index)])
     method_key = str(method).lower()
     if method_key not in ("mle", "ml", "scls"):
         raise MethodIncompatibility(
             f"tobit: method={method!r} is not available; use 'mle' or 'scls'."
         )
     if method_key == "scls":
-        scls = _tobit_scls(df, Y, X, y, list(x), ll, ul, cluster, weights, alpha)
+        scls = _tobit_scls(
+            df,
+            Y,
+            X,
+            list(x),
+            ll,
+            ul,
+            cluster,
+            weights,
+            alpha,
+            formula,
+            levels,
+        )
         if isinstance(formula, str):
             scls.model_info["formula"] = formula
         return scls
@@ -368,7 +386,7 @@ def tobit(
     if isinstance(formula, str):
         model_info["formula"] = formula
 
-    fit = LimitedDepResult(
+    fit = CensoredRegResult(
         method="Tobit (Censored Regression)",
         estimand=f"beta_{x[0]}",
         estimate=main_coef,
@@ -397,6 +415,19 @@ def tobit(
         "formula": formula,
         "nobs": int(n),
     }
+    fit._censored_state = {
+        "model": "tobit",
+        "theta": np.asarray(theta_hat, dtype=float),
+        "V": np.asarray(V_full, dtype=float),
+        "terms": list(var_names),
+        "ls_terms": [INTERCEPT],
+        "limits": (float(ll), float(ul)),
+        "formula": formula,
+        "factor_levels": levels,
+        "X": X,
+        "Z": np.ones((n, 1)),
+        "index": df.index,
+    }
     if weights is None:
         # What sp.cmtest needs to rebuild the likelihood and its moments.
         fit._cm_design = {
@@ -418,13 +449,14 @@ def _tobit_scls(
     df: pd.DataFrame,
     Y: np.ndarray,
     X: np.ndarray,
-    y: str,
     x: List[str],
     ll: float,
     ul: Optional[float],
     cluster: Optional[str],
     weights: Optional[str],
     alpha: float,
+    formula: Optional[str],
+    levels: Dict[str, Any],
 ) -> CausalResult:
     """Powell's (1986) symmetrically censored least squares.
 
@@ -504,7 +536,7 @@ def _tobit_scls(
             "pvalue": pvals,
         }
     )
-    fit = LimitedDepResult(
+    fit = CensoredRegResult(
         method="Tobit (symmetrically censored least squares)",
         estimand=f"beta_{x[0]}",
         estimate=float(beta[1]),
@@ -534,6 +566,19 @@ def _tobit_scls(
     )
     xb_hat = X @ beta
     fit._store_fit(xb_hat, Y - xb_hat, df.index, "tobit")
+    fit._censored_state = {
+        "model": "tobit",
+        "theta": beta,
+        "V": V,
+        "terms": list(var_names),
+        "ls_terms": None,
+        "limits": (float(ll), np.inf),
+        "formula": formula,
+        "factor_levels": levels,
+        "X": X,
+        "Z": None,
+        "index": df.index,
+    }
     return attach_term_aliases(fit, {"const": INTERCEPT}, "sp.tobit")
 
 

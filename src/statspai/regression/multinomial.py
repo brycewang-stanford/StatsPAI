@@ -36,11 +36,14 @@ from scipy import optimize, stats
 from .._aliases import accepts_aliases
 from .._default_change import external_stacklevel
 from ..core._call_record import records_call
+from ..core._diag_keys import DiagnosticsDict
+from ..core._term_names import attach_constant_synonyms
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..core.utils import parse_formula, refuse_bar_block
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._optim_helpers import robust_convergence
+from ._ratio_results import RatioResults
 
 LinkFunc = Callable[[np.ndarray], np.ndarray]
 
@@ -95,7 +98,7 @@ _OLD_DIAGNOSTIC_KEYS = {
 }
 
 
-class _DiagnosticsWithOldKeys(dict):
+class _DiagnosticsWithOldKeys(DiagnosticsDict):
     """Diagnostics that still answer the pre-1.48 key names, with a warning.
 
     ologit / oprobit / mlogit / clogit used ``'McFadden_pseudo_R2'`` and
@@ -116,12 +119,12 @@ class _DiagnosticsWithOldKeys(dict):
     def __missing__(self, key: Any) -> Any:
         if key in _OLD_DIAGNOSTIC_KEYS:
             return self._old(key)
-        raise KeyError(key)
+        return super().__missing__(key)
 
     def get(self, key: Any, default: Any = None) -> Any:
         if not dict.__contains__(self, key) and key in _OLD_DIAGNOSTIC_KEYS:
             return self._old(key)
-        return dict.get(self, key, default)
+        return super().get(key, default)
 
 
 _FACTOR_LHS = re.compile(
@@ -643,6 +646,7 @@ def mlogit(
     tol: float = 1e-8,
     alpha: float = 0.05,
     base_value: Any = None,
+    constraints: Any = None,
 ) -> EconometricResults:
     """
     Multinomial logit for J > 2 unordered categories via MLE.
@@ -682,12 +686,23 @@ def mlogit(
         ``1.0``; the string ``"1"`` does not match the number 1), otherwise
         ``ValueError`` lists the categories. Not to be combined with a
         non-default ``base``.
+    constraints : str, list of str or tuple, optional
+        Linear constraints on the coefficients, within or across equations,
+        as Stata's ``mlogit, constraints()``. Strings use the coefficient
+        labels of the result and the grammar of :func:`sp.test`:
+        ``"[2]x1 = [3]x1"``, ``"[2]x1 = 0"``, ``"[2]x1 + [2]x2 = 1"``. The
+        pair ``(R, r)`` imposes ``R b = r`` directly. A coefficient the
+        constraints fix has standard error 0. ``iia_test`` is empty for a
+        constrained fit.
     robust : str, default "nonrobust"
         ``"robust"`` / ``"HC1"`` for Huber-White sandwich SE.
     cluster : str, optional
         Cluster variable for clustered SE.
     rrr : bool, default False
-        Report Relative Risk Ratios (exp(beta)) instead of coefficients.
+        Report relative risk ratios ``exp(b)``, as Stata's ``mlogit, rrr``:
+        the standard error is ``exp(b) se(b)`` (delta method), ``z``, the
+        p-value and the test are those of ``b = 0`` (a ratio of one), and the
+        interval is the exponentiated interval of ``b``.
     maxiter : int, default 100
     tol : float, default 1e-8
     alpha : float, default 0.05
@@ -713,7 +728,8 @@ def mlogit(
     >>> result = sp.mlogit('choice ~ price + income', data=df, base=0)
     >>> print(result.summary())  # doctest: +SKIP
     >>> rrr = sp.mlogit(data=df, y='choice', x=['price', 'income'], rrr=True)
-    >>> bool(rrr.params is not None)
+    >>> coef = sp.mlogit(data=df, y='choice', x=['price', 'income'])
+    >>> bool(np.allclose(rrr.pvalues, coef.pvalues))
     True
 
     Notes
@@ -726,6 +742,12 @@ def mlogit(
         \\quad \\beta_{\\text{base}} = 0.
 
     McFadden pseudo-R^2 = 1 - LL / LL_0.
+
+    ``result.iia_test`` holds the Hausman-McFadden test of the independence
+    of irrelevant alternatives for each outcome left out in turn, the base
+    category included (Stata ``hausman``, SPost ``mlogtest, hausman``).
+    :func:`sp.mlogtest` has the suest-based and Small-Hsiao versions and the
+    tests of regressors and of merging outcomes.
 
     References
     ----------
@@ -782,9 +804,34 @@ def mlogit(
     from ._ml_newton import mlogit_newton
     from ._optim_helpers import inverse_information
 
-    theta_hat, ll, S_obs, H, n_iter, converged = mlogit_newton(
-        X, Y_idx, J, base, maxiter=maxiter, tol=tol
-    )
+    restriction = None
+    if constraints is None:
+        theta_hat, ll, S_obs, H, n_iter, converged = mlogit_newton(
+            X, Y_idx, J, base, maxiter=maxiter, tol=tol
+        )
+    else:
+        from ._ml_engine import (
+            linear_restrictions,
+            newton_maximise,
+            restricted_derivatives,
+        )
+        from ._ml_newton import mlogit_derivatives
+
+        labels = [f"[{categories[j]}]{v}" for j in non_base for v in var_names]
+        restriction = linear_restrictions(constraints, labels, "mlogit")
+        b0, N_free = restriction[0], restriction[1]
+        fit = newton_maximise(
+            restricted_derivatives(
+                mlogit_derivatives(X, Y_idx, J, base)[1], b0, N_free
+            ),
+            np.zeros(N_free.shape[1]),
+            maxiter=maxiter,
+            tol=tol,
+            who="mlogit",
+        )
+        theta_hat, ll = b0 + N_free @ fit.theta, fit.ll
+        S_obs, H, n_iter, converged = fit[2:]
+        n_params = N_free.shape[1]
     if not converged:
         warnings.warn(
             f"mlogit: Newton-Raphson did not converge in {maxiter} iterations; "
@@ -803,8 +850,17 @@ def mlogit(
 
     # --- Standard errors ---
     H_inv = _as_float_array(inverse_information(H))
-    se = _compute_se(S_obs, H_inv, robust, cluster_vals)
     cov_theta = _compute_vcov(S_obs, H_inv, robust, cluster_vals)
+    if restriction is None:
+        se = _compute_se(S_obs, H_inv, robust, cluster_vals)
+    else:
+        # the covariance of b0 + N g; a coefficient fixed by a constraint has
+        # variance zero
+        N_free = restriction[1]
+        cov_theta = N_free @ cov_theta @ N_free.T
+        se = np.sqrt(np.maximum(np.diag(cov_theta), 0.0))
+        se[np.all(np.abs(N_free) < 1e-12, axis=1)] = 0.0
+    cov_raw = cov_theta
 
     # --- Build results ---
     P_hat = _probs(theta_hat)
@@ -857,78 +913,33 @@ def mlogit(
     }
 
     # --- IIA test (Hausman-McFadden) ---
+    # Every outcome is left out in turn, the base category included (the
+    # model is then written against another base); see regression/_mlogit_iia.
+    state = {
+        "X": X,
+        "y": Y_idx,
+        "J": J,
+        "base": base,
+        "categories": list(categories),
+        "names": list(var_names),
+        "theta": theta_hat,
+        "V_oim": H_inv,
+        "scores": S_obs,
+        "vcov": cov_raw,
+        "kind": robust,
+        "clusters": cluster_vals,
+        "ll": float(ll),
+        "maxiter": int(maxiter),
+        "tol": float(tol),
+        "constrained": restriction is not None,
+        "sample_index": df.index,
+    }
     iia_tests: Dict[Any, Dict[str, Any]] = {}
     iia_skipped: List[str] = []
-    # with two categories there is nothing left to drop (Stata's mlogit
-    # with two outcomes is logit; hausman has no restricted model)
-    for drop_j in non_base if J > 2 else []:
-        # Estimate restricted model omitting category drop_j
-        restricted_cats = [j for j in range(J) if j != drop_j]
-        mask = np.isin(Y_idx, restricted_cats)
-        if mask.sum() < k * (len(restricted_cats) - 1) + 10:
-            continue
+    if restriction is None:
+        from ._mlogit_iia import hausman_tests
 
-        # Restricted model: mlogit on the subsample over the remaining
-        # categories only (``mlogit y x if y != j``). Through 1.32 the dropped
-        # category stayed in the softmax as a phantom zero-utility option and
-        # the variance was BFGS's ``hess_inv`` approximation.
-        X_r = X[mask]
-        remap = {j2: pos for pos, j2 in enumerate(restricted_cats)}
-        y_r = np.array([remap[v] for v in Y_idx[mask]])
-        non_base_r = [j for j in restricted_cats if j != base]
-        n_params_r = len(non_base_r) * k
-        theta_r, _, _, H_r, _, conv_r = mlogit_newton(
-            X_r, y_r, len(restricted_cats), remap[base], maxiter=maxiter, tol=tol
-        )
-        if not conv_r:
-            iia_skipped.append(str(categories[drop_j]))
-            continue
-
-        # Hausman statistic: (b_r - b_f)' [V_r - V_f]^{-1} (b_r - b_f)
-        # Simplified: use the restricted params corresponding to non_base_r
-        b_r = _as_float_array(theta_r)
-        b_f = np.concatenate(
-            [
-                theta_hat[non_base.index(j2) * k : (non_base.index(j2) + 1) * k]
-                for j2 in non_base_r
-            ]
-        )
-        diff = b_r - b_f
-        df_test = len(diff)
-        try:
-            V_r_mat = inverse_information(H_r)
-            V_f_sub = np.zeros((n_params_r, n_params_r))
-            for i1, j1 in enumerate(non_base_r):
-                for i2, j2 in enumerate(non_base_r):
-                    fi1 = non_base.index(j1)
-                    fi2 = non_base.index(j2)
-                    V_f_sub[i1 * k : (i1 + 1) * k, i2 * k : (i2 + 1) * k] = H_inv[
-                        fi1 * k : (fi1 + 1) * k, fi2 * k : (fi2 + 1) * k
-                    ]
-            V_diff = V_r_mat - V_f_sub
-            V_diff = (V_diff + V_diff.T) / 2.0
-            # Generalised inverse over the non-null eigenvalues and df =
-            # rank, as Stata's ``hausman`` reports (``df`` 4 for two
-            # equations of three coefficients: the difference is singular).
-            # A negative eigenvalue is kept, not skipped; the statistic can
-            # then be negative, which Stata also prints (the asymptotic
-            # assumptions fail on these data).
-            w, U = np.linalg.eigh(V_diff)
-            keep_w = np.abs(w) > 1e-8 * np.max(np.abs(w))
-            G = (U[:, keep_w] / w[keep_w]) @ U[:, keep_w].T
-            chi2 = float(diff @ G @ diff)
-            df_test = int(keep_w.sum())
-            # a negative statistic has no chi-squared p-value (Stata prints
-            # a missing one): the test's assumptions fail on these data
-            p_iia = float(stats.chi2.sf(chi2, df_test)) if chi2 >= 0 else np.nan
-            iia_tests[categories[drop_j]] = {
-                "chi2": chi2,
-                "df": df_test,
-                "pvalue": p_iia,
-                "v_diff_psd": bool(np.all(w[keep_w] > 0)),
-            }
-        except np.linalg.LinAlgError:
-            iia_skipped.append(str(categories[drop_j]))
+        iia_tests, iia_skipped = hausman_tests(state)
 
     if iia_skipped:
         warnings.warn(
@@ -958,6 +969,7 @@ def mlogit(
         "rrr": rrr,
         "robust": robust if cluster is None else f"cluster({cluster})",
         "iia_skipped": iia_skipped,
+        "constraints": None if restriction is None else restriction[2],
     }
 
     data_info = {
@@ -977,14 +989,20 @@ def mlogit(
         "sample_index": df.index,
     }
 
-    fit_info, diagnostics = _fit_statistics(
-        ll, ll_0, pseudo_r2, (J - 1) * (k - 1), aic, bic
-    )
+    df_lr = (J - 1) * (k - 1)
+    if restriction is not None:
+        # the null model has free constants only; it is nested when the
+        # constraints leave them alone and hold at zero slopes
+        is_slope = np.array([v != "_cons" for _ in non_base for v in var_names])
+        R, r = restriction[3], restriction[4]
+        nested = not np.any(R[:, ~is_slope]) and not np.any(r)
+        df_lr = n_params - (J - 1) if nested else 0
+    fit_info, diagnostics = _fit_statistics(ll, ll_0, pseudo_r2, df_lr, aic, bic)
     model_info.update(fit_info)
     diagnostics["n_obs"] = n
 
     model_info["alpha"] = alpha
-    result = EconometricResults(
+    result = (RatioResults if rrr else EconometricResults)(
         params=params_series,
         std_errors=se_series,
         model_info=model_info,
@@ -1014,8 +1032,9 @@ def mlogit(
     )
     setattr(result, "marginal_effects", me_dict)
     setattr(result, "iia_test", iia_tests)
+    setattr(result, "_mlogit_state", state)
 
-    return result
+    return attach_constant_synonyms(result, "mlogit")
 
 
 # ====================================================================
@@ -1180,7 +1199,9 @@ def _ordered_model(
     # Compare J-1 binary logits to the constrained ordered model
     # Brant's Wald test (Stata spost13 ``brant``), ologit only: J - 1 binary
     # logits with their correlated covariance (regression/_brant.py).
-    brant_test: Dict[str, Dict[str, Any]] = {}
+    from ._brant import BrantTest
+
+    brant_test: Dict[str, Dict[str, Any]] = BrantTest()
     brant_skipped: List[str] = []
     brant_error = None
     brant_slopes = None
@@ -1286,6 +1307,23 @@ def _ordered_model(
     setattr(result, "marginal_effects", me_dict)
     setattr(result, "brant_test", brant_test)
     setattr(result, "cutpoints", kappa_hat)
+    # what sp.ordinal_gof groups and refits
+    setattr(
+        result,
+        "_ordinal_state",
+        {
+            "X": X_no_const,
+            "y": Y_idx,
+            "J": J,
+            "family": "cumulative",
+            "link": link,
+            "free": [],
+            "Z": None,
+            "names": list(var_names),
+            "ll": float(ll),
+            "sample_index": df.index,
+        },
+    )
 
     return result
 
@@ -1894,6 +1932,26 @@ def clogit(
             np.asarray(X, dtype=float),
             np.asarray(G_vals),
         ),
+    )
+    # what sp.score_test evaluates a larger model on (references, no copies)
+    setattr(
+        result,
+        "_score_state",
+        {
+            "kind": "clogit",
+            "X": X,
+            "y": Y,
+            "case": G_vals,
+            "names": list(var_names),
+            "index": df.index,
+            "theta": np.asarray(beta_hat, dtype=float),
+            "case_name": group_name,
+            "alt": (
+                None
+                if choice_state is None
+                else data.loc[df.index, choice_state["alt"]]
+            ),
+        },
     )
     if choice_state is not None:
         model_info["base_alternative"] = choice_state["base"]

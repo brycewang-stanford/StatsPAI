@@ -1562,6 +1562,65 @@ TIER3_ROUND_TRIPS = [
             "se_method": "none",
         },
     ),
+    # 2026-12-15 batch 7 (numbers against Stata 18 in
+    # tests/reference_parity/test_stata_translation_p28_parity.py)
+    (
+        "reg3 (y1 x1 x2) (y2 y1 x3), exog(x4)",
+        "three_sls",
+        {"instruments": ["x1", "x2", "x3", "x4"]},
+    ),
+    ("sureg (y1 x1) (y2 x2), isure", "sureg", {"method": "iterative"}),
+    (
+        "hetregress y x1, het(z1) twostep",
+        "hetregress",
+        {"formula": "y ~ x1", "het": ["z1"], "method": "twostep"},
+    ),
+    (
+        "asclogit d cost, case(id) alternatives(alt) casevars(inc)",
+        "clogit",
+        {"group": "id", "alt": "alt", "case_vars": ["inc"]},
+    ),
+    (
+        "cmclogit d cost, casevars(inc)",
+        "clogit",
+        {"group": "<cmset caseid>", "alt": "<cmset altvar>"},
+    ),
+    ("gnbreg y x1 x2, lnalpha(z1)", "gnbreg", {"lnalpha": ["z1"]}),
+    ("gpoisson y x1 x2", "gpoisson", {"formula": "y ~ x1 + x2"}),
+    ("cpoisson y x1, ul(10)", "cpoisson", {"ul": 10}),
+    (
+        "tnbreg y x1, ll(0) dispersion(constant)",
+        "tnbreg",
+        {"ll": 0, "dispersion": "constant"},
+    ),
+    (
+        "qcount y x1, quantile(50) repetition(500)",
+        "qcount",
+        {"quantile": 0.5, "reps": 500},
+    ),
+    (
+        "xtscc y x1, lag(2) fe",
+        "panel",
+        {"method": "fe", "robust": "driscoll-kraay", "ssc": "stata", "dk_lags": 2},
+    ),
+    (
+        "stintreg x1 x2, interval(lo hi) distribution(weibull)",
+        "stintreg",
+        {"lower": "lo", "upper": "hi", "dist": "weibull", "metric": "ph"},
+    ),
+    (
+        "cointreg y x1 x2, est(fmols) kernel(bartlett) bwidth(5)",
+        "cointreg",
+        {"y": "y", "x": ["x1", "x2"], "bandwidth": 5.0},
+    ),
+    ("hegy4 y, lags(2)", "hegy_test", {"period": 4, "lags": 2}),
+    (
+        "alpha i1 i2 i3, asis",
+        "cronbach_alpha",
+        {"items": ["i1", "i2", "i3"], "missing": "pairwise"},
+    ),
+    ("orthpoly x, degree(3) generate(p1-p3)", "orthpoly", {"degree": 3}),
+    ("orthog x1 x2, generate(o1 o2)", "orthog", {"variables": ["x1", "x2"]}),
 ]
 
 
@@ -1755,6 +1814,9 @@ class TestStataHandlerCoverage:
         #   xtqreg — always refused, with an executable sp.mmqreg pointer →
         #     test_stata_translation_mmqreg.py::test_xtqreg_refused_with_an_executable_pointer
         covered.add("xtqreg")
+        #   lomodrs — always refused, pointing to sp.rescaled_range_test →
+        #     test_stata_translation_p28_parity.py::test_qcount_and_refusals
+        covered.add("lomodrs")
         # Each handler should have at least one alias covered.
         handler_to_aliases = {}
         for alias, h in STATA_COMMAND_MAP.items():

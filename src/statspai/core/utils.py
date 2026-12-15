@@ -200,7 +200,9 @@ def formula_eval_env() -> Any:
     """The namespace in which every StatsPAI formula is evaluated."""
     from patsy import EvalEnvironment
 
-    return EvalEnvironment([_FORMULA_FUNCTIONS])
+    from ._factor_levels import C
+
+    return EvalEnvironment([{**_FORMULA_FUNCTIONS, "C": C}])
 
 
 _PATSY_BUILTINS = frozenset(
@@ -431,8 +433,14 @@ def formula_to_columns(
     become columns of a copy of ``data``, restricted to the rows on which
     the formula could be evaluated. The intercept is not among ``x_names``.
     """
-    y_df, X_df = create_design_matrices(formula, data)
-    frame = data.loc[X_df.index].copy()
+    if data.index.is_unique:
+        y_df, X_df = create_design_matrices(formula, data)
+        frame = data.loc[X_df.index].copy()
+    else:
+        # the rows kept are looked up by label, so repeated labels (stacked
+        # files) would each return every row that shares them
+        y_df, X_df = create_design_matrices(formula, data.reset_index(drop=True))
+        frame = data.iloc[np.asarray(X_df.index, dtype=int)].copy()
     y_name = str(y_df.columns[0])
     frame[y_name] = np.asarray(y_df.iloc[:, 0], dtype=float)
     x_names = [str(c) for c in X_df.columns if c != "Intercept"]
@@ -1012,13 +1020,22 @@ def create_design_matrices(
 
     safe_formula, safe_data, aliases = _alias_keyword_columns(formula, data)
     safe_formula = shallow_formula(safe_formula)
+    from ._factor_levels import categorical_labels, fast_factor_levels
+
+    safe_data = categorical_labels(safe_data, formula_factor_codes(safe_formula))
     try:
-        y, X = dmatrices(
-            safe_formula,
-            safe_data,
-            eval_env=formula_eval_env(),
-            return_type=return_type,
-        )
+        with fast_factor_levels():
+            y, X = dmatrices(
+                safe_formula,
+                safe_data,
+                eval_env=formula_eval_env(),
+                return_type=return_type,
+            )
+        # patsy puts categorical-only terms first; R, Stata and sp.feols
+        # keep the written order (only the columns move, the coding stays)
+        from ._formula_order import formula_ordered
+
+        X = formula_ordered(X, safe_formula)
         if aliases and return_type == "dataframe":
             for frame in (y, X):
                 frame.columns = [_unalias(str(c), aliases) for c in frame.columns]

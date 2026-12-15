@@ -33,14 +33,23 @@ Keys are cheap on purpose:
   nothing with one another and are not counted together. An outcome
   with few distinct values (a 0/1 indicator, a
   small count) cannot tell two datasets apart and is counted as one, as
-  before; so is an outcome that is not a column of the frame.
+  before; so is an outcome that is not a column of the frame;
+* a *bootstrap replicate* is the specification it replicates. A frame drawn
+  with replacement is recognised by its repeated row labels or, after
+  ``reset_index(drop=True)``, by its repeated rows
+  (:func:`rows_drawn_with_replacement`), and adds nothing to the count.
+
+The warning that the count has become large is given once per specification
+and dataset. A loop that refits one model on rolling or recursive windows
+then warns once, while each new formula, variance or weight keeps warning;
+every result still records the count.
 """
 
 from __future__ import annotations
 
 import threading
 from collections import OrderedDict
-from typing import Any, Dict, Iterable, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -50,6 +59,8 @@ from .._aliases import accepts_aliases
 __all__ = [
     "record_specifications",
     "specification_count",
+    "first_search_warning",
+    "rows_drawn_with_replacement",
     "reset_specification_counter",
     "reset_spec_counter",
     "multiplicity_violation",
@@ -82,20 +93,34 @@ _MIN_SHARED = 4
 _LOCK = threading.Lock()
 
 
+class _Dataset:
+    """What has been fitted to one set of observations."""
+
+    __slots__ = ("specs", "hashes", "by_model", "warned")
+
+    def __init__(self) -> None:
+        self.specs: Set[str] = set()
+        #: hashes of the outcome values seen
+        self.hashes: Set[int] = set()
+        #: model (the specification without its number of rows) -> first key
+        self.by_model: Dict[str, str] = {}
+        #: models the specification-search warning was given for
+        self.warned: Set[str] = set()
+
+
 class _Family:
     """The datasets of one (outcome, columns) family and their specifications."""
 
     __slots__ = ("datasets", "owner", "next_id")
 
     def __init__(self) -> None:
-        #: dataset id -> (specifications, hashes of its outcome values)
-        self.datasets: "OrderedDict[int, Tuple[Set[str], Set[int]]]" = OrderedDict()
+        self.datasets: "OrderedDict[int, _Dataset]" = OrderedDict()
         #: outcome-value hash -> the dataset it was last seen in
         self.owner: Dict[int, int] = {}
         self.next_id = 0
 
-    def dataset(self, sketch: Optional[np.ndarray], create: bool) -> Optional[Set[str]]:
-        """Specifications of the dataset ``sketch`` belongs to."""
+    def dataset(self, sketch: Optional[np.ndarray], create: bool) -> Optional[_Dataset]:
+        """The dataset ``sketch`` belongs to."""
         if sketch is None:
             key, hashes = -1, []  # no sketch: one dataset for the family
         else:
@@ -118,25 +143,25 @@ class _Family:
             if key == -2:
                 key = self.next_id
                 self.next_id += 1
-            entry = (set(), set())
+            entry = _Dataset()
             self.datasets[key] = entry
             while len(self.datasets) > _MAX_DATASETS:
-                old, (_, gone) = self.datasets.popitem(last=False)
-                for h in gone:
+                old, gone = self.datasets.popitem(last=False)
+                for h in gone.hashes:
                     if self.owner.get(h) == old:
                         del self.owner[h]
         elif create:
             self.datasets.move_to_end(key)
         if create:
-            seen = entry[1]
+            seen = entry.hashes
             for h in hashes:
                 if len(seen) < _MAX_DATASET_HASHES or h in seen:
                     seen.add(h)
                     self.owner[h] = key
-        return entry[0]
+        return entry
 
     def n_specifications(self) -> int:
-        return sum(len(specs) for specs, _ in self.datasets.values())
+        return sum(len(d.specs) for d in self.datasets.values())
 
 
 _FAMILIES: "OrderedDict[Tuple[str, Tuple[str, ...]], _Family]" = OrderedDict()
@@ -192,14 +217,71 @@ def is_resample(data: Any) -> bool:
         return False
 
 
+#: cells hashed to look for repeated rows
+_MAX_ROW_CELLS = 4_000_000
+
+
+def rows_drawn_with_replacement(
+    data: Any, columns: Optional[Sequence[str]] = None
+) -> bool:
+    """Whether whole rows of ``data`` repeat as a bootstrap draw repeats them.
+
+    ``df.sample(n, replace=True).reset_index(drop=True)`` has unique labels,
+    and 37 percent of its rows are copies of others. Real data repeat whole
+    rows only when every column is coarse. So the answer is yes when at least
+    a tenth of the rows are copies although one single column tells nearly
+    all the distinct rows apart. The frame as a whole is tried first, then
+    ``columns`` alone (a cluster bootstrap that relabels its draws adds a
+    column in which no row repeats).
+    """
+    if not isinstance(data, pd.DataFrame) or len(data) < 20:
+        return False
+    if not data.columns.is_unique:
+        return False
+    n = len(data)
+    wanted = [c for c in (columns or []) if c in data.columns]
+    rest = [c for c in data.columns if c not in wanted]
+    room = max(_MAX_ROW_CELLS // n, 1)
+    for names in (wanted + rest[: max(room - len(wanted), 0)], wanted):
+        if len(names) < 2 or len(names) > max(room, 64):
+            continue
+        try:
+            cells = [
+                pd.util.hash_array(np.asarray(data[c].to_numpy()), categorize=False)
+                for c in names
+            ]
+        except (TypeError, ValueError):
+            continue
+        row = np.zeros(n, dtype=np.uint64)
+        for h in cells:
+            row = row * np.uint64(1000003) ^ h
+        distinct = len(np.unique(row))
+        if not 0.2 * n <= distinct <= 0.9 * n:
+            continue
+        if max(len(np.unique(h)) for h in cells) >= 0.9 * distinct:
+            return True
+    return False
+
+
 def record_specifications(
-    data: Any, outcome: str, specs: Iterable[str]
+    data: Any,
+    outcome: str,
+    specs: Iterable[str],
+    model: Optional[str] = None,
+    columns: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
     """Add ``specs`` to the outcome's family and return the running count.
+
+    ``model`` is the specification without its number of rows, for a call
+    that records one specification. When it was fitted to these observations
+    before with another number of rows, and ``data`` turns out to be drawn
+    with replacement (read from ``columns``, the model's own, if the whole
+    frame does not show it), the fit is a replicate and adds nothing.
 
     Returns ``{"specifications_tried": k, "outcome": outcome, "scope": ...}``
     where ``k`` counts distinct specifications, this call's included.
     """
+    specs = [str(s) for s in specs]
     key = _family(data, outcome)
     sketch = _sketch(data, str(outcome))
     with _LOCK:
@@ -211,12 +293,21 @@ def record_specifications(
                 _FAMILIES.popitem(last=False)
         else:
             _FAMILIES.move_to_end(key)
-        seen = family.dataset(sketch, create=True)
-        assert seen is not None
+        entry = family.dataset(sketch, create=True)
+        assert entry is not None
+        seen = entry.specs
+        if model is not None:
+            first = entry.by_model.setdefault(model, specs[0])
+            if (
+                first != specs[0]
+                and specs[0] not in seen
+                and rows_drawn_with_replacement(data, columns)
+            ):
+                specs = [first]
         for s in specs:
             if len(seen) >= _MAX_SPECS:
                 break
-            seen.add(str(s))
+            seen.add(s)
         k = len(seen)
     return {
         "specifications_tried": k,
@@ -230,13 +321,31 @@ def record_specifications(
     }
 
 
+def first_search_warning(data: Any, outcome: str, model: str) -> bool:
+    """Whether the search warning is still due for ``model`` on ``data``.
+
+    Answers yes once per model and dataset, and remembers it.
+    """
+    sketch = _sketch(data, str(outcome))
+    with _LOCK:
+        family = _FAMILIES.get(_family(data, outcome))
+        entry = None if family is None else family.dataset(sketch, create=False)
+        if entry is None:
+            return True
+        if model in entry.warned:
+            return False
+        if len(entry.warned) < _MAX_SPECS:
+            entry.warned.add(model)
+        return True
+
+
 def specification_count(data: Any, outcome: str) -> int:
     """Distinct specifications recorded so far for ``outcome`` on ``data``."""
     sketch = _sketch(data, str(outcome))
     with _LOCK:
         family = _FAMILIES.get(_family(data, outcome))
-        seen = None if family is None else family.dataset(sketch, create=False)
-        return 0 if seen is None else len(seen)
+        entry = None if family is None else family.dataset(sketch, create=False)
+        return 0 if entry is None else len(entry.specs)
 
 
 def reset_specification_counter(outcome: Optional[str] = None) -> None:
@@ -324,8 +433,9 @@ def multiplicity_violation(record: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             f"This is one of {k} distinct specifications of '{y}' fitted in "
             "this session. Its p-value and confidence interval treat it as "
             "the only test; they do not account for the search. Refits of "
-            "one model on rolling or recursive windows count too; wrap such "
-            "a loop in `with sp.silence('specification_search'):`."
+            "one model on rolling or recursive windows count too and are "
+            "warned about once; wrap such a loop in "
+            "`with sp.silence('specification_search'):` to hear nothing."
         ),
         "recovery_hint": (
             "Report every specification tried (sp.spec_curve) or adjust the "

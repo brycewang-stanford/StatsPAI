@@ -34,8 +34,9 @@ def discrete_ci_test(
     strata : integer array, optional
         One code per row for the configuration of the conditioning
         variables. ``None`` is the marginal test.
-    kind : {'chi-square', 'g-test'}
-        Pearson's statistic or the likelihood ratio.
+    kind : {'chi-square', 'g-test', 'cressie-read'}
+        Pearson's statistic, the likelihood ratio, or the Cressie-Read power
+        divergence with exponent 2/3, between the two.
 
     Returns
     -------
@@ -72,6 +73,10 @@ def discrete_ci_test(
         expected = np.outer(obs.sum(axis=1), obs.sum(axis=0)) / total
         if kind == "chi-square":
             stat += float(((obs - expected) ** 2 / expected).sum())
+        elif kind == "cressie-read":
+            # 2 / (l (l + 1)) * sum O [(O / E)^l - 1] with l = 2/3
+            ratio = (obs / expected) ** (2.0 / 3.0)
+            stat += float(1.8 * (obs * (ratio - 1.0)).sum())
         else:
             seen = obs > 0
             stat += float(2 * (obs[seen] * np.log(obs[seen] / expected[seen])).sum())

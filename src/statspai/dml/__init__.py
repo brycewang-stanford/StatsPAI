@@ -36,6 +36,7 @@ from .oof import OOFBundle, OOFPredictions
 from .panel_dml import DMLPanelResult, dml_panel
 from .pliv import DoubleMLPLIV
 from .plr import DoubleMLPLR
+from .sequence_dml import dml_sequence
 
 __all__ = [
     "dml",
@@ -49,6 +50,7 @@ __all__ = [
     "DMLAveragingResult",
     # v1.7 long-panel DML (Clarke & Polselli 2025)
     "dml_panel",
+    "dml_sequence",
     "dml_did",
     "dynamic_dml",
     "DynamicDMLResult",

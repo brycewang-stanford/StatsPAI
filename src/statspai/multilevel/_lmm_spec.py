@@ -32,14 +32,18 @@ _COV_TYPES = ("unstructured", "diagonal", "identity")
 
 
 def per_level(
-    value: Union[Any, Mapping[str, Any]], levels: Sequence[str], default: Any, name: str
+    value: Union[Any, Mapping[str, Any]],
+    levels: Sequence[str],
+    default: Any,
+    name: str,
+    func: str = "sp.mixed",
 ) -> Dict[str, Any]:
     """Expand a scalar-or-dict option to one value per grouping level."""
     if isinstance(value, Mapping):
         unknown = [k for k in value if k not in levels]
         if unknown:
             raise MethodIncompatibility(
-                f"sp.mixed: {name} names unknown grouping level(s) {unknown}; "
+                f"{func}: {name} names unknown grouping level(s) {unknown}; "
                 f"the levels are {list(levels)}."
             )
         return {lev: value.get(lev, default) for lev in levels}
@@ -91,17 +95,15 @@ def _resid_matrices(
     k = 0
     for lv in range(resid.n_by):
         on = (lev == lv)[:, None] & (lev == lv)[None, :] & same
-        if resid.kind == "unstructured":
+        if resid.kind in ("unstructured", "banded"):
             T = resid.T
             t = resid.time[rows].astype(int) if resid.time is not None else None
             C = np.diag(nat[k : k + T])
             kk = k + T
-            pairs = []
-            for i in range(T):
-                for j in range(i):
-                    C[i, j] = C[j, i] = nat[kk]
-                    pairs.append((i, j))
-                    kk += 1
+            pairs = resid._pairs()
+            for i, j in pairs:
+                C[i, j] = C[j, i] = nat[kk]
+                kk += 1
             R += np.where(on, C[t][:, t], 0.0)
             for i in range(T):
                 dR.append(np.where(on, np.outer(t == i, t == i), 0.0))
@@ -112,6 +114,15 @@ def _resid_matrices(
             continue
         var = float(nat[k])
         eye = np.eye(m, dtype=bool)
+        if resid.kind not in ("independent", "exchangeable", "ar1"):
+            n_nat = resid.n_natural_level(lv)
+            Rb, d1b, d2b = _smooth_cov_parts(resid, lv, nat[k : k + n_nat], rows)
+            R += np.where(on, Rb, 0.0)
+            base = len(dR)
+            dR.extend(np.where(on, E, 0.0) for E in d1b)
+            d2.update({(i + base, j + base): np.where(on, E, 0.0) for (i, j), E in d2b})
+            k += n_nat
+            continue
         if resid.kind == "independent":
             R += np.where(on & eye, var, 0.0)
             dR.append(np.where(on & eye, 1.0, 0.0))
@@ -137,6 +148,50 @@ def _resid_matrices(
             d2[(len(dR) - 1, len(dR) - 1)] = np.where(on, var * d11, 0.0)
             k += 2
     return R, dR, d2
+
+
+def _smooth_cov_parts(
+    resid: ResidualSpec, lev: int, nat: np.ndarray, rows: np.ndarray
+) -> Tuple[np.ndarray, List[np.ndarray], List[Tuple[Tuple[int, int], np.ndarray]]]:
+    """Block covariance, first and second derivatives in ``(var, corr...)``.
+
+    ``Sigma = var * C(corr)`` is linear in the variance; the correlation
+    matrix is differentiated by five-point differences (exact to about
+    1e-11 for these smooth functions).  Toeplitz is linear in the variance
+    and the covariances.
+    """
+    m = rows.size
+    times = resid.time[rows] if resid.time is not None else None
+    corr = np.asarray(nat[1:], dtype=float)
+    if resid.kind == "toeplitz":
+        zero = np.zeros(corr.size)
+        unit = np.eye(corr.size)
+        D0 = resid.corr_matrix(lev, zero, m, times)
+        basis = [D0] + [resid.corr_matrix(lev, e, m, times) - D0 for e in unit]
+        total = sum(v * E for v, E in zip(nat, basis))
+        return np.asarray(total), basis, []
+
+    def C(c: np.ndarray) -> np.ndarray:
+        return resid.corr_matrix(lev, c, m, times)
+
+    def diff(f: Any, c: np.ndarray, i: int, h: float = 1e-3) -> np.ndarray:
+        e = np.zeros(c.size)
+        e[i] = h
+        return np.asarray(
+            (8.0 * (f(c + e) - f(c - e)) - (f(c + 2 * e) - f(c - 2 * e))) / (12.0 * h)
+        )
+
+    var = float(nat[0])
+    C0 = C(corr)
+    first = [diff(C, corr, i) for i in range(corr.size)]
+    d1 = [C0] + [var * D for D in first]
+    d2: List[Tuple[Tuple[int, int], np.ndarray]] = []
+    for i in range(corr.size):
+        d2.append(((0, i + 1), first[i]))
+        for j in range(i, corr.size):
+            D = diff(lambda c, _i=i: diff(C, c, _i), corr, j)
+            d2.append(((i + 1, j + 1), var * D))
+    return var * C0, d1, d2
 
 
 def kr_components(fit: GeneralFit) -> List[KRComponent]:
@@ -193,6 +248,10 @@ def fit_mixed_general(
     maxiter: int,
     alpha: float,
     dfmethod: Optional[str],
+    residuals_order: Optional[int] = None,
+    residual_covariates: Optional[Sequence[str]] = None,
+    vce: str = "oim",
+    cluster: Optional[str] = None,
 ) -> Any:
     """Fit through the general engine and package a :class:`MixedResult`."""
     from .lmm import MixedResult
@@ -242,7 +301,15 @@ def fit_mixed_general(
                 key_cols=list(cols),
             )
         )
-    resid = residual_spec(d, bcodes, residuals, residuals_time, residuals_by)
+    resid = residual_spec(
+        d,
+        bcodes,
+        residuals,
+        residuals_time,
+        residuals_by,
+        order=residuals_order,
+        covariates=residual_covariates,
+    )
     X = d[["__intercept__"] + list(x_fixed)].to_numpy(dtype=float)
     yv = d[y].to_numpy(dtype=float)
     reml = method == "reml"
@@ -265,7 +332,10 @@ def fit_mixed_general(
             ConvergenceWarning,
             stacklevel=3,
         )
-    return _package(
+    robust = None
+    if vce != "oim":
+        robust = _robust_parts(fit, d, levels, crossed, vce, cluster)
+    out = _package(
         fit,
         d,
         order,
@@ -281,7 +351,44 @@ def fit_mixed_general(
         residuals_time,
         residuals_by,
         MixedResult,
+        robust,
     )
+    if robust is not None:
+        out._vce = vce
+        out._cluster = robust.name
+        out._n_clusters = robust.n_clusters
+        out._lr_test = None  # a pseudolikelihood (Stata prints no LR test)
+    from ._ranef_system import general_system
+
+    rows = np.empty_like(order)
+    rows[order] = np.arange(order.size)
+    out._system = general_system(fit, rows)
+    out._spec["residuals_order"] = residuals_order
+    out._spec["residual_covariates"] = list(residual_covariates or [])
+    return out
+
+
+def _robust_parts(
+    fit: GeneralFit,
+    d: pd.DataFrame,
+    levels: Sequence[str],
+    crossed: bool,
+    vce: str,
+    cluster: Optional[str],
+) -> Any:
+    """Cluster-robust covariance; clusters default to the top level."""
+    from ._lmm_robust import general_sandwich
+
+    name = cluster if vce == "cluster" else levels[0]
+    if crossed and vce == "robust":
+        raise MethodIncompatibility(
+            "sp.mixed: vce='robust' clusters on the highest grouping level, and "
+            "crossed factors have none (Stata: one cluster, _all).",
+            recovery_hint="Pass cluster=<column> within which every crossed level "
+            "lies, or use vce='oim'.",
+        )
+    codes = np.asarray(pd.factorize(d[str(name)])[0], dtype=np.intp)
+    return general_sandwich(fit, _components(fit.model, fit.model.resid), codes, name)
 
 
 def _package(
@@ -300,6 +407,7 @@ def _package(
     residuals_time: Optional[str],
     residuals_by: Optional[str],
     MixedResult: Any,
+    robust: Any = None,
 ) -> Any:
     from ._lmm_general import natural_se
 
@@ -308,6 +416,8 @@ def _package(
     nat_names = model.natural_names()
     nat = model.natural(fit.full)
     vc: Dict[str, float] = dict(zip(nat_names, (float(v) for v in nat)))
+    if robust is not None:
+        fit.cov_beta, fit.theta_cov = robust.V_beta, robust.V_theta
     se_nat = natural_se(fit)
     vc_se: Dict[str, float] = (
         {} if se_nat is None else dict(zip(nat_names, (float(v) for v in se_nat)))
@@ -371,11 +481,17 @@ def _package(
     # Variance decomposition --------------------------------------------------
     s2 = fit.sigma2
     sig_res = float(vc.get("var(Residual)", s2))
+    if model.resid.scale_Z is not None:
+        # average residual variance over the estimation rows
+        lin = model.resid.scale_Z @ model.resid.scale_pars(fit.par)
+        sig_res = float(s2 * np.mean(np.exp(2.0 * lin)))
     int_vars = [
         vc.get(f"var(_cons|{t.level})", 0.0) for t in model.terms if "_cons" in t.names
     ]
     total = float(sum(int_vars)) + sig_res
     icc = float(int_vars[0] / total) if int_vars and total > 0 else float("nan")
+    if model.resid.scale_Z is not None:
+        icc = float("nan")  # it varies with the residual covariates
     var_f = float(np.var(fitted_marg, ddof=0))
     var_r = 0.0
     k = 0
@@ -398,8 +514,12 @@ def _package(
     df_kr: Optional[pd.Series] = None
     kr: Any = None
     cov_unadj: Optional[np.ndarray] = None
-    if dfmethod == "kroger":
-        kr = kenward_roger(kr_components(fit))
+    if dfmethod is not None:
+        comps = kr_components(fit)
+        if dfmethod == "kroger_firstorder":
+            for comp in comps:
+                comp.d2Sigma = {}
+        kr = kenward_roger(comps)
         cov_unadj = cov_beta
         cov_beta = kr.PhiA
         df_kr = pd.Series(kr.df, index=fixed_names)
@@ -463,7 +583,7 @@ def _package(
         "residuals_by": residuals_by,
         "engine": "general",
     }
-    if dfmethod == "kroger":
+    if kr is not None:
         spec["kr"] = kr
     return MixedResult(
         fixed_effects=pd.Series(fit.beta, index=fixed_names),

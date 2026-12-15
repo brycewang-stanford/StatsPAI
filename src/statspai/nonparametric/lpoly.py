@@ -13,6 +13,7 @@ Fan, J. & Gijbels, I. (1996).
 *Chapman & Hall/CRC Monographs on Statistics & Applied Probability*.
 """
 
+from math import factorial
 from typing import Any, Optional, Tuple, Union
 
 import numpy as np
@@ -56,6 +57,7 @@ class LPolyResult(ResultProtocolMixin):
         n: int,
         data_x: np.ndarray,
         data_y: np.ndarray,
+        deriv: int = 0,
     ) -> None:
         self.grid = grid
         self.fitted = fitted
@@ -68,6 +70,8 @@ class LPolyResult(ResultProtocolMixin):
         self.n = n
         self._data_x = data_x
         self._data_y = data_y
+        # order of the derivative held in ``fitted`` (0: the regression)
+        self.deriv = deriv
         # pilot bandwidth of the Stata standard errors (set by lpoly)
         self.pwidth: Optional[float] = None
 
@@ -78,8 +82,10 @@ class LPolyResult(ResultProtocolMixin):
             f"Kernel: {self.kernel:<20s} Degree: {self.degree}",
             f"Bandwidth: {self.bandwidth:.4f}{' ':>10s} N: {self.n}",
             f"Grid points: {len(self.grid)}",
-            "=" * 50,
         ]
+        if self.deriv:
+            lines.append(f"Derivative of order {self.deriv}")
+        lines.append("=" * 50)
         return "\n".join(lines)
 
     def plot(
@@ -98,7 +104,7 @@ class LPolyResult(ResultProtocolMixin):
         if ax is None:
             fig, ax = plt.subplots(figsize=(8, 5))
 
-        if scatter:
+        if scatter and not self.deriv:
             ax.scatter(
                 self._data_x, self._data_y, alpha=0.3, s=10, color="gray", label="Data"
             )
@@ -181,8 +187,6 @@ def _rot_kernel_constant(kernel: str, p: int) -> float:
     with ``K*`` the equivalent kernel of a degree ``p`` fit (Fan and
     Gijbels 1996 [@fan1996local]), integrated as Stata does (see ``_ROT_GRIDS``).
     """
-    from math import factorial
-
     half, m = _ROT_GRIDS.get(kernel, (1.0, 81))
     u = np.linspace(-half, half, m)
     w = np.full(m, u[1] - u[0])
@@ -249,9 +253,13 @@ def _local_poly_fit(
     degree: int,
     kernel: str,
     pilot: Optional[float] = None,
+    deriv: int = 0,
 ) -> Tuple[float, float]:
     """
     Fit local polynomial at a single point x0.
+
+    With ``deriv = v`` the estimate is ``v! beta_v``, that of the v-th
+    derivative, and the standard error below is scaled alike.
 
     Returns (estimate, standard_error). With ``pilot`` set, the standard
     error is Stata ``lpoly``'s: ``[(X'WX)^-1 X'W^2X (X'WX)^-1]_00 s2``,
@@ -285,8 +293,9 @@ def _local_poly_fit(
     except np.linalg.LinAlgError:
         return np.nan, np.nan
 
-    # Estimate is beta[0] (the intercept = E[Y|X=x0])
-    fitted = beta[0]
+    # beta[0] (the intercept) is E[Y|X=x0], v! beta[v] its v-th derivative
+    scale = float(factorial(deriv))
+    fitted = beta[deriv] * scale
 
     # Kernel weights are smoothing weights, not inverse-variance weights.
     # Use the local-polynomial sandwich meat X' W diag(e^2) W X.
@@ -305,7 +314,7 @@ def _local_poly_fit(
         correction = mask.sum() / df if df > 0 else 1.0
         meat = X.T @ ((w_local**2 * resid**2)[:, None] * X)
         vcov = correction * bread @ meat @ bread
-    se = np.sqrt(max(vcov[0, 0], 0.0))
+    se = np.sqrt(max(vcov[deriv, deriv], 0.0)) * scale
 
     return float(fitted), float(se)
 
@@ -349,6 +358,7 @@ def lpoly(
     alpha: float = 0.05,
     se_method: str = "robust",
     pwidth: Optional[float] = None,
+    deriv: int = 0,
 ) -> LPolyResult:
     """
     Local polynomial regression.
@@ -389,8 +399,24 @@ def lpoly(
         not identified (fewer than ``degree + 1`` points with positive
         weight) is excluded.
 
+        ``'dpi'``: the direct plug-in rule of Ruppert, Sheather and Wand
+        for the local linear fit (``degree=1``), ``[R(K) s2 (b - a) / (mu2(K)^2
+        theta22 n)]^{1/5}`` with the curvature ``theta22 = int m''^2 f``
+        estimated by a local cubic and ``s2`` by a local linear fit. R
+        ``KernSmooth::dpill`` is the same rule on binned data with pilot
+        kernels cut off at four bandwidths (``kernel='gaussian'``; its
+        results differ from these by 1 to 2% in the test data for that
+        reason).
+
+        The bandwidths are those of the regression function. Its
+        derivatives need more smoothing (``n^{-1/7}`` for the slope of a
+        local linear or quadratic fit); ``sp.npregress(gradient_bandwidth=
+        'cv')`` selects one for the slope.
+
         .. versionadded:: 1.48
            ``'rot'``, ``'cv'``, ``'aicc'``.
+        .. versionadded:: 1.53
+           ``'dpi'``.
     degree : int, default 1
         Polynomial degree (0=Nadaraya-Watson, 1=local linear,
         2=local quadratic).
@@ -426,6 +452,13 @@ def lpoly(
 
         .. versionchanged:: 1.48
            Optional; it was required.
+    deriv : int, default 0
+        Order ``v`` of the derivative to estimate: ``fitted`` and ``se``
+        then hold ``v! beta_v`` and its standard error. ``degree`` must be
+        at least ``v``; an odd ``degree - v`` (local quadratic for the
+        slope) has the smaller bias at the ends of the data.
+
+        .. versionadded:: 1.53
 
     Notes
     -----
@@ -456,6 +489,9 @@ def lpoly(
     'LPolyResult'
     >>> bool(result.bandwidth > 0)
     True
+    >>> slope = sp.lpoly(df, y='log_wage', x='experience', degree=2, deriv=1)
+    >>> bool(slope.fitted[0] > slope.fitted[-1])  # concave profile
+    True
     >>> fig, ax = None, result.plot()  # doctest: +SKIP
     """
     if data is None:
@@ -464,13 +500,20 @@ def lpoly(
         raise ValueError("y and x are required")
     if degree < 0:
         raise ValueError("degree must be non-negative")
+    if isinstance(deriv, bool) or int(deriv) != deriv or not 0 <= deriv <= degree:
+        raise MethodIncompatibility(
+            f"sp.lpoly: deriv must be a whole number from 0 to degree={degree}; "
+            f"got {deriv!r}.",
+            recovery_hint="A fit of degree p estimates derivatives up to order "
+            "p; degree = deriv + 1 is the usual choice.",
+        )
     if n_grid <= 0:
         raise ValueError("sp.lpoly: n_grid must be positive")
     if isinstance(bandwidth, str):
-        if bandwidth.lower() not in ("rot", "cv", "aicc"):
+        if bandwidth.lower() not in ("rot", "cv", "aicc", "dpi"):
             raise MethodIncompatibility(
-                f"sp.lpoly: bandwidth must be a number, 'rot', 'cv' or "
-                f"'aicc'; got {bandwidth!r}.",
+                f"sp.lpoly: bandwidth must be a number, 'rot', 'cv', 'aicc' "
+                f"or 'dpi'; got {bandwidth!r}.",
                 recovery_hint="bandwidth='rot' is Stata lpoly's default; "
                 "'cv' is least-squares cross-validation.",
             )
@@ -522,6 +565,10 @@ def lpoly(
             _kernel_fn,
             _silverman_bandwidth(x_data),
         )
+    elif isinstance(bandwidth, str) and bandwidth.lower() == "dpi":
+        from ._plugin_bw import dpi_regression_bandwidth
+
+        bandwidth = dpi_regression_bandwidth(x_data, y_data, kernel, degree)
     elif isinstance(bandwidth, str):
         bandwidth = _rot_bandwidth(x_data, y_data, degree, kernel)
     if se_method == "stata" and pwidth is None:
@@ -548,6 +595,7 @@ def lpoly(
             degree,
             kernel,
             pilot=pwidth if se_method == "stata" else None,
+            deriv=int(deriv),
         )
 
     # Confidence intervals
@@ -567,6 +615,7 @@ def lpoly(
         n=n,
         data_x=x_data,
         data_y=y_data,
+        deriv=int(deriv),
     )
     # pilot bandwidth of the Stata standard errors (Stata's r(pwidth))
     result.pwidth = pwidth if se_method == "stata" else None

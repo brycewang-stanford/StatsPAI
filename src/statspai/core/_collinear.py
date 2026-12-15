@@ -19,6 +19,10 @@ import numpy as np
 #: after projecting on the columns kept before it
 _TOL = 1e-9
 
+#: Stata's share, of squared length: a column 3e-5 of its length away from
+#: the others is already omitted there
+_STATA_TOL = 1e-9
+
 _INTERCEPTS = ("Intercept", "_cons", "const", "(Intercept)")
 
 
@@ -49,6 +53,8 @@ def independent_columns(
     # LAPACK call; only a deficient design pays for the column-by-column
     # scan that says which column goes and why.
     if n >= k:
+        if n >= 8 * k and _full_rank_by_gram(X, scan):
+            return sorted(scan), []
         unit = np.where(length > 0, length, 1.0)
         r = np.linalg.qr(X[:, scan] / unit[scan], mode="r")
         if np.all(length[scan] > 0) and np.abs(np.diag(r)).min() >= _TOL:
@@ -84,6 +90,23 @@ def independent_columns(
         m += 1
         kept.append(j)
     return sorted(kept), omitted
+
+
+def _full_rank_by_gram(X: np.ndarray, scan: Sequence[int]) -> bool:
+    """Whether the cross-product alone certifies full column rank.
+
+    The Cholesky pivots of the unit-length cross-product are the squared
+    diagonal of the QR factor below, known to about ``k * eps``. A smallest
+    one of 1e-6 (a residual share of 1e-3, a million times ``_TOL``) leaves
+    no doubt; anything smaller is decided by the QR factor, which sees
+    dependence down to ``_TOL``. The answer is the same either way, at one
+    BLAS product instead of a factorisation of the ``n x k`` design.
+    """
+    from ._projection import _certified_cholesky
+
+    with np.errstate(all="ignore"):
+        gram = X.T @ X
+    return _certified_cholesky(gram[np.ix_(scan, scan)]) is not None
 
 
 def _dependence(X: np.ndarray, labels: List[str], kept: List[int], j: int) -> str:
@@ -164,4 +187,63 @@ def drop_collinear_names(
     return [v for v in kept if v != "_cons"], omitted
 
 
-__all__ = ["independent_columns", "drop_collinear", "drop_collinear_names"]
+def stata_omissions(
+    X: np.ndarray, names: Sequence[str], weights: Optional[np.ndarray] = None
+) -> List[Tuple[int, str]]:
+    """The columns Stata's ``regress`` omits: ``(position, reason)`` pairs.
+
+    The rule was read off Stata 18 runs (``_generate_stata_collinear.do``):
+    with ``S`` the cross-product of the columns in deviations from their
+    means (raw without an intercept), take the column with the largest sum
+    of squares left, sweep it out, and repeat. A column is omitted once
+    less than 1e-9 of its own sum of squares is left. Written order plays
+    no part, so the choice depends on the units of the columns. Columns
+    with the same amount left (the last two of a full set of dummies) are
+    separated in Stata by rounding error; here the earlier one is omitted,
+    which is what Stata does in the judge example of the Mixtape (``t1`` of
+    ``t1`` ... ``t6``, ``judge_pre_2``).
+    """
+    X = np.asarray(X, dtype=float)
+    k = X.shape[1]
+    labels = [str(v) for v in names]
+    w = np.ones(X.shape[0]) if weights is None else np.asarray(weights, dtype=float)
+    flat = (np.ptp(X, axis=0) == 0) & (X[0] != 0)
+    const = next((j for j in np.flatnonzero(flat) if labels[j] in _INTERCEPTS), None)
+    if const is None and flat.any():
+        const = int(np.flatnonzero(flat)[0])
+    Z = X if const is None else X - (w @ X) / w.sum()
+    left = (Z * w[:, None]).T @ Z
+    if const is not None:
+        left[flat, :] = left[:, flat] = 0.0
+    total = np.diag(left).copy()
+    rest = np.ones(k, dtype=bool)
+    if const is not None:
+        rest[const] = False
+    while rest.any():
+        ss = np.where(rest & (np.diag(left) > _STATA_TOL * total), np.diag(left), 0.0)
+        top = float(ss.max())
+        if top <= 0:
+            break
+        j = int(np.flatnonzero(ss >= top * (1.0 - 1e-10))[-1])
+        rest[j] = False
+        left -= np.outer(left[:, j], left[j, :] / left[j, j])
+    share = np.clip(np.diag(left), 0.0, None) / np.where(total > 0, total, 1.0)
+    return [
+        (
+            int(j),
+            (
+                f"{share[j]:.1e} of its variation is left given the columns kept"
+                if total[j] > 0
+                else "no variation"
+            ),
+        )
+        for j in np.flatnonzero(rest)
+    ]
+
+
+__all__ = [
+    "drop_collinear",
+    "drop_collinear_names",
+    "independent_columns",
+    "stata_omissions",
+]

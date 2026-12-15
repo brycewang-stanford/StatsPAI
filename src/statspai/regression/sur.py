@@ -43,7 +43,10 @@ class SURResult(ResultProtocolMixin):
     equation's constant is ``Intercept`` (``demand:Intercept``). The
     label ``demand:_cons`` (before 1.48) still answers on ``params``,
     ``std_errors``, ``tvalues`` and ``pvalues``, with a
-    ``DeprecationWarning``, until 1.54 at the earliest.
+    ``DeprecationWarning``, until 1.54 at the earliest. A DataFrame built
+    from these series is a plain pandas object and knows the new label
+    only; ``result.tidy(stata_names=True)`` gives the coefficient table
+    with Stata's labels.
 
     Examples
     --------
@@ -203,6 +206,26 @@ class SURResult(ResultProtocolMixin):
         """Upper normal confidence limits of :attr:`params`."""
         return self._interval(1.0)
 
+    def tidy(
+        self, conf_level: Optional[float] = None, stata_names: bool = False
+    ) -> pd.DataFrame:
+        """Coefficient table with the columns ``term, estimate, std_error,
+        statistic, p_value, conf_low, conf_high``.
+
+        Parameters
+        ----------
+        conf_level : float, optional
+            Level of the interval; by default that of the fit.
+        stata_names : bool, default False
+            ``True`` writes the constants as Stata's ``sureg`` / ``reg3``
+            do, ``demand:_cons`` instead of ``demand:Intercept``.
+        """
+        table: pd.DataFrame = super().tidy(conf_level=conf_level)
+        if stata_names:
+            retired = {new: old for old, new in self._term_aliases.items()}
+            table["term"] = [retired.get(t, t) for t in table["term"]]
+        return table
+
     @property
     def data_info(self) -> Dict[str, Any]:
         # z / chi2 unless small=True (Stata sureg / reg3): sp.test and
@@ -287,7 +310,7 @@ def _resid_cov(E: np.ndarray, k_list: List[int], dfk: bool) -> np.ndarray:
 
 
 def _constraint_matrix(
-    constraints: Sequence[str], names: List[str]
+    constraints: Sequence[str], names: List[str], caller: str = "sureg"
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Linear constraints ``R b = q`` over the stacked coefficients.
 
@@ -300,7 +323,7 @@ def _constraint_matrix(
     for text in constraints:
         if not isinstance(text, str) or "=" not in text:
             raise MethodIncompatibility(
-                f"sureg: constraint {text!r} must be a string 'lhs = rhs'.",
+                f"{caller}: constraint {text!r} must be a string 'lhs = rhs'.",
                 recovery_hint="E.g. '[eq1]x = [eq2]x' or 'eq1:x + eq1:z = 1'.",
             )
     R, q = _parse_hypothesis(
@@ -310,7 +333,7 @@ def _constraint_matrix(
     q = np.asarray(q, dtype=float).reshape(-1)
     if np.linalg.matrix_rank(R) < R.shape[0]:
         raise MethodIncompatibility(
-            "sureg: the constraints are linearly dependent.",
+            f"{caller}: the constraints are linearly dependent.",
             recovery_hint="Drop the redundant constraint.",
         )
     return R, q
@@ -422,7 +445,10 @@ def sureg(
         (Stata ``e(V)``), labelled ``equation:variable``; ``sp.test`` /
         ``sp.lincom`` use it for cross-equation hypotheses such as
         ``sp.test(result, ["[y1]x1 = [y2]x1", "[y1]x1 = [y3]x1"])`` (chi2,
-        or F under ``small=True``).
+        or F under ``small=True``). Each constant is labelled
+        ``equation:Intercept``; Stata writes ``equation:_cons``.
+        ``result.tidy(stata_names=True)`` is the coefficient table with
+        Stata's labels.
 
     Notes
     -----
@@ -697,8 +723,11 @@ def _sureg_constrained(
     dfk: bool,
     small: bool,
     n: int,
+    Z_list: Optional[List[np.ndarray]] = None,
 ) -> SURResult:
-    """SUR under ``R b = q`` (Stata ``sureg ..., constraints()``)."""
+    """SUR under ``R b = q`` (Stata ``sureg ..., constraints()``); with
+    ``Z_list``, the regressors projected on the instruments, 3SLS or 2SLS
+    (``reg3 ..., constraints()``)."""
     M = len(eq_names)
     k_total = sum(k_list)
     off = np.concatenate([[0], np.cumsum(k_list)])
@@ -713,12 +742,16 @@ def _sureg_constrained(
     # first-step weights are then diag(n - k_i) (it matters only because
     # the constraints tie the equations together).
     W0 = np.diag(n - np.asarray(k_list, dtype=float)) if dfk else np.eye(M)
-    A, c = _system_info(X_list, Y_list, W0)
+    A, c = _system_info(X_list, Y_list, W0, Z_list)
     b, _ = _constrained_gls(A, c, R, q)
     Sigma = _resid_cov(resid(b), k_list, dfk)
     Sigma_first = Sigma
     for _ in range(maxiter if method == "iterative" else 1):
-        A, c = _system_info(X_list, Y_list, np.linalg.inv(Sigma))
+        if method == "2sls":  # no weight across equations
+            W = np.diag(1.0 / np.diag(Sigma))
+        else:
+            W = np.linalg.inv(Sigma)
+        A, c = _system_info(X_list, Y_list, W, Z_list)
         b, V = _constrained_gls(A, c, R, q)
         if method != "iterative":
             break
@@ -726,7 +759,7 @@ def _sureg_constrained(
         done = np.max(np.abs(Sigma_new - Sigma)) < tol
         Sigma = Sigma_new
         if done:
-            A, c = _system_info(X_list, Y_list, np.linalg.inv(Sigma))
+            A, c = _system_info(X_list, Y_list, np.linalg.inv(Sigma), Z_list)
             b, V = _constrained_gls(A, c, R, q)
             break
     se = np.sqrt(np.clip(np.diag(V), 0.0, None))
@@ -768,6 +801,7 @@ def three_sls(
     dfk: bool = False,
     small: bool = False,
     method: str = "3sls",
+    constraints: Optional[Sequence[str]] = None,
 ) -> SURResult:
     """
     Three-Stage Least Squares (3SLS).
@@ -805,6 +839,12 @@ def three_sls(
         ``dfk`` and ``small`` on by default for ``2sls``; pass
         ``dfk=True, small=True`` to reproduce ``reg3, 2sls`` (then each
         equation's standard errors equal ``ivregress 2sls ..., small``).
+    constraints : list of str, optional
+        Linear constraints on the coefficients, within or across
+        equations, as Stata's ``reg3 ..., constraints()``; written as for
+        ``sp.sureg``: ``"[demand]price = [supply]price"`` or
+        ``"demand:price = supply:price"``. As in Stata the first-step 2SLS
+        estimates that give the residual covariance are constrained too.
 
     Returns
     -------
@@ -869,7 +909,11 @@ def three_sls(
         instrument_names = list(instruments)
 
     Z = np.column_stack([np.ones(n), df[instrument_names].values.astype(float)])
-    Pz = Z @ np.linalg.solve(Z.T @ Z, Z.T)  # projection onto instruments
+    ZtZ = Z.T @ Z
+
+    def project(X: np.ndarray) -> np.ndarray:  # onto the instruments
+        out: np.ndarray = Z @ np.linalg.solve(ZtZ, Z.T @ X)
+        return out
 
     # Stage 1: 2SLS for each equation
     Y_list, X_list, k_list, var_names_list = [], [], [], []
@@ -886,7 +930,7 @@ def three_sls(
         )
 
         # Instrument endogenous variables
-        X_hat = Pz @ X_eq
+        X_hat = project(X_eq)
 
         b = np.linalg.lstsq(X_hat, y_eq, rcond=None)[0]
         beta_2sls.append(b)
@@ -897,6 +941,31 @@ def three_sls(
         k_list.append(X_eq.shape[1])
         var_names_list.append([INTERCEPT] + exog + endog)
 
+    if constraints:
+        if isinstance(constraints, str):
+            constraints = [constraints]
+        names = [f"{eq}:{v}" for eq, vs in zip(eq_names, var_names_list) for v in vs]
+        R_c, q_c = _constraint_matrix(list(constraints), names, "three_sls")
+        return _sureg_constrained(
+            equations,
+            eq_names,
+            X_list,
+            Y_list,
+            k_list,
+            var_names_list,
+            R_c,
+            q_c,
+            list(constraints),
+            method,
+            1,
+            0.0,
+            alpha,
+            dfk,
+            small,
+            n,
+            Z_list=[project(X) for X in X_list],
+        )
+
     # Stage 2: Estimate Sigma from 2SLS residuals
     E = np.column_stack(resid_2sls)
     Sigma = _resid_cov(E, k_list, dfk)
@@ -904,7 +973,7 @@ def three_sls(
 
     # Stage 3: GLS with instruments
     k_total = sum(k_list)
-    X_hat_list = [Pz @ X for X in X_list]
+    X_hat_list = [project(X) for X in X_list]
     if method == "2sls":
         blocks = [
             Sigma[m, m] * np.linalg.inv(X_hat_list[m].T @ X_hat_list[m])

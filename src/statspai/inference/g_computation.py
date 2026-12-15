@@ -97,6 +97,7 @@ def g_computation(
     se_method: str = "bootstrap",
     outcome_model: str = "linear",
     contrast: str = "difference",
+    cluster: Optional[str] = None,
 ) -> CausalResult:
     """
     G-computation (parametric g-formula) estimator.
@@ -227,6 +228,14 @@ def g_computation(
         the p-value tests a ratio of one; ``model_info`` holds
         ``log_estimate`` and ``log_se``. Not for
         ``estimand='dose_response'``.
+    cluster : str, optional
+        Column of cluster labels. With ``se_method='analytic'`` the
+        influence function is summed within clusters, which is Stata
+        ``teffects ra ..., vce(cluster c)`` (and ``teffects ipwra`` with
+        ``ps_covariates=``; no ``G / (G - 1)`` factor). With the bootstrap
+        whole clusters are resampled. Rows with a missing label are
+        dropped; ``model_info['n_clusters']`` reports the count. The point
+        estimate does not change.
 
     Notes
     -----
@@ -299,6 +308,7 @@ def g_computation(
             n_boot=n_boot,
             alpha=alpha,
             seed=seed,
+            cluster=cluster,
         )
     if ps_covariates is not None or se_method == "analytic":
         raise MethodIncompatibility(
@@ -308,7 +318,10 @@ def g_computation(
         )
 
     _cols = list(dict.fromkeys([y, treat, *covariates, *modifiers]))
+    if cluster is not None:
+        _cols = list(dict.fromkeys([*_cols, cluster]))
     df = data[_cols].dropna().reset_index(drop=True)
+    clusters = _cluster_codes(df, cluster)
     Y = df[y].values.astype(float)
     D = _treatment_as_float(df[treat], function="g_computation")
     # The last ``n_mod`` columns of X are the effect modifiers of the
@@ -475,12 +488,14 @@ def g_computation(
             "/ 'poisson' so that the predictions stay in range.",
         )
 
+    from ._glm_adjustment import resample_rows
+
     rng = np.random.default_rng(seed)
     boot = np.full((n_boot, len(point)), np.nan)
     n_failed = 0
     first_err: Optional[str] = None
     for b in range(n_boot):
-        idx = rng.integers(0, n, size=n)
+        idx = resample_rows(rng, n, clusters)
         try:
             if binary_contrast and np.unique(D[idx]).size < 2:
                 # no contrast of arms can be fitted on one arm
@@ -531,6 +546,9 @@ def g_computation(
         "ml_Q": type(ml_Q).__name__ if ml_Q is not None else "OLS",
         "grid": grid.tolist(),
     }
+    if clusters is not None:
+        model_info["cluster"] = cluster
+        model_info["n_clusters"] = int(clusters.max()) + 1
     if po_means is not None:
         model_info["potential_outcome_means"] = po_means
     if outcome_model != "linear":
@@ -603,6 +621,7 @@ def g_computation(
                 "seed": seed,
                 "outcome_model": outcome_model,
                 "contrast": contrast,
+                "cluster": cluster,
             },
             data=data,
             overwrite=False,
@@ -614,6 +633,20 @@ def g_computation(
 
 #: Suffix of the estimand label for each contrast.
 _CONTRAST_LABEL = {"difference": "", "ratio": " (ratio)", "odds_ratio": " (odds ratio)"}
+
+
+def _cluster_codes(df: pd.DataFrame, cluster: Optional[str]) -> Optional[np.ndarray]:
+    """Integer cluster codes of the estimation rows (``None`` without clusters)."""
+    if cluster is None:
+        return None
+    codes = np.asarray(pd.factorize(df[cluster])[0])
+    if len(codes) == 0 or codes.max() < 1:
+        raise DataInsufficient(
+            "g_computation: cluster= needs at least two clusters.",
+            recovery_hint="Drop cluster=, or use a column with several groups.",
+            diagnostics={"cluster": cluster},
+        )
+    return codes
 
 
 def _by_arm_glm(
@@ -628,15 +661,22 @@ def _by_arm_glm(
     n_boot: int,
     alpha: float,
     seed: Optional[int],
+    clusters: Optional[np.ndarray] = None,
 ) -> CausalResult:
     """Per-arm logistic / Poisson (or linear, for a ratio) outcome models."""
-    from ._glm_adjustment import check_outcome, contrast_of_means, glm_by_arm
+    from ._glm_adjustment import (
+        check_outcome,
+        contrast_of_means,
+        glm_by_arm,
+        influence_se,
+        resample_rows,
+    )
 
     check_outcome(Y, outcome_model)
     n = len(Y)
     fit = glm_by_arm(Y, D, X, estimand=estimand, model=outcome_model)
     pom, psi = fit["pom"], fit["psi"]
-    est, se, log_est, log_se = contrast_of_means(pom, psi, contrast)
+    est, se, log_est, log_se = contrast_of_means(pom, psi, contrast, clusters)
     z_crit = float(stats.norm.ppf(1 - alpha / 2))
     info: dict = {
         "estimator": "Regression adjustment (outcome regression per arm)",
@@ -648,8 +688,8 @@ def _by_arm_glm(
         "contrast": contrast,
         "pomean0": float(pom[0]),
         "pomean1": float(pom[1]),
-        "pomean0_se": float(np.sqrt(np.mean(psi[:, 0] ** 2) / n)),
-        "pomean1_se": float(np.sqrt(np.mean(psi[:, 1] ** 2) / n)),
+        "pomean0_se": influence_se(psi[:, 0], clusters),
+        "pomean1_se": influence_se(psi[:, 1], clusters),
         "ml_Q": {"linear": "OLS", "logit": "Logit", "poisson": "Poisson"}[
             outcome_model
         ],
@@ -661,7 +701,7 @@ def _by_arm_glm(
         rng = np.random.default_rng(seed)
         draws = np.full(n_boot, np.nan)
         for b in range(n_boot):
-            idx = rng.integers(0, n, size=n)
+            idx = resample_rows(rng, n, clusters)
             try:
                 bfit = glm_by_arm(
                     Y[idx], D[idx], X[idx], estimand=estimand, model=outcome_model
@@ -723,8 +763,10 @@ def _by_arm(
     n_boot: int,
     alpha: float,
     seed: Optional[int],
+    cluster: Optional[str] = None,
 ) -> CausalResult:
     """``g_computation(by_arm=True)``: an outcome regression per arm."""
+    from ._glm_adjustment import resample_rows
     from ._regression_adjustment import regression_adjustment
 
     if estimand not in ("ATE", "ATT") or ml_Q is not None:
@@ -735,8 +777,11 @@ def _by_arm(
             "machine-learning outcome model.",
         )
     ps = list(ps_covariates) if ps_covariates is not None else None
-    columns = list(dict.fromkeys([y, treat, *covariates, *(ps or [])]))
-    df = data[columns].dropna().reset_index(drop=True)
+    columns = [y, treat, *covariates, *(ps or [])]
+    if cluster is not None:
+        columns.append(cluster)
+    df = data[list(dict.fromkeys(columns))].dropna().reset_index(drop=True)
+    clusters = _cluster_codes(df, cluster)
     Y = df[y].to_numpy(dtype=float)
     D = _treatment_as_float(df[treat], function="g_computation")
     if not set(np.unique(D)).issubset({0.0, 1.0}):
@@ -757,7 +802,7 @@ def _by_arm(
                 recovery_hint="Drop ps_covariates=, or use sp.aipw for a "
                 "doubly robust estimate with a binary outcome.",
             )
-        return _by_arm_glm(
+        res = _by_arm_glm(
             Y,
             D,
             X,
@@ -768,8 +813,15 @@ def _by_arm(
             n_boot=n_boot,
             alpha=alpha,
             seed=seed,
+            clusters=clusters,
         )
-    tau, se, extra = regression_adjustment(Y, D, X, estimand=estimand, Z=Z)
+        if clusters is not None:
+            res.model_info["cluster"] = cluster
+            res.model_info["n_clusters"] = int(clusters.max()) + 1
+        return res
+    tau, se, extra = regression_adjustment(
+        Y, D, X, estimand=estimand, Z=Z, clusters=clusters
+    )
     z_crit = float(stats.norm.ppf(1 - alpha / 2))
     info = {
         "estimator": (
@@ -785,11 +837,14 @@ def _by_arm(
         "pomean0_se": extra["pomean0_se"],
         "ml_Q": "OLS",
     }
+    if clusters is not None:
+        info["cluster"] = cluster
+        info["n_clusters"] = int(clusters.max()) + 1
     if se_method == "bootstrap":
         rng = np.random.default_rng(seed)
         draws = np.full(n_boot, np.nan)
         for b in range(n_boot):
-            idx = rng.integers(0, n, size=n)
+            idx = resample_rows(rng, n, clusters)
             try:
                 draws[b] = regression_adjustment(
                     Y[idx],
