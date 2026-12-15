@@ -551,6 +551,23 @@ PYTHON_REFERENCE_ROWS: Dict[str, str] = {
     "notears": "notears (Python; Zheng et al.) notears_linear",
     "predict_cate": "econml.metalearners 0.16.0 SLearner / TLearner / XLearner",
     "cate_gain_curve": "fklearn (Python) 4.3.0 effect_curves / effect_by_segment",
+    "anm": "causal-learn (Python) 0.1.4.8 ANM",
+    "kci_test": "causal-learn (Python) 0.1.4.8 kci",
+    "resit": "lingam (Python) 1.13.0 RESIT",
+    "golem": "gcastle (Python) 1.0.4 GOLEM",
+    "notears_mlp": "notears (Python; the authors' package) 3.0 notears_nonlinear",
+    "fit_scm": "dowhy.gcm (Python) 0.14",
+    "snet": "catenets (Python) 0.2.4 SNet",
+    "fv": "numpy-financial (Python) 1.0.0 fv",
+    "interest_rate": "numpy-financial (Python) 1.0.0 rate",
+    "ipmt": "numpy-financial (Python) 1.0.0 ipmt",
+    "irr": "numpy-financial (Python) 1.0.0 irr",
+    "mirr": "numpy-financial (Python) 1.0.0 mirr",
+    "nper": "numpy-financial (Python) 1.0.0 nper",
+    "npv": "numpy-financial (Python) 1.0.0 npv",
+    "pmt": "numpy-financial (Python) 1.0.0 pmt",
+    "ppmt": "numpy-financial (Python) 1.0.0 ppmt",
+    "pv": "numpy-financial (Python) 1.0.0 pv",
 }
 
 #: Parity grades backed by an artifact that is *not* an external software

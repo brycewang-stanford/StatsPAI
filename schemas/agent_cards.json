@@ -146737,7 +146737,7 @@
       },
       "sides": [
         "py",
-        "stata",
+        "Stata",
         "R"
       ],
       "source": "reference_parity_frozen",
@@ -147044,7 +147044,7 @@
       },
       "sides": [
         "py",
-        "stata",
+        "Stata",
         "R"
       ],
       "source": "reference_parity_frozen",
@@ -147314,7 +147314,7 @@
     "cost_profile": "",
     "description": "Multiply robust causal mediation from the efficient influence function, with parametric working models or cross-fitted machine learning (DML): natural effects, path-specific effects through ordered mediators, and interventional effects with a treatment-induced confounder; one-step or TMLE. Stata cmed mr and cmed dml; R causalweight::medDML, cmedR::mrmed and dmlmed, medoutcon. Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
+      "grade": "T2",
       "grade_basis": "derived from status and sides",
       "module_id": null,
       "reference": "Stata cmed mr; the authors' program for the interventional means",
@@ -147324,7 +147324,7 @@
       },
       "sides": [
         "py",
-        "stata"
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",

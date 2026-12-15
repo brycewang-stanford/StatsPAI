@@ -68,10 +68,14 @@ def test_irr_table(case):
             ("estimate", "b"),
             ("std_error", "se"),
             ("statistic", "z"),
-            ("conf_low", "lo"),
-            ("conf_high", "hi"),
         ):
             assert a[col] == pytest.approx(b[name], rel=3e-6), (term, col)
+        # a bound is exp(log b -+ 1.96 s), s = se / b: its relative error is
+        # that of b plus 1.96 s times that of s (s = 2.7 for the constant of
+        # the random-effects model, where Linux and macOS stop 1e-5 apart)
+        tol = 3e-6 * (1.0 + 1.96 * b["se"] / b["b"])
+        for col, name in (("conf_low", "lo"), ("conf_high", "hi")):
+            assert a[col] == pytest.approx(b[name], rel=tol), (term, col)
         # the p-value multiplies the error of z by z^2 in the tail
         tol = 3e-6 * max(1.0, b["z"] ** 2)
         assert a["p_value"] == pytest.approx(b["p"], rel=tol), term

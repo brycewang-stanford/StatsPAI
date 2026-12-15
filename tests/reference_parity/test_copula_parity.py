@@ -32,7 +32,9 @@ def test_laws(ref, family):
     elliptical = "theta" not in kw
     two = copula(family, **kw, **({"corr": 0.5} if elliptical else {}))
     want = ref["law2"][family]
-    np.testing.assert_allclose(two.pdf(ref["pts2"]), want["pdf"], rtol=1e-12)
+    # SciPy < 1.16 has a t quantile one or two ulps off (stdtrit), which
+    # the t-copula density turns into ~2e-12; 1.16+ gives ~1e-15
+    np.testing.assert_allclose(two.pdf(ref["pts2"]), want["pdf"], rtol=1e-11)
     np.testing.assert_allclose(two.cdf(ref["pts2"]), want["cdf"], atol=1e-12)
     assert two.tau() == pytest.approx(want["tau"], abs=1e-12)
     # R gives lambda of the Clayton copula to 1e-10

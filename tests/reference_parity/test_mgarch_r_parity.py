@@ -122,10 +122,11 @@ def test_copula_path_at_rmgarchs_estimates():
     S2 = np.column_stack([m.filter(m.theta)[0] for m in ms])
     R, _ = step.path(b2, x, two.sample_cov(x))
     H = R * np.sqrt(S2)[:, :, None] * np.sqrt(S2)[:, None, :]
+    # the t quantile of SciPy < 1.16 is an ulp or two off (stdtrit): 4e-12
     assert np.abs(low(two.sample_cov(x)[None]) - ref("rm_copula_ML", "Qbar")).max() < (
-        1e-13
+        1e-11
     )
-    assert np.abs(low(H[DATES]) - ref("rm_copula_ML", "H")).max() < 1e-12
+    assert np.abs(low(H[DATES]) - ref("rm_copula_ML", "H")).max() < 1e-11
     ll = step.terms(b2).sum() + sum(m.filter(m.theta)[2].sum() for m in ms)
     assert ll == pytest.approx(ref("rm_copula_ML", "ll")[0], abs=1e-9)
 

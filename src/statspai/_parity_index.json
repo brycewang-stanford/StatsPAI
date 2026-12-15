@@ -18477,7 +18477,7 @@
       },
       "sides": [
         "py",
-        "stata",
+        "Stata",
         "R"
       ],
       "source": "reference_parity_frozen",
@@ -18506,7 +18506,7 @@
       },
       "sides": [
         "py",
-        "stata",
+        "Stata",
         "R"
       ],
       "source": "reference_parity_frozen",
@@ -18536,7 +18536,7 @@
       },
       "sides": [
         "py",
-        "stata"
+        "Stata"
       ],
       "source": "reference_parity_frozen",
       "status": "aligned",

@@ -16,7 +16,10 @@ import statspai as sp
 matplotlib.use("Agg")
 
 FIX = Path(__file__).parent / "_fixtures"
-DATA = pd.read_csv(FIX / "binsreg_ties.csv")
+# Parsed as text and converted by NumPy, which rounds correctly: both CSV
+# parsers of pandas < 3 put some of these 17-digit numbers an ulp off (and
+# differently on x86 and ARM), and an ulp moves an observation across a knot
+DATA = pd.read_csv(FIX / "binsreg_ties.csv", dtype=str).astype(float)
 STATA = pd.read_csv(FIX / "binsreg_ties_Stata.csv", dtype={"spec": str})
 CLASSIC = pd.read_csv(FIX / "binscatter_ties_Stata.csv")
 R_REF = pd.read_csv(FIX / "binsreg_ties_R.csv")

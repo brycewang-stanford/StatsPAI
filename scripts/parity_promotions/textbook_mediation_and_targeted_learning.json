@@ -11,7 +11,7 @@
     "tolerance": "1e-9 rel on every effect",
     "sides": [
       "py",
-      "stata",
+      "Stata",
       "R"
     ],
     "test": [
@@ -33,7 +33,7 @@
     "tolerance": "2e-7 rel on every effect",
     "sides": [
       "py",
-      "stata",
+      "Stata",
       "R"
     ],
     "test": [
@@ -53,7 +53,7 @@
     "tolerance": "2e-7 rel on every effect",
     "sides": [
       "py",
-      "stata"
+      "Stata"
     ],
     "test": [
       "tests/reference_parity/test_mediation_cmed_parity.py",

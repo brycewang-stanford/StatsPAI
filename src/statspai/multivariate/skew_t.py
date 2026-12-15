@@ -151,14 +151,12 @@ class SkewTModel:
         z = np.column_stack([(rows - self.location) / w, np.zeros(rows.shape[0])])
         if np.isinf(self.dof):
             law = stats.multivariate_normal(
-                np.zeros(d + 1),
-                big,
-                allow_singular=True,
-                seed=0,
-                abseps=1e-9,
-                releps=1e-9,
-                maxpts=200000 * (d + 1),
+                np.zeros(d + 1), big, allow_singular=True, seed=0
             )
+            # SciPy < 1.16 takes no tolerances in the frozen constructor;
+            # its cdf reads them from these attributes in every version.
+            law.abseps = law.releps = 1e-9
+            law.maxpts = 200000 * (d + 1)
             out = np.array([law.cdf(row) for row in z])
         else:
             out = np.array([self._t_cdf(row, big) for row in z])

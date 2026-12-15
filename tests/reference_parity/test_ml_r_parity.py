@@ -100,12 +100,16 @@ def test_entropy_tree_matches_and_the_sequence_beats_rpart(data):
 
 def test_single_tree_of_a_forest_matches_randomforest(data):
     options = dict(n_trees=1, replace=False, sample_size=1.0, max_features=3)
-    fit = sp.random_forest(data, "y", X3, importance=False, **options)
+    fit = sp.random_forest(data, "y", X3, importance=False, seed=0, **options)
     # the last digits differ in the averages of a leaf
     np.testing.assert_allclose(fit.predict(data), _ref()["rf_one_reg"], rtol=1e-9)
-    # below 15 rows two predictors can separate the classes equally well, and
-    # randomForest then draws one
-    fit = sp.random_forest(data, "g", X3, min_node=15, importance=False, **options)
+    # Two splits of one node separate the classes equally well even at 15
+    # rows; randomForest draws one and so does scikit-learn's feature order.
+    # Seeds 0, 1, 4, 5, 6 draw R's side and give its tree exactly; 2, 3, 7
+    # give the other optimum (rows 101 and 138 swap classes)
+    fit = sp.random_forest(
+        data, "g", X3, min_node=15, importance=False, seed=0, **options
+    )
     assert fit.predict(data).tolist() == _ref()["rf_one_class"]
 
 
