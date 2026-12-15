@@ -246,7 +246,7 @@
    "result_sha256": "7cfd234a5b2638d50a62fd6664bf32ea10efc71d758a29dafbe8437f64d8d929"
   },
   "04b_nsw_psid_original": {
-   "seconds": 1.31,
+   "seconds": 4.66,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -292,7 +292,7 @@
     "src/statspai/output/_lineage.py": "cf08e7168fbbe3c31c3979c3dc3c88d2777f50df10c132d5bb4f5b2c376c242c",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa",
-    "src/statspai/regression/logit_probit.py": "0a50a7ba4df5fbfda951ab35fa0c732317667bee73df4bc36f93f9388cf4a817",
+    "src/statspai/regression/logit_probit.py": "cf17b305810854c49e5a067fd143a3ef97b829833041b4e76128e5ef48ff33f3",
     "src/statspai/regression/ols.py": "e63d80be7cbece1d837548702eb58c57d07f48e65c6638c37eabece19b69f910"
    },
    "dependency_versions": {
@@ -689,7 +689,7 @@
    "result_sha256": "86a99865f15cd2f4723e15c576379680dbd305bf4516735203aa734aea7b2feb"
   },
   "10_nhefs_ch17_survival": {
-   "seconds": 3.66,
+   "seconds": 21.98,
    "error": null,
    "boundary_calls": [
     {
@@ -794,7 +794,7 @@
     "src/statspai/regression/_glm_fit.py": "54a5dd3ce4dd9fea9f1e9f88c08f919c30ed34f13471a869d9ade9821089c5df",
     "src/statspai/regression/_glm_hac.py": "21cdaf910879c04f12bdd4d99b9cfbd9c7d7e76e54f8b8f718e23f1906af951d",
     "src/statspai/regression/glm.py": "cf5a8d8cdd53816021eb49bcef7dc158267263be8c24f94f6f3f6825b631f0cb",
-    "src/statspai/regression/logit_probit.py": "0a50a7ba4df5fbfda951ab35fa0c732317667bee73df4bc36f93f9388cf4a817",
+    "src/statspai/regression/logit_probit.py": "cf17b305810854c49e5a067fd143a3ef97b829833041b4e76128e5ef48ff33f3",
     "src/statspai/survival/__init__.py": "6685ccdcd509223e3beba8d346586bc0902e80c25cab5d1c5ee2d5bcf50eb922",
     "src/statspai/survival/_cox_core.py": "34973aa083b43cf5f16a4f15cdc67aa5e71fa5f9422967227827d5b9067afa94",
     "src/statspai/survival/_cox_inputs.py": "573bee8d031c3ea8c1cdf903a3b6ef9561a02d1dbcd6bfe805094fc8ba056d6b",

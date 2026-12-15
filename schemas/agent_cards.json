@@ -173139,6 +173139,15 @@
             "type": "string",
             "x-statspai-role": "formula"
           },
+          "information": {
+            "default": "observed",
+            "description": "Information matrix the model-based and sandwich variances invert. ``'observed'`` is the negative Hessian of the log likelihood (Stata's ``probit``). ``'expected'`` is Fisher scoring's ``X' diag(f^2 / (p (1 - p))) X``, the one R's ``glm(family = binomial(link = \"probit\"))`` reports, also inside ``sandwich::vcovHC``. The two agree for the logit link only; point estimates are the same.",
+            "enum": [
+              "observed",
+              "expected"
+            ],
+            "type": "string"
+          },
           "marginal_effects": {
             "description": "``'average'`` (AME), ``'mean'`` (MEM), or ``'at'`` (MER).",
             "type": "string"
@@ -173242,9 +173251,9 @@
       "Stata parity module 48_probit",
       "Cross-language parity (bit-exact) vs stats::glm(family=binomial(\"probit\")) [R version 4.5.2 (2025-10-31), stats 4.5.2]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 48_probit -- tests/r_parity/48_probit.py",
       "tests/external_parity/test_gow_ding_accounting.py",
+      "tests/reference_parity/test_binary_information_parity.py",
       "tests/reference_parity/test_binary_r2_and_scls_parity.py",
-      "tests/reference_parity/test_cmtest_micsr_parity.py",
-      "tests/reference_parity/test_cmtest_reset_parity.py"
+      "tests/reference_parity/test_cmtest_micsr_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -173369,6 +173378,15 @@
             "type": "string",
             "x-statspai-role": "formula"
           },
+          "information": {
+            "default": "observed",
+            "description": "Information matrix the model-based and sandwich variances invert. ``'observed'`` is the negative Hessian of the log likelihood (Stata's ``cloglog``). ``'expected'`` is Fisher scoring's ``X' diag(f^2 / (p (1 - p))) X``, the one R's ``glm(family = binomial(link = \"cloglog\"))`` reports, also inside ``sandwich::vcovHC``. The two agree for the logit link only; point estimates are the same.",
+            "enum": [
+              "observed",
+              "expected"
+            ],
+            "type": "string"
+          },
           "marginal_effects": {
             "description": "``'average'`` (AME), ``'mean'`` (MEM), or ``'at'`` (MER).",
             "type": "string"
@@ -173435,6 +173453,7 @@
     "typical_n_min": 100,
     "validation_notes": [
       "Cross-language parity (aligned) vs stats::glm(binomial('cloglog')) [R version 4.5.2 (2025-10-31)]; tolerance coefficients 5e-5 abs (observed ~1e-5; IRLS convergence) -- tests/reference_parity/test_glm_ext_parity.py",
+      "tests/reference_parity/test_binary_information_parity.py",
       "tests/reference_parity/test_discrete_hazard_parity.py",
       "tests/reference_parity/test_profile_ci_parity.py",
       "tests/reference_parity/test_vce_grammar_stata_parity.py"
@@ -173730,7 +173749,7 @@
       "tests/external_parity/test_ding_linear_model.py",
       "tests/external_parity/test_gelman_ros_examples.py",
       "tests/reference_parity/test_binary_hc_parity.py",
-      "tests/reference_parity/test_dispersiontest_aer_parity.py"
+      "tests/reference_parity/test_binary_information_parity.py"
     ],
     "validation_status": "certified"
   },

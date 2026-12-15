@@ -5080,6 +5080,7 @@
     },
     {
       "additional_tests": [
+        "tests/reference_parity/test_binary_information_parity.py",
         "tests/reference_parity/test_discrete_hazard_parity.py",
         "tests/reference_parity/test_profile_ci_parity.py",
         "tests/reference_parity/test_vce_grammar_stata_parity.py"
@@ -12551,6 +12552,7 @@
         "tests/external_parity/test_ding_linear_model.py",
         "tests/external_parity/test_gelman_ros_examples.py",
         "tests/reference_parity/test_binary_hc_parity.py",
+        "tests/reference_parity/test_binary_information_parity.py",
         "tests/reference_parity/test_dispersiontest_aer_parity.py",
         "tests/reference_parity/test_glm_dispersion_stata_r_parity.py",
         "tests/reference_parity/test_glm_gee_b7_parity.py",
@@ -24565,6 +24567,7 @@
     {
       "additional_tests": [
         "tests/external_parity/test_gow_ding_accounting.py",
+        "tests/reference_parity/test_binary_information_parity.py",
         "tests/reference_parity/test_binary_r2_and_scls_parity.py",
         "tests/reference_parity/test_cmtest_micsr_parity.py",
         "tests/reference_parity/test_cmtest_reset_parity.py",

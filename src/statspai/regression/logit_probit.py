@@ -186,6 +186,23 @@ def _hessian(
     return _as_float_array(X.T @ (d2[:, np.newaxis] * X))
 
 
+def _expected_hessian(
+    beta: np.ndarray,
+    X: np.ndarray,
+    cdf_func: LinkFunc,
+    pdf_func: LinkFunc,
+    weights: Optional[np.ndarray] = None,
+) -> np.ndarray:
+    """Minus the expected information, ``-X' diag(f^2 / (p (1 - p))) X``."""
+    z = X @ beta
+    p = np.clip(cdf_func(z), 1e-15, 1.0 - 1e-15)
+    f = pdf_func(z)
+    d2 = -(f**2) / (p * (1.0 - p))
+    if weights is not None:
+        d2 = d2 * weights
+    return _as_float_array(X.T @ (d2[:, np.newaxis] * X))
+
+
 # Separation LP: problems with more cells than this are not certified (the
 # dense LP would cost more than the fit) and keep the hedged wording.
 _SEPARATION_LP_MAX_CELLS = 5_000_000
@@ -878,10 +895,22 @@ def _fit_binary(
     perfect_prediction: str = "drop",
     weights_as: Optional[str] = None,
     design: Optional[Any] = None,
+    information: str = "observed",
 ) -> EconometricResults:
     """
     Internal workhorse for logit / probit / cloglog estimation.
     """
+    information = str(information).lower()
+    if information not in ("observed", "expected"):
+        raise MethodIncompatibility(
+            f"{link}: information must be 'observed' or 'expected', got "
+            f"{information!r}.",
+            recovery_hint=(
+                "'observed' is Stata's probit / cloglog; 'expected' is R "
+                "glm()'s Fisher scoring."
+            ),
+            diagnostics={"information": information},
+        )
     svy = None
     if design is not None:
         from ..survey._regression_design import refuse_design_options
@@ -1115,6 +1144,11 @@ def _fit_binary(
     beta, H, ll, n_iter = _newton_raphson(
         y_vec, X_mat, link, w, maxiter, tol, info=_nr_info
     )
+    if information == "expected":
+        # Fisher scoring's information X'WX, W = f^2 / (p (1 - p)): what R's
+        # glm() inverts for every link. It equals the observed information
+        # for the logit link only.
+        H = _expected_hessian(beta, X_mat, cdf_func, pdf_func, w)
 
     # ── Variance-covariance ─────────────────────────────────────────────
     # Stata conventions (core._vcov.ml_vcov): vce(robust) carries N/(N-1),
@@ -1151,7 +1185,7 @@ def _fit_binary(
     else:
         vcov = ml_vcov(_mle_vcov(H), s_obs, kind=se_req.kind, clusters=cluster_arr)
     se_type = {
-        "nonrobust": "MLE (observed information)",
+        "nonrobust": f"MLE ({information} information)",
         "robust": "Robust (sandwich, N/(N-1))",
         "hc0": "HC0 (sandwich, no small-sample factor)",
         "hc1": "HC1 (sandwich, N/(N-K))",
@@ -1245,6 +1279,7 @@ def _fit_binary(
         "robust": robust,
         "cluster": cluster,
         "se_type": se_type,
+        "information": information,
         "n_iter": n_iter,
         # Under certified separation the MLE does not exist (Stata r(2000)):
         # Newton stops on its step rule, which is not convergence.
@@ -1804,6 +1839,7 @@ def probit(
     design: Optional[Any] = None,
     *,
     missing: MissingPolicy = "drop",
+    information: str = "observed",
 ) -> EconometricResults:
     """
     Probit regression via maximum likelihood.
@@ -1886,6 +1922,14 @@ def probit(
         too: the estimator is refitted with every replicate's weights
         and the replicate variance replaces the linearisation (R
         ``svrepdesign`` / Stata ``svy brr`` / ``svy jackknife``).
+    information : {'observed', 'expected'}, default 'observed'
+        Information matrix the model-based and sandwich variances invert.
+        ``'observed'`` is the negative Hessian of the log likelihood
+        (Stata's ``probit``). ``'expected'`` is Fisher scoring's
+        ``X' diag(f^2 / (p (1 - p))) X``, the one R's ``glm(family =
+        binomial(link = "probit"))`` reports, also inside
+        ``sandwich::vcovHC``. The two agree for the logit link only;
+        point estimates are the same.
     missing : {'drop', 'raise'} or dict, default 'drop'
         Rows with a missing value in a column the call uses (outcome,
         regressors, weights, cluster). ``'drop'`` deletes them listwise and
@@ -1942,6 +1986,7 @@ def probit(
         perfect_prediction=perfect_prediction,
         weights_as=weights_as,
         design=design,
+        information=information,
     )
 
 
@@ -1964,6 +2009,7 @@ def cloglog(
     at_values: Optional[Dict[str, float]] = None,
     perfect_prediction: str = "drop",
     weights_as: Optional[str] = None,
+    information: str = "observed",
 ) -> EconometricResults:
     """
     Complementary log-log regression via maximum likelihood.
@@ -2037,6 +2083,14 @@ def cloglog(
         predicts failure perfectly"); the omitted names and row count are
         in ``model_info``. ``'keep'`` is the pre-1.33 behaviour.
 
+    information : {'observed', 'expected'}, default 'observed'
+        Information matrix the model-based and sandwich variances invert.
+        ``'observed'`` is the negative Hessian of the log likelihood
+        (Stata's ``cloglog``). ``'expected'`` is Fisher scoring's
+        ``X' diag(f^2 / (p (1 - p))) X``, the one R's ``glm(family =
+        binomial(link = "cloglog"))`` reports, also inside
+        ``sandwich::vcovHC``. The two agree for the logit link only;
+        point estimates are the same.
     Returns
     -------
     EconometricResults
@@ -2072,6 +2126,7 @@ def cloglog(
         at_values=at_values,
         perfect_prediction=perfect_prediction,
         weights_as=weights_as,
+        information=information,
     )
 
 

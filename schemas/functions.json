@@ -82056,6 +82056,15 @@
           "type": "string",
           "x-statspai-role": "formula"
         },
+        "information": {
+          "default": "observed",
+          "description": "Information matrix the model-based and sandwich variances invert. ``'observed'`` is the negative Hessian of the log likelihood (Stata's ``probit``). ``'expected'`` is Fisher scoring's ``X' diag(f^2 / (p (1 - p))) X``, the one R's ``glm(family = binomial(link = \"probit\"))`` reports, also inside ``sandwich::vcovHC``. The two agree for the logit link only; point estimates are the same.",
+          "enum": [
+            "observed",
+            "expected"
+          ],
+          "type": "string"
+        },
         "marginal_effects": {
           "description": "``'average'`` (AME), ``'mean'`` (MEM), or ``'at'`` (MER).",
           "type": "string"
@@ -82180,6 +82189,15 @@
           "description": "Formula like ``\"y ~ x1 + x2\"``.",
           "type": "string",
           "x-statspai-role": "formula"
+        },
+        "information": {
+          "default": "observed",
+          "description": "Information matrix the model-based and sandwich variances invert. ``'observed'`` is the negative Hessian of the log likelihood (Stata's ``cloglog``). ``'expected'`` is Fisher scoring's ``X' diag(f^2 / (p (1 - p))) X``, the one R's ``glm(family = binomial(link = \"cloglog\"))`` reports, also inside ``sandwich::vcovHC``. The two agree for the logit link only; point estimates are the same.",
+          "enum": [
+            "observed",
+            "expected"
+          ],
+          "type": "string"
         },
         "marginal_effects": {
           "description": "``'average'`` (AME), ``'mean'`` (MEM), or ``'at'`` (MER).",

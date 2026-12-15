@@ -4,6 +4,16 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`sp.probit` and `sp.cloglog` take `information="expected"`.** The
+  default stays the observed information (Stata `probit` / `cloglog`).
+  `"expected"` uses the Fisher information, which is what R `glm`
+  reports for these non-canonical links. With it the SEs match R `glm`
+  to 1e-7; the remaining gap is R's IRLS stopping rule, not the formula.
+  Point estimates are the same either way, and for logit the two
+  coincide.
+
 ### Tests
 
 - **Original-data parity: three rows compared different estimators.**
