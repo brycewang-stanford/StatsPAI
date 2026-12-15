@@ -97,7 +97,9 @@ def test_equal_slopes_are_a_regression_on_the_sum():
             constraints=["x1 = x2"], tol=1e-12,
         )  # fmt: skip
         b = sp.glm("c ~ both", data=d, family="gamma", link="log", vce=vce, tol=1e-12)
-        assert a.params["x1"] == a.params["x2"]
+        # equal up to rounding: the constrained fit maps one parameter back to
+        # both slopes by a matrix product, 1 ulp apart on Linux / Windows 3.13
+        assert a.params["x1"] == pytest.approx(a.params["x2"], rel=1e-13)
         assert a.params["x1"] == pytest.approx(b.params["both"], abs=1e-9)
         assert a.std_errors["x2"] == pytest.approx(b.std_errors["both"], rel=1e-7)
 
