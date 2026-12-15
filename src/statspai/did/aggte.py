@@ -633,6 +633,13 @@ def aggte(
     if "base_period" in (result.model_info or {}):
         # sp.honest_did reads it: its bounds need the universal-base path
         agg_info["base_period"] = result.model_info["base_period"]
+    parent_pt = (result.model_info or {}).get("pretrend_test")
+    if isinstance(parent_pt, dict):
+        # The fit's test of its pre-period ATT(g,t), which every
+        # aggregation of that fit shares (as csdid's estat pretrend is), so
+        # .report() can see that the fit rejected. A key of its own:
+        # ``pretrend_test`` stays the aggregate's own test of its leads.
+        agg_info["fit_pretrend_test"] = dict(parent_pt)
     if type == "dynamic":
         # Where Sun-Abraham, stacked and BJS keep theirs, so one accessor
         # (``model_info['event_study']`` / ``sp.event_study_table``) serves

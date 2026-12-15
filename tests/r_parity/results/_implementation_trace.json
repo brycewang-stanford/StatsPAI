@@ -177,7 +177,7 @@
    "result_sha256": "eac61fccb75c2e607609475a3a54924eedfce3bc05d4c5f5b9655d68f1a0908c"
   },
   "04_csdid": {
-   "seconds": 0.9,
+   "seconds": 2.1,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -211,7 +211,7 @@
     "src/statspai/did/_cs_tv_weights.py": "2a7ff684953f87da55a88b00a46cb5f39b3feadb024919a5fb5eb4c7749c31f4",
     "src/statspai/did/_dr_common.py": "90a6a1b33834a416ab35563ed2bd0948ea3e8241da947191bddd7059d5e4bd78",
     "src/statspai/did/_validate.py": "1aee05598b2573dd7fad9f50e92ea31d68fa84ebb141db375a4043a83f0886ad",
-    "src/statspai/did/aggte.py": "07673d69bd63f0f6ea1fcb4770eff676da4d3fba200844e6800045c57b115b63",
+    "src/statspai/did/aggte.py": "98d985a4a6326a7563a21b196f112a8cba6c759f7ea08e39cf044575483ea769",
     "src/statspai/did/callaway_santanna.py": "029e695ca0e4b0a46ee70989115cfc264df87ecafa21cfc167dfc4528218e273",
     "src/statspai/exceptions.py": "3c61427fbf9b9a6d85a2916ef09a5e0ad437d6f67ed9099ddae79643888e326d",
     "src/statspai/output/_lineage.py": "840f9cbf774377182affd1c880e84626336b97f9d375e9d516ebb9032f147db9",
@@ -3458,7 +3458,7 @@
    "result_sha256": "abdd294ba707f66109a122c63e511faedab437e199bbd7e629cdabba72e06aff"
   },
   "79_didff": {
-   "seconds": 1.14,
+   "seconds": 2.86,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3490,7 +3490,7 @@
     "src/statspai/did/_cs_tv_weights.py": "2a7ff684953f87da55a88b00a46cb5f39b3feadb024919a5fb5eb4c7749c31f4",
     "src/statspai/did/_dr_common.py": "90a6a1b33834a416ab35563ed2bd0948ea3e8241da947191bddd7059d5e4bd78",
     "src/statspai/did/_validate.py": "1aee05598b2573dd7fad9f50e92ea31d68fa84ebb141db375a4043a83f0886ad",
-    "src/statspai/did/aggte.py": "07673d69bd63f0f6ea1fcb4770eff676da4d3fba200844e6800045c57b115b63",
+    "src/statspai/did/aggte.py": "98d985a4a6326a7563a21b196f112a8cba6c759f7ea08e39cf044575483ea769",
     "src/statspai/did/callaway_santanna.py": "029e695ca0e4b0a46ee70989115cfc264df87ecafa21cfc167dfc4528218e273",
     "src/statspai/did/functional_form.py": "ed947e81a06b7a019feabb7d376569b92d711122c1041547234e03875b7e3286",
     "src/statspai/output/_lineage.py": "840f9cbf774377182affd1c880e84626336b97f9d375e9d516ebb9032f147db9",

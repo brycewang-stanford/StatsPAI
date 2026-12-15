@@ -323,6 +323,9 @@ def _did_report(result: Any) -> Optional[Dict[str, Any]]:
     mi = getattr(result, "model_info", None) or {}
     es = mi.get("event_study") if isinstance(mi, dict) else None
     pt = mi.get("pretrend_test") if isinstance(mi, dict) else None
+    if pt is None and isinstance(mi, dict):
+        # sp.aggte: the test of the fit the aggregate came from
+        pt = mi.get("fit_pretrend_test")
     if not isinstance(es, pd.DataFrame) or "relative_time" not in es:
         return None
     coef = "att" if "att" in es else ("estimate" if "estimate" in es else None)
@@ -386,11 +389,11 @@ def _did_report(result: Any) -> Optional[Dict[str, Any]]:
             "conventional estimate carries the bias of the differential trend."
         )
     elif p_pre is None:
-        # e.g. an sp.aggte aggregate: it does not carry the test of the fit
-        # it came from, so "did not reject" would describe a test not run.
+        # e.g. a fit with pretest="none": "did not reject" would describe
+        # a test that was not run.
         rep["basis"].append(
-            "no pre-trend test is attached to this result (an sp.aggte "
-            "aggregate does not carry the test of the fit it came from). A "
+            "no pre-trend test is attached to this result (it was not run "
+            "for this fit). A "
             f"test would have power {power:.2f} against a linear differential "
             f"trend of {slope:.3g} per period, the trend that would move the "
             "truth out of the conventional interval, so parallel trends "

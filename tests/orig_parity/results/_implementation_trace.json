@@ -92,7 +92,7 @@
    "result_sha256": "0770f9a37e8bc72e9f338d602037715ba70cb032401b8582095eebed942621b2"
   },
   "02_mpdta_original": {
-   "seconds": 0.88,
+   "seconds": 2.03,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -124,7 +124,7 @@
     "src/statspai/did/_cs_tv_weights.py": "2a7ff684953f87da55a88b00a46cb5f39b3feadb024919a5fb5eb4c7749c31f4",
     "src/statspai/did/_dr_common.py": "90a6a1b33834a416ab35563ed2bd0948ea3e8241da947191bddd7059d5e4bd78",
     "src/statspai/did/_validate.py": "1aee05598b2573dd7fad9f50e92ea31d68fa84ebb141db375a4043a83f0886ad",
-    "src/statspai/did/aggte.py": "07673d69bd63f0f6ea1fcb4770eff676da4d3fba200844e6800045c57b115b63",
+    "src/statspai/did/aggte.py": "98d985a4a6326a7563a21b196f112a8cba6c759f7ea08e39cf044575483ea769",
     "src/statspai/did/callaway_santanna.py": "029e695ca0e4b0a46ee70989115cfc264df87ecafa21cfc167dfc4528218e273",
     "src/statspai/output/_lineage.py": "840f9cbf774377182affd1c880e84626336b97f9d375e9d516ebb9032f147db9",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",

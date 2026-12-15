@@ -127,9 +127,7 @@ def test_honest_did_accepts_the_names_the_literature_uses_for_the_bound():
         assert got.equals(ref)
 
 
-def test_aggregate_without_a_pretrend_test_does_not_claim_one_was_run():
-    # sp.aggte results carry no pre-trend test. The basis used to say "not
-    # rejecting is weak evidence" for a panel whose own test rejects.
+def _violated_panel():
     df = sp.dgp_did(
         n_units=200,
         n_periods=10,
@@ -139,11 +137,37 @@ def test_aggregate_without_a_pretrend_test_does_not_claim_one_was_run():
         seed=1,
     )
     df["first_treat"] = df["first_treat"].fillna(0)
+    return df
+
+
+def test_aggregate_reports_the_rejecting_pretrend_test_of_its_fit():
+    # sp.aggte used to drop the fit's pre-trend test, so the report of a
+    # dynamic aggregate could not see that parallel trends were rejected.
+    df = _violated_panel()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         cs = sp.callaway_santanna(df, y="y", g="first_treat", t="time", i="unit")
-        rep = sp.aggte(cs, type="dynamic").report()
-    assert cs.report()["pretrend_pvalue"] < 0.05
+        agg = sp.aggte(cs, type="dynamic")
+        rep = agg.report()
+    p_fit = cs.model_info["pretrend_test"]["pvalue"]
+    assert p_fit < 0.05
+    assert agg.model_info["fit_pretrend_test"]["pvalue"] == p_fit
+    assert rep["pretrend_pvalue"] == p_fit
+    text = " ".join(rep["basis"])
+    assert "rejects parallel trends" in text
+    assert "not rejecting" not in text
+
+
+def test_fit_without_a_pretrend_test_does_not_claim_one_was_run():
+    # pretest="none": the basis used to say "not rejecting is weak
+    # evidence" about a test that was never run.
+    df = _violated_panel()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        cs = sp.callaway_santanna(
+            df, y="y", g="first_treat", t="time", i="unit", pretest="none"
+        )
+        rep = cs.report()
     assert "pretrend_pvalue" not in rep
     text = " ".join(rep["basis"])
     assert "no pre-trend test is attached" in text
