@@ -17,30 +17,25 @@ uses all 1629 rows.
 
 WHICH StatsPAI SURFACE?
 -----------------------
-The two survival-flavoured StatsPAI entry points do **not** target a
-point-treatment IP-weighted hazard ratio:
+  * ``sp.cox`` fits the unweighted and the IP-weighted Cox hazard ratio
+    (Efron ties, ``weights=`` the stabilized IP weights, the robust
+    sandwich SE), the estimators ``survival::coxph`` runs on the R side.
+  * ``sp.glm(family='binomial')`` fits the book's pooled-logistic hazard
+    (Program 17.4), whose ``qsmk`` odds ratio approximates the hazard
+    ratio; both sides report it as its own row.
+  * The IP-weighted 120-month survival curves come from the full
+    Program 17.4 model with ``qsmk`` x time interactions.
 
-  * ``sp.ltmle_survival`` is a *dynamic-regime longitudinal TMLE* for
-    discrete-time survival with time-varying treatment/confounding; it
-    reports counterfactual survival curves, an RMST contrast and a
-    terminal risk difference -- not a hazard ratio -- and forcing a
-    static point treatment through it mis-specifies the targeting.
-  * ``sp.ipcw`` produces inverse-probability-of-*censoring* weights, a
-    different nuisance object.
-
-So, per the brief, we compute the **package-consistent IP-weighted
-pooled-logistic hazard** -- this *is* the book's Program 17.4 method.
 The treatment weights come from the same logistic propensity model that
 StatsPAI's ``sp.ipw`` uses (built via the shared ``book_design`` linear
 predictor; we cross-check that ``sp.ipw`` recovers the identical
-propensity scores).  We then fit the stabilized IP-weighted person-month
-pooled-logistic hazard and read off:
+propensity scores).
 
-  * the IP-weighted hazard ratio (simple model: a single qsmk log-OR),
-  * the IP-weighted 120-month survival curves and their difference
-    (full Program-17.4 model with qsmk x time interactions).
-
-For contrast we also report the *unweighted* hazard ratio.
+Through 1.53 the two hazard-ratio rows ran the pooled-logistic model on
+this side and ``coxph`` on the R side, so they compared two estimators
+and sat 5.7e-5 and 4.8e-4 apart. ``sp.ltmle_survival`` (a dynamic-regime
+longitudinal TMLE) and ``sp.ipcw`` (censoring weights) target other
+quantities and are not used.
 
 ANCHORS
 -------
@@ -166,31 +161,42 @@ def main() -> None:
     long = to_person_month(df)
     B = sm.families.Binomial()
 
-    # (1) Unweighted hazard ratio (contrast): simple pooled-logistic.
-    plr_u = smf.glm("event ~ qsmk + time + timesq", data=long, family=B).fit()
-    hr_unw = float(np.exp(plr_u.params["qsmk"]))
+    # (1) Unweighted Cox hazard ratio (contrast), Efron ties as coxph.
+    cox_u = sp.cox(data=df, duration="survtime", event="death", x=["qsmk"])
+    hr_unw = float(np.exp(cox_u.params["qsmk"]))
 
-    # (2) IP-weighted hazard ratio: stabilized-weighted simple pooled
-    #     logistic; the qsmk log-OR is the IP-weighted (approximate)
-    #     log hazard ratio.  Robust (cluster-on-id) SE.
-    plr_w = smf.glm(
-        "event ~ qsmk + time + timesq",
-        data=long,
-        family=B,
-        var_weights=long["sw"].to_numpy(),
-    ).fit()
-    loghr = float(plr_w.params["qsmk"])
-    # Cluster-robust SE on subject id for the weighted fit.
-    plr_w_rob = smf.glm(
-        "event ~ qsmk + time + timesq",
-        data=long,
-        family=B,
-        var_weights=long["sw"].to_numpy(),
-    ).fit(cov_type="cluster", cov_kwds={"groups": long["id"].to_numpy()})
-    se_loghr = float(plr_w_rob.bse["qsmk"])
+    # (2) IP-weighted Cox hazard ratio with the robust (sandwich) SE, as
+    #     coxph(weights = sw, robust = TRUE). Through 1.53 these two rows
+    #     ran the pooled-logistic model below while the R side ran coxph,
+    #     two different estimators; the pooled-logistic HRs are now rows
+    #     of their own.
+    cox_w = sp.cox(
+        data=df,
+        duration="survtime",
+        event="death",
+        x=["qsmk"],
+        weights="sw",
+        robust="robust",
+    )
+    loghr = float(cox_w.params["qsmk"])
+    se_loghr = float(cox_w.std_errors["qsmk"])
     hr_ipw = float(np.exp(loghr))
     hr_lo = float(np.exp(loghr - 1.959964 * se_loghr))
     hr_hi = float(np.exp(loghr + 1.959964 * se_loghr))
+
+    # (2b) The book's discrete-time approximation: a pooled logistic
+    #      hazard whose qsmk odds ratio stands in for the hazard ratio.
+    plr_formula = "event ~ qsmk + time + timesq"
+    hr_unw_plr = float(
+        np.exp(sp.glm(plr_formula, data=long, family="binomial").params["qsmk"])
+    )
+    hr_ipw_plr = float(
+        np.exp(
+            sp.glm(plr_formula, data=long, family="binomial", weights="sw").params[
+                "qsmk"
+            ]
+        )
+    )
 
     # (3) Full Program 17.4: IP-weighted survival curves with qsmk x time
     #     interactions; report 120-month survival under quit / no-quit.
@@ -231,17 +237,40 @@ def main() -> None:
             se=se_loghr,
             n=n,
             published=1.00,
-            citation="Hern\u00e1n-Robins, What If \u00a717.4 (IP-weighted hazard ratio; "
-            "pooled-logistic, package-consistent)",
+            citation="Hern\u00e1n-Robins, What If \u00a717.4 "
+            "(IP-weighted Cox hazard ratio)",
             extra={
                 "log_hr": loghr,
                 "ci": [hr_lo, hr_hi],
                 "se_is_on": "log-HR scale",
                 "n_death": n_death,
                 "published_hint": 1.05,
-                "note": "gold (R weighted Cox) HR=1.001 CI (0.77,1.30); "
-                "book effect is essentially null",
+                "note": "book effect is essentially null",
             },
+        ),
+        OrigRecord(
+            module=MODULE,
+            side="py",
+            statistic="hr_unweighted_pooled_logistic",
+            estimate=hr_unw_plr,
+            se=None,
+            n=n,
+            published=1.39,
+            citation="Hern\u00e1n-Robins, What If \u00a717 "
+            "(unadjusted pooled-logistic hazard ratio)",
+            extra={"scale": "hazard ratio (pooled-logistic odds ratio)"},
+        ),
+        OrigRecord(
+            module=MODULE,
+            side="py",
+            statistic="hr_ipweighted_pooled_logistic",
+            estimate=hr_ipw_plr,
+            se=None,
+            n=n,
+            published=1.00,
+            citation="Hern\u00e1n-Robins, What If Program 17.4 "
+            "(IP-weighted pooled-logistic hazard ratio)",
+            extra={"scale": "hazard ratio (pooled-logistic odds ratio)"},
         ),
         OrigRecord(
             module=MODULE,
@@ -289,8 +318,8 @@ def main() -> None:
             "n_death": n_death,
             "survtime_rule": "ifelse(death==0,120,(yrdth-83)*12+modth)",
             "statspai_surface": "sp.ipw propensity (cross-checked) + "
-            "package-consistent IP-weighted pooled-logistic "
-            "hazard (book Program 17.4)",
+            "sp.cox (unweighted / IP-weighted, robust SE) + sp.glm "
+            "pooled-logistic hazard (book Program 17.4)",
             "sw_mean": float(sw.mean()),
             "sw_min": float(sw.min()),
             "sw_max": float(sw.max()),

@@ -99,7 +99,7 @@
 
 ### Treatment effects, matching, sensitivity, designs
 
-- **`sp.match(ties=)` 三种口径**：默认按数据行序取第一个，与 `arm::matching`（不放回）一致；`"matchit"` 是 MatchIt 的规则（在按得分排好的全体单位里离得最近的一个，同距取左侧；ratio > 1 时从该侧上一次配到的位置起算）。规则由 MatchIt 4.7.2 的黑箱输出推出，没有读源码，实现在 `matching/_matchit_ties.py`。不要把默认改成 `"matchit"`。
+- **`sp.match(ties=)` 三种口径**：默认按数据行序取第一个，与 `arm::matching`（不放回）一致；`"matchit"` 是 MatchIt 的规则（在按得分排好的全体单位里离得最近的一个，同距取左侧；ratio > 1 时从该侧上一次配到的位置起算）。规则由 MatchIt 4.7.2 的黑箱输出推出，没有读源码，实现在 `matching/_matchit_ties.py`。不要把默认改成 `"matchit"`。第二份独立夹具（`test_matchit_ties_parity.py`，800 单位、24 个协变量格子，得分由协变量估计，含卡尺、三种 `m_order`、ratio = 2）逐对一致（2026-12-15）。**用我们自己估计的得分时仍可能差一对**：R `glm` 给协变量完全相同的两个单位的得分可以差一个 ulp，MatchIt 于是取严格更近的那个，我们两者相等、按并列规则取另一个。LaLonde 上正是这样（处理行 131，对照行 560 / 593），ATT 差 0.76%；把 MatchIt 的得分以 17 位有效数字传给 `pscore=` 后差 3e-15（`orig_parity/04` 的 `psm_att_matchit_score` 行）。这是参考实现的数值，不要去复制。
 - **`sp.nnmatch` 的 `dtol=0`** 复现 `nnmatch.ado`：权重是 float32，累加是 float64。默认 `dtol=1e-8` 等价于整数精确计算，两者在带权重时可以不同。
 - **`sp.tebalance` 的加权方差用 Stata 口径**，与 `sp.ps_balance` 不同，不要合并成一个。
 - **`sp.rosenbaum_mstat`**：R 的区间端点受 `uniroot` 容差限制（约 1e-4），比对区间时用这个容差，比对偏差值用 1e-10。

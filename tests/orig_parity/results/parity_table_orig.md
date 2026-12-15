@@ -34,7 +34,8 @@ Data source: `MatchIt::lalonde` (614 obs)
 |---|---:|---:|---:|---:|---:|---|
 | `naive_ols_att` | -635 | -635 | -8498 | 6.8e-15 | 0.93 | Dehejia-Wahba (1999) Table 3, naive OLS |
 | `adj_ols_att` | 1548 | 1548 | 218 | 2.1e-15 | 6.1 | Dehejia-Wahba (1999) Table 3, covariate-adjusted OLS |
-| `psm_att` | 1969 | 2007 | 1794 | 0.019 | 0.097 | Dehejia-Wahba (1999) Table 4, PSM 1:1 NN |
+| `psm_att` | 1992 | 2007 | 1794 | 0.0076 | 0.11 | Dehejia-Wahba (1999) Table 4, PSM 1:1 NN |
+| `psm_att_matchit_score` | 2007 | 2007 | 1794 | 3.1e-15 | 0.12 | Dehejia-Wahba (1999) Table 4, PSM 1:1 NN (MatchIt's scores) |
 
 ## Module `04b_nsw_psid_original`
 Data source: `causalsens::lalonde.psid` (2675 obs)
@@ -89,15 +90,17 @@ Data source: `sp.datasets.nhefs (NHEFS / What If)` (1566 obs)
 | `om_effect_smkint40` | 4.426 | 4.426 | 4.43 | 7.9e-12 | 0.00088 | Hernán-Robins, What If Program 15.1 (effect at smokeintensity=40) |
 | `ps_in_outcome_ate` | 3.454 | 3.454 | 3.5 | 3.6e-12 | 0.013 | Hernán-Robins, What If Program 15.3 (PS as covariate) |
 | `ps_decile_ate` | 3.358 | 3.358 | 3.5 | 3.7e-12 | 0.041 | Hernán-Robins, What If Program 15.4 (PS-decile stratification) |
-| `gcomp_std_ate` | 3.463 | 3.517 | 3.5 | 0.016 | 0.011 | Hernán-Robins, What If Ch.15 (standardized marginal ATE, cross-ref) |
+| `gcomp_std_ate` | 3.517 | 3.517 | 3.5 | 4.2e-12 | 0.005 | Hernán-Robins, What If Ch.15 (standardized marginal ATE, cross-ref) |
 
 ## Module `10_nhefs_ch17_survival`
 Data source: `sp.datasets.nhefs() full sample (NHEFS / What If)` (1629 obs)
 
 | stat | sp | R | published | rel(sp vs R) | rel(sp vs published) | citation |
 |---|---:|---:|---:|---:|---:|---|
-| `hr_unweighted` | 1.395 | 1.395 | 1.39 | 5.7e-05 | 0.0033 | Hernán-Robins, What If §17 (unadjusted qsmk hazard ratio) |
-| `hr_ipweighted` | 1.001 | 1.001 | 1 | 0.00048 | 0.00081 | Hernán-Robins, What If §17.4 (IP-weighted hazard ratio; pooled-logistic, package-consistent) |
+| `hr_unweighted` | 1.395 | 1.395 | 1.39 | 2.6e-09 | 0.0032 | Hernán-Robins, What If §17 (unadjusted qsmk hazard ratio) |
+| `hr_ipweighted` | 1.001 | 1.001 | 1 | 5e-11 | 0.0013 | Hernán-Robins, What If §17.4 (IP-weighted Cox hazard ratio) |
+| `hr_unweighted_pooled_logistic` | 1.395 | 1.395 | 1.39 | 3.9e-12 | 0.0033 | Hernán-Robins, What If §17 (unadjusted pooled-logistic hazard ratio) |
+| `hr_ipweighted_pooled_logistic` | 1.001 | 1.001 | 1 | 8.3e-12 | 0.00081 | Hernán-Robins, What If Program 17.4 (IP-weighted pooled-logistic hazard ratio) |
 | `surv120_noquit` | 0.8047 | 0.8047 | 0.805 | 2.1e-11 | 0.00043 | Hernán-Robins, What If Program 17.4 (IP-weighted S(120), A=0) |
 | `surv120_quit` | 0.8067 | 0.8067 | 0.807 | 1.6e-10 | 0.00041 | Hernán-Robins, What If Program 17.4 (IP-weighted S(120), A=1) |
 | `surv120_diff` | 0.002016 | 0.002016 | 0.002 | 5.1e-08 | 0.0078 | Hernán-Robins, What If Program 17.4 (IP-weighted 120-month survival difference, quit - no-quit) |

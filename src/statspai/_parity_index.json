@@ -18027,6 +18027,7 @@
         "tests/reference_parity/test_match_ties_parity.py",
         "tests/reference_parity/test_matching_parity.py",
         "tests/reference_parity/test_matchit_constraints_parity.py",
+        "tests/reference_parity/test_matchit_ties_parity.py",
         "tests/reference_parity/test_nnmatch_teffects_parity.py",
         "tests/reference_parity/test_nnmatch_weight_rounding_stata.py",
         "tests/reference_parity/test_nnmatch_weights_ado_parity.py",

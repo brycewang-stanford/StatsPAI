@@ -6,8 +6,8 @@
       "module": "09_nhefs_ch15_outcome",
       "side": "py",
       "statistic": "om_qsmk_main_coef",
-      "estimate": 2.559594092574803,
-      "se": 0.8091486133672138,
+      "estimate": 2.5595940925747986,
+      "se": 0.8091486133672157,
       "n": 1566,
       "published": 2.56,
       "citation": "Hern\u00e1n-Robins, What If Program 15.1 (qsmk main coef)",
@@ -19,8 +19,8 @@
       "module": "09_nhefs_ch15_outcome",
       "side": "py",
       "statistic": "om_qsmk_x_smkint",
-      "estimate": 0.046662839486499075,
-      "se": 0.03514477415823393,
+      "estimate": 0.04666283948649937,
+      "se": 0.03514477415823397,
       "n": 1566,
       "published": 0.0467,
       "citation": "Hern\u00e1n-Robins, What If Program 15.1 (qsmk:smokeintensity)",
@@ -30,7 +30,7 @@
       "module": "09_nhefs_ch15_outcome",
       "side": "py",
       "statistic": "om_effect_smkint5",
-      "estimate": 2.7929082900072983,
+      "estimate": 2.7929082900072957,
       "se": null,
       "n": 1566,
       "published": 2.79,
@@ -41,7 +41,7 @@
       "module": "09_nhefs_ch15_outcome",
       "side": "py",
       "statistic": "om_effect_smkint40",
-      "estimate": 4.426107672034766,
+      "estimate": 4.426107672034774,
       "se": null,
       "n": 1566,
       "published": 4.43,
@@ -52,8 +52,8 @@
       "module": "09_nhefs_ch15_outcome",
       "side": "py",
       "statistic": "ps_in_outcome_ate",
-      "estimate": 3.454262537787482,
-      "se": 0.45954206498106664,
+      "estimate": 3.454262537787477,
+      "se": 0.45954206498106703,
       "n": 1566,
       "published": 3.5,
       "citation": "Hern\u00e1n-Robins, What If Program 15.3 (PS as covariate)",
@@ -63,8 +63,8 @@
       "module": "09_nhefs_ch15_outcome",
       "side": "py",
       "statistic": "ps_decile_ate",
-      "estimate": 3.3580062000124853,
-      "se": 0.45827571078688817,
+      "estimate": 3.35800620001247,
+      "se": 0.4582757107868879,
       "n": 1566,
       "published": 3.5,
       "citation": "Hern\u00e1n-Robins, What If Program 15.4 (PS-decile stratification)",
@@ -74,8 +74,8 @@
       "module": "09_nhefs_ch15_outcome",
       "side": "py",
       "statistic": "gcomp_std_ate",
-      "estimate": 3.4626218292255944,
-      "se": 0.4575173087140193,
+      "estimate": 3.5173742008853384,
+      "se": 0.4691060127485156,
       "n": 1566,
       "published": 3.5,
       "citation": "Hern\u00e1n-Robins, What If Ch.15 (standardized marginal ATE, cross-ref)",
@@ -85,20 +85,20 @@
   "extra": {
     "data_source": "sp.datasets.nhefs (NHEFS / What If)",
     "n_obs": 1566,
-    "ps_min": 0.05100076394667323,
-    "ps_max": 0.7768887018776459,
-    "ps_mean": 0.25734355044699886,
+    "ps_min": 0.051000763946673126,
+    "ps_max": 0.7768887018776448,
+    "ps_mean": 0.25734355044699875,
     "ci_ps_in_outcome": [
-      2.5528786316053838,
-      4.35564644396958
+      2.552878631605378,
+      4.355646443969576
     ],
     "ci_ps_decile": [
-      2.4591026420476254,
-      4.256909757977345
+      2.4591026420476108,
+      4.256909757977329
     ],
     "ci_gcomp": [
-      2.5692276506403866,
-      4.432893454242218
+      2.6352059536153662,
+      4.469788780879766
     ]
   }
 }

@@ -18,7 +18,7 @@
       "side": "py",
       "statistic": "adj_ols_att",
       "estimate": 1548.2438019996132,
-      "se": 740.5760491329546,
+      "se": 740.5760491329534,
       "n": 614,
       "published": 218,
       "citation": "Dehejia-Wahba (1999) Table 3, covariate-adjusted OLS",
@@ -28,12 +28,29 @@
       "module": "04_lalonde_original",
       "side": "py",
       "statistic": "psm_att",
-      "estimate": 1968.7997158558555,
-      "se": 1178.209472851439,
+      "estimate": 1991.6152735135133,
+      "se": 1183.6868989112588,
       "n": 614,
       "published": 1794,
       "citation": "Dehejia-Wahba (1999) Table 4, PSM 1:1 NN",
-      "extra": {}
+      "extra": {
+        "ties": "matchit",
+        "note": "Same search as MatchIt. One treated unit (row 131) differs: its two nearest controls (rows 560 and 593) have identical covariates, and R's glm gives them scores one ulp apart, so MatchIt takes the strictly closer one; StatsPAI's scores for the two are equal and the tie rule takes the other. psm_att_matchit_score runs the same matching on MatchIt's scores."
+      }
+    },
+    {
+      "module": "04_lalonde_original",
+      "side": "py",
+      "statistic": "psm_att_matchit_score",
+      "estimate": 2006.8638140540538,
+      "se": 1183.6868989112588,
+      "n": 614,
+      "published": 1794,
+      "citation": "Dehejia-Wahba (1999) Table 4, PSM 1:1 NN (MatchIt's scores)",
+      "extra": {
+        "ties": "matchit",
+        "pscore": "MatchIt distance, %.17g"
+      }
     }
   ],
   "extra": {

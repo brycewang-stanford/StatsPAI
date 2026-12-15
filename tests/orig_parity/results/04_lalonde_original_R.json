@@ -34,6 +34,17 @@
       "published": 1794,
       "citation": "Dehejia-Wahba (1999) Table 4, PSM 1:1 NN",
       "extra": []
+    },
+    {
+      "module": "04_lalonde_original",
+      "side": "R",
+      "statistic": "psm_att_matchit_score",
+      "estimate": 2006.86381405406,
+      "se": null,
+      "n": 614,
+      "published": 1794,
+      "citation": "Dehejia-Wahba (1999) Table 4, PSM 1:1 NN (MatchIt's scores)",
+      "extra": []
     }
   ],
   "extra": {

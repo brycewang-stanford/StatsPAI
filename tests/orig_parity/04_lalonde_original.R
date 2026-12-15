@@ -48,6 +48,15 @@ control_y <- md$re78[md$treat == 0]
 control_w <- md$weights[md$treat == 0]
 psm_att <- mean(treated_y) - sum(control_y * control_w) / sum(control_w)
 
+# MatchIt's own scores, to 17 significant digits (a double round-trips),
+# so the Python side can match on exactly these numbers. They pin the
+# matching rule apart from the score: two controls with identical
+# covariates (rows 560 and 593) get scores one ulp apart here, which
+# decides one treated unit's match under MatchIt's tie rule.
+write.csv(data.frame(matchit_ps = sprintf("%.17g", m$distance)),
+          file.path(DATA_DIR, "04_lalonde_matchit_distance.csv"),
+          row.names = FALSE)
+
 build_row <- function(stat, est, se, n, published, citation) {
   list(module = jsonlite::unbox("04_lalonde_original"),
        side = jsonlite::unbox("R"),
@@ -76,7 +85,11 @@ rows <- list(
   build_row("psm_att",
             psm_att, NA_real_, nrow(lalonde),
             1794,
-            "Dehejia-Wahba (1999) Table 4, PSM 1:1 NN")
+            "Dehejia-Wahba (1999) Table 4, PSM 1:1 NN"),
+  build_row("psm_att_matchit_score",
+            psm_att, NA_real_, nrow(lalonde),
+            1794,
+            "Dehejia-Wahba (1999) Table 4, PSM 1:1 NN (MatchIt's scores)")
 )
 
 payload <- list(

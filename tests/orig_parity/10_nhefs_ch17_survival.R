@@ -91,8 +91,10 @@ s0 <- tail(cumprod(1 - h0), 1)   # never quit
 s1 <- tail(cumprod(1 - h1), 1)   # quit
 surv_diff <- s1 - s0             # quit - no quit (book +0.002)
 
-# Simple IP-weighted pooled-logistic HR (single qsmk log-OR), to match
-# the Python "hr_ipweighted" pooled-logistic anchor.
+# Simple pooled-logistic HRs (a single qsmk log-OR, the book's
+# discrete-time approximation), unweighted and IP-weighted.
+plr_u <- glm(event ~ qsmk + time + timesq, data = long, family = binomial())
+hr_unw_plr <- unname(exp(coef(plr_u)["qsmk"]))
 plr_s <- suppressWarnings(
   glm(event ~ qsmk + time + timesq, data = long,
       weights = sw, family = binomial()))
@@ -117,6 +119,14 @@ rows <- list(
                     hr_pooled_logistic = hr_ipw_plr,
                     published_hint = 1.05,
                     evalue_point = evalue_point)),
+  list(module = MODULE, side = "R", statistic = "hr_unweighted_pooled_logistic",
+       estimate = hr_unw_plr, se = NULL, n = n, published = 1.39,
+       citation = "Hernán-Robins, What If §17 (unadjusted pooled-logistic hazard ratio)",
+       extra = list(scale = "hazard ratio (pooled-logistic odds ratio)")),
+  list(module = MODULE, side = "R", statistic = "hr_ipweighted_pooled_logistic",
+       estimate = hr_ipw_plr, se = NULL, n = n, published = 1.00,
+       citation = "Hernán-Robins, What If Program 17.4 (IP-weighted pooled-logistic hazard ratio)",
+       extra = list(scale = "hazard ratio (pooled-logistic odds ratio)")),
   list(module = MODULE, side = "R", statistic = "surv120_noquit",
        estimate = s0, se = NULL, n = n, published = 0.805,
        citation = "Hernán-Robins, What If Program 17.4 (IP-weighted S(120), A=0)",

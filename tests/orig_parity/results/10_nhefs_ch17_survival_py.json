@@ -6,7 +6,7 @@
       "module": "10_nhefs_ch17_survival",
       "side": "py",
       "statistic": "hr_unweighted",
-      "estimate": 1.3945834115640434,
+      "estimate": 1.3945034299809884,
       "se": null,
       "n": 1629,
       "published": 1.39,
@@ -20,28 +20,54 @@
       "module": "10_nhefs_ch17_survival",
       "side": "py",
       "statistic": "hr_ipweighted",
-      "estimate": 1.0008101092086317,
-      "se": 0.13429685946822764,
+      "estimate": 1.0012947186503196,
+      "se": 0.13409604533632374,
       "n": 1629,
       "published": 1.0,
-      "citation": "Hern\u00e1n-Robins, What If \u00a717.4 (IP-weighted hazard ratio; pooled-logistic, package-consistent)",
+      "citation": "Hern\u00e1n-Robins, What If \u00a717.4 (IP-weighted Cox hazard ratio)",
       "extra": {
-        "log_hr": 0.0008097812472777147,
+        "log_hr": 0.0012938812248701468,
         "ci": [
-          0.7691977205899458,
-          1.302163082238449
+          0.7698731329000571,
+          1.3022809483172033
         ],
         "se_is_on": "log-HR scale",
         "n_death": 318,
         "published_hint": 1.05,
-        "note": "gold (R weighted Cox) HR=1.001 CI (0.77,1.30); book effect is essentially null"
+        "note": "book effect is essentially null"
+      }
+    },
+    {
+      "module": "10_nhefs_ch17_survival",
+      "side": "py",
+      "statistic": "hr_unweighted_pooled_logistic",
+      "estimate": 1.3945834115054014,
+      "se": null,
+      "n": 1629,
+      "published": 1.39,
+      "citation": "Hern\u00e1n-Robins, What If \u00a717 (unadjusted pooled-logistic hazard ratio)",
+      "extra": {
+        "scale": "hazard ratio (pooled-logistic odds ratio)"
+      }
+    },
+    {
+      "module": "10_nhefs_ch17_survival",
+      "side": "py",
+      "statistic": "hr_ipweighted_pooled_logistic",
+      "estimate": 1.000810109208345,
+      "se": null,
+      "n": 1629,
+      "published": 1.0,
+      "citation": "Hern\u00e1n-Robins, What If Program 17.4 (IP-weighted pooled-logistic hazard ratio)",
+      "extra": {
+        "scale": "hazard ratio (pooled-logistic odds ratio)"
       }
     },
     {
       "module": "10_nhefs_ch17_survival",
       "side": "py",
       "statistic": "surv120_noquit",
-      "estimate": 0.804651646047153,
+      "estimate": 0.8046516460472259,
       "se": null,
       "n": 1629,
       "published": 0.805,
@@ -54,7 +80,7 @@
       "module": "10_nhefs_ch17_survival",
       "side": "py",
       "statistic": "surv120_quit",
-      "estimate": 0.8066672505176753,
+      "estimate": 0.8066672505177506,
       "se": null,
       "n": 1629,
       "published": 0.807,
@@ -67,15 +93,15 @@
       "module": "10_nhefs_ch17_survival",
       "side": "py",
       "statistic": "surv120_diff",
-      "estimate": 0.002015604470522292,
+      "estimate": 0.0020156044705246234,
       "se": null,
       "n": 1629,
       "published": 0.002,
       "citation": "Hern\u00e1n-Robins, What If Program 17.4 (IP-weighted 120-month survival difference, quit - no-quit)",
       "extra": {
         "scale": "survival difference",
-        "s_noquit": 0.804651646047153,
-        "s_quit": 0.8066672505176753
+        "s_noquit": 0.8046516460472259,
+        "s_quit": 0.8066672505177506
       }
     }
   ],
@@ -84,16 +110,16 @@
     "n_obs": 1629,
     "n_death": 318,
     "survtime_rule": "ifelse(death==0,120,(yrdth-83)*12+modth)",
-    "statspai_surface": "sp.ipw propensity (cross-checked) + package-consistent IP-weighted pooled-logistic hazard (book Program 17.4)",
+    "statspai_surface": "sp.ipw propensity (cross-checked) + sp.cox (unweighted / IP-weighted, robust SE) + sp.glm pooled-logistic hazard (book Program 17.4)",
     "sw_mean": 0.9990652267604926,
-    "sw_min": 0.33123581884730974,
+    "sw_min": 0.33123581884730957,
     "sw_max": 4.205431821260502,
     "ipw_pscore_min": 0.05100076394691856,
     "ipw_pscore_max": 0.7768887018773825,
     "ltmle_survival_note": "sp.ltmle_survival targets dynamic-regime RMST/risk-difference, not a point-treatment HR; sp.ipcw yields censoring weights -- neither cleanly gives this estimand",
     "hr_ipw_ci": [
-      0.7691977205899458,
-      1.302163082238449
+      0.7698731329000571,
+      1.3022809483172033
     ],
     "published_hr_hint": 1.05,
     "published_hr_ci_hint": [

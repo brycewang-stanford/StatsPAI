@@ -4,6 +4,26 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Tests
+
+- **Original-data parity: three rows compared different estimators.**
+  The StatsPAI side of the NHEFS chapter 15 g-computation row fitted an
+  outcome model without the `qsmk × smokeintensity` term the R side has
+  (1.6% apart; 4.2e-12 with the same model). The chapter 17 hazard
+  ratios ran a pooled-logistic model while R ran `coxph`; they now run
+  `sp.cox` (unweighted, and IP-weighted with the robust SE: 2.6e-9 and
+  5e-11 from R), and the pooled-logistic hazard ratios are rows of their
+  own on both sides. No estimator changed.
+- **LaLonde PSM against MatchIt** now uses `ties="matchit"` (1.9% → 0.76%).
+  The rest is one treated unit whose two nearest controls have identical
+  covariates: R's `glm` gives them scores one unit in the last place
+  apart, StatsPAI equal ones. A new row matches on MatchIt's own scores
+  and agrees to 3e-15.
+- `test_matchit_ties_parity.py`: `ties="matchit"` reproduces MatchIt's
+  match sets on a second, independent tie-heavy sample (800 units in 24
+  covariate cells; score estimated from covariates, calipers, the three
+  `m.order` values, `ratio = 2` with and without replacement).
+
 ## [1.53.0] — 2026-12-15
 
 Portfolio sorts, and the answers to a retest of 1.51.1 on the scripts of

@@ -103,13 +103,16 @@ def main() -> None:
     se_psd = float(psd_res.std_errors["qsmk"])
     ci_psd = psd_res.conf_int().loc["qsmk"].to_numpy(dtype=float)
 
-    # Cross-reference: standardized marginal ATE via g-computation.
+    # Cross-reference: standardized marginal ATE via g-computation, on
+    # the Program 15.1 outcome model (qsmk x smokeintensity plus the
+    # confounders), as the R side fits it. Through 1.53 this ran without
+    # the interaction, a different outcome model, and sat 1.6% from R.
     dd, covs = book_design(df)
     gc = sp.g_computation(
         dd,
         y="wt82_71",
         treat="qsmk",
-        covariates=covs,
+        covariates=covs + ["qsmk:smokeintensity"],
         estimand="ATE",
         seed=42,
         n_boot=500,
