@@ -1780,6 +1780,17 @@ def garch(
             optima_f.append(fun_k)
             if np.isfinite(fun_k) and fun_k < best_fun - 1e-9:
                 best_fun, best_theta = fun_k, x_k
+    # natural scale of each parameter: the steps of the numerical
+    # derivatives are relative to it, so they follow a rescaling of y
+    sd0 = float(np.sqrt(var0))
+    scale = np.ones(K)
+    if mean:
+        scale[0] = sd0
+    if n_psi:
+        scale[int(mean) : int(mean) + n_psi] = {0: 1.0 / sd0, 1: 1.0, 2: sd0}[code]
+    if model != "egarch":
+        scale[jv] = var0
+
     if free_variance and p and model in ("garch", "gjr") and not n_psi:
         # a better maximum across the unit circle of the lagged-variance
         # polynomial, which the quasi-Newton steps cannot reach
@@ -1798,23 +1809,19 @@ def garch(
                 return 1e15
             return float(-ll_v.sum())
 
+        def _statistic(th: np.ndarray) -> float:
+            if general:
+                sc_s = _gn.numeric_scores(_terms, th, scale)
+            else:
+                sc_s = _garch_filter(th, y, p, q, mean, presample, True)[3]
+            return _gxo.score_statistic(sc_s, scale)
+
         pocket = _gp.pocket_search(
             optima, optima_f, list(range(jv + 1 + q + n_g, jv + n_var)),
-            lin_idx, _s2_of, _value, _climb, var0, floor["s2"],
+            lin_idx, _s2_of, _value, _climb, var0, floor["s2"], _statistic,
         )  # fmt: skip
         if pocket is not None and pocket[0] < best_fun - 1e-9:
             best_fun, best_theta = pocket
-
-    # natural scale of each parameter: the steps of the numerical
-    # derivatives are relative to it, so they follow a rescaling of y
-    sd0 = float(np.sqrt(var0))
-    scale = np.ones(K)
-    if mean:
-        scale[0] = sd0
-    if n_psi:
-        scale[int(mean) : int(mean) + n_psi] = {0: 1.0 / sd0, 1: 1.0, 2: sd0}[code]
-    if model != "egarch":
-        scale[jv] = var0
 
     def _raw_neg_ll(theta: np.ndarray) -> float:
         # no feasibility penalty: a difference may step across the

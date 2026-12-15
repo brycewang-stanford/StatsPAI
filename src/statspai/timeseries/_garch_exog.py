@@ -163,6 +163,19 @@ def warn_if_degenerate(s2: np.ndarray, floor: float) -> bool:
 _STATIONARY = 1e-6
 
 
+def score_statistic(scores: np.ndarray, scale: np.ndarray) -> float:
+    """``s' (S'S)^{-1} s`` of the T x K per-observation ``scores`` (NaN when
+    a score is not finite). It is unchanged by a rescaling of the columns;
+    ``scale`` only conditions the least-squares problem."""
+    S = np.asarray(scores, float) * np.asarray(scale, float)
+    if not np.all(np.isfinite(S)):
+        return float("nan")
+    # the explained sum of squares of 1 on S
+    size = np.sqrt(np.sum(S**2, axis=0))
+    S = S / np.where(size > 0.0, size, 1.0)
+    return float(np.sum(S @ np.linalg.lstsq(S, np.ones(len(S)), rcond=None)[0]))
+
+
 def interior_maximum(scores: np.ndarray, scale: np.ndarray) -> bool:
     """Whether a ``constraints='positive_variance'`` estimate is a
     stationary point; warn when it is not.
@@ -180,15 +193,9 @@ def interior_maximum(scores: np.ndarray, scale: np.ndarray) -> bool:
     """
     import warnings
 
-    S = np.asarray(scores, float) * np.asarray(scale, float)
-    stat = float("nan")
-    if np.all(np.isfinite(S)):
-        # s' (S'S)^{-1} s is the explained sum of squares of 1 on S
-        size = np.sqrt(np.sum(S**2, axis=0))
-        S = S / np.where(size > 0.0, size, 1.0)
-        stat = float(np.sum(S @ np.linalg.lstsq(S, np.ones(len(S)), rcond=None)[0]))
-        if stat < _STATIONARY:
-            return True
+    stat = score_statistic(scores, scale)
+    if stat < _STATIONARY:
+        return True
     warnings.warn(
         "garch: with constraints='positive_variance' the likelihood rises up "
         "to the edge of the region where the conditional variances stay "

@@ -23,6 +23,26 @@ All notable changes to StatsPAI will be documented in this file.
   portfolio.
 - Guide: `docs/guides/portfolio_sorts.md`.
 
+### ⚠️ Correctness fixes
+
+- **`sp.garch(constraints="positive_variance")` no longer stops on a
+  point that is not a maximum.** Without the sign restrictions, the search
+  also climbs from starts just outside the unit circle of the
+  lagged-variance polynomial (1.005 to 1.02), where a better maximum can
+  sit. On some series the likelihood there rises with the root until the
+  variances turn negative, so there is no maximum, and a climb that did
+  not leave its start (root 1.02) was kept because its likelihood was the
+  highest seen. Whether the search tried that start at all turned on where
+  an earlier climb stopped, so a change of 1e-12 in the data, or another
+  CPU, decided the answer. Daníelsson's Chapter 8 backtest (window ending
+  on day 2151) gave Stata's maximum, ll -1290.9087, on one machine and
+  ll -1288.1274 at omega < 0, alpha < 0, beta = 1.02 on another. Such a
+  climb is now kept only when it ends at a stationary point (score
+  statistic below 1e-2; maxima give about 1e-12, stalled climbs above 2).
+  Fits whose estimate had `diagnostics["explosive_root"]` near 1.02 and
+  `diagnostics["interior"] is False` change; the Cryer and Chan GARCH(2,2)
+  maximum beyond the unit circle (root 1.0095) is unchanged.
+
 ### Fixed
 
 - `result.report()` on a result without a pre-trend test, such as an

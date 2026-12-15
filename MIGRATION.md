@@ -5,6 +5,14 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.52.0 → next release: ⚠️ `sp.garch` positive-variance search (2026-12-15)
+
+Correctness fix. Fits outside the described case do not move.
+
+| Call | Before | Now | What to do |
+| --- | --- | --- | --- |
+| `sp.garch(..., constraints="positive_variance")` where the result had `diagnostics["explosive_root"]` near 1.02 and `diagnostics["interior"] is False` | a point that is not a maximum, which could change with 1e-12 changes in the data or with the CPU | the best maximum found (the same as Stata's `arch` in the Daníelsson backtest) | re-run |
+
 ## 1.51.0 → 1.51.1: ⚠️ retest of the textbook scripts (2026-12-13)
 
 Correctness fixes. Fits outside the described case do not move.

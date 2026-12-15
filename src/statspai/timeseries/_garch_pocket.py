@@ -17,7 +17,8 @@ date. Two consequences are used here.
   positive only for a narrow set of the other coefficients. A
   quasi-Newton search cannot step across (the variances turn negative in
   between); :func:`across_unit_root` moves the root just outside the
-  circle and re-solves the linear block there.
+  circle and re-solves the linear block there. A climb from there counts
+  only when it ends at a stationary point (:func:`pocket_search`).
 
 Stata's ``arch`` imposes nothing, and its BFGS steps (which back up across
 infeasible points) can end in such a pocket; Cryer and Chan's GARCH(2,2)
@@ -35,6 +36,10 @@ from scipy.optimize import linprog, minimize
 _TARGETS = (1.005, 1.0075, 1.01, 1.0125, 1.015, 1.02)
 #: a local maximum is a candidate when its largest root is at least this
 _NEAR_UNIT = 0.95
+#: score statistic below which a climb from beyond the unit circle ended
+#: at a maximum: a quasi-Newton stop is below 1e-11, a climb stuck at its
+#: start above 2
+_POCKET_STATIONARY = 1e-2
 
 
 def variance_roots(beta: np.ndarray) -> np.ndarray:
@@ -196,18 +201,32 @@ def pocket_search(
     climb: Callable[[np.ndarray], tuple],
     var0: float,
     floor: float,
+    statistic: Callable[[np.ndarray], float],
 ) -> Optional[tuple]:
     """Climb (``climb(x0) -> (value, x)``) from :func:`across_unit_root`
     of each distinct local optimum in ``points``; the best ``(value, x)``
-    found, or ``None``."""
+    found at a maximum, or ``None``.
+
+    ``statistic(x)`` is the score statistic of ``x``. A climb that ends
+    with it above ``_POCKET_STATIONARY`` stalled at its start: beyond the
+    unit circle the likelihood can rise without a maximum until the
+    variances turn negative (a root of 1.02 multiplies the pre-sample
+    terms by 1.02^T, so the variances are a cancellation of very large
+    numbers). Such a point is not kept, whatever its likelihood: its value
+    is set by the largest target root, and 1e-12 changes in the data
+    decided whether a search reached it at all.
+    """
     best: Optional[tuple] = None
     for th in distinct_optima(points, values, keep=6):
         for x0 in across_unit_root(
             th, beta_idx, lin_idx, s2_of, objective, var0, floor
         ):
             val, x = climb(x0)
-            if np.isfinite(val) and (best is None or val < best[0]):
-                best = (float(val), np.asarray(x, float))
+            if not np.isfinite(val) or (best is not None and val >= best[0]):
+                continue
+            if not statistic(x) < _POCKET_STATIONARY:
+                continue
+            best = (float(val), np.asarray(x, float))
     return best
 
 

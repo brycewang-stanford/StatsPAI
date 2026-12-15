@@ -53,3 +53,4 @@
 - **不要把子模块命名成与公开函数同名**（`timeseries/tvp_var_sv.py` 已改为 `_tvp_var_sv.py`）：惰性导入时子模块会盖住 `sp.tvp_var_sv`。
 - **`sp.statespace` 的 Hessian 步长（2026-12-13）**：`_statespace_core._STEP_CAP = 1e-4`，单轴上负对数似然的变化不超过它。原值 1 让小量纲参数的步长宽到一个多标准误，标准误差到 4e-3，并随数据量纲变。改这个常数后跑 `test_statespace_standard_errors_do_not_depend_on_the_units_of_the_data`。
 - **`sp.garch` 的内部极大判据（2026-12-13）**：`_garch_exog.interior_maximum` 用得分统计量 s'(S'S)⁻¹s < 1e-6，与参数量纲无关（内部极大约 1e-13，边界解大于 10）。不要改回"缩放得分 < 1e-3"：识别很强的参数光舍入误差就到 9.5e-4，Windows 上曾因此把标准误清空。
+- **`sp.garch` 单位圆外的搜索只收极大点（2026-12-15，⚠️）**：`positive_variance` 下 `_garch_pocket.pocket_search` 从根模 1.005 到 1.02 的起点爬坡，爬完的点得分统计量（`_garch_exog.score_statistic`）须小于 `_POCKET_STATIONARY = 1e-2` 才保留（真极大约 1e-12，原地不动的爬坡大于 2）。单位圆外的似然可以随根模一直升到方差变负（Daníelsson 第 8 章第 2151 天窗口约 1.03），没有极大；原来根模 1.02 处原地不动的起点因为似然最高被选中，而搜索是否走到这个起点取决于前面某次爬坡停在哪，数据 1e-12 的扰动或换一台 CPU 就会改变结果。不要去掉这个判据，也不要为了「似然更高」把这种点收回来。回归测试 `tests/test_garch_pocket_stall.py` 用模拟的平稳 GARCH(1,1)（seed 7）复现同一形状。

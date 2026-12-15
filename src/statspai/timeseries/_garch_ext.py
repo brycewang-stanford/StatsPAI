@@ -27,7 +27,12 @@ from ..exceptions import MethodIncompatibility
 from . import _garch_dists as _gd
 from . import _garch_numerics as _gn
 from . import _garch_pocket as _gp
-from ._garch_exog import VARIANCE_FLOOR, interior_maximum, warn_if_degenerate
+from ._garch_exog import (
+    VARIANCE_FLOOR,
+    interior_maximum,
+    score_statistic,
+    warn_if_degenerate,
+)
 
 #: variance equations handled by the sequential kernel, by code
 from ._garch_ext_filter import (  # noqa: F401  (re-exported)
@@ -513,6 +518,7 @@ def fit_extended(
             list(range(lay.b_sl.start, lay.b_sl.stop)),
             list(range(lay.jv, lay.b_sl.start)), s2_full, objective,
             quasi_newton, var0, floor["s2"],
+            lambda r: score_statistic(_gn.numeric_scores(terms, r, r_scale), r_scale),
         )  # fmt: skip
         if pocket is not None and pocket[0] < objective(r_hat) - 1e-9:
             r_hat = climb([pocket[1]])
