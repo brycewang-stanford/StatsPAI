@@ -1,18 +1,18 @@
 """StatsPAI Changes-in-Changes parity (Python side) -- Module 74.
 
 Runs ``sp.cic`` on a two-period panel; the companion R script runs
-``qte::CiC`` on the same dumped CSV.
+``qte::cic`` (qte 2.1.0) on the same dumped CSV.
 
 ``sp.cic`` splits the four (group x time) cells on ``t == 0`` / ``t == 1``,
-while ``qte::CiC`` takes explicit ``t`` / ``tmin1`` values, so the CSV keeps
-the raw 1/2 coding and this side derives ``post``.
+while ``qte::cic`` takes the period column and a first-treated-period
+group, so the CSV keeps the raw 1/2 coding and this side derives ``post``.
 
-Tolerance: rel < 1e-6 on each quantile treatment effect. The ATT agrees
-with Stata ``cic`` at 3e-16 and sits 1.2e-3 from ``qte::CiC``, which rounds
-the counterfactual rank of 18 of the 288 treated units up by one (see
-``compare.py::ROW_GAP_NOTES``). qte 2.1.0 fixed that rounding and agrees
-on the ATT too; this golden is pinned at qte 2.0.0. Standard errors are not compared -- the R
-call runs with ``se = FALSE`` and StatsPAI's come from its own bootstrap.
+Tolerance: rel < 1e-6 on the ATT and each quantile treatment effect
+(observed 4.1e-15). Through qte 2.0.0, ``CiC()`` rounded the
+counterfactual rank of 18 of the 288 treated units up by one and its ATT
+sat 1.2e-3 away; Stata ``cic`` agrees with StatsPAI's ATT at 3e-16.
+Standard errors are not compared -- the R side takes point estimates
+and StatsPAI's come from its own bootstrap.
 """
 
 from __future__ import annotations

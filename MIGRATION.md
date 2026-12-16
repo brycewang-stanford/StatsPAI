@@ -12,7 +12,7 @@ rounding boundary.
 
 | Call | Before | Now | What to do |
 | --- | --- | --- | --- |
-| `sp.cic(...)` on a panel whose two control cells have the same size (every balanced panel) | some treated units mapped one control-post order statistic too high, so the ATT was off (Track A 74: 1.9093840) | exact ranks (1.9116044, as Stata `cic`) | re-run; `qte::CiC` keeps the old numbers |
+| `sp.cic(...)` on a panel whose two control cells have the same size (every balanced panel) | some treated units mapped one control-post order statistic too high, so the ATT was off (Track A 74: 1.9093840) | exact ranks (1.9116044, as Stata `cic`) | re-run; R `qte` 2.0.0 `CiC()` keeps the old numbers, qte 2.1.0 `cic()` gives the new ones |
 | `sp.cic(quantiles=[...])` where `tau * n` is an integer in exact arithmetic (`0.4` with 300 treated) | the next order statistic | the generalised inverse, as Stata `cic` | re-run |
 
 ## 1.52.0 → 1.53.0: ⚠️ `sp.garch` positive-variance search (2026-12-15)

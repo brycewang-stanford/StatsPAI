@@ -2,7 +2,7 @@
 *
 * Module 74: Athey--Imbens (2006) Changes-in-Changes.
 *   StatsPAI:  sp.cic
-*   R:         qte::CiC (2.0.0)
+*   R:         qte::cic (2.1.0; CiC() in 2.0.0)
 *   Stata:     cic (Kranker's port of the Athey--Imbens Matlab)  <-- this file
 *
 * Estimator choice. `cic` implements four estimators; the one that is
@@ -13,27 +13,29 @@
 *
 *     estimator      ATT        q10        q50
 *     ------------------------------------------------
-*     qte::CiC       1.9093840  2.0151497  1.6790716
+*     qte::CiC 2.0.0 1.9093840  2.0151497  1.6790716
+*     qte::cic 2.1.0 1.9116044  2.0151497  1.6790716
 *     StatsPAI       1.9116044  2.0151497  1.6790716
 *     discrete_ci    1.9116044  2.0151497  1.6892037
 *     continuous     1.8891203  2.0044213  1.6856684
 *
 * Result (2026-12-15): under `discrete_ci` the ATT and eight of the nine
-* deciles agree with StatsPAI at machine precision. Two rows differ between
-* the references, each by one order statistic of floating-point rounding:
+* deciles agree with StatsPAI at machine precision. Two rows have differed
+* between the references, each by one order statistic of floating-point
+* rounding:
 *
-*   cic_ATT -- qte::CiC is 1.2e-3 away. With n00 = n01 = 312 the
+*   cic_ATT -- qte 2.0.0's CiC was 1.2e-3 away. With n00 = n01 = 312 the
 *              counterfactual rank k / 312 * 312 lands above k for 18 of
-*              the 288 treated units and qte::CiC takes the next order
-*              statistic; cic and StatsPAI (integer arithmetic) do not.
-*              Registered in compare.py::ROW_GAP_NOTES, pinned by this row.
+*              the 288 treated units and it took the next order statistic;
+*              cic and StatsPAI (integer arithmetic) do not. qte 2.1.0
+*              fixed this, and the R golden (2026-12-16) agrees at 4e-15.
 *   qte_50  -- this side is 6.0e-3 away. cic accumulates the empirical CDF
 *              as a running sum of 1/288, which reaches 0.4999999999999987
 *              at the 144th outcome, so the median takes the 145th; exact
-*              arithmetic (StatsPAI, qte::CiC) gives the 144th. Registered
+*              arithmetic (StatsPAI, qte) gives the 144th. Registered
 *              in compare.py::STATA_HEADLINE_GAP_EXCEPTIONS.
 *
-* Standard errors are not compared: the R side runs se = FALSE, this runs
+* Standard errors are not compared: the R side takes point estimates, this runs
 * vce(none), and StatsPAI's come from its own bootstrap.
 *
 * Tolerance: rel < 1e-6 on the eight joined quantile rows.

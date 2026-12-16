@@ -29,11 +29,10 @@ All notable changes to StatsPAI will be documented in this file.
   integer had the same problem (`0.4 * 300`). On a panel whose true ATT
   is 0 the old code returned -5.7e-4; it now returns 0, as Stata `cic`
   does. On Track A module 74 the ATT moves from 1.9093840 to 1.9116044,
-  which is Stata `cic`'s value to 3e-16. `qte::CiC` has the same rounding
-  in 2.0.0, the version the Track A golden is pinned to, and differs
-  from StatsPAI on the ATT there (1.2e-3). qte 2.1.0 (CRAN, November
-  2026) fixed it upstream and agrees with StatsPAI on the ATT and all
-  nine deciles (`tests/reference_parity/test_cic_exact_rank_parity.py`).
+  which is Stata `cic`'s value to 3e-16. R `qte::CiC` had the same
+  rounding through 2.0.0; qte 2.1.0 (CRAN, November 2026) fixed it
+  upstream. The Track A 74 R golden now comes from qte 2.1.0 and agrees
+  with StatsPAI on the ATT and all nine deciles at 4e-15.
 
 ### Added
 
@@ -88,6 +87,16 @@ All notable changes to StatsPAI will be documented in this file.
   match sets on a second, independent tie-heavy sample (800 units in 24
   covariate cells; score estimated from covariates, calipers, the three
   `m.order` values, `ratio = 2` with and without replacement).
+- **Track A R references moved to current CRAN for modules 74 and 80.**
+  The pinned R environment (`tests/r_parity/renv.lock`) now has qte
+  2.1.0, contdid 0.1.3, ptetools 1.1.0 and BMisc 1.4.11. Both packages
+  fixed what the goldens had been working around. qte 2.1.0 no longer
+  rounds the CiC counterfactual rank up, so module 74 is back at machine
+  precision on every row (4.1e-15). contdid 0.1.3 evaluates its dose
+  curves on the fitted basis, StatsPAI's default, so module 80 compares
+  defaults (4.4e-13) instead of `curve_basis="reference"`. The other 89
+  R modules re-derive bit for bit under the new environment. No
+  StatsPAI estimate changed.
 
 ### Changed
 

@@ -8073,7 +8073,7 @@
         },
         "curve_basis": {
           "default": "fitted",
-          "description": "'fitted' evaluates the curves on the basis they were fitted on; 'reference' re-anchors to the dose grid to reproduce contdid 0.1.1's reported curves, which are a rescaled version of the fitted response",
+          "description": "'fitted' evaluates the curves on the basis they were fitted on; 'reference' re-anchors to the dose grid to reproduce contdid 0.1.1's reported curves, which are a rescaled version of the fitted response (contdid 0.1.3 reports the fitted basis)",
           "enum": [
             "fitted",
             "reference"

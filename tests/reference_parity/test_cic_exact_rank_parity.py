@@ -15,9 +15,8 @@ control and 312 treated units whose treated units have the controls'
 period-1 outcomes and follow the controls' monotone map in period 2, so
 the true ATT and every QTE are exactly 0. Frozen references on it:
 R 4.5.2 / qte 2.0.0 (``_generate_cic_identity_R.R``), R 4.5.2 / qte
-2.1.0 (``_generate_cic_qte21_R.R``, which also covers the Track A 74
-data) and Stata 18 MP ``cic`` (``_generate_cic_identity_Stata.do``), all
-run as black boxes.
+2.1.0 (``_generate_cic_qte21_R.R``) and Stata 18 MP ``cic``
+(``_generate_cic_identity_Stata.do``), all run as black boxes.
 """
 
 from __future__ import annotations
@@ -67,9 +66,9 @@ def identity():
 
 
 def _cells(df, post="post"):
-    cell = lambda g, t: df.loc[
-        (df.treat == g) & (df[post] == t), "y"
-    ].to_numpy()  # noqa: E731
+    def cell(g, t):
+        return df.loc[(df.treat == g) & (df[post] == t), "y"].to_numpy()
+
     return cell(0, 0), cell(0, 1), cell(1, 0), cell(1, 1)
 
 
@@ -133,7 +132,8 @@ def test_quantile_at_a_rounded_integer_rank():
 
 
 def test_track_a_74_cic():
-    """ATT equals Stata cic's discrete_ci mean; the deciles equal qte::CiC."""
+    """ATT equals Stata cic's discrete_ci mean; ATT and deciles equal the
+    R golden (qte 2.1.0, 15 digits in the JSON)."""
     df = pd.read_csv(ROOT / "tests" / "r_parity" / "data" / "74_cic.csv")
     df["post"] = (df["t"] == 2).astype(int)
 
@@ -147,20 +147,11 @@ def test_track_a_74_cic():
         return {row["statistic"]: row["estimate"] for row in rows}
 
     stata, r = golden("Stata"), golden("R")
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        fit = sp.cic(
-            df,
-            y="y",
-            group="treat",
-            time="post",
-            quantiles=[q / 10 for q in range(1, 10)],
-            n_boot=2,
-        )
+    fit = _fit_deciles(df)
     assert fit.estimate == pytest.approx(stata["cic_ATT"], rel=1e-12)
-    assert _float_rank_att(*_cells(df)) == pytest.approx(r["cic_ATT"], rel=1e-12)
+    assert fit.estimate == pytest.approx(r["cic_ATT"], rel=1e-13)
     for q, qte in zip(range(10, 100, 10), fit.detail["qte"]):
-        assert qte == pytest.approx(r[f"qte_{q}"], rel=1e-12)
+        assert qte == pytest.approx(r[f"qte_{q}"], rel=1e-13)
 
 
 def _fit_deciles(df):
@@ -181,17 +172,3 @@ def test_qte_2_1_returns_the_truth_on_the_identity_panel(identity):
     assert r["qte_version"] == "2.1.0"
     assert r["identity"]["att"] == 0
     assert r["identity"]["qtt"] == [0] * 9
-
-
-def test_track_a_74_matches_qte_2_1():
-    """With the rounding fixed upstream, R and StatsPAI agree on the ATT
-    and every decile (the JSON keeps 15 significant digits)."""
-    r = json.loads((FIX / "cic_qte21_R.json").read_text(encoding="utf-8"))
-    df = pd.read_csv(ROOT / "tests" / "r_parity" / "data" / "74_cic.csv")
-    df["post"] = (df["t"] == 2).astype(int)
-    fit = _fit_deciles(df)
-    assert r["probs"] == pytest.approx([q / 10 for q in range(1, 10)])
-    assert fit.estimate == pytest.approx(r["track_a_74"]["att"], rel=1e-14)
-    np.testing.assert_allclose(
-        fit.detail["qte"].to_numpy(), r["track_a_74"]["qtt"], rtol=1e-14
-    )

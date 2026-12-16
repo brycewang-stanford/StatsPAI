@@ -13,8 +13,8 @@ CGS replace that coefficient with two dose-indexed curves:
     question about a *marginal* change in the dose is actually asking.
 
 See :mod:`statspai.did._contdid` for the estimation details. Pinned against
-``contdid`` 0.1.1, the authors' own package: the fitted curves, the overall
-ATT and the overall ACRT all agree to machine precision.
+``contdid`` 0.1.3, the authors' own package: the default curves, the
+overall ATT and the overall ACRT all agree to machine precision.
 
 References
 ----------
@@ -103,8 +103,9 @@ class ContinuousDoseResult(ResultProtocolMixin):
         if self.curve_basis == "reference":
             lines.append("")
             lines.append(
-                "curve_basis='reference' reproduces contdid 0.1.1's reported "
-                "curves, which are evaluated on a basis rescaled to the dose "
+                "curve_basis='reference' reproduces the curves contdid 0.1.1 "
+                "reported (0.1.3 fixed this), which are evaluated on a basis "
+                "rescaled to the dose "
                 "grid rather than the fitted range. The curves are then a "
                 "rescaled version of the fitted dose response and do not line "
                 "up with the overall ACRT above."
@@ -189,7 +190,8 @@ def cgs_continuous_did(
         function.
 
         ``"reference"`` rebuilds the basis with its boundary at the ends of
-        the *dose grid* instead, which is what ``contdid`` 0.1.1 reports.
+        the *dose grid* instead, which is what ``contdid`` 0.1.1 reports
+        (0.1.3 fixed it and reports the fitted basis, like the default).
         Because the fitted coefficients are then applied to a differently
         scaled basis, the reported curves are a rescaled version of the
         fitted dose response -- on the parity fixture the reported ACRT sits

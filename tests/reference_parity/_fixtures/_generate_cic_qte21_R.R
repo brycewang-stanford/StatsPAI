@@ -2,13 +2,9 @@
 #
 # qte 2.1.0 (CRAN, November 2026) replaced CiC() with cic() and compares
 # the counterfactual rank with a tolerance, so it no longer takes the next
-# order statistic when k / n00 * n01 rounds up. This fixture runs it on the
-# two data sets the test uses:
-#   * _fixtures/cic_identity.csv (true ATT and QTEs exactly 0);
-#   * tests/r_parity/data/74_cic.csv (Track A module 74).
-# The Track A golden 74_cic_R.json stays at qte 2.0.0, the version pinned in
-# tests/r_parity/renv.lock: qte 2.1.0 needs BMisc >= 1.4.11 and
-# ptetools >= 1.1.0, and BMisc also backs did / DRDID / did2s.
+# order statistic when k / n00 * n01 rounds up. This fixture runs it on
+# _fixtures/cic_identity.csv, whose true ATT and QTEs are exactly 0
+# (_generate_cic_identity_R.R keeps qte 2.0.0's answer on the same data).
 #
 # Run from the repository root with a library holding qte >= 2.1.0:
 #   R_LIBS=/path/to/lib Rscript tests/reference_parity/_fixtures/_generate_cic_qte21_R.R
@@ -31,7 +27,6 @@ run <- function(path) {
 
 writeLines(toJSON(list(
   identity = run("tests/reference_parity/_fixtures/cic_identity.csv"),
-  track_a_74 = run("tests/r_parity/data/74_cic.csv"),
   probs = probs,
   R = R.version.string,
   qte_version = as.character(packageVersion("qte")),

@@ -9,13 +9,12 @@ cubic with none, cubic with two -- because the whole estimator is a spline
 regression in the dose and a single degree would leave the basis mostly
 unexercised.
 
-``curve_basis="reference"`` is used for the dose curves. ``contdid`` fits the
-spline on the range of the observed treated doses but evaluates the reported
-curves on a basis re-anchored to the ends of the dose GRID, so its reported
-curves are a rescaled version of the fitted dose response and do not line up
-with the overall ACRT it returns alongside them. StatsPAI defaults to one
-consistent basis and keeps the reference's behaviour behind that flag. The overall ATT and ACRT
-are computed on the fitted basis in both packages and need no flag.
+Both sides run their defaults. Through contdid 0.1.1 the reported curves
+were evaluated on a basis re-anchored to the ends of the dose grid rather
+than the one the regression was fitted on (a rescaled dose response; the
+golden then compared against ``curve_basis="reference"``). contdid 0.1.3
+(CRAN, November 2026; its NEWS #16) evaluates them on the fitted basis,
+which is StatsPAI's default, so no flag is needed since 2026-12-16.
 
 Standard errors are not compared: ``contdid`` routes them through the ``pte``
 package's aggregation layer, which StatsPAI does not replicate.
@@ -83,7 +82,6 @@ def main() -> None:
                 cohort="G",
                 degree=degree,
                 num_knots=num_knots,
-                curve_basis="reference",
             )
         for j in GRID_POINTS:
             rows.append(

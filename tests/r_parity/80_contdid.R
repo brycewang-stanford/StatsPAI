@@ -3,8 +3,10 @@
 # Runs contdid::cont_did (Callaway, Goodman-Bacon & Sant'Anna's own package)
 # on the panel dumped by 80_contdid.py, across three spline specifications.
 #
-# contdid is not on CRAN:
-#   remotes::install_github("bcallaway11/contdid")
+# contdid is on CRAN since 0.1.3 (November 2026), the version this golden
+# comes from. 0.1.3 evaluates the reported ATT(d) / ACRT(d) on the basis
+# the dose regression was fitted with; 0.1.1 (GitHub) re-anchored it at the
+# ends of the dose grid (contdid NEWS, #16).
 #
 # Standard errors are not emitted: contdid routes them through the pte
 # package's aggregation layer, which StatsPAI does not replicate.

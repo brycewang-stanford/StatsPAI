@@ -174,8 +174,7 @@ def test_strictness_tier_breakdown_matches_current_artifacts():
     ]
 
     # 68 machine-level: 73_did2s (rel_est 4.8e-08 vs did2s), 74_cic
-    # (worst 4.4e-15 vs qte::CiC; moved to the moderate tier on 2026-12-15
-    # when its ATT stopped copying qte::CiC's rounded ranks) and 75_stacked
+    # (worst 4.1e-15 vs qte::cic 2.1.0; see below) and 75_stacked
     # (worst 1.3e-13 vs a hand-written fixest stack) joined at machine tier.
     # 76_pretrends joined the iterative tier: pretrends integrates its
     # rejection probability with mvtnorm's randomised Genz-Bretz
@@ -253,14 +252,14 @@ def test_strictness_tier_breakdown_matches_current_artifacts():
     # 90_eivreg and 91_biprobit join the machine tier: Stata eivreg and
     # eivtools at 7e-15; Stata biprobit at 7e-12 and GJRM at 5e-7 (GJRM's
     # bivariate normal CDF, VGAM::pbinorm, is accurate to about 1e-7).
-    # 74_cic moved from the machine tier to the moderate tier on 2026-12-15
-    # (rel_est 1e-6 -> 2e-3): sp.cic stopped rounding its counterfactual
-    # ranks the way qte::CiC does, so its ATT now equals Stata cic's (3e-16)
-    # and sits 1.2e-3 from qte::CiC (ROW_GAP_NOTES, pinned by the Stata row).
+    # 74_cic left the machine tier on 2026-12-15 (rel_est 2e-3) when sp.cic
+    # stopped rounding its counterfactual ranks the way qte 2.0.0's CiC()
+    # did, and came back on 2026-12-16 when the golden moved to qte 2.1.0,
+    # which fixed that rounding upstream (worst 4.1e-15).
     assert compare.tier_breakdown(rendered_modules) == {
-        "machine": 83,
+        "machine": 84,
         "iterative": 5,
-        "moderate": 2,
+        "moderate": 1,
         "methodological": 1,
     }
 

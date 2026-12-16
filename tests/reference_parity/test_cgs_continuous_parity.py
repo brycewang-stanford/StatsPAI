@@ -4,9 +4,14 @@ With a continuous treatment there is no single ATT to report: units dosed at
 0.2 and at 0.8 are different comparisons, and the two-way fixed-effects
 coefficient averages them with weights that can be negative. Callaway,
 Goodman-Bacon & Sant'Anna replace it with ``ATT(d)`` and its derivative
-``ACRT(d)``. ``contdid`` 0.1.1 is the authors' own implementation.
+``ACRT(d)``. ``contdid`` is the authors' own implementation.
 
-Reference generation (R 4.5.2, contdid 0.1.1, splines2)::
+Two references, both run as black boxes:
+
+* contdid 0.1.3 (CRAN): ``_fixtures/_generate_contdid_013_R.R`` ->
+  ``contdid_013_R.json``. StatsPAI's default ``curve_basis="fitted"``
+  equals it on every curve point and both overall quantities.
+* contdid 0.1.1 (GitHub), the inline ``R_REF`` below, generated with::
 
     cont_did(yname = "Y", tname = "time_period", idname = "id", dname = "D",
              data = d, gname = "G", target_parameter = "slope",
@@ -14,8 +19,8 @@ Reference generation (R 4.5.2, contdid 0.1.1, splines2)::
              dose_est_method = "parametric", control_group = "nevertreated",
              degree = <1|3>, num_knots = <0|2>, bstrap = FALSE)
 
-``contdid`` is not on CRAN; install with
-``remotes::install_github("bcallaway11/contdid")``.
+0.1.1 came from ``remotes::install_github("bcallaway11/contdid")``; the
+package is on CRAN since 0.1.3.
 
 Fixture: ``_fixtures/contdid_two_period_panel.csv`` -- 2000 units x 2
 periods, half dosed on (0.02, 1.0], response ``1.6 d + 0.9 d^2``. The
@@ -24,16 +29,17 @@ would let a wrong spline basis pass unnoticed.
 
 Two conventions, both deliberate
 --------------------------------
-* **Curve basis.** ``contdid`` fits the spline on the range of the observed
-  treated doses but evaluates the reported curves on a basis re-anchored to
-  the ends of the dose *grid*. The fitted coefficients then multiply a
+* **Curve basis.** ``contdid`` 0.1.1 fit the spline on the range of the
+  observed treated doses but evaluated the reported curves on a basis
+  re-anchored to the ends of the dose *grid*. The fitted coefficients then multiply a
   differently scaled basis, so the reported curves are a rescaled version
   of the fitted dose response: on this fixture the reported ACRT sits 10%
   above the overall ACRT the same call returns, and at degree 1 the gap is
-  exactly the ratio of the two ranges.
+  exactly the ratio of the two ranges. contdid 0.1.3 fixed this (its
+  NEWS, #16) and now reports the fitted basis.
   ``sp.cgs_continuous_did`` uses one consistent basis by default and keeps
-  the reference's behaviour behind ``curve_basis="reference"``, which is
-  what the curve comparisons below use.
+  the 0.1.1 behaviour behind ``curve_basis="reference"``, which is what
+  the ``R_REF`` curve comparisons below use.
 * **Standard errors.** ``contdid`` routes them through the ``pte`` package's
   aggregation layer, which is not replicated here. Not compared.
 
@@ -50,6 +56,7 @@ Paper* 32117. DOI 10.3386/w32117. [@callaway2024difference]
 
 from __future__ import annotations
 
+import json
 import pathlib
 import warnings
 
@@ -63,7 +70,7 @@ _FIXTURE = pathlib.Path(__file__).parent / "_fixtures" / "contdid_two_period_pan
 
 GRID_POINTS = (0, 30, 60, 89)
 
-# contdid::cont_did, by spline spec.
+# contdid 0.1.1 cont_did, by spline spec.
 R_REF = {
     (1, 0): {
         "att_d": [
@@ -252,3 +259,27 @@ def test_result_reports_its_smoothing_choices(spec_fit):
     assert len(fit.knots) == num_knots
     assert fit.curve_basis == "reference"
     assert "reference" in fit.summary()
+
+
+R013 = json.loads(
+    (pathlib.Path(__file__).parent / "_fixtures" / "contdid_013_R.json").read_text(
+        encoding="utf-8"
+    )
+)
+
+
+@pytest.mark.parametrize("spec", sorted(R_REF))
+def test_default_basis_matches_contdid_0_1_3(panel, spec):
+    """contdid 0.1.3 reports the fitted basis, so StatsPAI's default equals
+    it with no flag (JSON keeps 15 significant digits)."""
+    assert R013["contdid_version"] == "0.1.3"
+    ref = R013["d%dk%d" % spec]
+    fit = _fit(panel, *spec)
+    np.testing.assert_allclose(
+        fit.att_d[list(GRID_POINTS)], ref["att_d"], rtol=1e-11, atol=1e-13
+    )
+    np.testing.assert_allclose(
+        fit.acrt_d[list(GRID_POINTS)], ref["acrt_d"], rtol=1e-11, atol=1e-13
+    )
+    assert fit.overall_att == pytest.approx(ref["overall_att"], rel=1e-11)
+    assert fit.overall_acrt == pytest.approx(ref["overall_acrt"], rel=1e-11)

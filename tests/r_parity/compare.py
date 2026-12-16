@@ -66,7 +66,7 @@ STATA_SKIP_REASON: dict[str, str] = {
     # that pass and now carry materialized Stata artifacts.
     "80_contdid": (
         "no Stata implementation: the CGS continuous-treatment estimator "
-        "ships as the R package contdid (GitHub only, not CRAN). Re-checked "
+        "ships as the R package contdid (on CRAN since 0.1.3). Re-checked "
         "2026-08-06: `ssc describe contdid` returns r(601), not found."
     ),
     "79_didff": (
@@ -227,7 +227,7 @@ STATA_HEADLINE_GAP_EXCEPTIONS: dict[str, str] = {
         "Matlab) builds the empirical CDF as a running sum of 1/n, which "
         "reaches 0.4999999999999987 at the 144th of 288 treated-post "
         "outcomes, so the median takes the 145th order statistic; with "
-        "exact arithmetic it is the 144th, as in StatsPAI and qte::CiC. "
+        "exact arithmetic it is the 144th, as in StatsPAI and qte::cic. "
         "The ATT and the other eight deciles join Stata's discrete_ci at "
         "3e-16. The `continuous` column (recorded in the module's extra "
         "block) is a different estimator, ~1% away on every row."
@@ -337,23 +337,6 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
                  "Stata row to 5e-13 "
                  "(test_track_a_convention_switches.py)."},
     ],
-    "74_cic": [{
-        "side": "R", "quantity": "est", "rows": r"^cic_ATT$",
-        "kind": "reference_numerics",
-        "pinned_by": r"^cic_ATT$", "pin_side": "Stata",
-        "note": "With n00 = n01 = 312 the counterfactual of a treated unit "
-                "of control-pre rank k is the k-th control-post order "
-                "statistic. qte::CiC (and sp.cic through 1.53.0) reach it "
-                "through the float k/312*312, which lands above k for 18 of "
-                "the 288 units and takes the next one. Stata cic and "
-                "StatsPAI (integer arithmetic) agree at 3e-16; on a panel "
-                "whose true ATT is 0, qte::CiC returns -5.7e-4 "
-                "(tests/reference_parity/test_cic_exact_rank_parity.py). "
-                "qte 2.1.0 (CRAN, Nov 2026; cic() replaces CiC()) fixed "
-                "the rounding: on these data it gives the ATT to 3e-16 and "
-                "every decile to 15 digits (_fixtures/cic_qte21_R.json). "
-                "This golden stays at qte 2.0.0, the renv.lock pin.",
-    }],
     "18_augsynth": [{
         "side": "R", "quantity": "est", "rows": r"^(att_augmented|pre_rmspe)$",
         "kind": "reference_numerics",
@@ -727,12 +710,11 @@ TOLERANCES: dict[str, dict[str, float]] = {
     "82_staggered": {"rel_est": 1e-10},
     # CGS continuous treatment: the dose curves at four grid points and
     # both overall quantities, across three spline specifications, match
-    # contdid at 1e-12. The curves are compared under
-    # curve_basis="reference" -- contdid fits on the treated dose range but
-    # reports on a basis re-anchored to the dose grid, so its reported
-    # curves are a rescaled version of the fitted dose response and do not
-    # line up with the overall ACRT it returns alongside them. StatsPAI
-    # defaults to one consistent basis.
+    # contdid 0.1.3 at 1e-12, both sides on their defaults. Through
+    # contdid 0.1.1 the reported curves used a basis re-anchored to the
+    # dose grid (a rescaled dose response) and this module compared them
+    # under curve_basis="reference"; 0.1.3 reports the fitted basis
+    # (contdid NEWS #16), StatsPAI's default (golden moved 2026-12-16).
     # No rel_se: contdid's standard errors come from the pte aggregation
     # layer, which is not replicated.
     "80_contdid": {"rel_est": 1e-6},
@@ -773,13 +755,13 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # while sp.stacked_did clusters on the stacked unit-cohort id, so the
     # SEs answer slightly different questions by design.
     "75_stacked": {"rel_est": 1e-6},
-    # CIC: all nine QTEs match qte::CiC at machine precision (worst
-    # 4.4e-15); the ATT matches Stata cic at 3e-16 and sits 1.2e-3 from
-    # qte::CiC, whose counterfactual ranks round up for 18 of 288 units
-    # (ROW_GAP_NOTES, pinned by the Stata row; qte 2.1.0 fixed the
-    # rounding and agrees at 3e-16, but the golden is pinned at 2.0.0).
-    # No rel_se -- the R call runs se=FALSE.
-    "74_cic": {"rel_est": 2e-3},
+    # CIC: the ATT and all nine QTEs match qte::cic 2.1.0 at machine
+    # precision (worst 4.1e-15). qte 2.0.0's CiC() rounded the
+    # counterfactual rank up for 18 of 288 units (ATT 1.2e-3 away) and
+    # this entry was 2e-3 from 2026-12-15 until the golden moved to
+    # 2.1.0 on 2026-12-16. No rel_se -- the point estimates come without
+    # the R bootstrap.
+    "74_cic": {"rel_est": 1e-6},
     # Gardner two-stage: point estimate matches did2s at 4.8e-08 and the
     # SE at 2.7e-10 (Stata did2s: 2.4e-12 / 1.3e-14). sp.gardner_did's
     # vce='analytic' is the did2s corrected clustered variance -- the
@@ -1767,9 +1749,8 @@ HEADLINE: dict[str, dict[str, Any]] = {
         "metric": "rel_est",
         "verdict": "\\textbf{PASS}",
         "gap_note": (
-            "QTEs at machine precision vs qte::CiC; ATT matches Stata cic "
-            "(3e-16), qte::CiC 2.0.0 rounds its ranks (1.2e-3; fixed in "
-            "qte 2.1.0)"
+            "machine precision vs qte::cic 2.1.0 (worst 4.1e-15); ATT and "
+            "eight deciles equal Stata cic (3e-16)"
         ),
     },
     "05_sunab": {

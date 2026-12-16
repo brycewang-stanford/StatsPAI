@@ -428,7 +428,7 @@ and "checked against the reference" are different claims.
 
 | What you want | Use | Evidence |
 | --- | --- | --- |
-| Continuous-dose DiD — CGS ATT(d) / ACRT(d) | `sp.cgs_continuous_did` | curves and both overall quantities match R `contdid` 0.1.1 at 1e-12 (Track A 80) |
+| Continuous-dose DiD — CGS ATT(d) / ACRT(d) | `sp.cgs_continuous_did` | curves and both overall quantities match R `contdid` 0.1.3 at 1e-12, both on their defaults (Track A 80) |
 | Continuous-dose DiD — quick heuristic | `sp.continuous_did(method='att_gt')` | dose-quantile 2×2 rollup; a look, not the CGS estimand |
 | On/off switching, binary or count treatment — dCDH 2020 DID_M | `sp.did_multiplegt` | effect and placebos match Stata `did_multiplegt_old` at 1e-8 on a binary and on a count treatment; standard errors are bootstrap on both sides |
 | On/off switching, binary or count treatment — dCDH 2024 event study | `sp.did_multiplegt_dyn` | effects, placebos and the switcher-weighted aggregate match `DIDmultiplegtDYN` 2.3.4 at 5e-15, switcher counts included (Track A 78); on a count treatment effects, analytic SEs, joint tests, normalized effects and path-by-path effects match Stata `did_multiplegt_dyn` at 1e-6 |

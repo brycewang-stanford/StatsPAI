@@ -1,6 +1,10 @@
 #!/usr/bin/env Rscript
 # =====================================================================
 #  Panel reference values: QDiD / CiC / MDiD / ddid2 / panel.qtet.
+#  Needs qte <= 2.0.0: qte 2.1.0 (CRAN, November 2026; the version in
+#  tests/r_parity/renv.lock since 2026-12-16) removed the two-period API
+#  this script calls. The committed fixture stays frozen at the version it
+#  records; porting it to the 2.1.0 API is open.
 #
 #  Point estimates only (se = FALSE).  The bootstrap variants of these
 #  calls were measured at >2.5 hours on lalonde.psid.panel (2675 units x

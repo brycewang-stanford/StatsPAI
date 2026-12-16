@@ -93025,10 +93025,10 @@
       "grade": "T2",
       "grade_basis": "recorded",
       "module_id": "74_cic",
-      "reference": "qte::CiC",
+      "reference": "qte::cic",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
-        "qte": "2.0.0"
+        "qte": "2.1.0"
       },
       "sides": [
         "py",
@@ -93042,7 +93042,7 @@
         "tests/r_parity/74_cic.R",
         "tests/stata_parity/74_cic.do"
       ],
-      "tolerance": "rel_est<=0.002"
+      "tolerance": "rel_est<=1e-06"
     },
     "example": "df = sp.datasets.castle_doctrine().query(\"year in (2005, 2006)\")\ndf = df[df.effyear.isna() | (df.effyear == 2006)].copy()\ndf[\"post\"] = (df.year == 2006).astype(int)\ndf[\"d\"] = df.effyear.notna().astype(int)\nr = sp.cic(df, y=\"l_homicide\", group=\"d\", time=\"post\", n_boot=200)",
     "failure_modes": [
@@ -93180,7 +93180,7 @@
     "validation_notes": [
       "R parity module 74_cic",
       "Stata parity module 74_cic",
-      "Cross-language parity (aligned) vs qte::CiC [R version 4.5.2 (2025-10-31), qte 2.0.0]; tolerance rel_est<=0.002; parity module 74_cic -- tests/r_parity/74_cic.py",
+      "Cross-language parity (aligned) vs qte::cic [R version 4.5.2 (2025-10-31), qte 2.1.0]; tolerance rel_est<=1e-06; parity module 74_cic -- tests/r_parity/74_cic.py",
       "tests/reference_parity/test_cic_exact_rank_parity.py",
       "tests/reference_parity/test_cic_qte_parity.py",
       "tests/reference_parity/test_qdid_parity.py",
@@ -102801,7 +102801,7 @@
       "reference": "contdid::cont_did",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
-        "contdid": "0.1.1"
+        "contdid": "0.1.3"
       },
       "sides": [
         "py",
@@ -102861,7 +102861,7 @@
       "returns": "curated",
       "typical_n_min": "curated"
     },
-    "reference": "Callaway, Goodman-Bacon & Sant'Anna (2024) NBER WP 32117 [@callaway2024difference]; pinned against the authors' contdid 0.1.1 on two-period designs (Track A module 80).",
+    "reference": "Callaway, Goodman-Bacon & Sant'Anna (2024) NBER WP 32117 [@callaway2024difference]; pinned against the authors' contdid 0.1.3 on two-period designs (Track A module 80).",
     "returns": {
       "class": "ContinuousDoseResult",
       "description": "ContinuousDoseResult with the ATT(d) and ACRT(d) curves, the overall ATT and ACRT, and an influence-function SE",
@@ -102915,7 +102915,7 @@
           },
           "curve_basis": {
             "default": "fitted",
-            "description": "'fitted' evaluates the curves on the basis they were fitted on; 'reference' re-anchors to the dose grid to reproduce contdid 0.1.1's reported curves, which are a rescaled version of the fitted response",
+            "description": "'fitted' evaluates the curves on the basis they were fitted on; 'reference' re-anchors to the dose grid to reproduce contdid 0.1.1's reported curves, which are a rescaled version of the fitted response (contdid 0.1.3 reports the fitted basis)",
             "enum": [
               "fitted",
               "reference"
@@ -102998,7 +102998,7 @@
     "typical_n_min": 500,
     "validation_notes": [
       "R parity module 80_contdid",
-      "Cross-language parity (bit-exact) vs contdid::cont_did [R version 4.5.2 (2025-10-31), contdid 0.1.1]; tolerance rel_est<=1e-06; parity module 80_contdid -- tests/r_parity/80_contdid.py",
+      "Cross-language parity (bit-exact) vs contdid::cont_did [R version 4.5.2 (2025-10-31), contdid 0.1.3]; tolerance rel_est<=1e-06; parity module 80_contdid -- tests/r_parity/80_contdid.py",
       "tests/reference_parity/test_cgs_continuous_parity.py"
     ],
     "validation_status": "certified"

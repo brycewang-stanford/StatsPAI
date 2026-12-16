@@ -129,7 +129,7 @@
     },
     "BMisc": {
       "Package": "BMisc",
-      "Version": "1.4.9",
+      "Version": "1.4.11",
       "Source": "Repository",
       "Repository": "CRAN"
     },
@@ -280,13 +280,9 @@
     },
     "contdid": {
       "Package": "contdid",
-      "Version": "0.1.1",
-      "Source": "GitHub",
-      "RemoteHost": "api.github.com",
-      "RemoteUsername": "bcallaway11",
-      "RemoteRepo": "contdid",
-      "RemoteRef": "HEAD",
-      "RemoteSha": "5cfec81a82fc8cfeffb6b7b822a0eded5deafc91"
+      "Version": "0.1.3",
+      "Source": "Repository",
+      "Repository": "CRAN"
     },
     "copula": {
       "Package": "copula",
@@ -1568,7 +1564,7 @@
     },
     "ptetools": {
       "Package": "ptetools",
-      "Version": "1.0.1",
+      "Version": "1.1.0",
       "Source": "Repository",
       "Repository": "CRAN"
     },
@@ -1586,7 +1582,7 @@
     },
     "qte": {
       "Package": "qte",
-      "Version": "2.0.0",
+      "Version": "2.1.0",
       "Source": "Repository",
       "Repository": "CRAN"
     },

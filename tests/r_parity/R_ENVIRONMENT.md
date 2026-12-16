@@ -158,13 +158,13 @@ closure, 354 packages) is [`renv.lock`](renv.lock), which
 | `tmle` | 2.1.1 | 72 (targeted MLE) |
 | `truncreg` | 0.2.5 | 62 (truncated regression) |
 | `vars` | 1.6.1 | 33 (VAR) |
-| `qte` | 2.0.0 | 74 (changes-in-changes) |
+| `qte` | 2.1.0 | 74 (changes-in-changes; `cic()`, which replaced `CiC()`) |
 | `did2s` | 1.2.1 | 73 (Gardner two-stage) |
 | `pretrends` | 0.1.0 | 76 (pre-trend power) |
 | `triplediff` | 0.2.4 | 77 (DDD) |
 | `DIDmultiplegtDYN` | 2.3.4 | 78 (dCDH dynamic; needs `polars` 1.13.0.9000 from r-universe) |
 | `didFF` | 0.1.0 | 79 (functional-form test) |
-| `contdid` | 0.1.1 | 80 (continuous DiD) |
+| `contdid` | 0.1.3 | 80 (continuous DiD; CRAN since 0.1.3) |
 | `DIDmultiplegt` | **0.1.4** (private library) | 81 (dCDH 2020 DID_M) |
 | `staggered` | 1.2.2 | 82 (efficient staggered DiD) |
 | `fect` | 2.4.1 | 86 (panel counterfactuals) |

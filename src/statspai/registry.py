@@ -43023,7 +43023,8 @@ def _build_registry() -> None:
                         "'fitted' evaluates the curves on the basis they were "
                         "fitted on; 'reference' re-anchors to the dose grid to "
                         "reproduce contdid 0.1.1's reported curves, which are "
-                        "a rescaled version of the fitted response"
+                        "a rescaled version of the fitted response (contdid "
+                        "0.1.3 reports the fitted basis)"
                     ),
                     enum=["fitted", "reference"],
                 ),
@@ -43056,7 +43057,7 @@ def _build_registry() -> None:
             reference=(
                 "Callaway, Goodman-Bacon & Sant'Anna (2024) NBER WP 32117 "
                 "[@callaway2024difference]; pinned against the authors' "
-                "contdid 0.1.1 on two-period designs (Track A module 80)."
+                "contdid 0.1.3 on two-period designs (Track A module 80)."
             ),
             pre_conditions=[
                 "panel with a continuous dose and some zero-dose units",

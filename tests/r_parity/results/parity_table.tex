@@ -87,13 +87,13 @@ Module & Method & Worst headline diff & Verdict \\
 \code{71\_dml\_family} & DML family (IRM / PLIV / IIVM) & rel $\le 9.1e-11$ {\footnotesize (shared explicit fold\_id across all three DoubleML model classes; PLIV at the floating-point floor, IRM/IIVM limited by the logistic-MLE optimiser)} & \textbf{PASS} \\
 \code{72\_tmle} & TMLE (targeting step) & rel $\le 1.9e-09$ {\footnotesize (shared initial Q / g1W; per-arm fluctuation matching tmle::tmle's submodel)} & \textbf{PASS} \\
 \code{73\_did2s} & Gardner two-stage DiD & rel $\le 4.8e-08$ {\footnotesize (estimate 4.8e-8 and SE 2.7e-10 vs did2s (Stata 2.4e-12 / 1.3e-14); stage-1 error propagated on all sides)} & \textbf{PASS} \\
-\code{74\_cic} & Changes-in-Changes (ATT + QTE) & rel $\le 0.0012$ {\footnotesize (QTEs at machine precision vs qte::CiC; ATT matches Stata cic (3e-16), qte::CiC 2.0.0 rounds its ranks (1.2e-3; fixed in qte 2.1.0))} & \textbf{PASS} \\
+\code{74\_cic} & Changes-in-Changes (ATT + QTE) & rel $\le 4.1e-15$ {\footnotesize (machine precision vs qte::cic 2.1.0 (worst 4.1e-15); ATT and eight deciles equal Stata cic (3e-16))} & \textbf{PASS} \\
 \code{75\_stacked} & Stacked DiD (never-treated controls) & rel $\le 3.6e-13$ {\footnotesize (rel < 1e-6 vs a hand-written fixest stack)} & \textbf{PASS} \\
 \code{76\_pretrends} & Pre-trends power (Roth 2022) & rel $\le 5.8e-08$ {\footnotesize (threshold=1.96 rows vs pretrends with an exact integrator; default rows differ by pretrends' fixed 1.96 cutoff)} & \textbf{PASS} \\
 \code{77\_ddd} & Triple differences ATT(g,t) & rel $\le 5.7e-15$ {\footnotesize (machine precision vs triplediff::ddd (worst 1e-12), estimates and analytic SEs, across dr / ipw / reg)} & \textbf{PASS} \\
 \code{78\_multiplegt\_dyn} & dCDH intertemporal event study & rel $\le 3.3e-15$ {\footnotesize (machine precision vs DIDmultiplegtDYN (worst 5e-15), across absorbing and switch-off designs)} & \textbf{PASS} \\
 \code{79\_didff} & Functional-form test (Roth--Sant'Anna) & rel $\le 1.3e-14$ {\footnotesize (machine precision vs didFF (worst 1.2e-15); the simulated p-value row is a stochastic screen)} & \textbf{PASS} \\
-\code{80\_contdid} & Continuous-treatment DiD (CGS) & rel $\le 2.4e-14$ {\footnotesize (machine precision vs contdid::cont\_did (worst 1e-12))} & \textbf{PASS} \\
+\code{80\_contdid} & Continuous-treatment DiD (CGS) & rel $\le 2.7e-14$ {\footnotesize (machine precision vs contdid::cont\_did (worst 1e-12))} & \textbf{PASS} \\
 \code{81\_didm} & dCDH 2020 DID_M (on/off switching) & rel $\le 3.9e-15$ {\footnotesize (machine precision vs archived DIDmultiplegt 0.1.4)} & \textbf{PASS} \\
 \code{82\_staggered} & Design-based staggered rollout (Roth-Sant'Anna) & rel $\le 9.1e-16$ {\footnotesize (machine precision on all 33 rows (worst 3.7e-15) against both staggered 1.2.2 in R and the SSC staggered port in Stata, including both the Neyman and adjusted standard errors)} & \textbf{PASS} \\
 \code{83\_lpdid} & LP-DiD event study (Dube-Girardi-Jorda-Taylor) & rel $\le 5e-15$ {\footnotesize (estimate and SE both rel $<$ 1e-14 vs a direct transcription)} & \textbf{PASS} \\

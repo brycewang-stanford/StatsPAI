@@ -6,7 +6,7 @@
   "sides": {
     "R": {
       "report": "tests/r_parity/results/REPRODUCIBILITY_REPORT.md",
-      "report_sha256": "f7cb983161748838a784ecdb12ec34d28ebc30af82091655fb6b6425a162826b",
+      "report_sha256": "eeaeb3c0a01980a89ff5f761757dedc54ac3bbfb66549a76f8caf9dcd8ab921b",
       "rederive_with": "python tests/r_parity/verify_reproduce.py",
       "last_reproduced": {
         "commit": "ee4b0c796",
@@ -1115,13 +1115,13 @@
           "statistics_shared": "10/10",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "34cab91aa39173e381633d2919fac2c457cb64db4b41d3322efce9070e0679f4",
+          "golden_sha256": "e5c92b1c87388b6d8c46bcdde418497c70b7c4c70d227f3d72cc255a5e8592f2",
           "input_sha256": "4c7fa33a8a66b2ee9e1ce960b3d301821e6d6bc3e3d937f2a63c7b738bf98f15",
           "reference": {
             "r_version": "R version 4.5.2 (2025-10-31)",
             "platform": "aarch64-apple-darwin20",
-            "running": "macOS Tahoe 26.5.2",
-            "n_packages": 70
+            "running": "macOS Tahoe 26.6.2",
+            "n_packages": 39
           },
           "rederived_in_ci": false
         },
@@ -1143,7 +1143,7 @@
         "76_pretrends": {
           "status": "reproduces",
           "statistics_shared": "16/16",
-          "worst_rel_estimate": 0.000307,
+          "worst_rel_estimate": 0.000414,
           "worst_rel_se": 0.0,
           "golden_sha256": "82e3e68fdff72db098968a6d3a3ebe93c66ab80e895863909de5fd33d9f08274",
           "input_sha256": null,
@@ -1205,13 +1205,13 @@
           "statistics_shared": "30/30",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "563087f273d922222c8b0d9ab9f9036267fe2767b5369f51f1fe1569a05b6de9",
+          "golden_sha256": "2479f25c4ea7ac7eb8c6be12ac86eb4fa77d7ffbc796ddce42fb11d8cc51ca61",
           "input_sha256": "af45124b5f4d93b48bad2029e43a14a5ab5e9608f3891b1efa2a4ec2923e6003",
           "reference": {
             "r_version": "R version 4.5.2 (2025-10-31)",
             "platform": "aarch64-apple-darwin20",
             "running": "macOS Tahoe 26.6.2",
-            "n_packages": 51
+            "n_packages": 49
           },
           "rederived_in_ci": false
         },
@@ -1368,7 +1368,7 @@
         "91_biprobit": {
           "status": "reproduces",
           "statistics_shared": "10/10",
-          "worst_rel_estimate": 7.87e-15,
+          "worst_rel_estimate": 9.99e-16,
           "worst_rel_se": 1.01e-16,
           "golden_sha256": "d550818ca4fa179e67df1cee030215ce5d49a010aa04629bf31498e5166480df",
           "input_sha256": "4442435c658b6b0fda6f6de25bae0bf7df12ce54a9f8941b188649f9451d449f",
@@ -2395,7 +2395,7 @@
         },
         "80_contdid": {
           "status": "no_reference",
-          "skip_reason": "no Stata implementation: the CGS continuous-treatment estimator ships as the R package contdid (GitHub only, not CRAN). Re-checked 2026-08-06: `ssc describe contdid` returns r(601), not found."
+          "skip_reason": "no Stata implementation: the CGS continuous-treatment estimator ships as the R package contdid (on CRAN since 0.1.3). Re-checked 2026-08-06: `ssc describe contdid` returns r(601), not found."
         },
         "81_didm": {
           "status": "reproduces",
