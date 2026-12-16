@@ -1,7 +1,7 @@
 # 面向实证经济学的 MCP 工作流
 
 这份指南面向常见的社科实证场景：研究者手里有本地 `.dta`、CSV、
-Parquet 或 Arrow 数据，希望在 Claude Code、Codex、Cursor 等 MCP 客户端
+Parquet 或 Arrow 数据，希望在 Claude Code、Codex、Cursor、Gemini CLI、WorkBuddy 等 MCP 客户端
 里完成估计、诊断、稳健性检查和引用整理，而不是在聊天窗口里手动复制数据。
 
 StatsPAI 的 MCP server 是 local-first 的：它读取你显式给出的
@@ -23,7 +23,26 @@ statspai mcp doctor                           # 检查所有已配置的客户�
 环境，常常比你刚升级的版本旧。`doctor` 会逐个询问配置里的解释器导入的是哪个
 StatsPAI 版本，不一致时直接指出。`--write` 保留其他 server 的配置，并把旧文件
 存成带时间戳的备份。支持的客户端：`claude-code`、`claude-desktop`、`cursor`、
-`windsurf`、`vscode`、`codex`。
+`windsurf`、`vscode`、`codex`、`gemini`、`workbuddy`。
+
+**WorkBuddy（腾讯）**：
+
+```bash
+statspai mcp config --client workbuddy --write             # 写入 ~/.workbuddy/mcp.json
+statspai skill install --target ~/.workbuddy/skills        # 可选：安装分析流程 skill
+```
+
+写入后打开 WorkBuddy 的 MCP 设置，对 `statspai` 点「信任」，未信任的 server
+不能被调用。`~/.workbuddy/.mcp.json`（以点开头）由 WorkBuddy 自动生成，不要手改。
+
+**Gemini CLI**：`statspai mcp config --client gemini` 打印一行
+`gemini mcp add --scope user statspai ...`，加 `--write` 则合并进
+`~/.gemini/settings.json`，其他设置保持不变。
+
+**Trae、Cherry Studio、Cline 等**：把 `statspai mcp config --client cursor`
+打印的 `mcpServers` 配置块粘贴到客户端的「手动添加 MCP」里（未在本机逐一测试）。
+网页版对话（ChatGPT、claude.ai、豆包网页版）只能连接远程 server，不能启动你电脑上的程序，
+这时可以让它写 StatsPAI 代码，由你在本地运行。
 
 server 同时支持两代 MCP 协议：当前修订版 `2026-07-28` 不需要握手，每个请求自带
 版本号；旧客户端先发 `initialize`，协商 `2025-11-25` 或更早的版本。

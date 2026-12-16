@@ -49,7 +49,8 @@ It is meant to be a practical replacement path for new Python-first work:
 - Agent-native access: every public function is registered with a
   machine-readable schema (`sp.list_functions()`, `sp.describe_function()`,
   `sp.function_schema()`), and the bundled `statspai-mcp` server exposes the
-  estimators to MCP clients such as Claude Code, Claude Desktop, and Cursor.
+  estimators to MCP clients such as Claude Code, Claude Desktop, Codex,
+  Cursor, Gemini CLI and WorkBuddy.
 - Companion Stata tooling: our own
   [`stata-code`](https://github.com/brycewang-stanford/stata-code/) can work
   with StatsPAI so agents can understand existing Stata workflows, translate
@@ -752,7 +753,11 @@ repository, which tracks each release:
 /plugin install statspai@statspai
 ```
 
-For Claude Desktop, Cursor, and other clients:
+For other clients, `statspai mcp config --client <name>` prints (or, with
+`--write`, merges) the entry for `claude-desktop`, `cursor`, `windsurf`,
+`vscode`, `codex`, `gemini` or `workbuddy`, pointing at this interpreter by
+absolute path. Any other client that takes an `mcpServers` block (Trae,
+Cherry Studio, Cline, ...) can use:
 
 ```json
 {

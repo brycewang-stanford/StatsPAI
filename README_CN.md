@@ -33,7 +33,7 @@ StatsPAI 面向那些原本需要在 Stata、R 和 Python 之间来回切换的�
 - R 风格：`lm`、`fixest`、`did`、`rdrobust`、`Synth`、`DoubleML`、`MatchIt`、`modelsummary`、`broom`。
 - 关键处遵循 Stata 约定：`regress`、`ivreg` 和各类似然估计器都接受 `vce="robust"` / `vce="cluster firm"`，稳健 / 聚类标准误采用 Stata 的小样本修正和 z / t 参考分布；任何拟合结果之后都可以做 `test` / `lincom` / `margins, dydx()`；已有的 Stata 命令行可直接用 `sp.stata("...", data=df)` 运行。
 - Python 输出：在支持的结果对象上直接用 `.summary()`、`.tidy()`、`.plot()`、`.to_latex()`、`.to_docx()`、`.to_agent_summary()`。
-- Agent 原生：每个公开函数都在注册表里带机器可读 schema（`sp.list_functions()`、`sp.describe_function()`、`sp.function_schema()`），随包附带的 `statspai-mcp` 服务把估计器暴露给 Claude Code、Claude Desktop、Cursor 等 MCP 客户端。
+- Agent 原生：每个公开函数都在注册表里带机器可读 schema（`sp.list_functions()`、`sp.describe_function()`、`sp.function_schema()`），随包附带的 `statspai-mcp` 服务把估计器暴露给 Claude Code、Claude Desktop、Codex、Cursor、Gemini CLI、WorkBuddy 等 MCP 客户端。
 - Stata Agent 协同：我们自己开发的 [`stata-code`](https://github.com/brycewang-stanford/stata-code/)
   可以和 StatsPAI 配合，让 agent 更顺畅地理解既有 Stata 工作流、迁移到 Python，并做结果对照。
 - Skills repo 协同：[`Auto-Empirical-Research-Skills`](https://github.com/brycewang-stanford/Auto-Empirical-Research-Skills)、
@@ -575,7 +575,7 @@ claude mcp add statspai -- statspai-mcp
 /plugin install statspai@statspai
 ```
 
-Claude Desktop、Cursor 等其他客户端：
+其他客户端用 `statspai mcp config --client <名称>` 生成配置（加 `--write` 直接合并进配置文件），支持 `claude-desktop`、`cursor`、`windsurf`、`vscode`、`codex`、`gemini`、`workbuddy`，用绝对路径指向当前解释器。WorkBuddy 写入后要在 MCP 设置里点「信任」。Trae、Cherry Studio、Cline 等接受 `mcpServers` 配置块的客户端可以直接填：
 
 ```json
 {
