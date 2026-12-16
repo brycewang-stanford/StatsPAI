@@ -1,0 +1,14 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "StatsPAI",
+  "description": "Python package for causal inference and applied econometrics: regression with high-dimensional fixed effects, IV, difference-in-differences (including staggered designs), regression discontinuity, synthetic control, matching, double machine learning, panel, time-series and spatial models. One import, structured result objects, and an MCP server for AI agents. Estimates are checked against R and Stata on the same data.",
+  "excludeFolders": ["tests", "docs/dev", "benchmarks", "rust"],
+  "excludeFiles": ["CHANGELOG.md", "MIGRATION.md"],
+  "rules": [
+    "Import the package as `import statspai as sp` and call every public function as `sp.<name>`; submodule imports are not needed.",
+    "Before calling an unfamiliar function, look up its name and arguments with `sp.search_functions(query)`, `sp.describe_function(name)` or `sp.function_schema(name)`.",
+    "Causal estimators such as `sp.callaway_santanna`, `sp.aggte`, `sp.rdrobust` and `sp.synth` return a CausalResult: read the headline number from `.estimate` with `.se`, `.ci` and `.pvalue`. There is no `.att` attribute.",
+    "Regression estimators such as `sp.feols` return results with `.params` and `.std_errors`; use `.summary()` to print and `.tidy()` for a coefficient table.",
+    "For staggered difference-in-differences, mark never-treated units with group 0 in `sp.callaway_santanna`, then aggregate with `sp.aggte(result, type='simple' | 'dynamic' | 'group' | 'calendar')`."
+  ]
+}
