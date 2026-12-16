@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.53.0 → next: ⚠️ `sp.cic` counterfactual ranks (2026-12-15)
+## 1.53.0 → 1.54.0: ⚠️ `sp.cic` counterfactual ranks (2026-12-15)
 
 Correctness fix. Results move only where a rank or a quantile fell on a
 rounding boundary.

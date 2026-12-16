@@ -4,6 +4,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.54.0] — 2026-12-16
+
+Options that reproduce the R and Stata conventions behind the remaining
+Paper-JSS parity gaps, and one correctness fix: `sp.cic` now computes
+its counterfactual ranks exactly. Defaults are unchanged except for that
+fix, which is marked ⚠️ below and listed in `MIGRATION.md`.
+
 ### Fixed
 
 - **Error-remediation hints named seven functions StatsPAI does not
