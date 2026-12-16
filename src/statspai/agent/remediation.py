@@ -248,7 +248,8 @@ REMEDIATIONS: List[Dict[str, Any]] = [
             "confounded with selection."
         ),
         "fix": (
-            "Try sp.rd_donut to exclude units just around the cutoff, "
+            "Try sp.rdrobust(..., donut=h) to exclude units just around the "
+            "cutoff, "
             "or sp.bounds for partial identification.  Investigate the "
             "mechanism — administrative rounding often causes benign "
             "discontinuities."
@@ -332,8 +333,8 @@ REMEDIATIONS: List[Dict[str, Any]] = [
         ),
         "fix": (
             "Tighten the caliper, add interactions / higher-order terms "
-            "to the PS model, or switch to sp.cem (coarsened exact "
-            "matching) or sp.ebalance (entropy balancing)."
+            "to the PS model, or switch to sp.match(..., method='cem') "
+            "(coarsened exact matching) or sp.ebalance (entropy balancing)."
         ),
     },
     # --- Synthetic control: poor pre-fit ---
@@ -350,8 +351,8 @@ REMEDIATIONS: List[Dict[str, Any]] = [
         ),
         "fix": (
             "Expand the donor pool, add more pre-treatment predictors, "
-            "or switch to sp.synthdid (synthetic DiD) or sp.mscm "
-            "(multiple synthetic controls) which share information "
+            "or switch to sp.sdid (synthetic DiD) or sp.gsynth "
+            "(generalized synthetic control), which share information "
             "across treated units."
         ),
     },
@@ -410,7 +411,8 @@ REMEDIATIONS: List[Dict[str, Any]] = [
             "1-alpha level on validation data."
         ),
         "fix": (
-            "Increase the calibration-set share, use sp.jackknife_plus "
+            "Increase the calibration-set share, use "
+            "sp.conformal_regression(..., method='jackknife+') "
             "(Barber et al. 2021) instead of split-conformal, or "
             "switch to a more flexible nuisance learner."
         ),
@@ -538,7 +540,8 @@ REMEDIATIONS: List[Dict[str, Any]] = [
         ),
         "fix": (
             "Aggregate cohorts / use simpler estimator / collect more "
-            "data.  For inference, sp.wild_bootstrap or sp.cr2 handle "
+            "data.  For inference, sp.wild_cluster_bootstrap or sp.cr2_se "
+            "handle "
             "few-cluster scenarios better than sandwich."
         ),
     },

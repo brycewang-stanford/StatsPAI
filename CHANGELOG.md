@@ -6,6 +6,15 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- **Error-remediation hints named seven functions StatsPAI does not
+  have.** When an estimator fails, `sp.agent.remediate` and the MCP error
+  reply tell the agent what to try next. They suggested `sp.cem`,
+  `sp.synthdid`, `sp.mscm`, `sp.rd_donut`, `sp.jackknife_plus`,
+  `sp.wild_bootstrap` and `sp.cr2`. They now name
+  `sp.match(..., method='cem')`, `sp.sdid`, `sp.gsynth`,
+  `sp.rdrobust(..., donut=h)`, `sp.conformal_regression(...,
+  method='jackknife+')`, `sp.wild_cluster_bootstrap` and `sp.cr2_se`, and
+  a test checks that every `sp.` name in a hint resolves.
 - **Doubled `sp.` prefix in MCP tool descriptions.** Agent cards list
   alternatives sometimes as `regress` and sometimes as `sp.regress`; the
   description builder prefixed both, so the shipped tool manifest read
