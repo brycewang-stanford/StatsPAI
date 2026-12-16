@@ -10,6 +10,8 @@ Contents
 --------
 Weighted empirical distribution
     :func:`weighted_quantile`, :func:`weighted_ecdf`, :func:`invert_cdf`
+Unweighted sample quantiles in R's type-1 / type-7 conventions
+    :func:`ecdf_at`, :func:`quantile_type1`, :func:`sample_quantile`
 Abadie (2002, 2003) complier weighting
     :func:`abadie_kappa`, :func:`complier_cdfs`
 Density estimation (for analytic influence-function standard errors)
@@ -33,6 +35,10 @@ __all__ = [
     "weighted_quantile",
     "weighted_ecdf",
     "invert_cdf",
+    "ecdf_at",
+    "quantile_type1",
+    "sample_quantile",
+    "check_quantile_type",
     "abadie_kappa",
     "complier_cdfs",
     "kernel_density_at",
@@ -142,6 +148,57 @@ def invert_cdf(grid: np.ndarray, cdf: np.ndarray, taus: np.ndarray) -> np.ndarra
     idx = np.searchsorted(cdf, taus, side="left")
     idx = np.clip(idx, 0, len(grid) - 1)
     return np.asarray(grid[idx])
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  Unweighted sample quantiles (R conventions)
+# ══════════════════════════════════════════════════════════════════════
+
+QUANTILE_TYPES = (1, 7)
+
+
+def ecdf_at(sample: np.ndarray, points: np.ndarray) -> np.ndarray:
+    """Right-continuous ECDF ``F(x) = mean(sample <= x)``, as R's ``ecdf``."""
+    s = np.sort(np.asarray(sample, dtype=float))
+    return np.searchsorted(s, np.asarray(points, dtype=float), side="right") / len(s)
+
+
+def quantile_type1(sample: np.ndarray, probs: np.ndarray) -> np.ndarray:
+    """R ``quantile(type = 1)``: the smallest order statistic with ECDF >= p.
+
+    ``k = ceil(n * p)`` with an absolute fuzz of ``1e-9``, so a level that
+    is an exact multiple of ``1 / n`` up to rounding (an ECDF value
+    ``j / m`` rescaled to a sample of another size, say) picks order
+    statistic ``n * p`` rather than the next one.
+    """
+    s = np.sort(np.asarray(sample, dtype=float))
+    p = np.asarray(probs, dtype=float)
+    k = np.ceil(len(s) * p - 1e-9).astype(int)
+    return np.asarray(s[np.clip(k, 1, len(s)) - 1])
+
+
+def sample_quantile(sample: np.ndarray, probs: np.ndarray, qtype: int) -> np.ndarray:
+    """Type-1 or type-7 (numpy's and R's default) sample quantiles."""
+    if qtype == 1:
+        return quantile_type1(sample, probs)
+    return np.asarray(np.quantile(np.asarray(sample, dtype=float), probs))
+
+
+def check_quantile_type(qtype: object, fn: str, allow_none: bool = False) -> None:
+    """Raise a typed error unless ``qtype`` is one of :data:`QUANTILE_TYPES`."""
+    from ..exceptions import MethodIncompatibility
+
+    ok = (qtype is None and allow_none) or (
+        not isinstance(qtype, bool) and qtype in QUANTILE_TYPES
+    )
+    if not ok:
+        allowed = ("None, " if allow_none else "") + "1 or 7"
+        raise MethodIncompatibility(
+            f"{fn}: quantile_type must be {allowed}, got {qtype!r}.",
+            recovery_hint="Use quantile_type=1 for qte >= 2.1.0 or "
+            "quantile_type=7 for qte 1.3.1.",
+            diagnostics={"quantile_type": qtype},
+        )
 
 
 # ══════════════════════════════════════════════════════════════════════

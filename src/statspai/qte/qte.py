@@ -48,6 +48,7 @@ from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
+from ._core import check_quantile_type, ecdf_at, quantile_type1
 
 # ══════════════════════════════════════════════════════════════════════
 #  QTEResult
@@ -358,6 +359,34 @@ def _quantile_func(x: np.ndarray, probs: np.ndarray) -> np.ndarray:
     return np.asarray(np.interp(probs, cdf, xs))
 
 
+def _qdid_point(
+    y00: np.ndarray,
+    y01: np.ndarray,
+    y10: np.ndarray,
+    y11: np.ndarray,
+    taus: np.ndarray,
+    qtype: Optional[int],
+) -> np.ndarray:
+    """QDiD curve under the quantile convention ``qtype`` (see :func:`qdid`)."""
+    if qtype == 1:
+        # qte >= 2.1.0: shift each treated pre-period outcome by the control
+        # change at its own rank, then compare type-1 quantiles.
+        u = ecdf_at(y10, y10)
+        cf = y10 + quantile_type1(y01, u) - quantile_type1(y00, u)
+        return np.asarray(quantile_type1(y11, taus) - quantile_type1(cf, taus))
+    if qtype == 7:
+
+        def q(x: np.ndarray) -> np.ndarray:
+            return np.asarray(np.quantile(x, taus))
+
+    else:
+
+        def q(x: np.ndarray) -> np.ndarray:
+            return _quantile_func(x, taus)
+
+    return np.asarray(q(y11) - q(y10) - (q(y01) - q(y00)))
+
+
 # ══════════════════════════════════════════════════════════════════════
 #  Quantile DID
 # ══════════════════════════════════════════════════════════════════════
@@ -373,6 +402,7 @@ def qdid(
     alpha: float = 0.05,
     seed: int = 42,
     method: str = "qdid",
+    quantile_type: Optional[Literal[7, 1]] = None,
 ) -> Any:
     """Quantile Difference-in-Differences (QDiD) and its alternatives.
 
@@ -410,6 +440,32 @@ def qdid(
         Significance level.
     seed : int
         Random seed.
+    method : {'qdid', 'cic'}, default 'qdid'
+        ``'qdid'`` is quantile DiD; ``'cic'`` delegates to :func:`statspai.cic`.
+    quantile_type : {None, 7, 1}, default None
+        Which quantile convention, and so which reference, the QDiD curve
+        follows. ``method='qdid'`` only.
+
+        ``None``
+            Linear interpolation of the empirical CDF through
+            ``(k / n, x_(k))``, the long-standing behaviour. It is close to
+            but not the same as either R convention.
+        ``7``
+            R's default type-7 quantiles in the formula above. Reproduces
+            ``qte::QDiD`` 1.3.1.
+        ``1``
+            ``qte::qdid`` 2.1.0, which changed the construction as well as
+            the convention. Each treated pre-period outcome ``y`` becomes
+            ``y + Q01(F10(y)) - Q00(F10(y))``, with ``F10`` the
+            right-continuous ECDF of the treated pre-period outcomes and
+            ``Q`` the type-1 quantile (the smallest order statistic whose
+            ECDF reaches the level). The QTT is ``Q11(tau)`` minus the
+            ``tau``-quantile of that counterfactual sample. With mass
+            points the three choices part widely (by about 3e3 at the low
+            quantiles of ``lalonde.psid.panel`` earnings).
+
+        The bootstrap replicates use the same convention. The reported
+        ``ate`` (the mean DiD) does not depend on it.
 
     Returns
     -------
@@ -439,7 +495,16 @@ def qdid(
             f"method must be 'qdid' or 'cic', got {method!r}. "
             "qte::MDiD / ddid2 are not implemented yet."
         )
+    check_quantile_type(quantile_type, "sp.qdid", allow_none=True)
     if method == "cic":
+        if quantile_type is not None:
+            raise MethodIncompatibility(
+                "sp.qdid: quantile_type= applies to method='qdid' only; "
+                "method='cic' delegates to sp.cic, which has its own "
+                "exact-rank rule.",
+                recovery_hint="Drop quantile_type= or use method='qdid'.",
+                diagnostics={"method": method, "quantile_type": quantile_type},
+            )
         # Delegate rather than keep a second changes-in-changes
         # implementation (CLAUDE.md §12). sp.cic takes the same signature.
         from ..did import cic as _cic
@@ -478,20 +543,8 @@ def qdid(
         if len(arr) < 2:
             raise ValueError(f"Too few observations in {label} cell ({len(arr)}).")
 
-    def _point(
-        y00_: np.ndarray,
-        y01_: np.ndarray,
-        y10_: np.ndarray,
-        y11_: np.ndarray,
-        taus_: np.ndarray,
-    ) -> np.ndarray:
-        q00 = _quantile_func(y00_, taus_)
-        q01 = _quantile_func(y01_, taus_)
-        q10 = _quantile_func(y10_, taus_)
-        q11 = _quantile_func(y11_, taus_)
-        return np.asarray(q11 - q10 - (q01 - q00))
-
-    qte_point = _point(y00, y01, y10, y11, taus)
+    qtype = None if quantile_type is None else int(quantile_type)
+    qte_point = _qdid_point(y00, y01, y10, y11, taus, qtype)
     ate = float(np.mean(y11) - np.mean(y10) - (np.mean(y01) - np.mean(y00)))
 
     # Bootstrap
@@ -507,7 +560,7 @@ def qdid(
         b01 = yv[rng.choice(idx01, len(idx01), replace=True)]
         b10 = yv[rng.choice(idx10, len(idx10), replace=True)]
         b11 = yv[rng.choice(idx11, len(idx11), replace=True)]
-        boot[b] = _point(b00, b01, b10, b11, taus)
+        boot[b] = _qdid_point(b00, b01, b10, b11, taus, qtype)
 
     se = np.std(boot, axis=0, ddof=1)
     ci_lo = np.percentile(boot, 100 * alpha / 2, axis=0)
@@ -523,7 +576,7 @@ def qdid(
         method="Quantile DiD (QDiD)",
         n_obs=len(df),
         alpha=alpha,
-        model_info={"n_boot": n_boot},
+        model_info={"n_boot": n_boot, "quantile_type": qtype},
     )
 
 

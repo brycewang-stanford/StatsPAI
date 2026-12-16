@@ -1358,11 +1358,15 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "test": [
             "tests/reference_parity/test_panel_qtet_parity.py",
             "tests/reference_parity/_fixtures/qte_panel_qtet_nocov_R.json",
+            "tests/reference_parity/test_qte21_parity.py",
+            "tests/reference_parity/_fixtures/qte21_R.json",
         ],
         "note": (
             "Frozen-R fixture on qte::lalonde.psid.panel. Was reported as "
             "analytical-only because the promotion table did not list it, "
-            "not because the evidence was missing."
+            "not because the evidence was missing. quantile_type=1 matches "
+            "qte::panel_qtt 2.1.0 (type-1 quantiles) at rel 3.4e-16 on "
+            "lalonde and a continuous synthetic panel (qte21_R.json)."
         ),
     },
     "qdid": {
@@ -1381,11 +1385,15 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
         "test": [
             "tests/reference_parity/test_qdid_parity.py",
             "tests/reference_parity/_fixtures/qte_lalonde_panel.csv",
+            "tests/reference_parity/test_qte21_parity.py",
+            "tests/reference_parity/_fixtures/qte21_R.json",
         ],
         "note": (
             "Frozen-R fixture on qte::lalonde.psid.panel, post 1978 / pre "
-            "1975. Documented optimiser-plateau convention gap, not a "
-            "numerical failure."
+            "1975. Documented convention gap of the default, not a "
+            "numerical failure. quantile_type=7 reproduces qte::QDiD 1.3.1 "
+            "to machine precision and quantile_type=1 reproduces qte::qdid "
+            "2.1.0 at rel 4.7e-16 (qte21_R.json)."
         ),
     },
     "qte": {

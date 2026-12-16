@@ -4,6 +4,25 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`quantile_type=` on `sp.qdid` and `sp.panel_qtet` reproduces R qte
+  2.1.0.** qte 2.1.0 (CRAN, November 2026) replaced `QDiD` /
+  `panel.qtet` with `qdid` / `panel_qtt` and moved them from type-7 to
+  type-1 quantiles. `sp.panel_qtet(quantile_type=1)` matches
+  `panel_qtt` (rel 3e-16). `sp.qdid(quantile_type=1)` matches `qdid`
+  (rel 5e-16). That call also builds 2.1.0's counterfactual: each treated
+  pre-period outcome `y` becomes `y + Q01(F10(y)) - Q00(F10(y))`.
+  `sp.qdid(quantile_type=7)` is the type-7 formula of qte 1.3.1 `QDiD`,
+  matched to machine precision. Defaults are unchanged. `sp.panel_qtet`
+  stays at type 7 (qte 1.3.1), and `sp.qdid` keeps its interpolated
+  empirical CDF. On zero-heavy outcomes the conventions part widely, by
+  about 3e3 at the low quantiles of the LaLonde earnings. The reference
+  values come from black-box runs and help pages only; the qte source
+  was not read. Evidence: `tests/reference_parity/test_qte21_parity.py`,
+  fixture `_generate_qte21_R.R` on LaLonde and a continuous synthetic
+  panel.
+
 ### Tests
 
 - **Track A 06 / 88 / 89 re-anchored to rdrobust 4.1.3 (R) and 11.1.1

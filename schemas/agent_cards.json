@@ -84608,7 +84608,9 @@
       "status": "aligned",
       "tests": [
         "tests/reference_parity/test_qdid_parity.py",
-        "tests/reference_parity/_fixtures/qte_lalonde_panel.csv"
+        "tests/reference_parity/_fixtures/qte_lalonde_panel.csv",
+        "tests/reference_parity/test_qte21_parity.py",
+        "tests/reference_parity/_fixtures/qte21_R.json"
       ],
       "tolerance": "max deviation / scale < 0.08, sign agreement on the large effects and correlation > 0.999. R's quantiles come from BMisc::weighted_quantile (stats::optimize on a piecewise-linear check function, which has plateaus where every point is a minimiser) while sp.qdid interpolates the empirical inverse CDF; on this fixture the gap is at most ~152 currency units against effects running to ~8900."
     },
@@ -84694,13 +84696,25 @@
           },
           "method": {
             "default": "qdid",
-            "description": "Estimator or algorithm variant to use.",
+            "description": "``'qdid'`` is quantile DiD; ``'cic'`` delegates to :func:`statspai.cic`.",
+            "enum": [
+              "qdid",
+              "cic"
+            ],
             "type": "string",
             "x-statspai-source": "signature"
           },
           "n_boot": {
             "default": 500,
             "description": "Bootstrap replications.",
+            "type": "integer"
+          },
+          "quantile_type": {
+            "description": "Quantile convention of the QDiD curve (method='qdid' only). None keeps the interpolated empirical CDF; 7 uses R type-7 quantiles and reproduces qte::QDiD 1.3.1; 1 reproduces qte::qdid 2.1.0, which takes type-1 quantiles of a unit-level counterfactual y + Q01(F10(y)) - Q00(F10(y)) built from the treated pre-period outcomes.",
+            "enum": [
+              7,
+              1
+            ],
             "type": "integer"
           },
           "quantiles": {
@@ -84761,7 +84775,7 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Callaway & Li (2019) quantile treatment effect on the treated for panel data. Recovers the counterfactual DISTRIBUTION of untreated outcomes for the treated group via distributional DiD plus a copula-stability assumption. Needs a balanced THREE-period panel (the third period identifies the copula). Exact parity with R qte::panel.qtet (6.8e-12). Validation: certified parity evidence.",
+    "description": "Callaway & Li (2019) quantile treatment effect on the treated for panel data. Recovers the counterfactual DISTRIBUTION of untreated outcomes for the treated group via distributional DiD plus a copula-stability assumption. Needs a balanced THREE-period panel (the third period identifies the copula). Exact parity with R qte::panel.qtet 1.3.1 (6.8e-12); quantile_type=1 reproduces qte::panel_qtt 2.1.0. Validation: certified parity evidence.",
     "evidence": {
       "grade": "T2",
       "grade_basis": "derived from status and sides",
@@ -84776,7 +84790,9 @@
       "status": "bit-exact",
       "tests": [
         "tests/reference_parity/test_panel_qtet_parity.py",
-        "tests/reference_parity/_fixtures/qte_panel_qtet_nocov_R.json"
+        "tests/reference_parity/_fixtures/qte_panel_qtet_nocov_R.json",
+        "tests/reference_parity/test_qte21_parity.py",
+        "tests/reference_parity/_fixtures/qte21_R.json"
       ],
       "tolerance": "all 19 quantiles: abs < 1e-8 (observed 6.8e-12); ATT abs < 1e-6. panel.qtet composes ordinary ecdf evaluations and type-7 quantiles, both of which have exact numpy equivalents, so this is machine-precision agreement rather than a tolerance band."
     },
@@ -84836,7 +84852,7 @@
       }
     },
     "signature": {
-      "description": "Callaway & Li (2019) quantile treatment effect on the treated for panel data. Recovers the counterfactual DISTRIBUTION of untreated outcomes for the treated group via distributional DiD plus a copula-stability assumption. Needs a balanced THREE-period panel (the third period identifies the copula). Exact parity with R qte::panel.qtet (6.8e-12). Validation: certified parity evidence.",
+      "description": "Callaway & Li (2019) quantile treatment effect on the treated for panel data. Recovers the counterfactual DISTRIBUTION of untreated outcomes for the treated group via distributional DiD plus a copula-stability assumption. Needs a balanced THREE-period panel (the third period identifies the copula). Exact parity with R qte::panel.qtet 1.3.1 (6.8e-12); quantile_type=1 reproduces qte::panel_qtt 2.1.0. Validation: certified parity evidence.",
       "name": "panel_qtet",
       "parameters": {
         "properties": {
@@ -84853,6 +84869,15 @@
           "n_boot": {
             "default": 200,
             "description": "Number of bootstrap replications.",
+            "type": "integer"
+          },
+          "quantile_type": {
+            "default": 7,
+            "description": "Sample-quantile convention used throughout. 7 (linear interpolation) reproduces qte::panel.qtet 1.3.1; 1 (smallest order statistic whose ECDF reaches the level) reproduces qte::panel_qtt 2.1.0.",
+            "enum": [
+              7,
+              1
+            ],
             "type": "integer"
           },
           "quantiles": {

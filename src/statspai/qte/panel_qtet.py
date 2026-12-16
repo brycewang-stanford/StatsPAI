@@ -36,11 +36,15 @@ For each treated unit ``i``:
 ``QTT(tau)`` is then the difference of the ``tau``-quantiles of the observed
 treated outcomes and of that counterfactual sample.
 
-Quantile convention: ``numpy``'s default linear interpolation, which is R's
-``type = 7`` -- the convention ``qte::panel.qtet`` inherits from
+Quantile convention: by default ``numpy``'s linear interpolation, which is
+R's ``type = 7`` -- the convention ``qte::panel.qtet`` 1.3.1 inherits from
 ``quantile.ecdf``.  A hand-rolled R replication of the steps above reproduces
 ``panel.qtet`` to ``max |difference| = 0`` on ``lalonde.psid.panel``, so the
 port is anchored on an exact algorithmic match rather than a tolerance.
+``quantile_type=1`` takes every quantile in the steps above (and of the two
+final samples) as R ``type = 1``, the smallest order statistic whose ECDF
+reaches the level. That is what ``qte::panel_qtt`` 2.1.0 computes; the
+estimator is otherwise unchanged.
 
 References
 ----------
@@ -50,7 +54,7 @@ callaway2019quantile
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -58,20 +62,10 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from ..exceptions import MethodIncompatibility
+from ._core import check_quantile_type, ecdf_at, sample_quantile
 from .qte import QTEResult
 
 __all__ = ["panel_qtet"]
-
-
-def _ecdf_at(sample: np.ndarray, points: np.ndarray) -> np.ndarray:
-    """``F(x) = mean(sample <= x)``, matching R's ``ecdf``."""
-    s = np.sort(np.asarray(sample, dtype=float))
-    return np.searchsorted(s, np.asarray(points, dtype=float), side="right") / len(s)
-
-
-def _quantile_at(sample: np.ndarray, probs: np.ndarray) -> np.ndarray:
-    """Type-7 quantiles -- numpy's default, and R's default."""
-    return np.asarray(np.quantile(np.asarray(sample, dtype=float), probs))
 
 
 def _counterfactual(
@@ -79,6 +73,7 @@ def _counterfactual(
     y_t1_m1: np.ndarray,
     y_t1_m2: np.ndarray,
     dy_t0: np.ndarray,
+    qtype: int = 7,
 ) -> np.ndarray:
     """Callaway-Li counterfactual sample for the treated in period ``t``.
 
@@ -90,12 +85,14 @@ def _counterfactual(
         accepted only to keep the caller's alignment explicit.
     dy_t0 : ndarray
         Untreated-group changes ``Y_t - Y_{t-1}``.
+    qtype : {7, 1}
+        Sample-quantile convention (R ``type``).
     """
-    u = _ecdf_at(y_t1_m2, y_t1_m2)  # rank at t-2
-    q1 = _quantile_at(y_t1_m1, u)  # -> level at t-1
+    u = ecdf_at(y_t1_m2, y_t1_m2)  # rank at t-2
+    q1 = sample_quantile(y_t1_m1, u, qtype)  # -> level at t-1
     dy_treated_lag = y_t1_m1 - y_t1_m2
-    v = _ecdf_at(dy_treated_lag, dy_treated_lag)  # rank of the lagged change
-    q2 = _quantile_at(dy_t0, v)  # -> untreated change at t
+    v = ecdf_at(dy_treated_lag, dy_treated_lag)  # rank of the lagged change
+    q2 = sample_quantile(dy_t0, v, qtype)  # -> untreated change at t
     return np.asarray(q1 + q2)
 
 
@@ -245,6 +242,7 @@ def panel_qtet(
     se: str = "bootstrap",
     n_boot: int = 200,
     seed: int = 0,
+    quantile_type: Literal[7, 1] = 7,
 ) -> QTEResult:
     """Callaway & Li (2019) quantile treatment effect on the treated.
 
@@ -276,6 +274,13 @@ def panel_qtet(
         function is not implemented here.
     n_boot : int, default 200
     seed : int
+    quantile_type : {7, 1}, default 7
+        Sample-quantile convention used throughout the construction. ``7``
+        (linear interpolation, numpy's and R's default) reproduces
+        ``qte::panel.qtet`` 1.3.1. ``1`` (the smallest order statistic whose
+        ECDF reaches the level) reproduces ``qte::panel_qtt`` 2.1.0, which
+        changed only this convention. The two part most on outcomes with
+        mass points. The bootstrap uses the same convention.
 
     Returns
     -------
@@ -323,6 +328,7 @@ def panel_qtet(
     """
     if se not in ("bootstrap", "none"):
         raise ValueError(f"se must be 'bootstrap' or 'none', got {se!r}")
+    check_quantile_type(quantile_type, "sp.panel_qtet")
     if quantiles is None:
         quantiles = [0.1, 0.25, 0.5, 0.75, 0.9]
     taus = np.atleast_1d(np.asarray(quantiles, dtype=float))
@@ -339,10 +345,17 @@ def panel_qtet(
 
     arr, n1, n0 = _prepare(data, y, treat, unit, time, t, tmin1, tmin2)
 
+    qtype = int(quantile_type)
     cf = _counterfactual(
-        arr["y_t1"], arr["y_t1_m1"], arr["y_t1_m2"], arr["y_t0"] - arr["y_t0_m1"]
+        arr["y_t1"],
+        arr["y_t1_m1"],
+        arr["y_t1_m2"],
+        arr["y_t0"] - arr["y_t0_m1"],
+        qtype,
     )
-    effects = _quantile_at(arr["y_t1"], taus) - _quantile_at(cf, taus)
+    effects = sample_quantile(arr["y_t1"], taus, qtype) - sample_quantile(
+        cf, taus, qtype
+    )
 
     # The headline ATT is the plain mean DiD, matching qte::panel.qtet. It is
     # reported rather than mean(Y_t) - mean(cf) because the mean does not need
@@ -405,8 +418,11 @@ def panel_qtet(
                     arr["y_t1_m1"][i1],
                     arr["y_t1_m2"][i1],
                     arr["y_t0"][i0] - arr["y_t0_m1"][i0],
+                    qtype,
                 )
-                boot[b] = _quantile_at(arr["y_t1"][i1], taus) - _quantile_at(cf_b, taus)
+                boot[b] = sample_quantile(
+                    arr["y_t1"][i1], taus, qtype
+                ) - sample_quantile(cf_b, taus, qtype)
             except Exception:  # noqa: BLE001 - counted below
                 continue
         n_ok = np.isfinite(boot).sum(axis=0)
@@ -441,6 +457,7 @@ def panel_qtet(
             "coherence_check": coherence,
             "se_method": se,
             "n_boot": n_boot if se == "bootstrap" else None,
+            "quantile_type": qtype,
         },
     )
     try:
@@ -462,6 +479,7 @@ def panel_qtet(
                 "se": se,
                 "n_boot": n_boot,
                 "seed": seed,
+                "quantile_type": qtype,
             },
             data=data,
             overwrite=False,

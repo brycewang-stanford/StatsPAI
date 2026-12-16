@@ -33534,6 +33534,19 @@ def _build_registry() -> None:
                 ),
                 ParamSpec("n_boot", "int", False, 500),
                 ParamSpec("alpha", "float", False, 0.05),
+                ParamSpec(
+                    "quantile_type",
+                    "int",
+                    False,
+                    None,
+                    "Quantile convention of the QDiD curve (method='qdid' "
+                    "only). None keeps the interpolated empirical CDF; 7 uses "
+                    "R type-7 quantiles and reproduces qte::QDiD 1.3.1; 1 "
+                    "reproduces qte::qdid 2.1.0, which takes type-1 quantiles "
+                    "of a unit-level counterfactual y + Q01(F10(y)) - "
+                    "Q00(F10(y)) built from the treated pre-period outcomes.",
+                    [7, 1],
+                ),
             ],
             returns="QTEResult",
             example='sp.qdid(df, y="wage", group="treat", time="post")',
@@ -33590,7 +33603,8 @@ def _build_registry() -> None:
                 "untreated outcomes for the treated group via distributional "
                 "DiD plus a copula-stability assumption. Needs a balanced "
                 "THREE-period panel (the third period identifies the copula). "
-                "Exact parity with R qte::panel.qtet (6.8e-12)."
+                "Exact parity with R qte::panel.qtet 1.3.1 (6.8e-12); "
+                "quantile_type=1 reproduces qte::panel_qtt 2.1.0."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True, description="Long panel"),
@@ -33618,6 +33632,17 @@ def _build_registry() -> None:
                 ),
                 ParamSpec("n_boot", "int", False, 200),
                 ParamSpec("seed", "int", False, 0),
+                ParamSpec(
+                    "quantile_type",
+                    "int",
+                    False,
+                    7,
+                    "Sample-quantile convention used throughout. 7 (linear "
+                    "interpolation) reproduces qte::panel.qtet 1.3.1; 1 "
+                    "(smallest order statistic whose ECDF reaches the level) "
+                    "reproduces qte::panel_qtt 2.1.0.",
+                    [7, 1],
+                ),
             ],
             returns="QTEResult",
             example=(

@@ -6,7 +6,8 @@
 #  this script calls. The committed fixture stays frozen at the version it
 #  records. The 2.1.0 equivalents differ by quantile convention (type-1
 #  instead of type-7; qdid also builds a unit-level counterfactual): see
-#  docs/dev/modules/did.md, the qte 2.1.0 probe bullet (2026-12-16). Porting is open.
+#  docs/dev/modules/did.md, the qte 2.1.0 probe bullet (2026-12-16). The 2.1.0 port
+#  of qdid / mdid / panel_qtt is _generate_qte21_R.R (qte21_R.json).
 #
 #  Point estimates only (se = FALSE).  The bootstrap variants of these
 #  calls were measured at >2.5 hours on lalonde.psid.panel (2675 units x
