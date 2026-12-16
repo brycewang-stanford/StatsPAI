@@ -22,6 +22,13 @@ All notable changes to StatsPAI will be documented in this file.
   was not read. Evidence: `tests/reference_parity/test_qte21_parity.py`,
   fixture `_generate_qte21_R.R` on LaLonde and a continuous synthetic
   panel.
+- **`sp.qdid(method="mdid")`, mean DiD for the whole distribution.** The
+  treated group's untreated post-period distribution is its pre-period
+  distribution shifted by the control group's mean change. This is the
+  estimator of `qte::mdid` (formerly `MDiD`), and it is stronger than
+  parallel trends in means because it also fixes the distribution's
+  shape. With `quantile_type=1` it matches qte 2.1.0 `mdid` (rel 5e-15 on
+  LaLonde, 5e-16 on the synthetic panel). `method="mdid"` used to raise.
 
 ### Changed
 

@@ -117,14 +117,53 @@ def test_panel_qtet_type1_matches_qte_210(rjson, case):
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
-def test_mdid_210_is_a_type1_mean_shift(rjson, case):
-    """Evidence for the open MDiD item: no sp entry point yet.
+def test_mdid_type1_matches_qte_210(rjson, case):
+    res = sp.qdid(
+        _two_period(case),
+        y="y",
+        group="treat",
+        time="post",
+        quantiles=list(rjson["probs"]),
+        n_boot=2,
+        method="mdid",
+        quantile_type=1,
+    )
+    _assert_close(res.effects, np.asarray(rjson[case]["mdid"], dtype=float))
+    assert res.model_info["method"] == "mdid"
+    assert "MDiD" in res.method
 
-    qte 2.1.0 ``mdid`` shifts the treated pre-period sample by the control
-    mean change and compares type-1 quantiles. ``sp.qdid`` rejects
-    ``method='mdid'`` (pinned by ``test_qdid_parity.py``), so this checks the
-    construction with the shared helper.
-    """
+
+def test_mdid_shift_equivariant_conventions():
+    """Under None / 7 the shifted-sample quantile is Q10(tau) + delta."""
+    two = _two_period("synth")
+    taus = np.array([0.1, 0.5, 0.9])
+
+    def cell(tr: int, post: int) -> np.ndarray:
+        m = (two["treat"] == tr) & (two["post"] == post)
+        return two.loc[m, "y"].to_numpy(float)
+
+    delta = cell(0, 1).mean() - cell(0, 0).mean()
+    want = np.quantile(cell(1, 1), taus) - np.quantile(cell(1, 0), taus) - delta
+    res = sp.qdid(
+        two,
+        y="y",
+        group="treat",
+        time="post",
+        quantiles=list(taus),
+        n_boot=2,
+        method="mdid",
+        quantile_type=7,
+    )
+    np.testing.assert_allclose(res.effects, want, rtol=0, atol=1e-12)
+    # the mean of the shifted sample is the mean-DiD counterfactual
+    assert res.ate == pytest.approx(
+        cell(1, 1).mean() - cell(1, 0).mean() - delta, abs=1e-12
+    )
+
+
+@pytest.mark.parametrize("case", sorted(CASES))
+def test_mdid_210_is_a_type1_mean_shift(rjson, case):
+    """The 2.1.0 construction, written out with the shared helper."""
     _, _, pre, post = CASES[case]
     two = _two_period(case)
 
@@ -244,7 +283,7 @@ def test_panel_qtet_rejects_none():
 
 
 def test_quantile_type_with_cic_raises():
-    with pytest.raises(MethodIncompatibility, match="method='qdid' only"):
+    with pytest.raises(MethodIncompatibility, match="method='qdid' or 'mdid' only"):
         sp.qdid(
             _two_period("synth"),
             y="y",

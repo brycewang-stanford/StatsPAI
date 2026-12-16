@@ -126,6 +126,9 @@ share.
   changes-in-changes. **Prefer this.**
 - `method="qdid"` → quantile DiD,
   `[Q₁₁(τ) − Q₁₀(τ)] − [Q₀₁(τ) − Q₀₀(τ)]`.
+- `method="mdid"` → mean DiD, as in `qte::mdid`. The treated pre-period
+  distribution is shifted by the control group's mean change. That is
+  stronger than parallel trends in means, since it also fixes the shape.
 
 QDiD assumes the untreated outcome distribution shifts by the *same amount
 at every rank* between periods. That is a strong restriction, and it is why
@@ -136,7 +139,7 @@ does not hinge on the choice).
 !!! note "`sp.qdid` is not CiC"
     Through 1.20.0 this function was labelled Athey & Imbens (2006)
     changes-in-changes. The numbers were always QDiD; only the attribution
-    was wrong. `qte::MDiD` and `qte::ddid2` are not yet available.
+    was wrong. `qte::ddid2` is not yet available.
 
 ### `sp.panel_qtet` — three-period panel, Callaway & Li (2019)
 
@@ -240,6 +243,7 @@ sp.qdid(two_period, y="re", group="treat", time="post",
         quantile_type=1)                                        # qdid
 ```
 
+`sp.qdid(method="mdid", quantile_type=1)` reproduces 2.1.0's `mdid`.
 `sp.qdid(quantile_type=1)` also follows 2.1.0's construction. Each treated
 pre-period outcome `y` becomes `y + Q01(F10(y)) - Q00(F10(y))`, and the QTT
 compares quantiles of that counterfactual sample. `quantile_type=7` gives
@@ -264,7 +268,7 @@ separately reports where the two coincide numerically.
 
 ## 5. Known gaps
 
-- `qte::MDiD` and `qte::ddid2` are not implemented.
+- `qte::ddid2` is not implemented.
 - `sp.panel_qtet` implements the no-covariate (`pscore`) branch of
   `qte::panel.qtet`. The covariate-adjusted `method="qr"` / `method="pscore"`
   paths are not ported.

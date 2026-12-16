@@ -1393,7 +1393,8 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "1975. Documented convention gap of the default, not a "
             "numerical failure. quantile_type=7 reproduces qte::QDiD 1.3.1 "
             "to machine precision and quantile_type=1 reproduces qte::qdid "
-            "2.1.0 at rel 4.7e-16 (qte21_R.json)."
+            "2.1.0 at rel 4.7e-16 (qte21_R.json). method='mdid' with "
+            "quantile_type=1 reproduces qte::mdid 2.1.0 at rel 4.6e-15."
         ),
     },
     "qte": {

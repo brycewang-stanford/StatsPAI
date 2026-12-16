@@ -33515,7 +33515,8 @@ def _build_registry() -> None:
                 "contrast to quantiles, [Q11(t)-Q10(t)] - [Q01(t)-Q00(t)], on "
                 "a 2x2 design with bootstrap SE. This is NOT changes-in-changes "
                 "— Athey & Imbens (2006) propose CiC and explicitly criticise "
-                "QDiD; use sp.cic for CiC."
+                "QDiD; use sp.cic for CiC. method='mdid' gives the mean-DiD "
+                "QTT of qte::mdid."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -33535,16 +33536,27 @@ def _build_registry() -> None:
                 ParamSpec("n_boot", "int", False, 500),
                 ParamSpec("alpha", "float", False, 0.05),
                 ParamSpec(
+                    "method",
+                    "str",
+                    False,
+                    "qdid",
+                    "'qdid' quantile DiD; 'mdid' mean DiD, the treated "
+                    "pre-period distribution shifted by the control mean "
+                    "change; 'cic' delegates to sp.cic.",
+                    ["qdid", "mdid", "cic"],
+                ),
+                ParamSpec(
                     "quantile_type",
                     "int",
                     False,
                     None,
-                    "Quantile convention of the QDiD curve (method='qdid' "
-                    "only). None keeps the interpolated empirical CDF; 7 uses "
-                    "R type-7 quantiles and reproduces qte::QDiD 1.3.1; 1 "
-                    "reproduces qte::qdid 2.1.0, which takes type-1 quantiles "
-                    "of a unit-level counterfactual y + Q01(F10(y)) - "
-                    "Q00(F10(y)) built from the treated pre-period outcomes.",
+                    "Quantile convention (method='qdid' or 'mdid'). None "
+                    "keeps the interpolated empirical CDF; 7 uses R type-7 "
+                    "quantiles and reproduces qte::QDiD 1.3.1; 1 reproduces "
+                    "qte 2.1.0. For qdid that means type-1 quantiles of a "
+                    "unit-level counterfactual y + Q01(F10(y)) - Q00(F10(y)) "
+                    "built from the treated pre-period outcomes; for mdid, "
+                    "type-1 quantiles of the shifted sample (qte::mdid).",
                     [7, 1],
                 ),
             ],
