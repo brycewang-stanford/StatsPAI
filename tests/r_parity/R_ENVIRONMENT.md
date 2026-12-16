@@ -146,7 +146,7 @@ closure, 354 packages) is [`renv.lock`](renv.lock), which
 | `pscl` | 1.5.9 | 63/64 (`zeroinfl` ZIP/ZINB) |
 | `quantreg` | 6.1 | 40 (quantile regression) |
 | `rddensity` | 2.6 | 09 (CJM density) |
-| `rdrobust` | 4.0.0 | 06 (RD bias-corrected), 88 (bandwidth selectors) |
+| `rdrobust` | 4.1.3 | 06 (RD bias-corrected), 88 (bandwidth selectors), 89 (via rdmulti); Python side passes `rdrobust_version="4.1.1"` |
 | `sampleSelection` | 1.2.14 | 43 (Heckman) |
 | `sandwich` | 3.1.1 | 01/14 (HC1, cluster vcov), 51 (Newey–West), 54/55/56 (HC2/HC3, multiway) |
 | `sensemakr` | 0.1.6 | 22 (sensemakr) |

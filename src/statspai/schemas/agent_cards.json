@@ -4792,7 +4792,7 @@
       "reference": "rdrobust::rdrobust",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
-        "rdrobust": "4.0.0"
+        "rdrobust": "4.1.3"
       },
       "sides": [
         "py",
@@ -5163,7 +5163,7 @@
     "validation_notes": [
       "R parity module 06_rd",
       "Stata parity module 06_rd",
-      "Cross-language parity (bit-exact) vs rdrobust::rdrobust [R version 4.5.2 (2025-10-31), rdrobust 4.0.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 06_rd -- tests/r_parity/06_rd.py",
+      "Cross-language parity (bit-exact) vs rdrobust::rdrobust [R version 4.5.2 (2025-10-31), rdrobust 4.1.3]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 06_rd -- tests/r_parity/06_rd.py",
       "tests/external_parity/test_causalml_book.py",
       "tests/external_parity/test_ding_first_course.py",
       "tests/external_parity/test_published_replications.py",
@@ -158116,7 +158116,7 @@
       "reference": "rdrobust::rdbwselect; Stata side uses the authors' rdbwselect ado. certwo is R-only: Stata rdbwselect 10.0.0 exits r(3200) on it, including on the package's own rdrobust_senate.dta",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
-        "rdrobust": "4.0.0"
+        "rdrobust": "4.1.3"
       },
       "sides": [
         "py",
@@ -158367,7 +158367,7 @@
     "validation_notes": [
       "R parity module 88_rdbwselect",
       "Stata parity module 88_rdbwselect",
-      "Cross-language parity (bit-exact) vs rdrobust::rdbwselect; Stata side uses the authors' rdbwselect ado. certwo is R-only: Stata rdbwselect 10.0.0 exits r(3200) on it, including on the package's own rdrobust_senate.dta [R version 4.5.2 (2025-10-31), rdrobust 4.0.0]; tolerance rel_est<=1e-06; parity module 88_rdbwselect -- tests/r_parity/88_rdbwselect.py",
+      "Cross-language parity (bit-exact) vs rdrobust::rdbwselect; Stata side uses the authors' rdbwselect ado. certwo is R-only: Stata rdbwselect 10.0.0 exits r(3200) on it, including on the package's own rdrobust_senate.dta [R version 4.5.2 (2025-10-31), rdrobust 4.1.3]; tolerance rel_est<=1e-06; parity module 88_rdbwselect -- tests/r_parity/88_rdbwselect.py",
       "tests/reference_parity/test_rd_cluster_cer_parity.py",
       "tests/reference_parity/test_rd_fuzzy_covs_level_R_parity.py",
       "tests/reference_parity/test_rd_masspoints_R_parity.py",
@@ -224701,7 +224701,7 @@
       "reference": "rdrobust::rdrobust",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
-        "rdrobust": "4.0.0"
+        "rdrobust": "4.1.3"
       },
       "sides": [
         "py",
@@ -224845,7 +224845,7 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs rdrobust::rdrobust [R version 4.5.2 (2025-10-31), rdrobust 4.0.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 06_rd -- tests/r_parity/06_rd.py"
+      "Cross-language parity (bit-exact) vs rdrobust::rdrobust [R version 4.5.2 (2025-10-31), rdrobust 4.1.3]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 06_rd -- tests/r_parity/06_rd.py"
     ],
     "validation_status": "certified"
   },

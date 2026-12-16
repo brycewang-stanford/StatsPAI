@@ -12233,8 +12233,8 @@
       "function": "geographic_rd",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 1.2065915529466574e-12,
-        "rel_vs_Stata": 5.361297650881072e-10,
+        "rel_vs_R": 4.7569178528320744e-12,
+        "rel_vs_Stata": 3.709093522459037e-12,
         "statistic": [
           "bm05_biascorrected_est",
           "bp00_biascorrected_est",
@@ -12251,8 +12251,8 @@
         "sp.geographic_rd returns rdms(*args, **kwargs) unchanged (src/statspai/rd/_aliases.py); measured at all three boundary points of module 89."
       ],
       "point_estimate_rel": {
-        "R": 1.2065915529466574e-12,
-        "Stata": 5.361297650881072e-10
+        "R": 4.7569178528320744e-12,
+        "Stata": 3.709093522459037e-12
       },
       "python_call": "sp.rdms",
       "reference": "rdmulti::rdms; Stata side uses the rdms ado from the rdpackages GitHub mirror (rdmulti is not on SSC: ssc describe rdmulti returns r(601)), installed into a local gitignored ado path",
@@ -12261,8 +12261,8 @@
         "rdmulti": "2.0.0"
       },
       "se_rel": {
-        "R": 6.212012867024796e-12,
-        "Stata": 2.7569724224618043e-09
+        "R": 2.4495549120497037e-11,
+        "Stata": 1.9141495789989643e-11
       },
       "sides": [
         "py",
@@ -26138,8 +26138,8 @@
       "function": "rdbwselect",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 9.417606585349592e-13,
-        "rel_vs_Stata": 3.541248825641381e-09,
+        "rel_vs_R": 1.2622772772887647e-12,
+        "rel_vs_Stata": 1.9295796933555374e-12,
         "statistic": [
           "mserd_h_left",
           "mserd_h_right",
@@ -26170,14 +26170,14 @@
       "module_id": "88_rdbwselect",
       "notes": [],
       "point_estimate_rel": {
-        "R": 9.417606585349592e-13,
-        "Stata": 3.541248825641381e-09
+        "R": 1.2622772772887647e-12,
+        "Stata": 1.9295796933555374e-12
       },
       "python_call": "sp.rdbwselect",
       "reference": "rdrobust::rdbwselect; Stata side uses the authors' rdbwselect ado. certwo is R-only: Stata rdbwselect 10.0.0 exits r(3200) on it, including on the package's own rdrobust_senate.dta",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
-        "rdrobust": "4.0.0"
+        "rdrobust": "4.1.3"
       },
       "se_rel": {
         "R": null,
@@ -26223,8 +26223,8 @@
       "function": "rdd",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 1.641196337165774e-14,
-        "rel_vs_Stata": 9.446185239647048e-11,
+        "rel_vs_R": 9.785163796966987e-14,
+        "rel_vs_Stata": 1.2400062465805483e-13,
         "statistic": [
           "default_conventional_est",
           "default_robust_est"
@@ -26240,18 +26240,18 @@
         "sp.rdd renames running= / cutoff= to x= / c= and returns rdrobust(data=..., y=..., x=running, c=cutoff, fuzzy=..., **kwargs) (src/statspai/_article_aliases.py), so the agreement is exact by construction as well as by measurement."
       ],
       "point_estimate_rel": {
-        "R": 1.641196337165774e-14,
-        "Stata": 9.446185239647048e-11
+        "R": 9.785163796966987e-14,
+        "Stata": 1.2400062465805483e-13
       },
       "python_call": "sp.rdrobust (native CCT; port recorded separately)",
       "reference": "rdrobust::rdrobust",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
-        "rdrobust": "4.0.0"
+        "rdrobust": "4.1.3"
       },
       "se_rel": {
-        "R": 2.0913217083502288e-14,
-        "Stata": 1.6059477086570333e-10
+        "R": 1.4125943311857576e-13,
+        "Stata": 1.9818942017281806e-13
       },
       "sides": [
         "py",
@@ -26437,8 +26437,8 @@
       "function": "rdms",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 1.2065915529466574e-12,
-        "rel_vs_Stata": 5.361297650881072e-10,
+        "rel_vs_R": 4.7569178528320744e-12,
+        "rel_vs_Stata": 3.709093522459037e-12,
         "statistic": [
           "bm05_biascorrected_est",
           "bp00_biascorrected_est",
@@ -26452,8 +26452,8 @@
       "module_id": "89_rdms",
       "notes": [],
       "point_estimate_rel": {
-        "R": 1.2065915529466574e-12,
-        "Stata": 5.361297650881072e-10
+        "R": 4.7569178528320744e-12,
+        "Stata": 3.709093522459037e-12
       },
       "python_call": "sp.rdms",
       "reference": "rdmulti::rdms; Stata side uses the rdms ado from the rdpackages GitHub mirror (rdmulti is not on SSC: ssc describe rdmulti returns r(601)), installed into a local gitignored ado path",
@@ -26462,8 +26462,8 @@
         "rdmulti": "2.0.0"
       },
       "se_rel": {
-        "R": 6.212012867024796e-12,
-        "Stata": 2.7569724224618043e-09
+        "R": 2.4495549120497037e-11,
+        "Stata": 1.9141495789989643e-11
       },
       "sides": [
         "py",
@@ -26668,8 +26668,8 @@
       "function": "rdrobust",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 1.641196337165774e-14,
-        "rel_vs_Stata": 9.446185239647048e-11,
+        "rel_vs_R": 9.785163796966987e-14,
+        "rel_vs_Stata": 1.2400062465805483e-13,
         "statistic": [
           "default_conventional_est",
           "default_robust_est"
@@ -26682,18 +26682,18 @@
       "module_id": "06_rd",
       "notes": [],
       "point_estimate_rel": {
-        "R": 1.641196337165774e-14,
-        "Stata": 9.446185239647048e-11
+        "R": 9.785163796966987e-14,
+        "Stata": 1.2400062465805483e-13
       },
       "python_call": "sp.rdrobust (native CCT; port recorded separately)",
       "reference": "rdrobust::rdrobust",
       "reference_versions": {
         "R": "R version 4.5.2 (2025-10-31)",
-        "rdrobust": "4.0.0"
+        "rdrobust": "4.1.3"
       },
       "se_rel": {
-        "R": 2.0913217083502288e-14,
-        "Stata": 1.6059477086570333e-10
+        "R": 1.4125943311857576e-13,
+        "Stata": 1.9818942017281806e-13
       },
       "sides": [
         "py",

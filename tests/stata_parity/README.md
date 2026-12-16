@@ -120,7 +120,7 @@ writes one row per parity statistic to
 | 85 | Dynamic TWFE event study      | `sp.event_study`               | `reghdfe y <rel-time dummies>, absorb(unit time) vce(cluster unit)`      |
 | 86 | fect counterfactual estimators | `sp.fect(method="fe"/"ife"/"mc")` | `fect Y, treat(D) unit(id) time(time) cov(X1 X2) method() force(two-way) tol(1e-12) maxiterations(20000)` (fect_stata from GitHub, local ado path) |
 | 87 | interflex marginal effects     | `sp.interflex(estimator=...)`  | `interflex Y D X Z1, type(linear|binning|kernel) vce(robust) neval(5) nbins(3) bw(1)` (SSC) |
-| 88 | RD bandwidth selection (10 CCT selectors) | `sp.rdbwselect` | `rdbwselect y x, c(0) bwselect(...)`; also p(), kernel(), covs(), vce(cluster), deriv() (rdrobust 10.0.0, SSC). `certwo` is omitted: the ado exits r(3200) on it, including on its own `rdrobust_senate.dta` |
+| 88 | RD bandwidth selection (10 CCT selectors) | `sp.rdbwselect` | `rdbwselect y x, c(0) bwselect(...)`; also p(), kernel(), covs(), vce(cluster), deriv() (rdrobust 11.1.1, SSC). `certwo` needs 11.1.1 or later: 10.0.0 exited r(3200) on it |
 | 89 | Multi-score / geographic RD  | `sp.rdms` | `rdms y x1 x2 z, cvar(Cvar C2var)` (rdmulti, rdpackages GitHub, local ado path) |
 | 90 | Errors-in-variables regression | `sp.eivreg` | `eivreg y x1 x2 z [aw=w], r(x1 .8 x2 .7)` (built in) |
 | 91 | Bivariate probit             | `sp.biprobit` | `biprobit (y1 = x1 x3) (y2 = x2 x3), tolerance(1e-12) ltolerance(1e-14) nrtolerance(1e-14)` (built in) |

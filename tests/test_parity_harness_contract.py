@@ -224,11 +224,11 @@ def test_strictness_tier_breakdown_matches_current_artifacts():
     # across polynomial orders 1-3, three kernels, covariate adjustment,
     # clustering and the RKD derivative -- 68 bandwidths at 1.8e-12 against
     # rdrobust::rdbwselect and 3.7e-9 against the Stata ado, both of them
-    # Cattaneo-group code rather than a bridge. Four cells (`certwo`) are
-    # R-only: Stata rdbwselect 10.0.0 exits r(3200) on that selector,
-    # reproducibly and including on the package's own rdrobust_senate.dta,
-    # so the .do file asserts the failure still happens rather than leaving
-    # a stale exclusion behind.
+    # Cattaneo-group code rather than a bridge. Four cells (`certwo`) were
+    # R-only while Stata rdbwselect 10.0.0 exited r(3200) on that selector.
+    # 2026-12-17: 06 / 88 / 89 re-anchored to rdrobust 4.1.3 and the Stata
+    # 11.1.1 ado (Python side passes rdrobust_version="4.1.1"); 88 is now
+    # 1.7e-10 on both sides with certwo in Stata too, 89 is 3e-11 / 2.3e-11.
     # 89_rdms joins the machine tier: three boundary points along one
     # boundary, each pinning the bias-corrected and conventional estimate,
     # their standard errors, the selected bandwidth and the effective

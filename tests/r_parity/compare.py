@@ -1556,8 +1556,8 @@ HEADLINE: dict[str, dict[str, Any]] = {
         "verdict": "\\textbf{PASS}",
         "gap_note": (
             'three boundary points: estimates, SEs, bandwidths and effective '
-            'sample sizes agree with \\pkg{rdmulti} to 7.6e-12 and Stata to '
-            '3.3e-9; sample sizes exactly equal'
+            'sample sizes agree with \\pkg{rdmulti} to 3e-11 and Stata to '
+            '2.3e-11; sample sizes exactly equal'
         ),
     },
     "88_rdbwselect": {
@@ -1588,8 +1588,8 @@ HEADLINE: dict[str, dict[str, Any]] = {
         "metric": "rel_est",
         "verdict": "\\textbf{PASS}",
         "gap_note": (
-            '68 bandwidths: \\pkg{rdrobust} 1.8e-12, Stata 3.7e-9; \\code{certwo} '
-            'R only (Stata \\code{rdbwselect} 10.0.0 exits \\code{r(3200)})'
+            '68 bandwidths: \\pkg{rdrobust} 4.1.3 1.7e-10, Stata 11.1.1 1.7e-10; '
+            '\\code{certwo} on all three sides (Stata 10.0.0 exited \\code{r(3200)})'
         ),
     },
     "85_twfe_event_study": {

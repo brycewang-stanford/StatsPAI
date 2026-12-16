@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "84897c91a98f46540549fb8248e1d81fdbd565ea780615d490bfd7b405ff3702",
+  "aggregate_sha256": "7ffb8b12de87c57140269c83acde6b8fe2beee2ceb0f0b083d079d1cee58d1c0",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -78,9 +78,9 @@
       "sha256": "7ea1811fff757dd853dc2df3a7a1c28015ae1f44824adb2afa9de24917b78739"
     },
     {
-      "bytes": 4654,
+      "bytes": 5020,
       "path": "tests/r_parity/06_rd.py",
-      "sha256": "3ce6dbee4de1a913a60287267003f54f5048b0b388f5de6042afd19e85b8fccf"
+      "sha256": "87ef89893b08e714d359649e24e72037c9d74210afd84f413ac7a7230e1badde"
     },
     {
       "bytes": 3043,
@@ -898,9 +898,9 @@
       "sha256": "6bb5be8df5008df8c81ddb1c9f12b5242a224262a3e79341cb9276818110fb91"
     },
     {
-      "bytes": 6597,
+      "bytes": 6902,
       "path": "tests/r_parity/88_rdbwselect.py",
-      "sha256": "6f3a242f8ca82cccb9dc2fbad623eb406bf31e05f6c3e1123f08d3ac58919f8e"
+      "sha256": "f8cefe808184686dd9d650e96e37dda38c8ee681de67c697c0ccab3beb899d33"
     },
     {
       "bytes": 2240,
@@ -908,9 +908,9 @@
       "sha256": "8b97511a15bc98112bc69c0bf737ceb1bcda29d993e1d0fd1358f1b5eb12d842"
     },
     {
-      "bytes": 5062,
+      "bytes": 5365,
       "path": "tests/r_parity/89_rdms.py",
-      "sha256": "01c5a0be02f53e66b2f5f900dc60ff871dff96219ada19013c99fce5a6c14192"
+      "sha256": "05581ed74aa8632a67c024f260e604a40abc40ccd4ce20c4ef6d2c4444e0b89a"
     },
     {
       "bytes": 2905,
@@ -938,9 +938,9 @@
       "sha256": "18e2bed6487d966a48b4ac6382b0a55d309e0c1b8697cb62d96269be44355bd2"
     },
     {
-      "bytes": 12094,
+      "bytes": 12159,
       "path": "tests/r_parity/R_ENVIRONMENT.md",
-      "sha256": "823e5483807848bc31b5f66079ae2b3c1c2013a69733fb08ad6995bbb42d78ea"
+      "sha256": "64da066917045a5c1be385940f64781b5d915d9924637699748afa3b64428ebc"
     },
     {
       "bytes": 5229,
@@ -958,9 +958,9 @@
       "sha256": "04c36c161c6e73da21b5428632be472695713d966cf73cc7169270c0904dc3b0"
     },
     {
-      "bytes": 125827,
+      "bytes": 125834,
       "path": "tests/r_parity/compare.py",
-      "sha256": "0db9c18edb4dd6d3832bf7ad774dc1a9eb26981aa34dc6c2f0c945c8d0a58c37"
+      "sha256": "e517be53ddf9ef1f3d49a9491f76467329762a1b4d1f789765bef11acc97a465"
     },
     {
       "bytes": 104713,
@@ -1415,7 +1415,7 @@
     {
       "bytes": 51072,
       "path": "tests/r_parity/renv.lock",
-      "sha256": "bbda1ad13b856ceb9db76a1bf3595d5287dcd2df757c990839831934dbc9885a"
+      "sha256": "d1d167069e9588534ade2236c200b71686b5dd073b050a1cd02ca487335880ee"
     },
     {
       "bytes": 2429,
@@ -1470,12 +1470,12 @@
     {
       "bytes": 2539,
       "path": "tests/r_parity/results/06_rd_R.json",
-      "sha256": "30509744f6b232e617d525ad82cfe9824bf26e5ca123fbf10856483830a06ed9"
+      "sha256": "c21714d0ef5a110f89516350c65648162f8487030b6ad7b0f6e3b40f1381f96b"
     },
     {
-      "bytes": 3272,
+      "bytes": 3271,
       "path": "tests/r_parity/results/06_rd_py.json",
-      "sha256": "5273f7f2a78edea3811a4ca513a9c856dd330abdc47a528a48490e5869bb164a"
+      "sha256": "0311e57cbfdc7b0c72d5f1fb49a2f1ae96bc47d27831f2754a69c1689de2d63a"
     },
     {
       "bytes": 4789,
@@ -2288,24 +2288,24 @@
       "sha256": "cfe6477289f00d186b1871173398493c863f032d408c51e6f432df56e74223fc"
     },
     {
-      "bytes": 17100,
+      "bytes": 17094,
       "path": "tests/r_parity/results/88_rdbwselect_R.json",
-      "sha256": "836b4fd43afc0631099f85465f551b20645fdbc9239838550c547c041c3457d1"
+      "sha256": "c0be05986d49ea668548949bbe4bd3a15d1b4ab930c75a9c5540570cd0ee4d4c"
     },
     {
-      "bytes": 16741,
+      "bytes": 16744,
       "path": "tests/r_parity/results/88_rdbwselect_py.json",
-      "sha256": "a3cc7aa4bbe422070af077fad15e0c8b2953dc9c8e2b91fda454124db56f3912"
+      "sha256": "44b0bea984b43d749be70138314191a771bce499e77c0d4833579a6782a9187e"
     },
     {
       "bytes": 4526,
       "path": "tests/r_parity/results/89_rdms_R.json",
-      "sha256": "8663507e8901f2cc364e8820c7dd941fb3d65e2c532a4d2c942927ba71ae2de4"
+      "sha256": "28363ea0ccbd4287350732ccfe3e12f1f4607048eb226c2370090a6395079d26"
     },
     {
-      "bytes": 4164,
+      "bytes": 4161,
       "path": "tests/r_parity/results/89_rdms_py.json",
-      "sha256": "3a396cea2303bce2063f8e3a95b6706084bde6cc19eb78629ca543d8327fd094"
+      "sha256": "c9829cb9cf57d83e819138314084d1654acaae4fafa6ea6df2f9cbf0f922f759"
     },
     {
       "bytes": 2614,
@@ -2330,27 +2330,27 @@
     {
       "bytes": 16843,
       "path": "tests/r_parity/results/REPRODUCIBILITY_REPORT.md",
-      "sha256": "eeaeb3c0a01980a89ff5f761757dedc54ac3bbfb66549a76f8caf9dcd8ab921b"
+      "sha256": "6c96686c4ae704adbae66eb4410eb7b5a96934e253a2db1e8887531605f9dec4"
     },
     {
-      "bytes": 138577,
+      "bytes": 138585,
       "path": "tests/r_parity/results/parity_table.md",
-      "sha256": "390096f92b02efcb0c812e1d6a189e09ef32d4ad0faa95d6dc047b192999b230"
+      "sha256": "61974f47f63702d79208aaee53103f5403b5e33a8dd1b6d0c6c8f50a1eeff480"
     },
     {
-      "bytes": 15072,
+      "bytes": 15080,
       "path": "tests/r_parity/results/parity_table.tex",
-      "sha256": "e813143c510304d9112dd8ea6c94733592d76863f0cf9218a96842c9ff911350"
+      "sha256": "e8d7ea44baec0ca938ecdeb33890a89a1296adce73dd8e2b401a3dc8c02679a2"
     },
     {
-      "bytes": 181235,
+      "bytes": 181288,
       "path": "tests/r_parity/results/parity_table_3way.md",
-      "sha256": "b114709ee46e620b35de86673a9e3d9c449307c75bbc8c5db5b8b4f4e02e0083"
+      "sha256": "0b3b3a6bc6f364b02512b6c033bf15d3f1a4e165c3ed1dca461e329a10a08b48"
     },
     {
-      "bytes": 18092,
+      "bytes": 18100,
       "path": "tests/r_parity/results/parity_table_3way.tex",
-      "sha256": "190cb402545c9c31d70fe113f7273b9e82c8835df4b318c60509f8c11758266c"
+      "sha256": "e957890db63c96f93e0372c126f983328e66b628ce4c77a7b17fc8bc54be3c8a"
     },
     {
       "bytes": 13260,
@@ -2773,9 +2773,9 @@
       "sha256": "77ec7e437518185467cc359afd4b193cdb6df2f55aff5c2c702d3de750d93f4e"
     },
     {
-      "bytes": 4176,
+      "bytes": 3294,
       "path": "tests/stata_parity/88_rdbwselect.do",
-      "sha256": "318905f3c1f10119fed7b5d70a96415552e1936e27e0ab6bfa4e03902d0ecece"
+      "sha256": "0f25db881d2bc24d484e2d5f0b7db24b0f04f5321d8140c699fb879525c051e7"
     },
     {
       "bytes": 3450,
@@ -2793,14 +2793,14 @@
       "sha256": "7be0deb42e5a71258c753745c4d05676ad121a83ac241efdea25b72afb2bc97a"
     },
     {
-      "bytes": 24485,
+      "bytes": 24452,
       "path": "tests/stata_parity/README.md",
-      "sha256": "434f47e46c4297ebb6e7eb261d5b87efc9a5ad141b280f8d31221d8ac6ea4100"
+      "sha256": "b60249984f13720d9fd1073a827fd1cf83164175400313abcb4a131a526826af"
     },
     {
-      "bytes": 4119,
+      "bytes": 4243,
       "path": "tests/stata_parity/STATA_ENVIRONMENT.md",
-      "sha256": "392c54057320b0e9c8553bbdb5043938c74505f756335680b5a064a53e24179d"
+      "sha256": "0bb05ea77486269649b14c29b9dec8419d8c6039a471e9d9398f0ce14ed46b9c"
     },
     {
       "bytes": 2257,
@@ -2848,9 +2848,9 @@
       "sha256": "9015b84ef7bcee4ebdaa1a0c9f6e785661308660272eabb1963d7f478ce0b1c2"
     },
     {
-      "bytes": 2031,
+      "bytes": 2029,
       "path": "tests/stata_parity/results/06_rd_Stata.json",
-      "sha256": "517458a27735fa61f90d1f23c06d106ce705abb77460e7998cf50e512138d53c"
+      "sha256": "74dd348b40e157049e303cffd31f01c8c54d57dcd99eccafa8dcb888ee0d74fe"
     },
     {
       "bytes": 5097,
@@ -3238,14 +3238,14 @@
       "sha256": "6abf4507be8e2328175ba2d94b29c9c131cd3060b09571e8de62b51f370da5af"
     },
     {
-      "bytes": 15978,
+      "bytes": 16912,
       "path": "tests/stata_parity/results/88_rdbwselect_Stata.json",
-      "sha256": "17d1033df18094f38867f18a9ec29dddd2145453b609129a4ce873505f13bfb6"
+      "sha256": "9e0f4f9cab28c23b178013e204073bfb0ed85cced83e2e501faffef53c88e784"
     },
     {
-      "bytes": 4198,
+      "bytes": 4201,
       "path": "tests/stata_parity/results/89_rdms_Stata.json",
-      "sha256": "5f1c3f56bbb0f8add4658ec2d53bdc9d5e09f6c72a88bcddb89bdb0350e0514d"
+      "sha256": "f99e942c352ca8109042ab888923426bc1e24553a9b53505713b5faff1f68ed9"
     },
     {
       "bytes": 2400,
@@ -3260,7 +3260,7 @@
     {
       "bytes": 7168,
       "path": "tests/stata_parity/results/REPRODUCIBILITY_REPORT_STATA.md",
-      "sha256": "cae0b2d1efc18d7322b332f163e8985e9432c142b45ab5755bb53b20ff6c9809"
+      "sha256": "169166870cbbf142432acff32b667effe1b1b24f410b676b083a9b33932a1af2"
     },
     {
       "bytes": 10429,

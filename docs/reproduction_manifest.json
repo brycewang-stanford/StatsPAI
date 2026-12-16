@@ -6,11 +6,11 @@
   "sides": {
     "R": {
       "report": "tests/r_parity/results/REPRODUCIBILITY_REPORT.md",
-      "report_sha256": "eeaeb3c0a01980a89ff5f761757dedc54ac3bbfb66549a76f8caf9dcd8ab921b",
+      "report_sha256": "6c96686c4ae704adbae66eb4410eb7b5a96934e253a2db1e8887531605f9dec4",
       "rederive_with": "python tests/r_parity/verify_reproduce.py",
       "last_reproduced": {
-        "commit": "ee4b0c796",
-        "date": "2026-10-28T12:41:15+08:00"
+        "commit": "9af155974",
+        "date": "2026-12-16T13:26:21+08:00"
       },
       "n_modules": 91,
       "n_reproduce": 91,
@@ -95,12 +95,12 @@
           "statistics_shared": "6/6",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "30509744f6b232e617d525ad82cfe9824bf26e5ca123fbf10856483830a06ed9",
+          "golden_sha256": "c21714d0ef5a110f89516350c65648162f8487030b6ad7b0f6e3b40f1381f96b",
           "input_sha256": "e240d710ae25ea3ca0cd5566e612df5eff9ee744f1eb98a4f8f4df3947736991",
           "reference": {
             "r_version": "R version 4.5.2 (2025-10-31)",
             "platform": "aarch64-apple-darwin20",
-            "running": "macOS Tahoe 26.5.2",
+            "running": "macOS Tahoe 26.6.2",
             "n_packages": 24
           },
           "rederived_in_ci": false
@@ -1143,7 +1143,7 @@
         "76_pretrends": {
           "status": "reproduces",
           "statistics_shared": "16/16",
-          "worst_rel_estimate": 0.000414,
+          "worst_rel_estimate": 0.000242,
           "worst_rel_se": 0.0,
           "golden_sha256": "82e3e68fdff72db098968a6d3a3ebe93c66ab80e895863909de5fd33d9f08274",
           "input_sha256": null,
@@ -1325,12 +1325,12 @@
           "statistics_shared": "68/68",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "836b4fd43afc0631099f85465f551b20645fdbc9239838550c547c041c3457d1",
+          "golden_sha256": "c0be05986d49ea668548949bbe4bd3a15d1b4ab930c75a9c5540570cd0ee4d4c",
           "input_sha256": "fb6fd75b6b579bb3a9a9cb97affd866da83e47319d306e9debdefc102120e1a6",
           "reference": {
             "r_version": "R version 4.5.2 (2025-10-31)",
             "platform": "aarch64-apple-darwin20",
-            "running": "macOS Tahoe 26.5.2",
+            "running": "macOS Tahoe 26.6.2",
             "n_packages": 24
           },
           "rederived_in_ci": false
@@ -1340,12 +1340,12 @@
           "statistics_shared": "15/15",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "8663507e8901f2cc364e8820c7dd941fb3d65e2c532a4d2c942927ba71ae2de4",
+          "golden_sha256": "28363ea0ccbd4287350732ccfe3e12f1f4607048eb226c2370090a6395079d26",
           "input_sha256": "7317adac5e5a1e72e8e2d51f88dad4f63540eccf0740c35a447572c9dee709ad",
           "reference": {
             "r_version": "R version 4.5.2 (2025-10-31)",
             "platform": "aarch64-apple-darwin20",
-            "running": "macOS Tahoe 26.5.2",
+            "running": "macOS Tahoe 26.6.2",
             "n_packages": 25
           },
           "rederived_in_ci": false
@@ -1368,7 +1368,7 @@
         "91_biprobit": {
           "status": "reproduces",
           "statistics_shared": "10/10",
-          "worst_rel_estimate": 9.99e-16,
+          "worst_rel_estimate": 7.87e-15,
           "worst_rel_se": 1.01e-16,
           "golden_sha256": "d550818ca4fa179e67df1cee030215ce5d49a010aa04629bf31498e5166480df",
           "input_sha256": "4442435c658b6b0fda6f6de25bae0bf7df12ce54a9f8941b188649f9451d449f",
@@ -1384,7 +1384,7 @@
     },
     "Stata": {
       "report": "tests/stata_parity/results/REPRODUCIBILITY_REPORT_STATA.md",
-      "report_sha256": "cae0b2d1efc18d7322b332f163e8985e9432c142b45ab5755bb53b20ff6c9809",
+      "report_sha256": "169166870cbbf142432acff32b667effe1b1b24f410b676b083a9b33932a1af2",
       "rederive_with": "python tests/stata_parity/verify_reproduce_stata.py",
       "last_reproduced": {
         "commit": "ee4b0c796",
@@ -1463,7 +1463,7 @@
           "statistics_shared": "6/6",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "517458a27735fa61f90d1f23c06d106ce705abb77460e7998cf50e512138d53c",
+          "golden_sha256": "74dd348b40e157049e303cffd31f01c8c54d57dcd99eccafa8dcb888ee0d74fe",
           "input_sha256": "e240d710ae25ea3ca0cd5566e612df5eff9ee744f1eb98a4f8f4df3947736991",
           "reference": {
             "stata_version": 18,
@@ -1500,7 +1500,7 @@
         "09_rddensity": {
           "status": "reproduces",
           "statistics_shared": "6/6",
-          "worst_rel_estimate": 0.0,
+          "worst_rel_estimate": 1.29e-11,
           "worst_rel_se": 0.0,
           "golden_sha256": "deefc35c59072cf49254771d3e634487e754e6621eb9e6860c7af703736b2647",
           "input_sha256": "e240d710ae25ea3ca0cd5566e612df5eff9ee744f1eb98a4f8f4df3947736991",
@@ -2490,10 +2490,10 @@
         },
         "88_rdbwselect": {
           "status": "reproduces",
-          "statistics_shared": "64/64",
+          "statistics_shared": "68/68",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "17d1033df18094f38867f18a9ec29dddd2145453b609129a4ce873505f13bfb6",
+          "golden_sha256": "9e0f4f9cab28c23b178013e204073bfb0ed85cced83e2e501faffef53c88e784",
           "input_sha256": "fb6fd75b6b579bb3a9a9cb97affd866da83e47319d306e9debdefc102120e1a6",
           "reference": {
             "stata_version": 18,
@@ -2506,7 +2506,7 @@
           "statistics_shared": "15/15",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "5f1c3f56bbb0f8add4658ec2d53bdc9d5e09f6c72a88bcddb89bdb0350e0514d",
+          "golden_sha256": "f99e942c352ca8109042ab888923426bc1e24553a9b53505713b5faff1f68ed9",
           "input_sha256": "7317adac5e5a1e72e8e2d51f88dad4f63540eccf0740c35a447572c9dee709ad",
           "reference": {
             "stata_version": 18,

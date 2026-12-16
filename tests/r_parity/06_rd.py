@@ -22,6 +22,11 @@ from _common import ParityRecord, dump_csv, write_results
 
 
 MODULE = "06_rd"
+
+#: Reference release whose conventions the rows follow. The R and Stata
+#: goldens are rdrobust 4.1.3 / rdbwselect 11.1.1 (re-anchored 2026-12-17);
+#: sp.rd* keep the 4.0.0 default, so the option is passed explicitly.
+RDROBUST_VERSION = "4.1.1"
 # Shared with 06_rd.R. Near the CCT bandwidth (~17.8) on the rdrobust
 # senate data, whose running variable is in percentage points.
 FORCED_BANDWIDTH = 15.0
@@ -58,7 +63,8 @@ def main() -> None:
 
     # Headline: the native default (bwselect="mserd", StatsPAI's own CCT
     # cascade). No third-party package is called on this path.
-    fit = sp.rdrobust(df, y="y", x="x", c=0.0)
+    fit = sp.rdrobust(df, y="y", x="x", c=0.0,
+                      rdrobust_version=RDROBUST_VERSION)
     rows: list[ParityRecord] = _rows(fit, "default", n)
 
     # Convergence check against the official rdrobust Python port
@@ -78,7 +84,8 @@ def main() -> None:
     # joining as soon as either selector moves.
     H_FORCED = FORCED_BANDWIDTH
     fit_forced = sp.rdrobust(df, y="y", x="x", c=0.0,
-                              h=H_FORCED, b=H_FORCED)
+                             h=H_FORCED, b=H_FORCED,
+                             rdrobust_version=RDROBUST_VERSION)
     for label in ("conventional", "robust"):
         d = fit_forced.model_info[label]
         rows.append(

@@ -4,6 +4,17 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Tests
+
+- **Track A 06 / 88 / 89 re-anchored to rdrobust 4.1.3 (R) and 11.1.1
+  (Stata).** The R lock and the Stata ado both moved past the 4.0.0 /
+  10.0.0 release the RD goldens were made with. The Python scripts now
+  pass `rdrobust_version="4.1.1"`, the existing option for the new
+  conventions. All three sides agree to 1.7e-10 (06 to 5e-13). Stata
+  `rdbwselect` 11.1.1 computes `certwo`, so module 88 has it in all three
+  languages. `sp.rdrobust`, `sp.rdbwselect` and `sp.rdms` keep the
+  `"4.0.0"` default and give the same numbers as before.
+
 ## [1.54.0] — 2026-12-16
 
 Options that reproduce the R and Stata conventions behind the remaining

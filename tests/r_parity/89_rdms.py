@@ -45,6 +45,11 @@ from _common import PARITY_SEED, ParityRecord, dump_csv, write_results
 
 MODULE = "89_rdms"
 
+#: Reference release whose conventions the rows follow. The R and Stata
+#: goldens are rdrobust 4.1.3 / rdbwselect 11.1.1 (re-anchored 2026-12-17);
+#: sp.rd* keep the 4.0.0 default, so the option is passed explicitly.
+RDROBUST_VERSION = "4.1.1"
+
 #: Boundary points, given as the ``x2`` coordinate along a vertical
 #: boundary at ``x1 = 0``. Three points rather than one so the module
 #: exercises a boundary rather than a single cutoff, which is the whole
@@ -80,7 +85,8 @@ def main() -> None:
     rows: list[ParityRecord] = []
     for c2 in BOUNDARY_X2:
         tag = f"b{c2:+.1f}".replace("+", "p").replace("-", "m").replace(".", "")
-        res = sp.rdms(df, y="y", x1="x1", x2="x2", cutoff1=0.0, cutoff2=c2, treat="z")
+        res = sp.rdms(df, y="y", x1="x1", x2="x2", cutoff1=0.0, cutoff2=c2,
+                      treat="z", rdrobust_version=RDROBUST_VERSION)
         mi = res.model_info
         h = mi["bandwidth_h"]
         h = float(h["left"] if isinstance(h, dict) else h)

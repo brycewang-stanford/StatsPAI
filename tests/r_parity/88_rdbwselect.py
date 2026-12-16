@@ -42,6 +42,11 @@ from _common import ParityRecord, dump_csv, write_results
 
 MODULE = "88_rdbwselect"
 
+#: Reference release whose conventions the rows follow. The R and Stata
+#: goldens are rdrobust 4.1.3 / rdbwselect 11.1.1 (re-anchored 2026-12-17);
+#: sp.rd* keep the 4.0.0 default, so the option is passed explicitly.
+RDROBUST_VERSION = "4.1.1"
+
 #: Every selector ``rdrobust::rdbwselect`` offers. ``msesum`` / ``cersum``
 #: were unreachable from the StatsPAI entry point until this module.
 SELECTORS = (
@@ -93,7 +98,8 @@ def build_frame() -> "sp.pd.DataFrame":
 
 def rows_for(df, label: str, *, statistic_prefix: str, **kwargs) -> list[ParityRecord]:
     """One ParityRecord per bandwidth quantity for a single call."""
-    out = sp.rdbwselect(df, y="y", x="x", c=0.0, **kwargs)
+    out = sp.rdbwselect(df, y="y", x="x", c=0.0,
+                        rdrobust_version=RDROBUST_VERSION, **kwargs)
     assert len(out) == 1, f"expected a single row for {label}, got {len(out)}"
     rec = out.iloc[0]
     return [
