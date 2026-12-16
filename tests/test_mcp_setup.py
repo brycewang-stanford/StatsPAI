@@ -123,6 +123,63 @@ def test_write_refuses_a_file_that_is_not_an_object(home):
     assert target.read_text(encoding="utf-8") == "[1, 2]"
 
 
+def test_gemini_renders_an_add_command_without_double_dash(home):
+    import shlex
+
+    text = ms.render_config("gemini", data_roots=[str(home)])
+    add = [line for line in text.splitlines() if " mcp add " in line]
+    assert len(add) == 1
+    argv = shlex.split(add[0])
+    # gemini's parser rejects ``--`` before the command (checked with
+    # gemini-cli: "Not enough non-option arguments").
+    assert "--" not in argv
+    assert argv[:4] == ["gemini", "mcp", "add", "--scope"]
+    assert argv[argv.index("-e") + 1] == (f"STATSPAI_MCP_DATA_ROOTS={home.resolve()}")
+    i = argv.index("statspai")
+    assert argv[i + 1 :] == [
+        os.path.abspath(sys.executable),
+        "-m",
+        "statspai.agent.mcp_server",
+    ]
+
+
+def test_gemini_write_keeps_the_other_settings(home):
+    (home / ".gemini").mkdir()
+    settings = home / ".gemini" / "settings.json"
+    settings.write_text(
+        json.dumps({"security": {"auth": {"selectedType": "oauth-personal"}}}),
+        encoding="utf-8",
+    )
+    done = ms.write_config("gemini")
+    assert done["path"] == str(settings)
+    data = json.loads(settings.read_text(encoding="utf-8"))
+    assert data["security"] == {"auth": {"selectedType": "oauth-personal"}}
+    assert data["mcpServers"]["statspai"]["args"][:2] == [
+        "-m",
+        "statspai.agent.mcp_server",
+    ]
+    entries = ms.configured_entries(home)
+    assert [e["client"] for e in entries] == ["gemini"]
+
+
+def test_workbuddy_uses_the_user_file_not_the_generated_one(home):
+    text = ms.render_config("workbuddy")
+    assert text.splitlines()[0] == f"// {home / '.workbuddy' / 'mcp.json'}"
+    assert "Trust" in text
+    body = "\n".join(ln for ln in text.splitlines() if not ln.startswith("//"))
+    assert "statspai" in json.loads(body)["mcpServers"]
+    (home / ".workbuddy").mkdir()
+    generated = home / ".workbuddy" / ".mcp.json"
+    generated.write_text('{"mcpServers": {"connector-proxy": {}}}', encoding="utf-8")
+    done = ms.write_config("workbuddy")
+    assert done["path"] == str(home / ".workbuddy" / "mcp.json")
+    assert generated.read_text(encoding="utf-8") == (
+        '{"mcpServers": {"connector-proxy": {}}}'
+    )
+    [entry] = ms.configured_entries(home)
+    assert entry["client"] == "workbuddy"
+
+
 def test_write_refuses_clients_without_a_json_file(home):
     with pytest.raises(ValueError, match="statspai mcp config --client codex"):
         ms.write_config("codex")

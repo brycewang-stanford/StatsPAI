@@ -28,6 +28,15 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- **`statspai mcp config --client gemini` and `--client workbuddy`.** Gemini
+  CLI gets a `gemini mcp add --scope user statspai ...` line (no `--` before
+  the command, which gemini's parser rejects) or, with `--write`, an entry
+  merged into `~/.gemini/settings.json` that keeps the other settings.
+  WorkBuddy gets `~/.workbuddy/mcp.json`, the user-level file the app reads;
+  the app-generated `.mcp.json` is never touched. `statspai mcp doctor` now
+  finds StatsPAI entries in both. The AI-agents task page covers these two
+  clients, other `mcpServers` JSON clients, web chat apps, and installing
+  the skill for WorkBuddy and Gemini CLI.
 - **`sp.probit` and `sp.cloglog` take `information="expected"`.** The
   default stays the observed information (Stata `probit` / `cloglog`).
   `"expected"` uses the Fisher information, which is what R `glm`

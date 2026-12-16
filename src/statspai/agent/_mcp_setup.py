@@ -42,7 +42,16 @@ SERVER_KEY = "statspai"
 MODULE = "statspai.agent.mcp_server"
 
 #: Clients ``config`` knows how to describe.
-CLIENTS = ("claude-code", "claude-desktop", "cursor", "windsurf", "vscode", "codex")
+CLIENTS = (
+    "claude-code",
+    "claude-desktop",
+    "cursor",
+    "windsurf",
+    "vscode",
+    "codex",
+    "gemini",
+    "workbuddy",
+)
 
 #: Optional dependencies worth reporting (import name -> what it enables).
 OPTIONAL_DEPENDENCIES = {
@@ -117,6 +126,13 @@ def config_path(client: str, cwd: Optional[Path] = None) -> Optional[Path]:
         return _home() / ".codeium" / "windsurf" / "mcp_config.json"
     if client == "vscode":
         return cwd / ".vscode" / "mcp.json"
+    if client == "gemini":
+        # Gemini CLI keeps servers next to its other user settings.
+        return _home() / ".gemini" / "settings.json"
+    if client == "workbuddy":
+        # User-level file; WorkBuddy regenerates ``.mcp.json`` (leading dot)
+        # itself, so that one is never edited.
+        return _home() / ".workbuddy" / "mcp.json"
     return None
 
 
@@ -169,13 +185,29 @@ def render_config(
             inner = ", ".join(f"{k} = {json.dumps(v)}" for k, v in env.items())
             lines.append(f"env = {{ {inner} }}")
         return "\n".join(lines) + "\n"
+    if client == "gemini":
+        # No ``--`` before the command: gemini's parser rejects it.
+        env_flags = "".join(f" -e {k}={_shell_quote(v)}" for k, v in env.items())
+        argv = " ".join(_shell_quote(a) for a in [command, *args])
+        return (
+            "# Register for every project (user scope); drop --scope user for "
+            "this project only.\n"
+            f"gemini mcp remove --scope user {SERVER_KEY} 2>/dev/null\n"
+            f"gemini mcp add --scope user{env_flags} {SERVER_KEY} {argv}\n"
+        )
     block = {
         _servers_key(client): {
             SERVER_KEY: _json_server_entry(client, command, args, env)
         }
     }
     path = config_path(client)
-    return f"// {path}\n" + json.dumps(block, indent=2) + "\n"
+    note = ""
+    if client == "workbuddy":
+        note = (
+            "// WorkBuddy: then open MCP settings and press Trust on the "
+            "statspai server; untrusted servers cannot be called.\n"
+        )
+    return f"// {path}\n{note}" + json.dumps(block, indent=2) + "\n"
 
 
 def _shell_quote(text: str) -> str:
@@ -419,6 +451,9 @@ def configured_entries(cwd: Optional[Path] = None) -> List[Dict[str, Any]]:
         ("cursor", cwd / ".cursor" / "mcp.json", "project"),
         ("windsurf", _home() / ".codeium" / "windsurf" / "mcp_config.json", ""),
         ("vscode", cwd / ".vscode" / "mcp.json", "workspace"),
+        ("gemini", _home() / ".gemini" / "settings.json", "user"),
+        ("gemini", cwd / ".gemini" / "settings.json", "project"),
+        ("workbuddy", _home() / ".workbuddy" / "mcp.json", "user"),
     ]:
         data = _load_json(path)
         if data:
