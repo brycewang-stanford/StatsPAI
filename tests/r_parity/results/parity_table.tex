@@ -87,7 +87,7 @@ Module & Method & Worst headline diff & Verdict \\
 \code{71\_dml\_family} & DML family (IRM / PLIV / IIVM) & rel $\le 9.1e-11$ {\footnotesize (shared explicit fold\_id across all three DoubleML model classes; PLIV at the floating-point floor, IRM/IIVM limited by the logistic-MLE optimiser)} & \textbf{PASS} \\
 \code{72\_tmle} & TMLE (targeting step) & rel $\le 1.9e-09$ {\footnotesize (shared initial Q / g1W; per-arm fluctuation matching tmle::tmle's submodel)} & \textbf{PASS} \\
 \code{73\_did2s} & Gardner two-stage DiD & rel $\le 4.8e-08$ {\footnotesize (estimate 4.8e-8 and SE 2.7e-10 vs did2s (Stata 2.4e-12 / 1.3e-14); stage-1 error propagated on all sides)} & \textbf{PASS} \\
-\code{74\_cic} & Changes-in-Changes (ATT + QTE) & rel $\le 0.0012$ {\footnotesize (QTEs at machine precision vs qte::CiC; ATT matches Stata cic (3e-16), qte::CiC rounds its ranks (1.2e-3))} & \textbf{PASS} \\
+\code{74\_cic} & Changes-in-Changes (ATT + QTE) & rel $\le 0.0012$ {\footnotesize (QTEs at machine precision vs qte::CiC; ATT matches Stata cic (3e-16), qte::CiC 2.0.0 rounds its ranks (1.2e-3; fixed in qte 2.1.0))} & \textbf{PASS} \\
 \code{75\_stacked} & Stacked DiD (never-treated controls) & rel $\le 3.6e-13$ {\footnotesize (rel < 1e-6 vs a hand-written fixest stack)} & \textbf{PASS} \\
 \code{76\_pretrends} & Pre-trends power (Roth 2022) & rel $\le 5.8e-08$ {\footnotesize (threshold=1.96 rows vs pretrends with an exact integrator; default rows differ by pretrends' fixed 1.96 cutoff)} & \textbf{PASS} \\
 \code{77\_ddd} & Triple differences ATT(g,t) & rel $\le 5.7e-15$ {\footnotesize (machine precision vs triplediff::ddd (worst 1e-12), estimates and analytic SEs, across dr / ipw / reg)} & \textbf{PASS} \\

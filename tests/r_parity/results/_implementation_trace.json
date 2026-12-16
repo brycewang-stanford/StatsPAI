@@ -3396,7 +3396,7 @@
    "result_sha256": "48e70fda585db0bb0bbce9bd73592a60bfcb18771a06575dc4984f3a0ed774ad"
   },
   "74_cic": {
-   "seconds": 2.21,
+   "seconds": 0.98,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3425,7 +3425,7 @@
     "pandas": "3.1.1",
     "scikit-learn": "1.9.1"
    },
-   "source_sha256": "16be784f77e14aa233a840483fdda61734bbd814cf495d3aac5dcdca95b83a23",
+   "source_sha256": "6e4aacee1ef93f1dc202f77ed578bcd0527ffccb3bc470695893e828139a0740",
    "result_sha256": "f31ada0930d1ed8e1527becc32a661813f1df3fcbe384b3f86ca2fb957760eb6"
   },
   "75_stacked": {

@@ -21,8 +21,10 @@ All notable changes to StatsPAI will be documented in this file.
   is 0 the old code returned -5.7e-4; it now returns 0, as Stata `cic`
   does. On Track A module 74 the ATT moves from 1.9093840 to 1.9116044,
   which is Stata `cic`'s value to 3e-16. `qte::CiC` has the same rounding
-  and now differs from StatsPAI on the ATT (1.2e-3); the nine deciles
-  still agree with it to 4e-15.
+  in 2.0.0, the version the Track A golden is pinned to, and differs
+  from StatsPAI on the ATT there (1.2e-3). qte 2.1.0 (CRAN, November
+  2026) fixed it upstream and agrees with StatsPAI on the ATT and all
+  nine deciles (`tests/reference_parity/test_cic_exact_rank_parity.py`).
 
 ### Added
 

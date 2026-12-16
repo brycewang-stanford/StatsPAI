@@ -348,7 +348,11 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
                 "the 288 units and takes the next one. Stata cic and "
                 "StatsPAI (integer arithmetic) agree at 3e-16; on a panel "
                 "whose true ATT is 0, qte::CiC returns -5.7e-4 "
-                "(tests/reference_parity/test_cic_exact_rank_parity.py).",
+                "(tests/reference_parity/test_cic_exact_rank_parity.py). "
+                "qte 2.1.0 (CRAN, Nov 2026; cic() replaces CiC()) fixed "
+                "the rounding: on these data it gives the ATT to 3e-16 and "
+                "every decile to 15 digits (_fixtures/cic_qte21_R.json). "
+                "This golden stays at qte 2.0.0, the renv.lock pin.",
     }],
     "18_augsynth": [{
         "side": "R", "quantity": "est", "rows": r"^(att_augmented|pre_rmspe)$",
@@ -772,8 +776,9 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # CIC: all nine QTEs match qte::CiC at machine precision (worst
     # 4.4e-15); the ATT matches Stata cic at 3e-16 and sits 1.2e-3 from
     # qte::CiC, whose counterfactual ranks round up for 18 of 288 units
-    # (ROW_GAP_NOTES, pinned by the Stata row). No rel_se -- the R call
-    # runs se=FALSE.
+    # (ROW_GAP_NOTES, pinned by the Stata row; qte 2.1.0 fixed the
+    # rounding and agrees at 3e-16, but the golden is pinned at 2.0.0).
+    # No rel_se -- the R call runs se=FALSE.
     "74_cic": {"rel_est": 2e-3},
     # Gardner two-stage: point estimate matches did2s at 4.8e-08 and the
     # SE at 2.7e-10 (Stata did2s: 2.4e-12 / 1.3e-14). sp.gardner_did's
@@ -1763,7 +1768,8 @@ HEADLINE: dict[str, dict[str, Any]] = {
         "verdict": "\\textbf{PASS}",
         "gap_note": (
             "QTEs at machine precision vs qte::CiC; ATT matches Stata cic "
-            "(3e-16), qte::CiC rounds its ranks (1.2e-3)"
+            "(3e-16), qte::CiC 2.0.0 rounds its ranks (1.2e-3; fixed in "
+            "qte 2.1.0)"
         ),
     },
     "05_sunab": {
