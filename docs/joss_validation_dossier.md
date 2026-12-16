@@ -3,6 +3,16 @@
 This dossier collects reviewer-facing evidence for StatsPAI's readiness as
 research software. It is intentionally factual and reproducible.
 
+!!! note "This is a snapshot from the JOSS review (release 1.20.0)"
+    The counts below describe StatsPAI as it was reviewed. For current
+    cross-language evidence read the [scorecard](scorecard.md) and the
+    [parity matrix](parity.md). At release 1.53.0 the scorecard reported
+    808 of 1,355 registered estimators matched to an R, Stata or author
+    reference on the same data (574 of them to within 1e-6 on both the
+    estimate and the standard error), and the Track A harness ran 91
+    modules in Python and R, 87 of them also in Stata.
+    `sp.parity_status(name)` gives the record for any one function.
+
 ## Project Status
 
 - JOSS paper: <https://doi.org/10.21105/joss.10604> (published 2026-09-03)
