@@ -19,7 +19,7 @@ change, which is why the ACRT is identified even without it.
 
 Provenance
 ----------
-Written clean-room on 2026-12-17 from the paper [callaway2024difference], the
+Written clean-room on 2026-12-16 from the paper [callaway2024difference], the
 ``contdid`` help pages and NEWS (documentation), and the output of ``contdid``
 0.1.3 run as a black box on the parity fixtures. No ``contdid``, ``ptetools``
 or ``BMisc`` source code was consulted. The conventions pinned by that output

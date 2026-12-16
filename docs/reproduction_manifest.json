@@ -9,8 +9,8 @@
       "report_sha256": "6c96686c4ae704adbae66eb4410eb7b5a96934e253a2db1e8887531605f9dec4",
       "rederive_with": "python tests/r_parity/verify_reproduce.py",
       "last_reproduced": {
-        "commit": "9af155974",
-        "date": "2026-12-16T13:26:21+08:00"
+        "commit": "c33494f88",
+        "date": "2026-12-16T18:27:15+08:00"
       },
       "n_modules": 91,
       "n_reproduce": 91,
@@ -1387,8 +1387,8 @@
       "report_sha256": "169166870cbbf142432acff32b667effe1b1b24f410b676b083a9b33932a1af2",
       "rederive_with": "python tests/stata_parity/verify_reproduce_stata.py",
       "last_reproduced": {
-        "commit": "ee4b0c796",
-        "date": "2026-10-28T12:41:15+08:00"
+        "commit": "c33494f88",
+        "date": "2026-12-16T18:27:15+08:00"
       },
       "n_modules": 87,
       "n_reproduce": 87,

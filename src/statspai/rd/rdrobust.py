@@ -563,7 +563,7 @@ def rdrobust(
         Release of the reference package whose numerical conventions are
         followed. ``'4.0.0'`` (R; Stata 10.0.0, Python 2.0.0) is the default.
         Track A modules 06 / 88 / 89 follow ``'4.1.1'`` against R rdrobust
-        4.1.3 and Stata 11.1.1 since 2026-12-17. ``'4.1.1'`` (R; Stata
+        4.1.3 and Stata 11.1.1 since 2026-12-16. ``'4.1.1'`` (R; Stata
         11.1.1, Python 2.1.1, October 2026; those numbers are accepted too)
         pads the first preliminary bandwidth and the ``bwcheck`` bound by
         ``1 + sqrt(machine epsilon)``, so that the observation that sets

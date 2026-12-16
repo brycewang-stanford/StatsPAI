@@ -101,7 +101,7 @@ _FLOOR_EPS = 1e-8
 
 #: Numerical conventions of the rdrobust releases, keyed by the R version.
 #: ``'4.0.0'`` (R; Stata 10.0.0, Python 2.0.0) is the default. Track A
-#: 06 / 88 / 89 follow ``'4.1.1'`` since 2026-12-17. ``'4.1.1'`` (R; Stata 11.1.1, Python
+#: 06 / 88 / 89 follow ``'4.1.1'`` since 2026-12-16. ``'4.1.1'`` (R; Stata 11.1.1, Python
 #: 2.1.1; 1 October 2026) differs in three ways, each fixed by black box on
 #: Stata 11.1.1 and Python 2.1.1 after the package changelog named them:
 #:

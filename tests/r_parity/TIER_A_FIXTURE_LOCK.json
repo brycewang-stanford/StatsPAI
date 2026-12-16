@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "7ffb8b12de87c57140269c83acde6b8fe2beee2ceb0f0b083d079d1cee58d1c0",
+  "aggregate_sha256": "8e3422b485cc470577bf2a38edfd4283fb1d34b64ef1822fd0c6d4b551436bb9",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -80,7 +80,7 @@
     {
       "bytes": 5020,
       "path": "tests/r_parity/06_rd.py",
-      "sha256": "87ef89893b08e714d359649e24e72037c9d74210afd84f413ac7a7230e1badde"
+      "sha256": "5817fea3a5016381c911c46c60b7b8d5c9df8cc3ebf8e1dd2794903b3185e168"
     },
     {
       "bytes": 3043,
@@ -900,7 +900,7 @@
     {
       "bytes": 6902,
       "path": "tests/r_parity/88_rdbwselect.py",
-      "sha256": "f8cefe808184686dd9d650e96e37dda38c8ee681de67c697c0ccab3beb899d33"
+      "sha256": "1206faf80d3217d1f5dec478f62869a57f5aa82d31eb156cedce840b179f314c"
     },
     {
       "bytes": 2240,
@@ -910,7 +910,7 @@
     {
       "bytes": 5365,
       "path": "tests/r_parity/89_rdms.py",
-      "sha256": "05581ed74aa8632a67c024f260e604a40abc40ccd4ce20c4ef6d2c4444e0b89a"
+      "sha256": "4301daf52965d594218860ef48aeb226d6a8593eb8ce4d7d9de1a3df830c0cd3"
     },
     {
       "bytes": 2905,

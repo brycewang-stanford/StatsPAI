@@ -24,7 +24,7 @@ from _common import ParityRecord, dump_csv, write_results
 MODULE = "06_rd"
 
 #: Reference release whose conventions the rows follow. The R and Stata
-#: goldens are rdrobust 4.1.3 / rdbwselect 11.1.1 (re-anchored 2026-12-17);
+#: goldens are rdrobust 4.1.3 / rdbwselect 11.1.1 (re-anchored 2026-12-16);
 #: sp.rd* keep the 4.0.0 default, so the option is passed explicitly.
 RDROBUST_VERSION = "4.1.1"
 # Shared with 06_rd.R. Near the CCT bandwidth (~17.8) on the rdrobust

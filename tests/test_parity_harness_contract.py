@@ -226,7 +226,7 @@ def test_strictness_tier_breakdown_matches_current_artifacts():
     # rdrobust::rdbwselect and 3.7e-9 against the Stata ado, both of them
     # Cattaneo-group code rather than a bridge. Four cells (`certwo`) were
     # R-only while Stata rdbwselect 10.0.0 exited r(3200) on that selector.
-    # 2026-12-17: 06 / 88 / 89 re-anchored to rdrobust 4.1.3 and the Stata
+    # 2026-12-16: 06 / 88 / 89 re-anchored to rdrobust 4.1.3 and the Stata
     # 11.1.1 ado (Python side passes rdrobust_version="4.1.1"); 88 is now
     # 1.7e-10 on both sides with certwo in Stata too, 89 is 3e-11 / 2.3e-11.
     # 89_rdms joins the machine tier: three boundary points along one
