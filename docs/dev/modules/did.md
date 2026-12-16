@@ -85,6 +85,8 @@
 - **`callaway_santanna(weights_period='base')` 与 BJS 前趋势 F（2026-12-05，第二批教材报告）**：把 csdid 当黑盒跑出来的规则是：每个 ATT(g,t) 用基期那一行的权重，聚合时每个队列用各单位权重的均值；`'base'` 照此实现（`did/_cs_tv_weights.py`），与 `csdid y [iw=w], method(reg)` 的 ATT(g,t)、SE 和 `estat simple / event / group` 对到 1e-8。它要求 `weights=` 和平衡面板，拒绝 `design=` 与 `panel=False`；默认 `'constant'` 不变。BJS 的 `pretrend_test` 另报 F：`df_denom` 是剔除单元素组之后的 G−1，= Stata `e(pre_F)` / `e(pre_p)`；内嵌面板上差 1.7e-8，来自 `did_imputation` 的迭代固定效应求解。
 - **`sp.did_multiplegt_stat`（2026-12-05，第二批教材报告第二轮，`did/did_multiplegt_stat.py`）**：只做 `exact_match=True` 的 AS / WAS（switchers 与前一期处理水平相同的 stayers 精确匹配）。点估计和 SE 与 Stata 差 ≤ 1.6e-7，因为 Stata 的中间变量用 float 存；switcher / stayer 计数完全一致。书中 numdailies 数据上 AS 是 0.0061187 对 Stata 0.0060609：Stata 用回归求格均值，某期基期水平有 10 个以上时丢精度，证据是 Stata 自己精确算出的格均值 .0139209 等于我们的值，而 `did_multiplegt_stat` 内部给出 .0136048。**未决（owner 决定）**：DR 估计量（`exact_match=False`，Stata 的默认）没有实现，现在抛 `MethodIncompatibility`。原始文献在 paper.bib 的 key 是 `dechaisemartin2022difference`。
 
+- **`did/_contdid.py` 的 clean-room 重写（2026-12-17）**：旧文件自称从 contdid 0.1.1 逐式移植，而 contdid 是 GPL-3。新文件直接覆盖旧文件，重写者没有看过旧代码，也没有读 contdid / ptetools / BMisc 源码。依据只有论文 `callaway2024difference`、contdid 的帮助页与 NEWS，以及 contdid 0.1.3 和旧模块的黑箱输出。新旧两版在 159 个单元探针和 72 个完整调用上的最大绝对差是 1.7e-12，Track A 80 在 1e-9 内复现。格内正剂量只有一个取值时，原来抛 scipy 的 `ValueError`，现在抛写明原因的 `MethodIncompatibility`。**改这个文件时不得阅读 contdid 源码**。
+
 ## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
 
 ### DiD, IV, synthetic control, RD, QTE

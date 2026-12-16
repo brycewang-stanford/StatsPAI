@@ -23,6 +23,23 @@ All notable changes to StatsPAI will be documented in this file.
   fixture `_generate_qte21_R.R` on LaLonde and a continuous synthetic
   panel.
 
+### Changed
+
+- **Clean-room rewrite of the continuous-treatment DiD core.** The
+  per-cell estimator behind `sp.cgs_continuous_did`
+  (`did/_contdid.py`) said it was ported from the R package `contdid`,
+  which is GPL-3. It has been rewritten from scratch without reading the
+  old file or any `contdid` source. The sources were the paper
+  (Callaway, Goodman-Bacon and Sant'Anna; `callaway2024difference`),
+  the `contdid` help pages and NEWS, and black-box output of `contdid`
+  0.1.3 and of the old module. Numbers are unchanged: across 159
+  per-cell probes and 72 full calls (staggered, not-yet-treated,
+  clustered, both curve bases) the largest absolute difference from the
+  old code is 1.7e-12, and Track A module 80 reproduces to 1e-9. A cell
+  whose positive doses all take one value now raises
+  `MethodIncompatibility` with the reason, not a bare scipy
+  `ValueError`.
+
 ### Tests
 
 - **Track A 06 / 88 / 89 re-anchored to rdrobust 4.1.3 (R) and 11.1.1
