@@ -42,7 +42,19 @@ sp.parity_status("ivreg")                 # matches R AER::ivreg within 1e-6
 | export regression tables (`esttab`, `outreg2`) | [Regression tables](tasks/regression-tables.md) |
 | move from Stata | [From Stata to Python](tasks/stata-to-python.md) · [from R](guides/migration-from-r.md) |
 | let an AI agent run the analysis | [AI agents and MCP](tasks/ai-agents-mcp.md) |
+| fix the analysis in advance and let others check it | [Study protocols](guides/study_protocol.md) |
 | compare Python libraries | [Choosing a library](tasks/python-econometrics-libraries.md) |
+
+## Let an agent run it, and check what it did
+
+A [study protocol](guides/study_protocol.md) is one editable file that names
+the primary analysis, its variations, the checks with their thresholds and
+the points where a person has to agree. `sp.run_protocol` follows it and
+records every estimate. `statspai protocol verify` lets anyone check the
+record and run the study again. It shows which estimates were declared in
+advance and which were not. It cannot show what was run outside the record,
+or whether an identifying assumption is true. Protocols are on `main` and
+will be in the first release after 1.55.0.
 
 ## When to use something else
 

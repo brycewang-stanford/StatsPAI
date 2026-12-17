@@ -21,6 +21,8 @@ from . import _gates
 from ._spec import _error, is_reference, resolve_function
 
 _MAX_VALUES = 60
+#: Who wrote a line of the ledger when the caller does not say.
+ENGINE_ACTOR = {"type": "script", "id": "protocol"}
 
 
 def _number(value: Any) -> Optional[float]:
@@ -415,7 +417,7 @@ def _write_gates(
         _ledger_file.decide(
             ledger,
             {"step": out["id"], "kind": "gate", **gate},
-            actor=actor or {"type": "script", "id": "protocol"},
+            actor=actor or ENGINE_ACTOR,
         )
 
 

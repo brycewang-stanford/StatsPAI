@@ -26,6 +26,21 @@ sp.recommend(df, y="y", treatment="d", id="id", time="t")  # routing from the da
 (`sp.list_functions()` also lists result and exception classes, which are not
 tools). `sp.search_functions` understands Chinese queries too.
 
+## When a result will be reported
+
+Fix the analysis before you estimate, and leave a record of what you ran.
+
+```bash
+statspai protocol init study --design did --y y --id id --time t --cohort g --data panel.csv --checkpoint
+statspai protocol run study --data panel.csv   # exit 0 complete, 3 waiting for a person, 1 stopped
+statspai protocol verify study                 # recomputes everything
+```
+
+If the folder already has a `protocol.yaml`, run it and do not edit it. A
+checkpoint is the user's to answer: show the question and stop. Report the
+checks that were not met and the number of estimates that were not declared.
+`docs/guides/study_protocol.md` has the rest (StatsPAI newer than 1.55.0).
+
 ## Example data
 
 ```python

@@ -632,8 +632,11 @@ What a record contains.
 | `result` | `status` (`ok`, `failed`, `refused`), `estimate`, `std_error`, `ci`, `p_value`, the `inference` rule (variance, distribution, degrees of freedom), the tool's `reporting` advice, or the `error` kind and message |
 | `ext.statspai` | the tool name, the method label, notes |
 
-`spec` and `spec_key` are written for `regress`, `feols`, `iv`, `ivreg`,
-`did`, `callaway_santanna`, `sun_abraham` and `rdrobust`. The key is
+`spec` and `spec_key` are written for nearly every estimation call. For
+`regress`, `feols`, `iv`, `ivreg`, `did`, `did_workflow`,
+`callaway_santanna`, `sun_abraham` and `rdrobust` the arguments are put
+into a common vocabulary. For any other estimator the spec is
+`x-<function>` with its arguments as given. The key is
 `sk1:` plus 16 hex digits of the SHA-256 of a one-line label such as
 `est=ols | y=lemp:level | d=treat:level | x=lpop | fe=county+year | iv=none | vce=cluster/county | w=none | s=full | o=none`.
 Two calls that ran the same specification get the same key, whichever
@@ -641,7 +644,9 @@ tool ran them. `regress` and `feols` on one formula match. So do
 `did(method="cs")` and `callaway_santanna`. In a formula the first
 right-hand-side term is taken as the treatment and the rest as controls.
 Equal keys mean the same declared specification. They do not mean the
-same numbers. Other estimators get a record without `spec`.
+same numbers. A call whose arguments cannot be restated, such as a
+formula that asks for several regressions at once, gets a record without
+`spec` and a note that says why.
 
 Privacy defaults. A record holds no data value, no row and no summary
 statistic of a variable. The data file is named by its hash, its shape
@@ -664,12 +669,20 @@ What it cannot show. It cannot show that no analysis happened outside
 it. A script, another tool or another session leaves no line. It does
 not judge identification. A recorded specification is not a valid one.
 It does not adjust inference for the search. The format is a draft
-(`schema_version` `0.2`) and field names may change.
+(`schema_version` `0.3`) and field names may change. Files written as
+`0.2` still verify.
 
 #### A plan, a seal and a check
 
 Three more functions work on the same file. They are ordinary library
-calls, made by the analyst and not by the agent.
+calls, made by the analyst and not by the agent. The MCP server refuses
+`ledger_plan`, `ledger_seal` and `approve_step`, also through
+`call_function`.
+
+If the study has a [protocol](study_protocol.md), that file is the plan.
+`sp.run_protocol` registers it, records the estimates and seals the file,
+and you need none of the calls below. A preregistration written with
+`sp.preregister(..., protocol=...)` is a plan too.
 
 ```python
 import statspai as sp
@@ -710,8 +723,12 @@ block with the plan's hash and a `relation`.
 
 A deviation is not a fault. Running a specification nobody planned is
 normal research, and the record makes it visible. The server is given no
-reason for it, so it writes `reason: "not stated"`, and
-`sp.ledger_summary` counts those as `n_unexplained_deviations`. Keep the
+reason for it, so it writes `reason: "not stated"`. A script gives one
+with `sp.ledger_record(path, reason="referee 2")`. A call that is
+written like a step of a study protocol but ran on other rows, or gave
+other numbers, is a deviation as well, and `ext.statspai.plan_note` says
+what differed. `sp.ledger_summary` counts the ones without a reason as
+`n_unexplained_deviations`. Keep the
 plan file beside the ledger and do not edit it. The server finds it
 there by name, and once its bytes stop matching the registered hash the
 records say so (`ext.statspai.plan_note`) and carry no plan link. To

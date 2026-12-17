@@ -119,6 +119,9 @@ def text(state: Dict[str, Any]) -> str:
     widths = [max(len(r[i]) for r in rows) for i in range(len(head))]
     for r in rows:
         lines.append("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip())
+    read = [s for s in state["steps"] if s.get("values")]
+    if read:
+        lines += [""] + [f"{s['id']}: {values_text(s['values'], 6)}" for s in read]
     notes: List[str] = []
     for s in state["steps"]:
         if s.get("status") == "waiting":
@@ -139,6 +142,23 @@ def text(state: Dict[str, Any]) -> str:
 
 def _primary(state: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return next((s for s in state["steps"] if s["role"] == "primary"), None)
+
+
+def values_text(values: Dict[str, Any], most: int = 12) -> str:
+    """A diagnostic's numbers in a line. ``x[0]`` and ``x[1]`` of one name
+    are an interval."""
+    parts: List[str] = []
+    for key, value in values.items():
+        stem, _, index = key.partition("[")
+        if index == "0]" and f"{stem}[1]" in values and f"{stem}[2]" not in values:
+            parts.append(f"{stem} = {interval([value, values[f'{stem}[1]']])}")
+        elif index == "1]" and f"{stem}[0]" in values and f"{stem}[2]" not in values:
+            continue
+        else:
+            parts.append(f"{key} = {num(value)}")
+    more = len(parts) - most
+    text = ", ".join(parts[:most])
+    return text + (f", and {more} more in run.json" if more > 0 else "")
 
 
 def _call_lines(step: Dict[str, Any]) -> List[str]:
@@ -206,6 +226,10 @@ def markdown(state: Dict[str, Any]) -> str:
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     out += ["| " + " | ".join(r) + " |" for r in _steps_rows(state)]
+    read = [s for s in state["steps"] if s.get("values")]
+    if read:
+        out += ["", "## Diagnostics", ""]
+        out += [f"- `{s['id']}`: {values_text(s['values'])}" for s in read]
     gates = [(s["id"], g) for s in state["steps"] for g in s.get("gates") or []]
     if gates:
         out += ["", "## Checks", ""]

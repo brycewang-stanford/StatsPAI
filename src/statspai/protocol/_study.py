@@ -660,7 +660,9 @@ def run_protocol(
     _keep_or_write(path, content)
     protocol.path = path
     if new_plan:
-        _ledger_file.register_plan(ledger, path, reason=reason, actor=actor)
+        _ledger_file.register_plan(
+            ledger, path, reason=reason, actor=actor or _engine.ENGINE_ACTOR
+        )
     size = os.stat(data_path)
     provenance = {
         "source": data_path,
@@ -715,7 +717,7 @@ def run_protocol(
                 "outcome": status,
                 "run_sha256": _engine.content_sha256(state),
             },
-            actor=actor or {"type": "script", "id": "protocol"},
+            actor=actor or _engine.ENGINE_ACTOR,
         )
         _ledger_file.seal(ledger, note=f"protocol run {status}")
     records = _ledger_file.read(ledger)

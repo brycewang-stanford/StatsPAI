@@ -6,7 +6,7 @@
   <img src="https://raw.githubusercontent.com/brycewang-stanford/StatsPAI/main/docs/logo/readme-1.png" alt="StatsPAI - Python-native Stata and R replacement for applied causal inference" width="780">
 </p>
 
-# StatsPAI: an Agent&Python-native Stata/R replacement for applied causal inference
+# StatsPAI: econometrics and causal inference that an AI agent can run and you can check
 
 [![PyPI version](https://img.shields.io/pypi/v/StatsPAI.svg)](https://pypi.org/project/StatsPAI/)
 [![Python versions](https://img.shields.io/pypi/pyversions/StatsPAI.svg)](https://pypi.org/project/StatsPAI/)
@@ -27,13 +27,52 @@
   Published in the <strong><em>Journal of Open Source Software</em> (JOSS)</strong>: Wang &amp; Rozelle (2026), 11(125), 10604 · <a href="https://doi.org/10.21105/joss.10604">doi:10.21105/joss.10604</a>
 </p>
 
-StatsPAI is for empirical researchers who would normally jump between Stata, R,
-and Python. Its goal is to make common Stata/R econometrics and causal-inference
-workflows feel native in Python: load a dataset, estimate a model, inspect
-diagnostics, export tables, and hand the result to an agent or notebook without
-leaving one API.
+StatsPAI is a Python toolkit for empirical researchers. One `import statspai
+as sp` covers the everyday Stata and R workflow, from regression to difference-
+in-differences, instrumental variables, regression discontinuity, synthetic
+control and double machine learning. A person and an AI agent call the same
+functions and get the same numbers.
 
-It is meant to be a practical replacement path for new Python-first work:
+## Let an agent do the empirical work, and check what it did
+
+An agent can run a hundred regressions and show you one. StatsPAI puts the
+study in a file before anything is estimated, and keeps a record of what was.
+
+```bash
+statspai protocol init study --design did --y lemp --id countyreal \
+    --time year --cohort first_treat --data counties.csv --checkpoint
+statspai protocol run study --data counties.csv     # stops and asks you
+statspai protocol approve study main --by "PI" --note "same national cycle"
+statspai protocol run study                         # every estimate is recorded
+statspai protocol verify study                      # anyone can run this
+```
+
+- **A standard procedure.** Templates for DiD, IV, RD and regression name
+  one primary analysis, the variations beside it, and the checks with their
+  thresholds and sources.
+- **You can change it.** The protocol is one text file. Edit the steps, the
+  thresholds, the sample, or the points where a person has to agree.
+- **It can be checked.** One command confirms that the record is intact and
+  that a rerun gives the same numbers. Estimates nobody declared are counted.
+
+In 1,000 simulated samples with a true effect of zero, the analysis declared
+in advance was significant at 5% in 5.3% of them. The best of 72 valid
+regressions, picked afterwards, was significant in 39.8%
+([script](examples/protocol_vs_search.py)). The record makes such a search
+visible when it happens inside it. It cannot show what was run elsewhere, or
+whether an identifying assumption is true. The
+[study protocol guide](docs/guides/study_protocol.md) lists what the check
+shows and what it does not.
+
+> Study protocols are on `main` and will be in the first release after 1.55.0.
+> To try them now:
+> `pip install "statspai @ git+https://github.com/brycewang-stanford/StatsPAI"`.
+
+## The numbers behind it
+
+The estimators are compared with Stata and R on the same data where a
+reference exists, and each function says how far that evidence goes. It is
+meant to be a practical replacement path for new Python-first work:
 
 - Stata-style routines: `regress`, `ivregress`, `reghdfe`, `csdid`, `rdrobust`,
   `synth`, `psmatch2`, `esttab` / `outreg2`.

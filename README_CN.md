@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/brycewang-stanford/StatsPAI/main/docs/logo/readme-1.png" alt="StatsPAI - Stata 与 R 的 Python 平替工具包" width="780">
 </p>
 
-# StatsPAI：面向 Agent 设计的 Stata/R 平替
+# StatsPAI：让 AI 做实证，每一步都有规范、可修改、能查账
 
 [![PyPI version](https://img.shields.io/pypi/v/StatsPAI.svg)](https://pypi.org/project/StatsPAI/)
 [![Python versions](https://img.shields.io/pypi/pyversions/StatsPAI.svg)](https://pypi.org/project/StatsPAI/)
@@ -25,9 +25,33 @@
   论文已发表于 <strong><em>Journal of Open Source Software</em>（JOSS）</strong>：Wang &amp; Rozelle (2026), 11(125), 10604 · <a href="https://doi.org/10.21105/joss.10604">doi:10.21105/joss.10604</a>
 </p>
 
-StatsPAI 面向那些原本需要在 Stata、R 和 Python 之间来回切换的实证研究者。它的目标很直接：把常见的计量经济学、因果推断、诊断、稳健性、表格导出和 Agent 可读元数据，放到一个 Python-native API 里。
+StatsPAI 是写给实证研究者的 Python 工具包。一次 `import statspai as sp`，就能完成日常的 Stata / R 工作，从回归到双重差分、工具变量、断点回归、合成控制和双重机器学习。人和 AI Agent 调用同一套函数，得到同样的数字。
 
-你可以把它理解成新项目的 Stata/R 平替入口：
+## 让 Agent 做实证，也能查它做了什么
+
+Agent 可以跑一百个回归，只给你看其中一个。StatsPAI 在估计之前先把研究写成一个文件，再把实际跑过的每个估计都记下来。
+
+```bash
+statspai protocol init study --design did --y lemp --id countyreal \
+    --time year --cohort first_treat --data counties.csv --checkpoint
+statspai protocol run study --data counties.csv     # 停下来问你
+statspai protocol approve study main --by "PI" --note "对照县面对同样的全国周期"
+statspai protocol run study                         # 每个估计都留下记录
+statspai protocol verify study                      # 任何人都能运行这一条
+```
+
+- **有规范。** DiD、IV、RD 和回归都有模板，写明唯一的主分析、要一起报告的变化、每项检查的阈值和出处。
+- **能修改。** 整个流程是一个文本文件。步骤、阈值、样本、哪里要人点头，都可以改。
+- **可检验。** 一条命令就能确认记录完整、重跑得到同样的数字。没有事先声明的估计会被单独计数。
+
+我们模拟了 1,000 份真实效应为零的数据。事先声明的那个分析，有 5.3% 在 5% 水平上显著。把 72 个都说得过去的回归跑完再挑一个，比例是 39.8%（[脚本](examples/protocol_vs_search.py)）。搜索只要发生在记录之内，就会被看见。记录之外跑过什么、识别假设是否成立，它证明不了。[研究协议指南](docs/guides/study_protocol.md)逐条列出了检查能说明什么、不能说明什么。
+
+> 研究协议目前在 `main` 分支，会进入 1.55.0 之后的第一个版本。现在想试，可以运行
+> `pip install "statspai @ git+https://github.com/brycewang-stanford/StatsPAI"`。
+
+## 数字凭什么可信
+
+凡是有参考实现的方法，我们都在同一份数据上与 Stata 和 R 对照，每个函数也标明证据到哪一步。你可以把它当作新项目的 Stata/R 平替入口：
 
 - Stata 风格：`regress`、`ivregress`、`reghdfe`、`csdid`、`rdrobust`、`synth`、`psmatch2`、`esttab` / `outreg2`。
 - R 风格：`lm`、`fixest`、`did`、`rdrobust`、`Synth`、`DoubleML`、`MatchIt`、`modelsummary`、`broom`。

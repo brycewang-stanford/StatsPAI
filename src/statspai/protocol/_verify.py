@@ -175,17 +175,23 @@ def verify_protocol(
         )
     plan_sha = sha256_of(path)
     mine = _engine.in_force(records, plan_sha)
+    history = _engine.plan_history(records)
+    had = history[-1]["estimates_before"] if history else 0
     add(
         "protocol",
         bool(mine) and state.get("plan_sha256") == plan_sha,
         (
-            "the protocol file is the one registered before the estimates"
+            "the protocol file is the one the run used, registered "
+            + (
+                f"when {had} estimate(s) had already been made"
+                if had
+                else "before any estimate"
+            )
             if mine and state.get("plan_sha256") == plan_sha
             else "the protocol file is not the version the run used"
         ),
     )
     counts = _ledger_file.summarise(ledger)
-    history = _engine.plan_history(records)
     data_sha = (state.get("data") or {}).get("sha256")
     add(
         "run.json",

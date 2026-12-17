@@ -13,6 +13,7 @@ with self-describing functions and results that export to LaTeX / Word / Excel.
 | Request | Read |
 | --- | --- |
 | one estimate, one check or one export | `references/quick-path.md` |
+| a `protocol.yaml` in the folder; a pre-specified, auditable or checkable study | `references/study-protocol.md` |
 | a whole DID study, pre-flight, Stata / R script, reviewer audit | `references/one-call-workflows.md` |
 | a full paper, Table 1 through robustness | `references/pipeline-econ.md` (one step at a time); `references/verified-skeleton.md` to copy |
 | target trial, g-formula, TMLE, MR, survival | `references/pipeline-epi.md` |
@@ -55,6 +56,11 @@ with self-describing functions and results that export to LaTeX / Word / Excel.
 Estimators that cannot absorb raise on a `|`. Releases up to 1.47.0 could
 drop it silently (`sp.regress`, `sp.ivreg`, `sp.poisson`, ...), so on those
 check the coefficient list.
+
+**Do not search and report the winner.** When a result will be reported,
+fix the primary call first (`sp.analysis_protocol`, `sp.run_protocol`). If a
+protocol exists, run it, do not edit it, and leave its checkpoints to the
+user. Say how many specifications were tried.
 
 **Design rules:**
 

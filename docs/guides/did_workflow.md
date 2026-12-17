@@ -365,5 +365,9 @@ Treatment that switches on and off is outside this protocol; use
 `sp.did_multiplegt_dyn` or `sp.panel_match`. For repeated cross-sections
 without a unit id use `sp.callaway_santanna(panel=False)`.
 
+To fix these choices in a file before the data are analysed, and to let
+someone else check the result, use `sp.analysis_protocol("did", ...)`. Its
+primary step is this workflow. See [Study protocols](study_protocol.md).
+
 See also [Choosing a DID estimator](choosing_did_estimator.md) and
 [Sensitivity analysis](honest_did.md).

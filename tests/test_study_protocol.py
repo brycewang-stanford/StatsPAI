@@ -329,7 +329,12 @@ def test_a_late_change_needs_a_reason_and_is_reported(study):
     assert "2 estimate(s)" in new.report()
     kept = [p for p in folder.iterdir() if p.read_bytes() == old]
     assert len(kept) == 1 and kept[0].name != name
-    assert sp.verify_protocol(folder)["status"] == "verified"
+    check = sp.verify_protocol(folder)
+    assert check["status"] == "verified"
+    detail = {c["check"]: c["detail"] for c in check["checks"]}["protocol"]
+    assert "when 2 estimate(s) had already been made" in detail
+    plans = [r for r in _records(folder) if r["record_type"] == "plan"]
+    assert {r["actor"]["type"] for r in plans} == {"script"}
 
 
 def test_an_estimate_outside_the_protocol_is_counted_and_listed(study):

@@ -79,7 +79,27 @@ on the Card (1995) data. Restrict the folders the server may read with
 `STATSPAI_MCP_DATA_ROOTS` in the client's `env` block; remote URLs stay off
 unless you set `STATSPAI_MCP_ALLOW_REMOTE=1`.
 
-## 3. The same thing from Python
+## 3. Give the agent a protocol
+
+An agent that may try specifications until one works will find one. Write
+the study down first and let the agent run that file:
+
+```bash
+statspai protocol init study --design iv --y lwage --treat educ \
+    --instruments nearc4 --covariates exper expersq black south smsa \
+    --data card.csv --checkpoint
+statspai protocol run study --data card.csv
+statspai protocol verify study
+```
+
+The run stops at the checkpoint until a person answers, records every
+estimate, and reports which ones the file did not declare. The MCP server
+refuses to answer a checkpoint. See
+[Study protocols](../guides/study_protocol.md) for the file and for what the
+check cannot show. Protocols are on `main` and will be in the first release
+after 1.55.0.
+
+## 4. The same thing from Python
 
 Agents that write and run code use the registry directly:
 
