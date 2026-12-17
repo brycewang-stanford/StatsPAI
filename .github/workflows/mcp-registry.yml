@@ -1,0 +1,140 @@
+# Publish server.json to the official MCP Registry when a release tag lands.
+#
+# Before this job existed the step was manual (handbook/release.md step 8):
+# `mcp-publisher login github` needs a device-code confirmation in a browser
+# and the registry token expires within minutes, so 1.44-1.46 and 1.51-1.53
+# never reached the registry. GitHub OIDC needs no secret and no person.
+#
+# Trigger: a pushed `v<digits>...` tag (statspai-hdfe uses `hdfe-v*`, which
+# does not match). Pushing a tag already needs the owner's explicit approval
+# (CLAUDE.md section 9), so this job adds no new outward action of its own.
+# workflow_dispatch re-runs it for a tag whose run failed; pick the tag as ref.
+#
+# Steps follow the registry's own guide:
+# https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/github-actions.mdx
+name: MCP Registry
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-registry-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      id-token: write  # GitHub OIDC login to the registry
+      contents: read
+    env:
+      # Pinned on purpose; bump deliberately, never use releases/latest.
+      MCP_PUBLISHER_VERSION: v1.8.34
+      REGISTRY_API: https://registry.modelcontextprotocol.io/v0/servers
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check server.json matches the tag
+        id: meta
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, sys
+          s = json.load(open("server.json", encoding="utf-8"))
+          v = s["version"]
+          pkgs = [p for p in s["packages"] if p["registryType"] == "pypi"]
+          bad = [p["version"] for p in pkgs if p["version"] != v]
+          if bad:
+              sys.exit(f"server.json package versions {bad} differ from {v}")
+          ref = os.environ["GITHUB_REF"]
+          if ref.startswith("refs/tags/") and ref != f"refs/tags/v{v}":
+              sys.exit(f"tag {ref} does not match server.json version {v}; "
+                       "run release_gate.py --fix-census before tagging")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"name={s['name']}\nversion={v}\n")
+          print(s["name"], v)
+          PY
+
+      - name: Skip if the registry already has this version
+        id: existing
+        env:
+          NAME: ${{ steps.meta.outputs.name }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          # The registry refuses a duplicate version with HTTP 400, so a
+          # manual publish or a re-run must end green instead of red.
+          found=$(curl --fail --silent --show-error --get \
+              --data-urlencode "search=$NAME" --data-urlencode "version=$VERSION" \
+              "$REGISTRY_API" \
+            | python3 -c "import json,os,sys; d=json.load(sys.stdin); print(any(x['server']['name']==os.environ['NAME'] and x['server']['version']==os.environ['VERSION'] for x in d.get('servers',[])))")
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+          echo "already published: $found"
+
+      - name: Wait for the PyPI release
+        if: steps.existing.outputs.found != 'True'
+        timeout-minutes: 30
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          # The registry checks the PyPI package (and the mcp-name marker in
+          # its README), so the upload must be visible first. Releases upload
+          # with local twine, usually before the tag; poll in case it is after.
+          url="https://pypi.org/pypi/statspai/$VERSION/json"
+          until curl --fail --silent --output /dev/null "$url"; do
+            echo "waiting for $url"; sleep 30
+          done
+          echo "PyPI has statspai $VERSION"
+
+      - name: Install cosign
+        if: steps.existing.outputs.found != 'True'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+
+      - name: Download and verify mcp-publisher
+        if: steps.existing.outputs.found != 'True'
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Publish
+        if: steps.existing.outputs.found != 'True'
+        run: |
+          set -euo pipefail
+          # Log in right before publishing: the registry token is short-lived.
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+
+      - name: Confirm the registry lists the version as latest
+        env:
+          NAME: ${{ steps.meta.outputs.name }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          for _ in 1 2 3 4 5 6; do
+            ok=$(curl --fail --silent --show-error --get \
+                --data-urlencode "search=$NAME" --data-urlencode "version=$VERSION" \
+                "$REGISTRY_API" \
+              | python3 -c "import json,os,sys; d=json.load(sys.stdin); print(any(x['server']['name']==os.environ['NAME'] and x['server']['version']==os.environ['VERSION'] and x.get('_meta',{}).get('io.modelcontextprotocol.registry/official',{}).get('isLatest') for x in d.get('servers',[])))")
+            [ "$ok" = "True" ] && { echo "$NAME $VERSION is latest"; exit 0; }
+            sleep 10
+          done
+          echo "::error::$NAME $VERSION is not listed as latest"; exit 1
