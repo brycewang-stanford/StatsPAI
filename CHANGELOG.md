@@ -4,6 +4,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.55.0] — 2026-12-17
+
+Options that reproduce R qte 2.1.0, a clean-room rewrite of the
+continuous-treatment DiD core, and the Track A RD modules re-anchored to
+rdrobust 4.1.3 and Stata rdrobust 11.1.1. Defaults are unchanged and no
+estimate moves.
+
 ### Added
 
 - **`quantile_type=` on `sp.qdid` and `sp.panel_qtet` reproduces R qte
@@ -57,6 +64,12 @@ All notable changes to StatsPAI will be documented in this file.
   `rdbwselect` 11.1.1 computes `certwo`, so module 88 has it in all three
   languages. `sp.rdrobust`, `sp.rdbwselect` and `sp.rdms` keep the
   `"4.0.0"` default and give the same numbers as before.
+- **Two Windows-only nightly failures.** The `gemini mcp add` test split
+  the rendered line with POSIX rules, which drop the backslashes of a
+  Windows path; it now splits Windows lines the way cmd reads them. The
+  Stata IRR table test for `xtnbreg, re` held the ratio's standard error
+  to the tolerance of one quantity, but `exp(b) * s` carries the error
+  of `b` and of `s`; Windows put the constant 3.1e-6 off.
 
 ## [1.54.0] — 2026-12-16
 

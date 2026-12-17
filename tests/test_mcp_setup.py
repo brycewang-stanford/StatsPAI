@@ -129,7 +129,12 @@ def test_gemini_renders_an_add_command_without_double_dash(home):
     text = ms.render_config("gemini", data_roots=[str(home)])
     add = [line for line in text.splitlines() if " mcp add " in line]
     assert len(add) == 1
-    argv = shlex.split(add[0])
+    # Windows lines quote with "..." and keep backslashes, which POSIX
+    # splitting would eat: split them the way cmd reads them.
+    if sys.platform.startswith("win"):
+        argv = [a.strip('"') for a in shlex.split(add[0], posix=False)]
+    else:
+        argv = shlex.split(add[0])
     # gemini's parser rejects ``--`` before the command (checked with
     # gemini-cli: "Not enough non-option arguments").
     assert "--" not in argv

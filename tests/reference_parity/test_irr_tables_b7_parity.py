@@ -64,12 +64,12 @@ def test_irr_table(case):
         a, b = ours.loc[term], ref.loc[term]
         # both programs stop on a convergence rule: 1e-6 covers the distance
         # to the maximum except for the standard error of the FE model
-        for col, name in (
-            ("estimate", "b"),
-            ("std_error", "se"),
-            ("statistic", "z"),
-        ):
+        for col, name in (("estimate", "b"), ("statistic", "z")):
             assert a[col] == pytest.approx(b[name], rel=3e-6), (term, col)
+        # the ratio's standard error is exp(b) * s: its relative error is that
+        # of b plus that of s (Windows put the random-effects constant 3.1e-6
+        # off, with both parts inside 3e-6)
+        assert a["std_error"] == pytest.approx(b["se"], rel=6e-6), term
         # a bound is exp(log b -+ 1.96 s), s = se / b: its relative error is
         # that of b plus 1.96 s times that of s (s = 2.7 for the constant of
         # the random-effects model, where Linux and macOS stop 1e-5 apart)
