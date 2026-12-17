@@ -381,13 +381,25 @@ def content_sha256(state: Dict[str, Any]) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def sealed_content(records: List[Dict[str, Any]]) -> Optional[str]:
-    """The run.json hash the closing seal covers, or ``None`` when the
-    ledger does not end with a closed run."""
+def sealed_hash(records: List[Dict[str, Any]], key: str) -> Optional[str]:
+    """``run_sha256`` or ``report_sha256`` as the closing seal covers it, or
+    ``None`` when the ledger does not end with a closed run."""
     if len(records) < 2 or records[-1].get("record_type") != "seal":
         return None
-    found: Optional[str] = (records[-2].get("decision") or {}).get("run_sha256")
+    found: Optional[str] = (records[-2].get("decision") or {}).get(key)
     return found
+
+
+def report_sha256(text: str, digest: Optional[str]) -> str:
+    """SHA-256 of report.md for the seal to cover.
+
+    The report names the seal, which does not exist yet when the hash is
+    taken, so the hash is of the text with ``None`` in that place. Checking
+    the stored hash, and not the text this version of the package would
+    write, keeps an old study valid after the wording here has changed.
+    """
+    plain = text.replace(f"seal `{digest}`", "seal `None`") if digest else text
+    return hashlib.sha256(plain.encode("utf-8")).hexdigest()
 
 
 def _answer(record: Dict[str, Any]) -> Dict[str, Any]:

@@ -1,0 +1,193 @@
+{
+  "format": "statspai.protocol-run/1",
+  "title": "A study kept from the first version",
+  "design": "iv",
+  "question": {
+    "outcome": "y",
+    "treatment": "d",
+    "estimand": "LATE for compliers"
+  },
+  "status": "complete",
+  "protocol_file": "protocol.yaml",
+  "plan_sha256": "a8e3b73ae4e359334de9df17bfc87703792a9c6eac550d7ee78877f7664dddd2",
+  "data": {
+    "file": "data.csv",
+    "path": "data.csv",
+    "sha256": "d343bd992676794dc3b938701585752ec982d0fa35fb30511c0e410f51d995c0",
+    "n_rows": 200
+  },
+  "ledger_file": "specification-history.jsonl",
+  "statspai_version": "1.55.0",
+  "steps": [
+    {
+      "id": "first_stage",
+      "role": "diagnostic",
+      "call": "sp.effective_f_test",
+      "code": "sp.effective_f_test(endog='d', instruments=['z'], exog=['x'], vcov='HC1')",
+      "seconds": 0.002,
+      "status": "done",
+      "values": {
+        "F_eff": 21.05823801907684,
+        "first_stage_F": 20.761629227280082,
+        "n_instruments": 1.0,
+        "n_obs": 200.0,
+        "fe_dof": 0.0,
+        "stock_yogo_10pct": 23.1,
+        "alpha": 0.05
+      },
+      "gates": [
+        {
+          "metric": "F_eff",
+          "op": ">=",
+          "threshold": 23.10851121160664,
+          "because": "Olea-Pflueger critical value for a worst-case bias of 10%; below it, read the Anderson-Rubin interval",
+          "value": 21.05823801907684,
+          "outcome": "caution"
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "role": "primary",
+      "call": "sp.ivreg",
+      "code": "sp.ivreg(formula='y ~ x + (d ~ z)', robust='robust')",
+      "checkpoint": {
+        "question": "Does the instrument affect the outcome only through the treatment?",
+        "outcome": "approved",
+        "by": "PI",
+        "note": "z was drawn at random",
+        "at": "2026-12-17T06:13:51.373Z"
+      },
+      "seconds": 0.005,
+      "status": "done",
+      "headline": {
+        "estimand": "coefficient on d",
+        "term": "d",
+        "estimate": 0.571695522989896,
+        "std_error": 0.25015962540047343,
+        "ci": [
+          0.07836097063973824,
+          1.065030075340054
+        ],
+        "p_value": 0.02335866829329078,
+        "n_obs": 200
+      },
+      "gates": [],
+      "repeated": true,
+      "record_id": "121f363b-00ed-4f2f-8901-aee3ec557f26",
+      "relation": "primary"
+    },
+    {
+      "id": "weak_iv_robust",
+      "role": "diagnostic",
+      "call": "sp.anderson_rubin_test",
+      "code": "sp.anderson_rubin_test(y='y', endog='d', instruments=['z'], exog=['x'], vcov='HC1')",
+      "seconds": 0.011,
+      "status": "done",
+      "values": {
+        "ar_stat": 7.082383741838998,
+        "ar_df[0]": 1.0,
+        "ar_df[1]": 197.0,
+        "ar_pvalue": 0.00842674656956045,
+        "ar_ci[0]": 0.15033793365422296,
+        "ar_ci[1]": 1.2061484845958128,
+        "beta_2sls": 0.5716955229898953,
+        "first_stage_F": 20.761629227280082,
+        "first_stage_f": 20.761629227280082,
+        "effective_F": 21.05823801907684,
+        "effective_f": 21.05823801907684,
+        "tF_critical_value": 2.573322324682747,
+        "n_instruments": 1.0
+      },
+      "gates": []
+    },
+    {
+      "id": "reduced_form",
+      "role": "variation",
+      "call": "sp.regress",
+      "code": "sp.regress(formula='y ~ z + x', robust='robust')",
+      "seconds": 0.004,
+      "status": "done",
+      "headline": {
+        "estimand": "coefficient on z",
+        "term": "z",
+        "estimate": 0.25448677048054613,
+        "std_error": 0.10373665751034898,
+        "ci": [
+          0.04990988317012568,
+          0.4590636577909666
+        ],
+        "p_value": 0.015028649852534572,
+        "n_obs": 200
+      },
+      "gates": [],
+      "repeated": true,
+      "record_id": "1a5ce8df-cbd5-412f-a2e6-3c6e3fbdb326",
+      "relation": "declared_variation"
+    },
+    {
+      "id": "ols",
+      "role": "variation",
+      "call": "sp.regress",
+      "code": "sp.regress(formula='y ~ d + x', robust='robust')",
+      "seconds": 0.003,
+      "status": "done",
+      "headline": {
+        "estimand": "coefficient on d",
+        "term": "d",
+        "estimate": 0.15351812178955604,
+        "std_error": 0.06184582334212016,
+        "ci": [
+          0.03155327024979175,
+          0.2754829733293203
+        ],
+        "p_value": 0.013891074528307165,
+        "n_obs": 200
+      },
+      "gates": [],
+      "repeated": true,
+      "record_id": "95cc179e-0bce-44ed-beeb-262182cebe53",
+      "relation": "declared_variation"
+    }
+  ],
+  "seal_digest": "4310f10d17da00e4ee1b9986a8ec00a61d1e7b724e9a0846a7f9aa5545c1d5d7",
+  "ledger": {
+    "n_estimates": 4,
+    "by_relation": {
+      "declared_variation": 2,
+      "deviation": 1,
+      "primary": 1
+    },
+    "by_status": {
+      "ok": 4
+    },
+    "by_engine": {
+      "statspai": 4
+    },
+    "by_actor": {
+      "script": 4
+    },
+    "n_distinct_spec_keys": 4,
+    "n_repeated_spec_keys": 0,
+    "n_without_spec": 0,
+    "deviations": [
+      {
+        "seq": 9,
+        "spec_key": "sk1:4973f983c940b8e2",
+        "reason": "without the covariate"
+      }
+    ],
+    "n_unexplained_deviations": 0,
+    "n_without_headline": 0
+  },
+  "plan_history": [
+    {
+      "seq": 1,
+      "at": "2026-12-17T06:13:51.367Z",
+      "sha256": "a8e3b73ae4e359334de9df17bfc87703792a9c6eac550d7ee78877f7664dddd2",
+      "reason": null,
+      "estimates_before": 0
+    }
+  ],
+  "verdict": "caution"
+}

@@ -708,10 +708,18 @@ def run_protocol(
     }
     state = json.loads(json.dumps(state, allow_nan=False))
     before = recorded_state(home)
-    sealed = _engine.sealed_content(_ledger_file.read(ledger))
-    if sealed and before and sealed == _engine.content_sha256(before):
+    records = _ledger_file.read(ledger)
+    sealed = _engine.sealed_hash(records, "run_sha256")
+    stands = bool(sealed and before and sealed == _engine.content_sha256(before))
+    if stands:
         state = before  # nothing happened since: the sealed account stands
-    elif status != "waiting":
+    state["seal_digest"] = None
+    state["ledger"] = _ledger_file.summarise(ledger)
+    state["plan_history"] = _engine.plan_history(records)
+    state["verdict"] = _report.verdict(state)
+    written = _engine.report_sha256(_report.markdown(state), None)
+    stands = stands and written == _engine.sealed_hash(records, "report_sha256")
+    if status != "waiting" and not stands:
         _ledger_file.decide(
             ledger,
             {
@@ -719,16 +727,13 @@ def run_protocol(
                 "kind": "run",
                 "outcome": status,
                 "run_sha256": _engine.content_sha256(state),
+                "report_sha256": written,
             },
             actor=actor or _engine.ENGINE_ACTOR,
         )
         _ledger_file.seal(ledger, note=f"protocol run {status}")
-    records = _ledger_file.read(ledger)
-    last = records[-1]
+    last = _ledger_file.read(ledger)[-1]
     state["seal_digest"] = last["seal"]["digest"] if "seal" in last else None
-    state["ledger"] = _ledger_file.summarise(ledger)
-    state["plan_history"] = _engine.plan_history(records)
-    state["verdict"] = _report.verdict(state)
     run = ProtocolRun(state, home, results)
     _engine.write_json(os.path.join(home, RUN_FILE), state)
     with open(

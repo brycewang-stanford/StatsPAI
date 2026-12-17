@@ -339,6 +339,7 @@
             "question": {"type": "string"},
             "note": {"type": "string"},
             "run_sha256": {"$ref": "#/$defs/sha256", "description": "Hash of the written account of a run (kind `run`)."},
+            "report_sha256": {"$ref": "#/$defs/sha256", "description": "Hash of the report for people, with the place of the seal digest left as `None` (kind `run`)."},
             "plan_sha256": {"$ref": "#/$defs/sha256"}
           }
         },

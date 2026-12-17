@@ -446,7 +446,7 @@ def test_what_run_json_says_beside_the_numbers_is_sealed_too(study):
         (folder / "report.md").write_text(_report.markdown(state), encoding="utf-8")
         check = sp.verify_protocol(folder)
         bad = {c["check"] for c in check["checks"] if c["ok"] is False}
-        assert bad == {"run.json"}
+        assert bad == {"run.json", "report.md"}
 
 
 @pytest.mark.parametrize(
@@ -484,6 +484,9 @@ def test_a_consistent_forgery_is_caught_by_the_rerun(study):
         "kind": "run",
         "outcome": "complete",
         "run_sha256": _engine.content_sha256(state),
+        "report_sha256": _engine.report_sha256(
+            _report.markdown({**state, "seal_digest": None}), None
+        ),
     }
     _ledger_file.decide(str(path), closing)
     seal = _ledger_file.seal(str(path))["seal"]["digest"]
@@ -495,6 +498,27 @@ def test_a_consistent_forgery_is_caught_by_the_rerun(study):
     kept = sp.verify_protocol(folder, digest=digest)
     bad = {c["check"] for c in kept["checks"] if c["ok"] is False}
     assert bad == {"digest"}  # and it stops there
+
+
+def test_a_change_of_wording_does_not_fail_an_old_study(study, monkeypatch):
+    """The report is held against its sealed hash, not against the text the
+    installed version would write."""
+    folder, run = study
+    monkeypatch.setattr(_report, "LIMITS", "Another sentence in a later version.")
+    assert sp.verify_protocol(folder)["status"] == "verified"
+    again = sp.run_protocol(folder)  # writes the new text and seals it
+    assert again.digest != run.digest
+    assert "Another sentence" in (folder / "report.md").read_text(encoding="utf-8")
+    assert sp.verify_protocol(folder, digest=run.digest)["status"] == "verified"
+    assert sp.run_protocol(folder).digest == again.digest  # nothing new to seal
+
+
+def test_a_study_kept_from_the_first_version_still_verifies():
+    """tests/fixtures/study_protocol was written once and is not regenerated.
+    If this fails, studies people already have would fail as well."""
+    kept = Path(__file__).parent / "fixtures" / "study_protocol"
+    found = sp.verify_protocol(kept)
+    assert found["status"] == "verified", found.summary()
 
 
 def test_without_the_data_the_check_says_it_did_not_rerun(study):

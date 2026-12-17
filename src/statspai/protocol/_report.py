@@ -205,7 +205,8 @@ def markdown(state: Dict[str, Any]) -> str:
     out += ["## Result", ""]
     if main and head and state["status"] == "complete":
         out += [
-            f"The primary analysis of the protocol (step `{main['id']}`) gives {num(head['estimate'])}, standard error "
+            f"The primary analysis of the protocol (step `{main['id']}`) gives "
+            f"{num(head['estimate'])}, standard error "
             f"{num(head['std_error'])}, interval {interval(head['ci'])}, "
             f"p = {num(head['p_value'])}. Verdict of the protocol's own checks: "
             f"**{verdict(state)}**.",

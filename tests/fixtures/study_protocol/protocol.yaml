@@ -1,0 +1,57 @@
+format: statspai.protocol/1
+title: A study kept from the first version
+design: iv
+question:
+  outcome: y
+  treatment: d
+  estimand: LATE for compliers
+steps:
+- id: first_stage
+  role: diagnostic
+  call: effective_f_test
+  args:
+    endog: d
+    instruments: &id001
+    - z
+    exog: &id002
+    - x
+    vcov: HC1
+  gate:
+  - metric: F_eff
+    op: '>='
+    value:
+      metric:
+      - critical_values
+      - simplified
+      - '0.1'
+    on_fail: caution
+    because: Olea-Pflueger critical value for a worst-case bias of 10%; below it,
+      read the Anderson-Rubin interval
+- id: main
+  role: primary
+  call: ivreg
+  args:
+    formula: y ~ x + (d ~ z)
+    robust: robust
+  checkpoint: Does the instrument affect the outcome only through the treatment?
+- id: weak_iv_robust
+  role: diagnostic
+  call: anderson_rubin_test
+  args:
+    y: y
+    endog: d
+    instruments: *id001
+    exog: *id002
+    vcov: HC1
+- id: reduced_form
+  role: variation
+  call: regress
+  args:
+    formula: y ~ z + x
+    robust: robust
+- id: ols
+  role: variation
+  call: regress
+  args:
+    formula: y ~ d + x
+    robust: robust

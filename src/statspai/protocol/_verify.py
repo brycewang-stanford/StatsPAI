@@ -197,7 +197,7 @@ def verify_protocol(
         "run.json",
         *_against_ledger(state, protocol, mine, records, data_sha, counts, history),
     )
-    add("report.md", *_report_matches(home, state))
+    add("report.md", *_report_matches(home, state, records))
     if any(c["ok"] is False for c in checks):
         return finish(counts)
 
@@ -239,7 +239,7 @@ def _against_ledger(
     """Whether every number and decision in run.json is the ledger's, and
     everything it repeats from the protocol is the protocol's."""
     bad: List[str] = []
-    if _engine.sealed_content(whole) != _engine.content_sha256(state):
+    if _engine.sealed_hash(whole, "run_sha256") != _engine.content_sha256(state):
         bad.append("not the content the last seal covers")
     for key in ("title", "design", "question"):
         if (state.get(key) or None) != (protocol.get(key) or None):
@@ -279,13 +279,18 @@ def _against_ledger(
     return not bad, "; ".join(bad[:5]) or f"{n} estimate(s) equal the ledger's lines"
 
 
-def _report_matches(home: str, state: Dict[str, Any]) -> tuple:
+def _report_matches(
+    home: str, state: Dict[str, Any], records: List[Dict[str, Any]]
+) -> tuple:
     path = os.path.join(home, REPORT_FILE)
     if not os.path.isfile(path):
         return False, "missing"
     with open(path, "r", encoding="utf-8") as fh:
-        same = fh.read() == _report.markdown(state)
-    return same, ("says what run.json says" if same else "was edited after the run")
+        found = _engine.report_sha256(fh.read(), state.get("seal_digest"))
+    same = found == _engine.sealed_hash(records, "report_sha256")
+    return same, (
+        "the report the run wrote" if same else "not the report the last seal covers"
+    )
 
 
 def _rerun(
