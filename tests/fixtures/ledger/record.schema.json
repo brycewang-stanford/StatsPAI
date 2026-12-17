@@ -1,15 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Copy of the draft 0.2 record schema of the specification ledger, kept here so tests/test_mcp_ledger.py is self-contained. The format is a draft and may change; src/statspai/agent/_ledger.py describes it. Do not edit this copy by hand: replace it when the draft changes.",
-  "$id": "https://example.invalid/specification-ledger/0.2/record.schema.json",
-  "title": "Specification ledger record (draft 0.2)",
+  "$comment": "Copy of the draft 0.3 record schema of the specification ledger, kept here so tests/test_mcp_ledger.py is self-contained. The format is a draft and may change; src/statspai/agent/_ledger.py describes it. Do not edit this copy by hand: replace it when the draft changes.",
+  "$id": "https://example.invalid/specification-ledger/0.3/record.schema.json",
+  "title": "Specification ledger record (draft 0.3)",
   "description": "One line of a specification ledger file. Unknown top-level fields are allowed only under `ext`. Objects below the top level accept additional fields so that 0.x minor versions can add optional ones.",
   "type": "object",
   "required": ["schema_version", "record_type", "seq", "record_id", "timestamp"],
   "oneOf": [
     {"$ref": "#/$defs/estimate"},
     {"$ref": "#/$defs/plan_record"},
-    {"$ref": "#/$defs/seal_record"}
+    {"$ref": "#/$defs/seal_record"},
+    {"$ref": "#/$defs/decision_record"}
   ],
   "$defs": {
     "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
@@ -309,6 +310,36 @@
             "covers_bytes": {"type": "integer", "minimum": 0},
             "digest": {"$ref": "#/$defs/sha256"},
             "note": {"type": "string"}
+          }
+        },
+        "schema_version": true, "seq": true, "record_id": true, "timestamp": true, "ext": true
+      },
+      "additionalProperties": false
+    },
+
+    "decision_record": {
+      "allOf": [{"$ref": "#/$defs/header"}],
+      "required": ["actor", "decision"],
+      "properties": {
+        "record_type": {"const": "decision"},
+        "actor": {"$ref": "#/$defs/actor"},
+        "decision": {
+          "type": "object",
+          "description": "What a declared analysis decided at one step: a number against its declared threshold (gate) or a person's answer (checkpoint). `actor` is who answered, as stated; it is not authenticated.",
+          "required": ["step", "kind", "outcome"],
+          "properties": {
+            "step": {"type": "string", "minLength": 1},
+            "kind": {"enum": ["gate", "checkpoint", "run"]},
+            "outcome": {"enum": ["pass", "caution", "stop", "approved", "rejected", "complete", "stopped"]},
+            "metric": {"type": ["string", "array"]},
+            "op": {"type": "string"},
+            "value": {},
+            "threshold": {},
+            "because": {"type": "string"},
+            "question": {"type": "string"},
+            "note": {"type": "string"},
+            "run_sha256": {"$ref": "#/$defs/sha256", "description": "Hash of the written account of a run (kind `run`)."},
+            "plan_sha256": {"$ref": "#/$defs/sha256"}
           }
         },
         "schema_version": true, "seq": true, "record_id": true, "timestamp": true, "ext": true

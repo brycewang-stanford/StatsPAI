@@ -350,8 +350,10 @@ def test_call_function_estimators_are_recorded(csv_path, ledger):
     first, second, third = _records(ledger)
     assert first["spec_key"] == second["spec_key"]
     assert second["ext"]["statspai"]["function"] == "regress"
-    # an estimator outside the hand-maintained set: recorded, without a spec
-    assert "spec" not in third and "spec_key" not in third
+    # an estimator outside the hand-maintained set: its arguments as given,
+    # under a name that says so
+    assert third["spec"]["estimator"] == "x-logit"
+    assert third["spec_key"] == spec_key(third["spec"]) != first["spec_key"]
     assert third["call"]["entrypoint"] == "sp.logit"
     assert third["result"]["estimate"] == logit["estimate"]
     fitted = sp.logit("treat ~ z", data=pd.read_csv(csv_path))
@@ -513,7 +515,8 @@ def test_arguments_that_cannot_be_restated_leave_a_record_without_spec(
         None,
         "the formula asks for several estimations",
     )
-    assert spec_from_arguments("dml", {"y": "y"}) == (None, None)
+    spec, why = spec_from_arguments("dml", {"y": "y"})
+    assert why is None and spec["estimator"] == "x-dml" and spec["outcome"] == "y"
     reply = _call("regress", data_path=csv_path, formula="lemp ~ treat + I(z + lpop)")
     assert reply["isError"] is False
     (rec,) = _records(ledger)

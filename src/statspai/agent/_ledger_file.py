@@ -9,6 +9,13 @@ format and everything that reads a ledger back.
     governs. Every later ``estimate`` record that has a ``spec`` is then
     linked to that plan as ``primary``, ``declared_variation`` or
     ``deviation`` (:func:`link`).
+``decision`` record
+    What a study protocol decided at one step: the outcome of a ``gate``
+    (a number against its declared threshold) or of a ``checkpoint`` (a
+    person's answer, with who gave it). Kind ``run`` closes a run with the
+    SHA-256 of its account, so that the seal after it covers that account
+    too. Written by
+    :func:`statspai.run_protocol` and :func:`statspai.approve_step`.
 ``seal`` record
     The SHA-256 of every byte before the seal line. A reader recomputes
     it from the file (:func:`verify`). A seal is evidence only against a
@@ -18,7 +25,10 @@ The plan file is JSON, or YAML when PyYAML is installed. It needs a
 ``primary`` block with a ``spec``; ``variations`` (each a ``set`` of
 replaced fields) and ``grid.axes`` (a Cartesian product) declare the
 rest. A specification is identified by its key, so two calls that differ
-only in spelling are one declared specification.
+only in spelling are one declared specification. A study protocol
+(:func:`statspai.analysis_protocol`) and a preregistration that contains
+one are plans too: they list the calls themselves under ``steps``, and the
+specifications are derived from those calls (:func:`plan_from_steps`).
 
 The MCP server finds the plan by the name in the last ``plan`` record,
 in the ledger's own directory. A plan file that is missing there, or
@@ -34,6 +44,7 @@ import copy
 import hashlib
 import itertools
 import json
+import math
 import os
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -45,7 +56,17 @@ from ._ledger_spec import spec_key
 #: The reason written on a deviation nobody explained.
 NOT_STATED = "not stated"
 
-RECORD_TYPES = ("estimate", "plan", "seal")
+RECORD_TYPES = ("estimate", "plan", "seal", "decision")
+DECISION_KINDS = ("gate", "checkpoint", "run")
+DECISION_OUTCOMES = (
+    "pass",
+    "caution",
+    "stop",
+    "approved",
+    "rejected",
+    "complete",
+    "stopped",
+)
 ACTOR_TYPES = ("human", "agent", "script")
 STATUSES = ("ok", "failed", "refused", "unsupported")
 RELATIONS = ("primary", "declared_variation", "deviation")
@@ -92,13 +113,119 @@ def load_plan(plan_path: str) -> Dict[str, Any]:
             plan = yaml.safe_load(raw)
         except yaml.YAMLError as exc:
             raise LedgerError(f"{name} is neither JSON nor YAML: {exc}") from exc
+    steps = _steps_of(plan)
+    if steps is not None:
+        return plan_from_steps(steps, name)
     primary = plan.get("primary") if isinstance(plan, dict) else None
     if not isinstance(primary, dict) or not isinstance(primary.get("spec"), dict):
+        hint = ""
+        if isinstance(plan, dict) and "question" in plan:
+            hint = (
+                ". It is a preregistered question that does not say which call "
+                "is the primary analysis; write it again with "
+                "sp.preregister(question, path, protocol=sp.analysis_protocol(...))"
+            )
         raise LedgerError(
-            f"{name} is not an analysis plan: it has no 'primary' block with a 'spec'"
+            f"{name} is not an analysis plan: it has no 'primary' block with a "
+            f"'spec' and no protocol 'steps'{hint}"
         )
     out: Dict[str, Any] = plan
     return out
+
+
+def _steps_of(plan: Any) -> Optional[List[Any]]:
+    """The ``steps`` of a study protocol, or of the one a preregistration
+    file carries under ``protocol``."""
+    if not isinstance(plan, dict):
+        return None
+    inner = plan.get("protocol")
+    for block in (plan, inner):
+        if isinstance(block, dict) and isinstance(block.get("steps"), list):
+            found: List[Any] = block["steps"]
+            return found
+    return None
+
+
+def step_spec(step: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """The specification of one protocol step, as the recorder of its call
+    will write it, or ``None`` and the reason there is none."""
+    from ._ledger_spec import spec_from_arguments
+
+    args = {
+        k: v
+        for k, v in (step.get("args") or {}).items()
+        if not (isinstance(v, dict) and "step" in v)
+    }
+    spec, why = spec_from_arguments(str(step.get("call")), args)
+    if spec is not None and step.get("sample"):
+        spec["sample"] = sample_label(step["sample"])
+    return spec, why
+
+
+_OP_WORDS = {
+    "==": "eq",
+    "!=": "ne",
+    "<": "lt",
+    "<=": "le",
+    ">": "gt",
+    ">=": "ge",
+}
+
+
+def sample_label(conditions: List[Dict[str, Any]]) -> str:
+    """Row restrictions as one token, e.g. ``year.le.2006,state.ne.6``."""
+    parts = []
+    for cond in conditions:
+        value = cond.get("value")
+        text = (
+            "(" + ",".join(str(v) for v in value) + ")"
+            if isinstance(value, (list, tuple))
+            else str(value)
+        )
+        op = _OP_WORDS.get(str(cond.get("op")), str(cond.get("op")))
+        parts.append(f"{cond.get('column')}.{op}.{text}")
+    return re.sub(r"[\s|+;=]", "_", ",".join(sorted(parts)))
+
+
+def plan_from_steps(steps: List[Any], name: str = "protocol") -> Dict[str, Any]:
+    """The plan a protocol declares: its ``primary`` step is the primary
+    specification and every other step that has one is a declared variation
+    whose id is the step's."""
+    primary = [s for s in steps if isinstance(s, dict) and s.get("role") == "primary"]
+    if len(primary) != 1:
+        raise LedgerError(
+            f"{name} must have exactly one step with role 'primary', "
+            f"found {len(primary)}"
+        )
+    spec, why = step_spec(primary[0])
+    if spec is None:
+        raise LedgerError(
+            f"{name}: the primary step {primary[0].get('id')!r} cannot be written "
+            f"as a specification ({why})"
+        )
+    blank: Dict[str, Any] = {
+        "outcome_transform": None,
+        "treatment": None,
+        "treatment_transform": None,
+        "controls": [],
+        "fixed_effects": [],
+        "instruments": [],
+        "vce": None,
+        "weights": None,
+        "sample": None,
+        "options": None,
+    }
+    variations = []
+    for s in steps:
+        if not isinstance(s, dict) or s is primary[0]:
+            continue
+        other, _ = step_spec(s)
+        if other is not None:
+            variations.append({"id": s.get("id"), "set": {**blank, **other}})
+    return {
+        "primary": {"id": primary[0].get("id"), "spec": spec},
+        "variations": variations,
+    }
 
 
 def _key(spec: Dict[str, Any], where: str) -> str:
@@ -291,6 +418,16 @@ def check_record(rec: Any) -> List[str]:
     actor = rec.get("actor")
     if not isinstance(actor, dict) or actor.get("type") not in ACTOR_TYPES:
         errs.append(f"actor.type must be one of {ACTOR_TYPES}")
+    if kind == "decision":
+        block = rec.get("decision")
+        if not isinstance(block, dict):
+            return errs + ["decision: missing 'decision' object"]
+        _need(block, ("step", "kind", "outcome"), "decision", errs)
+        if block.get("kind") not in DECISION_KINDS:
+            errs.append(f"decision.kind must be one of {DECISION_KINDS}")
+        if block.get("outcome") not in DECISION_OUTCOMES:
+            errs.append(f"decision.outcome must be one of {DECISION_OUTCOMES}")
+        return errs
     if kind == "plan":
         pf = rec.get("plan_file")
         if not isinstance(pf, dict):
@@ -427,6 +564,28 @@ def register_plan(
     return _ledger.append(path, record, fill=fill)
 
 
+def decide(
+    path: str,
+    decision: Dict[str, Any],
+    *,
+    actor: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Append a ``decision`` record, tied to the plan in force."""
+    record = _header("decision")
+    record["actor"] = _human_actor(actor)
+    record["decision"] = dict(decision)
+
+    def fill(rec: Dict[str, Any], lines: List[bytes]) -> None:
+        pf = _plan_in_force(lines)
+        if pf is not None:
+            rec["decision"]["plan_sha256"] = pf.get("sha256")
+        problems = check_record(rec)
+        if problems:
+            raise LedgerError("; ".join(problems))
+
+    return _ledger.append(path, record, fill=fill)
+
+
 def seal(path: str, note: Optional[str] = None) -> Dict[str, Any]:
     """Append a ``seal`` record: the SHA-256 of every byte before it."""
     if not os.path.exists(path):
@@ -490,8 +649,54 @@ def _parent_of(rec: Dict[str, Any], lines: List[bytes]) -> Optional[str]:
     return None
 
 
-def link(path: str) -> Callable[[Dict[str, Any], List[bytes]], None]:
+def _unlike_step(rec: Dict[str, Any], lines: List[bytes], sha: str) -> Optional[str]:
+    """Why a call with a declared specification is still not the declared
+    analysis: a protocol step with that specification has already run and
+    this call did not reproduce it. A specification names columns and
+    options, so the same call on a subset of the rows has the same one."""
+    if _step_of(rec) is not None or rec["result"].get("status") != "ok":
+        return None
+    key = str(rec.get("spec_key")).encode()
+    found = None
+    for line in lines:
+        if key not in line:
+            continue
+        try:
+            old = json.loads(line)
+        except ValueError:
+            continue
+        if (
+            _step_of(old) is None
+            or old.get("spec_key") != rec.get("spec_key")
+            or (old.get("plan") or {}).get("sha256") != sha
+            or (old.get("result") or {}).get("status") != "ok"
+        ):
+            continue
+        gaps = []
+        rows = [(r.get("data") or {}).get("n_rows") for r in (old, rec)]
+        if None not in rows and rows[0] != rows[1]:
+            gaps.append(f"{rows[1]} rows instead of {rows[0]}")
+        for field in ("estimate", "std_error"):
+            a, b = (r["result"].get(field) for r in (old, rec))
+            if None not in (a, b) and not math.isclose(a, b, rel_tol=1e-8):
+                gaps.append(f"another {field}")
+        if not gaps:
+            return None
+        found = f"written like step {_step_of(old)!r}, but with " + ", ".join(gaps)
+    return found
+
+
+def _step_of(rec: Dict[str, Any]) -> Optional[str]:
+    step = ((rec.get("ext") or {}).get("statspai") or {}).get("step")
+    return None if step is None else str(step)
+
+
+def link(
+    path: str, reason: Optional[str] = None
+) -> Callable[[Dict[str, Any], List[bytes]], None]:
     """Completion step for an ``estimate`` record about to be appended.
+
+    ``reason`` is written on the record if it turns out to be a deviation.
 
     Sets ``parent`` when the call read a result an earlier record
     produced, and ``plan`` when a plan is in force and its file can be
@@ -522,9 +727,14 @@ def link(path: str) -> Callable[[Dict[str, Any], List[bytes]], None]:
         except LedgerError as exc:
             _note(rec, "plan_note", f"plan not usable: {exc}")
             return
+        if relation["relation"] != "deviation":
+            unlike = _unlike_step(rec, lines, sha)
+            if unlike:
+                _note(rec, "plan_note", unlike)
+                relation = {"relation": "deviation", "variation_id": None}
         rec["plan"] = {"sha256": sha, **relation}
         if relation["relation"] == "deviation":
-            rec["plan"]["reason"] = NOT_STATED
+            rec["plan"]["reason"] = str(reason or "").strip() or NOT_STATED
 
     return fill
 
@@ -641,7 +851,14 @@ def verify(path: str, plan_path: Optional[str] = None) -> Dict[str, Any]:
                     ):
                         got = (plink.get("relation"), plink.get("variation_id"))
                         want = _relation(rec["spec"], declared)
-                        if want is not None and got != want:
+                        # a writer may be stricter than the plan when it
+                        # says why (see _unlike_step), never looser
+                        stricter = got[0] == "deviation" and bool(
+                            ((rec.get("ext") or {}).get("statspai") or {}).get(
+                                "plan_note"
+                            )
+                        )
+                        if want is not None and got != want and not stricter:
                             relation_err.append(
                                 f"line {i}: recorded {got[0]}, plan implies {want[0]}"
                             )

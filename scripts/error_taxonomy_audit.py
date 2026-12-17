@@ -115,7 +115,11 @@ GENERIC_RAISE_MAX = 1902
 # can raise anything. One that fails is kept out of every group, its error
 # text is in ``.table["error"]``, a warning counts the failures, and the
 # call raises when none can be computed. Ceiling moves 596 -> 597.
-BROAD_EXCEPT_MAX = 597
+# Study protocols (2026-12-17): a step calls any public estimator, which can
+# raise anything. The outcome says ``failed`` with the message, the ledger
+# keeps the failed call, the report prints it and the engine calls
+# record_degradation. A primary step that fails stops the run. 597 -> 598.
+BROAD_EXCEPT_MAX = 598
 # Floor for structured (StatsPAIError-family) raises. The original 42 was
 # set when the taxonomy was introduced and never ratcheted; with ~2,680
 # structured raises in the tree it let almost all of them regress to bare

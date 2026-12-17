@@ -18,7 +18,7 @@ The functions here are the analyst's side of that file.
 * :func:`ledger_record` records direct ``sp.<function>(...)`` calls made
   in a script or a notebook, which the server never sees.
 
-The format is a draft (``schema_version`` 0.2) and may still change.
+The format is a draft (``schema_version`` 0.3) and may still change.
 """
 
 from __future__ import annotations
@@ -69,7 +69,9 @@ def ledger_plan(
     path : str or path-like
         The ledger file (``.jsonl``). Created if it does not exist.
     plan : str or path-like
-        The plan file, JSON or YAML (YAML needs PyYAML). It must have a
+        The plan file, JSON or YAML (YAML needs PyYAML). A study protocol
+        (:func:`analysis_protocol`) or a preregistration that contains one
+        (:func:`preregister`) works as it is. A hand-written plan needs a
         ``primary`` block with a ``spec``. Optional ``variations``, a
         list of ``{"id", "set"}`` where ``set`` replaces fields of the
         primary specification, and ``grid``, ``{"axes": {field:
@@ -281,7 +283,12 @@ def ledger_summary(path: Any) -> Dict[str, Any]:
     return summarise(_path(path, "path"))
 
 
-def ledger_record(path: Any, *, actor: Optional[Dict[str, Any]] = None) -> Any:
+def ledger_record(
+    path: Any,
+    *,
+    actor: Optional[Dict[str, Any]] = None,
+    reason: Optional[str] = None,
+) -> Any:
     """Record direct library calls in a specification ledger.
 
     The MCP server records what an agent runs through it. A script or a
@@ -304,6 +311,11 @@ def ledger_record(path: Any, *, actor: Optional[Dict[str, Any]] = None) -> Any:
         The ``actor`` block of each record, ``{"type": "script" |
         "human" | "agent", "id": ...}``. Defaults to ``{"type":
         "script", "id": "script"}``. A session id is added.
+    reason : str, optional
+        Why the calls in this block are run when the registered plan does
+        not declare them, for example ``"asked for by referee 2"``. It is
+        written on each record that is a ``deviation``, which otherwise
+        says ``"not stated"``. It is a statement, not a check.
 
     Returns
     -------
@@ -353,4 +365,4 @@ def ledger_record(path: Any, *, actor: Optional[Dict[str, Any]] = None) -> Any:
     """
     from .agent._ledger_script import LedgerRecording
 
-    return LedgerRecording(_path(path, "path"), actor)
+    return LedgerRecording(_path(path, "path"), actor, reason)

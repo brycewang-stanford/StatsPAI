@@ -35,7 +35,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 KEY_PREFIX = "sk1:"
 
-#: Tools whose arguments are restated as a canonical ``spec``.
+#: Tools with their own rule for a canonical ``spec``, so that the same
+#: specification gets the same key from different tools.
 SPEC_TOOLS = frozenset(
     {
         "regress",
@@ -518,15 +519,116 @@ def _spec_rd(args: Dict[str, Any]) -> Dict[str, Any]:
     return _finish(spec, args, options)
 
 
+_WORKFLOW_ESTIMATORS = {"cs": "did_cs", "sa": "did_sa", "bjs": "x-did_bjs"}
+
+#: Arguments of ``did_workflow`` that choose which checks run around the
+#: headline, or how they are simulated. They do not change the headline.
+_WORKFLOW_CHECKS = ("through", "skip", "jackknife")
+
+
+def _spec_did_workflow(args: Dict[str, Any]) -> Dict[str, Any]:
+    """``did_workflow``: the estimator that produced its headline, in the
+    fields ``callaway_santanna`` / ``sun_abraham`` use. The workflow
+    clusters on the unit unless told otherwise, and the spec says so."""
+    options: Dict[str, Any] = {}
+    for key in _WORKFLOW_CHECKS:
+        args.pop(key, None)
+    absorb = args.get("absorb")
+    word = str(args.pop("estimator", None) or ("bjs" if absorb else "cs")).lower()
+    estimator = _WORKFLOW_ESTIMATORS.get(word) or "x-did_" + _name(word, "estimator")
+    spec: Dict[str, Any] = {"estimator": estimator}
+    spec["outcome"] = _name(args.pop("y", None), "y")
+    cohort, treat = args.pop("cohort", None), args.pop("treat", None)
+    spec["treatment"] = _name(cohort if cohort is not None else treat, "cohort")
+    spec["controls"] = sorted(_names(args.pop("covariates", None), "covariates"))
+    spec["fixed_effects"] = sorted(_names(args.pop("absorb", None), "absorb"))
+    spec["instruments"] = []
+    unit = _name(args.pop("id", None), "id")
+    options["time"] = _name(args.pop("time", None), "time")
+    options["id"] = unit
+    control = args.pop("control_group", None)
+    default = "notyettreated" if estimator == "x-did_bjs" else "nevertreated"
+    options["control_group"] = _name(control or default, "control_group")
+    extra = dict(args.pop("estimator_options", None) or {})
+    if estimator == "did_cs":
+        options["est_method"] = _name(extra.pop("estimator", None) or "dr", "estimator")
+    args.update(extra)
+    if args.get("target") == "overall":
+        args.pop("target")
+    if args.get("anticipation") == 0:
+        args.pop("anticipation")
+    args.setdefault("cluster", None)
+    if args["cluster"] is None:
+        args["cluster"] = unit
+    spec["vce"] = _other_vce(args, "cluster")
+    return _finish(spec, args, options)
+
+
+_OUTCOME_ARGS = ("y", "outcome", "depvar")
+_TREATMENT_ARGS = ("treat", "treatment", "d", "first_treat", "cohort", "g")
+_CONTROL_ARGS = ("covariates", "controls", "covs")
+_CLUSTER_ARGS = ("cluster", "clustervars")
+
+
+def _pop_first(args: Dict[str, Any], keys: Tuple[str, ...]) -> Any:
+    for key in keys:
+        if args.get(key) is not None:
+            return args.pop(key)
+    return None
+
+
+def _spec_generic(args: Dict[str, Any], function: str) -> Dict[str, Any]:
+    """Any other function, from its argument names.
+
+    The estimator is ``x-<function>``: the key identifies repeated calls
+    of one function with the same arguments, and links them to a plan. It
+    does not claim that two functions ran the same specification, and an
+    argument passed at its default value is not the same key as one left
+    out. A function without an outcome argument (a density test on a
+    running variable) gets the outcome ``none``.
+    """
+    options: Dict[str, Any] = {}
+    spec: Dict[str, Any] = {"estimator": "x-" + _name(function, "function")}
+    formula = next((k for k in ("formula", "fml") if args.get(k) is not None), None)
+    if formula is not None:
+        text = args.pop(formula)
+        if isinstance(text, str) and ("|" in text or text.count("~") > 1):
+            raise _NoSpec("the formula has a block this function's spec cannot name")
+        lhs, rhs = _formula_sides(text)
+        outcome, y_transform = _transform(_name(lhs, "outcome"))
+        spec["outcome"] = outcome
+        if y_transform != "level":
+            spec["outcome_transform"] = y_transform
+        terms = _rhs_terms(rhs, options)
+        spec["treatment"] = terms[0] if terms else None
+        spec["controls"] = sorted(terms[1:])
+    else:
+        outcome_arg = _pop_first(args, _OUTCOME_ARGS)
+        spec["outcome"] = (
+            "none" if outcome_arg is None else _name(outcome_arg, "outcome")
+        )
+        treatment = _pop_first(args, _TREATMENT_ARGS)
+        spec["treatment"] = None if treatment is None else _name(treatment, "treatment")
+        spec["controls"] = sorted(_names(_pop_first(args, _CONTROL_ARGS), "covariates"))
+    spec["fixed_effects"] = []
+    spec["instruments"] = sorted(_names(args.pop("instruments", None), "instruments"))
+    spec["vce"] = _other_vce(args, *_CLUSTER_ARGS)
+    return _finish(spec, args, options)
+
+
 def spec_from_arguments(
     tool: str, arguments: Dict[str, Any], payload: Optional[Dict[str, Any]] = None
 ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-    """Canonical ``spec`` for one of :data:`SPEC_TOOLS`.
+    """Canonical ``spec`` of an estimation call.
 
-    Returns ``(spec, None)``, or ``(None, reason)`` when the tool is not
-    covered or its arguments cannot be restated (a formula that asks for
-    several estimations, two endogenous regressors, a name that contains
-    one of ``| + ; =``).
+    Returns ``(spec, None)``, or ``(None, reason)`` when the arguments
+    cannot be restated (a formula that asks for several estimations, two
+    endogenous regressors, a name that contains one of ``| + ; =``, an
+    array or a nested object as an option).
+
+    The tools in :data:`SPEC_TOOLS` and ``did_workflow`` have their own
+    rules. Any other function is restated from its argument names with
+    the estimator ``x-<function>`` (:func:`_spec_generic`).
 
     The same specification gets the same ``spec`` from different tools:
     ``regress("y ~ d + x")`` and ``feols("y ~ d + x")``, or
@@ -534,11 +636,13 @@ def spec_from_arguments(
     tool's reply; only ``did(method="auto")`` reads it, to learn which
     estimator ran.
     """
-    if tool not in SPEC_TOOLS:
-        return None, None
-    args = {k: v for k, v in arguments.items() if k not in _SERVER_ARGS}
+    args = {k: v for k, v in arguments.items() if k not in _SERVER_ARGS and k != "data"}
     try:
-        if tool == "regress":
+        if tool == "did_workflow":
+            spec = _spec_did_workflow(args)
+        elif tool not in SPEC_TOOLS:
+            spec = _spec_generic(args, tool)
+        elif tool == "regress":
             spec = _spec_ols(args, "formula")
         elif tool == "feols":
             spec = _spec_ols(args, "fml")

@@ -6,7 +6,7 @@ that file as one JSON object on one line. Successful, failed and refused
 calls are all written. Without the variable nothing here runs and no
 response changes.
 
-The file format, draft 0.2
+The file format, draft 0.3
 --------------------------
 UTF-8, one JSON object per line, each line ended by a single newline.
 Lines are only ever appended. A line written here has ``record_type``
@@ -101,7 +101,7 @@ _ENV_CLIENT = "_STATSPAI_LEDGER_CLIENT"
 _ENV_SESSION = "_STATSPAI_LEDGER_SESSION"
 ENV_SEAL_ON_EXIT = "STATSPAI_LEDGER_SEAL_ON_EXIT"
 
-SCHEMA_VERSION = "0.2"
+SCHEMA_VERSION = "0.3"
 
 #: Hand-maintained estimator tools. A call to one of them is always an
 #: estimation call, whether it succeeds or not.
@@ -145,6 +145,7 @@ _FIELD_ORDER = (
     "parent",
     "duration_ms",
     "plan_file",
+    "decision",
     "seal",
     "ext",
 )
@@ -636,6 +637,11 @@ def is_estimation_call(
     if function in _ESTIMATOR_TOOLS:
         return True
     if obj is not None:
+        own = getattr(obj, "_ledger_estimation", None)
+        if isinstance(own, bool):
+            # A workflow object says itself whether it got as far as
+            # estimating (sp.did_workflow(through="design") did not).
+            return own
         return callable(getattr(obj, "inference_rule", None)) or (
             type(obj).__name__.endswith(("Result", "Results"))
             and (hasattr(obj, "estimate") or hasattr(obj, "params"))
@@ -681,6 +687,14 @@ def record_from_call(
             **call_args,
         }
     paths = _paths_of(arguments, data_prov)
+    refusal = getattr(result_obj, "_ledger_refusal", None)
+    if isinstance(refusal, str) and not payload.get("error"):
+        # A workflow that returned an object but declined to estimate.
+        payload = {
+            **payload,
+            "error": refusal,
+            "error_kind": "identification_failure",
+        }
     failed = bool(payload.get("error"))
     statspai: Dict[str, Any] = {"tool": name}
     if name == "call_function":

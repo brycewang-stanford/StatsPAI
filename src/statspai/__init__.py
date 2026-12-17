@@ -1105,6 +1105,16 @@ from .power import (
     power_two_proportions,
     retrodesign,
 )
+from .protocol import (
+    AnalysisProtocol,
+    ProtocolRun,
+    ProtocolVerification,
+    analysis_protocol,
+    approve_step,
+    load_protocol,
+    run_protocol,
+    verify_protocol,
+)
 
 # Distributional Treatment Effects
 from .qte import (
@@ -2392,6 +2402,14 @@ __all__ = [
     "ledger_verify",
     "ledger_summary",
     "ledger_record",
+    "AnalysisProtocol",
+    "ProtocolRun",
+    "ProtocolVerification",
+    "analysis_protocol",
+    "approve_step",
+    "load_protocol",
+    "run_protocol",
+    "verify_protocol",
     "match_analyses",
     "AnalysisMatches",
     "replay_correction",

@@ -36,6 +36,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
 from ..core._result_access import ResultAccessorUnavailable
 from ..exceptions import MethodIncompatibility
+from ..output._lineage import records_provenance
 from . import _workflow_render as _render
 from ._workflow_design import run_declare, run_design, run_twfe
 from ._workflow_estimate import run_estimate, run_event_study
@@ -259,6 +260,33 @@ class DiDWorkflow(ResultProtocolMixin):
                 diagnostics={"step": step_key, "status": status},
             )
         return value
+
+    @property
+    def _ledger_estimation(self) -> bool:
+        """Whether this call estimated, for the specification ledger.
+
+        A workflow stopped before its estimate step is a design check and
+        leaves no line; one whose design audit failed was an attempt to
+        estimate and does.
+        """
+        return self._headline is not None or self._blocked is not None
+
+    @property
+    def _ledger_refusal(self) -> Optional[str]:
+        """Why nothing was estimated, or ``None`` when something was."""
+        if self._blocked is None or self._headline is not None:
+            return None
+        return f"{self._blocked}: {self.step('design').finding}"
+
+    @property
+    def _ledger_alternatives(self) -> List[Dict[str, Any]]:
+        """The estimates the robustness step made, for the same ledger line."""
+        if self._robustness is None:
+            return []
+        from ..core.results import _to_jsonable
+
+        rows: List[Dict[str, Any]] = _to_jsonable(self._robustness.to_dict("records"))
+        return rows
 
     @property
     def headline(self) -> Dict[str, Any]:
@@ -508,7 +536,6 @@ class DiDWorkflow(ResultProtocolMixin):
         return _render.plot(self, ax=ax, **kwargs)
 
 
-@records_call("did_workflow")
 def _check_absorb(absorb: Any, data: Any, estimator: Optional[str]) -> List[str]:
     """Validate ``absorb=``; returns the list of fixed-effect terms."""
     if absorb is None:
@@ -543,6 +570,8 @@ def _check_absorb(absorb: Any, data: Any, estimator: Optional[str]) -> List[str]
     return [str(t) for t in terms]
 
 
+@records_call("did_workflow")
+@records_provenance("sp.did.did_workflow", record_defaults=("seed",))
 def did_workflow(
     data: pd.DataFrame,
     y: str,

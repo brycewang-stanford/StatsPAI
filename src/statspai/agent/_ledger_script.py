@@ -181,18 +181,30 @@ def _record(
         name,
         arguments,
         payload,
-        None,
+        recording.data_provenance,
         result_obj=result,
         data_shape=shape,
         duration_ms=duration_ms,
     )
     record["actor"] = dict(recording.actor)
     record["engine"].pop("adapter", None)
-    if shape is not None:
+    restriction = recording.restriction
+    if restriction is not None:
+        record["sample"]["restrictions"] = list(restriction[1])
+        if "spec" in record:
+            record["spec"]["sample"] = restriction[0]
+            record["spec_key"] = _ledger.spec_key(record["spec"])
+    if shape is not None and recording.data_provenance is None:
         record["data"]["note"] = "a table in memory, not hashed"
     ext = record["ext"]["statspai"]
     ext.pop("tool", None)
     ext["entry"] = "library"
+    if recording.step is not None:
+        ext["step"] = recording.step
+    alternatives = getattr(result, "_ledger_alternatives", None)
+    if isinstance(alternatives, list) and alternatives:
+        # Estimates this one call also made and reports beside its headline.
+        ext["alternatives"] = alternatives[:_MAX_ITEMS]
     return record
 
 
@@ -227,8 +239,11 @@ def _settle(
         from ._ledger_file import link
 
         for record in out:
-            _ledger.append(recording.path, record, fill=link(recording.path))
+            written = _ledger.append(
+                recording.path, record, fill=link(recording.path, recording.reason)
+            )
             recording.n_written += 1
+            recording.last = written
     except Exception as err:  # recording must never fail the user's call
         from ..workflow._degradation import record_degradation
 
@@ -275,8 +290,20 @@ class LedgerRecording:
         ``WorkflowDegradedWarning``.
     """
 
-    def __init__(self, path: str, actor: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(
+        self,
+        path: str,
+        actor: Optional[Dict[str, Any]] = None,
+        reason: Optional[str] = None,
+    ) -> None:
         self.path = path
+        self.reason = reason
+        #: Set by ``sp.run_protocol``, which read the table from a file it
+        #: hashed and knows the step and the rows each call used.
+        self.data_provenance: Optional[Dict[str, Any]] = None
+        self.restriction: Optional[Tuple[str, List[str]]] = None
+        self.step: Optional[str] = None
+        self.last: Optional[Dict[str, Any]] = None
         if actor is None:
             actor = {"type": "script", "id": "script"}
         if not isinstance(actor, dict) or actor.get("type") not in (

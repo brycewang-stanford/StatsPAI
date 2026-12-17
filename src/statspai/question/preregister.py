@@ -59,6 +59,8 @@ def _yaml_dumps(data: Any, indent: int = 0) -> str:
                 lines.append(_yaml_dumps(v, indent + 1))
             elif isinstance(v, list):
                 lines.append(f"{pad}{k}: []")
+            elif isinstance(v, dict):
+                lines.append(f"{pad}{k}: {{}}")
             elif v is None:
                 lines.append(f"{pad}{k}: null")
             elif isinstance(v, bool):
@@ -66,16 +68,22 @@ def _yaml_dumps(data: Any, indent: int = 0) -> str:
             elif isinstance(v, (int, float)):
                 lines.append(f"{pad}{k}: {v}")
             else:
-                s = str(v).replace('"', '\\"')
-                lines.append(f'{pad}{k}: "{s}"')
+                # A JSON string is a YAML double-quoted scalar, escapes
+                # included, so quotes, backslashes and newlines survive.
+                lines.append(f"{pad}{k}: {json.dumps(str(v), ensure_ascii=False)}")
     elif isinstance(data, list):
         for v in data:
             if isinstance(v, (dict, list)):
                 lines.append(f"{pad}-")
                 lines.append(_yaml_dumps(v, indent + 1))
+            elif v is None:
+                lines.append(f"{pad}- null")
+            elif isinstance(v, bool):
+                lines.append(f"{pad}- {str(v).lower()}")
+            elif isinstance(v, (int, float)):
+                lines.append(f"{pad}- {v}")
             else:
-                s = str(v).replace('"', '\\"')
-                lines.append(f'{pad}- "{s}"')
+                lines.append(f"{pad}- {json.dumps(str(v), ensure_ascii=False)}")
     return "\n".join(lines)
 
 
@@ -96,7 +104,9 @@ def _yaml_loads(text: str) -> Any:
     def _parse_scalar(s: str) -> Any:
         s = s.strip()
         if s.startswith('"') and s.endswith('"'):
-            return s[1:-1].replace('\\"', '"')
+            return json.loads(s)
+        if s == "{}":
+            return {}
         if s == "null":
             return None
         if s in ("true", "false"):
@@ -170,6 +180,23 @@ def _yaml_loads(text: str) -> Any:
     return root
 
 
+def _protocol_dict(question: Any, protocol: Any) -> Any:
+    """The protocol to write, given or drafted from the question."""
+    from ..protocol import AnalysisProtocol, analysis_protocol
+
+    if protocol is not None:
+        if isinstance(protocol, dict):
+            protocol = AnalysisProtocol(protocol)
+        return protocol.to_dict()
+    from ..protocol._templates import columns_from_question
+
+    if not isinstance(question, CausalQuestion):
+        return None
+    if columns_from_question(question) is None:
+        return None
+    return analysis_protocol(question=question).to_dict()
+
+
 def preregister(
     question: Union[CausalQuestion, dict],
     filename: Union[str, Path],
@@ -177,6 +204,7 @@ def preregister(
     fmt: str = "auto",
     registry_url: str = "",
     note: str = "",
+    protocol: Any = None,
 ) -> Path:
     """Write a pre-analysis plan to disk.
 
@@ -192,6 +220,14 @@ def preregister(
         Link to OSF / AEA / internal registration if applicable.
     note : str, optional
         Free-form note attached under ``metadata.note``.
+    protocol : AnalysisProtocol or dict, optional
+        The study protocol (:func:`analysis_protocol`) that answers the
+        question. With it the file also says which call is the primary
+        analysis, so :func:`ledger_plan` can register it and
+        :func:`load_protocol` can run it. Left out, the template of the
+        question's design is written when the question names every column
+        that template needs (for ``'did'`` the unit, the period and the
+        cohort); read it before registering the file.
 
     Returns
     -------
@@ -236,6 +272,9 @@ def preregister(
         "question": _to_dict(question),
         "deviations": [],
     }
+    written = _protocol_dict(question, protocol)
+    if written is not None:
+        payload["protocol"] = written
 
     if fmt == "json":
         text = json.dumps(payload, indent=2, default=str)

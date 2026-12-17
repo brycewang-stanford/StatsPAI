@@ -163,6 +163,7 @@ _MODULE_CATEGORY_PREFIXES: List[tuple[str, str]] = [
     ("statspai.postestimation", "postestimation"),
     ("statspai.agent", "agent"),
     ("statspai.ledger", "agent"),
+    ("statspai.protocol", "agent"),
     ("statspai.utils", "utils"),
     ("statspai.datasets", "datasets"),
     # Causal inference families (broad fallback)

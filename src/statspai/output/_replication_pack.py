@@ -627,7 +627,7 @@ def replication_pack(
                 "data/manifest.json",
                 json.dumps(_dataset_manifest(eff_data), indent=2) + "\n",
             )
-    else:
+    elif not any(str(k).startswith("data/") for k in (extra_files or {})):
         warnings.append("no data provided or extractable from target.")
 
     # ------- code -----------------------------------------------------
@@ -761,7 +761,10 @@ def replication_pack(
             what
             for what, ok in (
                 ("code (code=...)", "code/script.py" in archive),
-                ("data (data=... or target.data)", "data/dataset.csv" in archive),
+                (
+                    "data (data=... or target.data)",
+                    any(p.startswith("data/") for p in archive),
+                ),
                 ("environment (env=True)", "env/requirements.txt" in archive),
             )
             if not ok

@@ -1573,6 +1573,14 @@ from .principal_strat.principal_strat import principal_strat as principal_strat
 from .principal_strat.principal_strat import (
     survivor_average_causal_effect as survivor_average_causal_effect,
 )
+from .protocol._study import AnalysisProtocol as AnalysisProtocol
+from .protocol._study import ProtocolRun as ProtocolRun
+from .protocol._study import analysis_protocol as analysis_protocol
+from .protocol._study import approve_step as approve_step
+from .protocol._study import load_protocol as load_protocol
+from .protocol._study import run_protocol as run_protocol
+from .protocol._verify import ProtocolVerification as ProtocolVerification
+from .protocol._verify import verify_protocol as verify_protocol
 from .proximal.bidirectional import bidirectional_pci as bidirectional_pci
 from .proximal.fortified import fortified_pci as fortified_pci
 from .proximal.mtp import pci_mtp as pci_mtp
