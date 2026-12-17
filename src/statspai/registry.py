@@ -3355,8 +3355,10 @@ def _build_registry() -> None:
                     "str",
                     False,
                     "dr",
-                    "2x2 estimator",
-                    ["dr", "ipw", "reg"],
+                    "2x2 estimator (R did names): 'dr', 'drimp' (improved DR), "
+                    "'ipw' = 'stdipw' (stabilized IPW), 'ipw_abadie' (Stata "
+                    "csdid's method(ipw)), 'reg'",
+                    ["dr", "drimp", "ipw", "stdipw", "ipw_abadie", "reg"],
                 ),
                 ParamSpec(
                     "control_group",
@@ -3526,6 +3528,18 @@ def _build_registry() -> None:
                     "last two "
                     "drop rows without a weight and accept unbalanced panels.",
                     ["constant", "base", "earlier"],
+                ),
+                ParamSpec(
+                    "method",
+                    "str",
+                    False,
+                    None,
+                    "The estimator in Stata csdid's method() names, an "
+                    "alternative to estimator=: 'dripw' (csdid default) = "
+                    "estimator='dr'; 'drimp', 'reg', 'stdipw' keep their names; "
+                    "'ipw' is csdid's Abadie IPW = estimator='ipw_abadie'. Pass "
+                    "one of method= / estimator=.",
+                    ["dripw", "drimp", "reg", "stdipw", "ipw"],
                 ),
             ],
             returns="CausalResult",

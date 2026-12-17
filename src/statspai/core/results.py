@@ -2,6 +2,7 @@
 Unified results class for all econometric models
 """
 
+import re
 import warnings
 from html import escape as _html_escape
 from typing import (
@@ -434,6 +435,16 @@ def _event_study_with_ci(es: pd.DataFrame, alpha: float) -> pd.DataFrame:
     out["ci_lower"] = att - z * se
     out["ci_upper"] = att + z * se
     return out
+
+
+#: Estimand labels that are the overall ATT, so ``CausalResult.att`` may
+#: answer with ``.estimate``: ``ATT`` / ``ATET``, ``ATT (avg post)``,
+#: ``Overall ATT (...)``. ``ATT(g) per cohort`` and ``ATT(d) ...`` are not.
+_ATT_LABEL = re.compile(r"^(?:overall )?(?:att|atet)(?: \(.*\))?$", re.IGNORECASE)
+
+
+def _is_att_label(label: str) -> bool:
+    return bool(_ATT_LABEL.match(label))
 
 
 #: Names a statsmodels / linearmodels result uses, and where the same thing
@@ -4264,6 +4275,27 @@ class CausalResult(DiDAccessorsMixin):
     # ------------------------------------------------------------------
     # Backward compatibility with EconometricResults
     # ------------------------------------------------------------------
+
+    @property
+    def att(self) -> float:
+        """The headline estimate, when the estimand is the ATT.
+
+        R ``did`` and Stata ``csdid`` users (and code written from their
+        habits) read the overall effect as ``.att``. The name is answered
+        only when it is true: for an ATT (``'ATT'``, ``'ATET'``,
+        ``'Overall ATT ...'``, ``'ATT (avg post)'``) it is
+        :attr:`estimate`. Any other estimand (ATE, LATE, a per-cohort or
+        dose-response label) raises ``AttributeError`` naming the estimand
+        and pointing to ``.estimate``, so ``hasattr(result, 'att')`` reads
+        as "this number is an ATT".
+        """
+        label = str(getattr(self, "estimand", "") or "").strip()
+        if _is_att_label(label):
+            return self.estimate
+        raise AttributeError(
+            f"'att': this result's estimand is {label!r}, not the ATT; "
+            "the headline number is `.estimate`"
+        )
 
     @property
     def params(self) -> pd.Series:

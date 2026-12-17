@@ -239,6 +239,12 @@ your numbers silently. This table is the mapping.
 | `csdid ..., ipw` (a bare estimator name) | the default, `estimator='dr'` | csdid's syntax ends in `*`, so the word is accepted and ignored; only `method()` selects an estimator |
 | `cluster(v)` | `clustervars=['v']` | analytic and bootstrap SEs both honour it |
 
+`method=` takes csdid's names directly, so a call written from a csdid
+habit runs: `method='dripw'` is `estimator='dr'`, and `method='ipw'` is
+csdid's Abadie IPW, `estimator='ipw_abadie'`. Pass one of `method=` and
+`estimator=`, not both. The table above is the one `method=` reads
+(added in 1.57.0).
+
 ### Covariates that change over time
 
 A covariate that is constant within unit is read once per unit. One that

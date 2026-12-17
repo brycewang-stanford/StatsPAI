@@ -2272,10 +2272,13 @@
         },
         "estimator": {
           "default": "dr",
-          "description": "2x2 estimator",
+          "description": "2x2 estimator (R did names): 'dr', 'drimp' (improved DR), 'ipw' = 'stdipw' (stabilized IPW), 'ipw_abadie' (Stata csdid's method(ipw)), 'reg'",
           "enum": [
             "dr",
+            "drimp",
             "ipw",
+            "stdipw",
+            "ipw_abadie",
             "reg"
           ],
           "type": "string",
@@ -2304,6 +2307,17 @@
           ],
           "x-canonical": "id",
           "x-statspai-role": "column"
+        },
+        "method": {
+          "description": "The estimator in Stata csdid's method() names, an alternative to estimator=: 'dripw' (csdid default) = estimator='dr'; 'drimp', 'reg', 'stdipw' keep their names; 'ipw' is csdid's Abadie IPW = estimator='ipw_abadie'. Pass one of method= / estimator=.",
+          "enum": [
+            "dripw",
+            "drimp",
+            "reg",
+            "stdipw",
+            "ipw"
+          ],
+          "type": "string"
         },
         "missing": {
           "anyOf": [
@@ -47066,7 +47080,10 @@
           "description": "estimator parameter (str).",
           "enum": [
             "dr",
+            "drimp",
             "ipw",
+            "stdipw",
+            "ipw_abadie",
             "reg"
           ],
           "type": "string"
@@ -47209,7 +47226,10 @@
           "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
           "enum": [
             "dr",
+            "drimp",
             "ipw",
+            "stdipw",
+            "ipw_abadie",
             "reg"
           ],
           "type": "string"

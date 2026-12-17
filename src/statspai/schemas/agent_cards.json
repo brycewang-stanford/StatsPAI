@@ -978,6 +978,7 @@
       "description": "EconometricResults",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -1196,6 +1197,7 @@
       "description": "EconometricResults",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -1419,6 +1421,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -1773,6 +1776,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -1942,6 +1946,7 @@
       "description": "EconometricResults",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -3776,6 +3781,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -4161,6 +4167,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -4419,6 +4426,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -4550,10 +4558,13 @@
           },
           "estimator": {
             "default": "dr",
-            "description": "2x2 estimator",
+            "description": "2x2 estimator (R did names): 'dr', 'drimp' (improved DR), 'ipw' = 'stdipw' (stabilized IPW), 'ipw_abadie' (Stata csdid's method(ipw)), 'reg'",
             "enum": [
               "dr",
+              "drimp",
               "ipw",
+              "stdipw",
+              "ipw_abadie",
               "reg"
             ],
             "type": "string",
@@ -4582,6 +4593,17 @@
             ],
             "x-canonical": "id",
             "x-statspai-role": "column"
+          },
+          "method": {
+            "description": "The estimator in Stata csdid's method() names, an alternative to estimator=: 'dripw' (csdid default) = estimator='dr'; 'drimp', 'reg', 'stdipw' keep their names; 'ipw' is csdid's Abadie IPW = estimator='ipw_abadie'. Pass one of method= / estimator=.",
+            "enum": [
+              "dripw",
+              "drimp",
+              "reg",
+              "stdipw",
+              "ipw"
+            ],
+            "type": "string"
           },
           "missing": {
             "anyOf": [
@@ -4868,6 +4890,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -5420,6 +5443,7 @@
       "description": "CausalResult (or the method's own result class)",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -5617,6 +5641,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -5944,6 +5969,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -6254,6 +6280,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -6510,6 +6537,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -6771,6 +6799,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -10037,6 +10066,7 @@
       "description": "Meta-learner result with CATE predictions",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -10272,6 +10302,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -11156,6 +11187,7 @@
       "description": "TMLE result",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -11703,6 +11735,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -12105,6 +12138,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -12307,6 +12341,7 @@
       "description": "CausalImpactEstimator result",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -32350,6 +32385,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -47511,6 +47547,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -47667,6 +47704,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -48990,6 +49028,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -49426,6 +49465,7 @@
       "description": "CausalResult with period-level effects and placebo inference",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -50372,6 +50412,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -50597,6 +50638,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -50797,6 +50839,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -51042,6 +51085,7 @@
       "description": "CausalResult (IIE; IDE and Total in .detail)",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -51306,6 +51350,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -51689,6 +51734,7 @@
       "description": "MediationAnalysis with .NDE, .NIE, .total, .proportion_mediated",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -59626,6 +59672,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -59812,6 +59859,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -76500,6 +76548,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -77315,6 +77364,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -77503,6 +77553,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -79671,6 +79722,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -79926,6 +79978,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -80593,6 +80646,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -80757,6 +80811,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -80921,6 +80976,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -84377,6 +84433,7 @@
       "description": "CausalResult | ConformalCounterfactualResult | ConformalITEResult | ConformalDensityResult | MultiDPConformalResult | DebiasedConformalResult | FairConformalResult | ContinuousConformalResult | InterferenceConformalResult | tuple",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -84505,6 +84562,7 @@
       "description": "CausalResult | NetworkExposureResult | PeerEffectsResult | NetworkHTEResult | InwardOutwardResult | MatchedPairResult | CrossClusterRCTResult | StaggeredClusterRCTResult | DNCGNNDiDResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -85257,6 +85315,7 @@
       "description": "DoseResponseResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -85530,6 +85589,7 @@
       "description": "CausalResult (direct + spillover effects)",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -85712,6 +85772,7 @@
       "description": "CausalResult (headline: total effect of the highest saturation; detail: one row per effect; model_info['means'])",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -86845,6 +86906,7 @@
       "description": "CausalResult with pairwise contrasts",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -88229,6 +88291,7 @@
       "description": "CausalResult (model_info: theta, variance_reduction)",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -88939,6 +89002,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -89616,6 +89680,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -89865,6 +89930,7 @@
       "description": "CausalResult with placebo / dynamic event-study in model_info['event_study'], joint placebo Wald test, avg_cumulative_effect (unweighted mean of the dynamic effects) and, with robust_dynamic and dynamic >= 1, effect_average (Stata e(effect_average): switcher-weighted DID_l over the first stage).",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -90151,6 +90217,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -90385,6 +90452,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -90684,6 +90752,7 @@
       "description": "CausalResult with event-study in model_info['event_study']",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -91028,6 +91097,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -91431,6 +91501,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -92219,6 +92290,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -92456,6 +92528,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -92745,6 +92818,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -93107,6 +93181,7 @@
       "description": "CausalResult with quantile-specific effects in detail",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -93295,6 +93370,7 @@
       "description": "CausalResult with event-study coefficients",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -93590,6 +93666,7 @@
       "description": "CausalResult with event_study DataFrame",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -93992,6 +94069,7 @@
       "description": "CausalResult: % change in affected employment; summary, event_path and bin_profile in model_info",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -94174,6 +94252,7 @@
       "description": "CausalResult: mean post-event effect; event_study table, vcov_event, diffavg and coef_table in model_info",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -94916,6 +94995,7 @@
       "description": "CausalResult: effect at the lead (or the average over leads); detail has one row per lead; model_info has matched_sets, balance / balance_unrefined, placebo_test, bootstrap_draws",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -95736,6 +95816,7 @@
       "description": "CausalResult with all 2x2 comparisons in detail",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -95940,6 +96021,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -96110,6 +96192,7 @@
       "description": "CausalResult with cohort-specific event-study paths",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -96284,6 +96367,7 @@
       "description": "CausalResult with weight diagnostics in model_info",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -96486,6 +96570,7 @@
       "description": "CausalResult adjusted for misclassification / anticipation",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -96695,6 +96780,7 @@
       "description": "CausalResult with event_study in model_info + joint placebo and overall Wald tests. event_study and detail carry twfe_relative_time: effect l at l, placebo l at -(l+1), the axis of a base-(-1) event study (relative_time puts placebo 1 at -1); detail['se'] is the requested se_method's SE",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -97036,6 +97122,7 @@
       "description": "CausalResult with per-(g, t) decomposition in detail",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -97273,6 +97360,7 @@
       "description": "CausalResult with per-(g, t) decomposition in detail + placebo joint test in model_info",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -97512,6 +97600,7 @@
       "description": "CausalResult with event-study in model_info['event_study']",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -97751,6 +97840,7 @@
       "description": "CausalResult with posterior ATT + unit-level CATE posterior draws in model_info",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -99973,6 +100063,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -100259,6 +100350,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -100472,6 +100564,7 @@
       "description": "CausalResult (inverted interval; detail = the placebo draws)",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -101231,6 +101324,7 @@
       "description": "CausalResult (se = CV3; detail = one row per delete-one replicate)",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -101556,6 +101650,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -101701,6 +101796,7 @@
       "description": "CausalResult (conservative Neyman SE by default; model_info carries both SEs and any randomisation p-values)",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -101931,6 +102027,7 @@
       "description": "CausalResult (design-based SE)",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -102143,6 +102240,7 @@
       "description": "CausalResult (design-based SE)",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -103376,7 +103474,10 @@
             "description": "estimator parameter (str).",
             "enum": [
               "dr",
+              "drimp",
               "ipw",
+              "stdipw",
+              "ipw_abadie",
               "reg"
             ],
             "type": "string"
@@ -103615,7 +103716,10 @@
             "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
             "enum": [
               "dr",
+              "drimp",
               "ipw",
+              "stdipw",
+              "ipw_abadie",
               "reg"
             ],
             "type": "string"
@@ -104056,6 +104160,7 @@
       "description": "CausalResult with density_jump, se, pvalue",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -104760,6 +104865,7 @@
       "description": "CausalResult with honest CI",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -104979,6 +105085,7 @@
       "description": "CausalResult with a bias-aware interval",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -105161,6 +105268,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -105418,6 +105526,7 @@
       "description": "CausalResult with bias-aware CI",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -105646,6 +105755,7 @@
       "description": "CausalResult with honest CI for discrete RV",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -105851,6 +105961,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -106393,6 +106504,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -146829,6 +146941,7 @@
       "description": "CausalResult: .detail has one row per effect with estimate, se, p-value and interval; .model_info holds the outcome and mediator coefficients and the covariance of the effects",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -147136,6 +147249,7 @@
       "description": "CausalResult: .detail has one row per effect; .model_info holds weight summaries and the model coefficients",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -147414,6 +147528,7 @@
       "description": "CausalResult: .detail has one row per effect; .model_info holds the influence functions, the folds and the smallest probabilities",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -147728,6 +147843,7 @@
       "description": "CausalResult: .detail has the direct, indirect and total effect (shifted minus observed) for every delta",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -147970,6 +148086,7 @@
       "description": "CausalResult: .detail has E[Y] of every sequence and the contrasts with the reference; .model_info the influence functions, the number of followers and of trimmed units",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -148437,6 +148554,7 @@
       "description": "CausalResult: .estimate is E[Y(shifted)] - E[Y] at the first shift; .detail has mean and effect per shift with intervals and bands; .model_info['msm'] the line when there are several shifts",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -148951,6 +149069,7 @@
       "description": "CausalResult: .estimate is the survival (or incidence) difference at the last time; .detail a long table of survival, cuminc, rmst and their differences by arm and time",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -150903,6 +151022,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -151148,6 +151268,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -154231,6 +154352,7 @@
       "description": "CausalResult: .estimate is the average treatment (discrete d) or marginal (continuous d) effect over the sample under the chosen estimator;",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -154942,6 +155064,7 @@
       "description": "CausalResult: Result object with .summary(), .plot() (event study), and .cite() methods. Event study coefficients are stored in model_info['event_study'].",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -155329,6 +155452,7 @@
       "description": "CausalResult: Result object with .summary(), .plot() (event study), and .cite() methods. Event study coefficients are stored in model_info['event_study'].",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -155714,6 +155838,7 @@
       "description": "CausalResult: .estimate is the overall ATT; .model_info['event_study'] carries the event-study dict when requested, and .model_info['vcov'] / ['cell_labels'] the covariance of the Stage-2 coefficients (vce='analytic' only).",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -156642,6 +156767,7 @@
       "description": "CausalResult: estimate is the overall ATT (for type='simple') or the mean of the sub-aggregation (for the other types). detail contains one row per group/event-time/calendar-time with (estimate, se, pvalue, ci_low, ci_high).",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -156812,6 +156938,7 @@
       "description": "CausalResult: The :func:`sp.etwfe` result; model_info['stata_equivalent'] spells out the Stata command it reproduces.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -157076,6 +157203,7 @@
       "description": "CausalResult: estimate : mean of successfully-fit overall ATTs. se : standard deviation across methods (not a standard error -- a crude dispersion measure). detail : comparison DataFrame described above.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -157569,6 +157697,7 @@
       "description": "CausalResult: estimate is the TWFE coefficient and se its standard error clustered by unit (the small-sample factor of Stata xtreg, fe vce(cluster)). detail has columns type, treated_cohort, control_cohort, estimate, weight, weighted_est.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -159007,6 +159136,7 @@
       "description": "CausalResult: estimate is the change in the discontinuity; detail has the pre- and post-period discontinuities; model_info the bandwidth and sample sizes.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -159203,6 +159333,7 @@
       "description": "CausalResult: Result object with estimate, standard error, confidence interval, summary(), and plot() methods.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -159396,6 +159527,7 @@
       "description": "CausalResult: Result object with estimate (treatment effect at the cutoff), standard error (HAC), confidence interval, p-value, and a detail DataFrame with fitted values.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -159585,6 +159717,7 @@
       "description": "CausalResult: estimate is the difference in means (or in fitted values at the cutoff when p > 0); pvalue is the randomization p-value of the first requested statistic; ci is the test-inversion interval.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -160430,6 +160563,7 @@
       "description": "CausalResult: detail: one row per evaluation point (z_value, cate, cate_bc, se, ci_lower, ci_upper, pvalue); the headline is their equally weighted average.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -160990,6 +161124,7 @@
       "description": "CausalResult: estimate = average effect at the cutoff (see above); detail = DataFrame with per-obs CATE and its across-tree SE; model_info includes mean_cate, running_slopes and variable importance.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -161184,6 +161319,7 @@
       "description": "CausalResult: estimate = average effect at the cutoff (see above); detail = per-obs CATE and bootstrap SE; model_info['mean_cate'] is the mean of the fitted CATEs.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -161360,6 +161496,7 @@
       "description": "CausalResult: estimate = RD treatment effect with LASSO-selected covariates; model_info includes selected_covariates and LASSO paths.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -161735,6 +161872,7 @@
       "description": "CausalResult: estimate is the average treatment effect across evaluation points. detail is a DataFrame with columns [x_value, cate, se, ci_lower, ci_upper].",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -161919,6 +162057,7 @@
       "description": "CausalResult: estimate is the average extrapolated effect. detail is a DataFrame with columns [x_value, cate_extrapolated, se, ci_lower, ci_upper]. model_info contains cutoff-specific estimates and heterogeneity test results.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -162431,6 +162570,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -162629,6 +162769,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -162847,6 +162988,7 @@
       "description": "CausalResult: With treat (or several treated units, or covariates): estimate is the average effect over all treated unit-periods; detail lists the effect by period relative to adoption (0 = first treated period);",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -163086,6 +163228,7 @@
       "description": "CausalResult: model_info holds unit_effects (per treated unit or cohort), cohort_effects, event_study (event-time ATT), the weight matrix, nu and the pooled / individual imbalance measures.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -163302,6 +163445,7 @@
       "description": "CausalResult: * estimate -- average post-period gap of the synthetic control fitted on the pre-period (the usual SC estimate).",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -163509,6 +163653,7 @@
       "description": "CausalResult: estimate is the debiased average effect on the treated unit over the post-period, with its se, t-based ci and pvalue.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -163685,6 +163830,7 @@
       "description": "CausalResult: With model_info containing unit_weights, time_weights, Y_obs, Y_synth, control_units, pre_times, post_times, etc.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -163961,6 +164107,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -164118,6 +164265,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -164266,6 +164414,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -164559,6 +164708,7 @@
       "description": "CausalResult: With .estimate equal to the average post-treatment effect (ATT), period-level effects in detail, and full diagnostics in model_info.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -164768,6 +164918,7 @@
       "description": "CausalResult: ATT estimate with entropy-balanced weights and balance table.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -166895,6 +167046,7 @@
       "description": "CausalResult: estimate is the ATT. model_info holds the score, the nuisance fit (rmse_g0, logloss_m), the propensity range, the number of clipped scores, the per-repetition estimates and _psi, the influence values of the last repetition.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -167096,6 +167248,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -169304,6 +169457,7 @@
       "description": "CausalResult: .estimate targets the named estimand; .model_info stores the weight summary, effective sample size, and pscore diagnostics.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -169607,6 +169761,7 @@
       "description": "CausalResult: estimate is the Hajek IPW contrast. model_info holds the propensity coefficients (beta, in the order intercept then covariates), std_mean_diff_after (weighted mean difference over the pooled within-arm standard deviation,",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -171140,6 +171295,7 @@
       "description": "CausalResult: estimand='ATE'; model_info carries the design, group levels, covariates and identifying assumptions. With three or more groups (and no group_value): estimand='F (group effect)',",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -171565,6 +171721,7 @@
       "description": "CausalResult: estimand='ATT' -- the average post-period lift of the treated markets. model_info adds treated_geos, agg, and a relative_lift_pct (lift as a share of the synthetic counterfactual).",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -171762,6 +171919,7 @@
       "description": "CausalResult: estimand='ATE'. model_info records the method and, for change-score, a regression-to-the-mean caveat.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -172532,6 +172690,7 @@
       "description": "CausalResult: estimate / se are the corrected lagged-Y coefficient. detail holds the full corrected table, the uncorrected LSDV coefficients, and the subtracted bias.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -175787,9 +175946,10 @@
     "reference": "cattaneo2020simple cattaneo2018manipulation",
     "returns": {
       "class": "CausalResult",
-      "description": "CausalResult: estimate and pvalue are the robust T statistic and its p-value; se and ci are for the density difference f(c+) - f(c-) (model_info['density_diff']).",
+      "description": "CausalResult: estimate and pvalue are the robust T statistic and its p-value. T has no standard error of its own, so se and ci are NaN.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -178549,6 +178709,7 @@
       "description": "CausalResult: With estimate = PATE, se from the bootstrap, and ci at the requested level. model_info['converged'] says whether the participation logit ('ipw' / 'aipw') or the entropy-balancing solve ('calibration',",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -179867,6 +180028,7 @@
       "description": "CausalResult: estimate / se / ci / pvalue for the mean; model_info carries lambda, the classical labeled-only estimate and SE, the imputed-only mean, the labeled-sample correlation between y and yhat,",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -180010,6 +180172,7 @@
       "description": "CausalResult: Headline coefficient in estimate / se / ci / pvalue; the full coefficient table (with per-term lambda and the classical labeled-only comparison) in detail.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -180319,6 +180482,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -185196,6 +185360,7 @@
       "description": "CausalResult: estimate / se are the average treatment effect and its standard error from the cross-fitted AIPW score (model for the outcome in each arm, a gradient-boosting propensity, 5 folds), as in :func:`sp.metalearner`.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -185656,6 +185821,7 @@
       "description": "CausalResult: 'estimate' is the excess mass (bunching) estimate B. model_info contains 'elasticity' if dt is provided, 'counterfactual' histogram, and 'observed' histogram.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -186001,6 +186167,7 @@
       "description": "CausalResult: model_info['completed_matrix'] is the imputed untreated outcome matrix (fixed effects + low-rank part); model_info['low_rank_matrix'] is the low-rank part alone.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -186358,6 +186525,7 @@
       "description": "CausalResult: estimate is the midpoint of the bounds and se the average of the two endpoint standard errors; neither is an estimate of the effect.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -186545,6 +186713,7 @@
       "description": "CausalResult: estimate is the midpoint of the bounds and se the average of the two endpoint standard errors; neither is an estimate of the effect.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -187502,6 +187671,7 @@
       "description": "CausalResult: detail has stage-level blip function estimates. model_info contains optimal treatment rules.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -196983,6 +197153,7 @@
       "description": "CausalResult: estimate / se of the ATE (or ATET); detail holds the effect and both potential-outcome means (POmean0, POmean1); model_info['coefficients'] the nuisance models;",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -200362,6 +200533,7 @@
       "description": "CausalResult: * estimate -- the Horvitz-Thompson estimate of :math:`\\tau_m`. * se, ci, pvalue -- under the optimal design with m >= 1, the conservative standard error of their Corollary 1,",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -201903,6 +202075,7 @@
       "description": "CausalResult or RDMultiResult: A :class:`RDMultiResult` when cutoff1 / cutoff2 are sequences or xnorm is given: cutoff_results holds, per boundary point,",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -202455,6 +202628,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -202972,6 +203146,7 @@
       "description": "CausalResult: .detail has one row per horizon with estimate, se, ci_lower, ci_upper, bandwidth, n_in_bw and the quasi-untreateded test. .estimate is effect 1.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -209984,6 +210159,7 @@
       "description": "CausalResult: Unified result object with: - estimate : unweighted mean of the per-outcome ATTs, each in its own raw units (only meaningful when the outcomes share a scale;",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -210181,6 +210357,7 @@
       "description": "CausalResult: estimate is the average post-treatment effect and ci its interval (the same construction applied to the average over the post-treatment periods); se and pvalue are NaN (a prediction interval has no standard error).",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -210794,6 +210971,7 @@
       "description": "CausalResult: With .estimate equal to the average quantile treatment effect (mean of Delta(tau) across tau), and model_info containing full distributional results.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -211111,6 +211289,7 @@
       "description": "CausalResult",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -217436,6 +217615,7 @@
       "description": "CausalResult: detail: one row per evaluation point (estimate_p, std_err_p, estimate_q, std_err_q, t_value, p_value, ci_lower, ci_upper, bandwidths, n_co, n_tr); headline: the weighted average of estimate_q.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -224805,6 +224985,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -224939,6 +225120,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -225104,6 +225286,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -225265,6 +225448,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -225414,6 +225598,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -226604,6 +226789,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -226838,6 +227024,7 @@
       "description": "",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -238916,6 +239103,7 @@
       "description": "CausalResult: estimate is the total effect. detail has one row per decomposition and component (direct, via_M1 ... via_MK, total) with bootstrap SE, percentile interval and the bootstrap sign p-value.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",
@@ -239904,6 +240092,7 @@
       "description": "CausalResult: estimate is E[Y(d)]. model_info holds the natural-course mean E[Y], the effect E[Y(d)] - E[Y] with its standard error (difference of influence functions, R lmtp_contrast), the density ratios and the influence function.",
       "fields": {
         "alpha": "float",
+        "att": "Any",
         "cate": "Any",
         "ci": "tuple",
         "coef": "Any",

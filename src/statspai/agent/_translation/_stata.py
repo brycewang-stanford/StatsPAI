@@ -1739,18 +1739,6 @@ def _h_ivreghdfe_fit(cmd: StataCommand) -> Dict[str, Any]:
     return _emit("hdfe_ols", args, python, notes)
 
 
-#: csdid ``method()`` -> ``sp.callaway_santanna(estimator=)``; the table in
-#: docs/guides/callaway_santanna.md. ``method(ipw)`` is Abadie's IPW, which
-#: StatsPAI (following R ``did``) calls ``'ipw_abadie'``.
-_CSDID_METHODS = {
-    "dripw": "dr",
-    "drimp": "drimp",
-    "reg": "reg",
-    "stdipw": "stdipw",
-    "ipw": "ipw_abadie",
-}
-
-
 def _h_csdid(cmd: StataCommand) -> Dict[str, Any]:
     """``csdid y [x], ivar(id) time(t) gvar(g)`` → ``sp.callaway_santanna``.
 
@@ -1758,6 +1746,11 @@ def _h_csdid(cmd: StataCommand) -> Dict[str, Any]:
     ``base_period='varying'`` unless ``long2``, and with ``notyet`` the
     cohort cutoff ``notyet_cutoff='cohort'`` unless ``asinr``.
     """
+    # csdid method() -> estimator=; the table in docs/guides/
+    # callaway_santanna.md, shared with sp.callaway_santanna(method=).
+    # method(ipw) is Abadie's IPW, StatsPAI's 'ipw_abadie'.
+    from ...did.callaway_santanna import CSDID_METHODS as _CSDID_METHODS
+
     if not cmd.varlist:
         return _emit_error("csdid requires an outcome variable", command="csdid")
     opts = cmd.options

@@ -16454,7 +16454,10 @@
           "description": "estimator parameter (str).",
           "enum": [
             "dr",
+            "drimp",
             "ipw",
+            "stdipw",
+            "ipw_abadie",
             "reg"
           ],
           "type": "string"
@@ -22289,7 +22292,10 @@
           "description": "Passed through to :func:`callaway_santanna`. ``weights`` names a sampling-weight column; leaving it unset weights every unit equally.",
           "enum": [
             "dr",
+            "drimp",
             "ipw",
+            "stdipw",
+            "ipw_abadie",
             "reg"
           ],
           "type": "string"

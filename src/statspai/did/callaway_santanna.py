@@ -99,6 +99,41 @@ _DEFAULT_PSCORE_TRIM = 0.995
 #: robust estimator (``DRDID::drdid_imp_panel``, Stata's ``method(drimp)``).
 _ESTIMATORS = ("dr", "drimp", "ipw", "stdipw", "ipw_abadie", "reg")
 
+#: Stata ``csdid``'s ``method()`` names -> ``estimator=``, read by the
+#: ``method=`` argument and by the ``sp.stata`` / ``sp.from_stata``
+#: translation of ``csdid``. ``method(ipw)`` is Abadie's IPW
+#: (``'ipw_abadie'``), not this function's ``estimator='ipw'``.
+CSDID_METHODS = {
+    "dripw": "dr",
+    "drimp": "drimp",
+    "reg": "reg",
+    "stdipw": "stdipw",
+    "ipw": "ipw_abadie",
+}
+
+
+def _estimator_from_csdid_method(
+    method: Any, estimator: str, *, estimator_explicit: bool
+) -> str:
+    """``method=`` (csdid's vocabulary) -> ``estimator=`` (R ``did``'s)."""
+    if estimator_explicit:
+        raise MethodIncompatibility(
+            "callaway_santanna: pass either estimator= (R did names) or "
+            "method= (Stata csdid names), not both.",
+            recovery_hint="Drop one of estimator= / method=.",
+            diagnostics={"estimator": estimator, "method": method},
+        )
+    key = method.lower() if isinstance(method, str) else method
+    if key not in CSDID_METHODS:
+        raise MethodIncompatibility(
+            f"callaway_santanna: method={method!r} is not a Stata csdid "
+            f"method; csdid's are {sorted(CSDID_METHODS)}. R did's names "
+            f"go in estimator=, one of {list(_ESTIMATORS)}.",
+            recovery_hint="Use method='dripw' (csdid's default) or " "estimator='dr'.",
+            diagnostics={"method": method, "valid": sorted(CSDID_METHODS)},
+        )
+    return CSDID_METHODS[key]
+
 
 def _require_dataframe(data: Any, *, function: str) -> pd.DataFrame:
     if not isinstance(data, pd.DataFrame):
@@ -298,6 +333,7 @@ def callaway_santanna(
     *,
     missing: MissingPolicy = "drop",
     weights_period: Literal["constant", "base", "earlier"] = "constant",
+    method: Optional[Literal["dripw", "drimp", "reg", "stdipw", "ipw"]] = None,
 ) -> CausalResult:
     """
     Callaway & Sant'Anna (2021) estimator for staggered DID.
@@ -409,6 +445,15 @@ def callaway_santanna(
            ``'ipw'`` means the stabilized estimator. Migrating a
            ``method(ipw)`` script means writing ``estimator='ipw_abadie'``;
            the two differ by O(1e-4) on ``mpdta``.
+    method : {'dripw', 'drimp', 'reg', 'stdipw', 'ipw'}, optional
+        The estimator in Stata ``csdid``'s ``method()`` vocabulary, for
+        code written from a ``csdid`` habit: ``'dripw'`` (csdid's
+        default) is ``estimator='dr'``, ``'drimp'``, ``'reg'`` and
+        ``'stdipw'`` keep their names, and ``'ipw'`` is csdid's Abadie
+        IPW, ``estimator='ipw_abadie'``. Pass it or ``estimator=``, not
+        both. Case is ignored.
+
+        .. versionadded:: 1.57.0
     control_group : str, default 'nevertreated'
         Comparison group: 'nevertreated' or 'notyettreated'. With
         'nevertreated' and fewer than five never-treated units plus one
@@ -813,6 +858,10 @@ def callaway_santanna(
     # raises there.
     parity = _conv.require_parity(parity, function="callaway_santanna")
     _explicit = _conv.explicit_args()
+    if method is not None:
+        estimator = _estimator_from_csdid_method(
+            method, estimator, estimator_explicit="estimator" in _explicit
+        )
     base_period_explicit = "base_period" in _explicit
     _resolved_conv = _conv.resolve_fit_parity(
         parity,

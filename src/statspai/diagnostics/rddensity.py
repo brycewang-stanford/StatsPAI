@@ -250,8 +250,11 @@ def rddensity(
     -------
     CausalResult
         ``estimate`` and ``pvalue`` are the robust T statistic and its
-        p-value; ``se`` and ``ci`` are for the density difference
-        ``f(c+) - f(c-)`` (``model_info['density_diff']``). ``model_info``
+        p-value. T has no standard error of its own, so ``se`` and ``ci``
+        are NaN. The density difference ``f(c+) - f(c-)``, its standard
+        error and interval are ``model_info['density_diff']``,
+        ``['density_diff_se']``, ``['density_diff_ci_lower']`` and
+        ``['density_diff_ci_upper']``. ``model_info``
         also holds the one-sided densities and SEs, the bandwidths, the
         effective sample sizes, the order-``p`` (conventional) test and
         the exact binomial tests.

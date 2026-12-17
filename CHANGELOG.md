@@ -4,6 +4,28 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `sp.callaway_santanna(method=)` takes Stata `csdid`'s estimator names
+  (`'dripw'`, `'drimp'`, `'reg'`, `'stdipw'`, `'ipw'`), the spelling AI
+  assistants write from a csdid habit. `'dripw'` is `estimator='dr'` and
+  `'ipw'` is csdid's Abadie IPW (`estimator='ipw_abadie'`), not this
+  function's stabilized `estimator='ipw'`. Passing both `method=` and
+  `estimator=` raises. The `sp.stata` / `sp.from_stata` translation of
+  `csdid` reads the same table. No estimate moves.
+- `CausalResult.att` returns `.estimate` when the estimand is the ATT
+  (`'ATT'`, `'ATET'`, `'Overall ATT ...'`, `'ATT (avg post)'`), the name
+  R `did` users reach for. For any other estimand (ATE, LATE, per-cohort
+  or dose labels) it raises `AttributeError` naming the estimand, so
+  `hasattr(res, 'att')` still means the number is an ATT.
+
+### Fixed
+
+- The registry's `estimator` choices for `sp.callaway_santanna` listed only
+  `'dr'`, `'ipw'`, `'reg'`; an agent reading the schema could not ask for
+  `'drimp'`, `'stdipw'` or `'ipw_abadie'`. The list is now the one the
+  function validates against.
+
 ## [1.56.0] — 2026-12-17
 
 Study protocols. One editable file declares an empirical study, a person or
