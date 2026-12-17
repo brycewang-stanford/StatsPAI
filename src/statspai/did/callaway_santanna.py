@@ -453,7 +453,7 @@ def callaway_santanna(
         IPW, ``estimator='ipw_abadie'``. Pass it or ``estimator=``, not
         both. Case is ignored.
 
-        .. versionadded:: 1.57.0
+        .. versionadded:: 1.56.1
     control_group : str, default 'nevertreated'
         Comparison group: 'nevertreated' or 'notyettreated'. With
         'nevertreated' and fewer than five never-treated units plus one

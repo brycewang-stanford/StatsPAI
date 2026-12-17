@@ -243,7 +243,7 @@ your numbers silently. This table is the mapping.
 habit runs: `method='dripw'` is `estimator='dr'`, and `method='ipw'` is
 csdid's Abadie IPW, `estimator='ipw_abadie'`. Pass one of `method=` and
 `estimator=`, not both. The table above is the one `method=` reads
-(added in 1.57.0).
+(added in 1.56.1).
 
 ### Covariates that change over time
 
