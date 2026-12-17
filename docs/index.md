@@ -58,7 +58,7 @@ will be in the first release after 1.55.0.
 
 ## When to use something else
 
-At a glance: 2,266 registered functions across 98 submodules (live count:
+At a glance: 2,274 registered functions across 99 submodules (live count:
 `python scripts/registry_stats.py`). StatsPAI is broad, and its evidence is
 uneven across that breadth: 576
 functions have been compared with R or Stata, 452 checked against known

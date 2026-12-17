@@ -58965,6 +58965,11 @@
             "description": "Free-form note attached under ``metadata.note``.",
             "type": "string"
           },
+          "protocol": {
+            "description": "The study protocol (:func:`analysis_protocol`) that answers the question. With it the file also says which call is the primary",
+            "type": "object",
+            "x-statspai-source": "signature"
+          },
           "question": {
             "description": "The pre-specified causal question / analysis plan.",
             "type": "object"

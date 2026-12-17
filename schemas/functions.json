@@ -26388,6 +26388,11 @@
           "description": "Free-form note attached under ``metadata.note``.",
           "type": "string"
         },
+        "protocol": {
+          "description": "The study protocol (:func:`analysis_protocol`) that answers the question. With it the file also says which call is the primary",
+          "type": "object",
+          "x-statspai-source": "signature"
+        },
         "question": {
           "description": "The pre-specified causal question / analysis plan.",
           "type": "object"
@@ -90574,7 +90579,7 @@
           "type": "string"
         },
         "plan": {
-          "description": "The plan file, JSON or YAML (YAML needs PyYAML). It must have a ``primary`` block with a ``spec``. Optional ``variations``, a list of ``{\"id\", \"set\"}`` where ``set`` replaces fields of the primary specification, and ``grid``, ``{\"axes\": {field: [levels]}}``, which declares the full Cartesian product.",
+          "description": "The plan file, JSON or YAML (YAML needs PyYAML). A study protocol (:func:`analysis_protocol`) or a preregistration that contains one (:func:`preregister`) works as it is. A hand-written plan needs a ``primary`` block with a ``spec``. Optional ``variations``, a list of ``{\"id\", \"set\"}`` where ``set`` replaces fields of the primary specification, and ``grid``, ``{\"axes\": {field: [levels]}}``, which declares the full Cartesian product.",
           "type": "string"
         },
         "reason": {
@@ -90657,10 +90662,236 @@
         "path": {
           "description": "The ledger file (``.jsonl``). Created on the first record.",
           "type": "string"
+        },
+        "reason": {
+          "description": "Why the calls in this block are run when the registered plan does not declare them, for example ``\"asked for by referee 2\"``. It is written on each record that is a ``deviation``, which otherwise says ``\"not stated\"``. It is a statement, not a check.",
+          "type": "string"
         }
       },
       "required": [
         "path"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Draft a study protocol: the plan, the procedure and the checks in one file.",
+    "name": "analysis_protocol",
+    "parameters": {
+      "properties": {
+        "checkpoint": {
+          "default": false,
+          "description": "Put a question before the primary step. The run then waits there",
+          "type": "boolean"
+        },
+        "cluster": {
+          "description": "Column roles used by the templates. Without ``cluster`` the ``'did'`` template clusters on the unit and the others use heteroskedasticity-robust errors.",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "cohort": {
+          "description": "For ``'did'``: the unit, the period, each unit's first treated period (0 or missing for never treated), and the comparison group (``'nevertreated'``, the default, or ``'notyettreated'``).",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "control_group": {
+          "description": "For ``'did'``: the unit, the period, each unit's first treated period (0 or missing for never treated), and the comparison group (``'nevertreated'``, the default, or ``'notyettreated'``).",
+          "type": "string"
+        },
+        "covariates": {
+          "description": "Column roles used by the templates. Without ``cluster`` the ``'did'`` template clusters on the unit and the others use heteroskedasticity-robust errors.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-role": "columns"
+        },
+        "cutoff": {
+          "description": "For ``'rd'``: the running variable, the cutoff (default 0) and, for a fuzzy design, the treatment column.",
+          "type": "number"
+        },
+        "data": {
+          "description": "Fix the data file: its name and SHA-256 go into the protocol, and a run on other bytes is refused.",
+          "type": "string"
+        },
+        "design": {
+          "description": "The template to start from. Leave it out with ``question=`` (the design is taken from there) or with ``steps=`` (no template).",
+          "enum": [
+            "did",
+            "iv",
+            "rd",
+            "regression"
+          ],
+          "type": "string"
+        },
+        "fuzzy": {
+          "description": "For ``'rd'``: the running variable, the cutoff (default 0) and, for a fuzzy design, the treatment column.",
+          "type": "string"
+        },
+        "id": {
+          "description": "For ``'did'``: the unit, the period, each unit's first treated period (0 or missing for never treated), and the comparison group (``'nevertreated'``, the default, or ``'notyettreated'``).",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "instruments": {
+          "description": "For ``'iv'``.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-statspai-role": "columns"
+        },
+        "question": {
+          "description": "Take the design and the columns from :func:`causal_question`.",
+          "type": "string"
+        },
+        "running": {
+          "description": "For ``'rd'``: the running variable, the cutoff (default 0) and, for a fuzzy design, the treatment column.",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "steps": {
+          "description": "Write the steps yourself. Each has ``id``, ``role`` (``'primary'`` for exactly one, else ``'variation'`` or ``'diagnostic'``), ``call``, ``args`` and optionally ``sample``, ``gate``, ``checkpoint`` and ``note``.",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "time": {
+          "description": "For ``'did'``: the unit, the period, each unit's first treated period (0 or missing for never treated), and the comparison group (``'nevertreated'``, the default, or ``'notyettreated'``).",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "title": {
+          "default": "",
+          "description": "A title for the protocol and its report.",
+          "type": "string"
+        },
+        "treat": {
+          "description": "Column roles used by the templates. Without ``cluster`` the ``'did'`` template clusters on the unit and the others use heteroskedasticity-robust errors.",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
+        "y": {
+          "description": "Column roles used by the templates. Without ``cluster`` the ``'did'`` template clusters on the unit and the others use heteroskedasticity-robust errors.",
+          "type": "string",
+          "x-statspai-role": "column"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Answer a checkpoint of a study protocol.",
+    "name": "approve_step",
+    "parameters": {
+      "properties": {
+        "approve": {
+          "default": true,
+          "description": "``False`` rejects: the run then stops there.",
+          "type": "boolean"
+        },
+        "by": {
+          "description": "Who answers. This is a statement, not an authentication.",
+          "type": "string"
+        },
+        "folder": {
+          "description": "The study folder, after :func:`run_protocol` reached the checkpoint.",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "description": "The reason, kept with the answer and printed in the report.",
+          "type": "string"
+        },
+        "step": {
+          "description": "The step's id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "folder",
+        "step",
+        "by"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Read a study protocol, or the one inside a preregistration file.",
+    "name": "load_protocol",
+    "parameters": {
+      "properties": {
+        "path": {
+          "description": "A ``.yaml``, ``.yml`` or ``.json`` file. YAML needs PyYAML.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Run a study protocol and record every estimate it makes.",
+    "name": "run_protocol",
+    "parameters": {
+      "properties": {
+        "actor": {
+          "description": "Who runs it, ``{\"type\": \"script\" | \"agent\" | \"human\", \"id\": ...}``, with ``\"model\"`` for an agent.",
+          "type": "object"
+        },
+        "data": {
+          "description": "The data file. A DataFrame is first written to ``data.csv`` in the folder and read back, so that the numbers come from a file someone else can be given. Leave it out to use the file the folder's last run used.",
+          "type": "object",
+          "x-statspai-role": "dataframe"
+        },
+        "folder": {
+          "description": "Where the study lives. Default: the protocol file's folder.",
+          "type": "string"
+        },
+        "protocol": {
+          "description": "A protocol, its file, or a folder that contains ``protocol.yaml`` or ``protocol.json``.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why the protocol changed. Required when the folder's ledger holds an earlier version of it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "protocol"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "Check a study folder: the record, the report and the numbers.",
+    "name": "verify_protocol",
+    "parameters": {
+      "properties": {
+        "data": {
+          "description": "The data file, when it is not where the run found it.",
+          "type": "string"
+        },
+        "digest": {
+          "description": "A seal digest kept somewhere else (a registry, a commit message, an email to the editor). The check then also shows that the ledger up to that seal is the one the digest was taken from. Without it, a folder rewritten as a whole cannot be told from an original.",
+          "type": "string"
+        },
+        "folder": {
+          "description": "The study folder.",
+          "type": "string"
+        },
+        "rtol": {
+          "default": 1e-08,
+          "description": "Relative tolerance for each rerun number.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "folder"
       ],
       "type": "object"
     }

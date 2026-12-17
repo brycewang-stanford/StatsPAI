@@ -102,7 +102,7 @@ print(sp.datasets.list_datasets()[["name", "design", "source"]])
 
 StatsPAI 随包内置 15 个可离线加载的数据集，另有 5 个较大的真实数据集在首次使用时下载（校验固定的 SHA-256 后缓存在本地）。内置的大部分是真实的已发表数据（`source == "bundled CSV"`）：Card (1995) NLSYM 教育回报数据、带 PSID 对照组的 LaLonde/NSW、R `rdrobust` 附带的美国参议院 RD 数据、California Proposition 99、castle-doctrine 面板、NHEFS 等。少数是按已发表设计校准的**确定性模拟复刻**（`source == "simulated"`），包括下面用到的 Callaway–Sant'Anna `mpdta` 面板——它们的数字不是原始数据上的数字。
 
-一眼概览：2,266 个注册函数，分布在 98 个子模块；1088k 行核心代码 + 680k 行测试。运行 `python scripts/registry_stats.py` 可复现这些数字。
+一眼概览：2,274 个注册函数，分布在 99 个子模块；1088k 行核心代码 + 680k 行测试。运行 `python scripts/registry_stats.py` 可复现这些数字。
 
 ---
 
@@ -639,7 +639,7 @@ print(sp.list_functions(validation_status="certified")[:5])
 | `api_stable` | 公开接口稳定；有单元测试，但**不声明数值验证** | 914 |
 | `experimental` | 方法或 API 仍可能变化 | 4 |
 
-也就是说，2,266 个注册函数中有 1,348 个带有数值证据。覆盖面不等于验证，请检查你依赖的那些函数属于哪一档。
+也就是说，2,274 个注册函数中有 1,348 个带有数值证据。覆盖面不等于验证，请检查你依赖的那些函数属于哪一档。
 
 ### 跨语言对齐，可查询
 

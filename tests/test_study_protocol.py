@@ -9,8 +9,12 @@ the rerun even without the digest.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
+import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -553,6 +557,16 @@ def test_a_preregistered_question_is_a_plan_and_a_protocol(panel, tmp_path):
     assert b["plan"]["relation"] == "deviation"
 
 
+def test_a_preregistration_file_can_be_run(panel, tmp_path):
+    q = sp.causal_question(
+        "g", "y", design="did", id="id", time="t", cohort="g", estimand="ATT"
+    )
+    path = sp.preregister(q, tmp_path / "pap.json")
+    run = sp.run_protocol(path, panel)
+    assert run.status == "complete" and run.to_dict()["protocol_file"] == "pap.json"
+    assert sp.verify_protocol(tmp_path)["status"] == "verified"
+
+
 def test_a_question_without_the_columns_says_what_to_add(tmp_path):
     q = sp.causal_question("d", "y", design="did", estimand="ATT")
     path = sp.preregister(q, tmp_path / "pap.json")
@@ -639,3 +653,43 @@ def test_command_line_from_draft_to_check(xs, tmp_path):
     assert _cli("verify", folder).returncode == 0
     _swap("report.md", "main", "x")(folder)
     assert _cli("verify", folder).returncode == 1
+
+
+# ---------------------------------------------------------- what the guide says
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_the_guide_runs_and_prints_what_it_shows(tmp_path, monkeypatch):
+    """Every Python block in order, in an empty folder."""
+    pytest.importorskip("yaml")
+    guide = (ROOT / "docs" / "guides" / "study_protocol.md").read_text("utf-8")
+    blocks = re.findall(r"^```python\n(.*?)^```", guide, flags=re.S | re.M)
+    assert len(blocks) == 7
+    monkeypatch.chdir(tmp_path)
+    space: dict = {}
+    out = io.StringIO()
+    with warnings.catch_warnings(), contextlib.redirect_stdout(out):
+        warnings.simplefilter("ignore")
+        for block in blocks:
+            exec(compile(block, "study_protocol.md", "exec"), space)
+    printed = out.getvalue().splitlines()
+    for shown in re.findall(r"^```text\n(.*?)^```", guide, flags=re.S | re.M)[:2]:
+        for line in shown.splitlines():
+            if line and line != "..." and not line.startswith(("seal", "weak_iv")):
+                assert line in printed
+    check = sp.verify_protocol("study")
+    assert check["status"] == "verified"
+    assert check["counts"]["by_relation"]["deviation"] == 1
+
+
+def test_the_demonstration_shows_what_the_guide_says(tmp_path, capsys):
+    path = ROOT / "examples" / "protocol_vs_search.py"
+    space = runpy.run_path(str(path))
+    assert len(space["menu"]()) == 72
+    space["four_attempts"](tmp_path, 2)
+    text = capsys.readouterr().out
+    assert "estimates in the record:  74, 70 undeclared" in text
+    assert "protocol registered after 74 estimates" in text
+    assert text.count("protocol verify: verified") == 4
+    assert text.count("protocol verify: failed report.md") == 1

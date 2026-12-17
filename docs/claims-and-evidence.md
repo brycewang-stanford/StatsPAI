@@ -26,6 +26,8 @@ release; the commands give the live values.
 | Agent-native: every public function has a machine-readable schema | `schemas/functions.json`, `sp.function_schema(name)` | `sp.function_schema("feols")` |
 | Agent-native: an MCP server ships with the package | `statspai-mcp` console script, `server.json` | `statspai-mcp --version`; `statspai mcp doctor` |
 | Structured results | every result class has `to_dict`, `violations`, `next_steps`, `result_card`, `cite` | `scripts/result_protocol_audit.py --check` |
+| A study can be declared in a file, run, and checked by someone else (on `main`, first release after 1.55.0) | [study protocol guide](guides/study_protocol.md); `tests/test_study_protocol.py` edits every file of a finished study and expects the check to fail. Not caught: estimates made outside the record | `statspai protocol verify <folder>` |
+| With a true effect of zero, the declared analysis was significant in 5.3% of 1,000 simulated samples and the best of 72 valid regressions in 39.8% | a simulation of one search rule, not a measurement of agents or researchers; seed fixed in the script | `python examples/protocol_vs_search.py --datasets 1000` |
 | Peer-reviewed software paper | Wang and Rozelle (2026), *Journal of Open Source Software* 11(125), 10604, [doi:10.21105/joss.10604](https://doi.org/10.21105/joss.10604) | `sp.citation()` |
 
 ## Numerical evidence

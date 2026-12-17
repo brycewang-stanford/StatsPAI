@@ -4,6 +4,53 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Study protocols: declare a study, run it, let others check it.**
+  `sp.analysis_protocol` drafts one editable YAML / JSON file (templates for
+  DiD, IV, RD and regression) with exactly one primary call, its variations,
+  gates with a threshold and the reason for it, and questions a person has to
+  answer. `sp.run_protocol` registers the file in the specification ledger
+  before anything is estimated, runs the steps, records every estimate and
+  every decision, and writes `run.json` and `report.md`. `sp.approve_step`
+  answers a checkpoint. `sp.verify_protocol` checks the record against the
+  protocol and runs the study again. `run.pack()` writes one archive that
+  `sp.verify_replication_pack` can rerun. The same from a shell with
+  `statspai protocol init | show | run | approve | verify`. No estimator is
+  added: every number is the direct call's number. Guide:
+  `docs/guides/study_protocol.md`. Demonstration on simulated data with no
+  effect: `examples/protocol_vs_search.py`.
+- `sp.preregister(..., protocol=)` writes the procedure beside the question,
+  and drafts it when the question names every column the template needs. The
+  file can be registered with `sp.ledger_plan` and run with
+  `sp.run_protocol`.
+- `sp.ledger_record(path, reason=)` states why an undeclared analysis was run.
+- The packaged skill has a reference on protocols for agents.
+
+### Changed
+
+- **Specification ledger, draft 0.3.** A new record type `decision` holds
+  gates, checkpoints and the end of a run. Nearly every estimator now gets a
+  `spec` (`x-<function>` when there is no common vocabulary for it), so a plan
+  can name it; before, only eight did. A call that is written like a step of a
+  protocol but ran on other rows, or gave other numbers, is a deviation. Files
+  written as 0.2 still verify.
+- The MCP server refuses `approve_step`, `ledger_plan` and `ledger_seal`,
+  also through `call_function`. They state what the analyst decided.
+
+### Fixed
+
+- **`sp.did_workflow` left no line in the specification ledger** and no
+  provenance on its result, so a replication pack of it could not be compared.
+  The recorder sat on a private helper. A design that blocks estimation is now
+  a `refused` record.
+- `sp.ledger_plan` refused every file `sp.preregister` writes. It now reads
+  those that hold a protocol and says what is missing in the others.
+- `sp.preregister` without PyYAML wrote numbers in lists as text and did not
+  escape backslashes and newlines.
+- `sp.replication_pack(strict=True)` refused a pack whose data came through
+  `extra_files=` under `data/`.
+
 ## [1.55.0] — 2026-12-17
 
 Options that reproduce R qte 2.1.0, a clean-room rewrite of the
