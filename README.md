@@ -395,6 +395,26 @@ reports on the original `mpdta` data. What *is* checked: the same CSV run
 through R `did::att_gt()` + `aggte()` and Stata `csdid` returns the same ATT
 and standard error (Track A parity module `04_csdid`).
 
+The other staggered-DiD estimators are checked the same way: one CSV, run in
+Python, R and Stata, headline estimate within a relative error of 1e-6 of the
+R package named below (`sp.parity_status("<name>")` prints the record).
+
+| Estimator | StatsPAI | Checked against |
+| --- | --- | --- |
+| Callaway–Sant'Anna | `sp.callaway_santanna` + `sp.aggte` | R `did`, Stata `csdid` |
+| Sun–Abraham | `sp.sun_abraham` | R `fixest::sunab` |
+| Borusyak–Jaravel–Spiess imputation | `sp.did_imputation` | R `didimputation` |
+| Extended TWFE (Wooldridge) | `sp.etwfe` | R `etwfe` |
+| de Chaisemartin–D'Haultfœuille | `sp.did_multiplegt_dyn` | R `DIDmultiplegtDYN` |
+| Stacked DiD | `sp.stacked_did` | hand-written stack + `fixest::feols` |
+| Synthetic DiD | `sp.sdid` | R `synthdid` |
+| Doubly robust 2×2 | `sp.drdid` | R `DRDID` |
+| Goodman-Bacon decomposition | `sp.bacon_decomposition` | R `bacondecomp` |
+| HonestDiD sensitivity | `sp.honest_did` | R `HonestDiD` |
+
+Coming from Stata `csdid`, `method="dripw"` works as written; the full option
+mapping is in the [Callaway–Sant'Anna guide](https://brycewang-stanford.github.io/StatsPAI/guides/callaway_santanna/).
+
 ### 4. Regression discontinuity: replace `rdrobust`
 
 Question: is there a party incumbency advantage at the zero-margin cutoff in

@@ -50,6 +50,11 @@ Re-check with `sp.parity_summary()`, or for one function
 is the [parity matrix](parity.md); interval coverage and speed, including
 failures, are in the [evidence scorecard](scorecard.md).
 
+The README's staggered-DiD table (added 2026-12-17) names ten functions and
+the R package each is checked against. Every one of them is graded
+`bit-exact`; re-check with `sp.parity_status("<name>")` for each name in the
+table.
+
 **Wording rule.** Say "matches Stata / R" only for a function graded
 `bit-exact` or `aligned`, and name the reference. Do not describe the whole
 package as "matching Stata and R".

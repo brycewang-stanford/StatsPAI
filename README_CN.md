@@ -286,6 +286,23 @@ print(overall.summary())
 
 聚合后的 ATT 约为 `-0.033` 个对数点，估计很精确。内置的 `mpdta` 是校准过的模拟复刻，所以这不是 R 在原始 `mpdta` 数据上报告的数字。**核验过的是**：同一份 CSV 交给 R `did::att_gt()` + `aggte()` 和 Stata `csdid`，得到相同的 ATT 和标准误（Track A 对齐模块 `04_csdid`）。
 
+其他交错 DID（staggered DiD）估计量也按同样的方式核验：同一份 CSV 在 Python、R、Stata 里各跑一遍，主估计值与下表所列 R 包的相对误差不超过 1e-6（`sp.parity_status("<函数名>")` 打印这条记录）。
+
+| 估计量 | StatsPAI | 对照 |
+| --- | --- | --- |
+| Callaway–Sant'Anna | `sp.callaway_santanna` + `sp.aggte` | R `did`、Stata `csdid` |
+| Sun–Abraham | `sp.sun_abraham` | R `fixest::sunab` |
+| Borusyak–Jaravel–Spiess 插补 | `sp.did_imputation` | R `didimputation` |
+| 扩展 TWFE（Wooldridge） | `sp.etwfe` | R `etwfe` |
+| de Chaisemartin–D'Haultfœuille | `sp.did_multiplegt_dyn` | R `DIDmultiplegtDYN` |
+| 堆叠 DID | `sp.stacked_did` | 手写堆叠 + `fixest::feols` |
+| 合成 DID | `sp.sdid` | R `synthdid` |
+| 双重稳健 2×2 | `sp.drdid` | R `DRDID` |
+| Goodman-Bacon 分解 | `sp.bacon_decomposition` | R `bacondecomp` |
+| HonestDiD 敏感性分析 | `sp.honest_did` | R `HonestDiD` |
+
+从 Stata `csdid` 迁过来时，`method="dripw"` 可以原样写；完整的选项对照见 [Callaway–Sant'Anna 指南](https://brycewang-stanford.github.io/StatsPAI/guides/callaway_santanna/)。
+
 ### 4. RD：替代 `rdrobust`
 
 问题：美国参议院选举中，在胜负差为 0 的断点处是否存在政党在位优势？

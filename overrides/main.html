@@ -7,6 +7,8 @@
 {% block extrahead %}
   {{ super() }}
   {% if page and page.is_homepage %}
+  {#- Google Search Console ownership (URL-prefix property for this site). -#}
+  <meta name="google-site-verification" content="GO2lNykhbqaGRzkOxENS9Ixwv2vs41HMwSD4Jo9uvS4" />
   {% set ld = {
     "@context": "https://schema.org",
     "@type": "SoftwareSourceCode",
