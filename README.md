@@ -122,6 +122,28 @@ on a number for publication.
 
 ## Install
 
+### Ask your coding agent
+
+Most people now have a coding agent set things up. In Claude Code, Codex,
+WorkBuddy, Doubao, Cursor or any agent that can run shell commands, paste:
+
+```
+Install StatsPAI (open-source Python toolkit for causal inference and econometrics) for me:
+1. In the Python environment this project uses (Python 3.10-3.13; create a virtual environment first if there is none), run: pip install -U statspai
+2. Run statspai doctor and tell me which StatsPAI version and Python it found.
+3. If you can use MCP servers: run statspai mcp config --client <client>, picking the closest of claude-code, codex, workbuddy, cursor, vscode, windsurf, gemini or claude-desktop, and apply what it prints. If your client is not on that list, add the mcpServers entry that statspai mcp config --client cursor prints. Then run statspai mcp doctor.
+4. If you can load skills: run statspai skill install --target <your skills directory> (default ~/.claude/skills).
+5. Check it works: python -c "import statspai as sp; print(sp.__version__)"
+Setup guide for agents: https://brycewang-stanford.github.io/StatsPAI/tasks/ai-agents-mcp/
+```
+
+The agent installs the package into the right environment, connects the MCP
+server and the `statspai-analysis` skill where the client supports them, and
+reports the version it installed. Steps 3 and 4 are skipped by agents that
+have no MCP or skill support; the package still works from Python.
+
+### Or install it yourself
+
 ```bash
 pip install statspai
 ```
@@ -756,6 +778,9 @@ Useful docs:
 ---
 
 ## Using StatsPAI From An Agent
+
+To have an agent install and connect StatsPAI in one go, give it the request
+under [Ask your coding agent](#ask-your-coding-agent).
 
 The same registry that powers `sp.help()` is exposed three ways.
 

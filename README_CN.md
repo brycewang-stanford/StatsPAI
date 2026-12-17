@@ -73,6 +73,24 @@ statspai protocol verify study                      # 任何人都能运行这�
 
 ## 安装
 
+### 让编程 Agent 帮你装
+
+现在多数人让编程 Agent 来配置环境。在 Claude Code、Codex、WorkBuddy、豆包、Cursor 或任何能运行命令的 Agent 里，粘贴下面这段：
+
+```
+请帮我安装 StatsPAI（开源的 Python 因果推断与计量经济学工具包）：
+1. 在这个项目使用的 Python 环境里（Python 3.10-3.13；没有就先建一个虚拟环境）运行：pip install -U statspai
+2. 运行 statspai doctor，告诉我它找到的 StatsPAI 版本和 Python 路径。
+3. 如果你能用 MCP 服务：运行 statspai mcp config --client <客户端>，从 claude-code、codex、workbuddy、cursor、vscode、windsurf、gemini、claude-desktop 里选最接近你的一个，按它的输出完成配置。不在列表里的客户端，用 statspai mcp config --client cursor 输出的 mcpServers 配置。然后运行 statspai mcp doctor。
+4. 如果你能加载 skills：运行 statspai skill install --target <你的 skills 目录>（默认 ~/.claude/skills）。
+5. 验证安装：python -c "import statspai as sp; print(sp.__version__)"
+Agent 配置指南：https://brycewang-stanford.github.io/StatsPAI/tasks/ai-agents-mcp/
+```
+
+Agent 会把包装进正确的 Python 环境，在客户端支持时接好 MCP 服务和 `statspai-analysis` skill，并告诉你装上的版本。不支持 MCP 或 skills 的 Agent 会跳过第 3、4 步，包本身照样能在 Python 里用。
+
+### 或者自己安装
+
 ```bash
 pip install statspai
 ```
@@ -583,6 +601,8 @@ tbl.to_excel("results.xlsx")                 # Excel 表
 ---
 
 ## 在 Agent 中使用 StatsPAI
+
+想让 Agent 一次装好并接上 StatsPAI，把[让编程 Agent 帮你装](#让编程-agent-帮你装)里的那段话交给它。
 
 驱动 `sp.help()` 的同一个注册表，有三种使用方式。
 
