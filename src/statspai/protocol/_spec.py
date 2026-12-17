@@ -45,7 +45,7 @@ import os
 import re
 from typing import Any, Callable, Dict, List, Tuple
 
-from ..exceptions import MethodIncompatibility
+from ..exceptions import MethodIncompatibility, MissingDependencyError
 
 FORMAT = "statspai.protocol/1"
 ROLES = ("primary", "variation", "diagnostic")
@@ -312,8 +312,9 @@ def _yaml() -> Any:
     try:
         import yaml  # type: ignore[import-untyped]
     except ImportError as exc:
-        raise _error(
-            "YAML files need PyYAML.", "pip install pyyaml, or use a .json file."
+        # Not a ValueError: a check that could not be made is not a failed one.
+        raise MissingDependencyError.for_package(
+            "yaml", pip_name="pyyaml", purpose="protocols written as YAML"
         ) from exc
     return yaml
 

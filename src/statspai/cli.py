@@ -869,6 +869,9 @@ def _run_protocol(args: argparse.Namespace) -> int:
             print("rejected" if args.reject else "approved")
             return 0
         check = _protocol.verify_protocol(args.folder, args.data, digest=args.digest)
+    except ImportError as exc:  # nothing was checked, so not the code of a failure
+        print(f"statspai protocol {command}: {exc}", file=sys.stderr)
+        return 2
     except (ValueError, OSError) as exc:
         print(f"statspai protocol {command}: {exc}", file=sys.stderr)
         return 1

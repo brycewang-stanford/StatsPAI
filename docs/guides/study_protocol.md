@@ -21,7 +21,9 @@ you could make yourself, and the numbers are the same.
 
 !!! note "Availability"
     Study protocols need StatsPAI 1.56.0 or later
-    (`pip install -U statspai`).
+    (`pip install -U statspai`). A protocol saved as YAML also needs PyYAML
+    to be read (`pip install pyyaml`), on the reader's machine too. Without it
+    StatsPAI writes `protocol.json`, which needs nothing more.
 
 ## A first study
 

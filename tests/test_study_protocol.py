@@ -516,9 +516,24 @@ def test_a_change_of_wording_does_not_fail_an_old_study(study, monkeypatch):
 def test_a_study_kept_from_the_first_version_still_verifies():
     """tests/fixtures/study_protocol was written once and is not regenerated.
     If this fails, studies people already have would fail as well."""
+    pytest.importorskip("yaml")
     kept = Path(__file__).parent / "fixtures" / "study_protocol"
     found = sp.verify_protocol(kept)
     assert found["status"] == "verified", found.summary()
+
+
+def test_without_pyyaml_the_check_is_not_made(monkeypatch, capsys):
+    """A reader who cannot open the file learns that, and is not told that
+    the study failed."""
+    from statspai import cli
+
+    kept = Path(__file__).parent / "fixtures" / "study_protocol"
+    monkeypatch.setitem(sys.modules, "yaml", None)
+    with pytest.raises(sp.exceptions.MissingDependencyError, match="pyyaml"):
+        sp.verify_protocol(kept)
+    assert cli.main(["protocol", "verify", str(kept)]) == 2
+    said = capsys.readouterr()
+    assert "pip install pyyaml" in said.err and "failed" not in said.out + said.err
 
 
 def test_without_the_data_the_check_says_it_did_not_rerun(study):
