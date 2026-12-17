@@ -92,6 +92,14 @@ def mpdta(
 
     Notes
     -----
+    ``treat`` means different things in the two versions. In the
+    replica it is the on/off treatment dummy; in the original
+    (``simulated=False``, as in R's ``mpdta``) it is the ever-treated
+    group indicator. Staggered estimators should take ``first_treat``
+    as the cohort column; code that uses ``treat`` as the treatment
+    gets different designs on the two versions.
+
+
     Our replica preserves:
 
     - 500 counties × 5 years = 2500 rows
