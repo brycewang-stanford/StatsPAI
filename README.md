@@ -74,8 +74,8 @@ StatsPAI is not a promise that every Stata/R command is bit-for-bit identical.
 The API is broad, and the numerical evidence behind it is uneven: some
 estimators are checked against R/Stata on identical data, others only against
 known-truth simulations, and many are API-stable without a numerical-parity
-claim yet. Every function carries a `validation_status` that says which case
-applies: `validation_status` distinguishes certified/validated evidence from API-stable breadth. See
+claim yet. Every function says which case applies:
+`validation_status` distinguishes certified/validated evidence from API-stable breadth. See
 [Validation](#validation-what-has-been-checked-and-what-has-not) before relying
 on a number for publication.
 
@@ -114,7 +114,9 @@ print(sp.datasets.list_datasets()[["name", "design", "source"]])
 choice. If `sp` is already taken in your code (for example by
 `import scipy as sp`), `import statspai as si` works just as well.
 
-StatsPAI bundles 14 datasets that load offline. Most are real published
+StatsPAI ships 15 datasets that load offline, and fetches 5 larger real
+datasets on first use (checked against a pinned SHA-256, then cached). Most of
+the shipped ones are real published
 extracts (`source == "bundled CSV"`): Card (1995) NLSYM schooling data,
 LaLonde/NSW with a PSID comparison group, the U.S. Senate RD data distributed
 with R's `rdrobust`, California Proposition 99, the castle-doctrine panel, and
@@ -197,15 +199,11 @@ interface across the everyday Stata/R empirical workflow.
 
 ## Beginner Examples With Results
 
-The outputs below were produced with StatsPAI 1.29.0 on the bundled
-datasets and are pinned by `tests/test_readme_examples.py`, so they cannot
-drift from the code silently. Example 6 uses the Stata `vce()` grammar and
-post-estimation commands introduced in 1.29.0; on an older release install
-from source with
-`pip install "statspai @ git+https://github.com/brycewang-stanford/StatsPAI"`.
-Long summaries are abridged (`...` marks omitted lines); the numbers are pinned
-by `tests/test_readme_examples.py` and `tests/test_synth_placebo_pvalue.py`, so
-they cannot silently drift from the code again.
+The outputs below come from the current release run on the bundled
+datasets. Long summaries are abridged (`...` marks omitted lines). The numbers
+are pinned by `tests/test_readme_examples.py` and
+`tests/test_synth_placebo_pvalue.py`, so they cannot drift from the code
+silently.
 
 ### 1. OLS: the first `regress` / `lm` replacement
 
@@ -939,7 +937,8 @@ way to audit the package:
 
 If you use StatsPAI in research, cite the JOSS paper (preferred) and the
 underlying method papers for each estimator. `sp.citation()` returns the paper
-citation, `sp.citation(which="software")` the versioned software entry, and
+citation, `sp.citation(which="software")` the software entry with the version you have
+installed, and
 many result objects expose estimator-level citation helpers.
 
 <p align="center">
@@ -967,7 +966,6 @@ many result objects expose estimator-level citation helpers.
   title   = {StatsPAI: A Unified, Agent-Native Python Toolkit for
              Causal Inference and Applied Econometrics},
   year    = {2026},
-  version = {1.29.0},
   doi     = {10.5281/zenodo.19933900},
   url     = {https://doi.org/10.5281/zenodo.19933900},
   license = {MIT}
