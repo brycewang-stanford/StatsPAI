@@ -96,8 +96,7 @@ The run stops at the checkpoint until a person answers, records every
 estimate, and reports which ones the file did not declare. The MCP server
 refuses to answer a checkpoint. See
 [Study protocols](../guides/study_protocol.md) for the file and for what the
-check cannot show. Protocols are on `main` and will be in the first release
-after 1.55.0.
+check cannot show. Protocols need StatsPAI 1.56.0 or later.
 
 ## 4. The same thing from Python
 

@@ -64,9 +64,7 @@ whether an identifying assumption is true. The
 [study protocol guide](docs/guides/study_protocol.md) lists what the check
 shows and what it does not.
 
-> Study protocols are on `main` and will be in the first release after 1.55.0.
-> To try them now:
-> `pip install "statspai @ git+https://github.com/brycewang-stanford/StatsPAI"`.
+Study protocols need StatsPAI 1.56.0 or later.
 
 ## The numbers behind it
 
@@ -840,7 +838,7 @@ release; `sp.list_functions(validation_status=...)` gives the live numbers):
 | --- | --- | ---: |
 | `certified` | compared with a named external reference implementation (R, Stata, or the method authors' Python package) on identical inputs, within a pre-registered tolerance | 818 |
 | `validated` | known-truth simulation, published-number, coverage, or documented-convention evidence, but not in the main R/Stata harness | 530 |
-| `api_stable` | stable public interface; unit tests exist, but **no numerical-validation claim** | 914 |
+| `api_stable` | stable public interface; unit tests exist, but **no numerical-validation claim** | 922 |
 | `experimental` | method or API may still change | 4 |
 
 In other words, 1,348 of the 2,274 registered functions carry numerical

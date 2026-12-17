@@ -4,6 +4,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.56.0] — 2026-12-17
+
+Study protocols. One editable file declares an empirical study, a person or
+an agent runs it, every estimate is recorded, and anyone can check the
+record and rerun the numbers. No estimator is added and no estimate moves.
+
 ### Added
 
 - **Study protocols: declare a study, run it, let others check it.**

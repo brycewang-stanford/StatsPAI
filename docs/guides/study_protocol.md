@@ -20,9 +20,8 @@ It adds no estimator. Every step is a call to a public `sp` function that
 you could make yourself, and the numbers are the same.
 
 !!! note "Availability"
-    Study protocols are on the `main` branch and will be in the first release
-    after 1.55.0. Until then, install with
-    `pip install "statspai @ git+https://github.com/brycewang-stanford/StatsPAI"`.
+    Study protocols need StatsPAI 1.56.0 or later
+    (`pip install -U statspai`).
 
 ## A first study
 

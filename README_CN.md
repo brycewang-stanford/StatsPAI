@@ -46,8 +46,7 @@ statspai protocol verify study                      # 任何人都能运行这�
 
 我们模拟了 1,000 份真实效应为零的数据。事先声明的那个分析，有 5.3% 在 5% 水平上显著。把 72 个都说得过去的回归跑完再挑一个，比例是 39.8%（[脚本](examples/protocol_vs_search.py)）。搜索只要发生在记录之内，就会被看见。记录之外跑过什么、识别假设是否成立，它证明不了。[研究协议指南](docs/guides/study_protocol.md)逐条列出了检查能说明什么、不能说明什么。
 
-> 研究协议目前在 `main` 分支，会进入 1.55.0 之后的第一个版本。现在想试，可以运行
-> `pip install "statspai @ git+https://github.com/brycewang-stanford/StatsPAI"`。
+研究协议需要 StatsPAI 1.56.0 或更高版本。
 
 ## 数字凭什么可信
 
@@ -636,7 +635,7 @@ print(sp.list_functions(validation_status="certified")[:5])
 | --- | --- | ---: |
 | `certified` | 在相同输入上与指定的外部参考实现（R、Stata，或方法作者维护的 Python 包）对照，落在预注册容差之内 | 818 |
 | `validated` | 有已知真值模拟、已发表数字、覆盖率或有文档的约定差异等证据，但不在 R/Stata 主对齐 harness 中 | 530 |
-| `api_stable` | 公开接口稳定；有单元测试，但**不声明数值验证** | 914 |
+| `api_stable` | 公开接口稳定；有单元测试，但**不声明数值验证** | 922 |
 | `experimental` | 方法或 API 仍可能变化 | 4 |
 
 也就是说，2,274 个注册函数中有 1,348 个带有数值证据。覆盖面不等于验证，请检查你依赖的那些函数属于哪一档。

@@ -53,8 +53,8 @@ the points where a person has to agree. `sp.run_protocol` follows it and
 records every estimate. `statspai protocol verify` lets anyone check the
 record and run the study again. It shows which estimates were declared in
 advance and which were not. It cannot show what was run outside the record,
-or whether an identifying assumption is true. Protocols are on `main` and
-will be in the first release after 1.55.0.
+or whether an identifying assumption is true. Protocols need
+StatsPAI 1.56.0 or later.
 
 ## When to use something else
 
