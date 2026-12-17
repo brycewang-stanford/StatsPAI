@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.56.0 → next release: ⚠️ `sp.rdrobust` nearest-neighbour ties (2026-12-17)
+## 1.56.0 → 1.56.1: ⚠️ `sp.rdrobust` nearest-neighbour ties (2026-12-17)
 
 Correctness fix. Results move only in the case described.
 

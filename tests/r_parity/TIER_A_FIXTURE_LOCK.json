@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "9d9fca419263f1cc1912c1de7db0b93f4ca6bed49719bf1d253d8042a6f87766",
+  "aggregate_sha256": "d59dae47458c1c8f21a59ec7945ba462e2ffa053e5908fc71eba1189e4162e0c",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -2340,7 +2340,7 @@
     {
       "bytes": 15080,
       "path": "tests/r_parity/results/parity_table.tex",
-      "sha256": "a7acb05dba0c99f206a8ae0fa6963db5409c17043ccc54ba81d3bafe500fb595"
+      "sha256": "7c961bcddc5cda09b1ff3ae04e1d0907bc8a0bd8ec4386a156c9a2521b21e577"
     },
     {
       "bytes": 181288,
@@ -2350,7 +2350,7 @@
     {
       "bytes": 18100,
       "path": "tests/r_parity/results/parity_table_3way.tex",
-      "sha256": "182a5017e1d80a3f0a58cbf85064d6765ddae857c451e348ef5ef30145144a22"
+      "sha256": "f67f196b432a7de0126df03b3dd76778084ed4565342820456283906457c1181"
     },
     {
       "bytes": 13260,

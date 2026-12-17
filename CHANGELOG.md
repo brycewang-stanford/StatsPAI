@@ -4,6 +4,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.56.1] — 2026-12-17
+
+A correctness fix for `sp.rdrobust` and `sp.rdbwselect` on a score with ties
+and a cutoff that is not zero, and two spellings that `csdid` and `did` users
+reach for. No other estimate moves.
+
 ### Added
 
 - `sp.callaway_santanna(method=)` takes Stata `csdid`'s estimator names
