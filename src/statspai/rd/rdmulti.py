@@ -38,6 +38,23 @@ from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
 from ._core import _kernel_fn
 
+#: Column holding the score minus the cutoff in the frames given to rdrobust.
+_XC = "__statspai_xc"
+
+
+def _centred(frame: pd.DataFrame, x: str, c: float) -> pd.DataFrame:
+    """``frame`` with the score centred at ``c`` in the column ``_XC``.
+
+    ``rdmulti`` gives ``rdrobust`` the centred score with a cutoff of zero,
+    which is not the same call as the score with ``c``: rdrobust 4.0.0
+    measures nearest-neighbour distances on the score it is given, and
+    whether two neighbours of a grid point are tied can turn on the last
+    bit [BB: rdmulti 2.0.0, ``rdmc`` and ``rdms`` on a score rounded to
+    three decimals equal ``rdrobust(y, x - c)`` in all 27 cases where it
+    differs from ``rdrobust(y, x, c = c)``].
+    """
+    return frame.assign(**{_XC: frame[x].to_numpy(dtype=float) - c})
+
 
 def _robust_row(
     est: float,
@@ -527,7 +544,9 @@ def _rdmc_unit_cutoffs(
                 f"cutoff {c} has only {len(sub)} units assigned by "
                 f"{cutoff_var!r}; too few to estimate an RD effect"
             )
-        fit = _rdrobust(sub, y=y, x=x, c=float(c), kernel=kernel, **kw)
+        fit = _rdrobust(
+            _centred(sub, x, float(c)), y=y, x=_XC, c=0.0, kernel=kernel, **kw
+        )
         h = float(np.ravel(fit.model_info["bandwidth_h"])[0])
         ok = sub[[y, x]].notna().all(axis=1).to_numpy()
         xs = sub[x].to_numpy(dtype=float)[ok] - float(c)
@@ -988,7 +1007,15 @@ def _rdms_cumulative(
     xv = data[x].to_numpy(dtype=float)
 
     def _fit(frame: pd.DataFrame, score: str, c: float) -> Dict[str, Any]:
-        fit = _rdrobust(frame, y=y, x=score, c=c, kernel=kernel, alpha=alpha, **kw)
+        fit = _rdrobust(
+            _centred(frame, score, float(c)),
+            y=y,
+            x=_XC,
+            c=0.0,
+            kernel=kernel,
+            alpha=alpha,
+            **kw,
+        )
         detail = fit.detail
         assert detail is not None
         mi = fit.model_info

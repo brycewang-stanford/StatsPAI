@@ -158530,7 +158530,7 @@
       "tests/reference_parity/test_rd_cluster_cer_parity.py",
       "tests/reference_parity/test_rd_fuzzy_covs_level_R_parity.py",
       "tests/reference_parity/test_rd_masspoints_R_parity.py",
-      "tests/reference_parity/test_rdbwselect_comb_rules.py"
+      "tests/reference_parity/test_rd_nn_score_scale_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -201756,7 +201756,8 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Cross-language parity (bit-exact) vs rdmulti::rdmc 2.0.0 (Cattaneo, Titiunik, Vazquez-Bare & Keele) [R version 4.5.2 (2025-10-31), rdmulti 2.0.0]; tolerance per-cutoff coefficients, robust coefficients, robust SEs and the pooled weighted estimate 1e-9 rel; selected bandwidths 1e-5 rel -- tests/reference_parity/test_rdmulti_parity.py"
+      "Cross-language parity (bit-exact) vs rdmulti::rdmc 2.0.0 (Cattaneo, Titiunik, Vazquez-Bare & Keele) [R version 4.5.2 (2025-10-31), rdmulti 2.0.0]; tolerance per-cutoff coefficients, robust coefficients, robust SEs and the pooled weighted estimate 1e-9 rel; selected bandwidths 1e-5 rel -- tests/reference_parity/test_rdmulti_parity.py",
+      "tests/reference_parity/test_rd_nn_score_scale_R_parity.py"
     ],
     "validation_status": "certified"
   },
@@ -202208,6 +202209,7 @@
       "R parity module 89_rdms",
       "Stata parity module 89_rdms",
       "Cross-language parity (bit-exact) vs rdmulti::rdms; Stata side uses the rdms ado from the rdpackages GitHub mirror (rdmulti is not on SSC: ssc describe rdmulti returns r(601)), installed into a local gitignored ado path [R version 4.5.2 (2025-10-31), rdmulti 2.0.0]; tolerance rel_est<=1e-06, rel_se<=1e-06; parity module 89_rdms -- tests/r_parity/89_rdms.py",
+      "tests/reference_parity/test_rd_nn_score_scale_R_parity.py",
       "tests/reference_parity/test_rdms_points_parity.py",
       "tests/reference_parity/test_track_a_alias_equivalence.py"
     ],

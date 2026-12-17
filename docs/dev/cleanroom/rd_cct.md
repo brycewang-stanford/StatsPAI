@@ -48,7 +48,15 @@ multiply the kernel). Kernels: triangular `1-|u|`, Epanechnikov
   vector. [BB] Residuals live on the union of the `h` and `b` windows:
   - `nn`: nearest-neighbour residuals (CCT 2014 §5; ties: CCFT 2017 §2.2)
     computed among the union window's observations, used for both
-    variances;
+    variances. Under the 4.0.0 conventions the distances are measured on
+    the score as supplied, not on `x - c` [BB, 2026-12-17: on a score
+    rounded to three decimals with `c = 75`, R 4.0.0 `rdrobust(y, x, c = 75)`
+    and `rdrobust(y, x - 75)` differ in 45 of 200 samples, by up to 3e-3 in
+    `h`; StatsPAI equalled the second and now equals each (2e-9). On the
+    same score times 1000 (integers, exact differences) the two calls
+    agree. `rdmulti` 2.0.0 `rdmc` / `rdms` equal the centred call in all 27
+    cases where the two differ.] Test:
+    `test_rd_nn_score_scale_R_parity.py`;
   - plug-in (`hc0`..`hc3`, CCFT 2017 §2.2): residuals of the order-`p` fit
     at `h` (conventional) and of the order-`q` fit at `b` (robust); `hc1`
     scales by `sqrt(n/(n-k))` with `n` the union-window count and `k = p+1`

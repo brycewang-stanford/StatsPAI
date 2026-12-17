@@ -5,6 +5,17 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.56.0 → next release: ⚠️ `sp.rdrobust` nearest-neighbour ties (2026-12-17)
+
+Correctness fix. Results move only in the case described.
+
+| Call | Before | Now | What to do |
+| --- | --- | --- | --- |
+| `sp.rdrobust(..., c=c)` or `sp.rdbwselect(..., c=c)` with `c != 0`, the default `vce="nn"` and the default `rdrobust_version="4.0.0"`, on a score with ties or on a grid (rounded to a few decimals) | neighbours measured on `x - c`: the numbers of R `rdrobust(y, x - c)` | neighbours measured on `x`: the numbers of R `rdrobust(y, x, c = c)`. Bandwidths differ by up to about 3e-3 in relative terms, estimates by more when they are close to zero | re-run. For the old numbers, centre the score yourself and pass `c=0` |
+
+`sp.rdmc` and `sp.rdms` do not move. A cutoff of zero, a continuous score,
+`vce="hc0"` to `"hc3"`, `cluster=` and `rdrobust_version="4.1.1"` do not move.
+
 ## 1.53.0 → 1.54.0: ⚠️ `sp.cic` counterfactual ranks (2026-12-15)
 
 Correctness fix. Results move only where a rank or a quantile fell on a

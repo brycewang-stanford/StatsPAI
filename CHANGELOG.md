@@ -25,6 +25,21 @@ All notable changes to StatsPAI will be documented in this file.
   `'dr'`, `'ipw'`, `'reg'`; an agent reading the schema could not ask for
   `'drimp'`, `'stdipw'` or `'ipw_abadie'`. The list is now the one the
   function validates against.
+- **⚠️ `sp.rdrobust` / `sp.rdbwselect` on a score with ties and a cutoff that
+  is not zero.** With `vce="nn"` (the default) and the default
+  `rdrobust_version="4.0.0"`, nearest-neighbour distances were measured on
+  the score minus the cutoff. R `rdrobust` 4.0.0 measures them on the score
+  as supplied. The two are equal in exact arithmetic, but on a grid (a score
+  rounded to a few decimals) the last bit decides whether the neighbours on
+  the left and on the right of a value are tied. On such a score with
+  `c != 0` the bandwidth could be off by up to 3e-3 in relative terms and the
+  estimate by more (45 of 200 simulated samples moved; all 200 now agree
+  with R 4.0.0 to 2e-9, sharp and fuzzy). Nothing moves when the cutoff is
+  zero, when the score has no ties and no grid, with a plug-in or cluster
+  variance, or with `rdrobust_version="4.1.1"`. `sp.rdmc` and `sp.rdms` are
+  unchanged: `rdmulti` 2.0.0 hands `rdrobust` the centred score, and they
+  still do. Found while checking a book against a new release.
+  Test: `tests/reference_parity/test_rd_nn_score_scale_R_parity.py`.
 
 ## [1.56.0] — 2026-12-17
 

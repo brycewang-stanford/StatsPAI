@@ -581,6 +581,14 @@ def rdrobust(
         affected. Pick the release that matches the reference you compare
         with; neither is more correct.
 
+        Under ``'4.0.0'`` the nearest-neighbour distances are measured on
+        ``x`` as supplied, as R 4.0.0 does. On a score with ties or on a
+        grid, ``c=c`` and the same call on ``x - c`` with ``c=0`` can
+        therefore differ (bandwidths by up to about 3e-3 in relative
+        terms): the two subtractions round differently, and the last bit
+        decides whether two neighbours are equally far. Under ``'4.1.1'``
+        the tolerance removes the difference.
+
     Returns
     -------
     CausalResult
@@ -862,6 +870,9 @@ def rdrobust(
     Y, X_c, D, Z, _valid = _parse_data(
         data, y, x, c, fuzzy, covs, extra=_extra, return_mask=True
     )
+    # The score as supplied, row for row with ``X_c``: rdrobust 4.0.0
+    # measures nearest-neighbour distances on it (``_cct_bandwidth._RELEASES``).
+    _X_score = data[x].values.astype(float)[_valid]
     W_obs: Optional[np.ndarray] = None
     if weights is not None:
         W_obs = data[weights].to_numpy(dtype=float)[_valid]
@@ -916,6 +927,7 @@ def rdrobust(
                 diagnostics={"donut": donut, "n_remaining": int(keep.sum())},
             )
         Y, X_c = Y[keep], X_c[keep]
+        _X_score = _X_score[keep]
         if D is not None:
             D = D[keep]
         if Z is not None:
@@ -1034,8 +1046,8 @@ def rdrobust(
 
             _cct = cct_bandwidth(
                 Y,
-                X_c,
-                c=0.0,
+                _X_score,  # the selector centres it: the same X_c, bit for bit
+                c=c,
                 p=p,
                 q=q,
                 deriv=deriv,
@@ -1167,8 +1179,8 @@ def rdrobust(
             _bl, _br = b if isinstance(b, tuple) else (b, b)
             _cctvals = cct_bias_corrected(
                 Y,
-                X_c,
-                0.0,
+                _X_score,
+                c,
                 float(_hl),
                 float(_hr),
                 float(_bl),

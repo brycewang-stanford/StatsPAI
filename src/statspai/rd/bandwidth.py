@@ -353,6 +353,7 @@ def rdbwselect(
     # Apply valid mask
     Y = Y[valid]
     X_c = X_c[valid]
+    X_raw = X_raw[valid]
     if D is not None:
         D = D[valid]
     if covs_data is not None:
@@ -395,8 +396,8 @@ def rdbwselect(
     def _bw_for(method: str) -> Tuple[float, float, float, float]:
         out = cct_bandwidth(
             Y,
-            X_c,
-            c=0.0,  # X_c is already centred at the cutoff
+            X_raw,  # centred inside: the same X_c, bit for bit
+            c=c,
             p=p,
             q=q,
             deriv=deriv,

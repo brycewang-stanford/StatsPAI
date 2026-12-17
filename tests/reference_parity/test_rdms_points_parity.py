@@ -203,7 +203,9 @@ def test_cumulative_cutoff_is_rdrobust_at_that_cutoff(cumulative):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         res = sp.rdms(cumulative, y="y", x1="x", cutoff1=[33])
-        ref = sp.rdrobust(cumulative, y="y", x="x", c=33)
+        # rdmulti hands rdrobust the centred score, which on a score with
+        # ties is not the same call as c=33 (nearest-neighbour distances).
+        ref = sp.rdrobust(cumulative.assign(x=cumulative["x"] - 33), y="y", x="x", c=0)
     cr = res.cutoff_results[0]
     assert (cr["ci_lower"], cr["ci_upper"]) == pytest.approx(ref.ci, rel=1e-14)
 

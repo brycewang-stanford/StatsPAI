@@ -113,10 +113,24 @@ _FLOOR_EPS = 1e-8
 #: * ``nn_tie_tol``: relative tolerance of a tie between the distances to the
 #:   next value on the left and on the right in the nearest-neighbour
 #:   variance: exact in 4.0.0, ``sqrt(eps)`` in 4.1.1.
+#: * ``nn_on_score``: 4.0.0 measures those distances on the running variable
+#:   as supplied, not on its distance from the cutoff. ``x_j - x_i`` and
+#:   ``(x_j - c) - (x_i - c)`` are the same number in exact arithmetic and
+#:   can differ in the last bit, which decides whether two neighbours of a
+#:   grid point are tied [BB: R rdrobust 4.0.0 on a score rounded to three
+#:   decimals with ``c = 75`` against the same call on ``x - 75`` with
+#:   ``c = 0``, 45 of 200 samples apart by up to 3e-3; StatsPAI equalled the
+#:   second call and now equals both]. With the 4.1.1 tolerance the two
+#:   scales give the same neighbours, so the choice is not observable there
+#:   and the centred score is kept.
 _SQRT_EPS = math.sqrt(np.finfo(float).eps)
 _RELEASES: Dict[str, Dict[str, Any]] = {
-    "4.0.0": {"edge_pad": None, "nn_tie_tol": 0.0},
-    "4.1.1": {"edge_pad": 1.0 + _SQRT_EPS, "nn_tie_tol": _SQRT_EPS},
+    "4.0.0": {"edge_pad": None, "nn_tie_tol": 0.0, "nn_on_score": True},
+    "4.1.1": {
+        "edge_pad": 1.0 + _SQRT_EPS,
+        "nn_tie_tol": _SQRT_EPS,
+        "nn_on_score": False,
+    },
 }
 #: Stata and Python version numbers of the same releases.
 _RELEASE_ALIASES = {
@@ -565,6 +579,12 @@ def cct_bandwidth(
             x_scale, xc, y = sd_x, xc / sd_x, y / sd_y
     if fuzzy is not None and _perfect_compliance(fuzzy, xc):
         fuzzy = None  # sharp bandwidth under one-sided compliance (CCFT 2017)
+    # Scale of the nearest-neighbour distances, when it is not ``xc``.
+    x_nn = None
+    if conv["nn_on_score"] and c != 0:
+        x_nn = x
+    elif x_scale != 1.0:
+        x_nn = x_original
     left, right, n_core = _build_sides(
         y,
         xc,
@@ -572,7 +592,7 @@ def cct_bandwidth(
         fuzzy,
         weights,
         cluster,
-        x_nn=None if x_scale == 1.0 else x_original,
+        x_nn=x_nn,
         nn_tie_tol=conv["nn_tie_tol"],
     )
     if min(left.n, right.n) < q + 2:

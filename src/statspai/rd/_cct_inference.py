@@ -92,7 +92,8 @@ def _side_operators(
         ties = np.zeros(n_union, dtype=int)
         from ._nn_variance import nn_residuals
 
-        rho = nn_residuals(x_u, cols, ties, ties, nnmatch, side.nn_tie_tol)
+        x_dist = x_u if side.x_nn is None else side.x_nn[union]
+        rho = nn_residuals(x_dist, cols, ties, ties, nnmatch, side.nn_tie_tol)
         rho_cl = rho_bc = rho
     else:
         rho_cl = _plug_in_rows(side, fit_p, union, x_u, cols, vce, n_union)
@@ -223,11 +224,14 @@ def cct_bias_corrected(
     vce = str(vce).lower()
     if cluster is None and vce in ("cr1", "cr2", "cr3"):
         vce = "hc" + vce[2]
-    tie_tol = release_conventions(release)["nn_tie_tol"]
+    conv = release_conventions(release)
+    tie_tol = conv["nn_tie_tol"]
     y, x, covs, fuzzy, weights, cluster = _drop_incomplete(
         y, x, covs, fuzzy, weights, cluster
     )
     xc = x - c
+    # 4.0.0 measures nearest-neighbour distances on the score as supplied.
+    x_nn = x if conv["nn_on_score"] and c != 0 else None
     cols: List[np.ndarray] = [np.asarray(y, dtype=float)]
     if fuzzy is not None:
         cols.append(np.asarray(fuzzy, dtype=float))
@@ -247,7 +251,8 @@ def cct_bias_corrected(
                 mat[m],
                 None if w is None else w[m],
                 None if cl is None else cl[m],
-                nn_tie_tol=tie_tol,
+                None if x_nn is None else x_nn[m],
+                tie_tol,
             )
         )
     ops = [
