@@ -16,6 +16,17 @@ Python can skip MCP and call the same functions directly; `AGENTS.md` and
 
 ## 1. Install and register
 
+**Let the agent do it.** Paste this request into the agent you want to use;
+it runs the steps in this section itself and tells you what it installed:
+
+```
+--8<-- "docs/assets/agent-install-request.txt"
+```
+
+The same request is at
+[agent-install-request.txt](../assets/agent-install-request.txt) for agents
+that fetch it. **By hand**, the steps are:
+
 ```bash
 pip install statspai
 statspai mcp config --client claude-code

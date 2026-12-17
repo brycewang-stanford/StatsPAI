@@ -1,0 +1,7 @@
+Install StatsPAI (open-source Python toolkit for causal inference and econometrics) for me:
+1. In the Python environment this project uses (Python 3.10-3.13; create a virtual environment first if there is none), run: pip install -U statspai
+2. Run statspai doctor and tell me which StatsPAI version and Python it found.
+3. If you can use MCP servers: run statspai mcp config --client <client>, picking the closest of claude-code, codex, workbuddy, cursor, vscode, windsurf, gemini or claude-desktop, and apply what it prints. If your client is not on that list, add the mcpServers entry that statspai mcp config --client cursor prints. Then run statspai mcp doctor.
+4. If you can load skills: run statspai skill install, adding --target <your skills directory> if you are not Claude Code (WorkBuddy: ~/.workbuddy/skills, Gemini CLI: ~/.gemini/skills).
+5. Check it works: python -c "import statspai as sp; print(sp.__version__)"
+Setup guide for agents: https://brycewang-stanford.github.io/StatsPAI/tasks/ai-agents-mcp/

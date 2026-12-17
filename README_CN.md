@@ -82,7 +82,7 @@ statspai protocol verify study                      # 任何人都能运行这�
 1. 在这个项目使用的 Python 环境里（Python 3.10-3.13；没有就先建一个虚拟环境）运行：pip install -U statspai
 2. 运行 statspai doctor，告诉我它找到的 StatsPAI 版本和 Python 路径。
 3. 如果你能用 MCP 服务：运行 statspai mcp config --client <客户端>，从 claude-code、codex、workbuddy、cursor、vscode、windsurf、gemini、claude-desktop 里选最接近你的一个，按它的输出完成配置。不在列表里的客户端，用 statspai mcp config --client cursor 输出的 mcpServers 配置。然后运行 statspai mcp doctor。
-4. 如果你能加载 skills：运行 statspai skill install --target <你的 skills 目录>（默认 ~/.claude/skills）。
+4. 如果你能加载 skills：运行 statspai skill install；你不是 Claude Code 的话，加 --target <你的 skills 目录>（WorkBuddy：~/.workbuddy/skills，Gemini CLI：~/.gemini/skills）。
 5. 验证安装：python -c "import statspai as sp; print(sp.__version__)"
 Agent 配置指南：https://brycewang-stanford.github.io/StatsPAI/tasks/ai-agents-mcp/
 ```

@@ -22,6 +22,10 @@ against a known truth, or not yet.
 pip install statspai
 ```
 
+Or let your coding agent do it: paste
+[this request](getting-started.md#1-install) into Claude Code, Codex,
+WorkBuddy or Cursor and it installs StatsPAI and connects the MCP server.
+
 ```python
 import statspai as sp
 
@@ -199,13 +203,32 @@ sp.function_schema('dml')                # JSON schema: args, types, returns
 
 ## Installation
 
-```bash
-pip install statspai                       # core
-pip install 'statspai[plotting]'           # seaborn + plotly (matplotlib is core)
-pip install 'statspai[fixest]'             # pyfixest HDFE
-pip install 'statspai[deepiv]'             # PyTorch (Deep IV, TARNet)
-pip install 'statspai[text]'               # sentence-transformers for sbert
-```
+=== "Ask your coding agent"
+
+    In Claude Code, Codex, WorkBuddy, Cursor, Gemini CLI or any agent that can
+    run commands on your computer, paste:
+
+    ```
+    --8<-- "docs/assets/agent-install-request.txt"
+    ```
+
+    The agent installs StatsPAI into the project's environment, connects the
+    MCP server and the analysis skill where its client supports them, and
+    reports the version it installed. Web chats (ChatGPT, claude.ai, Doubao
+    on the web) cannot run programs on your computer: use a desktop or
+    command-line agent, or install it yourself. The same request is at
+    [agent-install-request.txt](assets/agent-install-request.txt) for agents
+    that fetch it.
+
+=== "Install it yourself"
+
+    ```bash
+    pip install statspai                       # core
+    pip install 'statspai[plotting]'           # seaborn + plotly (matplotlib is core)
+    pip install 'statspai[fixest]'             # pyfixest HDFE
+    pip install 'statspai[deepiv]'             # PyTorch (Deep IV, TARNet)
+    pip install 'statspai[text]'               # sentence-transformers for sbert
+    ```
 
 ## Citation
 

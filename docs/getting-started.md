@@ -6,20 +6,39 @@ block below is runnable as-is against a bundled dataset.
 
 ## 1. Install
 
-```bash
-pip install StatsPAI
-```
+=== "Ask your coding agent"
 
-That is all you need for the core estimators. Optional extras pull in heavier
-backends only when you want them:
+    In Claude Code, Codex, WorkBuddy, Cursor, Gemini CLI or any agent that can
+    run commands on your computer, paste:
 
-```bash
-pip install "StatsPAI[plotting]"   # seaborn / plotly (matplotlib is in the core install)
-pip install "StatsPAI[bayes]"      # PyMC + ArviZ for Bayesian estimators
-pip install "StatsPAI[tune]"       # Optuna for tuned meta-learners / Auto-CATE
-pip install "StatsPAI[rd-cct]"     # rdrobust for exact CCT RD parity
-pip install "StatsPAI[performance]"# JAX backend for fast feols / bootstrap
-```
+    ```
+    --8<-- "docs/assets/agent-install-request.txt"
+    ```
+
+    The agent installs StatsPAI into the project's environment, connects the
+    MCP server and the analysis skill where its client supports them, and
+    reports the version it installed. Web chats (ChatGPT, claude.ai, Doubao
+    on the web) cannot run programs on your computer: use a desktop or
+    command-line agent, or install it yourself. The same request is at
+    [agent-install-request.txt](assets/agent-install-request.txt) for agents
+    that fetch it.
+
+=== "Install it yourself"
+
+    ```bash
+    pip install StatsPAI
+    ```
+
+    That is all you need for the core estimators. Optional extras pull in
+    heavier backends only when you want them:
+
+    ```bash
+    pip install "StatsPAI[plotting]"   # seaborn / plotly (matplotlib is in the core install)
+    pip install "StatsPAI[bayes]"      # PyMC + ArviZ for Bayesian estimators
+    pip install "StatsPAI[tune]"       # Optuna for tuned meta-learners / Auto-CATE
+    pip install "StatsPAI[rd-cct]"     # rdrobust for exact CCT RD parity
+    pip install "StatsPAI[performance]"# JAX backend for fast feols / bootstrap
+    ```
 
 ## 2. One import
 
