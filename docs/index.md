@@ -1,12 +1,13 @@
 ---
-title: Python econometrics and causal inference for researchers and AI agents
-description: Open-source, agent-native Python toolkit for econometrics and causal inference - DiD, IV, RD, synthetic control, fixed effects, DML - validation-tiered against Stata and R.
+title: Agent-native Python econometrics and causal inference you can check
+description: Open-source, agent-native Python toolkit for econometrics and causal inference - DiD, IV, RD, synthetic control, fixed effects, DML. An AI agent runs the analysis, a study protocol records every estimate, and each function is validation-tiered against Stata and R.
 ---
 
 # StatsPAI
 
-**StatsPAI is an open-source Python toolkit for econometrics and causal
-inference, built so that researchers and AI agents use the same API.** One
+**StatsPAI is an open-source, agent-native Python toolkit for econometrics
+and causal inference: an AI agent can run the analysis, and you can check
+what it did.** Researchers and agents use the same API. One
 `import statspai as sp` covers regression with robust and clustered standard
 errors, high-dimensional fixed effects, instrumental variables, staggered
 difference-in-differences, regression discontinuity, synthetic control,

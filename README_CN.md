@@ -1,10 +1,10 @@
 [English](https://github.com/brycewang-stanford/statspai/blob/main/README.md) | 简体中文
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/brycewang-stanford/StatsPAI/main/docs/logo/readme-1.png" alt="StatsPAI - Stata 与 R 的 Python 平替工具包" width="780">
+  <img src="https://raw.githubusercontent.com/brycewang-stanford/StatsPAI/main/docs/logo/readme-1.png" alt="StatsPAI - Agent 原生的 Python 计量与因果推断工具包" width="780">
 </p>
 
-# StatsPAI：让 AI 做实证，每一步都有规范、可修改、能查账
+# StatsPAI：Agent 原生，让 AI 做实证，每一步都有规范、可修改、能查账
 
 [![PyPI version](https://img.shields.io/pypi/v/StatsPAI.svg)](https://pypi.org/project/StatsPAI/)
 [![Python versions](https://img.shields.io/pypi/pyversions/StatsPAI.svg)](https://pypi.org/project/StatsPAI/)
@@ -25,7 +25,7 @@
   论文已发表于 <strong><em>Journal of Open Source Software</em>（JOSS）</strong>：Wang &amp; Rozelle (2026), 11(125), 10604 · <a href="https://doi.org/10.21105/joss.10604">doi:10.21105/joss.10604</a>
 </p>
 
-StatsPAI 是写给实证研究者的 Python 工具包。一次 `import statspai as sp`，就能完成日常的 Stata / R 工作，从回归到双重差分、工具变量、断点回归、合成控制和双重机器学习。人和 AI Agent 调用同一套函数，得到同样的数字。
+StatsPAI 是写给实证研究者、面向 Agent 设计的 Python 工具包。一次 `import statspai as sp`，就能完成日常的 Stata / R 工作，从回归到双重差分、工具变量、断点回归、合成控制和双重机器学习。人和 AI Agent 调用同一套函数，得到同样的数字：每个函数都用机器可读的 schema 说明自己，随包的 MCP 服务让 Agent 直接调用。
 
 ## 让 Agent 做实证，也能查它做了什么
 

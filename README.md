@@ -3,10 +3,10 @@
 <!-- mcp-name: io.github.brycewang-stanford/statspai -->
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/brycewang-stanford/StatsPAI/main/docs/logo/readme-1.png" alt="StatsPAI - Python-native Stata and R replacement for applied causal inference" width="780">
+  <img src="https://raw.githubusercontent.com/brycewang-stanford/StatsPAI/main/docs/logo/readme-1.png" alt="StatsPAI - agent-native econometrics and causal inference for Python" width="780">
 </p>
 
-# StatsPAI: econometrics and causal inference that an AI agent can run and you can check
+# StatsPAI: agent-native econometrics and causal inference that an AI agent can run and you can check
 
 [![PyPI version](https://img.shields.io/pypi/v/StatsPAI.svg)](https://pypi.org/project/StatsPAI/)
 [![Python versions](https://img.shields.io/pypi/pyversions/StatsPAI.svg)](https://pypi.org/project/StatsPAI/)
@@ -27,11 +27,13 @@
   Published in the <strong><em>Journal of Open Source Software</em> (JOSS)</strong>: Wang &amp; Rozelle (2026), 11(125), 10604 · <a href="https://doi.org/10.21105/joss.10604">doi:10.21105/joss.10604</a>
 </p>
 
-StatsPAI is a Python toolkit for empirical researchers. One `import statspai
+StatsPAI is an agent-native Python toolkit for empirical researchers. One `import statspai
 as sp` covers the everyday Stata and R workflow, from regression to difference-
 in-differences, instrumental variables, regression discontinuity, synthetic
 control and double machine learning. A person and an AI agent call the same
-functions and get the same numbers.
+functions and get the same numbers: every function describes itself in a
+machine-readable schema, and the bundled MCP server lets an agent call it
+directly.
 
 ## Let an agent do the empirical work, and check what it did
 

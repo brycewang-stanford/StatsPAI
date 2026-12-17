@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "StatsPAI",
-  "description": "Python package for causal inference and applied econometrics: regression with high-dimensional fixed effects, IV, difference-in-differences (including staggered designs), regression discontinuity, synthetic control, matching, double machine learning, panel, time-series and spatial models. One import, structured result objects, and an MCP server for AI agents. Estimates are checked against R and Stata on the same data.",
+  "description": "Python package for causal inference and applied econometrics: regression with high-dimensional fixed effects, IV, difference-in-differences (including staggered designs), regression discontinuity, synthetic control, matching, double machine learning, panel, time-series and spatial models. Agent-native: one import, self-describing functions and an MCP server for AI agents; study protocols record every estimate so anyone can check it. Estimates are checked against R and Stata on the same data.",
   "excludeFolders": ["tests", "docs/dev", "benchmarks", "rust"],
   "excludeFiles": ["CHANGELOG.md", "MIGRATION.md"],
   "rules": [

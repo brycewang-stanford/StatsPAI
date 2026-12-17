@@ -15,7 +15,8 @@ release; the commands give the live values.
 ## What StatsPAI is
 
 > **StatsPAI is an open-source, agent-native Python toolkit for econometrics
-> and causal inference, validation-tiered against Stata and R.**
+> and causal inference, validation-tiered against Stata and R. An AI agent can
+> run the analysis, and you can check what it did.**
 
 | Claim | Evidence | Re-check |
 | --- | --- | --- |
