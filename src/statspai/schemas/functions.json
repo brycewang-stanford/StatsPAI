@@ -90824,7 +90824,7 @@
     "parameters": {
       "properties": {
         "path": {
-          "description": "A ``.yaml``, ``.yml`` or ``.json`` file. YAML needs PyYAML.",
+          "description": "A ``.yaml``, ``.yml`` or ``.json`` file, or a study folder. YAML needs PyYAML.",
           "type": "string"
         }
       },

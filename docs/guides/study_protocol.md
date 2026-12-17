@@ -65,11 +65,11 @@ print(run)
 Study protocol: Minimum wages and teen employment
 status complete, verdict caution
 
-step                    role       call                  status  estimate  se        95% CI                gate
-main                    primary    sp.did_workflow       done    -0.03298  0.007765  [-0.04819, -0.01776]  CAUTION
-other_comparison_group  variation  sp.callaway_santanna  done    -0.0323   0.007293  [-0.0466, -0.01801]   -
-sun_abraham             variation  sp.sun_abraham        done    -0.03298  0.007772  [-0.04825, -0.01771]  -
-imputation              variation  sp.did_imputation     done    -0.03511  0.006899  [-0.04863, -0.02159]  -
+step                    role       call                  status  estimate  se        95% CI                p          gate
+main                    primary    sp.did_workflow       done    -0.03298  0.007765  [-0.04819, -0.01776]  2.166e-05  CAUTION
+other_comparison_group  variation  sp.callaway_santanna  done    -0.0323   0.007293  [-0.0466, -0.01801]   9.448e-06  -
+sun_abraham             variation  sp.sun_abraham        done    -0.03298  0.007772  [-0.04825, -0.01771]  2.632e-05  -
+imputation              variation  sp.did_imputation     done    -0.03511  0.006899  [-0.04863, -0.02159]  3.598e-07  -
 
 ! main: caution: steps.sensitivity.status = caution (rule: not_in ['fail', 'caution']; sign survives a violation as large as the largest pre-treatment one (Rambachan and Roth 2023))
 
@@ -108,8 +108,8 @@ print(iv)
 ```
 
 ```text
-first_stage     diagnostic  sp.effective_f_test     done    -         -         -                   CAUTION
-main            primary     sp.ivreg                done    0.1323    0.04858   [0.03704, 0.2275]   -
+first_stage     diagnostic  sp.effective_f_test     done    -         -         -                   -          CAUTION
+main            primary     sp.ivreg                done    0.1323    0.04858   [0.03704, 0.2275]   0.006502   -
 ...
 weak_iv_robust: ar_stat = 6.881, ar_df = [1, 3003], ar_pvalue = 0.008755, ar_ci = [0.0384, 0.2612], ...
 

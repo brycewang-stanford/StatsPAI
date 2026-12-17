@@ -327,7 +327,8 @@ def load_protocol(path: PathLike) -> AnalysisProtocol:
     Parameters
     ----------
     path : path
-        A ``.yaml``, ``.yml`` or ``.json`` file. YAML needs PyYAML.
+        A ``.yaml``, ``.yml`` or ``.json`` file, or a study folder. YAML
+        needs PyYAML.
 
     Returns
     -------
@@ -346,6 +347,8 @@ def load_protocol(path: PathLike) -> AnalysisProtocol:
     'regress'
     """
     target = os.fspath(path)
+    if os.path.isdir(target):
+        target = find_protocol(target)
     return AnalysisProtocol(_spec.read(target), path=target)
 
 

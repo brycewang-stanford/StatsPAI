@@ -19,6 +19,8 @@ estimator.
 4. Complete: report the primary estimate with SE and interval, **every check
    that was not met**, the declared variations, and the number of estimates
    that were not declared. Take them from `report.md` in the folder.
+   Describe the model from the call printed there: name the covariates that
+   are in the formula and no others.
 5. `statspai protocol verify <folder>` before you say it reproduces.
 
 ## If there is none and one is wanted

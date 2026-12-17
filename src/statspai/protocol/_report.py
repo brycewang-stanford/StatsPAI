@@ -9,7 +9,8 @@ LIMITS = (
     "estimate made through this protocol's ledger, and whether the numbers come "
     "out again from the same data. What it does not show: analyses run outside "
     "the ledger, whether the data had been looked at before the protocol was "
-    "written, or whether the identifying assumption is true."
+    "written, who typed the name on a checkpoint, or whether the identifying "
+    "assumption is true."
 )
 
 _MARK = {"pass": "PASS", "caution": "CAUTION", "stop": "STOP"}
@@ -102,6 +103,7 @@ def _steps_rows(state: Dict[str, Any]) -> List[List[str]]:
                 num(h.get("estimate")),
                 num(h.get("std_error")),
                 interval(h.get("ci")),
+                num(h.get("p_value")),
                 worst,
             ]
         )
@@ -114,7 +116,7 @@ def text(state: Dict[str, Any]) -> str:
         f"status {state['status']}, verdict {verdict(state)}",
         "",
     ]
-    head = ["step", "role", "call", "status", "estimate", "se", "95% CI", "gate"]
+    head = ["step", "role", "call", "status", "estimate", "se", "95% CI", "p", "gate"]
     rows = [head] + _steps_rows(state)
     widths = [max(len(r[i]) for r in rows) for i in range(len(head))]
     for r in rows:
@@ -126,6 +128,10 @@ def text(state: Dict[str, Any]) -> str:
     for s in state["steps"]:
         if s.get("status") == "waiting":
             notes.append(f"waiting at {s['id']}: {s['checkpoint']['question']}")
+            notes.append(
+                f"a person answers with: statspai protocol approve <folder> {s['id']} "
+                "--by <name> --note <why>; then run it again"
+            )
         if s.get("error"):
             notes.append(f"{s['id']}: {s['error']}")
         for g in s.get("gates") or []:
@@ -222,8 +228,8 @@ def markdown(state: Dict[str, Any]) -> str:
     out += [
         "## Steps",
         "",
-        "| Step | Role | Call | Status | Estimate | SE | 95% CI | Checks |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Step | Role | Call | Status | Estimate | SE | 95% CI | p | Checks |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     out += ["| " + " | ".join(r) + " |" for r in _steps_rows(state)]
     read = [s for s in state["steps"] if s.get("values")]

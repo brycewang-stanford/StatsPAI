@@ -166,6 +166,8 @@ def test_file_round_trip(name, tmp_path):
     p = _reg(checkpoint=True, title='A "quoted" title: 100%')
     p.save(tmp_path / name)
     assert sp.load_protocol(tmp_path / name).to_dict() == p.to_dict()
+    folder = p.save(tmp_path / "study")
+    assert sp.load_protocol(tmp_path / "study").path == folder
 
 
 @pytest.mark.parametrize(

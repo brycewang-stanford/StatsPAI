@@ -743,7 +743,7 @@ def _make_parser() -> argparse.ArgumentParser:
     )
     p_pinit.add_argument("--title", default="")
     p_pshow = protocol_sub.add_parser("show", help="Check a protocol and print it.")
-    p_pshow.add_argument("file")
+    p_pshow.add_argument("file", help="The protocol file or its folder.")
     p_prun = protocol_sub.add_parser(
         "run", help="Run it. Exit code 0 complete, 3 waiting, 1 stopped."
     )
