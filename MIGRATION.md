@@ -19,6 +19,18 @@ The new `nonabsorbing=` and `first_treatment=` arguments change nothing
 unless passed. On a panel whose treatment switches back off, a call without
 them returns the same estimate as before and adds a `UserWarning`.
 
+## 1.57.0 → next release: ⚠️ `sp.rdrobust` with `stdvars=True` on tied scores (2026-12-18)
+
+Correctness fix. Results move only in the case described.
+
+| Call | Before | Now | What to do |
+| --- | --- | --- | --- |
+| `sp.rdrobust(..., stdvars=True)` or `sp.rdbwselect(..., stdvars=True)` with bandwidths selected, the default `vce="nn"` and the default `rdrobust_version="4.0.0"`, on a score with ties or on a grid | standardised with numpy's standard deviation, estimate on the score itself | standardised with R's `sd()` of the sorted score, estimate on the score divided and multiplied back, as R `rdrobust` 4.0.0. Bandwidths and robust SEs differ by up to about 2e-2 in relative terms | re-run |
+
+With `vce="hc0"` to `"hc3"` or `cluster=` the same call moved by up to
+6e-6 on a few tied samples, also to R's numbers. Without `stdvars=True`,
+with `h` given, and with `rdrobust_version="4.1.1"` nothing moves.
+
 ## 1.56.0 → 1.56.1: ⚠️ `sp.rdrobust` nearest-neighbour ties (2026-12-17)
 
 Correctness fix. Results move only in the case described.

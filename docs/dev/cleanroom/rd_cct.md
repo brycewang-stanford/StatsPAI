@@ -56,7 +56,22 @@ multiply the kernel). Kernels: triangular `1-|u|`, Epanechnikov
     same score times 1000 (integers, exact differences) the two calls
     agree. `rdmulti` 2.0.0 `rdmc` / `rdms` equal the centred call in all 27
     cases where the two differ.] Test:
-    `test_rd_nn_score_scale_R_parity.py`;
+    `test_rd_nn_score_scale_R_parity.py`.
+    With `stdvars = TRUE` under the 4.0.0 conventions the selector runs on
+    `x / s` and `c / s`, `s` being R's `sd()` of the score sorted
+    ascending, so the distances are measured on `x / s`; the estimate
+    after selection runs on `x / s * s`. With `h` given, `stdvars` changes
+    nothing [BB, 2026-12-18: R 4.0.0 `stdvars = TRUE` equals its own call
+    on `(y / sd(y), x / s, c / s)` with `s = sd(sort(x))` on 40 of 40
+    samples, and on 25 of 25 where `sd(sort(x))` and
+    `sqrt(sum((x - mean(x))^2) / (n - 1))` differ in the last bit (the
+    second matched 4); unsorted `s` missed 35 of 40. The robust SE equals
+    a fixed-bandwidth call on `x / s * s` in 240 of 240 samples and on
+    `x` in 149. R 4.5.2 `var()` on arm64 macOS: two-pass mean, squared
+    deviations added in order with the last `n % 8` terms fused
+    (`_r_sd`), equal on 23,200 vectors. All 1,920 runs (four grids, eight
+    option sets) now agree to 1e-9; before, 1,769 did not.] Test:
+    `test_rd_stdvars_ties_R_parity.py`;
   - plug-in (`hc0`..`hc3`, CCFT 2017 §2.2): residuals of the order-`p` fit
     at `h` (conventional) and of the order-`q` fit at `b` (robust); `hc1`
     scales by `sqrt(n/(n-k))` with `n` the union-window count and `k = p+1`

@@ -123,15 +123,71 @@ _FLOOR_EPS = 1e-8
 #:   second call and now equals both]. With the 4.1.1 tolerance the two
 #:   scales give the same neighbours, so the choice is not observable there
 #:   and the centred score is kept.
+#: * ``std_on_score``: ``stdvars = TRUE`` in 4.0.0 divides the running
+#:   variable as supplied, and the cutoff, by R's ``sd()`` of the score
+#:   sorted ascending, and measures the neighbour distances on that
+#:   quotient (see :func:`_r_sd`). Exact ties make the last bit of the
+#:   standard deviation observable. 4.1.1 is left as it was: its tolerance
+#:   hides the last bit, and Track A 06 / 88 / 89 run on it.
 _SQRT_EPS = math.sqrt(np.finfo(float).eps)
 _RELEASES: Dict[str, Dict[str, Any]] = {
-    "4.0.0": {"edge_pad": None, "nn_tie_tol": 0.0, "nn_on_score": True},
+    "4.0.0": {
+        "edge_pad": None,
+        "nn_tie_tol": 0.0,
+        "nn_on_score": True,
+        "std_on_score": True,
+    },
     "4.1.1": {
         "edge_pad": 1.0 + _SQRT_EPS,
         "nn_tie_tol": _SQRT_EPS,
         "nn_on_score": False,
+        "std_on_score": False,
     },
 }
+
+
+def _fma(a: float, b: float, c: float) -> float:
+    """``a * b + c`` rounded once (``math.fma`` exists from Python 3.13)."""
+    fma = getattr(math, "fma", None)
+    if fma is not None:
+        return float(fma(a, b, c))
+    from fractions import Fraction
+
+    return float(Fraction(a) * Fraction(b) + Fraction(c))
+
+
+def _r_sd(v: np.ndarray) -> float:
+    """R's ``sd(v)``, bit for bit, as R 4.5 computes it on arm64 macOS.
+
+    The mean takes two passes, ``m = sum(v) / n`` then
+    ``m + sum(v - m) / n``, each sum taken in order. The squared deviations
+    are added in order, each product rounded on its own, except for the
+    last ``n % 8`` terms, where the product and the addition are rounded
+    once (fused multiply-add). The variance divides by ``n - 1``.
+
+    [BB: R 4.5.2 on arm64 macOS, where ``long double`` is ``double``.
+    ``var()`` and ``sd()`` equalled this on 20,000 random vectors of length
+    2 to 12 and on 3,200 sorted samples of 200 to 2,000 values rounded to
+    0 to 3 decimals; ``mean()`` equalled the two-pass mean on the 20,000.
+    Without the fused tail 14 of the 3,000 differed; numpy's ``np.std``
+    differed on 179 of the first 200.] R's ``?sum`` says it accumulates in
+    extended precision where the platform has it (80 bits on x86_64), so R
+    elsewhere need not give the same last bit (not checked); the R golden
+    files of this package are produced on arm64 macOS.
+    """
+    v = np.asarray(v, dtype=float)
+    n = v.size
+    m = float(np.cumsum(v)[-1]) / n
+    if math.isfinite(m):
+        m = m + float(np.cumsum(v - m)[-1]) / n
+    d = v - m
+    body = n - n % 8
+    s = float(np.cumsum(d[:body] * d[:body])[-1]) if body else 0.0
+    for a in d[body:]:
+        s = _fma(float(a), float(a), s)
+    return math.sqrt(s / (n - 1))
+
+
 #: Stata and Python version numbers of the same releases.
 _RELEASE_ALIASES = {
     "10.0.0": "4.0.0",
@@ -573,18 +629,24 @@ def cct_bandwidth(
     conv = release_conventions(release)
     edge_pad = conv["edge_pad"]
     x_scale, x_original = 1.0, xc
-    if stdvars:
+    # Scale of the nearest-neighbour distances, when it is not ``xc``.
+    x_nn = x if conv["nn_on_score"] and c != 0 else None
+    if stdvars and conv["std_on_score"]:
+        # R's sd() of the score and of the outcome, both in the order of the
+        # sorted score (see _RELEASES["4.0.0"] and _r_sd).
+        by_x = np.argsort(x, kind="stable")
+        sd_x, sd_y = _r_sd(x[by_x]), _r_sd(np.asarray(y, dtype=float)[by_x])
+        if sd_x > 0 and sd_y > 0:  # a constant column is refused below
+            x_std = x / sd_x
+            x_scale, xc, y, x_nn = sd_x, x_std - c / sd_x, y / sd_y, x_std
+    elif stdvars:
         sd_x, sd_y = float(np.std(xc, ddof=1)), float(np.std(y, ddof=1))
         if sd_x > 0 and sd_y > 0:  # a constant column is refused below
             x_scale, xc, y = sd_x, xc / sd_x, y / sd_y
+            if x_nn is None:
+                x_nn = x_original
     if fuzzy is not None and _perfect_compliance(fuzzy, xc):
         fuzzy = None  # sharp bandwidth under one-sided compliance (CCFT 2017)
-    # Scale of the nearest-neighbour distances, when it is not ``xc``.
-    x_nn = None
-    if conv["nn_on_score"] and c != 0:
-        x_nn = x
-    elif x_scale != 1.0:
-        x_nn = x_original
     left, right, n_core = _build_sides(
         y,
         xc,
@@ -688,6 +750,10 @@ def cct_bandwidth(
         "h_right": float(h_r) * x_scale,
         "b_left": float(b_l) * x_scale,
         "b_right": float(b_r) * x_scale,
+        # 4.0.0 under stdvars: the estimation step after selection sees the
+        # score multiplied back, x / s * s, whose last bit can differ from x
+        # (see sp.rdrobust).
+        "score_scale": x_scale if (stdvars and conv["std_on_score"]) else None,
     }
 
 

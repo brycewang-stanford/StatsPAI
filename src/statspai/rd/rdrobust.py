@@ -553,9 +553,13 @@ def rdrobust(
     stdvars : bool, default False
         Divide the outcome and the centred running variable by their
         standard deviations before selecting the bandwidth and scale the
-        bandwidth back. The selectors are scale equivariant, so this only
+        bandwidth back. The selectors are scale equivariant, so this
         guards against overflow and underflow with a score of very large or
-        very small magnitude; nearest-neighbour distances and mass-point
+        very small magnitude. On a score with ties it also decides which
+        neighbours are tied in the nearest-neighbour variance: under
+        ``rdrobust_version='4.0.0'`` the distances are measured on the score
+        divided by R's ``sd()`` of the sorted score, and the estimate is
+        computed on that quotient multiplied back, as R does. Mass-point
         counts stay on the original score. ``False`` is the default of R
         ``rdrobust`` 4.0.0; from 4.1.1 / Stata 11.1.1 the reference
         packages default to on.
@@ -1177,9 +1181,19 @@ def rdrobust(
 
             _hl, _hr = h if isinstance(h, tuple) else (h, h)
             _bl, _br = b if isinstance(b, tuple) else (b, b)
+            # rdrobust 4.0.0 with stdvars = TRUE estimates, after selecting
+            # the bandwidths, on the score divided by its sd and multiplied
+            # back. On a gridded score that changes which neighbours are tied
+            # in the nearest-neighbour variance [BB: R rdrobust 4.0.0, 240
+            # samples on four grids, robust SE equal only with x / s * s;
+            # with a bandwidth given, stdvars changes nothing].
+            _x_est = _X_score
+            _s_std = None if _cct is None else _cct.get("score_scale")
+            if _s_std:
+                _x_est = (_X_score / _s_std) * _s_std
             _cctvals = cct_bias_corrected(
                 Y,
-                _X_score,
+                _x_est,
                 c,
                 float(_hl),
                 float(_hr),

@@ -195,9 +195,12 @@ def rdbwselect(
     stdvars : bool, default False
         Divide the outcome and the centred running variable by their
         standard deviations before selecting, and scale the bandwidths
-        back. The selectors are scale equivariant, so the result moves only
-        by rounding error; nearest-neighbour distances and mass-point counts
-        stay on the original score. ``False`` is R ``rdrobust`` 4.0.0's
+        back. The selectors are scale equivariant, so without ties the
+        result moves only by rounding error. With ties, under
+        ``rdrobust_version='4.0.0'``, the nearest-neighbour distances are
+        measured on the score divided by R's ``sd()`` of the sorted score,
+        as R does, which can change the bandwidths. Mass-point counts stay
+        on the original score. ``False`` is R ``rdrobust`` 4.0.0's
         default; 4.1.1 / Stata 11.1.1 default to on.
     rdrobust_version : {'4.0.0', '4.1.1'}, default '4.0.0'
         Release of the reference package whose numerical conventions are

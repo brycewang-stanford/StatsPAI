@@ -174,10 +174,11 @@ class Side:
             _, codes = np.unique(np.asarray(cluster)[order], return_inverse=True)
             self.cluster = codes
         #: Running variable on the scale the nearest-neighbour distances are
-        #: measured on, when that is not ``x`` (``stdvars``: the fits use the
-        #: standardised score, the neighbour sets the original one, so that
-        #: equidistant neighbours on a grid stay tied; black box, R rdrobust
-        #: 4.0.0 ``stdvars = TRUE`` against the same call on ``x / sd(x)``).
+        #: measured on, when that is not ``x``: the score as supplied under
+        #: the 4.0.0 conventions with ``c != 0``, and under ``stdvars`` the
+        #: score divided by R's ``sd()`` (4.0.0) or the unscaled centred score
+        #: (4.1.1, whose tie tolerance makes the two the same). See
+        #: ``_cct_bandwidth._RELEASES``.
         self.x_nn: Optional[np.ndarray] = (
             None if x_nn is None else np.asarray(x_nn, dtype=float)[order]
         )

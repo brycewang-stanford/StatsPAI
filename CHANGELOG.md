@@ -67,6 +67,20 @@ All notable changes to StatsPAI will be documented in this file.
   belong to the regression. They now leave both, as under Stata's
   `vce(cluster)`. Results move only where the cluster column has missing
   values.
+- **`sp.rdrobust` / `sp.rdbwselect` with `stdvars=True` on a score with
+  ties.** Under the default `rdrobust_version="4.0.0"` and `vce="nn"`, R
+  `rdrobust` 4.0.0 selects the bandwidths on the score divided by R's
+  `sd()` of the sorted score, and then estimates on that quotient multiplied
+  back. On a grid the last bit of both decides which neighbours are tied.
+  StatsPAI used numpy's standard deviation and the score itself, so on a
+  tied score the bandwidths or the robust SE could differ from R by up to
+  2e-2 in relative terms (1,769 of 1,920 simulated runs). All 1,920 now
+  agree with R 4.0.0 to 1e-9. With a plug-in or cluster variance
+  (`vce="hc0"` to `"hc3"`, `cluster=`) the numbers moved by up to 6e-6 on
+  a few samples, also to R's (2e-11 on 160 runs). Without ties only
+  rounding moves (3e-11). Nothing moves without `stdvars=True`, with `h`
+  given, or with `rdrobust_version="4.1.1"`. Test:
+  `tests/reference_parity/test_rd_stdvars_ties_R_parity.py`.
 
 ## [1.57.0] — 2026-12-18
 
