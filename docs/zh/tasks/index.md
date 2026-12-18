@@ -1,5 +1,5 @@
 ---
-description: 按要做的分析找页面，包括双重差分、固定效应、工具变量、断点回归、回归结果表、从 Stata 迁移和 AI 智能体。每页都附有经过测试的 Python 代码。
+description: 按要做的分析找页面，包括双重差分、固定效应、工具变量、断点回归、合成控制、双重机器学习、回归结果表、从 Stata 迁移和 AI 智能体。每页都附有经过测试的 Python 代码。
 ---
 
 # 用 Python 做实证分析：按任务查找
@@ -12,6 +12,8 @@ description: 按要做的分析找页面，包括双重差分、固定效应、�
 | 吸收个体和年份固定效应，并用聚类标准误（`reghdfe`、`fixest`） | [固定效应与高维固定效应](fixed-effects.md) |
 | 跑 2SLS 并检查工具变量强度 | [工具变量与 2SLS](iv-2sls.md) |
 | 用稳健偏差校正推断做断点回归 | [断点回归](regression-discontinuity.md) |
+| 只有一个处理个体时，用合成控制或合成双重差分估计效应 | [Python 做合成控制法](synthetic-control.md) |
+| 用机器学习处理控制变量来估计处理效应（DML） | [Python 做双重机器学习（DML）](double-machine-learning.md) |
 | 把回归结果表导出到 Word、Excel 或 LaTeX（`esttab`、`outreg2`） | [回归结果表](regression-tables.md) |
 | 把 Stata do 文件的流程搬到 Python | [从 Stata 转到 Python](stata-to-python.md) |
 | 为自己的分析挑选合适的 Python 库 | [Python 计量库怎么选](python-econometrics-libraries.md) |

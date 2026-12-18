@@ -31,6 +31,8 @@ Install: `pip install statspai` (`pip install "statspai[fixest,plotting]"` for h
 - [Python 做固定效应回归](docs/zh/tasks/fixed-effects.md): 双向固定效应、高维固定效应、聚类标准误（对应 `reghdfe` / `fixest`）
 - [Python 做工具变量（IV / 2SLS）](docs/zh/tasks/iv-2sls.md): 第一阶段 F、Anderson-Rubin 区间
 - [Python 做断点回归（RDD）](docs/zh/tasks/regression-discontinuity.md): rdrobust 稳健偏差校正、密度检验
+- [Python 做合成控制法](docs/zh/tasks/synthetic-control.md): 加州 99 号提案、安慰剂推断、合成双重差分（与 R `synthdid` / Stata `sdid` 一致）
+- [Python 做双重机器学习（DML）](docs/zh/tasks/double-machine-learning.md): `sp.dml` PLR / PLIV 交叉拟合、敏感性分析界（与 R `DoubleML` 一致）
 - [Python 导出回归结果表（三线表）](docs/zh/tasks/regression-tables.md): Word / Excel / LaTeX（对应 `esttab` / `outreg2`）
 - [从 Stata 转到 Python](docs/zh/tasks/stata-to-python.md): 命令对照、`sp.stata`、`sp.from_stata`
 - [Python 计量与因果推断库怎么选](docs/zh/tasks/python-econometrics-libraries.md): 按各库文档核对的功能对照表

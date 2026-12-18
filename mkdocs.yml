@@ -116,6 +116,8 @@ nav:
       - "Python 做固定效应回归": zh/tasks/fixed-effects.md
       - "Python 做工具变量（IV / 2SLS）": zh/tasks/iv-2sls.md
       - "Python 做断点回归（RDD）": zh/tasks/regression-discontinuity.md
+      - "Python 做合成控制法": zh/tasks/synthetic-control.md
+      - "Python 做双重机器学习（DML）": zh/tasks/double-machine-learning.md
       - "Python 导出回归结果表（三线表）": zh/tasks/regression-tables.md
       - "从 Stata 转到 Python": zh/tasks/stata-to-python.md
       - "Python 计量与因果推断库怎么选": zh/tasks/python-econometrics-libraries.md
