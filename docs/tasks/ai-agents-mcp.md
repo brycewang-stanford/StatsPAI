@@ -80,6 +80,22 @@ statspai skill install --target ~/.workbuddy/skills   # WorkBuddy
 statspai skill install --target ~/.gemini/skills      # Gemini CLI
 ```
 
+### The Claude Code plugin (checks each estimator call)
+
+In Claude Code, the plugin installs the skill and the MCP server, and it
+switches on `sp.guard` for every command the agent runs. Each call of a main
+estimator is then checked against its data before the fit (`sp.preflight`)
+and read after it (`sp.audit`). When a check fails, the agent is told before
+it writes its answer. Estimates are not changed.
+
+```text
+/plugin marketplace add brycewang-stanford/statspai-plugin
+/plugin install statspai@statspai
+```
+
+The project's environment needs StatsPAI 1.57.0 or later. See
+[The Claude Code plugin and `sp.guard`](../guides/claude_code_plugin.md).
+
 ## 2. Verify from the client
 
 Ask the agent something concrete, for example: *"Using the StatsPAI tools, run

@@ -48,6 +48,13 @@ statspai protocol verify study                      # 任何人都能运行这�
 
 研究协议需要 StatsPAI 1.56.0 或更高版本。
 
+在 Claude Code 里，[StatsPAI 插件](docs/guides/claude_code_plugin.md)还会在 agent 的脚本运行时检查每一次估计器调用。拟合之前用 `sp.preflight` 查数据，拟合之后用 `sp.audit` 查结果。检查没过，agent 在写答案之前就会收到提醒。估计值不会被改动。这项检查本身是 `sp.guard`，需要 StatsPAI 1.57.0 或更高版本，不装插件也能用。
+
+```text
+/plugin marketplace add brycewang-stanford/statspai-plugin
+/plugin install statspai@statspai
+```
+
 ## 数字凭什么可信
 
 凡是有参考实现的方法，我们都在同一份数据上与 Stata 和 R 对照，每个函数也标明证据到哪一步。你可以把它当作新项目的 Stata/R 平替入口：
@@ -629,7 +636,7 @@ sp.stata("regress y x, vce(cluster id)", data=df)   # 翻译并运行
 claude mcp add statspai -- statspai-mcp
 ```
 
-也可以把服务和 `statspai-analysis` skill 作为一个 Claude Code 插件一起安装。插件在 [statspai-plugin](https://github.com/brycewang-stanford/statspai-plugin) 仓库里，随每次发版自动同步：
+也可以把服务、`statspai-analysis` skill 和 `sp.guard` 的估计器检查作为一个 Claude Code 插件一起安装。插件在 [statspai-plugin](https://github.com/brycewang-stanford/statspai-plugin) 仓库里，随每次发版自动同步：
 
 ```text
 /plugin marketplace add brycewang-stanford/statspai-plugin

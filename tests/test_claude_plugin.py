@@ -1,4 +1,4 @@
-"""The Claude Code plugin in ``plugins/statspai`` and its marketplace entry.
+"""The Claude Code plugin in ``plugins/statspai``.
 
 * The generated files (manifests, the MCP pin, the skill copy) match what
   ``scripts/build_claude_plugin.py`` writes: an edit to the packaged skill
@@ -78,14 +78,13 @@ def test_versions_pin_the_package_version():
         (PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
     )
     mcp = json.loads((PLUGIN / ".mcp.json").read_text(encoding="utf-8"))
-    market = json.loads(
-        (ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8")
-    )
     assert manifest["version"] == version
     assert mcp["mcpServers"]["statspai"]["args"] == [f"statspai=={version}", "mcp"]
-    (entry,) = market["plugins"]
-    assert entry["name"] == manifest["name"] == "statspai"
-    assert (ROOT / entry["source"]).resolve() == PLUGIN.resolve()
+    # The statspai-plugin marketplace lists this directory as plugin
+    # "statspai"; the install command is /plugin install statspai@statspai.
+    assert manifest["name"] == "statspai"
+    # One marketplace only: users add brycewang-stanford/statspai-plugin.
+    assert not (ROOT / ".claude-plugin" / "marketplace.json").exists()
 
 
 def test_hooks_json_runs_the_bundled_script():

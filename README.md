@@ -68,6 +68,18 @@ shows and what it does not.
 
 Study protocols need StatsPAI 1.56.0 or later.
 
+In Claude Code, the [StatsPAI plugin](docs/guides/claude_code_plugin.md)
+also checks each estimator call while the agent's script runs. `sp.preflight`
+reads the data before the fit and `sp.audit` reads the result after it. When
+a check fails, the agent is told before it writes its answer. Estimates are
+not changed. The check itself, `sp.guard`, needs StatsPAI 1.57.0 or later
+and works without the plugin too.
+
+```text
+/plugin marketplace add brycewang-stanford/statspai-plugin
+/plugin install statspai@statspai
+```
+
 ## The numbers behind it
 
 The estimators are compared with Stata and R on the same data where a
@@ -829,8 +841,8 @@ arguments. For Claude Code:
 claude mcp add statspai -- statspai-mcp
 ```
 
-Or install the server together with the `statspai-analysis` skill as a Claude
-Code plugin, from the [statspai-plugin](https://github.com/brycewang-stanford/statspai-plugin)
+Or install the server, the `statspai-analysis` skill and the estimator checks
+of `sp.guard` together as a Claude Code plugin, from the [statspai-plugin](https://github.com/brycewang-stanford/statspai-plugin)
 repository, which tracks each release:
 
 ```text

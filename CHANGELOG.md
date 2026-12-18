@@ -16,9 +16,12 @@ All notable changes to StatsPAI will be documented in this file.
   whose preflight fails, before the estimator runs, with the new
   `sp.PreflightFailed`. Setting `STATSPAI_GUARD=warn` or `strict` switches it
   on at import. Off by default; no estimate moves.
-- A Claude Code plugin in `plugins/statspai`, installed with
-  `/plugin marketplace add brycewang-stanford/StatsPAI` and
-  `/plugin install statspai@statspai`. It sets `STATSPAI_GUARD=warn` for the
+- The Claude Code plugin now switches the guard on. Its source moves into
+  this repository (`plugins/statspai`), and the
+  `brycewang-stanford/statspai-plugin` marketplace copies it from each
+  release tag, so the install commands do not change
+  (`/plugin marketplace add brycewang-stanford/statspai-plugin`, then
+  `/plugin install statspai@statspai`). It sets `STATSPAI_GUARD=warn` for the
   commands the agent runs, tells the agent how to act on the guard lines,
   and repeats flagged fits to it after each command. It also bundles the
   `statspai-analysis` skill and the MCP server. Guide:

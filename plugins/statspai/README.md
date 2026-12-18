@@ -39,7 +39,8 @@ number, follow the audit, and run the missing checks or say they were not run.
 
 The plugin also bundles the `statspai-analysis` skill (pipelines for applied
 economics, epidemiology and ML-based causal inference, journal-style tables,
-Stata and R translation) and the StatsPAI MCP server.
+Stata and R translation; run it yourself as `/statspai:statspai-analysis`)
+and the StatsPAI MCP server.
 
 ## Requirements
 
@@ -53,7 +54,7 @@ Stata and R translation) and the StatsPAI MCP server.
 ## Install
 
 ```text
-/plugin marketplace add brycewang-stanford/StatsPAI
+/plugin marketplace add brycewang-stanford/statspai-plugin
 /plugin install statspai@statspai
 ```
 
@@ -64,7 +65,8 @@ Stata and R translation) and the StatsPAI MCP server.
 | `STATSPAI_GUARD=warn` | The default the plugin sets: fit every call and report what the checks found. |
 | `STATSPAI_GUARD=strict` | Refuse a call whose preflight fails, before the estimator runs (`sp.PreflightFailed`). |
 | `STATSPAI_GUARD=off` | Switch the guard off. |
-| `STATSPAI_MCP_DATA_ROOTS` | Directories the MCP server may read data files from. |
+| `STATSPAI_MCP_DATA_ROOTS` | Directories the MCP server may read data files from. Unset means any readable path. |
+| `STATSPAI_MCP_PROFILE` | Size of the MCP tool list: `core`, `curated` (default) or `full`. |
 
 Set `STATSPAI_GUARD` in the shell you start Claude Code from, and the plugin
 keeps your value. The variable reaches the commands Claude runs in its shell.

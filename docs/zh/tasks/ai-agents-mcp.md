@@ -52,6 +52,17 @@ statspai skill install --target ~/.workbuddy/skills   # WorkBuddy
 statspai skill install --target ~/.gemini/skills      # Gemini CLI
 ```
 
+### Claude Code 插件（检查每一次估计器调用）
+
+在 Claude Code 里，插件会装好 skill 和 MCP 服务，并对智能体运行的每条命令打开 `sp.guard`。之后每次调用主要的估计器，拟合之前先用 `sp.preflight` 对照数据检查，拟合之后再用 `sp.audit` 读结果。检查没过，智能体在写答案之前就会收到提醒。估计值不会被改动。
+
+```text
+/plugin marketplace add brycewang-stanford/statspai-plugin
+/plugin install statspai@statspai
+```
+
+项目环境需要 StatsPAI 1.57.0 或更高版本。详见 [Claude Code 插件与 `sp.guard`](../../guides/claude_code_plugin.md)（英文）。
+
 ## 2. 在客户端里验证
 
 向智能体提一个具体的问题，例如 *“用 StatsPAI 的工具，在 /data/card.csv 上做 lwage 对 educ 的 2SLS，用 nearc4 作为 educ 的工具变量，控制 exper、expersq、black、south、smsa，并报告第一阶段 F。”* 智能体应当调用 `ivreg` 工具，并报告 Card (1995) 数据上的估计值 0.132（标准误 0.049）。在客户端的 `env` 配置块里用 `STATSPAI_MCP_DATA_ROOTS` 限制服务器能读取的文件夹。远程 URL 默认关闭，除非设置 `STATSPAI_MCP_ALLOW_REMOTE=1`。

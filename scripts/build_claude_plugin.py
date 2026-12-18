@@ -1,17 +1,19 @@
 """Generate the parts of the Claude Code plugin that copy something else.
 
-The plugin lives in ``plugins/statspai/`` and its marketplace entry in
-``.claude-plugin/marketplace.json``, so ``/plugin marketplace add
-brycewang-stanford/StatsPAI`` installs it straight from the repository.
-Hand-written there: ``README.md``, ``hooks/hooks.json`` and
+The plugin's source is ``plugins/statspai/``. Users install it from the
+separate ``brycewang-stanford/statspai-plugin`` marketplace repository,
+whose daily sync copies this directory from the ``v<version>`` tag of the
+latest PyPI release (a marketplace must be small, and this repository is
+not). Hand-written here: ``README.md``, ``hooks/hooks.json`` and
 ``hooks/statspai_hook.py``. Generated here, never edited by hand:
 
-* ``.claude-plugin/marketplace.json`` and the plugin's
-  ``.claude-plugin/plugin.json``, which carry the package version;
+* ``.claude-plugin/plugin.json``, which carries the package version;
 * ``.mcp.json``, which starts the MCP server pinned to that version;
 * ``skills/statspai-analysis/``, a copy of the packaged skill
-  (``src/statspai/agent/_skill``: ``SKILL.md`` and ``references/*.md``);
+  (every file under ``src/statspai/agent/_skill``);
 * ``LICENSE``, a copy of the repository's.
+
+To try the plugin from a checkout: ``claude --plugin-dir plugins/statspai``.
 
 Usage::
 
@@ -75,29 +77,10 @@ def expected_files(root: Path = REPO_ROOT) -> Dict[Path, str]:
     """Every generated file, by path relative to the repository root."""
     version = package_version(root)
     files: Dict[Path, str] = {}
-    files[Path(".claude-plugin") / "marketplace.json"] = _json(
-        {
-            "name": "statspai",
-            "owner": AUTHOR,
-            "metadata": {
-                "description": "StatsPAI plugins for Claude Code.",
-                "version": version,
-            },
-            "plugins": [
-                {
-                    "name": "statspai",
-                    "source": "./" + PLUGIN.as_posix(),
-                    "description": DESCRIPTION,
-                    "version": version,
-                    "category": "data-science",
-                    "tags": KEYWORDS,
-                }
-            ],
-        }
-    )
     files[PLUGIN / ".claude-plugin" / "plugin.json"] = _json(
         {
             "name": "statspai",
+            "displayName": "StatsPAI",
             "version": version,
             "description": DESCRIPTION,
             "author": AUTHOR,
@@ -105,6 +88,11 @@ def expected_files(root: Path = REPO_ROOT) -> Dict[Path, str]:
             "repository": "https://github.com/brycewang-stanford/StatsPAI",
             "license": "MIT",
             "keywords": KEYWORDS,
+            "documentationUrl": (
+                "https://brycewang-stanford.github.io/StatsPAI/"
+                "guides/claude_code_plugin/"
+            ),
+            "supportUrl": "https://github.com/brycewang-stanford/StatsPAI/issues",
             # Declared for review; nothing restricts it. The hooks and the
             # skill reach no host; uvx fetches the MCP server from PyPI.
             "network": {"hosts": ["pypi.org", "files.pythonhosted.org"]},
@@ -122,8 +110,10 @@ def expected_files(root: Path = REPO_ROOT) -> Dict[Path, str]:
     )
     files[PLUGIN / "LICENSE"] = (root / "LICENSE").read_text(encoding="utf-8")
     src = root / SKILL_SRC
-    for path in [src / "SKILL.md", *sorted((src / "references").glob("*.md"))]:
+    for path in sorted(p for p in src.rglob("*") if p.is_file()):
         rel = path.relative_to(src)
+        if "__pycache__" in rel.parts or path.suffix in {".pyc", ".pyo"}:
+            continue
         files[SKILL_DST / rel] = path.read_text(encoding="utf-8")
     return files
 

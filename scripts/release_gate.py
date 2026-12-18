@@ -35,7 +35,7 @@ checked here, where a release is made.
     (inside the release window); ``--fix-census`` rewrites the versions.
 
 ``Claude Code plugin``
-    ``plugins/statspai`` and ``.claude-plugin/marketplace.json`` pin the
+    ``plugins/statspai`` pins the
     package version and copy the packaged skill. Checked with the census;
     ``--fix-census`` reruns ``scripts/build_claude_plugin.py``.
 

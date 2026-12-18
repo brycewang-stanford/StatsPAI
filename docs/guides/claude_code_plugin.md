@@ -11,7 +11,7 @@ while the agent's script runs.
 ## Install
 
 ```text
-/plugin marketplace add brycewang-stanford/StatsPAI
+/plugin marketplace add brycewang-stanford/statspai-plugin
 /plugin install statspai@statspai
 ```
 
