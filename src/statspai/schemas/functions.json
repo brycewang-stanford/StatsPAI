@@ -44533,7 +44533,7 @@
     }
   },
   {
-    "description": "Local-Projections DiD (Dube-Girardi-Jorda-Taylor 2023). At each event-time horizon h in {-P, ..., H}, runs a separate OLS of Y_{t+h} - Y_{t-1} on the treatment change Deltad_{t} with time FE and cluster-robust SE, using 'not-yet-treated' or 'never-treated' units as controls. Event-study beta_h paths are returned in ``model_info['event_study']``. Validation: certified parity evidence. Do NOT use when: periods are not consecutive integers -- long differences Y_{t+h} - Y_{t-1} are undefined across gaps; treatment switches on and off within units and the estimand is a single absorbing-adoption effect -- use sp.did_multiplegt for switchers/stayers.",
+    "description": "Local-Projections DiD (Dube-Girardi-Jorda-Taylor 2023). At each event-time horizon h in {-P, ..., H}, runs a separate OLS of Y_{t+h} - Y_{t-1} on the treatment change Deltad_{t} with time FE and cluster-robust SE, using 'not-yet-treated' or 'never-treated' units as controls. Event-study beta_h paths are returned in ``model_info['event_study']``. For a treatment that switches off and on again (units leave and may return), nonabsorbing=L assumes effects stable after L periods and takes back as controls the units whose status has been stable that long, and first_treatment=True estimates the effect of a first entry against not-yet-treated units; both reproduce Stata lpdid's nonabsorbing() option. Validation: certified parity evidence. Do NOT use when: periods are not consecutive integers -- long differences Y_{t+h} - Y_{t-1} are undefined across gaps; treatment switches on and off within units and the estimand is a single absorbing-adoption effect -- use sp.did_multiplegt for switchers/stayers.",
     "name": "lp_did",
     "parameters": {
       "properties": {
@@ -44543,11 +44543,11 @@
           "type": "number"
         },
         "clean_controls": {
-          "default": "not_yet_treated",
-          "description": "Control selection",
+          "description": "Control selection. Default 'not_yet_treated', or 'stabilized' when nonabsorbing= is given (any observation whose treatment status did not change in the last L periods nor up to t+h, treated or not)",
           "enum": [
             "not_yet_treated",
-            "never_treated"
+            "never_treated",
+            "stabilized"
           ],
           "type": "string"
         },
@@ -44573,6 +44573,11 @@
           "type": "object",
           "x-statspai-role": "dataframe"
         },
+        "first_treatment": {
+          "default": false,
+          "description": "Keep only each unit's first entry into treatment (lpdid firsttreat). With not-yet- or never-treated controls no stabilization assumption is needed",
+          "type": "boolean"
+        },
         "horizons": {
           "default": [
             -3,
@@ -44583,6 +44588,10 @@
             "type": "integer"
           },
           "type": "array"
+        },
+        "nonabsorbing": {
+          "description": "For a treatment that can be reversed: number of periods L after which the effect of a treatment event is assumed stable (Stata lpdid nonabsorbing(L)). Entries whose unit was stable for L periods and stays treated through t+h are the treated arm; exits are not events",
+          "type": "integer"
         },
         "time": {
           "description": "Integer period (consecutive)",

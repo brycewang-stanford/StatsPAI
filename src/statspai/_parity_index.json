@@ -17306,7 +17306,8 @@
     },
     {
       "additional_tests": [
-        "tests/reference_parity/test_absorbing_reference.py"
+        "tests/reference_parity/test_absorbing_reference.py",
+        "tests/reference_parity/test_lp_did_nonabsorbing_stata.py"
       ],
       "also_verified_by": [
         "reference_parity"

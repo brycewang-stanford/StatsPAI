@@ -1106,8 +1106,8 @@ def recommend(
                             "Treatment may switch on and off",
                         ],
                         "robustness": (
-                            "Cross-check with sp.lp_did (also stable, also "
-                            "accepts a reverting treatment) and "
+                            "Cross-check with sp.lp_did(nonabsorbing=L) "
+                            "(effects assumed stable after L periods) and "
                             "sp.did_multiplegt_dyn for the 2024 "
                             "intertemporal version (experimental; pass "
                             "allow_experimental=True to surface it). Run "

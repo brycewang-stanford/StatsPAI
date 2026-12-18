@@ -275,9 +275,13 @@ def _indicator_to_cohort(
             "treatment, so no first-treatment period can be derived for "
             "the staggered estimator.",
             recovery_hint=(
-                "Pass a first-treatment-period (cohort) column as treat=, or "
-                "use method='2x2' / sp.event_study for non-absorbing "
-                "treatment."
+                "A treatment that switches off needs an estimator that takes "
+                "the 0/1 path: sp.did_multiplegt_dyn (no restriction on "
+                "carry-over; by_path= separates the paths), "
+                "sp.lp_did(nonabsorbing=L) or sp.lp_did(first_treatment=True), "
+                "sp.fect, sp.panel_match. sp.check_absorbing counts the "
+                "reversals. If the reversals are coding errors, fix them and "
+                "pass a first-treatment-period (cohort) column as treat=."
             ),
             diagnostics={"treat": treat},
         )

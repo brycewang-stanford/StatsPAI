@@ -40610,7 +40610,13 @@ def _build_registry() -> None:
                 "Y_{t+h} − Y_{t-1} on the treatment change Δd_{t} with time FE "
                 "and cluster-robust SE, using 'not-yet-treated' or 'never-treated' "
                 "units as controls. Event-study β_h paths are returned in "
-                "``model_info['event_study']``."
+                "``model_info['event_study']``. For a treatment that switches "
+                "off and on again (units leave and may return), "
+                "nonabsorbing=L assumes effects stable after L periods and "
+                "takes back as controls the units whose status has been "
+                "stable that long, and first_treatment=True estimates the "
+                "effect of a first entry against not-yet-treated units; both "
+                "reproduce Stata lpdid's nonabsorbing() option."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -40637,15 +40643,38 @@ def _build_registry() -> None:
                     "clean_controls",
                     "str",
                     False,
-                    "not_yet_treated",
-                    "Control selection",
-                    ["not_yet_treated", "never_treated"],
+                    None,
+                    "Control selection. Default 'not_yet_treated', or "
+                    "'stabilized' when nonabsorbing= is given (any observation "
+                    "whose treatment status did not change in the last L "
+                    "periods nor up to t+h, treated or not)",
+                    ["not_yet_treated", "never_treated", "stabilized"],
                 ),
                 ParamSpec("time_fe", "bool", False, True),
                 ParamSpec(
                     "cluster", "str", False, None, "Cluster variable (defaults to unit)"
                 ),
                 ParamSpec("alpha", "float", False, 0.05),
+                ParamSpec(
+                    "nonabsorbing",
+                    "int",
+                    False,
+                    None,
+                    "For a treatment that can be reversed: number of periods L "
+                    "after which the effect of a treatment event is assumed "
+                    "stable (Stata lpdid nonabsorbing(L)). Entries whose unit "
+                    "was stable for L periods and stays treated through t+h "
+                    "are the treated arm; exits are not events",
+                ),
+                ParamSpec(
+                    "first_treatment",
+                    "bool",
+                    False,
+                    False,
+                    "Keep only each unit's first entry into treatment (lpdid "
+                    "firsttreat). With not-yet- or never-treated controls no "
+                    "stabilization assumption is needed",
+                ),
             ],
             returns="CausalResult with event-study in model_info['event_study']",
             example=(
@@ -40701,12 +40730,30 @@ def _build_registry() -> None:
                     ),
                     alternative="honest_did",
                 ),
+                FailureMode(
+                    symptom=(
+                        "UserWarning: treatment switches back off in some "
+                        "units and the absorbing-treatment sample rule is "
+                        "being applied"
+                    ),
+                    exception="UserWarning",
+                    remedy=(
+                        "Pass nonabsorbing=L (effects assumed stable after L "
+                        "periods) or first_treatment=True (first entry against "
+                        "not-yet-treated units); re-fit with a larger L to "
+                        "check the estimates stop moving."
+                    ),
+                    alternative="did_multiplegt_dyn",
+                ),
             ],
             alternatives=[
                 "callaway_santanna",
                 "sun_abraham",
                 "did_imputation",
                 "gardner_did",
+                "did_multiplegt_dyn",
+                "fect",
+                "panel_match",
             ],
             typical_n_min=100,
         )

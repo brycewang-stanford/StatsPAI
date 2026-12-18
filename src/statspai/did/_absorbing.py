@@ -18,9 +18,12 @@ they cannot detect this themselves. This module gives the check a home so
 routing layers (``sp.recommend``) and users can run it on the raw panel
 *before* choosing an estimator.
 
-Estimators that genuinely handle reversal: ``sp.did_multiplegt_dyn``
-(de Chaisemartin & D'Haultfœuille) and ``sp.lp_did`` (Dube, Girardi, Jordà &
-Taylor), both of which take the time-varying indicator directly.
+Estimators that genuinely handle reversal take the time-varying indicator
+directly: ``sp.did_multiplegt_dyn`` and ``sp.did_multiplegt`` (de Chaisemartin
+& D'Haultfœuille), ``sp.lp_did`` with ``nonabsorbing=`` or
+``first_treatment=`` (Dube, Girardi, Jordà & Taylor), ``sp.fect`` and
+``sp.panel_match``. They answer different questions; the guide "Treatment
+that switches off and on again" sets them side by side.
 
 References
 ----------
@@ -72,8 +75,8 @@ class AbsorbingCheck(NamedTuple):
             f"first at period {self.first_reversal_period}. Cohort-based "
             "estimators (callaway_santanna, sun_abraham, did_imputation, "
             "etwfe, stacked_did) collapse this to 'first treated at g' and "
-            "silently discard the reversal; use did_multiplegt_dyn or "
-            "lp_did instead."
+            "silently discard the reversal; use did_multiplegt_dyn, "
+            "lp_did(nonabsorbing=L), fect or panel_match instead."
         )
 
 

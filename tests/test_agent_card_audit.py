@@ -355,6 +355,9 @@ def test_no_card_lists_an_alternative_twice_or_itself():
         "sun_abraham",
         "did_imputation",
         "gardner_did",
+        "did_multiplegt_dyn",
+        "fect",
+        "panel_match",
         "did_multiplegt",
     ]
 

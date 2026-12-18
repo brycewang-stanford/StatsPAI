@@ -211,8 +211,8 @@ def run_design(wf: "DiDWorkflow", step: DiDStep) -> None:
             "absorbing, and a first-treatment cohort does not describe it"
         )
         actions.append(
-            "use sp.did_multiplegt_dyn or sp.panel_match, which take the "
-            "treatment path"
+            "use sp.did_multiplegt_dyn, sp.lp_did(nonabsorbing=L) or "
+            "sp.panel_match, which take the treatment path"
         )
     if facts["n_duplicate_rows"]:
         failures.append(

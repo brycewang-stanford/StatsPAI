@@ -97516,6 +97516,9 @@
       "sun_abraham",
       "did_imputation",
       "gardner_did",
+      "did_multiplegt_dyn",
+      "fect",
+      "panel_match",
       "sp.did_multiplegt"
     ],
     "api_contract": "deprecation-cycle",
@@ -97527,7 +97530,7 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Local-Projections DiD (Dube-Girardi-Jorda-Taylor 2023). At each event-time horizon h in {-P, ..., H}, runs a separate OLS of Y_{t+h} - Y_{t-1} on the treatment change Deltad_{t} with time FE and cluster-robust SE, using 'not-yet-treated' or 'never-treated' units as controls. Event-study beta_h paths are returned in ``model_info['event_study']``. Validation: certified parity evidence. Do NOT use when: periods are not consecutive integers -- long differences Y_{t+h} - Y_{t-1} are undefined across gaps; treatment switches on and off within units and the estimand is a single absorbing-adoption effect -- use sp.did_multiplegt for switchers/stayers.",
+    "description": "Local-Projections DiD (Dube-Girardi-Jorda-Taylor 2023). At each event-time horizon h in {-P, ..., H}, runs a separate OLS of Y_{t+h} - Y_{t-1} on the treatment change Deltad_{t} with time FE and cluster-robust SE, using 'not-yet-treated' or 'never-treated' units as controls. Event-study beta_h paths are returned in ``model_info['event_study']``. For a treatment that switches off and on again (units leave and may return), nonabsorbing=L assumes effects stable after L periods and takes back as controls the units whose status has been stable that long, and first_treatment=True estimates the effect of a first entry against not-yet-treated units; both reproduce Stata lpdid's nonabsorbing() option. Validation: certified parity evidence. Do NOT use when: periods are not consecutive integers -- long differences Y_{t+h} - Y_{t-1} are undefined across gaps; treatment switches on and off within units and the estimand is a single absorbing-adoption effect -- use sp.did_multiplegt for switchers/stayers.",
     "evidence": {
       "grade": "T2",
       "grade_basis": "recorded",
@@ -97563,6 +97566,12 @@
         "exception": "AssumptionViolation",
         "remedy": "Apply sp.honest_did to the event-study paths for Rambachan-Roth sensitivity bounds.",
         "symptom": "Placebo CIs don't cover zero -- parallel trends suspect"
+      },
+      {
+        "alternative": "did_multiplegt_dyn",
+        "exception": "UserWarning",
+        "remedy": "Pass nonabsorbing=L (effects assumed stable after L periods) or first_treatment=True (first entry against not-yet-treated units); re-fit with a larger L to check the estimates stop moving.",
+        "symptom": "UserWarning: treatment switches back off in some units and the absorbing-treatment sample rule is being applied"
       },
       {
         "alternative": "sp.callaway_santanna",
@@ -97625,7 +97634,7 @@
       "payload_schema": "result.schema.json"
     },
     "signature": {
-      "description": "Local-Projections DiD (Dube-Girardi-Jorda-Taylor 2023). At each event-time horizon h in {-P, ..., H}, runs a separate OLS of Y_{t+h} - Y_{t-1} on the treatment change Deltad_{t} with time FE and cluster-robust SE, using 'not-yet-treated' or 'never-treated' units as controls. Event-study beta_h paths are returned in ``model_info['event_study']``. Validation: certified parity evidence. Do NOT use when: periods are not consecutive integers -- long differences Y_{t+h} - Y_{t-1} are undefined across gaps; treatment switches on and off within units and the estimand is a single absorbing-adoption effect -- use sp.did_multiplegt for switchers/stayers.",
+      "description": "Local-Projections DiD (Dube-Girardi-Jorda-Taylor 2023). At each event-time horizon h in {-P, ..., H}, runs a separate OLS of Y_{t+h} - Y_{t-1} on the treatment change Deltad_{t} with time FE and cluster-robust SE, using 'not-yet-treated' or 'never-treated' units as controls. Event-study beta_h paths are returned in ``model_info['event_study']``. For a treatment that switches off and on again (units leave and may return), nonabsorbing=L assumes effects stable after L periods and takes back as controls the units whose status has been stable that long, and first_treatment=True estimates the effect of a first entry against not-yet-treated units; both reproduce Stata lpdid's nonabsorbing() option. Validation: certified parity evidence. Do NOT use when: periods are not consecutive integers -- long differences Y_{t+h} - Y_{t-1} are undefined across gaps; treatment switches on and off within units and the estimand is a single absorbing-adoption effect -- use sp.did_multiplegt for switchers/stayers.",
       "name": "lp_did",
       "parameters": {
         "properties": {
@@ -97635,11 +97644,11 @@
             "type": "number"
           },
           "clean_controls": {
-            "default": "not_yet_treated",
-            "description": "Control selection",
+            "description": "Control selection. Default 'not_yet_treated', or 'stabilized' when nonabsorbing= is given (any observation whose treatment status did not change in the last L periods nor up to t+h, treated or not)",
             "enum": [
               "not_yet_treated",
-              "never_treated"
+              "never_treated",
+              "stabilized"
             ],
             "type": "string"
           },
@@ -97665,6 +97674,11 @@
             "type": "object",
             "x-statspai-role": "dataframe"
           },
+          "first_treatment": {
+            "default": false,
+            "description": "Keep only each unit's first entry into treatment (lpdid firsttreat). With not-yet- or never-treated controls no stabilization assumption is needed",
+            "type": "boolean"
+          },
           "horizons": {
             "default": [
               -3,
@@ -97675,6 +97689,10 @@
               "type": "integer"
             },
             "type": "array"
+          },
+          "nonabsorbing": {
+            "description": "For a treatment that can be reversed: number of periods L after which the effect of a treatment event is assumed stable (Stata lpdid nonabsorbing(L)). Entries whose unit was stable for L periods and stays treated through t+h are the treated arm; exits are not events",
+            "type": "integer"
           },
           "time": {
             "description": "Integer period (consecutive)",
@@ -97735,6 +97753,7 @@
       "Stata parity module 83_lpdid",
       "Cross-language parity (bit-exact) vs direct transcription (no LP-DiD R package installed); Stata side uses the authors' lpdid [R version 4.5.2 (2025-10-31)]; tolerance rel_est<=1e-10, rel_se<=1e-10; parity module 83_lpdid -- tests/r_parity/83_lpdid.py",
       "tests/reference_parity/test_absorbing_reference.py",
+      "tests/reference_parity/test_lp_did_nonabsorbing_stata.py",
       "API/unit contract evidence: tests/test_lp_did.py"
     ],
     "validation_status": "certified"
