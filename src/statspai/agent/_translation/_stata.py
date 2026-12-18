@@ -6047,6 +6047,9 @@ def _carry_level(payload: Dict[str, Any], level: Optional[str]) -> str:
         payload["arguments"]["alpha"] = alpha
         payload["python_code"] = f"{code[:-1]}, alpha={alpha})"
         return f"level({level}) -> alpha={alpha}."
+    # sp.stata sets this level on the fit it returns, or warns that it could
+    # not; returning 95% intervals in silence was the bug.
+    payload["report_alpha"] = alpha
     return (
         f"level({level}) only sets the confidence level of the printed "
         f"intervals; request alpha={alpha} when reporting them."

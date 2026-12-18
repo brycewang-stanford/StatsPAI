@@ -74,8 +74,27 @@ All notable changes to StatsPAI will be documented in this file.
 - `sp.lp_did(cluster=)` raised `KeyError` for any cluster variable other than
   the unit: the per-horizon sample did not carry the column. Clustering on a
   coarser variable now works and matches `lpdid, cluster()`.
+- `sp.regtable(dep_var_labels=...)` now writes the dependent-variable row in
+  `.docx` and `.xlsx` exports (`to_word`, `to_excel`, `save`). The text,
+  LaTeX and HTML renderings already had it under the model labels; the Word
+  and Excel writers dropped it.
 
 ### ⚠️ Correctness fixes
+
+- **`sp.stata` honours `level(#)` on commands whose `sp` function takes no
+  `alpha`.** `sp.stata("regress y x, level(90)")` returned 95% intervals with
+  no warning: the translation only noted the level. The level is now set on
+  the returned fit, so `conf_int()`, `conf_int_lower` / `conf_int_upper` and
+  `summary()` report it, and the `jackknife` / `bootstrap` prefixes and
+  `vce(jackknife)` / `vce(bootstrap)` build their intervals at it too
+  (`level()` in the prefix is accepted). `regress ..., level(90)`,
+  `ivregress 2sls ..., level(80)` and `jackknife, level(90): regress` match
+  Stata 18's `r(table)` bounds to 1e-6 on `sysuse auto`
+  (`tests/test_stata_level_and_regtable_labels.py`). A result whose
+  intervals cannot be rescaled keeps them and raises a `UserWarning`, also
+  recorded in `diagnostics['level_not_applied']`. `estat bootstrap` uses the
+  bootstrap's own level (it was always 95%). `sp.from_stata` records the
+  level as `report_alpha`. Estimates and SEs do not change.
 
 - **`sp.lp_did` no longer reports a number for a horizon it cannot
   identify.** The coefficient at a horizon comes from periods that hold both

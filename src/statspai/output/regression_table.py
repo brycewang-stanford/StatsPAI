@@ -3169,6 +3169,16 @@ class RegtableResult:
             cell.alignment = center
         header_bot_row = row_idx
         row_idx += 1
+        # Dependent-variable row under the model labels, as in the text,
+        # LaTeX and HTML renderings (it used to be dropped here).
+        if self.dep_var_labels:
+            ws.cell(row=row_idx, column=1, value="").font = header_font
+            for j, dv in enumerate(self.dep_var_labels, 2):
+                cell = ws.cell(row=row_idx, column=j, value=str(dv))
+                cell.font = Font(italic=True, name=TIMES, size=HEADER_PT)
+                cell.alignment = center
+            header_bot_row = row_idx
+            row_idx += 1
 
         # Body rows
         body_top_row = row_idx
@@ -3247,14 +3257,18 @@ class RegtableResult:
         # When column_spanners are set we add an extra header row above
         # the model-label row and merge cells across each column block.
         spanner_extra = 1 if self.column_spanners else 0
-        n_rows = len(df) + 1 + spanner_extra
+        dep_extra = 1 if self.dep_var_labels else 0
+        n_rows = len(df) + 1 + spanner_extra + dep_extra
         n_cols = len(df.columns) + 1
         table = doc.add_table(rows=n_rows, cols=n_cols)
         table.autofit = True
 
         spanner_row_idx = 0 if self.column_spanners else None
         header_row_idx = 1 if self.column_spanners else 0
-        body_start_idx = header_row_idx + 1
+        # Dependent-variable row under the model labels, as in the text,
+        # LaTeX and HTML renderings (it used to be dropped here).
+        dep_row_idx = header_row_idx + 1 if self.dep_var_labels else None
+        body_start_idx = header_row_idx + 1 + dep_extra
 
         # Spanner row (above the model-label row) when set
         if self.column_spanners:
@@ -3273,24 +3287,25 @@ class RegtableResult:
         header_row.cells[0].text = ""
         for j, col in enumerate(df.columns, 1):
             header_row.cells[j].text = str(col)
+        if dep_row_idx is not None:
+            dep_row = table.rows[dep_row_idx]
+            dep_row.cells[0].text = ""
+            for j, dv in enumerate(self.dep_var_labels or [], 1):
+                dep_row.cells[j].text = str(dv)
         # Populate body
         for i, (idx, row_data) in enumerate(df.iterrows(), body_start_idx):
             table.rows[i].cells[0].text = str(idx)
             for j, val in enumerate(row_data, 1):
                 table.rows[i].cells[j].text = str(val)
 
-        header_rows = (
-            (spanner_row_idx, header_row_idx)
-            if spanner_row_idx is not None
-            else (header_row_idx,)
+        header_rows = tuple(
+            i for i in (spanner_row_idx, header_row_idx, dep_row_idx) if i is not None
         )
         style_word_table_typography(table, header_rows=header_rows)
         apply_word_booktab_rules(
             table,
-            header_top_idx=(
-                spanner_row_idx if spanner_row_idx is not None else header_row_idx
-            ),
-            header_bot_idx=header_row_idx,
+            header_top_idx=header_rows[0],
+            header_bot_idx=header_rows[-1],
         )
 
         add_word_notes_paragraph(doc, "\n".join(self._footer_note_lines()))

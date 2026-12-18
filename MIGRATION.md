@@ -5,6 +5,18 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.57.0 → next release: ⚠️ `sp.stata` and `level(#)` (2026-12-18)
+
+Correctness fix. Estimates and standard errors do not move; only intervals
+requested at a level other than 95% do.
+
+| Call | Before | Now | What to do |
+| --- | --- | --- | --- |
+| `sp.stata("regress ..., level(90)")`, and any command whose `sp` function takes no `alpha` (`ivregress`, `xtreg`, ...) | 95% intervals, no warning | intervals at the level asked for, as Stata reports | re-run anything that read these intervals |
+| `jackknife: ...` / `bootstrap: ...` / `vce(jackknife)` / `vce(bootstrap)` with `level(#)` | 95% intervals; `level()` in the prefix refused | intervals at that level | re-run |
+| `estat bootstrap` after a bootstrap run with `level(#)` | 95% intervals | that level | re-run |
+| a command whose result cannot rescale its intervals | 95% intervals, no warning | same intervals, with a `UserWarning` and `diagnostics['level_not_applied']` | ask for the level in the `sp` call |
+
 ## 1.57.0 → next release: ⚠️ `sp.lp_did` horizons with no comparison (2026-12-18)
 
 Correctness fix. Horizons that were identified do not move.

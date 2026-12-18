@@ -121,7 +121,9 @@ def resample_line(session: "StataSession", line: str) -> Optional[bool]:
     if parsed is None:
         return None
     kind, expr, options, command = parsed
-    allowed = {"reps", "cluster", "bca", "nodots", "dots", "mse", "seed", "nodrop"}
+    allowed = {
+        "reps", "cluster", "bca", "nodots", "dots", "mse", "seed", "nodrop", "level",
+    }  # fmt: skip
     unread = sorted(set(options) - allowed)
     if unread:
         raise StataExprError(f"{kind}: option(s) {unread} are not implemented")
@@ -135,6 +137,19 @@ def resample_line(session: "StataSession", line: str) -> Optional[bool]:
     fit, used = session.last, session.last_data
     if fit is None or used is None:
         raise StataExprError(f"{kind}: {command!r} is not an estimation command")
+    # level(#) of the prefix, else the level the command itself asked for
+    # (`regress ..., vce(bootstrap) level(90)`): the resampled intervals are
+    # built at it, not at 95%.
+    try:
+        alpha = (
+            round(1 - float(options["level"]) / 100, 10)
+            if options.get("level")
+            else float(getattr(fit, "alpha", 0.05))
+        )
+    except ValueError:
+        raise StataExprError(
+            f"{kind}: level({options.get('level')}) is not a number"
+        ) from None
     index = (getattr(fit, "data_info", None) or {}).get("sample_index")
     sample = used.loc[index] if index is not None else used
     panel, survival = session.panel, session.survival
@@ -152,7 +167,9 @@ def resample_line(session: "StataSession", line: str) -> Optional[bool]:
         return sub.value(expr)
 
     if kind == "jackknife":
-        result = sp.jackknife(sample, statistic, cluster=cluster, mse="mse" in options)
+        result = sp.jackknife(
+            sample, statistic, cluster=cluster, mse="mse" in options, alpha=alpha
+        )
     else:
         try:
             reps = int(options.get("reps") or 50)
@@ -164,7 +181,7 @@ def resample_line(session: "StataSession", line: str) -> Optional[bool]:
         seed = int(rng.integers(2**31 - 1)) if rng is not None else None
         result = sp.bootstrap(
             sample, statistic, n_boot=reps, cluster=cluster, ci_method="normal",
-            seed=seed,
+            seed=seed, alpha=alpha,
         )  # fmt: skip
         warnings.warn(
             "sp.stata: the bootstrap replications come from numpy's random "
@@ -236,7 +253,8 @@ def estat_bootstrap_line(session: "StataSession", line: str) -> Optional[bool]:
         names = [kept["name"] or "_bs_1"]
         observed = np.array([float(result.estimate)])
     draws = draws[np.all(np.isfinite(draws), axis=1)]
-    level = float(session.stored.get("level", 95.0)) / 100.0
+    # the level the bootstrap was run at (its level(#), 95 by default)
+    level = 1.0 - float(getattr(result, "alpha", 0.05))
     lo_p, hi_p = (1.0 - level) / 2.0, (1.0 + level) / 2.0
     z = stats.norm.ppf(hi_p)
     accel = np.zeros(len(names))

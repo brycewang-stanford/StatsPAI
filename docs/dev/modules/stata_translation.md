@@ -31,3 +31,4 @@
 - `glm, vce(hac k)` 无滞后数时拒绝（Stata 默认 N-2）。
 - `alpha` 无 `asis` 时拒绝（Stata 会反向负向条目）。`alpha` / `hegy4` 是 r-class，不覆盖 e()。
 - `lomodrs` 拒绝并指向 `sp.rescaled_range_test`（样本口径不同）。
+- `level(#)`（2026-12-18）：`_report_options` 统一处理。目标函数有 `alpha` 就进参数；没有时 `_carry_level` 写 `report_alpha`，`sp.stata` 拟合后由 `_stata_run._apply_report_level` 把水平设到 `EconometricResults` 上（`alpha` + 重算 `conf_int_lower/upper`），其他结果或带 `stored_ci` 的结果保留原区间并 `UserWarning` + `diagnostics["level_not_applied"]`。**不要**再把 level 只写成一条 semantics（曾经静默给 95%）。`jackknife` / `bootstrap` 前缀与 `vce()` 重抽样把这个水平（或前缀自己的 `level()`）传给 `sp.jackknife` / `sp.bootstrap`，`estat bootstrap` 读结果的 `alpha`。Stata 18 对照在 `tests/test_stata_level_and_regtable_labels.py`。

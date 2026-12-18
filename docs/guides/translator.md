@@ -49,7 +49,7 @@ once, for all translated commands, before any command-specific mapping:
 | `reghdfe ..., a(id year)` (also `ivreghdfe`, `ppmlhdfe`) | `absorb(id year)` |
 | `nocons` | `noconstant` |
 | `qui` / `cap` / `noi`, `eststo m1:`, `xi:` | peeled: they only change what is printed or stored |
-| `level(90)` | `alpha=0.1` where the function takes `alpha` |
+| `level(90)` | `alpha=0.1` where the function takes `alpha`; otherwise `sp.stata` sets the level on the returned fit (and warns when the result cannot rescale its intervals), and `sp.from_stata` records it as `report_alpha` |
 
 Three things are refused instead of guessed at:
 
