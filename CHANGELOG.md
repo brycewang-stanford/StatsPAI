@@ -4,6 +4,16 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.58.0] — 2026-12-19
+
+`sp.lp_did` takes a treatment that switches off and on again and matches
+Stata `lpdid` at every horizon. `sp.set_frame_output("polars")` hands tables
+back as polars. The Claude Code plugin starts its MCP server from a
+lockfile and links a privacy page. Four correctness fixes: `sp.stata`
+honours `level(#)`, `sp.lp_did` stops reporting horizons it cannot identify
+and drops rows with a missing cluster, and `sp.rdrobust(stdvars=True)` on a
+tied score follows R `rdrobust` 4.0.0.
+
 ### Added
 
 - `sp.set_frame_output("polars")` hands tables back to your code as polars

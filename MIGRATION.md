@@ -5,7 +5,7 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
-## 1.57.0 → next release: ⚠️ `sp.stata` and `level(#)` (2026-12-18)
+## 1.57.0 → 1.58.0: ⚠️ `sp.stata` and `level(#)` (2026-12-18)
 
 Correctness fix. Estimates and standard errors do not move; only intervals
 requested at a level other than 95% do.
@@ -17,7 +17,7 @@ requested at a level other than 95% do.
 | `estat bootstrap` after a bootstrap run with `level(#)` | 95% intervals | that level | re-run |
 | a command whose result cannot rescale its intervals | 95% intervals, no warning | same intervals, with a `UserWarning` and `diagnostics['level_not_applied']` | ask for the level in the `sp` call |
 
-## 1.57.0 → next release: ⚠️ `sp.lp_did` horizons with no comparison (2026-12-18)
+## 1.57.0 → 1.58.0: ⚠️ `sp.lp_did` horizons with no comparison (2026-12-18)
 
 Correctness fix. Horizons that were identified do not move.
 
@@ -31,7 +31,7 @@ The new `nonabsorbing=` and `first_treatment=` arguments change nothing
 unless passed. On a panel whose treatment switches back off, a call without
 them returns the same estimate as before and adds a `UserWarning`.
 
-## 1.57.0 → next release: ⚠️ `sp.rdrobust` with `stdvars=True` on tied scores (2026-12-18)
+## 1.57.0 → 1.58.0: ⚠️ `sp.rdrobust` with `stdvars=True` on tied scores (2026-12-18)
 
 Correctness fix. Results move only in the case described.
 

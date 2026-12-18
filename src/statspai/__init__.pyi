@@ -48,6 +48,8 @@ from ._auto_estimators import auto_iv as auto_iv
 from ._build_info import version_info as version_info
 from ._citation import citation as citation
 from ._doctor import doctor as doctor
+from ._frame_output import get_frame_output as get_frame_output
+from ._frame_output import set_frame_output as set_frame_output
 from ._routing import decision_guide as decision_guide
 from ._routing import route as route
 from .adverse_selection._results import EFCWelfareResult as EFCWelfareResult
