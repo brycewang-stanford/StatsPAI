@@ -1,10 +1,22 @@
 {
   "mcpServers": {
     "statspai": {
-      "command": "uvx",
+      "command": "uv",
       "args": [
-        "statspai==1.57.0",
-        "mcp"
+        "run",
+        "--directory",
+        "${CLAUDE_PLUGIN_ROOT}",
+        "--project",
+        "${CLAUDE_PLUGIN_ROOT}",
+        "--frozen",
+        "--isolated",
+        "--no-dev",
+        "--no-build",
+        "--no-config",
+        "--no-python-downloads",
+        "--link-mode",
+        "hardlink",
+        "${CLAUDE_PLUGIN_ROOT}/server.py"
       ]
     }
   }

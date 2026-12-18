@@ -406,8 +406,10 @@ def server_json_drift(*, fix: bool = False) -> List[str]:
 
 
 def claude_plugin_drift(*, fix: bool = False) -> List[str]:
-    """The plugin's manifests and MCP pin carry the package version, and its
-    skill is a copy of the packaged one (``scripts/build_claude_plugin.py``)."""
+    """The plugin's manifest carries the package version, its MCP lock is
+    consistent, and its skill is a copy of the packaged one
+    (``scripts/build_claude_plugin.py``). The lock itself is refreshed after
+    the PyPI upload with ``--lock``, before the tag."""
     import importlib.util
 
     script = REPO_ROOT / "scripts" / "build_claude_plugin.py"

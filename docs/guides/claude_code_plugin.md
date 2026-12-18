@@ -21,7 +21,12 @@ standard library. At the start of each session the plugin tells the agent
 which Python it found and whether its StatsPAI has the guard.
 
 The plugin also bundles the `statspai-analysis` skill and the StatsPAI MCP
-server (started with `uvx`).
+server. The server runs with `uv run --frozen` from a lockfile in the
+plugin, which pins the StatsPAI release and every package it needs, so it
+needs [uv](https://docs.astral.sh/uv/) and a Python 3.11, 3.12 or 3.13. Its
+first start downloads the packages and can take a few minutes; later starts
+take about 15 seconds on macOS. The hooks and the skill work without it.
+The plugin collects nothing; see [Privacy](../privacy.md).
 
 ## What happens on each estimator call
 

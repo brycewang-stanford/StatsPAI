@@ -20,12 +20,19 @@
     "stata",
     "mcp"
   ],
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://brycewang-stanford.github.io/StatsPAI/guides/claude_code_plugin/",
   "supportUrl": "https://github.com/brycewang-stanford/StatsPAI/issues",
+  "privacyPolicyUrl": "https://brycewang-stanford.github.io/StatsPAI/privacy/",
   "network": {
     "hosts": [
       "pypi.org",
-      "files.pythonhosted.org"
+      "files.pythonhosted.org",
+      "zenodo.org",
+      "raw.githubusercontent.com",
+      "vincentarelbundock.github.io",
+      "friosavila.github.io",
+      "pped.org"
     ]
   }
 }

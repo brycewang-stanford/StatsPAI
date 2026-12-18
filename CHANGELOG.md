@@ -41,6 +41,13 @@ All notable changes to StatsPAI will be documented in this file.
   `method='2x2'` and `sp.event_study`, neither of which handles a reversal.
   It now names the estimators that do. `sp.check_absorbing`, `sp.recommend`
   and `sp.did_workflow` name `sp.lp_did(nonabsorbing=L)` alongside the others.
+- The Claude Code plugin starts its MCP server with `uv run --frozen` from a
+  lockfile in the plugin (`plugins/statspai/uv.lock`), not with
+  `uvx statspai==<version>`, as the Claude plugin directory requires. The
+  server needs uv and a Python 3.11 to 3.13; the hooks and the skill do not.
+  The plugin now has an icon, declares every host the package can reach, and
+  links a new privacy page (`docs/privacy.md`): StatsPAI collects nothing
+  and has no telemetry.
 
 ### Fixed
 

@@ -77,14 +77,58 @@ def test_versions_pin_the_package_version():
     manifest = json.loads(
         (PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
     )
-    mcp = json.loads((PLUGIN / ".mcp.json").read_text(encoding="utf-8"))
     assert manifest["version"] == version
-    assert mcp["mcpServers"]["statspai"]["args"] == [f"statspai=={version}", "mcp"]
     # The statspai-plugin marketplace lists this directory as plugin
     # "statspai"; the install command is /plugin install statspai@statspai.
     assert manifest["name"] == "statspai"
     # One marketplace only: users add brycewang-stanford/statspai-plugin.
     assert not (ROOT / ".claude-plugin" / "marketplace.json").exists()
+
+
+def test_mcp_server_runs_from_the_lockfile():
+    """The directory refuses ``uvx statspai==X``: uv run from uv.lock instead."""
+    server = json.loads((PLUGIN / ".mcp.json").read_text(encoding="utf-8"))[
+        "mcpServers"
+    ]["statspai"]
+    args = server["args"]
+    assert server["command"] == "uv" and args[0] == "run"
+    assert {"--frozen", "--isolated", "--no-build", "--no-config"} <= set(args)
+    assert args[-1] == "${CLAUDE_PLUGIN_ROOT}/server.py"
+    assert not any("==" in a for a in args)
+    # Every variable in the command is CLAUDE_PLUGIN_ROOT (others block).
+    for arg in args:
+        assert "$" not in arg.replace("${CLAUDE_PLUGIN_ROOT}", "")
+    assert "env" not in server
+    # pyproject.toml and uv.lock pin the same release, and a lock exists
+    # for a release no later than the package (the bump precedes --lock).
+    pinned = build.locked_version()
+    assert pinned is not None and build._lock_pins(ROOT) == pinned
+    assert build.lock_issues() == []
+    as_tuple = lambda v: tuple(int(x) for x in v.split(".")[:3])  # noqa: E731
+    assert as_tuple(pinned) <= as_tuple(build.package_version())
+    pyproject = (PLUGIN / "pyproject.toml").read_text(encoding="utf-8")
+    assert "[build-system]" not in pyproject and "[tool" not in pyproject
+    for banned in (".python-version", "requirements.txt", "setup.py", "uv.toml"):
+        assert not (PLUGIN / banned).exists()
+
+
+def test_plugin_files_fit_the_directory_limits():
+    files = [
+        p
+        for p in PLUGIN.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts and p.name != ".DS_Store"
+    ]
+    assert len(files) <= 512
+    for path in files:
+        if path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".gif", ".webp"}:
+            assert path.stat().st_size < 256 * 1024, path
+    manifest = json.loads(
+        (PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
+    )
+    icon = PLUGIN / manifest["icon"]
+    assert icon.is_file() and icon.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    for key in ("documentationUrl", "supportUrl", "privacyPolicyUrl"):
+        assert manifest[key].startswith("https://")
 
 
 def test_hooks_json_runs_the_bundled_script():

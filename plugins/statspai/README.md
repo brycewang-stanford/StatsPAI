@@ -48,8 +48,30 @@ and the StatsPAI MCP server.
   environment your project uses. At the start of each session the plugin
   reports which Python it found and whether its StatsPAI has the guard.
 - `python3` on your `PATH` for the hooks. They use only the standard library.
-- [uv](https://docs.astral.sh/uv/) for the MCP server, which starts with
-  `uvx statspai==<version> mcp`.
+- [uv](https://docs.astral.sh/uv/) and a Python 3.11, 3.12 or 3.13 for the
+  MCP server. It runs with `uv run --frozen` from the lockfile in this
+  plugin, which pins the StatsPAI release and every package it needs. The
+  first start downloads those packages and can take a few minutes. Later
+  starts take about 15 seconds on macOS. The hooks and the skill do not need
+  the MCP server.
+
+## Example prompts
+
+Each of these runs on a dataset that ships with StatsPAI, so it works
+without your own data.
+
+- "Load `sp.datasets.card_1995()` and estimate the return to schooling by
+  2SLS, with distance to a four-year college as the instrument. Tell me the
+  first-stage F and whether the estimate can be reported."
+- "Use `sp.datasets.lee_2008_senate()` to estimate the incumbency advantage
+  at the 50 percent vote-share cutoff with a robust regression
+  discontinuity, and list the checks the audit says are still missing."
+- "Use `sp.datasets.california_prop99()` to estimate the effect of
+  Proposition 99 on cigarette sales with synthetic control, then run the
+  placebo checks the audit asks for."
+- "Here is my panel in `data/panel.csv`. Check it before you estimate a
+  staggered difference-in-differences of `y` on the adoption year in
+  `first_treat`, and tell me what the preflight found."
 
 ## Install
 
@@ -83,12 +105,26 @@ A Jupyter kernel started elsewhere does not see it: call `sp.guard()` (or
 
 ## Data handling
 
-Everything runs locally. The hooks read the output of the commands Claude
-runs and send nothing anywhere. The MCP server reads the files you point it
-at over stdio.
+Everything runs on your computer. Nothing is collected and there is no
+telemetry.
+
+- The hooks read the output of the commands Claude runs, to find the
+  `[statspai guard]` lines. They keep nothing and send nothing anywhere.
+  At the start of a session they write one line, `export
+  STATSPAI_GUARD=warn`, to the session's environment file.
+- The MCP server runs over stdio and reads the files you point it at.
+- Network access happens in two cases only. uv downloads the locked
+  packages from PyPI (`pypi.org`, `files.pythonhosted.org`). A dataset
+  loader fetches a public dataset you ask for from where it is published
+  (`zenodo.org`, `raw.githubusercontent.com`,
+  `vincentarelbundock.github.io`, `friosavila.github.io`, `pped.org`).
+  Nothing about you or your data is sent.
+
+Privacy statement: <https://brycewang-stanford.github.io/StatsPAI/privacy/>
 
 ## Links
 
 - Guide: <https://brycewang-stanford.github.io/StatsPAI/guides/claude_code_plugin/>
 - Issues: <https://github.com/brycewang-stanford/StatsPAI/issues>
+- Privacy: <https://brycewang-stanford.github.io/StatsPAI/privacy/>
 - License: MIT

@@ -288,3 +288,4 @@ nav:
       - "Survival analysis": reference/survival.md
   - Full API reference: reference/api/
   - Changelog: changelog.md
+  - Privacy: privacy.md
