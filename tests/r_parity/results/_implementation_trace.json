@@ -3691,7 +3691,7 @@
    "result_sha256": "b7c8fa3780a4214b687451c88cf664cea8b9153a061e35d92ab625696d5dc6ad"
   },
   "83_lpdid": {
-   "seconds": 1.55,
+   "seconds": 1.15,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3705,9 +3705,9 @@
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",
     "src/statspai/core/results.py": "56214b4ff8e5771ff6cd91eb313425e9bae52a648fbc015725c34c44bce14198",
     "src/statspai/did/_core.py": "d161f2a00ccdfb9cb8177bfc847c9883c08a16f9f66459f7c707c3b40da83cc3",
-    "src/statspai/did/_lp_did_nonabsorbing.py": "1ca434a5c6612e5e197ad161dfb0d32effb2c65d75efefa4e3497b3a0260a462",
+    "src/statspai/did/_lp_did_nonabsorbing.py": "596b6ca535f5733900194c7d2b2d93775b5ea4a2120790799e64bcb8a12367cb",
     "src/statspai/did/event_study.py": "fb534ceef567cf19543e7b4c41f2f5863f01e4b98fdefa5defbdfc5330bb06a8",
-    "src/statspai/did/lp_did.py": "2d8cfde24581619c33c2b0fefbb189c15992fa681e1a132036d297f4432ce3d7",
+    "src/statspai/did/lp_did.py": "1770469196db9bc277805a208a090a77e860cd4fa402301a8d4fc8b6dfc9116d",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
    "dependency_versions": {

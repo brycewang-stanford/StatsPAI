@@ -4,6 +4,70 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `sp.lp_did` handles a treatment that switches off and on again (units leave
+  treatment and may return), through two arguments that reproduce Stata
+  `lpdid`'s `nonabsorbing()` option. `nonabsorbing=L` assumes the effect of a
+  treatment event stops changing after `L` periods: an entry is a treated
+  event when its unit's status was stable for `L` periods before and stays on
+  through the horizon, and with the new `clean_controls='stabilized'` (the
+  default once `nonabsorbing=` is given) a unit whose status has been stable
+  for `L` periods is a control again, at 0 or at 1. `first_treatment=True`
+  keeps each unit's first entry and compares it with not-yet-treated (or
+  never-treated) units, which needs no stabilization assumption. Eight
+  specifications on a balanced panel and on one with gaps match `lpdid` 1.0.2
+  at every lead, lag and pooled window: identical sample sizes, estimates and
+  standard errors to 1e-12
+  (`tests/reference_parity/test_lp_did_nonabsorbing_stata.py`). One departure
+  is deliberate: `lpdid` counts a change of status only between two
+  consecutive observed periods, so a unit that entered during a gap in its
+  rows is never seen to enter and its treated periods serve as
+  not-yet-treated controls. `sp.lp_did` counts the switch; the tests rebuild
+  `lpdid`'s samples from its rule. Calls without the new arguments return
+  what they returned before.
+- A guide, "Treatment that switches off and on again", sets the five
+  estimators that take the 0/1 treatment path side by side on one simulated
+  panel (`sp.did_multiplegt_dyn`, `sp.did_multiplegt`, `sp.lp_did`, `sp.fect`,
+  `sp.panel_match`) and says which question each one answers.
+
+### Changed
+
+- `sp.lp_did` warns when the treatment switches back off in some units and
+  neither `nonabsorbing=` nor `first_treatment=` is given. The estimate is
+  unchanged; the warning says that the absorbing-treatment sample rule is
+  being applied to a reversing panel and names the two arguments.
+- The error `sp.did` raises on a 0/1 treatment that reverts pointed to
+  `method='2x2'` and `sp.event_study`, neither of which handles a reversal.
+  It now names the estimators that do. `sp.check_absorbing`, `sp.recommend`
+  and `sp.did_workflow` name `sp.lp_did(nonabsorbing=L)` alongside the others.
+
+### Fixed
+
+- `sp.lp_did(cluster=)` raised `KeyError` for any cluster variable other than
+  the unit: the per-horizon sample did not carry the column. Clustering on a
+  coarser variable now works and matches `lpdid, cluster()`.
+
+### ⚠️ Correctness fixes
+
+- **`sp.lp_did` no longer reports a number for a horizon it cannot
+  identify.** The coefficient at a horizon comes from periods that hold both
+  a unit entering treatment and a clean control. When no period of the
+  horizon's sample holds both, the treated indicator is collinear with the
+  period effects, and the pseudo-inverse returned a number anyway. Two cases
+  reach this on an ordinary panel: late lags once every unit is treated (two
+  cohorts entering at 5 and 8 leave nothing to compare from lag 3 on), and
+  `clean_controls='never_treated'` on a panel with no never-treated unit.
+  Such a horizon is now NaN with a `UserWarning` and is listed in
+  `model_info['horizons_without_comparison']`; a pooled window anchored on it
+  is NaN too. At horizon 0 the call raises `DataInsufficient`, also when the
+  sample is empty (it used to return NaN). Horizons that were identified do not move.
+- **`sp.lp_did(cluster=)` drops rows whose cluster is missing.** They stayed
+  in the point estimate and left the variance, so the standard error did not
+  belong to the regression. They now leave both, as under Stata's
+  `vce(cluster)`. Results move only where the cluster column has missing
+  values.
+
 ## [1.57.0] — 2026-12-18
 
 A check on each call of the main estimators. `sp.guard` runs `sp.preflight`

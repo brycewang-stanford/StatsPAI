@@ -5,6 +5,20 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.57.0 → next release: ⚠️ `sp.lp_did` horizons with no comparison (2026-12-18)
+
+Correctness fix. Horizons that were identified do not move.
+
+| Call | Before | Now | What to do |
+| --- | --- | --- | --- |
+| `sp.lp_did(...)` at a horizon whose sample has no period with both a unit entering treatment and a clean control (late lags once every unit is treated; `clean_controls='never_treated'` with no never-treated unit) | a number from the pseudo-inverse, not an estimate of anything | NaN with a `UserWarning`, listed in `model_info['horizons_without_comparison']`; `DataInsufficient` when it is horizon 0 | drop the number from any table; shorten `horizons=` or widen the control group |
+| `sp.lp_did(...)` with an empty sample at horizon 0 (no entry observed) | a result full of NaN | `DataInsufficient` | check the treatment column with `sp.check_absorbing` |
+| `sp.lp_did(cluster="g")` where `g` has missing values | those rows in the point estimate but not in the variance | those rows in neither, as Stata `vce(cluster)` | re-run |
+
+The new `nonabsorbing=` and `first_treatment=` arguments change nothing
+unless passed. On a panel whose treatment switches back off, a call without
+them returns the same estimate as before and adds a `UserWarning`.
+
 ## 1.56.0 → 1.56.1: ⚠️ `sp.rdrobust` nearest-neighbour ties (2026-12-17)
 
 Correctness fix. Results move only in the case described.
