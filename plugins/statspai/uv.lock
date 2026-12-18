@@ -984,7 +984,7 @@ wheels = [
 
 [[package]]
 name = "statspai"
-version = "1.57.0"
+version = "1.58.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "formulaic" },
@@ -1006,29 +1006,29 @@ dependencies = [
     { name = "tabulate" },
     { name = "xlsxwriter" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b1/30/98c462a35f0f7ecde0d6eb58e7c59cd0bed29cd093df9831d0a74a72ee8d/statspai-1.57.0.tar.gz", hash = "sha256:ae225d4afd6bfbbf47fc83cf2df3fcc2140f555ac4c623e3caa73ab88d770c00", size = 55774751, upload-time = "2026-12-18T14:20:02.784Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ab/0f/0e7880c866c3b0114389b7e5eb0c438277d51de59643ad2c3ce5f6c00bef/statspai-1.58.0.tar.gz", hash = "sha256:48e7204755345f310273e553dd2cfeda9eaa3df57d2f13412660abaf342f607c", size = 56158485, upload-time = "2026-12-18T17:27:18.227Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0d/0b/6f00cdd88b99bdbc9865cb881f28da4f41a8ab5c0a94d8c14f3b20c5042a/statspai-1.57.0-py3-none-any.whl", hash = "sha256:765a835a2a01a2781e11f96366f11a7a4adcb178c4a83569a71b71cb35149cf5", size = 16656812, upload-time = "2026-12-18T13:44:10.413Z" },
+    { url = "https://files.pythonhosted.org/packages/9e/44/a905a68468f931748f5db015887731599390b204149d151f6ca2325efaca/statspai-1.58.0-py3-none-any.whl", hash = "sha256:345084ad038ad653c1fa9de00c8f80c746952f4b21222e83ac0ff91ef99ed67f", size = 16676008, upload-time = "2026-12-18T17:25:49.644Z" },
 ]
 
 [[package]]
 name = "statspai-claude-plugin"
-version = "1.57.0"
+version = "1.58.0"
 source = { virtual = "." }
 dependencies = [
     { name = "statspai" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "statspai", specifier = "==1.57.0" }]
+requires-dist = [{ name = "statspai", specifier = "==1.58.0" }]
 
 [[package]]
 name = "statspai-hdfe"
 version = "0.9.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' and sys_platform != 'emscripten'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9f/1e/ee76e6722523ae435a16e696ea064f5dc063048d3c0777cb90c3e193e393/statspai_hdfe-0.9.1.tar.gz", hash = "sha256:2d695bfb31c7656ce1918c4c8be05443e17c7e24134572bb0f63eba6631969b3", size = 45642, upload-time = "2026-10-20T05:33:50.827Z" }
 wheels = [
