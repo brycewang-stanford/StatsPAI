@@ -53,7 +53,7 @@ Sorted by LOC. This table is generated from the live source tree by `python scri
 | `core` | 22,194 | 50 | 8 |
 | `postestimation` | 20,654 | 53 | 34 |
 | `diagnostics` | 19,943 | 38 | 59 |
-| `smart` | 18,227 | 22 | 31 |
+| `smart` | 18,886 | 23 | 32 |
 | `forest` | 17,897 | 20 | 35 |
 | `nonparametric` | 16,718 | 37 | 53 |
 | `spatial` | 16,407 | 51 | 63 |

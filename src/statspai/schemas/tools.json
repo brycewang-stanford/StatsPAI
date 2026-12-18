@@ -25414,6 +25414,31 @@
     "name": "gsynth"
   },
   {
+    "description": "Run ``sp.preflight`` before every estimator call and audit the result. Failure modes: sp.guard: mode must be one of <_MODES>; got <mode> -> Pass 'warn', 'strict' or 'off'.",
+    "input_schema": {
+      "properties": {
+        "mode": {
+          "default": "warn",
+          "description": "``\"warn\"`` fits whatever preflight says and reports it. ``\"strict\"`` refuses a call whose preflight verdict is ``FAIL``: it raises :class:`statspai.PreflightFailed` before the estimator runs. ``\"off\"`` switches the guard off.",
+          "enum": [
+            "warn",
+            "strict",
+            "off"
+          ],
+          "type": "string"
+        },
+        "quiet": {
+          "default": false,
+          "description": "Attach ``result.guard`` without printing.",
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "guard"
+  },
+  {
     "description": "Global VAR: a VARX* model per country or unit with weighted averages of the others as foreign variables, solved for the whole system. Weak-exogeneity tests, generalised impulse responses with bootstrap bands, generalised variance decomposition, persistence profiles, forecasts. Assumptions: The foreign variables are weakly exogenous for each unit model; The weights are fixed over the sample. Pre-conditions: Balanced panel; every unit has a row in weights. Failure modes: The weights do not cover the units or have a non-zero diagonal -> Give one row and one column per unit with zeros on the diagonal; max_root is above one, so responses explode -> Lower the lags, drop a foreign variable, or difference the data; cointegration within units is not imposed; A unit has too few periods for its regressors -> Lower lags or foreign_lags. Alternatives: sp.var, sp.panel_var, sp.bvar. Typical minimum N: 80.",
     "input_schema": {
       "properties": {

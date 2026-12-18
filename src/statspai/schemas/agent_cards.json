@@ -205670,6 +205670,84 @@
   },
   {
     "alias_of": null,
+    "alternatives": [],
+    "api_contract": "deprecation-cycle",
+    "assumptions": [],
+    "category": "smart",
+    "cost_profile": "",
+    "description": "Run ``sp.preflight`` before every estimator call and audit the result.",
+    "evidence": {
+      "grade": null,
+      "grade_basis": "no numerical evidence",
+      "module_id": null,
+      "reference": "",
+      "reference_versions": {},
+      "sides": [],
+      "source": null,
+      "status": "unverified",
+      "tests": [],
+      "tolerance": ""
+    },
+    "example": "with sp.guard(quiet=True):\n fit = sp.regress(\"y ~ x\", data=df)",
+    "failure_modes": [
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "Pass 'warn', 'strict' or 'off'.",
+        "symptom": "sp.guard: mode must be one of <_MODES>; got <mode>."
+      }
+    ],
+    "inherits_from": null,
+    "limitations": [],
+    "name": "guard",
+    "not_recommended_when": [],
+    "pre_conditions": [],
+    "provenance": {
+      "example": "docstring",
+      "failure_modes": "source",
+      "returns": "docstring"
+    },
+    "reference": "",
+    "returns": {
+      "class": "GuardSwitch",
+      "description": "GuardSwitch: Holds mode and previous; used as a context manager (with sp.guard(\"strict\"): ...) it restores the previous mode on exit.",
+      "fields": {
+        "mode": "str",
+        "previous": "str"
+      }
+    },
+    "signature": {
+      "description": "Run ``sp.preflight`` before every estimator call and audit the result.",
+      "name": "guard",
+      "parameters": {
+        "properties": {
+          "mode": {
+            "default": "warn",
+            "description": "``\"warn\"`` fits whatever preflight says and reports it. ``\"strict\"`` refuses a call whose preflight verdict is ``FAIL``: it raises :class:`statspai.PreflightFailed` before the estimator runs. ``\"off\"`` switches the guard off.",
+            "enum": [
+              "warn",
+              "strict",
+              "off"
+            ],
+            "type": "string"
+          },
+          "quiet": {
+            "default": false,
+            "description": "Attach ``result.guard`` without printing.",
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "stability": "stable",
+    "typical_n_min": null,
+    "validation_notes": [],
+    "validation_status": "api_stable"
+  },
+  {
+    "alias_of": null,
     "alternatives": [
       "sp.fracreg",
       "sp.glm",

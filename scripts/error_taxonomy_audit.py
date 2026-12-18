@@ -119,7 +119,12 @@ GENERIC_RAISE_MAX = 1902
 # raise anything. The outcome says ``failed`` with the message, the ledger
 # keeps the failed call, the report prints it and the engine calls
 # record_degradation. A primary step that fails stops the run. 597 -> 598.
-BROAD_EXCEPT_MAX = 598
+# sp.guard (2026-12-18) runs sp.preflight before and sp.audit after an
+# estimator call. Either check failing must never fail the user's call, so
+# each catches broadly and calls record_degradation (§7). The wrapper's third
+# catch records which exception the estimator raised, prints the preflight
+# that may explain it, and re-raises unchanged. 598 -> 601.
+BROAD_EXCEPT_MAX = 601
 # Floor for structured (StatsPAIError-family) raises. The original 42 was
 # set when the taxonomy was introduced and never ratcheted; with ~2,680
 # structured raises in the tree it let almost all of them regress to bare

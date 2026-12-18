@@ -21,6 +21,7 @@ from .citations import bib_for, bibtex, render_citation
 from .compare import ComparisonResult, compare_estimators
 from .detect_design import detect_design
 from .examples import examples
+from .guard import guard
 from .identification import (
     DiagnosticFinding,
     IdentificationError,
@@ -60,6 +61,7 @@ __all__ = [
     "IntakeResult",
     "design_intake",
     "preflight",
+    "guard",
     "render_citation",
     "session",
     "sensitivity_dashboard",

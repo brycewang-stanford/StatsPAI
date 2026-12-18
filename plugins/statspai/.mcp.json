@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "statspai": {
+      "command": "uvx",
+      "args": [
+        "statspai==1.56.1",
+        "mcp"
+      ]
+    }
+  }
+}

@@ -445,35 +445,7 @@ def _check_formula_columns(data: pd.DataFrame, kwargs: Dict[str, Any]) -> CheckR
                 missing=absent,
             )
         return _passed(n_columns=len(dict.fromkeys(named)))
-    # Lightweight Wilkinson parse — pull bare-word identifiers out of
-    # the formula and check each is a column. Doesn't need to be
-    # perfect; patsy will give the precise error if we miss something.
-    import re
-
-    tokens = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", formula))
-    # Drop common patsy / Wilkinson keywords.
-    tokens -= {
-        "C",
-        "I",
-        "Q",
-        "Treatment",
-        "Sum",
-        "Diff",
-        "Helmert",
-        "Poly",
-        "np",
-        "log",
-        "exp",
-        "sqrt",
-        "abs",
-        # fixest syntax (sp.feols): i(year, ref=2000), stepwise sw()/csw()
-        "i",
-        "ref",
-        "sw",
-        "sw0",
-        "csw",
-        "csw0",
-    }
+    tokens = _formula_column_names(formula, data.columns)
     missing = [t for t in tokens if t not in data.columns]
     if missing:
         return _failed(
@@ -482,6 +454,51 @@ def _check_formula_columns(data: pd.DataFrame, kwargs: Dict[str, Any]) -> CheckR
             available=list(data.columns)[:20],
         )
     return _passed(n_terms=len(tokens))
+
+
+#: Words that are never column names in a formula: Wilkinson / patsy
+#: helpers that may appear without parentheses, and Python constants in
+#: keyword values (``Treatment(reference=True)``).
+_FORMULA_KEYWORDS = frozenset(
+    {"C", "I", "Q", "Treatment", "Sum", "Diff", "Helmert", "Poly"}
+    | {"True", "False", "None", "np", "log", "exp", "sqrt", "abs"}
+    | {"i", "ref", "sw", "sw0", "csw", "csw0"}
+)
+
+
+def _formula_column_names(formula: str, columns: Any) -> List[str]:
+    """The identifiers of a Wilkinson / fixest formula that name columns.
+
+    Lightweight: patsy or the estimator gives the precise error if this
+    misses something, so it errs towards not flagging. A name that is a
+    column is always kept. Otherwise a name is not a column when it is
+    called (``log1p(x)``, ``bs(x, df=3)``), when it is a keyword
+    (``df=3``, ``ref=2000``), when it is dotted (``np.log``; a dotted
+    column name such as ``first.treat`` is kept when it exists), or when it
+    sits inside a string literal (``Treatment('a')``). ``Q("name")`` is
+    checked as the column it quotes.
+    """
+    import re
+
+    cols = set(map(str, columns))
+    names: List[str] = [
+        m.group(2) for m in re.finditer(r"\bQ\(\s*(['\"])(.*?)\1\s*\)", formula)
+    ]
+    text = re.sub(r"(['\"]).*?\1", " ", formula)
+    for m in re.finditer(r"[A-Za-z_][A-Za-z0-9_.]*", text):
+        tok = m.group(0).rstrip(".")
+        if tok in cols:
+            names.append(tok)
+            continue
+        rest = text[m.end() :].lstrip()
+        if rest.startswith("(") or (rest.startswith("=") and not rest.startswith("==")):
+            continue
+        if "." in tok or text[: m.start()].rstrip().endswith("."):
+            continue
+        if tok in _FORMULA_KEYWORDS:
+            continue
+        names.append(tok)
+    return list(dict.fromkeys(names))
 
 
 # ---------------------------------------------------------------------- #

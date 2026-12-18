@@ -4,6 +4,35 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `sp.guard()` runs `sp.preflight` on the data before each call of the main
+  estimators (`sp.regress`, `sp.feols`, `sp.panel`, `sp.did`,
+  `sp.callaway_santanna`, `sp.sun_abraham`, `sp.did_imputation`,
+  `sp.rdrobust`, `sp.rd`, `sp.ivreg`, `sp.iv`, `sp.match`, `sp.ebalance`,
+  `sp.sbw`, `sp.dml`, `sp.synth`, `sp.sdid` and a few more) and `sp.audit` on
+  the result. Both are attached as `result.guard` and printed to standard
+  error as `[statspai guard]` lines. `sp.guard("strict")` refuses a call
+  whose preflight fails, before the estimator runs, with the new
+  `sp.PreflightFailed`. Setting `STATSPAI_GUARD=warn` or `strict` switches it
+  on at import. Off by default; no estimate moves.
+- A Claude Code plugin in `plugins/statspai`, installed with
+  `/plugin marketplace add brycewang-stanford/StatsPAI` and
+  `/plugin install statspai@statspai`. It sets `STATSPAI_GUARD=warn` for the
+  commands the agent runs, tells the agent how to act on the guard lines,
+  and repeats flagged fits to it after each command. It also bundles the
+  `statspai-analysis` skill and the MCP server. Guide:
+  `docs/guides/claude_code_plugin.md`.
+
+### Fixed
+
+- `sp.preflight` no longer fails a valid formula whose terms call functions
+  or take keywords. `np.log1p(x)`, `bs(x, df=3)`,
+  `C(g, Treatment(reference='a'))` and `i(year, ref=2000)` were read as
+  references to columns named `log1p`, `bs`, `df`, `reference` or `a`.
+  Called names, keyword names, quoted strings and dotted names are no longer
+  taken for columns, and `Q("name")` is checked as the column it quotes.
+
 ## [1.56.1] — 2026-12-17
 
 A correctness fix for `sp.rdrobust` and `sp.rdbwselect` on a score with ties

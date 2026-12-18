@@ -280,6 +280,7 @@ from .exceptions import (
     IdentificationFailure,
     MethodIncompatibility,
     NumericalInstability,
+    PreflightFailed,
     StatsPAIError,
     StatsPAIWarning,
 )
@@ -1273,6 +1274,7 @@ from .smart import (
     design_intake,
     detect_design,
     examples,
+    guard,
     list_replications,
     methods_appendix,
     preflight,
@@ -1569,6 +1571,7 @@ __all__ = [
     "ConvergenceFailure",
     "NumericalInstability",
     "MethodIncompatibility",
+    "PreflightFailed",
     "StatsPAIWarning",
     "ConvergenceWarning",
     "AssumptionWarning",
@@ -2782,6 +2785,7 @@ __all__ = [
     "detect_design",
     "examples",
     "preflight",
+    "guard",
     "session",
     "reset_spec_counter",
     "silence",
@@ -5433,3 +5437,13 @@ def _missing_name_message(name):
     if close:
         return f"{message}; did you mean {', '.join('sp.' + c for c in close)}?"
     return f"{message}; sp.search_functions({name!r}) lists what is close"
+
+
+# ``STATSPAI_GUARD=warn|strict`` runs sp.preflight before, and sp.audit after,
+# every guarded estimator call (see sp.guard). Read last, so the guard wraps
+# the functions as installed above. Unset: nothing is imported or wrapped.
+if __import__("os").environ.get("STATSPAI_GUARD", "").strip():
+    from .smart.guard import _install_from_env as _guard_from_env
+
+    _guard_from_env()
+    del _guard_from_env

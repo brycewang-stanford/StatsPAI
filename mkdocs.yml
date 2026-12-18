@@ -188,6 +188,7 @@ nav:
       - "DiD paper gallery: five published applications reproduced": guides/did_paper_gallery.md
       - "Sensitivity analysis (Rambachan–Roth)": guides/honest_did.md
       - "Study protocols: declare, run, check": guides/study_protocol.md
+      - "Claude Code plugin and sp.guard: checks on every estimator call": guides/claude_code_plugin.md
       - "The DiD protocol in nine steps": guides/did_workflow.md
       - "A staggered treatment on a multi-level panel": guides/did_multilevel_panel.md
       - "Choosing a DID estimator": guides/choosing_did_estimator.md

@@ -1,0 +1,28 @@
+{
+  "description": "StatsPAI guard: sp.preflight before each estimator call and sp.audit after it, in every Python command the agent runs",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/statspai_hook.py\" session-start || python \"${CLAUDE_PLUGIN_ROOT}/hooks/statspai_hook.py\" session-start",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/statspai_hook.py\" post-tool-use || python \"${CLAUDE_PLUGIN_ROOT}/hooks/statspai_hook.py\" post-tool-use",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

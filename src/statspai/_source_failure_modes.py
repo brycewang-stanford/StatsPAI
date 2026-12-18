@@ -1743,6 +1743,13 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "defined.",
         },
     ],
+    "guard": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Pass 'warn', 'strict' or 'off'.",
+            "symptom": "sp.guard: mode must be one of <_MODES>; got <mode>.",
+        }
+    ],
     "gw_test": [
         {
             "exception": "statspai.MethodIncompatibility",

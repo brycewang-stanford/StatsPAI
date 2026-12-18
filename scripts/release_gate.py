@@ -34,6 +34,11 @@ checked here, where a release is made.
     ``mcp-name`` marker in its README. Both are checked with the census
     (inside the release window); ``--fix-census`` rewrites the versions.
 
+``Claude Code plugin``
+    ``plugins/statspai`` and ``.claude-plugin/marketplace.json`` pin the
+    package version and copy the packaged skill. Checked with the census;
+    ``--fix-census`` reruns ``scripts/build_claude_plugin.py``.
+
 Usage::
 
     # ascii + wording, and the census inside the release window
@@ -397,6 +402,23 @@ def server_json_drift(*, fix: bool = False) -> List[str]:
     return issues
 
 
+# ----------------------------------------------------- Claude Code plugin
+
+
+def claude_plugin_drift(*, fix: bool = False) -> List[str]:
+    """The plugin's manifests and MCP pin carry the package version, and its
+    skill is a copy of the packaged one (``scripts/build_claude_plugin.py``)."""
+    import importlib.util
+
+    script = REPO_ROOT / "scripts" / "build_claude_plugin.py"
+    spec = importlib.util.spec_from_file_location("_release_gate_plugin", script)
+    if spec is None or spec.loader is None:
+        return [f"cannot load {script.relative_to(REPO_ROOT).as_posix()}"]
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    return [f"Claude Code plugin: {m}" for m in builder.drift(REPO_ROOT, fix=fix)]
+
+
 # ------------------------------------------------------------ parity tables
 
 PARITY_RESULTS = Path("tests") / "r_parity" / "results"
@@ -471,6 +493,8 @@ def main(argv=None) -> int:
         print(
             f"[release_gate] server.json: {len(fixed)} issue(s) found, versions rewritten"
         )
+        plugin = claude_plugin_drift(fix=True)
+        print(f"[release_gate] Claude Code plugin: rewrote {len(plugin)} file(s)")
         tables = parity_table_drift(fix=True)
         print(f"[release_gate] parity tables: rewrote {len(tables)} file(s)")
         if tables:
@@ -497,6 +521,7 @@ def main(argv=None) -> int:
         if args.release or in_release_window():
             failures += [f"census: {m}" for m in census_drift(census())]
             failures += [f"census: {m}" for m in server_json_drift()]
+            failures += [f"census: {m}" for m in claude_plugin_drift()]
             failures += [f"census: {m}" for m in parity_table_drift()]
             scorecard = subprocess.run(
                 [

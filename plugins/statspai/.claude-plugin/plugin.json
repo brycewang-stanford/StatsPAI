@@ -1,0 +1,28 @@
+{
+  "name": "statspai",
+  "version": "1.56.1",
+  "description": "Econometrics and causal inference with StatsPAI: runs sp.preflight on the data before each estimator call and sp.audit on the result, in every Python command the agent runs, plus the statspai-analysis skill and the StatsPAI MCP server.",
+  "author": {
+    "name": "Biaoyue (Bryce) Wang",
+    "url": "https://github.com/brycewang-stanford"
+  },
+  "homepage": "https://brycewang-stanford.github.io/StatsPAI/",
+  "repository": "https://github.com/brycewang-stanford/StatsPAI",
+  "license": "MIT",
+  "keywords": [
+    "econometrics",
+    "causal-inference",
+    "statistics",
+    "difference-in-differences",
+    "preflight",
+    "audit",
+    "stata",
+    "mcp"
+  ],
+  "network": {
+    "hosts": [
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
+  }
+}

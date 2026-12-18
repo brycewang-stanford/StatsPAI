@@ -402,6 +402,28 @@ class ColumnNotFound(DataInsufficient, MethodIncompatibility):
         return cls(message, recovery_hint=recovery_hint, diagnostics=diagnostics)
 
 
+class PreflightFailed(MethodIncompatibility):
+    """The guard refused an estimator call because its preflight failed.
+
+    Raised only under ``sp.guard("strict")`` (or ``STATSPAI_GUARD=strict``),
+    before the estimator runs, when :func:`statspai.preflight` returns
+    ``FAIL`` for the data and arguments of the call. ``diagnostics`` carries
+    the full preflight payload under ``"preflight"``. It is a
+    :class:`MethodIncompatibility`, and therefore a :class:`ValueError`.
+
+    Examples
+    --------
+    >>> import statspai as sp
+    >>> try:
+    ...     raise sp.PreflightFailed("preflight failed")
+    ... except sp.MethodIncompatibility as e:
+    ...     print(e.to_dict()["kind"])
+    preflight_failed
+    """
+
+    code = "preflight_failed"
+
+
 class MissingDependencyError(StatsPAIError, ImportError):
     """An optional dependency needed by this function is not installed.
 
@@ -630,6 +652,7 @@ __all__ = [
     "NumericalInstability",
     "MethodIncompatibility",
     "ColumnNotFound",
+    "PreflightFailed",
     "MissingDependencyError",
     "suggest_columns",
     "StatsPAIWarning",
