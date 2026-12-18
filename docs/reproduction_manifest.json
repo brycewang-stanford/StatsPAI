@@ -2572,7 +2572,7 @@
     },
     "py": {
       "report": "tests/r_parity/results/REPRODUCIBILITY_REPORT_PY.md",
-      "report_sha256": "20c6bc0eda48698d1d8dc2ada6a7c53fb521c610ec394523095763e3caec002e",
+      "report_sha256": "b06c1d0a9c8a567698aa6cd67e45018a013c4462f1ac7e15bc320e78a0fab323",
       "rederive_with": "python tests/r_parity/verify_reproduce_py.py",
       "last_reproduced": {
         "commit": "e830e6295",
@@ -3076,8 +3076,8 @@
         "83_lpdid": {
           "status": "reproduces",
           "statistics_shared": "5/5",
-          "worst_rel_estimate": 6.11e-16,
-          "worst_rel_se": 4.16e-17
+          "worst_rel_estimate": 0.0,
+          "worst_rel_se": 0.0
         },
         "84_bjs_pretrends": {
           "status": "reproduces",

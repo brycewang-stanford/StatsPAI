@@ -88,7 +88,7 @@ This is the Python counterpart of `REPRODUCIBILITY_REPORT.md`. Both sides matter
 | `80_contdid` | ✅ reproduces | same bytes | 30/30 | 1.60e-13 | 0.00e+00 |
 | `81_didm` | ✅ reproduces | same bytes | 3/3 | 6.25e-17 | 0.00e+00 |
 | `82_staggered` | ✅ reproduces | same bytes | 33/33 | 4.44e-16 | 0.00e+00 |
-| `83_lpdid` | ✅ reproduces | same bytes | 5/5 | 6.11e-16 | 4.16e-17 |
+| `83_lpdid` | ✅ reproduces | same bytes | 5/5 | 0.00e+00 | 0.00e+00 |
 | `84_bjs_pretrends` | ✅ reproduces | same bytes | 7/7 | 4.00e-15 | 2.36e-16 |
 | `85_twfe_event_study` | ✅ reproduces | same bytes | 8/8 | 2.67e-16 | 4.16e-17 |
 | `86_fect` | ✅ reproduces | same bytes | 105/105 | 2.09e-15 | 0.00e+00 |

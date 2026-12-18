@@ -11,11 +11,10 @@ follows the definition ``sp.lp_did`` documents and implements:
     [t + min(−1, h−1), t + max(0, h)] and Δd == 0;
   * calendar-time fixed effects, cluster-robust SE by unit.
 
-The fixture deliberately contains **only 0→1 transitions**. ``sp.lp_did``
-documents that its handling of switch-off events is "not verified against
-the published paper", so pinning a reference against that branch would
-pin behaviour the maintainer has explicitly flagged as unconfirmed. That
-branch stays an open coverage item rather than a silently blessed one.
+The fixture contains **only 0→1 transitions**: this module pins the
+absorbing-treatment sample rule. A treatment that switches off and on again
+goes through ``nonabsorbing=`` / ``first_treatment=`` and is pinned against
+Stata ``lpdid``'s ``nonabsorbing()`` in module ``92_lpdid_nonabsorbing``.
 
 Tolerance: rel < 1e-10. Both sides solve the same OLS on the same rows,
 so only floating-point summation order should separate them.
@@ -91,9 +90,9 @@ def main() -> None:
             "horizons": list(HORIZONS),
             "reference_kind": "direct_transcription_no_r_package",
             "note": (
-                "Fixture has only 0->1 transitions; sp.lp_did documents its "
-                "switch-off handling as not verified against the published paper, "
-                "so that branch is deliberately not pinned here."
+                "Fixture has only 0->1 transitions (the absorbing sample rule); "
+                "a treatment that switches off is pinned in module "
+                "92_lpdid_nonabsorbing."
             ),
         },
     )

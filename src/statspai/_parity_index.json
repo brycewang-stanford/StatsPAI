@@ -17322,8 +17322,8 @@
       "function": "lp_did",
       "headline": {
         "metric": "rel_est",
-        "rel_vs_R": 4.996924910096636e-15,
-        "rel_vs_Stata": 2.4984624550483117e-15,
+        "rel_vs_R": 4.858121440371729e-15,
+        "rel_vs_Stata": 2.3596589853234057e-15,
         "statistic": [
           "lpdid_h0_att",
           "lpdid_h1_att"
@@ -17336,8 +17336,8 @@
       "module_id": "83_lpdid",
       "notes": [],
       "point_estimate_rel": {
-        "R": 4.996924910096636e-15,
-        "Stata": 2.4984624550483117e-15
+        "R": 4.858121440371729e-15,
+        "Stata": 2.3596589853234057e-15
       },
       "python_call": "sp.lp_did",
       "reference": "direct transcription (no LP-DiD R package installed); Stata side uses the authors' lpdid",
