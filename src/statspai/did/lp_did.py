@@ -68,7 +68,7 @@ from ..core._call_record import records_call
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
-from ..exceptions import MethodIncompatibility
+from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _core as _dc
 from ._lp_did_nonabsorbing import NonabsorbingDesign, has_reversal
 from .event_study import _outer_sum, _unsortable
@@ -162,6 +162,20 @@ def lp_did(
         ``estimate`` is the ATT at horizon 0 (``β_0``); the full
         event-study is in ``model_info['event_study']`` with the
         canonical columns via :func:`statspai.did._core.event_study_frame`.
+        A horizon whose sample has no period holding both a treated
+        observation and a clean control is not identified: it is reported
+        as NaN with a ``UserWarning`` and listed in
+        ``model_info['horizons_without_comparison']``.
+
+    Raises
+    ------
+    DataInsufficient
+        Horizon 0 has no period with both a treated observation and a
+        clean control.
+    MethodIncompatibility
+        ``nonabsorbing`` is not a positive integer,
+        ``clean_controls='stabilized'`` is given without ``nonabsorbing``,
+        or a non-absorbing mode meets duplicate unit-period rows.
 
     Examples
     --------
@@ -342,6 +356,7 @@ def lp_did(
     es_rows: List[Dict[str, Any]] = []
     horizon_range = list(range(h_min, h_max + 1))
     horizon_scores: Dict[int, Dict[Any, float]] = {}
+    no_comparison: List[int] = []
 
     for h in horizon_range:
         # Build long-difference sample: for each (i, t) where Δd_{i,t} is
@@ -349,7 +364,12 @@ def lp_did(
         # condition holds across the relevant window.
 
         rows = _sample(h)
-        if rows is None or len(rows) == 0:
+        if rows is None or len(rows) == 0 or not _has_comparison(rows, time, time_fe):
+            # No sample, or no period in it holds both a treated observation
+            # and a clean control: the coefficient is not identified (the
+            # treated indicator is collinear with the period effects).
+            if rows is not None and len(rows):
+                no_comparison.append(h)
             es_rows.append(
                 {
                     "relative_time": h,
@@ -404,6 +424,30 @@ def lp_did(
             }
         )
 
+    if 0 in no_comparison:
+        raise DataInsufficient(
+            "sp.lp_did: at horizon 0 no period holds both a unit entering "
+            f"treatment and a clean control (clean_controls={clean_controls!r}), "
+            "so the effect is not identified.",
+            recovery_hint=(
+                "Widen the control group: clean_controls='not_yet_treated', or "
+                "with a treatment that switches off nonabsorbing=L with a "
+                "smaller L. sp.check_absorbing describes the treatment paths."
+            ),
+            diagnostics={
+                "clean_controls": clean_controls,
+                "horizons_without_comparison": no_comparison,
+            },
+        )
+    if no_comparison:
+        warnings.warn(
+            f"sp.lp_did: horizon(s) {no_comparison} have no period with both a "
+            "treated observation and a clean control and are not estimable "
+            "(reported as NaN).",
+            UserWarning,
+            stacklevel=2,
+        )
+
     es_df = _dc.event_study_frame(es_rows)
 
     # Joint covariance across horizons. Each horizon is its own regression,
@@ -439,7 +483,7 @@ def lp_did(
             unit=unit,
             time=time,
             hs=hs,
-            sample=_sample(h_anchor),
+            sample=None if h_anchor in no_comparison else _sample(h_anchor),
             pooled_outcome=None if design is None else design.pooled_outcome(hs),
             controls=controls or [],
             cluster_var=cluster_var,
@@ -492,12 +536,27 @@ def lp_did(
             # [h_min, -2]; each is {estimate, se, pvalue, ci_lower, ci_upper,
             # n_obs, horizons}.
             "pooled": pooled,
+            # Horizons whose sample had no treated-versus-control comparison.
+            "horizons_without_comparison": no_comparison,
             # Not implemented: joint placebo test + overall Wald across horizons
             # will follow a subsequent PR; left out here to keep MVP honest.
             "joint_placebo_test": None,
             "joint_overall_test": None,
         },
     )
+
+
+def _has_comparison(sample: pd.DataFrame, time: str, time_fe: bool) -> bool:
+    """Whether the treated indicator varies where it has to.
+
+    With period effects the coefficient is identified only from periods that
+    hold both a treated observation and a control; without them, from the
+    sample holding both.
+    """
+    d = sample["_delta_d"]
+    if not time_fe:
+        return bool(d.nunique() > 1)
+    return bool((d.groupby(sample[time]).nunique() > 1).any())
 
 
 def _pooled_lp_did(

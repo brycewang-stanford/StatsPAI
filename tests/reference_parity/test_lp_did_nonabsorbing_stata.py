@@ -296,3 +296,51 @@ def test_invalid_combinations_raise():
     dup = pd.concat([df, df.iloc[:1]])
     with pytest.raises(sp.exceptions.MethodIncompatibility, match="one row per unit"):
         sp.lp_did(dup, nonabsorbing=2, **kw)
+
+
+# ---------------------------------------------------------------------------
+# Horizons with no treated-versus-control comparison
+# ---------------------------------------------------------------------------
+
+
+def _two_cohorts(n=200, T=12, effect=2.0, seed=3):
+    """Absorbing panel: half the units enter at 5, the other half at 8."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for i in range(n):
+        start = 5 if i < n // 2 else 8
+        a = rng.normal()
+        for t in range(T):
+            d = int(t >= start)
+            rows.append((i, t, d, a + 0.3 * t + effect * d + rng.normal(0, 0.5)))
+    return pd.DataFrame(rows, columns=["i", "t", "d", "y"])
+
+
+def test_horizon_without_a_clean_control_is_nan_not_a_number():
+    # Entrants at 5 have the later cohort as a control for horizons 0 to 2
+    # only; entrants at 8 never have one. From horizon 3 on no period holds
+    # both a treated observation and a control, so nothing is identified.
+    df = _two_cohorts()
+    with pytest.warns(UserWarning, match="not estimable"):
+        r = sp.lp_did(df, y="y", unit="i", time="t", treatment="d", horizons=(-3, 5))
+    es = r.model_info["event_study"].set_index("relative_time")
+    assert r.model_info["horizons_without_comparison"] == [3, 4, 5]
+    assert es.loc[[3, 4, 5], "att"].isna().all()
+    assert es.loc[[3, 4, 5], "se"].isna().all()
+    for h in (0, 1, 2):
+        assert abs(es.loc[h, "att"] - 2.0) < 4 * es.loc[h, "se"]
+        assert es.loc[h, "se"] < 0.2
+
+
+def test_no_control_at_horizon_zero_raises():
+    # No unit is never treated, so 'never_treated' leaves no comparison.
+    df = _two_cohorts()
+    with pytest.raises(sp.exceptions.DataInsufficient, match="horizon 0"):
+        sp.lp_did(
+            df,
+            y="y",
+            unit="i",
+            time="t",
+            treatment="d",
+            clean_controls="never_treated",
+        )
