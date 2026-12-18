@@ -4,6 +4,14 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.57.0] — 2026-12-18
+
+A check on each call of the main estimators. `sp.guard` runs `sp.preflight`
+on the data before the fit and `sp.audit` on the result after it, and the
+Claude Code plugin switches it on for the commands an agent runs.
+`sp.preflight` no longer fails valid formulas that call functions. No
+estimate moves.
+
 ### Added
 
 - `sp.guard()` runs `sp.preflight` on the data before each call of the main

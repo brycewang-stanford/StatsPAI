@@ -56,7 +56,7 @@ statspai skill install --target ~/.gemini/skills      # Gemini CLI
 
 在 Claude Code 里，插件会装好 skill 和 MCP 服务，并对智能体运行的每条命令打开 `sp.guard`。之后每次调用主要的估计器，拟合之前先用 `sp.preflight` 对照数据检查，拟合之后再用 `sp.audit` 读结果。检查没过，智能体在写答案之前就会收到提醒。估计值不会被改动。
 
-```text
+```console
 /plugin marketplace add brycewang-stanford/statspai-plugin
 /plugin install statspai@statspai
 ```

@@ -634,6 +634,7 @@ from .exceptions import DataInsufficient as DataInsufficient
 from .exceptions import IdentificationFailure as IdentificationFailure
 from .exceptions import MethodIncompatibility as MethodIncompatibility
 from .exceptions import NumericalInstability as NumericalInstability
+from .exceptions import PreflightFailed as PreflightFailed
 from .exceptions import StatsPAIError as StatsPAIError
 from .exceptions import StatsPAIWarning as StatsPAIWarning
 from .experimental.adaptive import AdaptiveInferenceResult as AdaptiveInferenceResult
@@ -1900,6 +1901,7 @@ from .smart.compare import ComparisonResult as ComparisonResult
 from .smart.compare import compare_estimators as compare_estimators
 from .smart.detect_design import detect_design as detect_design
 from .smart.examples import examples as examples
+from .smart.guard import guard as guard
 from .smart.identification import DiagnosticFinding as DiagnosticFinding
 from .smart.identification import IdentificationError as IdentificationError
 from .smart.identification import IdentificationReport as IdentificationReport

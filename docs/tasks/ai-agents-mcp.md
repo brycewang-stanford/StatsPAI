@@ -88,7 +88,7 @@ estimator is then checked against its data before the fit (`sp.preflight`)
 and read after it (`sp.audit`). When a check fails, the agent is told before
 it writes its answer. Estimates are not changed.
 
-```text
+```console
 /plugin marketplace add brycewang-stanford/statspai-plugin
 /plugin install statspai@statspai
 ```
