@@ -36,6 +36,34 @@ def _guard_off():
     sp.guard("off")
 
 
+@pytest.fixture(autouse=True, scope="module")
+def _unwrap_after_module():
+    """Put the unwrapped estimators back when this module is done.
+
+    Switching the guard on replaces ``sp.dml`` and the rest with wrappers that
+    stay for the life of the process. Other test modules hold the originals
+    from collection time (``parametrize([sp.dml, ...])``) and compare them by
+    identity, so they failed whenever they ran after this module in the same
+    worker (a KeyError on Windows in the full run of 2026-12-18).
+    """
+    import statspai
+
+    names = [n for n in G.GUARDED if n in statspai.__dict__]
+    saved = {n: statspai.__dict__[n] for n in names}
+    dispatchers = {}
+    for module_name, attr in G._DISPATCHERS:
+        module = importlib.import_module(module_name)
+        if attr in module.__dict__:
+            dispatchers[(module_name, attr)] = module.__dict__[attr]
+    state = dict(G._STATE)
+    yield
+    statspai.__dict__.update(saved)
+    for (module_name, attr), fn in dispatchers.items():
+        importlib.import_module(module_name).__dict__[attr] = fn
+    G._STATE.clear()
+    G._STATE.update(state)
+
+
 def _ols_frame(n=200, seed=0):
     rng = np.random.default_rng(seed)
     df = pd.DataFrame({"x": rng.normal(size=n), "w": rng.normal(size=n)})
