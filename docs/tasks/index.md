@@ -24,3 +24,5 @@ For a broader map of research tasks to functions, see
 [research tasks: where to start](../guides/research_tasks.md); for what each
 number has been checked against, see the [evidence scorecard](../scorecard.md)
 and the [claims and evidence ledger](../claims-and-evidence.md).
+
+The same pages in Chinese: [中文任务页](../zh/tasks/index.md).

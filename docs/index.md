@@ -50,6 +50,8 @@ sp.parity_status("ivreg")                 # matches R AER::ivreg within 1e-6
 | fix the analysis in advance and let others check it | [Study protocols](guides/study_protocol.md) |
 | compare Python libraries | [Choosing a library](tasks/python-econometrics-libraries.md) |
 
+中文读者可以从[中文任务页](zh/tasks/index.md)开始，代码与英文页相同。
+
 ## Let an agent run it, and check what it did
 
 A [study protocol](guides/study_protocol.md) is one editable file that names

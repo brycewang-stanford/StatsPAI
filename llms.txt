@@ -23,6 +23,17 @@ Install: `pip install statspai` (`pip install "statspai[fixest,plotting]"` for h
 - [AI agents and MCP](docs/tasks/ai-agents-mcp.md): Claude Code / Cursor setup, `statspai mcp doctor`, compatibility table
 - [Claims and evidence](docs/claims-and-evidence.md): every public claim and the command that re-checks it
 
+## 中文任务页 (Chinese task pages, same tested code)
+
+- [Python 做双重差分（DID）](docs/zh/tasks/difference-in-differences.md): 交错 DID、TWFE、Goodman-Bacon 分解、Callaway-Sant'Anna、事件研究
+- [Python 做固定效应回归](docs/zh/tasks/fixed-effects.md): 双向固定效应、高维固定效应、聚类标准误（对应 `reghdfe` / `fixest`）
+- [Python 做工具变量（IV / 2SLS）](docs/zh/tasks/iv-2sls.md): 第一阶段 F、Anderson-Rubin 区间
+- [Python 做断点回归（RDD）](docs/zh/tasks/regression-discontinuity.md): rdrobust 稳健偏差校正、密度检验
+- [Python 导出回归结果表（三线表）](docs/zh/tasks/regression-tables.md): Word / Excel / LaTeX（对应 `esttab` / `outreg2`）
+- [从 Stata 转到 Python](docs/zh/tasks/stata-to-python.md): 命令对照、`sp.stata`、`sp.from_stata`
+- [Python 计量与因果推断库怎么选](docs/zh/tasks/python-econometrics-libraries.md): 按各库文档核对的功能对照表
+- [用 AI 智能体做计量分析](docs/zh/tasks/ai-agents-mcp.md): Claude Code / Cursor / WorkBuddy 配置、`statspai mcp doctor`
+
 ## Choosing an estimator (also `sp.route` / `sp.decision_guide` / MCP `route_estimator`)
 
 - [DiD](docs/guides/choosing_did_estimator.md)

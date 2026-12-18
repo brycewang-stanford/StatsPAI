@@ -108,6 +108,16 @@ nav:
       - "From Stata to Python": tasks/stata-to-python.md
       - "Choosing a Python econometrics library": tasks/python-econometrics-libraries.md
       - "AI agents and MCP": tasks/ai-agents-mcp.md
+  - 中文任务页:
+      - zh/tasks/index.md
+      - "Python 做双重差分（DID）": zh/tasks/difference-in-differences.md
+      - "Python 做固定效应回归": zh/tasks/fixed-effects.md
+      - "Python 做工具变量（IV / 2SLS）": zh/tasks/iv-2sls.md
+      - "Python 做断点回归（RDD）": zh/tasks/regression-discontinuity.md
+      - "Python 导出回归结果表（三线表）": zh/tasks/regression-tables.md
+      - "从 Stata 转到 Python": zh/tasks/stata-to-python.md
+      - "Python 计量与因果推断库怎么选": zh/tasks/python-econometrics-libraries.md
+      - "用 AI 智能体做计量分析（MCP）": zh/tasks/ai-agents-mcp.md
   - Claims and evidence: claims-and-evidence.md
   - Cookbook: cookbook.md
   - FAQ & troubleshooting: faq.md

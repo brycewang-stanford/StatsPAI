@@ -6,6 +6,9 @@ damage. Each page's ```python blocks run in order in one namespace, inside a
 temporary directory; every non-``...`` line of each ```text block must then
 appear, in order, in the printed output. Blocks fenced as ```py are shown
 but not run (shell-dependent or agent-side snippets).
+
+The Chinese pages in docs/zh/tasks/ carry the same code and output blocks
+byte for byte, so they run through the same checks.
 """
 
 from __future__ import annotations
@@ -20,8 +23,16 @@ import pytest
 
 import statspai as sp
 
-TASKS = Path(__file__).resolve().parents[1] / "docs" / "tasks"
-PAGES = sorted(p for p in TASKS.glob("*.md"))
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+TASKS = DOCS / "tasks"
+ZH_TASKS = DOCS / "zh" / "tasks"
+EN_PAGES = sorted(TASKS.glob("*.md"))
+ZH_PAGES = sorted(ZH_TASKS.glob("*.md"))
+PAGES = EN_PAGES + ZH_PAGES
+
+
+def _page_id(page: Path) -> str:
+    return f"zh-{page.stem}" if page.parent == ZH_TASKS else page.stem
 
 
 def _blocks(text: str, lang: str) -> list[str]:
@@ -33,10 +44,21 @@ def _norm(line: str) -> str:
 
 
 def test_task_pages_exist():
-    assert len(PAGES) >= 8, [p.name for p in PAGES]
+    assert len(EN_PAGES) >= 8, [p.name for p in EN_PAGES]
 
 
-@pytest.mark.parametrize("page", PAGES, ids=lambda p: p.stem)
+def test_every_task_page_has_a_chinese_twin_with_the_same_code():
+    assert [p.name for p in ZH_PAGES] == [p.name for p in EN_PAGES]
+    for en, zh in zip(EN_PAGES, ZH_PAGES):
+        en_text = en.read_text(encoding="utf-8")
+        zh_text = zh.read_text(encoding="utf-8")
+        assert re.findall(r"```.*?```", zh_text, flags=re.DOTALL) == re.findall(
+            r"```.*?```", en_text, flags=re.DOTALL
+        ), zh.name
+        assert f"](../../tasks/{en.name})" in zh_text, zh.name
+
+
+@pytest.mark.parametrize("page", PAGES, ids=_page_id)
 def test_task_page_runs_and_prints_what_it_shows(page, tmp_path, monkeypatch):
     text = page.read_text(encoding="utf-8")
     code = _blocks(text, "python")
@@ -67,7 +89,7 @@ def test_task_page_runs_and_prints_what_it_shows(page, tmp_path, monkeypatch):
             pos = hits[0] + 1
 
 
-@pytest.mark.parametrize("page", PAGES, ids=lambda p: p.stem)
+@pytest.mark.parametrize("page", PAGES, ids=_page_id)
 def test_task_page_names_and_links_resolve(page):
     text = page.read_text(encoding="utf-8")
     missing = []
