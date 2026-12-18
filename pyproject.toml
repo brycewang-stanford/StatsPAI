@@ -37,6 +37,8 @@ keywords = [
     "stata", "R", "machine-learning",
     "tmle", "dragonnet", "causal-discovery", "policy-learning",
     "conformal-inference", "bayesian-causal-forest",
+    "staggered-did", "callaway-santanna", "event-study", "fixed-effects",
+    "synthetic-did", "rdrobust", "csdid", "reghdfe", "mcp", "ai-agents",
 ]
 requires-python = ">=3.10"
 dependencies = [

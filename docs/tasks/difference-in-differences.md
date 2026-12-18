@@ -131,9 +131,12 @@ Check the evidence for any function with `sp.parity_status("callaway_santanna")`
 
 ## Other Python options
 
-`differences` and `csdid` implement Callaway–Sant'Anna, `pyfixest` offers
-Gardner's `did2s`, local projections and saturated event studies, and
-DoubleML has a DML-based staggered DiD. See the
+`diff-diff`, `csdid`, `differences`, `moderndid` and `diff-stream` implement
+Callaway–Sant'Anna, `pyfixest` offers Gardner's `did2s`, local projections and
+saturated event studies, and DoubleML has a DML-based staggered DiD. We ran
+them side by side on this panel: every Callaway–Sant'Anna implementation
+returns 0.1104 (0.0387), the same as R `did`. See
+[staggered DiD: which package?](staggered-did-python-packages.md) and the
 [library comparison](python-econometrics-libraries.md).
 
 ---

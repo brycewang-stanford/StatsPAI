@@ -1,0 +1,4 @@
+versions didimputation 0.5.1 did2s 1.2.1 fixest 0.14.0 
+RESULT bjs att=0.0798015477 se=0.0608839797
+RESULT did2s att=0.0798015477 se=0.0609789883
+RESULT sunab_att att=0.1103830284 se=0.0413168895

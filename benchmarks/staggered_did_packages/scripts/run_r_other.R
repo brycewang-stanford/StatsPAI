@@ -1,0 +1,16 @@
+# R references for the non-CS estimators on castle: BJS (didimputation), Gardner (did2s), Sun-Abraham (fixest::sunab)
+suppressPackageStartupMessages({library(didimputation); library(did2s); library(fixest); library(data.table)})
+args <- commandArgs(trailingOnly = TRUE)
+d <- read.csv(file.path(args[1], "castle.csv")); d$gvar <- as.integer(d$gvar)
+d$treat <- as.integer(d$gvar > 0 & d$year >= d$gvar)
+cat("versions didimputation", as.character(packageVersion("didimputation")), "did2s", as.character(packageVersion("did2s")),
+    "fixest", as.character(packageVersion("fixest")), "\n")
+b <- did_imputation(data = d, yname = "l_homicide", gname = "gvar", tname = "year", idname = "sid")
+cat(sprintf("RESULT bjs att=%.10f se=%.10f\n", b$estimate[1], b$std.error[1]))
+g <- did2s(d, yname = "l_homicide", first_stage = ~ 0 | sid + year, second_stage = ~ i(treat, ref = FALSE),
+           treatment = "treat", cluster_var = "sid", verbose = FALSE)
+cat(sprintf("RESULT did2s att=%.10f se=%.10f\n", coef(g)[1], se(g)[1]))
+d$g_sa <- ifelse(d$gvar == 0, 10000L, d$gvar)
+s <- feols(l_homicide ~ sunab(g_sa, year) | sid + year, data = d, cluster = ~sid)
+a <- aggregate(s, agg = "ATT")
+cat(sprintf("RESULT sunab_att att=%.10f se=%.10f\n", a[1, 1], a[1, 2]))

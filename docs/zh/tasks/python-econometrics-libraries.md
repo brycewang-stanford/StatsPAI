@@ -4,7 +4,7 @@ description: 公平对比 Python 计量经济学与因果推断库，包括 stat
 
 # Python 计量经济学与因果推断用什么包：各库对比
 
-**简短回答。** 没有一个包能包办一切。要 fixest 风格的固定效应流程，**pyfixest** 快且成熟。面板模型和最全的 IV 诊断，选 **linearmodels**。一般统计模型和时间序列，选 **statsmodels**。用机器学习估计因果效应，选 **DoubleML** 和 **EconML**；以因果图为先的流程，选 **DoWhy**。只做一种方法，用专门的移植包（**rdrobust**、**csdid**、**differences**、**pysyncon**）。**StatsPAI** 的目标是用一套 API 覆盖整个应用计量流程（从回归到交错 DiD、断点回归、合成控制和 DML），对每个函数报告其数字是否已与 Stata 或 R 核对，并通过 schema 和 MCP 服务器把全部功能开放给 AI 智能体。它的覆盖面比那些专注型库的积累时间短，所以请对你依赖的函数查一下 `sp.parity_status(...)`。
+**简短回答。** 没有一个包能包办一切。要 fixest 风格的固定效应流程，**pyfixest** 快且成熟。面板模型和最全的 IV 诊断，选 **linearmodels**。一般统计模型和时间序列，选 **statsmodels**。用机器学习估计因果效应，选 **DoubleML** 和 **EconML**；以因果图为先的流程，选 **DoWhy**。只做一种方法，用专门的包（**diff-diff**、**rdrobust**、**csdid**、**differences**、**pysyncon**）。**StatsPAI** 的目标是用一套 API 覆盖整个应用计量流程（从回归到交错 DiD、断点回归、合成控制和 DML），对每个函数报告其数字是否已与 Stata 或 R 核对，并通过 schema 和 MCP 服务器把全部功能开放给 AI 智能体。它的覆盖面比那些专注型库的积累时间短，所以请对你依赖的函数查一下 `sp.parity_status(...)`。
 
 ## 本页是怎么做的
 
@@ -22,11 +22,12 @@ description: 公平对比 Python 计量经济学与因果推断库，包括 stat
 | [DoWhy](https://www.pywhy.org/dowhy/) | — | — | 部分（Wald） | — | — | 部分（手动带宽） | — | 通过 EconML | — | — |
 | [CausalML](https://causalml.readthedocs.io/) | — | — | 部分（`IVRegressor`、DRIV） | — | — | — | — | R-learner | — | — |
 | [rdrobust](https://github.com/rdpackages/rdrobust) | — | — | — | — | — | 支持 | — | — | — | — |
+| [diff-diff](https://diff-diff.readthedocs.io/) | — | — | — | — | 支持（Callaway–Sant'Anna、Sun–Abraham、BJS 插补、Gardner、dCDH、堆叠 DID、HonestDiD） | — | 合成 DID | — | — | LLM 指南 + `llms.txt` |
 | [csdid](https://github.com/d2cml-ai/csdid) / [differences](https://bernardodionisi.github.io/differences/latest/) | — | — | — | — | 支持（Callaway–Sant'Anna） | — | — | — | — | — |
 | [pysyncon](https://sdfordham.github.io/pysyncon/) | — | — | — | — | — | — | 支持（Synth、robust、augmented、penalized） | — | — | — |
 | **StatsPAI** | 支持 | 支持 | 支持（第一阶段 F、有效 F、Anderson–Rubin） | 支持（FE、RE、Hausman） | 支持（Callaway–Sant'Anna、Sun–Abraham、BJS 插补、Gardner、dCDH） | 支持 | 支持（20 种方法） | 支持 | 支持（Word、Excel、LaTeX、Markdown） | MCP 服务器 + schema + `llms.txt` |
 
-核对的版本为 statsmodels 0.15.0、linearmodels 7.1、pyfixest 0.70.0、doubleml 0.11.4、econml 0.17.0、dowhy 0.14、causalml 0.18.0、rdrobust 2.1.1、csdid 0.4.5、differences 0.3.0、pysyncon 1.7.0、StatsPAI 1.43.1。许可证方面，rdrobust、differences 和 Python 版 `marginaleffects` 是 GPL-3.0，表中其他库是 MIT、BSD、Apache-2.0 或 NCSA。
+核对的版本为 diff-diff 4.1.0（2026-12-18 补入，见[交错 DID 各包对比](staggered-did-python-packages.md)）、statsmodels 0.15.0、linearmodels 7.1、pyfixest 0.70.0、doubleml 0.11.4、econml 0.17.0、dowhy 0.14、causalml 0.18.0、rdrobust 2.1.1、csdid 0.4.5、differences 0.3.0、pysyncon 1.7.0、StatsPAI 1.43.1。许可证方面，rdrobust、differences 和 Python 版 `marginaleffects` 是 GPL-3.0，表中其他库是 MIT、BSD、Apache-2.0 或 NCSA。
 
 ## StatsPAI 一栏的依据
 

@@ -12,6 +12,7 @@ the test suite, so the numbers shown are the numbers you will get.
 | I want to… | Page |
 | --- | --- |
 | estimate a staggered difference-in-differences and an event study | [Difference-in-differences in Python](difference-in-differences.md) |
+| compare Python packages for staggered DiD (diff-diff, csdid, differences, ...) | [Staggered DiD in Python: which package?](staggered-did-python-packages.md) |
 | absorb unit and year fixed effects with clustered SEs (`reghdfe`, `fixest`) | [Fixed effects and HDFE](fixed-effects.md) |
 | run 2SLS and check instrument strength | [Instrumental variables and 2SLS](iv-2sls.md) |
 | estimate a regression discontinuity with robust bias-corrected inference | [Regression discontinuity](regression-discontinuity.md) |

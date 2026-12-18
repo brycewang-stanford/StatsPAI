@@ -1,0 +1,7 @@
+diff-diff releases= 87 first= ('2026-01-02T12:47:13', '0.1.0') latest= ('2026-11-27T01:06:28', '4.1.0') releases_last_6mo= 15
+csdid releases= 39 first= ('2023-06-13T21:39:09', '0.1.0') latest= ('2026-10-27T22:10:59', '0.4.5') releases_last_6mo= 4
+differences releases= 5 first= ('2022-11-08T00:43:28', '0.1.0') latest= ('2026-04-12T20:34:01', '0.3.0') releases_last_6mo= 0
+moderndid releases= 10 first= ('2025-08-02T16:45:13', '0.0.1') latest= ('2026-10-25T19:01:41', '0.4.1') releases_last_6mo= 4
+pyfixest releases= 84 first= ('2023-04-27T20:53:30', '0.2.0') latest= ('2026-12-03T21:11:27', '0.70.1') releases_last_6mo= 2
+diff-stream releases= 4 first= ('2026-11-09T23:32:53', '0.1.0.dev0') latest= ('2026-11-22T17:53:41', '0.3.0') releases_last_6mo= 4
+statspai releases= 123 first= ('2025-07-26T09:49:49', '0.1.0') latest= ('2026-12-17T07:30:25', '1.56.0') releases_last_6mo= 69

@@ -36,6 +36,8 @@ prune tests/stata_parity/results/_repro_check
 exclude tests/stata_parity/results/_stata_core.txt
 exclude tests/stata_parity/results/_stata_ado_versions.tsv
 prune tests/perf/data
+prune benchmarks/staggered_did_packages/.venv
+prune benchmarks/staggered_did_packages/spsrc
 # Third-party Stata ado packages the reference do files install locally
 # (gitignored; not ours to redistribute).
 prune tests/reference_parity/_fixtures/_ado_*

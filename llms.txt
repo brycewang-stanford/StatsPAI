@@ -14,6 +14,7 @@ Install: `pip install statspai` (`pip install "statspai[fixest,plotting]"` for h
 ## Start from a task (tested code on real data, Stata / R equivalents)
 
 - [Difference-in-differences in Python](docs/tasks/difference-in-differences.md): TWFE, Goodman-Bacon decomposition, Callaway-Sant'Anna, event study
+- [Staggered DiD in Python: which package?](docs/tasks/staggered-did-python-packages.md): diff-diff, csdid, differences, moderndid, diff-stream, pyfixest and StatsPAI run on the same data; all match R `did`
 - [Fixed effects and HDFE](docs/tasks/fixed-effects.md): `reghdfe` / `fixest` equivalent with clustered SEs
 - [Instrumental variables and 2SLS](docs/tasks/iv-2sls.md): first-stage F, Anderson-Rubin interval
 - [Regression discontinuity](docs/tasks/regression-discontinuity.md): rdrobust-style bias-corrected inference, density test
@@ -28,6 +29,7 @@ Install: `pip install statspai` (`pip install "statspai[fixest,plotting]"` for h
 ## 中文任务页 (Chinese task pages, same tested code)
 
 - [Python 做双重差分（DID）](docs/zh/tasks/difference-in-differences.md): 交错 DID、TWFE、Goodman-Bacon 分解、Callaway-Sant'Anna、事件研究
+- [Python 做交错 DID 用哪个包](docs/zh/tasks/staggered-did-python-packages.md): 六个包同一份数据实测，都与 R `did` 一致
 - [Python 做固定效应回归](docs/zh/tasks/fixed-effects.md): 双向固定效应、高维固定效应、聚类标准误（对应 `reghdfe` / `fixest`）
 - [Python 做工具变量（IV / 2SLS）](docs/zh/tasks/iv-2sls.md): 第一阶段 F、Anderson-Rubin 区间
 - [Python 做断点回归（RDD）](docs/zh/tasks/regression-discontinuity.md): rdrobust 稳健偏差校正、密度检验

@@ -9,6 +9,7 @@ description: 按要做的分析找页面，包括双重差分、固定效应、�
 | 我想… | 页面 |
 | --- | --- |
 | 做交错 DID 和事件研究 | [Python 做双重差分（DID）](difference-in-differences.md) |
+| 比较 Python 里做交错 DID 的几个包（diff-diff、csdid、differences 等） | [Python 做交错 DID 用哪个包](staggered-did-python-packages.md) |
 | 吸收个体和年份固定效应，并用聚类标准误（`reghdfe`、`fixest`） | [固定效应与高维固定效应](fixed-effects.md) |
 | 跑 2SLS 并检查工具变量强度 | [工具变量与 2SLS](iv-2sls.md) |
 | 用稳健偏差校正推断做断点回归 | [断点回归](regression-discontinuity.md) |

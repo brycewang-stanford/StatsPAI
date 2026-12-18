@@ -1,0 +1,4 @@
+.venv/
+spsrc/
+web/
+*.csv

@@ -1,0 +1,14 @@
+diff-diff {"data":{"last_day":252,"last_month":15304,"last_week":4431},"package":"diff-diff","type":"recent_downloads"}
+
+csdid {"data":{"last_day":242,"last_month":11410,"last_week":1937},"package":"csdid","type":"recent_downloads"}
+
+differences {"data":{"last_day":217,"last_month":5773,"last_week":976},"package":"differences","type":"recent_downloads"}
+
+moderndid {"data":{"last_day":12,"last_month":594,"last_week":166},"package":"moderndid","type":"recent_downloads"}
+
+pyfixest {"data":{"last_day":3037,"last_month":162595,"last_week":24071},"package":"pyfixest","type":"recent_downloads"}
+
+diff-stream {"data":{"last_day":1,"last_month":337,"last_week":29},"package":"diff-stream","type":"recent_downloads"}
+
+statspai {"data":{"last_day":276,"last_month":6899,"last_week":1802},"package":"statspai","type":"recent_downloads"}
+

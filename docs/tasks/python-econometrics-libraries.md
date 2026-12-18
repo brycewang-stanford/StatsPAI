@@ -9,7 +9,7 @@ fixed-effects workflow, **pyfixest** is fast and mature. For panel models and
 the fullest set of IV diagnostics, **linearmodels**. For general statistical
 models and time series, **statsmodels**. For machine-learning causal effects,
 **DoubleML** and **EconML**; for a graph-first workflow, **DoWhy**. For one
-method, the dedicated ports (**rdrobust**, **csdid**, **differences**,
+method, the dedicated packages (**diff-diff**, **rdrobust**, **csdid**, **differences**,
 **pysyncon**). **StatsPAI** aims to cover the whole applied-econometrics
 workflow under one API (regression through staggered DiD, RD, synthetic
 control and DML), reports for each function whether its numbers have been
@@ -40,11 +40,13 @@ will correct it.
 | [DoWhy](https://www.pywhy.org/dowhy/) | — | — | partial (Wald) | — | — | partial (manual bandwidth) | — | via EconML | — | — |
 | [CausalML](https://causalml.readthedocs.io/) | — | — | partial (`IVRegressor`, DRIV) | — | — | — | — | R-learner | — | — |
 | [rdrobust](https://github.com/rdpackages/rdrobust) | — | — | — | — | — | yes | — | — | — | — |
+| [diff-diff](https://diff-diff.readthedocs.io/) | — | — | — | — | yes (Callaway–Sant'Anna, Sun–Abraham, BJS imputation, Gardner, dCDH, stacked, HonestDiD) | — | synthetic DiD | — | — | LLM guides + `llms.txt` |
 | [csdid](https://github.com/d2cml-ai/csdid) / [differences](https://bernardodionisi.github.io/differences/latest/) | — | — | — | — | yes (Callaway–Sant'Anna) | — | — | — | — | — |
 | [pysyncon](https://sdfordham.github.io/pysyncon/) | — | — | — | — | — | — | yes (Synth, robust, augmented, penalized) | — | — | — |
 | **StatsPAI** | yes | yes | yes (first-stage F, effective F, Anderson–Rubin) | yes (FE, RE, Hausman) | yes (Callaway–Sant'Anna, Sun–Abraham, BJS imputation, Gardner, dCDH) | yes | yes (20 methods) | yes | yes (Word, Excel, LaTeX, Markdown) | MCP server + schemas + `llms.txt` |
 
-Versions checked: statsmodels 0.15.0, linearmodels 7.1, pyfixest 0.70.0,
+Versions checked: diff-diff 4.1.0 (added 2026-12-18, see the
+[staggered DiD comparison](staggered-did-python-packages.md)), statsmodels 0.15.0, linearmodels 7.1, pyfixest 0.70.0,
 doubleml 0.11.4, econml 0.17.0, dowhy 0.14, causalml 0.18.0, rdrobust 2.1.1,
 csdid 0.4.5, differences 0.3.0, pysyncon 1.7.0, StatsPAI 1.43.1. Licences:
 rdrobust, differences and the Python `marginaleffects` are GPL-3.0; the others

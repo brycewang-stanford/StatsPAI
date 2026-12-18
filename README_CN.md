@@ -162,6 +162,7 @@ StatsPAI 想做的是一个覆盖面广的 Stata/R 风格实证工作台。下�
 | [`EconML`](https://github.com/py-why/EconML) | 异质处理效应：DML、因果森林、DR learner、IV、策略学习 | `sp.metalearner` 与 EconML 的 S/T/X learner 对照过。 |
 | [`DoWhy`](https://github.com/py-why/dowhy) | 基于因果图的 建模 → 识别 → 估计 → 反驳 流程；图因果模型 | StatsPAI 也有 DAG 和因果发现工具，但以估计器为中心，而非以因果图为中心。 |
 | [`CausalPy`](https://github.com/pymc-labs/CausalPy) | 以 PyMC 贝叶斯为主（也支持 scikit-learn OLS）的准实验分析：DiD、合成控制、RD、ITS、IV | StatsPAI 以频率学派计量惯例为中心（聚类 / 稳健标准误、偏差校正 RD、CS-DiD 聚合），并提供跨语言对齐证据。 |
+| [`diff-diff`](https://github.com/igerber/diff-diff)、[`csdid`](https://github.com/d2cml-ai/csdid)、[`differences`](https://github.com/bernardodionisi/differences)、[`moderndid`](https://github.com/jordandeklerk/moderndid) | 交错 DiD：Callaway–Sant'Anna 及更新的估计量 | 在同一份数据上，包括 StatsPAI 在内的每个 Callaway–Sant'Anna 实现都得到与 R `did` 相同的数；小面板上 diff-diff 更快。见[并排实测](https://brycewang-stanford.github.io/StatsPAI/zh/tasks/staggered-did-python-packages/)。 |
 | [`causallib`](https://github.com/BiomedSciAI/causallib) | scikit-learn 风格的 IPW、标准化、双重稳健估计和因果评估 | StatsPAI 在同一个 API 里同时覆盖这些方法以及回归、面板、DiD、RD、合成控制工作流。 |
 
 如果你想要一个包、一个函数注册表、一个 Agent 接口来覆盖日常 Stata/R 实证工作流，StatsPAI 更贴近这个目标。

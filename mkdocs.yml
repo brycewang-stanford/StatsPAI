@@ -101,6 +101,7 @@ nav:
   - Start from a task:
       - tasks/index.md
       - "Difference-in-differences in Python": tasks/difference-in-differences.md
+      - "Staggered DiD in Python: which package?": tasks/staggered-did-python-packages.md
       - "Fixed effects and HDFE in Python": tasks/fixed-effects.md
       - "Instrumental variables and 2SLS in Python": tasks/iv-2sls.md
       - "Regression discontinuity in Python": tasks/regression-discontinuity.md
@@ -113,6 +114,7 @@ nav:
   - 中文任务页:
       - zh/tasks/index.md
       - "Python 做双重差分（DID）": zh/tasks/difference-in-differences.md
+      - "Python 做交错 DID 用哪个包": zh/tasks/staggered-did-python-packages.md
       - "Python 做固定效应回归": zh/tasks/fixed-effects.md
       - "Python 做工具变量（IV / 2SLS）": zh/tasks/iv-2sls.md
       - "Python 做断点回归（RDD）": zh/tasks/regression-discontinuity.md
