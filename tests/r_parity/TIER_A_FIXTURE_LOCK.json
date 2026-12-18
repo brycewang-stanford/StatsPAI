@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "d59dae47458c1c8f21a59ec7945ba462e2ffa053e5908fc71eba1189e4162e0c",
+  "aggregate_sha256": "2b6ccc883737b5ac51f6813da8627a9ae48a061e6fa1a680dbf87a3a60af5eeb",
   "counts": {
     "files": 651,
     "input_csvs": 90,
@@ -933,9 +933,9 @@
       "sha256": "d365861fb4da45a1521fe2dd004e48851daf3cd92a094f7c58bdcad7df544537"
     },
     {
-      "bytes": 15655,
+      "bytes": 15704,
       "path": "tests/r_parity/README.md",
-      "sha256": "18e2bed6487d966a48b4ac6382b0a55d309e0c1b8697cb62d96269be44355bd2"
+      "sha256": "7c264b83afc0f6ebe5e48646ffa073da55b4167880b460d7d56d655016bedeb1"
     },
     {
       "bytes": 12159,
@@ -2793,9 +2793,9 @@
       "sha256": "7be0deb42e5a71258c753745c4d05676ad121a83ac241efdea25b72afb2bc97a"
     },
     {
-      "bytes": 24452,
+      "bytes": 24399,
       "path": "tests/stata_parity/README.md",
-      "sha256": "b60249984f13720d9fd1073a827fd1cf83164175400313abcb4a131a526826af"
+      "sha256": "b45ad0fed1c1c2d3d721ea46a3a6779d6189d67928a6f59ab0e20fd8fc64a6f2"
     },
     {
       "bytes": 4243,

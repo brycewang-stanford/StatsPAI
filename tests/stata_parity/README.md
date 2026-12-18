@@ -193,7 +193,7 @@ checked; two more were skipped as "no Stata implementation" when in fact
 | 75 stacked | hand-built stack + `reghdfe` | 7.1e-13 | three independent stack constructions agree; SEs agree since the fit moved to the HDFE kernel (was a constant dof factor) |
 | 76 pretrends | `pretrends` | 5.1e-4 | inside the registered 1e-3 budget; the closed-form LR row agrees to 1e-15 |
 | 74 cic | `cic` (`discrete_ci`) | 6.0e-3 | 8 of 9 deciles bit-identical; `qte_50` and the ATT are a documented tie-break gap |
-| 88 rdbwselect | `rdbwselect` | 3.7e-9 | 64 of the 68 bandwidths the R side pins; the four `certwo` cells are R-only because Stata rdbwselect 10.0.0 errors on that selector. Worst cell is the `msesum`/`cersum` bias bandwidth |
+| 88 rdbwselect | `rdbwselect` | 1.7e-10 | All 68 bandwidths the R side pins, `certwo` included, against the 11.1.1 ado (re-anchored 2026-12-16; 10.0.0 errored on `certwo`) |
 | 89 rdms | `rdms` | 3.3e-9 | three boundary points x (bias-corrected est, conventional est, bandwidth, effective N each side); the six effective sample sizes are exactly equal across Python, R and Stata |
 | 90 eivreg | `eivreg` | 6.7e-15 | unweighted and `[aw=]` designs, coefficients and SEs |
 | 91 biprobit | `biprobit` | 6.8e-12 | six coefficients, athrho with SEs, rho, log likelihood, LR test of rho = 0; tight ML tolerances (at the defaults Stata stops about 3e-9 short of the maximum) |

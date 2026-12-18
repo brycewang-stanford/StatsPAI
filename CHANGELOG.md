@@ -26,6 +26,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Fixed
 
+- `sp.parity_status("rdbwselect")` said `certwo` is R-only. Since the
+  2026-12-16 re-anchor to the Stata 11.1.1 ado all 68 bandwidths, `certwo`
+  included, are checked on both sides (largest relative gap 1.7e-10). The
+  parity READMEs, `docs/parity.md` and the agent cards now say so.
+- The `sp.datasets.lalonde_panel()` example showed -871.33, which is
+  `sp.drdid(method="trad")`. The default `method="imp"` (Stata
+  `drdid, drimp`) gives -901.27; the docstring now shows both.
 - `sp.preflight` no longer fails a valid formula whose terms call functions
   or take keywords. `np.log1p(x)`, `bs(x, df=3)`,
   `C(g, Treatment(reference='a'))` and `i(year, ref=2000)` were read as

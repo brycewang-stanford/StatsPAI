@@ -328,7 +328,10 @@ def lalonde_panel(download: bool = True) -> pd.DataFrame:
     ...     d, y="re", treat="experimental", time="post", id="id", covariates=x
     ... )
     >>> round(r.estimate, 2)  # doctest: +SKIP
-    -871.33
+    -901.27
+
+    The default ``method="imp"`` is Stata's ``drdid, drimp``;
+    ``method="trad"`` (Stata ``dripw``) gives -871.33 on the same sample.
     """
     path = fetch(LALONDE_PANEL, download=download)
     df = pd.read_stata(path)
