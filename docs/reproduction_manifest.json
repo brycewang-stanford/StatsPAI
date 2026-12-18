@@ -6,14 +6,14 @@
   "sides": {
     "R": {
       "report": "tests/r_parity/results/REPRODUCIBILITY_REPORT.md",
-      "report_sha256": "6c96686c4ae704adbae66eb4410eb7b5a96934e253a2db1e8887531605f9dec4",
+      "report_sha256": "d881e508142adaca43e94c7e5560406720cb8614c051c6833feb32b47ef13f80",
       "rederive_with": "python tests/r_parity/verify_reproduce.py",
       "last_reproduced": {
-        "commit": "c33494f88",
-        "date": "2026-12-16T18:27:15+08:00"
+        "commit": "e830e6295",
+        "date": "2026-12-19T00:22:11+08:00"
       },
-      "n_modules": 91,
-      "n_reproduce": 91,
+      "n_modules": 92,
+      "n_reproduce": 92,
       "modules": {
         "01_ols": {
           "status": "reproduces",
@@ -1143,7 +1143,7 @@
         "76_pretrends": {
           "status": "reproduces",
           "statistics_shared": "16/16",
-          "worst_rel_estimate": 0.000242,
+          "worst_rel_estimate": 0.000323,
           "worst_rel_se": 0.0,
           "golden_sha256": "82e3e68fdff72db098968a6d3a3ebe93c66ab80e895863909de5fd33d9f08274",
           "input_sha256": null,
@@ -1368,7 +1368,7 @@
         "91_biprobit": {
           "status": "reproduces",
           "statistics_shared": "10/10",
-          "worst_rel_estimate": 7.87e-15,
+          "worst_rel_estimate": 9.99e-16,
           "worst_rel_se": 1.01e-16,
           "golden_sha256": "d550818ca4fa179e67df1cee030215ce5d49a010aa04629bf31498e5166480df",
           "input_sha256": "4442435c658b6b0fda6f6de25bae0bf7df12ce54a9f8941b188649f9451d449f",
@@ -1379,19 +1379,34 @@
             "n_packages": 75
           },
           "rederived_in_ci": false
+        },
+        "92_lpdid_nonabsorbing": {
+          "status": "reproduces",
+          "statistics_shared": "18/18",
+          "worst_rel_estimate": 0.0,
+          "worst_rel_se": 0.0,
+          "golden_sha256": "8bf22eaf0983b30b544de1bc0404c70fd09c9cbc1f4ba05faefa0e985106444e",
+          "input_sha256": "1990fad9f9c8d49c0997b8cec162699434e66cf1b8e608a88fb6620017f51817",
+          "reference": {
+            "r_version": "R version 4.5.2 (2025-10-31)",
+            "platform": "aarch64-apple-darwin20",
+            "running": "macOS Tahoe 26.6.2",
+            "n_packages": 7
+          },
+          "rederived_in_ci": false
         }
       }
     },
     "Stata": {
       "report": "tests/stata_parity/results/REPRODUCIBILITY_REPORT_STATA.md",
-      "report_sha256": "169166870cbbf142432acff32b667effe1b1b24f410b676b083a9b33932a1af2",
+      "report_sha256": "88d9e41e44a293009d4e1a2dec278bc3bc4dd19f056c90223680ae220b71be46",
       "rederive_with": "python tests/stata_parity/verify_reproduce_stata.py",
       "last_reproduced": {
-        "commit": "c33494f88",
-        "date": "2026-12-16T18:27:15+08:00"
+        "commit": "e830e6295",
+        "date": "2026-12-19T00:22:11+08:00"
       },
-      "n_modules": 87,
-      "n_reproduce": 87,
+      "n_modules": 88,
+      "n_reproduce": 88,
       "modules": {
         "01_ols": {
           "status": "reproduces",
@@ -2539,19 +2554,32 @@
             "edition": "MP",
             "os": "Unix"
           }
+        },
+        "92_lpdid_nonabsorbing": {
+          "status": "reproduces",
+          "statistics_shared": "18/18",
+          "worst_rel_estimate": 0.0,
+          "worst_rel_se": 0.0,
+          "golden_sha256": "687af04af962d671cc47e8d787c693130e5c072975c7a5047b55e8343c26c033",
+          "input_sha256": "1990fad9f9c8d49c0997b8cec162699434e66cf1b8e608a88fb6620017f51817",
+          "reference": {
+            "stata_version": 18,
+            "edition": "MP",
+            "os": "Unix"
+          }
         }
       }
     },
     "py": {
       "report": "tests/r_parity/results/REPRODUCIBILITY_REPORT_PY.md",
-      "report_sha256": "19785ee8e42ffc549cc46d3a146e56b537fca4810994f630e8e9de942939f362",
+      "report_sha256": "20c6bc0eda48698d1d8dc2ada6a7c53fb521c610ec394523095763e3caec002e",
       "rederive_with": "python tests/r_parity/verify_reproduce_py.py",
       "last_reproduced": {
-        "commit": "ee4b0c796",
-        "date": "2026-10-28T12:41:15+08:00"
+        "commit": "e830e6295",
+        "date": "2026-12-19T00:22:11+08:00"
       },
-      "n_modules": 91,
-      "n_reproduce": 91,
+      "n_modules": 92,
+      "n_reproduce": 92,
       "modules": {
         "01_ols": {
           "status": "reproduces",
@@ -2562,8 +2590,8 @@
         "02_iv": {
           "status": "reproduces",
           "statistics_shared": "7/7",
-          "worst_rel_estimate": 5.24e-12,
-          "worst_rel_se": 1.44e-12
+          "worst_rel_estimate": 0.0,
+          "worst_rel_se": 0.0
         },
         "03_hdfe": {
           "status": "reproduces",
@@ -2586,8 +2614,8 @@
         "06_rd": {
           "status": "reproduces",
           "statistics_shared": "10/10",
-          "worst_rel_estimate": 2.8e-13,
-          "worst_rel_se": 1.23e-13
+          "worst_rel_estimate": 0.0,
+          "worst_rel_se": 0.0
         },
         "07_scm": {
           "status": "reproduces",
@@ -2610,7 +2638,7 @@
         "10_honest_did": {
           "status": "reproduces",
           "statistics_shared": "23/23",
-          "worst_rel_estimate": 0.0,
+          "worst_rel_estimate": 1.82e-10,
           "worst_rel_se": 0.0
         },
         "11_psm": {
@@ -2706,14 +2734,14 @@
         "26_glmm_logit": {
           "status": "reproduces",
           "statistics_shared": "3/3",
-          "worst_rel_estimate": 5.1e-11,
-          "worst_rel_se": 2.38e-10
+          "worst_rel_estimate": 9.77e-11,
+          "worst_rel_se": 3.13e-11
         },
         "27_glmm_aghq": {
           "status": "reproduces",
           "statistics_shared": "3/3",
-          "worst_rel_estimate": 4.12e-11,
-          "worst_rel_se": 4.71e-10
+          "worst_rel_estimate": 8.27e-11,
+          "worst_rel_se": 3.96e-10
         },
         "28_frontier": {
           "status": "reproduces",
@@ -2731,7 +2759,7 @@
           "status": "reproduces",
           "statistics_shared": "16/16",
           "worst_rel_estimate": 0.0,
-          "worst_rel_se": 0.0
+          "worst_rel_se": 5.42e-20
         },
         "31_dfl": {
           "status": "reproduces",
@@ -2748,8 +2776,8 @@
         "33_var": {
           "status": "reproduces",
           "statistics_shared": "21/21",
-          "worst_rel_estimate": 1.67e-16,
-          "worst_rel_se": 2.78e-17
+          "worst_rel_estimate": 5e-16,
+          "worst_rel_se": 1.39e-17
         },
         "34_lp": {
           "status": "reproduces",
@@ -2760,7 +2788,7 @@
         "35_panel": {
           "status": "reproduces",
           "statistics_shared": "6/6",
-          "worst_rel_estimate": 5.92e-14,
+          "worst_rel_estimate": 4.11e-14,
           "worst_rel_se": 3.47e-18
         },
         "36_mediation": {
@@ -2797,19 +2825,19 @@
           "status": "reproduces",
           "statistics_shared": "3/3",
           "worst_rel_estimate": 1.11e-16,
-          "worst_rel_se": 8.23e-14
+          "worst_rel_se": 1.12e-12
         },
         "42_nbreg": {
           "status": "reproduces",
           "statistics_shared": "6/6",
           "worst_rel_estimate": 0.0,
-          "worst_rel_se": 0.0
+          "worst_rel_se": 2.78e-17
         },
         "43_heckman": {
           "status": "reproduces",
           "statistics_shared": "3/3",
           "worst_rel_estimate": 4.08e-16,
-          "worst_rel_se": 3.05e-16
+          "worst_rel_se": 2.22e-16
         },
         "44_mlogit": {
           "status": "reproduces",
@@ -2838,7 +2866,7 @@
         "48_probit": {
           "status": "reproduces",
           "statistics_shared": "6/6",
-          "worst_rel_estimate": 0.0,
+          "worst_rel_estimate": 1.11e-16,
           "worst_rel_se": 0.0
         },
         "49_oprobit": {
@@ -2869,7 +2897,7 @@
           "status": "reproduces",
           "statistics_shared": "6/6",
           "worst_rel_estimate": 0.0,
-          "worst_rel_se": 0.0
+          "worst_rel_se": 5.31e-13
         },
         "54_twoway_cluster": {
           "status": "reproduces",
@@ -2892,7 +2920,7 @@
         "57_logit": {
           "status": "reproduces",
           "statistics_shared": "3/3",
-          "worst_rel_estimate": 1.11e-16,
+          "worst_rel_estimate": 2.22e-16,
           "worst_rel_se": 0.0
         },
         "58_poisson": {
@@ -2905,7 +2933,7 @@
           "status": "reproduces",
           "statistics_shared": "3/3",
           "worst_rel_estimate": 6.56e-15,
-          "worst_rel_se": 1.94e-16
+          "worst_rel_se": 3.12e-17
         },
         "60_sureg": {
           "status": "reproduces",
@@ -2916,26 +2944,26 @@
         "61_betareg": {
           "status": "reproduces",
           "statistics_shared": "8/8",
-          "worst_rel_estimate": 0.0,
-          "worst_rel_se": 0.0
+          "worst_rel_estimate": 1.11e-16,
+          "worst_rel_se": 4.24e-12
         },
         "62_truncreg": {
           "status": "reproduces",
           "statistics_shared": "4/4",
-          "worst_rel_estimate": 1.11e-15,
-          "worst_rel_se": 1.01e-12
+          "worst_rel_estimate": 5.55e-16,
+          "worst_rel_se": 2.91e-12
         },
         "63_zip": {
           "status": "reproduces",
           "statistics_shared": "5/5",
           "worst_rel_estimate": 3.33e-16,
-          "worst_rel_se": 2.12e-13
+          "worst_rel_se": 5.47e-13
         },
         "64_zinb": {
           "status": "reproduces",
           "statistics_shared": "6/6",
-          "worst_rel_estimate": 8.55e-15,
-          "worst_rel_se": 4.63e-11
+          "worst_rel_estimate": 4.66e-15,
+          "worst_rel_se": 5.05e-11
         },
         "65_spatial": {
           "status": "reproduces",
@@ -2994,7 +3022,7 @@
         "74_cic": {
           "status": "reproduces",
           "statistics_shared": "10/10",
-          "worst_rel_estimate": 3.97e-16,
+          "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0
         },
         "75_stacked": {
@@ -3030,7 +3058,7 @@
         "80_contdid": {
           "status": "reproduces",
           "statistics_shared": "30/30",
-          "worst_rel_estimate": 8.25e-14,
+          "worst_rel_estimate": 1.6e-13,
           "worst_rel_se": 0.0
         },
         "81_didm": {
@@ -3078,24 +3106,30 @@
         "88_rdbwselect": {
           "status": "reproduces",
           "statistics_shared": "68/68",
-          "worst_rel_estimate": 1.41e-10,
+          "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0
         },
         "89_rdms": {
           "status": "reproduces",
           "statistics_shared": "15/15",
-          "worst_rel_estimate": 3.84e-12,
-          "worst_rel_se": 1.85e-12
+          "worst_rel_estimate": 0.0,
+          "worst_rel_se": 0.0
         },
         "90_eivreg": {
           "status": "reproduces",
           "statistics_shared": "8/8",
-          "worst_rel_estimate": 0.0,
-          "worst_rel_se": 0.0
+          "worst_rel_estimate": 9.99e-16,
+          "worst_rel_se": 4.86e-17
         },
         "91_biprobit": {
           "status": "reproduces",
           "statistics_shared": "10/10",
+          "worst_rel_estimate": 1.11e-16,
+          "worst_rel_se": 2.11e-13
+        },
+        "92_lpdid_nonabsorbing": {
+          "status": "reproduces",
+          "statistics_shared": "18/18",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0
         }
