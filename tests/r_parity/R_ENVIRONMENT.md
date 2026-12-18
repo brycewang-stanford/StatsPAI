@@ -51,8 +51,8 @@ different questions and should not be read as one claim.
 | Level | What runs | When | Environment |
 |---|---|---|---|
 | Automatic | The R reference of 17 Track A modules, diffed against the committed `_R.json` at 1e-9 (`.github/workflows/r-parity.yml`) | A push or pull request that touches `tests/r_parity/**` or the workflow; every Monday; on demand | Current CRAN binaries (`any::`), not `renv.lock` |
-| Local, full R | All 91 R modules (`python tests/r_parity/verify_reproduce.py`) | Before a release and whenever a golden value is refreshed; recorded in [`results/REPRODUCIBILITY_REPORT.md`](results/REPRODUCIBILITY_REPORT.md) | The pinned library of this file and `renv.lock` |
-| Local, Stata | All 87 Stata modules (`python tests/stata_parity/verify_reproduce_stata.py`) | Same; recorded in `tests/stata_parity/results/REPRODUCIBILITY_REPORT_STATA.md` | A licensed Stata 18 MP with the ado versions listed below |
+| Local, full R | All 92 R modules (`python tests/r_parity/verify_reproduce.py`) | Before a release and whenever a golden value is refreshed; recorded in [`results/REPRODUCIBILITY_REPORT.md`](results/REPRODUCIBILITY_REPORT.md) | The pinned library of this file and `renv.lock` |
+| Local, Stata | All 88 Stata modules (`python tests/stata_parity/verify_reproduce_stata.py`) | Same; recorded in `tests/stata_parity/results/REPRODUCIBILITY_REPORT_STATA.md` | A licensed Stata 18 MP with the ado versions listed below |
 
 The 17 modules re-derived automatically are the ones whose reference
 packages install in seconds:
@@ -74,7 +74,7 @@ Three boundaries follow from how the job is built.
   or fixture, or an upstream release that moved a number; the weekly run
   exists to surface the second kind without waiting for a push. The
   locked environment is reproduced locally.
-- **The other 74 R modules and every Stata module are frozen
+- **The other 75 R modules and every Stata module are frozen
   artefacts.** Their reference packages are slow to install (`grf`,
   `did`, `gsynth`, `augsynth`, `DoubleML` with `mlr3`, ...) or need a
   licence. Each `_R.json` carries the versions it was produced under, the

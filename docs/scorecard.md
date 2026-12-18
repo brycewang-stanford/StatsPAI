@@ -31,8 +31,8 @@ never carry a numerical grade (`sp.parity_summary()['denominators']`).
 | Published numbers reproduced (`external-replication`) | 49 | 3.6% |
 | No evidence (`unverified`, listed in section 4) | 39 | 2.9% |
 
-The Track A harness runs 91 modules on the same CSV bytes
-in Python and R; 87 of them also run in Stata. Over the
+The Track A harness runs 92 modules on the same CSV bytes
+in Python and R; 88 of them also run in Stata. Over the
 98 estimators whose headline row comes from Track A, the
 relative gap to the reference (the larger of the R and Stata sides)
 is as follows (66 of them report a standard error):

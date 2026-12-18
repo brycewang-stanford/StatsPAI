@@ -43,6 +43,13 @@ All notable changes to StatsPAI will be documented in this file.
   estimators that take the 0/1 treatment path side by side on one simulated
   panel (`sp.did_multiplegt_dyn`, `sp.did_multiplegt`, `sp.lp_did`, `sp.fect`,
   `sp.panel_match`) and says which question each one answers.
+- Track A module `92_lpdid_nonabsorbing` puts the two designs on the
+  three-language harness: `sp.lp_did(nonabsorbing=3)` and
+  `sp.lp_did(first_treatment=True)` against Stata `lpdid`'s `nonabsorbing(3)`
+  and `nonabsorbing(, notyet firsttreat)`, with an R transcription of the
+  sample rules written from their statement in words. Two leads, five lags
+  and both pooled windows for each: 18 rows, identical sample sizes, worst
+  relative gap 4.1e-14 against Stata and 3.6e-14 against R.
 
 ### Changed
 

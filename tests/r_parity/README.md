@@ -34,7 +34,7 @@ tests/r_parity/
 Historical verification worklog (not the current source-snapshot audit):
 [`PARITY_TEST_WORKLOG_2026-05-29.md`](PARITY_TEST_WORKLOG_2026-05-29.md).
 
-## Modules (89 materialized StatsPAI--R rows; 83 carry a Stata artifact)
+## Modules (90 materialized StatsPAI--R rows; 84 carry a Stata artifact)
 
 Module `50_xtabond` is now materialized on the R side through
 `plm::pgmm`, so all modules 01--64 have committed StatsPAI--R rows.
@@ -151,6 +151,7 @@ a shared explicit fold partition.
 | 89 | Multi-score / geographic RD at boundary points | `sp.rdms` | `rdmulti::rdms`; Stata side uses the `rdms` ado from the rdpackages GitHub mirror (rdmulti is not on SSC: `ssc describe rdmulti` returns r(601)), installed into a local gitignored ado path |
 | 90 | Errors-in-variables regression (known reliabilities) | `sp.eivreg` | `eivtools::eivreg` 0.1-8 (a port of Stata's `eivreg`; archived on CRAN, installed from the archive into a private library, see `R_ENVIRONMENT.md`); Stata side is the built-in `eivreg`, the canonical implementation |
 | 91 | Bivariate probit (seemingly unrelated) | `sp.biprobit` | `GJRM::gjrm(margins = c("probit", "probit"), model = "B", copula = "N")`; Stata side is the built-in `biprobit` (canonical). GJRM's bivariate normal CDF (`VGAM::pbinorm`) is accurate to about 1e-7, which is the size of the R gap |
+| 92 | LP-DiD, treatment that switches off and on | `sp.lp_did(nonabsorbing=3)`, `sp.lp_did(first_treatment=True)` | direct transcription of the two sample rules (no LP-DiD R package installed); Stata side uses the authors' `lpdid` with `nonabsorbing()` (canonical) |
 | 71 | DML family (IRM / PLIV / IIVM) | `sp.dml(model="irm")` / `sp.dml(model="pliv")` / `sp.dml(model="iivm")` | `DoubleML::DoubleMLIRM` / `DoubleMLPLIV` / `DoubleMLIIVM` |
 
 ## Running

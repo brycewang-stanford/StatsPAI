@@ -618,6 +618,12 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # VGAM::pbinorm, accurate to about 1e-7, so its maximum moves by that
     # much; below the 1e-6 row-note threshold.
     "91_biprobit": {"rel_est": 1e-6, "rel_se": 1e-6},
+    # LP-DiD with a treatment that switches off and on again (Stata lpdid's
+    # nonabsorbing() is canonical; the R side transcribes the sample rules).
+    # Two specifications, each with five lags, two leads and both pooled
+    # windows: the same OLS on the same rows on all three sides, identical
+    # sample sizes. Observed: 4.1e-14 against Stata, 3.6e-14 against R.
+    "92_lpdid_nonabsorbing": {"rel_est": 1e-10, "rel_se": 1e-10},
     # dCDH 2020 DID_M: the static effect, the horizon-1 dynamic effect and
     # the lag-1 placebo all match at 5e-15 on a panel where treatment
     # switches both on and off. Pinned against the ARCHIVED 0.1.4 -- the
@@ -1528,6 +1534,18 @@ HEADLINE: dict[str, dict[str, Any]] = {
             "unweighted and analytic-weight designs: coefficients and "
             "M-estimation SEs agree with Stata \\code{eivreg} and "
             "\\pkg{eivtools} to 7e-15"
+        ),
+    },
+    "92_lpdid_nonabsorbing": {
+        "name": "LP-DiD, treatment that switches off and on",
+        "headline_filter": lambda d: d.statistic
+        in {"stab_h0_att", "first_h0_att", "stab_pooled_post", "first_pooled_post"},
+        "metric": "rel_est",
+        "verdict": "\\textbf{PASS}",
+        "gap_note": (
+            "stabilization-window and first-entry designs: leads, lags and "
+            "pooled windows agree with Stata \\code{lpdid} "
+            "\\code{nonabsorbing()} to 5e-14 on identical samples"
         ),
     },
     "91_biprobit": {

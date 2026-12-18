@@ -1,14 +1,14 @@
 {
-  "aggregate_sha256": "3ce528378102ab63a98df836c5b7320f850007e8afceb3b7ce6e8cf08be640f9",
+  "aggregate_sha256": "95cee01c5c52b945d9096a8275a4618b942ef690819b02d6b3780ab3cafea9b0",
   "counts": {
-    "files": 651,
-    "input_csvs": 90,
-    "python_golden_jsons": 91,
-    "python_scripts": 94,
-    "r_golden_jsons": 91,
-    "r_scripts": 93,
-    "stata_do_files": 89,
-    "stata_golden_jsons": 87
+    "files": 658,
+    "input_csvs": 91,
+    "python_golden_jsons": 92,
+    "python_scripts": 95,
+    "r_golden_jsons": 92,
+    "r_scripts": 94,
+    "stata_do_files": 90,
+    "stata_golden_jsons": 88
   },
   "description": "Hash lock for the Track/Tier A parity scripts, fixture inputs, golden outputs, rendered tables, and R/Stata reference environment files.",
   "files": [
@@ -933,14 +933,24 @@
       "sha256": "d365861fb4da45a1521fe2dd004e48851daf3cd92a094f7c58bdcad7df544537"
     },
     {
-      "bytes": 15704,
+      "bytes": 4286,
+      "path": "tests/r_parity/92_lpdid_nonabsorbing.R",
+      "sha256": "39135791e74a3f3af2da7d6f12f9065c1152223b29f3a2261ec07920396ed699"
+    },
+    {
+      "bytes": 4466,
+      "path": "tests/r_parity/92_lpdid_nonabsorbing.py",
+      "sha256": "cfbac5818798bd17d607cab4a31f78d74b641351074059f91f7b9aede99b8c08"
+    },
+    {
+      "bytes": 15972,
       "path": "tests/r_parity/README.md",
-      "sha256": "7c264b83afc0f6ebe5e48646ffa073da55b4167880b460d7d56d655016bedeb1"
+      "sha256": "39a0af669501d2c435a38227da355acb121218a80dbc7225866bedc883ff7300"
     },
     {
       "bytes": 12159,
       "path": "tests/r_parity/R_ENVIRONMENT.md",
-      "sha256": "64da066917045a5c1be385940f64781b5d915d9924637699748afa3b64428ebc"
+      "sha256": "456d0285d6b0097213a0225066609365a6cad532167afa59dc8afef721e761db"
     },
     {
       "bytes": 5229,
@@ -958,9 +968,9 @@
       "sha256": "04c36c161c6e73da21b5428632be472695713d966cf73cc7169270c0904dc3b0"
     },
     {
-      "bytes": 125834,
+      "bytes": 126811,
       "path": "tests/r_parity/compare.py",
-      "sha256": "e517be53ddf9ef1f3d49a9491f76467329762a1b4d1f789765bef11acc97a465"
+      "sha256": "875d2dad0c28a384f8e85e8cda5547ea64c3ed273dd6b296f1732c1849d4ecf8"
     },
     {
       "bytes": 104713,
@@ -1411,6 +1421,11 @@
       "bytes": 185480,
       "path": "tests/r_parity/data/91_biprobit.csv",
       "sha256": "4442435c658b6b0fda6f6de25bae0bf7df12ce54a9f8941b188649f9451d449f"
+    },
+    {
+      "bytes": 100257,
+      "path": "tests/r_parity/data/92_lpdid_nonabsorbing.csv",
+      "sha256": "1990fad9f9c8d49c0997b8cec162699434e66cf1b8e608a88fb6620017f51817"
     },
     {
       "bytes": 51072,
@@ -2328,29 +2343,39 @@
       "sha256": "7070028a46ec49eec6911eb48c8e91637686d6a4fb8a2298feed199d99bc7da8"
     },
     {
-      "bytes": 16843,
+      "bytes": 5219,
+      "path": "tests/r_parity/results/92_lpdid_nonabsorbing_R.json",
+      "sha256": "8bf22eaf0983b30b544de1bc0404c70fd09c9cbc1f4ba05faefa0e985106444e"
+    },
+    {
+      "bytes": 4915,
+      "path": "tests/r_parity/results/92_lpdid_nonabsorbing_py.json",
+      "sha256": "be7545a3ab748eed53839643a3b2b352cbfc38e2f9fe50cb57695e5d9b9fe09d"
+    },
+    {
+      "bytes": 16953,
       "path": "tests/r_parity/results/REPRODUCIBILITY_REPORT.md",
-      "sha256": "6c96686c4ae704adbae66eb4410eb7b5a96934e253a2db1e8887531605f9dec4"
+      "sha256": "d881e508142adaca43e94c7e5560406720cb8614c051c6833feb32b47ef13f80"
     },
     {
-      "bytes": 138585,
+      "bytes": 140900,
       "path": "tests/r_parity/results/parity_table.md",
-      "sha256": "61974f47f63702d79208aaee53103f5403b5e33a8dd1b6d0c6c8f50a1eeff480"
+      "sha256": "75911c9e1c98c4a3448adea6ff30fb18927794f939165809bda08268a23f4101"
     },
     {
-      "bytes": 15080,
+      "bytes": 15372,
       "path": "tests/r_parity/results/parity_table.tex",
-      "sha256": "e13306360b100b20433dba45cc93ec98e85a0b68eccf7f1f82d01642fa5a6232"
+      "sha256": "10e2cdcc0e90d559f5361ab302e8c985f129bea78e0f290daaae17b70e8b0aca"
     },
     {
-      "bytes": 181288,
+      "bytes": 184179,
       "path": "tests/r_parity/results/parity_table_3way.md",
-      "sha256": "0b3b3a6bc6f364b02512b6c033bf15d3f1a4e165c3ed1dca461e329a10a08b48"
+      "sha256": "833bff381e2f78ee7b0d3cc10567a0cab4efe1dc85761c2236f117d159913c3a"
     },
     {
-      "bytes": 18100,
+      "bytes": 18391,
       "path": "tests/r_parity/results/parity_table_3way.tex",
-      "sha256": "e76d837b62e846423e2e6793aac23e5c46eb424bb381df42b6dbc1dd65856621"
+      "sha256": "c3ee671222470f785b14750c982d000238d2df53d881d78a37c39229a747b615"
     },
     {
       "bytes": 13260,
@@ -2793,9 +2818,14 @@
       "sha256": "7be0deb42e5a71258c753745c4d05676ad121a83ac241efdea25b72afb2bc97a"
     },
     {
-      "bytes": 24399,
+      "bytes": 2237,
+      "path": "tests/stata_parity/92_lpdid_nonabsorbing.do",
+      "sha256": "de74f69529c6dd10092653740d11dea9b0e88571164646160c761f4e23c250e5"
+    },
+    {
+      "bytes": 24676,
       "path": "tests/stata_parity/README.md",
-      "sha256": "b45ad0fed1c1c2d3d721ea46a3a6779d6189d67928a6f59ab0e20fd8fc64a6f2"
+      "sha256": "079821ab50366154a0b825db54c810880f8aac8aa318ff82e3e6ab112c0b140e"
     },
     {
       "bytes": 4243,
@@ -3258,9 +3288,14 @@
       "sha256": "0f40ef9c06cb4df7c796534102a1b6c0f26a30c898f17e2e59f1307add0d2e31"
     },
     {
-      "bytes": 7168,
+      "bytes": 5565,
+      "path": "tests/stata_parity/results/92_lpdid_nonabsorbing_Stata.json",
+      "sha256": "687af04af962d671cc47e8d787c693130e5c072975c7a5047b55e8343c26c033"
+    },
+    {
+      "bytes": 7253,
       "path": "tests/stata_parity/results/REPRODUCIBILITY_REPORT_STATA.md",
-      "sha256": "169166870cbbf142432acff32b667effe1b1b24f410b676b083a9b33932a1af2"
+      "sha256": "88d9e41e44a293009d4e1a2dec278bc3bc4dd19f056c90223680ae220b71be46"
     },
     {
       "bytes": 10429,

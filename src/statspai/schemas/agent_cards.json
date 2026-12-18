@@ -97882,8 +97882,10 @@
       "R parity module 83_lpdid",
       "Stata parity module 83_lpdid",
       "Cross-language parity (bit-exact) vs direct transcription (no LP-DiD R package installed); Stata side uses the authors' lpdid [R version 4.5.2 (2025-10-31)]; tolerance rel_est<=1e-10, rel_se<=1e-10; parity module 83_lpdid -- tests/r_parity/83_lpdid.py",
+      "tests/r_parity/92_lpdid_nonabsorbing.py",
+      "tests/r_parity/92_lpdid_nonabsorbing.R",
+      "tests/stata_parity/92_lpdid_nonabsorbing.do",
       "tests/reference_parity/test_absorbing_reference.py",
-      "tests/reference_parity/test_lp_did_nonabsorbing_stata.py",
       "API/unit contract evidence: tests/test_lp_did.py"
     ],
     "validation_status": "certified"

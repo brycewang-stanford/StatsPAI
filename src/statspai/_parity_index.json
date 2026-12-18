@@ -17306,8 +17306,14 @@
     },
     {
       "additional_tests": [
+        "tests/r_parity/92_lpdid_nonabsorbing.py",
+        "tests/r_parity/92_lpdid_nonabsorbing.R",
+        "tests/stata_parity/92_lpdid_nonabsorbing.do",
         "tests/reference_parity/test_absorbing_reference.py",
         "tests/reference_parity/test_lp_did_nonabsorbing_stata.py"
+      ],
+      "also_in_modules": [
+        "92_lpdid_nonabsorbing"
       ],
       "also_verified_by": [
         "reference_parity"

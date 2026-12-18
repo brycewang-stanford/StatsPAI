@@ -256,8 +256,11 @@ def test_strictness_tier_breakdown_matches_current_artifacts():
     # stopped rounding its counterfactual ranks the way qte 2.0.0's CiC()
     # did, and came back on 2026-12-16 when the golden moved to qte 2.1.0,
     # which fixed that rounding upstream (worst 4.1e-15).
+    # 92_lpdid_nonabsorbing joins the machine tier: sp.lp_did's
+    # nonabsorbing= and first_treatment= against Stata lpdid's
+    # nonabsorbing() at 5e-14 on identical samples.
     assert compare.tier_breakdown(rendered_modules) == {
-        "machine": 84,
+        "machine": 85,
         "iterative": 5,
         "moderate": 1,
         "methodological": 1,
