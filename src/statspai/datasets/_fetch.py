@@ -148,6 +148,13 @@ def fetch(spec: RemoteFile, *, download: bool = True, timeout: float = 60.0) -> 
             diagnostics={**diagnostics, "reason": "not_cached"},
         )
     data, error = _download(spec, timeout)
+    digest = hashlib.sha256(data).hexdigest() if not error else ""
+    if not error and digest != spec.sha256 and len(data) < spec.size:
+        # ``read`` returns what arrived when the server drops the connection
+        # part way, without raising. That is a failed download, not a changed
+        # upstream file (zenodo.org reset a 9.6 MB transfer at 7.7 MB,
+        # 2026-12-18; the pinned file was unchanged).
+        error = f"the connection closed after {len(data)} of {spec.size} bytes"
     if error:
         raise DataInsufficient(
             f"Could not download {spec.filename} from {spec.url}: {error}.",
@@ -155,7 +162,6 @@ def fetch(spec: RemoteFile, *, download: bool = True, timeout: float = 60.0) -> 
             + _manual_hint(spec, path),
             diagnostics={**diagnostics, "reason": "download_failed", "error": error},
         )
-    digest = hashlib.sha256(data).hexdigest()
     if digest != spec.sha256:
         raise DataInsufficient(
             f"The file downloaded from {spec.url} does not match the pinned "

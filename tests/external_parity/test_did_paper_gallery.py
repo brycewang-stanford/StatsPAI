@@ -45,6 +45,8 @@ from scipy import stats
 import statspai as sp
 from statspai.datasets import _did_gallery, _fetch
 
+from .._remote_data import load_or_skip
+
 FIXTURE = json.loads(
     (Path(__file__).parent / "data" / "did_paper_gallery.json").read_text(
         encoding="utf-8"
@@ -62,8 +64,8 @@ def _load(loader_name, spec, **kwargs):
             f"{_fetch.ENV_FETCH}=1 is not set (network fetch disabled)"
         )
     if loader_name == "mpdta":
-        return sp.datasets.mpdta(simulated=False)
-    return getattr(sp.datasets, loader_name)(**kwargs)
+        return load_or_skip(lambda: sp.datasets.mpdta(simulated=False))
+    return load_or_skip(lambda: getattr(sp.datasets, loader_name)(**kwargs))
 
 
 def _paper_ok(value, printed, decimals):

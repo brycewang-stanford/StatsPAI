@@ -32,6 +32,12 @@ All notable changes to StatsPAI will be documented in this file.
   references to columns named `log1p`, `bs`, `df`, `reference` or `a`.
   Called names, keyword names, quoted strings and dotted names are no longer
   taken for columns, and `Q("name")` is checked as the column it quotes.
+- A fetched dataset whose download was cut short (the server closed the
+  connection part way) was reported as a changed upstream file, with the
+  advice "do not use an unverified copy; report it". It is now a failed
+  download (`diagnostics["reason"] == "download_failed"`) that names how
+  many bytes arrived, so retrying is the right next step. A full file is
+  still judged by its pinned SHA-256 alone.
 
 ## [1.56.1] — 2026-12-17
 

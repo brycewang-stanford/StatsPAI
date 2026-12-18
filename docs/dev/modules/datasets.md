@@ -3,6 +3,8 @@
 > 2026-10-22 新建。改 `src/statspai/datasets/` 之前先读本文件。
 
 - **随包与按需下载（`datasets/_fetch.py`，2026-10-21 起）**：只有许可证明确允许再分发、体积又小的数据才进 wheel。其余（JEL-DiD 县级数据 6.3 MB、pped.org 的 `bacon_example.dta`、friosavila 的 drdid `lalonde.dta`、原始 mpdta）由加载函数在**第一次调用时**从规范的公开地址下载，用钉死的 SHA-256 校验后放进用户缓存：`$STATSPAI_DATA_DIR`，否则 `$XDG_CACHE_HOME/statspai/datasets`（Windows 是 `%LOCALAPPDATA%\statspai\datasets`）。import 和 `sp.list_datasets()` 都不下载。哈希不符的文件一律不用（缓存里的重新下载，新下载的丢弃）。离线时报 `DataInsufficient`，消息里给出 URL、哈希和应放的路径，用户可以手工放置；`download=False` 禁止联网。新增这类数据集时在 `RemoteFile` 里写 `licence` 和 `origin`，并在 `sp.list_datasets()` 的 `delivery` / `available_offline` 列里出现。
+- **下载中断不是文件被改（2026-12-18）**：`urllib` 的 `resp.read(n)` 在对方中途断开时不报错，返回已收到的那一截。`fetch` 在哈希不符且字节数少于钉死的 `size` 时按 `download_failed` 处理并写明收到多少字节；只有完整长度的文件才会报 `checksum_mismatch`。此前 zenodo 在 7.7 MB 处断开 9.6 MB 的 `china_shock` 包，被报成「上游文件已改，请报告」。
+- **测试里主机不可达就跳过（2026-12-18）**：`tests/_remote_data.py::load_or_skip` 只在 `reason == "download_failed"` 时跳过，并写明文件、URL 和错误；哈希不符照样失败。pped.org 从 2026-12-16 起在 GitHub runner 上连接超时（本机可达），nightly 因此连续失败。新写需要下载数据的测试用这个辅助函数。
 - **pped.org 的 HTTPS 证书已过期**，`bacon_example.dta` 走明文 HTTP，安全性靠钉死的哈希。不要为此关闭证书校验。
 - **`sp.datasets.mpdta()` 默认仍是模拟副本**（R `did` 是 GPL-3，原始数据不随包），`df.attrs['simulated']` 为真并告警；`mpdta(simulated=False)` 下载原始面板。两者的 `treat` 含义不同：模拟副本是随时间变化的 D_it，原始数据是"曾经处理"的组哑变量。测试里需要原始数据时要能离线跳过；`tests/test_recommend_synth_detection.py` 曾因 `loader(simulated=False)` 在加了这个参数后悄悄改为下载原始数据而失败（2026-10-22 修）。
 - **测试**：需要下载数据的测试在数据未缓存且 `STATSPAI_FETCH_DATASETS` 未设时跳过，并写明原因。nightly 的全量覆盖率任务设了这个变量（约 7 MB 下载），push 触发的 CI 不下载。目录类测试只加载随包数据。

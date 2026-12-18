@@ -76,6 +76,27 @@ def test_a_mismatched_download_is_refused_and_not_saved(cache, monkeypatch):
     assert not (cache / "toy.csv").exists()
 
 
+def test_a_truncated_download_is_a_failed_download(cache, monkeypatch):
+    """A transfer cut short is not reported as a changed upstream file."""
+    monkeypatch.setattr(_fetch, "_download", _serve(PAYLOAD[:-5], []))
+    with pytest.raises(sp.DataInsufficient) as info:
+        _fetch.fetch(SPEC)
+    d = info.value.diagnostics
+    assert d["reason"] == "download_failed"
+    assert (
+        d["error"]
+        == f"the connection closed after {len(PAYLOAD) - 5} of {len(PAYLOAD)} bytes"
+    )
+    assert not (cache / "toy.csv").exists()
+
+
+def test_a_short_file_with_the_pinned_hash_is_accepted(cache, monkeypatch):
+    """The size check only explains a mismatch; the hash decides."""
+    spec = _fetch.RemoteFile(**{**SPEC.__dict__, "size": len(PAYLOAD) + 100})
+    monkeypatch.setattr(_fetch, "_download", _serve(PAYLOAD, []))
+    assert _fetch.fetch(spec).read_bytes() == PAYLOAD
+
+
 def test_a_corrupted_cached_copy_is_replaced(cache, monkeypatch):
     cache.mkdir(parents=True)
     (cache / "toy.csv").write_bytes(b"tampered")

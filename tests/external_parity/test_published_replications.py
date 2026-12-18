@@ -560,21 +560,48 @@ def _loadable_names():
     return list(registry.loc[registry["available_offline"], "name"])
 
 
+def _load_each():
+    """``(name, frame)`` for every loadable dataset whose host answered.
+
+    The others are returned as skip reasons, so a host that is down does not
+    hide what the remaining datasets show (they are checked first).
+    """
+    from statspai.exceptions import DataInsufficient
+
+    from .._remote_data import host_unreachable, skip_reason
+
+    frames, unreachable = [], []
+    for name in _loadable_names():
+        try:
+            frames.append((name, getattr(sp.datasets, name)()))
+        except DataInsufficient as exc:
+            if not host_unreachable(exc):
+                raise
+            unreachable.append(f"{name}: {skip_reason(exc)}")
+    return frames, unreachable
+
+
+def _skip_if_unreachable(unreachable):
+    if unreachable:
+        pytest.skip("checked every other dataset; " + "; ".join(unreachable))
+
+
 def test_all_registered_datasets_loadable():
     """Every entry in list_datasets must be callable and return a DataFrame."""
     registry = sp.datasets.list_datasets()
     for name in registry["name"]:
         assert callable(getattr(sp.datasets, name, None)), f"{name} not callable"
-    for name in _loadable_names():
-        df = getattr(sp.datasets, name)()
+    frames, unreachable = _load_each()
+    for name, df in frames:
         assert isinstance(df, pd.DataFrame)
         assert len(df) > 0, f"{name}() returned empty DataFrame"
+    _skip_if_unreachable(unreachable)
 
 
 def test_every_dataset_has_paper_attr():
     """Every dataset must carry a 'paper' attribute for citation."""
-    for name in _loadable_names():
-        df = getattr(sp.datasets, name)()
+    frames, unreachable = _load_each()
+    for name, df in frames:
         # Synth re-exports may not carry attrs set the same way; allow either.
         has_paper_attr = "paper" in df.attrs
         has_synth_docstring = hasattr(
@@ -583,6 +610,7 @@ def test_every_dataset_has_paper_attr():
         assert (
             has_paper_attr or has_synth_docstring
         ), f"{name}: missing paper citation in attrs or docstring"
+    _skip_if_unreachable(unreachable)
 
 
 # =========================================================================

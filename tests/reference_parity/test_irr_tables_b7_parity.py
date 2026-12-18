@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from scipy import stats
 
 import statspai as sp
 
@@ -76,8 +77,14 @@ def test_irr_table(case):
         tol = 3e-6 * (1.0 + 1.96 * b["se"] / b["b"])
         for col, name in (("conf_low", "lo"), ("conf_high", "hi")):
             assert a[col] == pytest.approx(b[name], rel=tol), (term, col)
-        # the p-value multiplies the error of z by z^2 in the tail
-        tol = 3e-6 * max(1.0, b["z"] ** 2)
+        # p = 2 (1 - Phi(|z|)), so the relative error of p is that of z times
+        # 2 phi(z) |z| / p. That factor tends to z^2 + 1 in the tail and is
+        # larger than z^2 everywhere: at z = 1.54 (the constant of the
+        # random-effects model) it is 3.04, not 2.37, and Windows put that
+        # p-value 8.3e-6 off with z inside 3e-6 (nightly, 2026-12-17).
+        zz = abs(float(b["z"]))
+        gain = 2.0 * stats.norm.pdf(zz) * zz / float(b["p"])
+        tol = 3e-6 * max(1.0, gain)
         assert a["p_value"] == pytest.approx(b["p"], rel=tol), term
 
 
