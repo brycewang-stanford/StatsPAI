@@ -327,6 +327,11 @@ def test_horizon_without_a_clean_control_is_nan_not_a_number():
     assert r.model_info["horizons_without_comparison"] == [3, 4, 5]
     assert es.loc[[3, 4, 5], "att"].isna().all()
     assert es.loc[[3, 4, 5], "se"].isna().all()
+    # The rows are counted even though they support no estimate. Horizon 3
+    # holds 200 entries (at 5 and at 8) and 500 control rows from periods
+    # with no entry (the early cohort at 1, the late one at 1 to 4).
+    assert es.loc[3, "n_obs"] == 700
+    assert np.isnan(r.model_info["pooled"]["post"]["estimate"])
     for h in (0, 1, 2):
         assert abs(es.loc[h, "att"] - 2.0) < 4 * es.loc[h, "se"]
         assert es.loc[h, "se"] < 0.2
@@ -344,3 +349,50 @@ def test_no_control_at_horizon_zero_raises():
             treatment="d",
             clean_controls="never_treated",
         )
+
+
+def test_empty_sample_at_horizon_zero_raises_in_every_mode():
+    # Every unit treated throughout: no entry is ever observed.
+    df = _two_cohorts(n=40).assign(d=1)
+    for kwargs in ({}, {"first_treatment": True}, {"nonabsorbing": 2}):
+        with pytest.raises(sp.exceptions.DataInsufficient, match="horizon 0"):
+            sp.lp_did(df, y="y", unit="i", time="t", treatment="d", **kwargs)
+
+
+def test_reversal_across_a_missing_treatment_is_seen():
+    from statspai.did._lp_did_nonabsorbing import has_reversal
+
+    df = pd.DataFrame({"i": [1, 1, 1, 2, 2, 2], "d": [1, np.nan, 0, 0, 1, 1]})
+    assert has_reversal(df, "i", "d")
+    assert not has_reversal(df[df["i"] == 2], "i", "d")
+
+
+def test_rows_without_a_period_are_dropped_not_gridded():
+    df = _on_off_on()
+    df["time"] = df["time"].astype(float)
+    with_nan = pd.concat([df, df.iloc[[5, 50]].assign(time=np.nan)])
+    kw = dict(y="y", unit="unit", time="time", treatment="d", nonabsorbing=2)
+    a = sp.lp_did(df, **kw)
+    b = sp.lp_did(with_nan.reset_index(drop=True), **kw)
+    assert a.estimate == b.estimate
+    assert a.se == b.se
+
+
+@pytest.mark.parametrize("kwargs", [{}, {"nonabsorbing": 2}])
+def test_rows_with_no_cluster_leave_the_regression(kwargs):
+    # A unit whose cluster is missing equals that unit dropped: estimate,
+    # standard error and sample size, on the absorbing path as well.
+    df = _two_cohorts(n=60, seed=5)
+    df["g"] = (df["i"] % 10).astype(float)
+    holed = df.copy()
+    holed.loc[holed["i"] == 3, "g"] = np.nan
+    kw = dict(y="y", unit="i", time="t", treatment="d", cluster="g")
+    kw.update(horizons=(0, 2), **kwargs)
+    a = sp.lp_did(holed, **kw)
+    b = sp.lp_did(df[df["i"] != 3], **kw)
+    assert a.estimate == pytest.approx(b.estimate, rel=1e-12)
+    assert a.se == pytest.approx(b.se, rel=1e-12)
+    assert (
+        a.model_info["event_study"]["n_obs"].tolist()
+        == b.model_info["event_study"]["n_obs"].tolist()
+    )

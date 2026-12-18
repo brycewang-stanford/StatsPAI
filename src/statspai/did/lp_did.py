@@ -277,6 +277,9 @@ def lp_did(
     # Ensure sorted and treatment binary.
     if not set(df[treatment].dropna().unique()) <= {0, 1}:
         raise ValueError(f"Treatment column {treatment!r} must be binary 0/1")
+    if nonabs_mode:
+        # A row without a unit or a period has no place on the calendar grid.
+        df = df[df[unit].notna() & df[time].notna()]
     df = df.sort_values([unit, time]).reset_index(drop=True)
 
     cluster_var = cluster if cluster is not None else unit
@@ -339,7 +342,7 @@ def lp_did(
     def _sample(h: int) -> Optional[pd.DataFrame]:
         if design is not None:
             return design.sample(h)
-        return _build_lp_did_sample(
+        rows = _build_lp_did_sample(
             df=df,
             y=y,
             unit=unit,
@@ -351,6 +354,11 @@ def lp_did(
             never_treated_ids=never_treated_ids,
             extra_cols=extra_cols,
         )
+        if rows is None or cluster is None:
+            return rows
+        # A row with no cluster cannot enter the cluster-robust variance, so
+        # it does not enter the regression either (as Stata's vce(cluster)).
+        return rows[rows[cluster_var].notna().to_numpy()]
 
     # Per-horizon regression
     es_rows: List[Dict[str, Any]] = []
@@ -368,8 +376,7 @@ def lp_did(
             # No sample, or no period in it holds both a treated observation
             # and a clean control: the coefficient is not identified (the
             # treated indicator is collinear with the period effects).
-            if rows is not None and len(rows):
-                no_comparison.append(h)
+            no_comparison.append(h)
             es_rows.append(
                 {
                     "relative_time": h,
@@ -379,7 +386,7 @@ def lp_did(
                     "ci_lower": np.nan,
                     "ci_upper": np.nan,
                     "type": "placebo" if h < 0 else "dynamic",
-                    "n_obs": 0,
+                    "n_obs": 0 if rows is None else int(len(rows)),
                 }
             )
             continue
@@ -608,6 +615,8 @@ def _pooled_lp_did(
     merged = merged[np.isfinite(merged["_dy_pooled"].values)]
     if len(merged) == 0:
         return empty
+    if not _has_comparison(merged, time, time_fe):
+        return {**empty, "n_obs": int(len(merged))}
     beta, se, n_obs = _ols_with_cluster_se(
         merged,
         y_col="_dy_pooled",

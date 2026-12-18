@@ -71,10 +71,13 @@ __all__ = ["NonabsorbingDesign", "has_reversal"]
 def has_reversal(df: pd.DataFrame, unit: str, treatment: str) -> bool:
     """Whether any unit's treatment goes from 1 back to 0.
 
-    ``df`` is sorted by unit and time.
+    ``df`` is sorted by unit and time. A row with a missing treatment is
+    skipped, so ``1, NaN, 0`` is a reversal.
     """
-    d = df[treatment].to_numpy(dtype=float)
-    same_unit = df[unit].to_numpy()[1:] == df[unit].to_numpy()[:-1]
+    known = df[treatment].notna().to_numpy()
+    d = df[treatment].to_numpy(dtype=float)[known]
+    u = df[unit].to_numpy()[known]
+    same_unit = u[1:] == u[:-1]
     return bool(np.any(same_unit & (d[1:] - d[:-1] == -1)))
 
 
