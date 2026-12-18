@@ -22,6 +22,7 @@ import pandas as pd
 
 from .._export_path import checks_export_path
 from .._frame_input import accepts_frames
+from .._frame_output import BoundaryFrame, boundary_method, wrap_table_methods
 from ..exceptions import MethodIncompatibility
 from ._diag_keys import with_key_synonyms
 from ._method_access import array_method
@@ -555,6 +556,12 @@ class EconometricResults:
     #: pickled before the attribute existed (or built via ``__new__``) valid.
     alpha: float = 0.05
 
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        # A subclass's own tidy() / glance() also hand polars to user code
+        # after sp.set_frame_output("polars").
+        wrap_table_methods(cls)
+
     def __getattr__(self, name: str) -> Any:
         # Reached only when normal lookup fails. A name statsmodels or
         # linearmodels uses for something this result does hold is answered
@@ -1083,6 +1090,7 @@ class EconometricResults:
     # Broom-style tidy interface (EconometricResults)
     # ------------------------------------------------------------------
 
+    @boundary_method
     def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
         """Return a long-format DataFrame of coefficients, broom-style.
 
@@ -1255,6 +1263,7 @@ class EconometricResults:
 
         return _lincom(self, expression, alpha=alpha)
 
+    @boundary_method
     def glance(self) -> pd.DataFrame:
         """Return a 1-row DataFrame of model-level statistics, broom-style.
 
@@ -4180,6 +4189,16 @@ class CausalResult(DiDAccessorsMixin):
         ),
     }
 
+    #: The matched sample after sp.match (set on the instance); polars for
+    #: user code after sp.set_frame_output("polars").
+    matched_data = BoundaryFrame()
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        # A subclass's own tidy() / glance() also hand polars to user code
+        # after sp.set_frame_output("polars").
+        wrap_table_methods(cls)
+
     def __init__(
         self,
         method: str,
@@ -5013,6 +5032,7 @@ class CausalResult(DiDAccessorsMixin):
             return float(stats.t.ppf(1 - alpha / 2, df_resid))
         return float(stats.norm.ppf(1 - alpha / 2))
 
+    @boundary_method
     def tidy(self, conf_level: Optional[float] = None) -> pd.DataFrame:
         """Long-format coefficient table, broom-compatible.
 
@@ -5179,6 +5199,7 @@ class CausalResult(DiDAccessorsMixin):
 
         return pd.DataFrame(rows)
 
+    @boundary_method
     def glance(self) -> pd.DataFrame:
         """1-row model-level summary, broom-compatible.
 

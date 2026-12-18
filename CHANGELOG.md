@@ -6,6 +6,19 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- `sp.set_frame_output("polars")` hands tables back to your code as polars
+  DataFrames (GitHub #61). It covers tables returned by `sp.*` functions,
+  also inside a returned `dict`, `list` or `tuple`
+  (`sp.itcv(fit, "x")["impacts"]`), the `tidy()` and `glance()` tables of
+  every result, and `result.matched_data` after matching. A pandas index
+  that carries information becomes a column, so the control names of
+  `sp.itcv(...)["impacts"]` arrive as a `control` column. The setting lasts
+  for the session, or for one `with` block; `sp.get_frame_output()` reads
+  it. The default stays `"pandas"`, so code such as
+  `pl.from_pandas(m.matched_data)` is unaffected until it opts in.
+  StatsPAI's calls to itself (`sp.regtable`, `to_latex()`, the matching
+  diagnostics) still see pandas. In pandas mode the result objects and
+  tables are the same objects as before (`tests/test_frame_output.py`).
 - `sp.lp_did` handles a treatment that switches off and on again (units leave
   treatment and may return), through two arguments that reproduce Stata
   `lpdid`'s `nonabsorbing()` option. `nonabsorbing=L` assumes the effect of a

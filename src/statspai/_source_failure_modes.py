@@ -3544,6 +3544,15 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "symptom": "sp.semiparametric_bayes: The regressors " "are collinear.",
         },
     ],
+    "set_frame_output": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "sp.set_frame_output('polars') or "
+            "sp.set_frame_output('pandas').",
+            "symptom": "set_frame_output: <kind> is not a frame "
+            "type; use 'pandas' or 'polars'.",
+        }
+    ],
     "sharpened_qvalues": [
         {
             "exception": "statspai.MethodIncompatibility",

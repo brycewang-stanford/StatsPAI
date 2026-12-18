@@ -20537,6 +20537,61 @@ def _build_registry() -> None:
 
     register(
         FunctionSpec(
+            name="set_frame_output",
+            # Session setting, not an estimator.
+            category="utils",
+            description=(
+                "Choose the DataFrame type StatsPAI hands back: 'pandas' "
+                "(default) or 'polars'. With 'polars', tables returned by "
+                "sp.* functions (also inside a returned dict, list or "
+                "tuple), result.tidy() / result.glance() and "
+                "result.matched_data come back as polars DataFrames; an "
+                "informative pandas index becomes a column. Other result "
+                "attributes stay pandas, and StatsPAI's calls to itself "
+                "are unaffected. Applies for the session, or to one with "
+                "block."
+            ),
+            params=[
+                ParamSpec(
+                    "kind",
+                    "str",
+                    True,
+                    None,
+                    "'pandas' or 'polars'",
+                ),
+            ],
+            returns="context manager (the choice already applies; a with "
+            "block makes it local to the block)",
+            validation_notes=[
+                "API/unit contract evidence: tests/test_frame_output.py",
+            ],
+            example='sp.set_frame_output("polars"); sp.regress("y ~ x", df).tidy()',
+            tags=["polars", "dataframe", "output", "session"],
+            alternatives=["get_frame_output"],
+        )
+    )
+
+    register(
+        FunctionSpec(
+            name="get_frame_output",
+            category="utils",
+            description=(
+                "The DataFrame type StatsPAI currently hands back to user "
+                "code: 'pandas' (default) or 'polars'. See set_frame_output."
+            ),
+            params=[],
+            returns="str ('pandas' or 'polars')",
+            validation_notes=[
+                "API/unit contract evidence: tests/test_frame_output.py",
+            ],
+            example="sp.get_frame_output()",
+            tags=["polars", "dataframe", "output", "session"],
+            alternatives=["set_frame_output"],
+        )
+    )
+
+    register(
+        FunctionSpec(
             name="reset_spec_counter",
             # Session housekeeping, not an estimator: it clears the
             # specification-search count and returns how much it cleared.

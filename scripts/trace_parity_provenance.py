@@ -171,8 +171,12 @@ def _run_one(module_path: Path) -> dict:
     src_root = str(REPO / "src" / "statspai")
     # The sp.* input shim converts polars / Arrow frames and passes pandas
     # arguments through by identity (tests/test_frame_input.py), so it is
-    # not part of the estimation path these modules exercise.
+    # not part of the estimation path these modules exercise. Its return
+    # step and the result tables' tidy() / glance() go through
+    # _frame_output.py, which in the default pandas mode returns the value
+    # itself (tests/test_frame_output.py).
     frame_shim = str(REPO / "src" / "statspai" / "_frame_input.py")
+    frame_out = str(REPO / "src" / "statspai" / "_frame_output.py")
     calls: Counter = Counter()
     exercised: set = set()
     launched: list[list[str]] = []
@@ -189,7 +193,7 @@ def _run_one(module_path: Path) -> dict:
             return
         callee = frame.f_code.co_filename
         if callee.startswith(src_root):
-            if callee != frame_shim:
+            if callee not in (frame_shim, frame_out):
                 exercised.add(callee)
             return
         caller = frame.f_back

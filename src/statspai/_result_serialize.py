@@ -48,6 +48,7 @@ from typing import (
 import numpy as np
 
 from ._export_path import checks_export_path
+from ._frame_output import boundary_method
 from .core.results import _to_jsonable
 
 
@@ -383,6 +384,11 @@ class ResultProtocolMixin:
         # ``r.to_dict(detail="agent")`` contract (TypeError). Wrap it so the
         # legacy call is untouched and the other levels get the envelope.
         _wrap_legacy_to_dict(cls)
+        # tidy() / glance() hand polars to user code after
+        # sp.set_frame_output("polars"); see statspai._frame_output.
+        from ._frame_output import wrap_table_methods  # noqa: PLC0415
+
+        wrap_table_methods(cls)
 
     if TYPE_CHECKING:
         # Gradual signatures for the type checker only. Domain subclasses
@@ -478,6 +484,7 @@ class ResultProtocolMixin:
 
             return _result_card(self)
 
+    @boundary_method
     def tidy(self, conf_level: float | None = None) -> Any:
         """Broom-style estimate table (``term, estimate, std_error, ...``).
 
@@ -490,6 +497,7 @@ class ResultProtocolMixin:
 
         return _tidy(self, conf_level=conf_level)
 
+    @boundary_method
     def glance(self) -> Any:
         """One-row DataFrame of the result's scalar fields (broom ``glance``)."""
         from ._result_tidy import glance as _glance
@@ -663,6 +671,9 @@ def attach_result_protocol(cls: _C) -> _C:
         if name not in vars(cls):
             setattr(cls, name, vars(ResultProtocolMixin)[name])
     _wrap_legacy_to_dict(cls)
+    from ._frame_output import wrap_table_methods  # noqa: PLC0415
+
+    wrap_table_methods(cls)
     return cls
 
 

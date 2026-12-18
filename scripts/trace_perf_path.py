@@ -41,7 +41,9 @@ any release that added a function, with nothing on the timed path changed.
 
 ``src/statspai/_frame_input.py`` is left out for a related reason: every
 ``sp.*`` call passes through it, but for pandas arguments it only hands the
-same objects on (pinned by ``tests/test_frame_input.py``).
+same objects on (pinned by ``tests/test_frame_input.py``). So is
+``src/statspai/_frame_output.py``, its return step: in the default pandas
+mode it returns the value itself (``tests/test_frame_output.py``).
 
 Usage::
 
@@ -102,6 +104,7 @@ def _trace_child(stem: str, scratch: str) -> dict:
     # The sp.* input shim: pandas arguments pass through it by identity
     # (tests/test_frame_input.py); see the module docstring.
     frame_shim = str(REPO / "src" / "statspai" / "_frame_input.py")
+    frame_out = str(REPO / "src" / "statspai" / "_frame_output.py")
     exercised: set = set()
 
     sys.path.insert(0, str(PERF))
@@ -130,7 +133,11 @@ def _trace_child(stem: str, scratch: str) -> dict:
             filename = code.co_filename
         else:
             return
-        if filename.startswith(src_root) and filename not in (package_init, frame_shim):
+        if filename.startswith(src_root) and filename not in (
+            package_init,
+            frame_shim,
+            frame_out,
+        ):
             exercised.add(filename)
 
     import statspai  # noqa: F401  (imported before profiling: see the docstring)

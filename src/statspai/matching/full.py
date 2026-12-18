@@ -24,6 +24,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._aliases import accepts_aliases
+from .._frame_output import boundary_method
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
@@ -264,6 +265,7 @@ class FullMatchResult(ResultProtocolMixin):
     def att(self) -> float:
         return self.estimate
 
+    @boundary_method
     def matched_data(self, data: pd.DataFrame) -> pd.DataFrame:
         """``data`` with ``subclass`` and ``weights`` columns, matched rows
         only."""

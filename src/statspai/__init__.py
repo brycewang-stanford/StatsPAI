@@ -2789,6 +2789,8 @@ __all__ = [
     "session",
     "reset_spec_counter",
     "silence",
+    "set_frame_output",
+    "get_frame_output",
     "sensitivity_dashboard",
     "SensitivityDashboard",
     "pub_ready",
@@ -4597,6 +4599,9 @@ _register_lazy("plots._legend_sync", "refresh_legend")
 # Session spec-search counter (core/_spec_counter.py): public reset.
 _register_lazy("core._spec_counter", "reset_spec_counter")
 _register_lazy("core._silence", "silence")
+# Tables handed back as polars on request (_frame_output.py, GitHub #61).
+_register_lazy("_frame_output", "set_frame_output")
+_register_lazy("_frame_output", "get_frame_output")
 _register_lazy(
     "geolift",
     "geolift",

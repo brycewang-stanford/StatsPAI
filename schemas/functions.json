@@ -22193,6 +22193,31 @@
     }
   },
   {
+    "description": "Choose the DataFrame type StatsPAI hands back: 'pandas' (default) or 'polars'. With 'polars', tables returned by sp.* functions (also inside a returned dict, list or tuple), result.tidy() / result.glance() and result.matched_data come back as polars DataFrames; an informative pandas index becomes a column. Other result attributes stay pandas, and StatsPAI's calls to itself are unaffected. Applies for the session, or to one with block.",
+    "name": "set_frame_output",
+    "parameters": {
+      "properties": {
+        "kind": {
+          "description": "'pandas' or 'polars'",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "description": "The DataFrame type StatsPAI currently hands back to user code: 'pandas' (default) or 'polars'. See set_frame_output.",
+    "name": "get_frame_output",
+    "parameters": {
+      "properties": {},
+      "required": [],
+      "type": "object"
+    }
+  },
+  {
     "description": "Forget the session's specification-search count (the 'specification_search' violation that sp.regress / feols / fepois / hdfe_ols / panel / spec_curve results report). Call it before a new, pre-specified analysis in the same Python process or MCP server. Returns how much was forgotten.",
     "name": "reset_spec_counter",
     "parameters": {

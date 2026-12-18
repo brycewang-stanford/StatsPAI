@@ -48804,6 +48804,136 @@
   {
     "alias_of": null,
     "alternatives": [
+      "get_frame_output"
+    ],
+    "api_contract": "deprecation-cycle",
+    "assumptions": [],
+    "category": "utils",
+    "cost_profile": "",
+    "description": "Choose the DataFrame type StatsPAI hands back: 'pandas' (default) or 'polars'. With 'polars', tables returned by sp.* functions (also inside a returned dict, list or tuple), result.tidy() / result.glance() and result.matched_data come back as polars DataFrames; an informative pandas index becomes a column. Other result attributes stay pandas, and StatsPAI's calls to itself are unaffected. Applies for the session, or to one with block.",
+    "evidence": {
+      "grade": null,
+      "grade_basis": "no numerical evidence",
+      "module_id": null,
+      "reference": "",
+      "reference_versions": {},
+      "sides": [],
+      "source": null,
+      "status": "unverified",
+      "tests": [],
+      "tolerance": ""
+    },
+    "example": "sp.set_frame_output(\"polars\"); sp.regress(\"y ~ x\", df).tidy()",
+    "failure_modes": [
+      {
+        "alternative": "",
+        "exception": "statspai.MethodIncompatibility",
+        "remedy": "sp.set_frame_output('polars') or sp.set_frame_output('pandas').",
+        "symptom": "set_frame_output: <kind> is not a frame type; use 'pandas' or 'polars'."
+      }
+    ],
+    "inherits_from": null,
+    "limitations": [],
+    "name": "set_frame_output",
+    "not_recommended_when": [],
+    "pre_conditions": [],
+    "provenance": {
+      "alternatives": "curated",
+      "example": "curated",
+      "failure_modes": "source",
+      "returns": "curated"
+    },
+    "reference": "",
+    "returns": {
+      "class": "_FrameOutputSetting",
+      "description": "context manager (the choice already applies; a with block makes it local to the block)",
+      "fields": {
+        "kind": "str",
+        "previous": "str"
+      }
+    },
+    "signature": {
+      "description": "Choose the DataFrame type StatsPAI hands back: 'pandas' (default) or 'polars'. With 'polars', tables returned by sp.* functions (also inside a returned dict, list or tuple), result.tidy() / result.glance() and result.matched_data come back as polars DataFrames; an informative pandas index becomes a column. Other result attributes stay pandas, and StatsPAI's calls to itself are unaffected. Applies for the session, or to one with block.",
+      "name": "set_frame_output",
+      "parameters": {
+        "properties": {
+          "kind": {
+            "description": "'pandas' or 'polars'",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      }
+    },
+    "stability": "stable",
+    "typical_n_min": null,
+    "validation_notes": [
+      "API/unit contract evidence: tests/test_frame_output.py"
+    ],
+    "validation_status": "api_stable"
+  },
+  {
+    "alias_of": null,
+    "alternatives": [
+      "set_frame_output"
+    ],
+    "api_contract": "deprecation-cycle",
+    "assumptions": [],
+    "category": "utils",
+    "cost_profile": "",
+    "description": "The DataFrame type StatsPAI currently hands back to user code: 'pandas' (default) or 'polars'. See set_frame_output.",
+    "evidence": {
+      "grade": null,
+      "grade_basis": "no numerical evidence",
+      "module_id": null,
+      "reference": "",
+      "reference_versions": {},
+      "sides": [],
+      "source": null,
+      "status": "unverified",
+      "tests": [],
+      "tolerance": ""
+    },
+    "example": "sp.get_frame_output()",
+    "failure_modes": [],
+    "inherits_from": null,
+    "limitations": [],
+    "name": "get_frame_output",
+    "not_recommended_when": [],
+    "pre_conditions": [],
+    "provenance": {
+      "alternatives": "curated",
+      "example": "curated",
+      "returns": "curated"
+    },
+    "reference": "",
+    "returns": {
+      "class": "str",
+      "description": "str ('pandas' or 'polars')",
+      "fields": {}
+    },
+    "signature": {
+      "description": "The DataFrame type StatsPAI currently hands back to user code: 'pandas' (default) or 'polars'. See set_frame_output.",
+      "name": "get_frame_output",
+      "parameters": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    "stability": "stable",
+    "typical_n_min": null,
+    "validation_notes": [
+      "API/unit contract evidence: tests/test_frame_output.py"
+    ],
+    "validation_status": "api_stable"
+  },
+  {
+    "alias_of": null,
+    "alternatives": [
       "spec_curve",
       "romano_wolf",
       "adjust_pvalues"

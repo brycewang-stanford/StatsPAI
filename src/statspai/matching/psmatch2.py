@@ -42,6 +42,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from .._frame_output import BoundaryFrame
 from .._result_serialize import ResultProtocolMixin
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
 from ..core.results import CausalResult, SummaryText
@@ -284,6 +285,10 @@ class PSMatch2Result(ResultProtocolMixin):
     >>> bal = m.balance()                      # post-matching balance
     >>> fig, ax = m.psplot()                   # doctest: +SKIP
     """
+
+    #: Set in ``__init__``; polars for user code after
+    #: ``sp.set_frame_output("polars")``.
+    matched_data = BoundaryFrame()
 
     def __init__(
         self,

@@ -10,6 +10,9 @@ protocol (``__arrow_c_stream__``) or the DataFrame interchange protocol
 the usual pandas-based objects. The exception is a function that returns
 the data itself with columns added or replaced (``sp.winsor``): decorated
 with :func:`returns_input_frame`, it gives a polars caller polars back.
+After ``sp.set_frame_output("polars")`` every table a wrapped function
+returns to user code is polars (:mod:`statspai._frame_output`); in the
+default pandas mode that step returns the result itself after one check.
 
 pandas inputs, and everything else, are passed through untouched: the
 wrapper hands the function the very same objects it was given (a test pins
@@ -29,6 +32,8 @@ import sys
 from typing import Any, Callable, Dict, List, Optional, Tuple, cast
 
 import pandas as pd
+
+from ._frame_output import shim_out
 
 #: Marks a wrapped function (and points at the original).
 ATTR = "__statspai_frame_input__"
@@ -137,8 +142,8 @@ def _make(fn):
     def accepting_frames(*args, **kwargs):
         converted = _passthrough(args, kwargs)
         if converted is None:
-            return fn(*args, **kwargs)
-        return fn(*converted[0], **converted[1])
+            return _out(fn(*args, **kwargs), fn)
+        return _out(fn(*converted[0], **converted[1]), fn)
     return accepting_frames
 
 def _make_same(fn, needs):
@@ -149,9 +154,9 @@ def _make_same(fn, needs):
         else:
             converted = _passthrough(narrow[0], narrow[1])
         if converted is None:
-            return fn(*args, **kwargs)
+            return _out(fn(*args, **kwargs), fn)
         out = fn(*converted[0], **converted[1])
-        return _restore(args, kwargs, converted, out, narrow)
+        return _out(_restore(args, kwargs, converted, out, narrow), fn)
     return same_frame_out
 
 def _make_part(fn, part):
@@ -161,8 +166,8 @@ def _make_part(fn, part):
             args, kwargs = cut
         converted = _passthrough(args, kwargs)
         if converted is None:
-            return fn(*args, **kwargs)
-        return fn(*converted[0], **converted[1])
+            return _out(fn(*args, **kwargs), fn)
+        return _out(fn(*converted[0], **converted[1]), fn)
     return reading_part
 """
 
@@ -390,6 +395,7 @@ def _restore(
 
 
 _shim_ns: Dict[str, Any] = {
+    "_out": shim_out,
     "_passthrough": _passthrough,
     "_restore": _restore,
     "_narrow": _narrow,

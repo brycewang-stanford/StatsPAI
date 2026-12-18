@@ -20,7 +20,9 @@ cs = sp.callaway_santanna(df.lazy(), y="y", g="first_treat", t="year", i="firm")
 
 The frame is converted to pandas when the function is called; a
 `LazyFrame` is collected first. Results are the usual StatsPAI objects,
-and tables inside them are pandas. Nothing is converted back.
+and tables inside them are pandas unless you ask for polars (next
+section). Functions that hand the data itself back with columns added or
+changed, such as `sp.winsor`, return the type they were given.
 
 The `predict` methods of result objects take the same frames, so a polars
 workflow can fit and predict with one frame type. `fit.predict(new)`
@@ -35,6 +37,51 @@ requires identical coefficients and standard errors
 polars needs pyarrow to hand a frame to pandas, so install both:
 `pip install "statspai[polars]"`. Neither is imported unless such an
 object is passed.
+
+## Getting polars back
+
+`sp.set_frame_output("polars")` makes the tables your code receives polars
+DataFrames. It covers three kinds of table.
+
+- Tables returned by `sp.*` functions, also as a value of a returned
+  `dict` or an item of a returned `list` or `tuple`
+  (`sp.itcv(fit, "x")["impacts"]`).
+- The `tidy()` and `glance()` tables of every result.
+- `result.matched_data` after matching.
+
+```python
+sp.set_frame_output("polars")
+
+m = sp.match(df, y="y", treat="treat", covariates=["x"], pscore="ps",
+             replace=False)
+m.matched_data.filter(pl.col("_weight") > 0)
+
+fit = sp.regress("y ~ treat + x", data=df)
+fit.tidy()
+```
+
+polars has no index. An index that carries information becomes a column:
+a named index keeps its name (`control` in `sp.itcv(...)["impacts"]`) and
+an unnamed index of labels is called `index`. An unnamed integer index is
+the row number and is dropped.
+
+The setting lasts for the session. In a `with` block it applies to that
+block only, and to its own thread or task:
+
+```python
+with sp.set_frame_output("polars"):
+    table = fit.tidy()
+```
+
+`sp.get_frame_output()` says which type is in force. The default is
+`"pandas"`, as in earlier releases, so existing code that calls
+`pl.from_pandas(m.matched_data)` keeps working until you opt in.
+
+Other attributes of a result (`params`, `vcov()`, `model_info`) stay
+pandas. So does everything StatsPAI passes to itself: `sp.regtable`,
+`to_latex()` and the matching diagnostics read the pandas tables whatever
+the setting. A table polars cannot hold, such as a column of mixed Python
+objects, raises an error that names the call.
 
 ## What it does not do
 
