@@ -44,6 +44,8 @@ sp.parity_status("ivreg")                 # matches R AER::ivreg within 1e-6
 | absorb fixed effects with clustered SEs (`reghdfe`, `fixest`) | [Fixed effects](tasks/fixed-effects.md) |
 | run 2SLS and check instrument strength | [IV / 2SLS](tasks/iv-2sls.md) |
 | estimate a regression discontinuity | [Regression discontinuity](tasks/regression-discontinuity.md) |
+| run synthetic control or synthetic DiD | [Synthetic control](tasks/synthetic-control.md) |
+| run double machine learning | [Double machine learning](tasks/double-machine-learning.md) |
 | export regression tables (`esttab`, `outreg2`) | [Regression tables](tasks/regression-tables.md) |
 | move from Stata | [From Stata to Python](tasks/stata-to-python.md) · [from R](guides/migration-from-r.md) |
 | let an AI agent run the analysis | [AI agents and MCP](tasks/ai-agents-mcp.md) |

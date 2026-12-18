@@ -17,6 +17,8 @@ Install: `pip install statspai` (`pip install "statspai[fixest,plotting]"` for h
 - [Fixed effects and HDFE](docs/tasks/fixed-effects.md): `reghdfe` / `fixest` equivalent with clustered SEs
 - [Instrumental variables and 2SLS](docs/tasks/iv-2sls.md): first-stage F, Anderson-Rubin interval
 - [Regression discontinuity](docs/tasks/regression-discontinuity.md): rdrobust-style bias-corrected inference, density test
+- [Synthetic control in Python](docs/tasks/synthetic-control.md): California Prop 99, placebo inference, synthetic DiD matching R `synthdid` / Stata `sdid`
+- [Double machine learning in Python](docs/tasks/double-machine-learning.md): `sp.dml` PLR / PLIV with cross-fitting, sensitivity bounds, numbers matching R `DoubleML`
 - [Regression tables](docs/tasks/regression-tables.md): Word / Excel / LaTeX export (`esttab` / `outreg2` equivalent)
 - [From Stata to Python](docs/tasks/stata-to-python.md): command map, `sp.stata`, `sp.from_stata`
 - [Choosing a Python econometrics library](docs/tasks/python-econometrics-libraries.md): capability matrix checked against each library's docs

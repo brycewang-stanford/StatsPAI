@@ -89,6 +89,10 @@ coverage and speed, including failures.
 - **A graph-first identification workflow**: DoWhy.
 - **One method, the reference implementation**: rdrobust, csdid / differences,
   pysyncon.
+- **Synthetic control or DML specifically**: the
+  [synthetic control](synthetic-control.md) and
+  [double machine learning](double-machine-learning.md) pages compare the
+  Python options for each method in more detail.
 - **A whole paper's empirical workflow in one API, Stata/R conventions, or an
   AI agent doing the analysis**: StatsPAI.
 

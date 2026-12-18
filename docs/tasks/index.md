@@ -1,5 +1,5 @@
 ---
-description: Start from the analysis you need to run - difference-in-differences, fixed effects, IV, regression discontinuity, regression tables, Stata migration, AI agents - with tested Python code.
+description: Start from the analysis you need to run - difference-in-differences, fixed effects, IV, regression discontinuity, synthetic control, double machine learning, regression tables, Stata migration, AI agents - with tested Python code.
 ---
 
 # Start from a task
@@ -15,6 +15,8 @@ the test suite, so the numbers shown are the numbers you will get.
 | absorb unit and year fixed effects with clustered SEs (`reghdfe`, `fixest`) | [Fixed effects and HDFE](fixed-effects.md) |
 | run 2SLS and check instrument strength | [Instrumental variables and 2SLS](iv-2sls.md) |
 | estimate a regression discontinuity with robust bias-corrected inference | [Regression discontinuity](regression-discontinuity.md) |
+| estimate the effect on one treated unit with synthetic control or synthetic DiD | [Synthetic control in Python](synthetic-control.md) |
+| estimate a treatment effect with machine-learning controls (DML) | [Double machine learning in Python](double-machine-learning.md) |
 | export regression tables to Word, Excel or LaTeX (`esttab`, `outreg2`) | [Regression tables](regression-tables.md) |
 | move a Stata do-file workflow to Python | [From Stata to Python](stata-to-python.md) |
 | pick the right Python library for my analysis | [Choosing a Python library](python-econometrics-libraries.md) |

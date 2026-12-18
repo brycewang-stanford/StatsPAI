@@ -104,6 +104,8 @@ nav:
       - "Fixed effects and HDFE in Python": tasks/fixed-effects.md
       - "Instrumental variables and 2SLS in Python": tasks/iv-2sls.md
       - "Regression discontinuity in Python": tasks/regression-discontinuity.md
+      - "Synthetic control in Python": tasks/synthetic-control.md
+      - "Double machine learning in Python": tasks/double-machine-learning.md
       - "Regression tables (Word / Excel / LaTeX)": tasks/regression-tables.md
       - "From Stata to Python": tasks/stata-to-python.md
       - "Choosing a Python econometrics library": tasks/python-econometrics-libraries.md
