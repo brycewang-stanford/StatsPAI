@@ -26133,6 +26133,7 @@
         "tests/reference_parity/test_rd_fuzzy_covs_level_R_parity.py",
         "tests/reference_parity/test_rd_masspoints_R_parity.py",
         "tests/reference_parity/test_rd_nn_score_scale_R_parity.py",
+        "tests/reference_parity/test_rd_stdvars_ties_R_parity.py",
         "tests/reference_parity/test_rdbwselect_comb_rules.py",
         "tests/reference_parity/test_rdbwselect_iqr_pilot.py",
         "tests/reference_parity/test_rdrobust_fuzzy_parity.py"
@@ -26659,6 +26660,7 @@
         "tests/reference_parity/test_rd_masspoints_R_parity.py",
         "tests/reference_parity/test_rd_nn_score_scale_R_parity.py",
         "tests/reference_parity/test_rd_open_R_parity.py",
+        "tests/reference_parity/test_rd_stdvars_ties_R_parity.py",
         "tests/reference_parity/test_rd_vce_parity.py",
         "tests/reference_parity/test_rd_weights_parity.py",
         "tests/reference_parity/test_rdbwselect_comb_rules.py",
