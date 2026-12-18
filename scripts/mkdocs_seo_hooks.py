@@ -12,6 +12,10 @@ Registered under ``hooks:`` in ``mkdocs.yml``.
   relative links rewritten to absolute URLs (docs pages → this site, other
   repository files → GitHub), so the file served at ``<site>/llms.txt`` has no
   dead links. The root file stays the single source.
+* Pages under ``docs/zh/`` are Chinese twins of English pages (``zh/tasks/x.md``
+  ↔ ``tasks/x.md``). The site language is English, so their ``<html lang>``
+  is set to ``zh-CN`` here, and both twins get ``hreflang`` alternates so
+  search engines pair them instead of treating them as duplicates.
 """
 
 from __future__ import annotations
@@ -128,6 +132,53 @@ def on_page_markdown(markdown, page, config, files, **kwargs):
         if derived:
             page.meta["description"] = derived
     return markdown
+
+
+ZH_PREFIX = "zh/"
+
+
+def _page_url(src_uri: str, site_url: str) -> str:
+    page = src_uri[: -len(".md")]
+    if page == "index" or page.endswith("/index"):
+        page = page[: -len("index")]
+    else:
+        page += "/"
+    return site_url.rstrip("/") + "/" + page
+
+
+def localize(html: str, src_uri: str, site_url: str, twin_exists: bool) -> str:
+    """Language tag and hreflang alternates for a page with a zh twin.
+
+    ``src_uri`` is the page's path under docs/ (``tasks/x.md`` or
+    ``zh/tasks/x.md``); ``twin_exists`` says whether the other-language
+    page is in the build. Pages without a twin are returned unchanged.
+    """
+    is_zh = src_uri.startswith(ZH_PREFIX)
+    if is_zh:
+        html = re.sub(r'<html lang="[^"]*"', '<html lang="zh-CN"', html, count=1)
+    if not twin_exists:
+        return html
+    en_uri = src_uri[len(ZH_PREFIX) :] if is_zh else src_uri
+    zh_uri = src_uri if is_zh else ZH_PREFIX + src_uri
+    en, zh = _page_url(en_uri, site_url), _page_url(zh_uri, site_url)
+    links = (
+        f'<link rel="alternate" hreflang="en" href="{en}">'
+        f'<link rel="alternate" hreflang="zh-CN" href="{zh}">'
+        f'<link rel="alternate" hreflang="x-default" href="{en}">'
+    )
+    return html.replace("</head>", links + "</head>", 1)
+
+
+def on_post_page(output, page, config, **kwargs):
+    src = page.file.src_uri
+    if src.startswith(ZH_PREFIX):
+        twin = src[len(ZH_PREFIX) :]
+    else:
+        twin = ZH_PREFIX + src
+    docs_dir = Path(config["docs_dir"])
+    if not src.startswith(ZH_PREFIX) and not (docs_dir / twin).exists():
+        return output
+    return localize(output, src, config["site_url"], (docs_dir / twin).exists())
 
 
 def absolutize_llms(text: str, site_url: str) -> str:

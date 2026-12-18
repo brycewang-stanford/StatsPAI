@@ -64,3 +64,34 @@ def test_site_version_is_the_package_version():
     config = types.SimpleNamespace(extra={})
     seo.on_config(config)
     assert config.extra["statspai_version"] == sp.__version__
+
+
+SITE = "https://example.org/StatsPAI/"
+PAGE = '<html lang="en" class="no-js"><head><title>t</title></head><body></body></html>'
+
+
+def test_chinese_twin_is_tagged_zh_and_both_twins_point_at_each_other():
+    zh = seo.localize(PAGE, "zh/tasks/iv-2sls.md", SITE, twin_exists=True)
+    en = seo.localize(PAGE, "tasks/iv-2sls.md", SITE, twin_exists=True)
+    assert zh.startswith('<html lang="zh-CN"')
+    assert en.startswith('<html lang="en"')
+    for html in (zh, en):
+        assert f'hreflang="en" href="{SITE}tasks/iv-2sls/"' in html
+        assert f'hreflang="zh-CN" href="{SITE}zh/tasks/iv-2sls/"' in html
+        assert f'hreflang="x-default" href="{SITE}tasks/iv-2sls/"' in html
+        assert html.count("hreflang=") == 3
+
+
+def test_index_pages_map_to_directory_urls_and_pages_without_twin_are_untouched():
+    zh = seo.localize(PAGE, "zh/tasks/index.md", SITE, twin_exists=True)
+    assert f'hreflang="zh-CN" href="{SITE}zh/tasks/"' in zh
+    assert seo.localize(PAGE, "guides/synth.md", SITE, twin_exists=False) == PAGE
+    lone_zh = seo.localize(PAGE, "zh/notes.md", SITE, twin_exists=False)
+    assert lone_zh.startswith('<html lang="zh-CN"') and "hreflang" not in lone_zh
+
+
+def test_every_chinese_task_page_has_an_english_twin():
+    zh_pages = sorted((ROOT / "docs" / "zh" / "tasks").glob("*.md"))
+    assert zh_pages
+    for p in zh_pages:
+        assert (ROOT / "docs" / "tasks" / p.name).exists(), p.name
