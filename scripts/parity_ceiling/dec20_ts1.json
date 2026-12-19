@@ -1,0 +1,51 @@
+{
+ "tvp_var_sv": {
+  "kind": "stochastic",
+  "reason": "The estimator is a Gibbs sampler for Primiceri's TVP-VAR with stochastic volatility; two implementations never return the same draws, and a parity grade would need a many-seed equivalence study that has not been run.",
+  "checked": "Read tests/reference_parity/test_tvp_var_sv_parity.py and docs/dev/modules/timeseries.md on 2026-12-20: the only R implementation of the same model is bvarsv 1.1 (installed here, bvar.sv.tvp), already used for a four-seed screen on tvp_var_sv.csv. `ssc describe tvpvar` r(601); `search tvp var stochastic volatility, all` lists no package; SSC tvpreg estimates time-varying-parameter regressions without stochastic volatility by a different method.",
+  "nearest_reference": "R bvarsv::bvar.sv.tvp 1.1. With four long chains on each side the seed-mean paths of the shock standard deviations differ by at most 3.2% and 4.1% (mean 1.3%) while the R seeds differ among themselves by 1.2%: an unexplained 1 to 4% gap recorded in the test, not an equivalence.",
+  "evidence": "tests/test_tvp_var_sv.py (every Gibbs block against its closed-form conditional, Geweke joint-distribution test of the sweep); tests/reference_parity/test_tvp_var_sv_parity.py (known truth on a simulated file, and the S screen against bvarsv)."
+ },
+ "bootstrap_series": {
+  "kind": "stochastic",
+  "reason": "The output is a set of random block-bootstrap draws of the STL remainder; R's forecast::bld.mbb.bootstrap draws its blocks from R's generator, so no two implementations produce the same series and there is no estimate to compare.",
+  "checked": "2026-12-20: forecast 9.0.2 is installed and bld.mbb.bootstrap runs; its only deterministic output is the first element, the series itself, which sp.bootstrap_series also returns as its first column (asserted in tests/test_forecasting_toolkit.py). The deterministic steps before the draw (Box-Cox lambda, STL) are separate functions with their own R comparisons (sp.boxcox_lambda, sp.stl in tests/reference_parity/test_forecasting_r_parity.py). `search bagging forecast, all` in Stata 18 lists no package.",
+  "nearest_reference": "R forecast::bld.mbb.bootstrap 9.0.2: same construction (Box-Cox, STL or loess, moving-block bootstrap of the remainder), different random numbers.",
+  "evidence": "tests/test_forecasting_toolkit.py::test_bootstrap_series_keeps_the_structure_of_the_series (first column equals the series, reproducible from the seed, trend and seasonal strength preserved in every draw)."
+ },
+ "bagged_forecast": {
+  "kind": "stochastic",
+  "reason": "A bagged forecast is the average of forecasts fitted to random bootstrap series; against R's forecast::baggedModel the bootstrap draws differ and so do the member models, so agreement can only be within Monte Carlo error.",
+  "checked": "2026-12-20: forecast 9.0.2 baggedModel / baggedETS exist and run; they bootstrap with bld.mbb.bootstrap (see bootstrap_series) and each member is a forecast::ets fit, whose optimiser stops at different estimates from sp.ets (tests/reference_parity/test_forecasting_r_parity.py). No seed-replication study was run. `search bagging forecast, all` in Stata 18 lists no package.",
+  "nearest_reference": "R forecast::baggedETS 9.0.2. The deterministic member, the model fitted to the series itself, is sp.ets, which is compared with forecast::ets separately.",
+  "evidence": "tests/test_forecasting_toolkit.py::test_bagged_forecast_averages_its_members (the forecast is the mean of the members; the first member equals the single ETS forecast to 1e-9)."
+ },
+ "bayes_ucm": {
+  "kind": "blocked",
+  "reason": "Not reached. A reference that samples the same posterior for the local-level case exists and runs here (R bsts 0.9.11), but the seed-replication equivalence study a stochastic estimator needs was not completed in this round.",
+  "checked": "2026-12-20: Stata 18 `bayes: ucm price, model(llevel)` returns r(198) (the bayes prefix does not support ucm). R bsts 0.9.11 is installed: AddLocalLevel(sigma.prior = SdPrior(g, nu)) with bsts(prior = SdPrior(g, nu)) puts sigma^2 ~ IG(nu/2, nu g^2/2) on both variances, which sp.bayes_ucm(variance_prior={'irregular': ('invgamma', a, b), 'trend': ('invgamma', a, b)}) can state. One difference to handle: bsts's initial.state.prior is on the first state, sp.bayes_ucm's initial_prior on the trend one period before the sample (its variance is larger by the trend variance). A 20-seed bsts run was started on ts1_fd.csv and stopped because the machine was saturated by the other lines; no numbers were obtained. The other CRAN hits for 'unobserved component' (autostsm 3.1.5, tsissm 1.0.4, RGAP 0.1.1, rjd3toolkit 3.10.0, tfarima 0.4.1) were not examined.",
+  "nearest_reference": "R bsts 0.9.11, local level and local linear trend with inverse-gamma variance priors. Suggested study: fixed data, 20 well-separated seeds on each side, posterior means of the two standard deviations, TOST with a bound of 0.1 posterior standard deviations.",
+  "evidence": "tests/reference_parity/test_ts1_bayes_known_truth.py (recovery of a simulated local-level model, added in this round); tests/test_bayes_ts_exact.py (Kalman likelihood equal to the dense normal density for every trend and cycle, simulation smoother against the exact conditional, invariance test of the stochastic-volatility sweep)."
+ },
+ "bayes_mswitch": {
+  "kind": "no_reference",
+  "reason": "No R or Stata program samples the posterior of a Markov-switching regression under these priors; the available implementations are maximum-likelihood, and the function is a Gibbs sampler whose output is random.",
+  "checked": "2026-12-20: Stata 18 `bayes: mswitch dr price` returns r(198); `ssc describe mswitch` r(601). CRAN packages whose title or description matches 'Markov switching' (tools::CRAN_package_db): MSARM 1.0.1 (description read: EM algorithm of Hamilton 1990), MSwM 1.5, MSTest 0.1.9, NTS 1.1.3, MSGARCH 2.51, MSGARCHelm 0.1.0, SBAGM 0.1.0; none is titled or described as a Bayesian sampler for a Markov-switching regression, and the last three are GARCH models. MSBVAR is not on CRAN (available.packages).",
+  "nearest_reference": "Stata mswitch dr and sp.mswitch: the same likelihood by maximum likelihood, no prior, so their estimates are not the posterior means reported here.",
+  "evidence": "tests/reference_parity/test_ts1_bayes_known_truth.py (posterior means within 4 Monte Carlo standard errors of the exact posterior of a ten-observation series, by enumeration of all 1024 state paths with quadrature; added in this round); tests/test_bayes_ts_exact.py (the same with switching variances and the ergodic initial distribution)."
+ },
+ "bayes_tar": {
+  "kind": "no_reference",
+  "reason": "No R or Stata program computes the Geweke-Terui posterior, in which a natural conjugate prior lets the coefficients and variances integrate out and the delay and threshold have an exactly computed discrete posterior. The existing Bayesian TAR packages sample a different posterior by Metropolis-Hastings.",
+  "checked": "2026-12-20: Stata 18 `bayes: threshold price, threshvar(L.price)` returns r(198); `ssc describe bayestar` r(601); `search bayesian threshold autoregression, all` lists no package. R BAYSTAR 0.2-10 (installed, help page read): prior covariance of the coefficients is a fixed matrix v01 / v02, not scaled by the regime variance, and the threshold is updated by a random-walk Metropolis step with a tuning step size, so its posterior differs from the conjugate one. R TAR 1.0 implements Nieto's model with missing data; mtarm 0.1.10 is multivariate with Gaussian variance-mixture errors.",
+  "nearest_reference": "R BAYSTAR 0.2-10: two-regime Bayesian TAR under an independent normal / inverse-gamma prior, by MCMC.",
+  "evidence": "tests/reference_parity/test_ts1_bayes_known_truth.py (log marginal likelihood, linear-model marginal likelihood and the posterior probability of each delay equal a direct enumeration over every admissible threshold to 1e-8; added in this round); tests/test_bayes_ts_exact.py (common variance, uniform threshold prior, three regimes)."
+ },
+ "beveridge_nelson": {
+  "kind": "no_reference",
+  "reason": "No R or Stata package computes the Beveridge-Nelson decomposition of an estimated AR or ARMA model for the first difference correctly; the one CRAN function found does not return the long-horizon forecast that defines the trend.",
+  "checked": "2026-12-20: tools::CRAN_package_db() searched for 'Beveridge' in titles and descriptions: one hit, inflationkit 0.1.1 (MIT). Installed into the private library and run on tests/reference_parity/_fixtures/beveridge_nelson.csv: ik_trend(y, method = 'beveridge_nelson') returns 225.78, 225.86, 228.87 for the last three dates where sp.beveridge_nelson with the same AR(4) for the difference returns 225.48, 225.32, 227.86. Its code (MIT, read) multiplies the companion-form matrix into the AR residuals instead of the demeaned lagged differences, so its trend is not the limit of the forecast; sp.beveridge_nelson equals that limit, a 400-step iterated forecast computed in R with lm(), to 3e-14. bnfilter, BNfilter and tsm are not on CRAN (available.packages). Stata: `ssc describe bnfilter`, `bndecomp`, `bn` all r(601); `search beveridge nelson, all` lists no package.",
+  "nearest_reference": "inflationkit::ik_trend(method = 'beveridge_nelson') 0.1.1: BIC-selected AR for the difference, state built from residuals (see above); differs from the definition by up to 1.0 at a level of 225.",
+  "evidence": "tests/reference_parity/test_beveridge_nelson_parity.py with beveridge_nelson_R.json and beveridge_nelson_arma_R.json: the closed form against the definition evaluated by brute force in R (AR and ARMA cases), 1e-9."
+ }
+}

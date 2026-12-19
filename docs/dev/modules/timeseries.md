@@ -124,3 +124,11 @@
 - **VG 的 `lambda <= 1/2`** 似然无界，拟合被限制在 1/2 以上。正态样本拟合双曲族没有内点极大值，会警告并给 `converged=False`。
 - **二次规划**是自写的对偶有效集法（`portfolio/_qp.py`），线性规划用 HiGHS。不可行报 `MethodIncompatibility`，夏普比没有最大值报 `IdentificationFailure`。FRAPO 的 `PGMV` 用内点法，精度不够做参照，所以对照 quadprog。
 - **`risk/evt.py` 拆分**：Hill 在 `hill.py`，极值指数与去聚类在 `clusters.py`；旧的导入路径仍可用。
+
+## Parity closure round (2026-12-20, package `ts1`)
+
+- **`sp.bds` 有三种有限样本构造，默认不动**：默认（`common_sample=False`）是 statsmodels 的做法，每个维度 m 用自己的 n−m+1 条历史，一维相关积分在最后 n−m+1 个观测上重算，方差项 c、k 取自全样本。`common_sample=True` 是 R `tseries::bds.test`：所有维度都用前 n−max_dim+1 条历史，c_1、c、k 都取自这些观测，所以某一维的统计量随 `max_dim` 变（1e-12）。Stata Journal 的 `bds`（st0636）分子与 tseries 相同，但方差里的 c、k 是对全部 N² 对、N³ 个三元组求平均（含自身配对），测试从我们报告的 `c_1` 与 `attrs["k"]` 换算后复现到 6e-13，不另设选项。160 个观测的序列上三者在 m=2、1.5 sd 处分别是 2.30、1.30、0.26：统计量是两个相关积分的小差，谁丢哪几个观测影响很大。不要把默认改成 tseries 的口径（statsmodels 对照测试守着默认）。
+- **`sp.gph` 的回归标准误除数是 m−2**，与 Stata `gphudak` 逐位一致；R `fracdiff::fdGPH` 的 `sd.reg` 除以 m−1。`gphudak` 的 `r(nord)` 比进入回归的频率数多 1。
+- **`sp.multinomial_acm` 的参照**：两状态时就是 R `glarma` 的二项、identity 残差模型（`c = beta(1−phi)`、`a = theta+phi`、`b = phi`）。`glarma()` 自己的 Newton-Raphson 在 `nonlinear_ts_data.csv` 的 `binary` 列上不收敛，所以 R 侧是对它导出的似然 `glarmaBinomialIdentity` 用 `optim` 加 numDeriv 牛顿步求极大。阶 (0,0) 是多项 logit，对 Stata `mlogit`。三个及以上状态的动态模型没有参照。
+- **`ACDm::acdFit` 的 Nelder-Mead 早停**：从它自己的估计重启八次似然仍在升，夹具里记的是重启后的值；估计量按标准误的百分比比较。
+- 夹具由 `tests/reference_parity/_fixtures/_generate_ts1_{data.py,R.R,Stata.do}` 重生（先 Python；R 侧需要 astsa、TSA、MTS、fracdiff、longmemo、ACDm、dynlm、ARDL、sandwich、tseries、glarma、numDeriv；Stata 侧把 `gphudak`、`ardl`、st0636 装进仓库外的私有 ado 目录）。

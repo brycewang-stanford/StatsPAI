@@ -1,0 +1,291 @@
+{
+ "arma_to_ma": {
+  "status": "bit-exact",
+  "reference": "R stats::ARMAtoMA (psi weights, 12 lags, four ARMA models)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-12 absolute (observed 0)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_arma_theory_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "ARMA(2,3), AR(1), MA(2) and ARMA(1,1) with a negative AR coefficient, coefficients given. Finite recursions on the same numbers. A fitted sp.arima as input (seasonal polynomials multiplied out) is checked against the same function in tests/reference_parity/test_book_dec05_arma_utils_parity.py, not against R."
+ },
+ "arma_to_ar": {
+  "status": "bit-exact",
+  "reference": "R stats::ARMAtoMA applied to the model with the two polynomials exchanged (pi weights, 12 lags)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-12 absolute (observed 3e-18)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_arma_theory_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "R has no ARMAtoAR; the pi weights are -ARMAtoMA(-ma, -ar), an identity of the two expansions. Four models. The sign convention is that of the AR coefficients (a pure AR returns its own coefficients)."
+ },
+ "arma_acf": {
+  "status": "bit-exact",
+  "reference": "R stats::ARMAacf (autocorrelations and pacf = TRUE, 12 lags, four ARMA models)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-12 absolute (observed 2e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_arma_theory_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "Theoretical autocorrelations and partial autocorrelations from given coefficients. Stationary models only; a non-stationary AR polynomial is refused."
+ },
+ "arma_roots": {
+  "status": "bit-exact",
+  "reference": "R base::polyroot on the AR and MA lag polynomials (roots and moduli, four ARMA models)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-12 absolute on real part, imaginary part and modulus (observed 1.3e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_arma_theory_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "Roots are matched after sorting by modulus and imaginary part, since the two root finders return them in different orders. Includes a complex pair and a real root of the same polynomial."
+ },
+ "arma_spectrum": {
+  "status": "bit-exact",
+  "reference": "R astsa::arma.spec (ARMA(2,1), AR(1), MA(2)) and TSA::ARMAspec (seasonal ARMA)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "astsa": "2.5",
+   "TSA": "1.3.1"
+  },
+  "tolerance": "1e-12 relative on the spectral density (observed 1.1e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_arma_theory_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "Density in cycles per period on R's frequency grid, coefficients and innovation variance given. The TSA seasonal model is passed to StatsPAI as the multiplied-out polynomial. scale='radians' and frequency= are rescalings checked in tests/reference_parity/test_book_dec08_spectral_parity.py, not against R."
+ },
+ "var_autocov": {
+  "status": "bit-exact",
+  "reference": "R MTS::VARMAcov (Gamma_0..Gamma_lag of a bivariate VAR(2) and a trivariate VAR(1))",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MTS": "1.2.1"
+  },
+  "tolerance": "1e-12 relative on every element (observed 2e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_arma_theory_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "MTS sums the MA(infinity) series truncated at 800 terms; StatsPAI solves the companion-form Lyapunov equation. With roots of modulus at most 0.71 the truncation error is below rounding. VAR only: MTS also takes MA terms, sp.var_autocov does not."
+ },
+ "cross_spectrum": {
+  "status": "bit-exact",
+  "reference": "R stats::spec.pgram on two series (Daniell and modified Daniell kernels, convolved kernels, taper 0.1 and 0, fast = TRUE and FALSE)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-10 relative on frequencies, both spectra, squared coherency, degrees of freedom and bandwidth; phase 1e-10 absolute modulo 2 pi (observed below 1e-13)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_spectral_longmemory_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "Four configurations on the committed ts1_xy.csv (230 observations), every frequency compared. R's defaults (linear detrending, 10% cosine taper, padding to a highly composite length) are reproduced with fast=True. The confidence bands of coherency and phase are not compared: spec.pgram returns none (plot.spec.coherency draws them)."
+ },
+ "ar_yw": {
+  "status": "bit-exact",
+  "reference": "R stats::ar(method = 'yule-walker') and predict.ar",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-10 relative on coefficients, innovation variance, mean, partial autocorrelations, asymptotic covariance, forecasts and their standard errors; AIC differences 1e-9 absolute (observed below 1e-12)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_spectral_longmemory_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "Order chosen by AIC (order.max 23, order 2 selected), fixed order 3, and demean = FALSE, on the committed ts1_ar2.csv. Six-step forecasts. Only ic='aic' is covered; ic='bic' has no counterpart in stats::ar."
+ },
+ "gph": {
+  "status": "bit-exact",
+  "reference": "Stata gphudak (SSC) and R fracdiff::fdGPH",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fracdiff": "1.5.3",
+   "Stata": "18 MP (born 07 Jun 2023)",
+   "gphudak": "SSC, installed 2026-12-20"
+  },
+  "tolerance": "1e-10 relative on d, the regression standard error and the asymptotic standard error against Stata; on d and the asymptotic standard error against R (observed below 1e-13)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_spectral_longmemory_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json",
+   "tests/reference_parity/_fixtures/ts1_Stata.csv"
+  ],
+  "note": "Bandwidth powers 0.5, 0.65 and 0.8 on two ARFIMA series of 500 observations. One convention differs from R: fdGPH divides the residual sum of squares of the log-periodogram regression by m - 1, StatsPAI and gphudak by m - 2; the test rescales by sqrt((m - 2)/(m - 1)) and matches fdGPH's sd.reg to 1e-10. gphudak's r(nord) is one more than the number of ordinates in the regression. m= given directly is not covered."
+ },
+ "arfima": {
+  "status": "aligned",
+  "reference": "Stata arfima (exact Gaussian maximum likelihood) and R longmemo::WhittleEst (Whittle)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "longmemo": "1.1.4",
+   "Stata": "18 MP (born 07 Jun 2023)"
+  },
+  "tolerance": "exact ML: log likelihood 1e-8 relative, estimates 2e-6 absolute (observed 1.6e-7), standard errors 5e-5 relative (observed 9e-6); 5e-4 with a regressor and 1e-2 on the AR / MA / d standard errors of ARFIMA(1,d,1). Whittle: estimates 1e-4 absolute, standard errors 1e-2 relative",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_spectral_longmemory_parity.py",
+   "tests/reference_parity/test_arfima_parity.py",
+   "tests/reference_parity/_fixtures/ts1_Stata.csv",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "Stata run with tolerance(1e-10) on ts1_fd.csv: ARFIMA(1,d,0), (0,d,1), (0,d,0) with and without constant, with a time regressor, and (1,d,1). Both sides maximise the same likelihood and differentiate it numerically, so standard errors agree to 1e-5, not 1e-6: hence aligned. In the ARFIMA(1,d,1) case the MA coefficient is -0.003, the AR and MA polynomials nearly cancel, and the two numerical Hessians differ by 0.2% (ar) and 0.7% (ma) along that ridge while the maximised likelihood agrees to 1e-10. Whittle: longmemo's optim stops about 1e-5 from the minimum of the criterion and integrates the asymptotic covariance numerically (0.5% from the closed form sqrt(6/(pi^2 n)) that StatsPAI returns for fractional noise). Stata's mpl method is not implemented."
+ },
+ "acd": {
+  "status": "aligned",
+  "reference": "R ACDm::acdFit(model = 'ACD'), exponential and Weibull, order (1,1); Tsay's acd.r for the default presample (embedded constants)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ACDm": "1.1.0"
+  },
+  "tolerance": "log likelihood 1e-5 absolute and not below ACDm's; estimates within 1% of a standard error (observed 0.25%); standard errors 3e-3 relative (observed 1.3e-3)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_dynamic_parity.py",
+   "tests/reference_parity/test_book_dec05r2_ts_garch_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json"
+  ],
+  "note": "presample='acdm' on the committed ts1_dur.csv (1500 durations). acdFit's Nelder-Mead stops short of the maximum: restarted eight times from its own estimates its likelihood rises by 4e-6 and is still 2e-6 (exponential) and 6e-6 (Weibull) below StatsPAI's, which is why estimates are compared in units of a standard error and the grade is aligned. Standard errors are inverse Hessians at the two stopping points. ACDm's 'robustSE' is not compared (it is smaller than its own Hessian-based standard error). The default presample='tsay', the generalised gamma and order (1,2) are compared with Tsay's acd.r in the second test file, from constants recorded when that file was written (the script is not a package and is not rerun here). Burr and the generalised gamma of ACDm are not covered."
+ },
+ "multinomial_acm": {
+  "status": "aligned",
+  "reference": "R glarma (binomial GLARMA with identity residuals: the two-state model of order (1,1)) and Stata mlogit (order (0,0), three states)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "glarma": "1.7.1",
+   "numDeriv": "2016.8.1.1",
+   "Stata": "18 MP (born 07 Jun 2023)"
+  },
+  "tolerance": "two states: likelihood at five fixed points 1e-12 relative, maximised likelihood 1e-8 absolute, estimates 1e-6 relative (observed 6e-8), standard errors 1e-5 relative (observed 8e-7). mlogit: estimates 1e-6 relative (observed 1.8e-8), standard errors 1e-5 (observed 9.5e-7), log likelihood 1e-10",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_dynamic_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json",
+   "tests/reference_parity/_fixtures/ts1_Stata.csv"
+  ],
+  "note": "No R or Stata package fits the Russell-Engle model with three or more states and dynamics, so the comparison covers its two boundary cases. With two states the model is glarma's binomial model with identity residuals (c = beta(1 - phi), a = theta + phi, b = phi). glarma's own Newton-Raphson does not converge on this series (its error is recorded in the fixture), so the R side maximises glarma's exported likelihood, glarmaBinomialIdentity, with optim and Newton steps on numDeriv derivatives and takes standard errors from numDeriv::hessian. Without dynamics the model is the multinomial logit, compared with Stata mlogit with one regressor. Standard errors on the StatsPAI side are numerical second derivatives, hence 1e-5 and the grade aligned. Not covered by a reference: three or more states with p or q above zero, memory='diagonal', vce='opg' and 'robust', forecasts; those rest on the known-truth tests in tests/test_count_and_random_coefficient_ts.py."
+ },
+ "ardl": {
+  "status": "bit-exact",
+  "reference": "R dynlm (with sandwich) and ARDL; Stata regress with lag operators, newey and SSC ardl",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "dynlm": "0.3.6",
+   "ARDL": "0.2.5",
+   "sandwich": "3.1.1",
+   "Stata": "18 MP (born 07 Jun 2023)",
+   "ardl": "SSC, installed 2026-12-20"
+  },
+  "tolerance": "1e-10 relative on coefficients, classical / HC0 / HC1 / Newey-West standard errors, residual standard error, RSS, R-squared, long-run multipliers and their standard errors (observed below 1e-12)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_dynamic_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json",
+   "tests/reference_parity/_fixtures/ts1_Stata.csv"
+  ],
+  "note": "AR(3), ADL(2,2,1) with lagged regressors only, ADL(2,1,2) with contemporaneous regressors, and a model with a linear trend, on the growth series built from the committed dynamic_modelling.csv. vce='hc1' equals Stata vce(robust) and sandwich HC1. vce='hac' equals sandwich::NeweyWest(prewhite = FALSE, adjust = FALSE); Stata newey multiplies that covariance by n/(n - k), and the test reproduces newey to 1e-10 after that factor. long_run() equals ARDL::multipliers(type = 'lr') and the LR block of Stata ardl, ec. Not compared with R or Stata: the lag search (lags='bic' / 'aic'), forecasts, poos and granger(); the first two are compared with statsmodels in tests/reference_parity/test_dynamic_modelling_parity.py. AIC and BIC are reported per observation and are not R's AIC()."
+ },
+ "bds": {
+  "status": "bit-exact",
+  "reference": "R tseries::bds.test, and the Stata Journal bds (st0636, Baum, Hurn and Lindsay)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "tseries": "0.10.61",
+   "Stata": "18 MP (born 07 Jun 2023)",
+   "st0636": "SJ 21-2"
+  },
+  "tolerance": "1e-10 relative on the statistics and 1e-9 on the p-values against tseries (observed 8e-13); 1e-10 on Stata's standard error and 1e-9 on its statistic after the conversion in the note (observed 6e-13)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts1_dynamic_parity.py",
+   "tests/reference_parity/_fixtures/ts1_R.json",
+   "tests/reference_parity/_fixtures/ts1_Stata.csv"
+  ],
+  "note": "The comparison is with common_sample=True, an option added in this round. The three programs build the statistic differently in a finite sample. tseries uses, for every dimension, the first n - max_dim + 1 histories and takes the one-dimensional integral and the variance terms from those observations; common_sample=True reproduces it (dimensions 2 to 5, four radii, 160 observations). Stata's bds has the same numerator and count of close pairs, but averages the variance probabilities c and k over all N^2 pairs and N^3 triples, self-pairs included; the test derives those from the reported c_1 and k and reproduces Stata's standard error and statistic on all 18 rows. The default (common_sample=False) is the statsmodels construction, in which each dimension uses its own n - m + 1 histories; it is compared with statsmodels in tests/reference_parity/test_dynamic_modelling_parity.py and is NOT what tseries or Stata return: on this series of 160 observations the statistic at dimension 2 and 1.5 standard deviations is 2.30 (default), 1.30 (tseries, max_dim 5) and 0.26 (Stata, max_dim 3), because the statistic is a small difference of two correlation integrals and each convention drops different observations. The three agree as n grows."
+ },
+ "ets": {
+  "status": "aligned",
+  "reference": "R forecast::ets and forecast.ets (likelihood, states, forecasts and prediction variances at R's parameters; model selection)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
+  },
+  "tolerance": "filter, likelihood, point forecasts and analytic prediction intervals at R's parameters 1e-9 relative; StatsPAI's own maximised likelihood not below R's; coefficients 2e-3 where the optimum is well determined",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json",
+   "tests/reference_parity/_fixtures/forecasting_sp_ets.json"
+  ],
+  "note": "Existing comparison, credited in this round. The two programs do not return the same estimates: R's Nelder-Mead stops after 2000 steps, StatsPAI restarts its search, and its likelihood is at least R's on every fixture series. The parity claim is therefore on the likelihood function and everything computed from given parameters, which reproduce R to 1e-9 on additive, multiplicative, damped and seasonal models. forecast 9.0.2 misplaces gamma by one period in the prediction variance of ETS(A,N,A) and ETS(M,N,A); those two are checked against the textbook formula and a simulation instead (recorded in the test). Simulated prediction intervals, a series with missing values (R truncates it, StatsPAI carries the state forward) and boxcox= are not compared here."
+ }
+}
