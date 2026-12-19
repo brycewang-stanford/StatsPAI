@@ -10144,6 +10144,7 @@ _COMPOSED_REFERENCES = frozenset(
         "assimilative_causal",
         "attributable_risk",
         "bayes_dml",
+        "bayes_method_comparison",
         "cate_by_group",
         "cfregress",
         "charma",

@@ -34,13 +34,6 @@
   "nearest_reference": "Stata mtefe / R localIV: the same local-IV identification, estimated by least squares or maximum likelihood.",
   "evidence": "tests/reference_parity/test_mte_local_iv_identity.py (the local-IV identity the polynomial mode relies on, no sampler), tests/reference_parity/test_oct2026_fourth_pass.py, tests/test_bayes_mte*.py: known-truth recovery."
  },
- "bayes_synth": {
-  "kind": "blocked",
-  "reason": "Not reached. A Bayesian synthetic control with simplex weights exists on CRAN (bsynth, Stan) and was not installed or compared in this round. Both sides are MCMC, so the comparison can be at most a seed-replicated equivalence study, and only if bsynth's prior on the weights and its treatment of post-period noise match (a Dirichlet prior on the simplex, half-normal noise and the treated unit's own post-period noise here).",
-  "checked": "tools::CRAN_package_db() of 2026-12-20 searched on title and description for 'Bayesian synthetic control': bsynth and bscm (horseshoe coefficients, not simplex weights). Neither was installed. Stata: `ssc describe bsynth` r(601).",
-  "nearest_reference": "R bsynth (CRAN): to pick up, compare its documented model with src/statspai/bayes/synth.py first.",
-  "evidence": "tests/reference_parity/test_bayes_synth_parity.py (known lift recovered, weights on the simplex), tests/test_bayes_its_synth.py."
- },
  "bayes_arima": {
   "kind": "stochastic",
   "reason": "Random-walk Metropolis on the exact Gaussian likelihood with a uniform prior over the stationary and invertible region. The only R implementation of a Bayesian ARIMA, bayesforecast (Stan), uses different priors, and Stata's bayes prefix does not cover arima, so no reference samples this posterior.",
