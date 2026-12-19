@@ -116,7 +116,8 @@ Regression discontinuity and bunching
   sandwich, as R `lm(weights=)` with `sandwich::vcovHC` and Stata
   `regress [aw], vce(robust)`.
 - `sp.rdmc(cutoffs=)` with a shared running variable had the opposite error:
-  standard errors about 20% too small with the default kernel. It uses the
+  standard errors about 20% too small with the default kernel when the error
+  variance is constant. It uses the
   same sandwich now, and the `"ivw"` pooled estimate moves with the weights.
   `sp.rdmc(cutoff_var=)` and `sp.rdms` do not change.
 

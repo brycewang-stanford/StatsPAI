@@ -44,7 +44,7 @@ default changed other than the numbers listed. Re-run the calls you use.
 | `sp.rd_external_validity(...)["overlap"]` | window of 0.2 standard deviations | the bandwidth of the local estimate | |
 | `sp.rd_multi_extrapolate(...).se` | shrank with the number of evaluation points | delta-method standard error of the average prediction | |
 | `sp.kink_unified(...)`, `sp.rd_multi_score(...)`, `sp.rd_interference(...)`, `sp.rd_distribution(...)["cdf_se"]` | standard errors 14% to 78% too large in simulations (`rdd_se` 0.1712 on the test data) | HC1 sandwich (0.1524) | as `sandwich::vcovHC` and Stata `vce(robust)`; estimates do not change |
-| `sp.rdmc(..., cutoffs=[...])` without `cutoff_var=` | standard errors about 20% too small (triangular kernel) | HC1 sandwich | the `"ivw"` pooled estimate moves with the weights |
+| `sp.rdmc(..., cutoffs=[...])` without `cutoff_var=` | standard errors about 20% too small (triangular kernel, constant error variance) | HC1 sandwich | the `"ivw"` pooled estimate moves with the weights |
 
 **Surrogates, proximal methods, machine learning**
 

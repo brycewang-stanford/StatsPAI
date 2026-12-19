@@ -359,7 +359,8 @@ def rdmc(
          The standard errors are the HC1 sandwich of the kernel-weighted
          fit (R ``sandwich::vcovHC(lm(weights=), "HC1")``). They treated
          the kernel weights as precision weights before and were about 20%
-         too small under a triangular kernel. The ``"ivw"`` pooled estimate
+         too small under a triangular kernel with a constant error
+         variance. The ``"ivw"`` pooled estimate
          moves with them.
 
     Before 1.21 only the second was available, while the docstring claimed

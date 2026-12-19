@@ -10188,7 +10188,6 @@ _COMPOSED_REFERENCES = frozenset(
         "structural_mdp",
         "surrogate_index",
         "text_treatment_effect",
-        "tmle",
         "transport_generalize",
         "transport_weights_fn",
     }
