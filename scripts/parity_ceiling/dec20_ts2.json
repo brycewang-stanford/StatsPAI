@@ -1,0 +1,9 @@
+{
+ "coint_level_shift": {
+  "kind": "different_estimand",
+  "reason": "The only implementation, R urca::cajolst, does not compute the Luetkepohl-Saikkonen-Trenkler statistic that StatsPAI computes: it removes one set of deterministic terms for every null rank, where the test estimates them by GLS under each null rank. The two trace statistics differ by design, and cajolst's badly over-rejects when there is no cointegration.",
+  "checked": "2026-12-20, R 4.5.2, urca 1.3-4: (1) help(cajolst) documents one adjusted data matrix (slot x) for all ranks; (2) on tests/reference_parity/_fixtures/svec_urca.json the break dates agree and the trace statistics do not; (3) simulation frozen in _fixtures/dec20_ts2_R.json (cajolst_size, generator _generate_dec20_ts2_R.R): two independent random walks, 100 periods, level shift at period 61, K = 2, 400 draws, 3 failed inside cajolst: it rejects rank 0 at the 5 percent level in 301 of 397 (75.8 percent). No other implementation found: CRAN package database searched for 'level shift' (makicoint, publishTC, StructuralDecompose, tsoutliers, VBphenoR: none is this test); Stata 18: `search Saikkonen, all` returns one package, xtpvarcoint (a panel VAR module, not this test); `ssc describe cajolst` r(601); `ssc describe lstcoint` r(601).",
+  "nearest_reference": "urca::cajolst 1.3-4: same break date, same published critical values (Trenkler), another adjustment of the data before the trace test.",
+  "evidence": "tests/reference_parity/test_var_extensions_parity.py (break date equal to cajolst's on four designs, critical values within 2 percent of the published ones, frozen fixture svec_urca.json); tests/test_vecm_extensions.py (invariance to the size of the shift, rank and date recovery, size near nominal without cointegration, p-values invert the critical values)."
+ }
+}

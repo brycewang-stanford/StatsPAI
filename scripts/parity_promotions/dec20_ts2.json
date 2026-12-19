@@ -1,0 +1,407 @@
+{
+ "boxcox_ar": {
+  "status": "bit-exact",
+  "reference": "R TSA::BoxCox.ar (profile log likelihood over the grid, mle, ci; method = 'yule-walker' and 'mle')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "TSA": "1.3.1"
+  },
+  "tolerance": "Yule-Walker profile 1e-9 relative; MLE profile 1e-6 (observed 3e-7 at most, ours never lower); mle and ci identical grid points",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "One positive series of 300 periods, the default grid and a finer one. R's arima0 inside BoxCox.ar stops at its own criterion a little below the maximum, so the MLE profile is compared at 1e-6 and the test also asserts ours is never lower. There is no standard error to compare. order_max= has no counterpart in TSA, which ignores its own order argument."
+ },
+ "eacf": {
+  "status": "bit-exact",
+  "reference": "R TSA::eacf (table and x/o symbols)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "TSA": "1.3.1"
+  },
+  "tolerance": "1e-11 absolute on the 6 x 9 table, 1e-9 absolute on the default 8 x 14 table; symbols identical",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "An ARMA(1,1) series with ar_max=5, ma_max=8 and a bilinear series with the default orders (7, 13)."
+ },
+ "keenan_test": {
+  "status": "bit-exact",
+  "reference": "R TSA::Keenan.test (no intercept); stats::lm + anova for the default with an intercept",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "TSA": "1.3.1"
+  },
+  "tolerance": "statistic 1e-9 relative, p-value 1e-7 (tail areas near 1e-12), selected order identical",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "constant=False reproduces TSA at the AIC order and at orders 1 and 3. The default constant=True has no packaged reference: it is compared with the F test of the squared fitted value from two lm fits (anova), orders 1 to 3, including the degrees of freedom."
+ },
+ "tsay_test": {
+  "status": "bit-exact",
+  "reference": "R stats::lm + anova (the F test of the lag products, full precision); TSA::Tsay.test and NTS::F.test to the four significant digits they return",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "TSA": "1.3.1",
+   "NTS": "1.1.3"
+  },
+  "tolerance": "statistic 1e-9 and p-value 1e-7 against anova; equality after rounding to four significant digits against TSA and NTS",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json",
+   "tests/reference_parity/test_nonlinear_ts_parity.py",
+   "tests/reference_parity/_fixtures/nonlinear_ts_R.json"
+  ],
+  "note": "TSA::Tsay.test and NTS::F.test return the statistic and p-value rounded to four significant digits, so the packaged comparison is equality of the rounded numbers (orders AIC, 3, 5; NTS thres= against min_abs_t=). The unrounded statistic, p-value and degrees of freedom are compared with anova of the two regressions that define the test (orders 2, 3, 5)."
+ },
+ "prnd_test": {
+  "status": "aligned",
+  "reference": "R portes::MahdiMcLeod (log determinant of the autocorrelation matrix); NTS::PRnd under its own scaling",
+  "reference_versions": {
+   "R": "4.5.2",
+   "portes": "6.0",
+   "NTS": "1.1.3"
+  },
+  "tolerance": "1e-9 relative on the log determinant after the known factor n/(m+1) against 3n/(2m+1)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonlinear_ts_parity.py",
+   "tests/reference_parity/_fixtures/nonlinear_ts_R.json",
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "Only the determinant is cross-checked at machine precision (standardize=False, against portes). The gamma p-value and the normalised statistic ND have no agreeing reference: NTS::PRnd 1.1.3 scales the autocorrelation instead of its square by (n+2)/(n-k) and divides by the gamma shape where the paper multiplies, so its statistic has standard deviation 1/shape under independence. The new test reproduces NTS's printed statistic from the definition with those two departures (1e-9) and ours without them, which locates the whole gap; NTS's number is not treated as a reference for ND."
+ },
+ "mq": {
+  "status": "bit-exact",
+  "reference": "R MTS::mq (Q_k(m), degrees of freedom, p-values)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MTS": "1.2.1",
+   "vars": "1.6.1"
+  },
+  "tolerance": "1e-9 relative on Q for raw series, 1e-8 on VAR residuals (the residuals come from each side's own VAR fit), p-values 1e-7",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "Three series, lags 1 to 6; the residuals of a VAR(2) with adj=18; one series. MTS::mq prints a rounded table and returns nothing: the generator reads its matrix from a copy of the function that returns the printed object."
+ },
+ "march_test": {
+  "status": "bit-exact",
+  "reference": "R MTS::MarchTest (Q(m), rank, Q_k(m), robust: statistics and p-values)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MTS": "1.2.1"
+  },
+  "tolerance": "1e-9 relative on statistics (1e-8 on VAR residuals), 1e-7 on p-values",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "Three series with 5 and 10 lags, two series with 3 lags, VAR(2) residuals with 4 lags. MarchTest prints and returns nothing; the generator parses its output printed with 17 digits."
+ },
+ "midas": {
+  "status": "bit-exact",
+  "reference": "R midasr::midas_r (nealmon with one and two parameters, nbeta, two regressors) and lm on mls (unrestricted)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "midasr": "0.9"
+  },
+  "tolerance": "coefficients and standard errors 1e-6 relative (observed 2e-8), sum of squares 1e-10, unrestricted MIDAS 1e-9",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "200 quarters, 12 monthly lags (6 for the second regressor). The R side is BFGS with analytic weight gradients and reltol 1e-15; it stops within 1e-6 of the minimiser and the test asserts our sum of squares is never larger. exog= and intercept=False are not compared."
+ },
+ "midas_lags": {
+  "status": "bit-exact",
+  "reference": "R midasr::mls",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "midasr": "0.9"
+  },
+  "tolerance": "identical values on every complete row",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "Lags 0:11, 0:3 and 0:6 of monthly series in quarters. mls blanks a whole low-frequency row when any requested lag precedes the data; midas_lags blanks those lags only. The test asserts the complete rows are the same rows and hold the same values."
+ },
+ "panel_var": {
+  "status": "bit-exact",
+  "reference": "R panelvar::pvargmm (GMM, forward orthogonal deviations and first differences, one-step and two-step); Stata 18 xtreg, fe (method='fe')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "panelvar": "0.5.6",
+   "Stata": "18"
+  },
+  "tolerance": "GMM coefficients 1e-9, standard errors and Hansen J 1e-8; fixed effects 1e-9",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json",
+   "tests/reference_parity/test_panel_var_fe_parity.py",
+   "tests/reference_parity/_fixtures/panel_var_fe_stata.txt"
+  ],
+  "note": "80 units, 9 periods, two variables: six GMM designs (fod / fd, one-step robust and two-step Windmeijer standard errors, max_instr_lags=3, two lags with collapsed instruments), system_instruments = FALSE and min_instr_dependent_vars = 2 on the R side. Hansen J for the two-step fits. method='fe' is each equation's xtreg, fe on balanced and gappy samples, conventional and cluster-robust. Impulse responses and stability are not compared."
+ },
+ "clark_west": {
+  "status": "bit-exact",
+  "reference": "R forecastdom::cw_test (no lags); Stata 18 newey on the adjusted loss differential (lags 0 and 3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecastdom": "0.1.1",
+   "Stata": "18"
+  },
+  "tolerance": "1e-9 relative on the statistic, its standard error and the mean; p-value 1e-8",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json",
+   "tests/reference_parity/_fixtures/dec20_ts2_Stata.txt"
+  ],
+  "note": "120 one-step errors of a nested pair. forecastdom has no HAC option, so the multi-step case (h=4, three Bartlett lags) is the t ratio of Stata's newey, whose n/(n-1) factor is ours."
+ },
+ "gw_test": {
+  "status": "bit-exact",
+  "reference": "Stata 18 regress: n times the uncentred R-squared of a constant on Z_t = h_{t-1} d_t (the statistic as Giacomini and White define it for one-step forecasts)",
+  "reference_versions": {
+   "Stata": "18",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecastdom": "0.1.1"
+  },
+  "tolerance": "1e-9 relative on the statistic, 1e-8 on the p-value",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_Stata.txt",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "Stata has no packaged Giacomini-White command: the reference is the regression that defines the one-step statistic, run by Stata on the same bytes (lag and constant instruments, squared and absolute loss, an outside instrument). R forecastdom::gw_test 0.1.1 is a different statistic: it uses a demeaned Newey-West variance with five lags where the one-step statistic has mean(Z Z'). The test reproduces forecastdom's numbers from our moments with that variance (1e-9), which locates the whole gap."
+ },
+ "fluctuation_test": {
+  "status": "aligned",
+  "reference": "R murphydiagram::fluctuation_test (rolling statistic; critical values of Giacomini and Rossi's Table 1)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "murphydiagram": "0.12.2"
+  },
+  "tolerance": "path 1e-9 relative with demean=False and the factor sqrt((P-1)/P); critical values within 2.5 percent, ours above",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "Two documented differences. (1) murphydiagram estimates the long-run variance from raw cross-products times P/(P-1); ours demeans by default. demean=False (new option) and the scalar reproduce its path at five window / lag settings. (2) Critical values: the reference returns the published table (mu = 0.1 ... 0.9, 5 and 10 percent only); ours simulates the limit on a 1,000-step grid for any window and level and is 1 to 2 percent above the table at the entries checked. A statistic between the two values is rejected by the table and not by ours."
+ },
+ "gvar": {
+  "status": "bit-exact",
+  "reference": "R GVARX::GVARest and GVAR_GF (unit VARX* coefficients, standard errors, residuals, stacked G0 / G1 / G2)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "GVARX": "1.4"
+  },
+  "tolerance": "coefficients, standard errors (after the degrees-of-freedom factor) and stacked matrices 1e-9; residuals 1e-10 absolute",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json"
+  ],
+  "note": "Four units, two variables, 120 periods, p = 1 and p = 2 with as many foreign lags. Conventions the numbers depend on: GVARX keeps weights in columns and stores the stacked matrices with equations in columns (transposes of ours); it loses 2p initial periods, so ours is run on the periods after the first p; its standard errors divide the residual variance by T - k, ours by T. GVARX is archived on CRAN (2026-08-21) and was installed from the archive. Impulse responses, variance decompositions, forecasts and weak_exogeneity() are not compared; F is checked by G0 F = G."
+ },
+ "mfvar": {
+  "status": "bit-exact",
+  "reference": "Stata 18 var and test on the stacked vector (x_1, x_2, x_3, y); R vars::VAR on the same stacking",
+  "reference_versions": {
+   "Stata": "18",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "vars": "1.6.1"
+  },
+  "tolerance": "coefficients, standard errors and the block-exclusion chi-squared 1e-8 relative; p-value 1e-7",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json",
+   "tests/reference_parity/_fixtures/dec20_ts2_Stata.txt"
+  ],
+  "note": "No R or Stata package implements the stacked mixed-frequency VAR as such; it is a VAR of the stacked vector, so the reference scripts stack the monthly file themselves (reshape wide in Stata, matrix(byrow) in R) and fit a VAR. One and two lags, and a system with two series at each frequency. se_df='stata' against Stata, se_df='r' against vars. mixed_granger is Stata's test of the months of the quarter in the low-frequency equation. Date-index alignment and mixed_irf are not compared."
+ },
+ "mswitch_lrtest": {
+  "status": "aligned",
+  "reference": "Stata 18 mswitch dr and regress (log likelihoods, LR statistic); R MSTest::HMmdl / LMCLRTest (LR statistic)",
+  "reference_versions": {
+   "Stata": "18",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MSTest": "0.1.9"
+  },
+  "tolerance": "LR statistic 1e-7 relative and log likelihoods 1e-8 against Stata; within 1e-3 relative of MSTest, ours never lower",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_ts2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_ts2_R.json",
+   "tests/reference_parity/_fixtures/dec20_ts2_Stata.txt"
+  ],
+  "note": "Only the observed statistic is graded: one regime against two with a switching constant, 150 periods. MSTest fits the two-regime model by EM and stops below the maximum of the likelihood that Stata and StatsPAI reach, so its statistic is lower by about 1e-4 relative. The bootstrap p-value is random by construction and is NOT cross-checked (no seed-replication study); its size is checked by simulation in tests/test_mswitch_lrtest.py and the frozen Monte Carlo in _fixtures/mswitch_lrtest_mc.json."
+ },
+ "chow_test": {
+  "status": "bit-exact",
+  "reference": "R strucchange::sctest(type = 'Chow', point =) (F form); Stata 18 estat sbknown (Wald form)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "strucchange": "1.5.4",
+   "Stata": "18"
+  },
+  "tolerance": "F statistic 1e-9, p-value 1e-8 (R); chi-squared 1e-7, p-value 1e-6 (Stata)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_dynamic_modelling_parity.py",
+   "tests/reference_parity/_fixtures/dynamic_modelling_R.json"
+  ],
+  "note": "Existing comparison, credited in this round. Two break points on a committed synthetic file against strucchange (frozen JSON). The Stata values of estat sbknown are constants in the test, produced by the committed _generate_dynamic_modelling_Stata.do on the same CSV; Stata stores the CSV in float where it fits, hence 1e-7. Robust variants are not compared."
+ },
+ "corrgram": {
+  "status": "bit-exact",
+  "reference": "Stata 18 corrgram and wntestq (AC, PAC, Q, p); R stats::Box.test (Ljung-Box and Box-Pierce with fitdf)",
+  "reference_versions": {
+   "Stata": "18",
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-9 relative on AC, PAC and Q; p-values 1e-8",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_textbook_methods_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_methods_Stata.csv",
+   "tests/reference_parity/test_dynamic_modelling_parity.py",
+   "tests/reference_parity/_fixtures/dynamic_modelling_R.json"
+  ],
+  "note": "Existing comparisons, credited in this round. Eight lags against Stata's corrgram (regression PAC, and pac='yw' against corrgram, yw); model_df= and boxpierce= against Box.test on ARMA residuals."
+ },
+ "dm_test": {
+  "status": "bit-exact",
+  "reference": "R forecast::dm.test (h = 1 and 4, power 1 and 2, three alternatives, varestimator acf and bartlett)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
+  },
+  "tolerance": "1e-10 relative on the statistic and the p-value",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_probe_ts_parity.py",
+   "tests/reference_parity/_fixtures/probe_ts_R.json"
+  ],
+  "note": "Existing comparison, credited in this round: 84 forecast errors, the Harvey-Leybourne-Newbold correction on (forecast's default)."
+ },
+ "forecast_accuracy": {
+  "status": "bit-exact",
+  "reference": "R forecast::accuracy (ME, RMSE, MAE, MPE, MAPE, MASE, ACF1)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
+  },
+  "tolerance": "1e-9 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json"
+  ],
+  "note": "Existing comparison, credited in this round: test-set accuracy of seasonal naive and drift forecasts of a quarterly series, MASE scaled by the training sample. Theil's U and interval scores are not compared."
+ },
+ "tscv": {
+  "status": "bit-exact",
+  "reference": "R forecast::tsCV (error matrix by origin and horizon)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
+  },
+  "tolerance": "1e-9 relative on every error",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json"
+  ],
+  "note": "Existing comparison, credited in this round: drift forecasts three steps ahead and seasonal naive forecasts four steps ahead on a rolling origin. R's row i is the origin after i observations; rolling windows (window=) and model refits other than the benchmark methods are not compared."
+ }
+}
