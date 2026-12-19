@@ -410,10 +410,16 @@ class PSBlocksResult(ResultProtocolMixin):
         return self.summary()
 
 
-def _t_stat(a: np.ndarray, b: np.ndarray) -> float:
+def _t_stat(a: np.ndarray, b: np.ndarray, pooled: bool = False) -> float:
     if len(a) < 2 or len(b) < 2:
         return float("nan")
-    se = np.sqrt(a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b))
+    if pooled:
+        s2 = ((len(a) - 1) * a.var(ddof=1) + (len(b) - 1) * b.var(ddof=1)) / (
+            len(a) + len(b) - 2
+        )
+        se = np.sqrt(s2 * (1.0 / len(a) + 1.0 / len(b)))
+    else:
+        se = np.sqrt(a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b))
     if not se > 0:
         return float("nan")
     return float((a.mean() - b.mean()) / se)
@@ -448,6 +454,7 @@ def ps_blocks(
     n_min_control: int = 3,
     n_min: Optional[int] = None,
     linearize: bool = True,
+    pooled: bool = False,
 ) -> PSBlocksResult:
     """Subclassify on the propensity score by the Imbens-Rubin rule.
 
@@ -484,6 +491,13 @@ def ps_blocks(
     linearize : bool, default True
         Block on the log-odds of the score. ``False`` uses the score as
         given (which then need not lie in (0, 1)).
+    pooled : bool, default False
+        Use the pooled-variance two-sample t-statistic,
+        ``(m_1 - m_0) / sqrt(s_p^2 (1 / N_1 + 1 / N_0))``, in place of the
+        unequal-variance one above. With ``n_min_treated=1`` and
+        ``n_min_control=1`` this gives the blocks of Stata's ``psreg ...,
+        ate`` (SSC), which tests with the pooled variance and sets no
+        three-unit minimum.
 
     Returns
     -------
@@ -575,7 +589,7 @@ def ps_blocks(
     todo, done = [np.arange(len(lps))], []
     while todo:
         idx = todo.pop()
-        tstat = _t_stat(lps[idx][w[idx] == 1], lps[idx][w[idx] == 0])
+        tstat = _t_stat(lps[idx][w[idx] == 1], lps[idx][w[idx] == 0], bool(pooled))
         med = np.median(lps[idx])
         halves = (idx[lps[idx] < med], idx[lps[idx] >= med])
         big = all(
@@ -599,7 +613,7 @@ def ps_blocks(
                 "n_control": int((w[h] == 0).sum()),
                 "score_min": float(lps[h].min()),
                 "score_max": float(lps[h].max()),
-                "t_stat": _t_stat(lps[h][w[h] == 1], lps[h][w[h] == 0]),
+                "t_stat": _t_stat(lps[h][w[h] == 1], lps[h][w[h] == 0], bool(pooled)),
             }
         )
     table = pd.DataFrame(rows)
@@ -615,6 +629,7 @@ def ps_blocks(
             "n_min_control": int(n_min_control),
             "n_min": int(n_min),
             "linearize": bool(linearize),
+            "pooled": bool(pooled),
             "n_obs": int(ok.sum()),
         },
     )
