@@ -255,31 +255,5 @@
       "tests/test_fit_families.py"
     ],
     "note": "Gamma, lognormal, exponential, Weibull, beta, logistic, Cauchy, Poisson, negative binomial, geometric and chi-squared samples of 200. The Pareto family and fixed= are checked against closed forms. The return distributions (t, std, sstd, ged, sged) are not part of this entry."
-  },
-  "dare": {
-    "status": "analytical-only",
-    "reference": "closed forms and the limit of the recursion",
-    "reference_versions": {},
-    "tolerance": "1e-10 rel",
-    "sides": [
-      "py"
-    ],
-    "test": [
-      "tests/test_riccati.py"
-    ],
-    "note": "Scalar equation with the golden ratio as its solution, and the limit of 2,000 steps of the finite-horizon recursion with a cross weight."
-  },
-  "kalman_steady_state": {
-    "status": "analytical-only",
-    "reference": "closed forms and the limit of the recursion",
-    "reference_versions": {},
-    "tolerance": "1e-10 rel",
-    "sides": [
-      "py"
-    ],
-    "test": [
-      "tests/test_riccati.py"
-    ],
-    "note": "Closed form of the local level model; limit of sp.kalman_filter for three states and two observables; noiseless AR(2)."
   }
 }

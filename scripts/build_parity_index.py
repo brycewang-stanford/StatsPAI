@@ -7891,14 +7891,6 @@ _FROZEN_PROMOTIONS: Dict[str, Dict[str, Any]] = {
             "printed in the book (tests/test_ness_causal_ai_pass.py)."
         ),
     },
-    "seasonal_dummies": {
-        "status": "analytical-only",
-        "reference": "the definition: indicator columns of the season of each period",
-        "tolerance": "exact equality of the indicator matrix; a trend-plus-season regression recovers the simulated coefficients",
-        "sides": ["py"],
-        "test": ["tests/test_forecasting_toolkit.py"],
-        "note": "Known-truth check, no cross-package reference: column sums, the dropped first season, continuation from start=, and recovery of a simulated trend and seasonal contrast.",
-    },
     "bootstrap_series": {
         "status": "analytical-only",
         "reference": "properties the construction guarantees: the first column is the series, the draws are reproducible from the seed, and they keep its trend and seasonality",
