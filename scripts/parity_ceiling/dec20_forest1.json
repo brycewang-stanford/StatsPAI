@@ -1,0 +1,37 @@
+{
+ "bcf_factor_exposure": {
+  "kind": "no_reference",
+  "reason": "The method (factor scores of a high-dimensional exposure vector, one causal-forest fit per binarised factor, effects summed) follows a 2026 preprint for which no R or Stata implementation could be found, and StatsPAI's fit is its ensemble approximation of BCF with bootstrap intervals, which is documented not to reproduce any MCMC sampler.",
+  "checked": "2026-12-20: CRAN available.packages() (26069 packages) has bcf, BCFM, flexBCF, stochtree and no package for factor-based exposure mapping; arXiv API record 2601.16595 (Zorzetto, Xie, Stamp, Oganisian, De Vito) lists no code; `gh search repos \"bcf factor exposure mixture\"` returned nothing; `ssc describe bcf` r(601).",
+  "nearest_reference": "R bcf 2.0.2 / stochtree fit one binary-treatment BCF by MCMC; they have no factor step, and the per-factor fit here is the non-MCMC approximation.",
+  "evidence": "tests/reference_parity/test_bcf_factor_exposure_parity.py: adding-up identities at machine precision and recovery of planted per-factor effects."
+ },
+ "bcf_longitudinal": {
+  "kind": "different_estimand",
+  "reason": "The paper's estimator is a hierarchical BART model sampled by MCMC; sp.bcf_longitudinal is a documented ensemble approximation with a bootstrap in place of the posterior, so its numbers are not the paper's posterior summaries and a comparison would not be parity.",
+  "checked": "2026-12-20: CRAN available.packages() has no BCFLong / longitudinal BART causal package (regex '[Ll]ong.*[Bb]art|bart.*long' empty); `gh search repos BCFLong` finds emmaprevot/BCFLong (R scripts by the paper's first author, 14 KB, no licence file, not an installable package), which was not run or read; arXiv API record 2508.08418 confirms authors and title; `ssc describe bcf` r(601).",
+  "nearest_reference": "github.com/emmaprevot/BCFLong (R, unlicensed scripts): the MCMC implementation of the paper's model.",
+  "evidence": "tests/test_bcf_longitudinal.py and tests/reference_parity/test_oct2026_third_pass.py (known-truth recovery of time-varying effects)."
+ },
+ "bcf_ordinal": {
+  "kind": "no_reference",
+  "reason": "No R or Stata implementation of a causal forest for ordered treatment levels built from adjacent-dose contrasts could be found, and the working paper the docstring names could not be located either.",
+  "checked": "2026-12-20: CRAN available.packages() regex 'ordinal.*forest|BART|bcf' gives no ordered-treatment BCF; `gh search repos \"bayesian causal forest ordinal treatment\"` and `\"bcf ordinal\"` returned nothing; arXiv API search au:Zorzetto AND all:causal lists seven papers, none on ordered treatments; `ssc describe bcf` r(601).",
+  "nearest_reference": "R bcf 2.0.2 (binary treatment only).",
+  "evidence": "tests/test_bcf_ordinal.py and tests/reference_parity/test_oct2026_third_pass.py (known dose-response recovery, cumulative-sum identity)."
+ },
+ "dml_sequence": {
+  "kind": "stochastic",
+  "reason": "The reference, R causalweight::dyntreatDML, cross-fits on folds it draws itself and exposes neither the folds, the nuisance predictions nor a seed, so neither its arithmetic nor its Monte Carlo spread can be reproduced from outside; only a screen against its one fixed draw is possible.",
+  "checked": "2026-12-20: causalweight 1.1.6 installed from CRAN into a private library; args(dyntreatDML) has no fold or seed argument; thirty calls after set.seed(1000 + 100000 k) returned identical numbers (spread below 1e-12, asserted in the test), so a two-sided seed-replication study, which was designed with a 0.1 sampling-SE margin fixed in advance, could not be carried out. ltmle 1.3-0 targets the same parameter with a different estimator (TMLE with GLMs).",
+  "nearest_reference": "causalweight::dyntreatDML 1.1.6 (same estimator, own folds, glmnet learners); ltmle 1.3-0 (different estimator).",
+  "evidence": "tests/reference_parity/test_dml_sequence_seed_screen.py (S screen: over thirty well-separated fold seeds the Python seed mean is within 0.027 / 0.030 / 0.058 sampling SE of the R draw for the effect and the two mean potential outcomes, the R draw lies inside the Python range, standard errors within 0.5%); tests/reference_parity/test_dml_sequence_parity.py (single-run screens against dyntreatDML and ltmle); tests/test_dml_sequence.py (known truth)."
+ },
+ "dynamic_dml": {
+  "kind": "python_reference_only",
+  "reason": "The reference implementation of dynamic DML (Lewis and Syrgkanis) is Python's econml.panel.dml.DynamicDML, written by the method's authors; no R or Stata implementation exists.",
+  "checked": "2026-12-20: CRAN available.packages() regex 'dyn.*[Dd][Mm][Ll]|[Dd]ynamic[Dd]|DoubleML|ddml' gives only DoubleML and ddml, neither of which has a dynamic-treatment panel estimator; `gh search repos DynamicDML` finds only Python repositories (syrgkanislab/dynamicdml, fmuny/dynamicDML); `ssc describe dynamicdml` r(601).",
+  "nearest_reference": "econml.panel.dml.DynamicDML (Python).",
+  "evidence": "tests/reference_parity/test_dynamic_dml_econml_parity.py: with the same folds and first-stage learners the per-period estimates and standard errors agree with econml to 1e-15, plus a known-truth Monte Carlo."
+ }
+}

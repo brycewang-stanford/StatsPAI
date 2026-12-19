@@ -1,0 +1,265 @@
+{
+ "a_learning": {
+  "status": "aligned",
+  "reference": "R DTRreg::DTRreg(method='gest', weight='none', dtr=TRUE) (blip parameters, recommended actions, mean outcome under the estimated regime)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DTRreg": "2.4"
+  },
+  "tolerance": "1e-6 relative (observed 4e-8 with two stages, 3e-7 with three; the 1e-6 ridge StatsPAI adds to the moment matrix)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dtr_backward_parity.py",
+   "tests/reference_parity/_fixtures/dtr_backward_R.json",
+   "tests/reference_parity/_fixtures/dtr_backward.csv"
+  ],
+  "note": "Two stages: every blip parameter, every row's stage-1 action and the value agree as they stand. Three stages with a baseline covariate: stages 3 and 2 agree as they stand; stage 1 differs by up to 0.8% because DTRreg 2.4 carries the outcome back by a different rule (the stage-3 recommendation is decided with the stage-2 action replaced by its recommended value, the contrast is taken at the observed history; 8 of 600 pseudo-outcomes differ). StatsPAI adds each later regret at the observed history (Murphy 2003, Robins 2004). The convention is pinned: DTRreg's pseudo-outcome rebuilt from StatsPAI's stage-3 and stage-2 estimates and solved with sp.a_learning reproduces DTRreg's stage-1 parameters, actions and value to 1e-6. Depends on: unpenalised logit propensities on the full history, propensity bounds (0.05, 0.95) not binding (asserted), DTRreg's intercept-only treatment-free model (its coefficient drops out of the blip equation by the logit score equation). No standard errors are reported by sp.a_learning, so none are compared."
+ },
+ "snmm": {
+  "status": "bit-exact",
+  "reference": "R DTRreg::DTRreg(method='gest', weight='none', dtr=FALSE) (blip-to-zero parameters; stage-1 treatment-free intercept = mean blipped-down outcome)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DTRreg": "2.4"
+  },
+  "tolerance": "1e-6 relative (observed 4e-8 with two stages, 3e-7 with three; the 1e-6 ridge StatsPAI adds to the moment matrix)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dtr_backward_parity.py",
+   "tests/reference_parity/_fixtures/dtr_backward_R.json",
+   "tests/reference_parity/_fixtures/dtr_backward.csv"
+  ],
+  "note": "Two-stage (no baseline) and three-stage (one baseline covariate) designs, n = 600: all blip parameters and the value. Same conventions as a_learning (unpenalised logit propensities, bounds not binding, DTRreg's intercept-only treatment-free model). No standard errors are reported by sp.snmm. Not covered: clipped propensities, a richer treatment-free model (that is sp.g_estimation)."
+ },
+ "q_learning": {
+  "status": "bit-exact",
+  "reference": "R DynTxRegime::qLearn with linear main-effect and contrast models (value, recommended actions, fitted advantage)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DynTxRegime": "4.16",
+   "modelObj": "4.3"
+  },
+  "tolerance": "1e-9 relative on the value and the advantage norm (observed 2e-15); recommended actions equal row by row",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dtr_backward_parity.py",
+   "tests/reference_parity/_fixtures/dtr_backward_R.json",
+   "tests/reference_parity/_fixtures/dtr_backward.csv"
+  ],
+  "note": "Two- and three-stage designs, n = 600, include_interactions=True (history main effects plus action x history). DTRreg's method='qlearn' is a different recursion (it carries Y plus regret back, not the fitted maximum) and is not the reference. sp.q_learning reports no standard errors. Not covered: include_interactions=False."
+ },
+ "cate_pretrend_test": {
+  "status": "bit-exact",
+  "reference": "R fixest::feols (group x lead indicators | unit + period, cluster = unit) and Stata xtreg, fe vce(cluster) on the untreated cells",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fixest": "0.14.0",
+   "Stata": "18"
+  },
+  "tolerance": "1e-6 relative on coefficients, standard errors and Wald statistics (observed 1e-12 on coefficients, 5e-8 on standard errors: fixest's fixef.tol)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_fe_forest_ops_parity.py",
+   "tests/reference_parity/_fixtures/fe_forest_ops_R.json",
+   "tests/reference_parity/_fixtures/fe_forest_ops_Stata.txt",
+   "tests/reference_parity/_fixtures/fe_forest_ops.csv"
+  ],
+  "note": "groups= supplied, leads=2, on a 160 x 8 staggered panel: common period effects (R and Stata), period x group effects and a time-varying covariate (R). With groups supplied the regression does not involve the forest. The comparison found and fixed the small-sample factor: K now counts every period effect when unit effects are nested in the clusters, as fixest (K.fixef='nested') and Stata do; it was one short. Not covered: the default grouping by quantiles of the forest's own predictions (random), clusters that do not nest units."
+ },
+ "forest_group_effects": {
+  "status": "aligned",
+  "reference": "R didimputation::did_imputation(wtr=) for forests with fixed effects (group ATTs, variance='bjs'); R grf::average_treatment_effect(subset=) for pooled forests (group ATEs of AIPW scores, forest held fixed)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "didimputation": "0.5.1",
+   "fixest": "0.14.0",
+   "grf": "2.6.1"
+  },
+  "tolerance": "fixed effects: 1e-6 relative (observed estimates 6e-8, standard errors 2e-10; fixest's fixef.tol on the reference side). Pooled: estimates 1e-10 (observed 1e-15); standard errors 1e-10 after the documented factor",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_fe_forest_ops_parity.py",
+   "tests/reference_parity/_fixtures/fe_forest_ops_R.json",
+   "tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
+   "tests/reference_parity/_fixtures/forest_ops_R.json"
+  ],
+  "note": "Fixed-effects forests: by= supplied labels and the single all-treated-cells group, without and with a time-varying covariate in the untreated-outcome model; these numbers do not involve the forest. Pooled forests: grf's own tau.hat / Y.hat / W.hat are handed to StatsPAI (only tree growing is replaced), by= labels and by='cate_quantile'. The one gap is the pooled standard error: grf scales a subset mean's variance by n_g/(n_g-1), StatsPAI scales the joint covariance of all groups by n/(n-1), a relative difference of at most 1.5e-3 here (groups of 250 to 403 rows of 1000); the ratio is asserted exactly. Not covered: variance='forest' (uses the forest's own out-of-bag predictions), dyadic clustering, members=."
+ },
+ "forest_policy_tree": {
+  "status": "aligned",
+  "reference": "R policytree::policy_tree (exact search on the fitting half's imputation scores) priced on the held-out half by didimputation::did_imputation(wtr=)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "policytree": "1.2.4",
+   "didimputation": "0.5.1",
+   "fixest": "0.14.0"
+  },
+  "tolerance": "1e-6 relative on values (before the known cost is subtracted) and standard errors (observed 3e-7 and 3e-9; fixest's fixef.tol on the reference side); actions equal cell by cell",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_fe_forest_ops_parity.py",
+   "tests/reference_parity/_fixtures/fe_forest_ops_R.json",
+   "tests/reference_parity/_fixtures/fe_forest_ops.csv"
+  ],
+  "note": "n_splits=1, random_state=3 (the unit split travels in the CSV), cost=0.2, variance='bjs'; nothing compared involves the forest. Depth 1: the split, every held-out cell's action, value / value_treat_all / gain_over_treat_all and their standard errors. Depth 2: the maximised objective and every fitting cell's action agree, but the tree is not unique: policytree roots at x2 <= 0.328757, StatsPAI at x2 <= 0.173255, with identical child splits, identical fitted actions and identical objective; the two rules differ only out of sample (share treated 0.40 against 0.29), so depth-2 held-out values are not comparable and are not compared. Not covered: the default n_splits=21 median aggregation (no reference), variance='forest', depth >= 3 (greedy)."
+ },
+ "forest_support": {
+  "status": "bit-exact",
+  "reference": "R FNN::knnx.dist and base R (k-th nearest-neighbour distances on standardised effect modifiers, benchmark quantile, range check)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "FNN": "1.1.4.1"
+  },
+  "tolerance": "1e-12 relative on distances, cutoff and ratios (observed 1e-15); counts and flags equal",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_fe_forest_ops_parity.py",
+   "tests/reference_parity/_fixtures/fe_forest_ops_R.json",
+   "tests/reference_parity/_fixtures/fe_forest_ops.csv"
+  ],
+  "note": "Fixed-effects forest, 48 never-treated units as new rows, k=10, quantile=0.95: knn_distance, knn_cutoff (k-th nearest reference row of another unit, by brute force in R), knn_ratio, n_outside_range, supported. The diagnostic itself has no R or Stata counterpart; what is compared is its numeric content. The cate / se / interval columns are the forest's own predictions (random) and are not compared."
+ },
+ "calibrate_cate": {
+  "status": "bit-exact",
+  "reference": "R grf::test_calibration (HC3) with the forest held fixed; calibrated predictions built in R from grf's two coefficients",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "1e-10 relative on both coefficients and standard errors (observed 1e-15); 1e-12 absolute on the calibrated predictions",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
+   "tests/reference_parity/_fixtures/forest_ops_R.json",
+   "tests/reference_parity/_fixtures/ml_causal_cate.csv"
+  ],
+  "note": "Pooled forest: grf's out-of-bag tau.hat, Y.hat and W.hat (2000 trees) are handed to StatsPAI through a stand-in that replaces only tree growing. Not covered: forests with fixed effects (method='imputation' / 'within'), which have no grf counterpart and are backed by known-truth tests, and newdata= (forest predictions)."
+ },
+ "forest_diagnostics": {
+  "status": "bit-exact",
+  "reference": "base R summaries (mean, sd, IQR type 7, range, counts) of grf's out-of-bag predictions and propensities",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "1e-10 relative (observed 4e-16); minima, maxima and counts equal",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
+   "tests/reference_parity/_fixtures/forest_ops_R.json",
+   "tests/reference_parity/_fixtures/ml_causal_cate.csv"
+  ],
+  "note": "A descriptive report, not an estimator: CATE mean / sd / min / max / IQR, propensity range, overlap share and counts for propensity_bounds=(0.3, 0.7), computed from grf's own forest outputs on both sides."
+ },
+ "honest_variance": {
+  "status": "bit-exact",
+  "reference": "R grf::average_treatment_effect (target.sample='all') with the forest held fixed",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "1e-10 relative on the estimate and its standard error (observed 2e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
+   "tests/reference_parity/_fixtures/forest_ops_R.json",
+   "tests/reference_parity/_fixtures/ml_causal_cate.csv"
+  ],
+  "note": "Deprecated function. For a GRF-engine forest with X omitted (what a default sp.causal_forest gives) it returns the AIPW average effect and its influence-function standard error, which is what is compared, on grf's own forest outputs. Its other branch (half-sample spread of fixed predictions, with X supplied or a legacy forest) has no R counterpart and is backed by identities in test_forest_rate_honest_parity.py and test_ml_causal_R_parity.py. Propensity clipping at 0.01 is inert on the fixture (asserted)."
+ },
+ "dml_diagnostics": {
+  "status": "bit-exact",
+  "reference": "R DoubleML::DoubleMLPLR (regr.lm learners, sample splitting supplied) residuals summarised with base R and e1071",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DoubleML": "1.0.2",
+   "mlr3": "1.6.0",
+   "mlr3learners": "0.14.0",
+   "e1071": "1.7.17"
+  },
+  "tolerance": "1e-9 relative on the estimate, standard error, quantiles and moments (observed 1e-13); 1e-12 absolute on the residual correlations",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dml_diagnostics_parity.py",
+   "tests/reference_parity/_fixtures/dml_diagnostics_R.json",
+   "tests/reference_parity/_fixtures/ml_causal_panel.csv"
+  ],
+  "note": "PLR with linear learners on five supplied folds, n = 360: the overlap table (quantiles of |D - m_hat|, type 7), the sd / skewness / excess kurtosis of the centred outcome residual (moment estimators) and the covariate-residual correlations. Not covered: the propensity overlap table of the IRM branch (the two packages' logistic learners differ in regularisation) and the plots."
+ },
+ "rate_split": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf: causal_forest on each half + rank_average_treatment_effect(eval.forest, priorities from the fitting half), seed-replication equivalence study",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5% (Welch t), margin 0.1 sampling SE fixed before the runs; observed seed-mean gaps -0.008 (AUTOC) and +0.009 (QINI) sampling SE, upper TOST bounds 0.047 and 0.028",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rate_split_seed_mc.py",
+   "tests/reference_parity/_fixtures/rate_split_seed_mc_py.json",
+   "tests/reference_parity/_fixtures/rate_split_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/rate_split_seed_mc_split.csv"
+  ],
+  "note": "Not parity: seed-replication equivalence. Fixed data (n = 1000) and a fixed half split (n_splits=1, random_state=7, shared through a CSV), 100 forest seeds 1000 + 100000 k on each side, 2000 trees. Seed-to-seed SDs are 0.169 (StatsPAI) and 0.165 (grf) sampling SE for AUTOC, 0.084 and 0.080 for QINI. Mean reported standard errors within 2% (StatsPAI: rank-corrected influence function; grf: half-sample bootstrap, 200 draws). The RATE operator given a fixed forest is pinned to grf separately (sp.rate). Not covered: the default n_splits=21 median aggregation (no grf counterpart) and forests with fixed effects."
+ },
+ "bcf": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bcf::bcf (posterior mean and SD of the ATE, individual effects), seed-replication equivalence study",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bcf": "2.0.2"
+  },
+  "tolerance": "TOST at 5% (Welch t), margin 0.15 posterior SD fixed before the runs; observed seed-mean gap -0.074 posterior SD, upper TOST bound 0.095",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bcf_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/bcf_seed_mc_py.json",
+   "tests/reference_parity/_fixtures/bcf_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/bart_causal_data.csv"
+  ],
+  "note": "Not parity: seed-replication equivalence of two independent MCMC samplers of the same model. Fixed data (n = 300, true propensity supplied), one chain of 1000 burn-in + 1000 kept draws, twenty seeds 1000 + 100000 k (k = 9..28) on each side, disjoint from the eight-seed screen (k = 1..8, test_bart_causal_seed_screen.py) on which the margin was chosen. The gap is small but real: -0.074 posterior SD is about six Monte Carlo standard errors of the difference, so the samplers are equivalent within the margin, not identical in distribution. Seed-to-seed SDs 0.028 (StatsPAI) and 0.049 (R) posterior SD; mean posterior SD of the ATE ratio 0.998; correlation of seed-averaged individual effects 0.995. Not covered: estimated propensity, several chains, other data sets."
+ }
+}
