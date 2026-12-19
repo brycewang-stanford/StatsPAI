@@ -1,0 +1,184 @@
+{
+ "conformal": {
+  "status": "bit-exact",
+  "reference": "cfcausal::conformal + predict.conformalSplit and the conformalCf_split steps (weighted, counterfactual, ite, regression split, cate and continuous kinds reached through the dispatcher)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cfcausal": "0.2.1 (GitHub lihualei71/cfcausal e4ca670)",
+   "conformalInference": "1.1 (GitHub ryantibs/conformal 15c51c6)"
+  },
+  "tolerance": "1e-12 relative on every band end and centre (observed <= 3e-15); infinite bands at the same test points",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_conformal_regression_r_parity.py",
+   "tests/reference_parity/_fixtures/conformal_cfcausal_R.json"
+  ],
+  "note": "sp.conformal(kind, ...) forwards its arguments unchanged, so each kind with a reference returns that reference's numbers: 'weighted' (plain and density-ratio weights), 'counterfactual' and 'ite' (known propensity, lm, supplied splits), 'regression' (split), 'cate' (randomized design) and 'continuous' / 'dose_response'. Same conventions as the per-function entries (no weight truncation, useInf, unconditional target population for the ITE rule). NOT covered: kinds 'density', 'multidp', 'debiased', 'fair' and 'interference', which have no R implementation."
+ },
+ "conformal_continuous": {
+  "status": "bit-exact",
+  "reference": "cfcausal::conformal + predict.conformalSplit (type='mean', side='two') on the regressors (dose, covariates), split supplied",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cfcausal": "0.2.1 (GitHub lihualei71/cfcausal e4ca670)",
+   "conformalInference": "1.1 (GitHub ryantibs/conformal 15c51c6)"
+  },
+  "tolerance": "1e-12 relative on prediction, lower and upper (observed <= 3e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_conformal_cfcausal_r_parity.py",
+   "tests/reference_parity/_fixtures/conformal_cfcausal_R.json",
+   "tests/reference_parity/test_conformal_regression_r_parity.py"
+  ],
+  "note": "Two seeds / calibration fractions / levels on 150 rows, least squares on both sides (LinearRegression / lm), the calibration rows StatsPAI draws for the seed passed to R as trainid. What the function computes is plain split conformal with the dose as a regressor: the reference is the generic split-conformal procedure, not the propensity-weighted construction of the paper the docstring cites, for which no R or Stata code exists (CRAN and r-universe searched 2026-12-20). The dose_curves output is pinned by identity (the curve at a test row's own dose equals its band, one half-width for the whole curve). The default gradient-boosting learner is not covered."
+ },
+ "conformal_regression": {
+  "status": "aligned",
+  "reference": "split: cfcausal::conformal; jackknife+ and CV+ (one row per fold): predictset::conformal_jackknife / conformal_cv; full: conformalInference::conformal.pred (grid search)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cfcausal": "0.2.1 (GitHub lihualei71/cfcausal e4ca670)",
+   "conformalInference": "1.1 (GitHub ryantibs/conformal 15c51c6)",
+   "predictset": "0.4.0"
+  },
+  "tolerance": "split 1e-12 relative (observed <= 3e-15); jackknife+ and CV+ 1e-11 relative (observed 2e-14); full conformal: the reference's ends lie inside StatsPAI's by less than one step of its 999-point grid (0.0111)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_conformal_regression_r_parity.py",
+   "tests/reference_parity/_fixtures/conformal_regression_R.json",
+   "tests/reference_parity/_fixtures/conformal_cfcausal_R.json",
+   "tests/reference_parity/test_conformal_cfcausal_r_parity.py"
+  ],
+  "note": "Least squares on both sides, 101 rows, 16 new points; jackknife+ at alpha 0.05 / 0.10 / 0.20 and in sample for six rows. Mechanism of the full-conformal gap: conformalInference accepts or rejects 999 trial outcomes on [-1.25 max|y|, 1.25 max|y|] and reports the hull of the accepted ones, StatsPAI solves for the ends of the accepted set exactly, so the reference is inside ours by under one grid step; at the one new point whose interval extends past the top of the grid the reference returns the top of the grid (asserted). CV+ with fewer folds than rows draws different folds on the two sides and is compared with MAPIE (Python) on supplied folds in test_inferences_parity.py, which is not a cross-language comparison."
+ },
+ "demographic_parity": {
+  "status": "bit-exact",
+  "reference": "fairness::prop_parity (positive-prediction rate of each group) and mlr3fairness msr('fairness.cv') (largest between-group difference)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fairness": "1.2.3",
+   "mlr3fairness": "0.4.0",
+   "mlr3": "1.6.0",
+   "fairml": "0.9.1"
+  },
+  "tolerance": "1e-12 relative on every group rate and on the gap (observed 2.2e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_fairness_metrics_r_parity.py",
+   "tests/reference_parity/_fixtures/fairness_metrics_R.json"
+  ],
+  "note": "480 rows; a three-level protected attribute as text and as numbers, and a binary one. Rates are ratios of counts. The gap is the largest minus the smallest group rate, which is mlr3fairness's absolute-difference aggregation for more than two groups. fairmetrics 1.0.8 was also run; it returns rounded text and handles binary groups only, so it is not part of the fixture. Stata: ssc describe fairness r(601), search finds nothing."
+ },
+ "equalized_odds": {
+  "status": "bit-exact",
+  "reference": "fairness::equal_odds (true-positive rate by group) and fairness::fpr_parity (false-positive rate by group); mlr3fairness msr('fairness.tpr') and msr('fairness.fpr') for the two gaps",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fairness": "1.2.3",
+   "mlr3fairness": "0.4.0",
+   "mlr3": "1.6.0",
+   "fairml": "0.9.1"
+  },
+  "tolerance": "1e-12 relative on every group TPR / FPR, on both gaps and on the headline (observed 2.2e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_fairness_metrics_r_parity.py",
+   "tests/reference_parity/_fixtures/fairness_metrics_R.json"
+  ],
+  "note": "Same data as demographic_parity. Convention: StatsPAI's headline is the LARGER of the TPR gap and the FPR gap (the worst violation of either equality); mlr3fairness's fairness.eod is their MEAN. Both are functions of the same two gaps, each of which matches the reference; the test pins both readings."
+ },
+ "fairness_audit": {
+  "status": "bit-exact",
+  "reference": "fairness::prop_parity / equal_odds / fpr_parity and mlr3fairness fairness.cv / fairness.tpr / fairness.fpr, through the dashboard",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fairness": "1.2.3",
+   "mlr3fairness": "0.4.0",
+   "mlr3": "1.6.0",
+   "fairml": "0.9.1"
+  },
+  "tolerance": "1e-12 relative (observed 2.2e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_fairness_metrics_r_parity.py",
+   "tests/reference_parity/_fixtures/fairness_metrics_R.json"
+  ],
+  "note": "The demographic-parity and equalized-odds panels of the dashboard on the three protected attributes of the fixture. NOT covered: the counterfactual-fairness panel, which has no R or Stata implementation (see the ledger entry of counterfactual_fairness); it is checked on a closed-form SCM in test_fairness_parity.py."
+ },
+ "orthogonal_to_bias": {
+  "status": "bit-exact",
+  "reference": "stats::lm residuals of each feature on the protected attribute; fairml::frrm auxiliary regression (decorrelated predictors X - S B)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fairness": "1.2.3",
+   "mlr3fairness": "0.4.0",
+   "mlr3": "1.6.0",
+   "fairml": "0.9.1"
+  },
+  "tolerance": "1e-10 absolute on 480 residuals per feature (observed 9e-15; features of order one)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_fairness_metrics_r_parity.py",
+   "tests/reference_parity/_fixtures/fairness_metrics_R.json"
+  ],
+  "note": "method='residualize' with a three-level text attribute, the same levels as numbers (treated as a factor) and a binary numeric attribute. The residualisation step is the same least-squares projection that fairml (Komiyama et al. / Scutari et al.) uses to decorrelate predictors from sensitive attributes. This pins the projection only: the function is a relaxation of the method in the paper it cites, and no R or Stata implementation of that paper's full algorithm was found (CRAN package database and r-universe searched 2026-12-20)."
+ },
+ "dragonnet": {
+  "status": "aligned",
+  "reference": "drtmle::drtmle(Qn=, gn=, tolg=0) AIPTW of E[Y(1)] - E[Y(0)], its standard error, ci() and wald_test(), on nuisance values frozen from one DragonNet run",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "drtmle": "1.1.2"
+  },
+  "tolerance": "AIPW estimate and standard error 1e-12 relative (observed 3e-16); Wald interval 1e-10, p-value 1e-8 relative (a tail of order 1e-38)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_neural_aipw_core_r_parity.py",
+   "tests/reference_parity/_fixtures/neural_aipw_core_R.json"
+  ],
+  "note": "Deterministic core only. No R or Stata implementation of DragonNet exists (the authors' code is Python), and a neural network trained by another library is a different model, so the network is NOT compared. What is compared is everything after it: the outcome predictions and clipped propensities of one training run (400 rows, 34 propensities at the 0.01 / 0.99 clip) are handed to drtmle, and statspai.neural_causal._scores (the code sp.dragonnet calls) returns drtmle's AIPTW estimate and standard error on the same numbers; a second test checks that sp.dragonnet(...) reports exactly that step applied to the nuisances it stores in model_info. The fitted effect itself rests on known-truth recovery (test_oct2026_third_pass.py, test_oct2026_fifth_pass.py) and on the origin-invariance identity in test_neural_origin_invariance.py."
+ },
+ "gnn_causal": {
+  "status": "aligned",
+  "reference": "spdep::mat2listw(style='W') + lag.listw for the propagated features [X, WX, W^2 X]; drtmle::drtmle(Qn=, gn=, tolg=0) AIPTW for the final step, on nuisance values frozen from one run",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "drtmle": "1.1.2",
+   "spdep": "1.4.2"
+  },
+  "tolerance": "feature map 1e-12 relative (150 x 6); AIPW estimate and standard error 1e-12 relative (observed 2.2e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_neural_aipw_core_r_parity.py",
+   "tests/reference_parity/_fixtures/neural_aipw_core_R.json"
+  ],
+  "note": "Deterministic parts only. No R or Stata implementation of the estimator exists. sp.gnn_causal(...)'s feature_map (row-normalised adjacency, two propagation steps, isolates get zero lags) equals spdep's spatial lags on a 150-node graph with isolates; the AIPW step it shares with sp.dragonnet equals drtmle on frozen nuisances, and the function reports exactly that step applied to the nuisances it now stores in detail. NOT compared: the logistic propensity and the per-arm random forests on the propagated features (scikit-learn; a forest grown by another library is a different model). Known-truth recovery under neighbour confounding is in test_oct2026_third_pass.py."
+ }
+}

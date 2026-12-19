@@ -1,0 +1,12 @@
+{
+ "statspai": "1.60.0",
+ "torch": "2.14.1",
+ "scikit-learn": "1.9.0",
+ "numpy": "2.3.3",
+ "n": {
+  "dragonnet": 400,
+  "gnn": 150
+ },
+ "n_edges": 466,
+ "n_clipped_propensities": 34
+}

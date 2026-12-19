@@ -1,0 +1,50 @@
+{
+ "conformal_interference": {
+  "kind": "no_reference",
+  "reason": "The cluster-level score (mean absolute residual within a calibration cluster, quantile taken over clusters) is not implemented in any R package or Stata command, so there is nothing to compare the bands with.",
+  "checked": "CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): 40 packages match 'conformal', none matches 'conformal' together with 'interference' or 'cluster-exchangeable'; cfcausal 0.2.1, conformalInference 1.1 and predictset 0.4.0 were run and have no cluster-level score (predictset::conformal_mondrian conditions on groups, a different procedure). r-universe search 'conformal interference': no implementation. Stata: ssc describe conformal r(601); search conformal, all returns one unrelated package (ardlflex).",
+  "nearest_reference": "cfcausal::conformal (split conformal on units); with one unit per cluster the two coincide, which is not the case the function is for.",
+  "evidence": "tests/reference_parity/test_conformal_cfcausal_r_parity.py (the quantile is the ceil((n+1)(1-alpha))-th smallest cluster score) and tests/reference_parity/test_oct2026_third_pass.py (coverage of held-out cluster means)."
+ },
+ "deepiv": {
+  "kind": "python_reference_only",
+  "reason": "Deep IV is a two-stage neural estimator whose only implementations are Python libraries; a network trained by another library is a different model and the estimate is random by construction, so there is no R or Stata number to hold it against and no closed-form step left after training (the effect is the mean of the fitted response contrasts).",
+  "checked": "CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): no package matches 'deep ?iv|deep instrumental'; DeepLearningCausal 0.0.107 (the one deep-learning causal package on CRAN) fits meta-learners through Keras and has no instrumental-variable network. r-universe search 'deepiv': no result. gh search repos deepiv --language R: none. gh repo view jhartford/DeepIV: the authors' implementation, Python. Stata: ssc describe deepiv r(601); search 'deep IV', all returns unrelated packages.",
+  "nearest_reference": "jhartford/DeepIV (Python / Keras, the authors'); not run.",
+  "evidence": "tests/reference_parity/test_oct2026_third_pass.py::TestDeepIVLoss (the default paired-sample loss recovers a known effect, the single-sample bound is attenuated by the predicted amount), tests/reference_parity/test_oct2026_fourth_pass.py::test_deepiv_refit_bootstrap, tests/reference_parity/test_neural_origin_invariance.py (the estimate does not depend on the origin of the outcome or the treatment)."
+ },
+ "counterfactual_fairness": {
+  "kind": "no_reference",
+  "reason": "The function is an audit statistic, the mean over units of the largest absolute change in a user-supplied predictor under a user-supplied structural intervention on the protected attribute. No R package or Stata command computes it: the published code for the method trains counterfactually fair predictors and reports their accuracy.",
+  "checked": "CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): no package matches 'counterfactual fair'; fairadapt 1.0.0 transforms the data to a counterfactual world by quantile regression on a causal graph (a different, estimated object) and reports no such gap; fairness 1.2.3, fairmodels 1.2.2, mlr3fairness 0.4.0, fairmetrics 1.0.8, fairml 0.9.1 and clinicalfair were installed and have group metrics only. gh repo view mkusner/counterfactual-fairness (R + Stan, the authors'): law_school_classifiers.R fits latent-variable models by MCMC and compares predictors' RMSE, it has no audit statistic. Stata: search 'counterfactual fairness', all returns nothing.",
+  "nearest_reference": "mkusner/counterfactual-fairness (R + Stan): builds fair predictors on the law-school data by MCMC; fairadapt::fairadapt: estimated counterfactual data.",
+  "evidence": "tests/reference_parity/test_fairness_parity.py: on a linear SCM with dyadic values the gap is exactly 1.5 for the unfair predictor and exactly 0 for the fair one (asserted with ==)."
+ },
+ "evidence_without_injustice": {
+  "kind": "no_reference",
+  "reason": "The test (freeze the admissible-evidence features, intervene on the protected attribute, bootstrap the change in the prediction) comes from a 2025 paper with no released R or Stata implementation.",
+  "checked": "CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): none of the 41 packages matching 'fairness|fair ' implements an admissible-evidence counterfactual test (fairadapt, fairml, fairmodels, fairness, fairmetrics, mlr3fairness, clinicalfair, predfairness, rfair inspected by description). gh search repos 'evidence without injustice': no repository. Stata: search 'counterfactual fairness', all and search 'algorithmic fairness', all return nothing.",
+  "evidence": "tests/reference_parity/test_fairness_parity.py: with identical per-unit statistics the paired bootstrap is degenerate, so the statistic and both interval ends equal 1.5 (unfair) or 0 (fair) exactly."
+ },
+ "cevae": {
+  "kind": "python_reference_only",
+  "reason": "The causal-effect variational autoencoder exists only as Python code (the authors' TensorFlow repository, archived, and a Pyro contribution); it is trained by stochastic variational inference, so a second implementation gives a different random estimate, and nothing deterministic follows the training (the effect is the mean of decoded outcome contrasts).",
+  "checked": "CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): 5 packages match 'cevae|variational auto.?encoder' (autotab, ML2Pvae, rCISSVAE, soilVAE, vmsae), none of them a causal-effect model. r-universe search 'cevae': no result. gh search repos cevae --language R: none. gh repo view AMLab-Amsterdam/CEVAE: Python, archived. Stata: ssc describe cevae r(601); search 'variational autoencoder', all returns nothing.",
+  "nearest_reference": "AMLab-Amsterdam/CEVAE (Python / TensorFlow, archived); not run.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_cevae_average_effect (three seeds recover a known effect of 1.0 where the raw contrast is 1.65)."
+ },
+ "cfrnet": {
+  "kind": "python_reference_only",
+  "reason": "Counterfactual regression networks exist only as Python code; the trained network is random and library-specific, and the reported effect is the mean of its fitted contrasts, so no deterministic step of the estimate can be held against R or Stata.",
+  "checked": "CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): the pattern 'dragonnet|tarnet|cfrnet|counterfactual regression net' matches only starnet (stacked elastic net, unrelated); DeepLearningCausal 0.0.107 fits S/T/X/R meta-learners, not a shared-representation network. r-universe search 'cfrnet': no result. gh repo view clinicalml/cfrnet: the authors' implementation, Python. Stata: ssc describe cfrnet r(601).",
+  "nearest_reference": "clinicalml/cfrnet (Python / TensorFlow); not run. The representation-balance penalty (unbiased RBF MMD^2, a private helper) could be compared with kernlab::kmmd; that was not reached and would not grade the estimate.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py and test_oct2026_third_pass.py (known ATE recovered under confounding), test_oct2026_fourth_pass.py (refit-bootstrap interval), tests/reference_parity/test_neural_origin_invariance.py (origin invariance)."
+ },
+ "tarnet": {
+  "kind": "python_reference_only",
+  "reason": "TARNet exists only as Python code; the trained network is random and library-specific, and the reported effect is the mean of its fitted contrasts, so no deterministic step of the estimate can be held against R or Stata.",
+  "checked": "CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): the pattern 'dragonnet|tarnet|cfrnet|counterfactual regression net' matches only starnet (unrelated); DeepLearningCausal 0.0.107 fits S/T/X/R meta-learners, not a shared-representation network. r-universe search 'tarnet': no result. gh search repos tarnet --language R: none. gh repo view clinicalml/cfrnet (TARNet is its zero-penalty case): Python. Stata: ssc describe tarnet r(601).",
+  "nearest_reference": "clinicalml/cfrnet with the imbalance penalty set to zero (Python / TensorFlow); not run.",
+  "evidence": "tests/reference_parity/test_oct2026_third_pass.py (known ATE recovered under confounding), test_oct2026_fourth_pass.py (refit-bootstrap interval), tests/reference_parity/test_neural_origin_invariance.py (origin invariance)."
+ }
+}
