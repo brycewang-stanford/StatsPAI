@@ -55,26 +55,6 @@
   ],
   "note": "Two comparisons. (1) The counting rule alone: three fixed lists of partially directed graphs (25, 60 and 7 graphs) through a callable learner against custom.strength(cpdag = FALSE); every strength and direction equal. (2) The whole procedure: boot.strength draws from R's generator, so the 40 resamples sp.bootstrap_edges(seed=) draws are recorded and bnlearn refits on the same rows. With method='hill_climb' on a Gaussian and a categorical data set and method='mmhc' on the Gaussian one every number is equal. Aligned, not bit-exact, because with method='mmhc' on the categorical data the strength of one pair and the direction of its neighbour differ: on 5 of 40 resamples bnlearn::mmhc stops on a score plateau that sp.mmhc leaves (BIC more than 100 higher by bnlearn's own score). The gap is the learner's search, not the counting; the test pins it as exactly that. Not refitted in R: method='pc', 'ges', 'fci', 'lingam', 'notears' (same counting rule)."
  },
- "mmhc": {
-  "status": "aligned",
-  "reference": "R bnlearn::mmhc and rsmax2(restrict = 'si.hiton.pc', maximize = 'hc'): candidate edges, BIC and equivalence class of the end graph; bnlearn::score and cpdag of StatsPAI's end graph",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "bnlearn": "5.2.1"
-  },
-  "tolerance": "candidate edges and equivalence classes exact; BIC 1e-10 relative (observed 3e-15)",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_mmhc_endpoint_bnlearn_parity.py",
-   "tests/reference_parity/_fixtures/mmhc_endpoints_bnlearn_R.json",
-   "tests/reference_parity/test_mmhc_bnlearn_parity.py",
-   "tests/reference_parity/_fixtures/mmhc_bnlearn_R.json"
-  ],
-  "note": "24 simulated data sets (five to eight variables, Gaussian and categorical, 500 to 3,000 rows), both restriction steps. Equal on all 48 fits: the candidate edges (the mmpc / si.hiton.pc skeleton), the BIC StatsPAI reports for its graph against bnlearn::score of that graph, and its CPDAG against bnlearn::cpdag. Equal on 18 of 24 data sets: the end graph's equivalence class and BIC against bnlearn's own search. On the other 6 bnlearn's hill climbing stops on a score plateau (an early arc cannot be reversed at a gain) that sp.hill_climb leaves by trying score-neutral reversals; StatsPAI's graph scores 3.8 to 161.5 BIC units higher by bnlearn's score function. That is why this is aligned and not bit-exact: the gap is a local optimum of the reference's greedy search. docs/dev/modules/causal_discovery_dag.md said not to call the hybrid search parity; the claim made here is limited to the above."
- },
  "interference": {
   "status": "bit-exact",
   "reference": "stats::lm, stats::t.test(paired = TRUE), ivreg::ivreg + sandwich::vcovHC(type = 'HC0'); Stata regress, collapse + ttest, ivregress 2sls, vce(robust)",

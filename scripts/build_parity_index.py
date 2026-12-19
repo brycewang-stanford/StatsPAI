@@ -10168,6 +10168,7 @@ _COMPOSED_REFERENCES = frozenset(
         "cfregress",
         "charma",
         "cohen_kappa",
+        "dnc_gnn_did",
         "g_computation",
         "ipw",
         "long_term_from_short",

@@ -54,5 +54,12 @@
   "checked": "Read src/statspai/interference/orthogonal.py: residuals come from GradientBoostingRegressor / GradientBoostingClassifier in a shuffled 5-fold split (fixed random_state, so the function is reproducible, but only within scikit-learn); the final step is least squares of the outcome residual on the two treatment residuals with an HC0 sandwich, and the function takes no precomputed residuals through which that step could be pinned on its own. CRAN tools::CRAN_package_db() (26,069 packages, 2026-12-20) title and description search for 'network interference' / 'interference': latenetwork, netmatchRI, spaci, rddinterf and others, none of which estimates this double-residual regression. `ssc describe interference`: r(601).",
   "nearest_reference": "None found. The final step is an ordinary least-squares regression with an HC0 covariance, but its inputs are scikit-learn residuals.",
   "evidence": "tests/reference_parity/test_frontier_known_truth_recovery.py::test_network_hte_recovers_direct_and_spillover_effects (planted direct effect 0.8 and spillover 0.5 recovered within the test's standard-error band); tests/test_interference_orthogonal.py."
+ },
+ "mmhc": {
+  "kind": "stochastic",
+  "reason": "The end graph is a local optimum of a greedy search, not a quantity the data determine: bnlearn stops on score plateaus that sp.mmhc leaves. The parts that are determined agree exactly (candidate edges, the BIC of a given graph, its equivalence class).",
+  "checked": "bnlearn 5.2.1 mmhc and rsmax2 run on 24 simulated data sets. The end graph's equivalence class is the same on 18; on the other 6 StatsPAI's graph scores 3.8 to 161.5 BIC units higher by bnlearn::score.",
+  "nearest_reference": "R bnlearn::mmhc, the same algorithm with another search path",
+  "evidence": "tests/reference_parity/test_mmhc_endpoint_bnlearn_parity.py; tests/reference_parity/test_mmhc_bnlearn_parity.py."
  }
 }

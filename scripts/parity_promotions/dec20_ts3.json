@@ -1,441 +1,441 @@
 {
-  "phillips_ouliaris": {
-    "status": "bit-exact",
-    "reference": "R urca::ca.po (Pu, Pz) and tseries::po.test (Zalpha); Stata pperron on the cointegrating residuals (Zt, Zalpha)",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "urca": "1.3.4",
-      "tseries": "0.10.61",
-      "Stata": "18 MP"
-    },
-    "tolerance": "statistics 1e-9 relative (observed 7e-14 or better), tabulated critical values equal",
-    "sides": [
-      "py",
-      "R",
-      "Stata"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_R.json",
-      "tests/reference_parity/_fixtures/ts3_closure_Stata.csv"
-    ],
-    "note": "Three cointegrated series of 250 periods. Pu with no terms, a constant and a trend, short and long lags; Pz with no deterministic terms; Zalpha with and without a constant, three and two series; Zt under convention='stata' and Zalpha against regress + predict + pperron, noconstant, lags 2 and 8. Convention pinned in the test: with a constant or trend our Pz forms M_zz from the demeaned (detrended) series, urca from the series as given, so on raw data urca's Pz is another number (222.6 against 258.1); the two are equal to 4e-14 once urca is handed demeaned (detrended) series. po.test's interpolated p-value is not reproduced (pvalue is None for Zalpha). The critical values are those urca prints, not checked against the 1990 tables."
+ "phillips_ouliaris": {
+  "status": "bit-exact",
+  "reference": "R urca::ca.po (Pu, Pz) and tseries::po.test (Zalpha); Stata pperron on the cointegrating residuals (Zt, Zalpha)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "urca": "1.3.4",
+   "tseries": "0.10.61",
+   "Stata": "18 MP"
   },
-  "hierarchy": {
-    "status": "bit-exact",
-    "reference": "R hts::hts and hts::gts (aggts, smatrix)",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "hts": "6.0.3"
-    },
-    "tolerance": "summing matrix equal; aggregated series 1e-13 relative",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_R.json"
-    ],
-    "note": "Six bottom series over 12 periods: a three-level hierarchy (state, region, purpose; one state has a single region, so two aggregates coincide) and a grouped structure (state crossed with purpose). Rows of S and columns of Y come out in the same order as hts. Aggregation and bookkeeping only: nothing is estimated."
+  "tolerance": "statistics 1e-9 relative (observed 7e-14 or better), tabulated critical values equal",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_R.json",
+   "tests/reference_parity/_fixtures/ts3_closure_Stata.csv"
+  ],
+  "note": "Three cointegrated series of 250 periods. Pu with no terms, a constant and a trend, short and long lags; Pz with no deterministic terms; Zalpha with and without a constant, three and two series; Zt under convention='stata' and Zalpha against regress + predict + pperron, noconstant, lags 2 and 8. Convention pinned in the test: with a constant or trend our Pz forms M_zz from the demeaned (detrended) series, urca from the series as given, so on raw data urca's Pz is another number (222.6 against 258.1); the two are equal to 4e-14 once urca is handed demeaned (detrended) series. po.test's interpolated p-value is not reproduced (pvalue is None for Zalpha). The critical values are those urca prints, not checked against the 1990 tables."
+ },
+ "hierarchy": {
+  "status": "bit-exact",
+  "reference": "R hts::hts and hts::gts (aggts, smatrix)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "hts": "6.0.3"
   },
-  "reconcile": {
-    "status": "bit-exact",
-    "reference": "R hts::MinT (shrinkage and sample covariance) and hts::combinef (OLS, variance and structural weights)",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "hts": "6.0.3"
-    },
-    "tolerance": "reconciled forecasts 1e-9 relative",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_R.json",
-      "tests/reference_parity/_fixtures/forecasting_hts_base.csv"
-    ],
-    "note": "A hierarchy of eleven series in two levels below the total, with base forecasts and residuals given to both sides: mint_shrink, mint_cov, ols, wls_var, wls_struct. Bottom-up, top-down and middle-out are not compared (hts offers them only inside forecast.gts, with its own base forecasts); they are checked by their definitions in tests/test_forecasting_toolkit.py. The reconciled standard deviations (sd=) are not compared."
+  "tolerance": "summing matrix equal; aggregated series 1e-13 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_R.json"
+  ],
+  "note": "Six bottom series over 12 periods: a three-level hierarchy (state, region, purpose; one state has a single region, so two aggregates coincide) and a grouped structure (state crossed with purpose). Rows of S and columns of Y come out in the same order as hts. Aggregation and bookkeeping only: nothing is estimated."
+ },
+ "reconcile": {
+  "status": "bit-exact",
+  "reference": "R hts::MinT (shrinkage and sample covariance) and hts::combinef (OLS, variance and structural weights)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "hts": "6.0.3"
   },
-  "dare": {
-    "status": "bit-exact",
-    "reference": "R controlcompR::ctrl_dare (r-universe adamrsophie)",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "controlcompR": "0.1.0"
-    },
-    "tolerance": "solution and gain 1e-9 relative with 1e-11 absolute (observed 8e-14), closed-loop moduli 1e-9",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_R.json"
-    ],
-    "note": "Three problems: the double integrator, three states with two controls and an unstable A, and the same with a cross weight S. Both sides use an ordered generalised Schur decomposition (LAPACK dgges there, scipy here). controlcompR is a version 0.1.0 package on r-universe, not on CRAN; CRAN's control 0.2.5 has only the continuous-time care. The singular-R fallback is not covered here (tests/test_riccati.py). This replaces the analytical-only entry in textbook_systems_gmm_cointegrating_regressions_and_robust.json."
+  "tolerance": "reconciled forecasts 1e-9 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json",
+   "tests/reference_parity/_fixtures/forecasting_hts_base.csv"
+  ],
+  "note": "A hierarchy of eleven series in two levels below the total, with base forecasts and residuals given to both sides: mint_shrink, mint_cov, ols, wls_var, wls_struct. Bottom-up, top-down and middle-out are not compared (hts offers them only inside forecast.gts, with its own base forecasts); they are checked by their definitions in tests/test_forecasting_toolkit.py. The reconciled standard deviations (sd=) are not compared."
+ },
+ "dare": {
+  "status": "bit-exact",
+  "reference": "R controlcompR::ctrl_dare (r-universe adamrsophie)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "controlcompR": "0.1.0"
   },
-  "kalman_steady_state": {
-    "status": "bit-exact",
-    "reference": "R controlcompR::ctrl_kalman, and the limit of the covariances of KFAS::KFS with constant matrices",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "controlcompR": "0.1.0",
-      "KFAS": "1.6.0"
-    },
-    "tolerance": "covariances and gains 1e-9 relative with 1e-11 absolute (observed 7e-15)",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_R.json"
-    ],
-    "note": "Three states (one a unit root) with two observables, and the local level model. Predicted and filtered covariances, the innovation gain, the predictor gain and the closed-loop moduli against ctrl_kalman; predicted and filtered covariances against KFAS after 400 dates, where its recursion moves by less than 1e-12. KFAS filters one observable at a time, so only its first innovation variance is comparable; the innovation covariance is otherwise checked as G P G' + R on the reference P. Correlated state and observation noise is not offered. This replaces the analytical-only entry in textbook_systems_gmm_cointegrating_regressions_and_robust.json."
+  "tolerance": "solution and gain 1e-9 relative with 1e-11 absolute (observed 8e-14), closed-loop moduli 1e-9",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_R.json"
+  ],
+  "note": "Three problems: the double integrator, three states with two controls and an unstable A, and the same with a cross weight S. Both sides use an ordered generalised Schur decomposition (LAPACK dgges there, scipy here). controlcompR is a version 0.1.0 package on r-universe, not on CRAN; CRAN's control 0.2.5 has only the continuous-time care. The singular-R fallback is not covered here (tests/test_riccati.py). This replaces the analytical-only entry in textbook_systems_gmm_cointegrating_regressions_and_robust.json."
+ },
+ "kalman_steady_state": {
+  "status": "bit-exact",
+  "reference": "R controlcompR::ctrl_kalman, and the limit of the covariances of KFAS::KFS with constant matrices",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "controlcompR": "0.1.0",
+   "KFAS": "1.6.0"
   },
-  "runtest": {
-    "status": "bit-exact",
-    "reference": "Stata runtest",
-    "reference_versions": {
-      "Stata": "18 MP"
-    },
-    "tolerance": "counts equal; z and p-value 1e-9 relative (observed 5e-16 and 2e-12)",
-    "sides": [
-      "py",
-      "Stata"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_Stata.csv"
-    ],
-    "note": "Seven calls on three series of 160: median and mean thresholds, threshold(#), continuity, ties at the median counted as below, and drop. Stata's split option randomises the ties and is not offered."
+  "tolerance": "covariances and gains 1e-9 relative with 1e-11 absolute (observed 7e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_R.json"
+  ],
+  "note": "Three states (one a unit root) with two observables, and the local level model. Predicted and filtered covariances, the innovation gain, the predictor gain and the closed-loop moduli against ctrl_kalman; predicted and filtered covariances against KFAS after 400 dates, where its recursion moves by less than 1e-12. KFAS filters one observable at a time, so only its first innovation variance is comparable; the innovation covariance is otherwise checked as G P G' + R on the reference P. Correlated state and observation noise is not offered. This replaces the analytical-only entry in textbook_systems_gmm_cointegrating_regressions_and_robust.json."
+ },
+ "runtest": {
+  "status": "bit-exact",
+  "reference": "Stata runtest",
+  "reference_versions": {
+   "Stata": "18 MP"
   },
-  "simple_forecast": {
-    "status": "bit-exact",
-    "reference": "R forecast::naive / rwf(drift = TRUE) / snaive / meanf, with lambda and biasadj",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "forecast": "9.0.2"
-    },
-    "tolerance": "point forecasts, 80% and 95% limits and residuals 1e-9 relative",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_R.json",
-      "tests/reference_parity/_fixtures/forecasting_boxcox_R.json"
-    ],
-    "note": "Naive, drift and seasonal naive on simulated series, with and without a Box-Cox transformation and bias adjustment. Convention pinned in the test: forecast::meanf builds its interval from a Student-t quantile, we (like fable::MEAN) from the normal one; the standard deviation is the same and the test converts. Bootstrapped intervals are random and not compared."
+  "tolerance": "counts equal; z and p-value 1e-9 relative (observed 5e-16 and 2e-12)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_Stata.csv"
+  ],
+  "note": "Seven calls on three series of 160: median and mean thresholds, threshold(#), continuity, ties at the median counted as below, and drop. Stata's split option randomises the ties and is not offered."
+ },
+ "simple_forecast": {
+  "status": "bit-exact",
+  "reference": "R forecast::naive / rwf(drift = TRUE) / snaive / meanf, with lambda and biasadj",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
   },
-  "classical_decompose": {
-    "status": "bit-exact",
-    "reference": "R stats::decompose (additive and multiplicative)",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)"
-    },
-    "tolerance": "trend and seasonal component 1e-9 relative",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_R.json"
-    ],
-    "note": "A monthly additive and a quarterly multiplicative series; the missing ends of the trend are in the same places."
+  "tolerance": "point forecasts, 80% and 95% limits and residuals 1e-9 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json",
+   "tests/reference_parity/_fixtures/forecasting_boxcox_R.json"
+  ],
+  "note": "Naive, drift and seasonal naive on simulated series, with and without a Box-Cox transformation and bias adjustment. Convention pinned in the test: forecast::meanf builds its interval from a Student-t quantile, we (like fable::MEAN) from the normal one; the standard deviation is the same and the test converts. Bootstrapped intervals are random and not compared."
+ },
+ "classical_decompose": {
+  "status": "bit-exact",
+  "reference": "R stats::decompose (additive and multiplicative)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
   },
-  "stl": {
-    "status": "aligned",
-    "reference": "R stats::stl, forecast::mstl and forecast::stlf",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "forecast": "9.0.2"
-    },
-    "tolerance": "components 1e-7 relative (multi-seasonal remainder 1e-6); 1e-4 with the default fifteen robustness iterations (observed 2e-5)",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_R.json"
-    ],
-    "note": "Default, periodic, exact (no interpolation jumps) and two-iteration robust fits agree to 1e-7, as do mstl with two periods and the naive forecast of stlf. The gap is in robust=True at its default of fifteen outer iterations: the Fortran and the Cython loess part ways at about 1e-3 around the third to fifth iteration, where rounding decides on which side of a weight threshold an observation falls, and come back together as the weights converge (1e-13 after two iterations, 2e-5 after fifteen). The strength measures used by nsdiffs agree to 1e-9."
+  "tolerance": "trend and seasonal component 1e-9 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json"
+  ],
+  "note": "A monthly additive and a quarterly multiplicative series; the missing ends of the trend are in the same places."
+ },
+ "stl": {
+  "status": "aligned",
+  "reference": "R stats::stl, forecast::mstl and forecast::stlf",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
   },
-  "svar": {
-    "status": "bit-exact",
-    "reference": "Stata svar (aeq / beq, over-identified, lreq); R svars::hd for the historical decomposition",
-    "reference_versions": {
-      "Stata": "18 MP",
-      "R": "R version 4.5.2 (2025-10-31)",
-      "svars": "1.3.12"
-    },
-    "tolerance": "estimates and standard errors 1e-6 relative (observed 4e-7 and 2e-8), log-likelihood 1e-9, over-identification statistic 1e-6",
-    "sides": [
-      "py",
-      "Stata",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
-      "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv",
-      "tests/reference_parity/test_ts_causal_parity.py",
-      "tests/reference_parity/_fixtures/ts_causal_R.json"
-    ],
-    "note": "Three-variable VAR(2): a just-identified AB model, an over-identified A with its LR test, and long-run restrictions, with structural impulse responses and variance decompositions; Stata iterated to tight tolerances and differentiating numerically. Further Stata numbers on tests/test_b6_vec_lm_svar_bvar.py. Sign restrictions and the proxy SVAR have no reference: they are checked by known truth and identities in the same files and are not part of this grade."
+  "tolerance": "components 1e-7 relative (multi-seasonal remainder 1e-6); 1e-4 with the default fifteen robustness iterations (observed 2e-5)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json"
+  ],
+  "note": "Default, periodic, exact (no interpolation jumps) and two-iteration robust fits agree to 1e-7, as do mstl with two periods and the naive forecast of stlf. The gap is in robust=True at its default of fifteen outer iterations: the Fortran and the Cython loess part ways at about 1e-3 around the third to fifth iteration, where rounding decides on which side of a weight threshold an observation falls, and come back together as the weights converge (1e-13 after two iterations, 2e-5 after fifteen). The strength measures used by nsdiffs agree to 1e-9."
+ },
+ "svar": {
+  "status": "bit-exact",
+  "reference": "Stata svar (aeq / beq, over-identified, lreq); R svars::hd for the historical decomposition",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "svars": "1.3.12"
   },
-  "tar_simulate": {
-    "status": "bit-exact",
-    "reference": "R TSA::tar.sim fed the same standardised shocks (argument e)",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "TSA": "1.3.1"
-    },
-    "tolerance": "1e-9 relative with 1e-12 absolute on every simulated value (observed 3e-14)",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_R.json"
-    ],
-    "note": "A simulator: what is compared is the path it builds from given shocks, not random draws. Two models (one lag with delay 1 and unequal variances; two lags with delay 2, constants and a start that matters). Convention pinned in the test: tar.sim puts xstart in positions 1..p and draws position p + i with e[p + i], so its first p shocks are unused; ours uses shocks[0] for the first value after start. The normal draws themselves (seed=) are numpy's and are not compared; NTS::uTAR.sim takes no shocks and cannot be compared."
+  "tolerance": "estimates and standard errors 1e-6 relative (observed 4e-7 and 2e-8), log-likelihood 1e-9, over-identification statistic 1e-6",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv",
+   "tests/reference_parity/test_ts_causal_parity.py",
+   "tests/reference_parity/_fixtures/ts_causal_R.json"
+  ],
+  "note": "Three-variable VAR(2): a just-identified AB model, an over-identified A with its LR test, and long-run restrictions, with structural impulse responses and variance decompositions; Stata iterated to tight tolerances and differentiating numerically. Further Stata numbers on tests/test_b6_vec_lm_svar_bvar.py. Sign restrictions and the proxy SVAR have no reference: they are checked by known truth and identities in the same files and are not part of this grade."
+ },
+ "tar_simulate": {
+  "status": "bit-exact",
+  "reference": "R TSA::tar.sim fed the same standardised shocks (argument e)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "TSA": "1.3.1"
   },
-  "tvar": {
-    "status": "bit-exact",
-    "reference": "R tsDyn::TVAR (nthresh = 1, mTh = 1) and TVAR.LRtest (test = '1vs')",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "tsDyn": "11.0.7"
-    },
-    "tolerance": "threshold 1e-13, SSR / AIC / BIC / log-likelihood / LR statistic 1e-9 relative, coefficients 1e-9 relative with 1e-12 absolute (observed 2e-13)",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_R.json"
-    ],
-    "note": "Two-regime VAR simulated for 250 periods; four settings: lags 2 with delay 1 and 2, lags 1 with trim 0.10, and no constant. Regime sizes equal. No standard errors on either side (the threshold is estimated). The bootstrap p-value of the linearity test is random and not compared; only its statistic is. One threshold only: tsDyn's nthresh = 2 and its external thVar are not covered."
+  "tolerance": "1e-9 relative with 1e-12 absolute on every simulated value (observed 3e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_R.json"
+  ],
+  "note": "A simulator: what is compared is the path it builds from given shocks, not random draws. Two models (one lag with delay 1 and unequal variances; two lags with delay 2, constants and a start that matters). Convention pinned in the test: tar.sim puts xstart in positions 1..p and draws position p + i with e[p + i], so its first p shocks are unused; ours uses shocks[0] for the first value after start. The normal draws themselves (seed=) are numpy's and are not compared; NTS::uTAR.sim takes no shocks and cannot be compared."
+ },
+ "tvar": {
+  "status": "bit-exact",
+  "reference": "R tsDyn::TVAR (nthresh = 1, mTh = 1) and TVAR.LRtest (test = '1vs')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "tsDyn": "11.0.7"
   },
-  "ts_features": {
-    "status": "bit-exact",
-    "reference": "R tsfeatures::tsfeatures",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "tsfeatures": "1.1.1"
-    },
-    "tolerance": "every feature 1e-9 relative with 1e-10 absolute",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_tsfeatures_R.json"
-    ],
-    "note": "At least eighteen features per series on the simulated series of the forecasting fixture. Only features that reproduce tsfeatures are implemented: spectral entropy, Hurst, nonlinearity and the GARCH features are not."
+  "tolerance": "threshold 1e-13, SSR / AIC / BIC / log-likelihood / LR statistic 1e-9 relative, coefficients 1e-9 relative with 1e-12 absolute (observed 2e-13)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_R.json"
+  ],
+  "note": "Two-regime VAR simulated for 250 periods; four settings: lags 2 with delay 1 and 2, lags 1 with trim 0.10, and no constant. Regime sizes equal. No standard errors on either side (the threshold is estimated). The bootstrap p-value of the linearity test is random and not compared; only its statistic is. One threshold only: tsDyn's nthresh = 2 and its external thVar are not covered."
+ },
+ "ts_features": {
+  "status": "bit-exact",
+  "reference": "R tsfeatures::tsfeatures",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "tsfeatures": "1.1.1"
   },
-  "boxcox_lambda": {
-    "status": "bit-exact",
-    "reference": "R forecast::BoxCox.lambda (Guerrero), through its criterion forecast:::guer.cv minimised by optimize at tol = 1e-12",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "forecast": "9.0.2"
-    },
-    "tolerance": "1e-6 absolute on lambda (observed 2.2e-8); 2e-4 against BoxCox.lambda itself, whose optimize stops at about 1.2e-4",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_R.json",
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_R.json"
-    ],
-    "note": "Three series, on (-1, 2) and on (0, 1), including minima on a bound. BoxCox.lambda's own return value is its criterion minimised to the default tolerance of optimize; the same criterion minimised tightly in R is the number compared at 1e-6, and R's default answer is matched to its tolerance in both test files. A minimum is only located to the square root of rounding. The 'loglik' method of BoxCox.lambda is not offered."
+  "tolerance": "every feature 1e-9 relative with 1e-10 absolute",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_tsfeatures_R.json"
+  ],
+  "note": "At least eighteen features per series on the simulated series of the forecasting fixture. Only features that reproduce tsfeatures are implemented: spectral entropy, Hurst, nonlinearity and the GARCH features are not."
+ },
+ "boxcox_lambda": {
+  "status": "bit-exact",
+  "reference": "R forecast::BoxCox.lambda (Guerrero), through its criterion forecast:::guer.cv minimised by optimize at tol = 1e-12",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
   },
-  "fourier_terms": {
-    "status": "bit-exact",
-    "reference": "R forecast::fourier",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "forecast": "9.0.2"
-    },
-    "tolerance": "1e-9 relative with 1e-9 absolute",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_R.json"
-    ],
-    "note": "Quarterly K = 2, monthly K = 3 and the terms of six future periods (start=)."
+  "tolerance": "1e-6 absolute on lambda (observed 2.2e-8); 2e-4 against BoxCox.lambda itself, whose optimize stops at about 1.2e-4",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_R.json",
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json"
+  ],
+  "note": "Three series, on (-1, 2) and on (0, 1), including minima on a bound. BoxCox.lambda's own return value is its criterion minimised to the default tolerance of optimize; the same criterion minimised tightly in R is the number compared at 1e-6, and R's default answer is matched to its tolerance in both test files. A minimum is only located to the square root of rounding. The 'loglik' method of BoxCox.lambda is not offered."
+ },
+ "fourier_terms": {
+  "status": "bit-exact",
+  "reference": "R forecast::fourier",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
   },
-  "ljungbox": {
-    "status": "bit-exact",
-    "reference": "R stats::Box.test (Ljung-Box, Box-Pierce, fitdf); Stata wntestq",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "Stata": "18 MP"
-    },
-    "tolerance": "statistic 1e-9 relative, degrees of freedom equal, p-value 1e-8 relative (down to 9e-210)",
-    "sides": [
-      "py",
-      "R",
-      "Stata"
-    ],
-    "test": [
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_R.json",
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_Stata.csv"
-    ],
-    "note": "Against Box.test: Ljung-Box and Box-Pierce at 10 lags, and 12 lags with three degrees of freedom removed for a fitted model. Against wntestq: 12, 5 and the default 40 lags on three series of 160. The seasonal lag rule (period=) is a default choice with no reference."
+  "tolerance": "1e-9 relative with 1e-9 absolute",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json"
+  ],
+  "note": "Quarterly K = 2, monthly K = 3 and the terms of six future periods (start=)."
+ },
+ "ljungbox": {
+  "status": "bit-exact",
+  "reference": "R stats::Box.test (Ljung-Box, Box-Pierce, fitdf); Stata wntestq",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "Stata": "18 MP"
   },
-  "ndiffs": {
-    "status": "bit-exact",
-    "reference": "R forecast::ndiffs (KPSS)",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "forecast": "9.0.2"
-    },
-    "tolerance": "the same integer on every series",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_R.json"
-    ],
-    "note": "Five simulated series for the direct call and every series of the auto.arima comparison. An integer decision: the KPSS statistics behind it are compared under unitroot. forecast::ndiffs's test = 'adf' and 'pp' rules are not offered."
+  "tolerance": "statistic 1e-9 relative, degrees of freedom equal, p-value 1e-8 relative (down to 9e-210)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json",
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_Stata.csv"
+  ],
+  "note": "Against Box.test: Ljung-Box and Box-Pierce at 10 lags, and 12 lags with three degrees of freedom removed for a fitted model. Against wntestq: 12, 5 and the default 40 lags on three series of 160. The seasonal lag rule (period=) is a default choice with no reference."
+ },
+ "ndiffs": {
+  "status": "bit-exact",
+  "reference": "R forecast::ndiffs (KPSS)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
   },
-  "nsdiffs": {
-    "status": "bit-exact",
-    "reference": "R forecast::nsdiffs (seasonal strength)",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "forecast": "9.0.2"
-    },
-    "tolerance": "the same integer; the strength of seasonality behind it 1e-9 absolute",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_forecasting_r_parity.py",
-      "tests/reference_parity/_fixtures/forecasting_R.json"
-    ],
-    "note": "Three series for the direct call and every seasonal series of the auto.arima comparison. forecast::nsdiffs's OCSB, HEGY and Canova-Hansen rules are not offered: only its default, the strength of seasonality."
+  "tolerance": "the same integer on every series",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json"
+  ],
+  "note": "Five simulated series for the direct call and every series of the auto.arima comparison. An integer decision: the KPSS statistics behind it are compared under unitroot. forecast::ndiffs's test = 'adf' and 'pp' rules are not offered."
+ },
+ "nsdiffs": {
+  "status": "bit-exact",
+  "reference": "R forecast::nsdiffs (seasonal strength)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
   },
-  "seasonal_dummies": {
-    "status": "bit-exact",
-    "reference": "R forecast::seasonaldummy and the season term of forecast::tslm",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "forecast": "9.0.2"
-    },
-    "tolerance": "exact equality of the indicator matrices",
-    "sides": [
-      "py",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_R.json"
-    ],
-    "note": "Quarterly, weekly and monthly designs, a series that starts in season 5, and the rows of future periods (start=). seasonaldummy drops the last season and tslm the first: with drop_first=False our first m - 1 columns are seasonaldummy's, and the default is tslm's. This replaces the analytical-only entry that lived in scripts/build_parity_index.py."
+  "tolerance": "the same integer; the strength of seasonality behind it 1e-9 absolute",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_forecasting_r_parity.py",
+   "tests/reference_parity/_fixtures/forecasting_R.json"
+  ],
+  "note": "Three series for the direct call and every seasonal series of the auto.arima comparison. forecast::nsdiffs's OCSB, HEGY and Canova-Hansen rules are not offered: only its default, the strength of seasonality."
+ },
+ "seasonal_dummies": {
+  "status": "bit-exact",
+  "reference": "R forecast::seasonaldummy and the season term of forecast::tslm",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "forecast": "9.0.2"
   },
-  "ucm": {
-    "status": "bit-exact",
-    "reference": "Stata ucm (exact diffuse maximum likelihood, OIM standard errors)",
-    "reference_versions": {
-      "Stata": "18 MP"
-    },
-    "tolerance": "log-likelihood 1e-9 relative, variances, coefficients and standard errors 1e-6 relative (observed 2e-8 and 9e-8)",
-    "sides": [
-      "py",
-      "Stata"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_Stata.csv"
-    ],
-    "note": "Six converged models on 160 periods: smooth trend, random walk with drift, local level, local level with deterministic trend, with and without a quarterly seasonal and a regressor, Stata iterated to nrtolerance(1e-11). The likelihood at Stata's estimates equals Stata's e(ll) to 1e-10 in all seven models. In the seventh (local level, seasonal, regressor) the irregular variance is zero at the maximum: Stata backs up for 500 iterations and ends with e(converged) = 0 at a log-likelihood 0.16 below ours, so only the likelihood function is compared there. Reaching 1e-6 needed the Newton steps added to sp.ucm on 2026-12-20; before them the variances agreed to 2e-5. Stata's cycle() is not offered; vce='opg' and the forecasts are not compared."
+  "tolerance": "exact equality of the indicator matrices",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_R.json"
+  ],
+  "note": "Quarterly, weekly and monthly designs, a series that starts in season 5, and the rows of future periods (start=). seasonaldummy drops the last season and tslm the first: with drop_first=False our first m - 1 columns are seasonaldummy's, and the default is tslm's. This replaces the analytical-only entry that lived in scripts/build_parity_index.py."
+ },
+ "ucm": {
+  "status": "bit-exact",
+  "reference": "Stata ucm (exact diffuse maximum likelihood, OIM standard errors)",
+  "reference_versions": {
+   "Stata": "18 MP"
   },
-  "unitroot": {
-    "status": "bit-exact",
-    "reference": "Stata dfuller / dfgls / pperron / kpss (SSC); R urca::ur.df / ur.ers / ur.kpss, tseries::kpss.test / pp.test",
-    "reference_versions": {
-      "R": "R version 4.5.2 (2025-10-31)",
-      "urca": "1.3.4",
-      "tseries": "0.10.61",
-      "Stata": "18 MP"
-    },
-    "tolerance": "statistics 1e-9 relative (observed 4e-13 or better), p-values 1e-8 relative, selected lags and critical values equal",
-    "sides": [
-      "py",
-      "R",
-      "Stata"
-    ],
-    "test": [
-      "tests/reference_parity/test_ts3_closure_parity.py",
-      "tests/reference_parity/_fixtures/ts3_closure_R.json",
-      "tests/reference_parity/_fixtures/ts3_closure_Stata.csv",
-      "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
-      "tests/reference_parity/test_hansen_methods_stata_parity.py"
-    ],
-    "note": "A random walk with drift and a trend-stationary AR(2), 160 periods. ADF (none / constant / trend / drift, lags 0 and 2) against dfuller with MacKinnon p-values and against ur.df; DF-GLS rows of dfgls, maxlag(4) under common_sample=True with the MAIC, SIC and sequential-t orders, and ur.ers on the full sample; the ERS point-optimal test against ur.ers(type = 'P-test') with its BIC lag; KPSS against Stata, ur.kpss and kpss.test; Phillips-Perron Z(t), Z(rho) and p against pperron. Phillips-Perron is settled on Stata only: tseries::pp.test differs from Stata by 3e-6 to 1e-5 and is reproduced to 1e-13 after rescaling the correction term by n^2 / (n^2 - 1) (pinned in the test), while urca::ur.pp differs from both by up to 13% and does not return the Dickey-Fuller statistics at zero lags (-94.25 against n (rho - 1) = -81.79 on the stationary series); the reason for urca's number was not located, so ur.pp is not part of this grade. DF-GLS critical values are StatsPAI's own response surface and are not compared. When no order passes the sequential t test Stata prints -1 and we return 0."
+  "tolerance": "log-likelihood 1e-9 relative, variances, coefficients and standard errors 1e-6 relative (observed 2e-8 and 9e-8)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_Stata.csv"
+  ],
+  "note": "Six converged models on 160 periods: smooth trend, random walk with drift, local level, local level with deterministic trend, with and without a quarterly seasonal and a regressor, Stata iterated to nrtolerance(1e-11). The likelihood at Stata's estimates equals Stata's e(ll) to 1e-10 in all seven models. In the seventh (local level, seasonal, regressor) the irregular variance is zero at the maximum: Stata backs up for 500 iterations and ends with e(converged) = 0 at a log-likelihood 0.16 below ours, so only the likelihood function is compared there. Reaching 1e-6 needed the Newton steps added to sp.ucm on 2026-12-20; before them the variances agreed to 2e-5. Stata's cycle() is not offered; vce='opg' and the forecasts are not compared."
+ },
+ "unitroot": {
+  "status": "aligned",
+  "reference": "Stata dfuller / dfgls / pperron / kpss (SSC); R urca::ur.df / ur.ers / ur.kpss, tseries::kpss.test / pp.test",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "urca": "1.3.4",
+   "tseries": "0.10.61",
+   "Stata": "18 MP"
   },
-  "varsoc": {
-    "status": "bit-exact",
-    "reference": "Stata varsoc (with and without exog()); R MTS::VARXorder",
-    "reference_versions": {
-      "Stata": "18 MP",
-      "R": "R version 4.5.2 (2025-10-31)",
-      "MTS": "1.2.1"
-    },
-    "tolerance": "LL, FPE, AIC, HQIC, SBIC 1e-9 relative; LR 1e-8, its p-value 1e-7",
-    "sides": [
-      "py",
-      "Stata",
-      "R"
-    ],
-    "test": [
-      "tests/reference_parity/test_textbook_methods_stata_parity.py",
-      "tests/reference_parity/_fixtures/textbook_methods_Stata.csv",
-      "tests/reference_parity/test_hansen_methods_stata_parity.py",
-      "tests/reference_parity/test_varma_parity.py"
-    ],
-    "note": "Two-variable systems, lags 0 to 4, and lags 0 to 3 with two exogenous variables against Stata, every order on the common sample of maxlag. Against MTS::VARXorder the log-likelihood behind three cells of its AIC table agrees to 1e-12 once its penalty is applied (MTS counts one exogenous series in the penalty whatever their number; pinned in the test)."
+  "tolerance": "statistics 1e-9 relative (observed 4e-13 or better), p-values 1e-8 relative, selected lags and critical values equal",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ts3_closure_parity.py",
+   "tests/reference_parity/_fixtures/ts3_closure_R.json",
+   "tests/reference_parity/_fixtures/ts3_closure_Stata.csv",
+   "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+   "tests/reference_parity/test_hansen_methods_stata_parity.py"
+  ],
+  "note": "Aligned, not bit-exact, because the two R references and Stata disagree on Phillips-Perron. A random walk with drift and a trend-stationary AR(2), 160 periods. ADF (none / constant / trend / drift, lags 0 and 2) against dfuller with MacKinnon p-values and against ur.df; DF-GLS rows of dfgls, maxlag(4) under common_sample=True with the MAIC, SIC and sequential-t orders, and ur.ers on the full sample; the ERS point-optimal test against ur.ers(type = 'P-test') with its BIC lag; KPSS against Stata, ur.kpss and kpss.test; Phillips-Perron Z(t), Z(rho) and p against pperron. Phillips-Perron is settled on Stata only: tseries::pp.test differs from Stata by 3e-6 to 1e-5 and is reproduced to 1e-13 after rescaling the correction term by n^2 / (n^2 - 1) (pinned in the test), while urca::ur.pp differs from both by up to 13% and does not return the Dickey-Fuller statistics at zero lags (-94.25 against n (rho - 1) = -81.79 on the stationary series); the reason for urca's number was not located, so ur.pp is not part of this grade. DF-GLS critical values are StatsPAI's own response surface and are not compared. When no order passes the sequential t test Stata prints -1 and we return 0."
+ },
+ "varsoc": {
+  "status": "bit-exact",
+  "reference": "Stata varsoc (with and without exog()); R MTS::VARXorder",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MTS": "1.2.1"
   },
-  "vec": {
-    "status": "bit-exact",
-    "reference": "Stata vec (Johansen ML, the five trend specifications) with veclmar, vecstable, irf and fcast",
-    "reference_versions": {
-      "Stata": "18 MP"
-    },
-    "tolerance": "log-likelihood, information criteria and determinant 1e-9 relative; coefficients and standard errors 1e-8 (constants and trend terms 1e-7)",
-    "sides": [
-      "py",
-      "Stata"
-    ],
-    "test": [
-      "tests/reference_parity/test_textbook_methods_stata_parity.py",
-      "tests/reference_parity/_fixtures/textbook_methods_Stata.csv",
-      "tests/reference_parity/test_probe_ts_parity.py",
-      "tests/reference_parity/test_var_extensions_parity.py"
-    ],
-    "note": "Three-variable systems: rank 1 and 2, trend none / rconstant / constant / rtrend / trend; adjustment coefficients, short-run coefficients, cointegrating vectors and their standard errors, equation statistics, the LM test and the companion moduli. Impulse responses and forecasts match Stata under sigma_df='unbiased' (Stata divides the residual covariance by T - d; the default is the ML covariance). Restrictions on alpha and beta are compared with Stata in tests/test_b6_vec_lm_svar_bvar.py."
-  }
+  "tolerance": "LL, FPE, AIC, HQIC, SBIC 1e-9 relative; LR 1e-8, its p-value 1e-7",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_textbook_methods_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_methods_Stata.csv",
+   "tests/reference_parity/test_hansen_methods_stata_parity.py",
+   "tests/reference_parity/test_varma_parity.py"
+  ],
+  "note": "Two-variable systems, lags 0 to 4, and lags 0 to 3 with two exogenous variables against Stata, every order on the common sample of maxlag. Against MTS::VARXorder the log-likelihood behind three cells of its AIC table agrees to 1e-12 once its penalty is applied (MTS counts one exogenous series in the penalty whatever their number; pinned in the test)."
+ },
+ "vec": {
+  "status": "bit-exact",
+  "reference": "Stata vec (Johansen ML, the five trend specifications) with veclmar, vecstable, irf and fcast",
+  "reference_versions": {
+   "Stata": "18 MP"
+  },
+  "tolerance": "log-likelihood, information criteria and determinant 1e-9 relative; coefficients and standard errors 1e-8 (constants and trend terms 1e-7)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_textbook_methods_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_methods_Stata.csv",
+   "tests/reference_parity/test_probe_ts_parity.py",
+   "tests/reference_parity/test_var_extensions_parity.py"
+  ],
+  "note": "Three-variable systems: rank 1 and 2, trend none / rconstant / constant / rtrend / trend; adjustment coefficients, short-run coefficients, cointegrating vectors and their standard errors, equation statistics, the LM test and the companion moduli. Impulse responses and forecasts match Stata under sigma_df='unbiased' (Stata divides the residual covariance by T - d; the default is the ML covariance). Restrictions on alpha and beta are compared with Stata in tests/test_b6_vec_lm_svar_bvar.py."
+ }
 }
