@@ -232,7 +232,10 @@ def anova(
     Notes
     -----
     Type I tests each term against the terms listed before it, so the
-    table depends on the order of the formula. Type II tests each term
+    table depends on the order of the formula. The terms are taken as
+    written, as in Stata; R moves interactions behind every main effect
+    (its ``y ~ a * b + x`` is ``a + b + x + a:b``), so write the formula in
+    that order to reproduce ``anova(lm(...))``. Type II tests each term
     against every term that does not contain it (``a`` is tested without
     ``a:b``). Type III tests each term against all other terms with the
     factors coded as sum-to-zero effects (``C(a, Sum)``), whatever contrasts
