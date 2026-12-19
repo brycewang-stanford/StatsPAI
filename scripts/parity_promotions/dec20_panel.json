@@ -1,0 +1,277 @@
+{
+ "xtpoisson": {
+  "status": "bit-exact",
+  "reference": "Stata xtpoisson, re (gamma random effects; plain, exposure(), offset(), irr table); R pglm::pglm(family = poisson, model = 'random')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "pglm": "0.2-4",
+   "maxLik": "1.5-2.2",
+   "stata": "18 MP (born 07 Jun 2023)"
+  },
+  "tolerance": "estimates 1e-8 relative (observed 8e-11 Stata, 2e-10 pglm), standard errors 1e-7 (observed 6e-10), log-likelihood 1e-12, LR test of alpha = 0 at 1e-10, irr p-values 1e-6",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_xtpoisson_re_fixture_parity.py",
+   "tests/reference_parity/_fixtures/xtpoisson_re_Stata.json",
+   "tests/reference_parity/_fixtures/xtpoisson_re_R.json"
+  ],
+  "note": "Two data sets: the 40 x 3 book panel and an unbalanced panel of 150 units with two regressors and an exposure. Stata is run to nrtolerance(1e-13), pglm by Newton-Raphson to a gradient below 1e-13. pglm reports sigma = 1/alpha, mapped to /lnalpha by -log(sigma) with se(sigma)/sigma; it has no exposure or offset, so those rest on Stata alone. Standard errors are vce(oim); StatsPAI differentiates its analytic score numerically. Not covered: robust or cluster variances (the function has none), normal random effects (xtpoisson, re normal)."
+ },
+ "pcdtest": {
+  "status": "bit-exact",
+  "reference": "R plm::pcdtest (cd, lm, sclm, bcsclm, rho, absrho; formula and series interfaces; local tests with w); Stata SSC xtcd2 (CD)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "plm": "2.6-7",
+   "stata": "18 MP",
+   "xtcd2": "4.1"
+  },
+  "tolerance": "statistics 1e-9 relative (observed below 1e-15), p-values 1e-6 (tail areas down to 1e-32, observed 5e-14)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_panel_het_fixture_parity.py",
+   "tests/reference_parity/_fixtures/panel_het_R.json",
+   "tests/reference_parity/_fixtures/panel_het_Stata.json"
+  ],
+  "note": "Balanced and unbalanced 12 x 15 panel: residuals of unit-by-unit OLS (formula interface), a raw series, a row-standardised ring matrix for the local tests, and the residuals of the CCE mean-group fit (1e-8). bcsclm needs a balanced panel on both sides. Stata xtcd2 confirms the CD statistic only (its p-value prints as 0); its CDw, CDw+ and CD* variants are not implemented in sp.pcdtest and are not compared."
+ },
+ "cortab": {
+  "status": "bit-exact",
+  "reference": "R plm::cortab (mean pairwise correlation within and between groups of units)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "plm": "2.6-7"
+  },
+  "tolerance": "1e-9 relative on every cell (observed 3e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_panel_het_fixture_parity.py",
+   "tests/reference_parity/_fixtures/panel_het_R.json"
+  ],
+  "note": "Balanced 12 x 15 panel, three groups of four units. plm returns the lower triangle; the fixture mirrors it. A descriptive table with no standard errors. Unbalanced panels are not compared."
+ },
+ "cips": {
+  "status": "aligned",
+  "reference": "R plm::cipstest (type none / drift / trend, lags 1-3, truncated = FALSE); Stata SSC pescadf t-bar (constant and trend, lags 0-3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "plm": "2.6-7",
+   "stata": "18 MP",
+   "pescadf": "1.0.3"
+  },
+  "tolerance": "CIPS statistic 1e-9 relative against both (observed 2e-14); on residuals of the CCE mean-group fit 1e-8",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_panel_het_fixture_parity.py",
+   "tests/reference_parity/_fixtures/panel_het_R.json",
+   "tests/reference_parity/_fixtures/panel_het_Stata.json"
+  ],
+  "note": "Aligned rather than bit-exact because only the statistic has a reference: sp.cips simulates its p-value and critical values for the panel at hand, while plm and pescadf interpolate Pesaran's table, a documented different procedure (the simulated critical values are screened against the table in test_pcdtest_cips_parity.py). The statistic is the untruncated average of the CADF t ratios. pescadf always censors unit t ratios at Pesaran's bounds; in the one cell where that binds (trend, three lags, one ratio below -6.42) the test shows that censoring ours reproduces pescadf at 1e-9. plm refuses lags = 0; that row rests on pescadf."
+ },
+ "xtmg": {
+  "status": "bit-exact",
+  "reference": "R plm::pmg (mg, dmg, cmg), plm::pcce (model = 'p'), plm::pooltest; Stata SSC xtmg (mg, trend, cce) and xtdcce2 (pooled and mean-group CCE)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "plm": "2.6-7",
+   "stata": "18 MP",
+   "xtmg": "1.0.1",
+   "xtdcce2": "4.7"
+  },
+  "tolerance": "coefficients and standard errors 1e-9 relative (observed below 4e-14); poolability F 1e-9, its p-value 1e-6",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_panel_het_fixture_parity.py",
+   "tests/reference_parity/_fixtures/panel_het_R.json",
+   "tests/reference_parity/_fixtures/panel_het_Stata.json"
+  ],
+  "note": "All four methods, with and without trend, on a balanced and an unbalanced 12 x 15 panel. Pooled CCE standard errors on an unbalanced panel depend on a scaling: cce_scaling='plm' (default) is plm::pcce, cce_scaling='unit' is xtdcce2; both are compared. With trend=True Stata xtmg codes the trend from another origin, so its intercept differs and is compared with plm only; slopes and trend coefficient match Stata. Stata must run with set type double (xtmg stores cross-section averages in the default type). Dynamic CCE (lags of the cross-section averages) is not implemented and not compared."
+ },
+ "xtrc": {
+  "status": "bit-exact",
+  "reference": "Stata xtrc (coefficients, standard errors, parameter-constancy chi2); R plm::pvcm(model = 'random') for delta='swamy'",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "plm": "2.6-7",
+   "stata": "18 MP (born 07 Jun 2023)"
+  },
+  "tolerance": "coefficients, standard errors, chi2 and Delta 1e-9 relative (observed below 2e-14)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_panel_het_fixture_parity.py",
+   "tests/reference_parity/_fixtures/panel_het_Stata.json",
+   "tests/reference_parity/_fixtures/panel_het_R.json"
+  ],
+  "note": "Three panels: Swamy panel 10 x 30 and the heterogeneous 12 x 15 panel, balanced and unbalanced. The default delta='xtrc' is Stata's Sigma (between-unit covariance of the unit OLS slopes); delta='swamy' is plm's Swamy estimator S - mean(V_i), falling back to S when that is not positive definite (both sides). A unit that cannot estimate one coefficient is compared with plm. Stata's vce(bootstrap / jackknife) and the group-specific best linear predictors are not compared."
+ },
+ "pggls": {
+  "status": "bit-exact",
+  "reference": "R plm::pggls (model = pooling / within / fd)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "plm": "2.6-7"
+  },
+  "tolerance": "coefficients and standard errors 1e-9 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pggls_unbalanced_parity.py",
+   "tests/reference_parity/_fixtures/pggls_unbalanced_R.json",
+   "tests/reference_parity/test_pggls_plm_parity.py"
+  ],
+  "note": "Balanced panel: all three models. Unbalanced panel: pooling and fd; panel with holes: pooling. In the remaining unbalanced cells (within; fd across a gap) the matrix plm inverts has a negative eigenvalue, recorded in the fixture; sp.pggls then uses the maximum-likelihood covariance (omega='ml') and is not compared there."
+ },
+ "akm": {
+  "status": "aligned",
+  "reference": "R LeaveOutKSS::leave_out_KSS (plug-in and Kline-Saggio-Solvsten leave-out components, leave_out_level = 'obs', type_algorithm = 'exact'); R lfe felm / compfactor / getfe; Stata reghdfe and felsdvreg",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "LeaveOutKSS": "0.1.1",
+   "lfe": "3.1.1",
+   "stata": "18",
+   "reghdfe": "6.13.1",
+   "felsdvreg": "1.8.0"
+  },
+  "tolerance": "leave-out variance components 1e-8 relative (observed 3.1e-9), plug-in components 1e-9 (observed 7e-11), covariate coefficient and standard error 1e-12, lfe effects 1e-9 absolute, reghdfe saved effects 1e-6",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_akm_R_stata_parity.py",
+   "tests/reference_parity/_fixtures/akm_kss_R.json",
+   "tests/reference_parity/_fixtures/akm_twoway_R.json",
+   "tests/reference_parity/_fixtures/akm_twoway_Stata.json"
+  ],
+  "note": "Aligned rather than bit-exact for two located conventions. (1) Divisor: StatsPAI (like pytwoway) reports person-year moments with divisor n, LeaveOutKSS and R's var use n - 1; the test multiplies ours by n/(n-1) and nothing else differs. (2) Sample: LeaveOutKSS prunes to the leave-one-worker-out connected set (1,725 rows), sp.akm keeps the leave-one-observation-out set (1,727 rows, the same rows as pytwoway); the comparison runs on the rows LeaveOutKSS kept, on which sp.akm drops nothing. The 3e-9 gap on the leave-out components is the reference's iterative solver (its own effects match the dense solution to 3e-10). With and without a control. Not covered by R or Stata: the homoskedastic (Andrews et al.) correction, since lfe::bccorr estimates its traces from random draws (1e-3 between seeds); it rests on pytwoway and the analytic expectation in tests/test_akm.py. leave_out_level = 'matches', the JLA leverages and time effects are not compared."
+ },
+ "metafrontier": {
+  "status": "aligned",
+  "reference": "R metafrontier::metafrontier(method = 'sfa', meta_type = 'deterministic', engine = 'sfaR', objective = 'lp', estimator = 'bc88')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "metafrontier": "0.3.1",
+   "sfaR": "1.0.1"
+  },
+  "tolerance": "group frontier coefficients, metafrontier coefficients, technology gap ratios, TE_group and TE_meta 1e-6 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_frontier_struct_R_parity.py",
+   "tests/reference_parity/_fixtures/frontier_struct_R.json"
+  ],
+  "note": "Aligned rather than bit-exact because the comparison is on envelope='own' (the linear programme constrains each observation against its own group frontier, as the R package does). The default envelope='all' envelops every group frontier at every observation; no R or Stata implementation of it was found and it is checked by its defining identities in the same test file. Half-normal production frontiers; the cost case is covered by a mirror identity, not by R. No standard errors are reported by either side for the LP metafrontier. The stochastic metafrontier (meta_type = 'stochastic', R smfa) is a different estimator and not compared."
+ },
+ "opreg": {
+  "status": "aligned",
+  "reference": "Stata prodest, method(op) valueadded; R prodest::prodestOP",
+  "tolerance": "Simulated unbalanced panel with 31 calendar gaps. Free-input coefficient (stage-1 OLS) 1e-12 against both, polynomial degree 2 and 3. State coefficient: within 1e-5 of R's and 1e-2 of Stata's estimate, with a sum of squares no larger than at either (the references stop their optimisers early).",
+  "note": "sp.opreg is the same function object as sp.olley_pakes; this entry runs the alias itself on the prodest fixtures. Aligned rather than bit-exact because the state coefficient is compared as a minimiser, not a matched number; both references bootstrap their standard errors, which are not compared. The Stata Journal command opreg (st0145), after which the alias is named, adds a survival correction and was not run.",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "prodest": "SSC",
+   "R prodest": "1.0.2"
+  },
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_prodest_dispatcher_parity.py",
+   "tests/reference_parity/_fixtures/prodest_Stata.json",
+   "tests/reference_parity/_fixtures/prodest_R.json"
+  ]
+ },
+ "levpet": {
+  "status": "aligned",
+  "reference": "Stata prodest, method(lp) valueadded; R prodest::prodestLP",
+  "tolerance": "Simulated unbalanced panel with 31 calendar gaps. Free-input coefficient (stage-1 OLS) 1e-12 against both, polynomial degree 2 and 3. State coefficient: within 1e-5 of R's and 1e-2 of Stata's estimate, with a sum of squares no larger than at either (the references stop their optimisers early).",
+  "note": "sp.levpet is the same function object as sp.levinsohn_petrin; this entry runs the alias itself on the prodest fixtures. Aligned rather than bit-exact because the state coefficient is compared as a minimiser, not a matched number; both references bootstrap their standard errors, which are not compared. The Stata Journal command levpet (st0060), after which the alias is named, was not run.",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "prodest": "SSC",
+   "R prodest": "1.0.2"
+  },
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_prodest_dispatcher_parity.py",
+   "tests/reference_parity/_fixtures/prodest_Stata.json",
+   "tests/reference_parity/_fixtures/prodest_R.json"
+  ]
+ },
+ "acf": {
+  "status": "aligned",
+  "reference": "R prodest::prodestACF (Stata prodest, method(lp) acf is covered under the canonical name)",
+  "tolerance": "Coefficients within 1e-5 relative of R prodestACF (observed 2.4e-6), polynomial degree 2",
+  "note": "sp.acf is the same function object as sp.ackerberg_caves_frazer (not the autocorrelation function); this entry runs the alias itself. StatsPAI returns an exact root of the just-identified moment conditions, the one nearest the first stage; R stops within 1e-5 of that root with criterion 9e-16, hence aligned. Stata's Nelder-Mead stops at a point that is not a root and is covered in test_prodest_parity.py, not here. Bootstrap standard errors are not compared.",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "prodest": "SSC",
+   "R prodest": "1.0.2"
+  },
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_prodest_dispatcher_parity.py",
+   "tests/reference_parity/_fixtures/prodest_Stata.json",
+   "tests/reference_parity/_fixtures/prodest_R.json"
+  ]
+ },
+ "prod_fn": {
+  "status": "aligned",
+  "reference": "Stata prodest (method op / lp / wrdg) and R prodest (prodestOP / prodestLP / prodestACF), through the dispatcher",
+  "tolerance": "Simulated unbalanced panel with 31 calendar gaps. Free-input coefficient (stage-1 OLS) 1e-12 against both, polynomial degree 2 and 3. State coefficient: within 1e-5 of R's and 1e-2 of Stata's estimate, with a sum of squares no larger than at either (the references stop their optimisers early). method='acf' (the default) within 1e-5 of R prodestACF. method='wrdg' with convention='prodest', vce='unadjusted': coefficients and variances 1e-8 against Stata.",
+  "note": "The dispatcher routes to the four estimators; each route is run here on the prodest fixtures with the tolerances of its canonical name. Aligned rather than bit-exact because the state coefficient is compared as a minimiser, not a matched number; both references bootstrap their standard errors, which are not compared. method='wrdg' is compared under convention='prodest' only: its default estimates the Markov slope that both prodest implementations fix at one, and has no reference. functional_form='translog' and boot_reps are not compared.",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "prodest": "SSC",
+   "R prodest": "1.0.2"
+  },
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_prodest_dispatcher_parity.py",
+   "tests/reference_parity/_fixtures/prodest_Stata.json",
+   "tests/reference_parity/_fixtures/prodest_R.json"
+  ]
+ }
+}

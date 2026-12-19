@@ -1,0 +1,89 @@
+{
+ "risk_class_selection": {
+  "kind": "no_reference",
+  "reason": "The function implements the pipeline of one 2026 paper (probit risk model, the insurer's standard risk class, Hendren's implicit tax up to the 80th percentile, bootstrap intervals). No R package or Stata command implements it, so there is nothing to compare with.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): no match for 'adverse selection', 'Hendren', 'risk class' (two unrelated hits: AIGovernance, insuranceData), 'unravel' (four unrelated hits). Stata: `ssc describe adverse` r(601), `ssc describe hendren` r(601); `search adverse selection, all` and `search risk classification insurance, all` list no package. GitHub repository search 'Hendren pooled price ratio': no result.",
+  "nearest_reference": "none; its probit first stage is an ordinary probit and its Scenario 1 equals sp.pooled_price_ratio on the class (asserted)",
+  "evidence": "tests/reference_parity/test_risk_class_selection_known_truth.py: parameters and t80 recover the population values of a known DGP; bootstrap SE tracks the Monte Carlo spread; interval coverage."
+ },
+ "efc_welfare": {
+  "kind": "no_reference",
+  "reason": "The Einav-Finkelstein-Cullen welfare calculation (linear demand and average-cost curves from price variation, then the efficient price and the welfare triangle) has no R package or Stata command; the authors' numbers are published tables. Re-deriving the same formulas in R or Stata by hand would not be an independent implementation.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): no match for 'adverse selection' or 'Einav'. Stata: `ssc describe efc` r(601), `ssc describe adverse` r(601); `search adverse selection, all` and `search welfare cost selection, all` list no package. GitHub repository search 'adverse selection Einav Finkelstein Cullen': no result.",
+  "nearest_reference": "none",
+  "evidence": "tests/external_parity/test_efc2010_appendix_table_a2.py reproduces the published welfare numbers from the published coefficients (external-replication); tests/test_adverse_selection.py and tests/test_efc_nonlinear_demand.py cover the identities."
+ },
+ "pooled_price_ratio": {
+  "kind": "no_reference",
+  "reason": "Hendren's pooled price ratio T(r) = E[P/(1-P) | P >= r] (1-r)/r and the implicit tax are a closed-form functional of a distribution of loss probabilities. No R package or Stata command computes it.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): no match for 'Hendren' or 'adverse selection'. Stata: `ssc describe hendren` r(601); `search adverse selection, all` lists no package. GitHub repository search 'Hendren pooled price ratio': no result.",
+  "nearest_reference": "none",
+  "evidence": "tests/reference_parity/test_pooled_price_ratio_closed_forms.py: exact values for a discrete distribution, the closed forms for uniform and beta risks, weights equal to duplicated rows."
+ },
+ "bayes_frontier": {
+  "kind": "no_reference",
+  "reason": "A Bayesian stochastic frontier sampler has no counterpart in R or Stata, so the posterior cannot be compared. The deterministic core, the log-likelihood with the inefficiencies integrated out, is pinned to Stata's frontier and xtfrontier.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): 'Bayesian stochastic frontier' has no match; the 16 packages matching 'stochastic frontier' (frontier, sfaR, sfa, npsf, Benchmarking, ...) are maximum-likelihood or nonparametric. r-universe search 'bayesian stochastic frontier' returns no frontier sampler. Stata: `bayes: frontier y x1 x2` returns r(198) (recorded in the fixture); `ssc describe bsfa`, `bayessfa`, `sfbayes` all r(601); `search Bayesian stochastic frontier, all` lists no package. GitHub search (language R / Stata): two applied analyses in R, no package.",
+  "nearest_reference": "Stata frontier / xtfrontier, ti and R sfaR are maximum-likelihood fits of the same density, not posteriors",
+  "evidence": "tests/reference_parity/test_bayes_frontier_likelihood_stata.py (new): the marginal log-likelihood evaluated at Stata's ML estimates equals Stata's e(ll) at 1e-11 (observed 8e-15) for exponential, half-normal and truncated-normal inefficiency, production and cost, cross-section and time-invariant panel; Stata's optimum is a stationary point of it; a screen (S) puts the posterior slope means within half a Stata standard error of the ML estimates. This moves the function from unverified to analytical-only."
+ },
+ "translog_design": {
+  "kind": "not_numeric",
+  "reason": "The function only builds regressors: the inputs, half their squares and their pairwise products. It is a data utility with no estimate of its own, so a cross-language comparison would compare arithmetic on columns.",
+  "checked": "Read the source (src/statspai/frontier/malmquist.py) and tests/reference_parity/test_translog_design_parity.py: the output columns are l, k, 0.5 l^2, 0.5 k^2, l k and nothing is estimated. tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): 'translog' matches micEcon only; its exports (translogEst, translogCostEst, translogDeriv, translogEla, translogHessian, ...) are estimation and post-estimation functions, listed today with ls('package:micEcon').",
+  "nearest_reference": "R micEcon::translogEst (an estimator, not a design-matrix builder)",
+  "evidence": "tests/reference_parity/test_translog_design_parity.py (exact feature values)."
+ },
+ "te_rank": {
+  "kind": "not_numeric",
+  "reason": "The function sorts the efficiency scores of a fitted frontier and adds a rank column. It is a data utility with no estimate of its own; the scores come from sp.frontier, which carries its own parity grade.",
+  "checked": "Read src/statspai/frontier/te_tools.py: a sort and a rank over result.efficiency(); with_ci=True delegates to FrontierResult.efficiency_ci (parametric bootstrap).",
+  "evidence": "tests/reference_parity/test_closed_form_identities.py::test_te_rank_and_te_summary_describe_the_same_scores."
+ },
+ "te_summary": {
+  "kind": "not_numeric",
+  "reason": "The function returns descriptive statistics (n, mean, sd, quantiles) of the efficiency scores of a fitted frontier. It is a data utility with no estimate of its own; the scores come from sp.frontier, which carries its own parity grade.",
+  "checked": "Read src/statspai/frontier/te_tools.py: one describe-style row over result.efficiency().",
+  "evidence": "tests/reference_parity/test_closed_form_identities.py::test_te_rank_and_te_summary_describe_the_same_scores."
+ },
+ "leave_out_mean": {
+  "kind": "not_numeric",
+  "reason": "The function computes, for each row, the (weighted) mean of a column over the other rows of its group. It is a data utility with no estimate of its own, and neither R nor Stata ships a command for it; users write it as (group sum - own value) / (group count - 1).",
+  "checked": "Stata: `ssc describe loo` r(601), `ssc describe leaveoneout` r(601); `search leave-out mean, all` returns cv_regress and xtdyngcce, neither of which computes a leave-out group mean. tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): 'leave-one-out mean|peer effect' matches four peer-effect estimators (AsyPeer, CDatanet, PartialNetwork, QuantilePeer), no utility of this kind.",
+  "evidence": "tests/reference_parity/test_leave_out_mean_identity.py: equality with a brute-force loop, with weights, two keys, excluded rows and missing keys."
+ },
+ "panel_compare": {
+  "kind": "not_numeric",
+  "reason": "The function fits the same formula with several sp.panel methods and lays the results side by side. It is orchestration: every number in the table is produced by sp.panel, which is compared with R and Stata under its own name.",
+  "checked": "Read src/statspai/panel/panel_reg.py::panel_compare: a loop over panel(method=...) and a concatenation; tests/reference_parity/test_oct2026_fourth_pass.py::test_panel_compare_within_column_is_the_fe_fit asserts the column equals the direct fit.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (identity with the direct sp.panel fit)."
+ },
+ "blp_instruments": {
+  "kind": "python_reference_only",
+  "reason": "The only implementation of these characteristics-based instruments (sums over the firm's other products and over rival products) outside StatsPAI is pyblp.build_blp_instruments, a Python library. The R and Stata BLP packages take instruments from the user.",
+  "checked": "R BLPestimatoR 0.3.4 (CRAN): NAMESPACE read from the source tarball today; it exports BLP_data, estimateBLP, get_elasticities, simulate_BLP_dataset and wrappers, no instrument builder. Stata: `ssc describe blp` rc 0 and `ssc describe rcl` rc 0 are estimation commands whose descriptions list no instrument construction; `ssc describe blpinst` r(601); `search BLP instruments, all` lists only st0408 (the blp estimator). GitHub search 'BLP instruments language:Stata': no result.",
+  "nearest_reference": "pyblp 1.2.0 build_blp_instruments (Python)",
+  "evidence": "tests/reference_parity/test_berry_logit_pyblp_parity.py: every instrument column equals pyblp's at 1e-11 on the frozen fixture berry_logit_pyblp.json."
+ },
+ "choo_siow": {
+  "kind": "reference_unavailable",
+  "reason": "The one R implementation of the Choo-Siow model, TraME-R (Galichon and co-authors, GitHub only, last pushed 2018), does not build on this machine. The function is compared instead with cupid_matching, the Python package of Galichon and Salanie.",
+  "checked": "remotes::install_github('TraME-Project/TraME-R') into a private library on R 4.5.2 / macOS arm64: version 0.5.1 compiles and then fails at link time with `ld: library 'emutls_w' not found` (its Makevars asks for a gfortran runtime that is not installed), after its dependency snowfall was installed. TraME-Project/TraME is the C++ library, not an R package. tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): 'marriage market|matching market|transferable utility' matches CoopGame, MarketMatching, TUGLab, none of which estimates the Choo-Siow model. Stata: `ssc describe choosiow` r(601), `ssc describe marriage` r(601); `search Choo Siow, all` and `search marriage market, all` list no package.",
+  "nearest_reference": "cupid_matching 1.3 (Python, MIT); TraME-R 0.5.1 (R, GPL-2, unmaintained)",
+  "evidence": "tests/reference_parity/test_choo_siow_cupid_parity.py: beta and its covariance against cupid's Poisson GLM at 1e-9, the IPFP equilibrium at 1e-10, the nonparametric surplus at 1e-12, known-truth recovery."
+ },
+ "ddc": {
+  "kind": "python_reference_only",
+  "reason": "No R package or Stata command estimates a single-agent dynamic discrete choice model by nested fixed point. The available references are Rust's (1987) published tables and ruspy, a Python library.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 (26,139 packages; title and description searched): no match for 'dynamic discrete choice', 'Rust (1987)' or 'nested fixed point'. r-universe search 'dynamic discrete choice': no estimator among the hits. Stata: `ssc describe ddc`, `nfxp`, `rust` all r(601); `search dynamic discrete choice, all` and `search nested fixed point, all` list no package. GitHub search (language R / Stata): one paper replication archive in Stata, no package.",
+  "nearest_reference": "ruspy (OpenSourceEconomics, Python, MIT)",
+  "evidence": "tests/external_parity/test_rust1987_bus.py: Rust (1987) published estimates and ruspy's replication (transition counts, likelihood, parameters); tests/test_ddc.py and tests/test_ddc_full_beta.py for known-truth recovery."
+ },
+ "wooldridge_prod": {
+  "kind": "different_estimand",
+  "reason": "Both reference implementations (Stata prodest, method(wrdg) and R prodestWRDG) impose a unit-slope Markov process for productivity. The default of sp.wooldridge_prod estimates that slope by GMM, which is a different estimator; on the parity panel (true rho = 0.7) the references put the capital coefficient at -0.64 and -0.79 against a true 0.30. The function is graded on its default.",
+  "checked": "Re-ran tests/reference_parity/test_prodest_parity.py and the new test_prodest_dispatcher_parity.py today on the frozen fixtures prodest_Stata.json / prodest_R.json: convention='prodest', vce='unadjusted' reproduces Stata's stacked 2SLS coefficients and variances at 1e-8 (degree 2 and 3) and R's variant is rebuilt at 1e-12; the default GMM recovers 0.60 / 0.30 / 0.70 within 0.05 / 0.10 / 0.05. The function already has an explicit analytical-only entry in scripts/build_parity_index.py, so it is not repeated in the promotions.",
+  "nearest_reference": "Stata prodest, method(wrdg); R prodest::prodestWRDG (both unit-slope)",
+  "evidence": "tests/reference_parity/test_prodest_parity.py (known truth on the default; exact match under convention='prodest')."
+ }
+}
