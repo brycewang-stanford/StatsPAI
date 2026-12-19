@@ -416,9 +416,15 @@ def rdit(
         # standard error was reported all the same (until 2026-12).
         cl_vals = df[cluster].to_numpy()[donut_mask][in_bw]
         if pd.isna(cl_vals).any():
-            raise ValueError(
+            from ..exceptions import DataInsufficient
+
+            raise DataInsufficient(
                 f"sp.rdit: cluster column '{cluster}' has missing values "
-                "inside the bandwidth."
+                "inside the bandwidth.",
+                recovery_hint=(
+                    "Drop the rows with a missing cluster identifier, or fill "
+                    "the identifier in, before calling sp.rdit."
+                ),
             )
         se_all, n_clusters = _cluster_se(X, resid, w, cl_vals)
     else:
