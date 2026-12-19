@@ -39820,11 +39820,12 @@ def _build_registry() -> None:
             name="overlap_weighted_did",
             category="causal",
             description=(
-                "Overlap-weighted 2×2 DiD. Weights observations by "
-                "e(X)(1-e(X)), where e(X) is the estimated propensity score, "
-                "placing highest weight on units with the most overlap between "
-                "treated and control covariate distributions. Useful when "
-                "overlap is poor at the tails."
+                "Overlap-weighted 2×2 DiD. Weights treated observations by "
+                "1-e(X) and controls by e(X), where e(X) is the estimated "
+                "propensity score, so both groups are tilted to the population "
+                "with density proportional to e(X)(1-e(X)): the units with the "
+                "most overlap between treated and control covariate "
+                "distributions. Useful when overlap is poor at the tails."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),

@@ -3,9 +3,11 @@ Overlap-weighted Difference-in-Differences (Economics Letters 2025).
 
 Standard DID weights every unit equally; this amplifies extreme-propensity
 units that barely overlap with the opposite group. **Overlap weighting**
-— ``w_i = e(X_i) * (1 - e(X_i))`` — focuses the ATT on the subpopulation
-where treatment assignment is most uncertain, the same sub-group where
-RCTs pay the most attention.
+tilts both groups to the same target population, with density
+proportional to ``e(X) * (1 - e(X))``: a treated unit gets weight
+``1 - e(X_i)`` and a control unit ``e(X_i)``. That population is the
+one where treatment assignment is most uncertain, the same sub-group
+where RCTs pay the most attention.
 
 This module ports Li, Morgan & Zaslavsky's (JASA 2018) overlap weighting
 into the DID setting, as derived in Economics Letters 2025. Two
@@ -77,7 +79,24 @@ def overlap_weighted_did(
     Returns
     -------
     CausalResult
-        ``estimand = 'ATT (overlap)'``. The SE is a bootstrap of the
+        ``estimand = 'ATT (overlap)'``: the difference of the weighted
+        pre-to-post changes, with weight ``1 - e(X)`` on treated rows and
+        ``e(X)`` on control rows (Li, Morgan and Zaslavsky's overlap
+        weights, which balance the covariates between the two groups). On
+        a two-period panel this is the overlap-weighted (ATO) contrast of
+        the outcome change, as R ``PSweight(weight = "overlap")`` computes
+        on ``y_post - y_pre`` when given the same propensity score. The
+        default ``ps_model='logit'`` is scikit-learn's ridge-penalised
+        logit (``C = 1``); pass ``LogisticRegression(C=np.inf)`` for the
+        maximum-likelihood fit. Scores are clipped to [0.02, 0.98].
+
+        .. versionchanged:: 1.60.1
+           Every row was weighted by ``e(X) * (1 - e(X))`` before, treated
+           and control alike. Those weights do not balance the covariates
+           between the groups, so the estimate was biased whenever the
+           outcome trend depended on ``X``, the case the weighting is for.
+
+        The SE is a bootstrap of the
         weighted cell means with the propensity weights held fixed. Without
         ``id`` the rows are resampled independently, which is right for
         repeated cross-sections and conservative on a panel: about 1.9
@@ -182,9 +201,14 @@ def overlap_weighted_did(
             ps_model.fit(X, T)
             e = positive_class_proba(ps_model, X, context="overlap_did(ps_model=)")
         e = np.clip(e, 0.02, 0.98)
-        w = e * (1.0 - e)  # Overlap weight
+        # Overlap (ATO) weights: tilting function h = e (1 - e), so a
+        # treated row gets h / e = 1 - e and a control row h / (1 - e) = e.
+        # Both groups are then weighted to the same covariate distribution.
+        w = np.where(T == 1, 1.0 - e, e)
+        tilt = e * (1.0 - e)
     else:
         w = np.ones(len(df))
+        tilt = w
 
     df["_w"] = w
     # Weighted means per (treat, time)
@@ -259,7 +283,7 @@ def overlap_weighted_did(
         n_obs=int(len(df)),
         model_info={
             "ps_model": str(ps_model),
-            "mean_overlap_weight": float(w.mean()),
+            "mean_overlap_weight": float(tilt.mean()),
             "bootstrap": "units" if id is not None else "rows",
             "reference": (
                 "Li, Morgan, Zaslavsky (JASA 2018); " "Econ Letters 2025 overlap DID"

@@ -575,17 +575,27 @@ def pretrends_test(
         ``'auto'``: the estimator's own convention. ``'f'`` when the
         result's ``model_info['pretrend_test']`` is an F test (it records
         ``df_denom``, as :func:`event_study` does: a clustered regression,
-        tested like Stata's ``test`` after ``reghdfe``); ``'wald'``
-        otherwise (influence-function estimators such as
-        :func:`callaway_santanna` and :func:`did_imputation`, whose
-        reference implementations report a chi-squared Wald test).
+        tested like Stata's ``test`` after ``reghdfe``; so does
+        :func:`did_imputation` with ``pretrends=``, as Stata
+        ``did_imputation``); ``'wald'`` otherwise (influence-function
+        estimators such as :func:`callaway_santanna`, whose reference
+        implementations report a chi-squared Wald test).
         ``'wald'``: chi-squared test statistic.
         ``'f'``: scaled F-statistic ``W / K`` on ``(K, d)`` degrees of
-        freedom, where ``d`` is ``model_info['df_resid']`` when present,
-        otherwise ``G - 1`` when the result records ``n_clusters`` (Stata's
-        ``test`` after a clustered regression), otherwise ``n_obs - K``.
-        On an :func:`event_study` result this reproduces
-        ``model_info['pretrend_test']``.
+        freedom, where ``d`` is the denominator of the estimator's own F
+        test (``model_info['pretrend_test']['df_denom']``) when it records
+        one, otherwise ``model_info['df_resid']`` when present, otherwise
+        ``G - 1`` when the result records ``n_clusters`` (Stata's ``test``
+        after a clustered regression), otherwise ``n_obs - K``. On an
+        :func:`event_study` result this reproduces
+        ``model_info['pretrend_test']``; on a :func:`did_imputation` result
+        with ``pretrends=`` it reproduces Stata ``did_imputation``'s
+        ``e(pre_F)`` / ``e(pre_p)`` on ``e(pre_df)`` degrees of freedom.
+
+        .. versionchanged:: 1.60.1
+           The denominator of the estimator's own test takes precedence. A
+           :func:`did_imputation` result was tested on ``n_obs - K``
+           denominator degrees of freedom before.
     alpha : float, default 0.05
         Significance level.
     window : tuple of (lo, hi), optional
@@ -686,6 +696,17 @@ def pretrends_test(
     elif test_type == "f":
         df_resid = None
         if hasattr(result, "model_info") and isinstance(result.model_info, dict):
+            own = result.model_info.get("pretrend_test")
+            if isinstance(own, dict) and own.get("df_denom") is not None:
+                # The estimator's own F test names its denominator (G - 1
+                # for event_study; the auxiliary regression's cluster count
+                # less one for did_imputation, as Stata's e(pre_df)).
+                df_resid = int(own["df_denom"])
+        if (
+            df_resid is None
+            and hasattr(result, "model_info")
+            and isinstance(result.model_info, dict)
+        ):
             df_resid = result.model_info.get("df_resid", None)
             n_clusters = result.model_info.get("n_clusters", None)
             if df_resid is None and n_clusters is not None and int(n_clusters) > 1:
