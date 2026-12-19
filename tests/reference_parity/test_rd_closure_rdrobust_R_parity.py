@@ -54,6 +54,8 @@ import statspai as sp
 
 FX = pathlib.Path(__file__).parent / "_fixtures"
 R = json.loads((FX / "rd_closure_rdrobust_R.json").read_text(encoding="utf-8"))
+HC1 = json.loads((FX / "rd_closure_hc1_R.json").read_text(encoding="utf-8"))
+HC1_STATA = json.loads((FX / "rd_closure_hc1_Stata.json").read_text(encoding="utf-8"))
 DF = pd.read_csv(FX / "rd_closure.csv", float_precision="round_trip")
 
 RTOL = 1e-6
@@ -421,24 +423,23 @@ def test_rd_distributional_design_is_rdrobust_on_indicators(key):
 
 @pytest.mark.parametrize("key", sorted(_DIST))
 def test_rd_distribution_cdf_effect(key):
-    """The CDF jump is rdrobust's; its SE follows a stated convention.
+    """The CDF jump is rdrobust's; its SE is the HC1 sandwich.
 
-    ``cdf_se`` is the weighted-least-squares formula s^2 (X'WX)^-1 with
-    s^2 = sum(w e^2) / (sum(w) - k): the residual variance is a kernel-weighted
-    mean. ``lm(weights = w)`` divides by n - k instead, so the two differ by
-    exactly sqrt((n - k) / (sum(w) - k)) (1.41 here), which is what is
-    asserted.
+    ``cdf_se`` against ``sandwich::vcovHC(lm(weights = K), "HC1")`` and, at
+    the two fixed bandwidths, Stata ``regress [aw = K], vce(robust)``.
     """
     ref = R["dist"][key]
     rows = ref["rows"]
     res = _quiet(sp.rd_distribution, DF, y="y", running="x", n_boot=20, **_DIST[key])
     np.testing.assert_allclose(res.y_at_quantile, [q["y_q"] for q in rows], rtol=1e-12)
     np.testing.assert_allclose(res.cdf_effect, [q["jump"] for q in rows], rtol=1e-10)
-    k = 4
-    lm_se = np.array(
-        [q["lm_se_jump"] * np.sqrt((q["n_w"] - k) / (q["sum_w"] - k)) for q in rows]
-    )
-    np.testing.assert_allclose(res.cdf_se, lm_se, rtol=1e-10)
+    hc = HC1["dist"][key]["rows"]
+    np.testing.assert_allclose(res.cdf_effect, [q["jump"] for q in hc], rtol=1e-10)
+    np.testing.assert_allclose(res.cdf_se, [q["se_jump"] for q in hc], rtol=1e-10)
+    if key != "default":
+        st = HC1_STATA["dist_" + key]
+        np.testing.assert_allclose(res.cdf_effect, [q["jump"] for q in st], rtol=1e-10)
+        np.testing.assert_allclose(res.cdf_se, [q["se_jump"] for q in st], rtol=1e-10)
 
 
 def test_rd_distribution_qte_screen_against_qte_rd():

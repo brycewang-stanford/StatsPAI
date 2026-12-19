@@ -18,7 +18,7 @@ import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient
-from ._core import _kernel_fn
+from ._core import _kernel_fn, _kernel_wls_hc1
 
 
 @dataclass
@@ -183,6 +183,15 @@ def rd_distribution(
         ``qte`` with bootstrap ``se`` / ``ci_lower`` / ``ci_upper``, and
         ``cdf_effect`` with ``cdf_se``, at each requested quantile.
 
+    .. versionchanged:: 1.60.1
+       ``cdf_se`` is the heteroskedasticity-robust (HC1) sandwich of
+       the kernel-weighted fit, ``(X'WX)^-1 X'W diag(e^2) W X (X'WX)^-1``
+       times ``n/(n-k)`` with ``n`` the rows of positive weight. It equals
+       R ``sandwich::vcovHC(type = "HC1")`` on ``lm(weights =)`` and Stata
+       ``regress [aw], vce(robust)``. Earlier versions used
+       ``sum(w e^2) / (sum(w) - k) * (X'WX)^-1``, which treats kernel
+       weights as precision weights and overstated the standard error.
+
     Notes
     -----
     Until the 2026-10 fix ``qte`` held what is now ``cdf_effect``: a change
@@ -237,14 +246,7 @@ def rd_distribution(
                     R[mask] * treat[mask],
                 ]
             )
-            Wd = np.diag(weights[mask])
-            beta = np.linalg.solve(Xb.T @ Wd @ Xb, Xb.T @ Wd @ ind[mask])
-            resid = ind[mask] - Xb @ beta
-            sigma2 = float(
-                (weights[mask] * resid**2).sum()
-                / max(weights[mask].sum() - Xb.shape[1], 1)
-            )
-            cov = sigma2 * np.linalg.pinv(Xb.T @ Wd @ Xb)
+            beta, cov = _kernel_wls_hc1(Xb, ind[mask], weights[mask])
             cdf_effect[j] = float(beta[2])
             cdf_se[j] = float(np.sqrt(max(cov[2, 2], 0.0)))
         except np.linalg.LinAlgError:  # pragma: no cover

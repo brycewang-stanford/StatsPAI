@@ -185,23 +185,28 @@
  },
  "rd_distribution": {
   "status": "aligned",
-  "reference": "R rdrobust::rdrobust (CDF jump) and stats::lm (its SE); QTE.RD::rd.qte as a screen for the quantile effects",
+  "reference": "R rdrobust::rdrobust (CDF jump), stats::lm + sandwich::vcovHC(type = 'HC1') (its SE); Stata regress [aw], vce(robust); QTE.RD::rd.qte as a screen for the quantile effects",
   "reference_versions": {
    "R": "R version 4.5.2 (2025-10-31)",
    "rdrobust": "4.1.3",
-   "QTE.RD": "1.2.0"
+   "sandwich": "3.1.1",
+   "QTE.RD": "1.2.0",
+   "Stata": "18 MP"
   },
-  "tolerance": "cdf_effect 1e-10; cdf_se 1e-10 after the stated degrees-of-freedom factor; qte within 2 bootstrap SE of QTE.RD (screen)",
+  "tolerance": "cdf_effect and cdf_se 1e-10 relative, both references; qte within 2 bootstrap SE of QTE.RD (screen)",
   "sides": [
    "py",
-   "R"
+   "R",
+   "Stata"
   ],
   "test": [
    "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
    "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json",
-   "tests/reference_parity/_fixtures/rd_closure_qte_R.json"
+   "tests/reference_parity/_fixtures/rd_closure_qte_R.json",
+   "tests/reference_parity/_fixtures/rd_closure_hc1_R.json",
+   "tests/reference_parity/_fixtures/rd_closure_hc1_Stata.json"
   ],
-  "note": "cdf_effect equals rdrobust's conventional estimate on the indicators. Standard errors use s^2 = sum(w e^2)/(sum(w) - k), a kernel-weighted residual variance; lm / regress [aw] divide by n - k. The test asserts the exact ratio sqrt((n-k)/(sum(w)-k)) (about 1.41 with a triangular kernel) at 1e-10, so the SE is tied to the reference but is not the reference's number. The quantile effects invert the local-linear CDF; QTE.RD uses local-linear quantile regression, a different smoother of the same quantity, so that comparison is a screen (largest gap 0.6 SE) and carries no grade. Bootstrap SEs of qte are not compared."
+  "note": "cdf_effect equals rdrobust's conventional estimate on the indicators; cdf_se equals the HC1 sandwich in R and (at the two fixed bandwidths) Stata. Standard errors are the HC1 sandwich of the kernel-weighted fit (changed in this round; they were s^2 (X'WX)^-1 with s^2 = sum(w e^2)/(sum(w) - k), 12% to 38% larger on this fixture). Graded aligned, not bit-exact, because of the headline: the quantile effects invert the local-linear CDF, while QTE.RD uses local-linear quantile regression, a different smoother of the same quantity, so that comparison is a screen (largest gap 0.6 SE). Bootstrap SEs of qte are not compared."
  },
  "rdit": {
   "status": "bit-exact",
@@ -244,54 +249,69 @@
   "note": "Eight candidate covariates, h = 0.4 and 0.7, triangular kernel. The penalty rule is scikit-learn's (100 log-spaced penalties from alpha_max to alpha_max/1000, five consecutive folds, smallest mean test MSE); the R script replays that rule with glmnet as the solver, so what is independent is the solver and the post-selection fit, not the rule. This is cross-validated selection, not the rigorous-penalty double selection of hdm::rlassoEffect, which would select differently. The automatic bandwidth (StatsPAI's own rule of thumb) is not covered."
  },
  "kink_unified": {
-  "status": "aligned",
-  "reference": "R stats::lm with triangular weights and rdrobust::rdrobust (conventional; deriv = 0 and p = 1, deriv = 1) for the jump and the kink",
+  "status": "bit-exact",
+  "reference": "R stats::lm with triangular weights + sandwich::vcovHC(type = 'HC1'), rdrobust::rdrobust (conventional; deriv = 0 and p = 1, deriv = 1) for the point estimates; Stata regress [aw], vce(robust)",
   "reference_versions": {
    "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1",
+   "Stata": "18 MP",
    "rdrobust": "4.1.3"
   },
-  "tolerance": "estimates 1e-10 (observed 3e-14); SEs 1e-10 after the stated degrees-of-freedom factor",
+  "tolerance": "1e-10 relative on the jump, the kink and both standard errors, both references (observed 1e-13)",
   "sides": [
    "py",
-   "R"
+   "R",
+   "Stata"
   ],
   "test": [
    "tests/reference_parity/test_rd_closure_wls_parity.py",
-   "tests/reference_parity/_fixtures/rd_closure_wls_R.json"
+   "tests/reference_parity/_fixtures/rd_closure_wls_R.json",
+   "tests/reference_parity/_fixtures/rd_closure_hc1_R.json",
+   "tests/reference_parity/_fixtures/rd_closure_hc1_Stata.json"
   ],
-  "note": "Default bandwidth (IQR of the score) and h = 0.4. Standard errors use s^2 = sum(w e^2)/(sum(w) - k), a kernel-weighted residual variance; lm / regress [aw] divide by n - k. The test asserts the exact ratio sqrt((n-k)/(sum(w)-k)) (about 1.41 with a triangular kernel) at 1e-10, so the SE is tied to the reference but is not the reference's number. The third output, bunching_elasticity and its SE, is the function's own ratio and has no reference: NOT covered."
+  "note": "Default bandwidth (IQR of the score; R only) and h = 0.4 (R and Stata). Standard errors are the HC1 sandwich of the kernel-weighted fit (changed in this round; they were s^2 (X'WX)^-1 with s^2 = sum(w e^2)/(sum(w) - k), 12% to 38% larger on this fixture). NOT covered: the third output, bunching_elasticity and its SE, is the function's own ratio and has no reference; the grade is for rdd_effect / rdd_se / rkd_effect / rkd_se."
  },
  "rd_multi_score": {
-  "status": "aligned",
-  "reference": "R stats::lm(y ~ x1 + x2 + t + t:x1 + t:x2, weights = K(min score / h))",
+  "status": "bit-exact",
+  "reference": "R stats::lm(y ~ x1 + x2 + t + t:x1 + t:x2, weights = K(min score / h)) + sandwich::vcovHC(type = 'HC1'); Stata regress [aw], vce(robust)",
   "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)"
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1",
+   "Stata": "18 MP"
   },
-  "tolerance": "estimate 1e-10 (observed 2e-15); SE 1e-10 after the stated degrees-of-freedom factor",
+  "tolerance": "1e-10 relative on the estimate and the standard error, both references (observed 1e-13)",
   "sides": [
    "py",
-   "R"
+   "R",
+   "Stata"
   ],
   "test": [
    "tests/reference_parity/test_rd_closure_wls_parity.py",
-   "tests/reference_parity/_fixtures/rd_closure_wls_R.json"
+   "tests/reference_parity/_fixtures/rd_closure_wls_R.json",
+   "tests/reference_parity/_fixtures/rd_closure_hc1_R.json",
+   "tests/reference_parity/_fixtures/rd_closure_hc1_Stata.json"
   ],
-  "note": "Two scores, treated when both cross, default bandwidth and h = 0.5. Standard errors use s^2 = sum(w e^2)/(sum(w) - k), a kernel-weighted residual variance; lm / regress [aw] divide by n - k. The test asserts the exact ratio sqrt((n-k)/(sum(w)-k)) (about 1.41 with a triangular kernel) at 1e-10, so the SE is tied to the reference but is not the reference's number. The reference is the regression the docstring describes, not a dedicated package: rddapp 1.3.3 (multiple-assignment RD) implements other estimators (centering, univariate, frontier) and could not be loaded here (tcltk needs X11)."
+  "note": "Two scores, treated when both cross, default bandwidth (R only) and h = 0.5 (R and Stata). Standard errors are the HC1 sandwich of the kernel-weighted fit (changed in this round; they were s^2 (X'WX)^-1 with s^2 = sum(w e^2)/(sum(w) - k), 12% to 38% larger on this fixture). The reference is the regression the docstring describes, not a dedicated package: rddapp 1.3.3 (multiple-assignment RD) implements other estimators (centering, univariate, frontier) and could not be loaded here (tcltk needs X11)."
  },
  "multi_score_rd": {
-  "status": "aligned",
-  "reference": "R stats::lm (alias of sp.rd_multi_score)",
+  "status": "bit-exact",
+  "reference": "R stats::lm + sandwich::vcovHC(type = 'HC1'); Stata regress [aw], vce(robust) (alias of sp.rd_multi_score)",
   "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)"
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1",
+   "Stata": "18 MP"
   },
-  "tolerance": "estimate 1e-10; SE 1e-10 after the stated degrees-of-freedom factor",
+  "tolerance": "1e-10 relative on the estimate and the standard error, both references",
   "sides": [
    "py",
-   "R"
+   "R",
+   "Stata"
   ],
   "test": [
    "tests/reference_parity/test_rd_closure_wls_parity.py",
-   "tests/reference_parity/_fixtures/rd_closure_wls_R.json"
+   "tests/reference_parity/_fixtures/rd_closure_wls_R.json",
+   "tests/reference_parity/_fixtures/rd_closure_hc1_R.json",
+   "tests/reference_parity/_fixtures/rd_closure_hc1_Stata.json"
   ],
   "note": "Thin alias of sp.rd_multi_score, called literally in test_multi_score_rd_alias on the same fixture. Same caveats as rd_multi_score."
  },

@@ -6,7 +6,9 @@ cutoff by providing methods to extrapolate treatment effects away from it.
 
 Implements:
 - Angrist & Rokkanen (2015) conditional-independence extrapolation
-- Multi-cutoff extrapolation (Cattaneo, Keele, Titiunik & Vazquez-Bare 2021 JASA)
+- Multi-cutoff meta-regression: a polynomial in the cutoff fitted to the
+  cutoff-specific effects (motivated by Cattaneo, Keele, Titiunik &
+  Vazquez-Bare 2021 JASA, whose estimator it does not implement)
 - External validity diagnostics
 
 References
@@ -627,10 +629,17 @@ def rd_multi_extrapolate(
     alpha: float = 0.05,
 ) -> CausalResult:
     """
-    Multi-cutoff RD extrapolation (Cattaneo, Keele, Titiunik, Vazquez-Bare 2021).
+    Multi-cutoff RD extrapolation by a meta-regression on the cutoff.
 
-    Estimates local RD effects at each cutoff, then interpolates/extrapolates
-    a treatment effect function tau(x) through those point estimates.
+    Estimates a local RD effect at each cutoff with ``sp.rdrobust``, then
+    fits a low-order polynomial ``tau(c)`` in the cutoff value to those
+    estimates and reads it off at ``eval_points``. The headline is the
+    average of the fitted curve over ``eval_points``.
+
+    This is not the estimator of Cattaneo, Keele, Titiunik and
+    Vazquez-Bare (2021), which extrapolates under a constant-bias
+    assumption across the populations exposed to different cutoffs. That
+    paper motivates the multi-cutoff setting and is cited for it only.
 
     Parameters
     ----------

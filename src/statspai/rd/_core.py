@@ -170,6 +170,28 @@ def _sandwich_variance(
         return cast(np.ndarray, bread @ meat @ bread)
 
 
+def _kernel_wls_hc1(
+    X: np.ndarray, y: np.ndarray, w: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Kernel-weighted least squares with its HC1 sandwich covariance.
+
+    ``X``, ``y``, ``w`` are the rows of positive kernel weight. Returns
+    ``(beta, cov)`` with ``cov = n/(n-k) (X'WX)^-1 X'W diag(e^2) W X
+    (X'WX)^-1``: what R ``sandwich::vcovHC(lm(weights=), "HC1")`` and
+    Stata ``regress [aw], vce(robust)`` report. Raises
+    ``np.linalg.LinAlgError`` on a singular weighted Gram matrix.
+    """
+    sqw = np.sqrt(w)
+    Xw = X * sqw[:, None]
+    yw = y * sqw
+    beta = np.linalg.solve(Xw.T @ Xw, Xw.T @ yw)
+    resid = y - X @ beta
+    n, k = X.shape
+    cov = _sandwich_variance(Xw, yw, beta, resid, n, k, weights=w)
+    return beta, cov
+
+
 def _local_poly_wls(
     y: np.ndarray,
     x: np.ndarray,

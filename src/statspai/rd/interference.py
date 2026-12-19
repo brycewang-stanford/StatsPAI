@@ -1,13 +1,17 @@
 """
-Regression Discontinuity Designs Under Interference (Dal Torrione,
-Arduini & Forastiere 2024, arXiv 2410.02727).
+Two local-linear discontinuities for RD designs with spillovers.
 
 Standard RDD assumes SUTVA. When units are connected through a
-network, treatment of unit i can affect outcome of unit j. This
-estimator extends sharp RDD to a multi-dimensional running variable
-formed by (own running variable, average running variable of
-neighbours), and identifies both the direct and the spillover RDD
-effect at the boundary.
+network, treatment of unit i can affect outcome of unit j. This module
+runs two separate one-dimensional sharp local-linear regressions: one
+at the cutoff of the unit's own running variable (direct effect) and
+one at the cutoff of a neighbour-score column the caller supplies
+(spillover effect).
+
+It is motivated by, but does not implement, the estimator of Dal
+Torrione, Arduini and Forastiere (2024, arXiv 2410.02727), which
+builds effective-treatment boundaries from a network and an exposure
+mapping and estimates effects on those boundaries.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
-from ._core import _kernel_fn
+from ._core import _kernel_fn, _kernel_wls_hc1
 
 
 @dataclass
@@ -85,7 +89,26 @@ def rd_interference(
     alpha: float = 0.05,
 ) -> RDInterferenceResult:
     """
-    Sharp RDD with network interference (Dal Torrione et al. 2024).
+    Direct and spillover discontinuities from two local-linear fits.
+
+    The direct effect is the jump in ``y`` at the cutoff of ``running``;
+    the spillover effect is the jump in ``y`` at the cutoff of
+    ``neighbour_running``. Each comes from its own kernel-weighted
+    regression of ``y`` on (1, score, treated, treated x score) inside
+    the bandwidth; neither fit conditions on the other score. This is a
+    simple reduced form, not the boundary estimator of Dal Torrione,
+    Arduini and Forastiere (2024), whose effects are defined on
+    effective-treatment boundaries built from a network and an exposure
+    mapping.
+
+    .. versionchanged:: 1.60.1
+       Standard errors are the heteroskedasticity-robust (HC1) sandwich of
+       the kernel-weighted fit, ``(X'WX)^-1 X'W diag(e^2) W X (X'WX)^-1``
+       times ``n/(n-k)`` with ``n`` the rows of positive weight. It equals
+       R ``sandwich::vcovHC(type = "HC1")`` on ``lm(weights =)`` and Stata
+       ``regress [aw], vce(robust)``. Earlier versions used
+       ``sum(w e^2) / (sum(w) - k) * (X'WX)^-1``, which treats kernel
+       weights as precision weights and overstated the standard error.
 
     Parameters
     ----------
@@ -141,14 +164,8 @@ def rd_interference(
     Xd = np.column_stack(
         [np.ones(mask.sum()), R[mask], treat_dir[mask], R[mask] * treat_dir[mask]]
     )
-    Wd = np.diag(weights[mask])
     try:
-        beta = np.linalg.solve(Xd.T @ Wd @ Xd, Xd.T @ Wd @ Y[mask])
-        resid = Y[mask] - Xd @ beta
-        sigma2 = float(
-            (weights[mask] * resid**2).sum() / max(weights[mask].sum() - Xd.shape[1], 1)
-        )
-        cov = sigma2 * np.linalg.pinv(Xd.T @ Wd @ Xd)
+        beta, cov = _kernel_wls_hc1(Xd, Y[mask], weights[mask])
         direct = float(beta[2])
         se_direct = float(np.sqrt(max(cov[2, 2], 0.0)))
     except np.linalg.LinAlgError:  # pragma: no cover
@@ -167,15 +184,8 @@ def rd_interference(
             Rn[mask_n] * treat_spill[mask_n],
         ]
     )
-    Wn = np.diag(weights_n[mask_n])
     try:
-        beta_n = np.linalg.solve(Xn.T @ Wn @ Xn, Xn.T @ Wn @ Y[mask_n])
-        resid_n = Y[mask_n] - Xn @ beta_n
-        sigma2_n = float(
-            (weights_n[mask_n] * resid_n**2).sum()
-            / max(weights_n[mask_n].sum() - Xn.shape[1], 1)
-        )
-        cov_n = sigma2_n * np.linalg.pinv(Xn.T @ Wn @ Xn)
+        beta_n, cov_n = _kernel_wls_hc1(Xn, Y[mask_n], weights_n[mask_n])
         spillover = float(beta_n[2])
         se_spillover = float(np.sqrt(max(cov_n[2, 2], 0.0)))
     except np.linalg.LinAlgError:  # pragma: no cover

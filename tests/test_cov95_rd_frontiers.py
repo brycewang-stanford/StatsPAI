@@ -44,10 +44,11 @@ def test_rd_interference_kernels(kernel):
     )
     assert isinstance(res, sp.RDInterferenceResult)
     assert np.isfinite(res.direct_effect)
+    # direct_se is the HC1 sandwich since 1.60.1 (was 0.0876 / 0.1016 / 0.0919)
     expected = {
-        "triangular": [1.4482417437677504, 0.08756943770317675, -0.048821145788038166],
-        "uniform": [1.4585112056339835, 0.10156777465329436, 0.10796971340911819],
-        "epanechnikov": [1.445354744521133, 0.09187569743635075, -0.03153816867817399],
+        "triangular": [1.4482417437677504, 0.07961311039725881, -0.048821145788038166],
+        "uniform": [1.4585112056339835, 0.0739966508452499, 0.10796971340911819],
+        "epanechnikov": [1.445354744521133, 0.07759325526347394, -0.03153816867817399],
     }[kernel]
     np.testing.assert_allclose(
         [res.direct_effect, res.direct_se, res.spillover_effect],
@@ -91,13 +92,16 @@ def test_rd_distribution():
     assert len(res.qte) == 3
     # correctness fix (2026-10): these pinned numbers are the jump in the
     # CDF at the pooled quantiles. They used to be returned as ``qte``;
-    # they are now ``cdf_effect`` / ``cdf_se``, unchanged, and ``qte`` holds
+    # they are now ``cdf_effect`` / ``cdf_se``, and ``qte`` holds
     # the quantile effect in units of the outcome.
     np.testing.assert_allclose(
         res.cdf_effect, [-0.33078488, -0.73963088, -0.01037915], atol=5e-9
     )
+    # cdf_se is the HC1 sandwich since 1.60.1 (was 0.0968 / 0.0805 / 0.0828)
     np.testing.assert_allclose(
-        res.cdf_se, [0.09683768, 0.08051699, 0.08282056], atol=5e-9
+        res.cdf_se,
+        [0.08937805916795603, 0.07142943422700032, 0.051542443503248256],
+        atol=5e-9,
     )
     assert res.qte.shape == res.se.shape == (3,)
     assert np.all(np.isfinite(res.qte)) and np.all(res.se > 0)

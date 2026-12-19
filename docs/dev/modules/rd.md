@@ -27,3 +27,9 @@
 ### DiD, IV, synthetic control, RD, QTE
 
 - `rdmc` / `rdms` 行里的 `se` 从 1.53 起是常规标准误。
+
+## Parity 收口轮（2026-12-20）
+
+- **核加权局部线性的标准误一律用 HC1 夹心（⚠️，1.60.1）**：`rd_multi_score` / `multi_score_rd`、`rd_interference`、`rd_distribution` 的 `cdf_se`、`bunching.kink_unified` 原来报 `sum(w e^2) / (sum(w) - k) * (X'WX)^-1`，把核权重当成了精度权重。它不是估计量的方差：仿真里比抽样标准差高 14%（三角核、同方差）到 78%（均匀核、异方差）。现在统一走 `rd/_core.py::_kernel_wls_hc1`（内部是 `_sandwich_variance`，`n/(n-k)` 的 `n` 是权重为正的行数），与 R `sandwich::vcovHC(lm(weights=), "HC1")` 和 Stata `regress [aw], vce(robust)` 对到 1e-10（夹具 `rd_closure_hc1_R.json` / `rd_closure_hc1_Stata.json`）。新写核加权回归时不要再用 `sigma2 * (X'WX)^-1`。`rd_bayes_hte` 的尺度没有动：它是核调温的伪后验，没有公认的尺度。`rdmulti._local_linear_rd` 用的是 lm 口径（除以 `n - k`），本轮没有动，待定。
+- **`sp.rdit`（⚠️）**：数值型时间列不再被当成纳秒日期；Newey-West 的得分是 `x e w`（原来是 `x e sqrt(w)`）；`cluster=` 生效（CR1）。与 R `sandwich::NeweyWest(prewhite=FALSE, adjust=FALSE)`、Stata `newey`（除掉它的 `n/(n-k)`）对到 1e-14。有 donut 时 Stata `newey` 按日历时间数滞后，`rdit` 和 R 按行数，差 0.8%，这是有记录的差异。
+- **名不副实的三个函数**：`rd_multi_extrapolate`（对各断点的 rdrobust 估计做断点值的多项式元回归）、`rd_interference`（两次一维局部线性）、`general_bunching`（两种多项式反事实下的堆积比）都没有实现它们引用的论文的估计量，docstring 已写明实际计算的东西。不要把它们写成「实现了某某方法」。

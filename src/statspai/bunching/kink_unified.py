@@ -16,6 +16,7 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
+
 from .._result_serialize import ResultProtocolMixin
 
 
@@ -77,6 +78,15 @@ def kink_unified(
     """
     Run RDD + RKD + Bunching on the same data.
 
+    .. versionchanged:: 1.60.1
+       ``rdd_se`` and ``rkd_se`` are the heteroskedasticity-robust (HC1) sandwich of
+       the kernel-weighted fit, ``(X'WX)^-1 X'W diag(e^2) W X (X'WX)^-1``
+       times ``n/(n-k)`` with ``n`` the rows of positive weight. It equals
+       R ``sandwich::vcovHC(type = "HC1")`` on ``lm(weights =)`` and Stata
+       ``regress [aw], vce(robust)``. Earlier versions used
+       ``sum(w e^2) / (sum(w) - k) * (X'WX)^-1``, which treats kernel
+       weights as precision weights and overstated the standard error.
+
     Parameters
     ----------
     data : pd.DataFrame
@@ -110,7 +120,7 @@ def kink_unified(
     >>> bool(np.isfinite(res.rdd_effect) and np.isfinite(res.rkd_effect))
     True
     """
-    from ..rd._core import _kernel_fn
+    from ..rd._core import _kernel_fn, _kernel_wls_hc1
 
     df = data[[y, running]].dropna().reset_index(drop=True)
     R = df[running].to_numpy(float) - cutoff
@@ -134,12 +144,8 @@ def kink_unified(
             R[mask] * treat[mask],
         ]
     )
-    Wd = np.diag(w[mask])
     try:
-        beta = np.linalg.solve(Xb.T @ Wd @ Xb, Xb.T @ Wd @ Y[mask])
-        resid = Y[mask] - Xb @ beta
-        sigma2 = float((w[mask] * resid**2).sum() / max(w[mask].sum() - Xb.shape[1], 1))
-        cov = sigma2 * np.linalg.pinv(Xb.T @ Wd @ Xb)
+        beta, cov = _kernel_wls_hc1(Xb, Y[mask], w[mask])
         rdd_e, rdd_se = float(beta[2]), float(np.sqrt(max(cov[2, 2], 0.0)))
         rkd_e, rkd_se = float(beta[3]), float(np.sqrt(max(cov[3, 3], 0.0)))
     except np.linalg.LinAlgError:

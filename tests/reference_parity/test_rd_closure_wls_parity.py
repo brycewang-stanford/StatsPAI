@@ -6,6 +6,10 @@ kernel weights, rdrobust 4.1.3 at a fixed bandwidth, sandwich 3.1.1, glmnet
 ``_fixtures/rdit_closure_Stata.json`` (Stata 18 ``newey`` and ``regress,
 vce(cluster)``; written by ``_generate_rdit_closure_Stata.do``). Data:
 ``rd_closure.csv`` and ``rd_closure_time.csv``, the same bytes on every side.
+The standard errors of the kernel-weighted fits are in
+``_fixtures/rd_closure_hc1_R.json`` (``sandwich::vcovHC(type = "HC1")``,
+``_generate_rd_closure_hc1_R.R``) and ``_fixtures/rd_closure_hc1_Stata.json``
+(``regress [aw], vce(robust)``, ``_generate_rd_closure_hc1_Stata.do``).
 
 What is pinned
 --------------
@@ -16,21 +20,18 @@ What is pinned
 * ``sp.kink_unified`` (jump and kink), ``sp.rd_multi_score`` /
   ``sp.multi_score_rd``, ``sp.rd_interference``: point estimates against
   ``lm`` (and rdrobust's conventional estimate where the design is the
-  one-score one); standard errors up to the stated degrees-of-freedom
-  convention.
+  one-score one); standard errors against the HC1 sandwich in R and Stata.
 * ``sp.rd_extrapolate(method="ols")``: the regression-adjustment estimate
   and the score tests against ``lm`` / ``anova``. Its standard error is a
   bootstrap and has no reference.
 
-The standard-error convention
------------------------------
-These four functions report s^2 (X'WX)^-1 with s^2 = sum(w e^2) / (sum(w) - k),
-a kernel-weighted mean of the squared residuals. ``lm(weights = w)`` and
-Stata's ``regress [aw = w]`` divide by n - k, n the number of rows with
-positive weight. Same residuals, same (X'WX)^-1: the two standard errors
-differ by exactly sqrt((n - k) / (sum(w) - k)), about 1.41 with a triangular
-kernel. The tests assert that identity at 1e-10, so the numbers are tied to
-the reference without claiming the reference's convention.
+The standard error
+------------------
+The HC1 sandwich of the kernel-weighted fit: (X'WX)^-1 X'W diag(e^2) W X
+(X'WX)^-1 times n / (n - k), n the number of rows with positive weight.
+Until 1.60.1 these functions reported s^2 (X'WX)^-1 with
+s^2 = sum(w e^2) / (sum(w) - k), which is not a variance of the estimator
+(14% to 78% above the sampling standard deviation in simulation).
 
 Tolerances: 1e-10 on everything deterministic (observed 1e-13 or better);
 1e-8 on the lasso stage (coordinate descent stopped at 1e-14 in glmnet and
@@ -51,6 +52,8 @@ import statspai as sp
 
 FX = pathlib.Path(__file__).parent / "_fixtures"
 R = json.loads((FX / "rd_closure_wls_R.json").read_text(encoding="utf-8"))
+HC1 = json.loads((FX / "rd_closure_hc1_R.json").read_text(encoding="utf-8"))
+HC1_STATA = json.loads((FX / "rd_closure_hc1_Stata.json").read_text(encoding="utf-8"))
 STATA = json.loads((FX / "rdit_closure_Stata.json").read_text(encoding="utf-8"))
 DF = pd.read_csv(FX / "rd_closure.csv", float_precision="round_trip")
 TS = pd.read_csv(FX / "rd_closure_time.csv", float_precision="round_trip")
@@ -63,11 +66,6 @@ def _quiet(fn, *args, **kwargs):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return fn(*args, **kwargs)
-
-
-def _kernel_mean_se(ref_se, ref, k):
-    """lm's SE moved to the kernel-weighted residual variance."""
-    return ref_se * np.sqrt((ref["n_w"] - k) / (ref["sum_w"] - k))
 
 
 # ---------------------------------------------------------------- sp.rdit
@@ -187,8 +185,20 @@ def test_kink_unified_jump_and_kink(key, kwargs):
     assert res.rkd_effect == pytest.approx(q["kink"], rel=RTOL)
     assert res.rdd_effect == pytest.approx(q["rdrobust_jump"], rel=RTOL)
     assert res.rkd_effect == pytest.approx(q["rdrobust_kink"], rel=RTOL)
-    assert res.rdd_se == pytest.approx(_kernel_mean_se(q["se_jump"], q, 4), rel=RTOL)
-    assert res.rkd_se == pytest.approx(_kernel_mean_se(q["se_kink"], q, 4), rel=RTOL)
+    hc = HC1["kink"][key]
+    assert hc["jump"] == pytest.approx(q["jump"], rel=1e-12)
+    assert res.rdd_se == pytest.approx(hc["se_jump"], rel=RTOL)
+    assert res.rkd_se == pytest.approx(hc["se_kink"], rel=RTOL)
+
+
+def test_kink_unified_matches_stata_robust():
+    """regress y x t tx [aw = triangular], vce(robust) at h = 0.4."""
+    q = HC1_STATA["kink_h04"]
+    res = sp.kink_unified(DF, y="y", running="x", bandwidth=0.4)
+    assert res.rdd_effect == pytest.approx(q["jump"], rel=RTOL)
+    assert res.rkd_effect == pytest.approx(q["kink"], rel=RTOL)
+    assert res.rdd_se == pytest.approx(q["se_jump"], rel=RTOL)
+    assert res.rkd_se == pytest.approx(q["se_kink"], rel=RTOL)
 
 
 # ------------------------------------- sp.rd_multi_score / sp.multi_score_rd
@@ -206,8 +216,18 @@ def test_rd_multi_score_local_linear(key, kwargs):
     )
     assert res.bandwidth == pytest.approx(q["h"], rel=1e-12)
     assert res.boundary_effect == pytest.approx(q["effect"], rel=RTOL)
-    assert res.se == pytest.approx(_kernel_mean_se(q["se"], q, 6), rel=RTOL)
+    assert res.se == pytest.approx(HC1["multi_score"][key]["se"], rel=RTOL)
     assert res.boundary_share == pytest.approx(q["share"], rel=1e-12)
+
+
+def test_rd_multi_score_matches_stata_robust():
+    """regress y2 x x2 t tx tx2 [aw = K(min score / 0.5)], vce(robust)."""
+    q = HC1_STATA["multi_score_h05"]
+    res = sp.rd_multi_score(
+        DF, y="y2", running_vars=["x", "x2"], cutoffs=[0.0, 0.0], bandwidth=0.5
+    )
+    assert res.boundary_effect == pytest.approx(q["effect"], rel=RTOL)
+    assert res.se == pytest.approx(q["se"], rel=RTOL)
 
 
 def test_multi_score_rd_alias():
@@ -216,7 +236,8 @@ def test_multi_score_rd_alias():
         DF, y="y2", running_vars=["x", "x2"], cutoffs=[0.0, 0.0], bandwidth=0.5
     )
     assert res.boundary_effect == pytest.approx(q["effect"], rel=RTOL)
-    assert res.se == pytest.approx(_kernel_mean_se(q["se"], q, 6), rel=RTOL)
+    assert res.se == pytest.approx(HC1["multi_score"]["h05"]["se"], rel=RTOL)
+    assert res.se == pytest.approx(HC1_STATA["multi_score_h05"]["se"], rel=RTOL)
 
 
 # ------------------------------------------------------ sp.rd_interference
@@ -236,9 +257,16 @@ def test_rd_interference_two_local_linear_fits():
     d, s = q["direct"], q["spillover"]
     assert res.direct_effect == pytest.approx(d["effect"], rel=RTOL)
     assert res.direct_effect == pytest.approx(q["rdrobust_direct"], rel=RTOL)
-    assert res.direct_se == pytest.approx(_kernel_mean_se(d["se"], d, 4), rel=RTOL)
     assert res.spillover_effect == pytest.approx(s["effect"], rel=RTOL)
-    assert res.spillover_se == pytest.approx(_kernel_mean_se(s["se"], s, 4), rel=RTOL)
+    hc = HC1["interference"]
+    assert res.direct_se == pytest.approx(hc["direct"]["se"], rel=RTOL)
+    assert res.spillover_se == pytest.approx(hc["spillover"]["se"], rel=RTOL)
+    for got, got_se, key in (
+        (res.direct_effect, res.direct_se, "interference_direct"),
+        (res.spillover_effect, res.spillover_se, "interference_spillover"),
+    ):
+        assert got == pytest.approx(HC1_STATA[key]["effect"], rel=RTOL)
+        assert got_se == pytest.approx(HC1_STATA[key]["se"], rel=RTOL)
 
 
 # ------------------------------------------------------- sp.rd_extrapolate

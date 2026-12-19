@@ -1,14 +1,19 @@
 """
-General Bunching Designs (Song 2025, arXiv 2411.03625).
+Bunching ratio under two polynomial counterfactuals.
 
-Saez (2010)'s small-kink approximation is the first-order term of a
-higher-order bunching expansion. The general bunching design framework
-makes the higher-order corrections explicit:
+The module bins the running variable, fits a polynomial counterfactual
+density that leaves out the two bins at the cutoff, and reports
 
-    elasticity ≈ small-kink + α₁ * h + α₂ * h² + ...
+    ratio = excess mass in those two bins / (n * density * bandwidth^2)
 
-where h is the kink size (in log-marginal-rate units). This module
-fits the higher-order series and reports the bias-corrected elasticity.
+twice: with a quadratic counterfactual (``naive_elasticity``) and with
+a polynomial of ``polynomial_order`` (``bias_corrected_elasticity``). The standard
+error and interval of the second come from a bootstrap.
+
+The ratio is this module's own summary. It is not the estimator of the
+general bunching design of Song (2025, arXiv 2411.03625), which
+motivated the comparison of counterfactual orders, and it is not an
+elasticity in tax-rate units: no kink size enters it.
 """
 
 from __future__ import annotations
@@ -17,10 +22,11 @@ from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
-from ..core._bootstrap import bootstrap_se as _bootstrap_se
 import pandas as pd
 from scipy import stats
+
 from .._result_serialize import ResultProtocolMixin
+from ..core._bootstrap import bootstrap_se as _bootstrap_se
 
 
 @dataclass
@@ -80,7 +86,15 @@ def general_bunching(
     seed: int = 0,
 ) -> GeneralBunchingResult:
     """
-    High-order bunching design with bias correction.
+    Bunching ratio under a quadratic and a higher-order counterfactual.
+
+    Reports excess mass in the two bins at the cutoff divided by
+    ``n * density * bandwidth**2``, with the counterfactual density from
+    a quadratic (``naive_elasticity``) and from a polynomial of
+    ``polynomial_order`` (``bias_corrected_elasticity``) fitted to the other bins. The
+    field names are historical: no kink size enters, so the ratio is not
+    an elasticity in tax-rate units, and the function does not implement
+    the estimator of Song (2025).
 
     Parameters
     ----------
@@ -100,8 +114,8 @@ def general_bunching(
     Returns
     -------
     GeneralBunchingResult
-        Naive (Saez first-order) and high-order bias-corrected elasticities
-        with a bootstrap SE and confidence interval.
+        The quadratic-counterfactual ratio and the higher-order ratio,
+        the latter with a bootstrap SE and confidence interval.
 
     Examples
     --------

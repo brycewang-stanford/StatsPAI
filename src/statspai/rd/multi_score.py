@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .._result_serialize import ResultProtocolMixin
-from ._core import _kernel_fn
+from ._core import _kernel_fn, _kernel_wls_hc1
 
 
 @dataclass
@@ -89,6 +89,15 @@ def rd_multi_score(
 ) -> MultiScoreRDResult:
     """
     Multi-score RDD: treatment if all running variables exceed cutoffs.
+
+    .. versionchanged:: 1.60.1
+       The standard error is the heteroskedasticity-robust (HC1) sandwich of
+       the kernel-weighted fit, ``(X'WX)^-1 X'W diag(e^2) W X (X'WX)^-1``
+       times ``n/(n-k)`` with ``n`` the rows of positive weight. It equals
+       R ``sandwich::vcovHC(type = "HC1")`` on ``lm(weights =)`` and Stata
+       ``regress [aw], vce(robust)``. Earlier versions used
+       ``sum(w e^2) / (sum(w) - k) * (X'WX)^-1``, which treats kernel
+       weights as precision weights and overstated the standard error.
 
     Parameters
     ----------
@@ -174,14 +183,8 @@ def rd_multi_score(
     for j in range(R.shape[1]):
         Xb.append(R[mask, j] * treat[mask])
     Xd = np.column_stack(Xb)
-    Wd = np.diag(weights[mask])
     try:
-        beta = np.linalg.solve(Xd.T @ Wd @ Xd, Xd.T @ Wd @ Y[mask])
-        resid = Y[mask] - Xd @ beta
-        sigma2 = float(
-            (weights[mask] * resid**2).sum() / max(weights[mask].sum() - Xd.shape[1], 1)
-        )
-        cov = sigma2 * np.linalg.pinv(Xd.T @ Wd @ Xd)
+        beta, cov = _kernel_wls_hc1(Xd, Y[mask], weights[mask])
         # Treatment coefficient is at index 1 + R.shape[1]
         idx_treat = 1 + R.shape[1]
         effect = float(beta[idx_treat])
