@@ -208,7 +208,6 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "multi_outcome_synth": "sun2023multiple",
     "negative_control_exposure": "lipsitch2010negative, shi2020selective",
     "negative_control_outcome": "lipsitch2010negative, shi2020selective",
-    "offline_safe_policy": "chemingui2025online",
     "optimal_design": "duflo2007chapter",
     "randomize": "bruhn2009pursuit",
     "overlap_weights": "li2018balancing",

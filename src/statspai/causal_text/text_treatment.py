@@ -206,7 +206,7 @@ def text_treatment_effect(
     >>> import statspai as sp, numpy as np, pandas as pd
     >>> rng = np.random.default_rng(0)
     >>> df = pd.DataFrame({
-    ...     "text": ["great product love it"] * 15 + ["terrible buggy slow"] * 15,
+    ...     "text": ["great product love it", "terrible buggy slow"] * 15,
     ...     "treatment": [1] * 15 + [0] * 15,
     ...     "outcome": list(rng.normal(4.0, 0.3, 15)) + list(rng.normal(2.0, 0.3, 15)),
     ... })
