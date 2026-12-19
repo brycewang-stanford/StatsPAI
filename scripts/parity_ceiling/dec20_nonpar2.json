@@ -1,0 +1,16 @@
+{
+ "npdens_test": {
+  "kind": "different_estimand",
+  "reason": "The only R implementation of Fan's test, GoFKernel::fan.test, returns a statistic that is not centred under the null hypothesis, so it is not the statistic this function reports (the integrated squared difference between the kernel density and the smoothed parametric density, standardised to mean zero).",
+  "checked": "CRAN package database searched for Fan / goodness-of-fit kernel tests: GoFKernel 2.1.3 only; np has no such test. fan.test run on N(0,1) samples against dnorm with the rule-of-thumb bandwidth, 40 samples each: mean statistic -2.05 (n=100), -3.89 (n=400), -8.09 (n=1600), 0% rejections; frozen in np_density_tests_R.json (n=100, 400). On np_semi_data.csv column a with h=0.4 it gives -2.966, sp gives -0.427. StatsPAI's statistic before this round had the same drift (-2.07, -4.05, -8.04) and was fixed.",
+  "nearest_reference": "GoFKernel::fan.test 2.1.3 (Fan's test in Li and Racine's form, simple null, normal p-value).",
+  "evidence": "tests/reference_parity/test_np_density_tests_parity.py: the statistic's integral equals stats::integrate of (fhat - K_h * f)^2 for the normal family (1e-9, frozen R numbers); the quadrature path reproduces the closed form; the statistic does not drift with n under the null (known truth)."
+ },
+ "copula_opinion_pooling": {
+  "kind": "stochastic",
+  "reason": "The only R implementation, BLCOP::COPPosterior, draws the pooled marginal of each view by simulation, so its scenarios along a view are random; sp.copula_opinion_pooling takes the exact pooled quantiles. The deterministic parts agree with BLCOP exactly.",
+  "checked": "BLCOP 0.3.3 (CRAN archive) run with the same seed at confidence 0, 0.5 and 1 on 500 market scenarios (confidence 0 returns the market draws, which are then given to sp): directions orthogonal to the view equal BLCOP's to 1e-12 and the view portfolio keeps the market's ranks in both; with another seed BLCOP's view marginal changes. Over 200 well-separated seeds BLCOP's mean and sd of the view portfolio are 0.0010016 (sd 0.000176) and 0.0040131 (sd 0.000126); sp gives 0.001 and 0.0039988, 0.1 and 1.6 Monte Carlo standard errors away. CRAN has no other copula opinion pooling package (package database search: BLModel covers Black-Litterman only).",
+  "nearest_reference": "BLCOP::COPPosterior 0.3.3",
+  "evidence": "tests/reference_parity/test_portfolio_views_parity.py: rotation and ranks pinned against BLCOP (1e-12), full confidence equals the view's quantiles at (rank - 0.5) / T (known truth, 1e-9), zero confidence returns the market, and the 200-seed screen. A coordinator may prefer to grade the pinned core as aligned; the seed comparison is a screen, not a TOST study."
+ }
+}

@@ -221,13 +221,16 @@ def _double_selection(
 
 
 def _quantreg(Y: np.ndarray, X: np.ndarray, tau: float) -> np.ndarray:
-    """Quantile regression coefficients. Raises rather than fabricating."""
-    import statsmodels.regression.quantile_regression as smq
+    """Quantile regression coefficients: the exact minimiser of the check
+    function, by the linear programme ``sp.qreg`` solves (R ``quantreg::rq``).
 
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        fit = smq.QuantReg(Y, X).fit(q=tau, max_iter=5000)
-    return np.asarray(fit.params)
+    Until 1.60 this called statsmodels' iteratively reweighted least squares,
+    which stops near the minimum; the check function is flat there, so the
+    treatment coefficient could be off by a few percent.
+    """
+    from ..regression.quantile import _qreg_fit
+
+    return np.asarray(_qreg_fit(np.asarray(Y, float), np.asarray(X, float), tau))
 
 
 def _group_mean(v: np.ndarray, codes: np.ndarray, k: int) -> np.ndarray:
