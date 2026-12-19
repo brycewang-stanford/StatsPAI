@@ -3336,8 +3336,6 @@ class RegtableResult:
         path = Path(filename)
         ext = path.suffix.lower()
         if booktabs and ext != ".tex":
-            from ..exceptions import MethodIncompatibility
-
             raise MethodIncompatibility(
                 f"booktabs=True applies to .tex files, not {ext!r}.",
                 recovery_hint="Save to a .tex path, or drop booktabs=True.",
