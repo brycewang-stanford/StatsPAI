@@ -1,0 +1,62 @@
+{
+ "check_absorbing": {
+  "kind": "not_numeric",
+  "reason": "A data check, not an estimator: it reports whether a 0/1 treatment column ever switches back to 0 within a unit, and how many units and rows do. There is no estimate or standard error to compare.",
+  "checked": "Read src/statspai/did/_absorbing.py: the return value is a flag plus counts of reverting units and rows. Nearest tools looked up today: `ssc describe panelview` r(0) and CRAN panelView (available.packages) are plotting tools for the treatment-status matrix (not run for this function).",
+  "nearest_reference": "R fect 2.4.1 handles reverting treatment in estimation; tests/reference_parity/test_absorbing_reference.py pins the consequence of ignoring a reversal against fect's ATT on a committed panel.",
+  "evidence": "tests/reference_parity/test_absorbing_reference.py and tests/test_absorbing_treatment.py: exact counts on constructed panels."
+ },
+ "did_protocol": {
+  "kind": "not_numeric",
+  "reason": "Returns a fixed nine-row table (step, question, sp functions, bib keys) describing the order sp.did_workflow runs. It reads no data and computes nothing.",
+  "checked": "Read the docstring and called sp.did_protocol(): no arguments, a pandas DataFrame of text and tuples.",
+  "evidence": "tests/test_did_workflow.py checks the table against the workflow's own step list."
+ },
+ "did_analysis": {
+  "kind": "not_numeric",
+  "reason": "Orchestration: it detects the design, calls the estimator named by method= (did_2x2, callaway_santanna, sun_abraham, did_imputation, sdid), then bacon_decomposition, the event study and honest_did, and bundles their results. It has no estimate of its own; every number is the output of one of those functions, which carry their own grades.",
+  "checked": "Read the signature and docstring (workflow wrapper returning a DIDAnalysis bundle); tests/reference_parity/test_oct2026_fifth_pass.py asserts main_result equals the named estimator's result.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_did_analysis_main_result_is_the_named_method; tests/test_did_workflow.py."
+ },
+ "did_cluster_diagnostics": {
+  "kind": "not_numeric",
+  "reason": "Counts the clusters at which treatment is assigned (treated, never-treated, per cohort) and grades the count against a published simulation grid. The output is counts and a verdict label, not an estimate.",
+  "checked": "Read the docstring and src/statspai/did/design_audit.py; CRAN available.packages() on 2026-12-20 has no package matching 'clusterdiag', 'fewcluster' or 'fwildclusterboot'; no Stata command of this kind is named in the docstring.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_did_cluster_diagnostics_counts and tests/test_did_design_audit.py: exact counts on constructed panels."
+ },
+ "did_calibrated_simulation": {
+  "kind": "not_numeric",
+  "reason": "A simulation harness: it strips the estimated effect from the user's panel, redraws adoption at random, injects a known effect and refits the chosen sp estimators n_sims times, reporting their bias, RMSE and coverage. The numbers are Monte Carlo summaries of other StatsPAI estimators, not an estimate with a reference value.",
+  "checked": "`ssc describe didplacebo` r(0): SSC didplacebo (distribution date 2025-05-01) runs in-time / in-space placebo tests of one TWFE coefficient, it does not score several estimators on calibrated placebo panels. CRAN available.packages() on 2026-12-20: nothing matching 'placebo'; 'simstudy' is a generic data simulator.",
+  "nearest_reference": "Stata didplacebo (placebo distribution of one TWFE estimate): a different object.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (a planted effect is recovered, the null simulation is centred on zero) and tests/test_did_calibrated_simulation.py."
+ },
+ "cdlz_bunching": {
+  "kind": "no_reference",
+  "reason": "The function turns the coefficients of a bin-by-event-time regression into the summaries of Cengiz, Dube, Lindner and Zipperer (2019): missing and excess jobs, employment and wage effects, elasticities, with delta-method standard errors. No R or Stata package implements these summaries; the authors distribute replication do-files for their own data, not a command.",
+  "checked": "`ssc describe cdlz` r(601), `ssc describe bunch` r(601). `ssc describe bunching` r(0) is Bertanha, McCallum, Payne and Seegert's module for the taxable-income elasticity at a kink (distribution date 2022-09-21), a different estimand. CRAN available.packages() on 2026-12-20 matching 'bunch': 'bunching' and 'bunchr', both kink / notch bunching in a cross-section, not a minimum-wage event study by wage bin.",
+  "nearest_reference": "SSC bunching and CRAN bunching / bunchr estimate behavioural elasticities from excess mass at a tax kink or notch; none takes event-study coefficients by wage bin.",
+  "evidence": "tests/external_parity/test_cdlz_bunching_table1.py reproduces the published Table 1 numbers of the paper from its coefficients (external replication)."
+ },
+ "bjs_pretrend_joint": {
+  "kind": "stochastic",
+  "reason": "The statistic is a Wald test whose covariance matrix is a cluster bootstrap of the whole imputation estimator (n_boot refits on resampled clusters). It is random by construction, and no R or Stata command computes a cluster-bootstrap joint pre-trend test for the imputation estimator.",
+  "checked": "Stata did_imputation is installed (`which did_imputation` r(0), `ssc describe did_imputation` r(0)): its pretrends() option reports an analytic F test from an auxiliary regression on untreated observations, a different statistic, which sp.did_imputation already reproduces (docs/dev/modules/did.md, 2026-10-19 and 2026-12-05 entries). R didimputation 0.5.1 (installed): args(did_imputation) lists pretrends= and cluster_var= and no bootstrap or joint-test argument. Given the bootstrap covariance, the Wald form d' V^-1 d and its chi-square p-value are deterministic, but the covariance has no reference.",
+  "nearest_reference": "Stata did_imputation, pretrends(): analytic F test of the leads, compared with sp.did_imputation elsewhere.",
+  "evidence": "tests/reference_parity/test_oct2026_second_pass.py::test_bjs_pretrend_joint_has_the_right_size: size screen over 20 simulated panels with no pre-trend (at most 4 rejections at 5%)."
+ },
+ "did_bcf": {
+  "kind": "no_reference",
+  "reason": "StatsPAI's own estimator (the module docstring says so): a boosted two-forest ensemble fitted to cohort-specific long differences, with a bootstrap for uncertainty when covariates are given. It is not the DiD-BCF model of the paper it cites, which is a Bayesian causal forest for outcome levels fitted by MCMC, and no R or Stata package implements either form for DiD.",
+  "checked": "`ssc describe did_bcf` r(601), `ssc describe didbcf` r(601). CRAN available.packages() on 2026-12-20 matching 'bcf': bcf (installed, 2.0.2), BCFM, bcfrailph, bcfrailphdv, flexBCF, IBCF.MTME; matching 'stochtree': stochtree. None has a difference-in-differences model; R bcf fits a cross-sectional Bayesian causal forest by MCMC, a different algorithm from the boosted ensemble used here. Read src/statspai/did/did_bcf.py (module docstring).",
+  "nearest_reference": "R bcf::bcf (cross-sectional BCF posterior by MCMC): different model and different algorithm.",
+  "evidence": "tests/reference_parity/test_oct2026_second_pass.py::test_did_bcf_recovers_the_att (known-truth recovery within one standard error); tests/test_cov95_did_r3_did_bcf.py."
+ },
+ "did_forest": {
+  "kind": "stochastic",
+  "reason": "One honest causal forest per clean group-time comparison: the estimate depends on random subsampling and random splits, and StatsPAI's forest engine does not share a random number stream with R grf. No R or Stata package implements difference-in-differences causal forests for staggered adoption, so there is no packaged reference to run a seed-replication study against.",
+  "checked": "`ssc describe didforest` r(601), `ssc describe did_forest` r(601). CRAN available.packages() on 2026-12-20 matching 'forest' (about 70 packages) and 'did' (25 packages): no DiD causal forest; grf 2.6.1 (installed) provides causal_forest for one cross-section. A T3 study would need the block construction rebuilt by hand around grf for every (g, t) cell and many seeds on both sides; not done in this round.",
+  "nearest_reference": "R grf::causal_forest + average_treatment_effect(target.sample='treated') on a single long-differenced block, which is the building block of each cell; sp.causal_forest has its own seed-replication study against grf (tests/reference_parity/test_grf_seed_mc_equivalence.py).",
+  "evidence": "tests/reference_parity/test_panel_forest_recovery.py: known-truth recovery on the simulation design of the paper the method follows; tests/test_did_forest.py."
+ }
+}

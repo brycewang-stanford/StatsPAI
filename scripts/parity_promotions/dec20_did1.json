@@ -1,0 +1,271 @@
+{
+ "did": {
+  "status": "bit-exact",
+  "reference": "R did::att_gt + did::aggte (Callaway-Sant'Anna branch) and fixest::sunab (Sun-Abraham branch), reached through the sp.did dispatcher",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "did": "2.5.1",
+   "DRDID": "1.3.0",
+   "fixest": "0.14.0"
+  },
+  "tolerance": "group-time ATTs and analytic standard errors 1e-7 relative (observed 2.1e-8, the improved doubly-robust nuisance fits are iterative on both sides); Sun-Abraham estimate and standard error 1e-8",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_did_dispatcher_parity.py",
+   "tests/reference_parity/_fixtures/cs_options_R.json",
+   "tests/reference_parity/_fixtures/sunab_event_time_R.json"
+  ],
+  "note": "sp.did(method='cs') on did::mpdta for seven option sets that vary every forwarded argument (estimator dr / drimp / ipw / ipw_abadie / reg, covariates, control_group, base_period, anticipation, weights, cluster, panel=False): every ATT(g,t), its standard error, the headline (simple aggregate with its analytic standard error) and the point estimates of aggregation='simple'/'dynamic'/'group'/'calendar'. sp.did(method='sun_abraham', aggregation='event_time') against fixest on tests/r_parity/data/05_sunab.csv. NOT covered: the standard error of sp.did(aggregation=...) on the CS branch, which is a multiplier bootstrap by default (as in did::aggte) and has no switch in the dispatcher (the analytic one is compared through sp.aggte); the '2x2', 'ddd', 'bjs' and 'sdid' branches, whose estimators (did_2x2, ddd, did_imputation, sdid) carry their own grades."
+ },
+ "aggte": {
+  "status": "bit-exact",
+  "reference": "R did::aggte (simple, dynamic, group, calendar; analytic influence-function standard errors, bstrap = FALSE)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "did": "2.5.1",
+   "DRDID": "1.3.0"
+  },
+  "tolerance": "overall and per-cell aggregates and standard errors 1e-7 relative on nine option sets (observed 2.1e-8), 1e-8 on the balance_e / unbalanced-panel cases, event-study covariance matrix 1e-9",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_cs_options_R_parity.py",
+   "tests/reference_parity/_fixtures/cs_options_R.json",
+   "tests/reference_parity/test_cs_balance_full_did_parity.py",
+   "tests/reference_parity/_fixtures/cs_balance_full_R.json",
+   "tests/reference_parity/test_aggte_vcov_r_parity.py"
+  ],
+  "note": "Existing comparisons that had no promotion entry. did::mpdta with nine att_gt option sets (panel and repeated cross-sections, three estimators, both control groups, both base periods, anticipation, weights, clusters) times four aggregation types, each with the overall estimate, its standard error and every event-time / group / calendar cell; balance_e and unbalanced panels on tests/r_parity/data/04_csdid.csv; the dynamic covariance matrix on the castle-doctrine panel. Convention: analytic standard errors include the cohort-share estimation term (did's wif). NOT covered here: the multiplier bootstrap and uniform bands (random; S screens elsewhere), parity='stata' (csdid conventions, tested in test_cs_parity_switch.py)."
+ },
+ "pretrends_equivalence": {
+  "status": "aligned",
+  "reference": "R fect::fect(...)$test.out (joint F test, F equivalence test, TOST of the pre-treatment ATTs)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fect": "2.4.1"
+  },
+  "tolerance": "F statistic, F p-value, TOST p-value and degrees of freedom 1e-10 relative (observed 5e-15); F equivalence p-value 1e-9 absolute, which is 9.4e-6 relative here",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pretrends_equivalence_parity.py",
+   "tests/reference_parity/test_fect_equivalence_parity.py",
+   "tests/reference_parity/_fixtures/fect_equivalence_R.json"
+  ],
+  "note": "The public function is called on a result object that carries fect's own ten pre-period ATTs and their bootstrap covariance (120-unit staggered panel, method='fe', 200 draws), so the comparison covers reading the event-study moments, dropping the earliest pre-period, N_bar and the three tests. Mechanism of the one gap: the F equivalence p-value is a non-central F probability; R's pf(ncp=) series has an absolute error near 1e-9 and returns 2.41812e-05, while the defining Poisson mixture of incomplete beta functions summed in double precision gives 2.41814e-05 and StatsPAI matches that sum to 1e-12 (asserted in the test). NOT covered: fect's counterfactual estimator itself (sp.fect has its own Track A module); the tests are computed for whatever event study the caller passes."
+ },
+ "honest_did_from_moments": {
+  "status": "aligned",
+  "reference": "R HonestDiD::createSensitivityResults_relativeMagnitudes and createSensitivityResults on a coefficient vector and covariance",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "HonestDiD": "0.2.8"
+  },
+  "tolerance": "relative-magnitude conditional confidence sets 1e-10 absolute (same grid points on both sides); smoothness FLCI ends 1e-3 absolute (observed 8e-4)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_honest_did_moments_R_parity.py",
+   "tests/reference_parity/_fixtures/honest_did_moments_R.json",
+   "tests/reference_parity/test_honest_did_options_R_parity.py",
+   "tests/reference_parity/test_honest_restrictions_R_parity.py"
+  ],
+  "note": "Existing comparisons that had no promotion entry. HonestDiD's own BCdata_EventStudy (4 pre, 4 post), targets e = 0 and the average post effect, three values of Mbar and of M. Mechanism of the FLCI gap: HonestDiD takes the folded-normal quantile from a simulation and optimises the affine estimator on a coarse grid, StatsPAI solves both exactly, so the interval ends differ in the fourth digit. With grid_expand=True (the default) StatsPAI extends the grid where HonestDiD stops at +/-20 standard errors; the comparison uses grid_expand=False and a separate test pins the difference. NOT covered: the C-LF method (simulated critical values, S screen in test_honest_did_options_R_parity.py)."
+ },
+ "honest_did_from_result": {
+  "status": "aligned",
+  "reference": "R HonestDiD::createSensitivityResults_relativeMagnitudes and createSensitivityResults, through the result-object entry point",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "HonestDiD": "0.2.8"
+  },
+  "tolerance": "relative-magnitude conditional confidence sets 1e-10 absolute; smoothness FLCI ends 1e-3 absolute (observed 8e-4)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_honest_did_from_result_parity.py",
+   "tests/reference_parity/_fixtures/honest_did_moments_R.json"
+  ],
+  "note": "The function is sp.honest_did under the name of the MCP tool. It is given HonestDiD's BCdata_EventStudy coefficients and covariance wrapped as a dynamic event-study result (universal base period, reference at -1) and held to the R numbers for the same two targets and grids as honest_did_from_moments; a further test asserts the two entry points return the same table. The FLCI gap has the same mechanism as for honest_did_from_moments (HonestDiD simulates the folded-normal quantile)."
+ },
+ "xtevent_smpath": {
+  "status": "aligned",
+  "reference": "Stata xteventplot, smpath(line) (xtevent, Freyaldenhoven, Hansen, Perez Perez and Shapiro)",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "xtevent": "3.1.0"
+  },
+  "tolerance": "Wald critical value and the least Wald statistic of every polynomial degree 1e-8 relative (the 9 digits Stata displays), hence the same degree chosen; the path itself 1e-3 of its range",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_xtevent_smpath_Stata_screen.py",
+   "tests/reference_parity/_fixtures/xtevent_smpath_Stata.json"
+  ],
+  "note": "Existing comparison that had no promotion entry. Six designs on two committed panels (continuous and binary policy, clusters, norm(-2), postwindow, maxorder), including the case both sides refuse. Mechanism of the gap in the path: Stata optimises the leading coefficient numerically and documents the result as approximate (within 1e-7 of the closed form on four designs, 2e-4 on one); StatsPAI solves the constrained problem in closed form. Independent evidence in the test: the closed-form path is inside the Wald region and its leading coefficient is no larger in magnitude than that of a polynomial fitted exactly to Stata's path. NOT covered: smpath(scatter) styling, which has no numbers."
+ },
+ "did_balance": {
+  "status": "aligned",
+  "reference": "R cobalt::col_w_smd and a direct R transcription of the Imbens-Rubin normalized difference",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cobalt": "4.6.2"
+  },
+  "tolerance": "1e-10 relative (observed 1e-13) against both R computations unweighted and against the direct R formula weighted",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_did_balance_parity.py",
+   "tests/reference_parity/_fixtures/did_balance_reference.csv"
+  ],
+  "note": "Existing comparison that had no promotion entry. Committed panel did_balance_panel.csv, covariate in levels and in changes, with and without unit weights. Convention difference, pinned in the test: with weights cobalt keeps the unweighted pooled standard deviation in the denominator, while sp.did_balance follows Baker et al. (2026, section 4.1) and uses weighted variances; the test rebuilds cobalt's weighted number from StatsPAI's group means and cobalt's denominator, so the gap is the denominator and nothing else. The function reports no standard errors."
+ },
+ "cohort_anchored_event_study": {
+  "status": "aligned",
+  "reference": "R did::att_gt(control_group='nevertreated', base_period='universal', est_method='reg') + did::aggte(type='dynamic', min_e, max_e)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "did": "2.5.1",
+   "DRDID": "1.3.0"
+  },
+  "tolerance": "event-time estimates and the headline 1e-10 relative (observed 4e-15); standard errors not compared as parity (screen only, ratio to did's analytic standard error required in [0.8, 1.25], observed 0.97 to 1.04)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_cohort_anchored_parity.py",
+   "tests/reference_parity/_fixtures/cohort_anchored_R.json"
+  ],
+  "note": "On a balanced panel without covariates the function's cohort-by-event-time differences of mean changes, averaged with cohort-size weights, are the Callaway-Sant'Anna dynamic aggregation with never-treated controls and a universal base period; two settings on the first 48 units of design_robust_es_data.csv (leads/lags 2/2 with unit clusters, 1/5 with state clusters). Mechanism of the standard-error gap: the function reports the standard deviation of a cluster bootstrap (n_boot draws, default 200, fixed seed), did reports the analytic influence-function standard error; the bootstrap is random by construction, so its comparison is an S screen, not parity. Measured on 2026-12-20 with 200 draws on four panels (this one, the 150-unit file with unit and state clusters, mpdta): ratio 0.92 to 1.05. NOT covered: unbalanced panels (did switches estimator there), covariates (the function has none). The method author's CohortHonestDiD 1.1.1 (CRAN) reports cohort-period coefficients (cohort_fit(estimator='cs_nt')) and was installed and run but not compared: its coefficient indexing was not decoded in this round."
+ },
+ "cs_jackknife": {
+  "status": "bit-exact",
+  "reference": "R didjack::didjack and Stata csdidjack (delete-one-cluster jackknife of Callaway-Sant'Anna aggregates)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "did": "2.3.0",
+   "didjack": "0.1.0 (commit 818c72b7)",
+   "Stata": "18 MP",
+   "csdid": "1.81",
+   "csdidjack": "0.5.2 (commit 9906b28e)"
+  },
+  "tolerance": "aggregate, CV3 standard error and every delete-one replicate 1e-10 relative on both sides (observed 4e-15)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_cs_jackknife_parity.py",
+   "tests/test_cs_jackknife_reference.py",
+   "tests/fixtures/cs_jackknife/castle_reference.json"
+  ],
+  "note": "Existing comparison outside tests/reference_parity that had no promotion entry; the new module reads the same frozen fixture. Castle-doctrine panel (50 states, 2000-2010, SHA-256 recorded), estimator='reg', universal base period, never-treated and not-yet-treated controls, with and without population weights; simple, dynamic, group and calendar aggregates in R (16 rows), the twelve csdidjack implements in Stata. The reference_parity module runs 8 R rows and 6 Stata rows, tests/test_cs_jackknife_reference.py all 28. Stata reads the CSV asdouble (float storage opens a 2e-7 gap). The standard error is CV3 around the full-sample estimate, sqrt((G-1)/G * sum (theta_(g) - theta)^2), asserted from the reference's own replicates."
+ },
+ "design_robust_event_study": {
+  "status": "aligned",
+  "reference": "R fixest::feols (two-way fixed-effects event-study regression with a binned post-window dummy, cluster-robust covariance)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fixest": "0.14.0"
+  },
+  "tolerance": "event-time coefficients, the unreported post-bin coefficient and the headline 1e-8 relative (observed 6e-12); standard errors 1e-8 relative after dividing StatsPAI's by sqrt(n / (n - K)) (observed 1e-12)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_design_robust_es_parity.py",
+   "tests/reference_parity/_fixtures/design_robust_es_R.json"
+  ],
+  "note": "The regression the function runs (dummies for relative times in [-leads, lags] except -1, one unreported dummy above lags, unit and period effects) fitted by feols on the same bytes: six settings on design_robust_es_data.csv, balanced, with rows removed at random and with every unit observed in six consecutive periods, clustered by unit and by state. Mechanism of the standard-error gap, a convention pinned in the test: StatsPAI multiplies the cluster sandwich by G/(G-1) * n/(n-K) with K the number of event-time dummies; fixest has no such second factor (the fixture uses ssc(adj=FALSE, cluster.adj=TRUE), G/(G-1) alone; fixest's default is (n-1)/(n-K') with the period effects counted). The comparison found and fixed two defects (2026-12-20): the within transformation was five alternating sweeps, which is not the two-way projection on an unbalanced panel (coefficients off by 1.3e-3 on the rotating sample); cluster= naming the unit column raised AttributeError. NOT covered: what the paper cited in the docstring adds beyond this regression. model_info['weights'] holds the coefficients, not implicit TWFE weights (reported to the coordinator as an open item)."
+ },
+ "did_had": {
+  "status": "bit-exact",
+  "reference": "Stata did_had and R DIDHAD::did_had (de Chaisemartin, Ciccia, D'Haultfoeuille and Knau), with nprobust / lprobust bandwidths",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DIDHAD": "2.0.0",
+   "nprobust": "1.0.0",
+   "YatchewTest": "1.1.1",
+   "Stata": "18 MP",
+   "did_had": "SSC, distribution date 2024-08-24",
+   "lprobust": "1.0.0 (2026-05-17)"
+  },
+  "tolerance": "Stata: estimates, standard errors, bias-corrected interval ends and selected bandwidths 1e-9 absolute; R: 1e-9 relative (observed 3e-13)",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_did_had_parity.py",
+   "tests/reference_parity/test_did_had_family_parity.py",
+   "tests/reference_parity/_fixtures/did_had_R.json",
+   "tests/stata_parity/option_parity/results/87_did_had_Stata.json"
+  ],
+  "note": "The Stata comparison existed without a promotion entry; the R side is new. Committed panel data_87_did_had.csv (300 groups, 6 periods, adoption at period 4, 25 zero-dose groups), effects(3) placebo(2): estimate, standard error, bias-corrected interval, bandwidth, groups inside the bandwidth, QUG and Yatchew statistics for the five horizons; in Stata also with the bandwidths supplied and for every bw_method() selector StatsPAI implements. Conventions: the point estimate is the conventional one and the interval is bias-corrected, so it is not symmetric; tied doses at zero enter the nearest-neighbour variance together. NOT covered: trends_lin and dynamic (compared with neither reference here), kernels other than the default."
+ },
+ "quasi_untreated_test": {
+  "status": "bit-exact",
+  "reference": "the QUG test statistic and p-value reported by Stata did_had and R DIDHAD::did_had",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DIDHAD": "2.0.0",
+   "Stata": "18 MP",
+   "did_had": "SSC, distribution date 2024-08-24"
+  },
+  "tolerance": "statistic and p-value 1e-10 relative on both sides (observed 0 and 2e-16)",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_did_had_family_parity.py",
+   "tests/reference_parity/_fixtures/did_had_R.json",
+   "tests/stata_parity/option_parity/results/87_did_had_Stata.json"
+  ],
+  "note": "sp.quasi_untreated_test is called on the adoption-period doses of data_87_did_had.csv and compared with the T and p-value both references print for effect 1. Convention shared with both references: exact zeros (25 groups here) are stayers and are left out, the statistic is D(1) / (D(2) - D(1)) on the positive doses and p = 1 / (1 + T). One panel; the statistic is a closed form of two order statistics."
+ },
+ "yatchew_linearity_test": {
+  "status": "bit-exact",
+  "reference": "Stata yatchew_test and R YatchewTest::yatchew_test (de Chaisemartin, D'Haultfoeuille, Ciccia, Knau and Sow)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "YatchewTest": "1.1.1",
+   "DIDHAD": "2.0.0",
+   "Stata": "18 MP",
+   "yatchew_test": "SSC, distribution date 2024-07-23"
+  },
+  "tolerance": "both variance estimates and the statistic 1e-10 relative (observed 4e-14); p-value 1e-9 relative with a 1e-15 absolute floor",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_did_had_family_parity.py",
+   "tests/reference_parity/_fixtures/yatchew_Stata.json",
+   "tests/reference_parity/_fixtures/yatchew_R.json",
+   "tests/reference_parity/_fixtures/did_had_R.json"
+  ],
+  "note": "Eighteen cases on yatchew_data.csv (360 observations, a running variable with 30 exact zeros and two-decimal rounding): three outcomes, polynomial orders 0, 1 and 2, with and without the heteroskedasticity-robust statistic, against both references; plus the five horizons of the did_had panel against DIDHAD. Conventions: ties in x are ordered by y before differencing, as both references do (the order inside a tie group changes every number); the residual variance uses n - 1. The references compute the p-value as 1 - normal(T), which is 0 above T of about 8.3 and loses digits before; StatsPAI uses the survival function, so the p-value is compared with an absolute floor of 1e-15 and tied to the matched statistic. NOT covered: the multivariate extension of yatchew_test (several D variables), which StatsPAI does not implement."
+ }
+}
