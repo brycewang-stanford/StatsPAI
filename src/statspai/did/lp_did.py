@@ -80,6 +80,7 @@ from ._lp_did_core import (  # noqa: F401
     _stable_zero_window_by_unit,
 )
 from ._lp_did_nonabsorbing import NonabsorbingDesign, has_reversal
+from ._lp_did_wild import wild_lp_did
 
 
 @records_call("lp_did")
@@ -105,6 +106,8 @@ def lp_did(
     reweight: bool = False,
     fixed_sample: bool = False,
     pre_mean: Optional[Union[int, str]] = None,
+    n_boot: Optional[int] = None,
+    seed: Optional[int] = None,
 ) -> CausalResult:
     """Local-Projections DiD event-study estimator.
 
@@ -206,6 +209,18 @@ def lp_did(
         clean, which costs ``pre_mean`` more periods, and ``'max'`` is not
         available. Horizon −1 is then no longer the zero reference: it is
         estimated like any other lead (``lpdid`` leaves it at 0).
+    n_boot : int, optional
+        Take p-values and confidence intervals from a wild cluster bootstrap
+        with this many draws (``lpdid``'s ``bootstrap()``), for every horizon
+        and both pooled windows. Use it with few clusters, or few treated
+        ones, where the normal approximation rejects too often. Rademacher
+        weights, null imposed; the interval inverts the test and need not be
+        symmetric. With G clusters and ``2**G <= n_boot`` all sign vectors are
+        used once and the result does not depend on ``seed``. ``se`` stays the
+        cluster-robust standard error. Not available for ``reweight=True``
+        with ``controls``, which is not one regression.
+    seed : int, optional
+        Seed of the bootstrap draws.
 
     Returns
     -------
@@ -229,7 +244,8 @@ def lp_did(
         ``one_off`` is given without ``nonabsorbing`` or ``first_treatment``
         or with a first shock against stabilized controls, ``pre_mean`` is
         not a positive integer or ``'max'`` (or is ``'max'`` with a
-        stabilization window), or a non-absorbing mode meets duplicate unit-period rows.
+        stabilization window), ``n_boot`` is below 99 or meets
+        ``reweight=True`` with ``controls``, or a non-absorbing mode meets duplicate unit-period rows.
 
     Examples
     --------
@@ -343,6 +359,7 @@ def lp_did(
         first_treatment and clean_controls != "stabilized"
     )
     _check_pre_mean(pre_mean, windowed)
+    _check_n_boot(n_boot, bool(reweight and controls))
 
     df = data.copy()
     check_columns(
@@ -465,6 +482,25 @@ def lp_did(
 
     estimator = _equally_weighted_att if reweight else _ols_with_cluster_se
 
+    def _bootstrap(
+        rows: pd.DataFrame, y_col: str, se: Optional[float]
+    ) -> Optional[Tuple[float, float, float]]:
+        if n_boot is None or se is None or not (np.isfinite(se) and se > 0):
+            return None
+        return wild_lp_did(
+            rows,
+            y_col=y_col,
+            x_cols=["_delta_d"] + (controls or []),
+            time_col=time,
+            cluster_col=cluster_var,
+            time_fe=time_fe,
+            reweight=bool(reweight),
+            n_boot=int(n_boot),
+            seed=seed,
+            alpha=alpha,
+            se=float(se),
+        )
+
     # Per-horizon regression
     es_rows: List[Dict[str, Any]] = []
     horizon_range = list(range(h_min, h_max + 1))
@@ -535,6 +571,9 @@ def lp_did(
                 "n_obs": int(n_obs),
             }
         )
+        boot = _bootstrap(rows, y_col, se_h)
+        if boot is not None:
+            es_rows[-1].update(zip(("pvalue", "ci_lower", "ci_upper"), boot))
 
     if 0 in no_comparison:
         raise DataInsufficient(
@@ -609,6 +648,7 @@ def lp_did(
             alpha=alpha,
             estimator=estimator,
             pre_mean=pre_mean,
+            bootstrap=_bootstrap,
         )
 
     # Headline estimate: ATT at horizon 0.
@@ -657,6 +697,12 @@ def lp_did(
             "reweight": bool(reweight),
             "fixed_sample": bool(fixed_sample),
             "pre_mean": pre_mean,
+            "inference": (
+                "cluster-robust"
+                if n_boot is None
+                else "wild cluster bootstrap (restricted, Rademacher)"
+            ),
+            "n_boot": None if n_boot is None else int(n_boot),
             "time_fe": time_fe,
             "cluster_var": cluster_var,
             "controls": controls,
@@ -696,6 +742,25 @@ def _check_pre_mean(pre_mean: Any, windowed: bool) -> None:
             f"pre_mean must be a positive integer or 'max', got {pre_mean!r}.",
             recovery_hint="Pass the number of pre-treatment periods to average.",
             diagnostics={"pre_mean": repr(pre_mean)},
+        )
+
+
+def _check_n_boot(n_boot: Any, adjusted: bool) -> None:
+    """Refuse a draw count too small to test with, or a non-regression."""
+    if n_boot is None:
+        return
+    if isinstance(n_boot, bool) or int(n_boot) != n_boot or int(n_boot) < 99:
+        raise MethodIncompatibility(
+            f"n_boot must be an integer of at least 99, got {n_boot!r}.",
+            recovery_hint="Use n_boot=999, or 9999 for a reported p-value.",
+            diagnostics={"n_boot": repr(n_boot)},
+        )
+    if adjusted:
+        raise MethodIncompatibility(
+            "n_boot= resamples one regression, and reweight=True with controls "
+            "is regression adjustment.",
+            recovery_hint="Drop controls, reweight or n_boot.",
+            diagnostics={"n_boot": int(n_boot)},
         )
 
 
@@ -743,6 +808,7 @@ def _pooled_lp_did(
     alpha: float,
     estimator: Any,
     pre_mean: Optional[Union[int, str]],
+    bootstrap: Any,
 ) -> Dict[str, Any]:
     """One pooled LP-DiD regression over the horizons ``hs``.
 
@@ -797,12 +863,17 @@ def _pooled_lp_did(
         }
     z_crit = stats.norm.ppf(1 - alpha / 2)
     z = beta / se
+    pvalue, lower, upper = bootstrap(merged, "_dy_pooled", se) or (
+        2 * (1 - stats.norm.cdf(abs(z))),
+        beta - z_crit * se,
+        beta + z_crit * se,
+    )
     return {
         "estimate": float(beta),
         "se": float(se),
-        "pvalue": float(2 * (1 - stats.norm.cdf(abs(z)))),
-        "ci_lower": float(beta - z_crit * se),
-        "ci_upper": float(beta + z_crit * se),
+        "pvalue": float(pvalue),
+        "ci_lower": float(lower),
+        "ci_upper": float(upper),
         "n_obs": int(n_obs),
         "horizons": list(hs),
     }

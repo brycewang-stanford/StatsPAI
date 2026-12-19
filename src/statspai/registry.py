@@ -40764,6 +40764,15 @@ def _build_registry() -> None:
                     "Baseline: mean outcome of the last pre_mean periods, or "
                     "'max' for all earlier ones, instead of Y_{t-1} (lpdid pmd)",
                 ),
+                ParamSpec(
+                    "n_boot",
+                    "int",
+                    False,
+                    None,
+                    "Wild cluster bootstrap draws for p-values and intervals "
+                    "(lpdid bootstrap()); use with few clusters",
+                ),
+                ParamSpec("seed", "int", False, None, "Seed of the bootstrap"),
             ],
             returns="CausalResult with event-study in model_info['event_study']",
             example=(

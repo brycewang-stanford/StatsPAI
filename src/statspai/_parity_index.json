@@ -17310,6 +17310,7 @@
         "tests/r_parity/92_lpdid_nonabsorbing.R",
         "tests/stata_parity/92_lpdid_nonabsorbing.do",
         "tests/reference_parity/test_absorbing_reference.py",
+        "tests/reference_parity/test_lp_did_bootstrap_stata.py",
         "tests/reference_parity/test_lp_did_fixed_sample_stata.py",
         "tests/reference_parity/test_lp_did_nonabsorbing_stata.py",
         "tests/reference_parity/test_lp_did_one_off_stata.py",

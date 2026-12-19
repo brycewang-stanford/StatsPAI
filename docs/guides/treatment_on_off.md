@@ -172,6 +172,9 @@ Changes are measured from the period before entry. `pre_mean=3` measures them
 from the mean of the last three periods, which is steadier when the outcome is
 noisy (`lpdid`'s `pmd`). With `nonabsorbing=L` those periods must be clean too.
 
+With few clusters, or few treated ones, add `n_boot=9999` for wild cluster
+bootstrap p-values and intervals (`lpdid`'s `bootstrap()`).
+
 #### Shocks that last one period
 
 A hurricane or a strike is 1 in one period and 0 after it, and its effect can

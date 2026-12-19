@@ -4,6 +4,15 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `sp.lp_did(n_boot=, seed=)` takes p-values and confidence intervals from a
+  wild cluster bootstrap, Stata `lpdid`'s `bootstrap()`, for every horizon
+  and both pooled windows. On a 12-cluster panel, where all 4,096 sign
+  vectors are used, p-values equal `lpdid` 1.0.2's to the four digits it
+  stores. Interval ends are exact inversions; `lpdid`'s are interpolated by
+  `boottest` and differ by at most 2% of a standard error there.
+
 ## [1.59.0] — 2026-12-19
 
 `sp.lp_did` takes the remaining main options of Stata `lpdid`: one-period

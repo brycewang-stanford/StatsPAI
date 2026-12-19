@@ -97825,6 +97825,10 @@
             },
             "type": "array"
           },
+          "n_boot": {
+            "description": "Wild cluster bootstrap draws for p-values and intervals (lpdid bootstrap()); use with few clusters",
+            "type": "integer"
+          },
           "nonabsorbing": {
             "description": "For a treatment that can be reversed: number of periods L after which the effect of a treatment event is assumed stable (Stata lpdid nonabsorbing(L)). Entries whose unit was stable for L periods and stays treated through t+h are the treated arm; exits are not events",
             "type": "integer"
@@ -97842,6 +97846,10 @@
             "default": false,
             "description": "Equally weighted ATT (lpdid rw) instead of the variance-weighted average of the plain regression; with controls, regression adjustment",
             "type": "boolean"
+          },
+          "seed": {
+            "description": "Seed of the bootstrap",
+            "type": "integer"
           },
           "time": {
             "description": "Integer period (consecutive)",
