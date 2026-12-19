@@ -5,20 +5,22 @@ Kitagawa (2015) Test for LATE Validity
 Tests the necessary conditions for a valid LATE (Local Average Treatment
 Effect) interpretation in IV / Wald estimands.
 
-Under the standard LATE assumptions (independence, exclusion, monotonicity),
-the CDFs of potential outcomes for compliers must be proper (non-decreasing,
-bounded in [0, 1]).  Kitagawa (2015) derives testable implications from this
-requirement and constructs a specification test.
+Under the LATE assumptions (independence, exclusion, monotonicity) with a
+binary instrument that raises take-up, the sub-densities of the outcome
+are nested: for every set ``V`` of outcome values
 
-The test checks two inequality conditions over a grid of outcome values:
+1. P(Y in V, D=1 | Z=1) >= P(Y in V, D=1 | Z=0)   (treated compliers)
+2. P(Y in V, D=0 | Z=0) >= P(Y in V, D=0 | Z=1)   (untreated compliers)
 
-1. P(Y <= y | Z=1) - P(Y <= y | Z=0) >= 0   (treated complier CDF non-neg)
-2. P(Y <= y | Z=0)*P(D=1|Z=1) - P(Y <= y | Z=1)*P(D=1|Z=0) >= 0
-   (untreated complier CDF non-neg)
+because the two differences are the probabilities that a complier's
+treated (untreated) outcome falls in ``V``. Kitagawa (2015) tests the two
+families of inequalities over intervals ``V = (y, y']``.
 
-The test statistic is the maximum violation across both conditions. Under
-H0 (valid LATE), this statistic should be zero.  A bootstrap procedure
-provides the p-value.
+The statistic is the largest violation over both families and all
+intervals with end points on a grid: unweighted (the raw difference of the
+two interval probabilities), or divided by its standard-error estimate and
+scaled by ``sqrt(n1 n0 / n)``. A bootstrap from the pooled sample, the
+least favourable null, gives the p-value.
 
 Reference
 ---------
@@ -34,6 +36,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import MethodIncompatibility
 
 # --------------------------------------------------------------------------- #
 # Result class
@@ -58,9 +61,12 @@ class KitagawaResult(ResultProtocolMixin):
     n_obs : int
         Number of observations.
     max_violation_treated : float
-        Maximum violation of the treated-complier CDF condition.
+        Largest violation of the treated-complier inequality over the
+        intervals: a difference of two interval probabilities.
     max_violation_untreated : float
-        Maximum violation of the untreated-complier CDF condition.
+        The same for the untreated-complier inequality.
+    weighting : str
+        ``"unweighted"`` or ``"variance"``: how ``statistic`` was formed.
 
     Methods
     -------
@@ -91,6 +97,7 @@ class KitagawaResult(ResultProtocolMixin):
     n_obs: int
     max_violation_treated: float
     max_violation_untreated: float
+    weighting: str = "unweighted"
 
     def summary(self) -> str:
         """Return a formatted summary string."""
@@ -156,57 +163,77 @@ class KitagawaResult(ResultProtocolMixin):
 # --------------------------------------------------------------------------- #
 
 
+def _grid_position(y: np.ndarray, grid: np.ndarray) -> np.ndarray:
+    """Index of the first grid point at or above each outcome.
+
+    ``y <= grid[g]`` exactly when ``g >= position``; an outcome above the
+    whole grid gets ``len(grid)`` and is never counted.
+    """
+    out: np.ndarray = np.searchsorted(grid, y, side="left")
+    return out
+
+
+def _interval_probabilities(sub_cdf: np.ndarray) -> np.ndarray:
+    """``M[i, j] = P(g_{i-1} < Y <= g_j, D = d | Z)`` from the sub-CDF on the
+    grid, with ``g_{-1}`` minus infinity; only ``j >= i`` is meaningful."""
+    ext = np.concatenate([[0.0], sub_cdf])
+    out: np.ndarray = ext[None, :] - ext[:, None]
+    return out
+
+
 def _compute_test_statistic(
-    y: np.ndarray,
+    pos: np.ndarray,
     d: np.ndarray,
-    z: np.ndarray,
-    grid: np.ndarray,
+    z_high: np.ndarray,
+    n_grid: int,
+    weighting: str = "unweighted",
+    xi: float = 0.1,
 ) -> tuple:
-    """
-    Compute the Kitagawa test statistic for a single sample.
+    """Kitagawa's statistic for one sample.
 
-    Returns (statistic, max_violation_treated, max_violation_untreated).
-    """
-    z1 = z == 1
-    z0 = z == 0
-    n1 = z1.sum()
-    n0 = z0.sum()
+    Parameters
+    ----------
+    pos : grid position of each outcome (:func:`_grid_position`).
+    d : 0/1 treatment.
+    z_high : True in the instrument arm with the higher take-up.
+    n_grid : number of grid points.
 
-    if n1 == 0 or n0 == 0:
+    Returns ``(statistic, max_violation_treated, max_violation_untreated)``;
+    the two violations are unweighted differences of interval probabilities.
+    """
+    n_high = int(z_high.sum())
+    n_low = int(z_high.size - n_high)
+    if n_high == 0 or n_low == 0:
         return 0.0, 0.0, 0.0
-
-    max_viol_t = 0.0
-    max_viol_u = 0.0
-
-    for yval in grid:
-        # Condition 1: treated complier CDF must be non-negative
-        # P(Y <= y | Z=1) - P(Y <= y | Z=0) >= 0 is NOT the right condition;
-        # The correct conditions from Kitagawa (2015) Theorem 1:
-        #   f_1(y) = [P(Y<=y, D=1|Z=1) - P(Y<=y, D=1|Z=0)] / [P(D=1|Z=1) - P(D=1|Z=0)]
-        #   f_0(y) = [P(Y<=y, D=0|Z=0) - P(Y<=y, D=0|Z=1)] / [P(D=1|Z=1) - P(D=1|Z=0)]
-        # Both must be in [0, 1] (proper CDFs), so the numerators must be >= 0.
-
-        # P(Y<=y, D=1 | Z=z)
-        F_yd1_z1 = np.mean((y[z1] <= yval) & (d[z1] == 1))
-        F_yd1_z0 = np.mean((y[z0] <= yval) & (d[z0] == 1))
-
-        # P(Y<=y, D=0 | Z=z)
-        F_yd0_z1 = np.mean((y[z1] <= yval) & (d[z1] == 0))
-
-        # Condition 1 (treated complier CDF numerator >= 0):
-        # P(Y<=y, D=1|Z=1) - P(Y<=y, D=1|Z=0) >= 0
-        viol_t = max(0.0, -(F_yd1_z1 - F_yd1_z0))
-
-        # Condition 2 (untreated complier CDF numerator >= 0):
-        # P(Y<=y, D=0|Z=0) - P(Y<=y, D=0|Z=1) >= 0
-        F_yd0_z0_correct = np.mean((y[z0] <= yval) & (d[z0] == 0))
-        viol_u = max(0.0, -(F_yd0_z0_correct - F_yd0_z1))
-
-        max_viol_t = max(max_viol_t, viol_t)
-        max_viol_u = max(max_viol_u, viol_u)
-
-    statistic = max(max_viol_t, max_viol_u)
-    return statistic, max_viol_t, max_viol_u
+    width = n_grid + 1
+    cell = (z_high.astype(np.intp) * 2 + d.astype(np.intp)) * width + pos
+    counts = np.bincount(cell, minlength=4 * width).reshape(2, 2, width)
+    # sub-CDF on the grid: share of the arm with D = d and Y <= g
+    cdf = np.cumsum(counts, axis=2)[:, :, :n_grid] / np.array(
+        [n_low, n_high], dtype=float
+    ).reshape(2, 1, 1)
+    upper = np.triu(np.ones((width, width), dtype=bool))
+    total = n_low + n_high
+    scale = float(np.sqrt(n_low * n_high / total))
+    raw = [0.0, 0.0]
+    stat = 0.0
+    # d = 1: the low-take-up arm must not put more mass on an interval;
+    # d = 0: the high-take-up arm must not
+    for plane, sign in ((1, 1.0), (0, -1.0)):
+        p_low = _interval_probabilities(cdf[0, plane])
+        p_high = _interval_probabilities(cdf[1, plane])
+        gap = sign * (p_low - p_high)
+        raw[plane] = max(float(gap[upper].max()), 0.0)
+        if weighting == "variance":
+            # variance of sqrt(n_low n_high / n) (P_low - P_high)
+            var = (n_high / total) * p_low * (1.0 - p_low) + (n_low / total) * (
+                p_high * (1.0 - p_high)
+            )
+            se = np.maximum(np.sqrt(np.maximum(var, 0.0)), xi)
+            stat = max(stat, scale * float((gap / se)[upper].max()))
+    if weighting != "variance":
+        stat = max(raw)
+    return max(stat, 0.0), raw[1], raw[0]
 
 
 # --------------------------------------------------------------------------- #
@@ -223,14 +250,19 @@ def kitagawa_test(
     n_boot: int = 1000,
     n_grid: int = 100,
     seed: Optional[int] = None,
+    weighting: str = "unweighted",
+    xi: float = 0.1,
 ) -> KitagawaResult:
     """
     Kitagawa (2015) specification test for the validity of LATE.
 
     Tests whether the data are consistent with the LATE assumptions
-    (independence, exclusion restriction, monotonicity) by checking that
-    the implied complier potential-outcome CDFs are proper distribution
-    functions.
+    (independence, exclusion restriction, monotonicity). Under them the arm
+    of the instrument with the higher take-up puts at least as much
+    probability on ``{Y in V, D = 1}`` as the other arm, and no more on
+    ``{Y in V, D = 0}``, for every interval ``V``. The statistic is the
+    largest violation over the intervals ``(g, g']`` with end points on the
+    grid (and the half-lines up to each grid point).
 
     Parameters
     ----------
@@ -245,9 +277,19 @@ def kitagawa_test(
     n_boot : int, default 1000
         Number of bootstrap replications for the p-value.
     n_grid : int, default 100
-        Number of grid points for evaluating the CDF conditions.
+        Number of equally spaced grid points between the smallest and the
+        largest outcome; the intervals have their end points on this grid.
     seed : int, optional
         Random seed for reproducibility.
+    weighting : {"unweighted", "variance"}, default "unweighted"
+        ``"unweighted"``: the statistic is the largest violation itself, a
+        difference of two interval probabilities. ``"variance"``: each
+        difference is divided by its standard-error estimate (not allowed
+        below ``xi``) and the maximum is scaled by ``sqrt(n1 n0 / n)``,
+        which gives more weight to intervals of small probability.
+    xi : float, default 0.1
+        Trimming constant of ``weighting="variance"``: the lower bound on
+        the standard-error estimate. Ignored otherwise.
 
     Returns
     -------
@@ -258,6 +300,19 @@ def kitagawa_test(
     ------
     ValueError
         If instrument or treatment are not binary, or first stage is zero.
+    MethodIncompatibility
+        An unknown ``weighting`` or a ``xi`` that is not positive.
+
+    Notes
+    -----
+    The instrument may lower take-up: the arms are ordered by their share
+    of treated, so recoding ``Z`` as ``1 - Z`` leaves the test unchanged.
+
+    The p-value is a bootstrap one and depends on ``seed``. The statistic
+    is deterministic: with the same grid it equals that of R
+    ``ivcheck::iv_kitagawa`` (``weighting="variance"``, ``se_floor = xi``),
+    which uses a grid of 50 outcome quantiles, or every distinct outcome
+    when there are at most 50.
 
     Examples
     --------
@@ -284,6 +339,20 @@ def kitagawa_test(
     >>> bool(0.0 <= result.p_value <= 1.0)
     True
     """
+    weighting = str(weighting).strip().lower()
+    if weighting not in ("unweighted", "variance"):
+        raise MethodIncompatibility(
+            f"kitagawa_test: weighting must be 'unweighted' or 'variance', "
+            f"got {weighting!r}.",
+            recovery_hint="'unweighted' reports the largest violation; "
+            "'variance' divides each violation by its standard error.",
+        )
+    if weighting == "variance" and not (np.isfinite(xi) and xi > 0):
+        raise MethodIncompatibility(
+            f"kitagawa_test: xi must be positive, got {xi!r}.",
+            recovery_hint="xi bounds the standard-error estimate from below; "
+            "pass a positive number such as 0.1.",
+        )
     df = data.dropna(subset=[y, treatment, instrument])
     y_arr = df[y].values.astype(float)
     d_arr = df[treatment].values.astype(float)
@@ -312,9 +381,20 @@ def kitagawa_test(
 
     # Evaluation grid
     grid = np.linspace(np.min(y_arr), np.max(y_arr), n_grid)
+    pos = _grid_position(y_arr, grid)
+    d_int = d_arr.astype(np.intp)
+    # The inequalities are stated for the arm that raises take-up.
+    #
+    # correctness fix (2026-12): they used to be checked as if Z = 1 were
+    # always that arm, so a valid instrument that lowers take-up was
+    # rejected, and only over half-lines (-inf, y], which misses a violation
+    # that the lower tail averages out.
+    z_high = (z_arr == 1) if first_stage > 0 else (z_arr == 0)
 
     # Observed test statistic
-    stat_obs, viol_t, viol_u = _compute_test_statistic(y_arr, d_arr, z_arr, grid)
+    stat_obs, viol_t, viol_u = _compute_test_statistic(
+        pos, d_int, z_high, n_grid, weighting, xi
+    )
 
     # Bootstrap under the least-favourable null. The inequalities bind when
     # the joint law of (Y, D) is the same in both instrument arms, so each
@@ -331,8 +411,9 @@ def kitagawa_test(
     boot_stats = np.empty(n_boot)
     for b in range(n_boot):
         idx = rng.choice(n_obs, size=n_obs, replace=True)
-        boot_stat, _, _ = _compute_test_statistic(y_arr[idx], d_arr[idx], z_arr, grid)
-        boot_stats[b] = boot_stat
+        boot_stats[b] = _compute_test_statistic(
+            pos[idx], d_int[idx], z_high, n_grid, weighting, xi
+        )[0]
 
     # Monte Carlo p-value with the +1 correction, so it is never exactly 0.
     p_value = float((1 + np.sum(boot_stats >= stat_obs)) / (n_boot + 1))
@@ -345,4 +426,5 @@ def kitagawa_test(
         n_obs=n_obs,
         max_violation_treated=viol_t,
         max_violation_untreated=viol_u,
+        weighting=weighting,
     )
