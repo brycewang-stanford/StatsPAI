@@ -1,7 +1,7 @@
 """``sp.did_multiplegt_dyn`` against the StataNow manual entry for ``xtswitchdid``.
 
 Reference numbers: https://www.stata.com/manuals/causalxtswitchdid.pdf,
-examples 1, 4 and 5, read off the printed output (2026-12-19). The command
+examples 1, 4, 5 and 6, read off the printed output (2026-12-19). The command
 needs StataNow, so nothing here comes from running it.
 
 Two conventions separate the printed table from ``normalized=True``:
@@ -58,6 +58,10 @@ LEAGUE_SE = [2.456315, .8055745, 1.066263, .6159314, .6420756, .4369299,
 # Placebos -1 to -4, whose windows do not span 2020.
 PLACEBO = {-1: (-4.016654, 3.185429), -2: (-.3029398, 1.40519),
            -3: (1.016594, .7035227), -4: (-.4558745, .6090937)}
+# supergroup(region); exposure 9 is omitted.
+SUPERGROUP = {1: -6.155398, 2: -2.284206, 3: -2.285472, 4: -.8643861,
+              5: -1.110083, 6: -1.896084, 7: -1.172279, 8: -1.248924,
+              10: -1.792667}
 # fmt: on
 
 
@@ -96,14 +100,20 @@ def _effects(result) -> pd.DataFrame:
     return d[d["horizon"] >= 0].set_index("horizon")
 
 
-def _mean_dose(raw, complete) -> np.ndarray:
-    """Average |treatment change| over complete rows, per exposure 1..14."""
+def _changes(raw, complete):
+    """Treatment minus its initial value on complete rows, and switch years."""
     years = range(2010, 2026)
     wide = raw[complete].pivot(index="team", columns="year", values="safety")
     wide = wide.reindex(columns=years)
     base = wide.bfill(axis=1)[2010]
     change = wide.sub(base, axis=0)
     first = change.where(change != 0).apply(pd.Series.first_valid_index, axis=1)
+    return wide, change, first
+
+
+def _mean_dose(raw, complete) -> np.ndarray:
+    """Average |treatment change| over complete rows, per exposure 1..14."""
+    wide, change, first = _changes(raw, complete)
     switchers = first.dropna().astype(int)
     out = []
     for exposure in range(1, 15):
@@ -169,6 +179,64 @@ def test_league_level_groups(panel):
     d = _effects(_fit(cells, group="league", weights="teams"))
     z = np.array(LEAGUE_EFFECTS) / np.array(LEAGUE_SE)
     np.testing.assert_allclose(d["delta_l"] / d["se"], z, rtol=REL)
+
+
+def test_supergroups_pool_the_covariate_slopes(raw, complete, panel):
+    """``supergroup(region)``: one slope vector per initial treatment.
+
+    The first differences are regressed on the covariate changes and
+    region-by-year effects, over consecutive years before any switch, in the
+    regions that have both switchers and controls (2, 3 and 4 for the only
+    initial treatment that does, zero). ``trends_nonparam=`` with
+    ``controls=`` follows the authors' command instead and fits the slopes
+    within each region, so the adjustment is made here and the DID is ours.
+    """
+    _, change, first = _changes(raw, complete)
+    start = raw.sort_values("year").groupby("team")["safety"].first()
+    df = panel[(panel["team"].map(start) == 0) & panel["region"].isin([2, 3, 4])]
+    df = df.sort_values(["team", "year"]).reset_index(drop=True)
+    by_team = df.groupby("team")
+    diffs = by_team[["injdays", *COVARIATES]].diff()
+    keep = by_team["year"].diff().eq(1) & diffs.notna().all(axis=1)
+    switch = df["team"].map(first)
+    keep &= switch.isna() | (df["year"] < switch)
+    within = diffs[keep] - diffs[keep].groupby(
+        [df.loc[keep, "region"], df.loc[keep, "year"]]
+    ).transform("mean")
+    slopes = np.linalg.lstsq(
+        within[COVARIATES].to_numpy(float),
+        within["injdays"].to_numpy(float),
+        rcond=None,
+    )[0]
+    df["adjusted"] = df["injdays"] - df[COVARIATES].to_numpy(float) @ slopes
+    fit = sp.did_multiplegt_dyn(
+        df,
+        "adjusted",
+        group="team",
+        time="year",
+        treatment="safety",
+        dynamic=9,
+        trends_nonparam=["region"],
+    )
+    effects = _effects(fit)["delta_l"]
+    # Switchers of region 3 and 4 have no control after 2019, so the last
+    # exposure rests on region 2.
+    for exposure, printed in SUPERGROUP.items():
+        regions = [2] if exposure == 10 else [2, 3, 4]
+        teams = df.loc[df["region"].isin(regions), "team"].unique()
+        doses = []
+        for g, f in first.reindex(teams).dropna().astype(int).items():
+            last = f - 1 + exposure
+            if last > (2021 if exposure == 10 else 2019) and f == 2012:
+                continue
+            if f != 2012 and f != 2013:
+                continue  # region 2's 2022 switchers: no controls left
+            if pd.isna(change.loc[g].get(last)) or pd.isna(change.loc[g, f - 1]):
+                continue
+            doses.append(change.loc[g, f:last].sum())
+        assert effects[exposure - 1] / np.mean(doses) == pytest.approx(
+            printed, rel=REL
+        )
 
 
 def test_dropping_2020_warns_about_the_gap(raw, complete):

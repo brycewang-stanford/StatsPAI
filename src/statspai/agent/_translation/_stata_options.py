@@ -568,6 +568,7 @@ _DISPLAY_BY_COMMAND = {
         "suppress",
     },
     "did_multiplegt_dyn": {"graph_off", "graphoptions", "_no_updates"},
+    "xtswitchdid": {"showsupergroups"},
     "did_had": {"graph_off", "graph_opts", "_no_updates"},
     "did_multiplegt_old": {"graphoptions"},
     # hazard ratios vs coefficients, and the st header

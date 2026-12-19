@@ -1524,6 +1524,19 @@ TIER3_ROUND_TRIPS = [
         {"y": "y", "group": "g", "time": "t", "treat": "d", "weights": "w"},
     ),
     (
+        "xtswitchdid (y x) (d), group(g) neffects(3) i(g) t(t)",
+        "did_multiplegt_dyn",
+        {
+            "y": "y",
+            "group": "g",
+            "time": "t",
+            "treatment": "d",
+            "dynamic": 2,
+            "normalized": True,
+            "controls": ["x"],
+        },
+    ),
+    (
         "did_multiplegt_dyn y g t d, effects(3) placebo(2) normalized",
         "did_multiplegt_dyn",
         {

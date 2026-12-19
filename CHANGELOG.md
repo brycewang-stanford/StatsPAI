@@ -4,6 +4,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `sp.from_stata` and `sp.stata` translate StataNow's `xtswitchdid` to
+  `sp.did_multiplegt_dyn`. Options without a counterpart (`path()`,
+  `nolistwise`, resampled variances, `supergroup()` with covariates) are
+  reported, and a `group()` coarser than the panel is refused.
+
 ### Changed
 
 - `sp.did_multiplegt_dyn` warns when the periods are not equally spaced, for
@@ -16,7 +23,8 @@ All notable changes to StatsPAI will be documented in this file.
 
 - `sp.did_multiplegt_dyn` is checked against the numbers printed in the
   StataNow manual entry for `xtswitchdid` (effects, placebos, average total
-  effect, joint placebo test, coarser clusters, league-level groups).
+  effect, joint placebo test, coarser clusters, league-level groups,
+  supergroups).
 
 ## [1.60.0] — 2026-12-19
 
