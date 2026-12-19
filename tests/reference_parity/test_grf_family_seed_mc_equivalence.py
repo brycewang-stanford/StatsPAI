@@ -42,15 +42,23 @@ over 40 independent datasets drawn from the design (``*_sampling_sd``).
   forest's two average effects (0.041, 0.039), the regression forest
   (0.072 over five points) and the survival forest (0.088 over fifteen
   point-by-time cells).
-* Not established: the lm forest (0.163), the multi-task regression forest
-  (0.125), the probability forest (0.114) and the quantile forest (0.229).
-  Their seed means differ from grf's by at most 0.10, 0.06, 0.05 and 0.06
-  sampling SD, but a single test-point prediction carries Monte Carlo noise
-  of 0.10 to 0.23 sampling SD per fit (up to 0.53 for a quantile, an order
-  statistic), and 50 seeds leave the bound above the margin. The study was
-  sized for the average effects; it is not rerun with more seeds after the
-  fact. For these four the comparison is a
-  screen, asserted below as such and not as a grade.
+* Not established by this first study: the lm forest (0.163), the
+  multi-task regression forest (0.125), the probability forest (0.114) and
+  the quantile forest (0.229). Their seed means differ from grf's by at most
+  0.10, 0.06, 0.05 and 0.06 sampling SD, but a single test-point prediction
+  carries Monte Carlo noise of 0.10 to 0.23 sampling SD per fit (up to 0.53
+  for a quantile, an order statistic), and 50 seeds leave the bound above
+  the margin.
+
+**Second study, for those four** (``_generate_grf_family_seed_mc2_{py.py,
+R.R}``). Specified in the generators before any of its fits was run and not
+pooled with the first: same data, statistics, margin and sampling SD, 300
+new seeds per engine (``900000001 + 100000 k``), reported whichever way it
+came out, no seeds added afterwards. All four pass (T3): largest bounds
+0.052 (lm), 0.068 (multi-task regression), 0.040 (probability) and 0.089
+(quantile); the largest seed-mean gap in any cell is 0.034 sampling SD, and
+the lm cell that stood at 0.10 in the first study is at 0.012. The first
+study's result for the four is kept below as what it was: a screen.
 
 This is an equivalence grade, not parity: the engines are independent
 implementations and no pair of forests agrees tree by tree. Everything
@@ -81,7 +89,8 @@ EFFECT_STATS = {
     "multiarm": [("ate1", "ate1_se"), ("ate2", "ate2_se")],
 }
 POINT_KINDS = ("regression", "survival")
-# Equivalence not established at 50 seeds (see the module docstring).
+# Equivalence not established by the first study at 50 seeds; established by
+# the second, powered one at 300 (see the module docstring).
 SCREEN_KINDS = ("lm", "multi_regression", "probability", "quantile")
 # sp.instrumental_forest is sp.iv_forest under grf's name: one grf series.
 R_KEY = {"instrumental": "iv"}
@@ -142,10 +151,39 @@ def test_predictions_equivalent_within_a_tenth_of_the_sampling_sd(py, r, kind):
     assert ratio.max() < DELTA_SAMPLING_SE, (kind, np.round(ratio, 3))
 
 
+@pytest.fixture(scope="module")
+def second():
+    """(py, R) fixtures of the second study: 300 new seeds per engine."""
+    return tuple(
+        json.loads((_FIX / name).read_text(encoding="utf-8"))
+        for name in ("grf_family_seed_mc2_py.json", "grf_family_seed_mc2_R.json")
+    )
+
+
 @pytest.mark.parametrize("kind", SCREEN_KINDS)
-def test_screen_seed_means_close(py, r, kind):
-    """Screen, not an equivalence test: the threshold was set after the
-    fits (observed differences at most 0.10 sampling SD)."""
+def test_second_study_equivalent_within_a_tenth_of_the_sampling_sd(second, r, kind):
+    """The powered study of the four forests the first one left open. The
+    sampling SD is the one the first study froze."""
+    p, q = _points(second[0][kind]), _points(second[1][kind])
+    assert len(p) == len(q) == 300
+    sampling_sd = np.reshape(r[f"{kind}_sampling_sd"], (5, -1)).astype(float)
+    ratio = _tost_bound(p, q) / sampling_sd
+    assert ratio.max() < DELTA_SAMPLING_SE, (kind, np.round(ratio, 3))
+
+
+def test_second_study_seeds_are_new_and_spaced(py, r, second):
+    for side, first in zip(second, (py, r)):
+        for kind in SCREEN_KINDS:
+            seeds = [row["seed"] for row in side[kind]]
+            assert min(seeds) > 900000000 and min(np.diff(seeds)) >= 100000
+            assert not set(seeds) & {row["seed"] for row in first[kind]}
+
+
+@pytest.mark.parametrize("kind", SCREEN_KINDS)
+def test_first_study_screen_seed_means_close(py, r, kind):
+    """First study, 50 seeds: a screen, not an equivalence test. The
+    threshold was set after the fits (observed differences at most 0.10
+    sampling SD)."""
     p, q = _points(py[kind]), _points(r[kind])
     sampling_sd = np.reshape(r[f"{kind}_sampling_sd"], (5, -1)).astype(float)
     gap = np.abs(p.mean(axis=0) - q.mean(axis=0)) / sampling_sd

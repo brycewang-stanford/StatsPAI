@@ -244,5 +244,101 @@
    "tests/reference_parity/_fixtures/hal_tmle_data.csv"
   ],
   "note": "Mechanism of the gap: scikit-learn's default tolerances stop the L1 logit up to 0.024 (propensity) and the lasso 7e-4 (fitted value) short of the optimum; the test sets the module's four stopping constants and then matches R. Compared: treatment-specific means with lambda_outcome fixed and an anchor at every observed value (n = 200, three covariates). hal9001 drops by default the basis functions that are 1 on fewer than sqrt(n) rows; the reference keeps them (reduce_basis = 1e-9). Not compared: the cross-validated penalty (random folds), max_anchors_per_col below the number of distinct values (quantile anchors here, another subset in hal9001), the additive effect itself (tmle uses a two-parameter fluctuation, sp.hal_tmle a single clever covariate: 0.14 standard errors apart on this fixture; the difference of the two targeted means equals tmle's ATE to 1e-6), ATT / ATC (tmle reports a different TMLE, see test_tmle_parameters_R_parity.py), binary outcomes. The estimator is main-terms HAL, not the full tensor-product HAL."
+ },
+ "lm_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::lm_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.052, largest seed-mean gap 0.032 sampling SD",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc2_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc2_py.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+   "tests/reference_parity/test_grf_family_operator_parity.py",
+   "tests/reference_parity/_fixtures/grf_family_R.json"
+  ],
+  "note": "Two covariate-varying coefficients at the origin and at plus or minus one on x1 and x2. A first study with 50 seeds per engine did NOT establish equivalence (bound 0.163: the seed means were close but a test-point prediction is too noisy for 50 seeds). This grade rests on a second study specified before its fits were run and not pooled with the first: same data (first 1,000 rows of the design in grf_family_stat_data.csv), statistics, margin and sampling SD, both engines at their defaults, 300 new seeds (900000001 + 100000 k), no seeds added afterwards. Both studies' fixtures are kept. Not parity: the engines are independent implementations and no two forests agree tree by tree. Given the forest, the prediction is the operator pinned on grf's own weights in test_grf_family_operator_parity.py (asserted on the function's own forest weights at 1e-11). Not covered: clusters, sample weights, variance estimates, options away from the defaults."
+ },
+ "multi_regression_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::multi_regression_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.068, largest seed-mean gap 0.034 sampling SD",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc2_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc2_py.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+   "tests/reference_parity/test_grf_family_operator_parity.py",
+   "tests/reference_parity/_fixtures/grf_family_R.json"
+  ],
+  "note": "E[(Y, Y^2) | x] at the five test points. A first study with 50 seeds per engine did NOT establish equivalence (bound 0.125: the seed means were close but a test-point prediction is too noisy for 50 seeds). This grade rests on a second study specified before its fits were run and not pooled with the first: same data (first 1,000 rows of the design in grf_family_stat_data.csv), statistics, margin and sampling SD, both engines at their defaults, 300 new seeds (900000001 + 100000 k), no seeds added afterwards. Both studies' fixtures are kept. Not parity: the engines are independent implementations and no two forests agree tree by tree. Given the forest, the prediction is the operator pinned on grf's own weights in test_grf_family_operator_parity.py (asserted on the function's own forest weights at 1e-11). Not covered: clusters, sample weights, variance estimates, options away from the defaults."
+ },
+ "probability_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::probability_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.040, largest seed-mean gap 0.015 sampling SD",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc2_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc2_py.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+   "tests/reference_parity/test_grf_family_operator_parity.py",
+   "tests/reference_parity/_fixtures/grf_family_R.json"
+  ],
+  "note": "Three class probabilities at the five test points. A first study with 50 seeds per engine did NOT establish equivalence (bound 0.114: the seed means were close but a test-point prediction is too noisy for 50 seeds). This grade rests on a second study specified before its fits were run and not pooled with the first: same data (first 1,000 rows of the design in grf_family_stat_data.csv), statistics, margin and sampling SD, both engines at their defaults, 300 new seeds (900000001 + 100000 k), no seeds added afterwards. Both studies' fixtures are kept. Not parity: the engines are independent implementations and no two forests agree tree by tree. Given the forest, the prediction is the operator pinned on grf's own weights in test_grf_family_operator_parity.py (asserted on the function's own forest weights at 1e-11). Not covered: clusters, sample weights, variance estimates, options away from the defaults."
+ },
+ "quantile_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::quantile_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.089, largest seed-mean gap 0.033 sampling SD",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc2_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc2_py.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+   "tests/reference_parity/test_grf_family_operator_parity.py",
+   "tests/reference_parity/_fixtures/grf_family_R.json"
+  ],
+  "note": "Quantiles 0.1, 0.5 and 0.9 at the five test points (default quantile splitting). A first study with 50 seeds per engine did NOT establish equivalence (bound 0.229: the seed means were close but a test-point prediction is too noisy for 50 seeds). This grade rests on a second study specified before its fits were run and not pooled with the first: same data (first 1,000 rows of the design in grf_family_stat_data.csv), statistics, margin and sampling SD, both engines at their defaults, 300 new seeds (900000001 + 100000 k), no seeds added afterwards. Both studies' fixtures are kept. Not parity: the engines are independent implementations and no two forests agree tree by tree. Given the forest, the prediction is the operator pinned on grf's own weights in test_grf_family_operator_parity.py (asserted on the function's own forest weights at 1e-11). Not covered: clusters, sample weights, variance estimates, options away from the defaults."
  }
 }

@@ -1,32 +1,4 @@
 {
- "lm_forest": {
-  "kind": "stochastic",
-  "reason": "A forest is random by construction and two implementations never grow the same trees. The seed-replication study against grf::lm_forest did not establish equivalence at the margin fixed in advance, so no cross-language grade is claimed for the forest itself.",
-  "checked": "50 seeds per engine (1000 + 100000 k), defaults, n = 1,000, grf 2.6.1, R 4.5.2: TOST upper bound 0.163 sampling SD against a margin of 0.1 (two coefficients at five test points); the seed means differ by at most 0.10 sampling SD, the rest is Monte Carlo noise of a single test-point prediction (study sized for average effects; not rerun with more seeds after seeing the result). `ssc describe grf` returns 0 (a Stata wrapper of the same C++ library exists; it would be the same random comparison).",
-  "nearest_reference": "R grf::lm_forest (grf 2.6.1), the authors' implementation",
-  "evidence": "Given the forest, the prediction is the operator pinned on grf's own forest weights at 1e-12 (tests/reference_parity/test_grf_family_operator_parity.py, T2), and the public function is asserted to be that operator on its own weights (tests/reference_parity/test_grf_family_seed_mc_equivalence.py). Screens: the same file (seed means within 0.2 sampling SD) and tests/reference_parity/test_grf_family_statistical_parity.py where it covers this forest (error ratios against the design's truth with three grf seeds)."
- },
- "multi_regression_forest": {
-  "kind": "stochastic",
-  "reason": "A forest is random by construction and two implementations never grow the same trees. The seed-replication study against grf::multi_regression_forest did not establish equivalence at the margin fixed in advance, so no cross-language grade is claimed for the forest itself.",
-  "checked": "50 seeds per engine (1000 + 100000 k), defaults, n = 1,000, grf 2.6.1, R 4.5.2: TOST upper bound 0.125 sampling SD against a margin of 0.1 (two outcomes at five test points); the seed means differ by at most 0.06 sampling SD, the rest is Monte Carlo noise of a single test-point prediction (study sized for average effects; not rerun with more seeds after seeing the result). `ssc describe grf` returns 0 (a Stata wrapper of the same C++ library exists; it would be the same random comparison).",
-  "nearest_reference": "R grf::multi_regression_forest (grf 2.6.1), the authors' implementation",
-  "evidence": "Given the forest, the prediction is the operator pinned on grf's own forest weights at 1e-12 (tests/reference_parity/test_grf_family_operator_parity.py, T2), and the public function is asserted to be that operator on its own weights (tests/reference_parity/test_grf_family_seed_mc_equivalence.py). Screens: the same file (seed means within 0.2 sampling SD) and tests/reference_parity/test_grf_family_statistical_parity.py where it covers this forest (error ratios against the design's truth with three grf seeds)."
- },
- "probability_forest": {
-  "kind": "stochastic",
-  "reason": "A forest is random by construction and two implementations never grow the same trees. The seed-replication study against grf::probability_forest did not establish equivalence at the margin fixed in advance, so no cross-language grade is claimed for the forest itself.",
-  "checked": "50 seeds per engine (1000 + 100000 k), defaults, n = 1,000, grf 2.6.1, R 4.5.2: TOST upper bound 0.114 sampling SD against a margin of 0.1 (three class probabilities at five test points); the seed means differ by at most 0.05 sampling SD, the rest is Monte Carlo noise of a single test-point prediction (study sized for average effects; not rerun with more seeds after seeing the result). `ssc describe grf` returns 0 (a Stata wrapper of the same C++ library exists; it would be the same random comparison).",
-  "nearest_reference": "R grf::probability_forest (grf 2.6.1), the authors' implementation",
-  "evidence": "Given the forest, the prediction is the operator pinned on grf's own forest weights at 1e-12 (tests/reference_parity/test_grf_family_operator_parity.py, T2), and the public function is asserted to be that operator on its own weights (tests/reference_parity/test_grf_family_seed_mc_equivalence.py). Screens: the same file (seed means within 0.2 sampling SD) and tests/reference_parity/test_grf_family_statistical_parity.py where it covers this forest (error ratios against the design's truth with three grf seeds)."
- },
- "quantile_forest": {
-  "kind": "stochastic",
-  "reason": "A forest is random by construction and two implementations never grow the same trees. The seed-replication study against grf::quantile_forest did not establish equivalence at the margin fixed in advance, so no cross-language grade is claimed for the forest itself.",
-  "checked": "50 seeds per engine (1000 + 100000 k), defaults, n = 1,000, grf 2.6.1, R 4.5.2: TOST upper bound 0.229 sampling SD against a margin of 0.1 (three quantiles at five test points); the seed means differ by at most 0.06 sampling SD, the rest is Monte Carlo noise of a single test-point prediction (study sized for average effects; not rerun with more seeds after seeing the result). `ssc describe grf` returns 0 (a Stata wrapper of the same C++ library exists; it would be the same random comparison).",
-  "nearest_reference": "R grf::quantile_forest (grf 2.6.1), the authors' implementation",
-  "evidence": "Given the forest, the prediction is the operator pinned on grf's own forest weights at 1e-12 (tests/reference_parity/test_grf_family_operator_parity.py, T2), and the public function is asserted to be that operator on its own weights (tests/reference_parity/test_grf_family_seed_mc_equivalence.py). Screens: the same file (seed means within 0.2 sampling SD) and tests/reference_parity/test_grf_family_statistical_parity.py where it covers this forest (error ratios against the design's truth with three grf seeds)."
- },
  "tune_causal_forest": {
   "kind": "stochastic",
   "reason": "Tuning is a random search: random candidate settings, each scored on small random forests, so the selected settings are random on both sides. grf also searches differently (it fits a kriging surface to the candidates' debiased errors and takes its minimiser; here the best drawn candidate by out-of-bag R-loss is kept), so the two do not return the same settings even in distribution.",
