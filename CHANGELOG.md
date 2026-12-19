@@ -4,6 +4,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.59.0] — 2026-12-19
+
+`sp.lp_did` takes the remaining main options of Stata `lpdid`: one-period
+shocks, the equally weighted ATT, a sample held fixed over horizons, and a
+pre-period mean as the baseline. `sp.callaway_santanna` is about twice as
+fast on small panels with many cells. No default changes.
+
 ### Added
 
 - `sp.lp_did(pre_mean=k)` (or `'max'`) measures changes from the mean of
