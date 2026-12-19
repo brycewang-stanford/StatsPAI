@@ -44603,6 +44603,11 @@
           "description": "Keep only each unit's first entry into treatment (lpdid firsttreat). With not-yet- or never-treated controls no stabilization assumption is needed",
           "type": "boolean"
         },
+        "fixed_sample": {
+          "default": false,
+          "description": "Same observations at every horizon h >= 0 (lpdid nocomp), so composition does not move the path",
+          "type": "boolean"
+        },
         "horizons": {
           "default": [
             -3,

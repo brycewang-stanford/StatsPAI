@@ -6,6 +6,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- `sp.lp_did(fixed_sample=True)` uses the same observations at every horizon,
+  Stata `lpdid`'s `nocomp`, so that units leaving the sample do not move the
+  path. It matches `lpdid` 1.0.2 for an absorbing treatment, a first entry
+  and one-period shocks. With `nonabsorbing=L` on spells `lpdid` still loses
+  observations near the end of the panel as the horizon grows; ours does not,
+  and the two meet at the last horizon.
 - `sp.lp_did(reweight=True)` estimates the equally weighted ATT, Stata
   `lpdid`'s `rw`, for every horizon and both pooled windows. With `controls`
   it is regression adjustment on the clean controls. On balanced panels it

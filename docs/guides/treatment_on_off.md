@@ -164,6 +164,10 @@ periods where treated and control units are balanced. Add `reweight=True` for
 the equally weighted ATT, every treated observation counting the same
 (`lpdid`'s `rw`). Report it when effects may differ across entry dates.
 
+The sample shrinks as the horizon grows, so a path can move because units
+drop out. Add `fixed_sample=True` to keep the same observations throughout
+(`lpdid`'s `nocomp`), and compare the two paths.
+
 #### Shocks that last one period
 
 A hurricane or a strike is 1 in one period and 0 after it, and its effect can

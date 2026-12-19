@@ -102,6 +102,7 @@ def lp_did(
     first_treatment: bool = False,
     one_off: bool = False,
     reweight: bool = False,
+    fixed_sample: bool = False,
 ) -> CausalResult:
     """Local-Projections DiD event-study estimator.
 
@@ -186,6 +187,14 @@ def lp_did(
         ``controls`` the estimator is regression adjustment: period effects
         and slopes come from the clean controls, so effects may vary with the
         covariates.
+    fixed_sample : bool, default False
+        Use the same observations at every horizon h >= 0, so that the path of
+        the estimates is not moved by units leaving the sample (``lpdid``'s
+        ``nocomp``). An observation is kept when it is in the sample of every
+        one of those horizons, which costs the entries of the last ``h_max``
+        periods. A lead uses the same observations where its own outcome is
+        observed. With a stabilization window (``nonabsorbing=L``) the leads
+        are held to the same observations too.
 
     Returns
     -------
@@ -401,7 +410,7 @@ def lp_did(
 
     extra_cols = [cluster_var] if cluster_var not in (unit, time) else []
 
-    def _sample(h: int) -> Optional[pd.DataFrame]:
+    def _own_sample(h: int) -> Optional[pd.DataFrame]:
         if design is not None:
             return design.sample(h)
         rows = _build_lp_did_sample(
@@ -421,6 +430,22 @@ def lp_did(
         # A row with no cluster cannot enter the cluster-robust variance, so
         # it does not enter the regression either (as Stata's vce(cluster)).
         return rows[rows[cluster_var].notna().to_numpy()]
+
+    common: Optional[pd.Index] = None
+    if fixed_sample:
+        windowed = nonabsorbing is not None and not (
+            first_treatment and clean_controls != "stabilized"
+        )
+        for h in range(h_min if windowed else max(h_min, 0), h_max + 1):
+            rows = _own_sample(h)
+            index = pd.Index([]) if rows is None else rows.index
+            common = index if common is None else common.intersection(index)
+
+    def _sample(h: int) -> Optional[pd.DataFrame]:
+        rows = _own_sample(h)
+        if rows is None or common is None:
+            return rows
+        return rows[rows.index.isin(common)]
 
     estimator = _equally_weighted_att if reweight else _ols_with_cluster_se
 
@@ -504,6 +529,12 @@ def lp_did(
                 "Widen the control group: clean_controls='not_yet_treated', or "
                 "with a treatment that switches off nonabsorbing=L with a "
                 "smaller L. sp.check_absorbing describes the treatment paths."
+                + (
+                    " fixed_sample=True keeps only observations clean at every "
+                    "horizon: shorten horizons or drop it."
+                    if fixed_sample
+                    else ""
+                )
             ),
             diagnostics={
                 "clean_controls": clean_controls,
@@ -607,6 +638,7 @@ def lp_did(
             "first_treatment": bool(first_treatment),
             "one_off": bool(one_off),
             "reweight": bool(reweight),
+            "fixed_sample": bool(fixed_sample),
             "time_fe": time_fe,
             "cluster_var": cluster_var,
             "controls": controls,

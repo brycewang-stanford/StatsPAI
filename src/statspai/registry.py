@@ -40748,6 +40748,14 @@ def _build_registry() -> None:
                     "variance-weighted average of the plain regression; with "
                     "controls, regression adjustment",
                 ),
+                ParamSpec(
+                    "fixed_sample",
+                    "bool",
+                    False,
+                    False,
+                    "Same observations at every horizon h >= 0 (lpdid nocomp), "
+                    "so composition does not move the path",
+                ),
             ],
             returns="CausalResult with event-study in model_info['event_study']",
             example=(
