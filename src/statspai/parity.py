@@ -397,6 +397,9 @@ def parity_summary() -> Dict[str, Any]:
     splits the registered surface into estimators, infrastructure and result
     classes, because the all-registered fraction dilutes coverage with
     symbols that can never carry a parity grade.
+    ``cross_language_composed_reference`` counts the cross-language rows
+    whose reference is a script of standard R / Stata commands rather than a
+    package that ships the estimator.
     ``no_cross_language_by_kind`` counts the recorded reasons a function has
     no R / Stata grade (no implementation exists, the method is random by
     construction, the comparison is still open, and so on).
@@ -438,6 +441,9 @@ def parity_summary() -> Dict[str, Any]:
             "cross_language": cross,
             "internal_evidence": internal,
         },
+        "cross_language_composed_reference": sum(
+            1 for r in rows if r.get("reference_kind") == "composed"
+        ),
         "denominators": _denominator_strata(rows),
         "no_cross_language_by_kind": _ceiling_kind_counts(),
         "by_status": dict(sorted(by_status.items())),

@@ -248,7 +248,7 @@
   "note": "AR(3), ADL(2,2,1) with lagged regressors only, ADL(2,1,2) with contemporaneous regressors, and a model with a linear trend, on the growth series built from the committed dynamic_modelling.csv. vce='hc1' equals Stata vce(robust) and sandwich HC1. vce='hac' equals sandwich::NeweyWest(prewhite = FALSE, adjust = FALSE); Stata newey multiplies that covariance by n/(n - k), and the test reproduces newey to 1e-10 after that factor. long_run() equals ARDL::multipliers(type = 'lr') and the LR block of Stata ardl, ec. Not compared with R or Stata: the lag search (lags='bic' / 'aic'), forecasts, poos and granger(); the first two are compared with statsmodels in tests/reference_parity/test_dynamic_modelling_parity.py. AIC and BIC are reported per observation and are not R's AIC()."
  },
  "bds": {
-  "status": "bit-exact",
+  "status": "aligned",
   "reference": "R tseries::bds.test, and the Stata Journal bds (st0636, Baum, Hurn and Lindsay)",
   "reference_versions": {
    "R": "R version 4.5.2 (2025-10-31)",

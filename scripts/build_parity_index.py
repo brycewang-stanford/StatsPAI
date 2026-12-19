@@ -10191,6 +10191,40 @@ def _load_promotion_files(target: Dict[str, Dict[str, Any]]) -> None:
 _load_promotion_files(_FROZEN_PROMOTIONS)
 
 
+#: Promotions whose reference is a composition of standard R / Stata commands
+#: written for the fixture (``lm`` + ``predict`` + ``vcovHC``, a closed form in
+#: base R, a likelihood handed to ``mlexp``), because no package ships the
+#: estimator. The numbers are cross-language evidence, but "agrees with the
+#: maintained package" and "agrees with our own recomputation in R" are
+#: different claims, so these are marked and counted apart.
+_COMPOSED_REFERENCES = frozenset(
+    {
+        "attributable_risk",
+        "cfregress",
+        "charma",
+        "cohen_kappa",
+        "g_computation",
+        "ipw",
+        "long_term_from_short",
+        "marginal_policy_effect",
+        "model_average",
+        "npshape",
+        "number_needed_to_treat",
+        "power_cluster_rct",
+        "power_logrank",
+        "power_two_proportions",
+        "proximal_surrogate_index",
+        "rcar",
+        "snaft",
+        "spillover",
+        "surrogate_index",
+        "tmle",
+        "transport_generalize",
+        "transport_weights_fn",
+    }
+)
+
+
 #: Why a function carries no R / Stata grade. One JSON file per work package
 #: under ``scripts/parity_ceiling``, keyed by function. A known-truth grade
 #: says the number is right; it does not say why nobody compared it with R
@@ -10775,6 +10809,8 @@ def build_frozen_promotion_records() -> List[Dict[str, Any]]:
                 "notes": [meta["note"]],
             }
         )
+        if fn in _COMPOSED_REFERENCES:
+            records[-1]["reference_kind"] = "composed"
         if meta.get("evidence_grade"):
             # A promotion whose comparison is not strict parity (T3 / T4)
             # says so here; without it the registry derives T2 from the
@@ -11116,6 +11152,8 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
     )
     w(f"| | aligned | {counts.get('aligned', 0)} |")
     w(f"| | **subtotal** | **{cross}** |")
+    composed = sum(1 for r in index["records"] if r.get("reference_kind") == "composed")
+    w(f"| | of which the reference is composed (see below) | {composed} |")
     w(
         f"| **No external software reference** | analytical-only (T1) | "
         f"{counts.get('analytical-only', 0)} |"
@@ -11126,6 +11164,16 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
     )
     w(f"| | **subtotal** | **{internal}** |")
     w(f"| No numerical evidence yet | unverified | {unverified} |")
+    w("")
+    w(
+        "**Composed references.** For most rows the reference is a maintained "
+        "R package or Stata command. Where no package ships the estimator, it "
+        "is a script of standard commands (`lm`, `predict`, `vcovHC`, "
+        "`mlexp`) written for the comparison. That checks our arithmetic "
+        "against another language, not against another team's reading of the "
+        "method, so these rows carry `reference_kind: composed` and are "
+        "counted apart."
+    )
     w("")
     w("### Honest denominators")
     w("")
