@@ -13,13 +13,6 @@
   "nearest_reference": "brms me() terms (different exposure model and priors); a hand-written Stan or bayesmh program of the same model could serve a T3 study and was not written.",
   "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_measurement_error_known_error_sd (new: importance sampling from the likelihood with the true covariate integrated out); tests/test_bayes_measurement.py (replicates, probit and logit outcomes)."
  },
- "bayes_method_comparison": {
-  "kind": "blocked",
-  "reason": "Not reached. A candidate reference exists: MethComp (Carstensen), whose MCMC routine fits a method-comparison model with JAGS. Whether its model and priors can be brought to ours (correlated error pairs with an inverse Wishart prior) was not established.",
-  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages) package database: MethComp 1.30.2, SystemRequirements JAGS; JAGS is installed (/opt/homebrew/bin/jags). MethComp was not installed or run. `ssc describe methcomp` r(601); SSC concord and blandaltman (r(0)) are frequentist agreement statistics.",
-  "nearest_reference": "MethComp (R, JAGS).",
-  "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_method_comparison_without_subject_bias (new: importance sampling with the true values integrated out); tests/test_bayes_measurement.py (with subject bias)."
- },
  "bayes_ivqr": {
   "kind": "no_reference",
   "reason": "The quasi-posterior of the GMM criterion of the IV quantile moment conditions (Chernozhukov and Hong's Laplace-type estimator) has no R or Stata implementation.",
@@ -94,26 +87,5 @@
   "checked": "dbarts 0.9.34 installed; five seeds on the committed Friedman sample are frozen in bart_R.json and the screen passes (test error, coverage, band width, sigma). BART 2.9.10 installed in the private library, not run. `ssc describe bart` r(601). No T3 study was run in this round.",
   "nearest_reference": "dbarts::bart (same prior family; our min_leaf truncates the tree prior).",
   "evidence": "tests/reference_parity/test_bayes_nonparametric_exact.py::test_bart_screen_against_dbarts (S screen), test_single_tree_posterior_by_enumeration, test_bart_sweep_leaves_the_prior_invariant."
- },
- "bayes_shrink": {
-  "kind": "blocked",
-  "reason": "Not reached. References exist for two of the four priors: monomvn::blasso for the Bayesian lasso (Park and Casella's Gibbs sampler; it scales regressors to unit norm, ours to unit sd, so lambda has to be rescaled) and rstanarm's hs() for the regularised horseshoe. SSVS and the point-mass g-prior have exact enumeration tests instead.",
-  "checked": "monomvn 1.9.21 and bayesreg 1.3 installed in ~/.statspai-rlib-pc-bayes2, rstanarm 2.32.2 in the site library; none was run against sp.bayes_shrink. `ssc describe bayeslasso` r(601), `ssc describe horseshoe` r(601).",
-  "nearest_reference": "monomvn::blasso (lasso), rstanarm::stan_glm(prior = hs()) (horseshoe), Stata bayes: regress with a Laplace prior.",
-  "evidence": "tests/reference_parity/test_bayes_more_exact_posterior.py (lasso and SSVS exact posteriors), test_bayes_new_models_exact_posterior.py (point mass by enumeration), test_bayes_workflow_exact_posterior.py (horseshoe)."
- },
- "bayes_mixture": {
-  "kind": "blocked",
-  "reason": "Not reached. For 'y ~ 1' (a univariate mixture of normals) bayesm::rnmixGibbs and rDPGibbs are references that load here; for mixtures of regressions with covariates no Bayesian sampler with the same prior was identified (flexmix and Stata fmm are maximum likelihood).",
-  "checked": "bayesm 3.1.7 installed (its index has rnmixGibbs, rmixGibbs, rDPGibbs, rhierLinearMixture); not run against sp.bayes_mixture. CRAN available.packages() on 2026-12-20 (26,069 packages) package database: bayesmix 0.7-6 is 'Bayesian Mixture Models with JAGS' (imports rjags), not installed; flexmix 2.3.20 is installed and is maximum likelihood by EM. `ssc describe bayesmix` r(601), `ssc describe dpmix` r(601); SSC fmm is maximum likelihood.",
-  "nearest_reference": "bayesm::rnmixGibbs on the intercept-only model, compared on the density (labels switch).",
-  "evidence": "tests/reference_parity/test_bayes_latent_exact_posterior.py (all partitions of a six-point sample enumerated for the finite mixture, the Dirichlet process and its concentration; recovery of a known mixture)."
- },
- "bayes_cox": {
-  "kind": "blocked",
-  "reason": "Not reached: a seed-replication study was designed (20 chains per side of 20,000 draws, the gamma prior of each level written for its logarithm as logdensity(g - 2 exp(g))) and stopped because it could not finish on the shared machine in the time allowed. For baseline='piecewise' a reference exists: Stata `bayes: streg, distribution(exponential)` on data split at the cutpoints (stsplit), with matching normal and gamma priors. The partial-likelihood posterior (the default) has no Stata command (`bayes: stcox` is refused) and no R package was found; the nearest is a user-written bayesmh llf().",
-  "checked": "Stata 18: `bayes, rseed(1): streg age, distribution(exponential)` on sysuse cancer runs (rc 0); `bayes: stcox age` stops with 'bayes prefix: command not supported' r(198). The split-data model was not written. CRAN available.packages() on 2026-12-20 (26,069 packages) package database: spBayesSurv 1.1.9 ('Spatially Correlated Survival Data'), bayesSurv 3.8 ('Flexible Error and Random Effects Distributions'), BayesSurvival 0.2.0 ('Right Censored Data') exist; none was installed, and none is named for the Cox partial likelihood.",
-  "nearest_reference": "Stata bayes: streg, distribution(exponential) after stsplit (piecewise baseline only).",
-  "evidence": "tests/reference_parity/test_bayes_new_models_exact_posterior.py::test_cox_partial_likelihood_on_a_grid, test_piecewise_exponential_on_a_grid."
  }
 }

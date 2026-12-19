@@ -73,12 +73,5 @@
   "checked": "CRAN available.packages(): MRlap is not on CRAN (GitHub n-mounier/MRlap; its interface takes whole-genome summary statistics and LD-score files, per its documentation). `ssc describe mrlap` r(601). The deterministic core was pinned instead: with overlap_fraction = 0 the estimate, SE, confidence limits and p-value equal MendelianRandomization::mr_ivw(model = 'fixed') 0.10.0 to 1e-12 on tests/reference_parity/_fixtures/mr_clust_data.csv.",
   "nearest_reference": "MendelianRandomization::mr_ivw (the IVW core, exact); MRlap (a different overlap correction).",
   "evidence": "tests/reference_parity/test_mr_frontier_r_parity.py (IVW core against R; the correction as an identity); tests/reference_parity/test_mr_lap_parity.py"
- },
- "bayes_principal_strat": {
-  "kind": "stochastic",
-  "reason": "A data-augmentation Gibbs sampler with its own weakly informative priors on a standardised scale. The nearest R package, PStrata, samples a related model by Stan with flat intercept priors and an inverse-gamma prior on the residual scale, so the two posteriors are different objects and neither side has a closed form to pin.",
-  "checked": "Installed PStrata 1.0.1 from CRAN into a private library; it loads (PStrataModel / fit / estimate / contrast). A single-run screen was started on tests/reference_parity/_fixtures/bayes_principal_strat_data.csv and stopped when the shared machine was overloaded (Stan compilation plus four chains did not finish in 13 minutes); no PStrata number was obtained. `ssc describe pstrat` r(601).",
-  "nearest_reference": "R PStrata 1.0.1 (Liu and Li). A prior-matched seed-replication study is the way to a T3 grade and is open.",
-  "evidence": "tests/reference_parity/test_bayes_principal_strat_known_truth.py (truth within three posterior SDs, posterior at the Wald estimate, strata shares at the moment estimates); tests/test_bayes_principal_strat.py (posterior against importance sampling from the marginal likelihood)"
  }
 }

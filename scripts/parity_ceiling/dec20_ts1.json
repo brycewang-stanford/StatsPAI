@@ -20,13 +20,6 @@
   "nearest_reference": "R forecast::baggedETS 9.0.2. The deterministic member, the model fitted to the series itself, is sp.ets, which is compared with forecast::ets separately.",
   "evidence": "tests/test_forecasting_toolkit.py::test_bagged_forecast_averages_its_members (the forecast is the mean of the members; the first member equals the single ETS forecast to 1e-9)."
  },
- "bayes_ucm": {
-  "kind": "blocked",
-  "reason": "Not reached. A reference that samples the same posterior for the local-level case exists and runs here (R bsts 0.9.11), but the seed-replication equivalence study a stochastic estimator needs was not completed in this round.",
-  "checked": "2026-12-20: Stata 18 `bayes: ucm price, model(llevel)` returns r(198) (the bayes prefix does not support ucm). R bsts 0.9.11 is installed: AddLocalLevel(sigma.prior = SdPrior(g, nu)) with bsts(prior = SdPrior(g, nu)) puts sigma^2 ~ IG(nu/2, nu g^2/2) on both variances, which sp.bayes_ucm(variance_prior={'irregular': ('invgamma', a, b), 'trend': ('invgamma', a, b)}) can state. One difference to handle: bsts's initial.state.prior is on the first state, sp.bayes_ucm's initial_prior on the trend one period before the sample (its variance is larger by the trend variance). A 20-seed bsts run was started on ts1_fd.csv and stopped because the machine was saturated by the other lines; no numbers were obtained. The other CRAN hits for 'unobserved component' (autostsm 3.1.5, tsissm 1.0.4, RGAP 0.1.1, rjd3toolkit 3.10.0, tfarima 0.4.1) were not examined.",
-  "nearest_reference": "R bsts 0.9.11, local level and local linear trend with inverse-gamma variance priors. Suggested study: fixed data, 20 well-separated seeds on each side, posterior means of the two standard deviations, TOST with a bound of 0.1 posterior standard deviations.",
-  "evidence": "tests/reference_parity/test_ts1_bayes_known_truth.py (recovery of a simulated local-level model, added in this round); tests/test_bayes_ts_exact.py (Kalman likelihood equal to the dense normal density for every trend and cycle, simulation smoother against the exact conditional, invariance test of the stochastic-volatility sweep)."
- },
  "bayes_mswitch": {
   "kind": "no_reference",
   "reason": "No R or Stata program samples the posterior of a Markov-switching regression under these priors; the available implementations are maximum-likelihood, and the function is a Gibbs sampler whose output is random.",
