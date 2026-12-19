@@ -53,6 +53,19 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["hal_tmle", "HALRegressor", "HALClassifier"]
 
+# Stopping rules of the two penalised fits (scikit-learn's defaults). They
+# stop short of the optimum on a step-function basis with hundreds of
+# correlated columns: on 200 rows the L1 logit's fitted propensities are up
+# to 0.024 from the solution of the problem it states and the lasso's fitted
+# values 7e-4, which moves the effect by about 0.02 standard errors. Solved
+# to convergence (tolerances 1e-10) both fits agree with hal9001 / LIBLINEAR
+# and the effect with R to 1e-6: tests/reference_parity/
+# test_hal_tmle_R_parity.py sets these four names to show it.
+_LASSO_TOL = 1e-4
+_LASSO_MAX_ITER = 5000
+_LOGIT_TOL = 1e-4
+_LOGIT_MAX_ITER = 2000
+
 
 # ---------------------------------------------------------------------------
 # Minimal duck-typed sklearn-estimator base.
@@ -360,12 +373,16 @@ class HALRegressor(_BaseHAL):
             model = LassoCV(
                 cv=cv,
                 random_state=self.random_state,
-                max_iter=5000,
+                max_iter=_LASSO_MAX_ITER,
+                tol=_LASSO_TOL,
                 **lasso_cv_alphas_kwargs(20),
             )
         else:
             model = Lasso(
-                alpha=self.lambda_, max_iter=5000, random_state=self.random_state
+                alpha=self.lambda_,
+                max_iter=_LASSO_MAX_ITER,
+                tol=_LASSO_TOL,
+                random_state=self.random_state,
             )
         model.fit(B, y)
         self._model = model
@@ -486,7 +503,8 @@ class HALClassifier(_BaseHAL):
             l1=True,
             solver="liblinear",
             C=self.C,
-            max_iter=2000,
+            max_iter=_LOGIT_MAX_ITER,
+            tol=_LOGIT_TOL,
             random_state=self.random_state,
         )
         model.fit(B, y)
