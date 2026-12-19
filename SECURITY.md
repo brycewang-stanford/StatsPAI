@@ -44,3 +44,10 @@ Out of scope: numerical disagreements with reference implementations
 (report those as regular bugs — we take them just as seriously, but they
 are tracked publicly), and vulnerabilities in optional third-party
 dependencies themselves (report upstream; we will bump pins).
+
+Slow handling of oversized or malformed input (for example quadratic-time
+regular expressions, CWE-1333 / CWE-407) is treated as a regular performance
+bug. StatsPAI runs with the privileges of the person calling it, and a caller
+who can submit a command can already submit a long computation. Please open a
+public issue or a pull request for these. A service that accepts commands or
+data from untrusted users should set its own time and memory limits.
