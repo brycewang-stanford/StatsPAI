@@ -239,6 +239,7 @@ def fluctuation_test(
     hac_lags: Optional[int] = None,
     data: Optional[pd.DataFrame] = None,
     alpha: float = 0.05,
+    demean: bool = True,
 ) -> Dict[str, Any]:
     """Giacomini-Rossi fluctuation test of equal predictive accuracy at
     every point of the out-of-sample period.
@@ -260,6 +261,14 @@ def fluctuation_test(
     data : pandas.DataFrame, optional
     alpha : float, default 0.05
         Level of the two-sided critical value.
+    demean : bool, default True
+        Subtract the mean of the loss differential before its long-run
+        variance is estimated. ``False`` uses the raw cross-products,
+        which are consistent only under the null of equal accuracy (the
+        variance then includes the squared mean, and the statistic is
+        smaller in absolute value); it is the estimator of R
+        ``murphydiagram::fluctuation_test``, up to that function's
+        ``P / (P - 1)`` factor.
 
     Returns
     -------
@@ -280,7 +289,8 @@ def fluctuation_test(
     -----
     The rolling statistic is ``F_t = sum_{j = t - m + 1}^{t} d_j /
     (sigma sqrt(m))`` with ``sigma^2`` the Newey-West long-run variance of
-    ``d`` over the whole out-of-sample period (divisor ``P``, demeaned).
+    ``d`` over the whole out-of-sample period (divisor ``P``, demeaned
+    unless ``demean=False``).
     Under the null of equal accuracy at every date ``max_t |F_t|`` tends to
     ``sup |B(t) - B(t - mu)| / sqrt(mu)`` over ``t`` in ``[mu, 1]``; the
     critical value is the quantile of that limit, simulated here (20,000
@@ -323,7 +333,13 @@ def fluctuation_test(
             recovery_hint="Leave it out for floor(P ** (1/3)).",
         )
     lags = int(lags)
-    dc = d - d.mean()
+    if not isinstance(demean, (bool, np.bool_)):
+        raise MethodIncompatibility(
+            f"fluctuation_test: demean must be True or False, got {demean!r}.",
+            recovery_hint="demean=True (the default) centres the loss "
+            "differential before its long-run variance is estimated.",
+        )
+    dc = d - d.mean() if demean else d
     lrvar = float(dc @ dc) / P
     for j in range(1, lags + 1):
         lrvar += 2.0 * (1.0 - j / (lags + 1.0)) * float(dc[j:] @ dc[:-j]) / P
