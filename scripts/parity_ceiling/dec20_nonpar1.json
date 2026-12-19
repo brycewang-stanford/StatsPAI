@@ -1,0 +1,42 @@
+{
+ "ml_bounds": {
+  "kind": "stochastic",
+  "reason": "The reported interval comes from cross-fitted machine-learning nuisance fits on random folds and a bootstrap band; no R or Stata command computes worst-case bounds through cross-fitted learners, so only the deterministic plain-means Manski bounds the result also carries can be compared.",
+  "checked": "CRAN package database (26,144 packages, tools::CRAN_package_db()) searched for 'Manski': attrition, AsyPeer, ivcrtest, missalpha, silentema, none of them ATE worst-case bounds with learners; `ssc describe manski` r(601), `ssc describe tebounds` r(601); tebounds 1.8 installed from the Stata Journal site (st0386, sj15-2) and run on nonpar1_binary.csv.",
+  "nearest_reference": "Stata tebounds (McCarthy, Millimet and Roy), worst-case selection model with no measurement error: equals manski_lower / manski_upper for a binary outcome with y_min = 0, y_max = 1.",
+  "evidence": "tests/reference_parity/test_nonpar1_bounds_parity.py::test_ml_bounds_manski_matches_tebounds: manski_lower / manski_upper equal tebounds' e(lb21_ate_0) / e(ub21_ate_0) to 1e-12 on four samples (fixture nonpar1_bounds_Stata.csv), plus the identity that the plug-in width is y_max - y_min. Coverage of the band: tests/reliability/se_screen/causal/bounds.py."
+ },
+ "breakdown_frontier": {
+  "kind": "different_estimand",
+  "reason": "The function is arithmetic on a user-supplied estimate and standard error (identified set = estimate +/- violation, breakdown point = |estimate|). The Masten-Poirier software estimates breakdown points from data under specific relaxations (conditional c-dependence, omitted-variable bias), so there is no call that returns the same quantity.",
+  "checked": "`ssc describe tesensitivity` r(0) (Masten, Poirier and Zhang: sensitivity of treatment effects to unconfoundedness, needs outcome, treatment and covariates; installed privately, not run because it takes data, not an estimate); CRAN database search 'breakdown (frontier|point|analysis)' returns regsensitivity (omitted-variable bias in regression) and robust-statistics packages only.",
+  "nearest_reference": "Stata tesensitivity / R regsensitivity: data-driven breakdown points under c-dependence or selection-on-unobservables ratios, not an additive violation of a reported estimate.",
+  "evidence": "tests/reference_parity/test_breakdown_frontier_parity.py (closed-form identities to machine precision)."
+ },
+ "disparity_decompose": {
+  "kind": "different_estimand",
+  "reason": "The function fits one linear outcome model with a group-by-mediator interaction and sets the mediator of the disadvantaged group to a fixed level (the reference group's mean). The available packages estimate the disparity that remains when the mediator distribution is equalised across groups given covariates, by Monte Carlo imputation, so they target another quantity and are random.",
+  "checked": "causal.decomp 0.2.0 installed (functions smi, mmi, pocr, ind.decomp, sensitivity): smi(fit.m, fit.y, group, covariates, sims = 100, ...) draws sims imputations and conditions on covariates; cfdecomp 0.4.0 installed: cfd.mean(..., bs.size = 1000, mc.size = 50) is a Monte Carlo g-formula with bootstrap; cdgd (CRAN) is the Yu-Elwert conditional decomposition, already the reference of sp.yu_elwert_decompose. `ssc describe disparity`, `cfdecomp`, `jvw` all r(601).",
+  "nearest_reference": "R causal.decomp::smi and cfdecomp::cfd.mean (simulation-based, mediator distribution equalised conditionally on covariates).",
+  "evidence": "tests/reference_parity/test_closed_form_identities.py (test_disparity_decompose_adds_up_and_recovers_the_components, known components); tests/test_decomposition_tier_c.py."
+ },
+ "scigan": {
+  "kind": "stochastic",
+  "reason": "A generative adversarial network trained by stochastic gradient descent: the estimate depends on the random initialisation and mini-batch order, and no R or Stata implementation exists to replicate seeds against.",
+  "checked": "CRAN package database searched for 'dose-response' with 'neural|network|GAN|adversarial', 'SCIGAN', 'VCNet', 'varying coefficient network': one hit, netdose (network meta-analysis, unrelated); `ssc describe scigan` r(601), `ssc describe drnet` r(601).",
+  "evidence": "tests/reference_parity/test_oct2026_third_pass.py and tests/test_dose_response.py (known-truth and identity checks on simulated dose-response data)."
+ },
+ "vcnet": {
+  "kind": "stochastic",
+  "reason": "A varying-coefficient neural network trained by stochastic gradient descent: the estimate depends on the random initialisation and mini-batch order, and no R or Stata implementation exists to replicate seeds against.",
+  "checked": "CRAN package database searched for 'dose-response' with 'neural|network|GAN|adversarial', 'SCIGAN', 'VCNet', 'varying coefficient network': one hit, netdose (network meta-analysis, unrelated); `ssc describe vcnet` r(601), `ssc describe drnet` r(601).",
+  "evidence": "tests/reference_parity/test_oct2026_third_pass.py and tests/test_dose_response.py (known-truth and identity checks on simulated dose-response data)."
+ },
+ "nppanel": {
+  "kind": "no_reference",
+  "reason": "No R package or Stata command estimates a nonparametric panel regression with fixed or random effects by kernel methods (Henderson-Carroll-Li, Lin-Carroll, Wang, profile least squares).",
+  "checked": "CRAN package database searched for 'nonparametric ... panel': one hit, hdthreshold (jumps in panel regressions, another model); CRAN available.packages() has no np.panel; np 0.70-5 (installed) has no panel estimator; `ssc describe nppanel`, `npfe`, `xtnp` all r(601). docs/dev/modules/nonparametric.md records that the textbook authors' own script (npfe) stops early and is not a usable reference.",
+  "nearest_reference": "R np::npreg for the pooled estimator only (already the base of the existing check).",
+  "evidence": "tests/reference_parity/test_np_semi_parity.py with np_semi_r.json: the pooled, Lin-Carroll and Henderson-Carroll-Li definitions evaluated in base R at given bandwidths, 1e-10 (analytical-only entry in scripts/parity_promotions/textbook_nonparametric_tests_semiparametric_and_shape_con.json); tests/test_np_panel_shape.py for 'wang' and 'profile'."
+ }
+}

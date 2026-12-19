@@ -660,8 +660,14 @@ def iv_bounds(
         ``lower`` / ``upper`` (``-inf`` / ``inf`` for an open side).
         ``model_info`` holds ``beta_iv_z``, ``beta_iv_v1`` (the two
         endpoints), ``ols_estimate``, ``wald_estimate`` (= ``beta_iv_z``),
-        ``closed`` and ``first_stage_f`` (the F statistic of ``z`` in the
-        regression of ``x`` on ``z`` and the controls, homoskedastic).
+        ``closed``, ``crossed`` and ``first_stage_f`` (the F statistic of
+        ``z`` in the regression of ``x`` on ``z`` and the controls,
+        homoskedastic). ``crossed`` is True when, under the stated
+        ``xu_sign``, the endpoint that should be the lower one exceeds the
+        other: the estimated set is empty. Stata ``imperfectiv`` prints
+        the two endpoints in that crossed order, and its help reads them
+        as the maintained assumptions being inconsistent. The interval is
+        still returned in increasing order, with a warning.
 
     Notes
     -----
@@ -751,6 +757,18 @@ def iv_bounds(
 
     point = _iv_bounds_point(*_arrays(df), assumption, sign)
     lb, ub = point["lower"], point["upper"]
+    if point["crossed"]:
+        warnings.warn(
+            f"iv_bounds: under xu_sign={xu_sign!r} the lower endpoint "
+            f"({ub:.6g}) exceeds the upper one ({lb:.6g}): the estimated "
+            "identified set is empty. Unless the two estimates are within "
+            "sampling error of each other, this is evidence against A3 / A4 "
+            "or against the stated sign of corr(treatment, error). The "
+            "interval is reported in increasing order; "
+            "model_info['crossed'] is True.",
+            UserWarning,
+            stacklevel=2,
+        )
 
     se_lb, se_ub, ci_lb, ci_ub, n_failed = _bootstrap_bounds(
         _compute,
@@ -770,6 +788,7 @@ def iv_bounds(
         "ols_estimate": point["ols"],
         "wald_estimate": point["beta_z"],
         "closed": point["closed"],
+        "crossed": point["crossed"],
         "cov_zy": point["cov_zy"],
         "cov_zd": point["cov_zx"],
         "first_stage_f": point["first_stage_f"],
@@ -836,6 +855,7 @@ def _iv_bounds_point(
     first_stage_f = (n - k - 1) * r2 / (1.0 - r2) if r2 < 1 else float("inf")
 
     closed = False
+    crossed = False
     if assumption == "less_than_late":
         diff = abs(ols - beta_z)
         lb, ub = beta_z - diff, beta_z + diff
@@ -852,7 +872,15 @@ def _iv_bounds_point(
         lb = max(lowers) if lowers else -np.inf
         ub = min(uppers) if uppers else np.inf
         closed = bool(lowers and uppers)
-        if lb > ub:  # cannot happen in population; sampling noise only
+        # In population the lower endpoint cannot exceed the upper one when
+        # A3, A4 and the stated sign hold. In a sample it happens from
+        # noise when the set is narrow, and whenever the stated sign of
+        # corr(x, u) is the wrong one (the help of Stata ``imperfectiv``
+        # reads crossed bounds as the maintained assumptions being
+        # inconsistent). The interval is reported in increasing order
+        # either way; ``crossed`` records it.
+        crossed = bool(lb > ub)
+        if crossed:
             lb, ub = ub, lb
     return {
         "lower": float(lb),
@@ -861,6 +889,7 @@ def _iv_bounds_point(
         "beta_v1": float(beta_v1),
         "ols": float(ols),
         "closed": closed,
+        "crossed": crossed,
         "cov_zy": cov_zy,
         "cov_zx": cov_zx,
         "first_stage_f": float(first_stage_f),
@@ -1089,6 +1118,7 @@ def selection_bounds(
     n_boot: int = 500,
     alpha: float = 0.05,
     random_state: int = 42,
+    trimming: str = "quantile",
 ) -> BoundsResult:
     """
     Lee (2009) bounds for ATE under sample selection, optionally
@@ -1118,6 +1148,16 @@ def selection_bounds(
     n_boot : int, default 500
     alpha : float, default 0.05
     random_state : int, default 42
+    trimming : {'quantile', 'exact', 'leebounds'}, default 'quantile'
+        The trimming rule, as in ``sp.lee_bounds``. ``'quantile'`` is
+        Lee's sample estimator (keep every observation at or beyond the
+        trimming quantile); ``'exact'`` gives the observations at the
+        quantile the fractional weight that makes the kept mass exact;
+        ``'leebounds'`` reproduces Stata ``leebounds`` (and its
+        ``tight()`` option under ``method='conditional'``), which rounds
+        the threshold as a Stata macro does. The bounds then equal
+        ``leebounds``' ``e(b)``; the standard errors here are still
+        bootstrap ones.
 
     Returns
     -------
@@ -1169,6 +1209,13 @@ def selection_bounds(
             recovery_hint="Use method='conditional' with covariates=, or "
             "method='unconditional'.",
         )
+    if trimming not in ("quantile", "exact", "leebounds"):
+        raise MethodIncompatibility(
+            f"selection_bounds: trimming must be 'quantile', 'exact' or "
+            f"'leebounds', got {trimming!r}.",
+            recovery_hint="Use trimming='quantile' (Lee's rule) or "
+            "trimming='leebounds' (Stata leebounds).",
+        )
     _check_cols(
         data,
         {
@@ -1201,7 +1248,7 @@ def selection_bounds(
 
     def _compute(df_b: pd.DataFrame, **kw: Any) -> tuple[float, float]:
         return _selection_lee_point(
-            df_b, y, treatment, sel_col, covariates, conditional
+            df_b, y, treatment, sel_col, covariates, conditional, trimming
         )
 
     lb, ub = _compute(df)
@@ -1238,7 +1285,7 @@ def selection_bounds(
                 float(abs(p1 - p0) / max(p1, p0)) if max(p1, p0) > 0 else 0.0
             ),
             "covariates": covariates,
-            "trimming": "quantile",
+            "trimming": trimming,
             "n_boot_failed": n_failed,
         },
     )
@@ -1251,13 +1298,14 @@ def _selection_lee_point(
     selection: str,
     covariates: List[str],
     conditional: bool,
+    trimming: str = "quantile",
 ) -> tuple[float, float]:
-    """Lee bounds through the ``sp.lee_bounds`` primitives (trimming='quantile').
+    """Lee bounds through the ``sp.lee_bounds`` primitives.
 
     Unconditional: ``lee_manski._compute_lee_bounds``. Conditional: Lee's
     tightened bounds (``_lee_tight.tightened_lee_bounds``) on the strata of
     ``_create_strata`` (continuous covariates binned into quartiles), i.e.
-    ``sp.lee_bounds(covariates=<strata>, trimming='quantile')``. With equal
+    ``sp.lee_bounds(covariates=<strata>, trimming=trimming)``. With equal
     retention in the two arms the effect is point identified and both
     branches return the difference in means.
     """
@@ -1275,12 +1323,12 @@ def _selection_lee_point(
         cells = _create_strata(df, covariates).to_numpy()
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            tight = tightened_lee_bounds(Y, D, S, cells, "quantile")
+            tight = tightened_lee_bounds(Y, D, S, cells, trimming)
         return float(tight["lower"]), float(tight["upper"])
     obs = S == 1
     Y1 = Y[obs & (D == 1)]
     Y0 = Y[obs & (D == 0)]
-    return _compute_lee_bounds(Y1, Y0, p1, p0, "quantile")
+    return _compute_lee_bounds(Y1, Y0, p1, p0, trimming)
 
 
 # ======================================================================

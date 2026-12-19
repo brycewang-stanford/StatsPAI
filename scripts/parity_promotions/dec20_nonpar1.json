@@ -1,0 +1,231 @@
+{
+ "lowess": {
+  "status": "bit-exact",
+  "reference": "Stata lowess (bwidth, mean, noweight, logit, adjust); R stats::lowess (f, iter, delta)",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "every smoothed value 1e-11 absolute (observed 2e-14; 1.5e-13 after the logit transform); one R case on a binary outcome with three robustness passes 1e-7 absolute (observed 1.4e-9)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_smooth_parity.py",
+   "tests/reference_parity/_fixtures/nonpar1_smooth.csv",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_data.py",
+   "tests/reference_parity/_fixtures/nonpar1_R.json",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_R.R",
+   "tests/reference_parity/_fixtures/nonpar1_Stata.csv",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_Stata.do"
+  ],
+  "note": "nonpar1_smooth.csv, 400 rows, all 400 smoothed values of 11 Stata and 8 R runs, with and without ties in x. Stata ties: rows sorted by x and then by row, the order sp.lowess uses. Stata lowess, bwidth(1) silently returns the bwidth(0.8) fit (bwidth(0.99) is honoured); sp.lowess(bwidth=1) uses every row, and the Stata bwidth(1) run is pinned to sp.lowess(bwidth=0.8). The looser R case: on a 0/1 outcome more than half of the residuals after two robustness passes are rounding error, and the scale 6 x median that sets the third pass's weights is built from them; the same data with iter = 0 agree to 1e-13. predict() at new x is not part of this comparison."
+ },
+ "histogram": {
+  "status": "bit-exact",
+  "reference": "R graphics::hist (Sturges on pretty breaks, given breaks, right = TRUE / FALSE); Stata twoway__histogram_gen, the engine of histogram (default bins, bin(), width() start(), density / frequency)",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "breaks and midpoints 1e-13 of scale, counts equal, density heights 1e-12 relative (observed <= 3e-15)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_smooth_parity.py",
+   "tests/reference_parity/_fixtures/nonpar1_smooth.csv",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_data.py",
+   "tests/reference_parity/_fixtures/nonpar1_R.json",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_R.R",
+   "tests/reference_parity/_fixtures/nonpar1_Stata.csv",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_Stata.do"
+  ],
+  "note": "14 R cases (six variables incl. values on the breaks, two-valued, rescaled by 1e-3 and 1e6, n = 10 / 17 / 100 / 400) and 10 Stata cases. bins='sturges' is R's rule, bins='stata' Stata's; an integer or edges are numpy's, compared with Stata bin() / width() start() and with R breaks =. Stata writes one row per non-empty bin, so the non-empty bins are compared. R keeps its 1e-7 tolerance at user-given breaks, sp.histogram only under 'sturges': the given-break cases have values exactly on breaks and none within the tolerance of one. A histogram has no standard error."
+ },
+ "lprobust": {
+  "status": "bit-exact",
+  "reference": "R nprobust::lprobust and Stata nprobust lprobust on a grid of evaluation points, covgrid",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "nprobust": "1.0.0",
+   "Stata": "18 MP",
+   "nprobust (Stata)": "lprobust.ado 1.0.0 2026-05-17"
+  },
+  "tolerance": "eval, h, b, N, tau_us, tau_bc, se_us, se_rb (and Stata's CI limits), cov_us and cov_rb at 1e-8 relative with 1e-10 absolute (observed <= 1e-14 at given bandwidths, <= 3e-11 with selected ones)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_smooth_parity.py",
+   "tests/reference_parity/_fixtures/nonpar1_smooth.csv",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_data.py",
+   "tests/reference_parity/_fixtures/nonpar1_R.json",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_R.R",
+   "tests/reference_parity/_fixtures/nonpar1_Stata.csv",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_Stata.do"
+  ],
+  "note": "nonpar1_smooth.csv, 400 rows, five evaluation points. 19 R and 15 Stata cases: selectors imse-dpi (default for a grid), mse-dpi (default for one point), mse-rot, imse-rot, ce-rot; given h, h with b, rho, a bandwidth per point; p = 2 with deriv = 1, p = 3 with deriv = 2; triangular, uniform and Gaussian kernels; nn 5; level 90; neval (default grid); bwcheck 150. The covariance across the grid is compared in full. nprobust is GPL and was run, not read. Not covered: a data-driven bandwidth with p - deriv even, which sp.lprobust refuses and R computes; ce-dpi; cluster, weights and the hc variance estimators, which sp.lprobust does not have."
+ },
+ "diversity_index": {
+  "status": "bit-exact",
+  "reference": "R vegan::diversity (shannon, simpson, invsimpson, base), specnumber, renyi(hill = TRUE)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "vegan": "2.7.8"
+  },
+  "tolerance": "1e-12 relative (observed <= 5e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_bounds_parity.py",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_data.py",
+   "tests/reference_parity/_fixtures/nonpar1_species.csv",
+   "tests/reference_parity/_fixtures/nonpar1_bounds_R.json",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_R.R"
+  ],
+  "note": "13 sites by 12 species with zero counts, a one-species site, a one-individual site and a perfectly even site; long-format, pooled and matrix input. Shannon (natural log and base 2), richness, Pielou evenness as H / log(S), Gini-Simpson, inverse Simpson, Hill numbers of order 0, 0.5, 1, 2, 3. vegan's 'simpson' is 1 - sum p^2 (gini_simpson here); 'simpson' here is the concentration sum p^2. The indices are descriptive and have no standard error. Stata divcat / entropyetc (SSC) exist and were not run."
+ },
+ "balke_pearl": {
+  "status": "bit-exact",
+  "reference": "R bpbounds::bpbounds (trivariate cell counts): ACE bounds and bounds under monotonicity",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bpbounds": "0.1.8"
+  },
+  "tolerance": "1e-12 absolute (observed <= 1.1e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_bounds_parity.py",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_data.py",
+   "tests/reference_parity/_fixtures/nonpar1_bp_cells.csv",
+   "tests/reference_parity/_fixtures/nonpar1_bounds_R.json",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_R.R"
+  ],
+  "note": "Eight binary IV designs as cell counts (n from 120 to 23,682), among them the Vitamin A table of Balke and Pearl, whose published bounds (-0.1946, 0.0054) are also asserted. bpbounds takes monotonicity as X(1) >= X(0) and returns nothing when the data contradict it; sp.balke_pearl reads the direction from the first stage, and the design with a negative first stage is compared with bpbounds on the relabelled instrument. In every design whose cells satisfy the monotonicity inequality the monotone bounds equal the unrestricted ones (in the reference too), so these fixtures do not separate the two formulas. Designs that violate the IV inequalities are not covered. The function reports no standard error. Stata bpbounds is not on SSC (r(601)) and its GitHub net site did not answer."
+ },
+ "iv_bounds": {
+  "status": "bit-exact",
+  "reference": "Stata imperfectiv (Matta and Clarke): Nevo-Rosen bounds, one imperfect instrument, with and without exogenous controls, ncorr, noassumption4",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "imperfectiv": "1.1.0 (2018-12-26), SSC"
+  },
+  "tolerance": "both endpoints 1e-12 relative (observed <= 1e-15); bootstrap standard errors not compared",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_bounds_parity.py",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_data.py",
+   "tests/reference_parity/_fixtures/nonpar1_iv.csv",
+   "tests/reference_parity/_fixtures/nonpar1_bounds_Stata.csv",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_Stata.do"
+  ],
+  "note": "nonpar1_iv.csv, 500 rows. Nine imperfectiv runs: two-sided sets (instrument negatively correlated with x), one-sided sets on either side, 0 / 1 / 2 controls, both signs of corr(x, u), and noassumption4, whose endpoints are the IV and OLS estimates reported in model_info. An open side is a missing value in Stata and an infinity here. Under the wrong sign imperfectiv prints the endpoints crossed (lower above upper); sp.iv_bounds returns them in increasing order and, since this round, warns and sets model_info['crossed']. imperfectiv's confidence limits are analytic and sp.iv_bounds' are a pairs bootstrap, so the uncertainty is not compared. Proposition 5 (two instruments) is not implemented here."
+ },
+ "selection_bounds": {
+  "status": "bit-exact",
+  "reference": "Stata leebounds (Tauchmann), select() and tight(), point bounds e(b)",
+  "reference_versions": {
+   "Stata": "18",
+   "leebounds": "1.5 (2013-07-17, Tauchmann)"
+  },
+  "tolerance": "both bounds 1e-12 relative (observed <= 6e-14); bootstrap standard errors not compared",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_bounds_parity.py",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_data.py",
+   "tests/reference_parity/_fixtures/leebounds_stata.json",
+   "tests/reference_parity/_fixtures/leebounds_samples.csv",
+   "tests/reference_parity/_fixtures/_generate_leebounds_stata.do",
+   "tests/reference_parity/_fixtures/leebounds_tight_Stata.json",
+   "tests/reference_parity/_fixtures/leebounds_tight.csv",
+   "tests/reference_parity/_fixtures/_generate_leebounds_tight_Stata.do"
+  ],
+  "note": "Compared under trimming='leebounds', an option added in this round that passes sp.lee_bounds' rule through: eight samples for method='unconditional' (either arm retained more often, two with heavy ties) and tight() with 3 and 6 cells for method='conditional' with categorical covariates. The default trimming='quantile' is Lee's sample rule; it differs from leebounds on 6 of the 8 samples because leebounds weights or drops the observation at the trimming quantile (documented under sp.lee_bounds), and is pinned to sp.lee_bounds by identity. Standard errors here are bootstrap ones; leebounds' analytic variance is reproduced by sp.lee_bounds(se_method='analytic'), not by this function. Continuous covariates, which this function bins into quartiles, have no counterpart in leebounds."
+ },
+ "yun_nonlinear": {
+  "status": "bit-exact",
+  "reference": "Stata mvdcmp (Powers, Yoshioka and Yun), logit; R GeneralOaxaca two-fold terms, logit",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "mvdcmp": "SSC",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "GeneralOaxaca": "1.0"
+  },
+  "tolerance": "logit: aggregate and Yun-weighted detailed terms, their 6x6 delta-method covariance and the aggregate SEs at 1e-9 vs mvdcmp; aggregate terms 1e-9 vs GeneralOaxaca with either reference group (observed 6e-11). Probit aligned: 2e-6 vs mvdcmp, 5e-5 on the characteristics term vs GeneralOaxaca",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_decomp_parity.py",
+   "tests/reference_parity/_fixtures/decomp_Stata.json",
+   "tests/reference_parity/_fixtures/decomp_stata.csv",
+   "tests/reference_parity/_fixtures/_generate_decomp_stata.do",
+   "tests/reference_parity/_fixtures/nonpar1_decomp_R.json",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_decomp_R.R"
+  ],
+  "note": "sp.yun_nonlinear is the same function object as sp.bauer_sinning (asserted) and is graded like it, on the logit. Both references fit the probit short of its maximum: mvdcmp at Stata's default tolerance, GeneralOaxaca with glm()'s deviance stopping rule, which leaves the coefficients 4e-7 short whatever control= says. The R gap is located: the two-fold formula at R's recorded coefficients returns R's numbers to 1e-12. GeneralOaxaca's standard errors are bootstrap ones and its three-fold table does not add up to the gap; neither is compared."
+ },
+ "npadditive": {
+  "status": "bit-exact",
+  "reference": "R RBF::backf.cl (classical backfitting, local polynomial kernel smoothers, degree 0 / 1 / 2) and rmargint::margint.cl (marginal integration, type '0' and '1')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "RBF": "2.1.1",
+   "rmargint": "2.0.3"
+  },
+  "tolerance": "backfitting components 1e-9 absolute (observed 6e-12, the two stopping rules), intercept 1e-14; marginal-integration components 1e-12 after centring (observed 1e-15); curves at new points up to a constant",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_additive_parity.py",
+   "tests/reference_parity/_fixtures/nonpar1_additive_R.json",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_additive_R.R",
+   "tests/reference_parity/_fixtures/np_kernel_data.csv"
+  ],
+  "note": "np_kernel_data.csv, 150 rows, two regressors, given bandwidths, kernel='epanechnikov' (both packages use the Epanechnikov kernel on [-1, 1]; the default here is Gaussian). Location conventions: backf.cl centres components at their sample mean as here; margint.cl does not, so its components are centred before the comparison (one common constant); predictions at new points are compared as differences between points. Not covered by a reference: the standard errors (neither package reports any), method='two-step', the GCV bandwidths and categorical regressors. The standard errors and 'two-step' are checked on a known additive DGP (T1) in the same file."
+ },
+ "machado_mata": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stata cdeco, method(qr) nreg(100) (Chernozhukov, Fernandez-Val and Melly), the exact limit of the simulation",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "counterfactual (cdeco)": "bmelly/Stata, as in decomp_qte_Stata.json"
+  },
+  "tolerance": "TOST at 5% with t(99): |mean over 100 seeds - cdeco| + t x SE < 0.1 data-sampling SE for 15 quantiles (observed upper bound <= 0.049 sampling SE; mean gap <= 0.027)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonpar1_decomp_parity.py",
+   "tests/reference_parity/_fixtures/nonpar1_mm_seeds.json",
+   "tests/reference_parity/_fixtures/_generate_nonpar1_mm_seeds.py",
+   "tests/reference_parity/_fixtures/decomp_qte_Stata.json",
+   "tests/reference_parity/_fixtures/dq_wage.csv"
+  ],
+  "note": "Seed-replication equivalence, not parity. Machado-Mata simulates n_sim (quantile, covariate row) pairs; its limit integrates the same quantile-regression process exactly, which cdeco computes, so the reference has no seed variance and seeds are replicated on the StatsPAI side only: 100 spaced seeds, n_sim = 50,000, dq_wage.csv (500 + 500 rows), fitted quantiles of both groups and the counterfactual at five quantiles. The margin (0.1 sampling SE, from 100 stratified bootstrap resamples of the deterministic limit) and the test were written into the test file before the seed fixture was generated. The quantile-regression process itself equals Stata qrprocess to 1e-12 (test_decomp_qte_parity.py). One frozen seed is rerun in the test. The bootstrap standard errors of sp.machado_mata are not compared. Stata mmsel (SSC) simulates the same decomposition with its own random stream and was not run."
+ }
+}
