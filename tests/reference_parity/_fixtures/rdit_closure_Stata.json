@@ -1,0 +1,7 @@
+{
+  "tri_p1": {"h": 120, "p": 1, "donut": 0, "n": 240, "lag": 4, "k": 4, "n_clusters": 35, "tau":   1.5318859248108141e+00, "se_newey":   3.0071966276541429e-01, "se_cluster":   3.3017828543496702e-01},
+  "uni_p1": {"h": 120, "p": 1, "donut": 0, "n": 240, "lag": 4, "k": 4, "n_clusters": 35, "tau":   1.5765839863751681e+00, "se_newey":   2.9611333198539691e-01, "se_cluster":   3.2218067622416668e-01},
+  "tri_p2": {"h": 150, "p": 2, "donut": 0, "n": 300, "lag": 5, "k": 6, "n_clusters": 43, "tau":   1.6104614323128019e+00, "se_newey":   3.6125311118391379e-01, "se_cluster":   3.7768865920906619e-01},
+  "tri_donut": {"h": 120, "p": 1, "donut": 3, "n": 234, "lag": 4, "k": 4, "n_clusters": 35, "tau":   1.4701581785027791e+00, "se_newey":   3.3013497003524378e-01, "se_cluster":   3.5748998316309738e-01},
+  "_meta": {"generated_by": "_generate_rdit_closure_Stata.do", "data": "rd_closure_time.csv", "stata": "18", "edition": "MP"}
+}

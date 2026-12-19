@@ -1,0 +1,387 @@
+{
+ "rd": {
+  "status": "bit-exact",
+  "reference": "R rdrobust::rdrobust (default method of the dispatcher)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "sp.rd(data, y, x) with the default method='rdrobust' on rd_closure.csv: conventional and robust rows, h, b, effective N. The other method= branches forward to estimators graded under their own names and are not re-tested here."
+ },
+ "rdbalance": {
+  "status": "bit-exact",
+  "reference": "R rdrobust::rdrobust on each covariate",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "Three covariates, MSE-optimal bandwidth per covariate and a common h = 0.3. Bias-corrected estimate, robust SE, z and p. cluster= and vce= are passed straight to sp.rdrobust and not varied here."
+ },
+ "rdplacebo": {
+  "status": "bit-exact",
+  "reference": "R rdrobust::rdrobust at each placebo cutoff, on the side of the true cutoff the placebo lies in",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "Four given cutoffs and the automatic grid (deciles 10, 30, ..., 90 of the score on each side, R quantile type 7). Sharp design only; the figure is not tested."
+ },
+ "rdbwsensitivity": {
+  "status": "bit-exact",
+  "reference": "R rdrobust::rdrobust(h = ...) on a bandwidth grid",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "1e-10 on a given grid (observed 1e-13); 1e-6 on the automatic grid, which is built from the selected bandwidth",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "Given grid of four bandwidths and the automatic grid of seven from 0.5 h to 2 h. Sharp design only."
+ },
+ "rdsummary": {
+  "status": "bit-exact",
+  "reference": "R rdrobust, rddensity::rddensity, RDHonest::RDHonest, rdpower::rdpower(data=, tau=), rdrobust::rdbwselect(all = TRUE)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3",
+   "rddensity": "2.6",
+   "RDHonest": "1.0.1.9000",
+   "rdpower": "3.0"
+  },
+  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "full=True on rd_closure.csv: estimate, density test (t and p), balance table, bandwidth table, honest interval (estimate, SE, limits, bandwidth, M), power, placebo table, selector table. The power section was wrong before this round (design-stage formula with variance 1; see the notes). Fuzzy and clustered calls are not covered."
+ },
+ "rd_compare": {
+  "status": "bit-exact",
+  "reference": "R rdrobust::rdrobust and RDHonest::RDHonest",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3",
+   "RDHonest": "1.0.1.9000"
+  },
+  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "The default pair of methods ('rdrobust', 'honest'). Other methods are rows produced by estimators graded under their own names."
+ },
+ "rd_robustness_table": {
+  "status": "bit-exact",
+  "reference": "R rdrobust::rdrobust over kernel x bwselect x p, with the donut applied as a subset",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "36 cells: triangular / Epanechnikov / uniform, mserd / cerrd / msetwo, p = 1, 2, donut 0 and 0.05 (rdrobust has no donut option: the reference drops |x - c| <= r first). Conventional and robust rows, h, b. One extra cell with covariates and vce='hc1'. n_left / n_right are side totals (R's N), not the effective sizes."
+ },
+ "rd_external_validity": {
+  "status": "bit-exact",
+  "reference": "R rdrobust (local estimate), stats::anova of nested lm (score tests), stats::psmirnov, hist (overlap)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "1e-10 on F statistics, mean differences, KS statistic and overlap coefficient; 1e-8 on p-values; 1e-6 on the rdrobust part",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "Local estimate, the two conditional-independence F tests, and per covariate: standardised mean difference, KS statistic and p-value, histogram overlap. The KS p-value is SciPy's tie-free exact one (R psmirnov without z); ks.test conditions on ties and differs by up to 6e-4, stored in the fixture. The window near the cutoff was wrong before this round (see the notes). The embedded sp.rd_extrapolate call is not exercised (the score tests reject on these data)."
+ },
+ "rd_flex": {
+  "status": "aligned",
+  "reference": "R stats::lm residuals (full sample, and cross-fitted on the same five folds) fed to rdrobust::rdrobust",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "1e-6 relative on estimates, standard errors and bandwidths (observed at most 3.5e-7, all of it the 8e-8 gap of the selected bandwidth; 1e-13 at a user bandwidth); confidence limits 1e-6 of a standard error; p-values 2e-5",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "Compared with a linear learner (sklearn_estimator=LinearRegression()), n_folds=1 and n_folds=5 with random_state=0; the fold split is stored in the data so R fits the same regressions. Graded aligned, not bit-exact, because the default learner (scikit-learn gradient boosting) and the forest / lasso learners have no R counterpart and are not compared. The method's authors ship it in Python (DoubleML RDFlex), where the first stage is localised at the cutoff; that is a different construction from this global residualisation."
+ },
+ "rd_distributional_design": {
+  "status": "bit-exact",
+  "reference": "R rdrobust::rdrobust (conventional estimate, fixed h) on 1{Y <= y_q}: deriv = 0 for the jump, p = 1 and deriv = 1 for the kink",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "1e-10 relative (observed 3e-13)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
+  ],
+  "note": "Five pooled quantiles (R quantile type 7); default bandwidth (IQR of the score), h = 0.5, and Epanechnikov at h = 0.4. The function reports no standard errors."
+ },
+ "rd_distribution": {
+  "status": "aligned",
+  "reference": "R rdrobust::rdrobust (CDF jump) and stats::lm (its SE); QTE.RD::rd.qte as a screen for the quantile effects",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3",
+   "QTE.RD": "1.2.0"
+  },
+  "tolerance": "cdf_effect 1e-10; cdf_se 1e-10 after the stated degrees-of-freedom factor; qte within 2 bootstrap SE of QTE.RD (screen)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json",
+   "tests/reference_parity/_fixtures/rd_closure_qte_R.json"
+  ],
+  "note": "cdf_effect equals rdrobust's conventional estimate on the indicators. Standard errors use s^2 = sum(w e^2)/(sum(w) - k), a kernel-weighted residual variance; lm / regress [aw] divide by n - k. The test asserts the exact ratio sqrt((n-k)/(sum(w)-k)) (about 1.41 with a triangular kernel) at 1e-10, so the SE is tied to the reference but is not the reference's number. The quantile effects invert the local-linear CDF; QTE.RD uses local-linear quantile regression, a different smoother of the same quantity, so that comparison is a screen (largest gap 0.6 SE) and carries no grade. Bootstrap SEs of qte are not compared."
+ },
+ "rdit": {
+  "status": "bit-exact",
+  "reference": "R stats::lm with kernel weights + sandwich::NeweyWest(prewhite = FALSE, adjust = FALSE) and sandwich::vcovCL(type = 'HC1'); Stata newey [aw], lag() and regress [aw], vce(cluster)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1",
+   "Stata": "18 MP"
+  },
+  "tolerance": "1e-10 relative on the estimate and both standard errors, both references (observed 1e-14)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_wls_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_wls_R.json",
+   "tests/reference_parity/_fixtures/rdit_closure_Stata.json"
+  ],
+  "note": "Numeric time axis, 400 periods, AR(1) errors: triangular and uniform kernels, p = 1 and 2, a donut of 3, lag floor(4 (n/100)^(2/9)). Stata's newey carries n/(n-k), divided out in the test. With a donut newey counts lags in calendar time and StatsPAI / sandwich in rows (0.8% apart): that cell is compared with R only for the HAC error. Three defects were fixed to get here (numeric time read as nanosecond dates, HAC scores, cluster= ignored; see the notes). Not covered: datetime time columns, seasonality=, the automatic bandwidth (StatsPAI's own rule of thumb), Epanechnikov and Gaussian kernels."
+ },
+ "rd_lasso": {
+  "status": "bit-exact",
+  "reference": "R glmnet::glmnet lasso paths on scikit-learn's LassoCV penalty rule, then stats::lm with kernel weights and sandwich::vcovHC(type = 'HC1')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "glmnet": "4.1.10",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "1e-8 relative on the chosen penalties, the estimate and the HC1 standard error (observed 3e-13); selected sets equal",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_wls_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_wls_R.json"
+  ],
+  "note": "Eight candidate covariates, h = 0.4 and 0.7, triangular kernel. The penalty rule is scikit-learn's (100 log-spaced penalties from alpha_max to alpha_max/1000, five consecutive folds, smallest mean test MSE); the R script replays that rule with glmnet as the solver, so what is independent is the solver and the post-selection fit, not the rule. This is cross-validated selection, not the rigorous-penalty double selection of hdm::rlassoEffect, which would select differently. The automatic bandwidth (StatsPAI's own rule of thumb) is not covered."
+ },
+ "kink_unified": {
+  "status": "aligned",
+  "reference": "R stats::lm with triangular weights and rdrobust::rdrobust (conventional; deriv = 0 and p = 1, deriv = 1) for the jump and the kink",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "estimates 1e-10 (observed 3e-14); SEs 1e-10 after the stated degrees-of-freedom factor",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_wls_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_wls_R.json"
+  ],
+  "note": "Default bandwidth (IQR of the score) and h = 0.4. Standard errors use s^2 = sum(w e^2)/(sum(w) - k), a kernel-weighted residual variance; lm / regress [aw] divide by n - k. The test asserts the exact ratio sqrt((n-k)/(sum(w)-k)) (about 1.41 with a triangular kernel) at 1e-10, so the SE is tied to the reference but is not the reference's number. The third output, bunching_elasticity and its SE, is the function's own ratio and has no reference: NOT covered."
+ },
+ "rd_multi_score": {
+  "status": "aligned",
+  "reference": "R stats::lm(y ~ x1 + x2 + t + t:x1 + t:x2, weights = K(min score / h))",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "estimate 1e-10 (observed 2e-15); SE 1e-10 after the stated degrees-of-freedom factor",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_wls_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_wls_R.json"
+  ],
+  "note": "Two scores, treated when both cross, default bandwidth and h = 0.5. Standard errors use s^2 = sum(w e^2)/(sum(w) - k), a kernel-weighted residual variance; lm / regress [aw] divide by n - k. The test asserts the exact ratio sqrt((n-k)/(sum(w)-k)) (about 1.41 with a triangular kernel) at 1e-10, so the SE is tied to the reference but is not the reference's number. The reference is the regression the docstring describes, not a dedicated package: rddapp 1.3.3 (multiple-assignment RD) implements other estimators (centering, univariate, frontier) and could not be loaded here (tcltk needs X11)."
+ },
+ "multi_score_rd": {
+  "status": "aligned",
+  "reference": "R stats::lm (alias of sp.rd_multi_score)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "estimate 1e-10; SE 1e-10 after the stated degrees-of-freedom factor",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_closure_wls_parity.py",
+   "tests/reference_parity/_fixtures/rd_closure_wls_R.json"
+  ],
+  "note": "Thin alias of sp.rd_multi_score, called literally in test_multi_score_rd_alias on the same fixture. Same caveats as rd_multi_score."
+ },
+ "boundary_rd": {
+  "status": "bit-exact",
+  "reference": "R rd2d::rd2d 1.0.0 (alias of sp.rd2d)",
+  "reference_versions": {
+   "R": "4.5",
+   "rd2d": "1.0.0"
+  },
+  "tolerance": "estimate.p/q, std.err.p/q, t, CI rel 1e-9; bandwidths rel 1e-8; N exact",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_open_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_open_R.json"
+  ],
+  "note": "Thin alias of sp.rd2d (already graded). test_boundary_rd_alias_matches_R calls sp.boundary_rd on the default location cell; the other cells are run through sp.rd2d. Existing test and fixture, only the promotion entry is new."
+ },
+ "rd_diff_in_disc": {
+  "status": "bit-exact",
+  "reference": "Stata rdrobust (conventional, common h, each period) and regress [aw = kernel] on the pooled fully interacted design, vce(cluster) and vce(robust)",
+  "reference_versions": {
+   "Stata": "18",
+   "rdrobust": "Stata ado, version as installed when the fixture was made (not recorded in it)"
+  },
+  "tolerance": "1e-12 relative on the estimate, both SEs and the two period discontinuities",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_diff_in_disc_Stata_parity.py",
+   "tests/reference_parity/_fixtures/rd_diff_in_disc_Stata.json"
+  ],
+  "note": "Existing test and fixture (150 sites, pre and post, h = 0.6, triangular); only the promotion entry is new. User bandwidth only; covariates and other kernels are not in the fixture."
+ },
+ "rd_optimized": {
+  "status": "aligned",
+  "reference": "R optrdd::optrdd 1.0.2 (github.com/swager/optrdd, optimizer = 'quadprog')",
+  "reference_versions": {
+   "optrdd": "1.0.2"
+  },
+  "tolerance": "about three times the observed gaps: estimates differ by 0.2e-3 to 1.6e-3 (at most 0.008 SE), worst-case bias by 0.3%, sum of squared weights by 0.2%, weight correlation above 0.9998",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_optimized_optrdd.py",
+   "tests/reference_parity/_fixtures/rd_optimized_optrdd.json"
+  ],
+  "note": "Existing test and fixture; only the promotion entry is new. Mechanism of the gap: the two discretise the same minimax programme differently (optrdd on a grid of the score, StatsPAI with a piecewise constant second derivative between support points). Continuous score at two curvature bounds and a discrete score, same bound and sigma^2 on both sides."
+ },
+ "bunching": {
+  "status": "aligned",
+  "reference": "R bunching::bunchit (binv = 'max', correct = FALSE)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bunching": "0.8.6"
+  },
+  "tolerance": "5e-9 absolute on the excess mass B, on every bin's counterfactual and on bunchit's normalised b rebuilt from StatsPAI's output (bunchit rounds to nine decimals; observed 3e-10)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bunching_closure_R_parity.py",
+   "tests/reference_parity/_fixtures/bunching_closure_R.json"
+  ],
+  "note": "Three kink configurations (polynomial 5, 7, 9; 20 to 30 bins a side; different excluded ranges). Binned counts, counterfactual and raw excess mass agree. Graded aligned because the headline differs by definition: StatsPAI divides B by the counterfactual at the threshold, bunchit by the mean counterfactual over the excluded bins (3% apart here); the test reproduces bunchit's ratio from StatsPAI's numbers. Not compared: standard errors (bunchit resamples residuals, StatsPAI observations), elasticities (different formulas), the integration-constraint correction (StatsPAI has none)."
+ },
+ "notch": {
+  "status": "aligned",
+  "reference": "R bunching::bunchit (notch = TRUE, force_notch = TRUE, binv = 'max', correct = FALSE)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bunching": "0.8.6"
+  },
+  "tolerance": "5e-9 absolute on the excess mass B and on every bin's counterfactual (bunchit rounds to nine decimals; observed 3e-10)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bunching_closure_R_parity.py",
+   "tests/reference_parity/_fixtures/bunching_closure_R.json"
+  ],
+  "note": "Two configurations (polynomial 5 and 7, different excluded ranges) on the observations inside the bin window. Agreement on B required a fix this round (B is now summed over the excluded bins only; see the notes). Graded aligned because the rest is defined differently and is not compared: the marginal buncher (StatsPAI accumulates positive gaps above the notch without refitting; bunchit iterates the upper limit), the elasticity formula, the dominated region, bootstrap SEs."
+ }
+}
