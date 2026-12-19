@@ -17,8 +17,13 @@ pooled standard errors, judged by two one-sided tests at 5% (the 90%
 interval of the difference of seed means lies inside the bound). Observed:
 differences of 0.0001 to 0.006 pooled SE, half-widths below 0.04.
 
-The frozen StatsPAI side is re-derived here for three seeds, so the fixture
-cannot drift away from the code unnoticed.
+The frozen StatsPAI side is re-derived here for three seeds on macOS, where
+it was made. ``Generator.multivariate_normal`` factors the covariance by SVD,
+and the signs of singular vectors are the LAPACK build's choice, so one seed
+gives another draw from the same distribution on another platform (on Linux
+the pooled coefficients of a seed move by 0.02 to 2 per cent, well inside the
+between-seed spread). Every platform therefore also runs 40 seeds live and
+compares their mean with R's.
 
 Not covered: ``method="pmm"`` (the R side is in the fixture; the StatsPAI
 side was not run), ``logreg`` / ``polyreg``, and ``predictors=``.
@@ -28,6 +33,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -90,26 +96,54 @@ def _generator():
     return gen
 
 
+same_lapack = pytest.mark.skipif(
+    sys.platform != "darwin",
+    reason="frozen on macOS; SVD signs make a seeded draw platform-specific",
+)
+
+
+@pytest.mark.parametrize("n_seeds", [40])
+def test_live_seed_means_agree_with_r(n_seeds):
+    """Holds on any platform: live seed means within 4.5 Monte Carlo standard
+    errors of R's (two-sided p of 7e-6 per coefficient), and the mean pooled
+    standard error within 10%."""
+    gen = _generator()
+    runs = [gen.pooled(DATA, "norm", s) for s in PY["seeds"][:n_seeds]]
+    est, se = (np.asarray([run[i] for run in runs]) for i in (0, 1))
+    r_est = _arrays(R, "est")
+    mc = np.sqrt(est.var(axis=0, ddof=1) / n_seeds + r_est.var(axis=0, ddof=1) / 150)
+    z = (est.mean(axis=0) - r_est.mean(axis=0)) / mc
+    assert np.all(np.abs(z) < 4.5), z
+    np.testing.assert_allclose(se.mean(axis=0), _arrays(R, "se").mean(axis=0), rtol=0.1)
+
+
+@same_lapack
 def test_frozen_statspai_side_reproduces():
     gen = _generator()
     for k in (74, 149):
         est, se = gen.pooled(DATA, "norm", PY["seeds"][k])
-        # the same generator stream and least-squares fits: 1e-8 leaves room
-        # for another BLAS over ten chained iterations
+        # the same generator stream and least-squares fits over ten chained
+        # iterations
         np.testing.assert_allclose(est, PY["norm"]["est"][k], rtol=1e-8)
         np.testing.assert_allclose(se, PY["norm"]["se"][k], rtol=1e-8)
 
 
+def test_observed_cells_are_left_as_they_were():
+    imp = sp.mice(DATA, m=5, max_iter=10, method="norm", seed=PY["seeds"][0])
+    seen = DATA.notna().to_numpy()
+    for i in range(5):
+        c = imp.complete(i)
+        np.testing.assert_array_equal(c.to_numpy()[seen], DATA.to_numpy()[seen])
+        assert not c.isna().any().any()
+
+
+@same_lapack
 def test_first_seed_from_a_direct_call():
-    """The frozen row of seed 1000 from ``sp.mice`` called here, and the
-    observed cells left as they were."""
+    """The frozen row of seed 1000 from ``sp.mice`` called here."""
     imp = sp.mice(DATA, m=5, max_iter=10, method="norm", seed=PY["seeds"][0])
     coefs = []
     for i in range(5):
         c = imp.complete(i)
-        seen = DATA.notna().to_numpy()
-        np.testing.assert_array_equal(c.to_numpy()[seen], DATA.to_numpy()[seen])
-        assert not c.isna().any().any()
         X = np.column_stack([np.ones(len(c)), c["x1"], c["x2"], c["x3"]])
         coefs.append(np.linalg.lstsq(X, c["y"].to_numpy(), rcond=None)[0])
     np.testing.assert_allclose(np.mean(coefs, axis=0), PY["norm"]["est"][0], rtol=1e-8)
