@@ -1,0 +1,30 @@
+{
+ "lasso_iv": {
+  "kind": "no_reference",
+  "reason": "The instrument selection rule is this function's own: a Lasso on instruments partialled of the exogenous regressors, the penalty chosen by BIC or AIC over a fixed grid of 50 values (or 5-fold CV), then 2SLS on the selected instruments. No R or Stata command packages that rule, so only its pieces have references.",
+  "checked": "Read the source (regression/advanced_iv.py): scikit-learn Lasso without standardisation, grid logspace(-4, 1, 50), criterion n log(RSS/n) + k log n. R hdm 0.3.2 rlassoIV uses the rigorous plug-in penalty with heteroskedastic loadings, a different selection rule, and is the reference of sp.rlasso_iv. Stata 18 `poivregress` (which: found) is the partialling-out estimator with plug-in or CV selection and `lasso linear, selection(bic)` standardises and builds its own grid; `ssc describe lassoiv` r(601), `ssc describe ivlasso` r(601), the SSC package pdslasso (found; it ships ivlasso) selects with the lasso and square-root lasso of Belloni et al. per its description. CRAN available.packages() has no package matching 'lassoIV'.",
+  "nearest_reference": "R hdm::rlassoIV / Stata pdslasso ivlasso: plug-in penalty (Belloni, Chen, Chernozhukov, Hansen), a documented different selection rule; sp.rlasso_iv reproduces it.",
+  "evidence": "tests/reference_parity/test_lasso_iv_parity.py: recovery of a planted coefficient with 30 candidate instruments. The second stage is sp.iv, which is graded against R and Stata on its own."
+ },
+ "qcount": {
+  "kind": "stochastic",
+  "reason": "The estimator adds uniform noise to the counts and averages quantile regressions over the draws; Stata's qcount and R's Qtools::rq.counts draw their own noise and accept none from the caller, so two programs can agree only up to simulation error.",
+  "checked": "`ssc describe qcount` r(0) (installed for the b7 fixture); CRAN has Qtools (1.6.0 installed), whose rq.counts also jitters internally. sp.qcount(seed=) draws with NumPy. The existing comparison uses 200 draws against Stata's 3000 and bounds the gap by four simulation standard errors, which is a screen (S), not a parity grade.",
+  "nearest_reference": "Stata qcount (SSC) and R Qtools::rq.counts: the same estimator with their own random draws.",
+  "evidence": "tests/reference_parity/test_count_models_b7_parity.py::test_qcount_within_simulation_error (S screen: coefficients within 4 simulation SE of Stata qcount at four quantiles, standard errors within 3%). A T3 seed-replication study is possible and was not done in this round."
+ },
+ "causal_survival_forest": {
+  "kind": "stochastic",
+  "reason": "A causal survival forest is grown with random subsamples and random split candidates; two forests with independent random streams never give the same predictions, in grf itself or across programs.",
+  "checked": "R grf 2.6.1 is installed and is the reference of the design (grf::causal_survival_forest). src/statspai/survival/causal_forest.py line 785: causal_survival = causal_survival_forest. The deterministic part after the forest (the map from nuisances to doubly robust scores, the average effect and the best linear projection) is pinned against grf through statspai.survival.causal_forest.csf_dr_scores in tests/reference_parity/test_grf_family_operator_parity.py; the public function takes only W_hat as a precomputed nuisance, so that pin cannot be expressed through it.",
+  "nearest_reference": "R grf::causal_survival_forest (same algorithm, its own random number stream).",
+  "evidence": "tests/reference_parity/test_grf_family_statistical_parity.py (S screen against grf with three seeds on a known-truth design: CATE RMSE ratio, coverage, average effect within 0.5 grf SE); tests/reference_parity/test_oct2026_second_pass.py (recovery of a planted RMST difference); test_grf_family_operator_parity.py (the score operator, exact). A T3 seed-replication study like the causal forest's (test_grf_seed_mc_equivalence.py) was not done in this round."
+ },
+ "causal_survival": {
+  "kind": "stochastic",
+  "reason": "A causal survival forest is grown with random subsamples and random split candidates; two forests with independent random streams never give the same predictions, in grf itself or across programs. sp.causal_survival is the same callable as sp.causal_survival_forest.",
+  "checked": "R grf 2.6.1 is installed and is the reference of the design (grf::causal_survival_forest). src/statspai/survival/causal_forest.py line 785: causal_survival = causal_survival_forest. The deterministic part after the forest (the map from nuisances to doubly robust scores, the average effect and the best linear projection) is pinned against grf through statspai.survival.causal_forest.csf_dr_scores in tests/reference_parity/test_grf_family_operator_parity.py; the public function takes only W_hat as a precomputed nuisance, so that pin cannot be expressed through it.",
+  "nearest_reference": "R grf::causal_survival_forest (same algorithm, its own random number stream).",
+  "evidence": "tests/reference_parity/test_grf_family_statistical_parity.py (S screen against grf with three seeds on a known-truth design: CATE RMSE ratio, coverage, average effect within 0.5 grf SE); tests/reference_parity/test_oct2026_second_pass.py (recovery of a planted RMST difference); test_grf_family_operator_parity.py (the score operator, exact). A T3 seed-replication study like the causal forest's (test_grf_seed_mc_equivalence.py) was not done in this round."
+ }
+}

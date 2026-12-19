@@ -1,0 +1,478 @@
+{
+ "pseudo_observations": {
+  "status": "bit-exact",
+  "reference": "R copula::pobs (ties.method = average, max, min, first)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "copula": "1.1.7"
+  },
+  "tolerance": "1e-15 relative (observed 0: identical doubles)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_multivariate_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json"
+  ],
+  "note": "60 rows, three columns (continuous, rounded to one decimal so heavily tied, integer counts), all four rules for ties. Ranks divided by n + 1. Not covered: missing values."
+ },
+ "hclust": {
+  "status": "bit-exact",
+  "reference": "R stats::hclust, cutree, dist",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "heights 1e-12 relative (observed 6e-16); merge matrix and cutree memberships exact",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_multivariate_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json"
+  ],
+  "note": "40 rows, 12 method / metric pairs: the eight linkages (complete, single, average, mcquitty, ward.D, ward.D2, centroid, median) and the euclidean, squared euclidean, manhattan and maximum distances. All 39 heights, the merge matrix in R's signed coding, cutree(k = 4), cutree(k = 7) and cutree(h = median height). Centroid and median trees are not monotone: R's cutree(h = ) refuses them and so does HClustResult.cut(h=). Squared euclidean is dist(d)^2, the input R expects for centroid, median and ward.D. Not covered: ties between merge candidates (none in these data), the order vector (not returned)."
+ },
+ "kmeans": {
+  "status": "bit-exact",
+  "reference": "R stats::kmeans(algorithm = 'Lloyd', centers = matrix); Stata cluster kmeans, start(firstk | lastk | everykth | segments)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "group memberships exact; centres, within / between / total sums of squares 1e-12 relative (observed 2e-13)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_multivariate_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "40 rows, three variables. R: given starting centres (rows 1-3, rows 5 9 20 33, rows 36-40), Lloyd's algorithm: membership of every row, centres, withinss, tot.withinss, betweenss, totss, sizes. Stata: the group of every row for the four deterministic starting rules with k = 3 and 4, and measure(L2squared). start='krandom' (the default) draws its starting rows with NumPy and is not comparable with either program's random numbers; with n_init > 1 it only chooses among such fits. Not covered: Stata's handling of an emptied group (sp raises, as R's Lloyd does)."
+ },
+ "discrim": {
+  "status": "bit-exact",
+  "reference": "R MASS::lda / qda (predict, CV = TRUE), e1071::naiveBayes; Stata discrim lda / qda / knn (predict pr, loopr, classification; estat loadings)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MASS": "7.3.65",
+   "e1071": "1.7.17",
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "posteriors and loadings 1e-12 absolute (observed 2e-15); eigenvalues 1e-12 relative; classifications exact",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_multivariate_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "LDA and QDA on 90 rows, three groups, proportional and equal priors: posteriors of every row and leave-one-out posteriors against both programs, classifications, Stata's canonical eigenvalues e(Ev) and unstandardised loadings with the constant, MASS's singular values (svd^2 (g - 1)/(n - g) is the eigenvalue). Naive Bayes: posteriors, group means and standard deviations against e1071. k-nearest-neighbour on 60 rows of small integers (tied distances): posteriors and classifications against Stata for k(4) priors(equal) (one row tied between groups and left missing, ties(missing)), k(5) proportional, and ties(first). Not covered: standardised loadings (not returned), ties(nearest) / ties(random), Mahalanobis k-NN."
+ },
+ "factor": {
+  "status": "aligned",
+  "reference": "Stata factor (pf, pcf, ipf, ml); R stats::factanal (ml)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "pf / pcf loadings, uniquenesses, eigenvalues 1e-12 absolute (observed 2e-15); ml loadings and uniquenesses 1e-7 absolute (observed 1e-8) with the discrepancy and LR statistic at 1e-9; ipf differs from Stata by 2e-4 (stopping rule)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_multivariate_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv",
+   "tests/reference_parity/test_hansen_methods_stata_parity.py",
+   "tests/reference_parity/_fixtures/hansen_methods_Stata.csv"
+  ],
+  "note": "300 rows, six indicators of two factors in unequal units, two factors kept. Principal factors and principal-component factors are closed form and equal Stata's to rounding, with the independence LR test and the default number of retained factors. Maximum likelihood: both references were made to converge (Stata tolerance(1e-12) ltolerance(1e-14) nrtolerance(1e-12), R optim factr = 1); at their defaults Stata's loadings are 2e-5 and R's uniquenesses 4e-6 short of the maximum. order='stata' reproduces Stata's column order, the default R's. The LR statistic uses Stata's Bartlett multiplier n - (2p+5)/6 - 2k/3; R's is n - 1 - (2p+5)/6 - 2k/3, and the minimised discrepancy is the same number (pinned). Graded aligned because of iterated principal factors: Stata has no tolerance option and stops after 25 passes while the communalities still move by 6e-5 a pass; sp iterates to tol = 1e-8. The test shows that Stata's numbers are exactly pass 25 of the same map and that sp's are its fixed point. A second fixture (Hansen's textbook data) covers pf, pcf and the ml independence test. Not covered: rotations, scores."
+ },
+ "pca": {
+  "status": "bit-exact",
+  "reference": "Stata pca (correlation and covariance; predict, score); R stats::prcomp",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "eigenvalues 1e-12 relative (observed 8e-15); loadings 1e-12 absolute; scores 1e-11 absolute",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_multivariate_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv",
+   "tests/reference_parity/test_hansen_methods_stata_parity.py",
+   "tests/reference_parity/_fixtures/hansen_methods_Stata.csv"
+  ],
+  "note": "300 rows, six variables in unequal units, correlation and covariance matrix. Eigenvalues, the full loading matrix, the first two scores of every row, and with components(2) the unexplained variances e(Psi) and e(rho). Stata signs each eigenvector to a positive sum, as sp does; prcomp leaves the sign to LAPACK, so its columns are compared up to sign. Not covered: more variables than observations (tested against the identity only)."
+ },
+ "dispersiontest": {
+  "status": "bit-exact",
+  "reference": "R AER::dispersiontest (trafo = NULL, 1, 2; alternative = greater, two.sided, less)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "AER": "1.2.16"
+  },
+  "tolerance": "statistic and estimate 1e-9 relative (observed 7e-16), p-value 1e-8 (observed 8e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json"
+  ],
+  "note": "300 simulated overdispersed counts, Poisson regression on two regressors (glm with epsilon = 1e-14), the nine combinations of variance form and alternative. Not covered: a callable trafo (tested by identity with trafo = 2), a fit with exposure or weights."
+ },
+ "check_zeroinflation": {
+  "status": "bit-exact",
+  "reference": "R performance::check_zeroinflation (Poisson), MASS::glm.nb + dnbinom (NB2); Stata poisson / nbreg, predict pr(0)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "performance": "0.16.0",
+   "MASS": "7.3.65",
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "expected number of zeros 1e-9 relative against Stata (observed 8e-15), 1e-8 against glm.nb (observed 2e-11, where its alternating iterations stop)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "300 Poisson counts with 25% extra zeros. Observed zeros and the sum of fitted P(y = 0) for the Poisson, NB2 and NB1 (nbreg, dispersion(constant)) fits. performance prints the expected count rounded to an integer and the ratio of that integer to the observed count; sp keeps the unrounded sum, so its ratio differs from performance's by that rounding (pinned). For negative binomial fits performance simulates the count, so the closed form sum(dnbinom(0, ...)) and Stata's predict are the references. Not covered: zero-inflated or hurdle fits."
+ },
+ "anova": {
+  "status": "bit-exact",
+  "reference": "R stats::anova.lm / anova.glm, car::Anova (type 2, type 3 with contr.sum); Stata anova (partial and sequential)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "car": "3.1.5",
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "sums of squares and F 1e-10 relative (observed 7e-15), p-values 1e-9",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv",
+   "tests/reference_parity/test_model_tools_r_parity.py",
+   "tests/reference_parity/_fixtures/model_tools_R.json"
+  ],
+  "note": "360 rows, a 3 x 2 factorial with and without a covariate. Types 2 and 3 against car::Anova, type 3 (partial) against Stata anova with the model row, type 1 against Stata anova, sequential and R anova(lm). Sequential sums of squares follow the formula as written, as in Stata; R's formula parser moves interactions behind every main effect, so R's table is reproduced by writing the formula in R's order (both pinned). The comparison of several fitted models, sp.anova(m1, m2, ...), is compared with R's anova for lm and glm families in test_model_tools_r_parity.py. Not covered: weights against R (documented scale difference in the sums of squares, same F), empty cells."
+ },
+ "cfregress": {
+  "status": "bit-exact",
+  "reference": "Stata gmm, onestep, on the control-function moment system written out (Stata 18.0 has no cfregress)",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "coefficients 1e-10 relative (observed 1e-15), standard errors and the exogeneity test 1e-9 (observed 9e-13; gmm differentiates numerically)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "300 rows, two endogenous regressors with different instrument sets, and one endogenous regressor with two instruments; robust and cluster variances (no G/(G-1) factor, as gmm). The reference is the just-identified system the estimator is defined by: first-stage normal equations plus the normal equations of the outcome regression on the regressors and the first-stage residuals, the residuals being functions of the first-stage coefficients, so the sandwich carries the first-stage correction. First-stage coefficients and standard errors, the outcome equation, and the joint Wald test of the control-function coefficients are compared; with one endogenous regressor the coefficients also equal ivregress 2sls. Stata's own cfregress command (added after 18.0; `which cfregress` fails here) was not run, so its reporting conventions are not covered."
+ },
+ "fracpoly": {
+  "status": "bit-exact",
+  "reference": "Stata fp <term>: regress (dimension(), scale, center, powers())",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "coefficients, standard errors, deviances, residual sd 1e-10 relative (observed 1e-14); F 1e-9; p-values 1e-8 with 1e-15 absolute (Stata's are 1 - F())",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "400 rows, one continuous regressor searched and one linear covariate. Selected powers, the regression at those powers, the comparison table (df, deviance, deviance difference, F, P, residual sd), the scaling constants and the centring mean for dimension 1, 2 and 3, scale + center, and a user-chosen candidate set powers(-1 0 2). When 1 is not a candidate power Stata drops the 'linear' row from its table and sp keeps it. Not covered: non-positive values of the variable (the scale shift a), other estimation commands than regress."
+ },
+ "hetprobit": {
+  "status": "bit-exact",
+  "reference": "Stata hetprobit (oim, vce(robust), vce(cluster))",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "coefficients and standard errors 1e-7 relative (observed 8e-15 and 1e-12); log-likelihood 1e-12; LR test 1e-8",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "400 rows, two regressors, one and two variables in the variance equation; the three variance estimators, the log-likelihood and the LR test of homoskedasticity e(chi2_c) / e(p_c). Stata was run with tolerance(1e-12) ltolerance(1e-14) nrtolerance(1e-12). Not covered: weights, offsets, the Wald form of the test."
+ },
+ "hetregress": {
+  "status": "bit-exact",
+  "reference": "Stata hetregress (ml and twostep; oim, vce(robust), vce(cluster))",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "ML coefficients and standard errors 1e-7 relative (observed 4e-15 and 9e-13); two-step 1e-10 (observed 4e-15); tests 1e-9",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "400 rows, one and two variables in the variance equation. Maximum likelihood with the three variance estimators, the log-likelihood and the LR test of homoskedasticity; Harvey's two-step estimator with its Wald test. Not covered: weights, the waldhet option of the ML fit."
+ },
+ "ivqreg": {
+  "status": "aligned",
+  "reference": "Stata ivqregress iqr (inverse quantile regression of Chernozhukov and Hansen), ngrid(2001) and default ngrid(30); R quantreg::rq root",
+  "reference_versions": {
+   "Stata": "18.0 MP",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "quantreg": "6.1"
+  },
+  "tolerance": "coefficients within one step of the reference's grid: 9e-5 absolute with ngrid(2001) (observed 4e-7 to 4e-5), 6e-3 with the default ngrid(30) (observed 3e-4 to 3e-3); standard errors not compared",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_ivqr_Stata.csv",
+   "tests/reference_parity/test_rd_iv_R_parity.py",
+   "tests/reference_parity/_fixtures/rd_iv_R.json"
+  ],
+  "note": "1,500 rows, one endogenous regressor, one instrument, one control, quantiles 0.25, 0.5, 0.75: the endogenous coefficient, the control's and the constant. Graded aligned for two reasons. (1) Stata reports the best point of a grid of values of the endogenous coefficient, so its estimate is only as precise as the grid; sp refines the grid minimum to the root of the instrument's coefficient, the same root R quantreg::rq gives to 1e-13 (test_rd_iv_R_parity.py). With 2001 grid points Stata is within 4e-5 of it at every quantile, with the default 30 within 3e-3, each inside one step of its own grid. (2) Standard errors are not comparable: Stata's are analytic (kernel-based), sp.ivqreg has only the pairs bootstrap. Not covered: over-identified models (sp weights the instruments' coefficients by the identity, a different member of the family), several endogenous regressors."
+ },
+ "mle": {
+  "status": "bit-exact",
+  "reference": "Stata mlexp (vce oim, opg, robust, cluster); R bbmle::mle2 (bounds)",
+  "reference_versions": {
+   "Stata": "18.0 MP",
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "coefficients 1e-6 relative (observed 1e-7, where sp.mle's default tol = 1e-8 stops), standard errors 2e-7 (observed 5e-8), log-likelihood 1e-12",
+  "sides": [
+   "py",
+   "Stata",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv",
+   "tests/reference_parity/test_model_tools_r_parity.py",
+   "tests/reference_parity/_fixtures/model_tools_R.json"
+  ],
+  "note": "400 rows. A normal linear model written as a per-observation log-likelihood with the four variance estimators, and a Weibull proportional-hazards likelihood; Stata run with tolerance(1e-12) ltolerance(1e-14) nrtolerance(1e-12). The normal model's maximum is also checked against least squares in closed form. Box constraints (lower=, upper=) are compared with bbmle::mle2(method = 'L-BFGS-B') in test_model_tools_r_parity.py. Not covered: a user-supplied gradient against Stata's derivative() option."
+ },
+ "model_average": {
+  "status": "bit-exact",
+  "reference": "R stats::lm + quadprog::solve.QP with the definitions of the programs of Hansen's Econometrics chapter 28",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "AIC / BIC 1e-12, CV 1e-11, smoothed AIC / BIC weights 1e-9, Mallows and jackknife weights 1e-8 relative with 1e-12 absolute",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_hansen_methods_stata_parity.py",
+   "tests/reference_parity/_fixtures/hansen_model_average_R.csv"
+  ],
+  "note": "Five nested and non-nested least-squares candidates on a committed synthetic cross-section. Criteria (AIC, BIC, leave-one-out CV) and the four weight vectors (smoothed AIC, smoothed BIC, Mallows, jackknife); the two quadratic programmes are solved by quadprog in the reference. The reference script writes the criteria out from lm fits, as the textbook's programs do: there is no packaged R or Stata command for the whole table. Not covered: sigma2_model other than the default."
+ },
+ "rreg": {
+  "status": "bit-exact",
+  "reference": "Stata rreg (genwt, tune(), tolerance())",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "coefficients, standard errors, weights 1e-10 relative (observed 6e-15)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "400 rows. Default fit: coefficients, standard errors (the pseudo-value variance), all 400 final weights, root MSE. Options: tune(5) (biweight constant 4.685 * 5 / 7) and tolerance(1e-6) with a third regressor. Not covered: a fit in which the Cook's distance screen drops rows."
+ },
+ "rolling": {
+  "status": "bit-exact",
+  "reference": "Stata rolling _b _se (window, stepsize, recursive): regress [, vce(robust) | vce(hc3)]",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "coefficients and standard errors of every window 1e-10 relative (observed 1e-13)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv",
+   "tests/reference_parity/_fixtures/dynamic_modelling.csv"
+  ],
+  "note": "160 periods. 125 windows of length 36 with two regressors; 18 windows of length 40 in steps of 7 with HC1 (Stata's vce(robust)) and HC3 standard errors; 131 recursive samples starting at 30. Window limits, coefficients and standard errors of every window. Stata's rolling keeps its results as float unless saving(, double) is given, which the generator does. The same windows are compared with statsmodels RollingOLS in test_dynamic_modelling_parity.py. Not covered: gaps in the time variable, panels."
+ },
+ "invlogit": {
+  "status": "bit-exact",
+  "reference": "R stats::plogis; Stata invlogit()",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "identical doubles against plogis on 166 points; 1e-15 relative against Stata (observed 3e-16)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "A grid from -40 to 40 in steps of 0.5 plus -745, -700, -36.5, 36.5 and 700 (the subnormal and saturated tails)."
+ },
+ "threshold": {
+  "status": "bit-exact",
+  "reference": "Stata threshold (one threshold, regionvars, trim, vce(robust)); Stata nl for the regression kink",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "threshold exact (a sample value); residual SS 1e-12; regime coefficients 1e-11; variances 1e-10; kink model coefficients and standard errors 1e-7 against nl",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_hansen_methods_stata_parity.py",
+   "tests/reference_parity/_fixtures/hansen_methods_Stata.csv"
+  ],
+  "note": "Committed synthetic time series. One threshold with all coefficients switching (classical covariance) and with one switching regressor plus a fixed one (trim(15), vce(robust) = HC0): the estimated threshold, residual sum of squares, coefficients of both regimes and their variances. Regression kink model against nl run with eps(1e-14). Not covered: several thresholds (refused), the bootstrap test of no threshold (random), absorb=."
+ },
+ "tnbreg": {
+  "status": "aligned",
+  "reference": "Stata tnbreg (ll(0), ll(1), dispersion(mean | constant); oim, vce(robust), vce(cluster))",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "coefficients 1e-6 relative (observed 2e-7) with 1e-7 absolute for the NB1 intercept; standard errors 2e-7 for ll(0); log-likelihood 1e-12; ll(1) standard errors within Stata's own run-to-run spread (2e-3)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv",
+   "tests/reference_parity/test_count_models_b7_parity.py",
+   "tests/reference_parity/_fixtures/b7_count_models_stata.csv"
+  ],
+  "note": "400 rows; the truncated samples have 217 (cnt > 0) and 107 (cnt > 1) rows. Graded aligned for two located reasons. (1) With dispersion(constant) the intercept is 0.011 and the two optimisers stop 3e-8 apart (7e-8 of its standard error), which is 3e-6 of the coefficient. (2) With ll(1) Stata's default optimiser walks along a ridge to lnalpha = 20 and stops 0.99 below the maximum; with `difficult` it reaches sp's optimum (log-likelihood equal to 1e-12, coefficients to 4e-8), but its standard errors come from numerical second derivatives and two Stata fits of the same model differ by 2e-3; sp's lie within that spread of both. Everything else (ll(0) with the three variance estimators, the LR test of alpha = 0, alpha) is within 1e-6. A second fixture (test_count_models_b7_parity.py, 600 rows) covers both dispersions and a cluster variance. Not covered: weights, exposure."
+ },
+ "tpoisson": {
+  "status": "bit-exact",
+  "reference": "Stata tpoisson (ll(), ul(); oim, vce(robust), vce(cluster))",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "coefficients and standard errors 1e-7 relative (observed 9e-15 and 8e-13; 2e-7 for the right-truncated fit, observed 1.2e-7), log-likelihood 1e-12",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_Stata.csv"
+  ],
+  "note": "400 rows. Left truncation at 0 with the three variance estimators, left truncation at 1, truncation from both sides (ll(0) ul(6)) and right truncation only (ul(5)). Not covered: observation-specific truncation points, weights, exposure."
+ },
+ "snaft": {
+  "status": "aligned",
+  "reference": "Hernan & Robins, Causal Inference: What If, Program 17.5 (the book's R program, run in R on the same rows)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "estimating function 1e-12 relative at 16 values of psi; minimum of the objective 1e-12; the book's minimiser and grid confidence limits lie inside sp's exact intervals, within one grid step (1e-4) of the ends",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pc_regression_models_parity.py",
+   "tests/reference_parity/_fixtures/pc_regression_R.json",
+   "tests/reference_parity/test_snaft_whatif_parity.py"
+  ],
+  "note": "NHEFS, the 318 deaths before month 120, propensity column shared by both sides (rounded to single precision, as the book's Stata program stores it). The statistic is a step function of psi, so the minimiser is an interval: the book reports wherever optimize() stops (-0.0504 in R, -0.0450 in Stata) and finds the 95% limits by stepping 1e-4; sp.snaft returns the minimising interval and the exact jump points. Graded aligned for that reason: the estimating function agrees to rounding, the reported point and limits agree to the reference's grid. No R or Stata package implements this estimator (`ssc describe stgest` r(601); CRAN has no g-estimation package for a structural nested AFT model with artificial censoring; rpsftm is the randomised-trial rank-preserving model). test_snaft_whatif_parity.py holds the Stata 18 Mata run of the same program as embedded constants. Not covered: covariates= (propensity fitted inside), administrative censoring times that vary by subject."
+ },
+ "rmst": {
+  "status": "bit-exact",
+  "reference": "R survRM2::rmst2 (unadjusted); survival::survfit (weighted, robust and clustered)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "survRM2": "1.0.4",
+   "survival": "3.8.3"
+  },
+  "tolerance": "RMST, standard errors, difference and ratio contrasts 1e-12 relative (observed 3e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_survival_causal_parity.py",
+   "tests/reference_parity/_fixtures/survival_rmst_R.json",
+   "tests/reference_parity/test_probe_epi_parity.py",
+   "tests/reference_parity/_fixtures/probe_epi_R.json"
+  ],
+  "note": "Two committed files. Per-arm RMST with standard errors, the difference and the two ratios with intervals and p-values against rmst2; default tau and a tau beyond the shorter arm's last time when it ends in an event, as rmst2 allows; weighted RMST with its infinitesimal-jackknife standard error, also clustered, against survival::survfit. Not covered: covariate-adjusted rmst2 (not implemented)."
+ },
+ "stteffects": {
+  "status": "aligned",
+  "reference": "Stata stteffects ra / wra / ipw / ipwra (ATE, ATET and the potential-outcome mean)",
+  "reference_versions": {
+   "Stata": "18.0 MP"
+  },
+  "tolerance": "point estimates 1e-9 relative (observed 2e-15); standard errors and the effect / POmean covariance 1e-7 (observed 1e-10: central-difference Jacobian against Stata's analytic one)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_survival_causal_parity.py",
+   "tests/reference_parity/_fixtures/stteffects_Stata.csv"
+  ],
+  "note": "800 rows. Regression adjustment, weighted regression adjustment, IPW and IPWRA; ATE and ATET; Weibull, exponential and lognormal outcome models; logit and probit treatment models; Weibull and lognormal censoring models: the effect, the potential-outcome mean, their standard errors and covariance. Graded aligned because of one documented departure: for ipwra with the ATET Stata averages the treated-weighted outcome models over the whole sample, which estimates the ATE under a correct outcome model; sp averages over the treated, as Stata's own RA and IPW ATET do. The test reproduces Stata's number to 1e-9 by averaging over all rows and shows on a design with heterogeneous effects that sp recovers the sample ATET. Not covered: gamma outcome models (refused), time-varying covariates."
+ }
+}
