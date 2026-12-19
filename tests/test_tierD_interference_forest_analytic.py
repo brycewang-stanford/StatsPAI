@@ -105,11 +105,14 @@ class TestNotchAnalytic:
         assert np.isfinite(float(res.excess_bunching))
         np.testing.assert_allclose(
             [res.excess_bunching, res.missing_mass, res.se_bunching, res.pvalue],
+            # Excess mass over the excluded bins at or below the notch
+            # (2026-12; it was summed over every bin below the notch before,
+            # which gave 62.63 / 65.69 / 32.60 / 0.0547).
             [
-                62.631548856082375,
-                65.69429856082435,
-                32.59876800238219,
-                0.054695691007236924,
+                72.92925063028392,
+                75.31219014472158,
+                34.60280660887727,
+                0.03506466434427763,
             ],
             atol=1e-12,
         )

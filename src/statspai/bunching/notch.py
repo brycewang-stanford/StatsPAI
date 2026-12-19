@@ -348,6 +348,7 @@ def _find_marginal_buncher(
     counterfactual: np.ndarray,
     notch_point: float,
     bin_width: float,
+    exclude_mask: Optional[np.ndarray] = None,
 ) -> Tuple[float, float, float]:
     """
     Iteratively find x* such that excess bunching = missing mass.
@@ -355,8 +356,16 @@ def _find_marginal_buncher(
     Starting just above the notch, shift the upper bound until the
     integral of the counterfactual above the notch (up to x*) minus
     observed equals the excess bunching below.
+
+    The excess mass is summed over the excluded bins at or below the
+    notch, Kleven and Waseem's ``[z_L, z*]``. The bins outside the excluded
+    range are the sample the counterfactual was fitted to; their residuals
+    are estimation noise, not bunching. (Until 2026-12 every bin below the
+    notch entered the sum.)
     """
     below = bin_centers <= notch_point
+    if exclude_mask is not None:
+        below = below & exclude_mask
     excess_B = float(np.sum(counts[below] - counterfactual[below]))
     excess_B = max(excess_B, 0)
 
@@ -458,7 +467,8 @@ def notch(
     The algorithm:
     1. Bin the running variable with given bin_width.
     2. Exclude the notch region and fit a polynomial counterfactual.
-    3. Excess bunching B = observed - counterfactual below the notch.
+    3. Excess bunching B = observed - counterfactual over the excluded
+       bins at or below the notch.
     4. Missing mass H = counterfactual - observed above the notch.
     5. Find marginal buncher x* where cumulative H >= B.
     6. Elasticity e = (x* - z*) / (z* * dt) if notch_size given.
@@ -511,7 +521,25 @@ def notch(
         cf,
         notch_point,
         bin_width,
+        exclude_mask,
     )
+
+    if excess_B > 0 and missing_H < excess_B:
+        import warnings
+
+        from ..exceptions import AssumptionWarning
+
+        warnings.warn(
+            "sp.notch: the missing mass above the notch "
+            f"({missing_H:.1f}) never reaches the excess mass below it "
+            f"({excess_B:.1f}), so the marginal buncher is not identified; "
+            "the value returned is the last bin of the data "
+            f"({x_star:g}) and the elasticity built on it is not an "
+            "estimate. Check `exclude_range`, `poly_order` and the range "
+            "of the data passed in.",
+            AssumptionWarning,
+            stacklevel=2,
+        )
 
     # ------------------------------------------------------------------
     # 5. Elasticity
@@ -550,6 +578,7 @@ def notch(
             cf_b,
             notch_point,
             bin_width,
+            exclude_mask,
         )
         boot_B[b] = B_b
 
