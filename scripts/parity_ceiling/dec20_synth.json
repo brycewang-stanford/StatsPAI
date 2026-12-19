@@ -1,0 +1,101 @@
+{
+ "causal_impact": {
+  "kind": "different_estimand",
+  "reason": "sp.causal_impact fits a regression on the control series with AR(1) errors by plug-in formulas and reports frequentist intervals. R CausalImpact and Stata causalimpact fit a Bayesian structural time-series model (local level, spike-and-slab regression) by MCMC and report posterior summaries: another model, so equal numbers are not expected.",
+  "checked": "CRAN metadata search for 'causal impact': CausalImpact 1.4.1 (BSTS), MarketMatching (wraps CausalImpact), SPORTSCausal, aihuman. `ssc describe causalimpact` r(0): 'a faithful Stata implementation of the R package CausalImpact 1.4.1' (BSTS). The fixture did_synth_misc_R.json records that CausalImpact's point estimate does not move with the R seed (bsts has a fixed seed), so a seed-replication study is not available either.",
+  "nearest_reference": "R CausalImpact 1.4.1 / Stata causalimpact: same estimand (average and cumulative effect on the treated series), Bayesian state-space model.",
+  "evidence": "tests/reference_parity/test_did_synth_misc_parity.py: the plug-in parameters against R lm / cor / sd and the Kalman filter and forecast against KFAS::KFS 1.6.0 at 1e-9, and the conditional variance by dense Gaussian conditioning. tests/reference_parity/test_causal_impact_uncertainty.py: two identities and a seeded coverage study."
+ },
+ "lisa_cluster_map": {
+  "kind": "not_numeric",
+  "reason": "A plot: it returns a matplotlib Axes. The cluster labels it colours come from sp.moran_local and a conditional-permutation p-value with a fixed NumPy seed.",
+  "checked": "Read src/statspai/spatial/esda/plots.py: the return value is the Axes, no label or statistic is returned. sp.moran_local is already graded against spdep::localmoran (docs/dev/spatial_parity_sweep_findings.md, 8e-15). CRAN metadata search for 'LISA cluster': elsa, fastLISA, ncf, Saylac, none of which shares NumPy's permutation stream.",
+  "nearest_reference": "spdep::localmoran_perm + hotspot(): the same classification rule, with R's random permutations.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py and tests/spatial/test_esda_plots.py (need geopandas)."
+ },
+ "distance_to_feature": {
+  "kind": "not_numeric",
+  "reason": "A GIS data-preparation wrapper: it validates the coordinate reference system and returns geopandas / shapely (GEOS) distances. R sf links the same GEOS library, so a comparison would hold GEOS against itself.",
+  "checked": "Read src/statspai/spatial/utils.py. sf::sf_extSoftVersion() here reports GEOS 3.13.0. geopandas is an optional extra and is not installed in the project environment (`import geopandas` fails), so a frozen-fixture test could run only under a skip.",
+  "nearest_reference": "sf::st_distance on the dissolved target layer.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (known distances to a straight line) and tests/spatial/test_utils_gis.py."
+ },
+ "line_length_in_polygon": {
+  "kind": "not_numeric",
+  "reason": "A GIS data-preparation wrapper: geopandas overlay (GEOS intersection) and the length of the pieces, summed by polygon. R sf links the same GEOS library, so a comparison would hold GEOS against itself.",
+  "checked": "Read src/statspai/spatial/utils.py. sf::sf_extSoftVersion() here reports GEOS 3.13.0. geopandas is not installed in the project environment (`import geopandas` fails).",
+  "nearest_reference": "sf::st_intersection + st_length, summed by polygon.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (known lengths of a straight line in two rectangles) and tests/spatial/test_utils_gis.py."
+ },
+ "share_within_buffer": {
+  "kind": "not_numeric",
+  "reason": "A GIS data-preparation wrapper: a GEOS buffer of the dissolved lines and a point-in-polygon count. R sf links the same GEOS library, so a comparison would hold GEOS against itself.",
+  "checked": "Read src/statspai/spatial/utils.py. sf::sf_extSoftVersion() here reports GEOS 3.13.0. geopandas is not installed in the project environment (`import geopandas` fails).",
+  "nearest_reference": "sf::st_buffer + st_intersects.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (a known share) and tests/spatial/test_utils_gis.py."
+ },
+ "synth_compare": {
+  "kind": "not_numeric",
+  "reason": "Orchestration: it calls other synthetic-control functions and arranges their output; it has no estimate of its own. It runs sp.synth once per method and tabulates estimate, interval, pre-period fit and donor concentration.",
+  "checked": "Read src/statspai/synth/compare.py: every number in the table is the output of sp.synth(method=...), whose methods are graded one by one. CRAN metadata search for 'synthetic control' (22 packages): cfcompare compares DID, SDID, matrix completion and a triply robust estimator, another set of estimators.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py, tests/test_synth_extras.py, tests/test_cov95_synth_r4_compare.py."
+ },
+ "synth_recommend": {
+  "kind": "not_numeric",
+  "reason": "Orchestration: it calls other synthetic-control functions and arranges their output; it has no estimate of its own. It runs sp.synth_compare and returns the name of the method its ranking rule picks.",
+  "checked": "Read src/statspai/synth/compare.py (`_recommend`): the rule is StatsPAI's own (pre-period fit within twice the best, confidence intervals not unreasonably wide, then a simplicity rank); no R or Stata command implements it.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py, tests/test_synth_extras.py."
+ },
+ "synth_report": {
+  "kind": "not_numeric",
+  "reason": "A report writer: it formats a fitted synthetic-control result as text, Markdown or LaTeX and computes nothing new.",
+  "checked": "Read src/statspai/synth/report.py: the function returns a string built from the result's fields.",
+  "evidence": "tests/test_synth_report.py, tests/reference_parity/test_oct2026_fifth_pass.py."
+ },
+ "synth_sensitivity": {
+  "kind": "not_numeric",
+  "reason": "Orchestration: it calls other synthetic-control functions and arranges their output; it has no estimate of its own. It calls sp.synth_loo, sp.synth_time_placebo, sp.synth_donor_sensitivity and sp.synth_rmspe_filter and collects their results.",
+  "checked": "Read src/statspai/synth/sensitivity.py. The four functions it calls are graded against R Synth and SCtools in tests/reference_parity/test_synth_rest_R_parity.py.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py, tests/test_synth_advanced.py."
+ },
+ "discos_test": {
+  "kind": "no_reference",
+  "reason": "The sup-norm, Cramer-von Mises and dominance statistics are computed on the gap between the treated and counterfactual quantile functions of a fitted sp.discos result and ranked among the placebo fits. This summary is StatsPAI's own; no R or Stata package computes it.",
+  "checked": "getNamespaceExports('DiSCos') 0.1.4: DiSCo, DiSCoTEA, DiSCo_iter, permut, DiSCoT, ex_gmm. Its permutation test ranks squared Wasserstein distances (already compared through sp.discos), not these statistics. `ssc describe discos` r(601), `ssc describe qqsynth` r(601).",
+  "nearest_reference": "DiSCos::DiSCo(permutation = TRUE): a rank test on the squared Wasserstein distance.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (known-truth checks); the quantile functions the statistics are computed from are graded against DiSCos (sp.discos, sp.qqsynth)."
+ },
+ "stochastic_dominance": {
+  "kind": "no_reference",
+  "reason": "First- and second-order dominance are read off the gap between the treated and counterfactual quantile functions of a fitted sp.discos result, with a placebo-rank p-value. No R or Stata package computes this for distributional synthetic controls.",
+  "checked": "getNamespaceExports('DiSCos') 0.1.4 has no dominance test. `ssc describe discos` r(601). General two-sample dominance tests (for example Barrett-Donald) take two samples of observations, not a fitted counterfactual quantile function with placebo fits, so they test another null.",
+  "evidence": "tests/reference_parity/test_distributional_te_parity.py (a design where dominance holds by construction)."
+ },
+ "synth_experimental_design": {
+  "kind": "no_reference",
+  "reason": "A heuristic of StatsPAI's own: it ranks candidate units by the pre-period fit of their leave-one-out synthetic control. It is not the design of Abadie and Zhao, and no R or Stata package implements either.",
+  "checked": "CRAN metadata search: no package matches both 'synthetic control' and 'experimental design'; pscDesign is study design for personalised synthetic controls in clinical trials, another problem. The authors' replication code of Abadie and Zhao (github.com/jinglongzhao2/SCDesign, named in the module docstring) is a mixed-integer programme solved with Gurobi, not an R or Stata package, and solves another problem than this heuristic.",
+  "nearest_reference": "GeoLift::GeoLiftMarketSelection: market selection by simulated power, another criterion.",
+  "evidence": "tests/reference_parity/test_dec20_synth_R_parity.py: the leave-one-out pre-period MSPE of every unit and the selected set against quadprog::solve.QP at 1e-9 (a check of the arithmetic, not a parity grade). tests/reference_parity/test_synth_rest_R_parity.py: ranking identity."
+ },
+ "synth_power": {
+  "kind": "no_reference",
+  "reason": "A simulation of StatsPAI's own design: it injects a constant effect into the treated unit's post-period gaps, adds random noise and counts how often the placebo rank test rejects. No R or Stata package implements this procedure, and its output is random by construction.",
+  "checked": "CRAN metadata search for packages matching 'synthetic control' and 'power' or 'detectable': EventStudy and rdborrow, neither a synthetic-control power routine. `ssc describe synth_power` r(601), `ssc describe scpower` r(601). GeoLift 2.7.5 (installed and run in this round) has GeoLiftPower, which simulates effects over historical windows and tests them with conformal inference: another test and another simulation design.",
+  "nearest_reference": "GeoLift::GeoLiftPower (conformal test over lookback windows).",
+  "evidence": "tests/reference_parity/test_synth_rest_R_parity.py (power is 0 when the placebo test cannot reject at the given alpha, 1 for a huge effect) and tests/reference_parity/test_oct2026_fifth_pass.py. The placebo test whose power it reports is graded through sp.synth."
+ },
+ "synth_mde": {
+  "kind": "no_reference",
+  "reason": "It reads the smallest effect with the target power off the simulated power curve of sp.synth_power, a procedure of StatsPAI's own with no R or Stata implementation.",
+  "checked": "Same search as sp.synth_power: no CRAN package matches 'synthetic control' with 'power' or 'detectable' for this procedure; `ssc describe synth_power` r(601), `ssc describe scpower` r(601). GeoLift's minimum detectable effect comes from GeoLiftPower, another test and simulation design.",
+  "nearest_reference": "GeoLift::GeoLiftPower / GeoLiftMarketSelection.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py, tests/test_synth_extras.py."
+ },
+ "synth_survival": {
+  "kind": "no_reference",
+  "reason": "A synthetic control fitted to survival curves on the complementary log-log scale. It is StatsPAI's own construction (the docstring says it is not the estimator of Han and Shah), and no R or Stata package implements it or the Han-Shah estimator.",
+  "checked": "CRAN metadata search for packages matching 'synthetic', 'control' and 'survival': only eyeprocess, unrelated. psc ('personalised synthetic controls') fits a parametric survival model to external controls, another method. `ssc describe synthsurv` r(601).",
+  "evidence": "tests/reference_parity/test_dec20_synth_R_parity.py: weights, counterfactual survival curve and gap against quadprog::solve.QP on the complementary log-log scale at 1e-9 (a check of the arithmetic, not a parity grade). tests/reference_parity/test_synth_rest_R_parity.py: an exact-copy identity and the construction of the placebo band."
+ }
+}

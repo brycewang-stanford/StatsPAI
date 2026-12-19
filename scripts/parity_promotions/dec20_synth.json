@@ -1,0 +1,266 @@
+{
+ "synth_ttest": {
+  "status": "bit-exact",
+  "reference": "R scinference::scinference(inference_method = 'ttest', estimation_method = 'sc'), the package of Chernozhukov, Wuthrich and Zhu",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "scinference": "0.0.0.9000"
+  },
+  "tolerance": "estimate, standard error and both ends of the t interval 1e-9 relative (observed 4e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_synth_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_synth_R.json"
+  ],
+  "note": "The panel has more pre-periods than donors and donors in general position, so the simplex-constrained least-squares weights are unique (as in Track A module 52_scm_unique); the comparison does not depend on which optimum a solver returns. K = 2, 3 and 4 blocks at alpha 0.05 and 0.1, 24 pre-periods, 8 post-periods, 8 donors, no ridge penalty. scinference reports no p-value: ours is checked as the t test (K - 1 degrees of freedom) that its interval inverts. penalization > 0 is not compared."
+ },
+ "synthdid_placebo": {
+  "status": "bit-exact",
+  "reference": "R synthdid::synthdid_placebo (kind='time'); synthdid_estimate / did_estimate with each control in turn as the treated unit (kind='unit')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "synthdid": "0.0.9"
+  },
+  "tolerance": "placebo estimates 1e-8 relative (observed 2e-15 to 1.4e-13)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_synth_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_synth_R.json"
+  ],
+  "note": "kind='time' for method 'sdid' and 'did' against synthdid_placebo. synthdid 0.0.9's synthdid_placebo stops on an sc_estimate fit (the error text is in the fixture), so method='sc' is held to synthdid_estimate run on the pre-period panel with the options stored in the fit and zero time weights; the same construction reproduces synthdid_placebo for a did_estimate fit to 1e-13. This comparison found that method='sc' used uniform time weights (fixed 2026-12-20). kind='unit': the eight in-space placebo estimates for 'sdid' and 'did'. Its standard errors come from random placebo draws and are not compared; kind='unit' with method='sc' is not compared."
+ },
+ "sequential_sdid": {
+  "status": "bit-exact",
+  "reference": "R synthdid::synthdid_estimate and vcov(method = 'jackknife') on each adoption cohort's sub-panel",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "synthdid": "0.0.9"
+  },
+  "tolerance": "per-cohort ATT and jackknife standard error 1e-8 relative (observed 6e-16 and 3e-14); aggregate and its standard error 1e-8",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_synth_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_synth_R.json",
+   "tests/reference_parity/test_synth_rest_R_parity.py"
+  ],
+  "note": "Three cohorts (3, 3 and 2 treated units) with 12 never-treated units, se_method='jackknife', cohort_weights='size'. The aggregate is the size-weighted mean of the cohort estimates and its standard error treats cohorts as independent; both are checked from R's cohort numbers by that formula, which has no R counterpart. The default se_method='placebo' and 'bootstrap' draw at random and are not compared. This is cohort-by-cohort SDID, not the sequential estimator of Arkhangelsky and Samkov, for which no public code was found."
+ },
+ "geolift": {
+  "status": "bit-exact",
+  "reference": "R GeoLift::GeoLift(model = 'none', fixed_effects = FALSE) (github.com/facebookincubator/GeoLift-Legacy); quadprog::solve.QP on the same quadratic programme",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "GeoLift": "2.7.5",
+   "augsynth": "0.2.0",
+   "quadprog": "1.5.8"
+  },
+  "tolerance": "ATT and incremental outcome 1e-8 relative against GeoLift (observed 5e-10: GeoLift's OSQP weights are 1e-7 from the optimum); weights 1e-10 absolute, ATT and percent lift 1e-9 relative against quadprog (observed 9e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_synth_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_synth_R.json",
+   "tests/reference_parity/test_geolift_parity.py"
+  ],
+  "note": "The panel has more pre-periods than donors and donors in general position, so the simplex-constrained least-squares weights are unique (as in Track A module 52_scm_unique); the comparison does not depend on which optimum a solver returns. Two treated markets averaged (agg='mean'), ten control markets, 30 pre-periods, method='classic' without covariates. GeoLift prints the percent lift rounded to one decimal; the unrounded value is compared with the quadprog solution. Not compared: GeoLift's conformal p-value and intervals (sp.geolift returns the inference of sp.synth), GeoLift's default fixed_effects = TRUE (a demeaned model sp.geolift does not fit by default), agg='sum', other method= values and covariates."
+ },
+ "qqsynth": {
+  "status": "bit-exact",
+  "reference": "R DiSCos::DiSCo(mixture = FALSE), simplex FALSE and TRUE",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DiSCos": "0.1.4"
+  },
+  "tolerance": "weights 1e-11 absolute, counterfactual quantile functions 1e-10 relative, quantile effects 1e-10 absolute, average effect 1e-10 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_synth_R_parity.py",
+   "tests/reference_parity/_fixtures/did_synth_synthvar_R.json"
+  ],
+  "note": "Individual-level data, on the frozen fixture of sp.discos. R's random quantile nodes are replayed through q_nodes, which sp.qqsynth passes to sp.discos since 2026-12-20 (with M and simplex). sp.qqsynth equals sp.discos(method='quantile') with the same n_quantiles (its default is 100, sp.discos' is 1000 on individual-level data); that identity is tested. The permutation inference and the aggregate-panel fallback are not compared through this alias."
+ },
+ "spatial_did": {
+  "status": "aligned",
+  "reference": "R fixest::feols(y ~ d + wd | unit + time) with cluster and heteroskedasticity-robust errors under ssc(K.fixef = 'none'); conleyreg::conleyreg(lag_cutoff = 0) for Conley errors",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fixest": "0.14.0",
+   "conleyreg": "0.1.9"
+  },
+  "tolerance": "direct, spillover and covariate coefficients, cluster and HC1 standard errors, t statistics and the total effect's standard error 1e-10 relative (observed 3e-15); Conley standard errors 1e-10 after removing our n / (n - k) factor (uniform kernel 1e-16; Bartlett kernel 4e-13 with conleyreg's earth radius, 2.5e-7 with ours)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_spatial_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_spatial_R.json"
+  ],
+  "note": "60 units, 6 periods, staggered 0/1 treatment, 5-nearest-neighbour weights, with and without a covariate, clustering on the unit and on a coarser region. Mechanisms of the gaps to the references' defaults, each pinned by a test: (1) our small-sample factor counts the slopes only, which is fixest's K.fixef = 'none'; fixest's default also counts the time effects and gives standard errors 0.85% larger here; (2) conleyreg applies no small-sample factor, ours multiplies the variance by n / (n - k), 0.28% in standard errors here; (3) conleyreg's great-circle distances use an earth radius of 6371.01 km, ours 6371.0. p-values use the normal distribution (fixest: t with G - 1 degrees of freedom) and are not compared. The event-study path and the residual diagnostics are not compared."
+ },
+ "sdem": {
+  "status": "bit-exact",
+  "reference": "Stata 18 spregress y x1 x2, ml errorlag(W) ivarlag(W: x1 x2)",
+  "reference_versions": {
+   "Stata": "18 MP"
+  },
+  "tolerance": "log-likelihood 1e-12 relative; coefficients, OIM standard errors, error variance and its standard error 1e-6 relative (observed 3e-7)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_durbin_error_Stata_parity.py",
+   "tests/reference_parity/_fixtures/spatial_durbin_error_Stata.json"
+  ],
+  "note": "A symmetric rook grid (n = 80) and an asymmetric 4-nearest-neighbour graph (n = 70), row-standardised weights, Stata's ml tolerances tightened to 1e-13. The comparison was in the suite since the function was added and had no promotion entry. R spatialreg::errorsarlm(Durbin = TRUE) fits the same model and was not run in this round."
+ },
+ "gns": {
+  "status": "bit-exact",
+  "reference": "Stata 18 spregress y x1 x2, ml dvarlag(W) errorlag(W) ivarlag(W: x1 x2)",
+  "reference_versions": {
+   "Stata": "18 MP"
+  },
+  "tolerance": "log-likelihood 1e-12 relative; coefficients, OIM standard errors, error variance and its standard error 1e-6 relative (observed 3e-7)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_spatial_durbin_error_Stata_parity.py",
+   "tests/reference_parity/_fixtures/spatial_durbin_error_Stata.json"
+  ],
+  "note": "Same two designs as sp.sdem. The likelihood is flat along the trade-off between the lag and error parameters, so likelihoods equal to 1e-12 leave the coefficients 3e-7 apart. The comparison was in the suite since the function was added and had no promotion entry. R spatialreg::sacsarlm(Durbin = TRUE) fits the same model and was not run in this round."
+ },
+ "centrography": {
+  "status": "aligned",
+  "reference": "R aspace::calc_mnc, calc_mdc, calc_sdd, calc_sde; pracma::geo_median",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "aspace": "4.1.2",
+   "pracma": "2.4.6"
+  },
+  "tolerance": "mean centre, weighted mean centre, Manhattan median, ellipse axes and rotation 1e-10 relative; Euclidean median 1e-9 relative; standard distance and weighted ellipse axes 1e-10 after the stated factor",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_spatial_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_spatial_R.json",
+   "tests/reference_parity/test_spatial_gini_pointpattern_parity.py"
+  ],
+  "note": "200 points. The unweighted ellipse (ellipse_correction='crimestat') equals aspace's exactly. Three convention differences, each pinned by its factor: aspace (CrimeStat) divides the standard distance by n - 2, ours and pointpats' by n; aspace measures the ellipse angle clockwise from north, ours counter-clockwise from the x axis; aspace's weighted ellipse uses the sum of the weights in the n / (n - 2) correction, ours the number of points, so the weighted axes are compared under ellipse_correction='none'. The weighted Euclidean median has no R reference and is checked by its first-order condition. aspace::calc_cmd stops with an error on these data and was not used."
+ },
+ "quadrat_test": {
+  "status": "bit-exact",
+  "reference": "R spatstat.explore::quadrat.test(alternative = 'clustered') and spatstat.geom::quadratcount",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "spatstat.explore": "3.8.5",
+   "spatstat.geom": "3.8.4"
+  },
+  "tolerance": "counts equal; chi-square 1e-10 relative; p-value 1e-9 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_spatial_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_spatial_R.json",
+   "tests/reference_parity/test_spatial_gini_pointpattern_parity.py"
+  ],
+  "note": "200 points in a fixed square window, 3 x 3, 4 x 2 and 5 x 5 grids. Our p-value is the upper tail, spatstat's alternative = 'clustered'; spatstat's default two-sided p-value is twice the smaller tail and is also reproduced from ours. Only rectangular windows given by bbox are compared."
+ },
+ "ripley": {
+  "status": "aligned",
+  "reference": "R spatstat.explore::Gest, Kest, Lest with correction = 'none'",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "spatstat.explore": "3.8.5",
+   "spatstat.geom": "3.8.4"
+  },
+  "tolerance": "G 1e-10 relative; K and L 1e-10 relative after the factor n / (n - 1) on K",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_spatial_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_spatial_R.json",
+   "tests/reference_parity/test_spatial_gini_pointpattern_parity.py"
+  ],
+  "note": "200 points in a fixed square window, 25 distances. Convention: spatstat's uncorrected K divides the pair count by n (n - 1), ours and pointpats' by n^2, so K differs by exactly n / (n - 1) (0.5% here). No edge correction is implemented, so spatstat's default (edge-corrected) estimates are not reproduced. Not compared: the F function (spatstat evaluates it on a pixel grid, ours at random locations) and the simulation envelopes and p-values (random draws)."
+ },
+ "spatial_gini": {
+  "status": "bit-exact",
+  "reference": "R lctools::spGini(WType = 'Binary')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "lctools": "0.3"
+  },
+  "tolerance": "Gini, neighbour and non-neighbour components and the non-neighbour share 1e-10 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_spatial_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_spatial_R.json",
+   "tests/reference_parity/test_spatial_gini_pointpattern_parity.py"
+  ],
+  "note": "200 points, 5 and 8 nearest neighbours. lctools counts a point among its own Bandwidth nearest points, so Bandwidth = k + 1 is the k-nearest-neighbour graph. The permutation p-values and the polarization index are not compared with R (the deterministic ones are pinned to PySAL in the second test file)."
+ },
+ "read_gal": {
+  "status": "bit-exact",
+  "reference": "R spdep::read.gal",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "spdep": "1.4.2"
+  },
+  "tolerance": "neighbour sets equal",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_spatial_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_spatial_R.json",
+   "tests/reference_parity/test_spatial_correlogram_gal_R_parity.py"
+  ],
+  "note": "A 5 x 6 rook lattice in GeoDa's GAL format with the four-field header, read by both sides from the same file."
+ },
+ "read_gwt": {
+  "status": "bit-exact",
+  "reference": "R spdep::read.gwt2nb",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "spdep": "1.4.2"
+  },
+  "tolerance": "links equal; distances exactly equal (read from the same text)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_spatial_R_parity.py",
+   "tests/reference_parity/_fixtures/dec20_spatial_R.json",
+   "tests/reference_parity/test_spatial_correlogram_gal_R_parity.py"
+  ],
+  "note": "A 3-nearest-neighbour GWT file of 25 points with distances, including units that are no unit's destination. spdep sorts each neighbour list by id, so the comparison is by link."
+ }
+}
