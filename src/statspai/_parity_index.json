@@ -1,5 +1,6 @@
 {
   "generator": "scripts/build_parity_index.py",
+  "no_cross_language": {},
   "records": [
     {
       "function": "BartikIV",

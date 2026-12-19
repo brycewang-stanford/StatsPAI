@@ -77,6 +77,11 @@ def _records_by_function() -> Dict[str, Dict[str, Any]]:
     return {rec["function"]: rec for rec in _load_index().get("records", [])}
 
 
+@lru_cache(maxsize=1)
+def _no_cross_language() -> Dict[str, Dict[str, str]]:
+    return dict(_load_index().get("no_cross_language", {}))
+
+
 def _registered_functions() -> List[str]:
     """Full public surface; falls back to the index keys off-tree."""
     try:
@@ -116,8 +121,14 @@ class ParityStatus(dict):
         """
         fn = self.get("function", "?")
         status = self.get("status", "unverified")
+        why = self.get("no_cross_language") or {}
+        why_s = (
+            f" No R / Stata grade ({why.get('kind')}): {why.get('reason')}"
+            if why
+            else ""
+        )
         if status == "unverified":
-            return f"{fn}: unverified — no numerical evidence attached yet."
+            return f"{fn}: unverified — no numerical evidence attached yet.{why_s}"
 
         ref = str(self.get("reference", "") or "").strip()
         tol = str(self.get("tolerance", "") or "").strip()
@@ -138,14 +149,17 @@ class ParityStatus(dict):
                 )
                 return (
                     f"{fn}: {status} — {kind} against {ref}; not graded as "
-                    f"cross-language parity{tail}."
+                    f"cross-language parity{tail}.{why_s}"
                 )
             kind = (
                 "known-truth recovery on a deterministic DGP"
                 if status == "analytical-only"
                 else "published-reference replication"
             )
-            return f"{fn}: {status} — {kind}, no external software reference{tail}."
+            return (
+                f"{fn}: {status} — {kind}, no external software reference{tail}."
+                f"{why_s}"
+            )
 
         head = self.get("headline", {}) or {}
         rels = [head.get("rel_vs_R"), head.get("rel_vs_Stata")]
@@ -183,6 +197,9 @@ def parity_status(name: str) -> ParityStatus:
         / ``headline`` (statistic, metric, relative error vs R & Stata) /
         ``test`` / ``module_id``. For a registered-but-unverified function
         it returns ``{"function": name, "status": "unverified", ...}``.
+        A function with no R / Stata grade also carries
+        ``no_cross_language``: the ``kind`` of reason, the ``reason`` in
+        words and what was ``checked`` to establish it.
 
     Raises
     ------
@@ -201,8 +218,12 @@ def parity_status(name: str) -> ParityStatus:
     KeyError: ...
     """
     records = _records_by_function()
+    why = _no_cross_language().get(name)
     if name in records:
-        return ParityStatus(records[name])
+        rec = dict(records[name])
+        if why:
+            rec["no_cross_language"] = dict(why)
+        return ParityStatus(rec)
 
     registered = set(_registered_functions())
     if name not in registered and registered:
@@ -212,6 +233,7 @@ def parity_status(name: str) -> ParityStatus:
         )
     return ParityStatus(
         {
+            **({"no_cross_language": dict(why)} if why else {}),
             "function": name,
             "status": "unverified",
             "source": "none",
@@ -355,6 +377,14 @@ def _denominator_strata(rows: List[Dict[str, Any]]) -> Dict[str, Dict[str, int]]
     return strata
 
 
+def _ceiling_kind_counts() -> Dict[str, int]:
+    counts: Dict[str, int] = {}
+    for meta in _no_cross_language().values():
+        kind = meta.get("kind", "")
+        counts[kind] = counts.get(kind, 0) + 1
+    return dict(sorted(counts.items()))
+
+
 def parity_summary() -> Dict[str, Any]:
     """Headline counts of the parity matrix — the honest coverage snapshot.
 
@@ -367,6 +397,9 @@ def parity_summary() -> Dict[str, Any]:
     splits the registered surface into estimators, infrastructure and result
     classes, because the all-registered fraction dilutes coverage with
     symbols that can never carry a parity grade.
+    ``no_cross_language_by_kind`` counts the recorded reasons a function has
+    no R / Stata grade (no implementation exists, the method is random by
+    construction, the comparison is still open, and so on).
 
     Examples
     --------
@@ -406,6 +439,7 @@ def parity_summary() -> Dict[str, Any]:
             "internal_evidence": internal,
         },
         "denominators": _denominator_strata(rows),
+        "no_cross_language_by_kind": _ceiling_kind_counts(),
         "by_status": dict(sorted(by_status.items())),
         "by_source": dict(sorted(by_source.items())),
     }

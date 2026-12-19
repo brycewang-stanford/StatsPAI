@@ -10191,6 +10191,109 @@ def _load_promotion_files(target: Dict[str, Dict[str, Any]]) -> None:
 _load_promotion_files(_FROZEN_PROMOTIONS)
 
 
+#: Why a function carries no R / Stata grade. One JSON file per work package
+#: under ``scripts/parity_ceiling``, keyed by function. A known-truth grade
+#: says the number is right; it does not say why nobody compared it with R
+#: or Stata, and "frontier method, no sibling" was asserted for hundreds of
+#: functions without anyone having looked. Each entry records what was
+#: checked, so the claim can be re-run.
+CEILING_DIR = Path(__file__).resolve().parent / "parity_ceiling"
+
+#: ``kind`` -> the sentence docs/parity.md prints for it.
+CEILING_KINDS: Dict[str, str] = {
+    "no_reference": "no R or Stata implementation of the method was found",
+    "reference_unavailable": (
+        "a reference exists but could not be run on the reference machine"
+    ),
+    "stochastic": ("random by construction, with no deterministic core left to pin"),
+    "different_estimand": (
+        "the nearest reference computes a documented different quantity"
+    ),
+    "python_reference_only": "the only reference is another Python library",
+    "not_numeric": "orchestration, protocol or simulation with no estimate of its own",
+    "blocked": (
+        "a reference runs and the comparison is open: a gap not yet located, "
+        "or a comparison not yet built"
+    ),
+}
+
+_CEILING_REQUIRED = ("kind", "reason", "checked")
+_CEILING_OPTIONAL = ("nearest_reference", "evidence")
+
+
+def _load_ceiling_files() -> Dict[str, Dict[str, str]]:
+    """Read the ledger, refusing entries that say nothing checkable."""
+    out: Dict[str, Dict[str, str]] = {}
+    if not CEILING_DIR.exists():
+        return out
+    for path in sorted(CEILING_DIR.glob("*.json")):
+        entries = json.loads(path.read_text(encoding="utf-8"))
+        for fn, meta in entries.items():
+            if fn in out:
+                raise ValueError(f"{path.name} repeats the ledger entry of {fn!r}")
+            unknown = sorted(set(meta) - set(_CEILING_REQUIRED + _CEILING_OPTIONAL))
+            if unknown:
+                raise ValueError(f"{path.name}[{fn!r}] has unknown fields {unknown}")
+            for key in _CEILING_REQUIRED:
+                if not str(meta.get(key, "")).strip():
+                    raise ValueError(f"{path.name}[{fn!r}] has an empty {key!r}")
+            if meta["kind"] not in CEILING_KINDS:
+                raise ValueError(
+                    f"{path.name}[{fn!r}] has kind {meta['kind']!r}; expected one "
+                    f"of {sorted(CEILING_KINDS)}"
+                )
+            out[fn] = {k: str(v).strip() for k, v in meta.items()}
+    return out
+
+
+def _attach_ceiling(
+    by_fn: Dict[str, Dict[str, Any]], registered: set
+) -> Dict[str, Any]:
+    """The ledger restricted to functions it can honestly describe.
+
+    An entry for a function that has since earned a cross-language grade
+    would print a reason for a gap that no longer exists, and an entry for a
+    name the registry does not know describes nothing. Both are refused so
+    the ledger cannot outlive what it explains.
+    """
+    ledger = _load_ceiling_files()
+    for fn in sorted(ledger):
+        if registered and fn not in registered:
+            raise ValueError(f"parity_ceiling names {fn!r}, which is not registered")
+        status = by_fn.get(fn, {}).get("status", "unverified")
+        if status in CROSS_LANGUAGE_STATUSES:
+            raise ValueError(
+                f"parity_ceiling explains why {fn!r} has no R / Stata grade, but "
+                f"it is graded {status}. Drop the ledger entry."
+            )
+    return {fn: ledger[fn] for fn in sorted(ledger)}
+
+
+def ceiling_gaps(index: Dict[str, Any]) -> List[str]:
+    """Estimator callables with neither a cross-language grade nor a reason."""
+    import inspect
+
+    import statspai as sp
+    from statspai import registry as R
+
+    statuses = {r["function"]: r.get("status") for r in index.get("records", [])}
+    ledger = index.get("no_cross_language", {})
+    gaps: List[str] = []
+    for name in sp.list_functions():
+        spec = R._REGISTRY.get(name)
+        if inspect.isclass(getattr(sp, name, None)):
+            continue
+        if (
+            spec is not None and spec.category in INFRASTRUCTURE_CATEGORIES
+        ) or name in NON_NUMERIC_CALLABLES:
+            continue
+        if statuses.get(name, "unverified") in CROSS_LANGUAGE_STATUSES:
+            continue
+        if name not in ledger:
+            gaps.append(name)
+    return sorted(gaps)
+
+
 # --------------------------------------------------------------------------- #
 #  Source parsers
 # --------------------------------------------------------------------------- #
@@ -10795,6 +10898,7 @@ def build_index() -> Tuple[Dict[str, Any], List[str]]:
             "unverified",
         ],
         "records": sorted(by_fn.values(), key=lambda r: r["function"]),
+        "no_cross_language": _attach_ceiling(by_fn, registered),
     }
     return index, warnings
 
@@ -11135,6 +11239,54 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
         for r in recs:
             w(f"| `{r['function']}` | {_primary_test_link(r)} |")
         w("")
+
+    ledger = index.get("no_cross_language", {})
+    if ledger:
+        status_of = {r["function"]: r["status"] for r in index["records"]}
+        w(f"## Why {len(ledger)} functions carry no R / Stata grade")
+        w("")
+        w(
+            "A known-truth grade says a number is right. It does not say why "
+            "nobody compared it with R or Stata. This ledger does, one "
+            "function at a time, with what was checked. Source: "
+            "`scripts/parity_ceiling/*.json`; `sp.parity_status(name)` "
+            "returns the same entry under `no_cross_language`."
+        )
+        w("")
+        w("| reason | functions |")
+        w("| --- | ---: |")
+        kind_counts: Dict[str, int] = {}
+        for meta in ledger.values():
+            kind_counts[meta["kind"]] = kind_counts.get(meta["kind"], 0) + 1
+        for kind in CEILING_KINDS:
+            if kind_counts.get(kind):
+                w(f"| `{kind}`: {CEILING_KINDS[kind]} | {kind_counts[kind]} |")
+        w("")
+        for kind in CEILING_KINDS:
+            rows = [(fn, m) for fn, m in ledger.items() if m["kind"] == kind]
+            if not rows:
+                continue
+            w(f"### `{kind}` — {len(rows)} functions")
+            w("")
+            w("| function | grade | why | what was checked |")
+            w("| --- | --- | --- | --- |")
+            for fn, m in rows:
+                cells = [
+                    m["reason"]
+                    + (
+                        f" Nearest reference: {m['nearest_reference']}"
+                        if m.get("nearest_reference")
+                        else ""
+                    ),
+                    m["checked"]
+                    + (f" Evidence: {m['evidence']}" if m.get("evidence") else ""),
+                ]
+                cells = [c.replace("|", "\\|").replace("\n", " ") for c in cells]
+                w(
+                    f"| `{fn}` | {status_of.get(fn, 'unverified')} | "
+                    f"{cells[0]} | {cells[1]} |"
+                )
+            w("")
 
     w(f"## unverified — {unverified} functions")
     w("")
