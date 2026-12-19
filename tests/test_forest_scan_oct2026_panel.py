@@ -597,7 +597,10 @@ def _pretrend_by_hand(df, groups_of_row, leads, clusters):
         [(Lt * resid[:, None])[cl == g].sum(axis=0) for g in range(cl.max() + 1)]
     )
     n_obs, G = rows.sum(), cl.max() + 1
-    K = L.shape[1] + t.max()  # lead columns + period dummies (units nested)
+    # lead columns plus every period effect (units nested in the clusters are
+    # not counted): the count of fixest and of Stata's xtreg, fe, frozen in
+    # tests/reference_parity/test_fe_forest_ops_parity.py
+    K = L.shape[1] + t.max() + 1
     V = bread @ S.T @ S @ bread * G / (G - 1) * (n_obs - 1) / (n_obs - K)
     return beta, np.sqrt(np.diag(V)), index, V
 

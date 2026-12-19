@@ -459,9 +459,9 @@ def cate_pretrend_test(
     equal across groups (for each ``k``, every group's lead equals the
     first group's).  The second is the test that bears on heterogeneity.
     Standard errors are clustered by the forest's clusters with the CR1
-    factor ``G/(G-1) (n-1)/(n-K)``, where ``K`` counts the leads and the
-    period effects (unit effects are nested in unit clusters, fixest's
-    ``fixef.K = "nested"``).
+    factor ``G/(G-1) (n-1)/(n-K)``, where ``K`` counts the leads (and
+    covariates) and every period effect; unit effects nested in the clusters
+    are not counted (fixest's ``K.fixef = "nested"``).
 
     Parameters
     ----------
@@ -654,13 +654,20 @@ def cate_pretrend_test(
     S = np.zeros((n_cl, Ld.shape[1]))
     np.add.at(S, cl, Ld * resid[:, None])
     n_obs = rows.size
-    # Period effects: one redundancy with the unit effects per group of
-    # units sharing a set of period dummies (all units for common period
-    # effects, each group for group-specific ones).
-    n_period_sets = 1 if time_effects == "common" else G
-    k_fe_time = int(tt.max()) + 1 - n_period_sets
     unit_nested = bool(pd.Series(cl).groupby(u).nunique().max() == 1)
-    K = Ld.shape[1] + k_fe_time + (0 if unit_nested else int(u.max()) + 1)
+    n_period_levels = int(tt.max()) + 1
+    if unit_nested:
+        # Unit effects nested in the clusters are not counted. What is left
+        # is the leads and every period dummy: with the unit effects gone the
+        # period dummies carry the intercept, so none of them is redundant.
+        # This is the count of fixest (K.fixef = "nested").
+        K = Ld.shape[1] + n_period_levels
+    else:
+        # Period effects: one redundancy with the unit effects per group of
+        # units sharing a set of period dummies (all units for common period
+        # effects, each group for group-specific ones).
+        n_period_sets = 1 if time_effects == "common" else G
+        K = Ld.shape[1] + n_period_levels - n_period_sets + int(u.max()) + 1
     factor = n_cl / (n_cl - 1) * (n_obs - 1) / max(n_obs - K, 1)
     vcov_all = factor * XtX_inv @ (S.T @ S) @ XtX_inv
     beta = beta_all[:n_leads_cols]

@@ -457,7 +457,12 @@ def _lead_ols(df, rows, lead_cols):
     G = len(np.unique(cl))
     scores = pd.DataFrame(X * e[:, None]).groupby(cl).sum().to_numpy()
     V = XtX_inv @ scores.T @ scores @ XtX_inv
-    k = L.shape[1] + Tm.shape[1]
+    # leads, period dummies and the constant; unit effects nested in the
+    # clusters are not counted. This is what fixest and Stata's xtreg, fe
+    # report on the same regression (frozen in
+    # tests/reference_parity/test_fe_forest_ops_parity.py); the count used
+    # here before left the constant out.
+    k = L.shape[1] + Tm.shape[1] + 1
     n = len(y)
     V *= G / (G - 1) * (n - 1) / (n - k)
     return b[: L.shape[1]], np.sqrt(np.diag(V)[: L.shape[1]])
