@@ -152,3 +152,25 @@ def test_rdit_citation_available():
     res = sp.rdit(df, y="y", time="t", cutoff=200.0, h=80.0)
     cite = res.cite()
     assert "hausman" in cite.lower()
+
+
+def test_missing_cluster_id_inside_the_bandwidth_is_refused():
+    """A missing cluster id has no cluster; rdit must say so, not drop it."""
+    rng = np.random.default_rng(3)
+    t = np.arange(400.0)
+    df = pd.DataFrame(
+        {
+            "t": t,
+            "y": 1.0 + 0.5 * (t >= 200) + rng.normal(size=400),
+            "g": np.floor(t / 10.0),
+        }
+    )
+    df.loc[205, "g"] = np.nan
+    with pytest.raises(sp.exceptions.DataInsufficient, match="missing values"):
+        sp.rdit(df, y="y", time="t", cutoff=200.0, h=80, cluster="g")
+    # Outside the bandwidth the missing id plays no part.
+    df["g"] = np.floor(t / 10.0)
+    full = sp.rdit(df, y="y", time="t", cutoff=200.0, h=80, cluster="g")
+    df.loc[0, "g"] = np.nan
+    out = sp.rdit(df, y="y", time="t", cutoff=200.0, h=80, cluster="g")
+    assert out.se == full.se
