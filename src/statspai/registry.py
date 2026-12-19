@@ -39956,14 +39956,21 @@ def _build_registry() -> None:
                     "treat", "str", True, description="Binary treatment indicator"
                 ),
                 ParamSpec("time", "str", True),
-                ParamSpec("covariates", "list", True, description="Covariates X"),
+                ParamSpec(
+                    "covariates",
+                    "list",
+                    False,
+                    None,
+                    "Covariates X; without them the plain 2x2 DiD",
+                ),
                 ParamSpec(
                     "ps_model",
                     "str",
                     False,
                     "logit",
-                    "Propensity score model",
-                    ["logit", "rf", "gbm", "dl"],
+                    "Propensity score model: 'logit' is the maximum-likelihood "
+                    "logit; a scikit-learn classifier is accepted too",
+                    ["logit", "gbm", "dl"],
                 ),
                 ParamSpec("alpha", "float", False, 0.05),
                 ParamSpec(
@@ -39971,8 +39978,22 @@ def _build_registry() -> None:
                     "str",
                     False,
                     None,
-                    "Unit identifier; on a panel the bootstrap resamples units",
+                    "Unit identifier; on a panel the standard error then takes "
+                    "units, not rows, as independent",
                 ),
+                ParamSpec(
+                    "se_method",
+                    "str",
+                    False,
+                    "auto",
+                    "'sandwich' accounts for the estimated logit score (R "
+                    "PSweight's SE); 'bootstrap' refits the score in every "
+                    "draw; 'auto' is the sandwich for ps_model='logit', the "
+                    "bootstrap otherwise",
+                    ["auto", "sandwich", "bootstrap"],
+                ),
+                ParamSpec("n_boot", "int", False, 200, "Bootstrap draws (>= 20)"),
+                ParamSpec("random_state", "int", False, 0, "Bootstrap seed"),
             ],
             returns="CausalResult",
             example=(
@@ -40057,10 +40078,12 @@ def _build_registry() -> None:
                 "Two-way fixed-effects event study with clustered standard errors: "
                 "unit and period effects plus one dummy per relative time. Despite "
                 "the name it is not robust to effects that differ across cohorts. "
-                "model_info['weights'] holds the coefficients, not weights, and "
-                "n_negative_weight_periods counts negative coefficients. Use "
-                "sp.twfe_decomposition for the weights and sp.sun_abraham for a "
-                "robust event study."
+                "model_info['weights'] holds the weights each coefficient puts on "
+                "every cohort's effect at every relative time (Sun-Abraham "
+                "auxiliary regressions, Stata eventstudyweights); the diagnostics "
+                "count the coefficients with a negative own-period weight and "
+                "measure the weight on other relative times. Use sp.sun_abraham "
+                "for a robust event study."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),

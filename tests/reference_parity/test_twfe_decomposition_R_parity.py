@@ -1,4 +1,4 @@
-"""``sp.twfe_decomposition`` headline against ``fixest``, weights against R.
+"""``sp.twfe_decomposition`` headline against ``fixest`` / Stata, weights against R.
 
 ``sp.twfe_decomposition`` reports three things on a staggered panel: the
 two-way fixed-effects coefficient with its unit-clustered standard error,
@@ -17,10 +17,14 @@ References
   weight (1e-8, bacondecomp's own arithmetic) and the negative dCDH weights
   (count exact, sum 1e-10).
 
-Convention, pinned below: the p-value and the confidence interval use the
-normal distribution. fixest (and Stata ``xtreg, fe vce(cluster)``) refer the
-same t statistic to t(G - 1); with 500 clusters the reference p-value is
-2.14e-10 against 8.89e-11 here.
+* ``_fixtures/twfe_decomposition_se_Stata.json``
+  (``_generate_twfe_decomposition_se_Stata.do``): ``xtreg lemp D i.year, fe
+  vce(cluster countyreal)`` on all 500 counties and on 24 of them:
+  coefficient, standard error, p-value and interval.
+
+The t statistic is referred to t(G - 1) on all three sides. Until 1.60
+StatsPAI used the normal: with 24 counties the p-value was 0.025 where
+Stata reports 0.035.
 """
 
 from __future__ import annotations
@@ -32,7 +36,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from scipy import stats
 
 import statspai as sp
 
@@ -69,18 +72,32 @@ def test_coefficient_and_clustered_se_match_fixest(res, fe):
     assert res.se == pytest.approx(fe["se"], rel=1e-9)
 
 
-def test_pvalue_and_interval_use_the_normal_reference(res, fe):
-    """Same t statistic as fixest, referred to N(0, 1) instead of t(G - 1)."""
-    assert res.estimate / res.se == pytest.approx(fe["t"], rel=1e-9)
-    assert res.pvalue == pytest.approx(2 * stats.norm.sf(abs(fe["t"])), rel=1e-7)
-    z = stats.norm.ppf(0.975)
-    np.testing.assert_allclose(
-        res.ci, (fe["beta"] - z * fe["se"], fe["beta"] + z * fe["se"]), rtol=1e-9
-    )
-    # the reference's own p-value is the t(G - 1) tail of that statistic
-    assert fe["p"] == pytest.approx(
-        2 * stats.t.sf(abs(fe["t"]), fe["n_clusters"] - 1), rel=1e-9
-    )
+def test_pvalue_matches_fixest(res, fe):
+    """The p-value of 2e-10 amplifies the gap in t about 40 times."""
+    assert res.pvalue == pytest.approx(fe["p"], rel=1e-7)
+    assert res.model_info["df_inference"] == fe["n_clusters"] - 1
+
+
+@pytest.mark.parametrize("sample", ["all", "few"])
+def test_inference_matches_stata_xtreg(sample):
+    ref = json.loads(
+        (_FIX / "twfe_decomposition_se_Stata.json").read_text(encoding="utf-8")
+    )[sample]
+    mp = pd.read_csv(_HERE.parent / "r_parity" / "data" / "16_bjs.csv")
+    if sample == "few":
+        rank = mp["countyreal"].rank(method="dense").astype(int)
+        mp = mp[rank % 21 == 5]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        r = sp.twfe_decomposition(
+            mp, y="lemp", group="countyreal", time="year", first_treat="first_treat"
+        )
+    assert r.n_obs == ref["n"]
+    assert r.model_info["df_inference"] == ref["df"] == ref["n_clusters"] - 1
+    assert r.estimate == pytest.approx(ref["b"], rel=1e-9)
+    assert r.se == pytest.approx(ref["se"], rel=1e-9)
+    assert r.pvalue == pytest.approx(ref["pvalue"], rel=1e-7)
+    np.testing.assert_allclose(r.ci, (ref["ll"], ref["ul"]), rtol=1e-8)
 
 
 def test_two_by_two_rows_match_bacondecomp(res, tw):

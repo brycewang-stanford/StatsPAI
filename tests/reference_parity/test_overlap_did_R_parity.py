@@ -16,26 +16,21 @@ computes: treated units weighted by ``1 - e(X)``, controls by ``e(X)``.
 
 What is compared
 ----------------
-* The point estimate with a maximum-likelihood logit score, PSweight's
-  model (``ps_model=LogisticRegression(C=np.inf)``): 1e-8 relative. Observed
-  1.7e-13; the bound leaves room for scikit-learn's Newton solver stopping
-  elsewhere on another BLAS.
-* The point estimate with R's own fitted scores handed over: 1e-10
-  relative (observed 1.7e-13, summation order only).
-* The default score model is scikit-learn's ridge-penalised logit
-  (``C = 1``), a documented convention: it is 1.2% from the reference here
-  and is not asserted equal.
+* The default call (``ps_model='logit'``, ``se_method='auto'``): estimate
+  and standard error, 1e-8 relative. Observed 1.7e-13 and 7.5e-11. The
+  standard-error bound leaves room for the convergence of the two logit
+  fits (PSweight calls ``glm`` at its default epsilon of 1e-8).
+* The estimate with R's own fitted scores handed over: 1e-10 relative.
+* The bootstrap, which refits the score in every draw: a stochastic screen
+  against PSweight's sandwich.
 
-Not compared: the standard error. PSweight reports the M-estimation
-sandwich that accounts for the estimated score (0.0646 here); StatsPAI
-reports a bootstrap with the weights held fixed, which estimates the
-fixed-weight variance (0.1139 in closed form on this panel) and is
-conservative once the score is estimated. The bootstrap is checked against
-that closed form as a stochastic screen.
+Conventions: PSweight's variance has no ``n / (n - 1)`` factor and neither
+has ours; both use normal critical values.
 
-Until 1.60.0 every row was weighted by ``e (1 - e)``, which does not
-balance the groups; the last test is the known-truth case that separates
-the two.
+Until 1.60.0 three things differed: every row was weighted by ``e (1 - e)``,
+which does not balance the groups; the score was scikit-learn's ridge logit
+(1.2% away here); the standard error was a bootstrap with the weights held
+fixed (0.1139 in closed form on this panel against 0.0646).
 """
 
 from __future__ import annotations
@@ -47,7 +42,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.linear_model import LogisticRegression
 
 import statspai as sp
 
@@ -98,17 +92,32 @@ def _fit(panel, covariates, ps_model):
 
 
 @pytest.mark.parametrize("model", sorted(MODELS))
-def test_estimate_matches_psweight_with_an_ml_logit_score(ref, panel, model):
-    logit = LogisticRegression(
-        C=np.inf, tol=1e-13, max_iter=10000, solver="newton-cholesky"
-    )
-    res = _fit(panel, MODELS[model], logit)
-    got = np.r_[logit.intercept_, logit.coef_.ravel()]
-    np.testing.assert_allclose(got, ref[model]["ps_coef"], rtol=1e-7)
+def test_default_call_matches_psweight(ref, panel, model):
+    res = _fit(panel, MODELS[model], "logit")
+    assert res.model_info["se_method"] == "sandwich"
     assert res.estimate == pytest.approx(ref[model]["estimate"], rel=1e-8)
     assert res.estimate == pytest.approx(
         ref[model]["muhat_treated"] - ref[model]["muhat_control"], rel=1e-8
     )
+    assert res.se == pytest.approx(ref[model]["se_sandwich"], rel=1e-8)
+
+
+def test_row_order_units_and_redundant_columns_do_not_matter(ref, panel):
+    """The unit sums make the result free of row order; a copy of a
+    covariate is left out and the scores stay the same."""
+    shuffled = panel.sample(frac=1.0, random_state=3).assign(x3=lambda d: 2 * d["x1"])
+    res = _fit(shuffled, ["x1", "x2", "x3"], "logit")
+    assert res.estimate == pytest.approx(ref["x1_x2"]["estimate"], rel=1e-8)
+    assert res.se == pytest.approx(ref["x1_x2"]["se_sandwich"], rel=1e-8)
+
+
+def test_weighted_covariate_means_are_balanced_exactly(ref, panel):
+    """The identity that needs the maximum-likelihood score: with the
+    covariate in place of the outcome in the post period and zero before,
+    the overlap-weighted contrast is the covariate imbalance, which is 0."""
+    fake = panel.assign(y=np.where(panel["post"] == 1, panel["x1"], 0.0))
+    res = _fit(fake, MODELS["x1_x2"], "logit")
+    assert abs(res.estimate) < 1e-9 * panel["x1"].std()
 
 
 @pytest.mark.parametrize("model", sorted(MODELS))
@@ -117,25 +126,23 @@ def test_estimate_matches_psweight_given_its_scores(ref, panel, model):
     assert res.estimate == pytest.approx(ref[model]["estimate"], rel=1e-10)
 
 
-def test_bootstrap_se_estimates_the_fixed_weight_variance(ref, panel):
-    """Stochastic screen (S). With the weights fixed, the estimator is a
-    difference of two Hajek means of dy and its variance is the sum of
-    squared influence terms. A 200-draw bootstrap SE has a relative Monte
-    Carlo SD of about 1 / sqrt(2 * 200) = 5%; the screen allows 15%."""
-    scores = np.asarray(ref["x1_x2"]["ps"])
-    res = _fit(panel, MODELS["x1_x2"], _GivenScores(scores))
-    pre = panel[panel["post"] == 0].set_index("id")
-    post = panel[panel["post"] == 1].set_index("id")
-    dy = (post["y"] - pre["y"]).to_numpy()
-    t = pre["treat"].to_numpy()
-    w = np.where(t == 1, 1.0 - scores, scores)
-    m1 = np.sum((w * dy)[t == 1]) / w[t == 1].sum()
-    m0 = np.sum((w * dy)[t == 0]) / w[t == 0].sum()
-    psi = np.where(
-        t == 1, w * (dy - m1) / w[t == 1].sum(), -w * (dy - m0) / w[t == 0].sum()
+def test_bootstrap_refits_the_score(ref, panel):
+    """Stochastic screen (S). A 400-draw bootstrap SE has a relative Monte
+    Carlo SD of about 1 / sqrt(2 * 400) = 3.5%. The bound of 15% is above
+    four of them and far from the 76% by which the fixed-weight SE
+    (0.1139) exceeds the reference."""
+    res = sp.overlap_weighted_did(
+        panel,
+        y="y",
+        treat="treat",
+        time="post",
+        covariates=["x1", "x2"],
+        id="id",
+        se_method="bootstrap",
+        n_boot=400,
     )
-    assert res.estimate == pytest.approx(m1 - m0, rel=1e-12)
-    assert res.se == pytest.approx(float(np.sqrt(np.sum(psi**2))), rel=0.15)
+    assert res.model_info["n_boot_failed"] == 0
+    assert res.se == pytest.approx(ref["x1_x2"]["se_sandwich"], rel=0.15)
 
 
 def test_recovers_a_constant_effect_when_trends_depend_on_x():

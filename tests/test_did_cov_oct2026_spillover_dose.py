@@ -15,7 +15,11 @@ import pytest
 from sklearn.linear_model import LogisticRegression
 
 import statspai as sp
-from statspai.exceptions import DataInsufficient, MethodIncompatibility
+from statspai.exceptions import (
+    DataInsufficient,
+    IdentificationFailure,
+    MethodIncompatibility,
+)
 
 # ══════════════════════════════════════════════════════════════════════
 #  sp.spillover_did
@@ -252,10 +256,17 @@ def test_overlap_did_custom_classifier_equals_builtin_logit():
     df = _two_by_two()
     builtin = sp.overlap_weighted_did(df, **O_KW)
     custom = sp.overlap_weighted_did(
-        df, ps_model=LogisticRegression(max_iter=1000, solver="lbfgs"), **O_KW
+        df,
+        ps_model=LogisticRegression(C=np.inf, max_iter=1000, tol=1e-12),
+        n_boot=200,
+        **O_KW,
     )
-    # the same sklearn estimator with the same settings
-    assert custom.estimate == pytest.approx(builtin.estimate, abs=1e-12)
+    # an unpenalised logit: the same maximum-likelihood score
+    assert custom.estimate == pytest.approx(builtin.estimate, abs=1e-6)
+    # sandwich against a 200-draw bootstrap that refits the score (Monte
+    # Carlo SD 5%)
+    assert custom.model_info["se_method"] == "bootstrap"
+    assert custom.se == pytest.approx(builtin.se, rel=0.25)
     # homogeneous effect of 2; n = 600 with unit noise gives an SE near 0.17
     assert builtin.estimate == pytest.approx(2.0, abs=0.6)
 
@@ -266,3 +277,16 @@ def test_overlap_did_guards():
         sp.overlap_weighted_did(df.drop(columns="x"), **O_KW)
     with pytest.raises(ValueError, match="all 4 \\(treat, time\\) cells"):
         sp.overlap_weighted_did(df[~((df["treat"] == 1) & (df["post"] == 1))], **O_KW)
+    with pytest.raises(MethodIncompatibility, match="unknown ps_model"):
+        sp.overlap_weighted_did(df, ps_model="rf", **O_KW)
+    with pytest.raises(MethodIncompatibility, match="unknown se_method"):
+        sp.overlap_weighted_did(df, se_method="jackknife", **O_KW)
+    with pytest.raises(MethodIncompatibility, match="logit score only"):
+        sp.overlap_weighted_did(df, ps_model="gbm", se_method="sandwich", **O_KW)
+    with pytest.raises(MethodIncompatibility, match="at least 20"):
+        sp.overlap_weighted_did(df, n_boot=5, **O_KW)
+    separated = df.assign(x=df["treat"] * 10.0 + df["x"] * 0.01)
+    with pytest.raises(IdentificationFailure, match="separate treated"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            sp.overlap_weighted_did(separated, **O_KW)

@@ -784,8 +784,8 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
             "No anticipation prior to the event time",
             "The effect at each relative time is the same in every "
             "cohort; otherwise the two-way fixed-effects coefficients "
-            "mix effects across relative times. The function does not "
-            "diagnose this",
+            "mix effects across relative times. model_info['weights'] "
+            "shows the mixing weights; they do not depend on y",
         ],
         "pre_conditions": [
             "Long-format panel with y, treat, time, id (same "
@@ -797,11 +797,11 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
         "failure_modes": [
             {
                 "symptom": "Staggered adoption with effects that "
-                "differ across cohorts. "
-                "model_info['weights'] holds the "
-                "coefficients and does not reveal it",
+                "differ across cohorts: "
+                "diagnostics['max_contamination'] is the "
+                "weight on effects at other relative times",
                 "exception": "(none — informational)",
-                "remedy": "Check sp.twfe_decomposition and use a "
+                "remedy": "Read model_info['weights'] and use a "
                 "heterogeneity-robust staggered "
                 "estimator",
                 "alternative": "callaway_santanna",

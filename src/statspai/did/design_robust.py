@@ -9,17 +9,19 @@ The headline is the mean of the post-treatment coefficients. R
 (``tests/reference_parity/test_design_robust_es_parity.py``).
 
 Nothing here makes the regression robust to treatment effects that differ
-across cohorts. No orthogonalised score is computed, and the two-way
-fixed-effects weights on the cohort effects are not computed either. Wright
-(2026, arXiv 2601.18801) [@design_robust_es2026] develops weight
-diagnostics, sensitivity analysis and orthogonal scores for this regression.
-None of them is implemented here.
+across cohorts. What it does report is where such effects would go: the
+weights that every coefficient puts on the effect of every cohort at every
+relative time (Sun and Abraham 2021), equal to Stata ``eventstudyweights``
+(``tests/reference_parity/test_design_robust_weights_parity.py``). Wright
+(2026, arXiv 2601.18801) [@design_robust_es2026] develops further
+diagnostics, sensitivity analysis and orthogonal scores for this
+regression. None of them is implemented here.
 """
 
 from __future__ import annotations
 
 import warnings
-from typing import Optional
+from typing import List, Optional
 
 import numpy as np
 import pandas as pd
@@ -28,6 +30,37 @@ from scipy import stats
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
+
+
+def _implicit_weights(
+    X: np.ndarray,
+    bread: np.ndarray,
+    cohort: np.ndarray,
+    rel_time: np.ndarray,
+    rel_times: List[int],
+) -> pd.DataFrame:
+    """Weights of the event-study coefficients on the cohort effects.
+
+    ``X`` holds the dummies after projecting out the fixed effects and
+    ``bread`` the rows of ``(X'X)^-1`` of the reported ones. The auxiliary
+    regression of Sun and Abraham (2021) has a cell indicator ``I`` as its
+    outcome; by Frisch-Waugh its coefficients are ``(X'X)^-1 X'I``, and
+    ``X'I`` is the sum of the rows of ``X`` in the cell.
+    """
+    ever = np.isfinite(rel_time)
+    cells = pd.DataFrame({"cohort": cohort[ever], "rel_time": rel_time[ever]})
+    sums = pd.DataFrame(X[ever]).groupby(
+        [cells["cohort"], cells["rel_time"]], sort=True
+    )
+    total = sums.sum()
+    w = total.to_numpy() @ bread.T  # cells x reported coefficients
+    index = total.index.to_frame(index=False)
+    blocks = [
+        index.assign(coefficient=k, weight=w[:, j]) for j, k in enumerate(rel_times)
+    ]
+    out = pd.concat(blocks, ignore_index=True)
+    out["rel_time"] = out["rel_time"].astype(int)
+    return out[["coefficient", "cohort", "rel_time", "weight"]]
 
 
 @records_call("design_robust_event_study")
@@ -47,13 +80,12 @@ def design_robust_event_study(
     Two-way fixed-effects event study with clustered standard errors.
 
     Despite the name, this is the ordinary dummy-variable event study. It is
-    not robust to treatment effects that differ across cohorts, it applies
-    no orthogonalisation, and it does not compute the implicit weights of
-    the regression. With staggered adoption and heterogeneous effects each
-    coefficient can mix in effects from other relative times (Sun and
-    Abraham 2021). Use :func:`statspai.sun_abraham`,
-    :func:`statspai.callaway_santanna` or :func:`statspai.did_imputation` in
-    that case, and :func:`statspai.twfe_decomposition` for the weights.
+    not robust to treatment effects that differ across cohorts and it
+    applies no orthogonalisation. With staggered adoption and heterogeneous
+    effects each coefficient can mix in effects from other relative times
+    (Sun and Abraham 2021). ``model_info['weights']`` shows by how much.
+    Use :func:`statspai.sun_abraham`, :func:`statspai.callaway_santanna` or
+    :func:`statspai.did_imputation` for estimates that do not mix them.
 
     Parameters
     ----------
@@ -78,16 +110,34 @@ def design_robust_event_study(
 
     Notes
     -----
-    Three entries have names that promise more than they hold. They are kept
-    for compatibility.
+    ``model_info['weights']`` is a table with one row per (reported
+    coefficient ``coefficient``, ``cohort``, ``rel_time``) and the column
+    ``weight``: the coefficient on that event-time dummy when the indicator
+    of the (cohort, relative time) cell replaces the outcome. Under parallel
+    trends the coefficient estimates the sum of ``weight`` times the
+    effect of the cell. For coefficient ``k`` the weights sum to 1 over the
+    cells at relative time ``k``, to 0 over every other relative time with
+    its own dummy, and to -1 over the omitted relative times. The weights do
+    not depend on the outcome.
 
-    * ``model_info['weights']`` is a copy of the event-study coefficients by
-      relative time. It contains no weights.
-    * ``model_info['diagnostics']['n_negative_weight_periods']`` counts the
-      negative **coefficients**, leads included. A treatment that lowers the
-      outcome makes it positive.
-    * ``model_info['diagnostics']['contamination_warning']`` is true when
-      that count exceeds ``leads``. It does not detect contamination.
+    ``model_info['diagnostics']`` summarises them:
+
+    * ``n_negative_weight_periods``: the number of reported relative times
+      whose coefficient puts a negative weight on some cohort's effect at
+      that same relative time.
+    * ``max_contamination``: the largest over the reported coefficients of
+      the sum of absolute weights on post-treatment cells at **other**
+      relative times.
+    * ``contamination_warning``: whether that number is above 1e-8, so that
+      effects that differ across cohorts would leak into some coefficient.
+      It says nothing about whether the effects do differ: the weights
+      depend on the design only.
+
+    .. versionchanged:: 1.61.0
+       ``weights`` was a copy of the coefficients,
+       ``n_negative_weight_periods`` counted negative coefficients and
+       ``contamination_warning`` compared that count with ``leads``.
+       Estimates and standard errors are unchanged.
 
     References
     ----------
@@ -108,8 +158,8 @@ def design_robust_event_study(
     >>> round(float(res.estimate), 4)  # the DGP's effect is 0.5
     0.4055
     >>> diag = res.model_info['diagnostics']
-    >>> diag['n_negative_weight_periods']
-    0
+    >>> diag['n_negative_weight_periods'], diag['contamination_warning']
+    (0, True)
     >>> diag['n_obs_binned_post']  # treated rows later than ``lags``
     61
     """
@@ -225,11 +275,13 @@ def design_robust_event_study(
     se_beta = se_beta[:n_report]
     vcov = vcov[:n_report, :n_report]
 
-    # The coefficients again, under a key that says "weights". Documented as
-    # such in the docstring; the key is kept for compatibility.
-    weights = {}
-    for j, k in enumerate(rel_times):
-        weights[k] = float(beta[j])
+    weights = _implicit_weights(
+        X,
+        XtX_inv[:n_report],
+        df[treat].to_numpy(),
+        df["_rel_time"].to_numpy(dtype=float),
+        rel_times,
+    )
 
     es_df = pd.DataFrame(
         {
@@ -268,11 +320,17 @@ def design_robust_event_study(
         )
         se_avg = float("nan")
 
-    # Counts negative coefficients, not negative weights (see the docstring)
-    n_negative = int(np.sum(beta < 0)) if leads > 0 else 0
+    own = weights["rel_time"] == weights["coefficient"]
+    n_negative = int(
+        weights.loc[own & (weights["weight"] < -1e-10), "coefficient"].nunique()
+    )
+    leaked = weights.loc[~own & (weights["rel_time"] >= 0)]
+    by_coef = leaked["weight"].abs().groupby(leaked["coefficient"]).sum()
+    max_contamination = float(by_coef.max()) if len(by_coef) else 0.0
     diagnostics = {
         "n_negative_weight_periods": n_negative,
-        "contamination_warning": n_negative > leads,
+        "max_contamination": max_contamination,
+        "contamination_warning": max_contamination > 1e-8,
         "n_obs_binned_post": n_binned_post,
         "binned_post_coef": binned_post_coef,
     }

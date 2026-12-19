@@ -228,9 +228,7 @@ def _two_period_panel(seed, n=600):
 class TestOverlapWeightedDidPanelSE:
     kw = dict(y="y", treat="treat", time="time", covariates=["x"])
 
-    def test_unit_bootstrap_matches_the_sampling_spread(self):
-        # 150 replications: across-seed SD 0.110, SE with id 0.119 (96.7%
-        # coverage), SE without id 0.172 (100% coverage).
+    def test_unit_level_se_matches_the_sampling_spread(self):
         est, se_units, se_rows = [], [], []
         for seed in range(25):
             df = _two_period_panel(seed)
@@ -245,13 +243,13 @@ class TestOverlapWeightedDidPanelSE:
         assert 0.75 < np.mean(se_units) / sd < 1.5
         assert np.mean(se_rows) > 1.25 * np.mean(se_units)
 
-    def test_bootstrap_kind_is_recorded(self):
+    def test_se_unit_is_recorded(self):
         df = _two_period_panel(0, n=200)
         assert (
-            sp.overlap_weighted_did(df, id="uid", **self.kw).model_info["bootstrap"]
+            sp.overlap_weighted_did(df, id="uid", **self.kw).model_info["se_unit"]
             == "units"
         )
-        assert sp.overlap_weighted_did(df, **self.kw).model_info["bootstrap"] == "rows"
+        assert sp.overlap_weighted_did(df, **self.kw).model_info["se_unit"] == "rows"
 
 
 # --------------------------------------------------------------------- #

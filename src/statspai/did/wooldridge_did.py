@@ -3216,7 +3216,8 @@ def twfe_decomposition(
     CausalResult
         ``estimate`` is the TWFE coefficient and ``se`` its standard error
         clustered by unit (the small-sample factor of Stata ``xtreg, fe
-        vce(cluster)``). ``detail`` has columns ``type``,
+        vce(cluster)``). The p-value and the interval use t(G - 1), ``G``
+        the number of units. ``detail`` has columns ``type``,
         ``treated_cohort``, ``control_cohort``, ``estimate``, ``weight``,
         ``weighted_est``. ``model_info`` has ``twfe_beta``, ``bacon_att``
         (the weighted sum of the 2×2 estimates), ``dcdh_weights`` (one row
@@ -3237,6 +3238,11 @@ def twfe_decomposition(
     regression with controls or other treatments, for the first-difference
     regression and for the cell-level weights themselves, use
     :func:`statspai.twowayfeweights`.
+
+    .. versionchanged:: 1.61.0
+       The p-value and the confidence interval refer the t statistic to
+       t(G - 1) instead of the normal distribution, as R ``fixest``, Stata
+       and :func:`statspai.feols` do with unit-clustered errors.
 
     Examples
     --------
@@ -3412,11 +3418,17 @@ def twfe_decomposition(
         "dcdh_weights": dcdh_df,
     }
 
+    # ⚠️ correctness fix (1.61.0): the t statistic of a coefficient with
+    # standard errors clustered by unit is referred to t(G - 1), as fixest,
+    # Stata and sp.feols do. The normal was used before, which makes the
+    # p-value too small and the interval too short with few units.
+    df_t = n_units - 1
+    model_info["df_inference"] = df_t
     usable = np.isfinite(att_se) and att_se > 0
-    pvalue = float(2 * stats.norm.sf(abs(twfe_beta / att_se))) if usable else np.nan
-    z_crit = stats.norm.ppf(1 - alpha / 2)
+    pvalue = float(2 * stats.t.sf(abs(twfe_beta / att_se), df_t)) if usable else np.nan
+    t_crit = stats.t.ppf(1 - alpha / 2, df_t) if usable else np.nan
     ci = (
-        (twfe_beta - z_crit * att_se, twfe_beta + z_crit * att_se)
+        (twfe_beta - t_crit * att_se, twfe_beta + t_crit * att_se)
         if usable
         else (np.nan, np.nan)
     )
