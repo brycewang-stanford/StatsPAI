@@ -3,12 +3,12 @@ Core causal-RL primitives added in v1.0.
 
 Three building blocks on top of :mod:`statspai.causal_rl`:
 
-- :func:`causal_bandit` — Bareinboim-Forney-Pearl contextual causal bandit.
-- :func:`counterfactual_policy_optimization` — Oberst-Sontag 2019 style
-  counterfactual policy evaluation via SCM noise inversion (Gaussian
-  linear special case).
-- :func:`structural_mdp` — fit a linear SVAR from logged trajectories
-  and support counterfactual rollouts under alternative policies.
+- :func:`causal_bandit` compares arms by simulating a reward function the
+  user supplies.
+- :func:`counterfactual_policy_optimization` evaluates one given policy
+  with a linear regression of the reward on state and action.
+- :func:`structural_mdp` fits linear transition and reward equations to
+  logged transitions and rolls them forward under another policy.
 
 These complement the existing :func:`causal_dqn`,
 :func:`causal_rl_benchmark`, and :func:`offline_safe_policy`.
@@ -16,6 +16,7 @@ These complement the existing :func:`causal_dqn`,
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence
 
@@ -65,7 +66,7 @@ class CausalBanditResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         lines = [
-            "Causal Contextual Bandit — Optimal Arm Recommendation",
+            "Best Arm by Simulated Mean Reward",
             "=" * 60,
             f"  Optimal arm       : {self.arm_labels[self.optimal_arm]}",
             "  Expected rewards  :",
@@ -106,7 +107,7 @@ class CFPolicyResult(ResultProtocolMixin):
     def summary(self) -> str:
         return "\n".join(
             [
-                "Counterfactual Policy Optimisation",
+                "Counterfactual Policy Evaluation (linear reward model)",
                 "=" * 60,
                 f"  E[V | logged policy]  : {self.expected_value_logged:+.6f}",
                 f"  E[V | target policy]  : {self.expected_value_target:+.6f}",
@@ -180,12 +181,19 @@ def causal_bandit(
     n_samples: int = 500,
     rng_seed: int = 0,
 ) -> CausalBanditResult:
-    """Bareinboim-Forney-Pearl contextual causal bandit.
+    """Compare arms by simulating a user-supplied reward function.
 
-    Given a callable ``reward_fn(arm, context)`` that samples the
-    potential outcome of an arm under the current context, Monte Carlo
-    estimates ``E[Y(a) | context]`` for each arm and returns the
-    argmax.
+    Calls ``reward_fn(arm, context)`` ``n_samples`` times for each arm,
+    averages the rewards and returns the arm with the largest average. The
+    number of draws per arm is fixed in advance. There is no adaptive
+    allocation, no regret, and no use of a causal graph.
+
+    This is not the algorithm of Bareinboim, Forney and Pearl (2015), in
+    which the agent learns online under unobserved confounding and
+    conditions on the arm it was inclined to choose. The answer here is
+    causal only if ``reward_fn`` samples the reward under an intervention on
+    the arm. Wrapping a confounded log in ``reward_fn`` reproduces the
+    confounding.
 
     Parameters
     ----------
@@ -198,10 +206,19 @@ def causal_bandit(
     n_samples : int, default 500
         Monte Carlo draws per arm.
     rng_seed : int, default 0
+        Unused. All randomness comes from ``reward_fn``, so seed the
+        generator inside it to make a run reproducible. A value other than
+        0 warns.
 
     Returns
     -------
     CausalBanditResult
+        ``optimal_arm`` is the position of the best arm in ``arm_labels``.
+
+    References
+    ----------
+    Related work, not implemented here: Bareinboim, Forney and Pearl (2015).
+    [@bareinboim2015bandits]
 
     Examples
     --------
@@ -220,6 +237,13 @@ def causal_bandit(
     """
     if len(arms) < 2:
         raise ValueError("Need >= 2 arms.")
+    if rng_seed != 0:
+        warnings.warn(
+            f"causal_bandit: rng_seed={rng_seed!r} has no effect. The draws "
+            "come from reward_fn; seed the random generator it uses.",
+            UserWarning,
+            stacklevel=3,
+        )
     expected = np.zeros(len(arms))
     for i, a in enumerate(arms):
         draws = np.array([reward_fn(a, context) for _ in range(n_samples)])
@@ -264,14 +288,23 @@ def counterfactual_policy_optimization(
     target_policy: Callable[[float], float],
     noise_sd: float = 1.0,
 ) -> CFPolicyResult:
-    """Counterfactual policy evaluation under a linear-Gaussian SCM.
+    """Value of a given policy under a one-step linear reward model.
 
-    Assumes a one-step SCM
+    The function evaluates ``target_policy``. It does not search for a
+    better one, and it uses neither importance weights nor a doubly robust
+    correction.
 
-        r = alpha * s + beta * a + eps,  eps ~ Normal(0, noise_sd²)
+    It fits ``r = c + alpha * s + beta * a + eps`` by least squares, keeps
+    each row's residual, and replaces the logged action by
+    ``target_policy(s)``. The reported improvement is therefore
+    ``beta * mean(target_policy(s) - a)``. It is causal when the action is
+    as good as random given ``s`` and the reward is linear in ``s`` and
+    ``a``. No standard error is returned.
 
-    so that fixing ``s`` and changing ``a`` uniquely determines a new
-    reward via noise inversion.
+    Oberst and Sontag (2019) also hold each unit's noise fixed when the
+    action changes. Their method is for discrete partially observed decision
+    processes with Gumbel-max structural equations and is not implemented
+    here.
 
     Parameters
     ----------
@@ -282,6 +315,8 @@ def counterfactual_policy_optimization(
     target_policy : callable(float) -> float
         Proposed policy ``a_new = π(s)``.
     noise_sd : float, default 1.0
+        Unused. The residuals of the fit stand in for the noise, and the
+        reported means do not depend on its standard deviation.
 
     Returns
     -------
@@ -347,14 +382,17 @@ def structural_mdp(
     time: Optional[str] = None,
     trajectory: Optional[str] = None,
 ) -> StructuralMDPResult:
-    """Fit a linear SVAR for a Markov decision process.
+    """Fit linear transition and reward equations to logged transitions.
 
-    Estimates:
+    Estimates, by least squares **without intercepts**:
 
         s_{t+1} = A s_t + B a_t + noise
         r_t     = coef_s @ s_t + coef_a @ a_t
 
-    from logged tuples. Supports per-trajectory data (``trajectory``
+    from logged tuples. Centre the states, actions and reward first if their
+    means are not zero. The coefficients have a causal reading when the
+    logged action depends on nothing outside ``state_cols`` that also moves
+    the next state or the reward. No standard errors are returned. Supports per-trajectory data (``trajectory``
     column groups consecutive transitions) or single-stream data with a
     ``time`` column.
 

@@ -116,3 +116,16 @@ def test_offline_safe_policy():
     )
     # With threshold=0.5 and a=1 cost ~0.8, policy should pick a=0 (cheaper)
     assert (res.policy == 0).all()
+
+    # discount has no effect on a one-step rule; a caller who sets it is told
+    with pytest.warns(UserWarning, match="discount=0.5 has no effect"):
+        other = sp.offline_safe_policy(
+            df,
+            state="s",
+            action="a",
+            reward="r",
+            cost="cost",
+            cost_threshold=0.5,
+            discount=0.5,
+        )
+    assert other.expected_reward == res.expected_reward

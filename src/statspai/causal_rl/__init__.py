@@ -1,28 +1,32 @@
 """
-Causal Reinforcement Learning (StatsPAI v0.10).
+Small tabular and linear tools for learning and evaluating policies from
+logged data.
 
-Bridges between RL and causal inference for offline / batch learning
-scenarios with unobserved confounding.
+None of them corrects for an unobserved confounder, and none implements an
+algorithm of the papers below, which are cited as related work. Each
+docstring states what the function computes.
 
-References
-----------
-* Li, Zhang & Bareinboim (2025), arXiv 2510.21110 — Confounding-Robust Deep RL.
-* Cunha, Liu, French & Mian (2025), arXiv 2512.18135 — Unifying Causal RL.
-* Chemingui, Deshwal, Fern, Nguyen-Tang & Doppa (2025),
-  arXiv 2510.22027 — Online Optimization for Offline Safe RL.
+Related work
+------------
+* Li, Zhang & Bareinboim (2025), arXiv 2510.21110. Confounding Robust Deep
+  Reinforcement Learning. [@li2025confounding]
+* Cunha, Liu, French & Mian (2025), arXiv 2512.18135. Unifying Causal
+  Reinforcement Learning (a survey). [@cunha2025unifying]
+* Chemingui, Deshwal, Fern, Nguyen-Tang & Doppa (2025), arXiv 2510.22027.
+  Online Optimization for Offline Safe RL. [@chemingui2025online]
 """
 
-from .causal_dqn import causal_dqn, CausalDQNResult
-from .benchmarks import causal_rl_benchmark, BanditBenchmarkResult
-from .offline_safe import offline_safe_policy, OfflineSafeResult
+from .benchmarks import BanditBenchmarkResult, causal_rl_benchmark
+from .causal_dqn import CausalDQNResult, causal_dqn
 from .core import (
-    causal_bandit,
-    counterfactual_policy_optimization,
-    structural_mdp,
     CausalBanditResult,
     CFPolicyResult,
     StructuralMDPResult,
+    causal_bandit,
+    counterfactual_policy_optimization,
+    structural_mdp,
 )
+from .offline_safe import OfflineSafeResult, offline_safe_policy
 
 __all__ = [
     "causal_dqn",

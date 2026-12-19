@@ -1,15 +1,16 @@
 """
-Confounding-Robust Deep Q-Learning (Li, Zhang & Bareinboim 2025, arXiv 2510.21110).
+Tabular Q-learning on logged transitions with a shrunken discount factor.
 
-Standard offline Q-learning is biased when the behaviour policy
-depends on unmeasured confounders. Causal-DQN adjusts the Bellman
-target by the inverse of an estimated confounding bound, yielding
-a policy that is robust to confounding of known magnitude.
+``sp.causal_dqn`` runs damped value iteration on the empirical Markov
+decision process of the log, with discount ``discount * (1 - gamma_bound)``.
+There is no neural network, and shrinking the discount does not correct for
+an unobserved confounder.
 
-This is a lightweight NumPy implementation of the key idea: tabular
-or linear-function-approximation Q-learning with a confounding-
-bound penalty term. For production use with deep networks, install
-the ``[neural]`` extra and wrap PyTorch/JAX around this scaffold.
+It is not the algorithm of Li, Zhang & Bareinboim (2025, arXiv 2510.21110)
+[@li2025confounding]. Their causal Bellman equation gives a lower bound on
+the value function. With the probability that the logged action differed
+from the evaluated one, it charges the worst reward and the worst next
+state.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from .._result_serialize import ResultProtocolMixin
 
 @dataclass
 class CausalDQNResult(ResultProtocolMixin):
-    """Output of confounding-robust Q-learning (:func:`causal_dqn`).
+    """Output of tabular Q-learning (:func:`causal_dqn`).
 
     Attributes
     ----------
@@ -35,7 +36,7 @@ class CausalDQNResult(ResultProtocolMixin):
         Greedy action for each state among the actions logged there,
         shape ``(n_states,)`` (0 for a state with no logged action).
     gamma_bound : float
-        Confounding bound used during the Bellman updates.
+        Shrinkage applied to the discount factor.
     n_iter : int
         Number of value-iteration sweeps performed.
     final_bellman_error : float
@@ -71,10 +72,10 @@ class CausalDQNResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         return (
-            "Confounding-Robust DQN\n"
+            "Tabular Q-learning (discount shrunk by 1 - gamma)\n"
             "=" * 42 + "\n"
             f"  States × Actions : {self.q_table.shape}\n"
-            f"  Gamma (conf bound): {self.gamma_bound:.3f}\n"
+            f"  Gamma (shrinkage) : {self.gamma_bound:.3f}\n"
             f"  Iterations        : {self.n_iter}\n"
             f"  Final Bellman err : {self.final_bellman_error:.4f}\n"
         )
@@ -93,8 +94,18 @@ def causal_dqn(
     seed: int = 0,
 ) -> CausalDQNResult:
     """
-    Confounding-robust Q-learning on a tabular (or discretised)
-    state-action space.
+    Tabular Q-learning on logged transitions, with a shrunken discount.
+
+    This is damped value iteration on the empirical transition and reward
+    tables of the log. It is not the confounding-robust deep Q-learning of
+    Li, Zhang and Bareinboim (2025), which replaces the Bellman target by a
+    worst-case lower bound. The only use of ``gamma_bound`` is to multiply
+    the discount factor by ``1 - gamma_bound``.
+
+    The values and the policy are therefore as confounded as the log. If the
+    logged action depends on something that also moves the reward and is not
+    in ``state``, the table is biased for every ``gamma_bound``. In a
+    one-state problem ``gamma_bound`` does not change the converged policy.
 
     Parameters
     ----------
@@ -103,10 +114,11 @@ def causal_dqn(
     state, action, reward, next_state : str
         Column names. State and action must be discrete (ints).
     gamma_bound : float in [0, 1], default 0.1
-        Bound on the proportion of reward variance that can be
-        attributed to unmeasured confounding. Penalty term shrinks
-        the Bellman target by (1 - gamma_bound) per iteration.
-    discount : float
+        The discount factor in the Bellman target is
+        ``discount * (1 - gamma_bound)``. Larger values make the policy
+        more short-sighted; at 1 it is the action with the best mean
+        reward in each state. It is not a bound on confounding.
+    discount : float, default 0.95
     n_iter : int
         Number of synchronous sweeps over the logged transitions.
     lr : float
@@ -120,7 +132,8 @@ def causal_dqn(
         problem, further for long horizons); raise ``n_iter`` for the
         converged values.
     seed : int
-        Unused: the update is deterministic.
+        Unused. The update is deterministic, so every value gives the same
+        result.
 
     Returns
     -------
@@ -149,7 +162,8 @@ def causal_dqn(
 
     References
     ----------
-    li2025confounding
+    Related work, not implemented here: Li, Zhang and Bareinboim (2025),
+    arXiv:2510.21110. [@li2025confounding]
     """
     if not 0 <= gamma_bound <= 1:
         raise ValueError(f"gamma_bound must be in [0, 1]; got {gamma_bound}.")
@@ -188,7 +202,7 @@ def causal_dqn(
     Q = np.zeros((n_states, n_actions))
     final_err = 0.0
     for it in range(n_iter):
-        # Standard Bellman update shrunk by confounding bound
+        # Bellman update with the shrunken discount
         target = R + shrink * _best_logged(Q)[Sp]
         td = target - Q[S, A]
         mean_td = np.bincount(cell, weights=td, minlength=n_cells) / denom

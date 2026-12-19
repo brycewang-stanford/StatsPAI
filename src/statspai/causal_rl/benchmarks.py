@@ -1,17 +1,19 @@
 """
-Causal RL Benchmark Suite (Cunha, Liu, French & Mian 2025, arXiv 2512.18135). [@cunha2025unifying]
+Five simulated logs for trying out policy-learning code.
 
-Five canonical benchmarks for evaluating causal RL algorithms under
-unobserved confounding:
+* ``confounded_bandit``: two arms, hidden ``U`` moves action and reward
+* ``confounded_targeting``: treat or not in three segments, hidden ``U``
+  moves action and reward
+* ``confounded_dosage``: five doses assigned at random, ``U`` moves the
+  reward only
+* ``confounded_pricing``: five prices assigned at random, a demand shock
+  moves the reward only
+* ``confounded_routing``: three states, two random actions, no ``U``
 
-* ``confounded_bandit``     — classic two-arm bandit with hidden context
-* ``confounded_dosage``     — continuous-dose pricing
-* ``confounded_pricing``    — competitive pricing with hidden demand
-* ``confounded_targeting``  — uplift modelling with selection bias
-* ``confounded_routing``    — sequential decisions with hidden state
-
-Each generates a transition dataset and reports the regret of a
-policy against the optimal action.
+Only the first two are confounded, whatever the names say. The designs are
+StatsPAI's own. The survey of Cunha, Liu, French & Mian (2025, arXiv
+2512.18135) [@cunha2025unifying] is background reading and not their source.
+Nothing is run on the data, and no regret is computed.
 """
 
 from __future__ import annotations
@@ -20,16 +22,19 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+
 from .._result_serialize import ResultProtocolMixin
 
 
 @dataclass
 class BanditBenchmarkResult(ResultProtocolMixin):
-    """Output from a causal-RL benchmark run.
+    """Output of :func:`causal_rl_benchmark`.
 
-    Returned by :func:`causal_rl_benchmark`. Holds the generated transition
-    dataset, the optimal policy/value of the underlying causal model, and the
-    name of the recommended off-policy evaluator.
+    Holds the simulated transitions, the policy that maximises the one-step
+    reward in the simulated model (``optimal_policy``) with its value
+    (``optimal_value``), and the name of a StatsPAI function that accepts
+    the data (``suggested_evaluator``). That function is not claimed to
+    remove the confounding.
 
     Examples
     --------
@@ -57,7 +62,7 @@ class BanditBenchmarkResult(ResultProtocolMixin):
             f"  Transitions     : {len(self.transitions)}\n"
             f"  Optimal value   : {self.optimal_value:+.4f}\n"
             f"  Optimal policy  : {self.optimal_policy[:5]}...\n"
-            f"  Recommended eval: {self.suggested_evaluator}\n"
+            f"  Function to try : {self.suggested_evaluator}\n"
         )
 
 
@@ -68,7 +73,11 @@ def causal_rl_benchmark(
     seed: int = 0,
 ) -> BanditBenchmarkResult:
     """
-    Generate a synthetic causal-RL benchmark dataset.
+    Simulate a logged decision problem with a known best action.
+
+    Only ``'confounded_bandit'`` and ``'confounded_targeting'`` have a
+    hidden variable that moves both the action and the reward. In the other
+    three the logged action is random.
 
     Parameters
     ----------
@@ -76,16 +85,31 @@ def causal_rl_benchmark(
             'confounded_targeting', 'confounded_routing'}
     n_episodes : int, default 1000
     confounding_strength : float in [0, 1], default 0.5
-        Magnitude of unmeasured confounding U → (action, reward).
+        Coefficient of the hidden variable. It moves the action and the
+        reward in ``'confounded_bandit'`` and ``'confounded_targeting'``,
+        only the reward in ``'confounded_dosage'`` and
+        ``'confounded_pricing'``, and has no effect in
+        ``'confounded_routing'``.
     seed : int
+        Seed of the simulation.
 
     Returns
     -------
     BanditBenchmarkResult
 
+    Notes
+    -----
+    ``optimal_policy`` and ``optimal_value`` refer to the reward one step
+    ahead. ``optimal_value`` is the mean reward of the best action, in the
+    state where treating pays for ``'confounded_targeting'`` and in states 1
+    and 2 for ``'confounded_routing'``. In ``'confounded_routing'`` both
+    actions in state 0 give an expected one-step reward of 0, and a planner
+    that looks further ahead picks action 1 there, not the listed 0.
+
     References
     ----------
-    .. [1] cunha2025unifying
+    Background: Cunha, Liu, French and Mian (2025), arXiv:2512.18135.
+    [@cunha2025unifying]
 
     Examples
     --------

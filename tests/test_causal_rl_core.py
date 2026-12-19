@@ -23,18 +23,21 @@ def test_causal_bandit_picks_best_arm():
         means = {"A": 0.1, "B": 0.5, "C": 0.3}
         return float(means[arm] + rng.normal(0, 0.2))
 
-    res = sp.causal_bandit(
-        arms=["A", "B", "C"],
-        reward_fn=reward_fn,
-        context={"u": 42},
-        n_samples=400,
-        rng_seed=151,
-    )
+    # rng_seed is not used: the draws come from reward_fn. Saying so is
+    # better than letting a caller think the run is seeded.
+    with pytest.warns(UserWarning, match="rng_seed=151 has no effect"):
+        res = sp.causal_bandit(
+            arms=["A", "B", "C"],
+            reward_fn=reward_fn,
+            context={"u": 42},
+            n_samples=400,
+            rng_seed=151,
+        )
     assert res.arm_labels == ["A", "B", "C"]
     np.testing.assert_allclose(res.optimal_arm, int(np.argmax(res.expected_rewards)))
     assert res.optimal_arm == 1  # "B"
     assert res.context == {"u": 42}
-    assert "Causal" in res.summary()
+    assert "Best Arm by Simulated Mean Reward" in res.summary()
 
 
 def test_causal_bandit_requires_two_arms():

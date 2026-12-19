@@ -10,6 +10,7 @@ client passed via ``client=`` the function delegates to it.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from typing import Any, List, Optional
 
@@ -155,6 +156,9 @@ def llm_dag_propose(
         An LLM client implementing ``.complete(prompt: str) -> str``.
         If ``None``, use the deterministic heuristic backend.
     seed : int
+        Unused. The heuristic is deterministic, and ``seed`` is not passed
+        to ``client``; set sampling options on the client itself. A value
+        other than 0 together with a client warns.
 
     Returns
     -------
@@ -178,6 +182,13 @@ def llm_dag_propose(
     >>> prop.to_dag_string()
     'treatment -> wage; education -> treatment; education -> wage; age -> treatment; age -> wage'
     """
+    if client is not None and seed != 0:
+        warnings.warn(
+            f"llm_dag_propose: seed={seed!r} has no effect. It is not passed "
+            "to the client; set the sampling options on the client.",
+            UserWarning,
+            stacklevel=2,
+        )
     if client is not None and hasattr(client, "complete"):
         try:
             # Sanitize user inputs before interpolating into the LLM

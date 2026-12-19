@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 import statspai as sp
 
@@ -64,3 +65,15 @@ def test_llm_unknown_domain_fallback():
     )
     assert res.backend == "heuristic"
     assert "Generic" in res.rationale
+
+
+def test_llm_dag_propose_says_the_seed_does_not_reach_the_client():
+    class Client:
+        def complete(self, prompt):
+            return '[["x", "y"]]'
+
+    kw = dict(variables=["x", "y"], domain="labor economics", client=Client())
+    with pytest.warns(UserWarning, match="seed=3 has no effect"):
+        seeded = sp.llm_dag_propose(seed=3, **kw)
+    assert seeded.edges == [("x", "y")]
+    assert seeded.edges == sp.llm_dag_propose(**kw).edges
