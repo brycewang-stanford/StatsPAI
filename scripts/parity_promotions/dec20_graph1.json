@@ -1,0 +1,174 @@
+{
+ "causal_kalman": {
+  "status": "bit-exact",
+  "reference": "R dlm::dlmFilter and KFAS::KFS (local-level model with known, batch-specific observation variances): filtered means, variances, intervals and one-step forecasts",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "dlm": "1.1.6.1",
+   "KFAS": "1.6.0"
+  },
+  "tolerance": "1e-9 relative on filtered means, standard deviations, interval limits and forecasts (observed 2e-12 against dlm, 2e-13 against KFAS)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_kalman_parity.py",
+   "tests/reference_parity/_fixtures/causal_kalman_R.json"
+  ],
+  "note": "Eight configurations over three streams (30, 40 and 5 batches; one batch 100 times more precise than its neighbours): prior mean and variance, process variance 0 and positive, alpha 0.05 / 0.10 / 0.01. dlm takes the prior on theta_0, KFAS on theta_1 (a1 = m0, P1 = C0 + Q). The ess column is StatsPAI's own diagnostic (median observation variance over posterior variance) and is pinned as that identity, not as a reference output. Regenerate with _generate_causal_kalman_data.py and _generate_causal_kalman_R.R."
+ },
+ "assimilative_causal": {
+  "status": "bit-exact",
+  "reference": "stats::lm on each batch (coefficient and classical SE), then R dlm::dlmFilter and KFAS::KFS on the stream of batch estimates",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "dlm": "1.1.6.1",
+   "KFAS": "1.6.0"
+  },
+  "tolerance": "1e-9 relative on batch estimates, batch SEs, filtered means, standard deviations and interval limits (observed below 1e-12)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_kalman_parity.py",
+   "tests/reference_parity/_fixtures/causal_kalman_R.json"
+  ],
+  "note": "End to end with backend='kalman': twelve batches of 60 to 200 rows, per-batch estimator sp.regress('y ~ d + x'), static and drifting effect. backend='particle' is Monte Carlo and is not covered (see particle_filter in the ceiling ledger)."
+ },
+ "bootstrap_edges": {
+  "status": "aligned",
+  "reference": "R bnlearn::custom.strength (the counting step of boot.strength) on fixed graph lists, and bnlearn::hc / mmhc + custom.strength(cpdag = TRUE) on identical resamples",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bnlearn": "5.2.1"
+  },
+  "tolerance": "1e-12 absolute on every strength and direction (ratios of small counts; observed 4e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bootstrap_edges_bnlearn_parity.py",
+   "tests/reference_parity/_fixtures/bootstrap_edges_bnlearn_R.json"
+  ],
+  "note": "Two comparisons. (1) The counting rule alone: three fixed lists of partially directed graphs (25, 60 and 7 graphs) through a callable learner against custom.strength(cpdag = FALSE); every strength and direction equal. (2) The whole procedure: boot.strength draws from R's generator, so the 40 resamples sp.bootstrap_edges(seed=) draws are recorded and bnlearn refits on the same rows. With method='hill_climb' on a Gaussian and a categorical data set and method='mmhc' on the Gaussian one every number is equal. Aligned, not bit-exact, because with method='mmhc' on the categorical data the strength of one pair and the direction of its neighbour differ: on 5 of 40 resamples bnlearn::mmhc stops on a score plateau that sp.mmhc leaves (BIC more than 100 higher by bnlearn's own score). The gap is the learner's search, not the counting; the test pins it as exactly that. Not refitted in R: method='pc', 'ges', 'fci', 'lingam', 'notears' (same counting rule)."
+ },
+ "mmhc": {
+  "status": "aligned",
+  "reference": "R bnlearn::mmhc and rsmax2(restrict = 'si.hiton.pc', maximize = 'hc'): candidate edges, BIC and equivalence class of the end graph; bnlearn::score and cpdag of StatsPAI's end graph",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bnlearn": "5.2.1"
+  },
+  "tolerance": "candidate edges and equivalence classes exact; BIC 1e-10 relative (observed 3e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_mmhc_endpoint_bnlearn_parity.py",
+   "tests/reference_parity/_fixtures/mmhc_endpoints_bnlearn_R.json",
+   "tests/reference_parity/test_mmhc_bnlearn_parity.py",
+   "tests/reference_parity/_fixtures/mmhc_bnlearn_R.json"
+  ],
+  "note": "24 simulated data sets (five to eight variables, Gaussian and categorical, 500 to 3,000 rows), both restriction steps. Equal on all 48 fits: the candidate edges (the mmpc / si.hiton.pc skeleton), the BIC StatsPAI reports for its graph against bnlearn::score of that graph, and its CPDAG against bnlearn::cpdag. Equal on 18 of 24 data sets: the end graph's equivalence class and BIC against bnlearn's own search. On the other 6 bnlearn's hill climbing stops on a score plateau (an early arc cannot be reversed at a gain) that sp.hill_climb leaves by trying score-neutral reversals; StatsPAI's graph scores 3.8 to 161.5 BIC units higher by bnlearn's score function. That is why this is aligned and not bit-exact: the gap is a local optimum of the reference's greedy search. docs/dev/modules/causal_discovery_dag.md said not to call the hybrid search parity; the claim made here is limited to the above."
+ },
+ "interference": {
+  "status": "bit-exact",
+  "reference": "stats::lm, stats::t.test(paired = TRUE), ivreg::ivreg + sandwich::vcovHC(type = 'HC0'); Stata regress, collapse + ttest, ivregress 2sls, vce(robust)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ivreg": "0.6.7",
+   "sandwich": "3.1.1",
+   "Stata": "18 MP"
+  },
+  "tolerance": "1e-9 relative on every estimate and SE (observed at most 6e-14 against R, 7e-14 against Stata)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_interference_r_parity.py",
+   "tests/reference_parity/_fixtures/proximal_interference_R.json",
+   "tests/reference_parity/_fixtures/proximal_interference_Stata.json"
+  ],
+  "note": "The dispatcher has no estimate of its own. Four of its routes are called literally in the test and return the reference numbers: sp.interference('inward_outward'), ('cluster_cross'), ('matched_pair') and ('peer_effects'). The other routes are graded under the function they dispatch to (network_exposure, cluster_staggered_rollout, dnc_gnn_did in this file; spillover, two_stage, network_hte and interference_test have no cross-language grade). The frozen fixtures existed; only this entry is new."
+ },
+ "network_exposure": {
+  "status": "aligned",
+  "reference": "R interference::estimates and make_exposure_map_AS (Aronow-Samii exposure-mapping estimators, software of the method's authors): exposure cells, Horvitz-Thompson and Hajek means, contrasts against no exposure",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "interference": "0.1.0 (GitHub szonszein/interference c3fc7b3)"
+  },
+  "tolerance": "1e-9 relative on cell means and contrasts (observed 2e-13); exposure cells exact",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_network_exposure_r_parity.py",
+   "tests/reference_parity/_fixtures/network_exposure_R.json"
+  ],
+  "note": "14-node network, mapping='as4', Bernoulli design with p = 0.5 and 0.3, three realised assignments, estimator='ht' and 'hajek'. StatsPAI's exposure probabilities are exact; the package's make_exposure_prob simulates them with additive smoothing, so the generator enumerates all 2^14 assignments and hands estimates() the exact marginal and joint probabilities. Aligned, not bit-exact: standard errors are NOT compared. The package estimates the Aronow-Samii variance bound from joint exposure probabilities, StatsPAI the dependency-graph estimator v'Gv / n^2 (variance='hac' / 'hac_psd'), a different estimator of the randomisation variance. Not covered: mapping='fraction', callable mappings (simulated probabilities), design='complete', min_prob trimming."
+ },
+ "cluster_staggered_rollout": {
+  "status": "bit-exact",
+  "reference": "R did::att_gt(control_group = 'nevertreated', base_period = 'universal', est_method = 'reg') and aggte(type = 'dynamic') on cluster-period means; the same on each bootstrap resample for the standard errors",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "did": "2.5.1"
+  },
+  "tolerance": "1e-9 relative on event-study effects, the overall effect and their bootstrap SEs (observed 6e-15 and 2e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_cluster_staggered_did_parity.py",
+   "tests/reference_parity/_fixtures/cluster_staggered_R.json"
+  ],
+  "note": "54 clusters of three to six members, 9 periods, cohorts starting in periods 4 and 6 and a never-treated third, leads=3, lags=4. Conventions the numbers depend on: (1) cohorts are aggregated with equal weights; did::aggte weights by cohort size, which coincides here because the cohorts are equal (18 clusters each), and in the resamples the reference aggregates att_gt's group-time effects with equal weights; (2) the SE is the cluster bootstrap's (100 draws from numpy default_rng(0)), compared by recording the draws and running did::att_gt on each resample; did's analytic SE (0.1257 against 0.1320 for the overall effect) is another estimator and is kept in the fixture for the record. Not covered: unevenly spaced periods, a cohort first treated at an unobserved period, unbalanced panels."
+ },
+ "dnc_gnn_did": {
+  "status": "bit-exact",
+  "reference": "stats::lm in R on the same bytes: coefficient of the treated indicator in the regression of the unit pre/post change on the negative-control means and the embedding; its standard deviation over the function's own bootstrap resamples",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-9 relative on the estimate, the bootstrap SE and both interval limits (observed 5e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dnc_gnn_did_r_parity.py",
+   "tests/reference_parity/_fixtures/dnc_gnn_did_R.json"
+  ],
+  "note": "120 units, 6 periods, first treatment in periods 3 to 5, with and without a two-column embedding, seeds 0 and 7. The post period, the unit means and the regression are rebuilt in R from the raw panel; the 100 unit resamples numpy draws are recorded and refitted with lm. This establishes that the function returns OLS and its pairs bootstrap exactly. It is NOT a comparison with an implementation of the published estimator (Zhang, Fu and Wang, arXiv 2601.00603), in which a graph neural network learns the network features: no public implementation was found (CRAN, r-universe, SSC), and the function documents itself as a linear version that takes the features as given."
+ },
+ "identify_counterfactual": {
+  "status": "bit-exact",
+  "reference": "R cfid::identifiable (ID* / IDC*), development version: identifiable or not from the interventional distributions, undefined conditioning events, degenerate answers 0 and 1",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cfid": "0.2.0 (GitHub santikka/cfid 15d7e40)"
+  },
+  "tolerance": "exact: the verdict is discrete. Equal on all 1,184 of 1,200 random queries that cfid accepts",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_counterfactual_id_cfid_parity.py",
+   "tests/reference_parity/_fixtures/counterfactual_id_cfid_R.json",
+   "tests/test_counterfactual_identification.py",
+   "tests/reference_parity/test_ness_causal_ai_parity.py",
+   "tests/reference_parity/_fixtures/ness_causal_ai_R.json"
+  ],
+  "note": "1,200 random queries on graphs of three or four binary variables with random arcs and bidirected edges, one or two counterfactual events and zero to two conditioning events. Verdicts: 964 identified, 196 not identified, 24 undefined (inconsistent conditioning event; StatsPAI raises AssumptionViolation), all equal. Of the identified, cfid's formula is 0 on 187 and 1 on 77, and StatsPAI's estimand is 0 and 1 on exactly those. The other 16 queries give one variable two values in one world; cfid refuses to build them, StatsPAI answers them (probability zero or undefined). Non-degenerate formulas are not compared as expressions (different notations); their values are checked against enumeration of the exogenous variables in random structural models (tests/test_counterfactual_identification.py). Version matters: CRAN cfid 0.1.8 answers 109 of the same 1,200 queries differently from 0.2.0 (among them the probability of necessity on X -> Y, formula '0'); the eight textbook verdicts in ness_causal_ai_R.json were made with 0.1.8 and pin that one as a difference. Before this round the function was graded analytical-only because 55 of 1,118 queries disagreed with cfid 0.1.9 and were not arbitrated."
+ }
+}

@@ -154,8 +154,15 @@ def icp(
         ``InvariantCausalPrediction::ICP``).
     method : {"linear", "nonlinear"}, default "linear"
         Linear uses F-test on residual distributions; ``nonlinear``
-        uses a two-sample K-S test on residuals from a local linear
-        fit, per Heinze-Deml et al. 2018.
+        compares the whole residual distribution across environments with
+        two-sample Kolmogorov-Smirnov tests (every pair of environments,
+        exact p-value, Bonferroni over the pairs), in the spirit of the
+        invariant residual distribution test of Heinze-Deml et al. 2018.
+        The residuals are those of the same pooled least-squares fit as
+        the linear method, not of a nonlinear regression: with a
+        nonlinear response the true parent set can be rejected, and
+        R ``nonlinearICP`` (which fits a GAM or a random forest) can
+        accept other sets.
     max_subset_size : int, optional
         Cap on the cardinality of subsets tested. Default: min(p, 6).
     test : {"anova", "normal"}, default "anova"
@@ -371,6 +378,14 @@ def nonlinear_icp(
     The nonlinear variant swaps the linear mean/variance invariance test for
     a two-sample Kolmogorov-Smirnov test on the residual distributions, so it
     detects departures from invariance beyond the first two moments.
+
+    The regression itself stays the pooled least-squares fit; no nonlinear
+    regression is run. This is therefore not the procedure of R
+    ``nonlinearICP``, which estimates the regression function with a GAM or
+    a random forest before testing the residuals. When the response is
+    nonlinear in its parents the linear residuals are not invariant, the
+    true parent set can be rejected, and the result is not guaranteed to
+    be a subset of the parents.
 
     Examples
     --------
