@@ -131,6 +131,14 @@ followed over ℓ+1 periods against staying put. Pooled over paths that is a
 mixture, since some units are back at 0. `by_path=` separates them, and it is
 the option to use when the question is about exit or return.
 
+StataNow's `xtswitchdid` implements the same estimator. `sp.did_multiplegt_dyn`
+reproduces the effects, the average total effect and the joint placebo test
+that its manual prints. Two settings matter when you compare them. Keep the
+rows of a year in which every outcome is missing, so that horizons count
+calendar years. And compare raw effects (`raw` in Stata, the default here) if
+some outcomes are missing, because the two commands then count the normalizing
+dose differently.
+
 ### `sp.lp_did`: effect of entering and staying in
 
 ```python

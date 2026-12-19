@@ -4,6 +4,20 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- `sp.did_multiplegt_dyn` warns when the periods are not equally spaced, for
+  example when one year has no row at all. Periods are ranked, as in the
+  authors' commands, so a horizon that spans such a gap is longer than its
+  label. The message says how to make horizons count calendar periods. No
+  estimate changes.
+
+### Tests
+
+- `sp.did_multiplegt_dyn` is checked against the numbers printed in the
+  StataNow manual entry for `xtswitchdid` (effects, placebos, average total
+  effect, joint placebo test, coarser clusters, league-level groups).
+
 ## [1.60.0] — 2026-12-19
 
 `sp.lp_did` now covers every estimation option of Stata `lpdid`: wild cluster

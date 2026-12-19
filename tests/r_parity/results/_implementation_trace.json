@@ -3519,7 +3519,7 @@
    "result_sha256": "76f4bb098eb07f7c7d0e691262c1e7e158a620700ffe692e9963fa421e76b5fa"
   },
   "78_multiplegt_dyn": {
-   "seconds": 0.94,
+   "seconds": 1.28,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3533,8 +3533,9 @@
     "src/statspai/core/results.py": "0e862ee6f47f37d6a425a2645c59a0200c902e36f5c43eae86943409724395e1",
     "src/statspai/did/_core.py": "d161f2a00ccdfb9cb8177bfc847c9883c08a16f9f66459f7c707c3b40da83cc3",
     "src/statspai/did/_dcdh_arrays.py": "53112dbc370c3ae704b12d76a39d9dad3aa771c3695283a5f9b09dbca0e0f5c9",
+    "src/statspai/did/_dcdh_cells.py": "7cc31c3fa9543d980189e3138d461b5f81afbfa8ece4bb6f45c9c8f793dc7370",
     "src/statspai/did/_dcdh_reference_sample.py": "7252f75a588e5f4117c54d903c7d5638713dfbb4b6f9f5677de267e63b06a6ef",
-    "src/statspai/did/did_multiplegt_dyn.py": "4b7aa3781ce09af3783da8b931c5fab7b6bb4e3d07f95bab3dfd92eaa08e9b81",
+    "src/statspai/did/did_multiplegt_dyn.py": "c39fd1906542052063546ac36bbeb9b1c425359685c4d3791d286b79a43903cd",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
    "dependency_versions": {
@@ -3627,7 +3628,7 @@
    "result_sha256": "01b9f02612137276314e29846b34e496b0b931966b0a943d595e532cec68fc48"
   },
   "81_didm": {
-   "seconds": 1.02,
+   "seconds": 1.06,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -3651,7 +3652,7 @@
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",
     "src/statspai/core/results.py": "0e862ee6f47f37d6a425a2645c59a0200c902e36f5c43eae86943409724395e1",
     "src/statspai/did/_arg_roles.py": "a694d954427ef842528b72ae2649c9e547a4b744c84f52a14b986874e66797b3",
-    "src/statspai/did/_dcdh_cells.py": "34be7f446ba75d6c775fd08790d86fa4a7a4cac186e82254ce7dba68a2a0a0fd",
+    "src/statspai/did/_dcdh_cells.py": "7cc31c3fa9543d980189e3138d461b5f81afbfa8ece4bb6f45c9c8f793dc7370",
     "src/statspai/did/_dcdh_inference.py": "f8d65bf71403238c580a8c217cc3875a3886ba51c0b43d42f8bc34936d12f6a6",
     "src/statspai/did/_dcdh_pairwise.py": "0cef10b4a889adc5ae98c054857c4f4114038a2fcbbe1f70fd5512a5e2a7390d",
     "src/statspai/did/did_multiplegt.py": "8caf0b262db16bb28ab1d627d84caa403b01db2e3a9628a38b35d8a1e03a24e2",

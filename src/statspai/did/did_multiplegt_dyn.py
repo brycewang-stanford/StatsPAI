@@ -208,6 +208,7 @@ from ..exceptions import (
 )
 from . import _core as _dc
 from . import _dcdh_arrays as _arr
+from ._dcdh_cells import warn_uneven_calendar
 from ._dcdh_reference_sample import reference_dropped_groups
 
 # What a resampled panel can raise when an event has no comparison cell or
@@ -270,7 +271,11 @@ def did_multiplegt_dyn(
     group : str
         Unit identifier.
     time : str
-        Integer-valued period column.
+        Integer-valued period column. Periods are ranked, as in the
+        reference, so a horizon counts observed periods. When the calendar
+        is unevenly spaced (one year has no row at all) a ``UserWarning``
+        says so; keeping that year's rows, with the outcome missing and the
+        treatment filled in, makes the horizons count calendar periods.
     treatment : str
         Time-varying treatment: binary, or discrete (a count, a level).
         Groups are switchers from the first period their treatment differs
@@ -679,6 +684,7 @@ def did_multiplegt_dyn(
     # later", so a panel observed every four years is handled like an
     # annual one. Everything below works on the rank.
     df = df[df[time].notna()].copy()
+    warn_uneven_calendar(df[time], "sp.did_multiplegt_dyn")
     df["_tidx"] = pd.factorize(df[time], sort=True)[0] + 1
     time_label = time
     time = "_tidx"

@@ -5,6 +5,7 @@ their row count (Stata ``did_multiplegt_old``), and ``controls=`` of the
 main DID_M estimate are netted out with slopes fitted on the stayer cells.
 """
 
+import warnings
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -14,6 +15,37 @@ from ..exceptions import MethodIncompatibility
 from ._dcdh_first_switch import period_fe_slopes
 
 _CELL_N = "_dcdh_cell_n"
+
+
+def warn_uneven_calendar(periods: pd.Series, where: str) -> None:
+    """Warn when numeric periods are not equally spaced.
+
+    The dCDH estimators rank periods, so a year without any row shortens
+    every horizon that spans it. A panel observed every four years is
+    evenly spaced and stays silent.
+    """
+    if not pd.api.types.is_numeric_dtype(periods):
+        return
+    values = np.unique(periods.to_numpy(dtype=float))
+    steps = np.diff(values)
+    if steps.size < 2 or np.ptp(steps) <= 1e-9 * np.max(np.abs(steps)):
+        return
+    step = float(steps.min())
+    gaps = [
+        f"{a:g} to {b:g}"
+        for a, b, d in zip(values[:-1], values[1:], steps)
+        if d > step * (1 + 1e-9)
+    ]
+    shown = ", ".join(gaps[:3]) + (", ..." if len(gaps) > 3 else "")
+    warnings.warn(
+        f"{where}: the periods are not equally spaced (gap: {shown}). "
+        "Horizons count observed periods, not calendar time, so one that "
+        "spans the gap is longer than its label. To count calendar periods, "
+        "keep the rows of the missing periods with the outcome missing and "
+        "the treatment filled in.",
+        UserWarning,
+        stacklevel=3,
+    )
 
 
 def _collapse_to_cells(

@@ -8176,6 +8176,7 @@
     {
       "additional_tests": [
         "tests/external_parity/test_dcdh_did_textbook.py",
+        "tests/external_parity/test_xtswitchdid_manual.py",
         "tests/reference_parity/test_dcdh_holes_parity.py",
         "tests/reference_parity/test_dcdh_option_values_stata_parity.py",
         "tests/reference_parity/test_dcdh_options_parity.py",

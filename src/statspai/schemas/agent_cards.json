@@ -97067,7 +97067,7 @@
             "type": "string"
           },
           "time": {
-            "description": "Integer-valued period column.",
+            "description": "Integer-valued period column. Periods are ranked, as in the reference, so a horizon counts observed periods. When the calendar is unevenly spaced (one year has no row at all) a ``UserWarning`` says so; keeping that year's rows, with the outcome missing and the treatment filled in, makes the horizons count calendar periods.",
             "type": "string",
             "x-statspai-role": "column"
           },
