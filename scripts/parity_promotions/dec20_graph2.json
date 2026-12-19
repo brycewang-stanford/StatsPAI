@@ -1,0 +1,230 @@
+{
+ "two_stage_interference": {
+  "status": "aligned",
+  "reference": "R experiment::CADErand (Imai, Jiang and Malani; ITT direct and spillover effects with full compliance)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "experiment": "1.2.1"
+  },
+  "tolerance": "estimates and cross-saturation standard errors 1e-10 relative (observed 3e-15); direct-effect variance through a stated identity, 1e-10",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "Two saturations (0.3, 0.7), 22 groups each, group sizes 7 to 11, both weightings (CADErand individual = 0 / 1 against weighting = 'group' / 'individual'). Compared: direct effect at each saturation (DEY), spillover on the untreated (SEY0, our 'indirect') with its standard error, spillover on the treated (SEY1) and its variance from model_info['means'], total = DEY1 + SEY0. Convention difference, pinned: CADErand's direct-effect variance is (1 - J_a/J) V_between + mean_j(s1j^2/m_j + s0j^2/(n_j - m_j))/J, StatsPAI reports V_between alone (Hudgens-Halloran / Basse-Feller); the test rebuilds CADErand's number from StatsPAI's V_between to 1e-10. CADErand returns NaN for that variance when a group has one unit in an arm. Not covered: the 'overall' effect and the standard error of 'total' (CADErand reports neither), three or more saturations, pure-control groups."
+ },
+ "interference_test": {
+  "status": "bit-exact",
+  "reference": "R ri2::conduct_ri (exact randomization inference, complete enumeration)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ri2": "0.5.0",
+   "randomizr": "2.0.1"
+  },
+  "tolerance": "statistic 1e-10 relative, exact p-values 1e-12 (observed at most 6e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "Exact branch only. null='no_effect': difference in means over all 3432 assignments of 7 treated among 14 units, two-sided / greater / less (ri2 two-tailed / upper / lower; two-sided is mean(|T_b| >= |T_obs|), realised assignment included). null='no_spillover': 7 focal units fixed in advance, the 35 assignments of the non-focal treatments passed to ri2 as permutation_matrix, statistic = coefficient on the share of treated neighbours in lm(Y ~ Z + share) on focal units (statistic='neighbor_share'), three alternatives. Not covered: the Monte Carlo branch ((1 + count)/(1 + B) p-value, seed-dependent), the seeded focal draw, null='anonymous' and 'no_higher_order', the 'any_neighbor' / 'weighted_share' / 'second_order_share' statistics."
+ },
+ "spillover": {
+  "status": "aligned",
+  "reference": "base R: ave() leave-one-out exposure, median(), lm() on treatment-by-exposure cells (no R or Stata package computes these contrasts)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "threshold and the three contrasts 1e-10 relative (observed 1e-15); cell sizes exact",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "exposure_fn = 'fraction', 'count' and 'any' on 70 clusters of 3 to 7 units. Compared: the exposure threshold (median of the positive exposures), the three cell sizes, direct / spillover / total contrasts. The standard errors are a cluster bootstrap on NumPy's legacy generator and are not compared, which is why the grade is aligned and not bit-exact. The reference is a composition of base-R pieces written for this fixture, not an independent package."
+ },
+ "pci_mtp": {
+  "status": "aligned",
+  "reference": "R pci2s::p2sls.lm (proximal two-stage least squares, Tchetgen Tchetgen group; GitHub KenLi93/pci2s)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "pci2s": "0.1.0 (6ea47ff)"
+  },
+  "tolerance": "estimate 1e-10 relative (observed 2e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "Linear bridge: the effect of shifting a continuous treatment by delta is delta times the P2SLS coefficient on the treatment. One proxy pair and two proxy pairs, two covariates, delta = 1, 0.5, -2. p2sls.lm is called with Xw = (1, A, Z, X): its default first stage adds A:Z and A:X interactions. Standard errors differ by construction (nonparametric bootstrap here, stacked-equation sandwich = HC0 of 2SLS in pci2s) and are only screened: 400 draws within 15% of the sandwich in the one-proxy model (observed 3.4%). In the two-proxy fixture both outcome proxies load on one factor, the proxy coefficients are weakly identified and the bootstrap is 22% above the sandwich; that case is documented in the test, not screened. Not covered: nonlinear bridges (the function has none)."
+ },
+ "select_pci_proxies": {
+  "status": "bit-exact",
+  "reference": "R stats::cor, pcalg::pcorOrder, pcalg::gaussCItest (partial correlations and Fisher z test)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "pcalg": "2.7.12"
+  },
+  "tolerance": "scores 1e-10 relative, Fisher z p-values 1e-9 (p down to 1e-55; observed 4e-13)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "Four candidates, two covariates. score_z = |cor(v, D)| - |pcor(v, Y | D, X)|, score_w = |cor(v, Y)| - |pcor(v, D | X)|, p_indep = gaussCItest(v, Y | D, X). The comparison found the Fisher z statistic scaled by sqrt(N - |S| - 2) instead of sqrt(N - |S| - 3); fixed in this round. The ranking rule itself (difference of absolute correlations) is StatsPAI's heuristic: R supplies every ingredient, not the rule."
+ },
+ "surrogate_index": {
+  "status": "bit-exact",
+  "reference": "base R lm + predict and sandwich::vcovHC(type = 'HC1') (two-sample delta method; no R or Stata package implements the surrogate index)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "estimate and standard error 1e-10 relative (observed 1e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "model='ols', two surrogates and one covariate, 600 experimental and 900 observational rows. Standard error = sqrt(Var(h|T=1)/n1 + Var(h|T=0)/n0 + d' V_HC1 d), d the treated-minus-control difference in mean regressors. The comparison found the previous observational-sample term (Var(resid) * Var(fitted)/n_obs) wrong by an arbitrary factor (reported 0.085 against a sampling sd of 2.63 in a first-stage-dominated design); fixed in this round, and a 200-draw known-truth test checks the new standard error against the sampling sd. With a user-supplied model the analytic standard error is the experimental term only (compared too) and warns. Not covered: n_boot > 0. The reference is a composition of R pieces written for this fixture."
+ },
+ "long_term_from_short": {
+  "status": "aligned",
+  "reference": "base R: chained lm + predict (no R or Stata package implements the estimator)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "estimate 1e-10 relative (observed 1e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "Two waves ([s1, s2], [s3]) and one covariate: f2 = lm(y ~ s3 + x), f1 = lm(fitted(f2) ~ s1 + s2 + x), contrast of predict(f1) in the experiment. Standard errors are bootstrap and are not compared. The reference is a composition of base-R pieces written for this fixture."
+ },
+ "proximal_surrogate_index": {
+  "status": "aligned",
+  "reference": "R ivreg::ivreg (2SLS bridge) + base R contrast (no R or Stata package implements the estimator)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ivreg": "0.6.7"
+  },
+  "tolerance": "estimate 1e-9 relative (observed 1e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "Two surrogates instrumented by three proxies, one covariate: bridge = ivreg(y ~ s1 + s2 + x | w1 + w2 + w3 + x) on the observational sample, evaluated at the observed surrogates of the experiment, treated-minus-control contrast. Standard errors are bootstrap and are not compared. The reference is a composition of R pieces written for this fixture."
+ },
+ "mdp_policy_value": {
+  "status": "aligned",
+  "reference": "R markovchain::steadyStates on the importance-weighted empirical transition matrix (plug-in long-run value)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "markovchain": "1.2.3"
+  },
+  "tolerance": "value 1e-10 relative (observed 1e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "Tabular basis (features=None), three states, one trajectory of 700 periods, known propensity column; policies 'always 1', 'always 0', a state threshold rule, and the difference to a baseline. With one indicator per state the doubly robust value equals the plug-in value exactly (the excess-reward equations are the Poisson equation of the weighted empirical chain), and R computes that plug-in value. The standard error has no reference and is not compared. Not covered: linear / callable features (the estimator is then not a plug-in), several trajectories, an estimated propensity."
+ },
+ "marginal_policy_effect": {
+  "status": "bit-exact",
+  "reference": "base R lm / glm and sandwich::NeweyWest (Bartlett long-run variance)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "estimate, standard error and per-treatment effect 1e-10 relative with a known propensity (observed 2e-14), 1e-8 with the logit propensity (Newton stop; observed 1e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "horizon = 3 on one trajectory of 700 periods, one numeric covariate, default hac_lags (9). Forward sums, lm() of the forward sum on the covariate among untreated periods, psi = W r - (1 - W) e/(1 - e) r, standard error = sqrt(NeweyWest(lm(psi ~ 1), lag = 9, prewhite = FALSE, adjust = FALSE)). Known propensity column and glm logit. Not covered: several trajectories (lag products are cut at trajectory ends), categorical covariates. The reference is a composition of R pieces written for this fixture."
+ },
+ "identify_transport": {
+  "status": "bit-exact",
+  "reference": "R dosearch::dosearch (do-calculus search with transportability nodes, heuristic = FALSE)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "dosearch": "1.1.0"
+  },
+  "tolerance": "exact agreement of the decision on 160 of 160 selection diagrams",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/_fixtures/dec20_graph2_R.json",
+   "tests/reference_parity/_fixtures/_generate_dec20_graph2_R.R"
+  ],
+  "note": "Every DAG on W, X, M, Y in which X reaches Y, with one selection node into one variable. dosearch is given StatsPAI's data design: p(W, M, Y | do(X), S) from the source and the joint distribution of the non-descendants of X in the target. Both declare the same 104 effects transportable; an empty admissible set coincides with dosearch's direct-transport formula p(Y | do(X), S) (70 diagrams) and a non-empty one with a formula that weights by a target margin (34). No numbers are estimated: the comparison is of decisions and formula type. causaleffect::transport (in test_misc_sens_R_parity.py) answers a different question, with observational outcome data in the target. Not covered: several selection nodes, sets of treatments or outcomes, latent confounders (bidirected edges)."
+ },
+ "transport_generalize": {
+  "status": "bit-exact",
+  "reference": "R glm + quantile(type = 7) + sandwich::vcovHC(HC0)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "1e-12 relative on effect, standard error, effective sample size and source effect (observed 7e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_graph2_parity.py",
+   "tests/reference_parity/test_misc_sens_R_parity.py",
+   "tests/reference_parity/_fixtures/misc_sens_R.json",
+   "tests/reference_parity/_generate_misc_sens_R.R"
+  ],
+  "note": "Thin wrapper around transport_weights_fn (already graded on the same fixture): inverse-odds weights from a logit of source membership, clipped at their 1% / 99% type-7 quantiles, WLS effect and its HC0 sandwich with the weights held fixed. Composition of base-R pieces; no canonical transport package computes this estimator without a treatment model."
+ }
+}

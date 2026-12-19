@@ -1,0 +1,43 @@
+{
+ "proximal_regression": {
+  "kind": "no_reference",
+  "reason": "The estimate adds an inverse-probability-weighted residual term, with a logit of D on (Z, X), to the linear outcome-bridge coefficient. No R or Stata package computes that combination; the proximal doubly robust estimator of Cui et al. uses a treatment bridge instead and is not released in R either.",
+  "checked": "CRAN PCL 1.0: pclfit(method = 'PIPW') and pclfit(method = 'PDR') return 'Chosen methods not supported yet' (run 2026-12-20), only 'POR' runs. pci2s 0.1.0 (GitHub KenLi93/pci2s) exports two-stage estimators only. `ssc describe proximal` and `ssc describe pci` r(601); `search proximal causal, all` no matches.",
+  "nearest_reference": "pci2s::p2sls.lm and PCL::pclfit(method = 'POR'): the outcome-bridge stage. bridge_coefs matches p2sls.lm and ivreg to 1e-10 and PCL to 1e-6 (PCL solves the moment numerically).",
+  "evidence": "tests/reference_parity/test_dec20_graph2_parity.py::test_proximal_regression_bridge_matches_p2sls_and_pcl (bridge stage vs R); tests/reference_parity/test_frontier_known_truth_recovery.py (known-truth recovery of the ATE)."
+ },
+ "fortified_pci": {
+  "kind": "no_reference",
+  "reason": "No R or Stata implementation of fortified proximal inference exists, and the function does not implement the published estimator: it returns the equal-weight mean of the proximal 2SLS coefficient and the OLS coefficient of Y on (D, Z, X), with a bootstrap standard error.",
+  "checked": "CRAN available.packages() 2026-12-20: 'proxim' matches approximator, ftaproxim, proximetricsR, Proximum and 'fortif' matches ggfortify, none of them proximal inference; `gh search repos \"fortified proximal\"` no results; `ssc describe proximal` r(601).",
+  "nearest_reference": "pci2s::p2sls.lm for the bridge half and lm for the regression half: 0.5 * p2sls + 0.5 * lm reproduces the estimate to 1e-10.",
+  "evidence": "tests/reference_parity/test_dec20_graph2_parity.py::test_fortified_pci_is_the_mean_of_p2sls_and_ols; tests/reference_parity/test_proximal_parity.py (known-truth DGPs; with a binary treatment that file itself records the estimate as lying between the naive and the true effect)."
+ },
+ "bidirectional_pci": {
+  "kind": "no_reference",
+  "reason": "No R or Stata package implements bidirectional proximal inference, and the function does not implement the published estimator: it returns the equal-weight mean of the proximal 2SLS coefficient and an inverse-probability-weighted contrast whose propensity is scikit-learn's ridge-penalised logit of D on (Z, X).",
+  "checked": "CRAN available.packages() 2026-12-20: no package; GitHub Jiaqi-Min/Bidirectional-Proximal-Causal-Inference holds the paper's simulation and data-analysis scripts (file list read, no package, no licence file, not run); `ssc describe proximal` r(601).",
+  "nearest_reference": "pci2s::p2sls.lm for the bridge half: 2 * estimate minus the IPW half equals the p2sls coefficient to 1e-8.",
+  "evidence": "tests/reference_parity/test_dec20_graph2_parity.py::test_bidirectional_pci_bridge_half_matches_p2sls; tests/reference_parity/test_proximal_parity.py (known-truth DGPs; with a binary treatment that file itself records the estimate as lying between the naive and the true effect)."
+ },
+ "causal_policy_forest": {
+  "kind": "stochastic",
+  "reason": "A subsampled ensemble of scikit-learn classification trees fitted to labels from gradient-boosted AIPW scores: every stage depends on scikit-learn's learners and random streams, and no R or Stata package builds this estimator.",
+  "checked": "R policytree 1.2.5 (installed, interface read): policy_tree / hybrid_policy_tree search one depth-limited tree exactly over a supplied score matrix, no forest and no vote; Stata `ssc describe policytree` r(0) is the same single-tree search. `gh search repos \"causal policy forest\"` and `\"policy forest language:R\"` returned nothing relevant.",
+  "nearest_reference": "policytree::policy_tree: exact optimisation of the summed scores by one tree, where StatsPAI classifies the argmax label with greedy CART on subsamples and votes; a different rule even given the same scores.",
+  "evidence": "tests/reference_parity/test_ope_parity.py (recovers the known optimal policy on a deterministic DGP)."
+ },
+ "sharp_ope_unobserved": {
+  "kind": "no_reference",
+  "reason": "A closed-form box bound: each importance weight ranges over [pi/(Gamma e), Gamma pi/e] and the bound takes the endpoint by the sign of the reward. No R or Stata package computes bounds on an off-policy value under a sensitivity model.",
+  "checked": "CRAN available.packages() 2026-12-20: no package for off-policy evaluation under confounding ('off.?policy|ope$' matches nothing relevant); `ssc describe ope` r(601); `search off-policy, all` 9 unrelated hits; GitHub: CausalML/confounding-robust-policy-improvement and angelamzhou/conf-robust-ope-sequential are Python.",
+  "nearest_reference": "Python CausalML/confounding-robust-policy-improvement (normalised weights under the odds-ratio marginal sensitivity model, a different bound).",
+  "evidence": "tests/reference_parity/test_ope_parity.py (Gamma = 1 collapses to the mean reward under the logging policy, the bounds widen monotonically in Gamma and contain the point estimate, and scale as Gamma and 1/Gamma for non-negative rewards)."
+ },
+ "rwd_rct_concordance": {
+  "kind": "no_reference",
+  "reason": "Three lines of arithmetic on user-supplied summaries (is the real-world estimate inside the trial's normal interval, the relative difference, the z ratio). There is no R or Stata command for it and nothing to estimate.",
+  "checked": "CRAN available.packages() 2026-12-20: 'concordan' matches concordance (trade classifications) and ConcordanceTest (rank concordance), neither a trial-versus-real-world agreement card; `ssc describe` not applicable (no estimator); the function body read in full (src/statspai/transport/evidence_synthesis.py).",
+  "evidence": "tests/reference_parity/test_closed_form_identities.py::test_rwd_rct_concordance_arithmetic."
+ }
+}

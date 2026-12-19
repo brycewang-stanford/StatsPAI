@@ -1,0 +1,1153 @@
+{
+  "versions": {
+    "R": "R version 4.5.2 (2025-10-31)",
+    "experiment": "1.2.1",
+    "ri2": "0.5.0",
+    "randomizr": "2.0.1",
+    "pci2s": "0.1.0",
+    "PCL": "1.0",
+    "ivreg": "0.6.7",
+    "sandwich": "3.1.1",
+    "pcalg": "2.7.12",
+    "markovchain": "1.2.3",
+    "dosearch": "1.1.0",
+    "pci2s_sha": "6ea47ff82b0381f1e429e399a42cd59eadee5311"
+  },
+  "two_stage": {
+    "group": {
+      "DEY1": 1.0562917466169472,
+      "DEY0": 1.2907751336301823,
+      "SEY1": 0.3508513001098863,
+      "SEY0": 0.58533468712312131,
+      "var.DEY1": 0.026687750641060267,
+      "var.DEY0": 0.019684321310583338,
+      "var.SEY1": 0.07118464523674721,
+      "var.SEY0": 0.036715747430094023
+    },
+    "individual": {
+      "DEY1": 1.0127796748289226,
+      "DEY0": 1.2368408767871455,
+      "SEY1": 0.46296670417218388,
+      "SEY0": 0.68702790613040676,
+      "var.DEY1": 0.024746930237304673,
+      "var.DEY0": 0.019061669975826409,
+      "var.SEY1": 0.064982396731762149,
+      "var.SEY0": 0.042487134514619766
+    }
+  },
+  "spillover": {
+    "fraction": {
+      "threshold": 0.5,
+      "direct": 1.3056919951061807,
+      "spillover": 0.4599692401029653,
+      "total": 1.7656612352091461,
+      "n_t_hi": 118,
+      "n_u_hi": 98,
+      "n_u_lo": 77
+    },
+    "count": {
+      "threshold": 2,
+      "direct": 1.369697056992216,
+      "spillover": 0.46916993754666209,
+      "total": 1.838866994538878,
+      "n_t_hi": 126,
+      "n_u_hi": 105,
+      "n_u_lo": 70
+    },
+    "any": {
+      "threshold": 1,
+      "direct": 1.4712258218139485,
+      "spillover": 0.40639284486181459,
+      "total": 1.877618666675763,
+      "n_t_hi": 160,
+      "n_u_hi": 156,
+      "n_u_lo": 19
+    }
+  },
+  "ri": {
+    "no_effect": {
+      "statistic": 0.59781439964662908,
+      "n_assignments": 3432,
+      "p": {
+        "two-tailed": 0.13636363636363635,
+        "upper": 0.068181818181818177,
+        "lower": 0.93210955710955712
+      }
+    },
+    "no_spillover": {
+      "focal0": [0, 2, 3, 5, 8, 11, 13],
+      "statistic": 2.1697947851040684,
+      "n_assignments": 35,
+      "p": {
+        "two-tailed": 0.37142857142857144,
+        "upper": 0.17142857142857143,
+        "lower": 0.8571428571428571
+      }
+    }
+  },
+  "pci": {
+    "binary_1proxy": {
+      "est": {
+        "intercept": 0.98798477251049266,
+        "D": 1.5331143126852858,
+        "x1": 0.3769777037567707,
+        "x2": -0.95741814770268452,
+        "W": 1.5832081084705694
+      },
+      "se": {
+        "intercept": 0.10389911770170113,
+        "D": 0.1343057631290385,
+        "x1": 0.06025741162811013,
+        "x2": 0.12792569753120461,
+        "W": 0.12818044842164811
+      },
+      "ivreg_D": 1.5331143126852895,
+      "pcl_por": 1.5331144323243537
+    },
+    "continuous_2proxy": {
+      "D": 0.7363703985800748,
+      "D_se": 0.057916199945468802
+    },
+    "continuous_1proxy": {
+      "D": 0.75159899471650826,
+      "D_se": 0.060342392408863431
+    },
+    "binary_2proxy": {
+      "D": 1.6136644878767703,
+      "D_se": 0.11117171226805499,
+      "ols_D": 1.9779230219828603
+    }
+  },
+  "proxy": {
+    "z1": {
+      "rho_d": 0.25025742225348929,
+      "rho_y": 0.51891032371127421,
+      "partial_zy": 0.47097818735031749,
+      "p_indep": 9.1114884927287752e-53,
+      "partial_wd": 0.23519593334735051
+    },
+    "z2": {
+      "rho_d": 0.10727365255111816,
+      "rho_y": 0.35283413449129331,
+      "partial_zy": 0.3780917375207114,
+      "p_indep": 1.2552248285906494e-32,
+      "partial_wd": 0.116221826903189
+    },
+    "w1": {
+      "rho_d": 0.21549644571086427,
+      "rho_y": 0.47232759069801622,
+      "partial_zy": 0.47891954869313402,
+      "p_indep": 7.8484725878427584e-55,
+      "partial_wd": 0.20987918475718673
+    },
+    "w2": {
+      "rho_d": 0.17434870557126211,
+      "rho_y": 0.43008744397960635,
+      "partial_zy": 0.42612894262207851,
+      "p_indep": 3.5346227515763011e-42,
+      "partial_wd": 0.17146242770681877
+    }
+  },
+  "surrogate": {
+    "index": {
+      "estimate": 0.71227279324418635,
+      "se": 0.16358622271036818,
+      "se_experimental_only": 0.16101192638532372
+    },
+    "two_wave": {
+      "estimate": 0.48098590854469636
+    },
+    "proximal": {
+      "estimate": 1.1895621742276656,
+      "beta": {
+        "(Intercept)": 1.1019511600262744,
+        "s1": 2.3977297438045349,
+        "s2": 0.35497687255317334,
+        "x": 0.016153115760848005
+      }
+    }
+  },
+  "mdp": {
+    "value": {
+      "always1": 1.0776594987060604,
+      "always0": 0.72191124997885125,
+      "threshold": 0.90570708997203231
+    },
+    "marginal": {
+      "known": {
+        "estimate": 0.064581621935151892,
+        "per_treatment": 0.12608792854005846,
+        "lags": 9,
+        "se": 0.081849449127920526
+      },
+      "logit": {
+        "estimate": 0.067786598661369546,
+        "per_treatment": 0.13234526405315006,
+        "lags": 9,
+        "se": 0.084231634713973158
+      }
+    }
+  },
+  "transport": [
+    {
+      "id": "g16_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g16_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g16_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g16_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g17_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g17_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g17_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g17_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g18_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g18_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g18_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g18_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g19_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g19_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g19_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g19_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g20_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{W}p(W)p(Y|do(X),W,S,M)"
+    },
+    {
+      "id": "g20_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g20_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g20_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g21_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{W}p(W)p(Y|do(X),W,S,M)"
+    },
+    {
+      "id": "g21_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g21_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g21_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g22_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{W}p(W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g22_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g22_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g22_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g23_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{W}p(W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g23_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g23_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g23_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g24_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g24_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g24_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g24_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g25_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g25_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g25_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g25_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g26_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g26_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g26_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g26_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g27_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g27_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g27_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g27_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g28_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M|do(X),S)p(W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g28_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g28_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g28_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g29_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M|do(X),S)p(W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g29_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g29_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g29_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g30_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g30_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g30_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g30_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g31_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g31_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g31_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g31_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g40_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g40_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g40_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g40_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g41_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g41_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g41_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g41_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g42_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g42_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g42_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g42_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g43_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g43_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g43_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g43_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g44_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M|do(X),S)p(W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g44_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g44_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g44_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g45_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M|do(X),S)p(W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g45_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g45_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g45_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g46_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g46_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g46_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g46_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g47_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g47_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g47_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g47_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g48_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g48_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g48_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M}p(M)p(Y|do(X),M,S,W)"
+    },
+    {
+      "id": "g48_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g49_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g49_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g49_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M}p(M)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g49_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g50_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g50_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g50_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M}p(M)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g50_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g51_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g51_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g51_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M}p(M)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g51_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g52_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{W,M}p(W)p(Y,M|do(X),W,S)"
+    },
+    {
+      "id": "g52_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g52_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M)p(Y,W|do(X),M,S)"
+    },
+    {
+      "id": "g52_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g53_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{W,M}p(W)p(Y,M|do(X),W,S)"
+    },
+    {
+      "id": "g53_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g53_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M)p(Y,W|do(X),M,S)"
+    },
+    {
+      "id": "g53_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g54_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g54_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g54_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M,W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g54_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g55_W",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g55_X",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g55_M",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M,W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g55_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W,M)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g56_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g56_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g56_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g56_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g57_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g57_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g57_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g57_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g58_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g58_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g58_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g58_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g59_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g59_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g59_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g59_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g60_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M|do(X),S)p(W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g60_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g60_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g60_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g61_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(M|do(X),S)p(W)p(Y|do(X),M,W,S)"
+    },
+    {
+      "id": "g61_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g61_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g61_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g62_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g62_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g62_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g62_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g63_W",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "\\sum_{M,W}p(W)p(M,Y|do(X),W,S)"
+    },
+    {
+      "id": "g63_X",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": true,
+      "formula": "p(Y|do(X),S)"
+    },
+    {
+      "id": "g63_M",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    },
+    {
+      "id": "g63_Y",
+      "data": "p(W,M,Y|do(X),S)\np(W)",
+      "identifiable": false,
+      "formula": null
+    }
+  ]
+}

@@ -26,13 +26,14 @@ The errors are heteroskedastic so HC1 and classical differ; the tolerance
 is 1e-9 relative on the estimate and the standard error (observed at most
 2.3e-14 against R and 6e-15 against Stata, i.e. rounding).
 
-Not compared here, and why: ``sp.fortified_pci``, ``sp.bidirectional_pci``
-and ``sp.pci_mtp`` average or rescale bridge estimates and report
-bootstrap standard errors, for which no reference package exists;
-``sp.proximal_regression`` combines a 2SLS bridge with a penalised
-(``C = 1e6``) logistic weight in a form no package implements;
-``sp.select_pci_proxies`` is a ranking heuristic. Their evidence stays the
-known-truth tests in ``test_proximal_parity.py`` and
+Not compared here: ``sp.pci_mtp`` and ``sp.select_pci_proxies`` are held
+against ``pci2s::p2sls.lm`` and ``pcalg`` in
+``test_dec20_graph2_parity.py``, which also pins the bridge stage of
+``sp.proximal_regression``, ``sp.fortified_pci`` and
+``sp.bidirectional_pci`` against ``p2sls.lm``. The estimates of those last
+three add an inverse-probability or regression term in a form no package
+implements (``scripts/parity_ceiling/dec20_graph2.json``); their evidence
+stays the known-truth tests in ``test_proximal_parity.py`` and
 ``test_frontier_known_truth_recovery.py``.
 """
 
