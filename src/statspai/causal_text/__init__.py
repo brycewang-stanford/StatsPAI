@@ -7,11 +7,11 @@ Two methods to start the family:
   user-supplied treatment indicator while controlling for the
   confounding variation captured in the text embedding.
 
-* :func:`llm_annotator_correct` — Egami-Hinck-Stewart-Wei (2024)
-  measurement-error correction for LLM-derived treatment labels.
-  Given a small validation subset where both LLM and human labels
-  exist, debias the downstream regression coefficient via Hausman-
-  style correction.
+* :func:`llm_annotator_correct` — measurement-error correction for
+  LLM-derived regressors.  Given a small validation subset where both
+  LLM and human labels exist, rescale the downstream regression
+  coefficient by regression calibration.  This is not the design-based
+  supervised learning estimator of Egami, Hinck, Stewart & Wei (2023).
 
 Status
 ------

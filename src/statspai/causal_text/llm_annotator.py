@@ -1,17 +1,24 @@
-"""LLM-annotator measurement-error correction (Egami et al. 2023).
+"""Measurement-error correction for a regressor labelled by an LLM.
 
-When a downstream causal estimate uses a *treatment* indicator that
-came from an LLM (or any imperfect classifier) rather than from a
-human, the resulting OLS / IPW / DR coefficient is *attenuated* by the
-LLM's misclassification rate.  Egami, Hinck, Stewart & Wei (2024)
-formalise this and propose corrections that recover the true
-coefficient when a small human-validated subset is available.
+When the regressor of an OLS regression comes from an LLM (or any
+imperfect classifier) rather than from a human, its coefficient is
+biased, usually toward zero.  This module corrects it by regression
+calibration on a human-validated subset: it estimates how the human
+label moves with the LLM label and rescales the coefficient.
 
-This module implements two correction paths:
+This is not design-based supervised learning (DSL), the estimator of
+Egami, Hinck, Stewart & Wei (2023).  DSL builds a doubly robust
+pseudo-label from the known probability that each document was sampled
+for human coding, and stays valid when the LLM's errors depend on the
+outcome or on the covariates.  The correction here needs two assumptions
+that DSL does not: the LLM's error is unrelated to the outcome given the
+true label (non-differential), and the validated rows are representative
+of the full sample.
 
-* **Binary treatment** — Hausman-style correction (Aigner 1973;
-  Hausman, Abrevaya & Scott-Morton 1998).  Under non-differential
-  error, ``E[Y | T_obs]`` moves with ``T_obs`` only through
+The module has three correction paths:
+
+* **Binary treatment.**  Under non-differential error,
+  ``E[Y | T_obs]`` moves with ``T_obs`` only through
   ``P(T_true = 1 | T_obs)``, so
 
       β_obs = [P(T_true=1 | T_obs=1) - P(T_true=1 | T_obs=0)] · β_true.
@@ -24,6 +31,9 @@ This module implements two correction paths:
   balanced treatment with symmetric error rates; in general
   ``λ = (1 - p_01 - p_10) · Var(T_true) / Var(T_obs)``.  ``p_01`` and
   ``p_10`` are still reported as diagnostics.
+
+  With covariates the divisor is the slope of the human label on the LLM
+  label given the covariates, estimated on the validated rows.
 
 * **Multi-class treatment** (``K ≥ 3``) — inverse-confusion-matrix
   correction.  The KxK confusion matrix ``M[i, j] = P(T_obs=j |
@@ -38,7 +48,16 @@ This module implements two correction paths:
   KxK transformation built from ``Q`` (intercept and K-1 contrasts).
   Recovering ``θ_true = T⁻¹ θ_obs`` yields per-class corrected
   contrasts; the head-line ``.estimate`` uses the smallest non-
-  reference class and the full vector ships in ``.detail``.
+  reference class and the full vector ships in ``.detail``.  With
+  covariates the true-class dummies are imputed from a linear calibration
+  on the validated rows and the outcome regression is run on them.
+
+* **Continuous score.**  Regression calibration (Fuller 1987; Carroll et
+  al. 2006).
+
+``method='hausman'`` is the historical name of the two discrete paths.
+Hausman, Abrevaya & Scott-Morton (1998) treat a misclassified *outcome*,
+where the attenuation is ``1 - p_01 - p_10``.
 
 Standard-error options
 ----------------------
@@ -61,11 +80,15 @@ sampling noise, which is of the same order.
 
 References
 ----------
+Related work, not implemented here:
+
 Egami, N., Hinck, M., Stewart, B.M., & Wei, H. (2023). "Using imperfect
 surrogates for downstream inference: Design-based supervised learning
 for social science applications of large language models."  *Advances in
 Neural Information Processing Systems 36 (NeurIPS 2023)*.
 arXiv:2306.04746. [@egami2023imperfect]
+
+Methods used or discussed above:
 
 Hausman, J., Abrevaya, J., & Scott-Morton, F. (1998). "Misclassification
 of the dependent variable in a discrete-response setting."  *Journal of
@@ -1063,13 +1086,21 @@ def llm_annotator_correct(
     bootstrap_seed: Optional[int] = None,
     alpha: float = 0.05,
 ) -> LLMAnnotatorResult:
-    """Correct a downstream causal coefficient for LLM annotation noise.
+    """Correct an OLS coefficient for noise in an LLM-labelled regressor.
 
-    Implements three correction paths sharing the same API:
+    This is regression calibration on a human-validated subset. It is not
+    design-based supervised learning (DSL; Egami et al. 2023), which uses
+    the known probability of human coding and allows the LLM's errors to
+    depend on the outcome. Here the errors must be unrelated to the outcome
+    given the true label, and the validated rows must be representative of
+    the full sample. If either fails the corrected coefficient is biased.
+
+    Three correction paths share the same API:
 
     * **Binary T** — ``β_corrected = β_obs / λ`` with
       ``λ = P(T_true=1 | T_obs=1) - P(T_true=1 | T_obs=0)`` estimated on
-      the validation rows.
+      the validation rows, or by the partial slope of the human label
+      on the LLM label when there are covariates.
     * **Multi-class T** (``K ≥ 3``) — inverse-confusion-matrix
       correction.  The treatment is dummy-encoded with the smallest
       label as reference; per-class contrasts are recovered via a
@@ -1101,7 +1132,8 @@ def llm_annotator_correct(
         Correction method.  ``'auto'`` routes integer-like labels with
         few distinct values to the discrete Hausman / confusion-matrix
         path and anything else to the continuous regression-calibration
-        path.  ``'hausman'`` forces the discrete path; ``'reliability'``
+        path.  ``'hausman'`` (a historical name, see the module
+        docstring) forces the discrete path; ``'reliability'``
         forces the continuous path.
     bootstrap : bool, default False
         If True, run a bias-corrected percentile bootstrap that
@@ -1162,8 +1194,8 @@ def llm_annotator_correct(
 
     References
     ----------
-    Egami, Hinck, Stewart & Wei (NeurIPS 2023) — arXiv:2306.04746.
-    [@egami2023imperfect]
+    Related work, not implemented here: Egami, Hinck, Stewart & Wei
+    (NeurIPS 2023), arXiv:2306.04746. [@egami2023imperfect]
     Hausman, Abrevaya & Scott-Morton (J. Econometrics 1998).
     [@hausman1998misclassification]
     Fuller (1987), *Measurement Error Models*, Wiley —
@@ -1252,7 +1284,7 @@ def llm_annotator_correct(
     diag["method_family"] = (
         "regression-calibration (Fuller 1987; Carroll et al. 2006)"
         if continuous
-        else "llm-annotator-mec (Egami et al. 2023)"
+        else "regression-calibration (misclassified regressor, validated subset)"
     )
     diag["first_order_se"] = first_order_se
     diag["first_order_ci"] = (float(fo_ci_lo), float(fo_ci_hi))
