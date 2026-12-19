@@ -1,28 +1,25 @@
-"""``sp.mhbounds`` against Stata ``rmhbounds`` (Litwok 2020).
+"""``sp.mhbounds`` against Stata ``rmhbounds`` (Litwok; SSC, 2020-07-04).
 
-Data: the frame built by :func:`_frame` (``to_csv``, then Stata
-``import delimited ..., asdouble``) with, in Stata,
+Data: ``_fixtures/mhbounds_data.csv`` (a stratified sample of 400, with the
+columns the options read) and ``_fixtures/mhbounds_pairs.csv`` (120 matched
+pairs), written by ``_generate_mhbounds_data.py``; every column is an
+integer, so both sides read the same values. Reference:
+``_fixtures/mhbounds_Stata.txt``, the matrix ``outmat`` that ``rmhbounds``
+leaves behind, written by ``_generate_mhbounds_Stata.do`` at 17 digits
+(Stata 18 MP).
 
-    gen one = 1
-    gen sup = 1
-    gen sup2 = mod(_n, 5) > 0
-    gen w2 = cond(mod(_n, 7) == 0, 0, w)
-    gen yy = y
-    replace yy = . in 1/3
-
-and ``rmhbounds y, gamma(1.5 2) treated(d) weight(one) support(sup)
-stratum(s)`` (and the variants named in each case). The numbers are the
-columns of ``outmat`` listed with ``format %20.15g``: Q_mh+ and Q_mh- at
-Gamma 1, 1.5 and 2. Stata 18 MP, rmhbounds from SSC.
-
-The statistics are closed-form sums of exact hypergeometric moments, so
-the two programs agree to about 1e-14; the tolerance 1e-10 is far below
-any reportable digit.
+The statistics are closed-form sums of exact noncentral-hypergeometric
+moments, so the two programs agree to about 1e-14; the tolerance 1e-10 is
+far below any reportable digit. Stata forms the p-value as ``1 - normal(Q)``,
+which carries an absolute error of about 1e-16: the p-values are compared
+at 1e-10 relative with an absolute floor of 1e-15 (the smallest, 3e-13,
+therefore to three digits; its Q is compared at 1e-10).
 """
 
 from __future__ import annotations
 
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -30,97 +27,57 @@ import pytest
 
 import statspai as sp
 
+FIX = Path(__file__).parent / "_fixtures"
+GAMMAS = [1.25, 1.5, 2.0, 3.0]
 
-def _frame() -> pd.DataFrame:
-    rng = np.random.default_rng(11)
-    n = 400
-    s = rng.integers(1, 9, size=n)
-    d = (rng.uniform(size=n) < 0.25 + 0.05 * (s % 3)).astype(int)
-    y = (rng.uniform(size=n) < 0.3 + 0.04 * s + 0.15 * d).astype(int)
-    w = np.where(d == 1, 1, rng.integers(1, 4, size=n))
-    df = pd.DataFrame({"y": y, "d": d, "s": s, "w": w, "one": 1, "sup": 1})
-    i = np.arange(1, n + 1)
-    df["sup2"] = (i % 5 > 0).astype(int)
-    df["w2"] = np.where(i % 7 == 0, 0, df["w"])
-    df["yy"] = df["y"].astype(float)
-    df.loc[:2, "yy"] = np.nan
-    return df
-
-
-# (y, stratum, weight, support) -> Stata Q_mh+ at Gamma 1, 1.5, 2 and
-# Q_mh- at 1.5, 2 (None = not listed)
-_STATA = {
-    ("y", "s", "one", "sup"): (
-        1.61754542976346,
-        -0.0622731138674362,
-        1.1983048108322,
-        3.4280587539066,
-        4.74533099881973,
-    ),
-    ("y", "s", "w", "sup"): (
-        1.61754542976346,
-        -0.0622731138674362,
-        1.1983048108322,
-        3.4280587539066,
-        4.74533099881973,
-    ),
-    ("y", None, "one", "sup"): (
-        1.42539571859354,
-        0.179598198240066,
-        1.47452792884245,
-        3.27577779208638,
-        4.61750572208993,
-    ),
-    ("y", "s", "one", "sup2"): (
-        1.13217427899595,
-        0.199135688245441,
-        None,
-        2.73984019250165,
-        None,
-    ),
-    ("y", "s", "w2", "sup"): (
-        1.46352077994362,
-        -0.0262606856092289,
-        None,
-        3.16681032395823,
-        None,
-    ),
-    ("yy", "s", "one", "sup"): (
-        1.53433752889056,
-        0.0149894160371269,
-        None,
-        3.33834699257653,
-        None,
-    ),
+# case -> (file, outcome, strata, weights, support)
+CASES = {
+    "strata": ("mhbounds_data.csv", "y", "s", "one", "sup"),
+    "strata_w": ("mhbounds_data.csv", "y", "s", "w", "sup"),
+    "pooled": ("mhbounds_data.csv", "y", None, "one", "sup"),
+    "strata_sup2": ("mhbounds_data.csv", "y", "s", "one", "sup2"),
+    "strata_w2": ("mhbounds_data.csv", "y", "s", "w2", "sup"),
+    "strata_yy": ("mhbounds_data.csv", "yy", "s", "one", "sup"),
+    "pairs": ("mhbounds_pairs.csv", "y", "pair", None, None),
 }
 
 
-@pytest.mark.parametrize("case", list(_STATA))
-def test_mhbounds_matches_rmhbounds(case) -> None:
-    yv, strata, wt, sup = case
+@pytest.fixture(scope="module")
+def stata():
+    out: dict = {}
+    text = (FIX / "mhbounds_Stata.txt").read_text(encoding="utf-8")
+    for line in text.splitlines():
+        if line.startswith("#"):
+            continue
+        name, *nums = line.split()
+        out.setdefault(name, []).append([float(v) for v in nums])
+    return {k: np.array(v) for k, v in out.items()}
+
+
+def _run(case):
+    file, y, strata, weights, support = CASES[case]
+    data = pd.read_csv(FIX / file)
     with warnings.catch_warnings():
         # non-0/1 weights and dropped missing outcomes warn by design
         warnings.simplefilter("ignore", UserWarning)
-        det = sp.mhbounds(
-            _frame(), yv, "d", strata, gamma=[1.5, 2.0], weights=wt, support=sup
+        return sp.mhbounds(
+            data, y, "d", strata, gamma=GAMMAS, weights=weights, support=support
         ).detail
-    q1, qp15, qp2, qm15, qm2 = _STATA[case]
-    got = [
-        det.Q_mh_plus[0],
-        det.Q_mh_plus[1],
-        det.Q_mh_plus[2],
-        det.Q_mh_minus[1],
-        det.Q_mh_minus[2],
-    ]
-    for g, ref in zip(got, (q1, qp15, qp2, qm15, qm2)):
-        if ref is not None:
-            assert g == pytest.approx(ref, abs=1e-10)
 
 
-def test_mhbounds_pvalues_match_rmhbounds() -> None:
-    det = sp.mhbounds(_frame(), "y", "d", "s", gamma=[1.5, 2.0]).detail
-    # Stata outmat p_mh+ / p_mh- at Gamma 1.5 and 2 (stratum(s), weight(one))
-    assert det.p_mh_plus[1] == pytest.approx(0.524827330531936, abs=1e-12)
-    assert det.p_mh_minus[1] == pytest.approx(0.000303956938994987, abs=1e-14)
-    assert det.p_mh_plus[2] == pytest.approx(0.115399187203453, abs=1e-12)
-    assert det.p_mh_minus[2] == pytest.approx(1.0408282646868e-06, rel=1e-9)
+@pytest.mark.parametrize("case", sorted(CASES))
+def test_mhbounds_matches_rmhbounds(stata, case) -> None:
+    ref = stata[case]
+    det = _run(case)
+    # Gamma = 1 is always the first row on both sides
+    np.testing.assert_allclose(det["Gamma"], ref[:, 0], rtol=0, atol=0)
+    np.testing.assert_allclose(det["Q_mh_plus"], ref[:, 1], rtol=1e-10, atol=1e-12)
+    np.testing.assert_allclose(det["Q_mh_minus"], ref[:, 2], rtol=1e-10, atol=1e-12)
+    np.testing.assert_allclose(det["p_mh_plus"], ref[:, 3], rtol=1e-10, atol=1e-15)
+    np.testing.assert_allclose(det["p_mh_minus"], ref[:, 4], rtol=1e-10, atol=1e-15)
+
+
+def test_unit_weights_and_control_weights_agree(stata) -> None:
+    # rmhbounds reads weight() only to tell matched rows from unmatched ones
+    np.testing.assert_allclose(stata["strata"], stata["strata_w"], rtol=1e-14)
+    pd.testing.assert_frame_equal(_run("strata"), _run("strata_w"))

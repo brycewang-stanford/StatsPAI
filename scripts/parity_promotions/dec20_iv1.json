@@ -1,0 +1,327 @@
+{
+ "rotemberg_summary": {
+  "status": "bit-exact",
+  "reference": "Stata bartik_weight + ch_weak (Goldsmith-Pinkham, Sorkin and Swift), the steps of their make_rotemberg_summary_ADH.do",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "bartik_weight": "GitHub paulgp/bartik-weight, code/bartik_weight.ado and code/ch_weak.ado"
+  },
+  "tolerance": "industry aggregates (alpha, g, beta, F, share) and panels A, C, E 1e-11 relative; panel B 1e-12 absolute; Anderson-Rubin interval ends 1e-9 absolute",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_rotemberg_summary_Stata_parity.py",
+   "tests/reference_parity/_fixtures/rotemberg_summary_Stata.json",
+   "tests/reference_parity/_fixtures/_generate_rotemberg_summary_Stata.do"
+  ],
+  "note": "Synthetic two-period panel with controls, weights and clustering; Stata run with `set type double` (the authors' do-file leaves generated variables float). The top-five table, the by-year and by-sign breakdowns and the per-industry AR intervals are all compared. The published ADH table is a second check that runs only when the GPSS replication inputs are present locally."
+ },
+ "confounder_adjust": {
+  "status": "bit-exact",
+  "reference": "R tipr::adjust_coef, adjust_coef_with_binary, adjust_rr, adjust_rr_with_binary, adjust_or, adjust_hr, adjust_hr_with_binary",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "tipr": "1.0.2"
+  },
+  "tolerance": "1e-12 relative (closed forms)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_barrett_causal_inference_in_r_parity.py",
+   "tests/reference_parity/_fixtures/barrett_causal_inference_in_r_R.json",
+   "tests/reference_parity/_fixtures/_generate_barrett_causal_inference_in_r.R"
+  ],
+  "note": "Difference scale with a continuous and with a binary confounder; ratio scale (RR, and OR / HR with and without the common-outcome square-root transformation). The function reports no standard error: a confidence limit is adjusted the same way as the point estimate, which the test checks."
+ },
+ "confounder_tip": {
+  "status": "bit-exact",
+  "reference": "R tipr::tip_coef, tip_with_continuous, tip_with_binary, tip_hr, tip_or_with_binary",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "tipr": "1.0.2"
+  },
+  "tolerance": "1e-12 relative (closed forms)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_barrett_causal_inference_in_r_parity.py",
+   "tests/reference_parity/_fixtures/barrett_causal_inference_in_r_R.json",
+   "tests/reference_parity/_fixtures/_generate_barrett_causal_inference_in_r.R"
+  ],
+  "note": "Each unknown solved for in turn (exposure-confounder effect, confounder-outcome effect, either prevalence, number of confounders), on the difference and ratio scales, including a protective effect and the common-outcome HR / OR transformations."
+ },
+ "dwtest": {
+  "status": "bit-exact",
+  "reference": "R lmtest::dwtest (exact = FALSE; exact = TRUE with iterations = 5000) and CompQuadForm::imhof on the eigenvalues of MAM; statistic also Stata estat dwatson",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "lmtest": "0.9.40",
+   "CompQuadForm": "1.4.4",
+   "Stata": "18 MP"
+  },
+  "tolerance": "statistic 1e-12; normal-approximation p-values 1e-9 relative; exact p-values 1e-9 relative (absolute floor 1e-12) against Imhof and against Pan's series with 5000 terms in the 60-row regression",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_regdiag_parity.py",
+   "tests/reference_parity/_fixtures/regdiag_R.json",
+   "tests/reference_parity/_fixtures/regdiag_Stata.txt",
+   "tests/reference_parity/_fixtures/_generate_regdiag_R.R",
+   "tests/reference_parity/_fixtures/_generate_regdiag_Stata.do",
+   "tests/reference_parity/_fixtures/regdiag_data.csv"
+  ],
+  "note": "Three alternatives, a 60-row and a 150-row regression and an intercept-only model. R's default exact p-value sums 15 terms of Pan's series and is 3.5e-4 (relative) away from the converged value on these data; it is pinned at 1e-3. In the 150-row regression Pan's series is still 9e-6 away after 5000 terms (1.4e-6 after 500000), so that comparison is at 2e-5 and Imhof's value is the tight reference. Stata reports the statistic only. Weighted fits are refused and not compared."
+ },
+ "gqtest": {
+  "status": "bit-exact",
+  "reference": "R lmtest::gqtest",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "lmtest": "0.9.40"
+  },
+  "tolerance": "statistic and p-value 1e-9 relative, degrees of freedom exact",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_regdiag_parity.py",
+   "tests/reference_parity/_fixtures/regdiag_R.json",
+   "tests/reference_parity/_fixtures/regdiag_Stata.txt",
+   "tests/reference_parity/_fixtures/_generate_regdiag_R.R",
+   "tests/reference_parity/_fixtures/_generate_regdiag_Stata.do",
+   "tests/reference_parity/_fixtures/regdiag_data.csv"
+  ],
+  "note": "Thirteen configurations: data order, ordering by a regressor or an external series, point as a share and as a row number, fraction as a share and as a count, and the three alternatives. R only; no Stata comparison was made."
+ },
+ "estat": {
+  "status": "aligned",
+  "reference": "Stata estat hettest / imtest / ovtest / bgodfrey / durbinalt / archlm / dwatson / vif / ic, linktest and regress, beta; R lmtest::bptest, resettest, bgtest, gqtest, car::vif, shapiro.test, tseries::jarque.bera.test",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "lmtest": "0.9.40",
+   "car": "3.1.5",
+   "tseries": "0.10.61"
+  },
+  "tolerance": "1e-9 relative on statistics and p-values, except: RESET and linktest 1e-8; Stata's built-in estat ovtest and estat imtest 5e-6 (see note); Shapiro-Wilk 1e-6 / 1e-5",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_regdiag_parity.py",
+   "tests/reference_parity/_fixtures/regdiag_R.json",
+   "tests/reference_parity/_fixtures/regdiag_Stata.txt",
+   "tests/reference_parity/_fixtures/_generate_regdiag_R.R",
+   "tests/reference_parity/_fixtures/_generate_regdiag_Stata.do",
+   "tests/reference_parity/_fixtures/regdiag_data.csv",
+   "tests/reference_parity/test_textbook_methods_stata_parity.py",
+   "tests/reference_parity/test_stata_default_options_parity.py",
+   "tests/reference_parity/test_iv_stata_commands_parity.py",
+   "tests/reference_parity/test_didregress_stata.py",
+   "tests/reference_parity/test_glm_gee_b7_parity.py"
+  ],
+  "note": "Graded on the tests after sp.regress compared here in every documented variant (hettest: fitted / rhs / named variables, normal / iid / F forms; white; imtest; RESET on fitted values and on regressors; bgodfrey with zero fill and nomiss0; durbinalt; archlm; dwatson; vif; beta; ic; linktest; normality). Aligned, not bit-exact, for one located reason: Stata's estat ovtest and estat imtest (skewness and kurtosis parts) are accurate to about 1e-6 only. The same statistics computed in Stata from explicit double variables with regress and test agree with sp.estat to 1e-9 (the *_byhand keys of the fixture), and so do R resettest and an explicit pair of lm fits. Two conventions are pinned in the test: `estat bgodfrey, small` is the chi-squared statistic divided by the lags, while version='fstat' is the F statistic of the auxiliary regression (R bgtest(type='F'), Stata durbinalt, small); bgtest(fill=NA) uses an uncentred R-squared and is not reproduced (fill='drop' is Stata's nomiss0). The IV, DiD, VAR, classification and goodness-of-fit subcommands are compared with Stata in the other listed tests; 'leverage' in test_linear_model_extensions_parity.py. The dynamic-panel subcommands and 'all' are not part of this grade."
+ },
+ "hausman": {
+  "status": "bit-exact",
+  "reference": "Stata hausman (plain, sigmamore, sigmaless, alleqs, constant)",
+  "reference_versions": {
+   "Stata": "18 MP"
+  },
+  "tolerance": "chi-squared 1e-8 relative after xtreg / regress (observed 1e-12) and 1e-6 after mlogit (observed 4e-7, two iterative fits); p-values 1e-7; degrees of freedom exact",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_hausman_generic_parity.py",
+   "tests/reference_parity/_fixtures/hausman_generic_Stata.txt",
+   "tests/reference_parity/_fixtures/_generate_hausman_generic_Stata.do",
+   "tests/reference_parity/test_hausman_mlogit_stata.py",
+   "tests/reference_parity/_fixtures/hausman_mlogit_stata.json",
+   "tests/reference_parity/test_textbook_methods_stata_parity.py"
+  ],
+  "note": "Fixed effects against random effects and against pooled least squares on two panels, each with the three variance options; the IIA test after mlogit over all equations with and without the constants; 2SLS against OLS with sigmamore. Where the plain statistic is negative Stata prints a p-value of 1; here the p-value is missing and the result is flagged inconclusive, so only the statistic is compared there."
+ },
+ "hausman_test": {
+  "status": "bit-exact",
+  "reference": "Stata xtreg, fe / xtreg, re and hausman fe re (plain and sigmamore)",
+  "reference_versions": {
+   "Stata": "18 MP"
+  },
+  "tolerance": "coefficients and chi-squared 1e-6 relative; p-value 1e-5",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_hausman_stata_parity.py",
+   "tests/reference_parity/_fixtures/hausman_stata.json",
+   "tests/reference_parity/_fixtures/_generate_hausman_stata.do"
+  ],
+  "note": "Two 100 x 8 panels, one where the unit effect is independent of the regressors and one where it is not (negative plain statistic, decided by sigmamore). The fixed- and random-effects coefficients behind the test are compared too. The fixture stores 15 significant digits."
+ },
+ "kitagawa_test": {
+  "status": "aligned",
+  "reference": "R ivcheck::iv_kitagawa (statistic only)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ivcheck": "0.1.3"
+  },
+  "tolerance": "statistic 1e-12 relative (observed 1e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_kitagawa_parity.py",
+   "tests/reference_parity/_fixtures/kitagawa_R.json",
+   "tests/reference_parity/_fixtures/_generate_kitagawa_R.R",
+   "tests/reference_parity/_fixtures/kitagawa_data.csv"
+  ],
+  "note": "Aligned, not bit-exact: only the deterministic core is compared. The variance-weighted statistic at four trimming constants and the unweighted statistic (R's number rebuilt with its two scale factors) on three samples, with the instrument coded either way, on a common grid of 40 outcome values. The p-value is not compared: ivcheck draws a multiplier bootstrap around each arm, sp.kitagawa_test resamples from the pooled sample. ivcheck is a third-party implementation published on CRAN in December 2026, not the author's code. Fixed in this round: the inequalities were checked over half-lines only and as if Z = 1 always raised take-up."
+ },
+ "mhbounds": {
+  "status": "bit-exact",
+  "reference": "Stata rmhbounds (Litwok, SSC)",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "rmhbounds": "SSC distribution date 20200704"
+  },
+  "tolerance": "Q_mh+ and Q_mh- 1e-10 relative; p-values 1e-10 relative with an absolute floor of 1e-15 (Stata forms 1 - normal(Q))",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_mhbounds_parity.py",
+   "tests/reference_parity/_fixtures/mhbounds_Stata.txt",
+   "tests/reference_parity/_fixtures/_generate_mhbounds_Stata.do",
+   "tests/reference_parity/_fixtures/mhbounds_data.csv",
+   "tests/reference_parity/_fixtures/mhbounds_pairs.csv"
+  ],
+  "note": "Gamma 1, 1.25, 1.5, 2 and 3 in seven configurations: strata, no strata, a support indicator, weights with zeros, missing outcomes, and 120 matched pairs. Becker and Caliendo's mhbounds (Stata Journal st0121, large-sample moments) is a different approximation and is not compared; `ssc describe mhbounds` returns r(601)."
+ },
+ "amplify": {
+  "status": "bit-exact",
+  "reference": "R iTOS::amplify",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "iTOS": "1.0.3",
+   "weightedRank": "0.7.0",
+   "senstrat": "1.0.3",
+   "sensitivitymv": "1.4.4"
+  },
+  "tolerance": "1e-14 relative (closed form)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rosenbaum_itos_parity.py",
+   "tests/reference_parity/_fixtures/rosenbaum_itos_R.json",
+   "tests/reference_parity/_fixtures/_generate_rosenbaum_itos.R"
+  ],
+  "note": "A scalar and a vector of lambda values. No standard error exists for this quantity."
+ },
+ "evidence_factors": {
+  "status": "bit-exact",
+  "reference": "R weightedRank::ef2C",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "iTOS": "1.0.3",
+   "weightedRank": "0.7.0",
+   "senstrat": "1.0.3",
+   "sensitivitymv": "1.4.4"
+  },
+  "tolerance": "the two factor p-values and the combined p-value 1e-6 relative with an absolute floor of 2e-15 (R forms 1 - pnorm)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rosenbaum_itos_parity.py",
+   "tests/reference_parity/_fixtures/rosenbaum_itos_R.json",
+   "tests/reference_parity/_fixtures/_generate_rosenbaum_itos.R"
+  ],
+  "note": "Five configurations: two (gamma, upsilon) pairs, Fisher's combination (trunc = 1), range scaling with scores 1:3 and a named phi, and the lower-tail alternative, on 207 blocks of a treated individual and two controls."
+ },
+ "noether_test": {
+  "status": "bit-exact",
+  "reference": "R iTOS::noether",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "iTOS": "1.0.3",
+   "weightedRank": "0.7.0",
+   "senstrat": "1.0.3",
+   "sensitivitymv": "1.4.4"
+  },
+  "tolerance": "pair counts exact; p-value bound 1e-10 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rosenbaum_itos_parity.py",
+   "tests/reference_parity/_fixtures/rosenbaum_itos_R.json",
+   "tests/reference_parity/_fixtures/_generate_rosenbaum_itos.R"
+  ],
+  "note": "The sign test (f = 0), the top third of pairs, the two-sided and the lower-tail versions. gamma_critical has no counterpart in R and is checked by the identity that the bound equals alpha there."
+ },
+ "rosenbaum_stratified": {
+  "status": "bit-exact",
+  "reference": "R senstrat::senstrat (methods RK and BU, detail = TRUE), senstrat::sen2sample and senstrat::hodgeslehmann",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "iTOS": "1.0.3",
+   "weightedRank": "0.7.0",
+   "senstrat": "1.0.3",
+   "sensitivitymv": "1.4.4"
+  },
+  "tolerance": "deviate, expectation and variance 1e-9 relative against method RK; deviate 1e-6 against method BU (BiasedUrn's own precision); statistic 1e-12",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rosenbaum_itos_parity.py",
+   "tests/reference_parity/_fixtures/rosenbaum_itos_R.json",
+   "tests/reference_parity/_fixtures/_generate_rosenbaum_itos.R"
+  ],
+  "note": "819 small blocks and eight large strata, both bounds (Taylor and separable), raw scores, ranks and aligned ranks, both alternatives, and the single-stratum case against sen2sample. align='hl' and the M-estimate alignments are covered by tests/test_rosenbaum_itos_pass.py, not by a reference."
+ },
+ "truncated_product": {
+  "status": "bit-exact",
+  "reference": "R sensitivitymv::truncatedP",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "iTOS": "1.0.3",
+   "weightedRank": "0.7.0",
+   "senstrat": "1.0.3",
+   "sensitivitymv": "1.4.4"
+  },
+  "tolerance": "1e-9 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rosenbaum_itos_parity.py",
+   "tests/reference_parity/_fixtures/rosenbaum_itos_R.json",
+   "tests/reference_parity/_fixtures/_generate_rosenbaum_itos.R"
+  ],
+  "note": "Five sets of p-values with trunc = 0.2 (default), 0.1 and 1; trunc = 1 is also checked against Fisher's method. A p-value and nothing else: no standard error exists."
+ }
+}

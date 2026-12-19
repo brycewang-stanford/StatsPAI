@@ -1,0 +1,16 @@
+{
+ "diagnose_result": {
+  "kind": "not_numeric",
+  "reason": "An orchestrator: it reads the model type of a fitted result and runs the diagnostics that apply (sp.estat tests after OLS, first-stage and overidentification tests after IV, and so on), returning their results in one dictionary. It computes no statistic of its own, so there is nothing to compare beyond the tests it calls.",
+  "checked": "Read src/statspai/diagnostics/battery.py: every number in the output comes from a called diagnostic. The regression tests it dispatches to are compared with Stata and R in tests/reference_parity/test_regdiag_parity.py (sp.estat) in this round.",
+  "nearest_reference": "None: Stata and R have no single command that selects diagnostics by estimator.",
+  "evidence": "tests/test_diagnose_result_closed_loop.py, tests/test_diagnose_batteries_sprint_b.py, tests/reference_parity/test_oct2026_fifth_pass.py"
+ },
+ "causal_gap": {
+  "kind": "no_reference",
+  "reason": "The critical causal gap of Schuler and van der Laan is the distance from the nearer confidence limit to the null (or to a threshold), on the difference or the ratio scale. It is arithmetic on an estimate and its interval, and no R or Stata command computes it.",
+  "checked": "CRAN package database of 2026-12-20 (cloud.r-project.org/web/packages/packages.rds): no title or description matches 'causal gap'. Stata: `ssc describe causalgap` r(601); `search causal gap, all` returns two unrelated packages (ardlflex, pidid).",
+  "nearest_reference": "R tipr and EValue parametrise the violation (a confounder of given strength) and answer a different question; sp.confounder_tip and sp.evalue are their counterparts.",
+  "evidence": "tests/reference_parity/test_causal_gap_known_values.py: the worked numbers of the source text and the closed form on both scales."
+ }
+}
