@@ -33,5 +33,26 @@
   "checked": "DeclareDesign 2.0.0 redesign() run on a three-parameter design: crossed (3 x 2), paired (.expand = FALSE) and single-value calls give the same set of parameter combinations as sp.redesign. The order differs (R varies the first parameter fastest, StatsPAI the last) and the R argument is .expand where ours is expand.",
   "nearest_reference": "DeclareDesign::redesign",
   "evidence": "tests/reference_parity/test_dec20_design1_parity.py::test_redesign_gives_the_parameter_grid_of_declaredesign (frozen grids from R in dec20_design1_R.json)."
+ },
+ "support_points": {
+  "kind": "stochastic",
+  "reason": "The points come from a stochastic search, so two seeds of one package already differ. A 40-seed study finds the same mean energy distance as R support, but its pre-stated margin (2 percent) is nearly as wide as the gap to a plain random subsample (2.9 percent), so it does not establish equivalence in a useful sense.",
+  "checked": "support 0.1.7 (CRAN archive) built and run, 40 seeds a side, 25 points for a 500 x 2 sample: mean energy distance 1.68328 (StatsPAI) against 1.68359 (support), difference -0.018 percent. The tighter bound in the test (10 percent of the gap to a random subsample) was chosen after the data were seen, so no T3 grade is claimed.",
+  "nearest_reference": "R support::sp, the same criterion with another search",
+  "evidence": "tests/reference_parity/test_dec20_design1_parity.py (seed study, a screen); tests/reference_parity/test_joseph_doe_parity.py (the criterion itself at rounding error against twinning::energy)."
+ },
+ "randomize": {
+  "kind": "stochastic",
+  "reason": "The output is a random assignment drawn with NumPy's generator, which cannot equal R's unit by unit, and the function estimates nothing. What the design fixes, the number of units per arm and block, is equal to randomizr's exactly.",
+  "checked": "randomizr 2.0.1 run on ten designs (block_ra, complete_ra, cluster_ra, block_and_cluster_ra): arm counts equal where N p is whole, the same smallest and largest count otherwise; shares within five Monte Carlo standard errors of declare_ra's probabilities.",
+  "nearest_reference": "R randomizr, the same designs with another random number generator",
+  "evidence": "tests/reference_parity/test_dec20_design1_parity.py; tests/reference_parity/test_random_sample_randomizr_parity.py."
+ },
+ "random_sample": {
+  "kind": "stochastic",
+  "reason": "The output is a random sample drawn with NumPy's generator, which cannot equal R's unit by unit, and the function estimates nothing. The sample size per stratum, which the design fixes, is equal to randomizr's exactly.",
+  "checked": "randomizr 2.0.1 run on five designs (strata_rs, complete_rs, cluster_rs): sizes equal where the design fixes them, the same floor and ceiling otherwise.",
+  "nearest_reference": "R randomizr, the same designs with another random number generator",
+  "evidence": "tests/reference_parity/test_dec20_design1_parity.py; tests/reference_parity/test_random_sample_randomizr_parity.py."
  }
 }

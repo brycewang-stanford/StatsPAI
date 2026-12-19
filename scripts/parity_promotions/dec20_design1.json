@@ -187,44 +187,6 @@
   ],
   "note": "The deterministic part of a declared design: with a model step that returns a frozen data set of 80 units (potential outcomes, assignment, revealed outcome) nothing random is left, and the inquiry (mean of Y1 - Y0) and both formula estimators (Y ~ Z and Y ~ Z + X, HC2, t with n - k degrees of freedom) are those of DeclareDesign on the same bytes. The random steps draw with NumPy and cannot equal R's draws: the diagnosands of the two packages' own simulations of the same design agree within three combined Monte Carlo standard errors in test_design_diagnosis_parity.py, which is a screen and not part of this grade."
  },
- "randomize": {
-  "status": "aligned",
-  "reference": "R randomizr::block_ra (block_prob, block_m, block_m_each, block_prob_each, prob_unit), complete_ra, cluster_ra, block_and_cluster_ra; declare_ra probabilities",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "randomizr": "2.0.1"
-  },
-  "tolerance": "integer arm counts per block, equal exactly where the design fixes them; where N p is fractional the smallest and largest count over 120 seeds equal randomizr's over 400 draws",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_dec20_design1_parity.py",
-   "tests/reference_parity/_fixtures/dec20_design1_R.json",
-   "tests/reference_parity/test_random_sample_randomizr_parity.py"
-  ],
-  "note": "Aligned, not bit-exact, because the mechanism of any difference is the random number generator: assignments are NumPy draws and cannot equal R's unit for unit. What a design determines is compared for ten designs: the count of each arm in each block when N p is whole, and its floor and ceiling otherwise. The exact assignment probabilities of declare_ra are compared with the share of each arm over the seeds within five Monte Carlo standard errors, which is a screen. NOT covered: rerandomization (n_rerand, rerand_accept), which randomizr does not have."
- },
- "random_sample": {
-  "status": "aligned",
-  "reference": "R randomizr::strata_rs (strata_n, strata_prob), complete_rs (n, prob), cluster_rs; declare_rs probabilities",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "randomizr": "2.0.1"
-  },
-  "tolerance": "integer sample sizes per stratum, equal exactly where the design fixes them; floor and ceiling otherwise (120 seeds against 400 draws)",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_dec20_design1_parity.py",
-   "tests/reference_parity/_fixtures/dec20_design1_R.json",
-   "tests/reference_parity/test_random_sample_randomizr_parity.py"
-  ],
-  "note": "Aligned, not bit-exact, for the reason given for sp.randomize: the draws are NumPy's. Five designs: fixed sizes per stratum, sampling probabilities per stratum, a fixed total, a fractional expected size (7 x 0.3, where the inclusion probability 0.3 of declare_rs is compared within five Monte Carlo standard errors, a screen) and whole clusters."
- },
  "srm_test": {
   "status": "bit-exact",
   "reference": "R stats::chisq.test(x, p = p): statistic, degrees of freedom, p-value, expected counts, Pearson and standardised residuals",
@@ -241,26 +203,5 @@
    "tests/reference_parity/_fixtures/gaps_srm_R.json"
   ],
   "note": "Existing frozen fixture (_generate_gaps_srm_R.R), credited in this round: eight sets of arm counts with two to five arms, equal and unequal designed shares, an empty arm and small expected counts; counts and row-level data give the same result. No continuity correction on either side (chisq.test applies none to a goodness-of-fit test)."
- },
- "support_points": {
-  "status": "aligned",
-  "evidence_grade": "T3",
-  "reference": "R support::sp (T3: a stochastic search on both sides), energy distance by twinning::energy",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "support": "0.1.7 (CRAN archive)",
-   "twinning": "1.1"
-  },
-  "tolerance": "T3, not T2: 40 seeded runs a side, 25 points for a 500 x 2 sample; mean energy distance 1.68328 (StatsPAI) against 1.68359 (support), difference -0.018%. Two one-sided Welch tests with the margin fixed beforehand (2% of the R mean) reject non-equivalence (p < 1e-100). That margin is wide in hindsight (a random subsample is 2.9% away); the difference is 0.6% of the gap between a random subsample and the R points.",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_dec20_design1_parity.py",
-   "tests/reference_parity/_fixtures/dec20_design1_seed_study_R.json",
-   "tests/reference_parity/_fixtures/dec20_design1_seed_study_py.json"
-  ],
-  "note": "A seed-replication study, protocol written in _generate_dec20_design1_seed_study.py before either side was run. The outcome of a run is the energy distance between its points and the sample, evaluated by functions that agree at rounding error (tests/reference_parity/test_joseph_doe_parity.py). The Python runs are frozen in the fixture; the test reruns one seed and checks that it belongs to them. support is archived on CRAN and was built from the archive with a corrected Fortran library path. NOT covered: weights=, subsample=True, sampling from a named distribution. The reference is GPL and was run, not read."
  }
 }
