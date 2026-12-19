@@ -56,6 +56,23 @@ gap is a switch, dated at the first observed period after it. On a panel
 where no switch falls in a gap the two agree to machine precision; where some
 do, the tests rebuild ``lpdid``'s numbers from its rule
 (``hidden_changes=False``).
+
+**Shocks that last one period** (``one_off``, ``lpdid``'s ``oneoff``). The
+indicator is 1 in the period of the shock and 0 otherwise, so the return to 0
+is not an exit and every ``D_t = 1`` is an event. ``hit`` in place of "change"
+gives the rules, again recovered from ``lpdid``'s output
+(``tests/reference_parity/test_lp_did_one_off_stata.py``):
+
+* stabilization: a treated row is hit at ``t``, a ``stabilized`` control is
+  not, and for both no hit in ``[-(L+k), -1]`` nor in ``[1, hh]``. Every
+  period of ``[-(L+k), hh]`` must be a row of the data, for every control
+  group: a window that reaches before the first period is unknown, not clean.
+* first shock: hit at ``t`` and never before, against units not hit up to
+  ``t+hh`` (or never hit). Later shocks of the treated unit inside the
+  horizon do not remove it.
+
+A first shock against ``stabilized`` controls is refused in ``sp.lp_did``:
+``lpdid``'s numbers for that combination follow no rule we could recover.
 """
 
 from __future__ import annotations
@@ -118,6 +135,9 @@ class NonabsorbingDesign:
         numbers: only a change between two consecutive observed periods
         counts, so a unit that entered during a gap is never seen to enter
         and its treated periods serve as not-yet-treated controls.
+    one_off : bool, default False
+        Treatment is a shock confined to one period: each ``D_t = 1`` is an
+        event and the return to 0 is not an exit.
     """
 
     def __init__(
@@ -133,11 +153,13 @@ class NonabsorbingDesign:
         clean_controls: str,
         carry: List[str],
         hidden_changes: bool = True,
+        one_off: bool = False,
     ) -> None:
         self.y, self.unit, self.time = y, unit, time
         self.L = stabilization
         self.first = first_treatment
         self.clean_controls = clean_controls
+        self.one_off = one_off
         self.carry = list(dict.fromkeys(carry))
 
         units = pd.Index(df[unit].unique())
@@ -178,6 +200,8 @@ class NonabsorbingDesign:
         self._exits_so_far = np.cumsum(change == -1, axis=1)
         ever = np.nan_to_num(D, nan=0.0).max(axis=1, keepdims=True) == 1
         self._never = np.broadcast_to(~ever, (n_u, n_t))
+        self._hit = D == 1
+        self._hits_so_far = np.cumsum(self._hit, axis=1)
 
     # ------------------------------------------------------------------
     def _no_change(self, lo: int, hi: int) -> np.ndarray:
@@ -191,8 +215,33 @@ class NonabsorbingDesign:
             out &= _shift(self._still, j, True)
         return out
 
+    def _one_off_masks(self, h: int):
+        """:meth:`masks` when each ``D_t = 1`` is a one-period shock."""
+        hh = max(h, 0)
+        if self.first:
+            treated = self._hit & (_shift(self._hits_so_far, -1, 0) == 0)
+            window = np.ones(self.shape, dtype=bool)
+        else:
+            lags = range(-(self.L + max(-h - 1, 0)), 0)
+            window = np.ones(self.shape, dtype=bool)
+            for j in (*lags, *range(1, hh + 1)):
+                window &= _shift(self._observed, j, False)
+            quiet = window.copy()
+            for j in (*lags, *range(1, hh + 1)):
+                quiet &= ~_shift(self._hit, j, False)
+            treated = self._hit & quiet
+        if self.clean_controls == "never_treated":
+            control = self._never & window
+        elif self.clean_controls == "not_yet_treated":
+            control = (_shift(self._hits_so_far, hh, -1) == 0) & window
+        else:
+            control = ~self._hit & quiet
+        return treated, control & ~treated
+
     def masks(self, h: int):
         """``(treated, control)`` boolean matrices at horizon ``h``."""
+        if self.one_off:
+            return self._one_off_masks(h)
         hh = max(h, 0)
         deepen = max(-h - 1, 0)
         entry = self.dD == 1

@@ -2575,8 +2575,8 @@
       "report_sha256": "b06c1d0a9c8a567698aa6cd67e45018a013c4462f1ac7e15bc320e78a0fab323",
       "rederive_with": "python tests/r_parity/verify_reproduce_py.py",
       "last_reproduced": {
-        "commit": "e830e6295",
-        "date": "2026-12-19T00:22:11+08:00"
+        "commit": "25f610b2c",
+        "date": "2026-12-19T01:44:15+08:00"
       },
       "n_modules": 92,
       "n_reproduce": 92,

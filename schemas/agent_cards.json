@@ -97824,6 +97824,11 @@
             "description": "For a treatment that can be reversed: number of periods L after which the effect of a treatment event is assumed stable (Stata lpdid nonabsorbing(L)). Entries whose unit was stable for L periods and stays treated through t+h are the treated arm; exits are not events",
             "type": "integer"
           },
+          "one_off": {
+            "default": false,
+            "description": "Treatment is a shock confined to one period (lpdid oneoff): every 1 is an event and the return to 0 is not an exit. Needs nonabsorbing=L or first_treatment=True",
+            "type": "boolean"
+          },
           "time": {
             "description": "Integer period (consecutive)",
             "type": "string",

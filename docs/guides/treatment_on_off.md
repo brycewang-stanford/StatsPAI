@@ -159,6 +159,23 @@ neither argument on a panel that reverts, `sp.lp_did` warns: every entry is
 then an event whether or not the unit stays in, and the lags mix treated and
 untreated periods.
 
+#### Shocks that last one period
+
+A hurricane or a strike is 1 in one period and 0 after it, and its effect can
+last. The return to 0 is not an exit. Add `one_off=True`, with either call.
+
+```python
+storm = sp.lp_did(df, y="y", unit="id", time="time", treatment="hit",
+                  horizons=(-2, 5), nonabsorbing=4, one_off=True)
+```
+
+Every 1 is then an event. With `nonabsorbing=L` it needs no other shock in the
+`L` periods before it nor up to the horizon, and the whole window must be in
+the data. With `first_treatment=True` only the first shock counts, and a unit
+hit again inside the horizon stays in, so late lags include later shocks.
+Without `one_off=True` a unit must stay treated through the horizon, and no
+lag after 0 can be estimated. This is `lpdid`'s `oneoff`.
+
 ### `sp.panel_match`: entry and exit as separate estimands
 
 ```python

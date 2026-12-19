@@ -98,6 +98,7 @@ def lp_did(
     alpha: float = 0.05,
     nonabsorbing: Optional[int] = None,
     first_treatment: bool = False,
+    one_off: bool = False,
 ) -> CausalResult:
     """Local-Projections DiD event-study estimator.
 
@@ -160,6 +161,18 @@ def lp_did(
         effect of entering for the first time and staying treated against
         remaining untreated, and needs no stabilization assumption. Later
         spells of the same unit are not used.
+    one_off : bool, default False
+        The treatment is a shock confined to one period (a hurricane, a
+        strike): the indicator is 1 in the period of the shock and 0 after
+        it, although the effect may last (``lpdid``'s ``oneoff``). Every 1 is
+        an event and the return to 0 is not an exit. Needs ``nonabsorbing=L``
+        (effect stable ``L`` periods after a shock) or
+        ``first_treatment=True`` (first shock). With ``nonabsorbing=L`` an
+        event is a shock with no other shock in the ``L`` periods before it
+        nor up to t+h, and the whole window must be observed, so the first
+        ``L`` periods of the panel are not used. With
+        ``first_treatment=True`` later shocks do not remove a unit, so a lag
+        includes the effect of any further shock by then.
 
     Returns
     -------
@@ -180,7 +193,9 @@ def lp_did(
     MethodIncompatibility
         ``nonabsorbing`` is not a positive integer,
         ``clean_controls='stabilized'`` is given without ``nonabsorbing``,
-        or a non-absorbing mode meets duplicate unit-period rows.
+        ``one_off`` is given without ``nonabsorbing`` or ``first_treatment``
+        or with a first shock against stabilized controls, or a
+        non-absorbing mode meets duplicate unit-period rows.
 
     Examples
     --------
@@ -223,6 +238,10 @@ def lp_did(
     * the same against never-treated units only:
       ``first_treatment=True, clean_controls='never_treated'``.
 
+    When the indicator marks shocks that last one period, add
+    ``one_off=True`` to any of them. Without it a unit has to stay treated
+    through t+h to count, and no shock does.
+
     In these modes periods are matched on the calendar: the panel is
     completed to the full unit x period grid, a missing row is a missing
     outcome, and the time column's sorted distinct values are taken to be
@@ -261,6 +280,27 @@ def lp_did(
             recovery_hint=(
                 "Pass nonabsorbing=L, or use clean_controls='not_yet_treated' "
                 "/ 'never_treated' with first_treatment=True."
+            ),
+            diagnostics={"clean_controls": clean_controls},
+        )
+    if one_off and not nonabs_mode:
+        raise MethodIncompatibility(
+            "one_off=True needs to know which units are clean after a shock.",
+            recovery_hint=(
+                "Pass nonabsorbing=L (effect stable L periods after a shock) "
+                "or first_treatment=True (first shock against units not yet "
+                "hit)."
+            ),
+            diagnostics={"one_off": True},
+        )
+    if one_off and first_treatment and clean_controls == "stabilized":
+        raise MethodIncompatibility(
+            "one_off=True with first_treatment=True compares a first shock "
+            "with units never hit so far; 'stabilized' controls are not "
+            "available for it.",
+            recovery_hint=(
+                "Use clean_controls='not_yet_treated' or 'never_treated', or "
+                "drop first_treatment to use every shock with nonabsorbing=L."
             ),
             diagnostics={"clean_controls": clean_controls},
         )
@@ -307,7 +347,10 @@ def lp_did(
             first_treatment=bool(first_treatment),
             clean_controls=clean_controls,
             carry=list(controls or []) + [cluster_var],
+            one_off=bool(one_off),
         )
+        if one_off:
+            _warn_if_spells(df, unit, treatment)
     elif has_reversal(df, unit, treatment):
         warnings.warn(
             f"sp.lp_did: treatment {treatment!r} switches back off in some "
@@ -316,7 +359,8 @@ def lp_did(
             "and a unit that left treatment is a control again one period "
             "later. Pass nonabsorbing=L (effects assumed stable after L "
             "periods, Stata lpdid's nonabsorbing(L)) or first_treatment=True "
-            "(first entry against not-yet-treated units).",
+            "(first entry against not-yet-treated units), and add "
+            "one_off=True if each 1 is a shock confined to one period.",
             UserWarning,
             stacklevel=2,
         )
@@ -522,9 +566,14 @@ def lp_did(
             "ATT at event-time h=0"
             if not nonabs_mode
             else (
-                "ATT of a first entry into treatment at event-time h=0"
-                if first_treatment
-                else "ATT of an entry into treatment at event-time h=0"
+                f"ATT of {'a first' if first_treatment else 'a'} one-period "
+                "shock at event-time h=0"
+                if one_off
+                else (
+                    "ATT of a first entry into treatment at event-time h=0"
+                    if first_treatment
+                    else "ATT of an entry into treatment at event-time h=0"
+                )
             )
         ),
         estimate=headline_est,
@@ -540,6 +589,7 @@ def lp_did(
             "clean_controls": clean_controls,
             "nonabsorbing": None if nonabsorbing is None else int(nonabsorbing),
             "first_treatment": bool(first_treatment),
+            "one_off": bool(one_off),
             "time_fe": time_fe,
             "cluster_var": cluster_var,
             "controls": controls,
@@ -556,6 +606,22 @@ def lp_did(
             "joint_overall_test": None,
         },
     )
+
+
+def _warn_if_spells(df: pd.DataFrame, unit: str, treatment: str) -> None:
+    """Warn when ``one_off=True`` meets an indicator that marks spells."""
+    on = (df[treatment] == 1).to_numpy()
+    same_unit = (df[unit] == df[unit].shift(1)).to_numpy()
+    n_on = int(on.sum())
+    repeats = int((on[1:] & on[:-1] & same_unit[1:]).sum())
+    if n_on and repeats > n_on / 2:
+        warnings.warn(
+            f"sp.lp_did: one_off=True, but {repeats} of the {n_on} treated rows "
+            "follow a treated row of the same unit. Each is taken as a new "
+            "shock. If units stay treated, drop one_off.",
+            UserWarning,
+            stacklevel=3,
+        )
 
 
 def _has_comparison(sample: pd.DataFrame, time: str, time_fe: bool) -> bool:

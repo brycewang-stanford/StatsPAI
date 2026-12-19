@@ -40730,6 +40730,15 @@ def _build_registry() -> None:
                     "firsttreat). With not-yet- or never-treated controls no "
                     "stabilization assumption is needed",
                 ),
+                ParamSpec(
+                    "one_off",
+                    "bool",
+                    False,
+                    False,
+                    "Treatment is a shock confined to one period (lpdid "
+                    "oneoff): every 1 is an event and the return to 0 is not "
+                    "an exit. Needs nonabsorbing=L or first_treatment=True",
+                ),
             ],
             returns="CausalResult with event-study in model_info['event_study']",
             example=(

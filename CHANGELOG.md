@@ -4,6 +4,16 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `sp.lp_did(one_off=True)` for shocks that last one period (a hurricane, a
+  strike), Stata `lpdid`'s `oneoff`. Every 1 is an event and the return to 0
+  is not an exit. It goes with `nonabsorbing=L` or `first_treatment=True`.
+  Six specifications match `lpdid` 1.0.2 at every lead, lag and pooled
+  window, sample sizes included, on a balanced panel and one with gaps. A
+  first shock against `stabilized` controls is refused, because `lpdid`'s
+  rule for it could not be recovered.
+
 ## [1.58.0] — 2026-12-19
 
 `sp.lp_did` takes a treatment that switches off and on again and matches
