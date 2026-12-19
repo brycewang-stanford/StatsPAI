@@ -1,0 +1,292 @@
+{
+ "c_statistic": {
+  "status": "bit-exact",
+  "reference": "Stata ivreg2, orthog() (e(cstat), e(cstatp), e(j))",
+  "reference_versions": {
+   "Stata": "Stata 18.0 MP (born 07 Jun 2023)",
+   "ivreg2": "4.1.12",
+   "ranktest": "2.0.04"
+  },
+  "tolerance": "statistic, p-value and full-model J 1e-9 relative (closed forms of the same projections; all pass at 1e-10)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ivdiag_stata_parity.py",
+   "tests/reference_parity/_fixtures/ivdiag_Stata.csv",
+   "tests/reference_parity/_fixtures/ivdiag_syn.csv",
+   "tests/reference_parity/_fixtures/ivdiag_lutkepohl.csv",
+   "tests/reference_parity/_fixtures/_generate_ivdiag_Stata.do",
+   "tests/reference_parity/_fixtures/_generate_ivdiag_data.py"
+  ],
+  "note": "Ten fits on a committed 200-row file: 2SLS with i.i.d., robust and cluster variance, one and two endogenous regressors, an included exogenous regressor under test, absorbed group effects, and two-step GMM with the robust and the homoskedastic weight matrix. No small-sample factor on either side. Not covered: LIML / Fuller / weighted fits (refused), HAC weight matrices (refused)."
+ },
+ "iv_redundancy": {
+  "status": "bit-exact",
+  "reference": "Stata ivreg2, redundant() (e(redstat), e(redp))",
+  "reference_versions": {
+   "Stata": "Stata 18.0 MP (born 07 Jun 2023)",
+   "ivreg2": "4.1.12",
+   "ranktest": "2.0.04"
+  },
+  "tolerance": "LM statistic and p-value 1e-9 relative (all pass at 1e-10)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ivdiag_stata_parity.py",
+   "tests/reference_parity/_fixtures/ivdiag_Stata.csv",
+   "tests/reference_parity/_fixtures/ivdiag_syn.csv",
+   "tests/reference_parity/_fixtures/ivdiag_lutkepohl.csv",
+   "tests/reference_parity/_fixtures/_generate_ivdiag_Stata.do",
+   "tests/reference_parity/_fixtures/_generate_ivdiag_data.py"
+  ],
+  "note": "Seven fits on the same file: one and two endogenous regressors, one and two instruments under test, i.i.d. / robust / cluster variance, and after two-step GMM. Not covered: LIML and weighted fits (refused)."
+ },
+ "pagan_hall": {
+  "status": "bit-exact",
+  "reference": "Stata ivhettest, all (Pagan-Hall general and normal-errors statistics, White/Koenker, Breusch-Pagan/Godfrey/Cook-Weisberg)",
+  "reference_versions": {
+   "Stata": "Stata 18.0 MP (born 07 Jun 2023)",
+   "ivreg2": "4.1.12",
+   "ivhettest": "1.2.1"
+  },
+  "tolerance": "four statistics and four p-values per case 1e-9 relative (all pass at 1e-10)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ivdiag_stata_parity.py",
+   "tests/reference_parity/_fixtures/ivdiag_Stata.csv",
+   "tests/reference_parity/_fixtures/ivdiag_syn.csv",
+   "tests/reference_parity/_fixtures/ivdiag_lutkepohl.csv",
+   "tests/reference_parity/_fixtures/_generate_ivdiag_Stata.do",
+   "tests/reference_parity/_fixtures/_generate_ivdiag_data.py"
+  ],
+  "note": "Ten cases: the five indicator sets (ivlev, ivsq, ivcp, fitlev, fitsq) after 2SLS, user-chosen indicators after a robust fit, and after two-step GMM with robust, cluster and HAC weight matrices (the test then uses the GMM residuals). Not covered: absorbed effects and weighted fits (refused)."
+ },
+ "cumby_huizinga": {
+  "status": "bit-exact",
+  "reference": "Stata actest (lags(), robust, kernel(), bw()) and ivactest (s())",
+  "reference_versions": {
+   "Stata": "Stata 18.0 MP (born 07 Jun 2023)",
+   "ivreg2": "4.1.12",
+   "actest": "2.0.16",
+   "ivactest": "1.0.6"
+  },
+  "tolerance": "chi-squared statistic and p-value 1e-9 relative (all pass at 1e-10)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ivdiag_stata_parity.py",
+   "tests/reference_parity/_fixtures/ivdiag_Stata.csv",
+   "tests/reference_parity/_fixtures/ivdiag_syn.csv",
+   "tests/reference_parity/_fixtures/ivdiag_lutkepohl.csv",
+   "tests/reference_parity/_fixtures/_generate_ivdiag_Stata.do",
+   "tests/reference_parity/_fixtures/_generate_ivdiag_data.py"
+  ],
+  "note": "24 cases on two committed files (a synthetic AR(1) design and the Lutkepohl income / investment series): i.i.d. and heteroskedasticity-robust versions, MA(q) nulls with q = 0, 1, 2, ranges of one to eight lags, Bartlett / Parzen / quadratic-spectral / Tukey-Hanning / truncated kernels with integer and real bandwidths, the indefinite-Psi adjustment, and after 2SLS, HAC 2SLS and two-step GMM. actest uses the efficient-GMM influence function, which is d_weight='efficient' here; the default (d_weight='estimator') is ivactest's and is compared with ivactest. actest 2.0.16 aborts with r(3301) for lags(1) robust; that statistic is read from r(results) of the lags(2) call. Not covered: clustered fits, panels and gaps in the time index (refused)."
+ },
+ "pls": {
+  "status": "bit-exact",
+  "reference": "R pls::plsr (kernelpls, oscorespls, simpls), coef / explvar / R2 / RMSEP / predict",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "pls": "2.9-0"
+  },
+  "tolerance": "coefficients, intercepts, fitted values, weights, loadings, scores, explained variance and cross-validated RMSEP 1e-9 relative (all pass at 1e-10); the full-rank fit against lm 1e-8",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pls_cv_error_R_parity.py",
+   "tests/reference_parity/_fixtures/pls_cv_error_R.json",
+   "tests/reference_parity/_fixtures/pls_plsr.csv",
+   "tests/reference_parity/_fixtures/cv_error_cvglm.csv",
+   "tests/reference_parity/_fixtures/_generate_pls_cv_error_R.R",
+   "tests/reference_parity/_fixtures/_generate_pls_cv_error_data.py"
+  ],
+  "note": "Six fits on a committed 60-row file: scaled and unscaled predictors, one to five components, cross-validation with given folds, consecutive folds and leave-one-out, out-of-sample prediction. R's coef() of a scaled fit is on the standardised predictors and is converted with the sample standard deviations. R reports the zero-component RMSEP as leave-one-out whatever the folds, so that row is compared under leave-one-out only. Single outcome only (PLS1); R's adjusted CV estimate is not computed here."
+ },
+ "cv_error": {
+  "status": "bit-exact",
+  "reference": "R boot::cv.glm (delta: raw and adjusted cross-validated error of a Gaussian glm)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "boot": "1.3-32"
+  },
+  "tolerance": "raw and bias-adjusted MSE 1e-9 relative (all pass at 1e-10)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_pls_cv_error_R_parity.py",
+   "tests/reference_parity/_fixtures/pls_cv_error_R.json",
+   "tests/reference_parity/_fixtures/pls_plsr.csv",
+   "tests/reference_parity/_fixtures/cv_error_cvglm.csv",
+   "tests/reference_parity/_fixtures/_generate_pls_cv_error_R.R",
+   "tests/reference_parity/_fixtures/_generate_pls_cv_error_data.py"
+  ],
+  "note": "Seven models on a committed 97-row file: leave-one-out with a linear term, orthogonal and raw polynomials, a factor and an interaction; K-fold with K = 4, 5, 10. cv.glm draws its folds from R's generator: the fixture records the assignment it uses after set.seed() and the test passes it through foldid=. StatsPAI's own random folds (seed=) come from NumPy and are not comparable. Gaussian least squares only."
+ },
+ "diagnose": {
+  "status": "bit-exact",
+  "reference": "R lmtest::bptest + lmtest::resettest + car::vif; Stata estat hettest, rhs iid + estat vif",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "lmtest": "0.9-40",
+   "car": "3.1-5",
+   "Stata": "Stata 18.0 MP (born 07 Jun 2023)"
+  },
+  "tolerance": "statistics, p-values and variance inflation factors 1e-9 relative against R (all pass at 1e-10); Stata p-values 1e-10 (12 significant digits exported)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_diagnose_parity.py",
+   "tests/reference_parity/_fixtures/diagnose_R.json",
+   "tests/reference_parity/_fixtures/diagnose_Stata.csv",
+   "tests/reference_parity/_fixtures/diagnose.csv",
+   "tests/reference_parity/_fixtures/_generate_diagnose_R.R",
+   "tests/reference_parity/_fixtures/_generate_diagnose_Stata.do",
+   "tests/reference_parity/_fixtures/_generate_diagnose_data.py"
+  ],
+  "note": "Three regressions on a committed 250-row file with six empty cells, so the estimation sample (complete cases) is part of what is compared. Breusch-Pagan is Koenker's studentized form on all regressors; RESET uses powers 2 and 3 of the fitted values (lmtest's default). Stata's estat ovtest uses powers 2 to 4, which sp.diagnose does not compute, so RESET has no Stata row."
+ },
+ "shrinkage": {
+  "status": "bit-exact",
+  "reference": "R glmnet / cv.glmnet (ridge, lasso), pls::pcr (principal components regression), lm",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "glmnet": "4.1-10",
+   "pls": "2.9-0"
+  },
+  "tolerance": "ridge coefficients 1e-8, lasso coefficients 1e-6 (the reported fit is solved to a duality gap of 1e-8, about 4e-8 from the converged solution), cross-validated errors 1e-9, principal components and least squares 1e-10",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_shrinkage_R_parity.py",
+   "tests/reference_parity/_fixtures/shrinkage_R.json",
+   "tests/reference_parity/_fixtures/shrinkage.csv",
+   "tests/reference_parity/_fixtures/_generate_shrinkage_R.R",
+   "tests/reference_parity/_fixtures/_generate_shrinkage_data.py",
+   "tests/reference_parity/test_yuksel_aydede_causal_ml_parity.py"
+  ],
+  "note": "120 rows, eight predictors, six given folds. sp.shrinkage states its penalty on the residual sum of squares with divisor-(n - 1) scaling; glmnet states lambda on RSS / (2n) with divisor-n scaling and, for the ridge, a unit-variance outcome. The exact mapping is in the generator and makes the two the same problem. The penalty is held fixed across folds here, so the cross-validated curve is glmnet refitted on every training fold at the mapped lambda; for the lasso with equal folds cv.glmnet gives the same curve and is compared too. glmnet is run at thresh = 1e-20 (at its default 1e-7 its ridge coefficients are 1e-3 from the closed form). pls::pcr rescales within segments as here. Not covered: the default penalty grids, shuffle=True (NumPy folds), standardize=False."
+ },
+ "lasso_select": {
+  "status": "aligned",
+  "reference": "R glmnet / cv.glmnet (path, K-fold choice, AIC, BIC) and gamlr (corrected AIC)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "glmnet": "4.1-10",
+   "gamlr": "1.13-9"
+  },
+  "tolerance": "penalty grid 1e-12; selected grid point and selected variables exact at the defaults; converged fits (tol=1e-13) coefficients, path, RSS, cross-validated error and AICc 1e-6 (observed 1.5e-9 tall, 1.2e-7 at the saturated end of the wide path); default tol=1e-6 coefficients 2e-5 (tall) and 1e-3 (wide)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_lasso_select_R_parity.py",
+   "tests/reference_parity/_fixtures/lasso_select_R.json",
+   "tests/reference_parity/_fixtures/shrinkage.csv",
+   "tests/reference_parity/_fixtures/lasso_select_wide.csv",
+   "tests/reference_parity/_fixtures/lasso_select_folds.csv",
+   "tests/reference_parity/_fixtures/_generate_lasso_select_R.R",
+   "tests/reference_parity/_fixtures/_generate_lasso_select_data.py"
+  ],
+  "note": "Two designs (120 x 8 on the Gram solver, 40 x 60 on the residual-update solver), methods cv / bic / aic / aicc. Objective, standardisation (divisor n), penalty grid, per-fold restandardisation and gamlr's AICc are the same on both sides with no mapping. Graded aligned, not bit-exact, because of the default stopping rule: tol=1e-6 stops when no coefficient moves by 1e-6 in a sweep, which leaves the coefficients up to 9e-6 (tall) and 3.4e-4 (wide) from the converged solution; with tol=1e-13 every number is within 1e-6. The folds of seed= come from NumPy; the fixture stores them and R receives them as foldid. The references were run converged (glmnet thresh = 1e-20, gamlr tol = 1e-18): at their defaults they are further from the solution than StatsPAI is."
+ },
+ "weighted_rank": {
+  "status": "aligned",
+  "reference": "R weightedRank::wgtRank, wgtRankCI, wgtRanktt, dwgtRank, gwgtRank, gwgtRankC, wgtRankC (Rosenbaum)",
+  "reference_versions": {
+   "weightedRank": "0.7.0"
+  },
+  "tolerance": "deviate, statistic, expectation and variance 1e-9 relative; p-values with an absolute floor (R forms 1 - pnorm(z)); point estimates and confidence limits 2e-5 absolute",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rosenbaum_itos_parity.py",
+   "tests/reference_parity/_fixtures/rosenbaum_itos_R.json",
+   "tests/reference_parity/_fixtures/_generate_rosenbaum_itos.R"
+  ],
+  "note": "Blocks with one and with several treated units, seven score functions, adaptive tests, the conditional test, gap and range block scales, both alternatives. Graded aligned because of the interval: wgtRankCI solves for the limits by bisection to 1e-5 on a deviate rounded to five decimals, ours are solved to 1e-11. With tied extremes wgtRankC and gwgtRankC are two different tests; conditional=True is gwgtRankC and wgtRankC is matched on untied data. exact=False (the default) is weightedRank's convention; DOS2::senU is exact=True. Package version from the committed generator's header."
+ },
+ "weighted_rank_power": {
+  "status": "aligned",
+  "reference": "R weightedRank::estPower",
+  "reference_versions": {
+   "weightedRank": "0.7.0"
+  },
+  "tolerance": "power 1e-8 relative, jackknife mean and variance 1e-9, with sample_ratio=1",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rosenbaum_itos_parity.py",
+   "tests/reference_parity/_fixtures/rosenbaum_itos_R.json",
+   "tests/reference_parity/_fixtures/_generate_rosenbaum_itos.R"
+  ],
+  "note": "Six score functions at seven values of Gamma on the committed blocks. Graded aligned because of sample_ratio != 1: estPower divides the bounding standard deviation by the ratio instead of its square root. The test rebuilds R's number from our quantities to 1e-8 to show that this is the only difference, and a simulation in the same file shows that the square root is what the simulated power follows. Package version from the committed generator's header."
+ },
+ "mte": {
+  "status": "aligned",
+  "reference": "Stata mtefe, separate polynomial() link() trimsupport(0) vce(robust) (Andresen)",
+  "reference_versions": {
+   "Stata": "Stata 18.0 MP (born 07 Jun 2023)",
+   "mtefe": "20190513"
+  },
+  "tolerance": "linear and probit first stage: MTR coefficients, 99-point MTE curve, ATE and their robust standard errors 1e-8 relative (observed 1e-12 and 1e-10); logit first stage 5e-6 (degree 1, 2) and 2e-4 (degree 3)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_mte_mtefe_parity.py",
+   "tests/reference_parity/_fixtures/mte_Stata.csv",
+   "tests/reference_parity/_fixtures/mte_mtefe.csv",
+   "tests/reference_parity/_fixtures/_generate_mte_Stata.do",
+   "tests/reference_parity/_fixtures/_generate_mte_data.py"
+  ],
+  "note": "Ten fits without covariates (degrees 1 to 3; logit, probit and linear propensity score; a full sample and one with equal arms). Graded aligned for three documented reasons. (1) mtefe fits its logit at Stata's default tolerance, which stops 1e-7 short on these data; the fixture holds Stata's default and tightly converged coefficients and sp.mte matches the converged ones to 1e-10. (2) Standard errors: sp.mte scales each arm by n_d / (n_d - K - 1), mtefe both by N / (N - 2K - 2); equal on the balanced sample, where every standard error is compared as is, and converted on the full sample. (3) ATT / ATU: mtefe sums the curve on a 99-point grid with weights that do not sum to one (1.0004 / 0.9996), sp.mte integrates the polynomial exactly; mtefe's numbers are rebuilt from our curve and its stored weights to the tolerance above, and our values are checked against fine quadrature. mtefe's 'ate' is the mean of the 99 curve points; its beta1-beta0 constant is the exact integral, which is ours. NOT covered: covariates (mtefe imposes additive separability, sp.mte interacts every polynomial term with them; R ivmte's direct MTR regression, which is the same estimator, needs Gurobi or MOSEK), trimming, the bootstrap."
+ },
+ "ivmte_bounds": {
+  "status": "aligned",
+  "reference": "R ivmte::ivmte (Shea and Torgovitsky), point = FALSE, saturated cell-mean IV-like moments, lpSolveAPI",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ivmte": "1.4.0",
+   "lpSolveAPI": "5.5.2.0-17.15"
+  },
+  "tolerance": "lower bound, upper bound and minimum criterion 1e-8 relative with a 1e-10 floor on 43 cases (observed at most 7e-12); one cubic case 1e-3",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_ivmte_bounds_R_parity.py",
+   "tests/reference_parity/_fixtures/ivmte_bounds_R.json",
+   "tests/reference_parity/_fixtures/ivmte_bounds_discrete.csv",
+   "tests/reference_parity/_fixtures/ivmte_bounds_continuous.csv",
+   "tests/reference_parity/_fixtures/_generate_ivmte_bounds_R.R",
+   "tests/reference_parity/_fixtures/_generate_ivmte_bounds_data.py"
+  ],
+  "note": "Compared under criterion_tol= (new in this round), the two-step estimator of Mogstad, Santos and Torgovitsky as ivmte runs it. Targets ATE, ATT, ATU and LATE; linear and quadratic MTRs; outcome bounds; a decreasing MTE that binds; point-identified, over-identified and partially identified designs; moments from instrument cells and from propensity-score bins; two criterion tolerances. Graded aligned because (1) the DEFAULT rule (criterion_tol=None, each moment within twice its least-squares residual) is StatsPAI's own relaxation with no counterpart in R, and is covered only by properties (it contains the two-step interval when the moments fit exactly; it warns when it has no solution); (2) shape restrictions are imposed on different grids of u, which is exact for linear MTRs and for outcome bounds on quadratic MTRs that bind at 0 or 1, and moves a bound by 2e-4 in the cubic case. NOT covered: covariates in the MTRs (not implemented), PRTE (ivmte has no built-in equivalent; checked by an identity with the LATE weights), ivmte's direct-regression mode (needs Gurobi or MOSEK)."
+ }
+}

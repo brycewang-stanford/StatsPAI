@@ -1,0 +1,37 @@
+{
+ "smm": {
+  "kind": "no_reference",
+  "reason": "Simulated method of moments takes a user-written simulator, so its estimate depends on that simulator's random draws. No R or Stata package implements a general SMM estimator that could be handed the same simulator; a comparison would be this function against a second copy of itself.",
+  "checked": "2026-12-20: CRAN available.packages() (26,069 packages) has no package matching 'smm|SMM|simul.*moment' that estimates by simulated moments (hits are hidden semi-Markov and mixture packages: smmR, mhsmm, hhsmm, dsmmR, SMM, NSMM, HMMHSMM, PHSMM, SMMAL, SMMT); r-universe search 'simulated method of moments' returns nothing relevant in its first results; `ssc describe smm` r(601), `ssc describe msm` r(601); Stata `search simulated method of moments, all` returns no matches.",
+  "nearest_reference": "R gmm::gmm and Stata gmm estimate from per-observation moment functions of the data; they have no simulation step and no simulation-noise term in the variance. sp.smm shares its weighting-matrix code with sp.gmm, which is compared with both.",
+  "evidence": "tests/reference_parity/test_smm_known_truth.py (recovery of known parameters, the (1 + 1/S) variance factor, the J statistic under a correct model); tests/test_smm.py."
+ },
+ "continuous_iv_late": {
+  "kind": "no_reference",
+  "reason": "The estimator is the quantile-bin Wald LATE for a continuous instrument of a 2025 working paper (Xie et al.). No R or Stata implementation has been published.",
+  "checked": "2026-12-20: CRAN available.packages() has no package matching 'contin.*iv|ivcont', and none of the 'late|LATE' hits estimates a LATE with a continuous instrument (drlate, drcarlate and powerLATE take a binary instrument); r-universe search 'continuous instrument LATE' returns nothing relevant; `ssc describe continuouslate` r(601).",
+  "nearest_reference": "A Wald estimator on a binary split of the instrument (ivreg / ivregress) is the one-bin special case, a different estimand when effects are heterogeneous.",
+  "evidence": "tests/reference_parity/test_continuous_iv_late_parity.py (across-seed recovery of a constant effect under monotone selection); tests/test_continuous_iv_late.py."
+ },
+ "expected_instrument": {
+  "kind": "no_reference",
+  "reason": "The function simulates the expected value of a user-built formula instrument by redrawing shocks from a user-stated assignment process (Borusyak and Hull's recentering step). The instrument function and the shock process are callables supplied by the user, and no R or Stata package provides this step; the published implementations are application-specific replication scripts.",
+  "checked": "2026-12-20: CRAN available.packages() has no package matching 'recenter'; the only 'shift.?share|ShiftShare|bartik|ssaggregate' hit is ShiftShareSE (standard errors for shift-share regressions, no expected instrument); `ssc describe recenter` r(601), `ssc describe shiftshare` r(601); `ssc describe ssaggregate` r(0) is the shock-level aggregation of Borusyak, Hull and Jaravel, a different computation; Stata `search recentered instrument, all` and r-universe search 'recentered instrument' return nothing relevant.",
+  "nearest_reference": "Stata ssaggregate (shock-level equivalent regression for shift-share IV): no simulation of counterfactual shocks.",
+  "evidence": "tests/reference_parity/test_expected_instrument_known_truth.py (the simulated mean against the analytical expectation under Bernoulli and permutation designs, Monte Carlo standard error); tests/test_expected_instrument.py. The estimator that uses the output, sp.recentered_iv, is graded separately."
+ },
+ "kernel_iv": {
+  "kind": "no_reference",
+  "reason": "Kernel IV regression with uniform confidence bands follows a 2025 working paper (Lob et al.). No R or Stata implementation has been published.",
+  "checked": "2026-12-20: CRAN available.packages() has no package matching 'kiv|kernel.*iv|DeepIV|deepiv'; r-universe search 'kernel instrumental variable' returns only np (general kernel smoothing); `ssc describe kiv` r(601), `ssc describe kerneliv` r(601); Stata `search kernel instrumental variable regression, all` lists only the ivreg2 family.",
+  "nearest_reference": "R np::npregiv (Tikhonov / Landweber-Fridman regularised nonparametric IV) and R / Stata npiv (sieve 2SLS, the reference of sp.npiv) estimate the structural function under E[u | z] = 0 alone, with other regularisation and no uniform band of this construction; kernel_iv additionally assumes a triangular model, so the estimates can legitimately differ.",
+  "evidence": "tests/reference_parity/test_oct2026_third_pass.py and tests/test_kernel_iv.py (recovery of known structural functions, band coverage in simulation), tests/test_npiv_triangular.py."
+ },
+ "npiv_cf": {
+  "kind": "no_reference",
+  "reason": "The control-function series estimator of Newey, Powell and Vella for a triangular model has no R or Stata package. It already carries an analytical-only entry whose fixture evaluates the estimator's definition in base R; that is a second derivation, not an independent implementation.",
+  "checked": "2026-12-20: CRAN available.packages() has no package matching 'npcf'; 'controlfunction|control.fun' gives controlfunctionIV (Guo and Small's parametric control function for a nonlinear treatment effect, not a series estimator); 'npiv' gives npiv (sieve 2SLS under E[u | z] = 0, the reference of sp.npiv); `ssc describe npivcf` r(601), `ssc describe cfnp` r(601), `ssc describe npiv` r(0) is the Stata sieve NPIV; Stata `search control function nonparametric triangular, all` finds no package.",
+  "nearest_reference": "Two-stage least squares is the degree-one case: with every series order equal to 1 the estimate and its HC0 standard error equal 2SLS, which the existing test pins to 1e-8 against the base-R fixture.",
+  "evidence": "tests/reference_parity/test_np_semi_parity.py with _fixtures/np_semi_r.json (definition evaluated in base R, 1e-10; degree-one case 1e-8 including standard errors); tests/test_npiv_triangular.py (recovery and coverage). Existing entry: scripts/parity_promotions/textbook_nonparametric_tests_semiparametric_and_shape_con.json (status analytical-only)."
+ }
+}
