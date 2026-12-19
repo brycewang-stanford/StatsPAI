@@ -741,19 +741,24 @@ def rdsummary(
         try:
             from .rdpower import rdpower as _rdpower
 
-            mi = est.model_info
-            n_l = mi.get("n_left", 500)
-            n_r = mi.get("n_right", 500)
-            bw_h = mi.get("bandwidth_h", 0.5)
-            if isinstance(bw_h, tuple):
-                bw_h = bw_h[0]
+            # Data mode: the power of the robust bias-corrected test at the
+            # estimated effect, from the standard error of this sample (R
+            # ``rdpower(data=, tau=)``). Until 2026-12 this called the design
+            # mode with its default outcome variance of 1 on each side, so
+            # the reported power did not depend on the outcome at all.
+            power_kwargs: Dict[str, Any] = dict(
+                p=p, kernel=kernel, cluster=cluster, vce=vce
+            )
+            if fuzzy is not None:
+                power_kwargs["fuzzy"] = fuzzy
             power_res = _rdpower(
                 tau=est.estimate,
-                n_left=n_l,
-                n_right=n_r,
-                h_left=bw_h,
-                h_right=bw_h,
+                data=data,
+                y=y,
+                x=x,
+                c=c,
                 alpha=alpha,
+                **power_kwargs,
             )
             results["power"] = power_res
         except Exception as exc:  # pragma: no cover

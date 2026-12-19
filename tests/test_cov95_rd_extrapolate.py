@@ -168,8 +168,11 @@ def test_rd_external_validity_with_covs():
         [
             0.9351517084851074,
             0.023372360360149558,
-            0.6823772047473244,
-            0.08575978496385764,
+            # Overlap window = the local estimate's bandwidth (0.94896,
+            # 1217 local rows). The earlier pins (0.6824 / 0.0858) came
+            # from an unintended 0.2 * sd(x) fallback window.
+            0.8108609175598146,
+            0.03264748357095223,
         ],
         atol=1e-12,
     )

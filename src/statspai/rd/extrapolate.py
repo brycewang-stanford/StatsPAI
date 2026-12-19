@@ -828,7 +828,12 @@ def rd_multi_extrapolate(
     )
 
     ate = float(np.mean(tau_pred))
-    ate_se = float(np.sqrt(np.mean(se_pred**2) / n_ep))
+    # The average is the linear combination mean(V_eval) @ beta, so its
+    # variance is that row's quadratic form in vcov(beta). (The predictions
+    # share one coefficient vector; averaging their variances as if they
+    # were independent made the SE shrink with the number of grid points.)
+    v_bar = V_eval.mean(axis=0)
+    ate_se = float(np.sqrt(max(v_bar @ vcov_beta @ v_bar, 0.0)))
     ate_pv = float(2 * sp_stats.norm.sf(abs(ate) / max(ate_se, 1e-20)))
     ate_ci = (ate - z_crit * ate_se, ate + z_crit * ate_se)
 
@@ -969,13 +974,14 @@ def rd_external_validity(
             Z_arr = Z_arr.reshape(-1, 1)
 
         # Get bandwidth from local RD for cutoff neighborhood definition
-        h_bw = local_rd.model_info.get("h_left", None)
-        if h_bw is None:
-            h_bw = local_rd.model_info.get("bandwidth", {})
-            if isinstance(h_bw, dict):
-                h_bw = h_bw.get("h_left", np.std(X_arr_c) * 0.2)
-            if h_bw is None:
-                h_bw = np.std(X_arr_c) * 0.2
+        # (``bandwidth_h`` is the key sp.rdrobust writes. This block used to
+        # look for ``h_left`` / ``bandwidth``, found neither, and fell back
+        # to 0.2 standard deviations of the score while reporting the
+        # result as the bandwidth used.)
+        h_bw = local_rd.model_info["bandwidth_h"]
+        if isinstance(h_bw, (tuple, list)):
+            h_bw = max(h_bw)
+        h_bw = float(h_bw)
 
         # Cutoff neighborhood
         near_cutoff = np.abs(X_arr_c - c) <= h_bw
