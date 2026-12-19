@@ -997,7 +997,10 @@ def synthdid_placebo(
     moved earlier so that the placebo post-period is the same fraction of
     the panel as the real one, and with the regularisation constants of
     the original fit. On the real Proposition 99 panel it returns
-    -1.6674164, equal to ``synthdid`` 0.0.9 to 1e-8.
+    -1.6674164, equal to ``synthdid`` 0.0.9 to 1e-8. The time weights
+    are those of ``method``: estimated for ``'sdid'``, uniform for
+    ``'did'`` and zero for ``'sc'`` (a synthetic control subtracts no
+    pre-period mean).
 
     Accepts the same arguments as :func:`sdid`, plus any extra keyword
     arguments (used by ``kind='unit'`` only).
@@ -1125,12 +1128,20 @@ def _synthdid_time_placebo(
             f"of {len(times)} leave no placebo pre-period."
         )
     opts = _synthdid_opts(Y, N0, T0, method)
+    # Fixed time weights are those of the estimator: zero for the synthetic
+    # control (no pre-period differencing), uniform for DID. For SDID the
+    # uniform vector only starts Frank-Wolfe.
+    lam0 = (
+        np.zeros(placebo_T0)
+        if method == "sc"
+        else np.full(placebo_T0, 1.0 / placebo_T0)
+    )
     theta = _synthdid_refit(
         Y[:, :T0],
         N0,
         placebo_T0,
         np.full(N0, 1.0 / N0),
-        np.full(placebo_T0, 1.0 / placebo_T0),
+        lam0,
         opts,
     )
     out = pd.DataFrame(

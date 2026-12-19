@@ -456,17 +456,22 @@ def qqsynth(
     placebo: bool = True,
     alpha: float = 0.05,
     seed: Optional[int] = None,
+    *,
+    M: int = 1000,
+    simplex: bool = False,
+    q_nodes: Optional[Union[np.ndarray, Sequence[np.ndarray]]] = None,
 ) -> CausalResult:
     """
     Quantile Synthetic Control: exactly ``sp.discos(..., method='quantile')``.
 
-    On individual-level data this is Gunsilius' quantile-function DiSCo
-    (R ``DiSCos::DiSCo(mixture = FALSE, simplex = FALSE)``): weights sum to
-    one but may be negative. ``discos``' keyword-only arguments (``M``,
-    ``simplex``, ``q_nodes``, ``cdf_grid``) are not exposed here, so R's
-    random quantile nodes cannot be replayed through this alias; call
-    ``sp.discos`` for that. On aggregate panels it is ``discos``' labelled
-    fallback heuristic.
+    The one difference is the default grid: ``n_quantiles=100`` here,
+    where ``sp.discos`` uses 1000 on individual-level data. On
+    individual-level data this is Gunsilius' quantile-function DiSCo
+    (R ``DiSCos::DiSCo(mixture = FALSE)``): with the default
+    ``simplex=False`` the weights sum to one but may be negative. ``M``,
+    ``simplex`` and ``q_nodes`` are passed to ``sp.discos`` unchanged, so
+    R's random quantile nodes can be replayed through ``q_nodes``. On
+    aggregate panels it is ``discos``' labelled fallback heuristic.
 
     Parameters
     ----------
@@ -490,6 +495,16 @@ def qqsynth(
         Significance level.
     seed : int, optional
         Random seed.
+    M : int, default 1000
+        Individual-level data: number of quantile nodes of the weight
+        regression, as in ``sp.discos``.
+    simplex : bool, default False
+        Individual-level data: restrict the weights to be non-negative
+        (R ``simplex = TRUE``).
+    q_nodes : array or sequence of arrays, optional
+        Individual-level data: the quantile nodes of the weight regression
+        (one array, or one per pre-period), in place of the default
+        mid-points ``(m - 0.5) / M``.
 
     Returns
     -------
@@ -525,6 +540,9 @@ def qqsynth(
         placebo=placebo,
         alpha=alpha,
         seed=seed,
+        M=M,
+        simplex=simplex,
+        q_nodes=q_nodes,
     )
 
 
