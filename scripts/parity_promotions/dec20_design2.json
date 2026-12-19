@@ -1,0 +1,268 @@
+{
+ "xttest0": {
+  "status": "bit-exact",
+  "reference": "Stata xttest0 after xtreg, re; R plm::plmtest(type = 'bp' / 'honda', effect = 'individual')",
+  "reference_versions": {
+   "stata": "18",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "plm": "2.6.7"
+  },
+  "tolerance": "statistic 1e-10 relative (observed 2e-15); chibar2(01) and chi2(1) p-values 1e-9 (observed 7e-14, p down to 7e-21)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_design2_postest_parity.py",
+   "tests/reference_parity/_fixtures/design2_Stata.csv",
+   "tests/reference_parity/_fixtures/design2_R.json"
+  ],
+  "note": "Three fits on design2_panel.csv: unbalanced with two regressors, unbalanced with one, and the balanced first three periods. The statistic is the Baltagi-Li form for unbalanced panels in all three implementations. Stata's r(p) is the chibar2(01) p-value, which is the one-sided normal p-value of plm's Honda statistic (honda^2 = LM); pvalue_chi2 is plmtest(type = 'bp'). Not covered: time effects, a negative Honda statistic (where chibar2 p = 1)."
+ },
+ "nlcom": {
+  "status": "bit-exact",
+  "reference": "Stata nlcom after regress / regress, vce(cluster) / logit; R car::deltaMethod on lm, glm, lm with sandwich::vcovHC(type = 'HC1'), and on a named vector with vcov.",
+  "reference_versions": {
+   "stata": "18",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "car": "3.1.5",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "estimates 1e-10 relative (1e-9 after Stata's logit); standard errors 1e-11 against car (observed 7e-16) and 1e-8 against Stata (observed up to 3e-10); p-values 1e-6 (observed 1.2e-7 at p = 1e-88); interval ends 1e-8",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_design2_postest_parity.py",
+   "tests/reference_parity/_fixtures/design2_Stata.csv",
+   "tests/reference_parity/_fixtures/design2_R.json"
+  ],
+  "note": "Eleven expressions: ratio, turning point, exp() - 1, product plus a squared intercept, sqrt / abs / ln, normal / normalden, invnormal, invt / invchi2 (Stata only), invlogit. Stata's nlcom differentiates numerically, which is the 1e-10 in its standard errors; car's symbolic derivative agrees to rounding. Inference is z on all three sides. Not covered: fits other than OLS and logit, and names that need _b[...] quoting."
+ },
+ "power_onecorrelation": {
+  "status": "bit-exact",
+  "reference": "Stata power onecorrelation (power, N with and without nfractional, r(ra) in both directions)",
+  "reference_versions": {
+   "stata": "18"
+  },
+  "tolerance": "power 1e-10 relative (observed 6e-16); fractional sample size and detectable correlation 1e-9 (observed 9e-15); integer N exact",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_design2_power_parity.py",
+   "tests/reference_parity/_fixtures/design2_Stata.csv",
+   "tests/reference_parity/test_power_onecorrelation_stata_parity.py"
+  ],
+  "note": "Two-sided, one-sided (onesided) and negative-alternative power; sample size for a target power; the detectable correlation with direction(upper) and direction(lower). The older test file holds the same commands as constants typed from Stata's display; this entry rests on the fixture written by _generate_design2_Stata.do."
+ },
+ "power": {
+  "status": "aligned",
+  "reference": "Stata power twomeans (knownsds; cluster; t test), onemean, pairedmeans, onecorrelation, rsquared; R WebPower::wp.regression; R ivmodel::TSLS.power; Stata SSC pcpanel pc_dd_analytic",
+  "reference_versions": {
+   "stata": "18",
+   "pcpanel": "3.2 (17oct2021)",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "WebPower": "0.9.5",
+   "ivmodel": "1.9.1"
+  },
+  "tolerance": "power 1e-10 relative against Stata power and ivmodel (observed below 5e-13), 1e-8 against WebPower (observed 6e-10); solved sample sizes exact, fractional sizes 1e-9, detectable effect 1e-9; the 'did' design at the four decimals pc_dd_analytic prints",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_design2_power_parity.py",
+   "tests/reference_parity/_fixtures/design2_Stata.csv",
+   "tests/reference_parity/_fixtures/design2_R.json",
+   "tests/reference_parity/_fixtures/design2_pcpanel_Stata.txt"
+  ],
+  "note": "Designs compared through sp.power: 'rct' (z test, with ratio and sigma; N, N1 and the fractional N; the detectable effect), 'cluster_rct' (power, clusters per arm, fractional clusters, solved cluster size), 'twomeans' / 'onemean' / 'pairedmeans' (noncentral t; n is the total, as Stata's n()), 'onecorrelation', 'ols' (power and N), 'iv', and 'did' with test='t'. Graded aligned, not bit-exact, because the DiD reference prints four decimals; every other row is within 1e-8. Stata rounds each arm up, so its total for 'rct' is 350 where the smallest total reaching the target is 349; both are reported. Not covered here: 'rd' (no reference computes it, see the ledger), 'logistic' (its own entry, power_logistic) and 'simulation'."
+ },
+ "power_ols": {
+  "status": "bit-exact",
+  "reference": "Stata power rsquared, ntested(1) ncontrol(k); R WebPower::wp.regression(n, p1 = k + 1, p2 = k, f2)",
+  "reference_versions": {
+   "stata": "18",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "WebPower": "0.9.5"
+  },
+  "tolerance": "power 1e-10 relative against Stata (observed 5e-13), 1e-8 against WebPower (observed 6e-10); solved N exact",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_design2_power_parity.py",
+   "tests/reference_parity/_fixtures/design2_Stata.csv",
+   "tests/reference_parity/_fixtures/design2_R.json"
+  ],
+  "note": "test='f' (the default): noncentral F(1, n - k - 2) with lambda = n f2. Three Stata and five WebPower cases over n, sigma, r2_other, n_covariates and alpha; the two R-squared given to Stata are those of the docstring's Notes. R pwr::pwr.f2.test uses lambda = f2 (u + v + 1) and is a different convention (0.869 against 0.879 in one case), so it is not a reference. test='z' has no reference and stays on its closed form."
+ },
+ "power_iv": {
+  "status": "bit-exact",
+  "reference": "R ivmodel::TSLS.power(n, beta, rho_ZD, sigmau, sigmaDsq = 1)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ivmodel": "1.9.1"
+  },
+  "tolerance": "power 1e-10 relative (observed 2e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_design2_power_parity.py",
+   "tests/reference_parity/_fixtures/design2_R.json"
+  ],
+  "note": "Five cases over n, the effect (both signs), the first-stage correlation, the error standard deviation and alpha, with r2_z = rho_ZD^2 and a unit-variance endogenous regressor. first_stage_f= is the same formula at r2_z = F / (F + n), checked as an identity on the same cases; ivmodel has no F-statistic entry point. `ssc describe ivpower` returns r(601)."
+ },
+ "power_did": {
+  "status": "aligned",
+  "reference": "Stata SSC pcpanel pc_dd_analytic (Burlig, Preonas and Woerman), sd() ar1() pre() post() p()",
+  "reference_versions": {
+   "stata": "18",
+   "pcpanel": "3.2 (17oct2021)"
+  },
+  "tolerance": "power and detectable effect to the four decimals pc_dd_analytic prints (absolute 5.1e-5); solved n equal or one above",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_design2_power_parity.py",
+   "tests/reference_parity/_fixtures/design2_pcpanel_Stata.txt"
+  ],
+  "note": "27 calls. With a positive ar1(), test='t' (new option: Student-t quantiles with n degrees of freedom, one rejection region) reproduces every printed power and detectable effect; the default test='z' has the same standard error with normal quantiles and both tails, which the test shows by recovering the standard error from each. Three departures of the reference are pinned: (1) it rounds the solved n to the nearest integer, so its n can miss the target (592 for a root of 592.09); ours is the smallest n reaching it. (2) with ar1(0) it switches to n T - n - T degrees of freedom, discontinuously in ar1. (3) for a negative ar1() it uses -|rho|^k as the lag-k autocorrelation; an AR(1) process has rho^k, which a simulation in the test confirms (variance 0.672 against its 0.992). Not covered: avgcov() / avgcor() and estimation from data (pc_dd_covar)."
+ },
+ "replay_correction": {
+  "status": "bit-exact",
+  "reference": "R code of the authors' replication package (code/lib/replay.R: replay_estimate, replay_interval_lr)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "replay.R": "github.com/Davidvandijcke/inference_after_coding_agents_replication at c96aaefc"
+  },
+  "tolerance": "corrected p-value 1e-12 relative; interval ends 1e-6 relative (both searches bisect [0, 1], so the ends are the same dyadic numbers)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_replay_correction_parity.py",
+   "tests/reference_parity/_fixtures/replay_correction_R.json"
+  ],
+  "note": "16 rows over the p-value, the four counts and alpha, including rows with no tail match, where the R function returns 0 and sp returns NaN with the upper bound. The interval code is a translation of the authors' MIT-licensed R; the published minimum-wage and immigration values are a second check. Not covered: tipping_ratio and with_recognition(), which the R code does not compute."
+ },
+ "spec_curve": {
+  "status": "bit-exact",
+  "reference": "Stata regress and reghdfe (every fixed-effect by variance cell of a curve); R fixest::feols for a control that is collinear in a subsample",
+  "reference_versions": {
+   "stata": "18",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fixest": "0.14.0"
+  },
+  "tolerance": "estimates and standard errors 1e-10 relative against Stata, 1e-9 against fixest; p-values 1e-8",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_spec_curve_fe_Stata_parity.py",
+   "tests/reference_parity/_fixtures/spec_curve_fe_Stata.json",
+   "tests/reference_parity/test_gaps_econ_parity.py",
+   "tests/reference_parity/_fixtures/gaps_econ_R.csv"
+  ],
+  "note": "A curve over three fixed-effect sets (none, firm, firm and year) by three variances (unadjusted, robust, clustered by industry): each cell is the regress / reghdfe fit, with the singleton dropped, nested effects not charged and t(G - 1) for the clustered rows. collinear='omit' matches the fit fixest reports after removing the variable. Not covered: the joint inference of the curve (permutation and bootstrap tests are random), median / share summaries, and estimators other than least squares."
+ },
+ "poststratify": {
+  "status": "bit-exact",
+  "reference": "R marginaleffects::avg_predictions(newdata = cells, wts = 'N', by =); survey::postStratify + svymean; stats::quantile / sd / mad of the weighted draws",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "marginaleffects": "0.32.0",
+   "survey": "4.5",
+   "MASS": "7.3.65"
+  },
+  "tolerance": "logit fit 1e-9 relative (observed 1e-11, two converged likelihood fits); saturated linear model 1e-12; summaries of given draws 1e-12",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_design2_postest_parity.py",
+   "tests/reference_parity/_fixtures/design2_R.json",
+   "tests/reference_parity/_fixtures/design2_poststrat_draws.csv"
+  ],
+  "note": "Three paths. A classical logit fit over 36 cells, overall and by region, against avg_predictions. A saturated linear model, whose estimate is the survey-poststratified mean. A 200 by 36 matrix of draws (written by the R generator), whose weighted draws are summarised overall and by region: mean, median, sd, MAD sd and the 5% / 95% quantiles (type 7). Not covered: the draws themselves when the fit is sp.bayes_regress or sp.bayes_mixed (a sampler; tests/external_parity/test_gelman_ros_examples.py screens it against rstanarm within Monte Carlo error) and new_groups=."
+ },
+ "robustness_report": {
+  "status": "bit-exact",
+  "reference": "Stata regress with vce(robust) / vce(cluster) for the baseline, variance, added-control, dropped-control and subsample rows; R stats::quantile (type 7) + lm + sandwich::vcovHC(type = 'HC1') for the winsorised and trimmed rows",
+  "reference_versions": {
+   "stata": "18",
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "estimate, standard error, interval ends and R-squared 1e-9 relative; p-values 1e-8",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_design2_postest_parity.py",
+   "tests/reference_parity/_fixtures/design2_Stata.csv",
+   "tests/reference_parity/_fixtures/design2_R.json"
+  ],
+  "note": "All eight rows of one report on design2_panel.csv. The baseline is HC1; the clustered row uses t with G - 1 degrees of freedom. Winsorising and trimming use linear-interpolation quantiles (R type 7), not the percentile definition of Stata's summarize, so those two rows are referenced to R. Not covered: the stability summaries printed by summary()."
+ },
+ "as_svrepdesign": {
+  "status": "bit-exact",
+  "reference": "R survey::as.svrepdesign (JKn, JK1 replicate weights, scale and rscales); linearisation variance of a total for BRR / Fay",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "survey": "4.5"
+  },
+  "tolerance": "replicate weights 1e-13 relative, scale and rscales 1e-14",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_survey_replicate_parity.py",
+   "tests/reference_parity/_fixtures/survey_replicate_R.json"
+  ],
+  "note": "The JKn weights of a stratified two-PSU design and the JK1 weights of an unstratified one equal the columns R exported. BRR and Fay weights depend on the Hadamard matrix chosen, so they are checked through the identity that the replicate variance of a total equals the linearisation variance, not column by column. type='bootstrap' is refused (R's Rao-Wu weights are random)."
+ },
+ "svrepdesign": {
+  "status": "aligned",
+  "reference": "R survey::svrepdesign(type = JKn / BRR / Fay / JK1 / bootstrap) with svymean, svytotal, svyglm, svycoxph, withReplicates; Stata svy brr / jackknife / bootstrap",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "survey": "4.5",
+   "survival": "3.8.3",
+   "did": "2.5.1",
+   "stata": "18"
+  },
+  "tolerance": "scale, rscales 1e-14; means, totals and linear models 1e-10; logit 1e-9; probit, IPW and Breslow Cox 1e-6; Stata rows 1e-9 (logit 1e-6)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_survey_replicate_parity.py",
+   "tests/reference_parity/_fixtures/survey_replicate_R.json",
+   "tests/reference_parity/_fixtures/survey_replicate_stata.json",
+   "tests/reference_parity/_fixtures/survey_replicate_did_R.json"
+  ],
+  "note": "Replicate weights exported by R and declared again on both sides. Every compared number is within 1e-6 except one documented convention, which is why the grade is aligned: with Efron ties a replicate here drops the rows of zero weight, as Stata [pw=] does, while svycoxph keeps them at a negligible weight, moving the standard error by about 3e-4; refitting with a 1e-10 weight on those rows reproduces R to 1e-7. Other conventions pinned: degrees of freedom follow R (rank of the weights minus one; Stata reports replicates minus one for BRR), and Stata's bootstrap divides by R where R's divides by R - 1 (scale = 1/R reproduces Stata)."
+ }
+}

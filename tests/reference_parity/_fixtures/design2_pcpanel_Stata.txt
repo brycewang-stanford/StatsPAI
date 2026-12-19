@@ -1,0 +1,675 @@
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.2} and sample size n={200} 
+
+
+   --------------------------------------------------------------------
+       n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     200     .2     0.3717      .5     5     5     1.0000     .5 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.2} and sample size n={200} 
+
+
+   --------------------------------------------------------------------
+       n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     200     .2     0.1125      .3     3     7     4.0000     .8 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.2} and sample size n={200} 
+
+
+   --------------------------------------------------------------------
+       n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     200     .2     0.1661      .5     1     1     1.0000     0 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.5} and sample size n={60} 
+
+
+   --------------------------------------------------------------------
+      n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     60     .5     0.2536      .4     4     2     2.2500     .3 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.9} and sample size n={24} 
+
+
+   --------------------------------------------------------------------
+      n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     24     .9     0.6080      .5     2     6     1.0000     .6 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.1} and sample size n={1000} 
+
+
+   --------------------------------------------------------------------
+        n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     1000     .1     0.4506      .5     5     5     1.0000     .5 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={1.5} and sample size n={12} 
+
+
+   --------------------------------------------------------------------
+      n     mde     power       p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     12     1.5     0.3085      .25     3     3     4.0000     -.4 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.15} and sample size n={500} 
+
+
+   --------------------------------------------------------------------
+       n     mde     power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     500     .15     0.5970      .6     8     4     1.0000     .9 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.6} and sample size n={40} 
+
+
+   --------------------------------------------------------------------
+      n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     40     .6     0.5198      .5     1     5     1.0000     .7 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={1.5} and sample size n={12} 
+
+
+   --------------------------------------------------------------------
+      n     mde     power       p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     12     1.5     0.2666      .25     3     3     4.0000     0 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={1.5} and sample size n={16} 
+
+
+   --------------------------------------------------------------------
+      n     mde     power       p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     16     1.5     0.3446      .25     3     3     4.0000     0 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.2} and sample size n={200} 
+
+
+   --------------------------------------------------------------------
+       n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     200     .2     0.6082      .5     5     5     1.0000     0 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.2} and sample size n={200} 
+
+
+   --------------------------------------------------------------------
+       n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     200     .2     0.2908      .5     2     2     1.0000     -.4 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.2} and sample size n={200} 
+
+
+   --------------------------------------------------------------------
+       n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     200     .2     0.1306      .5     1     1     1.0000     -.4 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for power, given minimum detectable effect mde={.2} and sample size n={200} 
+
+
+   --------------------------------------------------------------------
+       n     mde    power      p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     200     .2     0.9740      .5     5     5     1.0000     -.4 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for minimum detectable effect, given sample size n={1000} and  power ={.8} 
+
+
+   --------------------------------------------------------------------
+        n       mde      power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     1000       0.1526     .8      .5     5     5     1.0000     .5 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for minimum detectable effect, given sample size n={150} and  power ={.9} 
+
+
+   --------------------------------------------------------------------
+       n       mde      power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     150       0.9983     .9      .3     3     7     4.0000     .8 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for minimum detectable effect, given sample size n={30} and  power ={.8} 
+
+
+   --------------------------------------------------------------------
+      n       mde      power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     30       1.0867     .8      .5     2     2     1.0000     .2 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for sample size, given minimum detectable effect mde={.1} and power={.8} 
+
+
+   --------------------------------------------------------------------
+        n     mde    power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+     2325     .1     .8      .5     5     5     1.0000     .5 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for sample size, given minimum detectable effect mde={.5} and power={.9} 
+
+
+   --------------------------------------------------------------------
+        n     mde    power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+      592     .5     .9      .3     3     7     4.0000     .8 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for sample size, given minimum detectable effect mde={.8} and power={.8} 
+
+
+   --------------------------------------------------------------------
+        n     mde    power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+       54     .8     .8      .5     2     2     1.0000     .2 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for sample size, given minimum detectable effect mde={.3} and power={.8} 
+
+
+   --------------------------------------------------------------------
+        n     mde    power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+      335     .3     .8      .5     2     3     1.0000     .4 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for sample size, given minimum detectable effect mde={.33} and power={.8} 
+
+
+   --------------------------------------------------------------------
+        n     mde     power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+      277     .33     .8      .5     2     3     1.0000     .4 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for sample size, given minimum detectable effect mde={.37} and power={.85} 
+
+
+   --------------------------------------------------------------------
+        n     mde     power     p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+      233     .37     .85      .4     4     3     1.0000     .6 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for sample size, given minimum detectable effect mde={.21} and power={.7} 
+
+
+   --------------------------------------------------------------------
+        n     mde     power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+      786     .21     .7      .5     1     1     1.0000     .3 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for sample size, given minimum detectable effect mde={.45} and power={.8} 
+
+
+   --------------------------------------------------------------------
+        n     mde     power    p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+      363     .45     .8      .2     3     3     1.6900     .5 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------
+
+       ----------------------------------------------------
+       Analytical Power Calculations for Panel Diff-in-Diff
+           RCT with serially correlated error structure    
+       ----------------------------------------------------
+
+Power calculations assume Type-I error rate of alpha=.05
+
+Errors assumed to follow an AR(1) process (may poorly approximate more complex covariance structures) 
+
+p = proportion of units randomized into treatment
+
+pre/post = number of pre/post treatment periods (treatment occurs at same time for all treated units) 
+
+var = variance of the idiosyncratic error term (after partialing out unit and time fixed effects) 
+
+pc_dd_analytic solved for sample size, given minimum detectable effect mde={.52} and power={.9} 
+
+
+   --------------------------------------------------------------------
+        n     mde     power     p     pre   post    var       ar1 
+   --------------------------------------------------------------------
+      169     .52     .9      .35     6     2     1.2100     .25 
+   --------------------------------------------------------------------
+   --------------------------------------------------------------------

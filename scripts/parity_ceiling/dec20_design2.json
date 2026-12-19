@@ -1,0 +1,41 @@
+{
+ "power_rd": {
+  "kind": "different_estimand",
+  "reason": "sp.power_rd is the power of the conventional local-linear t test at a bandwidth, density and error variance the user states. The reference implementation, rdpower by Cattaneo, Titiunik and Vazquez-Bare, computes the power of the robust bias-corrected test from a variance it estimates on pilot data; sp.rdpower is the function compared with it.",
+  "checked": "R rdpower 3.0 without data stops with \"object 'Vl.cl' not found\" (rdpower(tau=, nsamples=, bias=, variance=, samph=, sampsi=)). Stata rdpower 3.0 (net install from rdpackages/rdpower; `ssc describe rdpower` r(0) is an unrelated 2011 program) runs without data but stores no r() results and takes the variance constant as an input, so it cannot check the kernel constants C_K (4, 24/5, 56832/12635) that are this function's content. Its printed table was compared: 25 powers at three decimals, all equal.",
+  "nearest_reference": "Stata rdpower, tau() nsamples() bias(0 0) variance(V V) samph(h h) sampsi(): the same normal power at se^2 = 2 V / (n h); it differs in taking V from the user or from rdrobust's robust variance.",
+  "evidence": "tests/reference_parity/test_design2_power_parity.py: the power map against the rdpower table in _fixtures/design2_rdpower_Stata.txt (three decimals), and each kernel constant against the boundary-variance integral by quadrature (1e-10). tests/reference_parity/test_oct2026_second_pass.py: simulation of the local-linear test."
+ },
+ "match_analyses": {
+  "kind": "not_numeric",
+  "reason": "It runs the analyses it is given on the data and on random subsets and groups those whose estimates agree. It has no estimate of its own: the numbers in its table are the outputs of the estimators it calls.",
+  "checked": "Read src/statspai/replay/matching.py; r-universe search 'specification search replay agent' returns no package for matching analyses by computation (specr builds curves, it does not compare programs).",
+  "evidence": "tests/reference_parity/test_design2_postest_parity.py::test_match_analyses_groups_equal_computations (groups known by construction under up_to = 'nothing' / 'sign' / 'scale'); tests/test_replay.py."
+ },
+ "result_card": {
+  "kind": "not_numeric",
+  "reason": "It assembles a summary of a fitted result (estimand, sample, inference settings, provenance, evidence grade) from what the result already holds. It computes no estimate.",
+  "checked": "Read src/statspai/result_card.py: every number in the card is copied from the result or from the registry.",
+  "evidence": "tests/test_result_card.py"
+ },
+ "refute": {
+  "kind": "python_reference_only",
+  "reason": "The four refuters (placebo treatment, dummy outcome, random common cause, data subset) follow the Python library DoWhy. Each reruns a user-supplied estimator on randomly altered data, so the output depends on the random alteration and on that estimator.",
+  "checked": "CRAN available.packages() has no package matching dowhy|refut; r-universe search 'refutation placebo treatment dowhy' returns no implementation of these refuters; `ssc describe dowhy` r(601), `ssc describe refute` r(601).",
+  "nearest_reference": "DoWhy CausalModel.refute_estimate (Python).",
+  "evidence": "tests/external_parity/test_ness_causal_ai.py (the book's example: the adjusted estimator passes all four refuters, the unadjusted one fails a confounded dummy outcome); tests/test_ness_causal_ai_pass.py."
+ },
+ "copula_sensitivity": {
+  "kind": "no_reference",
+  "reason": "The function evaluates a linear bias formula, estimate - rho * sigma_u * sigma_y, over a grid of rho and reports where the interval first reaches zero. No R or Stata package implements this Gaussian-copula sensitivity sweep.",
+  "checked": "CRAN available.packages() has no package matching copula.*sens or sens.*copula; r-universe search 'copula sensitivity unobserved confounding' returns general copula and global-sensitivity packages only; `ssc describe copulasens` r(601).",
+  "evidence": "tests/reference_parity/test_closed_form_identities.py; tests/test_sensitivity_frontier.py."
+ },
+ "survival_sensitivity": {
+  "kind": "no_reference",
+  "reason": "No R or Stata package was found that computes the worst-case hazard-ratio curve and survival shifts over a grid of Gamma. The nearest, R EValue, reports the E-value of a confidence limit that the user passes in; it does not compute the breakpoint, so agreement with it is not a comparison of this function's output.",
+  "checked": "Read tests/reference_parity/_generate_misc_sens_R.R: the hr_lo the existing test compares with is exp(0.4 - qnorm(0.975) * 0.15) typed into evalues.HR(lo =) and echoed back. tools::CRAN_package_db() titles of the sensitivity packages found by name (survSens 1.1.0 'Sensitivity Analysis with Time-to-Event Outcomes', sensitivitymv 1.4.4, sensitivitymw 2.1, obsSens 1.4, tipr 1.0.2, episensr 2.2.0, konfound 1.0.3, causalsens 0.1.3): none names Gamma bounds on a hazard ratio; survSens was not installed or run. r-universe search 'hazard ratio sensitivity rosenbaum survival' returns general survival packages only.",
+  "nearest_reference": "R EValue::evalues.HR(rare = TRUE): E = B + sqrt(B (B - 1)) for the bias factor B that moves the limit to the null; B is this function's continuous breakpoint.",
+  "evidence": "tests/reference_parity/test_misc_sens_R_parity.py::test_survival_sensitivity_breakpoint_is_the_evalue_bias_factor (the identity above, to the 1e-5 grid step); tests/test_sensitivity_frontier.py."
+ }
+}
