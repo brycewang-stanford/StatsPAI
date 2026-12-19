@@ -73,6 +73,19 @@ def _as_1d(name: str, values: Any) -> np.ndarray:
     return arr
 
 
+def _check_ddof(ddof: Any, fn: str) -> int:
+    """``ddof`` must be 0 or 1 (the two divisors in use for PPI)."""
+    if isinstance(ddof, bool) or ddof not in (0, 1):
+        raise MethodIncompatibility(
+            f"{fn}: ddof must be 0 or 1; got {ddof!r}.",
+            recovery_hint=(
+                "Use ddof=1 (unbiased variance, the default) or ddof=0 "
+                "(the plug-in variance of ppi_py and R ipd)."
+            ),
+        )
+    return int(ddof)
+
+
 def _tuned_lambda(cov_yf: float, var_f: float, n: int, N: int) -> float:
     """PPI++ optimal power-tuning weight for a 1-D estimator, clipped
     to [0, 1].  ``lambda = Cov / (Var * (1 + n/N))``; degenerate
@@ -95,6 +108,7 @@ def ppi_mean(
     yhat_unlabeled: Any,
     tune: bool = True,
     alpha: float = 0.05,
+    ddof: int = 1,
 ) -> CausalResult:
     """Prediction-powered estimate of a population mean.
 
@@ -116,6 +130,11 @@ def ppi_mean(
         fixes ``λ = 1`` (the original PPI estimator).
     alpha : float, default 0.05
         CI level (1 - alpha confidence).
+    ddof : {1, 0}, default 1
+        Divisor of the sample variances: ``n - ddof``. The default is
+        the unbiased variance. ``ddof=0`` is the plug-in variance of
+        the authors' ``ppi_py`` and of R ``ipd::ppi_mean``; the two
+        standard errors differ by a factor of order ``1 / n``.
 
     Returns
     -------
@@ -148,6 +167,7 @@ def ppi_mean(
     doi:10.1126/science.adi6000.  PPI++: arXiv:2311.01453.
     """
     _check_alpha(alpha, "ppi_mean")
+    ddof = _check_ddof(ddof, "ppi_mean")
     y_arr = _as_1d("y", y)
     f_arr = _as_1d("yhat", yhat)
     fu_arr = _as_1d("yhat_unlabeled", yhat_unlabeled)
@@ -169,14 +189,15 @@ def ppi_mean(
             "is the better tool."
         )
 
+    # the ratio cov / var in lambda does not depend on the divisor
     var_f_lab = float(np.var(f_arr, ddof=1))
     cov_yf = float(np.cov(y_arr, f_arr, ddof=1)[0, 1])
     lam = _tuned_lambda(cov_yf, var_f_lab, n, N) if tune else 1.0
 
     rectified = y_arr - lam * f_arr
     estimate = float(lam * np.mean(fu_arr) + np.mean(rectified))
-    var_unl = float(lam**2 * np.var(fu_arr, ddof=1) / N)
-    var_lab = float(np.var(rectified, ddof=1) / n)
+    var_unl = float(lam**2 * np.var(fu_arr, ddof=ddof) / N)
+    var_lab = float(np.var(rectified, ddof=ddof) / n)
     se = float(np.sqrt(var_unl + var_lab))
     if not np.isfinite(se) or se <= 0:
         raise NumericalInstability(
@@ -281,6 +302,7 @@ def ppi_ols(
     tune: bool = True,
     add_intercept: bool = True,
     alpha: float = 0.05,
+    ddof: int = 1,
 ) -> CausalResult:
     """Prediction-powered OLS with a labeled audit sample.
 
@@ -311,6 +333,11 @@ def ppi_ols(
         Prepend a constant column to both design matrices.
     alpha : float, default 0.05
         CI level (1 - alpha confidence).
+    ddof : {1, 0}, default 1
+        Divisor of the variances of the influence functions:
+        ``n - ddof``. ``ddof=0`` gives the HC0 sandwiches of R
+        ``ipd::ppi_ols``; the default is larger by ``n / (n - 1)`` in
+        each sample.
 
     Returns
     -------
@@ -344,6 +371,7 @@ def ppi_ols(
     doi:10.1126/science.adi6000.  PPI++: arXiv:2311.01453.
     """
     _check_alpha(alpha, "ppi_ols")
+    ddof = _check_ddof(ddof, "ppi_ols")
     y_arr = _as_1d("y", y)
     f_arr = _as_1d("yhat", yhat)
     fu_arr = _as_1d("yhat_unlabeled", yhat_unlabeled)
@@ -383,7 +411,6 @@ def ppi_ols(
     beta_y_lab, psi_y_lab = _ols_influence(X_lab, y_arr)
     beta_f_lab, psi_f_lab = _ols_influence(X_lab, f_arr)
 
-    var_psi_f_unl = np.var(psi_f_unl, axis=0, ddof=1)
     var_psi_f_lab = np.var(psi_f_lab, axis=0, ddof=1)
     cov_psi = np.array(
         [
@@ -399,8 +426,8 @@ def ppi_ols(
         lam = np.ones(p)
 
     beta_pp = lam * beta_f_unl + (beta_y_lab - lam * beta_f_lab)
-    var_pp = (lam**2) * var_psi_f_unl / N + np.var(
-        psi_y_lab - lam[None, :] * psi_f_lab, axis=0, ddof=1
+    var_pp = (lam**2) * np.var(psi_f_unl, axis=0, ddof=ddof) / N + np.var(
+        psi_y_lab - lam[None, :] * psi_f_lab, axis=0, ddof=ddof
     ) / n
     se_pp = np.sqrt(np.maximum(var_pp, 0.0))
     if not np.all(np.isfinite(se_pp)) or np.any(se_pp <= 0):
