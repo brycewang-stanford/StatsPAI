@@ -59,7 +59,7 @@ def test_sharp_ope_bounds_widen_with_gamma():
     np.testing.assert_allclose(r2.lower_bound, expected_lower)
     np.testing.assert_allclose(r2.upper_bound, expected_upper)
     assert width2 > width1
-    assert "Sharp OPE" in r1.summary()
+    assert "not sharp" in r1.summary()
 
 
 def test_sharp_ope_rejects_bad_gamma():

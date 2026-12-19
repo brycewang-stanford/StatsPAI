@@ -1,12 +1,13 @@
 """
-Sharp off-policy evaluation under unobserved confounding + Causal-Policy Forest.
+Off-policy value bounds under unobserved confounding + Causal-Policy Forest.
 
-Two 2025 extensions to the off-policy evaluation toolbox:
+Two extensions to the off-policy evaluation toolbox:
 
-- :func:`sharp_ope_unobserved` — sharp (tightest-possible) bounds on the
-  value of a target policy when the logged policy is subject to an
-  unmeasured confounder, parametrised by a marginal-sensitivity
-  constant ``Gamma`` (Hess, Frauen, Melnychuk & Feuerriegel arXiv:2502.13022, 2025).
+- :func:`sharp_ope_unobserved` gives bounds on the value of a target policy
+  when the logging policy may depend on an unmeasured confounder. Each
+  importance weight moves in a box of relative size ``Gamma``. Despite the
+  name the bounds are not sharp. They are wider than the sharp bounds of
+  Hess, Frauen, Melnychuk & Feuerriegel (arXiv:2502.13022, 2025).
 - :func:`causal_policy_forest` — policy tree learned from doubly-robust
   scores with forest-style averaging over trees to reduce variance and
   to provide honest variance estimates of policy value (Kato 2025,
@@ -140,12 +141,12 @@ class SharpOPEResult(ResultProtocolMixin):
     def summary(self) -> str:
         return "\n".join(
             [
-                "Sharp OPE under Unobserved Confounding (Kallus-Mao-Uehara 2025)",
+                "OPE bounds under unobserved confounding (box, not sharp)",
                 "=" * 64,
                 f"  Gamma (sensitivity) : {self.gamma}",
                 f"  IPS point estimate  : {self.point_estimate:+.6f}",
-                f"  Sharp lower bound   : {self.lower_bound:+.6f}",
-                f"  Sharp upper bound   : {self.upper_bound:+.6f}",
+                f"  Lower bound         : {self.lower_bound:+.6f}",
+                f"  Upper bound         : {self.upper_bound:+.6f}",
                 f"  n logged obs        : {self.n}",
             ]
         )
@@ -190,7 +191,7 @@ class CausalPolicyForestResult(ResultProtocolMixin):
 
 
 # ---------------------------------------------------------------------------
-# Sharp OPE under unobserved confounding
+# Box bounds on the policy value under unobserved confounding
 # ---------------------------------------------------------------------------
 
 
@@ -203,28 +204,42 @@ def sharp_ope_unobserved(
     target_prob: str,
     gamma: float = 1.5,
 ) -> SharpOPEResult:
-    """Sharp bounds on policy value under a marginal-sensitivity model.
+    """Box bounds on policy value when the logging policy is confounded.
 
-    The logged data come from a behaviour policy with **possibly
-    unmeasured** confounder ``U``. Following Kallus, Mao, Uehara (2025),
-    we assume the true propensity ``e(A|X, U)`` deviates from the
-    estimated ``e_hat(A|X)`` by at most a factor ``Gamma``:
+    These are not sharp bounds, despite the function name. Sharp bounds
+    (Hess, Frauen, Melnychuk and Feuerriegel 2025) also use the fact that
+    the importance weights of each action average to a known value given the
+    covariates, which needs the conditional quantiles of the reward. This
+    function drops that constraint, so its interval is valid but wider.
+    With a reward that is always 1 and ``pi = e_hat``, the policy value is
+    exactly 1 and the function returns ``[1 / gamma, gamma]``.
 
-        1/Gamma ≤ e(a|x,u) / e_hat(a|x) ≤ Gamma.
+    The true propensity ``e(A|X, U)``, given an unmeasured confounder ``U``,
+    is assumed to differ from ``e_hat(A|X)`` by at most a factor ``gamma``:
 
-    Under this restriction the sharp bounds on the policy value
+        1/gamma <= e(a|x,u) / e_hat(a|x) <= gamma.
 
-        V(pi) = E[ pi(A|X) / e(A|X,U) * R ]
+    The policy value is ``V(pi) = E[ pi(A|X) / e(A|X,U) * R ]``, so each
+    weight lies in ``[pi / (gamma e_hat), gamma pi / e_hat]``. The lower
+    bound is the sample mean with the small weight on positive rewards and
+    the large weight on negative ones, and the upper bound the reverse.
 
-    are obtained by solving a 1-D weighted median problem per unit. We
-    implement the closed-form sharp bounds from Kallus et al. Theorem 3.
+    This is a restriction on the ratio of propensities. The marginal
+    sensitivity model bounds their odds ratio by ``gamma``, which implies
+    the ratio restriction, so the interval also covers the values that model
+    allows at the same ``gamma``.
+
+    The bounds are sample means without a confidence interval. They change
+    when a constant is added to the rewards, because the weights are not
+    normalised.
 
     Parameters
     ----------
     data : DataFrame
         One row per logged interaction.
     actions : str
-        Column of logged actions.
+        Column of logged actions. It is checked for presence only. The
+        probabilities below already refer to the logged action.
     rewards : str
         Column of observed rewards.
     logging_prob : str
@@ -233,11 +248,19 @@ def sharp_ope_unobserved(
     target_prob : str
         Column of target policy probabilities ``pi(A_i | X_i)``.
     gamma : float, default 1.5
-        Marginal sensitivity constant ``Γ ≥ 1``. ``Γ=1`` recovers IPS.
+        Largest ratio, at least 1, between the true and the estimated
+        propensity in either direction. ``gamma=1`` recovers IPS.
 
     Returns
     -------
     SharpOPEResult
+        ``point_estimate`` (IPS), ``lower_bound``, ``upper_bound``.
+
+    References
+    ----------
+    Related work, whose sharp bounds are not implemented here: Hess,
+    Frauen, Melnychuk and Feuerriegel (2025), arXiv:2502.13022.
+    [@hess2025efficient]
 
     Examples
     --------
@@ -323,7 +346,7 @@ def sharp_ope_unobserved(
     # w_i ∈ [pi_i/(gamma * e_hat_i), gamma * pi_i / e_hat_i]
     lo = pi / (gamma * e_hat)
     hi = gamma * pi / e_hat
-    # Sharp lower: pick w_i = lo when R_i >= 0, hi when R_i < 0 (to minimise).
+    # Lower bound: pick w_i = lo when R_i >= 0, hi when R_i < 0 (to minimise).
     lower_w = np.where(R >= 0, lo, hi)
     upper_w = np.where(R >= 0, hi, lo)
     lower_bound = float(np.mean(lower_w * R))
