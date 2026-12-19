@@ -175,8 +175,9 @@ def general_bunching(
         idx = rng.integers(0, n, size=n)
         try:
             boot[b] = _elasticity(R[idx], order=polynomial_order)
-        except Exception:
-            pass
+        except (np.linalg.LinAlgError, ValueError):
+            # The draw stays NaN; _bootstrap_se counts it and reports it.
+            continue
     se = _bootstrap_se(boot, label="bunching.general")
     z_crit = float(stats.norm.ppf(1 - alpha / 2))
     ci = (corrected - z_crit * se, corrected + z_crit * se)
