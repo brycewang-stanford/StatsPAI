@@ -1,0 +1,86 @@
+{
+ "compare_event_study_conventions": {
+  "kind": "not_numeric",
+  "reason": "A diagnostic that runs sp.event_study, sp.callaway_santanna and sp.did_imputation on one non-staggered panel and reports how far each event-study path is from the TWFE path (a vertical shift per half and a residual). It has no estimate of its own; the paths it differences are the estimators' outputs.",
+  "checked": "Read src/statspai/did/es_convention.py: the function calls the public estimators and subtracts their paths. CRAN available.packages() on 2026-12-20 (26,069 packages): no package matching 'event.?stud' compares conventions (crseEventStudy, EventStudy, eventstudyr are estimators). The source, Roth (2026) arXiv:2401.12309, ships no command.",
+  "nearest_reference": "The estimators it calls are each compared: sp.event_study with fixest (test_event_study_grid_R_parity.py), sp.callaway_santanna with R did, sp.did_imputation with Stata did_imputation.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py (the benchmark row has zero gap by identity; a staggered panel is refused); tests/test_did_event_study_conventions.py"
+ },
+ "uniform_bands": {
+  "kind": "stochastic",
+  "reason": "The sup-t critical value is a Monte Carlo quantile of the maximum of correlated normals (seed-to-seed SD about 5e-3 at the default 100,000 draws), so no same-bytes comparison exists. Given the critical value the band is beta +/- c se, deterministic, on the covariance that sp.event_study_vcov pins against R at 1e-10.",
+  "checked": "scripts/build_parity_index.py already registers the function as analytical-only with this evidence; re-ran tests/reference_parity/test_event_study_vcov_R_parity.py today (passes). mvtnorm::qmvnorm 1.3.7 (Genz-Bretz) is itself a randomised integrator (abseps 1e-6), so there is no exact reference value either.",
+  "nearest_reference": "mvtnorm::qmvnorm equicoordinate quantile; R did's cband uses its own multiplier bootstrap, a different random procedure.",
+  "evidence": "tests/reference_parity/test_event_study_vcov_R_parity.py: 20 seeds, two one-sided equivalence test of the mean critical value against qmvnorm within +/-0.005 on four estimators' covariances (full vector and post-period block)."
+ },
+ "did_few_treated": {
+  "kind": "no_reference",
+  "reason": "No R package or Stata command implements the Conley-Taber (2011) placebo-distribution test or the Ferman-Pinto (2019) heteroskedasticity rescaling; the authors distribute replication scripts for their own applications, not a command that can be run on a fixture.",
+  "checked": "Stata 18: ssc describe didct / conleytaber / ctdid / fpdid / fermanpinto / fewtreated / didfew / cgmwildboot all r(601); 'search conley taber, all' and 'search ferman pinto, all' return no matches; 'search few treated, all' returns boottest (wild bootstrap, a different method) and cem. CRAN available.packages() on 2026-12-20 (26,069 packages): grep 'conley|taber|ferman|fewtreat|few.?clust' gives conleyreg and fastconley (spatial HAC), taber (data splitting), fewclust (binary outcomes), none of them this method. Two web searches (2026-12-20) for an implementation of either paper found the papers and no package.",
+  "nearest_reference": "boottest (wild cluster bootstrap) and csdidjack / didjack (cluster jackknife) address few treated clusters by other methods and return different intervals.",
+  "evidence": "tests/reference_parity/test_closed_form_identities.py (point estimate is the 2x2 DiD by hand); tests/reference_parity/test_oct2026_correctness_fixes.py (interval half-width is the stated order statistic of the placebo draws; simulated coverage at least nominal); tests/test_did_few_treated.py; tests/reliability/few_clusters.py"
+ },
+ "did_misclassified": {
+  "kind": "no_reference",
+  "reason": "By its own documentation a heuristic what-if adjustment (subtract the mean of the anticipation leads, rescale by a factor implied by a user-supplied misclassification probability), not the estimator of Augustin, Gutknecht and Liu (2025), and no software implements this adjustment.",
+  "checked": "Read src/statspai/did/misclassified.py (module docstring states it is not an implementation of the paper's estimators). Stata 18 'search misclassification staggered, all': no package. CRAN available.packages() on 2026-12-20 (26,069 packages): grep 'misclass' gives misclassGLM only (GLMs with a misclassified covariate).",
+  "nearest_reference": "None for the adjustment. With pi_misclass=0 and no anticipation it returns the naive staggered DiD.",
+  "evidence": "tests/reference_parity/test_frontier_known_truth_recovery.py (recovers ATT = 2 without correction; misclass_factor = 1 and naive_att equals the estimate)"
+ },
+ "dl_propensity_score": {
+  "kind": "python_reference_only",
+  "reason": "A thin wrapper that fits scikit-learn's MLPClassifier (two hidden layers, lbfgs, seeded random initial weights) and clips the fitted probabilities to [0.02, 0.98]. The fit is a local optimum that depends on scikit-learn's seeded initial weights, which no R or Stata routine reproduces, so a cross-language comparison would compare two different optima.",
+  "checked": "Read src/statspai/did/overlap_did.py::dl_propensity_score: the only numerical step is MLPClassifier.fit / predict_proba with random_state. Stata 18 'search perceptron, all' and 'search neural network propensity, all' (2026-12-20): mlp2 (N. Balov) and brain (SSC) are neural networks with their own training code and random number streams, and pystacked calls scikit-learn itself. CRAN available.packages() on 2026-12-20: grep 'sklearn|scikit|^mlp|perceptron' gives mlpack, MLpreemption, MLPUGS, mlpwr, none a port of scikit-learn's MLP.",
+  "nearest_reference": "sklearn.neural_network.MLPClassifier, which is the implementation itself; Stata pystacked reaches the same Python code.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_dl_propensity_score_tracks_the_true_propensity (correlation with the true propensity above 0.7, mean within 0.03 of the treated share, clip respected); tests/test_overlap_did.py"
+ },
+ "assign_placebo_dates": {
+  "kind": "not_numeric",
+  "reason": "A data-preparation step: it draws a placebo event date for each never-treated unit from the treated units' dates and returns the data frame. It produces no estimate, and the draw is random by construction.",
+  "checked": "Read src/statspai/did/placebo_dates.py. Stata 18 'search placebo event date, all' returns sdid_event only (an estimator). CRAN available.packages() on 2026-12-20 (26,069 packages): grep 'placebo' has no match.",
+  "evidence": "tests/reference_parity/test_placebo_dates_known_truth.py (exact frequencies under proportional allocation, a binomial screen for independent draws, invariance to row order, an event study centred on zero when dates follow the treated distribution)"
+ },
+ "pretrends_summary": {
+  "kind": "not_numeric",
+  "reason": "Prints one table combining sp.pretrends_test and sp.pretrends_power; every number in it is one of theirs.",
+  "checked": "Read src/statspai/did/pretrends.py::pretrends_summary. sp.pretrends_test is compared with Stata in this round (test_pretrends_test_Stata_parity.py); sp.pretrends_power with the pretrends package (test_pretrends_power_parity.py).",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_pretrends_summary_quotes_the_joint_test (the printed statistic and p-value are sp.pretrends_test's)"
+ },
+ "sensitivity_rr": {
+  "kind": "different_estimand",
+  "reason": "A closed-form linear-extrapolation band, ATT +/- ((|b| + Mbar) h + z (se + h se_b)), documented as a heuristic that is not the Rambachan-Roth confidence set. HonestDiD solves the Rambachan-Roth programs and returns a different interval, so comparing the two would not be parity; the Rambachan-Roth sets are sp.honest_did, which is compared with HonestDiD.",
+  "checked": "Read the docstring and source of sp.sensitivity_rr (src/statspai/did/pretrends.py). HonestDiD 0.2.8 is installed here and is the reference of sp.honest_did / sp.breakdown_m (tests/reference_parity/test_did_synth_R_parity.py); it has no option that returns this band.",
+  "nearest_reference": "HonestDiD::createSensitivityResults (smoothness restriction): an optimal fixed-length or conditional confidence set, not a linear extrapolation of the fitted pre-trend slope.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (the half-width equals the documented formula; with a planted linear pre-trend the band at Mbar = 0 covers the true effect in at least 90% of simulations while the naive ATT is off); tests/test_cov95_did_pretrends.py"
+ },
+ "cs_report": {
+  "kind": "not_numeric",
+  "reason": "A workflow that runs sp.callaway_santanna, sp.aggte, the pre-trend test and the sensitivity analyses and assembles a report; its numbers are theirs.",
+  "checked": "Read src/statspai/did/report.py. The pieces are compared separately: callaway_santanna and aggte with R did and Stata csdid (Track A modules and test_cs_*_parity.py), honest_did with HonestDiD.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_cs_report_overall_is_the_aggregated_callaway_santanna (overall equals sp.aggte's simple aggregation at 1e-10)"
+ },
+ "parallel_trends_robustness": {
+  "kind": "not_numeric",
+  "reason": "A pipeline that chains sp.pretrends_test, sp.pretrends_power, sp.honest_did and sp.breakdown_m on a fitted result and reduces them to a verdict; it computes nothing of its own.",
+  "checked": "Read src/statspai/did/robustness_pipeline.py. Each step has its own comparison: pretrends_test (this round, Stata), pretrends_power (pretrends), honest_did / breakdown_m (HonestDiD).",
+  "evidence": "tests/external_parity/test_rebel_canal_published.py; tests/test_event_study_vcov_binning_robustness.py"
+ },
+ "did_report": {
+  "kind": "not_numeric",
+  "reason": "Calls sp.did_summary and writes its table to text, Markdown, LaTeX, PNG and JSON files.",
+  "checked": "Read src/statspai/did/summary.py::did_report.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_did_report_writes_the_summary_it_returns (the returned estimate equals sp.did_summary's at 1e-10 and the files are written)"
+ },
+ "did_summary": {
+  "kind": "not_numeric",
+  "reason": "Fits each requested staggered-DiD estimator on the same data and stacks their estimates in one table; each row is that estimator's own output.",
+  "checked": "Read src/statspai/did/summary.py::did_summary. The rows are sp.callaway_santanna, sp.sun_abraham, sp.did_imputation, sp.wooldridge_did and the others, each with its own R / Stata comparison in Track A or tests/reference_parity.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py::test_did_summary_is_near_the_planted_effect; tests/test_did_summary.py (the ETWFE and BJS rows equal the direct calls)"
+ },
+ "did_workflow": {
+  "kind": "not_numeric",
+  "reason": "A nine-step protocol that calls the public DiD functions (design checks, Bacon share, the declared estimator, event study with uniform bands, pre-trend test and power, breakdown values, alternative estimators) and grades each step. Every number is the number of the function behind the step.",
+  "checked": "Read src/statspai/did/workflow.py and tests/test_did_workflow.py: the headline equals sp.aggte(type='simple') exactly, the path equals sp.uniform_bands of the dynamic aggregation, the pre-trend step equals sp.pretrends_test / sp.pretrends_power, the breakdown values equal sp.breakdown_m, the TWFE coefficient equals sp.feols.",
+  "evidence": "tests/test_did_workflow.py (37 tests, including the identities above); no test in tests/reference_parity."
+ }
+}
