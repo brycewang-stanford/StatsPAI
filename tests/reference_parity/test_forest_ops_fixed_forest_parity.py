@@ -25,12 +25,8 @@ Tolerance 1e-10 relative: closed-form sums and least squares on identical
 doubles (observed 1e-15; the calibrated predictions reach 4e-11 where a
 prediction is close to zero).
 
-One convention differs and is pinned rather than hidden: the group standard
-errors. grf scales the variance of a subset mean by ``n_g / (n_g - 1)`` with
-``n_g`` the subset size; StatsPAI estimates all groups jointly and scales
-their covariance matrix by ``n / (n - 1)`` with ``n`` the number of rows, so
-that the single all-rows group reproduces ``average_treatment_effect``. The
-ratio of the two is asserted exactly.
+The group standard errors scale the variance of a subset mean by
+``n_g / (n_g - 1)`` with ``n_g`` the rows of the group, as grf's ``subset=``.
 """
 
 from __future__ import annotations
@@ -87,41 +83,32 @@ def test_fixture_versions():
     assert _REF["meta"]["n"] == len(_DATA) == 1000
 
 
-def _grf_factor(n_group, n):
-    # grf: n_g / (n_g - 1); StatsPAI: n / (n - 1) on the joint covariance
-    return np.sqrt((n_group / (n_group - 1)) / (n / (n - 1)))
-
-
 def test_forest_group_effects_supplied_labels_match_grf_subset_ate(forest):
     ref = _REF["group_effects"]["by_label"]
     out = sp.forest_group_effects(forest, by=np.asarray(_REF["label"]))
     assert list(out.index) == sorted(ref)
-    n = len(_DATA)
     for label, r in ref.items():
         row = out.loc[label]
         assert int(row["n_rows"]) == r["n"]
         assert row["estimate"] == pytest.approx(r["estimate"], rel=REL)
         assert row["forest_mean"] == pytest.approx(r["forest_mean"], rel=REL)
-        assert row["se"] * _grf_factor(r["n"], n) == pytest.approx(r["se"], rel=REL)
+        assert row["se"] == pytest.approx(r["se"], rel=REL)
 
 
 def test_forest_group_effects_cate_quartiles_match_grf_subset_ate(forest):
     ref = _REF["group_effects"]["by_quartile"]
     out = sp.forest_group_effects(forest, by="cate_quantile", n_groups=4)
-    n = len(_DATA)
     for q, r in enumerate(ref):
         row = out.loc[f"Q{q + 1}"]
         assert int(row["n_rows"]) == r["n"]
         assert row["estimate"] == pytest.approx(r["estimate"], rel=REL)
-        assert row["se"] * _grf_factor(r["n"], n) == pytest.approx(r["se"], rel=REL)
+        assert row["se"] == pytest.approx(r["se"], rel=REL)
     # disjoint groups: the last-minus-first contrast adds the two variances
     diff = out.attrs["tests"]["last_minus_first"]
     assert diff["estimate"] == pytest.approx(
         ref[3]["estimate"] - ref[0]["estimate"], rel=REL
     )
-    assert diff["se"] == pytest.approx(
-        np.hypot(ref[3]["se"], ref[0]["se"]) / _grf_factor(ref[0]["n"], n), rel=REL
-    )
+    assert diff["se"] == pytest.approx(np.hypot(ref[3]["se"], ref[0]["se"]), rel=REL)
 
 
 def test_forest_group_effects_single_group_is_grf_ate(forest):

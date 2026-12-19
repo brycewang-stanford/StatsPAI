@@ -1212,7 +1212,6 @@ def test_pooled_group_effects_are_group_means_of_the_scores(plain):
     cf, X = plain
     scores = sp.get_scores(cf)
     tau = cf.predict()
-    n = len(scores)
     labels = np.where(X[:, 0] > 0, "high", "low")
     tab = sp.forest_group_effects(cf, by=labels)
     assert list(tab.index) == ["high", "low"]
@@ -1220,8 +1219,9 @@ def test_pooled_group_effects_are_group_means_of_the_scores(plain):
         rows = labels == g
         est = scores[rows].mean()
         # Heteroskedasticity-robust variance of a group mean with the
-        # n / (n - 1) factor of the full sample (docstring of the method).
-        se = np.sqrt(np.sum((scores[rows] - est) ** 2) / rows.sum() ** 2 * n / (n - 1))
+        # n_g / (n_g - 1) factor of the group's own rows, as grf's subset=.
+        n_g = rows.sum()
+        se = np.sqrt(np.sum((scores[rows] - est) ** 2) / n_g / (n_g - 1))
         assert tab.loc[g, "estimate"] == pytest.approx(est, rel=RTOL)
         assert tab.loc[g, "se"] == pytest.approx(se, rel=RTOL)
         assert tab.loc[g, "n_rows"] == rows.sum()

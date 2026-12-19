@@ -1076,10 +1076,21 @@ def group_effects(
         )
         V = vcov_from_scores(S, clusters, dyads_)
         if dyads_ is None:
-            # grf's G / (G - 1) factor, so that the single all-rows group
-            # reproduces average_treatment_effect()'s standard error.
-            g_count = n if clusters is None else int(np.unique(clusters).size)
-            V = V * g_count / max(g_count - 1, 1)
+            # grf's G / (G - 1) factor with G the rows (clusters) of the group
+            # itself, as average_treatment_effect(subset=) counts them.
+            g_count = np.array(
+                [
+                    (
+                        np.count_nonzero(M[:, g] > 0)
+                        if clusters is None
+                        else np.unique(np.asarray(clusters)[M[:, g] > 0]).size
+                    )
+                    for g in range(M.shape[1])
+                ],
+                dtype=float,
+            )
+            root = np.sqrt(g_count / np.maximum(g_count - 1.0, 1.0))
+            V = V * np.outer(root, root)
         units = gi._cluster_codes(forest, n)
         method = (
             f"AIPW-score group ATEs ({kind}); {label or 'heteroskedasticity-robust'}"

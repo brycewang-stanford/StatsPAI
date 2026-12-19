@@ -15,13 +15,11 @@ We estimate ``tau_k(x)`` as the cumulative sum of incremental effects
 each of which is estimated by a single-level BCF between doses ``k`` and
 ``k-1`` using the standard two-forest (mu, tau) decomposition.
 
+The chaining of adjacent-level fits is StatsPAI's own construction, not the
+estimator of a published paper.
+
 References
 ----------
-Zorzetto, D. L., Molina, J., Bargagli-Stoffi, F. J., Ortiz, J. J.,
-& Dominici, F. (2026).
-"Bayesian causal forest for ordered / multi-level treatments"
-(working paper).
-
 Hahn, Murray, Carvalho (2020). Bayesian Analysis, 15(3). [@hahn2020bayesian]
 """
 
@@ -156,7 +154,7 @@ class BCFOrdinalResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         lines = [
-            "Bayesian Causal Forest — Ordered treatment (Zorzetto et al. 2026)",
+            "Bayesian Causal Forest — Ordered treatment",
             "-" * 68,
             f"  Dose levels           : {self.levels}",
             f"  Units                 : {len(self.cate)}",

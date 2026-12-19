@@ -32324,9 +32324,9 @@ def _build_registry() -> None:
             name="bcf_ordinal",
             category="causal",
             description=(
-                "Bayesian Causal Forest for ordered / dose-level treatment "
-                "(Zorzetto et al. 2026).  Estimates cumulative dose-response "
-                "curves via chained BCF between consecutive levels."
+                "Bayesian Causal Forest for ordered / dose-level treatment. "
+                "Estimates cumulative dose-response curves by chaining "
+                "binary BCF fits between consecutive levels."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -32344,7 +32344,7 @@ def _build_registry() -> None:
             returns="BCFOrdinalResult",
             example='sp.bcf_ordinal(df, y="Y", treat="dose", covariates=["x1","x2"])',
             tags=["bcf", "ordinal", "dose_response", "bayesian"],
-            reference="Zorzetto et al. (2026) working paper.",
+            reference="Hahn, Murray & Carvalho (2020), the binary BCF it chains.",
         )
     )
 

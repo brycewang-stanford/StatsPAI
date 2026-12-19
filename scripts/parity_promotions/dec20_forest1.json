@@ -88,7 +88,7 @@
    "fixest": "0.14.0",
    "grf": "2.6.1"
   },
-  "tolerance": "fixed effects: 1e-6 relative (observed estimates 6e-8, standard errors 2e-10; fixest's fixef.tol on the reference side). Pooled: estimates 1e-10 (observed 1e-15); standard errors 1e-10 after the documented factor",
+  "tolerance": "fixed effects: 1e-6 relative (observed estimates 6e-8, standard errors 2e-10; fixest's fixef.tol on the reference side). Pooled: estimates 1e-10 (observed 1e-15); standard errors 1e-10",
   "sides": [
    "py",
    "R"
@@ -99,7 +99,7 @@
    "tests/reference_parity/test_forest_ops_fixed_forest_parity.py",
    "tests/reference_parity/_fixtures/forest_ops_R.json"
   ],
-  "note": "Fixed-effects forests: by= supplied labels and the single all-treated-cells group, without and with a time-varying covariate in the untreated-outcome model; these numbers do not involve the forest. Pooled forests: grf's own tau.hat / Y.hat / W.hat are handed to StatsPAI (only tree growing is replaced), by= labels and by='cate_quantile'. The one gap is the pooled standard error: grf scales a subset mean's variance by n_g/(n_g-1), StatsPAI scales the joint covariance of all groups by n/(n-1), a relative difference of at most 1.5e-3 here (groups of 250 to 403 rows of 1000); the ratio is asserted exactly. Not covered: variance='forest' (uses the forest's own out-of-bag predictions), dyadic clustering, members=."
+  "note": "Fixed-effects forests: by= supplied labels and the single all-treated-cells group, without and with a time-varying covariate in the untreated-outcome model; these numbers do not involve the forest. Pooled forests: grf's own tau.hat / Y.hat / W.hat are handed to StatsPAI (only tree growing is replaced), by= labels and by='cate_quantile'. The pooled standard errors carry each group's own n_g/(n_g-1), as grf's subset= does (changed in this round; before, n/(n-1) for all groups). Not covered: variance='forest' (uses the forest's own out-of-bag predictions), dyadic clustering, members=."
  },
  "forest_policy_tree": {
   "status": "aligned",

@@ -15,7 +15,7 @@
  },
  "bcf_ordinal": {
   "kind": "no_reference",
-  "reason": "No R or Stata implementation of a causal forest for ordered treatment levels built from adjacent-dose contrasts could be found, and the working paper the docstring names could not be located either.",
+  "reason": "The function chains binary causal-forest fits between adjacent dose levels, a construction of StatsPAI's own. No R or Stata implementation of a causal forest for ordered treatment levels could be found.",
   "checked": "2026-12-20: CRAN available.packages() regex 'ordinal.*forest|BART|bcf' gives no ordered-treatment BCF; `gh search repos \"bayesian causal forest ordinal treatment\"` and `\"bcf ordinal\"` returned nothing; arXiv API search au:Zorzetto AND all:causal lists seven papers, none on ordered treatments; `ssc describe bcf` r(601).",
   "nearest_reference": "R bcf 2.0.2 (binary treatment only).",
   "evidence": "tests/test_bcf_ordinal.py and tests/reference_parity/test_oct2026_third_pass.py (known dose-response recovery, cumulative-sum identity)."
