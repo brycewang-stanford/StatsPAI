@@ -143,8 +143,10 @@ def run_simulate(session: "StataSession", line: str) -> Optional[bool]:
             "program defined above by `program name ... end`",
             line,
         )
-    from ._stata_lexer import _parse_options
+    from ._stata_lexer import _parse_options, has_open_paren
 
+    if has_open_paren(m.group("exps")):
+        raise _refuse("simulate: a parenthesis is not closed", line)
     options = _parse_options(m.group("opts") or "")
     try:
         reps = int(str(options.pop("reps", "")).strip())

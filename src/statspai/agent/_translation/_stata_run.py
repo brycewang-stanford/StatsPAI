@@ -867,14 +867,18 @@ def _factor_columns(data: pd.DataFrame, arguments: Dict[str, Any]) -> pd.DataFra
 
 def _declared_delta(line: str) -> float:
     """The ``delta(#)`` of a ``tsset`` / ``xtset`` line (1 without one)."""
-    m = re.search(r",.*\bdel(?:ta?)?\(\s*([^)]*?)\s*\)", line, re.I)
-    if m is None:
+    options = line.partition(",")[2]
+    # up to the last ")": every "(" read below closes, so the scan is linear
+    options = options[: options.rfind(")") + 1]
+    found = re.findall(r"\bdel(?:ta?)?\(([^)]*)\)", options, re.I)
+    if not found:
         return 1.0
+    delta = found[-1].strip()
     try:
-        return float(m.group(1))
+        return float(delta)
     except ValueError:
         raise StataExprError(
-            f"delta({m.group(1)}) is not implemented; a number of time units is"
+            f"delta({delta}) is not implemented; a number of time units is"
         ) from None
 
 

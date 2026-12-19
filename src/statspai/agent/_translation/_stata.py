@@ -5040,6 +5040,14 @@ def _tokenise_head(text: str) -> List[str]:
     cur: List[str] = []
     eq_depth = 0
     i, n = 0, len(text)
+    # where each parenthesis closes (the end of the text when it does not)
+    closes: Dict[int, int] = {}
+    opened: List[int] = []
+    for k, ch in enumerate(text):
+        if ch == "(":
+            opened.append(k)
+        elif ch == ")" and opened:
+            closes[opened.pop()] = k
 
     def flush() -> None:
         if cur:
@@ -5051,19 +5059,11 @@ def _tokenise_head(text: str) -> List[str]:
         if ch.isspace():
             flush()
         elif ch == "(":
-            depth, j = 0, i
-            while j < n:
-                if text[j] == "(":
-                    depth += 1
-                elif text[j] == ")":
-                    depth -= 1
-                    if depth == 0:
-                        break
-                j += 1
+            j = closes.get(i, n)
             # A parenthesis glued to a name is still an equation when it
             # holds an `=` (``x(d=z)``) or another one follows it directly
             # (``psmatch(y)(treat x)``).
-            glued_equation = "=" in text[i:j] or text[j + 1 : j + 2] == "("
+            glued_equation = text.find("=", i, j) >= 0 or text[j + 1 : j + 2] == "("
             if cur and not glued_equation:
                 # attached: copy through the matching parenthesis
                 cur.append(text[i : j + 1])

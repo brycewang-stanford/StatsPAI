@@ -38,7 +38,7 @@ import pandas as pd
 
 from ._stata_datastep import DataSteps, row_mask
 from ._stata_expr import StataExprError
-from ._stata_lexer import StataParseError
+from ._stata_lexer import StataParseError, has_open_paren
 from ._stata_lexer import parse as _parse
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -366,6 +366,8 @@ def _frame(session: "StataSession", line: str, rest: str) -> Optional[bool]:
                 if not names
                 else f"frame {names[0]} already exists"
             )
+        if has_open_paren(tail):
+            raise StataExprError("frame create: a parenthesis is not closed")
         types = ("byte", "int", "long", "float", "double")
         # `frame create f str10 name double(a b) c`: a type applies to the
         # name (or the parenthesised names) after it

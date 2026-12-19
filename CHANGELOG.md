@@ -19,6 +19,18 @@ All notable changes to StatsPAI will be documented in this file.
   label. The message says how to make horizons count calendar periods. No
   estimate changes.
 
+### Fixed
+
+- `sp.stata` / `sp.from_stata`: long malformed commands are read in linear
+  time. The parsers of `nestreg`, `simulate`, `statsby`, `frame create`,
+  `delta()` and of a command's variable list rescanned the rest of the text
+  from every unclosed parenthesis, so a 16 KB command could take seconds to
+  minutes (CWE-1333). The first four now refuse a parenthesis that is never
+  closed; before, `statsby` and `frame create` ran with the broken text.
+  Well-formed commands read as before. Reported by Siwen Jin, Jiahao Zeng,
+  Yanwei Sun and Zifeng Kang (Beijing University of Posts and
+  Telecommunications).
+
 ### Tests
 
 - `sp.did_multiplegt_dyn` is checked against the numbers printed in the

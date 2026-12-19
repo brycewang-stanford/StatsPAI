@@ -19,7 +19,7 @@ from scipy import stats
 from ...diagnostics.influence import influence_measures, logit_gof, logit_influence
 from ._stata_datastep import row_mask
 from ._stata_expr import StataExprError
-from ._stata_lexer import StataParseError
+from ._stata_lexer import StataParseError, has_open_paren
 from ._stata_lexer import parse as _parse
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -308,6 +308,8 @@ def _nestreg(session: "StataSession", m: "re.Match[str]") -> bool:
     outcome, tail = m.group(1), m.group(2)
     if "," in tail or " if " in f" {tail} " or " in " in f" {tail} ":
         raise StataExprError("nestreg with options or qualifiers is not implemented")
+    if has_open_paren(tail):
+        raise StataExprError("nestreg: a parenthesis is not closed")
     blocks = re.findall(r"\(([^)]*)\)|(\S+)", tail)
     blocks = [a.strip() or b for a, b in blocks]
     data = _steps(session).data

@@ -30,7 +30,7 @@ from scipy import stats
 from ...exceptions import StatsPAIError
 from ._stata_datastep import _numlist, _split_options, row_mask
 from ._stata_expr import StataExprError, sample_mask
-from ._stata_lexer import StataParseError
+from ._stata_lexer import StataParseError, has_open_paren
 from ._stata_lexer import parse as _parse
 from ._stata_manage import _flag, _leftover, _valued
 
@@ -1604,7 +1604,10 @@ def _statsby(session: "StataSession", rest: str) -> bool:
         if _flag(options, display_only, 4) and display_only == "total":
             raise StataExprError("statsby, total is not implemented")
     _leftover(options, "statsby")
-    pairs = re.findall(r"([A-Za-z_]\w*)\s*=\s*(\([^)]*\)|\S+)", spec)
+    if has_open_paren(spec):
+        raise StataExprError("statsby: a parenthesis is not closed")
+    # the lookbehind starts a name at a word start only: linear on long words
+    pairs = re.findall(r"(?<!\w)(\w+)\s*=\s*(\([^)]*\)|\S+)", spec)
     if not pairs or not by or not clear:
         raise StataExprError(
             "statsby needs named results (`name = exp`), by() and clear"

@@ -224,6 +224,15 @@ def _strip_comments(line: str) -> str:
     return "".join(out)
 
 
+def has_open_paren(text: str) -> bool:
+    """Whether a ``(`` comes after the last ``)``, so that it never closes.
+
+    A pattern such as ``\([^)]*\)`` reads to the end of the text from every
+    such parenthesis, which takes quadratic time on a long run of them.
+    """
+    return text.rfind("(") > text.rfind(")")
+
+
 def split_words(text: str) -> List[str]:
     """``text`` split at blanks outside string literals, so that the
     blanks inside ``"a  b"`` are kept as written."""
