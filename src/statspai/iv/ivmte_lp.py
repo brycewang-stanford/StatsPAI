@@ -247,20 +247,20 @@ def _target_weights(
         c = np.concatenate([ones, -ones])
         return np.asarray(c)
 
+    orders = np.arange(1, K + 2)  # k + 1
+    # int_0^p u^k du, one row per observation
+    upper = p_hat[:, None] ** orders / orders
+
     if target == "att":
-        # ATT = ∫_0^1 MTE(u) · Pr(P ≥ u | D=1) du  / E[P | D=1]
-        # p_hat is already the treated subsample (caller passes p_hat[D==1])
-        u_grid = np.linspace(0.01, 0.99, 101)
-        w = np.array([(p_hat >= u).mean() for u in u_grid])
-        w /= max(np.trapezoid(w, u_grid), 1e-12)
-        wk = np.array([np.trapezoid(u_grid**k * w, u_grid) for k in range(K + 1)])
+        # A unit with propensity p is treated when its resistance U is
+        # below p, so ATT = E[int_0^P MTE(u) du] / E[P]: the average runs
+        # over the whole sample, every unit weighted by its propensity.
+        wk = upper.mean(axis=0) / p_hat.mean()
         return np.concatenate([wk, -wk])
 
     if target == "atu":
-        u_grid = np.linspace(0.01, 0.99, 101)
-        w = np.array([(p_hat <= u).mean() for u in u_grid])
-        w /= max(np.trapezoid(w, u_grid), 1e-12)
-        wk = np.array([np.trapezoid(u_grid**k * w, u_grid) for k in range(K + 1)])
+        # ATU = E[int_P^1 MTE(u) du] / E[1 - P]
+        wk = (ones - upper).mean(axis=0) / (1.0 - p_hat).mean()
         return np.concatenate([wk, -wk])
 
     if target == "late":
@@ -276,17 +276,16 @@ def _target_weights(
         # Approximate numerator using the policy density shift.
         if policy_prob is None:
             raise ValueError("target='prte' requires policy_prob array.")
-        u_grid = np.linspace(0.01, 0.99, 201)
-        f_old = np.array([(p_hat >= u).mean() for u in u_grid])
-        f_new = np.array([(policy_prob >= u).mean() for u in u_grid])
-        diff = f_new - f_old
-        denom = np.trapezoid(diff, u_grid)
+        # PRTE = E[int_P^{P'} MTE(u) du] / E[P' - P], with the integrals of
+        # the polynomial basis in closed form.
+        policy = np.asarray(policy_prob, dtype=float).reshape(-1)
+        denom = float(policy.mean() - p_hat.mean())
         if abs(denom) < 1e-8:
             raise ValueError(
                 "PRTE denominator too small; policy shift is negligible."
             )  # pragma: no cover
-        w = diff / denom
-        wk = np.array([np.trapezoid(u_grid**k * w, u_grid) for k in range(K + 1)])
+        new = policy[:, None] ** orders / orders
+        wk = (new.mean(axis=0) - upper.mean(axis=0)) / denom
         return np.concatenate([wk, -wk])
 
     raise ValueError(f"Unknown target: {target}")
@@ -341,6 +340,68 @@ def _shape_constraints(
 
 
 # ═══════════════════════════════════════════════════════════════════════
+#  Two-step estimator (minimum criterion, then bounds)
+# ═══════════════════════════════════════════════════════════════════════
+
+
+def _cell_shares(counts: np.ndarray, n: int) -> np.ndarray:
+    """Sample share of the (bin, arm) cell behind each moment row, in the
+    order ``_build_iv_moments`` writes the rows."""
+    shares = [c / n for row in counts for c in row if c > 0]
+    return np.asarray(shares, dtype=float)
+
+
+def _criterion_bounds(
+    A_eq: np.ndarray,
+    b_eq: np.ndarray,
+    shares: np.ndarray,
+    c: np.ndarray,
+    A_shape: np.ndarray,
+    b_shape: np.ndarray,
+    tol: float,
+) -> Tuple[Any, Any, float]:
+    """Bounds over the MTRs that nearly minimise the moment criterion.
+
+    The moments are rescaled to cell means. With ``a = a_plus - a_minus``
+    the deviation of each one, step 1 minimises ``sum(a_plus + a_minus)``
+    under the shape restrictions; step 2 minimises and maximises the
+    target with that sum held to ``(1 + tol)`` times its minimum.
+    """
+    from ..exceptions import NumericalInstability
+
+    G = A_eq / shares[:, None]
+    beta = b_eq / shares
+    m, n_vars = G.shape
+    A_fit = np.hstack([G, -np.eye(m), np.eye(m)])
+    A_ub = np.hstack([A_shape, np.zeros((A_shape.shape[0], 2 * m))])
+    bounds = [(None, None)] * n_vars + [(0, None)] * (2 * m)
+    total = np.concatenate([np.zeros(n_vars), np.ones(2 * m)])
+    kw: Dict[str, Any] = dict(A_eq=A_fit, b_eq=beta, bounds=bounds, method="highs")
+    first = linprog(
+        c=total,
+        A_ub=A_ub if A_ub.shape[0] else None,
+        b_ub=b_shape if A_ub.shape[0] else None,
+        **kw,
+    )
+    if not first.success:
+        raise NumericalInstability(
+            "sp.ivmte_bounds: the criterion could not be minimised under the "
+            f"shape restrictions ({first.message}).",
+            recovery_hint=(
+                "Check that bounds_outcome=(lo, hi) has lo < hi and contains "
+                "the outcome, or drop decreasing_mte."
+            ),
+        )
+    q_min = float(first.fun)
+    A_ub2 = np.vstack([A_ub, total])
+    b_ub2 = np.concatenate([b_shape, [q_min * (1.0 + tol)]])
+    obj = np.concatenate([c, np.zeros(2 * m)])
+    res_lo = linprog(c=obj, A_ub=A_ub2, b_ub=b_ub2, **kw)
+    res_hi = linprog(c=-obj, A_ub=A_ub2, b_ub=b_ub2, **kw)
+    return res_lo, res_hi, q_min
+
+
+# ═══════════════════════════════════════════════════════════════════════
 #  Public API
 # ═══════════════════════════════════════════════════════════════════════
 
@@ -361,6 +422,7 @@ def ivmte_bounds(
     decreasing_mte: bool = False,
     add_const: bool = True,
     include_bmw_point: bool = True,
+    criterion_tol: Optional[float] = None,
 ) -> IVMTEBounds:
     """
     Sharp identified bounds for an MTE-type target parameter — MST (2018).
@@ -381,10 +443,39 @@ def ivmte_bounds(
     decreasing_mte : if True, impose non-increasing MTE (Heckman-Vytlacil).
     include_bmw_point : also run :func:`sp.iv.mte` with the same basis
         and return the point estimate for side-by-side reporting.
+    criterion_tol : float, optional
+        How the moments are allowed to miss. ``None`` (default): every
+        moment may deviate by twice its least-squares residual (at least
+        2e-4), the rule this function has always used. A number selects
+        the two-step estimator of Mogstad, Santos and Torgovitsky (2018)
+        as R's ``ivmte`` runs it: first minimise the sum of the absolute
+        deviations of the moments under the shape restrictions, then bound
+        the target over every MTR pair whose criterion is at most
+        ``(1 + criterion_tol)`` times that minimum. The moments are then
+        stated as cell means, ``E[Y | D = d, P in bin]``, the coefficients
+        of the saturated regression ``y ~ 0 + d:bin + (1 - d):bin`` that
+        ``ivmte(ivlike = ...)`` would be given. ``ivmte``'s default is
+        ``criterion.tol = 1e-4``.
 
     Returns
     -------
     IVMTEBounds
+
+    Notes
+    -----
+    The shape restrictions are imposed at 51 equally spaced values of
+    ``u``. That is exact for an outcome bound on linear MTRs and for a
+    decreasing MTE on linear or quadratic MTRs; for higher degrees the
+    restriction can be violated between grid points, by an amount that
+    moved a bound by 6e-5 in the cubic case of the reference comparison.
+    R's ``ivmte`` audits on its own grid and states monotonicity as
+    differences between neighbouring grid points, so the two agree to
+    solver precision where the grid does not bind and to about 1e-4
+    otherwise.
+
+    The ATT, ATU and PRTE weights are exact integrals of the polynomial
+    basis over the whole sample: a unit with propensity ``p`` is treated
+    when its resistance is below ``p``, so ``ATT = E[int_0^P MTE] / E[P]``.
 
     Examples
     --------
@@ -401,6 +492,18 @@ def ivmte_bounds(
     >>> bool(b.lower_bound <= b.upper_bound)
     True
     """
+    if criterion_tol is not None:
+        from ..exceptions import MethodIncompatibility
+
+        if not np.isfinite(criterion_tol) or criterion_tol < 0:
+            raise MethodIncompatibility(
+                f"sp.ivmte_bounds: criterion_tol={criterion_tol!r} must be a "
+                "finite number that is not negative.",
+                recovery_hint=(
+                    "Pass criterion_tol=1e-4 (R ivmte's default) or leave it "
+                    "at None for the residual-slack rule."
+                ),
+            )
     Y = _grab(y, data).reshape(-1)
     D = _grab(treat, data).reshape(-1)
     uniq = np.unique(D[~np.isnan(D)])
@@ -440,14 +543,9 @@ def ivmte_bounds(
     n_moments = A_eq.shape[0]
 
     # Target parameter objective: c' theta
-    if target == "att":
-        c = _target_weights("att", K, p_hat[D == 1])
-    elif target == "atu":
-        c = _target_weights("atu", K, p_hat[D == 0])
-    else:
-        c = _target_weights(
-            target, K, p_hat, late_bounds=late_bounds, policy_prob=policy_prob
-        )
+    c = _target_weights(
+        target, K, p_hat, late_bounds=late_bounds, policy_prob=policy_prob
+    )
 
     # Shape constraints
     A_ub, b_ub = _shape_constraints(
@@ -485,13 +583,47 @@ def ivmte_bounds(
         method="highs",
     )
 
-    # Lower bound: minimise c' theta
-    res_lo = linprog(c=c, **kw)
-    # Upper bound: maximise -> minimise -c
-    res_hi = linprog(c=-c, **kw)
+    criterion_min = None
+    if criterion_tol is None:
+        # Lower bound: minimise c' theta
+        res_lo = linprog(c=c, **kw)
+        # Upper bound: maximise -> minimise -c
+        res_hi = linprog(c=-c, **kw)
+    else:
+        res_lo, res_hi, criterion_min = _criterion_bounds(
+            A_eq, b_eq, _cell_shares(counts, n), c, A_ub, b_ub, float(criterion_tol)
+        )
 
     lb = float(res_lo.fun) if res_lo.success else np.nan
     ub = float(-res_hi.fun) if res_hi.success else np.nan
+    if not (res_lo.success and res_hi.success):
+        import warnings
+
+        from ..exceptions import StatsPAIWarning
+
+        hint = (
+            "Pass criterion_tol=1e-4: the minimum-criterion estimator has a "
+            "solution whenever the shape restrictions are consistent."
+            if criterion_tol is None
+            else "Check bounds_outcome and decreasing_mte."
+        )
+        warnings.warn(
+            StatsPAIWarning(
+                "sp.ivmte_bounds: the linear program has no solution, so a "
+                "bound is NaN (lower: "
+                f"{res_lo.message if not res_lo.success else 'optimal'}; upper: "
+                f"{res_hi.message if not res_hi.success else 'optimal'}). "
+                + (
+                    "No MTR pair meets every moment within its residual slack "
+                    "and the shape restrictions at once. "
+                    if criterion_tol is None
+                    else ""
+                )
+                + hint,
+                recovery_hint=hint,
+            ),
+            stacklevel=2,
+        )
 
     # BMW point (if requested)
     bmw_point = None
@@ -546,9 +678,14 @@ def ivmte_bounds(
         extra={
             "propensity_edges": edges,
             "bin_counts": counts,
-            "theta_lo": res_lo.x if res_lo.success else None,
-            "theta_hi": res_hi.x if res_hi.success else None,
+            "theta_lo": res_lo.x[:n_vars] if res_lo.success else None,
+            "theta_hi": res_hi.x[:n_vars] if res_hi.success else None,
             "p_hat": p_hat,
+            "moment_rule": (
+                "residual slack" if criterion_tol is None else "minimum criterion"
+            ),
+            "criterion_tol": criterion_tol,
+            "criterion_min": criterion_min,
         },
     )
 

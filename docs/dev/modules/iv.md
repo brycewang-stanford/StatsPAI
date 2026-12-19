@@ -65,3 +65,10 @@
 - `twostep_weakiv` 的权重 a 和临界值用数值积分，Stata 用 10^6 次模拟，第三位小数不同。Stata `md2s` 的点估计用方差矩阵而不是它的逆加权，这里不跟。
 - 多个内生变量时的投影要用网格逐级细化，Nelder-Mead 会停在局部极小（实测上端错到 .2133）。
 - `local_iv(parity="stata")`：mtefe 的 MPRTE1（logit / linear 首阶段）和半参数三个 MPRTE 的密度权重错位，不复现，docstring 有列。
+
+## Parity closure round（2026-12-20，iv2 线）
+
+- **`iv/ivmte_lp.py::_target_weights`**：ATT / ATU / PRTE 的权重是多项式基的精确积分，且对**全样本**的 `p_i` 求平均（ATT `mean(∫_0^{p_i} b_k) / mean(p)`），和 `iv/mte.py` 同一口径。不要改回「处理组内的倾向得分分布 + 截断网格」的写法（⚠️ 2026-12-20 修正，ATT 下界 .0749 → .0525）。
+- **`sp.ivmte_bounds(criterion_tol=)`**：给数值时走 Mogstad-Santos-Torgovitsky 的两步法（先最小化矩条件的 ℓ1 偏离，再在 `Q <= Q_min * (1 + tol)` 下求界），与 R `ivmte` 1.4.0（`point=FALSE`，lpSolveAPI）在 43 个 `basis_degree <= 2` 的情形上一致到 7e-12。三次及以上差 2e-4，因为形状约束在各自的网格上施加（这里 51 点，不对外暴露）。默认 `None` 仍是旧的残差松弛规则，无解时现在告警。
+- **`sp.mte` 对 Stata `mtefe`**：只有无协变量的 `separate polynomial` 是同一个估计量。logit 首阶段的行差 1e-7 至 3.5e-5，来源是 Stata `logit` 默认收敛容差（fixture 里存了收紧容差后的系数作证据）。标准误差一个自由度因子（这里分臂 HC1，mtefe 合并）。mtefe 的 ATT / ATU 是 99 点网格求和，权重和不为 1。
+- **`actest, lags(1) robust`** 在 actest 2.0.16 里崩（r(3301)），滞后 1 的统计量从 `lags(2) robust` 的 `r(results)` 第一行取。
