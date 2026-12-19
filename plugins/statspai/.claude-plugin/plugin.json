@@ -1,7 +1,7 @@
 {
   "name": "statspai",
   "displayName": "StatsPAI",
-  "version": "1.59.0",
+  "version": "1.60.0",
   "description": "Econometrics and causal inference with StatsPAI: runs sp.preflight on the data before each estimator call and sp.audit on the result, in every Python command the agent runs, plus the statspai-analysis skill and the StatsPAI MCP server.",
   "author": {
     "name": "Biaoyue (Bryce) Wang",

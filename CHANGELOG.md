@@ -4,6 +4,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ## [Unreleased]
 
+## [1.60.0] — 2026-12-19
+
+`sp.lp_did` now covers every estimation option of Stata `lpdid`: wild cluster
+bootstrap inference, outcome lags, absorbed effects, sampling weights and
+custom pooled windows join the options added in 1.59.0. No default changes.
+
 ### Added
 
 - `sp.lp_did(y_lags=, dy_lags=, absorb=)` control for outcome lags, lagged
