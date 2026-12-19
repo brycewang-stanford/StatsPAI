@@ -40,8 +40,7 @@ from scipy import stats as sp_stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core.results import CausalResult
-from ..exceptions import NumericalInstability
-from ._common import embed_texts
+from ._common import embed_texts, ols_hc1
 
 __all__ = ["text_treatment_effect", "TextTreatmentResult"]
 
@@ -201,6 +200,12 @@ def text_treatment_effect(
     ``n_components`` well above the vocabulary that matters, or pass a
     dense embedder.
 
+    .. versionchanged:: 1.61.0
+        A covariate with values near 1e7 or more could change the estimate,
+        because the normal equations were solved with a truncated
+        pseudo-inverse. The result no longer depends on the units of a
+        covariate.
+
     Examples
     --------
     >>> import statspai as sp, numpy as np, pandas as pd
@@ -268,43 +273,20 @@ def text_treatment_effect(
     )
     treat_idx = 1  # column index of `treatment` in X
 
-    # OLS via lstsq.
-    XtX = X.T @ X
-    try:
-        XtX_inv = np.linalg.pinv(XtX)
-    except np.linalg.LinAlgError as exc:
-        raise NumericalInstability(
-            f"OLS normal equations singular: {exc}. "
-            "Try lowering n_components or removing collinear covariates."
-        ) from exc
-    beta = XtX_inv @ (X.T @ y)
-    yhat = X @ beta
-    resid = y - yhat
-
-    # HC1 sandwich standard errors. The small-sample factor counts the
-    # *rank* of the design, not its columns: a hashing embedding with more
-    # buckets than the vocabulary fills has all-zero columns, and one-hot
-    # style embeddings add up to the intercept. Through 1.60.0 the column
-    # count was used, which overstated the standard error by
-    # sqrt((n - rank) / (n - columns)) on such designs.
+    # The HC1 factor counts the *rank* of the design, not its columns: a
+    # hashing embedding with more buckets than the vocabulary fills has
+    # all-zero columns, and one-hot style embeddings add up to the intercept.
     p = X.shape[1]
-    rank = int(np.linalg.matrix_rank(X))
-    if rank < p:
-        rank_without = int(np.linalg.matrix_rank(np.delete(X, treat_idx, axis=1)))
-        if rank_without == rank:
-            from ..exceptions import IdentificationFailure
-
-            raise IdentificationFailure(
-                "sp.text_treatment_effect: the treatment is an exact linear "
-                "combination of the text embedding and the covariates, so "
-                "its coefficient is not identified.",
-                recovery_hint="Use fewer embedding components or drop the "
-                "covariate that reproduces the treatment.",
-                diagnostics={"rank": rank, "n_columns": int(p)},
-            )
-    df_resid = max(n - rank, 1)
-    Omega = (X.T * (resid**2)) @ X
-    cov_hc1 = (n / df_resid) * (XtX_inv @ Omega @ XtX_inv)
+    beta, cov_hc1, rank = ols_hc1(
+        X,
+        y,
+        [treat_idx],
+        not_identified="sp.text_treatment_effect: the treatment is an exact "
+        "linear combination of the text embedding and the covariates, so its "
+        "coefficient is not identified.",
+        recovery_hint="Use fewer embedding components or drop the covariate "
+        "that reproduces the treatment.",
+    )
     se = np.sqrt(np.maximum(np.diag(cov_hc1), 0.0))
 
     estimate = float(beta[treat_idx])

@@ -201,3 +201,92 @@ def test_llm_annotator_correct_recovers_the_effect_with_a_confounding_covariate(
     )
     assert abs(res.estimate - 1.0) < 4 * res.se
     assert abs(res.estimate - 1.0) < 0.15
+
+
+def _redundant_covariates():
+    """``x1`` with three columns that add nothing to it and a constant."""
+    x = ANNOT["x1"]
+    return pd.DataFrame({"x1": x, "twice": 2.0 * x, "shifted": x + 3.0, "one": 1.0})
+
+
+@pytest.mark.parametrize(
+    "key, cols",
+    [("binary_cov", ("y_b", "tl_b", "th_b")), ("continuous_cov", ("y_c", "sl", "sh"))],
+)
+def test_llm_annotator_redundant_covariates_keep_the_r_numbers(key, cols):
+    # lm drops aliased columns and vcovHC(HC1) divides by n - rank, so the R
+    # reference with x1 alone is the reference here too. Counting columns
+    # (through 1.60.0) inflated every standard error below.
+    ref = REF["annot"][key]
+    y, llm, human = cols
+    with pytest.warns(UserWarning, match="twice omitted because of collinearity"):
+        res = sp.llm_annotator_correct(
+            annotations_llm=ANNOT[llm],
+            outcome=ANNOT[y],
+            annotations_human=ANNOT[human],
+            covariates=_redundant_covariates(),
+        )
+    d = res.annotator_diagnostics
+    np.testing.assert_allclose(res.estimate, _f(ref["mecor_estimate"]), rtol=RTOL)
+    np.testing.assert_allclose(res.naive_se, _f(ref["naive_se_hc1"]), rtol=RTOL)
+    np.testing.assert_allclose(
+        d["first_order_se"], _f(ref["first_order_se"]), rtol=RTOL
+    )
+    np.testing.assert_allclose(res.se, _f(ref["delta_se"]), rtol=RTOL)
+
+
+def test_llm_annotator_redundant_covariates_three_classes():
+    ref = REF["annot"]["multiclass_cov"]
+    with pytest.warns(UserWarning, match="collinearity"):
+        res = sp.llm_annotator_correct(
+            annotations_llm=ANNOT["ml"],
+            outcome=ANNOT["y_m"],
+            annotations_human=ANNOT["mh"],
+            covariates=_redundant_covariates(),
+        )
+    for col, name in [
+        ("naive_estimate", "naive_estimate"),
+        ("naive_se", "naive_se_hc1"),
+        ("corrected_estimate", "corrected_estimate"),
+        ("corrected_se", "corrected_se_hc1"),
+    ]:
+        np.testing.assert_allclose(res.detail[col], _num(ref[name]), rtol=RTOL)
+
+
+def test_llm_annotator_does_not_depend_on_the_units_of_a_covariate():
+    # OLS identity: rescaling a covariate leaves the other coefficients and
+    # their sandwich variances alone. The pseudo-inverse of X'X lost the
+    # label's direction once the covariate was about 1e8 times larger.
+    ref = REF["annot"]["binary_cov"]
+    res = sp.llm_annotator_correct(
+        annotations_llm=ANNOT["tl_b"],
+        outcome=ANNOT["y_b"],
+        annotations_human=ANNOT["th_b"],
+        covariates=ANNOT[["x1"]] * 1e10,
+    )
+    np.testing.assert_allclose(res.estimate, _f(ref["mecor_estimate"]), rtol=RTOL)
+    np.testing.assert_allclose(res.se, _f(ref["delta_se"]), rtol=RTOL)
+
+
+def test_llm_annotator_rejects_a_label_spanned_by_the_covariates():
+    with pytest.raises(sp.IdentificationFailure, match="not identified"):
+        sp.llm_annotator_correct(
+            annotations_llm=ANNOT["tl_b"],
+            outcome=ANNOT["y_b"],
+            annotations_human=ANNOT["th_b"],
+            covariates=pd.DataFrame({"copy": 1.0 - ANNOT["tl_b"]}),
+        )
+
+
+def test_text_treatment_effect_does_not_depend_on_the_units_of_a_covariate():
+    ref = REF["tte"]["with_x"]
+    res = sp.text_treatment_effect(
+        TTE.assign(x=TTE["x"] * 1e10),
+        text_col="doc",
+        outcome="y",
+        treatment="t",
+        covariates=["x"],
+        n_components=6,
+    )
+    np.testing.assert_allclose(res.estimate, _f(ref["estimate"]), rtol=RTOL)
+    np.testing.assert_allclose(res.se, _f(ref["se"]), rtol=RTOL)

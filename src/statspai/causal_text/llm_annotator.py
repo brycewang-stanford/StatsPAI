@@ -109,7 +109,7 @@ doi:10.2307/1412159. [@spearman1904proof]
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -118,6 +118,7 @@ from scipy import stats as sp_stats
 from .._aliases import accepts_aliases
 from ..core.results import CausalResult
 from ..exceptions import NumericalInstability
+from ._common import ols_hc1
 
 __all__ = ["llm_annotator_correct", "LLMAnnotatorResult"]
 
@@ -307,6 +308,21 @@ def _build_frames(
     use_full = df.dropna(subset=["T_llm", "y"]).copy()
     if cov_cols:
         use_full = use_full[use_full[cov_cols].notna().all(axis=1)]
+    if cov_cols and len(use_full) >= 2:
+        # A covariate that the others reproduce adds no information. It is
+        # left out here with a note, so that every regression below counts
+        # the parameters it really estimates.
+        from ..core._collinear import drop_collinear_names
+
+        use_full[cov_cols] = use_full[cov_cols].astype(np.float64)
+        names = {c: c[len("_cov_") :] for c in cov_cols}
+        kept, _ = drop_collinear_names(
+            use_full[cov_cols].rename(columns=names),
+            [names[c] for c in cov_cols],
+            "sp.llm_annotator_correct",
+            stacklevel=4,
+        )
+        cov_cols = [f"_cov_{c}" for c in kept]
     if len(use_full) < 20:
         from ..exceptions import DataInsufficient
 
@@ -330,24 +346,19 @@ def _build_frames(
 # ----------------------------------------------------------------------
 
 
-def _ols_hc1(X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    """Solve OLS with HC1 (small-sample-corrected) sandwich covariance.
-
-    Returns ``(beta, cov)``.
-    """
-    n, p = X.shape
-    XtX = X.T @ X
-    try:
-        XtX_inv = np.linalg.pinv(XtX)
-    except np.linalg.LinAlgError as exc:
-        raise NumericalInstability(f"OLS normal equations singular: {exc}") from exc
-    beta = XtX_inv @ (X.T @ y)
-    resid = y - X @ beta
-    # HC1 sandwich via the canonical core primitive (CLAUDE.md §4);
-    # n/max(n-p,1) factor. Byte-identical to the prior inline computation.
-    from ..core._vcov import sandwich_vcov
-
-    cov = sandwich_vcov(XtX_inv, X * resid[:, None], correction="hc1")
+def _ols_hc1(
+    X: np.ndarray, y: np.ndarray, treat_idx: Sequence[int] = (1,)
+) -> Tuple[np.ndarray, np.ndarray]:
+    """OLS with HC1 covariance, ``(beta, cov)``; see :func:`ols_hc1`."""
+    beta, cov, _ = ols_hc1(
+        X,
+        y,
+        treat_idx,
+        not_identified="sp.llm_annotator_correct: the label is constant or an "
+        "exact linear combination of the covariates, so its coefficient is "
+        "not identified.",
+        recovery_hint="Drop the covariate that reproduces the label.",
+    )
     return beta, cov
 
 
@@ -663,7 +674,7 @@ def _correct_multiclass(
 
     X, y, treat_idx = _design_multiclass(use_full, cov_cols, classes)
     n = len(use_full)
-    beta, cov = _ols_hc1(X, y)
+    beta, cov = _ols_hc1(X, y, treat_idx)
 
     # Build the K-vector θ_obs = [α; β_1; ...; β_{K-1}] from the OLS
     # coefficients (intercept + K-1 dummies; covariates trail).
@@ -712,10 +723,10 @@ def _correct_multiclass(
         D_true = np.column_stack(
             [(th_val == classes[k]).astype(np.float64) for k in range(1, K)]
         )
-        Gamma = np.linalg.pinv(X_val.T @ X_val) @ (X_val.T @ D_true)
+        Gamma = np.column_stack([_ols_hc1(X_val, d, treat_idx)[0] for d in D_true.T])
         X_rc = X.copy()
         X_rc[:, treat_idx] = X @ Gamma
-        beta_rc, cov_rc = _ols_hc1(X_rc, y)
+        beta_rc, cov_rc = _ols_hc1(X_rc, y, treat_idx)
         corrected_betas = beta_rc[treat_idx].copy()
         se_betas_corrected = np.sqrt(np.maximum(np.diag(cov_rc)[treat_idx], 0.0))
 
@@ -1127,7 +1138,8 @@ def llm_annotator_correct(
         with both LLM and human labels are required; for discrete
         paths every true class must appear at least once.
     covariates : pd.DataFrame, optional
-        Additional control variables for the OLS regression.
+        Additional control variables for the OLS regression. A column that
+        the others reproduce is left out with a warning.
     method : {'auto', 'hausman', 'reliability'}, default 'auto'
         Correction method.  ``'auto'`` routes integer-like labels with
         few distinct values to the discrete Hausman / confusion-matrix
@@ -1191,6 +1203,17 @@ def llm_annotator_correct(
     'slope'
     >>> bool(abs(rc.estimate - 30) < abs(rc.naive_estimate - 30))
     True
+
+    Notes
+    -----
+    The small-sample factor of the HC1 variances is ``n / (n - rank)``.
+
+    .. versionchanged:: 1.61.0
+        The factor counted the columns of the design, so redundant
+        covariates (a full set of dummies, a duplicate) inflated every
+        standard error. A covariate with values near 1e7 or more could also
+        change the estimate, because the normal equations were solved with a
+        truncated pseudo-inverse. Both are corrected.
 
     References
     ----------

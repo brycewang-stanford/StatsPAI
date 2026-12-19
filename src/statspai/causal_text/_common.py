@@ -1,4 +1,4 @@
-"""Shared helpers for ``causal_text``: text embedding + projection.
+"""Shared helpers for ``causal_text``: text embedding, projection and OLS.
 
 All embedders return an ``(n, k)`` numeric array suitable as confounder
 features.  No heavy dependencies are imported at top level — torch /
@@ -10,13 +10,15 @@ from __future__ import annotations
 
 import hashlib
 import re
-from typing import Callable, Sequence, Union
+from typing import Callable, Sequence, Tuple, Union
 
 import numpy as np
+from scipy.linalg import solve_triangular
 
 __all__ = [
     "hash_embed_texts",
     "embed_texts",
+    "ols_hc1",
 ]
 
 
@@ -135,3 +137,56 @@ def embed_texts(
     raise ValueError(
         f"Unknown embedder={embedder!r}. Use 'hash', 'sbert', or a callable."
     )
+
+
+def ols_hc1(
+    X: np.ndarray,
+    y: np.ndarray,
+    treat_idx: Sequence[int],
+    *,
+    not_identified: str,
+    recovery_hint: str,
+) -> Tuple[np.ndarray, np.ndarray, int]:
+    """Least squares with an HC1 covariance on a possibly deficient design.
+
+    ``X`` has the intercept in column 0. The other controls are scanned next
+    and the columns ``treat_idx`` last, so a redundant control is the one
+    left out (its row of the result is zero); a column of interest that the
+    controls reproduce raises ``IdentificationFailure(not_identified)``.
+
+    The small-sample factor is ``n / (n - rank)``, as R
+    ``sandwich::vcovHC`` computes it after ``lm`` drops aliased columns. The
+    solve is a QR of the unit-length columns, so the units of a control do
+    not matter. The pseudo-inverse of ``X'X`` used through 1.60.0 cut
+    directions relative to the largest eigenvalue: next to a control
+    recorded in units of 1e8 the treatment's own direction was lost.
+
+    Returns ``(beta, cov, rank)`` with a row for every column of ``X``.
+    """
+    from ..core._collinear import independent_columns
+    from ..core._vcov import sandwich_vcov
+
+    p = X.shape[1]
+    last = [int(j) for j in treat_idx]
+    order = [j for j in range(p) if j not in last] + last
+    labels = ["_cons"] + [f"x{j}" for j in range(1, p)]
+    keep, _ = independent_columns(X, labels, order)
+    if not set(last) <= set(keep):
+        from ..exceptions import IdentificationFailure
+
+        raise IdentificationFailure(
+            not_identified,
+            recovery_hint=recovery_hint,
+            diagnostics={"rank": len(keep), "n_columns": int(p)},
+        )
+    Z = X[:, keep]
+    length = np.sqrt(np.einsum("ij,ij->j", Z, Z))
+    q, r = np.linalg.qr(Z / length)
+    r_inv = solve_triangular(r, np.eye(len(keep))) / length[:, None]
+    b = r_inv @ (q.T @ y)
+    scores = Z * (y - Z @ b)[:, None]
+    beta = np.zeros(p)
+    beta[keep] = b
+    cov = np.zeros((p, p))
+    cov[np.ix_(keep, keep)] = sandwich_vcov(r_inv @ r_inv.T, scores, correction="hc1")
+    return beta, cov, len(keep)
