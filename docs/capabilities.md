@@ -35,7 +35,7 @@ Options and evidence for the flagship estimators, read from their signatures and
 
 | function | weights | clustering | variance options | backend | support tier | evidence tier | config map | limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `sp.did` | `weights` | `cluster` | `vce=None`, `robust=True`, `se_method='placebo'` | native | core | validated | — | — |
+| `sp.did` | `weights` | `cluster` | `vce=None`, `robust=True`, `se_method='placebo'` | native | core | certified | — | — |
 | `sp.callaway_santanna` | `weights` | `clustervars` | `se_method=None` | native | core | certified | yes | 1 |
 | `sp.sun_abraham` | `weights` | `cluster` | — | native | core | certified | yes | — |
 | `sp.did_imputation` | `weights` | `cluster` | `vce='analytic'`, `se_method=None` | native | core | certified | yes | 1 |
@@ -75,7 +75,7 @@ Options and evidence for the flagship estimators, read from their signatures and
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `sp.svymean` | — | — | — | native | core | certified | — | — |
 | `sp.svyglm` | — | — | — | native | core | certified | — | — |
-| `sp.mice` | — | — | — | native | core | validated | — | — |
+| `sp.mice` | — | — | — | native | core | certified | — | — |
 
 ## Postestimation
 

@@ -20969,6 +20969,7 @@
       "fixture": "tests/stata_parity/option_parity/results/87_did_had_Stata.json",
       "sha256": "0f158aa295005c951d6c42d652fb7eca3e4a335553df4591c8b263c70ad0f98a",
       "consumers": [
+        "tests/reference_parity/test_did_had_family_parity.py",
         "tests/reference_parity/test_did_had_parity.py"
       ],
       "in_tier_a_lock": false

@@ -1484,11 +1484,12 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "integer in [0, <P - 1>], got <hac_lags>.",
         },
         {
-            "exception": "statspai.NumericalInstability",
-            "remedy": "Nothing to compare.",
-            "symptom": "fluctuation_test: the loss differential has "
-            "no variance (<lrvar>); the two forecasts "
-            "are identical.",
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "demean=True (the default) centres the loss "
+            "differential before its long-run variance is "
+            "estimated.",
+            "symptom": "fluctuation_test: demean must be True or "
+            "False, got <demean>.",
         },
     ],
     "forest_support": [
@@ -2020,6 +2021,15 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
             "exception": "statspai.IdentificationFailure",
             "remedy": "Drop the collinear instruments from the list.",
             "symptom": "<what>: <tested> are collinear given the other " "instruments.",
+        }
+    ],
+    "ivmte_bounds": [
+        {
+            "exception": "statspai.MethodIncompatibility",
+            "remedy": "Pass criterion_tol=1e-4 (R ivmte's default) or "
+            "leave it at None for the residual-slack rule.",
+            "symptom": "sp.ivmte_bounds: criterion_tol=<criterion_tol> "
+            "must be a finite number that is not negative.",
         }
     ],
     "jackknife": [

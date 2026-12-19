@@ -6960,7 +6960,7 @@ The freeze is inactive (not submitted). The manifest is hashed on tag
 
 The freeze is inactive (not submitted); recorded for the next re-anchor.
 
-- **Commit.** `65c05a35b` adds reference rows to four Track A modules and
+- **Commit.** `69c9e5a46` adds reference rows to four Track A modules and
   regenerates their results by running the R scripts and the do-files
   (`verify_reproduce.py`, `verify_reproduce_py.py` and
   `verify_reproduce_stata.py` on the changed modules: every row already

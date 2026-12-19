@@ -10,7 +10,8 @@ compare the seed distributions.
 
 Fixtures
 --------
-* ``mht_seed_study_rw_iid_Stata.txt`` / ``..._rw_cluster_Stata.txt``
+* ``mht_seed_study_rw_iid_Stata.txt``,
+  ``mht_seed_study_rw_cluster_Stata.txt``
   (``_generate_mht_seed_study_Stata.do``): ``rwolf`` 3.1.0, three outcomes
   of ``inference_dec20.csv``, 1,000 bootstrap replications, 20 seeds spaced
   100,000 apart. ``rw_iid`` resamples rows with ``vce(robust)``;

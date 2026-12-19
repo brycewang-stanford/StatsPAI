@@ -9,8 +9,8 @@
       "report_sha256": "8b583ed1f3757abecc3a02274210ac1e6feb69bdb4bd6af75a5d222ebe07c062",
       "rederive_with": "python tests/r_parity/verify_reproduce.py",
       "last_reproduced": {
-        "commit": "e830e6295",
-        "date": "2026-12-19T00:22:11+08:00"
+        "commit": "69c9e5a46",
+        "date": "2026-12-20T02:22:02+08:00"
       },
       "n_modules": 92,
       "n_reproduce": 92,
@@ -1402,8 +1402,8 @@
       "report_sha256": "e572fede7818c9257a72d55ebea770812a79f3e5fd8551336744df4b4955ad7a",
       "rederive_with": "python tests/stata_parity/verify_reproduce_stata.py",
       "last_reproduced": {
-        "commit": "e830e6295",
-        "date": "2026-12-19T00:22:11+08:00"
+        "commit": "69c9e5a46",
+        "date": "2026-12-20T02:22:02+08:00"
       },
       "n_modules": 88,
       "n_reproduce": 88,
@@ -2575,8 +2575,8 @@
       "report_sha256": "dd72ef34fd8294acbe383c92176be8e523bb06a48db5a7c2e9e1560ef4dccbbf",
       "rederive_with": "python tests/r_parity/verify_reproduce_py.py",
       "last_reproduced": {
-        "commit": "25f610b2c",
-        "date": "2026-12-19T01:44:15+08:00"
+        "commit": "69c9e5a46",
+        "date": "2026-12-20T02:22:02+08:00"
       },
       "n_modules": 92,
       "n_reproduce": 92,

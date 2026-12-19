@@ -23,13 +23,13 @@ never carry a numerical grade (`sp.parity_summary()['denominators']`).
 | Measure | Estimators | Share |
 | --- | ---: | ---: |
 | Registered estimators | 1,355 | 100% |
-| With numerical evidence of any kind | 1,316 | 97.1% |
-| Same data, matched to an R / Stata / author reference (T2) | 808 | 59.6% |
-| `bit-exact` (relative gap <= 1e-6 on estimate and SE) | 574 | 42.4% |
-| `aligned` (documented looser tolerance and mechanism) | 234 | 17.3% |
-| Known truth only (`analytical-only`) | 459 | 33.9% |
-| Published numbers reproduced (`external-replication`) | 49 | 3.6% |
-| No evidence (`unverified`, listed in section 4) | 39 | 2.9% |
+| With numerical evidence of any kind | 1,353 | 99.9% |
+| Same data, matched to an R / Stata / author reference (T2) | 1,165 | 86.0% |
+| `bit-exact` (relative gap <= 1e-6 on estimate and SE) | 824 | 60.8% |
+| `aligned` (documented looser tolerance and mechanism) | 341 | 25.2% |
+| Known truth only (`analytical-only`) | 181 | 13.4% |
+| Published numbers reproduced (`external-replication`) | 7 | 0.5% |
+| No evidence (`unverified`, listed in section 4) | 2 | 0.1% |
 
 The Track A harness runs 92 modules on the same CSV bytes
 in Python and R; 88 of them also run in Stata. Over the
@@ -99,7 +99,7 @@ release. Full tables, including the agreement of the two answers:
 
 ## 4. Known gaps
 
-**Estimators with no numerical evidence (39):** `bayes_frontier`, `bayes_impute_po`, `bayes_ivqr`, `bayes_measurement_error`, `bayes_method_comparison`, `bayes_mswitch`, `bayes_nhlogit`, `bayes_principal_strat`, `bayes_sdid`, `bayes_tar`, `bayes_ucm`, `black_litterman`, `c_statistic`, `causal_bert`, `compare_distributions`, `copula_opinion_pooling`, `cumby_huizinga`, `deci`, `did_protocol`, `did_workflow`, `entropy_pooling`, `gvar`, `histogram`, `iv_redundancy`, `ivmte_bounds`, `jarque_bera`, `match_analyses`, `mfvar`, `mte`, `npadditive`, `npdens_test`, `nphet_test`, `npindep_test`, `npsym_test`, `pagan_hall`, `portfolio_frontier`, `pseudo_observations`, `redesign`, `tar_simulate`.
+**Estimators with no numerical evidence (2):** `did_protocol`, `did_workflow`.
 
 **Families where the fewest estimators are matched to a reference.**
 Many of these are frontier methods (conformal, neural, LLM-assisted)
@@ -108,18 +108,18 @@ recovery and Monte Carlo coverage are the honest ceiling.
 
 | Family | Estimators | Matched to a reference | Share |
 | --- | ---: | ---: | ---: |
-| `bayes` | 14 | 0 | 0.0% |
-| `causal_rl` | 6 | 0 | 0.0% |
-| `fairness` | 6 | 0 | 0.0% |
 | `neural_causal` | 6 | 1 | 16.7% |
-| `conformal_causal` | 12 | 3 | 25.0% |
-| `experimental` | 20 | 6 | 30.0% |
-| `interference` | 12 | 4 | 33.3% |
+| `bayes` | 14 | 4 | 28.6% |
 | `target_trial` | 6 | 2 | 33.3% |
-| `forest` | 28 | 10 | 35.7% |
-| `mcmc` | 71 | 28 | 39.4% |
 | `adverse_selection` | 5 | 2 | 40.0% |
 | `longitudinal` | 5 | 2 | 40.0% |
+| `causal_rl` | 6 | 3 | 50.0% |
+| `proximal` | 9 | 6 | 66.7% |
+| `robustness` | 9 | 6 | 66.7% |
+| `fairness` | 6 | 4 | 66.7% |
+| `mcmc` | 71 | 48 | 67.6% |
+| `structural` | 14 | 10 | 71.4% |
+| `synth` | 36 | 26 | 72.2% |
 
 **Agent benchmark.** CausalAgentBench v2 (50 tasks, StatsPAI vs the
 Python stack vs R, two model providers) is pre-registered in

@@ -1073,7 +1073,7 @@ Fixtures under `tests/stata_parity/option_parity/` pin option switches within an
 | `tests/stata_parity/option_parity/results/84_bjs_fe_covariates_Stata.json` | `tests/reference_parity/test_bjs_fe_covariates_parity.py`<br>`tests/reference_parity/test_option_fixture_bindings.py` | `eead3fb4a701b770` |
 | `tests/stata_parity/option_parity/results/85_multiplegt_dyn_options_Stata.json` | `tests/reference_parity/test_multiplegt_dyn_options_parity.py` | `a6b6c27ad860d8a7` |
 | `tests/stata_parity/option_parity/results/86_lprobust_Stata.json` | `tests/reference_parity/test_lprobust_parity.py` | `5dc6478d44596acd` |
-| `tests/stata_parity/option_parity/results/87_did_had_Stata.json` | `tests/reference_parity/test_did_had_parity.py` | `0f158aa295005c95` |
+| `tests/stata_parity/option_parity/results/87_did_had_Stata.json` | `tests/reference_parity/test_did_had_family_parity.py`<br>`tests/reference_parity/test_did_had_parity.py` | `0f158aa295005c95` |
 | `tests/stata_parity/option_parity/results/92_vce_menu_Stata.json` | `tests/reference_parity/test_vce_menu_parity.py` | `320c9f3720262c4f` |
 | `tests/stata_parity/option_parity/results/93_sunab_options_Stata.json` | `tests/reference_parity/test_sunab_options_parity.py` | `696642f7337dbc76` |
 | `tests/stata_parity/option_parity/results/94_bjs_options_Stata.json` | `tests/reference_parity/test_bjs_options_parity.py` | `8f7d765f8a78ad27` |
