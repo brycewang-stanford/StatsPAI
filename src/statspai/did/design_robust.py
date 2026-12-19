@@ -87,11 +87,12 @@ def design_robust_event_study(
     >>> diag['n_obs_binned_post']  # treated rows later than ``lags``
     61
     """
-    df = (
-        data[[y, treat, time, id] + ([cluster] if cluster else [])]
-        .dropna()
-        .reset_index(drop=True)
+    # ``cluster`` may name the unit column itself: selecting it twice would
+    # make ``df[id]`` a two-column frame (AttributeError before 2026-12-20).
+    keep_cols = list(
+        dict.fromkeys([y, treat, time, id] + ([cluster] if cluster else []))
     )
+    df = data[keep_cols].dropna().reset_index(drop=True)
     cluster_col = cluster or id
 
     # Build event time
@@ -135,10 +136,36 @@ def design_robust_event_study(
     work = df_demean[[y] + es_cols].copy()
     work[id] = df_demean[id].values
     work[time] = df_demean[time].values
-    for _ in range(5):
-        for grouper in [id, time]:
-            mu = work.groupby(grouper)[[y] + es_cols].transform("mean")
-            work[[y] + es_cols] = work[[y] + es_cols] - mu
+    from .event_study import _one_sweep_is_exact
+
+    if _one_sweep_is_exact(work[id].to_numpy(), work[time].to_numpy(), None):
+        # Balanced panel: alternating unit / period means reach the two-way
+        # projection in the first sweep (the historical path, kept so that
+        # balanced-panel results do not move in the last bit).
+        for _ in range(5):
+            for grouper in [id, time]:
+                mu = work.groupby(grouper)[[y] + es_cols].transform("mean")
+                work[[y] + es_cols] = work[[y] + es_cols] - mu
+    else:
+        # ⚠️ correctness fix (2026-12-20): five alternating sweeps are not
+        # the two-way projection on an unbalanced panel. Against
+        # fixest::feols on tests/reference_parity/_fixtures/
+        # design_robust_es_data.csv the coefficients were off by 1.3e-3
+        # when each unit is observed in six of ten periods, and by more
+        # than the effect itself with three of ten. The exact projection
+        # is the one sp.sun_abraham and sp.event_study use.
+        from ._sa_within import TwoWayFE
+
+        u_codes, u_lev = pd.factorize(work[id].to_numpy())
+        t_codes, t_lev = pd.factorize(work[time].to_numpy())
+        proj = TwoWayFE(
+            u_codes.astype(np.int64),
+            t_codes.astype(np.int64),
+            len(u_lev),
+            len(t_lev),
+            np.ones(len(work)),
+        )
+        work[[y] + es_cols] = proj.demean(work[[y] + es_cols].to_numpy(float))
 
     Y = work[y].to_numpy(float)
     X = work[es_cols].to_numpy(float)

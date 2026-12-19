@@ -40,6 +40,7 @@ from ..core._bootstrap import bootstrap_se as _bootstrap_se
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
+from ..exceptions import MethodIncompatibility
 
 
 @records_call("cohort_anchored_event_study")
@@ -54,6 +55,7 @@ def cohort_anchored_event_study(
     lags: int = 4,
     cluster: Optional[str] = None,
     alpha: float = 0.05,
+    n_boot: int = 200,
 ) -> CausalResult:
     """
     Cohort-anchored event-study estimator.
@@ -77,6 +79,9 @@ def cohort_anchored_event_study(
     cluster : str, optional
         Cluster column for SE; defaults to ``id``.
     alpha : float
+    n_boot : int, default 200
+        Cluster-bootstrap replications behind the standard errors. The
+        point estimates do not depend on it.
 
     Returns
     -------
@@ -107,12 +112,20 @@ def cohort_anchored_event_study(
     >>> list(res.model_info['event_study'].columns)
     ['rel_time', 'att', 'se', 'ci_low', 'ci_high']
     """
-    df = (
-        data[[y, treat, time, id] + ([cluster] if cluster else [])]
-        .dropna()
-        .reset_index(drop=True)
+    # ``cluster`` may name the unit column itself: selecting it twice would
+    # make ``df[id]`` a two-column frame (AttributeError before 2026-12-20).
+    keep_cols = list(
+        dict.fromkeys([y, treat, time, id] + ([cluster] if cluster else []))
     )
+    df = data[keep_cols].dropna().reset_index(drop=True)
     cluster_col = cluster or id
+    if int(n_boot) != n_boot or n_boot < 2:
+        raise MethodIncompatibility(
+            f"n_boot must be an integer of at least 2; got {n_boot!r}.",
+            recovery_hint="Pass n_boot=200 (the default) or more.",
+            diagnostics={"n_boot": n_boot},
+        )
+    n_boot = int(n_boot)
 
     treat_arr = df[treat].to_numpy()
     treated_mask = treat_arr > 0
@@ -209,7 +222,6 @@ def cohort_anchored_event_study(
     # average itself.
     rng = np.random.default_rng(0)
     cluster_ids = df[cluster_col].unique()
-    n_boot = 200
     boot_mat = np.full((n_boot, len(valid_ks)), np.nan)
     for b in range(n_boot):
         sampled = rng.choice(cluster_ids, size=len(cluster_ids), replace=True)
@@ -324,6 +336,7 @@ def cohort_anchored_event_study(
                 "lags": lags,
                 "cluster": cluster,
                 "alpha": alpha,
+                "n_boot": n_boot,
             },
             data=data,
             overwrite=False,

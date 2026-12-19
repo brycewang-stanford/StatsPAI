@@ -39902,6 +39902,13 @@ def _build_registry() -> None:
                 ParamSpec("lags", "int", False, 4),
                 ParamSpec("cluster", "str", False, None),
                 ParamSpec("alpha", "float", False, 0.05),
+                ParamSpec(
+                    "n_boot",
+                    "int",
+                    False,
+                    200,
+                    "Cluster-bootstrap replications for the standard errors",
+                ),
             ],
             returns="CausalResult with cohort-specific event-study paths",
             example=(
