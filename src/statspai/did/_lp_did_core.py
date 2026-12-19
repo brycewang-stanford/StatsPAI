@@ -249,3 +249,82 @@ def _ols_with_cluster_se(
     beta_first = float(beta[0])
     se_first = float(np.sqrt(max(var_cov[0, 0], 0.0)))
     return beta_first, se_first, int(n)
+
+
+def _equally_weighted_att(
+    sample: pd.DataFrame,
+    *,
+    y_col: str,
+    x_cols: List[str],
+    time_col: str,
+    cluster_col: str,
+    time_fe: bool,
+    scores_out: Optional[Dict[Any, float]] = None,
+) -> Tuple[float, Optional[float], int]:
+    """ATT giving every treated row the same weight (``lpdid, rw``).
+
+    Same signature and return value as :func:`_ols_with_cluster_se`, whose
+    coefficient weights a period's effect by the variance of treatment in it.
+
+    Without covariates this is the regression of ``y`` on treatment and period
+    effects with weight ``n_t / n0_t``, which equals the mean over treated
+    rows of ``y`` minus the control mean of the same period; CR1 variance.
+    With covariates it is regression adjustment: period effects and slopes are
+    fitted on the controls and the treated rows' mean gap to that fit is
+    reported, with the cluster-summed influence function and no small-sample
+    factor, as ``lpdid`` does.
+    """
+    keep = np.isfinite(sample[[y_col] + x_cols].to_numpy(dtype=float)).all(axis=1)
+    d = sample[x_cols[0]].to_numpy(dtype=float)[keep]
+    y = sample[y_col].to_numpy(dtype=float)[keep]
+    Z = sample[x_cols[1:]].to_numpy(dtype=float)[keep]
+    clusters = sample[cluster_col].to_numpy()[keep]
+    period = (
+        pd.factorize(sample[time_col].to_numpy()[keep], sort=True)[0]
+        if time_fe
+        else np.zeros(len(y), dtype=int)
+    )
+    n_all = np.bincount(period).astype(float)
+    n1 = np.bincount(period, weights=d)
+    n0 = n_all - n1
+    # A treated row with no control in its period has no counterfactual. A
+    # period without treated rows informs the covariate slopes only.
+    use = n0[period] > 0
+    if Z.shape[1] == 0:
+        use &= n1[period] > 0
+    d, y, Z, clusters, period = d[use], y[use], Z[use], clusters[use], period[use]
+    n, n_treated = len(y), float(d.sum())
+    n_periods = len(np.unique(period))
+    if n_treated == 0 or n <= n_periods + 1 + Z.shape[1]:
+        return np.nan, None, 0
+
+    c0 = d == 0
+    if Z.shape[1] == 0:
+        y_bar = np.bincount(period, weights=y, minlength=len(n_all))
+        share = n1[period] / n_all[period]
+        dt = d - share
+        yt = y - y_bar[period] / n_all[period]
+        w = n_all[period] / n0[period]
+        beta = float(np.sum(w * dt * yt) / n_treated)
+        psi = w * dt * (yt - beta * dt) / n_treated
+        k = n_periods + 1
+        factor = (n - 1) / (n - k)
+    else:
+        X = np.column_stack(
+            [(period == t).astype(float) for t in np.unique(period)] + [Z]
+        )
+        bread = np.linalg.pinv(X[c0].T @ X[c0])
+        resid = y - X @ (bread @ (X[c0].T @ y[c0]))
+        beta = float(resid[~c0].mean())
+        lever = X @ (bread @ X[~c0].mean(axis=0))
+        psi = np.where(c0, -lever * resid, (resid - beta) / n_treated)
+        factor = None
+
+    codes, labels = pd.factorize(clusters)
+    scores = np.bincount(codes, weights=psi, minlength=len(labels))
+    if factor is not None:
+        g = len(labels)
+        scores = scores * np.sqrt(g / max(g - 1, 1) * factor)
+    if scores_out is not None:
+        scores_out.update(zip(labels, scores.tolist()))
+    return beta, float(np.sqrt(scores @ scores)), n

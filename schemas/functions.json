@@ -44623,6 +44623,11 @@
           "description": "Treatment is a shock confined to one period (lpdid oneoff): every 1 is an event and the return to 0 is not an exit. Needs nonabsorbing=L or first_treatment=True",
           "type": "boolean"
         },
+        "reweight": {
+          "default": false,
+          "description": "Equally weighted ATT (lpdid rw) instead of the variance-weighted average of the plain regression; with controls, regression adjustment",
+          "type": "boolean"
+        },
         "time": {
           "description": "Integer period (consecutive)",
           "type": "string",

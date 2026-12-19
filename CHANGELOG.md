@@ -6,6 +6,12 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- `sp.lp_did(reweight=True)` estimates the equally weighted ATT, Stata
+  `lpdid`'s `rw`, for every horizon and both pooled windows. With `controls`
+  it is regression adjustment on the clean controls. On balanced panels it
+  matches `lpdid` 1.0.2 to 5e-7 with identical sample sizes (1e-9 with a
+  covariate). On a panel with gaps `lpdid`'s weights differ and its estimate
+  moves by up to 0.003; ours stays the plain mean over treated observations.
 - `sp.lp_did(one_off=True)` for shocks that last one period (a hurricane, a
   strike), Stata `lpdid`'s `oneoff`. Every 1 is an event and the return to 0
   is not an exit. It goes with `nonabsorbing=L` or `first_treatment=True`.

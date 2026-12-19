@@ -40739,6 +40739,15 @@ def _build_registry() -> None:
                     "oneoff): every 1 is an event and the return to 0 is not "
                     "an exit. Needs nonabsorbing=L or first_treatment=True",
                 ),
+                ParamSpec(
+                    "reweight",
+                    "bool",
+                    False,
+                    False,
+                    "Equally weighted ATT (lpdid rw) instead of the "
+                    "variance-weighted average of the plain regression; with "
+                    "controls, regression adjustment",
+                ),
             ],
             returns="CausalResult with event-study in model_info['event_study']",
             example=(

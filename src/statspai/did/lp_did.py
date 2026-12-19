@@ -19,8 +19,9 @@ Econometrics*, 40(7), 741-758. [@dube2025local]
    and ``first_treatment=`` (``_lp_did_nonabsorbing.py``), pinned against
    ``lpdid``'s ``nonabsorbing()`` option on panels with entries, exits and
    re-entries (``tests/reference_parity/test_lp_did_nonabsorbing_stata.py``).
-   Not verified against ``lpdid``: the ``rw`` reweighting option and
-   covariates.
+   ``reweight=True`` is pinned against ``rw``, with and without a
+   covariate (``tests/reference_parity/test_lp_did_reweight_stata.py``).
+   Not verified against ``lpdid``: covariates without ``reweight``.
 
 Scope
 -----
@@ -48,9 +49,9 @@ base period fixed within each horizon regression.
 - Joint tests across horizons (e.g., H0: all placebos = 0) are NOT
   implemented in this first cut. Use ``sp.honest_did`` on the
   event-study output for parallel-trends sensitivity.
-- Weighting: untreated-unit aggregation uses equal weights per the
-  paper's "regression LP-DiD"; the reweighted variant is out of scope
-  for this MVP.
+- Weighting: the default regression weights each period's effect by the
+  variance of treatment in it; ``reweight=True`` weights every treated
+  observation equally.
 """
 
 from __future__ import annotations
@@ -72,6 +73,7 @@ from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _core as _dc
 from ._lp_did_core import (  # noqa: F401
     _build_lp_did_sample,
+    _equally_weighted_att,
     _ols_with_cluster_se,
     _stable_zero_window,
     _stable_zero_window_by_unit,
@@ -99,6 +101,7 @@ def lp_did(
     nonabsorbing: Optional[int] = None,
     first_treatment: bool = False,
     one_off: bool = False,
+    reweight: bool = False,
 ) -> CausalResult:
     """Local-Projections DiD event-study estimator.
 
@@ -173,6 +176,16 @@ def lp_did(
         ``L`` periods of the panel are not used. With
         ``first_treatment=True`` later shocks do not remove a unit, so a lag
         includes the effect of any further shock by then.
+    reweight : bool, default False
+        Estimate the equally weighted ATT (``lpdid``'s ``rw``): the mean over
+        treated observations of the long difference minus the mean long
+        difference of the clean controls in the same period. The default
+        regression gives a variance-weighted average instead, with positive
+        weights that favour periods where the treated and control shares are
+        balanced. The two agree when effects are homogeneous. With
+        ``controls`` the estimator is regression adjustment: period effects
+        and slopes come from the clean controls, so effects may vary with the
+        covariates.
 
     Returns
     -------
@@ -409,6 +422,8 @@ def lp_did(
         # it does not enter the regression either (as Stata's vce(cluster)).
         return rows[rows[cluster_var].notna().to_numpy()]
 
+    estimator = _equally_weighted_att if reweight else _ols_with_cluster_se
+
     # Per-horizon regression
     es_rows: List[Dict[str, Any]] = []
     horizon_range = list(range(h_min, h_max + 1))
@@ -444,7 +459,7 @@ def lp_did(
         y_col = "_dy"
         x_cols = ["_delta_d"] + (controls or [])
         horizon_scores[h] = {}
-        beta_h, se_h, n_obs = _ols_with_cluster_se(
+        beta_h, se_h, n_obs = estimator(
             rows,
             y_col=y_col,
             x_cols=x_cols,
@@ -545,6 +560,7 @@ def lp_did(
             cluster_var=cluster_var,
             time_fe=time_fe,
             alpha=alpha,
+            estimator=estimator,
         )
 
     # Headline estimate: ATT at horizon 0.
@@ -590,6 +606,7 @@ def lp_did(
             "nonabsorbing": None if nonabsorbing is None else int(nonabsorbing),
             "first_treatment": bool(first_treatment),
             "one_off": bool(one_off),
+            "reweight": bool(reweight),
             "time_fe": time_fe,
             "cluster_var": cluster_var,
             "controls": controls,
@@ -650,6 +667,7 @@ def _pooled_lp_did(
     cluster_var: str,
     time_fe: bool,
     alpha: float,
+    estimator: Any,
 ) -> Dict[str, Any]:
     """One pooled LP-DiD regression over the horizons ``hs``.
 
@@ -688,7 +706,7 @@ def _pooled_lp_did(
         return empty
     if not _has_comparison(merged, time, time_fe):
         return {**empty, "n_obs": int(len(merged))}
-    beta, se, n_obs = _ols_with_cluster_se(
+    beta, se, n_obs = estimator(
         merged,
         y_col="_dy_pooled",
         x_cols=["_delta_d"] + controls,
