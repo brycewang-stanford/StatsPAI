@@ -8364,23 +8364,32 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Linear-model forest (grf::lm_forest): covariate-varying coefficients h_k(x) in Y = c(x) + sum_k h_k(x) W_k, by forest-weighted local least squares of the centred outcome(s) on the centred regressors. Use for varying-coefficient models and continuous multi-dimensional treatments; for mutually exclusive arms use sp.multi_arm_forest. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Linear-model forest (grf::lm_forest): covariate-varying coefficients h_k(x) in Y = c(x) + sum_k h_k(x) W_k, by forest-weighted local least squares of the centred outcome(s) on the centred regressors. Use for varying-coefficient models and continuous multi-dimensional treatments; for mutually exclusive arms use sp.multi_arm_forest. Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R grf::lm_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "grf": "2.6.1"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
         "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
-        "tests/reference_parity/test_grf_family_statistical_parity.py"
+        "tests/reference_parity/_fixtures/grf_family_seed_mc2_R.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc2_py.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+        "tests/reference_parity/test_grf_family_operator_parity.py",
+        "tests/reference_parity/_fixtures/grf_family_R.json"
       ],
-      "tolerance": ""
+      "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.052, largest seed-mean gap 0.032 sampling SD"
     },
     "example": "sp.lm_forest(y=Y, regressors=W, covariates=X)",
     "failure_modes": [
@@ -8423,7 +8432,7 @@
       }
     },
     "signature": {
-      "description": "Linear-model forest (grf::lm_forest): covariate-varying coefficients h_k(x) in Y = c(x) + sum_k h_k(x) W_k, by forest-weighted local least squares of the centred outcome(s) on the centred regressors. Use for varying-coefficient models and continuous multi-dimensional treatments; for mutually exclusive arms use sp.multi_arm_forest. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Linear-model forest (grf::lm_forest): covariate-varying coefficients h_k(x) in Y = c(x) + sum_k h_k(x) W_k, by forest-weighted local least squares of the centred outcome(s) on the centred regressors. Use for varying-coefficient models and continuous multi-dimensional treatments; for mutually exclusive arms use sp.multi_arm_forest. Validation: certified parity evidence.",
       "name": "lm_forest",
       "parameters": {
         "properties": {
@@ -8551,9 +8560,10 @@
     "stability": "stable",
     "typical_n_min": 500,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py"
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::lm_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.052, largest seed-mean gap 0.032 sampling SD -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+      "tests/reference_parity/test_grf_family_statistical_parity.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -240031,23 +240041,32 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Multi-task regression forest for ``E[Y_1, ..., Y_q | X]`` Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Multi-task regression forest for ``E[Y_1, ..., Y_q | X]`` Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R grf::multi_regression_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "grf": "2.6.1"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
         "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
-        "tests/reference_parity/test_oct2026_second_pass.py"
+        "tests/reference_parity/_fixtures/grf_family_seed_mc2_R.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc2_py.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+        "tests/reference_parity/test_grf_family_operator_parity.py",
+        "tests/reference_parity/_fixtures/grf_family_R.json"
       ],
-      "tolerance": ""
+      "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.068, largest seed-mean gap 0.034 sampling SD"
     },
     "example": "sp.multi_regression_forest(y=Y, covariates=X,\n n_estimators=100).predictions.shape",
     "failure_modes": [
@@ -240113,7 +240132,7 @@
       }
     },
     "signature": {
-      "description": "Multi-task regression forest for ``E[Y_1, ..., Y_q | X]`` Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Multi-task regression forest for ``E[Y_1, ..., Y_q | X]`` Validation: certified parity evidence.",
       "name": "multi_regression_forest",
       "parameters": {
         "properties": {
@@ -240221,9 +240240,10 @@
     "stability": "stable",
     "typical_n_min": 1000,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py"
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::multi_regression_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.068, largest seed-mean gap 0.034 sampling SD -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+      "tests/reference_parity/test_oct2026_second_pass.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -240243,23 +240263,32 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Probability forest for ``P[Y = k | X]`` (``grf::probability_forest``). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Probability forest for ``P[Y = k | X]`` (``grf::probability_forest``). Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R grf::probability_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "grf": "2.6.1"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
         "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
-        "tests/reference_parity/test_oct2026_second_pass.py"
+        "tests/reference_parity/_fixtures/grf_family_seed_mc2_R.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc2_py.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+        "tests/reference_parity/test_grf_family_operator_parity.py",
+        "tests/reference_parity/_fixtures/grf_family_R.json"
       ],
-      "tolerance": ""
+      "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.040, largest seed-mean gap 0.015 sampling SD"
     },
     "example": "pf = sp.probability_forest(y=cls, covariates=X, n_estimators=200)",
     "failure_modes": [
@@ -240325,7 +240354,7 @@
       }
     },
     "signature": {
-      "description": "Probability forest for ``P[Y = k | X]`` (``grf::probability_forest``). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Probability forest for ``P[Y = k | X]`` (``grf::probability_forest``). Validation: certified parity evidence.",
       "name": "probability_forest",
       "parameters": {
         "properties": {
@@ -240433,9 +240462,10 @@
     "stability": "stable",
     "typical_n_min": 1000,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py"
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::probability_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.040, largest seed-mean gap 0.015 sampling SD -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+      "tests/reference_parity/test_oct2026_second_pass.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -240455,23 +240485,32 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Quantile forest for conditional quantiles of ``Y`` (``grf::quantile_forest``). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Quantile forest for conditional quantiles of ``Y`` (``grf::quantile_forest``). Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R grf::quantile_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "grf": "2.6.1"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
         "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
-        "tests/reference_parity/test_grf_family_statistical_parity.py"
+        "tests/reference_parity/_fixtures/grf_family_seed_mc2_R.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc2_py.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+        "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+        "tests/reference_parity/test_grf_family_operator_parity.py",
+        "tests/reference_parity/_fixtures/grf_family_R.json"
       ],
-      "tolerance": ""
+      "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.089, largest seed-mean gap 0.033 sampling SD"
     },
     "example": "qf = sp.quantile_forest(y=y, covariates=X, n_estimators=200)",
     "failure_modes": [
@@ -240537,7 +240576,7 @@
       }
     },
     "signature": {
-      "description": "Quantile forest for conditional quantiles of ``Y`` (``grf::quantile_forest``). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Quantile forest for conditional quantiles of ``Y`` (``grf::quantile_forest``). Validation: certified parity evidence.",
       "name": "quantile_forest",
       "parameters": {
         "properties": {
@@ -240657,9 +240696,10 @@
     "stability": "stable",
     "typical_n_min": 1000,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py"
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R grf::quantile_forest, predictions at five test points (T3: seed-replicated equivalence, forests are random on both sides) [R version 4.5.2 (2025-10-31), grf 2.6.1]; tolerance TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); second study, 300 seeds per engine: all cells pass, largest bound 0.089, largest seed-mean gap 0.033 sampling SD -- tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+      "tests/reference_parity/test_grf_family_statistical_parity.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,

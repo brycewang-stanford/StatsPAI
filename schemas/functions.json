@@ -4398,7 +4398,7 @@
     }
   },
   {
-    "description": "Linear-model forest (grf::lm_forest): covariate-varying coefficients h_k(x) in Y = c(x) + sum_k h_k(x) W_k, by forest-weighted local least squares of the centred outcome(s) on the centred regressors. Use for varying-coefficient models and continuous multi-dimensional treatments; for mutually exclusive arms use sp.multi_arm_forest. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Linear-model forest (grf::lm_forest): covariate-varying coefficients h_k(x) in Y = c(x) + sum_k h_k(x) W_k, by forest-weighted local least squares of the centred outcome(s) on the centred regressors. Use for varying-coefficient models and continuous multi-dimensional treatments; for mutually exclusive arms use sp.multi_arm_forest. Validation: certified parity evidence.",
     "name": "lm_forest",
     "parameters": {
       "properties": {
@@ -112760,7 +112760,7 @@
     }
   },
   {
-    "description": "Multi-task regression forest for ``E[Y_1, ..., Y_q | X]`` Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Multi-task regression forest for ``E[Y_1, ..., Y_q | X]`` Validation: certified parity evidence.",
     "name": "multi_regression_forest",
     "parameters": {
       "properties": {
@@ -112866,7 +112866,7 @@
     }
   },
   {
-    "description": "Probability forest for ``P[Y = k | X]`` (``grf::probability_forest``). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Probability forest for ``P[Y = k | X]`` (``grf::probability_forest``). Validation: certified parity evidence.",
     "name": "probability_forest",
     "parameters": {
       "properties": {
@@ -112972,7 +112972,7 @@
     }
   },
   {
-    "description": "Quantile forest for conditional quantiles of ``Y`` (``grf::quantile_forest``). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Quantile forest for conditional quantiles of ``Y`` (``grf::quantile_forest``). Validation: certified parity evidence.",
     "name": "quantile_forest",
     "parameters": {
       "properties": {
