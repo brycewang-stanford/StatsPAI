@@ -42,17 +42,19 @@ FIX = Path(__file__).parent / "_fixtures"
 DELTA_MEAN = 0.1  # posterior standard deviations
 DELTA_LOG_SD = 0.1
 K = 20
-CASES = [
-    "ucm",
-    "cox",
-    "lasso",
-    "horseshoe",
-    "mixture",
-    "methods",
-    "strata_binary",
-    "strata_normal",
-    "synth",
-]
+# case: (StatsPAI runs, reference runs)
+RUNS = {
+    "ucm": ("bayes3_ucm_py.json", "bayes3_ucm_R.json"),
+    "cox": ("bayes3_cox_py.json", "bayes3_cox_Stata.csv"),
+    "lasso": ("bayes3_lasso_py.json", "bayes3_lasso_R.json"),
+    "horseshoe": ("bayes3_horseshoe_py.json", "bayes3_horseshoe_R.json"),
+    "mixture": ("bayes3_mixture_py.json", "bayes3_mixture_R.json"),
+    "methods": ("bayes3_methods_py.json", "bayes3_methods_R.json"),
+    "strata_binary": ("bayes3_strata_binary_py.json", "bayes3_strata_binary_R.json"),
+    "strata_normal": ("bayes3_strata_normal_py.json", "bayes3_strata_normal_R.json"),
+    "synth": ("bayes3_synth_py.json", "bayes3_synth_R.json"),
+}
+CASES = list(RUNS)
 
 pytestmark = pytest.mark.filterwarnings(
     "ignore::statspai.exceptions.AssumptionWarning",
@@ -61,20 +63,20 @@ pytestmark = pytest.mark.filterwarnings(
 
 
 def _read(name):
-    return pd.read_csv(FIX / f"bayes3_{name}.csv", float_precision="round_trip")
+    return pd.read_csv(FIX / name, float_precision="round_trip")
 
 
 def _side(case, which):
     """Run-by-parameter frames of posterior means and sds."""
     if case == "cox" and which == "ref":
-        d = _read("cox_Stata")
+        d = _read(RUNS[case][1])
         names = list(dict.fromkeys(d["name"]))
         return tuple(
             d.pivot(index="seed", columns="name", values=c)[names]
             for c in ("mean", "sd")
         )
-    tag = "py" if which == "py" else "R"
-    d = json.loads((FIX / f"bayes3_{case}_{tag}.json").read_text(encoding="utf-8"))
+    name = RUNS[case][0 if which == "py" else 1]
+    d = json.loads((FIX / name).read_text(encoding="utf-8"))
     return tuple(
         pd.DataFrame(np.array(d[c], dtype=float), columns=d["names"])
         for c in ("mean", "sd")
@@ -119,7 +121,7 @@ def _moments(logp, values):
 
 def _exact_ucm():
     """The two variances on a grid of their logs, the level filtered out."""
-    y = _read("local_level")["y"].to_numpy()
+    y = _read("bayes3_local_level.csv")["y"].to_numpy()
     le, lt = np.meshgrid(
         np.linspace(-2.0, 1.5, 141), np.linspace(-5.0, 1.5, 181), indexing="ij"
     )
@@ -142,7 +144,7 @@ def _exact_ucm():
 
 def _exact_cox():
     """Two coefficients on a grid, the Gamma(2, 2) levels integrated out."""
-    d = _read("survival")
+    d = _read("bayes3_survival.csv")
     t, died = d["time"].to_numpy(), d["died"].to_numpy()
     lo, hi = np.array([0.0, 0.4, 1.0]), np.array([0.4, 1.0, np.inf])
     expo = np.clip(np.minimum(t[:, None], hi) - lo, 0.0, None)
@@ -166,7 +168,7 @@ def _exact_cox():
 def _exact_synth():
     """Two free weights and sigma on a grid; the mean post-period noise of
     the effect is normal given sigma."""
-    wide = _read("panel").pivot(index="time", columns="unit", values="y")
+    wide = _read("bayes3_panel.csv").pivot(index="time", columns="unit", values="y")
     y, D = wide["TR"].to_numpy(), wide[["d1", "d2", "d3"]].to_numpy()
     # simplex as w1 = u, w2 = (1 - u) v with Jacobian 1 - u, at midpoints
     g = (np.arange(120) + 0.5) / 120
@@ -223,7 +225,7 @@ def _live(case, fit, skip=()):
 
 def test_bayes_ucm_live_chain_against_bsts():
     fit = sp.bayes_ucm(
-        _read("local_level")["y"].to_numpy(),
+        _read("bayes3_local_level.csv")["y"].to_numpy(),
         variance_prior={"irregular": ("invgamma", 2, 2), "trend": ("invgamma", 2, 0.5)},
         initial_prior=(3.0, 1e4),
         draws=3000,
@@ -236,7 +238,7 @@ def test_bayes_ucm_live_chain_against_bsts():
 def test_bayes_cox_live_chain_against_streg():
     fit = sp.bayes_cox(
         "Surv(time, died) ~ x + z",
-        _read("survival"),
+        _read("bayes3_survival.csv"),
         baseline="piecewise",
         cuts=[0.4, 1.0],
         baseline_prior=(2.0, 2.0),
@@ -250,7 +252,7 @@ def test_bayes_cox_live_chain_against_streg():
 
 @pytest.mark.parametrize("case", ["lasso", "horseshoe"])
 def test_bayes_shrink_live_chain(case):
-    d = _read("regression")
+    d = _read("bayes3_regression.csv")
     own = (
         {"prior": "lasso", "lam_prior": (2.0, 0.1), "sigma2_prior": (4.0, 4.0)}
         if case == "lasso"
@@ -269,7 +271,7 @@ def test_bayes_shrink_live_chain(case):
 def test_bayes_mixture_live_chain_against_rnmixgibbs():
     fit = sp.bayes_mixture(
         "y ~ 1",
-        _read("mixture"),
+        _read("bayes3_mixture.csv"),
         components=2,
         alpha=2.0,
         prior_mean=0.0,
@@ -284,7 +286,7 @@ def test_bayes_mixture_live_chain_against_rnmixgibbs():
 
 def test_bayes_method_comparison_live_chain_against_jags():
     fit = sp.bayes_method_comparison(
-        _read("methods"),
+        _read("bayes3_methods.csv"),
         "old",
         "new",
         id="id",
@@ -302,7 +304,7 @@ def test_bayes_method_comparison_live_chain_against_jags():
 @pytest.mark.parametrize("case, y", [("strata_binary", "b"), ("strata_normal", "y")])
 def test_bayes_principal_strat_live_chain(case, y):
     fit = sp.bayes_principal_strat(
-        _read("strata"),
+        _read("bayes3_strata.csv"),
         y,
         "w",
         "z",
@@ -319,7 +321,7 @@ def test_bayes_synth_live_chain_against_bsynth():
     pytest.importorskip("pymc")
     pytest.importorskip("arviz")
     fit = sp.bayes_synth(
-        _read("panel"),
+        _read("bayes3_panel.csv"),
         outcome="y",
         unit="unit",
         time="time",
