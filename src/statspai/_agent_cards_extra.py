@@ -326,15 +326,15 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
         "assumptions": [
             "The two estimation paths being bridged target the "
             "same causal estimand under the chosen bridging "
-            "theorem (e.g., DID = synthetic control for "
+            "comparison (e.g., DID and synthetic control for "
             "kind='did_sc').",
             "Each path's own identification holds (parallel "
             "trends / SC convex-hull / proximal completeness, "
             "depending on kind), so a non-rejected agreement test "
             "is meaningful.",
-            "The doubly-robust combined estimate is consistent if "
-            "at least one of the two bridged paths is correctly "
-            "specified.",
+            "The combined estimate (estimate_dr) is a "
+            "precision-weighted average. It is consistent only when "
+            "both paths are; it is not doubly robust.",
         ],
         "pre_conditions": [
             "kind is one of the supported bridges and the "
@@ -354,7 +354,7 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
                 "remedy": "Treat divergence as evidence one "
                 "bridging assumption fails and "
                 "diagnose each path separately rather "
-                "than trusting the DR combination.",
+                "than using the combined number.",
                 "alternative": "did",
             },
             {
@@ -631,8 +631,10 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
     },
     "conformal_continuous": {
         "assumptions": [
-            "Exchangeability of calibration and test rows "
-            "(split-conformal coverage guarantee)",
+            "Exchangeability of calibration and test rows, dose "
+            "included (split-conformal coverage guarantee). A dose "
+            "set by the analyst is not exchangeable with logged "
+            "doses, and no propensity reweighting corrects for it",
             "Continuous-treatment ignorability: the outcome "
             "regression captures confounding by covariates",
             "Positivity / overlap across the dose grid for the "
@@ -673,9 +675,11 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
         "assumptions": [
             "Exchangeability for conformal coverage, applied "
             "within protected-group strata",
-            "Counterfactual fairness: protected attribute "
-            "excluded from the outcome regression (used only for "
-            "stratified calibration)",
+            "Fairness here means equal coverage by protected group: "
+            "the attribute is excluded from the outcome regression and "
+            "used only to calibrate by group, so interval widths "
+            "differ across groups. Counterfactual fairness is not "
+            "enforced",
             "ITE ignorability / overlap so the treated and "
             "control nuisances are identified",
         ],
@@ -697,9 +701,9 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
                 "alternative": "conformal",
             },
             {
-                "symptom": "protected column accidentally leaks "
-                "into covariates, breaking "
-                "counterfactual fairness",
+                "symptom": "protected column also listed in "
+                "covariates, so it enters the outcome "
+                "regression",
                 "exception": "ValueError",
                 "remedy": "Remove the protected attribute from "
                 "covariates; pass it only via the "
@@ -778,28 +782,28 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
             "Parallel trends across cohorts; treatment effects "
             "may be heterogeneous across cohort and time",
             "No anticipation prior to the event time",
-            "Implicit TWFE comparison weights are non-negative "
-            "(negative-weight contamination is diagnosed, not "
-            "assumed away)",
+            "The effect at each relative time is the same in every "
+            "cohort; otherwise the two-way fixed-effects coefficients "
+            "mix effects across relative times. The function does not "
+            "diagnose this",
         ],
         "pre_conditions": [
             "Long-format panel with y, treat, time, id (same "
             "conventions as callaway_santanna)",
-            "Staggered/variable treatment timing so the "
-            "per-(cohort, time) weight diagnostic is "
-            "meaningful",
+            "Never-treated or later-treated units to compare with",
             "Event-time window (leads, lags) contained within "
             "observed pre/post coverage",
         ],
         "failure_modes": [
             {
-                "symptom": "model_info weights show large "
-                "negative TWFE weights flagging "
-                "forbidden comparisons",
-                "exception": "AssumptionWarning",
-                "remedy": "Drop already-treated controls and "
-                "use a heterogeneity-robust staggered "
-                "estimator instead of TWFE",
+                "symptom": "Staggered adoption with effects that "
+                "differ across cohorts. "
+                "model_info['weights'] holds the "
+                "coefficients and does not reveal it",
+                "exception": "(none — informational)",
+                "remedy": "Check sp.twfe_decomposition and use a "
+                "heterogeneity-robust staggered "
+                "estimator",
                 "alternative": "callaway_santanna",
             },
             {
@@ -3303,8 +3307,10 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
     },
     "sharp_ope_unobserved": {
         "assumptions": [
-            "Marginal sensitivity model: true propensity deviates "
-            "from the estimated one by at most a factor Gamma",
+            "The true importance weight differs from the logged one by "
+            "a factor in [1/gamma, gamma]. The marginal sensitivity "
+            "model with the same gamma implies this, so the bounds are "
+            "valid for it but wider than the sharp ones",
             "Positivity under the logging policy for the target " "policy's support",
             "Logged rewards are observed for the chosen action "
             "only (bandit feedback)",
@@ -3933,22 +3939,23 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
         "assumptions": [
             "A treatment-inducing confounding proxy Z and an "
             "outcome-inducing confounding proxy W are observed",
-            "Outcome and treatment confounding bridge functions exist "
-            "(proximal-g and proximal-h completeness conditions)",
+            "A linear outcome confounding bridge is correctly specified "
+            "(no protection if it is wrong)",
             "Latent confounding is fully captured by (Z, W, X) — no "
             "residual unmeasured confounding outside the proxy span",
         ],
         "pre_conditions": [
             "data has outcome, binary treatment, z_proxy and w_proxy columns",
-            "treatment is binary for the bridge logistic step",
+            "treatment is binary for the propensity logit",
         ],
         "failure_modes": [
             {
-                "symptom": "Treatment-bridge logistic regression fails to "
+                "symptom": "The propensity logistic regression fails to "
                 "converge; propensity collapses to the marginal P(D=1)",
                 "exception": "ConvergenceWarning",
-                "remedy": "Check detail['propensity_fallback']; the DR "
-                "correction is neutralised — improve proxies or covariates",
+                "remedy": "Check detail['propensity_fallback']; the weighted "
+                "residual term then uses a constant — improve proxies or "
+                "covariates",
                 "alternative": "double_negative_control",
             },
         ],

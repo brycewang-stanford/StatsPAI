@@ -2891,7 +2891,9 @@ def _build_registry() -> None:
             category="causal",
             description=(
                 "Difference-in-Differences. Supports 2x2, DDD, staggered "
-                "(Callaway-Sant'Anna, Sun-Abraham), and Synthetic DID."
+                "(Callaway-Sant'Anna, Sun-Abraham), and Synthetic DID. "
+                "method='did2s' is the 2x2 estimator, not Gardner's two-stage "
+                "estimator (sp.gardner_did)."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -24279,8 +24281,10 @@ def _build_registry() -> None:
             name="causal_bandit",
             category="causal_rl",
             description=(
-                "Bareinboim-Forney-Pearl contextual causal bandit: pick the optimal "
-                "arm by Monte-Carlo estimation of E[Y(a) | context]."
+                "Pick the best arm by Monte Carlo: call the user's reward_fn "
+                "n_samples times per arm and take the highest mean. Not an online "
+                "bandit and not the algorithm of Bareinboim, Forney & Pearl (2015), "
+                "which conditions on the agent's intended arm."
             ),
             params=[
                 ParamSpec("arms", "list", True),
@@ -24291,8 +24295,8 @@ def _build_registry() -> None:
             returns="CausalBanditResult",
             tags=["causal_rl", "bandit", "pearl"],
             reference=(
-                "Bareinboim, Forney & Pearl (NeurIPS 2015). 'Bandits with Unobserved "
-                "Confounders: A Causal Approach.'"
+                "Related work, not implemented: Bareinboim, Forney & Pearl "
+                "(NeurIPS 2015) [@bareinboim2015bandits]."
             ),
         )
     )
@@ -24345,7 +24349,9 @@ def _build_registry() -> None:
             name="dl_propensity_score",
             category="causal",
             description=(
-                "Neural-net propensity score estimator (arXiv:2404.04794, 2024)."
+                "Propensity scores from a scikit-learn MLPClassifier, clipped to "
+                "[0.02, 0.98]. Not the balance-calibrated network (LBC-Net) of "
+                "arXiv:2404.04794."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -24355,7 +24361,7 @@ def _build_registry() -> None:
             ],
             returns="ndarray",
             tags=["propensity", "neural_net", "matching"],
-            reference="arXiv:2404.04794 (2024).",
+            reference="Related work, not implemented: arXiv:2404.04794 (2024).",
         )
     )
 
@@ -24365,9 +24371,12 @@ def _build_registry() -> None:
             name="conformal_continuous",
             category="conformal_causal",
             description=(
-                "Split-conformal prediction bands for continuous-treatment "
-                "dose-response curves (Schröder, Frauen, Schweisthal, Heß, Melnychuk, "
-                "Feuerriegel 2024, arXiv:2407.03094)."
+                "Split-conformal prediction bands for the outcome at chosen doses "
+                "of a continuous treatment: an outcome regression plus the absolute "
+                "residual quantile of a calibration split. Coverage holds for doses "
+                "drawn as in the data. It does not include the propensity-shift "
+                "calibration of arXiv:2407.03094, so coverage at an assigned dose is "
+                "not guaranteed."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -24379,7 +24388,7 @@ def _build_registry() -> None:
             ],
             returns="ContinuousConformalResult",
             tags=["conformal", "continuous_treatment", "dose_response"],
-            reference="arXiv:2407.03094 (2024).",
+            reference="Related work, not implemented: arXiv:2407.03094 (2024).",
         )
     )
     register(
@@ -24411,8 +24420,11 @@ def _build_registry() -> None:
             name="sharp_ope_unobserved",
             category="ope",
             description=(
-                "Sharp bounds on off-policy value under unobserved confounding "
-                "via the marginal-sensitivity Gamma-model (Kallus, Mao, Uehara 2025)."
+                "Bounds on off-policy value under unobserved confounding from a "
+                "box on the importance weights: each weight may move by a factor "
+                "in [1/gamma, gamma]. Valid under the marginal sensitivity model "
+                "but not sharp: the weights are not required to average to one. No "
+                "standard errors."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -24423,9 +24435,9 @@ def _build_registry() -> None:
                 ParamSpec("gamma", "float", False, 1.5),
             ],
             returns="SharpOPEResult",
-            tags=["ope", "sensitivity", "sharp", "bandit"],
+            tags=["ope", "sensitivity", "bounds", "bandit"],
             reference=(
-                "Hess, Frauen, Melnychuk & Feuerriegel (arXiv:2502.13022, 2025) "
+                "Sharp bounds, not implemented: Hess, Frauen, Melnychuk & Feuerriegel (arXiv:2502.13022, 2025) "
                 "[@hess2025efficient]."
             ),
         )
@@ -31957,12 +31969,13 @@ def _build_registry() -> None:
             name="bridge",
             category="causal",
             description=(
-                "Unified dispatcher for six causal-inference bridging theorems "
-                "(2025-2026): DiD≡SC (Shi-Athey), EWM≡CATE (Ferman), "
-                "IPW≡DR≡CB (Zhao-Percival), Bunching≡RDD (Lu-Wang-Xie), "
-                "DR-via-Calibration (Zhang), Long-term-surrogate≡PCI "
-                "(Imbens-Kallus-Mao-Wang). "
-                "Reports both path estimates + doubly-robust recommendation."
+                "Run two simple estimators of the same quantity and test whether "
+                "they agree: DiD vs synthetic control, EWM vs CATE policy, IPW vs "
+                "entropy balancing, kink RD vs bunching, AIPW vs calibrated AIPW, "
+                "surrogate index vs two-arm regression. The paths are linear "
+                "versions written for the comparison, not the estimators of the "
+                "cited papers. estimate_dr is a precision-weighted average and is "
+                "not doubly robust."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -31983,15 +31996,16 @@ def _build_registry() -> None:
             ],
             returns="BridgeResult",
             example=(
-                'sp.bridge(df, kind="did_sc", y="wage", group="state", time="year", '
-                'first_treat="g")'
+                'sp.bridge(kind="did_sc", data=df, y="gdp", unit="state", '
+                'time="year", treated_unit="CA", treatment_time=1990)'
             ),
-            tags=["bridge", "causal", "identification", "doubly-robust"],
+            tags=["bridge", "causal", "identification", "diagnostic"],
             reference=(
-                "Sun-Xie-Zhang (2503.11375); Ferman et al. (2510.26723); "
-                "Zhao-Percival (2310.18563); Lu-Wang-Xie (2404.09117); "
-                "Zhang et al. (2411.02771); Imbens-Kallus-Mao-Wang (2202.07234, "
-                "JRSS-B 2025)."
+                "Motivating papers: Sun, Xie & Zhang (arXiv:2503.11375); Kato "
+                "(arXiv:2510.26723); Słoczyński, Uysal & Wooldridge "
+                "(arXiv:2310.18563); Lu, Wang & Xie (arXiv:2404.09117); van der "
+                "Laan, Luedtke & Carone (arXiv:2411.02771); Imbens, Kallus, Mao & "
+                "Wang (arXiv:2202.07234)."
             ),
         )
     )
@@ -32001,10 +32015,11 @@ def _build_registry() -> None:
             name="causal_dqn",
             category="causal",
             description=(
-                "Causal deep Q-network (Li, Zhang, Bareinboim 2025, arXiv:2510.21110) "
-                "for offline policy "
-                "learning under unobserved confounding. Learns a "
-                "confounding-robust Q-function via bootstrap data augmentation."
+                "Tabular value iteration on logged transitions, with discount "
+                "discount * (1 - gamma_bound). There is no neural network, and "
+                "shrinking the discount is not the confounding-robust Bellman bound "
+                "of Li, Zhang & Bareinboim (2025): it does not protect against an "
+                "unobserved confounder."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -32024,8 +32039,8 @@ def _build_registry() -> None:
             ),
             tags=["rl", "causal", "policy", "offline"],
             reference=(
-                "Li, Zhang & Bareinboim (2025). arXiv:2510.21110. Cunha et al. "
-                "(2512.18135) [@li2025confounding]."
+                "Related work, not implemented: Li, Zhang & Bareinboim (2025), "
+                "arXiv:2510.21110 [@li2025confounding]."
             ),
         )
     )
@@ -32035,10 +32050,11 @@ def _build_registry() -> None:
             name="fortified_pci",
             category="causal",
             description=(
-                "Fortified proximal causal inference (Yu, Shi & Tchetgen Tchetgen "
-                "2025). "
-                "Adds a bridge-function stability constraint that gives robust "
-                "ATT under mild misspecification of the outcome/treatment bridge."
+                "Equal-weight average of proximal 2SLS (linear outcome bridge) and "
+                "OLS of y on the treatment, the treatment proxies and the "
+                "covariates. Not the multiply robust estimator of Yu, Shi & Tchetgen "
+                "Tchetgen (2025). With an unobserved confounder the OLS half is "
+                "biased and so is the average. Use sp.proximal for 2SLS alone."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -32055,7 +32071,10 @@ def _build_registry() -> None:
                 'sp.fortified_pci(df, y="y", treat="d", proxy_z=["z"], proxy_w=["w"])'
             ),
             tags=["proximal", "pci", "unobserved-confounding", "fortified"],
-            reference="Yu, Shi & Tchetgen Tchetgen (2025). arXiv:2506.13152.",
+            reference=(
+                "Related work, not implemented: Yu, Shi & Tchetgen Tchetgen (2025), "
+                "arXiv:2506.13152 [@yu2025fortified]."
+            ),
         )
     )
 
@@ -32064,9 +32083,12 @@ def _build_registry() -> None:
             name="bidirectional_pci",
             category="causal",
             description=(
-                "Bidirectional proximal causal inference (Min, Zhang & Luo 2025). "
-                "Solves for both outcome and treatment bridges simultaneously "
-                "in a single two-way regression system."
+                "Equal-weight average of proximal 2SLS (linear outcome bridge) and "
+                "an IPW difference in means with a logit on the treatment proxies "
+                "and covariates. Not the estimator of Min, Zhang & Luo (2025), which "
+                "estimates effects in both causal directions. With an unobserved "
+                "confounder the IPW half is biased and so is the average. Use "
+                "sp.proximal for 2SLS alone."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -32082,7 +32104,10 @@ def _build_registry() -> None:
                 'proxy_w=["w"])'
             ),
             tags=["proximal", "pci", "bidirectional"],
-            reference="Min, Zhang & Luo (2025). arXiv:2507.13965 [@min2025regression].",
+            reference=(
+                "Related work, not implemented: Min, Zhang & Luo (2025), "
+                "arXiv:2507.13965 [@min2025regression]."
+            ),
         )
     )
 
@@ -32190,10 +32215,12 @@ def _build_registry() -> None:
             name="conformal_fair_ite",
             category="causal",
             description=(
-                "Counterfactual-fair conformal prediction for ITE (2025). "
-                "Wraps standard conformal ITE intervals with a demographic-parity "
-                "adjustment, giving distribution-free coverage under "
-                "protected-attribute shifts."
+                "Conformal ITE intervals calibrated separately within each "
+                "protected group. The half-width is the sum of the two arms' "
+                "residual quantiles in that group. This equalises coverage across "
+                "groups, not the intervals: two people with the same covariates and "
+                "different groups can get different widths. It is not the "
+                "counterfactually fair method of arXiv:2510.08724."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -32210,8 +32237,11 @@ def _build_registry() -> None:
                 'sp.conformal_fair_ite(df, y="y", treat="d", covariates=["x1","x2"], '
                 'protected="race")'
             ),
-            tags=["conformal", "fairness", "ite", "counterfactual"],
-            reference="arXiv:2510.08724 / 2510.12822 (2025).",
+            tags=["conformal", "fairness", "ite", "group-conditional"],
+            reference=(
+                "Related work, not implemented: Guldogan, Sarna, Li & Berger (2025), "
+                "arXiv:2510.08724 [@guldogan2025counterfactually]."
+            ),
         )
     )
 
@@ -32718,10 +32748,14 @@ def _build_registry() -> None:
                 "[experimental] Measurement-error correction for "
                 "downstream OLS coefficients when a regressor was "
                 "produced by an LLM (or any imperfect annotator). "
-                "Binary T uses Hausman (1998) 1/(1 - p_01 - p_10) "
-                "inflation; multi-class T (K>=3) uses the "
+                "It is regression calibration, not design-based supervised "
+                "learning (DSL, Egami et al. 2023): the labelling error must be "
+                "unrelated to the outcome given the true label, and the "
+                "human-coded rows must be representative. "
+                "Binary T divides the coefficient by P(true=1 | label=1) - "
+                "P(true=1 | label=0); multi-class T (K>=3) uses the "
                 "inverse-confusion-matrix transform built from the "
-                "validation-set Bayes posterior (Egami et al. 2023); "
+                "validation-set Bayes posterior; "
                 "continuous scores (e.g. LLM sentiment) use regression "
                 "calibration on the human-audited subsample (Fuller "
                 "1987; Carroll et al. 2006) — the classical "
@@ -39859,9 +39893,9 @@ def _build_registry() -> None:
             ),
             tags=["did", "overlap", "propensity", "weighted", "causal"],
             reference=(
-                "Li, Morgan & Zaslavsky (2018) JASA on overlap weights "
-                "[@li2018balancing]; applied to DiD by several authors [formulas "
-                "unverified — specific citation to be confirmed]."
+                "Li, Morgan & Zaslavsky (2018) on overlap weights "
+                "[@li2018balancing]; Kim & Lee (2025), Economics Letters 250, on "
+                "overlap weights in DiD [@kim2025overlap]."
             ),
             pre_conditions=[
                 "2 periods, binary treat",
@@ -39869,7 +39903,8 @@ def _build_registry() -> None:
             ],
             assumptions=[
                 "Overlap weights target the sub-population with positive overlap",
-                "Correct PS model OR outcome model for DR variant",
+                "Parallel trends given the covariates, and a correct propensity "
+                "score model (there is no outcome-model term)",
             ],
             alternatives=["drdid", "did_2x2"],
             typical_n_min=200,
@@ -39931,10 +39966,13 @@ def _build_registry() -> None:
             name="design_robust_event_study",
             category="causal",
             description=(
-                "Design-robust event study with explicit negative-weight "
-                "diagnostics per cohort × relative-time cell. Reports which "
-                "event-study coefficients receive negative weights in TWFE "
-                "and flags the affected horizons."
+                "Two-way fixed-effects event study with clustered standard errors: "
+                "unit and period effects plus one dummy per relative time. Despite "
+                "the name it is not robust to effects that differ across cohorts. "
+                "model_info['weights'] holds the coefficients, not weights, and "
+                "n_negative_weight_periods counts negative coefficients. Use "
+                "sp.twfe_decomposition for the weights and sp.sun_abraham for a "
+                "robust event study."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -39947,7 +39985,7 @@ def _build_registry() -> None:
                 ParamSpec("cluster", "str", False, None),
                 ParamSpec("alpha", "float", False, 0.05),
             ],
-            returns="CausalResult with weight diagnostics in model_info",
+            returns="CausalResult; coefficients in model_info['event_study']",
             example=(
                 'sp.design_robust_event_study(df, y="y", treat="d", '
                 'time="t", id="i")'
@@ -39955,14 +39993,11 @@ def _build_registry() -> None:
             tags=[
                 "did",
                 "event_study",
-                "design_robust",
-                "negative_weights",
-                "diagnostic",
+                "twfe",
             ],
-            reference="de Chaisemartin & D'Haultfœuille (2020) negative-weight "
-            "diagnostic [@dechaisemartin2020two]; design-robust "
-            "specifications [formulas unverified — specific citation to be "
-            "confirmed].",
+            reference="Sun & Abraham (2021) on this regression [@sun2021estimating]. "
+            "Related work, not implemented: Wright (2026), arXiv:2601.18801 "
+            "[@design_robust_es2026].",
             alternatives=[
                 "sun_abraham",
                 "bacon_decomposition",
