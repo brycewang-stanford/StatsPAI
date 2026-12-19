@@ -48,9 +48,12 @@ def _newey_west_se(
     except np.linalg.LinAlgError:  # pragma: no cover
         XtWX_inv = np.linalg.pinv(XtWX)
 
-    # Weighted residuals
-    e = residuals * np.sqrt(weights)
-    Xe = X * e[:, None]
+    # Scores of the weighted least-squares fit, w_i x_i e_i. (Until 2026-12
+    # the residual carried sqrt(w_i), which is the score of nothing: the
+    # standard error then depended on the kernel's normalising constant,
+    # sqrt(2) too large under the uniform kernel K = 1/2 and about 16% too
+    # large under the triangular one.)
+    Xe = X * (residuals * weights)[:, None]
 
     # S_0: heteroskedasticity-consistent part
     S = Xe.T @ Xe
@@ -63,6 +66,44 @@ def _newey_west_se(
 
     V = XtWX_inv @ S @ XtWX_inv
     return np.asarray(np.sqrt(np.maximum(np.diag(V), 0)), dtype=float)
+
+
+def _cluster_se(
+    X: np.ndarray, residuals: np.ndarray, weights: np.ndarray, groups: np.ndarray
+) -> tuple[np.ndarray, int]:
+    """Cluster-robust SEs of the weighted fit, with the CR1 factor.
+
+    ``(X'WX)^-1 [sum_g s_g s_g'] (X'WX)^-1`` with ``s_g`` the sum of the
+    scores ``w_i x_i e_i`` in cluster ``g``, times
+    ``G / (G - 1) * (n - 1) / (n - k)``: Stata's ``regress [aw = w],
+    vce(cluster g)`` and R's ``sandwich::vcovCL(type = "HC1")``.
+    """
+    n, k = X.shape
+    XtWX = np.ascontiguousarray(X.T * weights) @ X
+    try:
+        XtWX_inv = np.linalg.inv(XtWX)
+    except np.linalg.LinAlgError:  # pragma: no cover
+        XtWX_inv = np.linalg.pinv(XtWX)
+    codes, uniques = pd.factorize(groups)
+    n_g = len(uniques)
+    if n_g < 2:
+        from ..exceptions import DataInsufficient
+
+        raise DataInsufficient(
+            "sp.rdit: cluster-robust standard errors need at least two "
+            f"clusters inside the bandwidth (found {n_g}).",
+            recovery_hint=(
+                "Widen `h`, cluster on a finer variable, or drop `cluster=` "
+                "to use the Newey-West standard error."
+            ),
+            diagnostics={"n_clusters": int(n_g), "n_obs": int(n)},
+        )
+    scores = np.zeros((n_g, k))
+    np.add.at(scores, codes, X * (residuals * weights)[:, None])
+    n_used = int(np.sum(weights > 0))  # zero-weight rows are not in the fit
+    adj = n_g / (n_g - 1) * (n_used - 1) / (n_used - k)
+    V = adj * (XtWX_inv @ (scores.T @ scores) @ XtWX_inv)
+    return np.asarray(np.sqrt(np.maximum(np.diag(V), 0)), dtype=float), int(n_g)
 
 
 # ======================================================================
@@ -195,7 +236,8 @@ def rdit(
     -------
     CausalResult
         Result object with estimate (treatment effect at the cutoff),
-        standard error (HAC), confidence interval, p-value, and a
+        standard error (Newey-West HAC, or cluster-robust with
+        ``cluster=``), confidence interval, p-value, and a
         detail DataFrame with fitted values. Call ``.summary()`` for
         a formatted table or ``.plot()`` for a time-series plot.
 
@@ -253,7 +295,12 @@ def rdit(
     # ------------------------------------------------------------------
     time_raw = df[time]
     is_datetime = pd.api.types.is_datetime64_any_dtype(time_raw)
-    if not is_datetime:
+    # A numeric column is a numeric time axis. ``pd.to_datetime`` accepts
+    # numbers as nanoseconds since 1970, so until 2026-12 an integer or
+    # float time column was turned into dates one nanosecond apart: `h` and
+    # `donut`, stated in the column's own units, then covered the whole
+    # sample or none of it.
+    if not is_datetime and not pd.api.types.is_numeric_dtype(time_raw):
         try:
             time_raw = pd.to_datetime(time_raw)
             is_datetime = True
@@ -363,16 +410,28 @@ def rdit(
     # Automatic lag: Newey-West (1994) rule
     max_lag = max(1, int(np.floor(4 * (n_eff / 100) ** (2 / 9))))
 
-    se_all = _newey_west_se(X_sorted, resid_sorted, w_sorted, max_lag)
+    n_clusters: Optional[int] = None
+    if cluster is not None:
+        # ``cluster=`` was accepted and documented, and the Newey-West
+        # standard error was reported all the same (until 2026-12).
+        cl_vals = df[cluster].to_numpy()[donut_mask][in_bw]
+        if pd.isna(cl_vals).any():
+            raise ValueError(
+                f"sp.rdit: cluster column '{cluster}' has missing values "
+                "inside the bandwidth."
+            )
+        se_all, n_clusters = _cluster_se(X, resid, w, cl_vals)
+    else:
+        se_all = _newey_west_se(X_sorted, resid_sorted, w_sorted, max_lag)
     se_tau = float(se_all[tau_idx])
-    if n_eff < 100:
+    if n_eff < 100 and cluster is None:
         from ..exceptions import AssumptionWarning
 
         warnings.warn(
             f"rdit: {n_eff} observations inside the bandwidth. The "
             "Newey-West standard error is biased downward in a window this "
-            "short (nominal 95% intervals cover roughly 83% at 30 effective "
-            "observations and 89% at 60); read the interval as too narrow, "
+            "short (nominal 95% intervals cover roughly 64% at 30 effective "
+            "observations and 79% at 60); read the interval as too narrow, "
             "or widen `h` if the trend is plausibly linear over a longer "
             "span.",
             AssumptionWarning,
@@ -441,6 +500,9 @@ def rdit(
         "n_left": int(np.sum(x_bw < 0)),
         "n_right": int(np.sum(x_bw >= 0)),
         "max_lag_hac": max_lag,
+        "vce": "hac" if cluster is None else "cluster",
+        "cluster": cluster,
+        "n_clusters": n_clusters,
         "cutoff": str(cutoff),
         "coefficients": beta.tolist(),
         "fitted_curve": detail,
