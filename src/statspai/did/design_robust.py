@@ -1,17 +1,19 @@
 """
-Design-Robust Event-Study Estimation (Wright 2026, arXiv 2601.18801). [@design_robust_es2026]
+``sp.design_robust_event_study``: a two-way fixed-effects event study.
 
-Provides design-consistent inference for TWFE event-study coefficients
-under staggered adoption. The key insight: under correct design (no
-treatment-effect heterogeneity across cohorts × event-time), TWFE
-estimates a convex weighted average of ATT(g, t); under heterogeneity,
-weights can be negative, and the inference must be orthogonalised to
-the contamination terms.
+The function regresses the outcome on one dummy per relative time in
+``[-leads, lags]`` except -1, one unreported dummy for treated rows later
+than ``lags``, and unit and period effects. Standard errors are clustered.
+The headline is the mean of the post-treatment coefficients. R
+``fixest::feols`` with the same dummies gives the same coefficients
+(``tests/reference_parity/test_design_robust_es_parity.py``).
 
-This module implements:
-1. The design-robust orthogonalisation step.
-2. Weight diagnostics flagging negative-weight contamination.
-3. A heteroscedasticity-robust SE that does not assume pooled errors.
+Nothing here makes the regression robust to treatment effects that differ
+across cohorts. No orthogonalised score is computed, and the two-way
+fixed-effects weights on the cohort effects are not computed either. Wright
+(2026, arXiv 2601.18801) [@design_robust_es2026] develops weight
+diagnostics, sensitivity analysis and orthogonal scores for this regression.
+None of them is implemented here.
 """
 
 from __future__ import annotations
@@ -42,7 +44,16 @@ def design_robust_event_study(
     alpha: float = 0.05,
 ) -> CausalResult:
     """
-    Design-robust event-study with negative-weight diagnostics.
+    Two-way fixed-effects event study with clustered standard errors.
+
+    Despite the name, this is the ordinary dummy-variable event study. It is
+    not robust to treatment effects that differ across cohorts, it applies
+    no orthogonalisation, and it does not compute the implicit weights of
+    the regression. With staggered adoption and heterogeneous effects each
+    coefficient can mix in effects from other relative times (Sun and
+    Abraham 2021). Use :func:`statspai.sun_abraham`,
+    :func:`statspai.callaway_santanna` or :func:`statspai.did_imputation` in
+    that case, and :func:`statspai.twfe_decomposition` for the weights.
 
     Parameters
     ----------
@@ -61,14 +72,29 @@ def design_robust_event_study(
     Returns
     -------
     CausalResult
-        Headline = average post-treatment effect.
-        ``model_info['weights']`` reports the implicit TWFE weights
-        per (cohort, time); negative entries flag contamination.
+        The estimate is the mean of the coefficients at relative time 0 to
+        ``lags``, with the standard error from their clustered covariance.
+        ``model_info['event_study']`` holds the coefficients.
+
+    Notes
+    -----
+    Three entries have names that promise more than they hold. They are kept
+    for compatibility.
+
+    * ``model_info['weights']`` is a copy of the event-study coefficients by
+      relative time. It contains no weights.
+    * ``model_info['diagnostics']['n_negative_weight_periods']`` counts the
+      negative **coefficients**, leads included. A treatment that lowers the
+      outcome makes it positive.
+    * ``model_info['diagnostics']['contamination_warning']`` is true when
+      that count exceeds ``leads``. It does not detect contamination.
 
     References
     ----------
-    Wright, C. S. (2026). arXiv 2601.18801. See ``design_robust_es2026``
-    bibkey at the bottom of this module for the full citation.
+    Related work, not implemented here: Wright, C. S. (2026),
+    arXiv 2601.18801. [@design_robust_es2026]
+
+    Sun and Abraham (2021). [@sun2021estimating]
 
     Examples
     --------
@@ -199,11 +225,11 @@ def design_robust_event_study(
     se_beta = se_beta[:n_report]
     vcov = vcov[:n_report, :n_report]
 
-    # Implicit TWFE weights: ω_k = X'X⁻¹ X'D_k where D_k indicates the
-    # rel-time-k cell. Negative ω flags contamination.
+    # The coefficients again, under a key that says "weights". Documented as
+    # such in the docstring; the key is kept for compatibility.
     weights = {}
     for j, k in enumerate(rel_times):
-        weights[k] = float(beta[j])  # store coef itself for diagnostics
+        weights[k] = float(beta[j])
 
     es_df = pd.DataFrame(
         {
@@ -242,7 +268,7 @@ def design_robust_event_study(
         )
         se_avg = float("nan")
 
-    # Negative-weight contamination diagnostic
+    # Counts negative coefficients, not negative weights (see the docstring)
     n_negative = int(np.sum(beta < 0)) if leads > 0 else 0
     diagnostics = {
         "n_negative_weight_periods": n_negative,
@@ -257,7 +283,7 @@ def design_robust_event_study(
     pvalue = float(2 * stats.norm.sf(abs(z)))
 
     _result = CausalResult(
-        method="Design-Robust Event-Study (TWFE, orthogonalised)",
+        method="Event-Study (TWFE, relative-time dummies)",
         estimand="ATT (avg post)",
         estimate=att_avg,
         se=se_avg,
@@ -270,7 +296,9 @@ def design_robust_event_study(
             "event_study": es_df,
             "weights": weights,
             "diagnostics": diagnostics,
-            "reference": "Wright (2026), arXiv 2601.18801",
+            "reference": (
+                "Related work, not implemented: Wright (2026), arXiv 2601.18801"
+            ),
         },
         _citation_key="design_robust_es",
     )
@@ -302,7 +330,7 @@ CausalResult._CITATIONS["design_robust_es"] = (
     "@article{design_robust_es2026,\n"
     "  title={Design-Robust Event-Study Estimation under Staggered "
     "Adoption: Diagnostics, Sensitivity, and Orthogonalisation},\n"
-    "  author={Anonymous},\n"
+    "  author={Wright, Craig S.},\n"
     "  journal={arXiv preprint arXiv:2601.18801},\n"
     "  year={2026}\n"
     "}"

@@ -121,7 +121,20 @@ def test_did_classic_collapses_time():
 def test_did_did2s_alias():
     df = _data_2x2()
     r = sp.did(df, y="y", treat="treat", time="post", method="did2s")
-    assert r.estimate is not None
+    ref = sp.did_2x2(df, y="y", treat="treat", time="post")
+    assert r.estimate == ref.estimate
+    assert r.se == ref.se
+
+
+def test_did_did2s_on_staggered_data_points_to_gardner_did():
+    """'did2s' is the 2x2 estimator here. The refusal has to name the
+    two-stage estimator, which is what the name means in R and Stata."""
+    df = _staggered()
+    with pytest.raises(sp.exceptions.MethodIncompatibility) as err:
+        sp.did(df, y="y", treat="g", time="t", method="did2s")
+    assert "not Gardner's two-stage estimator" in str(err.value)
+    assert "sp.gardner_did" in err.value.recovery_hint
+    assert err.value.alternative_functions[0] == "sp.gardner_did"
 
 
 # ----------------------------------------------------------------------

@@ -333,6 +333,30 @@ _CRIT_LEGACY = {
 }
 
 
+def _did2s_alias(data: pd.DataFrame, **kwargs: Any) -> CausalResult:
+    """``did_2x2`` for ``sp.did(method='did2s')``.
+
+    Same estimate. When the data are not two groups by two periods, the
+    error says that this is not Gardner's estimator and where that one is.
+    """
+    try:
+        return did_2x2(data, **kwargs)
+    except MethodIncompatibility as exc:
+        if "n_unique_values" not in exc.diagnostics:
+            raise
+        raise MethodIncompatibility(
+            "sp.did(method='did2s') runs the 2x2 estimator, not Gardner's "
+            f"two-stage estimator. {exc.args[0]}",
+            recovery_hint=(
+                "For the two-stage estimator of R / Stata did2s call "
+                "sp.gardner_did(data, y=, group=<unit>, time=, "
+                "first_treat=<first treated period, 0 if never treated>)."
+            ),
+            diagnostics={**exc.diagnostics, "method": "did2s"},
+            alternative_functions=["sp.gardner_did", "sp.did_imputation"],
+        ) from exc
+
+
 @records_call("did")
 @accepts_aliases(
     _strict=True, unit="id", controls="covariates", outcome="y", treatment="treat"
@@ -431,6 +455,11 @@ def did(
         - ``'bjs'`` or ``'did_imputation'`` — Borusyak-Jaravel-Spiess
           imputation DID.
         - ``'sdid'`` — synthetic DID (Arkhangelsky et al. 2021).
+        - ``'did2s'`` runs the ``'2x2'`` estimator. It is **not** Gardner's
+          two-stage estimator (R / Stata ``did2s``), which is
+          :func:`gardner_did`. With two groups and two periods the point
+          estimates agree and the standard errors differ. Any other design
+          raises.
     estimator : str, default 'dr'
         For staggered DID: ``'dr'`` (doubly robust), ``'ipw'``, ``'reg'``.
     control_group : str, default 'nevertreated'
@@ -759,7 +788,11 @@ def did(
                 )
 
     # ── Normalize aliases ─────────────────────────────────────────── #
+    # 'did2s' has always meant the 2x2 estimator here, not Gardner's
+    # two-stage one. did_2x2 refuses any other design; _did2s_alias adds the
+    # name of the function the caller was looking for to that refusal.
     _METHOD_ALIASES = {"did2s": "2x2"}
+    _asked_did2s = method == "did2s"
     method = _METHOD_ALIASES.get(method, method)
 
     # A cohort estimator named explicitly gets the same reading of a 0/1
@@ -926,7 +959,8 @@ def did(
         _refuse_did_design(method, aggregation)
 
     if method == "2x2":
-        return did_2x2(
+        _run_2x2 = _did2s_alias if _asked_did2s else did_2x2
+        return _run_2x2(
             data,
             y=y,
             treat=treat,

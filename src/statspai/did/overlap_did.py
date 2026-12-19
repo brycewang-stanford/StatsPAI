@@ -1,5 +1,5 @@
 """
-Overlap-weighted Difference-in-Differences (Economics Letters 2025).
+Overlap-weighted Difference-in-Differences.
 
 Standard DID weights every unit equally; this amplifies extreme-propensity
 units that barely overlap with the opposite group. **Overlap weighting**
@@ -9,15 +9,14 @@ proportional to ``e(X) * (1 - e(X))``: a treated unit gets weight
 one where treatment assignment is most uncertain, the same sub-group
 where RCTs pay the most attention.
 
-This module ports Li, Morgan & Zaslavsky's (JASA 2018) overlap weighting
-into the DID setting, as derived in Economics Letters 2025. Two
-entry points:
+The weights are those of Li, Morgan & Zaslavsky (2018)
+[@li2018balancing]. Kim & Lee (2025) [@kim2025overlap] study overlap
+weighting for difference-in-differences. Two entry points:
 
-- :func:`overlap_weighted_did` — 2x2 DID with overlap weights on the
+- :func:`overlap_weighted_did` is a 2x2 DID with overlap weights on the
   propensity score.
-- :func:`dl_propensity_score` — neural-net propensity score estimator
-  (arXiv:2404.04794, 2024) for use as a plug-in to any overlap-weighted
-  method.
+- :func:`dl_propensity_score` is a multi-layer perceptron classifier for the
+  propensity score, for use with any weighting method.
 """
 
 from __future__ import annotations
@@ -106,8 +105,11 @@ def overlap_weighted_did(
 
     References
     ----------
-    Li, Morgan & Zaslavsky (JASA 2018).
-    "Overlap-weighted difference-in-differences" (Economics Letters 2025).
+    Li, Morgan & Zaslavsky (2018). [@li2018balancing]
+
+    Kim & Lee (2025). Overlap-weighted difference-in-differences: A simple
+    way to overcome poor propensity score overlap. Economics Letters, 250,
+    112301. doi:10.1016/j.econlet.2025.112301. [@kim2025overlap]
 
     Examples
     --------
@@ -131,7 +133,7 @@ def overlap_weighted_did(
     ...     covariates=["x"],
     ... )
     >>> round(res.estimate, 2)  # true effect = 1.5
-    1.8
+    1.77
     >>> res.estimand
     'ATT (overlap)'
     """
@@ -302,11 +304,14 @@ def dl_propensity_score(
     max_iter: int = 300,
     random_state: int = 0,
 ) -> np.ndarray:
-    """Neural-net propensity score with balance-targeted loss.
+    """Neural-net propensity score from scikit-learn's ``MLPClassifier``.
 
-    Fits a small multi-layer perceptron ``e(X) = P(T=1 | X)``; if
-    ``torch`` is available uses a proper MLP, otherwise falls back to
-    scikit-learn's :class:`MLPClassifier` (lbfgs optimiser, ReLU).
+    Fits a small multi-layer perceptron ``e(X) = P(T=1 | X)`` by penalised
+    maximum likelihood (lbfgs optimiser, ReLU). The loss does not target
+    covariate balance or calibration, so this is not the LBC-Net method of
+    Peng, Li, Wu & Li (2024), whose loss does. Check balance after
+    weighting. The covariates are used as given; scale them first if their
+    units differ much.
 
     Parameters
     ----------
@@ -342,7 +347,8 @@ def dl_propensity_score(
 
     References
     ----------
-    Peng, Li, Wu & Li (arXiv:2404.04794, 2024). [@peng2024local]
+    Related work, not implemented here: Peng, Li, Wu & Li (2024),
+    arXiv:2404.04794. [@peng2024local]
     """
     from sklearn.neural_network import MLPClassifier
 

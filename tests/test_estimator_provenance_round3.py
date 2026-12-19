@@ -5,7 +5,7 @@ Layered on Phases 3+4 (9 estimators). This round adds 12 more:
 DiD long-tail (10):
 - ``sp.cic`` — Athey-Imbens (2006) Changes-in-Changes.
 - ``sp.cohort_anchored_event_study`` — staggered-robust ES (arXiv:2509.01829).
-- ``sp.design_robust_event_study`` — orthogonalised TWFE (arXiv:2601.18801).
+- ``sp.design_robust_event_study`` — two-way fixed-effects event study.
 - ``sp.gardner_did`` / ``sp.did_2stage`` — Gardner (2021) two-stage.
 - ``sp.harvest_did`` — Borusyak et al. (2025) harvesting.
 - ``sp.did_misclassified`` — misclassification + anticipation.
