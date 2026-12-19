@@ -1,0 +1,37 @@
+{
+ "space_filling": {
+  "kind": "stochastic",
+  "reason": "The design is the result of a random search (simulated annealing over Latin hypercubes, then a continuous polish); two packages that minimise the same criterion return different designs, and so do two seeds of one package. The only deterministic numbers are the criteria of a given design, which belong to sp.design_criteria and are compared there.",
+  "checked": "SFDesign 0.1.5 and MaxPro 4.1.2 are installed and run. Seed-replication study of 2026-12-20, protocol fixed beforehand (40 seeds a side, 20 runs in 3 factors, maximum projection criterion, margin 2% of the R mean, two one-sided Welch tests): mean criterion 19.18 (StatsPAI) against 19.50 (SFDesign::maxpro.optim(maxproLHD())), difference -1.6%, equivalence p = 0.14, so equivalence was NOT established and no T3 grade is claimed. One-sided, ours is lower (better), p < 1e-4; a random Latin hypercube averages 58.4.",
+  "nearest_reference": "SFDesign::maxproLHD + maxpro.optim, maximinLHD, uniformLHD; MaxPro::MaxProLHD + MaxPro: the same criteria, a different search.",
+  "evidence": "tests/reference_parity/test_dec20_design1_parity.py::test_space_filling_is_not_worse_than_sfdesign (frozen 40-seed study, a screen); tests/reference_parity/test_joseph_doe_parity.py (criteria of a given design against SFDesign at rounding error, greedy augmentation picking the same runs as MaxPro::MaxProAugment, three-seed screens for maxpro / maximin / uniform and for qualitative factors)."
+ },
+ "sequential_design": {
+  "kind": "stochastic",
+  "reason": "A sequential optimiser: each step refits a Gaussian process and evaluates the function at the best of a random candidate set, so the path of runs depends on the seed, on how the kernel parameters are estimated and on how the acquisition function is maximised. No other package shares those three choices, and the function returns no quantity that is fixed given the inputs.",
+  "checked": "DiceOptim 2.1.2 (EGO.nsteps) and DiceKriging 1.6.1 are installed and run. Seed-replication study of 2026-12-20, protocol fixed beforehand (Branin on the unit square, 10 initial + 15 added runs, 20 seeds a side, outcome = best value minus the global minimum, margin 0.05): mean 0.0041 (StatsPAI, largest 0.018) against 1.77 (DiceOptim on a km model with a Gaussian kernel, several runs stopping near 2.8), equivalence p = 0.999, so equivalence was NOT established. The R configuration was not tuned (km printed 19 warnings); the result says ours is not worse (Mann-Whitney p = 1.3e-5), not that DiceOptim is poor.",
+  "nearest_reference": "DiceOptim::EGO.nsteps: the same acquisition function (expected improvement), with maximum-likelihood km fits and a genetic optimiser of the acquisition function instead of a finite candidate set.",
+  "evidence": "tests/reference_parity/test_dec20_design1_parity.py::test_sequential_design_is_not_worse_than_diceoptim (frozen 20-seed study, a screen); tests/reference_parity/test_oct2026_reanchor_known_truth.py (known optima); the surrogate sp.gp_regress is compared with rkriging at given hyperparameters in tests/reference_parity/test_joseph_doe_parity.py."
+ },
+ "bandit_experiment": {
+  "kind": "stochastic",
+  "reason": "A simulator: it draws each period's arm with NumPy from the probabilities of its allocation rule, so a run cannot equal a run of an R simulator. Its deterministic core is the rule itself, which is sp.bandit_allocate and is compared with R there.",
+  "checked": "banditsCI 1.0.0 (run_experiment) and bandit 0.5.1 are installed and run; banditsCI::run_experiment draws arms with R's generator and computes Thompson probabilities by Monte Carlo draws (draw_thompson), so neither its paths nor its probabilities are a deterministic reference. whatifbandit 1.0.3 (CRAN) re-simulates recorded experiments, a different task. `ssc describe bandit` r(601).",
+  "nearest_reference": "banditsCI::run_experiment (simulated Thompson probabilities, R generator).",
+  "evidence": "tests/reference_parity/test_dec20_design1_parity.py::test_bandit_experiment_records_these_probabilities (the probabilities recorded each period equal sp.bandit_allocate on the history, which is pinned to bandit::best_binomial_bandit and mvtnorm); tests/reference_parity/test_oct2026_reanchor_known_truth.py (recorded probabilities for every rule, arms drawn with them, rewards read from a potential-outcome table)."
+ },
+ "contextual_bandit": {
+  "kind": "stochastic",
+  "reason": "A simulator of a covariate-dependent experiment: arms are drawn with NumPy from probabilities that follow from per-arm Bayesian ridge posteriors. The probabilities it records are exact (the probability that each arm has the largest normal draw); the nearest R implementation estimates them by simulation, so there is nothing deterministic to match.",
+  "checked": "banditsCI 1.0.0 (LinTSModel, update_thompson, draw_thompson, run_experiment) is installed and runs: its linear Thompson sampling fits the arms by cross-validated ridge and gets assignment probabilities from Monte Carlo draws of the coefficients, a different posterior and a simulated probability. The R package contextual is archived on CRAN (0.9.8.4, archive listing checked) and is likewise a simulator.",
+  "nearest_reference": "banditsCI::run_experiment with contexts (LinTS with simulated probabilities).",
+  "evidence": "tests/reference_parity/test_oct2026_reanchor_known_truth.py::test_contextual_bandit_probabilities_are_the_posterior_probabilities (the recorded probabilities equal the closed form from the ridge posterior for every rule); the orthant-probability routine it shares with sp.bandit_allocate is compared with mvtnorm in tests/reference_parity/test_dec20_design1_parity.py."
+ },
+ "redesign": {
+  "kind": "not_numeric",
+  "reason": "It returns copies of a declared design with other parameter values (a crossed or paired grid) and computes no estimate.",
+  "checked": "DeclareDesign 2.0.0 redesign() run on a three-parameter design: crossed (3 x 2), paired (.expand = FALSE) and single-value calls give the same set of parameter combinations as sp.redesign. The order differs (R varies the first parameter fastest, StatsPAI the last) and the R argument is .expand where ours is expand.",
+  "nearest_reference": "DeclareDesign::redesign",
+  "evidence": "tests/reference_parity/test_dec20_design1_parity.py::test_redesign_gives_the_parameter_grid_of_declaredesign (frozen grids from R in dec20_design1_R.json)."
+ }
+}

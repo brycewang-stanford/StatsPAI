@@ -1,0 +1,266 @@
+{
+ "adaptive_inference": {
+  "status": "bit-exact",
+  "reference": "R banditsCI::aw_scores / aw_estimate / aw_var (AIPW scores with evaluation weights sqrt(e_t(w)); IPW scores with uniform weights); base R for the sample mean",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "banditsCI": "1.0.0"
+  },
+  "tolerance": "arm estimates, standard errors and contrasts 1e-9 relative (observed 2e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json"
+  ],
+  "note": "A three-arm Thompson-sampling experiment of 300 periods with a 0.05 probability floor (dec20_design1_adaptive.csv). method='aipw': scores from aw_scores with the arm's running mean over earlier periods as plug-in (0 before the arm is first assigned), aw_estimate and aw_var with evalwts = sqrt(e_t(w)). method='ipw': the same functions with uniform weights; banditsCI divides the sum of squares by T^2 and StatsPAI's sample variance by T (T - 1), a documented divisor that the test applies. Contrasts are the 'separate' form of Hadad et al. Section 3 (difference of arm estimates, sum of variances). NOT covered: the default method='aw' (self-normalised 1 / sqrt(e) weights on raw outcomes) has no counterpart in banditsCI and is backed by its estimating equation and the known-truth tests only. banditsCI::output_estimates(non_contextual_stablevar = TRUE) is a different weighting: probing it with unit score vectors shows weights proportional to (mean over earlier periods of 1 / e_s)^(-1/2), not sqrt(e_t), and its estimates differ by 4% on these data; it was not compared. The reference is GPL and was run, not read."
+ },
+ "bandit_allocate": {
+  "status": "bit-exact",
+  "reference": "R bandit::best_binomial_bandit (Thompson probabilities, Beta posteriors); mvtnorm::pmvnorm orthant probabilities (normal posteriors, known and pooled standard deviation)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bandit": "0.5.1",
+   "mvtnorm": "1.3.7"
+  },
+  "tolerance": "probabilities 1e-6 relative; observed 1.2e-8 (Beta, four cases), 2e-15 (normal, two and three arms), 1.7e-7 (normal, five arms, where mvtnorm's own quasi-Monte Carlo error estimate is 4e-8)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json"
+  ],
+  "note": "algorithm='thompson' only: the posterior probability that each arm is best, for 0/1 rewards with uniform Beta priors (2, 3 and 4 arms, one arm with probability 1.5e-10) and for real rewards with sigma=1 and with the default pooled within-arm standard deviation (2, 3 and 5 arms). The normal case is the orthant probability of the differences of independent normals, which mvtnorm evaluates; there is no R function named for it. NOT covered: 'ucb' and 'epsilon_greedy' (arithmetic rules with constants of StatsPAI's own, known-truth tests), prob_floor and min_pulls. The references are GPL and were run, not read."
+ },
+ "cuped": {
+  "status": "bit-exact",
+  "reference": "R stats::lm (pooled slope theta) and estimatr::difference_in_means on y - (x - xbar) theta, with and without clusters; estimatr::lm_lin for method='lin'",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "estimatr": "2.0.0"
+  },
+  "tolerance": "theta, estimate, standard error and Welch degrees of freedom 1e-9 relative (observed 2e-15); p-values and intervals 1e-7 (a t quantile)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json"
+  ],
+  "note": "No R or Stata package implements CUPED as such (CRAN package database searched for 'CUPED'; `ssc describe cuped` r(601)), so the reference is the definition of Deng et al. evaluated with reference estimators: one and two covariates, a fixed theta, a cluster-randomised treatment, and method='lin' with HC2 and CR2 standard errors. Unequal arms (240 / 160) and a heterogeneous effect, so that pooled and interacted adjustment differ. Also compared: the unadjusted estimate and standard error and variance_reduction. NOT covered: method='cupac' (cross-fitted machine-learning prediction, random by construction)."
+ },
+ "msprt": {
+  "status": "bit-exact",
+  "reference": "R mixtureSPRT::mSPRT (GitHub erik-giertz/mixtureSPRT, normal data, known sigma)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "mixtureSPRT": "1.0 (commit 65eb0762)"
+  },
+  "tolerance": "likelihood ratio at each of 250 looks 1e-9 relative (observed 7e-15); the look of first rejection is the same integer",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json"
+  ],
+  "note": "A stream of 250 control / treated pairs with one look per pair (time=), sigma=1.5, three settings: tau=0.4 and theta0=0; theta0=0.2 (rejects at look 151 on both sides); tau=1.2. The always-valid p-value is the running minimum of 1 / likelihood ratio, compared with the same transformation of the reference path. mixtureSPRT tests mean(x) - mean(y), so the treated stream is passed as x. The package is not on CRAN (available.packages() and the CRAN archive checked) and was installed from GitHub. NOT covered: the default plug-in variance (running sample variances), unbalanced looks and the confidence sequence, which mixtureSPRT does not compute; they rest on tests/reference_parity/test_msprt_known_truth.py. The reference is GPL and was run, not read."
+ },
+ "msprt_lambda": {
+  "status": "bit-exact",
+  "reference": "R mixtureSPRT::mSPRT $spr (GitHub erik-giertz/mixtureSPRT)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "mixtureSPRT": "1.0 (commit 65eb0762)"
+  },
+  "tolerance": "1e-9 relative at each of 250 looks, three settings (observed 2e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json"
+  ],
+  "note": "sp.msprt_lambda(running difference in means, 2 sigma^2 / n, tau, theta0) against the likelihood-ratio path of the package for the same stream, with theta0 = 0 and 0.2 and tau = 0.4 and 1.2. The reference is GPL and was run, not read."
+ },
+ "switchback": {
+  "status": "bit-exact",
+  "reference": "R companion code of Bojinov, Simchi-Levi and Zhao, github.com/jinglongzhao/DASE: generate_estimator, generate_variance_UB_OPTDesign(which.upper.bound = 2), my_neyman_test",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DASE": "commit 44d34919 (2020-11-08)"
+  },
+  "tolerance": "estimate and conservative standard error 1e-9 relative (observed 1e-15); normal p-value 1e-8",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json"
+  ],
+  "note": "Four experiments of 120 periods: the optimal design with carryover order m = 1, 2 and 3 (Horvitz-Thompson estimate, the variance bound of Corollary 1, the normal p-value), and a design that flips a coin every four periods with m = 2 (estimate only; neither the paper nor the code has a variance estimator for it). The code is the authors' own, has no licence file and is not a package: the generator downloads it at a pinned commit, evaluates its function definitions only, and nothing of it is stored in the repository. It handles a fair coin only. NOT covered: p != 0.5, the randomization p-value (Monte Carlo draws on both sides) and outcome_bound= (worst-case standard error, StatsPAI's own extension, checked by enumeration in the unit tests)."
+ },
+ "switchback_design": {
+  "status": "bit-exact",
+  "reference": "R companion code of Bojinov, Simchi-Levi and Zhao, github.com/jinglongzhao/DASE: the expression that writes the optimal design, c(1, seq(2m+1, T-2m+1, by = m))",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DASE": "commit 44d34919 (2020-11-08)"
+  },
+  "tolerance": "integer randomization points, equal exactly (five horizons and carryover orders, and the three analysed experiments)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json"
+  ],
+  "note": "Only the deterministic part is compared: the randomization points of the optimal design (Theorem 2), which the companion script writes as one expression that the generator evaluates from the downloaded file. The assignment path is a NumPy coin flip per point and cannot equal R's draws; the test checks that it is constant between points. design='every' and integer block lengths are definitions with no reference."
+ },
+ "nnest": {
+  "status": "bit-exact",
+  "reference": "R lmtest::jtest and lmtest::coxtest; Stata nnest (SSC, Impavido)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "lmtest": "0.9.40",
+   "Stata": "18 MP",
+   "nnest": "3.0 (08Nov2011)"
+  },
+  "tolerance": "estimates, standard errors and statistics 1e-9 relative; p-values 1e-8 relative down to 8.7e-92",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json",
+   "tests/reference_parity/_fixtures/dec20_design1_Stata.json"
+  ],
+  "note": "Two linear models of a log outcome on 240 rows, both directions of the J test and of the Cox-Pesaran test. R gives estimate, standard error, statistic and p-value; Stata the statistics and p-values. Stata prints the one-sided 1 - Phi(|z|) for the Cox test, half of the two-sided p-value of lmtest and of StatsPAI, and its second value underflows to exactly 0 where the other two keep 8.7e-92. An earlier comparison with numbers typed into tests/reference_parity/test_postest_dec05r2_parity.py had no committed generator; this one has. lmtest is GPL and nnest is SSC code; both were run, not read."
+ },
+ "levpredict": {
+  "status": "bit-exact",
+  "reference": "Stata levpredict (SSC, Baum): normal-theory and Duan smearing predictions after regress",
+  "reference_versions": {
+   "Stata": "18 MP",
+   "levpredict": "1.0.0"
+  },
+  "tolerance": "mean, first and last prediction and the retransformation factor 1e-9 relative (observed 2e-16)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_Stata.json"
+  ],
+  "note": "Level predictions after a regression of a log outcome on two regressors, 240 rows: method='normal' (exp(xb + rmse^2 / 2)) and method='duan' (smearing). The factor prediction / exp(xb) is one number for all rows on both sides. No R package implements the command (CRAN package database searched for 'smearing' and 'retransform'). NOT covered: predictions for new data."
+ },
+ "declare_design": {
+  "status": "bit-exact",
+  "reference": "R DeclareDesign::run_design on the same data (declare_model(data=), declare_inquiry, declare_estimator: estimatr::lm_robust HC2)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DeclareDesign": "2.0.0",
+   "estimatr": "2.0.0"
+  },
+  "tolerance": "estimand, estimate and standard error 1e-9 relative; p-value and interval 1e-7",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json",
+   "tests/reference_parity/test_design_diagnosis_parity.py",
+   "tests/reference_parity/_fixtures/design_diagnosis_R.json"
+  ],
+  "note": "The deterministic part of a declared design: with a model step that returns a frozen data set of 80 units (potential outcomes, assignment, revealed outcome) nothing random is left, and the inquiry (mean of Y1 - Y0) and both formula estimators (Y ~ Z and Y ~ Z + X, HC2, t with n - k degrees of freedom) are those of DeclareDesign on the same bytes. The random steps draw with NumPy and cannot equal R's draws: the diagnosands of the two packages' own simulations of the same design agree within three combined Monte Carlo standard errors in test_design_diagnosis_parity.py, which is a screen and not part of this grade."
+ },
+ "randomize": {
+  "status": "aligned",
+  "reference": "R randomizr::block_ra (block_prob, block_m, block_m_each, block_prob_each, prob_unit), complete_ra, cluster_ra, block_and_cluster_ra; declare_ra probabilities",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "randomizr": "2.0.1"
+  },
+  "tolerance": "integer arm counts per block, equal exactly where the design fixes them; where N p is fractional the smallest and largest count over 120 seeds equal randomizr's over 400 draws",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json",
+   "tests/reference_parity/test_random_sample_randomizr_parity.py"
+  ],
+  "note": "Aligned, not bit-exact, because the mechanism of any difference is the random number generator: assignments are NumPy draws and cannot equal R's unit for unit. What a design determines is compared for ten designs: the count of each arm in each block when N p is whole, and its floor and ceiling otherwise. The exact assignment probabilities of declare_ra are compared with the share of each arm over the seeds within five Monte Carlo standard errors, which is a screen. NOT covered: rerandomization (n_rerand, rerand_accept), which randomizr does not have."
+ },
+ "random_sample": {
+  "status": "aligned",
+  "reference": "R randomizr::strata_rs (strata_n, strata_prob), complete_rs (n, prob), cluster_rs; declare_rs probabilities",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "randomizr": "2.0.1"
+  },
+  "tolerance": "integer sample sizes per stratum, equal exactly where the design fixes them; floor and ceiling otherwise (120 seeds against 400 draws)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_R.json",
+   "tests/reference_parity/test_random_sample_randomizr_parity.py"
+  ],
+  "note": "Aligned, not bit-exact, for the reason given for sp.randomize: the draws are NumPy's. Five designs: fixed sizes per stratum, sampling probabilities per stratum, a fixed total, a fractional expected size (7 x 0.3, where the inclusion probability 0.3 of declare_rs is compared within five Monte Carlo standard errors, a screen) and whole clusters."
+ },
+ "srm_test": {
+  "status": "bit-exact",
+  "reference": "R stats::chisq.test(x, p = p): statistic, degrees of freedom, p-value, expected counts, Pearson and standardised residuals",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "statistic, expected counts and residuals 1e-12 relative; p-value 1e-10",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_gaps_ml_parity.py",
+   "tests/reference_parity/_fixtures/gaps_srm_R.json"
+  ],
+  "note": "Existing frozen fixture (_generate_gaps_srm_R.R), credited in this round: eight sets of arm counts with two to five arms, equal and unequal designed shares, an empty arm and small expected counts; counts and row-level data give the same result. No continuity correction on either side (chisq.test applies none to a goodness-of-fit test)."
+ },
+ "support_points": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R support::sp (T3: a stochastic search on both sides), energy distance by twinning::energy",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "support": "0.1.7 (CRAN archive)",
+   "twinning": "1.1"
+  },
+  "tolerance": "T3, not T2: 40 seeded runs a side, 25 points for a 500 x 2 sample; mean energy distance 1.68328 (StatsPAI) against 1.68359 (support), difference -0.018%. Two one-sided Welch tests with the margin fixed beforehand (2% of the R mean) reject non-equivalence (p < 1e-100). That margin is wide in hindsight (a random subsample is 2.9% away); the difference is 0.6% of the gap between a random subsample and the R points.",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20_design1_parity.py",
+   "tests/reference_parity/_fixtures/dec20_design1_seed_study_R.json",
+   "tests/reference_parity/_fixtures/dec20_design1_seed_study_py.json"
+  ],
+  "note": "A seed-replication study, protocol written in _generate_dec20_design1_seed_study.py before either side was run. The outcome of a run is the energy distance between its points and the sample, evaluated by functions that agree at rounding error (tests/reference_parity/test_joseph_doe_parity.py). The Python runs are frozen in the fixture; the test reruns one seed and checks that it belongs to them. support is archived on CRAN and was built from the archive with a corrected Fortran library path. NOT covered: weights=, subsample=True, sampling from a named distribution. The reference is GPL and was run, not read."
+ }
+}
