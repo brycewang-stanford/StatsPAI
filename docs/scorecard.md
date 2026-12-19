@@ -24,9 +24,11 @@ never carry a numerical grade (`sp.parity_summary()['denominators']`).
 | --- | ---: | ---: |
 | Registered estimators | 1,355 | 100% |
 | With numerical evidence of any kind | 1,353 | 99.9% |
-| Same data, matched to an R / Stata / author reference (T2) | 1,176 | 86.8% |
+| Compared on the same data with an R / Stata / author reference | 1,176 | 86.8% |
+| of which the same numbers (T2) | 1,142 | 84.3% |
+| of which seed-replicated equivalence of a random estimator (T3) | 34 | 2.5% |
 | `bit-exact` (relative gap <= 1e-6 on estimate and SE) | 824 | 60.8% |
-| `aligned` (documented looser tolerance and mechanism) | 352 | 26.0% |
+| `aligned` (documented looser tolerance and mechanism, or T3) | 352 | 26.0% |
 | Known truth only (`analytical-only`) | 170 | 12.5% |
 | Published numbers reproduced (`external-replication`) | 7 | 0.5% |
 | No evidence (`unverified`, listed in section 4) | 2 | 0.1% |

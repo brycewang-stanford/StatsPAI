@@ -42,10 +42,21 @@ def test_correctness_counts_equal_the_estimator_stratum(scorecard):
     stratum = sp.parity_summary()["denominators"]["estimator"]
     assert _cell(page, "Registered estimators") == stratum["total"]
     assert _cell(page, "With numerical evidence of any kind") == stratum["verified"]
-    assert (
-        _cell(page, "Same data, matched to an R / Stata / author reference (T2)")
-        == stratum["cross_language"]
+    compared = _cell(
+        page, "Compared on the same data with an R / Stata / author reference"
     )
+    assert compared == stratum["cross_language"]
+    # A T3 comparison of seed distributions is not same-number parity.
+    same = _cell(page, "of which the same numbers (T2)")
+    seeded = _cell(
+        page, "of which seed-replicated equivalence of a random estimator (T3)"
+    )
+    grades = [
+        sp.parity_status(r["name"]).get("evidence_grade")
+        for r in scorecard._estimator_rows()
+    ]
+    assert seeded == grades.count("T3") > 0
+    assert same + seeded == compared
 
 
 def test_unverified_list_is_every_unverified_estimator(scorecard):

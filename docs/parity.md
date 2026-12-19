@@ -27,14 +27,18 @@ Read the two evidence kinds separately. Only the first answers "does StatsPAI ag
 
 | evidence kind | grade | functions |
 | --- | --- | ---: |
-| **Compared against R/Stata** (T2) | bit-exact | 824 |
+| **Compared against R/Stata** | bit-exact | 824 |
 | | aligned | 363 |
 | | **subtotal** | **1187** |
+| | of which the same numbers (T2) | 1153 |
+| | of which seed-replicated equivalence (T3, see below) | 34 |
 | | of which the reference is composed (see below) | 50 |
 | **No external software reference** | analytical-only (T1) | 193 |
 | | external-replication (published numbers) | 10 |
 | | **subtotal** | **203** |
 | No numerical evidence yet | unverified | 888 |
+
+**Seed-replicated equivalence.** Two random estimators cannot return the same number, because the generators of R, Stata and NumPy differ. Those rows compare the distribution over seeds on the same data, against the equivalence margin stated in the row or its test. They are graded `aligned`, carry `evidence_grade: T3`, and are not a claim of equal output.
 
 **Composed references.** For most rows the reference is a maintained R package or Stata command. Where no package ships the estimator, it is a script of standard commands (`lm`, `predict`, `vcovHC`, `mlexp`) written for the comparison. That checks our arithmetic against another language, not against another team's reading of the method, so these rows carry `reference_kind: composed` and are counted apart.
 

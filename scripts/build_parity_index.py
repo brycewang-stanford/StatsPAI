@@ -11117,12 +11117,19 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
     w("| evidence kind | grade | functions |")
     w("| --- | --- | ---: |")
     w(
-        f"| **Compared against R/Stata** (T2) | bit-exact | "
+        f"| **Compared against R/Stata** | bit-exact | "
         f"{counts.get('bit-exact', 0)} |"
     )
     w(f"| | aligned | {counts.get('aligned', 0)} |")
     w(f"| | **subtotal** | **{cross}** |")
     composed = sum(1 for r in index["records"] if r.get("reference_kind") == "composed")
+    seeded = sum(
+        1
+        for r in index["records"]
+        if r["status"] in CROSS_LANGUAGE_STATUSES and r.get("evidence_grade") == "T3"
+    )
+    w(f"| | of which the same numbers (T2) | {cross - seeded} |")
+    w(f"| | of which seed-replicated equivalence (T3, see below) | {seeded} |")
     w(f"| | of which the reference is composed (see below) | {composed} |")
     w(
         f"| **No external software reference** | analytical-only (T1) | "
@@ -11134,6 +11141,14 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
     )
     w(f"| | **subtotal** | **{internal}** |")
     w(f"| No numerical evidence yet | unverified | {unverified} |")
+    w("")
+    w(
+        "**Seed-replicated equivalence.** Two random estimators cannot return "
+        "the same number, because the generators of R, Stata and NumPy differ. "
+        "Those rows compare the distribution over seeds on the same data, "
+        "against the equivalence margin stated in the row or its test. They "
+        "are graded `aligned`, carry `evidence_grade: T3`, and are not a claim of equal output."
+    )
     w("")
     w(
         "**Composed references.** For most rows the reference is a maintained "
