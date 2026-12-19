@@ -9302,7 +9302,8 @@ def _build_registry() -> None:
                 "against linear and nonlinear dependence alike, so it is run "
                 "on the residuals of a fitted model to ask whether structure "
                 "is left; a rejection does not say which kind. Reproduces "
-                "statsmodels bds. The normal approximation is poor below "
+                "statsmodels bds, and R tseries::bds.test with "
+                "common_sample=True. The normal approximation is poor below "
                 "about 200 observations."
             ),
             params=[
@@ -9330,6 +9331,16 @@ def _build_registry() -> None:
                     False,
                     1.5,
                     "Multiple of the standard deviation used for epsilon",
+                ),
+                ParamSpec(
+                    "common_sample",
+                    "bool",
+                    False,
+                    False,
+                    "True: every dimension uses the first n - max_dim + 1 "
+                    "histories, with the variance terms from those "
+                    "observations (R tseries::bds.test). False: each "
+                    "dimension uses its own n - m + 1 (statsmodels)",
                 ),
             ],
             returns="DataFrame",
