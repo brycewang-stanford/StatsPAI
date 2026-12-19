@@ -5,9 +5,11 @@ Extends :func:`conformal_cate` (Lei-Candes 2021) along two axes
 highlighted by the 2025 systematic review of conformal treatment-effect
 procedures (arXiv:2509.21660):
 
-- :func:`conformal_continuous` — conformal prediction bands for a
-  continuous-treatment dose-response function ``E[Y | T=t, X]``. Based
-  on Schröder et al. (arXiv:2407.03094, 2024).
+- :func:`conformal_continuous` is split conformal prediction of ``Y``
+  from ``(T, X)`` with a continuous dose ``T`` as one of the regressors. It
+  does not correct for the shift in the dose distribution that an
+  intervention causes, which is what Schröder et al. (arXiv:2407.03094,
+  2024) do.
 - :func:`conformal_interference` — cluster-exchangeable conformal
   intervals for individual treatment effects in networks where the
   spillover from neighbours violates standard exchangeability. Implements
@@ -115,7 +117,7 @@ class InterferenceConformalResult(ResultProtocolMixin):
 
 
 # -------------------------------------------------------------------------
-# Continuous-treatment conformal (arXiv:2407.03094)
+# Split conformal with a continuous dose as regressor
 # -------------------------------------------------------------------------
 
 
@@ -133,7 +135,21 @@ def conformal_continuous(
     calibration_frac: float = 0.5,
     random_state: int = 0,
 ) -> ContinuousConformalResult:
-    """Split-conformal bands for a continuous-treatment dose response.
+    """Split-conformal prediction of the outcome, dose as a regressor.
+
+    This is plain split conformal prediction. It is not the method of
+    Schröder et al. (2024), which calibrates under the propensity shift that
+    setting the dose causes and covers the potential outcome ``Y(t)`` with a
+    known or an estimated propensity.
+
+    The band is ``prediction +/- q`` with one ``q`` for all rows, the
+    conformal quantile of ``|Y - prediction|`` on the calibration split. It
+    covers a new outcome with probability at least ``1 - alpha`` when the
+    new ``(T, X, Y)`` is drawn like the training rows, dose included, on
+    average over those rows. There is no coverage guarantee for ``Y(t)`` at
+    a dose set by the user, for each dose separately, for the curve as a
+    whole, or for the mean ``E[Y | T=t, X]``. Regions of the dose where the
+    data are thin are the ones where the band is least reliable.
 
     Parameters
     ----------
@@ -144,9 +160,10 @@ def conformal_continuous(
     test_data : DataFrame
         Test rows to predict on.
     dose_grid : sequence of float, optional
-        If provided, return conformal bands for the *entire curve*
-        ``E[Y | T=t, X]`` at each ``t`` on the grid (one curve per test
-        row).
+        If provided, ``dose_curves`` holds the prediction and the band
+        with the same half-width ``q`` at each grid dose, one curve per
+        test row. The coverage statement above does not extend to the
+        curve.
     alpha : float, default 0.1
         Target miscoverage rate (``1 - alpha`` is the nominal coverage).
     estimator : sklearn-style regressor, optional
@@ -182,7 +199,8 @@ def conformal_continuous(
 
     References
     ----------
-    Schröder et al. (arXiv:2407.03094, 2024).
+    Related work, not implemented here: Schröder et al. (2024),
+    arXiv:2407.03094. [@schroder2024conformal]
     """
     if estimator is None:
         from sklearn.ensemble import GradientBoostingRegressor

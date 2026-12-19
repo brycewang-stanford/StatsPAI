@@ -1,11 +1,14 @@
 """
-Counterfactual-Fair Conformal Prediction (arXiv 2510.08724, 2025).
+Conformal effect intervals calibrated within each protected group.
 
-Adds counterfactual fairness constraints to conformal ITE intervals:
-the interval coverage rate should be the same across protected
-subgroups (e.g. race, sex). Achieved by stratified conformalization —
-compute calibration quantiles separately per subgroup and report
-both per-group and pooled intervals.
+Split conformal prediction with one set of calibration quantiles per group
+(e.g. race, sex), so that the coverage target holds in every group and not
+only on average. The intervals are not counterfactually fair in the sense
+of Guldogan, Sarna, Li & Berger (2025, arXiv 2510.08724), who symmetrise
+the conformity scores over interventions on the protected attribute so that
+changing the attribute leaves the prediction set unchanged. Here two people
+who differ only in the protected attribute get intervals of different
+width.
 """
 
 from __future__ import annotations
@@ -55,7 +58,7 @@ class FairConformalResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         rows = [
-            "Counterfactual-Fair Conformal ITE",
+            "Group-calibrated Conformal ITE",
             "=" * 42,
             f"  Target coverage : {1 - self.coverage_target:.2f}",
             "  Per-group widths:",
@@ -76,7 +79,16 @@ def conformal_fair_ite(
     seed: int = 0,
 ) -> FairConformalResult:
     """
-    Counterfactual-fair conformal ITE intervals.
+    Conformal effect intervals calibrated within protected groups.
+
+    This is group-conditional split conformal calibration. It is not the
+    counterfactually fair procedure of Guldogan, Sarna, Li and Berger
+    (2025), which combines the conformity scores of one person across
+    interventions on the protected attribute. The interval half-width here
+    depends on the protected attribute, so the intervals are not
+    counterfactually fair.
+
+    The outcome model is a linear regression per treatment arm.
 
     Parameters
     ----------
@@ -84,8 +96,9 @@ def conformal_fair_ite(
     y, treat : str
     covariates : list of str
         Predictive features. ``protected`` is **excluded** from the
-        outcome regression to preserve counterfactual fairness, but
-        used downstream for stratified calibration.
+        outcome regression and used only to form the calibration groups.
+        Features caused by the protected attribute still carry its
+        influence into the point estimate.
     protected : str
         Protected attribute column (categorical).
     test_data : pd.DataFrame, optional
@@ -101,6 +114,18 @@ def conformal_fair_ite(
     Returns
     -------
     FairConformalResult
+
+    Notes
+    -----
+    A group with fewer than 5 calibration rows in an arm gets the largest
+    half-width among the other groups. That is a fallback without a coverage
+    guarantee for the group.
+
+    References
+    ----------
+    Related work, not implemented here: Guldogan, Sarna, Li and Berger
+    (2025). Counterfactually Fair Conformal Prediction. arXiv:2510.08724.
+    [@guldogan2025counterfactually]
 
     Examples
     --------
