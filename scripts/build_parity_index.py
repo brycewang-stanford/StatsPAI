@@ -11300,6 +11300,8 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
                     + (f" Evidence: {m['evidence']}" if m.get("evidence") else ""),
                 ]
                 cells = [c.replace("|", "\\|").replace("\n", " ") for c in cells]
+                # A search pattern such as ``[Dd][Mm]`` would read as a link.
+                cells = [c.replace("][", "]\\[") for c in cells]
                 w(
                     f"| `{fn}` | {status_of.get(fn, 'unverified')} | "
                     f"{cells[0]} | {cells[1]} |"

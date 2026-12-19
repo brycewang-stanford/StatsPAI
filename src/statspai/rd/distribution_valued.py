@@ -183,17 +183,17 @@ def rd_distribution(
         ``qte`` with bootstrap ``se`` / ``ci_lower`` / ``ci_upper``, and
         ``cdf_effect`` with ``cdf_se``, at each requested quantile.
 
-    .. versionchanged:: 1.61.0
-       ``cdf_se`` is the heteroskedasticity-robust (HC1) sandwich of
-       the kernel-weighted fit, ``(X'WX)^-1 X'W diag(e^2) W X (X'WX)^-1``
-       times ``n/(n-k)`` with ``n`` the rows of positive weight. It equals
-       R ``sandwich::vcovHC(type = "HC1")`` on ``lm(weights =)`` and Stata
-       ``regress [aw], vce(robust)``. Earlier versions used
-       ``sum(w e^2) / (sum(w) - k) * (X'WX)^-1``, which treats kernel
-       weights as precision weights and overstated the standard error.
-
     Notes
     -----
+    .. versionchanged:: 1.61.0
+        ``cdf_se`` is the heteroskedasticity-robust (HC1) sandwich of
+        the kernel-weighted fit, ``(X'WX)^-1 X'W diag(e^2) W X (X'WX)^-1``
+        times ``n/(n-k)`` with ``n`` the rows of positive weight. It equals
+        R ``sandwich::vcovHC(type = "HC1")`` on ``lm(weights =)`` and Stata
+        ``regress [aw], vce(robust)``. Earlier versions used
+        ``sum(w e^2) / (sum(w) - k) * (X'WX)^-1``, which treats kernel
+        weights as precision weights and overstated the standard error.
+
     Until the 2026-10 fix ``qte`` held what is now ``cdf_effect``: a change
     in probability, negative where the treatment raises the outcome. On a
     design that shifts the outcome up by 2.0 it reported -0.48 at the

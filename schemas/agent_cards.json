@@ -232675,7 +232675,7 @@
     "reference": "vandijcke2025regression",
     "returns": {
       "class": "DistRDResult",
-      "description": "DistRDResult: qte with bootstrap se / ci_lower / ci_upper, and cdf_effect with cdf_se, at each requested quantile. cdf_se is the heteroskedasticity-robust (HC1) sandwich of the kernel-weighted fit,",
+      "description": "DistRDResult: qte with bootstrap se / ci_lower / ci_upper, and cdf_effect with cdf_se, at each requested quantile.",
       "fields": {
         "bandwidth": "float",
         "cdf_effect": "Optional[np.ndarray]",
