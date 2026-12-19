@@ -48,7 +48,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
-from ..core._sklearn_compat import logistic_regression
+from .g_estimation import _full_rank, _logit_fit_predict
 
 
 @dataclass
@@ -127,6 +127,18 @@ def a_learning(
     -------
     ALearningResult
 
+    Notes
+    -----
+    The propensity of each stage is an unpenalised logistic regression on
+    the stage's history, and the blip parameters solve
+    ``sum (A - pi) H (Y - A H'psi) = 0`` with no treatment-free model. With
+    unclipped propensities this is R ``DTRreg::DTRreg(method="gest",
+    weight="none")`` with an intercept-only treatment-free model. The outcome
+    carried back to an earlier stage adds each later stage's regret evaluated
+    at the observed history. With three or more stages DTRreg instead decides
+    a later recommendation with the intermediate actions replaced by their
+    recommended values, so its earliest-stage estimates can differ.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd, statspai as sp
@@ -172,9 +184,10 @@ def a_learning(
         if len(np.unique(A)) == 1:
             pi = np.full(n, np.mean(A))
         else:
-            lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
-            lr.fit(H, A.astype(int))
-            pi = lr.predict_proba(H)[:, 1]
+            # unpenalised maximum likelihood, solved to 1e-12: the estimating
+            # equation below is exact only at the propensity score's own
+            # score equation (a loosely converged fit moved psi by ~1e-4)
+            pi = _logit_fit_predict(_full_rank(H), A)
         pi = np.clip(pi, *propensity_bounds)
 
         # G-estimation moment: sum (A - pi) * H * (Y - A * H psi) = 0

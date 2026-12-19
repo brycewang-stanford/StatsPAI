@@ -61,7 +61,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
-from ..core._sklearn_compat import logistic_regression
+from .g_estimation import _full_rank, _logit_fit_predict
 
 
 @dataclass
@@ -124,6 +124,14 @@ def snmm(
     Parameters mirror :func:`a_learning`. The returned ``blip_params``
     are the stage-wise :math:`\\hat ψ_k`.
 
+    Notes
+    -----
+    Each stage's propensity is an unpenalised logistic regression on the
+    stage's history; the blip-to-zero outcome ``Y - A H'psi`` is carried
+    back. With unclipped propensities the estimates are those of R
+    ``DTRreg::DTRreg(method="gest", weight="none", dtr=FALSE)`` with an
+    intercept-only treatment-free model.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd, statspai as sp
@@ -167,9 +175,10 @@ def snmm(
         if len(np.unique(A)) == 1:
             pi = np.full(n, np.mean(A))
         else:
-            lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
-            lr.fit(H, A.astype(int))
-            pi = lr.predict_proba(H)[:, 1]
+            # unpenalised maximum likelihood, solved to 1e-12: the estimating
+            # equation below is exact only at the propensity score's own
+            # score equation (a loosely converged fit moved psi by ~1e-4)
+            pi = _logit_fit_predict(_full_rank(H), A)
         pi = np.clip(pi, *propensity_bounds)
 
         # Solve closed-form: psi = [sum (A-pi)A H H^T]^-1 sum (A-pi) H U
