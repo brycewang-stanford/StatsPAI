@@ -96,6 +96,14 @@ run shows the fit (24 ms) dominates the aggregation (0.6 ms) and is spent in
 per-(g,t)-cell pandas operations (50 cells, about 0.5 ms each). diff-diff is
 about 5-7x faster than StatsPAI here.
 
+**Addendum, 2026-12-19.** The per-cell pandas operations were replaced by array
+operations after StatsPAI 1.58.0 (development version, not yet released). Same
+scripts, data and machine, StatsPAI and diff-diff 4.1.0 alternating, three runs,
+median of 3: castle 10.9-11.7 ms against 3.5-3.9 ms, mpdta 6.2-6.9 ms against
+2.0-2.2 ms. StatsPAI ran on Python 3.11 and diff-diff on 3.12. ATT and SE are
+unchanged. diff-diff is still about 3x faster. The other packages were not
+re-run, and the table above is left as measured.
+
 ## 5. Other staggered estimators, executed on castle
 
 Overall ATT and SE, default options, no covariates, unit-clustered.

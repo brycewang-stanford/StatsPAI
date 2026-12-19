@@ -49,7 +49,7 @@ never changes how you write the table out:
 
 | Method            | Returns | Notes                                              |
 | ----------------- | ------- | -------------------------------------------------- |
-| `.to_latex()`     | `str`   | `booktabs` `\begin{table}` float; `caption=`, `label=` |
+| `.to_latex()`     | `str`   | `\begin{table}` float with `\hline` rules; `booktabs=True`, `caption=`, `label=` |
 | `.to_html()`      | `str`   | inline-styled `<table>`                            |
 | `.to_markdown()`  | `str`   | GFM; `quarto=True` for Quarto cross-refs           |
 | `.to_excel(path)` | `str`   | styled `.xlsx` (needs `openpyxl`)                  |
@@ -261,7 +261,7 @@ extension:
 
 | Extension | Writer                                      |
 | --------- | ------------------------------------------- |
-| `.tex`    | `to_latex`                                  |
+| `.tex`    | `to_latex` (`\hline` rules; `save(path, booktabs=True)` for `booktabs`) |
 | `.html`   | `to_html`                                   |
 | `.md`     | `to_markdown`                               |
 | `.qmd`    | `to_quarto`                                 |

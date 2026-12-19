@@ -86,7 +86,7 @@ diff-stream 的 Sun–Abraham 标准误默认用 CRV0 聚类（换成 CRV1 是 0
 | 其他范围 | 回归、IV、断点回归、合成控制、DML 等 | DID 及相关设计 | DID | DID | DID，可用 CPU、GPU 或 Spark | DID，超内存 Parquet | 固定效应回归 |
 | 许可证 | MIT | MIT | MIT | GPL-3.0 | MIT | MIT | MIT |
 
-同一拟合 R `did` 用时 19–24 毫秒。castle 只有 550 行，这些时间反映的是每次调用的固定开销，不是大样本下的表现。StatsPAI 的时间主要花在逐格的 pandas 运算上，这里还有优化空间。
+同一拟合 R `did` 用时 19–24 毫秒。castle 只有 550 行，这些时间反映的是每次调用的固定开销，不是大样本下的表现。StatsPAI 的时间主要花在逐格的 pandas 运算上。1.58.0 之后的开发版已去掉这部分开销：2026-12-19 在同一台机器上重测，StatsPAI 约 11 毫秒，diff-diff 约 4 毫秒，估计值不变。表里仍是 12-18 测的 1.56.1。
 
 ## 需要手动设置的默认值
 

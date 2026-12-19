@@ -3321,17 +3321,29 @@ class RegtableResult:
     # Save (auto-detect from extension)
     # ═══════════════════════════════════════════════════════════════════════
 
-    def save(self, filename: str) -> None:
-        """Auto-detect format from file extension and save."""
+    def save(self, filename: str, *, booktabs: bool = False) -> None:
+        """Auto-detect format from file extension and save.
+
+        Parameters
+        ----------
+        filename : str
+            Output path; the extension picks the renderer.
+        booktabs : bool, default False
+            For ``.tex`` only: draw ``booktabs`` rules instead of
+            ``\\hline``, as ``to_latex(booktabs=True)`` does. The document
+            then needs ``\\usepackage{booktabs}``.
+        """
         path = Path(filename)
         ext = path.suffix.lower()
+        if booktabs and ext != ".tex":
+            raise ValueError(f"booktabs=True applies to .tex files, not {ext!r}.")
 
         if ext in (".xlsx", ".xls"):
             self.to_excel(filename)
         elif ext == ".docx":
             self.to_word(filename)
         elif ext == ".tex":
-            path.write_text(self.to_latex(), encoding="utf-8")
+            path.write_text(self.to_latex(booktabs=booktabs), encoding="utf-8")
         elif ext in (".html", ".htm"):
             path.write_text(self.to_html(), encoding="utf-8")
         elif ext == ".md":

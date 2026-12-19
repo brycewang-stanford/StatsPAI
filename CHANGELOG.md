@@ -13,6 +13,17 @@ All notable changes to StatsPAI will be documented in this file.
   window, sample sizes included, on a balanced panel and one with gaps. A
   first shock against `stabilized` controls is refused, because `lpdid`'s
   rule for it could not be recovered.
+- `sp.regtable(...).save("t.tex", booktabs=True)` writes `\toprule` /
+  `\midrule` / `\bottomrule`. The default stays `\hline`, which needs no
+  LaTeX package; the export guide said `booktabs` and is corrected.
+
+### Changed
+
+- `sp.callaway_santanna` takes about half the time on small panels with many
+  ATT(g,t) cells (castle doctrine, 50 cells: 23 ms to 11 ms). The per-cell
+  work runs on arrays instead of pandas Series. Over 649 combinations of
+  estimator, control group, base period, covariates, weights and panel
+  balance, results agree with the previous code to 3e-16 relative.
 
 ## [1.58.0] — 2026-12-19
 

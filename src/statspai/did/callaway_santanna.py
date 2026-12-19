@@ -1361,8 +1361,6 @@ def callaway_santanna(
                 )
             )
 
-        pval = 2 * stats.norm.sf(abs(att / se)) if se > 0 else 1.0
-
         gt_results.append(
             {
                 "group": g_val,
@@ -1371,13 +1369,18 @@ def callaway_santanna(
                 "se": se,
                 "ci_lower": att - z_crit * se,
                 "ci_upper": att + z_crit * se,
-                "pvalue": pval,
+                "pvalue": 1.0,
                 "relative_time": t_val - g_val,
             }
         )
         inf_funcs_list.append(inf_func)
 
     detail = pd.DataFrame(gt_results)
+    _att, _se = (detail[c].to_numpy(dtype=float) for c in ("att", "se"))
+    _pos = _se > 0
+    _pvalue = np.ones(len(detail))
+    _pvalue[_pos] = 2 * stats.norm.sf(np.abs(_att[_pos] / _se[_pos]))
+    detail["pvalue"] = _pvalue
     detail, inf_funcs_list, dropped_cells = _drop_unidentified_cells(
         detail, inf_funcs_list
     )
@@ -2079,6 +2082,13 @@ def _drop_unidentified_cells(
     )
 
 
+def _float_array(column: pd.Series) -> np.ndarray:
+    """A column as float64, with every kind of missing value as NaN."""
+    if column.dtype == np.float64:
+        return column.to_numpy()
+    return column.to_numpy(dtype=float, na_value=np.nan)
+
+
 def _estimate_single_att(
     y_wide: pd.DataFrame,
     unit_info: pd.DataFrame,
@@ -2096,9 +2106,13 @@ def _estimate_single_att(
     anticipation: int = 0,
     x_wide: Optional[Dict[str, pd.DataFrame]] = None,
 ) -> Tuple[float, float, np.ndarray]:
-    """Estimate a single ATT(g,t) and return (att, se, influence_func)."""
+    """Estimate a single ATT(g,t) and return (att, se, influence_func).
 
-    g_series = unit_info[g_col]
+    Everything below runs on arrays: aligned pandas Series operations cost
+    more than the estimator itself on a small panel with many cells.
+    """
+    # Rows of ``y_wide`` and ``unit_info`` are both the sorted unit ids.
+    g_series = unit_info[g_col].to_numpy()
 
     # Treatment indicator: units first treated at g_val
     is_treated = g_series == g_val
@@ -2145,10 +2159,10 @@ def _estimate_single_att(
     if t_val not in y_wide.columns or base_val not in y_wide.columns:
         return 0.0, np.inf, np.zeros(n_total)
 
-    dy = y_wide[t_val] - y_wide[base_val]
+    dy = _float_array(y_wide[t_val]) - _float_array(y_wide[base_val])
 
     # Valid units: in a relevant group AND observed in both periods
-    relevant = (is_treated | is_control) & dy.notna()
+    relevant = (is_treated | is_control) & ~np.isnan(dy)
     x_cell = None
     if x_cols and x_wide is not None:
         # time-varying covariates: the value in the earlier period of the pair
@@ -2161,8 +2175,8 @@ def _estimate_single_att(
     if n_rel < 5:
         return 0.0, np.inf, np.zeros(n_total)
 
-    dy_sub = dy[relevant].values
-    d_sub = is_treated[relevant].values.astype(float)
+    dy_sub = dy[relevant]
+    d_sub = is_treated[relevant].astype(float)
     n1 = d_sub.sum()
     n0 = n_rel - n1
 
@@ -2172,7 +2186,7 @@ def _estimate_single_att(
     if unit_weights is None:
         w_sub = np.ones(int(n_rel), dtype=float)
     else:
-        w_sub = np.asarray(unit_weights, dtype=float)[relevant.values]
+        w_sub = np.asarray(unit_weights, dtype=float)[relevant]
         w_mean = w_sub.mean()
         if w_mean <= 0:
             return 0.0, np.inf, np.zeros(n_total)
@@ -2185,7 +2199,7 @@ def _estimate_single_att(
     x_sub = None
     if x_cols:
         if x_cell is not None:
-            x_sub = x_cell[relevant.to_numpy()]
+            x_sub = x_cell[relevant]
         else:
             x_sub = unit_info.loc[relevant, x_cols].values.astype(float)
         # Drop covariates with zero variance
@@ -2217,8 +2231,7 @@ def _estimate_single_att(
     # n_total / n_rel factor, simple-ATT aggregation treats the shared
     # control influence too weakly and systematically understates SEs.
     inf_full = np.zeros(n_total)
-    relevant_idx = np.where(relevant.values)[0]
-    inf_full[relevant_idx] = inf_local * (n_total / n_rel)
+    inf_full[relevant] = inf_local * (n_total / n_rel)
 
     return att, se, inf_full
 
@@ -2427,6 +2440,11 @@ def _dr_att(
     treated = _drc.HajekMean(a_1, resid)
     comparison = _drc.HajekMean(a_0, resid)
     att = treated.theta - comparison.theta
+    if x is None:
+        # Both nuisance fits are constants, so both gradients are zero:
+        # E[a_0]/E[a_0] - E[a_1]/E[a_1], and E[a_0 (r - eta_c)].
+        influence = treated.influence - comparison.influence
+        return float(att), _drc.se_from_influence(influence), influence
 
     effect = _dr_estimation_effect(
         dy=dy,
@@ -3242,34 +3260,35 @@ def _aggregate_event_study(
 
     rows = []
     psi_cols: List[np.ndarray] = []
+    rel_arr = detail["relative_time"].to_numpy()
+    group_arr = detail["group"].to_numpy()
+    att_arr = detail["att"].to_numpy(dtype=float)
+    se_arr = detail["se"].to_numpy(dtype=float)
+    size_arr = detail["group"].map(cohort_sizes).to_numpy(dtype=float)
     for e in relative_times:
-        mask = detail["relative_time"] == e
-        sub = detail[mask]
-        if len(sub) == 0:
+        col_idx = np.flatnonzero(rel_arr == e)
+        if len(col_idx) == 0:
             continue
 
-        weights = sub["group"].map(cohort_sizes).values.astype(float)
+        weights = size_arr[col_idx]
         w_sum = weights.sum()
         if w_sum == 0:
             continue
         weights = weights / w_sum
 
-        att_e = float(np.average(sub["att"].values, weights=weights))
+        att_e = float(np.average(att_arr[col_idx], weights=weights))
 
         if inf_matrix is not None:
-            col_idx = np.where(mask.values)[0]
             inf_e = inf_matrix[:, col_idx] @ weights
             if unit_cohorts is not None and len(unit_cohorts) == inf_matrix.shape[0]:
                 pg, ind = _cohort_share_context(
-                    sub["group"].values, unit_cohorts, unit_weights
+                    group_arr[col_idx], unit_cohorts, unit_weights
                 )
-                inf_e = inf_e + _weight_influence(pg, ind) @ (
-                    sub["att"].values.astype(float)
-                )
+                inf_e = inf_e + _weight_influence(pg, ind) @ att_arr[col_idx]
             se_e = float(influence_se_did(inf_e, n_total, cluster_ids))
             psi_cols.append(inf_e)
         else:
-            se_e = float(np.sqrt(np.average(sub["se"].values ** 2, weights=weights)))
+            se_e = float(np.sqrt(np.average(se_arr[col_idx] ** 2, weights=weights)))
 
         pval = float(2 * stats.norm.sf(abs(att_e / se_e))) if se_e > 0 else 1.0
 

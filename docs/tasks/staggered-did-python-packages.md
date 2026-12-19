@@ -112,8 +112,11 @@ diff-stream's Sun–Abraham SE uses CRV0 clustering by default (CRV1 gives
 | Licence | MIT | MIT | MIT | GPL-3.0 | MIT | MIT | MIT |
 
 R `did` itself took 19–24 ms on the same fit. castle has 550 rows, so these
-times measure per-call overhead, not how the packages scale. StatsPAI spends
-its time in per-cell pandas work, which is worth optimising.
+times measure per-call overhead, not how the packages scale. StatsPAI spent
+its time in per-cell pandas work. The development version after 1.58.0 removes
+that: re-timed on 2026-12-19 on the same machine, StatsPAI takes about 11 ms and
+diff-diff about 4 ms, with unchanged estimates. The table still shows 1.56.1,
+as measured on 2026-12-18.
 
 ## Defaults to set
 

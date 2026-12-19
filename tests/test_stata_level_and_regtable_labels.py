@@ -171,3 +171,15 @@ def test_no_dep_var_row_without_labels(tmp_path):
     rows = [[c.text for c in r.cells] for r in docx.Document(str(path)).tables[0].rows]
     assert rows[0] == ["", "(1)"]
     assert rows[1][0] != ""
+
+
+def test_save_tex_booktabs(tmp_path):
+    table = _table()
+    plain, ruled = tmp_path / "plain.tex", tmp_path / "ruled.tex"
+    table.save(str(plain))
+    table.save(str(ruled), booktabs=True)
+    assert plain.read_text(encoding="utf-8") == table.to_latex()
+    assert ruled.read_text(encoding="utf-8") == table.to_latex(booktabs=True)
+    assert "\\toprule" in ruled.read_text(encoding="utf-8")
+    with pytest.raises(ValueError, match="booktabs"):
+        table.save(str(tmp_path / "t.docx"), booktabs=True)
