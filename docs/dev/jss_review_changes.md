@@ -6955,3 +6955,52 @@ The freeze is inactive (not submitted). The manifest is hashed on tag
   - `tests/perf/results/04_dml_doubleml_py.json`
   - `tests/perf/results/04_dml_py.json`
   - `tests/perf/results/_timed_path.json`
+
+### 2026-12-20 — Track A: unmatched Python rows joined or registered
+
+The freeze is inactive (not submitted); recorded for the next re-anchor.
+
+- **Commit.** `65c05a35b` adds reference rows to four Track A modules and
+  regenerates their results by running the R scripts and the do-files
+  (`verify_reproduce.py`, `verify_reproduce_py.py` and
+  `verify_reproduce_stata.py` on the changed modules: every row already
+  committed reproduces within 1e-9 before and after). It re-records the
+  trace of modules 05, 10, 11 and 30, whose entry scripts changed.
+- **Reason.** `compare.py` recorded 13 Python statistics in 9 modules that
+  neither reference side carried. Each was run against its reference. Five
+  can be reported by the reference and now join it; the other eight are
+  registered in `compare.py::UNMATCHED_ROW_NOTES` with a kind and a reason,
+  gated by four new tests in `tests/test_parity_harness_contract.py`.
+- **New joined rows.** `05_sunab`: `event_time_avg_ATT` (R 9.6e-12 on the
+  estimate and 8.2e-12 on the SE, a linear combination of fixest's cell
+  coefficients; Stata 9.5e-12 on the estimate, SE 0.066% larger by the
+  Prop. 3 share term, a registered convention pinned by the new
+  `event_time_avg_ATT_sharevar` row at 8.1e-12). `10_honest_did`:
+  `breakdown_m_e0` (R 8.9e-12, derived on the reference side as a root of
+  HonestDiD's own FLCI lower bound). `11_psm`: `se_abadie_imbens` (Stata
+  `psmatch2 ..., ai(1) ties`, identical to 16 digits). `30_oaxaca`:
+  `explained_twofold_educ` and `explained_twofold_exper` (R estimates
+  2e-15; Stata `oaxaca, weight(1) detail vce(robust) fixed` estimates
+  4e-14 and SEs 1.2e-13), plus `explained_twofold_<v>_analytic_stochastic`
+  (Stata default SEs 2e-15; the R bootstrap SEs, 6% and 9% away, are
+  registered stochastic-reference rows).
+- **Effect on the paper.** No headline row, verdict, tier or tolerance
+  changes. The appendix parity table gains the rows above when it is next
+  regenerated: the per-module row counts of 05, 10, 11 and 30 rise and the
+  worst non-headline gap listed for 05 and 30 now includes the registered
+  rows. Existing values moved by last-digit rounding only (at most 2.8e-13
+  relative, on `interaction_threefold` in `30_oaxaca_R.json`, from
+  regenerating the Python and R result files).
+  `10_honest_did_py.json` was regenerated, found within 1.8e-10 of the
+  committed file, and kept as committed.
+- **Paths.**
+  - `tests/r_parity/results/05_sunab_R.json`
+  - `tests/r_parity/results/05_sunab_py.json`
+  - `tests/r_parity/results/10_honest_did_R.json`
+  - `tests/r_parity/results/11_psm_py.json`
+  - `tests/r_parity/results/30_oaxaca_R.json`
+  - `tests/r_parity/results/30_oaxaca_py.json`
+  - `tests/r_parity/results/_implementation_trace.json`
+  - `tests/stata_parity/results/05_sunab_Stata.json`
+  - `tests/stata_parity/results/11_psm_Stata.json`
+  - `tests/stata_parity/results/30_oaxaca_Stata.json`
