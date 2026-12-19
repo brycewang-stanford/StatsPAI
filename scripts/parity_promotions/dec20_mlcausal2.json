@@ -143,42 +143,5 @@
    "tests/reference_parity/_fixtures/fairness_metrics_R.json"
   ],
   "note": "method='residualize' with a three-level text attribute, the same levels as numbers (treated as a factor) and a binary numeric attribute. The residualisation step is the same least-squares projection that fairml (Komiyama et al. / Scutari et al.) uses to decorrelate predictors from sensitive attributes. This pins the projection only: the function is a relaxation of the method in the paper it cites, and no R or Stata implementation of that paper's full algorithm was found (CRAN package database and r-universe searched 2026-12-20)."
- },
- "dragonnet": {
-  "status": "aligned",
-  "reference": "drtmle::drtmle(Qn=, gn=, tolg=0) AIPTW of E[Y(1)] - E[Y(0)], its standard error, ci() and wald_test(), on nuisance values frozen from one DragonNet run",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "drtmle": "1.1.2"
-  },
-  "tolerance": "AIPW estimate and standard error 1e-12 relative (observed 3e-16); Wald interval 1e-10, p-value 1e-8 relative (a tail of order 1e-38)",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_neural_aipw_core_r_parity.py",
-   "tests/reference_parity/_fixtures/neural_aipw_core_R.json"
-  ],
-  "note": "Deterministic core only. No R or Stata implementation of DragonNet exists (the authors' code is Python), and a neural network trained by another library is a different model, so the network is NOT compared. What is compared is everything after it: the outcome predictions and clipped propensities of one training run (400 rows, 34 propensities at the 0.01 / 0.99 clip) are handed to drtmle, and statspai.neural_causal._scores (the code sp.dragonnet calls) returns drtmle's AIPTW estimate and standard error on the same numbers; a second test checks that sp.dragonnet(...) reports exactly that step applied to the nuisances it stores in model_info. The fitted effect itself rests on known-truth recovery (test_oct2026_third_pass.py, test_oct2026_fifth_pass.py) and on the origin-invariance identity in test_neural_origin_invariance.py."
- },
- "gnn_causal": {
-  "status": "aligned",
-  "reference": "spdep::mat2listw(style='W') + lag.listw for the propagated features [X, WX, W^2 X]; drtmle::drtmle(Qn=, gn=, tolg=0) AIPTW for the final step, on nuisance values frozen from one run",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "drtmle": "1.1.2",
-   "spdep": "1.4.2"
-  },
-  "tolerance": "feature map 1e-12 relative (150 x 6); AIPW estimate and standard error 1e-12 relative (observed 2.2e-16)",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_neural_aipw_core_r_parity.py",
-   "tests/reference_parity/_fixtures/neural_aipw_core_R.json"
-  ],
-  "note": "Deterministic parts only. No R or Stata implementation of the estimator exists. sp.gnn_causal(...)'s feature_map (row-normalised adjacency, two propagation steps, isolates get zero lags) equals spdep's spatial lags on a 150-node graph with isolates; the AIPW step it shares with sp.dragonnet equals drtmle on frozen nuisances, and the function reports exactly that step applied to the nuisances it now stores in detail. NOT compared: the logistic propensity and the per-arm random forests on the propagated features (scikit-learn; a forest grown by another library is a different model). Known-truth recovery under neighbour confounding is in test_oct2026_third_pass.py."
  }
 }

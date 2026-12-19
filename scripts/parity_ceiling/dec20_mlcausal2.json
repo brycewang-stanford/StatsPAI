@@ -46,5 +46,19 @@
   "checked": "CRAN package database (tools::CRAN_package_db(), 26,131 packages, 2026-12-20): the pattern 'dragonnet|tarnet|cfrnet|counterfactual regression net' matches only starnet (unrelated); DeepLearningCausal 0.0.107 fits S/T/X/R meta-learners, not a shared-representation network. r-universe search 'tarnet': no result. gh search repos tarnet --language R: none. gh repo view clinicalml/cfrnet (TARNet is its zero-penalty case): Python. Stata: ssc describe tarnet r(601).",
   "nearest_reference": "clinicalml/cfrnet with the imbalance penalty set to zero (Python / TensorFlow); not run.",
   "evidence": "tests/reference_parity/test_oct2026_third_pass.py (known ATE recovered under confounding), test_oct2026_fourth_pass.py (refit-bootstrap interval), tests/reference_parity/test_neural_origin_invariance.py (origin invariance)."
+ },
+ "dragonnet": {
+  "kind": "stochastic",
+  "reason": "The estimate depends on a neural network trained from a random start, and a network trained by another library is a different model. The step after training, the AIPW estimate, standard error, interval and p-value for given predictions, equals R drtmle to rounding error.",
+  "checked": "No R or Stata implementation of DragonNet was found (the authors' code is Python). drtmle 1.1.2 run on the predictions frozen from one training run: estimate and standard error agree to 3e-16 relative.",
+  "nearest_reference": "R drtmle for the final step only",
+  "evidence": "tests/reference_parity/test_neural_aipw_core_r_parity.py (the step after training, against drtmle at 1e-12); tests/reference_parity/test_neural_origin_invariance.py; known-truth recovery in tests/reference_parity/test_oct2026_third_pass.py."
+ },
+ "gnn_causal": {
+  "kind": "stochastic",
+  "reason": "The outcome models are random forests on network-propagated features, and a forest grown by another library is a different model. The two deterministic parts, the propagated features and the AIPW step, equal R to rounding error.",
+  "checked": "No R or Stata implementation of the estimator was found. spdep 1.4.2 reproduces the 150 x 6 feature map and drtmle 1.1.2 the AIPW estimate and standard error on frozen predictions, both at 1e-12.",
+  "nearest_reference": "R spdep and drtmle for the deterministic parts only",
+  "evidence": "tests/reference_parity/test_neural_aipw_core_r_parity.py (the step after training, against drtmle at 1e-12); known-truth recovery under neighbour confounding in test_oct2026_third_pass.py."
  }
 }
