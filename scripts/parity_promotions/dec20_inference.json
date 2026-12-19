@@ -1,0 +1,521 @@
+{
+ "ttest": {
+  "status": "bit-exact",
+  "reference": "R stats::t.test; Stata ttest",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "stata": "18"
+  },
+  "tolerance": "statistic, degrees of freedom, standard error, interval and the three p-values 1e-10 relative (observed 1e-14)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt"
+  ],
+  "note": "One sample against a value, two samples pooled, two samples unequal (Satterthwaite: R's default and Stata's `unequal`), Stata's `unequal welch` degrees of freedom, and paired, on inference_dec20.csv; 95% and 90% intervals. Summary-statistic input (n=, mean=, sd=) is not compared here."
+ },
+ "prtest": {
+  "status": "bit-exact",
+  "reference": "Stata prtest; R stats::prop.test",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "stata": "18"
+  },
+  "tolerance": "z, both standard errors, interval and p-values 1e-10 relative (observed 1e-15)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv"
+  ],
+  "note": "One- and two-sample tests against Stata prtest (z, the unpooled SE of the interval, the pooled SE of the statistic, Wald interval, three p-values). prop.test reports z squared and, for one sample, a Wilson interval: its statistic and p-value are compared, and with correct=True also its continuity-corrected intervals. A second data set is in the textbook-syllabus fixture."
+ },
+ "bitest": {
+  "status": "bit-exact",
+  "reference": "R stats::binom.test; Stata bitest",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "stata": "18"
+  },
+  "tolerance": "p-values (two-sided, lower, upper) and the Clopper-Pearson interval 1e-10 relative (observed 1e-14)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_bitest_stata_parity.py"
+  ],
+  "note": "117 successes in 240 against p = 0.4 and p = 0.55; the two-sided p-value sums the outcomes no more likely than the observed one in all three programs, and Stata's r(k_opp) is matched as an integer. The interval is compared with binom.test (Stata bitest reports none)."
+ },
+ "ci": {
+  "status": "bit-exact",
+  "reference": "Stata ci means / variances / proportions; R t.test, DescTools::VarCI, DescTools::BinomCI",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DescTools": "0.99.60",
+   "stata": "18"
+  },
+  "tolerance": "interval ends and standard error 1e-10 relative (observed 1e-15)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv"
+  ],
+  "note": "Mean (95% and 90%), variance and sd intervals, and the five binomial intervals (exact, Wald, Wilson, Agresti-Coull, Jeffreys), each against both programs."
+ },
+ "sdtest": {
+  "status": "bit-exact",
+  "reference": "R stats::var.test; Stata sdtest",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "stata": "18"
+  },
+  "tolerance": "F / chi-squared statistic, degrees of freedom and three p-values 1e-10 relative (observed 1e-13)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv"
+  ],
+  "note": "Two-sample variance-ratio test against both programs; one-sample test against Stata (R has no one-sample variance test in stats). var.test's interval is for the ratio of variances and ours for the ratio of standard deviations: the squares of ours are compared. The one-sample interval is Stata's `ci variances, sd`."
+ },
+ "ztest": {
+  "status": "bit-exact",
+  "reference": "Stata ztest; R BSDA::z.test",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "BSDA": "1.2.2",
+   "stata": "18"
+  },
+  "tolerance": "z, standard error and interval 1e-10 relative; Stata's two-sided p-value of 9e-7 at 1e-7 (it is formed by subtraction)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv"
+  ],
+  "note": "One sample with known sd and two samples with known sds."
+ },
+ "swilk": {
+  "status": "bit-exact",
+  "reference": "R stats::shapiro.test; Stata swilk",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "stata": "18"
+  },
+  "tolerance": "W 1e-9 relative (observed 1e-10); V, z and the p-value 1e-6 (observed 1.3e-7)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv"
+  ],
+  "note": "Two variables of 240 observations, one clearly non-normal and one normal. R and Stata agree on W to 1e-15; ours takes W from scipy's routine, which carries about ten digits, and z and the p-value magnify that. Small samples (n < 12, where V is not reported) and the `ties` option are not compared."
+ },
+ "sktest": {
+  "status": "bit-exact",
+  "reference": "Stata sktest; R moments::agostino.test and moments::anscombe.test",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "moments": "0.14.1",
+   "stata": "18"
+  },
+  "tolerance": "p-values and the joint chi-squared 1e-10 relative (observed 1e-14)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_textbook_syllabus_stata_parity.py",
+   "tests/reference_parity/_fixtures/textbook_syllabus_Stata.csv"
+  ],
+  "note": "Skewness and kurtosis p-values, the joint statistic with Royston's adjustment and without it (Stata `noadjust`). The marginal p-values are also those of D'Agostino's and Anscombe-Glynn's tests in R, and the unadjusted joint statistic is the sum of their squared z values."
+ },
+ "jarque_bera": {
+  "status": "bit-exact",
+  "reference": "R tseries::jarque.bera.test (moments::skewness / kurtosis)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "tseries": "0.10.61",
+   "moments": "0.14.1"
+  },
+  "tolerance": "statistic, skewness and kurtosis 1e-10 relative (observed 3e-15); p-value 1e-7 (tseries forms a p-value of 1e-8 as 1 - pchisq)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json"
+  ],
+  "note": "One variable of 240 observations. No Stata side: SSC jb prints the statistic to four digits and stores nothing in r() (checked 2026-12-20)."
+ },
+ "cor_test": {
+  "status": "bit-exact",
+  "reference": "R stats::cor.test; ggm::pcor / pcor.test; Stata pwcorr, pcorr",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ggm": "2.5.4",
+   "stata": "18"
+  },
+  "tolerance": "correlation, t, degrees of freedom, p-value and Fisher-z interval 1e-10 relative (observed 4e-14)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_effect_size_power_ttest_parity.py"
+  ],
+  "note": "Pearson correlation with its 95% and 90% intervals; the partial correlation given two covariates with its t test (ggm::pcor.test; Stata pcorr for the coefficient). The interval of the partial correlation has no reference here."
+ },
+ "fisher_test": {
+  "status": "aligned",
+  "reference": "R stats::fisher.test; Stata tabulate, exact",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "stata": "18"
+  },
+  "tolerance": "p-values 1e-10 relative (observed 2e-13); conditional odds ratio and its interval 5e-4 against fisher.test (observed 2e-6 to 7e-5)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_fisher_test_parity.py"
+  ],
+  "note": "2 x 2 table: two-sided and both one-sided p-values against both programs; a 3 x 4 table of 60 observations: the two-sided p-value. The gap in the odds ratio and its interval is R's: fisher.test solves for them with uniroot at its default tolerance (about 1.2e-4), so its numbers carry four to five digits. The test shows that ours satisfy the defining equations (mean of the noncentral hypergeometric equal to the cell at 1e-9; each tail of the interval ends equal to alpha/2 at 1e-7) and that R's estimate does not at that precision."
+ },
+ "huber_location": {
+  "status": "bit-exact",
+  "reference": "R MASS::huber",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MASS": "7.3.65"
+  },
+  "tolerance": "location and scale 1e-10 relative (observed 1e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/test_huber_location_parity.py"
+  ],
+  "note": "k = 1.5 (default), 2 and 1 with tol = 1e-10, on 240 observations. As in MASS, the value returned is the iterate before the one that met the tolerance."
+ },
+ "loneway": {
+  "status": "bit-exact",
+  "reference": "Stata loneway (and oneway for F)",
+  "reference_versions": {
+   "stata": "18"
+  },
+  "tolerance": "intraclass correlation, its asymptotic SE and interval, both standard deviations, reliability and F 1e-10 relative (observed 2e-15)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_qiu_jiaping_methods_stata.py"
+  ],
+  "note": "12 groups of unequal size; 95% and 90% intervals; a second variable with an intraclass correlation near zero. The exact interval (exact=True) and a negative estimate truncated at zero are not in this fixture."
+ },
+ "moulton": {
+  "status": "aligned",
+  "reference": "Stata regress and loneway, assembled with the Moulton formula in the do-file",
+  "reference_versions": {
+   "stata": "18"
+  },
+  "tolerance": "rho_e, rho_x, the factor and the standard errors 1e-10 relative (observed 1e-15)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_Stata.txt",
+   "tests/reference_parity/test_moulton_stata_parity.py"
+  ],
+  "note": "icc='anova': conventional OLS standard errors times the square root of 1 + (V(n_g)/mean(n_g) + mean(n_g) - 1) rho_e rho_x, with the two intraclass correlations from loneway (the regressor partialled out on the other one first) and V(n_g) from summarize (divisor G - 1). Every ingredient is Stata's; the assembly is arithmetic written in the generator, because Pischke's moulton.ado could not be obtained (`ssc describe moulton` r(601); `search moulton, all` finds only clan). Graded aligned and not bit-exact for that reason: the divisor of V(n_g) is not pinned by an independent program. icc='moulton' (the default) is not compared."
+ },
+ "difference_in_means": {
+  "status": "bit-exact",
+  "reference": "R estimatr::difference_in_means",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "estimatr": "2.0.0"
+  },
+  "tolerance": "estimate, standard error, degrees of freedom, interval and p-value 1e-10 relative (observed 7e-15)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/test_difference_in_means_estimatr.py"
+  ],
+  "note": "Complete randomization (Welch), block randomization and cluster randomization (12 clusters), 95% and 90% intervals, on the frozen CSV. Matched pairs and blocked clusters are compared in test_difference_in_means_estimatr.py on a deterministic design built in the test."
+ },
+ "lm_lin": {
+  "status": "bit-exact",
+  "reference": "R estimatr::lm_lin",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "estimatr": "2.0.0"
+  },
+  "tolerance": "estimate, standard error, degrees of freedom, interval and p-value 1e-9 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_lm_lin_estimatr_parity.py",
+   "tests/reference_parity/_fixtures/lm_lin_R.json"
+  ],
+  "note": "Every variance estimator of estimatr (classical, HC0-HC3, Stata, CR2), unclustered and clustered, on lm_lin.csv (written by the R generator). superpopulation=True has no reference; it is covered by a coverage simulation in the same file."
+ },
+ "ibragimov_mueller": {
+  "status": "bit-exact",
+  "reference": "R clusterSEs::cluster.im.glm",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "clusterSEs": "2.6.6"
+  },
+  "tolerance": "mean of the group estimates, standard error, p-value and interval 1e-10 relative (observed 1e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json",
+   "tests/reference_parity/test_ibragimov_mueller_closed_form.py"
+  ],
+  "note": "OLS in each of 12 groups, four coefficients, 95% and 90% intervals. clusterSEs returns the variance of the group estimates; the standard error compared is sqrt(variance / q). clusterSEs is GPL and was run as a black box. estimator='iv' and a callable estimator have no reference (closed-form test only)."
+ },
+ "bootstrap": {
+  "status": "aligned",
+  "reference": "R boot::boot and boot::boot.ci on the same resamples",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "boot": "1.3.32"
+  },
+  "tolerance": "replicates, standard error 1e-10 and bias 1e-9 relative on identical resamples; intervals by documented convention (see note)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json"
+  ],
+  "note": "sp.bootstrap(indices=) replays the 999 resamples drawn by boot (boot.array(indices = TRUE) - 1) for the correlation of two variables, n = 80. Replicates, SE (sd of the replicates) and bias are then the same numbers. Intervals: percentile is numpy's default quantile = R quantile(type = 7), matched at 1e-10, while boot.ci takes order statistics (R + 1) alpha (shown on the same replicates); the normal interval is centred at the estimate, boot.ci's at the bias-corrected estimate (ours minus the bias equals boot.ci's at 1e-10); BCa uses the same z0 and a jackknife acceleration centred at the mean of the leave-one-out values where boot centres at the full-sample statistic (each centring reproduces its own program's adjusted levels). Cluster and block resampling, the studentized interval, the p-value and vector statistics are not compared; Stata is not compared (its draws cannot be replayed)."
+ },
+ "ppi_mean": {
+  "status": "aligned",
+  "reference": "R ipd::ppi_mean (and ipd::ppi_plusplus_mean_est)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ipd": "0.4.1"
+  },
+  "tolerance": "tune=False, ddof=0: estimate and interval 1e-10 relative (observed 2e-16); default ddof=1 larger by a factor between 1 and sqrt(n/(n-1))",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json"
+  ],
+  "note": "60 labelled and 400 unlabelled rows. ipd (and the authors' Python ppi_py) use plug-in variances (divisor n); our default is the unbiased variance, and the new ddof=0 option reproduces ipd exactly. tune=True (PPI++): ipd's weight takes the variance of the predictions from the pooled rows, ours from the labelled rows; the test reproduces each weight and estimate from its definition, so the tuned numbers are not a parity claim."
+ },
+ "ppi_ols": {
+  "status": "aligned",
+  "reference": "R ipd::ppi_ols",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "ipd": "0.4.1"
+  },
+  "tolerance": "tune=False, ddof=0: coefficients and standard errors 1e-10 relative (observed 2e-15); default ddof=1 larger by a factor between sqrt(N/(N-1)) and sqrt(n/(n-1))",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json"
+  ],
+  "note": "Intercept and two regressors. ipd::ppi_ols uses HC0 sandwiches in each sample; ddof=0 reproduces them. tune=True is not compared: ipd::ppi_plusplus_ols uses one weight for all coefficients and evaluates the scores at the PPI estimate with a pooled Hessian, ours uses one weight per coefficient from the per-sample influence functions (asymptotically equivalent, numerically different; ipd's own two routines differ by about 1% at lambda = 1)."
+ },
+ "pate": {
+  "status": "aligned",
+  "reference": "R generalize::generalize(method = 'weighting') (benjamin-ackerman/generalize)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "generalize": "0.1.3"
+  },
+  "tolerance": "method='ipw' estimate 1e-6 relative (observed 1.4e-7); standard error not comparable (bootstrap here, sandwich there): screen within 15%",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_inference_dec20_parity.py",
+   "tests/reference_parity/_fixtures/inference_dec20_R.json"
+  ],
+  "note": "240 trial rows, 300 target rows, two covariates, disjoint samples (odds weights (1 - p)/p). The 1.4e-7 gap is ours: the participation logit stops at L-BFGS-B's default rule. The standard errors are different estimators, so that comparison is a stochastic screen (S), not a grade. method='aipw' and 'calibration' have no reference in generalize (its other methods are BART and TMLE)."
+ },
+ "jackknife": {
+  "status": "bit-exact",
+  "reference": "Stata jackknife (prefix)",
+  "reference_versions": {
+   "stata": "18"
+  },
+  "tolerance": "estimates 1e-9, jackknife standard errors 1e-6 relative (Stata keeps the leave-one-out values in single precision)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_hansen_methods_stata_parity.py",
+   "tests/reference_parity/_fixtures/hansen_methods_Stata.csv"
+  ],
+  "note": "Regression coefficients, a ratio of coefficients (with and without mse) and delete-one-cluster for a residual variance, on textbook_cs.csv. No R side was run."
+ },
+ "meta_regression": {
+  "status": "bit-exact",
+  "reference": "R metafor::rma(mods =); Stata meta regress",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "metafor": "5.0.1",
+   "stata": "18"
+  },
+  "tolerance": "coefficients, standard errors, statistics, p-values, intervals, covariance and predictions 1e-8 relative (observed 1e-12), both references run to convergence",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_gaps_meta_parity.py",
+   "tests/reference_parity/_fixtures/gaps_meta_R.json",
+   "tests/reference_parity/_fixtures/gaps_meta_Stata.csv"
+  ],
+  "note": "DL, REML, ML, PM and fixed-effect models with one and two moderators, with and without Knapp-Hartung. Without an intercept metafor centres the effects before computing QE and tau2; the reference for that case is Stata `meta regress, noconstant`, and a test shows the centring is the whole difference."
+ },
+ "trim_and_fill": {
+  "status": "bit-exact",
+  "reference": "R metafor::trimfill (and rma on the augmented studies)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "metafor": "5.0.1"
+  },
+  "tolerance": "number, side and values of the imputed studies exact / 1e-10; pooled estimate, SE and tau2 1e-8 against rma run to convergence on the augmented set; 1e-10 against trimfill's own output for DL and fixed, 1e-3 for the iterative estimators",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_gaps_meta_parity.py",
+   "tests/reference_parity/_fixtures/gaps_meta_R.json"
+  ],
+  "note": "Two data sets, five models, the L0 / R0 / Q0 estimators and both sides. trimfill refits with metafor's default stopping rule whatever control the model was given, so for REML / ML / PM its pooled effect carries a 1e-5 to 1e-4 error; the 1e-8 comparison is with metafor's rma on the same augmented studies."
+ },
+ "romano_wolf": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stata rwolf (Clarke, SSC) with vce(robust) / vce(cluster)",
+  "reference_versions": {
+   "stata": "18",
+   "rwolf": "3.1.0"
+  },
+  "tolerance": "unadjusted p-values 1e-10 relative; adjusted p-values: seed-replication TOST at 5%, |mean difference| < 0.015 (largest upper bound observed 0.0124)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_mht_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/mht_seed_study_rw_iid_Stata.txt",
+   "tests/reference_parity/_fixtures/mht_seed_study_rw_cluster_Stata.txt",
+   "tests/reference_parity/_fixtures/mht_seed_study_py.json"
+  ],
+  "note": "Three outcomes, one treatment, one control, on inference_dec20.csv; rows resampled with HC1 and the 12 groups resampled with cluster-robust errors. 1,000 bootstrap replications per run; 20 rwolf seeds and 40 StatsPAI seeds, spaced 100,000 apart. The margin (the Monte Carlo SE of one 1,000-replication run at p = 0.5) was fixed before the runs were read; Welch degrees of freedom. Seed-to-seed SDs are within a factor of two of each other. Equivalence, not parity: the generators differ, and rwolf reports (c + 1)/(B + 1) where ours is c/B. rwolf's default classical standard errors are not what sp.romano_wolf computes (it needs vce(robust)). Several treatment variables are not compared."
+ },
+ "westfall_young": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stata wyoung (Reif, SSC), permute() with strata()",
+  "reference_versions": {
+   "stata": "18",
+   "wyoung": "2.0"
+  },
+  "tolerance": "analytic p-values 1e-10 relative (coefficients and t 1e-12 in test_westfall_young_wyoung_parity.py); adjusted p-values: one-sample TOST at 5% of wyoung's seed mean against the exact value, margin 0.015 (largest upper bound observed 0.0124)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_mht_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/mht_seed_study_wy_strata_Stata.txt",
+   "tests/reference_parity/test_westfall_young_wyoung_parity.py",
+   "tests/reference_parity/_fixtures/wyoung_Stata.json"
+  ],
+  "note": "Stratified experiment (two strata of 8), three outcomes, HC1. sp.westfall_young enumerates all 4,900 assignments, so its adjusted p-values are exact; wyoung draws 1,000 random re-randomizations per run and was run under 20 seeds spaced 100,000 apart. The margin was fixed before the runs were read. The cluster-randomized and classical-SE designs have single-run screens only (test_westfall_young_wyoung_parity.py, 20,000 draws, within 4 Monte Carlo SE)."
+ }
+}

@@ -670,6 +670,13 @@ def romano_wolf(
     3. Apply the stepdown algorithm on centred ``|t*|`` to compute
        adjusted p-values with enforced monotonicity.
 
+    Standard errors are heteroskedasticity-robust (HC1), or cluster-robust
+    with ``cluster``. Stata ``rwolf`` uses the classical ones unless it is
+    given ``vce(robust)`` / ``vce(cluster ...)``; with that option its
+    unadjusted p-values are the ones in ``table['p_value']``. The adjusted
+    p-value here is the share ``c / B`` of bootstrap draws, in ``rwolf``
+    ``(c + 1) / (B + 1)``.
+
     Examples
     --------
     >>> import statspai as sp
