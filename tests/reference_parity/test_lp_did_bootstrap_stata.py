@@ -23,12 +23,15 @@ SPECS = {
     "stab4": dict(nonabsorbing=4),
     "first": dict(first_treatment=True),
     "stab4_rw": dict(nonabsorbing=4, reweight=True),
+    "stab4_w": dict(nonabsorbing=4, weights="w"),
+    "stab4_ylags2": dict(nonabsorbing=4, y_lags=2),
 }
 
 
 def _fit(**kw):
     df = pd.read_csv(FIX / "lp_did_nonabsorbing_panel.csv")
     df = df[df["unit"] <= 72]
+    df = df.assign(w=1 + ((df["unit"] * 5 + df["time"] * 3) % 7) / 2)
     return sp.lp_did(df, "y", "unit", "time", "d", horizons=(-3, 3), cluster="st", **kw)
 
 
@@ -40,6 +43,8 @@ def test_matches_lpdid_bootstrap(spec):
     fit = _fit(n_boot=9999, **SPECS[spec])
     es = fit.model_info["event_study"].set_index("relative_time")
     for r in ref:
+        if r["h"] in fit.model_info["horizons_fitted_exactly"]:
+            continue  # the lags fit this lead exactly; lpdid tests round-off
         if r["kind"] == "event":
             got = es.loc[r["h"]]
         else:

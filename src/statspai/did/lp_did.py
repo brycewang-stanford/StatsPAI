@@ -21,7 +21,8 @@ Econometrics*, 40(7), 741-758. [@dube2025local]
    re-entries (``tests/reference_parity/test_lp_did_nonabsorbing_stata.py``).
    ``reweight=True`` is pinned against ``rw``, with and without a
    covariate (``tests/reference_parity/test_lp_did_reweight_stata.py``).
-   Not verified against ``lpdid``: covariates without ``reweight``.
+   Covariates, outcome lags and absorbed effects are pinned in
+   ``tests/reference_parity/test_lp_did_covariates_stata.py``.
 
 Scope
 -----
@@ -57,6 +58,7 @@ base period fixed within each horizon regression.
 from __future__ import annotations
 
 import warnings
+from functools import partial
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -71,10 +73,20 @@ from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _core as _dc
+from ._lp_did_checks import (
+    _check_lags,
+    _check_n_boot,
+    _check_pre_mean,
+    _check_weights,
+    _check_window,
+    _warn_if_spells,
+)
 from ._lp_did_core import (  # noqa: F401
     _baseline,
     _build_lp_did_sample,
     _equally_weighted_att,
+    _is_spanned,
+    _lag_columns,
     _ols_with_cluster_se,
     _stable_zero_window,
     _stable_zero_window_by_unit,
@@ -108,6 +120,12 @@ def lp_did(
     pre_mean: Optional[Union[int, str]] = None,
     n_boot: Optional[int] = None,
     seed: Optional[int] = None,
+    y_lags: Optional[int] = None,
+    dy_lags: Optional[int] = None,
+    absorb: Optional[Union[str, List[str]]] = None,
+    weights: Optional[str] = None,
+    pooled_post: Optional[Tuple[int, int]] = None,
+    pooled_pre: Optional[Tuple[int, int]] = None,
 ) -> CausalResult:
     """Local-Projections DiD event-study estimator.
 
@@ -221,6 +239,33 @@ def lp_did(
         with ``controls``, which is not one regression.
     seed : int, optional
         Seed of the bootstrap draws.
+    y_lags : int, optional
+        Control for the outcome in the ``y_lags`` periods before t
+        (``lpdid``'s ``ylags()``).
+    dy_lags : int, optional
+        Control for the ``dy_lags`` changes of the outcome before t, the
+        first being Y_{t−1} − Y_{t−2} (``lpdid``'s ``dylags()``). Outcome
+        lags fit the shallow leads exactly: with ``y_lags=k`` every lead down
+        to −k is zero by construction and is reported as NaN with a warning
+        (−k−1 with ``dy_lags=k``). Judge pre-trends on deeper leads.
+    absorb : str or list of str, optional
+        Categorical columns whose effects are added to the period effects
+        (``lpdid``'s ``absorb()``). Unit effects are already removed by
+        differencing; absorbing the unit adds unit-specific linear trends.
+        With ``reweight=True`` outcome lags and absorbed effects enter the
+        regression adjustment, like ``controls``.
+    weights : str, optional
+        Column of sampling weights, read at t (``lpdid``'s ``weights()``).
+        Only their relative size matters. Rows with a missing or zero weight
+        leave the regression. With ``reweight=True`` the estimate is the
+        weighted mean effect over treated observations.
+    pooled_post, pooled_pre : (int, int), optional
+        Event-time windows, ends included, of the pooled estimates in
+        ``model_info['pooled']`` (``lpdid``'s ``post_pooled()`` and
+        ``pre_pooled()``), e.g. ``pooled_post=(1, 4)``,
+        ``pooled_pre=(-4, -3)``. The defaults are ``(0, h_max)`` and
+        ``(h_min, -2)``. The sample is the one that is clean over the whole
+        window.
 
     Returns
     -------
@@ -244,8 +289,10 @@ def lp_did(
         ``one_off`` is given without ``nonabsorbing`` or ``first_treatment``
         or with a first shock against stabilized controls, ``pre_mean`` is
         not a positive integer or ``'max'`` (or is ``'max'`` with a
-        stabilization window), ``n_boot`` is below 99 or meets
-        ``reweight=True`` with ``controls``, or a non-absorbing mode meets duplicate unit-period rows.
+        stabilization window), ``y_lags`` or ``dy_lags`` is not a positive
+        integer, ``weights`` holds a negative value, a pooled window is not
+        ordered or on the wrong side of t, ``n_boot`` is below 99 or meets ``reweight=True`` with
+        covariates, or a non-absorbing mode meets duplicate unit-period rows.
 
     Examples
     --------
@@ -359,7 +406,13 @@ def lp_did(
         first_treatment and clean_controls != "stabilized"
     )
     _check_pre_mean(pre_mean, windowed)
-    _check_n_boot(n_boot, bool(reweight and controls))
+    _check_lags(y_lags=y_lags, dy_lags=dy_lags)
+    effects = [absorb] if isinstance(absorb, str) else list(absorb or [])
+    effects = [c for c in dict.fromkeys(effects) if not (time_fe and c == time)]
+    _check_n_boot(n_boot, bool(reweight and (controls or y_lags or dy_lags or effects)))
+
+    _check_window("pooled_post", pooled_post, 0, None)
+    _check_window("pooled_pre", pooled_pre, None, -2 if pre_mean is None else -1)
 
     df = data.copy()
     check_columns(
@@ -371,6 +424,8 @@ def lp_did(
             "treatment": treatment,
             "controls": None if controls is None else list(controls),
             "cluster": cluster,
+            "absorb": effects or None,
+            "weights": weights,
         },
         function="sp.lp_did",
     )
@@ -378,11 +433,16 @@ def lp_did(
     # Ensure sorted and treatment binary.
     if not set(df[treatment].dropna().unique()) <= {0, 1}:
         raise ValueError(f"Treatment column {treatment!r} must be binary 0/1")
+    if weights is not None:
+        _check_weights(df[weights])
     if nonabs_mode:
         # A row without a unit or a period has no place on the calendar grid.
         df = df[df[unit].notna() & df[time].notna()]
     df = df.sort_values([unit, time]).reset_index(drop=True)
 
+    regressors = list(controls or []) + _lag_columns(
+        df, y, unit, time, int(y_lags or 0), int(dy_lags or 0), nonabs_mode
+    )
     cluster_var = cluster if cluster is not None else unit
     design: Optional[NonabsorbingDesign] = None
     if nonabs_mode:
@@ -402,7 +462,7 @@ def lp_did(
             stabilization=None if nonabsorbing is None else int(nonabsorbing),
             first_treatment=bool(first_treatment),
             clean_controls=clean_controls,
-            carry=list(controls or []) + [cluster_var],
+            carry=regressors + effects + [cluster_var] + ([weights] if weights else []),
             one_off=bool(one_off),
             pre_mean=pre_mean,
         )
@@ -443,9 +503,19 @@ def lp_did(
     else:
         never_treated_ids = None  # unused
 
-    extra_cols = [cluster_var] if cluster_var not in (unit, time) else []
+    extra_cols = [
+        c
+        for c in dict.fromkeys([cluster_var] + effects + ([weights] if weights else []))
+        if c not in (unit, time)
+    ]
 
     def _own_sample(h: int) -> Optional[pd.DataFrame]:
+        rows = _unweighted_sample(h)
+        if rows is None or weights is None:
+            return rows
+        return rows[(rows[weights] > 0).to_numpy()]
+
+    def _unweighted_sample(h: int) -> Optional[pd.DataFrame]:
         if design is not None:
             return design.sample(h)
         rows = _build_lp_did_sample(
@@ -455,17 +525,19 @@ def lp_did(
             time=time,
             treatment=treatment,
             h=h,
-            controls=controls or [],
+            controls=regressors,
             clean_controls=clean_controls,
             never_treated_ids=never_treated_ids,
             extra_cols=extra_cols,
             pre_mean=pre_mean,
         )
-        if rows is None or cluster is None:
-            return rows
         # A row with no cluster cannot enter the cluster-robust variance, so
         # it does not enter the regression either (as Stata's vce(cluster)).
-        return rows[rows[cluster_var].notna().to_numpy()]
+        # Nor does a row whose absorbed effect is unknown.
+        needed = effects + ([] if cluster is None else [cluster_var])
+        if rows is None or not needed:
+            return rows
+        return rows[rows[needed].notna().all(axis=1).to_numpy()]
 
     common: Optional[pd.Index] = None
     if fixed_sample:
@@ -480,7 +552,23 @@ def lp_did(
             return rows
         return rows[rows.index.isin(common)]
 
-    estimator = _equally_weighted_att if reweight else _ols_with_cluster_se
+    estimator = partial(
+        _equally_weighted_att if reweight else _ols_with_cluster_se,
+        absorb=effects,
+        weights=weights,
+    )
+
+    def _spanned(rows: pd.DataFrame, y_col: str) -> bool:
+        if not (y_lags or dy_lags or effects):
+            return False
+        return _is_spanned(
+            rows,
+            y_col=y_col,
+            x_cols=["_delta_d"] + regressors,
+            time_col=time,
+            time_fe=time_fe,
+            absorb=effects,
+        )
 
     def _bootstrap(
         rows: pd.DataFrame, y_col: str, se: Optional[float]
@@ -490,10 +578,12 @@ def lp_did(
         return wild_lp_did(
             rows,
             y_col=y_col,
-            x_cols=["_delta_d"] + (controls or []),
+            x_cols=["_delta_d"] + regressors,
             time_col=time,
             cluster_col=cluster_var,
             time_fe=time_fe,
+            absorb=effects,
+            weights=weights,
             reweight=bool(reweight),
             n_boot=int(n_boot),
             seed=seed,
@@ -506,6 +596,7 @@ def lp_did(
     horizon_range = list(range(h_min, h_max + 1))
     horizon_scores: Dict[int, Dict[Any, float]] = {}
     no_comparison: List[int] = []
+    spanned: List[int] = []
 
     for h in horizon_range:
         # Build long-difference sample: for each (i, t) where Δd_{i,t} is
@@ -513,11 +604,19 @@ def lp_did(
         # condition holds across the relevant window.
 
         rows = _sample(h)
-        if rows is None or len(rows) == 0 or not _has_comparison(rows, time, time_fe):
+        usable = (
+            rows is not None and len(rows) > 0 and _has_comparison(rows, time, time_fe)
+        )
+        if usable and _spanned(rows, "_dy"):
+            usable = False
+            spanned.append(h)
+        elif not usable:
+            no_comparison.append(h)
+        if rows is None or not usable:
             # No sample, or no period in it holds both a treated observation
             # and a clean control: the coefficient is not identified (the
-            # treated indicator is collinear with the period effects).
-            no_comparison.append(h)
+            # treated indicator is collinear with the period effects). Or the
+            # covariates fit the treatment or the outcome exactly.
             es_rows.append(
                 {
                     "relative_time": h,
@@ -534,7 +633,7 @@ def lp_did(
 
         # Regression: Δy ~ Δd + controls + time FE
         y_col = "_dy"
-        x_cols = ["_delta_d"] + (controls or [])
+        x_cols = ["_delta_d"] + regressors
         horizon_scores[h] = {}
         beta_h, se_h, n_obs = estimator(
             rows,
@@ -605,6 +704,23 @@ def lp_did(
             stacklevel=2,
         )
 
+    if 0 in spanned:
+        raise DataInsufficient(
+            "sp.lp_did: at horizon 0 the covariates and absorbed effects "
+            "reproduce the treatment indicator, so its effect is not identified.",
+            recovery_hint="Drop absorb= columns that determine treatment timing.",
+            diagnostics={"absorb": effects, "horizons_fitted_exactly": spanned},
+        )
+    if spanned:
+        warnings.warn(
+            f"sp.lp_did: at horizon(s) {spanned} the covariates fit the long "
+            "difference or the treatment exactly, so there is nothing to "
+            "estimate (reported as NaN). Outcome lags do this to the shallow "
+            "leads; judge pre-trends on deeper ones.",
+            UserWarning,
+            stacklevel=2,
+        )
+
     es_df = _dc.event_study_frame(es_rows)
 
     # Joint covariance across horizons. Each horizon is its own regression,
@@ -628,11 +744,13 @@ def lp_did(
     # control through ``t+H`` (the horizon-``H`` sample); and the mirror
     # image over the pre window ``[h_min, -2]`` (``-1`` is the reference).
     pooled: Dict[str, Any] = {}
+    post = pooled_post or (0, h_max)
+    pre = pooled_pre or (h_min, -2)
     for label, hs, h_anchor in (
-        ("post", list(range(0, h_max + 1)), h_max),
-        ("pre", list(range(h_min, -1)), h_min),
+        ("post", list(range(post[0], post[1] + 1)), post[1]),
+        ("pre", list(range(pre[0], pre[1] + 1)), pre[0]),
     ):
-        if not hs or (label == "post" and h_max < 0) or (label == "pre" and h_min > -2):
+        if not hs:
             continue
         pooled[label] = _pooled_lp_did(
             df=df,
@@ -642,13 +760,14 @@ def lp_did(
             hs=hs,
             sample=None if h_anchor in no_comparison else _sample(h_anchor),
             pooled_outcome=None if design is None else design.pooled_outcome(hs),
-            controls=controls or [],
+            controls=regressors,
             cluster_var=cluster_var,
             time_fe=time_fe,
             alpha=alpha,
             estimator=estimator,
             pre_mean=pre_mean,
             bootstrap=_bootstrap,
+            spanned=_spanned,
         )
 
     # Headline estimate: ATT at horizon 0.
@@ -713,71 +832,18 @@ def lp_did(
             "pooled": pooled,
             # Horizons whose sample had no treated-versus-control comparison.
             "horizons_without_comparison": no_comparison,
+            # Horizons the covariates or absorbed effects fit exactly.
+            "horizons_fitted_exactly": spanned,
+            "y_lags": y_lags,
+            "dy_lags": dy_lags,
+            "absorb": effects or None,
+            "weights": weights,
             # Not implemented: joint placebo test + overall Wald across horizons
             # will follow a subsequent PR; left out here to keep MVP honest.
             "joint_placebo_test": None,
             "joint_overall_test": None,
         },
     )
-
-
-def _check_pre_mean(pre_mean: Any, windowed: bool) -> None:
-    """Refuse a baseline that is not a count of periods or ``'max'``."""
-    if pre_mean is None or (pre_mean == "max" and not windowed):
-        return
-    if pre_mean == "max":
-        raise MethodIncompatibility(
-            "pre_mean='max' averages over every earlier period, and with a "
-            "stabilization window some of them carry the effect of an earlier "
-            "spell.",
-            recovery_hint="Pass a number of periods, e.g. pre_mean=nonabsorbing.",
-            diagnostics={"pre_mean": pre_mean},
-        )
-    if (
-        isinstance(pre_mean, (bool, str))
-        or int(pre_mean) != pre_mean
-        or int(pre_mean) < 1
-    ):
-        raise MethodIncompatibility(
-            f"pre_mean must be a positive integer or 'max', got {pre_mean!r}.",
-            recovery_hint="Pass the number of pre-treatment periods to average.",
-            diagnostics={"pre_mean": repr(pre_mean)},
-        )
-
-
-def _check_n_boot(n_boot: Any, adjusted: bool) -> None:
-    """Refuse a draw count too small to test with, or a non-regression."""
-    if n_boot is None:
-        return
-    if isinstance(n_boot, bool) or int(n_boot) != n_boot or int(n_boot) < 99:
-        raise MethodIncompatibility(
-            f"n_boot must be an integer of at least 99, got {n_boot!r}.",
-            recovery_hint="Use n_boot=999, or 9999 for a reported p-value.",
-            diagnostics={"n_boot": repr(n_boot)},
-        )
-    if adjusted:
-        raise MethodIncompatibility(
-            "n_boot= resamples one regression, and reweight=True with controls "
-            "is regression adjustment.",
-            recovery_hint="Drop controls, reweight or n_boot.",
-            diagnostics={"n_boot": int(n_boot)},
-        )
-
-
-def _warn_if_spells(df: pd.DataFrame, unit: str, treatment: str) -> None:
-    """Warn when ``one_off=True`` meets an indicator that marks spells."""
-    on = (df[treatment] == 1).to_numpy()
-    same_unit = (df[unit] == df[unit].shift(1)).to_numpy()
-    n_on = int(on.sum())
-    repeats = int((on[1:] & on[:-1] & same_unit[1:]).sum())
-    if n_on and repeats > n_on / 2:
-        warnings.warn(
-            f"sp.lp_did: one_off=True, but {repeats} of the {n_on} treated rows "
-            "follow a treated row of the same unit. Each is taken as a new "
-            "shock. If units stay treated, drop one_off.",
-            UserWarning,
-            stacklevel=3,
-        )
 
 
 def _has_comparison(sample: pd.DataFrame, time: str, time_fe: bool) -> bool:
@@ -809,6 +875,7 @@ def _pooled_lp_did(
     estimator: Any,
     pre_mean: Optional[Union[int, str]],
     bootstrap: Any,
+    spanned: Any,
 ) -> Dict[str, Any]:
     """One pooled LP-DiD regression over the horizons ``hs``.
 
@@ -845,7 +912,7 @@ def _pooled_lp_did(
     merged = merged[np.isfinite(merged["_dy_pooled"].values)]
     if len(merged) == 0:
         return empty
-    if not _has_comparison(merged, time, time_fe):
+    if not _has_comparison(merged, time, time_fe) or spanned(merged, "_dy_pooled"):
         return {**empty, "n_obs": int(len(merged))}
     beta, se, n_obs = estimator(
         merged,

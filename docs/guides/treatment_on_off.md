@@ -172,6 +172,11 @@ Changes are measured from the period before entry. `pre_mean=3` measures them
 from the mean of the last three periods, which is steadier when the outcome is
 noisy (`lpdid`'s `pmd`). With `nonabsorbing=L` those periods must be clean too.
 
+`controls=`, `y_lags=` (outcome lags), `dy_lags=` (lagged changes) and
+`absorb=` (categorical effects) add covariates, as in `lpdid`. With
+`y_lags=k` the leads down to -k are fitted exactly and come back as NaN, so
+look at deeper leads.
+
 With few clusters, or few treated ones, add `n_boot=9999` for wild cluster
 bootstrap p-values and intervals (`lpdid`'s `bootstrap()`).
 

@@ -13,7 +13,7 @@ draws. That is what makes inverting the test at every horizon cheap.
 
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -23,6 +23,7 @@ from ..inference.wild_bootstrap import (
     _symmetric_boot_pvalue,
     _wild_weight_matrix,
 )
+from ._lp_did_core import _effect_dummies
 
 __all__ = ["wild_lp_did"]
 
@@ -40,6 +41,8 @@ def wild_lp_did(
     seed: Optional[int],
     alpha: float,
     se: float,
+    absorb: Sequence[str] = (),
+    weights: Optional[str] = None,
 ) -> Tuple[float, float, float]:
     """``(p-value, lower, upper)`` for the coefficient on ``x_cols[0]``.
 
@@ -49,6 +52,8 @@ def wild_lp_did(
     data = sample[[y_col] + x_cols].to_numpy(dtype=float)
     keep = np.isfinite(data).all(axis=1)
     data = data[keep]
+    if absorb:
+        data = np.column_stack([data, _effect_dummies(sample[keep], absorb)])
     y, d, Z = data[:, 0], data[:, 1], data[:, 2:]
     cluster = pd.factorize(sample[cluster_col].to_numpy()[keep])[0]
     period = (
@@ -56,15 +61,19 @@ def wild_lp_did(
         if time_fe
         else np.zeros(len(y), dtype=int)
     )
-    root_w = np.ones(len(y))
+    w = (
+        np.ones(len(y))
+        if weights is None
+        else sample[weights].to_numpy(dtype=float)[keep]
+    )
     if reweight:
-        n_all = np.bincount(period).astype(float)
-        n1 = np.bincount(period, weights=d)
-        both = ((n1 > 0) & (n1 < n_all))[period]
-        root_w = np.sqrt(n_all / np.maximum(n_all - n1, 1.0))[period][both]
+        n1 = np.bincount(period, weights=w * d)
+        n0 = np.bincount(period, weights=w * (1.0 - d))
+        both = ((n1 > 0) & (n0 > 0))[period]
+        w = (w * (n1 + n0)[period])[both] / n0[period][both]
         y, d, Z = y[both], d[both], Z[both]
         cluster, period = pd.factorize(cluster[both])[0], period[both]
-    period = pd.factorize(period)[0]
+    period, root_w = pd.factorize(period)[0], np.sqrt(w)
     other = np.column_stack([np.eye(period.max() + 1)[period], Z]) * root_w[:, None]
     y, d = y * root_w, d * root_w
 

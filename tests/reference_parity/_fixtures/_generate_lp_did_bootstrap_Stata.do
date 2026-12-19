@@ -36,6 +36,7 @@ file write `fh' "[" _n `"  {"panel": "meta", "spec": "lpdid 1.0.2, Stata 18", "k
 
 import delimited using "tests/reference_parity/_fixtures/lp_did_nonabsorbing_panel.csv", clear asdouble
 keep if unit <= 72
+gen double w = 1 + mod(unit * 5 + time * 3, 7) / 2
 xtset unit time
 local base "lpdid y, unit(unit) time(time) treat(d) pre_window(3) post_window(3) nograph cluster(st) bootstrap(9999) seed(1)"
 quietly `base' nonabsorbing(4)
@@ -44,5 +45,9 @@ quietly `base' nonabsorbing(, firsttreat notyet)
 lpd_write `fh' panel first
 quietly `base' nonabsorbing(4) rw
 lpd_write `fh' panel stab4_rw
+quietly `base' nonabsorbing(4) weights(w)
+lpd_write `fh' panel stab4_w
+quietly `base' nonabsorbing(4) ylags(2)
+lpd_write `fh' panel stab4_ylags2
 file write `fh' _n "]" _n
 file close `fh'

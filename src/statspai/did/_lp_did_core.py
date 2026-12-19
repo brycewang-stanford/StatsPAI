@@ -9,11 +9,12 @@ rules for a treatment that switches off and on again are in
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
 
+from ..exceptions import MethodIncompatibility
 from .event_study import _outer_sum, _unsortable
 
 
@@ -184,6 +185,99 @@ def _stable_zero_window_by_unit(
     return out
 
 
+def _lag_columns(
+    df: pd.DataFrame,
+    y: str,
+    unit: str,
+    time: str,
+    y_lags: int,
+    dy_lags: int,
+    calendar: bool,
+) -> List[str]:
+    """Add ``Y_{t-j}`` (j = 1..y_lags) and ``Y_{t-j} - Y_{t-j-1}`` (1..dy_lags).
+
+    ``calendar`` matches periods on the sorted distinct values of ``time``, so
+    a missing row gives a missing lag; otherwise lags count rows of the unit,
+    as the rest of the absorbing path does. Returns the new column names.
+    """
+    depth = max(y_lags, dy_lags + 1 if dy_lags else 0)
+    if not depth:
+        return []
+    if calendar:
+        period = pd.factorize(df[time], sort=True)[0]
+        index = pd.MultiIndex.from_arrays([df[unit], period])
+        outcome = pd.Series(df[y].to_numpy(dtype=float), index=index)
+        lag = {
+            j: outcome.reindex(
+                pd.MultiIndex.from_arrays([df[unit], period - j])
+            ).to_numpy()
+            for j in range(1, depth + 1)
+        }
+    else:
+        by_unit = df.groupby(unit)[y]
+        lag = {j: by_unit.shift(j).to_numpy(dtype=float) for j in range(1, depth + 1)}
+    names = []
+    for j in range(1, y_lags + 1):
+        df[f"_ylag{j}"] = lag[j]
+        names.append(f"_ylag{j}")
+    for j in range(1, dy_lags + 1):
+        df[f"_dylag{j}"] = lag[j] - lag[j + 1]
+        names.append(f"_dylag{j}")
+    return names
+
+
+_MAX_DUMMY_CELLS = 200_000_000
+
+
+def _effect_dummies(sample: pd.DataFrame, absorb: Sequence[str]) -> np.ndarray:
+    """Indicators of the absorbed effects, the first level of each left out."""
+    codes = [pd.factorize(sample[c].to_numpy(), sort=False)[0] for c in absorb]
+    width = sum(int(c.max()) for c in codes)
+    if width * len(sample) > _MAX_DUMMY_CELLS:
+        raise MethodIncompatibility(
+            f"absorb= has {width} levels on {len(sample)} rows, more than the "
+            "dense regression behind sp.lp_did can hold.",
+            recovery_hint=(
+                "Absorb a coarser variable. Unit effects are already removed "
+                "by differencing the outcome."
+            ),
+            diagnostics={"levels": width, "rows": len(sample)},
+        )
+    return np.column_stack([np.eye(int(c.max()) + 1)[c][:, 1:] for c in codes])
+
+
+def _is_spanned(
+    sample: pd.DataFrame,
+    *,
+    y_col: str,
+    x_cols: List[str],
+    time_col: str,
+    time_fe: bool,
+    absorb: Sequence[str],
+) -> bool:
+    """Whether covariates and effects reproduce the treatment or the outcome.
+
+    Treatment: the coefficient is not identified. Outcome: with ``k`` outcome
+    lags the long difference at a lead no deeper than ``k`` is a combination
+    of them, so the fit is exact and the "placebo" is zero whatever the data.
+    """
+    parts = [np.ones((len(sample), 1)), sample[x_cols[1:]].to_numpy(dtype=float)]
+    if absorb:
+        parts.append(_effect_dummies(sample, absorb))
+    if time_fe:
+        parts.append(_effect_dummies(sample, [time_col]))
+    others = np.hstack(parts)
+    both = sample[[x_cols[0], y_col]].to_numpy(dtype=float)
+    keep = np.isfinite(others).all(axis=1) & np.isfinite(both).all(axis=1)
+    others, both = others[keep], both[keep]
+    if len(both) == 0:
+        return False
+    total = ((both - both.mean(axis=0)) ** 2).sum(axis=0)
+    coef = np.linalg.lstsq(others, both, rcond=None)[0]
+    left = ((both - others @ coef) ** 2).sum(axis=0)
+    return bool(np.any((total > 0) & (left <= 1e-18 * total)))
+
+
 def _ols_with_cluster_se(
     sample: pd.DataFrame,
     *,
@@ -193,6 +287,8 @@ def _ols_with_cluster_se(
     cluster_col: str,
     time_fe: bool,
     scores_out: Optional[Dict[Any, float]] = None,
+    absorb: Sequence[str] = (),
+    weights: Optional[str] = None,
 ) -> Tuple[float, Optional[float], int]:
     """OLS with cluster-robust SE. Returns (β on first x, SE on first x, n).
 
@@ -200,7 +296,10 @@ def _ols_with_cluster_se(
     influence of the first coefficient, ``sqrt(c) * [(X'X)^-1 X_g' u_g]_0``
     with ``c`` this regression's CR1 factor, so the squared scores sum to
     the reported variance and scores from several horizons' regressions
-    give their joint (``suest``-style) covariance.
+    give their joint (``suest``-style) covariance. ``absorb`` adds the
+    effects of categorical columns, each charged to the residual degrees of
+    freedom (the rank of the design), as ``lpdid`` does. ``weights`` names a
+    column of sampling weights.
     """
     y = sample[y_col].values.astype(float)
     X_parts = [sample[c].values.astype(float).reshape(-1, 1) for c in x_cols]
@@ -214,6 +313,9 @@ def _ols_with_cluster_se(
             for t in unique_times[1:]:
                 X_parts.append((time_vals == t).astype(float).reshape(-1, 1))
 
+    if absorb:
+        X_parts.append(_effect_dummies(sample, absorb))
+
     # Intercept.
     X_parts.append(np.ones((len(y), 1)))
 
@@ -222,8 +324,12 @@ def _ols_with_cluster_se(
     # Drop rows with any NaN in X or y.
     valid = np.isfinite(y) & np.all(np.isfinite(X), axis=1)
     X, y = X[valid], y[valid]
+    if weights is not None:
+        root = np.sqrt(sample[weights].to_numpy(dtype=float)[valid])
+        X, y = X * root[:, None], y * root
     n, k = X.shape
-    if n <= k:
+    rank = int(np.linalg.matrix_rank(X)) if absorb else k
+    if n <= rank:
         return np.nan, None, 0
 
     XtX_inv = np.linalg.pinv(X.T @ X)
@@ -261,7 +367,7 @@ def _ols_with_cluster_se(
             lo, hi = bounds[g], bounds[g + 1]
             cluster_scores[g] = Xs[lo:hi].copy().T @ rs[lo:hi].copy()
     meat = _outer_sum(cluster_scores)
-    correction = (n_cl / max(n_cl - 1, 1)) * ((n - 1) / max(n - k, 1))
+    correction = (n_cl / max(n_cl - 1, 1)) * ((n - 1) / max(n - rank, 1))
     var_cov = correction * (XtX_inv @ meat @ XtX_inv)
     if scores_out is not None:
         row0 = XtX_inv[0]
@@ -283,6 +389,8 @@ def _equally_weighted_att(
     cluster_col: str,
     time_fe: bool,
     scores_out: Optional[Dict[Any, float]] = None,
+    absorb: Sequence[str] = (),
+    weights: Optional[str] = None,
 ) -> Tuple[float, Optional[float], int]:
     """ATT giving every treated row the same weight (``lpdid, rw``).
 
@@ -292,10 +400,12 @@ def _equally_weighted_att(
     Without covariates this is the regression of ``y`` on treatment and period
     effects with weight ``n_t / n0_t``, which equals the mean over treated
     rows of ``y`` minus the control mean of the same period; CR1 variance.
-    With covariates it is regression adjustment: period effects and slopes are
+    With covariates or absorbed effects it is regression adjustment: period effects and slopes are
     fitted on the controls and the treated rows' mean gap to that fit is
     reported, with the cluster-summed influence function and no small-sample
-    factor, as ``lpdid`` does.
+    factor, as ``lpdid`` does. With sampling ``weights`` every mean and fit is
+    weighted: ``n_t / n0_t`` becomes the ratio of summed weights, so both forms
+    give the weighted mean over treated rows.
     """
     keep = np.isfinite(sample[[y_col] + x_cols].to_numpy(dtype=float)).all(axis=1)
     d = sample[x_cols[0]].to_numpy(dtype=float)[keep]
@@ -307,27 +417,41 @@ def _equally_weighted_att(
         if time_fe
         else np.zeros(len(y), dtype=int)
     )
-    n_all = np.bincount(period).astype(float)
-    n1 = np.bincount(period, weights=d)
-    n0 = n_all - n1
+    w = (
+        np.ones(len(y))
+        if weights is None
+        else sample[weights].to_numpy(dtype=float)[keep]
+    )
+    n_all = np.bincount(period, weights=w)
+    n1 = np.bincount(period, weights=w * d)
+    n0 = np.bincount(period, weights=w * (1.0 - d))
     # A treated row with no control in its period has no counterfactual. A
     # period without treated rows informs the covariate slopes only.
     use = n0[period] > 0
-    if Z.shape[1] == 0:
+    plain = Z.shape[1] == 0 and not absorb
+    if plain:
         use &= n1[period] > 0
+    effects = [pd.factorize(sample[c].to_numpy()[keep])[0] for c in absorb]
+    for codes in effects:
+        # Nor has one whose absorbed level holds no control.
+        use &= np.bincount(codes, weights=1.0 - d)[codes] > 0
     d, y, Z, clusters, period = d[use], y[use], Z[use], clusters[use], period[use]
-    n, n_treated = len(y), float(d.sum())
+    w = w[use]
+    if effects:
+        levels = pd.DataFrame({str(i): c[use] for i, c in enumerate(effects)})
+        Z = np.column_stack([Z, _effect_dummies(levels, list(levels))])
+    n, n_treated = len(y), float(w @ d)
     n_periods = len(np.unique(period))
     if n_treated == 0 or n <= n_periods + 1 + Z.shape[1]:
         return np.nan, None, 0
 
     c0 = d == 0
-    if Z.shape[1] == 0:
-        y_bar = np.bincount(period, weights=y, minlength=len(n_all))
+    if plain:
+        y_bar = np.bincount(period, weights=w * y, minlength=len(n_all))
         share = n1[period] / n_all[period]
         dt = d - share
         yt = y - y_bar[period] / n_all[period]
-        w = n_all[period] / n0[period]
+        w = w * n_all[period] / n0[period]
         beta = float(np.sum(w * dt * yt) / n_treated)
         psi = w * dt * (yt - beta * dt) / n_treated
         k = n_periods + 1
@@ -336,11 +460,12 @@ def _equally_weighted_att(
         X = np.column_stack(
             [(period == t).astype(float) for t in np.unique(period)] + [Z]
         )
-        bread = np.linalg.pinv(X[c0].T @ X[c0])
-        resid = y - X @ (bread @ (X[c0].T @ y[c0]))
-        beta = float(resid[~c0].mean())
-        lever = X @ (bread @ X[~c0].mean(axis=0))
-        psi = np.where(c0, -lever * resid, (resid - beta) / n_treated)
+        Xw = X * w[:, None]
+        bread = np.linalg.pinv(Xw[c0].T @ X[c0])
+        resid = y - X @ (bread @ (Xw[c0].T @ y[c0]))
+        beta = float(w[~c0] @ resid[~c0] / n_treated)
+        lever = X @ (bread @ (Xw[~c0].sum(axis=0) / n_treated))
+        psi = w * np.where(c0, -lever * resid, (resid - beta) / n_treated)
         factor = None
 
     codes, labels = pd.factorize(clusters)

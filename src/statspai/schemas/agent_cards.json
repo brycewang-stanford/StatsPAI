@@ -97768,6 +97768,21 @@
       "name": "lp_did",
       "parameters": {
         "properties": {
+          "absorb": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "description": "Categorical columns whose effects are added to the period effects (lpdid absorb)",
+            "x-statspai-role": "columns"
+          },
           "alpha": {
             "default": 0.05,
             "description": "Significance level for confidence intervals.",
@@ -97804,6 +97819,10 @@
             "type": "object",
             "x-statspai-role": "dataframe"
           },
+          "dy_lags": {
+            "description": "Control for this many outcome changes before t (lpdid dylags)",
+            "type": "integer"
+          },
           "first_treatment": {
             "default": false,
             "description": "Keep only each unit's first entry into treatment (lpdid firsttreat). With not-yet- or never-treated controls no stabilization assumption is needed",
@@ -97837,6 +97856,20 @@
             "default": false,
             "description": "Treatment is a shock confined to one period (lpdid oneoff): every 1 is an event and the return to 0 is not an exit. Needs nonabsorbing=L or first_treatment=True",
             "type": "boolean"
+          },
+          "pooled_post": {
+            "description": "Event-time window of the pooled post estimate, e.g. (1, 4); default (0, h_max)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pooled_pre": {
+            "description": "Event-time window of the pooled pre estimate, e.g. (-4, -3); default (h_min, -2)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "pre_mean": {
             "description": "Baseline: mean outcome of the last pre_mean periods, or 'max' for all earlier ones, instead of Y_{t-1} (lpdid pmd)",
@@ -97887,10 +97920,19 @@
               "cluster"
             ]
           },
+          "weights": {
+            "description": "Column of sampling weights, read at t (lpdid weights)",
+            "type": "string",
+            "x-statspai-role": "column"
+          },
           "y": {
             "description": "Outcome column.",
             "type": "string",
             "x-statspai-role": "column"
+          },
+          "y_lags": {
+            "description": "Control for the outcome in this many periods before t (lpdid ylags)",
+            "type": "integer"
           }
         },
         "required": [

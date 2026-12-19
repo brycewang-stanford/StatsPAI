@@ -40773,6 +40773,52 @@ def _build_registry() -> None:
                     "(lpdid bootstrap()); use with few clusters",
                 ),
                 ParamSpec("seed", "int", False, None, "Seed of the bootstrap"),
+                ParamSpec(
+                    "y_lags",
+                    "int",
+                    False,
+                    None,
+                    "Control for the outcome in this many periods before t "
+                    "(lpdid ylags)",
+                ),
+                ParamSpec(
+                    "dy_lags",
+                    "int",
+                    False,
+                    None,
+                    "Control for this many outcome changes before t (lpdid dylags)",
+                ),
+                ParamSpec(
+                    "absorb",
+                    "str|list",
+                    False,
+                    None,
+                    "Categorical columns whose effects are added to the period "
+                    "effects (lpdid absorb)",
+                ),
+                ParamSpec(
+                    "weights",
+                    "str",
+                    False,
+                    None,
+                    "Column of sampling weights, read at t (lpdid weights)",
+                ),
+                ParamSpec(
+                    "pooled_post",
+                    "tuple",
+                    False,
+                    None,
+                    "Event-time window of the pooled post estimate, e.g. (1, 4); "
+                    "default (0, h_max)",
+                ),
+                ParamSpec(
+                    "pooled_pre",
+                    "tuple",
+                    False,
+                    None,
+                    "Event-time window of the pooled pre estimate, e.g. (-4, -3); "
+                    "default (h_min, -2)",
+                ),
             ],
             returns="CausalResult with event-study in model_info['event_study']",
             example=(

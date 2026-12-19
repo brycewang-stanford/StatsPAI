@@ -6,6 +6,20 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- `sp.lp_did(y_lags=, dy_lags=, absorb=)` control for outcome lags, lagged
+  outcome changes and categorical effects, Stata `lpdid`'s `ylags()`,
+  `dylags()` and `absorb()`. Estimates, standard errors and sample sizes match `lpdid` 1.0.2
+  with and without `reweight=True`, and so does `controls=`, which had not
+  been checked before. A lead that the outcome lags fit exactly is reported
+  as NaN with a warning; `lpdid` prints a zero with a standard error near
+  1e-16.
+- `sp.lp_did(weights=)` takes sampling weights, and `pooled_post=` /
+  `pooled_pre=` set the windows of the pooled estimates (`lpdid`'s
+  `weights()`, `post_pooled()`, `pre_pooled()`). Every estimation option of
+  `lpdid` 1.0.2 now has a counterpart. One departure: with `reweight=True`
+  and no covariates `lpdid` weights by head counts `n_t / n0_t` times the
+  weight, which differs from its own estimate with covariates; ours is the
+  weighted mean effect over treated observations in both cases.
 - `sp.lp_did(n_boot=, seed=)` takes p-values and confidence intervals from a
   wild cluster bootstrap, Stata `lpdid`'s `bootstrap()`, for every horizon
   and both pooled windows. On a 12-cluster panel, where all 4,096 sign

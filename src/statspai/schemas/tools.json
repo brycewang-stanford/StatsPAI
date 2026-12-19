@@ -32641,6 +32641,21 @@
     "description": "Local-Projections DiD (Dube-Girardi-Jorda-Taylor 2023). At each event-time horizon h in {-P, ..., H}, runs a separate OLS of Y_{t+h} - Y_{t-1} on the treatment change Deltad_{t} with time FE and cluster-robust SE, using 'not-yet-treated' or 'never-treated' units as controls. Event-study beta_h paths are returned in ``model_info['event_study']``. For a treatment that switches off and on again (units leave and may return), nonabsorbing=L assumes effects stable after L periods and takes back as controls the units whose status has been stable that long, and first_treatment=True estimates the effect of a first entry against not-yet-treated units; both reproduce Stata lpdid's nonabsorbing() option. Validation: certified parity evidence. Do NOT use when: periods are not consecutive integers -- long differences Y_{t+h} - Y_{t-1} are undefined across gaps; treatment switches on and off within units and the estimand is a single absorbing-adoption effect -- use sp.did_multiplegt for switchers/stayers. Assumptions: Parallel trends across event time (standard DiD); No anticipation within the pre-treatment horizon; SUTVA. Pre-conditions: long-format panel with consecutive integer time; treatmen...",
     "input_schema": {
       "properties": {
+        "absorb": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Categorical columns whose effects are added to the period effects (lpdid absorb)",
+          "x-statspai-role": "columns"
+        },
         "alpha": {
           "default": 0.05,
           "description": "Significance level for confidence intervals.",
@@ -32671,6 +32686,10 @@
           ],
           "x-canonical": "covariates",
           "x-statspai-role": "columns"
+        },
+        "dy_lags": {
+          "description": "Control for this many outcome changes before t (lpdid dylags)",
+          "type": "integer"
         },
         "first_treatment": {
           "default": false,
@@ -32705,6 +32724,20 @@
           "default": false,
           "description": "Treatment is a shock confined to one period (lpdid oneoff): every 1 is an event and the return to 0 is not an exit. Needs nonabsorbing=L or first_treatment=True",
           "type": "boolean"
+        },
+        "pooled_post": {
+          "description": "Event-time window of the pooled post estimate, e.g. (1, 4); default (0, h_max)",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pooled_pre": {
+          "description": "Event-time window of the pooled pre estimate, e.g. (-4, -3); default (h_min, -2)",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "pre_mean": {
           "description": "Baseline: mean outcome of the last pre_mean periods, or 'max' for all earlier ones, instead of Y_{t-1} (lpdid pmd)",
@@ -32755,10 +32788,19 @@
             "cluster"
           ]
         },
+        "weights": {
+          "description": "Column of sampling weights, read at t (lpdid weights)",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
         "y": {
           "description": "Outcome column.",
           "type": "string",
           "x-statspai-role": "column"
+        },
+        "y_lags": {
+          "description": "Control for the outcome in this many periods before t (lpdid ylags)",
+          "type": "integer"
         }
       },
       "required": [
