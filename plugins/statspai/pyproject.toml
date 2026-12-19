@@ -1,6 +1,6 @@
 [project]
 name = "statspai-claude-plugin"
-version = "1.59.0"
+version = "1.60.0"
 description = "Locked environment for the StatsPAI MCP server of the Claude Code plugin."
 requires-python = ">=3.11,<3.14"
-dependencies = ["statspai==1.59.0"]
+dependencies = ["statspai==1.60.0"]
