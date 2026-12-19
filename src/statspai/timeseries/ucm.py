@@ -261,7 +261,7 @@ def _newton_polish(mod: Any, params: np.ndarray, tiny: float) -> Optional[np.nda
     when nothing was gained.
     """
     is_var = np.array([nm.startswith("sigma2.") for nm in mod.param_names])
-    p = params.copy()
+    p: np.ndarray = params.copy()
     ll = float(mod.loglike(p))
     if not np.isfinite(ll):
         return None
