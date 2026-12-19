@@ -1,0 +1,248 @@
+{
+ "iv_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::instrumental_forest + average_treatment_effect (T3: seed-replicated equivalence, forests are random on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5%: |seed-mean difference| + 1.645 se < 0.1 grf sampling SE; observed bound 0.030 (difference 0.002 SE); mean reported SE within 0.1% of grf's",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+   "tests/reference_parity/test_grf_family_operator_parity.py",
+   "tests/reference_parity/_fixtures/grf_family_R.json"
+  ],
+  "note": "Average conditional LATE (doubly robust) of sp.iv_forest against grf. Fixed data (first 1,000 rows of the design in grf_family_stat_data.csv), both engines at their defaults, 50 seeds each spaced 100,000 apart; margin of 0.1 sampling standard errors and the number of seeds fixed before the fits. Not parity: the engines are independent implementations and no two forests agree tree by tree. Given the forest, the function is the operator pinned on grf's own weights in test_grf_family_operator_parity.py (asserted on the function's own forest weights at 1e-11). Not covered: clusters, sample weights, tuning options away from the defaults."
+ },
+ "instrumental_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::instrumental_forest + average_treatment_effect (T3: seed-replicated equivalence, forests are random on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5%: |seed-mean difference| + 1.645 se < 0.1 grf sampling SE; observed bound 0.030",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+   "tests/reference_parity/test_grf_family_operator_parity.py",
+   "tests/reference_parity/_fixtures/grf_family_R.json"
+  ],
+  "note": "sp.instrumental_forest is sp.iv_forest under grf's name; its 50 fits are run through this name and reproduce iv_forest's. Fixed data (first 1,000 rows of the design in grf_family_stat_data.csv), both engines at their defaults, 50 seeds each spaced 100,000 apart; margin of 0.1 sampling standard errors and the number of seeds fixed before the fits. Not parity: the engines are independent implementations and no two forests agree tree by tree. Given the forest, the function is the operator pinned on grf's own weights in test_grf_family_operator_parity.py (asserted on the function's own forest weights at 1e-11). Not covered: clusters, sample weights, tuning options away from the defaults."
+ },
+ "multi_arm_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::multi_arm_causal_forest + average_treatment_effect (T3: seed-replicated equivalence)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5%, margin 0.1 grf sampling SE on each arm's average effect; observed bounds 0.041 and 0.039; mean reported SEs within 0.1% of grf's",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+   "tests/reference_parity/test_grf_family_operator_parity.py",
+   "tests/reference_parity/_fixtures/grf_family_R.json"
+  ],
+  "note": "Average effects of two arms against the reference arm, three arms with covariate-dependent assignment. Fixed data (first 1,000 rows of the design in grf_family_stat_data.csv), both engines at their defaults, 50 seeds each spaced 100,000 apart; margin of 0.1 sampling standard errors and the number of seeds fixed before the fits. Not parity: the engines are independent implementations and no two forests agree tree by tree. Given the forest, the function is the operator pinned on grf's own weights in test_grf_family_operator_parity.py (asserted on the function's own forest weights at 1e-11). Not covered: clusters, sample weights, tuning options away from the defaults."
+ },
+ "regression_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::regression_forest, predictions at five test points (T3: seed-replicated equivalence)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); all five points pass, largest bound 0.072",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+   "tests/reference_parity/test_grf_family_operator_parity.py",
+   "tests/reference_parity/_fixtures/grf_family_R.json"
+  ],
+  "note": "E[Y | x] at the origin and at plus or minus one on x1 and x2. Fixed data (first 1,000 rows of the design in grf_family_stat_data.csv), both engines at their defaults, 50 seeds each spaced 100,000 apart; margin of 0.1 sampling standard errors and the number of seeds fixed before the fits. Not parity: the engines are independent implementations and no two forests agree tree by tree. Given the forest, the function is the operator pinned on grf's own weights in test_grf_family_operator_parity.py (asserted on the function's own forest weights at 1e-11). Not covered: clusters, sample weights, tuning options away from the defaults."
+ },
+ "survival_forest": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R grf::survival_forest, Kaplan-Meier S(t | x) at five test points and three times (T3: seed-replicated equivalence)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "grf": "2.6.1"
+  },
+  "tolerance": "TOST at 5%, margin 0.1 sampling SD of the prediction (SD of grf's prediction over 40 independent datasets from the design); all fifteen cells pass, largest bound 0.088",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_grf_family_seed_mc_equivalence.py",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_R.json",
+   "tests/reference_parity/_fixtures/grf_family_seed_mc_py.json",
+   "tests/reference_parity/test_grf_family_operator_parity.py",
+   "tests/reference_parity/_fixtures/grf_family_R.json"
+  ],
+  "note": "Kaplan-Meier predictions at t = 0.25, 0.5, 1; the Nelson-Aalen type is pinned only as an operator. Fixed data (first 1,000 rows of the design in grf_family_stat_data.csv), both engines at their defaults, 50 seeds each spaced 100,000 apart; margin of 0.1 sampling standard errors and the number of seeds fixed before the fits. Not parity: the engines are independent implementations and no two forests agree tree by tree. Given the forest, the function is the operator pinned on grf's own weights in test_grf_family_operator_parity.py (asserted on the function's own forest weights at 1e-11). Not covered: clusters, sample weights, tuning options away from the defaults."
+ },
+ "random_forest": {
+  "status": "aligned",
+  "reference": "R randomForest::randomForest with the randomness switched off (ntree = 1, replace = FALSE, sampsize = n, mtry = p)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "randomForest": "4.7.1.2"
+  },
+  "tolerance": "fitted values, predictions at new points and node-purity importance 1e-9 relative, at nodesize 5, 20 and 50 (regression); class predictions equal (classification)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_random_forest_core_R_parity.py",
+   "tests/reference_parity/_fixtures/random_forest_core_R.json",
+   "tests/reference_parity/test_ml_r_parity.py",
+   "tests/reference_parity/_fixtures/ml_R.json",
+   "tests/reference_parity/_fixtures/ml_R_data.csv"
+  ],
+  "note": "Deterministic core only: with one tree on all rows and every predictor tried, the forest is the unique regression tree, and it is randomForest's. Forests with bootstrap rows and random predictors are compared with eight R seeds as a screen (out-of-bag error and importances within the spread of R's own forests, test_ml_r_parity.py), which is not an equivalence grade. A classification node with two equally good splits is resolved at random on both sides. Categories with three or more levels enter as indicators here and as set splits in R: not compared. Sampling weights not compared."
+ },
+ "policy_targeting": {
+  "status": "bit-exact",
+  "reference": "R maq::maq (one arm, unit cost, reward = score): average_gain and predict at spend = budget / n",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "maq": "0.6.1"
+  },
+  "tolerance": "expected gain 1e-12 relative at budgets 1, 60, 180, 300 and n; allocation vector equal",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_cate_tools_R_parity.py",
+   "tests/reference_parity/_fixtures/cate_tools_R.json",
+   "tests/reference_parity/_fixtures/cate_tools_data.csv"
+  ],
+  "note": "Rank-and-treat under a budget with the min_effect = 0 guard, which is where maq's path stops (the last unit with a positive reward). maq reports the gain per unit, ours is the sum. maq accumulates spend in floating point, so one further unit carries an allocation of order 1e-12 at an integer budget: the allocation is rounded and the remainder asserted below 1e-9. Continuous scores, no ties. A non-zero min_effect has no counterpart in maq and is not compared; no standard error is reported by the function."
+ },
+ "cate_summary": {
+  "status": "bit-exact",
+  "reference": "R stats: mean, sd, quantile(type = 7), median, IQR",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-12 relative on all ten rows",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_cate_tools_R_parity.py",
+   "tests/reference_parity/_fixtures/cate_tools_R.json",
+   "tests/reference_parity/_fixtures/cate_tools_data.csv"
+  ],
+  "note": "Descriptive statistics of a vector of fitted effects; the quartiles follow R's default type 7. No inference is reported by the function."
+ },
+ "cate_by_group": {
+  "status": "bit-exact",
+  "reference": "R stats: cut() at quantile(type = 7) breaks (right-closed, lowest included), group mean and sd / sqrt(n)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-12 on group sizes, means, standard errors and normal intervals",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_cate_tools_R_parity.py",
+   "tests/reference_parity/_fixtures/cate_tools_R.json",
+   "tests/reference_parity/_fixtures/cate_tools_data.csv"
+  ],
+  "note": "Quartiles of the effect, quintiles of a covariate and a three-level label. The standard error is the spread of the fitted effects in the group over sqrt(n), as the docstring says: it is not the sampling error of a group effect, and the comparison does not make it one."
+ },
+ "cluster_cate": {
+  "status": "bit-exact",
+  "reference": "R stats::kmeans(nstart = 10) for the clusters and Welch stats::t.test in each cluster",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "cluster sizes equal, centres 1e-10, difference in means, standard error and normal interval 1e-11 relative",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_cate_tools_R_parity.py",
+   "tests/reference_parity/_fixtures/cate_tools_R.json",
+   "tests/reference_parity/_fixtures/cate_tools_data.csv"
+  ],
+  "note": "No R or Stata package implements the cluster estimator as such; the reference assembles its two steps from R's own routines. Three clusters six units apart with a spread of 0.7, where K-means has one answer whatever the algorithm (scikit-learn Lloyd, R Hartigan-Wong). On overlapping clusters the two K-means can stop at different partitions and nothing is claimed. The interval uses the normal quantile on both sides (t.test's own interval uses Welch degrees of freedom)."
+ },
+ "focal_cate": {
+  "status": "aligned",
+  "reference": "R: glmnet ridge logit (lambda = 1 / n, not standardised), lm per arm, lm of the AIPW score on the covariates, sandwich::vcovHC(type = 'HC1')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "glmnet": "4.1.10",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "effects 1e-4, standard errors 1e-3 relative at the shipped settings (observed 1.2e-5 and 9e-5); 1e-8 with the propensity logit solved to convergence",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_cate_tools_R_parity.py",
+   "tests/reference_parity/_fixtures/cate_tools_R.json",
+   "tests/reference_parity/_fixtures/cate_tools_data.csv"
+  ],
+  "note": "No R or Stata package implements the functional estimator; the reference assembles the same doubly robust construction. Mechanism of the gap: the propensity is scikit-learn's default L2-penalised logit (C = 1) stopped by L-BFGS at a gradient of 1e-4, which leaves the fitted propensities 1e-4 from the optimum; the test reruns the same call with only that stopping tolerance tightened and matches R to 1e-8. Two outcome columns, four test points, no clipped propensity."
+ },
+ "hal_tmle": {
+  "status": "aligned",
+  "reference": "R hal9001::fit_hal (main terms, zero-order, all knots, no basis reduction, fixed lambda) + LiblineaR L1 logit + tmle::tmle given those fits",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "hal9001": "0.4.6",
+   "LiblineaR": "2.50.2",
+   "tmle": "2.1.1",
+   "glmnet": "4.1.10"
+  },
+  "tolerance": "with the two penalised fits solved to convergence: EY1, EY0, their standard errors and intervals 1e-6 relative (observed 1.4e-8), initial fits 5e-6 / 1e-6 absolute; at the shipped stopping rules 5e-3 relative (observed 5e-5 and 7e-4)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_hal_tmle_R_parity.py",
+   "tests/reference_parity/_fixtures/hal_tmle_R.json",
+   "tests/reference_parity/_fixtures/hal_tmle_data.csv"
+  ],
+  "note": "Mechanism of the gap: scikit-learn's default tolerances stop the L1 logit up to 0.024 (propensity) and the lasso 7e-4 (fitted value) short of the optimum; the test sets the module's four stopping constants and then matches R. Compared: treatment-specific means with lambda_outcome fixed and an anchor at every observed value (n = 200, three covariates). hal9001 drops by default the basis functions that are 1 on fewer than sqrt(n) rows; the reference keeps them (reduce_basis = 1e-9). Not compared: the cross-validated penalty (random folds), max_anchors_per_col below the number of distinct values (quantile anchors here, another subset in hal9001), the additive effect itself (tmle uses a two-parameter fluctuation, sp.hal_tmle a single clever covariate: 0.14 standard errors apart on this fixture; the difference of the two targeted means equals tmle's ATE to 1e-6), ATT / ATC (tmle reports a different TMLE, see test_tmle_parameters_R_parity.py), binary outcomes. The estimator is main-terms HAL, not the full tensor-product HAL."
+ }
+}

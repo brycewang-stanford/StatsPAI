@@ -1,0 +1,51 @@
+{
+ "lm_forest": {
+  "kind": "stochastic",
+  "reason": "A forest is random by construction and two implementations never grow the same trees. The seed-replication study against grf::lm_forest did not establish equivalence at the margin fixed in advance, so no cross-language grade is claimed for the forest itself.",
+  "checked": "50 seeds per engine (1000 + 100000 k), defaults, n = 1,000, grf 2.6.1, R 4.5.2: TOST upper bound 0.163 sampling SD against a margin of 0.1 (two coefficients at five test points); the seed means differ by at most 0.10 sampling SD, the rest is Monte Carlo noise of a single test-point prediction (study sized for average effects; not rerun with more seeds after seeing the result). `ssc describe grf` returns 0 (a Stata wrapper of the same C++ library exists; it would be the same random comparison).",
+  "nearest_reference": "R grf::lm_forest (grf 2.6.1), the authors' implementation",
+  "evidence": "Given the forest, the prediction is the operator pinned on grf's own forest weights at 1e-12 (tests/reference_parity/test_grf_family_operator_parity.py, T2), and the public function is asserted to be that operator on its own weights (tests/reference_parity/test_grf_family_seed_mc_equivalence.py). Screens: the same file (seed means within 0.2 sampling SD) and tests/reference_parity/test_grf_family_statistical_parity.py where it covers this forest (error ratios against the design's truth with three grf seeds)."
+ },
+ "multi_regression_forest": {
+  "kind": "stochastic",
+  "reason": "A forest is random by construction and two implementations never grow the same trees. The seed-replication study against grf::multi_regression_forest did not establish equivalence at the margin fixed in advance, so no cross-language grade is claimed for the forest itself.",
+  "checked": "50 seeds per engine (1000 + 100000 k), defaults, n = 1,000, grf 2.6.1, R 4.5.2: TOST upper bound 0.125 sampling SD against a margin of 0.1 (two outcomes at five test points); the seed means differ by at most 0.06 sampling SD, the rest is Monte Carlo noise of a single test-point prediction (study sized for average effects; not rerun with more seeds after seeing the result). `ssc describe grf` returns 0 (a Stata wrapper of the same C++ library exists; it would be the same random comparison).",
+  "nearest_reference": "R grf::multi_regression_forest (grf 2.6.1), the authors' implementation",
+  "evidence": "Given the forest, the prediction is the operator pinned on grf's own forest weights at 1e-12 (tests/reference_parity/test_grf_family_operator_parity.py, T2), and the public function is asserted to be that operator on its own weights (tests/reference_parity/test_grf_family_seed_mc_equivalence.py). Screens: the same file (seed means within 0.2 sampling SD) and tests/reference_parity/test_grf_family_statistical_parity.py where it covers this forest (error ratios against the design's truth with three grf seeds)."
+ },
+ "probability_forest": {
+  "kind": "stochastic",
+  "reason": "A forest is random by construction and two implementations never grow the same trees. The seed-replication study against grf::probability_forest did not establish equivalence at the margin fixed in advance, so no cross-language grade is claimed for the forest itself.",
+  "checked": "50 seeds per engine (1000 + 100000 k), defaults, n = 1,000, grf 2.6.1, R 4.5.2: TOST upper bound 0.114 sampling SD against a margin of 0.1 (three class probabilities at five test points); the seed means differ by at most 0.05 sampling SD, the rest is Monte Carlo noise of a single test-point prediction (study sized for average effects; not rerun with more seeds after seeing the result). `ssc describe grf` returns 0 (a Stata wrapper of the same C++ library exists; it would be the same random comparison).",
+  "nearest_reference": "R grf::probability_forest (grf 2.6.1), the authors' implementation",
+  "evidence": "Given the forest, the prediction is the operator pinned on grf's own forest weights at 1e-12 (tests/reference_parity/test_grf_family_operator_parity.py, T2), and the public function is asserted to be that operator on its own weights (tests/reference_parity/test_grf_family_seed_mc_equivalence.py). Screens: the same file (seed means within 0.2 sampling SD) and tests/reference_parity/test_grf_family_statistical_parity.py where it covers this forest (error ratios against the design's truth with three grf seeds)."
+ },
+ "quantile_forest": {
+  "kind": "stochastic",
+  "reason": "A forest is random by construction and two implementations never grow the same trees. The seed-replication study against grf::quantile_forest did not establish equivalence at the margin fixed in advance, so no cross-language grade is claimed for the forest itself.",
+  "checked": "50 seeds per engine (1000 + 100000 k), defaults, n = 1,000, grf 2.6.1, R 4.5.2: TOST upper bound 0.229 sampling SD against a margin of 0.1 (three quantiles at five test points); the seed means differ by at most 0.06 sampling SD, the rest is Monte Carlo noise of a single test-point prediction (study sized for average effects; not rerun with more seeds after seeing the result). `ssc describe grf` returns 0 (a Stata wrapper of the same C++ library exists; it would be the same random comparison).",
+  "nearest_reference": "R grf::quantile_forest (grf 2.6.1), the authors' implementation",
+  "evidence": "Given the forest, the prediction is the operator pinned on grf's own forest weights at 1e-12 (tests/reference_parity/test_grf_family_operator_parity.py, T2), and the public function is asserted to be that operator on its own weights (tests/reference_parity/test_grf_family_seed_mc_equivalence.py). Screens: the same file (seed means within 0.2 sampling SD) and tests/reference_parity/test_grf_family_statistical_parity.py where it covers this forest (error ratios against the design's truth with three grf seeds)."
+ },
+ "tune_causal_forest": {
+  "kind": "stochastic",
+  "reason": "Tuning is a random search: random candidate settings, each scored on small random forests, so the selected settings are random on both sides. grf also searches differently (it fits a kriging surface to the candidates' debiased errors and takes its minimiser; here the best drawn candidate by out-of-bag R-loss is kept), so the two do not return the same settings even in distribution.",
+  "checked": "grf 2.6.1 (R 4.5.2): `tune_causal_forest` is not exported (`getNamespaceExports('grf')` has no name containing 'tune'); tuning is reached through causal_forest(tune.parameters = ...), default 'none'. No deterministic core is left to pin: the criterion needs the forest's out-of-bag predictions, and grf's `debiased.error` removes a Monte Carlo term that the raw R-loss here keeps.",
+  "nearest_reference": "R grf::causal_forest(tune.parameters = 'all'), a different search over the same kind of criterion",
+  "evidence": "tests/test_tune_causal_forest.py: on a constant-effect design, where larger leaves are known to be better, the tuned forest is adopted and beats the default against the true effect in at least three of four seeds."
+ },
+ "auto_cate": {
+  "kind": "no_reference",
+  "reason": "The function races StatsPAI's own S/T/X/R/DR meta-learners (gradient-boosting nuisances, random folds), scores them by held-out R-loss and returns a leaderboard. No R or Stata command runs this procedure, and its numbers depend on scikit-learn's boosting and fold draws.",
+  "checked": "CRAN available.packages() (2026-12-20): no package named or matching autocate / metalearn; `rlearner` and `causalToolbox` are not on CRAN. Stata: `ssc describe autocate`, `metalearner`, `xlearner`, `cate` all r(601).",
+  "nearest_reference": "Python econml (RScorer) scores CATE models by the same R-loss; it is another Python library and a different race.",
+  "evidence": "tests/reference_parity/test_ml_causal_recovery_parity.py and tests/test_auto_cate.py (recovery of a known effect, leaderboard invariants)."
+ },
+ "auto_cate_tuned": {
+  "kind": "no_reference",
+  "reason": "sp.auto_cate with an Optuna hyperparameter search on top: a random search over random-fold scores of scikit-learn learners. No R or Stata command runs this procedure.",
+  "checked": "Same lookups as auto_cate: CRAN available.packages() has no matching package; `ssc describe autocate` / `metalearner` / `xlearner` / `cate` r(601). Optuna has no R or Stata counterpart that would reproduce its sampler.",
+  "nearest_reference": "Python econml / Optuna; none in R or Stata.",
+  "evidence": "tests/reference_parity/test_ml_causal_recovery_parity_round2.py and tests/test_auto_cate_tuned.py (recovery of a known effect)."
+ }
+}
