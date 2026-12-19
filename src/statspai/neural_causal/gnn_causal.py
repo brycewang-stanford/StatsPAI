@@ -48,6 +48,7 @@ from .._result_serialize import ResultProtocolMixin
 from ..core._sklearn_compat import logistic_regression
 from ..core._validate import require_binary_treatment
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
+from ._scores import aipw_ate, aipw_scores
 
 _GNN_CAUSAL_ALTERNATIVES = [
     "sp.gnn_causal",
@@ -340,9 +341,8 @@ def gnn_causal(
     mu1 = _fit_rf(D == 1)
     mu0 = _fit_rf(D == 0)
 
-    aipw = (mu1 - mu0) + D * (Y - mu1) / e_hat - (1 - D) * (Y - mu0) / (1 - e_hat)
-    ate = float(np.mean(aipw))
-    se = float(np.std(aipw, ddof=1) / np.sqrt(n))
+    aipw = aipw_scores(Y, D, mu0, mu1, e_hat)
+    ate, se = aipw_ate(aipw)
     z = ate / se if se > 0 else 0.0
     pval = float(2 * stats.norm.sf(abs(z)))
     crit = float(stats.norm.ppf(1 - alpha / 2))
@@ -356,7 +356,14 @@ def gnn_causal(
         feature_map=feature_map,
         n_obs=n,
         n_layers=n_layers,
-        detail={"propensity_range": (float(e_hat.min()), float(e_hat.max()))},
+        detail={
+            "propensity_range": (float(e_hat.min()), float(e_hat.max())),
+            # the fitted nuisances the AIPW scores were formed from
+            "propensity": e_hat,
+            "mu0": mu0,
+            "mu1": mu1,
+            "aipw_scores": aipw,
+        },
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

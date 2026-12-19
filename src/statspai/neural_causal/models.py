@@ -53,6 +53,8 @@ from .._input_validation import check_columns
 from ..core._validate import require_binary_treatment
 from ..core.results import CausalResult
 from ..utils._rng import preserve_global_rng
+from ._scores import aipw_ate as _aipw_ate
+from ._scores import aipw_scores as _aipw_scores
 
 # ======================================================================
 # Public API - functional interface
@@ -601,9 +603,13 @@ def _prepare_data(
     # 0/1 exactly: codes that truncate to 0 and 1 (0 and 1.5, say) used to
     # pass, and the loss then weighted the two outcome heads by them
     require_binary_treatment(clean[treat], function="neural causal model")
-    Y = clean[y].values.astype(np.float32)
+    # The outcome and the covariates stay in double precision until they
+    # are standardised: single precision keeps about seven digits, so an
+    # outcome near 1e7 used to be rounded to whole numbers before it was
+    # centred (see ``_standardise``).
+    Y = clean[y].values.astype(np.float64)
     D = clean[treat].values.astype(np.float32)
-    X = clean[covariates].values.astype(np.float32)
+    X = clean[covariates].values.astype(np.float64)
 
     unique_d = np.unique(D)
     if len(unique_d) != 2:
@@ -616,10 +622,18 @@ def _prepare_data(
 
 
 def _standardise(arr: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Standardise array columns to zero mean, unit variance."""
+    """Standardise array columns to zero mean, unit variance.
+
+    Centred and scaled in double precision, then handed to the network in
+    single precision; the mean and scale are returned in double precision
+    for the way back. Centring after a cast to ``float32`` loses the
+    digits a large level takes up, and the estimate then depends on the
+    origin of the variable.
+    """
+    arr = np.asarray(arr, dtype=np.float64)
     mean = arr.mean(axis=0)
     std = arr.std(axis=0) + 1e-8
-    return (arr - mean) / std, mean, std
+    return ((arr - mean) / std).astype(np.float32), mean, std
 
 
 # ======================================================================
@@ -1006,8 +1020,8 @@ class TARNet:
 
         with torch.no_grad():
             phi = repr_net(X_t)
-            mu0 = head_0(phi).squeeze().cpu().numpy()
-            mu1 = head_1(phi).squeeze().cpu().numpy()
+            mu0 = head_0(phi).squeeze().cpu().numpy().astype(np.float64)
+            mu1 = head_1(phi).squeeze().cpu().numpy().astype(np.float64)
 
         # Rescale to original Y scale
         mu0_orig = mu0 * self._y_std[0] + self._y_mean[0]
@@ -1065,7 +1079,7 @@ class TARNet:
         if X_new is None:
             return np.asarray(self._cate, dtype=float).copy()
 
-        X_new = np.asarray(X_new, dtype=np.float32)
+        X_new = np.asarray(X_new, dtype=np.float64)
         X_s = (X_new - self._x_mean) / self._x_std
         device = _module_device(self._repr_net)
         X_t = torch.tensor(X_s, dtype=torch.float32, device=device)
@@ -1076,8 +1090,8 @@ class TARNet:
 
         with torch.no_grad():
             phi = self._repr_net(X_t)
-            mu0 = self._head_0(phi).squeeze().cpu().numpy()
-            mu1 = self._head_1(phi).squeeze().cpu().numpy()
+            mu0 = self._head_0(phi).squeeze().cpu().numpy().astype(np.float64)
+            mu1 = self._head_1(phi).squeeze().cpu().numpy().astype(np.float64)
 
         y_scale = float(np.asarray(self._y_std).ravel()[0])
         return np.asarray((mu1 - mu0) * y_scale, dtype=float)
@@ -1382,8 +1396,8 @@ class CFRNet:
 
         with torch.no_grad():
             phi = repr_net(X_t)
-            mu0 = head_0(phi).squeeze().cpu().numpy()
-            mu1 = head_1(phi).squeeze().cpu().numpy()
+            mu0 = head_0(phi).squeeze().cpu().numpy().astype(np.float64)
+            mu1 = head_1(phi).squeeze().cpu().numpy().astype(np.float64)
 
         mu0_orig = mu0 * self._y_std[0] + self._y_mean[0]
         mu1_orig = mu1 * self._y_std[0] + self._y_mean[0]
@@ -1450,7 +1464,7 @@ class CFRNet:
         if X_new is None:
             return np.asarray(self._cate, dtype=float).copy()
 
-        X_new = np.asarray(X_new, dtype=np.float32)
+        X_new = np.asarray(X_new, dtype=np.float64)
         X_s = (X_new - self._x_mean) / self._x_std
         device = _module_device(self._repr_net)
         X_t = torch.tensor(X_s, dtype=torch.float32, device=device)
@@ -1461,8 +1475,8 @@ class CFRNet:
 
         with torch.no_grad():
             phi = self._repr_net(X_t)
-            mu0 = self._head_0(phi).squeeze().cpu().numpy()
-            mu1 = self._head_1(phi).squeeze().cpu().numpy()
+            mu0 = self._head_0(phi).squeeze().cpu().numpy().astype(np.float64)
+            mu1 = self._head_1(phi).squeeze().cpu().numpy().astype(np.float64)
 
         y_scale = float(np.asarray(self._y_std).ravel()[0])
         return np.asarray((mu1 - mu0) * y_scale, dtype=float)
@@ -1795,9 +1809,9 @@ class DragonNet:
 
         with torch.no_grad():
             phi = repr_net(X_t)
-            mu0 = head_0(phi).squeeze().cpu().numpy()
-            mu1 = head_1(phi).squeeze().cpu().numpy()
-            e_hat = prop_head(phi).squeeze().cpu().numpy()
+            mu0 = head_0(phi).squeeze().cpu().numpy().astype(np.float64)
+            mu1 = head_1(phi).squeeze().cpu().numpy().astype(np.float64)
+            e_hat = prop_head(phi).squeeze().cpu().numpy().astype(np.float64)
             e_hat = np.clip(e_hat, 0.01, 0.99)
 
         # Rescale outcomes to original Y scale
@@ -1806,18 +1820,13 @@ class DragonNet:
 
         # AIPW estimator using DragonNet predictions (doubly robust)
         Y_orig = Y
-        aipw_scores = (
-            (mu1_orig - mu0_orig)
-            + D * (Y_orig - mu1_orig) / e_hat
-            - (1 - D) * (Y_orig - mu0_orig) / (1 - e_hat)
-        )
-        ate_aipw = float(np.mean(aipw_scores))
+        aipw_scores = _aipw_scores(Y_orig, D, mu0_orig, mu1_orig, e_hat)
+        # Standard error from the AIPW influence function
+        ate_aipw, se = _aipw_ate(aipw_scores)
 
         # Plug-in CATE for individual predictions
         cate = (mu1 - mu0) * self._y_std[0]
 
-        # Standard error from AIPW influence function
-        se = float(np.std(aipw_scores, ddof=1) / np.sqrt(n))
         pvalue, ci = _inference(ate_aipw, se, self.alpha)
 
         self._repr_net = repr_net
@@ -1897,7 +1906,7 @@ class DragonNet:
         if X_new is None:
             return np.asarray(self._cate, dtype=float).copy()
 
-        X_new = np.asarray(X_new, dtype=np.float32)
+        X_new = np.asarray(X_new, dtype=np.float64)
         X_s = (X_new - self._x_mean) / self._x_std
         device = _module_device(self._repr_net)
         X_t = torch.tensor(X_s, dtype=torch.float32, device=device)
@@ -1908,8 +1917,8 @@ class DragonNet:
 
         with torch.no_grad():
             phi = self._repr_net(X_t)
-            mu0 = self._head_0(phi).squeeze().cpu().numpy()
-            mu1 = self._head_1(phi).squeeze().cpu().numpy()
+            mu0 = self._head_0(phi).squeeze().cpu().numpy().astype(np.float64)
+            mu1 = self._head_1(phi).squeeze().cpu().numpy().astype(np.float64)
 
         y_scale = float(np.asarray(self._y_std).ravel()[0])
         return np.asarray((mu1 - mu0) * y_scale, dtype=float)
@@ -1938,7 +1947,7 @@ class DragonNet:
         if X_new is None:
             return np.asarray(self._e_hat, dtype=float).copy()
 
-        X_new = np.asarray(X_new, dtype=np.float32)
+        X_new = np.asarray(X_new, dtype=np.float64)
         X_s = (X_new - self._x_mean) / self._x_std
         device = _module_device(self._repr_net)
         X_t = torch.tensor(X_s, dtype=torch.float32, device=device)
@@ -1948,7 +1957,7 @@ class DragonNet:
 
         with torch.no_grad():
             phi = self._repr_net(X_t)
-            e = self._prop_head(phi).squeeze().cpu().numpy()
+            e = self._prop_head(phi).squeeze().cpu().numpy().astype(np.float64)
 
         return np.asarray(np.clip(e, 0.01, 0.99), dtype=float)
 

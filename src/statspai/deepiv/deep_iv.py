@@ -437,21 +437,25 @@ class DeepIV:
         clean = self.data[cols].dropna()
         n = len(clean)
 
-        Y = clean[self.y].values.astype(np.float32)
-        T = clean[self.treat].values.astype(np.float32)
-        Z = clean[self.instruments].values.astype(np.float32)
-        X = clean[self.covariates].values.astype(np.float32)
+        # Double precision until the variables are standardised: single
+        # precision keeps about seven digits, so a variable near 1e7 used
+        # to be rounded to whole numbers before it was centred and the
+        # estimate depended on the origin of the outcome and the treatment.
+        Y = clean[self.y].values.astype(np.float64)
+        T = clean[self.treat].values.astype(np.float64)
+        Z = clean[self.instruments].values.astype(np.float64)
+        X = clean[self.covariates].values.astype(np.float64)
 
-        # Standardise for training stability
-        self._y_mean, self._y_std = Y.mean(), Y.std() + 1e-8
-        self._t_mean, self._t_std = T.mean(), T.std() + 1e-8
-        Y_s = (Y - self._y_mean) / self._y_std
-        T_s = (T - self._t_mean) / self._t_std
+        # Standardise for training stability; the networks see float32
+        self._y_mean, self._y_std = float(Y.mean()), float(Y.std() + 1e-8)
+        self._t_mean, self._t_std = float(T.mean()), float(T.std() + 1e-8)
+        Y_s = ((Y - self._y_mean) / self._y_std).astype(np.float32)
+        T_s = ((T - self._t_mean) / self._t_std).astype(np.float32)
 
         Z_means, Z_stds = Z.mean(0), Z.std(0) + 1e-8
         X_means, X_stds = X.mean(0), X.std(0) + 1e-8
-        Z_s = (Z - Z_means) / Z_stds
-        X_s = (X - X_means) / X_stds
+        Z_s = ((Z - Z_means) / Z_stds).astype(np.float32)
+        X_s = ((X - X_means) / X_stds).astype(np.float32)
 
         from ..utils._torch_device import resolve_torch_device
 
@@ -593,8 +597,8 @@ class DeepIV:
             tx0 = torch.cat([t0_vec, X_t], dim=1)
             tx1 = torch.cat([t1_vec, X_t], dim=1)
 
-            y0 = response_net(tx0).squeeze().cpu().numpy()
-            y1 = response_net(tx1).squeeze().cpu().numpy()
+            y0 = response_net(tx0).squeeze().cpu().numpy().astype(np.float64)
+            y1 = response_net(tx1).squeeze().cpu().numpy().astype(np.float64)
 
         # Rescale back to original Y scale
         effects = (y1 - y0) * self._y_std
@@ -714,9 +718,9 @@ class DeepIV:
         if X is None:
             cols = self.covariates
             clean = self.data[[self.y, self.treat] + self.instruments + cols].dropna()
-            X_raw = clean[cols].values.astype(np.float32)
+            X_raw = clean[cols].values.astype(np.float64)
         else:
-            X_raw = np.asarray(X, dtype=np.float32)
+            X_raw = np.asarray(X, dtype=np.float64)
 
         X_s = (X_raw - self._x_means) / self._x_stds
 

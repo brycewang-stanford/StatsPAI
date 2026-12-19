@@ -182,7 +182,7 @@ class _Fit:
 
     def predict(self, X: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         torch, _ = _check_torch()
-        Xs = (np.asarray(X, dtype=np.float32) - self.x_mean) / self.x_sd
+        Xs = (np.asarray(X, dtype=np.float64) - self.x_mean) / self.x_sd
         with torch.no_grad():
             y0, y1, logit = _forward(
                 self.net, torch.tensor(Xs, dtype=torch.float32, device=self.device)
@@ -198,7 +198,7 @@ class _Fit:
         """Effects at new covariates, or those of the training rows."""
         if X_new is None:
             return np.asarray(self.mu1 - self.mu0)
-        mu0, mu1, _ = self.predict(np.atleast_2d(np.asarray(X_new, dtype=np.float32)))
+        mu0, mu1, _ = self.predict(np.atleast_2d(np.asarray(X_new, dtype=np.float64)))
         return np.asarray(mu1 - mu0)
 
 
