@@ -77,6 +77,10 @@ Difference-in-differences and panels
   A synthetic control has none.
 - `sp.cate_pretrend_test`: the small-sample factor of the cluster-robust
   covariance counts every period effect, as `fixest` does. One was left out.
+- `sp.forest_group_effects` on a pooled forest scaled the variance of every
+  group by the full sample size, `n / (n - 1)`. It now counts the rows or
+  clusters of the group, as R `grf` with `subset=`. The old standard error
+  was 0.1% too small in groups of 400 rows and 10% in a group of five.
 
 Instrumental variables
 
@@ -105,6 +109,16 @@ Regression discontinuity and bunching
   its covariate-overlap table.
 - `sp.rd_multi_extrapolate`: the headline standard error shrank with the
   number of evaluation points. It is now the delta-method standard error.
+- `sp.kink_unified`, `sp.rd_multi_score` (`sp.multi_score_rd`),
+  `sp.rd_interference` and the `cdf_se` of `sp.rd_distribution` treated the
+  kernel weights as a variance model. Their standard errors were 14% to 78%
+  larger than the sampling variation in simulations. They are now the HC1
+  sandwich, as R `lm(weights=)` with `sandwich::vcovHC` and Stata
+  `regress [aw], vce(robust)`.
+- `sp.rdmc(cutoffs=)` with a shared running variable had the opposite error:
+  standard errors about 20% too small with the default kernel. It uses the
+  same sandwich now, and the `"ivw"` pooled estimate moves with the weights.
+  `sp.rdmc(cutoff_var=)` and `sp.rdms` do not change.
 
 Surrogates, proximal methods, machine learning
 
@@ -151,6 +165,9 @@ Time series, nonparametrics, quantiles, power
 - `sp.iv_bounds` warns when the endpoints cross under the stated `xu_sign`
   and records it in `model_info["crossed"]`. It swapped them silently. The
   numbers do not change.
+- `sp.bcf_ordinal` named a working paper that could not be found. The
+  reference is removed; the function chains binary fits, which is our own
+  construction.
 - The docstring of `sp.policy_weight_observed_prte` says that the weights are
   signed and not clipped.
 - `sp.stata` / `sp.from_stata`: long malformed commands are read in linear

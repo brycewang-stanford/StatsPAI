@@ -183,7 +183,7 @@ def rd_distribution(
         ``qte`` with bootstrap ``se`` / ``ci_lower`` / ``ci_upper``, and
         ``cdf_effect`` with ``cdf_se``, at each requested quantile.
 
-    .. versionchanged:: 1.60.1
+    .. versionchanged:: 1.61.0
        ``cdf_se`` is the heteroskedasticity-robust (HC1) sandwich of
        the kernel-weighted fit, ``(X'WX)^-1 X'W diag(e^2) W X (X'WX)^-1``
        times ``n/(n-k)`` with ``n`` the rows of positive weight. It equals

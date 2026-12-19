@@ -249,7 +249,7 @@
   "note": "Eight candidate covariates, h = 0.4 and 0.7, triangular kernel. The penalty rule is scikit-learn's (100 log-spaced penalties from alpha_max to alpha_max/1000, five consecutive folds, smallest mean test MSE); the R script replays that rule with glmnet as the solver, so what is independent is the solver and the post-selection fit, not the rule. This is cross-validated selection, not the rigorous-penalty double selection of hdm::rlassoEffect, which would select differently. The automatic bandwidth (StatsPAI's own rule of thumb) is not covered."
  },
  "kink_unified": {
-  "status": "bit-exact",
+  "status": "aligned",
   "reference": "R stats::lm with triangular weights + sandwich::vcovHC(type = 'HC1'), rdrobust::rdrobust (conventional; deriv = 0 and p = 1, deriv = 1) for the point estimates; Stata regress [aw], vce(robust)",
   "reference_versions": {
    "R": "R version 4.5.2 (2025-10-31)",

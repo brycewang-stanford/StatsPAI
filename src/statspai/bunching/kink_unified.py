@@ -78,7 +78,7 @@ def kink_unified(
     """
     Run RDD + RKD + Bunching on the same data.
 
-    .. versionchanged:: 1.60.1
+    .. versionchanged:: 1.61.0
        ``rdd_se`` and ``rkd_se`` are the heteroskedasticity-robust (HC1) sandwich of
        the kernel-weighted fit, ``(X'WX)^-1 X'W diag(e^2) W X (X'WX)^-1``
        times ``n/(n-k)`` with ``n`` the rows of positive weight. It equals

@@ -29,7 +29,7 @@ The standard error
 ------------------
 The HC1 sandwich of the kernel-weighted fit: (X'WX)^-1 X'W diag(e^2) W X
 (X'WX)^-1 times n / (n - k), n the number of rows with positive weight.
-Until 1.60.1 these functions reported s^2 (X'WX)^-1 with
+Up to 1.60.0 these functions reported s^2 (X'WX)^-1 with
 s^2 = sum(w e^2) / (sum(w) - k), which is not a variance of the estimator
 (14% to 78% above the sampling standard deviation in simulation).
 
@@ -199,6 +199,20 @@ def test_kink_unified_matches_stata_robust():
     assert res.rkd_effect == pytest.approx(q["kink"], rel=RTOL)
     assert res.rdd_se == pytest.approx(q["se_jump"], rel=RTOL)
     assert res.rkd_se == pytest.approx(q["se_kink"], rel=RTOL)
+
+
+def test_rdmc_shared_score_is_the_same_local_linear_fit():
+    """One cutoff and one bandwidth: the jump regression above, in R and Stata.
+
+    Up to 1.60.0 the standard error used the kernel weights as precision
+    weights, about 20% below the sampling standard deviation.
+    """
+    res = sp.rdmc(DF, y="y", x="x", cutoffs=[0.0], bandwidth=0.4)
+    (row,) = res.cutoff_results
+    for q in (HC1["kink"]["h04"], HC1_STATA["kink_h04"]):
+        assert row["n"] == q["n"]
+        assert row["estimate"] == pytest.approx(q["jump"], rel=RTOL)
+        assert row["se"] == pytest.approx(q["se_jump"], rel=RTOL)
 
 
 # ------------------------------------- sp.rd_multi_score / sp.multi_score_rd

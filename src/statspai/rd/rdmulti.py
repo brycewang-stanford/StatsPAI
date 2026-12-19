@@ -36,7 +36,7 @@ from scipy import stats
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
-from ._core import _kernel_fn
+from ._core import _kernel_fn, _kernel_wls_hc1
 
 #: Column holding the score minus the cutoff in the frames given to rdrobust.
 _XC = "__statspai_xc"
@@ -299,7 +299,7 @@ def _local_linear_rd(
     h: float,
     kernel: str = "triangular",
 ) -> Tuple[float, float, int]:
-    """Local linear RD estimate at cutoff c with bandwidth h."""
+    """Local linear RD estimate at cutoff c with bandwidth h (HC1 SE)."""
     x_centered = x - c
 
     # Kernel weights (canonical definition in ._core)
@@ -314,19 +314,10 @@ def _local_linear_rd(
 
     # Local linear: y = a + b*x + tau*D + delta*D*x
     X = np.column_stack([np.ones(len(x_m)), x_m, D_m, D_m * x_m])
-    # X'W without the n x n diagonal; row-major, as X.T @ diag(w) returns it,
-    # so the products below round the same way
-    XtW = np.ascontiguousarray(X.T * w_m)
-
     try:
-        XtWX = XtW @ X
-        XtWy = XtW @ y_m
-        beta = np.linalg.solve(XtWX, XtWy)
-        resid = y_m - X @ beta
-        sigma2 = np.sum(w_m * resid**2) / max(mask.sum() - 4, 1)
-        var_cov = sigma2 * np.linalg.inv(XtWX)
+        beta, cov = _kernel_wls_hc1(X, y_m, w_m)
         tau = beta[2]
-        se = np.sqrt(var_cov[2, 2])
+        se = np.sqrt(max(cov[2, 2], 0.0))
     except np.linalg.LinAlgError:  # pragma: no cover
         tau, se = np.nan, np.nan  # pragma: no cover
 
@@ -363,6 +354,13 @@ def rdmc(
       every threshold's local regression under a common rule-of-thumb
       bandwidth. For that design with the CCT bandwidth and robust
       inference, use ``sp.rdms(data, y, x1, cutoff1=[...])``.
+
+      .. versionchanged:: 1.61.0
+         The standard errors are the HC1 sandwich of the kernel-weighted
+         fit (R ``sandwich::vcovHC(lm(weights=), "HC1")``). They treated
+         the kernel weights as precision weights before and were about 20%
+         too small under a triangular kernel. The ``"ivw"`` pooled estimate
+         moves with them.
 
     Before 1.21 only the second was available, while the docstring claimed
     equivalence to ``rdmulti::rdmc()``. On a design with unit-specific

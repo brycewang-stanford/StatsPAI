@@ -90,7 +90,7 @@ def rd_multi_score(
     """
     Multi-score RDD: treatment if all running variables exceed cutoffs.
 
-    .. versionchanged:: 1.60.1
+    .. versionchanged:: 1.61.0
        The standard error is the heteroskedasticity-robust (HC1) sandwich of
        the kernel-weighted fit, ``(X'WX)^-1 X'W diag(e^2) W X (X'WX)^-1``
        times ``n/(n-k)`` with ``n`` the rows of positive weight. It equals
