@@ -2025,7 +2025,7 @@ BASELINE_CARDS: Dict[str, Dict[str, Any]] = {
     },
     "notch": {
         "example": (
-            "sp.notch(df, x='income', notch_point=50000, notch_size=0.10, "
+            "sp.notch(df, x='income', notch_point=50000, notch_size=0.02, t0=0.10, "
             "bin_width=500)"
         ),
         "tags": ["causal"],

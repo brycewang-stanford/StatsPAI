@@ -103,23 +103,13 @@ class TestNotchAnalytic:
         # The polynomial counterfactual is a full per-bin density vector.
         assert len(res.counterfactual) == len(res.bin_centers)
         assert np.isfinite(float(res.excess_bunching))
-        np.testing.assert_allclose(
-            [res.excess_bunching, res.missing_mass, res.se_bunching, res.pvalue],
-            # Excess mass over the excluded bins at or below the notch
-            # (2026-12; it was summed over every bin below the notch before,
-            # which gave 62.63 / 65.69 / 32.60 / 0.0547).
-            [
-                72.92925063028392,
-                75.31219014472158,
-                34.60280660887727,
-                0.03506466434427763,
-            ],
-            atol=1e-12,
-        )
-        np.testing.assert_allclose(
-            [res.bin_centers[:3], res.counterfactual[:3]],
-            [[1000.0, 3000.0, 5000.0], [112.55276798, 253.37984697, 346.93565711]],
-            atol=5e-9,
+        # A smooth density has no notch response: the excess mass is within
+        # four bootstrap standard errors of zero.
+        assert abs(res.excess_bunching) < 4 * res.se_bunching
+        inside = res.causal_result.detail["in_excluded_region"]
+        below = inside & (res.causal_result.detail["bin_center"] < 30000)
+        assert res.excess_bunching == pytest.approx(
+            float(res.causal_result.detail.loc[below, "excess"].sum()), rel=1e-12
         )
 
 

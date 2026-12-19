@@ -9,9 +9,12 @@ At a notch there is:
 1. Excess bunching just below the notch (people cluster to avoid the jump).
 2. A hole (missing mass) in the distribution just above the notch.
 
-The algorithm iteratively finds the marginal buncher x* such that
-the excess mass below equals the missing mass above, then converts
-this to a structural elasticity estimate.
+The upper end of the region that bunchers leave is found by moving it up one
+bin at a time, refitting the counterfactual each time, until the missing
+mass above the notch equals the excess mass below it. The share of people
+who stay in the strictly dominated range above the notch measures
+optimisation frictions, and scales the observed response to the response
+without frictions (Kleven and Waseem's "bunching-hole" method).
 
 References
 ----------
@@ -21,15 +24,18 @@ Elasticities: Theory and Evidence from Pakistan."
 QJE, 128(2), 669-723. [@kleven2013using]
 """
 
-from typing import Any, Optional, Tuple
+import warnings
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
 import pandas as pd
+from scipy import optimize
 from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import CausalResult
+from ..exceptions import AssumptionWarning, DataInsufficient, MethodIncompatibility
 
 # ======================================================================
 # NotchResult
@@ -43,13 +49,23 @@ class NotchResult(ResultProtocolMixin):
     Attributes
     ----------
     excess_bunching : float
-        Excess mass B in the bunching region (below the notch).
+        Excess mass B in the bunching region (at or below the notch).
     missing_mass : float
-        Missing mass H above the notch (the "hole").
+        Missing mass M between the notch and the upper end of the excluded
+        region (the "hole").
     marginal_buncher : float
-        Upper bound of the dominated region (x*).
+        Where the marginal buncher would be without the notch:
+        ``notch + B * bin_width / ((1 - a) * cf)``.
     elasticity : float or None
-        Structural elasticity estimate (if notch_size provided).
+        Elasticity implied by the marginal buncher (if notch_size provided).
+    friction_share : float or None
+        Share ``a`` of people left in the strictly dominated range (if
+        notch_size provided).
+    convergence_point : float or None
+        Upper end of the excluded region when it was estimated (the point
+        where missing mass equals excess mass); None when it was given.
+    se_marginal_buncher : float or None
+        Bootstrap standard error of the marginal buncher.
     se_bunching : float
         Bootstrap standard error of excess bunching.
     se_elasticity : float or None
@@ -113,6 +129,9 @@ class NotchResult(ResultProtocolMixin):
         n_obs: int,
         causal_result: CausalResult,
         notch_size: Optional[float] = None,
+        friction_share: Optional[float] = None,
+        convergence_point: Optional[float] = None,
+        se_marginal_buncher: Optional[float] = None,
     ) -> None:
         self.excess_bunching = excess_bunching
         self.missing_mass = missing_mass
@@ -130,6 +149,9 @@ class NotchResult(ResultProtocolMixin):
         self.n_obs = n_obs
         self.causal_result = causal_result
         self.notch_size = notch_size
+        self.friction_share = friction_share
+        self.convergence_point = convergence_point
+        self.se_marginal_buncher = se_marginal_buncher
 
     # ------------------------------------------------------------------
     # summary
@@ -146,9 +168,13 @@ class NotchResult(ResultProtocolMixin):
             "-" * 65,
             f"  Excess bunching (B)   : {self.excess_bunching:,.2f}"
             f"   (SE = {self.se_bunching:,.2f})",
-            f"  Missing mass (H)      : {self.missing_mass:,.2f}",
-            f"  Marginal buncher (x*) : {self.marginal_buncher:,.2f}",
+            f"  Missing mass (M)      : {self.missing_mass:,.2f}",
+            f"  Marginal buncher      : {self.marginal_buncher:,.2f}",
         ]
+        if self.convergence_point is not None:
+            lines.append(f"  Convergence point     : {self.convergence_point:,.2f}")
+        if self.friction_share is not None:
+            lines.append(f"  Friction share (a)    : {self.friction_share:.4f}")
 
         if self.elasticity is not None:
             lines.append(
@@ -257,7 +283,7 @@ class NotchResult(ResultProtocolMixin):
                 color="#27AE60",
                 linestyle=":",
                 linewidth=1.2,
-                label=f"x* = {self.marginal_buncher:,.0f}",
+                label=f"Marginal buncher ({self.marginal_buncher:,.0f})",
             )
 
         ax.set_xlabel("Running variable")
@@ -277,8 +303,8 @@ class NotchResult(ResultProtocolMixin):
         rows = [
             ("Notch point", f"{self.notch_point:,.2f}"),
             ("Excess bunching (B)", f"{self.excess_bunching:,.2f}"),
-            ("Missing mass (H)", f"{self.missing_mass:,.2f}"),
-            ("Marginal buncher (x*)", f"{self.marginal_buncher:,.2f}"),
+            ("Missing mass (M)", f"{self.missing_mass:,.2f}"),
+            ("Marginal buncher", f"{self.marginal_buncher:,.2f}"),
         ]
         if self.elasticity is not None:
             rows.append(("Elasticity", f"{self.elasticity:.4f}"))
@@ -320,72 +346,152 @@ class NotchResult(ResultProtocolMixin):
 # ======================================================================
 
 
-def _fit_counterfactual(
-    bin_centers: np.ndarray,
-    counts: np.ndarray,
-    exclude_mask: np.ndarray,
-    poly_order: int,
-    notch_point: float,
-    bin_width: float,
-) -> Tuple[np.ndarray, np.ndarray]:
-    """Fit counterfactual polynomial excluding the notch region."""
-    x_out = bin_centers[~exclude_mask]
-    y_out = counts[~exclude_mask]
+class _NotchFit(NamedTuple):
+    """One pass of the estimator over a vector of bin counts."""
 
-    # Normalise for numerical stability
-    x_norm = (x_out - notch_point) / bin_width
-    x_all_norm = (bin_centers - notch_point) / bin_width
-
-    coeffs = np.asarray(np.polyfit(x_norm, y_out, poly_order), dtype=float)
-    cf = np.asarray(np.polyval(coeffs, x_all_norm), dtype=float)
-    cf = np.maximum(cf, 0)
-    return cf, coeffs
+    excess: float  # B, over the excluded bins at or below the notch
+    missing: float  # M, over the excluded bins above the notch
+    upper: int  # bins above the notch that are excluded
+    converged: bool  # missing mass reached the excess mass
+    counterfactual: np.ndarray
+    height: float  # counterfactual count in the bin ending at the notch
+    friction: float  # share left in the dominated range (nan if unknown)
+    response: float  # move of the marginal buncher, frictions removed
+    observed_response: float  # the same without the friction correction
 
 
-def _find_marginal_buncher(
-    bin_centers: np.ndarray,
-    counts: np.ndarray,
-    counterfactual: np.ndarray,
-    notch_point: float,
-    bin_width: float,
-    exclude_mask: Optional[np.ndarray] = None,
-) -> Tuple[float, float, float]:
+class _NotchDesign:
+    """Bins around the notch and the polynomial fits for every upper end.
+
+    Bin ``k`` is ``(notch + (k - 1) w, notch + k w]``: the notch is the
+    closed upper end of bin 0, so people exactly at the notch, who pay the
+    low rate, are on the low side.
     """
-    Iteratively find x* such that excess bunching = missing mass.
 
-    Starting just above the notch, shift the upper bound until the
-    integral of the counterfactual above the notch (up to x*) minus
-    observed equals the excess bunching below.
+    def __init__(
+        self, bins: np.ndarray, lower: int, upper: Optional[int], poly: int
+    ) -> None:
+        self.bins = bins
+        self.below = (bins >= lower) & (bins <= 0)
+        self.above = bins > 0
+        self.zero = int(np.flatnonzero(bins == 0)[0])
+        self.poly = poly
+        self.forced = upper
+        scale = float(np.abs(bins).max()) or 1.0
+        self.V = np.polynomial.chebyshev.chebvander(bins / scale, poly)
+        self._maps: Dict[int, np.ndarray] = {}
+        if upper is None:
+            self.candidates: List[int] = [
+                int(u)
+                for u in bins[self.above]
+                if u < bins.max() and (~self._excluded(int(u))).sum() > poly + 1
+            ]
+        else:
+            self.candidates = [upper]
+        n_left = (
+            int((~self._excluded(self.candidates[0])).sum()) if (self.candidates) else 0
+        )
+        if n_left <= poly + 1:
+            raise DataInsufficient(
+                "sp.notch: too few bins outside the excluded region for a "
+                f"polynomial of order {poly}.",
+                recovery_hint="Lower poly_order, use narrower bins or a "
+                "narrower exclude_range.",
+                diagnostics={"n_bins": int(len(bins)), "n_bins_used": n_left},
+            )
 
-    The excess mass is summed over the excluded bins at or below the
-    notch, Kleven and Waseem's ``[z_L, z*]``. The bins outside the excluded
-    range are the sample the counterfactual was fitted to; their residuals
-    are estimation noise, not bunching. (Until 2026-12 every bin below the
-    notch entered the sum.)
+    def _excluded(self, upper: int) -> np.ndarray:
+        return np.asarray(self.below | (self.above & (self.bins <= upper)))
+
+    def counterfactual(self, counts: np.ndarray, upper: int) -> np.ndarray:
+        if upper not in self._maps:
+            keep = ~self._excluded(upper)
+            q, r = np.linalg.qr(self.V[keep])
+            full = np.zeros((self.V.shape[1], len(self.bins)))
+            full[:, keep] = np.linalg.solve(r, q.T)
+            self._maps[upper] = full
+        return np.asarray(self.V @ (self._maps[upper] @ counts))
+
+    def fit(self, counts: np.ndarray, width: float, dominated: int) -> _NotchFit:
+        """Kleven and Waseem's equation (13) and the search for z_U.
+
+        ``dominated`` is the last bin of the strictly dominated range (0
+        when the size of the notch is unknown).
+        """
+        path = []
+        chosen = None
+        for u in self.candidates:
+            cf = self.counterfactual(counts, u)
+            gap = counts - cf
+            excess = float(gap[self.below].sum())
+            missing = float(-gap[self.above & (self.bins <= u)].sum())
+            path.append((excess, missing, u, cf))
+            if self.forced is None and missing >= excess:
+                # Missing mass jumps past the excess mass between two bins.
+                # The last bin before the jump is kept, as bunchit does.
+                chosen = path[-2] if len(path) > 1 else path[-1]
+                break
+        converged = chosen is not None
+        if chosen is None:
+            chosen = min(path, key=lambda q: abs(q[0] - q[1]))
+        excess, missing, upper, cf = chosen
+        height = float(cf[self.zero])
+        friction = float("nan")
+        if dominated > 0:
+            range_ = self.above & (self.bins <= dominated)
+            stay = float(cf[range_].sum())
+            friction = float(counts[range_].sum()) / stay if stay > 0 else np.nan
+        moved = max(excess, 0.0) * width / height if height > 0 else float("nan")
+        full = moved
+        if dominated > 0:
+            full = moved / (1.0 - friction) if friction < 1.0 else float("nan")
+        return _NotchFit(
+            excess, missing, int(upper), converged, cf, height, friction, full, moved
+        )
+
+
+def _reduced_form_elasticity(move: float, dt: float, t0: float) -> float:
+    """Elasticity with respect to the implicit marginal net-of-tax rate.
+
+    ``move`` is the response of the marginal buncher over the notch point.
+    The notch is read as a kink with the marginal rate that would cost the
+    same over the interval, by the trapezoid rule: Kleven and Waseem's
+    equation (12), ``move^2 / (dt / (1 - t0))``, divided by ``2 + move``.
     """
-    below = bin_centers <= notch_point
-    if exclude_mask is not None:
-        below = below & exclude_mask
-    excess_B = float(np.sum(counts[below] - counterfactual[below]))
-    excess_B = max(excess_B, 0)
+    return move**2 / (2.0 + move) / (dt / (1.0 - t0))
 
-    above_idx = np.where(bin_centers > notch_point)[0]
-    if len(above_idx) == 0:
-        return notch_point + bin_width, excess_B, 0.0
 
-    cumulative_hole = 0.0
-    x_star = bin_centers[above_idx[-1]]
+def _parametric_elasticity(move: float, dt: float, t0: float) -> float:
+    """Solve Kleven and Waseem's equation (5) (proportional notch) for e.
 
-    for idx in above_idx:
-        gap = counterfactual[idx] - counts[idx]
-        if gap > 0:
-            cumulative_hole += gap
-        if cumulative_hole >= excess_B:
-            x_star = bin_centers[idx]
-            break
+    The marginal buncher with quasi-linear, iso-elastic utility is
+    indifferent between the notch point and the best interior point. Zero
+    when the response does not exceed the dominated range, which people
+    leave at any elasticity.
+    """
+    if not np.isfinite(move):
+        return float("nan")
+    ratio = 1.0 / (1.0 + move)
+    keep = 1.0 - dt / (1.0 - t0)
 
-    missing_H = cumulative_hole
-    return float(x_star), excess_B, float(missing_H)
+    def gain(e: float) -> float:
+        return float(
+            ratio
+            - ratio ** (1.0 + 1.0 / e) / (1.0 + 1.0 / e)
+            - keep ** (1.0 + e) / (1.0 + e)
+        )
+
+    if ratio >= keep:
+        return 0.0
+    hi = 1.0
+    while gain(hi) < 0 and hi < 1e4:
+        hi *= 2.0
+    lo = hi / 2.0
+    while gain(lo) > 0 and lo > 1e-8:
+        lo /= 2.0
+    if gain(lo) * gain(hi) > 0:
+        return float("nan")
+    return float(optimize.brentq(gain, lo, hi, xtol=1e-14, rtol=1e-13))
 
 
 # ======================================================================
@@ -400,51 +506,64 @@ def notch(
     notch_size: Optional[float] = None,
     bin_width: float = 500,
     poly_order: int = 7,
-    exclude_range: Optional[Tuple[float, float]] = None,
+    exclude_range: Optional[Tuple[Optional[float], Optional[float]]] = None,
     n_boot: int = 500,
     seed: int = 42,
     alpha: float = 0.05,
+    t0: float = 0.0,
+    elasticity_method: str = "reduced_form",
 ) -> NotchResult:
     """
     Bunching at Notches estimator (Kleven & Waseem 2013).
 
-    Estimates behavioural responses to a notch (discontinuous jump)
-    in a tax or benefit schedule by comparing the observed
-    distribution to a counterfactual polynomial.
+    Estimates behavioural responses to a notch, a threshold where the
+    **average** tax rate jumps, by comparing the observed distribution with
+    a counterfactual polynomial.
 
     Parameters
     ----------
     data : pd.DataFrame
-        Input dataset.
+        Input dataset. The counterfactual is fitted to all of it: pass the
+        rows within a window around the notch.
     x : str
         Running variable name (e.g., 'income').
     notch_point : float
-        Location of the notch in the running variable.
+        Location of the notch. People exactly at the notch are on the low-tax
+        side.
     notch_size : float, optional
-        Size of the discontinuous jump (delta-tau). If provided,
-        a structural elasticity is estimated.
+        Jump of the average tax rate at the notch (``t1 - t0``). Needed for
+        the dominated range, the friction share and the elasticity.
     bin_width : float, default 500
-        Bin width for the histogram.
+        Bin width for the histogram. Bins are ``(notch + (k-1) w,
+        notch + k w]``.
     poly_order : int, default 7
         Polynomial order for the counterfactual distribution.
     exclude_range : tuple of (float, float), optional
-        Range around the notch to exclude from the counterfactual fit.
-        If None, defaults to (notch_point - 3*bin_width,
-        notch_point + 5*bin_width).
+        Range around the notch left out of the counterfactual fit. The lower
+        end is read off the histogram (default ``notch_point - 3 *
+        bin_width``). The upper end is estimated when the range is None or
+        its second element is None; a number fixes it.
     n_boot : int, default 500
-        Number of bootstrap replications for standard errors.
+        Number of bootstrap replications for standard errors. Observations
+        are resampled and the upper end is estimated again in each draw.
     seed : int, default 42
         Random seed for reproducibility.
     alpha : float, default 0.05
         Significance level.
+    t0 : float, default 0.0
+        Average tax rate at or below the notch.
+    elasticity_method : {'reduced_form', 'parametric'}, default 'reduced_form'
+        ``'reduced_form'`` reads the notch as the kink that costs the same.
+        ``'parametric'`` solves the indifference condition of the marginal
+        buncher under quasi-linear, iso-elastic utility (equation 5 of
+        Kleven and Waseem).
 
     Returns
     -------
     NotchResult
-        Result object with excess_bunching, missing_mass,
-        marginal_buncher, elasticity (if notch_size given),
-        bootstrap SEs, and methods for .summary(), .plot(), and
-        Jupyter HTML display.
+        Result object with excess_bunching, missing_mass, marginal_buncher,
+        friction_share and elasticity (if notch_size given), bootstrap SEs,
+        and methods for .summary(), .plot(), and Jupyter HTML display.
 
     Examples
     --------
@@ -452,147 +571,212 @@ def notch(
     >>> import pandas as pd
     >>> import statspai as sp
     >>> rng = np.random.default_rng(0)
-    >>> income = rng.normal(50000, 12000, 5000)
-    >>> shift = rng.uniform(0, 1, 5000) < 0.3
-    >>> income[shift & (income > 50000) & (income < 53000)] = 49800
-    >>> df = pd.DataFrame({'income': income})
-    >>> result = sp.notch(df, x='income', notch_point=50000,
-    ...                   notch_size=0.10, bin_width=500, n_boot=50)
-    >>> isinstance(result.summary(), str)
+    >>> z = rng.uniform(8000, 12000, 40000)
+    >>> # the average tax rate goes from 10% to 13% at 10,000; 80% of the
+    >>> # people up to 10,600 move to the notch
+    >>> moves = (z > 10000) & (z <= 10600) & (rng.uniform(size=40000) < 0.8)
+    >>> z[moves] = 10000
+    >>> df = pd.DataFrame({'income': z})
+    >>> result = sp.notch(df, x='income', notch_point=10000, t0=0.10,
+    ...                   notch_size=0.03, bin_width=50, poly_order=3,
+    ...                   exclude_range=(9950, None), n_boot=50)
+    >>> bool(abs(result.marginal_buncher - 10600) < 60)
+    True
+    >>> bool(abs(result.friction_share - 0.2) < 0.03)
     True
     >>> fig, ax = result.plot()  # doctest: +SKIP
 
     Notes
     -----
-    The algorithm:
-    1. Bin the running variable with given bin_width.
-    2. Exclude the notch region and fit a polynomial counterfactual.
-    3. Excess bunching B = observed - counterfactual over the excluded
-       bins at or below the notch.
-    4. Missing mass H = counterfactual - observed above the notch.
-    5. Find marginal buncher x* where cumulative H >= B.
-    6. Elasticity e = (x* - z*) / (z* * dt) if notch_size given.
+    1. Counts per bin are regressed on a polynomial, leaving out the bins
+       between the lower end and an upper end ``z_U``.
+    2. The excess mass ``B`` is observed minus counterfactual over the
+       excluded bins at or below the notch, the missing mass ``M``
+       counterfactual minus observed over those above.
+    3. ``z_U`` starts at the first bin above the notch and moves up, with a
+       new fit each time, until ``M`` reaches ``B``. The last bin before
+       ``M`` passes ``B`` is used. A warning says so when that never
+       happens (the bin where the two are closest is used) and when ``M``
+       is still below half of ``B`` in that last bin.
+    4. With ``notch_size``, nobody should be between the notch and ``z_D =
+       notch * (1 - t0) / (1 - t0 - notch_size)``: they would consume more
+       and work less at the notch. The share ``a`` still there (observed
+       over counterfactual count, whole bins) measures frictions.
+    5. The marginal buncher is ``notch + B * bin_width / ((1 - a) * cf)``,
+       ``cf`` the counterfactual count in the bin that ends at the notch.
+       Without ``notch_size`` ``a`` is set to 0, which understates the
+       response when there are frictions.
+
+    Estimates equal R ``bunching::bunchit(notch = TRUE, binv = "max",
+    correct = FALSE)``. Its elasticity uses the response without the friction
+    correction, reported here as ``model_info['elasticity_observed']``;
+    ``elasticity`` uses the corrected one. ``model_info[
+    'elasticity_convergence']`` uses ``z_U``, Kleven and Waseem's upper
+    bound. No integration-constraint correction is applied.
+
+    .. versionchanged:: 1.61.0
+       The upper end of the excluded region is estimated (it was fixed at
+       ``notch_point + 5 * bin_width``), the marginal buncher comes from the
+       excess mass and the friction share (it was the bin where the positive
+       gaps of one fixed fit added up to ``B``, and could be the last bin of
+       the data), and the elasticity follows the paper (it was ``(x* - z*) /
+       (z* dt)``, which is not an elasticity of any tax rate). Bins are
+       aligned with the notch and closed on the right, so a mass exactly at
+       the notch counts as bunching and not as part of the hole.
     """
     check_columns(data, {"x": x}, function="sp.notch")
+    if elasticity_method not in ("reduced_form", "parametric"):
+        raise MethodIncompatibility(
+            f"sp.notch: unknown elasticity_method {elasticity_method!r}.",
+            recovery_hint="Use 'reduced_form' or 'parametric'.",
+        )
+    if not bin_width > 0:
+        raise MethodIncompatibility(
+            f"sp.notch: bin_width must be positive; got {bin_width}.",
+            recovery_hint="Use a width in the units of the running variable.",
+        )
+    has_size = notch_size is not None and notch_size > 0 and notch_point > 0
+    dt = float(notch_size) if has_size and notch_size is not None else 0.0
+    if has_size and not (0 <= t0 < 1 and t0 + dt < 1):
+        raise MethodIncompatibility(
+            f"sp.notch: tax rates t0={t0} and t0 + notch_size={t0 + dt} must "
+            "lie in [0, 1).",
+            recovery_hint="notch_size is the jump of the average tax rate, "
+            "as a fraction.",
+        )
 
     z = data[x].dropna().values.astype(np.float64)
     n = len(z)
 
     # ------------------------------------------------------------------
-    # 1. Create histogram
+    # 1. Bins (notch + (k - 1) w, notch + k w]
     # ------------------------------------------------------------------
-    # Range: extend well beyond the notch
-    z_min = np.floor(z.min() / bin_width) * bin_width
-    z_max = np.ceil(z.max() / bin_width) * bin_width
-    bins = np.arange(z_min, z_max + bin_width / 2, bin_width)
-    bin_centers = (bins[:-1] + bins[1:]) / 2
-    counts, _ = np.histogram(z, bins=bins)
-    counts = counts.astype(np.float64)
+    if n == 0 or not (z.min() <= notch_point < z.max()):
+        raise DataInsufficient(
+            "sp.notch: the data must lie on both sides of the notch.",
+            recovery_hint="Check notch_point and the units of the running " "variable.",
+            diagnostics={"n": int(n)},
+        )
+    steps = (z - notch_point) / bin_width
+    nearest = np.rint(steps)
+    # a value on an edge up to rounding belongs to the bin it closes
+    steps = np.where(np.abs(steps - nearest) < 1e-9, nearest, steps)
+    k = np.ceil(steps).astype(int)
+    if nearest.min() == steps.min() < 0:
+        # A window such as z >= 8000 starts on an edge: those people open
+        # the first bin instead of forming one of their own.
+        k[steps == steps.min()] += 1
+    k_lo = min(int(k.min()), 0)
+    counts = np.bincount(k - k_lo).astype(np.float64)
+    bins = np.arange(k_lo, k_lo + len(counts))
+    bin_centers = notch_point + (bins - 0.5) * bin_width
 
     # ------------------------------------------------------------------
-    # 2. Define excluded region
+    # 2. Excluded region
     # ------------------------------------------------------------------
-    if exclude_range is None:
-        exc_lo = notch_point - 3 * bin_width
-        exc_hi = notch_point + 5 * bin_width
-    else:
-        exc_lo, exc_hi = exclude_range
-
-    exclude_mask = (bin_centers >= exc_lo) & (bin_centers <= exc_hi)
-
-    # ------------------------------------------------------------------
-    # 3. Fit counterfactual
-    # ------------------------------------------------------------------
-    cf, coeffs = _fit_counterfactual(
-        bin_centers,
-        counts,
-        exclude_mask,
-        poly_order,
-        notch_point,
-        bin_width,
-    )
+    exc_lo: float = notch_point - 3 * bin_width
+    exc_hi: Optional[float] = None
+    if exclude_range is not None:
+        if exclude_range[0] is not None:
+            exc_lo = float(exclude_range[0])
+        if exclude_range[1] is not None:
+            exc_hi = float(exclude_range[1])
+    in_low = bins[(bin_centers >= exc_lo) & (bins <= 0)]
+    lower = int(in_low.min()) if len(in_low) else 0
+    upper: Optional[int] = None
+    if exc_hi is not None:
+        in_high = bins[(bins > 0) & (bin_centers <= exc_hi)]
+        upper = int(in_high.max()) if len(in_high) else 0
 
     # ------------------------------------------------------------------
-    # 4. Compute excess bunching, missing mass, marginal buncher
+    # 3. Estimate
     # ------------------------------------------------------------------
-    x_star, excess_B, missing_H = _find_marginal_buncher(
-        bin_centers,
-        counts,
-        cf,
-        notch_point,
-        bin_width,
-        exclude_mask,
-    )
+    z_dom = notch_point * (1.0 - t0) / (1.0 - t0 - dt) if has_size else notch_point
+    dominated = int(np.ceil((z_dom - notch_point) / bin_width - 1e-9))
+    design = _NotchDesign(bins, lower, upper, poly_order)
+    est = design.fit(counts, bin_width, dominated)
+    cf = est.counterfactual
+    z_upper = notch_point + est.upper * bin_width
+    exclude_mask = design._excluded(est.upper)
+    x_star = float(notch_point + est.response)
 
-    if excess_B > 0 and missing_H < excess_B:
-        import warnings
+    def _elasticity(response: float) -> float:
+        fn = (
+            _parametric_elasticity
+            if elasticity_method == "parametric"
+            else _reduced_form_elasticity
+        )
+        return fn(response / notch_point, dt, t0)
 
-        from ..exceptions import AssumptionWarning
+    elasticity = _elasticity(est.response) if has_size else None
 
+    problems = []
+    if upper is None and not est.converged:
+        problems.append(
+            f"the missing mass above the notch ({est.missing:.1f}) never "
+            f"reaches the excess mass below it ({est.excess:.1f}), so the "
+            f"upper end of the excluded region ({z_upper:g}) is only where "
+            "the two are closest"
+        )
+    if (
+        upper is None
+        and est.converged
+        and 0 < est.excess
+        and (est.missing < 0.5 * est.excess)
+    ):
+        problems.append(
+            f"the missing mass jumps from {est.missing:.1f} past the excess "
+            f"mass ({est.excess:.1f}) within one bin, so the upper end "
+            f"({z_upper:g}) does not balance the two"
+        )
+    if est.excess <= 0:
+        problems.append("there is no excess mass below the notch")
+    if has_size and not est.friction < 1.0:
+        problems.append(
+            "the dominated range holds at least as many people as the "
+            f"counterfactual (share {est.friction:.2f}), so there is no hole "
+            "and the marginal buncher is not identified"
+        )
+    elif has_size and est.friction < 0.0:
+        problems.append(
+            "the counterfactual is negative above the notch (friction share "
+            f"{est.friction:.2f})"
+        )
+    if has_size and est.friction < 1.0 and x_star < z_dom and est.excess > 0:
+        problems.append(
+            f"the marginal buncher ({x_star:g}) lies inside the dominated "
+            f"range, which ends at {z_dom:g}"
+        )
+    if problems:
         warnings.warn(
-            "sp.notch: the missing mass above the notch "
-            f"({missing_H:.1f}) never reaches the excess mass below it "
-            f"({excess_B:.1f}), so the marginal buncher is not identified; "
-            "the value returned is the last bin of the data "
-            f"({x_star:g}) and the elasticity built on it is not an "
-            "estimate. Check `exclude_range`, `poly_order` and the range "
-            "of the data passed in.",
+            "sp.notch: "
+            + "; ".join(problems)
+            + ". Check `exclude_range`, `poly_order`, `notch_size`, `t0` and "
+            "the range of the data passed in.",
             AssumptionWarning,
             stacklevel=2,
         )
 
     # ------------------------------------------------------------------
-    # 5. Elasticity
+    # 4. Bootstrap standard errors: resampling observations is a
+    #    multinomial draw of the bin counts
     # ------------------------------------------------------------------
-    elasticity = None
-    if notch_size is not None and notch_size > 0 and notch_point > 0:
-        dx = x_star - notch_point
-        if dx > 0:
-            elasticity = dx / (notch_point * notch_size)
-        else:
-            elasticity = 0.0
+    rng = np.random.default_rng(seed)
+    draws = [
+        design.fit(d.astype(np.float64), bin_width, dominated)
+        for d in rng.multinomial(n, counts / n, size=int(n_boot))
+    ]
 
-    # ------------------------------------------------------------------
-    # 6. Bootstrap standard errors
-    # ------------------------------------------------------------------
-    rng = np.random.RandomState(seed)
-    boot_B = np.zeros(n_boot)
-    boot_elast = np.zeros(n_boot) if elasticity is not None else None
+    def _sd(values: List[float]) -> float:
+        v = np.asarray(values, dtype=float)
+        v = v[np.isfinite(v)]
+        return float(np.std(v, ddof=1)) if len(v) > 1 else float("nan")
 
-    for b in range(n_boot):
-        z_b = rng.choice(z, size=n, replace=True)
-        counts_b, _ = np.histogram(z_b, bins=bins)
-        counts_b = counts_b.astype(np.float64)
-
-        cf_b, _ = _fit_counterfactual(
-            bin_centers,
-            counts_b,
-            exclude_mask,
-            poly_order,
-            notch_point,
-            bin_width,
-        )
-        x_star_b, B_b, _ = _find_marginal_buncher(
-            bin_centers,
-            counts_b,
-            cf_b,
-            notch_point,
-            bin_width,
-            exclude_mask,
-        )
-        boot_B[b] = B_b
-
-        if (
-            boot_elast is not None
-            and notch_size is not None
-            and notch_size > 0
-            and notch_point > 0
-        ):
-            dx_b = x_star_b - notch_point
-            boot_elast[b] = max(dx_b / (notch_point * notch_size), 0)
-
-    se_B = float(np.std(boot_B, ddof=1))
-    se_elast = float(np.std(boot_elast, ddof=1)) if boot_elast is not None else None
+    excess_B, missing_M = est.excess, est.missing
+    se_B = _sd([d.excess for d in draws])
+    se_x_star = _sd([d.response for d in draws])
+    se_elast = _sd([_elasticity(d.response) for d in draws]) if has_size else None
+    n_boot_unidentified = int(sum(not np.isfinite(d.response) for d in draws))
 
     # ------------------------------------------------------------------
     # 7. Inference
@@ -601,7 +785,7 @@ def notch(
         z_stat = excess_B / se_B
         pvalue = float(2 * sp_stats.norm.sf(abs(z_stat)))
     else:
-        pvalue = 0.0
+        pvalue = float("nan")
 
     z_crit = sp_stats.norm.ppf(1 - alpha / 2)
     ci = (excess_B - z_crit * se_B, excess_B + z_crit * se_B)
@@ -619,19 +803,39 @@ def notch(
         }
     )
 
-    model_info = {
+    model_info: Dict[str, Any] = {
         "notch_point": notch_point,
         "notch_size": notch_size,
+        "t0": t0,
         "bin_width": bin_width,
         "poly_order": poly_order,
-        "exclude_range": (exc_lo, exc_hi),
-        "excess_bunching": float(excess_B),
-        "missing_mass": float(missing_H),
-        "marginal_buncher": float(x_star),
+        "exclude_range": (notch_point + (lower - 1) * bin_width, z_upper),
+        "upper_estimated": upper is None,
+        "upper_converged": bool(est.converged) if upper is None else None,
+        "excess_bunching": excess_B,
+        "excess_bunching_normalized": excess_B / est.height,
+        "missing_mass": missing_M,
+        "counterfactual_at_notch": est.height,
+        "marginal_buncher": x_star,
+        "se_marginal_buncher": se_x_star,
+        "n_boot": int(n_boot),
+        "n_boot_unidentified": n_boot_unidentified,
         "design": "notch",
     }
-    if elasticity is not None:
-        model_info["elasticity"] = float(elasticity)
+    if has_size:
+        model_info.update(
+            {
+                "dominated_region_end": z_dom,
+                "friction_share": est.friction,
+                "se_friction_share": _sd([d.friction for d in draws]),
+                "elasticity": elasticity,
+                "elasticity_method": elasticity_method,
+                "elasticity_observed": _elasticity(est.observed_response),
+                "elasticity_convergence": (
+                    _elasticity(z_upper - notch_point) if upper is None else None
+                ),
+            }
+        )
 
     cr = CausalResult(
         method="Bunching at Notch (Kleven & Waseem 2013)",
@@ -649,7 +853,7 @@ def notch(
 
     return NotchResult(
         excess_bunching=float(excess_B),
-        missing_mass=float(missing_H),
+        missing_mass=float(missing_M),
         marginal_buncher=float(x_star),
         elasticity=elasticity,
         se_bunching=se_B,
@@ -664,6 +868,9 @@ def notch(
         n_obs=n,
         causal_result=cr,
         notch_size=notch_size,
+        friction_share=est.friction if has_size else None,
+        convergence_point=z_upper if upper is None else None,
+        se_marginal_buncher=se_x_star,
     )
 
 

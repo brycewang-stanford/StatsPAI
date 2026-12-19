@@ -21,8 +21,9 @@ What differs by definition (stated, not papered over)
   StatsPAI's own output and matches it; StatsPAI's headline is 3% larger here.
 * Standard errors. bunchit resamples residuals of the binned regression,
   StatsPAI resamples observations. Not compared.
-* Elasticities, and for notches the marginal buncher: different formulas.
-  Not compared.
+* The kink elasticity: a different formula. Not compared. The notch
+  elasticity, marginal buncher and friction share are compared in
+  ``test_notch_kw_R_parity.py``.
 
 Tolerances are absolute, set by bunchit's rounding to nine decimals: 5e-9 on
 B and the counterfactual, 5e-9 on the ratio.
@@ -109,27 +110,18 @@ def test_notch_excess_mass_and_counterfactual(key):
     assert res.excess_bunching == pytest.approx(ref["B"], abs=ATOL)
 
 
-def test_notch_warns_when_marginal_buncher_is_not_identified():
-    """Here the hole above the notch is smaller than the excess mass below.
-
-    The search for the marginal buncher then runs to the last bin of the
-    data; the function says so instead of returning that bin silently.
+def test_notch_warns_when_no_upper_end_balances_the_masses():
+    """The hole here is smaller than the excess mass. The search stops only
+    when the polynomial extrapolates over a handful of bins and the missing
+    mass jumps from below zero past the excess mass.
     """
     lo, hi = R["window"]
     inside = DF[(DF["earn"] > lo) & (DF["earn"] <= hi)]
-    with pytest.warns(sp.AssumptionWarning, match="marginal buncher"):
+    with pytest.warns(sp.AssumptionWarning, match="does not balance"):
         res = sp.notch(
-            inside,
-            x="earn",
-            notch_point=ZSTAR,
-            bin_width=WIDTH,
-            poly_order=5,
-            exclude_range=tuple(R["notch"]["p5"]["exclude"]),
-            n_boot=5,
-            seed=0,
+            inside, x="earn", notch_point=ZSTAR, bin_width=WIDTH, poly_order=5, n_boot=5
         )
-    assert res.missing_mass < res.excess_bunching
-    assert res.marginal_buncher == pytest.approx(res.bin_centers[-1])
+    assert res.missing_mass < 0.5 * res.excess_bunching
 
 
 def test_general_bunching_excess_mass_numerator():
