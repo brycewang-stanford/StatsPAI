@@ -1,0 +1,231 @@
+{
+ "mad_sd": {
+  "status": "bit-exact",
+  "reference": "R stats::mad (median absolute deviation, constant 1.4826)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "1e-14 relative (observed 0 to 2e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_R_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_R.json"
+  ],
+  "note": "Four columns of bayes1_data.csv (continuous, skewed, integer counts with ties), an odd-length sample, and the column-wise call on a DataFrame. A descriptive statistic: there is no standard error."
+ },
+ "bayes_conjugate": {
+  "status": "bit-exact",
+  "reference": "R Bolstad::binobp / poisgamp / normnp, binom::binom.bayes, bayesrules::summarize_beta_binomial / summarize_gamma_poisson / summarize_normal_normal; under the Jeffreys priors EnvStats::eexp, stats::t.test, EnvStats::varTest; metafor::rma(method = 'FE')",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "Bolstad": "0.2.42",
+   "binom": "1.1.2",
+   "bayesrules": "0.0.3",
+   "EnvStats": "4.0.1",
+   "metafor": "5.0.1"
+  },
+  "tolerance": "posterior means, standard deviations and 2.5 / 50 / 97.5% quantiles 1e-10 relative (observed 0 to 8e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_R_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_R.json"
+  ],
+  "note": "All four models. Binomial: successes out of trials with a Beta(2, 3) prior (Bolstad, bayesrules), and 0/1 outcomes under the Jeffreys prior, whole sample and by= groups (binom.bayes, central interval). Poisson: Gamma(2, 4) prior with unit exposure (Bolstad: mean, sd, quantiles, updated parameters) and with exposure= (bayesrules: updated parameters, mean, sd). Exponential under the Jeffreys prior: the posterior quantiles are the exact confidence limits of the rate (EnvStats::eexp). Normal with known sigma and a N(0.5, 2^2) prior (Bolstad, bayesrules); normal with unknown variance under the Jeffreys prior, where the posterior of the mean is the t interval and that of the variance the chi-square interval; one standard error per observation with a flat prior, the fixed-effect estimate (metafor). NOT compared with R: the log marginal likelihood, the proper normal-inverse-gamma prior of the unknown-variance model, prob() and predictive(), which are scipy distributions of the updated parameters."
+ },
+ "savage_dickey": {
+  "status": "bit-exact",
+  "reference": "R bayesics::lm_b(prior = 'conjugate') + bayesics::bayes_factors (Savage-Dickey ratio per coefficient)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesics": "3.1.2"
+  },
+  "tolerance": "Bayes factors 1e-10 relative (observed 2e-15 to 4e-15) over ten orders of magnitude; posterior means of the fitted model 1e-11",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_R_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_R.json"
+  ],
+  "note": "sp.bayes_regress(model='conjugate') with two normal-inverse-gamma priors (zero-mean with variance 25 and IG(4/2, 3/2); non-zero means with unequal variances and IG(6/2, 2.5/2)), three coefficients each, restriction at zero. bayesics reports the ratio in favour of the alternative, StatsPAI bf01; the test inverts. This is the 'exact' estimator (two Student-t densities). NOT covered by a reference: the Rao-Blackwell estimator of the normal and probit models, the kernel estimator used otherwise, and value != 0; those have exact-posterior tests in test_bayes_regress_exact_posterior.py and test_bayes_extensions_exact_posterior.py."
+ },
+ "bayes_factor": {
+  "status": "bit-exact",
+  "reference": "R MCMCpack::BayesFactor and PostProbMod on MCMCregress(marginal.likelihood = 'Laplace') fits; bridgesampling::bf and post_prob",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MCMCpack": "1.7.2",
+   "bridgesampling": "1.2.1",
+   "numDeriv": "2016.8.1.1"
+  },
+  "tolerance": "log Bayes factors and posterior model probabilities 1e-12 relative given the same log marginal likelihoods; end to end with StatsPAI's own Laplace marginal likelihoods 1e-4 absolute on the log scale against MCMCpack (observed 2.5e-5) and 1e-6 against a tight recomputation in R (observed 1.1e-7)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_R_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_R.json"
+  ],
+  "note": "Three nested normal regressions with the independent prior beta ~ N(0, 25 I), sigma2 ~ IG(2, 1.5). (1) The function's own arithmetic: fed MCMCpack's three log marginal likelihoods, the log Bayes factor matrix, the posterior model probabilities under equal prior odds (PostProbMod) and under prior odds 0.5 / 0.3 / 0.2 (bridgesampling::post_prob) agree to rounding. (2) End to end, sp.bayes_factor(fit1, fit2, fit3, method='laplace'): the Laplace approximation is numerical on both sides. MCMCpack's optimiser stops 2.5e-5 short on the largest model; a recomputation in R with Newton steps to the mode and a Richardson Hessian is within 1.1e-7 of StatsPAI on all three, so the residual is the reference's. The Chib, bridge and Gelfand-Dey marginal likelihoods are Monte Carlo and are not compared here; the closed-form marginal likelihood of model='conjugate' has no R counterpart that was found."
+ },
+ "bayes_bootstrap": {
+  "status": "bit-exact",
+  "reference": "R bayesboot::bayesboot(use.weights = TRUE), on the Dirichlet weights bayesboot drew",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesboot": "0.2.3"
+  },
+  "tolerance": "every draw, posterior means, standard deviations and 2.5 / 97.5% quantiles 1e-9 relative for the regression (observed 4e-15) and 1e-12 for the weighted mean",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_R_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_R.json"
+  ],
+  "note": "The statistic handed to bayesboot records the weight vectors it receives (80 draws for least squares of y on x1, x2 with heteroskedastic errors; 40 for a weighted mean); StatsPAI is run on the same weights through weight_draws=. Compared: each draw of each coefficient against lm(weights = w), and the summaries bayesboot's draws give. What is not compared, because it cannot be: StatsPAI's own Dirichlet draws (numpy generator against R's). concentration != 1 is not covered (bayesboot has no such option)."
+ },
+ "bayes_r2": {
+  "status": "bit-exact",
+  "reference": "R rstanarm::bayes_R2 (kind='model') and the default method of rstantools::bayes_R2 (kind='residual'), on rstanarm's posterior draws",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstanarm": "2.32.2",
+   "rstantools": "2.6.0"
+  },
+  "tolerance": "every draw of R-squared and its median 1e-11 relative (observed 4e-16 to 9e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_R_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_r2_R.json"
+  ],
+  "note": "sp.bayes_r2 is a function of the posterior draws and the data. The test builds a bayes_regress result and replaces its draws by the 300 draws rstanarm::stan_glm produced (Gaussian with two regressors; Bernoulli logit), so the sampler is not part of the comparison and both sides summarise the same sample. Poisson and negative binomial fits are not covered by a reference (rstanarm's modelled variance for counts was not compared)."
+ },
+ "loo_r2": {
+  "status": "aligned",
+  "reference": "R loo::psis + loo::E_loo (leave-one-out predictions and the plug-in estimate), rstanarm::loo_R2 (interval, screen)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstanarm": "2.32.2",
+   "loo": "2.9.0"
+  },
+  "tolerance": "point estimate 1e-9 relative (observed 2e-16 and 6e-15); the interval is a Bayesian bootstrap and is compared with rstanarm only as a screen (four Monte Carlo standard errors after the located convention shift)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_R_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_r2_R.json"
+  ],
+  "note": "Same construction as bayes_r2: rstanarm's posterior draws inside a StatsPAI result, r_eff = 1 on both sides. The estimate 1 - Var(y - yhat_loo) / Var(y) matches the value built from loo::psis and loo::E_loo to rounding. The interval does not match rstanarm::loo_R2, for a located reason: run as a black box on 20,000 draws, rstanarm's draws follow 1 - [sum(w e^2) - sum(w^2 e^2)] / Var_w(y) (means 0.2237 and 0.1898 against 0.2232 and 0.1899 for that expression), whereas the weighted variance of the errors, sum(w e^2) - (sum(w e))^2, which StatsPAI uses and which centres on the plug-in estimate, gives 0.2106 and 0.1766. The difference is about (1 - R2) / (n + 1). StatsPAI keeps the weighted variance; an identity test pins it. rstanarm also returns one bootstrap draw per posterior draw from a fixed internal seed, so its interval cannot be reproduced draw by draw."
+ },
+ "conjugate_mvreg": {
+  "status": "bit-exact",
+  "reference": "R bayesics::lm_b(prior = 'conjugate'), equation by equation; bayesm::rmultireg (Monte Carlo screen of the cross-equation terms)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesics": "3.1.2",
+   "bayesm": "3.1.7"
+  },
+  "tolerance": "posterior means of the coefficients and of the error variances 1e-10 relative, 95% interval limits 1e-9 (observed about 1e-13); cross-equation terms within 4.5 Monte Carlo standard errors of 20,000 rmultireg draws",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_R_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_R.json"
+  ],
+  "note": "Three outcomes on an intercept and two regressors, non-zero prior mean, unequal prior variances, nu0 = 7 and a full prior scale matrix. The marginal posterior of one equation of the matrix-normal inverse-Wishart model is the univariate normal-inverse-gamma posterior with sigma2 ~ IG((nu0 - m + 1) / 2, Psi0[j, j] / 2), which bayesics fits in closed form: coefficients, their intervals (scaled t with nu0 + n - m + 1 degrees of freedom) and the diagonal of the posterior mean of Sigma are exact. The off-diagonal elements of Sigma and the posterior standard deviations are covered only by the Monte Carlo screen against bayesm (same prior parametrisation), and the log marginal likelihood by Chib's identity with scipy densities (test_ramirez_bayes_conjugate_parity.py): no R or Stata function returning the closed-form posterior of the full matrix model was found (CRAN searched for 'inverse Wishart' and 'matrix normal': mniw, matrixNormal, MN, CholWishart give densities and draws only)."
+ },
+ "bayes_dml": {
+  "status": "bit-exact",
+  "reference": "R Bolstad::normnp (normal prior, one Gaussian estimate with known standard error): the conjugate step only",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "Bolstad": "0.2.42"
+  },
+  "tolerance": "standardised posterior mean and 95% limits 1e-9 relative, posterior standard deviation 1e-12",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_R_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_R.json"
+  ],
+  "note": "What sp.bayes_dml adds to sp.dml is a Normal-Normal update of the DML estimate. The update is location-scale equivariant, so the reference is stated in units of the estimate: with prior N(estimate + a se, (b se)^2) the standardised posterior equals Bolstad's for one observation 0 with standard deviation 1 and prior N(a, b^2); two (a, b) pairs, an informative and a weak prior. The DML point estimate and standard error inside (sp.dml, PLR with linear learners in the test) are NOT part of this comparison; sp.dml has its own grade. No R or Stata implementation of the DiTraglia-Liu estimator was found (CRAN searched for 'Bayesian double' / 'Bayesian debiased'; `ssc describe bdml` r(601)), so the model-based mode the paper describes has no reference; StatsPAI does not offer it either (mode='conjugate' only)."
+ },
+ "policy_weight_observed_prte": {
+  "status": "aligned",
+  "reference": "Stata mtefe, prte() (SSC, Andresen): e(weightsprte)",
+  "reference_versions": {
+   "Stata": "18 MP (born 07 Jun 2023)",
+   "mtefe": "20190513"
+  },
+  "tolerance": "1e-9 relative under the reference's convention (empirical distribution function, bw_method=1e-7; observed 2e-13); the default Gaussian-kernel weights are pinned to their closed form at 1e-10",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_mtefe_parity.py",
+   "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_w.csv",
+   "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_p.csv"
+  ],
+  "note": "Policies p + 0.1 and p - 0.1 on 400 probit propensity scores (Stata's own, so the first stage is not compared), at mtefe's 99 support points. Two located conventions. (1) StatsPAI smooths the distribution function with a Gaussian kernel (Scott's rule), mtefe uses the empirical one: with the kernel switched off StatsPAI equals mtefe times 99 (its number of support points) to 2e-13; at the default bandwidth single weights differ by up to 0.25 of the largest weight on this sample and the mass inside the unit interval is 0.904 against 0.938. (2) For a contraction StatsPAI returns the weights with a negative sign, mtefe non-negative ones; policy_effect divides by the integral, so the PRTE is the same. No standard error exists on either side (a weight function)."
+ },
+ "bayes_rd": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stata bayesmh (official), the same posterior written out; seed-replicated equivalence",
+  "reference_versions": {
+   "Stata": "18 MP (born 07 Jun 2023)",
+   "pymc": "5.28.5"
+  },
+  "tolerance": "TOST at 5% with Welch degrees of freedom: seed means of the posterior mean within 0.1 posterior SD, seed means of the posterior SD within 5%; bounds fixed before the study",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayes1_seed_Stata.csv",
+   "tests/reference_parity/_fixtures/bayes1_seed_py.json"
+  ],
+  "note": "T3, not parity. Fixed data, twenty seeds 1000 + 100000 k per side: StatsPAI NUTS (2 chains x 1000 draws after 1000 tuning steps), Stata 20,000 draws after 5,000 burn-in with Gibbs for the coefficients and adaptive Metropolis-Hastings for the variance (sigma ~ HalfNormal(s) written as sigma^2 ~ Gamma(1/2, scale 2 s^2)). Configuration: sharp RD of y on x1, cutoff 0, bandwidth 1.5, local linear, default priors; the jump. Observed: seed means of the posterior mean -0.1342 (StatsPAI) and -0.1305 (Stata), upper TOST bound 0.020 posterior SDs; posterior SD 0.4180 and 0.4145, upper bound 2.0%. Seed-to-seed SDs of the posterior mean 0.012 (2,000 NUTS draws) and 0.003 (20,000 Stata draws). Only the default priors and this one design were studied; poly=2, rope= and the ADVI path are not covered."
+ },
+ "bayes_its": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stata bayesmh (official), the same posterior written out; seed-replicated equivalence",
+  "reference_versions": {
+   "Stata": "18 MP (born 07 Jun 2023)",
+   "pymc": "5.28.5"
+  },
+  "tolerance": "TOST at 5% with Welch degrees of freedom: seed means of the posterior mean within 0.1 posterior SD, seed means of the posterior SD within 5%; bounds fixed before the study",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes1_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayes1_seed_Stata.csv",
+   "tests/reference_parity/_fixtures/bayes1_seed_py.json"
+  ],
+  "note": "T3, not parity. Fixed data, twenty seeds 1000 + 100000 k per side: StatsPAI NUTS (2 chains x 1000 draws after 1000 tuning steps), Stata 20,000 draws after 5,000 burn-in with Gibbs for the coefficients and adaptive Metropolis-Hastings for the variance (sigma ~ HalfNormal(s) written as sigma^2 ~ Gamma(1/2, scale 2 s^2)). Configuration: interrupted series of y, intervention at row 35, default priors; the level change. Observed: seed means of the posterior mean -0.7014 (StatsPAI) and -0.7030 (Stata), upper TOST bound 0.017 posterior SDs; posterior SD 0.5748 and 0.5739, upper bound 0.9%. Seed-to-seed SDs of the posterior mean 0.020 and 0.004. Only the default priors and this one design were studied; poly=2, rope= and the ADVI path are not covered."
+ }
+}

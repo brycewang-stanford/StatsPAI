@@ -1,0 +1,111 @@
+{
+ "bayes_did": {
+  "kind": "no_reference",
+  "reason": "A hierarchical Bayesian model of cohort-by-period effects sampled by NUTS. No R or Stata package fits this model, and its posterior has no closed form to pin.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 searched on title and description for 'Bayesian' with 'difference-in-differences': one hit (NRMstatsML), unrelated. Stata: `ssc describe bayesdid` r(601).",
+  "nearest_reference": "Frequentist staggered estimators (R did, Stata csdid) target the same ATT(g,t) without a prior; StatsPAI compares those in sp.callaway_santanna.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (agreement with the two-by-two contrast under a weak prior), tests/test_bayes_did.py, tests/test_bayes_did_cohort.py: known-truth recovery."
+ },
+ "bayes_fuzzy_rd": {
+  "kind": "no_reference",
+  "reason": "A joint Bayesian model of the first-stage jump and the outcome jump, sampled by NUTS; the posterior of the ratio has no closed form and no R or Stata package fits this model.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 searched on title and description for 'Bayesian' with 'regression discontinuity': one hit, LoTTA, which fits a different model (trimmed local Taylor approximations with its own priors). Stata: `ssc describe bayesrd` r(601).",
+  "nearest_reference": "R LoTTA (different likelihood and priors); rdrobust(fuzzy=) for the frequentist estimand.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py::test_bayes_fuzzy_rd_posterior_covers_the_complier_effect, tests/test_bayes_fuzzy_rd.py: known-truth recovery."
+ },
+ "bayes_hte_iv": {
+  "kind": "no_reference",
+  "reason": "Bayesian instrumental variables with a treatment effect linear in covariates, sampled by NUTS. No R or Stata package fits this model.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 searched on title and description for 'Bayesian' with 'instrumental': bayesm (rivGibbs / rivDP: one homogeneous effect), birdie, lpmec, BayGMST (unrelated). Stata: `ssc describe bayesiv` r(601).",
+  "nearest_reference": "bayesm::rivGibbs: no effect heterogeneity, inverse-Wishart prior on the error covariance.",
+  "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py::test_bayes_hte_iv_recovers_the_average_and_the_slope, tests/test_bayes_hte_iv.py: known-truth recovery."
+ },
+ "bayes_iv": {
+  "kind": "stochastic",
+  "reason": "The posterior is sampled by NUTS and has no closed form. The nearest reference, bayesm::rivGibbs, has the same likelihood but a different prior (inverse Wishart on the error covariance against half-normal scales and a normal control-function coefficient here), so even a long-chain comparison would be a screen under weak priors, not parity. That screen was not run in this round.",
+  "checked": "Read the model in src/statspai/bayes/iv.py (control-function form, priors as stated) against the documented prior of bayesm::rivGibbs (bayesm 3.1.7 installed in ~/.statspai-rlib-pc-bayes1); Stata `ssc describe bayesiv` r(601).",
+  "nearest_reference": "bayesm::rivGibbs 3.1.7 (runs here; prior differs). Open: a seed-replicated screen under weak priors on both sides.",
+  "evidence": "tests/reference_parity/test_bayes_diagnostics_parity.py (posterior recovers the LATE, convergence), tests/test_bayes_iv.py."
+ },
+ "bayes_mte": {
+  "kind": "no_reference",
+  "reason": "A Bayesian marginal treatment effect curve (posterior over the MTE polynomial) sampled by NUTS. The R and Stata MTE packages are frequentist and report no posterior.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 searched on title and description for 'marginal treatment effect': ivmte 1.4.0 and localIV 0.3.2 (both frequentist; installed and inspected), beeca and MRStdCRT (unrelated). Stata: `ssc describe mtefe` r(0) (frequentist), `ssc describe margte` r(601).",
+  "nearest_reference": "Stata mtefe / R localIV: the same local-IV identification, estimated by least squares or maximum likelihood.",
+  "evidence": "tests/reference_parity/test_mte_local_iv_identity.py (the local-IV identity the polynomial mode relies on, no sampler), tests/reference_parity/test_oct2026_fourth_pass.py, tests/test_bayes_mte*.py: known-truth recovery."
+ },
+ "bayes_synth": {
+  "kind": "blocked",
+  "reason": "Not reached. A Bayesian synthetic control with simplex weights exists on CRAN (bsynth, Stan) and was not installed or compared in this round. Both sides are MCMC, so the comparison can be at most a seed-replicated equivalence study, and only if bsynth's prior on the weights and its treatment of post-period noise match (a Dirichlet prior on the simplex, half-normal noise and the treated unit's own post-period noise here).",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 searched on title and description for 'Bayesian synthetic control': bsynth and bscm (horseshoe coefficients, not simplex weights). Neither was installed. Stata: `ssc describe bsynth` r(601).",
+  "nearest_reference": "R bsynth (CRAN): to pick up, compare its documented model with src/statspai/bayes/synth.py first.",
+  "evidence": "tests/reference_parity/test_bayes_synth_parity.py (known lift recovered, weights on the simplex), tests/test_bayes_its_synth.py."
+ },
+ "bayes_arima": {
+  "kind": "stochastic",
+  "reason": "Random-walk Metropolis on the exact Gaussian likelihood with a uniform prior over the stationary and invertible region. The only R implementation of a Bayesian ARIMA, bayesforecast (Stan), uses different priors, and Stata's bayes prefix does not cover arima, so no reference samples this posterior.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 searched on title and description for 'Bayesian' with 'ARIMA': bayesforecast (Stan, its own priors; not installed), three unrelated packages. Stata 18: `bayes: arima price, ar(1)` answers 'bayes prefix: command not supported', r(198).",
+  "nearest_reference": "R bayesforecast::stan_sarima (different prior); stats::arima for the likelihood, which sp.arima is compared with.",
+  "evidence": "tests/reference_parity/test_bayes_timeseries_exact_posterior.py and tests/test_bayes_ts_exact.py: the sampler against the exact posterior by quadrature."
+ },
+ "bart_causal": {
+  "kind": "stochastic",
+  "reason": "BCF and BART response-surface models sampled by a tree MCMC written independently of the (GPL) R packages. The samplers and some hyperprior details differ, so runs cannot be matched; the comparison on record is an eight-seed screen per side, short of a pre-registered equivalence study.",
+  "checked": "Existing screen re-read, not re-run: tests/reference_parity/test_bart_causal_seed_screen.py against R bcf 2.0.2 and bartCause 1.0.10 (both installed here), seeds 1000 + 100000 k, k = 0..7. Stata: `ssc describe bcf` r(601).",
+  "nearest_reference": "R bcf::bcf and bartCause::bartc. Posterior means of the ATE 0.06 (BCF) and 0.02 (BART) posterior SDs apart, posterior SDs within 1.2%, CATE correlation 0.995 to 0.999.",
+  "evidence": "tests/reference_parity/test_bart_causal_seed_screen.py and test_bcf_parity.py (tier S), tests/test_bart_causal.py (known truth, exhaustive small-tree posterior of the engine)."
+ },
+ "ppc": {
+  "kind": "stochastic",
+  "reason": "A posterior predictive check simulates one replicated data set per posterior draw and reports the share whose statistic exceeds the observed one. The number depends on the random replicates; R's bayesplot draws the same picture from replicates the user supplies and returns no p-value to compare.",
+  "checked": "bayesplot (ppc_stat) documentation: plots only, takes yrep as input. rstanarm::pp_check wraps it. No deterministic output exists on either side.",
+  "nearest_reference": "rstanarm::posterior_predict + bayesplot::ppc_stat.",
+  "evidence": "tests/external_parity/test_gelman_ros_examples.py (published examples of Gelman, Hill and Vehtari), tests/test_regression_stories_workflow.py, tests/test_oct_review_mcmc.py."
+ },
+ "kfold": {
+  "kind": "stochastic",
+  "reason": "K-fold cross-validation refits the model by MCMC on each training set; every fold's score carries the Monte Carlo error of its own chain, and the R counterpart (rstanarm::kfold, through loo) refits with Stan. There is no deterministic core beyond the fold bookkeeping.",
+  "checked": "loo 2.9.0 documentation: loo::kfold is a generic with no default method; rstanarm::kfold refits the Stan model K times. Compared here instead: the PSIS path of the same quantity (sp.loo against loo::loo, already promoted).",
+  "nearest_reference": "rstanarm::kfold.",
+  "evidence": "tests/reference_parity/test_bayes_workflow_exact_posterior.py (leave-one-out by refitting against the exact predictive density of a conjugate model), tests/external_parity/test_gelman_ros_examples.py."
+ },
+ "kfold_split": {
+  "kind": "not_numeric",
+  "reason": "Assigns observations to folds at random; it returns labels, not an estimate. The R counterparts (loo::kfold_split_random / _grouped / _stratified) draw from R's generator, so only the properties can be compared, and those are identities (balanced sizes, groups kept whole, strata spread).",
+  "checked": "loo 2.9.0 exports kfold_split_random, kfold_split_grouped, kfold_split_stratified; all return a random assignment.",
+  "evidence": "tests/reference_parity/test_oct2026_reanchor_known_truth.py, tests/test_regression_stories_workflow.py: fold sizes, grouping and stratification identities."
+ },
+ "bayes_clogit": {
+  "kind": "stochastic",
+  "reason": "A Metropolis sampler of the conditional-logit posterior under a normal prior. R (bayesm::rmnlIndepMetrop) and Stata (bayesmh) sample the same posterior with their own chains; the comparison on record is a long-chain screen, not a seed-replicated study.",
+  "checked": "Existing screen re-read, not re-run: tests/reference_parity/test_bayes_choice_parity.py compares sp.bayes_clogit with bayesm 3.1.7 and Stata 18 bayesmh by z-scores on pooled Monte Carlo standard errors.",
+  "nearest_reference": "bayesm::rmnlIndepMetrop, Stata bayesmh with a conditional-logit likelihood.",
+  "evidence": "tests/reference_parity/test_bayes_choice_parity.py (tier S), tests/reference_parity/test_bayes_choice_joint_distribution.py (Geweke joint-distribution test), tests/test_bayes_choice.py."
+ },
+ "policy_weight_ate": {
+  "kind": "not_numeric",
+  "reason": "Returns the constant weight function 1; there is nothing estimated.",
+  "checked": "Source read (one line). Stata mtefe treats the ATE the same way (equal weight on every support point; it stores no ATE weight matrix: `ereturn list` after mtefe 20190513 has weightsatt, weightsatut, weightslate, weightsprte, weightsmprte1-3 only).",
+  "evidence": "tests/reference_parity/test_policy_weight_parity.py::test_ate_weight_is_constant_one."
+ },
+ "policy_weight_subsidy": {
+  "kind": "not_numeric",
+  "reason": "Returns the indicator function of a user-chosen interval of the unobserved resistance; there is nothing estimated.",
+  "checked": "Source read. No R or Stata command takes an interval and returns its indicator as an MTE weight; ivmte 1.4.0 accepts such weights from the user (target.weight0 / target.weight1).",
+  "evidence": "tests/reference_parity/test_policy_weight_parity.py::test_subsidy_weight_is_window_indicator."
+ },
+ "policy_weight_prte": {
+  "kind": "different_estimand",
+  "reason": "By its own documentation a stylised rectangle around 0.5, not the Carneiro-Heckman-Vytlacil PRTE weight, which depends on the propensity distribution. The reference computes the latter; comparing them would not be parity. sp.policy_weight_observed_prte is the function compared with the reference.",
+  "checked": "Stata mtefe 20190513, prte(p + 0.1) on tests/reference_parity/_fixtures/bayes1_mte.csv: e(weightsprte) varies over the support (0.00025 to 0.0154), it is not a rectangle.",
+  "nearest_reference": "Stata mtefe, prte(): matched by sp.policy_weight_observed_prte (tests/reference_parity/test_bayes1_mtefe_parity.py).",
+  "evidence": "tests/reference_parity/test_oct2026_second_pass.py::test_policy_weight_prte_is_a_rectangle_around_one_half."
+ },
+ "policy_weight_marginal": {
+  "kind": "different_estimand",
+  "reason": "The indicator of a window around a chosen propensity level, an approximation to a point evaluation of the MTE. The marginal PRTE weights of the references (mtefe's MPRTE1 to MPRTE3, localIV's mprte) are built from the propensity distribution and are different functions.",
+  "checked": "Stata mtefe 20190513 stores e(weightsmprte1), e(weightsmprte2), e(weightsmprte3), each a function of the estimated propensity scores; localIV 0.3.2 ace(estimand = 'mprte', policy = ) likewise. Neither takes a level u* and a bandwidth.",
+  "nearest_reference": "mtefe MPRTE weights (different definition).",
+  "evidence": "tests/reference_parity/test_policy_weight_parity.py::test_marginal_weight_concentrates_at_u_star."
+ }
+}
