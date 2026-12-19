@@ -69,13 +69,6 @@
       "nearest_reference": "bayesm::rmnlIndepMetrop, Stata bayesmh with a conditional-logit likelihood.",
       "reason": "A Metropolis sampler of the conditional-logit posterior under a normal prior. R (bayesm::rmnlIndepMetrop) and Stata (bayesmh) sample the same posterior with their own chains; the comparison on record is a long-chain screen, not a seed-replicated study."
     },
-    "bayes_cox": {
-      "checked": "Stata 18: `bayes, rseed(1): streg age, distribution(exponential)` on sysuse cancer runs (rc 0); `bayes: stcox age` stops with 'bayes prefix: command not supported' r(198). The split-data model was not written. CRAN available.packages() on 2026-12-20 (26,069 packages) package database: spBayesSurv 1.1.9 ('Spatially Correlated Survival Data'), bayesSurv 3.8 ('Flexible Error and Random Effects Distributions'), BayesSurvival 0.2.0 ('Right Censored Data') exist; none was installed, and none is named for the Cox partial likelihood.",
-      "evidence": "tests/reference_parity/test_bayes_new_models_exact_posterior.py::test_cox_partial_likelihood_on_a_grid, test_piecewise_exponential_on_a_grid.",
-      "kind": "blocked",
-      "nearest_reference": "Stata bayes: streg, distribution(exponential) after stsplit (piecewise baseline only).",
-      "reason": "Not reached: a seed-replication study was designed (20 chains per side of 20,000 draws, the gamma prior of each level written for its logarithm as logdensity(g - 2 exp(g))) and stopped because it could not finish on the shared machine in the time allowed. For baseline='piecewise' a reference exists: Stata `bayes: streg, distribution(exponential)` on data split at the cutpoints (stsplit), with matching normal and gamma priors. The partial-likelihood posterior (the default) has no Stata command (`bayes: stcox` is refused) and no R package was found; the nearest is a user-written bayesmh llf()."
-    },
     "bayes_did": {
       "checked": "tools::CRAN_package_db() of 2026-12-20 searched on title and description for 'Bayesian' with 'difference-in-differences': one hit (NRMstatsML), unrelated. Stata: `ssc describe bayesdid` r(601).",
       "evidence": "tests/reference_parity/test_oct2026_fourth_pass.py (agreement with the two-by-two contrast under a weak prior), tests/test_bayes_did.py, tests/test_bayes_did_cohort.py: known-truth recovery.",
@@ -131,26 +124,12 @@
       "nearest_reference": "brms me() terms (different exposure model and priors); a hand-written Stan or bayesmh program of the same model could serve a T3 study and was not written.",
       "reason": "No R package or Stata command fits this three-part model (outcome, classical measurement error with replicates or a known error sd, and a regression of the true covariate on the error-free ones) as one posterior with these priors."
     },
-    "bayes_method_comparison": {
-      "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages) package database: MethComp 1.30.2, SystemRequirements JAGS; JAGS is installed (/opt/homebrew/bin/jags). MethComp was not installed or run. `ssc describe methcomp` r(601); SSC concord and blandaltman (r(0)) are frequentist agreement statistics.",
-      "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_method_comparison_without_subject_bias (new: importance sampling with the true values integrated out); tests/test_bayes_measurement.py (with subject bias).",
-      "kind": "blocked",
-      "nearest_reference": "MethComp (R, JAGS).",
-      "reason": "Not reached. A candidate reference exists: MethComp (Carstensen), whose MCMC routine fits a method-comparison model with JAGS. Whether its model and priors can be brought to ours (correlated error pairs with an inverse Wishart prior) was not established."
-    },
     "bayes_mixlogit": {
       "checked": "bayesm 3.1.7 (rhierMnlRwMixture) run for the committed fixture bayes_choice_R.json (Amu = 1, because both sides hardly mix at the default 0.01). `ssc describe bayesmixedlogit` r(0): a Stata sampler exists and was not run. No T3 study was run in this round.",
       "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm (S screen); tests/reference_parity/test_bayes_choice_joint_distribution.py (Geweke test).",
       "kind": "stochastic",
       "nearest_reference": "bayesm::rhierMnlRwMixture; SSC bayesmixedlogit (Baker), untried.",
       "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. With a mixture of normals the labels and the weights of the components are not identified, and bayesm's chain barely mixes at its default prior."
-    },
-    "bayes_mixture": {
-      "checked": "bayesm 3.1.7 installed (its index has rnmixGibbs, rmixGibbs, rDPGibbs, rhierLinearMixture); not run against sp.bayes_mixture. CRAN available.packages() on 2026-12-20 (26,069 packages) package database: bayesmix 0.7-6 is 'Bayesian Mixture Models with JAGS' (imports rjags), not installed; flexmix 2.3.20 is installed and is maximum likelihood by EM. `ssc describe bayesmix` r(601), `ssc describe dpmix` r(601); SSC fmm is maximum likelihood.",
-      "evidence": "tests/reference_parity/test_bayes_latent_exact_posterior.py (all partitions of a six-point sample enumerated for the finite mixture, the Dirichlet process and its concentration; recovery of a known mixture).",
-      "kind": "blocked",
-      "nearest_reference": "bayesm::rnmixGibbs on the intercept-only model, compared on the density (labels switch).",
-      "reason": "Not reached. For 'y ~ 1' (a univariate mixture of normals) bayesm::rnmixGibbs and rDPGibbs are references that load here; for mixtures of regressions with covariates no Bayesian sampler with the same prior was identified (flexmix and Stata fmm are maximum likelihood)."
     },
     "bayes_mnprobit": {
       "checked": "bayesm 3.1.7 (rmnpGibbs) installed and run for the committed long-chain fixture bayes_choice_R.json; the existing screen passes. No T3 study was run in this round. Stata cmmprobit is simulated maximum likelihood, not this posterior.",
@@ -187,13 +166,6 @@
       "nearest_reference": "bayesm::llnhlogit (likelihood only), matched at 1e-8.",
       "reason": "bayesm ships the likelihood and a simulator of the non-homothetic logit (llnhlogit, simnhlogit) but no sampler, and nothing else on CRAN or SSC fits it; the posterior therefore has no reference. Only the likelihood can be compared, and it is."
     },
-    "bayes_principal_strat": {
-      "checked": "Installed PStrata 1.0.1 from CRAN into a private library; it loads (PStrataModel / fit / estimate / contrast). A single-run screen was started on tests/reference_parity/_fixtures/bayes_principal_strat_data.csv and stopped when the shared machine was overloaded (Stan compilation plus four chains did not finish in 13 minutes); no PStrata number was obtained. `ssc describe pstrat` r(601).",
-      "evidence": "tests/reference_parity/test_bayes_principal_strat_known_truth.py (truth within three posterior SDs, posterior at the Wald estimate, strata shares at the moment estimates); tests/test_bayes_principal_strat.py (posterior against importance sampling from the marginal likelihood)",
-      "kind": "stochastic",
-      "nearest_reference": "R PStrata 1.0.1 (Liu and Li). A prior-matched seed-replication study is the way to a T3 grade and is open.",
-      "reason": "A data-augmentation Gibbs sampler with its own weakly informative priors on a standardised scale. The nearest R package, PStrata, samples a related model by Stan with flat intercept priors and an inverse-gamma prior on the residual scale, so the two posteriors are different objects and neither side has a closed form to pin."
-    },
     "bayes_scale_usage": {
       "checked": "bayesm 3.1.7 (rscaleUsage) run for the committed fixture bayes_choice_R.json as many short chains, discarding those stuck at a singular Lambda (recorded in docs/dev/modules/bayes_mcmc.md). A seed-replication study would inherit that defect.",
       "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_scale_usage_against_rscaleusage (S screen); conditional-distribution test of the curvature step in tests/test_bayes_choice.py.",
@@ -208,33 +180,12 @@
       "nearest_reference": "synthdid / Stata sdid: the frequentist point estimate, which is the mode of the weights and not the posterior mean.",
       "reason": "A Bayesian version of synthetic difference in differences (posterior of the unit and time weights on the simplex) has no R or Stata implementation."
     },
-    "bayes_shrink": {
-      "checked": "monomvn 1.9.21 and bayesreg 1.3 installed in ~/.statspai-rlib-pc-bayes2, rstanarm 2.32.2 in the site library; none was run against sp.bayes_shrink. `ssc describe bayeslasso` r(601), `ssc describe horseshoe` r(601).",
-      "evidence": "tests/reference_parity/test_bayes_more_exact_posterior.py (lasso and SSVS exact posteriors), test_bayes_new_models_exact_posterior.py (point mass by enumeration), test_bayes_workflow_exact_posterior.py (horseshoe).",
-      "kind": "blocked",
-      "nearest_reference": "monomvn::blasso (lasso), rstanarm::stan_glm(prior = hs()) (horseshoe), Stata bayes: regress with a Laplace prior.",
-      "reason": "Not reached. References exist for two of the four priors: monomvn::blasso for the Bayesian lasso (Park and Casella's Gibbs sampler; it scales regressors to unit norm, ours to unit sd, so lambda has to be rescaled) and rstanarm's hs() for the regularised horseshoe. SSVS and the point-mass g-prior have exact enumeration tests instead."
-    },
-    "bayes_synth": {
-      "checked": "tools::CRAN_package_db() of 2026-12-20 searched on title and description for 'Bayesian synthetic control': bsynth and bscm (horseshoe coefficients, not simplex weights). Neither was installed. Stata: `ssc describe bsynth` r(601).",
-      "evidence": "tests/reference_parity/test_bayes_synth_parity.py (known lift recovered, weights on the simplex), tests/test_bayes_its_synth.py.",
-      "kind": "blocked",
-      "nearest_reference": "R bsynth (CRAN): to pick up, compare its documented model with src/statspai/bayes/synth.py first.",
-      "reason": "Not reached. A Bayesian synthetic control with simplex weights exists on CRAN (bsynth, Stan) and was not installed or compared in this round. Both sides are MCMC, so the comparison can be at most a seed-replicated equivalence study, and only if bsynth's prior on the weights and its treatment of post-period noise match (a Dirichlet prior on the simplex, half-normal noise and the treated unit's own post-period noise here)."
-    },
     "bayes_tar": {
       "checked": "2026-12-20: Stata 18 `bayes: threshold price, threshvar(L.price)` returns r(198); `ssc describe bayestar` r(601); `search bayesian threshold autoregression, all` lists no package. R BAYSTAR 0.2-10 (installed, help page read): prior covariance of the coefficients is a fixed matrix v01 / v02, not scaled by the regime variance, and the threshold is updated by a random-walk Metropolis step with a tuning step size, so its posterior differs from the conjugate one. R TAR 1.0 implements Nieto's model with missing data; mtarm 0.1.10 is multivariate with Gaussian variance-mixture errors.",
       "evidence": "tests/reference_parity/test_ts1_bayes_known_truth.py (log marginal likelihood, linear-model marginal likelihood and the posterior probability of each delay equal a direct enumeration over every admissible threshold to 1e-8; added in this round); tests/test_bayes_ts_exact.py (common variance, uniform threshold prior, three regimes).",
       "kind": "no_reference",
       "nearest_reference": "R BAYSTAR 0.2-10: two-regime Bayesian TAR under an independent normal / inverse-gamma prior, by MCMC.",
       "reason": "No R or Stata program computes the Geweke-Terui posterior, in which a natural conjugate prior lets the coefficients and variances integrate out and the delay and threshold have an exactly computed discrete posterior. The existing Bayesian TAR packages sample a different posterior by Metropolis-Hastings."
-    },
-    "bayes_ucm": {
-      "checked": "2026-12-20: Stata 18 `bayes: ucm price, model(llevel)` returns r(198) (the bayes prefix does not support ucm). R bsts 0.9.11 is installed: AddLocalLevel(sigma.prior = SdPrior(g, nu)) with bsts(prior = SdPrior(g, nu)) puts sigma^2 ~ IG(nu/2, nu g^2/2) on both variances, which sp.bayes_ucm(variance_prior={'irregular': ('invgamma', a, b), 'trend': ('invgamma', a, b)}) can state. One difference to handle: bsts's initial.state.prior is on the first state, sp.bayes_ucm's initial_prior on the trend one period before the sample (its variance is larger by the trend variance). A 20-seed bsts run was started on ts1_fd.csv and stopped because the machine was saturated by the other lines; no numbers were obtained. The other CRAN hits for 'unobserved component' (autostsm 3.1.5, tsissm 1.0.4, RGAP 0.1.1, rjd3toolkit 3.10.0, tfarima 0.4.1) were not examined.",
-      "evidence": "tests/reference_parity/test_ts1_bayes_known_truth.py (recovery of a simulated local-level model, added in this round); tests/test_bayes_ts_exact.py (Kalman likelihood equal to the dense normal density for every trend and cycle, simulation smoother against the exact conditional, invariance test of the stochastic-volatility sweep).",
-      "kind": "blocked",
-      "nearest_reference": "R bsts 0.9.11, local level and local linear trend with inverse-gamma variance priors. Suggested study: fixed data, 20 well-separated seeds on each side, posterior means of the two standard deviations, TOST with a bound of 0.1 posterior standard deviations.",
-      "reason": "Not reached. A reference that samples the same posterior for the local-level case exists and runs here (R bsts 0.9.11), but the seed-replication equivalence study a stochastic estimator needs was not completed in this round."
     },
     "bcf_factor_exposure": {
       "checked": "2026-12-20: CRAN available.packages() (26069 packages) has bcf, BCFM, flexBCF, stochtree and no package for factor-based exposure mapping; arXiv API record 2601.16595 (Zorzetto, Xie, Stamp, Oganisian, De Vito) lists no code; `gh search repos \"bcf factor exposure mixture\"` returned nothing; `ssc describe bcf` r(601).",
@@ -3581,21 +3532,33 @@
       "tolerance": "posterior means, standard deviations and 2.5 / 50 / 97.5% quantiles 1e-10 relative (observed 0 to 8e-16)"
     },
     {
-      "function": "bayes_cox",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_bayes_new_models_exact_posterior.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T3",
+      "function": "bayes_cox",
+      "notes": [
+        "Not parity: equivalence of the posterior sampled. baseline='piecewise' only: two centred regressors with N(0, 100) priors, three baseline levels Gamma(2, rate 2), written in Stata for their logarithms as logdensity(2 g - 2 exp(g)), 90 committed durations censored at 2. Our sampler integrates the levels out, Stata samples them. 20,000 kept draws per run. Largest upper bounds over 5 parameters: 0.018 posterior sd on the means, 0.009 on the log sd ratio (2 parameters, the others have no reported sd). Both sides also meet the same margins against the exact posterior (two-dimensional quadrature). Not covered: baseline='partial', the default, for which `bayes: stcox` stops with r(198) and no R package was found (grid comparison in test_bayes_new_models_exact_posterior.py)."
+      ],
+      "reference": "Stata 18 bayes: streg, distribution(exponential) on data split at the cutpoints by stsplit, same model and priors (T3: Metropolis on both sides)",
+      "reference_versions": {
+        "Stata": "18"
+      },
+      "sides": [
+        "py",
+        "Stata"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_cox_Stata.csv",
+        "tests/reference_parity/_fixtures/bayes3_cox_py.json"
+      ],
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     {
       "additional_tests": [
@@ -3986,21 +3949,36 @@
       "tolerance": ""
     },
     {
-      "function": "bayes_method_comparison",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_bayes2_exact_posterior.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T3",
+      "function": "bayes_method_comparison",
+      "notes": [
+        "Not parity: equivalence of the posterior sampled. 30 subjects with 4 pairs (committed data), subject_bias=True, proper priors: intercept N(0, 100), slope N(0, 4), mean true value N(0, 100), both subject-level variances IG(2, 1), error covariance InvWishart(4, I). Largest upper bounds over 8 parameters: 0.015 posterior sd on the means, 0.008 on the log sd ratio. The packaged implementation, MethComp::MCmcmc 1.30.2, fits another model: by its documentation the error terms are independent across methods apart from a shared item-by-replicate effect, the subject effect enters both methods, and no argument sets the priors. Not covered: the default vague variance priors, agreement()."
+      ],
+      "reference": "JAGS, the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3)",
+      "reference_kind": "composed",
+      "reference_versions": {
+        "JAGS": "5.0.3",
+        "R": "R version 4.5.2 (2025-10-31)",
+        "rjags": "5.6"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_methods_R.json",
+        "tests/reference_parity/_fixtures/bayes3_methods_py.json"
+      ],
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     {
       "additional_tests": [
@@ -4054,21 +4032,34 @@
       "tolerance": ""
     },
     {
-      "function": "bayes_mixture",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_bayes_latent_exact_posterior.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T3",
+      "function": "bayes_mixture",
+      "notes": [
+        "Not parity: equivalence of the posterior sampled. 'y ~ 1' with two components on 150 committed values: weights Dirichlet(2, 2), component variance IG(2, 2) (bayesm nu = 4, V = 4), mean N(0, 20 sigma_k^2) (A = 1/20). Components are ordered by their means in every draw on both sides. Our sampler integrates the component parameters out, bayesm samples them. 10,000 kept draws per run. Largest upper bounds over 6 parameters: 0.021 posterior sd on the means, 0.017 on the log sd ratio. Not covered: mixtures of regressions with covariates and components='dp' (enumeration of all partitions in test_bayes_latent_exact_posterior.py)."
+      ],
+      "reference": "R bayesm::rnmixGibbs, same model and priors (T3: Gibbs samplers on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bayesm": "3.1.7"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_mixture_R.json",
+        "tests/reference_parity/_fixtures/bayes3_mixture_py.json"
+      ],
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     {
       "function": "bayes_mnprobit",
@@ -4298,21 +4289,37 @@
       "tolerance": "2e-8 abs on the log likelihood at Stata's estimates"
     },
     {
-      "function": "bayes_principal_strat",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_bayes_principal_strat_known_truth.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T3",
+      "function": "bayes_principal_strat",
+      "notes": [
+        "Not parity: equivalence of the posterior sampled. 500 committed units with two-sided non-compliance and one standardised covariate, exclusion restriction for never- and always-takers. Binary outcome against PStrata: logits with N(0, 2.5^2) priors on every coefficient (prior_intercept and prior_coefficient), compliers listed first so that they are the reference stratum; cace_super and all 12 coefficients. Largest upper bounds over 13 parameters: 0.022 posterior sd on the means, 0.041 on the log sd ratio. Normal outcome against our Stan program: the same priors with IG(3, 1) residual variances on the standardised outcome; effects, shares, coefficients and residual sds. Largest upper bounds over 21 parameters: 0.021 posterior sd on the means, 0.018 on the log sd ratio. PStrata was not used for the normal outcome because its documentation does not say whether prior_sigma is on the residual sd or the variance. Not covered: relaxed exclusion restrictions, prior_obs, slopes='common'."
+      ],
+      "reference": "R PStrata (Stan), outcome='binary', same model and priors; Stan, the model and priors of the docstring written for this study with the strata summed out, outcome='normal' (composed reference) (T3)",
+      "reference_versions": {
+        "PStrata": "1.0.1",
+        "R": "R version 4.5.2 (2025-10-31)",
+        "rstan": "2.32.7"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_strata_binary_R.json",
+        "tests/reference_parity/_fixtures/bayes3_strata_binary_py.json",
+        "tests/reference_parity/_fixtures/bayes3_strata_normal_R.json",
+        "tests/reference_parity/_fixtures/bayes3_strata_normal_py.json"
+      ],
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     {
       "additional_tests": [
@@ -4498,23 +4505,39 @@
       "tolerance": ""
     },
     {
-      "function": "bayes_shrink",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_bayes_more_exact_posterior.py",
         "tests/reference_parity/test_bayes_new_models_exact_posterior.py",
         "tests/reference_parity/test_bayes_workflow_exact_posterior.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T3",
+      "function": "bayes_shrink",
+      "notes": [
+        "Not parity: equivalence of the posterior sampled. 60 committed rows, four correlated regressors on different scales. Lasso: lambda^2 ~ Gamma(2, rate 0.1), sigma^2 ~ IG(2, 2); blasso scales regressors to unit norm, so its lambda^2 is ours over n - 1 and its rate 0.1 (n - 1). Largest upper bounds over 7 parameters: 0.016 posterior sd on the means, 0.010 on the log sd ratio. Horseshoe: bayesreg has p(sigma^2) = 1 / sigma^2 (sigma2_prior=(1e-8, 1e-8) here) and tau ~ C+(0, 1) for regressors of unit norm (global_scale = 1 / sqrt(n - 1) here; the unit-norm scaling was read off its output, not its documentation). Largest upper bounds over 7 parameters: 0.021 posterior sd on the means, 0.019 on the log sd ratio. lam and tau are compared in logs. Not covered: prior='ssvs' and 'pointmass' (enumeration tests), the regularized horseshoe (rstanarm hs() has a slab that does not scale with sigma, another prior), family='logit'."
+      ],
+      "reference": "R monomvn::blasso (prior='lasso') and bayesreg::bayesreg(prior = 'hs') (prior='horseshoe'), same models and priors (T3: Gibbs samplers on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bayesreg": "1.3",
+        "monomvn": "1.9.21"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_lasso_R.json",
+        "tests/reference_parity/_fixtures/bayes3_lasso_py.json",
+        "tests/reference_parity/_fixtures/bayes3_horseshoe_R.json",
+        "tests/reference_parity/_fixtures/bayes3_horseshoe_py.json"
+      ],
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     {
       "additional_tests": [
@@ -4547,21 +4570,35 @@
       "tolerance": "T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated"
     },
     {
-      "function": "bayes_synth",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_bayes_synth_parity.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T3",
+      "function": "bayes_synth",
+      "notes": [
+        "Not parity: equivalence of the posterior sampled. One treated unit, three donors, 20 periods before and 8 after. bsynth standardises every series by its pre-period mean and sd and puts sigma ~ N+(0, 1) and uniform simplex weights on that scale; the committed series already have pre-period mean 0 and sd 1, so prior_noise=1 and prior_weights_alpha=1 give the same posterior. On raw series the two differ by that standardisation: bsynth's weights then combine standardised donors, ours the donors themselves, as in the classic method. The effect includes the post-period noise on both sides. Largest upper bounds over 5 parameters: 0.020 posterior sd on the means, 0.017 on the log sd ratio. Both sides also meet the same margins against the exact posterior (three-dimensional quadrature). Our side ran under PyMC 5.28.5; PyMC is not in the repository environment, so the live fit is skipped there. Not covered: prior_weights_alpha other than 1, inference='advi'."
+      ],
+      "reference": "R bsynth::bayesianSynth (Stan), same model and priors on series it does not rescale (T3: NUTS on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bsynth": "1.0",
+        "rstan": "2.32.7"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_synth_R.json",
+        "tests/reference_parity/_fixtures/bayes3_synth_py.json"
+      ],
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     {
       "function": "bayes_tar",
@@ -4581,21 +4618,34 @@
       "tolerance": ""
     },
     {
-      "function": "bayes_ucm",
-      "notes": [
-        "Recovers a known population parameter / closed-form identity on a deterministic DGP within tolerance; no cross-package reference. See tests/reference_parity/REFERENCES.md."
-      ],
-      "reference": "",
-      "reference_versions": {},
-      "sides": [
-        "py"
-      ],
-      "source": "reference_parity",
-      "status": "analytical-only",
-      "test": [
+      "additional_tests": [
         "tests/reference_parity/test_ts1_bayes_known_truth.py"
       ],
-      "tolerance": ""
+      "also_verified_by": [
+        "reference_parity"
+      ],
+      "evidence_grade": "T3",
+      "function": "bayes_ucm",
+      "notes": [
+        "Not parity: equivalence of the posterior sampled. Local level model on 120 committed dates: irregular variance IG(2, 2), trend variance IG(2, 0.5) (bsts SdPrior(1, 4) and SdPrior(0.5, 4)), initial level N(3, 1e4). bsts puts the initial prior on the first level, sp.bayes_ucm on the date before it, which adds the trend variance to 1e4 and moves the log posterior by about 1e-5. 20,000 kept draws per run; both standard deviations and the smoothed level at three dates. Largest upper bounds over 5 parameters: 0.015 posterior sd on the means, 0.044 on the log sd ratio (2 parameters, the others have no reported sd). Both sides also meet the same margins against the exact posterior (two-dimensional quadrature with the level filtered out): our posterior sds are within 0.1 percent of it, bsts's sds of the two standard deviations are 2 to 3 percent below it, a small difference of bsts whose source was not located. Not covered: the other trends, cycles, volatility='sv' (exact tests in tests/test_bayes_ts_exact.py)."
+      ],
+      "reference": "R bsts (AddLocalLevel + SdPrior), same model and priors up to one term of order 1e-5 (T3: random on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bsts": "0.9.11"
+      },
+      "sides": [
+        "py",
+        "R"
+      ],
+      "source": "reference_parity_frozen",
+      "status": "aligned",
+      "test": [
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_ucm_R.json",
+        "tests/reference_parity/_fixtures/bayes3_ucm_py.json"
+      ],
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     {
       "also_verified_by": [

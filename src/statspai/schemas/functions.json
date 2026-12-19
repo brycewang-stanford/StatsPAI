@@ -28950,7 +28950,7 @@
     }
   },
   {
-    "description": "Bayesian mixture of normal regressions with a fixed number of components or a Dirichlet process. 'y ~ 1' gives density estimation and model-based clustering. Returns the number of clusters, the posterior similarity matrix, a partition and the density with bands. Collapsed Gibbs, NumPy only. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Reading per-component coefficients when components overlap: labels are not identified; use the similarity matrix; Treating the number of occupied clusters as an estimate of the number of subpopulations: it is not consistent for it.",
+    "description": "Bayesian mixture of normal regressions with a fixed number of components or a Dirichlet process. 'y ~ 1' gives density estimation and model-based clustering. Returns the number of clusters, the posterior similarity matrix, a partition and the density with bands. Collapsed Gibbs, NumPy only. Validation: certified parity evidence. Do NOT use when: Reading per-component coefficients when components overlap: labels are not identified; use the similarity matrix; Treating the number of occupied clusters as an estimate of the number of subpopulations: it is not consistent for it.",
     "name": "bayes_mixture",
     "parameters": {
       "properties": {
@@ -30602,7 +30602,7 @@
     }
   },
   {
-    "description": "Linear regression with a shrinkage or variable-selection prior: the Bayesian lasso (Park and Casella 2008), stochastic search variable selection (George and McCulloch 1993) with posterior inclusion probabilities, or the horseshoe (Carvalho, Polson and Scott 2010). Regressors standardised for the prior, coefficients reported on the original scale. NumPy only. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Inference on one coefficient with many controls is the goal: shrunk intervals are not confidence intervals; use sp.rlasso_effect or sp.dml.",
+    "description": "Linear regression with a shrinkage or variable-selection prior: the Bayesian lasso (Park and Casella 2008), stochastic search variable selection (George and McCulloch 1993) with posterior inclusion probabilities, or the horseshoe (Carvalho, Polson and Scott 2010). Regressors standardised for the prior, coefficients reported on the original scale. NumPy only. Validation: certified parity evidence. Do NOT use when: Inference on one coefficient with many controls is the goal: shrunk intervals are not confidence intervals; use sp.rlasso_effect or sp.dml.",
     "name": "bayes_shrink",
     "parameters": {
       "properties": {
@@ -62920,7 +62920,7 @@
     }
   },
   {
-    "description": "Bayesian proportional hazards: the partial likelihood (Efron or Breslow ties) or a piecewise constant baseline with gamma levels integrated out; strata, delayed entry, survival curves. R brms(family=cox), spBayesSurv; Stata bayes: streg for parametric baselines. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bayesian proportional hazards: the partial likelihood (Efron or Breslow ties) or a piecewise constant baseline with gamma levels integrated out; strata, delayed entry, survival curves. R brms(family=cox), spBayesSurv; Stata bayes: streg for parametric baselines. Validation: certified parity evidence.",
     "name": "bayes_cox",
     "parameters": {
       "properties": {
@@ -63924,7 +63924,7 @@
     }
   },
   {
-    "description": "Bayesian unobserved-components model: random-walk, drift, smooth (HP-type) or local linear trend, AR(1)/AR(2) cycle, irregular (Stata ucm, R KFAS). Constant variances: exact marginal posterior by Kalman filter plus simulation smoother. volatility='sv': UC-SV local level model of Stock and Watson (2007). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bayesian unobserved-components model: random-walk, drift, smooth (HP-type) or local linear trend, AR(1)/AR(2) cycle, irregular (Stata ucm, R KFAS). Constant variances: exact marginal posterior by Kalman filter plus simulation smoother. volatility='sv': UC-SV local level model of Stock and Watson (2007). Validation: certified parity evidence.",
     "name": "bayes_ucm",
     "parameters": {
       "properties": {
@@ -65971,7 +65971,7 @@
     }
   },
   {
-    "description": "Bayesian comparison of two measurement methods with replicates: linear bias between methods, subject-by-method effects and error variances (R MethComp / Bland-Altman with replicates; no Stata Bayesian version). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bayesian comparison of two measurement methods with replicates: linear bias between methods, subject-by-method effects and error variances (R MethComp / Bland-Altman with replicates; no Stata Bayesian version). Validation: certified parity evidence.",
     "name": "bayes_method_comparison",
     "parameters": {
       "properties": {
@@ -66359,7 +66359,7 @@
     }
   },
   {
-    "description": "Bayesian principal stratification for randomised experiments with one- or two-sided non-compliance: complier, never-taker and always-taker strata with covariates, normal or binary outcomes, exclusion restrictions imposed or relaxed by stratum, CACE in the sample and the population (Imbens-Rubin 1997, Hirano et al. 2000; no Stata / R command, Stan code in Imbens-Rubin ch. 25). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bayesian principal stratification for randomised experiments with one- or two-sided non-compliance: complier, never-taker and always-taker strata with covariates, normal or binary outcomes, exclusion restrictions imposed or relaxed by stratum, CACE in the sample and the population (Imbens-Rubin 1997, Hirano et al. 2000; no Stata / R command, Stan code in Imbens-Rubin ch. 25). Validation: certified parity evidence.",
     "name": "bayes_principal_strat",
     "parameters": {
       "properties": {
@@ -86700,7 +86700,7 @@
     }
   },
   {
-    "description": "Bayesian synthetic control. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: frequentist placebo inference is what the reader expects -- sp.synth with inference='placebo' is the standard. Cost: NUTS over the weight simplex: draws x chains posterior samples; minutes.",
+    "description": "Bayesian synthetic control. Validation: certified parity evidence. Do NOT use when: frequentist placebo inference is what the reader expects -- sp.synth with inference='placebo' is the standard. Cost: NUTS over the weight simplex: draws x chains posterior samples; minutes.",
     "name": "bayes_synth",
     "parameters": {
       "properties": {

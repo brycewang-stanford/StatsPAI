@@ -206,9 +206,12 @@ Time series, nonparametrics, quantiles, power
 
 ### Tests
 
-- Every estimator is compared with R or Stata or has a checked reason why
-  not (`tests/test_parity_ceiling_ledger.py`). A new estimator without either
-  fails the test.
+- Of the 1,355 estimators in the registry, 1,176 are compared with R or Stata
+  (808 in 1.60.0). The other 179 have a checked reason why not. 34 of the
+  comparisons are seed-replication studies of random estimators, not
+  same-number parity, and 50 use a composed reference.
+  `tests/test_parity_ceiling_ledger.py` fails for a new estimator that has
+  neither.
 - Rows that only the Python side of a Track A module reports are registered
   with the reason, or joined with the reference. Five were joined, among them
   the standard error of `sp.psm` with `se_method="abadie_imbens"`, which

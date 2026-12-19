@@ -65364,22 +65364,28 @@
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "Bayesian mixture of normal regressions with a fixed number of components or a Dirichlet process. 'y ~ 1' gives density estimation and model-based clustering. Returns the number of clusters, the posterior similarity matrix, a partition and the density with bands. Collapsed Gibbs, NumPy only. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Reading per-component coefficients when components overlap: labels are not identified; use the similarity matrix; Treating the number of occupied clusters as an estimate of the number of subpopulations: it is not consistent for it.",
+    "description": "Bayesian mixture of normal regressions with a fixed number of components or a Dirichlet process. 'y ~ 1' gives density estimation and model-based clustering. Returns the number of clusters, the posterior similarity matrix, a partition and the density with bands. Collapsed Gibbs, NumPy only. Validation: certified parity evidence. Do NOT use when: Reading per-component coefficients when components overlap: labels are not identified; use the similarity matrix; Treating the number of occupied clusters as an estimate of the number of subpopulations: it is not consistent for it.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R bayesm::rnmixGibbs, same model and priors (T3: Gibbs samplers on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bayesm": "3.1.7"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_bayes_latent_exact_posterior.py"
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_mixture_R.json",
+        "tests/reference_parity/_fixtures/bayes3_mixture_py.json"
       ],
-      "tolerance": ""
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     "example": "sp.bayes_mixture(\"y ~ 1\", df, components=\"dp\", seed=1)",
     "failure_modes": [],
@@ -65428,7 +65434,7 @@
       }
     },
     "signature": {
-      "description": "Bayesian mixture of normal regressions with a fixed number of components or a Dirichlet process. 'y ~ 1' gives density estimation and model-based clustering. Returns the number of clusters, the posterior similarity matrix, a partition and the density with bands. Collapsed Gibbs, NumPy only. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Reading per-component coefficients when components overlap: labels are not identified; use the similarity matrix; Treating the number of occupied clusters as an estimate of the number of subpopulations: it is not consistent for it.",
+      "description": "Bayesian mixture of normal regressions with a fixed number of components or a Dirichlet process. 'y ~ 1' gives density estimation and model-based clustering. Returns the number of clusters, the posterior similarity matrix, a partition and the density with bands. Collapsed Gibbs, NumPy only. Validation: certified parity evidence. Do NOT use when: Reading per-component coefficients when components overlap: labels are not identified; use the similarity matrix; Treating the number of occupied clusters as an estimate of the number of subpopulations: it is not consistent for it.",
       "name": "bayes_mixture",
       "parameters": {
         "properties": {
@@ -65547,9 +65553,10 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_bayes_latent_exact_posterior.py"
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R bayesm::rnmixGibbs, same model and priors (T3: Gibbs samplers on both sides) [R version 4.5.2 (2025-10-31), bayesm 3.1.7]; tolerance T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run -- tests/reference_parity/test_bayes3_seed_equivalence.py",
+      "tests/reference_parity/test_bayes_latent_exact_posterior.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -68501,24 +68508,31 @@
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "Linear regression with a shrinkage or variable-selection prior: the Bayesian lasso (Park and Casella 2008), stochastic search variable selection (George and McCulloch 1993) with posterior inclusion probabilities, or the horseshoe (Carvalho, Polson and Scott 2010). Regressors standardised for the prior, coefficients reported on the original scale. NumPy only. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Inference on one coefficient with many controls is the goal: shrunk intervals are not confidence intervals; use sp.rlasso_effect or sp.dml.",
+    "description": "Linear regression with a shrinkage or variable-selection prior: the Bayesian lasso (Park and Casella 2008), stochastic search variable selection (George and McCulloch 1993) with posterior inclusion probabilities, or the horseshoe (Carvalho, Polson and Scott 2010). Regressors standardised for the prior, coefficients reported on the original scale. NumPy only. Validation: certified parity evidence. Do NOT use when: Inference on one coefficient with many controls is the goal: shrunk intervals are not confidence intervals; use sp.rlasso_effect or sp.dml.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R monomvn::blasso (prior='lasso') and bayesreg::bayesreg(prior = 'hs') (prior='horseshoe'), same models and priors (T3: Gibbs samplers on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bayesreg": "1.3",
+        "monomvn": "1.9.21"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_bayes_more_exact_posterior.py",
-        "tests/reference_parity/test_bayes_new_models_exact_posterior.py",
-        "tests/reference_parity/test_bayes_workflow_exact_posterior.py"
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_lasso_R.json",
+        "tests/reference_parity/_fixtures/bayes3_lasso_py.json",
+        "tests/reference_parity/_fixtures/bayes3_horseshoe_R.json",
+        "tests/reference_parity/_fixtures/bayes3_horseshoe_py.json"
       ],
-      "tolerance": ""
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     "example": "sp.bayes_shrink(\"y ~ x1 + x2 + x3\", df, prior=\"ssvs\", seed=1)",
     "failure_modes": [
@@ -68574,7 +68588,7 @@
       }
     },
     "signature": {
-      "description": "Linear regression with a shrinkage or variable-selection prior: the Bayesian lasso (Park and Casella 2008), stochastic search variable selection (George and McCulloch 1993) with posterior inclusion probabilities, or the horseshoe (Carvalho, Polson and Scott 2010). Regressors standardised for the prior, coefficients reported on the original scale. NumPy only. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Inference on one coefficient with many controls is the goal: shrunk intervals are not confidence intervals; use sp.rlasso_effect or sp.dml.",
+      "description": "Linear regression with a shrinkage or variable-selection prior: the Bayesian lasso (Park and Casella 2008), stochastic search variable selection (George and McCulloch 1993) with posterior inclusion probabilities, or the horseshoe (Carvalho, Polson and Scott 2010). Regressors standardised for the prior, coefficients reported on the original scale. NumPy only. Validation: certified parity evidence. Do NOT use when: Inference on one coefficient with many controls is the goal: shrunk intervals are not confidence intervals; use sp.rlasso_effect or sp.dml.",
       "name": "bayes_shrink",
       "parameters": {
         "properties": {
@@ -68732,9 +68746,12 @@
     "stability": "stable",
     "typical_n_min": null,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_bayes_more_exact_posterior.py"
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R monomvn::blasso (prior='lasso') and bayesreg::bayesreg(prior = 'hs') (prior='horseshoe'), same models and priors (T3: Gibbs samplers on both sides) [R version 4.5.2 (2025-10-31), bayesreg 1.3, monomvn 1.9.21]; tolerance T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run -- tests/reference_parity/test_bayes3_seed_equivalence.py",
+      "tests/reference_parity/test_bayes_more_exact_posterior.py",
+      "tests/reference_parity/test_bayes_new_models_exact_posterior.py",
+      "tests/reference_parity/test_bayes_workflow_exact_posterior.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -140380,22 +140397,27 @@
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "Bayesian proportional hazards: the partial likelihood (Efron or Breslow ties) or a piecewise constant baseline with gamma levels integrated out; strata, delayed entry, survival curves. R brms(family=cox), spBayesSurv; Stata bayes: streg for parametric baselines. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bayesian proportional hazards: the partial likelihood (Efron or Breslow ties) or a piecewise constant baseline with gamma levels integrated out; strata, delayed entry, survival curves. R brms(family=cox), spBayesSurv; Stata bayes: streg for parametric baselines. Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "Stata 18 bayes: streg, distribution(exponential) on data split at the cutpoints by stsplit, same model and priors (T3: Metropolis on both sides)",
+      "reference_versions": {
+        "Stata": "18"
+      },
       "sides": [
-        "py"
+        "py",
+        "Stata"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_bayes_new_models_exact_posterior.py"
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_cox_Stata.csv",
+        "tests/reference_parity/_fixtures/bayes3_cox_py.json"
       ],
-      "tolerance": ""
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     "example": "sp.bayes_cox(\"Surv(time, event) ~ x + z\", df, seed=1)",
     "failure_modes": [
@@ -140458,7 +140480,7 @@
       }
     },
     "signature": {
-      "description": "Bayesian proportional hazards: the partial likelihood (Efron or Breslow ties) or a piecewise constant baseline with gamma levels integrated out; strata, delayed entry, survival curves. R brms(family=cox), spBayesSurv; Stata bayes: streg for parametric baselines. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Bayesian proportional hazards: the partial likelihood (Efron or Breslow ties) or a piecewise constant baseline with gamma levels integrated out; strata, delayed entry, survival curves. R brms(family=cox), spBayesSurv; Stata bayes: streg for parametric baselines. Validation: certified parity evidence.",
       "name": "bayes_cox",
       "parameters": {
         "properties": {
@@ -140601,11 +140623,12 @@
     "typical_n_min": 30,
     "validation_notes": [
       "Two-dimensional grid with independent likelihoods: tests/reference_parity/test_bayes_new_models_exact_posterior.py.",
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_bayes_new_models_exact_posterior.py",
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs Stata 18 bayes: streg, distribution(exponential) on data split at the cutpoints by stsplit, same model and priors (T3: Metropolis on both sides) [Stata 18]; tolerance T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run -- tests/reference_parity/test_bayes3_seed_equivalence.py",
+      "tests/reference_parity/test_bayes_new_models_exact_posterior.py",
       "API/unit contract evidence: tests/reference_parity/test_bayes_new_models_exact_posterior.py",
       "API/unit contract evidence: tests/test_bayes_p19_surface.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -142144,22 +142167,28 @@
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "Bayesian unobserved-components model: random-walk, drift, smooth (HP-type) or local linear trend, AR(1)/AR(2) cycle, irregular (Stata ucm, R KFAS). Constant variances: exact marginal posterior by Kalman filter plus simulation smoother. volatility='sv': UC-SV local level model of Stock and Watson (2007). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bayesian unobserved-components model: random-walk, drift, smooth (HP-type) or local linear trend, AR(1)/AR(2) cycle, irregular (Stata ucm, R KFAS). Constant variances: exact marginal posterior by Kalman filter plus simulation smoother. volatility='sv': UC-SV local level model of Stock and Watson (2007). Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R bsts (AddLocalLevel + SdPrior), same model and priors up to one term of order 1e-5 (T3: random on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bsts": "0.9.11"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_ts1_bayes_known_truth.py"
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_ucm_R.json",
+        "tests/reference_parity/_fixtures/bayes3_ucm_py.json"
       ],
-      "tolerance": ""
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     "example": "sp.bayes_ucm(df['gdp'], trend='smooth', cycle='ar2', seed=1)",
     "failure_modes": [
@@ -142231,7 +142260,7 @@
       }
     },
     "signature": {
-      "description": "Bayesian unobserved-components model: random-walk, drift, smooth (HP-type) or local linear trend, AR(1)/AR(2) cycle, irregular (Stata ucm, R KFAS). Constant variances: exact marginal posterior by Kalman filter plus simulation smoother. volatility='sv': UC-SV local level model of Stock and Watson (2007). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Bayesian unobserved-components model: random-walk, drift, smooth (HP-type) or local linear trend, AR(1)/AR(2) cycle, irregular (Stata ucm, R KFAS). Constant variances: exact marginal posterior by Kalman filter plus simulation smoother. volatility='sv': UC-SV local level model of Stock and Watson (2007). Validation: certified parity evidence.",
       "name": "bayes_ucm",
       "parameters": {
         "properties": {
@@ -142381,10 +142410,11 @@
     "typical_n_min": 60,
     "validation_notes": [
       "Likelihood equal to the dense normal for 24 specifications, smoother draws match the exact conditional moments (tests/test_bayes_ts_exact.py); UC-SV sweep passes an invariance test.",
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_ts1_bayes_known_truth.py",
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R bsts (AddLocalLevel + SdPrior), same model and priors up to one term of order 1e-5 (T3: random on both sides) [R version 4.5.2 (2025-10-31), bsts 0.9.11]; tolerance T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run -- tests/reference_parity/test_bayes3_seed_equivalence.py",
+      "tests/reference_parity/test_ts1_bayes_known_truth.py",
       "API/unit contract evidence: tests/test_bayes_ts_exact.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -145880,22 +145910,29 @@
     ],
     "category": "bayes",
     "cost_profile": "",
-    "description": "Bayesian comparison of two measurement methods with replicates: linear bias between methods, subject-by-method effects and error variances (R MethComp / Bland-Altman with replicates; no Stata Bayesian version). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bayesian comparison of two measurement methods with replicates: linear bias between methods, subject-by-method effects and error variances (R MethComp / Bland-Altman with replicates; no Stata Bayesian version). Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "JAGS, the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3)",
+      "reference_versions": {
+        "JAGS": "5.0.3",
+        "R": "R version 4.5.2 (2025-10-31)",
+        "rjags": "5.6"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_bayes2_exact_posterior.py"
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_methods_R.json",
+        "tests/reference_parity/_fixtures/bayes3_methods_py.json"
       ],
-      "tolerance": ""
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     "example": "sp.bayes_method_comparison(df, 'old', 'new', id='patient')",
     "failure_modes": [
@@ -145958,7 +145995,7 @@
       }
     },
     "signature": {
-      "description": "Bayesian comparison of two measurement methods with replicates: linear bias between methods, subject-by-method effects and error variances (R MethComp / Bland-Altman with replicates; no Stata Bayesian version). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Bayesian comparison of two measurement methods with replicates: linear bias between methods, subject-by-method effects and error variances (R MethComp / Bland-Altman with replicates; no Stata Bayesian version). Validation: certified parity evidence.",
       "name": "bayes_method_comparison",
       "parameters": {
         "properties": {
@@ -146093,10 +146130,11 @@
     "typical_n_min": 20,
     "validation_notes": [
       "tests/test_bayes_measurement.py: posterior by importance sampling.",
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_bayes2_exact_posterior.py",
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs JAGS, the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3) [JAGS 5.0.3, R version 4.5.2 (2025-10-31), rjags 5.6]; tolerance T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run -- tests/reference_parity/test_bayes3_seed_equivalence.py",
+      "tests/reference_parity/test_bayes2_exact_posterior.py",
       "API/unit contract evidence: tests/test_bayes_measurement.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -146572,22 +146610,31 @@
     ],
     "category": "causal",
     "cost_profile": "",
-    "description": "Bayesian principal stratification for randomised experiments with one- or two-sided non-compliance: complier, never-taker and always-taker strata with covariates, normal or binary outcomes, exclusion restrictions imposed or relaxed by stratum, CACE in the sample and the population (Imbens-Rubin 1997, Hirano et al. 2000; no Stata / R command, Stan code in Imbens-Rubin ch. 25). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+    "description": "Bayesian principal stratification for randomised experiments with one- or two-sided non-compliance: complier, never-taker and always-taker strata with covariates, normal or binary outcomes, exclusion restrictions imposed or relaxed by stratum, CACE in the sample and the population (Imbens-Rubin 1997, Hirano et al. 2000; no Stata / R command, Stan code in Imbens-Rubin ch. 25). Validation: certified parity evidence.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R PStrata (Stan), outcome='binary', same model and priors; Stan, the model and priors of the docstring written for this study with the strata summed out, outcome='normal' (composed reference) (T3)",
+      "reference_versions": {
+        "PStrata": "1.0.1",
+        "R": "R version 4.5.2 (2025-10-31)",
+        "rstan": "2.32.7"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_bayes_principal_strat_known_truth.py"
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_strata_binary_R.json",
+        "tests/reference_parity/_fixtures/bayes3_strata_binary_py.json",
+        "tests/reference_parity/_fixtures/bayes3_strata_normal_R.json",
+        "tests/reference_parity/_fixtures/bayes3_strata_normal_py.json"
       ],
-      "tolerance": ""
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     "example": "sp.bayes_principal_strat(df, 'flu', 'vaccinated', 'reminder', covariates=['age'], outcome='binary', prior_obs=30)",
     "failure_modes": [
@@ -146657,7 +146704,7 @@
       }
     },
     "signature": {
-      "description": "Bayesian principal stratification for randomised experiments with one- or two-sided non-compliance: complier, never-taker and always-taker strata with covariates, normal or binary outcomes, exclusion restrictions imposed or relaxed by stratum, CACE in the sample and the population (Imbens-Rubin 1997, Hirano et al. 2000; no Stata / R command, Stan code in Imbens-Rubin ch. 25). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact).",
+      "description": "Bayesian principal stratification for randomised experiments with one- or two-sided non-compliance: complier, never-taker and always-taker strata with covariates, normal or binary outcomes, exclusion restrictions imposed or relaxed by stratum, CACE in the sample and the population (Imbens-Rubin 1997, Hirano et al. 2000; no Stata / R command, Stan code in Imbens-Rubin ch. 25). Validation: certified parity evidence.",
       "name": "bayes_principal_strat",
       "parameters": {
         "properties": {
@@ -146797,10 +146844,11 @@
     "typical_n_min": 100,
     "validation_notes": [
       "tests/test_bayes_principal_strat.py: posterior means and sds against importance sampling from the likelihood with the strata summed out (binary two-sided with artificial-data prior; normal one-sided without exclusion).",
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_bayes_principal_strat_known_truth.py",
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R PStrata (Stan), outcome='binary', same model and priors; Stan, the model and priors of the docstring written for this study with the strata summed out, outcome='normal' (composed reference) (T3) [PStrata 1.0.1, R version 4.5.2 (2025-10-31), rstan 2.32.7]; tolerance T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run -- tests/reference_parity/test_bayes3_seed_equivalence.py",
+      "tests/reference_parity/test_bayes_principal_strat_known_truth.py",
       "API/unit contract evidence: tests/test_bayes_principal_strat.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
@@ -185330,22 +185378,29 @@
     ],
     "category": "bayes",
     "cost_profile": "NUTS over the weight simplex: draws x chains posterior samples; minutes.",
-    "description": "Bayesian synthetic control. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: frequentist placebo inference is what the reader expects -- sp.synth with inference='placebo' is the standard. Cost: NUTS over the weight simplex: draws x chains posterior samples; minutes.",
+    "description": "Bayesian synthetic control. Validation: certified parity evidence. Do NOT use when: frequentist placebo inference is what the reader expects -- sp.synth with inference='placebo' is the standard. Cost: NUTS over the weight simplex: draws x chains posterior samples; minutes.",
     "evidence": {
-      "grade": "T1",
-      "grade_basis": "derived from status and sides",
+      "grade": "T3",
+      "grade_basis": "recorded",
       "module_id": null,
-      "reference": "",
-      "reference_versions": {},
+      "reference": "R bsynth::bayesianSynth (Stan), same model and priors on series it does not rescale (T3: NUTS on both sides)",
+      "reference_versions": {
+        "R": "R version 4.5.2 (2025-10-31)",
+        "bsynth": "1.0",
+        "rstan": "2.32.7"
+      },
       "sides": [
-        "py"
+        "py",
+        "R"
       ],
-      "source": "reference_parity",
-      "status": "analytical-only",
+      "source": "reference_parity_frozen",
+      "status": "aligned",
       "tests": [
-        "tests/reference_parity/test_bayes_synth_parity.py"
+        "tests/reference_parity/test_bayes3_seed_equivalence.py",
+        "tests/reference_parity/_fixtures/bayes3_synth_R.json",
+        "tests/reference_parity/_fixtures/bayes3_synth_py.json"
       ],
-      "tolerance": ""
+      "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run"
     },
     "example": "res = sp.bayes_synth( # doctest: +SKIP\n df, outcome='packspercapita', unit='state',\n time='year', treated_unit='California',\n treatment_time=1989, draws=500, chains=2,\n)",
     "failure_modes": [
@@ -185430,7 +185485,7 @@
       }
     },
     "signature": {
-      "description": "Bayesian synthetic control. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: frequentist placebo inference is what the reader expects -- sp.synth with inference='placebo' is the standard. Cost: NUTS over the weight simplex: draws x chains posterior samples; minutes.",
+      "description": "Bayesian synthetic control. Validation: certified parity evidence. Do NOT use when: frequentist placebo inference is what the reader expects -- sp.synth with inference='placebo' is the standard. Cost: NUTS over the weight simplex: draws x chains posterior samples; minutes.",
       "name": "bayes_synth",
       "parameters": {
         "properties": {
@@ -185558,9 +185613,10 @@
     "stability": "stable",
     "typical_n_min": 10,
     "validation_notes": [
-      "Known-truth recovery (analytical-only) -- tests/reference_parity/test_bayes_synth_parity.py"
+      "Cross-language comparison (seed-replicated stochastic equivalence, T3) vs R bsynth::bayesianSynth (Stan), same model and priors on series it does not rescale (T3: NUTS on both sides) [R version 4.5.2 (2025-10-31), bsynth 1.0, rstan 2.32.7]; tolerance T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run -- tests/reference_parity/test_bayes3_seed_equivalence.py",
+      "tests/reference_parity/test_bayes_synth_parity.py"
     ],
-    "validation_status": "validated"
+    "validation_status": "certified"
   },
   {
     "alias_of": null,
