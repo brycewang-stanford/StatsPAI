@@ -47,7 +47,7 @@ writes one row per parity statistic to
 | 08 | DML PLR                       | `sp.dml`                       | audited Stata/Mata linear-nuisance DML2 bridge               |
 | 09 | RD density (CJM)              | `sp.rddensity`                 | `rddensity`                                                  |
 | 10 | Honest DiD bounds (FLCI)      | `sp.honest_did`                | `honestdid, b(...) vcov(...) numpre(...) mvec(...) delta(sd)`|
-| 11 | PSM 1:1 NN                    | `sp.psm`                       | `teffects psmatch, atet nneighbor(1)`                        |
+| 11 | PSM 1:1 NN                    | `sp.psm`                       | `teffects psmatch, atet nneighbor(1)`; `psmatch2, ai(1) ties` (AI-2006 SE row) |
 | 12 | Synthetic DiD                 | `sp.synth(method="sdid")`      | `sdid ..., vce(placebo)`                                     |
 | 14 | OLS + cluster (CR1)           | `sp.regress(robust="cluster")` | `regress, vce(cluster ...)`                                  |
 | 15 | HDFE + cluster                | `sp.fast.feols(vcov="cluster")`| `reghdfe, absorb(...) vce(cluster ...)`                      |

@@ -27,7 +27,7 @@ ID & Method & Worst diff vs \proglang{R} & Worst diff vs \proglang{Stata} & Verd
 \code{08} & DML PLR (LinReg learners) & rel $\le 0$ {\footnotesize (shared explicit fold\_id)} & rel $\le 3.7e-15$ & \textbf{PASS} \\
 \code{09} & RD density (CJM) & rel $\le 9.3e-12$ {\footnotesize (native CJM/rddensity default parity)} & rel $\le 1.8e-11$ & \textbf{PASS} \\
 \code{10} & Honest DiD bounds & abs $\le 1.41e-08$ {\footnotesize (native FLCI; vs HonestDiD with exact quantile, and closed form at M=0; shipped HonestDiD's simulated quantile shown separately)} & abs $\le 9.38e-09$ & \textbf{PASS} \\
-\code{11} & PSM 1:1 NN & rel $\le 1.2e-15$ {\footnotesize (se\_teffects\_ai joins Stata's Abadie-Imbens 2016 variance at 7e-8; the default psmatch2 ai(1) SE is a documented convention)} & rel $\le 2e-16$ & \textbf{PASS} \\
+\code{11} & PSM 1:1 NN & rel $\le 1e-15$ {\footnotesize (se\_teffects\_ai joins Stata's Abadie-Imbens 2016 variance at 7e-8; the default psmatch2 ai(1) SE is a documented convention)} & rel $\le 0$ & \textbf{PASS} \\
 \code{12} & Synthetic DID & rel $\le 7.8e-16$ {\footnotesize (native Frank-Wolfe/zeta ATT parity; backend-native placebo SE diagnostics)} & rel $\le 1.1e-15$ & \textbf{PASS} \\
 \code{13} & Causal forest (AIPW) & rel $\le 0.00081$ {\footnotesize (T3; single draw per engine, graded by seed-replicated equivalence within 0.1 sampling SE)} & \emph{bridge artifact not materialized: Stata 19's official cate command is the candidate causal-forest/AIPW reference, but the verified local runtime is Stata 18 and `which cate` fails.} & \textbf{PASS} \\
 \code{14} & OLS + cluster-robust SE & rel $\le 3e-14$ & rel $\le 2.2e-14$ & \textbf{PASS} \\

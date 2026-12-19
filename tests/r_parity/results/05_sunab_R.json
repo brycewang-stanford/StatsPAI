@@ -166,17 +166,29 @@
       "ci_hi": null,
       "n": 2500,
       "extra": []
+    },
+    {
+      "module": "05_sunab",
+      "side": "R",
+      "statistic": "event_time_avg_ATT",
+      "estimate": -0.0337825190548335,
+      "se": 0.0090244048742123,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 2500,
+      "extra": []
     }
   ],
   "extra": {
     "cluster": ["countyreal"],
     "ssc": ["fixest default: adj=TRUE, fixef.K='nested', cluster.adj=TRUE"],
+    "event_time_avg_ATT": ["derived on the reference side: a linear combination of coef(fit, agg = FALSE) / vcov(fit, agg = FALSE) with cell-size weights checked against fixest's own per-relative-time table (estimates and SEs to 1e-12); shares held fixed."],
     "variance_convention": ["fixest::sunab treats the cohort shares as fixed when aggregating cohort-by-relative-time coefficients; Sun & Abraham (2021, Prop. 3) and Stata eventstudyinteract add the share-estimation term."]
   },
   "provenance": {
     "r_version": "R version 4.5.2 (2025-10-31)",
     "platform": "aarch64-apple-darwin20",
-    "running": "macOS Tahoe 26.5.2",
+    "running": "macOS Tahoe 26.6.2",
     "captured_via": "tests/r_parity/_common.R::write_results",
     "packages": {
       "fixest": "0.14.0",

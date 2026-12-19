@@ -59,7 +59,27 @@ foreach comp in endowments coefficients interaction {
     stata_parity_row, stat(`comp'_hc1_fixed) est(`bc') std(`sc') nob(`n')
 }
 
+* Twofold per-variable explained terms with group 1's coefficients as the
+* reference, (X1 - X2)_k * b1_k: the split sp.decompose('oaxaca') reports.
+* Under vce(robust) fixed the SEs are StatsPAI's default convention; the
+* default run (classical regressions, stochastic means) is what
+* sp.oaxaca(vce='analytic', means='stochastic') computes.
+quietly oaxaca log_wage educ exper, by(female) weight(1) detail vce(robust) fixed
+matrix BD = e(b)
+matrix VD = e(V)
+quietly oaxaca log_wage educ exper, by(female) weight(1) detail
+matrix BS = e(b)
+matrix VS = e(V)
+foreach v in educ exper {
+    local bd = BD[1, "explained:`v'"]
+    local sd = sqrt(VD["explained:`v'", "explained:`v'"])
+    stata_parity_row, stat(explained_twofold_`v') est(`bd') std(`sd') nob(`n')
+    local bs = BS[1, "explained:`v'"]
+    local ss = sqrt(VS["explained:`v'", "explained:`v'"])
+    stata_parity_row, stat(explained_twofold_`v'_analytic_stochastic) est(`bs') std(`ss') nob(`n')
+}
+
 stata_parity_extra, key(decomposition) val(threefold)
-stata_parity_extra, key(stata_command) val("oaxaca log_wage educ exper, by(female) [vce(robust) fixed]")
+stata_parity_extra, key(stata_command) val("oaxaca log_wage educ exper, by(female) [vce(robust) fixed] [weight(1) detail]")
 
 stata_parity_close, module(30_oaxaca)

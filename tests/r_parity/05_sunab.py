@@ -7,7 +7,9 @@ the dynamic event-study coefficients at relative times -3, -2, 0, 1,
 companion R script runs fixest::feols(... | sunab(g, t)) on the
 same CSV.
 
-Rows: weighted_avg_ATT (aggregation='fixest_att', matches
+Rows: event_time_avg_ATT / event_time_avg_ATT_sharevar (the equal-weighted
+mean of the post event-time effects under the two share conventions),
+weighted_avg_ATT (aggregation='fixest_att', matches
 fixest::summary(agg='att') and its clustered SE at machine level),
 att_rel_<e> (default share_variance=True: Sun & Abraham 2021 Prop. 3 /
 Stata eventstudyinteract variance, matched to Stata at machine level and
@@ -22,6 +24,7 @@ att_rel_<e> rows against R only.
 """
 from __future__ import annotations
 
+import numpy as np
 import statspai as sp
 
 from _common import ParityRecord, dump_csv, write_results
@@ -57,6 +60,24 @@ def main() -> None:
             module=MODULE, side="py", statistic="event_time_avg_ATT",
             estimate=float(fit.model_info["att_event_time"]),
             se=float(fit.model_info["se_event_time"]),
+            n=int(len(df)),
+        )
+    )
+
+    # The same equal-weighted average with the Prop. 3 share term carried:
+    # a linear combination on the joint event-time covariance (what a
+    # lincom on Stata eventstudyinteract's e(V_iw) returns). The row above
+    # holds the shares fixed, the fixest convention.
+    event_times = [int(e) for e in fit.model_info["event_times"]]
+    v_joint = np.asarray(fit.model_info["vcov_event_time"], dtype=float)
+    assert v_joint.shape == (len(event_times), len(event_times))
+    w_post = np.array([1.0 if e >= 0 else 0.0 for e in event_times])
+    w_post /= w_post.sum()
+    rows.append(
+        ParityRecord(
+            module=MODULE, side="py", statistic="event_time_avg_ATT_sharevar",
+            estimate=float(fit.model_info["att_event_time"]),
+            se=float(np.sqrt(w_post @ v_joint @ w_post)),
             n=int(len(df)),
         )
     )
@@ -121,8 +142,11 @@ def main() -> None:
                 "sp.sun_abraham(..., aggregation='fixest_att'), which "
                 "weights post-treatment cohort-time cells by treated "
                 "cohort size and matches fixest::summary(..., agg='att') "
-                "on the mpdta fixture. The historical equal-weighted "
-                "post-event-time summary is retained as event_time_avg_ATT."
+                "on the mpdta fixture. The equal-weighted post-event-time "
+                "summary is event_time_avg_ATT (shares held fixed; joined "
+                "to the same linear combination of fixest's coefficients) "
+                "and event_time_avg_ATT_sharevar (share term carried; "
+                "joined to a lincom on eventstudyinteract's e(V_iw))."
             ),
         },
     )

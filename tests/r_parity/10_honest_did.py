@@ -35,6 +35,12 @@ The event study carries an explicit covariance (``event_study_vcov``):
 the native FLCI deliberately refuses to fabricate a joint covariance from
 standard errors alone, and the reference uses ``diag(se^2)``.
 
+``breakdown_m_e0``
+    The smallest ``M`` at which the FLCI includes zero. Neither HonestDiD
+    nor Stata ``honestdid`` reports a breakdown value, so the R row is
+    derived on the reference side: ``uniroot`` on HonestDiD's own
+    exact-quantile FLCI lower bound.
+
 The closed-form ``breakdown_m`` primitive is independently pinned in
 tests/external_parity/test_honest_did_paper_parity.py, and the FLCI
 half-length against ``HonestDiD::findOptimalFLCI`` (exact quantile) at 1e-8

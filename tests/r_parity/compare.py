@@ -220,6 +220,135 @@ STATA_NO_HEADLINE_JOIN_REASON: dict[str, str] = {
 #: object hides.
 UNMATCHED_ROWS: dict[str, list[str]] = {}
 
+#: Why a Python statistic has no row on either reference side. Closed set;
+#: each kind says what sort of evidence the row is, so a reader never has to
+#: guess whether an unjoined number was forgotten or left out on purpose.
+UNMATCHED_ROW_KINDS: dict[str, str] = {
+    "port_side_evidence": (
+        "computed by an official port of the reference, not by StatsPAI's "
+        "own algorithm; side evidence that never counts as parity"
+    ),
+    "stochastic": (
+        "a resampled quantity whose reference counterpart is a different "
+        "random draw; compared in a seed study or screen, not row by row"
+    ),
+    "legacy_diagnostic": (
+        "a superseded StatsPAI number kept to record the size of an old gap"
+    ),
+    "alternative_convention": (
+        "a documented StatsPAI convention the reference packages have no "
+        "option for"
+    ),
+    "derived_diagnostic": (
+        "a quantity derived from joined rows that no reference reports"
+    ),
+}
+
+#: Every Python statistic that neither reference side carries, with the
+#: reason. "Emitted and never compared" is how an unpinned number hides, so
+#: a row may stay unjoined only with a registered kind and a reason that
+#: states what was run to establish it. A statistic the reference can
+#: report belongs on the reference side instead (2026-12-20: the Oaxaca
+#: twofold detail, the psmatch2 ai(1) SE, the Sun-Abraham equal-weighted
+#: average and the FLCI breakdown value left this table that way).
+#:
+#: Each entry: ``rows`` (regex on the statistic), ``kind`` (a key of
+#: ``UNMATCHED_ROW_KINDS``) and ``reason``. Enforced by
+#: tests/test_parity_harness_contract.py::test_every_unmatched_row_is_registered
+#: and its two companions (no stale entry, kinds from the closed set).
+UNMATCHED_ROW_NOTES: dict[str, list[dict[str, str]]] = {
+    "06_rd": [{
+        "rows": r"^cct_port_default_",
+        "kind": "port_side_evidence",
+        "reason": "sp.rdrobust(bwselect='cct') delegates to the rdrobust "
+                  "Python port maintained by the method's authors. A port "
+                  "is not evidence about StatsPAI's algorithm, so these rows "
+                  "never join; the native default_* rows are the ones that "
+                  "join R and Stata rdrobust. Checked 2026-12-20: port and "
+                  "native agree to 5e-13 on both estimates, both SEs and "
+                  "both bandwidths.",
+    }],
+    "12_sdid": [{
+        "rows": r"^se_native_placebo$",
+        "kind": "stochastic",
+        "reason": "Placebo SE: a Monte Carlo quantity on all three sides "
+                  "(2.563 here, synthdid 2.627, Stata sdid 2.609 under "
+                  "their own names) and no side can replay another's random "
+                  "stream. The screen is tests/reference_parity/"
+                  "test_sdid_resampling_screen.py: five seeds of 200 "
+                  "replications per side on this fixture, means within four "
+                  "pooled Monte Carlo SEs (S, not parity); the map from one "
+                  "draw to one replication estimate is pinned at 1e-9 in "
+                  "test_did_synth_R_parity.py.",
+    }],
+    "73_did2s": [{
+        "rows": r"^static_ATT_stage2_se$",
+        "kind": "legacy_diagnostic",
+        "reason": "vce='stage2', the pre-correction SE that clusters the "
+                  "stage-2 residuals only (0.00512, 26% below the corrected "
+                  "0.00690 of the joined static_ATT row). R did2s and Stata "
+                  "did2s report the corrected variance only; the row keeps "
+                  "the size of the old gap on record.",
+    }],
+    "77_ddd": [{
+        "rows": r"^simple_ATT_eligible_weights$",
+        "kind": "alternative_convention",
+        "reason": "StatsPAI's default aggregate weights each post cell by "
+                  "the cohort's treated-eligible units. triplediff 0.2.4 "
+                  "has no option for it: agg_ddd weights by cohort size "
+                  "over both subgroups, and its four types give 2.2251 "
+                  "(simple, the joined simple_ATT_cohort_weights), 2.2177, "
+                  "2.0591 and 2.3326 against 2.2075 here (run 2026-12-20). "
+                  "The same weights applied to triplediff's own cell "
+                  "estimates give the row to 3e-15.",
+    }],
+    "78_multiplegt_dyn": [{
+        "rows": r"^Av_tot_eff_simple_weights$",
+        "kind": "alternative_convention",
+        "reason": "aggregation='simple', the equal-weight mean of the "
+                  "horizon effects. DIDmultiplegtDYN and Stata "
+                  "did_multiplegt_dyn report the switcher-weighted average "
+                  "only (the joined Av_tot_eff) and document no option for "
+                  "equal weights (arguments and help read 2026-12-20). The "
+                  "mean of each reference's own Effect_l rows gives the row "
+                  "to 2e-15.",
+    }],
+}
+
+
+def unmatched_row_note(module: str, statistic: str) -> dict[str, str] | None:
+    """The ``UNMATCHED_ROW_NOTES`` entry that covers one unjoined row."""
+    for entry in UNMATCHED_ROW_NOTES.get(module, []):
+        if re.search(entry["rows"], statistic):
+            return entry
+    return None
+
+
+def unmatched_rows() -> dict[str, list[str]]:
+    """Python statistics carried by neither reference side, per module.
+
+    Read from the result files directly, so the answer does not depend on
+    which modules ``collect`` happened to be called for.
+    """
+    out: dict[str, list[str]] = {}
+    for py_path in sorted(RESULTS_DIR.glob("*_py.json")):
+        module = py_path.stem[: -len("_py")]
+        R_path = RESULTS_DIR / f"{module}_R.json"
+        carried: set[str] = set()
+        if R_path.exists():
+            R = json.loads(R_path.read_text(encoding="utf-8"))
+            carried |= {r["statistic"] for r in R["rows"]}
+        carried |= set(_load_stata(module) or {})
+        if not carried:
+            continue
+        py = json.loads(py_path.read_text(encoding="utf-8"))
+        missing = [
+            r["statistic"] for r in py["rows"] if r["statistic"] not in carried
+        ]
+        if missing:
+            out[module] = missing
+    return out
+
 
 STATA_HEADLINE_GAP_EXCEPTIONS: dict[str, str] = {
     "74_cic": (
@@ -295,15 +424,25 @@ MACHINE_ABS = 1e-8
 #: tests/test_parity_harness_contract.py::test_every_gap_over_machine_level_is_registered
 #: and its two companions (no stale entry, every pin at machine level).
 ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
-    "05_sunab": [{
-        "side": "R", "quantity": "se", "rows": r"^att_rel_-?\d+$",
-        "kind": "convention", "pinned_by": r"^att_rel_-?\d+_fixedshare$",
-        "pin_side": "R",
-        "note": "fixest::sunab holds the cohort shares fixed; the default "
-                "rows add the Sun-Abraham Prop. 3 share-estimation term "
-                "(Stata eventstudyinteract's convention, 8e-12 on every "
-                "row). share_variance=False reproduces fixest.",
-    }],
+    "05_sunab": [
+        {"side": "R", "quantity": "se", "rows": r"^att_rel_-?\d+$",
+         "kind": "convention", "pinned_by": r"^att_rel_-?\d+_fixedshare$",
+         "pin_side": "R",
+         "note": "fixest::sunab holds the cohort shares fixed; the default "
+                 "rows add the Sun-Abraham Prop. 3 share-estimation term "
+                 "(Stata eventstudyinteract's convention, 8e-12 on every "
+                 "row). share_variance=False reproduces fixest."},
+        {"side": "Stata", "quantity": "se", "rows": r"^event_time_avg_ATT$",
+         "kind": "convention",
+         "pinned_by": r"^event_time_avg_ATT_sharevar$", "pin_side": "Stata",
+         "note": "The equal-weighted post average holds the cohort shares "
+                 "fixed (the same linear combination of fixest's "
+                 "coefficients, 8e-12); a lincom on eventstudyinteract's "
+                 "e(V_iw) carries the Prop. 3 share term, 0.066% larger. "
+                 "The *_sharevar row forms the average on "
+                 "model_info['vcov_event_time'], which carries that term, "
+                 "and gives the Stata number to 8e-12."},
+    ],
     "10_honest_did": [
         {"side": "R", "quantity": "est", "rows": r"^shipped_ci_",
          "kind": "stochastic_reference",
@@ -373,6 +512,18 @@ ROW_GAP_NOTES: dict[str, list[dict[str, str]]] = {
         {"side": "R", "quantity": "se", "rows": r"^unexplained$",
          "kind": "stochastic_reference",
          "note": "oaxaca::oaxaca reports bootstrap SEs (R = 100)."},
+        {"side": "R", "quantity": "se",
+         "rows": r"^explained_twofold_\w+_analytic_stochastic$",
+         "kind": "stochastic_reference",
+         "pinned_by": r"^explained_twofold_\w+_analytic_stochastic$",
+         "pin_side": "Stata",
+         "note": "oaxaca::oaxaca's bootstrap (R = 100) resamples the "
+                 "covariates, so its per-variable SEs estimate the "
+                 "stochastic-means quantity; 6% and 9% from the analytic "
+                 "value, inside the ~7% Monte Carlo SD of a 100-draw SE. "
+                 "Stata oaxaca, weight(1) detail pins the analytic value "
+                 "at 2e-15, and oaxaca, vce(robust) fixed pins the default "
+                 "explained_twofold_<v> SEs at 1e-13."},
         {"side": "Stata", "quantity": "se", "rows": r"^unexplained$",
          "kind": "convention",
          "pinned_by": r"_hc1_fixed$", "pin_side": "Stata",
@@ -987,6 +1138,9 @@ TOLERANCES: dict[str, dict[str, float]] = {
     # oaxaca's default (classical, stochastic means) differs by convention,
     # and oaxaca, vce(robust) fixed pins StatsPAI's at 2e-14 (*_hc1_fixed).
     # The 1.22% Stata gap used to sit under the R bootstrap's 5e-2 budget.
+    # Per-variable twofold terms: default SEs join oaxaca, weight(1) detail
+    # vce(robust) fixed; the *_analytic_stochastic rows join Stata's default
+    # and screen the R bootstrap (registered stochastic-reference rows).
     "30_oaxaca": {"rel_est": 1e-6, "rel_se": 1e-6},  # gap-only headline
     # rel_se sentinel (was 1.0): point-only decomposition rows.
     "31_dfl": {"rel_est": 1e-6, "rel_se": 1e-6},  # ddecompose reference_0 mapping
@@ -1337,7 +1491,9 @@ def collect(module: str) -> list[RowDiff]:
         # carries the statistic; skip only when neither does, and report
         # those as unmatched rather than dropping them in silence.
         if rr is None and sr is None:
-            UNMATCHED_ROWS.setdefault(module, []).append(pr["statistic"])
+            seen = UNMATCHED_ROWS.setdefault(module, [])
+            if pr["statistic"] not in seen:
+                seen.append(pr["statistic"])
             continue
         abs_e, rel_e = _diff(pr["estimate"], rr["estimate"] if rr else None)
         abs_s, rel_s = _diff(pr.get("se"), rr.get("se") if rr else None)
@@ -2807,11 +2963,30 @@ def main() -> int:
             f"     ({n_stata} of {len(rendered_modules)} rendered modules "
             f"have a Stata reference{suffix})"
         )
+    unmatched = unmatched_rows()
+    n_unmatched = sum(len(v) for v in unmatched.values())
+    print(
+        f"     unmatched Python rows (no R or Stata counterpart): "
+        f"{n_unmatched} in {len(unmatched)} module(s)"
+    )
+    unregistered = []
+    for module_id, statistics in unmatched.items():
+        for statistic in statistics:
+            note = unmatched_row_note(module_id, statistic)
+            kind = note["kind"] if note else "UNREGISTERED"
+            if note is None:
+                unregistered.append(f"{module_id}:{statistic}")
+            print(f"       {module_id}: {statistic} [{kind}]")
+    if unregistered:
+        print(
+            "FAIL -- unmatched rows without an UNMATCHED_ROW_NOTES entry: "
+            + ", ".join(unregistered)
+        )
     print(
         f"     ({len(rendered_modules)} rendered modules from {len(modules)} "
         f"Python result files: {', '.join(rendered_modules)})"
     )
-    return 1 if stata_problems else 0
+    return 1 if stata_problems or unregistered else 0
 
 
 if __name__ == "__main__":

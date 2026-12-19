@@ -6,8 +6,32 @@
       "module": "05_sunab",
       "side": "Stata",
       "statistic": "weighted_avg_ATT",
-      "estimate": -0.032976513809654114,
+      "estimate": -0.0329765138096541,
       "se": null,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 2500,
+      "extra": {}
+    }
+,
+    {
+      "module": "05_sunab",
+      "side": "Stata",
+      "statistic": "event_time_avg_ATT",
+      "estimate": -0.033782519054831199,
+      "se": 0.0090303318016904006,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 2500,
+      "extra": {}
+    }
+,
+    {
+      "module": "05_sunab",
+      "side": "Stata",
+      "statistic": "event_time_avg_ATT_sharevar",
+      "estimate": -0.033782519054831199,
+      "se": 0.0090303318016904006,
       "ci_lo": null,
       "ci_hi": null,
       "n": 2500,

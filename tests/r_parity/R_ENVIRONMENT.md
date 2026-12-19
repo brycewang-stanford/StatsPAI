@@ -230,7 +230,7 @@ artefacts and the inline provenance let a reviewer audit the numbers
 without one. User-contributed `ado` commands (`csdid`, `reghdfe`,
 `rdrobust`, `rddensity`, `sdid`, `did_imputation`, `jwdid`,
 `bacondecomp`, `eventstudyinteract`, `honestdid`, `frontier`,
-`sensemakr`) are installed from SSC / the authors' repositories; their
+`sensemakr`, `oaxaca`, `psmatch2`) are installed from SSC / the authors' repositories; their
 install lines are recorded in `../stata_parity/_common.do`.
 
 ---

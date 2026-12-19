@@ -236,7 +236,7 @@
    "result_sha256": "e480e94b941cfd97f74f7599adab403a90e93951e37c2309d0418d9c234b6988"
   },
   "05_sunab": {
-   "seconds": 0.97,
+   "seconds": 16.59,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -278,8 +278,8 @@
     "pandas": "3.1.1",
     "scikit-learn": "1.9.1"
    },
-   "source_sha256": "29932d65d6a85726238380603a57bfefda5bd7f2746fa0c867c6fc067bb6d64a",
-   "result_sha256": "9de92dab0130349f130d51e492b978e978739607438a13e5e62b2073ffa487f4"
+   "source_sha256": "5d44e9ede034347fd7f6241803ea2bedc91a67950bf66e260d8c08076f4b75ed",
+   "result_sha256": "ad339b4eff4575034f900557bcdd812748a689e4efecec3291d0b54d0d80f4fa"
   },
   "06_rd": {
    "seconds": 1.93,
@@ -523,7 +523,7 @@
    "result_sha256": "66342b1fbe4ca16a5f13015ad7773933b556b324fcfafa10d2cd36ddbaa6a7cb"
   },
   "10_honest_did": {
-   "seconds": 1.98,
+   "seconds": 11.66,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -555,11 +555,11 @@
     "pandas": "3.1.1",
     "scikit-learn": "1.9.1"
    },
-   "source_sha256": "becfd23ba572042b1509f313e7263aa65b8e3970a7467a8882030536208951e2",
+   "source_sha256": "6c9dfc59a9b9b856edd9292b4d37624f0fd1150bf9446b05cc8f8c346bac5a6e",
    "result_sha256": "d095da079310d603a430d6ac5877f6149aa70f8438aa4e3feeb03d2e57aa06a0"
   },
   "11_psm": {
-   "seconds": 1.04,
+   "seconds": 8.61,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -600,8 +600,8 @@
     "pandas": "3.1.1",
     "scikit-learn": "1.9.1"
    },
-   "source_sha256": "ee4d2144a68822adb130ffc56e82ace48de55645604434ba7f128da78a6ddb1d",
-   "result_sha256": "2237bc867708a5de31f9bf74b920f0ae89816da64160bef843ca86221a802997"
+   "source_sha256": "c7c65f3a5aa19a5eafaab878dc0091c7ac24a5212fc09902d955cd7404e0ccac",
+   "result_sha256": "fd6629d3282af9c45d97c41704c7ba1c64dd5f423fa31af03e0a7d8d69d95f40"
   },
   "12_sdid": {
    "seconds": 1.51,
@@ -1299,7 +1299,7 @@
    "result_sha256": "104e2b4d121b6c4a826ee35ea3b6222ba5a10b8824c525b24bbff5296d4c2cdd"
   },
   "30_oaxaca": {
-   "seconds": 3.04,
+   "seconds": 6.34,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1330,8 +1330,8 @@
     "pandas": "3.1.1",
     "scikit-learn": "1.9.1"
    },
-   "source_sha256": "19e34f18bacdc18cf2a4281b545035a15e7d55fb41738fb1a8fbffe07824ecdd",
-   "result_sha256": "75988f8d1703bcdd033a28fbb496216c817ccf3cb925e461722cf23ac58af9b0"
+   "source_sha256": "fab2d406387f83876cb97163f3c2d6e7034f84a8b0250d22ed06b51ab1051d31",
+   "result_sha256": "fa3d279abd260c156fe29c2c884bdb5cfc897cb20a597e4077fe938e48c2d400"
   },
   "31_dfl": {
    "seconds": 0.93,

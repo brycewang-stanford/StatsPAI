@@ -10,13 +10,13 @@ This is the Python counterpart of `REPRODUCIBILITY_REPORT.md`. Both sides matter
 | `02_iv` | ✅ reproduces | same bytes | 7/7 | 0.00e+00 | 0.00e+00 |
 | `03_hdfe` | ✅ reproduces | same bytes | 2/2 | 5.48e-15 | 1.39e-17 |
 | `04_csdid` | ✅ reproduces | same bytes | 19/19 | 1.73e-17 | 3.47e-18 |
-| `05_sunab` | ✅ reproduces | same bytes | 16/16 | 5.55e-17 | 3.47e-18 |
+| `05_sunab` | ✅ reproduces | same bytes | 17/17 | 0.00e+00 | 0.00e+00 |
 | `06_rd` | ✅ reproduces | same bytes | 10/10 | 0.00e+00 | 0.00e+00 |
 | `07_scm` | ✅ reproduces | same bytes | 20/20 | 0.00e+00 | 0.00e+00 |
 | `08_dml` | ✅ reproduces | same bytes | 1/1 | 1.39e-17 | 0.00e+00 |
 | `09_rddensity` | ✅ reproduces | same bytes | 6/6 | 8.36e-12 | 0.00e+00 |
 | `10_honest_did` | ✅ reproduces | in-script | 23/23 | 1.82e-10 | 0.00e+00 |
-| `11_psm` | ✅ reproduces | same bytes | 5/5 | 9.14e-16 | 0.00e+00 |
+| `11_psm` | ✅ reproduces | same bytes | 5/5 | 0.00e+00 | 0.00e+00 |
 | `12_sdid` | ✅ reproduces | same bytes | 2/2 | 0.00e+00 | 0.00e+00 |
 | `13_causal_forest` | ✅ reproduces | same bytes | 2/2 | 0.00e+00 | 0.00e+00 |
 | `14_ols_cluster` | ✅ reproduces | same bytes | 3/3 | 3.85e-16 | 2.48e-13 |
@@ -35,7 +35,7 @@ This is the Python counterpart of `REPRODUCIBILITY_REPORT.md`. Both sides matter
 | `27_glmm_aghq` | ✅ reproduces | same bytes | 3/3 | 8.27e-11 | 3.96e-10 |
 | `28_frontier` | ✅ reproduces | same bytes | 8/8 | 0.00e+00 | 0.00e+00 |
 | `29_panel_sfa` | ✅ reproduces | same bytes | 5/5 | 0.00e+00 | 0.00e+00 |
-| `30_oaxaca` | ✅ reproduces | same bytes | 16/16 | 0.00e+00 | 5.42e-20 |
+| `30_oaxaca` | ✅ reproduces | same bytes | 18/18 | 0.00e+00 | 0.00e+00 |
 | `31_dfl` | ✅ reproduces | same bytes | 6/6 | 4.44e-16 | 0.00e+00 |
 | `32_rif` | ✅ reproduces | same bytes | 6/6 | 2.78e-17 | 0.00e+00 |
 | `33_var` | ✅ reproduces | same bytes | 21/21 | 5.00e-16 | 1.39e-17 |

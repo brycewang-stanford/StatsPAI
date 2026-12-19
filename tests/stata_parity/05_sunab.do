@@ -84,6 +84,25 @@ local n = r(N)
 
 stata_parity_row, stat(weighted_avg_ATT) est(`headline_est') nob(`n')
 
+* Equal-weighted mean of the post-treatment IW estimates: a linear
+* combination of e(b_iw) with its SE from e(V_iw), which carries the
+* Sun-Abraham Prop. 3 share term. StatsPAI's event_time_avg_ATT holds the
+* shares fixed (the fixest convention), so its SE differs from this one by
+* that term; the *_sharevar row is the same number against StatsPAI's
+* share-term linear combination.
+local k_iw = colsof(B)
+matrix W_eq = J(1, `k_iw', 0)
+local n_post : word count `post_dummies'
+foreach d of local post_dummies {
+    matrix W_eq[1, colnumb(B, "`d'")] = 1 / `n_post'
+}
+matrix E_eq = W_eq * B'
+matrix V_eq = W_eq * V * W_eq'
+local eq_est = E_eq[1, 1]
+local eq_se  = sqrt(V_eq[1, 1])
+stata_parity_row, stat(event_time_avg_ATT) est(`eq_est') std(`eq_se') nob(`n')
+stata_parity_row, stat(event_time_avg_ATT_sharevar) est(`eq_est') std(`eq_se') nob(`n')
+
 * Per-relative-time IW-aggregated ATT, like r_parity does.
 foreach c of local cols {
     if regexm("`c'", "^g_(m?)([0-9]+)$") {

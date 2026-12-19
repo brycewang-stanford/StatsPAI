@@ -24,7 +24,7 @@ Module & Method & Worst headline diff & Verdict \\
 \code{08\_dml} & DML PLR (LinReg learners) & rel $\le 0$ {\footnotesize (shared explicit fold\_id)} & \textbf{PASS} \\
 \code{09\_rddensity} & RD density (CJM) & rel $\le 9.3e-12$ {\footnotesize (native CJM/rddensity default parity)} & \textbf{PASS} \\
 \code{10\_honest\_did} & Honest DiD bounds & abs $\le 1.41e-08$ {\footnotesize (native FLCI; vs HonestDiD with exact quantile, and closed form at M=0; shipped HonestDiD's simulated quantile shown separately)} & \textbf{PASS} \\
-\code{11\_psm} & PSM 1:1 NN & rel $\le 1.2e-15$ {\footnotesize (se\_teffects\_ai joins Stata's Abadie-Imbens 2016 variance at 7e-8; the default psmatch2 ai(1) SE is a documented convention)} & \textbf{PASS} \\
+\code{11\_psm} & PSM 1:1 NN & rel $\le 1e-15$ {\footnotesize (se\_teffects\_ai joins Stata's Abadie-Imbens 2016 variance at 7e-8; the default psmatch2 ai(1) SE is a documented convention)} & \textbf{PASS} \\
 \code{12\_sdid} & Synthetic DID & rel $\le 7.8e-16$ {\footnotesize (native Frank-Wolfe/zeta ATT parity; backend-native placebo SE diagnostics)} & \textbf{PASS} \\
 \code{13\_causal\_forest} & Causal forest (AIPW) & rel $\le 0.00081$ {\footnotesize (T3; single draw per engine, graded by seed-replicated equivalence within 0.1 sampling SE)} & \textbf{PASS} \\
 \code{14\_ols\_cluster} & OLS + cluster-robust SE & rel $\le 3e-14$ & \textbf{PASS} \\

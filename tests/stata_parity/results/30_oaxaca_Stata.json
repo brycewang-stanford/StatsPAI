@@ -121,10 +121,58 @@
       "n": 1000,
       "extra": {}
     }
+,
+    {
+      "module": "30_oaxaca",
+      "side": "Stata",
+      "statistic": "explained_twofold_educ",
+      "estimate": 0.0072184615369978002,
+      "se": 0.00048075980787080002,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 1000,
+      "extra": {}
+    }
+,
+    {
+      "module": "30_oaxaca",
+      "side": "Stata",
+      "statistic": "explained_twofold_educ_analytic_stochastic",
+      "estimate": 0.0072184615369978002,
+      "se": 0.0143353387788696,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 1000,
+      "extra": {}
+    }
+,
+    {
+      "module": "30_oaxaca",
+      "side": "Stata",
+      "statistic": "explained_twofold_exper",
+      "estimate": 0.031363357865429299,
+      "se": 0.0050508862023347003,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 1000,
+      "extra": {}
+    }
+,
+    {
+      "module": "30_oaxaca",
+      "side": "Stata",
+      "statistic": "explained_twofold_exper_analytic_stochastic",
+      "estimate": 0.031363357865429299,
+      "se": 0.0073960536542501997,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 1000,
+      "extra": {}
+    }
   ],
   "extra": {
     "decomposition": "threefold",
-    "stata_command": "oaxaca log_wage educ exper, by(female) [vce(robust) fixed]"
+    "stata_command": "oaxaca log_wage educ exper, by(female) [vce(robust) fixed] [weight(1) detail]"
   },
   "provenance": {
     "stata_version": 18,

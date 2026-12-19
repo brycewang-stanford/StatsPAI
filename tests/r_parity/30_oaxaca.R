@@ -92,6 +92,27 @@ if (!is.null(detail)) {
   }
 }
 
+# Twofold per-variable explained terms with group A's coefficients as the
+# reference (group.weight = 1): (Xbar_A - Xbar_B)_k * beta_A,k, the split
+# sp.decompose('oaxaca') reports. The point estimates join the Python
+# default rows. The SEs are bootstrap SEs that resample the covariates, so
+# they estimate the stochastic-means quantity and are emitted on the
+# *_analytic_stochastic rows only (a stochastic screen, R = 100), never
+# against StatsPAI's fixed-means default SE.
+two_idx <- which(fit$twofold$overall[, "group.weight"] == 1)
+stopifnot(length(two_idx) == 1L)
+two_detail <- fit$twofold$variables[[two_idx]]
+for (v in rownames(two_detail)) {
+  if (v == "(Intercept)") next
+  rows[[length(rows) + 1L]] <- parity_row(
+    MODULE, paste0("explained_twofold_", v),
+    estimate = two_detail[v, "coef(explained)"], n = nrow(df))
+  rows[[length(rows) + 1L]] <- parity_row(
+    MODULE, paste0("explained_twofold_", v, "_analytic_stochastic"),
+    estimate = two_detail[v, "coef(explained)"],
+    se = two_detail[v, "se(explained)"], n = nrow(df))
+}
+
 write_results(MODULE, rows,
               extra = list(method = "threefold",
                            reference = "fit$reg$reg.A",

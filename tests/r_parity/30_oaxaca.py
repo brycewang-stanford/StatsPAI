@@ -107,6 +107,22 @@ def main() -> None:
             estimate=float(row["contribution"]),
             se=float(row["se"]), n=int(len(df))))
 
+    # The same contributions under Stata oaxaca's default SE convention
+    # (classical group regressions, covariate means treated as random).
+    # Stata's default `detail` SEs pin these; oaxaca::oaxaca's bootstrap
+    # resamples the covariates too, so its SEs estimate this quantity and
+    # join here as a stochastic screen (R = 100).
+    res_default = sp.decompose(
+        "oaxaca", data=df, y="log_wage", group="female",
+        x=["educ", "exper"], vce="analytic", means="stochastic",
+    )
+    for _, row in res_default.detailed.iterrows():
+        v = row["variable"]
+        rows.append(ParityRecord(
+            MODULE, "py", f"explained_twofold_{v}_analytic_stochastic",
+            estimate=float(row["contribution"]),
+            se=float(row["se"]), n=int(len(df))))
+
     write_results(
         MODULE, "py", rows,
         extra={

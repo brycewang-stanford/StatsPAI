@@ -3,11 +3,12 @@
 Runs sp.psm on the NSW-DW replica with logistic propensity score and
 1:1 nearest-neighbour matching with replacement (the MatchIt /
 psmatch2 default convention). Tolerance: rel < 1e-6 on the ATT and on
-the one SE row that joins (``se_teffects_ai``, the Abadie-Imbens 2016
-estimated-score variance that Stata ``teffects psmatch`` reports, run
-here as ``se_method='abadie_imbens_2016'``); the other SE rows are
-side-specific diagnostics because matching packages use different
-variance conventions -- see the ``se_reference`` note in ``extra``.
+the two SE rows that join Stata: ``se_teffects_ai`` (the Abadie-Imbens
+2016 estimated-score variance that ``teffects psmatch`` reports, run
+here as ``se_method='abadie_imbens_2016'``) and ``se_abadie_imbens``
+(the default Abadie-Imbens 2006 sample-ATT SE, which ``psmatch2 ...,
+ai(1) ties`` reports). The R SE row is a side-specific diagnostic --
+see the ``se_reference`` note in ``extra``.
 
 PSM has many small implementation choices (caliper, ties, replacement,
 bias correction); the goal is to verify that the StatsPAI ATT is
@@ -100,7 +101,7 @@ def main() -> None:
         },
         "se_reference": (
             "The att_psm row compares point estimates only. "
-            "se_teffects_ai is the one SE row that joins: "
+            "Two SE rows join Stata. se_teffects_ai: "
             "Stata teffects psmatch reports the Abadie-"
             "Imbens (2016) variance for matching on an "
             "*estimated* propensity score -- the AI-2006 "
@@ -122,7 +123,8 @@ def main() -> None:
             "1e-9). StatsPAI's default for nearest-neighbour "
             "matching stays the Abadie-Imbens (2006, eq. 14) "
             "sample-ATT SE that Stata psmatch2 reports under "
-            "ai(J) ties (se_abadie_imbens = 640.41, 3.0% above): "
+            "ai(1) ties (se_abadie_imbens = 640.41, 3.0% above; "
+            "joined to psmatch2's r(seatt) on the Stata side): "
             "different estimand (sample vs population ATT) "
             "and no estimated-score term, a documented "
             "convention, not a gap. MatchIt documents no "

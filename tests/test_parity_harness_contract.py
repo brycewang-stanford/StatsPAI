@@ -517,6 +517,21 @@ def test_oaxaca_rows_do_not_mix_twofold_and_threefold_definitions():
     assert "decomposition_reference" in py_payload["extra"]
     assert "decomposition_note" not in py_payload["extra"]
 
+    # Per-variable twofold terms join both references on the estimate. The
+    # default (HC1, fixed means) SE joins Stata's vce(robust) fixed only:
+    # the R bootstrap estimates the stochastic-means quantity and may not
+    # sit on the default row.
+    compare = _load_compare()
+    rows = {row.statistic: row for row in compare.collect("30_oaxaca")}
+    for var in ("educ", "exper"):
+        default = rows[f"explained_twofold_{var}"]
+        assert default.rel_est < 1e-12 and default.rel_est_st < 1e-12
+        assert default.R_se is None
+        assert default.rel_se_st < 1e-9
+        stochastic = rows[f"explained_twofold_{var}_analytic_stochastic"]
+        assert stochastic.rel_se_st < 1e-9
+        assert stochastic.py_se > default.py_se
+
 
 def test_dfl_uses_ddecompose_reference_mapping_for_component_parity():
     compare = _load_compare()
@@ -685,12 +700,25 @@ def test_sunab_weighted_att_uses_fixest_aggregation_not_event_time_average():
 
     py_stats = {row["statistic"] for row in py["rows"]}
     assert "weighted_avg_ATT" in py_stats & r_stats & stata_stats
-    assert "event_time_avg_ATT" in py_stats
-    assert "event_time_avg_ATT" not in r_stats | stata_stats
+    # The equal-weighted post average is a different aggregate from the
+    # headline. It joins both references since 2026-12-20: fixest with the
+    # shares held fixed, eventstudyinteract with the share term.
+    assert "event_time_avg_ATT" in py_stats & r_stats & stata_stats
+    assert "event_time_avg_ATT_sharevar" in py_stats & stata_stats
+    assert "event_time_avg_ATT_sharevar" not in r_stats
 
     rows = {row.statistic: row for row in compare.collect("05_sunab")}
     assert rows["weighted_avg_ATT"].rel_est < 1e-10
     assert rows["weighted_avg_ATT"].rel_est_st < 1e-10
+
+    avg = rows["event_time_avg_ATT"]
+    assert abs(avg.py_est - rows["weighted_avg_ATT"].py_est) > 1e-4
+    assert avg.rel_est < 1e-9 and avg.rel_se < 1e-9
+    assert avg.rel_est_st < 1e-9
+    # Stata's lincom SE carries the share term: larger, by a registered
+    # convention that the *_sharevar row reproduces.
+    assert avg.Stata_se > avg.py_se
+    assert rows["event_time_avg_ATT_sharevar"].rel_se_st < 1e-9
 
     cfg, headline_rows = _headline_rows(compare, "05_sunab")
     assert cfg["metric"] == "rel_est"
@@ -1194,6 +1222,82 @@ def test_registered_pins_join_at_machine_level():
             assert joined, f"{module}: pin {pin!r} joins nothing on {side}"
             bad = [j for j in joined if compare.over_machine_level(j[2], j[3])]
             assert not bad, f"{module}: pinning rows over machine level: {bad}"
+
+
+def test_every_unmatched_row_is_registered():
+    """A Python statistic that neither reference side carries has a
+    registered kind and reason.
+
+    "Emitted and never compared" is how an unpinned number hides. A row may
+    stay unjoined only when UNMATCHED_ROW_NOTES says what it is and what was
+    run to establish that the references cannot report it.
+    """
+    compare = _load_compare()
+    missing = [
+        f"{module}:{statistic}"
+        for module, statistics in compare.unmatched_rows().items()
+        for statistic in statistics
+        if compare.unmatched_row_note(module, statistic) is None
+    ]
+    assert not missing, (
+        "Python rows with no R or Stata counterpart and no "
+        f"UNMATCHED_ROW_NOTES entry: {missing}. Add the statistic to the R "
+        "script or the do-file if the reference can report it; otherwise "
+        "register the reason."
+    )
+
+
+def test_unmatched_row_notes_are_not_stale():
+    """Each UNMATCHED_ROW_NOTES entry still covers an unjoined row, and the
+    first matching entry is the one that covers it."""
+    compare = _load_compare()
+    unmatched = compare.unmatched_rows()
+    for module, entries in compare.UNMATCHED_ROW_NOTES.items():
+        assert module in compare.TOLERANCES, module
+        for entry in entries:
+            hits = [
+                statistic
+                for statistic in unmatched.get(module, [])
+                if compare.unmatched_row_note(module, statistic) is entry
+            ]
+            assert hits, (
+                f"{module}: stale UNMATCHED_ROW_NOTES entry {entry['rows']!r} "
+                "(every row it names now joins a reference, or is gone)"
+            )
+
+
+def test_unmatched_row_notes_use_the_closed_kind_set():
+    compare = _load_compare()
+    assert set(compare.UNMATCHED_ROW_KINDS) == {
+        "port_side_evidence",
+        "stochastic",
+        "legacy_diagnostic",
+        "alternative_convention",
+        "derived_diagnostic",
+    }
+    for module, entries in compare.UNMATCHED_ROW_NOTES.items():
+        for entry in entries:
+            assert set(entry) == {"rows", "kind", "reason"}, (module, entry)
+            assert entry["kind"] in compare.UNMATCHED_ROW_KINDS, (
+                module,
+                entry["kind"],
+            )
+            assert len(entry["reason"].strip()) >= 40, module
+            re.compile(entry["rows"])
+
+
+def test_collect_and_unmatched_rows_agree():
+    """``collect`` and ``unmatched_rows`` report the same unjoined rows for
+    every R-joined module, however often ``collect`` is called."""
+    compare = _load_compare()
+    compare.UNMATCHED_ROWS.clear()
+    for _ in range(2):
+        for module in sorted(_module_stems(R_RESULTS, "_R")):
+            compare.collect(module)
+    direct = compare.unmatched_rows()
+    for module, statistics in compare.UNMATCHED_ROWS.items():
+        assert statistics == direct[module], module
+        assert len(statistics) == len(set(statistics)), module
 
 
 def test_stata_headline_over_budget_modules_are_explicitly_registered():

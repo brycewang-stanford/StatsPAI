@@ -17,7 +17,7 @@
       "module": "30_oaxaca",
       "side": "R",
       "statistic": "explained_twofold",
-      "estimate": 0.038581819402426,
+      "estimate": 0.0385818194024266,
       "se": null,
       "ci_lo": null,
       "ci_hi": null,
@@ -39,7 +39,7 @@
       "module": "30_oaxaca",
       "side": "R",
       "statistic": "interaction_threefold",
-      "estimate": -0.0024897026553242,
+      "estimate": -0.00248970265532351,
       "se": null,
       "ci_lo": null,
       "ci_hi": null,
@@ -144,6 +144,50 @@
       "ci_hi": null,
       "n": 1000,
       "extra": []
+    },
+    {
+      "module": "30_oaxaca",
+      "side": "R",
+      "statistic": "explained_twofold_educ",
+      "estimate": 0.00721846153699751,
+      "se": null,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 1000,
+      "extra": []
+    },
+    {
+      "module": "30_oaxaca",
+      "side": "R",
+      "statistic": "explained_twofold_educ_analytic_stochastic",
+      "estimate": 0.00721846153699751,
+      "se": 0.0135277732646838,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 1000,
+      "extra": []
+    },
+    {
+      "module": "30_oaxaca",
+      "side": "R",
+      "statistic": "explained_twofold_exper",
+      "estimate": 0.0313633578654291,
+      "se": null,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 1000,
+      "extra": []
+    },
+    {
+      "module": "30_oaxaca",
+      "side": "R",
+      "statistic": "explained_twofold_exper_analytic_stochastic",
+      "estimate": 0.0313633578654291,
+      "se": 0.0081422112364479,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 1000,
+      "extra": []
     }
   ],
   "extra": {
@@ -154,7 +198,7 @@
   "provenance": {
     "r_version": "R version 4.5.2 (2025-10-31)",
     "platform": "aarch64-apple-darwin20",
-    "running": "macOS Tahoe 26.5",
+    "running": "macOS Tahoe 26.6.2",
     "captured_via": "tests/r_parity/_common.R::write_results",
     "packages": {
       "oaxaca": "0.1.5",
@@ -185,7 +229,7 @@
       "pillar": "1.11.1",
       "Rcpp": "1.1.1-1.1",
       "jsonlite": "2.0.0",
-      "rlang": "1.1.7",
+      "rlang": "1.3.0",
       "stringi": "1.8.7"
     }
   }

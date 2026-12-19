@@ -6,7 +6,7 @@
   "sides": {
     "R": {
       "report": "tests/r_parity/results/REPRODUCIBILITY_REPORT.md",
-      "report_sha256": "d881e508142adaca43e94c7e5560406720cb8614c051c6833feb32b47ef13f80",
+      "report_sha256": "8b583ed1f3757abecc3a02274210ac1e6feb69bdb4bd6af75a5d222ebe07c062",
       "rederive_with": "python tests/r_parity/verify_reproduce.py",
       "last_reproduced": {
         "commit": "e830e6295",
@@ -77,15 +77,15 @@
         },
         "05_sunab": {
           "status": "reproduces",
-          "statistics_shared": "15/15",
+          "statistics_shared": "16/16",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "0bc7f31147fbf5cdeae51b530e3ad1963affb8a95c3825c78a8a56d4f776b0cc",
+          "golden_sha256": "60025e7e591484c46d13b775959dd19e9d38ddf6f40e4c5c17c0324c505e14b3",
           "input_sha256": "719d57d053daea2b72b5e8247f7c1ec4f87afcded9b5d60a7dc3e5de924b7a02",
           "reference": {
             "r_version": "R version 4.5.2 (2025-10-31)",
             "platform": "aarch64-apple-darwin20",
-            "running": "macOS Tahoe 26.5.2",
+            "running": "macOS Tahoe 26.6.2",
             "n_packages": 28
           },
           "rederived_in_ci": true
@@ -152,10 +152,10 @@
         },
         "10_honest_did": {
           "status": "reproduces",
-          "statistics_shared": "22/22",
+          "statistics_shared": "23/23",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "1b9f0696a4274a099d5ff97d892f9e02ca3269fd375e37e616ebd54b31bf2075",
+          "golden_sha256": "1e83392982e618d3d812660173e5eacb9ca2119762d4c75fa7feb2b78a1efc6a",
           "input_sha256": null,
           "reference": {
             "r_version": "R version 4.5.2 (2025-10-31)",
@@ -452,15 +452,15 @@
         },
         "30_oaxaca": {
           "status": "reproduces",
-          "statistics_shared": "13/13",
-          "worst_rel_estimate": 6.9e-16,
+          "statistics_shared": "17/17",
+          "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "cb10adcd7dda4b37a89ecf13466d8a72e8a684f1f2c61d21d23f385755f8edcb",
+          "golden_sha256": "ce8e8227505811dea552e8c64fb9fe7ffecc4e99302d7887b32ba89e1216ee32",
           "input_sha256": "6c790d07f2258c568deb95f3217d04c4fb7d95d12490a59dad27937167746e37",
           "reference": {
             "r_version": "R version 4.5.2 (2025-10-31)",
             "platform": "aarch64-apple-darwin20",
-            "running": "macOS Tahoe 26.5",
+            "running": "macOS Tahoe 26.6.2",
             "n_packages": 30
           },
           "rederived_in_ci": true
@@ -1399,7 +1399,7 @@
     },
     "Stata": {
       "report": "tests/stata_parity/results/REPRODUCIBILITY_REPORT_STATA.md",
-      "report_sha256": "88d9e41e44a293009d4e1a2dec278bc3bc4dd19f056c90223680ae220b71be46",
+      "report_sha256": "e572fede7818c9257a72d55ebea770812a79f3e5fd8551336744df4b4955ad7a",
       "rederive_with": "python tests/stata_parity/verify_reproduce_stata.py",
       "last_reproduced": {
         "commit": "e830e6295",
@@ -1462,10 +1462,10 @@
         },
         "05_sunab": {
           "status": "reproduces",
-          "statistics_shared": "8/8",
-          "worst_rel_estimate": 1.39e-17,
+          "statistics_shared": "10/10",
+          "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "9015b84ef7bcee4ebdaa1a0c9f6e785661308660272eabb1963d7f478ce0b1c2",
+          "golden_sha256": "ce791f1df8f7d0ed4ef8d9b66695ca12f8552c1dc822714c37707f446c214a0b",
           "input_sha256": "719d57d053daea2b72b5e8247f7c1ec4f87afcded9b5d60a7dc3e5de924b7a02",
           "reference": {
             "stata_version": 18,
@@ -1540,10 +1540,10 @@
         },
         "11_psm": {
           "status": "reproduces",
-          "statistics_shared": "4/4",
+          "statistics_shared": "5/5",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "ebb2c4257792f5166648e1f027ab4523ec9ee7efb0e7a38972c322e151a0f4b4",
+          "golden_sha256": "ee12800cc12726d82f716a8a46f51acf6b1badddb53d3a659bdf1417af4ba8ba",
           "input_sha256": "d57a8db2d1c8066ee3a723916b6fe398320c8abd714b0f7efc8682dc47f341ad",
           "reference": {
             "stata_version": 18,
@@ -1778,10 +1778,10 @@
         },
         "30_oaxaca": {
           "status": "reproduces",
-          "statistics_shared": "10/10",
+          "statistics_shared": "14/14",
           "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0,
-          "golden_sha256": "af6a05815a982e99598151ee588b89911689506f8df08a9b455649671953ae19",
+          "golden_sha256": "d3962c51e104180ce68eb8d8a17f1198f9065fb46c7c54b5e3d9daf0353bbd34",
           "input_sha256": "6c790d07f2258c568deb95f3217d04c4fb7d95d12490a59dad27937167746e37",
           "reference": {
             "stata_version": 18,
@@ -2572,7 +2572,7 @@
     },
     "py": {
       "report": "tests/r_parity/results/REPRODUCIBILITY_REPORT_PY.md",
-      "report_sha256": "b06c1d0a9c8a567698aa6cd67e45018a013c4462f1ac7e15bc320e78a0fab323",
+      "report_sha256": "dd72ef34fd8294acbe383c92176be8e523bb06a48db5a7c2e9e1560ef4dccbbf",
       "rederive_with": "python tests/r_parity/verify_reproduce_py.py",
       "last_reproduced": {
         "commit": "25f610b2c",
@@ -2607,9 +2607,9 @@
         },
         "05_sunab": {
           "status": "reproduces",
-          "statistics_shared": "16/16",
-          "worst_rel_estimate": 5.55e-17,
-          "worst_rel_se": 3.47e-18
+          "statistics_shared": "17/17",
+          "worst_rel_estimate": 0.0,
+          "worst_rel_se": 0.0
         },
         "06_rd": {
           "status": "reproduces",
@@ -2644,7 +2644,7 @@
         "11_psm": {
           "status": "reproduces",
           "statistics_shared": "5/5",
-          "worst_rel_estimate": 9.14e-16,
+          "worst_rel_estimate": 0.0,
           "worst_rel_se": 0.0
         },
         "12_sdid": {
@@ -2757,9 +2757,9 @@
         },
         "30_oaxaca": {
           "status": "reproduces",
-          "statistics_shared": "16/16",
+          "statistics_shared": "18/18",
           "worst_rel_estimate": 0.0,
-          "worst_rel_se": 5.42e-20
+          "worst_rel_se": 0.0
         },
         "31_dfl": {
           "status": "reproduces",

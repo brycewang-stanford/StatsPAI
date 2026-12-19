@@ -115,6 +115,17 @@
     {
       "module": "10_honest_did",
       "side": "R",
+      "statistic": "breakdown_m_e0",
+      "estimate": 0.316099773857628,
+      "se": null,
+      "ci_lo": null,
+      "ci_hi": null,
+      "n": 1000,
+      "extra": []
+    },
+    {
+      "module": "10_honest_did",
+      "side": "R",
       "statistic": "ci_lower_M_0",
       "estimate": 0.301541381316281,
       "se": null,
@@ -248,6 +259,7 @@
   "extra": {
     "method": ["FLCI"],
     "alpha": [0.05],
+    "breakdown_m_e0": ["derived on the reference side: uniroot on HonestDiD's FLCI lower bound (exact quantile) in M; HonestDiD reports no breakdown value."],
     "references": ["shipped", "exact_quantile", "closed_form_M0"]
   },
   "provenance": {
