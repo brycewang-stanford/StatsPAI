@@ -20,13 +20,16 @@ Implements three closely-related identification strategies:
    ``U`` confounding ``S → Y``, using a proxy ``W``. Identifies the
    bridge function via a two-stage least-squares style moment condition.
 
-Standard errors use an analytic two-sample delta-method asymptotic
-variance (Athey, Chetty, Imbens & Kang 2019, Theorem 1) by default,
-with a nonparametric bootstrap fallback.
+The classical index reports an analytic two-sample delta-method standard
+error by default (the experimental-sample variance of the fitted index
+plus the sampling variance of the observational regression carried to the
+contrast, see ``_delta_variance``), with a nonparametric bootstrap as the
+alternative; the other two estimators bootstrap.
 """
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Callable, Dict, List, Optional, Sequence, Union
 
 import numpy as np
@@ -37,6 +40,7 @@ from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from ..core.results import CausalResult
 from ..exceptions import (
+    AssumptionWarning,
     ColumnNotFound,
     ConvergenceFailure,
     DataInsufficient,
@@ -286,29 +290,46 @@ def _fit_outcome_model(
 def _delta_variance(
     h: np.ndarray,
     T: np.ndarray,
-    resid_obs: np.ndarray,
-    h_pred_obs: np.ndarray,
-    n_exp: int,
-    n_obs: int,
+    feat_exp: Optional[np.ndarray] = None,
+    feat_obs: Optional[np.ndarray] = None,
+    resid_obs: Optional[np.ndarray] = None,
 ) -> float:
-    """Athey-Chetty-Imbens-Kang two-sample variance.
+    """Two-sample variance of the surrogate-index contrast.
 
-    var(ATE_hat) = Var[h | T=1] / n1 + Var[h | T=0] / n0
-                 + E[h_pred'(S) * (Y - f(S))]^2 * sigma^2 / n_obs (approx)
+    The estimate is ``mean(h | T=1) - mean(h | T=0)`` with ``h = f_hat(S)``
+    and ``f_hat`` fitted on the observational sample. The two samples are
+    independent, so the variance is the sum of
 
-    We implement the dominant experimental-sample term plus a correction
-    using residual variance from the observational regression.
+    * the experimental term, ``Var[h | T=1] / n1 + Var[h | T=0] / n0``
+      (``f_hat`` held fixed), and
+    * the observational term, the sampling variance of ``f_hat`` carried
+      to the contrast. For the linear index ``h = [1, S] b`` the contrast
+      is ``d'b`` with ``d`` the treated-minus-control difference in mean
+      features, so the term is ``d' V(b_hat) d``. ``V`` is the
+      heteroskedasticity-robust sandwich with the ``n / (n - k)`` factor
+      (HC1), which stays valid when ``E[Y | S]`` is not exactly linear.
+
+    The observational term is added only when ``feat_exp``, ``feat_obs``
+    and ``resid_obs`` are given (the OLS index). Until 1.60.0 this term was
+    ``Var(resid) * Var(f_hat(S_obs)) / n_obs``, which is not the variance of
+    anything: it grew with the spread of the index instead of with
+    ``d' (X'X)^{-1} d``, and could be off by any factor in either direction.
     """
     T = T.astype(bool)
     h1 = h[T]
     h0 = h[~T]
     n1, n0 = max(h1.size, 1), max(h0.size, 1)
     var_exp = np.var(h1, ddof=1) / n1 + np.var(h0, ddof=1) / n0
-
-    # First-order correction for observational-sample variability.
-    var_obs = (
-        float(np.var(resid_obs, ddof=1)) * float(np.var(h_pred_obs)) / max(n_obs, 1)
-    )
+    if feat_exp is None or feat_obs is None or resid_obs is None:
+        return float(var_exp)
+    n_o = feat_obs.shape[0]
+    X = np.column_stack([np.ones(n_o), feat_obs])
+    k = X.shape[1]
+    d = np.concatenate([[0.0], feat_exp[T].mean(axis=0) - feat_exp[~T].mean(axis=0)])
+    # d'(X'X)^+ X' diag(e^2) X (X'X)^+ d; the pseudo-inverse matches the
+    # minimum-norm fit of _fit_outcome_model on a rank-deficient design.
+    a = X @ (np.linalg.pinv(X.T @ X) @ d)
+    var_obs = float(np.sum((a * resid_obs) ** 2)) * n_o / max(n_o - k, 1)
     return float(var_exp + var_obs)
 
 
@@ -354,7 +375,9 @@ def surrogate_index(
     alpha : float, default 0.05
     n_boot : int, default 0
         If ``> 0``, use ``n_boot`` paired-bootstrap replications instead of
-        the analytic delta-method variance.
+        the analytic delta-method variance. The analytic variance covers
+        the observational fit only for ``model='ols'``; with a
+        user-supplied model it holds the fitted index fixed and warns.
     random_state : int, optional
 
     Returns
@@ -471,13 +494,22 @@ def surrogate_index(
             (boots >= 0).mean() + 0.5 / boots.size,
         )
     else:
+        ols = isinstance(model, str) and model == "ols"
+        if not ols:
+            warnings.warn(
+                "sp.surrogate_index: with a user-supplied outcome model the "
+                "analytic standard error holds the fitted index fixed, so it "
+                "leaves out the sampling error of the observational fit. "
+                "Pass n_boot= for a standard error that includes it.",
+                AssumptionWarning,
+                stacklevel=3,
+            )
         var = _delta_variance(
             h=h,
             T=T_e,
-            resid_obs=resid_obs,
-            h_pred_obs=h_pred_obs,
-            n_exp=len(experimental),
-            n_obs=len(observational),
+            feat_exp=S_e if ols else None,
+            feat_obs=S_o if ols else None,
+            resid_obs=resid_obs if ols else None,
         )
         se = float(np.sqrt(max(var, 0.0)))
         z = stats.norm.ppf(1 - alpha / 2)
@@ -499,7 +531,15 @@ def surrogate_index(
             "surrogates": list(surrogates),
             "covariates": cov_list,
             "outcome_model": str(model),
-            "inference": "bootstrap" if n_boot > 0 else "delta_method",
+            "inference": (
+                "bootstrap"
+                if n_boot > 0
+                else (
+                    "delta_method"
+                    if isinstance(model, str) and model == "ols"
+                    else "experimental_sample_only"
+                )
+            ),
             "resid_std_obs": float(resid_obs.std(ddof=1)),
         },
     )

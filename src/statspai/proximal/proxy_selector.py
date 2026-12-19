@@ -161,8 +161,10 @@ def select_pci_proxies(
             r_v = v - LinearRegression().fit(controls, v).predict(controls)
             r_y = Y - LinearRegression().fit(controls, Y).predict(controls)
             partial_zy = float(np.corrcoef(r_v, r_y)[0, 1]) if r_v.std() > 0 else 0.0
-            # Fisher z-test on partial correlation
-            n = len(df) - controls.shape[1] - 2
+            # Fisher z-test on the partial correlation: atanh(r) has
+            # variance 1 / (N - |S| - 3) given |S| conditioning variables
+            # (until 1.60.0 the divisor was N - |S| - 2).
+            n = len(df) - controls.shape[1] - 3
             if n > 5:
                 z_stat = 0.5 * np.log((1 + partial_zy) / (1 - partial_zy)) * np.sqrt(n)
                 p_indep = float(2 * stats.norm.sf(abs(z_stat)))
