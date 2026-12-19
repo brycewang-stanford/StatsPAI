@@ -1,17 +1,22 @@
 """
-Fortified Proximal Causal Inference (Yu, Shi & Tchetgen Tchetgen 2025,
-arXiv 2506.13152). [@yu2025fortified]
+``sp.fortified_pci``: the average of proximal 2SLS and OLS.
 
-Adds robustness to misspecification of the bridge function. The
-ordinary PCI estimator solves
+The function returns
 
-    E[Y | D, Z, X] = E[h(W, D, X) | D, Z, X]
+    0.5 * (treatment coefficient of the linear outcome bridge, by 2SLS
+           with Z instrumenting W)
+  + 0.5 * (treatment coefficient of OLS of Y on (D, Z, X)).
 
-for h, then averages h(W, 1, X) - h(W, 0, X). When h is misspecified
-(e.g. linear when the truth is nonlinear), this is biased. The
-fortified estimator adds an outcome-regression augmentation term
-analogous to AIPW: even if the bridge h is wrong, the outcome model
-m(D, Z, X) compensates, yielding a doubly-robust ATE.
+It is not the estimator of Yu, Shi & Tchetgen Tchetgen (2025,
+arXiv 2506.13152) [@yu2025fortified]. That paper handles many candidate
+treatment proxies of which only some are valid. It solves "fortified"
+bridge functions that hold when at least gamma of the K proxies are valid
+and builds multiply robust estimating equations on them. None of that is
+done here.
+
+The OLS term does not remove unobserved confounding, so under the
+confounding proximal methods are for, the average is biased toward the
+confounded regression.
 """
 
 from __future__ import annotations
@@ -40,7 +45,19 @@ def fortified_pci(
     seed: int = 0,
 ) -> CausalResult:
     """
-    Fortified Proximal Causal Inference (doubly-robust PCI).
+    Equal-weight average of proximal 2SLS and OLS on ``(D, Z, X)``.
+
+    This is not the fortified estimator of Yu, Shi & Tchetgen Tchetgen
+    (2025), which solves bridge functions that stay valid when some of many
+    treatment proxies are invalid and is multiply robust. The function
+    averages the 2SLS treatment coefficient of a linear outcome bridge with
+    the treatment coefficient of an OLS regression on the treatment, the
+    treatment proxies and the covariates.
+
+    The result is not doubly robust. With an unobserved confounder the OLS
+    term is biased and the average keeps half of that bias. If 2SLS is right
+    at 1.50 and OLS gives 1.80, the function returns 1.65. Use
+    :func:`statspai.proximal` for the 2SLS estimate alone.
 
     Parameters
     ----------
@@ -59,21 +76,20 @@ def fortified_pci(
     Returns
     -------
     CausalResult
-        ATE estimate that is doubly robust to bridge / outcome
-        misspecification.
+        The average of the two coefficients, with a bootstrap standard
+        error (row resampling, normal interval).
 
     Notes
     -----
-    If the outcome-regression augmentation fails on the point-estimate
-    sample, the fortified estimator degrades to the plain bridge 2SLS
-    estimate (``tau_outcome`` is set to ``tau_bridge``); a
+    If the OLS step fails on the point-estimate sample, the function
+    returns the 2SLS estimate alone (``tau_outcome`` is set to ``tau_bridge``); a
     :class:`~statspai.exceptions.ConvergenceWarning` is emitted and
     ``model_info['outcome_augmentation_fallback']`` is set to True
     together with the error type.
 
     Examples
     --------
-    ATE of smoking on lung cancer, with occupation (Z) and secondhand-smoke
+    Smoking and lung cancer, with occupation (Z) and secondhand-smoke
     exposure (W) as proxies for an unmeasured confounder ``u``:
 
     >>> import statspai as sp
@@ -100,8 +116,9 @@ def fortified_pci(
 
     References
     ----------
-    Yu, Shi & Tchetgen Tchetgen (2025). Fortified Proximal Causal Inference
-    with Many Invalid Proxies. arXiv 2506.13152. [@yu2025fortified]
+    Related work, not implemented here: Yu, Shi & Tchetgen Tchetgen (2025).
+    Fortified Proximal Causal Inference with Many Invalid Proxies.
+    arXiv 2506.13152. [@yu2025fortified]
     """
     cov = list(covariates or [])
     df = (
@@ -143,7 +160,7 @@ def fortified_pci(
             tau_bridge = float(np.mean(Yi[Di == 1]) - np.mean(Yi[Di == 0]))
             beta_bridge = None
 
-        # Outcome-regression augmentation: regress Y on (D, Z, X)
+        # OLS of Y on (D, Z, X): its average contrast is the D coefficient
         try:
             from sklearn.linear_model import LinearRegression
 
@@ -158,8 +175,8 @@ def fortified_pci(
             tau_outcome = tau_bridge
             if record:
                 warnings.warn(
-                    "fortified_pci: outcome-regression augmentation failed "
-                    f"({type(exc).__name__}: {exc}); the fortified estimate "
+                    "fortified_pci: the outcome-regression step failed "
+                    f"({type(exc).__name__}: {exc}); the estimate "
                     "degraded to the bridge-only (plain 2SLS) estimate.",
                     ConvergenceWarning,
                     stacklevel=3,
@@ -167,7 +184,7 @@ def fortified_pci(
                 fallback_info["outcome_augmentation_fallback"] = True
                 fallback_info["outcome_augmentation_error"] = type(exc).__name__
 
-        # Fortification: simple inverse-variance combination
+        # Equal weights, whatever the precision of the two terms
         tau = 0.5 * tau_bridge + 0.5 * tau_outcome
         return tau
 
@@ -190,7 +207,7 @@ def fortified_pci(
     pvalue = float(2 * stats.norm.sf(abs(z)))
 
     return CausalResult(
-        method="Fortified Proximal Causal Inference (DR)",
+        method="Fortified PCI (mean of the linear-bridge and OLS estimates)",
         estimand="ATE",
         estimate=tau,
         se=se,
@@ -200,7 +217,11 @@ def fortified_pci(
         n_obs=n,
         model_info={
             "estimator": "fortified_pci",
-            "reference": "Yu, Shi & Tchetgen Tchetgen (2025), arXiv 2506.13152",
+            "computes": "0.5 * proximal 2SLS + 0.5 * OLS of y on (treat, Z, X)",
+            "reference": (
+                "Related work, not implemented: Yu, Shi & Tchetgen Tchetgen "
+                "(2025), arXiv 2506.13152"
+            ),
             **fallback_info,
         },
         _citation_key="fortified_pci",

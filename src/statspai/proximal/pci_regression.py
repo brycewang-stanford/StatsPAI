@@ -1,40 +1,43 @@
 """
-Regression-based proximal causal inference (Tchetgen Tchetgen et al.
-2024; Cui et al. 2024).
+Regression-based proximal causal inference with an IPW residual term.
 
-Motivation
-----------
+Identification
+--------------
 Proximal causal inference identifies treatment effects in the presence
 of an *unmeasured* confounder :math:`U` using two proxies:
 
 * :math:`Z` — a *treatment* proxy (Z ⊥ Y | D, U, X)
 * :math:`W` — an *outcome* proxy (W ⊥ D | U, X)
 
-The earliest non-parametric PCI estimators required solving Fredholm
-integral equations. Tchetgen Tchetgen et al. (2024) showed that, under
-a *linear outcome bridge* assumption plus a parametric "treatment
-bridge" equation, one can obtain a doubly-robust, point-identified
-estimate via a pair of simple regressions plus a "bridge imputation"
-step. This module implements that pipeline:
+Estimator
+---------
+With a linear outcome bridge the effect comes from two regressions
+(proximal two-stage least squares, Tchetgen Tchetgen et al. 2024). This
+module adds a weighted residual term to them:
 
-1. Fit outcome bridge :math:`h(W, D, X) = \\alpha_0 + \\alpha_D D + \\alpha_W W + \\alpha_X X`
+1. Fit the outcome bridge :math:`h(W, D, X) = \\alpha_0 + \\alpha_D D + \\alpha_W W + \\alpha_X X`
    via IV with :math:`Z` instrumenting for :math:`W`.
-2. Fit treatment bridge :math:`q(Z, X) = \\gamma_0 + \\gamma_D(Z, X) \\cdot \\mathbb 1\\{D=1\\}`
-   (equivalently, a propensity-style model of D on Z, X).
-3. Combine via the doubly robust moment
+2. Fit a logistic propensity :math:`\\pi(Z, X) = P(D = 1 \\mid Z, X)`.
+3. Combine them as
 
 .. math::
 
    \\hat\\psi = E_n[\\,(h(W, 1, X) - h(W, 0, X))
-                  + (2D - 1) \\cdot q(Z, X) (Y - h(W, D, X))\\,].
+                  + (D / \\pi - (1 - D) / (1 - \\pi)) (Y - h(W, D, X))\\,].
 
-Under either (i) a correctly specified outcome bridge **or** (ii) a
-correctly specified treatment bridge, :math:`\\hat\\psi` is consistent
-for the ATE (Tchetgen et al. 2024, Theorem 3).
+This has the form of the proximal doubly robust estimator of Cui et al.
+(2024) but is not that estimator. Their weight is a treatment confounding
+bridge :math:`q(Z, D, X)`, the solution of
+:math:`E[q(Z, d, X) \\mid W, D = d, X] = 1 / P(D = d \\mid W, X)`. The
+weight here is an ordinary inverse propensity score given
+:math:`(Z, X)`, which does not solve that equation.
 
-This is the *regression-based PCI* estimator — simpler and more
-practical than the kernel / sieve implementations while retaining
-double robustness under linear / GLM parameterisations.
+The estimate is therefore consistent when the linear outcome bridge is
+right. A correct propensity does not protect it when the bridge is wrong.
+
+The standard error is the sample standard deviation of the terms above
+over :math:`\\sqrt{n}`. It ignores that the bridge was estimated, and it
+is too small by about 6% to 11% in simulations with a correct bridge.
 
 References
 ----------
@@ -132,7 +135,19 @@ def proximal_regression(
     propensity_bounds: tuple = (0.02, 0.98),
 ) -> ProximalRegResult:
     """
-    Doubly-robust regression-based PCI estimator for the ATE.
+    Linear-bridge proximal estimate of the ATE plus an IPW residual term.
+
+    This is not a doubly robust proximal estimator. Cui et al. (2024) weight
+    the bridge residual by a treatment confounding bridge. This function
+    weights it by an inverse propensity score ``P(D = 1 | Z, X)``. The
+    estimate is consistent when the linear outcome bridge is right and has
+    no protection when it is wrong.
+
+    The standard error treats the fitted bridge as known. In simulations
+    with a correct bridge it was 6% to 11% below the sampling standard
+    deviation, and the nominal 95% interval covered about 93%.
+    :func:`statspai.proximal` gives two-stage least squares with standard
+    errors that account for the first stage.
 
     Parameters
     ----------
@@ -149,10 +164,14 @@ def proximal_regression(
         Measured covariates X.
     alpha : float, default 0.05
     propensity_bounds : (float, float)
+        The propensity score is clipped to this range.
 
     Returns
     -------
     ProximalRegResult
+        ``ate``, ``se``, ``ci``, ``pvalue``, the bridge coefficients
+        (``bridge_coefs``, equal to proximal two-stage least squares) and
+        the logit coefficients (``propensity_coefs``).
 
     Examples
     --------
@@ -175,9 +194,8 @@ def proximal_regression(
 
     Notes
     -----
-    If the treatment-bridge logistic regression fails, the propensity is
-    set to the constant marginal :math:`P(D=1)` — which neutralises the
-    doubly-robust correction term — and a
+    If the logistic regression fails, the propensity is set to the constant
+    marginal :math:`P(D=1)` and a
     :class:`~statspai.exceptions.ConvergenceWarning` is emitted with
     ``detail['propensity_fallback']`` set to True.
     """
@@ -227,7 +245,7 @@ def proximal_regression(
     h1 = intercept + alpha_D * 1.0 + alpha_W * Wp + Xc @ np.array(alpha_X)
     h0 = intercept + alpha_D * 0.0 + alpha_W * Wp + Xc @ np.array(alpha_X)
 
-    # --- Treatment bridge q(Z, X): logistic propensity P(D=1 | Z, X) ---
+    # --- Logistic propensity P(D=1 | Z, X); not a treatment bridge ---
     prop_design = np.column_stack([Zp, Xc])
     propensity_fallback = False
     lr = None
@@ -241,16 +259,15 @@ def proximal_regression(
         pi_hat = np.full(n, float(D.mean()))
         propensity_fallback = True
         warnings.warn(
-            "proximal_regression: treatment-bridge logistic regression "
+            "proximal_regression: the propensity logistic regression "
             f"failed ({type(exc).__name__}: {exc}); propensity set to the "
-            "constant marginal P(D=1) — the doubly-robust correction term "
-            "is degraded.",
+            "constant marginal P(D=1) in the weighted residual term.",
             ConvergenceWarning,
             stacklevel=2,
         )
     pi_hat = np.clip(pi_hat, *propensity_bounds)
 
-    # Doubly-robust combination (Tchetgen 2024 eq. similar to AIPW):
+    # AIPW form with the bridge in place of the outcome regression:
     dr = (h1 - h0) + (D / pi_hat - (1 - D) / (1 - pi_hat)) * (Y - h_obs)
 
     ate = float(np.mean(dr))

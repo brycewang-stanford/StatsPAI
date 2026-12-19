@@ -1,11 +1,23 @@
 """
-Bidirectional Proximal Causal Inference (Min, Zhang & Luo 2025,
-arXiv 2507.13965). [@min2025regression]
+``sp.bidirectional_pci``: the average of proximal 2SLS and an IPW estimate.
 
-Standard PCI uses one outcome bridge (W ⊥ D | U) and one treatment
-bridge (Z ⊥ Y | D, U). The bidirectional variant fits both bridges
-*simultaneously* and combines them via a moment condition that is
-robust to misspecification in either direction.
+The function returns
+
+    0.5 * (treatment coefficient of the linear outcome bridge, by 2SLS
+           with Z instrumenting W)
+  + 0.5 * (inverse-propensity-weighted difference in means, with a
+           ridge-penalised logit of D on (Z, X)).
+
+It is not the estimator of Min, Zhang & Luo (2025, arXiv 2507.13965)
+[@min2025regression]. In that paper "bidirectional" means that the
+treatment affects the outcome and the outcome affects the treatment. It
+estimates the two effects by two-stage least squares, one regression per
+direction. This function estimates one effect, of the treatment on the
+outcome, and assumes there is no feedback.
+
+The weighting term uses a propensity score, not a treatment confounding
+bridge. It does not remove unobserved confounding, so the average is biased
+toward the confounded contrast.
 """
 
 from __future__ import annotations
@@ -34,7 +46,18 @@ def bidirectional_pci(
     seed: int = 0,
 ) -> CausalResult:
     """
-    Bidirectional PCI: simultaneous outcome + treatment bridge.
+    Equal-weight average of proximal 2SLS and IPW with a ``(Z, X)`` logit.
+
+    This is not the bidirectional estimator of Min, Zhang & Luo (2025),
+    which estimates the effect of the treatment on the outcome and the
+    reverse effect of the outcome on the treatment by two-stage least
+    squares. Only the first effect is estimated here, under the assumption
+    that there is no feedback.
+
+    The result is not doubly robust. The weighting term conditions on the
+    proxy ``Z`` and the covariates, which does not remove an unobserved
+    confounder, and the average keeps half of its bias. Use
+    :func:`statspai.proximal` for the 2SLS estimate alone.
 
     Parameters
     ----------
@@ -47,20 +70,25 @@ def bidirectional_pci(
     Returns
     -------
     CausalResult
-        ATE estimate from the bidirectional moment condition.
+        The average of the two estimates, with a bootstrap standard error
+        (row resampling, normal interval).
 
     Notes
     -----
-    If the treatment-bridge (Z-based logistic IPW) step fails on the
-    point-estimate sample, the estimator degrades to the outcome bridge
-    only (``tau_treatment`` is set to ``tau_outcome``); a
+    The propensity score is scikit-learn's default logit (ridge penalty
+    with ``C = 1``), clipped to [0.02, 0.98]. The weights are not
+    normalised.
+
+    If the IPW step fails on the point-estimate sample, the function
+    returns the 2SLS estimate alone (``tau_treatment`` is set to ``tau_outcome``); a
     :class:`~statspai.exceptions.ConvergenceWarning` is emitted and
     ``model_info['treatment_bridge_fallback']`` is set to True together
     with the error type.
 
     References
     ----------
-    [@min2025regression]
+    Related work, not implemented here: Min, Zhang & Luo (2025),
+    arXiv 2507.13965. [@min2025regression]
 
     Examples
     --------
@@ -78,7 +106,8 @@ def bidirectional_pci(
     >>> res = sp.bidirectional_pci(df, y="y", treat="treat",
     ...                            proxy_z=["z"], proxy_w=["w"],
     ...                            covariates=["x"], n_boot=50, seed=0)
-    >>> _ = res.summary()  # ATE recovered near the true value of 2.0
+    >>> bool(np.isfinite(res.estimate))
+    True
     """
     cov = list(covariates or [])
     df = (
@@ -119,7 +148,7 @@ def bidirectional_pci(
         except np.linalg.LinAlgError:
             tau_outcome = float(np.mean(Yi[Di == 1]) - np.mean(Yi[Di == 0]))
 
-        # Treatment bridge: density-ratio weight via logistic on (Z, X)
+        # IPW with a logistic propensity on (Z, X); not a treatment bridge
         try:
             from sklearn.linear_model import LogisticRegression
 
@@ -143,7 +172,7 @@ def bidirectional_pci(
                 fallback_info["treatment_bridge_fallback"] = True
                 fallback_info["treatment_bridge_error"] = type(exc).__name__
 
-        # Combine: arithmetic mean (equally trust both bridges)
+        # Combine: arithmetic mean
         return 0.5 * tau_outcome + 0.5 * tau_treatment
 
     tau = _bidir(Y, D, Z, W, X, record=True)
@@ -164,7 +193,7 @@ def bidirectional_pci(
     pvalue = float(2 * stats.norm.sf(abs(z)))
 
     _result = CausalResult(
-        method="Bidirectional Proximal Causal Inference",
+        method="Bidirectional PCI (mean of the linear-bridge and weighting estimates)",
         estimand="ATE",
         estimate=tau,
         se=se,
@@ -174,7 +203,11 @@ def bidirectional_pci(
         n_obs=n,
         model_info={
             "estimator": "bidirectional_pci",
-            "reference": "Min, Zhang & Luo (2025), arXiv 2507.13965",
+            "computes": "0.5 * proximal 2SLS + 0.5 * IPW with P(treat=1 | Z, X)",
+            "reference": (
+                "Related work, not implemented: Min, Zhang & Luo (2025), "
+                "arXiv 2507.13965"
+            ),
             **fallback_info,
         },
         _citation_key="bidirectional_pci",
