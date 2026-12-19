@@ -281,9 +281,28 @@ def text_treatment_effect(
     yhat = X @ beta
     resid = y - yhat
 
-    # HC1 sandwich standard errors.
+    # HC1 sandwich standard errors. The small-sample factor counts the
+    # *rank* of the design, not its columns: a hashing embedding with more
+    # buckets than the vocabulary fills has all-zero columns, and one-hot
+    # style embeddings add up to the intercept. Through 1.60.0 the column
+    # count was used, which overstated the standard error by
+    # sqrt((n - rank) / (n - columns)) on such designs.
     p = X.shape[1]
-    df_resid = max(n - p, 1)
+    rank = int(np.linalg.matrix_rank(X))
+    if rank < p:
+        rank_without = int(np.linalg.matrix_rank(np.delete(X, treat_idx, axis=1)))
+        if rank_without == rank:
+            from ..exceptions import IdentificationFailure
+
+            raise IdentificationFailure(
+                "sp.text_treatment_effect: the treatment is an exact linear "
+                "combination of the text embedding and the covariates, so "
+                "its coefficient is not identified.",
+                recovery_hint="Use fewer embedding components or drop the "
+                "covariate that reproduces the treatment.",
+                diagnostics={"rank": rank, "n_columns": int(p)},
+            )
+    df_resid = max(n - rank, 1)
     Omega = (X.T * (resid**2)) @ X
     cov_hc1 = (n / df_resid) * (XtX_inv @ Omega @ XtX_inv)
     se = np.sqrt(np.maximum(np.diag(cov_hc1), 0.0))
@@ -299,6 +318,8 @@ def text_treatment_effect(
         "n_text_components": int(actual_k),
         "embedder": embedder if isinstance(embedder, str) else "callable",
         "n_obs": int(n),
+        "design_rank": int(rank),
+        "n_design_columns": int(p),
         "status": "experimental",
         "method_family": "text-as-treatment (linear adjustment for an embedding)",
     }

@@ -1,0 +1,83 @@
+{
+  "n": 300,
+  "edges": [
+    {
+      "parent": "x1",
+      "child": "x3",
+      "conditioning": [
+        "x2"
+      ],
+      "p_pcalg": "3.1177016183163576e-32",
+      "p_bnlearn": "3.1177016183164901e-32"
+    },
+    {
+      "parent": "x2",
+      "child": "x3",
+      "conditioning": [
+        "x1"
+      ],
+      "p_pcalg": "1.6736390897791142e-14",
+      "p_bnlearn": "1.6736390897790911e-14"
+    },
+    {
+      "parent": "x3",
+      "child": "x4",
+      "conditioning": [
+        "x1"
+      ],
+      "p_pcalg": "1.4317173582529324e-29",
+      "p_bnlearn": "1.4317173582528744e-29"
+    },
+    {
+      "parent": "x1",
+      "child": "x4",
+      "conditioning": [
+        "x3"
+      ],
+      "p_pcalg": "0.051276791087417159",
+      "p_bnlearn": "0.051276791087416396"
+    },
+    {
+      "parent": "x2",
+      "child": "x5",
+      "conditioning": [
+        "x4",
+        "x3"
+      ],
+      "p_pcalg": "0.0064820671949317055",
+      "p_bnlearn": "0.0064820671949327845"
+    },
+    {
+      "parent": "x4",
+      "child": "x5",
+      "conditioning": [
+        "x2",
+        "x3"
+      ],
+      "p_pcalg": "1.3063305180021391e-29",
+      "p_bnlearn": "1.3063305180023238e-29"
+    },
+    {
+      "parent": "x3",
+      "child": "x5",
+      "conditioning": [
+        "x2",
+        "x4"
+      ],
+      "p_pcalg": "0.34627434353072717",
+      "p_bnlearn": "0.34627434353072029"
+    },
+    {
+      "parent": "x1",
+      "child": "x6",
+      "conditioning": [],
+      "p_pcalg": "0.99656640892581738",
+      "p_bnlearn": "0.99656640892581783"
+    }
+  ],
+  "versions": {
+    "R": "R version 4.5.2 (2025-10-31)",
+    "pcalg": "2.7.12",
+    "bnlearn": "5.2.1"
+  }
+}

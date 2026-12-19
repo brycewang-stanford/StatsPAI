@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+
 from .._result_serialize import ResultProtocolMixin
 
 
@@ -28,9 +29,11 @@ class CausalDQNResult(ResultProtocolMixin):
     Attributes
     ----------
     q_table : numpy.ndarray
-        Learned action-value table, shape ``(n_states, n_actions)``.
+        Learned action-value table, shape ``(n_states, n_actions)``. A
+        cell the log never visits stays at 0 and is not an estimate.
     policy : numpy.ndarray
-        Greedy action for each state, shape ``(n_states,)``.
+        Greedy action for each state among the actions logged there,
+        shape ``(n_states,)`` (0 for a state with no logged action).
     gamma_bound : float
         Confounding bound used during the Bellman updates.
     n_iter : int
@@ -105,8 +108,19 @@ def causal_dqn(
         the Bellman target by (1 - gamma_bound) per iteration.
     discount : float
     n_iter : int
+        Number of synchronous sweeps over the logged transitions.
     lr : float
+        Step size. Every sweep moves each (state, action) cell by ``lr``
+        times the mean temporal-difference error of its transitions, so
+        ``lr = 1`` is value iteration on the empirical MDP and the table
+        converges to that MDP's optimal action values at the discount
+        ``discount * (1 - gamma_bound)``. The default ``lr = 0.05`` with
+        ``n_iter = 100`` stops short of convergence (the table is within
+        about ``0.95 ** 100 = 0.6%`` of the fixed point for a one-step
+        problem, further for long horizons); raise ``n_iter`` for the
+        converged values.
     seed : int
+        Unused: the update is deterministic.
 
     Returns
     -------
@@ -148,17 +162,40 @@ def causal_dqn(
     n_states = int(max(S.max(), Sp.max()) + 1)
     n_actions = int(A.max() + 1)
 
+    # Each (state, action) cell moves by the *mean* temporal-difference
+    # error of its logged transitions. Through 1.60.0 the update was
+    # ``Q[S, A] = Q[S, A] + lr * td``; NumPy keeps one write per repeated
+    # index, so only the last logged transition of every cell entered the
+    # table and the result changed with the row order. With ``lr = 1`` the
+    # mean update is value iteration on the empirical MDP (cell-mean
+    # rewards, empirical transition frequencies) at the discount
+    # ``discount * (1 - gamma_bound)``; a smaller ``lr`` damps the same
+    # iteration and has the same fixed point.
+    cell = S * n_actions + A
+    n_cells = n_states * n_actions
+    counts = np.bincount(cell, minlength=n_cells)
+    visited = (counts > 0).reshape(n_states, n_actions)
+    denom = np.maximum(counts, 1)
+    shrink = discount * (1 - gamma_bound)
+
+    def _best_logged(q: np.ndarray) -> np.ndarray:
+        """Per state, the largest Q over the actions the log contains; an
+        action that was never tried has no estimate and must not win by
+        its initial value 0. A state with no logged action is worth 0."""
+        best = np.where(visited, q, -np.inf).max(axis=1)
+        return np.asarray(np.where(np.isfinite(best), best, 0.0))
+
     Q = np.zeros((n_states, n_actions))
     final_err = 0.0
     for it in range(n_iter):
         # Standard Bellman update shrunk by confounding bound
-        Q_next = Q[Sp].max(axis=1)
-        target = R + discount * (1 - gamma_bound) * Q_next
+        target = R + shrink * _best_logged(Q)[Sp]
         td = target - Q[S, A]
-        Q[S, A] = Q[S, A] + lr * td
+        mean_td = np.bincount(cell, weights=td, minlength=n_cells) / denom
+        Q = Q + lr * mean_td.reshape(n_states, n_actions)
         final_err = float(np.mean(td**2))
 
-    policy = Q.argmax(axis=1)
+    policy = np.where(visited, Q, -np.inf).argmax(axis=1)
     _result = CausalDQNResult(
         q_table=Q,
         policy=policy,

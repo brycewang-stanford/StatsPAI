@@ -1,0 +1,43 @@
+{
+ "causal_rl_benchmark": {
+  "kind": "not_numeric",
+  "reason": "A simulator: it draws one of five synthetic confounded decision problems and returns the table of transitions with the optimal policy and value that are written into the generator. It estimates nothing.",
+  "checked": "Read the source (src/statspai/causal_rl/benchmarks.py): every returned number is a draw from numpy's Generator or a constant of the design. Stata 18: `search causal bandit, all` lists only bbandits (analysis of batched bandit experiments). tools::CRAN_package_db() of 2026-12-20 (26,139 packages), search of package name, title and description has no package matching 'causal bandit', 'counterfactual polic', 'off-policy', 'offline reinforcement' or 'structural causal model' with reinforcement learning; arXiv API (export.arxiv.org) confirms the article 2512.18135 (Cunha, Liu, French, Mian), a survey without an R or Stata suite.",
+  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py (the designs' stated optimal values are recovered from the simulated data)."
+ },
+ "causal_bandit": {
+  "kind": "not_numeric",
+  "reason": "A wrapper: it calls a user-supplied reward sampler n_samples times per arm, averages the draws and returns the arm with the largest average. The only arithmetic is a sample mean of numbers the caller produces, so there is no estimator to compare.",
+  "checked": "Read the source (src/statspai/causal_rl/core.py::causal_bandit); rng_seed is accepted and not used, the randomness is the caller's. tools::CRAN_package_db() of 2026-12-20 (26,139 packages), search of package name, title and description: 'causal bandit' 0 packages; 'contextual bandit' 2 (countts, cramR), both of which learn from logged data and take no sampler. Stata 18: `ssc describe bandit` r(601); `search causal bandit, all` lists only bbandits (inference for batched bandit experiments).",
+  "nearest_reference": "R cramR and banditsCI evaluate bandit policies from logged data; a different task.",
+  "evidence": "tests/reference_parity/test_frontier_known_truth_recovery.py (arm means and the best arm of a known reward model)."
+ },
+ "offline_safe_policy": {
+  "kind": "no_reference",
+  "reason": "No R or Stata implementation of constrained offline policy selection exists. The function is a tabular rule: per state, the logged action with the largest mean reward among those whose mean cost is within the budget.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 (26,139 packages), search of package name, title and description: 0 packages for 'off-policy', 'offline reinforcement', 'safe reinforcement', 'constrained reinforcement' or 'constrained Markov decision'; MDPtoolbox 4.0.4 (installed and run for sp.causal_dqn) has no cost constraint. Stata 18: `ssc describe` of safepolicy, qlearning, mdp, bandit, rlearn each r(601); `search reinforcement learning, all` and `search Markov decision process, all` list no package; `search Q-learning, all` lists machine-learning packages (opl, policytree, ddml and others), none a cost-constrained policy from logged transitions. arXiv API (export.arxiv.org) confirms the article 2510.22027 (Chemingui et al.), whose method (an online optimisation over a Lagrangian with deep networks) is not what this function computes.",
+  "nearest_reference": "MDPtoolbox solves unconstrained MDPs; the article's algorithm has Python code only, if any.",
+  "evidence": "tests/reference_parity/test_causal_rl_core_parity.py::test_offline_safe_policy_exact_cases (three budgets on a log whose cell means are known exactly: policy, expected reward, expected cost, feasibility) and tests/reference_parity/test_oct2026_third_pass.py."
+ },
+ "causal_bert": {
+  "kind": "stochastic",
+  "reason": "A neural estimator: per fold it trains a document encoder with a propensity head and two outcome heads by stochastic gradient descent. The fitted nuisances depend on initial weights, batch order and the PyTorch build, and no R or Stata implementation exists (the authors' code and its ports are Python).",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 (26,139 packages), search of package name, title and description: nothing for 'causal bert' or 'text as treatment' (the five hits for text and confounding are unrelated packages); the published implementations are blei-lab/causal-text-embeddings (TensorFlow) and rpryzant/causal-bert-pytorch, both Python. Stata 18: `ssc describe causalbert` and `ssc describe textfx` r(601); `search text as treatment, all` lists nothing related. PyTorch is not installed in the project environment, so the network itself was not run in this session. The deterministic last step was pinned: with the learner replaced by stored nuisance values, the ATE and its standard error equal R AIPW::AIPW_nuis (0.6.9.3) to 1e-12 at two trimming bounds. AIPW's ATT row is a different estimator (1.577 against 1.614 for this moment on a trial data set), so the ATT score is checked as an identity.",
+  "nearest_reference": "R AIPW::AIPW_nuis computes the augmented inverse-probability score from given nuisances; it has no text model.",
+  "evidence": "tests/reference_parity/test_causal_bert_score_parity.py (score, trimming, influence-function standard error against R AIPW; ATT moment identity) and tests/test_neural_graph_text.py (known-truth recovery with fixed embeddings and with a fine-tuned encoder; needs PyTorch)."
+ },
+ "conformal_debiased_ml": {
+  "kind": "no_reference",
+  "reason": "No R or Stata implementation of conformal prediction with debiased (cross-fitted, doubly robust) scores under runtime confounding exists, and the function is a simplified construction of its own: it centres a band on each unit's cross-fitted AIPW pseudo-outcome with a split-conformal quantile of the pseudo-outcomes' absolute deviations.",
+  "checked": "tools::CRAN_package_db() of 2026-12-20 (26,139 packages), search of package name, title and description: two hits for conformal with treatment effects or counterfactuals (DeepLearningCausal, highMLR), neither with a doubly robust conformal score; cfcausal 0.2.1 (installed) weights residual or quantile scores by the propensity and has no debiased score. Stata 18: `ssc describe conformal` r(601), `search conformal prediction, all` and `search conformal inference treatment, all` list no package. arXiv API (export.arxiv.org) confirms the article 2604.03772 (Barnatchez, Josey, Nethery, Parmigiani; also PMLR 323); a web search found no code release for it. The nuisances are scikit-learn fits (L2-penalised logistic regression at lbfgs tolerance 1e-4, five shuffled folds), which R would reproduce only to about 1e-4, so the deterministic part was not pinned either.",
+  "nearest_reference": "cfcausal::conformalCf (weighted split conformal for counterfactuals): a different score and a different target (the outcome, not the pseudo-outcome).",
+  "evidence": "tests/reference_parity/test_frontier_known_truth_recovery.py (known effect recovered, structural identities) and tests/reliability/se_screen/causal/conformal.py (coverage screen)."
+ },
+ "conformal_density_ite": {
+  "kind": "stochastic",
+  "reason": "The interval is the shortest window holding 1 - alpha of a random sample: differences of calibration residuals of the two arms (5,000 random pairs when there are more) plus Gaussian kernel noise drawn from the seed. The ends are order statistics of simulated numbers, so no other implementation can reproduce them, and no R or Stata implementation of the method exists.",
+  "checked": "Read the source (src/statspai/conformal_causal/conformal_density.py): the centre mu1(x) - mu0(x) is least squares and is deterministic, the two offsets are not. tools::CRAN_package_db() of 2026-12-20 (26,139 packages), search of package name, title and description: no package for conformal inference with conditional density scores for treatment effects. Stata 18: `ssc describe conformal` and `ssc describe conformalite` r(601), `search conformal prediction, all` lists no package. arXiv API (export.arxiv.org) confirms the article 2501.14933 (Wang and Qiao); a web search found no code release. The function uses residual differences smoothed by a kernel, not the article's reference-distribution density estimate.",
+  "nearest_reference": "cfcausal (residual and quantile scores, no density score).",
+  "evidence": "tests/reference_parity/test_frontier_known_truth_recovery.py (coverage of a known effect and interval identities) and tests/reliability/se_screen/causal/conformal.py (coverage screen)."
+ }
+}

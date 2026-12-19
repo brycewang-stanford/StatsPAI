@@ -42,12 +42,36 @@ def test_causal_dqn():
         reward="reward",
         next_state="next_state",
         gamma_bound=0.05,
-        n_iter=200,
-        lr=0.1,
+        n_iter=600,  # 0.9025 ** 600: converged far below rounding
+        lr=1.0,
     )
     assert isinstance(res, sp.CausalDQNResult)
+    # reward for arriving in state 2, s' = (s + a) mod 3: move up from 0 and
+    # 1, stay in 2
     np.testing.assert_allclose(res.policy, [1, 1, 0])
-    np.testing.assert_allclose(res.final_bellman_error, 0.0373829, atol=1e-8)
+    # The converged table solves the empirical MDP of the log: under the
+    # greedy policy, V = (I - d P_pi)^{-1} r_pi with cell-mean rewards and
+    # the (here deterministic) transitions, d = 0.95 * (1 - 0.05).
+    t = bench.transitions
+    d = 0.95 * (1 - 0.05)
+    r_pi = np.array(
+        [
+            t.loc[(t["state"] == s) & (t["action"] == a), "reward"].mean()
+            for s, a in enumerate(res.policy)
+        ]
+    )
+    P_pi = np.zeros((3, 3))
+    for s, a in enumerate(res.policy):
+        P_pi[s, (s + a) % 3] = 1.0
+    v = np.linalg.solve(np.eye(3) - d * P_pi, r_pi)
+    np.testing.assert_allclose(res.q_table.max(axis=1), v, rtol=1e-9)
+    # ... and what is left of the squared TD error is the spread of the
+    # rewards around their cell means (the next state is a function of the
+    # cell). Through 1.60.0 only the last transition of each cell was used.
+    cell_mean = t.groupby(["state", "action"])["reward"].transform("mean")
+    np.testing.assert_allclose(
+        res.final_bellman_error, np.mean((t["reward"] - cell_mean) ** 2), rtol=1e-9
+    )
     assert res.policy.shape == (3,)
     assert res.q_table.shape[1] == 2
 

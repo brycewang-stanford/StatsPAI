@@ -446,6 +446,31 @@ def _coef_transform(Q: np.ndarray) -> np.ndarray:
     return T
 
 
+def _partial_calibration_slope(
+    val: pd.DataFrame, cov_cols: List[str], t_true: np.ndarray
+) -> Tuple[float, float]:
+    """Coefficient on ``T_llm`` (and its HC1 variance) in the validation
+    regression ``T_human ~ [1, T_llm, X]``."""
+    n_val = len(val)
+    X_cal = np.hstack(
+        [
+            np.ones((n_val, 1)),
+            val["T_llm"].astype(np.float64).values[:, None],
+            val[cov_cols].astype(np.float64).values,
+        ]
+    )
+    if n_val <= X_cal.shape[1]:
+        from ..exceptions import DataInsufficient
+
+        raise DataInsufficient(
+            f"The calibration regression needs more validation rows "
+            f"({n_val}) than parameters ({X_cal.shape[1]}).",
+            recovery_hint="Label more rows by hand or drop covariates.",
+        )
+    gamma, cov_gamma = _ols_hc1(X_cal, t_true)
+    return float(gamma[1]), float(max(cov_gamma[1, 1], 0.0))
+
+
 # ----------------------------------------------------------------------
 # Binary correction (Hausman 1998)
 # ----------------------------------------------------------------------
@@ -489,13 +514,28 @@ def _correct_binary(
     ppv = float(val_t_human[val_t_llm == 1].mean())
     q0 = float(val_t_human[val_t_llm == 0].mean())
     correction_factor = ppv - q0
+    var_lambda = ppv * (1.0 - ppv) / n_llm1 + q0 * (1.0 - q0) / n_llm0
+    if cov_cols:
+        # With covariates in the outcome regression the attenuation of
+        # the coefficient on T_obs is the *partial* slope of T_true on
+        # T_obs given the covariates (the linear projection of T_true on
+        # [1, T_obs, X]), not the unconditional gap in predictive values:
+        # Y = a + b T + c'X + e with e orthogonal to (T_obs, X) projects
+        # onto (1, T_obs, X) as a + b L[T | T_obs, X] + c'X. Through
+        # 1.60.0 the unconditional gap was used here too, which leaves
+        # the estimate attenuated whenever the covariates predict the
+        # treatment.
+        correction_factor, var_lambda = _partial_calibration_slope(
+            val, cov_cols, val_t_human.astype(np.float64)
+        )
     if correction_factor <= 0:
         from ..exceptions import IdentificationFailure
 
         raise IdentificationFailure(
             f"Predictive values (P(T=1|T_obs=1)={ppv:.3f}, "
             f"P(T=1|T_obs=0)={q0:.3f}; p_01={p_01:.3f}, "
-            f"p_10={p_10:.3f}) imply the LLM label has no information "
+            f"p_10={p_10:.3f}; calibration slope "
+            f"{correction_factor:.3f}) imply the LLM label has no information "
             "about the true treatment. "
             "Correction is not identified; consider re-prompting the "
             "LLM or hand-labelling."
@@ -516,7 +556,6 @@ def _correct_binary(
     # values come from disjoint validation rows, binomial each.
     var_p01 = p_01 * (1.0 - p_01) / max(n_human0, 1)
     var_p10 = p_10 * (1.0 - p_10) / max(n_human1, 1)
-    var_lambda = ppv * (1.0 - ppv) / n_llm1 + q0 * (1.0 - q0) / n_llm0
     extra_var = (corrected_estimate**2) * var_lambda / correction_factor**2
     base_var = corrected_se**2
     if base_var > 0:
@@ -532,6 +571,11 @@ def _correct_binary(
         "ppv": ppv,
         "p_true1_given_obs0": q0,
         "correction_factor": float(correction_factor),
+        "calibration": (
+            "partial slope of T_human on T_llm given the covariates"
+            if cov_cols
+            else "P(T=1 | T_obs=1) - P(T=1 | T_obs=0)"
+        ),
         "agreement": agreement,
         "n_validation": int(len(val)),
         "n_full": int(n),
@@ -622,6 +666,35 @@ def _correct_multiclass(
     corrected_betas = theta_true[1:].copy()
     se_betas_naive = np.sqrt(np.maximum(np.diag(cov_theta_obs)[1:], 0.0))
     se_betas_corrected = np.sqrt(np.maximum(np.diag(cov_theta_true)[1:], 0.0))
+    if cov_cols:
+        # With covariates the map from true to observed contrasts is the
+        # linear projection of the true-class dummies on [1, observed
+        # dummies, X], not the unconditional posterior Q (see
+        # _correct_binary). Regression calibration: fit that projection
+        # on the validation rows, impute the dummies for every row and
+        # run the outcome regression on the imputed dummies. Without
+        # covariates the projection is saturated and equals Q, so the
+        # two routes coincide; through 1.60.0 the unconditional route was
+        # used with covariates as well.
+        X_val, _, _ = _design_multiclass(val, cov_cols, classes)
+        if len(val) <= X_val.shape[1]:
+            from ..exceptions import DataInsufficient
+
+            raise DataInsufficient(
+                f"The calibration regression needs more validation rows "
+                f"({len(val)}) than parameters ({X_val.shape[1]}).",
+                recovery_hint="Label more rows by hand or drop covariates.",
+            )
+        th_val = val["T_human"].values
+        D_true = np.column_stack(
+            [(th_val == classes[k]).astype(np.float64) for k in range(1, K)]
+        )
+        Gamma = np.linalg.pinv(X_val.T @ X_val) @ (X_val.T @ D_true)
+        X_rc = X.copy()
+        X_rc[:, treat_idx] = X @ Gamma
+        beta_rc, cov_rc = _ols_hc1(X_rc, y)
+        corrected_betas = beta_rc[treat_idx].copy()
+        se_betas_corrected = np.sqrt(np.maximum(np.diag(cov_rc)[treat_idx], 0.0))
 
     # Headline contrast: smallest non-reference class.
     head_idx = 0

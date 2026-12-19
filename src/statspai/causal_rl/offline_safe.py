@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+
 from .._result_serialize import ResultProtocolMixin
 
 
@@ -91,8 +92,19 @@ def offline_safe_policy(
     cost_threshold : float, default 0.5
         Max allowed expected cost per step.
     discount : float
+        Unused: rewards and costs are one-step cell means.
     n_iter : int
+        Unused.
     seed : int
+        Unused: the rule is deterministic.
+
+    Notes
+    -----
+    In each state the policy is the logged action with the largest mean
+    reward among those whose mean cost is at most ``cost_threshold`` (the
+    cheapest logged action if none qualifies). Actions never logged in a
+    state are not candidates. ``expected_reward`` and ``expected_cost``
+    average the chosen cells with equal weight on every logged state.
 
     Returns
     -------
@@ -136,26 +148,36 @@ def offline_safe_policy(
         Q_r[s, a] += r
         Q_c[s, a] += c
         counts[s, a] += 1
-    counts = np.where(counts > 0, counts, 1.0)
+    # An action the log never tried in a state has no estimate: its cells
+    # of Q_r and Q_c stay at 0, which is not evidence that it is free and
+    # worth nothing. Through 1.60.0 such an action counted as feasible at
+    # cost 0 and was chosen whenever the logged actions had negative mean
+    # reward or broke the budget.
+    visited = counts > 0
+    counts = np.where(visited, counts, 1.0)
     Q_r /= counts
     Q_c /= counts
 
-    # Safe policy: argmax Q_r subject to Q_c ≤ threshold
+    # Safe policy: argmax Q_r subject to Q_c <= threshold
     policy = np.zeros(n_states, dtype=int)
     for s in range(n_states):
+        seen = visited[s]
+        if not seen.any():
+            continue  # state label absent from the log: nothing to choose
         # Mask infeasible actions
-        mask = Q_c[s] <= cost_threshold
+        mask = seen & (Q_c[s] <= cost_threshold)
         if mask.any():
             # Best feasible
             q = np.where(mask, Q_r[s], -np.inf)
             policy[s] = int(np.argmax(q))
         else:
             # Fall back to cheapest
-            policy[s] = int(np.argmin(Q_c[s]))
+            policy[s] = int(np.argmin(np.where(seen, Q_c[s], np.inf)))
 
-    # Evaluate policy
-    exp_r = float(np.mean([Q_r[s, policy[s]] for s in range(n_states)]))
-    exp_c = float(np.mean([Q_c[s, policy[s]] for s in range(n_states)]))
+    # Evaluate policy: equal weight on every state the log contains
+    states = np.flatnonzero(visited.any(axis=1))
+    exp_r = float(np.mean([Q_r[s, policy[s]] for s in states]))
+    exp_c = float(np.mean([Q_c[s, policy[s]] for s in states]))
     feasible = exp_c <= cost_threshold
 
     return OfflineSafeResult(

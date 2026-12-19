@@ -1,0 +1,179 @@
+{
+ "conformal_cate": {
+  "status": "aligned",
+  "reference": "cfcausal::conformal + predict.conformalSplit (type='mean', side='two', unweighted) per arm at alpha/2, combined by cfcausal's naive ITE rule [L1 - U0, U1 - L0]",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cfcausal": "0.2.1 (GitHub lihualei71/cfcausal e4ca670)"
+  },
+  "tolerance": "CATE and both interval ends 1e-12 relative (observed <= 3e-15), four seed / calibration-share / alpha cases",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_conformal_cfcausal_r_parity.py",
+   "tests/reference_parity/_fixtures/conformal_cfcausal_R.json",
+   "tests/reference_parity/_fixtures/_generate_conformal_cfcausal_R.R"
+  ],
+  "note": "The comparison existed since 1.43 (test_conformal_cate_bands_equal_cfcausal) and was not credited. Randomized design, so cfcausal's propensity weights are constant and its bands equal the unweighted ones; lm / LinearRegression on both sides; the calibration rows StatsPAI draws for the seed are passed to R as trainid; useInf=FALSE. Graded aligned, not bit-exact, because only the conformal part is compared: the headline estimate / se of the result are a cross-fitted AIPW average with a scikit-learn gradient-boosting propensity, which has no R counterpart and is not compared. Under confounding sp.conformal_cate stays unweighted, cfcausal weights by the propensity."
+ },
+ "conformal_fair_ite": {
+  "status": "bit-exact",
+  "reference": "cfcausal::conformal + predict.conformalSplit (type='mean', unweighted) per arm at alpha/2 calibrated within each protected group, naive ITE rule [L1 - U0, U1 - L0]; the group stratification is done in the generator",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cfcausal": "0.2.1 (GitHub lihualei71/cfcausal e4ca670)"
+  },
+  "tolerance": "point estimate, both interval ends and group widths 1e-11 (observed 1.7e-13), two seed / alpha cases, 420 rows",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_conformal_strata_parity.py",
+   "tests/reference_parity/_fixtures/conformal_strata_R.json",
+   "tests/reference_parity/_fixtures/_generate_conformal_strata_R.R",
+   "tests/reference_parity/_fixtures/_generate_conformal_strata_data.py"
+  ],
+  "note": "Every number the function returns is compared. Three protected groups; the third has fewer than five calibration rows per arm and takes the largest half-width of the others on both sides. lm / LinearRegression, the split StatsPAI draws for the seed supplied as trainid, useInf=FALSE. No R or Stata package has group-wise conformal effect intervals as one function: cfcausal supplies each band, a few lines of R choose the calibration rows. The function calibrates per group (group-conditional split conformal); the article its docstring names (Guldogan et al., arXiv:2510.08724) builds a score from interventions on the protected attribute, which is a different procedure and is not what is checked here."
+ },
+ "conformal_ite_multidp": {
+  "status": "bit-exact",
+  "reference": "cfcausal::conformal + predict.conformalSplit (type='mean', unweighted) per arm at alpha/(2K) at each of K decision points, naive ITE rule, stage intervals summed; the loop over stages is in the generator",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cfcausal": "0.2.1 (GitHub lihualei71/cfcausal e4ca670)"
+  },
+  "tolerance": "both ends of every stage interval and of the cumulative interval 1e-11 (observed 1.1e-15), two seed / alpha cases, K = 2, 400 rows",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_conformal_strata_parity.py",
+   "tests/reference_parity/_fixtures/conformal_strata_R.json",
+   "tests/reference_parity/_fixtures/_generate_conformal_strata_R.R",
+   "tests/reference_parity/_fixtures/_generate_conformal_strata_data.py"
+  ],
+  "note": "Every number the function returns is compared. Stage 2 conditions on the stage-1 outcome and treatment. lm / LinearRegression, each stage's split (successive permutations of one generator) supplied as trainid, useInf=FALSE. What is pinned is the procedure the function documents (Bonferroni over stages, union bound over arms, unweighted calibration); no R or Stata package implements Bose and Dempsey (arXiv:2512.08828), and no code release was found for it."
+ },
+ "causal_dqn": {
+  "status": "bit-exact",
+  "reference": "MDPtoolbox::mdp_policy_iteration (optimal values and policy of the empirical MDP of the log) and mdp_value_iteration(max_iter = k) (values after k sweeps)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MDPtoolbox": "4.0.4"
+  },
+  "tolerance": "converged action values, state values 1e-11 relative and policy equal (three discount / gamma_bound settings, lr = 1 and lr = 0.5); state values after 3 and 10 sweeps at lr = 1 1e-12 (observed 1.4e-15 and 4.1e-16)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_rl_core_parity.py",
+   "tests/reference_parity/_fixtures/causal_rl_core_R.json",
+   "tests/reference_parity/_fixtures/_generate_causal_rl_core_R.R",
+   "tests/reference_parity/_fixtures/_generate_causal_rl_core_data.py"
+  ],
+  "note": "600 logged transitions, 4 states, 3 actions, every cell visited. With lr = 1 a sweep of sp.causal_dqn is value iteration on the empirical MDP (cell-mean rewards, empirical transition frequencies) at discount * (1 - gamma_bound); R builds that MDP from the same rows and solves it. Action values are R + d P V with MDPtoolbox's V. Compared after the fix of this round (the table used only the last logged transition of each cell). Not covered: the default lr = 0.05 / n_iter = 100, which stops before convergence and equals no reference quantity; cells the log never visits. The function is tabular; the deep network of Li, Zhang and Bareinboim (arXiv:2510.21110) is not implemented and has no R or Stata version."
+ },
+ "counterfactual_policy_optimization": {
+  "status": "bit-exact",
+  "reference": "stats::lm(r ~ s + a), reward of each trajectory recomputed at the target action with its residual kept (predict + residuals)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "logged value 1e-13, target value and improvement 1e-10 relative (observed 1.2e-15; two target policies, 300 rows)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_rl_core_parity.py",
+   "tests/reference_parity/_fixtures/causal_rl_core_R.json",
+   "tests/reference_parity/_fixtures/_generate_causal_rl_core_R.R"
+  ],
+  "note": "The function is a linear-Gaussian one-step model, so its whole numeric content is a least-squares fit and a prediction; that is what R reproduces. It has no standard error. There is no R or Stata package for counterfactual policy evaluation by noise inversion (Oberst and Sontag's Gumbel-max model is not what is computed here); the reference is the regression engine, not a package for the named method. noise_sd does not enter the value."
+ },
+ "structural_mdp": {
+  "status": "bit-exact",
+  "reference": "stats::lm with a matrix response, no intercept: next state and reward on (state, action); rollout of the fitted system in R",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)"
+  },
+  "tolerance": "transition matrices and reward coefficients 1e-10 relative; six-step counterfactual rollout (states, actions, rewards) 1e-9 (observed 3.4e-15 and 9e-14)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_rl_core_parity.py",
+   "tests/reference_parity/_fixtures/causal_rl_core_R.json",
+   "tests/reference_parity/_fixtures/_generate_causal_rl_core_R.R"
+  ],
+  "note": "25 trajectories of 12 steps, two state variables, one action; both input forms (explicit next-state columns; next state derived by sorting and shifting within the trajectory, rows shuffled in the file). No standard errors are returned. The reference is the regression engine: no R or Stata package fits a 'structural MDP' by that name."
+ },
+ "text_treatment_effect": {
+  "status": "bit-exact",
+  "reference": "stats::lm + sandwich::vcovHC(type = 'HC1') on the treatment, covariate and the same embedding columns; normal p-value and interval",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "estimate, standard error and interval 1e-9 relative; p-value 1e-7 (it is about 1e-9, so the statistic's rounding is magnified); observed 4.3e-14",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_text_parity.py",
+   "tests/reference_parity/_fixtures/causal_text_R.json",
+   "tests/reference_parity/_fixtures/_generate_causal_text_R.R",
+   "tests/reference_parity/_fixtures/_generate_causal_text_data.py"
+  ],
+  "note": "220 documents, embedder='hash' with 6 components (the md5 bucket counts are stored in the data file and the test checks that StatsPAI still builds the same columns), with and without a covariate, alpha 0.05 and 0.10, and a design with four redundant embedding columns, where R drops the aliased columns and HC1 counts the rank (fixed this round: StatsPAI counted columns). The embedding itself has no R counterpart; embedder='sbert' is not covered. The function adjusts linearly for a fixed embedding and is not the fine-tuned model of Veitch, Sridhar and Blei."
+ },
+ "llm_annotator_correct": {
+  "status": "aligned",
+  "reference": "mecor::mecor(method = 'standard') (regression calibration with an internal validation sample) for the corrected coefficient; lm + sandwich::vcovHC for the HC1 standard errors; regression calibration by hand with lm for three classes",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "mecor": "1.0.0",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "corrected and naive coefficients, calibration slope, first-order and delta-method standard errors 1e-9 relative (binary label and continuous score, each with and without a covariate; three classes with and without a covariate); observed <= 7.9e-15",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_causal_text_parity.py",
+   "tests/reference_parity/_fixtures/causal_text_R.json",
+   "tests/reference_parity/_fixtures/_generate_causal_text_R.R",
+   "tests/reference_parity/_fixtures/_generate_causal_text_data.py"
+  ],
+  "note": "600 rows, 180 with a human label. Coefficients equal mecor's. Convention: mecor's standard errors use the classical variance of the outcome and calibration regressions, StatsPAI uses HC1 (binomial variance of the two predictive values for a binary label without covariates, which is HC0 of the two-group regression). Pinned both ways: the HC1 numbers are reproduced with sandwich, and StatsPAI's first-order standard error times classical / HC1 of the naive fit equals mecor's zero-variance standard error to 1e-9. mecor's delta standard error (classical) differs from StatsPAI's delta standard error (HC1) by 0.2% to 7.3% on this data (ratios 0.927, 1.030, 1.003, 0.998) and is not asserted. mecor has no categorical exposure: the three-class coefficients and first-order standard errors are compared with regression calibration written out with lm; the three-class delta inflation is a documented heuristic and is not compared, nor is the bootstrap interval. Compared after the fix of this round (with covariates the attenuation is the partial calibration slope). The function is regression calibration, not the design-based supervised learning estimator of Egami et al. named in its docstring (R package dsl, GitHub only, a different estimator). Stata 18: `ssc describe mecor` r(601); `search regression calibration, all` finds st0050 (Stata Journal 3-4 software for regression calibration in generalized linear models), which was not installed or run in this session, so there is no Stata side."
+ },
+ "llm_dag_validate": {
+  "status": "bit-exact",
+  "reference": "pcalg::gaussCItest (Fisher-z partial correlation test) for each declared edge given the other declared parents of the child; bnlearn::ci.test(test = 'zf') agrees",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "pcalg": "2.7.12",
+   "bnlearn": "5.2.1"
+  },
+  "tolerance": "p-values 1e-9 relative over eight edges (p from 0.997 down to 3e-32; observed 1.9e-13); supported / unsupported counts equal",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_llm_dag_validate_parity.py",
+   "tests/reference_parity/_fixtures/llm_dag_validate_R.json",
+   "tests/reference_parity/_fixtures/_generate_llm_dag_validate_R.R",
+   "tests/reference_parity/_fixtures/_generate_llm_dag_validate_data.py"
+  ],
+  "note": "300 rows, six variables, conditioning sets of size 0 to 2, the graph given as an edge list, a dict and sp.dag. The function reports a p-value per edge and no estimate or standard error. The conditioning set of each edge is read off the declared graph in the generator. Not covered: constant columns, latent nodes and nodes missing from the data (untestable edges), and the clipping of |rho| at 0.999999."
+ }
+}
