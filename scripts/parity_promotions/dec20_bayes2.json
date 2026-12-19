@@ -1,0 +1,235 @@
+{
+ "dirichlet_mle": {
+  "status": "bit-exact",
+  "reference": "R sirt::dirichlet.mle (estimates, with and without case weights), DirichletReg::DirichReg(Y ~ 1) (standard errors, covariance, log likelihood); Stata dirifit (SSC) with and without fweights",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sirt": "4.2.133",
+   "DirichletReg": "0.7.4",
+   "Stata": "18",
+   "dirifit": "1.1.1"
+  },
+  "tolerance": "alpha, precision and mean composition 1e-11 against sirt (observed 8e-15); standard errors 2e-7 and covariance 5e-7 against DirichletReg (observed 8e-9, 2e-8); alpha and standard errors 5e-7 against dirifit (observed 1e-7); log likelihood 1e-12 on all three",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_closed_parity.py",
+   "tests/reference_parity/_fixtures/bayes2_closed_R.json",
+   "tests/reference_parity/_fixtures/bayes2_dirichlet_Stata.csv"
+  ],
+  "note": "Committed synthetic compositions (60 rows, 4 shares), unweighted and with integer case weights. sirt runs a fixed point to convcrit 1e-14 and pins the estimates; it reports no standard errors, which come from DirichletReg's and dirifit's log-alpha coefficients by the delta method. Both of those stop their optimiser about 1e-7 short of the maximum, which is the whole gap. Not covered: the non-convergence warning, concentrated data where the Newton fallback is used."
+ },
+ "dirichlet_multinomial": {
+  "status": "bit-exact",
+  "reference": "R stats::qbeta (credible limits and median), stats::integrate of the Beta marginal (posterior sd), extraDistr::ddirmnom (posterior predictive and marginal likelihood)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "extraDistr": "1.10.0.5"
+  },
+  "tolerance": "posterior means 1e-14, limits and median 1e-10, sd 1e-9, predictive 1e-11, log marginal likelihood 1e-12",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_closed_parity.py",
+   "tests/reference_parity/_fixtures/bayes2_closed_R.json"
+  ],
+  "note": "Five categories with one empty cell, Jeffreys and an informative prior, 90 and 95 percent intervals. The posterior is closed form; the comparison checks the Beta quantiles, the predictive pmf and both conventions of the marginal likelihood (sequence and counts) against independent R routines. Not covered: sample()."
+ },
+ "abc": {
+  "status": "bit-exact",
+  "reference": "R abc::abc, method = 'rejection' and method = 'loclinear' (Epanechnikov kernel, hcorr = FALSE, no transformation), on one committed table of prior draws and simulated summaries",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "abc": "2.2.2"
+  },
+  "tolerance": "accepted draws 1e-15, posterior mean 1e-13 and sd 1e-12 (rejection); every adjusted draw equals one of R's adjusted values to 1e-9 posterior sd, effective sample size 1e-10 (local linear)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_closed_parity.py",
+   "tests/reference_parity/_fixtures/bayes2_closed_R.json"
+  ],
+  "note": "4,000 committed simulations of a normal model (2 parameters, 3 summaries) replayed through prior= and simulate=, tolerance quantile 0.05, MAD scaling (R's mad() is 1.4826 times ours, which leaves the distances' ranking unchanged). Convention difference for adjust='linear': R's kernel bandwidth is the distance of the last accepted simulation, ours the interpolated quantile; the test passes R's scaling and bandwidth as scale= and tol= and then matches. Our adjusted draws are a weighted resample of the adjusted values (random), R returns values and weights: the resample is checked for membership and for its mean within Monte Carlo error. Not covered: method='synthetic' (exact-posterior test in test_bayes_nonparametric_exact.py), scale='sd'."
+ },
+ "loo_predict": {
+  "status": "bit-exact",
+  "reference": "R loo::E_loo(type = 'mean') with the PSIS object of loo::loo on the same pointwise log-likelihood matrix",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "loo": "2.9.0"
+  },
+  "tolerance": "leave-one-out expectations 1e-12 (observed 3e-15); Pareto k 1e-10 and pointwise elpd 1e-10 of the weights used",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_closed_parity.py",
+   "tests/reference_parity/_fixtures/bayes2_closed_R.json"
+  ],
+  "note": "Committed 600 x 30 matrices of log likelihoods and fitted means from a normal regression with one outlier (Pareto k 0.71 and 0.89 at that point), with r_eff = 1 and with a varying r_eff. The function is called with draws= and a LOOResult built from the matrix. Not covered: what='linear' and the path through a fitted model's own predict(), which only supply the matrix that is reweighted."
+ },
+ "bayes_quadrature": {
+  "status": "bit-exact",
+  "reference": "R cubature::hcubature of the same posterior density (normal mean and sd, normal and half-Cauchy priors), quantiles by uniroot on the marginal distribution functions",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cubature": "2.1.4.1"
+  },
+  "tolerance": "log marginal likelihood 1e-10 absolute, posterior means 1e-9 posterior sd, posterior sds 1e-8, credible limits and median 1e-6 posterior sd (observed 0, 1e-13, 3e-11, 3e-7)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_closed_parity.py",
+   "tests/reference_parity/_fixtures/bayes2_closed_R.json"
+  ],
+  "note": "R has no routine for this lattice rule; the reference is an independent adaptive cubature of the same integrals (tol 1e-12), so this is agreement of two quadrature methods on one posterior, with two parameters, one of them bounded. Our quantiles interpolate the marginal distribution function between lattice nodes, which is the 3e-7. Not covered: three parameters, expect(), the mode column."
+ },
+ "bayes_sur": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bayesm::rsurGibbs, same model and priors (T3: Gibbs samplers on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesm": "3.1.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_R.json",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. Two equations with different regressors on bayes_choice_iv.csv (150 rows), beta ~ N(0, 100 I), Sigma ~ InvWishart(5, 5 I) (bayesm's default; rsurGibbs 3.1.7 stops with \"object 'V' not found\" when V= is passed, so the default is matched on our side). 10,000 kept draws per chain. Largest upper bound over 10 parameters: 0.012 posterior sd on the means, 0.007 on the log sd ratio. A live 4,000-draw chain is also held to the reference's seed average. The exact posterior of a small model is in test_bayes_more_exact_posterior.py."
+ },
+ "bayes_ivreg": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bayesm::rivGibbs, same model and priors (T3: Gibbs samplers on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesm": "3.1.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_R.json",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. One endogenous regressor, one exogenous, two instruments on bayes_choice_iv.csv (first-stage F 53), all coefficients N(0, 100), Sigma ~ InvWishart(3, I) (sigma_prior=(3, 1.0), bayesm's default scale; ours defaults to 0.02). Largest upper bound over 10 parameters (structural and first-stage coefficients, rho, both variances): 0.029 posterior sd on the means, 0.012 on the log sd ratio. Not covered: errors='dp' (S screen against rivDP in test_bayes_choice_parity.py), weak instruments."
+ },
+ "bayes_mixed": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bayesm::rhierLinearModel, same model and priors (T3: Gibbs samplers on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesm": "3.1.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_R.json",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. Random intercept and slope in 25 groups with a group-level regressor and group-specific error variances (family='normal', error_variance='group', unit_regressors=, re_prior=(5, 1.0), delta_prior=(0, 0.01): bayesm's default prior) on bayes_choice_groups.csv. Largest upper bound over 7 parameters (Delta and the random-effect covariance): 0.013 posterior sd on the means, 0.008 on the log sd ratio. Not covered by this grade: the GLMM families, common error variance and observation-level errors (exact posteriors in test_bayes_mixed_exact_posterior.py and test_bayes_mixed_families_exact_posterior.py, S screens against MCMCpack and Stata in test_bayes_choice_parity.py)."
+ },
+ "bayes_mvprobit": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bayesm::rmvpGibbs, same model and priors (T3: Gibbs samplers on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesm": "3.1.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayes2_seedmc2_R.json",
+   "tests/reference_parity/_fixtures/bayes2_seedmc2_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. Two binary outcomes, one regressor, 150 committed rows; both sides sample an unidentified covariance with beta ~ N(0, 100 I) and Sigma ~ InvWishart(5, 5 I) (the default of both) and normalise every draw, and the identified coefficients and the correlation are compared. Largest upper bound over 5 parameters: 0.045 posterior sd on the means, 0.010 on the log sd ratio."
+ },
+ "bayes_custom": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stata 18 bayesmh, likelihood(logit) with normal priors: the posterior handed to bayes_custom as a user-written log density (T3: random-walk Metropolis on both sides)",
+  "reference_versions": {
+   "Stata": "18"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_Stata.csv",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. A logit with two regressors and N(0, 100) priors on 60 committed rows; Stata's adaptive Metropolis-Hastings and our random walk with a Laplace proposal are different chains for one posterior. 20,000 kept draws per chain. Largest upper bound over 3 parameters: 0.026 posterior sd on the means, 0.013 on the log sd ratio. Only sampler='rwm' is covered; 'nuts', 'hmc' and 'griddy' have exact-posterior tests in test_bayes_integration_exact.py and test_bayes_custom_exact_posterior.py."
+ },
+ "bayes_nl": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stata 18 bayesmh with a nonlinear substitutable expression and likelihood(normal({sigma2})), same priors (T3: Metropolis on both sides)",
+  "reference_versions": {
+   "Stata": "18"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 chains per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and log ratio of posterior sds within 0.1, each by two one-sided tests at 5 percent (Welch); margins fixed before the fixtures were generated",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_Stata.csv",
+   "tests/reference_parity/_fixtures/bayes2_seedmc_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. Growth curve size = a - b g^age on 60 committed rows, a and b N(0, 100), g uniform(0.5, 1), sigma2 inverse gamma(2, 0.05). 20,000 kept draws per chain. Largest upper bound over 4 parameters: 0.032 posterior sd on the means, 0.039 on the log sd ratio. Not covered: errors='t', the other samplers."
+ },
+ "smc_filter": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R pomp::pfilter (bootstrap filter, 200 particles), log-likelihood estimates (T3: random on both sides)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "pomp": "6.5"
+  },
+  "tolerance": "T3 seed-replication equivalence, 600 runs per side: mean log-likelihood estimates within 0.25 run-to-run sd and log ratio of the run-to-run sds within 0.2, by two one-sided tests at 5 percent; margins fixed before either side was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayes2_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayes2_seedmc2_R.json",
+   "tests/reference_parity/_fixtures/bayes2_seedmc2_py.json"
+  ],
+  "note": "Not parity: equivalence in distribution of the likelihood estimate. AR(1) state observed with noise, 100 committed observations, 600 filter runs per side, systematic resampling every period (ess_threshold=1). Upper bound on the difference of the mean log-likelihood estimates: 0.134 run-to-run sd; on the log ratio of the two sds: 0.078. Both sides also satisfy the known truth that the likelihood estimate is unbiased for the exact Kalman likelihood. Not covered: method='auxiliary', adaptive resampling, the other resampling schemes, the filtered states (Kalman comparison in test_bayes_integration_exact.py)."
+ }
+}

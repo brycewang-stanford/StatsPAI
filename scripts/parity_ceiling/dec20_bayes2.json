@@ -1,0 +1,119 @@
+{
+ "importance_sampling": {
+  "kind": "stochastic",
+  "reason": "Self-normalised importance sampling from a Student-t proposal at the posterior mode: every estimate is a Monte Carlo average with its own standard error, and no R or Stata routine draws the same proposal, so there is no deterministic output to pin.",
+  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): no package offering this estimator for a user-written log posterior was found among the Bayesian utility packages checked (LaplacesDemon, mcmc, adaptMCMC, fmcmc, BayesianTools are samplers or different algorithms); `ssc describe abc` r(601). The integral it estimates was computed in R with cubature::hcubature 2.1.4.1 and used as a screen.",
+  "nearest_reference": "The target integral itself: cubature::hcubature (R), frozen in bayes2_closed_R.json.",
+  "evidence": "tests/reference_parity/test_bayes2_closed_parity.py::test_importance_sampling_within_monte_carlo_error_of_cubature (S screen: means and log marginal likelihood within 4 of the estimator's own standard errors of R's integral); tests/reference_parity/test_bayes_integration_exact.py (conjugate posterior, heavy-weight warning)."
+ },
+ "bayes_measurement_error": {
+  "kind": "no_reference",
+  "reason": "No R package or Stata command fits this three-part model (outcome, classical measurement error with replicates or a known error sd, and a regression of the true covariate on the error-free ones) as one posterior with these priors.",
+  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): simex, mecor, augSIMEX, SIMEXBoost, eive, leiv are frequentist corrections (SIMEX, regression calibration, IV); `ssc describe merror` r(601). brms 2.23.0 is installed and has me() terms, whose latent covariate has an intercept-only normal model and Stan priors, so it is another posterior.",
+  "nearest_reference": "brms me() terms (different exposure model and priors); a hand-written Stan or bayesmh program of the same model could serve a T3 study and was not written.",
+  "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_measurement_error_known_error_sd (new: importance sampling from the likelihood with the true covariate integrated out); tests/test_bayes_measurement.py (replicates, probit and logit outcomes)."
+ },
+ "bayes_method_comparison": {
+  "kind": "blocked",
+  "reason": "Not reached. A candidate reference exists: MethComp (Carstensen), whose MCMC routine fits a method-comparison model with JAGS. Whether its model and priors can be brought to ours (correlated error pairs with an inverse Wishart prior) was not established.",
+  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages) package database: MethComp 1.30.2, SystemRequirements JAGS; JAGS is installed (/opt/homebrew/bin/jags). MethComp was not installed or run. `ssc describe methcomp` r(601); SSC concord and blandaltman (r(0)) are frequentist agreement statistics.",
+  "nearest_reference": "MethComp (R, JAGS).",
+  "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_method_comparison_without_subject_bias (new: importance sampling with the true values integrated out); tests/test_bayes_measurement.py (with subject bias)."
+ },
+ "bayes_ivqr": {
+  "kind": "no_reference",
+  "reason": "The quasi-posterior of the GMM criterion of the IV quantile moment conditions (Chernozhukov and Hong's Laplace-type estimator) has no R or Stata implementation.",
+  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): no package name matches ivq / IVQ; bayesQR and Brq are Bayesian quantile regressions without instruments. `ssc describe bayesivqr` r(601); SSC ivqreg2 (r(0)) and Stata 18 ivqregress (`which ivqregress` rc 0) are frequentist point estimators, not this quasi-posterior.",
+  "nearest_reference": "Stata 18 ivqregress (frequentist IV quantile regression): a different estimator; its point estimate is not the quasi-posterior mean.",
+  "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_ivqr_quasi_posterior_on_a_grid (new: the quasi-posterior integrated on a grid, and the criterion as an identity); tests/test_bayes_moment_models.py."
+ },
+ "bayes_impute_po": {
+  "kind": "no_reference",
+  "reason": "Model-based Bayesian imputation of the missing potential outcomes of a randomised experiment (Imbens and Rubin 2015, chapter 8) is taught with hand-written code; no R package or Stata command implements it.",
+  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): no package named BayesPO or causalinference; PStrata is principal stratification, mice imputes covariates. `ssc describe impute_po` r(601).",
+  "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_impute_po_two_sample_closed_form (new: closed-form posterior of the super-population, finite-sample and treated effects); tests/test_bayes_impute_po.py (covariates, pairs, strata, two-part model)."
+ },
+ "bayes_sdid": {
+  "kind": "no_reference",
+  "reason": "A Bayesian version of synthetic difference in differences (posterior of the unit and time weights on the simplex) has no R or Stata implementation.",
+  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): synthdid is not on CRAN and is frequentist; bsynth 1.0 is 'Bayesian Synthetic Control' (rstan), which has no time weights; `ssc describe bsdid` r(601); SSC sdid is the frequentist estimator.",
+  "nearest_reference": "synthdid / Stata sdid: the frequentist point estimate, which is the mode of the weights and not the posterior mean.",
+  "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_sdid_posterior_on_a_grid (new: both weight posteriors on a triangular grid of the simplex); tests/test_bayes_sdid.py (recovery, agreement with sp.sdid within posterior noise)."
+ },
+ "bayes_nhlogit": {
+  "kind": "no_reference",
+  "reason": "bayesm ships the likelihood and a simulator of the non-homothetic logit (llnhlogit, simnhlogit) but no sampler, and nothing else on CRAN or SSC fits it; the posterior therefore has no reference. Only the likelihood can be compared, and it is.",
+  "checked": "bayesm 3.1.7 installed in the private library: its index lists llnhlogit and simnhlogit and no posterior sampler for this model. The log likelihood of the model sp.bayes_nhlogit builds from a data frame equals bayesm::llnhlogit at three parameter vectors to 1e-8 (fixture bayes_choice_R.json).",
+  "nearest_reference": "bayesm::llnhlogit (likelihood only), matched at 1e-8.",
+  "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_nhlogit_likelihood_against_bayesm (new, calls sp.bayes_nhlogit); tests/test_bayes_choice.py (posterior by importance sampling, gradient, ordinary-logit limit)."
+ },
+ "semiparametric_bayes": {
+  "kind": "no_reference",
+  "reason": "The locally robust augmentation of Mueller and Norets (2026) is new; the authors' replication code is not an R package or a Stata command, and no other implementation exists.",
+  "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): package names matching semipar / robustBayes / locallyrobust are unrelated (fsemipar, RobustBayesianCopas, SemiPar.depCens, SemiparMF); `ssc describe semipar` returns Robinson's partially linear estimator, a different method.",
+  "evidence": "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py (exact posterior on a grid for the Weibull model, where the normalising constant matters)."
+ },
+ "bayes_mnprobit": {
+  "kind": "stochastic",
+  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. The chain samples an unidentified covariance and mixes slowly on both sides, which makes a seed-replication study expensive.",
+  "checked": "bayesm 3.1.7 (rmnpGibbs) installed and run for the committed long-chain fixture bayes_choice_R.json; the existing screen passes. No T3 study was run in this round. Stata cmmprobit is simulated maximum likelihood, not this posterior.",
+  "nearest_reference": "bayesm::rmnpGibbs (same model and prior on the unidentified parameters).",
+  "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_multinomial_probit_with_attributes_against_rmnpgibbs (S screen, 4.5 combined Monte Carlo errors); tests/reference_parity/test_bayes_latent_exact_posterior.py (prior importance sampling, Geweke joint-distribution test)."
+ },
+ "bayes_mixlogit": {
+  "kind": "stochastic",
+  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. With a mixture of normals the labels and the weights of the components are not identified, and bayesm's chain barely mixes at its default prior.",
+  "checked": "bayesm 3.1.7 (rhierMnlRwMixture) run for the committed fixture bayes_choice_R.json (Amu = 1, because both sides hardly mix at the default 0.01). `ssc describe bayesmixedlogit` r(0): a Stata sampler exists and was not run. No T3 study was run in this round.",
+  "nearest_reference": "bayesm::rhierMnlRwMixture; SSC bayesmixedlogit (Baker), untried.",
+  "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm (S screen); tests/reference_parity/test_bayes_choice_joint_distribution.py (Geweke test)."
+ },
+ "bayes_mvn_mixture": {
+  "kind": "stochastic",
+  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. Component labels switch, so only label-free functionals (the density, the moments) are comparable.",
+  "checked": "bayesm 3.1.7 (rnmixGibbs, rDPGibbs) run for the committed fixture bayes_choice_R.json. rDPGibbs with random base-measure parameters does not reproduce the closed form of its documented prior (14.65 against 9.69 for the degrees of freedom with one cluster), so learn_base=True has no reference. No T3 study was run in this round.",
+  "nearest_reference": "bayesm::rnmixGibbs (fixed number of components) and rDPGibbs with fixed base measure.",
+  "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_mixture_density_against_bayesm (S screen on the density at fixed points); exact partition enumeration in tests/test_bayes_choice.py."
+ },
+ "bayes_scale_usage": {
+  "kind": "stochastic",
+  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. The reference chain is itself unreliable: bayesm::rscaleUsage draws Lambda on a grid that contains singular matrices and stays there once it lands on one.",
+  "checked": "bayesm 3.1.7 (rscaleUsage) run for the committed fixture bayes_choice_R.json as many short chains, discarding those stuck at a singular Lambda (recorded in docs/dev/modules/bayes_mcmc.md). A seed-replication study would inherit that defect.",
+  "nearest_reference": "bayesm::rscaleUsage.",
+  "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_scale_usage_against_rscaleusage (S screen); conditional-distribution test of the curvature step in tests/test_bayes_choice.py."
+ },
+ "stochvol": {
+  "kind": "stochastic",
+  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. Both samplers also replace the log chi-square error by a normal mixture, and the two use different mixtures (docs/dev/modules/bayes_mcmc.md records 7 against 10 components and a remaining gap of up to 0.06 posterior sd), so the two posteriors are not the same object.",
+  "checked": "R stochvol 3.2.9 installed; three 40,000-draw runs are frozen in stochvol_R.json and the screen passes. Because the two mixture approximations differ, an equivalence margin would have to be set from that known gap rather than in advance, so no T3 study was run. `ssc describe stochvol` r(601), `ssc describe sv` r(601).",
+  "nearest_reference": "stochvol::svsample (same model and priors; different mixture approximation and sampler).",
+  "evidence": "tests/reference_parity/test_bayes_timeseries_exact_posterior.py::test_stochvol_screen_against_r_stochvol (S screen), test_stochvol_sweep_leaves_the_prior_invariant (Geweke test), test_normal_mixture_approximates_log_chi_square."
+ },
+ "bart": {
+  "kind": "stochastic",
+  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. The engine is written from the papers (BART and dbarts are GPL and were not read): only birth and death moves, a minimum leaf size by rejection, so even the Markov kernel differs from the reference's.",
+  "checked": "dbarts 0.9.34 installed; five seeds on the committed Friedman sample are frozen in bart_R.json and the screen passes (test error, coverage, band width, sigma). BART 2.9.10 installed in the private library, not run. `ssc describe bart` r(601). No T3 study was run in this round.",
+  "nearest_reference": "dbarts::bart (same prior family; our min_leaf truncates the tree prior).",
+  "evidence": "tests/reference_parity/test_bayes_nonparametric_exact.py::test_bart_screen_against_dbarts (S screen), test_single_tree_posterior_by_enumeration, test_bart_sweep_leaves_the_prior_invariant."
+ },
+ "bayes_shrink": {
+  "kind": "blocked",
+  "reason": "Not reached. References exist for two of the four priors: monomvn::blasso for the Bayesian lasso (Park and Casella's Gibbs sampler; it scales regressors to unit norm, ours to unit sd, so lambda has to be rescaled) and rstanarm's hs() for the regularised horseshoe. SSVS and the point-mass g-prior have exact enumeration tests instead.",
+  "checked": "monomvn 1.9.21 and bayesreg 1.3 installed in ~/.statspai-rlib-pc-bayes2, rstanarm 2.32.2 in the site library; none was run against sp.bayes_shrink. `ssc describe bayeslasso` r(601), `ssc describe horseshoe` r(601).",
+  "nearest_reference": "monomvn::blasso (lasso), rstanarm::stan_glm(prior = hs()) (horseshoe), Stata bayes: regress with a Laplace prior.",
+  "evidence": "tests/reference_parity/test_bayes_more_exact_posterior.py (lasso and SSVS exact posteriors), test_bayes_new_models_exact_posterior.py (point mass by enumeration), test_bayes_workflow_exact_posterior.py (horseshoe)."
+ },
+ "bayes_mixture": {
+  "kind": "blocked",
+  "reason": "Not reached. For 'y ~ 1' (a univariate mixture of normals) bayesm::rnmixGibbs and rDPGibbs are references that load here; for mixtures of regressions with covariates no Bayesian sampler with the same prior was identified (flexmix and Stata fmm are maximum likelihood).",
+  "checked": "bayesm 3.1.7 installed (its index has rnmixGibbs, rmixGibbs, rDPGibbs, rhierLinearMixture); not run against sp.bayes_mixture. CRAN available.packages() on 2026-12-20 (26,069 packages) package database: bayesmix 0.7-6 is 'Bayesian Mixture Models with JAGS' (imports rjags), not installed; flexmix 2.3.20 is installed and is maximum likelihood by EM. `ssc describe bayesmix` r(601), `ssc describe dpmix` r(601); SSC fmm is maximum likelihood.",
+  "nearest_reference": "bayesm::rnmixGibbs on the intercept-only model, compared on the density (labels switch).",
+  "evidence": "tests/reference_parity/test_bayes_latent_exact_posterior.py (all partitions of a six-point sample enumerated for the finite mixture, the Dirichlet process and its concentration; recovery of a known mixture)."
+ },
+ "bayes_cox": {
+  "kind": "blocked",
+  "reason": "Not reached: a seed-replication study was designed (20 chains per side of 20,000 draws, the gamma prior of each level written for its logarithm as logdensity(g - 2 exp(g))) and stopped because it could not finish on the shared machine in the time allowed. For baseline='piecewise' a reference exists: Stata `bayes: streg, distribution(exponential)` on data split at the cutpoints (stsplit), with matching normal and gamma priors. The partial-likelihood posterior (the default) has no Stata command (`bayes: stcox` is refused) and no R package was found; the nearest is a user-written bayesmh llf().",
+  "checked": "Stata 18: `bayes, rseed(1): streg age, distribution(exponential)` on sysuse cancer runs (rc 0); `bayes: stcox age` stops with 'bayes prefix: command not supported' r(198). The split-data model was not written. CRAN available.packages() on 2026-12-20 (26,069 packages) package database: spBayesSurv 1.1.9 ('Spatially Correlated Survival Data'), bayesSurv 3.8 ('Flexible Error and Random Effects Distributions'), BayesSurvival 0.2.0 ('Right Censored Data') exist; none was installed, and none is named for the Cox partial likelihood.",
+  "nearest_reference": "Stata bayes: streg, distribution(exponential) after stsplit (piecewise baseline only).",
+  "evidence": "tests/reference_parity/test_bayes_new_models_exact_posterior.py::test_cox_partial_likelihood_on_a_grid, test_piecewise_exponential_on_a_grid."
+ }
+}
