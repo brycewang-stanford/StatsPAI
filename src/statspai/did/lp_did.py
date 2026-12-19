@@ -57,7 +57,7 @@ base period fixed within each horizon regression.
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -72,6 +72,7 @@ from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _core as _dc
 from ._lp_did_core import (  # noqa: F401
+    _baseline,
     _build_lp_did_sample,
     _equally_weighted_att,
     _ols_with_cluster_se,
@@ -103,6 +104,7 @@ def lp_did(
     one_off: bool = False,
     reweight: bool = False,
     fixed_sample: bool = False,
+    pre_mean: Optional[Union[int, str]] = None,
 ) -> CausalResult:
     """Local-Projections DiD event-study estimator.
 
@@ -195,6 +197,15 @@ def lp_did(
         periods. A lead uses the same observations where its own outcome is
         observed. With a stabilization window (``nonabsorbing=L``) the leads
         are held to the same observations too.
+    pre_mean : int or 'max', optional
+        Measure changes from the mean outcome of the last ``pre_mean`` periods
+        before t, or of all of them with ``'max'``, instead of from Y_{t−1}
+        alone (``lpdid``'s ``pmd``). It is less noisy when the outcome has
+        little serial correlation and leans on parallel trends over the whole
+        baseline. With ``nonabsorbing=L`` every baseline period must itself be
+        clean, which costs ``pre_mean`` more periods, and ``'max'`` is not
+        available. Horizon −1 is then no longer the zero reference: it is
+        estimated like any other lead (``lpdid`` leaves it at 0).
 
     Returns
     -------
@@ -216,8 +227,9 @@ def lp_did(
         ``nonabsorbing`` is not a positive integer,
         ``clean_controls='stabilized'`` is given without ``nonabsorbing``,
         ``one_off`` is given without ``nonabsorbing`` or ``first_treatment``
-        or with a first shock against stabilized controls, or a
-        non-absorbing mode meets duplicate unit-period rows.
+        or with a first shock against stabilized controls, ``pre_mean`` is
+        not a positive integer or ``'max'`` (or is ``'max'`` with a
+        stabilization window), or a non-absorbing mode meets duplicate unit-period rows.
 
     Examples
     --------
@@ -327,6 +339,11 @@ def lp_did(
             diagnostics={"clean_controls": clean_controls},
         )
 
+    windowed = nonabsorbing is not None and not (
+        first_treatment and clean_controls != "stabilized"
+    )
+    _check_pre_mean(pre_mean, windowed)
+
     df = data.copy()
     check_columns(
         df,
@@ -370,6 +387,7 @@ def lp_did(
             clean_controls=clean_controls,
             carry=list(controls or []) + [cluster_var],
             one_off=bool(one_off),
+            pre_mean=pre_mean,
         )
         if one_off:
             _warn_if_spells(df, unit, treatment)
@@ -424,6 +442,7 @@ def lp_did(
             clean_controls=clean_controls,
             never_treated_ids=never_treated_ids,
             extra_cols=extra_cols,
+            pre_mean=pre_mean,
         )
         if rows is None or cluster is None:
             return rows
@@ -433,9 +452,6 @@ def lp_did(
 
     common: Optional[pd.Index] = None
     if fixed_sample:
-        windowed = nonabsorbing is not None and not (
-            first_treatment and clean_controls != "stabilized"
-        )
         for h in range(h_min if windowed else max(h_min, 0), h_max + 1):
             rows = _own_sample(h)
             index = pd.Index([]) if rows is None else rows.index
@@ -592,6 +608,7 @@ def lp_did(
             time_fe=time_fe,
             alpha=alpha,
             estimator=estimator,
+            pre_mean=pre_mean,
         )
 
     # Headline estimate: ATT at horizon 0.
@@ -639,6 +656,7 @@ def lp_did(
             "one_off": bool(one_off),
             "reweight": bool(reweight),
             "fixed_sample": bool(fixed_sample),
+            "pre_mean": pre_mean,
             "time_fe": time_fe,
             "cluster_var": cluster_var,
             "controls": controls,
@@ -655,6 +673,30 @@ def lp_did(
             "joint_overall_test": None,
         },
     )
+
+
+def _check_pre_mean(pre_mean: Any, windowed: bool) -> None:
+    """Refuse a baseline that is not a count of periods or ``'max'``."""
+    if pre_mean is None or (pre_mean == "max" and not windowed):
+        return
+    if pre_mean == "max":
+        raise MethodIncompatibility(
+            "pre_mean='max' averages over every earlier period, and with a "
+            "stabilization window some of them carry the effect of an earlier "
+            "spell.",
+            recovery_hint="Pass a number of periods, e.g. pre_mean=nonabsorbing.",
+            diagnostics={"pre_mean": pre_mean},
+        )
+    if (
+        isinstance(pre_mean, (bool, str))
+        or int(pre_mean) != pre_mean
+        or int(pre_mean) < 1
+    ):
+        raise MethodIncompatibility(
+            f"pre_mean must be a positive integer or 'max', got {pre_mean!r}.",
+            recovery_hint="Pass the number of pre-treatment periods to average.",
+            diagnostics={"pre_mean": repr(pre_mean)},
+        )
 
 
 def _warn_if_spells(df: pd.DataFrame, unit: str, treatment: str) -> None:
@@ -700,6 +742,7 @@ def _pooled_lp_did(
     time_fe: bool,
     alpha: float,
     estimator: Any,
+    pre_mean: Optional[Union[int, str]],
 ) -> Dict[str, Any]:
     """One pooled LP-DiD regression over the horizons ``hs``.
 
@@ -726,7 +769,7 @@ def _pooled_lp_did(
     else:
         local = df[[unit, time, y]].copy()
         grp = local.groupby(unit)[y]
-        local["_y_base"] = grp.shift(1)
+        local["_y_base"] = _baseline(local, y, unit, pre_mean)
         leads = np.column_stack([grp.shift(-h).values for h in hs])
         local["_y_avg"] = leads.mean(axis=1)
         local["_dy_pooled"] = local["_y_avg"] - local["_y_base"]

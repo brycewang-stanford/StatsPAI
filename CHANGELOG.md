@@ -6,6 +6,11 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Added
 
+- `sp.lp_did(pre_mean=k)` (or `'max'`) measures changes from the mean of
+  several pre-treatment periods, Stata `lpdid`'s `pmd`. Matches `lpdid` 1.0.2
+  at every lead, lag and pooled window, sample sizes included, for absorbing,
+  on/off and one-period treatment. Horizon -1 is then estimated; `lpdid`
+  leaves it at 0.
 - `sp.lp_did(fixed_sample=True)` uses the same observations at every horizon,
   Stata `lpdid`'s `nocomp`, so that units leaving the sample do not move the
   path. It matches `lpdid` 1.0.2 for an absorbing treatment, a first entry

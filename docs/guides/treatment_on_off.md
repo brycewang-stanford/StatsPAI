@@ -168,6 +168,10 @@ The sample shrinks as the horizon grows, so a path can move because units
 drop out. Add `fixed_sample=True` to keep the same observations throughout
 (`lpdid`'s `nocomp`), and compare the two paths.
 
+Changes are measured from the period before entry. `pre_mean=3` measures them
+from the mean of the last three periods, which is steadier when the outcome is
+noisy (`lpdid`'s `pmd`). With `nonabsorbing=L` those periods must be clean too.
+
 #### Shocks that last one period
 
 A hurricane or a strike is 1 in one period and 0 after it, and its effect can

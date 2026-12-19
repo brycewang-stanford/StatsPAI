@@ -17313,6 +17313,7 @@
         "tests/reference_parity/test_lp_did_fixed_sample_stata.py",
         "tests/reference_parity/test_lp_did_nonabsorbing_stata.py",
         "tests/reference_parity/test_lp_did_one_off_stata.py",
+        "tests/reference_parity/test_lp_did_pre_mean_stata.py",
         "tests/reference_parity/test_lp_did_reweight_stata.py"
       ],
       "also_in_modules": [

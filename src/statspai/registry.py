@@ -40756,6 +40756,14 @@ def _build_registry() -> None:
                     "Same observations at every horizon h >= 0 (lpdid nocomp), "
                     "so composition does not move the path",
                 ),
+                ParamSpec(
+                    "pre_mean",
+                    "int|str",
+                    False,
+                    None,
+                    "Baseline: mean outcome of the last pre_mean periods, or "
+                    "'max' for all earlier ones, instead of Y_{t-1} (lpdid pmd)",
+                ),
             ],
             returns="CausalResult with event-study in model_info['event_study']",
             example=(

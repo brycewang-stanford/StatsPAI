@@ -9,7 +9,7 @@ rules for a treatment that switches off and on again are in
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -29,6 +29,7 @@ def _build_lp_did_sample(
     clean_controls: str,
     never_treated_ids: Optional[set],
     extra_cols: Optional[List[str]] = None,
+    pre_mean: Optional[Union[int, str]] = None,
 ) -> Optional[pd.DataFrame]:
     """Assemble the regression sample at horizon h.
 
@@ -46,7 +47,8 @@ def _build_lp_did_sample(
     # In the long panel, Y_{i, t−1} is the lag of y at t; Y_{i, t+h} is the
     # lead by h relative to t.
     df_local = df.copy()
-    df_local["_y_base"] = df_local.groupby(unit)[y].shift(1)  # Y_{t−1}
+    # Y_{t−1}, or the mean of several pre-periods
+    df_local["_y_base"] = _baseline(df_local, y, unit, pre_mean)
     df_local["_y_future"] = df_local.groupby(unit)[y].shift(-h)  # Y_{t+h}
     df_local["_dy"] = df_local["_y_future"] - df_local["_y_base"]
 
@@ -104,6 +106,27 @@ def _build_lp_did_sample(
     # Ensure delta_d is coded 0/1 for the regression (treated = 1).
     sample["_delta_d"] = sample["_delta_d"].clip(lower=0).astype(float)
     return sample
+
+
+def _baseline(
+    df: pd.DataFrame, y: str, unit: str, pre_mean: Optional[Union[int, str]]
+) -> pd.Series:
+    """Baseline outcome of each row: ``Y_{t-1}`` or a mean of pre-periods.
+
+    ``pre_mean=k`` averages rows ``t-k .. t-1`` and needs all of them;
+    ``'max'`` averages every earlier row with an outcome and needs ``Y_{t-1}``.
+    ``df`` is sorted by unit and time.
+    """
+    last = df.groupby(unit)[y].shift(1)
+    if pre_mean is None:
+        return last
+    by_unit = last.groupby(df[unit])
+    if pre_mean == "max":
+        return (by_unit.cumsum() / last.notna().groupby(df[unit]).cumsum()).where(
+            last.notna()
+        )
+    k = int(pre_mean)
+    return sum(by_unit.shift(j) for j in range(1, k)) / k + last / k
 
 
 def _stable_zero_window(

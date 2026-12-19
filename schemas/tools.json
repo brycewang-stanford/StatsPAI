@@ -32702,6 +32702,10 @@
           "description": "Treatment is a shock confined to one period (lpdid oneoff): every 1 is an event and the return to 0 is not an exit. Needs nonabsorbing=L or first_treatment=True",
           "type": "boolean"
         },
+        "pre_mean": {
+          "description": "Baseline: mean outcome of the last pre_mean periods, or 'max' for all earlier ones, instead of Y_{t-1} (lpdid pmd)",
+          "type": "integer"
+        },
         "reweight": {
           "default": false,
           "description": "Equally weighted ATT (lpdid rw) instead of the variance-weighted average of the plain regression; with controls, regression adjustment",

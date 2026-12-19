@@ -71,13 +71,21 @@ gives the rules, again recovered from ``lpdid``'s output
   ``t+hh`` (or never hit). Later shocks of the treated unit inside the
   horizon do not remove it.
 
+**Pre-period mean as the baseline** (``pre_mean=k``, ``lpdid``'s ``pmd``).
+Each of the ``k`` baseline periods has to be clean itself. With a
+stabilization window that means no change in ``[-(L+k-1), -1]`` (one-period
+shocks: no hit in ``[-(L+k), -1]``) and a row in every period of
+``[-(L+k), 0]``. A pure first entry needs the ``k`` outcomes only, and
+``'max'`` averages all earlier outcomes given that ``Y_{t-1}`` is observed
+(``tests/reference_parity/test_lp_did_pre_mean_stata.py``).
+
 A first shock against ``stabilized`` controls is refused in ``sp.lp_did``:
 ``lpdid``'s numbers for that combination follow no rule we could recover.
 """
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -138,6 +146,9 @@ class NonabsorbingDesign:
     one_off : bool, default False
         Treatment is a shock confined to one period: each ``D_t = 1`` is an
         event and the return to 0 is not an exit.
+    pre_mean : int or 'max', optional
+        Baseline: the mean outcome of the last ``pre_mean`` periods (or of all
+        earlier ones) in place of ``Y_{t-1}``.
     """
 
     def __init__(
@@ -154,9 +165,11 @@ class NonabsorbingDesign:
         carry: List[str],
         hidden_changes: bool = True,
         one_off: bool = False,
+        pre_mean: Optional[Union[int, str]] = None,
     ) -> None:
         self.y, self.unit, self.time = y, unit, time
-        self.L = stabilization
+        # 0 when no stabilization window is in play; no rule reads it then.
+        self.L = 0 if stabilization is None else int(stabilization)
         self.first = first_treatment
         self.clean_controls = clean_controls
         self.one_off = one_off
@@ -202,6 +215,7 @@ class NonabsorbingDesign:
         self._never = np.broadcast_to(~ever, (n_u, n_t))
         self._hit = D == 1
         self._hits_so_far = np.cumsum(self._hit, axis=1)
+        self._base, self._base_clean = self._baseline(pre_mean)
 
     # ------------------------------------------------------------------
     def _no_change(self, lo: int, hi: int) -> np.ndarray:
@@ -215,7 +229,31 @@ class NonabsorbingDesign:
             out &= _shift(self._still, j, True)
         return out
 
-    def _one_off_masks(self, h: int):
+    def _baseline(
+        self, pre_mean: Optional[Union[int, str]]
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """``(baseline outcome, rows whose baseline periods are clean)``."""
+        clean = np.ones(self.shape, dtype=bool)
+        last = _shift(self.Y, -1, np.nan)
+        if pre_mean is None:
+            return last, clean
+        if pre_mean == "max":
+            seen = np.isfinite(last)
+            total = np.cumsum(np.where(seen, last, 0.0), axis=1)
+            count = np.maximum(np.cumsum(seen, axis=1), 1)
+            return np.where(seen, total / count, np.nan), clean
+        k = int(pre_mean)
+        base = np.mean([_shift(self.Y, -j, np.nan) for j in range(1, k + 1)], axis=0)
+        if not (self.first and self.clean_controls != "stabilized"):
+            for j in range(1, self.L + k + 1):
+                clean &= _shift(self._observed, -j, False)
+                if self.one_off:
+                    clean &= ~_shift(self._hit, -j, False)
+                elif j < self.L + k:
+                    clean &= _shift(self._still, -j, True)
+        return base, clean
+
+    def _one_off_masks(self, h: int) -> Tuple[np.ndarray, np.ndarray]:
         """:meth:`masks` when each ``D_t = 1`` is a one-period shock."""
         hh = max(h, 0)
         if self.first:
@@ -238,7 +276,7 @@ class NonabsorbingDesign:
             control = ~self._hit & quiet
         return treated, control & ~treated
 
-    def masks(self, h: int):
+    def masks(self, h: int) -> Tuple[np.ndarray, np.ndarray]:
         """``(treated, control)`` boolean matrices at horizon ``h``."""
         if self.one_off:
             return self._one_off_masks(h)
@@ -269,12 +307,12 @@ class NonabsorbingDesign:
         (1 for a treated observation) and the carried columns.
         """
         treated, control = self.masks(h)
-        dy = _shift(self.Y, h, np.nan) - _shift(self.Y, -1, np.nan)
+        dy = _shift(self.Y, h, np.nan) - self._base
         # The observation at t must be a row of the data. Wherever the
         # stabilization window is in play, so must every period between a
         # lead and t (lpdid's rule on a panel with gaps); the pure first-entry
         # comparison has no such window and keeps the row.
-        present = self._observed.copy()
+        present = self._observed & self._base_clean
         if not (self.first and self.clean_controls != "stabilized"):
             for j in range(1, -h):
                 present &= _shift(self._observed, -j, False)
@@ -291,8 +329,8 @@ class NonabsorbingDesign:
         return out if len(out) else None
 
     def pooled_outcome(self, hs: List[int]) -> pd.DataFrame:
-        """``mean_h Y_{t+h} - Y_{t-1}`` over ``hs`` for every grid cell."""
+        """``mean_h Y_{t+h}`` over ``hs`` minus the baseline, per grid cell."""
         avg = np.mean([_shift(self.Y, h, np.nan) for h in hs], axis=0)
         out = self.frame[[self.unit, self.time]].copy()
-        out["_dy_pooled"] = (avg - _shift(self.Y, -1, np.nan)).ravel()
+        out["_dy_pooled"] = (avg - self._base).ravel()
         return out
