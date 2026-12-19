@@ -247,6 +247,99 @@ class UCMResult(ResultProtocolMixin):
         return self.summary()
 
 
+def _newton_polish(mod: Any, params: np.ndarray, tiny: float) -> Optional[np.ndarray]:
+    """Newton steps from where the quasi-Newton searches stopped.
+
+    L-BFGS, Nelder-Mead and BFGS stop where the likelihood is flat to
+    their tolerance, which leaves the score at about ``1e-3`` and the
+    variances four to five digits from the maximum. A few Newton steps on
+    the variance scale bring the score to rounding. A variance no larger
+    than ``tiny`` with a score pointing below zero is on the boundary (the
+    constrained maximum): it is set to zero and left out of the step, as
+    is one that a step would send below zero. A step is halved until the
+    likelihood does not fall and no variance turns negative. Returns None
+    when nothing was gained.
+    """
+    is_var = np.array([nm.startswith("sigma2.") for nm in mod.param_names])
+    p = params.copy()
+    ll = float(mod.loglike(p))
+    if not np.isfinite(ll):
+        return None
+    start_ll = ll
+    scale = max(float(np.max(np.abs(p))), 1e-300)
+    moved = False
+    for _ in range(25):
+        g = np.asarray(mod.score(p), dtype=float)
+        if not np.isfinite(g).all():
+            break
+        bound = is_var & (p <= tiny) & (g <= 0.0)
+        if (p[bound] > 0.0).any():
+            cand = p.copy()
+            cand[bound] = 0.0
+            cand_ll = float(mod.loglike(cand))
+            if np.isfinite(cand_ll) and cand_ll >= ll:
+                p, ll, moved = cand, cand_ll, True
+                continue
+        free = ~bound
+        idx = np.flatnonzero(free)
+        if idx.size == 0:
+            break
+        # Hessian of the free block by differences of the score (statsmodels'
+        # own hessian() is that of the average log-likelihood)
+        H = np.empty((idx.size, idx.size))
+        for c, j in enumerate(idx):
+            h = 1e-5 * max(abs(p[j]), 1e-3 * scale)
+            up, down = p.copy(), p.copy()
+            up[j] += h
+            if is_var[j] and p[j] < h:  # one-sided next to the boundary
+                H[:, c] = (np.asarray(mod.score(up), dtype=float)[idx] - g[idx]) / h
+            else:
+                down[j] -= h
+                diff = np.asarray(mod.score(up), dtype=float) - np.asarray(
+                    mod.score(down), dtype=float
+                )
+                H[:, c] = diff[idx] / (2.0 * h)
+        H = 0.5 * (H + H.T)
+        if not np.isfinite(H).all():
+            break
+        try:
+            step = np.linalg.solve(-H, g[free])
+        except np.linalg.LinAlgError:
+            break
+        if not np.isfinite(step).all() or float(g[free] @ step) <= 0.0:
+            break  # not an ascent direction: the Hessian is not negative definite
+        full = np.zeros_like(p)
+        full[free] = step
+        # a variance the step sends below zero while its score is negative
+        # belongs on the boundary: pin it there and solve for the others
+        pin = is_var & (p + full < 0.0) & (g < 0.0)
+        if pin.any():
+            cand = p.copy()
+            cand[pin] = 0.0
+            cand_ll = float(mod.loglike(cand))
+            if np.isfinite(cand_ll) and cand_ll >= ll:
+                p, ll, moved = cand, cand_ll, True
+                continue
+        frac, accepted = 1.0, False
+        for _half in range(30):
+            cand = p + frac * full
+            if (cand[is_var] >= 0.0).all():
+                cand_ll = float(mod.loglike(cand))
+                if np.isfinite(cand_ll) and cand_ll >= ll:
+                    accepted = True
+                    break
+            frac *= 0.5
+        if not accepted:
+            break
+        size = float(np.max(np.abs(cand - p) / np.maximum(np.abs(p), 1e-8 * scale)))
+        p, ll, moved = cand, cand_ll, True
+        if size < 1e-11:
+            break
+    if not moved or ll < start_ll:
+        return None
+    return p
+
+
 @records_call("ucm")
 def ucm(
     y: Any,
@@ -292,9 +385,12 @@ def ucm(
     -----
     statsmodels' ``UnobservedComponents`` (with ``use_exact_diffuse=True``)
     is the engine. Several optimisers are run in turn, because variances
-    near zero make the likelihood flat. A variance estimated at zero has no
-    standard error; the function warns and records it in
-    ``model_info['boundary']``.
+    near zero make the likelihood flat, and Newton steps then take the
+    estimates to the maximum (the score of the free parameters to
+    rounding): on Stata's ``ucm`` iterated to ``nrtolerance(1e-11)`` the
+    variances agree to 1e-7 relative and the standard errors to 1e-6. A
+    variance estimated at zero has no standard error; the function warns
+    and records it in ``model_info['boundary']``.
 
     Stata's stochastic cycles (``cycle()``) are not offered: statsmodels'
     damped cycle does not give Stata's likelihood at Stata's estimates.
@@ -425,6 +521,15 @@ def ucm(
             recovery_hint="Try a simpler trend model.",
         )
     raw_names: List[str] = list(mod.param_names)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        polished = _newton_polish(
+            mod,
+            np.asarray(best.params, dtype=float),
+            1e-8 * max(float(np.var(x)), 1e-300),
+        )
+        if polished is not None:
+            best = mod.smooth(polished, cov_type=cov_type)
     new_names: List[str] = []
     for nm in raw_names:
         if nm.startswith("beta."):
