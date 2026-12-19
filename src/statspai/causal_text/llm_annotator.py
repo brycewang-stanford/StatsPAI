@@ -674,7 +674,7 @@ def _correct_multiclass(
 
     X, y, treat_idx = _design_multiclass(use_full, cov_cols, classes)
     n = len(use_full)
-    beta, cov = _ols_hc1(X, y, treat_idx)
+    beta, cov = _ols_hc1(X, y, treat_idx.tolist())
 
     # Build the K-vector θ_obs = [α; β_1; ...; β_{K-1}] from the OLS
     # coefficients (intercept + K-1 dummies; covariates trail).
@@ -723,10 +723,12 @@ def _correct_multiclass(
         D_true = np.column_stack(
             [(th_val == classes[k]).astype(np.float64) for k in range(1, K)]
         )
-        Gamma = np.column_stack([_ols_hc1(X_val, d, treat_idx)[0] for d in D_true.T])
+        Gamma = np.column_stack(
+            [_ols_hc1(X_val, d, treat_idx.tolist())[0] for d in D_true.T]
+        )
         X_rc = X.copy()
         X_rc[:, treat_idx] = X @ Gamma
-        beta_rc, cov_rc = _ols_hc1(X_rc, y, treat_idx)
+        beta_rc, cov_rc = _ols_hc1(X_rc, y, treat_idx.tolist())
         corrected_betas = beta_rc[treat_idx].copy()
         se_betas_corrected = np.sqrt(np.maximum(np.diag(cov_rc)[treat_idx], 0.0))
 

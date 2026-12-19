@@ -1526,7 +1526,8 @@ def _forest_policy_tree_once(
 ) -> Dict[str, Any]:
     r"""One split's rule and price. :func:`forest_policy_tree` aggregates many."""
 
-    from ..policy_learning._exact_tree import exact_policy_tree
+    from ..policy_learning._exact_tree import search_exact_tree
+    from ..policy_learning._ties import tie_report
     from ..policy_learning.policy_tree import PolicyTree
 
     context = "forest_policy_tree()"
@@ -1614,12 +1615,24 @@ def _forest_policy_tree_once(
     helper.min_leaf_size = leaf
     helper.split_step = 1
     if int(depth) <= 2:
-        tree = exact_policy_tree(
+        search = search_exact_tree(
             x_tr, scores_tr, max_depth=int(depth), min_leaf_size=leaf
+        )
+        tree = search.tree
+        # The tied rules agree on the rows they were fitted on. What the tie
+        # rule decides is the treatment of the rows that price the rule.
+        ties = tie_report(
+            x_tr,
+            np.column_stack([np.zeros(rows_tr.size), scores_tr]),
+            search,
+            min_leaf_size=leaf,
+            names=policy_names,
+            X_apply=x_ev,
         )
         method = f"exact search, depth {int(depth)}"
     else:
         tree = helper._grow_tree(x_tr, scores_tr, depth=0)  # type: ignore[attr-defined]
+        ties = None
         method = f"greedy search, depth {int(depth)}"
 
     policy = helper._predict_tree(tree, x_ev)
@@ -1674,6 +1687,7 @@ def _forest_policy_tree_once(
             "se_label": priced["_label"],
             "min_leaf_size": leaf,
             "imputation_covariates": list(design_ev.control_names),
+            **({} if ties is None else {"ties": ties}),
         },
     }
 
@@ -1770,6 +1784,24 @@ def forest_policy_tree(
         ``estimate``, ``se``, ``ci_low``, ``ci_high``, ``p``),
         ``share_treated``, ``n_train_units`` / ``n_eval_units``,
         ``split_by``, ``method``, ``diagnostics``.
+
+        For ``depth <= 2``, ``diagnostics['ties']`` says whether the optimal
+        tree of the reported split is unique, as in
+        :func:`statspai.policy_tree`. Its ``share_rows_affected`` is the
+        share of the *pricing* cells that two tied rules treat differently,
+        so it bounds how far the price depends on the tie rule.
+        ``diagnostics['ties_by_split']`` gives the number of splits with more
+        than one optimal rule and the mean and largest of those shares.
+
+    Notes
+    -----
+    Trees that treat every fitting cell alike have the same value and are
+    common at depth 2. The one used has the fewest levels, then the first
+    covariate in the order of ``x``, then the smallest threshold.
+
+    .. versionchanged:: 1.61.0
+        Values equal up to rounding count as ties; before, the last bits of
+        the sums chose between them.
 
     See Also
     --------
@@ -1918,4 +1950,12 @@ def forest_policy_tree(
         "share_treated_min": float(shares.min()),
         "share_treated_max": float(shares.max()),
     }
+    tied = [r["diagnostics"]["ties"] for r in runs if "ties" in r["diagnostics"]]
+    if tied:
+        affected = [t["share_rows_affected"] for t in tied]
+        out["diagnostics"]["ties_by_split"] = {
+            "n_splits_with_ties": int(sum(not t["unique"] for t in tied)),
+            "share_rows_affected_mean": float(np.mean(affected)),
+            "share_rows_affected_max": float(np.max(affected)),
+        }
     return out

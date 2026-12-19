@@ -13,12 +13,10 @@ axis added to the rank-indexed partial sums: a node's value is
 ``max_a sum_{i in node} Gamma[i, a]``, a depth-1 split's value
 ``max_a SA[k, r, a] + max_a (tot[a] - SA[k, r, a])``. Splits follow the
 ``x <= threshold`` goes-left convention; ``min_leaf_size`` is the smallest
-permitted terminal node. Ties: the first action (column order) wins in a
-leaf, the first (feature, threshold) in a split search, and a split must
-strictly beat the unsplit node. Values are compared up to rounding
-(``_tie_tol``): candidates whose values differ only in the last bits are
-exact ties computed in a different order, and letting that noise decide
-made the chosen threshold depend on the platform's summation (the
+permitted terminal node. Ties are broken by the rule of :mod:`._ties`, with
+values compared up to rounding: candidates whose values differ only in the
+last bits are exact ties computed in a different order, and letting that noise
+decide made the chosen threshold depend on the platform's summation (the
 multi-action policytree fixture has two exactly tied root splits).
 """
 
@@ -29,35 +27,31 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from ._exact_tree import _RankIndex
+from ._exact_tree import ExactSearch, _RankIndex, _same_leaf
+from ._ties import first_best, tie_report, tie_tolerance
 
 TreeNode = Dict[str, Any]
 _NEG = -np.inf
 
 
-def _tie_tol(R: np.ndarray) -> float:
-    """Rounding scale of a sum of rows of ``R``: values closer than this
-    are treated as equal (``1e-12`` of the total absolute reward)."""
-    return 1e-12 * float(np.abs(R).sum())
-
-
-def _leaf(R: np.ndarray) -> TreeNode:
+def _leaf(R: np.ndarray, tol: float = 0.0) -> TreeNode:
     sums = R.sum(axis=0)
-    a = int(np.argmax(sums))
+    a = first_best(sums, tol)
     n = int(R.shape[0])
     return {"type": "leaf", "action": a, "value": float(sums[a] / max(n, 1)), "n": n}
 
 
-def _accumulate(index: _RankIndex, R: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def _accumulate(
+    index: _RankIndex, R: np.ndarray, rows: Optional[np.ndarray] = None
+) -> Tuple[np.ndarray, np.ndarray]:
     A = R.shape[1]
+    ranks = index.ranks if rows is None else index.ranks[rows]
     S = np.zeros((index.p, index.U, A))
     C = np.zeros((index.p, index.U), dtype=np.int64)
     for k in range(index.p):
         for a in range(A):
-            S[k, :, a] = np.bincount(
-                index.ranks[:, k], weights=R[:, a], minlength=index.U
-            )
-        C[k] = np.bincount(index.ranks[:, k], minlength=index.U)
+            S[k, :, a] = np.bincount(ranks[:, k], weights=R[:, a], minlength=index.U)
+        C[k] = np.bincount(ranks[:, k], minlength=index.U)
     return S, C
 
 
@@ -78,8 +72,7 @@ def _depth1(
         return leaf, None
     val = SA.max(axis=2) + (tot[None, None, :] - SA).max(axis=2)
     val = np.where(ok, val, _NEG)
-    # first (feature, threshold) among the splits tied with the maximum
-    flat = int(np.argmax(val >= val.max() - tol))
+    flat = first_best(val, tol)
     best = float(val.flat[flat])
     if best <= leaf + tol:
         return leaf, None
@@ -87,9 +80,16 @@ def _depth1(
     return best, (int(k), int(r))
 
 
-def _node(X, R, index, rows, split) -> TreeNode:
+def _node(
+    X: np.ndarray,
+    R: np.ndarray,
+    index: _RankIndex,
+    rows: np.ndarray,
+    split: Optional[Tuple[int, int]],
+    tol: float,
+) -> TreeNode:
     if split is None:
-        return _leaf(R[rows])
+        return _leaf(R[rows], tol)
     k, r = split
     thr = float(index.uvals[k][r])
     left = rows[X[rows, k] <= thr]
@@ -98,8 +98,8 @@ def _node(X, R, index, rows, split) -> TreeNode:
         "type": "split",
         "feature": k,
         "threshold": thr,
-        "left": _leaf(R[left]),
-        "right": _leaf(R[right]),
+        "left": _leaf(R[left], tol),
+        "right": _leaf(R[right], tol),
         "n": int(rows.size),
     }
 
@@ -113,23 +113,43 @@ def exact_multi_action_tree(
     split_step: int = 1,
 ) -> TreeNode:
     """Reward-maximising multi-action tree of depth ``<= 2``."""
+    return search_exact_multi_tree(
+        X,
+        R,
+        max_depth=max_depth,
+        min_leaf_size=min_leaf_size,
+        split_step=split_step,
+    ).tree
+
+
+def search_exact_multi_tree(
+    X: np.ndarray,
+    R: np.ndarray,
+    *,
+    max_depth: int,
+    min_leaf_size: int,
+    split_step: int = 1,
+) -> ExactSearch:
+    """:func:`exact_multi_action_tree` with the values needed for ties."""
     n, p = X.shape
     m = max(1, int(min_leaf_size))
     rows_all = np.arange(n, dtype=np.intp)
+    tol = tie_tolerance(R)
     if max_depth <= 0 or n < 2 * m or p == 0:
-        return _leaf(R)
+        return ExactSearch(_leaf(R, tol), None, float(R.sum(axis=0).max()), None, tol)
     index = _RankIndex(X, split_step=split_step)
     S_tot, C_tot = _accumulate(index, R)
     SA_tot = np.cumsum(S_tot, axis=1)
     SC_tot = np.cumsum(C_tot, axis=1)
     tot = R.sum(axis=0)
-    tol = _tie_tol(R)
     best_value, root = _depth1(SA_tot, SC_tot, tot, n, index.cand, m, tol)
-    best_tree = _node(X, R, index, rows_all, root)
+    best_tree = _node(X, R, index, rows_all, root, tol)
     if max_depth == 1:
-        return best_tree
+        return ExactSearch(best_tree, index, best_value, None, tol)
     A = R.shape[1]
-    best_root = None
+    totals = np.full((p, index.U), _NEG)
+    same_leaf = np.zeros((p, index.U), dtype=bool)
+    running = best_value
     for j in range(p):
         order = np.argsort(index.ranks[:, j], kind="stable")
         rank_j = index.ranks[order, j]
@@ -154,29 +174,43 @@ def exact_multi_action_tree(
                 continue
             SA = np.cumsum(S, axis=1)
             SC = np.cumsum(C, axis=1)
-            lv, ls = _depth1(SA, SC, tot_left, n_left, index.cand, m, tol)
-            rv, rs = _depth1(
-                SA_tot - SA, SC_tot - SC, tot - tot_left, n - n_left, index.cand, m, tol
+            lv, _ = _depth1(SA, SC, tot_left, n_left, index.cand, m)
+            rv, _ = _depth1(
+                SA_tot - SA, SC_tot - SC, tot - tot_left, n - n_left, index.cand, m
             )
-            if lv == _NEG or rv == _NEG:
-                continue
-            if lv + rv > best_value + tol:
-                best_value = lv + rv
-                best_root = (j, int(r), ls, rs)
-    if best_root is None:
-        return best_tree
-    j, r, ls, rs = best_root
+            totals[j, r] = lv + rv
+            if lv + rv >= running - tol:
+                running = max(running, lv + rv)
+                same_leaf[j, r] = _same_leaf(SA, SC, SA_tot, SC_tot, index.cand, m, tol)
+    if totals.max() <= best_value + tol:
+        return ExactSearch(best_tree, index, best_value, totals, tol, same_leaf)
+    j, r = (int(v) for v in np.unravel_index(first_best(totals, tol), totals.shape))
     thr = float(index.uvals[j][r])
     left = rows_all[X[:, j] <= thr]
     right = rows_all[X[:, j] > thr]
-    return {
+
+    def child(rows: np.ndarray) -> TreeNode:
+        S, C = _accumulate(index, R[rows], rows)
+        _, split = _depth1(
+            np.cumsum(S, axis=1),
+            np.cumsum(C, axis=1),
+            R[rows].sum(axis=0),
+            int(rows.size),
+            index.cand,
+            m,
+            tol,
+        )
+        return _node(X, R, index, rows, split, tol)
+
+    tree = {
         "type": "split",
         "feature": j,
         "threshold": thr,
-        "left": _node(X, R, index, left, ls),
-        "right": _node(X, R, index, right, rs),
+        "left": child(left),
+        "right": child(right),
         "n": int(n),
     }
+    return ExactSearch(tree, index, best_value, totals, tol, same_leaf)
 
 
 def greedy_multi_action_tree(
@@ -190,8 +224,9 @@ def greedy_multi_action_tree(
     """One-step-lookahead tree for depth ``>= 3`` (not the optimum)."""
     n = R.shape[0]
     m = max(1, int(min_leaf_size))
+    tol = tie_tolerance(R)
     if max_depth <= 0 or n < 2 * m:
-        return _leaf(R)
+        return _leaf(R, tol)
     best, best_split = -np.inf, None
     for j in range(X.shape[1]):
         vals = np.unique(X[:, j])
@@ -201,10 +236,10 @@ def greedy_multi_action_tree(
             if nl < m or n - nl < m:
                 continue
             v = R[left].sum(axis=0).max() + R[~left].sum(axis=0).max()
-            if v > best:
+            if v > best + tol:
                 best, best_split = v, (j, float(thr), left)
-    if best_split is None or best <= R.sum(axis=0).max():
-        return _leaf(R)
+    if best_split is None or best <= R.sum(axis=0).max() + tol:
+        return _leaf(R, tol)
     j, thr, left = best_split
     return {
         "type": "split",
@@ -361,7 +396,18 @@ def fit_multi_action(
     extra: Dict[str, Any],
 ) -> Dict[str, Any]:
     """Grow, predict and summarise; returns the fields of the result."""
-    tree, mode = grow_multi_action_tree(est, X_pol, R)
+    tree, mode, search = search_multi_action_tree(est, X_pol, R)
+    if search is not None:
+        extra = dict(
+            extra,
+            ties=tie_report(
+                X_pol,
+                R,
+                search,
+                min_leaf_size=est.min_leaf_size,
+                names=est.policy_covariates,
+            ),
+        )
     actions = predict_actions(tree, X_pol)
     out = value_summary(R, actions, est.alpha)
     out.update(
@@ -382,47 +428,34 @@ def grow_multi_action_tree(
     est: Any, X_pol: np.ndarray, R: np.ndarray
 ) -> Tuple[TreeNode, str]:
     """The multi-action tree for ``est``'s settings and its search mode."""
-    n, p = X_pol.shape
-    if est.max_depth <= 2 and est.search != "greedy":
-        from ._exact_tree import exact_search_is_affordable, warn_greedy_fallback
-
-        if est.search == "auto" and not exact_search_is_affordable(
-            n, p * R.shape[1], est.max_depth
-        ):
-            warn_greedy_fallback(n, p, est.max_depth)
-            tree, mode = (
-                greedy_multi_action_tree(
-                    X_pol,
-                    R,
-                    max_depth=est.max_depth,
-                    min_leaf_size=est.min_leaf_size,
-                    split_step=est.split_step,
-                ),
-                "greedy",
-            )
-        else:
-            tree, mode = (
-                exact_multi_action_tree(
-                    X_pol,
-                    R,
-                    max_depth=est.max_depth,
-                    min_leaf_size=est.min_leaf_size,
-                    split_step=est.split_step,
-                ),
-                "exact",
-            )
-    else:
-        tree, mode = (
-            greedy_multi_action_tree(
-                X_pol,
-                R,
-                max_depth=est.max_depth,
-                min_leaf_size=est.min_leaf_size,
-                split_step=est.split_step,
-            ),
-            "greedy",
-        )
+    tree, mode, _ = search_multi_action_tree(est, X_pol, R)
     return tree, mode
+
+
+def search_multi_action_tree(
+    est: Any, X_pol: np.ndarray, R: np.ndarray
+) -> Tuple[TreeNode, str, Optional[ExactSearch]]:
+    """:func:`grow_multi_action_tree` plus the exact search, if one ran."""
+    from ._exact_tree import exact_search_is_affordable, warn_greedy_fallback
+
+    n, p = X_pol.shape
+    common = dict(
+        max_depth=est.max_depth,
+        min_leaf_size=est.min_leaf_size,
+        split_step=est.split_step,
+    )
+    exact = est.max_depth <= 2 and est.search != "greedy"
+    if (
+        exact
+        and est.search == "auto"
+        and not exact_search_is_affordable(n, p * R.shape[1], est.max_depth)
+    ):
+        warn_greedy_fallback(n, p, est.max_depth)
+        exact = False
+    if not exact:
+        return greedy_multi_action_tree(X_pol, R, **common), "greedy", None
+    search = search_exact_multi_tree(X_pol, R, **common)
+    return search.tree, "exact", search
 
 
 def honest_value_summary(

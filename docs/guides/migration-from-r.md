@@ -145,7 +145,7 @@ report = sp.cs_report(data, y="y", t="t", g="g", i="id",
 | `grf::best_linear_projection(forest, A)`     | `sp.best_linear_projection(forest, A=A)`            |
 | `grf::get_scores(forest)`                    | `sp.get_scores(forest)`                             |
 | `SuperLearner::SuperLearner(...)`            | `sp.tmle(...)` with custom learners                 |
-| `policytree::policy_tree(...)`               | `sp.policy_tree(X, reward)`                         |
+| `policytree::policy_tree(X, Gamma, depth)`   | `sp.policy_tree(df, y=, treat=, covariates=, scores=Gamma, max_depth=)` |
 | `causalTree::honest.causalTree(...)`         | `sp.causal_forest(..., honest=True)`                |
 
 Meta-learner suite (no single R package covers all of these):
@@ -179,7 +179,7 @@ from statspai import SLearner, TLearner, XLearner, RLearner, DRLearner
 | `mediation::mediate(med, out_logit, ...)` | `sp.mediate(df, y=, treat=, mediator=, inference="robust", outcome_model="logit")` |
 | `grf::causal_forest(tune.parameters = "all")` | `sp.tune_causal_forest(Y=, T=, X=)` (same criterion, different search) |
 | — (NOTEARS: Python only historically)  | `sp.notears(data)`                                  |
-| `policytree::policy_tree(...)`         | `sp.policy_tree(...)`                               |
+| `policytree::policy_tree(...)`         | `sp.policy_tree(...)`; when several rules tie, the objective agrees but the tree need not (`diagnostics["ties"]`) |
 | —                                      | `sp.conformal_cate(...)` — conformal CATE           |
 
 ---

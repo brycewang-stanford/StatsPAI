@@ -492,6 +492,17 @@ res["diagnostics"]["split_stability"]
 #  'root_covariate_modal_share': 0.55, ...}
 ```
 
+Several rules can have the same in-sample value. A cut can fall anywhere
+between two neighbouring values of a covariate that the fitting half does
+not separate, and two orders of the same splits can give the same leaves.
+The rule returned is then the one with the fewest levels, the first
+covariate in the order you gave, and the smallest threshold, whatever the
+order of the rows. `res["diagnostics"]["ties"]` counts the tied rules of the
+tree that is printed and gives the share of rows they treat differently;
+`res["diagnostics"]["ties_by_split"]` says how often that happened over the
+splits. If the share is not small, the value belongs to the tie rule as much
+as to the data.
+
 Read that the way section 5 read the RATE on the same panel: **the tree
 always prints a rule, and here the evidence does not support it.** The gain
 over treating everyone is -0.003 with an interval straddling zero, and the

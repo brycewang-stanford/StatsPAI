@@ -611,4 +611,5 @@ def test_policy_tree_no_note_with_real_heterogeneity():
         random_state=0,
     )
     assert res["value_gain"] > 3 * res["value_gain_se"]
-    assert res["diagnostics"] == {}
+    assert list(res["diagnostics"]) == ["ties"]  # no gain_interval_note
+    assert res["diagnostics"]["ties"]["unique"]

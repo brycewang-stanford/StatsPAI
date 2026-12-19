@@ -48,6 +48,9 @@ fresh scan.  Complexity is ``O(p^2 n^2)`` element-operations -- the
 intrinsic cost of exact depth-2 tree search, and the same order as the
 reference C++ implementation -- but the inner loop is fully vectorised.
 
+The optimum is often reached by several trees. :mod:`._ties` states which one
+is returned and counts the others.
+
 References
 ----------
 [@athey2021policy], [@zhou2023offline]
@@ -56,9 +59,11 @@ References
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 import numpy as np
+
+from ._ties import first_best, only_leaf, tie_tolerance
 
 TreeNode = Dict[str, Any]
 
@@ -73,11 +78,30 @@ _NEG_INF = -np.inf
 _AUTO_EXACT_BUDGET = 5e8
 
 
-def _leaf(scores: np.ndarray) -> TreeNode:
-    """Terminal node: treat iff the node's mean AIPW score is positive."""
+class ExactSearch(NamedTuple):
+    """The tree of an exact search and what is needed to list its ties."""
+
+    tree: TreeNode
+    grid: Optional["_RankIndex"]  # None when no split was admissible
+    shallow_value: float  # best value of a tree of depth <= 1
+    root_values: Optional[np.ndarray]  # (p, U): best depth-2 value by root split
+    tol: float
+    same_leaf: Optional[np.ndarray] = None  # (p, U): root with two equal leaves
+
+
+def _leaf(scores: np.ndarray, tol: float = 0.0) -> TreeNode:
+    """Terminal node: treat iff the node's AIPW scores add up to more than 0.
+
+    A sum within ``tol`` of zero is a tie, and a tie is not treated.
+    """
     n = int(scores.size)
     mean = float(np.mean(scores)) if n else 0.0
-    return {"type": "leaf", "action": 1 if mean > 0 else 0, "value": mean, "n": n}
+    return {
+        "type": "leaf",
+        "action": 1 if n * mean > tol else 0,
+        "value": mean,
+        "n": n,
+    }
 
 
 class _RankIndex:
@@ -116,13 +140,19 @@ class _RankIndex:
                 cand[k, np.arange(0, n_splits, split_step)] = True
         self.cand = cand
 
-    def accumulate(self, scores: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        """Rank-indexed score sums / counts over every observation."""
+    def accumulate(
+        self, scores: np.ndarray, rows: Optional[np.ndarray] = None
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Rank-indexed score sums / counts over ``rows`` (default: all).
+
+        ``scores`` has one entry per row counted.
+        """
+        ranks = self.ranks if rows is None else self.ranks[rows]
         A = np.zeros((self.p, self.U), dtype=np.float64)
         C = np.zeros((self.p, self.U), dtype=np.int64)
         for k in range(self.p):
-            A[k] = np.bincount(self.ranks[:, k], weights=scores, minlength=self.U)
-            C[k] = np.bincount(self.ranks[:, k], minlength=self.U)
+            A[k] = np.bincount(ranks[:, k], weights=scores, minlength=self.U)
+            C[k] = np.bincount(ranks[:, k], minlength=self.U)
         return A, C
 
 
@@ -133,6 +163,7 @@ def _depth1_best(
     tot_c: int,
     cand: np.ndarray,
     min_leaf: int,
+    tol: float = 0.0,
 ) -> Tuple[float, Optional[Tuple[int, int]]]:
     """Exact depth-1 value of a node, given its rank-indexed partial sums.
 
@@ -155,14 +186,36 @@ def _depth1_best(
 
     value = np.maximum(SA, 0.0) + np.maximum(tot_a - SA, 0.0)
     value = np.where(ok, value, _NEG_INF)
-    flat = int(np.argmax(value))
+    flat = first_best(value, tol)
     best = float(value.flat[flat])
-    if best <= leaf_value:
+    if best <= leaf_value + tol:
         # A split never scores below the terminal option, so equality
         # means the split is redundant; prefer the simpler tree.
         return leaf_value, None
     k, r = np.unravel_index(flat, value.shape)
     return best, (int(k), int(r))
+
+
+def _same_leaf(
+    SA: np.ndarray,
+    SC: np.ndarray,
+    SA_all: np.ndarray,
+    SC_all: np.ndarray,
+    cand: np.ndarray,
+    m: int,
+    tol: float,
+) -> bool:
+    """Whether a root split has a leaf as its only optimum on both sides,
+    with the same action. ``SA`` / ``SC`` are the partial sums of the left
+    side, ``SA_all`` / ``SC_all`` those of the node."""
+    multi = SA.ndim == 3
+    actions = []
+    for S, C in ((SA, SC), (SA_all - SA, SC_all - SC)):
+        n = int(C[0, -1])
+        ok = cand & (C >= m) & ((n - C) >= m)
+        rewards = S if multi else np.stack([np.zeros_like(S), S], axis=2)
+        actions.append(only_leaf(rewards, rewards[0, -1], ok, tol))
+    return actions[0] is not None and actions[0] == actions[1]
 
 
 def _materialise_depth1(
@@ -171,10 +224,11 @@ def _materialise_depth1(
     index: _RankIndex,
     rows: np.ndarray,
     split: Optional[Tuple[int, int]],
+    tol: float = 0.0,
 ) -> TreeNode:
     """Turn a ``(feature, rank)`` decision into the nested node dict."""
     if split is None:
-        return _leaf(scores[rows])
+        return _leaf(scores[rows], tol)
     k, r = split
     threshold = float(index.uvals[k][r])
     left_mask = X[rows, k] <= threshold
@@ -184,8 +238,8 @@ def _materialise_depth1(
         "type": "split",
         "feature": k,
         "threshold": threshold,
-        "left": _leaf(scores[left_rows]),
-        "right": _leaf(scores[right_rows]),
+        "left": _leaf(scores[left_rows], tol),
+        "right": _leaf(scores[right_rows], tol),
         "n": int(rows.size),
     }
 
@@ -219,16 +273,38 @@ def exact_policy_tree(
     -------
     dict
         Nested ``{"type": "split"|"leaf", ...}`` node, the same shape the
-        greedy search produced.
+        greedy search produced. Among several optimal trees it is the one the
+        rule of :mod:`._ties` picks, whatever the order of the rows.
     """
+    return search_exact_tree(
+        X,
+        scores,
+        max_depth=max_depth,
+        min_leaf_size=min_leaf_size,
+        split_step=split_step,
+    ).tree
+
+
+def search_exact_tree(
+    X: np.ndarray,
+    scores: np.ndarray,
+    *,
+    max_depth: int,
+    min_leaf_size: int,
+    split_step: int = 1,
+) -> ExactSearch:
+    """:func:`exact_policy_tree` with the values needed to report ties."""
     if max_depth > 2:
         raise ValueError("exact_policy_tree supports max_depth <= 2")
     n, p = X.shape
     min_leaf = max(1, int(min_leaf_size))
     rows_all = np.arange(n, dtype=np.intp)
+    tol = tie_tolerance(scores)
 
     if max_depth <= 0 or n < 2 * min_leaf or p == 0:
-        return _leaf(scores)
+        return ExactSearch(
+            _leaf(scores, tol), None, max(float(np.sum(scores)), 0.0), None, tol
+        )
 
     index = _RankIndex(X, split_step=split_step)
     A_tot, C_tot = index.accumulate(scores)
@@ -238,16 +314,20 @@ def exact_policy_tree(
 
     # Depth-1 (and, implicitly, depth-0) optimum over the whole sample.
     best_value, root_split = _depth1_best(
-        SA_tot, SC_tot, tot_a, n, index.cand, min_leaf
+        SA_tot, SC_tot, tot_a, n, index.cand, min_leaf, tol
     )
-    best_tree = _materialise_depth1(X, scores, index, rows_all, root_split)
+    best_tree = _materialise_depth1(X, scores, index, rows_all, root_split, tol)
     if max_depth == 1:
-        return best_tree
+        return ExactSearch(best_tree, index, best_value, None, tol)
 
     # Depth-2: sweep the root threshold along each feature, keeping the
     # left child's rank-indexed partial sums up to date incrementally.
-    _Split = Optional[Tuple[int, int]]
-    best_root: Optional[Tuple[int, int, _Split, _Split]] = None
+    # The value of every root split is kept, and the choice is made at the
+    # end: comparing with a running best would let rounding, and with it the
+    # order of the rows, decide between equal values.
+    totals = np.full((p, index.U), _NEG_INF)
+    same_leaf = np.zeros((p, index.U), dtype=bool)
+    running = best_value
     for j in range(p):
         order = np.argsort(index.ranks[:, j], kind="stable")
         rank_j = index.ranks[order, j]
@@ -280,10 +360,10 @@ def exact_policy_tree(
 
             SA = np.cumsum(A, axis=1)
             SC = np.cumsum(C, axis=1)
-            left_value, left_split = _depth1_best(
+            left_value, _ = _depth1_best(
                 SA, SC, tot_a_left, tot_c_left, index.cand, min_leaf
             )
-            right_value, right_split = _depth1_best(
+            right_value, _ = _depth1_best(
                 SA_tot - SA,
                 SC_tot - SC,
                 tot_a - tot_a_left,
@@ -291,29 +371,45 @@ def exact_policy_tree(
                 index.cand,
                 min_leaf,
             )
-            if left_value == _NEG_INF or right_value == _NEG_INF:
-                continue
             total = left_value + right_value
-            if total > best_value:
-                best_value = total
-                best_root = (j, int(r), left_split, right_split)
+            totals[j, r] = total
+            if total >= running - tol:  # may be among the tied roots
+                running = max(running, total)
+                same_leaf[j, r] = _same_leaf(
+                    SA, SC, SA_tot, SC_tot, index.cand, min_leaf, tol
+                )
 
-    if best_root is None:
-        return best_tree
+    if totals.max() <= best_value + tol:
+        return ExactSearch(best_tree, index, best_value, totals, tol, same_leaf)
 
-    j, r, left_split, right_split = best_root
+    j, r = (int(v) for v in np.unravel_index(first_best(totals, tol), totals.shape))
     threshold = float(index.uvals[j][r])
     left_mask = X[:, j] <= threshold
     left_rows = rows_all[left_mask]
     right_rows = rows_all[~left_mask]
-    return {
+
+    def child(rows: np.ndarray) -> TreeNode:
+        A, C = index.accumulate(scores[rows], rows)
+        _, split = _depth1_best(
+            np.cumsum(A, axis=1),
+            np.cumsum(C, axis=1),
+            float(np.sum(scores[rows])),
+            int(rows.size),
+            index.cand,
+            min_leaf,
+            tol,
+        )
+        return _materialise_depth1(X, scores, index, rows, split, tol)
+
+    tree = {
         "type": "split",
         "feature": j,
         "threshold": threshold,
-        "left": _materialise_depth1(X, scores, index, left_rows, left_split),
-        "right": _materialise_depth1(X, scores, index, right_rows, right_split),
+        "left": child(left_rows),
+        "right": child(right_rows),
         "n": int(n),
     }
+    return ExactSearch(tree, index, best_value, totals, tol, same_leaf)
 
 
 def exact_search_is_affordable(n: int, p: int, max_depth: int) -> bool:

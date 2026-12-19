@@ -31,6 +31,14 @@ from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
+from ._exact_tree import (
+    ExactSearch,
+    _leaf,
+    exact_search_is_affordable,
+    search_exact_tree,
+    warn_greedy_fallback,
+)
+from ._ties import tie_report, tie_tolerance
 
 # sklearn is imported lazily inside the methods that need it so that
 # ``import statspai`` doesn't pull ~245 sklearn submodules through this
@@ -164,7 +172,9 @@ class PolicyTreeResult(dict, ResultProtocolMixin):
                 f"95% CI [{lo:+.4f}, {hi:+.4f}])\n"
                 f"  Gain vs best uniform ({self['best_uniform_action']!r}) : "
                 f"{self.value_gain:+.4f} (SE {self.value_gain_se:.4f})\n"
-                "\nLearned policy:\n" + rules
+                + self._ties_line()
+                + "\nLearned policy:\n"
+                + rules
             )
         return (
             "Policy Tree (Athey-Wager 2021)\n"
@@ -179,7 +189,21 @@ class PolicyTreeResult(dict, ResultProtocolMixin):
             f"  (SE {self.value_policy_se:.4f}, "
             f"95% CI [{lo:+.4f}, {hi:+.4f}])\n"
             f"  Value gain vs best uniform : {self.value_gain:+.4f}\n"
-            "\nLearned policy:\n" + rules
+            + self._ties_line()
+            + "\nLearned policy:\n"
+            + rules
+        )
+
+    def _ties_line(self) -> str:
+        """One line when the optimal tree is not unique, else nothing."""
+        ties = (self.get("diagnostics") or {}).get("ties")
+        if not ties or ties["unique"]:
+            return ""
+        n = ties["n_optimal_rules"]
+        count = f"{n}" if ties["count_is_complete"] else f"{n} or more"
+        return (
+            f"  Not unique         : {count} rules have this in-sample value; "
+            "see diagnostics['ties']\n"
         )
 
     def __repr__(self) -> str:  # pragma: no cover
@@ -537,10 +561,31 @@ def policy_tree(
         'diagnostics' : dict
             ``'gain_interval_note'`` is set when the cross-fitted
             ``value_gain`` lies within one ``value_gain_se`` of zero (see
-            Notes); empty otherwise.
+            Notes). ``'ties'`` is set after an exact search and says whether
+            the optimal tree is unique: ``unique``, ``n_optimal_rules``
+            (distinct rules with the same in-sample value),
+            ``count_is_complete`` (``False`` when the count stopped at 1,000
+            trees), ``root_thresholds`` (the first splits that reach the
+            optimum, by covariate), ``share_rows_affected`` (share of the
+            sample that two of them treat differently) and ``tie_rule``.
 
     Notes
     -----
+    **The optimal tree is often not unique at depth 2.** Trees that treat
+    every row of the sample alike have the same value and can still differ
+    between and beyond the rows. The tree returned has the fewest levels,
+    then the first covariate in the order of ``policy_covariates``, then the
+    smallest threshold, with the root decided before the splits below it and
+    the left one before the right one. The order of the rows of ``data``
+    does not affect the choice for given scores. Read
+    ``result['diagnostics']['ties']`` before interpreting a threshold or
+    applying the rule to new rows.
+
+    .. versionchanged:: 1.61.0
+        Values equal up to rounding count as ties. Before, the last bits of
+        the sums chose between them, so the tree could change with the order
+        of the rows.
+
     **Known limitation: the gain interval near a null of no
     heterogeneity.** The cross-fitted ``value_gain_se`` treats the folds
     as independent, while each fold's tree is grown on the other folds'
@@ -659,8 +704,11 @@ def policy_value(
     return float(np.mean(scores * policy))
 
 
-def _note_gain_near_null(res: "PolicyTreeResult") -> None:
-    """Record ``res['diagnostics']``, flagging a cross-fitted gain near zero.
+def _set_diagnostics(res: "PolicyTreeResult", ties: Optional[Dict[str, Any]]) -> None:
+    """Record ``res['diagnostics']``: ties, and a cross-fitted gain near zero.
+
+    ``ties`` is the report of :func:`._ties.tie_report`, ``None`` after a
+    greedy search.
 
     The cross-fitted gain interval treats the folds as independent although
     each fold's tree is grown on the other folds' scores. At an exact null
@@ -687,6 +735,8 @@ def _note_gain_near_null(res: "PolicyTreeResult") -> None:
             "that the policy beats the best uniform action; see the Notes "
             "of sp.policy_tree."
         )
+    if ties is not None:
+        diagnostics["ties"] = ties
     res["diagnostics"] = diagnostics
 
 
@@ -864,7 +914,7 @@ class PolicyTree:
 
         # Step 2: Grow policy tree on scores. Depth <= 2 admits an exact
         # welfare optimum; deeper trees fall back to the greedy split.
-        tree, search_mode = self._build_tree(X_pol, scores)
+        tree, search_mode, search = self._search_tree(X_pol, scores)
 
         # Step 3: Generate policy
         policy_decisions = self._predict_tree(tree, X_pol)
@@ -948,7 +998,16 @@ class PolicyTree:
             value_policy_in_sample=in_sample["value_policy"],
             value_gain_in_sample=in_sample["value_gain"],
         )
-        _note_gain_near_null(res)
+        ties = None
+        if search is not None:
+            ties = tie_report(
+                X_pol,
+                np.column_stack([np.zeros(n), scores]),
+                search,
+                min_leaf_size=self.min_leaf_size,
+                names=self.policy_covariates,
+            )
+        _set_diagnostics(res, ties)
         return res
 
     def _fit_multi_action(
@@ -996,6 +1055,7 @@ class PolicyTree:
             extra.update(info)
             extra["score_source"] = "cross-fitted AIPW (gradient boosting)"
         out = fit_multi_action(self, X_pol, R, list(levels), extra)
+        ties = out.pop("ties", None)
         in_sample = {
             "value_policy": out["value_policy"],
             "value_gain": out["value_gain"],
@@ -1062,7 +1122,7 @@ class PolicyTree:
             value_gain_in_sample=in_sample["value_gain"],
             **extra,
         )
-        _note_gain_near_null(res)
+        _set_diagnostics(res, ties)
         return res
 
     @accepts_frames
@@ -1210,28 +1270,29 @@ class PolicyTree:
         split.  ``search="auto"`` also declines the exact route when the
         problem exceeds the cost budget -- with a warning, never silently.
         """
-        from ._exact_tree import (
-            exact_policy_tree,
-            exact_search_is_affordable,
-            warn_greedy_fallback,
-        )
+        tree, mode, _ = self._search_tree(X, scores)
+        return tree, mode
 
+    def _search_tree(
+        self, X: np.ndarray, scores: np.ndarray
+    ) -> Tuple[TreeNode, str, Optional[ExactSearch]]:
+        """:meth:`_build_tree` plus the exact search, if one ran."""
         n, p = X.shape
         if self.search == "greedy" or self.max_depth > 2:
-            return self._grow_tree(X, scores, depth=0), "greedy"
+            return self._grow_tree(X, scores, depth=0), "greedy", None
         if self.search == "auto" and not exact_search_is_affordable(
             n, p, self.max_depth
         ):
             warn_greedy_fallback(n, p, self.max_depth)
-            return self._grow_tree(X, scores, depth=0), "greedy"
-        tree = exact_policy_tree(
+            return self._grow_tree(X, scores, depth=0), "greedy", None
+        search = search_exact_tree(
             X,
             scores,
             max_depth=self.max_depth,
             min_leaf_size=self.min_leaf_size,
             split_step=self.split_step,
         )
-        return tree, "exact"
+        return search.tree, "exact", search
 
     def _grow_tree(
         self,
@@ -1246,14 +1307,11 @@ class PolicyTree:
         """
         n = len(scores)
 
-        # Leaf node: assign treatment if mean score > 0
+        # Equal values up to rounding: the first split, in the order of the
+        # covariates and then of the thresholds, is kept (see ._ties).
+        tol = tie_tolerance(scores)
         if depth >= self.max_depth or n < 2 * self.min_leaf_size:
-            return {
-                "type": "leaf",
-                "action": 1 if np.mean(scores) > 0 else 0,
-                "value": float(np.mean(scores)),
-                "n": n,
-            }
+            return _leaf(scores, tol)
 
         best_gain = -np.inf
         best_split = None
@@ -1292,7 +1350,7 @@ class PolicyTree:
                 # Total gain
                 gain = (n_left * left_val + n_right * right_val) / n
 
-                if gain > best_gain:
+                if gain > best_gain + tol / n:
                     best_gain = gain
                     best_split = {
                         "feature": j,
@@ -1303,12 +1361,7 @@ class PolicyTree:
 
         # If no valid split found, return leaf
         if best_split is None:
-            return {
-                "type": "leaf",
-                "action": 1 if np.mean(scores) > 0 else 0,
-                "value": float(np.mean(scores)),
-                "n": n,
-            }
+            return _leaf(scores, tol)
 
         # Recurse
         left_child = self._grow_tree(
