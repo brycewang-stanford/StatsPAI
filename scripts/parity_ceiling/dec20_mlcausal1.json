@@ -3,7 +3,7 @@
   "kind": "not_numeric",
   "reason": "A simulator: it draws one of five synthetic confounded decision problems and returns the table of transitions with the optimal policy and value that are written into the generator. It estimates nothing.",
   "checked": "Read the source (src/statspai/causal_rl/benchmarks.py): every returned number is a draw from numpy's Generator or a constant of the design. Stata 18: `search causal bandit, all` lists only bbandits (analysis of batched bandit experiments). tools::CRAN_package_db() of 2026-12-20 (26,139 packages), search of package name, title and description has no package matching 'causal bandit', 'counterfactual polic', 'off-policy', 'offline reinforcement' or 'structural causal model' with reinforcement learning; arXiv API (export.arxiv.org) confirms the article 2512.18135 (Cunha, Liu, French, Mian), a survey without an R or Stata suite.",
-  "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py (the designs' stated optimal values are recovered from the simulated data)."
+  "evidence": "tests/reference_parity/test_causal_rl_benchmark_optimum.py (every design's stated policy and value against an enumeration of all policies on the simulated transitions) and tests/reference_parity/test_oct2026_fifth_pass.py."
  },
  "causal_bandit": {
   "kind": "not_numeric",

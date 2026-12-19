@@ -17,7 +17,7 @@ are not implemented here.
 | `sp.offline_safe_policy` | In each state, the logged action with the best mean reward among those whose mean cost is within a limit |
 | `sp.counterfactual_policy_optimization` | The value of one given policy under a linear reward regression |
 | `sp.structural_mdp` | Linear transition and reward equations by least squares, and rollouts from them |
-| `sp.causal_rl_benchmark` | Simulated logs with a known best one-step action |
+| `sp.causal_rl_benchmark` | Simulated logs with a known optimal policy and its value |
 
 For an effect with a standard error, use another part of the library.
 `sp.aipw` and `sp.dml` estimate effects of a one-time treatment, `sp.ope`
@@ -56,8 +56,11 @@ print(bench.optimal_policy, bench.optimal_value)
 print(log.groupby("action")["reward"].mean())
 ```
 
-`optimal_policy` and `optimal_value` refer to the reward one step ahead. The
-function only simulates. It runs no algorithm on the data and reports no
+`optimal_policy` lists the best action in each state for a decision maker who
+cares about later rewards too, and `optimal_value` is its long-run mean reward
+per step. Only `confounded_routing` has states that depend on the action. There
+the policy is `[1, 1, 0]`: move towards state 2, then stay. The function only
+simulates. It runs no algorithm on the data and reports no
 regret, so a comparison of methods is yours to write. The last line shows the
 problem. The gap between the two logged means is not the effect of the arm,
 because the hidden variable moved both.

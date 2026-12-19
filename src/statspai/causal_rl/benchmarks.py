@@ -30,11 +30,11 @@ from .._result_serialize import ResultProtocolMixin
 class BanditBenchmarkResult(ResultProtocolMixin):
     """Output of :func:`causal_rl_benchmark`.
 
-    Holds the simulated transitions, the policy that maximises the one-step
-    reward in the simulated model (``optimal_policy``) with its value
-    (``optimal_value``), and the name of a StatsPAI function that accepts
-    the data (``suggested_evaluator``). That function is not claimed to
-    remove the confounding.
+    Holds the simulated transitions, the optimal policy of the simulated
+    model (``optimal_policy``, one action per state) with its long-run mean
+    reward per step (``optimal_value``), and the name of a StatsPAI function
+    that accepts the data (``suggested_evaluator``). That function is not
+    claimed to remove the confounding.
 
     Examples
     --------
@@ -99,12 +99,24 @@ def causal_rl_benchmark(
 
     Notes
     -----
-    ``optimal_policy`` and ``optimal_value`` refer to the reward one step
-    ahead. ``optimal_value`` is the mean reward of the best action, in the
-    state where treating pays for ``'confounded_targeting'`` and in states 1
-    and 2 for ``'confounded_routing'``. In ``'confounded_routing'`` both
-    actions in state 0 give an expected one-step reward of 0, and a planner
-    that looks further ahead picks action 1 there, not the listed 0.
+    ``optimal_policy`` maximises the expected discounted reward for every
+    discount factor in (0, 1). Where two actions are equally good the
+    smaller label is listed; this happens only in states 0 and 2 of
+    ``'confounded_targeting'``, where treating has no effect.
+
+    ``optimal_value`` is the long-run mean reward per step under
+    ``optimal_policy`` when the first state is drawn as in the log. In the
+    three designs with one state it is the mean reward of the best action.
+    In ``'confounded_targeting'`` the state never changes and treating pays
+    0.5 in one of three equally likely segments, so the value is 1/6. In
+    ``'confounded_routing'`` the policy ``[1, 1, 0]`` reaches state 2 from
+    every state and stays there, earning 1 per step.
+
+    .. versionchanged:: 1.61.0
+        ``'confounded_routing'`` listed ``[0, 1, 0]``, which never leaves
+        state 0 and is worse at every positive discount factor.
+        ``'confounded_targeting'`` listed the value 0.5 of the one segment
+        that responds, which is not the value of the listed policy.
 
     References
     ----------
@@ -211,7 +223,7 @@ def causal_rl_benchmark(
             }
         )
         opt_policy = np.array([0, 1, 0])  # treat only state==1
-        opt_value = 0.5
+        opt_value = 0.5 / 3.0  # 0.5 in one of three equally likely segments
         evaluator = "sp.policy_tree"
     elif name == "confounded_routing":
         S = rng.integers(0, 3, size=n_episodes)
@@ -226,7 +238,8 @@ def causal_rl_benchmark(
                 "next_state": Sp,
             }
         )
-        opt_policy = np.array([0, 1, 0])
+        # 0 -> 1 -> 2, then stay in state 2 and collect 1 per step.
+        opt_policy = np.array([1, 1, 0])
         opt_value = 1.0
         evaluator = "sp.causal_dqn"
     else:
