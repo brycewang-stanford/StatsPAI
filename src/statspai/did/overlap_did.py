@@ -90,7 +90,7 @@ def overlap_weighted_did(
         logit (``C = 1``); pass ``LogisticRegression(C=np.inf)`` for the
         maximum-likelihood fit. Scores are clipped to [0.02, 0.98].
 
-        .. versionchanged:: 1.60.1
+        .. versionchanged:: 1.61.0
            Every row was weighted by ``e(X) * (1 - e(X))`` before, treated
            and control alike. Those weights do not balance the covariates
            between the groups, so the estimate was biased whenever the

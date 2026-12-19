@@ -152,7 +152,7 @@
   "note": "Three outcomes on an intercept and two regressors, non-zero prior mean, unequal prior variances, nu0 = 7 and a full prior scale matrix. The marginal posterior of one equation of the matrix-normal inverse-Wishart model is the univariate normal-inverse-gamma posterior with sigma2 ~ IG((nu0 - m + 1) / 2, Psi0[j, j] / 2), which bayesics fits in closed form: coefficients, their intervals (scaled t with nu0 + n - m + 1 degrees of freedom) and the diagonal of the posterior mean of Sigma are exact. The off-diagonal elements of Sigma and the posterior standard deviations are covered only by the Monte Carlo screen against bayesm (same prior parametrisation), and the log marginal likelihood by Chib's identity with scipy densities (test_ramirez_bayes_conjugate_parity.py): no R or Stata function returning the closed-form posterior of the full matrix model was found (CRAN searched for 'inverse Wishart' and 'matrix normal': mniw, matrixNormal, MN, CholWishart give densities and draws only)."
  },
  "bayes_dml": {
-  "status": "bit-exact",
+  "status": "aligned",
   "reference": "R Bolstad::normnp (normal prior, one Gaussian estimate with known standard error): the conjugate step only",
   "reference_versions": {
    "R": "R version 4.5.2 (2025-10-31)",

@@ -255,5 +255,23 @@
    "tests/reference_parity/_fixtures/mice_seed_py.json"
   ],
   "note": "method='norm' (Bayesian linear regression) with two incomplete variables, m = 5, 10 iterations, lm(y ~ x1 + x2 + x3) pooled by Rubin's rules, seeds 1000 + 100000 k on both sides. The StatsPAI side takes about a second per call, so it is frozen by a committed generator and three seeds are re-derived in the test. Not covered: method='pmm' (R side frozen, StatsPAI side not run), logreg / polyreg, predictors=. Rubin's rules themselves are exact against mice::pool and Stata (sp.mi_estimate, sp.mi_test)."
+ },
+ "front_door": {
+  "status": "aligned",
+  "reference": "Stata sem (m <- d) (y <- m d) + estat teffects (indirect effect), and the product of two regress coefficients",
+  "reference_versions": {
+   "Stata": "18"
+  },
+  "tolerance": "1e-10 relative on the estimate, without and with a covariate (observed 1e-15)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_frontdoor_stata_parity.py",
+   "tests/reference_parity/_fixtures/frontdoor_Stata.json",
+   "tests/reference_parity/test_inference_dec20_parity.py"
+  ],
+  "note": "sp.frontdoor is an alias of this function; the same comparison. Only the continuous-treatment branch is compared: there the front-door effect under linear models is the indirect effect of the linear structural model. The standard error is not compared (bootstrap here, delta method in sem). The binary-treatment branch, a plug-in of Pearl's formula, has no R or Stata estimator of the same kind (ssc describe frontdoor r(601); CRAN has no front-door package; flexCausal on r-universe offers one-step and TMLE estimators) and rests on known-truth recovery in tests/reference_parity/test_frontdoor_parity.py. The point estimates of both branches also equal the textbook expressions evaluated in base R on the same bytes (tests/reference_parity/test_inference_dec20_parity.py)."
  }
 }

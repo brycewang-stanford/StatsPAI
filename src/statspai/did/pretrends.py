@@ -592,7 +592,7 @@ def pretrends_test(
         with ``pretrends=`` it reproduces Stata ``did_imputation``'s
         ``e(pre_F)`` / ``e(pre_p)`` on ``e(pre_df)`` degrees of freedom.
 
-        .. versionchanged:: 1.60.1
+        .. versionchanged:: 1.61.0
            The denominator of the estimator's own test takes precedence. A
            :func:`did_imputation` result was tested on ``n_obs - K``
            denominator degrees of freedom before.

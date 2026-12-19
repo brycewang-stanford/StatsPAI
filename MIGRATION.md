@@ -5,6 +5,68 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.60.0 → next: ⚠️ fixes from the R / Stata comparison round (2026-12-20)
+
+Correctness fixes. Every estimator that had no R or Stata comparison was
+compared with one where a reference exists, and these calls were wrong. No
+default changed other than the numbers listed. Re-run the calls you use.
+
+**Difference-in-differences and panels**
+
+| Call | Before | Now | Why |
+| --- | --- | --- | --- |
+| `sp.overlap_weighted_did(..., covariates=[...])` | weight `e(1-e)` on every row (1.7457 on the test panel) | `1-e` for treated rows, `e` for controls (1.0656; R `PSweight` with a maximum-likelihood logit 1.0530) | the old weights did not balance the covariates |
+| `sp.design_robust_event_study(...)` on an unbalanced panel | five-pass approximation of the two-way projection, error from 1e-12 to more than the effect | the two-way fixed-effects coefficients, as `fixest::feols` | balanced panels do not change |
+| `sp.pretrends_test(sp.did_imputation(..., pretrends=k))` | `F(k, n_obs - k)` | `F(k, G - 1)` with `G` the clusters of the auxiliary regression, as Stata `e(pre_df)` | same statistic, other p-value |
+| `sp.synthdid_placebo(..., kind="time", method="sc")` | uniform time weights (0.30765) | zero time weights (0.30876) | a synthetic control subtracts no pre-period mean |
+| `sp.cate_pretrend_test(...)` | one period effect left out of the degrees of freedom | all counted, as `fixest` | standard errors rise slightly |
+
+**Instrumental variables**
+
+| Call | Before | Now | Why |
+| --- | --- | --- | --- |
+| `sp.ivmte_bounds(target="att")` on the test data | [0.0749, 0.3693] | [0.0525, 0.4027] | exact weights over the whole sample, as R `ivmte` |
+| same, `target="atu"` | [0.0124, 0.3144] | [-0.0197, 0.3357] | same |
+| same, `target="prte"` | [0.10890, 0.26058] | [0.10871, 0.26079] | exact integrals replace a truncated grid |
+| a call whose linear programme has no solution | NaN bounds, no message | NaN bounds and a warning | |
+| `sp.kitagawa_test(...)` | largest violation over half-lines, `Z = 1` assumed to raise take-up | largest violation over intervals, arms ordered by take-up | statistics and p-values change; recoding `Z` as `1 - Z` no longer matters |
+
+**Regression discontinuity and bunching**
+
+| Call | Before | Now | Why |
+| --- | --- | --- | --- |
+| `sp.rdit(..., h=)` with a numeric time column | bandwidth had no effect | observations within `h` of the cutoff | numbers were read as nanosecond dates |
+| `sp.rdit(...)`, `.se` | scores weighted by the square root of the kernel weight | smaller by sqrt(2) (uniform) or about 16% (triangular) | as `sandwich::NeweyWest` and Stata `newey` |
+| `sp.rdit(..., cluster=)` | argument ignored | cluster-robust standard error | |
+| `sp.notch(...)` excess mass, marginal buncher, elasticity | sum over all bins below the notch (62.63 in a pinned case) | sum over the excluded bins (72.93) | the documented definition, as `bunching::bunchit` |
+| `sp.rdsummary(..., full=True)`, power | about 1.0 on any data | power from the sample (0.749 on the test data) | as `rdpower` |
+| `sp.rd_external_validity(...)["overlap"]` | window of 0.2 standard deviations | the bandwidth of the local estimate | |
+| `sp.rd_multi_extrapolate(...).se` | shrank with the number of evaluation points | delta-method standard error of the average prediction | |
+
+**Surrogates, proximal methods, machine learning**
+
+| Call | Before | Now | Why |
+| --- | --- | --- | --- |
+| `sp.surrogate_index(...)`, analytic `se` | 0.1884 on the test data | 0.1636 | the old observational term was not a variance; in other designs it was 30 times too small |
+| same with `model=<sklearn estimator>` | same formula | experimental sample only, with a warning | pass `n_boot=` for the full standard error |
+| `sp.select_pci_proxies(...)`, `p_indep` | scale `sqrt(N - S - 2)` | `sqrt(N - S - 3)` | scores and ranking do not change |
+| `sp.tarnet` / `sp.cfrnet` / `sp.dragonnet` / `sp.snet` | changed when a constant was added to a variable | does not | about 1e-7 on variables of ordinary size |
+| `sp.deepiv` with a fixed seed | one draw | another draw within the spread across seeds | same cause |
+| `sp.causal_dqn(...)` | last logged transition of each cell | all transitions | results depended on the row order |
+| `sp.offline_safe_policy(...)` with actions never logged in a state | such an action could be returned | only logged actions | |
+| `sp.llm_annotator_correct(..., covariates=)`, binary or multi-class labels | divided by the unconditional calibration (about 0.71 for a true effect of 1) | divided by the calibration given the covariates (about 1.0) | |
+| `sp.text_treatment_effect(...)` with empty or collinear embedding columns | standard error with `n / (n - columns)` | `n / (n - rank)`, smaller | |
+| `sp.a_learning(...)`, `sp.snmm(...)` | propensity solved loosely | solved to convergence | blip parameters move by about 1e-4 |
+
+**Time series, nonparametrics, quantiles, power**
+
+| Call | Before | Now | Why |
+| --- | --- | --- | --- |
+| `sp.ucm(...)` | variances 1e-5 to 6e-3 (relative) from the maximum | at the maximum; a boundary variance is exactly 0 | as Stata `ucm` at tight tolerances |
+| `sp.npdens_test(...)` | statistic not centred under the null (-2.245, p 0.988 on the test data) | centred (-0.427, p 0.665) | the old asymptotic p-value never rejected |
+| `sp.qte_hd_panel(...)` | 0.38972 in one case | 0.40448 | exact quantile regression, as `quantreg::rq` |
+| `sp.mde(...)`, `sp.power(..., effect_size=None)` | rounded to six decimals (0.280159) | full precision (0.2801581787) | as Stata `power` |
+
 ## 1.57.0 → 1.58.0: ⚠️ `sp.stata` and `level(#)` (2026-12-18)
 
 Correctness fix. Estimates and standard errors do not move; only intervals

@@ -11,6 +11,40 @@ All notable changes to StatsPAI will be documented in this file.
   `nolistwise`, resampled variances, `supergroup()` with covariates) are
   reported, and a `group()` coarser than the panel is refused.
 
+- `sp.parity_status(fn)` says why a function has no R or Stata comparison
+  (`no_cross_language`: the kind, the reason, what was checked and when), and
+  `docs/parity.md` prints the same for every such function. Every estimator in
+  the registry is now either compared with R or Stata or listed there.
+  `sp.parity_summary()` counts the reasons, and counts apart the comparisons
+  whose reference is a script of standard R or Stata commands because no
+  package implements the method (`cross_language_composed_reference`).
+- `sp.ivmte_bounds(criterion_tol=)` runs the two-step estimator of Mogstad,
+  Santos and Torgovitsky, which is what R `ivmte` computes. 43 frozen cases
+  agree to 7e-12. The default keeps the residual-slack rule.
+- `sp.kitagawa_test(weighting="variance", xi=)` divides each violation by its
+  standard error; on a common grid the statistic equals
+  `ivcheck::iv_kitagawa`.
+- `sp.bds(common_sample=True)` builds the statistic on one common sample, as R
+  `tseries::bds.test` does.
+- `sp.fluctuation_test(demean=False)` uses the raw cross-products in the
+  long-run variance, as R `murphydiagram::fluctuation_test` does.
+- `sp.npindep_test(joint_bandwidth=)` gives the joint density its own
+  bandwidths and then reproduces `np::npdeptest`.
+- `sp.ps_blocks(pooled=True)` splits blocks by the equal-variance t test, as
+  Stata `psreg` does.
+- `sp.power_did(test="t")` follows Stata `pc_dd_analytic` (SSC `pcpanel`).
+- `sp.selection_bounds(trimming=)` takes the trimming rules of
+  `sp.lee_bounds`. With `"leebounds"` the bounds equal Stata `leebounds`,
+  including `tight()`.
+- `sp.ppi_mean(ddof=0)` and `sp.ppi_ols(ddof=0)` use the plug-in variance of
+  the authors' `ppi_py` and of R `ipd`.
+- `sp.qqsynth` accepts `M`, `simplex` and `q_nodes` and passes them to
+  `sp.discos`.
+- `sp.cohort_anchored_event_study(n_boot=)` sets the number of bootstrap
+  replications (200, as before).
+- `sp.gnn_causal` stores the fitted nuisances and AIPW scores in
+  `result.detail`.
+
 ### Changed
 
 - `sp.did_multiplegt_dyn` warns when the periods are not equally spaced, for
@@ -19,8 +53,106 @@ All notable changes to StatsPAI will be documented in this file.
   label. The message says how to make horizons count calendar periods. No
   estimate changes.
 
+### ⚠️ Correctness fixes
+
+Found by comparing every estimator that had no R or Stata comparison with
+one. The calls and the numbers before and after are in `MIGRATION.md`.
+
+Difference-in-differences and panels
+
+- `sp.overlap_weighted_did`: treated rows are weighted by `1 - e(X)` and
+  control rows by `e(X)`. Before, every row got `e(X)(1 - e(X))`, which does
+  not balance the covariates between the groups, so the estimate was biased
+  whenever the trend depends on the covariates. It now equals R
+  `PSweight(weight = "overlap")` on the outcome change.
+- `sp.design_robust_event_study` on unbalanced panels: the unit and period
+  effects were swept out in five passes of group means, which is exact on a
+  balanced panel only. The error was 1e-3 with six of ten periods observed
+  and larger than the effect with three of ten. The exact projection is used
+  now and equals `fixest::feols`.
+- `sp.pretrends_test` on a `sp.did_imputation(pretrends=)` result uses the
+  estimator's own denominator degrees of freedom, as Stata's `e(pre_df)`.
+  The F statistic does not change.
+- `sp.synthdid_placebo(kind="time", method="sc")` used uniform time weights.
+  A synthetic control has none.
+- `sp.cate_pretrend_test`: the small-sample factor of the cluster-robust
+  covariance counts every period effect, as `fixest` does. One was left out.
+
+Instrumental variables
+
+- `sp.ivmte_bounds(target="att" | "atu" | "prte")` integrated the basis over
+  the wrong propensity distribution. Bounds for `"ate"` and `"late"` do not
+  change. A linear programme without a solution now warns; it returned NaN
+  bounds silently.
+- `sp.kitagawa_test` checked half-lines only and assumed that `Z = 1` raises
+  take-up. It rejected a valid instrument coded the other way and missed
+  violations inside the support. It now searches all intervals and orders the
+  arms by take-up.
+
+Regression discontinuity and bunching
+
+- `sp.rdit`: a numeric time column was read as nanosecond dates, so the
+  bandwidth had no effect. The Newey-West standard error used the wrong
+  scores for a kernel-weighted fit and was too large, by the square root of
+  two under a uniform kernel. `cluster=` was accepted and ignored. All three
+  now agree with R `sandwich` and with Stata `newey` and `regress`.
+- `sp.notch` summed the excess mass over every bin below the notch instead of
+  the excluded bins. The marginal buncher and the elasticity move with it. It
+  warns when the missing mass never reaches the excess mass.
+- `sp.rdsummary(full=True)` printed a power close to one on any data. It now
+  uses the sample, as `rdpower`.
+- `sp.rd_external_validity` ignored the bandwidth of the local estimate in
+  its covariate-overlap table.
+- `sp.rd_multi_extrapolate`: the headline standard error shrank with the
+  number of evaluation points. It is now the delta-method standard error.
+
+Surrogates, proximal methods, machine learning
+
+- `sp.surrogate_index`: the analytic standard error added a term for the
+  observational sample that was not a variance of the estimator, and could be
+  far too small or too large. It now adds the two-sample delta-method term.
+  With a user-supplied `model=` it covers the experimental sample only and
+  says so.
+- `sp.select_pci_proxies`: the Fisher z test used one degree of freedom too
+  many.
+- `sp.tarnet`, `sp.cfrnet`, `sp.dragonnet`, `sp.snet`, `sp.deepiv` cast their
+  variables to single precision before centring them, so a variable near 1e7
+  was rounded first and adding a constant changed the estimate.
+- `sp.causal_dqn` used only the last logged transition of each state and
+  action. It now uses all of them and converges to the policy iteration of R
+  `MDPtoolbox`.
+- `sp.offline_safe_policy` could choose an action that was never logged in a
+  state, at an assumed cost of zero.
+- `sp.llm_annotator_correct(covariates=)` left the corrected coefficient
+  attenuated for binary and multi-class labels. It now divides by the
+  calibration given the covariates, as R `mecor`.
+- `sp.text_treatment_effect` counted columns instead of rank in the HC1
+  factor. A treatment that the embedding reproduces exactly now raises
+  `IdentificationFailure`.
+- `sp.a_learning` and `sp.snmm` solve the propensity model to convergence.
+  Blip parameters move by about 1e-4.
+
+Time series, nonparametrics, quantiles, power
+
+- `sp.ucm` stopped with the score near 1e-3. Newton steps now finish the
+  search, and a variance on the boundary is exactly zero.
+- `sp.npdens_test`: the statistic was not centred under the null hypothesis,
+  so its asymptotic p-value never rejected.
+- `sp.qte_hd_panel` solved its quantile regressions by reweighted least
+  squares, which stops short of the minimum (3.6% in one case). It now uses
+  the exact solver of `sp.qreg`.
+- `sp.mde` and `sp.power(effect_size=None)` returned the detectable effect
+  rounded to six decimals.
+
 ### Fixed
 
+- `sp.design_robust_event_study` and `sp.cohort_anchored_event_study` raised
+  `AttributeError` when `cluster=` named the unit column.
+- `sp.iv_bounds` warns when the endpoints cross under the stated `xu_sign`
+  and records it in `model_info["crossed"]`. It swapped them silently. The
+  numbers do not change.
+- The docstring of `sp.policy_weight_observed_prte` says that the weights are
+  signed and not clipped.
 - `sp.stata` / `sp.from_stata`: long malformed commands are read in linear
   time. The parsers of `nestreg`, `simulate`, `statsby`, `frame create`,
   `delta()` and of a command's variable list rescanned the rest of the text
@@ -33,6 +165,13 @@ All notable changes to StatsPAI will be documented in this file.
 
 ### Tests
 
+- Every estimator is compared with R or Stata or has a checked reason why
+  not (`tests/test_parity_ceiling_ledger.py`). A new estimator without either
+  fails the test.
+- Rows that only the Python side of a Track A module reports are registered
+  with the reason, or joined with the reference. Five were joined, among them
+  the standard error of `sp.psm` with `se_method="abadie_imbens"`, which
+  equals `psmatch2`.
 - `sp.did_multiplegt_dyn` is checked against the numbers printed in the
   StataNow manual entry for `xtswitchdid` (effects, placebos, average total
   effect, joint placebo test, coarser clusters, league-level groups,

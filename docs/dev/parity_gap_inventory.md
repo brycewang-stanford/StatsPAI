@@ -5,6 +5,12 @@
 > [parity matrix](../parity.md). This page holds the prioritization and the
 > candidate references that the machine index deliberately does not assert.
 
+> **Closed on 2026-12-20.** Every estimator in the registry is now either
+> compared with R or Stata (`scripts/parity_promotions/`) or listed with a
+> checked reason (`scripts/parity_ceiling/`, printed in `docs/parity.md`).
+> `tests/test_parity_ceiling_ledger.py` keeps it that way. The candidate
+> lists below are kept as history.
+
 ## Where the numbers live
 
 **This page carries judgment, not counts.** Every count it used to hardcode

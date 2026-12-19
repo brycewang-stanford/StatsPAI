@@ -35,6 +35,21 @@ StatsPAI 承诺的不是「和 Stata / R 数字一样」，而是**每一个数�
 
 任何一格里都禁止：为了变绿悄悄放宽容差、手改 golden JSON、删掉模块让问题消失。
 
+#### 整个注册表：要么对照，要么写明原因（2026-12-20 起）
+
+Track A 只覆盖九十来个模块。分母里的其余估计器由两处数据合起来管，`tests/test_parity_ceiling_ledger.py` 守着，**每个估计器必须且只能出现在其中一处**：
+
+- **对照过的**：`scripts/parity_promotions/*.json`（或自动扫描到的测试），写明参考命令、版本、容差、比较了什么、没比较什么。
+- **没法对照的**：`scripts/parity_ceiling/*.json`，每条写 `kind`、`reason`、`checked`（查了哪里、哪天、返回什么）。`kind` 是封闭集合：`no_reference`、`reference_unavailable`、`stochastic`、`different_estimand`、`python_reference_only`、`not_numeric`、`blocked`。`blocked` 是「本轮没做到」，不是理由，不应长期存在。
+
+规矩：
+
+- **新增对外估计器时，同一个提交里就要补上一条**，否则闸门红。先查 CRAN、r-universe、GitHub、`ssc describe` / `search`，再写 `no_reference`；「前沿方法没有同类实现」不经查证不许写。
+- **别名跟着本体走**：同一个函数的两个名字不许一个写对照过、一个写没有参考。
+- **拼装参考单独计数**：没有现成命令、参考是用标准 R / Stata 命令拼出来的脚本时，登记到 `build_parity_index.py::_COMPOSED_REFERENCES`，记录带 `reference_kind: "composed"`。数字是真的跨语言对照，但不能说成「对齐某个包」。
+- **只对上一部分**：比较的是点估计、固定随机输入后的一步、或关掉随机性后的确定性核心，`status` 写 `aligned` 并在 `note` 写明剩下什么没比。训练出来的网络只有 AIPW 一步可比时不算对照，进 `stochastic`。
+- **随机估计器**走 T3，等价界和种子数事先写死在生成脚本里。不够就如实写不够；要补做，换全新的种子另起一次研究，并写明前一次没有通过。
+
 #### R 与 Stata 自己不一致时跟谁
 
 - **跟原方法作者维护的实现**，那个是 canonical reference；移植版是 bridge。CS-DiD 跟 R `did`（Callaway & Sant'Anna 自己写的），Stata `csdid` 是移植；HonestDiD 跟 Rambachan & Roth 的 R 包；DoubleML 跟 R / Python `DoubleML`，Stata `ddml` 是 bridge；`rdrobust` / `rddensity` 两边都是 Cattaneo 团队维护，两边都必须对。

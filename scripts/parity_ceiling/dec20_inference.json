@@ -1,11 +1,4 @@
 {
- "front_door": {
-  "kind": "no_reference",
-  "reason": "No R or Stata command estimates the front-door effect, so the estimator as a whole (point estimate with its bootstrap standard error) has nothing to be compared with.",
-  "checked": "2026-12-20: CRAN available.packages() (26,069 packages) has no package matching 'front' other than stochastic-frontier ones (frontier, frontiles, metafrontier, orsifronts) and frontmatter; Stata `search front-door, all` returns no estimation command.",
-  "nearest_reference": "DoWhy (Python) frontdoor.two_stage_regression, which the docstring names; R causaleffect / dagitty identify the formula but do not estimate it.",
-  "evidence": "tests/reference_parity/test_inference_dec20_parity.py::test_front_door_point_estimates_are_the_plug_in_formulas: the point estimates equal the textbook expressions evaluated in base R on the same bytes (Pearl's sum with cell means; products of lm coefficients) at 1e-9; tests/reference_parity/test_front_door_parity.py: known-truth recovery under an unobserved confounder."
- },
  "two_step_bootstrap": {
   "kind": "stochastic",
   "reason": "A resampling harness around two user-supplied functions; its output is a bootstrap distribution drawn from numpy's generator. R and Stata have no command with this interface (the Stata idiom is a user program under the bootstrap prefix), and its draws cannot be replayed here because the function has no indices= argument.",
