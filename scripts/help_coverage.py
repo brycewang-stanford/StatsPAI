@@ -75,9 +75,9 @@ FLOORS: Dict[str, float] = {
 # time-value functions (fv, interest_rate, ipmt, irr, mirr, nper, npv, pmt,
 # ppmt, pv: arithmetic, matched to numpy-financial), nnar (R forecast),
 # bayes_conjugate and performance_measures. Each needs a verified entry,
-# not one written from memory.
+# not one written from memory. 138 on 2026-12-20.
 CEILINGS: Dict[str, int] = {
-    "validated_without_reference": 142,
+    "validated_without_reference": 138,
 }
 
 

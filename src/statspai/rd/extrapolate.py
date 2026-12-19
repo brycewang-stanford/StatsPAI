@@ -859,7 +859,7 @@ def rd_multi_extrapolate(
     }
 
     return CausalResult(
-        method="Multi-Cutoff RD Extrapolation (Cattaneo et al. 2021)",
+        method="Multi-Cutoff RD Extrapolation (polynomial in the cutoff)",
         estimand="ATE (multi-cutoff extrapolated)",
         estimate=ate,
         se=ate_se,

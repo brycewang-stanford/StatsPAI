@@ -433,4 +433,13 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "xtheckman": "statacorp2023stata",
     "orthog": "statacorp2023stata",
     "orthpoly": "statacorp2023stata",
+    # compared with R / Stata on 2026-12-20; existing keys by title, by module
+    # docstring (transport_generalize) or by the default estimator (rd_*)
+    "sdem": "lesage2009introduction",
+    "gns": "elhorst2014spatial",
+    "transport_generalize": "dahabreh2020extending",
+    "HALRegressor": "benkeser2016highly",
+    "HALClassifier": "benkeser2016highly",
+    "rd_compare": "calonico2014robust,kolesar2018inference",
+    "rd_robustness_table": "calonico2014robust",
 }

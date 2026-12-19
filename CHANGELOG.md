@@ -163,6 +163,13 @@ Time series, nonparametrics, quantiles, power
 
 - `sp.design_robust_event_study` and `sp.cohort_anchored_event_study` raised
   `AttributeError` when `cluster=` named the unit column.
+- **`sp.bridge` reports failed bootstrap draws.** `dr_calib`, `surrogate_pci`
+  and `ewm_cate` dropped them in silence. They are now counted in `detail`, a
+  `RuntimeWarning` gives the number, and more than half failing raises
+  `DataInsufficient`. The standard error is the same when no draw fails.
+- **Seeds and discounts that do nothing now warn** when set:
+  `sp.causal_bandit(rng_seed=)`, `sp.offline_safe_policy(discount=)` and
+  `sp.llm_dag_propose(seed=)` with a client.
 - `sp.iv_bounds` warns when the endpoints cross under the stated `xu_sign`
   and records it in `model_info["crossed"]`. It swapped them silently. The
   numbers do not change.
@@ -180,6 +187,22 @@ Time series, nonparametrics, quantiles, power
   Well-formed commands read as before. Reported by Siwen Jin, Jiahao Zeng,
   Yanwei Sun and Zifeng Kang (Beijing University of Posts and
   Telecommunications).
+
+### Documentation
+
+- **Eleven functions now say what they compute.** Their descriptions named a
+  published method that the code does not implement. No number changes.
+  `sp.fortified_pci` and `sp.bidirectional_pci` average proximal 2SLS with a
+  confounded regression or weighting estimate; use `sp.proximal`.
+  `sp.proximal_regression` is not doubly robust. `sp.sharp_ope_unobserved`
+  returns valid bounds that are not sharp. `sp.conformal_continuous` is plain
+  split conformal, `sp.conformal_fair_ite` calibrates by group,
+  `sp.causal_dqn` is tabular, `sp.offline_safe_policy` looks one step ahead,
+  `sp.llm_annotator_correct` is regression calibration and not DSL,
+  `sp.design_robust_event_study` is the two-way fixed-effects event study, and
+  `sp.did(method="did2s")` is the 2x2 estimator (Gardner's is
+  `sp.gardner_did`, which the error message now names). The causal
+  reinforcement learning guide is rewritten and its code runs.
 
 ### Tests
 

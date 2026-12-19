@@ -32092,7 +32092,7 @@ def _build_registry() -> None:
             category="causal",
             description=(
                 "Proximal causal inference for modified treatment policies "
-                "(Park & Ying 2025). Estimates the effect of a policy that "
+                "(Olivas-Martinez, Gilbert & Rotnitzky 2025). Estimates the effect of a policy that "
                 "shifts the treatment distribution (e.g., raises the dose by 10%) "
                 "under unobserved confounding identified by PCI."
             ),
