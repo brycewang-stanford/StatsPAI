@@ -344,6 +344,16 @@ SPECS = [
                 ),
             ),
             _opt("seed", "int", 0, "Seed of the permutations"),
+            _opt(
+                "joint_bandwidth",
+                "list[float]",
+                None,
+                (
+                    "Only for statistic='entropy': bandwidths of 'x' and 'y' in the "
+                    "joint density when they differ from the marginal ones (np "
+                    "npdeptest chooses the two sets separately)"
+                ),
+            ),
         ],
         returns="KernelTestResult",
         example='sp.npindep_test("residual", "z", data=df)',

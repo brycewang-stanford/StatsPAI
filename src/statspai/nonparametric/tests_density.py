@@ -355,7 +355,8 @@ def npdens_test(
     Fan's (1994) [@fan1994testing] test: the integrated squared difference
     between the Gaussian kernel density and the fitted parametric density
     smoothed with the same kernel, without the diagonal terms. Smoothing
-    the parametric density removes the kernel bias from the comparison.
+    the parametric density removes the kernel bias from the comparison, so
+    the statistic is centred at zero under the null.
 
     Parameters
     ----------
@@ -378,14 +379,26 @@ def npdens_test(
     Returns
     -------
     KernelTestResult
-        ``statistic`` is ``n h^(1/2) I / s`` with ``s^2 = 2 int K^2 int f^2``
-        estimated; ``details["params"]`` holds the estimated parameters.
+        ``statistic`` is ``n h^(1/2) I / s`` with ``s^2 = 2 int Kc^2 int f^2``
+        estimated (``Kc`` the kernel convolved with itself);
+        ``details["params"]`` holds the estimated parameters.
 
     Notes
     -----
+    With ``fhat`` the kernel density and ``g = K_h * f`` the smoothed
+    parametric density, ``I`` is ``int (fhat - g)^2`` without the terms
+    ``i = j``: ``sum_{i != j} Kc((x_i - x_j) / h) / (n (n - 1) h)
+    + int g^2 - (2 / n) sum_i (K_h * g)(x_i)``, where ``Kc`` is the N(0, 2)
+    density and ``K_h * g`` is ``f`` smoothed twice.
+
     Normal family: mean and standard deviation (divisor ``n - 1``), closed
     form. Others: maximum likelihood with the location fixed at 0 for the
     positive families, and the smoothed density by quadrature.
+
+    R ``GoFKernel::fan.test`` (2.1.3) is not centred under the null: on
+    N(0, 1) samples tested against N(0, 1) its statistic averages -2.1 at
+    ``n = 100`` and -3.9 at ``n = 400``, so it is not a reference for this
+    function.
 
     References
     ----------
@@ -458,26 +471,31 @@ def _fan_statistic(
     v: np.ndarray, dist: str, params: Tuple[float, ...], h: float
 ) -> Tuple[float, float]:
     n = v.size
-    K = _phi((v[:, None] - v[None, :]) / h)
+    # int fhat^2 is a double sum of the kernel convolved with itself, the
+    # N(0, 2) density, and int fhat (K_h * f) the mean of f smoothed twice
+    d = (v[:, None] - v[None, :]) / h
+    K = np.exp(-0.25 * d * d) / np.sqrt(4.0 * np.pi)
     np.fill_diagonal(K, 0.0)
     pairs = n * (n - 1.0) * h
     if dist == "normal":
         s2 = params[1] ** 2 + h * h
         square = 1.0 / (2.0 * np.sqrt(np.pi * s2))
-        cross = float(np.mean(stats.norm.pdf(v, params[0], np.sqrt(s2))))
+        cross = float(np.mean(stats.norm.pdf(v, params[0], np.sqrt(s2 + h * h))))
     else:
-        square, cross = _smoothed_family(v, dist, params, h)
+        square = _smoothed_family(v, dist, params, h, "square")
+        cross = _smoothed_family(v, dist, params, np.sqrt(2.0) * h, "mean")
     raw = float(K.sum() / pairs + square - 2.0 * cross)
     s = np.sqrt(2.0 * float(np.sum(K * K)) / pairs)
     return float(n * np.sqrt(h) * raw / s), raw
 
 
 def _smoothed_family(
-    v: np.ndarray, dist: str, params: Tuple[float, ...], h: float
-) -> Tuple[float, float]:
-    """``int (K_h * f)^2`` and the mean of ``K_h * f`` over the sample, from
-    the distribution function: ``(K_h * f)(x) = int F(x + h u) u phi(u) du``
-    (integration by parts), smooth also where the density jumps."""
+    v: np.ndarray, dist: str, params: Tuple[float, ...], h: float, what: str
+) -> float:
+    """``int (K_h * f)^2`` (``what="square"``) or the mean of ``K_h * f`` over
+    the sample (``"mean"``), from the distribution function:
+    ``(K_h * f)(x) = int F(x + h u) u phi(u) du`` (integration by parts),
+    smooth also where the density jumps."""
     cdf = _FAMILIES[dist][0].cdf
     u = np.linspace(-8.0, 8.0, 241)
     w = u * _phi(u) * (u[1] - u[0]) / h
@@ -485,6 +503,8 @@ def _smoothed_family(
     def f(at: np.ndarray) -> np.ndarray:
         return np.asarray(cdf(at[:, None] + h * u[None, :], *params) @ w)
 
+    if what == "mean":
+        return float(f(v).mean())
     lo, hi = _FAMILIES[dist][0].ppf([1e-7, 1.0 - 1e-7], *params)
     lo, hi = float(lo) - 7.0 * h, float(hi) + 7.0 * h
     # a spacing of h / 3 integrates the square of a density smoothed with
@@ -492,7 +512,7 @@ def _smoothed_family(
     m = int(np.clip((hi - lo) / h * 3.0, 101, 1201))
     g = np.linspace(lo, hi, m)
     fg = f(g)
-    return float(np.sum(fg * fg) * (g[1] - g[0])), float(f(v).mean())
+    return float(np.sum(fg * fg) * (g[1] - g[0]))
 
 
 # -- independence --------------------------------------------------------
@@ -505,6 +525,7 @@ def npindep_test(
     kernel: str = "gaussian",
     n_boot: int = 399,
     seed: Optional[int] = 0,
+    joint_bandwidth: Any = None,
 ) -> KernelTestResult:
     """Test that two continuous variables (or vectors) are independent.
 
@@ -532,6 +553,11 @@ def npindep_test(
         level for independent rows. 0 reports the normal p-value.
     seed : int, optional
         Seed of the permutations.
+    joint_bandwidth : sequence of two numbers, optional
+        Only for ``statistic="entropy"``: bandwidths of ``x`` and ``y`` in
+        the joint density, when they differ from those of the marginal
+        densities (``bandwidth``). ``np::npdeptest`` chooses the two sets
+        separately by likelihood cross-validation.
 
     Returns
     -------
@@ -539,6 +565,10 @@ def npindep_test(
 
     Notes
     -----
+    ``S_rho`` equals that of ``np::npdeptest`` when ``bandwidth`` holds its
+    ``bw.data.x`` and ``bw.data.y`` and ``joint_bandwidth`` its ``bw.joint``.
+    By default the joint density uses the marginal bandwidths.
+
     ``I = mean_{i != j} Kx Ky + mean_{i != j} Kx mean_{i != j} Ky
     - (2 / n) sum_i fx_{-i}(x_i) fy_{-i}(y_i)`` with
     ``T = n (hx hy)^(1/2) I / s``, ``s^2 = 2 mean_{i != j} Kx^2 Ky^2 / (hx hy)``.
@@ -587,13 +617,27 @@ def npindep_test(
         ba, bb = ra.given(h[:kx]), rb.given(h[kx:])
     rng = np.random.default_rng(seed)
     perms = [np.arange(n)] + [rng.permutation(n) for _ in range(n_boot)]
+    if joint_bandwidth is not None and statistic != "entropy":
+        raise MethodIncompatibility(
+            f"{fn}: joint_bandwidth= applies to statistic='entropy' only.",
+            recovery_hint="Drop joint_bandwidth= or use statistic='entropy'.",
+        )
     if statistic == "entropy":
         if kx != 1 or ky != 1:
             raise MethodIncompatibility(
                 f"{fn}: statistic='entropy' needs one variable on each side.",
                 recovery_hint="Use statistic='isd' for vectors.",
             )
-        t = _entropy_joint(ra, rb, float(ba[0]), float(bb[0]), perms)
+        joint = np.array([float(ba[0]), float(bb[0])])
+        if joint_bandwidth is not None:
+            joint = np.asarray(joint_bandwidth, dtype=float).reshape(-1)
+            if joint.size != 2 or not (np.isfinite(joint).all() and np.all(joint > 0)):
+                raise MethodIncompatibility(
+                    f"{fn}: joint_bandwidth must hold two positive numbers "
+                    "(x, then y).",
+                    recovery_hint="E.g. joint_bandwidth=[0.3, 0.5].",
+                )
+        t = _entropy_joint(ra, rb, float(ba[0]), float(bb[0]), perms, joint)
         raw, asy = float(t[0]), float("nan")
     else:
         t, i = _dependence(ra, rb, ba, bb, perms)
@@ -615,7 +659,14 @@ def npindep_test(
         n_obs=n,
         n_boot=n_boot,
         boot_statistics=t[1:],
-        details={"resampling": "permutation"},
+        details={
+            "resampling": "permutation",
+            **(
+                {"joint_bandwidth": [float(v) for v in joint]}
+                if joint_bandwidth is not None
+                else {}
+            ),
+        },
         _keys=(
             ("ahmad1997testing",) if statistic == "isd" else ("granger2004dependence",)
         ),
@@ -652,19 +703,31 @@ def _dependence(
 
 
 def _entropy_joint(
-    ra: Regressors, rb: Regressors, ha: float, hb: float, perms: List[np.ndarray]
+    ra: Regressors,
+    rb: Regressors,
+    ha: float,
+    hb: float,
+    perms: List[np.ndarray],
+    joint_bw: np.ndarray,
 ) -> np.ndarray:
+    """``S_rho`` on a 100 x 100 grid for each permutation of ``y``; the joint
+    density uses the bandwidths ``joint_bw``, the marginal ones ``ha, hb``."""
     empty = np.zeros((100, 0), int)
     xa, xb = ra.x[:, 0], rb.x[:, 0]
-    ga = np.linspace(xa.min() - 5.0 * ha, xa.max() + 5.0 * ha, 100)
-    gb = np.linspace(xb.min() - 5.0 * hb, xb.max() + 5.0 * hb, 100)
+    ja, jb = float(joint_bw[0]), float(joint_bw[1])
+    wa, wb = max(ha, ja), max(hb, jb)
+    ga = np.linspace(xa.min() - 5.0 * wa, xa.max() + 5.0 * wa, 100)
+    gb = np.linspace(xb.min() - 5.0 * wb, xb.max() + 5.0 * wb, 100)
     Ka = ra.weights(np.array([ha]), ga[:, None], empty) / ha
     Kb = rb.weights(np.array([hb]), gb[:, None], empty) / hb
+    same = ja == ha and jb == hb
+    Ja = Ka if same else ra.weights(np.array([ja]), ga[:, None], empty) / ja
+    Jb = Kb if same else rb.weights(np.array([jb]), gb[:, None], empty) / jb
     cell = (ga[1] - ga[0]) * (gb[1] - gb[0])
     product = np.sqrt(np.outer(Ka.mean(axis=1), Kb.mean(axis=1)))
     out = np.zeros(len(perms))
     for b, p in enumerate(perms):
-        joint = Ka @ Kb[:, p].T / ra.n
+        joint = Ja @ Jb[:, p].T / ra.n
         out[b] = 0.5 * cell * float(np.sum((np.sqrt(joint) - product) ** 2))
     return out
 
@@ -685,8 +748,10 @@ def npsym_test(
     difference between the Gaussian kernel density of the data and that of
     the data reflected about the centre. ``statistic="entropy"`` is the
     metric entropy of the same two densities (Maasoumi and Racine 2008
-    [@maasoumi2008robust]), R ``np::npsymtest``, which reflects about the
-    median.
+    [@maasoumi2008robust]), R ``np::npsymtest``. That function standardises
+    the data and reflects them about their mean: its ``Srho`` is
+    ``center="mean"`` here with ``bandwidth`` equal to its ``bw`` times the
+    standard deviation (divisor ``n - 1``).
 
     Parameters
     ----------
