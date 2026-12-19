@@ -138,7 +138,7 @@ sp.ivreg('y ~ (d ~ z)', data=df).params['d']
 
 Validate the LATE interpretation:
 ```python
-sp.kitagawa_test(df, y='y', treatment='d', instrument='z')  # Imbens-Rubin test
+sp.kitagawa_test(df, y='y', treatment='d', instrument='z')  # Kitagawa (2015) test
 ```
 
 ## 6b. Binary, censored and count outcomes

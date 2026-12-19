@@ -1,9 +1,12 @@
 # Bridging theorems — when two methods target the same estimand
 
-> **Six 2025-2026 results proving that pairs of superficially different
-> estimators identify the same causal quantity under distinct
-> assumptions.** Running both and comparing is how you turn assumption
-> uncertainty into data-visible diagnostics.
+> **Six pairs of estimators that aim at the same quantity under different
+> assumptions.** Running both and comparing them is a check on the
+> assumptions.
+
+`sp.bridge` runs simple linear versions of each pair. They were written for
+the comparison and are not the estimators of the papers cited below, which
+supplied the idea.
 
 A bridging theorem takes two popular causal-inference methods and shows
 that — when their identifying assumptions hold — they target the *same*
@@ -18,8 +21,9 @@ proximal/surrogate long-term effects.
 
 `sp.bridge(kind=..., **kwargs)` is the unified dispatcher. It runs both
 paths, computes an agreement test on the difference, and returns a
-doubly-robust combined estimate — plus a warning if the two paths
-disagree beyond sampling error.
+precision-weighted average of the two. **The average is not doubly
+robust.** If only one path is right, the average inherits the error of the
+other in proportion to its weight.
 
 ---
 
@@ -30,7 +34,7 @@ disagree beyond sampling error.
 | `did_sc`        | DiD ≡ Synthetic Control                           | Sun, Xie & Zhang, arXiv:2503.11375 (2025)                       |
 | `ewm_cate`      | EWM ≡ CATE-max policy                             | Kato, arXiv:2510.26723 (2025)                                   |
 | `cb_ipw`        | Covariate Balancing ≡ IPW ≡ DR                    | Słoczyński, Uysal & Wooldridge, arXiv:2310.18563 (2023)         |
-| `kink_rdd`      | Bunching ≡ Kink RDD first-order expansion         | Lu, Wang, Xie, arXiv:2404.09117 (2025)                          |
+| `kink_rdd`      | Bunching ≡ Kink RDD first-order expansion         | Lu, Wang & Xie, arXiv:2404.09117 (2024)                         |
 | `dr_calib`      | Doubly-robust ≡ outcome + Riesz joint calibration | van der Laan, Luedtke & Carone, arXiv:2411.02771 (2024)         |
 | `surrogate_pci` | Long-term Surrogate Index ≡ PCI                   | Imbens, Kallus, Mao & Wang, JRSS-B 87(2) 2025; arXiv:2202.07234 |
 
@@ -53,19 +57,21 @@ The key fields:
 - `se_a`, `se_b` — their standard errors.
 - `diff`, `diff_se`, `diff_p` — difference and formal test
   `H0: estimate_a - estimate_b = 0`.
-- `estimate_dr`, `se_dr` — precision-weighted combination, the
-  recommended final number **when the agreement test does not reject**.
+- `estimate_dr`, `se_dr` — precision-weighted average of the two paths.
+  The name is historical. Its standard error treats the paths as
+  independent, although they use the same rows.
 - `path_a_name` / `path_b_name` — human-readable method names.
 - `reference` — the citation for this bridge.
 
-**Rule of thumb**: if `diff_p > 0.10`, trust the DR estimate. If
-`diff_p < 0.05`, at least one identifying assumption is violated —
-inspect the detail dict (`r.detail`) for method-specific diagnostics
-before trusting either path.
+**Rule of thumb**: if `diff_p < 0.05`, at least one identifying
+assumption is doubtful. Inspect the detail dict (`r.detail`) before
+trusting either path. A large `diff_p` is weak evidence. The test can miss
+a real difference when the standard errors are large, and both paths can be
+wrong together. Report the path whose assumptions you can defend.
 
 ---
 
-## 1. DiD ≡ Synthetic Control — Shi-Athey (2025)
+## 1. DiD and synthetic control
 
 The result: whenever (a) the classical DiD parallel-trends assumption
 *or* (b) unit-level synthetic-control weights identify the ATT, then
@@ -83,7 +89,7 @@ r = sp.bridge(
 print(f"DiD path   : {r.estimate_a:.3f} ± {r.se_a:.3f}")
 print(f"SC path    : {r.estimate_b:.3f} ± {r.se_b:.3f}")
 print(f"Agreement p: {r.diff_p:.3f}")
-print(f"DR estimate: {r.estimate_dr:.3f}")
+print(f"Average    : {r.estimate_dr:.3f}")
 ```
 
 **When to use**: You have a single (or a handful of) treated units
@@ -96,7 +102,7 @@ and the DiD residuals for a pre-trends placebo.
 
 ---
 
-## 2. EWM ≡ CATE — Ferman et al. (2025)
+## 2. EWM and CATE — after Kato (2025)
 
 Empirical Welfare Maximisation (the Kitagawa-Tetenov IPW welfare)
 and policy optimisation via CATE-plug-in identify the same optimal
@@ -116,7 +122,7 @@ models are internally consistent.
 
 ---
 
-## 3. Covariate Balancing ≡ IPW ≡ DR — Zhao-Percival (2025 v6)
+## 3. Covariate balancing and IPW — after Słoczyński, Uysal & Wooldridge (2023)
 
 Under appropriate constraint choices, covariate balancing weights,
 straight inverse-propensity weights, and augmented-IPW (doubly-robust)
@@ -132,12 +138,12 @@ r = sp.bridge(
 ```
 
 **Empirical check**: On a 400-obs synthetic DGP with true ATE = 1.5,
-`cb_ipw` recovers 1.51 / 1.46 on the two paths with DR = 1.48 — the
+`cb_ipw` recovers 1.51 / 1.46 on the two paths with average 1.48 — the
 two estimators agree within one SE.
 
 ---
 
-## 4. Bunching ≡ Kink RDD — Lu-Wang-Xie (2025)
+## 4. Bunching and kink RD — after Lu, Wang & Xie (2024)
 
 Saez (2010) showed that observed bunching at a kink point identifies
 the behavioural elasticity. Lu-Wang-Xie prove that under standard
@@ -162,14 +168,13 @@ frictions (anti-bunching, notches, etc.).
 
 ---
 
-## 5. Doubly-robust via calibration — Zhang et al. (2025)
+## 5. AIPW and calibrated AIPW — after van der Laan, Luedtke & Carone (2024)
 
-AIPW, TMLE, and DML all rely on **two** nuisance fits: an outcome
-model (regression of Y on A, X) and a Riesz representer (here, the
-propensity or its inverse). Zhang et al. show that finite-sample
-double robustness is equivalent to *jointly calibrating* the two
-fits — either via isotonic projection or via the self-tuned
-influence-function residual.
+AIPW is consistent when either the outcome regression or the propensity score
+is right, but the usual confidence interval needs both to converge fast
+enough. Van der Laan, Luedtke and Carone show that calibrating cross-fitted
+nuisances by isotonic regression keeps the interval valid when only one of
+them does.
 
 ```python
 r = sp.bridge(
@@ -179,21 +184,19 @@ r = sp.bridge(
 )
 ```
 
-**Why bother?** Without calibration, two reasonable ML fits can each
-be miscalibrated in opposite ways and cancel out the AIPW's doubly-
-robust guarantee. The bridge report makes the underlying agreement
-explicit.
+The bridge compares plain AIPW with AIPW after an isotonic step. The
+nuisances are a linear and a logistic regression without cross-fitting, so
+this is a diagnostic and not their estimator. A gap between the paths says
+that the propensity or the outcome fit is miscalibrated.
 
 ---
 
-## 6. Long-term Surrogate Index ≡ Proximal Causal Inference — Imbens-Kallus-Mao-Wang (2025)
+## 6. Surrogate index and two-arm regression — after Imbens, Kallus, Mao & Wang (2025)
 
 Surrogate indices (Athey-Chetty-Imbens-Kang, NBER WP 26463, 2019) use
-short-term measurements as proxies for long-term outcomes. Imbens,
-Kallus, Mao & Wang show that under a completeness condition, the
-surrogate-index estimand is *identical* to a proximal-causal-inference
-(PCI) estimand using the same short-term variables as proxies for an
-unobserved confounder.
+short-term measurements as proxies for long-term outcomes. Imbens, Kallus,
+Mao and Wang use short-term outcomes as proxies for a persistent unobserved
+confounder when experimental and observational data are combined.
 
 ```python
 r = sp.bridge(
@@ -203,18 +206,19 @@ r = sp.bridge(
 )
 ```
 
-**Why this matters**: You get two totally different identification
-arguments for the same number. If they agree, you can trust the
-long-term extrapolation; if they disagree, your surrogates are either
-incomplete (miss relevant confounding) or mis-selected (the bridge
-function is not identified).
+Path A fits the long-term outcome on the surrogates and covariates among the
+controls and predicts for the treated. Path B fits the same regression in
+each arm. Neither path solves a confounding bridge function, so neither
+corrects for an unobserved confounder. `sp.proximal_surrogate_index` does
+that with a linear bridge.
 
 ---
 
 ## When to reach for bridges
 
 1. **Before a PhD/prof audience**, to hedge across identification
-   frameworks — "we report the DR-combined estimate; both paths agree."
+   frameworks — "we report path A; path B, under different assumptions,
+   agrees."
 2. **In a policy report**, to show the answer is robust to methodology
    choice.
 3. **In internal A/B-testing tools**, to catch nuisance-model

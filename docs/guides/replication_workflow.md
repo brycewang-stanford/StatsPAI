@@ -401,7 +401,7 @@ As of v1.7.2, **142 estimators** are instrumented (>15× original 9-baseline):
 | `sp.rd.rdrobust`                                         | P4       |
 | `sp.cic` (Athey-Imbens 2006)                             | P7       |
 | `sp.cohort_anchored_event_study` (arXiv:2509.01829)      | P7       |
-| `sp.design_robust_event_study` (Wright 2026, 2601.18801) | P7       |
+| `sp.design_robust_event_study` (TWFE event study)        | P7       |
 | `sp.gardner_did` / `sp.did_2stage`                       | P7       |
 | `sp.harvest_did` (Borusyak et al. 2025)                  | P7       |
 | `sp.did_misclassified` (arXiv:2507.20415)                | P7       |
@@ -509,8 +509,8 @@ As of v1.7.2, **142 estimators** are instrumented (>15× original 9-baseline):
 | `sp.interference.peer_effects` (linear-in-means 2SLS)    | **P21**  |
 | `sp.bridge.dr_calib_bridge` (DR-calibration bridge)      | **P22**  |
 | `sp.bridge.cb_ipw_bridge` (IPW vs entropy-balancing)     | **P22**  |
-| `sp.causal_rl.causal_dqn` (confounding-robust Q-learning)| **P22**  |
-| `sp.causal_rl.causal_bandit` (Bareinboim-Pearl bandit)   | **P22**  |
+| `sp.causal_rl.causal_dqn` (tabular Q-learning)           | **P22**  |
+| `sp.causal_rl.causal_bandit` (best arm by simulation)    | **P22**  |
 | `sp.matrix_completion.mc_panel` (Athey et al. 2021)      | **P22**  |
 | `sp.sun_abraham` (Sun-Abraham 2021 ES)                   | **P23**  |
 | `sp.did.ddd` (Triple Differences)                        | **P23**  |
@@ -528,7 +528,7 @@ As of v1.7.2, **142 estimators** are instrumented (>15× original 9-baseline):
 | `sp.timeseries.engle_granger` (cointegration test)       | **P25**  |
 | `sp.timeseries.johansen` (cointegration rank)            | **P25**  |
 | `sp.mendelian.mr_heterogeneity` (Cochran Q / Rücker Q')  | **P25**  |
-| `sp.ope.sharp_ope_unobserved` (Kallus-Mao-Uehara 2025)   | **P26**  |
+| `sp.ope.sharp_ope_unobserved` (box bounds, not sharp)    | **P26**  |
 | `sp.ope.direct_method` (DM plug-in OPE)                  | **P26**  |
 | `sp.conformal_causal.conformal_counterfactual`           | **P26**  |
 | `sp.conformal_causal.conformal_ite_interval`             | **P26**  |

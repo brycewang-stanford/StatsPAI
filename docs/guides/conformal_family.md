@@ -13,8 +13,8 @@ a bootstrap or a Normal approximation, you don't have a coverage
 guarantee — you have a **conjecture about coverage**. Conformal
 inference replaces the conjecture with a theorem: if calibration and
 test data are exchangeable, empirical coverage hits the nominal level
-in finite samples. The ten estimators below each loosen one
-assumption of Lei-Candès 2021 to handle a real-world wrinkle.
+in finite samples. Not every function below comes with that theorem for
+the quantity you care about, so read the notes of the one you use.
 
 Every function is at top level: `sp.conformal_cate`,
 `sp.weighted_conformal_prediction`, `sp.conformal_counterfactual`,
@@ -242,13 +242,12 @@ Citation: arXiv:2604.03772 (2026).
 
 ---
 
-## 8. Counterfactual-fair conformal — `sp.conformal_fair_ite` (2025)
+## 8. Calibration by protected group — `sp.conformal_fair_ite`
 
-Adds a fairness constraint: **coverage must be the same across
-protected subgroups** (race, sex, SES). Computes calibration quantiles
-**per group and per arm** (each at `1 - alpha/2`; the half-width is their
-sum, so the interval covers the effect `Y(1) - Y(0)`, not one potential
-outcome) and reports both per-group and pooled intervals:
+Computes the calibration quantiles **per group and per arm** (each at
+`1 - alpha/2`). The half-width is their sum, so the interval covers the
+effect `Y(1) - Y(0)`. The aim is the same coverage in every protected group
+(race, sex, SES), not only on average:
 
 ```python
 r = sp.conformal_fair_ite(
@@ -261,25 +260,25 @@ print(r.group_widths)               # dict: group → interval width
 print(r.group_coverage_targets)     # dict: group → nominal coverage
 ```
 
-**When to use it**: regulated applications (healthcare, credit,
-hiring, criminal justice) where differential coverage across
-protected groups is a fairness violation on top of a statistical one.
-When a group has fewer than 5 calibration points, the estimator
-**falls back to the conservative maximum quantile across well-covered
-groups** — the per-group coverage guarantee is preserved, at the cost
-of a wider interval for the underrepresented group. If *all* groups
-are small, a `warnings.warn` is emitted and the per-group guarantee
-does not hold.
+**What it is not.** The intervals are not counterfactually fair. Two people
+with the same covariates and different groups get intervals of different
+width, because the width comes from their own group's residuals. Guldogan,
+Sarna, Li and Berger (2025) [@guldogan2025counterfactually] build prediction
+sets that do not change when the protected attribute is changed. That method
+is not implemented here.
 
-Citation: arXiv:2510.08724 (2025).
+**Small groups.** A group with fewer than 5 calibration rows in an arm gets
+the largest half-width among the other groups. This is a fallback with no
+coverage guarantee for that group. If every group is that small, the pooled
+quantile is used and a warning says so.
 
 ---
 
-## 9. Continuous-treatment dose response — `sp.conformal_continuous` (2024)
+## 9. Continuous dose as a regressor — `sp.conformal_continuous`
 
-For continuous treatment, the target is the **dose-response curve**
-`E[Y | T=t, X]` across a dose grid. Produces split-conformal bands at
-each `t` on the grid:
+Plain split conformal prediction of `Y` from the dose and the covariates. The
+band is the prediction plus or minus one calibration quantile of the absolute
+residual:
 
 ```python
 r = sp.conformal_continuous(
@@ -293,11 +292,15 @@ print(r.predictions)       # point + band at each test row's observed dose
 print(r.dose_curves)       # full curve per test row across the grid
 ```
 
-**When to use it**: dose-response analysis, e.g. drug dosing,
-fertilizer application, time-in-app. Returns a point estimate + band
-at each `(test_row, dose)` pair in the grid.
+**What the coverage means.** The band covers a new outcome with probability
+at least `1 - alpha` when the new row, dose included, is drawn like the
+training rows. The target is an outcome, not the mean `E[Y | T=t, X]`. There
+is no guarantee at a dose you set yourself, and the grid curves carry the
+same half-width everywhere, including where the data are thin.
 
-Citation: Schröder et al. (arXiv:2407.03094, 2024). [@schroder2024conformal]
+Schröder et al. (2024) [@schroder2024conformal] calibrate for the change in
+the dose distribution that an intervention causes, which is what coverage at
+a chosen dose needs. That method is not implemented here.
 
 ---
 
@@ -354,12 +357,12 @@ My nuisance models might be misspecified
   → sp.conformal_debiased_ml
 
 I need equal coverage across protected subgroups
-  → sp.conformal_fair_ite
+  → sp.conformal_fair_ite  (coverage by group, not equal intervals)
 
 ---
 
-Treatment is continuous — I want a dose-response curve
-  → sp.conformal_continuous
+Treatment is continuous — I want to predict outcomes at logged doses
+  → sp.conformal_continuous  (no guarantee at a dose you set)
 
 Units interfere within clusters (SUTVA violated inside clusters)
   → sp.conformal_interference

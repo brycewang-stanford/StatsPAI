@@ -24,7 +24,7 @@ model of Veitch, Sridhar and Blei is `sp.causal_bert`. Both estimators flag them
 | Function | Treatment type | Method |
 |----------|---------------|--------|
 | `sp.text_treatment_effect` | Text-derived (binary or continuous) | OLS with an embedding projection as adjustment (linear version of Veitch, Sridhar and Blei) |
-| `sp.llm_annotator_correct` | Binary, LLM-labelled | Hausman-style measurement-error correction (Egami et al. 2023) |
+| `sp.llm_annotator_correct` | LLM-labelled (binary, multi-class or a continuous score) | Regression calibration on a human-coded subset |
 
 ## Decision tree
 
@@ -96,61 +96,86 @@ import statspai as sp
 import pandas as pd
 import numpy as np
 
-# 10000 LLM-labelled rows; 200 hand-labelled validation rows
-T_llm = pd.Series(...)        # binary
-y     = pd.Series(...)
-human = pd.Series(...)        # NaN where unavailable; ~200 valid
+# 10,000 LLM-labelled rows, 500 of them also labelled by hand.
+# The true coefficient is 1.
+rng = np.random.default_rng(0)
+n = 10_000
+t_true = (rng.random(n) < 0.4).astype(int)
+T_llm = pd.Series(np.where(rng.random(n) < 0.2, 1 - t_true, t_true))
+y = pd.Series(1.0 * t_true + rng.normal(0, 1, n))
+human = pd.Series(np.nan, index=range(n))      # NaN where not hand-labelled
+checked = rng.choice(n, 500, replace=False)
+human.iloc[checked] = t_true[checked]
 
 result = sp.llm_annotator_correct(
     annotations_llm=T_llm,
     annotations_human=human,   # required
     outcome=y,
-    method="hausman",
+    method="auto",
 )
 
 print(result.summary())
-# LLMAnnotatorResult (experimental)
+# LLMAnnotatorResult
 # ============================================================
 #   Method            : llm_annotator_correct
 #   Estimand          : ATE
-#   Naive estimate    : 0.6445 (SE = 0.0561)
-#   Correction factor : 0.6218
-#   Corrected estimate: 1.0366 (SE = 0.0902)
-#   Validation N      : 200
-#   Agreement rate    : 0.8100
-#   P(T_obs=1|T=0)    : 0.1818
-#   P(T_obs=0|T=1)    : 0.1964
-#   SE correction     : first_order
+#   N classes         : 2
+#   Naive estimate    : 0.6071 (SE = 0.0218)
+#   Correction factor : 0.6367
+#   Corrected estimate: 0.9535 (SE = 0.0639)
+#   95% CI            : [0.8282, 1.0787]
+#   p-value           : 0.0000
+#   N obs             : 10000
+#   Validation N      : 500
+#   Agreement rate    : 0.8360
+#   P(T_obs=1|T=0)    : 0.1538
+#   P(T_obs=0|T=1)    : 0.1829
+#   SE inflation      : x1.867 (apply for validation-set-aware SE)
+#   SE correction     : delta_method
 #   Status            : experimental
 ```
 
-### How the Hausman correction works
+### How the binary correction works
 
-For OLS of `y` on a binary `T_obs`, the coefficient is attenuated by
-the misclassification rate:
-
-```
-β_obs = (1 - p_01 - p_10) · β_true
-```
-
-Estimate `p_01` and `p_10` on a hand-validated subset where both LLM
-and human labels exist, then divide:
+If the labelling error is unrelated to the outcome given the true label, the
+coefficient on the LLM label is the true one times the gap between the two
+predictive values:
 
 ```
-β_corrected = β_obs / (1 - p_01 - p_10)
+β_obs = [P(T_true=1 | T_obs=1) - P(T_true=1 | T_obs=0)] · β_true
 ```
+
+The function estimates the gap on the human-coded rows and divides by it.
+With covariates the divisor is the slope of the human label on the LLM label
+given the covariates. The error rates `p_01` and `p_10` are reported as
+diagnostics. The simpler divisor `1 - p_01 - p_10` is right only when the LLM
+label and the true label have the same variance.
+
+`method="hausman"` is the historical name of this path.
+
+### This is not design-based supervised learning
+
+Egami, Hinck, Stewart and Wei (2023) propose design-based supervised learning
+(DSL). It combines the LLM labels with the human labels in a doubly robust
+pseudo-label that uses the known probability of each document being sampled
+for human coding. It stays valid when the LLM's errors are related to the
+outcome or to the covariates. `sp.llm_annotator_correct` does not do this. It
+needs two assumptions that DSL avoids.
+
+- The LLM's error is unrelated to the outcome once the true label is given.
+- The human-coded rows are representative of the full sample.
+
+If the LLM is more often wrong for high-outcome documents, the corrected
+coefficient is biased.
 
 ### Caveats (LLM-annotator)
 
 1. **Validation set size matters**: at least 30 rows with both labels;
    ideally a few hundred for stable correction.
-2. **First-order SE correction**: we inflate the SE by the same factor
-   but ignore the additional uncertainty from estimating `p_01` /
-   `p_10` from the validation set. Inflate manually if you need
-   conservative inference.
-3. **Binary treatment only** in v1.6. Continuous-treatment correction
-   (regression-calibration) is on the roadmap.
-4. **If `1 - p_01 - p_10 ≤ 0`** the LLM has no information about the
+2. **Standard errors**: the reported SE includes the sampling noise of the
+   validation quantities by the delta method. `bootstrap=True` resamples
+   both parts of the sample instead.
+3. **If `1 - p_01 - p_10 ≤ 0`** the LLM has no information about the
    true label and the function raises `IdentificationFailure`.
 
 ## For Agents

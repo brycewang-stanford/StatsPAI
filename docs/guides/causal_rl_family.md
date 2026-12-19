@@ -1,220 +1,274 @@
-# Causal reinforcement learning — the full family
+# Causal reinforcement learning family
 
-> **When your decisions today change the data you learn from tomorrow**,
-> classical causal methods break: propensity scores mutate, confounders
-> drift, reward is delayed.  Causal RL bridges the gap.  StatsPAI v1.4
-> ships bandit, MDP, offline-safe, confounding-robust deep-Q, and a
-> benchmark suite — all under a consistent API.
+StatsPAI has six small functions for learning and evaluating policies from
+logged decisions. They are tabular or linear, they run in seconds, and each
+one computes something you could write down in a line or two.
 
-This guide is for applied economists and decision-support engineers
-deciding between classical causal inference and RL-style sequential
-policy learning.  Every function below lives at top level:
-`sp.causal_bandit`, `sp.causal_dqn`, `sp.counterfactual_policy_optimization`,
-`sp.structural_mdp`, `sp.offline_safe_policy`, `sp.causal_rl_benchmark`.
+**None of them corrects for an unobserved confounder.** If the logged action
+depends on something that also moves the reward and is not in the state
+columns, the output is as biased as the log. The papers cited below study
+harder versions of these problems. They are related work and their algorithms
+are not implemented here.
+
+| Function | What it computes |
+|---|---|
+| `sp.causal_bandit` | Draws `n_samples` rewards per arm from a function you supply and returns the arm with the largest mean |
+| `sp.causal_dqn` | Tabular value iteration on logged transitions, with a discount you can shrink |
+| `sp.offline_safe_policy` | In each state, the logged action with the best mean reward among those whose mean cost is within a limit |
+| `sp.counterfactual_policy_optimization` | The value of one given policy under a linear reward regression |
+| `sp.structural_mdp` | Linear transition and reward equations by least squares, and rollouts from them |
+| `sp.causal_rl_benchmark` | Simulated logs with a known best one-step action |
+
+For an effect with a standard error, use another part of the library.
+`sp.aipw` and `sp.dml` estimate effects of a one-time treatment, `sp.ope`
+evaluates policies with importance weights, and `sp.policy_tree` learns an
+assignment rule from doubly robust scores. `sp.sharp_ope_unobserved` gives
+bounds when the logging probabilities may be wrong.
+
+Every code block on this page runs in order, from top to bottom.
 
 ---
 
-## When to reach for causal RL (vs one-shot causal inference)
+## A confounded log to work with
 
-| Your problem looks like…                                              | Right tool                      |
-|-----------------------------------------------------------------------|---------------------------------|
-| "Did treatment X affect outcome Y once?" (one time period, no follow-up) | Classical causal (`sp.did`, `sp.iv`, …) |
-| "Under which context should we assign A or B?" (contextual, one shot) | `sp.causal_bandit`              |
-| "Best multi-step policy, offline data, no confounders"                | Standard RL (outside StatsPAI)  |
-| "Multi-step policy + unobserved confounders"                          | `sp.causal_dqn`                 |
-| "Multi-step policy + safety constraint"                               | `sp.offline_safe_policy`        |
-| "Off-policy evaluation of a stochastic policy"                        | `sp.counterfactual_policy_optimization` |
-| "General structural MDP with causal interpretation"                   | `sp.structural_mdp`             |
+`sp.causal_rl_benchmark` simulates five designs. Only two of them are
+confounded, whatever the names say.
 
----
-
-## Causal bandit — `sp.causal_bandit` (Bareinboim-Pearl 2015)
-
-Contextual bandit that respects a causal DAG: certain arms are
-causally linked to context variables, so pulling arm `A` with context
-`X` reveals information about arm `A'` in that same context.  Standard
-contextual bandits ignore this and waste samples.
+| `name` | Actions | Hidden variable |
+|---|---|---|
+| `confounded_bandit` | 2 arms | moves the action and the reward |
+| `confounded_targeting` | treat or not, three segments | moves the action and the reward |
+| `confounded_dosage` | 5 doses at random | moves the reward only |
+| `confounded_pricing` | 5 prices at random | moves the reward only |
+| `confounded_routing` | 2 actions at random, three states | none |
 
 ```python
+import numpy as np
+import pandas as pd
+import statspai as sp
+
+bench = sp.causal_rl_benchmark(
+    name="confounded_bandit", n_episodes=4000, confounding_strength=0.8, seed=0
+)
+log = bench.transitions
+print(log.columns.tolist())
+print(bench.optimal_policy, bench.optimal_value)
+print(log.groupby("action")["reward"].mean())
+```
+
+`optimal_policy` and `optimal_value` refer to the reward one step ahead. The
+function only simulates. It runs no algorithm on the data and reports no
+regret, so a comparison of methods is yours to write. The last line shows the
+problem. The gap between the two logged means is not the effect of the arm,
+because the hidden variable moved both.
+
+---
+
+## `sp.causal_bandit`: compare arms by simulation
+
+You supply `reward_fn(arm, context)`. The function calls it `n_samples` times
+for each arm and averages.
+
+```python
+rng = np.random.default_rng(0)
+effect = {"A": 0.0, "B": 0.3, "C": 0.5}
+
+
 def reward_fn(arm, context):
-    # user-supplied: returns noisy reward for this arm × context
-    ...
+    bonus = 0.2 if context["age_group"] == "young" and arm == "B" else 0.0
+    return effect[arm] + bonus + rng.normal(0, 1)
+
 
 r = sp.causal_bandit(
     arms=["A", "B", "C"],
     reward_fn=reward_fn,
-    context={"age_group": "young"},
-    n_samples=1000,
+    context={"age_group": "old"},
+    n_samples=2000,
 )
-r.best_arm              # arm with highest posterior mean reward
-r.regret_curve          # cumulative regret over samples
+print(r.arm_labels[r.optimal_arm])
+print(r.expected_rewards)
 ```
 
-Reference: Bareinboim, Forney, Pearl (2015), *NeurIPS*.
+The answer is causal only if `reward_fn` draws the reward under an
+intervention on the arm. Wrapping a confounded log in `reward_fn` reproduces
+the confounding. The draws are fixed in advance, so nothing here explores
+adaptively. `rng_seed` has no effect (a nonzero value warns). Seed the
+generator inside `reward_fn`, as above.
+
+Bareinboim, Forney and Pearl (2015) [@bareinboim2015bandits] study an agent
+that learns online under unobserved confounding and conditions on the arm it
+was inclined to choose. That is a different problem.
 
 ---
 
-## Causal DQN — `sp.causal_dqn` (Fu-Zhou 2025)
+## `sp.causal_dqn`: tabular value iteration
 
-Deep Q-learning with a confounding-robust update rule.  Given offline
-trajectories `(state, action, reward, next_state)` possibly collected
-under an *unknown* logging policy, `causal_dqn` learns a Q-function
-that is robust to bias from unobserved confounders in the logging
-policy, bounded by `gamma_bound`.
+There is no neural network. The function builds the table of mean rewards and
+transition frequencies by state and action, then iterates the Bellman update
+with discount `discount * (1 - gamma_bound)`.
 
 ```python
+routing = sp.causal_rl_benchmark(name="confounded_routing", n_episodes=3000, seed=1)
+trans = routing.transitions
 r = sp.causal_dqn(
-    data=offline_trajectories,
-    state="s_vec", action="a", reward="r", next_state="s_next_vec",
-    gamma_bound=0.1,        # upper bound on confounding strength
-    discount=0.95,
-    n_iter=200,
-    lr=0.05,
+    trans,
+    state="state",
+    action="action",
+    reward="reward",
+    next_state="next_state",
+    gamma_bound=0.0,
+    discount=0.9,
+    n_iter=3000,
 )
-r.policy                     # learned greedy policy
-r.q_values                   # Q̂(s, a)
-r.confounding_sensitivity    # worst-case Q-value shift
+print(r.q_table.round(2))
+print(r.policy)
+print(r.final_bellman_error)
 ```
 
-**Why this over vanilla DQN**: vanilla DQN trained on confounded offline
-data will happily converge to a Q-function that is biased in the direction
-of the logging policy's mistakes.  `causal_dqn` explicitly caps how much
-the confounding can distort Q and returns a sensitivity range.
+`gamma_bound` makes the policy more short-sighted. It is not a bound on
+confounding, and moving it does not tell you how sensitive the answer is to a
+hidden variable. Check `final_bellman_error` for convergence, and use a
+smaller table if many state and action pairs are rare. `seed` has no effect
+because the update is deterministic.
 
-Citation: Li, Zhang & Bareinboim (2025), arXiv:2510.21110.
+Li, Zhang and Bareinboim (2025) [@li2025confounding] replace the Bellman
+target by a worst-case lower bound and fit it with a deep network. Their
+bound charges the worst reward and the worst next state with the probability
+that the logged action differed from the evaluated one.
 
 ---
 
-## Offline-safe policy — `sp.offline_safe_policy` (Chemingui et al. 2025)
-
-Same spirit as causal DQN, with an added **cost constraint**: the
-learned policy must have expected cost below `cost_threshold` with
-high probability.  Critical for RL in healthcare, robotics, pricing.
+## `sp.offline_safe_policy`: best action under a cost limit
 
 ```python
+rng = np.random.default_rng(2)
+n = 3000
+s = rng.integers(0, 3, n)
+a = rng.integers(0, 3, n)
+safe_log = pd.DataFrame(
+    {
+        "s": s,
+        "a": a,
+        "r": 0.5 * a + 0.1 * s + rng.normal(0, 0.5, n),
+        "c": 0.25 * a + rng.normal(0, 0.1, n),
+    }
+)
 r = sp.offline_safe_policy(
-    data=offline_trajectories,
-    state="s", action="a", reward="r", cost="c",
-    cost_threshold=0.5,
-    discount=0.95,
-    n_iter=100,
+    safe_log, state="s", action="a", reward="r", cost="c", cost_threshold=0.3
 )
-r.safe_policy               # the safe, reward-maximising policy
-r.cost_estimate             # estimated cost + its upper CI bound
-r.reward_estimate
+print(r.policy)
+print(r.expected_reward, r.expected_cost, r.feasible)
 ```
 
-Internally uses a Lagrangian dual-ascent on `reward − λ · cost` with
-the Lagrange multiplier driven to satisfy the constraint on the
-validation split.
+In each state the function keeps the actions whose mean cost is at most
+`cost_threshold` and takes the one with the largest mean reward. If no action
+qualifies it takes the cheapest. `feasible` refers to the cost averaged over
+states, so check the cell means when one state has no action within the limit.
+The limit applies to sample means, with no allowance for their noise.
 
-Citation: Chemingui et al. (2025), arXiv:2510.22027.
+The rule looks one step ahead. `discount`, `n_iter` and `seed` have no effect,
+and a `discount` other than the default warns. Chemingui et al. (2025)
+[@chemingui2025online] learn a multi-step policy under a limit on the
+cumulative cost, which this function does not do.
 
 ---
 
-## Counterfactual policy optimisation — `sp.counterfactual_policy_optimization`
+## `sp.counterfactual_policy_optimization`: value of a given policy
 
-Evaluate a *candidate* policy on historical off-policy data, using
-importance sampling + doubly-robust correction:
+Despite the name, nothing is optimised. The function regresses the reward on
+the state and the action, keeps each row's residual, and replaces the logged
+action by `target_policy(state)`.
 
 ```python
+rng = np.random.default_rng(3)
+state = rng.normal(0, 1, 4000)
+action = 0.5 * state + rng.normal(0, 1, 4000)
+hist = pd.DataFrame(
+    {"s": state, "a": action, "r": 1.0 + 0.4 * state + 2.0 * action + rng.normal(0, 1, 4000)}
+)
 r = sp.counterfactual_policy_optimization(
-    data=historical,
-    state="context",
-    action="action_taken",
-    reward="reward_observed",
-    target_policy=lambda state: 0.8 if state > 0 else 0.2,   # π(a=1|s)
-    noise_sd=1.0,
+    hist, state="s", action="a", reward="r", target_policy=lambda s: 1.0
 )
-r.estimated_value            # V̂(π) on the target policy
-r.se_value
+print(r.expected_value_logged, r.expected_value_target, r.improvement)
 ```
 
-**Use case**: "If we had always used policy π, what reward would we have
-gotten?" — the evaluation half of OPE.  Pairs well with `sp.OPEResult`
-which exposes IPS/SNIPS/DR variants.
+The improvement equals the action coefficient times the mean change in the
+action. Here it is close to 2, the true coefficient, because the logged action
+depends only on the state. The reading requires a reward that is linear in the
+state and the action. There are no importance weights, no doubly robust
+correction and no standard error. `noise_sd` has no effect. `sp.ope` has the
+importance-weighted and doubly robust evaluators for discrete actions.
 
 ---
 
-## Structural MDP — `sp.structural_mdp`
+## `sp.structural_mdp`: linear model and rollouts
 
-Fits a general parametric Markov decision process from trajectories,
-with explicit causal semantics: transitions, rewards, and policies are
-all exposed as structural equations.  Useful when you want to *simulate*
-counterfactual trajectories under a different policy.
+The function fits the next state and the reward as linear functions of the
+state and the action, by least squares without intercepts. Centre the columns
+first if their means are not zero.
 
 ```python
-r = sp.structural_mdp(
-    data=trajectories,
-    state_cols=["health", "activity"],
-    action_cols=["treatment"],
+rng = np.random.default_rng(4)
+rows = []
+for patient in range(200):
+    h = rng.normal()
+    for t in range(10):
+        d = rng.normal()
+        h_next = 0.8 * h + 0.5 * d + rng.normal(0, 0.3)
+        rows.append((patient, t, h, d, h - 0.1 * d + rng.normal(0, 0.1), h_next))
+        h = h_next
+panel = pd.DataFrame(
+    rows, columns=["patient", "t", "health", "dose", "utility", "health_next"]
+)
+
+mdp = sp.structural_mdp(
+    panel,
+    state_cols=["health"],
+    action_cols=["dose"],
     reward="utility",
-    next_state_cols=["health_next", "activity_next"],
-    time="t", trajectory="patient_id",
+    next_state_cols=["health_next"],
 )
-r.transition_model           # P̂(s' | s, a)
-r.reward_model               # R̂(s, a)
-r.simulate(policy=my_policy) # counterfactual trajectories
-```
-
----
-
-## Benchmark: `sp.causal_rl_benchmark`
-
-Reproducible synthetic DGPs to stress-test causal RL algorithms:
-
-```python
-bench = sp.causal_rl_benchmark(
-    name="confounded_bandit",       # or "dosage" / "pricing" / "targeting"
-    n_episodes=1000,
-    confounding_strength=0.5,
-    seed=0,
+print(mdp.A, mdp.B, mdp.reward_coef)
+path = mdp.counterfactual_rollout(
+    initial_state=np.array([0.0]), policy=lambda s: np.array([1.0]), horizon=5
 )
-bench.regret_curves    # dict: algorithm → regret over time
-bench.best             # algorithm with lowest cumulative regret
+print(path)
 ```
 
-Reference: Cunha, Liu, French & Mian (2025), arXiv:2512.18135 — a
-canonical unified causal-RL benchmark taxonomy.
+The rollout follows the fitted mean equations without noise. The coefficients
+have a causal reading when the logged action depends on nothing outside the
+state columns that also moves the next state or the reward.
 
 ---
 
-## Decision guide
+## Choosing
 
-```
-Single-step, observational:
-  With context                → sp.causal_bandit
-  Policy evaluation only      → sp.counterfactual_policy_optimization
+- You can sample rewards under each arm: `sp.causal_bandit`.
+- You have a log with few discrete states and want a multi-step policy:
+  `sp.causal_dqn` with `gamma_bound=0`.
+- You have a log with a cost column and one decision per row:
+  `sp.offline_safe_policy`.
+- You want the value of one policy with a continuous action:
+  `sp.counterfactual_policy_optimization`.
+- You want to simulate paths from a linear model: `sp.structural_mdp`.
+- You suspect an unobserved confounder: none of these. With an instrument use
+  `sp.iv`, with proxies `sp.proximal`, and otherwise report a sensitivity
+  analysis such as `sp.sharp_ope_unobserved` or `sp.sensemakr`.
 
-Multi-step, offline data:
-  No confounding              → (use a general RL library; StatsPAI is
-                                 not trying to replace stable-baselines3)
-  Confounding (bounded)       → sp.causal_dqn
-  Safety constraint           → sp.offline_safe_policy
-  Want to simulate counterfactuals → sp.structural_mdp
+## Checks worth running
 
-Benchmarking / compare algorithms:
-  → sp.causal_rl_benchmark
-```
+1. Evaluate the logging policy itself. With
+   `sp.counterfactual_policy_optimization` the value of the logged actions is
+   `expected_value_logged`, which equals the mean logged reward.
+2. Run your pipeline on `confounded_bandit` at several values of
+   `confounding_strength` and compare the chosen action with
+   `optimal_policy`. This shows how fast a method that ignores the hidden
+   variable goes wrong.
+3. Count the rows behind each state and action pair before you trust a table.
 
----
+## References
 
-## Sanity checks specific to causal RL
-
-1. **Policy value calibration**: run `sp.counterfactual_policy_optimization`
-   on the logging policy and check that the estimate lines up with the
-   observed average reward.
-2. **Confounding sensitivity** (`causal_dqn` only): plot `r.q_values` at
-   `gamma_bound ∈ {0, 0.1, 0.5, 1.0}`.  Flat lines = robust; big swings =
-   your answer depends on the confounding assumption.
-3. **Safety constraint slack** (`offline_safe_policy` only): if the
-   returned policy has `cost_estimate` right at `cost_threshold`, widen
-   the threshold and check if reward jumps — you may be over-constrained.
-4. **Benchmark sanity**: before trusting a custom pipeline on real data,
-   run it against `sp.causal_rl_benchmark(name="confounded_bandit")` and
-   verify regret scales as expected with `confounding_strength`.
-
----
-
-*Current for StatsPAI ≥ 1.5.0.  Full list via `sp.list_functions()` —
-all causal-RL functions are tagged `rl` and `causal`.*
+- Bareinboim, Forney and Pearl (2015) [@bareinboim2015bandits]
+- Chemingui, Deshwal, Fern, Nguyen-Tang and Doppa (2025) [@chemingui2025online]
+- Cunha, Liu, French and Mian (2025), a survey [@cunha2025unifying]
+- Li, Zhang and Bareinboim (2025) [@li2025confounding]

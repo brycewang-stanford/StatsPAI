@@ -2,9 +2,10 @@
 
 > **When you cannot observe the confounder**, Proximal Causal Inference (PCI) uses
 > two *proxies* of the unobserved confounder to identify the ATE.  StatsPAI
-> ships the base estimator plus four 2025-2026 frontier variants that are
-> robust to bridge-function misspecification, policy-level interventions,
-> bidirectional confounding, and short→long-term extrapolation.
+> ships the base estimator plus variants for shift policies, for a pair of
+> negative controls and for short→long-term extrapolation. Two further
+> functions average the base estimate with a regression or weighting
+> estimate. They are kept for compatibility and are not recommended.
 
 This guide walks through the whole PCI family with a single running example
 and tells you which variant to reach for in which situation.  Every function
@@ -57,55 +58,48 @@ Pu, Miao, Kennedy, Tchetgen (2024), *JASA*.
 
 ---
 
-## Fortified PCI — `sp.fortified_pci` (Yang & Schwartz, 2025)
+## `sp.fortified_pci` and `sp.bidirectional_pci`: averages, not robust estimators
 
-Standard PCI fails hard when either bridge is misspecified.  **Fortified PCI**
-adds a stability constraint: at each proxy choice, we fit both bridges with a
-shared penalty that drives the solution toward an *overlap region* where both
-moments are jointly satisfied.  Empirically this is the PCI variant most
-robust to moderate bridge-function misspecification (Yu, Shi & Tchetgen
-Tchetgen 2025 Tables 2-4).
+Both functions take the two-stage least squares estimate of the linear
+outcome bridge, the same one as `sp.proximal`, and average it with a second
+estimate at equal weights.
 
-```python
-r = sp.fortified_pci(
-    data=df, y="Y", treat="D",
-    proxy_z=["Z"], proxy_w=["W"],
-    covariates=["X1", "X2"],
-)
-```
+| Function | Second estimate |
+|---|---|
+| `sp.fortified_pci` | OLS of `Y` on `D`, `Z` and `X` |
+| `sp.bidirectional_pci` | inverse propensity weighting with a logit on `Z` and `X` |
 
-**When to reach for it**: your point estimate from `sp.proximal` moves
-noticeably when you add/remove a single covariate, or when `bridge="linear"`
-vs `bridge="loglinear"` give very different answers.
+Neither second estimate removes an unobserved confounder, so the average
+keeps half of its bias. In a simulation with a true effect of 1.50, 200,000
+rows and valid proxies, the naive difference in means was 2.32 and
+`sp.proximal` gave 1.50. `sp.fortified_pci` and `sp.bidirectional_pci` both
+gave 1.65. The averages are not doubly robust. Use `sp.proximal`.
 
-Citation: Yu, Shi & Tchetgen Tchetgen (2025), arXiv:2506.13152.
+The papers with these names do something else, and StatsPAI does not
+implement them.
 
----
-
-## Bidirectional PCI — `sp.bidirectional_pci` (Shi, Miao & Tchetgen, 2025)
-
-Standard PCI solves the **outcome bridge** (regress `Y` on `D, W, X`) and
-then inverts via `Z`.  Bidirectional PCI fits the outcome bridge *and* the
-treatment bridge *simultaneously* in a single two-way regression, which:
-
-1. Reduces finite-sample bias when either bridge is weakly identified.
-2. Produces a natural doubly-robust GMM-style objective.
-3. Makes the identification assumptions symmetric — useful when you cannot
-   decide which proxy is `Z` and which is `W`.
-
-```python
-r = sp.bidirectional_pci(
-    data=df, y="Y", treat="D",
-    proxy_z=["Z"], proxy_w=["W"],
-    covariates=["X1", "X2"],
-)
-```
-
-Citation: Min, Zhang & Luo (2025), arXiv:2507.13965.
+- Yu, Shi and Tchetgen Tchetgen (2025) [@yu2025fortified] handle many
+  treatment proxies of which only some are valid, with bridge functions that
+  hold when enough of them are, and multiply robust estimating equations.
+- Min, Zhang and Luo (2025) [@min2025regression] estimate two effects when
+  the treatment affects the outcome and the outcome affects the treatment,
+  with one two-stage least squares regression per direction.
 
 ---
 
-## PCI for modified treatment policies — `sp.pci_mtp` (Park & Ying, 2025)
+## `sp.proximal_regression`: linear bridge plus a weighted residual
+
+This function adds an inverse-propensity-weighted residual to the linear
+bridge estimate. It looks like the proximal doubly robust estimator of Cui et
+al. (2024) but uses an ordinary propensity score `P(D=1 | Z, X)` where they
+use a treatment bridge. It is right when the linear outcome bridge is right
+and has no protection when the bridge is wrong. Its standard error treats the
+bridge as known and ran 6% to 11% too small in simulations. `sp.proximal`
+has standard errors that account for the first stage.
+
+---
+
+## PCI for modified treatment policies — `sp.pci_mtp` (Olivas-Martinez, Gilbert & Rotnitzky, 2025)
 
 Suppose you do not want the ATE under a static "`D=1` vs `D=0`" contrast;
 you want the effect of *shifting* the treatment distribution by some
@@ -179,7 +173,8 @@ r = sp.proximal_surrogate_index(
 )
 ```
 
-This is also available as the `surrogate_pci` bridge in `sp.bridge` — see
+The `surrogate_pci` comparison in `sp.bridge` is a different calculation. It
+fits two linear surrogate regressions and solves no bridge function. See
 [Bridging theorems](bridging_theorems.md).
 
 Citation: Imbens, Kallus, Mao & Wang (2025). "Long-term Causal Inference
@@ -220,11 +215,9 @@ print(ranks.w_table)   # best W candidates
 Got exactly one Z and one W, bridges look roughly linear
   → sp.proximal (default)
 
-Bridges sensitive to specification choice
-  → sp.fortified_pci
-
-Unsure which proxy should play Z vs W
-  → sp.bidirectional_pci
+Estimate sensitive to the specification or to the choice of proxies
+  → report sp.proximal under each choice (no function here is robust
+    to a wrong bridge or to invalid proxies)
 
 Continuous treatment / want "shift policy" effect
   → sp.pci_mtp(delta=...)
