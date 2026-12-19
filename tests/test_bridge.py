@@ -142,3 +142,91 @@ def test_bridge_kink_rdd():
 def test_bridge_unknown_kind_raises():
     with pytest.raises(ValueError, match="Unknown bridge"):
         sp.bridge(kind="not_a_bridge", data=pd.DataFrame())
+
+
+def _few_treated(n_treated: int, n: int) -> pd.DataFrame:
+    rng = np.random.default_rng(11)
+    d = np.zeros(n, dtype=int)
+    d[:n_treated] = 1
+    x = rng.standard_normal(n)
+    s = x + d + rng.standard_normal(n)
+    y = x + 2.0 * d + s + rng.standard_normal(n)
+    return pd.DataFrame({"y": y, "treat": d, "x1": x, "s1": s})
+
+
+def test_bridge_dr_calib_counts_failed_bootstrap_draws():
+    """A resample without a treated row cannot be fitted. The count in
+    ``detail`` is the number of such resamples, replayed here from the
+    same seed."""
+    n, n_boot, seed = 40, 200, 5
+    df = _few_treated(3, n)
+    rng = np.random.default_rng(seed)
+    lost = sum(
+        df["treat"].to_numpy()[rng.integers(0, n, size=n)].sum() == 0
+        for _ in range(n_boot)
+    )
+    assert 0 < lost < n_boot / 2
+    with pytest.warns(RuntimeWarning, match=rf"{lost}/{n_boot} bootstrap replicates"):
+        res = sp.bridge(
+            kind="dr_calib",
+            data=df,
+            y="y",
+            treat="treat",
+            covariates=["x1"],
+            n_boot=n_boot,
+            seed=seed,
+        )
+    assert res.detail["n_boot"] == n_boot
+    assert res.detail["n_boot_aipw_failed"] == lost
+    assert res.detail["n_boot_calibrated_failed"] == lost
+    assert sum(res.detail["boot_errors"].values()) == 2 * lost
+    assert np.isfinite(res.se_a) and np.isfinite(res.se_b)
+
+
+def test_bridge_dr_calib_reports_zero_failures(cross_section):
+    res = sp.bridge(
+        kind="dr_calib",
+        data=cross_section,
+        y="y",
+        treat="treat",
+        covariates=["x1", "x2", "x3"],
+        n_boot=20,
+    )
+    assert res.detail["n_boot_aipw_failed"] == 0
+    assert res.detail["n_boot_calibrated_failed"] == 0
+    assert res.detail["boot_errors"] == {}
+
+
+def test_bridge_surrogate_refuses_when_most_draws_fail():
+    """Four treated and four control rows with one surrogate and one
+    covariate is the smallest sample path B accepts (four rows per arm), so
+    a resample works only when it draws exactly four of each: probability
+    C(8, 4) / 2**8 = 0.27."""
+    df = _few_treated(4, 8)
+    with pytest.raises(sp.exceptions.DataInsufficient, match="bootstrap draws failed"):
+        sp.bridge(
+            kind="surrogate_pci",
+            data=df,
+            long_term="y",
+            short_term=["s1"],
+            treat="treat",
+            covariates=["x1"],
+            n_boot=200,
+        )
+
+
+def test_bridge_bootstrap_does_not_swallow_programming_errors():
+    from statspai.bridge.core import _bootstrap_paths
+
+    def broken(idx):
+        raise TypeError("not a failed draw")
+
+    with pytest.raises(TypeError, match="not a failed draw"):
+        _bootstrap_paths(
+            {"a": broken},
+            (1.0,),
+            n=5,
+            n_boot=3,
+            rng=np.random.default_rng(0),
+            label="test",
+        )

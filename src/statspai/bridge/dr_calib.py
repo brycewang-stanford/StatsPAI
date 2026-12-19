@@ -2,11 +2,17 @@
 Bridge: Doubly Robust via Calibration (van der Laan, Luedtke & Carone 2024,
 arXiv 2411.02771).
 
-Standard AIPW is asymptotically doubly robust. van der Laan et al. show that
-finite-sample double robustness requires *jointly calibrating* the
-outcome regression and the Riesz representer (propensity score). The
-"bridge" here is between vanilla AIPW (path A) and calibrated AIPW
-(path B); large differences indicate that miscalibration is biting.
+AIPW is consistent when either the outcome regression or the propensity
+score is right, but its normal limit usually needs both to converge fast
+enough. van der Laan et al. show that calibrating the cross-fitted
+nuisances by isotonic regression keeps the normal limit when only one of
+them does.
+
+This bridge compares plain AIPW (path A) with AIPW after an isotonic step
+(path B). It is a diagnostic in that spirit, not their calibrated DML
+estimator: the nuisances are linear and logistic fits without
+cross-fitting, the outcome fits are calibrated within their own arm only,
+and the standard errors come from a row bootstrap.
 """
 
 from __future__ import annotations
@@ -17,7 +23,13 @@ import numpy as np
 import pandas as pd
 
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
-from .core import BridgeResult, _agreement_test, _dr_combine, _register
+from .core import (
+    BridgeResult,
+    _agreement_test,
+    _bootstrap_paths,
+    _dr_combine,
+    _register,
+)
 
 
 def _isotonic_calibrate(scores: np.ndarray, target: np.ndarray) -> np.ndarray:
@@ -67,8 +79,8 @@ def dr_calib_bridge(
         ps = LogisticRegression(max_iter=1000).fit(Xi, Di).predict_proba(Xi)[:, 1]
         ps = np.clip(ps, 0.02, 0.98)
         if calibrate:
-            # Isotonic calibration of (mu1 + (Y-mu1)/ps) on Y for treated
-            # and same for controls — Zhang 2025 calibration step.
+            # Isotonic regression of Y on the fitted outcome within each
+            # arm, and of D on the fitted propensity over all rows.
             mu1_cal = mu1.copy()
             mu0_cal = mu0.copy()
             try:
@@ -95,20 +107,19 @@ def dr_calib_bridge(
     ate_cal = _aipw_one(Y, D, X, calibrate=True)
 
     # Bootstrap SE
-    boot_a = np.full(n_boot, np.nan)
-    boot_c = np.full(n_boot, np.nan)
-    for b in range(n_boot):
-        idx = rng.integers(0, n, size=n)
-        try:
-            boot_a[b] = _aipw_one(Y[idx], D[idx], X[idx], calibrate=False)
-        except Exception:
-            pass
-        try:
-            boot_c[b] = _aipw_one(Y[idx], D[idx], X[idx], calibrate=True)
-        except Exception:
-            pass
-    se_a = _bootstrap_se(boot_a, label="bridge.dr_calib")
-    se_c = _bootstrap_se(boot_c, label="bridge.dr_calib")
+    boot, boot_info = _bootstrap_paths(
+        {
+            "aipw": lambda i: _aipw_one(Y[i], D[i], X[i], calibrate=False),
+            "calibrated": lambda i: _aipw_one(Y[i], D[i], X[i], calibrate=True),
+        },
+        (ate_aipw, ate_cal),
+        n=n,
+        n_boot=n_boot,
+        rng=rng,
+        label="bridge.dr_calib",
+    )
+    se_a = _bootstrap_se(boot["aipw"], label="bridge.dr_calib")
+    se_c = _bootstrap_se(boot["calibrated"], label="bridge.dr_calib")
 
     diff, diff_se, diff_p = _agreement_test(ate_aipw, se_a, ate_cal, se_c)
     est_dr, se_dr = _dr_combine(ate_aipw, se_a, ate_cal, se_c, diff_p)
@@ -127,7 +138,7 @@ def dr_calib_bridge(
         estimate_dr=est_dr,
         se_dr=se_dr,
         n_obs=n,
-        detail={},
+        detail=boot_info,
         reference="van der Laan, Luedtke & Carone (2024), arXiv 2411.02771",
     )
     try:

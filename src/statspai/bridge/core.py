@@ -9,20 +9,27 @@ identifying assumptions fails.
 
 This module ships a unified ``sp.bridge(kind=..., ...)`` dispatcher
 that runs both paths, performs an agreement test on the difference,
-and reports a doubly-robust point estimate (a precision-weighted
-average of the two paths when they agree; a warning otherwise).
+and reports a combined number (a precision-weighted average of the two
+paths when they agree; path A and a warning otherwise).
+
+The paths are short linear versions written for the comparison. They are
+not the estimators of the papers each bridge cites. The combined number
+is stored as ``estimate_dr``, but averaging two estimators does not make
+the result doubly robust: if one path is biased, the average carries that
+bias in proportion to the weight of the path.
 """
 
 from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Tuple
+from typing import Any, Callable, Dict, Sequence, Tuple
 
 import numpy as np
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import DataInsufficient
 
 # Registered bridge implementations. New bridges register themselves at
 # import time by inserting (kind, callable) into _BRIDGES.
@@ -59,18 +66,25 @@ class BridgeResult(ResultProtocolMixin):
     se_a, se_b : float
         Standard errors from each path.
     diff, diff_se, diff_p : float
-        Difference, its SE (assuming independence; conservative when
-        the two paths share data), and the two-sided p-value for
+        Difference, its SE (computed as if the paths were independent,
+        which overstates it when they are positively correlated, the
+        usual case on shared data), and the two-sided p-value for
         H0: paths agree.
     estimate_dr : float
-        Doubly-robust combined estimate (precision-weighted average
-        when agreement_p > 0.05; falls back to ``estimate_a`` with a
-        warning otherwise).
+        Combined estimate: the precision-weighted average when
+        ``diff_p > 0.05``, ``estimate_a`` with a warning otherwise. The
+        name is historical. The average has no double-robustness
+        property.
     se_dr : float
-        SE of ``estimate_dr``.
+        SE of ``estimate_dr``, again as if the paths were independent.
+        For the average that understates it when the paths are
+        positively correlated.
     n_obs : int
     detail : dict
-        Extra path-specific metadata.
+        Extra path-specific metadata. For ``dr_calib``, ``surrogate_pci``
+        and ``ewm_cate`` it counts the bootstrap draws each path lost
+        (``n_boot_<path>_failed``) and lists the distinct reasons
+        (``boot_errors``).
     reference : str
 
     Examples
@@ -152,8 +166,8 @@ def _agreement_test(
 ) -> Tuple[float, float, float]:
     """Wald test for H0: est_a == est_b, assuming independence.
 
-    Returns (diff, diff_se, diff_p). Conservative when the two paths
-    share data (covariance ignored, inflating the SE).
+    Returns (diff, diff_se, diff_p). Conservative when the two paths are
+    positively correlated (covariance ignored, inflating the SE).
     """
     diff = float(est_a - est_b)
     diff_se = float(np.sqrt(max(se_a, 0.0) ** 2 + max(se_b, 0.0) ** 2))
@@ -194,9 +208,78 @@ def _dr_combine(
     return float(est), se
 
 
+def _bootstrap_paths(
+    paths: Dict[str, Callable[[np.ndarray], float]],
+    point: Sequence[float],
+    *,
+    n: int,
+    n_boot: int,
+    rng: np.random.Generator,
+    label: str,
+) -> Tuple[Dict[str, np.ndarray], Dict[str, Any]]:
+    """Row bootstrap of several paths on the same resamples.
+
+    Every draw takes one index vector from ``rng`` and hands it to each
+    path in turn. A path that raises ``ValueError`` / ``LinAlgError`` (one
+    treatment arm missing from the resample, a singular fit) or returns a
+    non-finite value loses that draw, which stays ``NaN`` in its array.
+    Other exceptions propagate.
+
+    Returns the arrays by path name and a dict for ``BridgeResult.detail``
+    with ``n_boot``, ``n_boot_<path>_failed`` and ``boot_errors``. The
+    warning about lost draws is left to
+    :func:`statspai.core._bootstrap.bootstrap_se`, which every caller runs
+    on the arrays.
+
+    Raises
+    ------
+    DataInsufficient
+        When fewer than half of the draws of a path succeed although the
+        path has a point estimate (``point``). A standard error from the
+        surviving minority describes the resamples that happened to work.
+    """
+    draws = {name: np.full(n_boot, np.nan) for name in paths}
+    errors: Dict[str, int] = {}
+    for b in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        for name, fn in paths.items():
+            try:
+                value = float(fn(idx))
+                reason = "" if np.isfinite(value) else "non-finite estimate"
+            except (ValueError, np.linalg.LinAlgError) as exc:
+                value, reason = float("nan"), f"{type(exc).__name__}: {exc}"
+            if reason:
+                key = f"{name}: {reason}"
+                errors[key] = errors.get(key, 0) + 1
+            else:
+                draws[name][b] = value
+
+    info: Dict[str, Any] = {"n_boot": int(n_boot), "boot_errors": errors}
+    for (name, arr), est in zip(draws.items(), point):
+        n_failed = int(n_boot - np.isfinite(arr).sum())
+        info[f"n_boot_{name}_failed"] = n_failed
+        if np.isfinite(est) and n_failed > 0 and 2 * n_failed > n_boot:
+            raise DataInsufficient(
+                f"{label}: {n_failed} of {n_boot} bootstrap draws failed for "
+                f"the {name} path, so its standard error is not reported. "
+                f"Reasons: {errors}.",
+                recovery_hint=(
+                    "Use more data, fewer covariates, or a sample in which "
+                    "both treatment arms are larger."
+                ),
+                diagnostics={"path": name, **info},
+            )
+    return draws, info
+
+
 def bridge(kind: str, **kwargs: Any) -> BridgeResult:
     """
-    Run a bridging-theorem comparison.
+    Run two estimators that target the same quantity and compare them.
+
+    The two paths are simple linear versions written for the comparison.
+    They are not the estimators of the papers each ``kind`` cites. Read the
+    agreement test. The combined number (``estimate_dr``) is a
+    precision-weighted average and is not doubly robust.
 
     Parameters
     ----------
@@ -210,7 +293,15 @@ def bridge(kind: str, **kwargs: Any) -> BridgeResult:
     Returns
     -------
     BridgeResult
-        Two path estimates + agreement test + DR combined estimate.
+        Two path estimates, the agreement test and their combination.
+
+    Raises
+    ------
+    DataInsufficient
+        For ``dr_calib``, ``surrogate_pci`` and ``ewm_cate``: more than
+        half of the bootstrap draws of a path failed. With fewer failures
+        the standard error uses the draws that succeeded, a
+        ``RuntimeWarning`` gives the count, and ``detail`` keeps it.
 
     Examples
     --------

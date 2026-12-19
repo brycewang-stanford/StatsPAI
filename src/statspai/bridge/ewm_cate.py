@@ -13,10 +13,16 @@ from __future__ import annotations
 from typing import List
 
 import numpy as np
-from ..core._bootstrap import bootstrap_se as _bootstrap_se
 import pandas as pd
 
-from .core import BridgeResult, _agreement_test, _dr_combine, _register
+from ..core._bootstrap import bootstrap_se as _bootstrap_se
+from .core import (
+    BridgeResult,
+    _agreement_test,
+    _bootstrap_paths,
+    _dr_combine,
+    _register,
+)
 
 
 @_register("ewm_cate")
@@ -117,30 +123,31 @@ def ewm_cate_bridge(
     value_ewm = best_value
 
     # ---------- Bootstrap SEs ---------- #
-    boot_cate = np.full(n_boot, np.nan)
-    boot_ewm = np.full(n_boot, np.nan)
-    for b in range(n_boot):
-        idx = rng.integers(0, n, size=n)
-        try:
-            cb = _t_learner_cate(Y[idx], D[idx], X[idx])
-            pi_b = (cb > 0).astype(int)
-            wb = np.where(
-                D[idx] == 1, 1.0 / max(p_treat, 1e-3), 1.0 / max(1 - p_treat, 1e-3)
-            )
-            sc_b = cb + (Y[idx] - (D[idx] * cb)) * (2 * pi_b - 1) * wb * (
-                D[idx] == pi_b
-            )
-            boot_cate[b] = np.mean(sc_b)
-            # EWM path bootstrap uses the IPW-only score (no CATE
-            # plug-in), mirroring the main estimator so the bootstrap
-            # SE tracks the correct sampling variance.
-            pi_e = best_pi[idx]
-            match_e = (D[idx] == pi_e).astype(float)
-            boot_ewm[b] = float(np.mean((2 * pi_e - 1) * Y[idx] * match_e * wb))
-        except Exception:
-            continue
-    se_cate = _bootstrap_se(boot_cate, label="bridge.ewm_cate")
-    se_ewm = _bootstrap_se(boot_ewm, label="bridge.ewm_cate")
+    def _boot_cate(idx: np.ndarray) -> float:
+        cb = _t_learner_cate(Y[idx], D[idx], X[idx])
+        pi_b = (cb > 0).astype(int)
+        sc_b = cb + (Y[idx] - (D[idx] * cb)) * (2 * pi_b - 1) * weights[idx] * (
+            D[idx] == pi_b
+        )
+        return float(np.mean(sc_b))
+
+    def _boot_ewm(idx: np.ndarray) -> float:
+        # The IPW-only score (no CATE plug-in), mirroring the main
+        # estimator, with the selected policy held fixed.
+        pi_e = best_pi[idx]
+        match_e = (D[idx] == pi_e).astype(float)
+        return float(np.mean((2 * pi_e - 1) * Y[idx] * match_e * weights[idx]))
+
+    boot, boot_info = _bootstrap_paths(
+        {"cate": _boot_cate, "ewm": _boot_ewm},
+        (value_cate, value_ewm),
+        n=n,
+        n_boot=n_boot,
+        rng=rng,
+        label="bridge.ewm_cate",
+    )
+    se_cate = _bootstrap_se(boot["cate"], label="bridge.ewm_cate")
+    se_ewm = _bootstrap_se(boot["ewm"], label="bridge.ewm_cate")
 
     diff, diff_se, diff_p = _agreement_test(value_ewm, se_ewm, value_cate, se_cate)
     est_dr, se_dr = _dr_combine(value_ewm, se_ewm, value_cate, se_cate, diff_p)
@@ -159,6 +166,6 @@ def ewm_cate_bridge(
         estimate_dr=est_dr,
         se_dr=se_dr,
         n_obs=n,
-        detail={"policy_class": policy_class, "n_directions": n_dirs},
+        detail={"policy_class": policy_class, "n_directions": n_dirs, **boot_info},
         reference="Kato (2025), arXiv 2510.26723",
     )
