@@ -1,0 +1,84 @@
+{
+ "bradford_hill": {
+  "kind": "not_numeric",
+  "reason": "A scoring rubric: the caller supplies a score in [0, 1] for each of the nine viewpoints and the function averages them and maps the average to a verdict. No statistical estimate is produced.",
+  "checked": "Read src/statspai/epi/bradford_hill.py. CRAN available.packages() has no package matching 'bradford' or a Bradford Hill rubric; `ssc describe bradfordhill` r(601).",
+  "evidence": "tests/reference_parity/test_bradford_hill_parity.py (arithmetic and verdict boundaries)"
+ },
+ "regime": {
+  "kind": "not_numeric",
+  "reason": "A constructor: it builds a treatment-regime object from a string, list, callable or scalar. The regime is an input of sp.longitudinal_analyze / sp.longitudinal_contrast, which carry the numbers and are graded against R ipw / ltmle.",
+  "checked": "Read src/statspai/longitudinal/regime.py: no data enter and no estimate leaves. The estimators that consume regimes are compared in tests/reference_parity/test_tte_longitudinal_r_parity.py.",
+  "evidence": "tests/reference_parity/test_longitudinal_parity.py (the regime's treatment sequence and the estimates under it)"
+ },
+ "always_treat": {
+  "kind": "not_numeric",
+  "reason": "A constructor: it returns the always-treat regime over K periods. The regime is an input of sp.longitudinal_analyze / sp.longitudinal_contrast, which carry the numbers and are graded against R ipw / ltmle.",
+  "checked": "Read src/statspai/longitudinal/regime.py: no data enter and no estimate leaves. The estimators that consume regimes are compared in tests/reference_parity/test_tte_longitudinal_r_parity.py.",
+  "evidence": "tests/reference_parity/test_longitudinal_parity.py (the regime's treatment sequence and the estimates under it)"
+ },
+ "never_treat": {
+  "kind": "not_numeric",
+  "reason": "A constructor: it returns the never-treat regime over K periods. The regime is an input of sp.longitudinal_analyze / sp.longitudinal_contrast, which carry the numbers and are graded against R ipw / ltmle.",
+  "checked": "Read src/statspai/longitudinal/regime.py: no data enter and no estimate leaves. The estimators that consume regimes are compared in tests/reference_parity/test_tte_longitudinal_r_parity.py.",
+  "evidence": "tests/reference_parity/test_longitudinal_parity.py (the regime's treatment sequence and the estimates under it)"
+ },
+ "network_graph": {
+  "kind": "not_numeric",
+  "reason": "A constructor: it turns an adjacency matrix or edge list into a Graph object. Every statistic computed on the object (centrality, clustering, components, ...) is a function of its own and is graded there.",
+  "checked": "Read src/statspai/network/__init__.py. tests/reference_parity/test_network_parity.py builds its graphs with sp.network_graph( and compares density, centralities and components with R igraph on them, so a wrong construction would fail those tests.",
+  "evidence": "tests/reference_parity/test_network_parity.py"
+ },
+ "immortal_time_check": {
+  "kind": "not_numeric",
+  "reason": "A data check: it flags subjects whose follow-up starts before treatment and returns the flags and counts. No estimate.",
+  "checked": "Read src/statspai/target_trial/diagnostics.py. CRAN available.packages() has no package matching 'immortal'; R TrialEmulation (0.0.5 on CRAN) estimates sequential trials and has no such diagnostic.",
+  "evidence": "tests/reference_parity/test_target_trial_parity.py (flags on constructed cases)"
+ },
+ "target_trial_protocol": {
+  "kind": "not_numeric",
+  "reason": "Documentation tooling: it stores the seven components of a target-trial protocol. It computes no estimate; the numbers it prints come from sp.target_trial_emulate, which is graded against R lm + sandwich + ipw.",
+  "checked": "Read src/statspai/target_trial/protocol.py and report.py. The estimator behind them is compared in tests/reference_parity/test_tte_longitudinal_r_parity.py.",
+  "evidence": "tests/reference_parity/test_target_trial_parity.py"
+ },
+ "target_trial_checklist": {
+  "kind": "not_numeric",
+  "reason": "Documentation tooling: it renders the TARGET reporting checklist as a Markdown table. It computes no estimate; the numbers it prints come from sp.target_trial_emulate, which is graded against R lm + sandwich + ipw.",
+  "checked": "Read src/statspai/target_trial/protocol.py and report.py. The estimator behind them is compared in tests/reference_parity/test_tte_longitudinal_r_parity.py.",
+  "evidence": "tests/reference_parity/test_target_trial_parity.py"
+ },
+ "target_trial_report": {
+  "kind": "not_numeric",
+  "reason": "Documentation tooling: it renders a target-trial result as a Methods and Results text block. It computes no estimate; the numbers it prints come from sp.target_trial_emulate, which is graded against R lm + sandwich + ipw.",
+  "checked": "Read src/statspai/target_trial/protocol.py and report.py. The estimator behind them is compared in tests/reference_parity/test_tte_longitudinal_r_parity.py.",
+  "evidence": "tests/reference_parity/test_target_trial_parity.py"
+ },
+ "xlearner": {
+  "kind": "python_reference_only",
+  "reason": "An alias of sp.metalearner(learner='x'). The X-learner takes arbitrary base learners; the only implementation that accepts the same learners, so that the CATE function can be compared number for number, is Python's econml.",
+  "checked": "CRAN available.packages(): causalToolbox and rlearner are not on CRAN (both are GitHub-only; not built here). By their documentation causalToolbox fixes random-forest or BART base learners and rlearner's xlasso / xboost / xkern choose tuning parameters by cross-validation on internal random folds, so neither has a deterministic configuration in common with sklearn learners. `ssc describe xlearner` r(601), `ssc describe metalearner` r(601).",
+  "nearest_reference": "econml.metalearners.XLearner: sp.metalearner(learner='x') matches its CATE vector elementwise (tests/external_parity/test_metalearner_econml_parity.py, skipped when econml is absent).",
+  "evidence": "tests/reference_parity/test_ml_causal_recovery_parity.py (known-truth recovery through sp.xlearner)"
+ },
+ "mr_clust": {
+  "kind": "different_estimand",
+  "reason": "The authors' R package mrclust fits a mixture with a null component, a 'junk' component (generalised t) and K substantive clusters, and reports cluster means rounded to three decimals; sp.mr_clust fits the mixture without the junk component. The likelihoods and BICs are different objects, so equal numbers are not expected beyond well-separated cases.",
+  "checked": "Ran mrclust 0.1.0 (GitHub cnfoley/mrclust) on tests/reference_parity/_fixtures/mr_clust_data.csv with three seeds: its labels switch with the seed, the partition and the cluster means do not. sp.mr_clust returns the same partition of the 60 variants and non-null cluster means -0.4077 / 0.4943 against mrclust's -0.408 / 0.494. Log-likelihoods are not comparable (-41.6 in mrclust on its test data against a mixture without the junk term). `ssc describe mrclust` r(601).",
+  "nearest_reference": "R mrclust::mr_clust_em 0.1.0; it has no option that removes the junk component.",
+  "evidence": "tests/reference_parity/test_mr_frontier_r_parity.py (screen: same partition, means equal at mrclust's three decimals); tests/reference_parity/test_frontier_known_truth_recovery.py"
+ },
+ "mr_lap": {
+  "kind": "different_estimand",
+  "reason": "sp.mr_lap subtracts a closed-form overlap term, overlap_fraction x overlap_rho / mean F, from first-order IVW. The R package of the same name (MRlap, Mounier and Kutalik) estimates overlap from genome-wide summary statistics by LD-score regression and applies a different correction, so it cannot be run on per-variant inputs and does not compute this quantity.",
+  "checked": "CRAN available.packages(): MRlap is not on CRAN (GitHub n-mounier/MRlap; its interface takes whole-genome summary statistics and LD-score files, per its documentation). `ssc describe mrlap` r(601). The deterministic core was pinned instead: with overlap_fraction = 0 the estimate, SE, confidence limits and p-value equal MendelianRandomization::mr_ivw(model = 'fixed') 0.10.0 to 1e-12 on tests/reference_parity/_fixtures/mr_clust_data.csv.",
+  "nearest_reference": "MendelianRandomization::mr_ivw (the IVW core, exact); MRlap (a different overlap correction).",
+  "evidence": "tests/reference_parity/test_mr_frontier_r_parity.py (IVW core against R; the correction as an identity); tests/reference_parity/test_mr_lap_parity.py"
+ },
+ "bayes_principal_strat": {
+  "kind": "stochastic",
+  "reason": "A data-augmentation Gibbs sampler with its own weakly informative priors on a standardised scale. The nearest R package, PStrata, samples a related model by Stan with flat intercept priors and an inverse-gamma prior on the residual scale, so the two posteriors are different objects and neither side has a closed form to pin.",
+  "checked": "Installed PStrata 1.0.1 from CRAN into a private library; it loads (PStrataModel / fit / estimate / contrast). A single-run screen was started on tests/reference_parity/_fixtures/bayes_principal_strat_data.csv and stopped when the shared machine was overloaded (Stan compilation plus four chains did not finish in 13 minutes); no PStrata number was obtained. `ssc describe pstrat` r(601).",
+  "nearest_reference": "R PStrata 1.0.1 (Liu and Li). A prior-matched seed-replication study is the way to a T3 grade and is open.",
+  "evidence": "tests/reference_parity/test_bayes_principal_strat_known_truth.py (truth within three posterior SDs, posterior at the Wald estimate, strata shares at the moment estimates); tests/test_bayes_principal_strat.py (posterior against importance sampling from the marginal likelihood)"
+ }
+}

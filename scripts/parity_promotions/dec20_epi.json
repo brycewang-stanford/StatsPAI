@@ -1,0 +1,259 @@
+{
+ "causal_discovery": {
+  "status": "bit-exact",
+  "reference": "R pcalg::pc, pcalg::fci (skel.method = 'stable', gaussCItest) and pcalg::ges, through the dispatcher",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "pcalg": "2.7.12"
+  },
+  "tolerance": "graphs compared for equality: every edge with the mark at each end, and every separating set of PC",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_article_alias_reference_parity.py",
+   "tests/reference_parity/_fixtures/ness_causal_ai_R.json",
+   "tests/reference_parity/_fixtures/ges_pcalg_R.json"
+  ],
+  "note": "The alias is called on the bytes of its back-ends' fixtures: method='pc' and 'fci' on the Ness Gaussian and latent-confounder data, method='ges' on the first eight of the thirty GES graphs, and variables= with an extra column in the frame. Not covered: method='notears' and 'lingam', whose references are Python packages."
+ },
+ "conformal_ite": {
+  "status": "bit-exact",
+  "reference": "R cfcausal (Lei and Candes): split-conformal per-arm bands in a randomized design, combined as [L1 - U0, U1 - L0]",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "cfcausal": "0.2.1 (GitHub lihualei71/cfcausal e4ca670)"
+  },
+  "tolerance": "1e-12 relative on the CATE and both ends of the band; infinite bands at the same units",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_article_alias_reference_parity.py",
+   "tests/reference_parity/_fixtures/conformal_cfcausal_R.json"
+  ],
+  "note": "Two of the four randomized-design cases of the conformal_cate fixture (one with the conformal rank below the calibration size), called through the alias with least squares as the learner and the splits StatsPAI draws for the seeds, which were supplied to R. Conformal intervals have no standard error. Not covered: observational designs through this alias (weights from an estimated propensity score)."
+ },
+ "frontdoor": {
+  "status": "aligned",
+  "reference": "Stata sem (m <- d) (y <- m d) + estat teffects (indirect effect), and the product of two regress coefficients",
+  "reference_versions": {
+   "Stata": "18"
+  },
+  "tolerance": "1e-10 relative on the estimate, without and with a covariate (observed 1e-15)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_frontdoor_stata_parity.py",
+   "tests/reference_parity/_fixtures/frontdoor_Stata.json"
+  ],
+  "note": "Only the continuous-treatment branch is compared: there the front-door effect under linear models is the indirect effect of the linear structural model. The standard error is not compared (bootstrap here, delta method in sem). The binary-treatment branch, a plug-in of Pearl's formula, has no R or Stata estimator of the same kind (ssc describe frontdoor r(601); CRAN has no front-door package; flexCausal on r-universe offers one-step and TMLE estimators) and rests on known-truth recovery in tests/reference_parity/test_frontdoor_parity.py."
+ },
+ "matrix_completion": {
+  "status": "bit-exact",
+  "reference": "MCPanel::mcnnm_fit (Athey, Bayati, Doudchenko, Imbens and Khosravi) at fixed lambda, through the alias",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "MCPanel": "0.0 @ 6b2706fd7c35f3266048ceb22a7e9a61ae1774da"
+  },
+  "tolerance": "ATT and the whole completed matrix 1e-9 relative (two iterative solvers), two penalties x two-way / no fixed effects",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_article_alias_reference_parity.py",
+   "tests/reference_parity/_fixtures/did_synth_mc_R.json"
+  ],
+  "note": "The alias (d -> treat) on the mc_panel fixture. Not compared: the standard error (StatsPAI's unit bootstrap; MCPanel reports none) and the data-driven default lambda."
+ },
+ "partial_identification": {
+  "status": "bit-exact",
+  "reference": "Stata tebounds (worst-case, MTS, MTS+MTR bounds) and leebounds (analytic variance), through the alias",
+  "reference_versions": {
+   "Stata": "18",
+   "tebounds": "1.8 (SJ15-2 st0386)",
+   "leebounds": "1.5 (2013-07-17, Tauchmann)"
+  },
+  "tolerance": "bounds 1e-12 relative (tebounds), bounds and analytic variances 1e-10 (leebounds)",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_article_alias_reference_parity.py",
+   "tests/reference_parity/_fixtures/teffects_Stata.json"
+  ],
+  "note": "method='manski' under three assumptions, method='horowitz_manski' (equal to the unconditional worst-case bounds) and method='lee' (upper bound, its variance and the trimming share; the lower bound with the treatment flipped, where leebounds ships Lee's quantile rule). The lower Lee bound in the original coding differs from leebounds by a documented threshold rounding, pinned in test_teffects_R_parity.py. Not covered: method='iv' (no cross-language fixture)."
+ },
+ "gformula_mc": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R gfoRmula::gformula_continuous_eof (sim_trunc = FALSE), T3 seed-replication equivalence; closed-form limit from gfoRmula's coefficients",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "gfoRmula": "1.1.1"
+  },
+  "tolerance": "Pre-stated: seed means within 0.1 sampling SE by TOST at 5% (40 seeds of 20000 histories per side; observed difference 0.007 sampling SE, 90% half-width 0.04). Closed-form limit from gfoRmula's fitted coefficients equals the ICE value to 1e-12.",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_gformula_mc_seed_equivalence_parity.py",
+   "tests/reference_parity/_fixtures/gformula_mc_R.json"
+  ],
+  "note": "Two periods, a normal time-varying confounder, linear end-of-follow-up outcome, static always / never interventions, seeds 1000 + 100000 k on both sides. gfoRmula's default truncation of simulated covariates to their observed range is switched off because StatsPAI does not truncate. Both seed means are within Monte-Carlo error of the closed-form limit. Not covered: binary confounders and outcomes, dynamic strategies, the bootstrap SE. gfoRmula simulates all interventions on common random numbers, so its contrast has no Monte-Carlo error under linear models; StatsPAI draws the arms independently."
+ },
+ "gformula_survival": {
+  "status": "bit-exact",
+  "reference": "Stata logit, vce(cluster) on person-time + predict double + nlcom (Hernan and Robins, What If, Programs 17.2-17.4, NHEFS)",
+  "reference_versions": {
+   "Stata": "18"
+  },
+  "tolerance": "survival 1e-9 relative (1e-6 with IP weights, which come from a second logit fit on each side), delta-method SEs 1e-6",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_gformula_survival_stata_fixture_parity.py",
+   "tests/reference_parity/test_gformula_survival_stata_parity.py"
+  ],
+  "note": "Curves under treatment and control at 24 and 120 months, the standardised curves of Program 17.4 and the IP-weighted ones of 17.3, with cluster-robust delta-method SEs of S0, S1 and their difference, against a frozen Stata run (_generate_gformula_survival_Stata.do, gformula_survival_Stata.json). Weights are held fixed, as with Stata's [pw=]."
+ },
+ "mi_test": {
+  "status": "bit-exact",
+  "reference": "Stata mi test and mi test, nosmall / ufmitest after mi estimate: regress",
+  "reference_versions": {
+   "Stata": "18"
+  },
+  "tolerance": "F, denominator df and p-value 1e-9 relative",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_mi_test_parity.py",
+   "tests/reference_parity/_fixtures/mi_test_stata.json"
+  ],
+  "note": "Eight Stata imputations read by both sides (flong). Grid of complete-data df 396 / 26 / 11 / 3, 2 to 8 imputations, equal-FMI and unrestricted tests, 1 to 4 tested terms, small-sample and nosmall df, including the Reiter df outside its range."
+ },
+ "match_distance": {
+  "status": "bit-exact",
+  "reference": "R DOS2::mahal / smahal / addcaliper / addalmostexact and iTOS::addMahal / addNearExact / addcaliper / addinteger / addquantile (Rosenbaum)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "DOS2": "0.5.2",
+   "iTOS": "1.0.3"
+  },
+  "tolerance": "every entry of the 16 x 44 matrix 1e-12 relative (observed 1.4e-14; penalty terms to the last bit)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_match_distance_dos2_itos_parity.py",
+   "tests/reference_parity/_fixtures/match_distance_R.json"
+  ],
+  "note": "Seventeen cases: every documented term type with default and explicit options (linear and two-step calipers, symmetric and asymmetric widths, SD units, multiples of the largest earlier entry, custom quantiles) and a chain of five terms. A distance matrix has no standard error. Not covered: ps= fitted inside the call."
+ },
+ "cardinality_match": {
+  "status": "aligned",
+  "reference": "R designmatch::cardmatch(mom = list(covs, tols, targets = treated means)), GLPK exact: optimal number of matched controls",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "designmatch": "0.5.5",
+   "Rglpk": "0.6.5.1"
+  },
+  "tolerance": "optimal size equal (integer) in 8 of 8 cells; each side's set feasible for the other's constraints",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_cardinality_match_designmatch_parity.py",
+   "tests/reference_parity/_fixtures/cardinality_match_R.json",
+   "tests/reference_parity/test_cardinality_match_parity.py"
+  ],
+  "note": "cardmatch selects equal-sized sets from both arms; with the targets set to the means of all treated units its control side is StatsPAI's program, and the optimal sizes coincide when the optimum is below the number of treated units, which the fixture is built for and asserts. Only the size is compared: the optimal set is not unique, so the matched set, the effect estimate and its SE are not comparable. Outside that regime the exact-optimum oracle of test_cardinality_match_parity.py (independent MILP) is the evidence."
+ },
+ "ps_select": {
+  "status": "aligned",
+  "reference": "Stata psestimate (SSC, Carril): Imbens-Rubin stepwise propensity-score specification, and the final logit",
+  "reference_versions": {
+   "Stata": "18",
+   "psestimate": "1.5.3 (25nov2016)"
+  },
+  "tolerance": "selected terms and their order of entry identical in 4 of 4 configurations; final logit coefficients and SEs 1e-9 against Stata's fit of the same specification at a tight stopping rule, 1e-5 against psestimate's stored fit",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ps_select_psestimate_parity.py",
+   "tests/reference_parity/_fixtures/ps_select_Stata.json"
+  ],
+  "note": "NSW / PSID-1 sample; basic covariates, no basic covariates, raised thresholds, linear stage only. psestimate has no tolerance option: with earnings in dollars Stata's default rule leaves one of the four final fits 6e-6 short in the coefficients (its log-likelihood is 2.4e-11 below StatsPAI's). Refitted by Stata with tolerance(1e-13) the same specification agrees to 4e-11, which is why this is 'aligned' and not a defect. Not compared: the likelihood-ratio statistics of refused candidates (psestimate does not store them; a Stata loop in test_matching_b_dec08_parity.py does)."
+ },
+ "ps_blocks": {
+  "status": "aligned",
+  "reference": "Stata psreg (SSC; Bazzoli, De Poli and Piazzalunga), option ate: blocks of the Imbens (2015) algorithm (_blockgroup)",
+  "reference_versions": {
+   "Stata": "18",
+   "psreg": "SSC distribution 2020-10-23"
+  },
+  "tolerance": "block of every one of 614 units identical for six propensity models, under pooled=True, n_min_treated=1, n_min_control=1",
+  "sides": [
+   "py",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_ps_blocks_psreg_parity.py",
+   "tests/reference_parity/_fixtures/ps_blocks_Stata.csv"
+  ],
+  "note": "Convention difference located from psreg's output: psreg tests with the pooled-variance t-statistic and splits whenever each half keeps one treated unit, while Imbens (2015, section 5.3 of IZA DP 8049) prints the unequal-variance statistic and a minimum per arm, which is StatsPAI's default. The new option pooled= reproduces psreg; the default rule gives psreg's blocks in three of the six cases and the other three are traced to the two differences. psreg's blocks are the same on the score and on its log-odds, so that choice is not pinned. Not compared: psreg's default (ATT) split at the median of the treated, which sp.ps_blocks does not offer. A block assignment has no standard error."
+ },
+ "mediate_paths": {
+  "status": "aligned",
+  "reference": "R paths::paths (Zhou and Yamamoto): pure-imputation and imputation-weighting estimators, Type I and II decompositions",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "paths": "0.1.2"
+  },
+  "tolerance": "point estimates 1e-9 with linear outcome models (observed 1e-13), 1e-7 with a logit (R glm's stopping rule; observed 7e-9)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_mediate_paths_parity.py",
+   "tests/reference_parity/_fixtures/mediate_paths_R.json"
+  ],
+  "note": "Two ordered mediators with and without treatment x mediator interactions, a two-column mediator block, one mediator, and a binary outcome. Standard errors are not compared: paths bootstraps them."
+ },
+ "mice": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R mice::mice(method = 'norm') + pool(lm), T3 seed-replication equivalence",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "mice": "3.19.0"
+  },
+  "tolerance": "Pre-stated: seed means of each pooled coefficient within 0.1 pooled SE by TOST at 5% (150 seeds per side; observed differences 0.0001 to 0.006 pooled SE, 90% half-widths below 0.04). Mean pooled SE within 1.3% of R's.",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_mice_seed_equivalence_parity.py",
+   "tests/reference_parity/_fixtures/mice_seed_R.json",
+   "tests/reference_parity/_fixtures/mice_seed_py.json"
+  ],
+  "note": "method='norm' (Bayesian linear regression) with two incomplete variables, m = 5, 10 iterations, lm(y ~ x1 + x2 + x3) pooled by Rubin's rules, seeds 1000 + 100000 k on both sides. The StatsPAI side takes about a second per call, so it is frozen by a committed generator and three seeds are re-derived in the test. Not covered: method='pmm' (R side frozen, StatsPAI side not run), logreg / polyreg, predictors=. Rubin's rules themselves are exact against mice::pool and Stata (sp.mi_estimate, sp.mi_test)."
+ }
+}
