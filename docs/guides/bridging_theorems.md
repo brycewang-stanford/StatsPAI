@@ -55,13 +55,20 @@ The key fields:
 
 - `estimate_a`, `estimate_b` — the two path point estimates.
 - `se_a`, `se_b` — their standard errors.
+- `ci_a`, `ci_b`, `ci_diff`, `ci_dr` — normal intervals at `1 - alpha`.
 - `diff`, `diff_se`, `diff_p` — difference and formal test
   `H0: estimate_a - estimate_b = 0`.
 - `estimate_dr`, `se_dr` — precision-weighted average of the two paths.
   The name is historical. Its standard error treats the paths as
   independent, although they use the same rows.
+- `agreement` — whether `diff_p > alpha`. Every bridge takes `alpha`
+  (default 0.05).
 - `path_a_name` / `path_b_name` — human-readable method names.
 - `reference` — the citation for this bridge.
+
+If a path cannot be computed, the call fails and says why. It never reports
+one path twice. `cb_ipw` is the exception: it warns and leaves the failed path
+as `NaN`, with no agreement test.
 
 **Rule of thumb**: if `diff_p < 0.05`, at least one identifying
 assumption is doubtful. Inspect the detail dict (`r.detail`) before
@@ -92,9 +99,15 @@ print(f"Agreement p: {r.diff_p:.3f}")
 print(f"Average    : {r.estimate_dr:.3f}")
 ```
 
-**When to use**: You have a single (or a handful of) treated units
+Both standard errors come from placebos. Each control unit in turn takes the
+place of the treated one, and the spread of the resulting estimates is the
+standard error. At least three control units are needed.
+
+**When to use**: You have one treated unit
 adopted at a known time, and you want to hedge between
 "pre-trends look parallel" and "my donor pool supports a good match."
+For several treated units run `sp.sdid` twice, with `method="did"` and
+`method="sc"`, and pass the list as `treated_unit`.
 
 **What disagreement tells you**: At least one of (parallel trends,
 donor-pool matching) is violated. Inspect the SC weights (`r.detail`)
@@ -159,6 +172,9 @@ r = sp.bridge(
     polynomial=2,
 )
 ```
+
+The slopes are local linear fits with a triangular kernel on each side and
+HC1 standard errors.
 
 **Disagreement interpretation**: Large gap between `estimate_a` (kink
 slope change) and `estimate_b` (bunching mass) means either the kink

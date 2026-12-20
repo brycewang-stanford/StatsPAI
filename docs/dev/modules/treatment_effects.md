@@ -122,3 +122,24 @@
 - origami 1.0.8 的 `folds_vfold_rolling_origin_pooled` 返回的位置不是数据行号，没有进 fixture，我们的版本按性质检验。
 - Super Learner 的折不构成划分时（滚动、自助），元学习器用堆叠的样本外预测，`cv_rows_` 记录对应的行。pipeline 的权重传给每一个接受权重的步骤。
 - 新函数的默认学习器是线性模型、提升树和均值的 Super Learner。3000 行以下用 `GradientBoosting`，因为 `HistGradientBoosting` 的线程在机器繁忙时慢十倍。
+
+## 近端因果推断与 `sp.bridge`（2026-12-20，随 1.61.0）
+
+### 两个桥函数（`proximal/_bridges.py`）
+
+- `proximal_regression`、`fortified_pci`、`bidirectional_pci` 从 1.61.0 起才是所引论文的估计量。之前是 2SLS 与 OLS / IPW 的平均，或用倾向得分加权的残差，混杂没有去掉。不要改回去。
+- 前两个共用 `_bridges.fit_bridges`。结果桥线性，处理桥 `q = 1 + exp{s(...)}`，标准误是全部估计方程叠加后的夹心估计，没有有限样本因子。新的近端估计量给出矩条件（`BridgeDesign`）即可，不要另写一套求解。
+- 默认桥下 PDR 与只用处理桥的 PIPW 代数上相等，因为处理桥的矩已经精确平衡了 `h` 的每个回归元。测试看到两者相同不是错误。`by_arm="outcome"` 时才分开。
+- 处理桥在样本里无解时改为最小化矩并警告（`solved=False`），最小化也失败就抛错，错误信息和 `diagnostics["por"]` 给出只用结果桥的估计。不要退回常数权重。
+- 结果桥错时估计全靠权重。Yu 等的仿真设计里权重尾部很长，放大后的标准误从 3000 行到 200 万行仍在变大，95% 区间在 3000 行和 12000 行都只覆盖约 90%。这是设计的性质，`geex` 给出同样的标准误。冻结场景 `fortified_h_wrong` 把处理指数的斜率减半，`fortified_h_wrong_paper` 保留原设计并记录约 90% 这个事实。
+- `fortified_pci` 的 `gamma=K` 且 Z、W 个数相同时等于 `proximal_regression`。`gamma<K` 只靠代理随处理变化的部分识别，第一阶段 F 可能很低。
+- 二阶段 GMM 的矩按固定顺序加（`B`、`W`、`A`，不够再加 `A×W`、`A×X`，再加 `W²`）。改顺序会改数字，R 夹具里写的是同一顺序。
+- `bidirectional_pci` 的点估计对 `BiTSLS` 0.1.0（CRAN，作者所写，MIT）。该包没有标准误，标准误对 `geex` 与 `ivreg` + `sandwich`。代理关于协变量的关系是线性的就没有识别，联合正态数据不能拿来做测试。
+- 没有软件实现处理桥（CRAN `PCL` 1.0 的 PIPW / PDR 返回 not supported yet），前两个函数的 R 参考是按论文方程用 `nleqslv` + `geex` 写的 composed reference。它证明方程解得对，方程选得对由 `dec20b_proximal_mc.json` 的已知真值仿真证明。
+
+### `sp.bridge`
+
+- 任何一条路径失败都抛错，不能拿另一条的数字顶替，否则一致性检验必然通过。`cb_ipw` 是例外，警告并把失败的路径留成 `NaN`。
+- `did_sc` 的 DiD 标准误用安慰剂：每个对照单位轮流与其余对照比较。单位自助法看不到唯一一个处理单位的噪声。
+- `did_sc` 只收一个处理单位。旧版传列表时合成控制只用第一个单位，其余处理单位留在供体池里，`[0, 1]` 和 `[1, 0]` 的合并估计分别是 1.28 和 4.94（真值 3）。多个处理单位用 `sp.sdid(method="did")` 和 `method="sc"`。
+- `kink_rdd` 的斜率用 `rd/_core.py::_kernel_wls_hc1`。核权重不是误差方差的倒数。

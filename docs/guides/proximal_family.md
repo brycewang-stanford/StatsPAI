@@ -2,15 +2,15 @@
 
 > **When you cannot observe the confounder**, Proximal Causal Inference (PCI) uses
 > two *proxies* of the unobserved confounder to identify the ATE.  StatsPAI
-> ships the base estimator plus variants for shift policies, for a pair of
-> negative controls and for short→long-term extrapolation. Two further
-> functions average the base estimate with a regression or weighting
-> estimate. They are kept for compatibility and are not recommended.
+> ships the base estimator, doubly robust estimators that add a treatment
+> bridge, and variants for invalid proxies, for feedback between treatment
+> and outcome, for shift policies, for a pair of negative controls and for
+> short→long-term extrapolation.
 
 This guide walks through the whole PCI family with a single running example
 and tells you which variant to reach for in which situation.  Every function
-below lives at top level: `sp.proximal`, `sp.fortified_pci`,
-`sp.bidirectional_pci`, `sp.pci_mtp`, `sp.double_negative_control`,
+below lives at top level: `sp.proximal`,
+`sp.proximal_regression`, `sp.fortified_pci`, `sp.bidirectional_pci`, `sp.pci_mtp`, `sp.double_negative_control`,
 `sp.proximal_surrogate_index`, `sp.select_pci_proxies`.
 
 ---
@@ -47,55 +47,125 @@ r = sp.proximal(
     data=df, y="Y", treat="D",
     proxy_z=["Z"], proxy_w=["W"],
     covariates=["X1", "X2"],
-    bridge="linear",     # or "loglinear"
+    bridge="linear",     # the only bridge implemented
     n_boot=500,
 )
 r.summary()
 ```
 
 Reference: Miao, Geng, Tchetgen Tchetgen (2018), *Biometrika* 105(4); Cui,
-Pu, Miao, Kennedy, Tchetgen (2024), *JASA*.
+Pu, Shi, Miao, Tchetgen Tchetgen (2024), *JASA* 119(546).
 
 ---
 
-## `sp.fortified_pci` and `sp.bidirectional_pci`: averages, not robust estimators
+## Doubly robust: `sp.proximal_regression` (Cui et al., 2024)
 
-Both functions take the two-stage least squares estimate of the linear
-outcome bridge, the same one as `sp.proximal`, and average it with a second
-estimate at equal weights.
+`sp.proximal` is right when its outcome bridge `h(W, D, X)` is right. This
+function adds a treatment bridge `q(Z, D, X)`, the proximal counterpart of an
+inverse propensity weight, and is consistent when **either** bridge is right
+[@cui2024semiparametric].
 
-| Function | Second estimate |
-|---|---|
-| `sp.fortified_pci` | OLS of `Y` on `D`, `Z` and `X` |
-| `sp.bidirectional_pci` | inverse propensity weighting with a logit on `Z` and `X` |
+```python
+r = sp.proximal_regression(
+    data=df, y="Y", treat="D",      # D is 0/1
+    z_proxy="Z", w_proxy="W",       # or two lists of the same length
+    covariates=["X1", "X2"],
+    by_arm="none",                  # separate slopes per arm, see below
+)
+r.summary()
+r.detail["por"], r.detail["pipw"]   # outcome bridge only, treatment bridge only
+```
 
-Neither second estimate removes an unobserved confounder, so the average
-keeps half of its bias. In a simulation with a true effect of 1.50, 200,000
-rows and valid proxies, the naive difference in means was 2.32 and
-`sp.proximal` gave 1.50. `sp.fortified_pci` and `sp.bidirectional_pci` both
-gave 1.65. The averages are not doubly robust. Use `sp.proximal`.
+The outcome bridge is linear. The treatment bridge is one plus an exponential
+of a linear index. The standard error is the sandwich of all estimating
+equations, so it includes the estimation of both bridges.
 
-The papers with these names do something else, and StatsPAI does not
-implement them.
+By default both bridges have common slopes in the two arms, as in the paper.
+Set `by_arm="outcome"` when the effect varies with the confounder or with `X`,
+and `"both"` when the treatment bridge may differ too. With the default
+bridges the doubly robust estimate equals the one with the treatment bridge
+alone. This is an algebraic identity.
 
-- Yu, Shi and Tchetgen Tchetgen (2025) [@yu2025fortified] handle many
-  treatment proxies of which only some are valid, with bridge functions that
-  hold when enough of them are, and multiply robust estimating equations.
-- Min, Zhang and Luo (2025) [@min2025regression] estimate two effects when
-  the treatment affects the outcome and the outcome affects the treatment,
-  with one two-stage least squares regression per direction.
+A simulation with a true effect of 2 and 1,000 samples of 2,000 rows. OLS that
+takes the proxies as controls has a bias of 0.37.
+
+| Case | Outcome bridge only | Treatment bridge only | Doubly robust |
+|---|---|---|---|
+| Both bridges right | 0.00 | -0.01 | -0.01 |
+| Outcome bridge wrong | 0.49 | 0.00 | 0.00 |
+| Treatment bridge wrong (`by_arm="outcome"`) | -0.01 | 0.21 | -0.01 |
+
+Entries are biases. The doubly robust intervals covered 94%, 92% and 95% of
+the time.
 
 ---
 
-## `sp.proximal_regression`: linear bridge plus a weighted residual
+## Some proxies may be invalid: `sp.fortified_pci` (Yu et al., 2025)
 
-This function adds an inverse-propensity-weighted residual to the linear
-bridge estimate. It looks like the proximal doubly robust estimator of Cui et
-al. (2024) but uses an ordinary propensity score `P(D=1 | Z, X)` where they
-use a treatment bridge. It is right when the linear outcome bridge is right
-and has no protection when the bridge is wrong. Its standard error treats the
-bridge as known and ran 6% to 11% too small in simulations. `sp.proximal`
-has standard errors that account for the first stage.
+You have several candidate treatment proxies and suspect that some affect the
+outcome directly. State how many are valid, not which ones
+[@yu2025fortified].
+
+```python
+r = sp.fortified_pci(
+    data=df, y="Y", treat="D",
+    proxy_z=["Z1", "Z2", "Z3"],
+    proxy_w=["W"],                  # all of these must be valid
+    covariates=["X"],
+    gamma=1,                        # at least one of Z1, Z2, Z3 is valid
+)
+r.detail                            # fPMR, fPOR, fPIPW
+```
+
+The estimator is consistent when one of two bridges is right, given that at
+least `gamma` proxies are valid. `gamma` equal to the number of proxies trusts
+them all, and is `sp.proximal_regression` when there are as many `W` as `Z`.
+Smaller values learn only from how the proxies shift with the treatment, so
+check `r.model_info["first_stage_F"]`.
+
+**When the intervals are too short.** If the outcome bridge is wrong, the
+estimate rests on the weights of the treatment bridge. These have long tails
+when the proxies nearly determine the treatment. In the simulation design of
+the paper, changed so that the outcome bridge is wrong, the 95% interval
+covers about 90% of the time, with 3,000 rows and with 12,000. The bias is a
+fifth of a standard deviation. With half the confounding in the treatment the
+bias is nil and the coverage is 94%. The same applies to
+`sp.proximal_regression`. Compare the effective sample sizes it reports with
+the size of each arm.
+
+---
+
+## Treatment and outcome affect each other: `sp.bidirectional_pci` (Min et al., 2025)
+
+Two continuous variables may each cause the other, and an unmeasured variable
+affects both. With one proxy that acts on the first variable directly and one
+that acts on the second, both effects can be estimated [@min2025regression].
+
+```python
+r = sp.bidirectional_pci(
+    data=df, y="Y", treat="D",
+    proxy_z=["Z"],                  # acts on D, and on Y only through D
+    proxy_w=["W"],                  # acts on Y, and on D only through Y
+    covariates=["V"],
+)
+r.detail                            # treat -> y and y -> treat
+```
+
+Identification needs a nonlinear relation between the proxies given the
+covariates. With jointly normal variables nothing is identified. The function
+reports a first-stage F for each direction and warns below 10. `r_w` and
+`r_z` let the proxies have direct effects, as a sensitivity analysis.
+
+Without feedback use `sp.proximal` or `sp.proximal_regression`. They need no
+nonlinearity.
+
+!!! warning "Changed in 1.61.0"
+    These three functions carried the names of the papers and computed
+    something else. `sp.fortified_pci` averaged `sp.proximal` with OLS,
+    `sp.bidirectional_pci` averaged it with inverse propensity weighting, and
+    both kept half of the confounding bias. `sp.proximal_regression` weighted
+    by a propensity score and was not doubly robust. Estimates from earlier
+    versions should be recomputed.
 
 ---
 
@@ -215,9 +285,14 @@ print(ranks.w_table)   # best W candidates
 Got exactly one Z and one W, bridges look roughly linear
   → sp.proximal (default)
 
-Estimate sensitive to the specification or to the choice of proxies
-  → report sp.proximal under each choice (no function here is robust
-    to a wrong bridge or to invalid proxies)
+Binary treatment, unsure about the outcome bridge
+  → sp.proximal_regression (right if either bridge is)
+
+Several candidate treatment proxies, some may be invalid
+  → sp.fortified_pci(gamma=number you trust)
+
+Treatment and outcome may affect each other (both continuous)
+  → sp.bidirectional_pci
 
 Continuous treatment / want "shift policy" effect
   → sp.pci_mtp(delta=...)
@@ -243,8 +318,10 @@ Have a pile of candidate proxies, not sure which to use
    directly (because `U` is unobserved), but you can test the weaker
    `Z ⊥ Y | D, X` and interpret a non-zero coefficient as suggestive of
    `U`-mediated dependence.
-3. **Bridge stability**: rerun with `bridge="linear"` and `bridge="loglinear"`
-   — substantial disagreement suggests misspecification.
+3. **Bridge stability**: compare `detail["por"]` and `detail["pipw"]` of
+   `sp.proximal_regression`, and rerun with `by_arm="outcome"`. The two rest
+   on different bridges, so a gap that is large for their standard errors
+   suggests that one of them is misspecified.
 4. **Sensitivity via `sp.bridge(kind="cb_ipw", ...)`** on the `(D, X)` pair —
    if the back-door-on-`X`-only estimate equals the PCI estimate, your
    unobserved confounder might not be doing much work in this sample.
