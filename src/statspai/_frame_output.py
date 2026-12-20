@@ -34,7 +34,7 @@ import os
 import sys
 from contextvars import ContextVar
 from types import TracebackType
-from typing import Any, Callable, Literal, Optional, Type, TypeVar
+from typing import Any, Callable, Literal, Optional, Type, TypeVar, cast
 
 import pandas as pd
 
@@ -52,12 +52,10 @@ FrameOutput = Literal["pandas", "polars"]
 _KINDS = ("pandas", "polars")
 
 #: The process-wide choice made by ``sp.set_frame_output(...)``.
-_GLOBAL: FrameOutput = "pandas"
+_GLOBAL: str = "pandas"
 #: A ``with sp.set_frame_output(...)`` block overrides it for its own
 #: thread or task only.
-_SCOPED: ContextVar[Optional[FrameOutput]] = ContextVar(
-    "statspai_frame_output", default=None
-)
+_SCOPED: ContextVar[Optional[str]] = ContextVar("statspai_frame_output", default=None)
 
 #: Code in a file under this directory is StatsPAI calling itself.
 _PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
@@ -65,7 +63,7 @@ _PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
 F = TypeVar("F", bound=Callable[..., Any])
 
 
-def _current_output() -> FrameOutput:
+def _current_output() -> str:
     # The public getter itself goes through shim_out, so the shim needs
     # an unwrapped way to read the same setting.
     return _SCOPED.get() or _GLOBAL
@@ -88,17 +86,20 @@ def get_frame_output() -> FrameOutput:
     >>> sp.get_frame_output()
     'pandas'
     """
-    return _current_output()
+    return cast(FrameOutput, _current_output())
 
 
 class _FrameOutputSetting:
     """What :func:`set_frame_output` returns: already applied, and a context
     manager that makes the choice local to its block."""
 
+    kind: str
+    previous: str
+
     def __init__(self, kind: FrameOutput) -> None:
         global _GLOBAL
         self.kind = kind
-        self.previous = _GLOBAL
+        self.previous = _current_output()
         self._changed_global = _SCOPED.get() is None
         self._token: Any = None
         if self._changed_global:

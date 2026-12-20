@@ -183,7 +183,8 @@ def test_pandas_override_applies_to_all_result_tables(issue_frame):
 def test_nested_blocks_restore_the_outer_setting(issue_frame):
     fit = _fit(issue_frame)
     with sp.set_frame_output("polars"):
-        with sp.set_frame_output("pandas"):
+        with sp.set_frame_output("pandas") as inner:
+            assert inner.previous == "polars"
             assert isinstance(fit.tidy(), pd.DataFrame)
         assert sp.get_frame_output() == "polars"
         assert isinstance(fit.tidy(), pl.DataFrame)
