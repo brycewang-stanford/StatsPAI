@@ -53,7 +53,7 @@ Simulated Likelihood." *Stata Journal*, 7(3), 388-401. [@hole2007fitting]
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -62,6 +62,7 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
 from ..core._call_record import records_call
+from ..core._units import column_scales, unscale_matrix
 from ..core._validate import require_bool_flag
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult, EconometricResults
@@ -231,6 +232,17 @@ def mixlogit(
     fit that ended on a negative ``sd``, compare ``|sd|`` and expect
     agreement within simulation error, or reproduce Stata's draws
     (``n_draws=50, halton_burn=15, halton_shift=False``) and its start.
+
+    A covariate whose standard deviation is below 1/16 or above 16 is
+    divided by a power of two before the search and its coefficient is
+    mapped back, so the estimates do not depend on its units. A Johnson
+    S_B coefficient lies in (0, 1) in the units given, and its covariate is
+    left as it is.
+
+    .. versionchanged:: 1.61.0
+       The search used covariates in the units given. One in the thousands
+       could be reported as having no heterogeneity, or stop away from the
+       maximum.
 
     Examples
     --------
@@ -488,9 +500,14 @@ class _MixedLogitFitter:
         # in the standard errors.
         from ._mixed_likelihood import maximise
 
-        theta_hat, ll_hat, scores, hessian, opt = maximise(
-            D, self.rc, draws, theta0, self.maxiter, self.tol, self.verbose
+        # The start values, the finite-difference steps and the rule for a
+        # scale at zero are absolute numbers, so a covariate far from unit
+        # spread is divided by a power of two first.
+        scaled, factor, shift = self._unit_free(D)
+        theta_in, ll_hat, scores, hessian, opt = maximise(
+            scaled, self.rc, draws, theta0, self.maxiter, self.tol, self.verbose
         )
+        theta_hat = factor * theta_in + shift
         H = -hessian
         B = scores.T @ scores  # outer-product-of-gradients
         try:
@@ -517,7 +534,7 @@ class _MixedLogitFitter:
         # |s| has a kink at zero: a scale that went there with a negative
         # score is a constrained maximum, not a failure to converge
         at = kf + self.rc.scale_positions()
-        at_zero = [int(i) for i in at if theta_hat[i] < 1e-3 and grad_hat[i] <= 0]
+        at_zero = [int(i) for i in at if theta_in[i] < 1e-3 and grad_hat[i] <= 0]
         grad_hat[at_zero] = 0.0
         grad_norm = float(np.max(np.abs(grad_hat)))
         converged = bool(opt.success) or grad_norm < 1e-4
@@ -545,8 +562,27 @@ class _MixedLogitFitter:
                 ConvergenceWarning,
                 stacklevel=3,
             )
+        V = unscale_matrix(V, factor)
         return self._result(
             D, theta_hat, ll_hat, V, converged, grad_norm, opt, names_fixed=kf
+        )
+
+    def _unit_free(
+        self, D: Dict[str, Any]
+    ) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
+        """The design with its covariates near unit spread, and the map
+        ``theta = factor * theta' + shift`` back to the caller's units."""
+        c_fixed = column_scales(D["Xf"], centred=True)
+        c_random = column_scales(D["Xr"], centred=True)
+        # a Johnson S_B coefficient lives on (0, 1) in the caller's units
+        bounded = np.array([d == "johnson_sb" for d in self.rc.dists])
+        c_random = np.where(bounded, 1.0, c_random)
+        factor, shift = self.rc.unit_change(c_random)
+        scaled = {**D, "Xf": D["Xf"] / c_fixed, "Xr": D["Xr"] / c_random}
+        return (
+            scaled,
+            np.concatenate([1.0 / c_fixed, factor]),
+            np.concatenate([np.zeros(len(c_fixed)), shift]),
         )
 
     def _result(

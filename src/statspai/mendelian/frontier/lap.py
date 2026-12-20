@@ -165,6 +165,13 @@ def mr_lap(
     simplified correction captures most of the overlap bias on
     real-world GWAS scales (F > 30).
 
+    The correction ``p * rho / F`` is a slope between standardised traits.
+    The associations must therefore be per standard deviation of the
+    exposure and of the outcome, the usual scale of GWAS summary
+    statistics. For a trait in other units divide its betas and standard
+    errors by the trait's standard deviation first; otherwise the
+    correction has the wrong size.
+
     The SE is kept equal to the naive-IVW SE: the correction shifts the
     point estimate only.  Monte-Carlo studies (Burgess 2016 Figs. 2-3)
     show coverage remains nominal under this conservative choice because

@@ -168,6 +168,29 @@ class RandomCoefficients(NamedTuple):
         ]
         return np.asarray(np.concatenate(parts))
 
+    def unit_change(self, scale: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """``(factor, shift)`` with ``theta = factor * theta' + shift``.
+
+        ``theta'`` belongs to the covariates divided by ``scale`` and
+        ``theta`` to the covariates as they were given. The coefficient of
+        ``x / c`` is ``c`` times that of ``x``: a factor on the mean and the
+        scales of every distribution that is linear in them, a shift of
+        ``log c`` in the mean of a log-normal.
+        """
+        c = np.asarray(scale, dtype=float)
+        log = np.array([d == "lognormal" for d in self.dists])
+        linear = np.where(log, 1.0, 1.0 / c)
+        factor = np.concatenate(
+            [
+                linear[self.with_mean],
+                np.array([linear[self.group[a]] for a, _ in self.lower]),
+                linear[self.alone],
+            ]
+        )
+        shift = np.zeros(len(factor))
+        shift[: len(self.with_mean)] = np.where(log, -np.log(c), 0.0)[self.with_mean]
+        return np.asarray(factor, dtype=float), shift
+
     def scale_positions(self) -> np.ndarray:
         """Entries whose sign is not identified: diagonals and sds."""
         offset = len(self.with_mean)

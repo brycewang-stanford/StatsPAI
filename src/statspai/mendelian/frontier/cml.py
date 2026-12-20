@@ -31,6 +31,7 @@ import pandas as pd
 from scipy import stats
 
 from ..._result_serialize import ResultProtocolMixin
+from ...core._units import unit_scale
 from ._common import as_float_arrays, harmonize_signs
 
 __all__ = ["MRcMLResult", "mr_cml"]
@@ -161,9 +162,13 @@ def _fit_fixed_k(
     2. ``b_i`` from Equation 6;
     3. ``theta`` from Equation 7.
 
-    Iteration stops when ``|theta_new - theta_old| < tol`` or after
-    ``max_iter`` rounds; step 1 is then applied once more at the final
-    theta before the likelihood is evaluated. The SE is
+    Iteration stops when ``|theta_new - theta_old| < tol * u`` or after
+    ``max_iter`` rounds. ``u`` is 1 (the rule of R ``MRcML``) unless the
+    outcome associations are below 1/16 or above 16 times the exposure
+    associations; it is then that ratio, to the nearest power of two, so
+    that the stopping point does not depend on the units of either trait.
+    Step 1 is then applied once more at the final theta before the
+    likelihood is evaluated. The SE is
     ``sqrt([I^-1]_11)`` with ``I`` the observed information of Equation 8
     over theta and the valid ``b_i``.
     """
@@ -181,6 +186,8 @@ def _fit_fixed_k(
     theta = 0.0
     b = np.zeros(m)
     converged = False
+    ratio = float(np.sqrt(np.sum(by**2 / vy) / np.sum(bx**2 / vy)))
+    limit = tol * unit_scale(ratio, 2.0**-4, 2.0**4)
     for _ in range(max_iter):
         r = pleiotropy_step(theta, b)
         # Step 2: Equation 6.
@@ -189,7 +196,7 @@ def _fit_fixed_k(
         theta_new = float(np.sum((by - r) * b / vy) / np.sum(b**2 / vy))
         step = abs(theta_new - theta)
         theta = theta_new
-        if step < tol:
+        if step < limit:
             converged = True
             break
     # Step 1 at the final theta: the invalid variants then fit exactly and

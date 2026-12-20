@@ -57,6 +57,7 @@ from scipy import optimize, stats
 
 from .._input_validation import check_columns
 from ..core._collinear import independent_columns
+from ..core._units import column_scales
 from ..core._validate import require_numeric_columns
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._blp_core import (  # noqa: F401  (private names tests reach through here)
@@ -354,7 +355,8 @@ def blp(
     sigma0 : sequence or dict, optional
         Starting values for the random-coefficient standard deviations, in
         the order of ``x_random`` or keyed by variable name. Default 0.5
-        each.
+        each, divided by the nearest power of two to ``sd(x_k)`` when that
+        standard deviation is below 1/16 or above 16.
     optimizer : {'l-bfgs-b', 'nelder-mead'}, default 'l-bfgs-b'
         Outer-loop optimizer. ``'l-bfgs-b'`` uses the analytic gradient with
         ``sigma >= 0``. ``'nelder-mead'`` is the derivative-free search used
@@ -393,6 +395,16 @@ def blp(
     a market being unrelated to a product's unobserved quality. ``hansen_p``
     on the result tests the overidentifying restrictions; on the automobile
     data of BLP (1995) the logit specification rejects them.
+
+    Characteristics and instruments whose size is far from one are divided
+    by a power of two before estimation and the parameters are mapped back,
+    so the results do not depend on the units of the data.
+
+    .. versionchanged:: 1.61.0
+       The search for the random-coefficient standard deviations used the
+       characteristics in the units given. One in the hundreds or more could
+       stop the share inversion from converging, and one in very small units
+       could stop the search early.
 
     Examples
     --------
@@ -627,6 +639,14 @@ def blp(
         )
 
     # ---- Monte Carlo draws ------------------------------------------------
+    # From here to the standard errors every column is near unit size. The
+    # start values and the outer tolerance are absolute numbers.
+    c_linear = column_scales(X_linear)
+    c_random = column_scales(X_random_mat, centred=True)
+    X_linear = X_linear / c_linear
+    X_random_mat = X_random_mat / c_random
+    Z = Z / column_scales(Z)
+
     # without random coefficients there is nothing to integrate over
     n_nodes = n_draws if K_sigma > 0 else 1
     draws = _halton_sequence(n_nodes, K_sigma, seed=seed)
@@ -656,6 +676,7 @@ def blp(
             raise MethodIncompatibility(
                 "sigma0 must be finite and non-negative (standard deviations)."
             )
+        sigma_init = sigma_init * c_random
 
     # ---- Initial weighting matrix (identity-like) -------------------------
     W = np.linalg.inv(Z.T @ Z / N)
@@ -733,8 +754,8 @@ def blp(
             obj_s = float((Z.T @ xi_s) @ W @ (Z.T @ xi_s))
             tried.append(
                 {
-                    "sigma0": np.asarray(start, dtype=float).tolist(),
-                    "sigma": sig.tolist(),
+                    "sigma0": (np.asarray(start, dtype=float) / c_random).tolist(),
+                    "sigma": (sig / c_random).tolist(),
                     "objective": obj_s,
                     "converged": ok,
                 }
@@ -770,7 +791,7 @@ def blp(
     theta_hat, xi_hat = _iv_regression(delta_hat, X_linear, Z, W)
     if K_sigma > 0:
         Zxi_1 = Z.T @ xi_hat
-        opt_info["step1_sigma"] = np.asarray(sigma_hat, dtype=float).tolist()
+        opt_info["step1_sigma"] = (sigma_hat / c_random).tolist()
         opt_info["step1_objective"] = float(Zxi_1 @ W @ Zxi_1)
 
     # Optimal weighting matrix: W* = (Z' Omega Z / N)^{-1}
@@ -853,6 +874,10 @@ def blp(
         maxiter_inner=1000,
     )
 
+    # back to the units of the data
+    theta_final, se_linear = theta_final / c_linear, se_linear / c_linear
+    sigma_final, se_nonlinear = sigma_final / c_random, se_nonlinear / c_random
+
     # ---- Price coefficient for elasticities -------------------------------
     price_idx = linear_names.index(prices)
     alpha_hat = theta_final[price_idx]
@@ -915,7 +940,7 @@ def blp(
     if K_sigma > 0:
         model_info = {
             "optimizer": optimizer,
-            "sigma0": sigma_init.tolist(),
+            "sigma0": (sigma_init / c_random).tolist(),
             **opt_info,
             "sigma_at_bound": [n for n, v in zip(rc_names, sigma_final) if v == 0.0],
         }
