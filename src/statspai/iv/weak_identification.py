@@ -876,11 +876,13 @@ def conditional_lr_test(
     sigma_vv = float(Sigma[1, 1])
     sigma_uv = float(Sigma[0, 1])
 
-    S = Zs.T @ ystar / np.sqrt(max(sigma_uu, 1e-12))
+    tiny = float(np.finfo(float).tiny)
+    sigma_uu = max(sigma_uu, tiny)
+    S = Zs.T @ ystar / np.sqrt(sigma_uu)
     # T built from d residualised on u direction
     # d_perp = d - (sigma_uv/sigma_uu) * ystar
-    d_perp = d_t - (sigma_uv / max(sigma_uu, 1e-12)) * ystar
-    sigma_perp = max(sigma_vv - sigma_uv**2 / max(sigma_uu, 1e-12), 1e-12)
+    d_perp = d_t - (sigma_uv / sigma_uu) * ystar
+    sigma_perp = max(sigma_vv - sigma_uv**2 / sigma_uu, 1e-12 * sigma_vv, tiny)
     T = Zs.T @ d_perp / np.sqrt(sigma_perp)
 
     ar = float(S @ S)  # Anderson-Rubin

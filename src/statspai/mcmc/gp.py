@@ -21,6 +21,7 @@ from scipy import linalg, optimize, stats
 
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
+from ..core._binary_scale import binary_scale
 from ..core.utils import create_design_matrices
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ..output._lineage import records_provenance
@@ -341,6 +342,11 @@ def gp_regress(
     The bands condition on the estimated hyperparameters and do not carry
     their uncertainty, so they are somewhat too narrow in small samples.
 
+    .. versionchanged:: 1.61.0
+        The search for the hyperparameters runs in rescaled units, so where
+        it stops does not depend on the units of the data (it moved the
+        estimates by about 1e-5).
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
@@ -435,16 +441,25 @@ def gp_regress(
     def expand(lv: np.ndarray) -> np.ndarray:
         return lv if ard else np.repeat(lv, k)
 
+    # The search runs on regressors and an outcome divided by powers of two,
+    # which is exact, so that where it stops does not depend on their units.
+    x_unit = binary_scale(len0)
+    y_unit = float(binary_scale(np.sqrt(vy)))
+    X_s, y_s = X / expand(x_unit), y / y_unit
+    vy_s, jitter_s = vy / y_unit**2, jitter / y_unit**2
+    mean_s = None if mean is None else float(mean) / y_unit
+    units = np.r_[x_unit, y_unit**2, y_unit**2]
+
     def neg(theta: np.ndarray) -> float:
         try:
             out = _fit_pieces(
                 kind,
-                X,
-                y,
+                X_s,
+                y_s,
                 expand(np.exp(theta[:n_len])),
                 float(np.exp(theta[n_len])),
-                jitter if interpolate else float(np.exp(theta[n_len + 1])),
-                mean,
+                jitter_s if interpolate else float(np.exp(theta[n_len + 1])),
+                mean_s,
                 reml,
             )
         except linalg.LinAlgError:
@@ -455,7 +470,7 @@ def gp_regress(
     length, sf, sn = len0, sf0, sn0
     if optimize_hyper:
         rng = np.random.default_rng(seed)
-        start = np.log(np.r_[len0, sf0, max(sn0, 1e-8 * vy)])
+        start = np.log(np.r_[len0, sf0, max(sn0, 1e-8 * vy)] / units)
         starts = [start] + [
             start + rng.normal(0.0, 1.0, start.size)
             for _ in range(max(int(restarts), 0))
@@ -471,9 +486,9 @@ def gp_regress(
                 for share in (0.5, 0.05, 0.005):
                     cand = np.log(
                         np.r_[
-                            mult * len0,
-                            vy * (1.0 if interpolate else 1.0 - share),
-                            max(share * vy, 1e-8 * vy),
+                            mult * len0 / x_unit,
+                            vy_s * (1.0 if interpolate else 1.0 - share),
+                            max(share * vy_s, 1e-8 * vy_s),
                         ]
                     )
                     scan.append((neg(cand), cand))
@@ -481,8 +496,9 @@ def gp_regress(
                         break
             scan.sort(key=lambda item: item[0])
             starts += [cand for val, cand in scan[:2] if val < 1e24]
-        lo = np.log(np.r_[np.full(n_len, 1e-3) * len0, 1e-6 * vy, 1e-10 * vy])
-        hi = np.log(np.r_[np.full(n_len, 1e4) * len0, 1e6 * vy, 1e3 * vy])
+        typical = np.r_[len0 / x_unit, vy_s, vy_s]
+        lo = np.log(np.r_[np.full(n_len, 1e-3), 1e-6, 1e-10] * typical)
+        hi = np.log(np.r_[np.full(n_len, 1e4), 1e6, 1e3] * typical)
         best = None
         for s0 in starts:
             sol = optimize.minimize(
@@ -499,9 +515,9 @@ def gp_regress(
             )
         th = best.x
         length, sf, sn = (
-            np.exp(th[:n_len]),
-            float(np.exp(th[n_len])),
-            jitter if interpolate else float(np.exp(th[n_len + 1])),
+            np.exp(th[:n_len]) * x_unit,
+            float(np.exp(th[n_len])) * y_unit**2,
+            jitter if interpolate else float(np.exp(th[n_len + 1])) * y_unit**2,
         )
         estimation = "maximum marginal likelihood"
         at_bound = np.isclose(th, lo, atol=1e-6) | np.isclose(th, hi, atol=1e-6)

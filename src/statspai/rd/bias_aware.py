@@ -122,6 +122,14 @@ def rd_bias_aware_fuzzy(
         per unit curvature, the first-stage F statistic, whether the set is
         a single interval, and the linearised interval under ``'rdhonest'``.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        For the rule of thumb for the curvature bounds, the fits on powers
+        of the running variable are done in rescaled units. Before, terms
+        were dropped as numerically zero when the running variable was in
+        very large or very small units.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd

@@ -139,6 +139,14 @@ def rd_honest(
         - ``bias_bound``: float – estimated worst-case bias
         - ``bandwidth`` : float – bandwidth used
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        For the rule of thumb for ``M`` and the pilot bandwidth, the fits
+        on powers of the running variable are done in rescaled units.
+        Before, terms were dropped as numerically zero when the running
+        variable was in very large or very small units.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd

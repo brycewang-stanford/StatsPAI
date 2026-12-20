@@ -52,6 +52,7 @@ import pandas as pd
 from scipy.optimize import linprog
 
 from .._aliases import accepts_aliases
+from ..core._binary_scale import binary_scale
 
 
 @dataclass
@@ -122,6 +123,8 @@ def _grab(v: Any, data: Any, cols: bool = False) -> np.ndarray:
 def _fit_logit(D: np.ndarray, Z: np.ndarray) -> np.ndarray:
     """Short logit Newton-Raphson; returns fitted P(D=1 | Z)."""
     n, k = Z.shape
+    # The ridge and the stopping rule below are for columns of order one.
+    Z = Z / binary_scale(np.sqrt((Z**2).mean(axis=0)))
     beta = np.zeros(k)
     for _ in range(60):
         eta = Z @ beta
@@ -445,8 +448,8 @@ def ivmte_bounds(
         and return the point estimate for side-by-side reporting.
     criterion_tol : float, optional
         How the moments are allowed to miss. ``None`` (default): every
-        moment may deviate by twice its least-squares residual (at least
-        2e-4), the rule this function has always used. A number selects
+        moment may deviate by about twice its least-squares residual, and
+        by at least 2e-4 standard deviations of the outcome. A number selects
         the two-step estimator of Mogstad, Santos and Torgovitsky (2018)
         as R's ``ivmte`` runs it: first minimise the sum of the absolute
         deviations of the moments under the shape restrictions, then bound
@@ -476,6 +479,15 @@ def ivmte_bounds(
     The ATT, ATU and PRTE weights are exact integrals of the polynomial
     basis over the whole sample: a unit with propensity ``p`` is treated
     when its resistance is below ``p``, so ``ATT = E[int_0^P MTE] / E[P]``.
+
+    The linear programs are solved for the outcome in standard deviations
+    and the bounds are converted back, so that they scale with the outcome
+    (and with ``bounds_outcome``).
+
+    .. versionchanged:: 1.61.0
+        The least slack of a moment was 2e-4 in the units of the outcome and
+        is now 2e-4 standard deviations. Before, the bounds were too wide
+        for an outcome with a small standard deviation.
 
     Examples
     --------
@@ -532,11 +544,15 @@ def ivmte_bounds(
     # ``ivmte`` for the reference implementation.
 
     K = int(basis_degree)
+    # The slack floor and the solver's tolerance are absolute, so the programs
+    # are stated for the outcome in standard deviations.
+    sd = float(Y.std())
+    level = sd if np.isfinite(sd) and sd > 0 else 1.0
     # Build IV moments
     A_eq, b_eq, edges, counts = _build_iv_moments(
         p_hat,
         D,
-        Y,
+        Y / level,
         K,
         n_bins=n_propensity_bins,
     )
@@ -550,7 +566,11 @@ def ivmte_bounds(
     # Shape constraints
     A_ub, b_ub = _shape_constraints(
         K,
-        bounds_outcome=bounds_outcome,
+        bounds_outcome=(
+            None
+            if bounds_outcome is None
+            else (bounds_outcome[0] / level, bounds_outcome[1] / level)
+        ),
         decreasing_mte=decreasing_mte,
     )
 
@@ -562,9 +582,8 @@ def ivmte_bounds(
     # The slack absorbs sampling error so the LP is always feasible; MST
     # (2018) §4 propose a data-driven choice, which we approximate by the
     # standard error of each moment estimated via plug-in residuals.
-    moment_se = np.maximum(
-        np.sqrt((A_eq @ np.linalg.lstsq(A_eq, b_eq, rcond=None)[0] - b_eq) ** 2 + 1e-8),
-        1e-6,
+    moment_se = np.sqrt(
+        (A_eq @ np.linalg.lstsq(A_eq, b_eq, rcond=None)[0] - b_eq) ** 2 + 1e-8
     )
     # Use a fixed small slack (2 × residual scale) to accommodate over-id
     slack = 2.0 * moment_se
@@ -593,9 +612,10 @@ def ivmte_bounds(
         res_lo, res_hi, criterion_min = _criterion_bounds(
             A_eq, b_eq, _cell_shares(counts, n), c, A_ub, b_ub, float(criterion_tol)
         )
+        criterion_min *= level
 
-    lb = float(res_lo.fun) if res_lo.success else np.nan
-    ub = float(-res_hi.fun) if res_hi.success else np.nan
+    lb = float(res_lo.fun) * level if res_lo.success else np.nan
+    ub = float(-res_hi.fun) * level if res_hi.success else np.nan
     if not (res_lo.success and res_hi.success):
         import warnings
 
@@ -678,8 +698,8 @@ def ivmte_bounds(
         extra={
             "propensity_edges": edges,
             "bin_counts": counts,
-            "theta_lo": res_lo.x[:n_vars] if res_lo.success else None,
-            "theta_hi": res_hi.x[:n_vars] if res_hi.success else None,
+            "theta_lo": res_lo.x[:n_vars] * level if res_lo.success else None,
+            "theta_hi": res_hi.x[:n_vars] * level if res_hi.success else None,
             "p_hat": p_hat,
             "moment_rule": (
                 "residual slack" if criterion_tol is None else "minimum criterion"

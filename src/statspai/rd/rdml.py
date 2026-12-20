@@ -37,6 +37,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..core._binary_scale import binary_scale
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._core import _kernel_fn
@@ -106,9 +107,11 @@ def _ik_bandwidth_simple(y: np.ndarray, x: np.ndarray, c: float) -> float:
     """
     x_c = x - c
     n = len(x_c)
+    unit = float(binary_scale(np.std(x_c)))
+    x_c, y = x_c / unit, y / float(binary_scale(np.std(y)))
     sd = np.std(x_c)
-    if sd < 1e-12 or n < 10:
-        return float(np.ptp(x_c) * 0.5)
+    if sd <= 1e-12 * float(np.max(np.abs(x_c), initial=0.0)) or n < 10:
+        return float(np.ptp(x_c) * 0.5) * unit
 
     h_pilot = 1.06 * sd * n ** (-1 / 5)
 
@@ -131,18 +134,18 @@ def _ik_bandwidth_simple(y: np.ndarray, x: np.ndarray, c: float) -> float:
     m2_r = _quad_curv(y[right], x_c[right], h_curv)
 
     bias_sq = ((m2_r - m2_l) / 2) ** 2
-    if bias_sq < 1e-12:
+    if bias_sq * sd**4 <= 1e-12 * float(np.var(y)):  # no curvature to speak of
         h_opt = h_pilot
     else:
         sigma2 = np.var(y)
         C_K = 3.4375  # triangular kernel constant
         f_c = np.sum(np.abs(x_c) <= h_pilot) / (2 * h_pilot * n)
-        f_c = max(f_c, 1e-10)
+        f_c = max(f_c, 1e-10 / sd)
         h_opt = (C_K * 2 * sigma2 / (f_c * bias_sq * n)) ** (1 / 5)
 
     x_range = np.ptp(x_c)
     h_opt = float(np.clip(h_opt, 0.02 * x_range, 0.98 * x_range))
-    return h_opt
+    return h_opt * unit
 
 
 def _restrict_to_bandwidth(
@@ -183,6 +186,19 @@ def _restrict_to_bandwidth(
     return sub, h
 
 
+def _column_units(X: np.ndarray) -> np.ndarray:
+    """A power of two near the root mean square of each column."""
+    return binary_scale(np.sqrt(np.mean(X * X, axis=0)))
+
+
+def _tree_units(Z: np.ndarray, Y: np.ndarray) -> Tuple[np.ndarray, float]:
+    """Units in which the trees are grown, powers of two near the standard
+    deviations. scikit-learn's trees stop splitting a node whose variance is
+    below 2e-16 and do not separate feature values closer than 1e-7, both in
+    the units they are given."""
+    return binary_scale(np.std(Z, axis=0)), float(binary_scale(np.std(Y)))
+
+
 def _detrend_running_variable(
     Y: np.ndarray,
     x_c: np.ndarray,
@@ -208,8 +224,13 @@ def _detrend_running_variable(
             slopes[label] = 0.0
             continue
         design = np.column_stack([np.ones(mask.sum()), x_c[mask], Z[mask]])
+        # columns of order one: lstsq drops small singular values
+        unit = _column_units(design)
         sw = np.sqrt(w[mask])
-        coef = np.linalg.lstsq(design * sw[:, None], Y[mask] * sw, rcond=None)[0]
+        coef = (
+            np.linalg.lstsq((design / unit) * sw[:, None], Y[mask] * sw, rcond=None)[0]
+            / unit
+        )
         slopes[label] = float(coef[1])
         out[mask] = Y[mask] - coef[1] * x_c[mask]
     return out, slopes
@@ -240,15 +261,17 @@ def _rdml_headline(
     from .rdrobust import rdrobust
 
     df = data.dropna(subset=[y, x] + list(covs)).copy()
+    Z, Y = df[covs].to_numpy(dtype=float), df[y].to_numpy(dtype=float)
+    z_unit, y_unit = _tree_units(Z, Y)
     resid, _ = _crossfit_residualise(
-        df[covs].to_numpy(dtype=float),
-        df[y].to_numpy(dtype=float),
+        Z / z_unit,
+        Y / y_unit,
         "ridge",
         estimator,
         5,
         seed,
     )
-    df = df.assign(_y_rdml_=resid)
+    df = df.assign(_y_rdml_=resid * y_unit)
     kwargs: Dict[str, Any] = {} if h is None else {"h": float(h)}
     return rdrobust(data=df, y="_y_rdml_", x=x, c=c, alpha=alpha, **kwargs)
 
@@ -376,6 +399,11 @@ def rd_forest(
     means, off by the slope in the running variable times the distance from
     the cutoff, with a standard error that ignored it.
 
+    .. versionchanged:: 1.61.0
+        The trees are grown on rescaled data. Their stopping rules are
+        absolute, so the estimates used to change with the units of the
+        data.
+
     Examples
     --------
     >>> import numpy as np
@@ -472,6 +500,8 @@ def rd_forest(
         idx_est = np.arange(n)
 
     # --- Build forests on the construction sample ---
+    z_unit, y_unit = _tree_units(Z, Y)
+    Z, Y = Z / z_unit, Y / y_unit
     Z_build, Y_build, T_build = Z[idx_build], Y[idx_build], treated[idx_build]
 
     rf_params = dict(
@@ -507,7 +537,7 @@ def rd_forest(
     Z_est = Z[idx_est]
     mu1_hat = rf1.predict(Z_est)
     mu0_hat = rf0.predict(Z_est)
-    cate = mu1_hat - mu0_hat
+    cate = (mu1_hat - mu0_hat) * y_unit
 
     # --- Variance via infinitesimal jackknife (tree-level predictions) ---
     # Collect per-tree predictions and compute variance across trees
@@ -522,7 +552,7 @@ def rd_forest(
     # This is a conservative but consistent variance estimator
     n_t = n_trees
     cate_var = np.var(tau_trees, axis=1, ddof=1) * (n_t / (n_t - 1))
-    cate_se = np.sqrt(cate_var)
+    cate_se = np.sqrt(cate_var) * y_unit
 
     # --- Headline: average effect at the cutoff, with valid inference ---
     n_est = len(cate)
@@ -668,6 +698,14 @@ def rd_boost(
         per-obs CATE and bootstrap SE; ``model_info['mean_cate']`` is the
         mean of the fitted CATEs.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The trees are grown on rescaled data. Their stopping rules are
+        absolute, so the estimates used to change with the units of the
+        data. Splits that tie may be broken the other way, which moves the
+        CATE of single units.
+
     Examples
     --------
     >>> import numpy as np
@@ -750,6 +788,8 @@ def rd_boost(
         random_state=rng.randint(0, 2**31),
     )
 
+    z_unit, y_unit = _tree_units(Z, Y)
+    Z, Y = Z / z_unit, Y / y_unit
     gbm1 = GradientBoostingRegressor(**gbm_params)
     gbm1.fit(Z[treated], Y[treated])
 
@@ -758,7 +798,7 @@ def rd_boost(
 
     mu1_hat = gbm1.predict(Z)
     mu0_hat = gbm0.predict(Z)
-    cate = mu1_hat - mu0_hat
+    cate = (mu1_hat - mu0_hat) * y_unit
 
     # --- Bootstrap SE of each fitted CATE ---
     boot_ates = np.empty(n_boot)
@@ -788,7 +828,7 @@ def rd_boost(
         )
         gbm0_b.fit(Z[boot_c], Y[boot_c])
 
-        cate_b = gbm1_b.predict(Z) - gbm0_b.predict(Z)
+        cate_b = (gbm1_b.predict(Z) - gbm0_b.predict(Z)) * y_unit
         boot_cates[b] = cate_b
         boot_ates[b] = np.mean(cate_b)
 
@@ -919,6 +959,13 @@ def rd_lasso(
         estimate = RD treatment effect with LASSO-selected covariates;
         model_info includes selected_covariates and LASSO paths.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The HC1 standard errors no longer add a constant to the
+        cross-product matrix, which distorted them for covariates in very
+        large or very small units.
+
     Examples
     --------
     >>> import numpy as np
@@ -982,7 +1029,7 @@ def rd_lasso(
     Y_w = Y * sqrt_w
     lasso_y = LassoCV(cv=cv_folds, random_state=42, max_iter=10000)
     lasso_y.fit(Z_scaled, Y_w)
-    selected_y = set(np.where(np.abs(lasso_y.coef_) > 1e-10)[0])
+    selected_y = set(np.where(np.abs(lasso_y.coef_) > 1e-10 * np.std(Y_w))[0])
 
     # ------------------------------------------------------------------
     # Step 2: LASSO D ~ Z  (select covariates predicting treatment)
@@ -1025,14 +1072,12 @@ def rd_lasso(
     Xw = X_design * sqrt_w[:, None]
     Yw = Y * sqrt_w
 
-    # OLS via normal equations
-    try:
-        beta, _, _, _ = np.linalg.lstsq(Xw, Yw, rcond=None)
-    except np.linalg.LinAlgError:  # pragma: no cover
-        # Fallback with ridge-like regularisation
-        XtX = Xw.T @ Xw
-        XtX += 1e-8 * np.eye(XtX.shape[0])
-        beta = np.linalg.solve(XtX, Xw.T @ Yw)
+    # Least squares on columns of order one; with collinear covariates this is
+    # the minimum-norm solution, and the effect is the same for all solutions.
+    col_unit = _column_units(Xw)
+    Xs = Xw / col_unit
+    Xs_pinv = np.linalg.pinv(Xs, rcond=max(Xs.shape) * np.finfo(float).eps)
+    beta = (Xs_pinv @ Yw) / col_unit
 
     tau_hat = float(beta[1])  # coefficient on D
 
@@ -1043,20 +1088,16 @@ def rd_lasso(
     k = Xw.shape[1]
     hc1_scale = n / (n - k)
 
-    # Meat: sum_i e_i^2 * x_i x_i'
-    XtX_inv = np.linalg.inv(Xw.T @ Xw + 1e-12 * np.eye(k))
-    meat = np.zeros((k, k))
-    for i in range(n):
-        xi = Xw[i]
-        meat += (resid[i] ** 2) * np.outer(xi, xi)
-    meat *= hc1_scale
-
-    V_hc1 = XtX_inv @ meat @ XtX_inv
-    se_tau = float(np.sqrt(max(V_hc1[1, 1], 0.0)))
+    # (X'X)^-1 [sum_i e_i^2 x_i x_i'] (X'X)^-1 = X^+ diag(e^2) X^+'; the column
+    # of the treatment indicator has its own unit
+    influence = Xs_pinv[1] * resid / col_unit[1]
+    se_tau = float(np.sqrt(hc1_scale * np.sum(influence**2)))
 
     z_crit = stats.norm.ppf(1 - alpha / 2)
     ci = (tau_hat - z_crit * se_tau, tau_hat + z_crit * se_tau)
-    pvalue = float(2 * stats.norm.sf(abs(tau_hat) / max(se_tau, 1e-15)))
+    pvalue = float(
+        2 * stats.norm.sf(abs(tau_hat) / max(se_tau, 1e-15 * float(np.max(np.abs(Y)))))
+    )
 
     # --- All coefficients ---
     coef_table = pd.DataFrame(

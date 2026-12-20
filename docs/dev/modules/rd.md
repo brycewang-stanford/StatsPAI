@@ -41,3 +41,5 @@
 - **`sp.rd_extrapolate`（⚠️）**：三种方法以前都在协变量的样本均值处求值，`detail["cate"]` 是同一个数重复。现在在 `E[Z | X = x]`（得分的 `profile_degree` 次多项式）处求值。`method="ols"` 的标准误是堆叠三明治，计入协变量轮廓的估计，与 R 手工堆叠和 Stata `suest` + `nlcom` 对到 1e-10。旧的头条数字在 `model_info["effect_at_covariate_means"]`。
 - **`sp.rd_multi_extrapolate(cutoff_var=)`**：四个 `sp.lprobust` 拟合的组合，只有高断点组的两个对照拟合共用观测，协方差用 `covgrid`。与 R `nprobust` 1.0.0 对到 1e-9。在论文公开的数据上（未收进仓库，没有许可说明）得 0.190，论文表 1 是 0.191；带宽比论文大 5% 到 12%，用论文印出的带宽时有效样本量逐一相同。`x = l` 处恒等于低断点组的 `sp.rdrobust`。
 - **`sp.rd_robustness_table`**：`n_left` / `n_right` 是两侧总数（R 的 `N`），新列 `n_eff_left` / `n_eff_right` 是带宽内的数（R 的 `N_h`）。
+- **单位（2026-12-20）**：对得分的多次幂做最小二乘之前，先除以 `core/_binary_scale.binary_scale(尺度)`（2 的幂，浮点上精确），再把系数换回来。`np.linalg.lstsq` 按最大奇异值截断，得分以千或千分之一计时会悄悄丢掉一项：`rd_honest` 的经验法则 `M` 曾因此差一半（与 R `RDHonest` 对照，`tests/test_units_np.py`）。sklearn 的树有绝对停止规则，`rd_forest` / `rd_boost` 在缩放后的数据上生长。
+- **`sp.rdit` 的自动带宽缺一个密度因子**：数值型时间列的带宽随单位的 4/5 次方变。补上因子后带宽约为三倍，季节性序列里偏差反而大很多（全局二次式看不到曲率），所以没有改，写进了 docstring。

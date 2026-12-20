@@ -20,7 +20,7 @@ import pandas as pd
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, MethodIncompatibility
-from ._np_density_core import DensityKernel, joint_criterion
+from ._np_density_core import DensityKernel, density_size, joint_criterion
 from ._np_mixed import MixedData, ProductKernel, as_name_list, need_rows
 from ._np_search import reference_bandwidths, resolve_bandwidth, search_bandwidths
 from ._npregress_result import with_interval
@@ -343,6 +343,11 @@ def npdensity(
     ``okertype = "racineliyan"`` is not that of the criterion at the
     bandwidth it reports and is not reproduced.
 
+    .. versionchanged:: 1.61.0
+        The ``'cv_ls'`` search runs in rescaled units. It stopped on an
+        absolute tolerance, so that for a variable in very large units it
+        could end away from the minimum.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
@@ -397,6 +402,7 @@ def npdensity(
                 mixed.xc,
                 f"{fn}(bandwidth={rule!r})",
                 nstart,
+                size=density_size(mixed.xc) if rule == "cv_ls" else 1.0,
             )
             criterion = float(info["criterion"])
     f = np.empty(mixed.n)

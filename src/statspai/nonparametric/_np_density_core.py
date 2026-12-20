@@ -16,9 +16,20 @@ import numpy as np
 from ._np_kernels import ContinuousKernel, DiscreteKernel, leave_one_out_products
 from ._np_mixed import ProductKernel
 
-__all__ = ["DensityKernel", "joint_criterion", "ConditionalCriterion"]
+__all__ = [
+    "DensityKernel",
+    "density_size",
+    "joint_criterion",
+    "ConditionalCriterion",
+]
 
 _PAIRS = 4_000_000  # elements of a pair matrix handled at once
+
+
+def density_size(x: np.ndarray) -> float:
+    """Order of magnitude of a density of the columns of ``x``, which is also
+    that of its least-squares criterion."""
+    return float(np.prod(1.0 / np.std(x, axis=0, ddof=1)))
 
 
 class DensityKernel:

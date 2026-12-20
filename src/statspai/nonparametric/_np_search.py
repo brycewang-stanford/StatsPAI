@@ -6,7 +6,9 @@ set of trial points (the rule of thumb and scaled copies of it, then
 quasi-random points) is evaluated first; L-BFGS-B with the analytic
 gradient is started from the ``nstart`` best of them and the lowest
 minimum wins. The trial points do not depend on the state of any random
-number generator.
+number generator. The variables and the criterion are measured in powers of
+two near their own size, so the stopping rules do not depend on the units of
+the data.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.stats import qmc
 
+from ..core._binary_scale import binary_scale
 from ..exceptions import ConvergenceWarning, MethodIncompatibility, NumericalInstability
 from ._np_mixed import ProductKernel, spread
 
@@ -67,8 +70,15 @@ def search_bandwidths(
     what: str,
     nstart: int = 4,
     order: Optional[int] = None,
+    size: float = 1.0,
 ) -> Tuple[np.ndarray, Dict[str, Any]]:
-    """Minimise ``f(bw, grad) -> (value, gradient in (log h, lam))``."""
+    """Minimise ``f(bw, grad) -> (value, gradient in (log h, lam))``.
+
+    ``size`` is the order of magnitude of a criterion that is measured in
+    units of the data (the variance of the outcome for a mean squared error).
+    The stopping rules of the optimisers are absolute below one, so they are
+    applied to the criterion divided by the nearest power of two.
+    """
     q = kernel.q
     sd = np.std(x, axis=0, ddof=1) if q else np.zeros(0)
     if np.any(~(sd > 0)):
@@ -76,14 +86,18 @@ def search_bandwidths(
             f"{what}: a continuous variable does not vary.",
             recovery_hint="Drop the constant variable.",
         )
-    ref = reference_bandwidths(x, x.shape[0], order or kernel.ck.order)
+    unit, level = binary_scale(sd), float(binary_scale(size))
+    raw, f = f, lambda b, grad: _divided(raw(b, grad), level)
+    # bandwidths below are in units of ``unit``
+    sd = sd / unit
+    ref = reference_bandwidths(x / unit, x.shape[0], order or kernel.ck.order)
     cap = _H_MAX_SD * sd
     upper = kernel.upper
     lo = np.concatenate([np.log(0.02 * ref), np.zeros(upper.size)])
     hi = np.concatenate([np.log(cap), upper])
 
     def to_bw(t: np.ndarray) -> np.ndarray:
-        return np.concatenate([np.exp(t[:q]), np.clip(t[q:], 0.0, upper)])
+        return np.concatenate([unit * np.exp(t[:q]), np.clip(t[q:], 0.0, upper)])
 
     trials = _trial_points(ref, cap, upper, 8 + 6 * kernel.size)
     values = np.array([f(to_bw(t), False)[0] for t in trials])
@@ -151,9 +165,9 @@ def search_bandwidths(
         )
     at_lower = [bool(v) for v in best_t[:q] <= lo[:q] + 1e-6]
     info: Dict[str, Any] = {
-        "criterion": best_v,
+        "criterion": best_v * level,
         "converged": bool(converged),
-        "local_minima": sorted(found),
+        "local_minima": sorted(v * level for v in found),
         "at_lower_bound": at_lower,
         "smoothed_out": [bool(v) for v in best_t >= hi - 1e-6],
     }
@@ -166,6 +180,10 @@ def search_bandwidths(
             stacklevel=4,
         )
     return to_bw(best_t), info
+
+
+def _divided(value: Tuple[float, np.ndarray], level: float) -> Tuple[float, np.ndarray]:
+    return value[0] / level, value[1] / level
 
 
 def _simplex(

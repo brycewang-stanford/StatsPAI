@@ -411,6 +411,11 @@ def mccrary_test(
     window. :func:`sp.rddensity` (Cattaneo, Jansson & Ma) is the modern
     replacement; this function exists for comparability with McCrary.
 
+    .. versionchanged:: 1.61.0
+        The polynomial fits are done in rescaled units. Before, terms were
+        dropped as numerically zero when the running variable was in very
+        small units, and the bandwidth was wrong.
+
     References
     ----------
     mccrary2008manipulation
@@ -471,11 +476,18 @@ def mccrary_test(
             )
 
         def _side_h(mask, span, mp_eval):
-            V = np.vander(cellmp[mask], 5, increasing=True)
+            # powers of the distance to the cutoff, in units of its range:
+            # lstsq drops small singular values, and the raw powers of a
+            # score in the hundreds or the thousandths differ enough for
+            # it to drop one (R's lm compares each column with itself)
+            unit = float(np.max(np.abs(cellmp - c)))
+            u = (cellmp[mask] - c) / unit
+            V = np.vander(u, 5, increasing=True)
             coef, *_ = np.linalg.lstsq(V, cellval[mask], rcond=None)
             resid = cellval[mask] - V @ coef
             mse4 = float(resid @ resid) / (int(mask.sum()) - 5)
-            fpp = 2 * coef[2] + 6 * coef[3] * mp_eval + 12 * coef[4] * mp_eval**2
+            at = (mp_eval - c) / unit
+            fpp = (2 * coef[2] + 6 * coef[3] * at + 12 * coef[4] * at**2) / unit**2
             return 3.348 * (mse4 * span / float(np.sum(fpp * fpp))) ** 0.2
 
         h_left = _side_h(cellmp < c, c - l_, cellmp[:leftofc])
@@ -510,7 +522,7 @@ def mccrary_test(
                 recovery_hint="Widen the bandwidth or use a smaller bin width.",
             )
         sw = np.sqrt(w)
-        A = np.column_stack([np.ones_like(dist), dist]) * sw[:, None]
+        A = np.column_stack([np.ones_like(dist), dist / bw]) * sw[:, None]
         coef, *_ = np.linalg.lstsq(A, cval * sw, rcond=None)
         return float(coef[0])
 

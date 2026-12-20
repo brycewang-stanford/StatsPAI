@@ -50,6 +50,8 @@ from typing import Callable, Dict, Optional, Tuple
 import numpy as np
 from scipy import optimize, stats
 
+from ..core._binary_scale import binary_scale
+
 __all__ = [
     "nn_deviations",
     "cv_bias",
@@ -287,11 +289,30 @@ def _ll_residuals(
     e = np.zeros_like(d)
     for side in (d >= 0, d < 0):
         m = side & inwin
-        X = np.column_stack([np.ones(m.sum()), d[m]])
+        unit = float(binary_scale(h))
+        X = np.column_stack([np.ones(m.sum()), d[m] / unit])
         sw = np.sqrt(k[m])
         beta, *_ = np.linalg.lstsq(X * sw[:, None], y[m] * sw, rcond=None)
         e[m] = y[m] - X @ beta
     return e, inwin
+
+
+def _power_coefficients(
+    d: np.ndarray, y: np.ndarray, degree: int, jump: Optional[np.ndarray] = None
+) -> np.ndarray:
+    """Coefficients of ``1, [jump,] d, d^2, ..., d^degree``.
+
+    The powers are formed of ``d`` divided by a power of two near its range:
+    ``lstsq`` drops small singular values, and with ``d`` in the hundreds or
+    the thousandths the raw powers differ by enough for it to drop a column.
+    """
+    unit = float(binary_scale(np.max(np.abs(d), initial=0.0)))
+    u = d / unit
+    lead = [np.ones(d.size)] + ([] if jump is None else [jump])
+    X = np.column_stack(lead + [u**p for p in range(1, degree + 1)])
+    b = np.asarray(np.linalg.lstsq(X, y, rcond=None)[0])
+    b[len(lead) :] /= unit ** np.arange(1, degree + 1)
+    return b
 
 
 def _min_bandwidth(x: np.ndarray, c: float, n_min: int = 3) -> float:
@@ -369,17 +390,14 @@ def _ik_bandwidth(x: np.ndarray, y: np.ndarray, c: float) -> float:
     wl = (~right) & (d >= -hv)
     s2p = float(np.var(y[wr], ddof=1))
     s2m = float(np.var(y[wl], ddof=1))
-    X = np.column_stack([np.ones(N), right.astype(float), d, d**2, d**3])
-    gam, *_ = np.linalg.lstsq(X, y, rcond=None)
+    gam = _power_coefficients(d, y, 3, jump=right.astype(float))
     m3sq = (6.0 * gam[4]) ** 2
     k2 = 7200.0 ** (1.0 / 7.0)
     h2p = k2 * (s2p / (f0 * m3sq)) ** (1 / 7) * Np ** (-1 / 7)
     h2m = k2 * (s2m / (f0 * m3sq)) ** (1 / 7) * Nm ** (-1 / 7)
 
     def curv(mask: np.ndarray) -> Tuple[float, int]:
-        dd = d[mask]
-        T = np.column_stack([np.ones(dd.size), dd, dd * dd])
-        lam, *_ = np.linalg.lstsq(T, y[mask], rcond=None)
+        lam = _power_coefficients(d[mask], y[mask], 2)
         return 2.0 * lam[2], int(mask.sum())
 
     m2p, n2p = curv(right & (d <= h2p))
@@ -675,8 +693,7 @@ def m_rule_of_thumb(x: np.ndarray, y: np.ndarray, c: float) -> float:
                 "cutoff and needs at least five distinct values per side; "
                 "supply M"
             )
-        X = np.column_stack([ds**p for p in range(5)])
-        b, *_ = np.linalg.lstsq(X, y[side], rcond=None)
+        b = _power_coefficients(ds, y[side], 4)
         # f''(d) = 2 b2 + 6 b3 d + 12 b4 d^2: check the ends and the vertex
         pts = [ds.min(), ds.max()]
         if b[4] != 0:

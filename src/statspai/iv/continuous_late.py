@@ -12,10 +12,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from ..core._bootstrap import bootstrap_se as _bootstrap_se
 import pandas as pd
 from scipy import stats
+
 from .._result_serialize import ResultProtocolMixin
+from ..core._bootstrap import bootstrap_se as _bootstrap_se
 
 
 @dataclass
@@ -117,6 +118,8 @@ def continuous_iv_late(
     Z = df[instrument].to_numpy(float)
     n = len(df)
     rng = np.random.default_rng(seed)
+    # a difference in mean treatment this small is no first stage
+    no_shift = 1e-6 * float(np.ptp(D))
 
     def _wald_per_bin(
         Yi: np.ndarray,
@@ -138,7 +141,7 @@ def continuous_iv_late(
             mask_next = z_bins == unique_bins[k + 1]
             num = float(Yi[mask_next].mean() - Yi[mask].mean())
             denom = float(Di[mask_next].mean() - Di[mask].mean())
-            if abs(denom) < 1e-6:
+            if abs(denom) <= no_shift:
                 continue
             atts.append(num / denom)
             weights.append(abs(denom))

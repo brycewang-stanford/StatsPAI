@@ -38,6 +38,7 @@ import pandas as pd
 from scipy import stats
 
 from .._input_validation import check_columns
+from ..core._binary_scale import binary_scale
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._rdhonest import honest_rd
@@ -105,6 +106,14 @@ def rd_discrete(
         binding support points. The headline p-value tests ``tau = 0``
         against the honest interval (``P(|N(b, 1)| > |t|)`` with ``b`` the
         bias bound over the standard error).
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        For the rule of thumb for ``M`` and the ``'bme'`` fits, the fits on
+        powers of the running variable are done in rescaled units. Before,
+        terms were dropped as numerically zero when the running variable
+        was in very large or very small units.
 
     Examples
     --------
@@ -256,7 +265,8 @@ def _bme(x: np.ndarray, y: np.ndarray, h: float, alpha: float, order: int) -> di
     for the two-sided interval and ``1 - alpha`` for the one-sided limits.
     """
     keep = np.abs(x) <= h
-    x, y = x[keep], y[keep]
+    # the interval does not depend on the units of x; its normal equations do
+    x, y = x[keep] / float(binary_scale(h)), y[keep]
     n = int(x.size)
     sup, g = np.unique(x, return_inverse=True)
     left = np.flatnonzero(sup < 0)

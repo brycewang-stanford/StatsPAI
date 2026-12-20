@@ -384,7 +384,10 @@ def lpoly(
         Stata's ``r(bwidth)`` to 1e-12 for degree 1 (1e-10 for degree 3)
         for every kernel here, including the kernel constant, which Stata
         integrates numerically (up to 1.3% from the exact integral for
-        ``'uniform'``).
+        ``'uniform'``). In Stata and here the rule is not free of the units
+        of ``x``: it grows with their 4/5 power, so a regressor in grams
+        gets a narrower window than the same one in kilograms. The other
+        rules scale with ``x``.
 
         ``'cv'``: least-squares cross-validation, the minimiser of
         ``(1/n) sum_i (y_i - g_{h,-i}(x_i))^2`` over the leave-one-out

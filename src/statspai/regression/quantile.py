@@ -230,10 +230,16 @@ def qreg(
         * ``'nid'`` -- R ``quantreg::summary.rq(se="nid")``: the same
           sandwich with quantreg's conventions (``alpha = 0.05`` in the
           bandwidth, ``h`` halved until ``tau +/- h`` is inside (0, 1),
-          ``sqrt(eps)`` subtracted from the fitted differences).
+          ``sqrt(eps)`` subtracted from the fitted differences). The
+          subtraction is capped at 1e-6 standard deviations of the
+          residuals, so that the SE of an outcome in very small units is the
+          SE in ordinary units, rescaled; quantreg has no such cap.
         * ``'powell'`` -- the Silverman-bandwidth Gaussian-kernel iid
           sandwich this function used before 1.32 (matches neither
-          reference; kept to reproduce old numbers).
+          reference; kept to reproduce old numbers). Until 1.61 the
+          estimated density had a floor of 1e-6, which understated
+          the SE of an outcome with a standard deviation above about
+          4e5.
         * ``'kernel'`` -- the heteroskedasticity-robust Powell (1984)
           kernel sandwich of Stata ``qreg2`` (its default): uniform kernel
           on the residuals, bandwidth ``kappa [Phi^-1(tau + h) -
@@ -919,17 +925,21 @@ def _qreg_irls(
     """IRLS fallback for quantile regression."""
     n, k = X.shape
     beta = np.linalg.lstsq(X, Y, rcond=None)[0]
+    # the offset and the stopping rule are relative to the size of a residual
+    size = float(np.abs(Y - X @ beta).mean())
+    if not size > 0:
+        return _as_float_array(beta)
 
     for _ in range(max_iter):
         resid = Y - X @ beta
         w = np.where(resid >= 0, tau, 1 - tau)
-        w = w / (np.abs(resid) + 1e-6)
+        w = w / (np.abs(resid) / size + 1e-6)
         Xw = X * w[:, None]
         try:
             beta_new = np.linalg.solve(Xw.T @ X, Xw.T @ Y)
         except np.linalg.LinAlgError:
             break
-        if np.max(np.abs(beta_new - beta)) < 1e-8:
+        if np.max(np.abs(X @ (beta_new - beta))) < 1e-8 * size:
             beta = beta_new
             break
         beta = beta_new
@@ -1177,10 +1187,13 @@ def _qreg_vcov(
         s = (float(np.mean(X @ b_hi)) - float(np.mean(X @ b_lo))) / (2 * h)
         return tau * (1 - tau) * s**2 * np.linalg.inv(XtX), h
     dyhat = X @ (b_hi - b_lo)
+    # quantreg's constant, which is in the units of the outcome, with a cap
+    # that matters only when those units are very large
+    eps = min(float(np.sqrt(np.finfo(float).eps)), 1e-6 * float(np.std(resid)))
     if kind == "nid":
-        f = np.maximum(0.0, 2 * h / (dyhat - np.sqrt(np.finfo(float).eps)))
+        f = np.maximum(0.0, 2 * h / (dyhat - eps))
     else:  # Stata: a non-positive fitted difference gives zero density
-        f = np.where(dyhat > np.sqrt(np.finfo(float).eps), 2 * h / dyhat, 0.0)
+        f = np.where(dyhat > eps, 2 * h / dyhat, 0.0)
     H = np.linalg.inv((X * f[:, None]).T @ X)
     return tau * (1 - tau) * H @ XtX @ H, h
 
@@ -1197,11 +1210,11 @@ def _qreg_se(
 
     # Bandwidth (Silverman rule)
     h = 1.06 * np.std(resid) * n ** (-1 / 5)
-    h = max(h, 1e-6)
+    h = max(h, 1e-10 * float(np.max(np.abs(Y))), 1e-300)
 
     # Kernel density of residuals at 0
     f0 = np.mean(stats.norm.pdf(resid / h)) / h
-    f0 = max(f0, 1e-6)
+    f0 = max(f0, 1e-6 / h)
 
     # Powell (1991) iid kernel sandwich for QR:
     #   V = tau(1-tau) / f0² * (X'X)^{-1}
@@ -1215,7 +1228,7 @@ def _qreg_se(
     XtX_inv = np.linalg.pinv(X.T @ X)
     vcov = tau * (1 - tau) / (f0**2) * XtX_inv
 
-    return _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 1e-20)))
+    return _as_float_array(np.sqrt(np.maximum(np.diag(vcov), 0.0)))
 
 
 def _pseudo_r2(

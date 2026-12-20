@@ -12,6 +12,7 @@ from scipy.optimize import minimize
 from scipy.stats import qmc
 
 from .._frame_input import accepts_frames
+from ..core._binary_scale import binary_scale
 from ..core._call_record import records_call
 from ..core.results import EconometricResults
 from ..exceptions import (
@@ -283,6 +284,11 @@ def single_index(
     and trims 1% at each end: at its bandwidth, without trimming, the
     estimates coincide.
 
+    .. versionchanged:: 1.61.0
+        The bandwidth search runs in rescaled units. It stopped on absolute
+        tolerances, so that with an outcome or a regressor in very large or
+        very small units it could end away from the minimum.
+
     References
     ----------
     [@ichimura1993semiparametric], [@hardle1993optimal],
@@ -440,7 +446,7 @@ def single_index(
 
 def _check_design(X: np.ndarray, xs: List[str], fn: str) -> None:
     sd = X.std(axis=0)
-    flat = [v for v, s in zip(xs, sd) if not s > 1e-12 * (1.0 + abs(s))]
+    flat = [v for v, s, m in zip(xs, sd, np.abs(X).max(axis=0)) if not s > 1e-12 * m]
     if flat:
         raise IdentificationFailure(
             f"{fn}: {flat} does not vary.",
@@ -481,12 +487,20 @@ def _search(
     e: _Index, h: Optional[float], first: Optional[np.ndarray], n_starts: int
 ) -> Tuple[np.ndarray, float, float, bool]:
     m = e.k - 1
+    # squared errors are measured in a power of two near the variance of the
+    # outcome: the stopping rules are absolute below one
+    level = 1.0 if e.binary else float(binary_scale(np.var(e.y)))
+
+    def criterion(t: np.ndarray, lh: float) -> Tuple[float, np.ndarray]:
+        v, g = e.criterion(t, lh)
+        return v / level, g / level
+
     trials = []
     for t in _starts(e, first):
         rot = 1.06 * float(np.std(e.index(t), ddof=1)) * e.n ** (-0.2)
         for start in [0.5 * rot, rot, 2.0 * rot] if h is None else [h]:
             lh = float(np.log(start))
-            trials.append((e.criterion(t, lh)[0], t, lh))
+            trials.append((criterion(t, lh)[0], t, lh))
     if not any(np.isfinite(v[0]) for v in trials):
         raise DataInsufficient(
             "single_index: the criterion is not finite at any starting point.",
@@ -503,7 +517,7 @@ def _search(
 
     def f(p: np.ndarray) -> Tuple[float, np.ndarray]:
         lh = p[m] if h is None else np.log(h)
-        v, g = e.criterion(p[:m], float(lh))
+        v, g = criterion(p[:m], float(lh))
         if not np.isfinite(v):
             return wall, np.zeros(p.size)
         return v, g if h is None else g[:m]
@@ -526,7 +540,7 @@ def _search(
         abs(best.fun), 1e-8
     )
     lh = best.x[m] if h is None else np.log(h)
-    return best.x[:m], float(np.exp(lh)), float(best.fun), ok
+    return best.x[:m], float(np.exp(lh)), float(best.fun) * level, ok
 
 
 def _index_covariance(
@@ -573,9 +587,11 @@ def _refit(e: _Index, theta: np.ndarray, h: float, Y: np.ndarray) -> np.ndarray:
     lh = float(np.log(h))
     for b in range(Y.shape[1]):
         y = Y[:, b]
+        level = float(binary_scale(np.var(y)))
 
         def f(t: np.ndarray, y: np.ndarray = y) -> Tuple[float, np.ndarray]:
             v, g = e.criterion(t, lh, y)
+            v, g = v / level, g / level
             return (v, g[:-1]) if np.isfinite(v) else (1e10, np.zeros(t.size))
 
         r = minimize(

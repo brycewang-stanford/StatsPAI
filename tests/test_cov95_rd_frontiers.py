@@ -137,18 +137,26 @@ def test_rd_bayes_hte():
         covariates=["x1", "x2"],
         cutoff=0.0,
         bandwidth=0.6,
-        n_draws=200,
+        n_draws=20_000,
     )
-    assert len(res.cate) == len(df)
-    assert np.isfinite(res.posterior_mean)
-    np.testing.assert_allclose(
-        [res.posterior_mean, np.mean(res.cate), np.std(res.cate)],
-        [1.4485480305261336, 1.4487784381749347, 0.0036881866429044246],
-        atol=1e-12,
-    )
-    np.testing.assert_allclose(
-        res.cate[:3], [1.44245025, 1.45285633, 1.45044963], atol=5e-9
-    )
+    # The posterior mean in closed form: weighted least squares with one more
+    # row per coefficient, 0.1 * b = 0, for the prior N(0, 100 s2). The
+    # running variable is in bandwidths, the covariates in SDs of the window.
+    r = df["r"].to_numpy() / 0.6
+    near = np.abs(r) < 1
+    Z = df[["x1", "x2"]].to_numpy()
+    Z = Z / Z[near].std(axis=0)
+    T = (r >= 0).astype(float)
+    X = np.column_stack([np.ones(len(r)), r, T, T * r, T[:, None] * Z])[near]
+    sw = np.sqrt(1 - np.abs(r[near]))
+    A = np.vstack([X * sw[:, None], 0.1 * np.eye(X.shape[1])])
+    b = np.linalg.lstsq(A, np.append(df["y"].to_numpy()[near] * sw, np.zeros(6)))[0]
+    exact = b[2] + Z @ b[4:]
+    # 20,000 independent draws: 5 Monte Carlo standard errors
+    error = 5 / np.sqrt(20_000)
+    assert np.all(np.abs(res.cate - exact) < error * res.cate_sd)
+    treated = near & (T == 1)
+    assert abs(res.posterior_mean - exact[treated].mean()) < error * res.posterior_sd
 
 
 def test_dispatcher_running_cutoff_methods():

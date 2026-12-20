@@ -131,7 +131,8 @@ def _optimal_bandwidth(x: np.ndarray, y: np.ndarray) -> float:
     coeffs = np.polyfit(x, y, 2)
     m2 = 2 * coeffs[0]  # second derivative estimate
 
-    if abs(m2) < 1e-12:
+    # no curvature to speak of over the observed span
+    if abs(m2) * float(np.ptp(x)) ** 2 <= 1e-12 * float(np.max(np.abs(y))):
         return float(h_pilot)
 
     # Residual variance estimate
@@ -220,8 +221,11 @@ def rdit(
         The policy change date / time cutoff.
     h : float or int, optional
         Bandwidth in the same units as the numeric time axis
-        (days if datetime). If None, an MSE-optimal bandwidth
-        is selected automatically.
+        (days if datetime). If None, a rule of thumb from a global
+        quadratic picks it. The rule leaves out the density of the
+        observations in time, so with a numeric time column the bandwidth
+        depends on its unit (it grows with the 4/5 power of it): count time
+        in days, or pass ``h``.
     p : int, default 1
         Local polynomial order (1 = local linear).
     kernel : str, default 'triangular'

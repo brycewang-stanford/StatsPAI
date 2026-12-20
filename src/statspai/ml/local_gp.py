@@ -396,9 +396,11 @@ def local_gp(
         meant for the output of a computer model, which has no noise. **For
         survey or experimental data pass** ``'estimate'``.
     scale : bool, default True
-        Put every predictor on the unit interval first. There is one
-        lengthscale for all predictors, so their units matter. The R
-        functions do not do this; ``False`` reproduces them.
+        Put every predictor on the unit interval first, and read the prior
+        of an estimated nugget from the outcome in standard deviations.
+        There is one lengthscale for all predictors, so their units matter,
+        and the nugget is a ratio of variances, so the units of the outcome
+        should not. The R functions do neither; ``False`` reproduces them.
     demean : bool, default True
         Subtract the mean of the outcome, since the process has mean zero.
         ``False`` reproduces the R functions.
@@ -421,13 +423,18 @@ def local_gp(
     largest squared distance in the data; the search for the design uses the
     starting value, the tenth percentile of those distances. The prior of an
     estimated nugget has 95 percent of its mass below the variance of the
-    outcome. These are the values that ``laGP::darg`` and ``garg`` return;
-    the help page of ``garg`` names the largest squared deviation in place
-    of the variance.
+    outcome, which is 1 with ``scale=True``. These are the values that
+    ``laGP::darg`` and ``garg`` return; the help page of ``garg`` names the
+    largest squared deviation in place of the variance.
 
     The mode is the highest point on a grid over the whole range, refined
     until the derivative is zero, where ``laGP`` climbs from the starting
     value; the two differ only when the posterior has several modes.
+
+    .. versionchanged:: 1.61.0
+        With ``nugget='estimate'`` and ``scale=True`` the range, start and
+        prior of the nugget no longer depend on the units of the outcome.
+        Before, an outcome in the thousands was smoothed to its mean.
 
     Examples
     --------
@@ -475,7 +482,10 @@ def local_gp(
         raise DataInsufficient("local_gp: the outcome does not vary.")
     rng = np.random.default_rng(seed)
     pd_ = _parameter(lengthscale, _lengthscale_prior(X, rng), "lengthscale", True)
-    pg = _parameter(nugget, _nugget_prior(z), "nugget", True)
+    # The nugget is a ratio of variances: its prior is read from the outcome
+    # in standard deviations, so that the units of the outcome do not matter.
+    unit = float(z.std()) if scale else 1.0
+    pg = _parameter(nugget, _nugget_prior(z / unit), "nugget", True)
 
     def shown(p: _Parameter) -> Dict[str, Any]:
         return {

@@ -32,7 +32,8 @@ of the instrument's coefficient in the auxiliary quantile regression; it
 reproduces that root computed with R ``quantreg::rq``
 (tests/reference_parity/test_rd_iv_R_parity.py). With more instruments
 than endogenous regressors the criterion here weights ``b(alpha)`` by the
-identity, whereas Chernozhukov & Hansen weight it by the inverse of its
+identity, with each instrument in standard deviations, whereas
+Chernozhukov & Hansen weight it by the inverse of its
 estimated covariance, so the over-identified estimates are a different
 (consistent) member of the family. (An earlier version of this docstring
 claimed agreement with Stata ``ivqreg2`` and "R's ``quantreg::ivqreg``";
@@ -64,6 +65,7 @@ from scipy import optimize, stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..core._binary_scale import binary_scale
 from ..core._label_guard import refuses_label_columns
 from ..core._term_names import INTERCEPT, attach_term_aliases
 from ..core.results import EconometricResults
@@ -123,6 +125,20 @@ def ivqreg(
         For a scalar ``tau``.
     pd.DataFrame
         For a list of ``tau`` values (one row per quantile).
+
+    Notes
+    -----
+    The search over the coefficient of ``D`` runs on rescaled data and is
+    converted back, so the estimate does not depend on the units of any
+    variable. With more instruments than endogenous regressors the search
+    minimises the sum of squared instrument coefficients, each per standard
+    deviation of its instrument.
+
+    .. versionchanged:: 1.61.0
+        The grid, the stopping rules and, with more instruments than
+        endogenous regressors, the weight of each instrument depended on the
+        units of the data. Over-identified estimates change at ordinary
+        units too.
 
     Examples
     --------
@@ -197,6 +213,22 @@ def ivqreg(
     else:
         exog_names_with_const = list(exog_list)
 
+    # The grid, Brent's and BFGS's stopping rules are for variables of order
+    # one. Powers of two are exact; with more instruments than endogenous
+    # regressors the criterion adds coefficients of different instruments, so
+    # there each instrument is put in standard deviations.
+    y_unit = float(binary_scale(Y.std()))
+    d_unit = binary_scale(D.std(axis=0))
+    x_unit = binary_scale(np.sqrt((X**2).mean(axis=0)))
+    z_sd = Z.std(axis=0)
+    z_unit = (
+        binary_scale(z_sd)
+        if Z.shape[1] <= D.shape[1]
+        else np.where(z_sd > 0, z_sd, 1.0)
+    )
+    Y, D, X, Z = Y / y_unit, D / d_unit, X / x_unit, Z / z_unit
+    alpha_unit = y_unit / d_unit
+
     # Aux regressor matrix  W = [X | Z]
     W = np.column_stack([X, Z])
 
@@ -213,7 +245,16 @@ def ivqreg(
             n_grid=n_grid,
             refine=refine,
             verbose=verbose,
+            alpha_unit=alpha_unit,
         )
+        alpha_hat = alpha_hat * alpha_unit
+        beta_final = beta_final * y_unit / x_unit
+        b_final = b_final * y_unit / z_unit
+        if len(grid_vals):
+            grid_vals = grid_vals * alpha_unit[0]
+            # a squared coefficient; of standardised instruments if several
+            per = float(z_unit[0]) if len(z_unit) == 1 else 1.0
+            grid_crit = grid_crit * (y_unit / per) ** 2
 
         # Bootstrap SEs
         n_boot_failed = 0
@@ -235,7 +276,7 @@ def ivqreg(
                         refine=refine,
                         verbose=False,
                     )
-                    boot[b] = alpha_b
+                    boot[b] = alpha_b * alpha_unit
                 except Exception:
                     boot[b] = np.nan
                     n_boot_failed += 1
@@ -365,12 +406,14 @@ def _fit_ivqreg_one(
     n_grid: int = 41,
     refine: bool = True,
     verbose: bool = False,
+    alpha_unit: Union[float, np.ndarray] = 1.0,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Single-τ profile fit returning  (α̂, b̂, β̂, grid_α, grid_crit).
 
     Scalar ``D`` uses an explicit grid+refine search; vector ``D`` uses
-    BFGS on the quadratic criterion directly.
+    BFGS on the quadratic criterion directly. The arrays are expected with
+    a spread of order one; ``alpha_unit`` only converts what is printed.
     """
     n, kd = D.shape
     kx = X.shape[1]
@@ -443,17 +486,18 @@ def _fit_ivqreg_one(
                     coef_hat = coef_ref
                     b_hat = b_ref
             except Exception as exc:
+                shown = float((best[3] * np.atleast_1d(alpha_unit))[0])
                 warnings.warn(
                     "ivqreg: Brent refinement of the profile objective "
                     f"failed ({exc!r}); keeping the grid-search optimum "
-                    f"α̂={best[3]:.6g} (valid, but not locally refined).",
+                    f"α̂={shown:.6g} (valid, but not locally refined).",
                     stacklevel=2,
                 )
 
         beta_hat = coef_hat[:kx]
         if verbose:
             print(
-                f"τ={tau:.3f}  α̂={alpha_hat[0]:.4f}  "
+                f"τ={tau:.3f}  α̂={(alpha_hat * alpha_unit)[0]:.4f}  "
                 f"‖b̂‖²={float(b_hat @ b_hat):.3e}"
             )
         return alpha_hat, b_hat, beta_hat, grid, crits

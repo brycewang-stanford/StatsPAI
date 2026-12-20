@@ -11,6 +11,7 @@ from scipy.stats import norm
 from .._frame_input import accepts_frames
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
+from ..core._binary_scale import binary_scale
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._np_locfit import LocalPolynomial
 from ._np_mixed import spread
@@ -38,18 +39,21 @@ class _Local:
         self.p = self.k * (1 + (regs.q if degree else 0))
         scale = spread(regs.x)
         self.scale = np.where(scale > 0, scale, 1.0)
+        # the local normal equations are solved for X of order one
+        self.unit = binary_scale(np.sqrt(np.mean(X * X, axis=0)))
+        self.Xs = X / self.unit
 
     def _design(self, x0: np.ndarray, bw: np.ndarray) -> np.ndarray:
         """``(m, n, p)`` with the local slopes in units of the bandwidth."""
         m = x0.shape[0]
         Z = np.empty((m, self.n, self.p))
-        Z[:, :, : self.k] = self.X[None]
+        Z[:, :, : self.k] = self.Xs[None]
         if self.degree:
             unit = np.minimum(bw[: self.regs.q], self.scale)
             for s in range(self.regs.q):
                 d = (self.regs.x[None, :, s] - x0[:, None, s]) / unit[s]
                 a = self.k * (1 + s)
-                Z[:, :, a : a + self.k] = d[:, :, None] * self.X[None]
+                Z[:, :, a : a + self.k] = d[:, :, None] * self.Xs[None]
         return Z
 
     def rows(self, x0: np.ndarray, c0: np.ndarray, bw: np.ndarray) -> np.ndarray:
@@ -59,7 +63,8 @@ class _Local:
         Z = self._design(x0, bw)
         WZ = W[:, :, None] * Z
         inv = LocalPolynomial._invert(np.matmul(WZ.transpose(0, 2, 1), Z))
-        return np.asarray(np.einsum("mkp,mnp->mkn", inv[:, : self.k, :], WZ))
+        R = np.einsum("mkp,mnp->mkn", inv[:, : self.k, :], WZ)
+        return np.asarray(R / self.unit[None, :, None])
 
     def chunks(self, m: int) -> List[slice]:
         step = max(1, _CHUNK // (self.n * (2 * self.p + 2)))
@@ -332,6 +337,11 @@ def smooth_coef(
     ``sp.npspec_test(null="y ~ x + z", alternative=result,
     method="ullah")``.
 
+    .. versionchanged:: 1.61.0
+        The bandwidth search runs in rescaled units. It stopped on absolute
+        tolerances, so that with an outcome or a regressor in very large or
+        very small units it could end away from the minimum.
+
     References
     ----------
     [@li2002semiparametric], [@cai2000functional]
@@ -378,6 +388,7 @@ def smooth_coef(
                 regs.kernel,
                 regs.x,
                 fn,
+                size=float(np.var(yv)) if rule == "cv" else 1.0,
             )
             value = float(info["criterion"])
     else:

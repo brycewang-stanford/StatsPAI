@@ -17,6 +17,7 @@ from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from ..core._binary_scale import binary_scale
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 
 __all__ = [
@@ -169,6 +170,10 @@ def interacted_fit(
             recovery_hint="Widen the bandwidth or lower the polynomial order.",
             diagnostics={"n_window": n, "n_params": k, "order": order},
         )
+    # columns of order one: the rank test and the inverse are those of the
+    # design, not of the units of the score and the moderators
+    unit = binary_scale(np.sqrt(np.mean(X * X, axis=0)))
+    X = X / unit
     XtW = X.T * w
     A = XtW @ X
     rank = np.linalg.matrix_rank(A)
@@ -204,9 +209,9 @@ def interacted_fit(
     else:
         factor = n / (n - 1.0) if vce == "hc0" else n / (n - float(k))
         meat = factor * (scores.T @ scores)
-    vcov = A_inv @ meat @ A_inv
+    vcov = A_inv @ meat @ A_inv / np.outer(unit, unit)
     return InteractedFit(
-        beta=beta,
+        beta=beta / unit,
         vcov=0.5 * (vcov + vcov.T),
         treat_index=treat_index,
         n_window=n,

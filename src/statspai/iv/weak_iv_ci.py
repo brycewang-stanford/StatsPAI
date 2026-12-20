@@ -401,12 +401,13 @@ def _default_grid(
     PZ = Zt @ np.linalg.solve(Zt.T @ Zt, Zt.T)
     D_hat = PZ @ Dt
     denom = float(D_hat @ Dt)
-    if abs(denom) < 1e-12:
+    tiny = float(np.finfo(float).tiny)
+    if not abs(denom) > 1e-14 * float(Dt @ Dt):
         # instruments totally irrelevant — center grid on 0 with broad span
-        se = np.std(Yt) / (np.std(Dt) + 1e-12)
+        se = np.std(Yt) / max(float(np.std(Dt)), tiny)
         return np.linspace(-10 * se, 10 * se, n_points)
     b2sls = float(D_hat @ Yt) / denom
-    se = np.std(Yt - b2sls * Dt) / (np.std(D_hat) + 1e-12) / np.sqrt(len(Yt))
+    se = np.std(Yt - b2sls * Dt) / max(float(np.std(D_hat)), tiny) / np.sqrt(len(Yt))
     return np.linspace(b2sls - 10 * se, b2sls + 10 * se, n_points)
 
 
@@ -634,7 +635,7 @@ def _clr_set(
             return float("nan"), np.zeros(k)
         S = Zs.T @ ustar / np.sqrt(suu)
         d_perp = Dt - (suv / suu) * ustar
-        sperp = max(svv - suv**2 / suu, 1e-12)
+        sperp = max(svv - suv**2 / suu, 1e-12 * svv)
         T = Zs.T @ d_perp / np.sqrt(sperp)
         ar = float(S @ S)
         qt = float(T @ T)
@@ -783,7 +784,7 @@ def _k_set(
             return 0.0
         S = Zs.T @ ustar / np.sqrt(suu)
         d_perp = Dt - (suv / suu) * ustar
-        sperp = max(svv - suv**2 / suu, 1e-12)
+        sperp = max(svv - suv**2 / suu, 1e-12 * svv)
         T = Zs.T @ d_perp / np.sqrt(sperp)
         qt = float(T @ T)
         return float((S @ T) ** 2 / max(qt, 1e-12))
@@ -826,6 +827,7 @@ def _bisect_boundary(excess: Any, outside: float, inside: float) -> float:
         # inventing one.
         return inside
     a, b = (outside, inside) if outside < inside else (inside, outside)
+    step = b - a
     for _ in range(200):
         mid = 0.5 * (a + b)
         if excess(mid) <= 0:
@@ -838,7 +840,7 @@ def _bisect_boundary(excess: Any, outside: float, inside: float) -> float:
                 a_new, b_new = mid, b
             else:
                 a_new, b_new = a, mid
-        if b_new - a_new <= 1e-14 * max(1.0, abs(mid)):
+        if b_new - a_new <= 1e-14 * max(step, abs(mid)):
             a, b = a_new, b_new
             break
         a, b = a_new, b_new

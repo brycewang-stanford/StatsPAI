@@ -247,6 +247,7 @@ class Smoother:
                 self.regs.kernel,
                 self.regs.x,
                 f"{self.regs.fn} ({what})",
+                size=float(np.var(self.fit.y)) if how == "cv" else 1.0,
             )
             return bw, how
         return self.regs.given(how), "user"

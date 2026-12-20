@@ -15,8 +15,8 @@ from typing import List, Optional
 import numpy as np
 import pandas as pd
 
-from ._core import _kernel_fn
 from .._result_serialize import ResultProtocolMixin
+from ._core import _kernel_fn
 
 
 @dataclass
@@ -101,6 +101,21 @@ def rd_bayes_hte(
     -------
     BayesRDHTEResult
 
+    Notes
+    -----
+    The model in the window is ``y = a + b r + t (d + g r + x'q) + e`` with
+    ``r`` the running variable in bandwidths from the cutoff and kernel
+    weights. Given the error variance ``s2``, each coefficient has the prior
+    ``N(0, 100 s2)``, with every covariate in units of its standard deviation
+    in the window; ``s2`` is set to the weighted residual variance.
+
+    .. versionchanged:: 1.61.0
+        The prior refers to the running variable in bandwidths and to
+        covariates in standard deviations. It used to apply to the raw
+        columns, so the posterior moved with their units, and ``1e-8`` was
+        added to every posterior variance, which swamped the posterior of an
+        outcome measured in small units.
+
     Examples
     --------
     Sharp RD with a covariate-modulated jump at the cutoff. Without PyMC
@@ -145,15 +160,14 @@ def rd_bayes_hte(
 
     # Posterior via Bayesian linear regression with conjugate
     # normal-inverse-gamma prior. Augmented design:
-    # [1, R, T, T*R, T*X1, ..., T*Xk]
-    Xb = [
-        np.ones(mask.sum()),
-        R[mask],
-        treat[mask],
-        R[mask] * treat[mask],
-    ]
+    # [1, r, T, T*r, T*Z1, ..., T*Zk], r = R / h, Z = X / sd(X)
+    r = R[mask] / bandwidth
+    sd = X[mask].std(axis=0)
+    sd = np.where(sd > 0, sd, 1.0)
+    Z = X / sd
+    Xb = [np.ones(mask.sum()), r, treat[mask], r * treat[mask]]
     for j in range(X.shape[1]):
-        Xb.append(treat[mask] * X[mask, j])
+        Xb.append(treat[mask] * Z[mask, j])
     Xd = np.column_stack(Xb)
     Wd = np.diag(w[mask])
     XtWX = Xd.T @ Wd @ Xd
@@ -166,24 +180,18 @@ def rd_bayes_hte(
         # Posterior variance = sigma2 * post_cov
         resid = Y[mask] - Xd @ post_mean
         sigma2 = float((w[mask] * resid**2).sum() / max(w[mask].sum() - Xd.shape[1], 1))
-        post_cov_full = sigma2 * post_cov
         # Draw posterior samples for the treatment + covariate-interaction
-        # block; CATE(x) = β_treat + sum_j β_{T*Xj} * x_j.
-        try:
-            chol = np.linalg.cholesky(
-                post_cov_full + 1e-8 * np.eye(post_cov_full.shape[0])
-            )
-            draws = post_mean[:, None] + chol @ rng.standard_normal(
-                (post_cov_full.shape[0], n_draws)
-            )
-        except np.linalg.LinAlgError:  # pragma: no cover
-            draws = np.tile(post_mean.reshape(-1, 1), n_draws)
+        # block; CATE(x) = β_treat + sum_j β_{T*Zj} * z_j.
+        chol = np.sqrt(sigma2) * np.linalg.cholesky(post_cov)
+        draws = post_mean[:, None] + chol @ rng.standard_normal(
+            (post_cov.shape[0], n_draws)
+        )
 
         beta_treat = draws[2, :]
         beta_inter = draws[4 : 4 + X.shape[1], :]  # (k, n_draws)
 
         # CATE per unit
-        cate_draws = beta_treat[None, :] + X @ beta_inter  # (n, n_draws)
+        cate_draws = beta_treat[None, :] + Z @ beta_inter  # (n, n_draws)
         cate = cate_draws.mean(axis=1)
         cate_sd = cate_draws.std(axis=1, ddof=1)
 

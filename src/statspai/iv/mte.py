@@ -48,6 +48,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ..core._binary_scale import binary_scale
 
 
 @dataclass
@@ -229,6 +230,12 @@ def mte(
     X_raw = np.column_stack([np.ones(n), X_no_const]) if add_const else X_no_const
     if X_raw.shape[1] == 0:
         X_raw = np.ones((n, 1))
+    # Columns are divided by powers of two: the ridge and stopping rule of the
+    # propensity fit and the rank cut-offs of the least squares are for columns
+    # of similar size. theta, its SEs and x_bar are converted back below.
+    x_unit = binary_scale(np.sqrt((X_raw**2).mean(axis=0)))
+    X_raw = X_raw / x_unit
+    Z = Z / binary_scale(np.sqrt((Z**2).mean(axis=0)))
     X = X_raw
     dx = X.shape[1]
 
@@ -387,10 +394,10 @@ def mte(
 
     _result = MTEResult(
         poly_degree=K,
-        theta0=theta0,
-        theta1=theta1,
-        theta0_se=se0,
-        theta1_se=se1,
+        theta0=theta0 / x_unit,
+        theta1=theta1 / x_unit,
+        theta0_se=se0 / x_unit,
+        theta1_se=se1 / x_unit,
         ate=ate,
         ate_se=ate_se,
         att=float(att),
@@ -398,7 +405,7 @@ def mte(
         late_2sls=float(late_ref),
         propensity_range=(u_min, u_max),
         mte_curve=curve,
-        x_bar=x_bar,
+        x_bar=x_bar * x_unit,
         n_obs=n,
         treated_share=float(D.mean()),
         extra={"p_hat": p_hat, "keep_mask": keep, **analytic_extra, **boot_extra},

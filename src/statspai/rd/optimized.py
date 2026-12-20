@@ -54,6 +54,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._input_validation import check_columns
+from ..core._binary_scale import binary_scale
 from ..core.results import CausalResult
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 from ._rdhonest import cv_bias, honest_bandwidth, m_rule_of_thumb, sigma_nn
@@ -239,7 +240,8 @@ def _project(xc: np.ndarray, n: np.ndarray, gamma: np.ndarray) -> np.ndarray:
                 "fewer than two distinct values of the running variable "
                 "carry weight on one side of the cutoff"
             )
-        X = np.column_stack([np.ones(act.sum()), xc[act]])
+        s = float(binary_scale(np.abs(xc[act]).max()))
+        X = np.column_stack([np.ones(act.sum()), xc[act] / s])
         nn = n[act]
         # Residual of the constraints: sum n*gamma = target, sum n*gamma*x = 0.
         r = np.array([target, 0.0]) - X.T @ (nn * gamma[act])
@@ -351,6 +353,12 @@ def rd_optimized(
     under the same bound, the gain in interval length is a few percent
     for a continuous running variable and can be larger for a discrete
     one. The two functions share ``M`` and should tell the same story.
+
+    .. versionchanged:: 1.61.0
+        The rule of thumb for the curvature bound and the program for the
+        weights are computed in rescaled units. Before, both were wrong
+        when the running variable or the outcome was in very large or very
+        small units.
 
     References
     ----------
@@ -464,18 +472,23 @@ def rd_optimized(
 
     code1, n1, u1 = bins(right)
     code0, n0, u0 = bins(~right)
-    D1, _ = _side_design(u1, n_cells)
-    D0, _ = _side_design(u0, n_cells)
-    w1, w0 = n1 / var_side[0], n0 / var_side[1]
+    # The solver stops on absolute tolerances, so it is given distances of
+    # order one (in units of ``unit``) and an outcome with variance of order
+    # one. Both are powers of two: the solution is the same function.
+    unit = float(binary_scale(h_ll))
+    level = float(binary_scale(min(var_side)))
+    D1, _ = _side_design(u1 / unit, n_cells)
+    D0, _ = _side_design(u0 / unit, n_cells)
+    w1, w0 = n1 / (var_side[0] / level), n0 / (var_side[1] / level)
 
     xc_bin = np.concatenate([u1, -u0])
     n_bin = np.concatenate([n1, n0])
 
     def evaluate(kappa: float) -> Dict[str, Any]:
-        f1, f0, ok = _solve_least_favourable((D1, D0), (w1, w0), kappa)
+        f1, f0, ok = _solve_least_favourable((D1, D0), (w1, w0), kappa * unit**2)
         # Weights are proportional to f / sigma^2 and sum to one on the
         # treated side; the first-order conditions give the rest.
-        total = float(w1 @ f1)
+        total = float(w1 @ f1) / level
         if not np.isfinite(total) or total <= 0:
             return {"value": np.inf, "ok": False}
         g_bin = np.concatenate([f1 / var_side[0], f0 / var_side[1]]) / total
@@ -613,7 +626,7 @@ def rd_optimized(
         se_ratio = float(
             np.sqrt(np.sum(gamma**2 * (dev_y - ratio * dev_d) ** 2)) / abs(first)
         )
-        step = max(se_ratio, 1e-8 * max(1.0, abs(ratio)))
+        step = max(se_ratio, 1e-8 * abs(ratio))
 
         def endpoint(direction: float) -> float:
             lo, width = ratio, step

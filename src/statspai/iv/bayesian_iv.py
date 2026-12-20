@@ -38,7 +38,10 @@ from typing import Any, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
+
 from .._result_serialize import ResultProtocolMixin
+from ..core._binary_scale import binary_scale
+from ..mcmc._core import is_default, note_default_prior
 
 
 @dataclass
@@ -109,7 +112,7 @@ def _ess(draws: np.ndarray) -> float:
         return float(n)
     mean = draws.mean()
     var = draws.var(ddof=0)
-    if var < 1e-12:
+    if not var > 1e-24 * mean**2:  # a chain that never moved
         return float(n)
     acf = np.correlate(draws - mean, draws - mean, "full")[n - 1 :] / (n * var)
     # Sum of autocorrelation pairs until sum goes negative
@@ -160,9 +163,12 @@ def bayesian_iv(
         Post-warmup posterior draws.
     n_warmup : int, default 2000
     proposal_sd : float, optional
-        Random-walk M–H proposal std dev. Auto-calibrated if None.
+        Random-walk M–H proposal std dev, in the units of β.
+        Auto-calibrated if None.
     prior_sd : float, default 10.0
-        Std dev of the Gaussian prior N(0, prior_sd²) on β.
+        Std dev of the Gaussian prior N(0, prior_sd²) on β, in the units of
+        β: choose it for the units of the outcome and the treatment. A
+        warning is raised when the default shapes the estimate.
     hpd_level : float, default 0.95
     add_const : bool, default True
     random_state : int, optional
@@ -170,6 +176,15 @@ def bayesian_iv(
     Returns
     -------
     BayesianIVResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The automatic proposal is 2.4 standard errors of the 2SLS estimate
+        (at most ``prior_sd``), so that the chain mixes whatever the units.
+        It was at least 0.5 in the units of β: a chain for an outcome in
+        small units never moved, and one in large units explored a fraction
+        of the posterior. The default prior is checked against the posterior.
     """
     Y = _grab(y, data).reshape(-1)
     D = _grab(endog, data).reshape(-1)
@@ -191,6 +206,14 @@ def bayesian_iv(
     Zt = _residualize(Z, W)
     k = Zt.shape[1]
 
+    # The ridge on Z'Z is for variables of order one. Dividing by powers of
+    # two is exact; the draws are converted back below.
+    y_unit = float(binary_scale(Yt.std()))
+    d_unit = float(binary_scale(Dt.std()))
+    unit = y_unit / d_unit
+    Yt, Dt, Zt = Yt / y_unit, Dt / d_unit, Zt / binary_scale(Zt.std(axis=0))
+    prior_scaled = prior_sd / unit
+
     # Precompute ZtZ_inv for fast u'PZu = u'Z(Z'Z)^{-1}Z'u = ||Z'u||²_{inv}
     ZtZ = Zt.T @ Zt + 1e-10 * np.eye(k)
     ZtZ_inv = np.linalg.inv(ZtZ)
@@ -206,7 +229,7 @@ def bayesian_iv(
         # AR quasi-log-likelihood: -AR/2 where AR = n * u'PZu / u'MZu
         ar = n * u_Pz / u_Mz
         log_lik = -0.5 * ar
-        log_prior = -0.5 * (beta / prior_sd) ** 2
+        log_prior = -0.5 * (beta / prior_scaled) ** 2
         return log_lik + log_prior
 
     # --- Initialize at 2SLS estimate ---
@@ -219,7 +242,14 @@ def bayesian_iv(
 
     # Auto-calibrate proposal
     if proposal_sd is None:
-        proposal_sd = max(0.01, abs(beta_init) * 0.1, 0.5)
+        step = prior_scaled
+        if denom > 0:
+            se_2sls = np.std(Yt - beta_init * Dt) / np.sqrt(denom)
+            step = min(step, 2.4 * float(se_2sls))
+        step = max(step, 1e-10 * max(abs(beta_init), 1.0))
+        proposal_sd = step * unit
+    else:
+        step = proposal_sd / unit
 
     rng = np.random.default_rng(random_state)
     total = n_warmup + n_draws
@@ -229,7 +259,7 @@ def bayesian_iv(
     accepted = 0
 
     for t in range(1, total):
-        proposal = chain[t - 1] + proposal_sd * rng.standard_normal()
+        proposal = chain[t - 1] + step * rng.standard_normal()
         log_p_new = log_posterior(proposal)
         if np.log(rng.uniform()) < log_p_new - log_p:
             chain[t] = proposal
@@ -238,10 +268,25 @@ def bayesian_iv(
         else:
             chain[t] = chain[t - 1]
 
-    draws = chain[n_warmup:]
+    draws = chain[n_warmup:] * unit
+    beta_init *= unit
     acc_rate = accepted / total
 
     lo, hi = _hpd(draws, hpd_level)
+    notes: List[str] = []
+    if is_default(prior_sd, 10.0):
+        note_default_prior(
+            notes,
+            [endog if isinstance(endog, str) else "beta"],
+            np.array([draws.mean()]),
+            np.array([draws.std(ddof=1)]),
+            0.0,
+            prior_sd,
+            advice=(
+                "Pass a larger prior_sd, or rescale the outcome or the "
+                "treatment so that the coefficient is of order one."
+            ),
+        )
 
     _result = BayesianIVResult(
         posterior_draws=draws,
@@ -254,7 +299,11 @@ def bayesian_iv(
         n_draws=n_draws,
         n_warmup=n_warmup,
         ess=_ess(draws),
-        extra={"beta_init": beta_init, "proposal_sd": proposal_sd},
+        extra={
+            "beta_init": beta_init,
+            "proposal_sd": proposal_sd,
+            "warnings": notes,
+        },
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

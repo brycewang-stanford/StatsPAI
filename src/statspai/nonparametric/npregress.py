@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns, require_finite
+from ..core._binary_scale import binary_scale
 from ..core._call_record import records_call
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._np_inference import (
@@ -175,6 +176,11 @@ def npregress(
     categorical regressors its criterion for the derivative bandwidth has a
     further term that is not in its manual, and its ``imaic`` criterion is
     not the published one (np and this function use that).
+
+    .. versionchanged:: 1.61.0
+        The bandwidth search runs in rescaled units. It stopped on absolute
+        tolerances, so that with an outcome or a regressor in very large or
+        very small units it could end away from the minimum.
 
     Examples
     --------
@@ -432,6 +438,7 @@ def _mean_bandwidths(
         mixed.xc,
         f"{fn}(bandwidth={rule!r})",
         nstart,
+        size=float(np.var(lp.y)) if rule == "cv" else 1.0,
     )
     return bw, float(info["criterion"]), info
 
@@ -479,14 +486,21 @@ def _search_gradient(
 
     n = lp.n
     sd = np.std(lp.x, axis=0, ddof=1)
+    # bandwidths in units of ``unit``, the criterion in those of the squared
+    # slopes: the tolerances of the simplex are absolute
+    unit = binary_scale(sd)
+    sd = sd / unit
+    level = float(binary_scale(np.var(lp.y) / np.min(unit) ** 2))
 
     def f(t: np.ndarray) -> float:
-        h = np.concatenate([np.exp(np.clip(t, -50.0, np.log(1e4 * sd))), bw[q:]])
-        v = gradient_criterion(lp, cubic, h)
+        h = np.exp(np.clip(t, -50.0, np.log(1e4 * sd)))
+        v = gradient_criterion(lp, cubic, np.concatenate([unit * h, bw[q:]])) / level
         return v if np.isfinite(v) else 1e10
 
     # the fit's bandwidth at the rate of the derivative, as Stata starts
-    base = np.minimum(bw[:q], 4.0 * sd) * n ** (1.0 / (4.0 + q) - 1.0 / (6.0 + q))
+    base = np.minimum(bw[:q] / unit, 4.0 * sd) * n ** (
+        1.0 / (4.0 + q) - 1.0 / (6.0 + q)
+    )
     ref = 1.06 * sd * n ** (-1.0 / (6.0 + q))
     starts = [np.log(base)] + [np.log(c * ref) for c in (0.5, 1.0, 2.0, 4.0)]
     values = [f(s) for s in starts]
@@ -506,7 +520,7 @@ def _search_gradient(
             "not identified at any bandwidth tried.",
             recovery_hint="Use the gaussian kernel or give numbers.",
         )
-    return np.concatenate([np.minimum(np.exp(best[1]), 1e4 * sd), bw[q:]])
+    return np.concatenate([unit * np.minimum(np.exp(best[1]), 1e4 * sd), bw[q:]])
 
 
 def _level_codes(mixed: MixedData) -> List[Tuple[str, int, int]]:

@@ -27,3 +27,5 @@
 - `single_index` 的方差等于 np `npindex`；Stata `sls` 报告 Hessian 方差，是另一个量。小样本覆盖偏低已试过 HC3 与自助法，无改善。
 - `npshape` 的检验在约束边界（常数函数）上拒绝 19%，是零假设复合造成的，已写入文档。
 - `nppanel(method="fe")` 直接解线性方程组，不迭代；书作者的 `npfe` 停得早、`wang` 结果不合理，不要去凑。
+- **单位（2026-12-20）**：scipy 的 L-BFGS-B（`ftol` 在 |f| < 1 时是绝对量，`gtol` 总是）和 Nelder-Mead（`fatol`）都按绝对量停。`_np_search.search_bandwidths` 在缩放后的带宽与准则上搜索，新准则要传 `size=`（准则的量级，如 `y` 的方差）。对数型准则（`aicc`、`cv_ml`）只平移，不用传。
+- `lpoly(bandwidth="rot")` 与 `semipar(bandwidth="stata")` 随 `x` 单位的 4/5 次方变，Stata 18 的 `lpoly` 也是，不改。

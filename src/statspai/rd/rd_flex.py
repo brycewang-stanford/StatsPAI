@@ -36,6 +36,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..core._binary_scale import binary_scale
 from ..core._call_record import records_call
 from ..core.results import CausalResult
 from .rdrobust import rdrobust
@@ -88,7 +89,8 @@ def rd_flex(
         ``'boost'`` (gradient boosting), ``'forest'`` (random forest),
         ``'ridge'`` (ridge with alpha CV), or ``'lasso'`` (Lasso CV).
         High-dimensional covariates work best with ``'lasso'`` or
-        ``'boost'``.
+        ``'boost'``. ``'ridge'`` and ``'lasso'`` penalise the coefficients
+        of the covariates divided by their standard deviations.
     sklearn_estimator : estimator, optional
         Any object exposing ``fit(X, y)`` and ``predict(X)``.  If
         provided, supersedes ``learner``.  ``random_state`` is *not*
@@ -127,6 +129,12 @@ def rd_flex(
     consistent for τ_RD.  It is, however, asymptotically efficient
     among the class of valid covariate-adjusted estimators when
     ``η̂(W) → E[Y | X = c, W]`` in mean square.
+
+    .. versionchanged:: 1.61.0
+        ``learner='ridge'`` and ``'lasso'`` standardise the covariates
+        first. Before, the penalty applied to the raw covariates, so the
+        estimate moved with their units of measurement. A
+        ``sklearn_estimator`` receives the covariates as they are.
 
     Examples
     --------
@@ -399,13 +407,28 @@ def _crossfit_residualise(
     from sklearn.base import clone
     from sklearn.model_selection import KFold
 
+    if sklearn_estimator is None:
+        # Built-in learners get covariates and an outcome of order one (the
+        # penalties, and the tolerances of the trees, are in their units).
+        if learner.lower() in ("ridge", "lasso"):
+            sd = W.std(axis=0)
+            W = (W - W.mean(axis=0)) / np.where(sd > 0, sd, 1.0)
+        else:
+            W = W / binary_scale(W.std(axis=0))
+        level = float(binary_scale(np.std(y)))
+        resid, r2 = _crossfit_residualise(
+            W,
+            y / level,
+            learner,
+            _make_learner(learner, random_state),
+            n_folds,
+            random_state,
+        )
+        return resid * level, r2
+
     n = len(y)
     if n_folds <= 1:
-        est = (
-            clone(sklearn_estimator)
-            if sklearn_estimator is not None
-            else _make_learner(learner, random_state)
-        )
+        est = clone(sklearn_estimator)
         est.fit(W, y)
         eta_hat = est.predict(W)
         ss_res = float(np.sum((y - eta_hat) ** 2))
@@ -415,13 +438,8 @@ def _crossfit_residualise(
 
     kf = KFold(n_splits=int(n_folds), shuffle=True, random_state=random_state)
     eta_hat = np.full(n, np.nan)
-    base = (
-        sklearn_estimator
-        if sklearn_estimator is not None
-        else _make_learner(learner, random_state)
-    )
     for train_idx, test_idx in kf.split(W):
-        est = clone(base)
+        est = clone(sklearn_estimator)
         est.fit(W[train_idx], y[train_idx])
         eta_hat[test_idx] = est.predict(W[test_idx])
 

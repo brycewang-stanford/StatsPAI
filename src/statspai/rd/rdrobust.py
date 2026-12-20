@@ -1100,7 +1100,11 @@ def rdrobust(
     if h is None:
         if _cct is not None:
             hl, hr = _cct["h_left"], _cct["h_right"]
-            h = float(hl) if abs(hl - hr) < 1e-12 else (float(hl), float(hr))
+            h = (
+                float(hl)
+                if abs(hl - hr) <= 1e-12 * max(hl, hr)
+                else (float(hl), float(hr))
+            )
         else:
             h = _select_bandwidth(Y, X_c, left, right, p, kernel, bwselect, n)
     if b is None:
@@ -1118,7 +1122,11 @@ def rdrobust(
             # effect insensitive to a user-supplied h, which is what
             # sp.rdbwsensitivity revealed when its grid returned a constant.
             bl, br = _cct["b_left"], _cct["b_right"]
-            b = float(bl) if abs(bl - br) < 1e-12 else (float(bl), float(br))
+            b = (
+                float(bl)
+                if abs(bl - br) <= 1e-12 * max(bl, br)
+                else (float(bl), float(br))
+            )
         else:
             b = h
 
@@ -2627,7 +2635,7 @@ def _select_bandwidth(
     # 1. Density at cutoff
     n_near = np.sum(np.abs(X_c) <= h_pilot)
     f_c = n_near / (2 * h_pilot * n) if h_pilot > 0 and n > 0 else 1.0
-    f_c = max(f_c, 1e-10)
+    f_c = max(f_c, 1e-10 / sd_x if sd_x > 0 else 1e-10)
 
     # 2. Conditional variance on each side (from local linear residuals)
     sigma2_l = _local_residual_var(y_l, x_l, h_pilot, kernel)
@@ -2643,15 +2651,21 @@ def _select_bandwidth(
     # --- Compute all MSE-optimal bandwidths ---
     # Common (mserd)
     bias_sq_common = ((m2_r - m2_l) / 2) ** 2
-    if bias_sq_common < 1e-12:
+    # curvature in units of sd(Y) / h_pilot²
+    size_l, size_r = (np.var(v) / h_pilot**4 if len(v) else 0.0 for v in (y_l, y_r))
+    if bias_sq_common <= 1e-12 * max(size_l, size_r):
         h_mserd = h_pilot
     else:
         h_mserd = (C_K * (sigma2_l + sigma2_r) / (f_c * bias_sq_common * n)) ** (1 / 5)
     h_mserd = float(np.clip(h_mserd, 0.02 * x_range, 0.98 * x_range))
 
     # Separate (msetwo)
-    h_mse_l = _side_optimal_bw(sigma2_l, m2_l, f_c, len(x_l), C_K, h_pilot, x_range)
-    h_mse_r = _side_optimal_bw(sigma2_r, m2_r, f_c, len(x_r), C_K, h_pilot, x_range)
+    h_mse_l = _side_optimal_bw(
+        sigma2_l, m2_l, f_c, len(x_l), C_K, h_pilot, x_range, size_l
+    )
+    h_mse_r = _side_optimal_bw(
+        sigma2_r, m2_r, f_c, len(x_r), C_K, h_pilot, x_range, size_r
+    )
 
     # CER shrinkage factor
     cer = _cer_factor(n, p)
@@ -2695,10 +2709,13 @@ def _side_optimal_bw(
     C_K: float,
     h_pilot: float,
     x_range: float,
+    size: float,
 ) -> float:
-    """MSE-optimal bandwidth for one side of the cutoff."""
+    """MSE-optimal bandwidth for one side of the cutoff. ``size`` is the
+    squared curvature of a function that moves by one standard deviation of
+    the outcome over the pilot bandwidth."""
     bias_sq = m2**2
-    if bias_sq < 1e-12 or n_side < 5:
+    if bias_sq <= 1e-12 * size or n_side < 5:
         h_opt = h_pilot
     else:
         h_opt = (C_K * sigma2 / (f_c * bias_sq * n_side)) ** (1 / 5)
@@ -2753,18 +2770,19 @@ def _estimate_second_deriv(
     if in_bw.sum() < 6:
         return 0.0
 
-    y_bw, x_bw = y[in_bw], x[in_bw]
+    y_bw = y[in_bw]
     w_bw = _kernel_fn(u[in_bw], kernel)
 
-    # Local cubic: y = β0 + β1*x + β2*x² + β3*x³
-    X = np.column_stack([x_bw**j for j in range(4)])
+    # Local cubic in x / h, so that lstsq sees columns of one size:
+    # y = β0 + β1*u + β2*u² + β3*u³
+    X = np.column_stack([u[in_bw] ** j for j in range(4)])
     sqw = np.sqrt(w_bw)
     Xw = X * sqw[:, np.newaxis]
     yw = y_bw * sqw
 
     try:
         beta = np.linalg.lstsq(Xw, yw, rcond=None)[0]
-        return float(2 * beta[2])  # m''(0) = 2 * β₂
+        return float(2 * beta[2] / h**2)  # m''(0) = 2 * β₂ / h²
     except Exception as exc:
         from ..core._fallback import warn_fallback
 
