@@ -77,7 +77,7 @@ def test_every_commit_to_a_frozen_artifact_has_its_own_entry():
     try:
         missing = freeze.uncredited_commits()
     except freeze.HistoryUnavailable as exc:
-        pytest.skip(f"git history unavailable, checked in CI by parity-guards: {exc}")
+        pytest.skip(f"git history unavailable, checked in CI by its own job: {exc}")
     assert not missing, (
         "These commits changed a frozen JSS artifact but no entry in "
         f"{freeze.LEDGER.relative_to(ROOT)} names both the commit's SHA and the "

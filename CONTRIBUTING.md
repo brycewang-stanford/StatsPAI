@@ -203,7 +203,7 @@ tracks and the tests that need downloaded data are switched on separately.
 | What | How to run | Needs | When CI runs it |
 | --- | --- | --- | --- |
 | Default suite | `pytest` (or `pytest tests/test_did.py -q` for one file) | the dev install | a fast subset on every push, the whole suite nightly |
-| Known-truth and frozen-reference tests | `pytest tests/reference_parity/ -q` | the dev install | every push (`parity-guards.yml`) |
+| Known-truth and frozen-reference tests | `pytest tests/reference_parity/ -q` | the dev install | nightly, and on every pull request (`parity-guards.yml`) |
 | Slow tests (Monte Carlo coverage, long runs) | `pytest -m slow` or `pytest -m slow tests/coverage_monte_carlo/` | the dev install, up to two hours | weekly (`slow-tests.yml`) |
 | Track A summary (R / Stata parity) | `python tests/r_parity/compare.py` | the dev install; it reads the committed goldens | by hand; `tests/test_parity_harness_contract.py` checks the committed results |
 | Track A goldens, rederived | `python tests/r_parity/verify_reproduce.py`; `python tests/stata_parity/verify_reproduce_stata.py` | R with the packages in `renv.lock`; a Stata licence | weekly R run (`r-parity.yml`); Stata locally |

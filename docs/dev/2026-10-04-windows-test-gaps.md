@@ -1,5 +1,11 @@
 # Tests that fail on Windows
 
+## Update 2026-12-20
+
+The Windows gate no longer runs on a push. The nightly full run has a
+Windows 3.13 leg with the whole suite; the gate (3.10 and 3.13) is started
+by hand with `gh workflow run windows.yml --ref main`.
+
 ## Update 2026-10-17
 
 `.github/workflows/windows.yml` now runs a Windows gate on every push that

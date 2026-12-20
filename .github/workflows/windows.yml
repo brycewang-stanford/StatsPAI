@@ -5,22 +5,17 @@ name: Windows
 # Linux and macOS (docs/dev/2026-10-04-windows-test-gaps.md). Nobody on the
 # project has a Windows machine, so this workflow is the Windows machine.
 #
-# On every push that touches code it runs the Windows gate: every test that
-# failed on Windows in the last full run, plus the contracts a Windows user
-# meets first (the MCP server over stdio, file paths and encodings, the core
-# estimators). A test that fails here fails on Windows, full stop; it is not
-# retried or skipped.
+# Started by hand since 2026-12-20 (before: on every push that touches code).
+# The nightly full run of ci-cd.yml has a Windows 3.13 leg with the whole
+# suite; what this adds is Python 3.10 and an answer in minutes. The gate is
+# every test that failed on Windows in the full run of 2026-10, plus the
+# contracts a Windows user meets first (the MCP server over stdio, file paths
+# and encodings, the core estimators). A test that fails here fails on
+# Windows, full stop; it is not retried or skipped.
+#   gh workflow run windows.yml --ref main
 #
-# `workflow_dispatch` with scope=full runs the whole suite on Windows (hours).
+# `-f scope=full` runs the whole suite on Windows (hours).
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "tests/**"
-      - "scripts/**"
-      - "pyproject.toml"
-      - ".github/workflows/windows.yml"
   workflow_dispatch:
     inputs:
       scope:

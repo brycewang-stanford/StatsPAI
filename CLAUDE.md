@@ -90,7 +90,8 @@ python tests/stata_parity/verify_reproduce_stata.py   # Stata 侧（需 Stata �
 - 覆盖率目标：核心（`did iv rd synth dml panel`）≥ 95%，整仓 ≥ 85%。核心棘轮**只在 nightly 跑**，给核心模块加代码后看次日 nightly（`python scripts/coverage_campaign.py gaps <模块>`）。
 - 每条测试断言一个真命题（已知真值、恒等式、参考实现的数）。**「与另一个数不同」不是断言**；不为行数写冒烟测试。
 - **判断退化不要和 0 比**，用相对阈值（如 `se <= 1e-10 * max|y|`），跨平台 BLAS 的舍入零不同。
-- **改了行为后按「谁会调用它」找测试**：`grep -rlE '<参数名>|<函数名>' tests`，不要凭文件名挑。推送后看一眼 CI 的 Parity guards。
+- **改了行为后按「谁会调用它」找测试**：`grep -rlE '<参数名>|<函数名>' tests`，不要凭文件名挑。推送只触发快检，`reference_parity` 要到夜间才全跑，所以**改了估计器，推送前必须在本地跑相关的 parity 测试**。
+- **推送后不等 CI**（2026-12-20 起）。推送只跑一道快检（几分钟），全量每晚自动跑。每次开工先看最近一次夜间结果：`gh run list --workflow ci-cd.yml --event schedule --limit 1`，红了先修或报告。用户说「跑全套」时才手动触发全量，发版前也必跑；命令与分工见 [`testing.md`](docs/dev/handbook/testing.md) 的「什么时候跑什么」。
 - `Path.read_text()` 必须传 `encoding="utf-8"`。
 
 ### 5.1 Parity 规则（JSS 论文的核心断言）

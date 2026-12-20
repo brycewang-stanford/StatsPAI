@@ -90,7 +90,7 @@ PYTHONPATH="$(pwd)/src" python3 scripts/dump_schemas.py
 1.48.0 那一轮，一个几百行的数据路由拖成了一整天。时间花在检查连锁触发、发版顺带收进别人的工作、多会话互等上。下面三条是从那次总结出来的：
 
 - **功能和发版分开**。功能做完、闸门全绿就推，不等发版。发版单独一个会话、单独一个时间点做，只收已在 main 上的东西。发版窗口里只放行警告文字写着本版本号的 commit，其余的等 tag 之后再推。
-- **Linux 抽查跟着功能走**。推一批新测试之后，马上在 Linux 上抽查这批文件：`gh workflow run linux-spot-check.yml --ref main -f pytest_args="<files>"`。不要攒到发版时，再用 `git diff --name-only v<上一版>..HEAD -- tests` 一次扫几百个文件。
+- **Linux 抽查不再是每批必做（2026-12-20 改）**。夜间全量每天在 Linux 上跑一遍，新测试当晚就会验证到。`gh workflow run linux-spot-check.yml --ref main -f pytest_args="<files>"` 只用来马上确认某个 Linux 专有的失败修好了没有。什么时候跑什么见 [`testing.md`](testing.md)。
 - **路上发现的无关问题先记下来**。写进未决项，问过用户再做，不顺手扩大范围。数值错误除外：发现了就停下来报告。
 
 - **全平台测试是三个平台组合加两个重测试任务（2026-12-13）**：Ubuntu 3.10（最旧依赖、覆盖率、静态闸门）、Ubuntu 3.13（全部依赖的最新版，含 pandas 3）、Windows 3.13，每个组合多进程并行。约 500 个最慢的测试函数占七成时间，名单在 `tests/_heavy_tests.py`，只在单独的两个 Ubuntu 3.10 任务上跑（按文件名的校验和对半分，见 `heavy_half`），三个平台组合跳过它们；同一批测试在单个任务里用时 44 到 92 分钟，取决于分到的机器，所以拆成两个；覆盖率由三个 3.10 任务合并后再过 95% 棘轮。新写的测试在 CI 的 `--durations` 表里超过 4 秒就加进名单，测进程、管道、文件、编译内核的除外。本机直接跑 `pytest` 仍包含全部。原来是 11 个，其中 pandas 3 那条与 Ubuntu 3.13 的依赖版本完全相同。发版前手动跑：`gh workflow run ci-cd.yml --ref main -f publish_target=none -f test_scope=full`。不要为了单次失败加组合：先看失败是不是现有三个组合也能抓到。macOS 由本机全量覆盖。

@@ -68,7 +68,8 @@ Three boundaries follow from how the job is built.
   `statspai`. A change under `src/` cannot move it and does not trigger
   it. Whether StatsPAI still matches the golden values is checked by the
   Python suites (`tests/reference_parity/`, `tests/r_parity/compare.py`,
-  and the gates in `.github/workflows/parity-guards.yml`).
+  and the gates in `.github/workflows/parity-guards.yml`, nightly and on
+  pull requests).
 - **It is a drift probe, not a locked reproduction.** The job installs
   whatever CRAN serves that day. A failure means either an edited script
   or fixture, or an upstream release that moved a number; the weekly run

@@ -7,8 +7,8 @@ on:
     branches: [ main ]
   release:
     types: [ published ]
-  # Nightly (02:37 Beijing): the full matrix, which does not run on a push. A push runs the fast gate, about 2,000 of 26,600
-  # tests; before 2026-10-04 the rest ran only when someone dispatched a
+  # Nightly (02:37 Beijing): the full matrix, which does not run on a push. A
+  # push runs the fast gate, about 4,500 tests; before 2026-10-04 the rest ran only when someone dispatched a
   # full run by hand, and a first run after five days found some twenty
   # failures, two of them defects in the package. The publish jobs are gated
   # on release / dispatch, so a scheduled run can never upload anything.
@@ -53,7 +53,12 @@ concurrency:
 
 jobs:
   # Decide the test matrix based on trigger:
-  #   - pull_request / push: one fast current-contract gate on ubuntu-latest × 3.10
+  #   - pull_request / push: one fast current-contract gate on ubuntu-latest × 3.10.
+  #     Since 2026-12-20 it is the only test job a push to main starts: the
+  #     reference-parity shards and the Windows gate took 110 runner minutes
+  #     per push, half of them cancelled by the next push, and the full
+  #     run contains both (Windows on 3.13 only). parity-guards.yml starts
+  #     on a pull request or by hand, windows.yml by hand.
   #   - schedule / release / publish dispatch / manual full dispatch: the
   #     full matrix, three platform legs and two for the heavy tests (see
   #     set-matrix)
@@ -163,7 +168,9 @@ jobs:
       run: pip install -e ".[parity,rd-cct]"
 
     - name: Lint with flake8 (hard syntax errors — every platform leg)
-      if: ${{ !startsWith(matrix.test_scope, 'heavy') }}
+      # Not on a push: the commit hook runs the same selection on every file
+      # it commits.
+      if: matrix.test_scope == 'full'
       # E9/F63/F7/F82 are real syntax / undefined-name breakage and must be
       # zero on every OS × Python combo.
       run: |
@@ -207,6 +214,15 @@ jobs:
         python scripts/se_menu_matrix.py --check
         python scripts/section3_contract_audit.py --check
 
+    - name: Generated files match the code (registry counts, schemas, ratchets)
+      # The push hooks run the same checks, on the working tree. This is the
+      # same on the commit, which is not always what the tree held.
+      if: ${{ !startsWith(matrix.test_scope, 'heavy') && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10' }}
+      run: |
+        python scripts/registry_stats.py --check
+        python scripts/dump_schemas.py --check
+        python scripts/silent_except_audit.py --check
+
     # Coverage instrumentation crashes on numpy 2.0.2 (the last numpy that
     # supports Python 3.9): under coverage's tracer numpy is imported twice,
     # which breaks the ``np._NoValue`` sentinel identity and makes reductions
@@ -227,6 +243,9 @@ jobs:
     # CI on the canonical ubuntu+3.10 env; never set the gate above the last
     # CI-verified number.
     - name: Test with pytest (fast current-contract gate)
+      # Without the heavy tests (tests/_heavy_tests.py, in the nightly run) and
+      # the slow ones (weekly). test_mcp_isolation.py waits for hung processes
+      # to be killed and runs at night, on all three platforms.
       if: matrix.test_scope == 'fast'
       run: |
         pytest \
@@ -238,6 +257,7 @@ jobs:
           tests/test_help_completeness.py \
           tests/test_examples.py \
           tests/test_export_surface_contract.py \
+          tests/test_type_stub.py \
           tests/test_ols.py \
           tests/test_iv.py \
           tests/test_did.py \
@@ -250,7 +270,6 @@ jobs:
           tests/test_mcp_hardening_stdio.py \
           tests/test_mcp_output_budget_risk.py \
           tests/test_mcp_replay_completeness.py \
-          tests/test_mcp_isolation.py \
           tests/test_mcp_client_matrix.py \
           tests/test_mcp_replay_bundle.py \
           tests/agent_eval/test_red_line_scenarios.py \
@@ -272,7 +291,8 @@ jobs:
           tests/test_r_parity_ci_scope.py \
           tests/test_skill_package.py \
           tests/test_agent_native_gaps.py \
-          -q --no-header -o addopts=''
+          -q --no-header -n auto --dist worksteal -m 'not heavy and not slow' \
+          -o addopts='' --durations=15
 
     - name: Test with pytest (full, with coverage data)
       if: matrix.test_scope != 'fast' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
@@ -404,6 +424,55 @@ jobs:
         files: ./coverage.xml
         flags: unittests
         name: codecov-umbrella
+
+  # Every docstring example runs (1000+ snippets, about 12 minutes). Part of
+  # the full run since 2026-12-20; before, every push ran it. New examples are
+  # checked for presence by a push hook.
+  examples:
+    needs: set-matrix
+    if: needs.set-matrix.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      # ``fixest``: the examples of sp.ssc and sp.xtevent need pyfixest.
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e ".[dev,fixest]"
+
+    - name: Docstring examples are present and run
+      run: |
+        python scripts/examples_coverage.py --check --max-missing 0
+        python scripts/check_example_execution.py --quiet --max-failures 0
+
+  # Reads every commit since the freeze tag, which the shallow, tagless
+  # checkout of the test jobs cannot see; the pytest copy of this check skips
+  # there. Standard library only, seconds.
+  jss-review-freeze:
+    name: JSS review freeze ledger
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        fetch-tags: true
+
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.10'
+
+    - name: jss_review_freeze --check
+      run: |
+        python scripts/jss_review_freeze.py --check
 
   # Dedicated fast lazy-import contract gate (~2 min on a warm cache).
   # The cold-import budget — a bare ``import statspai`` must pull ZERO heavy
