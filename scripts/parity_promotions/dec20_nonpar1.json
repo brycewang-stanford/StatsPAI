@@ -212,12 +212,13 @@
  "machado_mata": {
   "status": "aligned",
   "evidence_grade": "T3",
-  "reference": "Stata cdeco, method(qr) nreg(100) (Chernozhukov, Fernandez-Val and Melly), the exact limit of the simulation",
+  "reference": "Stata cdeco, method(qr) nreg(100) (Chernozhukov, Fernandez-Val and Melly), the exact limit of the simulation; Stata mmsel (SSC), a second simulation of the same decomposition",
   "reference_versions": {
    "Stata": "18 MP",
-   "counterfactual (cdeco)": "bmelly/Stata, as in decomp_qte_Stata.json"
+   "counterfactual (cdeco)": "bmelly/Stata, as in decomp_qte_Stata.json",
+   "mmsel (SSC)": "1 Feb 2012"
   },
-  "tolerance": "TOST at 5% with t(99): |mean over 100 seeds - cdeco| + t x SE < 0.1 data-sampling SE for 15 quantiles (observed upper bound <= 0.049 sampling SE; mean gap <= 0.027)",
+  "tolerance": "TOST at 5% with t(99): |mean over 100 seeds - cdeco| + t x SE < 0.1 data-sampling SE for 15 quantiles (observed upper bound <= 0.049 sampling SE; mean gap <= 0.027); against mmsel, Welch TOST: 0.1 sampling SE for the overall gap and the unexplained part at 19 quantiles (observed upper bound 0.061 and 0.059)",
   "sides": [
    "py",
    "Stata"
@@ -227,8 +228,13 @@
    "tests/reference_parity/_fixtures/nonpar1_mm_seeds.json",
    "tests/reference_parity/_fixtures/_generate_nonpar1_mm_seeds.py",
    "tests/reference_parity/_fixtures/decomp_qte_Stata.json",
-   "tests/reference_parity/_fixtures/dq_wage.csv"
+   "tests/reference_parity/_fixtures/dq_wage.csv",
+   "tests/reference_parity/test_machado_mata_mmsel_equivalence.py",
+   "tests/reference_parity/_fixtures/mmsel_seed_py.json",
+   "tests/reference_parity/_fixtures/mmsel_seed_Stata.csv",
+   "tests/reference_parity/_fixtures/_generate_mmsel_seed_py.py",
+   "tests/reference_parity/_fixtures/_generate_mmsel_seed_Stata.do"
   ],
-  "note": "Seed-replication equivalence, not parity. Machado-Mata simulates n_sim (quantile, covariate row) pairs; its limit integrates the same quantile-regression process exactly, which cdeco computes, so the reference has no seed variance and seeds are replicated on the StatsPAI side only: 100 spaced seeds, n_sim = 50,000, dq_wage.csv (500 + 500 rows), fitted quantiles of both groups and the counterfactual at five quantiles. The margin (0.1 sampling SE, from 100 stratified bootstrap resamples of the deterministic limit) and the test were written into the test file before the seed fixture was generated. The quantile-regression process itself equals Stata qrprocess to 1e-12 (test_decomp_qte_parity.py). One frozen seed is rerun in the test. The bootstrap standard errors of sp.machado_mata are not compared. Stata mmsel (SSC) simulates the same decomposition with its own random stream and was not run."
+  "note": "Seed-replication equivalence, not parity. Machado-Mata simulates n_sim (quantile, covariate row) pairs; its limit integrates the same quantile-regression process exactly, which cdeco computes, so the reference has no seed variance and seeds are replicated on the StatsPAI side only: 100 spaced seeds, n_sim = 50,000, dq_wage.csv (500 + 500 rows), fitted quantiles of both groups and the counterfactual at five quantiles. The margin (0.1 sampling SE, from 100 stratified bootstrap resamples of the deterministic limit) and the test were written into the test file before the seed fixture was generated. The quantile-regression process itself equals Stata qrprocess to 1e-12 (test_decomp_qte_parity.py). One frozen seed is rerun in the test. The bootstrap standard errors of sp.machado_mata are not compared. Second study, 2026-12-20: Stata mmsel simulates the same decomposition (400 repetitions of 5,000 draws against 100 seeds of 50,000). mmsel draws from the percentiles 0.01 to 0.99, sp.machado_mata from the midpoints 0.005 to 0.995 (cdeco's grid), so the default call differs from mmsel by 0.2 to 0.28 sampling SE at the 5% and 95% quantiles and by less than 0.1 in between; the study runs the public function on mmsel's grid. The explained part is only screened (within 1.5 simulation SE), because its small sampling SE leaves 400 repetitions underpowered."
  }
 }
