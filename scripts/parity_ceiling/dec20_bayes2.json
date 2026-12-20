@@ -39,13 +39,6 @@
   "checked": "CRAN available.packages() on 2026-12-20 (26,069 packages): package names matching semipar / robustBayes / locallyrobust are unrelated (fsemipar, RobustBayesianCopas, SemiPar.depCens, SemiparMF); `ssc describe semipar` returns Robinson's partially linear estimator, a different method.",
   "evidence": "tests/reference_parity/test_semiparametric_bayes_exact_posterior.py (exact posterior on a grid for the Weibull model, where the normalising constant matters)."
  },
- "bayes_mnprobit": {
-  "kind": "stochastic",
-  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. The chain samples an unidentified covariance and mixes slowly on both sides, which makes a seed-replication study expensive.",
-  "checked": "bayesm 3.1.7 (rmnpGibbs) installed and run for the committed long-chain fixture bayes_choice_R.json; the existing screen passes. No T3 study was run in this round. Stata cmmprobit is simulated maximum likelihood, not this posterior.",
-  "nearest_reference": "bayesm::rmnpGibbs (same model and prior on the unidentified parameters).",
-  "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_multinomial_probit_with_attributes_against_rmnpgibbs (S screen, 4.5 combined Monte Carlo errors); tests/reference_parity/test_bayes_latent_exact_posterior.py (prior importance sampling, Geweke joint-distribution test)."
- },
  "bayes_mixlogit": {
   "kind": "stochastic",
   "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. With a mixture of normals the labels and the weights of the components are not identified, and bayesm's chain barely mixes at its default prior.",
@@ -53,32 +46,11 @@
   "nearest_reference": "bayesm::rhierMnlRwMixture; SSC bayesmixedlogit (Baker), untried.",
   "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_hierarchical_logit_against_bayesm (S screen); tests/reference_parity/test_bayes_choice_joint_distribution.py (Geweke test)."
  },
- "bayes_mvn_mixture": {
-  "kind": "stochastic",
-  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. Component labels switch, so only label-free functionals (the density, the moments) are comparable.",
-  "checked": "bayesm 3.1.7 (rnmixGibbs, rDPGibbs) run for the committed fixture bayes_choice_R.json. rDPGibbs with random base-measure parameters does not reproduce the closed form of its documented prior (14.65 against 9.69 for the degrees of freedom with one cluster), so learn_base=True has no reference. No T3 study was run in this round.",
-  "nearest_reference": "bayesm::rnmixGibbs (fixed number of components) and rDPGibbs with fixed base measure.",
-  "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_mixture_density_against_bayesm (S screen on the density at fixed points); exact partition enumeration in tests/test_bayes_choice.py."
- },
  "bayes_scale_usage": {
   "kind": "stochastic",
   "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. The reference chain is itself unreliable: bayesm::rscaleUsage draws Lambda on a grid that contains singular matrices and stays there once it lands on one.",
   "checked": "bayesm 3.1.7 (rscaleUsage) run for the committed fixture bayes_choice_R.json as many short chains, discarding those stuck at a singular Lambda (recorded in docs/dev/modules/bayes_mcmc.md). A seed-replication study would inherit that defect.",
   "nearest_reference": "bayesm::rscaleUsage.",
   "evidence": "tests/reference_parity/test_bayes_choice_parity.py::test_scale_usage_against_rscaleusage (S screen); conditional-distribution test of the curvature step in tests/test_bayes_choice.py."
- },
- "stochvol": {
-  "kind": "stochastic",
-  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. Both samplers also replace the log chi-square error by a normal mixture, and the two use different mixtures (docs/dev/modules/bayes_mcmc.md records 7 against 10 components and a remaining gap of up to 0.06 posterior sd), so the two posteriors are not the same object.",
-  "checked": "R stochvol 3.2.9 installed; three 40,000-draw runs are frozen in stochvol_R.json and the screen passes. Because the two mixture approximations differ, an equivalence margin would have to be set from that known gap rather than in advance, so no T3 study was run. `ssc describe stochvol` r(601), `ssc describe sv` r(601).",
-  "nearest_reference": "stochvol::svsample (same model and priors; different mixture approximation and sampler).",
-  "evidence": "tests/reference_parity/test_bayes_timeseries_exact_posterior.py::test_stochvol_screen_against_r_stochvol (S screen), test_stochvol_sweep_leaves_the_prior_invariant (Geweke test), test_normal_mixture_approximates_log_chi_square."
- },
- "bart": {
-  "kind": "stochastic",
-  "reason": "A Markov chain sampler: every reported number is a Monte Carlo average, and the reference draws a different random stream, so no digit can be pinned. The engine is written from the papers (BART and dbarts are GPL and were not read): only birth and death moves, a minimum leaf size by rejection, so even the Markov kernel differs from the reference's.",
-  "checked": "dbarts 0.9.34 installed; five seeds on the committed Friedman sample are frozen in bart_R.json and the screen passes (test error, coverage, band width, sigma). BART 2.9.10 installed in the private library, not run. `ssc describe bart` r(601). No T3 study was run in this round.",
-  "nearest_reference": "dbarts::bart (same prior family; our min_leaf truncates the tree prior).",
-  "evidence": "tests/reference_parity/test_bayes_nonparametric_exact.py::test_bart_screen_against_dbarts (S screen), test_single_tree_posterior_by_enumeration, test_bart_sweep_leaves_the_prior_invariant."
  }
 }

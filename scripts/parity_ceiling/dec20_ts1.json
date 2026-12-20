@@ -1,11 +1,4 @@
 {
- "tvp_var_sv": {
-  "kind": "stochastic",
-  "reason": "The estimator is a Gibbs sampler for Primiceri's TVP-VAR with stochastic volatility; two implementations never return the same draws, and a parity grade would need a many-seed equivalence study that has not been run.",
-  "checked": "Read tests/reference_parity/test_tvp_var_sv_parity.py and docs/dev/modules/timeseries.md on 2026-12-20: the only R implementation of the same model is bvarsv 1.1 (installed here, bvar.sv.tvp), already used for a four-seed screen on tvp_var_sv.csv. `ssc describe tvpvar` r(601); `search tvp var stochastic volatility, all` lists no package; SSC tvpreg estimates time-varying-parameter regressions without stochastic volatility by a different method.",
-  "nearest_reference": "R bvarsv::bvar.sv.tvp 1.1. With four long chains on each side the seed-mean paths of the shock standard deviations differ by at most 3.2% and 4.1% (mean 1.3%) while the R seeds differ among themselves by 1.2%: an unexplained 1 to 4% gap recorded in the test, not an equivalence.",
-  "evidence": "tests/test_tvp_var_sv.py (every Gibbs block against its closed-form conditional, Geweke joint-distribution test of the sweep); tests/reference_parity/test_tvp_var_sv_parity.py (known truth on a simulated file, and the S screen against bvarsv)."
- },
  "bayes_mswitch": {
   "kind": "no_reference",
   "reason": "No R or Stata program samples the posterior of a Markov-switching regression under these priors; the available implementations are maximum-likelihood, and the function is a Gibbs sampler whose output is random.",

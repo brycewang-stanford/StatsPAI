@@ -12,7 +12,10 @@ distribution) are in ``tests/test_tvp_var_sv.py``. This file adds
   ``bvarsv::bvar.sv.tvp`` 1.1 on the same file with the same prior
   constants. Four seeds on the R side, one short chain here; the bounds
   are several times the differences seen with long chains (reported at
-  each assert) and are not equivalence tests.
+  each assert) and are not equivalence tests. The 1 to 4 percent gap they
+  leave is a difference of priors: the same constants mean another prior in
+  bvarsv. With the priors matched the two are equivalent
+  (``test_seed1_seed_equivalence.py``, 20 seeds a side).
 
 Regenerate the inputs with ``_fixtures/_generate_tvp_var_sv_data.py`` and
 ``_fixtures/_generate_tvp_var_sv_R.R``.

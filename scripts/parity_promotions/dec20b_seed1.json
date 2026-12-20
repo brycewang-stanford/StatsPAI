@@ -1,0 +1,175 @@
+{
+ "bayes_clogit": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bayesm::rmnlIndepMetrop and Stata bayes: clogit, same likelihood and prior",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesm": "3.1.7",
+   "Stata": "18 MP"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.05, each by two one-sided tests at 5 percent (Welch); margins, run lengths and seeds were committed before the study was run",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_seed1_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/seed1_clogit_py.json",
+   "tests/reference_parity/_fixtures/seed1_clogit_R.json",
+   "tests/reference_parity/_fixtures/seed1_clogit_Stata.csv",
+   "tests/reference_parity/_fixtures/bayes_choice_panel.csv",
+   "tests/reference_parity/_fixtures/_generate_seed1_py.py",
+   "tests/reference_parity/_fixtures/_generate_seed1_R.R",
+   "tests/reference_parity/_fixtures/_generate_seed1_Stata.do"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. Price, one attribute and two brand constants on bayes_choice_panel.csv, beta ~ N(0, 100 I). Against bayesm: 4 quantities, largest gap 0.003 posterior sd, largest upper bound 0.011 posterior sd on the means and 0.008 on the log sd ratio. Against Stata: 4 quantities, largest gap 0.007 posterior sd, largest upper bound 0.016 posterior sd on the means and 0.011 on the log sd ratio. Not covered: other priors, predictions, the marginal likelihood."
+ },
+ "bayes_mnprobit": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bayesm::rmnpGibbs, same model and prior on the unidentified parameters",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesm": "3.1.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.05, each by two one-sided tests at 5 percent (Welch); margins, run lengths and seeds were committed before the study was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_seed1_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/seed1_mnprobit_py.json",
+   "tests/reference_parity/_fixtures/seed1_mnprobit_R.json",
+   "tests/reference_parity/_fixtures/bayes_choice_panel.csv",
+   "tests/reference_parity/_fixtures/_generate_seed1_py.py",
+   "tests/reference_parity/_fixtures/_generate_seed1_R.R"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. Three brands on bayes_choice_panel.csv, beta ~ N(0, 100 I), Sigma ~ IW(5, 5 I) for the differences to the first brand. Compared: the identified parameters beta / sqrt(sigma_11) and Sigma / sigma_11, 40,000 sweeps a run. 6 quantities, largest gap 0.016 posterior sd, largest upper bound 0.030 posterior sd on the means and 0.018 on the log sd ratio. Not covered: more than three alternatives, choice probabilities."
+ },
+ "bayes_mvn_mixture": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bayesm::rnmixGibbs, same finite mixture and priors",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bayesm": "3.1.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.05, each by two one-sided tests at 5 percent (Welch); margins, run lengths and seeds were committed before the study was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_seed1_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/seed1_mixture_py.json",
+   "tests/reference_parity/_fixtures/seed1_mixture_R.json",
+   "tests/reference_parity/_fixtures/bayes_choice_mixture.csv",
+   "tests/reference_parity/_fixtures/_generate_seed1_py.py",
+   "tests/reference_parity/_fixtures/_generate_seed1_R.R"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. Two bivariate normal components, Dirichlet(2, 2) weights, normal inverse-Wishart base measure held fixed. Label-free quantities only: mean vector, covariance matrix, density at four points. 9 quantities, largest gap 0.008 posterior sd, largest upper bound 0.018 posterior sd on the means and 0.015 on the log sd ratio. Not covered: learn_base=True (no usable reference), the Dirichlet process option, component-specific parameters (labels switch)."
+ },
+ "tvp_var_sv": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bvarsv::bvar.sv.tvp, same model with the priors matched through prior=",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bvarsv": "1.1"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.05, each by two one-sided tests at 5 percent (Welch); margins, run lengths and seeds were committed before the study was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_seed1_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/seed1_tvp_py.json",
+   "tests/reference_parity/_fixtures/seed1_tvp_R.json",
+   "tests/reference_parity/_fixtures/seed1_tvp_va.json",
+   "tests/reference_parity/_fixtures/tvp_var_sv.csv",
+   "tests/reference_parity/_fixtures/_generate_seed1_py.py",
+   "tests/reference_parity/_fixtures/_generate_seed1_R.R"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. Two variables, one lag, 100 estimation dates; log standard deviations of both shocks, one coefficient and the covariance state at five dates. 20 quantities, largest gap 0.010 posterior sd, largest upper bound 0.019 posterior sd on the means and 0.010 on the log sd ratio. The 1 to 4 percent gap of the older default-prior screen is a difference of priors: bvarsv's W and first-volatility prior refer to log variances (ours, as Primiceri's, to log standard deviations), its training regression and degrees of freedom differ by one, V(A) is simulated. Not covered: the update of S, which is pinned at its prior value on both sides because bvarsv draws it from the first increment only (ours has a closed-form block test and a joint-distribution test); the default priors, which are not the same prior in the two packages."
+ },
+ "bart": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R dbarts::bart (usequants = TRUE), same priors, sp.bart with min_leaf=1",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "dbarts": "0.9.34"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.05, each by two one-sided tests at 5 percent (Welch); margins, run lengths and seeds were committed before the study was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_seed1_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/seed1_bart_py.json",
+   "tests/reference_parity/_fixtures/seed1_bart_R.json",
+   "tests/reference_parity/_fixtures/seed1_tree_py.json",
+   "tests/reference_parity/_fixtures/seed1_tree_R.json",
+   "tests/reference_parity/_fixtures/seed1_tree_change_R.json",
+   "tests/reference_parity/_fixtures/seed1_bart.csv",
+   "tests/reference_parity/_fixtures/seed1_bart_points.csv",
+   "tests/reference_parity/_fixtures/seed1_tree.csv",
+   "tests/reference_parity/_fixtures/_generate_seed1_py.py",
+   "tests/reference_parity/_fixtures/_generate_seed1_R.R"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. Gaussian outcome. Thirty trees, f at eight points and sigma: 9 quantities, largest gap 0.015 posterior sd, largest upper bound 0.035 posterior sd on the means and 0.018 on the log sd ratio. One tree with a known error variance, f on an 18-cell grid and the number of leaves: 19 quantities, largest gap 0.007 posterior sd, largest upper bound 0.011 posterior sd on the means and 0.007 on the log sd ratio; both sides are also equivalent to the exact posterior (recursion over all trees). dbarts has no minimum leaf size; the default min_leaf=5 truncates the tree prior and is a different model, checked against the exact single-tree posterior only. dbarts runs with its change move at probability 0.001: with it the one-tree posterior means are up to 0.13 sd from the exact ones when regressors have different numbers of cut points. Not covered: family='binary', the default min_leaf with many trees."
+ },
+ "bart_causal": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R bartCause::bartc (method.rsp = 'bart', dbarts::bart2), same priors, with min_leaf=1, cut_grid='range'",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bartCause": "1.0.10",
+   "dbarts": "0.9.34"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.05, each by two one-sided tests at 5 percent (Welch); margins, run lengths and seeds were committed before the study was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_seed1_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/seed1_causal_bart_py.json",
+   "tests/reference_parity/_fixtures/seed1_causal_bart_R.json",
+   "tests/reference_parity/_fixtures/bart_causal_data.csv",
+   "tests/reference_parity/_fixtures/_generate_seed1_py.py",
+   "tests/reference_parity/_fixtures/_generate_seed1_R.R"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. method='bart' on bart_causal_data.csv (n = 300, propensity supplied), ATE and five individual effects: 6 quantities, largest gap 0.034 posterior sd, largest upper bound 0.055 posterior sd on the means and 0.031 on the log sd ratio. method='bcf' is compared with R bcf 2.0.2 under sp.bcf, the same function (test_bcf_seed_mc_equivalence.py, margin 0.15 posterior sd). The defaults min_leaf=5, cut_grid='uniform' are a slightly different prior. Not covered: those defaults, estimated propensities, ATT and ATC."
+ },
+ "stochvol": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R stochvol::svsample with correct_model_misspecification = TRUE, same priors, sp.stochvol with correct_mixture=True",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "stochvol": "3.2.9"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: every posterior mean within 0.1 posterior sd and every log ratio of posterior sds within 0.05, each by two one-sided tests at 5 percent (Welch); margins, run lengths and seeds were committed before the study was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_seed1_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/seed1_stochvol_py.json",
+   "tests/reference_parity/_fixtures/seed1_stochvol_R.json",
+   "tests/reference_parity/_fixtures/seed1_stochvol_default_py.json",
+   "tests/reference_parity/_fixtures/stochvol_returns.csv",
+   "tests/reference_parity/_fixtures/_generate_seed1_py.py",
+   "tests/reference_parity/_fixtures/_generate_seed1_R.R"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. mu, phi, sigma and the log variance at four dates of a series of 1,500 returns: 7 quantities, largest gap 0.015 posterior sd, largest upper bound 0.044 posterior sd on the means and 0.023 on the log sd ratio. The claim is for correct_mixture=True. The default keeps the seven-normal approximation of the log chi-square error; over 20 runs it moves posterior means by at most 0.07 posterior sd from the corrected reference on the same data. Not covered: covariates, in_mean, the default sampler at the margin of the study."
+ }
+}

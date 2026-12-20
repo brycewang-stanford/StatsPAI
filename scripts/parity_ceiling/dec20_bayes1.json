@@ -41,13 +41,6 @@
   "nearest_reference": "R bayesforecast::stan_sarima (different prior); stats::arima for the likelihood, which sp.arima is compared with.",
   "evidence": "tests/reference_parity/test_bayes_timeseries_exact_posterior.py and tests/test_bayes_ts_exact.py: the sampler against the exact posterior by quadrature."
  },
- "bart_causal": {
-  "kind": "stochastic",
-  "reason": "BCF and BART response-surface models sampled by a tree MCMC written independently of the (GPL) R packages. The samplers and some hyperprior details differ, so runs cannot be matched; the comparison on record is an eight-seed screen per side, short of a pre-registered equivalence study.",
-  "checked": "Existing screen re-read, not re-run: tests/reference_parity/test_bart_causal_seed_screen.py against R bcf 2.0.2 and bartCause 1.0.10 (both installed here), seeds 1000 + 100000 k, k = 0..7. Stata: `ssc describe bcf` r(601).",
-  "nearest_reference": "R bcf::bcf and bartCause::bartc. Posterior means of the ATE 0.06 (BCF) and 0.02 (BART) posterior SDs apart, posterior SDs within 1.2%, CATE correlation 0.995 to 0.999.",
-  "evidence": "tests/reference_parity/test_bart_causal_seed_screen.py and test_bcf_parity.py (tier S), tests/test_bart_causal.py (known truth, exhaustive small-tree posterior of the engine)."
- },
  "ppc": {
   "kind": "stochastic",
   "reason": "A posterior predictive check simulates one replicated data set per posterior draw and reports the share whose statistic exceeds the observed one. The number depends on the random replicates; R's bayesplot draws the same picture from replicates the user supplies and returns no p-value to compare.",
@@ -67,13 +60,6 @@
   "reason": "Assigns observations to folds at random; it returns labels, not an estimate. The R counterparts (loo::kfold_split_random / _grouped / _stratified) draw from R's generator, so only the properties can be compared, and those are identities (balanced sizes, groups kept whole, strata spread).",
   "checked": "loo 2.9.0 exports kfold_split_random, kfold_split_grouped, kfold_split_stratified; all return a random assignment.",
   "evidence": "tests/reference_parity/test_oct2026_reanchor_known_truth.py, tests/test_regression_stories_workflow.py: fold sizes, grouping and stratification identities."
- },
- "bayes_clogit": {
-  "kind": "stochastic",
-  "reason": "A Metropolis sampler of the conditional-logit posterior under a normal prior. R (bayesm::rmnlIndepMetrop) and Stata (bayesmh) sample the same posterior with their own chains; the comparison on record is a long-chain screen, not a seed-replicated study.",
-  "checked": "Existing screen re-read, not re-run: tests/reference_parity/test_bayes_choice_parity.py compares sp.bayes_clogit with bayesm 3.1.7 and Stata 18 bayesmh by z-scores on pooled Monte Carlo standard errors.",
-  "nearest_reference": "bayesm::rmnlIndepMetrop, Stata bayesmh with a conditional-logit likelihood.",
-  "evidence": "tests/reference_parity/test_bayes_choice_parity.py (tier S), tests/reference_parity/test_bayes_choice_joint_distribution.py (Geweke joint-distribution test), tests/test_bayes_choice.py."
  },
  "policy_weight_ate": {
   "kind": "not_numeric",
