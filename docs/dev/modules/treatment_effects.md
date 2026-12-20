@@ -122,6 +122,7 @@
 - origami 1.0.8 的 `folds_vfold_rolling_origin_pooled` 返回的位置不是数据行号，没有进 fixture，我们的版本按性质检验。
 - Super Learner 的折不构成划分时（滚动、自助），元学习器用堆叠的样本外预测，`cv_rows_` 记录对应的行。pipeline 的权重传给每一个接受权重的步骤。
 - 新函数的默认学习器是线性模型、提升树和均值的 Super Learner。3000 行以下用 `GradientBoosting`，因为 `HistGradientBoosting` 的线程在机器繁忙时慢十倍。
+- **策略树的并列规则（2026-12-20，`policy_learning/_ties.py`）**：深度 2 的样本内最优树常常不唯一，差别只在切点落在哪两个相邻取值之间，或先按哪个变量分。规则是层数最少、按给出的协变量顺序取第一个、阈值最小（先根、再左、再右），并列叶取第一个行动（二值即不处理）。总和按浮点累加，所以「相等」用 `tie_tolerance`（`1e-12 × Σ|score|`）判断，直接用 `>` 会让树随行序变（旧代码 150 次重排里 9 次换根）。`diagnostics["ties"]` 给出样本内值相同的规则数、根的候选阈值、受影响的行占比；`forest_policy_tree` 另有 `ties_by_split`。policytree 的并列取法不同，比较时对目标值，不要对树。
 
 ## 近端因果推断与 `sp.bridge`（2026-12-20，随 1.61.0）
 
@@ -143,5 +144,4 @@
 - `did_sc` 的 DiD 标准误用安慰剂：每个对照单位轮流与其余对照比较。单位自助法看不到唯一一个处理单位的噪声。
 - `did_sc` 只收一个处理单位。旧版传列表时合成控制只用第一个单位，其余处理单位留在供体池里，`[0, 1]` 和 `[1, 0]` 的合并估计分别是 1.28 和 4.94（真值 3）。多个处理单位用 `sp.sdid(method="did")` 和 `method="sc"`。
 - `kink_rdd` 的斜率用 `rd/_core.py::_kernel_wls_hc1`。核权重不是误差方差的倒数。
-- **策略树的并列规则（2026-12-20，`policy_learning/_ties.py`）**：深度 2 的样本内最优树常常不唯一，差别只在切点落在哪两个相邻取值之间，或先按哪个变量分。规则是层数最少、按给出的协变量顺序取第一个、阈值最小（先根、再左、再右），并列叶取第一个行动（二值即不处理）。总和按浮点累加，所以「相等」用 `tie_tolerance`（`1e-12 × Σ|score|`）判断，直接用 `>` 会让树随行序变（旧代码 150 次重排里 9 次换根）。`diagnostics["ties"]` 给出样本内值相同的规则数、根的候选阈值、受影响的行占比；`forest_policy_tree` 另有 `ties_by_split`。policytree 的并列取法不同，比较时对目标值，不要对树。
 - **2026-12-20 conformal 覆盖率说明**：个体效应的区间里，只有 `sp.conformal_ite_interval` / `sp.conformal_counterfactual` 按倾向得分加权，处理依赖协变量时仍有覆盖保证。`sp.conformal_density_ite` 用两臂残差之差，只在同一单位的两个误差独立时覆盖（误差相反时名义 90% 实际约 76%）。`sp.conformal_debiased_ml` 的半宽是 AIPW 得分的离散度，覆盖率随倾向得分变（0.5 时 98%，0.95 时 84%）。`sp.conformal_ite_multidp` 的校准不加权，只适用于概率不变的随机化。闭式值与证据在 `tests/test_conformal_coverage_claims.py`；写文档时不要再给后三个函数写"有限样本覆盖保证"。

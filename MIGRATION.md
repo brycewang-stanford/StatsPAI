@@ -73,6 +73,13 @@ default changed other than the numbers listed. Re-run the calls you use.
 | `sp.select_pci_proxies(...)`, `p_indep` | scale `sqrt(N - S - 2)` | `sqrt(N - S - 3)` | scores and ranking do not change |
 | `sp.tarnet` / `sp.cfrnet` / `sp.dragonnet` / `sp.snet` | changed when a constant was added to a variable | does not | about 1e-7 on variables of ordinary size |
 | `sp.deepiv` with a fixed seed | one draw | another draw within the spread across seeds | same cause |
+| `sp.sharp_ope_unobserved(...)` | box bound on the probability ratio, not normalised | the sharp bound under the odds-ratio model; `point_estimate` is normalised IPS | `method="ratio_box"` gives the old numbers |
+| `sp.nonlinear_icp(...)`, `sp.icp(method="nonlinear")` | a least-squares line, all pairs of environments | additive spline model, each environment against the rest | `regression="linear"` gives the old fit |
+| `sp.balke_pearl(...)`, monotone bounds | numbers even when the cells contradict monotonicity | NaN and a warning in that case | the old numbers had no meaning |
+| `sp.causal_rl_benchmark("confounded_routing")`, `.optimal_policy` | `[0, 1, 0]` | `[1, 1, 0]` | the old policy never leaves the first state |
+| `sp.causal_rl_benchmark("confounded_targeting")`, `.optimal_value` | 0.5 | 1/6 | |
+| `sp.llm_annotator_correct`, `sp.text_treatment_effect` with a covariate of size 1e7 or more | wrong estimate | independent of the units | |
+| `sp.policy_tree`, `sp.forest_policy_tree` with tied optima | depended on the row order | one documented rule | the objective does not change |
 | `sp.causal_dqn(...)` | last logged transition of each cell | all transitions | results depended on the row order |
 | `sp.offline_safe_policy(...)` with actions never logged in a state | such an action could be returned | only logged actions | |
 | `sp.llm_annotator_correct(..., covariates=)`, binary or multi-class labels | divided by the unconditional calibration (about 0.71 for a true effect of 1) | divided by the calibration given the covariates (about 1.0) | |

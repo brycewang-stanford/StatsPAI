@@ -91,6 +91,11 @@ All notable changes to StatsPAI will be documented in this file.
   `max_iter=100_000` and `tol=1e-10`, and the tolerance is relative to the
   spread of `y`), `sp.hal_tmle` and `sp.HALRegressor` (0.07% of the estimate in
   the test case), `sp.focal_cate` (1e-5) and `sp.pate(method="ipw")` (1e-7).
+- `sp.policy_tree` and `sp.forest_policy_tree` at depth 1 and 2: the optimal
+  tree is often not unique. The tree returned has the fewest levels, then the
+  first covariate, then the smallest threshold, and no longer depends on the
+  row order. `diagnostics["ties"]` says whether the optimum is unique. The
+  objective does not change.
 - `sp.npindep_test(statistic="entropy")` refines its integration grid when a
   bandwidth is small relative to the range of the data.
 
@@ -220,9 +225,26 @@ Surrogates, proximal methods, machine learning
 - `sp.llm_annotator_correct(covariates=)` left the corrected coefficient
   attenuated for binary and multi-class labels. It now divides by the
   calibration given the covariates, as R `mecor`.
-- `sp.text_treatment_effect` counted columns instead of rank in the HC1
-  factor. A treatment that the embedding reproduces exactly now raises
-  `IdentificationFailure`.
+- `sp.text_treatment_effect` and `sp.llm_annotator_correct` counted columns
+  instead of rank in the HC1 factor, and gave wrong estimates when a covariate
+  was of size 1e7 or more. A treatment or label that the covariates reproduce
+  exactly now raises `IdentificationFailure`.
+- `sp.sharp_ope_unobserved` returned a wide box bound under the name of a sharp
+  one. The default is now the sharp bound of Dorn and Guo (2023) under the
+  marginal sensitivity model, with `covariates=` for the reward quantile, and
+  equals the authors' R code. `method="hajek"` is the normalised box bound of
+  Zhao, Small and Bhattacharya (2019); `method="ratio_box"` gives the old
+  numbers.
+- `sp.nonlinear_icp` and `sp.icp(method="nonlinear")` fitted a straight line,
+  so a child of the target could be accepted as a parent. They fit an additive
+  spline model now, and compare each environment with the rest, as R
+  `nonlinearICP`. `regression="linear"` keeps the old fit.
+- `sp.balke_pearl` did not check whether the data contradict the instrument.
+  `iv_inequality` and `monotonicity_inequality` say so now, a violation warns,
+  and the bounds under monotonicity are NaN when the cells rule it out.
+- `sp.causal_rl_benchmark`: the declared optimal policy of
+  `"confounded_routing"` and the declared value of `"confounded_targeting"`
+  were wrong. They are `[1, 1, 0]` and 1/6.
 - `sp.a_learning` and `sp.snmm` solve the propensity model to convergence and
   no longer add a small ridge to the estimating equations. Blip parameters
   move by about 1e-4 and equal R `DTRreg` to 2e-12. A stage at which everyone
@@ -277,16 +299,19 @@ Time series, nonparametrics, quantiles, power
 
 ### Documentation
 
-- **Eleven functions now say what they compute.** Their descriptions named a
-  published method that the code does not implement. No number changes.
-  `sp.rd_interference` and `sp.general_bunching` print the estimator they use. `sp.conformal_continuous` is plain
-  split conformal, `sp.conformal_fair_ite` calibrates by group,
-  `sp.causal_dqn` is tabular, `sp.offline_safe_policy` looks one step ahead,
-  `sp.llm_annotator_correct` is regression calibration and not DSL,
-  `sp.design_robust_event_study` is the two-way fixed-effects event study, and
-  `sp.did(method="did2s")` is the 2x2 estimator (Gardner's is
-  `sp.gardner_did`, which the error message now names). The causal
-  reinforcement learning guide is rewritten and its code runs.
+- The conformal guide no longer promises coverage that
+  `sp.conformal_density_ite`, `sp.conformal_debiased_ml` and
+  `sp.conformal_ite_multidp` do not give. It states what they cover.
+- **Functions whose descriptions named a published method that the code does
+  not implement now say what they compute.** No number changes.
+  `sp.conformal_continuous` is plain split conformal,
+  `sp.conformal_fair_ite` calibrates by group, `sp.causal_dqn` is tabular,
+  `sp.offline_safe_policy` looks one step ahead, `sp.llm_annotator_correct` is
+  regression calibration and not DSL, `sp.design_robust_event_study` is the
+  two-way fixed-effects event study, and `sp.did(method="did2s")` is the 2x2
+  estimator (Gardner's is `sp.gardner_did`, which the error message now names).
+  `sp.rd_interference` and `sp.general_bunching` print the estimator they use.
+  The causal reinforcement learning guide is rewritten and its code runs.
 
 ### Tests
 
