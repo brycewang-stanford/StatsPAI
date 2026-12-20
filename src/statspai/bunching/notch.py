@@ -615,14 +615,14 @@ def notch(
     bound. No integration-constraint correction is applied.
 
     .. versionchanged:: 1.61.0
-       The upper end of the excluded region is estimated (it was fixed at
-       ``notch_point + 5 * bin_width``), the marginal buncher comes from the
-       excess mass and the friction share (it was the bin where the positive
-       gaps of one fixed fit added up to ``B``, and could be the last bin of
-       the data), and the elasticity follows the paper (it was ``(x* - z*) /
-       (z* dt)``, which is not an elasticity of any tax rate). Bins are
-       aligned with the notch and closed on the right, so a mass exactly at
-       the notch counts as bunching and not as part of the hole.
+        The upper end of the excluded region is estimated (it was fixed at
+        ``notch_point + 5 * bin_width``), the marginal buncher comes from the
+        excess mass and the friction share (it was the bin where the positive
+        gaps of one fixed fit added up to ``B``, and could be the last bin of
+        the data), and the elasticity follows the paper (it was ``(x* - z*) /
+        (z* dt)``, which is not an elasticity of any tax rate). Bins are
+        aligned with the notch and closed on the right, so a mass exactly at
+        the notch counts as bunching and not as part of the hole.
     """
     check_columns(data, {"x": x}, function="sp.notch")
     if elasticity_method not in ("reduced_form", "parametric"):

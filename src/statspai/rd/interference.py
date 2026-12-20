@@ -28,11 +28,12 @@ from ._core import _kernel_fn, _kernel_wls_hc1
 
 @dataclass
 class RDInterferenceResult(ResultProtocolMixin):
-    """Direct + spillover RDD effects under network interference.
+    """Jumps of the outcome at two cutoffs, own score and neighbour score.
 
-    Returned by :func:`rd_interference`. Carries the boundary direct
-    effect and the neighbour-boundary spillover effect, each with a
-    local-linear standard error, plus the sample size and bandwidth.
+    Returned by :func:`rd_interference`. ``direct_effect`` is the jump at
+    the cutoff of the own score and ``spillover_effect`` the jump at the
+    cutoff of the neighbour score, each from its own local-linear fit with
+    an HC1 standard error.
 
     Examples
     --------
@@ -64,7 +65,7 @@ class RDInterferenceResult(ResultProtocolMixin):
     def summary(self) -> str:
         z_crit = 1.96
         return (
-            "RDD Under Interference\n"
+            "Own and neighbour-score discontinuities (two local-linear fits)\n"
             "=" * 42 + "\n"
             f"  N = {self.n_obs},  h = {self.bandwidth:.4f}\n"
             f"  Direct    : {self.direct_effect:+.4f} (SE {self.direct_se:.4f})\n"

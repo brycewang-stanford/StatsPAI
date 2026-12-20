@@ -428,7 +428,7 @@ def _rd_dispatch(
     # ── Multi-extrapolate: ``cutoffs`` plural ────────────────────────
     if canon == "multi_extrapolate":
         cutoffs = kwargs.pop("cutoffs", None)
-        if cutoffs is None:
+        if cutoffs is None and "cutoff_var" not in kwargs:
             cutoffs = c
         return rd_multi_extrapolate(data=data, y=y, x=x, cutoffs=cutoffs, **kwargs)
 

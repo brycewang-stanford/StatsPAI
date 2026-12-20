@@ -6,9 +6,10 @@ cutoff by providing methods to extrapolate treatment effects away from it.
 
 Implements:
 - Angrist & Rokkanen (2015) conditional-independence extrapolation
+- Cattaneo, Keele, Titiunik & Vazquez-Bare (2021) extrapolation between two
+  cutoffs under a constant bias (``_constant_bias.py``)
 - Multi-cutoff meta-regression: a polynomial in the cutoff fitted to the
-  cutoff-specific effects (motivated by Cattaneo, Keele, Titiunik &
-  Vazquez-Bare 2021 JASA, whose estimator it does not implement)
+  cutoff-specific effects
 - External validity diagnostics
 
 References
@@ -27,6 +28,7 @@ Designs." *Journal of the American Statistical Association*, 116(536),
 [@cattaneo2021extrapolating]
 """
 
+import warnings
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -35,6 +37,8 @@ from scipy import stats as sp_stats
 
 from .._aliases import accepts_aliases
 from ..core.results import CausalResult
+from ..exceptions import AssumptionWarning, IdentificationFailure, MethodIncompatibility
+from ._constant_bias import constant_bias_fit, pick_cutoffs
 from .rdrobust import rdrobust
 
 # ======================================================================
@@ -185,13 +189,15 @@ def _bootstrap_cate(
     Z: np.ndarray,
     x_running: np.ndarray,
     D: np.ndarray,
-    eval_Z: np.ndarray,
+    eval_points: np.ndarray,
+    degree: int,
     method: str,
     n_boot: int = 200,
     rng: Optional[np.random.Generator] = None,
 ) -> np.ndarray:
     """
-    Bootstrap standard errors for CATE at eval_Z points.
+    Bootstrap draws of the CATE at ``eval_points``; the covariate profile is
+    refitted in every draw.
 
     Returns array of shape (n_eval, n_boot) with bootstrapped CATE values.
     """
@@ -199,7 +205,7 @@ def _bootstrap_cate(
         rng = np.random.default_rng(42)
 
     n = len(y)
-    n_eval = eval_Z.shape[0]
+    n_eval = len(eval_points)
     boot_cates = np.empty((n_eval, n_boot))
 
     for b in range(n_boot):
@@ -213,37 +219,94 @@ def _bootstrap_cate(
             boot_cates[:, b] = np.nan
             continue  # pragma: no cover
 
-        if method == "ols":
-            cate_b = _cate_ols(y_b, Z_b, D_b, eval_Z)
-        elif method == "ipw":
+        eval_Z = _covariate_profile(Z_b, x_running[idx], eval_points, degree)
+        if method == "ipw":
             cate_b = _cate_ipw(y_b, Z_b, D_b, eval_Z)
-        elif method == "doubly_robust":
-            cate_b = _cate_dr(y_b, Z_b, D_b, eval_Z)
         else:
-            cate_b = _cate_ols(y_b, Z_b, D_b, eval_Z)
+            cate_b = _cate_dr(y_b, Z_b, D_b, eval_Z)
 
         boot_cates[:, b] = cate_b
 
     return boot_cates
 
 
-def _cate_ols(
-    y: np.ndarray, Z: np.ndarray, D: np.ndarray, eval_Z: np.ndarray
+def _score_powers(x: np.ndarray, at: np.ndarray, degree: int) -> np.ndarray:
+    """Powers of the standardised score (the scale cancels in predictions)."""
+    return np.vander((at - x.mean()) / x.std(), degree + 1, increasing=True)
+
+
+def _covariate_profile(
+    Z: np.ndarray, x: np.ndarray, at: np.ndarray, degree: int
 ) -> np.ndarray:
-    """Estimate CATE via OLS on each side, predict at eval_Z."""
-    treated = D == 1
-    control = D == 0
+    """Fitted ``E[Z | X = at]``: a polynomial in the score per covariate."""
+    coef = np.linalg.lstsq(_score_powers(x, x, degree), Z, rcond=None)[0]
+    return np.asarray(_score_powers(x, at, degree) @ coef, dtype=float)
 
-    X_t = _add_intercept(Z[treated])
-    X_c = _add_intercept(Z[control])
 
-    beta_t, _, _ = _ols_fit(X_t, y[treated])
-    beta_c, _, _ = _ols_fit(X_c, y[control])
+def _profile_curvature_p(Z: np.ndarray, x: np.ndarray, degree: int) -> float:
+    """Smallest Bonferroni-adjusted p-value, over the covariates, of one more
+    power of the score in the covariate profile."""
+    best = 1.0
+    if np.unique(x).size <= degree + 2:
+        return best
+    for j in range(Z.shape[1]):
+        P = _score_powers(x, x, degree + 1)
+        beta, resid, vcov = _ols_fit(P, Z[:, j])
+        if np.sum(resid**2) <= 1e-20 * np.sum(Z[:, j] ** 2):
+            continue
+        t = beta[-1] / np.sqrt(vcov[-1, -1])
+        df = len(x) - P.shape[1]
+        best = min(best, float(2 * sp_stats.t.sf(abs(t), df)) * Z.shape[1])
+    return min(best, 1.0)
 
-    X_eval = _add_intercept(eval_Z)
-    y1_hat = X_eval @ beta_t
-    y0_hat = X_eval @ beta_c
-    return np.asarray(y1_hat - y0_hat, dtype=float)
+
+def _cate_ols(
+    y: np.ndarray,
+    Z: np.ndarray,
+    x: np.ndarray,
+    D: np.ndarray,
+    eval_points: np.ndarray,
+    degree: int,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Linear reweighting: ``(b1 - b0)'(1, E[Z | X = x])`` and its covariance.
+
+    The last row is the effect at the sample mean of the covariates. The
+    covariance stacks the influence functions of the two outcome
+    regressions and of the covariate profile, so it accounts for the
+    estimated profile; the factor n/(n-1) is the one of Stata ``suest``.
+    """
+    n = len(y)
+    W = _add_intercept(Z)
+    P = _score_powers(x, x, degree)
+    for label, rows, design in (
+        ("treated", D == 1, W),
+        ("control", D == 0, W),
+        ("score", np.ones(n, dtype=bool), P),
+    ):
+        if np.linalg.matrix_rank(design[rows]) < design.shape[1]:
+            raise IdentificationFailure(
+                f"rd_extrapolate: the {label} regression is not identified "
+                "(a covariate is constant or collinear there).",
+                recovery_hint="Drop the redundant covariate, or lower "
+                "profile_degree if the score takes few values.",
+            )
+    P_at = np.vstack([_score_powers(x, eval_points, degree), P.mean(axis=0)])
+    bread_p = np.linalg.inv(P.T @ P)
+    gamma = bread_p @ (P.T @ Z)
+    profile = _add_intercept(P_at @ gamma)
+
+    delta = np.zeros(W.shape[1])
+    psi = np.zeros((n, P_at.shape[0]))
+    for sign, rows in ((1.0, D == 1), (-1.0, D == 0)):
+        bread = np.linalg.inv(W[rows].T @ W[rows])
+        beta = bread @ (W[rows].T @ y[rows])
+        resid = y[rows] - W[rows] @ beta
+        delta += sign * beta
+        psi[rows] += sign * resid[:, None] * (W[rows] @ bread @ profile.T)
+    psi += ((Z - P @ gamma) @ delta[1:])[:, None] * (P @ bread_p @ P_at.T)
+    # the sample mean of the covariates also varies through mean(P)
+    psi[:, -1] += (P - P.mean(axis=0)) @ gamma @ delta[1:] / n
+    return profile @ delta, psi.T @ psi * n / (n - 1)
 
 
 def _cate_ipw(
@@ -367,6 +430,7 @@ def rd_extrapolate(
     method: str = "ols",
     h_local: Optional[float] = None,
     alpha: float = 0.05,
+    profile_degree: int = 1,
 ) -> CausalResult:
     """
     Angrist-Rokkanen (2015) extrapolation of RD effects away from the cutoff.
@@ -402,6 +466,9 @@ def rd_extrapolate(
         If None, the MSE-optimal bandwidth from ``rdrobust`` is used.
     alpha : float, default 0.05
         Significance level.
+    profile_degree : int, default 1
+        Degree of the polynomial in the score that predicts the covariates
+        at each evaluation point, ``E[Z | X = x]``.
 
     Returns
     -------
@@ -410,10 +477,35 @@ def rd_extrapolate(
         ``detail`` is a DataFrame with columns
         ``[x_value, cate, se, ci_lower, ci_upper]``.
         ``model_info`` contains conditional independence test results and
-        the local RD estimate for comparison.
+        the local RD estimate for comparison, and with ``method='ols'``
+        ``effect_at_covariate_means``, the effect at the sample mean of the
+        covariates.
 
     Notes
     -----
+    With ``method='ols'`` the outcome is regressed on the covariates
+    separately for treated and control units, and the effect at ``x`` is
+    ``(b1 - b0)'(1, E[Z | X = x])``: it moves with ``x`` through the average
+    covariates of the units found there. Standard errors are
+    heteroskedasticity-robust and include the estimation of
+    ``E[Z | X = x]``; they equal Stata ``suest`` followed by ``nlcom`` on the
+    two arms and the covariate regressions, or the stacked sandwich in R.
+    ``'ipw'`` and ``'doubly_robust'`` evaluate a kernel-smoothed (augmented)
+    weighting estimator at the covariate profile ``E[Z | X = x]``, which is
+    the effect for units with average covariates at ``x``, and bootstrap
+    200 times.
+
+    An ``AssumptionWarning`` is issued when one more power of the score is
+    significant at 1% in the covariate regressions: raise
+    ``profile_degree`` then.
+
+    .. versionchanged:: 1.61.0
+        The effects vary with the evaluation point. Before, every method
+        evaluated the covariates at their sample mean, so ``detail['cate']``
+        held one number repeated and the headline was the effect at the
+        covariate means (now ``model_info['effect_at_covariate_means']``).
+        Standard errors of ``'ols'`` were a 200-draw bootstrap.
+
     The key identifying assumption is *conditional independence*:
     ``Y(0), Y(1) ⊥ X | Z``.  A partial F-test is run on each side of the
     cutoff to check whether X retains predictive power for Y after
@@ -449,6 +541,12 @@ def rd_extrapolate(
         raise ValueError(
             f"method must be 'ols', 'ipw', or 'doubly_robust', got '{method}'"
         )
+    if int(profile_degree) != profile_degree or profile_degree < 1:
+        raise MethodIncompatibility(
+            f"profile_degree must be a positive integer, got {profile_degree!r}.",
+            recovery_hint="Use 1 (linear) or 2 (quadratic).",
+        )
+    profile_degree = int(profile_degree)
 
     df = data.dropna(subset=[y, x] + covs).copy()
     Y_arr = df[y].values.astype(float)
@@ -512,44 +610,60 @@ def rd_extrapolate(
     else:
         eval_points = np.asarray(eval_points, dtype=float)
 
-    # Build evaluation covariate matrix: use mean of Z for each eval X
-    # (since CATE(x) averages over Z distribution)
-    # We evaluate at the mean covariate profile for interpretability
-    Z_mean = np.mean(Z_arr, axis=0)
     n_ep = len(eval_points)
-    eval_Z = np.tile(Z_mean, (n_ep, 1))
+    curvature_p = _profile_curvature_p(Z_arr, X_arr, profile_degree)
+    if curvature_p < 0.01:
+        warnings.warn(
+            "rd_extrapolate: the covariates are not a polynomial of degree "
+            f"{profile_degree} in the score (p = {curvature_p:.2g} for the "
+            "next power), so the effects away from the centre of the data "
+            "are read at the wrong covariate values. Raise profile_degree.",
+            AssumptionWarning,
+            stacklevel=3,
+        )
 
     # ------------------------------------------------------------------
-    # Step 4: Estimate CATE at eval_points
+    # Step 4: CATE at eval_points, with standard errors
     # ------------------------------------------------------------------
+    from ..core._bootstrap import bootstrap_se
+
+    at_means: Optional[Dict[str, float]] = None
     if method == "ols":
-        cate_hat = _cate_ols(Y_arr, Z_arr, D_arr, eval_Z)
-    elif method == "ipw":
-        cate_hat = _cate_ipw(Y_arr, Z_arr, D_arr, eval_Z)
-    elif method == "doubly_robust":
-        cate_hat = _cate_dr(Y_arr, Z_arr, D_arr, eval_Z)
-
-    # ------------------------------------------------------------------
-    # Step 5: Bootstrap standard errors
-    # ------------------------------------------------------------------
-    rng = np.random.default_rng(42)
-    boot_cates = _bootstrap_cate(
-        Y_arr,
-        Z_arr,
-        X_arr,
-        D_arr,
-        eval_Z,
-        method,
-        n_boot=200,
-        rng=rng,
-    )
-    # SE = std of bootstrap distribution (dropping NaN columns)
-    valid_boot = ~np.isnan(boot_cates)
-    se_hat = np.full(n_ep, np.nan)
-    for i in range(n_ep):
-        valid_i = boot_cates[i, valid_boot[i]]
-        if len(valid_i) > 1:
-            se_hat[i] = np.std(valid_i, ddof=1)
+        values, V = _cate_ols(Y_arr, Z_arr, X_arr, D_arr, eval_points, profile_degree)
+        cate_hat, V_ep = values[:-1], V[:-1, :-1]
+        se_hat = np.sqrt(np.diag(V_ep))
+        ate_se = float(np.sqrt(V_ep.mean()))
+        at_means = {"estimate": float(values[-1]), "se": float(np.sqrt(V[-1, -1]))}
+    else:
+        eval_Z = _covariate_profile(Z_arr, X_arr, eval_points, profile_degree)
+        estimator = _cate_ipw if method == "ipw" else _cate_dr
+        cate_hat = estimator(Y_arr, Z_arr, D_arr, eval_Z)
+        boot_cates = _bootstrap_cate(
+            Y_arr,
+            Z_arr,
+            X_arr,
+            D_arr,
+            eval_points,
+            profile_degree,
+            method,
+            n_boot=200,
+            rng=np.random.default_rng(42),
+        )
+        valid_boot = ~np.isnan(boot_cates)
+        se_hat = np.full(n_ep, np.nan)
+        for i in range(n_ep):
+            valid_i = boot_cates[i, valid_boot[i]]
+            if len(valid_i) > 1:
+                se_hat[i] = np.std(valid_i, ddof=1)
+        # SE of the average: the spread, across draws, of the same average.
+        # The points come from one sample and are close to perfectly
+        # correlated, so their variances do not average down.
+        valid = ~np.isnan(cate_hat)
+        draw_ok = valid_boot[valid].any(axis=0) if valid.any() else np.zeros(0, bool)
+        boot_ate = np.full(boot_cates.shape[1], np.nan)
+        if valid.any():
+            boot_ate[draw_ok] = np.nanmean(boot_cates[valid][:, draw_ok], axis=0)
+        ate_se = bootstrap_se(boot_ate, label="rd.rd_extrapolate")
 
     z_crit = sp_stats.norm.ppf(1 - alpha / 2)
     ci_lower = cate_hat - z_crit * se_hat
@@ -569,23 +683,7 @@ def rd_extrapolate(
     )
 
     # Average treatment effect across evaluation points
-    valid = ~np.isnan(cate_hat)
     ate = float(np.nanmean(cate_hat))
-    # SE of the average: the spread, across bootstrap draws, of the same
-    # average. The evaluation points are estimated from one sample and are
-    # close to perfectly correlated, so their variances do not average down.
-    #
-    # correctness fix (2026-10): this was sqrt(mean(se_k^2) / n_eval), which
-    # treats the evaluation points as independent. With the default 20
-    # points the SE was about sqrt(20) times too small and the 95% interval
-    # covered the truth 40% of the time.
-    from ..core._bootstrap import bootstrap_se
-
-    draw_ok = valid_boot[valid].any(axis=0) if valid.any() else np.zeros(0, bool)
-    boot_ate = np.full(boot_cates.shape[1], np.nan)
-    if valid.any():
-        boot_ate[draw_ok] = np.nanmean(boot_cates[valid][:, draw_ok], axis=0)
-    ate_se = bootstrap_se(boot_ate, label="rd.rd_extrapolate")
     ate_pv = float(2 * sp_stats.norm.sf(abs(ate) / max(ate_se, 1e-20)))
     ate_ci = (ate - z_crit * ate_se, ate + z_crit * ate_se)
 
@@ -595,6 +693,10 @@ def rd_extrapolate(
         "n_control": int(control.sum()),
         "n_treated": int(treated.sum()),
         "covariates": covs,
+        "profile_degree": profile_degree,
+        "profile_curvature_pvalue": curvature_p,
+        "effect_at_covariate_means": at_means,
+        "se_method": "sandwich" if method == "ols" else "bootstrap",
         "conditional_independence_test": ci_test,
         "local_rd_estimate": {
             "estimate": local_est,
@@ -623,23 +725,34 @@ def rd_multi_extrapolate(
     data: pd.DataFrame,
     y: str,
     x: str,
-    cutoffs: List[float],
+    cutoffs: Optional[List[float]] = None,
     eval_points: Optional[np.ndarray] = None,
-    method: str = "linear",
+    method: Optional[str] = None,
     alpha: float = 0.05,
+    cutoff_var: Optional[str] = None,
+    h: Optional[float] = None,
+    kernel: str = "triangular",
 ) -> CausalResult:
     """
-    Multi-cutoff RD extrapolation by a meta-regression on the cutoff.
+    RD effects away from the cutoff in a multi-cutoff design.
 
-    Estimates a local RD effect at each cutoff with ``sp.rdrobust``, then
-    fits a low-order polynomial ``tau(c)`` in the cutoff value to those
-    estimates and reads it off at ``eval_points``. The headline is the
-    average of the fitted curve over ``eval_points``.
+    With ``cutoff_var=``, the estimator of Cattaneo, Keele, Titiunik and
+    Vazquez-Bare (2021). Some units face the cutoff ``l``, others a higher
+    cutoff ``h``. Between the two, the units of ``l`` are treated and those
+    of ``h`` are not; if the control regression functions of the two groups
+    differ by a constant, the effect for the units of ``l`` at
+    ``l < x <= h`` is ::
 
-    This is not the estimator of Cattaneo, Keele, Titiunik and
-    Vazquez-Bare (2021), which extrapolates under a constant-bias
-    assumption across the populations exposed to different cutoffs. That
-    paper motivates the multi-cutoff setting and is cited for it only.
+        tau_l(x) = mu_1l(x) - mu_0h(x) - [mu_0l(l) - mu_0h(l)].
+
+    Each term is a local linear fit (``sp.lprobust``) on the units of one
+    cutoff and one treatment status, with its own MSE-optimal bandwidth.
+
+    Without ``cutoff_var=``, all units cross every cutoff and that
+    comparison does not exist. The function then estimates a local effect
+    at each cutoff with ``sp.rdrobust``, fits a low-order polynomial in the
+    cutoff value to those estimates and reads it off at ``eval_points``.
+    This meta-regression is not the estimator of the paper.
 
     Parameters
     ----------
@@ -649,28 +762,57 @@ def rd_multi_extrapolate(
         Outcome variable name.
     x : str
         Running variable name.
-    cutoffs : list of float
-        Cutoff values.  Must contain at least 2 cutoffs.
+    cutoffs : list of float, optional
+        Cutoff values. With ``cutoff_var=`` the pair ``[l, h]``, which may
+        be left out when the column holds exactly two values; otherwise at
+        least two cutoffs, required.
     eval_points : np.ndarray, optional
-        Running variable values at which to predict tau(x).
-        Defaults to 30 equally spaced points spanning the data range.
-    method : str, default 'linear'
-        Interpolation method:
+        Running variable values at which to estimate the effect. With
+        ``cutoff_var=`` they must lie in ``[l, h]`` and default to 10
+        equally spaced points strictly between the two; otherwise the
+        default is 30 equally spaced points over the data range.
+    method : str, optional
+        ``'constant_bias'`` (the default, and the only choice, with
+        ``cutoff_var=``), or the meta-regression on the cutoff:
 
-        - ``'linear'``: tau(x) = a + b*x
+        - ``'linear'`` (default without ``cutoff_var=``): tau(x) = a + b*x
         - ``'polynomial'``: polynomial of degree min(len(cutoffs)-1, 3)
-        - ``'weighted'``: inverse-variance weighted local linear
+        - ``'weighted'``: linear, weighted by the inverse variances
     alpha : float, default 0.05
         Significance level.
+    cutoff_var : str, optional
+        Column with the cutoff that each unit faces.
+    h : float, optional
+        One bandwidth for all local fits of ``'constant_bias'``. Default:
+        MSE-optimal for each fit.
+    kernel : str, default 'triangular'
+        Kernel of the ``'constant_bias'`` fits.
 
     Returns
     -------
     CausalResult
-        ``estimate`` is the average extrapolated effect.
+        ``estimate`` is the average effect over ``eval_points``.
         ``detail`` is a DataFrame with columns
-        ``[x_value, cate_extrapolated, se, ci_lower, ci_upper]``.
-        ``model_info`` contains cutoff-specific estimates and heterogeneity
-        test results.
+        ``[x_value, cate_extrapolated, se, ci_lower, ci_upper]``. With
+        ``'constant_bias'`` these are bias-corrected estimates with robust
+        standard errors, as in ``sp.rdrobust``; further columns give the
+        conventional estimate and standard error (the point estimate the
+        paper reports), the naive difference ``mu_1l(x) - mu_0h(x)``,
+        bandwidths and effective sample sizes. ``model_info`` holds
+        ``bias`` (the difference of the two control groups at ``l``) and
+        ``parallel_test``, an F test that the control curves below ``l``
+        are parallel (quadratic in the score). For the meta-regression it
+        holds the cutoff-specific estimates and a heterogeneity test.
+
+    Notes
+    -----
+    ``parallel_test`` rejecting is evidence against the constant bias; not
+    rejecting is no proof of it, and the units below ``l`` say nothing
+    about the region between the cutoffs, where the assumption is used.
+
+    .. versionchanged:: 1.61.0
+        ``cutoff_var=`` and ``method='constant_bias'`` are new. The function
+        used to offer the meta-regression only.
 
     References
     ----------
@@ -694,8 +836,41 @@ def rd_multi_extrapolate(
     >>> result = sp.rd_multi_extrapolate(df, y='y', x='x', cutoffs=[1.0, 3.0])
     >>> bool(result.estimate > 0)
     True
+
+    Two populations with their own cutoff, control curves 0.5 apart and an
+    effect of 1 everywhere:
+
+    >>> C = rng.choice([-0.5, 0.5], n)
+    >>> X = rng.uniform(-1, 1, n)
+    >>> Y = X + 0.5 * (C > 0) + (X >= C) + rng.normal(0, 0.3, n)
+    >>> df = pd.DataFrame({'y': Y, 'x': X, 'c': C})
+    >>> res = sp.rd_multi_extrapolate(df, y='y', x='x', cutoff_var='c',
+    ...                               eval_points=[0.0, 0.25])
+    >>> bool(abs(res.estimate - 1.0) < 3 * res.se)
+    True
     """
-    if len(cutoffs) < 2:
+    if method is None:
+        method = "linear" if cutoff_var is None else "constant_bias"
+    if (method == "constant_bias") != (cutoff_var is not None):
+        raise MethodIncompatibility(
+            "rd_multi_extrapolate: method='constant_bias' compares units that "
+            "face different cutoffs and needs cutoff_var=; the meta-regression "
+            "methods do not use it.",
+            recovery_hint="Pass cutoff_var=<column with each unit's cutoff> and "
+            "leave method out, or drop cutoff_var=. For the effect at each "
+            "cutoff use sp.rdmc(cutoff_var=...).",
+            alternative_functions=["sp.rdmc"],
+        )
+    if cutoff_var is not None:
+        return _multi_constant_bias(
+            data, y, x, cutoff_var, cutoffs, eval_points, h, kernel, alpha
+        )
+    if h is not None or kernel != "triangular":
+        raise MethodIncompatibility(
+            "rd_multi_extrapolate: h= and kernel= belong to " "method='constant_bias'.",
+            recovery_hint="Drop them, or pass cutoff_var=.",
+        )
+    if cutoffs is None or len(cutoffs) < 2:
         raise ValueError(
             "At least 2 cutoffs are required for multi-cutoff extrapolation."
         )
@@ -869,6 +1044,76 @@ def rd_multi_extrapolate(
         n_obs=len(df),
         detail=detail,
         model_info=model_info,
+        _citation_key="rdrobust",
+    )
+
+
+def _multi_constant_bias(
+    data: pd.DataFrame,
+    y: str,
+    x: str,
+    cutoff_var: str,
+    cutoffs: Optional[List[float]],
+    eval_points: Optional[np.ndarray],
+    h: Optional[float],
+    kernel: str,
+    alpha: float,
+) -> CausalResult:
+    """``rd_multi_extrapolate(cutoff_var=...)``."""
+    df = data[[y, x, cutoff_var]].dropna()
+    group = df[cutoff_var].to_numpy(dtype=float)
+    low, high = pick_cutoffs(group, cutoffs, cutoff_var)
+    points = (
+        np.linspace(low, high, 12)[1:-1]
+        if eval_points is None
+        else np.atleast_1d(np.asarray(eval_points, dtype=float))
+    )
+    fit = constant_bias_fit(
+        df[y].to_numpy(dtype=float),
+        df[x].to_numpy(dtype=float),
+        group,
+        low,
+        high,
+        points,
+        h,
+        kernel,
+        alpha,
+    )
+    if fit["parallel_test"]["p_value"] < alpha:
+        warnings.warn(
+            "rd_multi_extrapolate: below the low cutoff the two control "
+            "curves are not parallel (p = "
+            f"{fit['parallel_test']['p_value']:.2g}), which speaks against the "
+            "constant bias on which the extrapolation rests.",
+            AssumptionWarning,
+            stacklevel=3,
+        )
+    estimate = float(fit["rb"]["tau"].mean())
+    se = float(np.sqrt(fit["rb"]["cov"].mean()))
+    z = float(sp_stats.norm.ppf(1 - alpha / 2))
+    return CausalResult(
+        method="Multi-Cutoff RD Extrapolation (constant bias)",
+        estimand=f"Effect for units of cutoff {low:g}, averaged over eval_points",
+        estimate=estimate,
+        se=se,
+        pvalue=float(2 * sp_stats.norm.sf(abs(estimate / se))),
+        ci=(estimate - z * se, estimate + z * se),
+        alpha=alpha,
+        n_obs=int(sum(fit["n_units"].values())),
+        detail=fit["detail"],
+        model_info={
+            "method": "constant_bias",
+            "cutoffs": (low, high),
+            "n_units": fit["n_units"],
+            "n_eval_points": len(points),
+            "kernel": kernel,
+            "conventional": {
+                "estimate": float(fit["us"]["tau"].mean()),
+                "se": float(np.sqrt(fit["us"]["cov"].mean())),
+            },
+            "bias": fit["bias"],
+            "parallel_test": fit["parallel_test"],
+        },
         _citation_key="rd_multi_extrapolate",
     )
 

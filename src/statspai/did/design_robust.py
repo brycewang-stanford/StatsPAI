@@ -134,10 +134,10 @@ def design_robust_event_study(
       depend on the design only.
 
     .. versionchanged:: 1.61.0
-       ``weights`` was a copy of the coefficients,
-       ``n_negative_weight_periods`` counted negative coefficients and
-       ``contamination_warning`` compared that count with ``leads``.
-       Estimates and standard errors are unchanged.
+        ``weights`` was a copy of the coefficients,
+        ``n_negative_weight_periods`` counted negative coefficients and
+        ``contamination_warning`` compared that count with ``leads``.
+        Estimates and standard errors are unchanged.
 
     References
     ----------

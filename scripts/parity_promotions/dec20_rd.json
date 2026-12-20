@@ -127,7 +127,7 @@
    "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py",
    "tests/reference_parity/_fixtures/rd_closure_rdrobust_R.json"
   ],
-  "note": "36 cells: triangular / Epanechnikov / uniform, mserd / cerrd / msetwo, p = 1, 2, donut 0 and 0.05 (rdrobust has no donut option: the reference drops |x - c| <= r first). Conventional and robust rows, h, b. One extra cell with covariates and vce='hc1'. n_left / n_right are side totals (R's N), not the effective sizes."
+  "note": "36 cells: triangular / Epanechnikov / uniform, mserd / cerrd / msetwo, p = 1, 2, donut 0 and 0.05 (rdrobust has no donut option: the reference drops |x - c| <= r first). Conventional and robust rows, h, b. One extra cell with covariates and vce='hc1'. n_left / n_right are side totals (R's N), n_eff_left / n_eff_right the counts inside h (R's N_h), exact."
  },
  "rd_external_validity": {
   "status": "bit-exact",
@@ -227,7 +227,7 @@
    "tests/reference_parity/_fixtures/rd_closure_wls_R.json",
    "tests/reference_parity/_fixtures/rdit_closure_Stata.json"
   ],
-  "note": "Numeric time axis, 400 periods, AR(1) errors: triangular and uniform kernels, p = 1 and 2, a donut of 3, lag floor(4 (n/100)^(2/9)). Stata's newey carries n/(n-k), divided out in the test. With a donut newey counts lags in calendar time and StatsPAI / sandwich in rows (0.8% apart): that cell is compared with R only for the HAC error. Three defects were fixed to get here (numeric time read as nanosecond dates, HAC scores, cluster= ignored; see the notes). Not covered: datetime time columns, seasonality=, the automatic bandwidth (StatsPAI's own rule of thumb), Epanechnikov and Gaussian kernels."
+  "note": "Numeric time axis, 400 periods, AR(1) errors: triangular and uniform kernels, p = 1 and 2, a donut of 3, lag floor(4 (n/100)^(2/9)). Stata's newey carries n/(n-k), divided out in the test. With a donut newey counts lags in calendar time and StatsPAI / sandwich in rows (0.8% apart): that cell is compared with R only for the HAC error. Three defects were fixed to get here (numeric time read as nanosecond dates, HAC scores, cluster= ignored; see the notes). Not covered: datetime time columns, seasonality=, the automatic bandwidth (StatsPAI's own rule of thumb), Epanechnikov and Gaussian kernels. inference='ar1' has no reference implementation: its moments are checked by direct computation and its coverage by simulation (test_rdit_ar1_inference.py)."
  },
  "rd_lasso": {
   "status": "bit-exact",
@@ -385,23 +385,5 @@
    "tests/reference_parity/_fixtures/bunching_closure_R.json"
   ],
   "note": "Three kink configurations (polynomial 5, 7, 9; 20 to 30 bins a side; different excluded ranges). Binned counts, counterfactual and raw excess mass agree. Graded aligned because the headline differs by definition: StatsPAI divides B by the counterfactual at the threshold, bunchit by the mean counterfactual over the excluded bins (3% apart here); the test reproduces bunchit's ratio from StatsPAI's numbers. Not compared: standard errors (bunchit resamples residuals, StatsPAI observations), elasticities (different formulas), the integration-constraint correction (StatsPAI has none)."
- },
- "notch": {
-  "status": "aligned",
-  "reference": "R bunching::bunchit (notch = TRUE, force_notch = TRUE, binv = 'max', correct = FALSE)",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "bunching": "0.8.6"
-  },
-  "tolerance": "5e-9 absolute on the excess mass B and on every bin's counterfactual (bunchit rounds to nine decimals; observed 3e-10)",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_bunching_closure_R_parity.py",
-   "tests/reference_parity/_fixtures/bunching_closure_R.json"
-  ],
-  "note": "Two configurations (polynomial 5 and 7, different excluded ranges) on the observations inside the bin window. Agreement on B required a fix this round (B is now summed over the excluded bins only; see the notes). Graded aligned because the rest is defined differently and is not compared: the marginal buncher (StatsPAI accumulates positive gaps above the notch without refitting; bunchit iterates the upper limit), the elasticity formula, the dominated region, bootstrap SEs."
  }
 }

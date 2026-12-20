@@ -31,11 +31,12 @@ from ..core._bootstrap import bootstrap_se as _bootstrap_se
 
 @dataclass
 class GeneralBunchingResult(ResultProtocolMixin):
-    """Output of high-order bunching design.
+    """Bunching ratio under two polynomial counterfactuals.
 
-    Carries the naive (Saez first-order) elasticity, the high-order
-    bias-corrected elasticity, its bootstrap standard error and confidence
-    interval, the fitted polynomial order, and the sample size.
+    ``naive_elasticity`` is the ratio with a quadratic counterfactual and
+    ``bias_corrected_elasticity`` the one with a polynomial of
+    ``polynomial_order``, with its bootstrap standard error and interval.
+    The names are historical: neither is an elasticity.
 
     Examples
     --------
@@ -63,13 +64,13 @@ class GeneralBunchingResult(ResultProtocolMixin):
 
     def summary(self) -> str:
         return (
-            "General Bunching Design (high-order corrected)\n"
+            "Bunching ratio: excess mass / (n x density x bandwidth^2)\n"
             "=" * 42 + "\n"
             f"  N            : {self.n_obs}\n"
             f"  Poly order   : {self.polynomial_order}\n"
-            f"  Naive ε      : {self.naive_elasticity:+.4f}\n"
-            f"  Corrected ε  : {self.bias_corrected_elasticity:+.4f} "
-            f"(SE {self.se:.4f})\n"
+            f"  Order 2      : {self.naive_elasticity:+.4f}\n"
+            f"  Order {self.polynomial_order:<7}: "
+            f"{self.bias_corrected_elasticity:+.4f} (SE {self.se:.4f})\n"
             f"  95% CI       : [{self.ci[0]:+.4f}, {self.ci[1]:+.4f}]\n"
         )
 
@@ -162,7 +163,6 @@ def general_bunching(
         f_at = float(np.mean(counts[fit_mask]) / max(n * bin_width, 1e-9))
         if f_at == 0 or bandwidth == 0:
             return float("nan")
-        # First-order (Saez): elasticity ≈ excess / (n * f * bandwidth^2)
         eps_first = excess / (n * f_at * bandwidth**2)
         return float(eps_first)
 

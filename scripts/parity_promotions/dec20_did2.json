@@ -137,45 +137,5 @@
    "tests/reference_parity/_fixtures/dcdh_textbook_Stata.json"
   ],
   "note": "R side: mpdta, and an unbalanced grouped panel with and without sampling weights, type feTR; the R reference is run with fixest's demeaning tolerance at 1e-11. Stata side (dcdh_textbook_data.csv): feTR with a covariate, observation weights and the random-weights test; fdTR with treat_level and controls; other_treatments. The Stata command holds its working variables in single precision, which is the whole of the gap to 1e-6. The standard error of the coefficient is not a reference output on either side; it equals sp.feols' clustered standard error by an identity test. Not covered: feS / fdS (refused), the R package's fdTR path."
- },
- "twfe_decomposition": {
-  "status": "bit-exact",
-  "reference": "R fixest::feols (the coefficient and its unit-clustered standard error), bacondecomp::bacon (every 2x2 estimate and weight), TwoWayFEWeights (count and sum of negative weights)",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "fixest": "0.14.0",
-   "bacondecomp": "0.1.1",
-   "TwoWayFEWeights": "2.1.0"
-  },
-  "tolerance": "coefficient and standard error 1e-9 relative (observed 1.3e-15, 4.4e-16); 2x2 rows 1e-8; negative-weight sum 1e-10",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_twfe_decomposition_R_parity.py",
-   "tests/reference_parity/_fixtures/twfe_decomposition_se_R.json",
-   "tests/reference_parity/_fixtures/did_synth_twfew_R.json",
-   "tests/reference_parity/test_did_synth_R_parity.py"
-  ],
-  "note": "mpdta (Track A module 16's CSV): balanced staggered panel with a never-treated group. Convention pinned in the test: the p-value and confidence interval use the normal distribution, while fixest refers the same t statistic to t(G - 1) (2.14e-10 against 8.89e-11 with 500 clusters). Not covered: unbalanced panels (bacondecomp requires balance), panels without a never-treated group."
- },
- "overlap_weighted_did": {
-  "status": "aligned",
-  "reference": "R PSweight::PSweight(weight = 'overlap') on the outcome change of a two-period panel (point estimate)",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "PSweight": "2.1.2"
-  },
-  "tolerance": "point estimate 1e-8 relative with a maximum-likelihood logit score (observed 1.7e-13), 1e-10 given R's fitted scores; standard error not compared",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_overlap_did_R_parity.py",
-   "tests/reference_parity/_fixtures/overlap_did_R.json"
-  ],
-  "note": "Graded aligned, not bit-exact: only the point estimate is cross-language. Two score models on overlap_did_panel.csv (400 units; treatment and the outcome trend depend on the covariates). The comparison runs StatsPAI with ps_model=LogisticRegression(C=np.inf), PSweight's maximum-likelihood logit; the default ps_model='logit' is scikit-learn's ridge-penalised logit (C = 1) and is 1.2% away, a documented convention. The standard error is a different quantity on the two sides: PSweight's sandwich accounts for the estimated score (0.0646), StatsPAI bootstraps with the weights held fixed (0.1124; the closed-form fixed-weight value is 0.1139), which is conservative; the bootstrap is screened against the closed form. Fix made in this round: every row used to be weighted by e(1 - e), which does not balance the groups; treated rows now get 1 - e and controls e. Not covered: repeated cross-sections, the gbm and dl score models, scores at the [0.02, 0.98] clip."
  }
 }

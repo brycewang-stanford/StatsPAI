@@ -530,7 +530,14 @@ def rd_robustness_table(
         kernel, bwselect, p, donut, h, b,
         estimate_conv, se_conv, ci_conv_lo, ci_conv_hi, pvalue_conv,
         estimate_rbc,  se_rbc,  ci_rbc_lo,  ci_rbc_hi,  pvalue_rbc,
-        n_left, n_right, status
+        n_left, n_right, n_eff_left, n_eff_right, status
+
+    ``n_left`` / ``n_right`` count all observations on each side (R's ``N``);
+    ``n_eff_left`` / ``n_eff_right`` count those inside ``h``, which are the
+    ones behind the estimate (R's ``N_h``).
+
+    .. versionchanged:: 1.61.0
+        The columns ``n_eff_left`` and ``n_eff_right`` are new.
 
     Examples
     --------
@@ -548,7 +555,7 @@ def rd_robustness_table(
     ...     bwselects=["mserd"], polynomials=[1],
     ... )
     >>> tab.shape
-    (2, 19)
+    (2, 21)
     >>> tab["kernel"].tolist()
     ['triangular', 'uniform']
     >>> round(float(tab.loc[0, "estimate_conv"]), 3)
@@ -607,6 +614,8 @@ def rd_robustness_table(
                                 "pvalue_rbc": rbc_.get("pvalue", float("nan")),
                                 "n_left": int(info.get("n_left", 0)),
                                 "n_right": int(info.get("n_right", 0)),
+                                "n_eff_left": int(info.get("n_effective_left") or 0),
+                                "n_eff_right": int(info.get("n_effective_right") or 0),
                                 "status": "ok",
                             }
                         )
@@ -628,6 +637,8 @@ def rd_robustness_table(
                                 "pvalue_rbc": float("nan"),
                                 "n_left": 0,
                                 "n_right": 0,
+                                "n_eff_left": 0,
+                                "n_eff_right": 0,
                                 "status": f"error: {type(exc).__name__}: {exc}",
                             }
                         )

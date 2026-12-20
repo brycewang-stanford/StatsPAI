@@ -522,7 +522,7 @@ As of v1.7.2, **142 estimators** are instrumented (>15× original 9-baseline):
 | `sp.spatial.sar` (Spatial Autoregressive)                | **P24**  |
 | `sp.spatial.sem` (Spatial Error Model)                   | **P24**  |
 | `sp.spatial.sdm` (Spatial Durbin Model)                  | **P24**  |
-| `sp.bunching.general_bunching` (high-order bunching)     | **P24**  |
+| `sp.bunching.general_bunching` (bunching ratio)          | **P24**  |
 | `sp.selection.stepwise` (stepwise variable selection)    | **P24**  |
 | `sp.selection.lasso_select` (LASSO variable selection)   | **P24**  |
 | `sp.timeseries.engle_granger` (cointegration test)       | **P25**  |

@@ -22,7 +22,7 @@ r = sp.rd2d(df, y='y', x1='lon', x2='lat', treatment='treated')
 # Regression Kink Design (Card, Lee, Pei, Weber 2015)
 r = sp.rkd(df, y='ui_benefits', x='earnings', c=cutoff)
 
-# Intent-to-treat at running variable (RDIT)
+# Regression discontinuity in time (inference="ar1" for short windows)
 r = sp.rdit(df, y='y', time='date', cutoff='2020-03-01')
 ```
 
@@ -106,6 +106,10 @@ sp.rd_lasso(df, y='y', x='x', c=0, covs=[...])
 ```python
 sp.rd_extrapolate(df, y='y', x='x', c=0,
                   covs=['z1', 'z2'])           # conditioning on covariates
+
+# Two groups of units with their own cutoff (column 'cut'), control curves
+# a constant apart: Cattaneo, Keele, Titiunik and Vazquez-Bare (2021)
+sp.rd_multi_extrapolate(df, y='y', x='x', cutoff_var='cut')
 ```
 
 ## Power analysis

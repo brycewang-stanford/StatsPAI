@@ -3240,9 +3240,9 @@ def twfe_decomposition(
     :func:`statspai.twowayfeweights`.
 
     .. versionchanged:: 1.61.0
-       The p-value and the confidence interval refer the t statistic to
-       t(G - 1) instead of the normal distribution, as R ``fixest``, Stata
-       and :func:`statspai.feols` do with unit-clustered errors.
+        The p-value and the confidence interval refer the t statistic to
+        t(G - 1) instead of the normal distribution, as R ``fixest``, Stata
+        and :func:`statspai.feols` do with unit-clustered errors.
 
     Examples
     --------

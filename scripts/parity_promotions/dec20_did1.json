@@ -178,24 +178,6 @@
   ],
   "note": "Existing comparison outside tests/reference_parity that had no promotion entry; the new module reads the same frozen fixture. Castle-doctrine panel (50 states, 2000-2010, SHA-256 recorded), estimator='reg', universal base period, never-treated and not-yet-treated controls, with and without population weights; simple, dynamic, group and calendar aggregates in R (16 rows), the twelve csdidjack implements in Stata. The reference_parity module runs 8 R rows and 6 Stata rows, tests/test_cs_jackknife_reference.py all 28. Stata reads the CSV asdouble (float storage opens a 2e-7 gap). The standard error is CV3 around the full-sample estimate, sqrt((G-1)/G * sum (theta_(g) - theta)^2), asserted from the reference's own replicates."
  },
- "design_robust_event_study": {
-  "status": "aligned",
-  "reference": "R fixest::feols (two-way fixed-effects event-study regression with a binned post-window dummy, cluster-robust covariance)",
-  "reference_versions": {
-   "R": "R version 4.5.2 (2025-10-31)",
-   "fixest": "0.14.0"
-  },
-  "tolerance": "event-time coefficients, the unreported post-bin coefficient and the headline 1e-8 relative (observed 6e-12); standard errors 1e-8 relative after dividing StatsPAI's by sqrt(n / (n - K)) (observed 1e-12)",
-  "sides": [
-   "py",
-   "R"
-  ],
-  "test": [
-   "tests/reference_parity/test_design_robust_es_parity.py",
-   "tests/reference_parity/_fixtures/design_robust_es_R.json"
-  ],
-  "note": "The regression the function runs (dummies for relative times in [-leads, lags] except -1, one unreported dummy above lags, unit and period effects) fitted by feols on the same bytes: six settings on design_robust_es_data.csv, balanced, with rows removed at random and with every unit observed in six consecutive periods, clustered by unit and by state. Mechanism of the standard-error gap, a convention pinned in the test: StatsPAI multiplies the cluster sandwich by G/(G-1) * n/(n-K) with K the number of event-time dummies; fixest has no such second factor (the fixture uses ssc(adj=FALSE, cluster.adj=TRUE), G/(G-1) alone; fixest's default is (n-1)/(n-K') with the period effects counted). The comparison found and fixed two defects (2026-12-20): the within transformation was five alternating sweeps, which is not the two-way projection on an unbalanced panel (coefficients off by 1.3e-3 on the rotating sample); cluster= naming the unit column raised AttributeError. NOT covered: what the paper cited in the docstring adds beyond this regression. model_info['weights'] holds the coefficients, not implicit TWFE weights (reported to the coordinator as an open item)."
- },
  "did_had": {
   "status": "bit-exact",
   "reference": "Stata did_had and R DIDHAD::did_had (de Chaisemartin, Ciccia, D'Haultfoeuille and Knau), with nprobust / lprobust bandwidths",

@@ -106,7 +106,6 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "power_logrank": "schoenfeld1983sample",
     "propensity_score": "rosenbaum1983central, crump2009dealing",
     "trimming": "crump2009dealing",
-    "rdit": "hausman2018regression",
     "rkd": "card2015inference",
     "robust_synth": "abadie2021penalized, doudchenko2016balancing",
     "sbw": "zubizarreta2015stable",
@@ -159,7 +158,8 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "bjs_pretrend_joint": "borusyak2024revisiting",
     "horowitz_manski": "horowitz2000nonparametric",
     "bunching": "kleven2013using, chetty2011adjustment",
-    "general_bunching": "saez2010taxpayers",
+    # the polynomial counterfactual only; the ratio is StatsPAI's own
+    "general_bunching": "chetty2011adjustment",
     "cfm_decompose": "chernozhukov2013inference",
     "distributional_te": "chernozhukov2013inference",
     "logit": "hosmer2000applied",
@@ -305,7 +305,8 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "rd_bayes_hte": "tao2026bayesian",
     "rd_distribution": "vandijcke2025regression",
     "rd_distributional_design": "schindl2026distributional",
-    "rd_interference": "daltorrione2024regression",
+    # two ordinary local-linear fits, not the network boundary estimator
+    "rd_interference": "imbens2008regression",
     "rd_multi_score": "schwarz2025effect",
     "multi_score_rd": "schwarz2025effect",
     "select_pci_proxies": "ringlein2025demystifying",

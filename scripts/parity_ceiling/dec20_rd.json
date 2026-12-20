@@ -4,7 +4,7 @@
   "reason": "The function reports its own ratio, excess mass in the two bins at the cutoff divided by (n x density x bandwidth^2), once with a quadratic counterfactual and once with a higher-order one. No R or Stata command reports that quantity.",
   "checked": "CRAN package database (tools::CRAN_package_db(), 2026-12-20) searched for 'regression discontinuity|regression kink|bunching|discontinuity design' in title and description: bunching, bunchr, causalQual, causalweight, chngpt, cosa, designmatch, eqtesting, gpss, ivDiag, LoTTA, LRErdd, MIRDD, mrddGlobal, QTE.RD, RATest, rd2d, rd2dnet, rddapp, rddensity, rddinterf, rddtools, RDHonest, rdhte, rdlearn, rdmulti, rdpower, rdrobust, rdstagger, RegKink, SpatialRDD. bunching 0.8.6 and bunchr 1.2.1 report excess mass and Saez / Chetty elasticities from tax rates, not this ratio. `ssc describe bunching` rc 0: Bertanha-McCallum-Seegert bounds and Tobit, a different estimand. `ssc describe bunchtobit`, `bunch_count`, `notch`: r(601).",
   "nearest_reference": "bunching::bunchit gives the excess-mass numerator B and the bin counts; the ratio is StatsPAI's.",
-  "evidence": "tests/reference_parity/test_bunching_closure_R_parity.py::test_general_bunching_excess_mass_numerator rebuilds both elasticities from bunchit's B and counts at 1e-9; tests/reference_parity/test_bunching_parity.py has planted-mass identities. Open: the docstring attributes the method to Song (2025), but the 'bias-corrected' number is the same statistic with a higher polynomial order, not that paper's estimator."
+  "evidence": "tests/reference_parity/test_bunching_closure_R_parity.py::test_general_bunching_excess_mass_numerator rebuilds both elasticities from bunchit's B and counts at 1e-9; tests/reference_parity/test_bunching_parity.py has planted-mass identities. The docstring, the printed summary and the agent card say that the ratio is StatsPAI's own and not an elasticity."
  },
  "rd_bayes_hte": {
   "kind": "no_reference",
@@ -33,25 +33,11 @@
   "checked": "Read the source (src/statspai/rd/rdml.py): every number in the table is the estimate / se / ci / pvalue attribute of one of the three results. sp.rd_lasso is graded in the promotions file; rd_forest and rd_boost are in this ledger.",
   "evidence": "tests/reference_parity/test_oct2026_fifth_pass.py."
  },
- "rd_extrapolate": {
-  "kind": "no_reference",
-  "reason": "No R or Stata package implements the Angrist-Rokkanen extrapolation; and the function's standard errors are a bootstrap. The deterministic part (regression adjustment and the conditional-independence F tests) is checked against R.",
-  "checked": "CRAN package database (tools::CRAN_package_db(), 2026-12-20) searched for 'regression discontinuity|regression kink|bunching|discontinuity design' in title and description: bunching, bunchr, causalQual, causalweight, chngpt, cosa, designmatch, eqtesting, gpss, ivDiag, LoTTA, LRErdd, MIRDD, mrddGlobal, QTE.RD, RATest, rd2d, rd2dnet, rddapp, rddensity, rddinterf, rddtools, RDHonest, rdhte, rdlearn, rdmulti, rdpower, rdrobust, rdstagger, RegKink, SpatialRDD. None implements Angrist and Rokkanen (2015). `ssc describe rdexo` rc 0: Bertanha-Imbens external-validity test for fuzzy RD, a different procedure.",
-  "nearest_reference": "stats::lm / anova assembled by hand.",
-  "evidence": "tests/reference_parity/test_rd_closure_wls_parity.py::test_rd_extrapolate_ols_core: estimate and both F tests at 1e-10 against R. Open: method='ols' evaluates both regressions at the pooled covariate mean, so the 'cate' column of detail is the same number at every evaluation point; the ipw and doubly_robust methods use a Gaussian product kernel of StatsPAI's own and are not compared."
- },
- "rd_multi_extrapolate": {
-  "kind": "no_reference",
-  "reason": "The function fits a polynomial in the cutoff to cutoff-specific rdrobust effects. No R or Stata package implements that meta-regression; the estimator of the paper it cites (Cattaneo, Keele, Titiunik and Vazquez-Bare 2021) is a different one, built from differences of control regression functions across cutoffs.",
-  "checked": "`ls('package:rdmulti')` (rdmulti 2.0.0): rdmc, rdmcplot, rdms, no extrapolation function. CRAN package database (tools::CRAN_package_db(), 2026-12-20) searched for 'regression discontinuity|regression kink|bunching|discontinuity design' in title and description: bunching, bunchr, causalQual, causalweight, chngpt, cosa, designmatch, eqtesting, gpss, ivDiag, LoTTA, LRErdd, MIRDD, mrddGlobal, QTE.RD, RATest, rd2d, rd2dnet, rddapp, rddensity, rddinterf, rddtools, RDHonest, rdhte, rdlearn, rdmulti, rdpower, rdrobust, rdstagger, RegKink, SpatialRDD.",
-  "nearest_reference": "rdrobust at each cutoff followed by stats::lm on the effects.",
-  "evidence": "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py::test_rd_multi_extrapolate_chain: cutoff effects, coefficients, predictions, their SEs, the average and its SE, and the heterogeneity Wald test at 1e-6 against that R chain (linear, weighted, cubic). Open: the docstring presents the function as the 2021 estimator."
- },
  "rd_interference": {
   "kind": "different_estimand",
   "reason": "The authors' R package estimates direct and indirect effects on effective-treatment boundaries built from a network and an exposure mapping. StatsPAI's function takes a single neighbour-score column and runs two separate one-dimensional local-linear fits, so the two do not compute the same quantity.",
   "checked": "Installed rddinterf 0.1.0 from CRAN: rddinterf(Yi, Xi, neighbors, W, contrasts, exposure, boundary, cutoff, estimator, p, q, h, b, ...) requires a neighbour list and exposure contrasts that sp.rd_interference has no input for.",
   "nearest_reference": "rddinterf::rddinterf (Dal Torrione, Arduini and Forastiere).",
-  "evidence": "tests/reference_parity/test_rd_closure_wls_parity.py::test_rd_interference_two_local_linear_fits ties both fits to stats::lm + sandwich::vcovHC(type = 'HC1') and to Stata regress [aw], vce(robust) at 1e-10, estimates and standard errors (and the direct effect to rdrobust). The docstring now says that the function is a two-regression reduced form and not the paper's estimator."
+  "evidence": "tests/reference_parity/test_rd_closure_wls_parity.py::test_rd_interference_two_local_linear_fits ties both fits to stats::lm + sandwich::vcovHC(type = 'HC1') and to Stata regress [aw], vce(robust) at 1e-10, estimates and standard errors (and the direct effect to rdrobust). The docstring, the printed summary and the agent card say that the function is a two-regression reduced form and not the paper's estimator."
  }
 }

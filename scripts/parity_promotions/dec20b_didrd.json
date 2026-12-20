@@ -1,0 +1,129 @@
+{
+ "overlap_weighted_did": {
+  "status": "bit-exact",
+  "reference": "R PSweight::PSweight(weight = 'overlap') on the outcome change of a two-period panel",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "PSweight": "2.1.2"
+  },
+  "tolerance": "point estimate 1e-8 relative (observed 1.7e-13), sandwich standard error 1e-8 relative (observed 7.5e-11)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_overlap_did_R_parity.py",
+   "tests/reference_parity/_fixtures/overlap_did_R.json"
+  ],
+  "note": "Default call (maximum-likelihood logit score, sandwich standard error that accounts for the estimated score) against PSweight's estimate and standard error, two score models on overlap_did_panel.csv (400 units; treatment and the outcome trend depend on the covariates). Until 1.60 the default score was ridge-penalised and clipped, and the standard error was a bootstrap with the weights held fixed (0.114 against 0.065). The refitting bootstrap (se_method='bootstrap') is screened against the sandwich. Not covered: repeated cross-sections, the gbm and dl score models."
+ },
+ "twfe_decomposition": {
+  "status": "bit-exact",
+  "reference": "R fixest::feols (the coefficient, its unit-clustered standard error, p-value and interval), bacondecomp::bacon (every 2x2 estimate and weight), TwoWayFEWeights (count and sum of negative weights), Stata xtreg, fe vce(cluster)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fixest": "0.14.0",
+   "bacondecomp": "0.1.1",
+   "TwoWayFEWeights": "2.1.0",
+   "Stata": "18 MP"
+  },
+  "tolerance": "coefficient and standard error 1e-9 relative (observed 1.3e-15, 4.4e-16); 2x2 rows 1e-8; negative-weight sum 1e-10; p-value 1e-7",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_twfe_decomposition_R_parity.py",
+   "tests/reference_parity/_fixtures/twfe_decomposition_se_R.json",
+   "tests/reference_parity/_fixtures/twfe_decomposition_se_Stata.json",
+   "tests/reference_parity/_fixtures/did_synth_twfew_R.json",
+   "tests/reference_parity/test_did_synth_R_parity.py"
+  ],
+  "note": "mpdta (Track A module 16's CSV): balanced staggered panel with a never-treated group. The p-value and confidence interval refer the t statistic to t(G - 1), as fixest and Stata do (normal until 1.60); checked on all 500 counties and on 24 of them. Not covered: unbalanced panels (bacondecomp requires balance), panels without a never-treated group."
+ },
+ "design_robust_event_study": {
+  "status": "aligned",
+  "reference": "R fixest::feols (two-way fixed-effects event-study regression with a binned post-window dummy, cluster-robust covariance); Stata eventstudyweights (implicit weights of the event-time coefficients)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "fixest": "0.14.0",
+   "Stata": "18 MP"
+  },
+  "tolerance": "event-time coefficients, the unreported post-bin coefficient and the headline 1e-8 relative (observed 6e-12); standard errors 1e-8 relative after dividing StatsPAI's by sqrt(n / (n - K)) (observed 1e-12); implicit weights 1e-10 absolute (observed 8.6e-12)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_design_robust_es_parity.py",
+   "tests/reference_parity/_fixtures/design_robust_es_R.json",
+   "tests/reference_parity/test_design_robust_weights_parity.py",
+   "tests/reference_parity/_fixtures/design_robust_weights_Stata.json"
+  ],
+  "note": "The regression the function runs (dummies for relative times in [-leads, lags] except -1, one unreported dummy above lags, unit and period effects) fitted by feols on the same bytes: six settings on design_robust_es_data.csv, balanced, with rows removed at random and with every unit observed in six consecutive periods, clustered by unit and by state. Mechanism of the standard-error gap, a convention pinned in the test: StatsPAI multiplies the cluster sandwich by G/(G-1) * n/(n-K) with K the number of event-time dummies; fixest has no such second factor (the fixture uses ssc(adj=FALSE, cluster.adj=TRUE), G/(G-1) alone; fixest's default is (n-1)/(n-K') with the period effects counted). The comparison found and fixed two defects (2026-12-20): the within transformation was five alternating sweeps, which is not the two-way projection on an unbalanced panel (coefficients off by 1.3e-3 on the rotating sample); cluster= naming the unit column raised AttributeError. NOT covered: what the paper cited in the docstring adds beyond this regression. model_info['weights'] holds the implicit weight of every cohort and relative time in every coefficient, compared with eventstudyweights (absorb(i.id i.t)) in four settings."
+ },
+ "notch": {
+  "status": "aligned",
+  "reference": "R bunching::bunchit (notch = TRUE, binv = 'max', correct = FALSE), upper limit forced and estimated",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "bunching": "0.8.6"
+  },
+  "tolerance": "bin counts exact; excess mass 5e-9 and counterfactual 5e-9 absolute (observed 5e-10), marginal buncher 1e-9 relative; reduced-form elasticity to bunchit's nine decimals",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bunching_closure_R_parity.py",
+   "tests/reference_parity/_fixtures/bunching_closure_R.json",
+   "tests/reference_parity/test_notch_kw_R_parity.py",
+   "tests/reference_parity/_fixtures/notch_kw_R.json"
+  ],
+  "note": "Counterfactual, excess mass, estimated upper limit of the excluded region, end of the dominated region, friction share, marginal buncher and reduced-form elasticity in six configurations, plus two with a forced range. Graded aligned: the parametric elasticity has no usable reference (bunchit's e_parametric = TRUE returned its lower bound on these data) and is checked by direct maximisation of the utility of the model; where no upper limit balances missing and excess mass StatsPAI warns and bunchit takes the last bins; bootstrap standard errors are not compared."
+ },
+ "rd_extrapolate": {
+  "status": "bit-exact",
+  "reference": "R stats::lm in each arm and for the covariate profile with the stacked sandwich; Stata suest + nlcom",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "sandwich": "3.1.1",
+   "Stata": "18 MP"
+  },
+  "tolerance": "effects at five score values, their standard errors, the average and its standard error 1e-10 relative against R; Stata 1e-10 and 1e-8 (nlcom differentiates numerically)",
+  "sides": [
+   "py",
+   "R",
+   "Stata"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_extrapolate_parity.py",
+   "tests/reference_parity/_fixtures/rd_extrapolate_R.json",
+   "tests/reference_parity/_fixtures/rd_extrapolate_Stata.json",
+   "tests/reference_parity/test_rd_closure_wls_parity.py"
+  ],
+  "note": "method='ols', the linear reweighting estimator: regressions of the outcome on two covariates in each arm, evaluated at the covariates predicted by the score (profile_degree 1 and 2 in R, 1 in Stata). The conditional-independence F tests and the effect at the covariate means are in test_rd_closure_wls_parity.py. No package implements Angrist and Rokkanen (2015) as a command; the references are the same regressions assembled by hand. Not covered: method='ipw' and 'doubly_robust' (a Gaussian product kernel of StatsPAI's own, bootstrap standard errors), checked by known truth only."
+ },
+ "rd_multi_extrapolate": {
+  "status": "bit-exact",
+  "reference": "R nprobust::lprobust at the four terms of the estimator, covgrid = TRUE for the covariance; stats::anova for the test of parallel control curves",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "nprobust": "1.0.0",
+   "rdrobust": "4.1.3"
+  },
+  "tolerance": "1e-9 relative on effects, standard errors, bandwidths, the average, the bias term and the F test",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_rd_extrapolate_parity.py",
+   "tests/reference_parity/_fixtures/rd_extrapolate_R.json",
+   "tests/reference_parity/test_rd_closure_rdrobust_R_parity.py"
+  ],
+  "note": "cutoff_var=: the constant-bias estimator of Cattaneo, Keele, Titiunik and Vazquez-Bare (2021, Section 3.2), conventional and bias-corrected, at a fixed and at MSE-optimal bandwidths; at the low cutoff it equals sp.rdrobust on that cutoff's units. No package ships the estimator as a command; the reference combines nprobust fits. Without cutoff_var= the function is a regression of cutoff effects on the cutoff, not the estimator of the paper, and is tied to rdrobust followed by lm in test_rd_closure_rdrobust_R_parity.py."
+ }
+}

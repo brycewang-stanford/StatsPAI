@@ -288,6 +288,9 @@ def test_rd_robustness_table_grid():
     # n_left / n_right are the side totals after the donut (R's `N`).
     np.testing.assert_array_equal(tab["n_left"], [q["N"][0] for q in ref])
     np.testing.assert_array_equal(tab["n_right"], [q["N"][1] for q in ref])
+    # n_eff_left / n_eff_right are the counts inside h (R's `N_h`).
+    np.testing.assert_array_equal(tab["n_eff_left"], [q["N_h"][0] for q in ref])
+    np.testing.assert_array_equal(tab["n_eff_right"], [q["N_h"][1] for q in ref])
 
 
 def test_rd_robustness_table_covariates_and_vce():

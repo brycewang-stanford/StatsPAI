@@ -289,14 +289,15 @@ def test_rd_interference_two_local_linear_fits():
 def test_rd_extrapolate_ols_core():
     """Regression adjustment at the pooled covariate mean, and the score tests.
 
-    The estimate is predict(lm treated) - predict(lm control) at mean(Z); the
-    conditional-independence tests are the F tests of the score given the
-    covariates on each side. The standard error is a bootstrap and is not
-    compared.
+    ``effect_at_covariate_means`` is predict(lm treated) - predict(lm control)
+    at mean(Z); the conditional-independence tests are the F tests of the
+    score given the covariates on each side. The effects by evaluation point
+    are in ``test_rd_extrapolate_parity.py``.
     """
     q = R["extrapolate"]
     res = _quiet(sp.rd_extrapolate, DF, y="y", x="x", covs=["z1", "z2"])
-    assert res.estimate == pytest.approx(q["ate"], rel=RTOL)
+    at_means = res.model_info["effect_at_covariate_means"]["estimate"]
+    assert at_means == pytest.approx(q["ate"], rel=RTOL)
     assert res.model_info["n_control"] == q["n_control"]
     assert res.model_info["n_treated"] == q["n_treated"]
     test = res.model_info["conditional_independence_test"]

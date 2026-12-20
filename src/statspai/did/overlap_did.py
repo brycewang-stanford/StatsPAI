@@ -178,15 +178,15 @@ def overlap_weighted_did(
     differ persistently, because the unit effect no longer cancels.
 
     .. versionchanged:: 1.61.0
-       Three corrections. Every row was weighted by ``e(X) * (1 - e(X))``
-       before, treated and control alike, which does not balance the
-       covariates, so the estimate was biased whenever the outcome trend
-       depended on ``X``. ``ps_model='logit'`` was a ridge-penalised logit
-       with scores clipped to [0.02, 0.98]; it is now the
-       maximum-likelihood logit, without clipping for any score model
-       (the overlap weights are bounded). The standard error was a
-       bootstrap with the weights held fixed, which ignores that the score
-       is estimated; on the reference panel it was 1.7 times the sandwich.
+        Three corrections. Every row was weighted by ``e(X) * (1 - e(X))``
+        before, treated and control alike, which does not balance the
+        covariates, so the estimate was biased whenever the outcome trend
+        depended on ``X``. ``ps_model='logit'`` was a ridge-penalised logit
+        with scores clipped to [0.02, 0.98]; it is now the
+        maximum-likelihood logit, without clipping for any score model
+        (the overlap weights are bounded). The standard error was a
+        bootstrap with the weights held fixed, which ignores that the score
+        is estimated; on the reference panel it was 1.7 times the sandwich.
 
     References
     ----------

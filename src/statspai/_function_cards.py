@@ -710,6 +710,13 @@ FUNCTION_CARDS: Dict[str, Card] = {
         ],
         "failure_modes": [
             _fm(
+                "The warning says that the Newey-West interval covers less than "
+                "its nominal level (short window, autocorrelated errors)",
+                "statspai.exceptions.AssumptionWarning",
+                "Report inference='ar1', which corrects the bias of the variance "
+                "and uses a t reference with data-driven degrees of freedom",
+            ),
+            _fm(
                 "Seasonality around the cutoff date",
                 "statspai.exceptions.AssumptionWarning",
                 "Pass seasonality= controls or a donut around the date; a seasonal "
@@ -771,9 +778,56 @@ FUNCTION_CARDS: Dict[str, Card] = {
         "cost_profile": "Two random forests with n_trees each inside the bandwidth.",
     },
     "rd_extrapolate": {
+        "failure_modes": [
+            _fm(
+                "Warning that the covariates are not a polynomial of the given "
+                "degree in the score",
+                "statspai.exceptions.AssumptionWarning",
+                "Raise profile_degree; the effect at x is read at the average "
+                "covariates of the units found there",
+            ),
+        ],
         "not_recommended_when": [
             "the conditional-independence-given-covariates assumption cannot be "
             "argued — extrapolation away from the cutoff rests entirely on it",
+        ],
+    },
+    "rd_multi_extrapolate": {
+        "pre_conditions": [
+            "With cutoff_var=: two groups of units with different cutoffs, and "
+            "control outcomes of both groups below the lower one",
+        ],
+        "failure_modes": [
+            _fm(
+                "The control curves of the two groups are not parallel below the "
+                "low cutoff (model_info['parallel_test'])",
+                "statspai.exceptions.AssumptionWarning",
+                "Do not extrapolate with this pair of cutoffs; report the effect "
+                "at each cutoff instead",
+                "sp.rdmc",
+            ),
+        ],
+        "alternatives": ["sp.rdmc", "sp.rd_extrapolate"],
+        "not_recommended_when": [
+            "every unit crosses every cutoff (no cutoff_var=) and the effect is "
+            "wanted between the cutoffs — the polynomial in the cutoff that is "
+            "fitted then is a smoothing of a few local effects, not an "
+            "identified extrapolation",
+        ],
+    },
+    "rd_interference": {
+        "not_recommended_when": [
+            "direct and spillover effects on the treatment boundaries of a "
+            "network are wanted — the function runs two separate local-linear "
+            "fits, on the own score and on a neighbour score, and does not use "
+            "a network or an exposure mapping (R rddinterf does)",
+        ],
+    },
+    "general_bunching": {
+        "not_recommended_when": [
+            "an elasticity is wanted — the function reports excess mass over "
+            "n x density x bandwidth^2 under two counterfactual orders, no tax "
+            "rate enters; use sp.bunching for a kink and sp.notch for a notch",
         ],
     },
     # ================================================================== #
