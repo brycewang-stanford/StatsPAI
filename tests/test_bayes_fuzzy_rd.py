@@ -233,3 +233,63 @@ def test_bayes_fuzzy_rd_posterior_sd_uses_the_error_covariance():
     assert sd_indep / sd_joint > 1.15  # the design separates the two
     assert r.posterior_median == pytest.approx(late, abs=0.3 * sd_joint)
     assert r.posterior_sd / sd_joint == pytest.approx(1.0, abs=0.12)
+
+
+# ---------------------------------------------------------------------------
+# regularize_late: the optional prior on the ratio
+# ---------------------------------------------------------------------------
+
+
+def test_regularized_posterior_is_the_default_one_times_the_prior_on_the_ratio():
+    """Importance weights N(late; prior_late) turn draws of the default
+    posterior into draws of the regularised one. The first stage is weak
+    enough for both signs of it to carry weight."""
+    df = _fuzzy_rd_dgp(240, pt_treated=0.5, pt_control=0.38, seed=7)
+    kw = dict(y="y", treat="d", running="x", bandwidth=1.0, tune=1000, chains=2)
+    plain = bayes_fuzzy_rd(df, draws=10000, random_state=1, **kw)
+    reg = bayes_fuzzy_rd(
+        df,
+        draws=4000,
+        random_state=2,
+        regularize_late=True,
+        prior_late=(1.0, 1.5),
+        **kw,
+    )
+    late = plain.trace.posterior["late"].values.ravel()
+    first = plain.trace.posterior["itt_D"].values.ravel()
+    w = np.exp(-0.5 * ((late - 1.0) / 1.5) ** 2)
+    w /= w.sum()
+    assert 0.02 < w[first < 0].sum() < 0.98
+    size = 1 / (w**2).sum()
+    for draws, name in ((late, "late"), (first, "itt_D"), (first < 0, "negative")):
+        got = reg.trace.posterior["itt_D" if name != "late" else "late"].values
+        got = got < 0 if name == "negative" else got
+        mean = w @ draws
+        sd = np.sqrt(w @ (draws - mean) ** 2)
+        # at least one effective draw in 40 on either side
+        bound = 4.5 * sd * np.sqrt(40 / size + 40 / got.size)
+        assert bound < 0.6 * sd
+        assert abs(got.mean() - mean) < bound, (name, got.mean(), mean)
+
+
+@pytest.mark.parametrize("seed", [2, 6])
+def test_regularized_chain_does_not_stay_at_the_wrong_sign(seed):
+    """A chain used to keep the sign of the first stage it started with:
+    these seeds reported a first stage near -0.02 on data where it is 0.6."""
+    df = _fuzzy_rd_dgp(320, pt_treated=0.8, pt_control=0.15, true_late=1.2, seed=3)
+    r = bayes_fuzzy_rd(
+        df,
+        y="y",
+        treat="d",
+        running="x",
+        bandwidth=0.8,
+        regularize_late=True,
+        prior_late=(0.8, 0.3),
+        prior_slope_sigma=0.7,
+        prior_noise=0.2,
+        draws=400,
+        tune=600,
+        chains=1,
+        random_state=seed,
+    )
+    assert r.model_info["first_stage_mean"] > 0.3

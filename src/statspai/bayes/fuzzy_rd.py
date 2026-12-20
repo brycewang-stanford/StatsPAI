@@ -88,10 +88,11 @@ def bayes_fuzzy_rd(
         LATE := itt_Y / itt_D   (deterministic posterior)
 
     Each polynomial gets independent slopes on each side (standard
-    local-linear RD practice). Priors on the ITT jumps are
-    Normal(mean, ``prior_slope_sigma``) (weakly informative); LATE
-    inherits its prior from ``prior_late`` but the ratio form means
-    the posterior is data-driven once compliance is non-trivial.
+    local-linear RD practice). The intercepts, the two ITT jumps, the
+    polynomial coefficients and ``lambda`` have Normal(0,
+    ``prior_slope_sigma``) priors, the standard deviations of ``eps_D``
+    and ``e`` HalfNormal(``prior_noise``) priors. The LATE has no prior
+    of its own unless ``regularize_late=True``.
 
     Parameters
     ----------
@@ -119,6 +120,11 @@ def bayes_fuzzy_rd(
         resulting posterior will be biased toward ``mu_late`` when
         the data is only weakly informative (stacks on top of the
         implicit prior through the constituents).
+
+        .. versionchanged:: 1.61.0
+            Same posterior, sampled in the coordinates (LATE, first
+            stage). With a narrow ``prior_late`` a chain could stay at a
+            first stage of the wrong sign for the whole run.
     prior_slope_sigma, prior_noise : float
     rope, hdi_prob, draws, tune, chains, target_accept, random_state,
     progressbar : see :func:`bayes_did`.
@@ -188,10 +194,24 @@ def bayes_fuzzy_rd(
     with pm.Model() as model:
         # Outcome equation
         a_Y = pm.Normal("a_Y", mu=0.0, sigma=prior_slope_sigma)
-        itt_Y = pm.Normal("itt_Y", mu=0.0, sigma=prior_slope_sigma)
         # First-stage equation
         a_D = pm.Normal("a_D", mu=0.0, sigma=prior_slope_sigma)
         itt_D = pm.Normal("itt_D", mu=0.0, sigma=prior_slope_sigma)
+        if regularize_late:
+            # The density N(itt_Y; 0, s) N(itt_D; 0, s) N(itt_Y / itt_D;
+            # prior_late) in the coordinates (late, itt_D), Jacobian
+            # |itt_D|. In the coordinates (itt_Y, itt_D) the prior on the
+            # ratio is a wall at itt_D = 0: a chain that starts on the
+            # wrong side of it stays there.
+            late = pm.Normal("late", mu=mu_late, sigma=sigma_late)
+            itt_Y = pm.Deterministic("itt_Y", late * itt_D)
+            pm.Potential(
+                "itt_Y_prior",
+                pm.logp(pm.Normal.dist(mu=0.0, sigma=prior_slope_sigma), itt_Y)
+                + pm.math.log(pm.math.abs(itt_D)),
+            )
+        else:
+            itt_Y = pm.Normal("itt_Y", mu=0.0, sigma=prior_slope_sigma)
 
         if poly_design.shape[1] > 0:
             beta_poly_Y = pm.Normal(
@@ -227,35 +247,16 @@ def bayes_fuzzy_rd(
         pm.Normal("d_obs", mu=mu_D, sigma=sigma_D, observed=D)
         pm.Normal("y_obs", mu=mu_Y + lambda_YD * (D - mu_D), sigma=sigma_Y, observed=Y)
 
-        # Deterministic LATE = itt_Y / itt_D. pm.Deterministic writes
-        # it into the trace so the downstream summary machinery picks
-        # it up automatically.
-        #
-        # Guard: if a posterior sample places itt_D extremely close to
-        # zero, the ratio can explode. We clamp the denominator's
-        # absolute value to a tiny floor by switching to the nearest
-        # sign-preserving floor when too small.
-        eps_floor = 1e-6
-        safe_denom = pm.math.where(
-            pm.math.abs(itt_D) < eps_floor,
-            pm.math.where(itt_D >= 0, eps_floor, -eps_floor),
-            itt_D,
-        )
-        late = pm.Deterministic("late", itt_Y / safe_denom)
-
-        # Optional soft-prior on the ratio. OFF by default because
-        # it stacks on top of the implicit prior through the priors
-        # on itt_Y / itt_D; turning it on biases the posterior toward
-        # mu_late whenever the data is only weakly informative (weak
-        # compliance at the cutoff). When ON, it is useful to tame
-        # pathological samples as itt_D -> 0 on weakly-identified DGPs.
-        # Document this clearly: flip regularize_late=True if posterior
-        # samples show ratio explosions; leave OFF for honest inference.
-        if regularize_late:
-            pm.Potential(
-                "late_prior",
-                pm.logp(pm.Normal.dist(mu=mu_late, sigma=sigma_late), late),
+        if not regularize_late:
+            # Deterministic LATE = itt_Y / itt_D, with the denominator held
+            # away from zero by a tiny sign-preserving floor.
+            eps_floor = 1e-6
+            safe_denom = pm.math.where(
+                pm.math.abs(itt_D) < eps_floor,
+                pm.math.where(itt_D >= 0, eps_floor, -eps_floor),
+                itt_D,
             )
+            pm.Deterministic("late", itt_Y / safe_denom)
 
     trace = _sample_model(
         model,
