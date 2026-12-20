@@ -29,3 +29,10 @@
 ## scikit-learn 的 logistic 一律走 `core/_sklearn_compat.py`（2026-12-13）
 
 scikit-learn 1.10 删掉了 `LogisticRegression(penalty=)`（1.8 起弃用），改用 `C` 与 `l1_ratio`。库内和测试都用 `logistic_regression` / `logistic_regression_cv`，不要直接写 `penalty=`。`liblinear` 在 1.12 删除；换成 `saga` 会改 lasso / HAL 的数字（liblinear 惩罚截距），所以到那时要当作数值变化处理。新数据对照拟合时的水平用 `core/_levels.py::level_codes`，不要用 `pd.Categorical(values, categories=levels)`（pandas 3.1 起对未见过的水平弃用）。
+
+## 种子要跨平台复现，凸问题要解到最优（2026-12-20，随 1.61.0）
+
+- **多元正态抽样用 `core/_mvn.py`，不要直接写 `rng.multivariate_normal`。** NumPy 默认走 SVD，奇异向量的符号由 BLAS 决定，同一个种子在 macOS 和 Linux 上给出两组抽样。`_mvn` 用对角非负的下三角 Cholesky 因子，它是唯一的；奇异矩阵里没有方差的方向给零列。以前为此写过「只在 macOS 上比对」的测试跳过，现在没有理由再写。例外是 `did/functional_form.py`（见下）和 `mcmc/` 里链的起点，后者写明 `method="svd"`，只影响起点，不影响目标分布。
+- **加惩罚的似然要解到最优，不要停在 scikit-learn 的默认容差。** `sp.lasso_select`、`sp.hal_tmle`、`sp.focal_cate`、`sp.pate` 以前与 `glmnet` 的差距都来自求解器提前停止。L1 问题用 `tmle/_l1_fits.py` 的精确解法（坐标下降找支撑集，再解支撑集上的一阶条件，并校验其余列的 KKT 条件），盲点参数用 `dtr/_stacked.solve_blip`。新的 lasso 入口先看这两处。
+- 和 R 对不上时，先把两边的目标函数值算出来。目标值更低的一边才是对的，差距才有资格叫「约定差异」。
+- `sp.honest_did` 的 C-LF 临界值用 10,000 次抽样。函数形式检验（`did/functional_form.py`）仍是原来的抽样，因为它的 p 值在 JSS 冻结产物里。

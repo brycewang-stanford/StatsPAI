@@ -123,6 +123,8 @@
 - Super Learner 的折不构成划分时（滚动、自助），元学习器用堆叠的样本外预测，`cv_rows_` 记录对应的行。pipeline 的权重传给每一个接受权重的步骤。
 - 新函数的默认学习器是线性模型、提升树和均值的 Super Learner。3000 行以下用 `GradientBoosting`，因为 `HistGradientBoosting` 的线程在机器繁忙时慢十倍。
 - **策略树的并列规则（2026-12-20，`policy_learning/_ties.py`）**：深度 2 的样本内最优树常常不唯一，差别只在切点落在哪两个相邻取值之间，或先按哪个变量分。规则是层数最少、按给出的协变量顺序取第一个、阈值最小（先根、再左、再右），并列叶取第一个行动（二值即不处理）。总和按浮点累加，所以「相等」用 `tie_tolerance`（`1e-12 × Σ|score|`）判断，直接用 `>` 会让树随行序变（旧代码 150 次重排里 9 次换根）。`diagnostics["ties"]` 给出样本内值相同的规则数、根的候选阈值、受影响的行占比；`forest_policy_tree` 另有 `ties_by_split`。policytree 的并列取法不同，比较时对目标值，不要对树。
+- **IV 分位数效应的 `convention="ivqte"`（2026-12-20）**：`sp.beyond_average_late` 与 `sp.dist_iv` 的默认（`"monotone"`）先取加权分布函数的累计最大值，再取第一个达到 `tau` 的取值。Stata `ivqte` 直接数原始函数里 `F <= tau` 的取值个数，`dist_iv` 下还连同它的剔除规则。用 `convention="ivqte"` 得到它的数字，不要改默认。
+- **`sp.gformula_mc(common_random_numbers=True)`**：两种策略共用随机数，与 R `gfoRmula` 相同，线性模型下对比量在任何种子下都与它一致到 1e-12。默认仍是各自抽样，为的是不改已发布的数字。
 
 ## 近端因果推断与 `sp.bridge`（2026-12-20，随 1.61.0）
 
