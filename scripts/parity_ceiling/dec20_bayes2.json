@@ -27,11 +27,11 @@
   "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_sdid_posterior_on_a_grid (new: both weight posteriors on a triangular grid of the simplex); tests/test_bayes_sdid.py (recovery, agreement with sp.sdid within posterior noise)."
  },
  "bayes_nhlogit": {
-  "kind": "no_reference",
-  "reason": "bayesm ships the likelihood and a simulator of the non-homothetic logit (llnhlogit, simnhlogit) but no sampler, and nothing else on CRAN or SSC fits it; the posterior therefore has no reference. Only the likelihood can be compared, and it is.",
-  "checked": "bayesm 3.1.7 installed in the private library: its index lists llnhlogit and simnhlogit and no posterior sampler for this model. The log likelihood of the model sp.bayes_nhlogit builds from a data frame equals bayesm::llnhlogit at three parameter vectors to 1e-8 (fixture bayes_choice_R.json).",
-  "nearest_reference": "bayesm::llnhlogit (likelihood only), matched at 1e-8.",
-  "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_nhlogit_likelihood_against_bayesm (new, calls sp.bayes_nhlogit); tests/test_bayes_choice.py (posterior by importance sampling, gradient, ordinary-logit limit)."
+  "kind": "stochastic",
+  "reason": "A Hamiltonian Monte Carlo sampler: every reported number is a Monte Carlo average. bayesm ships the likelihood and a simulator (llnhlogit, simnhlogit) but no sampler, so the posterior was written in Stan and compared over seeds, and the study failed its margin twice. The standard deviation of one intercept, whose posterior has a long narrow tail that a chain visits rarely, was not shown to agree within 5 percent.",
+  "checked": "bayesm 3.1.7: the index lists llnhlogit and simnhlogit and no posterior sampler. rstan 2.32.7, 20 runs per side, margins of 0.1 posterior sd on the means and 5 percent on the sds fixed before the first run. First study: upper bound 0.066 on the log sd of alpha:c against 0.05, because one StatsPAI chain repeated a tail point 343 times; the sampler was repaired. Second study, new seeds and 12,000 draws a run: means within 0.033 posterior sd for all seven parameters, log sds within 0.022 for six, 0.058 for alpha:c (gap 0.029, standard error 0.017). No third study was run.",
+  "nearest_reference": "bayesm::llnhlogit (likelihood only), matched at 1e-8; a Stan program of the same posterior, not within the margin on one standard deviation.",
+  "evidence": "tests/reference_parity/test_bayes2_exact_posterior.py::test_bayes_nhlogit_likelihood_against_bayesm (likelihood); tests/reference_parity/test_bayescomp_seed_equivalence.py::test_nhlogit_study_fails_on_one_sd (the second study as it came out); tests/test_bayes_choice.py (posterior by importance sampling, gradient, ordinary-logit limit, return from the tail)."
  },
  "semiparametric_bayes": {
   "kind": "no_reference",

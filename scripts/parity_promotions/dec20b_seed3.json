@@ -1,0 +1,179 @@
+{
+ "bayes_iv": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stan (rstan), the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstan": "2.32.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and posterior sds within 5 percent, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayescomp_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayescomp_iv_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_iv_prior_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_iv_py.json",
+   "tests/reference_parity/_fixtures/bayescomp_iv_prior_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. 160 rows, correlated errors. Two designs: two instruments and a control under the default priors; one instrument under priors narrow enough to move the posterior, each scale different. The Stan program writes (v, eps) as one bivariate normal with the covariance the docstring implies. Largest upper bounds: iv 0.020 posterior sd on the means and 0.019 on the log sds over 10 parameters; iv_prior 0.022 posterior sd on the means and 0.024 on the log sds over 9 parameters. bayesm::rivGibbs fits the same likelihood under another prior (inverse Wishart) and was not used. Our side ran under PyMC 5.28.5 (NUTS); PyMC is not in the repository environment, so the live fit is skipped there. Not covered: a weak instrument, per_instrument=True (the same fit once per instrument), inference='advi'."
+ },
+ "bayes_hte_iv": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stan (rstan), the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstan": "2.32.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and posterior sds within 5 percent, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayescomp_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayescomp_hte_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_hte_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. One effect modifier (not centred in the data), two instruments, one control, informative priors with a different scale for each block. Largest upper bounds: hte 0.020 posterior sd on the means and 0.014 on the log sds over 11 parameters. Our side ran under PyMC 5.28.5 (NUTS); PyMC is not in the repository environment, so the live fit is skipped there. Not covered: several modifiers, inference='advi'."
+ },
+ "bayes_did": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stan (rstan), the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstan": "2.32.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and posterior sds within 5 percent, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayescomp_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayescomp_did_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_did_panel_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_did_py.json",
+   "tests/reference_parity/_fixtures/bayescomp_did_panel_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. 24 units, 8 periods. Two designs: the 2x2 model with a control; unit and time random effects with one effect per cohort (first treated in period 4, 6 or never) and the ATT weighted by treated post-period rows. Informative priors, each scale different. The never-treated cohort's effect is also held to its prior, which is its exact posterior, with the same margins. Largest upper bounds: did 0.018 posterior sd on the means and 0.016 on the log sds over 6 parameters; did_panel 0.023 posterior sd on the means and 0.014 on the log sds over 10 parameters. Our side ran under PyMC 5.28.5 (NUTS); PyMC is not in the repository environment, so the live fit is skipped there. Not covered: only one of unit and time given, inference='advi'."
+ },
+ "bayes_fuzzy_rd": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stan (rstan), the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstan": "2.32.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and posterior sds within 5 percent, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayescomp_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayescomp_fuzzy_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_fuzzy_prior_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_fuzzy_py.json",
+   "tests/reference_parity/_fixtures/bayescomp_fuzzy_prior_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. 400 rows, uptake 0.15 below and 0.8 above the cutoff, bandwidth 0.8. Two designs: local linear under the default priors; local quadratic with informative priors and regularize_late=True. The Stan program writes the two errors as one bivariate normal and, for the second design, starts at a positive first stage because the prior on the ratio is a wall at zero in its coordinates. The first pilot showed StatsPAI chains stuck behind that wall at a first stage of the wrong sign; the sampler now works in the coordinates (LATE, first stage). Largest upper bounds: fuzzy 0.019 posterior sd on the means and 0.022 on the log sds over 12 parameters; fuzzy_prior 0.029 posterior sd on the means and 0.017 on the log sds over 16 parameters. The LATE is a ratio, so its moments depend on a first stage clearly away from zero. Our side ran under PyMC 5.28.5 (NUTS); PyMC is not in the repository environment, so the live fit is skipped there. Not covered: a weak first stage (the regularised posterior is compared with importance weights in tests/test_bayes_fuzzy_rd.py), inference='advi'."
+ },
+ "bayes_mte": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stan (rstan), the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstan": "2.32.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and posterior sds within 5 percent, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayescomp_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayescomp_mte_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_mte_joint_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_mte_latent_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_mte_normal_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_mte_py.json",
+   "tests/reference_parity/_fixtures/bayescomp_mte_joint_py.json",
+   "tests/reference_parity/_fixtures/bayescomp_mte_latent_py.json",
+   "tests/reference_parity/_fixtures/bayescomp_mte_normal_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. 400 rows with selection on levels and gains (200 for the latent model). Four models: local IV with the plug-in propensity (R glm, curve integrals by numerical integration) and default priors; local IV on the probit scale with a joint first stage; the latent U_D model (in Stan U_D is integrated out by Gauss-Legendre quadrature); the trivariate normal model. Compared: every coefficient, the curve at u = 0.1, 0.5 and 0.9, ATE (average over the reporting grid), ATT and ATU. Largest upper bounds: mte 0.022 posterior sd on the means and 0.017 on the log sds over 12 parameters; mte_joint 0.015 posterior sd on the means and 0.019 on the log sds over 14 parameters; mte_latent 0.030 posterior sd on the means and 0.017 on the log sds over 15 parameters; mte_normal 0.029 posterior sd on the means and 0.014 on the log sds over 16 parameters. Two fixes came out of writing the reference: ATT and ATU averaged MTE(p) over an arm instead of integrating the MTE below and above p, and the plug-in logit was ridge-penalised. Our side ran under PyMC 5.28.5 (NUTS); PyMC is not in the repository environment, so the live fit is skipped there. Not covered: several instruments, poly_u above 2, the latent model on the probit scale, inference='advi'."
+ },
+ "bayes_arima": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "Stan (rstan), the model and priors of the docstring written for this study (composed reference: an independent general-purpose sampler of the same posterior, not a packaged method) (T3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstan": "2.32.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: posterior means within 0.1 posterior sd and posterior sds within 5 percent, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayescomp_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayescomp_arma_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_arima_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_arma_py.json",
+   "tests/reference_parity/_fixtures/bayescomp_arima_py.json"
+  ],
+  "note": "Not parity: equivalence of the posterior sampled. 60 observations. ARMA(1, 1) with a mean and ARIMA(2, 1, 0) with a drift, informative normal and inverse gamma priors, coefficients uniform over the admissible region. Stan uses the dense covariance of the whole series where StatsPAI runs the Kalman filter. Also compared: mean and sd of the three-step forecast. Largest upper bounds: arma 0.025 posterior sd on the means and 0.021 on the log sds over 7 parameters; arima 0.017 posterior sd on the means and 0.022 on the log sds over 7 parameters. The sampler is compared with the exact posterior by quadrature in tests/reference_parity/test_bayes_timeseries_exact_posterior.py. Not covered: log_prior=, init='conditional', the default vague priors."
+ },
+ "ppc": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R rstanarm::stan_glm + posterior_predict, the share of replicates at or above the observed statistic (T3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstanarm": "2.32.2",
+   "rstan": "2.32.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: p-values within 0.01, means of the replicated statistic within 0.1 of its sd, sds within 5 percent, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayescomp_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayescomp_ppc_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_ppc_py.json"
+  ],
+  "note": "Not parity: equivalence of the replicated statistics. A Poisson and a normal regression with two regressors on 120 rows under rstanarm's default priors, which are the defaults of sp.bayes_regress. Statistics: share of zeros (counts), maximum, sd and skewness. Largest upper bounds: 0.0058 on 7 p-values, 0.012 sd on the means and 0.008 on the log sds of 7 statistics. bayesplot::ppc_stat draws the same comparison and returns no p-value; the share is computed from posterior_predict in the generator. Not covered: the other likelihoods of sp.bayes_regress."
+ },
+ "kfold": {
+  "status": "aligned",
+  "evidence_grade": "T3",
+  "reference": "R rstanarm::kfold(K = 5, folds = ) (T3)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "rstanarm": "2.32.2",
+   "loo": "2.9.0",
+   "rstan": "2.32.7"
+  },
+  "tolerance": "T3 seed-replication equivalence, 20 runs per side with seeds 1e5 apart: the log predictive density of every fold and the total within 0.05 nats, its standard error within 1 percent, each by two one-sided tests at 5 percent (Welch); margins fixed before either side was run",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_bayescomp_seed_equivalence.py",
+   "tests/reference_parity/_fixtures/bayescomp_kfold_R.json",
+   "tests/reference_parity/_fixtures/bayescomp_kfold_py.json"
+  ],
+  "note": "Not parity: equivalence of the cross-validated density. A logit and a normal regression on 120 rows, five unequal committed folds (folds=), refitted on every training set under the default priors of both packages, which are the same and are rescaled to each training set. Largest upper bounds: 0.0270 nats over 12 densities, 0.0012 on the log standard errors. The logit folds are also held to the exact predictive density by three-dimensional quadrature with the same margin, on both sides. The random fold assignment is not compared (sp.kfold_split and loo::kfold_split_random draw different folds)."
+ }
+}
