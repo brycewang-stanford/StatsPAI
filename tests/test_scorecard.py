@@ -56,7 +56,10 @@ def test_correctness_counts_equal_the_estimator_stratum(scorecard):
         for r in scorecard._estimator_rows()
     ]
     assert seeded == grades.count("T3") > 0
-    assert same + seeded == compared
+    # Nor is a comparison whose outcome is a documented disagreement.
+    disputed = _cell(page, "of which a documented disagreement with the reference (T4)")
+    assert disputed == grades.count("T4")
+    assert same + seeded + disputed == compared
 
 
 def test_unverified_list_is_every_unverified_estimator(scorecard):

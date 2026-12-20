@@ -10103,8 +10103,14 @@ _COMPOSED_REFERENCES = frozenset(
     {
         "assimilative_causal",
         "attributable_risk",
+        "bayes_arima",
+        "bayes_did",
         "bayes_dml",
+        "bayes_fuzzy_rd",
+        "bayes_hte_iv",
+        "bayes_iv",
         "bayes_method_comparison",
+        "bayes_mte",
         "bjs_pretrend_joint",
         "cate_by_group",
         "cfregress",
@@ -11093,8 +11099,14 @@ def render_parity_doc(index: Dict[str, Any], total_functions: int) -> str:
         for r in index["records"]
         if r["status"] in CROSS_LANGUAGE_STATUSES and r.get("evidence_grade") == "T3"
     )
-    w(f"| | of which the same numbers (T2) | {cross - seeded} |")
+    disputed = sum(
+        1
+        for r in index["records"]
+        if r["status"] in CROSS_LANGUAGE_STATUSES and r.get("evidence_grade") == "T4"
+    )
+    w(f"| | of which the same numbers (T2) | {cross - seeded - disputed} |")
     w(f"| | of which seed-replicated equivalence (T3, see below) | {seeded} |")
+    w(f"| | of which a documented disagreement with the reference (T4) | {disputed} |")
     w(f"| | of which the reference is composed (see below) | {composed} |")
     w(
         f"| **No external software reference** | analytical-only (T1) | "

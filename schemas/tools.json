@@ -3124,7 +3124,7 @@
     "name": "bacon_plot"
   },
   {
-    "description": "Bagged forecasts: forecast every bootstrapped version of a series (sp.bootstrap_series) and average. Averages over model choice and parameter estimates. With forecaster='ets' this is bagged ETS (R forecast::baggedETS). The range of the members is reported; it is not a prediction interval. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: bagged_forecast: horizon must be at least 1 -> Pass a positive number of periods; bagged_forecast: forecaster must be a method name or a function -> E.g. forecaster='ets'; bagged_forecast: unexpected arguments <sorted(kwargs)> with a callable forecaster -> Bind them in the function itself. Alternatives: sp.ets, sp.tscv.",
+    "description": "Bagged forecasts: forecast every bootstrapped version of a series (sp.bootstrap_series) and average. Averages over model choice and parameter estimates. With forecaster='ets' this is bagged ETS (R forecast::baggedETS). The range of the members is reported; it is not a prediction interval. Validation: certified parity evidence. Failure modes: bagged_forecast: horizon must be at least 1 -> Pass a positive number of periods; bagged_forecast: forecaster must be a method name or a function -> E.g. forecaster='ets'; bagged_forecast: unexpected arguments <sorted(kwargs)> with a callable forecaster -> Bind them in the function itself. Alternatives: sp.ets, sp.tscv.",
     "input_schema": {
       "properties": {
         "block_size": {
@@ -3467,7 +3467,7 @@
     "name": "balanceplot"
   },
   {
-    "description": "Compute Balke-Pearl bounds on the ATE. Validation: certified parity evidence. Assumptions: Instrument independent of potential outcomes and potential treatments (Z independent of Y(0), Y(1), D(0), D(1)); Exclusion restriction: Z affects Y only through D; No monotonicity assumed; the ATE is partially identified. Pre-conditions: Outcome, treatment and instrument all binary (0/1). Failure modes: A column is not coded 0/1 -> Recode to 0/1; for non-binary outcomes use bounds that allow a bounded continuous outcome; Bounds are wide and include zero -> Expected without further assumptions; if monotonicity is credible, point-identify the LATE instead. Alternatives: sp.manski_bounds, sp.iv_bounds, sp.iv. Typical minimum N: 200.",
+    "description": "Compute Balke-Pearl bounds on the ATE. Validation: certified parity evidence. Assumptions: Instrument independent of potential outcomes and potential treatments (Z independent of Y(0), Y(1), D(0), D(1)); Exclusion restriction: Z affects Y only through D; No monotonicity assumed; the ATE is partially identified. Pre-conditions: Outcome, treatment and instrument all binary (0/1). Failure modes: A column is not coded 0/1 -> Recode to 0/1; for non-binary outcomes use bounds that allow a bounded continuous outcome; iv_inequality is False, possibly with lower above upper -> The cells contradict an exogenous, excluded instrument; do not report the bounds, question the instrument or test it; monotonicity_inequality is False and the monotone bounds are NaN -> The cells contradict no defiers; use lower and upper, which do not assume it. Alternatives: sp.manski_bounds, sp.iv_bounds, sp.iv. Typical minimum N: 200.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -3501,7 +3501,7 @@
     "name": "balke_pearl"
   },
   {
-    "description": "Bayesian tree models for a binary treatment, sampled by MCMC on the sp.bart engine: the Bayesian causal forest (method='bcf': a prognostic forest with the propensity score and a separate, strongly regularised effect forest, half-Cauchy / half-normal scale priors) or one BART response surface (method='bart', the bartCause default). Posterior of the ATE / ATT / ATC and of every individual effect, several chains with split R-hat. Checked against known truth and, by seed replication, against R bcf / bartCause (a stochastic screen, not parity). Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Frequentist coverage of the ATE is required: use sp.aipw / sp.dml; The outcome is binary: only continuous outcomes are modelled. Assumptions: No unmeasured confounding given the covariates; Overlap: both treatment values are possible at every covariate value; Normal errors with constant variance. Failure modes: bart_causal: cut_grid must be 'auto', 'quantile' or 'uniform'; got <cut_grid> -> Use cut_grid='auto'; bart_causal: method must be 'bcf' or 'bart'; got <method> -> Use method='bcf' or 'bart'; bart_causal: estimand must b...",
+    "description": "Bayesian tree models for a binary treatment, sampled by MCMC on the sp.bart engine: the Bayesian causal forest (method='bcf': a prognostic forest with the propensity score and a separate, strongly regularised effect forest, half-Cauchy / half-normal scale priors) or one BART response surface (method='bart', the bartCause default). Posterior of the ATE / ATT / ATC and of every individual effect, several chains with split R-hat. Checked against known truth and, by seed replication, against R bcf / bartCause (a stochastic screen, not parity). Validation: certified parity evidence. Do NOT use when: Frequentist coverage of the ATE is required: use sp.aipw / sp.dml; The outcome is binary: only continuous outcomes are modelled. Assumptions: No unmeasured confounding given the covariates; Overlap: both treatment values are possible at every covariate value; Normal errors with constant variance. Failure modes: bart_causal: cut_grid must be 'auto', 'quantile', 'uniform' or 'range'; got <cut_grid> -> Use cut_grid='auto'; bart_causal: method must be 'bcf' or 'bart'; got <method> -> Use method='bcf' or 'bart'; bart_causal: estimand must be 'ATE', 'ATT' or 'ATC'; got <estimand> -> Use estimand=...",
     "input_schema": {
       "properties": {
         "burnin": {
@@ -3528,11 +3528,12 @@
         },
         "cut_grid": {
           "default": "auto",
-          "description": "Candidate split points: sample quantiles or equally spaced over the range; auto = quantile for bcf, uniform for bart (dbarts useQuantiles = FALSE)",
+          "description": "Candidate split points: sample quantiles or equally spaced over the range; auto = quantile for bcf, uniform for bart (dbarts useQuantiles = FALSE). range = equally spaced also for covariates with few values, as dbarts does",
           "enum": [
             "auto",
             "quantile",
-            "uniform"
+            "uniform",
+            "range"
           ],
           "type": "string"
         },
@@ -4743,14 +4744,22 @@
     "name": "beveridge_nelson"
   },
   {
-    "description": "Beyond-average LATE (Xie-Wu 2025). Identifies the entire treatment-effect distribution among compliers under incomplete compliance, not just its mean. Validation: certified parity evidence. Assumptions: Selection-on-observables (unconfoundedness + overlap) or, for IV variants, instrument validity; For IV-QTE: rank invariance / rank similarity (monotonicity of the structural quantile function). Pre-conditions: Covariates, treatment, and outcome; for IV-quantile methods, a valid instrument; Enough data to estimate the outcome distribution across quantiles. Failure modes: Estimated conditional quantiles cross (non-monotone), or tail quantiles are unstable -> Use rearrangement / monotonization and avoid extreme quantiles where data are sparse. Alternatives: sp.qte, sp.iv, sp.dml. Typical minimum N: 500.",
+    "description": "Distributional LATE: quantile effects among compliers under imperfect compliance, by Abadie kappa weighting. Validation: certified parity evidence. Assumptions: Selection-on-observables (unconfoundedness + overlap) or, for IV variants, instrument validity; For IV-QTE: rank invariance / rank similarity (monotonicity of the structural quantile function). Pre-conditions: Covariates, treatment, and outcome; for IV-quantile methods, a valid instrument; Enough data to estimate the outcome distribution across quantiles. Failure modes: Estimated conditional quantiles cross (non-monotone), or tail quantiles are unstable -> Use rearrangement / monotonization and avoid extreme quantiles where data are sparse. Alternatives: sp.qte, sp.iv, sp.dml. Typical minimum N: 500.",
     "input_schema": {
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for confidence intervals and tests.",
-          "type": "number",
-          "x-statspai-source": "signature"
+          "description": "Significance level",
+          "type": "number"
+        },
+        "convention": {
+          "default": "monotone",
+          "description": "Inversion of the complier distribution functions: running maximum, or the rule of Stata ivqte",
+          "enum": [
+            "monotone",
+            "ivqte"
+          ],
+          "type": "string"
         },
         "instrument": {
           "description": "instrument parameter (str).",
@@ -4759,12 +4768,11 @@
         },
         "n_boot": {
           "default": 200,
-          "description": "Number of bootstrap replications.",
-          "type": "integer",
-          "x-statspai-source": "signature"
+          "description": "Bootstrap replications",
+          "type": "integer"
         },
         "quantiles": {
-          "description": "Quantiles tau at which to evaluate QTE (default 0.1..0.9 step 0.1)",
+          "description": "Quantile levels (default 0.1, 0.25, 0.5, 0.75, 0.9)",
           "items": {
             "type": "string"
           },
@@ -4772,9 +4780,8 @@
         },
         "seed": {
           "default": 0,
-          "description": "Random seed for reproducible stochastic steps.",
-          "type": "integer",
-          "x-statspai-source": "signature"
+          "description": "Bootstrap seed",
+          "type": "integer"
         },
         "treat": {
           "description": "Treatment indicator or first-treatment-period column.",
@@ -4853,17 +4860,16 @@
     "name": "bibtex"
   },
   {
-    "description": "Equal-weight average of proximal 2SLS (linear outcome bridge) and an IPW difference in means with a logit on the treatment proxies and covariates. Not the estimator of Min, Zhang & Luo (2025), which estimates effects in both causal directions. With an unobserved confounder the IPW half is biased and so is the average. Use sp.proximal for 2SLS alone. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: The proxies are valid negative controls (relevant to the confounder, excluded from the causal channel); A bridge function exists (completeness conditions hold). Pre-conditions: Treatment-inducing and outcome-inducing proxy variables (negative controls) for the unobserved confounder. Failure modes: Proxies are weak or invalid -- the bridge function is poorly identified -> Test proxy relevance, select stronger proxies, or fall back to sensitivity analysis. Alternatives: sp.select_pci_proxies, sp.dml. Typical minimum N: 500.",
+    "description": "Effects in both directions between two continuous variables that feed back on each other under unmeasured confounding: Bi-TSLS of Min, Zhang & Luo (2025). estimate is treat on y; the effect of y on treat is in detail and model_info. One proxy on each side. The proxies must be related nonlinearly. Without feedback use sp.proximal or sp.proximal_regression. Validation: certified parity evidence. Assumptions: Z affects the treatment directly and the outcome only through it; W affects the outcome directly and the treatment only through it (r_w and r_z relax this); E(W | Z, V) and E(Z | W, V) are nonlinear: jointly normal variables identify nothing. Pre-conditions: Two continuous variables that may affect each other, and one proxy of the unobserved confounder for each. Failure modes: First-stage F below 10: the proxies are related linearly and the effect is weakly identified -> Try nonlinear='both', add covariates that shift the relation, or drop the feedback and use one direction. Alternatives: sp.proximal, sp.proximal_regression. Typical minimum N: 1000.",
     "input_schema": {
       "properties": {
         "alpha": {
           "default": 0.05,
           "description": "Significance level for confidence intervals and tests.",
-          "type": "number",
-          "x-statspai-source": "signature"
+          "type": "number"
         },
         "covariates": {
-          "description": ":func:`statspai.proximal.proximal`.",
+          "description": "Measured covariates V.",
           "items": {
             "type": "string"
           },
@@ -4871,38 +4877,57 @@
           "x-statspai-role": "columns"
         },
         "n_boot": {
-          "default": 200,
-          "description": "Number of bootstrap replications.",
-          "type": "integer",
-          "x-statspai-source": "signature"
+          "default": 0,
+          "description": "Bootstrap draws for the standard error; 0 is the sandwich",
+          "type": "integer"
+        },
+        "nonlinear": {
+          "default": "auto",
+          "description": "Instrument: proxy x covariates, squared proxy, or both",
+          "enum": [
+            "auto",
+            "interaction",
+            "square",
+            "both"
+          ],
+          "type": "string"
         },
         "proxy_w": {
-          "description": ":func:`statspai.proximal.proximal`.",
+          "description": "One proxy that affects y directly, not treat",
           "items": {
             "type": "string"
           },
           "type": "array"
         },
         "proxy_z": {
-          "description": ":func:`statspai.proximal.proximal`.",
+          "description": "One proxy that affects treat directly, not y",
           "items": {
             "type": "string"
           },
           "type": "array"
         },
+        "r_w": {
+          "default": 0.0,
+          "description": "Sensitivity: direct effect of proxy_w on treat relative to y",
+          "type": "number"
+        },
+        "r_z": {
+          "default": 0.0,
+          "description": "Sensitivity: direct effect of proxy_z on y relative to treat",
+          "type": "number"
+        },
         "seed": {
           "default": 0,
-          "description": "Random seed for reproducible stochastic steps.",
-          "type": "integer",
-          "x-statspai-source": "signature"
+          "description": "Seed of the bootstrap.",
+          "type": "integer"
         },
         "treat": {
-          "description": ":func:`statspai.proximal.proximal`.",
+          "description": "The two variables. Both should be continuous.",
           "type": "string",
           "x-statspai-role": "column"
         },
         "y": {
-          "description": ":func:`statspai.proximal.proximal`.",
+          "description": "The two variables. Both should be continuous.",
           "type": "string",
           "x-statspai-role": "column"
         }
@@ -5542,7 +5567,7 @@
     "name": "bjs"
   },
   {
-    "description": "Cluster-bootstrap joint Wald test for BJS pre-treatment coefficients. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Cost: n_boot full imputation re-fits (default 300); the docstring's worked figure is about 90 s on a 10,000-row panel with 10 horizons. Assumptions: Pre-treatment imputation coefficients are zero under parallel trends and no anticipation; the test is a joint Wald test of that null; Clusters are independent, so resampling whole clusters reproduces the sampling covariance of the pre-period coefficients. Pre-conditions: A did_imputation result whose event study includes negative horizons, plus the same data and arguments used to fit it. Failure modes: Result has no event-study table or no pre-treatment horizons -> Re-run sp.did_imputation with a horizon that includes negative values; Too few bootstrap replications succeeded -> Increase n_boot or check that resampled panels keep treated and untreated observations. Alternatives: sp.pretrends_test, sp.honest_did.",
+    "description": "Cluster-bootstrap joint Wald test for BJS pre-treatment coefficients. Validation: certified parity evidence. Cost: n_boot full imputation re-fits (default 300); the docstring's worked figure is about 90 s on a 10,000-row panel with 10 horizons. Assumptions: Pre-treatment imputation coefficients are zero under parallel trends and no anticipation; the test is a joint Wald test of that null; Clusters are independent, so resampling whole clusters reproduces the sampling covariance of the pre-period coefficients. Pre-conditions: A did_imputation result whose event study includes negative horizons, plus the same data and arguments used to fit it. Failure modes: Result has no event-study table or no pre-treatment horizons -> Re-run sp.did_imputation with a horizon that includes negative values; Too few bootstrap replications succeeded -> Increase n_boot or check that resampled panels keep treated and untreated observations. Alternatives: sp.pretrends_test, sp.honest_did.",
     "input_schema": {
       "properties": {
         "cluster": {
@@ -5843,7 +5868,7 @@
     "name": "bootstrap"
   },
   {
-    "description": "Bootstrapped versions of a series that keep its trend, seasonal pattern and the autocorrelation of the remainder: Box-Cox transform, STL (or a loess trend), moving block bootstrap of the remainder, back-transform. The first series is the original. R forecast::bld.mbb.bootstrap. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: bootstrap_series: n_boot must be at least 1 -> Pass a positive number of series; bootstrap_series: <n> observations are too few -> At least two seasonal cycles (or 8 points) are needed; bootstrap_series: block_size=<block> must be between 1 and <n> -> Leave block_size=None for the default. Alternatives: sp.bagged_forecast.",
+    "description": "Bootstrapped versions of a series that keep its trend, seasonal pattern and the autocorrelation of the remainder: Box-Cox transform, STL (or a loess trend), moving block bootstrap of the remainder, back-transform. The first series is the original. R forecast::bld.mbb.bootstrap. Validation: certified parity evidence. Failure modes: bootstrap_series: n_boot must be at least 1 -> Pass a positive number of series; bootstrap_series: <n> observations are too few -> At least two seasonal cycles (or 8 points) are needed; bootstrap_series: block_size=<block> must be between 1 and <n> -> Leave block_size=None for the default. Alternatives: sp.bagged_forecast.",
     "input_schema": {
       "properties": {
         "block_size": {
@@ -6122,7 +6147,7 @@
         },
         "seed": {
           "default": 0,
-          "description": "Seed of the simulated first-stage critical value of the ``'C-LF'`` hybrid (1,000 draws, HonestDiD's ``seed`` and default), so the value is the same on every run. Other methods do not simulate.",
+          "description": "Seed of the simulated first-stage critical value of the ``'C-LF'`` hybrid (10,000 draws; HonestDiD uses 1,000), so the value is the same on every run. Other methods do not simulate.",
           "type": "integer"
         },
         "sigma": {
@@ -6145,7 +6170,7 @@
     "name": "breakdown_m"
   },
   {
-    "description": "Run two simple estimators of the same quantity and test whether they agree: DiD vs synthetic control, EWM vs CATE policy, IPW vs entropy balancing, kink RD vs bunching, AIPW vs calibrated AIPW, surrogate index vs two-arm regression. The paths are linear versions written for the comparison, not the estimators of the cited papers. estimate_dr is a precision-weighted average and is not doubly robust. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: The two estimation paths being bridged target the same causal estimand under the chosen bridging comparison (e.g., DID and synthetic control for kind='did_sc'); Each path's own identification holds (parallel trends / SC convex-hull / proximal completeness, depending on kind), so a non-rejected agreement test is meaningful; The combined estimate (estimate_dr) is a precision-weighted average. It is consistent only when both paths are; it is not doubly robust. Pre-conditions: kind is one of the supported bridges and the matching per-bridge kwargs are supplied; Panel/data shape matches the chosen bridge (e.g., did_sc needs unit, time, treated_unit, treatment_time); Both paths...",
+    "description": "Run two simple estimators of the same quantity and test whether they agree: DiD vs synthetic control, EWM vs CATE policy, IPW vs entropy balancing, kink RD vs bunching, AIPW vs calibrated AIPW, surrogate index vs two-arm regression. The paths are linear versions written for the comparison, not the estimators of the cited papers. estimate_dr is a precision-weighted average and is not doubly robust. A path that cannot be computed stops the call. Every kind takes alpha (default 0.05), the level of the agreement test and of ci_a, ci_b, ci_diff and ci_dr. did_sc takes one treated unit. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: The two estimation paths being bridged target the same causal estimand under the chosen bridging comparison (e.g., DID and synthetic control for kind='did_sc'); Each path's own identification holds (parallel trends / SC convex-hull / proximal completeness, depending on kind), so a non-rejected agreement test is meaningful; The combined estimate (estimate_dr) is a precision-weighted average. It is consistent only when both paths are; it is not doubly robust. Pre-conditions: kind is one of t...",
     "input_schema": {
       "properties": {
         "kind": {
@@ -7520,7 +7545,7 @@
     "name": "causal_rl_benchmark"
   },
   {
-    "description": "Causal survival forest (Cui et al. 2023; grf::causal_survival_forest): heterogeneous effects on right-censored outcomes -- RMST or survival-probability difference at a horizon -- under unconfoundedness and conditionally independent censoring. Nuisance survival and censoring curves come from out-of-bag survival forests on [X, W]; the censoring-robust scores follow grf's discretisation exactly (T2 on the score map), with doubly-robust averages and BLPs. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: unconfoundedness given X; censoring independent of T given (X, W); positivity of treatment and of remaining uncensored up to the horizon. Pre-conditions: binary treatment; events before the horizon; censoring survival positive up to the horizon. Failure modes: DataInsufficient: censoring survival ... is zero -> Choose a shorter horizon; MethodIncompatibility: treat must be binary -> Encode a binary treatment. Alternatives: sp.survival_forest, sp.cox, sp.ltmle_survival. Typical minimum N: 1000.",
+    "description": "Causal survival forest (Cui et al. 2023; grf::causal_survival_forest): heterogeneous effects on right-censored outcomes -- RMST or survival-probability difference at a horizon -- under unconfoundedness and conditionally independent censoring. Nuisance survival and censoring curves come from out-of-bag survival forests on [X, W]; the censoring-robust scores follow grf's discretisation exactly (T2 on the score map), with doubly-robust averages and BLPs. Validation: certified parity evidence. Assumptions: unconfoundedness given X; censoring independent of T given (X, W); positivity of treatment and of remaining uncensored up to the horizon. Pre-conditions: binary treatment; events before the horizon; censoring survival positive up to the horizon. Failure modes: DataInsufficient: censoring survival ... is zero -> Choose a shorter horizon; MethodIncompatibility: treat must be binary -> Encode a binary treatment. Alternatives: sp.survival_forest, sp.cox, sp.ltmle_survival. Typical minimum N: 1000.",
     "input_schema": {
       "properties": {
         "W_hat": {
@@ -13397,7 +13422,7 @@
     "name": "design_intake"
   },
   {
-    "description": "Two-way fixed-effects event study with clustered standard errors: unit and period effects plus one dummy per relative time. Despite the name it is not robust to effects that differ across cohorts. model_info['weights'] holds the coefficients, not weights, and n_negative_weight_periods counts negative coefficients. Use sp.twfe_decomposition for the weights and sp.sun_abraham for a robust event study. Validation: certified parity evidence. Assumptions: Parallel trends across cohorts; treatment effects may be heterogeneous across cohort and time; No anticipation prior to the event time; The effect at each relative time is the same in every cohort; otherwise the two-way fixed-effects coefficients mix effects across relative times. The function does not diagnose this. Pre-conditions: Long-format panel with y, treat, time, id (same conventions as callaway_santanna); Never-treated or later-treated units to compare with; Event-time window (leads, lags) contained within observed pre/post coverage. Failure modes: Staggered adoption with effects that differ across cohorts. model_info['weights'] holds the coefficients and does not reveal it -> Check sp.twfe_decomposition and use a heterogenei...",
+    "description": "Two-way fixed-effects event study with clustered standard errors: unit and period effects plus one dummy per relative time. Despite the name it is not robust to effects that differ across cohorts. model_info['weights'] holds the weights each coefficient puts on every cohort's effect at every relative time (Sun-Abraham auxiliary regressions, Stata eventstudyweights); the diagnostics count the coefficients with a negative own-period weight and measure the weight on other relative times. Use sp.sun_abraham for a robust event study. Validation: certified parity evidence. Assumptions: Parallel trends across cohorts; treatment effects may be heterogeneous across cohort and time; No anticipation prior to the event time; The effect at each relative time is the same in every cohort; otherwise the two-way fixed-effects coefficients mix effects across relative times. model_info['weights'] shows the mixing weights; they do not depend on y. Pre-conditions: Long-format panel with y, treat, time, id (same conventions as callaway_santanna); Never-treated or later-treated units to compare with; Event-time window (leads, lags) contained within observed pre/post coverage. Failure modes: Staggered ad...",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -16338,6 +16363,15 @@
           "description": "Significance level for confidence intervals and tests.",
           "type": "number"
         },
+        "convention": {
+          "default": "monotone",
+          "description": "How the weighted complier distribution functions, which need not be monotone in a sample, are inverted. ``'monotone'`` takes their running maximum and the smallest outcome that reaches each level. ``'ivqte'`` follows Stata ``ivqte``: it centres the instrument weights and counts the outcome values where the raw function is at most the level. For ``method='unconditional'`` only.",
+          "enum": [
+            "monotone",
+            "ivqte"
+          ],
+          "type": "string"
+        },
         "covariates": {
           "description": "Conditioning set for ``P(Z=1|X)``. Unlike versions <= 1.20.0 (which accepted and silently ignored this argument) it now changes the estimate.",
           "items": {
@@ -16391,7 +16425,7 @@
           "x-statspai-role": "column"
         },
         "trim": {
-          "description": "``'aai'`` only: rows with ``P(Z=1|X)`` outside ``[trim, 1 - trim]`` are dropped, as in ``ivqte, trim()``. Default .001. The unconditional estimator sets the score to [.01, .99] instead.",
+          "description": "``'aai'`` and ``convention='ivqte'`` only: rows with ``P(Z=1|X)`` outside ``[trim, 1 - trim]`` are dropped, as in ``ivqte, trim()``. Default .001. The unconditional estimator with its default convention sets the score to [.01, .99] instead.",
           "type": "number"
         },
         "y": {
@@ -21823,14 +21857,24 @@
     "name": "forest_support"
   },
   {
-    "description": "Equal-weight average of proximal 2SLS (linear outcome bridge) and OLS of y on the treatment, the treatment proxies and the covariates. Not the multiply robust estimator of Yu, Shi & Tchetgen Tchetgen (2025). With an unobserved confounder the OLS half is biased and so is the average. Use sp.proximal for 2SLS alone. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: The proxies are valid negative controls (relevant to the confounder, excluded from the causal channel); A bridge function exists (completeness conditions hold). Pre-conditions: Treatment-inducing and outcome-inducing proxy variables (negative controls) for the unobserved confounder. Failure modes: Proxies are weak or invalid -- the bridge function is poorly identified -> Test proxy relevance, select stronger proxies, or fall back to sensitivity analysis. Alternatives: sp.select_pci_proxies, sp.dml. Typical minimum N: 500.",
+    "description": "Proximal ATE of a binary treatment when only some of the candidate treatment proxies are valid: the fortified multiply robust estimator of Yu, Shi & Tchetgen Tchetgen (2025). gamma is the number of proxies assumed valid, without naming them. detail has the multiply robust estimate and those with one bridge only. Sandwich standard errors. Validation: certified parity evidence. Assumptions: The proxies are valid negative controls (relevant to the confounder, excluded from the causal channel); A bridge function exists (completeness conditions hold). Pre-conditions: Treatment-inducing and outcome-inducing proxy variables (negative controls) for the unobserved confounder. Failure modes: Proxies are weak or invalid -- the bridge function is poorly identified -> Test proxy relevance, select stronger proxies, or fall back to sensitivity analysis. Alternatives: sp.select_pci_proxies, sp.dml. Typical minimum N: 500.",
     "input_schema": {
       "properties": {
         "alpha": {
           "default": 0.05,
           "description": "Significance level for confidence intervals and tests.",
-          "type": "number",
-          "x-statspai-source": "signature"
+          "type": "number"
+        },
+        "by_arm": {
+          "default": "none",
+          "description": "Which bridge gets separate coefficients by treatment arm",
+          "enum": [
+            "none",
+            "outcome",
+            "treatment",
+            "both"
+          ],
+          "type": "string"
         },
         "covariates": {
           "description": "Covariate matrix, DataFrame, or column names.",
@@ -21840,21 +21884,25 @@
           "type": "array",
           "x-statspai-role": "columns"
         },
+        "gamma": {
+          "default": 1,
+          "description": "Number of proxy_z columns assumed valid, 1 to all",
+          "type": "integer"
+        },
         "n_boot": {
-          "default": 200,
-          "description": "Bootstrap reps for SE.",
-          "type": "integer",
-          "x-statspai-source": "signature"
+          "default": 0,
+          "description": "Bootstrap draws for the standard error; 0 is the sandwich",
+          "type": "integer"
         },
         "proxy_w": {
-          "description": "Outcome-side proxies",
+          "description": "Outcome-side proxies, all of them valid",
           "items": {
             "type": "string"
           },
           "type": "array"
         },
         "proxy_z": {
-          "description": "Treatment-side proxies",
+          "description": "Candidate treatment-side proxies",
           "items": {
             "type": "string"
           },
@@ -21862,17 +21910,16 @@
         },
         "seed": {
           "default": 0,
-          "description": "Random seed for reproducible stochastic steps.",
-          "type": "integer",
-          "x-statspai-source": "signature"
+          "description": "Seed of the bootstrap.",
+          "type": "integer"
         },
         "treat": {
-          "description": "Treatment indicator or first-treatment-period column.",
+          "description": "Binary treatment (0/1)",
           "type": "string",
           "x-statspai-role": "column"
         },
         "y": {
-          "description": "Outcome variable column name or outcome array.",
+          "description": "Outcome and binary treatment (0/1).",
           "type": "string",
           "x-statspai-role": "column"
         }
@@ -23616,7 +23663,7 @@
     "name": "gelbach"
   },
   {
-    "description": "Bunching ratio under a quadratic and a higher-order counterfactual. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: The counterfactual density would be smooth through the threshold absent the policy; Excess mass at the threshold reflects the behavioural elasticity of interest; No other discontinuity coincides with the threshold. Pre-conditions: A behavioural choice variable (earnings, hours, ...) with a known kink or notch in the budget/choice set; A visible empirical density of the running variable around the threshold. Failure modes: Round-number heaping or a coincident policy contaminates the bunching mass -> Exclude heaping points, widen the excluded region, and test the counterfactual polynomial order. Alternatives: sp.rdrobust, sp.rkd. Typical minimum N: 500.",
+    "description": "Bunching ratio under a quadratic and a higher-order counterfactual. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: an elasticity is wanted -- the function reports excess mass over n x density x bandwidth^2 under two counterfactual orders, no tax rate enters; use sp.bunching for a kink and sp.notch for a notch. Assumptions: The counterfactual density would be smooth through the threshold absent the policy; Excess mass at the threshold reflects the behavioural elasticity of interest; No other discontinuity coincides with the threshold. Pre-conditions: A behavioural choice variable (earnings, hours, ...) with a known kink or notch in the budget/choice set; A visible empirical density of the running variable around the threshold. Failure modes: Round-number heaping or a coincident policy contaminates the bunching mass -> Exclude heaping points, widen the excluded region, and test the counterfactual polynomial order. Alternatives: sp.rdrobust, sp.rkd. Typical minimum N: 500.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -31133,7 +31180,7 @@
           "type": "number"
         },
         "max_iter": {
-          "default": 1000,
+          "default": 100000,
           "description": "Maximum coordinate descent iterations per lambda.",
           "type": "integer"
         },
@@ -31164,8 +31211,8 @@
           "type": "integer"
         },
         "tol": {
-          "default": 1e-06,
-          "description": "Convergence tolerance.",
+          "default": 1e-10,
+          "description": "Coordinate descent finds which coefficients are non-zero and these are then solved for exactly. Where that is not possible (collinear candidates), the descent runs until no coefficient, per standard deviation of its regressor, moves by more than ``tol`` standard deviations of ``y`` in a sweep.",
           "type": "number"
         },
         "verbose": {
@@ -40065,11 +40112,20 @@
         },
         "bin_width": {
           "default": 500,
-          "description": "Bin width for the histogram.",
+          "description": "Bin width for the histogram. Bins are ``(notch + (k-1) w, notch + k w]``.",
           "type": "number"
         },
+        "elasticity_method": {
+          "default": "reduced_form",
+          "description": "``'reduced_form'`` reads the notch as the kink that costs the same. ``'parametric'`` solves the indifference condition of the marginal buncher under quasi-linear, iso-elastic utility (equation 5 of Kleven and Waseem).",
+          "enum": [
+            "reduced_form",
+            "parametric"
+          ],
+          "type": "string"
+        },
         "exclude_range": {
-          "description": "Range around the notch to exclude from the counterfactual fit. If None, defaults to (notch_point - 3*bin_width, notch_point + 5*bin_width).",
+          "description": "Range around the notch left out of the counterfactual fit. The lower end is read off the histogram (default ``notch_point - 3 * bin_width``). The upper end is estimated when the range is None or its second element is None; a number fixes it.",
           "items": {
             "type": "number"
           },
@@ -40077,15 +40133,15 @@
         },
         "n_boot": {
           "default": 500,
-          "description": "Number of bootstrap replications for standard errors.",
+          "description": "Number of bootstrap replications for standard errors. Observations are resampled and the upper end is estimated again in each draw.",
           "type": "integer"
         },
         "notch_point": {
-          "description": "Location of the notch in the running variable.",
+          "description": "Location of the notch. People exactly at the notch are on the low-tax side.",
           "type": "number"
         },
         "notch_size": {
-          "description": "Size of the discontinuous jump (delta-tau). If provided, a structural elasticity is estimated.",
+          "description": "Jump of the average tax rate at the notch (``t1 - t0``). Needed for the dominated range, the friction share and the elasticity.",
           "type": "number"
         },
         "poly_order": {
@@ -40097,6 +40153,11 @@
           "default": 42,
           "description": "Random seed for reproducibility.",
           "type": "integer"
+        },
+        "t0": {
+          "default": 0.0,
+          "description": "Average tax rate at or below the notch.",
+          "type": "number"
         },
         "x": {
           "description": "Running variable name (e.g., 'income').",
@@ -41137,7 +41198,7 @@
           "type": "number"
         },
         "covariates": {
-          "description": "Covariates X",
+          "description": "Covariates X; without them the plain 2x2 DiD",
           "items": {
             "type": "string"
           },
@@ -41145,18 +41206,38 @@
           "x-statspai-role": "columns"
         },
         "id": {
-          "description": "Unit identifier; on a panel the bootstrap resamples units",
+          "description": "Unit identifier; on a panel the standard error then takes units, not rows, as independent",
           "type": "string",
           "x-statspai-role": "column"
         },
+        "n_boot": {
+          "default": 200,
+          "description": "Bootstrap draws (>= 20)",
+          "type": "integer"
+        },
         "ps_model": {
           "default": "logit",
-          "description": "Propensity score model",
+          "description": "Propensity score model: 'logit' is the maximum-likelihood logit; a scikit-learn classifier is accepted too",
           "enum": [
             "logit",
-            "rf",
             "gbm",
             "dl"
+          ],
+          "type": "string"
+        },
+        "random_state": {
+          "default": 0,
+          "description": "Bootstrap seed",
+          "type": "integer",
+          "x-canonical": "seed"
+        },
+        "se_method": {
+          "default": "auto",
+          "description": "'sandwich' accounts for the estimated logit score (R PSweight's SE); 'bootstrap' refits the score in every draw; 'auto' is the sandwich for ps_model='logit', the bootstrap otherwise",
+          "enum": [
+            "auto",
+            "sandwich",
+            "bootstrap"
           ],
           "type": "string"
         },
@@ -41177,7 +41258,6 @@
         }
       },
       "required": [
-        "covariates",
         "time",
         "treat",
         "y"
@@ -44333,6 +44413,15 @@
           "description": "Use the PPI++ power-tuning weight ``lambda in [0, 1]``. ``False`` fixes ``lambda = 1`` (the original PPI estimator).",
           "type": "boolean"
         },
+        "tune_variance": {
+          "default": "labeled",
+          "description": "Rows that estimate the variance of the predictions in the PPI++ weight ``lambda``. ``'labeled'`` uses the rows the covariance of ``y`` and ``yhat`` comes from. ``'pooled'`` uses the labeled and unlabeled rows together, with the divisors of R ``ipd::ppi_plusplus_mean_est`` (``n`` in the covariance, ``n + N - 1`` in the variance). Both are consistent for the same weight.",
+          "enum": [
+            "labeled",
+            "pooled"
+          ],
+          "type": "string"
+        },
         "y": {
           "description": "Gold-standard (human) outcomes on the labeled sample.",
           "type": "string"
@@ -45578,13 +45667,24 @@
     "name": "proximal"
   },
   {
-    "description": "Linear-bridge proximal estimate of the ATE plus an IPW residual term. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: A treatment-inducing confounding proxy Z and an outcome-inducing confounding proxy W are observed; A linear outcome confounding bridge is correctly specified (no protection if it is wrong); Latent confounding is fully captured by (Z, W, X) -- no residual unmeasured confounding outside the proxy span. Pre-conditions: data has outcome, binary treatment, z_proxy and w_proxy columns; treatment is binary for the propensity logit. Failure modes: The propensity logistic regression fails to converge; propensity collapses to the marginal P(D=1) -> Check detail['propensity_fallback']; the weighted residual term then uses a constant -- improve proxies or covariates. Alternatives: sp.proximal, sp.double_negative_control, sp.frontdoor. Typical minimum N: 200.",
+    "description": "Proximal doubly robust estimate of the ATE (Cui et al. 2024). Validation: certified parity evidence. Assumptions: A treatment proxy Z with no effect on the outcome given the confounder, the treatment and X; An outcome proxy W that the treatment does not affect given the confounder and X; The linear outcome bridge or the exponential treatment bridge is correctly specified (one of the two is enough). Pre-conditions: data has outcome, binary 0/1 treatment, z_proxy and w_proxy columns; as many z_proxy as w_proxy columns. Failure modes: The treatment bridge has no solution in the sample -> diagnostics['por'] is the estimate with the outcome bridge alone. Use stronger proxies, more rows or another by_arm; Z and W are weakly related given the treatment and X (detail['first_stage_F'] below 10) -> Use stronger proxies. The standard error is not reliable with weak ones. Alternatives: sp.proximal, sp.fortified_pci, sp.double_negative_control. Typical minimum N: 500.",
     "input_schema": {
       "properties": {
         "alpha": {
           "default": 0.05,
-          "description": "Significance level for confidence intervals and tests.",
+          "description": "One minus the level of the confidence interval.",
           "type": "number"
+        },
+        "by_arm": {
+          "default": "none",
+          "description": "Which bridge gets separate coefficients for treated and control rows. ``'none'`` is the form of equations (13) and (14) of the paper, with one slope on W and X in both arms. Use ``'outcome'`` or ``'both'`` when the effect varies with the confounder or with X.",
+          "enum": [
+            "none",
+            "outcome",
+            "treatment",
+            "both"
+          ],
+          "type": "string"
         },
         "covariates": {
           "description": "Measured covariates X.",
@@ -45595,24 +45695,30 @@
           "x-statspai-role": "columns"
         },
         "propensity_bounds": {
-          "default": [
-            0.02,
-            0.98
-          ],
-          "description": "The propensity score is clipped to this range.",
+          "description": "Deprecated and ignored. It clipped a propensity score that the estimator no longer uses.",
           "items": {
-            "type": "number"
+            "type": "string"
           },
           "type": "array"
         },
         "treat": {
-          "description": "Binary treatment column.",
+          "description": "Binary treatment column (0/1).",
           "type": "string",
           "x-statspai-role": "column"
         },
         "w_proxy": {
-          "description": "Outcome-inducing confounding proxy W.",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Outcome proxies W, as many as ``z_proxy``. They may depend on the confounder but not on the treatment given it."
         },
         "y": {
           "description": "Outcome column.",
@@ -45620,8 +45726,18 @@
           "x-statspai-role": "column"
         },
         "z_proxy": {
-          "description": "Treatment-inducing confounding proxy Z.",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Treatment proxies Z. They may depend on the confounder and the treatment but not on the outcome given those."
         }
       },
       "required": [
@@ -46400,7 +46516,7 @@
     "name": "q_learning"
   },
   {
-    "description": "Quantile regression for a count outcome: the count is made continuous with uniform noise, the linear quantile regression of its transformed value is averaged over many draws, and the quantile of the count is read back. SSC qcount, R lqmm lqm.counts. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: The quantile of the jittered count is tau + exp(x'b); At least one continuous regressor; Independent observations. Pre-conditions: A non-negative integer outcome. Failure modes: The outcome has negative or fractional values -> These are models of integer counts; use sp.poisson with robust standard errors or sp.glm for other non-negative outcomes; Huge standard errors at a low quantile -> The quantile is below the share of zeros, so it is 0 whatever x. Use a higher quantile. Alternatives: sp.qreg, sp.poisson, sp.nbreg. Typical minimum N: 300.",
+    "description": "Quantile regression for a count outcome: the count is made continuous with uniform noise, the linear quantile regression of its transformed value is averaged over many draws, and the quantile of the count is read back. SSC qcount, R lqmm lqm.counts. Validation: certified parity evidence. Assumptions: The quantile of the jittered count is tau + exp(x'b); At least one continuous regressor; Independent observations. Pre-conditions: A non-negative integer outcome. Failure modes: The outcome has negative or fractional values -> These are models of integer counts; use sp.poisson with robust standard errors or sp.glm for other non-negative outcomes; Huge standard errors at a low quantile -> The quantile is below the share of zeros, so it is 0 whatever x. Use a higher quantile. Alternatives: sp.qreg, sp.poisson, sp.nbreg. Typical minimum N: 300.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -48803,7 +48919,7 @@
     "name": "rd_external_validity"
   },
   {
-    "description": "Angrist-Rokkanen (2015) extrapolation of RD effects away from the cutoff. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: the conditional-independence-given-covariates assumption cannot be argued -- extrapolation away from the cutoff rests entirely on it. Assumptions: Conditional expectations of potential outcomes are continuous at the cutoff; Units cannot precisely manipulate the running variable around the cutoff (no sorting); For fuzzy designs: monotonicity of treatment take-up at the cutoff. Pre-conditions: A continuous running/forcing variable with a known cutoff that (sharply or fuzzily) assigns treatment; Enough observations in a neighbourhood of the cutoff to fit a local polynomial; running variable x is continuous with support on both sides of c. Failure modes: Density of the running variable jumps at the cutoff (manipulation / sorting) -> Run a McCrary / density test (rdplotdensity); if manipulation is present the design is invalid near the cutoff; Estimate swings with the bandwidth -- results are not robust -> Report a bandwidth-sensitivity curve and use a data-driven MSE-optimal bandwidth; Density...",
+    "description": "Angrist-Rokkanen (2015) extrapolation of RD effects away from the cutoff. Validation: certified parity evidence. Do NOT use when: the conditional-independence-given-covariates assumption cannot be argued -- extrapolation away from the cutoff rests entirely on it. Assumptions: Conditional expectations of potential outcomes are continuous at the cutoff; Units cannot precisely manipulate the running variable around the cutoff (no sorting); For fuzzy designs: monotonicity of treatment take-up at the cutoff. Pre-conditions: A continuous running/forcing variable with a known cutoff that (sharply or fuzzily) assigns treatment; Enough observations in a neighbourhood of the cutoff to fit a local polynomial; running variable x is continuous with support on both sides of c. Failure modes: Warning that the covariates are not a polynomial of the given degree in the score -> Raise profile_degree; the effect at x is read at the average covariates of the units found there; Density test (`sp.rddensity`) p < 0.05 -> Use donut-hole RD (donut=<delta>) or partial-identification bounds; Covariate imbalance at cutoff (sp.rdbalance rejects) -> Include covariates as controls, narrow bandwidth, or report a...",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -48849,6 +48965,11 @@
         "n_eval": {
           "default": 20,
           "description": "Number of evaluation points when ``eval_points`` is None.",
+          "type": "integer"
+        },
+        "profile_degree": {
+          "default": 1,
+          "description": "Degree of the polynomial in the score that predicts the covariates at each evaluation point, ``E[Z | X = x]``.",
           "type": "integer"
         },
         "treatment": {
@@ -49147,7 +49268,7 @@
     "name": "rd_honest"
   },
   {
-    "description": "Direct and spillover discontinuities from two local-linear fits. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Conditional expectations of potential outcomes are continuous at the cutoff; Units cannot precisely manipulate the running variable around the cutoff (no sorting); For fuzzy designs: monotonicity of treatment take-up at the cutoff. Pre-conditions: A continuous running/forcing variable with a known cutoff that (sharply or fuzzily) assigns treatment; Enough observations in a neighbourhood of the cutoff to fit a local polynomial. Failure modes: Density of the running variable jumps at the cutoff (manipulation / sorting) -> Run a McCrary / density test (rdplotdensity); if manipulation is present the design is invalid near the cutoff; Estimate swings with the bandwidth -- results are not robust -> Report a bandwidth-sensitivity curve and use a data-driven MSE-optimal bandwidth. Alternatives: sp.rdrobust, sp.rdrandinf, sp.rdbwselect. Typical minimum N: 500.",
+    "description": "Direct and spillover discontinuities from two local-linear fits. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: direct and spillover effects on the treatment boundaries of a network are wanted -- the function runs two separate local-linear fits, on the own score and on a neighbour score, and does not use a network or an exposure mapping (R rddinterf does). Assumptions: Conditional expectations of potential outcomes are continuous at the cutoff; Units cannot precisely manipulate the running variable around the cutoff (no sorting); For fuzzy designs: monotonicity of treatment take-up at the cutoff. Pre-conditions: A continuous running/forcing variable with a known cutoff that (sharply or fuzzily) assigns treatment; Enough observations in a neighbourhood of the cutoff to fit a local polynomial. Failure modes: Density of the running variable jumps at the cutoff (manipulation / sorting) -> Run a McCrary / density test (rdplotdensity); if manipulation is present the design is invalid near the cutoff; Estimate swings with the bandwidth -- results are not robust -> Report a bandwidth-sensitivity curve and use a data...",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -49265,7 +49386,7 @@
     "name": "rd_lasso"
   },
   {
-    "description": "Multi-cutoff RD extrapolation by a meta-regression on the cutoff. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Conditional expectations of potential outcomes are continuous at the cutoff; Units cannot precisely manipulate the running variable around the cutoff (no sorting); For fuzzy designs: monotonicity of treatment take-up at the cutoff. Pre-conditions: A continuous running/forcing variable with a known cutoff that (sharply or fuzzily) assigns treatment; Enough observations in a neighbourhood of the cutoff to fit a local polynomial. Failure modes: Density of the running variable jumps at the cutoff (manipulation / sorting) -> Run a McCrary / density test (rdplotdensity); if manipulation is present the design is invalid near the cutoff; Estimate swings with the bandwidth -- results are not robust -> Report a bandwidth-sensitivity curve and use a data-driven MSE-optimal bandwidth. Alternatives: sp.rdrobust, sp.rdrandinf, sp.rdbwselect. Typical minimum N: 500.",
+    "description": "RD effects away from the cutoff in a multi-cutoff design. Validation: certified parity evidence. Do NOT use when: every unit crosses every cutoff (no cutoff_var=) and the effect is wanted between the cutoffs -- the polynomial in the cutoff that is fitted then is a smoothing of a few local effects, not an identified extrapolation. Assumptions: Conditional expectations of potential outcomes are continuous at the cutoff; Units cannot precisely manipulate the running variable around the cutoff (no sorting); For fuzzy designs: monotonicity of treatment take-up at the cutoff. Pre-conditions: With cutoff_var=: two groups of units with different cutoffs, and control outcomes of both groups below the lower one. Failure modes: The control curves of the two groups are not parallel below the low cutoff (model_info['parallel_test']) -> Do not extrapolate with this pair of cutoffs; report the effect at each cutoff instead. Alternatives: sp.rdmc, sp.rd_extrapolate. Typical minimum N: 500.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -49273,20 +49394,33 @@
           "description": "Significance level.",
           "type": "number"
         },
+        "cutoff_var": {
+          "description": "Column with the cutoff that each unit faces.",
+          "type": "string",
+          "x-statspai-role": "column"
+        },
         "cutoffs": {
-          "description": "Cutoff values. Must contain at least 2 cutoffs.",
+          "description": "Cutoff values. With ``cutoff_var=`` the pair ``[l, h]``, which may be left out when the column holds exactly two values; otherwise at least two cutoffs, required.",
           "items": {
             "type": "number"
           },
           "type": "array"
         },
         "eval_points": {
-          "description": "Running variable values at which to predict tau(x). Defaults to 30 equally spaced points spanning the data range.",
+          "description": "Running variable values at which to estimate the effect. With ``cutoff_var=`` they must lie in ``[l, h]`` and default to 10 equally spaced points strictly between the two; otherwise the default is 30 equally spaced points over the data range.",
+          "type": "string"
+        },
+        "h": {
+          "description": "One bandwidth for all local fits of ``'constant_bias'``. Default: MSE-optimal for each fit.",
+          "type": "number"
+        },
+        "kernel": {
+          "default": "triangular",
+          "description": "Kernel of the ``'constant_bias'`` fits.",
           "type": "string"
         },
         "method": {
-          "default": "linear",
-          "description": "Interpolation method: - ``'linear'``: tau(x) = a + b*x - ``'polynomial'``: polynomial of degree min(len(cutoffs)-1, 3) - ``'weighted'``: inverse-variance weighted local linear",
+          "description": "``'constant_bias'`` (the default, and the only choice, with ``cutoff_var=``), or the meta-regression on the cutoff: - ``'linear'`` (default without ``cutoff_var=``): tau(x) = a + b*x - ``'polynomial'``: polynomial of degree min(len(cutoffs)-1, 3) - ``'weighted'``: linear, weighted by the inverse variances",
           "enum": [
             "linear",
             "polynomial",
@@ -49306,7 +49440,6 @@
         }
       },
       "required": [
-        "cutoffs",
         "x",
         "y"
       ],
@@ -50218,7 +50351,7 @@
     "name": "rdhte_lincom"
   },
   {
-    "description": "Regression Discontinuity in Time (Hausman & Rapson, 2018). Validation: certified parity evidence. Do NOT use when: a control series exists -- sp.causal_impact / sp.synth absorb common shocks that a single time series attributes to the policy. Assumptions: Conditional expectations of potential outcomes are continuous at the cutoff; Units cannot precisely manipulate the running variable around the cutoff (no sorting); For fuzzy designs: monotonicity of treatment take-up at the cutoff. Pre-conditions: A time-indexed outcome with a known policy date; autocorrelation handled by HAC / clustered errors. Failure modes: Seasonality around the cutoff date -> Pass seasonality= controls or a donut around the date; a seasonal cycle can masquerade as a jump. Alternatives: sp.its, sp.rd_discrete, sp.causal_impact. Typical minimum N: 500.",
+    "description": "Regression Discontinuity in Time (Hausman & Rapson, 2018). Validation: certified parity evidence. Do NOT use when: a control series exists -- sp.causal_impact / sp.synth absorb common shocks that a single time series attributes to the policy. Assumptions: Conditional expectations of potential outcomes are continuous at the cutoff; Units cannot precisely manipulate the running variable around the cutoff (no sorting); For fuzzy designs: monotonicity of treatment take-up at the cutoff. Pre-conditions: A time-indexed outcome with a known policy date; autocorrelation handled by HAC / clustered errors. Failure modes: The warning says that the Newey-West interval covers less than its nominal level (short window, autocorrelated errors) -> Report inference='ar1', which corrects the bias of the variance and uses a t reference with data-driven degrees of freedom; Seasonality around the cutoff date -> Pass seasonality= controls or a donut around the date; a seasonal cycle can masquerade as a jump. Alternatives: sp.its, sp.rd_discrete, sp.causal_impact. Typical minimum N: 500.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -50244,6 +50377,15 @@
           "description": "Bandwidth in the same units as the numeric time axis (days if datetime). If None, an MSE-optimal bandwidth is selected automatically.",
           "type": "number"
         },
+        "inference": {
+          "default": "normal",
+          "description": "Reference distribution of the Newey-West t statistic. ``'normal'`` is the large-sample one and gives intervals that are too short in most windows (see Notes). ``'ar1'`` removes the bias of the variance and uses a t distribution with data-driven degrees of freedom, both worked out for AR(1) errors whose coefficient is estimated from the residuals. Not with ``cluster=``.",
+          "enum": [
+            "normal",
+            "ar1"
+          ],
+          "type": "string"
+        },
         "kernel": {
           "default": "triangular",
           "description": "Kernel function: 'triangular', 'epanechnikov', 'uniform', or 'gaussian'.",
@@ -50254,6 +50396,10 @@
             "gaussian"
           ],
           "type": "string"
+        },
+        "max_lag": {
+          "description": "Last lag of the Newey-West sum. Default ``floor(4 (n/100)^(2/9))`` with ``inference='normal'``, and one less than ``ceil(1.3 sqrt(n))``, the truncation parameter of Lazarus et al. (2018), with ``inference='ar1'``.",
+          "type": "integer"
         },
         "p": {
           "default": 1,
@@ -63537,7 +63683,7 @@
     "name": "tvp_var"
   },
   {
-    "description": "Time-varying-parameter VAR with stochastic volatility (Primiceri): coefficients, the contemporaneous relations and the log volatilities of the shocks all follow random walks. Gibbs sampler with the corrected ordering of the mixture indicators. Posterior medians and bands of the coefficient, volatility and covariance paths, impulse responses at chosen dates, share of explosive draws, convergence diagnostics. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Do NOT use when: Short samples: the training sample is removed and the prior then matters a great deal. Cost: About 5 ms per sweep at K=3, p=2, T=160; numba kernels compile on first use Assumptions: Random-walk coefficients, covariances and log volatilities; Recursive ordering of the variables for the structural shocks. Failure modes: Coefficient paths that barely move when the data suggest drift -> The default k_Q = 0.01 is a tight prior on drift; raise it and report the sensitivity; A prior shock variance near the offset -> Rescale the series (for example to percent) or lower offset=. Alternatives: sp.tvp_var, sp.bvar, sp.stochvol, sp.var.",
+    "description": "Time-varying-parameter VAR with stochastic volatility (Primiceri): coefficients, the contemporaneous relations and the log volatilities of the shocks all follow random walks. Gibbs sampler with the corrected ordering of the mixture indicators. Posterior medians and bands of the coefficient, volatility and covariance paths, impulse responses at chosen dates, share of explosive draws, convergence diagnostics. Validation: certified parity evidence. Do NOT use when: Short samples: the training sample is removed and the prior then matters a great deal. Cost: About 5 ms per sweep at K=3, p=2, T=160; numba kernels compile on first use Assumptions: Random-walk coefficients, covariances and log volatilities; Recursive ordering of the variables for the structural shocks. Failure modes: Coefficient paths that barely move when the data suggest drift -> The default k_Q = 0.01 is a tight prior on drift; raise it and report the sensitivity; A prior shock variance near the offset -> Rescale the series (for example to percent) or lower offset=. Alternatives: sp.tvp_var, sp.bvar, sp.stochvol, sp.var.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -63801,7 +63947,7 @@
     "name": "two_stage_interference"
   },
   {
-    "description": "Cluster (or row) bootstrap of a two-step estimator: re-runs the generated-regressor step and the model of interest on every resample, so the standard errors include the noise of the first step; reports the second step's own SEs next to them. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Failure modes: two_step_bootstrap: step1 and step2 must be callables (DataFrame -> DataFrame and DataFrame -> result) -> Pass functions, e.g. step1=lambda d: d.assign(...), step2=lambda d: sp.regress('y ~ x', data=d); two_step_bootstrap: n_boot=<n_boot>; at least 10 replications are needed for a standard error -> Use a few hundred replications or more; two_step_bootstrap: idcluster= requires cluster= -> Pass cluster= or drop idcluster=. Alternatives: sp.bootstrap.",
+    "description": "Cluster (or row) bootstrap of a two-step estimator: re-runs the generated-regressor step and the model of interest on every resample, so the standard errors include the noise of the first step; reports the second step's own SEs next to them. Validation: certified parity evidence. Failure modes: two_step_bootstrap: step1 and step2 must be callables (DataFrame -> DataFrame and DataFrame -> result) -> Pass functions, e.g. step1=lambda d: d.assign(...), step2=lambda d: sp.regress('y ~ x', data=d); two_step_bootstrap: n_boot=<n_boot>; at least 10 replications are needed for a standard error -> Use a few hundred replications or more; two_step_bootstrap: idcluster= requires cluster= -> Pass cluster= or drop idcluster=. Alternatives: sp.bootstrap.",
     "input_schema": {
       "properties": {
         "alpha": {
@@ -64244,7 +64390,7 @@
     "name": "unified_sensitivity"
   },
   {
-    "description": "Sup-t simultaneous confidence band for an event study from any DiD estimator: critical value = 1-alpha quantile of max|Z| with Z ~ N(0, R), R the correlation of the covered coefficients. Falls back to the conservative Sidak value when the estimator exposes no joint covariance. Validation: validated evidence tier (known-truth, reference, external-parity, or Monte Carlo artifact). Assumptions: Pre-trend tests have low power against economically relevant violations (Roth 2022): a non-rejection is not evidence for parallel trends; report the slope the test could detect (sp.pretrends_power); Uniform (sup-t) bands and joint tests use the full event-study covariance -- pointwise intervals understate joint uncertainty; Parallel trends: treated and control groups would have followed the same trajectory absent treatment. Pre-conditions: A fitted event-study / staggered-DiD result carrying its joint covariance in model_info['event_study_vcov']; data is panel or repeated cross-section with a time column; treat column is binary (0/1) for 2x2, or first-treatment-period (int) for staggered. Failure modes: Pre-trend test passes but power against a linear trend of the effect's size is below 50% ->...",
+    "description": "Sup-t simultaneous confidence band for an event study from any DiD estimator: critical value = 1-alpha quantile of max|Z| with Z ~ N(0, R), R the correlation of the covered coefficients. Falls back to the conservative Sidak value when the estimator exposes no joint covariance. Validation: certified parity evidence. Assumptions: Pre-trend tests have low power against economically relevant violations (Roth 2022): a non-rejection is not evidence for parallel trends; report the slope the test could detect (sp.pretrends_power); Uniform (sup-t) bands and joint tests use the full event-study covariance -- pointwise intervals understate joint uncertainty; Parallel trends: treated and control groups would have followed the same trajectory absent treatment. Pre-conditions: A fitted event-study / staggered-DiD result carrying its joint covariance in model_info['event_study_vcov']; data is panel or repeated cross-section with a time column; treat column is binary (0/1) for 2x2, or first-treatment-period (int) for staggered. Failure modes: Pre-trend test passes but power against a linear trend of the effect's size is below 50% -> Report honest confidence sets (sp.honest_did) rather than relyin...",
     "input_schema": {
       "properties": {
         "alpha": {

@@ -158,6 +158,10 @@ def _correctness(rows: List[Dict[str, Any]]) -> List[str]:
     seeded = sum(
         1 for r in rows if r["status"] in CROSS_LANGUAGE_STATUSES and r["grade"] == "T3"
     )
+    disputed = sum(
+        1 for r in rows if r["status"] in CROSS_LANGUAGE_STATUSES and r["grade"] == "T4"
+    )
+    same = cross - seeded - disputed
     unverified = by_status["unverified"]
     verified = total - unverified
 
@@ -199,8 +203,9 @@ def _correctness(rows: List[Dict[str, Any]]) -> List[str]:
         f"| Registered estimators | {total:,} | 100% |",
         f"| With numerical evidence of any kind | {verified:,} | {_pct(verified, total)} |",
         f"| Compared on the same data with an R / Stata / author reference | {cross:,} | {_pct(cross, total)} |",
-        f"| of which the same numbers (T2) | {cross - seeded:,} | {_pct(cross - seeded, total)} |",
+        f"| of which the same numbers (T2) | {same:,} | {_pct(same, total)} |",
         f"| of which seed-replicated equivalence of a random estimator (T3) | {seeded:,} | {_pct(seeded, total)} |",
+        f"| of which a documented disagreement with the reference (T4) | {disputed:,} | {_pct(disputed, total)} |",
         f"| `bit-exact` (relative gap <= 1e-6 on estimate and SE) | {by_status['bit-exact']:,} | {_pct(by_status['bit-exact'], total)} |",
         f"| `aligned` (documented looser tolerance and mechanism, or T3) | {by_status['aligned']:,} | {_pct(by_status['aligned'], total)} |",
         f"| Known truth only (`analytical-only`) | {by_status['analytical-only']:,} | {_pct(by_status['analytical-only'], total)} |",

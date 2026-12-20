@@ -291,6 +291,9 @@ Bayesian models
   chain could stay at a first stage of the wrong sign for the whole run. The
   same posterior is now sampled in other coordinates. The default does not
   change.
+- `sp.bayes_nhlogit`: a chain could repeat one point in the tail of the
+  posterior for hundreds of iterations. One trajectory in five now runs with
+  a shorter step. Same posterior, other draws for a given seed.
 
 Time series, nonparametrics, quantiles, power
 
@@ -353,10 +356,13 @@ Time series, nonparametrics, quantiles, power
 
 ### Tests
 
-- Of the 1,355 estimators in the registry, 1,176 are compared with R or Stata
-  (808 in 1.60.0). The other 179 have a checked reason why not. 34 of the
+- Of the 1,355 estimators in the registry, 1,208 are compared with R or Stata
+  (808 in 1.60.0). The other 147 have a checked reason why not. 56 of the
   comparisons are seed-replication studies of random estimators, not
-  same-number parity, and 50 use a composed reference.
+  same-number parity, and 61 use a composed reference. One,
+  `sp.bagged_forecast` with its default exponential smoothing members, is a
+  documented disagreement: R `forecast::ets` stops short of the maximum
+  likelihood.
   `tests/test_parity_ceiling_ledger.py` fails for a new estimator that has
   neither.
 - Rows that only the Python side of a Track A module reports are registered
