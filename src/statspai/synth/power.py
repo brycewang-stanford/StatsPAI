@@ -48,6 +48,7 @@ import numpy as np
 import pandas as pd
 
 from .._aliases import accepts_aliases
+from ._core import perfect_fit_floor
 from .scm import SyntheticControl
 
 # ======================================================================
@@ -82,6 +83,7 @@ def _build_null_distribution(
     )
 
     ratios: list[float] = []
+    fit_floor = perfect_fit_floor(all_units[model.pre_mask])
 
     for i in range(len(model.donor_units)):
         idx_placebo = i + 1  # treated is at index 0
@@ -123,7 +125,7 @@ def _build_null_distribution(
             pre_mspe = float(np.mean(gap_p[model.pre_mask] ** 2))
             post_mspe = float(np.mean(gap_p[model.post_mask] ** 2))
 
-            if pre_mspe > 1e-10:
+            if pre_mspe > fit_floor:
                 ratios.append(np.sqrt(post_mspe) / np.sqrt(pre_mspe))
         except (ValueError, np.linalg.LinAlgError) as exc:  # pragma: no cover
             import warnings
@@ -194,7 +196,9 @@ def _treated_ratio_with_effect(
     pre_mspe = float(np.mean(gap_sim[model.pre_mask] ** 2))
     post_mspe = float(np.mean(gap_sim[model.post_mask] ** 2))
 
-    if pre_mspe < 1e-10:
+    if pre_mspe <= perfect_fit_floor(
+        model.Y_treated[model.pre_mask], model.Y_donors[model.pre_mask]
+    ):
         return np.inf  # pragma: no cover
     return float(np.sqrt(post_mspe) / np.sqrt(pre_mspe))
 
@@ -341,8 +345,10 @@ def synth_power(
     # --- Step 3: auto-generate effect grid if needed ---
     if effect_sizes is None:
         pre_sd = float(np.std(Y_pre_treated))
-        if pre_sd < 1e-10:
-            pre_sd = 1.0
+        if pre_sd <= np.sqrt(perfect_fit_floor(Y_pre_treated, Y_pre_donors)):
+            # a flat treated series: size the grid on all pre-period outcomes
+            pre_sd = float(np.std(np.column_stack([Y_pre_treated, Y_pre_donors])))
+            pre_sd = pre_sd if pre_sd > 0 else 1.0
         effect_grid = np.linspace(0, 3 * pre_sd, 10)
     else:
         effect_grid = np.asarray(effect_sizes, dtype=float)

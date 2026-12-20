@@ -88,7 +88,7 @@ def _regularisation(
         )
     T0, J = B.shape
     sd_b = np.std(B, axis=0, ddof=1)
-    if sd_b.min() <= 1e-12 * max(1.0, float(np.abs(B).max())):
+    if sd_b.min() <= 1e-12 * float(np.abs(B).max()):
         raise DataInsufficient(
             "sp.scpi: a donor has no variation in the pre-treatment period, "
             "so the regularisation parameter rho cannot be computed.",

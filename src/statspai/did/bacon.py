@@ -260,6 +260,11 @@ def bacon_decomposition(
     equivalence.
 
     See Goodman-Bacon (2021, *JEcon*), Theorem 1.
+
+    .. versionchanged:: 1.61.0
+        With ``covariates=``, whether the between-group term exists is judged on
+        the treatment alone. It was compared with the outcome's sum of squares,
+        which dropped the term for an outcome in large units.
     """
     check_columns(
         data,

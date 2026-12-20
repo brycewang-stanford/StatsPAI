@@ -34,7 +34,14 @@ from scipy import optimize, stats
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ._cite import bib_citation
-from ._core import placebo_rank_pvalue
+from ._core import (
+    perfect_fit_floor,
+    placebo_rank_pvalue,
+    pow2_scale,
+    scale_covariates,
+    solve_simplex_weights,
+)
+from ._scpi_qp import qp_bounded_sum
 
 # ---------------------------------------------------------------------------
 # Public API
@@ -76,7 +83,9 @@ def penalized_synth(
     covariates : list of str, optional
         Covariate columns used **only** for the pairwise distance penalty.
         When ``None`` the pre-treatment outcome values are used as the
-        covariate vector for distance computation.
+        covariate vector for distance computation. Each covariate is
+        divided by its standard deviation across units and multiplied by
+        that of the outcome, so the penalty does not depend on its unit.
     lambda_pen : float, optional
         Penalty parameter.  ``None`` (default) triggers automatic
         selection via rolling-origin cross-validation on pre-treatment
@@ -90,7 +99,8 @@ def penalized_synth(
         * ``'l1_pairwise'`` — ``sum_j w_j * ||X1 - Xj||_1``.
     predictors : list of str, optional
         Columns whose pre-treatment *averages* are appended to the
-        covariate vector for distance computation.
+        covariate vector for distance computation, rescaled as
+        ``covariates`` are.
     placebo : bool, default True
         Run in-space placebo permutation tests.
     alpha : float, default 0.05
@@ -100,6 +110,14 @@ def penalized_synth(
     -------
     CausalResult
         With ``detail`` set to the effects-by-period DataFrame.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The weights are the exact solution of the quadratic programme. The
+        optimiser used before stopped on an absolute tolerance and returned
+        (nearly) equal weights for outcomes measured in thousands or as
+        small shares.
 
     References
     ----------
@@ -212,7 +230,8 @@ def penalized_synth(
 
     pre_rmspe = float(np.sqrt(np.mean(gap_pre**2)))
     post_rmspe = float(np.sqrt(np.mean(gap_post**2)))
-    ratio_treated = post_rmspe / pre_rmspe if pre_rmspe > 1e-10 else np.inf
+    exact_fit = float(np.sqrt(perfect_fit_floor(Y1_pre, Y0_pre)))
+    ratio_treated = post_rmspe / pre_rmspe if pre_rmspe > exact_fit else np.inf
 
     # Effects by period
     effects_df = pd.DataFrame(
@@ -274,8 +293,8 @@ def penalized_synth(
         "pairwise_distances": distance_dict,
         "lambda_pen": lambda_pen,
         "cv_results": cv_results,
-        "pre_rmspe": round(pre_rmspe, 6),
-        "post_rmspe": round(post_rmspe, 6),
+        "pre_rmspe": pre_rmspe,
+        "post_rmspe": post_rmspe,
         "effects_by_period": effects_df,
         "n_donors": len(donors),
         "n_pre_periods": len(pre_times),
@@ -332,8 +351,18 @@ def _build_covariate_matrix(
     """Build covariate vectors for treated and each donor.
 
     Returns (X_treated, X_donors) where X_treated is shape (K,) and
-    X_donors is shape (J, K).
+    X_donors is shape (J, K). Covariates and predictors are put on the scale
+    of the pre-treatment outcome (``scale_covariates``).
     """
+    y1 = panel.loc[treated_unit, pre_times].values.astype(np.float64)
+    y0 = panel.loc[donors, pre_times].values.astype(np.float64)
+
+    def on_outcome_scale(
+        treated_value: Any, donor_values: List[Any]
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        column = np.array(donor_values, dtype=np.float64).reshape(-1, 1)
+        return scale_covariates(np.array([treated_value]), column, y1, y0)
+
     parts_treated: List[np.ndarray] = []
     parts_donors: List[np.ndarray] = []
 
@@ -344,25 +373,25 @@ def _build_covariate_matrix(
 
         for cov in covariates:
             cov_means = pre_data.groupby(unit)[cov].mean()
-            parts_treated.append(np.array([cov_means.loc[treated_unit]]))
-            parts_donors.append(
-                np.array([cov_means.loc[d] for d in donors]).reshape(-1, 1)
+            one, rest = on_outcome_scale(
+                cov_means.loc[treated_unit], [cov_means.loc[d] for d in donors]
             )
+            parts_treated.append(one)
+            parts_donors.append(rest)
     else:
         # Default: use pre-treatment outcome values as covariates
-        parts_treated.append(
-            panel.loc[treated_unit, pre_times].values.astype(np.float64)
-        )
-        parts_donors.append(panel.loc[donors, pre_times].values.astype(np.float64))
+        parts_treated.append(y1)
+        parts_donors.append(y0)
 
     if predictors is not None and len(predictors) > 0:
         pre_data = data[data[time].isin(pre_times)]
         for pred in predictors:
             pred_means = pre_data.groupby(unit)[pred].mean()
-            parts_treated.append(np.array([pred_means.loc[treated_unit]]))
-            parts_donors.append(
-                np.array([pred_means.loc[d] for d in donors]).reshape(-1, 1)
+            one, rest = on_outcome_scale(
+                pred_means.loc[treated_unit], [pred_means.loc[d] for d in donors]
             )
+            parts_treated.append(one)
+            parts_donors.append(rest)
 
     X_treated = np.concatenate(parts_treated).astype(np.float64)
     X_donors = (
@@ -440,44 +469,22 @@ def _penalized_weights(
             lambda_pen,
         )
 
+    if lambda_pen <= 0:
+        return solve_simplex_weights(Y1_pre, Y0_pre.T)
+
     # ----- Standard QP for pairwise / l1_pairwise -----
-    # Objective:  ||Y1 - Y0.T w||^2  +  lambda * d.T w
-    #           = w.T (Y0 Y0.T) w  - 2 (Y0 Y1).T w + const  + lambda d.T w
-    #
-    # scipy.optimize.minimize with SLSQP handles this well for moderate J.
-
-    # Quadratic term: H = Y0 @ Y0.T  (J x J)
-    H = Y0_pre @ Y0_pre.T  # (J, J)
-
-    # Linear term: c = -Y0 @ Y1 + 0.5 * lambda * d
-    c = -Y0_pre @ Y1_pre + 0.5 * lambda_pen * distances
-
-    def objective(w: np.ndarray) -> float:
-        return float(w @ H @ w + 2.0 * c @ w)
-
-    def gradient(w: np.ndarray) -> np.ndarray:
-        return np.asarray(2.0 * H @ w + 2.0 * c)
-
-    # Constraints
-    constraints = [{"type": "eq", "fun": lambda w: np.sum(w) - 1.0}]
-    bounds = [(0.0, 1.0)] * J
-    w0 = np.ones(J) / J
-
-    result = optimize.minimize(
-        objective,
-        w0,
-        jac=gradient,
-        method="SLSQP",
-        bounds=bounds,
-        constraints=constraints,
-        options={"ftol": 1e-12, "maxiter": 1000},
-    )
-
-    w = result.x
-    # Project onto simplex (numerical cleanup)
+    # With sum(w) = 1 the fit term is ||D' w||^2, D = Y0 - Y1, so the
+    # objective is w' D D' w + lambda d' w. Solved exactly by an active-set
+    # method on an outcome of order one: SLSQP, with its absolute stopping
+    # rule, returned (close to) equal weights for outcomes in the thousands
+    # and for outcomes that are small shares.
+    D = Y0_pre - Y1_pre[np.newaxis, :]
+    unit = pow2_scale(D)
+    D = D / unit
+    half_penalty = 0.5 * (lambda_pen / unit) * (distances / unit)
+    w = qp_bounded_sum(D @ D.T, -half_penalty, np.zeros(J), 1.0)
     w = np.maximum(w, 0.0)
-    w /= w.sum() if w.sum() > 0 else 1.0
-    return np.asarray(w)
+    return np.asarray(w / w.sum())
 
 
 def _penalized_weights_max_dev(
@@ -500,17 +507,22 @@ def _penalized_weights_max_dev(
     on the joint variable z = [w; t].
     """
     J = Y0_pre.shape[0]
-    H = Y0_pre @ Y0_pre.T  # (J, J)
-    q = -Y0_pre @ Y1_pre  # (J,)
+    # Outcome and distances rescaled to order one (the weights do not change):
+    # SLSQP stops on an absolute tolerance.
+    D = Y0_pre - Y1_pre[np.newaxis, :]  # ||Y1 - Y0'w|| = ||D'w|| on sum(w) = 1
+    unit, d_unit = pow2_scale(D), pow2_scale(distances)
+    D, distances = D / unit, distances / d_unit
+    lambda_pen = (lambda_pen / unit) * (d_unit / unit)
+    H = D @ D.T  # (J, J)
 
     def objective(z: np.ndarray) -> float:
         w, t = z[:J], z[J]
-        return float(w @ H @ w + 2.0 * q @ w + lambda_pen * t)
+        return float(w @ H @ w + lambda_pen * t)
 
     def gradient(z: np.ndarray) -> np.ndarray:
         w = z[:J]
         g = np.zeros(J + 1)
-        g[:J] = 2.0 * H @ w + 2.0 * q
+        g[:J] = 2.0 * H @ w
         g[J] = lambda_pen
         return g
 
@@ -580,7 +592,7 @@ def _cv_lambda(
     # Lambda grid: heuristic range from 0 to scale of data
     outcome_var = float(np.var(Y1_pre)) if np.var(Y1_pre) > 0 else 1.0
     dist_mean = float(np.mean(distances)) if np.mean(distances) > 0 else 1.0
-    scale = outcome_var / max(dist_mean, 1e-10)
+    scale = outcome_var / dist_mean
 
     lambdas = np.concatenate(
         [
@@ -671,6 +683,13 @@ def _run_placebos(
     placebo_units: List[Any] = []
 
     all_units = [treated_unit] + list(donors)
+    exact_fit = float(
+        np.sqrt(
+            perfect_fit_floor(
+                panel.loc[all_units, pre_times].to_numpy(dtype=np.float64)
+            )
+        )
+    )
 
     for placebo_unit in donors:
         p_donors = [u for u in all_units if u != placebo_unit]
@@ -726,7 +745,7 @@ def _run_placebos(
         pre_rmspe_p = float(np.sqrt(np.mean(gap_pre_p**2)))
         post_rmspe_p = float(np.sqrt(np.mean(gap_post_p**2)))
 
-        ratio_p = post_rmspe_p / pre_rmspe_p if pre_rmspe_p > 1e-10 else np.inf
+        ratio_p = post_rmspe_p / pre_rmspe_p if pre_rmspe_p > exact_fit else np.inf
 
         atts.append(float(np.mean(gap_post_p)))
         ratios.append(ratio_p)

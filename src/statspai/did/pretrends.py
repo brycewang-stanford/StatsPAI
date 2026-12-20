@@ -1535,9 +1535,12 @@ def sensitivity_rr(
         # line still passes through it, exactly as before.
         pre_se = _finite_vector(pre[se_col], se_col, context)
         _require_nonnegative(pre_se, se_col, context)
-        weights = 1.0 / (pre_se**2 + 1e-16)
-        W = np.diag(weights)
         estimated_s = pre_se > 0
+        unit_var = (
+            float(np.min(pre_se[estimated_s] ** 2)) if estimated_s.any() else 1e-4
+        )
+        weights = 1.0 / (pre_se**2 + 1e-12 * unit_var)
+        W = np.diag(weights)
         if estimated_s.any():
             vcv_s = _pre_vcv(
                 result,
@@ -1611,7 +1614,8 @@ def sensitivity_rr(
     sensitivity_factor = mean_horizon
 
     # ── Build Mbar grid ──────────────────────────────────────────── #
-    max_pre_slope = max(abs(slope), 1e-6)
+    # a flat pre-trend still needs a grid of positive width
+    max_pre_slope = max(abs(slope), 1e-6 * float(np.max(pre_se_all))) or 1e-6
     if Mbar is None:
         mbar_grid = np.linspace(0.0, 3.0 * max_pre_slope, n_grid)
     else:

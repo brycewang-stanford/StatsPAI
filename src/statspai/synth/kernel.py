@@ -38,13 +38,13 @@ from typing import Any, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize
 from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ._cite import bib_citation
-from ._core import placebo_rank_pvalue
+from ._core import placebo_rank_pvalue, scale_covariates
+from ._scpi_qp import qp_bounded_sum
 
 # ====================================================================== #
 #  Kernel functions
@@ -134,7 +134,9 @@ def _median_heuristic(X: np.ndarray) -> float:
     Returns
     -------
     sigma : float
-        Median of all pairwise Euclidean distances (clamped >= 1e-6).
+        Median of all pairwise Euclidean distances. When more than half of
+        the pairs coincide, the mean of the non-zero distances; 1.0 when all
+        units coincide.
     """
     X = np.atleast_2d(X)
     n = X.shape[0]
@@ -149,8 +151,13 @@ def _median_heuristic(X: np.ndarray) -> float:
     # Extract upper triangle (no diagonal)
     triu_idx = np.triu_indices(n, k=1)
     dists = np.sqrt(sq_dists[triu_idx])
+    # distances that are zero up to the rounding of ||x||^2 - 2 x'y + ||y||^2
+    rounding = np.sqrt(8.0 * n * np.finfo(np.float64).eps * float(np.max(X**2)))
     med = float(np.median(dists))
-    return max(med, 1e-6)
+    if med > rounding:
+        return med
+    apart = dists[dists > rounding]
+    return float(apart.mean()) if apart.size else 1.0
 
 
 # ====================================================================== #
@@ -159,7 +166,8 @@ def _median_heuristic(X: np.ndarray) -> float:
 
 _KERNEL_DISPATCH = {
     "rbf": lambda X, Y, s, d: _rbf_kernel(X, Y, s),
-    "polynomial": lambda X, Y, s, d: _polynomial_kernel(X, Y, degree=d),
+    # x'y in units of sigma^2, so that the constant 1 is not in outcome units
+    "polynomial": lambda X, Y, s, d: _polynomial_kernel(X / s, Y / s, degree=d),
     "laplacian": lambda X, Y, s, d: _laplacian_kernel(X, Y, s),
 }
 
@@ -233,33 +241,15 @@ def _kernel_weights(K: np.ndarray, k_vec: np.ndarray) -> np.ndarray:
     """
     J = K.shape[0]
 
-    # Regularise K slightly for numerical stability
-    K_reg = K + 1e-8 * np.eye(J)
+    # Regularise K slightly for numerical stability, relative to the size of
+    # the kernel (one for rbf / laplacian; a polynomial kernel can be any).
+    size = float(np.mean(np.diag(K)))
+    size = size if np.isfinite(size) and size > 0 else 1.0
+    K_reg = K / size + 1e-8 * np.eye(J)
 
-    def objective(w: np.ndarray) -> float:
-        return float(w @ K_reg @ w - 2.0 * w @ k_vec)
-
-    def gradient(w: np.ndarray) -> np.ndarray:
-        return np.asarray(2.0 * K_reg @ w - 2.0 * k_vec)
-
-    constraints = {"type": "eq", "fun": lambda w: np.sum(w) - 1.0}
-    bounds = [(0.0, 1.0)] * J
-    w0 = np.ones(J) / J
-
-    res = optimize.minimize(
-        objective,
-        w0,
-        jac=gradient,
-        method="SLSQP",
-        bounds=bounds,
-        constraints=constraints,
-        options={"maxiter": 1000, "ftol": 1e-12},
-    )
-    w = res.x
-    # Project onto simplex (clamp tiny negatives)
-    w = np.maximum(w, 0.0)
-    w /= w.sum() if w.sum() > 0 else 1.0
-    return np.asarray(w)
+    # Strictly convex: the active-set method returns its exact minimiser.
+    w = np.maximum(qp_bounded_sum(K_reg, k_vec / size, np.zeros(J), 1.0), 0.0)
+    return np.asarray(w / w.sum())
 
 
 # ====================================================================== #
@@ -425,13 +415,16 @@ def kernel_synth(
     kernel : ``{'rbf', 'polynomial', 'laplacian'}``, default ``'rbf'``
         Kernel function to use.
     sigma : float or None
-        Bandwidth for RBF / Laplacian kernels.  If *None*, the median
-        heuristic is used (recommended).
+        Bandwidth for RBF / Laplacian kernels, and the scale of the
+        polynomial kernel ``(x'y / sigma^2 + 1)^degree``.  If *None*, the
+        median heuristic is used (recommended).
     degree : int, default 2
         Degree for the polynomial kernel (ignored otherwise).
     covariates : list of str or None
         Additional pre-treatment covariates to include in the feature
-        vector.  If provided, each donor row is ``[outcomes | covariates]``.
+        vector.  If provided, each donor row is ``[outcomes | covariates]``,
+        with each covariate rescaled to the standard deviation of the
+        outcome so that its unit does not matter.
     placebo : bool, default True
         Whether to run in-space placebo permutation for inference.
     alpha : float, default 0.05
@@ -454,6 +447,12 @@ def kernel_synth(
 
     where :math:`K_{ij} = k(Y_{0,i},\\, Y_{0,j})` is the donor kernel
     matrix and :math:`k(Y_1)_j = k(Y_1,\\, Y_{0,j})`.
+
+    .. versionchanged:: 1.61.0
+        The weights do not depend on the units of the outcome or of the
+        covariates any more: covariates are rescaled to the outcome, and the
+        polynomial kernel is ``(x'y / sigma^2 + 1)^degree`` instead of
+        ``(x'y + 1)^degree``. The programme is solved exactly.
 
     References
     ----------
@@ -488,6 +487,7 @@ def kernel_synth(
         cov_means = data.groupby(unit)[covariates].mean()
         Y1_cov = cov_means.loc[treated_unit].values.astype(np.float64)
         Y0_cov = cov_means.loc[donors].values.astype(np.float64)
+        Y1_cov, Y0_cov = scale_covariates(Y1_cov, Y0_cov, Y1_pre, Y0_pre)
         Y1_pre = np.concatenate([Y1_pre, Y1_cov])
         Y0_pre = np.hstack([Y0_pre, Y0_cov])
 
@@ -619,14 +619,16 @@ def kernel_ridge_synth(
     kernel : ``{'rbf', 'polynomial', 'laplacian'}``, default ``'rbf'``
         Kernel function.
     sigma : float or None
-        Bandwidth (None = median heuristic).
+        Bandwidth, and scale of the polynomial kernel
+        (None = median heuristic).
     degree : int, default 2
         Polynomial kernel degree.
     ridge_lambda : float, default 0.01
         Regularisation parameter.  Larger values shrink the coefficient
         vector toward zero.
     covariates : list of str or None
-        Additional pre-treatment covariates.
+        Additional pre-treatment covariates, rescaled to the standard
+        deviation of the outcome.
     placebo : bool, default True
         Run placebo permutation inference.
     alpha : float, default 0.05
@@ -649,6 +651,11 @@ def kernel_ridge_synth(
 
     No non-negativity or sum-to-one constraints are imposed, which gives
     the estimator more flexibility but may produce extrapolation.
+
+    .. versionchanged:: 1.61.0
+        Covariates are rescaled to the outcome, and the polynomial kernel is
+        ``(x'y / sigma^2 + 1)^degree``, so that the result does not depend
+        on units of measurement.
     """
     if kernel not in _KERNEL_DISPATCH:
         raise ValueError(  # pragma: no cover
@@ -678,6 +685,7 @@ def kernel_ridge_synth(
         cov_means = data.groupby(unit)[covariates].mean()
         Y1_cov = cov_means.loc[treated_unit].values.astype(np.float64)
         Y0_cov = cov_means.loc[donors].values.astype(np.float64)
+        Y1_cov, Y0_cov = scale_covariates(Y1_cov, Y0_cov, Y1_pre, Y0_pre)
         Y1_pre = np.concatenate([Y1_pre, Y1_cov])
         Y0_pre = np.hstack([Y0_pre, Y0_cov])
 

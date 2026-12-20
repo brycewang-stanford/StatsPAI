@@ -584,7 +584,8 @@ def did_balance(
             tm, cm = t_mask & ok, c_mask & ok
             if tm.sum() < 2 or cm.sum() < 2:
                 continue
-            if panel == "changes" and np.allclose(v[ok], 0.0, atol=1e-12):
+            size = float(np.abs(base_v[ok]).max(initial=0.0))
+            if panel == "changes" and np.all(np.abs(v[ok]) <= 1e-12 * size):
                 constant_in_changes.append(cov)
 
             unw = _norm_diff(

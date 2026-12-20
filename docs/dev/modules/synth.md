@@ -18,6 +18,7 @@
 - **回归法 V 的 sweep 规则与 `custom_v=`（2026-12-05，⚠️，第二批教材报告）**：`regression_based_v` 对所有数据形状都用 Stata 的 sweep 规则（`_swept_columns`），不再只在单位数不够时用；满秩设计上它就是普通最小二乘，结果不变。Haiti 上权重由此等于 Stata `synth`。`sp.synth(custom_v=)` = Stata `customV()`：与 Stata 一样先把预测变量按标准差缩放，同一个 V 用于处理单位和每一个安慰剂（含并行路径），`model_info['custom_v']` 归一到和为 1；与 `v_method='nested'` / `'equal'` 同用拒绝。`fect(cv=True)` 在 `random_state` 为 None 时用 `seed` 定折。
 - **`mspe_period` 的区间写法（2026-12-08，Remix 报告 B1）**：`mspe_period=slice(a, b)` 是闭区间，和 `special_predictors` 里的 `slice` 一样（`_resolve_period_spec`），对应 Stata `mspeperiod(a(1)b)`。列表或元组仍是逐个列出的时期；两元素元组如果两端之间还有数据里的时期，发 `UserWarning` 指出只用了两期（得克萨斯例子里 `(1985, 1993)` 让州 6 的权重从 0.408 变成 0.514）。不把元组改读成区间：那会悄悄改变已有调用的结果。
 - **`sp.sdid` 的权重只有一种形状（2026-12-13）**：`treated_unit=` 写法一律是 `["unit", "weight"]` 的表加 `time_weights` 序列，走 `treat=` 路径（noinference、协变量）时由 `_sdid_block_via_treat` 转换。`treat=` 写法仍是每个队列一列。
+- **结果变量的单位（2026-12-20 起）**：结果乘以 `c`，估计、SE、区间必须乘以 `c`，p 值不变；份额（0.001 量级）和以元计的大数都是常见输入。写求解器时：先除以 `synth/_core.py::pow2_scale(...)`（2 的幂，浮点下精确，普通单位的结果逐位不变），再用绝对容差；「完美拟合」用 `perfect_fit_floor`（相对于结果的方差和舍入误差），不写 `1e-12`。默认 ridge 用 `default_ridge_penalty`（供体处理前方差的 1%），用户给的数值按字面用（单位是结果的平方）。协变量用 `scale_covariates`。`tests/test_units_synth.py` 对 15 个方法在 2^±10、2^±17 上守着这条。例外：`scpi` 的 ridge / L1-L2 默认半径按已发表的规则带 σ²，随单位变，docstring 已写明。
 
 ## 1.51.1 复测批次（2026-12-15，第七批问题汇总）
 

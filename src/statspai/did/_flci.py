@@ -151,6 +151,18 @@ def _moments_from_other_estimators(result: Any) -> Optional[tuple]:
     return es.beta, es.vcov, es.times
 
 
+def _se_unit(sigma: np.ndarray) -> float:
+    """Power of two next to the largest standard error; 1.0 if there is none.
+
+    The variance program stops at an absolute tolerance, so it is solved with
+    coefficients and bounds in this unit.
+    """
+    top = float(np.max(np.diag(sigma), initial=0.0))
+    if not np.isfinite(top) or top <= 0.0:
+        return 1.0
+    return float(2.0 ** np.floor(0.5 * np.log2(top)))
+
+
 @attach_result_protocol
 class FLCIResult(NamedTuple):
     """Optimal fixed-length CI and the affine estimator that attains it."""
@@ -259,7 +271,17 @@ def flci_delta_sd(
         )
 
     l_post = np.eye(n_post)[0] if l_post is None else np.asarray(l_post, dtype=float)
-    return _FLCIProgram(betahat, sigma, n_pre, n_post, l_post, n_grid).ci(m_bar, alpha)
+    unit = _se_unit(sigma)
+    prog = _FLCIProgram(betahat / unit, sigma / unit**2, n_pre, n_post, l_post, n_grid)
+    fit = prog.ci(m_bar / unit, alpha)
+    return fit._replace(
+        estimate=fit.estimate * unit,
+        half_length=fit.half_length * unit,
+        ci_lower=fit.ci_lower * unit,
+        ci_upper=fit.ci_upper * unit,
+        h=fit.h * unit,
+        worst_case_bias=fit.worst_case_bias * unit,
+    )
 
 
 class _FLCIProgram:
@@ -599,7 +621,8 @@ def breakdown_m_sd(
     betahat = np.asarray(betahat, dtype=float).ravel()
     sigma = np.asarray(sigma, dtype=float)
     l_post = np.eye(n_post)[0] if l_post is None else np.asarray(l_post, dtype=float)
-    prog = _FLCIProgram(betahat, sigma, n_pre, n_post, l_post, n_grid)
+    unit = _se_unit(sigma)
+    prog = _FLCIProgram(betahat / unit, sigma / unit**2, n_pre, n_post, l_post, n_grid)
 
     def f(m: float, refine: bool = True) -> float:
         r = prog.ci(m, alpha, refine=refine)
@@ -640,4 +663,5 @@ def breakdown_m_sd(
             recovery_hint="Check the event-study inputs.",
             diagnostics={"grid_root": m0},
         )
-    return float(optimize.brentq(f, lo_b, hi_b, xtol=xtol * max(m0, 1e-12), rtol=1e-14))
+    m_star = optimize.brentq(f, lo_b, hi_b, xtol=xtol * max(m0, 1e-12), rtol=1e-14)
+    return float(m_star * unit)

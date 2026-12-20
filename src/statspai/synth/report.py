@@ -370,7 +370,7 @@ def _format_text(
         pre_rows = gap_table[~gap_table["post_treatment"]]
         if len(pre_rows) > 0:
             outcome_sd = pre_rows["treated"].std()
-            if outcome_sd > 1e-10:
+            if outcome_sd > 0:
                 pct_sd = (pre_rmse / outcome_sd) * 100
                 if pct_sd < 5:
                     quality = "Excellent"
@@ -557,7 +557,7 @@ def _format_markdown(
         pre_rows = gap_table[~gap_table["post_treatment"]]
         if len(pre_rows) > 0:
             outcome_sd = pre_rows["treated"].std()
-            if outcome_sd > 1e-10:
+            if outcome_sd > 0:
                 pct_sd = (pre_rmse / outcome_sd) * 100
                 if pct_sd < 5:
                     quality = "Excellent"
@@ -752,7 +752,7 @@ def _format_latex(
         pre_rows = gap_table[~gap_table["post_treatment"]]
         if len(pre_rows) > 0:
             outcome_sd = pre_rows["treated"].std()
-            if outcome_sd > 1e-10:
+            if outcome_sd > 0:
                 pct_sd = (pre_rmse / outcome_sd) * 100
                 if pct_sd < 5:
                     quality = "Excellent"

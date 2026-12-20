@@ -61,6 +61,7 @@ from ._arg_roles import check_unit_is_not_treatment as _check_unit_is_not_treatm
 from ._core import calendar_time_aware as _calendar_time_aware
 from ._core import drop_unusable_rows as _drop_unusable_rows
 from ._core import fe_dof_not_nested as _fe_dof_not_nested
+from ._core import varying_columns as _varying_columns
 from ._drdid_cells import _CellsEstimate
 from ._drdid_cells import cluster_codes as _drdid_cluster_codes
 from ._drdid_cells import cluster_se as _drdid_cluster_se
@@ -1539,7 +1540,7 @@ def _dispatch_etwfe_impl(
                     f"xvar {xv!r} has fewer than 2 non-NaN rows "
                     f"(found {len(finite)}); cannot estimate heterogeneity."
                 )
-            if float(finite.std()) < 1e-12:
+            if not _varying_columns(finite.to_numpy(dtype=float)[:, None])[0]:
                 raise DataInsufficient(
                     f"xvar {xv!r} is (near-)constant — no heterogeneity "
                     "slope can be identified. Drop it or choose another column."

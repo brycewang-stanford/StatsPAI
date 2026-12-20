@@ -1034,7 +1034,8 @@ def _debias_variance(  # type: ignore[no-untyped-def]
     """Objective-Bayes correction of a little-bag variance estimate."""
     initial_estimate = var_between - group_noise
     initial_se = max(var_between, group_noise) * math.sqrt(2.0 / num_good_groups)
-    if abs(initial_se) < 1.0e-10:
+    # a variance of the effect: no fixed size of it is "zero"
+    if not initial_se > 0.0:
         return 0.0
     ratio = initial_estimate / initial_se
     numerator = math.exp(-ratio * ratio / 2.0) / math.sqrt(2.0 * math.pi)

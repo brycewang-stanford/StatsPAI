@@ -215,6 +215,14 @@ def sbw(
     -------
     SBWResult
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The balance constraints are passed to the solver in standard deviations
+        of each covariate. Its tolerance is absolute, so a covariate in dollars
+        could be reported as infeasible, and the entropy weights moved with the
+        units.
+
     Examples
     --------
     >>> import statspai as sp
@@ -297,7 +305,8 @@ def sbw(
         else:
             ref = X[T == 0] if att_like else X[T == 1]
         sd = ref.std(axis=0, ddof=1)
-    sd = np.where(sd < 1e-12, 1.0, sd)
+    size = np.abs(X).max(axis=0)
+    sd = np.where(sd > 1e-12 * size, sd, 1.0)
 
     # ── Broadcast delta ───────────────────────────────────────────────
     delta_vec: np.ndarray
@@ -423,6 +432,13 @@ def _solve_sbw(
     Minimise dispersion s.t. |X_arm' w - target| ≤ tol, 1'w = 1, w ≥ 0.
     """
     m = X_arm.shape[0]
+    # SLSQP adds up the violations of the constraints and stops at an absolute
+    # tolerance: give every covariate a spread of about one (a power of two
+    # keeps the arithmetic exact). The weights do not depend on it.
+    spread = X_arm.std(axis=0)
+    varies = spread > 1e-12 * np.abs(X_arm).max(axis=0)
+    unit = np.where(varies, 2.0 ** np.rint(np.log2(np.where(varies, spread, 1.0))), 1.0)
+    X_arm, target, tol = X_arm / unit, target / unit, tol / unit
 
     if objective == "variance":
         # Quadratic objective with linear constraints → SLSQP is fine.
@@ -525,7 +541,8 @@ def _balance_table(
     X_t, X_c = X[T == 1], X[T == 0]
     w_t, w_c = w[T == 1], w[T == 0]
     sd_pooled = np.sqrt(0.5 * (X_t.var(axis=0, ddof=0) + X_c.var(axis=0, ddof=0)))
-    sd_pooled = np.where(sd_pooled < 1e-12, 1.0, sd_pooled)
+    size = np.abs(X).max(axis=0)
+    sd_pooled = np.where(sd_pooled > 1e-12 * size, sd_pooled, 1.0)
 
     def _mean(x: np.ndarray, ww: np.ndarray) -> np.ndarray:
         s = ww.sum()

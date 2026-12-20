@@ -1038,11 +1038,16 @@ def did_multiplegt_dyn(
     placebo_idx = [j for j, h in enumerate(horizons) if h < 0]
     dyn_idx = [j for j, h in enumerate(horizons) if h >= 0]
 
+    y_size = float(np.nanmax(np.abs(data[y].to_numpy(dtype=float))))
     if se_method == "analytic":
-        joint_placebo = _joint_test_from_vcov(es_rows, es_vcov, horizons, placebo_idx)
-        joint_effects = _joint_test_from_vcov(es_rows, es_vcov, horizons, dyn_idx)
+        joint_placebo = _joint_test_from_vcov(
+            es_rows, es_vcov, horizons, placebo_idx, y_size
+        )
+        joint_effects = _joint_test_from_vcov(
+            es_rows, es_vcov, horizons, dyn_idx, y_size
+        )
         joint_overall = _joint_test_from_vcov(
-            es_rows, es_vcov, horizons, placebo_idx + dyn_idx
+            es_rows, es_vcov, horizons, placebo_idx + dyn_idx, y_size
         )
     else:
         joint_placebo = _joint_test_from_boot(main, horizons, boot_hist, placebo_idx)
@@ -1084,7 +1089,7 @@ def did_multiplegt_dyn(
             equal_range = (lo, hi)
         if se_method == "analytic":
             equal_test = _joint_test_from_vcov(
-                es_rows, es_vcov, horizons, sel, equal=True
+                es_rows, es_vcov, horizons, sel, y_size, equal=True
             )
         else:
             equal_test = _effects_equal_test(main, horizons, boot_hist, sel)
@@ -2685,6 +2690,7 @@ def _joint_test_from_vcov(
     es_vcov: Optional[pd.DataFrame],
     horizons: List[int],
     indices: List[int],
+    y_size: float,
     equal: bool = False,
 ) -> Optional[Dict[str, Any]]:
     """Wald test from the analytic joint covariance of the horizons.
@@ -2693,7 +2699,8 @@ def _joint_test_from_vcov(
     (chi-squared, ``k`` degrees of freedom); ``equal=True`` tests that they
     are all equal, through the adjacent contrasts (``k - 1``). This is how
     the reference computes its "joint nullity" and "equality of the
-    effects" p-values.
+    effects" p-values. ``y_size`` is the largest absolute outcome, the
+    yardstick for what counts as rounding.
     """
     if es_vcov is None or len(indices) < (2 if equal else 1):
         return None
@@ -2710,7 +2717,7 @@ def _joint_test_from_vcov(
     # the rounding makes it (6e3, p = 0 on a flat noiseless DGP): report no
     # test. Contrasts well away from zero over a zero variance are a sure
     # rejection, and the statistic below says so.
-    scale = 1e-10 * max(1.0, float(np.max(np.abs(est))))
+    scale = 1e-10 * max(y_size, float(np.max(np.abs(est))))
     tested = np.diff(est) if equal else est
     sd = np.sqrt(np.clip(np.diag(cov), 0.0, None))
     if np.max(sd) <= scale and np.max(np.abs(tested)) <= scale:

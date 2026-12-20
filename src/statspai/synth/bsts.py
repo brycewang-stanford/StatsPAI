@@ -368,6 +368,16 @@ def _kalman_smoother(kf: Dict[str, Any], use_trend: bool = False) -> Dict[str, A
 # ====================================================================== #
 
 
+def _series_scale(x: np.ndarray) -> float:
+    """Standard deviation of a series; for a constant one its level, or 1."""
+    x = x[np.isfinite(x)]
+    top = float(np.abs(x).max()) if x.size else 0.0
+    sd = float(np.std(x)) if x.size else 0.0
+    if sd > 8.0 * np.finfo(np.float64).eps * top:
+        return sd
+    return top if top > 0.0 else 1.0
+
+
 def _estimate_beta_ridge(
     y_pre: np.ndarray,
     X_pre: np.ndarray,
@@ -679,7 +689,14 @@ def causal_impact(
     coefficients are estimated via ridge regression with GCV-selected
     penalty (an empirical-Bayes analogue of the spike-and-slab prior).
     Hyperparameters (observation/level/slope noise) are estimated by
-    maximum likelihood through the Kalman filter.
+    maximum likelihood through the Kalman filter. The outcome and every
+    control series are divided by their pre-period standard deviation before
+    the fit and the results transformed back.
+
+    .. versionchanged:: 1.61.0
+        The series are standardised. Before, the ridge penalty treated
+        controls in different units differently, and fixed tolerances set
+        the coefficients to zero for outcomes that are small shares.
 
     Examples
     --------
@@ -831,20 +848,27 @@ def causal_impact(
     # ------------------------------------------------------------------
     # Fit model on pre-period
     # ------------------------------------------------------------------
-    fitted = _fit_model(y_pre, X_pre, use_trend=use_trend)
+    # On standardised series (as R's CausalImpact does by default): the ridge
+    # penalty, the diffuse prior and the optimiser are in absolute numbers,
+    # and the result must not depend on the units of the outcome or of any
+    # control series. Everything is transformed back below.
+    y_scale = _series_scale(y_pre)
+    x_scale = np.array([_series_scale(X_pre[:, k]) for k in range(X_pre.shape[1])])
+    fitted = _fit_model(y_pre / y_scale, X_pre / x_scale, use_trend=use_trend)
+    beta = fitted["beta"] * y_scale / x_scale
 
     # ------------------------------------------------------------------
     # One-step-ahead prediction errors (model checking)
     # ------------------------------------------------------------------
-    one_step_errors = fitted["kf_pre"]["prediction_errors"]
+    one_step_errors = fitted["kf_pre"]["prediction_errors"] * y_scale
 
     # ------------------------------------------------------------------
     # Posterior simulation of counterfactual in post-period
     # ------------------------------------------------------------------
     rng = np.random.default_rng(seed)
-    cf_draws = _simulate_counterfactual(
+    cf_draws = y_scale * _simulate_counterfactual(
         fitted,
-        X_post,
+        X_post / x_scale,
         n_simulations=n_simulations,
         rng=rng,
     )
@@ -886,15 +910,17 @@ def causal_impact(
 
     # Relative effect
     cf_period_mean = float(np.mean(cf_mean))
-    relative_effect = att / cf_period_mean if abs(cf_period_mean) > 1e-10 else np.nan
+    relative_effect = (
+        att / cf_period_mean if abs(cf_period_mean) > 1e-10 * y_scale else np.nan
+    )
 
     # ------------------------------------------------------------------
     # Also produce a full-series counterfactual (pre + post)
     # ------------------------------------------------------------------
     sm_pre = fitted["sm_pre"]
-    cf_pre_mean = sm_pre["smoothed_state"][:, 0]
+    cf_pre_mean = sm_pre["smoothed_state"][:, 0] * y_scale
     if X_pre.shape[1] > 0:
-        cf_pre_mean = cf_pre_mean + X_pre @ fitted["beta"]
+        cf_pre_mean = cf_pre_mean + X_pre @ beta
 
     full_times = data.index[pre_mask | post_mask]
     full_observed = np.concatenate([y_pre, y_post])
@@ -938,12 +964,10 @@ def causal_impact(
     # ------------------------------------------------------------------
     model_info: Dict[str, Any] = {
         "model_type": model,
-        "sigma_obs": fitted["sigma_obs"],
-        "sigma_level": fitted["sigma_level"],
-        "sigma_slope": fitted["sigma_slope"] if use_trend else None,
-        "regression_coefficients": (
-            dict(zip(covariates, fitted["beta"])) if covariates else {}
-        ),
+        "sigma_obs": fitted["sigma_obs"] * y_scale,
+        "sigma_level": fitted["sigma_level"] * y_scale,
+        "sigma_slope": fitted["sigma_slope"] * y_scale if use_trend else None,
+        "regression_coefficients": (dict(zip(covariates, beta)) if covariates else {}),
         "n_pre_periods": int(pre_mask.sum()),
         "n_post_periods": int(post_mask.sum()),
         "n_covariates": len(covariates),

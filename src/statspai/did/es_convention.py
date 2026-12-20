@@ -485,7 +485,7 @@ def compare_event_study_conventions(
         Cluster column; defaults to ``unit``.
     tolerance : float, optional
         Threshold for ``matches_twfe``.  Defaults to
-        ``1e-6 * max(1, max|beta_twfe|)``, which keeps the verdict
+        ``1e-6 * max(sd(y), max|beta_twfe|)``, which keeps the verdict
         scale-free.
 
     Returns
@@ -557,8 +557,10 @@ def compare_event_study_conventions(
 
     paths: Dict[str, pd.DataFrame] = {k: runners[k]() for k in keys}
     bench = paths["event_study"].set_index("relative_time")["att"]
-    scale = float(np.max(np.abs(bench.to_numpy()))) if len(bench) else 1.0
-    tol = float(tolerance) if tolerance is not None else 1e-6 * max(1.0, scale)
+    scale = float(np.std(data[y].dropna().to_numpy(dtype=float)))
+    if len(bench):
+        scale = max(scale, float(np.max(np.abs(bench.to_numpy()))))
+    tol = float(tolerance) if tolerance is not None else 1e-6 * scale
 
     long_rows: List[pd.DataFrame] = []
     table_rows: List[Dict[str, Any]] = []

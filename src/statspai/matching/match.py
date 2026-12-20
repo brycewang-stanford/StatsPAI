@@ -1061,6 +1061,17 @@ def _mahalanobis_inverse(cov: np.ndarray) -> np.ndarray:
 _SMD_DENOMINATOR = "pooled SD of the two arms in the raw sample"
 
 
+def mean_decimals(sd: float) -> int:
+    """Decimals shown for the mean of a covariate in a balance table.
+
+    Four, and more for a covariate whose standard deviation is below 0.1:
+    with four decimals a share of 0.0003 has one digit left.
+    """
+    if not np.isfinite(sd) or sd <= 0.0:
+        return 4
+    return max(4, 3 - math.floor(math.log10(sd)))
+
+
 def _standardized_difference(mean_t: float, mean_c: float, sd_pool: float) -> float:
     """``(mean_t - mean_c) / sd_pool``, with a constant covariate handled.
 
@@ -4951,11 +4962,12 @@ class MatchEstimator:
             mean_c = np.mean(x_c)
             sd_pool = np.sqrt((np.var(x_t, ddof=1) + np.var(x_c, ddof=1)) / 2)
             smd = _standardized_difference(mean_t, mean_c, sd_pool)
+            digits = mean_decimals(float(sd_pool))
             rows.append(
                 {
                     "variable": name,
-                    "mean_treated": round(mean_t, 4),
-                    "mean_control": round(mean_c, 4),
+                    "mean_treated": round(mean_t, digits),
+                    "mean_control": round(mean_c, digits),
                     "smd": round(smd, 4),
                 }
             )
@@ -5010,11 +5022,12 @@ def _matched_balance(
             continue
         mean_t = float(np.average(xt, weights=wt))
         mean_c = float(np.average(xc, weights=wc))
+        digits = mean_decimals(float(sd_pool))
         rows.append(
             {
                 "variable": name,
-                "mean_treated": round(mean_t, 4),
-                "mean_control": round(mean_c, 4),
+                "mean_treated": round(mean_t, digits),
+                "mean_control": round(mean_c, digits),
                 "smd": round(_standardized_difference(mean_t, mean_c, sd_pool), 4),
             }
         )

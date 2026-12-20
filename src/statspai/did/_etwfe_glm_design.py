@@ -306,7 +306,7 @@ def build_glm_design(
                 hi = np.full(U, -np.inf)
                 np.minimum.at(lo, codes_u, col)
                 np.maximum.at(hi, codes_u, col)
-                span = 1e-12 * max(1.0, np.abs(col).max())
+                span = 1e-12 * np.abs(col).max()
                 if bool(np.any(hi - lo > span)):
                     out_cols.append(col)
                     out_names.append(f"x[{xn}]")

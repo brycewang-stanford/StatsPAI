@@ -582,7 +582,7 @@ def cic(
         # variation for CIC to work with.
         raw_var = float(np.var(y_all[keep_mask]))
         res_var = float(np.var(yv))
-        if res_var <= 1e-12 * max(raw_var, 1.0):
+        if res_var <= 1e-12 * raw_var:
             raise ValueError(
                 f"cic(): the first stage removed essentially all variation in "
                 f"{y!r} (residual variance {res_var:.3e} vs outcome variance "

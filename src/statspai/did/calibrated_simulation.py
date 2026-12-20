@@ -474,11 +474,12 @@ def _two_way_fit(values: np.ndarray, uid: np.ndarray, tid: np.ndarray) -> np.nda
     t_count = np.bincount(tid, minlength=n_t).astype(float)
     u_count[u_count == 0] = 1.0
     t_count[t_count == 0] = 1.0
+    stop = 1e-13 * float(np.abs(out).max(initial=0.0))
     for _ in range(500):
         prev = out.copy()
         out -= (np.bincount(uid, weights=out, minlength=n_u) / u_count)[uid]
         out -= (np.bincount(tid, weights=out, minlength=n_t) / t_count)[tid]
-        if np.max(np.abs(out - prev)) < 1e-13:
+        if np.max(np.abs(out - prev)) <= stop:
             break
     else:  # pragma: no cover - alternating projections on a connected panel
         raise ConvergenceFailure(
@@ -644,7 +645,9 @@ def _draw(panel: _Panel, opt: _Options, seed: int) -> Tuple[pd.DataFrame, float,
         }
     )
     truth = float(tau[treated].mean()) if treated.any() else float("nan")
-    hetero = bool(np.ptp(tau[treated]) > 1e-12) if treated.any() else False
+    hetero = treated.any() and bool(
+        np.ptp(tau[treated]) > 1e-12 * np.abs(tau[treated]).max()
+    )
     return frame, truth, hetero
 
 

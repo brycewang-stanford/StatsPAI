@@ -40,7 +40,7 @@ def stata_em(
     max_iter: int,
 ) -> Dict[str, Any]:
     """One fit; the same output keys as the loops of ``fect.py``."""
-    from .fect import _ife
+    from .fect import _has_factors, _ife, _relative_change
 
     obs = observed == 1
     fit = Y0.copy()
@@ -61,7 +61,7 @@ def stata_em(
         inner = _ife(np.where(obs, Y - covar, FE), force, mc, r, 0, lam)
         FE = inner["FE"]
         new = covar + FE
-        dif = float(np.linalg.norm((new - fit)[obs]) / (np.linalg.norm(new) + 1e-10))
+        dif = _relative_change((new - fit)[obs], new)
         fit = new
         niter += 1
     out: Dict[str, Any] = {
@@ -71,7 +71,7 @@ def stata_em(
         "e": np.where(obs, Y - fit, 0.0),
         "alpha": inner["alpha"],
         "xi": inner["xi"],
-        "validF": int(np.abs(inner.get("FE_inter", np.zeros(1))).sum() >= 1e-10),
+        "validF": _has_factors(inner, fit),
     }
     if X is not None:
         out["beta"] = beta

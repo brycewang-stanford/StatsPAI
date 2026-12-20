@@ -60,6 +60,13 @@ def ebalance_mestimation_se(
         multiplied by ``s``; ``arm_weights`` then include ``s``.
     """
     n, k = C.shape
+    # The multipliers are nuisance parameters: any unit of the constraint
+    # functions gives the same standard error. Third moments of a covariate in
+    # dollars are 1e14 times the constant, which least squares then drops.
+    spread = C.std(axis=0)
+    C = C / np.where(
+        spread > 0, 2.0 ** np.floor(np.log2(np.maximum(spread, 1e-300))), 1.0
+    )
     d = np.asarray(D, dtype=float)
     tgt = np.asarray(target, dtype=float)
     sw = np.ones(n) if sampling is None else np.asarray(sampling, dtype=float)

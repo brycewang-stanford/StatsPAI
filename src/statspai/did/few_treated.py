@@ -80,6 +80,7 @@ def _demean(
     n_t = int(time_codes.max()) + 1
     u_count = np.bincount(unit_codes, minlength=n_u).astype(float)
     t_count = np.bincount(time_codes, minlength=n_t).astype(float)
+    stop = 1e-12 * float(np.abs(out).max(initial=0.0))
     for _ in range(200):
         prev = out.copy()
         out -= (np.bincount(unit_codes, weights=out, minlength=n_u) / u_count)[
@@ -88,7 +89,7 @@ def _demean(
         out -= (np.bincount(time_codes, weights=out, minlength=n_t) / t_count)[
             time_codes
         ]
-        if np.max(np.abs(out - prev)) < 1e-12:
+        if np.max(np.abs(out - prev)) <= stop:
             break
     return out
 

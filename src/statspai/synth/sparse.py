@@ -33,12 +33,18 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
+from scipy import stats
 
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ._cite import bib_citation
-from ._core import placebo_rank_pvalue
+from ._core import (
+    perfect_fit_floor,
+    placebo_rank_pvalue,
+    pow2_scale,
+    scale_covariates,
+    solve_simplex_weights,
+)
 
 # ---------------------------------------------------------------------------
 # Public API
@@ -87,7 +93,8 @@ def sparse_synth(
         ``None`` selects via cross-validation.
     covariates : list of str, optional
         Additional covariates to append to the pre-treatment outcome
-        matrix before weight estimation.
+        matrix before weight estimation, each rescaled to the standard
+        deviation of the outcome so that its unit does not matter.
     placebo : bool, default True
         Run in-space placebo permutation for inference.
     alpha : float, default 0.05
@@ -96,6 +103,13 @@ def sparse_synth(
     Returns
     -------
     CausalResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The result does not depend on the units of the outcome or of the
+        covariates any more. The penalty grid had a fixed lower bound that
+        set every weight to zero for outcomes that are small shares.
 
     Examples
     --------
@@ -198,6 +212,9 @@ def sparse_synth(
         ).astype(
             np.float64
         )  # (J, K)
+        cov_treated, cov_donors = scale_covariates(
+            cov_treated, cov_donors, Y1_pre, Y0_pre
+        )
         Y1_pre = np.concatenate([Y1_pre, cov_treated])
         Y0_pre = np.hstack([Y0_pre, cov_donors])
 
@@ -305,12 +322,13 @@ def sparse_synth(
     if len(placebo_atts) > 0:
         pre_mspe_treated = float(np.mean(gap_pre**2))
         post_mspe_treated = float(np.mean(gap_post**2))
+        floor = perfect_fit_floor(Y1_pre[: len(pre_times)], Y0_pre[:, : len(pre_times)])
         ratio_treated = (
-            post_mspe_treated / pre_mspe_treated if pre_mspe_treated > 1e-10 else np.inf
+            post_mspe_treated / pre_mspe_treated if pre_mspe_treated > floor else np.inf
         )
         placebo_ratios = np.array(
             [
-                (a**2) / m if m > 1e-10 else 0.0
+                (a**2) / m if m > floor else 0.0
                 for a, m in zip(placebo_atts, placebo_pre_mspes)
             ]
         )
@@ -369,8 +387,8 @@ def sparse_synth(
         "sparsity_ratio": round(sparsity_ratio, 4),
         "n_pre_periods": len(pre_times),
         "n_post_periods": len(post_times),
-        "pre_rmspe": round(pre_rmspe, 6),
-        "post_rmspe": round(post_rmspe, 6),
+        "pre_rmspe": pre_rmspe,
+        "post_rmspe": post_rmspe,
         "treatment_time": treatment_time,
         "treated_unit": treated_unit,
         "weights": weight_df,
@@ -449,6 +467,11 @@ def _coordinate_descent(
     """
     X = np.asarray(X)
     y = np.asarray(y)
+    if X.dtype == np.float64 and y.dtype == np.float64 and X.size:
+        # outcome of order one: a power of two leaves every digit of the
+        # sweep alone and makes its zero-column check independent of units
+        unit = pow2_scale(X)
+        X, y, lambda_pen = X / unit, y / unit, lambda_pen / unit**2
     # Precompute column norms
     col_norm_sq = np.sum(X**2, axis=0)  # (J,)
     compiled = (
@@ -559,16 +582,13 @@ def _constrained_lasso_weights(
     """
     L1-penalised weights with simplex constraints (w >= 0, sum(w) = 1).
 
-    Uses SLSQP to solve the constrained problem:
         min_w  0.5 * ||Y1_pre - Y0_pre.T @ w||^2  +  lambda_w * ||w||_1
         s.t.   w_j >= 0,  sum(w) = 1
 
-    Since w >= 0, ||w||_1 = sum(w) = 1, so the L1 penalty is constant
-    and acts only through the regularisation path: larger lambda_w
-    pushes the solution towards the simplex corner (sparse).
-    We keep the penalty in the objective to produce different solutions
-    along the regularisation path (the constant shifts the level but
-    the gradient still matters for SLSQP).
+    On the simplex ||w||_1 = 1, so the penalty is a constant: the solution
+    is the simplex-constrained least-squares fit for every ``lambda_w``,
+    and it is computed exactly as such. (The weights are sparse because of
+    the simplex, not because of the penalty.)
 
     Parameters
     ----------
@@ -580,28 +600,7 @@ def _constrained_lasso_weights(
     -------
     w : (J,) sparse, non-negative weight vector summing to 1.
     """
-    J = Y0_pre.shape[0]
-    X = Y0_pre.T  # (P, J)
-    y = Y1_pre  # (P,)
-
-    def objective(w: np.ndarray) -> float:
-        r = y - X @ w
-        return 0.5 * float(r @ r) + lambda_w * float(np.sum(w))
-
-    def gradient(w: np.ndarray) -> np.ndarray:
-        return np.asarray(-X.T @ (y - X @ w) + lambda_w * np.ones(J))
-
-    w0 = np.ones(J) / J
-    res = optimize.minimize(
-        objective,
-        w0,
-        jac=gradient,
-        method="SLSQP",
-        bounds=[(0.0, None)] * J,
-        constraints={"type": "eq", "fun": lambda w: np.sum(w) - 1.0},
-        options={"maxiter": 2000, "ftol": 1e-12},
-    )
-    return np.asarray(res.x)
+    return solve_simplex_weights(Y1_pre, Y0_pre.T)
 
 
 def _joint_optimization(
@@ -669,7 +668,7 @@ def _joint_optimization(
         # then normalise.
         raw_V = np.maximum(resid_sq - lambda_v * 0.5, 0.0)
         v_norm = np.linalg.norm(raw_V)
-        if v_norm > 1e-10:
+        if v_norm > 1e-12 * float(np.max(resid_sq)):
             V = raw_V / v_norm
         else:
             V = np.ones(P) / np.sqrt(P)
@@ -721,7 +720,8 @@ def _cv_lambda(
     y_mean = Y0_pre.mean(axis=0)
     X_all = Y0_pre.T  # (P, J)
     lambda_max = float(np.max(np.abs(X_all.T @ y_mean))) / P
-    lambda_max = max(lambda_max, 1e-3)
+    if lambda_max <= 0.0:  # all donors zero in every pre-period
+        lambda_max = 1.0
     lambdas = np.logspace(
         np.log10(lambda_max),
         np.log10(lambda_max * lambda_min_ratio),

@@ -457,7 +457,11 @@ def _dispatch_synth_impl(
         SCM variant:
 
         * ``'classic'`` — Standard SCM (Abadie et al. 2010).
-        * ``'penalized'`` / ``'ridge'`` — SCM with ridge penalty.
+        * ``'penalized'`` / ``'ridge'`` — SCM with ridge penalty
+          ``penalization * ||w||^2`` in squared units of the matched
+          outcomes. With ``penalization=0`` the default is used: 0.01 times
+          the variance of the donors' pre-treatment outcomes around their
+          means (0.01 when covariates are matched on, which are rescaled).
         * ``'demeaned'`` — De-meaned SCM (Ferman & Pinto 2021).
         * ``'detrended'`` — De-trended SCM (Ferman & Pinto 2021).
         * ``'unconstrained'`` — No sign/sum constraints
@@ -578,6 +582,12 @@ def _dispatch_synth_impl(
 
     Notes
     -----
+    .. versionchanged:: 1.61.0
+        Estimates, intervals and p-values do not depend on the units of the
+        outcome any more. Fixed tolerances and a fixed threshold for a
+        "perfect" pre-treatment fit changed the placebo p-value of outcomes
+        that are small shares.
+
     Run ``sp.synth_compare(...)`` to run every method at once and compare
     point estimates, pre-RMSPE, and placebo p-values side by side.
 
@@ -795,9 +805,12 @@ def _dispatch_synth_impl(
                 alternative_functions=["sp.synth"],
             )
 
+        default_ridge = False
         if method in ("penalized", "ridge") and penalization == 0.0:
+            l2_penalty = kwargs.pop("l2_penalty", None)
+            default_ridge = l2_penalty is None
             penalization = _require_nonnegative_float(
-                kwargs.pop("l2_penalty", 0.01), "l2_penalty"
+                0.01 if l2_penalty is None else l2_penalty, "l2_penalty"
             )
         special_predictors = kwargs.pop("special_predictors", None)
         v_method = kwargs.pop("v_method", "auto")
@@ -855,7 +868,7 @@ def _dispatch_synth_impl(
 
         def build(*, treatment_time: Any = treatment_time, drop_unit: Any = None):
             frame = data if drop_unit is None else data[data[unit] != drop_unit]
-            return SyntheticControl(
+            scm = SyntheticControl(
                 data=frame,
                 outcome=outcome,
                 unit=unit,
@@ -874,6 +887,9 @@ def _dispatch_synth_impl(
                 mspe_period=mspe_period,
                 custom_v=custom_v,
             )
+            if default_ridge:
+                scm.use_default_ridge()
+            return scm
 
         if bias_correct is None:
             if bias_penalty is not None or bias_placebo is not None:
@@ -2060,6 +2076,25 @@ class SyntheticControl:
     # Estimation
     # ------------------------------------------------------------------
 
+    def use_default_ridge(self) -> None:
+        """Set the ridge penalty to its default, 0.01 on predictors of unit
+        variance.
+
+        Predictors that are rescaled before the weights are fitted already
+        have order one; pre-treatment outcomes are matched on in their own
+        units, and the penalty is then 0.01 times their variance.
+        """
+        from ._core import default_ridge_penalty
+
+        rescaled = (
+            self._has_predictors
+            or self.standardize_predictors
+            or self._custom_v is not None
+        )
+        self.penalization = (
+            0.01 if rescaled else default_ridge_penalty(self.Y_donors[self.pre_mask])
+        )
+
     def _should_run_nested(self) -> bool:
         """Decide whether to run the outer V optimization."""
         if self.v_method in ("equal", "regression"):
@@ -2085,6 +2120,8 @@ class SyntheticControl:
         -------
         CausalResult
         """
+        from ._core import perfect_fit_floor, report_rmspe
+
         Y_pre_treated = self.Y_treated[self.mspe_mask]
         Y_pre_donors = self.Y_donors[self.mspe_mask]
 
@@ -2126,9 +2163,14 @@ class SyntheticControl:
         pre_mspe = float(np.mean(gap_pre**2))
 
         # --- Placebo inference ---
+        # One threshold for "exact pre-treatment fit", the same for the
+        # treated unit and every placebo.
+        fit_floor = perfect_fit_floor(
+            self.Y_treated[self.pre_mask], self.Y_donors[self.pre_mask]
+        )
         post_mspe = float(np.mean(gap_post**2))
         ratio_treated = (
-            np.sqrt(post_mspe) / np.sqrt(pre_mspe) if pre_mspe > 1e-10 else np.inf
+            np.sqrt(post_mspe) / np.sqrt(pre_mspe) if pre_mspe > fit_floor else np.inf
         )
 
         placebo_result: Dict[str, Any] = {}
@@ -2156,6 +2198,7 @@ class SyntheticControl:
                 self.pre_mask,
                 self.post_mask,
                 alpha=self.alpha,
+                floor=fit_floor,
             )
         else:
             ci_permutation = None
@@ -2234,7 +2277,14 @@ class SyntheticControl:
             if np.isfinite(float(item.get("loss", np.inf)))
         ]
         best_start_loss = min(finite_losses) if finite_losses else np.nan
-        loss_tol = max(1e-6, abs(best_start_loss) * 1e-4) if finite_losses else np.nan
+        # 1e-4 of the best loss, and when that is (close to) zero 1e-9 of the
+        # variation of the outcome the loss is measured on.
+        pre_variation = float(np.sum((Y_pre_treated - Y_pre_treated.mean()) ** 2))
+        loss_tol = (
+            max(1e-9 * pre_variation, abs(best_start_loss) * 1e-4)
+            if finite_losses
+            else np.nan
+        )
         weight_class_l1_tol = 1e-4
         near_best_weights = []
         for item in start_diagnostics:
@@ -2368,8 +2418,8 @@ class SyntheticControl:
             "n_donors": len(self.donor_units),
             "n_pre_periods": int(self.pre_mask.sum()),
             "n_post_periods": int(self.post_mask.sum()),
-            "pre_treatment_mspe": round(pre_mspe, 6),
-            "pre_treatment_rmse": round(np.sqrt(pre_mspe), 6),
+            "pre_treatment_mspe": report_rmspe(pre_mspe, fit_floor, root=False),
+            "pre_treatment_rmse": report_rmspe(pre_mspe, fit_floor, root=True),
             "penalization": self.penalization,
             "treatment_time": self.treatment_time,
             "treated_unit": self.treated_unit,
@@ -2475,6 +2525,8 @@ class SyntheticControl:
             gaps : np.ndarray (T, n_placebos)
             units : list
         """
+        from ._core import perfect_fit_floor
+
         atts: List[float] = []
         pre_mspes: List[float] = []
         post_mspes: List[float] = []
@@ -2493,6 +2545,9 @@ class SyntheticControl:
             "mspe_mask": self.mspe_mask,
             "has_predictors": self._has_predictors,
             "run_nested": self._should_run_nested(),
+            "fit_floor": perfect_fit_floor(
+                self.Y_treated[self.pre_mask], self.Y_donors[self.pre_mask]
+            ),
         }
         n_placebos = len(self.donor_units)
         n_workers = min(self.n_jobs, n_placebos)
@@ -2599,6 +2654,7 @@ def _placebo_one(
     has_predictors: bool,
     run_nested: bool,
     mspe_mask: Optional[np.ndarray] = None,
+    fit_floor: float = 0.0,
 ) -> Dict[str, Any]:
     """Fit the in-space placebo for donor ``i`` (column ``i + 1``).
 
@@ -2643,7 +2699,9 @@ def _placebo_one(
         post_mspe_p = float(np.mean(gap_p[post_mask] ** 2))
         att_p = float(np.mean(gap_p[post_mask]))
         ratio_p = (
-            np.sqrt(post_mspe_p) / np.sqrt(pre_mspe_p) if pre_mspe_p > 1e-10 else 0.0
+            np.sqrt(post_mspe_p) / np.sqrt(pre_mspe_p)
+            if pre_mspe_p > fit_floor
+            else 0.0
         )
     except Exception as exc:
         return {"ok": False, "error_type": type(exc).__name__, "message": str(exc)}

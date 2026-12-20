@@ -224,7 +224,7 @@ def multi_outcome_synth(
             # Standardise using pre-treatment control data
             mu = np.mean(y0_pre)
             sigma = np.std(y0_pre)
-            sigma = sigma if sigma > 1e-12 else 1.0
+            sigma = sigma if sigma > _constant_sd(y0_pre) else 1.0
             means[oc] = mu
             stds[oc] = sigma
             y1_pre = (y1_pre - mu) / sigma
@@ -324,7 +324,7 @@ def multi_outcome_synth(
                     if standardize:
                         mu = np.mean(y0p)
                         sigma = np.std(y0p)
-                        sigma = sigma if sigma > 1e-12 else 1.0
+                        sigma = sigma if sigma > _constant_sd(y0p) else 1.0
                         p_Y1_pres[oc] = (y1p - mu) / sigma
                         p_Y0_pres[oc] = (y0p - mu) / sigma
                     else:
@@ -480,6 +480,11 @@ def multi_outcome_synth(
 # ====================================================================== #
 #  Internal helpers
 # ====================================================================== #
+
+
+def _constant_sd(block: np.ndarray) -> float:
+    """Standard deviation a constant block can show from rounding alone."""
+    return float(8.0 * np.finfo(np.float64).eps * np.max(np.abs(block)))
 
 
 def _scm_weights(

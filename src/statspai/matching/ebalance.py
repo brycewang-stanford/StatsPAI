@@ -30,6 +30,7 @@ from ..core._validate import require_binary_treatment
 from ..core._validate import treatment_as_float as _treatment_as_float
 from ..core.results import CausalResult
 from ._ebalance_se import ebalance_mestimation_se
+from .match import mean_decimals
 
 
 @records_call("ebalance")
@@ -187,6 +188,12 @@ def ebalance(
     ``model_info['weights_fallback']`` is set to True.
 
     See Hainmueller (2012, *Political Analysis*).
+
+    .. versionchanged:: 1.61.0
+        The standard error with ``moments=2`` or ``3`` is right for covariates
+        in large units. The second and third powers of a covariate in dollars
+        are up to 1e14 times the constant, and least squares dropped the smaller
+        columns when it recovered the multipliers. The estimate is unchanged.
     """
     from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -521,8 +528,12 @@ def _drop_redundant(
     for j, power in spec:
         col = X[:, j] ** power
         scale = float(np.linalg.norm(col - col.mean()))
+        if scale == 0.0:
+            dropped.append((j, power))
+            continue
+        col = (col - col.mean()) / scale
         resid = col - basis @ np.linalg.lstsq(basis, col, rcond=None)[0]
-        if scale == 0.0 or np.linalg.norm(resid) <= 1e-9 * scale:
+        if np.linalg.norm(resid) <= 1e-9:
             dropped.append((j, power))
             continue
         kept.append((j, power))
@@ -698,21 +709,23 @@ def _balance_check(
         mean_t_w = mean_t if w_t is None else np.average(X_t[:, j], weights=w_t)
 
         sd_pooled = np.sqrt((np.var(X_t[:, j], ddof=1) + np.var(X_c[:, j], ddof=1)) / 2)
-        sd_pooled = max(sd_pooled, 1e-10)
+        size = max(np.abs(X_t[:, j]).max(), np.abs(X_c[:, j]).max())
+        sd_pooled = max(sd_pooled, 1e-10 * size) or 1.0
+        digits = mean_decimals(sd_pooled)
 
         smd_before = (mean_t - mean_c_raw) / sd_pooled
         smd_after = (mean_t_w - mean_c_w) / sd_pooled
 
         row = {
             "covariate": cov,
-            "mean_treated": round(mean_t, 4),
-            "mean_control_raw": round(mean_c_raw, 4),
-            "mean_control_balanced": round(mean_c_w, 4),
+            "mean_treated": round(mean_t, digits),
+            "mean_control_raw": round(mean_c_raw, digits),
+            "mean_control_balanced": round(mean_c_w, digits),
             "smd_before": round(smd_before, 4),
             "smd_after": round(smd_after, 4),
         }
         if w_t is not None:
-            row["mean_treated_balanced"] = round(mean_t_w, 4)
+            row["mean_treated_balanced"] = round(mean_t_w, digits)
         rows.append(row)
 
     return pd.DataFrame(rows)

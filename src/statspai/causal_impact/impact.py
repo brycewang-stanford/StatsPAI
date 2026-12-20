@@ -116,6 +116,12 @@ def causal_impact(
     AR(1) state-space model, not the Bayesian local-level + spike-and-slab
     model of R ``CausalImpact``; the numbers are not comparable one for one.
 
+    .. versionchanged:: 1.61.0
+        The thresholds below which a residual counts as rounding error are
+        relative to the series. They were fixed at 1e-10, so a series of small
+        shares (residual standard deviation below 1e-5) was fitted without its
+        autocorrelation and its effects changed with the unit.
+
     Examples
     --------
     Effect of an intervention introduced at week 40, recovered against a
@@ -438,7 +444,9 @@ class CausalImpactEstimator:
         # Relative effect
         post_pred_mean = float(np.mean(Y_pred[self.post_mask]))
         relative_effect = (
-            avg_effect / post_pred_mean if abs(post_pred_mean) > 1e-10 else np.nan
+            avg_effect / post_pred_mean
+            if abs(post_pred_mean) > 1e-10 * float(np.abs(Y_actual).max())
+            else np.nan
         )
 
         # P-value (two-sided, against zero effect)
@@ -547,11 +555,17 @@ class CausalImpactEstimator:
             beta = np.array([np.mean(Y_pre)])
             residuals = Y_pre - beta[0]
 
+        # A residual of this size is rounding error of the series: the fit is
+        # exact. Relative, so that a series of small shares is not taken for
+        # one without noise.
+        rounding = 8.0 * float(np.finfo(float).eps) * float(np.abs(Y_pre).max())
+        rounding = max(float(rounding), 1e-150)
+
         # Estimate AR(1) on residuals for local level dynamics
         if n > 2:
             r_lag = residuals[:-1]
             r_lead = residuals[1:]
-            if np.var(r_lag) > 1e-10:
+            if np.std(r_lag) > rounding:
                 rho = float(np.corrcoef(r_lag, r_lead)[0, 1])
                 rho = float(np.clip(rho, -0.99, 0.99))
             else:
@@ -568,8 +582,8 @@ class CausalImpactEstimator:
         return {
             "beta": beta,
             "rho": rho,
-            "sigma_obs": max(sigma_obs, 1e-10),
-            "sigma_state": max(sigma_state, 1e-10),
+            "sigma_obs": max(sigma_obs, rounding),
+            "sigma_state": max(sigma_state, rounding),
             "last_residual": residuals[-1] if len(residuals) > 0 else 0.0,
             "n_covariates": X_pre.shape[1] if X_pre is not None else 0,
         }

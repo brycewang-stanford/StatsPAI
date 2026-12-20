@@ -34,7 +34,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from ..core.results import CausalResult
-from ._core import placebo_rank_pvalue
+from ._core import perfect_fit_floor, placebo_rank_pvalue
 from ._core import solve_simplex_weights as _solve_weights
 
 
@@ -86,6 +86,13 @@ def demeaned_synth(
     Returns
     -------
     CausalResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        A pre-treatment fit counts as exact relative to the variance of the
+        outcomes. The fixed 1e-10 took every fit of a small outcome for exact,
+        which changed the permutation p-value.
 
     Examples
     --------
@@ -233,9 +240,10 @@ def demeaned_synth(
         # Abadie-Diamond-Hainmueller post/pre MSPE ratio, computed the SAME
         # way for the treated unit and every placebo.
         post_mspe = float(np.mean(gap_post**2))
-        ratio_treated = _mspe_ratio(post_mspe, pre_mspe)
+        floor = perfect_fit_floor(Y_treated[pre_mask], Y_donors[pre_mask])
+        ratio_treated = _mspe_ratio(post_mspe, pre_mspe, floor)
         placebo_ratios = [
-            _mspe_ratio(post_m, pre_m)
+            _mspe_ratio(post_m, pre_m, floor)
             for post_m, pre_m in zip(placebo_post_mspes, placebo_pre_mspes)
         ]
         pvalue = placebo_rank_pvalue(ratio_treated, placebo_ratios)
@@ -309,9 +317,9 @@ def demeaned_synth(
     )
 
 
-def _mspe_ratio(post_mspe: float, pre_mspe: float) -> float:
+def _mspe_ratio(post_mspe: float, pre_mspe: float, floor: float) -> float:
     """Post/pre MSPE ratio; a perfect pre-fit gives ``+inf`` for any unit."""
-    if pre_mspe > 1e-10:
+    if pre_mspe > floor:
         return post_mspe / pre_mspe
     return np.inf if post_mspe > 0 else 0.0
 

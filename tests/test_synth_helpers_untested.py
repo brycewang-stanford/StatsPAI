@@ -90,7 +90,7 @@ def test_synth_variants_recover_effect(base_kwargs, fn_name):
 
 
 def test_robust_and_demeaned_numeric_contracts(base_kwargs):
-    robust = sp.robust_synth(**base_kwargs)
+    robust = sp.robust_synth(**base_kwargs, l2_penalty=0.01)
     demeaned = sp.demeaned_synth(**base_kwargs)
     np.testing.assert_allclose(
         [robust.estimate, robust.se, robust.ci[0], robust.ci[1]],

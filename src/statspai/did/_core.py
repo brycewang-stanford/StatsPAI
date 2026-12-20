@@ -270,8 +270,36 @@ _MULTIPLIERS = {
 }
 
 #: Smallest standard error reported for a column whose bootstrap
-#: distribution has zero spread, so that t statistics stay finite.
+#: distribution has zero spread, so that t statistics stay finite. It is
+#: multiplied by the largest influence value, so it has the outcome's unit.
 _SE_FLOOR = 1e-12
+
+
+def scaled_pinv(left: np.ndarray, right: np.ndarray) -> np.ndarray:
+    """``pinv(left' right)`` for two versions of one design (say ``WX``, ``X``).
+
+    The columns are divided by powers of two first, so that a regressor in
+    small units does not fall below the pseudo-inverse's cut-off, which is
+    relative to the largest column.
+    """
+    size = np.abs(right).max(axis=0, initial=0.0)
+    ok = np.isfinite(size) & (size > 0)
+    unit = np.where(ok, 2.0 ** np.floor(np.log2(np.where(ok, size, 1.0))), 1.0)
+    inner = np.linalg.pinv((left / unit).T @ (right / unit))
+    return np.asarray(inner / np.outer(unit, unit), dtype=float)
+
+
+def varying_columns(x: np.ndarray) -> np.ndarray:
+    """Mask of the columns of ``x`` that are not constant up to rounding.
+
+    The spread is compared with the size of the column, so that a covariate
+    measured in small units (a share, a rate per million) is not mistaken for
+    a constant.
+    """
+    x = np.asarray(x, dtype=float)
+    if x.shape[0] == 0:
+        return np.zeros(x.shape[1], dtype=bool)
+    return np.asarray(np.std(x, axis=0) > 1e-10 * np.abs(x).max(axis=0))
 
 
 def multiplier_bootstrap(
@@ -319,7 +347,8 @@ def multiplier_bootstrap(
     Returns
     -------
     se : ndarray
-        ``(K,)`` bootstrap standard errors (``1e-12`` for a column whose
+        ``(K,)`` bootstrap standard errors (``1e-12`` times the largest
+        influence value for a column whose
         bootstrap draws have no spread).
     crit : float
         Critical value of the uniform band, never below the pointwise
@@ -381,7 +410,9 @@ def multiplier_bootstrap(
     crit = crit if np.isnan(crit) else max(crit, z_point)
 
     se = sigma / root_n
-    se = np.where(se > _SE_FLOOR, se, np.where(np.isnan(se), np.nan, _SE_FLOOR))
+    finite = np.abs(contrib[np.isfinite(contrib)])
+    floor = _SE_FLOOR * (float(finite.max(initial=0.0)) or 1.0)
+    se = np.where(se > floor, se, np.where(np.isnan(se), np.nan, floor))
     return se, crit
 
 

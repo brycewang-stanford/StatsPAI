@@ -127,8 +127,13 @@ class GenMatchResult(ResultProtocolMixin):
 
 
 def _standardised_diff(x_t: np.ndarray, x_c: np.ndarray) -> float:
-    pooled = np.sqrt(0.5 * (np.var(x_t, ddof=1) + np.var(x_c, ddof=1) + 1e-12))
-    return float((x_t.mean() - x_c.mean()) / pooled)
+    gap = float(x_t.mean() - x_c.mean())
+    pooled = float(np.sqrt(0.5 * (np.var(x_t, ddof=1) + np.var(x_c, ddof=1))))
+    rounding = 1e-12 * max(float(np.abs(x_t).max()), float(np.abs(x_c).max()))
+    if pooled <= rounding:
+        # no spread in either group: no gap, or an infinite one
+        return 0.0 if abs(gap) <= rounding else float(np.sign(gap) * np.inf)
+    return gap / pooled
 
 
 def _ks_p(x_t: np.ndarray, x_c: np.ndarray, failures: Optional[list] = None) -> float:
@@ -162,7 +167,8 @@ def _match_with_weights(
     """
     X_all = np.vstack([X_t, X_c])
     mu = X_all.mean(axis=0, keepdims=True)
-    sd = X_all.std(axis=0, ddof=1, keepdims=True) + 1e-12
+    sd = X_all.std(axis=0, ddof=1, keepdims=True)
+    sd = np.where(sd > 1e-12 * np.abs(X_all).max(axis=0, keepdims=True), sd, 1.0)
     Xt = (X_t - mu) / sd
     Xc = (X_c - mu) / sd
     W = np.sqrt(np.clip(w, 0, None))
@@ -254,6 +260,11 @@ def genmatch(
     Degenerate Kolmogorov-Smirnov balance tests fall back to p=1.0 with
     a ``StatsPAIWarning``; failures in the final balance table are
     counted in ``result.detail['ks_test_failures']``.
+
+    .. versionchanged:: 1.61.0
+        The fixed 1e-12 added to every variance is gone; it moved the
+        standardised differences of a covariate with a standard deviation below
+        1e-3.
 
     Examples
     --------

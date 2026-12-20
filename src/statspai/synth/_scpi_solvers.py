@@ -31,6 +31,7 @@ import numpy as np
 from scipy import optimize
 
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
+from ._core import pow2_scale
 from ._scpi_insample import (  # noqa: F401  (re-exported for scpi.py and the tests)
     _min_linear_one_quad,
     _min_linear_two_quads,
@@ -63,6 +64,7 @@ def _min_l1_least_squares(Z: np.ndarray, A: np.ndarray) -> np.ndarray:
     w_mn = _least_squares_min_norm(Z, A)
     if np.linalg.matrix_rank(Z) == J:
         return w_mn
+    Z = Z / pow2_scale(Z)  # the LP solver's feasibility tolerance is absolute
     fitted = Z @ w_mn
     c = np.ones(2 * J)
     res = optimize.linprog(
@@ -166,7 +168,7 @@ def simplex_l2(Z: np.ndarray, A: np.ndarray, Q2: float) -> np.ndarray:
     def gap(mu: float) -> float:
         return float(np.linalg.norm(solve(mu)) - Q2)
 
-    hi = max(1.0, float(np.abs(H).max()))
+    hi = float(np.abs(H).max()) or 1.0
     while gap(hi) > 0:
         hi *= 4.0
         if hi > 1e30:  # pragma: no cover - uniform weights reach any Q2 > floor
@@ -300,6 +302,11 @@ def rq_fit(X: np.ndarray, y: np.ndarray, tau: float) -> np.ndarray:
     X = np.asarray(X, float)
     y = np.asarray(y, float)
     n, p = X.shape
+    # the LP solver's tolerances are absolute: solve with the outcome and each
+    # regressor at unit size and scale the coefficients back
+    y_size = pow2_scale(y)
+    x_size = np.array([pow2_scale(X[:, j]) for j in range(p)])
+    X, y = X / x_size, y / y_size
     cost = np.concatenate([np.zeros(2 * p), np.full(n, tau), np.full(n, 1.0 - tau)])
     A_eq = np.hstack([X, -X, np.eye(n), -np.eye(n)])
     res = optimize.linprog(
@@ -311,7 +318,8 @@ def rq_fit(X: np.ndarray, y: np.ndarray, tau: float) -> np.ndarray:
             recovery_hint="Check the out-of-sample design for missing or "
             "infinite values.",
         )
-    return np.asarray(res.x[:p] - res.x[p : 2 * p], dtype=float)
+    coef = np.asarray(res.x[:p] - res.x[p : 2 * p], dtype=float)
+    return np.asarray(coef * y_size / x_size, dtype=float)
 
 
 def rrq(X: np.ndarray, y: np.ndarray, taus: Any) -> np.ndarray:

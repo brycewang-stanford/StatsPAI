@@ -16,6 +16,7 @@ import numpy as np
 from scipy import optimize
 
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
+from ._core import pow2_scale
 from ._scpi_insample import (
     _EPS,
     _is_point,
@@ -292,6 +293,11 @@ def insample_solve(
     c = np.asarray(c, float)
     M = 0.5 * (np.asarray(M, float) + np.asarray(M, float).T)
     G = np.asarray(G, float)
+    # neither the feasible set nor the minimiser depends on the size of the
+    # objective or of the quadratic constraint
+    c = c / pow2_scale(c)
+    size = pow2_scale(M, G)
+    M, G = M / size, G / size
     w = np.asarray(geom["w"], float)
     J = len(c)
     kind = geom["kind"]
@@ -381,6 +387,9 @@ def insample_slsqp(
     if constr is not None:
         geom = geometry_from_constraint(geom, constr, lb, Q1, Q2)
     c = np.asarray(c, float)
+    c = c / pow2_scale(c)
+    size = pow2_scale(M, G)
+    M, G = np.asarray(M, float) / size, np.asarray(G, float) / size
     w = np.asarray(geom["w"], float)
     J = len(c)
     cons: List[Dict[str, Any]] = [

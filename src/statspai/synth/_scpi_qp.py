@@ -10,6 +10,7 @@ from typing import Optional, Tuple
 import numpy as np
 
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
+from ._core import pow2_scale
 
 
 def _sum_nullspace(m: int) -> np.ndarray:
@@ -80,6 +81,10 @@ def qp_bounded_sum(
     """
     H = 0.5 * (np.asarray(H, float) + np.asarray(H, float).T)
     f = np.asarray(f, float)
+    # the minimiser is the same for c H and c f: solve at unit size so that the
+    # stopping rules below do not depend on the units of the data
+    size = pow2_scale(H, f)
+    H, f = H / size, f / size
     lb = np.asarray(lb, float)
     finite = np.isfinite(lb)
     slack_room = float(total) - float(lb[finite].sum())

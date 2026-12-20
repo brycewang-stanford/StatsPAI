@@ -434,7 +434,7 @@ def did_had(
             )
 
         mean_dose = float(dose_k.mean())
-        if abs(mean_dose) < 1e-12:
+        if abs(mean_dose) <= 1e-12 * float(np.abs(dose_k).max()):
             raise ValueError(
                 f"horizon {h_rel}: the average dose is {mean_dose:.3g}, so "
                 "the effect per unit of treatment is not identified — "

@@ -50,6 +50,95 @@ from scipy import optimize
 from ..exceptions import ConvergenceFailure, DataInsufficient, MethodIncompatibility
 
 # ---------------------------------------------------------------------------
+# Units of the outcome
+# ---------------------------------------------------------------------------
+
+
+def pow2_scale(*arrays: Any) -> float:
+    """Power of two next to the largest absolute entry of the arrays.
+
+    Solvers divide their data by it, so that tolerances written for numbers
+    of order one hold in any unit of measurement. Dividing by a power of two
+    only changes exponents: it adds no rounding error. 1.0 when there is
+    nothing to scale (empty, all zero, or not finite).
+    """
+    top = 0.0
+    for a in arrays:
+        arr = np.asarray(a, dtype=np.float64)
+        if arr.size:
+            top = max(top, float(np.abs(arr).max()))
+    if not np.isfinite(top) or top <= 0.0:
+        return 1.0
+    return float(2.0 ** np.floor(np.log2(top)))
+
+
+def perfect_fit_floor(*pre_outcomes: Any) -> float:
+    """Pre-treatment MSPE at or below which a fit counts as exact.
+
+    ``1e-14`` times the variance of the pre-treatment outcomes of all units
+    (a root mean squared error of 1e-7 standard deviations), plus the
+    rounding error of the level. It moves with the square of the outcome's
+    unit, so whether a fit is "perfect" does not depend on whether the
+    outcome is in dollars or in millions of dollars.
+    """
+    y = np.concatenate([np.asarray(a, dtype=np.float64).ravel() for a in pre_outcomes])
+    y = y[np.isfinite(y)]
+    if y.size == 0:
+        return 0.0
+    rounding = 8.0 * np.finfo(np.float64).eps * float(np.abs(y).max())
+    return float(1e-14 * np.var(y) + rounding**2)
+
+
+def default_ridge_penalty(X: np.ndarray, multiple: float = 0.01) -> float:
+    """Default ridge penalty on donor weights, in squared outcome units.
+
+    ``multiple`` times the average squared deviation of the donors'
+    pre-treatment outcomes (``X`` is periods x donors) from their own
+    means: the penalty ``multiple`` on outcomes of unit variance, for any
+    unit of measurement. ``multiple`` itself when the donors do not vary.
+    """
+    X = np.asarray(X, dtype=np.float64)
+    var = float(np.mean((X - X.mean(axis=0)) ** 2))
+    return float(multiple * var) if var > 0.0 else float(multiple)
+
+
+def scale_covariates(
+    cov_treated: np.ndarray,
+    cov_donors: np.ndarray,
+    outcome_treated: np.ndarray,
+    outcome_donors: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Covariates (units x columns) on the scale of the outcome.
+
+    Each column is centred and divided by its standard deviation across
+    units, then multiplied by that of the pre-treatment outcomes, so that a
+    matching vector ``[outcomes | covariates]`` does not depend on the units
+    of either. A constant column contributes nothing.
+    """
+    c1 = np.asarray(cov_treated, dtype=np.float64).ravel()
+    c0 = np.asarray(cov_donors, dtype=np.float64)
+    both = np.vstack([c1[None, :], c0])
+    centre = both.mean(axis=0)
+    sd = both.std(axis=0)
+    rounding = 8.0 * np.finfo(np.float64).eps * np.abs(both).max(axis=0)
+    y = np.concatenate([np.ravel(outcome_treated), np.ravel(outcome_donors)])
+    factor = np.where(sd > rounding, np.std(y) / np.where(sd > 0, sd, 1.0), 0.0)
+    return (c1 - centre) * factor, (c0 - centre) * factor
+
+
+def report_rmspe(mspe: float, floor: float, *, root: bool) -> float:
+    """MSPE (or its root) as ``model_info`` reports it.
+
+    Six decimals as always, zero for an exact fit; a value below 0.01,
+    which six decimals would cut to a few digits or to zero, is kept whole.
+    """
+    value = float(np.sqrt(mspe)) if root else float(mspe)
+    if mspe <= floor:
+        return 0.0
+    return round(value, 6) if value >= 0.01 else value
+
+
+# ---------------------------------------------------------------------------
 # Basic simplex solver (inner W problem, reused across module)
 # ---------------------------------------------------------------------------
 
@@ -68,6 +157,8 @@ def _eq_bounded_lsq(C: np.ndarray, t: np.ndarray, lb: float, ub: float) -> np.nd
     leaves the box, and the bound with the most negative multiplier is
     released at a stationary point.
     """
+    unit = pow2_scale(C, t)
+    C, t = C / unit, t / unit
     n, J = C.shape
     # quadprog needs C'C positive definite (R errors otherwise). A rank-
     # deficient problem has a non-unique minimiser; a ridge of 1e-10 of the
@@ -157,6 +248,8 @@ def _simplex_lsq_optimum(
     the optimal face is a single point. ``None`` when the iteration does not
     finish or the optimality conditions cannot be verified.
     """
+    unit = pow2_scale(X, y)
+    X, y = X / unit, y / unit
     n, J = X.shape
     scale = max(1.0, 2.0 * float(np.abs(X.T @ y).max()))
     tol = 1e-10 * scale
@@ -269,6 +362,8 @@ def simplex_weights_unique(
         return None
     if w.min() < -1e-10 or abs(w.sum() - 1.0) > 1e-8:
         return None
+    unit = pow2_scale(X, y)
+    X, y, penalization = X / unit, y / unit, penalization / unit**2
     grad = -2.0 * X.T @ (y - X @ w) + 2.0 * penalization * w
     scale = max(1.0, float(np.abs(grad).max()) + 2.0 * float(np.abs(X.T @ y).max()))
     support = w > 1e-9
@@ -465,8 +560,12 @@ def solve_simplex_weights(
     # shape) can have a set of minimisers. A unique minimiser is returned
     # exactly; among several the minimum-norm one is. SLSQP is the fallback
     # if the exact method does not finish.
-    y_arr = np.asarray(y, dtype=np.float64).ravel()
-    X_arr = np.asarray(X, dtype=np.float64)
+    # All of it in units in which the largest entry is of order one.
+    y = np.asarray(y, dtype=np.float64).ravel()
+    X = np.asarray(X, dtype=np.float64)
+    unit = pow2_scale(X, y)
+    y, X, penalization = y / unit, X / unit, penalization / unit**2
+    y_arr, X_arr = y, X
     if penalization > 0:
         X_aug = np.vstack([X_arr, np.sqrt(penalization) * np.eye(J)])
         y_aug = np.concatenate([y_arr, np.zeros(J)])
@@ -483,10 +582,11 @@ def solve_simplex_weights(
                     stacklevel=2,
                 )
 
-        elif penalization == 0:
+        else:
             # Rank deficient. Outside the donors' hull the projection has
             # one representation and it is returned exactly; otherwise the
-            # minimum-norm minimiser is.
+            # minimum-norm minimiser is. That is also the limit of the
+            # ridge solution, so it covers a penalty below rounding error.
             w_exact = _exact_simplex_lsq(y_arr, X_arr)
             if w_exact is not None:
                 return w_exact
@@ -539,6 +639,8 @@ def polish_simplex_weights(y: np.ndarray, X: np.ndarray, w: np.ndarray) -> np.nd
     w = np.asarray(w, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64).ravel()
     X = np.asarray(X, dtype=np.float64)
+    unit = pow2_scale(X, y)
+    y, X = y / unit, X / unit
     support = np.flatnonzero(w > 1e-8)
     if support.size < 2 or support.size > X.shape[0]:
         return w
@@ -612,6 +714,7 @@ def placebo_inversion_ci(
     pre_mask: np.ndarray,
     post_mask: np.ndarray,
     alpha: float = 0.05,
+    floor: Optional[float] = None,
 ) -> Tuple[float, float]:
     """
     Confidence interval for a constant effect, by inverting the placebo test
@@ -643,6 +746,10 @@ def placebo_inversion_ci(
         (zeros when the treated unit is not in the placebo donor pools).
     pre_mask, post_mask : (T,) bool arrays
     alpha : float
+    floor : float, optional
+        Pre-treatment MSPE at or below which a fit counts as exact and the
+        unit is not used (:func:`perfect_fit_floor` of the pre-treatment
+        outcomes). ``None`` uses 1e-14 times the variance of the gaps.
 
     Returns
     -------
@@ -659,10 +766,20 @@ def placebo_inversion_ci(
     if G.ndim == 1:
         G = G.reshape(-1, 1)
     w = np.asarray(weight_on_treated, dtype=np.float64).ravel()
+    finite = np.isfinite(G).all(axis=0)
+    if floor is None:
+        floor = 1e-14 * float(np.var(np.append(G[:, finite].ravel(), g1)))
+    # Work in units of the treated unit's pre-treatment error, so that the
+    # tolerances below do not depend on the units of the outcome.
+    pre1 = float(np.mean(g1[pre_mask] ** 2))
+    if not np.isfinite(pre1) or pre1 <= floor or not finite.any():
+        return (float("nan"), float("nan"))
+    unit = pow2_scale(np.sqrt(pre1))
+    g1, G, floor = g1 / unit, G / unit, floor / unit**2
     pre1 = float(np.mean(g1[pre_mask] ** 2))
     pre_j = np.mean(G[pre_mask] ** 2, axis=0)
-    usable = np.isfinite(pre_j) & (pre_j > 1e-10) & np.isfinite(G).all(axis=0)
-    if not np.isfinite(pre1) or pre1 <= 1e-10 or not usable.any():
+    usable = np.isfinite(pre_j) & (pre_j > floor) & finite
+    if not usable.any():
         return (float("nan"), float("nan"))
     G, w, pre_j = G[:, usable], w[usable], pre_j[usable]
     n_units = G.shape[1] + 1
@@ -693,7 +810,7 @@ def placebo_inversion_ci(
     if not roots:
         return (-np.inf, np.inf) if count(0.0) >= need else (float("nan"),) * 2
     pts = np.unique(np.asarray(roots, dtype=np.float64))
-    span = max(1.0, float(pts[-1] - pts[0]))
+    span = max(1.0, float(pts[-1] - pts[0]), float(np.abs(pts).max()))
     lo: float = float("nan")
     hi: float = float("nan")
     if count(float(pts[0]) - span) >= need:
@@ -713,7 +830,7 @@ def placebo_inversion_ci(
         lo = float(accepted_lo.min()) if accepted_lo.size else float(pts[-1])
     if np.isnan(hi):
         hi = float(accepted_hi.max()) if accepted_hi.size else float(pts[0])
-    return (lo, hi)
+    return (lo * unit, hi * unit)
 
 
 # ---------------------------------------------------------------------------
@@ -770,7 +887,10 @@ def standardize_predictors(
     lo = combined.min(axis=1)
     hi = combined.max(axis=1)
     rng = hi - lo
-    scale = np.where(rng > 1e-12, rng, 1.0)
+    # constant up to rounding (relative, so that a predictor measured in
+    # very small units is not taken for a constant)
+    eps = 8.0 * np.finfo(np.float64).eps * np.abs(combined).max(axis=1)
+    scale = np.where(rng > eps, rng, 1.0)
     return X1 / scale, X0 / scale[:, None], scale
 
 
@@ -836,7 +956,7 @@ def _regression_v_init(
     try:
         beta, *_ = np.linalg.lstsq(X_stack, y_stack, rcond=None)
         v = beta**2
-        if v.sum() <= 1e-12 or not np.all(np.isfinite(v)):
+        if not np.all(np.isfinite(v)) or v.sum() <= 0.0:
             return np.ones(K)
         return np.asarray(K * v / v.sum())
     except np.linalg.LinAlgError:
@@ -1136,7 +1256,7 @@ def solve_synth_weights_adh(
     max_iter : int, default 500
         Max iterations for the outer loop.
     ftol : float, default 1e-10
-        Outer-loop tolerance.
+        Outer-loop tolerance, on an outcome rescaled to order one.
     penalization : float, default 0.0
         Ridge penalty passed to the inner W solver.  0 recovers the
         classical ADH problem.
@@ -1203,6 +1323,11 @@ def solve_synth_weights_adh(
         X1_s, X0_s = X1, X0
         scale = np.ones(K)
 
+    # The outer loss is in squared outcome units; the search runs on an
+    # outcome of order one, so that ``ftol`` means the same in any unit.
+    unit = pow2_scale(Z1, Z0)
+    Z1, Z0 = Z1 / unit, Z0 / unit
+
     # Hull membership is invariant to the positive row scaling above.
     in_hull, w_feasible = _hull_feasibility(X1_s, X0_s)
 
@@ -1215,8 +1340,8 @@ def solve_synth_weights_adh(
         if not certified:
             warnings.warn(
                 "Exact-balance SCM weights were not certified optimal "
-                f"(Frank-Wolfe gap {pf['fw_gap']:.3g} at loss "
-                f"{pf['loss']:.6g}); converged=False.",
+                f"(Frank-Wolfe gap {pf['fw_gap'] * unit**2:.3g} at loss "
+                f"{pf['loss'] * unit**2:.6g}); converged=False.",
                 RuntimeWarning,
                 stacklevel=3,
             )
@@ -1227,7 +1352,7 @@ def solve_synth_weights_adh(
         return {
             "w": w_pf,
             "v": V_id,
-            "loss": pf["loss"],
+            "loss": pf["loss"] * unit**2,
             "inner_loss": inner_loss_pf,
             "scale": scale,
             "n_starts": 0,
@@ -1237,7 +1362,7 @@ def solve_synth_weights_adh(
                 {
                     "start": "exact_balance",
                     "success": certified,
-                    "loss": pf["loss"],
+                    "loss": pf["loss"] * unit**2,
                     "inner_loss": inner_loss_pf,
                     "weights": w_pf,
                     "v": V_id,
@@ -1245,7 +1370,7 @@ def solve_synth_weights_adh(
             ],
             "in_predictor_hull": True,
             "v_identified": False,
-            "exact_balance_gap": pf["fw_gap"],
+            "exact_balance_gap": pf["fw_gap"] * unit**2,
         }
 
     # W(V) must be a function of V alone. When the inner minimiser is not
@@ -1300,7 +1425,7 @@ def solve_synth_weights_adh(
                 {
                     "start": start_name,
                     "success": bool(res.success),
-                    "loss": float(res.fun),
+                    "loss": float(res.fun) * unit**2,
                     "inner_loss": float(np.sum(V_start * inner_r_start**2)),
                     "weights": w_start,
                     "v": V_start,
@@ -1331,7 +1456,7 @@ def solve_synth_weights_adh(
         return {
             "w": w,
             "v": V,
-            "loss": float(r @ r),
+            "loss": float(r @ r) * unit**2,
             "inner_loss": float(np.sum(V * (X1_s - X0_s @ w) ** 2)),
             "scale": scale,
             "n_starts": 0,
@@ -1350,7 +1475,7 @@ def solve_synth_weights_adh(
     return {
         "w": w_opt,
         "v": V_opt,
-        "loss": float(r @ r),
+        "loss": float(r @ r) * unit**2,
         "inner_loss": float(np.sum(V_opt * inner_r**2)),
         "scale": scale,
         "n_starts": len(starts),

@@ -55,6 +55,7 @@ from ._core import multiplier_bootstrap as _core_multiplier_bootstrap
 from ._core import normalize_se_method as _normalize_se_method
 from ._core import parallel_trends_block as _pt_block
 from ._core import require_bool as _require_bool
+from ._core import varying_columns as _varying_columns
 from ._core import weight_influence as _weight_influence
 from ._cs_rcs import cs_repeated_cross_sections as _callaway_santanna_rcs
 from ._cs_rcs import gt_cells as _get_gt_pairs
@@ -656,6 +657,14 @@ def callaway_santanna(
     CausalResult
         Results with group-time ATTs, event study coefficients,
         pre-trend test, and all standard CausalResult methods.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        A covariate is left out of a cell when it is constant there up to
+        rounding. It used to be left out, silently, when its variance was below
+        1e-12, whatever its unit. The propensity logit rescales a covariate in very
+        small or very large units before the fit.
 
     Examples
     --------
@@ -2203,9 +2212,8 @@ def _estimate_single_att(
         else:
             x_sub = unit_info.loc[relevant, x_cols].values.astype(float)
         # Drop covariates with zero variance
-        var = np.var(x_sub, axis=0)
-        if np.any(var < 1e-12):
-            keep = var >= 1e-12
+        keep = _varying_columns(x_sub)
+        if not keep.all():
             if keep.sum() == 0:
                 x_sub = None
             else:
@@ -3034,7 +3042,13 @@ def _estimate_pscore(
     try:
         import statsmodels.api as sm
 
-        x_const = sm.add_constant(x)
+        # Newton's ridge and stopping rule are absolute numbers, so a covariate
+        # in very small or large units is divided by a power of two first. The
+        # fitted p(X) does not depend on it; ordinary units are left alone.
+        size = np.abs(x).max(axis=0)
+        far = (size > 0) & ((size < 2.0**-8) | (size > 2.0**20))
+        unit = np.where(far, 2.0 ** np.round(np.log2(np.where(far, size, 1.0))), 1.0)
+        x_const = sm.add_constant(x / unit)
         if weighted:
             glm = sm.GLM(
                 d,

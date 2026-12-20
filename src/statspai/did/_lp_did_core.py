@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from ..exceptions import MethodIncompatibility
+from ._core import scaled_pinv as _scaled_pinv
 from .event_study import _outer_sum, _unsortable
 
 
@@ -332,7 +333,7 @@ def _ols_with_cluster_se(
     if n <= rank:
         return np.nan, None, 0
 
-    XtX_inv = np.linalg.pinv(X.T @ X)
+    XtX_inv = _scaled_pinv(X, X)
     beta = XtX_inv @ (X.T @ y)
     resid = y - X @ beta
 
@@ -461,7 +462,7 @@ def _equally_weighted_att(
             [(period == t).astype(float) for t in np.unique(period)] + [Z]
         )
         Xw = X * w[:, None]
-        bread = np.linalg.pinv(Xw[c0].T @ X[c0])
+        bread = _scaled_pinv(Xw[c0], X[c0])
         resid = y - X @ (bread @ (Xw[c0].T @ y[c0]))
         beta = float(w[~c0] @ resid[~c0] / n_treated)
         lever = X @ (bread @ (Xw[~c0].sum(axis=0) / n_treated))

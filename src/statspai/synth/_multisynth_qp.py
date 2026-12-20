@@ -30,6 +30,7 @@ from typing import List, Sequence
 import numpy as np
 
 from ..exceptions import ConvergenceFailure
+from ._core import pow2_scale
 
 __all__ = ["solve_multisynth_qp"]
 
@@ -52,6 +53,15 @@ def solve_multisynth_qp(
     J = len(xs)
     c_sep = (1.0 - nu) / (norm_sep * J)
     c_pool = nu / (norm_pool * J**2 * n_lags)
+    # Outcomes and objective of order one. Multiplying the objective (ridge
+    # included) by a constant leaves the weights alone; the optimality
+    # tolerances and the KKT systems, which put the curvature next to the
+    # ones of the adding-up constraint, are then the same in any unit.
+    unit = pow2_scale(*Ms, *xs)
+    xs = [x / unit for x in xs]
+    Ms = [M / unit for M in Ms]
+    size = pow2_scale(c_sep, c_pool)
+    c_sep, c_pool, lam = c_sep / size, c_pool / size, lam / unit**2 / size
     x_sum = np.sum(xs, axis=0)
     q = np.array([c_sep / ndims[j] for j in range(J)], dtype=float)
     cs = []

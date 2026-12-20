@@ -136,6 +136,12 @@ def staggered_synth(
         ``cohort_effects``, ``event_study`` (event-time ATT), the weight
         matrix, ``nu`` and the pooled / individual imbalance measures.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The weight solver works in units of the data. It used to stop with a
+        ``ConvergenceFailure`` for outcomes in the thousands.
+
     Examples
     --------
     >>> import statspai as sp

@@ -38,6 +38,7 @@ from scipy import stats
 from .._input_validation import check_columns
 from ..core.results import CausalResult
 from ._cite import bib_citation
+from ._core import perfect_fit_floor
 
 # sklearn is imported lazily inside the helpers that need it so that
 # ``import statspai`` doesn't pull ~245 sklearn submodules through this
@@ -106,6 +107,13 @@ def cluster_synth(
     Returns
     -------
     CausalResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        A pre-treatment fit counts as exact relative to the variance of the
+        outcomes, not below a fixed 1e-10, which changed the permutation p-value
+        of small outcomes.
     """
     # ------------------------------------------------------------------
     # 1. Validate inputs
@@ -580,6 +588,7 @@ def _run_placebos(
     units: List[Any] = []
 
     J = Y0_pre.shape[0]
+    fit_floor = perfect_fit_floor(Y0_pre, Y1_pre)
 
     # In-space placebo: omit the actual treated unit and iterate over the
     # donors only, cycling each donor as the pseudo-treated unit.
@@ -633,7 +642,9 @@ def _run_placebos(
             pre_mspe = float(np.mean(gap_pre**2))
             post_mspe = float(np.mean(gap_post**2))
             att_p = float(np.mean(gap_post))
-            ratio = np.sqrt(post_mspe) / np.sqrt(pre_mspe) if pre_mspe > 1e-10 else 0.0
+            ratio = (
+                np.sqrt(post_mspe) / np.sqrt(pre_mspe) if pre_mspe > fit_floor else 0.0
+            )
 
             atts.append(att_p)
             pre_rmspes.append(np.sqrt(pre_mspe))

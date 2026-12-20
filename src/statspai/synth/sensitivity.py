@@ -37,6 +37,7 @@ from scipy import stats
 
 from .._aliases import accepts_aliases
 from ..exceptions import MethodIncompatibility
+from ._core import perfect_fit_floor
 
 # ======================================================================
 # Internal helpers
@@ -676,11 +677,19 @@ def synth_rmspe_filter(
         standardize_predictors=standardize_predictors,
     )
     treated_pre_rmspe = treated_res["pre_rmse"]
+    # RMSPE at or below which a pre-treatment fit counts as exact
+    exact_fit = float(
+        np.sqrt(
+            perfect_fit_floor(
+                data.loc[data[time] < treatment_time, outcome].to_numpy(dtype=float)
+            )
+        )
+    )
     gap_post_treated = treated_res["gap"][treated_res["post_mask"]]
     post_mspe_treated = float(np.mean(gap_post_treated**2))
     ratio_treated = (
         np.sqrt(post_mspe_treated) / treated_pre_rmspe
-        if treated_pre_rmspe > 1e-10
+        if treated_pre_rmspe > exact_fit
         else np.inf
     )
 
@@ -716,7 +725,9 @@ def synth_rmspe_filter(
         gap_post_p = pres["gap"][pres["post_mask"]]
         post_mspe_p = float(np.mean(gap_post_p**2))
         pre_rmspe_p = pres["pre_rmse"]
-        ratio_p = np.sqrt(post_mspe_p) / pre_rmspe_p if pre_rmspe_p > 1e-10 else np.inf
+        ratio_p = (
+            np.sqrt(post_mspe_p) / pre_rmspe_p if pre_rmspe_p > exact_fit else np.inf
+        )
         placebo_info.append({"unit": d, "pre_rmspe": pre_rmspe_p, "ratio": ratio_p})
     _warn_dropped("in-space placebo", failed, len(donors))
 

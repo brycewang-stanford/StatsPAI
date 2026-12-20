@@ -253,10 +253,10 @@ def _initial_fit_iterative(
     """The same fit as :func:`_initial_fit` without the dummy design.
 
     The fixed effects are solved by alternating between the unit and the
-    period means over the untreated cells (to 1e-12), and the covariate
-    slopes by Frisch-Waugh-Lovell on the residualised columns. On a panel
-    where every unit and every period has an untreated cell this is the
-    least-squares fit of the dense path. A unit (period) with no untreated
+    period means over the untreated cells (to 1e-12 of the largest value),
+    and the covariate slopes by Frisch-Waugh-Lovell on the residualised
+    columns. On a panel where every unit and every period has an untreated
+    cell this is the least-squares fit of the dense path. A unit (period) with no untreated
     cell has no identified effect and is given the average one.
     """
     T, N = Y.shape
@@ -269,6 +269,7 @@ def _initial_fit_iterative(
     def _effects(V: np.ndarray) -> Tuple[float, np.ndarray, np.ndarray]:
         """Constant, unit and period effects of ``V`` on the untreated cells."""
         Vz = np.where(M, V, 0.0)
+        stop = 1e-12 * float(np.abs(Vz).max(initial=0.0))
         mu = float(Vz.sum() / max(M.sum(), 1))
         alpha, xi = np.zeros(N), np.zeros(T)
         for _ in range(10_000):
@@ -283,7 +284,7 @@ def _initial_fit_iterative(
                 new = np.divide(r, n_time, out=np.zeros(T), where=n_time > 0)
                 change = max(change, float(np.max(np.abs(new - xi), initial=0.0)))
                 xi = new
-            if change < 1e-12 or not (use_unit and use_time):
+            if change <= stop or not (use_unit and use_time):
                 break
         if use_unit and (n_unit == 0).any() and (n_unit > 0).any():
             alpha[n_unit == 0] = float(alpha[n_unit > 0].mean())
@@ -314,6 +315,21 @@ def _initial_fit_iterative(
     return Y0, beta0
 
 
+def _relative_change(step: np.ndarray, reference: np.ndarray) -> float:
+    """Norm of ``step`` as a share of the norm of ``reference``."""
+    size = float(np.linalg.norm(step))
+    base = float(np.linalg.norm(reference))
+    if base > 0.0:
+        return size / base
+    return 0.0 if size == 0.0 else np.inf
+
+
+def _has_factors(inner: Dict[str, Any], fit: np.ndarray) -> int:
+    """1 when the interactive part is more than rounding of the fit."""
+    part = float(np.abs(inner.get("FE_inter", np.zeros(1))).sum())
+    return int(part > 1e-12 * float(np.abs(fit).sum()))
+
+
 def _fe_ad_iter(Y, Y0, I, force, tol, max_iter):
     """fect ``fe_ad_iter`` (r = 0, no covariates)."""
     fit = Y0.copy()
@@ -329,7 +345,7 @@ def _fe_ad_iter(Y, Y0, I, force, tol, max_iter):
         YY = _e_adj(Y, fit, I)
         _, mu_Y, alpha_Y, xi_Y = _y_demean(YY, force)
         fit, mu, alpha, xi = _fe_add(alpha_Y, xi_Y, mu_Y, T, N, force)
-        dif = np.linalg.norm(fit - fit_old) / np.linalg.norm(fit_old)
+        dif = _relative_change(fit - fit_old, fit_old)
         fit_old = fit
         niter += 1
     e = _fe_adj(YY - fit, I)
@@ -356,7 +372,7 @@ def _fe_ad_covar_iter(X, xxinv, Y, Y0, I, beta0, force, tol, max_iter):
         inner = _ife(U, force, 0, 0, 0, 0.0)
         FE = inner["FE"]
         fit = covar_fit + FE
-        dif = np.linalg.norm(fit - fit_old) / np.linalg.norm(fit_old)
+        dif = _relative_change(fit - fit_old, fit_old)
         fit_old = fit
         niter += 1
     e = _fe_adj(YY - fit, I)
@@ -387,11 +403,11 @@ def _fe_ad_inter_iter(Y, Y0, I, force, mc, r, hard, lam, tol, max_iter):
         else:
             inner = _ife(YY, force, 1, 1, hard, lam)
         fit = inner["FE"]
-        dif = np.linalg.norm(fit - fit_old) / (np.linalg.norm(fit_old) + 1e-10)
+        dif = _relative_change(fit - fit_old, fit_old)
         if r > 0 and mc == 0 and "FE_inter" in inner:
             FE_inter_new = inner["FE_inter"]
             norm_inter = np.linalg.norm(FE_inter_use)
-            if norm_inter > 1e-10:
+            if norm_inter > 1e-12 * np.linalg.norm(fit):
                 dif_inter = np.linalg.norm(FE_inter_new - FE_inter_use) / norm_inter
                 dif = max(dif, dif_inter)
             FE_inter_use = FE_inter_new
@@ -405,7 +421,7 @@ def _fe_ad_inter_iter(Y, Y0, I, force, mc, r, hard, lam, tol, max_iter):
         "e": e,
         "alpha": inner["alpha"],
         "xi": inner["xi"],
-        "validF": int(np.abs(inner.get("FE_inter", np.zeros(1))).sum() >= 1e-10),
+        "validF": _has_factors(inner, fit),
     }
     if mc == 0:
         out.update(
@@ -436,11 +452,11 @@ def _fe_ad_inter_covar_iter(
         inner = _ife(U, force, mc, r, hard, lam)
         FE = inner["FE"]
         fit = covar_fit + FE
-        dif = np.linalg.norm(fit - fit_old) / (np.linalg.norm(fit_old) + 1e-10)
+        dif = _relative_change(fit - fit_old, fit_old)
         if r > 0 and mc == 0 and "FE_inter" in inner:
             FE_inter_new = inner["FE_inter"]
             norm_inter = np.linalg.norm(FE_inter_use)
-            if norm_inter > 1e-10:
+            if norm_inter > 1e-12 * np.linalg.norm(fit):
                 dif_inter = np.linalg.norm(FE_inter_new - FE_inter_use) / norm_inter
                 dif = max(dif, dif_inter)
             FE_inter_use = FE_inter_new
@@ -455,7 +471,7 @@ def _fe_ad_inter_covar_iter(
         "beta": beta,
         "alpha": inner["alpha"],
         "xi": inner["xi"],
-        "validF": int(np.abs(inner.get("FE_inter", np.zeros(1))).sum() >= 1e-10),
+        "validF": _has_factors(inner, fit),
     }
     if mc == 0:
         out.update(
@@ -486,7 +502,7 @@ def _inter_fe_core(
     YY = np.where(II == 1, Y, 0.0)
     p = 0 if X is None else X.shape[2]
     if p > 0:
-        keep = [k for k in range(p) if np.abs(X[:, :, k]).sum() >= 1e-5]
+        keep = [k for k in range(p) if np.abs(X[:, :, k]).sum() > 0.0]
         XX = X[:, :, keep] if len(keep) < p else X
         b0 = beta0[keep] if (len(keep) < p and beta0.shape[0] == p) else beta0
     else:

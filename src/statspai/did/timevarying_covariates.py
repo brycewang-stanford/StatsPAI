@@ -193,6 +193,12 @@ def did_timevarying_covariates(
         Aggregate ATT; ``detail`` carries per-(g, t) ATTs;
         ``model_info`` carries both aggregates.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        A covariate is left out of a cell when it is constant there up to
+        rounding; a variance below 1e-12 was the rule before, whatever the unit.
+
     Examples
     --------
     >>> import statspai as sp
@@ -486,8 +492,8 @@ def _compute_att_gt(
             dy_k = dy[keep]
             d_k = treated[keep].astype(float)
             x_k = xmat[keep]
-            var = np.var(x_k, axis=0)
-            x_k = x_k[:, var >= 1e-12] if np.any(var >= 1e-12) else None
+            varies = _dc.varying_columns(x_k)
+            x_k = x_k[:, varies] if varies.any() else None
             w_k = np.ones(len(dy_k), dtype=float)
             att_gt, se_gt, inf_local = estimate_cell(dy_k, d_k, x_k, w_k)
 

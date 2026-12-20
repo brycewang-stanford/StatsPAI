@@ -360,6 +360,10 @@ def did_forest(
     includes the covariance between the plug-in and correction terms (grf's
     ``average_treatment_effect`` reports the sum of the two variances).
 
+    .. versionchanged:: 1.61.0
+        The standard errors of the unit-level effects no longer become 0 for a
+        small outcome: a variance below 1e-10 was set to zero.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
@@ -465,8 +469,11 @@ def did_forest(
             recovery_hint="Code each unit's first treatment period on every row.",
         )
     x_var = units[x_cols].agg(lambda s: float(np.nanmax(s) - np.nanmin(s)))
-    if (x_var.to_numpy() > 1e-9).any():
-        bad = list(x_var.columns[(x_var.to_numpy() > 1e-9).any(axis=0)])
+    # float noise (a mean stored per row) is allowed, relative to the column
+    noise = 1e-9 * df[x_cols].abs().max().to_numpy(dtype=float)
+    varies = (x_var.to_numpy() > noise).any(axis=0)
+    if varies.any():
+        bad = list(x_var.columns[varies])
         raise MethodIncompatibility(
             f"did_forest(): covariate(s) {bad} vary within unit.",
             recovery_hint=(

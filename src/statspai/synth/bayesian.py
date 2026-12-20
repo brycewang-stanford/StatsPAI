@@ -35,6 +35,7 @@ import pandas as pd
 from scipy.special import gammaln
 
 from ..core.results import CausalResult
+from ._core import perfect_fit_floor
 
 # ====================================================================== #
 #  Public API
@@ -137,6 +138,16 @@ def bayesian_synth(
     an acceptance rate of ~0.35.  Samples are thinned by a factor of 2
     to reduce autocorrelation.
 
+    The outcome is divided by the treated unit's pre-treatment standard
+    deviation before sampling. The prior on the noise scale, InverseGamma(1,
+    1), refers to that unit.
+
+    .. versionchanged:: 1.61.0
+        The prior and the proposal scales were in units of the outcome:
+        with an outcome in the thousands the chains did not move (credible
+        intervals of width zero), with small shares the prior swamped the
+        data.
+
     References
     ----------
     Vives, J. and Martinez, A. (2024). "Bayesian Synthetic Control Methods."
@@ -192,7 +203,6 @@ def bayesian_synth(
     if covariates is not None and len(covariates) > 0:
         # Reference scale: pooled pre-treatment outcome SD (treated + donors).
         outcome_sd = float(np.std(np.concatenate([Y1_pre, Y0_pre.ravel()]), ddof=1))
-        outcome_sd = max(outcome_sd, 1e-12)
 
         for cov in covariates:
             cov_panel = data.pivot_table(index=unit, columns=time, values=cov)
@@ -203,7 +213,9 @@ def bayesian_synth(
             # Z-score the covariate block, then rescale to outcome's SD.
             block = np.concatenate([cov_treated, cov_donors.ravel()])
             mu = float(np.mean(block))
-            sd = max(float(np.std(block, ddof=1)), 1e-12)
+            sd = float(np.std(block, ddof=1))
+            if sd <= 8.0 * np.finfo(np.float64).eps * float(np.abs(block).max()):
+                sd = np.inf  # a constant covariate contributes nothing
             cov_treated = (cov_treated - mu) / sd * outcome_sd
             cov_donors = (cov_donors - mu) / sd * outcome_sd
 
@@ -217,6 +229,14 @@ def bayesian_synth(
     # ------------------------------------------------------------------
     # Run MCMC
     # ------------------------------------------------------------------
+    # Sampled on the outcome in units of the treated unit's own pre-treatment
+    # standard deviation, so that the prior on sigma and the proposal steps,
+    # which are absolute numbers, are weakly informative in any unit.
+    y_scale = float(np.std(Y1_pre[:T0]))
+    if y_scale <= np.sqrt(perfect_fit_floor(Y1_pre[:T0], Y0_pre[:, :T0])):
+        y_scale = float(np.std(np.concatenate([Y1_pre, Y0_pre.ravel()])))
+    y_scale = y_scale if y_scale > 0 else 1.0
+
     rng = np.random.default_rng(seed)
     chain_seeds = rng.integers(0, 2**31, size=n_chains)
 
@@ -226,15 +246,15 @@ def bayesian_synth(
 
     for c in range(n_chains):
         w_chain, sigma_chain, acc_rate = _mcmc_sampler(
-            Y1_pre=Y1_pre,
-            Y0_pre=Y0_pre,
+            Y1_pre=Y1_pre / y_scale,
+            Y0_pre=Y0_pre / y_scale,
             n_iter=n_iter,
             n_warmup=n_warmup,
             dirichlet_alpha=dirichlet_alpha,
             seed=int(chain_seeds[c]),
         )
         all_w_samples.append(w_chain)
-        all_sigma_samples.append(sigma_chain)
+        all_sigma_samples.append(sigma_chain * y_scale)
         acceptance_rates.append(acc_rate)
 
     # Stack chains: each is (n_post_warmup/thin, J) or (n_post_warmup/thin,)

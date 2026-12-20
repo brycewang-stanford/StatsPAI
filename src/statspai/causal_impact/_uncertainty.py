@@ -56,7 +56,7 @@ def _whiten(
     out = np.empty((G, n, m))
     logdet = np.zeros(G)
     for t in range(n):
-        F = np.maximum(P + s2e, 1e-12)
+        F = np.maximum(P + s2e, 1e-12)  # unit-scale covariance
         v = Z[t][None, :] - a
         out[:, t, :] = v / np.sqrt(F)[:, None]
         logdet += np.log(F)
@@ -87,7 +87,17 @@ def _reml_objective(
 
 
 def reml_ar1_noise(y: np.ndarray, X: np.ndarray) -> Dict[str, float]:
-    """REML fit of ``y = X b + u``, ``u`` AR(1) plus white noise."""
+    """REML fit of ``y = X b + u``, ``u`` AR(1) plus white noise.
+
+    ``y`` and the columns of ``X`` are scaled to order one for the search:
+    their units move the likelihood by a constant, and the optimiser's
+    stopping rule is relative to its value.
+    """
+    from ..synth._core import pow2_scale
+
+    unit = pow2_scale(y)
+    y = y / unit
+    X = X / np.array([pow2_scale(X[:, j]) for j in range(X.shape[1])])
     rho_g = np.linspace(-0.95, 0.95, 39)
     psi_g = np.linspace(0.0, 1.0, 21)
     R, Ps = np.meshgrid(rho_g, psi_g, indexing="ij")
@@ -108,7 +118,7 @@ def reml_ar1_noise(y: np.ndarray, X: np.ndarray) -> Dict[str, float]:
     th = res.x if res.fun <= nll[best] else x0
     rho, psi = float(th[0]), float(th[1])
     _, s2 = _reml_objective(y, X, np.array([rho]), np.array([psi]))
-    sigma2 = float(s2[0])
+    sigma2 = float(s2[0]) * unit**2
     return {
         "rho": rho,
         "sigma2_state": sigma2 * psi,

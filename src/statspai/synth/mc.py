@@ -131,6 +131,12 @@ def mc_synth(
     observed entries, combined with the previous imputation at missing
     entries, then rank-reduced by soft-thresholding the singular values.
 
+    .. versionchanged:: 1.61.0
+        The rank of the completed matrix and the grid of penalties no longer
+        depend on the unit of the outcome, and ``covariates`` are partialled out
+        by least squares (a fixed ridge of 1e-8 shrank the coefficient of a
+        covariate in small units).
+
     Examples
     --------
     >>> import statspai as sp
@@ -247,7 +253,7 @@ def mc_synth(
 
     # Rank of the penalised low-rank component
     S_full = sol["singular_values"]
-    eff_rank = int(np.sum(S_full > 1e-10))
+    eff_rank = int(np.sum(S_full > 1e-10 * max(float(S_full.max(initial=0.0)), 0.0)))
 
     # ------------------------------------------------------------------ #
     #  Placebo inference
@@ -426,11 +432,8 @@ def _cv_lambda(
     )
     s_max = S0[0] if len(S0) > 0 else 1.0
 
-    lambdas = np.logspace(
-        np.log10(max(s_max * 0.001, 1e-8)),
-        np.log10(s_max * 0.5),
-        num=15,
-    )
+    s_max = s_max if s_max > 0 else 1.0
+    lambdas = s_max * np.logspace(-3.0, np.log10(0.5), num=15)
 
     # Get indices of observed entries
     obs_rows, obs_cols = np.where(obs_mask)
@@ -508,8 +511,12 @@ def _partial_out_covariates(
     X = fit_data[covariates].values.astype(np.float64)
     y = fit_data[outcome].values.astype(np.float64)
 
-    XtX = X.T @ X + 1e-8 * np.eye(X.shape[1])
-    beta = np.linalg.solve(XtX, X.T @ y)
+    # Minimum-norm least squares on columns of unit length: a ridge added to
+    # X'X (1e-8 until 1.60.0) shrinks the slope of a covariate measured in
+    # large units.
+    length = np.sqrt(np.sum(X**2, axis=0))
+    length = np.where(length > 0, length, 1.0)
+    beta = np.linalg.lstsq(X / length, y, rcond=None)[0] / length
 
     # Residualise the full dataset
     data_res = data.copy()

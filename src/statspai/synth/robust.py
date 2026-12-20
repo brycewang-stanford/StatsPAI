@@ -41,7 +41,12 @@ from scipy import stats
 from .._aliases import accepts_aliases
 from ..core.results import CausalResult
 from ..exceptions import MethodIncompatibility
-from ._core import placebo_rank_pvalue, solve_simplex_weights
+from ._core import (
+    default_ridge_penalty,
+    perfect_fit_floor,
+    placebo_rank_pvalue,
+    solve_simplex_weights,
+)
 
 
 @accepts_aliases(id="unit", y="outcome")
@@ -55,7 +60,7 @@ def robust_synth(
     covariates: Optional[List[str]] = None,
     variant: Literal["unconstrained", "elastic_net", "penalized"] = "unconstrained",
     l1_penalty: float = 0.0,
-    l2_penalty: float = 0.01,
+    l2_penalty: Optional[float] = None,
     intercept: bool = True,
     placebo: bool = True,
     alpha: float = 0.05,
@@ -92,11 +97,15 @@ def robust_synth(
         ``(lambda, alpha)`` on the same data maps to
         ``l1 = 2 n lambda alpha`` (``n`` = pre-periods) once ``y`` is
         scaled to unit (1/n) standard deviation.
-    l2_penalty : float, default 0.01
+    l2_penalty : float, optional
         Ridge penalty ``l2_penalty * ||w||^2`` (glmnet:
-        ``l2 = n lambda (1 - alpha)``). ``0`` with ``l1_penalty=0`` is
-        ordinary least squares with an intercept — Doudchenko & Imbens'
-        unconstrained estimator, identical to
+        ``l2 = n lambda (1 - alpha)``), in squared units of the outcome.
+        The default is 0.01 times the variance of the donors' pre-treatment
+        outcomes around their own means, that is 0.01 for an outcome of
+        unit variance; ``model_info['l2_penalty']`` has the number used for
+        the treated unit, and each placebo fit takes that of its own donors.
+        ``0`` with ``l1_penalty=0`` is ordinary least squares with an
+        intercept — Doudchenko & Imbens' unconstrained estimator, identical to
         ``scpi::scest(w.constr = list(name = "ols"))`` on
         ``scdata(constant = TRUE)``.
     intercept : bool, default True
@@ -110,6 +119,14 @@ def robust_synth(
     Returns
     -------
     CausalResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The default ridge penalty follows the units of the outcome. It was
+        the number 0.01, which is negligible for an outcome in the hundreds
+        and shrinks every weight to zero for an outcome that is a small
+        share.
 
     Examples
     --------
@@ -158,6 +175,10 @@ def robust_synth(
     donor_cols = [donor_cols[i] for i in range(len(donor_cols)) if valid[i]]
     J = Y_donors.shape[1]
 
+    default_l2 = l2_penalty is None
+    if l2_penalty is None:
+        l2_penalty = default_ridge_penalty(Y_donors[pre_mask])
+
     # --- Solve weights ---
     weights, intercept_val = _solve_robust_weights(
         Y_treated[pre_mask],
@@ -193,7 +214,11 @@ def robust_synth(
                     Y_d[pre_mask],
                     variant=variant,
                     l1_penalty=l1_penalty,
-                    l2_penalty=l2_penalty,
+                    l2_penalty=(
+                        default_ridge_penalty(Y_d[pre_mask])
+                        if default_l2
+                        else l2_penalty
+                    ),
                     fit_intercept=(intercept and variant != "penalized"),
                 )
                 synth_p = Y_d @ w_p + int_p
@@ -208,9 +233,10 @@ def robust_synth(
         # Abadie-Diamond-Hainmueller post/pre MSPE ratio, computed the SAME
         # way for the treated unit and every placebo.
         post_mspe = float(np.mean(gap_post**2))
-        ratio_treated = _mspe_ratio(post_mspe, pre_mspe)
+        floor = perfect_fit_floor(Y_treated[pre_mask], Y_donors[pre_mask])
+        ratio_treated = _mspe_ratio(post_mspe, pre_mspe, floor)
         placebo_ratios = [
-            _mspe_ratio(post_m, pre_m)
+            _mspe_ratio(post_m, pre_m, floor)
             for post_m, pre_m in zip(placebo_post_mspes, placebo_pre_mspes)
         ]
         pvalue = placebo_rank_pvalue(ratio_treated, placebo_ratios)
@@ -290,9 +316,9 @@ def robust_synth(
     )
 
 
-def _mspe_ratio(post_mspe: float, pre_mspe: float) -> float:
+def _mspe_ratio(post_mspe: float, pre_mspe: float, floor: float) -> float:
     """Post/pre MSPE ratio; a perfect pre-fit gives ``+inf`` for any unit."""
-    if pre_mspe > 1e-10:
+    if pre_mspe > floor:
         return post_mspe / pre_mspe
     return np.inf if post_mspe > 0 else 0.0
 

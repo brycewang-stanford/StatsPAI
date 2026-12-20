@@ -23,6 +23,7 @@ from ..inference.wild_bootstrap import (
     _symmetric_boot_pvalue,
     _wild_weight_matrix,
 )
+from ._core import scaled_pinv as _scaled_pinv
 from ._lp_did_core import _effect_dummies
 
 __all__ = ["wild_lp_did"]
@@ -77,7 +78,7 @@ def wild_lp_did(
     other = np.column_stack([np.eye(period.max() + 1)[period], Z]) * root_w[:, None]
     y, d = y * root_w, d * root_w
 
-    bread = np.linalg.pinv(other.T @ other)
+    bread = _scaled_pinv(other, other)
     d = d - other @ (bread @ (other.T @ d))
     y = y - other @ (bread @ (other.T @ y))
     n_g = int(cluster.max()) + 1

@@ -344,6 +344,10 @@ def harvest_did(
     inverse-variance average over horizons, which has no counterpart in
     ``did`` (``aggte`` averages horizons equally).
 
+    .. versionchanged:: 1.61.0
+        The floor on the variances behind the inverse-variance weights is
+        relative (it was 1e-12, reached by an outcome in units of 1e-5).
+
     Examples
     --------
     >>> import statspai as sp
@@ -455,7 +459,7 @@ def harvest_did(
             "No post-treatment horizons in the harvest — extend `horizons`."
         )
     post = event_study.iloc[post_idx]
-    w_post = 1.0 / np.maximum(post["se"].to_numpy() ** 2, 1e-12)
+    w_post = _precision(post["se"].to_numpy())
     w_post_n = w_post / w_post.sum()
     agg = float(np.sum(w_post_n * post["att"].to_numpy()))
     agg_if = horizon_if[:, post_idx] @ w_post_n
@@ -563,12 +567,16 @@ def harvest_did(
     return _result
 
 
+def _precision(se: np.ndarray) -> np.ndarray:
+    """Inverse variances; a zero variance counts as 1e-12 of the largest."""
+    var = np.asarray(se, dtype=float) ** 2
+    top = float(np.nanmax(var, initial=0.0))
+    return np.asarray(1.0 / np.maximum(var, 1e-12 * top if top > 0 else 1.0))
+
+
 def _weights(sub: pd.DataFrame, scheme: str) -> np.ndarray:
     if scheme == "precision":
-        return np.asarray(
-            1.0 / np.maximum(sub["se"].to_numpy() ** 2, 1e-12),
-            dtype=float,
-        )
+        return _precision(sub["se"].to_numpy())
     if scheme == "equal":
         return np.ones(len(sub), dtype=float)
     if scheme == "n_treated":

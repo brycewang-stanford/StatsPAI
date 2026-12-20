@@ -79,7 +79,7 @@ def _ife_fit(
         beta = np.linalg.lstsq(Xd, Yd.ravel(), rcond=None)[0]
         XtX = Xf.T @ Xf
         converged = False
-        scale = max(float(np.abs(Y).max()), 1.0)
+        scale = float(np.abs(Y).max()) or 1.0
         for n_iter in range(1, max_iter + 1):
             E = Y - X @ beta
             mu, alpha, xi, F, L, low = decompose(E)

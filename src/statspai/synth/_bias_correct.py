@@ -167,7 +167,12 @@ def apply_bias_correction(
     the uncorrected ones go to ``model_info['uncorrected']``."""
     from scipy import stats
 
-    from ._core import placebo_inversion_ci, placebo_rank_pvalue
+    from ._core import (
+        perfect_fit_floor,
+        placebo_inversion_ci,
+        placebo_rank_pvalue,
+        report_rmspe,
+    )
 
     info = result.model_info
     units = [scm.treated_unit] + list(scm.donor_units)
@@ -192,6 +197,7 @@ def apply_bias_correction(
     gap = gaps[:, 0]
     att = float(gap[post].mean())
     pre_mspe = float((gap[pre] ** 2).mean())
+    fit_floor = perfect_fit_floor(Y[:, pre])
 
     info["uncorrected"] = {
         "estimate": result.estimate,
@@ -208,8 +214,8 @@ def apply_bias_correction(
     table["bias"] = table["gap_uncorrected"] - gap
     info["gap_table"] = table
     info["Y_synth"] = scm.Y_treated - gap
-    info["pre_treatment_mspe"] = round(pre_mspe, 6)
-    info["pre_treatment_rmse"] = round(float(np.sqrt(pre_mspe)), 6)
+    info["pre_treatment_mspe"] = report_rmspe(pre_mspe, fit_floor, root=False)
+    info["pre_treatment_rmse"] = report_rmspe(pre_mspe, fit_floor, root=True)
     info["bias_correct"] = method
     info["bias_penalty"] = out["penalty"]
     info["bias_placebo"] = placebo_fit if placebo_w is not None else None
@@ -224,16 +230,18 @@ def apply_bias_correction(
     placebo = gaps[:, 1:]
     pre_j = (placebo[pre] ** 2).mean(axis=0)
     post_j = (placebo[post] ** 2).mean(axis=0)
-    ratios = np.sqrt(post_j / np.where(pre_j > 1e-10, pre_j, np.inf))
+    ratios = np.sqrt(post_j / np.where(pre_j > fit_floor, pre_j, np.inf))
     ratio = (
         float(np.sqrt((gap[post] ** 2).mean() / pre_mspe))
-        if pre_mspe > 1e-10
+        if pre_mspe > fit_floor
         else np.inf
     )
     result.pvalue = placebo_rank_pvalue(ratio, ratios.tolist())
     result.se = float(np.std(placebo[post].mean(axis=0)))
     normal = (att - z * result.se, att + z * result.se)
-    exact = placebo_inversion_ci(gap, placebo, -A[1:, 0], pre, post, alpha=result.alpha)
+    exact = placebo_inversion_ci(
+        gap, placebo, -A[1:, 0], pre, post, alpha=result.alpha, floor=fit_floor
+    )
     usable = not np.isnan(exact).any()
     result.ci = (float(exact[0]), float(exact[1])) if usable else normal
     info.update(

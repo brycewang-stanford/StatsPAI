@@ -386,7 +386,10 @@ def scest(
         - ``'ridge'``: ``||w||_2 <= Q``, by default
           ``Q = max(||b|| / (1 + lambda), 0.5)`` with ``b`` the least-squares
           weights (on a lasso-selected subset of donors when
-          ``T0 - J <= 10``) and ``lambda = k sigma^2 / ||b||^2``;
+          ``T0 - J <= 10``) and ``lambda = k sigma^2 / ||b||^2``.
+          ``sigma^2`` is in squared outcome units, so this published rule
+          gives a different radius when the outcome is rescaled; pass ``Q``
+          to fix it;
         - ``'L1-L2'``: ``w >= 0``, ``sum(w) = 1`` and ``||w||_2 <= Q2``
           (Q2 as the ridge Q);
         - ``'ols'`` (alias ``'ls'``): unconstrained least squares.
@@ -619,6 +622,13 @@ def scpi(
         on the counterfactual minus the synthetic control), ``CI``,
         ``rho``, ``Sigma``, ``u_mean`` / ``u_var``, ``e_mean`` / ``e_var``,
         ``df``, ``vsig`` (per-draw in-sample values) and ``failed_sims``.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The solvers' tolerances are relative to the data, so the prediction
+        intervals scale with the outcome (see :func:`scest` for the default
+        ridge radius, which does not).
 
     Examples
     --------

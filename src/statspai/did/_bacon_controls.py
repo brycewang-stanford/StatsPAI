@@ -246,7 +246,8 @@ def bacon_with_controls(
                 bd = _lstsq(W, Yd, wm)
                 beta_d = float(bd[0])
             dpd = _dd(dp, u, t, wm)
-            has_b = _sumsq(dpd, wm) > 1e-14 * max(1.0, _sumsq(Yd, wm))
+            # dpd is a treatment, so its rounding is judged against D, not Y
+            has_b = _sumsq(dpd, wm) > 1e-14 * _sumsq(D[m], wm)
             beta_b = _slope(Yd, dpd, wm) if has_b else 0.0
             n = float(m.sum()) if wm is None else float(wm.sum())
             s_kl = n**2 * (d_term + Vdp)

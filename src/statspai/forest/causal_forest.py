@@ -188,6 +188,11 @@ class CausalForest(BaseModel):
     This implementation is inspired by the EconML library's CausalForestDML
     but adapted to fit the StatsPAI architecture and interface.
 
+    .. versionchanged:: 1.61.0
+        The little-bag variance of an effect is no longer set to zero below
+        1e-10, which is a standard error of 1e-5 and common when the outcome is
+        a share.
+
     Examples
     --------
     >>> import numpy as np
