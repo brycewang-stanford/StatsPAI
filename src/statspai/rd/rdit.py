@@ -10,7 +10,8 @@ References
 ----------
 Hausman, C. and Rapson, D.S. (2018).
 "Regression Discontinuity in Time: Considerations for Empirical
-Applications." Annual Review of Resource Economics, 10, 533-552. [@hausman2018regression]
+Applications." Annual Review of Resource Economics, 10, 533-552.
+[@hausman2018regression]
 """
 
 import warnings
@@ -24,7 +25,9 @@ from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
+from ..exceptions import AssumptionWarning, MethodIncompatibility
 from ._core import _kernel_fn
+from ._rdit_hac import MAX_ROWS, HacReference, ar1_reference
 
 # ======================================================================
 # Kernel helpers
@@ -33,6 +36,9 @@ from ._core import _kernel_fn
 # Kernels supported by RDiT. Canonical definitions live in ._core.
 # Validation is done against this tuple; evaluation dispatches to _kernel_fn.
 _SUPPORTED_KERNELS = ("triangular", "epanechnikov", "uniform", "gaussian")
+
+#: largest window in which the coverage of the normal interval is worked out
+_COVERAGE_CHECK_ROWS = 1000
 
 
 def _newey_west_se(
@@ -192,6 +198,8 @@ def rdit(
     seasonality: Optional[str] = None,
     cluster: Optional[str] = None,
     alpha: float = 0.05,
+    inference: str = "normal",
+    max_lag: Optional[int] = None,
 ) -> CausalResult:
     """
     Regression Discontinuity in Time (Hausman & Rapson, 2018).
@@ -231,6 +239,18 @@ def rdit(
         cluster-robust SEs are used instead of HAC.
     alpha : float, default 0.05
         Significance level for confidence intervals.
+    inference : {'normal', 'ar1'}, default 'normal'
+        Reference distribution of the Newey-West t statistic. ``'normal'``
+        is the large-sample one and gives intervals that are too short in
+        most windows (see Notes). ``'ar1'`` removes the bias of the
+        variance and uses a t distribution with data-driven degrees of
+        freedom, both worked out for AR(1) errors whose coefficient is
+        estimated from the residuals. Not with ``cluster=``.
+    max_lag : int, optional
+        Last lag of the Newey-West sum. Default ``floor(4 (n/100)^(2/9))``
+        with ``inference='normal'``, and one less than ``ceil(1.3
+        sqrt(n))``, the truncation parameter of Lazarus et al. (2018), with
+        ``inference='ar1'``.
 
     Returns
     -------
@@ -271,11 +291,54 @@ def rdit(
     The Newey-West variance is biased downward in short windows: the
     regression scores sum to zero, so the truncated autocovariances are
     negative on average, and the kernel puts most of the weight on the few
-    observations next to the cutoff. In simulations with a correctly
-    specified trend, the nominal 95% interval covered about 83% with 30
-    effective observations, 89% with 60 and 94% with 100 under independent
-    errors, and about 5 points less under AR(1) errors with coefficient
-    0.5. A warning is issued below 100 effective observations.
+    observations next to the cutoff. Simulated coverage of the nominal 95%
+    interval (local linear, triangular kernel, 4,000 samples per cell,
+    Monte Carlo error 0.003 to 0.008; ``tests/reference_parity/_fixtures/
+    _generate_rdit_coverage.py``):
+
+    ============  ============  ===========  =========  =========  ==============
+    observations  inference     independent  AR(1) 0.5  AR(1) 0.8  AR(2) 0.4, 0.3
+    ============  ============  ===========  =========  =========  ==============
+    30            ``'normal'``  73%          61%        54%        57%
+    30            ``'ar1'``     97%          96%        96%        94%
+    60            ``'normal'``  82%          74%        62%        65%
+    60            ``'ar1'``     96%          97%        96%        94%
+    100           ``'normal'``  87%          78%        65%        69%
+    100           ``'ar1'``     97%          97%        96%        95%
+    200           ``'normal'``  90%          85%        71%        73%
+    200           ``'ar1'``     97%          96%        96%        95%
+    400           ``'normal'``  93%          88%        76%        78%
+    400           ``'ar1'``     96%          96%        96%        95%
+    ============  ============  ===========  =========  =========  ==============
+
+    The fixed-b critical values and the equal-weighted cosine t test that
+    Lazarus et al. (2018) recommend for time-series regressions were tried
+    as well. They do not help here (63% to 84% at 30 to 200 observations):
+    they need scores that are stationary, and those of a kernel-weighted
+    regression at a cutoff are not. ``'ar1'`` is derived for normal AR(1)
+    errors; under the AR(2) errors above it covers 94% to 95%.
+
+    With ``inference='normal'`` the same calculation gives the coverage to
+    expect in the window at hand (``model_info['approx_coverage']``, up to
+    1,000 observations). An ``AssumptionWarning`` is issued when it is more
+    than 5 points below ``1 - alpha``. In the table above that coverage is
+    right to within 5 points for AR(1) errors and up to 10 points too high
+    for the AR(2) ones.
+
+    .. versionchanged:: 1.61.0
+        ``inference=`` and ``max_lag=`` are new. The warning used to fire
+        below 100 observations only, although coverage is still about 85% at
+        200 with moderate autocorrelation; it now reads the window and the
+        residual autocorrelation.
+
+    References
+    ----------
+    Hausman and Rapson (2018). [@hausman2018regression]
+
+    Lazarus, Lewis, Stock and Watson (2018). [@lazarus2018har]
+
+    Bell and McCaffrey (2002), on bias and degrees of freedom of robust
+    variances. [@bell2002bias]
     """
     # ------------------------------------------------------------------
     # 1. Validate inputs
@@ -284,6 +347,22 @@ def rdit(
     if kernel not in _SUPPORTED_KERNELS:
         raise ValueError(
             f"Unknown kernel '{kernel}'. " f"Choose from {list(_SUPPORTED_KERNELS)}."
+        )
+    if inference not in ("normal", "ar1"):
+        raise MethodIncompatibility(
+            f"sp.rdit: unknown inference {inference!r}.",
+            recovery_hint="Use 'normal' or 'ar1'.",
+        )
+    if inference == "ar1" and cluster is not None:
+        raise MethodIncompatibility(
+            "sp.rdit: inference='ar1' calibrates the Newey-West standard "
+            "error and cannot be combined with cluster=.",
+            recovery_hint="Drop one of the two.",
+        )
+    if max_lag is not None and int(max_lag) < 0:
+        raise MethodIncompatibility(
+            f"sp.rdit: max_lag must be non-negative; got {max_lag}.",
+            recovery_hint="Leave it out for the automatic choice.",
         )
 
     df = data[[time, y]].dropna().copy()
@@ -407,8 +486,14 @@ def rdit(
     resid_sorted = resid[sort_idx]
     w_sorted = w[sort_idx]
 
-    # Automatic lag: Newey-West (1994) rule
-    max_lag = max(1, int(np.floor(4 * (n_eff / 100) ** (2 / 9))))
+    if max_lag is not None:
+        max_lag = min(int(max_lag), n_eff - 1)
+    elif inference == "ar1":
+        # Lazarus, Lewis, Stock and Watson (2018): S = 1.3 T^(1/2)
+        max_lag = min(int(np.ceil(1.3 * np.sqrt(n_eff))) - 1, n_eff - 1)
+    else:
+        # Automatic lag: Newey-West (1994) rule
+        max_lag = max(1, int(np.floor(4 * (n_eff / 100) ** (2 / 9))))
 
     n_clusters: Optional[int] = None
     if cluster is not None:
@@ -430,30 +515,58 @@ def rdit(
     else:
         se_all = _newey_west_se(X_sorted, resid_sorted, w_sorted, max_lag)
     se_tau = float(se_all[tau_idx])
-    if n_eff < 100 and cluster is None:
-        from ..exceptions import AssumptionWarning
-
-        warnings.warn(
-            f"rdit: {n_eff} observations inside the bandwidth. The "
-            "Newey-West standard error is biased downward in a window this "
-            "short (nominal 95% intervals cover roughly 64% at 30 effective "
-            "observations and 79% at 60); read the interval as too narrow, "
-            "or widen `h` if the trend is plausibly linear over a longer "
-            "span.",
-            AssumptionWarning,
-            stacklevel=2,
-        )
 
     # ------------------------------------------------------------------
     # 9. Inference
     # ------------------------------------------------------------------
+    reference: Optional[HacReference] = None
+    z_crit = float(sp_stats.norm.ppf(1 - alpha / 2))
+    if cluster is None and se_tau > 0 and float(resid @ resid) > 0:
+        if inference == "ar1" and n_eff > MAX_ROWS:
+            raise MethodIncompatibility(
+                f"sp.rdit: inference='ar1' needs an n x n matrix; {n_eff} "
+                f"observations are above its limit of {MAX_ROWS}.",
+                recovery_hint="Aggregate to a coarser period or narrow `h`.",
+            )
+        if inference == "ar1" or n_eff <= _COVERAGE_CHECK_ROWS:
+            reference = ar1_reference(
+                X_sorted, w_sorted, resid_sorted, tau_idx, max_lag
+            )
+    se_hac = se_tau
+    df_t: Optional[float] = None
+    approx_coverage: Optional[float] = None
+    if reference is not None and inference == "ar1":
+        se_tau = se_hac * float(np.sqrt(reference.scale))
+        df_t = reference.df
+        z_crit = float(sp_stats.t.ppf(1 - alpha / 2, df_t))
+    elif reference is not None:
+        approx_coverage = reference.coverage(z_crit)
+        if approx_coverage < 1 - alpha - 0.05:
+            warnings.warn(
+                f"rdit: with {n_eff} observations inside the bandwidth and a "
+                f"residual autocorrelation of about {reference.rho:.2f}, the "
+                f"nominal {100 * (1 - alpha):g}% Newey-West interval covers "
+                f"the effect roughly {100 * approx_coverage:.0f}% of the "
+                "time. Use inference='ar1' for a small-sample correction, or "
+                "widen `h` if the trend is plausibly linear over a longer "
+                "span.",
+                AssumptionWarning,
+                stacklevel=2,
+            )
+
     if se_tau > 0:
-        z_stat = tau / se_tau
-        pvalue = float(2 * sp_stats.norm.sf(abs(z_stat)))
+        t_stat = abs(tau / se_tau)
+        pvalue = float(
+            2
+            * (
+                sp_stats.norm.sf(t_stat)
+                if df_t is None
+                else sp_stats.t.sf(t_stat, df_t)
+            )
+        )
     else:
         pvalue = 0.0
 
-    z_crit = sp_stats.norm.ppf(1 - alpha / 2)
     ci = (tau - z_crit * se_tau, tau + z_crit * se_tau)
 
     # ------------------------------------------------------------------
@@ -507,6 +620,11 @@ def rdit(
         "n_right": int(np.sum(x_bw >= 0)),
         "max_lag_hac": max_lag,
         "vce": "hac" if cluster is None else "cluster",
+        "inference": inference if cluster is None else "cluster",
+        "se_hac": se_hac if cluster is None else None,
+        "ar1_rho": None if reference is None else reference.rho,
+        "df_inference": df_t,
+        "approx_coverage": approx_coverage,
         "cluster": cluster,
         "n_clusters": n_clusters,
         "cutoff": str(cutoff),
