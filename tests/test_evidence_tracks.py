@@ -50,6 +50,21 @@ def test_no_evidence_file_is_unread(tracks):
     )
 
 
+def test_git_ignored_output_is_not_evidence():
+    """The Stata environment capture leaves ignored files next to the goldens."""
+    spec = importlib.util.spec_from_file_location("evidence_track_manifest", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if module._not_ignored("stata_parity") is None:
+        pytest.skip("not a git checkout")
+    results = SCRIPT.parents[1] / "tests" / "stata_parity" / "results"
+    ignored = results / "_repro_stata_full.log"  # in tests/stata_parity/.gitignore
+    local = results / "_stata_core.txt"
+    names = {p.name for p in module._data_files("stata_parity")}
+    assert local.name not in names and ignored.name not in names
+    assert "01_ols_Stata.json" in names
+
+
 def test_track_a_files_are_all_hash_locked(tracks):
     assert tracks["r_parity"]["unlocked"] == []
     assert tracks["r_parity"]["locked"] == tracks["r_parity"]["files"]

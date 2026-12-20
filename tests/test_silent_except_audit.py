@@ -187,6 +187,14 @@ class TestRatchet:
             "`python scripts/silent_except_audit.py --write`: " + repr(slack)
         )
 
+    def test_check_flag_fails_on_a_loose_baseline(self, monkeypatch, capsys):
+        """Otherwise the push hook passes and the nightly run goes red."""
+        loose = dict(audit._load_baseline())
+        loose["src/statspai/no_longer_silent.py"] = 1
+        monkeypatch.setattr(audit, "_load_baseline", lambda: loose)
+        assert audit.main(["--check"]) == 1
+        assert "no_longer_silent.py: 1 -> 0" in capsys.readouterr().out
+
     def test_check_flag_fails_on_a_regression(self, monkeypatch):
         baseline = audit._load_baseline()
         victim = next(iter(sorted(baseline)))

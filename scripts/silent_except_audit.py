@@ -210,8 +210,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"  {path}: {was} -> {now}  lines {sites[path]}")
         if args.check:
             return 1
-    elif total < base_total:
-        print("count went down; run with --write to tighten the baseline")
+    slack = {
+        path: (was, current.get(path, 0))
+        for path, was in baseline.items()
+        if current.get(path, 0) < was
+    }
+    if slack:
+        print("\nBaseline looser than the code; run with --write to tighten it:")
+        for path, (was, now) in sorted(slack.items()):
+            print(f"  {path}: {was} -> {now}")
+        if args.check:
+            return 1
     return 0
 
 

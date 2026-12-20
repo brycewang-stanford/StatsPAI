@@ -16,7 +16,7 @@
 #                  a config-level ``default_stages`` alone does NOT confine them
 #                  (verified empirically) — the per-hook override does.
 #   * pre-push   — deterministic drift / contract guards that mirror
-#                  parity-guards.yml + the ci-cd import-budget job (~10 s total).
+#                  the CI push gate (about 3 min in total).
 #                  None of these modify files.
 #   * manual     — the heavy 1000+ runnable-examples sweep (CI owns it; run on
 #                  demand: ``pre-commit run examples-runnable --hook-stage manual``)
@@ -144,7 +144,7 @@ repos:
   # at v1.20.0), reads only / never writes, so they gate ``git push`` without
   # the ~1 h pytest sweep that made the old full-pytest hook unusable (and
   # uninstalled). These mirror the checks that actually red the build between
-  # releases: parity-guards.yml's registry/schema/examples drift gates and
+  # releases: the registry/schema/examples drift gates and
   # ci-cd.yml's import-budget job.
   # ---------------------------------------------------------------------------
   - repo: local
@@ -226,6 +226,17 @@ repos:
       - id: evidence-inventory
         name: build_evidence_inventory --check (configuration x output evidence view, option-fixture hashes)
         entry: python3 scripts/build_evidence_inventory.py --check
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      # The manifest counts the reference modules and lists what CI
+      # re-derives. It went stale on main on 2026-12-15 and 12-18, and only
+      # the CI run said so. 0.2 s.
+      - id: reproduction-manifest
+        name: build_reproduction_manifest --check (reference modules and their re-derivation status)
+        entry: python3 scripts/build_reproduction_manifest.py --check
         language: system
         pass_filenames: false
         always_run: true
@@ -327,8 +338,8 @@ repos:
         always_run: true
         stages: [pre-push]
 
-      # Heavy: executes 1000+ docstring examples (>2 min). CI's parity-guards
-      # workflow owns this gate; run locally on demand only:
+      # Heavy: executes 1000+ docstring examples (>2 min). The full CI run
+      # (nightly, ``examples`` job) owns this gate; locally on demand only:
       #     pre-commit run examples-runnable --hook-stage manual
       - id: examples-runnable
         name: check_example_execution (docstring Examples runnability)

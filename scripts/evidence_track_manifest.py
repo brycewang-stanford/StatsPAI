@@ -34,8 +34,9 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import subprocess
 import sys
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Set
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 TESTS = REPO_ROOT / "tests"
@@ -59,14 +60,37 @@ SKIP_PREFIXES = ("_ado_", "_rlib_")
 CODE_SUFFIXES = {".py", ".R", ".r", ".do"}
 
 
+def _not_ignored(track: str) -> Optional[Set[str]]:
+    """Tracked and new files of a track, without the git-ignored ones.
+
+    A generator leaves machine-local output next to the evidence (the Stata
+    environment capture writes ``results/_stata_core.txt``). Git ignores it,
+    so it is not evidence and needs no lock. None without a git checkout.
+    """
+    try:
+        done = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
+            + [f"tests/{track}"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return set(done.stdout.decode("utf-8").split("\0"))
+
+
 def _data_files(track: str) -> List[pathlib.Path]:
     out = []
+    known = _not_ignored(track)
     for path in sorted((TESTS / track).rglob("*")):
         if not path.is_file() or path.suffix not in DATA_SUFFIXES:
             continue
         if SKIP_PARTS & set(path.parts) or path.name in SKIP_NAMES:
             continue
         if any(part.startswith(SKIP_PREFIXES) for part in path.parts):
+            continue
+        if known is not None and path.relative_to(REPO_ROOT).as_posix() not in known:
             continue
         out.append(path)
     return out
