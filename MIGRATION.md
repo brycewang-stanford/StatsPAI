@@ -21,6 +21,9 @@ default changed other than the numbers listed. Re-run the calls you use.
 | `sp.design_robust_event_study(...).model_info["weights"]` | Series of coefficients | DataFrame `coefficient, cohort, rel_time, weight` | the weights were not weights |
 | `sp.design_robust_event_study(...)` on an unbalanced panel | five-pass approximation of the two-way projection, error from 1e-12 to more than the effect | the two-way fixed-effects coefficients, as `fixest::feols` | balanced panels do not change |
 | `sp.pretrends_test(sp.did_imputation(..., pretrends=k))` | `F(k, n_obs - k)` | `F(k, G - 1)` with `G` the clusters of the auxiliary regression, as Stata `e(pre_df)` | same statistic, other p-value |
+| joint pre-trend or placebo test of `sp.did_multiplegt`, `sp.did_multiplegt_dyn` (bootstrap), `sp.sun_abraham`, `sp.ddd_heterogeneous`, `sp.bjs_pretrend_joint` | fixed 1e-10 added to every variance | term relative to the mean variance | p-values were too large for outcomes whose estimates have variances near or below 1e-8 |
+| `sp.bjs_pretrend_joint(...)` after a fit with `pretrend_method=`, `weights=` or `shift=` | covariance of the default leads | covariance of the fit's own leads | statistic 0.083 becomes 0.454 in one case |
+| the same with other controls or data than the fit | a number | `MethodIncompatibility` | pass the arguments of the original call |
 | `sp.synthdid_placebo(..., kind="time", method="sc")` | uniform time weights (0.30765) | zero time weights (0.30876) | a synthetic control subtracts no pre-period mean |
 | `sp.forest_group_effects(...)` on a pooled forest | variance times `n / (n - 1)` of the full sample | `n_g / (n_g - 1)` of the group | as `grf`; matters in small groups |
 | `sp.cate_pretrend_test(...)` | one period effect left out of the degrees of freedom | all counted, as `fixest` | standard errors rise slightly |

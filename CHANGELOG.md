@@ -61,6 +61,7 @@ All notable changes to StatsPAI will be documented in this file.
   numbers of R and Stata, reports its approximate coverage in the window, and
   warns when that is more than 5 points below nominal.
 - `sp.rd_robustness_table` has the columns `n_eff_left` and `n_eff_right`.
+- `sp.particle_filter` reports `diagnostics["log_likelihood"]`.
 - `sp.gformula_mc(common_random_numbers=True)` simulates both strategies from
   the same random numbers, as R `gfoRmula` does. The contrast has less Monte
   Carlo error, and none with linear models.
@@ -126,6 +127,18 @@ Difference-in-differences and panels
 - `sp.pretrends_test` on a `sp.did_imputation(pretrends=)` result uses the
   estimator's own denominator degrees of freedom, as Stata's `e(pre_df)`.
   The F statistic does not change.
+- Joint Wald tests of pre-treatment leads no longer depend on the unit of the
+  outcome. `sp.did_multiplegt`, `sp.did_multiplegt_dyn` (bootstrap inference
+  only), `sp.sun_abraham`, `sp.ddd_heterogeneous` and `sp.bjs_pretrend_joint`
+  added a fixed 1e-10 to every variance. For an outcome in units of 1e-5 this
+  swamped the covariance and the test could not reject (statistic 0.044
+  instead of 0.497 on the test panel). Outcomes of ordinary size change by
+  about 1e-10.
+- `sp.bjs_pretrend_joint` resampled the default leads whatever
+  `pretrend_method=`, `weights=` or `shift=` the fit had used. With
+  `pretrend_method="in-sample"` the standard errors were 2.5 to 4 times too
+  large. The refits now follow the fit, and a call that cannot reproduce its
+  leads raises `MethodIncompatibility`.
 - `sp.synthdid_placebo(kind="time", method="sc")` used uniform time weights.
   A synthetic control has none.
 - `sp.cate_pretrend_test`: the small-sample factor of the cluster-robust
