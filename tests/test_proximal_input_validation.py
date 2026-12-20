@@ -9,9 +9,8 @@ anti-pattern design principle 7 forbids.
 This suite pins the hardened contract: every malformed input now raises
 ``sp.StatsPAIError`` (the agent-native umbrella; data-size failures use
 ``DataInsufficient``, also a ``ValueError``), while the happy path is
-numerically untouched.  It also pins the ``proximal_regression``
-graceful-degradation path, which previously raised ``NameError`` when the
-treatment-bridge logistic fit failed.
+numerically untouched.  A treatment bridge of ``proximal_regression`` that
+cannot be fitted raises too: there is no fallback to a constant propensity.
 """
 
 from __future__ import annotations
@@ -21,7 +20,7 @@ import pandas as pd
 import pytest
 
 import statspai as sp
-from statspai.exceptions import ConvergenceWarning, DataInsufficient, StatsPAIError
+from statspai.exceptions import ConvergenceFailure, DataInsufficient, StatsPAIError
 
 
 @pytest.fixture(scope="module")
@@ -137,29 +136,23 @@ class TestHappyPathUnchanged:
         assert np.isfinite(pci.ate)
 
 
-class TestProximalGracefulFallback:
-    """When the treatment-bridge logistic fit fails, the estimator must
-    degrade gracefully (constant-propensity fallback) — not raise NameError,
-    the latent bug fixed alongside the validation hardening."""
+class TestTreatmentBridgeFailure:
+    """Without a treatment bridge there is no doubly robust estimate."""
 
-    def test_logistic_failure_falls_back(self, good, monkeypatch):
-        import sklearn.linear_model as lm
+    def test_unsolvable_bridge_raises_and_keeps_the_outcome_bridge(
+        self, good, monkeypatch
+    ):
+        from statspai.proximal import _bridges
 
-        class _BoomLR:
-            def __init__(self, *a, **k):
-                pass
+        def unsolvable(*args):
+            raise ConvergenceFailure("no solution", recovery_hint="stronger proxies")
 
-            def fit(self, *a, **k):
-                raise RuntimeError("forced logistic failure")
-
-        monkeypatch.setattr(lm, "LogisticRegression", _BoomLR)
-        with pytest.warns(ConvergenceWarning):
-            r = sp.proximal_regression(good, y="Y", treat="D", z_proxy="Z", w_proxy="W")
-        # Fallback path reached, result still finite, no NameError, and the
-        # propensity-coefficient dict is empty because ``lr`` stayed None.
-        assert r.detail["propensity_fallback"] is True
-        assert r.propensity_coefs == {}
-        assert np.isfinite(r.ate)
+        monkeypatch.setattr(_bridges, "_solve_treatment_bridge", unsolvable)
+        with pytest.raises(ConvergenceFailure, match="outcome bridge alone") as e:
+            sp.proximal_regression(good, y="Y", treat="D", z_proxy="Z", w_proxy="W")
+        # The number it names is the proximal two-stage least squares.
+        tsls = sp.proximal(good, y="Y", treat="D", proxy_z=["Z"], proxy_w=["W"])
+        assert e.value.diagnostics["por"] == pytest.approx(tsls.estimate, rel=1e-9)
 
 
 def test_proximal_regression_refuses_a_continuous_treatment():
@@ -188,43 +181,31 @@ def test_proximal_regression_refuses_a_continuous_treatment():
     assert abs(fit.estimate - 2.0) < 4 * fit.se
 
 
-def test_proximal_regression_propensity_coefs_align_with_logit():
-    """propensity_coefs must report the full intercept and every covariate slope."""
-    from sklearn.linear_model import LogisticRegression
+def test_proximal_regression_old_arguments_warn(good):
+    """``propensity_bounds`` clipped a logit that no longer exists."""
+    args = dict(y="Y", treat="D", z_proxy="Z", w_proxy="W")
+    with pytest.warns(DeprecationWarning, match="propensity_bounds"):
+        old = sp.proximal_regression(good, propensity_bounds=(0.05, 0.95), **args)
+    new = sp.proximal_regression(good, **args)
+    assert old.ate == new.ate
+    with pytest.warns(DeprecationWarning, match="treatment_bridge_coefs"):
+        assert new.propensity_coefs == new.treatment_bridge_coefs
 
-    rng = np.random.default_rng(7)
-    n = 400
-    u = rng.normal(size=n)
-    x1 = rng.normal(size=n)
-    x2 = rng.normal(size=n)
-    z = 0.7 * u + 0.5 * rng.normal(size=n)
-    w = 0.7 * u + 0.5 * rng.normal(size=n)
-    logits = 0.4 + 1.5 * z - 0.8 * x1 + 0.6 * x2
-    d = (rng.random(n) < 1.0 / (1.0 + np.exp(-logits))).astype(int)
-    y = 1.2 * d + 0.9 * u + 0.3 * x1 - 0.4 * x2 + rng.normal(size=n)
-    df = pd.DataFrame({"Y": y, "D": d, "Z": z, "W": w, "X1": x1, "X2": x2})
 
-    res = sp.proximal_regression(
-        df, y="Y", treat="D", z_proxy="Z", w_proxy="W", covariates=["X1", "X2"]
-    )
-    lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500).fit(
-        df[["Z", "X1", "X2"]].to_numpy(), d
-    )
-    assert set(res.propensity_coefs.keys()) == {"intercept", "Z", "X1", "X2"}
-    assert res.propensity_coefs["intercept"] == pytest.approx(
-        float(lr.intercept_[0]), abs=1e-10
-    )
-    for name, expected in zip(["Z", "X1", "X2"], lr.coef_[0]):
-        assert res.propensity_coefs[name] == pytest.approx(float(expected), abs=1e-10)
+def test_proximal_regression_needs_as_many_w_as_z(good):
+    df = good.assign(Z2=good["Z"] + np.random.default_rng(1).normal(size=len(good)))
+    with pytest.raises(sp.exceptions.IdentificationFailure, match="numbers are equal"):
+        sp.proximal_regression(df, y="Y", treat="D", z_proxy=["Z", "Z2"], w_proxy="W")
 
-    res_no_cov = sp.proximal_regression(df, y="Y", treat="D", z_proxy="Z", w_proxy="W")
-    lr_no_cov = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500).fit(
-        df[["Z"]].to_numpy(), d
-    )
-    assert set(res_no_cov.propensity_coefs.keys()) == {"intercept", "Z"}
-    assert res_no_cov.propensity_coefs["intercept"] == pytest.approx(
-        float(lr_no_cov.intercept_[0]), abs=1e-10
-    )
-    assert res_no_cov.propensity_coefs["Z"] == pytest.approx(
-        float(lr_no_cov.coef_[0][0]), abs=1e-10
-    )
+
+def test_proximal_regression_warns_about_weak_proxies():
+    """Z and W are noise: the first stage has nothing to work with."""
+    rng = np.random.default_rng(3)
+    n = 1000
+    df = pd.DataFrame(rng.normal(size=(n, 3)), columns=["Y", "Z", "W"])
+    df["D"] = (rng.random(n) < 0.5).astype(int)
+    with pytest.warns(sp.exceptions.AssumptionWarning, match="weak"):
+        try:
+            sp.proximal_regression(df, y="Y", treat="D", z_proxy="Z", w_proxy="W")
+        except (ConvergenceFailure, sp.exceptions.IdentificationFailure):
+            pytest.fail("raised before the warning")

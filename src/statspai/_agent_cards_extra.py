@@ -3937,30 +3937,37 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
     },
     "proximal_regression": {
         "assumptions": [
-            "A treatment-inducing confounding proxy Z and an "
-            "outcome-inducing confounding proxy W are observed",
-            "A linear outcome confounding bridge is correctly specified "
-            "(no protection if it is wrong)",
-            "Latent confounding is fully captured by (Z, W, X) — no "
-            "residual unmeasured confounding outside the proxy span",
+            "A treatment proxy Z with no effect on the outcome given the "
+            "confounder, the treatment and X",
+            "An outcome proxy W that the treatment does not affect given the "
+            "confounder and X",
+            "The linear outcome bridge or the exponential treatment bridge is "
+            "correctly specified (one of the two is enough)",
+            "Overlap: Z and W do not nearly determine the treatment",
         ],
         "pre_conditions": [
-            "data has outcome, binary treatment, z_proxy and w_proxy columns",
-            "treatment is binary for the propensity logit",
+            "data has outcome, binary 0/1 treatment, z_proxy and w_proxy columns",
+            "as many z_proxy as w_proxy columns",
         ],
         "failure_modes": [
             {
-                "symptom": "The propensity logistic regression fails to "
-                "converge; propensity collapses to the marginal P(D=1)",
-                "exception": "ConvergenceWarning",
-                "remedy": "Check detail['propensity_fallback']; the weighted "
-                "residual term then uses a constant — improve proxies or "
-                "covariates",
-                "alternative": "double_negative_control",
+                "symptom": "The treatment bridge has no solution in the sample",
+                "exception": "ConvergenceFailure",
+                "remedy": "diagnostics['por'] is the estimate with the outcome "
+                "bridge alone. Use stronger proxies, more rows or another by_arm",
+                "alternative": "proximal",
+            },
+            {
+                "symptom": "Z and W are weakly related given the treatment and X "
+                "(detail['first_stage_F'] below 10)",
+                "exception": "AssumptionWarning",
+                "remedy": "Use stronger proxies. The standard error is not "
+                "reliable with weak ones",
+                "alternative": "sensemakr",
             },
         ],
-        "alternatives": ["proximal", "double_negative_control", "frontdoor"],
-        "typical_n_min": 200,
+        "alternatives": ["proximal", "fortified_pci", "double_negative_control"],
+        "typical_n_min": 500,
     },
     "negative_control_exposure": {
         "assumptions": [

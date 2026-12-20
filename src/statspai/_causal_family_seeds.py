@@ -537,7 +537,29 @@ CAUSAL_FAMILY_SEEDS: List[Tuple[Dict[str, Any], List[str]]] = [
             "alternatives": ["select_pci_proxies", "dml"],
             "typical_n_min": 500,
         },
-        ["bidirectional_pci", "fortified_pci", "pci_mtp", "select_pci_proxies"],
+        ["fortified_pci", "pci_mtp", "select_pci_proxies"],
+    ),
+    (
+        {
+            "pre_conditions": [
+                "Two continuous variables that may affect each other, and one proxy of the unobserved confounder for each.",
+            ],
+            "assumptions": [
+                "Z affects the treatment directly and the outcome only through it; W affects the outcome directly and the treatment only through it (r_w and r_z relax this).",
+                "E(W | Z, V) and E(Z | W, V) are nonlinear: jointly normal variables identify nothing.",
+            ],
+            "failure_modes": [
+                {
+                    "symptom": "First-stage F below 10: the proxies are related linearly and the effect is weakly identified",
+                    "exception": "statspai.AssumptionWarning",
+                    "remedy": "Try nonlinear='both', add covariates that shift the relation, or drop the feedback and use one direction.",
+                    "alternative": "sp.proximal",
+                },
+            ],
+            "alternatives": ["proximal", "proximal_regression"],
+            "typical_n_min": 1000,
+        },
+        ["bidirectional_pci"],
     ),
     (
         {

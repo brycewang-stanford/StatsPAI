@@ -116,32 +116,16 @@ class TestPCIMTPAnalytic:
 class TestPCIFrontierATEAnalytic:
 
     def test_fortified_pci_recovers_known_ate(self):
-        res = sp.fortified_pci(
-            _binary_proxy_dgp(),
-            y="y",
-            treat="d",
-            proxy_z=["z"],
-            proxy_w=["w"],
-            covariates=["x"],
-            n_boot=8,
-            seed=12,
-        )
-        assert abs(res.estimate - 2.0) < 0.05
-        assert res.model_info["estimator"] == "fortified_pci"
-
-    def test_bidirectional_pci_recovers_known_ate(self):
-        res = sp.bidirectional_pci(
-            _binary_proxy_dgp(),
-            y="y",
-            treat="d",
-            proxy_z=["z"],
-            proxy_w=["w"],
-            covariates=["x"],
-            n_boot=8,
-            seed=12,
-        )
-        assert abs(res.estimate - 2.0) < 0.05
-        assert res.model_info["estimator"] == "bidirectional_pci"
+        """Effect 2, within four standard errors, and n_boot changes only
+        the standard error."""
+        kwargs = dict(y="y", treat="d", proxy_z=["z"], proxy_w=["w"], covariates=["x"])
+        df = _binary_proxy_dgp()
+        res = sp.fortified_pci(df, **kwargs)
+        assert abs(res.estimate - 2.0) < 4 * res.se
+        boot = sp.fortified_pci(df, n_boot=60, seed=12, **kwargs)
+        assert boot.estimate == res.estimate
+        # 60 draws: the standard deviation of a bootstrap SE is about 9%.
+        assert abs(boot.se / res.se - 1) < 0.4
 
 
 class TestPCIProxySelectorAnalytic:

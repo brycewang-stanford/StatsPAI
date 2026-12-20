@@ -31,6 +31,8 @@ def pci_data():
 
 
 def test_fortified_pci(pci_data):
+    """Effect 2. The treatment depends on the confounder only through z, so
+    the proxies are strong and one sample settles it."""
     res = sp.fortified_pci(
         pci_data,
         y="y",
@@ -38,27 +40,48 @@ def test_fortified_pci(pci_data):
         proxy_z=["z"],
         proxy_w=["w"],
         covariates=["x"],
-        n_boot=50,
     )
-    assert hasattr(res, "estimate")
     assert "Fortified" in res.method
-    # True ATE = 2.0
-    assert 0.5 < res.estimate < 4.0
+    assert abs(res.estimate - 2.0) < 4 * res.se
+    assert list(res.detail["estimator"]) == ["fPMR", "fPOR", "fPIPW"]
 
 
-def test_bidirectional_pci(pci_data):
-    res = sp.bidirectional_pci(
-        pci_data,
-        y="y",
-        treat="treat",
-        proxy_z=["z"],
-        proxy_w=["w"],
-        covariates=["x"],
-        n_boot=50,
-    )
-    assert hasattr(res, "estimate")
-    assert "Bidirectional" in res.method
-    assert 0.5 < res.estimate < 4.0
+def test_bidirectional_pci_needs_an_interaction_instrument(pci_data):
+    """Without covariates there is nothing to interact the proxy with."""
+    with pytest.raises(sp.exceptions.IdentificationFailure, match="covariate"):
+        sp.bidirectional_pci(
+            pci_data,
+            y="y",
+            treat="treat",
+            proxy_z=["z"],
+            proxy_w=["w"],
+            nonlinear="interaction",
+        )
+
+
+def test_bidirectional_pci_warns_when_everything_is_linear(pci_data):
+    """The proxies and the covariate are jointly normal, so E(W | Z, X) is
+    linear and the product has no explanatory power. The treatment is binary,
+    which a pair of linear equations with feedback does not allow either."""
+    with pytest.warns(sp.exceptions.AssumptionWarning) as record:
+        sp.bidirectional_pci(
+            pci_data,
+            y="y",
+            treat="treat",
+            proxy_z=["z"],
+            proxy_w=["w"],
+            covariates=["x"],
+        )
+    said = " ".join(str(w.message) for w in record)
+    assert "first-stage F" in said and "looks linear" in said
+    assert "'treat' has two values" in said
+
+
+def test_bidirectional_pci_takes_one_proxy_per_side(pci_data):
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="one proxy_z"):
+        sp.bidirectional_pci(
+            pci_data, y="y", treat="treat", proxy_z=["z", "x"], proxy_w=["w"]
+        )
 
 
 def test_pci_mtp(pci_data):

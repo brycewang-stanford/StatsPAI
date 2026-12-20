@@ -2,10 +2,10 @@
 
 Estimators
 ----------
-``sp.proximal`` (linear-bridge 2SLS), ``sp.fortified_pci`` (doubly-robust
-PCI), ``sp.bidirectional_pci`` (outcome + treatment bridge).  Each
-previously had only a smoke test; this file is their first numerical
-guarantee.
+``sp.proximal`` (linear-bridge 2SLS), and the two-bridge estimators
+``sp.proximal_regression`` and ``sp.fortified_pci`` on the same data.
+``sp.bidirectional_pci`` estimates another quantity in another design; see
+``test_dec20b_proximal_bridges_parity.py``.
 
 Setting (proximal causal inference)
 -----------------------------------
@@ -36,43 +36,20 @@ C. **Naive-bias contrast** (naive_bias).  The naive OLS slope of ``Y``
    z ~30) because it omits ``U``; ``sp.proximal`` recovers truth within
    4 sigma AND lands strictly below the naive estimate by a margin,
    proving directional de-confounding rather than mere execution.
-D. **Family internal consistency** (consistency).  (i) Continuous ``D``
-   forces ``bidirectional_pci``'s Z-IPW logistic step to fail (logistic
-   regression rejects a non-binary target), so it falls back to the
-   outcome-bridge-only estimate and equals ``sp.proximal`` exactly
-   (``treatment_bridge_fallback`` True; probed diff 0.0).  (ii) Binary
-   ``D`` activates the Z-IPW (fallback False); then both
-   ``bidirectional_pci`` and ``fortified_pci`` land strictly between the
-   biased naive difference-in-means and the truth, while ``sp.proximal``
-   recovers truth — pinning the partial correctors between "does
-   nothing" and "fully corrects".
-E. **Orientation / sign correctness** (orientation).  Strictly
-   positive-effect DGPs (continuous and binary ``D``) yield positive
-   estimates from all three estimators.
+D. **Family consistency** (consistency).  With binary ``D`` and one proxy
+   of each kind, ``proximal_regression`` and ``fortified_pci`` solve the
+   same equations (1e-8), their outcome-bridge estimate is that of
+   ``sp.proximal`` (1e-8), and all recover the truth within 4 SE while the
+   difference in means does not.  Continuous ``D`` is refused by the
+   two-bridge estimators, whose weights are defined for two arms.
 
-Implementation facts the anchors rely on (cited file:line)
-----------------------------------------------------------
-- ``src/statspai/proximal/p2sls.py:172-178`` — exogenous block is
-  ``[const, D, X]``, excluded instrument is ``Z``, endogenous regressor
-  is ``W``; ``proximal.py:202`` — ``estimate = beta[1]`` (the coefficient
-  on ``D``, sitting right after the constant).
-- ``src/statspai/proximal/p2sls.py:344-368`` — ``_linear_iv_fit``
-  projects regressors onto the instruments (``X_hat = Zmat @ Pi``) then
-  OLS ``Y`` on ``X_hat``.  When ``instruments`` and ``regressors`` have
-  the same width (just-identified) this is algebraically the IV
-  estimator ``(Z'X)^{-1} Z'Y`` — the identity anchor A relies on.
-- ``src/statspai/proximal/bidirectional.py:113-137`` — the treatment
-  bridge fits ``LogisticRegression`` on ``(Z, X)`` against ``D``; a
-  continuous ``D`` raises inside sklearn, the ``except`` sets
-  ``tau_treatment = tau_outcome`` and ``treatment_bridge_fallback =
-  True`` (anchor D-i).  The final estimate is
-  ``0.5*tau_outcome + 0.5*tau_treatment`` (line 137), which under
-  fallback collapses to ``tau_outcome`` — the same 2SLS bridge
-  ``sp.proximal`` computes (``bidirectional.py:104-109``).
-- ``src/statspai/proximal/fortified.py:120-161`` — fortified estimate is
-  ``0.5*tau_bridge + 0.5*tau_outcome`` where ``tau_outcome`` regresses
-  ``Y`` on ``(D, Z, X)``; on a confounded binary-D DGP this is a partial
-  corrector (anchor D-ii).
+Implementation facts the anchors rely on
+----------------------------------------
+- ``sp.proximal``: the exogenous block is ``[const, D, X]``, the excluded
+  instrument is ``Z``, the endogenous regressor is ``W``, and the estimate
+  is the coefficient on ``D``.
+- With as many instruments as regressors, two-stage least squares is the IV
+  estimator ``(Z'X)^{-1} Z'Y``, the identity anchor A uses.
 
 References (bib keys verified present in paper.bib via grep)
 ------------------------------------------------------------
@@ -84,8 +61,6 @@ References (bib keys verified present in paper.bib via grep)
   linear-bridge 2SLS this estimator implements. [@cui2024semiparametric]
 - Yu, Shi & Tchetgen Tchetgen (2025), arXiv:2506.13152 — fortified PCI.
   [@yu2025fortified]
-- Min, Zhang & Luo (2025), arXiv:2507.13965 — bidirectional PCI.
-  [@min2025regression]
 """
 
 from __future__ import annotations
@@ -316,175 +291,37 @@ class TestNaiveBiasContrast:
 
 
 # ---------------------------------------------------------------------------
-# D. Family internal consistency.
+# D. Family consistency.
 # ---------------------------------------------------------------------------
+
+
+_COLS = dict(y="y", treat="d", proxy_z=["z"], proxy_w=["w"], covariates=["x"])
 
 
 class TestFamilyConsistency:
-    """Cross-estimator identities within the proximal family."""
+    """One proxy of each kind: the members of the family coincide."""
 
-    def test_continuous_d_bidirectional_collapses_to_proximal(self, continuous_d_data):
-        """Continuous D -> Z-IPW logistic fails -> bidir == proximal.
-
-        ``LogisticRegression`` rejects a non-binary target, so
-        ``bidirectional_pci``'s treatment bridge falls back to the
-        outcome bridge only (bidirectional.py:123-134), and the
-        0.5/0.5 combination collapses to the 2SLS bridge that
-        ``sp.proximal`` computes.  Tolerance 1e-9: identical 2SLS
-        arithmetic on the same data; probed diff exactly 0.0.  The
-        documented ``treatment_bridge_fallback`` flag must be True
-        (guards that the collapse happened for the *right* reason, not a
-        coincidental numeric match).
-        """
-        df = continuous_d_data
-        rp = _proximal(df, covariates=["x"])
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            rb = sp.bidirectional_pci(
-                df,
-                y="y",
-                treat="d",
-                proxy_z=["z"],
-                proxy_w=["w"],
-                covariates=["x"],
-                n_boot=20,
-                seed=0,
-            )
-        assert (
-            rb.model_info["treatment_bridge_fallback"] is True
-        ), "expected the Z-IPW logistic step to fall back on continuous D"
-        assert abs(rb.estimate - rp.estimate) < 1e-9, (
-            f"bidirectional {rb.estimate!r} should collapse to proximal "
-            f"{rp.estimate!r} under fallback "
-            f"(|diff|={abs(rb.estimate - rp.estimate):.2e})."
-        )
-
-    def test_binary_d_partial_correctors_between_naive_and_truth(self, binary_d_data):
-        """Binary D -> Z-IPW active; bidir & fortified sit in (truth, naive).
-
-        With binary D the logistic Z-IPW runs (fallback False).  On this
-        confounded DGP the naive difference-in-means is biased high
-        (probed 2.32 vs truth 1.50).  ``sp.proximal`` recovers truth
-        within 4 sigma, while ``bidirectional_pci`` and ``fortified_pci``
-        — each a 0.5 average of a confounded and a corrected term — must
-        land STRICTLY between truth and the naive bias (probed 1.75 and
-        1.75).  This is non-tautological: a number could be finite yet
-        outside (truth, naive); injecting +20% into either would push it
-        past the naive value and fail the upper bound.
-        """
+    def test_two_bridge_estimators_recover_the_effect(self, binary_d_data):
         df = binary_d_data
-        y1 = df.loc[df["d"] == 1, "y"].mean()
-        y0 = df.loc[df["d"] == 0, "y"].mean()
-        naive = float(y1 - y0)
-        # Sanity: the naive contrast really is biased high here.
-        assert naive > GAMMA_D + 0.3, (
-            f"binary-D naive diff-in-means {naive:.4f} not biased above "
-            f"truth {GAMMA_D} — DGP lost its confounding."
+        treated, control = df[df["d"] == 1]["y"], df[df["d"] == 0]["y"]
+        naive = treated.mean() - control.mean()
+        se_naive = np.sqrt(treated.var() / len(treated) + control.var() / len(control))
+        assert naive - GAMMA_D > 6 * se_naive
+
+        pdr = sp.proximal_regression(
+            df, y="y", treat="d", z_proxy="z", w_proxy="w", covariates=["x"]
         )
+        assert _within_n_se(pdr.ate, GAMMA_D, pdr.se)
+        # and the gap to the confounded contrast is real
+        assert naive - pdr.ate > 6 * pdr.se
 
-        rp = _proximal(df, covariates=["x"])
-        assert _within_n_se(rp.estimate, GAMMA_D, rp.se, n_sigma=4.0), (
-            f"proximal {rp.estimate:.4f} (SE {rp.se:.4f}) failed to "
-            f"recover truth {GAMMA_D} on binary-D DGP."
-        )
+        fortified = sp.fortified_pci(df, **_COLS)
+        assert fortified.estimate == pytest.approx(pdr.ate, rel=1e-8)
+        assert fortified.se == pytest.approx(pdr.se, rel=1e-8)
 
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            rb = sp.bidirectional_pci(
-                df,
-                y="y",
-                treat="d",
-                proxy_z=["z"],
-                proxy_w=["w"],
-                covariates=["x"],
-                n_boot=20,
-                seed=0,
-            )
-            rf = sp.fortified_pci(
-                df,
-                y="y",
-                treat="d",
-                proxy_z=["z"],
-                proxy_w=["w"],
-                covariates=["x"],
-                n_boot=20,
-                seed=0,
-            )
-        # Z-IPW actually engaged (fallback NOT taken).
-        assert (
-            rb.model_info["treatment_bridge_fallback"] is False
-        ), "expected the Z-IPW logistic step to engage on binary D"
-        # Both partial correctors strictly inside the (truth, naive) band.
-        for name, est in [("bidirectional", rb.estimate), ("fortified", rf.estimate)]:
-            assert GAMMA_D < est < naive, (
-                f"{name} {est:.4f} not strictly between truth {GAMMA_D} "
-                f"and naive {naive:.4f} — it neither partially corrects "
-                f"nor stays below the raw confounded contrast."
-            )
+        tsls = _proximal(df, covariates=["x"])
+        assert pdr.detail["por"] == pytest.approx(tsls.estimate, rel=1e-8)
 
-
-# ---------------------------------------------------------------------------
-# E. Orientation / sign correctness.
-# ---------------------------------------------------------------------------
-
-
-class TestOrientation:
-    """Positive-effect DGPs (GAMMA_D = 1.5 > 0) yield positive estimates."""
-
-    def test_continuous_d_all_positive(self, continuous_d_data):
-        df = continuous_d_data
-        rp = _proximal(df, covariates=["x"])
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            rf = sp.fortified_pci(
-                df,
-                y="y",
-                treat="d",
-                proxy_z=["z"],
-                proxy_w=["w"],
-                covariates=["x"],
-                n_boot=20,
-                seed=0,
-            )
-            rb = sp.bidirectional_pci(
-                df,
-                y="y",
-                treat="d",
-                proxy_z=["z"],
-                proxy_w=["w"],
-                covariates=["x"],
-                n_boot=20,
-                seed=0,
-            )
-        assert rp.estimate > 0
-        assert rf.estimate > 0
-        assert rb.estimate > 0
-
-    def test_binary_d_all_positive(self, binary_d_data):
-        df = binary_d_data
-        rp = _proximal(df, covariates=["x"])
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            rf = sp.fortified_pci(
-                df,
-                y="y",
-                treat="d",
-                proxy_z=["z"],
-                proxy_w=["w"],
-                covariates=["x"],
-                n_boot=20,
-                seed=0,
-            )
-            rb = sp.bidirectional_pci(
-                df,
-                y="y",
-                treat="d",
-                proxy_z=["z"],
-                proxy_w=["w"],
-                covariates=["x"],
-                n_boot=20,
-                seed=0,
-            )
-        assert rp.estimate > 0
-        assert rf.estimate > 0
-        assert rb.estimate > 0
+    def test_continuous_treatment_is_refused(self, continuous_d_data):
+        with pytest.raises(sp.exceptions.MethodIncompatibility, match="0/1"):
+            sp.fortified_pci(continuous_d_data, **_COLS)

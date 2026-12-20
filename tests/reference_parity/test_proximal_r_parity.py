@@ -28,13 +28,9 @@ is 1e-9 relative on the estimate and the standard error (observed at most
 
 Not compared here: ``sp.pci_mtp`` and ``sp.select_pci_proxies`` are held
 against ``pci2s::p2sls.lm`` and ``pcalg`` in
-``test_dec20_graph2_parity.py``, which also pins the bridge stage of
-``sp.proximal_regression``, ``sp.fortified_pci`` and
-``sp.bidirectional_pci`` against ``p2sls.lm``. The estimates of those last
-three add an inverse-probability or regression term in a form no package
-implements (``scripts/parity_ceiling/dec20_graph2.json``); their evidence
-stays the known-truth tests in ``test_proximal_parity.py`` and
-``test_frontier_known_truth_recovery.py``.
+``test_dec20_graph2_parity.py``. ``sp.proximal_regression``,
+``sp.fortified_pci`` and ``sp.bidirectional_pci`` are held against R in
+``test_dec20b_proximal_bridges_parity.py``.
 """
 
 from __future__ import annotations

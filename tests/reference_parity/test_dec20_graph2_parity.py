@@ -22,9 +22,11 @@ What is compared, and the conventions the numbers depend on:
   (two-sided ``mean(|T_b| >= |T_obs|)``, the realised assignment
   included). The Monte Carlo branch and the ``anonymous`` /
   ``no_higher_order`` hypotheses are not covered.
-* ``pci_mtp``, and the outcome-bridge stage of ``proximal_regression`` /
-  ``fortified_pci`` / ``bidirectional_pci``, vs ``pci2s::p2sls.lm`` (linear
-  first stage on ``1 + A + Z + X``), ``ivreg`` and ``PCL::pclfit`` (POR).
+* ``pci_mtp``, and the outcome-bridge stage of ``proximal_regression`` and
+  ``fortified_pci``, vs ``pci2s::p2sls.lm`` (linear first stage on
+  ``1 + A + Z + X``), ``ivreg`` and ``PCL::pclfit`` (POR). The treatment
+  bridge and the doubly robust estimates are compared in
+  ``test_dec20b_proximal_bridges_parity.py``.
 * ``select_pci_proxies`` vs ``cor`` / ``pcalg::pcorOrder`` /
   ``pcalg::gaussCItest``.
 * ``surrogate_index`` (estimate and two-sample delta-method standard
@@ -251,34 +253,15 @@ def test_proximal_regression_bridge_matches_p2sls_and_pcl():
     _close(r.bridge_coefs["D"], ref["pcl_por"], rtol=1e-6)
 
 
-def test_fortified_pci_is_the_mean_of_p2sls_and_ols():
-    """The implemented estimate is the equal-weight mean of the proximal
-    2SLS coefficient and the OLS coefficient of Y on (D, Z, X)."""
+def test_fortified_pci_outcome_bridge_matches_p2sls():
+    """With every candidate proxy assumed valid the outcome-bridge estimate
+    is the proximal two-stage least squares of pci2s."""
     ref = R["pci"]["binary_2proxy"]
     r = sp.fortified_pci(
-        PCI, "y", "d", ["z1", "z2"], ["w1", "w2"], covariates=_COV, n_boot=20
+        PCI, "y", "d", ["z1", "z2"], ["w1", "w2"], covariates=_COV, gamma=2
     )
-    _close(r.estimate, 0.5 * ref["D"] + 0.5 * ref["ols_D"])
-
-
-def test_bidirectional_pci_bridge_half_matches_p2sls():
-    """The implemented estimate is the equal-weight mean of the proximal
-    2SLS coefficient and an inverse-probability-weighted contrast with a
-    ridge-penalised logit of D on (Z, X) (scikit-learn defaults, clipped to
-    [0.02, 0.98]). Removing the second half leaves p2sls.lm's coefficient;
-    the logit is solved by L-BFGS, hence 1e-8."""
-    from sklearn.linear_model import LogisticRegression
-
-    ref = R["pci"]["binary_2proxy"]
-    r = sp.bidirectional_pci(
-        PCI, "y", "d", ["z1", "z2"], ["w1", "w2"], covariates=_COV, n_boot=20
-    )
-    zx = PCI[["z1", "z2"] + _COV].to_numpy()
-    d, y = PCI["d"].to_numpy(float), PCI["y"].to_numpy()
-    ps = LogisticRegression(max_iter=1000).fit(zx, d).predict_proba(zx)[:, 1]
-    ps = np.clip(ps, 0.02, 0.98)
-    ipw = np.mean(d * y / ps) - np.mean((1 - d) * y / (1 - ps))
-    _close(2 * r.estimate - ipw, ref["D"], rtol=1e-8)
+    rows = r.detail.set_index("estimator")
+    _close(rows.loc["fPOR", "estimate"], ref["D"])
 
 
 def test_select_pci_proxies_matches_pcalg():

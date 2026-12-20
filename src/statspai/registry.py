@@ -31975,7 +31975,10 @@ def _build_registry() -> None:
                 "surrogate index vs two-arm regression. The paths are linear "
                 "versions written for the comparison, not the estimators of the "
                 "cited papers. estimate_dr is a precision-weighted average and is "
-                "not doubly robust."
+                "not doubly robust. A path that cannot be computed stops the call. "
+                "Every kind takes alpha (default 0.05), the level of the agreement "
+                "test and of ci_a, ci_b, ci_diff and ci_dr. did_sc takes one "
+                "treated unit."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -32050,30 +32053,64 @@ def _build_registry() -> None:
             name="fortified_pci",
             category="causal",
             description=(
-                "Equal-weight average of proximal 2SLS (linear outcome bridge) and "
-                "OLS of y on the treatment, the treatment proxies and the "
-                "covariates. Not the multiply robust estimator of Yu, Shi & Tchetgen "
-                "Tchetgen (2025). With an unobserved confounder the OLS half is "
-                "biased and so is the average. Use sp.proximal for 2SLS alone."
+                "Proximal ATE of a binary treatment when only some of the candidate "
+                "treatment proxies are valid: the fortified multiply robust "
+                "estimator of Yu, Shi & Tchetgen Tchetgen (2025). gamma is the "
+                "number of proxies assumed valid, without naming them. detail has "
+                "the multiply robust estimate and those with one bridge only. "
+                "Sandwich standard errors."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
                 ParamSpec("y", "str", True),
-                ParamSpec("treat", "str", True),
+                ParamSpec("treat", "str", True, description="Binary treatment (0/1)"),
                 ParamSpec(
-                    "proxy_z", "list", True, description="Treatment-side proxies"
+                    "proxy_z",
+                    "list",
+                    True,
+                    description="Candidate treatment-side proxies",
                 ),
-                ParamSpec("proxy_w", "list", True, description="Outcome-side proxies"),
+                ParamSpec(
+                    "proxy_w",
+                    "list",
+                    True,
+                    description="Outcome-side proxies, all of them valid",
+                ),
                 ParamSpec("covariates", "list", False, None),
+                ParamSpec("alpha", "float", False, 0.05),
+                ParamSpec(
+                    "n_boot",
+                    "int",
+                    False,
+                    0,
+                    "Bootstrap draws for the standard error; 0 is the sandwich",
+                ),
+                ParamSpec("seed", "int", False, 0),
+                ParamSpec(
+                    "gamma",
+                    "int",
+                    False,
+                    1,
+                    "Number of proxy_z columns assumed valid, 1 to all",
+                ),
+                ParamSpec(
+                    "by_arm",
+                    "str",
+                    False,
+                    "none",
+                    "Which bridge gets separate coefficients by treatment arm",
+                    ["none", "outcome", "treatment", "both"],
+                ),
             ],
             returns="CausalResult",
             example=(
-                'sp.fortified_pci(df, y="y", treat="d", proxy_z=["z"], proxy_w=["w"])'
+                'sp.fortified_pci(df, y="y", treat="d", proxy_z=["z1", "z2"], '
+                'proxy_w=["w"], gamma=1)'
             ),
             tags=["proximal", "pci", "unobserved-confounding", "fortified"],
             reference=(
-                "Related work, not implemented: Yu, Shi & Tchetgen Tchetgen (2025), "
-                "arXiv:2506.13152 [@yu2025fortified]."
+                "Yu, Shi & Tchetgen Tchetgen (2025), arXiv:2506.13152 "
+                "[@yu2025fortified]."
             ),
         )
     )
@@ -32083,30 +32120,70 @@ def _build_registry() -> None:
             name="bidirectional_pci",
             category="causal",
             description=(
-                "Equal-weight average of proximal 2SLS (linear outcome bridge) and "
-                "an IPW difference in means with a logit on the treatment proxies "
-                "and covariates. Not the estimator of Min, Zhang & Luo (2025), which "
-                "estimates effects in both causal directions. With an unobserved "
-                "confounder the IPW half is biased and so is the average. Use "
-                "sp.proximal for 2SLS alone."
+                "Effects in both directions between two continuous variables that "
+                "feed back on each other under unmeasured confounding: Bi-TSLS of "
+                "Min, Zhang & Luo (2025). estimate is treat on y; the effect of y "
+                "on treat is in detail and model_info. One proxy on each side. The "
+                "proxies must be related nonlinearly. Without feedback use "
+                "sp.proximal or sp.proximal_regression."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
                 ParamSpec("y", "str", True),
                 ParamSpec("treat", "str", True),
-                ParamSpec("proxy_z", "list", True),
-                ParamSpec("proxy_w", "list", True),
+                ParamSpec(
+                    "proxy_z",
+                    "list",
+                    True,
+                    description="One proxy that affects treat directly, not y",
+                ),
+                ParamSpec(
+                    "proxy_w",
+                    "list",
+                    True,
+                    description="One proxy that affects y directly, not treat",
+                ),
                 ParamSpec("covariates", "list", False, None),
+                ParamSpec("alpha", "float", False, 0.05),
+                ParamSpec(
+                    "n_boot",
+                    "int",
+                    False,
+                    0,
+                    "Bootstrap draws for the standard error; 0 is the sandwich",
+                ),
+                ParamSpec("seed", "int", False, 0),
+                ParamSpec(
+                    "nonlinear",
+                    "str",
+                    False,
+                    "auto",
+                    "Instrument: proxy x covariates, squared proxy, or both",
+                    ["auto", "interaction", "square", "both"],
+                ),
+                ParamSpec(
+                    "r_w",
+                    "float",
+                    False,
+                    0.0,
+                    "Sensitivity: direct effect of proxy_w on treat relative to y",
+                ),
+                ParamSpec(
+                    "r_z",
+                    "float",
+                    False,
+                    0.0,
+                    "Sensitivity: direct effect of proxy_z on y relative to treat",
+                ),
             ],
             returns="CausalResult",
             example=(
                 'sp.bidirectional_pci(df, y="y", treat="d", proxy_z=["z"], '
-                'proxy_w=["w"])'
+                'proxy_w=["w"], covariates=["v"])'
             ),
             tags=["proximal", "pci", "bidirectional"],
             reference=(
-                "Related work, not implemented: Min, Zhang & Luo (2025), "
-                "arXiv:2507.13965 [@min2025regression]."
+                "Min, Zhang & Luo (2025), arXiv:2507.13965 [@min2025regression]."
             ),
         )
     )

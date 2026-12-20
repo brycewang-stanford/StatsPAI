@@ -125,7 +125,6 @@ REFERENCE_SEEDS: Dict[str, str] = {
     "feglm": "berge2018efficient, fernandezval2016individual",
     # ---- src: a comment in the function's source ----
     "DAG": "pearl2009causality, vanderzander2019separators",
-    "proximal_regression": "tchetgentchetgen2024introduction",
     "rosenbaum_bounds": "rosenbaum2002observational",
     "rosenbaum_gamma": "rosenbaum2002observational",
     # ---- mod: the module implements the method its docstring cites ----
