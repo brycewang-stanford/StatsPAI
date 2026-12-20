@@ -5,7 +5,7 @@ name: Windows
 # Linux and macOS (docs/dev/2026-10-04-windows-test-gaps.md). Nobody on the
 # project has a Windows machine, so this workflow is the Windows machine.
 #
-# Started by hand since 2026-12-20 (before: on every push that touches code).
+# Mondays and by hand since 2026-12-20 (before: every push that touches code).
 # The nightly full run of ci-cd.yml has a Windows 3.13 leg with the whole
 # suite; what this adds is Python 3.10 and an answer in minutes. The gate is
 # every test that failed on Windows in the full run of 2026-10, plus the
@@ -16,6 +16,8 @@ name: Windows
 #
 # `-f scope=full` runs the whole suite on Windows (hours).
 on:
+  schedule:
+    - cron: "11 5 * * 1" # Mondays, 05:11 UTC; scope is empty, so the gate
   workflow_dispatch:
     inputs:
       scope:

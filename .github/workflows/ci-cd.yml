@@ -176,20 +176,6 @@ jobs:
       run: |
         flake8 src/ tests/ --count --select=E9,F63,F7,F82 --show-source --statistics
 
-    - name: flake8 baseline gate (single canonical env)
-      # The full violation COUNT drifts by Python version (3.12's PEP-701
-      # f-string tokenisation makes pyflakes report more on 3.12/3.13), so the
-      # ``scripts/quality_gate.py`` count ratchet is pinned to one canonical
-      # interpreter — same pattern as the mypy gate below — to stay stable.
-      if: ${{ !startsWith(matrix.test_scope, 'heavy') && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10' }}
-      run: |
-        python scripts/quality_gate.py flake8
-
-    - name: Type baseline with mypy
-      if: ${{ !startsWith(matrix.test_scope, 'heavy') && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10' }}
-      run: |
-        python scripts/quality_gate.py mypy
-
     - name: Code-governance ratchet (exception taxonomy)
       # Broad ``except Exception`` / exception-taxonomy count ratchet. Enforced
       # here as a dedicated gate (same pattern as flake8/mypy above) rather than
@@ -381,6 +367,43 @@ jobs:
               f"DiD ATT={float(att.estimate):.4f}")
         PY
 
+  # flake8 and mypy count ratchets, beside the test job instead of inside it:
+  # five of its eleven minutes on 2026-12-20. The counts drift by Python
+  # version (3.12's PEP-701 f-string tokenisation makes pyflakes report more)
+  # and by installed package, so both run in one pinned environment, the
+  # interpreter and extras of the Linux 3.10 test job.
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.10'
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/pyproject.toml') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e ".[dev,fixest,io]"
+
+    - name: flake8 baseline gate
+      run: |
+        python scripts/quality_gate.py flake8
+
+    - name: Type baseline with mypy
+      run: |
+        python scripts/quality_gate.py mypy
+
   # Coverage of a full run: the light tests and the two heavy halves, all from
   # Linux 3.10 and from the same source path, added together.
   coverage:
@@ -511,7 +534,7 @@ jobs:
         pytest tests/test_import_budget.py -q --no-header -o addopts=''
 
   build:
-    needs: test
+    needs: [test, static]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
@@ -541,7 +564,7 @@ jobs:
         path: dist/
 
   publish-test:
-    needs: [test, coverage]
+    needs: [test, static, coverage]
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'release' && github.event.action == 'published') ||
@@ -576,7 +599,7 @@ jobs:
         skip-existing: true
 
   publish-prod:
-    needs: [test, coverage]
+    needs: [test, static, coverage]
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'release' && github.event.action == 'published') ||
