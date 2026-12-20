@@ -1282,9 +1282,11 @@ def dgp_bartik(
     if endogenous:
         # Scale the instrument so the first stage is strong at moderate n.
         z = (bartik - bartik.mean()) / bartik.std()
-        v, e = rng.multivariate_normal(
-            [0.0, 0.0], [[1.0, 0.6], [0.6, 1.0]], size=n_regions
-        ).T
+        # corr(v, e) = 0.6. The factor is written out, because the one that
+        # ``multivariate_normal`` finds by SVD is unique only up to sign, and
+        # a seed should give the same data on every platform.
+        common, spread = rng.standard_normal((n_regions, 2)).T * np.sqrt([[0.8], [0.2]])
+        v, e = -common - spread, spread - common
         x = z + v
         y = effect * x + e
         data = pd.DataFrame(

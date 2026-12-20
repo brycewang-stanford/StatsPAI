@@ -129,7 +129,7 @@ HEAVY_TESTS = frozenset(
         "tests/reference_parity/test_grf_family_statistical_parity.py::test_causal_survival_forest_matches_grf_statistically",
         "tests/reference_parity/test_grf_family_statistical_parity.py::test_instrumental_forest_matches_grf_statistically",
         "tests/reference_parity/test_grf_family_statistical_parity.py::test_lm_forest_matches_grf_statistically",
-        "tests/reference_parity/test_hal_tmle_R_parity.py::test_hal_tmle_matches_r_tmle_with_converged_fits",
+        "tests/reference_parity/test_hal_tmle_R_parity.py::test_hal_tmle_matches_r_tmle",
         "tests/reference_parity/test_hal_tmle_R_parity.py::test_initial_fits_match_hal9001_and_liblinear",
         "tests/reference_parity/test_hd_panel_qte.py::test_bootstrap_se_is_reproducible_and_seed_is_used",
         "tests/reference_parity/test_hd_panel_qte.py::test_constant_effect_recovered_by_fe_methods",

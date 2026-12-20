@@ -40,6 +40,7 @@ import numpy as np
 import pandas as pd
 from scipy import linalg, special
 
+from ..core._mvn import draw_mvn
 from ..core.utils import create_design_matrices
 from ..exceptions import (
     AssumptionWarning,
@@ -648,7 +649,7 @@ def semiparametric_bayes(
         if ctl.starts[ch] is not None and state is None:
             start = np.array(ctl.starts[ch], dtype=float)
         elif ch > 0 and state is None:
-            start = start + rngs[ch].multivariate_normal(np.zeros(start.size), cov0)
+            start = start + draw_mvn(rngs[ch], np.zeros(start.size), cov0)
         out, acc, rej, end, burn = _augmented_chain(
             spec,
             rngs[ch],

@@ -37,6 +37,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
+from ...core._mvn import draw_mvn
 from ...exceptions import MethodIncompatibility, NumericalInstability
 
 _LAG_MODELS = {"SAR", "SAC", "SDM", "GNS"}
@@ -188,7 +189,7 @@ def impacts(result: Any, n_sim: int = 1000, seed: Optional[int] = None) -> pd.Da
     # Monte-Carlo for SEs, from the joint covariance of the estimates.
     rng = np.random.default_rng(seed)
     cov = _joint_covariance(result, se)
-    draws = rng.multivariate_normal(params, cov, size=n_sim)
+    draws = draw_mvn(rng, params, cov, size=n_sim)
     d_draws: List[np.ndarray] = []
     t_draws: List[np.ndarray] = []
     for d in draws:

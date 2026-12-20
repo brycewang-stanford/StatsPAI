@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
+import warnings
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 
-from ..exceptions import NumericalInstability
+from ..exceptions import IdentificationFailure, NumericalInstability
 
 
 def _solve(bread: np.ndarray, rows: np.ndarray) -> np.ndarray:
@@ -23,6 +24,39 @@ def _solve(bread: np.ndarray, rows: np.ndarray) -> np.ndarray:
             "propensity covariates.",
         )
     return np.asarray(out)
+
+
+def solve_blip(H: np.ndarray, A: np.ndarray, pi: np.ndarray, u: np.ndarray) -> Any:
+    """``psi`` of ``sum (A - pi) H (u - A H'psi) = 0``.
+
+    Repeated columns of ``H`` leave ``psi`` undetermined but not the blip
+    ``H psi``: the minimum-norm solution is returned, with a warning. A stage
+    at which everyone gets the same action says nothing about the blip.
+    """
+    if np.ptp(A) == 0:
+        raise IdentificationFailure(
+            "dynamic treatment regime: every unit has the same action at one "
+            "stage, so the effect of that action is not identified.",
+            recovery_hint="Drop the stage from `actions` / `stage_covariates`, "
+            "or use a sample in which both actions occur.",
+            diagnostics={"action": float(A[0])},
+        )
+    norms = np.linalg.norm(H, axis=0)
+    Hs = H / np.where(norms > 0, norms, 1.0)
+    w = A - pi
+    lhs = (Hs * (w * A)[:, None]).T @ Hs
+    rhs = Hs.T @ (w * u)
+    psi, _, rank, _ = np.linalg.lstsq(lhs, rhs, rcond=1e-12)
+    if rank < H.shape[1]:
+        warnings.warn(
+            "dynamic treatment regime: some history columns are linear "
+            "combinations of others, so the blip coefficients are not unique "
+            "(the minimum-norm solution is reported). The blip itself and the "
+            "recommended actions do not depend on the choice.",
+            UserWarning,
+            stacklevel=3,
+        )
+    return psi / np.where(norms > 0, norms, 1.0)
 
 
 def stacked_sandwich(

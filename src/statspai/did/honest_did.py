@@ -392,7 +392,9 @@ def honest_did(
         out.attrs["simulated_cv"] = simulated
         if simulated:
             out.attrs["seed"] = seed
-            out.attrs["lf_draws"] = _LF_DRAWS
+            from ._arp import LF_DRAWS
+
+            out.attrs["lf_draws"] = LF_DRAWS
         bd_kwargs = _breakdown_kwargs(
             e_target, family, hm, bias, mono, alpha, l_vec, win, seed
         )
@@ -685,11 +687,6 @@ def honest_did(
     _out = pd.DataFrame(rows)
     _out.attrs["interval"] = "worst_case_bias"
     return _stamp(_out, "native")
-
-
-#: Draws of the simulated C-LF first-stage critical value
-#: (``_arp._least_favorable_cv``; HonestDiD's ``sims = 1000``).
-_LF_DRAWS = 1000
 
 
 def _breakdown_kwargs(

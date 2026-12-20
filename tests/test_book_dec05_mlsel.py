@@ -145,12 +145,12 @@ def test_stepwise_cp_needs_residual_df():
 
 
 # ---------------------------------------------------------------------------
-# causal:clarke:A5 -- compiled lasso path is the old algorithm
+# causal:clarke:A5 -- the lasso path solves the problem it states
 # ---------------------------------------------------------------------------
 
 
 def _old_lasso_path(X, y, lambdas, max_iter=1000, tol=1e-6):
-    """The pure-Python algorithm lasso_select ran until December 2026."""
+    """Plain coordinate descent, as lasso_select ran it until December 2026."""
     n, p = X.shape
     out = np.zeros((len(lambdas), p))
     beta = np.zeros(p)
@@ -169,7 +169,7 @@ def _old_lasso_path(X, y, lambdas, max_iter=1000, tol=1e-6):
 
 
 @pytest.mark.parametrize("shape", [(150, 12), (25, 40)])
-def test_lasso_select_path_equals_previous_algorithm(shape):
+def test_lasso_select_path_is_the_solution(shape):
     from statspai.selection.stepwise import _lambda_grid, _lasso_path
 
     rng = np.random.default_rng(5)
@@ -181,15 +181,44 @@ def test_lasso_select_path_equals_previous_algorithm(shape):
     y = y - y.mean()
     lams = _lambda_grid(X, y, 15)
     new = _lasso_path(X, y, lams)
-    old = _old_lasso_path(X, y, lams)
-    # same iterations, different rounding: equal well inside tol = 1e-6
+    # coordinate descent run to rounding finds the same coefficients
+    old = _old_lasso_path(X, y, lams, max_iter=100_000, tol=1e-13)
     np.testing.assert_allclose(new, old, atol=1e-9)
     # and the lasso's optimality conditions hold at every penalty
     for lam, b in zip(lams, new):
         g = X.T @ (y - X @ b) / n
         on = b != 0
-        assert np.all(np.abs(g[~on]) <= lam * (1 + 1e-6))
-        np.testing.assert_allclose(g[on], lam * np.sign(b[on]), atol=1e-4)
+        assert np.all(np.abs(g[~on]) <= lam * (1 + 1e-9))
+        np.testing.assert_allclose(g[on], lam * np.sign(b[on]), atol=1e-12)
+
+
+def test_lasso_select_does_not_depend_on_the_units_of_y():
+    rng = np.random.default_rng(8)
+    X = rng.normal(size=(80, 20))
+    y = X[:, 0] - X[:, 1] + rng.normal(size=80)
+    x = [f"v{j}" for j in range(20)]
+    fits = []
+    for unit in (1.0, 1e-6, 1e6):
+        d = pd.DataFrame(X, columns=x).assign(y=unit * y)
+        fits.append(sp.lasso_select(d, "y", x, method="bic", verbose=False))
+    for unit, fit in zip((1e-6, 1e6), fits[1:]):
+        assert fit.selected == fits[0].selected
+        assert fit.lasso_path["lambda_best"] == pytest.approx(
+            unit * fits[0].lasso_path["lambda_best"], rel=1e-9
+        )
+
+
+def test_lasso_select_says_when_the_descent_is_cut_short():
+    # a repeated column has no unique coefficients to solve for, so the
+    # result rests on the descent and its stopping rule
+    rng = np.random.default_rng(8)
+    X = rng.normal(size=(60, 4))
+    X = np.column_stack([X, X[:, 0]])
+    d = pd.DataFrame(X, columns=list("abcde")).assign(y=X[:, 0] + rng.normal(size=60))
+    with pytest.warns(ConvergenceWarning, match="max_iter"):
+        sp.lasso_select(
+            d, "y", list("abcde"), method="bic", verbose=False, max_iter=1, tol=1e-14
+        )
 
 
 def test_lasso_select_cv_many_controls_finishes():

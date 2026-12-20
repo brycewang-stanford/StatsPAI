@@ -44,6 +44,7 @@ import pandas as pd
 from scipy import optimize
 
 from .._input_validation import check_columns
+from ..core._mvn import cholesky_psd
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
@@ -593,15 +594,17 @@ def _simulate_counterfactual(
     state_mean = kf_pre["filtered_state"][-1].copy()
     state_cov = kf_pre["filtered_cov"][-1].copy()
 
+    L0 = cholesky_psd(state_cov + np.eye(dim) * 1e-10)
+    noise_sd = np.sqrt(np.diag(Q))
     draws = np.zeros((n_simulations, T1))
 
     for s in range(n_simulations):
         # Draw initial state from filtered posterior
-        state = rng.multivariate_normal(state_mean, state_cov + np.eye(dim) * 1e-10)
+        state = state_mean + L0 @ rng.standard_normal(dim)
 
         for t in range(T1):
             # State transition with noise
-            state_noise = rng.multivariate_normal(np.zeros(dim), Q)
+            state_noise = noise_sd * rng.standard_normal(dim)
             state = F @ state + state_noise
 
             # Observation

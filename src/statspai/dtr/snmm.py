@@ -61,6 +61,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ._stacked import solve_blip
 from .g_estimation import _full_rank, _logit_fit_predict
 
 
@@ -182,14 +183,7 @@ def snmm(
         pi = np.clip(pi, *propensity_bounds)
 
         # Solve closed-form: psi = [sum (A-pi)A H H^T]^-1 sum (A-pi) H U
-        w = (A - pi) * A
-        LHS = (w[:, None, None] * (H[:, :, None] * H[:, None, :])).sum(axis=0)
-        RHS = ((A - pi) * U)[:, None] * H
-        RHS = RHS.sum(axis=0)
-        try:
-            psi_k = np.linalg.solve(LHS + 1e-6 * np.eye(LHS.shape[0]), RHS)
-        except np.linalg.LinAlgError:
-            psi_k = np.linalg.lstsq(LHS, RHS, rcond=None)[0]
+        psi_k = solve_blip(H, A, pi, U)
         psis.append(psi_k)
 
         contrast = H @ psi_k

@@ -11,9 +11,9 @@ report the smallest and largest accepted grid point, so:
   periods, exercising the change of basis), and a single post period (the
   no-nuisance test path).
 * ``method="C-LF"`` calibrates its first stage with a simulated
-  least-favourable critical value (1,000 draws). Our draws come from NumPy,
-  HonestDiD's from R, so the bounds can differ by that Monte Carlo error --
-  observed at most one grid step (0.4% of the grid span / 40 target SDs).
+  least-favourable critical value (10,000 draws here, 1,000 in HonestDiD).
+  Our draws come from NumPy, HonestDiD's from R, so the bounds can differ by
+  that Monte Carlo error, observed at most one grid step (0.4% of the grid span / 40 target SDs).
   This is T3 evidence, stated as such.
 
 Fixture: ``_fixtures/honest_rm_R.json`` from

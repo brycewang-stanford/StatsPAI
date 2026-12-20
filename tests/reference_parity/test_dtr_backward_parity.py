@@ -30,11 +30,9 @@ same system. This holds only while the propensity bounds (0.05, 0.95) do not
 bind, which the fixture's fitted range confirms. Neither side reports a
 standard error for these calls, so none is compared.
 
-Tolerance: 1e-6 relative. Both sides are closed-form linear solves after a
-logistic maximum-likelihood fit; StatsPAI adds ``1e-6 I`` to the (unscaled)
-moment matrix, which moves psi by about 3e-8 relative (observed maximum
-1e-7). Q-learning is ordinary least squares on both sides (observed 1e-13,
-gate 1e-9).
+Tolerance: 1e-9 relative. Both sides are closed-form linear solves after a
+logistic maximum-likelihood fit (observed maximum 2e-12). Q-learning is
+ordinary least squares on both sides (observed 1e-13).
 """
 
 from __future__ import annotations
@@ -63,8 +61,8 @@ _CONFIGS = {
     ),
 }
 
-# the 1e-6 ridge on the moment matrix; see the module docstring
-_GEST_RTOL = 1e-6
+# closed-form solves after a logit fit; see the module docstring
+_GEST_RTOL = 1e-9
 # ordinary least squares on identical doubles
 _OLS_RTOL = 1e-9
 

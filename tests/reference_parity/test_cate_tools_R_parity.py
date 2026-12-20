@@ -153,41 +153,7 @@ def test_focal_cate_matches_r_doubly_robust_construction(ref, data):
     )
     assert r["clipped"] == 0
     for j, name in enumerate(("y", "y2")):
-        # The propensity is scikit-learn's L-BFGS ridge logit, stopped at a
-        # gradient of 1e-4 (fitted values off by 1e-4 relative); glmnet is
-        # run to 1e-16. The effect and its standard error inherit that
-        # stopping error (observed 1.2e-5 and 9e-5 relative) and nothing
-        # else differs: solved to convergence the same call agrees to
-        # rounding (next test). Where L-BFGS stops depends on the BLAS, so
-        # the bounds leave a factor of ten.
-        np.testing.assert_allclose(fit.cate_grid[:, j], r[name]["cate"], rtol=1e-4)
-        np.testing.assert_allclose(fit.se_grid[:, j], r[name]["se"], rtol=1e-3)
-
-
-def test_focal_cate_gap_is_the_propensity_stopping_rule(ref, data, monkeypatch):
-    """The same call with the propensity logit solved to convergence.
-
-    Only the optimiser's stopping tolerance is changed (scikit-learn's default
-    is 1e-4 on the gradient); the estimator then agrees with the R
-    construction to rounding, which locates the gap of the test above.
-    """
-    import sklearn.linear_model as lm
-
-    class Converged(lm.LogisticRegression):
-        def __init__(self, max_iter=1000):
-            super().__init__(max_iter=100000, tol=1e-13)
-
-    monkeypatch.setattr(lm, "LogisticRegression", Converged)
-    r = ref["focal"]
-    fit = sp.focal_cate(
-        data,
-        y_columns=["y", "y2"],
-        treat="d",
-        covariates=["x1", "x2"],
-        test_data=pd.DataFrame(r["newx"]),
-    )
-    for j, name in enumerate(("y", "y2")):
-        # glmnet's coordinate descent at thresh = 1e-16 and L-BFGS at 1e-13
-        # solve the same ridge logit to about 1e-11 in the fitted values.
-        np.testing.assert_allclose(fit.cate_grid[:, j], r[name]["cate"], rtol=1e-8)
-        np.testing.assert_allclose(fit.se_grid[:, j], r[name]["se"], rtol=1e-8)
+        # glmnet's coordinate descent at thresh = 1e-16 and L-BFGS at a
+        # gradient of 1e-10 solve the same ridge logit.
+        np.testing.assert_allclose(fit.cate_grid[:, j], r[name]["cate"], rtol=1e-7)
+        np.testing.assert_allclose(fit.se_grid[:, j], r[name]["se"], rtol=1e-7)

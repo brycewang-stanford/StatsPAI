@@ -91,7 +91,7 @@ def test_clf_is_reproducible_and_uses_the_seed():
     b = _quiet(lambda: sp.honest_did(_res(), **kw))
     assert a.equals(b)
     assert a.attrs["simulated_cv"] is True
-    assert a.attrs["seed"] == 0 and a.attrs["lf_draws"] == 1000
+    assert a.attrs["seed"] == 0 and a.attrs["lf_draws"] == 10_000
     # the table is the grid inversion at that seed
     for seed in (0, 11):
         t = _quiet(lambda: sp.honest_did(_res(), seed=seed, **kw))

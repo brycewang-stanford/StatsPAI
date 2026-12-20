@@ -247,7 +247,7 @@ def test_pate_calibration_reports_balance_it_cannot_reach():
 
 @pytest.mark.parametrize(
     "method, est",
-    [("ipw", 1.3286329935755310), ("calibration", 1.3375150318623752)],
+    [("ipw", 1.3286330645634084), ("calibration", 1.3375150318623752)],
 )
 def test_pate_converged_fit_is_unchanged(method, est):
     exp, tg = _pate_data(0.5)
@@ -268,7 +268,9 @@ def test_pate_converged_fit_is_unchanged(method, est):
     # The balanced weights match the target means (what convergence means).
     if method == "calibration":
         assert res.model_info["convergence"][0]["max_std_imbalance"] <= 1e-4
-    # Values from the release before the convergence check.
+    # Values from the release before the convergence check; for ipw, with the
+    # participation logit at its maximum (1.3286329936 where L-BFGS stopped;
+    # test_inference_dec20_parity.py has the comparison with R).
     assert res.estimate == pytest.approx(est, rel=1e-10)
 
 

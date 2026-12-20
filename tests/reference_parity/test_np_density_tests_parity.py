@@ -39,13 +39,14 @@ N = len(D)
 
 # -- sp.npindep_test ----------------------------------------------------------
 
-# tolerance by pair: the 100 x 100 grid of the statistic against np's adaptive
-# integration. Observed -2.5e-7, 6.9e-8 and, where np's bandwidth of ``inst``
-# (0.031) is a third of the grid spacing in bandwidths, -1.6e-5.
+# The grid sum of the statistic against np's adaptive integration: observed
+# at most 2.5e-7. The grid is at least twice as fine as the bandwidth; with a
+# fixed 100 x 100 grid the third pair (bandwidth 0.031 for ``inst``) was
+# 1.6e-5 away.
 PAIRS = {
     "a_w": ("a", "w", 1e-6),
     "z_y": ("z", "y", 1e-6),
-    "a_inst": ("a", "inst", 5e-5),
+    "a_inst": ("a", "inst", 1e-6),
 }
 
 

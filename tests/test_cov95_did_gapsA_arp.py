@@ -167,8 +167,8 @@ def test_conditional_test_with_a_zero_variance_statistic():
 def test_least_favorable_cv_without_nuisance_is_a_normal_quantile():
     cv = arp._least_favorable_cv(None, np.eye(1), 0.1)
     # One standardised moment: the 0.9 quantile of N(0, 1), up to the Monte
-    # Carlo error of 1,000 draws (sd of that sample quantile is about 0.05).
-    assert cv == pytest.approx(stats.norm.ppf(0.9), abs=0.15)
+    # Carlo error of 10,000 draws (sd of that sample quantile is 0.017).
+    assert cv == pytest.approx(stats.norm.ppf(0.9), abs=0.08)
     # Standardising the draws makes the value free of the moment's scale.
     assert arp._least_favorable_cv(None, 4.0 * np.eye(1), 0.1) == pytest.approx(
         cv, abs=1e-12

@@ -122,6 +122,12 @@ def focal_cate(
     -------
     FunctionalCATEResult
 
+    Notes
+    -----
+    The propensity score is a logit with an L2 penalty (``C = 1``, the
+    scikit-learn default), clipped to [0.02, 0.98]. The outcome models are
+    linear, one per arm and function point.
+
     Examples
     --------
     >>> import numpy as np
@@ -163,7 +169,8 @@ def focal_cate(
 
     # Single propensity for all t (D is the same)
     try:
-        ps = LogisticRegression(max_iter=1000).fit(X, D).predict_proba(X)[:, 1]
+        model = LogisticRegression(tol=1e-10, max_iter=10_000).fit(X, D)
+        ps = model.predict_proba(X)[:, 1]
         ps = np.clip(ps, 0.02, 0.98)
     except Exception as exc:
         from ..core._fallback import warn_fallback

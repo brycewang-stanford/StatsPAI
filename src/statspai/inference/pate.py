@@ -352,6 +352,18 @@ class PATEEstimator:
 
         res = minimize(neg_loglik, beta0, jac=grad, method="L-BFGS-B")
         beta_hat = res.x
+        # L-BFGS stops about 1e-7 short of the maximum: finish with Newton
+        # steps, each kept only if it lowers the gradient. Under separation
+        # there is no maximum to go to and the checks below report it.
+        g = grad(beta_hat)
+        for _ in range(20):
+            prob = 1 / (1 + np.exp(-np.clip(X_pool_c @ beta_hat, -30, 30)))
+            info = (X_pool_c * (prob * (1 - prob))[:, None]).T @ X_pool_c
+            step = np.linalg.lstsq(info, g, rcond=None)[0]
+            g_new = grad(beta_hat - step)
+            if not np.max(np.abs(g_new)) < np.max(np.abs(g)):
+                break
+            beta_hat, g = beta_hat - step, g_new
 
         # Predicted P(S=1|X) for the experimental sample
         z_exp = np.column_stack([np.ones(n_exp), X_exp]) @ beta_hat

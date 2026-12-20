@@ -14,11 +14,9 @@ assembles the same construction from the packages that compute each step:
 
 What is compared, and at what level:
 
-* The two initial fits, solved to convergence: fitted values against R.
+* The two initial fits: fitted values against R.
 * Treatment-specific means ``EY1`` and ``EY0`` (estimate and standard
-  error) from ``sp.hal_tmle`` with the fits solved to convergence.
-* The same call at the shipped stopping rules (scikit-learn's defaults):
-  the fits stop short of the optimum, and the gap that leaves is recorded.
+  error) from ``sp.hal_tmle``.
 
 Not compared: ``lambda_outcome=None`` (cross-validated penalty on random
 folds), fewer anchors than distinct values (``max_anchors_per_col`` picks
@@ -56,19 +54,6 @@ def data():
     return pd.read_csv(_FIX / "hal_tmle_data.csv")
 
 
-@pytest.fixture()
-def converged(monkeypatch):
-    """Run the two penalised fits to convergence instead of scikit-learn's
-    default stopping rules (the module's four named constants)."""
-    import importlib
-
-    mod = importlib.import_module("statspai.tmle.hal_tmle")
-    monkeypatch.setattr(mod, "_LASSO_TOL", 1e-13)
-    monkeypatch.setattr(mod, "_LASSO_MAX_ITER", 2_000_000)
-    monkeypatch.setattr(mod, "_LOGIT_TOL", 1e-11)
-    monkeypatch.setattr(mod, "_LOGIT_MAX_ITER", 200_000)
-
-
 def _fit(data, ref, estimand):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -83,7 +68,7 @@ def _fit(data, ref, estimand):
         )
 
 
-def test_initial_fits_match_hal9001_and_liblinear(ref, data, converged):
+def test_initial_fits_match_hal9001_and_liblinear(ref, data):
     W = data[COV].to_numpy()
     A = data["d"].to_numpy()
     y = data["y"].to_numpy()
@@ -111,7 +96,7 @@ def test_bounds_are_inactive_in_the_fixture(ref):
     assert 0.025 < min(ref["g"]) and max(ref["g"]) < 0.975
 
 
-def test_hal_tmle_matches_r_tmle_with_converged_fits(ref, data, converged):
+def test_hal_tmle_matches_r_tmle(ref, data):
     fits = {e: _fit(data, ref, e) for e in ("EY1", "EY0")}
     for name, fit in fits.items():
         # Inherited from the initial fits above; observed 1.4e-8.
@@ -122,14 +107,3 @@ def test_hal_tmle_matches_r_tmle_with_converged_fits(ref, data, converged):
     # tmle's additive effect is the difference of its two targeted means.
     gap = fits["EY1"].estimate - fits["EY0"].estimate
     assert gap == pytest.approx(ref["ATE"]["psi"], rel=1e-6)
-
-
-def test_shipped_stopping_rules_leave_a_small_gap(ref, data):
-    """At scikit-learn's default tolerances the fits stop early (propensities
-    up to 0.024 from the optimum) and the targeted means are off by 5e-5
-    and 7e-4 relative, 0.01 standard errors. Where the solvers stop depends
-    on the BLAS, so the bound leaves a factor of seven."""
-    for name in ("EY1", "EY0"):
-        fit = _fit(data, ref, name)
-        assert fit.estimate == pytest.approx(ref[name]["psi"], rel=5e-3)
-        assert fit.se == pytest.approx(ref[name]["se"], rel=5e-3)

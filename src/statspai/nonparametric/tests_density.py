@@ -710,19 +710,26 @@ def _entropy_joint(
     perms: List[np.ndarray],
     joint_bw: np.ndarray,
 ) -> np.ndarray:
-    """``S_rho`` on a 100 x 100 grid for each permutation of ``y``; the joint
-    density uses the bandwidths ``joint_bw``, the marginal ones ``ha, hb``."""
-    empty = np.zeros((100, 0), int)
+    """``S_rho`` on a grid for each permutation of ``y``; the joint density
+    uses the bandwidths ``joint_bw``, the marginal ones ``ha, hb``. The grid
+    has 100 points a side, more when that would leave it coarser than half
+    the smallest bandwidth."""
     xa, xb = ra.x[:, 0], rb.x[:, 0]
     ja, jb = float(joint_bw[0]), float(joint_bw[1])
     wa, wb = max(ha, ja), max(hb, jb)
-    ga = np.linspace(xa.min() - 5.0 * wa, xa.max() + 5.0 * wa, 100)
-    gb = np.linspace(xb.min() - 5.0 * wb, xb.max() + 5.0 * wb, 100)
-    Ka = ra.weights(np.array([ha]), ga[:, None], empty) / ha
-    Kb = rb.weights(np.array([hb]), gb[:, None], empty) / hb
+
+    def grid(x: np.ndarray, wide: float, narrow: float) -> np.ndarray:
+        lo, hi = x.min() - 5.0 * wide, x.max() + 5.0 * wide
+        nodes = int(np.clip(np.ceil(2.0 * (hi - lo) / narrow) + 1, 100, 400))
+        return np.linspace(lo, hi, nodes)
+
+    ga, gb = grid(xa, wa, min(ha, ja)), grid(xb, wb, min(hb, jb))
+    ea, eb = np.zeros((len(ga), 0), int), np.zeros((len(gb), 0), int)
+    Ka = ra.weights(np.array([ha]), ga[:, None], ea) / ha
+    Kb = rb.weights(np.array([hb]), gb[:, None], eb) / hb
     same = ja == ha and jb == hb
-    Ja = Ka if same else ra.weights(np.array([ja]), ga[:, None], empty) / ja
-    Jb = Kb if same else rb.weights(np.array([jb]), gb[:, None], empty) / jb
+    Ja = Ka if same else ra.weights(np.array([ja]), ga[:, None], ea) / ja
+    Jb = Kb if same else rb.weights(np.array([jb]), gb[:, None], eb) / jb
     cell = (ga[1] - ga[0]) * (gb[1] - gb[0])
     product = np.sqrt(np.outer(Ka.mean(axis=1), Kb.mean(axis=1)))
     out = np.zeros(len(perms))

@@ -29,10 +29,10 @@ Two things cannot be made identical and are documented rather than hidden:
 
 * The conditional least-favourable hybrid (``"C-LF"``, HonestDiD's
   default) calibrates its first stage with a simulated least-favourable
-  critical value (1,000 draws). The draws here come from NumPy, not from
-  R's generator, so that critical value -- and hence the hybrid set -- can
-  differ by Monte Carlo error. The purely conditional test
-  (``"Conditional"``) involves no simulation.
+  critical value. HonestDiD uses 1,000 draws from R's generator, this module
+  10,000 from NumPy's, so that critical value -- and hence the hybrid set --
+  can differ by Monte Carlo error, most of it the reference's. The purely
+  conditional test (``"Conditional"``) involves no simulation.
 * Degenerate linear programs can admit several optimal dual vertices; the
   test then depends on which vertex the solver returns. HiGHS and
   ``lpSolve`` usually agree; where they do not, the difference is confined
@@ -47,6 +47,8 @@ from typing import List, Optional, Tuple
 
 import numpy as np
 from scipy import optimize, special, stats
+
+from ..core._mvn import draw_mvn
 
 __all__ = [
     "create_a_rm",
@@ -168,6 +170,11 @@ def _max_program(s_t, gamma, sigma, w_t, c) -> Tuple[float, np.ndarray]:
 #: candidate bases is at most this; larger problems fall back to one LP per
 #: evaluation.
 _MAX_BASES = 20000
+
+#: Draws of the simulated C-LF first-stage critical value. HonestDiD uses
+#: 1,000, whose error can move a bound by two grid points between seeds; at
+#: 10,000 the bounds of different seeds differ by at most one.
+LF_DRAWS = 10_000
 
 
 def _polytope_vertices(w_t: np.ndarray) -> Optional[np.ndarray]:
@@ -486,17 +493,18 @@ def _least_favorable_cv(
     x: Optional[np.ndarray],
     sigma: np.ndarray,
     kappa: float,
-    sims: int = 1000,
+    sims: Optional[int] = None,
     seed: int = 0,
     vertices: Optional[np.ndarray] = None,
 ) -> float:
     """First-stage critical value of the conditional-LF hybrid (simulated).
 
     ``vertices`` are those of ``[sd, x]`` (:func:`_polytope_vertices`) when
-    the caller has them already.
+    the caller has them already. ``sims`` defaults to :data:`LF_DRAWS`.
     """
     rng = np.random.default_rng(seed)
-    draws = rng.multivariate_normal(np.zeros(sigma.shape[0]), sigma, size=sims)
+    sims = LF_DRAWS if sims is None else sims
+    draws = draw_mvn(rng, np.zeros(sigma.shape[0]), sigma, size=sims)
     if x is None:
         eta = np.max(draws / np.sqrt(np.diag(sigma)), axis=1)
         return float(np.quantile(eta, 1.0 - kappa))

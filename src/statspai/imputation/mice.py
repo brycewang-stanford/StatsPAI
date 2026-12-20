@@ -24,6 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._mvn import draw_mvn
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._mi_result import MIEstimateResult
 
@@ -299,7 +300,7 @@ def _impute_pmm(y_obs: Any, x_obs: Any, x_miss: Any, rng: Any, k: int = 5) -> An
     except np.linalg.LinAlgError:
         return rng.choice(y_obs, size=len(x_miss))
 
-    beta_star = rng.multivariate_normal(beta, sigma2 * XtX_inv)
+    beta_star = draw_mvn(rng, beta, sigma2 * XtX_inv)
 
     # Predicted values
     y_hat_obs = X_obs @ beta_star
@@ -332,7 +333,7 @@ def _impute_norm(y_obs: Any, x_obs: Any, x_miss: Any, rng: Any) -> Any:
     sigma2_star = (
         sigma2 * (n_obs - X_obs.shape[1]) / rng.chisquare(n_obs - X_obs.shape[1])
     )
-    beta_star = rng.multivariate_normal(beta, sigma2_star * XtX_inv)
+    beta_star = draw_mvn(rng, beta, sigma2_star * XtX_inv)
 
     X_miss = np.column_stack([np.ones(len(x_miss)), x_miss])
     y_hat = X_miss @ beta_star + rng.normal(0, np.sqrt(sigma2_star), size=len(x_miss))
@@ -391,7 +392,7 @@ def _impute_logreg(y_obs: Any, x_obs: Any, x_miss: Any, rng: Any) -> Any:
     if fit is None:
         return None
     beta, cov = fit
-    beta_star = rng.multivariate_normal(beta, cov)
+    beta_star = draw_mvn(rng, beta, cov)
     X_miss = np.column_stack([np.ones(len(x_miss)), x_miss])
     probs = 1.0 / (1.0 + np.exp(-np.clip(X_miss @ beta_star, -30, 30)))
     return (rng.random(len(x_miss)) < probs).astype(float)
@@ -455,7 +456,7 @@ def _impute_polyreg(
     if fit is None:
         return None
     theta, cov = fit
-    th = rng.multivariate_normal(theta, cov).reshape(K - 1, X_obs.shape[1])
+    th = draw_mvn(rng, theta, cov).reshape(K - 1, X_obs.shape[1])
     X_miss = np.column_stack([np.ones(len(x_miss)), x_miss])
     E = np.column_stack([np.zeros(len(X_miss)), X_miss @ th.T])
     E = E - E.max(axis=1, keepdims=True)

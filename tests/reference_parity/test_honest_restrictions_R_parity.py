@@ -20,8 +20,8 @@ the smallest and largest accepted grid point, so:
   bounds to one grid step; against the shipped package (simulated
   quantile) to two. T4.
 * ``C-LF`` simulates its first-stage critical value with each side's own
-  RNG (1,000 draws): HonestDiD's bound lies inside the spread of the native
-  bound over ten seeds, plus one grid step. A stochastic screen (S).
+  RNG (10,000 draws here, 1,000 there): HonestDiD's bound lies inside the
+  spread of the native bound over ten seeds, plus one grid step. A stochastic screen (S).
 
 Fixture: ``_fixtures/honest_restrictions_R.json`` from
 ``_fixtures/_generate_honest_restrictions_R.sh``.

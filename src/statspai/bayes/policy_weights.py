@@ -255,15 +255,20 @@ def policy_weight_observed_prte(
     -------
     callable
         A function ``weight_fn(u: np.ndarray) -> np.ndarray`` that
-        returns the PRTE weight at each grid point. The weights carry
-        the sign of ``shift``: non-negative for an expansion,
-        non-positive for a contraction (the mass between ``u`` and
-        ``u + |shift|`` divided by the negative ``shift``). Nothing is
-        clipped. :meth:`BayesianMTEResult.policy_effect` divides by the
-        integral of the weights, so the sign cancels there; normalise
-        the weights yourself before using them elsewhere (Carneiro,
-        Heckman and Vytlacil's weights, and ``mtefe``'s, are
-        non-negative in both directions).
+        returns the PRTE weight at each grid point. The weights are
+        non-negative for an expansion and for a contraction: numerator
+        and denominator change sign together. They are not normalised;
+        :meth:`BayesianMTEResult.policy_effect` divides by their
+        integral.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        A negative ``shift`` returns non-negative weights, as the formula
+        above, Carneiro, Heckman and Vytlacil (2011) and Stata ``mtefe``
+        have them. Earlier versions divided the positive mass by the
+        negative shift. Effects from ``policy_effect`` are unchanged,
+        because the sign cancels there.
 
     References
     ----------
@@ -319,16 +324,13 @@ def policy_weight_observed_prte(
         # u induced by the uniform policy shift.
         #
         # For Δ < 0 we integrate over ``[u - Δ, u] = [u + |Δ|, u]``
-        # which requires swapping the bounds; scipy's
-        # ``integrate_box_1d(lo, hi)`` expects lo < hi. We compute the
-        # magnitude via sorted bounds and let the sign of ``Δ`` in
-        # the denominator produce the correct signed weight (negative
-        # shift ⇒ negative weight ⇒ policy reduction).
+        # so numerator and denominator are both negative and the weight
+        # is the mass between u and u + |Δ| over |Δ|.
         out = np.empty_like(u_arr)
         for i, u_val in enumerate(u_arr):
             lo, hi = (u_val - shift, u_val) if shift > 0 else (u_val, u_val - shift)
             integral = kde.integrate_box_1d(float(lo), float(hi))
-            out[i] = integral / shift
+            out[i] = integral / abs(shift)
         return out
 
     return _w

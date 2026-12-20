@@ -90,7 +90,7 @@ def breakdown_m(
         :func:`honest_did`.
     seed : int, default 0
         Seed of the simulated first-stage critical value of the ``'C-LF'``
-        hybrid (1,000 draws, HonestDiD's ``seed`` and default), so the value
+        hybrid (10,000 draws; HonestDiD uses 1,000), so the value
         is the same on every run. Other methods do not simulate.
     sigma, event_times, num_pre_periods : optional
         Take the event study from coefficients instead of a fitted result:

@@ -24,7 +24,7 @@ from scipy import stats as sp_stats
 
 from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import MethodIncompatibility
+from ..exceptions import ConvergenceWarning, MethodIncompatibility
 
 # ---------------------------------------------------------------------------
 # Result class
@@ -833,33 +833,37 @@ def _lasso_path(
     X: np.ndarray,
     y: np.ndarray,
     lambdas: np.ndarray,
-    max_iter: int = 1000,
-    tol: float = 1e-6,
+    max_iter: int = 100_000,
+    tol: float = 1e-10,
 ) -> np.ndarray:
     """The LASSO regularisation path,
     ``min (1/2n)||y - X b||^2 + lam ||b||_1`` at every ``lam``.
 
-    Cyclic coordinate descent warm started along the path, stopping when no
-    coefficient moves by ``tol`` in a sweep (``_lasso_cd``; until December
-    2026 the same iterations ran in pure Python with the residual
-    recomputed for every coordinate, minutes for a hundred regressors).
+    Coordinate descent warm started along the path finds the support and
+    the coefficients on it are solved for exactly (``_lasso_cd``).
 
     Returns
     -------
     coef_matrix : (n_lambda, p) array
     """
-    from ._lasso_cd import lasso_path_cd, lasso_path_gram
+    from ._lasso_cd import lasso_path
 
-    solve = lasso_path_gram if X.shape[1] <= X.shape[0] else lasso_path_cd
-    return np.asarray(
-        solve(
-            np.ascontiguousarray(X, dtype=float),
-            np.ascontiguousarray(y, dtype=float),
-            np.ascontiguousarray(lambdas, dtype=float),
-            int(max_iter),
-            float(tol),
-        )
+    path, short = lasso_path(
+        np.ascontiguousarray(X, dtype=float),
+        np.ascontiguousarray(y, dtype=float),
+        np.ascontiguousarray(lambdas, dtype=float),
+        int(max_iter),
+        float(tol),
     )
+    if short:
+        warnings.warn(
+            f"lasso_select: coordinate descent used all max_iter={max_iter} "
+            f"sweeps at {short} of {len(lambdas)} penalties without reaching "
+            f"tol={tol:g}. Raise max_iter or tol.",
+            ConvergenceWarning,
+            stacklevel=3,
+        )
+    return np.asarray(path)
 
 
 def _kfold_indices(
@@ -888,8 +892,8 @@ def lasso_select(
     n_folds: int = 10,
     n_lambda: int = 100,
     eps: float = 1e-3,
-    max_iter: int = 1000,
-    tol: float = 1e-6,
+    max_iter: int = 100_000,
+    tol: float = 1e-10,
     verbose: bool = True,
     seed: int = 42,
 ) -> SelectionResult:
@@ -929,7 +933,11 @@ def lasso_select(
     max_iter : int
         Maximum coordinate descent iterations per λ.
     tol : float
-        Convergence tolerance.
+        Coordinate descent finds which coefficients are non-zero and these
+        are then solved for exactly. Where that is not possible (collinear
+        candidates), the descent runs until no coefficient, per standard
+        deviation of its regressor, moves by more than ``tol`` standard
+        deviations of ``y`` in a sweep.
     verbose : bool
         Print progress.
     seed : int
@@ -938,6 +946,15 @@ def lasso_select(
     Returns
     -------
     SelectionResult
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        Coefficients are solved for on the selected support. Before, the
+        descent stopped once no coefficient moved by ``1e-6`` in the units
+        of ``y``, with more candidates than rows up to 3e-4 from the
+        solution (R ``glmnet`` run to convergence). ``tol`` is now relative
+        to the scale of ``y``, and a path that does not converge warns.
 
     Examples
     --------

@@ -15,15 +15,11 @@ Pre-stated equivalence bound, fixed before either side was run: for each of
 the four pooled coefficients the two seed means differ by less than 0.1
 pooled standard errors, judged by two one-sided tests at 5% (the 90%
 interval of the difference of seed means lies inside the bound). Observed:
-differences of 0.0001 to 0.006 pooled SE, half-widths below 0.04.
+differences of 0.002 to 0.010 pooled SE, half-widths below 0.04.
 
-The frozen StatsPAI side is re-derived here for three seeds on macOS, where
-it was made. ``Generator.multivariate_normal`` factors the covariance by SVD,
-and the signs of singular vectors are the LAPACK build's choice, so one seed
-gives another draw from the same distribution on another platform (on Linux
-the pooled coefficients of a seed move by 0.02 to 2 per cent, well inside the
-between-seed spread). Every platform therefore also runs 40 seeds live and
-compares their mean with R's.
+The frozen StatsPAI side is re-derived here for three seeds. The draws go
+through the Cholesky factor of the covariance, which is unique, so a seed gives
+the same imputations on every platform.
 
 Not covered: ``method="pmm"`` (the R side is in the fixture; the StatsPAI
 side was not run), ``logreg`` / ``polyreg``, and ``predictors=``.
@@ -33,7 +29,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -78,7 +73,7 @@ def test_seed_means_of_the_pooled_coefficient_are_equivalent(j, term):
 @pytest.mark.parametrize("j,term", list(enumerate(TERMS)))
 def test_pooled_standard_errors_and_seed_spread_are_comparable(j, term):
     """Rubin's total variance and the between-seed spread: within 10% and
-    25% of R's (observed 1.3% and 9%)."""
+    25% of R's (observed 0.7% and 5%)."""
     se_ratio = _arrays(PY, "se")[:, j].mean() / _arrays(R, "se")[:, j].mean()
     assert se_ratio == pytest.approx(1.0, abs=0.10)
     sd_ratio = _arrays(PY, "est")[:, j].std(ddof=1) / _arrays(R, "est")[:, j].std(
@@ -96,28 +91,6 @@ def _generator():
     return gen
 
 
-same_lapack = pytest.mark.skipif(
-    sys.platform != "darwin",
-    reason="frozen on macOS; SVD signs make a seeded draw platform-specific",
-)
-
-
-@pytest.mark.parametrize("n_seeds", [40])
-def test_live_seed_means_agree_with_r(n_seeds):
-    """Holds on any platform: live seed means within 4.5 Monte Carlo standard
-    errors of R's (two-sided p of 7e-6 per coefficient), and the mean pooled
-    standard error within 10%."""
-    gen = _generator()
-    runs = [gen.pooled(DATA, "norm", s) for s in PY["seeds"][:n_seeds]]
-    est, se = (np.asarray([run[i] for run in runs]) for i in (0, 1))
-    r_est = _arrays(R, "est")
-    mc = np.sqrt(est.var(axis=0, ddof=1) / n_seeds + r_est.var(axis=0, ddof=1) / 150)
-    z = (est.mean(axis=0) - r_est.mean(axis=0)) / mc
-    assert np.all(np.abs(z) < 4.5), z
-    np.testing.assert_allclose(se.mean(axis=0), _arrays(R, "se").mean(axis=0), rtol=0.1)
-
-
-@same_lapack
 def test_frozen_statspai_side_reproduces():
     gen = _generator()
     for k in (74, 149):
@@ -137,7 +110,6 @@ def test_observed_cells_are_left_as_they_were():
         assert not c.isna().any().any()
 
 
-@same_lapack
 def test_first_seed_from_a_direct_call():
     """The frozen row of seed 1000 from ``sp.mice`` called here."""
     imp = sp.mice(DATA, m=5, max_iter=10, method="norm", seed=PY["seeds"][0])

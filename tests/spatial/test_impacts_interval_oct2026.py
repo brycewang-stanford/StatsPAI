@@ -117,7 +117,7 @@ def test_impacts_discards_draws_outside_eigenvalue_interval():
     lo, hi = 1.0 / ev.min(), 1.0 / ev.max()
     V = res.model_info["vcov"].to_numpy()
     draws = np.random.default_rng(3).multivariate_normal(
-        res.params.to_numpy(), V, size=4000
+        res.params.to_numpy(), V, size=4000, method="cholesky"
     )
     rho = draws[:, list(res.params.index).index("rho")]
     expected = int(np.sum((rho <= lo) | (rho >= hi)))

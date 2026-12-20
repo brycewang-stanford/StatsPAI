@@ -48,6 +48,7 @@ import pandas as pd
 
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
+from ._stacked import solve_blip
 from .g_estimation import _full_rank, _logit_fit_predict
 
 
@@ -192,15 +193,7 @@ def a_learning(
 
         # G-estimation moment: sum (A - pi) * H * (Y - A * H psi) = 0
         #   => sum (A-pi) H Y = sum (A-pi) A H H^T psi
-        weight = A - pi
-        LHS = (weight * A)[:, None, None] * (H[:, :, None] * H[:, None, :])
-        LHS_mat = LHS.sum(axis=0)
-        RHS_vec = (weight * Y_tilde)[:, None] * H
-        RHS_sum = RHS_vec.sum(axis=0)
-        try:
-            psi_k = np.linalg.solve(LHS_mat + 1e-6 * np.eye(LHS_mat.shape[0]), RHS_sum)
-        except np.linalg.LinAlgError:
-            psi_k = np.linalg.lstsq(LHS_mat, RHS_sum, rcond=None)[0]
+        psi_k = solve_blip(H, A, pi, Y_tilde)
         psis.append(psi_k)
 
         contrast = H @ psi_k

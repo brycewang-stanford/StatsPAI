@@ -10,9 +10,9 @@ import statspai as sp
 from statspai.bayes import (
     bayes_mte,
     policy_weight_ate,
-    policy_weight_subsidy,
-    policy_weight_prte,
     policy_weight_marginal,
+    policy_weight_prte,
+    policy_weight_subsidy,
 )
 
 pymc = pytest.importorskip(
@@ -321,20 +321,15 @@ def test_policy_weight_observed_prte_uniform_sample_is_approximately_flat():
     ), f"Plateau weights should be ≈ 1.0; got max={plateau_w.max():.3f}"
 
 
-def test_policy_weight_observed_prte_negative_shift_yields_negative_weights():
-    """Under a policy that *reduces* treatment (shift < 0), the CHV
-    weight is signed negative to reflect reversers (previously
-    treated units who lose treatment). We keep the sign — dropping
-    it would silently change the estimand."""
-    rng = np.random.default_rng(10)
-    p_sample = rng.uniform(0, 1, 1000)
-    w_fn = sp.policy_weight_observed_prte(p_sample, shift=-0.2)
-    grid = np.linspace(0.3, 0.8, 11)  # plateau region
-    w = w_fn(grid)
-    # Most values should be negative (true CHV under contraction).
-    assert (w < 0).sum() > len(w) // 2, (
-        f"Negative-shift weights should be negative on the plateau; " f"got {w}"
-    )
+def test_policy_weight_observed_prte_contraction_mirrors_the_expansion():
+    """``[F(u) - F(u - d)] / d`` is non-negative for either sign of ``d``, and
+    contracting by ``|d|`` puts at ``u`` what expanding puts at ``u + |d|``."""
+    p_sample = np.random.default_rng(10).uniform(0, 1, 1000)
+    grid = np.linspace(0.3, 0.8, 11)
+    down = sp.policy_weight_observed_prte(p_sample, shift=-0.2)(grid)
+    up = sp.policy_weight_observed_prte(p_sample, shift=0.2)(grid + 0.2)
+    assert np.all(down > 0)
+    np.testing.assert_allclose(down, up, rtol=1e-10)
 
 
 def test_policy_weight_observed_prte_rejects_out_of_bounds_sample():

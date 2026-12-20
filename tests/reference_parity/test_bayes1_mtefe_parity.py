@@ -9,16 +9,10 @@ MP, mtefe 20190513) on ``_fixtures/bayes1_mte.csv`` with the policies
 ``p + 0.1`` and ``p - 0.1``, its numbers are the empirical distribution
 function version of that formula divided by 99, in both directions.
 
-Two conventions separate the functions, both located and pinned below:
-
-* StatsPAI smooths ``F_P`` with a Gaussian kernel (Scott's rule by
-  default); ``mtefe`` uses the empirical distribution function. With the
-  kernel switched off (``bw_method=1e-7``) StatsPAI reproduces ``mtefe``
-  to 1e-9.
-* For a contraction (``shift < 0``) StatsPAI returns the weights with a
-  negative sign, ``mtefe`` (and the formula) non-negative ones. The sign
-  cancels in ``BayesianMTEResult.policy_effect``, which divides by the
-  integral of the weights.
+One convention separates the functions. StatsPAI smooths ``F_P`` with a
+Gaussian kernel (Scott's rule by default); ``mtefe`` uses the empirical
+distribution function. With the kernel switched off (``bw_method=1e-7``)
+StatsPAI reproduces ``mtefe`` to 1e-9.
 
 The propensity scores are the probit scores Stata computed, so the first
 stage is not part of the comparison.
@@ -55,15 +49,13 @@ def test_fixture_is_the_one_the_generator_wrote():
     assert gaps.min() > 1e-5
 
 
-@pytest.mark.parametrize(
-    "shift, col, sign", [(0.1, "w_up", 1.0), (-0.1, "w_down", -1.0)]
-)
-def test_empirical_cdf_weights_match_mtefe(shift, col, sign):
+@pytest.mark.parametrize("shift, col", [(0.1, "w_up"), (-0.1, "w_down")])
+def test_empirical_cdf_weights_match_mtefe(shift, col):
     w = sp.policy_weight_observed_prte(P, shift, bw_method=1e-7)(U)
     # counts of scores in an interval divided by n |shift|: exact up to the
     # division (observed 2e-13); mtefe spreads the weight over its 99
     # support points
-    np.testing.assert_allclose(sign * w / N_SUPPORT, W[col].to_numpy(), rtol=1e-9)
+    np.testing.assert_allclose(w / N_SUPPORT, W[col].to_numpy(), rtol=1e-9)
     # the form policy_effect uses: weights divided by their integral
     np.testing.assert_allclose(
         w / np.trapezoid(w, U),
@@ -85,6 +77,5 @@ def test_default_kernel_weights_are_the_smoothed_distribution_function(shift):
 
     expected = (cdf(U) - cdf(U - shift)) / shift
     got = sp.policy_weight_observed_prte(P, shift)(U)
-    # the documented formula gives non-negative weights in both directions;
-    # StatsPAI returns them with the sign of the shift
-    np.testing.assert_allclose(np.sign(shift) * got, expected, rtol=1e-10, atol=1e-14)
+    # non-negative in both directions
+    np.testing.assert_allclose(got, expected, rtol=1e-10, atol=1e-14)

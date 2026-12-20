@@ -67,7 +67,9 @@ def test_focal_cate(functional_data):
     np.testing.assert_allclose(res.cate_grid.mean(), 1.39341894)
     # Oct 2026 scan: the HC1 SE of the linear CATE prediction; before, the
     # residual SD of the pseudo-outcome regression (0.80039643).
-    np.testing.assert_allclose(res.se_grid.mean(), 0.112968420538373)
+    # 1.4e-5 relative higher since the propensity logit is solved to its
+    # optimum (test_cate_tools_R_parity.py compares with R at 1e-8).
+    np.testing.assert_allclose(res.se_grid.mean(), 0.11297004, rtol=1e-6)
     assert 0.5 < res.cate_grid.mean() < 2.5
 
 
