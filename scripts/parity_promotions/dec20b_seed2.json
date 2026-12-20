@@ -187,13 +187,13 @@
  },
  "bagged_forecast": {
   "status": "aligned",
-  "evidence_grade": "T3",
-  "reference": "R forecast::baggedModel with Arima(1,1,0), rwf(drift = TRUE) and snaive members",
+  "evidence_grade": "T4",
+  "reference": "R forecast::baggedETS / baggedModel",
   "reference_versions": {
    "R": "R version 4.5.2 (2025-10-31)",
    "forecast": "9.0.2"
   },
-  "tolerance": "Welch TOST at 5%, eight horizons: 0.1 member SD for the bagged forecast (observed upper bound 0.036), log(1.05) for the log SD across members (0.025). NOT equivalent with the default ETS members: 0.26 to 0.40 member SD apart on the quarterly series",
+  "tolerance": "Default ETS members are not equivalent: 0.26 to 0.40 member SD apart on the quarterly series, because R's ets stops short of the maximum likelihood. With ARIMA, drift and seasonal naive members, which both programs fit alike, Welch TOST at 5% passes: 0.1 member SD for the bagged forecast (observed upper bound 0.036), log(1.05) for the log SD across members (0.025)",
   "sides": [
    "py",
    "R"
@@ -208,7 +208,7 @@
    "tests/reference_parity/_fixtures/_generate_bagging_members_py.py",
    "tests/reference_parity/_fixtures/_generate_bagging_members_R.R"
   ],
-  "note": "Seed-replication equivalence, not parity: 200 spaced seeds of 100 members per side, for member models that both programs fit to the same numbers. The first study, with ETS members (60 seeds), failed: forecasts agree on the trend series (0.07 member SD) but the spread is 3% to 6% smaller here, and on the quarterly series with ETS(M,A,M) the forecasts differ by 0.26 to 0.40 member SD. The cause is R's ets, which stops its Nelder-Mead search early: on 40 series that R drew, R's own likelihood code returns StatsPAI's value at StatsPAI's estimates (1e-15) and a lower value at R's own, for every series (median 1.5 log points), and the forecasts on those identical series differ by as much as in the study. The second study's plan was written after the first was read."
+  "note": "A documented disagreement with the reference, not an equivalence claim for the default call. Equivalence was shown on 200 spaced seeds of 100 members per side, for member models that both programs fit to the same numbers. The first study, with ETS members (60 seeds), failed: forecasts agree on the trend series (0.07 member SD) but the spread is 3% to 6% smaller here, and on the quarterly series with ETS(M,A,M) the forecasts differ by 0.26 to 0.40 member SD. The cause is R's ets, which stops its Nelder-Mead search early: on 40 series that R drew, R's own likelihood code returns StatsPAI's value at StatsPAI's estimates (1e-15) and a lower value at R's own, for every series (median 1.5 log points), and the forecasts on those identical series differ by as much as in the study. The second study's plan was written after the first was read."
  },
  "qcount": {
   "status": "aligned",
