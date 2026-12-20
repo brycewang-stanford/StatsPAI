@@ -22,7 +22,7 @@
 
 - **第三批教材报告（2026-12-08，`mcmc/custom.py`、`mcmc/_mixed_glmm.py`）**：`sp.bayes_custom` 对用户的对数后验做随机游走 Metropolis（Stata `bayesmh llf()` 的对应物），提议协方差默认取众数处的 Laplace 协方差，burn-in 期间自适应；`predict` 和边际似然明确拒绝。**证据是精确后验**：两参数 logit 网格积分，均值在 4 个 MCSE 以内、sd 误差在 5% 以内（`tests/reference_parity/test_bayes_custom_exact_posterior.py`）。`sp.bayes_mixed` 的 GLMM 采样器原样搬到 `_mixed_glmm.py`，normal / logit / poisson 的种子抽样搬迁前后逐位相同。每组一行时 Poisson 与带 `trials=` 的二项放行（normal、Bernoulli logit、negbin 和带随机斜率时仍拒绝）；`trials=` 用二项似然，全为 1 时与 Bernoulli 链逐位相同。`family='negbin'`（别名 `'nbreg'` / `'negative_binomial'` / `'nb'`）是 NB2，对 log(1/α) 做随机游走，`size_prior` 同 `bayes_regress`，`alpha` 排在固定效应之后；续跑与一次长链逐位相同。各族的证据是网格精确后验（`test_bayes_mixed_families_exact_posterior.py`）；与 `sp.menbreg` 的 ML 接近只是筛查，不算 parity。逆 Wishart 先验的换算写进三处 docstring：`sigma_prior=(df, S)`（`bayes_sur` / `bayes_ivreg`）等于 `re_prior=(df, S/df)`（`bayes_mixed`），各自对应 Stata `iwishart(d, df, S)`。`_chains._feed` 遇 DataFrame 时先求 `val.name` 会抛 `AttributeError`，已修并有测试。
 
-- **Ramírez-Hassan 一书的报告（2026-12-08，`mcmc/conjugate_mvreg.py`、`mcmc/dirichlet.py`、`mcmc/_sv_regression.py`、`timeseries/_bvar_priors.py`）**：`sp.bvar(prior="conjugate")` 是闭式 MNIW 后验，与 `sp.conjugate_mvreg` 在滞后设计上一致到 1e-10，边际似然满足 Chib 恒等式；`prior="normal-wishart"` 是独立先验的 Gibbs，证据是与 R bvartools 的后验均值（4 个合成 MCSE 内）加一个故意改错先验方差时会报警的联合分布检验。Minnesota 路径逐位不变。`sp.stochvol(covariates=)` 的 β 由给定 h 的 GLS 条件正态抽取；与 R stochvol 3.x 的剩余差距（≤ 0.06 个后验 sd）来自 KSC 7 分量与 Omori 10 分量混合近似的不同，**不是 bug**，不要为此改混合表。`sp.bma(method="gprior")` 截距与 `always=` 项的方差要乘收缩因子 g/(1+g)（与 Stata `bmaregress` `e(V_bma)` 一致到 1e-9）；`always=` 按名字对齐列。待定：Stata 对 always 项也加 g-prior，我们用平坦先验（docstring 已写明），是否加选项由负责人决定；`sp.nbreg` 的 alpha / lnalpha 只在 `model_info["ancillary"]`，是否进入 `params` 由负责人决定（会改变现有输出的形状）。
+- **Ramírez-Hassan 一书的报告（2026-12-08，`mcmc/conjugate_mvreg.py`、`mcmc/dirichlet.py`、`mcmc/_sv_regression.py`、`timeseries/_bvar_priors.py`）**：`sp.bvar(prior="conjugate")` 是闭式 MNIW 后验，与 `sp.conjugate_mvreg` 在滞后设计上一致到 1e-10，边际似然满足 Chib 恒等式；`prior="normal-wishart"` 是独立先验的 Gibbs，证据是与 R bvartools 的后验均值（4 个合成 MCSE 内）加一个故意改错先验方差时会报警的联合分布检验。Minnesota 路径逐位不变。`sp.stochvol(covariates=)` 的 β 由给定 h 的 GLS 条件正态抽取；与 R stochvol 3.x 的剩余差距（≤ 0.07 个后验 sd）来自 KSC 7 分量与 Omori 10 分量混合近似的不同，**不是 bug**，不要为此改混合表；`correct_mixture=True` 用 Metropolis 步去掉近似，与 R 的 `correct_model_misspecification = TRUE` 等价（见本文件末节）。`sp.bma(method="gprior")` 截距与 `always=` 项的方差要乘收缩因子 g/(1+g)（与 Stata `bmaregress` `e(V_bma)` 一致到 1e-9）；`always=` 按名字对齐列。待定：Stata 对 always 项也加 g-prior，我们用平坦先验（docstring 已写明），是否加选项由负责人决定；`sp.nbreg` 的 alpha / lnalpha 只在 `model_info["ancillary"]`，是否进入 `params` 由负责人决定（会改变现有输出的形状）。
 
 ### 第三批教材报告的待定项：决定（2026-12-08）
 
@@ -76,3 +76,13 @@
 - 辅助粒子滤波第一阶段用 0.8/0.2 的防御性混合权重；去掉混合后似然估计的方差会失控。
 - 有序处理的似然对应 Stata `entreat(d = ..., nointeract nocutsinteract)`，缺省的 `entreat()` 给每个处理水平各自的系数和切点，是另一个模型。
 - 检查后验时，先确认测试自己写的密度与 docstring 一致：偏正态的测试曾按错误的 docstring 写成零均值，表现为重要性样本过薄，不是采样器的问题。
+
+## 2026-12-20 第二轮（`seed1`）：七个采样器的种子复制等价
+
+证据在 `tests/reference_parity/test_seed1_seed_equivalence.py`，协议写在 `_fixtures/_generate_seed1_py.py`。全部参考包都是黑盒跑出来的结论。
+
+- **`sp.stochvol` 的默认值有已知近似偏差**：7 分量混合在测试数据上把后验均值移了 0.02 到 0.07 个后验标准差（20 个种子，对照是 R 打开修正后的抽样；`in_mean=True` 加几乎为零的 in-mean 先验方差不用混合近似，与修正后的结果一致）。`correct_mixture=True` 把混合下的整条路径当提议再接受 / 拒绝。**路径步必须先按当前 `h` 重抽指示变量再提议**，合起来才对混合后验可逆，接受率才只剩两个似然之比；沿用旧指示变量就不对了。默认抽样逐位不变。
+- **`min_leaf` 是模型的一部分**：它把叶子太小的树从先验里删掉。`dbarts` 没有下限，对齐时用 `min_leaf=1`；我们的默认是 5。
+- **`cut_grid='range'`**：`dbarts` 在 `useQuantiles = FALSE` 时给 0/1 列也放 `numcut` 个等距切点，多出来的切点只会产生空叶子，于是其他变量继续分裂的先验略低。`'uniform'`（`method='bart'` 的默认）对取值少的列用中点，CATE 的后验标准差因此比 bartCause 大 3% 到 4%。
+- **`dbarts` 0.9.34 的 change 步不保持文档里的树先验**：单棵树、误差方差已知时后验可以递归求和得到精确值。只开 birth / death / swap 时 `dbarts` 与精确值一致；默认提议下，回归元切点数不同（5 对 2）时后验均值偏 0.13 个后验标准差。等切点数的数据不受影响。对照时把 change 的概率设成 0.001（不允许为 0）。
+- **`BART::wbart` 2.9.10 不能当单棵树的参考**：叶子至少 5 个观测，而且三叶树相对两叶树的频率明显低于精确后验（多数结构约为一半）。没有用它。

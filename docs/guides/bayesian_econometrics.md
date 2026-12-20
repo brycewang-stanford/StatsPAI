@@ -78,8 +78,19 @@ each sampler is tested against a posterior obtained without it.
 - Deterministic pieces against a reference to 1e-9 or better: `coda`,
   `BMA`, `BMS`, `dlm`, scikit-learn.
 
-Comparisons with long runs of MCMCpack, bayesm, stochvol and dbarts are
-screens. Both sides are simulation output.
+Comparisons with long runs of MCMCpack and other packages are screens.
+Both sides are simulation output. Where a package samples the same
+posterior, 20 independent runs a side are tested for equivalence instead:
+posterior means within 0.1 posterior standard deviations and posterior
+standard deviations within 5%. `sp.bayes_clogit` (bayesm, Stata),
+`sp.bayes_mnprobit` and `sp.bayes_mvn_mixture` (bayesm), `sp.bart`
+(dbarts), `sp.bart_causal(method='bart')` (bartCause) and `sp.stochvol`
+(stochvol) are in that group. Three of them need an option to have the
+reference's posterior: `min_leaf=1` for dbarts, which has no lower bound
+on the size of a leaf, `min_leaf=1, cut_grid='range'` for bartCause, and
+`correct_mixture=True` for stochvol, which removes the normal-mixture
+approximation on our side as `correct_model_misspecification = TRUE` does
+on R's.
 
 `sp.bart_causal` (the Bayesian causal forest, `method='bcf'`, and a BART
 response surface, `method='bart'`) reuses the `sp.bart` engine, whose
@@ -87,12 +98,11 @@ backfitting kernel now takes precision weights; with unit weights every
 `sp.bart` draw is bit for bit what it was. Its evidence is known truth
 (credible intervals cover the true ATE / ATT, the effect forest recovers
 the heterogeneity) and an identity (constant weights `c` equal noise
-`sigma^2 / c`). Against R `bcf` and `bartCause` it is a seed screen,
-eight seeds a side: BCF's posterior mean of the ATE is 0.06 posterior SDs
-from bcf's and the posterior SDs agree to 1.2%; the BART version is 0.21
-posterior SDs from bartCause's (more than seed noise; the two BART
-specifications differ in a detail that has not been located) with SDs
-within 3.3%. Since 1.41 `sp.bcf` is `sp.bart_causal(method='bcf')` with
+`sigma^2 / c`). Against R `bcf` it is an equivalence study over seeds
+with a margin of 0.15 posterior SDs, against `bartCause` one with the
+margin above. With the default `min_leaf=5, cut_grid='uniform'` the BART
+version has a slightly different prior from bartCause's. Since 1.41
+`sp.bcf` is `sp.bart_causal(method='bcf')` with
 `sp.bcf`'s argument names (`n_trees_mu`, `n_trees_tau`, `alpha`,
 `random_state`); through 1.40 it was a random-forest / boosting
 approximation, which `sp.BayesianCausalForest(...).fit()` still gives and

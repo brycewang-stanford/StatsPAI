@@ -584,7 +584,7 @@ over time. Report both before claiming that it did.
 | `sp.mswitch` | Stata `mswitch`, statsmodels |
 | `sp.mswitch_lrtest` | rejection rates in simulations (no reference implementation) |
 | `sp.tvp_var` | `sp.dlm` and R `KFAS` (Kalman); discounted least squares (forgetting) |
-| `sp.tvp_var_sv` | exact checks of each Gibbs block and a joint-distribution test; R `bvarsv` as a screen |
+| `sp.tvp_var_sv` | exact checks of each Gibbs block and a joint-distribution test; R `bvarsv` with matched priors, equivalence over 20 seeds |
 
 The bootstrap bands are random and have no cross-language reference; they
 are checked by coverage in simulations.
