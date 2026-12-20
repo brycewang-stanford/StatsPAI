@@ -19,13 +19,14 @@ abadie2002bootstrap, abadie2003semiparametric, byambadalai2025beyond
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..exceptions import MethodIncompatibility
 
 
 @dataclass
@@ -127,6 +128,8 @@ def beyond_average_late(
     alpha: float = 0.05,
     n_boot: int = 200,
     seed: int = 0,
+    *,
+    convention: Literal["monotone", "ivqte"] = "monotone",
 ) -> BeyondAverageResult:
     """
     Distributional LATE on compliers under imperfect compliance.
@@ -139,6 +142,12 @@ def beyond_average_late(
     alpha : float
     n_boot : int
     seed : int
+    convention : {'monotone', 'ivqte'}, default 'monotone'
+        How the weighted complier distribution functions, which need not be
+        monotone in a sample, are inverted. ``'monotone'`` takes their running
+        maximum and the smallest outcome that reaches each level. ``'ivqte'``
+        follows Stata ``ivqte``: it counts the outcome values where
+        the raw function is at most the level.
 
     Returns
     -------
@@ -164,6 +173,11 @@ def beyond_average_late(
     >>> round(res.complier_share, 2)
     0.69
     """
+    if convention not in ("monotone", "ivqte"):
+        raise MethodIncompatibility(
+            "beyond_average_late: convention must be 'monotone' or 'ivqte', got "
+            f"{convention!r}."
+        )
     if quantiles is None:
         quantiles = np.array([0.1, 0.25, 0.5, 0.75, 0.9])
     df = data[[y, treat, instrument]].dropna().reset_index(drop=True)
@@ -186,7 +200,7 @@ def beyond_average_late(
     # inversion. Without covariates kappa reduces to the Imbens-Angrist
     # Wald identity per CDF. The primitives are the ones sp.dist_iv uses
     # (statspai.qte._core); up to 1.28.0 this function carried its own copy.
-    from ._core import complier_cdfs, invert_cdf
+    from ._core import complier_cdfs, invert_cdf, ivqte_quantiles
 
     def _late_q(
         Yi: np.ndarray,
@@ -194,6 +208,13 @@ def beyond_average_late(
         Zi: np.ndarray,
         q: float,
     ) -> float:
+        if convention == "ivqte":
+            if Zi.min() == Zi.max():
+                return np.nan
+            pair = ivqte_quantiles(
+                Yi, Di, Zi, np.full(len(Zi), Zi.mean()), np.array([q])
+            )
+            return np.nan if pair is None else float(pair[0][0] - pair[1][0])
         cdfs = complier_cdfs(Yi, Di, Zi)
         if cdfs is None:
             return np.nan
@@ -258,6 +279,7 @@ def beyond_average_late(
                 "alpha": alpha,
                 "n_boot": n_boot,
                 "seed": seed,
+                "convention": convention,
             },
             data=data,
             overwrite=False,

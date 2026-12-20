@@ -15,9 +15,10 @@ never-takers are negative):
 * ``sp.beyond_average_late`` first replaces the function by its running
   maximum and takes the smallest outcome value where it reaches ``tau``.
 
-Both rules are applied below to StatsPAI's own weights: the first reproduces
-Stata to rounding, the second is the function's output. The bootstrap standard
-errors are compared with ``ivqte``'s analytic ones as a screen only.
+``convention="ivqte"`` applies the first rule and reproduces Stata exactly, in
+``sp.beyond_average_late`` and, with covariates too, in ``sp.dist_iv``. The
+default is the second; both are rebuilt below from StatsPAI's own weights. The
+bootstrap standard errors are compared with ``ivqte``'s analytic ones as a screen only.
 """
 
 import json
@@ -31,9 +32,8 @@ import statspai as sp
 from statspai.qte._core import abadie_kappa
 
 FIX = Path(__file__).parent / "_fixtures"
-ST = json.loads((FIX / "decomp_qte_Stata.json").read_text(encoding="utf-8"))[
-    "ivqte_nocov"
-]
+_STATA = json.loads((FIX / "decomp_qte_Stata.json").read_text(encoding="utf-8"))
+ST, ST_COV = _STATA["ivqte_nocov"], _STATA["ivqte_cov"]
 IV = pd.read_csv(FIX / "dq_iv.csv")
 TAUS = np.array([0.1, 0.25, 0.5, 0.75, 0.9])
 Y, D, Z = (IV[c].to_numpy(float) for c in ("y", "d", "z"))
@@ -61,6 +61,29 @@ def test_ivqte_rule_on_statspai_weights_reproduces_stata():
     ]
     # order statistics of the same data: rounding only
     np.testing.assert_allclose(qte, ST["qte"], rtol=0, atol=1e-12)
+
+
+def test_ivqte_convention_reproduces_stata():
+    roles = dict(y="y", treat="d", instrument="z", quantiles=TAUS)
+    mine = sp.beyond_average_late(IV, **roles, n_boot=2, convention="ivqte")
+    np.testing.assert_allclose(mine.late_q, ST["qte"], rtol=0, atol=1e-12)
+    plain = sp.dist_iv(IV, **roles, se="none", convention="ivqte")
+    np.testing.assert_allclose(plain.late_q, ST["qte"], rtol=0, atol=1e-12)
+    adjusted = sp.dist_iv(
+        IV, **roles, covariates=["x1", "x2"], se="none", convention="ivqte"
+    )
+    np.testing.assert_allclose(adjusted.late_q, ST_COV["qte"], rtol=0, atol=1e-12)
+    assert adjusted.model_info["n_trimmed"] == 0
+
+
+def test_convention_is_checked():
+    roles = dict(y="y", treat="d", instrument="z")
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="convention"):
+        sp.beyond_average_late(IV, **roles, convention="stata")
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="convention"):
+        sp.dist_iv(IV, **roles, method="aai", convention="ivqte")
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="trim"):
+        sp.dist_iv(IV, **roles, trim=0.01)
 
 
 def test_estimate_is_the_monotone_inverse_of_the_same_functions(result):

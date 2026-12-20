@@ -32186,9 +32186,8 @@ def _build_registry() -> None:
             name="beyond_average_late",
             category="causal",
             description=(
-                "Beyond-average LATE (Xie-Wu 2025). Identifies the entire "
-                "treatment-effect distribution among compliers under incomplete "
-                "compliance, not just its mean."
+                "Distributional LATE: quantile effects among compliers under "
+                "imperfect compliance, by Abadie kappa weighting."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -32200,7 +32199,19 @@ def _build_registry() -> None:
                     "list",
                     False,
                     None,
-                    "Quantiles τ at which to evaluate QTE (default 0.1..0.9 step 0.1)",
+                    "Quantile levels (default 0.1, 0.25, 0.5, 0.75, 0.9)",
+                ),
+                ParamSpec("alpha", "float", False, 0.05, "Significance level"),
+                ParamSpec("n_boot", "int", False, 200, "Bootstrap replications"),
+                ParamSpec("seed", "int", False, 0, "Bootstrap seed"),
+                ParamSpec(
+                    "convention",
+                    "str",
+                    False,
+                    "monotone",
+                    "Inversion of the complier distribution functions: running "
+                    "maximum, or the rule of Stata ivqte",
+                    enum=["monotone", "ivqte"],
                 ),
             ],
             returns="BeyondAverageResult",

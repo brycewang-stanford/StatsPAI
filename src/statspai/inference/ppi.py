@@ -39,7 +39,7 @@ arXiv:2311.01453. [@angelopoulos2023ppi]
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Any, Dict, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -109,6 +109,7 @@ def ppi_mean(
     tune: bool = True,
     alpha: float = 0.05,
     ddof: int = 1,
+    tune_variance: Literal["labeled", "pooled"] = "labeled",
 ) -> CausalResult:
     """Prediction-powered estimate of a population mean.
 
@@ -135,6 +136,13 @@ def ppi_mean(
         the unbiased variance. ``ddof=0`` is the plug-in variance of
         the authors' ``ppi_py`` and of R ``ipd::ppi_mean``; the two
         standard errors differ by a factor of order ``1 / n``.
+    tune_variance : {'labeled', 'pooled'}, default 'labeled'
+        Rows that estimate the variance of the predictions in the PPI++
+        weight ``λ``. ``'labeled'`` uses the rows the covariance of ``y``
+        and ``yhat`` comes from. ``'pooled'`` uses the labeled and unlabeled
+        rows together, with the divisors of R ``ipd::ppi_plusplus_mean_est``
+        (``n`` in the covariance, ``n + N - 1`` in the variance). Both are
+        consistent for the same weight.
 
     Returns
     -------
@@ -168,6 +176,11 @@ def ppi_mean(
     """
     _check_alpha(alpha, "ppi_mean")
     ddof = _check_ddof(ddof, "ppi_mean")
+    if tune_variance not in ("labeled", "pooled"):
+        raise MethodIncompatibility(
+            "ppi_mean: tune_variance must be 'labeled' or 'pooled'; got "
+            f"{tune_variance!r}."
+        )
     y_arr = _as_1d("y", y)
     f_arr = _as_1d("yhat", yhat)
     fu_arr = _as_1d("yhat_unlabeled", yhat_unlabeled)
@@ -192,7 +205,13 @@ def ppi_mean(
     # the ratio cov / var in lambda does not depend on the divisor
     var_f_lab = float(np.var(f_arr, ddof=1))
     cov_yf = float(np.cov(y_arr, f_arr, ddof=1)[0, 1])
-    lam = _tuned_lambda(cov_yf, var_f_lab, n, N) if tune else 1.0
+    if not tune:
+        lam = 1.0
+    elif tune_variance == "pooled":
+        var_f_all = float(np.var(np.concatenate([f_arr, fu_arr]), ddof=1))
+        lam = _tuned_lambda(cov_yf * (n - 1) / n, var_f_all, n, N)
+    else:
+        lam = _tuned_lambda(cov_yf, var_f_lab, n, N)
 
     rectified = y_arr - lam * f_arr
     estimate = float(lam * np.mean(fu_arr) + np.mean(rectified))

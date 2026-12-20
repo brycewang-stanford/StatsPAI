@@ -133,12 +133,12 @@ Citation: Holovchak, Saengkyongam, Meinshausen & Shen (2025), arXiv:2502.07641.
 
 ---
 
-## Beyond-average LATE — `sp.beyond_average_late` (Xie-Wu 2025)
+## Distributional LATE: `sp.beyond_average_late`
 
-The Angrist-Imbens LATE gives the treatment effect among *compliers*
-(units whose treatment would flip if the instrument flipped).  But that's
-an *average* over the complier subgroup.  Xie-Wu identify the **whole
-distribution** of treatment effects among compliers:
+The Angrist-Imbens LATE is the average effect among *compliers* (units
+whose treatment follows the instrument).  This function estimates the two
+outcome distributions of the compliers, with and without treatment, by
+Abadie kappa weighting, and reports the difference of their quantiles:
 
 ```python
 r = sp.beyond_average_late(
@@ -148,10 +148,14 @@ r = sp.beyond_average_late(
 )
 ```
 
-**When it matters**: if the complier class has a heavy-tailed treatment-
-effect distribution, the mean LATE hides heterogeneity that a decile or
-quantile summary reveals.  Classic example: schooling returns vary
-dramatically across compliers by ability.
+**When it matters**: the treatment can leave the mean unchanged and still
+move the tails.  The numbers compare two distributions.  They are quantiles
+of individual effects only under rank invariance.
+
+The weighted distribution functions need not be monotone in a sample. The
+default takes their running maximum before inverting them.
+`convention="ivqte"` inverts them as Stata `ivqte` does and returns its
+numbers exactly; `sp.dist_iv` has the same option and accepts covariates.
 
 Citation: Byambadalai, Hirata, Oka & Yasui (2025), arXiv:2509.15594.
 

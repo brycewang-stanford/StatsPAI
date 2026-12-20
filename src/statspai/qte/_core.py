@@ -41,6 +41,7 @@ __all__ = [
     "check_quantile_type",
     "abadie_kappa",
     "complier_cdfs",
+    "ivqte_quantiles",
     "kernel_density_at",
     "rearrange",
     "logit_propensity",
@@ -132,6 +133,33 @@ def weighted_ecdf(
     cum = np.concatenate([[0.0], np.cumsum(w)])
     idx = np.searchsorted(v, grid, side="right")
     return np.asarray(cum[idx] / total)
+
+
+def ivqte_quantiles(
+    Y: np.ndarray, D: np.ndarray, Z: np.ndarray, pi: np.ndarray, taus: np.ndarray
+) -> Optional[Tuple[np.ndarray, np.ndarray, float]]:
+    """Complier quantiles under the two conventions of Stata ``ivqte``.
+
+    The instrument weight ``(Z - pi) / (pi (1 - pi))`` is centred at its
+    sample mean, and the quantile is the ``k``-th support point of ``Y``,
+    ``k`` the number of support points where the raw distribution function is
+    at most ``tau`` (at least 1). The raw function is not made monotone first.
+
+    Returns ``(q1, q0, complier_share)``, or ``None`` with no first stage.
+    """
+    w = (Z - pi) / (pi * (1.0 - pi))
+    w = w - w.mean()
+    share = float(np.mean(D * w))
+    if not abs(share) > 1e-10:
+        return None
+    grid, at = np.unique(Y, return_inverse=True)
+    out = []
+    for arm in (D * w, (D - 1.0) * w):
+        cdf = np.cumsum(np.bincount(at, weights=arm, minlength=len(grid)))
+        cdf = cdf / (share * len(Y))
+        below = (cdf[None, :] <= np.asarray(taus, dtype=float)[:, None]).sum(axis=1)
+        out.append(grid[np.maximum(below - 1, 0)])
+    return out[0], out[1], share
 
 
 def invert_cdf(grid: np.ndarray, cdf: np.ndarray, taus: np.ndarray) -> np.ndarray:

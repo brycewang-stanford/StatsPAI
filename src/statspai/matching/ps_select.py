@@ -505,6 +505,11 @@ def ps_blocks(
 
     Notes
     -----
+    [@imbens2015matching, section 5.3] states the size rule with strict
+    inequalities: a block is split only if each half keeps more than 3 treated
+    units, more than 3 controls and more than ``K + 2`` units. Pass
+    ``n_min_treated=4, n_min_control=4, n_min=K + 3`` for that version.
+
     The blocks can be handed to a blocking estimator, for instance
     ``sp.difference_in_means(df, y, treat, blocks=...)`` after adding
     ``res.blocks`` as a column. Rows without a score get no block.
@@ -524,7 +529,7 @@ def ps_blocks(
 
     References
     ----------
-    [@imbens2015causal]
+    [@imbens2015causal]; [@imbens2015matching]
     """
     require_columns(data, [treat], function="sp.ps_blocks")
     if isinstance(ps, PSSelectResult):

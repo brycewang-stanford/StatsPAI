@@ -41,6 +41,7 @@ data: intuition and a worked example." *Epidemiology*, 25(6), 889-897.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Union
 
@@ -382,6 +383,7 @@ def gformula_mc(
     return_trajectories: bool = False,
     seed: Optional[int] = None,
     weights: Optional[str] = None,
+    common_random_numbers: bool = False,
 ) -> MCGFormulaResult:
     r"""
     Monte-Carlo parametric g-formula estimate of :math:`E[Y(g)]`.
@@ -434,6 +436,11 @@ def gformula_mc(
         trajectories follow the weighted (population) distribution. The
         bootstrap resamples rows with their weights. ``None`` leaves the
         computation unchanged.
+    common_random_numbers : bool, default False
+        Simulate both arms from the same random numbers, as R ``gfoRmula``
+        does. The contrast then has less Monte Carlo error, and none when
+        every model is linear and both strategies are static. The default
+        draws the arms independently.
 
     Returns
     -------
@@ -526,14 +533,19 @@ def gformula_mc(
 
     rng = np.random.default_rng(seed)
 
+    def arm_rngs() -> tuple:
+        """Generators of the two arms: one stream, or two copies of it."""
+        return rng, (deepcopy(rng) if common_random_numbers else rng)
+
     # Point estimate
+    rng_t, rng_c = arm_rngs()
     fitted = _fit_models(df, treatment_cols, conf_cols_by_t, outcome_col, sw)
     val_t, traj_t = _simulate(
         fitted,
         strategy,
         df,
         n_simulations,
-        rng,
+        rng_t,
         return_trajectories=return_trajectories,
         w=sw,
     )
@@ -543,7 +555,7 @@ def gformula_mc(
             control_strategy,
             df,
             n_simulations,
-            rng,
+            rng_c,
             return_trajectories=False,
             w=sw,
         )
@@ -561,12 +573,13 @@ def gformula_mc(
             df_b = df.iloc[b_idx].reset_index(drop=True)
             sw_b = None if sw is None else sw[b_idx]
             fit_b = _fit_models(df_b, treatment_cols, conf_cols_by_t, outcome_col, sw_b)
+            rng_t, rng_c = arm_rngs()
             mt, _ = _simulate(
                 fit_b,
                 strategy,
                 df_b,
                 max(n_simulations // 4, 500),
-                rng,
+                rng_t,
                 False,
                 w=sw_b,
             )
@@ -578,7 +591,7 @@ def gformula_mc(
                     control_strategy,
                     df_b,
                     max(n_simulations // 4, 500),
-                    rng,
+                    rng_c,
                     False,
                     w=sw_b,
                 )
@@ -636,6 +649,7 @@ def gformula_mc(
                 "alpha": alpha,
                 "seed": seed,
                 "weights": weights,
+                "common_random_numbers": common_random_numbers,
             },
             data=data,
             overwrite=False,

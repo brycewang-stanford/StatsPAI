@@ -27,10 +27,10 @@ mean has a closed-form limit in the fitted coefficients. Computed from
 gfoRmula's own coefficients (in the fixture) it equals StatsPAI's ICE value
 to 1e-12, and each side's seed mean is within Monte-Carlo error of it.
 
-Found on the way and recorded, not changed: gfoRmula simulates both
-interventions on the same simulated histories, so its always-minus-never
-contrast is the closed-form limit in every seed; StatsPAI draws the two
-arms independently and its contrast carries Monte-Carlo error.
+gfoRmula simulates both interventions on common random numbers, so its
+always-minus-never contrast is the closed-form limit in every seed.
+``common_random_numbers=True`` does the same and equals gfoRmula's contrast at
+any seed; by default StatsPAI draws the two arms independently.
 """
 
 from __future__ import annotations
@@ -147,3 +147,20 @@ def test_gformulas_contrast_is_the_limit_in_every_seed():
     """gfoRmula uses common random numbers across interventions."""
     contrast = np.asarray(REF["always"]) - np.asarray(REF["never"])
     np.testing.assert_allclose(contrast, _limit(1) - _limit(0), rtol=1e-12)
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+def test_contrast_with_common_random_numbers_equals_gformula(seed):
+    fit = sp.gformula_mc(
+        WIDE,
+        strategy=(1, 1),
+        control_strategy=(0, 0),
+        n_simulations=500,
+        bootstrap=0,
+        seed=seed,
+        common_random_numbers=True,
+        **KW,
+    )
+    assert fit.contrast_value == pytest.approx(
+        REF["always"][0] - REF["never"][0], rel=1e-12
+    )

@@ -547,12 +547,12 @@ def test_ppi_mean_matches_ipd_under_its_variance_divisor(R, ppi):
     assert plug.se < default.se < plug.se * np.sqrt(n / (n - 1))
 
 
-def test_ppi_mean_tuned_weight_differs_from_ipd_by_the_variance_it_uses(R, ppi):
+def test_ppi_mean_tuned_matches_ipd_with_the_pooled_variance(R, ppi):
     """PPI++ weight: covariance of y and f over the variance of f, times
     N / (n + N). ipd takes the variance of f from the pooled labelled and
-    unlabelled rows, ours from the labelled rows (the rows the covariance
-    comes from). Both are consistent; the estimates differ in finite
-    samples, and each is reproduced here from its definition."""
+    unlabelled rows, which is ``tune_variance="pooled"``; the default takes it
+    from the labelled rows (the rows the covariance comes from). Both are
+    consistent; the estimates differ in finite samples."""
     ref = R["ppi"]
     lab, unl = ppi
     y, f, fu = (v.to_numpy() for v in (lab["y"], lab["f"], unl["f"]))
@@ -561,6 +561,11 @@ def test_ppi_mean_tuned_weight_differs_from_ipd_by_the_variance_it_uses(R, ppi):
     cov0 = np.mean((y - y.mean()) * (f - f.mean()))
     lam_ipd = cov0 / np.var(np.concatenate([f, fu]), ddof=1) * shrink
     close(lam_ipd * fu.mean() + np.mean(y - lam_ipd * f), ref["mean_pp_est"])
+    pooled = sp.ppi_mean(y=y, yhat=f, yhat_unlabeled=fu, tune_variance="pooled")
+    close(pooled.model_info["lambda"], lam_ipd)
+    close(pooled.estimate, ref["mean_pp_est"])
+    with pytest.raises(sp.exceptions.MethodIncompatibility, match="tune_variance"):
+        sp.ppi_mean(y=y, yhat=f, yhat_unlabeled=fu, tune_variance="all")
     res = sp.ppi_mean(y=y, yhat=f, yhat_unlabeled=fu)
     lam = np.cov(y, f, ddof=1)[0, 1] / np.var(f, ddof=1) * shrink
     close(res.model_info["lambda"], lam)
@@ -602,9 +607,8 @@ def test_pate_ipw_matches_generalize(R, d):
     of trial membership on the covariates over the stacked samples, odds
     weights ``(1 - p) / p`` on the trial rows, weighted difference in means.
 
-    The estimate agrees to 1.4e-7: ours stops the logit where L-BFGS-B's
-    default rule stops, R's IRLS runs to 1e-8 in the deviance. The
-    standard errors are different estimators (a bootstrap here, the
+    The estimate agrees to 6e-13; both sides solve the logit to convergence.
+    The standard errors are different estimators (a bootstrap here, the
     weighted-regression sandwich there), so that line is a screen, not a
     parity claim: 400 replications put the bootstrap's own Monte Carlo
     error near 3.5%, and the two agree within 15% (observed under 2%)."""
@@ -619,7 +623,7 @@ def test_pate_ipw_matches_generalize(R, d):
             d, target, y="y", treatment="d", covariates=["x", "w"],
             method="ipw", n_boot=400, seed=20261220,
         )  # fmt: skip
-    close(res.estimate, ref["tate"], rtol=1e-6)
+    close(res.estimate, ref["tate"], rtol=1e-9)
     assert res.model_info["n_participation_clipped"] == 0
     assert abs(res.se / ref["tate_se"] - 1) < 0.15
     # the unweighted contrast is the sample effect the reweighting moves

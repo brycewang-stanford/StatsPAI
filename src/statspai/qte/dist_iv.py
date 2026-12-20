@@ -41,7 +41,13 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..exceptions import DataInsufficient, IdentificationFailure, MethodIncompatibility
-from ._core import complier_cdfs, invert_cdf, kernel_density_at, logit_propensity
+from ._core import (
+    complier_cdfs,
+    invert_cdf,
+    ivqte_quantiles,
+    kernel_density_at,
+    logit_propensity,
+)
 
 
 @dataclass
@@ -255,6 +261,7 @@ def dist_iv(
     *,
     method: Literal["unconditional", "aai"] = "unconditional",
     trim: Optional[float] = None,
+    convention: Literal["monotone", "ivqte"] = "monotone",
 ) -> DistIVResult:
     """Distributional IV: the complier LATE at each quantile of ``y``.
 
@@ -290,9 +297,17 @@ def dist_iv(
         ``ivqte, aai``; all coefficients are in ``.coefficients``. The two
         differ when the covariates shift the outcome distribution.
     trim : float, optional
-        ``'aai'`` only: rows with ``P(Z=1|X)`` outside ``[trim, 1 - trim]``
-        are dropped, as in ``ivqte, trim()``. Default .001. The unconditional
-        estimator sets the score to [.01, .99] instead.
+        ``'aai'`` and ``convention='ivqte'`` only: rows with ``P(Z=1|X)``
+        outside ``[trim, 1 - trim]`` are dropped, as in ``ivqte, trim()``.
+        Default .001. The unconditional estimator with its default convention
+        sets the score to [.01, .99] instead.
+    convention : {'monotone', 'ivqte'}, default 'monotone'
+        How the weighted complier distribution functions, which need not be
+        monotone in a sample, are inverted. ``'monotone'`` takes their running
+        maximum and the smallest outcome that reaches each level. ``'ivqte'``
+        follows Stata ``ivqte``: it centres the instrument weights and
+        counts the outcome values where the raw function is at most the level.
+        For ``method='unconditional'`` only.
 
     Returns
     -------
@@ -341,11 +356,20 @@ def dist_iv(
         raise MethodIncompatibility(
             f"dist_iv: method must be 'unconditional' or 'aai', got {method!r}."
         )
-    if trim is not None and (method != "aai" or not 0 <= trim < 0.5):
+    if convention not in ("monotone", "ivqte") or (
+        convention == "ivqte" and method == "aai"
+    ):
+        raise MethodIncompatibility(
+            "dist_iv: convention must be 'monotone' or 'ivqte', and 'ivqte' is for "
+            f"method='unconditional'; got {convention!r} with method={method!r}.",
+            recovery_hint="Drop convention=; method='aai' already follows ivqte.",
+        )
+    as_ivqte = convention == "ivqte"
+    if trim is not None and (not (method == "aai" or as_ivqte) or not 0 <= trim < 0.5):
         raise MethodIncompatibility(
             f"dist_iv: trim={trim!r} must lie in [0, 0.5) and applies to "
-            "method='aai' only.",
-            recovery_hint="Drop trim=, or use method='aai'.",
+            "method='aai' or convention='ivqte' only.",
+            recovery_hint="Drop trim=, or use method='aai' or convention='ivqte'.",
         )
     if quantiles is None:
         quantiles = np.array([0.1, 0.25, 0.5, 0.75, 0.9])
@@ -394,7 +418,33 @@ def dist_iv(
             0.001 if trim is None else float(trim),
         )
 
-    point = _point_estimate(Y, D, Z, pi, taus)
+    bound = 0.001 if trim is None else float(trim)
+    n_trimmed = 0
+    if as_ivqte and X is not None:
+        # drop the rows with an extreme score instead of moving the score
+        pi = logit_propensity(X, Z)
+        keep = (pi >= bound) & (pi <= 1 - bound) & (pi > 0) & (pi < 1)
+        n_trimmed = int((~keep).sum())
+        Y, D, Z, X, pi = Y[keep], D[keep], Z[keep], X[keep], pi[keep]
+        n = len(Y)
+        if n == 0 or Z.min() == Z.max():
+            raise DataInsufficient(
+                "dist_iv: trimming the instrument score leaves one instrument arm "
+                "empty.",
+                recovery_hint="Lower trim= or simplify the covariates.",
+            )
+
+    def point_estimate(Yi: Any, Di: Any, Zi: Any, pii: Any) -> Any:
+        if not as_ivqte:
+            return _point_estimate(Yi, Di, Zi, pii, taus)
+        if pii is None:
+            pii = np.full(len(Zi), Zi.mean())
+        found = ivqte_quantiles(Yi, Di, Zi, pii, taus)
+        if found is None:
+            return None
+        return found[0] - found[1], found[2], found[0], found[1]
+
+    point = point_estimate(Y, D, Z, pi)
     if point is None:
         raise ValueError(
             "Degenerate first stage: the Abadie complier share is ~0. "
@@ -439,7 +489,7 @@ def dist_iv(
             # Re-fit pi on the resample: treating it as fixed is exactly the
             # variance component the bootstrap path exists to capture.
             pib = _logit_pi(X[idx], Zb.astype(int)) if X is not None else None
-            pb = _point_estimate(Yb, Db, Zb, pib, taus)
+            pb = point_estimate(Yb, Db, Zb, pib)
             if pb is not None:
                 boot[b] = pb[0]
         n_finite = np.isfinite(boot).sum(axis=0)
@@ -464,7 +514,13 @@ def dist_iv(
         n_obs=n,
         complier_share=share,
         se_method=se,
-        model_info={"covariates": cov or None, "n_boot": n_boot, "alpha": alpha},
+        model_info={
+            "covariates": cov or None,
+            "n_boot": n_boot,
+            "alpha": alpha,
+            "convention": convention,
+            "n_trimmed": n_trimmed,
+        },
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov
@@ -482,6 +538,7 @@ def dist_iv(
                 "se": se,
                 "n_boot": n_boot,
                 "seed": seed,
+                "convention": convention,
             },
             data=data,
             overwrite=False,
