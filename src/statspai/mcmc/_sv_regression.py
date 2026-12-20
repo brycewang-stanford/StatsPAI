@@ -114,8 +114,9 @@ def _stochvol_regression(
     chains: int,
     seed: Any,
     level: float,
+    correct_mixture: bool = False,
 ) -> BayesRegressResult:
-    from .sv import _sv_sweep
+    from .sv import _sv_sweep, acceptance_info
 
     bb0, BB0 = (float(v) for v in beta_prior)
     if not BB0 > 0:
@@ -131,7 +132,13 @@ def _stochvol_regression(
         return out
 
     ctl.setup(
-        {"y": y, "X": X, "prior": prior, "beta_prior": (bb0, BB0)},
+        {
+            "y": y,
+            "X": X,
+            "prior": prior,
+            "beta_prior": (bb0, BB0),
+            **({"correct_mixture": True} if correct_mixture else {}),
+        },
         chains=chains,
         thin=thin,
         burnin=burnin,
@@ -151,6 +158,7 @@ def _stochvol_regression(
     )
     chains, thin, run_burnin, n_iter = ctl.chains, ctl.thin, ctl.burnin, ctl.n_iter
     width = 3 + k
+    accepted = np.zeros(2)
     pieces, store = [], []
     for ch in range(chains):
         ctl.begin(ch)
@@ -172,7 +180,8 @@ def _stochvol_regression(
         hs = np.empty((draws, n), dtype=np.float32)
         kept = 0
         for it in range(n_iter):
-            h, theta, _ = _sv_sweep(rng, ystar_of(beta), h, theta, prior)
+            y2 = (y - X @ beta) ** 2 if correct_mixture else None
+            h, theta, _ = _sv_sweep(rng, ystar_of(beta), h, theta, prior, y2, accepted)
             beta = _draw_beta(rng, y, X, h, bb0, BB0)
             row = np.concatenate([[theta[0], theta[1], np.sqrt(theta[2])], beta])
             if it >= run_burnin and (it - run_burnin) % thin == 0:
@@ -225,8 +234,13 @@ def _stochvol_regression(
         thin=thin,
         chains=chains,
         sampler=(
-            "Gibbs with interweaving (normal-mixture approximation, FFBS); "
-            "beta from its GLS full conditional"
+            "Gibbs with interweaving (normal-mixture "
+            + (
+                "proposals, Metropolis correction"
+                if correct_mixture
+                else "approximation"
+            )
+            + ", FFBS); beta from its GLS full conditional"
         ),
         acceptance_rate=None,
         prior={
@@ -241,6 +255,7 @@ def _stochvol_regression(
             "offset": tiny,
             "demean": False,
             "covariates": list(xnames),
+            **acceptance_info(correct_mixture, accepted, chains * n_iter),
         },
         diagnostics_info=diag,
         _model=None,

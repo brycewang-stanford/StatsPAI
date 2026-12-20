@@ -25227,6 +25227,16 @@ def _build_registry() -> None:
                     "coefficient",
                     None,
                 ),
+                ParamSpec(
+                    "correct_mixture",
+                    "bool",
+                    False,
+                    False,
+                    "Remove the normal-mixture approximation of the log "
+                    "chi-square error with a Metropolis step (R stochvol expert "
+                    "option correct_model_misspecification)",
+                    None,
+                ),
             ],
             returns="BayesRegressResult",
             example="sp.stochvol(returns, seed=1).model_info['volatility']",
@@ -26940,8 +26950,9 @@ def _build_registry() -> None:
                     "auto",
                     "Candidate split points: sample quantiles or equally spaced "
                     "over the range; auto = quantile for bcf, uniform for bart "
-                    "(dbarts useQuantiles = FALSE)",
-                    enum=["auto", "quantile", "uniform"],
+                    "(dbarts useQuantiles = FALSE). range = equally spaced also "
+                    "for covariates with few values, as dbarts does",
+                    enum=["auto", "quantile", "uniform", "range"],
                 ),
                 ParamSpec(
                     "inits",

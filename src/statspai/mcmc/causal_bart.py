@@ -146,23 +146,30 @@ class BayesCausalResult(ResultProtocolMixin):
         return self.summary()
 
 
-def _uniform_cutpoints(x: np.ndarray, numcut: int) -> np.ndarray:
+def _uniform_cutpoints(
+    x: np.ndarray, numcut: int, few_values: bool = False
+) -> np.ndarray:
     """``numcut`` points equally spaced inside the range of ``x`` (the
-    midpoints between its values when it has at most ``numcut + 1``)."""
+    midpoints between its values when it has at most ``numcut + 1``, unless
+    ``few_values``)."""
     u = np.unique(x)
     if u.size <= 1:
         return np.empty(0)
-    if u.size <= numcut + 1:
+    if u.size <= numcut + 1 and not few_values:
         return np.asarray(0.5 * (u[1:] + u[:-1]))
     lo, hi = float(u[0]), float(u[-1])
     return lo + (hi - lo) * np.arange(1, numcut + 1) / (numcut + 1)
 
 
 def _cut_design(
-    X: np.ndarray, numcut: int, uniform: bool = False
+    X: np.ndarray, numcut: int, cut_grid: str = "quantile"
 ) -> Tuple[np.ndarray, np.ndarray, List[np.ndarray]]:
-    grid = _uniform_cutpoints if uniform else _cutpoints
-    cuts = [grid(X[:, v], int(numcut)) for v in range(X.shape[1])]
+    def grid(x: np.ndarray) -> np.ndarray:
+        if cut_grid == "quantile":
+            return _cutpoints(x, int(numcut))
+        return _uniform_cutpoints(x, int(numcut), cut_grid == "range")
+
+    cuts = [grid(X[:, v]) for v in range(X.shape[1])]
     ncut = np.array([c.size for c in cuts], dtype=np.int64)
     xcut = np.column_stack(
         [np.searchsorted(c, X[:, v], side="left") for v, c in enumerate(cuts)]
@@ -319,11 +326,17 @@ def bart_causal(
         Smallest number of observations in a leaf.
     seed : int, optional
     level : float, default 0.95
-    cut_grid : {'auto', 'quantile', 'uniform'}, default 'auto'
+    cut_grid : {'auto', 'quantile', 'uniform', 'range'}, default 'auto'
         Candidate split points of a covariate with more than ``numcut + 1``
         distinct values: ``numcut`` sample quantiles, or ``numcut`` points
         equally spaced over its range (fewer distinct values: the
-        midpoints between them). ``'auto'`` is ``'quantile'`` for
+        midpoints between them). ``'range'``: ``numcut`` equally spaced
+        points for every covariate, also one with few distinct values,
+        which is what ``dbarts`` does. The extra points of a 0/1 column
+        give the same split, but the column stays among the variables a
+        rule can pick below that split, where it only yields empty leaves,
+        so the prior of further splits on the other covariates is a
+        little lower. ``'auto'`` is ``'quantile'`` for
         ``'bcf'`` and ``'uniform'`` for ``'bart'`` (``dbarts``'s
         ``useQuantiles = FALSE``). The grid is part of the prior: with
         quantile cuts and 200 trees the BART posterior mean of the ATE sat
@@ -360,14 +373,18 @@ def bart_causal(
     Evidence. The samplers are checked against known truth on simulated
     designs (``tests/test_bart_causal.py``: posterior intervals cover the
     true ATE and the BCF effect forest recovers effect heterogeneity), and
-    against R ``bcf`` 2.0.2 / ``bartCause`` 1.0.10 by seed replication on a
-    fixed data set: several seeds on each side, comparing the
-    distributions of the posterior means. That is a stochastic screen
-    (CLAUDE.md §5.1, tier S), not parity; the two sides implement the same
-    model with different samplers.
+    against R ``bcf`` 2.0.2 and ``bartCause`` 1.0.10 by seed-replicated
+    equivalence studies on a fixed data set. Those compare posteriors, not
+    digits: the samplers are different.
 
-    ``sp.bcf`` (the random-forest / gradient-boosting approximation) is
-    unchanged; this function is the posterior-sampling BCF.
+    ``bartCause`` has no lower bound on the size of a leaf and spaces its
+    cut points over the range of every covariate; ``min_leaf=1,
+    cut_grid='range'`` is that prior.
+
+    .. versionchanged:: 1.61.0
+        ``cut_grid='range'`` was added. The defaults are unchanged.
+
+    ``sp.bcf`` is this function with ``method='bcf'``.
 
     Examples
     --------
@@ -389,10 +406,10 @@ def bart_causal(
     [@hahn2020bayesian]
     """
     method = str(method).lower()
-    if cut_grid not in ("auto", "quantile", "uniform"):
+    if cut_grid not in ("auto", "quantile", "uniform", "range"):
         raise MethodIncompatibility(
-            f"bart_causal: cut_grid must be 'auto', 'quantile' or 'uniform'; "
-            f"got {cut_grid!r}.",
+            f"bart_causal: cut_grid must be 'auto', 'quantile', 'uniform' or "
+            f"'range'; got {cut_grid!r}.",
             recovery_hint="Use cut_grid='auto'.",
         )
     if method not in ("bcf", "bart"):
@@ -455,7 +472,8 @@ def bart_causal(
     ps, ps_src = _propensity(data, rows, z, X, propensity)
     if n_trees_control is None:
         n_trees_control = 200 if method == "bcf" else 75
-    uniform = cut_grid == "uniform" or (cut_grid == "auto" and method == "bart")
+    if cut_grid == "auto":
+        cut_grid = "uniform" if method == "bart" else "quantile"
     target = {"ATE": np.ones(n, bool), "ATT": z == 1, "ATC": z == 0}[estimand]
 
     def make_rngs(c: int) -> List[np.random.Generator]:
@@ -478,7 +496,7 @@ def bart_causal(
                 sd_moderate,
                 numcut,
                 min_leaf,
-                uniform,
+                cut_grid,
             ],
         },
         chains=int(chains),
@@ -516,7 +534,7 @@ def bart_causal(
                 float(sd_moderate),
                 int(numcut),
                 int(min_leaf),
-                uniform,
+                cut_grid,
                 **common,
             )
         else:
@@ -532,7 +550,7 @@ def bart_causal(
                 int(n_trees_control),
                 int(numcut),
                 int(min_leaf),
-                uniform,
+                cut_grid,
                 **common,
             )
         tau_all.append(tau)
@@ -581,7 +599,7 @@ def bart_causal(
         "propensity": ps_src,
         "n_dropped": int((~rows).sum()),
         "n_trees_control": int(n_trees_control),
-        "cut_grid": "uniform" if uniform else "quantile",
+        "cut_grid": cut_grid,
     }
     if np.isfinite(rhat) and rhat > 1.05:
         _sp_warn(
@@ -625,7 +643,7 @@ def _bcf_chain(
     sd_moderate,
     numcut,
     min_leaf,
-    uniform=False,
+    cut_grid="quantile",
     state=None,
     keep_burn=False,
     target=None,
@@ -634,8 +652,8 @@ def _bcf_chain(
     ybar, sy = float(yv.mean()), float(yv.std(ddof=1))
     ys = (yv - ybar) / sy
     Xmu = X if ps is None else np.column_stack([X, ps])
-    xc_mu, nc_mu, _ = _cut_design(Xmu, numcut, uniform)
-    xc_tau, nc_tau, _ = _cut_design(X, numcut, uniform)
+    xc_mu, nc_mu, _ = _cut_design(Xmu, numcut, cut_grid)
+    xc_tau, nc_tau, _ = _cut_design(X, numcut, cut_grid)
     f_mu = _Forest(xc_mu, nc_mu, m_mu, 1.0 / m_mu, 0.95, 2.0, 8, min_leaf)
     tau2_tau = (sd_moderate / _Q_HALF_NORMAL_MEDIAN) ** 2 / m_tau
     f_tau = _Forest(xc_tau, nc_tau, m_tau, tau2_tau, 0.25, 3.0, 8, min_leaf)
@@ -705,7 +723,7 @@ def _bart_chain(
     m,
     numcut,
     min_leaf,
-    uniform=False,
+    cut_grid="quantile",
     state=None,
     keep_burn=False,
     target=None,
@@ -713,7 +731,7 @@ def _bart_chain(
     n = len(yv)
     cols = [X, z[:, None]] + ([] if ps is None else [ps[:, None]])
     Xf = np.column_stack(cols)
-    xcut, ncut, cuts = _cut_design(Xf, numcut, uniform)
+    xcut, ncut, cuts = _cut_design(Xf, numcut, cut_grid)
     zcol = X.shape[1]
     xc1 = xcut.copy()
     xc0 = xcut.copy()
