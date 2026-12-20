@@ -29,6 +29,11 @@ def hmc_chain(
     The step size (target acceptance 0.8) and the mass matrix adapt in the
     burn-in and are fixed afterwards. The length of every trajectory is
     drawn at random around ``path`` so that no direction is periodic.
+
+    One trajectory in five has its step divided by a random factor between
+    1 and 30. One step size fits the bulk of a skewed posterior; in a tail
+    that is much narrower the proposals are all rejected, and without short
+    steps the chain repeats one point hundreds of times.
     """
     u, cov = state["u"].copy(), state["cov"].copy()
     log_step = np.log(state["step"])
@@ -57,6 +62,9 @@ def hmc_chain(
         step = float(np.exp(log_step)) * (0.8 + 0.4 * rng.random())
         length = path * (0.5 + rng.random())
         n_leap = int(np.clip(np.ceil(length / step), 1, max_steps))
+        reduced = rng.random() < 0.2
+        if reduced:
+            step *= 30.0 ** -rng.random()
         # momentum in the coordinates where the mass is the identity
         p0 = rng.standard_normal(k)
         q, p = u, p0 + 0.5 * step * (root.T @ g)
@@ -72,6 +80,8 @@ def hmc_chain(
         if rng.random() < prob:
             u, f, g = q, fq, gq
         out[it] = u
+        if it < burnin and reduced:
+            continue  # its acceptance says nothing about the step size
         if it < burnin:
             since += 1
             log_step += (prob - 0.8) / np.sqrt(since)

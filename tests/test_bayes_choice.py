@@ -715,3 +715,39 @@ def test_nonhomothetic_is_the_ordinary_logit_without_rotation(trips):
     rows = np.arange(len(chosen))
     want = special.log_softmax(logit, axis=1)[rows, chosen].sum()
     assert mdl.log_lik(theta) == pytest.approx(want, abs=1e-8)
+
+
+def test_hmc_leaves_a_narrow_tail():
+    """A point of a 1.60 chain that repeated it 343 times: the step size of
+    the bulk is too long there. From it, every trajectory used to be
+    rejected; short steps have to get the chain back."""
+    from pathlib import Path
+
+    from statspai.mcmc._hmc import hmc_chain, hmc_state
+
+    path = Path(__file__).parent / "reference_parity/_fixtures/bayescomp_brands.csv"
+    fit = sp.bayes_nhlogit(
+        pd.read_csv(path),
+        "buy",
+        "price",
+        "income",
+        chid="trip",
+        alt="brand",
+        prior_var=4.0,
+        kappa_prior=(-0.5, 1.0),
+        log_tau_prior=(0.5, 0.25),
+        draws=1500,
+        burnin=500,
+        seed=2,
+    )
+    mdl = fit._nh["model"]
+    u = mdl.to_u(fit.draws.to_numpy())
+    tail = np.array([0.3985, 3.1757, -2.5549, -1.0223, 1.558, 0.448, np.log(2.98)])
+    moved = []
+    for seed in range(3):
+        state = {**hmc_state(tail, np.cov(u.T)), "step": 0.6}
+        out, _, _ = hmc_chain(np.random.default_rng(seed), mdl.density, state, 0, 300)
+        moved.append(len(np.unique(out[:, 0])))
+        # back among the draws of the fit in the second half
+        assert out[150:, 1].mean() < u[:, 1].max()
+    assert min(moved) > 40

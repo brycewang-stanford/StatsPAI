@@ -353,9 +353,14 @@ def bayes_nhlogit(
 
     The posterior can have a second mode, with the order of the ``kappa_j``
     and the sign of the expenditure coefficient reversed. The chains start
-    at the highest mode found from three starting values and do not move to
-    the other one, whose mass is negligible unless the data say little about
-    ``kappa``.
+    at the highest mode found from three starting values and will hardly ever
+    move to the other one, whose mass is negligible unless the data say
+    little about ``kappa``.
+
+    .. versionchanged:: 1.61.0
+        One trajectory in five runs with a shorter step. A chain could
+        repeat one point in the tail of the posterior for hundreds of
+        iterations, with a low effective sample size in the summary.
 
     Examples
     --------
