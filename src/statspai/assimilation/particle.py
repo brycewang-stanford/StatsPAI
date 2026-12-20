@@ -127,6 +127,15 @@ def particle_filter(
     Returns
     -------
     AssimilationResult
+        Filtered means, standard deviations and credible intervals.
+        ``diagnostics['log_likelihood']`` is the particle estimate of the
+        log likelihood of the stream (the sum over batches of the log of the
+        weighted mean density of ``θ̂_t``); its exponential is unbiased.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        ``diagnostics['log_likelihood']`` added. Nothing else changed.
 
     Examples
     --------
@@ -209,6 +218,8 @@ def particle_filter(
     q_lo = alpha / 2
     q_hi = 1 - alpha / 2
 
+    log_lik = 0.0
+
     # --- Sequential loop --------------------------------------------------
     for t in range(T):
         # Forecast
@@ -225,6 +236,8 @@ def particle_filter(
                 f"All particle weights collapsed to zero at t={t}. "
                 "Increase n_particles or widen the prior / process noise."
             )
+        # p(y_t | y_1..t-1): the weights entering the step sum to one
+        log_lik += float(log_w_max + np.log(w_sum))
         w = w / w_sum
         log_w = np.log(np.maximum(w, 1e-300))
 
@@ -266,6 +279,7 @@ def particle_filter(
             "ess_resample_threshold": float(ess_resample_threshold),
             "average_obs_var": float(np.mean(se**2)),
             "alpha": float(alpha),
+            "log_likelihood": float(log_lik),
         },
     )
 
