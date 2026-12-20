@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -269,14 +271,20 @@ def test_bayes_mte_invalid_first_stage_raises(decreasing_mte_data):
 
 
 def test_policy_weight_helpers_at_top_level():
-    assert sp.policy_weight_ate is policy_weight_ate
-    assert sp.policy_weight_subsidy is policy_weight_subsidy
-    assert sp.policy_weight_prte is policy_weight_prte
-    assert sp.policy_weight_marginal is policy_weight_marginal
+    assert inspect.unwrap(sp.policy_weight_ate) is inspect.unwrap(policy_weight_ate)
+    assert inspect.unwrap(sp.policy_weight_subsidy) is inspect.unwrap(
+        policy_weight_subsidy
+    )
+    assert inspect.unwrap(sp.policy_weight_prte) is inspect.unwrap(policy_weight_prte)
+    assert inspect.unwrap(sp.policy_weight_marginal) is inspect.unwrap(
+        policy_weight_marginal
+    )
     # v0.9.11 addition
     from statspai.bayes import policy_weight_observed_prte
 
-    assert sp.policy_weight_observed_prte is policy_weight_observed_prte
+    assert inspect.unwrap(sp.policy_weight_observed_prte) is inspect.unwrap(
+        policy_weight_observed_prte
+    )
 
 
 # ---------------------------------------------------------------------------

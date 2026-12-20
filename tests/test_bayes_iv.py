@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -66,7 +68,7 @@ def test_bayes_iv_returns_result(strong_iv_data):
 
 
 def test_bayes_iv_top_level_export():
-    assert sp.bayes_iv is bayes_iv
+    assert inspect.unwrap(sp.bayes_iv) is inspect.unwrap(bayes_iv)
 
 
 # ---------------------------------------------------------------------------

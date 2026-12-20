@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -68,7 +70,7 @@ def test_bayes_hte_iv_returns_extended_result(hte_iv_data):
 
 
 def test_bayes_hte_iv_top_level_export():
-    assert sp.bayes_hte_iv is bayes_hte_iv
+    assert inspect.unwrap(sp.bayes_hte_iv) is inspect.unwrap(bayes_hte_iv)
     assert sp.BayesianHTEIVResult is BayesianHTEIVResult
 
 

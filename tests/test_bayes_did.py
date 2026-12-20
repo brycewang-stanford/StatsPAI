@@ -5,6 +5,8 @@ Spec: docs/superpowers/specs/2026-04-20-v095-bayes-optuna-rust-spike.md
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -82,7 +84,7 @@ def test_bayes_did_returns_bayesian_causal_result(did_2x2_data):
 
 
 def test_bayes_did_top_level_export():
-    assert sp.bayes_did is bayes_did
+    assert inspect.unwrap(sp.bayes_did) is inspect.unwrap(bayes_did)
     assert sp.BayesianCausalResult is BayesianCausalResult
 
 

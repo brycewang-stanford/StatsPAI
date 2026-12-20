@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -64,7 +66,7 @@ def test_bayes_fuzzy_rd_returns_result(partial_compliance_data):
 
 
 def test_bayes_fuzzy_rd_top_level_export():
-    assert sp.bayes_fuzzy_rd is bayes_fuzzy_rd
+    assert inspect.unwrap(sp.bayes_fuzzy_rd) is inspect.unwrap(bayes_fuzzy_rd)
 
 
 # ---------------------------------------------------------------------------

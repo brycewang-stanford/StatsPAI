@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -88,7 +90,7 @@ def test_bayes_mte_returns_expected_result(flat_mte_data):
 
 
 def test_bayes_mte_top_level_export():
-    assert sp.bayes_mte is bayes_mte
+    assert inspect.unwrap(sp.bayes_mte) is inspect.unwrap(bayes_mte)
     assert sp.BayesianMTEResult is BayesianMTEResult
 
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -63,7 +65,7 @@ def test_bayes_rd_returns_result(sharp_rd_data):
 
 
 def test_bayes_rd_top_level_export():
-    assert sp.bayes_rd is bayes_rd
+    assert inspect.unwrap(sp.bayes_rd) is inspect.unwrap(bayes_rd)
 
 
 # ---------------------------------------------------------------------------
