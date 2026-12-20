@@ -15,7 +15,10 @@ default changed other than the numbers listed. Re-run the calls you use.
 
 | Call | Before | Now | Why |
 | --- | --- | --- | --- |
-| `sp.overlap_weighted_did(..., covariates=[...])` | weight `e(1-e)` on every row (1.7457 on the test panel) | `1-e` for treated rows, `e` for controls (1.0656; R `PSweight` with a maximum-likelihood logit 1.0530) | the old weights did not balance the covariates |
+| `sp.overlap_weighted_did(..., covariates=[...])` | weight `e(1-e)` on every row (1.7457 on the test panel) | `1-e` for treated rows, `e` for controls, maximum-likelihood logit (1.0530, as R `PSweight`); standard error 0.065, was 0.114 | the old weights did not balance the covariates, and the old standard error ignored that the score is estimated |
+| `sp.overlap_weighted_did(ps_model="rf")` | the logit, silently | `MethodIncompatibility` | the model was never implemented |
+| `sp.twfe_decomposition(...)`, p-value and interval | normal distribution | t(G - 1) (24 counties: p 0.025 becomes 0.035) | as `fixest` and Stata |
+| `sp.design_robust_event_study(...).model_info["weights"]` | Series of coefficients | DataFrame `coefficient, cohort, rel_time, weight` | the weights were not weights |
 | `sp.design_robust_event_study(...)` on an unbalanced panel | five-pass approximation of the two-way projection, error from 1e-12 to more than the effect | the two-way fixed-effects coefficients, as `fixest::feols` | balanced panels do not change |
 | `sp.pretrends_test(sp.did_imputation(..., pretrends=k))` | `F(k, n_obs - k)` | `F(k, G - 1)` with `G` the clusters of the auxiliary regression, as Stata `e(pre_df)` | same statistic, other p-value |
 | `sp.synthdid_placebo(..., kind="time", method="sc")` | uniform time weights (0.30765) | zero time weights (0.30876) | a synthetic control subtracts no pre-period mean |
@@ -39,7 +42,10 @@ default changed other than the numbers listed. Re-run the calls you use.
 | `sp.rdit(..., h=)` with a numeric time column | bandwidth had no effect | observations within `h` of the cutoff | numbers were read as nanosecond dates |
 | `sp.rdit(...)`, `.se` | scores weighted by the square root of the kernel weight | smaller by sqrt(2) (uniform) or about 16% (triangular) | as `sandwich::NeweyWest` and Stata `newey` |
 | `sp.rdit(..., cluster=)` | argument ignored | cluster-robust standard error | |
-| `sp.notch(...)` excess mass, marginal buncher, elasticity | sum over all bins below the notch (62.63 in a pinned case) | sum over the excluded bins (72.93) | the documented definition, as `bunching::bunchit` |
+| `sp.notch(...)` excess mass, marginal buncher, elasticity, default `exclude_range` | one pass over all bins below the notch, wrong elasticity formula | the search of Kleven and Waseem (2013), as `bunching::bunchit` | pass `t0=` when the rate below the notch is not zero |
+| `sp.rd_extrapolate(...)`, `.estimate` and `.detail` | one effect at the mean covariates, repeated | the effect at each score and its average; the old number is in `model_info["effect_at_covariate_means"]` | the curve was flat by construction |
+| `sp.rd_extrapolate(method="ols")`, standard error | 200 bootstrap draws | stacked sandwich | as R and Stata |
+| `sp.rd_multi_extrapolate(..., cutoffs).cite()` | the 2021 paper | `rdrobust`; the 2021 paper with `cutoff_var=` | the meta-regression is not that estimator |
 | `sp.rdsummary(..., full=True)`, power | about 1.0 on any data | power from the sample (0.749 on the test data) | as `rdpower` |
 | `sp.rd_external_validity(...)["overlap"]` | window of 0.2 standard deviations | the bandwidth of the local estimate | |
 | `sp.rd_multi_extrapolate(...).se` | shrank with the number of evaluation points | delta-method standard error of the average prediction | |
@@ -52,6 +58,18 @@ default changed other than the numbers listed. Re-run the calls you use.
 | --- | --- | --- | --- |
 | `sp.surrogate_index(...)`, analytic `se` | 0.1884 on the test data | 0.1636 | the old observational term was not a variance; in other designs it was 30 times too small |
 | same with `model=<sklearn estimator>` | same formula | experimental sample only, with a warning | pass `n_boot=` for the full standard error |
+| `sp.proximal_regression(...)` on the test data | 2.6464 (SE 0.0912) | 2.6387 (SE 0.0863) | a treatment bridge in place of a propensity score; the standard error includes both bridges |
+| `sp.fortified_pci(...)`, true effect 2 | 2.168 (SE 0.024) | 2.051 (SE 0.026) | the published estimator; the OLS half was confounded |
+| the same with a continuous treatment | a number | `MethodIncompatibility`; use `sp.proximal` | the weights are defined for two arms |
+| `sp.bidirectional_pci(...)`, true effect 0.5 | 0.422 (SE 0.048) | 0.305 (SE 0.097), reverse effect -0.519 (true -0.5) | the published estimator; the old number averaged in a confounded contrast |
+| the same with two proxies on a side | a number | `MethodIncompatibility`; one proxy per side, or `sp.proximal` | |
+| both without `n_boot` | 200 bootstrap draws | sandwich standard error | `n_boot=200` still bootstraps |
+| `propensity_bounds=` and `.propensity_coefs` of `sp.proximal_regression` | clipping, logit coefficients | `DeprecationWarning`; use `treatment_bridge_coefs` | there is no propensity model |
+| `sp.bridge(kind="did_sc")`, `se_a` | 0.128 in an example | 0.575; estimates do not change | placebo standard error |
+| `sp.bridge(kind="did_sc", treated_unit=[a, b])` | DiD of both, synthetic control of the first | `MethodIncompatibility`; use `sp.sdid(method="did")` and `method="sc"` | |
+| `sp.bridge(kind="kink_rdd")`, `se_a` | 0.977 on the test data | 0.731; slope unchanged | HC1 |
+| `sp.bridge(..., alpha=0.10)` | no effect | level of the test and the intervals | |
+| `sp.bridge(...)` with a path that cannot be fitted | the other path twice | an error | |
 | `sp.select_pci_proxies(...)`, `p_indep` | scale `sqrt(N - S - 2)` | `sqrt(N - S - 3)` | scores and ranking do not change |
 | `sp.tarnet` / `sp.cfrnet` / `sp.dragonnet` / `sp.snet` | changed when a constant was added to a variable | does not | about 1e-7 on variables of ordinary size |
 | `sp.deepiv` with a fixed seed | one draw | another draw within the spread across seeds | same cause |

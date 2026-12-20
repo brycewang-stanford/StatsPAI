@@ -45,6 +45,22 @@ All notable changes to StatsPAI will be documented in this file.
   also accepts `trim=`.
 - `sp.qqsynth` accepts `M`, `simplex` and `q_nodes` and passes them to
   `sp.discos`.
+- `sp.stochvol(correct_mixture=True)` removes the approximation of the log
+  chi-square error by seven normals with a Metropolis step, as R `stochvol`
+  does with `correct_model_misspecification = TRUE`. It takes about twice the
+  time. The default draws do not change.
+- `sp.bart_causal(cut_grid="range")` spaces the cut points over the range of
+  every covariate, as `dbarts` does. With `min_leaf=1` this is the prior of R
+  `bartCause`.
+- `sp.rd_multi_extrapolate(cutoff_var=)`: the constant-bias extrapolation of
+  Cattaneo, Keele, Titiunik and Vazquez-Bare (2021) between two cutoffs, with
+  the test of parallel control curves. It agrees with R `nprobust` at 1e-9.
+- `sp.rdit(inference="ar1", max_lag=)`: a bias-corrected Newey-West standard
+  error with estimated degrees of freedom. Its 95% interval covered 94% to 97%
+  in simulations where the default covered 54% to 93%. The default keeps the
+  numbers of R and Stata, reports its approximate coverage in the window, and
+  warns when that is more than 5 points below nominal.
+- `sp.rd_robustness_table` has the columns `n_eff_left` and `n_eff_right`.
 - `sp.gformula_mc(common_random_numbers=True)` simulates both strategies from
   the same random numbers, as R `gfoRmula` does. The contrast has less Monte
   Carlo error, and none with linear models.
@@ -88,13 +104,20 @@ Difference-in-differences and panels
 - `sp.overlap_weighted_did`: treated rows are weighted by `1 - e(X)` and
   control rows by `e(X)`. Before, every row got `e(X)(1 - e(X))`, which does
   not balance the covariates between the groups, so the estimate was biased
-  whenever the trend depends on the covariates. It now equals R
-  `PSweight(weight = "overlap")` on the outcome change.
+  whenever the trend depends on the covariates. The propensity score is now a
+  maximum-likelihood logit (it was ridge-penalised and clipped), and the
+  standard error accounts for estimating it. Estimate and standard error equal
+  R `PSweight(weight = "overlap")` on the outcome change. New arguments
+  `se_method=`, `n_boot=` and `random_state=`.
+- `sp.twfe_decomposition` refers its t statistic to t(G - 1), as `fixest` and
+  Stata do. The p-value and the interval used the normal distribution.
 - `sp.design_robust_event_study` on unbalanced panels: the unit and period
   effects were swept out in five passes of group means, which is exact on a
   balanced panel only. The error was 1e-3 with six of ten periods observed
   and larger than the effect with three of ten. The exact projection is used
-  now and equals `fixest::feols`.
+  now and equals `fixest::feols`. `model_info["weights"]` held the
+  coefficients; it now holds the implicit weight of every cohort and relative
+  time in every coefficient, as Stata `eventstudyweights`.
 - `sp.pretrends_test` on a `sp.did_imputation(pretrends=)` result uses the
   estimator's own denominator degrees of freedom, as Stata's `e(pre_df)`.
   The F statistic does not change.
@@ -125,9 +148,17 @@ Regression discontinuity and bunching
   scores for a kernel-weighted fit and was too large, by the square root of
   two under a uniform kernel. `cluster=` was accepted and ignored. All three
   now agree with R `sandwich` and with Stata `newey` and `regress`.
-- `sp.notch` summed the excess mass over every bin below the notch instead of
-  the excluded bins. The marginal buncher and the elasticity move with it. It
-  warns when the missing mass never reaches the excess mass.
+- `sp.notch` implements the algorithm of Kleven and Waseem (2013). The upper
+  limit of the excluded region moves until the missing mass equals the excess
+  mass, the mass left in the dominated region gives the friction share, and the
+  elasticity comes from their reduced-form or parametric equation
+  (`elasticity_method=`). Before, the excess mass was summed over every bin
+  below the notch and the elasticity formula was wrong. Counts, excess mass,
+  marginal buncher and elasticity equal R `bunching::bunchit`.
+- `sp.rd_extrapolate` evaluated every effect at the sample means of the
+  covariates, so the curve was flat by construction. Effects are now evaluated
+  at the covariates expected at each score. `method="ols"` has an analytic
+  standard error and equals R and Stata. New argument `profile_degree=`.
 - `sp.rdsummary(full=True)` printed a power close to one on any data. It now
   uses the sample, as `rdpower`.
 - `sp.rd_external_validity` ignored the bandwidth of the local estimate in
@@ -153,6 +184,29 @@ Surrogates, proximal methods, machine learning
   far too small or too large. It now adds the two-sample delta-method term.
   With a user-supplied `model=` it covers the experimental sample only and
   says so.
+- `sp.proximal_regression` is the proximal doubly robust estimator of Cui et
+  al. (2024), with an outcome bridge and a treatment bridge. It used a
+  propensity score in place of the treatment bridge, which gave no protection
+  against a wrong outcome bridge. It takes several proxies of each kind and
+  `by_arm=`.
+- `sp.fortified_pci` is the multiply robust estimator of Yu, Shi and Tchetgen
+  Tchetgen (2025). It returned the average of proximal 2SLS and OLS, which
+  kept half of the confounding bias. New `gamma=` and `by_arm=`. The treatment
+  must be 0/1.
+- `sp.bidirectional_pci` is the Bi-TSLS estimator of Min, Zhang and Luo (2025)
+  and returns the effects in both directions, equal to the authors' R package
+  `BiTSLS`. It returned the average of proximal 2SLS and an inverse propensity
+  weighted contrast. It takes one proxy per side, and `nonlinear=`, `r_w=` and
+  `r_z=`. This function and `sp.fortified_pci` now report a sandwich standard
+  error by default (`n_boot=0`, was 200 draws).
+- `sp.bridge`: a path that cannot be computed raises. It was replaced by the
+  other path, so the agreement test passed by construction. `did_sc` takes the
+  DiD standard error from placebo contrasts over the control units; the
+  bootstrap could not see the noise of the treated unit (0.128 instead of
+  0.575 in one example). `did_sc` refuses several treated units, because the
+  synthetic control used the first one only. `kink_rdd` has HC1 standard
+  errors. `alpha` had no effect; it now sets the agreement test and the new
+  intervals `ci_a`, `ci_b`, `ci_diff` and `ci_dr`.
 - `sp.select_pci_proxies`: the Fisher z test used one degree of freedom too
   many.
 - `sp.tarnet`, `sp.cfrnet`, `sp.dragonnet`, `sp.snet`, `sp.deepiv` cast their
@@ -194,6 +248,8 @@ Time series, nonparametrics, quantiles, power
 
 - `sp.design_robust_event_study` and `sp.cohort_anchored_event_study` raised
   `AttributeError` when `cluster=` named the unit column.
+- Deprecated: `sp.proximal_regression(propensity_bounds=)` has no effect, and
+  `ProximalRegResult.propensity_coefs` is now `treatment_bridge_coefs`.
 - **`sp.bridge` reports failed bootstrap draws.** `dr_calib`, `surrogate_pci`
   and `ewm_cate` dropped them in silence. They are now counted in `detail`, a
   `RuntimeWarning` gives the number, and more than half failing raises
@@ -223,10 +279,7 @@ Time series, nonparametrics, quantiles, power
 
 - **Eleven functions now say what they compute.** Their descriptions named a
   published method that the code does not implement. No number changes.
-  `sp.fortified_pci` and `sp.bidirectional_pci` average proximal 2SLS with a
-  confounded regression or weighting estimate; use `sp.proximal`.
-  `sp.proximal_regression` is not doubly robust. `sp.sharp_ope_unobserved`
-  returns valid bounds that are not sharp. `sp.conformal_continuous` is plain
+  `sp.rd_interference` and `sp.general_bunching` print the estimator they use. `sp.conformal_continuous` is plain
   split conformal, `sp.conformal_fair_ite` calibrates by group,
   `sp.causal_dqn` is tabular, `sp.offline_safe_policy` looks one step ahead,
   `sp.llm_annotator_correct` is regression calibration and not DSL,
