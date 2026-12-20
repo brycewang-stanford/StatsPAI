@@ -136,7 +136,7 @@
 - Stata 的 Cook 距离在 `irls` 下用 phi = 1，我们对齐的是默认 `ml` 的输出。
 - `irr=True` 的结果用 `regression/_ratio_results.py::RatioResults`：表里是 `exp(b)` 和 delta 法标准误，z、p、区间来自 `b`。新的「报告比率」选项都用它，不要把比率直接交给 `EconometricResults`，那样检验的是比率等于 0。
 - `sp.glm` 的 HC2 / HC3 总用期望信息（杠杆值只属于它），与 `information=` 无关；HC0 / robust / cluster 仍按 `information=`，默认观测信息，同 Stata。
-- `qcount` 两边都有随机抖动，不能写成 T2；用报告的模拟误差作容差。
+- `qcount` 两边都有随机抖动，不能写成 T2；用报告的模拟误差作容差。2026-12-20 起有种子复制等价（T3，`test_qcount_seed_mc_equivalence.py`，Stata `qcount` 与 `Qtools::rq.counts`）。Stata `qcount` 每次都把随机数重置到同一状态，`set seed` 和行序都不产生独立重复，只能跑一次长的 `rep()`。含二元回归元且组内行数为偶数时，中位数回归的解是一段线段，三家各报一个端点或内点（差约 0.03 个标准误），不是错误。
 
 ### Finite mixtures, extended regression models, latent-variable models
 
