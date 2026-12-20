@@ -78,9 +78,11 @@ from typing import Any, List, Optional, Sequence, Tuple, Union, cast
 
 import numpy as np
 import pandas as pd
+from scipy.special import expit
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
+from ..exceptions import DataInsufficient
 from ._base import (
     PROBIT_CLIP,
     BayesianMTEResult,
@@ -96,22 +98,56 @@ def _logit_propensity(
     X: Optional[np.ndarray],
     D: np.ndarray,
 ) -> np.ndarray:
-    """Plug-in logit first stage returning fitted P(D=1|Z,X).
+    """Maximum-likelihood logit scores ``P(D=1 | Z, X)``, held inside
+    ``[1e-4, 1 - 1e-4]`` so that the probit scale stays finite.
 
-    Uses scikit-learn's LogisticRegression; falls back to a scipy
-    Newton-Raphson if sklearn is missing (unlikely in practice since
-    it's a core dep). Guarantees probabilities in ``[1e-4, 1 - 1e-4]``
-    so the induced quantile function is numerically well-behaved.
+    The shared Newton fit of the matching module: no penalty, and the
+    scores do not depend on the units of the regressors.
     """
-    from sklearn.linear_model import LogisticRegression
+    from ..matching._binary_fit import fit_binary_index
 
     W = Z.reshape(-1, 1) if Z.ndim == 1 else Z
     if X is not None:
         W = np.hstack([W, X])
-    clf = LogisticRegression(max_iter=500, solver="lbfgs")
-    clf.fit(W, D.astype(int))
-    ps = clf.predict_proba(W)[:, 1]
+    fit = fit_binary_index(W, D, "logit")
+    ps = expit(fit["beta"][0] + W @ fit["beta"][1:])
     return cast(np.ndarray, np.clip(ps, 1e-4, 1 - 1e-4))
+
+
+def _abscissa_moments(poly_u: int, selection: str) -> np.ndarray:
+    """``int_0^1 a(u)^k du`` for ``k = 0..poly_u``: ``1 / (k + 1)``, or the
+    moments of a standard normal (0 for odd, ``(k - 1)!!`` for even ``k``)
+    on the probit scale."""
+    if selection != "normal":
+        return 1.0 / np.arange(1.0, poly_u + 2.0)
+    return np.array(
+        [
+            0.0 if k % 2 else float(np.prod(np.arange(k - 1, 0, -2)))
+            for k in range(poly_u + 1)
+        ]
+    )
+
+
+def treated_untreated_functionals(
+    p: np.ndarray, poly_u: int, selection: str = "uniform"
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Weights of the MTE coefficients in the ATT and the ATU.
+
+    The treated are the units with ``U_D < p``, so every unit contributes
+    to the treated population in proportion to its propensity:
+
+    * ``ATT = mean(int_0^{p_i} MTE(u) du) / mean(p_i)``
+    * ``ATU = mean(int_{p_i}^1 MTE(u) du) / mean(1 - p_i)``
+
+    as in :func:`statspai.mte`.
+    """
+    p = np.asarray(p, dtype=float)
+    lower = integrated_mte_powers(p, poly_u, selection)
+    full = _abscissa_moments(poly_u, selection)
+    return (
+        lower.mean(axis=0) / p.mean(),
+        (full - lower).mean(axis=0) / (1.0 - p).mean(),
+    )
 
 
 def integrated_mte_powers(
@@ -184,8 +220,9 @@ def bayes_mte(
         Selection-equation strategy.
 
         - ``'plugin'`` : frequentist logit MLE on ``(Z, X) -> D``
-          computed once; propensities enter the MTE polynomial as
-          fixed constants. Fast and the v0.9.8 behaviour.
+          computed once; propensities, held inside ``[1e-4, 1 - 1e-4]``,
+          enter the MTE polynomial as fixed constants. Fast and the
+          v0.9.8 behaviour.
         - ``'joint'`` : first-stage logit coefficients live inside
           the PyMC graph with Normal priors and ``D ~ Bernoulli(p)``;
           the propensity ``p_i`` is a Deterministic and the MTE
@@ -240,6 +277,8 @@ def bayes_mte(
     u_grid : np.ndarray, optional
         Grid of propensity-to-be-treated values on which to evaluate
         the MTE posterior. Default: ``np.linspace(0.05, 0.95, 19)``.
+        The reported ATE is the average of the MTE over the range of
+        this grid; the ATT and the ATU do not depend on it.
     poly_u : int, optional
         Polynomial order of the MTE in ``U_D``. ``poly_u=0`` reduces
         to a constant treatment effect; ``poly_u=2`` captures
@@ -263,7 +302,23 @@ def bayes_mte(
         With `.mte_curve` (DataFrame on ``u_grid``), `.ate`, `.att`,
         `.atu`, and `.plot_mte()`. The inherited
         :class:`BayesianCausalResult` summary fields carry the
-        integrated average MTE (ATE).
+        average of the MTE over the range of ``u_grid`` (ATE).
+
+    Notes
+    -----
+    The treated are the units with ``U_D < p``. Therefore
+    ``ATT = mean(int_0^{p_i} MTE(u) du) / mean(p_i)`` and
+    ``ATU = mean(int_{p_i}^1 MTE(u) du) / mean(1 - p_i)``, over the whole
+    sample, as in :func:`statspai.mte`. With ``first_stage='joint'`` the
+    ``p_i`` are evaluated at the posterior mean of the first-stage
+    coefficients.
+
+    .. versionchanged:: 1.61.0
+        ``att`` and ``atu`` averaged ``MTE(p_i)``, the effect at the margin
+        of treatment, over the treated and the untreated. With selection on
+        gains that puts them on the wrong side of the ATE. The plug-in
+        propensity came from a ridge-penalised logit (scikit-learn,
+        ``C = 1``) and is now the maximum-likelihood fit it was said to be.
 
     Examples
     --------
@@ -316,6 +371,12 @@ def bayes_mte(
     if not set(uniq_D).issubset({0.0, 1.0}):
         raise ValueError(
             f"Treatment '{treat}' must be binary 0/1; got unique values " f"{uniq_D}."
+        )
+    if uniq_D.size < 2:
+        raise DataInsufficient(
+            f"sp.bayes_mte: every observation has {treat!r} = {uniq_D[0]:g}; "
+            "the marginal treatment effect needs treated and untreated units.",
+            recovery_hint="Check the treatment column and the sample filters.",
         )
 
     if first_stage not in ("plugin", "joint"):
@@ -407,12 +468,10 @@ def bayes_mte(
     else:
         u_grid_powers = np.column_stack([u_grid**k for k in range(poly_u + 1)])
 
-    # Unit-level propensity lookup for ATT / ATU integrals. In 'plugin'
-    # mode we compute this once from a logit MLE. In 'joint' mode we
-    # also seed with the MLE propensities (used only for ATT / ATU
-    # summary integrals; the model itself treats propensity as
-    # Bayesian).
-    propensity_mle = _logit_propensity(Z, X, D)
+    # plugin mode only: in joint mode the propensity is part of the model
+    propensity_mle = (
+        _logit_propensity(Z, X, D) if first_stage == "plugin" else np.empty(0)
+    )
 
     with pm.Model() as model:
         alpha = pm.Normal("alpha", mu=0.0, sigma=prior_coef_sigma)
@@ -587,16 +646,10 @@ def bayes_mte(
             # partly selection.
             if poly_u >= 1:
                 b_sel = pm.Normal("b_sel", mu=0.0, sigma=prior_mte_sigma, shape=poly_u)
+                centre = _abscissa_moments(poly_u, selection)
                 for k in range(1, poly_u + 1):
-                    if selection == "normal":
-                        # E[V^k] for V ~ N(0, 1): 0 (odd), (k - 1)!! (even)
-                        centre = (
-                            0.0 if k % 2 else float(np.prod(np.arange(k - 1, 0, -2)))
-                        )
-                    else:
-                        centre = 1.0 / (k + 1.0)
                     mte_contribution = mte_contribution + b_sel[k - 1] * (
-                        u_powers[k] - centre
+                        u_powers[k] - centre[k]
                     )
 
         structural = alpha + mte_contribution
@@ -658,13 +711,13 @@ def bayes_mte(
     mte_curve = pd.DataFrame(curve_rows)
 
     # Integrated summaries (trapezoidal integration over u_grid)
-    # ATE = int_0^1 MTE(u) du, approx by grid weights
+    # the average of MTE(u) over the range of u_grid
     ate_samples = np.trapezoid(mte_samples, x=u_grid, axis=1) / (
         u_grid.max() - u_grid.min()
     )
 
-    # ATT / ATU use the population-level unit propensities to weight
-    # MTE over the treated / untreated subpopulations.
+    # ATT / ATU integrate the MTE over the values of U_D of the treated
+    # (below the propensity) and of the untreated (above it).
     # - In 'plugin' mode these are the MLE propensities (fixed).
     # - In 'joint' mode we post-compute per-unit propensity from the
     #   first-stage coefficient posterior (rather than storing a
@@ -685,50 +738,25 @@ def bayes_mte(
         U_pop = 1.0 / (1.0 + np.exp(-lin))
     else:
         U_pop = propensity_mle
-    treated_mask = D == 1
-    untreated_mask = D == 0
-    U_treated = U_pop[treated_mask] if treated_mask.sum() > 0 else np.array([])
-    U_untreated = U_pop[untreated_mask] if untreated_mask.sum() > 0 else np.array([])
+    w_att, w_atu = treated_untreated_functionals(U_pop, poly_u, selection)
 
     def _integrated_effect(
-        U_population: np.ndarray,
+        weights: np.ndarray,
     ) -> Tuple[float, float, float, float, float]:
-        """Posterior summary of the MTE integrated over a subpopulation.
-
-        Returns (mean, sd, hdi_lower, hdi_high, prob_positive). All
-        NaN when the subpopulation is empty (e.g. all units treated
-        ⇒ no ATU). The ``prob_positive`` slot is new in v0.9.15 and
-        feeds ``BayesianMTEResult.tidy(terms='att')`` /
-        ``tidy(terms='atu')``.
-        """
-        if U_population.size == 0:
-            return (float("nan"),) * 5
-        if selection == "normal":
-            from scipy.stats import norm as _norm_dist
-
-            pop_abscissa = _norm_dist.ppf(
-                np.clip(U_population, PROBIT_CLIP, 1 - PROBIT_CLIP)
-            )
-        else:
-            pop_abscissa = U_population
-        u_pow_pop = np.column_stack([pop_abscissa**k for k in range(poly_u + 1)])
-        samples = b_mte_post @ u_pow_pop.T  # (S, n_pop)
-        per_draw_mean = samples.mean(axis=1)  # integrated over population
-        hdi = _az_hdi_compat(per_draw_mean, hdi_prob=hdi_prob)
+        """Posterior ``(mean, sd, hdi_lower, hdi_high, prob_positive)`` of
+        ``weights' b_mte``."""
+        samples = b_mte_post @ weights
+        hdi = _az_hdi_compat(samples, hdi_prob=hdi_prob)
         return (
-            float(per_draw_mean.mean()),
-            float(per_draw_mean.std(ddof=1)),
+            float(samples.mean()),
+            float(samples.std(ddof=1)),
             float(hdi[0]),
             float(hdi[1]),
-            float(np.mean(per_draw_mean > 0)),
+            float(np.mean(samples > 0)),
         )
 
-    att_mean, att_sd, att_hdi_lo, att_hdi_hi, att_prob_pos = _integrated_effect(
-        U_treated
-    )
-    atu_mean, atu_sd, atu_hdi_lo, atu_hdi_hi, atu_prob_pos = _integrated_effect(
-        U_untreated
-    )
+    att_mean, att_sd, att_hdi_lo, att_hdi_hi, att_prob_pos = _integrated_effect(w_att)
+    atu_mean, atu_sd, atu_hdi_lo, atu_hdi_hi, atu_prob_pos = _integrated_effect(w_atu)
 
     # Primary estimand: average MTE (ATE integral)
     ate_mean = float(ate_samples.mean())
