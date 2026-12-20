@@ -186,7 +186,7 @@
    "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_w.csv",
    "tests/reference_parity/_fixtures/bayes1_mtefe_Stata_p.csv"
   ],
-  "note": "Policies p + 0.1 and p - 0.1 on 400 probit propensity scores (Stata's own, so the first stage is not compared), at mtefe's 99 support points. Two located conventions. (1) StatsPAI smooths the distribution function with a Gaussian kernel (Scott's rule), mtefe uses the empirical one: with the kernel switched off StatsPAI equals mtefe times 99 (its number of support points) to 2e-13; at the default bandwidth single weights differ by up to 0.25 of the largest weight on this sample and the mass inside the unit interval is 0.904 against 0.938. (2) For a contraction StatsPAI returns the weights with a negative sign, mtefe non-negative ones; policy_effect divides by the integral, so the PRTE is the same. No standard error exists on either side (a weight function)."
+  "note": "Policies p + 0.1 and p - 0.1 on 400 probit propensity scores (Stata's own, so the first stage is not compared), at mtefe's 99 support points. One located convention. StatsPAI smooths the distribution function with a Gaussian kernel (Scott's rule), mtefe uses the empirical one: with the kernel switched off StatsPAI equals mtefe times 99 (its number of support points) to 2e-13; at the default bandwidth single weights differ by up to 0.25 of the largest weight on this sample and the mass inside the unit interval is 0.904 against 0.938. No standard error exists on either side (a weight function)."
  },
  "bayes_rd": {
   "status": "aligned",

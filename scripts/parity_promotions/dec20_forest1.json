@@ -6,7 +6,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "DTRreg": "2.4"
   },
-  "tolerance": "1e-6 relative (observed 4e-8 with two stages, 3e-7 with three; the 1e-6 ridge StatsPAI adds to the moment matrix)",
+  "tolerance": "1e-9 relative (observed 2e-12)",
   "sides": [
    "py",
    "R"
@@ -16,7 +16,7 @@
    "tests/reference_parity/_fixtures/dtr_backward_R.json",
    "tests/reference_parity/_fixtures/dtr_backward.csv"
   ],
-  "note": "Two stages: every blip parameter, every row's stage-1 action and the value agree as they stand. Three stages with a baseline covariate: stages 3 and 2 agree as they stand; stage 1 differs by up to 0.8% because DTRreg 2.4 carries the outcome back by a different rule (the stage-3 recommendation is decided with the stage-2 action replaced by its recommended value, the contrast is taken at the observed history; 8 of 600 pseudo-outcomes differ). StatsPAI adds each later regret at the observed history (Murphy 2003, Robins 2004). The convention is pinned: DTRreg's pseudo-outcome rebuilt from StatsPAI's stage-3 and stage-2 estimates and solved with sp.a_learning reproduces DTRreg's stage-1 parameters, actions and value to 1e-6. Depends on: unpenalised logit propensities on the full history, propensity bounds (0.05, 0.95) not binding (asserted), DTRreg's intercept-only treatment-free model (its coefficient drops out of the blip equation by the logit score equation). No standard errors are reported by sp.a_learning, so none are compared."
+  "note": "Two stages: every blip parameter, every row's stage-1 action and the value agree as they stand. Three stages with a baseline covariate: stages 3 and 2 agree as they stand; stage 1 differs by up to 0.8% because DTRreg 2.4 carries the outcome back by a different rule (the stage-3 recommendation is decided with the stage-2 action replaced by its recommended value, the contrast is taken at the observed history; 8 of 600 pseudo-outcomes differ). StatsPAI adds each later regret at the observed history (Murphy 2003, Robins 2004). The convention is pinned: DTRreg's pseudo-outcome rebuilt from StatsPAI's stage-3 and stage-2 estimates and solved with sp.a_learning reproduces DTRreg's stage-1 parameters, actions and value to 1e-9. Depends on: unpenalised logit propensities on the full history, propensity bounds (0.05, 0.95) not binding (asserted), DTRreg's intercept-only treatment-free model (its coefficient drops out of the blip equation by the logit score equation). No standard errors are reported by sp.a_learning, so none are compared."
  },
  "snmm": {
   "status": "bit-exact",
@@ -25,7 +25,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "DTRreg": "2.4"
   },
-  "tolerance": "1e-6 relative (observed 4e-8 with two stages, 3e-7 with three; the 1e-6 ridge StatsPAI adds to the moment matrix)",
+  "tolerance": "1e-9 relative (observed 2e-12)",
   "sides": [
    "py",
    "R"

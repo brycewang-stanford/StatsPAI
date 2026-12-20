@@ -186,14 +186,14 @@
   "note": "120 rows, eight predictors, six given folds. sp.shrinkage states its penalty on the residual sum of squares with divisor-(n - 1) scaling; glmnet states lambda on RSS / (2n) with divisor-n scaling and, for the ridge, a unit-variance outcome. The exact mapping is in the generator and makes the two the same problem. The penalty is held fixed across folds here, so the cross-validated curve is glmnet refitted on every training fold at the mapped lambda; for the lasso with equal folds cv.glmnet gives the same curve and is compared too. glmnet is run at thresh = 1e-20 (at its default 1e-7 its ridge coefficients are 1e-3 from the closed form). pls::pcr rescales within segments as here. Not covered: the default penalty grids, shuffle=True (NumPy folds), standardize=False."
  },
  "lasso_select": {
-  "status": "aligned",
+  "status": "bit-exact",
   "reference": "R glmnet / cv.glmnet (path, K-fold choice, AIC, BIC) and gamlr (corrected AIC)",
   "reference_versions": {
    "R": "R version 4.5.2 (2025-10-31)",
    "glmnet": "4.1-10",
    "gamlr": "1.13-9"
   },
-  "tolerance": "penalty grid 1e-12; selected grid point and selected variables exact at the defaults; converged fits (tol=1e-13) coefficients, path, RSS, cross-validated error and AICc 1e-6 (observed 1.5e-9 tall, 1.2e-7 at the saturated end of the wide path); default tol=1e-6 coefficients 2e-5 (tall) and 1e-3 (wide)",
+  "tolerance": "penalty grid 1e-12; selected grid point and selected variables exact; coefficients, path, RSS, cross-validated error and AICc 1e-6 relative at the default settings (observed 1.5e-9 tall, 2.3e-7 at the saturated end of the wide path)",
   "sides": [
    "py",
    "R"
@@ -207,7 +207,7 @@
    "tests/reference_parity/_fixtures/_generate_lasso_select_R.R",
    "tests/reference_parity/_fixtures/_generate_lasso_select_data.py"
   ],
-  "note": "Two designs (120 x 8 on the Gram solver, 40 x 60 on the residual-update solver), methods cv / bic / aic / aicc. Objective, standardisation (divisor n), penalty grid, per-fold restandardisation and gamlr's AICc are the same on both sides with no mapping. Graded aligned, not bit-exact, because of the default stopping rule: tol=1e-6 stops when no coefficient moves by 1e-6 in a sweep, which leaves the coefficients up to 9e-6 (tall) and 3.4e-4 (wide) from the converged solution; with tol=1e-13 every number is within 1e-6. The folds of seed= come from NumPy; the fixture stores them and R receives them as foldid. The references were run converged (glmnet thresh = 1e-20, gamlr tol = 1e-18): at their defaults they are further from the solution than StatsPAI is."
+  "note": "Two designs (120 x 8 on the Gram solver, 40 x 60 on the residual-update solver), methods cv / bic / aic / aicc. Objective, standardisation (divisor n), penalty grid, per-fold restandardisation and gamlr's AICc are the same on both sides with no mapping. The folds of seed= come from NumPy; the fixture stores them and R receives them as foldid. The references were run converged (glmnet thresh = 1e-20, gamlr tol = 1e-18)."
  },
  "weighted_rank": {
   "status": "aligned",

@@ -98,7 +98,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "gfoRmula": "1.1.1"
   },
-  "tolerance": "Pre-stated: seed means within 0.1 sampling SE by TOST at 5% (40 seeds of 20000 histories per side; observed difference 0.007 sampling SE, 90% half-width 0.04). Closed-form limit from gfoRmula's fitted coefficients equals the ICE value to 1e-12.",
+  "tolerance": "Pre-stated: seed means within 0.1 sampling SE by TOST at 5% (40 seeds of 20000 histories per side; observed difference 0.007 sampling SE, 90% half-width 0.04). Closed-form limit from gfoRmula's fitted coefficients equals the ICE value to 1e-12. With common_random_numbers=True the contrast equals gfoRmula's to 1e-12 at any seed.",
   "sides": [
    "py",
    "R"
@@ -107,7 +107,7 @@
    "tests/reference_parity/test_gformula_mc_seed_equivalence_parity.py",
    "tests/reference_parity/_fixtures/gformula_mc_R.json"
   ],
-  "note": "Two periods, a normal time-varying confounder, linear end-of-follow-up outcome, static always / never interventions, seeds 1000 + 100000 k on both sides. gfoRmula's default truncation of simulated covariates to their observed range is switched off because StatsPAI does not truncate. Both seed means are within Monte-Carlo error of the closed-form limit. Not covered: binary confounders and outcomes, dynamic strategies, the bootstrap SE. gfoRmula simulates all interventions on common random numbers, so its contrast has no Monte-Carlo error under linear models; StatsPAI draws the arms independently."
+  "note": "Two periods, a normal time-varying confounder, linear end-of-follow-up outcome, static always / never interventions, seeds 1000 + 100000 k on both sides. gfoRmula's default truncation of simulated covariates to their observed range is switched off because StatsPAI does not truncate. Both seed means are within Monte-Carlo error of the closed-form limit. Not covered: binary confounders and outcomes, dynamic strategies, the bootstrap SE. gfoRmula simulates all interventions on common random numbers, so its contrast has no Monte-Carlo error under linear models; StatsPAI does so with common_random_numbers=True and draws the arms independently by default."
  },
  "gformula_survival": {
   "status": "bit-exact",
@@ -244,7 +244,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "mice": "3.19.0"
   },
-  "tolerance": "Pre-stated: seed means of each pooled coefficient within 0.1 pooled SE by TOST at 5% (150 seeds per side; observed differences 0.0001 to 0.006 pooled SE, 90% half-widths below 0.04). Mean pooled SE within 1.3% of R's.",
+  "tolerance": "Pre-stated: seed means of each pooled coefficient within 0.1 pooled SE by TOST at 5% (150 seeds per side; observed differences 0.002 to 0.010 pooled SE, 90% half-widths below 0.04). Mean pooled SE within 0.8% of R's.",
   "sides": [
    "py",
    "R"

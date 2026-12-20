@@ -197,7 +197,7 @@
    "R": "R version 4.5.2 (2025-10-31)",
    "np": "0.70.5"
   },
-  "tolerance": "S_rho 1e-6 relative on two pairs (observed 2.5e-7, 6.9e-8) and 5e-5 on the third (observed 1.6e-5)",
+  "tolerance": "S_rho 1e-6 relative on three pairs (observed at most 2.5e-7)",
   "sides": [
    "py",
    "R"
@@ -208,7 +208,7 @@
    "tests/reference_parity/_fixtures/np_semi_data.csv",
    "tests/reference_parity/_fixtures/_generate_np_density_tests_R.R"
   ],
-  "note": "statistic='entropy' at np's bandwidths. np chooses the bandwidths of the joint density separately from the marginal ones; the new joint_bandwidth= passes them (by default the joint density uses the marginal bandwidths). The gap is quadrature: sp integrates on a 100 x 100 grid, which is coarse when a bandwidth is small relative to the range (np chose 0.031 for a variable on [0, 1]). The default statistic='isd' (Ahmad and Li) has no R implementation; it is tested against its definition written as explicit sums. Permutation p-values are not compared (np bootstraps)."
+  "note": "statistic='entropy' at np's bandwidths. np chooses the bandwidths of the joint density separately from the marginal ones; the new joint_bandwidth= passes them (by default the joint density uses the marginal bandwidths). The integration grid has at least two points per bandwidth. The default statistic='isd' (Ahmad and Li) has no R implementation; it is tested against its definition written as explicit sums. Permutation p-values are not compared (np bootstraps)."
  },
  "npsym_test": {
   "status": "bit-exact",
@@ -299,7 +299,7 @@
    "Stata": "18 MP",
    "ivqte": "2.1.15"
   },
-  "tolerance": "ivqte's inversion rule on StatsPAI's weights reproduces Stata to 1e-12; the function's own estimates differ from Stata's by at most 0.041 on effects of 0.9 to 1.8",
+  "tolerance": "convention='ivqte': 1e-12 (order statistics of the same data); the default differs by at most 0.041 on effects of 0.9 to 1.8",
   "sides": [
    "py",
    "Stata"
@@ -310,6 +310,6 @@
    "tests/reference_parity/_fixtures/dq_iv.csv",
    "tests/reference_parity/_fixtures/_generate_decomp_qte_stata.do"
   ],
-  "note": "Same Abadie-weighted complier distribution functions, different inversion: ivqte takes the largest outcome whose raw (possibly non-monotone) function is at most tau, sp takes the smallest outcome where the running maximum reaches tau. Both rules are applied to StatsPAI's weights in the test; the first equals Stata, the second equals the function. The complier share is the first stage. Bootstrap standard errors against ivqte's analytic ones are a screen (ratios 0.90 to 1.19), not parity. No option reproduces ivqte's inversion."
+  "note": "Same Abadie-weighted complier distribution functions, different inversion: ivqte takes the largest outcome whose raw (possibly non-monotone) function is at most tau, sp takes the smallest outcome where the running maximum reaches tau. convention='ivqte' applies the first rule and equals Stata; the default is the second. The complier share is the first stage. Bootstrap standard errors against ivqte's analytic ones are a screen (ratios 0.90 to 1.19), not parity. sp.dist_iv takes the same option and equals ivqte with covariates too."
  }
 }

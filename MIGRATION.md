@@ -59,7 +59,9 @@ default changed other than the numbers listed. Re-run the calls you use.
 | `sp.offline_safe_policy(...)` with actions never logged in a state | such an action could be returned | only logged actions | |
 | `sp.llm_annotator_correct(..., covariates=)`, binary or multi-class labels | divided by the unconditional calibration (about 0.71 for a true effect of 1) | divided by the calibration given the covariates (about 1.0) | |
 | `sp.text_treatment_effect(...)` with empty or collinear embedding columns | standard error with `n / (n - columns)` | `n / (n - rank)`, smaller | |
-| `sp.a_learning(...)`, `sp.snmm(...)` | propensity solved loosely | solved to convergence | blip parameters move by about 1e-4 |
+| `sp.a_learning(...)`, `sp.snmm(...)` | propensity solved loosely, ridge of 1e-6 in the estimating equations | solved to convergence, no ridge | blip parameters move by about 1e-4 |
+| the same with a stage where everyone has one action | a number | `IdentificationFailure` | the blip of that stage is not identified |
+| `sp.policy_weight_observed_prte(..., shift=-0.1)` | non-positive weights | non-negative weights | as Stata `mtefe`; `policy_effect` does not change |
 
 **Time series, nonparametrics, quantiles, power**
 
@@ -69,6 +71,17 @@ default changed other than the numbers listed. Re-run the calls you use.
 | `sp.npdens_test(...)` | statistic not centred under the null (-2.245, p 0.988 on the test data) | centred (-0.427, p 0.665) | the old asymptotic p-value never rejected |
 | `sp.qte_hd_panel(...)` | 0.38972 in one case | 0.40448 | exact quantile regression, as `quantreg::rq` |
 | `sp.mde(...)`, `sp.power(..., effect_size=None)` | rounded to six decimals (0.280159) | full precision (0.2801581787) | as Stata `power` |
+
+**Seeds and stopping rules** (not errors; frozen numbers can move)
+
+| Call | Before | Now | Why |
+| --- | --- | --- | --- |
+| `sp.mice`, `sp.impacts`, `sp.causal_impact`, semiparametric `statspai.mcmc` samplers, with a fixed seed | one draw, which depended on the LAPACK build | another draw from the same distribution, equal on every platform | Cholesky factor instead of an SVD |
+| `sp.honest_did` with the conditional least-favourable test | 1,000 draws for the critical value | 10,000 draws | end points moved by a grid step between seeds |
+| `sp.lasso_select(...)` | stopped when no coefficient moved by 1e-6 | at the optimum (`tol=1e-10`, `max_iter=100_000`) | as `glmnet` run to convergence; differences up to 3e-4 |
+| `sp.hal_tmle(...)`, `sp.HALRegressor(...)` | penalised fits stopped early | at the optimum | 0.07% of the estimate on the test data |
+| `sp.focal_cate(...)`, `sp.pate(..., method="ipw")` | propensity stopped early | at the optimum | 1e-5 and 1e-7 |
+| `sp.npindep_test(statistic="entropy")` | grid of 100 by 100 | finer when a bandwidth is small | up to 2e-5 |
 
 ## 1.57.0 → 1.58.0: ⚠️ `sp.stata` and `level(#)` (2026-12-18)
 

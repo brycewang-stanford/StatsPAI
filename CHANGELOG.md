@@ -37,9 +37,17 @@ All notable changes to StatsPAI will be documented in this file.
   `sp.lee_bounds`. With `"leebounds"` the bounds equal Stata `leebounds`,
   including `tight()`.
 - `sp.ppi_mean(ddof=0)` and `sp.ppi_ols(ddof=0)` use the plug-in variance of
-  the authors' `ppi_py` and of R `ipd`.
+  the authors' `ppi_py` and of R `ipd`. `sp.ppi_mean(tune_variance="pooled")`
+  takes the PPI++ weight as `ipd` does.
+- `sp.beyond_average_late(convention="ivqte")` and
+  `sp.dist_iv(convention="ivqte")` invert the complier distribution functions
+  as Stata `ivqte` does and return its estimates exactly. `sp.dist_iv` then
+  also accepts `trim=`.
 - `sp.qqsynth` accepts `M`, `simplex` and `q_nodes` and passes them to
   `sp.discos`.
+- `sp.gformula_mc(common_random_numbers=True)` simulates both strategies from
+  the same random numbers, as R `gfoRmula` does. The contrast has less Monte
+  Carlo error, and none with linear models.
 - `sp.cohort_anchored_event_study(n_boot=)` sets the number of bootstrap
   replications (200, as before).
 - `sp.gnn_causal` stores the fitted nuisances and AIPW scores in
@@ -52,6 +60,23 @@ All notable changes to StatsPAI will be documented in this file.
   authors' commands, so a horizon that spans such a gap is longer than its
   label. The message says how to make horizons count calendar periods. No
   estimate changes.
+- **The same seed now gives the same numbers on every platform** in `sp.mice`,
+  `sp.impacts`, `sp.causal_impact`, the semiparametric samplers of
+  `statspai.mcmc` and the conditional test of `sp.honest_did`. Their normal
+  draws used an SVD of the covariance, whose signs depend on the LAPACK build.
+  They use the Cholesky factor now, so a seeded result changes once, within
+  its Monte Carlo error.
+- `sp.honest_did` with the conditional least-favourable test draws 10,000
+  instead of 1,000 times for its critical value. The end points no longer move
+  by a grid step from seed to seed.
+- Several solvers now run to the optimum instead of stopping early, so their
+  default results equal the reference without options. Coefficients move by at
+  most the old stopping error: `sp.lasso_select` (up to 3e-4, defaults
+  `max_iter=100_000` and `tol=1e-10`, and the tolerance is relative to the
+  spread of `y`), `sp.hal_tmle` and `sp.HALRegressor` (0.07% of the estimate in
+  the test case), `sp.focal_cate` (1e-5) and `sp.pate(method="ipw")` (1e-7).
+- `sp.npindep_test(statistic="entropy")` refines its integration grid when a
+  bandwidth is small relative to the range of the data.
 
 ### ⚠️ Correctness fixes
 
@@ -144,8 +169,14 @@ Surrogates, proximal methods, machine learning
 - `sp.text_treatment_effect` counted columns instead of rank in the HC1
   factor. A treatment that the embedding reproduces exactly now raises
   `IdentificationFailure`.
-- `sp.a_learning` and `sp.snmm` solve the propensity model to convergence.
-  Blip parameters move by about 1e-4.
+- `sp.a_learning` and `sp.snmm` solve the propensity model to convergence and
+  no longer add a small ridge to the estimating equations. Blip parameters
+  move by about 1e-4 and equal R `DTRreg` to 2e-12. A stage at which everyone
+  has the same action raises `IdentificationFailure`; the ridge used to turn
+  it into a number.
+- `sp.policy_weight_observed_prte` with a negative `shift` returned negative
+  weights. They are non-negative now, as in Stata `mtefe`. Effects from
+  `policy_effect` do not change.
 
 Time series, nonparametrics, quantiles, power
 
@@ -176,8 +207,8 @@ Time series, nonparametrics, quantiles, power
 - `sp.bcf_ordinal` named a working paper that could not be found. The
   reference is removed; the function chains binary fits, which is our own
   construction.
-- The docstring of `sp.policy_weight_observed_prte` says that the weights are
-  signed and not clipped.
+- The description of `sp.beyond_average_late` credited the wrong authors. The
+  paper is Byambadalai, Hirata, Oka and Yasui (2025).
 - `sp.stata` / `sp.from_stata`: long malformed commands are read in linear
   time. The parsers of `nestreg`, `simulate`, `statsby`, `frame create`,
   `delta()` and of a command's variable list rescanned the rest of the text

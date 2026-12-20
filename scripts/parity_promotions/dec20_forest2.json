@@ -204,14 +204,14 @@
   "note": "No R or Stata package implements the cluster estimator as such; the reference assembles its two steps from R's own routines. Three clusters six units apart with a spread of 0.7, where K-means has one answer whatever the algorithm (scikit-learn Lloyd, R Hartigan-Wong). On overlapping clusters the two K-means can stop at different partitions and nothing is claimed. The interval uses the normal quantile on both sides (t.test's own interval uses Welch degrees of freedom)."
  },
  "focal_cate": {
-  "status": "aligned",
+  "status": "bit-exact",
   "reference": "R: glmnet ridge logit (lambda = 1 / n, not standardised), lm per arm, lm of the AIPW score on the covariates, sandwich::vcovHC(type = 'HC1')",
   "reference_versions": {
    "R": "R version 4.5.2 (2025-10-31)",
    "glmnet": "4.1.10",
    "sandwich": "3.1.1"
   },
-  "tolerance": "effects 1e-4, standard errors 1e-3 relative at the shipped settings (observed 1.2e-5 and 9e-5); 1e-8 with the propensity logit solved to convergence",
+  "tolerance": "effects and standard errors 1e-7 relative at the default settings (observed 2e-11)",
   "sides": [
    "py",
    "R"
@@ -221,7 +221,7 @@
    "tests/reference_parity/_fixtures/cate_tools_R.json",
    "tests/reference_parity/_fixtures/cate_tools_data.csv"
   ],
-  "note": "No R or Stata package implements the functional estimator; the reference assembles the same doubly robust construction. Mechanism of the gap: the propensity is scikit-learn's default L2-penalised logit (C = 1) stopped by L-BFGS at a gradient of 1e-4, which leaves the fitted propensities 1e-4 from the optimum; the test reruns the same call with only that stopping tolerance tightened and matches R to 1e-8. Two outcome columns, four test points, no clipped propensity."
+  "note": "No R or Stata package implements the functional estimator; the reference assembles the same doubly robust construction. The propensity is an L2-penalised logit (C = 1) on both sides. Two outcome columns, four test points, no clipped propensity."
  },
  "hal_tmle": {
   "status": "aligned",
@@ -233,7 +233,7 @@
    "tmle": "2.1.1",
    "glmnet": "4.1.10"
   },
-  "tolerance": "with the two penalised fits solved to convergence: EY1, EY0, their standard errors and intervals 1e-6 relative (observed 1.4e-8), initial fits 5e-6 / 1e-6 absolute; at the shipped stopping rules 5e-3 relative (observed 5e-5 and 7e-4)",
+  "tolerance": "EY1, EY0, their standard errors and intervals 1e-6 relative at the default settings; initial fits 5e-6 absolute",
   "sides": [
    "py",
    "R"
@@ -243,7 +243,7 @@
    "tests/reference_parity/_fixtures/hal_tmle_R.json",
    "tests/reference_parity/_fixtures/hal_tmle_data.csv"
   ],
-  "note": "Mechanism of the gap: scikit-learn's default tolerances stop the L1 logit up to 0.024 (propensity) and the lasso 7e-4 (fitted value) short of the optimum; the test sets the module's four stopping constants and then matches R. Compared: treatment-specific means with lambda_outcome fixed and an anchor at every observed value (n = 200, three covariates). hal9001 drops by default the basis functions that are 1 on fewer than sqrt(n) rows; the reference keeps them (reduce_basis = 1e-9). Not compared: the cross-validated penalty (random folds), max_anchors_per_col below the number of distinct values (quantile anchors here, another subset in hal9001), the additive effect itself (tmle uses a two-parameter fluctuation, sp.hal_tmle a single clever covariate: 0.14 standard errors apart on this fixture; the difference of the two targeted means equals tmle's ATE to 1e-6), ATT / ATC (tmle reports a different TMLE, see test_tmle_parameters_R_parity.py), binary outcomes. The estimator is main-terms HAL, not the full tensor-product HAL."
+  "note": "Both penalised fits are solved to the optimum. Compared: treatment-specific means with lambda_outcome fixed and an anchor at every observed value (n = 200, three covariates). hal9001 drops by default the basis functions that are 1 on fewer than sqrt(n) rows; the reference keeps them (reduce_basis = 1e-9). Not compared: the cross-validated penalty (random folds), max_anchors_per_col below the number of distinct values (quantile anchors here, another subset in hal9001), the additive effect itself (tmle uses a two-parameter fluctuation, sp.hal_tmle a single clever covariate: 0.14 standard errors apart on this fixture; the difference of the two targeted means equals tmle's ATE to 1e-6), ATT / ATC (tmle reports a different TMLE, see test_tmle_parameters_R_parity.py), binary outcomes. The estimator is main-terms HAL, not the full tensor-product HAL."
  },
  "lm_forest": {
   "status": "aligned",
