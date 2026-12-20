@@ -425,8 +425,11 @@ def joint_wald(
     """Joint Wald statistic for H0: all entries of ``estimates`` == 0.
 
     Returns ``{'statistic', 'df', 'pvalue'}``. Regularises a singular
-    covariance with ``ridge`` before inverting, falling back to pseudo-
-    inverse if the regularised matrix is still not solvable.
+    covariance before inverting, falling back to pseudo-inverse if the
+    regularised matrix is still not solvable. ``ridge`` is relative to the
+    mean variance, so the statistic does not depend on the unit of the
+    outcome (an absolute ridge swamps the covariance of an outcome measured
+    in units of 1e-5).
     """
     est = np.asarray(estimates, dtype=float).ravel()
     cov = np.asarray(covariance, dtype=float)
@@ -438,7 +441,12 @@ def joint_wald(
             f"estimates size {est.size}"
         )
     k = est.size
-    cov_reg = cov + np.eye(k) * ridge
+    scale = float(np.trace(cov)) / k if k else 0.0
+    if k and scale <= 0:
+        # no variance at all: the hypothesis is decided without error
+        w = 0.0 if not est.any() else np.inf
+        return {"statistic": w, "df": int(k), "pvalue": float(w == 0.0)}
+    cov_reg = cov + np.eye(k) * ridge * scale
     try:
         w = float(est @ np.linalg.solve(cov_reg, est))
     except np.linalg.LinAlgError:

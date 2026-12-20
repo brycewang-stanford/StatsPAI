@@ -146,6 +146,19 @@ class TestJointWald:
         assert np.isfinite(r["statistic"])
         assert 0 <= r["pvalue"] <= 1
 
+    def test_statistic_is_free_of_the_unit_of_the_outcome(self):
+        est = np.array([0.3, -0.2])
+        cov = np.array([[0.04, 0.01], [0.01, 0.09]])
+        exact = float(est @ np.linalg.inv(cov) @ est)
+        for unit in (1e-8, 1.0, 1e8):
+            r = dc.joint_wald(est * unit, cov * unit**2)
+            assert r["statistic"] == pytest.approx(exact, rel=1e-8)
+
+    def test_no_variance_decides_the_hypothesis(self):
+        zero = np.zeros((2, 2))
+        assert dc.joint_wald(np.zeros(2), zero)["pvalue"] == 1.0
+        assert dc.joint_wald(np.array([0.0, 1e-9]), zero)["pvalue"] == 0.0
+
 
 # ----------------------------------------------------------------------
 # long_difference + sorted_periods

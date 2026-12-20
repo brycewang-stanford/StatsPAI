@@ -9,6 +9,8 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 from scipy import stats
 
+from ._core import joint_wald
+
 
 def _joint_placebo_test(
     placebo_results: List[Dict[str, Any]],
@@ -39,16 +41,7 @@ def _joint_placebo_test(
     cov = np.cov(boot, rowvar=False, ddof=1)
     if cov.ndim == 0:
         cov = np.array([[float(cov)]])
-    k = est.shape[0]
-    cov_reg = cov + np.eye(k) * 1e-10
-
-    try:
-        W = float(est @ np.linalg.solve(cov_reg, est))
-    except np.linalg.LinAlgError:
-        W = float(est @ np.linalg.pinv(cov_reg) @ est)
-
-    pval = float(stats.chi2.sf(W, k))
-    return {"statistic": W, "df": int(k), "pvalue": pval}
+    return dict(joint_wald(est, cov))
 
 
 def _avg_cumulative_effect(

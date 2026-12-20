@@ -1,16 +1,14 @@
 """Opt-in joint inference upgrades for the BJS imputation estimator.
 
-The core ``did_imputation()`` function reports a sum-of-z² pre-trend
-Wald statistic that assumes the pre-period ATT(k) estimates are
-uncorrelated across ``k``.  This is a valid but *conservative*
-approximation when consecutive pre-periods share data (they typically
-do, because the imputed counterfactual for both k = −1 and k = −2
-leans on the same unit-FE estimates).
+Under its default leads (``pretrend_method='bjs'``) ``did_imputation()``
+already reports an analytic joint Wald test with the full
+cluster-robust covariance.  Under the other two lead conventions it
+sums the squared z statistics, which ignores the covariance between
+leads that share unit-effect estimates.
 
-This module adds :func:`bjs_pretrend_joint`, a cluster-bootstrap
-estimator of the full pre-period covariance matrix.  The resulting
-joint Wald test is size-correct in finite samples even when the
-off-diagonal covariance is non-zero.
+This module adds :func:`bjs_pretrend_joint`, which takes the covariance
+of the leads from a cluster bootstrap of the whole estimator, whatever
+the convention.
 
 References
 ----------
@@ -22,11 +20,11 @@ Borusyak, K., Jaravel, X. and Spiess, J. (2024).
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .._aliases import accepts_aliases
 from .._input_validation import check_columns
@@ -34,6 +32,7 @@ from ..core._call_record import records_call
 from ..core._vcov_spec import accepts_vce
 from ..core.results import CausalResult
 from ..exceptions import ColumnNotFound, MethodIncompatibility
+from ._core import joint_wald
 from .did_imputation import did_imputation
 
 
@@ -85,6 +84,20 @@ def bjs_pretrend_joint(
 
     Notes
     -----
+    The refits use the lead convention (``pretrend_method``), the weights
+    and the ``shift`` recorded on ``result``. Before resampling, the
+    estimator is refitted once on ``data``; if that does not return the
+    leads of ``result`` (another sample, other controls, ``fe=`` or
+    covariate interactions that this function cannot repeat), a
+    ``MethodIncompatibility`` is raised, because the bootstrap covariance
+    would belong to a different estimator.
+
+    .. versionchanged:: 1.61.0
+        The refits follow ``result``'s ``pretrend_method``, ``weights`` and
+        ``shift``; they always used the default leads before. The statistic
+        no longer depends on the unit of the outcome (a fixed 1e-10 was
+        added to every variance).
+
     Cost:  ``n_boot`` full BJS re-fits.  On a 10 000-row balanced
     panel with |horizon|=10, expect roughly
     ``n_boot × 0.3 s = 90 s`` for the default ``n_boot=300`` — the
@@ -169,6 +182,52 @@ def bjs_pretrend_joint(
             message=f"Cluster column '{cluster_col}' not found in data.",
         )
 
+    info = result.model_info
+    refit_kw: Dict[str, Any] = dict(
+        y=y,
+        group=group,
+        time=time,
+        first_treat=first_treat,
+        controls=controls,
+        horizon=horizon,
+        cluster=cluster_col,
+        weights=info.get("weights"),
+        shift=int(info.get("shift") or 0),
+        pretrend_method=info.get("pretrend_method", "bjs"),
+    )
+
+    def leads(frame: pd.DataFrame) -> Optional[np.ndarray]:
+        es_b = did_imputation(frame, **refit_kw).model_info.get("event_study")
+        if es_b is None or len(es_b) == 0:
+            return None
+        sub = es_b[es_b["relative_time"].isin(pre_k)].sort_values("relative_time")
+        return sub["att"].to_numpy(dtype=float) if len(sub) == K else None
+
+    with warnings.catch_warnings():
+        # repeats of what the original call already reported
+        warnings.simplefilter("ignore")
+        try:
+            again = leads(data)
+        except (ValueError, RuntimeError, np.linalg.LinAlgError):
+            # the resamples fail for the same reason, reported below
+            again = pre_att
+    scale = float(np.max(np.abs(pre_rows["se"].to_numpy(dtype=float))))
+    if again is None or not np.allclose(again, pre_att, rtol=1e-6, atol=1e-6 * scale):
+        raise MethodIncompatibility(
+            "bjs_pretrend_joint: refitting did_imputation on `data` with these "
+            "arguments does not return the leads of `result`, so the bootstrap "
+            "covariance would belong to another estimator.",
+            recovery_hint=(
+                "Pass the data, controls and horizon of the original call. For a "
+                "fit with fe=, unit_covariates= or time_covariates=, read the "
+                "analytic joint test in result.model_info['pretrend_test']."
+            ),
+            diagnostics={
+                "leads_result": pre_att.tolist(),
+                "leads_refit": None if again is None else again.tolist(),
+            },
+        )
+
     clusters = pd.Index(data[cluster_col].unique())
     G = len(clusters)
     rng = np.random.default_rng(seed)
@@ -189,16 +248,7 @@ def bjs_pretrend_joint(
             frames.append(chunk)
         bdf = pd.concat(frames, ignore_index=True)
         try:
-            r_b = did_imputation(
-                bdf,
-                y=y,
-                group=group,
-                time=time,
-                first_treat=first_treat,
-                controls=controls,
-                horizon=horizon,
-                cluster=cluster_col,
-            )
+            est_b = leads(bdf)
         except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
             # Expected failures on pathological resamples (e.g. a draw
             # that happens to drop all eventually-treated units).  Skip,
@@ -211,14 +261,8 @@ def bjs_pretrend_joint(
             last_unexpected = exc
             continue
 
-        es_b = r_b.model_info.get("event_study")
-        if es_b is None or len(es_b) == 0:
-            continue
-        sub = es_b[es_b["relative_time"].isin(pre_k)].sort_values(
-            "relative_time",
-        )
-        if len(sub) == K:
-            boot_mat[b] = sub["att"].to_numpy()
+        if est_b is not None:
+            boot_mat[b] = est_b
 
     valid = ~np.any(np.isnan(boot_mat), axis=1)
     if valid.sum() < K + 1:
@@ -240,18 +284,12 @@ def bjs_pretrend_joint(
     cov = np.cov(boot_valid, rowvar=False, ddof=1)
     if cov.ndim == 0:
         cov = np.array([[float(cov)]])
-    cov_reg = cov + np.eye(K) * 1e-10
-
-    try:
-        W = float(pre_att @ np.linalg.solve(cov_reg, pre_att))
-    except np.linalg.LinAlgError:
-        W = float(pre_att @ np.linalg.pinv(cov_reg) @ pre_att)
-    pval = float(stats.chi2.sf(W, K))
+    out = joint_wald(pre_att, cov)
 
     return {
-        "statistic": W,
-        "df": int(K),
-        "pvalue": pval,
+        "statistic": out["statistic"],
+        "df": out["df"],
+        "pvalue": out["pvalue"],
         "method": "cluster-bootstrap",
         "n_boot": int(valid.sum()),
         "pre_cov": cov,
