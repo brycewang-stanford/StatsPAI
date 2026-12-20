@@ -266,6 +266,9 @@ def bagged_forecast(
     series this is the bagged ETS of Bergmeir, Hyndman and Benitez (2016),
     R's ``forecast::baggedETS``. Bagging averages over model choice and
     parameter estimates, the two sources of error a single fit ignores.
+    The numbers differ from R's beyond simulation error, because R's ``ets``
+    stops its likelihood search early; with members that both programs fit
+    alike (``"arima"``, ``"drift"``, ``"snaive"``) the bagged forecasts agree.
 
     Examples
     --------

@@ -29,7 +29,8 @@ kill the conclusion?
 ```python
 # Placebo pre-trends (per-period joint)
 sp.pretrends_test(r)
-sp.bjs_pretrend_joint(r)    # Borusyak-Jaravel-Spiess
+# Borusyak-Jaravel-Spiess: `imp` is an sp.did_imputation(..., horizon=[-3, ..., 3]) fit
+sp.bjs_pretrend_joint(imp, df, y='y', group='id', time='t', first_treat='g')
 
 # Honest inference under parallel-trends violations
 sp.honest_did(r, m_grid=[0.0, 0.25, 0.5], method='smoothness')
