@@ -1,0 +1,61 @@
+{
+ "proximal_regression": {
+  "status": "bit-exact",
+  "reference": "R nleqslv + geex on the estimating equations (10), (11) and Theorem 3.2 of Cui et al. (2024) (composed reference: no package fits the treatment bridge)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "nleqslv": "3.3.7",
+   "geex": "1.1.1"
+  },
+  "tolerance": "1e-9 relative on estimates (observed up to 3e-13), 1e-6 on standard errors (observed up to 7e-10; geex differentiates numerically)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20b_proximal_bridges_parity.py",
+   "tests/reference_parity/_fixtures/dec20b_proximal_R.json"
+  ],
+  "note": "Composed reference: the equations are written out in R from the paper, solved with another root finder and given the empirical sandwich by geex. Two proxies of each kind with two covariates under all four by_arm settings, and one proxy of each kind without covariates: the doubly robust, outcome-bridge and treatment-bridge estimates with their standard errors, and the coefficients of both bridges. The outcome-bridge stage also matches the packaged pci2s::p2sls.lm and PCL::pclfit(method = 'POR') (test_dec20_graph2_parity.py). CRAN PCL 1.0 answers 'not supported yet' for PIPW and PDR. A frozen simulation with each bridge wrong in turn (dec20b_proximal_mc.json) shows the double robustness. Not covered: samples where the treatment bridge has no root."
+ },
+ "fortified_pci": {
+  "status": "bit-exact",
+  "reference": "R nleqslv + geex on the estimating equations of Yu, Shi & Tchetgen Tchetgen (2025) (composed reference: no implementation exists)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "nleqslv": "3.3.7",
+   "geex": "1.1.1"
+  },
+  "tolerance": "1e-9 relative on estimates (observed up to 3e-13), 1e-6 on standard errors (observed up to 7e-10; geex differentiates numerically)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20b_proximal_bridges_parity.py",
+   "tests/reference_parity/_fixtures/dec20b_proximal_R.json"
+  ],
+  "note": "Composed reference, as for proximal_regression. One outcome proxy and one covariate with K = 2 candidate proxies (gamma 1 and 2, three by_arm settings) and K = 3 (gamma 1 and 2): the multiply robust, outcome-bridge and treatment-bridge estimates with their standard errors, and the two-step GMM J statistic where the treatment bridge is over-identified. The moments of the treatment bridge are StatsPAI's choice of functions within the paper's conditions, in the order the docstring states. Intervals cover about 90 percent instead of 95 in the paper's design when the outcome bridge is wrong (dec20b_proximal_mc.json, fortified_h_wrong_paper). Not covered: the row bootstrap (n_boot > 0)."
+ },
+ "bidirectional_pci": {
+  "status": "bit-exact",
+  "reference": "R BiTSLS::Bi_TSLS (estimates); geex, and ivreg + sandwich, on the same equations (standard errors, composed reference)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "BiTSLS": "0.1.0",
+   "geex": "1.1.1",
+   "ivreg": "0.6.7",
+   "sandwich": "3.1.1"
+  },
+  "tolerance": "1e-9 relative on estimates (observed up to 3e-13), 1e-6 on standard errors (observed up to 7e-10; geex differentiates numerically)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_dec20b_proximal_bridges_parity.py",
+   "tests/reference_parity/_fixtures/dec20b_proximal_R.json"
+  ],
+  "note": "Estimates in both directions against the package of the authors of Min, Zhang & Luo (2025), with one and two covariates and with the sensitivity parameters R_w = 0.1, R_z = -0.2. The package reports no standard errors; those are compared with a composed sandwich: all equations stacked in geex with one covariate, ivreg estimating functions with two. Not covered: nonlinear = 'square' and 'both', the row bootstrap (n_boot > 0)."
+ }
+}
