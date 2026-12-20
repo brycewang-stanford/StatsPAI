@@ -712,6 +712,11 @@ def bart(
     regression function, not for new observations; add ``sigma`` for
     those.
 
+    ``min_leaf`` is part of the model: it removes from the tree prior
+    every tree with a smaller leaf. R ``dbarts`` has no such bound, so
+    ``min_leaf=1`` is its prior (with ``usequants = TRUE``); R ``BART``
+    was seen to keep five observations in every leaf, the default here.
+
     BART bands tend to be somewhat narrow where the function changes
     quickly and at the edge of the data. Treat them as approximate.
 

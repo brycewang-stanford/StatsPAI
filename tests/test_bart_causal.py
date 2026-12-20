@@ -151,3 +151,20 @@ def test_bart_defaults_are_the_bart2_prior_and_the_old_prior_is_reachable():
     assert c[0] > x.min() and c[-1] < x.max()
     with pytest.raises(MethodIncompatibility):
         sp.bart_causal(d, "y", "z", ["x1"], cut_grid="sobol", **kw)
+
+
+def test_range_grid_covers_columns_with_few_values():
+    """cut_grid='range' puts numcut equally spaced points in the range of
+    every column; 'uniform' keeps the midpoints where there are few values."""
+    from statspai.mcmc.causal_bart import _cut_design
+
+    X = np.column_stack([np.repeat([0.0, 1.0], 50), np.linspace(0, 1, 100)])
+    xcut, ncut, cuts = _cut_design(X, 9, "range")
+    assert list(ncut) == [9, 9]
+    for c in cuts:
+        np.testing.assert_allclose(c, np.arange(1, 10) / 10, rtol=1e-12)
+    # a 0/1 column only takes the first and the last cell of that grid
+    assert set(xcut[:, 0]) == {0, 9}
+    _, ncut, cuts = _cut_design(X, 9, "uniform")
+    assert list(ncut) == [1, 9]
+    np.testing.assert_allclose(cuts[0], [0.5])

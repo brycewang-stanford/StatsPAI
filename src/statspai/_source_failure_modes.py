@@ -282,8 +282,9 @@ SOURCE_FAILURE_MODES: Dict[str, List[Dict[str, str]]] = {
         {
             "exception": "statspai.MethodIncompatibility",
             "remedy": "Use cut_grid='auto'.",
-            "symptom": "bart_causal: cut_grid must be 'auto', 'quantile' "
-            "or 'uniform'; got <cut_grid>.",
+            "symptom": "bart_causal: cut_grid must be 'auto', "
+            "'quantile', 'uniform' or 'range'; got "
+            "<cut_grid>.",
         },
         {
             "exception": "statspai.MethodIncompatibility",

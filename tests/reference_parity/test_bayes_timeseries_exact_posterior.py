@@ -247,7 +247,10 @@ def test_normal_mixture_approximates_log_chi_square():
     assert np.abs(cdf - stats.chi2.cdf(np.exp(x), 1)).max() < 0.005
 
 
-def test_stochvol_sweep_leaves_the_prior_invariant():
+@pytest.mark.parametrize("correct", [False, True])
+def test_stochvol_sweep_leaves_the_prior_invariant(correct):
+    """The plain sweep with data drawn from the seven-normal mixture, the
+    corrected one with normal returns."""
     q, m, v = SV._MIX_Q, SV._MIX_M, SV._MIX_V
     b_mu, B_mu, a0, b0, B_sig = prior = (-1.0, 0.25, 20.0, 1.5, 0.05)
     mb = a0 / (a0 + b0)
@@ -268,9 +271,13 @@ def test_stochvol_sweep_leaves_the_prior_invariant():
     h = np.full(n, -1.0)
     out = np.empty((G, 3))
     for g in range(G):
-        s = rng.choice(7, size=n, p=q)
-        ystar = h + m[s] + np.sqrt(v[s]) * rng.standard_normal(n)
-        h, theta, _ = SV._sv_sweep(rng, ystar, h, theta, prior)
+        if correct:
+            y2 = np.exp(h) * rng.standard_normal(n) ** 2
+            ystar = np.log(y2)
+        else:
+            s = rng.choice(7, size=n, p=q)
+            y2, ystar = None, h + m[s] + np.sqrt(v[s]) * rng.standard_normal(n)
+        h, theta, _ = SV._sv_sweep(rng, ystar, h, theta, prior, y2)
         out[g] = theta
     d = np.column_stack([out[burn:], out[burn:] ** 2])
     nb = 60
@@ -297,3 +304,42 @@ def test_stochvol_screen_against_r_stochvol():
     vol = fit.model_info["volatility"]["mean"].to_numpy()[[0, 499, 999, 1499]]
     r_vol = np.mean([r["vol"] for r in runs], axis=0)
     assert np.allclose(vol, r_vol, rtol=0.03)
+
+
+def test_stochvol_correct_mixture_weight_and_defaults():
+    """The Metropolis weight is the log density of N(0, exp(h)) returns minus
+    that of the mixture, up to a constant free of the path; the option is
+    off by default and leaves those draws alone; chains can be continued."""
+    rng = np.random.default_rng(5)
+    y2 = rng.standard_normal(40) ** 2
+    ystar = np.log(y2)
+
+    def direct(h):
+        sd = np.exp(h / 2)
+        exact = stats.norm(0, sd).logpdf(np.sqrt(y2)).sum()
+        mix = stats.norm(h[:, None] + SV._MIX_M, np.sqrt(SV._MIX_V)).pdf(ystar[:, None])
+        return exact - np.log(mix @ SV._MIX_Q).sum()
+
+    a, b = rng.normal(size=(2, 40))
+    got = SV._log_weight(y2, ystar, a) - SV._log_weight(y2, ystar, b)
+    assert got == pytest.approx(direct(a) - direct(b), abs=1e-10)
+
+    y = pd.read_csv(FIX / "stochvol_returns.csv")["y"].to_numpy()[:200]
+    kw = dict(draws=200, burnin=50, seed=3)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        plain = sp.stochvol(y, **kw)
+        off = sp.stochvol(y, correct_mixture=False, **kw)
+        on = sp.stochvol(y, correct_mixture=True, **kw)
+        more = sp.stochvol(y, correct_mixture=True, continue_from=on, draws=200)
+        with pytest.raises(sp.exceptions.MethodIncompatibility):
+            sp.stochvol(y, correct_mixture="yes", **kw)
+        # a chain with the correction is not a chain without it
+        with pytest.raises(sp.exceptions.StatsPAIError):
+            sp.stochvol(y, continue_from=on, draws=200)
+    np.testing.assert_array_equal(plain.draws, off.draws)
+    assert "mixture_acceptance" not in plain.model_info
+    rates = on.model_info["mixture_acceptance"]
+    assert 0.2 < rates["path"] < 1 and 0.5 < rates["mu_sigma"] < 1
+    assert len(more.draws) == 400
+    np.testing.assert_array_equal(more.draws.iloc[:200], on.draws)

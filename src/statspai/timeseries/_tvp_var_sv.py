@@ -250,6 +250,14 @@ def tvp_var_sv(
     scale matrices are ``k^2 df I``, which only makes sense for variables
     on comparable scales of order one.
 
+    *R ``bvarsv``.* The same constants are not the same prior there. Its
+    ``W`` and the prior of the first volatility refer to log variances,
+    here (as in the paper) to log standard deviations, so ``k_W`` and
+    ``k_sig`` of ``bvarsv`` correspond to a half and a quarter of their
+    value here; its training regression has one row more, with variances
+    divided by the number of rows, and the prior variance of ``A`` is
+    simulated. ``prior=`` can express that prior.
+
     The chain is a single one. Convergence statistics for a set of
     summary functionals are in ``.diagnostics()``; a warning is issued
     when the smallest effective sample size is below 100.
