@@ -29,7 +29,7 @@ Greene, W.H. (2005).  "Reconsidering heterogeneity in panel data
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Callable, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -45,6 +45,27 @@ from .sfa import FrontierResult
 # ---------------------------------------------------------------------------
 # Zero-Inefficiency SFA
 # ---------------------------------------------------------------------------
+
+
+def _scaled_inference(
+    neg_loglik: Callable[[np.ndarray], float],
+    per_obs_loglik: Callable[[np.ndarray], np.ndarray],
+    theta_s: np.ndarray,
+    D: np.ndarray,
+    vce: str,
+    cluster_idx: Optional[np.ndarray],
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Hessian and covariance of ``D * theta_s``, computed in the scaled units."""
+    H_s = _fc.richardson_hessian(neg_loglik, theta_s)
+    if vce == "oim":
+        vcov_s = _fc.safe_invert_hessian(H_s)
+    else:
+        scores = _fc.per_obs_scores(per_obs_loglik, theta_s)
+        if vce == "opg":
+            vcov_s = _fc.safe_invert_hessian(scores.T @ scores)
+        else:  # robust / cluster
+            vcov_s = _fc.robust_vcov(H_s, scores, cluster_idx=cluster_idx)
+    return _fc.unscale_matrix(H_s, 1.0 / D), _fc.unscale_matrix(vcov_s, D)
 
 
 @records_call("zisf")
@@ -86,6 +107,12 @@ def zisf(
     Returns
     -------
     :class:`~statspai.frontier.FrontierResult`
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        outcome or the covariates.
 
     Examples
     --------
@@ -135,6 +162,16 @@ def zisf(
     k_beta = X_mat.shape[1]
     k_theta = Z_mat.shape[1]
     k_total = k_beta + k_theta + 2  # beta + theta + ln_sigma_v + ln_sigma_u
+
+    # Units near 1 for the optimiser: theta = D * theta_scaled + shift (see
+    # frontier/sfa.py; D = 1 and shift = 0 for ordinary log data).
+    raw_data = (y_vec, X_mat, Z_mat)
+    s_x, s_z = _fc.column_scales(X_mat), _fc.column_scales(Z_mat)
+    X_mat, Z_mat = X_mat / s_x, Z_mat / s_z
+    c_y = _fc.outcome_scale(y_vec, X_mat)
+    y_vec = y_vec / c_y
+    D = np.concatenate([c_y / s_x, 1.0 / s_z, np.ones(2)])
+    shift = np.concatenate([np.zeros(k_beta + k_theta), np.full(2, np.log(c_y))])
 
     def per_obs_loglik(params: np.ndarray) -> np.ndarray:
         beta = params[:k_beta]
@@ -197,8 +234,20 @@ def zisf(
         bounds=bounds,
         options={"maxiter": maxiter, "ftol": tol, "gtol": tol},
     )
-    theta_hat = _fc.newton_polish(neg_loglik, result.x, bounds)
-    ll_val = -neg_loglik(theta_hat)
+    theta_s, at_optimum = _fc.finish_mle(
+        neg_loglik, theta0, result.x, bounds, maxiter, tol, "sp.zisf"
+    )
+    ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
+    theta_hat = D * theta_s + shift
+    H, vcov = _scaled_inference(
+        neg_loglik,
+        per_obs_loglik,
+        theta_s,
+        D,
+        vce_l,
+        None if cluster is None else pd.Categorical(df[cluster]).codes.astype(int),
+    )
+    y_vec, X_mat, Z_mat = raw_data  # back to the units of the data
 
     beta_hat = theta_hat[:k_beta]
     theta_p = theta_hat[k_beta : k_beta + k_theta]
@@ -206,19 +255,6 @@ def zisf(
     sigma_u = float(np.exp(theta_hat[k_beta + k_theta + 1]))
     p_i = 1.0 / (1.0 + np.exp(-(Z_mat @ theta_p)))
 
-    H = _fc.richardson_hessian(neg_loglik, theta_hat)
-    vcov_oim = _fc.safe_invert_hessian(H)
-    if vce_l == "oim":
-        vcov = vcov_oim
-    else:
-        scores = _fc.per_obs_scores(per_obs_loglik, theta_hat)
-        if vce_l == "opg":
-            vcov = _fc.safe_invert_hessian(scores.T @ scores)
-        else:  # robust / cluster
-            cluster_idx = None
-            if cluster is not None:
-                cluster_idx = pd.Categorical(df[cluster]).codes.astype(int)
-            vcov = _fc.robust_vcov(H, scores, cluster_idx=cluster_idx)
     se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
 
     # Posterior efficiency:
@@ -279,7 +315,7 @@ def zisf(
             "mean_p_efficient": float(np.mean(p_i)),
             "mean_efficiency_bc": float(np.mean(TE_zisf)),
             "mean_efficiency_jlms": float(np.mean(TE_zisf_jlms)),
-            "converged": bool(result.success),
+            "converged": bool(result.success) and at_optimum,
         },
         data_info={
             "n_obs": n,
@@ -349,6 +385,13 @@ def lcsf(
     FrontierResult with extended ``params`` block and per-obs posterior
     class probabilities in ``diagnostics['p_class1_posterior']``.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        outcome or the covariates; an outcome in units far from one used to end
+        at another local maximum.
+
     Examples
     --------
     >>> import statspai as sp
@@ -398,6 +441,17 @@ def lcsf(
     k_theta = Z_mat.shape[1]
     # params: [beta1, ln_sv1, ln_su1, beta2, ln_sv2, ln_su2, theta_class]
     k_total = 2 * (k_beta + 2) + k_theta
+
+    # Units near 1 for the optimiser: theta = D * theta_scaled + shift (see
+    # frontier/sfa.py; D = 1 and shift = 0 for ordinary log data).
+    raw_data = (y_vec, X_mat, Z_mat)
+    s_x, s_z = _fc.column_scales(X_mat), _fc.column_scales(Z_mat)
+    X_mat, Z_mat = X_mat / s_x, Z_mat / s_z
+    c_y = _fc.outcome_scale(y_vec, X_mat)
+    y_vec = y_vec / c_y
+    D = np.concatenate([c_y / s_x, np.ones(2), c_y / s_x, np.ones(2), 1.0 / s_z])
+    shift = np.zeros(k_total)
+    shift[[k_beta, k_beta + 1, 2 * k_beta + 2, 2 * k_beta + 3]] = np.log(c_y)
 
     def per_obs_loglik(params: np.ndarray) -> np.ndarray:
         idx = 0
@@ -469,6 +523,7 @@ def lcsf(
         ]
     )
     best_result = None
+    best_start = np.zeros(k_total)
     best_fun = np.inf
     for s in range(n_starts):
         jitter1 = rng.normal(0.0, 0.3, size=beta0.shape)
@@ -496,26 +551,38 @@ def lcsf(
             continue
         if r.fun < best_fun and np.isfinite(r.fun):
             best_fun = r.fun
-            best_result = r
+            best_result, best_start = r, theta_start
     if best_result is None:
         raise ConvergenceFailure("lcsf: all starts failed to converge.")
     result = best_result
-    theta_hat = _fc.newton_polish(neg_loglik, result.x, bounds)
+    theta_s, at_optimum = _fc.finish_mle(
+        neg_loglik, best_start, result.x, bounds, maxiter, tol, "sp.lcsf"
+    )
 
     # Canonical labeling: enforce sigma_u_class1 <= sigma_u_class2 so that
     # downstream posterior class probs and param blocks are comparable
     # across datasets / bootstrap draws. Without this, classes are
     # arbitrarily ordered by optimizer path.
-    _ln_su1 = theta_hat[k_beta + 1]
-    _ln_su2 = theta_hat[2 * k_beta + 3]
+    _ln_su1 = theta_s[k_beta + 1]
+    _ln_su2 = theta_s[2 * k_beta + 3]
     if _ln_su1 > _ln_su2:
-        block1 = theta_hat[: k_beta + 2].copy()
-        block2 = theta_hat[k_beta + 2 : 2 * k_beta + 4].copy()
-        theta_class = theta_hat[2 * k_beta + 4 :].copy()
+        block1 = theta_s[: k_beta + 2].copy()
+        block2 = theta_s[k_beta + 2 : 2 * k_beta + 4].copy()
+        theta_class = theta_s[2 * k_beta + 4 :].copy()
         # Swap block1 and block2; flip sign of class logit so that
         # the now-class-1 has the same physical probability.
-        theta_hat = np.concatenate([block2, block1, -theta_class])
-    ll_val = -neg_loglik(theta_hat)
+        theta_s = np.concatenate([block2, block1, -theta_class])
+    ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
+    theta_hat = D * theta_s + shift
+    H, vcov = _scaled_inference(
+        neg_loglik,
+        per_obs_loglik,
+        theta_s,
+        D,
+        vce_l,
+        None if cluster is None else pd.Categorical(df[cluster]).codes.astype(int),
+    )
+    y_vec, X_mat, Z_mat = raw_data  # back to the units of the data
 
     idx = 0
     beta1_hat = theta_hat[idx : idx + k_beta]
@@ -550,19 +617,6 @@ def lcsf(
     _, TE2 = _fc.jondrow_halfnormal(eps2, np.full(n, sv2), np.full(n, su2), sign)
     TE_lcsf = p1_post * TE1 + (1.0 - p1_post) * TE2
 
-    H = _fc.richardson_hessian(neg_loglik, theta_hat)
-    vcov_oim = _fc.safe_invert_hessian(H)
-    if vce_l == "oim":
-        vcov = vcov_oim
-    else:
-        scores = _fc.per_obs_scores(per_obs_loglik, theta_hat)
-        if vce_l == "opg":
-            vcov = _fc.safe_invert_hessian(scores.T @ scores)
-        else:  # robust / cluster
-            cluster_idx = None
-            if cluster is not None:
-                cluster_idx = pd.Categorical(df[cluster]).codes.astype(int)
-            vcov = _fc.robust_vcov(H, scores, cluster_idx=cluster_idx)
     se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
 
     param_names = (
@@ -601,7 +655,7 @@ def lcsf(
             "class1_sigma_u": su1,
             "class2_sigma_u": su2,
             "mean_p_class1": float(np.mean(p1_post)),
-            "converged": bool(result.success),
+            "converged": bool(result.success) and at_optimum,
         },
         data_info={
             "n_obs": n,

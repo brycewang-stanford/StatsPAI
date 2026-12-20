@@ -36,6 +36,7 @@ from scipy import optimize, special
 from .._input_validation import check_columns
 from ..core._call_record import records_call
 from ..core._term_names import attach_constant_synonyms
+from ..core._units import column_scales, unscale_matrix
 from ..core.results import EconometricResults
 from ..exceptions import (
     ConvergenceWarning,
@@ -275,6 +276,10 @@ def mprobit(
     shrinks with ``intpoints()``; with a few thousand points the two agree
     to two or three digits.
 
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        covariates.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
@@ -401,6 +406,11 @@ def mprobit(
         ]
     k_cov = len(cov_names)
     k_total = k_beta + k_cov
+    # The search and the test of a singular information matrix are in
+    # coefficient units: bring the regressors to a size near 1.
+    raw_design = design
+    s_x = column_scales(design.reshape(-1, k_beta))
+    design = design / s_x
     if n <= k_total:
         raise DataInsufficient(
             f"sp.mprobit: {n} cases for {k_total} parameters.",
@@ -411,7 +421,8 @@ def mprobit(
         + [f"{a}:{v}" for a in others for v in zs + (["_cons"] if constants else [])]
         + cov_names
     )
-    given = None if start is None else _start_vector(start, names)
+    D = np.append(1.0 / s_x, np.ones(k_cov))
+    given = None if start is None else _start_vector(start, names) / D
     chosen = np.argmax(Y, axis=1)
     fine = _nodes(d - 1, n_points)
     # a coarse rule carries the search; the fine one finishes it
@@ -673,6 +684,7 @@ def mprobit(
                 clusters=clusters,
             )
         )
+    theta, cov, design = D * theta, unscale_matrix(cov, D), raw_design
     se = np.sqrt(np.diag(cov))
 
     def probabilities(theta: np.ndarray, V: Optional[np.ndarray] = None) -> np.ndarray:

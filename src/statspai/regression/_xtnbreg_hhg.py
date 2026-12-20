@@ -40,6 +40,7 @@ from typing import Any, Callable, Optional, Tuple
 import numpy as np
 from scipy import special
 
+from ..core._units import column_scales, unscale_matrix
 from ..exceptions import ConvergenceFailure, DataInsufficient
 
 
@@ -154,13 +155,18 @@ def _newton(
     for it in range(1, maxiter + 1):
         g = score(theta)
         H = _jacobian(score, theta)
-        # Newton direction on -H; fall back to a gradient step if -H is not
-        # positive definite (far from the optimum).
+        # Newton direction on -H.  Where -H is not positive definite (far
+        # from the optimum) take the curvature by modulus, moves capped at 1:
+        # a plain gradient step crawled, and the random-effects model ran out
+        # of iterations on ordinary data.
         try:
             np.linalg.cholesky(-H)
             step = np.linalg.solve(-H, g)
         except np.linalg.LinAlgError:
-            step = g / max(1.0, float(np.max(np.abs(g))))
+            ev, U = np.linalg.eigh(-H)
+            ev = np.maximum(np.abs(ev), 1e-8 * float(np.max(np.abs(ev))))
+            step = U @ ((U.T @ g) / ev)
+            step = step / max(1.0, float(np.max(np.abs(step))))
         t = 1.0
         for _ in range(40):
             cand = theta + t * step
@@ -213,9 +219,14 @@ def fit_hhg(
     _, gidx = np.unique(np.asarray(groups)[keep], return_inverse=True)
     n_groups = int(gidx.max()) + 1
 
+    # The start values, the Jacobian steps and the stopping rule are in units
+    # of the linear predictor, so each covariate is brought to a size near 1.
+    s_x = column_scales(X_k)
+    X_k = X_k / s_x
     args = (X_k, y_k, off_k, gidx, n_groups)
     if beta_start is None:
         beta_start = np.zeros(X_k.shape[1])
+    beta_start = np.asarray(beta_start, dtype=float) * s_x
     if model == "fe":
         ll = lambda th: fe_loglik(th, *args)  # noqa: E731
         sc = lambda th: fe_score(th, *args)  # noqa: E731
@@ -236,9 +247,11 @@ def fit_hhg(
             "xtnbreg: the Hessian is singular at the optimum.",
             diagnostics={"model": model},
         ) from exc
+    D = np.ones(theta.size)
+    D[: s_x.size] = 1.0 / s_x
     return HHGFit(
-        params=theta,
-        vcov=vcov,
+        params=D * theta,
+        vcov=unscale_matrix(vcov, D),
         loglik=f,
         converged=converged,
         iterations=it,

@@ -18,6 +18,7 @@ from scipy import stats
 
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT
+from ..core._units import column_scales, unscale_matrix
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility, NumericalInstability
 from ._count_fit import CountSample, build_sample
@@ -149,6 +150,8 @@ def _draws(
     from .quantile import _qreg_fit
 
     X = s.eqs["mean"][0]
+    s_x = column_scales(X)  # the condition-number check needs like units
+    X = X / s_x
     y, n = s.y, s.y.size
     k = X.shape[1]
     est = np.empty((reps, k))
@@ -188,7 +191,7 @@ def _draws(
             diagnostics={"singular_draws": reps - used},
         )
     sd = est.std(axis=0, ddof=1) if reps > 1 else np.full(k, np.nan)
-    return est, V / used, sd
+    return est / s_x, unscale_matrix(V / used, 1.0 / s_x), sd / s_x
 
 
 @records_call("qcount")
@@ -246,6 +249,9 @@ def qcount(
 
     The slope of a zero-heavy count is badly determined at a ``tau`` below
     the share of zeros: the quantile is then 0 whatever ``x``.
+
+    .. versionchanged:: 1.61.0
+        Estimates no longer depend on the units of the covariates.
 
     Examples
     --------

@@ -388,6 +388,15 @@ def kalman_filter(
     return package(res, names, index, burn, state_names, kappa)
 
 
+def _all_finite(mats: Dict[str, Any]) -> bool:
+    """Whether every system matrix given is free of NaN and infinities."""
+    return all(
+        bool(np.all(np.isfinite(np.asarray(v, dtype=float))))
+        for v in mats.values()
+        if v is not None
+    )
+
+
 @records_call("statespace")
 def statespace(
     y: Any,
@@ -511,6 +520,10 @@ def statespace(
     diffuse log-likelihood and count the parameters in ``theta`` only.
     Models compared this way must have the same diffuse states.
 
+    .. versionchanged:: 1.61.0
+        A trial step of the search at which ``build`` overflows is rejected; it
+        used to end the call with an error.
+
     Examples
     --------
     A regression whose slope follows a random walk:
@@ -608,8 +621,14 @@ def statespace(
         rule = first["rule"] if first["rule"] != "user" else init
 
     def contributions(theta: np.ndarray) -> np.ndarray:
+        with np.errstate(over="ignore", invalid="ignore"):
+            mats = mats_at(theta)
+        # a trial step of the search can overflow exp() in build: no
+        # likelihood there (the starting values are checked below)
+        if f0_finite and not _all_finite(mats):
+            return np.full(T - burn, -np.inf)
         try:
-            res = _run(yv, mats_at(theta), rule, kappa, False, compiled, diffuse)
+            res = _run(yv, mats, rule, kappa, False, compiled, diffuse)
         except (np.linalg.LinAlgError, core.NotStationary):
             return np.full(T - burn, -np.inf)
         return np.asarray(res["ll"][burn:])
@@ -618,7 +637,9 @@ def statespace(
         val = -float(contributions(theta).sum())
         return val if np.isfinite(val) else 1e12
 
+    f0_finite = False
     f0 = nll(theta0)
+    f0_finite = f0 < 1e12
     if f0 >= 1e12:
         raise MethodIncompatibility(
             "The likelihood is not finite at the starting values.",

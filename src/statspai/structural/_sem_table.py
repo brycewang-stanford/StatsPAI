@@ -10,9 +10,18 @@ from typing import Any, Dict, List, NamedTuple, Optional, Set, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._units import unit_scale
 from ..exceptions import MethodIncompatibility
 
-__all__ = ["Layout", "Table", "Moments", "variables", "parameter_table"]
+__all__ = [
+    "Layout",
+    "Table",
+    "Moments",
+    "variables",
+    "variable_units",
+    "parameter_table",
+    "parameter_unit",
+]
 
 
 class Layout(NamedTuple):
@@ -251,6 +260,35 @@ def parameter_table(
                 default = None  # 'v ~ 1' frees it
             add("int", i, i, label, free_or(fixed, default))
     return Table(entries, label_to_free, n_free, paths)
+
+
+def variable_units(lay: Layout, table: Table, S: np.ndarray) -> np.ndarray:
+    """A size for every variable of the model: powers of two, 1 for an
+    observed variable whose standard deviation is of order one. ``S`` is the
+    covariance matrix of the observed variables; a latent variable takes the
+    size of the indicator whose loading is fixed (its marker), or 1 when its
+    scale comes from a fixed variance.
+    """
+    _, _, _, p, m = lay.sizes
+    units = np.ones(m)
+    units[:p] = [unit_scale(math.sqrt(v), 2.0**-4, 2.0**4) for v in np.diag(S)]
+    markers: Dict[int, int] = {}
+    for e in table.entries:
+        if e["kind"] == "load" and e["free"] is None and e["fixed"] != 0:
+            markers.setdefault(e["j"], e["i"])
+    for _ in range(m - p):  # a marker can itself be latent
+        for lat, ind in markers.items():
+            units[lat] = units[ind]
+    return units
+
+
+def parameter_unit(entry: Dict[str, Any], units: np.ndarray) -> float:
+    """What one unit of the parameter is worth when every variable is
+    divided by its ``units``."""
+    s_i, s_j = float(units[entry["i"]]), float(units[entry["j"]])
+    if entry["kind"] in ("load", "reg"):
+        return s_i / s_j
+    return s_i * s_j if entry["kind"] == "psi" else s_i
 
 
 class Moments:

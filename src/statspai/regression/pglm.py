@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._call_record import records_call
+from ..core._units import column_scales, unscale_matrix
 from ..exceptions import ConvergenceFailure, MethodIncompatibility
 from ._mean_build import designer, prepare
 from ._mean_result import MeanModelResult, covariate_moves
@@ -328,6 +329,10 @@ def pglm(
     the coefficients fixed and count only the link parameter; those of
     ``predict(se=True)`` here count all of them.
 
+    .. versionchanged:: 1.61.0
+        Estimates and the standard errors of ``margins()`` no longer depend on
+        the units of the covariates.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
@@ -373,7 +378,10 @@ def pglm(
             "cluster=<column> to cluster it.",
         )
     p = prepare(who, formula, [], data, cluster, weights, weights_as, alpha)
-    X, y = p.X[0], p.y
+    # steps are judged against a coefficient size of 0.1: covariates of size
+    # one (powers of two; 1 for ordinary data), mapped back after the fit
+    x_unit = column_scales(p.X[0])
+    X, y = p.X[0] / x_unit, p.y
     frequency = p.weights_read == "frequency"
     w = p.w if frequency else p.w / p.w.mean()
     scale = float(w @ y / w.sum())
@@ -433,6 +441,9 @@ def pglm(
         turn = np.linalg.solve(system.expected(theta), system.jacobian(theta))
         rows = float(w.sum()) if frequency else float(len(y))
         V = turn @ V @ turn.T * (rows / (rows - 1.0) if cluster is None else 1.0)
+    back = np.ones(theta.size)
+    back[:k] = 1.0 / x_unit
+    theta, V = theta * back, unscale_matrix(V, back)
     b, lam, th = system.split(theta)
     n_clusters = (
         require_two_clusters(p.clusters, f"sp.{who}")

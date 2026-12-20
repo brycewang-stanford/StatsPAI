@@ -141,6 +141,11 @@ def gengam(
     ``kappa sigma <= -1``. ``loglik`` is the likelihood of ``log y``, as
     ``streg`` prints it; ``model_info["loglik_levels"]`` is that of ``y``.
 
+    .. versionchanged:: 1.61.0
+        The standard errors of ``margins()`` and ``predict(se=True)`` no longer
+        depend on the units of the covariates; they were wrong for covariates in
+        the tens of thousands.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd

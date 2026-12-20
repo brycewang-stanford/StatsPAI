@@ -8,9 +8,12 @@ closed form with missing values and are found by the EM algorithm.
 
 from __future__ import annotations
 
+import math
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
+
+from ..core._units import unit_scale
 
 __all__ = ["_patterns", "_saturated_moments"]
 
@@ -51,6 +54,8 @@ def _saturated_moments(
         n = float(w.sum())  # type: ignore[assignment]
     mu = np.nanmean(Z, axis=0)
     S = np.diag(np.nanvar(Z, axis=0))
+    # the stopping rule is absolute: measure the change in sizes of order one
+    s = np.array([unit_scale(math.sqrt(v), 2.0**-4, 2.0**4) for v in np.diag(S)])
     for _ in range(20000):
         t1 = np.zeros(p)
         t2 = np.zeros((p, p))
@@ -74,7 +79,10 @@ def _saturated_moments(
         mu_new = t1 / n
         S_new = t2 / n - np.outer(mu_new, mu_new)
         S_new = 0.5 * (S_new + S_new.T)
-        change = max(np.max(np.abs(mu_new - mu)), np.max(np.abs(S_new - S)))
+        change = max(
+            np.max(np.abs(mu_new - mu) / s),
+            np.max(np.abs(S_new - S) / np.outer(s, s)),
+        )
         mu, S = mu_new, S_new
         if change < 1e-13:
             break

@@ -47,6 +47,7 @@ from .._input_validation import check_columns
 from .._result_serialize import ResultProtocolMixin
 from ..core._term_names import INTERCEPT
 from ..exceptions import MethodIncompatibility
+from . import _core as _fc
 from .sfa import FrontierResult
 from .sfa import frontier as _frontier
 
@@ -167,6 +168,12 @@ def metafrontier(
     -------
     :class:`MetafrontierResult`
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        Estimates no longer depend on the units of the outcome or the
+        covariates.
+
     Examples
     --------
     >>> import numpy as np
@@ -263,6 +270,13 @@ def metafrontier(
     A_ub = np.concatenate(A_ub_rows, axis=0)
     b_ub = np.concatenate(b_ub_rows, axis=0)
 
+    # HiGHS applies lp_tol as an absolute tolerance, so solve in units where
+    # the regressors and the frontier are near 1 (powers of two; no change
+    # for ordinary log data).
+    s_x = _fc.column_scales(X)
+    c_y = _fc.unit_scale(float(np.std(b_ub)), 2.0**-5, 2.0**6)
+    c, A_ub, b_ub = c / s_x, A_ub / s_x, b_ub / c_y
+
     # beta_meta unbounded; default bounds are (0, None), so override them.
     bounds = [(None, None)] * p
 
@@ -304,7 +318,7 @@ def metafrontier(
             f"Try lp_tol={suggested_tol:.0e} (current: {lp_tol:.0e}), "
             f"check for near-collinear group betas, or reduce group count."
         )
-    beta_meta_arr = lp.x
+    beta_meta_arr = lp.x * c_y / s_x
     beta_meta = pd.Series(
         beta_meta_arr, index=beta_groups[group_ids[0]].index, name="beta_meta"
     )

@@ -129,7 +129,10 @@ def pinned_row_se(
         return None
     phi0, theta_of = _reparameterise(spec, theta, rows)
     n_phi = phi0.size
-    step = 1e-5 * np.maximum(1.0, np.abs(phi0))
+    units = np.ones(n_phi)
+    n_level = spec.n_mu + spec.nx + spec.k * spec.nz
+    units[:n_level] = core.param_units(spec, data)[:n_level]
+    step = 1e-5 * np.maximum(units, np.abs(phi0))
     pts = np.concatenate([phi0 + np.diag(step), phi0 - np.diag(step)], axis=0)
     grads = _scores(spec, data, theta_of, pts).sum(axis=2)
     hess = (grads[:n_phi] - grads[n_phi:]) / (2.0 * step[:, None])

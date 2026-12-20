@@ -680,6 +680,10 @@ def mswitch(
     is what Stata's ``predict, yhat smethod(filter)`` returns; Stata's
     default ``predict, yhat`` applies the transition matrix once more.
 
+    .. versionchanged:: 1.61.0
+        Standard errors no longer depend on the units of the series and the
+        regressors; those of a series or a coefficient far below one were wrong.
+
     References
     ----------
     [@hamilton1989new],

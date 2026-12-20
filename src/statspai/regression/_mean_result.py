@@ -16,6 +16,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._units import unit_scale
 from ..exceptions import ColumnNotFound, MethodIncompatibility
 from ._optim_helpers import se_from_vcov
 
@@ -24,13 +25,21 @@ MeanFunction = Callable[[np.ndarray, pd.DataFrame, str], np.ndarray]
 
 
 def central_jacobian(
-    f: Callable[[np.ndarray], np.ndarray], theta: np.ndarray, step: float = 1e-3
+    f: Callable[[np.ndarray], np.ndarray],
+    theta: np.ndarray,
+    se: np.ndarray,
+    step: float = 1e-3,
 ) -> np.ndarray:
     """Jacobian by central differences of steps ``h`` and ``h / 2``,
-    extrapolated to error ``h**4``."""
+    extrapolated to error ``h**4``.
+
+    ``h`` is relative to the parameter or, near zero, to 0.1; the standard
+    errors ``se`` tell when the units of a covariate make 0.1 a wrong size.
+    """
     cols = []
     for j in range(theta.size):
-        h = step * max(abs(float(theta[j])), 0.1)
+        floor = 0.1 * unit_scale(float(se[j]), 2.0**-10, 2.0**10)
+        h = step * max(abs(float(theta[j])), floor)
         d = []
         for s in (h, 0.5 * h):
             up, dn = theta.copy(), theta.copy()
@@ -200,7 +209,8 @@ class MeanModelResult(ResultProtocolMixin):
         val = f(theta, rows, kind)
         if not se:
             return pd.Series(val, index=rows.index, name=kind)
-        J = central_jacobian(lambda t: f(t, rows, kind), theta)
+        se_ = self.std_errors.to_numpy(dtype=float)
+        J = central_jacobian(lambda t: f(t, rows, kind), theta, se_)
         var = np.einsum("ij,jk,ik->i", J, self.vcov.to_numpy(), J)
         return pd.DataFrame(
             {kind: val, "std_error": np.sqrt(np.maximum(var, 0.0))}, index=rows.index
@@ -243,6 +253,7 @@ class MeanModelResult(ResultProtocolMixin):
         w = self._weights if self._weights is not None else np.ones(len(frame))
         w = w / w.sum()
         theta = self.params.to_numpy(dtype=float)
+        theta_se = self.std_errors.to_numpy(dtype=float)
         labels: List[str] = []
         est: List[float] = []
         J = []
@@ -254,7 +265,7 @@ class MeanModelResult(ResultProtocolMixin):
 
                 labels.append(label)
                 est.append(float(g(theta)[0]))
-                J.append(central_jacobian(g, theta)[0])
+                J.append(central_jacobian(g, theta, theta_se)[0])
         D = np.array(J)
         ses = se_from_vcov(D @ self.vcov.to_numpy() @ D.T)
         return _table(labels, np.array(est), ses, 1.0 - self.alpha)

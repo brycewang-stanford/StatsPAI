@@ -30,6 +30,7 @@ from scipy.optimize import minimize
 from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
+from ..core._units import column_scales, unscale_matrix
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
@@ -378,6 +379,12 @@ def betareg(
     -------
     EconometricResults
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        covariates.
+
     Examples
     --------
     >>> import statspai as sp
@@ -460,6 +467,9 @@ def betareg(
         X_prec = np.ones((n, 1))
         prec_names = ["_cons_phi"]
     k_prec = X_prec.shape[1]
+    # The quasi-Newton search starts at zero with steps in coefficient units.
+    s_mean, s_prec = column_scales(X_mean), column_scales(X_prec)
+    X_mean, X_prec = X_mean / s_mean, X_prec / s_prec
 
     # Inverse mean links (Stata betareg: logit, probit, cloglog, loglog).
     # ``link='cloglog'`` used to fall through to the logit link silently.
@@ -525,16 +535,18 @@ def betareg(
         H = -_beta_expected_information(
             theta_hat, X_mean, X_prec, g, _MEAN_LINK_DERIV[link]
         )
-    var_cov = ml_vcov(
-        inverse_information(H), scores, kind=robust, clusters=cluster_vals
+    ll = -neg_log_lik(theta_hat)
+    D = 1.0 / np.concatenate([s_mean, s_prec])
+    theta_hat = D * theta_hat
+    var_cov = unscale_matrix(
+        ml_vcov(inverse_information(H), scores, kind=robust, clusters=cluster_vals),
+        D,
     )
     se = se_from_vcov(var_cov)
 
     all_names = mean_names + prec_names
     params = pd.Series(theta_hat, index=all_names)
     std_errors = pd.Series(se, index=all_names)
-
-    ll = -neg_log_lik(theta_hat)
 
     fit = EconometricResults(
         params=params,

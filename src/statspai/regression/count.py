@@ -2536,6 +2536,13 @@ def xtnbreg(
         :class:`EconometricResults`; ``"normal_re"`` returns the multilevel
         :class:`MEGLMResult`.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        covariates, and the random-effects search no longer stops short of the
+        maximum or at a singular Hessian (it did on ordinary data too).
+
     Examples
     --------
     >>> import statspai as sp

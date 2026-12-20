@@ -24,6 +24,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from ..core._units import column_scales, unit_scale
+
 __all__: List[str] = []
 
 _LOG2PI = float(np.log(2.0 * np.pi))
@@ -270,10 +272,21 @@ def gradient(spec: Spec, data: Data, theta: np.ndarray) -> np.ndarray:
     return np.asarray(scores(spec, data, theta[None, :])[0].sum(axis=1))
 
 
+def param_units(spec: Spec, data: Data) -> np.ndarray:
+    """Size of one unit of each parameter: the units of ``y`` over those of
+    the regressor (powers of two; 1 for ordinary data and for parameters
+    without units)."""
+    y_unit = unit_scale(float(np.std(data.y)), 2.0**-4, 2.0**4)
+    out = np.ones(spec.n_par)
+    level = level_units(spec, y_unit, column_scales(data.x), column_scales(data.z))
+    out[: level.size] = level
+    return out
+
+
 def hessian(spec: Spec, data: Data, theta: np.ndarray) -> np.ndarray:
     """Central difference of exact gradients; relative error about 1e-10."""
     n_par = len(theta)
-    step = 1e-5 * np.maximum(1.0, np.abs(theta))
+    step = 1e-5 * np.maximum(param_units(spec, data), np.abs(theta))
     pts = np.concatenate([theta + np.diag(step), theta - np.diag(step)], axis=0)
     grads = scores(spec, data, pts).sum(axis=2)
     hess = (grads[:n_par] - grads[n_par:]) / (2.0 * step[:, None])
@@ -599,16 +612,38 @@ def covariance(
     return vcov, notes
 
 
-def rescale(spec: Spec, theta: np.ndarray, scale: float) -> np.ndarray:
-    """Parameters of the same model for the series ``y / scale``.
+def level_units(
+    spec: Spec, scale: float, x_unit: np.ndarray, z_unit: np.ndarray
+) -> np.ndarray:
+    """Units of the constants and of the coefficients of ``x`` and ``z``
+    when the series is measured in ``scale`` and they in ``*_unit``."""
+    return np.concatenate(
+        [
+            np.full(spec.n_mu, scale),
+            scale / x_unit,
+            np.tile(scale / z_unit, spec.k),
+        ]
+    )
+
+
+def rescale(
+    spec: Spec,
+    theta: np.ndarray,
+    scale: float,
+    x_unit: np.ndarray,
+    z_unit: np.ndarray,
+) -> np.ndarray:
+    """Parameters of the same model for ``y / scale`` on ``x / x_unit`` and
+    ``z / z_unit``.
 
     Dividing ``y`` by a constant divides the constants and the regression
-    coefficients by it and subtracts its logarithm from every ``lnsigma``;
+    coefficients by it (dividing a regressor multiplies its coefficients)
+    and subtracts its logarithm from every ``lnsigma``;
     the autoregressive and the transition parameters do not move.
     """
     out = np.array(theta, dtype=float, copy=True)
     n_level = spec.n_mu + spec.nx + spec.k * spec.nz
-    out[..., :n_level] /= scale
+    out[..., :n_level] /= level_units(spec, scale, x_unit, z_unit)
     out[..., spec.n_mean : spec.n_mean + spec.n_sig] -= np.log(scale)
     return out
 
@@ -634,16 +669,16 @@ def fit_starts(
     constant, but the quasi-Newton path is not: its stopping rule is
     absolute in the gradient and its first metric is the identity, so on
     the raw series which local maximum a start reaches depended on the unit
-    of measurement.
+    of measurement. Regressors far from unit size are rescaled too.
     """
     scale = float(np.std(data.y))
     if not np.isfinite(scale) or scale <= 0.0:
         scale = 1.0
-    unit = Data(data.y / scale, data.x, data.z, data.p)
-    table, fits, best = _fit_starts_unit(
-        spec, unit, starts, rng, maxiter, tol, [rescale(spec, v, scale) for v in extra]
-    )
-    fits = [rescale(spec, th, 1.0 / scale) for th in fits]
+    x_unit, z_unit = column_scales(data.x), column_scales(data.z)
+    unit = Data(data.y / scale, data.x / x_unit, data.z / z_unit, data.p)
+    given = [rescale(spec, v, scale, x_unit, z_unit) for v in extra]
+    table, fits, best = _fit_starts_unit(spec, unit, starts, rng, maxiter, tol, given)
+    fits = [rescale(spec, th, 1.0 / scale, 1.0 / x_unit, 1.0 / z_unit) for th in fits]
     shift = data.n * float(np.log(scale))
     table["loglik_em"] = table["loglik_em"] - shift
     table["loglik"] = table["loglik"] - shift

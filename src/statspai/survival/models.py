@@ -18,6 +18,7 @@ from scipy import optimize, stats
 from .._aliases import accepts_aliases
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._units import column_scales
 from ..core.results import EconometricResults
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from ._cox_core import CoxKernel, harrell_c, km_left_survival
@@ -1818,6 +1819,11 @@ def cox(
     ``concordance()`` does for counting-process and weighted fits; Harrell's
     pairwise C of right-censored data is the special case without either.
 
+    .. versionchanged:: 1.61.0
+        The Newton steps stop by the same rule whatever the units of the
+        covariates; coefficients below about 1e-5 were stopped
+        early.
+
     Examples
     --------
     >>> import statspai as sp
@@ -2039,9 +2045,14 @@ def cox(
     # Newton-Raphson with fallback to L-BFGS-B
     beta = beta0.copy()
     converged = False
+    # The step rules below are absolute, so they are applied to the step of a
+    # covariate with a spread of order one (exact powers of two; 1 for
+    # ordinary data).
+    units = column_scales(X, centred=True)
     for iteration in range(50):
         score, hessian = fit_kern.score_hessian(beta)
-        neg_H = -hessian
+        score = score / units
+        neg_H = -hessian / np.outer(units, units)
         # Check if Hessian is positive definite
         try:
             eigvals = np.linalg.eigvalsh(neg_H)
@@ -2068,6 +2079,7 @@ def cox(
         # passed the convergence test, so the fit stopped one Newton step
         # short (up to ~1e-6 on the coefficients, depending on where the
         # iterates fell).
+        step = step / units
         step_size = 1.0
         current_nll = neg_logpl(beta)
         slack = 1e-12 * max(1.0, abs(current_nll))
@@ -2080,8 +2092,10 @@ def cox(
 
     if not converged:
         # Fallback to scipy optimizer
-        result = optimize.minimize(neg_logpl, beta, method="L-BFGS-B")
-        beta = result.x
+        result = optimize.minimize(
+            lambda b: neg_logpl(b / units), beta * units, method="L-BFGS-B"
+        )
+        beta = result.x / units
 
     # Monotone partial likelihood: a covariate that separates the failures
     # (the Cox analogue of separation in logit) sends its coefficient to
@@ -2651,6 +2665,11 @@ def survreg(
     numbers. The exponential, lognormal and log-logistic are not affected,
     and for them the option changes nothing.
 
+    .. versionchanged:: 1.61.0
+        Estimates no longer depend on the units of the covariates; with
+        ``shared=`` a covariate in the thousands could stop the search away from
+        the maximum.
+
     References
     ----------
     [@prentice1974log], [@cox2007parametric]
@@ -2980,12 +2999,20 @@ def survreg(
         return np.asarray(res.x, dtype=float)
 
     def fit(with_frailty: bool, start: np.ndarray) -> Tuple[Any, ...]:
+        # The quasi-Newton steps are taken in the coefficients of regressors
+        # with a spread of order one (powers of two; 1 for ordinary data).
+        s = np.append(units, 1.0) if with_frailty else units
+
         def fn(t: np.ndarray) -> np.ndarray:
-            return obs_loglik(t, with_frailty)
+            return obs_loglik(t / s, with_frailty)
 
-        est, scores, H, _ = ml_newton_polish(fn, bfgs(fn, start))
-        return est, scores, H, float(np.sum(np.real(fn(est))))
+        est, scores, H, _ = ml_newton_polish(fn, bfgs(fn, start * s))
+        ll = float(np.sum(np.real(fn(est))))
+        return est / s, scores * s, H * np.outer(s, s), ll
 
+    units = np.concatenate(
+        [column_scales(block, centred=True) for block in [X, *Z_blocks]]
+    )
     anc_sizes = [Z.shape[1] for Z in Z_blocks]
     k_base = p + sum(anc_sizes)
     theta0 = np.zeros(k_base)

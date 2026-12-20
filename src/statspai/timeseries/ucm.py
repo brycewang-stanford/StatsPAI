@@ -15,6 +15,7 @@ from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._units import column_scales, unit_scale
 from ..exceptions import ConvergenceWarning, DataInsufficient, MethodIncompatibility
 
 __all__ = ["ucm", "UCMResult"]
@@ -83,16 +84,24 @@ class UCMResult(ResultProtocolMixin):
     model_info: Dict[str, Any] = field(default_factory=dict)
     _res: Any = field(default=None, repr=False)
     _index: Optional[pd.Index] = field(default=None, repr=False)
+    # ``_res`` is the fit of the series divided by ``_unit`` on regressors
+    # divided by ``_exog_unit``; everything read from it is mapped back.
+    _unit: float = field(default=1.0, repr=False)
+    _exog_unit: Optional[np.ndarray] = field(default=None, repr=False)
+
+    @property
+    def _deviance_shift(self) -> float:
+        return 2.0 * (float(self._res.llf) - self.log_likelihood)
 
     @property
     def aic(self) -> float:
         """``-2 ll + 2 k`` (statsmodels also counts the diffuse states)."""
-        return float(self._res.aic)
+        return float(self._res.aic) + self._deviance_shift
 
     @property
     def bic(self) -> float:
         """``-2 ll + k log n``."""
-        return float(self._res.bic)
+        return float(self._res.bic) + self._deviance_shift
 
     @property
     def pvalues(self) -> pd.Series:
@@ -124,7 +133,7 @@ class UCMResult(ResultProtocolMixin):
         ):
             comp = getattr(self._res, attr, None)
             if comp is not None:
-                out[name] = np.asarray(comp[kind], dtype=float)
+                out[name] = np.asarray(comp[kind], dtype=float) * self._unit
         frame = pd.DataFrame(out)
         if self._index is not None:
             frame.index = self._index
@@ -166,8 +175,8 @@ class UCMResult(ResultProtocolMixin):
             pr = self._res.get_prediction(**kw)
         frame = pd.DataFrame(
             {
-                "prediction": np.asarray(pr.predicted_mean, dtype=float),
-                "rmse": np.sqrt(np.asarray(pr.var_pred_mean, dtype=float)),
+                "prediction": np.asarray(pr.predicted_mean, dtype=float) * self._unit,
+                "rmse": np.sqrt(np.asarray(pr.var_pred_mean, dtype=float)) * self._unit,
             }
         )
         if self._index is not None:
@@ -208,6 +217,8 @@ class UCMResult(ResultProtocolMixin):
                     recovery_hint="One row per forecast period.",
                 )
             x_f = np.asarray(exog, dtype=float).reshape(h, k)
+            if self._exog_unit is not None:
+                x_f = x_f / self._exog_unit
         elif exog is not None:
             raise MethodIncompatibility(
                 "UCMResult.forecast: exog was given but the model has no regressors.",
@@ -216,8 +227,8 @@ class UCMResult(ResultProtocolMixin):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             fc = self._res.get_forecast(steps=h, exog=x_f)
-        pred = np.asarray(fc.predicted_mean, dtype=float)
-        se = np.sqrt(np.asarray(fc.var_pred_mean, dtype=float))
+        pred = np.asarray(fc.predicted_mean, dtype=float) * self._unit
+        se = np.sqrt(np.asarray(fc.var_pred_mean, dtype=float)) * self._unit
         z = float(stats.norm.ppf(1.0 - alpha / 2.0))
         return pd.DataFrame(
             {
@@ -340,6 +351,17 @@ def _newton_polish(mod: Any, params: np.ndarray, tiny: float) -> Optional[np.nda
     return p
 
 
+def _unit_terms(res: Any) -> int:
+    """Observations whose likelihood term holds the units of the series: all
+    but those absorbed by the diffuse start (their term is ``log F_inf``)."""
+    fr = res.filter_results
+    n_diffuse = int(getattr(fr, "nobs_diffuse", 0) or 0)
+    if n_diffuse == 0:
+        return int(fr.nobs)
+    f_inf = np.asarray(fr.forecasts_error_diffuse_cov)[0, 0, :n_diffuse]
+    return int(fr.nobs) - int(np.count_nonzero(f_inf > 0.0))
+
+
 @records_call("ucm")
 def ucm(
     y: Any,
@@ -394,6 +416,11 @@ def ucm(
 
     Stata's stochastic cycles (``cycle()``) are not offered: statsmodels'
     damped cycle does not give Stata's likelihood at Stata's estimates.
+
+    .. versionchanged:: 1.61.0
+        Variances, components and forecasts no longer depend on the units of the
+        series and the regressors, and the filter runs over every period instead
+        of stopping at an approximate steady state.
 
     Examples
     --------
@@ -499,7 +526,19 @@ def ucm(
     kwargs: Dict[str, Any] = {"level": mdl, "use_exact_diffuse": True}
     if seasonal:
         kwargs["seasonal"] = int(seasonal)
+    # The searches have absolute tolerances: fit the series in units in which
+    # its changes are of order one (exact powers of two; 1 for such data).
+    unit = unit_scale(float(np.nanstd(np.diff(x))), 2.0**-4, 2.0**4)
+    x = x / unit
+    x_unit: Optional[np.ndarray] = None
+    if X is not None:
+        x_unit = column_scales(X)
+        X = X / x_unit
     mod = UnobservedComponents(x, exog=X, **kwargs)
+    # The default treats the filter as converged once the state covariance
+    # changes by less than 1e-19 in squared units of the series, which left
+    # small variances off in the fourth digit; filter every period instead.
+    mod.ssm.tolerance = 0.0
     cov_type = "approx" if vce == "oim" else "opg"
     best: Any = None
     with warnings.catch_warnings():
@@ -537,15 +576,20 @@ def ucm(
             new_names.append(names[j] if names else nm[5:])
         else:
             new_names.append(_RENAME.get(nm, nm))
-    params = pd.Series(np.asarray(best.params, dtype=float), index=new_names)
+    is_var = np.array([nm.startswith("sigma2.") for nm in raw_names], dtype=bool)
+    back = np.full(len(raw_names), unit**2)
+    if x_unit is not None:
+        back[~is_var] = unit / x_unit
+    est = np.asarray(best.params, dtype=float)
+    params = pd.Series(est * back, index=new_names)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cov = np.asarray(best.cov_params(), dtype=float)
+        cov = np.asarray(best.cov_params(), dtype=float) * np.outer(back, back)
     diag = np.diag(cov)
     boundary = [
         nm
-        for nm, v in params.items()
-        if nm.startswith("sigma2.") and v <= 1e-8 * max(float(np.var(x)), 1e-300)
+        for nm, v, var in zip(new_names, est, is_var)
+        if var and v <= 1e-8 * max(float(np.var(x)), 1e-300)
     ]
     se_vals = np.sqrt(np.where(diag > 0.0, diag, np.nan))
     se = pd.Series(se_vals, index=new_names)
@@ -570,7 +614,7 @@ def ucm(
         params=params,
         se=se,
         vcov=pd.DataFrame(cov, index=new_names, columns=new_names),
-        log_likelihood=float(best.llf),
+        log_likelihood=float(best.llf) - _unit_terms(best) * float(np.log(unit)),
         n=int(n),
         model=mdl,
         seasonal=int(seasonal) if seasonal else None,
@@ -578,4 +622,6 @@ def ucm(
         model_info={"boundary": boundary, "vce": vce},
         _res=best,
         _index=index,
+        _unit=unit,
+        _exog_unit=x_unit,
     )

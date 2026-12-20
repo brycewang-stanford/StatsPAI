@@ -165,6 +165,12 @@ def xtfrontier(
     slope coefficients align closely on the parity DGP. For
     cross-language checks, compare the frontier slopes and treat the
     intercept / variance-component rows as backend-scale diagnostics.
+
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        outcome or the covariates. ``model='tre'`` also takes Newton steps to
+        the maximum: parameters move by up to about 1e-4 and standard errors by
+        up to about 1e-3 relative.
     """
     model = model.lower()
     dist = dist.lower().replace("_", "-")
@@ -379,6 +385,20 @@ def _fit_ti_tvd(
     idx_mu = k_beta + 2 if has_mu else None
     idx_eta = k_total - 1 if has_eta else None
 
+    # Units near 1 for the optimiser: theta = D * theta_scaled + shift (see
+    # frontier/sfa.py; D = 1 and shift = 0 for ordinary log data).
+    raw_data = (y_vec, X_mat)
+    s_x = _fc.column_scales(X_mat)
+    X_mat = X_mat / s_x
+    c_y = _fc.outcome_scale(y_vec, X_mat)
+    y_vec = y_vec / c_y
+    D = np.ones(k_total)
+    shift = np.zeros(k_total)
+    D[:k_beta] = c_y / s_x
+    shift[[idx_ln_sv, idx_ln_su]] = np.log(c_y)
+    if idx_mu is not None:
+        D[idx_mu] = c_y
+
     param_names = list(beta_names) + ["ln_sigma_v", "ln_sigma_u"]
     if has_mu:
         param_names.append("mu")
@@ -567,8 +587,11 @@ def _fit_ti_tvd(
                 continue
 
     # Finish the quasi-Newton search with Newton steps (see frontier/sfa.py).
-    theta_hat = _fc.newton_polish(neg_loglik, theta_hat, bounds)
-    ll_val = -neg_loglik(theta_hat)
+    theta_s, at_optimum = _fc.finish_mle(
+        neg_loglik, theta0, theta_hat, bounds, maxiter, tol, "sp.xtfrontier"
+    )
+    ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
+    theta_hat = D * theta_s + shift
 
     beta_hat = theta_hat[:k_beta]
     sigma_v = float(np.exp(theta_hat[idx_ln_sv]))
@@ -578,28 +601,30 @@ def _fit_ti_tvd(
     a_vec = compute_a(eta_hat)
 
     # SE (Richardson-extrapolated Hessian; see frontier/sfa.py)
-    H = _fc.richardson_hessian(neg_loglik, theta_hat)
-    vcov_oim = _fc.safe_invert_hessian(H)
+    H_s = _fc.richardson_hessian(neg_loglik, theta_s)
+    H = _fc.unscale_matrix(H_s, 1.0 / D)
     if vce == "oim":
-        vcov = vcov_oim
+        vcov_s = _fc.safe_invert_hessian(H_s)
     else:
-        group_scores = _fc.per_obs_scores(per_group_loglik, theta_hat)
+        group_scores = _fc.per_obs_scores(per_group_loglik, theta_s)
         # per_group_loglik returns shape (N,) so group_scores is (N, k).
         if vce == "opg":
             OPG = group_scores.T @ group_scores
-            vcov = _fc.safe_invert_hessian(OPG)
+            vcov_s = _fc.safe_invert_hessian(OPG)
         else:  # robust or cluster
             if cluster_effective is None or cluster_effective == id_col:
                 # Groups already = panel units; score summation is identity.
-                vcov = _fc.robust_vcov(H, group_scores, cluster_idx=None)
+                vcov_s = _fc.robust_vcov(H_s, group_scores, cluster_idx=None)
             else:
                 # Re-cluster groups into meta-clusters.
                 meta = df.groupby(id_col)[cluster_effective].first()
                 meta_idx = pd.Categorical(meta.values).codes.astype(int)
-                vcov = _fc.robust_vcov(H, group_scores, cluster_idx=meta_idx)
+                vcov_s = _fc.robust_vcov(H_s, group_scores, cluster_idx=meta_idx)
+    vcov = _fc.unscale_matrix(vcov_s, D)
     se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
 
-    # Posterior E[u_i | e_i] using derived formulas
+    # Posterior E[u_i | e_i] using derived formulas, in the units of the data
+    y_vec, X_mat = raw_data
     eps_hat = y_vec - X_mat @ beta_hat
     w_sq = a_vec**2
     C_i = np.bincount(group_idx, weights=w_sq, minlength=N)
@@ -672,7 +697,7 @@ def _fit_ti_tvd(
             "mean_efficiency_bc": float(np.mean(TE_bc_obs)),
             "mean_efficiency_jlms": float(np.mean(TE_jlms_obs)),
             "mean_unit_efficiency_bc": float(np.mean(TE_bc_i)),
-            "converged": bool(result.success),
+            "converged": bool(result.success) and at_optimum,
         },
         data_info={
             "n_obs": n,
@@ -874,7 +899,8 @@ def _fit_tfe(
     sigmas_ok = True
     for name in ("ln_sigma_v", "ln_sigma_u"):
         for r in (res1, res2):
-            p = r.params[name]
+            # the bounds hold in the units the optimiser worked in
+            p = r.params[name] - np.log(r.diagnostics["outcome_scale"])
             if p < sigma_bound_low or p > sigma_bound_high:
                 sigmas_ok = False
     if sigmas_ok:
@@ -952,6 +978,15 @@ def _fit_tre(
     k_total = k_beta + 3
     param_names = list(beta_names) + ["ln_sigma_v", "ln_sigma_u", "ln_sigma_alpha"]
 
+    # Units near 1 for the optimiser (see frontier/sfa.py).
+    raw_data = (y_vec, X_mat)
+    s_x = _fc.column_scales(X_mat)
+    X_mat = X_mat / s_x
+    c_y = _fc.outcome_scale(y_vec, X_mat)
+    y_vec = y_vec / c_y
+    D = np.concatenate([c_y / s_x, np.ones(3)])
+    shift = np.concatenate([np.zeros(k_beta), np.full(3, np.log(c_y))])
+
     def per_group_loglik(theta: np.ndarray) -> np.ndarray:
         beta = theta[:k_beta]
         sigma_v = float(np.exp(theta[k_beta]))
@@ -1018,8 +1053,11 @@ def _fit_tre(
         bounds=bounds,
         options={"maxiter": maxiter, "ftol": tol, "gtol": tol},
     )
-    theta_hat = result.x
-    ll_val = -neg_loglik(theta_hat)
+    theta_s, at_optimum = _fc.finish_mle(
+        neg_loglik, theta0, result.x, bounds, maxiter, tol, "sp.xtfrontier"
+    )
+    ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
+    theta_hat = D * theta_s + shift
 
     sigma_v = float(np.exp(theta_hat[k_beta]))
     sigma_u = float(np.exp(theta_hat[k_beta + 1]))
@@ -1054,23 +1092,24 @@ def _fit_tre(
         )
 
     # SE via numerical Hessian, with optional vce='opg'/'robust'
-    H = _fc.richardson_hessian(neg_loglik, theta_hat)
-    vcov_oim = _fc.safe_invert_hessian(H)
+    H_s = _fc.richardson_hessian(neg_loglik, theta_s)
+    H = _fc.unscale_matrix(H_s, 1.0 / D)
     vce_l = vce.lower()
     if vce_l == "oim":
-        vcov = vcov_oim
+        vcov_s = _fc.safe_invert_hessian(H_s)
     else:
-        group_scores = _fc.per_obs_scores(per_group_loglik, theta_hat)
+        group_scores = _fc.per_obs_scores(per_group_loglik, theta_s)
         if vce_l == "opg":
-            vcov = _fc.safe_invert_hessian(group_scores.T @ group_scores)
+            vcov_s = _fc.safe_invert_hessian(group_scores.T @ group_scores)
         else:
             cluster_effective = cluster if cluster is not None else id_col
             if cluster_effective == id_col:
-                vcov = _fc.robust_vcov(H, group_scores, cluster_idx=None)
+                vcov_s = _fc.robust_vcov(H_s, group_scores, cluster_idx=None)
             else:
                 meta = df.groupby(id_col)[cluster_effective].first()
                 meta_idx = pd.Categorical(meta.values).codes.astype(int)
-                vcov = _fc.robust_vcov(H, group_scores, cluster_idx=meta_idx)
+                vcov_s = _fc.robust_vcov(H_s, group_scores, cluster_idx=meta_idx)
+    vcov = _fc.unscale_matrix(vcov_s, D)
     se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
 
     # TRE efficiency: for simplicity the marginal E[exp(-u_it)] is reported
@@ -1082,6 +1121,7 @@ def _fit_tre(
     # scores; we surface a warning from summary()/efficiency() via the
     # ``panel_model='tre'`` flag in model_info.
     beta_hat = theta_hat[:k_beta]
+    y_vec, X_mat = raw_data
     eps_hat = y_vec - X_mat @ beta_hat
     E_u_marg = sigma_u * np.sqrt(2.0 / np.pi) if dist == "half-normal" else sigma_u
     TE_jlms_obs = np.full(n, np.exp(-E_u_marg))
@@ -1119,7 +1159,7 @@ def _fit_tre(
             "gamma": sigma_u**2 / sigma2_v_u,
             "mean_efficiency_bc": float(np.mean(TE_bc_obs)),
             "mean_efficiency_jlms": float(np.mean(TE_jlms_obs)),
-            "converged": bool(result.success),
+            "converged": bool(result.success) and at_optimum,
             "vce": (
                 vce_l
                 if (cluster is None or cluster == id_col)

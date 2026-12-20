@@ -10,6 +10,7 @@ import pandas as pd
 from scipy import stats
 
 from ..core._call_record import records_call
+from ..core._units import column_scales, unscale_matrix
 from ..exceptions import (
     ColumnNotFound,
     ConvergenceFailure,
@@ -152,6 +153,10 @@ def mtreatreg(
     which the Stata command ``gsem`` confirms to seven digits; simulated
     estimates approach it as ``draws`` grows.
 
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        covariates, which could decide the local maximum that was reached.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
@@ -244,6 +249,10 @@ def mtreatreg(
             recovery_hint="Drop or fix the rows with negative weights.",
         )
     p, q, a = y.X.shape[1], d.X.shape[1], len(y.aux)
+    # Regressors near unit size for the search and the finite differences.
+    raw_designs = (y.X, d.X)
+    s_y, s_d = column_scales(y.X), column_scales(d.X)
+    y.X, d.X = y.X / s_y, d.X / s_d
     size = J * q + p + J + a
     if n <= size:
         raise DataInsufficient(
@@ -302,7 +311,15 @@ def mtreatreg(
         ) from exc
     bread = information_inverse(fit.hessian, who)
     groups = frame[cluster].to_numpy() if cluster is not None else None
+    back = np.concatenate([np.tile(1.0 / s_d, J), 1.0 / s_y, np.ones(J + a)])
     V = _covariance(bread, fit.scores, w, vce_key, sampling, groups)
+    V = unscale_matrix(V, back)
+    fit = fit._replace(
+        theta=back * fit.theta,
+        scores=fit.scores / back,
+        hessian=unscale_matrix(fit.hessian, 1.0 / back),
+    )
+    y.X, d.X = raw_designs
     names = [f"{trt}[{arm}]:{c}" for arm in arms for c in d.terms]
     names += [f"{dep}:{c}" for c in y.terms]
     names += [f"/lambda[{arm}]" for arm in arms]

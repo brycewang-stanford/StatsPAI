@@ -71,14 +71,18 @@ from scipy.optimize import minimize
 from .._frame_input import accepts_frames
 from .._result_serialize import ResultProtocolMixin
 from ..core._call_record import records_call
+from ..core._units import unscale_matrix
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _glmm_ri as _ri
 from ._core import (
+    _block_units,
+    _cov_param_units,
     _group_blocks,
     _GroupBlock,
     _initial_theta,
     _n_cov_params,
     _prepare_frame,
+    _rescale_blocks,
     _unpack_G,
 )
 from ._formula import formula_interface, require_column_call
@@ -1937,6 +1941,11 @@ def meglm(
     estimates but reports other standard errors, smaller by 7 to 9% for the
     coefficients of the crossed logit on the MLMUS ``salamander`` data.
 
+    .. versionchanged:: 1.61.0
+        Standard errors of a model with several random effects no longer depend
+        on the units of the covariates (also in ``melogit``, ``mepoisson``,
+        ``menbreg`` and ``megamma``).
+
     References
     ----------
     breslow1993
@@ -2205,6 +2214,11 @@ def meglm(
     n_cov_pars = _n_cov_params(q_random, cov_kind)
     n_disp = fam.n_disp_params
 
+    # The search and the likelihood differences of several random effects
+    # use fixed steps: bring the columns of X and Z to a size near 1.
+    s_x, s_z = _block_units(blocks, q_random, cov_kind)
+    _rescale_blocks(blocks, 1.0 / s_x, 1.0 / s_z)
+
     # GLM warm-start for β (no random effects, plain IRLS).
     X_all = np.vstack([b.X for b in blocks])
     y_all = np.concatenate([b.y for b in blocks])
@@ -2400,13 +2414,6 @@ def meglm(
         # line-search exit, which is common at a flat optimum.
         outer_converged = True
 
-    beta_hat = theta_hat[:p_fixed]
-    cov_hat = theta_hat[p_fixed : p_fixed + n_cov_pars]
-    disp_hat_packed = theta_hat[p_fixed + n_cov_pars :]
-    G_hat = _unpack_G(cov_hat, q_random, cov_kind)
-    Ginv = np.linalg.inv(G_hat)
-    dispersion = fam.parse_dispersion(disp_hat_packed) if n_disp else None
-
     # Fixed-effect covariance: the beta block of the inverse observed
     # information of the *marginal* (Laplace / AGHQ) log-likelihood,
     # differentiated numerically over the full parameter vector
@@ -2425,6 +2432,23 @@ def meglm(
         cov_full = _numerical_oim_cov(_objective, theta_hat)
     if u_arr is not None:
         u_cache = [np.array([v]) for v in u_arr]
+
+    # Back to the units of the data.
+    D_cov, shift_cov = _cov_param_units(s_z, q_random, cov_kind)
+    D = np.concatenate([1.0 / s_x, D_cov, np.ones(n_disp)])
+    theta_hat = D * theta_hat
+    theta_hat[p_fixed : p_fixed + n_cov_pars] += shift_cov
+    if cov_full is not None:
+        cov_full = unscale_matrix(cov_full, D)
+    _rescale_blocks(blocks, s_x, s_z)
+    u_cache = [u / s_z for u in u_cache]
+
+    beta_hat = theta_hat[:p_fixed]
+    cov_hat = theta_hat[p_fixed : p_fixed + n_cov_pars]
+    disp_hat_packed = theta_hat[p_fixed + n_cov_pars :]
+    G_hat = _unpack_G(cov_hat, q_random, cov_kind)
+    Ginv = np.linalg.inv(G_hat)
+    dispersion = fam.parse_dispersion(disp_hat_packed) if n_disp else None
 
     # BLUPs and fixed-effect info matrix at the optimum.
     blup_rows: List[Dict[str, float]] = []

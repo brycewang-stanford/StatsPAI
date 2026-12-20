@@ -183,6 +183,10 @@ def mestreg(
     its points differently from Stata's and the two agree as ``intpoints``
     grows (to 1e-8 at 15).
 
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        covariates; the standard errors of a model with random slopes did.
+
     References
     ----------
     [@crowther2014multilevel], [@liu1994note], [@munda2012parfm]
@@ -205,6 +209,7 @@ def mestreg(
     True
     """
     from ..core._collinear import drop_collinear_names
+    from ..core._units import column_scales, unscale_matrix
     from ..core._vcov import ml_vcov
     from ..core._vcov_spec import parse_se_request
     from ..regression._optim_helpers import (
@@ -343,9 +348,16 @@ def mestreg(
         )
     x, omitted = drop_collinear_names(df, x, "mestreg") if x else ([], [])
     X = pc.design(df, x)
+    # Newton's stopping rule and eigenvalue floor are in coefficient units, so
+    # the covariates are brought to a size near 1 and mapped back below.
+    s_x = column_scales(X)
+    X = X / s_x
     Z = np.column_stack(
         [df[v].to_numpy(dtype=float) for v in x_random] + [np.ones(len(df))]
     )
+    # A common variance for all random effects is not closed under rescaling.
+    s_z = np.ones(q) if cov_type == "identity" else column_scales(Z)
+    Z = Z / s_z
     t = df[duration].to_numpy(dtype=float)
     ev = np.ones(len(df)) if event is None else df[event].to_numpy(dtype=float)
     t0 = None if start is None else df[start].to_numpy(dtype=float)
@@ -539,6 +551,15 @@ def mestreg(
             ),
             stacklevel=2,
         )
+
+    D = np.ones(len(theta))
+    D[:p] = 1.0 / s_x
+    D[p + n_anc + q : p + n_anc + n_om] = 1.0 / s_z[np.tril_indices(q, -1)[0]]
+    theta, V, X, beta = D * theta, unscale_matrix(V, D), X * s_x, beta / s_x
+    if cov_type != "identity":
+        theta[p + n_anc : p + n_anc + q] -= np.log(s_z)
+    G = G / np.outer(s_z, s_z)
+    eb = [eb[0] / s_z, eb[1] / s_z, *eb[2:]]
 
     names = [pc.INTERCEPT] + x + list(fam.ancillary_names(family, metric))
     k_fix = p + n_anc

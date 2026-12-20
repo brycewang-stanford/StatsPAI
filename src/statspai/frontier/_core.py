@@ -59,13 +59,18 @@ Stevenson, R.E. (1980). "Likelihood Functions for Generalized Stochastic
 
 from __future__ import annotations
 
+import warnings
 from typing import Callable, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 from scipy import stats
+from scipy.optimize import minimize
 
+from ..core import _units
 from ..core._term_names import INTERCEPT
+from ..core._units import unit_scale, unscale_matrix
+from ..exceptions import ConvergenceWarning
 
 _LN_2PI = np.log(2.0 * np.pi)
 _LOG_TWO = np.log(2.0)
@@ -605,6 +610,79 @@ def newton_polish(
     return x
 
 
+def _distance_from_optimum(
+    f: Callable[[np.ndarray], float],
+    x: np.ndarray,
+    bounds: list,
+) -> Tuple[float, np.ndarray, np.ndarray]:
+    """``(max_i |g_i| / sqrt(d_i), standard-error-sized steps, gradient)``.
+
+    The first entry is how far, in standard errors, the worst coordinate is
+    from the maximiser; coordinates held by a bound do not count.
+    """
+    delta = 1e-2
+    h = curvature_scaled_steps(f, x, delta)
+    g = central_gradient(f, x, step=h)
+    lo = np.array([b[0] for b in bounds], dtype=float)
+    hi = np.array([b[1] for b in bounds], dtype=float)
+    held = ((x - lo <= 2.0 * h) & (g > 0)) | ((hi - x <= 2.0 * h) & (g < 0))
+    dist = float(np.max(np.where(held, 0.0, np.abs(g) * h / delta)))
+    return dist, h / delta, g
+
+
+def finish_mle(
+    f: Callable[[np.ndarray], float],
+    x0: np.ndarray,
+    x: np.ndarray,
+    bounds: list,
+    maxiter: int,
+    tol: float,
+    fn: str,
+) -> Tuple[np.ndarray, bool]:
+    """:func:`newton_polish`, then check that the result is an optimum.
+
+    The first L-BFGS-B step follows the raw gradient to the bounds.  When
+    the likelihood is not finite there, the line search backtracks to a step
+    of 1e-16, the function decrease falls below ``ftol`` and the routine
+    reports convergence at the start values.  If the polished point is more
+    than 0.01 standard errors from an optimum, the search is repeated from
+    ``x0`` with every parameter in standard-error units and a first step of
+    one unit.  Returns the point and whether it is an optimum; warns if not.
+    """
+    x = newton_polish(f, x, bounds)
+    dist, _, _ = _distance_from_optimum(f, x, bounds)
+    if dist <= 1e-2:
+        return x, True
+    for start in (np.asarray(x0, dtype=float), x):
+        _, e, g = _distance_from_optimum(f, start, bounds)
+        size = float(np.max(np.abs(g * e)))
+        if not np.isfinite(size) or size <= 0.0:
+            continue
+        res = minimize(
+            lambda z: f(start + e * z) / size,
+            np.zeros(start.size),
+            method="L-BFGS-B",
+            bounds=[
+                ((b[0] - s) / k, (b[1] - s) / k) for b, s, k in zip(bounds, start, e)
+            ],
+            options={"maxiter": maxiter, "ftol": tol / size, "gtol": tol},
+        )
+        cand = newton_polish(f, start + e * res.x, bounds)
+        if f(cand) < f(x):
+            x = cand
+            dist, _, _ = _distance_from_optimum(f, x, bounds)
+            if dist <= 1e-2:
+                return x, True
+    warnings.warn(
+        f"{fn}: the likelihood maximisation stopped {dist:.2g} standard errors "
+        "away from an optimum; the estimates are not maximum likelihood. "
+        "Simplify the specification, or pass other starting values.",
+        ConvergenceWarning,
+        stacklevel=3,
+    )
+    return x, False
+
+
 def per_obs_scores(
     per_obs_loglik: Callable[[np.ndarray], np.ndarray],
     theta: np.ndarray,
@@ -686,6 +764,22 @@ def safe_invert_hessian(H: np.ndarray) -> np.ndarray:
             except np.linalg.LinAlgError:
                 ridge *= 10.0
         return np.full_like(H, np.nan)
+
+
+# ---------------------------------------------------------------------------
+# Units of measurement
+# ---------------------------------------------------------------------------
+
+
+def column_scales(X: np.ndarray) -> np.ndarray:
+    """Power-of-two scale of each column's SD (1 for a constant column)."""
+    return _units.column_scales(X, 2.0**-6, 2.0**6, centred=True)
+
+
+def outcome_scale(y: np.ndarray, X: np.ndarray) -> float:
+    """Power-of-two scale of the OLS residual SD, the size of ``v + sign u``."""
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    return unit_scale(float(np.std(y - X @ beta)), 2.0**-5, 4.0)
 
 
 # ---------------------------------------------------------------------------
@@ -850,6 +944,7 @@ __all__ = [
     "numerical_hessian",
     "richardson_hessian",
     "curvature_scaled_steps",
+    "finish_mle",
     "safe_invert_hessian",
     "per_obs_scores",
     "robust_vcov",
@@ -862,4 +957,8 @@ __all__ = [
     "chi2_pvalue",
     "ols_residual_skewness",
     "group_panel",
+    "unit_scale",
+    "column_scales",
+    "outcome_scale",
+    "unscale_matrix",
 ]

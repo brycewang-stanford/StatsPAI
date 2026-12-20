@@ -20,7 +20,16 @@ from scipy import optimize, stats
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._sem_engine import _OP, _columns, _ncp
 from ._sem_missing import _patterns, _saturated_moments
-from ._sem_table import Layout, Moments, Table, n_moments, parameter_table, variables
+from ._sem_table import (
+    Layout,
+    Moments,
+    Table,
+    n_moments,
+    parameter_table,
+    parameter_unit,
+    variable_units,
+    variables,
+)
 
 EQUAL = (
     "loadings",
@@ -370,7 +379,8 @@ def fit_sem_multi(
             zbar, S = pats[0]["mean"], pats[0]["S"]
         else:
             zbar, S = _saturated_moments(Zg, pats, wg)
-        if np.linalg.matrix_rank(S) < p:
+        sizes = np.sqrt(np.diag(S))
+        if np.any(sizes <= 0) or np.linalg.matrix_rank(S / np.outer(sizes, sizes)) < p:
             raise DataInsufficient(
                 "path_analysis: the variables are linearly dependent"
                 + (f" in group {level!r}" if group is not None else "")
@@ -442,16 +452,18 @@ def fit_sem_multi(
             np.add.at(out, np.ix_(grp.where, grp.where), part)
         return out
 
+    units = [variable_units(lay, grp.table, grp.S) for grp in groups]
+    unit = np.array([parameter_unit(e, units[g]) for g, e in owner], dtype=float)
     start = np.zeros(n_free)
     for number_, (g, e) in enumerate(owner):
         i, j = e["i"], e["j"]
         if e["kind"] == "load":
-            start[number_] = 1.0
+            start[number_] = unit[number_]
         elif e["kind"] == "psi" and i == j:
-            start[number_] = 0.05 if i >= p else 0.5 * groups[g].S[i, i]
+            start[number_] = 0.05 * unit[number_] if i >= p else 0.5 * groups[g].S[i, i]
         elif e["kind"] == "int" and i < p:
             start[number_] = groups[g].zbar[i]
-    theta = _minimise(objective, information, start)
+    theta = _minimise(objective, information, start, unit)
     F_min = max(objective(theta)[0], 0.0)
 
     # ---- covariance --------------------------------------------------------
@@ -532,7 +544,7 @@ def fit_sem_multi(
         )
     labels = {key: i for key, i in number.items() if isinstance(key, str)}
     params = _parameters(
-        spec, lay, groups, moms, theta, vcov, labels, group, alpha, evaluate
+        spec, lay, groups, moms, theta, vcov, unit, labels, group, alpha, evaluate
     )
     return {
         "params": params,
@@ -554,24 +566,33 @@ def _minimise(
     objective: Callable[[np.ndarray], Tuple[float, np.ndarray]],
     information: Callable[[np.ndarray], np.ndarray],
     start: np.ndarray,
+    unit: np.ndarray,
 ) -> np.ndarray:
-    """BFGS, then Fisher scoring to machine precision."""
+    """BFGS, then Fisher scoring to machine precision. Steps and stopping
+    rules apply to ``theta / unit``, the parameters of variables of size
+    one."""
     if not start.size:
         return start
+
+    def scaled(t: np.ndarray) -> Tuple[float, np.ndarray]:
+        value, slope = objective(t * unit)
+        return value, slope * unit
+
     res = optimize.minimize(
-        objective,
-        start,
+        scaled,
+        start / unit,
         jac=True,
         method="BFGS",
         options={"gtol": 1e-8, "maxiter": 5000},
     )
-    theta = np.asarray(res.x)
+    theta = np.asarray(res.x) * unit
     for _ in range(200):
         F, grad = objective(theta)
         if F >= 1e10:
             break
         try:
-            step = np.linalg.solve(2.0 * information(theta), grad)
+            info = information(theta) * np.outer(unit, unit)
+            step = np.linalg.solve(2.0 * info, grad * unit) * unit
         except np.linalg.LinAlgError:
             break
         t, moved = 1.0, False
@@ -580,9 +601,10 @@ def _minimise(
                 theta, moved = theta - t * step, True
                 break
             t *= 0.5
-        if not moved or np.max(np.abs(t * step)) < 1e-12:
+        if not moved or np.max(np.abs(t * step / unit)) < 1e-12:
             break
     F, grad = objective(theta)
+    grad = grad * unit
     if F >= 1e10 or np.max(np.abs(grad)) > 1e-5:
         raise DataInsufficient(
             "path_analysis: the likelihood did not converge (largest gradient "
@@ -590,7 +612,7 @@ def _minimise(
             recovery_hint="Check the scale of each latent variable in every group, "
             "and try fewer group-specific parameters.",
         )
-    return theta
+    return np.asarray(theta, dtype=float)
 
 
 def _measures(
@@ -634,6 +656,7 @@ def _parameters(
     moms: List[Dict[str, np.ndarray]],
     theta: np.ndarray,
     vcov: np.ndarray,
+    unit: np.ndarray,
     labels: Dict[str, int],
     group: Optional[str],
     alpha: float,
@@ -725,7 +748,7 @@ def _parameters(
     for name, expr in spec["defined"]:
         grad = np.zeros(theta.size)
         for at in set(labels.values()):
-            h = 1e-6 * max(1.0, abs(theta[at]))
+            h = 1e-6 * max(unit[at], abs(theta[at]))
             up, dn = theta.copy(), theta.copy()
             up[at] += h
             dn[at] -= h

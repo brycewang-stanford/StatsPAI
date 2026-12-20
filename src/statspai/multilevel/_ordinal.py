@@ -60,9 +60,19 @@ from scipy import special
 from scipy.optimize import minimize
 
 from ..core._call_record import records_call
+from ..core._units import unscale_matrix
 from ..exceptions import MethodIncompatibility
 from . import _glmm_ri as _ri
-from ._core import _GroupBlock, _initial_theta, _n_cov_params, _prepare_frame, _unpack_G
+from ._core import (
+    _block_units,
+    _cov_param_units,
+    _GroupBlock,
+    _initial_theta,
+    _n_cov_params,
+    _prepare_frame,
+    _rescale_blocks,
+    _unpack_G,
+)
 from ._formula import formula_interface, require_column_call
 from ._glmm_robust import check_vce, refuse_crossed_robust
 from ._ordinal_model import (
@@ -591,6 +601,9 @@ def _meologit_impl(
         else:
             offsets_list.append(np.zeros(len(sub)))
 
+    # Fixed finite-difference steps: X and Z near unit size (see meglm).
+    s_x, s_z = _block_units(blocks, q_random, cov_type)
+    _rescale_blocks(blocks, 1.0 / s_x, 1.0 / s_z)
     # Warm-start (β, δ) via plain ordinal logit.
     X_all = np.vstack([b.X for b in blocks]) if p_fixed else np.zeros((len(df), 0))
     y_all = np.concatenate(y_codes_list)
@@ -709,6 +722,15 @@ def _meologit_impl(
         u_cache = [np.array([v]) for v in u_arr]
 
     n_thr = K - 1
+    # Back to the units of the data.
+    D_cov, shift_cov = _cov_param_units(s_z, q_random, cov_type)
+    D = np.concatenate([1.0 / s_x, np.ones(n_thr), D_cov])
+    theta_hat = D * theta_hat
+    theta_hat[p_fixed + n_thr :] += shift_cov
+    if cov_full is not None:
+        cov_full = unscale_matrix(cov_full, D)
+    _rescale_blocks(blocks, s_x, s_z)
+    u_cache = [u / s_z for u in u_cache]
     beta_hat = theta_hat[:p_fixed]
     delta_hat = theta_hat[p_fixed : p_fixed + n_thr]
     cov_hat = theta_hat[p_fixed + n_thr :]
@@ -1007,6 +1029,10 @@ def meologit(
     Cutpoint standard errors are the delta method from an ordered
     reparameterisation.  With random slopes and ``nAGQ > 1`` see
     :func:`meglm` (Notes) for how the estimates relate to Stata's.
+
+    .. versionchanged:: 1.61.0
+        Standard errors of a model with several random effects no longer depend
+        on the units of the covariates (also in ``meoprobit``).
 
     References
     ----------

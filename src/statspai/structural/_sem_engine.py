@@ -23,9 +23,17 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
+from ..core._units import unscale_matrix
 from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
 from ._sem_missing import _patterns, _saturated_moments
-from ._sem_table import Moments, n_moments, parameter_table, variables
+from ._sem_table import (
+    Moments,
+    n_moments,
+    parameter_table,
+    parameter_unit,
+    variable_units,
+    variables,
+)
 
 __all__ = ["fit_sem"]
 
@@ -125,7 +133,8 @@ def fit_sem(
         zbar = Z.mean(axis=0)
         Zc = Z - zbar
         S = Zc.T @ Zc / n
-    if np.linalg.matrix_rank(S) < p:
+    sizes = np.sqrt(np.diag(S))
+    if np.any(sizes <= 0) or np.linalg.matrix_rank(S / np.outer(sizes, sizes)) < p:
         raise DataInsufficient(
             "path_analysis: the variables are linearly dependent; the sample "
             "covariance matrix is singular."
@@ -152,6 +161,14 @@ def fit_sem(
         )
     engine = Moments(lay, table, Sxx, zbar[q:])
     implied, jacobian = engine.implied, engine.jacobian
+
+    # The search, its stopping rules and the identification check run on
+    # ``theta / unit``, the parameters of variables of size one.
+    units = variable_units(lay, table, S)
+    unit = np.ones(n_free)
+    for e in reversed(entries):  # a shared label takes its first path's
+        if e["free"] is not None:
+            unit[e["free"]] = parameter_unit(e, units)
 
     logdet_S = float(np.linalg.slogdet(S)[1])
     bad = (1e10, np.zeros(n_free))
@@ -250,17 +267,22 @@ def fit_sem(
             continue
         i, j = e["i"], e["j"]
         if e["kind"] == "load":
-            theta0[f] = 1.0
+            theta0[f] = unit[f]
         elif e["kind"] == "psi" and i == j:
-            theta0[f] = 0.05 if i >= p else 0.5 * S[i, i]
+            theta0[f] = 0.05 * unit[f] if i >= p else 0.5 * S[i, i]
         elif e["kind"] == "int" and i < p:
             theta0[f] = zbar[i]
     if n_free:
+
+        def scaled(t: np.ndarray) -> Tuple[float, np.ndarray]:
+            value, slope = objective(t * unit)
+            return value, slope * unit
+
         res = optimize.minimize(
-            objective, theta0, jac=True, method="BFGS",
+            scaled, theta0 / unit, jac=True, method="BFGS",
             options={"gtol": 1e-9, "maxiter": 5000},
         )  # fmt: skip
-        theta = res.x
+        theta = res.x * unit
         # Fisher scoring tightens the solution to machine precision, which
         # BFGS alone does not reach.
         for _ in range(200):
@@ -268,7 +290,8 @@ def fit_sem(
             if F >= 1e10:
                 break
             try:
-                step = np.linalg.solve(2.0 * information(implied(theta)), grad)
+                info_s = information(implied(theta)) * np.outer(unit, unit)
+                step = np.linalg.solve(2.0 * info_s, grad * unit) * unit
             except np.linalg.LinAlgError:
                 break
             scale_ = 1.0
@@ -280,9 +303,10 @@ def fit_sem(
                     theta, moved = cand, True
                     break
                 scale_ *= 0.5
-            if not moved or np.max(np.abs(scale_ * step)) < 1e-12:
+            if not moved or np.max(np.abs(scale_ * step / unit)) < 1e-12:
                 break
         F_min, grad = objective(theta)
+        grad = grad * unit
         if F_min >= 1e10 or np.max(np.abs(grad)) > 1e-5:
             raise DataInsufficient(
                 "path_analysis: the likelihood did not converge "
@@ -325,7 +349,7 @@ def fit_sem(
         # (the Hessian) does not, and is what lavaan and Stata report.
         hess = np.zeros((n_free, n_free))
         for a_ in range(n_free):
-            h = 1e-5 * max(1.0, abs(theta[a_]))
+            h = 1e-5 * max(unit[a_], abs(theta[a_]))
             up, dn = theta.copy(), theta.copy()
             up[a_] += h
             dn[a_] -= h
@@ -334,7 +358,8 @@ def fit_sem(
     rows_i, cols_i = np.tril_indices(p)
     if n_free:
         try:
-            info_inv = np.linalg.inv(info)
+            info = info * np.outer(unit, unit)
+            info_inv = unscale_matrix(np.linalg.inv(info), unit)
         except np.linalg.LinAlgError as exc:
             raise DataInsufficient(
                 "path_analysis: the information matrix is singular; the "
@@ -476,7 +501,7 @@ def fit_sem(
         est = evaluate(expr, label_values(theta))
         grad = np.zeros(n_free)
         for fi in label_to_free.values():
-            h = 1e-6 * max(1.0, abs(theta[fi]))
+            h = 1e-6 * max(unit[fi], abs(theta[fi]))
             up, dn = theta.copy(), theta.copy()
             up[fi] += h
             dn[fi] -= h

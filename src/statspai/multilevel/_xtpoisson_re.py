@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, special, stats
 
+from ..core._units import column_scales, unscale_matrix
 from ..exceptions import DataInsufficient, MethodIncompatibility
 
 __all__ = ["xtpoisson"]
@@ -139,6 +140,10 @@ def xtpoisson(
     maximum likelihood (no quadrature).  Panels of any length are used;
     all-zero panels contribute to the estimates, as in Stata.
 
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        covariates.
+
     Examples
     --------
     >>> import numpy as np
@@ -200,6 +205,9 @@ def xtpoisson(
     Y = np.bincount(g, weights=yv, minlength=n_groups)
     const = -float(np.sum(special.gammaln(yv + 1.0)))
     k = X.shape[1]
+    # Covariates near unit size: the Hessian's steps are in fixed units.
+    s_x = column_scales(X)
+    X = X / s_x
     args = (X, yv, off, g, Y, const)
 
     def negll(th: np.ndarray) -> float:
@@ -269,6 +277,8 @@ def xtpoisson(
             stacklevel=2,
         )
     ll = -negll(th)
+    D = np.append(1.0 / s_x, 1.0)
+    th, V = D * th, unscale_matrix(V, D)
     names = x_list + ["_cons", "lnalpha"]
     params = th.copy()
     vcov = V.copy()

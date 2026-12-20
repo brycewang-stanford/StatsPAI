@@ -1149,6 +1149,14 @@ def frontier(
     -------
     :class:`FrontierResult`
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The fit runs on data rescaled to unit size and is mapped back exactly.
+        The optimiser's fixed steps used to depend on the units: with ``usigma`` or
+        ``vsigma`` an outcome measured in other units could return the starting
+        values with zero standard errors and ``converged=True``.
+
     Examples
     --------
     >>> import statspai as sp
@@ -1302,6 +1310,32 @@ def frontier(
     )
     sl_beta, sl_gu, sl_gv, sl_dm = spec.slices()
 
+    # Work in units where the composed error and every covariate have an SD
+    # near 1: theta = D * theta_scaled + shift.  D is 1 and shift 0 for data
+    # already there, which includes the usual log specification.
+    raw_data = (y_vec, X_mat, W_mat, R_mat, Z_mat)
+    s_x = _fc.column_scales(X_mat)
+    X_mat = X_mat / s_x
+    c_y = _fc.outcome_scale(y_vec, X_mat)
+    y_vec = y_vec / c_y
+    D = np.ones(spec.k_total)
+    shift = np.zeros(spec.k_total)
+    D[sl_beta] = c_y / s_x
+    if W_mat is not None:
+        s_w = _fc.column_scales(W_mat)
+        W_mat = W_mat / s_w
+        D[sl_gu] = 1.0 / s_w
+    if R_mat is not None:
+        s_r = _fc.column_scales(R_mat)
+        R_mat = R_mat / s_r
+        D[sl_gv] = 1.0 / s_r
+    D[sl_dm] = c_y
+    if Z_mat is not None:
+        s_z = _fc.column_scales(Z_mat)
+        Z_mat = Z_mat / s_z
+        D[sl_dm] = c_y / s_z
+    shift[sl_gu.start] = shift[sl_gv.start] = np.log(c_y)
+
     # ---------------------- Log-likelihood ----------------------
 
     def _unpack(
@@ -1419,6 +1453,7 @@ def frontier(
                 "start must contain only finite values.",
                 diagnostics={"start": start.tolist()},
             )
+        start = (start - shift) / D
 
     # ---------------------- Optimize ----------------------
 
@@ -1464,19 +1499,21 @@ def frontier(
 
     # L-BFGS-B on finite-difference gradients stops ~1e-8 short of the
     # optimum; Newton steps finish it, as in the mixture models.
-    theta_hat = _fc.newton_polish(neg_loglik, result.x, bounds)
-    ll_val = -neg_loglik(theta_hat)
-    beta_hat, sigma_u_i, sigma_v_i, mu_i = _unpack(theta_hat)
+    theta_s, at_optimum = _fc.finish_mle(
+        neg_loglik, start, result.x, bounds, maxiter, tol, "sp.frontier"
+    )
+    ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
+    theta_hat = D * theta_s + shift
 
     # ---------------------- Standard errors ----------------------
 
     # Richardson extrapolation: a plain h = 1e-5 central difference left
     # ~1e-5 relative round-off in the SEs, enough that perturbing y by one
     # ulp moved the intercept SE by 1.7e-5 (Track A module 28).
-    H = _fc.richardson_hessian(neg_loglik, theta_hat)
-    vcov_oim = _fc.safe_invert_hessian(H)
+    H_s = _fc.richardson_hessian(neg_loglik, theta_s)
+    H = _fc.unscale_matrix(H_s, 1.0 / D)
     if vce == "oim":
-        vcov = vcov_oim
+        vcov = _fc.unscale_matrix(_fc.safe_invert_hessian(H_s), D)
     elif vce == "bootstrap":
         # Resample rows (or clusters) with replacement, refit B times.
         rng_boot = np.random.default_rng(seed)
@@ -1549,19 +1586,23 @@ def frontier(
             )
         vcov = np.cov(estimates[valid_mask], rowvar=False)
     else:
-        scores = _fc.per_obs_scores(per_obs_loglik, theta_hat)
+        scores = _fc.per_obs_scores(per_obs_loglik, theta_s)
         if vce == "opg":
             OPG = scores.T @ scores
-            vcov = _fc.safe_invert_hessian(OPG)
+            vcov_s = _fc.safe_invert_hessian(OPG)
         else:  # 'robust' or cluster
             cluster_idx = None
             if cluster is not None:
                 cluster_idx = pd.Categorical(df[cluster]).codes.astype(int)
-            vcov = _fc.robust_vcov(H, scores, cluster_idx=cluster_idx)
+            vcov_s = _fc.robust_vcov(H_s, scores, cluster_idx=cluster_idx)
+        vcov = _fc.unscale_matrix(vcov_s, D)
     se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
 
     # ---------------------- Efficiency scores ----------------------
 
+    # Everything below is in the units of the data.
+    y_vec, X_mat, W_mat, R_mat, Z_mat = raw_data
+    beta_hat, sigma_u_i, sigma_v_i, mu_i = _unpack(theta_hat)
     eps_hat = y_vec - X_mat @ beta_hat
     if dist == "half-normal":
         E_u, TE_bc = _fc.jondrow_halfnormal(eps_hat, sigma_v_i, sigma_u_i, sign)
@@ -1636,7 +1677,7 @@ def frontier(
             "gamma": gamma,
             "mean_efficiency_bc": float(np.mean(TE_bc)),
             "mean_efficiency_jlms": float(np.mean(TE_jlms)),
-            "converged": bool(result.success),
+            "converged": bool(result.success) and at_optimum,
             "omitted_collinear": omitted_collinear,
         },
         data_info={
@@ -1669,6 +1710,7 @@ def frontier(
             "hessian": H,
             "vcov": vcov,
             "spec": spec,
+            "outcome_scale": c_y,
         },
     )
 

@@ -28,6 +28,7 @@ from .._aliases import accepts_aliases
 from ..core._call_record import records_call
 from ..core._label_guard import refuses_label_columns
 from ..core._term_names import INTERCEPT, RENAMED_IN_SYSTEMS, attach_term_aliases
+from ..core._units import column_scales, unit_scale, unscale_matrix
 from ..core._vcov_spec import markout_clusters
 from ..core.results import EconometricResults
 from ..exceptions import MethodIncompatibility
@@ -547,6 +548,12 @@ def etregress(
         ``diagnostics`` carries ``ate``, ``ate_se``, ``rho``, ``sigma``,
         ``lambda`` and, for ML, ``loglik``.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        outcome or the covariates.
+
     Examples
     --------
     >>> import numpy as np
@@ -597,6 +604,13 @@ def etregress(
     W = np.column_stack([np.ones(n), df[x].values.astype(float), D_data])
     Z = np.column_stack([np.ones(n), df[z].values.astype(float)])
     k_out = W.shape[1]
+    # Search and finite differences are in fixed units: theta = D * theta_s +
+    # shift, with the outcome's residual SD and the covariates near 1.
+    s_w, s_z = column_scales(W), column_scales(Z)
+    W, Z = W / s_w, Z / s_z
+    resid_ols = y_data - W @ np.linalg.lstsq(W, y_data, rcond=None)[0]
+    c_y = unit_scale(float(np.std(resid_ols)), 2.0**-4, 2.0**4)
+    y_data = y_data / c_y
     out_names = [INTERCEPT] + list(x) + [treatment]
     sel_names = [f"{treatment}:{INTERCEPT}"] + [f"{treatment}:{v}" for v in z]
     cluster_vals = df[cluster].values if cluster else None
@@ -627,6 +641,7 @@ def etregress(
         sigma2 = (resid @ resid + beta[-1] ** 2 * np.sum(delta_i)) / n
         sigma = np.sqrt(sigma2)
         rho = beta[-1] / sigma
+        sigma = sigma * c_y
         probit_info = np.linalg.inv((Z * delta_i[:, None]).T @ Z)
         cross = (Wa * delta_i[:, None]).T @ Z
         Q = (rho**2) * cross @ probit_info @ cross.T
@@ -636,6 +651,8 @@ def etregress(
             @ ((Wa * (1.0 - rho**2 * delta_i)[:, None]).T @ Wa + Q)
             @ XtX_inv
         )
+        D = c_y * np.append(1.0 / s_w, 1.0)
+        beta, vcov = D * beta, unscale_matrix(vcov, D)
         se_all = np.sqrt(np.diag(vcov))
         params = pd.Series(beta, index=out_names + ["hazard:lambda"])
         std_errors = pd.Series(se_all, index=params.index)
@@ -653,6 +670,10 @@ def etregress(
             vcov = _sandwich(
                 hessian, scores, cluster_vals if robust_kind == "cluster" else None
             )
+        D = np.concatenate([c_y / s_w, 1.0 / s_z, np.ones(2)])
+        theta, vcov = D * theta, unscale_matrix(vcov, D)
+        theta[-1] += np.log(c_y)
+        loglik = loglik - n * np.log(c_y)
         se_all = np.sqrt(np.diag(vcov))
         kg = Z.shape[1]
         rho = float(np.tanh(theta[k_out + kg]))

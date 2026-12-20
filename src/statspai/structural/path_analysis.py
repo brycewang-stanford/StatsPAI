@@ -528,6 +528,11 @@ def path_analysis(
     in its indicators, on the assumption that the indicators are related
     only through it.
 
+    .. versionchanged:: 1.61.0
+        The fit and the identification check no longer depend on the units of
+        the variables; a model with variables of very different sizes could be
+        refused as not identified.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd

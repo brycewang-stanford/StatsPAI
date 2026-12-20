@@ -30,6 +30,7 @@ import pandas as pd
 from scipy import stats
 
 from ..core._covariates import expands_categorical_covariates as _expands_categorical
+from ..core._units import column_scales
 from ..core.results import CausalResult
 from ..exceptions import DataInsufficient, MethodIncompatibility
 from . import _param_surv as ps
@@ -146,6 +147,10 @@ def stteffects(
     delayed entry, for the reason Stata gives: the truncation process
     would itself need a model.
 
+    .. versionchanged:: 1.61.0
+        Estimates and standard errors no longer depend on the units of the
+        covariates.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
@@ -244,6 +249,11 @@ def stteffects(
     X = _design(df, covariates)
     Z = _design(df, treat_covariates)
     W = _design(df, cens_cols or [])
+    # The model fits stop in score and coefficient units: covariates are
+    # brought to a size near 1 (the coefficients are mapped back for the
+    # report; the effects do not depend on it).
+    s_x, s_z, s_w = (column_scales(M) for M in (X, Z, W))
+    X, Z, W = X / s_x, Z / s_z, W / s_w
     one = np.ones(n)
     uses_treat = method in ("ipw", "ipwra")
     uses_out = method != "ipw"
@@ -395,6 +405,10 @@ def stteffects(
             }
         )
     detail = pd.DataFrame(rows)
+    theta[sl_c][: s_w.size] /= s_w if use_cens else 1.0
+    theta[sl_t] /= s_z if uses_treat else 1.0
+    for sl in (sl_0, sl_1):
+        theta[sl][: s_x.size] /= s_x if uses_out else 1.0
     coefs: Dict[str, Any] = {}
     if use_cens:
         coefs["censoring"] = dict(

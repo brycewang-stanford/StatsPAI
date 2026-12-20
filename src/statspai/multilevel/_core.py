@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from .._input_validation import check_columns
+from ..core._units import column_scales
 
 # ---------------------------------------------------------------------------
 # Grouping utilities
@@ -103,6 +104,49 @@ def _unpack_G(theta: np.ndarray, q: int, cov_type: str) -> np.ndarray:
         return np.asarray(L @ L.T, dtype=float)
 
     raise ValueError(f"unknown cov_type {cov_type!r}")
+
+
+def _cov_param_units(
+    s: np.ndarray, q: int, cov_type: str
+) -> Tuple[np.ndarray, np.ndarray]:
+    """``(D, shift)`` with ``theta = D * theta_s + shift`` for the packed
+    covariance parameters when column ``i`` of ``Z`` was divided by ``s[i]``.
+
+    A common variance (``identity`` with several random effects) is not
+    closed under rescaling, so ``s`` must be 1 there.
+    """
+    if cov_type == "identity":
+        return np.ones(1), np.zeros(1)
+    if cov_type == "diagonal":
+        return np.ones(q), -2.0 * np.log(s)
+    D, shift = [], []
+    for i in range(q):
+        D += [1.0 / s[i]] * i + [1.0]
+        shift += [0.0] * i + [-np.log(s[i])]
+    return np.array(D), np.array(shift)
+
+
+def _block_units(
+    blocks: List["_GroupBlock"], q: int, cov_type: str
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Power-of-two scales of the pooled columns of ``X`` and ``Z``."""
+    s_x = column_scales(np.vstack([b.X for b in blocks]))
+    if cov_type == "identity" or q == 1:
+        return s_x, np.ones(q)
+    return s_x, column_scales(np.vstack([b.Z for b in blocks]))
+
+
+def _rescale_blocks(
+    blocks: List["_GroupBlock"], by_x: np.ndarray, by_z: np.ndarray
+) -> None:
+    """Multiply the columns of ``X`` and ``Z`` in place. Arrays that keep
+    their units are not copied: a copy can change their memory layout, and
+    with it the last bits of every product."""
+    for b in blocks:
+        if np.any(by_x != 1.0):
+            b.X = b.X * by_x
+        if np.any(by_z != 1.0):
+            b.Z = b.Z * by_z
 
 
 def _vc_values(

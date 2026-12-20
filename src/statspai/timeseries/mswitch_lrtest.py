@@ -19,6 +19,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._units import column_scales, unit_scale
 from ..exceptions import MethodIncompatibility, NumericalInstability
 from . import _mswitch_core as core
 from .mswitch import ArrayLike, MarkovSwitchingResult, _setup, mswitch
@@ -239,9 +240,20 @@ def _one_state(
     theta = core.dr_to_model(spec, np.concatenate([beta, [0.5 * np.log(s2)]]))
     ll = core.loglik(spec, data, theta)
     if spec.model == "ar":
+        # absolute stopping rules: search in units of order one
+        unit = unit_scale(float(np.std(data.y)), 2.0**-4, 2.0**4)
+        xu, zu = column_scales(data.x), column_scales(data.z)
+        scaled = core.Data(data.y / unit, data.x / xu, data.z / zu, data.p)
         th, ll_new, _, _ = core.maximise(
-            spec, data, theta, maxiter, tol, 0.5 * float(np.log(floor))
+            spec,
+            scaled,
+            core.rescale(spec, theta, unit, xu, zu),
+            maxiter,
+            tol,
+            0.5 * float(np.log(floor)) - float(np.log(unit)),
         )
+        th = core.rescale(spec, th, 1.0 / unit, 1.0 / xu, 1.0 / zu)
+        ll_new -= data.n * float(np.log(unit))
         if np.isfinite(ll_new) and ll_new >= ll:
             theta, ll = th, ll_new
     return theta, ll

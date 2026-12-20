@@ -18,6 +18,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._units import column_scales, unit_scale, unscale_matrix
 from ..exceptions import (
     ConvergenceFailure,
     DataInsufficient,
@@ -318,6 +319,11 @@ def midas(
     standard errors can be small or unstable; compare the fit with
     ``'umidas'`` before reading them.
 
+    .. versionchanged:: 1.61.0
+        The fit and the identification check no longer depend on the units of
+        the outcome and the regressors; a model in other units could be refused
+        as not identified.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd
@@ -381,6 +387,20 @@ def midas(
     yv = sample[y].to_numpy(dtype=float)
     X = _design(sample, exog_l, hf, bool(intercept), "midas")
     spec = {"hf": hf, "exog": exog_l, "intercept": bool(intercept)}
+    # The weight parameters have no units but the other coefficients do, so
+    # least squares and the rank check run on data of size one (powers of
+    # two; 1 for ordinary data). ``back`` takes the estimates to data units.
+    y_unit = unit_scale(float(np.std(yv)), 2.0**-4, 2.0**4)
+    yv = yv / y_unit
+    z_unit = column_scales(X["Z"])
+    X["Z"] = X["Z"] / z_unit
+    back = [y_unit / z_unit]
+    for name, cs, kind, q in hf:
+        rms = float(np.sqrt(np.mean(X[name] ** 2)))
+        x_unit = unit_scale(rms, 2.0**-4, 2.0**4)
+        X[name] = X[name] / x_unit
+        back.append(np.full(len(cs) if kind == "umidas" else 1, y_unit / x_unit))
+        back.append(np.ones(0 if kind == "umidas" else q))
     names = (["(Intercept)"] if intercept else []) + exog_l
     for name, cs, kind, q in hf:
         if kind == "umidas":
@@ -493,7 +513,10 @@ def midas(
             "redundant lag columns).",
             recovery_hint="Try weights='umidas' or fewer weight parameters.",
         )
-    V = ssr / (n - k) * np.linalg.inv(JtJ)
+    unscale = np.concatenate(back)
+    V = unscale_matrix(ssr / (n - k) * np.linalg.inv(JtJ), unscale)
+    p_hat = p_hat * unscale
+    e, yv, ssr = e * y_unit, yv * y_unit, ssr * y_unit**2
     tss = float(((yv - yv.mean()) ** 2).sum()) if intercept else float(yv @ yv)
     lag_weights: Dict[str, pd.DataFrame] = {}
     pos = X["Z"].shape[1]

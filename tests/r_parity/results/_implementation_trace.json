@@ -1059,7 +1059,7 @@
    "result_sha256": "e4ff16ddc8134e6f46d4fbeee47917ac38b7914e42ad08559e5e9b68c92d9353"
   },
   "24_coxph": {
-   "seconds": 1.48,
+   "seconds": 2.61,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1084,6 +1084,7 @@
     "src/statspai/core/_covariates.py": "cc29361b21f8241589c6a89d22a486ac3c6ca4668a66d6568b74e99493e8db00",
     "src/statspai/core/_diag_keys.py": "ec7a0475b80c739d8c78714b73ae2acce90b167f04d6f58ec3a6241bbf347b56",
     "src/statspai/core/_label_guard.py": "1181e3a43fcf2477990522b04cf120fca9b76f781d05d12d69eb5186ad335652",
+    "src/statspai/core/_units.py": "477550977bc124171d36d01d15398f5a5fec2e3ad778540469820f783a6eff10",
     "src/statspai/core/_validate.py": "ef11061c5579736699aaea7013740df07b3126883baef2216a24efcd8e9a6b9f",
     "src/statspai/core/results.py": "0e862ee6f47f37d6a425a2645c59a0200c902e36f5c43eae86943409724395e1",
     "src/statspai/core/utils.py": "ac7bf77f06d1876a7f81877557bd56ad4da16b702f965160b1a3af7115cd73d9",
@@ -1114,7 +1115,7 @@
     "src/statspai/survival/causal_forest.py": "6a5a6090d68e35132c6b55a56eec034e1da9e22f785bd90f58c17bb3fc194ab0",
     "src/statspai/survival/competing_risks.py": "124d0e7c39f97a78124df956abb18bdaf7a5ca892052249960851b4f562f1f9d",
     "src/statspai/survival/frailty.py": "5378ba16094a10b8b068feaa86e5b68b7719aac34525151a261a6231266961c2",
-    "src/statspai/survival/models.py": "d4191912407c4257360cf4a77e007edb7a9a06c0c92d6d124a7addaeb12c2638",
+    "src/statspai/survival/models.py": "ef6c4fb5d129fbbb852672ac77e00979a3942cf1ce085fa05c3bff4efa2bf8dc",
     "src/statspai/utils/_attrs.py": "1f02a82073a223f190963759f9a71b1fea32d03e8ce7442cc17a4647aceae958"
    },
    "dependency_versions": {
@@ -1127,7 +1128,7 @@
    "result_sha256": "f5b9d22b827e44d4316e568571f35e297850e3a7db927db91c411e894a05398d"
   },
   "25_lmm": {
-   "seconds": 1.74,
+   "seconds": 1.66,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1141,21 +1142,21 @@
     "src/statspai/core/_term_names.py": "a0bf7d166ebf0dad1caf25e73236be9132d067f4bc4dc4fb1df0c42b3c83755d",
     "src/statspai/core/utils.py": "ac7bf77f06d1876a7f81877557bd56ad4da16b702f965160b1a3af7115cd73d9",
     "src/statspai/multilevel/__init__.py": "fa0761225e954420c62b7e5e94e97f410c5857a35af8920dd2647155c49a8697",
-    "src/statspai/multilevel/_core.py": "94e1152ded43ddb62402e9505d130805f380c7ef8e553c4bbd702af2aa608d83",
+    "src/statspai/multilevel/_core.py": "f51237dd8a587d5e74043b4f099c4a5e25ec0ed465cc9f09de7ba5dc5bfaff11",
     "src/statspai/multilevel/_formula.py": "0906c6a2768d50766be3939ffca2554c46486879341bb2a774a0cb5fcdd7ec90",
     "src/statspai/multilevel/_glmm_links.py": "e02a60e37d9387bdc6f19dc50ba7189ccf21f81c5e488513de6ccf0b3f7526cc",
     "src/statspai/multilevel/_glmm_ri.py": "3470fd18b532857de5aaff7c3ded7afc6b8e4a2d9713541d7d9506f208bdaf38",
     "src/statspai/multilevel/_glmm_robust.py": "8cc44d130290b5afa59c4b4f76c21d64f9255336155611d31119a3c157d6d638",
     "src/statspai/multilevel/_lmm_optim.py": "e9289bc25307a6f363ec6cdb138234a551eb4b7da7815bd85ab633077ea3b554",
     "src/statspai/multilevel/_lmm_resid.py": "b9367f0c997a1048495a37d0c56e705da4af46dc92a955f19904b564fd88e55a",
-    "src/statspai/multilevel/_ordinal.py": "9d02b33bfd667697c1c9305dbac9b4ab2aa38db4a793bb34e49ec14691b5fe18",
+    "src/statspai/multilevel/_ordinal.py": "4798ae621b6e739bf8e8f8c06f5d633ccb9421416e7b7680e88b2908703317c0",
     "src/statspai/multilevel/_ordinal_model.py": "28cb4abd899f09cf4ab38e977f53b974142a5af179cdba34904c9f74d39f0ef5",
     "src/statspai/multilevel/_ranef_system.py": "baf627fce4b62126d22b140f6bc790a059f2970fec48c626e4d12e15b8bab411",
     "src/statspai/multilevel/_term_synonyms.py": "c09bd4124ee6acac7cab6e89ad7e3b1f8fb39b1bd18f992f3623f725fe982b5f",
-    "src/statspai/multilevel/_xtpoisson_re.py": "c08aadbce5dff70b0d0db4f6973d2cbe482f9263879447ae5d2f35e19a07025c",
+    "src/statspai/multilevel/_xtpoisson_re.py": "dd92c3f27d50f359c4b097fa7584d8db3d05bcc51414ed236a4937b53f510ca5",
     "src/statspai/multilevel/comparison.py": "b2c392fa1c1ce89c82b770c7ea6e2eee2204cc3019c9342745e3af89e9c507d1",
     "src/statspai/multilevel/diagnostics.py": "9ad63ef4c32a65ea8a64c000c1d18e2d61955bf2476b90040a40461b1e1abc76",
-    "src/statspai/multilevel/glmm.py": "d52c37339d8f743f999a9570f1fc0207af0ea1d583c94b6d426fdccac9f51b26",
+    "src/statspai/multilevel/glmm.py": "2dad635f58be4f03457243395e483da7af57f27759b6b7860c6cdca0ef06e93a",
     "src/statspai/multilevel/lmm.py": "8d5b7a81727d29767d7cbe8db63ee7ea171fbee9904b916d90b65b0850e8072e",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
@@ -1169,7 +1170,7 @@
    "result_sha256": "a4bc2c81a543e4d4b865eca09d3115a35f66f56e2d2f708a652e7154d0bf7cbc"
   },
   "26_glmm_logit": {
-   "seconds": 1.78,
+   "seconds": 1.71,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1181,9 +1182,10 @@
     "src/statspai/_result_serialize.py": "2054621c1fa8bf3d7a0c31f2b84b22a9bc1b2a0d1ee6d454b5c17a8833a02842",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
     "src/statspai/core/_term_names.py": "a0bf7d166ebf0dad1caf25e73236be9132d067f4bc4dc4fb1df0c42b3c83755d",
+    "src/statspai/core/_units.py": "477550977bc124171d36d01d15398f5a5fec2e3ad778540469820f783a6eff10",
     "src/statspai/core/utils.py": "ac7bf77f06d1876a7f81877557bd56ad4da16b702f965160b1a3af7115cd73d9",
     "src/statspai/multilevel/__init__.py": "fa0761225e954420c62b7e5e94e97f410c5857a35af8920dd2647155c49a8697",
-    "src/statspai/multilevel/_core.py": "94e1152ded43ddb62402e9505d130805f380c7ef8e553c4bbd702af2aa608d83",
+    "src/statspai/multilevel/_core.py": "f51237dd8a587d5e74043b4f099c4a5e25ec0ed465cc9f09de7ba5dc5bfaff11",
     "src/statspai/multilevel/_formula.py": "0906c6a2768d50766be3939ffca2554c46486879341bb2a774a0cb5fcdd7ec90",
     "src/statspai/multilevel/_glmm_grad.py": "216324b216484ff55cbbaec35c8f4322638d03821fdb1445dcfec5d688fa9129",
     "src/statspai/multilevel/_glmm_links.py": "e02a60e37d9387bdc6f19dc50ba7189ccf21f81c5e488513de6ccf0b3f7526cc",
@@ -1191,14 +1193,14 @@
     "src/statspai/multilevel/_glmm_robust.py": "8cc44d130290b5afa59c4b4f76c21d64f9255336155611d31119a3c157d6d638",
     "src/statspai/multilevel/_lmm_optim.py": "e9289bc25307a6f363ec6cdb138234a551eb4b7da7815bd85ab633077ea3b554",
     "src/statspai/multilevel/_lmm_resid.py": "b9367f0c997a1048495a37d0c56e705da4af46dc92a955f19904b564fd88e55a",
-    "src/statspai/multilevel/_ordinal.py": "9d02b33bfd667697c1c9305dbac9b4ab2aa38db4a793bb34e49ec14691b5fe18",
+    "src/statspai/multilevel/_ordinal.py": "4798ae621b6e739bf8e8f8c06f5d633ccb9421416e7b7680e88b2908703317c0",
     "src/statspai/multilevel/_ordinal_model.py": "28cb4abd899f09cf4ab38e977f53b974142a5af179cdba34904c9f74d39f0ef5",
     "src/statspai/multilevel/_ranef_system.py": "baf627fce4b62126d22b140f6bc790a059f2970fec48c626e4d12e15b8bab411",
     "src/statspai/multilevel/_term_synonyms.py": "c09bd4124ee6acac7cab6e89ad7e3b1f8fb39b1bd18f992f3623f725fe982b5f",
-    "src/statspai/multilevel/_xtpoisson_re.py": "c08aadbce5dff70b0d0db4f6973d2cbe482f9263879447ae5d2f35e19a07025c",
+    "src/statspai/multilevel/_xtpoisson_re.py": "dd92c3f27d50f359c4b097fa7584d8db3d05bcc51414ed236a4937b53f510ca5",
     "src/statspai/multilevel/comparison.py": "b2c392fa1c1ce89c82b770c7ea6e2eee2204cc3019c9342745e3af89e9c507d1",
     "src/statspai/multilevel/diagnostics.py": "9ad63ef4c32a65ea8a64c000c1d18e2d61955bf2476b90040a40461b1e1abc76",
-    "src/statspai/multilevel/glmm.py": "d52c37339d8f743f999a9570f1fc0207af0ea1d583c94b6d426fdccac9f51b26",
+    "src/statspai/multilevel/glmm.py": "2dad635f58be4f03457243395e483da7af57f27759b6b7860c6cdca0ef06e93a",
     "src/statspai/multilevel/lmm.py": "8d5b7a81727d29767d7cbe8db63ee7ea171fbee9904b916d90b65b0850e8072e",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
@@ -1212,7 +1214,7 @@
    "result_sha256": "a1fac22fe13d5786122f5e0e899e02e48ae5083a02b7ee447328d101d36b4686"
   },
   "27_glmm_aghq": {
-   "seconds": 1.96,
+   "seconds": 1.79,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1224,9 +1226,10 @@
     "src/statspai/_result_serialize.py": "2054621c1fa8bf3d7a0c31f2b84b22a9bc1b2a0d1ee6d454b5c17a8833a02842",
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
     "src/statspai/core/_term_names.py": "a0bf7d166ebf0dad1caf25e73236be9132d067f4bc4dc4fb1df0c42b3c83755d",
+    "src/statspai/core/_units.py": "477550977bc124171d36d01d15398f5a5fec2e3ad778540469820f783a6eff10",
     "src/statspai/core/utils.py": "ac7bf77f06d1876a7f81877557bd56ad4da16b702f965160b1a3af7115cd73d9",
     "src/statspai/multilevel/__init__.py": "fa0761225e954420c62b7e5e94e97f410c5857a35af8920dd2647155c49a8697",
-    "src/statspai/multilevel/_core.py": "94e1152ded43ddb62402e9505d130805f380c7ef8e553c4bbd702af2aa608d83",
+    "src/statspai/multilevel/_core.py": "f51237dd8a587d5e74043b4f099c4a5e25ec0ed465cc9f09de7ba5dc5bfaff11",
     "src/statspai/multilevel/_formula.py": "0906c6a2768d50766be3939ffca2554c46486879341bb2a774a0cb5fcdd7ec90",
     "src/statspai/multilevel/_glmm_grad.py": "216324b216484ff55cbbaec35c8f4322638d03821fdb1445dcfec5d688fa9129",
     "src/statspai/multilevel/_glmm_links.py": "e02a60e37d9387bdc6f19dc50ba7189ccf21f81c5e488513de6ccf0b3f7526cc",
@@ -1234,14 +1237,14 @@
     "src/statspai/multilevel/_glmm_robust.py": "8cc44d130290b5afa59c4b4f76c21d64f9255336155611d31119a3c157d6d638",
     "src/statspai/multilevel/_lmm_optim.py": "e9289bc25307a6f363ec6cdb138234a551eb4b7da7815bd85ab633077ea3b554",
     "src/statspai/multilevel/_lmm_resid.py": "b9367f0c997a1048495a37d0c56e705da4af46dc92a955f19904b564fd88e55a",
-    "src/statspai/multilevel/_ordinal.py": "9d02b33bfd667697c1c9305dbac9b4ab2aa38db4a793bb34e49ec14691b5fe18",
+    "src/statspai/multilevel/_ordinal.py": "4798ae621b6e739bf8e8f8c06f5d633ccb9421416e7b7680e88b2908703317c0",
     "src/statspai/multilevel/_ordinal_model.py": "28cb4abd899f09cf4ab38e977f53b974142a5af179cdba34904c9f74d39f0ef5",
     "src/statspai/multilevel/_ranef_system.py": "baf627fce4b62126d22b140f6bc790a059f2970fec48c626e4d12e15b8bab411",
     "src/statspai/multilevel/_term_synonyms.py": "c09bd4124ee6acac7cab6e89ad7e3b1f8fb39b1bd18f992f3623f725fe982b5f",
-    "src/statspai/multilevel/_xtpoisson_re.py": "c08aadbce5dff70b0d0db4f6973d2cbe482f9263879447ae5d2f35e19a07025c",
+    "src/statspai/multilevel/_xtpoisson_re.py": "dd92c3f27d50f359c4b097fa7584d8db3d05bcc51414ed236a4937b53f510ca5",
     "src/statspai/multilevel/comparison.py": "b2c392fa1c1ce89c82b770c7ea6e2eee2204cc3019c9342745e3af89e9c507d1",
     "src/statspai/multilevel/diagnostics.py": "9ad63ef4c32a65ea8a64c000c1d18e2d61955bf2476b90040a40461b1e1abc76",
-    "src/statspai/multilevel/glmm.py": "d52c37339d8f743f999a9570f1fc0207af0ea1d583c94b6d426fdccac9f51b26",
+    "src/statspai/multilevel/glmm.py": "2dad635f58be4f03457243395e483da7af57f27759b6b7860c6cdca0ef06e93a",
     "src/statspai/multilevel/lmm.py": "8d5b7a81727d29767d7cbe8db63ee7ea171fbee9904b916d90b65b0850e8072e",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656"
    },
@@ -1255,7 +1258,7 @@
    "result_sha256": "7ecc82a32f64eec8485063f79b809f45b79da33ff9de40e15a9ca034fdee2914"
   },
   "28_frontier": {
-   "seconds": 0.95,
+   "seconds": 1.73,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1268,10 +1271,11 @@
     "src/statspai/core/_label_guard.py": "1181e3a43fcf2477990522b04cf120fca9b76f781d05d12d69eb5186ad335652",
     "src/statspai/core/_projection.py": "2ec048c80a22ec58280c4e6a7aac1ed32579eeb664fc49bf013c56194a53c599",
     "src/statspai/core/_term_names.py": "a0bf7d166ebf0dad1caf25e73236be9132d067f4bc4dc4fb1df0c42b3c83755d",
+    "src/statspai/core/_units.py": "477550977bc124171d36d01d15398f5a5fec2e3ad778540469820f783a6eff10",
     "src/statspai/core/results.py": "0e862ee6f47f37d6a425a2645c59a0200c902e36f5c43eae86943409724395e1",
     "src/statspai/core/utils.py": "ac7bf77f06d1876a7f81877557bd56ad4da16b702f965160b1a3af7115cd73d9",
-    "src/statspai/frontier/_core.py": "7da444af9cca9b110e90df198b2512d24fef00bbcfe2b848af7d89392de7ade6",
-    "src/statspai/frontier/sfa.py": "936744debf7f332fb8d7b582153d2316a98a1d624c1ad55deac4ea73d7ff4106",
+    "src/statspai/frontier/_core.py": "25a2e668b5d971fa1dccb456ae1af474112e1a2fa7fefc0697c1c299b0175631",
+    "src/statspai/frontier/sfa.py": "b0c42c647aabe5e644683575c2abb7dc5108d89adb6becaf53cb9139ca505db6",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa"
    },
@@ -1285,7 +1289,7 @@
    "result_sha256": "07173a64a8af27fb1f54130b0425228a6c07383283118c4cc945736948587acd"
   },
   "29_panel_sfa": {
-   "seconds": 0.96,
+   "seconds": 1.75,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1296,11 +1300,12 @@
     "src/statspai/core/_diag_keys.py": "ec7a0475b80c739d8c78714b73ae2acce90b167f04d6f58ec3a6241bbf347b56",
     "src/statspai/core/_label_guard.py": "1181e3a43fcf2477990522b04cf120fca9b76f781d05d12d69eb5186ad335652",
     "src/statspai/core/_term_names.py": "a0bf7d166ebf0dad1caf25e73236be9132d067f4bc4dc4fb1df0c42b3c83755d",
+    "src/statspai/core/_units.py": "477550977bc124171d36d01d15398f5a5fec2e3ad778540469820f783a6eff10",
     "src/statspai/core/results.py": "0e862ee6f47f37d6a425a2645c59a0200c902e36f5c43eae86943409724395e1",
     "src/statspai/core/utils.py": "ac7bf77f06d1876a7f81877557bd56ad4da16b702f965160b1a3af7115cd73d9",
-    "src/statspai/frontier/_core.py": "7da444af9cca9b110e90df198b2512d24fef00bbcfe2b848af7d89392de7ade6",
-    "src/statspai/frontier/panel.py": "0f52ef22d21a07ef90e31587003207c8e3c464faf8d8d2d11f9e6e0203b948f2",
-    "src/statspai/frontier/sfa.py": "936744debf7f332fb8d7b582153d2316a98a1d624c1ad55deac4ea73d7ff4106",
+    "src/statspai/frontier/_core.py": "25a2e668b5d971fa1dccb456ae1af474112e1a2fa7fefc0697c1c299b0175631",
+    "src/statspai/frontier/panel.py": "031734bf7976ab423a87fc8b8ed80f9ac6adcfca3bec6eba220dc7e15000c2c4",
+    "src/statspai/frontier/sfa.py": "b0c42c647aabe5e644683575c2abb7dc5108d89adb6becaf53cb9139ca505db6",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa"
    },
@@ -1760,7 +1765,7 @@
    "result_sha256": "add80fa145ca87fd9888b88d5f1461636473949b1b65c604f5ccfa3ede9a04bf"
   },
   "37_ppmlhdfe": {
-   "seconds": 0.87,
+   "seconds": 1.61,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -1777,7 +1782,7 @@
     "src/statspai/core/utils.py": "ac7bf77f06d1876a7f81877557bd56ad4da16b702f965160b1a3af7115cd73d9",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa",
-    "src/statspai/regression/count.py": "e596546bc31eccad2efdfec6f642dd1d8311befbd67b3388df727777ff7cb29a"
+    "src/statspai/regression/count.py": "d68e9d5e050b2fb02fd8a8b5017b96826b73d0f48849d8c09f270779c4f96047"
    },
    "dependency_versions": {
     "numpy": "2.4.6",
@@ -1978,7 +1983,7 @@
    "result_sha256": "2005f2debfedb438aeb79c91a02781dff8c5c472fea6de61e3d50312c9dac9ef"
   },
   "42_nbreg": {
-   "seconds": 0.92,
+   "seconds": 1.5,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2014,7 +2019,7 @@
     "src/statspai/regression/_count_vce.py": "b7633020bf966bc7ecbeb065b9145fe3b2f418cd72f88ebde2cf64d163c61b8d",
     "src/statspai/regression/_nb_loglik.py": "9fa13dc82b14188720cce13b855308c8d8a57d0b108d984e4051436f8f3ddad5",
     "src/statspai/regression/_negbin.py": "8cee3ba93ac329dff63a76e3b68d2342f0bdbb7a9077f02e356561dd0a6884d4",
-    "src/statspai/regression/count.py": "e596546bc31eccad2efdfec6f642dd1d8311befbd67b3388df727777ff7cb29a"
+    "src/statspai/regression/count.py": "d68e9d5e050b2fb02fd8a8b5017b96826b73d0f48849d8c09f270779c4f96047"
    },
    "dependency_versions": {
     "numpy": "2.4.6",
@@ -2155,7 +2160,7 @@
    "result_sha256": "0528240c4eda202d6057c087283e7529e16fed99533e8ec9d19603a24b2b0927"
   },
   "47_ppmlhdfe_3fe": {
-   "seconds": 1.28,
+   "seconds": 1.81,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2190,7 +2195,7 @@
     "src/statspai/panel/_hdfe_kernels.py": "2532caba720a62e1ef59514643b48b383077afa755d09fed94b02f1dc5139703",
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa",
-    "src/statspai/regression/count.py": "e596546bc31eccad2efdfec6f642dd1d8311befbd67b3388df727777ff7cb29a",
+    "src/statspai/regression/count.py": "d68e9d5e050b2fb02fd8a8b5017b96826b73d0f48849d8c09f270779c4f96047",
     "src/statspai/utils/_torch_device.py": "15da3684b384d33bff1e3dde30b75a960f1bb894f27e8aa05f72e46f301abca1"
    },
    "dependency_versions": {
@@ -2680,7 +2685,7 @@
    "result_sha256": "74ec7ceaa04be47bda31dabf3df79474050dc4ee8095fcc9b4456d726bff9b83"
   },
   "58_poisson": {
-   "seconds": 0.9,
+   "seconds": 1.29,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2714,7 +2719,7 @@
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa",
     "src/statspai/regression/_count_null.py": "553b05f0d8470255a81ac6bffb0faaa02cc8306624b0cb3d6b69ddc116851461",
     "src/statspai/regression/_count_vce.py": "b7633020bf966bc7ecbeb065b9145fe3b2f418cd72f88ebde2cf64d163c61b8d",
-    "src/statspai/regression/count.py": "e596546bc31eccad2efdfec6f642dd1d8311befbd67b3388df727777ff7cb29a"
+    "src/statspai/regression/count.py": "d68e9d5e050b2fb02fd8a8b5017b96826b73d0f48849d8c09f270779c4f96047"
    },
    "dependency_versions": {
     "numpy": "2.4.6",
@@ -2789,7 +2794,7 @@
    "result_sha256": "df787e8ca6670fbb9898fe24d1c3b68cbb8a2095f2684c3b80b08bf3804feafc"
   },
   "61_betareg": {
-   "seconds": 0.92,
+   "seconds": 1.31,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2800,6 +2805,7 @@
     "src/statspai/core/_call_record.py": "412828f189e4fa702faaf23e69610ae8dc1fdf18e33069ca0210436ed50b65fb",
     "src/statspai/core/_diag_keys.py": "ec7a0475b80c739d8c78714b73ae2acce90b167f04d6f58ec3a6241bbf347b56",
     "src/statspai/core/_term_names.py": "a0bf7d166ebf0dad1caf25e73236be9132d067f4bc4dc4fb1df0c42b3c83755d",
+    "src/statspai/core/_units.py": "477550977bc124171d36d01d15398f5a5fec2e3ad778540469820f783a6eff10",
     "src/statspai/core/_vcov.py": "3053a156e479e849627e62079e83352749664a19930fc1dee830a3254d9f4413",
     "src/statspai/core/_vcov_spec.py": "a6219c3a5ac25c2b07149a3ba4dac968803b3853f301ed66383e2a2c4a62894f",
     "src/statspai/core/results.py": "0e862ee6f47f37d6a425a2645c59a0200c902e36f5c43eae86943409724395e1",
@@ -2807,7 +2813,7 @@
     "src/statspai/plots/__init__.py": "ff2da7ad7e31cf5248d0a1b7ee5284d2256608c9001fd105dbd4de0547b3d656",
     "src/statspai/postestimation/_covariance.py": "ee2dfe155e3d9e4bbb3fe33435a506af7a71539b25a3d57d8fda13793be7fbaa",
     "src/statspai/regression/_optim_helpers.py": "0698217fc65539443ba82f70897f6b61e0cb4dfc306186ae5121663b64c307ef",
-    "src/statspai/regression/fracreg.py": "e4b3fbd6b0da662436cf02465ab633215bd7f64b36803ce06dd9710636262523"
+    "src/statspai/regression/fracreg.py": "29dec4e622ad30d846fe2fca98bd8c58b61a962d8298c8de91c1623ad604296c"
    },
    "dependency_versions": {
     "numpy": "2.4.6",
@@ -2851,7 +2857,7 @@
    "result_sha256": "21e8be741b69f2f26fb814e0ce366987029c1eb03d53f28ea3f9a2fe0bbb9189"
   },
   "63_zip": {
-   "seconds": 0.98,
+   "seconds": 1.42,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2875,7 +2881,7 @@
     "src/statspai/regression/_zi_design.py": "63ec34810b6fef3a892724a44f8a526416dfae701955f16ec4e13c09ee96300a",
     "src/statspai/regression/_zi_predict.py": "aa40df1a6cc342c2b4899d376f24c62e7702772c6232729eb5b98b7c6a5d8b4e",
     "src/statspai/regression/_zi_starts.py": "b5b21c40b7cd35f462ab17ec7f5766d25d9b740f24ac42dda54c6565ac4af8c4",
-    "src/statspai/regression/count.py": "e596546bc31eccad2efdfec6f642dd1d8311befbd67b3388df727777ff7cb29a",
+    "src/statspai/regression/count.py": "d68e9d5e050b2fb02fd8a8b5017b96826b73d0f48849d8c09f270779c4f96047",
     "src/statspai/regression/zeroinflated.py": "9f4b08547b92bcd137c17f5d5cbf81b11730fc8695a4405e72742844b5b265b6"
    },
    "dependency_versions": {
@@ -2888,7 +2894,7 @@
    "result_sha256": "924677d27285a283340c25a93687e57c2fcfd38d1b7f1ecd426ec84a3804cb48"
   },
   "64_zinb": {
-   "seconds": 1.25,
+   "seconds": 1.95,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -2914,7 +2920,7 @@
     "src/statspai/regression/_zi_design.py": "63ec34810b6fef3a892724a44f8a526416dfae701955f16ec4e13c09ee96300a",
     "src/statspai/regression/_zi_predict.py": "aa40df1a6cc342c2b4899d376f24c62e7702772c6232729eb5b98b7c6a5d8b4e",
     "src/statspai/regression/_zi_starts.py": "b5b21c40b7cd35f462ab17ec7f5766d25d9b740f24ac42dda54c6565ac4af8c4",
-    "src/statspai/regression/count.py": "e596546bc31eccad2efdfec6f642dd1d8311befbd67b3388df727777ff7cb29a",
+    "src/statspai/regression/count.py": "d68e9d5e050b2fb02fd8a8b5017b96826b73d0f48849d8c09f270779c4f96047",
     "src/statspai/regression/zeroinflated.py": "9f4b08547b92bcd137c17f5d5cbf81b11730fc8695a4405e72742844b5b265b6"
    },
    "dependency_versions": {
@@ -4010,7 +4016,7 @@
    "result_sha256": "7b0323eacffa8c1c99eeb5b09bcb1f44be06199eacc05667b13b0cd085574939"
   },
   "91_biprobit": {
-   "seconds": 2.57,
+   "seconds": 3.83,
    "error": null,
    "boundary_calls": [],
    "packages": [],
@@ -4051,7 +4057,7 @@
     "src/statspai/regression/_design_rows.py": "0a456ae5f5702238d60cc8aa16fefd5021af2230c1a626f1066c452e26895c10",
     "src/statspai/regression/_optim_helpers.py": "0698217fc65539443ba82f70897f6b61e0cb4dfc306186ae5121663b64c307ef",
     "src/statspai/regression/logit_probit.py": "cf17b305810854c49e5a067fd143a3ef97b829833041b4e76128e5ef48ff33f3",
-    "src/statspai/regression/selection.py": "80110209d5cfc3f77c456d49d599826a28ef81de16b077a581a070df0d3c630c"
+    "src/statspai/regression/selection.py": "5d19693cd7fa1b8a369480309c2063b34ec309b1a79bf010e51edbaed5604d9d"
    },
    "dependency_versions": {
     "numpy": "2.4.6",

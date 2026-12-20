@@ -40,6 +40,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ..core._units import column_scales, unit_scale
+
 
 def diagnose(
     data: pd.DataFrame,
@@ -192,6 +194,13 @@ def reset_test(
     dict
         ``'statistic'`` (F), ``'df1'``, ``'df2'``, ``'pvalue'``.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The statistic no longer depends on the units of the data. For an
+        outcome in the thousands least squares dropped columns of the auxiliary
+        regression and the F statistic was wrong.
+
     References
     ----------
     Ramsey, J.B. (1969). *JRSS-B*, 31(2), 350-371. [@ramsey1969tests]
@@ -217,6 +226,7 @@ def reset_test(
     df = data[[y] + x].dropna()
     Y = df[y].values
     X = np.column_stack([np.ones(len(df))] + [df[v].values for v in x])
+    X = X / column_scales(X)
     n, k = X.shape
     beta = np.linalg.lstsq(X, Y, rcond=None)[0]
     resid = Y - X @ beta
@@ -297,7 +307,12 @@ def _reset_test(
     Y: Any, X: Any, resid: Any, yhat: Any, n: int, k: int, powers: int = 3
 ) -> Dict[str, Any]:
     """Ramsey RESET test."""
-    # Augmented model: add yhat², yhat³, ...
+    # Augmented model: add yhat², yhat³, ... The F statistic does not depend
+    # on the units of the columns, but least squares drops columns that are
+    # tiny next to the largest one, and powers of yhat spread those units.
+    units = column_scales(X)
+    X = X / units
+    yhat = yhat / unit_scale(float(np.sqrt(np.mean(yhat**2))), 2.0**-4, 2.0**4)
     X_aug_cols = [X]
     for p in range(2, powers + 1):
         X_aug_cols.append((yhat**p).reshape(-1, 1))
