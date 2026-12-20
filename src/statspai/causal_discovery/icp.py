@@ -22,11 +22,13 @@ Notes
 -----
 This implementation performs a **level-alpha** subset search. The
 invariance of a subset is tested on the residuals of the pooled
-regression, for equal means and equal variances across environments. Two
-versions of that test are available (``test=``): a one-way analysis of
+regression. The linear method tests equal means and equal variances across
+environments, in one of two versions (``test=``): a one-way analysis of
 variance with Levene's test, the default, and the environment-against-
 the-rest t and F tests of Peters et al.'s approximate method, which is
-what R ``InvariantCausalPrediction::ICP(test = "normal")`` computes. For
+what R ``InvariantCausalPrediction::ICP(test = "normal")`` computes. The
+nonlinear method is the invariant residual distribution test of Heinze-Deml
+et al. with a generalized additive model, in :mod:`._icp_nonlinear`. For
 large p, pass ``max_subset_size`` < p to keep runtime tractable.
 """
 
@@ -34,7 +36,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import combinations
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -64,9 +66,14 @@ class ICPResult(ResultProtocolMixin):
         coefficient: the union, over the accepted subsets, of the OLS
         interval at level ``1 - alpha/2`` (normal quantile), as R
         ``InvariantCausalPrediction::ICP`` reports ``ConfInt``. It follows
-        ``alpha``.
+        ``alpha``. Empty when the regression is a GAM, whose curves have no
+        single coefficient.
     method : str
         ``"linear"`` or ``"nonlinear"``.
+    regression : str
+        ``"linear"`` (pooled least squares) or ``"gam"``.
+    test : str
+        The test applied to the residuals.
 
     Examples
     --------
@@ -93,6 +100,8 @@ class ICPResult(ResultProtocolMixin):
     alpha: float
     coefficients: dict[str, tuple[float, float]]  # var -> (lo, hi) CI
     method: str
+    regression: str = "linear"
+    test: str = "anova"
 
     def summary(self) -> str:
         if not self.accepted_subsets:
@@ -109,8 +118,10 @@ class ICPResult(ResultProtocolMixin):
         lines = [
             f"ICP (method={self.method}, alpha={self.alpha}) -- "
             f"plausible parents of Y: {sorted(self.parents)}",
-            "Confidence intervals for parent coefficients:",
+            f"Residuals of a pooled {self.regression} fit, test={self.test!r}",
         ]
+        if self.coefficients:
+            lines.append("Confidence intervals for parent coefficients:")
         for v, (lo, hi) in self.coefficients.items():
             lines.append(f"  {v}: [{lo:.3f}, {hi:.3f}]")
         lines.append(
@@ -132,7 +143,9 @@ def icp(
     alpha: float = 0.05,
     method: str = "linear",
     max_subset_size: int | None = None,
-    test: str = "anova",
+    test: Literal["anova", "normal", "ks", "levene_wilcoxon"] | None = None,
+    regression: Literal["gam", "linear"] | None = None,
+    gam_k: int = 10,
 ) -> ICPResult:
     """Infer the direct parents of ``y`` via Invariant Causal Prediction.
 
@@ -153,34 +166,61 @@ def icp(
         correction for the number of subsets is applied (as in R
         ``InvariantCausalPrediction::ICP``).
     method : {"linear", "nonlinear"}, default "linear"
-        Linear uses F-test on residual distributions; ``nonlinear``
-        compares the whole residual distribution across environments with
-        two-sample Kolmogorov-Smirnov tests (every pair of environments,
-        exact p-value, Bonferroni over the pairs), in the spirit of the
-        invariant residual distribution test of Heinze-Deml et al. 2018.
-        The residuals are those of the same pooled least-squares fit as
-        the linear method, not of a nonlinear regression: with a
-        nonlinear response the true parent set can be rejected, and
-        R ``nonlinearICP`` (which fits a GAM or a random forest) can
-        accept other sets.
+        ``"linear"`` regresses ``y`` on the subset by pooled least squares
+        and compares the means and variances of the residuals across
+        environments. ``"nonlinear"`` is the invariant residual distribution
+        test of Heinze-Deml et al. (2018): a pooled generalized additive
+        model, then a test that the residuals have one distribution in all
+        environments. See Notes.
     max_subset_size : int, optional
         Cap on the cardinality of subsets tested. Default: min(p, 6).
-    test : {"anova", "normal"}, default "anova"
-        Invariance test of the linear method, on the residuals of the
-        pooled least-squares fit. ``"anova"`` compares all environments at
-        once: a one-way analysis of variance for the means and Levene's
-        test for the variances, the smaller p-value doubled. ``"normal"``
-        compares each environment with the rest: Welch's t test for the
-        means and the two-sided F test for the variances, the smallest
-        p-value multiplied by ``2 * (K - 1)`` for ``K`` environments. The
-        second is the approximate test of Peters et al. (2016) as R
-        ``InvariantCausalPrediction::ICP(test = "normal")`` runs it, and
-        with it the accepted sets and the intervals are that function's.
-        Ignored by ``method="nonlinear"``.
+    test : {"anova", "normal", "ks", "levene_wilcoxon"}, optional
+        Test of the residuals. For the linear method, ``"anova"`` (its
+        default) compares all environments at once: a one-way analysis of
+        variance for the means and Levene's test for the variances, the
+        smaller p-value doubled. ``"normal"`` compares each environment with
+        the rest: Welch's t test for the means and the two-sided F test for
+        the variances, the smallest p-value multiplied by ``2 * (K - 1)`` for
+        ``K`` environments. The second is the approximate test of Peters et
+        al. (2016) as R ``InvariantCausalPrediction::ICP(test = "normal")``
+        runs it, and with it the accepted sets and the intervals are that
+        function's.
+
+        For the nonlinear method, ``"ks"`` (its default) compares each
+        environment with the rest by the two-sample Kolmogorov-Smirnov test
+        and multiplies the smallest p-value by ``K`` (by one when ``K = 2``).
+        ``"levene_wilcoxon"`` does the same with the Wilcoxon rank-sum test,
+        adds Levene's test around the means, and doubles the smaller of the
+        two p-values. It is the default of R ``nonlinearICP`` and sees only
+        location and spread.
+    regression : {"gam", "linear"}, optional
+        Regression of the nonlinear method. ``"gam"`` (its default) is the
+        additive model ``s(x1) + s(x2) + ...`` with thin plate splines and
+        generalized cross-validation, as R ``mgcv::gam`` fits it by default.
+        A predictor with fewer distinct values than ``gam_k`` enters as one
+        indicator per value. ``"linear"`` is pooled least squares.
+    gam_k : int, default 10
+        Basis functions of each smooth.
 
     Returns
     -------
     ICPResult
+
+    Notes
+    -----
+    The guarantee needs the regression to contain the truth. If ``y`` is a
+    nonlinear function of its parents, the residuals of a linear fit differ
+    across environments even for the true parent set, which is then rejected.
+    The additive model covers nonlinear main effects and no interaction
+    between predictors. The noise must be additive with a distribution that
+    does not depend on the predictors.
+
+    .. versionchanged:: 1.61.0
+        ``method="nonlinear"`` fits an additive model. It used least squares,
+        which is now ``regression="linear"``. With three or more environments
+        the Kolmogorov-Smirnov test compares each with the rest (Algorithm 5
+        of the paper) instead of every pair. ``coefficients`` is empty for
+        the additive model.
 
     Examples
     --------
@@ -216,14 +256,12 @@ def icp(
     from ._data import check_alpha
 
     check_alpha(alpha, "icp")
-    if test not in ("anova", "normal"):
-        from ..exceptions import MethodIncompatibility
+    test_used, regression_used = _resolve_options(method, test, regression)
+    _require_finite(X, y)
+    if method == "nonlinear":
+        from ._icp_nonlinear import ResidualTester
 
-        raise MethodIncompatibility(
-            f"icp: test={test!r} is not available.",
-            recovery_hint="Use test='anova' or test='normal'.",
-            diagnostics={"test": test},
-        )
+        tester = ResidualTester(X, y, env, regression_used, test_used, gam_k)
     # Each subset is tested at alpha. Through 1.41 alpha was divided by
     # 2**p - 1, so adding pure-noise predictors made the test of every
     # subset stricter and the true parent dropped out of the intersection.
@@ -241,15 +279,21 @@ def icp(
     for k in candidate_sizes:
         for subset in combinations(cols, k):
             S = frozenset(subset)
-            pval, reason = _invariance_test(
-                X[list(subset)].to_numpy(), y, env, method=method, test=test
-            )
+            if method == "nonlinear":
+                pval, reason = tester.pvalue(subset)
+            else:
+                pval, reason = _invariance_test(
+                    X[list(subset)].to_numpy(), y, env, method=method, test=test_used
+                )
             if pval >= per_subset_alpha:
                 accepted.append(S)
             else:
                 rejection[S] = (
                     f"pval={pval:.4g} < alpha={per_subset_alpha:.2g}: " f"{reason}"
                 )
+
+    if method == "nonlinear":
+        tester.report()
 
     if not accepted:
         return ICPResult(
@@ -259,6 +303,8 @@ def icp(
             alpha=alpha,
             coefficients={},
             method=method,
+            regression=regression_used,
+            test=test_used,
         )
 
     parents = set.intersection(*(set(s) for s in accepted))
@@ -269,7 +315,7 @@ def icp(
     # confidence intervals. Through 1.41 this was a fixed 95% interval
     # from the fit on the parents alone, whatever alpha was.
     coefficients: dict[str, tuple[float, float]] = {}
-    if parents:
+    if parents and regression_used == "linear":
         z = float(stats.norm.ppf(1 - alpha / 4))
         for S in accepted:
             names = sorted(S)
@@ -300,7 +346,58 @@ def icp(
         alpha=alpha,
         coefficients=coefficients,
         method=method,
+        regression=regression_used,
+        test=test_used,
     )
+
+
+_TESTS = {"linear": ("anova", "normal"), "nonlinear": ("ks", "levene_wilcoxon")}
+_REGRESSIONS = {"linear": ("linear",), "nonlinear": ("gam", "linear")}
+
+
+def _resolve_options(
+    method: str, test: str | None, regression: str | None
+) -> tuple[str, str]:
+    """The test and the regression in force; the first listed is the default."""
+    from ..exceptions import MethodIncompatibility
+
+    if method not in _TESTS:
+        raise MethodIncompatibility(
+            f"Unknown ICP method: {method!r}",
+            recovery_hint="Use method='linear' or method='nonlinear'.",
+            diagnostics={"method": method},
+        )
+    used = []
+    for name, value, table in (
+        ("test", test, _TESTS),
+        ("regression", regression, _REGRESSIONS),
+    ):
+        choices = table[method]
+        if value is not None and value not in choices:
+            raise MethodIncompatibility(
+                f"icp: {name}={value!r} is not available for method={method!r}.",
+                recovery_hint=f"Use {name}= one of {list(choices)}.",
+                diagnostics={name: value, "method": method},
+            )
+        used.append(choices[0] if value is None else value)
+    return used[0], used[1]
+
+
+def _require_finite(X: pd.DataFrame, y: np.ndarray) -> None:
+    """Refuse missing values: every subset is tested on the same rows."""
+    numeric = X.select_dtypes(include=[np.number, bool])
+    bad = [str(c) for c in numeric if not np.isfinite(numeric[c].astype(float)).all()]
+    if bad or not np.isfinite(y).all():
+        from ..exceptions import MethodIncompatibility
+
+        raise MethodIncompatibility(
+            "icp: missing or infinite values in "
+            + ", ".join(bad + ([] if np.isfinite(y).all() else ["y"]))
+            + ".",
+            recovery_hint="Drop the incomplete rows first, from X, y and "
+            "environment together.",
+            diagnostics={"columns": bad},
+        )
 
 
 def _invariance_test(
@@ -351,18 +448,6 @@ def _invariance_test(
         # Bonferroni for two sub-tests:
         return float(min(1.0, 2.0 * p)), "mean/variance invariance"
 
-    if method == "nonlinear":
-        from scipy.stats import ks_2samp
-
-        groups = [resid[env == e] for e in env_labels]
-        worst_p = 1.0
-        for i in range(len(groups)):
-            for j in range(i + 1, len(groups)):
-                _, pij = ks_2samp(groups[i], groups[j])
-                worst_p = min(worst_p, pij)
-        m = len(groups) * (len(groups) - 1) / 2
-        return float(min(1.0, m * worst_p)), "K-S residual invariance"
-
     raise ValueError(f"Unknown ICP method: {method!r}")
 
 
@@ -373,19 +458,48 @@ def nonlinear_icp(
     alpha: float = 0.05,
     **kw: Any,
 ) -> ICPResult:
-    """Alias for ``icp(..., method='nonlinear')`` -- Heinze-Deml et al. 2018.
+    """Invariant causal prediction for nonlinear models.
 
-    The nonlinear variant swaps the linear mean/variance invariance test for
-    a two-sample Kolmogorov-Smirnov test on the residual distributions, so it
-    detects departures from invariance beyond the first two moments.
+    ``icp(..., method="nonlinear")``: the invariant residual distribution
+    test of Heinze-Deml, Peters and Meinshausen (2018). For every subset of
+    the predictors a generalized additive model is fitted to the pooled data,
+    and the subset is accepted if the residuals have the same distribution in
+    all environments. The parents are the predictors common to all accepted
+    subsets.
 
-    The regression itself stays the pooled least-squares fit; no nonlinear
-    regression is run. This is therefore not the procedure of R
-    ``nonlinearICP``, which estimates the regression function with a GAM or
-    a random forest before testing the residuals. When the response is
-    nonlinear in its parents the linear residuals are not invariant, the
-    true parent set can be rejected, and the result is not guaranteed to
-    be a subset of the parents.
+    Parameters
+    ----------
+    X : pd.DataFrame | np.ndarray
+        Predictor matrix (n, p).
+    y : array-like
+        Response vector.
+    environment : array-like
+        Environment label of each row, at least two.
+    alpha : float, default 0.05
+        Level of each subset's test.
+    **kw
+        ``regression``, ``test``, ``gam_k`` and ``max_subset_size`` of
+        :func:`icp`.
+
+    Returns
+    -------
+    ICPResult
+
+    Notes
+    -----
+    With ``test="ks"`` (default) and ``test="levene_wilcoxon"`` this is R
+    ``nonlinearICP`` with a GAM and ``ksResidualDistributions`` or
+    ``leveneAndWilcoxResidualDistributions``. The package's default is the
+    second. Its Kolmogorov-Smirnov p-value is the asymptotic one; the exact
+    one is used here up to 10,000 rows. The random forest the package offers
+    in place of the GAM is not available.
+
+    .. versionchanged:: 1.61.0
+        Fits an additive model instead of a straight line, see :func:`icp`.
+
+    References
+    ----------
+    [@heinzedeml2018invariant]
 
     Examples
     --------
@@ -393,14 +507,19 @@ def nonlinear_icp(
     >>> import numpy as np
     >>> import pandas as pd
     >>> rng = np.random.default_rng(0)
-    >>> n = 400
-    >>> env = np.r_[np.zeros(n // 2, dtype=int), np.ones(n // 2, dtype=int)]
-    >>> x1 = 3.0 * env + rng.normal(size=n)
-    >>> y = 1.5 * x1 + rng.normal(size=n)
-    >>> x2 = y + rng.normal(size=n)
+    >>> n = 600
+    >>> env = np.repeat([0, 1], n // 2)
+    >>> x1 = (1 + env) * rng.normal(size=n)  # spread doubles in env 1
+    >>> y = x1**2 + rng.normal(size=n)       # the same curve in both
+    >>> x2 = y + rng.normal(size=n)          # a child of y
     >>> X = pd.DataFrame({"X1": x1, "X2": x2})
-    >>> res = sp.nonlinear_icp(X, y, env, alpha=0.05)
-    >>> sorted(res.parents)
+    >>> sorted(sp.nonlinear_icp(X, y, env).parents)
     ['X1']
+
+    A straight line misses the curve, rejects the true parent and names the
+    child:
+
+    >>> sorted(sp.nonlinear_icp(X, y, env, regression="linear").parents)
+    ['X2']
     """
     return icp(X, y, environment, alpha=alpha, method="nonlinear", **kw)

@@ -22,9 +22,10 @@ open, with bnlearn as a black box
   reference's local optimum, so those six are pinned as "strictly higher
   by bnlearn's score", not as equal.
 
-That is why ``sp.mmhc`` is graded aligned and not bit-exact: every
-deterministic piece (tests, candidate set, score) is bnlearn's, and the
-greedy search agrees wherever bnlearn's does not stall.
+That is why ``sp.mmhc`` is in the ledger of functions without a parity row
+(kind ``stochastic``) and not graded: every deterministic piece (tests,
+candidate set, score) is bnlearn's, and the end graph is where a greedy search
+stops, not a quantity the data determine.
 """
 
 from __future__ import annotations

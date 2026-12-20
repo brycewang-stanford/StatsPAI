@@ -22792,7 +22792,8 @@ def _build_registry() -> None:
             category="causal_discovery",
             description=(
                 "Invariant Causal Prediction: infer direct parents of Y by "
-                "testing invariance of P(Y | X_S) across environments."
+                "testing invariance of P(Y | X_S) across environments, with a "
+                "linear fit or (method='nonlinear') an additive model."
             ),
             params=[
                 ParamSpec("X", "DataFrame", True),
@@ -22803,7 +22804,24 @@ def _build_registry() -> None:
                     "method", "str", False, "linear", enum=["linear", "nonlinear"]
                 ),
                 ParamSpec("max_subset_size", "int", False),
-                ParamSpec("test", "str", False, "anova", enum=["anova", "normal"]),
+                ParamSpec(
+                    "test",
+                    "str",
+                    False,
+                    None,
+                    "Residual test. Linear method: 'anova' (default) or 'normal'. "
+                    "Nonlinear method: 'ks' (default) or 'levene_wilcoxon'.",
+                    enum=["anova", "normal", "ks", "levene_wilcoxon"],
+                ),
+                ParamSpec(
+                    "regression",
+                    "str",
+                    False,
+                    None,
+                    "Fit of the nonlinear method: 'gam' (default) or 'linear'.",
+                    enum=["gam", "linear"],
+                ),
+                ParamSpec("gam_k", "int", False, 10, "Basis functions of each smooth."),
             ],
             returns="ICPResult",
             tags=["causal_discovery", "invariance", "icp"],

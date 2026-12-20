@@ -47,6 +47,13 @@ def test_icp_nonlinear_api_works():
     assert res.method == "nonlinear"
     assert res.parents == {"X1"}
     assert len(res.accepted_subsets) == 4
+    assert res.regression == "gam" and res.coefficients == {}
+
+
+def test_icp_interval_is_the_union_over_the_accepted_subsets():
+    X, y, E = _make_two_env_scm(n=400, seed=1)
+    res = sp.nonlinear_icp(X, y, environment=E, alpha=0.1, regression="linear")
+    assert len(res.accepted_subsets) == 4
     # The interval is the union over the accepted subsets of the OLS
     # interval at level 1 - alpha/2 (R InvariantCausalPrediction's ConfInt,
     # checked against R in tests/test_option_scan_r7_open_items.py). Until

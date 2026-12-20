@@ -21,5 +21,27 @@
    "tests/reference_parity/_fixtures/msm_policy_bounds_multi.csv"
   ],
   "note": "gamma 1, 1.5, 2, 4; policies 'always action 0 / 1' against the authors' code with the same known propensity, quantile linear in two covariates (in-sample rq, supplied through qb's hook) and constant per action (qb's own fallback); a stochastic policy over three actions against the linear programs solved in R. Also a closed-form population and a design with confounding of size gamma, where the true value equals the sharp bound. Not covered by a reference: method='ratio_box' (an exact identity only). No standard errors are computed."
+ },
+ "nonlinear_icp": {
+  "status": "aligned",
+  "reference": "R nonlinearICP::nonlinearICP (GAM regression) with CondIndTests' Kolmogorov-Smirnov and Levene-Wilcoxon residual tests; mgcv::gam + stats::ks.test(exact = TRUE) for the exact p-values (composed)",
+  "reference_versions": {
+   "R": "R version 4.5.2 (2025-10-31)",
+   "nonlinearICP": "0.1.2.1 (GitHub e680804)",
+   "CondIndTests": "0.1.5",
+   "mgcv": "1.9.3"
+  },
+  "tolerance": "accepted sets equal; Kolmogorov-Smirnov p-values 1e-6 relative (observed 1e-13); Levene-Wilcoxon p-values 1e-3 relative (observed 1.7e-4, the optimiser of the GCV score)",
+  "sides": [
+   "py",
+   "R"
+  ],
+  "test": [
+   "tests/reference_parity/test_nonlinear_icp_r_parity.py",
+   "tests/reference_parity/_fixtures/nonlinear_icp_R.json",
+   "tests/reference_parity/_fixtures/nonlinear_icp_data.csv",
+   "tests/reference_parity/_fixtures/_generate_nonlinear_icp_R.R"
+  ],
+  "note": "Four designs of 600 rows, two and three environments, linear and nonlinear response, all eight subsets: the accepted sets equal nonlinearICP()'s with either residual test and with a linear fit passed to it. The package's KS p-value is asymptotic, ours exact, so p-values are compared with ks.test(exact = TRUE) on the mgcv residuals. In one subset of design 2 the GCV score has two minima and mgcv stops at the higher (0.12% above ours); its Levene-Wilcoxon p-value is excluded by name, the KS one agrees. A predictor with fewer than gam_k values enters as a factor, checked against mgcv with factor(x); the package fails there. Not covered: the package's random forest regression, and more than 2,000 distinct values, where the thin plate basis is built on a different subsample than mgcv's."
  }
 }

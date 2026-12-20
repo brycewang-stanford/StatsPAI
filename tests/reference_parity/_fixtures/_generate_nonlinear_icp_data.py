@@ -4,7 +4,8 @@
 ``x1``, ``x2``, ``x3``, ``y``). ``x1`` and ``x3`` are the parents of ``y``
 and shift with the environment, ``x2`` is a child of ``y``. Cases 0 and 1
 are linear in ``x1``, cases 2 and 3 add ``sin(2 x1)``; cases 0 and 2 have
-two environments, cases 1 and 3 three.
+two environments, cases 1 and 3 three. Case 4 (two environments) has an
+``x1`` with four values and an effect that is not monotone in it.
 
     python tests/reference_parity/_fixtures/_generate_nonlinear_icp_data.py
 """
@@ -35,6 +36,16 @@ def main() -> None:
                 {"case": case, "env": env, "x1": x1, "x2": x2, "x3": x3, "y": y}
             )
         )
+    rng = np.random.default_rng(104)
+    n = 600
+    env = np.repeat([0, 1], n // 2)
+    x1 = np.minimum(rng.poisson(0.8 + 0.8 * env), 3)
+    x3 = rng.normal(size=n) + 0.5 * env
+    y = np.array([0.0, 2.0, -1.0, 0.5])[x1] + x3**2 + 0.4 * rng.normal(size=n)
+    x2 = y + rng.normal(size=n)
+    parts.append(
+        pd.DataFrame({"case": 4, "env": env, "x1": x1, "x2": x2, "x3": x3, "y": y})
+    )
     pd.concat(parts).round(6).to_csv(HERE / "nonlinear_icp_data.csv", index=False)
 
 
