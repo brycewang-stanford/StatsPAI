@@ -24,6 +24,7 @@ default changed other than the numbers listed. Re-run the calls you use.
 | joint pre-trend or placebo test of `sp.did_multiplegt`, `sp.did_multiplegt_dyn` (bootstrap), `sp.sun_abraham`, `sp.ddd_heterogeneous`, `sp.bjs_pretrend_joint` | fixed 1e-10 added to every variance | term relative to the mean variance | p-values were too large for outcomes whose estimates have variances near or below 1e-8 |
 | `sp.bjs_pretrend_joint(...)` after a fit with `pretrend_method=`, `weights=` or `shift=` | covariance of the default leads | covariance of the fit's own leads | statistic 0.083 becomes 0.454 in one case |
 | the same with other controls or data than the fit | a number | `MethodIncompatibility` | pass the arguments of the original call |
+| `sp.sun_abraham(..., covariates=)` with a covariate of small standard deviation | fixed 1e-10 added to the cross products (0.5766 at 1e-6) | no dependence on the units (0.5822) | matters below a standard deviation of about 1e-4 |
 | `sp.synthdid_placebo(..., kind="time", method="sc")` | uniform time weights (0.30765) | zero time weights (0.30876) | a synthetic control subtracts no pre-period mean |
 | `sp.forest_group_effects(...)` on a pooled forest | variance times `n / (n - 1)` of the full sample | `n_g / (n_g - 1)` of the group | as `grf`; matters in small groups |
 | `sp.cate_pretrend_test(...)` | one period effect left out of the degrees of freedom | all counted, as `fixest` | standard errors rise slightly |
@@ -87,6 +88,7 @@ default changed other than the numbers listed. Re-run the calls you use.
 | `sp.offline_safe_policy(...)` with actions never logged in a state | such an action could be returned | only logged actions | |
 | `sp.llm_annotator_correct(..., covariates=)`, binary or multi-class labels | divided by the unconditional calibration (about 0.71 for a true effect of 1) | divided by the calibration given the covariates (about 1.0) | |
 | `sp.text_treatment_effect(...)` with empty or collinear embedding columns | standard error with `n / (n - columns)` | `n / (n - rank)`, smaller | |
+| `sp.optimal_match`, `sp.cardinality_match`, `sp.full_match` with Mahalanobis distances | 1e-8 added to every variance | the metric itself, as `sp.match` | matters for covariates with a standard deviation below about 1e-2; pairs can change |
 | `sp.a_learning(...)`, `sp.snmm(...)` | propensity solved loosely, ridge of 1e-6 in the estimating equations | solved to convergence, no ridge | blip parameters move by about 1e-4 |
 | the same with a stage where everyone has one action | a number | `IdentificationFailure` | the blip of that stage is not identified |
 | `sp.policy_weight_observed_prte(..., shift=-0.1)` | non-positive weights | non-negative weights | as Stata `mtefe`; `policy_effect` does not change |

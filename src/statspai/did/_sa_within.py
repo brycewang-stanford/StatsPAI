@@ -97,8 +97,8 @@ def within_fit(
 
     ``cell[i]`` is the interaction column of row ``i`` (``-1`` when the row
     is in no estimated cell); ``covariates`` are extra dense regressors.
-    Returns ``beta``, ``XtX``, ``XtX_inv`` (with the ``1e-10`` ridge the
-    dense path used) and ``meat`` (``sum_c s_c s_c'``).
+    Returns ``beta``, ``XtX``, ``XtX_inv`` (with a relative ``1e-10`` ridge
+    when the columns are collinear) and ``meat`` (``sum_c s_c s_c'``).
     """
     n = len(y)
     fe = TwoWayFE(u_codes, t_codes, n_u, n_t, w)
@@ -127,6 +127,9 @@ def within_fit(
     Z_dm = None
     if Z is not None:
         Z_dm = fe.demean(Z)
+        # a covariate the fixed effects absorb is rounding, not variation
+        absorbed = w @ Z_dm**2 <= 1e-20 * (w @ np.asarray(Z, dtype=float) ** 2)
+        Z_dm[:, absorbed] = 0.0
         wZ = Z_dm * w[:, None]
         XtX[k_int:, k_int:] = wZ.T @ Z_dm
         XtX[k_int:, :k_int] = (R.T @ wZ).T
@@ -134,10 +137,15 @@ def within_fit(
         Xty[k_int:] = wZ.T @ y_dm
     XtX = (XtX + XtX.T) / 2.0
 
-    try:
-        XtX_inv = np.linalg.inv(XtX + 1e-10 * np.eye(k))
-    except np.linalg.LinAlgError:
-        XtX_inv = np.linalg.pinv(XtX)
+    # Columns scaled to unit length, so that neither the test for collinearity
+    # nor the ridge depends on the units of the covariates.
+    d = np.sqrt(np.diag(XtX))
+    d = np.where(d > 0, d, 1.0)
+    C = XtX / np.outer(d, d)
+    np.fill_diagonal(C, 1.0)  # an absorbed covariate gets the coefficient zero
+    if k and np.linalg.eigvalsh(C)[0] < 1e-10:
+        C = C + 1e-10 * np.eye(k)
+    XtX_inv = np.linalg.inv(C) / np.outer(d, d)
     beta = XtX_inv @ Xty
 
     fitted_raw = R @ beta[:k_int]

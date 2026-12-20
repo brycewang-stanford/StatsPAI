@@ -538,6 +538,13 @@ def sun_abraham(
         ``eventstudyinteract``'s ``e(V_iw)`` convention), and
         ``summary()`` prints the one that is not the headline.
 
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        The result no longer depends on the units of ``covariates``. A fixed
+        1e-10 was added to their cross products, which moved the estimate by
+        1% for a covariate with a standard deviation of 1e-6.
+
     Examples
     --------
     >>> import statspai as sp

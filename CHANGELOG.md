@@ -139,6 +139,10 @@ Difference-in-differences and panels
   `pretrend_method="in-sample"` the standard errors were 2.5 to 4 times too
   large. The refits now follow the fit, and a call that cannot reproduce its
   leads raises `MethodIncompatibility`.
+- `sp.sun_abraham(covariates=)` depended on the units of the covariates: a
+  fixed 1e-10 was added to their cross products. With a covariate whose
+  standard deviation is 1e-6 the estimate moved by 1% (0.5766 instead of
+  0.5822 in one case). Covariates of ordinary size change by about 1e-10.
 - `sp.synthdid_placebo(kind="time", method="sc")` used uniform time weights.
   A synthetic control has none.
 - `sp.cate_pretrend_test`: the small-sample factor of the cluster-robust
@@ -258,6 +262,10 @@ Surrogates, proximal methods, machine learning
 - `sp.causal_rl_benchmark`: the declared optimal policy of
   `"confounded_routing"` and the declared value of `"confounded_targeting"`
   were wrong. They are `[1, 1, 0]` and 1/6.
+- Mahalanobis distances in `sp.optimal_match`, `sp.cardinality_match` and
+  `sp.full_match` depended on the units of the covariates, because a fixed
+  1e-8 was added to every variance. A covariate with a standard deviation of
+  1e-3 was off by up to 0.5%, one of 1e-5 hardly counted. `sp.match` was right.
 - `sp.a_learning` and `sp.snmm` solve the propensity model to convergence and
   no longer add a small ridge to the estimating equations. Blip parameters
   move by about 1e-4 and equal R `DTRreg` to 2e-12. A stage at which everyone

@@ -419,6 +419,10 @@ def full_match(
     ``model_info['set_sizes']`` and the effective sample size
     ``model_info['ess_control']``.
 
+    .. versionchanged:: 1.61.0
+        With ``distance='mahalanobis'`` the distances no longer depend on the
+        units of the covariates.
+
     Examples
     --------
     >>> import numpy as np, pandas as pd, statspai as sp

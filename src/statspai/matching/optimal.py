@@ -164,8 +164,15 @@ def _distance_matrix(
             cov = ((n1 - 1) * s1 + (n0 - 1) * s0) / (n1 + n0 - 2)
         else:  # pragma: no cover - degenerate arm, guarded upstream
             cov = np.atleast_2d(np.cov(np.vstack([X_treat, X_ctrl]), rowvar=False))
-        cov = cov + 1e-8 * np.eye(cov.shape[0])
-        cov_inv = np.linalg.inv(cov)
+        # On the correlation scale, so that the distances do not depend on the
+        # units of the covariates; the small ridge is for collinear ones only.
+        sd = np.sqrt(np.diag(cov))
+        sd = np.where(sd > 0, sd, 1.0)
+        corr = cov / np.outer(sd, sd)
+        if np.linalg.eigvalsh(corr)[0] < 1e-10:
+            corr = corr + 1e-8 * np.eye(len(sd))
+        cov_inv = np.linalg.inv(corr)
+        X_treat, X_ctrl = X_treat / sd, X_ctrl / sd
         # cdist computes the identical sqrt((x-y)' VI (x-y)) in C, ~3-5x faster
         # than the per-treated-unit Python loop and without materialising the
         # (n_treat, n_ctrl, k) difference tensor a full broadcast would need.
@@ -240,6 +247,13 @@ def optimal_match(
         match comes as close as possible, with a warning. The counts are in
         ``.fine_balance``. Needs more controls than treated units; the
         expanded matrix is that of :func:`fine_balance_distance`.
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        Mahalanobis distances no longer depend on the units of the
+        covariates. A fixed 1e-8 was added to every variance, so a covariate
+        with a small standard deviation counted for too little.
 
     See Also
     --------

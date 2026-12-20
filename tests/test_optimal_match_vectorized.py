@@ -27,7 +27,6 @@ def _reference_mahalanobis(X_treat, X_ctrl):
     s1 = np.atleast_2d(np.cov(X_treat, rowvar=False))
     s0 = np.atleast_2d(np.cov(X_ctrl, rowvar=False))
     cov = ((n1 - 1) * s1 + (n0 - 1) * s0) / (n1 + n0 - 2)
-    cov = cov + 1e-8 * np.eye(cov.shape[0])
     cov_inv = np.linalg.inv(cov)
     D = np.empty((X_treat.shape[0], X_ctrl.shape[0]))
     for i in range(X_treat.shape[0]):
@@ -74,3 +73,17 @@ def test_optimal_match_recovers_att():
     )
     assert r.ate == pytest.approx(2.0, abs=0.4)
     assert r.n_matched == int(t.sum())
+
+
+@pytest.mark.parametrize("unit", [1e-6, 1e-3, 1e4])
+def test_mahalanobis_does_not_depend_on_the_units(unit):
+    """A fixed 1e-8 on the covariance made a covariate with a small standard
+    deviation count for less than the metric says (0.5% at 1e-3)."""
+    rng = np.random.RandomState(3)
+    X_treat, X_ctrl = rng.randn(30, 3), rng.randn(50, 3)
+    scale = np.array([1.0, unit, 1.0])
+    np.testing.assert_allclose(
+        _distance_matrix(X_treat * scale, X_ctrl * scale, metric="mahalanobis"),
+        _distance_matrix(X_treat, X_ctrl, metric="mahalanobis"),
+        rtol=1e-10,
+    )
