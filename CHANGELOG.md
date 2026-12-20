@@ -275,6 +275,23 @@ Surrogates, proximal methods, machine learning
   weights. They are non-negative now, as in Stata `mtefe`. Effects from
   `policy_effect` do not change.
 
+Bayesian models
+
+- `sp.bayes_mte`: the ATT and the ATU averaged the marginal effect at each
+  unit's propensity over the treated and the untreated. The treated are all
+  units below their propensity, so the two are now the integrals of the curve
+  below and above it, as in `sp.mte`. With selection on gains the old values
+  were on the wrong side of the ATE (ATT 0.16 and ATU 1.43 where the truth is
+  1.47 and 0.31).
+- `sp.bayes_mte(first_stage="plugin")`, the default, took the propensity from
+  a ridge-penalised logit. It is the maximum-likelihood fit now, as the
+  documentation said, and no longer depends on the units of the instrument.
+  The whole curve moves.
+- `sp.bayes_fuzzy_rd(regularize_late=True)` with a narrow `prior_late`: a
+  chain could stay at a first stage of the wrong sign for the whole run. The
+  same posterior is now sampled in other coordinates. The default does not
+  change.
+
 Time series, nonparametrics, quantiles, power
 
 - `sp.ucm` stopped with the score near 1e-3. Newton steps now finish the

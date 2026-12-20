@@ -93,6 +93,14 @@ default changed other than the numbers listed. Re-run the calls you use.
 | the same with a stage where everyone has one action | a number | `IdentificationFailure` | the blip of that stage is not identified |
 | `sp.policy_weight_observed_prte(..., shift=-0.1)` | non-positive weights | non-negative weights | as Stata `mtefe`; `policy_effect` does not change |
 
+**Bayesian models**
+
+| Call | Before | Now | Why |
+| --- | --- | --- | --- |
+| `sp.bayes_mte(...)`: `.att`, `.atu`, their intervals and `tidy()` rows | average of the MTE at the propensity (0.16 and 1.43; truth 1.47 and 0.31) | integrals of the MTE below and above the propensity (1.58 and 0.22) | the treated are the units with `U_D < p` |
+| `sp.bayes_mte(first_stage="plugin")`, every number | ridge-penalised logit score | maximum-likelihood logit score | the documented estimator |
+| `sp.bayes_fuzzy_rd(regularize_late=True)` | a chain could stay at a wrong-signed first stage | same posterior, other coordinates, other draws | convergence |
+
 **Time series, nonparametrics, quantiles, power**
 
 | Call | Before | Now | Why |
