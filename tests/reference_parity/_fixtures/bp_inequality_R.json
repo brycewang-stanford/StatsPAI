@@ -1,0 +1,54 @@
+{
+  "both_hold": {
+    "inequality": true,
+    "lower": 0.09999999999999995,
+    "upper": 0.60000000000000009,
+    "monoinequality": true,
+    "mono_lower": 0.09999999999999995,
+    "mono_upper": 0.60000000000000009
+  },
+  "monotone_fails_d1": {
+    "inequality": true,
+    "lower": -0.30000000000000004,
+    "upper": 0.35000000000000003,
+    "monoinequality": false,
+    "mono_lower": null,
+    "mono_upper": null
+  },
+  "monotone_fails_d0": {
+    "inequality": true,
+    "lower": -0.40000000000000002,
+    "upper": 0.29999999999999999,
+    "monoinequality": false,
+    "mono_lower": null,
+    "mono_upper": null
+  },
+  "iv_fails_d1": {
+    "inequality": false,
+    "lower": 0.35000000000000003,
+    "upper": -0.45000000000000007,
+    "monoinequality": false,
+    "mono_lower": null,
+    "mono_upper": null
+  },
+  "iv_fails_d0": {
+    "inequality": false,
+    "lower": 0.40000000000000002,
+    "upper": -0.45000000000000018,
+    "monoinequality": false,
+    "mono_lower": null,
+    "mono_upper": null
+  },
+  "iv_boundary": {
+    "inequality": true,
+    "lower": -0.20000000000000007,
+    "upper": 0.19999999999999998,
+    "monoinequality": false,
+    "mono_lower": null,
+    "mono_upper": null
+  },
+  "versions": {
+    "R": "R version 4.5.2 (2025-10-31)",
+    "bpbounds": "0.1.8"
+  }
+}

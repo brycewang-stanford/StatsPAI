@@ -72,3 +72,8 @@
 - **`sp.ivmte_bounds(criterion_tol=)`**：给数值时走 Mogstad-Santos-Torgovitsky 的两步法（先最小化矩条件的 ℓ1 偏离，再在 `Q <= Q_min * (1 + tol)` 下求界），与 R `ivmte` 1.4.0（`point=FALSE`，lpSolveAPI）在 43 个 `basis_degree <= 2` 的情形上一致到 7e-12。三次及以上差 2e-4，因为形状约束在各自的网格上施加（这里 51 点，不对外暴露）。默认 `None` 仍是旧的残差松弛规则，无解时现在告警。
 - **`sp.mte` 对 Stata `mtefe`**：只有无协变量的 `separate polynomial` 是同一个估计量。logit 首阶段的行差 1e-7 至 3.5e-5，来源是 Stata `logit` 默认收敛容差（fixture 里存了收紧容差后的系数作证据）。标准误差一个自由度因子（这里分臂 HC1，mtefe 合并）。mtefe 的 ATT / ATU 是 99 点网格求和，权重和不为 1。
 - **`actest, lags(1) robust`** 在 actest 2.0.16 里崩（r(3301)），滞后 1 的统计量从 `lags(2) robust` 的 `r(results)` 第一行取。
+
+## `sp.balke_pearl` 的不等式（2026-12-20）
+
+- 工具变量不等式（对每个 d，`Σ_y max_z P(y,d|z) ≤ 1`）和无 defier 不等式都在结果里（`iv_inequality`、`monotonicity_inequality`），违反时发 `AssumptionWarning`。
+- 单元格满足无 defier 不等式时，加不加单调性，ATE 的界是同一组数；不满足时单调性下的界不存在，返回 NaN（R `bpbounds` 也不给）。所以不要去找「单调界更窄」的设计，那只出现在单调性已被数据否定的时候。

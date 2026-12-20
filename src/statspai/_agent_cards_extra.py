@@ -4360,6 +4360,22 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
                 "alternative": "manski_bounds",
             },
             {
+                "symptom": "iv_inequality is False, possibly with lower " "above upper",
+                "exception": "AssumptionWarning",
+                "remedy": "The cells contradict an exogenous, excluded "
+                "instrument; do not report the bounds, question the "
+                "instrument or test it",
+                "alternative": "kitagawa_test",
+            },
+            {
+                "symptom": "monotonicity_inequality is False and the "
+                "monotone bounds are NaN",
+                "exception": "AssumptionWarning",
+                "remedy": "The cells contradict no defiers; use lower and "
+                "upper, which do not assume it",
+                "alternative": "kitagawa_test",
+            },
+            {
                 "symptom": "Bounds are wide and include zero",
                 "exception": "(none — informational)",
                 "remedy": "Expected without further assumptions; if "

@@ -111,9 +111,12 @@
    "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_data.py",
    "tests/reference_parity/_fixtures/nonpar1_bp_cells.csv",
    "tests/reference_parity/_fixtures/nonpar1_bounds_R.json",
-   "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_R.R"
+   "tests/reference_parity/_fixtures/_generate_nonpar1_bounds_R.R",
+   "tests/reference_parity/_fixtures/bp_inequality_cells.csv",
+   "tests/reference_parity/_fixtures/bp_inequality_R.json",
+   "tests/reference_parity/_fixtures/_generate_bp_inequality_R.R"
   ],
-  "note": "Eight binary IV designs as cell counts (n from 120 to 23,682), among them the Vitamin A table of Balke and Pearl, whose published bounds (-0.1946, 0.0054) are also asserted. bpbounds takes monotonicity as X(1) >= X(0) and returns nothing when the data contradict it; sp.balke_pearl reads the direction from the first stage, and the design with a negative first stage is compared with bpbounds on the relabelled instrument. In every design whose cells satisfy the monotonicity inequality the monotone bounds equal the unrestricted ones (in the reference too), so these fixtures do not separate the two formulas. Designs that violate the IV inequalities are not covered. The function reports no standard error. Stata bpbounds is not on SSC (r(601)) and its GitHub net site did not answer."
+  "note": "Eight binary IV designs as cell counts (n from 120 to 23,682), among them the Vitamin A table of Balke and Pearl, whose published bounds (-0.1946, 0.0054) are also asserted. bpbounds takes monotonicity as X(1) >= X(0) and returns nothing when the data contradict it; sp.balke_pearl reads the direction from the first stage, and the design with a negative first stage is compared with bpbounds on the relabelled instrument. Six more designs cover the inequalities bpbounds reports: monotonicity violated in the treated or the untreated cells, the instrumental inequality violated for D = 1 or D = 0 (the bounds cross in both programs), and the instrumental inequality met with equality. Both flags agree, and neither program gives monotone bounds for cells that contradict monotonicity. Where they exist the monotone bounds equal the unrestricted ones, so no design separates the two formulas; the test checks this on 300 populations without defiers. The function reports no standard error. Stata bpbounds is not on SSC (r(601)) and its GitHub net site did not answer."
  },
  "iv_bounds": {
   "status": "bit-exact",

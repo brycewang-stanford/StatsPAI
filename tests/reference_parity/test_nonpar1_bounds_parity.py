@@ -133,6 +133,53 @@ def test_balke_pearl_invariant_to_instrument_labels(cells):
     assert b.lower_monotone == pytest.approx(a.lower_monotone, abs=1e-15)
 
 
+INEQ = json.loads((FIX / "bp_inequality_R.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", [k for k in INEQ if k != "versions"])
+def test_balke_pearl_reports_the_inequalities_bpbounds_reports(case):
+    """``bpbounds`` gives no monotone bounds for cells that contradict
+    monotonicity, and crossed bounds for cells no valid instrument has."""
+    ref = INEQ[case]
+    data = _rows(pd.read_csv(FIX / "bp_inequality_cells.csv"), case)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        res = sp.balke_pearl(data, y="y", treat="d", instrument="z")
+    assert res.iv_inequality is ref["inequality"]
+    assert res.monotonicity_inequality is ref["monoinequality"]
+    assert res.lower == pytest.approx(ref["lower"], abs=TOL)
+    assert res.upper == pytest.approx(ref["upper"], abs=TOL)
+    said = [str(w.message) for w in caught if w.category is sp.AssumptionWarning]
+    if ref["monoinequality"]:
+        assert res.lower_monotone == pytest.approx(ref["mono_lower"], abs=TOL)
+        assert res.upper_monotone == pytest.approx(ref["mono_upper"], abs=TOL)
+        assert said == []
+        return
+    assert ref["mono_lower"] is None and ref["mono_upper"] is None
+    assert np.isnan(res.lower_monotone) and np.isnan(res.upper_monotone)
+    assert len(said) == 1
+    key = "contradict monotonicity" if ref["inequality"] else "instrumental inequality"
+    assert key in said[0]
+
+
+def test_monotone_bounds_equal_the_unrestricted_ones_where_they_exist():
+    """Populations without defiers: monotonicity does not narrow the bounds
+    on the ATE, so no valid design separates the two formulas."""
+    from statspai.bounds.balke_pearl import _sharp_bounds
+
+    rng = np.random.default_rng(4)
+    for share in rng.dirichlet(np.full(12, 0.4), size=300):
+        # never-takers, always-takers, compliers, by (Y(0), Y(1))
+        P = np.zeros((2, 2, 2))
+        for z in (0, 1):
+            for k, s in enumerate(share):
+                d = (0, 1, z)[k // 4]
+                P[z, d, divmod(k % 4, 2)[d]] += s
+        lower = P[1, 1, 1] - (1 - P[0, 0, 0])
+        upper = (1 - P[1, 1, 0]) - P[0, 0, 1]
+        assert _sharp_bounds(P) == pytest.approx((lower, upper), abs=1e-12)
+
+
 # --------------------------------------------------------------------------
 # Diversity indices
 # --------------------------------------------------------------------------
