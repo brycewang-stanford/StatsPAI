@@ -40039,7 +40039,7 @@ def _build_registry() -> None:
                     ["auto", "sandwich", "bootstrap"],
                 ),
                 ParamSpec("n_boot", "int", False, 200, "Bootstrap draws (>= 20)"),
-                ParamSpec("random_state", "int", False, 0, "Bootstrap seed"),
+                ParamSpec("seed", "int", False, 0, "Bootstrap seed"),
             ],
             returns="CausalResult",
             example=(

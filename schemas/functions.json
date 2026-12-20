@@ -44000,12 +44000,6 @@
           ],
           "type": "string"
         },
-        "random_state": {
-          "default": 0,
-          "description": "Bootstrap seed",
-          "type": "integer",
-          "x-canonical": "seed"
-        },
         "se_method": {
           "default": "auto",
           "description": "'sandwich' accounts for the estimated logit score (R PSweight's SE); 'bootstrap' refits the score in every draw; 'auto' is the sandwich for ps_model='logit', the bootstrap otherwise",
@@ -44015,6 +44009,11 @@
             "bootstrap"
           ],
           "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "description": "Bootstrap seed",
+          "type": "integer"
         },
         "time": {
           "description": "Time period column.",

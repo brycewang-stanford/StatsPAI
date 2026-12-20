@@ -54,12 +54,40 @@ Fuzzy RD identifies a LATE for compliers. Also report:
 | Kink design (slope jump, not level)         | `sp.rkd`                        |
 | Two-dimensional cutoff                      | `sp.rd2d`                       |
 | Multiple cutoffs (school-district boundaries)| `sp.rdmc`                       |
+| Effects between two cutoffs faced by different units | `sp.rd_multi_extrapolate(..., cutoff_var='c')` |
 | Near-cutoff local randomization             | `sp.rdrandinf`                  |
 | Heterogeneous effects                       | `sp.rdhte`, `sp.rd_forest`      |
-| ML-based extrapolation beyond cutoff        | `sp.rd_extrapolate`             |
+| Effects away from the cutoff, given covariates that explain the score | `sp.rd_extrapolate` |
 | Honest inference (Armstrong-Kolesar)        | `sp.rd_honest`                  |
 | Optimized weights under a curvature bound (Imbens-Wager); discrete running variable | `sp.rd_optimized` |
 | Manipulation / bunching at cutoff           | `sp.bunching` + `sp.rddensity`  |
+
+### Away from the cutoff
+
+Both extrapolators buy the effect away from the cutoff with an assumption
+that the data can contradict but not confirm.
+
+- `sp.rd_multi_extrapolate(df, y, x, cutoff_var='c')` needs two groups of
+  units with different cutoffs. Between the cutoffs, one group is treated and
+  the other is not; their control curves are assumed to differ by a constant.
+  Read `model_info['parallel_test']` (control curves below the lower cutoff)
+  before the estimate.
+- `sp.rd_extrapolate(df, y, x, c, covs=[...])` assumes that the outcome does
+  not depend on the score once the covariates are held fixed. Read
+  `model_info['conditional_independence_test']` first. The effect at `x` is
+  evaluated at the average covariates of the units found there.
+
+### Time as the running variable
+
+The Newey-West intervals of `sp.rdit` are too short in most windows. With 100
+observations and errors that follow an AR(1) with coefficient 0.5, the nominal
+95% interval covers the effect in 78% of samples; `inference='ar1'` covers in
+97%. The default warns when the window at hand is expected to fall more than
+five points short:
+
+```python
+r = sp.rdit(df, y='y', time='date', cutoff='2020-03-01', inference='ar1')
+```
 
 ## 4. Mandatory diagnostics
 

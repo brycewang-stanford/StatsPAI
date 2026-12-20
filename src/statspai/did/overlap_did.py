@@ -124,7 +124,7 @@ def overlap_weighted_did(
     id: Optional[str] = None,
     se_method: str = "auto",
     n_boot: int = 200,
-    random_state: int = 0,
+    seed: int = 0,
 ) -> CausalResult:
     """Overlap-weighted 2x2 DID.
 
@@ -156,7 +156,7 @@ def overlap_weighted_did(
         where it exists and the bootstrap for the other score models.
     n_boot : int, default 200
         Bootstrap draws, at least 20.
-    random_state : int, default 0
+    seed : int, default 0
         Seed of the bootstrap.
 
     Returns
@@ -379,7 +379,7 @@ def overlap_weighted_did(
         # A draw is a vector of row multiplicities: rows drawn
         # independently, or (with ``id``) units drawn and every row of a
         # drawn unit carried along. The score is fitted again in each draw.
-        rng = np.random.default_rng(random_state)
+        rng = np.random.default_rng(seed)
         boots = np.full(int(n_boot), np.nan)
         mult: np.ndarray
         for b in range(int(n_boot)):
