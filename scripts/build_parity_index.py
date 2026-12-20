@@ -10145,6 +10145,7 @@ _COMPOSED_REFERENCES = frozenset(
         "attributable_risk",
         "bayes_dml",
         "bayes_method_comparison",
+        "bjs_pretrend_joint",
         "cate_by_group",
         "cfregress",
         "charma",
@@ -10159,11 +10160,13 @@ _COMPOSED_REFERENCES = frozenset(
         "focal_cate",
         "forest_policy_tree",
         "forest_support",
+        "fortified_pci",
         "front_door",
         "frontdoor",
         "g_computation",
         "gw_test",
         "hal_tmle",
+        "importance_sampling",
         "ipw",
         "long_term_from_short",
         "marginal_policy_effect",
@@ -10176,6 +10179,7 @@ _COMPOSED_REFERENCES = frozenset(
         "power_cluster_rct",
         "power_logrank",
         "power_two_proportions",
+        "proximal_regression",
         "proximal_surrogate_index",
         "qte_hd_panel",
         "rcar",
@@ -10191,6 +10195,7 @@ _COMPOSED_REFERENCES = frozenset(
         "text_treatment_effect",
         "transport_generalize",
         "transport_weights_fn",
+        "two_step_bootstrap",
     }
 )
 
