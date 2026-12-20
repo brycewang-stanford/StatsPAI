@@ -33613,8 +33613,8 @@ def _build_registry() -> None:
                     ),
                     exception="statspai.AssumptionWarning",
                     remedy=(
-                        "Use kind='debiased' which orthogonalises via DML-style "
-                        "nuisance handling."
+                        "Use kind='ite', whose coverage does not need the outcome "
+                        "model, and check the propensity with overlap diagnostics."
                     ),
                     alternative="",
                 ),

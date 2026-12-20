@@ -1,11 +1,10 @@
 """
-Multiple Decision Point Conformal ITE (Bose & Dempsey 2025, arXiv 2512.08828).
+Conformal intervals for the individual effects at several decision points.
 
-Extends conformal ITE to multi-stage / sequential decision settings
-(DTRs, dynamic treatment regimes), where the treatment effect at
-stage k+1 depends on history through stage k. Uses a Bonferroni
-adjustment across stages (or sequential calibration) to maintain
-joint coverage.
+Split conformal at every stage, given the history recorded for it, with a
+Bonferroni adjustment across stages for joint coverage. This is not the
+method of Bose and Dempsey (2025, arXiv:2512.08828), which bounds the
+coverage under non-exchangeable data. [@bose2025prediction]
 
 The interval at a stage is for the individual effect ``Y(1) - Y(0)``, so
 its half-width is the sum of two split-conformal quantiles, one per arm,
@@ -14,9 +13,9 @@ potential outcomes lie inside their own intervals, whatever the
 dependence between them. A half-width taken from a single outcome's
 residuals covers one potential outcome, not their difference.
 
-The calibration is unweighted, which is valid when treatment at each
-stage is randomised given the history. Under confounding the arm-specific
-quantiles would need covariate-shift weights.
+The calibration is unweighted, which is valid when the treatment at each
+stage is randomised with a probability that does not depend on the history.
+Otherwise the arm-specific quantiles would need covariate-shift weights.
 """
 
 from __future__ import annotations
@@ -122,7 +121,7 @@ def conformal_ite_multidp(
     seed: int = 0,
 ) -> MultiDPConformalResult:
     """
-    Multi-decision-point conformal ITE.
+    Conformal intervals for the individual effect at each decision point.
 
     Parameters
     ----------
@@ -136,12 +135,33 @@ def conformal_ite_multidp(
     history_per_stage : list of list of str
         History (covariates available at decision time k).
     test_data : pd.DataFrame, optional
+        New rows, drawn like the training rows. The default is the training
+        data, half of which the models were fitted on.
     alpha : float, default 0.1
+        Joint miscoverage over all stages.
     seed : int
 
     Returns
     -------
     MultiDPConformalResult
+
+    Notes
+    -----
+    At each stage a linear regression per arm is fitted on half of the rows
+    and one absolute-residual quantile per arm is taken on the other half at
+    level ``alpha / (2 K)``. For new rows all ``K`` effects lie in their
+    intervals at once with probability at least ``1 - alpha``, whatever the
+    outcome model, if the treatment at every stage is randomised with a
+    probability that does not depend on the history. The calibration is not
+    weighted. With a history-dependent treatment the coverage can be lower:
+    84% at a nominal 90% in a one-stage simulation where treatment is rare
+    where the treated outcome varies most. :func:`conformal_ite_interval`
+    weights by the propensity and covered 97% there.
+
+    A stage effect is the difference between treating and not treating at that
+    stage, given the history as it happened. ``cumulative_interval`` is for
+    the sum of these differences, not for the effect of one treatment
+    sequence against another.
 
     Examples
     --------

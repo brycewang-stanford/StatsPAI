@@ -1,20 +1,17 @@
 """
-Conditional Density Conformal ITE (Wang & Qiao 2025, arXiv 2501.14933).
+Intervals for the individual effect from the differences of arm residuals.
 
-Extends Lei-Candès conformal ITE to operate on the *conditional
-density* of counterfactuals rather than the conditional mean. This
-gives prediction intervals that are sharp under heavy-tailed or
-multimodal counterfactual distributions, where mean-based intervals
-are misleadingly wide or off-center.
+One linear regression per arm is fitted on half of the rows. On the other
+half, differences of a treated and a control residual approximate the
+distribution of the error of ``mu1(x) - mu0(x)``, and the shortest window
+that holds ``1 - alpha`` of them (after Gaussian kernel noise) is the
+interval. One pair of offsets serves every row.
 
-Implementation
---------------
-1. Estimate conditional density f(Y | X, D) for D ∈ {0,1} via kernel
-   density on the calibration fold.
-2. For each test point x, evaluate the predictive density and form
-   the (1 − α) highest-density set as the ITE interval.
-3. Conformalize: scale the interval so that empirical miscoverage on
-   the calibration fold matches α.
+This is not the method of Wang and Qiao (2025), "Conformal Inference of
+Individual Treatment Effects Using Conditional Density Estimates", which
+scores with an estimated conditional density of the outcome and is marginally
+valid. No density given the covariates is estimated here, and the interval
+has no finite-sample guarantee. [@wang2025conformal]
 """
 
 from __future__ import annotations
@@ -32,7 +29,7 @@ from ..core._covariates import expands_categorical_covariates
 
 @dataclass
 class ConformalDensityResult(ResultProtocolMixin):
-    """Conditional-density conformal ITE intervals.
+    """Intervals from the differences of arm residuals.
 
     Produced by :func:`conformal_density_ite`. Holds the per-test-point
     ``intervals`` (lower/upper), the ITE ``point_estimate`` and a
@@ -62,7 +59,7 @@ class ConformalDensityResult(ResultProtocolMixin):
     """
 
     intervals: np.ndarray  # (n_test, 2) [lower, upper]
-    point_estimate: np.ndarray  # (n_test,) median of cond density
+    point_estimate: np.ndarray  # (n_test,) mu1(x) - mu0(x)
     coverage_target: float
     n_calibration: int
     n_test: int
@@ -93,7 +90,7 @@ def conformal_density_ite(
     seed: int = 0,
 ) -> ConformalDensityResult:
     """
-    Conditional-density conformal ITE intervals.
+    Intervals for the individual effect from differences of arm residuals.
 
     Parameters
     ----------
@@ -104,14 +101,35 @@ def conformal_density_ite(
     test_data : pd.DataFrame, optional
         Test set; defaults to ``data`` (in-sample intervals).
     alpha : float, default 0.1
-        Miscoverage; intervals target 1 − α coverage.
+        The window holds ``1 - alpha`` of the simulated residual
+        differences. See Notes for when this is the coverage.
     bandwidth : float, optional
-        KDE bandwidth; defaults to Silverman's rule on calibration Y.
+        Standard deviation of the kernel noise added to the differences;
+        Silverman's rule on the calibration residuals by default.
     seed : int
 
     Returns
     -------
     ConformalDensityResult
+
+    Notes
+    -----
+    Two linear regressions on half of the rows give the centre
+    ``mu1(x) - mu0(x)``. The offsets are the ends of the shortest window that
+    holds ``1 - alpha`` of at most 5,000 random differences of a treated and a
+    control calibration residual. They are the same for every row, and the
+    result is one interval even if the differences have several modes.
+
+    The interval has no finite-sample guarantee. The two residuals of a pair
+    belong to different units, so the window describes ``Y(1) - Y(0)`` only if
+    the two errors of a unit are independent, which no data can check. If
+    treatment depends on the covariates, the errors must not, and the linear
+    models must hold. At a nominal 90% the coverage was 91% in a simulation
+    where all this is true, and 77% when a unit's two errors are opposite.
+    :func:`conformal_ite_interval` has a guarantee without these conditions.
+
+    This is not the conditional density method of Wang and Qiao (2025)
+    [@wang2025conformal].
 
     Examples
     --------
@@ -152,7 +170,7 @@ def conformal_density_ite(
     D = df[treat].to_numpy(int)
     X = df[covariates].to_numpy(float)
 
-    # Step 1: kernel-density estimate of f(Y | D=d) on training set
+    # Step 1: one linear outcome model per arm on the training half
     from sklearn.linear_model import LinearRegression
 
     m1 = LinearRegression().fit(
@@ -176,17 +194,10 @@ def conformal_density_ite(
     mu0 = m0.predict(Xt)
     point = mu1 - mu0  # ITE point estimate
 
-    # Density-based highest-density region.  Build a KDE on the
-    # *ITE residual* distribution via the convolution of the two
-    # per-arm residual KDEs (the ITE = mu1 - mu0 residual is the
-    # difference of the two arm residuals, assumed conditionally
-    # independent under unconfoundedness).
-    #
-    # Concretely, take a grid over the joint residual range, evaluate
-    # the Gaussian kernel density for each arm, pair them up, and
-    # accumulate density mass over candidate (lower, upper) intervals
-    # until the covered probability reaches 1 - alpha.  The candidate
-    # that achieves that coverage with minimum width is the HDR.
+    # Distribution of the error of mu1 - mu0: differences of a treated and
+    # a control residual. Pairing residuals of different units takes the two
+    # errors of one unit as independent, which unconfoundedness does not
+    # imply.
     abs_resids = np.concatenate([np.abs(resid1), np.abs(resid0)])
     n_cal = len(abs_resids)
     if n_cal < 5:
@@ -210,7 +221,7 @@ def conformal_density_ite(
         # of the ITE-residual distribution).
         diff_smoothed = diff + rng.normal(0.0, bandwidth, size=len(diff))
         diff_sorted = np.sort(diff_smoothed)
-        # Conformal HDR: pick the (1 - alpha) shortest interval.
+        # Pick the shortest interval holding 1 - alpha of the differences.
         # Sweep a window of size ceil((1-alpha) * m) over sorted
         # samples and pick the narrowest, following Hyndman (1996).
         m = len(diff_sorted)

@@ -1102,16 +1102,15 @@ FUNCTION_CARDS: Dict[str, Card] = {
     },
     "conformal_debiased_ml": {
         "pre_conditions": [
-            "Cross-fitting folds and, for coverage, a test_data frame exchangeable "
-            "with the training data",
+            "Enough rows of both arms in every cross-fitting fold",
         ],
         "failure_modes": [
             _fm(
                 "Intervals very wide relative to the CATE spread",
                 "(none — informational)",
-                "Marginal coverage at 1 - alpha over noisy outcomes is wide by "
-                "construction; report interval length alongside coverage",
-                "sp.conformal_cate",
+                "The half-width includes the noise of inverse weighting, which "
+                "grows as the propensity nears 0 or 1",
+                "sp.conformal_ite_interval",
             ),
         ],
         "alternatives": ["sp.conformal_cate", "sp.dml", "sp.causal_forest"],

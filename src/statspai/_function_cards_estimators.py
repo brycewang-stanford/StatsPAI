@@ -344,22 +344,27 @@ ESTIMATOR_CARDS: Dict[str, Card] = {
                 "sp.overlap_plot",
             ),
         ],
-        "alternatives": ["sp.conformal_cate", "sp.conformal_debiased_ml"],
+        "alternatives": ["sp.conformal_cate", "sp.conformal_ite_interval"],
     },
     "conformal_debiased_ml": {
         "assumptions": [
             "Binary treatment and no unmeasured confounding given the covariates",
-            "Coverage is marginal over the test distribution, not conditional on "
-            "a particular x",
+            "No coverage guarantee for the individual effect: the half-width is "
+            "the spread of the AIPW scores, not the error of the centre",
+        ],
+        "not_recommended_when": [
+            "an interval with a coverage guarantee is needed; use "
+            "sp.conformal_ite_interval",
         ],
     },
     "conformal_density_ite": {
         "assumptions": [
             "Binary treatment and no unmeasured confounding given the covariates",
-            "Intervals are highest-density sets built from a kernel estimate of "
-            "the counterfactual density, so they can be asymmetric or narrower "
-            "than mean-based intervals under skew",
-            "Coverage is marginal, calibrated on a held-out half of the data",
+            "The two errors of a unit, under treatment and control, are "
+            "independent (no data can check this)",
+            "Linear outcome models; errors that do not depend on the covariates "
+            "when the treatment does",
+            "No finite-sample coverage guarantee",
         ],
         "pre_conditions": [
             "Binary treatment column; enough calibration residuals in both arms",
@@ -379,14 +384,14 @@ ESTIMATOR_CARDS: Dict[str, Card] = {
         ],
         "alternatives": ["sp.conformal_cate", "sp.conformal_counterfactual"],
         "not_recommended_when": [
-            "the conditional outcome distribution is roughly symmetric — the mean-"
-            "based sp.conformal_cate is simpler and equally sharp",
+            "an interval with a coverage guarantee is needed; use "
+            "sp.conformal_ite_interval",
         ],
     },
     "conformal_ite_multidp": {
         "assumptions": [
-            "Sequential no unmeasured confounding: each stage's treatment is "
-            "as-good-as-random given the history recorded for that stage",
+            "Treatment at each stage is randomised with a probability that does "
+            "not depend on the history; the calibration is not weighted",
             "Joint coverage across stages comes from a Bonferroni adjustment, so "
             "per-stage intervals are conservative",
         ],

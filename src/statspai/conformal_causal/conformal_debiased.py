@@ -1,11 +1,12 @@
 """
-Debiased ML Conformal Prediction (arXiv 2604.03772, 2026).
+Band around cross-fitted AIPW scores.
 
-Conformal counterfactual intervals under *runtime confounding* — when
-the test-time distribution differs from training in unmeasured ways.
-The key idea: use a debiased (cross-fit) estimator of the conditional
-ATE, then conformalize residuals scaled by the debiased nuisance
-estimates rather than raw outcome residuals.
+The half-width is the calibration quantile of the distance between a unit's
+AIPW score and the mean score. This is not the method of Barnatchez, Josey,
+Nethery and Parmigiani (2026), who build intervals for a counterfactual
+outcome when some confounders are missing in the target population, and the
+band has no coverage guarantee for the individual effect.
+[@barnatchez2026debiased]
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from ..core._covariates import expands_categorical_covariates
 
 @dataclass
 class DebiasedConformalResult(ResultProtocolMixin):
-    """Debiased ML conformal counterfactual intervals.
+    """Band around cross-fitted AIPW scores.
 
     Examples
     --------
@@ -74,7 +75,7 @@ def conformal_debiased_ml(
     seed: int = 0,
 ) -> DebiasedConformalResult:
     """
-    Debiased ML conformal counterfactual intervals.
+    Band for the individual effect from cross-fitted AIPW scores.
 
     Parameters
     ----------
@@ -82,7 +83,11 @@ def conformal_debiased_ml(
     y, treat : str
     covariates : list of str
     test_data : pd.DataFrame, optional
+        New rows, centred on the difference of two linear regressions. By
+        default each training row is centred on its own AIPW score.
     alpha : float, default 0.1
+        The half-width is the ``1 - alpha`` quantile of the distance between
+        a score and the mean score. See Notes: this is not the coverage.
     n_folds : int, default 5
         Cross-fitting folds (debiased step).
     seed : int
@@ -90,6 +95,18 @@ def conformal_debiased_ml(
     Returns
     -------
     DebiasedConformalResult
+
+    Notes
+    -----
+    The band has no coverage guarantee for ``Y(1) - Y(0)``. The distance of a
+    score from the mean score contains the spread of the effect over the
+    covariates and the noise of inverse weighting, and it is not the error of
+    the centre. Double robustness holds for the mean of the scores, the
+    average effect, and does not carry over to the band. With correct linear
+    models, independent unit errors and a randomised treatment, a nominal 90%
+    band covers 98% of new effects when half are treated and 84% when 95% are.
+    Use :func:`conformal_ite_interval` for an interval with a guarantee, and
+    ``sp.aipw`` or ``sp.dml`` for the average effect.
 
     Examples
     --------
