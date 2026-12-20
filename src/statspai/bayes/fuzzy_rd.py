@@ -194,6 +194,8 @@ def bayes_fuzzy_rd(
     with pm.Model() as model:
         # Outcome equation
         a_Y = pm.Normal("a_Y", mu=0.0, sigma=prior_slope_sigma)
+        if not regularize_late:
+            itt_Y = pm.Normal("itt_Y", mu=0.0, sigma=prior_slope_sigma)
         # First-stage equation
         a_D = pm.Normal("a_D", mu=0.0, sigma=prior_slope_sigma)
         itt_D = pm.Normal("itt_D", mu=0.0, sigma=prior_slope_sigma)
@@ -210,8 +212,6 @@ def bayes_fuzzy_rd(
                 pm.logp(pm.Normal.dist(mu=0.0, sigma=prior_slope_sigma), itt_Y)
                 + pm.math.log(pm.math.abs(itt_D)),
             )
-        else:
-            itt_Y = pm.Normal("itt_Y", mu=0.0, sigma=prior_slope_sigma)
 
         if poly_design.shape[1] > 0:
             beta_poly_Y = pm.Normal(
