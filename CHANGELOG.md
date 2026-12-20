@@ -309,6 +309,12 @@ Time series, nonparametrics, quantiles, power
 
 ### Fixed
 
+- With `sp.set_frame_output("polars")`, missing values become `null` as
+  in `pl.from_pandas`. Filtering `matched_data` on `_weight > 0` now
+  excludes unmatched controls (GitHub #61). Full matching accepts the
+  original Polars frame in `matched_data(df)`. Nested output settings
+  restore the previous type and apply to tables returned inside dictionaries,
+  including `sp.itcv(fit, "treat")["impacts"]`.
 - `sp.design_robust_event_study` and `sp.cohort_anchored_event_study` raised
   `AttributeError` when `cluster=` named the unit column.
 - Deprecated: `sp.proximal_regression(propensity_bounds=)` has no effect, and

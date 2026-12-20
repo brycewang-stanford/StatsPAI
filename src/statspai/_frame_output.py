@@ -52,15 +52,23 @@ FrameOutput = Literal["pandas", "polars"]
 _KINDS = ("pandas", "polars")
 
 #: The process-wide choice made by ``sp.set_frame_output(...)``.
-_GLOBAL: str = "pandas"
+_GLOBAL: FrameOutput = "pandas"
 #: A ``with sp.set_frame_output(...)`` block overrides it for its own
 #: thread or task only.
-_SCOPED: ContextVar[Optional[str]] = ContextVar("statspai_frame_output", default=None)
+_SCOPED: ContextVar[Optional[FrameOutput]] = ContextVar(
+    "statspai_frame_output", default=None
+)
 
 #: Code in a file under this directory is StatsPAI calling itself.
 _PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
 
 F = TypeVar("F", bound=Callable[..., Any])
+
+
+def _current_output() -> FrameOutput:
+    # The public getter itself goes through shim_out, so the shim needs
+    # an unwrapped way to read the same setting.
+    return _SCOPED.get() or _GLOBAL
 
 
 def get_frame_output() -> FrameOutput:
@@ -80,28 +88,35 @@ def get_frame_output() -> FrameOutput:
     >>> sp.get_frame_output()
     'pandas'
     """
-    scoped = _SCOPED.get()
-    return scoped if scoped is not None else _GLOBAL  # type: ignore[return-value]
+    return _current_output()
 
 
 class _FrameOutputSetting:
     """What :func:`set_frame_output` returns: already applied, and a context
     manager that makes the choice local to its block."""
 
-    def __init__(self, kind: str, previous: str, changed_global: bool) -> None:
+    def __init__(self, kind: FrameOutput) -> None:
+        global _GLOBAL
         self.kind = kind
-        self.previous = previous
-        self._changed_global = changed_global
+        self.previous = _GLOBAL
+        self._changed_global = _SCOPED.get() is None
         self._token: Any = None
+        if self._changed_global:
+            _GLOBAL = kind
+        else:
+            # Inside a block even a bare setter is local. Keep the token
+            # from this first change so a nested block restores its parent.
+            self._token = _SCOPED.set(kind)
 
     def __enter__(self) -> "_FrameOutputSetting":
-        # The call changed the process-wide value. Inside a ``with`` block
-        # the choice belongs to the block, so the global goes back and the
-        # block's own thread / task carries the choice instead.
+        # Undo the setter's session-wide change once. Each block carries
+        # its own setting in the current thread / task.
         global _GLOBAL
         if self._changed_global:
             _GLOBAL = self.previous
-        self._token = _SCOPED.set(self.kind)
+            self._changed_global = False
+        if self._token is None:
+            self._token = _SCOPED.set(self.kind)
         return self
 
     def __exit__(
@@ -111,6 +126,7 @@ class _FrameOutputSetting:
         tb: Optional[TracebackType],
     ) -> None:
         _SCOPED.reset(self._token)
+        self._token = None
 
     def __repr__(self) -> str:
         return f"<frame output {self.kind!r}>"
@@ -200,14 +216,7 @@ def set_frame_output(kind: FrameOutput) -> _FrameOutputSetting:
                 "sp.set_frame_output('polars') needs polars and pyarrow: "
                 "pip install polars pyarrow"
             ) from exc
-    global _GLOBAL
-    previous = _GLOBAL
-    if _SCOPED.get() is not None:
-        # Inside a ``with`` block: the change lasts until the block ends.
-        _SCOPED.set(kind)
-        return _FrameOutputSetting(kind, previous, changed_global=False)
-    _GLOBAL = kind
-    return _FrameOutputSetting(kind, previous, changed_global=True)
+    return _FrameOutputSetting(kind)
 
 
 def _called_from_user(depth: int) -> bool:
@@ -239,7 +248,9 @@ def _as_polars(frame: pd.DataFrame, where: str) -> Any:
         out = out.copy(deep=False)
         out.columns = [str(c) for c in out.columns]
     try:
-        return pl.from_pandas(out, nan_to_null=False)
+        # Polars orders NaN above finite numbers. Use null for missing
+        # values so e.g. _weight > 0 excludes unmatched controls.
+        return pl.from_pandas(out, nan_to_null=True)
     except (TypeError, ValueError, pl.exceptions.PolarsError) as exc:
         # pyarrow's ArrowInvalid / ArrowTypeError subclass ValueError /
         # TypeError; polars raises its own PolarsError subclasses.
@@ -285,7 +296,7 @@ def at_boundary(value: Any, depth: int = 1, where: str = "result") -> Any:
     caller's caller, the code that is about to receive ``value``. Returns
     ``value`` itself in pandas mode and for calls from inside the package.
     """
-    if get_frame_output() == "pandas":
+    if _current_output() == "pandas":
         return value
     if not _called_from_user(depth + 1):
         return value
@@ -355,7 +366,7 @@ def shim_out(value: Any, fn: Callable[..., Any]) -> Any:
 
     Frames: this function, the shim, then the caller of ``sp.<fn>``.
     """
-    if _GLOBAL == "pandas" and _SCOPED.get() is None:
+    if _current_output() == "pandas":
         return value
     if not _called_from_user(2):
         return value

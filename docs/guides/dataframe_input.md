@@ -34,42 +34,56 @@ same data as pandas, polars, a polars `LazyFrame` and an Arrow table and
 requires identical coefficients and standard errors
 (`tests/test_frame_input.py`).
 
-polars needs pyarrow to hand a frame to pandas, so install both:
-`pip install "statspai[polars]"`. Neither is imported unless such an
-object is passed.
+Install both Polars and PyArrow with `pip install "statspai[polars]"`.
+StatsPAI loads them when you pass a Polars frame or request Polars output.
 
 ## Getting polars back
 
-`sp.set_frame_output("polars")` makes the tables your code receives polars
-DataFrames. It covers three kinds of table.
+Since StatsPAI 1.58.0, `sp.set_frame_output("polars")` makes the tables
+your code receives Polars DataFrames. It covers three kinds of table.
 
 - Tables returned by `sp.*` functions, also as a value of a returned
   `dict` or an item of a returned `list` or `tuple`
   (`sp.itcv(fit, "x")["impacts"]`).
 - The `tidy()` and `glance()` tables of every result.
-- `result.matched_data` after matching.
+- `result.matched_data` after matching. For full matching, call
+  `result.matched_data(df)` with the original frame.
 
 ```python
+import polars as pl
+import statspai as sp
+
 sp.set_frame_output("polars")
+df = pl.DataFrame({
+    "y": [4, 1, 5, 3, 9, 6, 8, 7, 10],
+    "treat": [1, 0, 1, 0, 1, 0, 1, 0, 0],
+    "x": [2, 3, 5, 4, 8, 6, 7, 9, 11],
+    "ps": [0.22, 0.21, 0.45, 0.47, 0.68, 0.67, 0.81, 0.83, 0.99],
+})
 
 m = sp.match(df, y="y", treat="treat", covariates=["x"], pscore="ps",
              replace=False)
-m.matched_data.filter(pl.col("_weight") > 0)
+kept = m.matched_data.filter(pl.col("_weight") > 0)
+assert kept.height == 8
 
 fit = sp.regress("y ~ treat + x", data=df)
-fit.tidy()
+coefficients = fit.tidy()
+impacts = sp.itcv(fit, "treat")["impacts"]
 ```
 
-polars has no index. An index that carries information becomes a column:
-a named index keeps its name (`control` in `sp.itcv(...)["impacts"]`) and
-an unnamed index of labels is called `index`. An unnamed integer index is
-the row number and is dropped.
+Missing values become Polars `null` values, just as with
+`pl.from_pandas(...)`. The filter above therefore excludes controls with
+missing weights. Polars has no index, so `impacts` carries the control
+names in a `control` column. Other named indexes also keep their names.
+An unnamed index of labels becomes an `index` column. StatsPAI drops
+unnamed integer indexes.
 
-The setting lasts for the session. In a `with` block it applies to that
-block only, and to its own thread or task:
+The setting lasts for the session. Use a `with` block to override it for
+the current thread or task. Each block restores the previous setting on
+exit, including when blocks are nested.
 
 ```python
-with sp.set_frame_output("polars"):
+with sp.set_frame_output("pandas"):
     table = fit.tidy()
 ```
 

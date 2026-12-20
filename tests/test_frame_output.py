@@ -82,6 +82,28 @@ def test_matched_data_is_polars_with_the_same_values(issue_frame):
     assert kept.height == int((expected["_weight"] > 0).sum())
 
 
+def test_positive_weight_filter_excludes_unmatched_controls(issue_frame):
+    # The four treated rows use four controls, leaving the fifth unused.
+    extra = pl.DataFrame({"y": [10], "treat": [0], "x": [11], "ps": [0.99]})
+    m = _match(issue_frame.vstack(extra))
+    expected = pl.from_pandas(m.matched_data)
+    with sp.set_frame_output("polars"):
+        matched = m.matched_data
+    kept = matched.filter(pl.col("_weight") > 0)
+    assert kept.select(issue_frame.columns).equals(issue_frame)
+    assert matched.equals(expected)
+
+
+def test_full_match_accepts_the_original_polars_frame(issue_frame):
+    m = sp.match(
+        issue_frame, y="y", treat="treat", covariates=["x"], method="full", pscore="ps"
+    )
+    expected = m.matched_data(issue_frame.to_pandas())
+    with sp.set_frame_output("polars"):
+        got = m.matched_data(issue_frame)
+    assert got.equals(pl.from_pandas(expected))
+
+
 def test_tidy_and_glance_are_polars_with_the_same_values(issue_frame):
     fit = _fit(issue_frame)
     tidy, glance = fit.tidy(), fit.glance()
@@ -145,6 +167,38 @@ def test_with_block_is_local_and_restores():
     with sp.set_frame_output("pandas"):
         assert sp.get_frame_output() == "pandas"
     assert sp.get_frame_output() == "polars"
+
+
+def test_pandas_override_applies_to_all_result_tables(issue_frame):
+    sp.set_frame_output("polars")
+    fit = _fit(issue_frame)
+    m = _match(issue_frame)
+    with sp.set_frame_output("pandas"):
+        assert isinstance(m.matched_data, pd.DataFrame)
+        assert isinstance(fit.tidy(), pd.DataFrame)
+        assert isinstance(sp.itcv(fit, "treat")["impacts"], pd.DataFrame)
+    assert isinstance(sp.itcv(fit, "treat")["impacts"], pl.DataFrame)
+
+
+def test_nested_blocks_restore_the_outer_setting(issue_frame):
+    fit = _fit(issue_frame)
+    with sp.set_frame_output("polars"):
+        with sp.set_frame_output("pandas"):
+            assert isinstance(fit.tidy(), pd.DataFrame)
+        assert sp.get_frame_output() == "polars"
+        assert isinstance(fit.tidy(), pl.DataFrame)
+    assert sp.get_frame_output() == "pandas"
+
+
+def test_reusing_an_output_setting_restores_each_enclosing_block():
+    setting = sp.set_frame_output("polars")
+    with setting:
+        assert sp.get_frame_output() == "polars"
+    assert sp.get_frame_output() == "pandas"
+    with sp.set_frame_output("pandas"):
+        with setting:
+            assert sp.get_frame_output() == "polars"
+        assert sp.get_frame_output() == "pandas"
 
 
 def test_with_block_does_not_reach_other_threads():

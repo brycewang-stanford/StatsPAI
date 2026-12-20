@@ -5,6 +5,15 @@ Internal version-to-version migrations are at the top; the long-form
 
 ---
 
+## 1.60.0 → next (Polars result tables, GitHub #61)
+
+With `sp.set_frame_output("polars")`, StatsPAI converts pandas `NaN` to
+Polars `null`. Use `.is_null()` to find missing values in these tables.
+In 1.58.0 through 1.60.0, Polars treated missing matching weights as
+greater than zero. If you used `m.matched_data.filter(pl.col("_weight") > 0)`
+in Polars mode, rerun that filter and any analysis of the selected rows.
+The pandas output and the matching estimates are unchanged.
+
 ## 1.60.0 → next: ⚠️ fixes from the R / Stata comparison round (2026-12-20)
 
 Correctness fixes. Every estimator that had no R or Stata comparison was
