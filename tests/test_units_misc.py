@@ -234,3 +234,21 @@ def test_rjive_matches_the_formula_with_unpenalised_controls():
     beta = np.linalg.solve(instrument.T @ np.column_stack([d, W]), instrument.T @ y)
     fit = sp.iv.rjive(y, d, z, w, ridge=ridge)
     assert fit.params["endog0"] == pytest.approx(beta[0], rel=1e-9)
+
+
+def test_rdit_bandwidth_of_dates_day_numbers_and_years():
+    """The same daily series with time as dates, day numbers and years."""
+    rng = np.random.default_rng(4)
+    day = np.arange(400.0)
+    y = 2.0 * np.sin(day / 90.0) + (day >= 200) + rng.normal(size=400)
+    dates = pd.Timestamp("2020-01-01") + pd.to_timedelta(day, unit="D")
+    data = pd.DataFrame({"y": y, "date": dates, "day": day, "year": day / 365.25})
+    by_date = sp.rdit(data, y="y", time="date", cutoff="2020-07-19")
+    by_day = sp.rdit(data, y="y", time="day", cutoff=200)
+    by_year = sp.rdit(data, y="y", time="year", cutoff=200 / 365.25)
+    for other, unit in ((by_day, 1.0), (by_year, 365.25)):
+        assert other.model_info["bandwidth"] * unit == pytest.approx(
+            by_date.model_info["bandwidth"], rel=1e-9
+        )
+        assert other.estimate == pytest.approx(by_date.estimate, rel=1e-8)
+        assert other.se == pytest.approx(by_date.se, rel=1e-8)
