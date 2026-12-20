@@ -3307,10 +3307,12 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
     },
     "sharp_ope_unobserved": {
         "assumptions": [
-            "The true importance weight differs from the logged one by "
-            "a factor in [1/gamma, gamma]. The marginal sensitivity "
-            "model with the same gamma implies this, so the bounds are "
-            "valid for it but wider than the sharp ones",
+            "Marginal sensitivity model: the odds of the true logging "
+            "probability differ from the odds of logging_prob by a "
+            "factor in [1/gamma, gamma]",
+            "logging_prob is right given the recorded covariates",
+            "The bounds are sharp only if the reward quantile is linear "
+            "in covariates; otherwise they are valid and wider",
             "Positivity under the logging policy for the target " "policy's support",
             "Logged rewards are observed for the chosen action "
             "only (bandit feedback)",
@@ -3330,12 +3332,11 @@ EXTRA_AGENT_CARDS: Dict[str, Dict[str, Any]] = {
                 "alternative": "policy_value",
             },
             {
-                "symptom": "Bounds collapse to a degenerate or "
-                "implausibly wide interval",
+                "symptom": "Bounds are implausibly wide",
                 "exception": "(none — informational)",
-                "remedy": "Re-estimate logging_prob, trim "
-                "extreme weights, or report bounds "
-                "across a range of gamma",
+                "remedy": "Pass covariates= that predict the "
+                "reward, trim extreme weights, or report "
+                "bounds across a range of gamma",
                 "alternative": "aipw",
             },
         ],

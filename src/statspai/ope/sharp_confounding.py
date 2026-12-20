@@ -4,10 +4,10 @@ Off-policy value bounds under unobserved confounding + Causal-Policy Forest.
 Two extensions to the off-policy evaluation toolbox:
 
 - :func:`sharp_ope_unobserved` gives bounds on the value of a target policy
-  when the logging policy may depend on an unmeasured confounder. Each
-  importance weight moves in a box of relative size ``Gamma``. Despite the
-  name the bounds are not sharp. They are wider than the sharp bounds of
-  Hess, Frauen, Melnychuk & Feuerriegel (arXiv:2502.13022, 2025).
+  when the logging policy may depend on an unmeasured confounder, under the
+  marginal sensitivity model: quantile balancing (Dorn & Guo 2023), the
+  normalised box bound (Zhao, Small & Bhattacharya 2019), or an unnormalised
+  box on the weight ratio.
 - :func:`causal_policy_forest` — policy tree learned from doubly-robust
   scores with forest-style averaging over trees to reduce variance and
   to provide honest variance estimates of policy value (Kato 2025,
@@ -20,8 +20,9 @@ per-unit/per-action diagnostics.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence
+import warnings
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Literal, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -31,7 +32,13 @@ from sklearn.tree import DecisionTreeClassifier
 from .._aliases import accepts_aliases
 from .._input_validation import missing_named_columns
 from .._result_serialize import ResultProtocolMixin
-from ..exceptions import ColumnNotFound, DataInsufficient, MethodIncompatibility
+from ..core._covariates import expands_categorical_covariates
+from ..exceptions import (
+    AssumptionWarning,
+    ColumnNotFound,
+    DataInsufficient,
+    MethodIncompatibility,
+)
 
 __all__ = [
     "sharp_ope_unobserved",
@@ -133,23 +140,33 @@ class SharpOPEResult(ResultProtocolMixin):
     """
 
     gamma: float
-    point_estimate: float  # the IPS point estimate
+    point_estimate: float  # the value at gamma = 1
     lower_bound: float
     upper_bound: float
     n: int
+    method: str = "quantile_balancing"
+    quantile_covariates: List[str] = field(default_factory=list)
 
     def summary(self) -> str:
-        return "\n".join(
-            [
-                "OPE bounds under unobserved confounding (box, not sharp)",
-                "=" * 64,
-                f"  Gamma (sensitivity) : {self.gamma}",
-                f"  IPS point estimate  : {self.point_estimate:+.6f}",
-                f"  Lower bound         : {self.lower_bound:+.6f}",
-                f"  Upper bound         : {self.upper_bound:+.6f}",
-                f"  n logged obs        : {self.n}",
-            ]
-        )
+        kind = {
+            "quantile_balancing": "quantile balancing",
+            "hajek": "normalised (Hajek) box, not sharp",
+            "ratio_box": "unnormalised ratio box, not sharp",
+        }[self.method]
+        point = "IPS" if self.method == "ratio_box" else "normalised IPS"
+        lines = [
+            f"OPE bounds under unobserved confounding ({kind})",
+            "=" * 64,
+            f"  Gamma (sensitivity) : {self.gamma}",
+            f"  {point:<20}: {self.point_estimate:+.6f}",
+            f"  Lower bound         : {self.lower_bound:+.6f}",
+            f"  Upper bound         : {self.upper_bound:+.6f}",
+            f"  n logged obs        : {self.n}",
+        ]
+        if self.method == "quantile_balancing":
+            terms = ", ".join(self.quantile_covariates) or "(one per action)"
+            lines.append(f"  Reward quantiles on : {terms}")
+        return "\n".join(lines)
 
 
 @dataclass
@@ -191,10 +208,15 @@ class CausalPolicyForestResult(ResultProtocolMixin):
 
 
 # ---------------------------------------------------------------------------
-# Box bounds on the policy value under unobserved confounding
+# Bounds on the policy value under unobserved confounding
 # ---------------------------------------------------------------------------
 
+#: rows per coefficient of the reward quantile below which fitting it on the
+#: rows that are then balanced narrows the bounds noticeably
+_MIN_ROWS_PER_TERM = 10
 
+
+@expands_categorical_covariates("covariates")
 def sharp_ope_unobserved(
     data: pd.DataFrame,
     *,
@@ -203,96 +225,165 @@ def sharp_ope_unobserved(
     logging_prob: str,
     target_prob: str,
     gamma: float = 1.5,
+    covariates: Optional[Sequence[str]] = None,
+    method: Literal["quantile_balancing", "hajek", "ratio_box"] = "quantile_balancing",
 ) -> SharpOPEResult:
-    """Box bounds on policy value when the logging policy is confounded.
+    r"""Bounds on a policy value when the logging policy is confounded.
 
-    These are not sharp bounds, despite the function name. Sharp bounds
-    (Hess, Frauen, Melnychuk and Feuerriegel 2025) also use the fact that
-    the importance weights of each action average to a known value given the
-    covariates, which needs the conditional quantiles of the reward. This
-    function drops that constraint, so its interval is valid but wider.
-    With a reward that is always 1 and ``pi = e_hat``, the policy value is
-    exactly 1 and the function returns ``[1 / gamma, gamma]``.
+    The logging policy may have used something the log does not record, so
+    the probability of the logged action given everything, ``e(a | x, u)``,
+    is unknown. The marginal sensitivity model bounds how far its odds can be
+    from the odds of the recorded probability ``e(a | x)``:
 
-    The true propensity ``e(A|X, U)``, given an unmeasured confounder ``U``,
-    is assumed to differ from ``e_hat(A|X)`` by at most a factor ``gamma``:
+    .. math::
 
-        1/gamma <= e(a|x,u) / e_hat(a|x) <= gamma.
+       \frac{1}{\Gamma} \le
+       \frac{e(a \mid x) / (1 - e(a \mid x))}
+            {e(a \mid x, u) / (1 - e(a \mid x, u))} \le \Gamma .
 
-    The policy value is ``V(pi) = E[ pi(A|X) / e(A|X,U) * R ]``, so each
-    weight lies in ``[pi / (gamma e_hat), gamma pi / e_hat]``. The lower
-    bound is the sample mean with the small weight on positive rewards and
-    the large weight on negative ones, and the upper bound the reverse.
-
-    This is a restriction on the ratio of propensities. The marginal
-    sensitivity model bounds their odds ratio by ``gamma``, which implies
-    the ratio restriction, so the interval also covers the values that model
-    allows at the same ``gamma``.
-
-    The bounds are sample means without a confidence interval. They change
-    when a constant is added to the rewards, because the weights are not
-    normalised.
+    The policy value is the mean of ``pi(A | X) w R`` with
+    ``w = 1 / e(A | X, U)``, and the model puts ``w`` between
+    ``1 + (1 - e) / (gamma e)`` and ``1 + gamma (1 - e) / e``. The function
+    returns the smallest and the largest value over the weights that a
+    ``method`` admits.
 
     Parameters
     ----------
     data : DataFrame
         One row per logged interaction.
     actions : str
-        Column of logged actions. It is checked for presence only. The
-        probabilities below already refer to the logged action.
+        Column of logged actions. ``method="quantile_balancing"`` balances
+        the weights and fits the reward quantile within each action. The
+        other methods do not use the column: the two probabilities already
+        refer to the logged action.
     rewards : str
         Column of observed rewards.
     logging_prob : str
-        Column of estimated ``e_hat(A_i | X_i)`` — the propensity used by
-        the logging policy for the chosen action.
+        Column of ``e(A_i | X_i)``, the probability of the logged action
+        given the recorded covariates, in (0, 1].
     target_prob : str
-        Column of target policy probabilities ``pi(A_i | X_i)``.
+        Column of target policy probabilities ``pi(A_i | X_i)`` of the same
+        action.
     gamma : float, default 1.5
-        Largest ratio, at least 1, between the true and the estimated
-        propensity in either direction. ``gamma=1`` recovers IPS.
+        Largest odds ratio, at least 1, between the recorded and the true
+        probability in either direction. ``gamma=1`` means no unmeasured
+        confounding, and both bounds equal the point estimate. With
+        ``method="ratio_box"`` it bounds the ratio of the two probabilities.
+    covariates : list of str, optional
+        Covariates of the reward quantile, for ``method="quantile_balancing"``.
+        Include those that ``logging_prob`` and ``target_prob`` depend on.
+        The default fits one quantile per action. The bounds are then valid,
+        and wider than the sharp ones when the reward varies with the
+        covariates.
+    method : {"quantile_balancing", "hajek", "ratio_box"}, default \
+"quantile_balancing"
+        Which weights are admitted.
+
+        - ``"quantile_balancing"``: the odds-ratio box, and within each
+          action the weights must give the same weighted total of 1 and of
+          the fitted reward quantile as ``1 / e`` does. Sharp when the
+          quantile is right.
+        - ``"hajek"``: the odds-ratio box with the weights normalised to sum
+          to one over the sample. Valid, not sharp.
+        - ``"ratio_box"``: each ratio ``e(a|x) / e(a|x,u)`` free in
+          ``[1/gamma, gamma]``, not normalised. Valid, usually the widest for
+          the same ``gamma``, and it moves when a constant is added to the
+          rewards. This was the only bound before 1.61.
 
     Returns
     -------
     SharpOPEResult
-        ``point_estimate`` (IPS), ``lower_bound``, ``upper_bound``.
+        ``lower_bound``, ``upper_bound``, ``point_estimate`` (the estimate at
+        ``gamma=1``: normalised IPS, or IPS for ``"ratio_box"``), ``method``.
+
+    Notes
+    -----
+    Given the covariates, the true weights of an action average to the same
+    number as the recorded ones. A bound that ignores this lets the adversary
+    raise all the weights of the high-reward rows of one covariate value and
+    is not attainable. Imposing it for every function of the covariates gives
+    the sharp bound, and one function is enough: the conditional quantile of
+    the reward at ``gamma / (1 + gamma)`` for the upper bound and at
+    ``1 / (1 + gamma)`` for the lower one (Dorn and Guo 2023).
+    They state it for the mean of a potential outcome. A policy value is a sum
+    over actions of such means weighted by ``pi(a | x)``, and Hess et al. give
+    its sharp bounds in the form of conditional tail means.
+
+    The quantile is a linear quantile regression on ``covariates`` within each
+    action. If it is wrong the bounds are too wide, not invalid. It is fitted
+    on the rows that are then balanced, so many covariates and few rows make
+    the bounds too narrow: by 6 to 10 percent of the half-width at 10 rows of
+    an action per coefficient in a simulation with normal rewards. Below that
+    a warning is raised. With a discrete reward the quantile is a step function
+    that a linear fit misses.
+
+    The bounds are point estimates of the two ends. There is no confidence
+    interval, and ``logging_prob`` is taken as known.
+
+    .. versionchanged:: 1.61.0
+        The default is the quantile-balancing bound under the odds-ratio
+        model. Earlier versions returned ``method="ratio_box"`` whatever the
+        name said, with the unnormalised IPS as ``point_estimate``.
 
     References
     ----------
-    Related work, whose sharp bounds are not implemented here: Hess,
-    Frauen, Melnychuk and Feuerriegel (2025), arXiv:2502.13022.
+    Dorn and Guo (2023). Sharp sensitivity analysis for inverse propensity
+    weighting via quantile balancing. [@dorn2023sharp]
+
+    Zhao, Small and Bhattacharya (2019). Sensitivity analysis for inverse
+    probability weighting estimators via the percentile bootstrap.
+    [@zhao2019sensitivity]
+
+    Hess, Frauen, Melnychuk and Feuerriegel (2025). Efficient and sharp
+    off-policy learning under unobserved confounding. arXiv:2502.13022.
     [@hess2025efficient]
 
     Examples
     --------
-    Bound the value of a target policy on logged data when the logging
-    propensities may be confounded up to a factor ``gamma``:
+    Bound the value of a target policy on logged data when an unrecorded
+    variable may have moved the odds of the logged action by a factor of up
+    to 1.5:
 
     >>> import statspai as sp
     >>> import numpy as np, pandas as pd
     >>> rng = np.random.default_rng(0)
-    >>> n = 300
-    >>> df = pd.DataFrame({"action": rng.integers(0, 2, n)})
-    >>> df["reward"] = rng.normal(0.5, 1, n)
-    >>> df["e_hat"] = 0.5   # logged propensity for the chosen action
-    >>> df["pi"] = 0.5      # target policy probability
-    >>> res = sp.sharp_ope_unobserved(
-    ...     df, actions="action", rewards="reward",
-    ...     logging_prob="e_hat", target_prob="pi", gamma=1.5)
-    >>> type(res).__name__
-    'SharpOPEResult'
-    >>> res.gamma
-    1.5
-    >>> res.n
-    300
-    >>> bool(res.lower_bound <= res.point_estimate <= res.upper_bound)
+    >>> n = 400
+    >>> df = pd.DataFrame({"x": rng.normal(size=n)})
+    >>> df["action"] = rng.integers(0, 2, n)
+    >>> df["reward"] = 2 * df["x"] + df["action"] + rng.normal(size=n)
+    >>> df["e"] = 0.5   # logged probability of the chosen action
+    >>> df["pi"] = np.where(df["action"] == (df["x"] > 0), 1.0, 0.0)
+    >>> args = dict(actions="action", rewards="reward", logging_prob="e",
+    ...             target_prob="pi", gamma=1.5)
+    >>> res = sp.sharp_ope_unobserved(df, covariates=["x"], **args)
+    >>> box = sp.sharp_ope_unobserved(df, method="hajek", **args)
+    >>> bool(box.lower_bound < res.lower_bound < res.point_estimate)
+    True
+    >>> bool(res.point_estimate < res.upper_bound < box.upper_bound)
     True
     """
+    from . import _msm_bounds as msm
+
     data = _require_dataframe(data, "sharp_ope_unobserved data")
-    if gamma < 1.0:
+    if method not in ("quantile_balancing", "hajek", "ratio_box"):
+        raise _ope_contract_error(
+            f"method must be 'quantile_balancing', 'hajek' or 'ratio_box'; "
+            f"got {method!r}.",
+            diagnostics={"method": repr(method)},
+            recovery_hint="Use method='quantile_balancing' for the sharp bounds.",
+        )
+    if not (np.isfinite(gamma) and gamma >= 1.0):
         raise _ope_contract_error(
             f"gamma must be >= 1; got {gamma}.",
             diagnostics={"gamma": gamma},
-            recovery_hint="Use gamma >= 1.0; gamma=1 recovers IPS.",
+            recovery_hint="Use a finite gamma >= 1.0; gamma=1 recovers IPS.",
+        )
+    cov = _normalize_covariates(covariates) if covariates else []
+    if cov and method != "quantile_balancing":
+        raise _ope_contract_error(
+            f"method={method!r} does not use covariates.",
+            diagnostics={"method": method, "covariates": cov},
+            recovery_hint="Drop covariates=, or use method='quantile_balancing'.",
         )
     _require_columns(
         data,
@@ -301,6 +392,7 @@ def sharp_ope_unobserved(
             "rewards": rewards,
             "logging_prob": logging_prob,
             "target_prob": target_prob,
+            "covariates": cov,
         },
         context="sharp_ope_unobserved",
     )
@@ -337,46 +429,114 @@ def sharp_ope_unobserved(
             },
             recovery_hint="Pass target-policy probabilities for each logged action.",
         )
-    n = len(data)
 
-    # IPS point estimate
-    ips = float(np.mean(pi * R / e_hat))
-
-    # Per-unit importance weights under the sensitivity model
-    # w_i ∈ [pi_i/(gamma * e_hat_i), gamma * pi_i / e_hat_i]
-    lo = pi / (gamma * e_hat)
-    hi = gamma * pi / e_hat
-    # Lower bound: pick w_i = lo when R_i >= 0, hi when R_i < 0 (to minimise).
-    lower_w = np.where(R >= 0, lo, hi)
-    upper_w = np.where(R >= 0, hi, lo)
-    lower_bound = float(np.mean(lower_w * R))
-    upper_bound = float(np.mean(upper_w * R))
-    _result = SharpOPEResult(
-        gamma=gamma,
-        point_estimate=ips,
-        lower_bound=lower_bound,
-        upper_bound=upper_bound,
-        n=n,
+    if method == "ratio_box":
+        point = float(np.mean(pi * R / e_hat))
+        upper = msm.ratio_box_upper(R, pi, e_hat, gamma)
+        lower = -msm.ratio_box_upper(-R, pi, e_hat, gamma)
+    else:
+        if not (pi > 0).any():
+            raise DataInsufficient(
+                "`target_prob` is zero on every row: the target policy never "
+                "takes a logged action, so its value is not identified.",
+                recovery_hint="Check that target_prob is the probability the "
+                "target policy gives to the logged action.",
+                diagnostics={"max_target_prob": 0.0},
+                alternative_functions=_OPE_ALTERNATIVES,
+            )
+        point = float(np.sum(pi * R / e_hat) / np.sum(pi / e_hat))
+        if method == "hajek":
+            upper = msm.hajek_upper(R, pi, e_hat, gamma)
+            lower = -msm.hajek_upper(-R, pi, e_hat, gamma)
+        else:
+            groups = _action_rows(data[actions], len(cov))
+            X = _quantile_design(data, cov)
+            tau = gamma / (1.0 + gamma)
+            q_up = msm.conditional_quantile(R, groups, X, tau)
+            q_lo = msm.conditional_quantile(-R, groups, X, tau)
+            upper = msm.balanced_upper(R, pi, e_hat, gamma, groups, q_up)
+            lower = -msm.balanced_upper(-R, pi, e_hat, gamma, groups, q_lo)
+    result = SharpOPEResult(
+        gamma=float(gamma),
+        point_estimate=point,
+        lower_bound=lower,
+        upper_bound=upper,
+        n=len(data),
+        method=method,
+        quantile_covariates=cov,
     )
-    try:
-        from ..output._lineage import attach_provenance as _attach_prov
+    from ..output._lineage import attach_provenance
 
-        _attach_prov(
-            _result,
-            function="sp.ope.sharp_ope_unobserved",
-            params={
-                "actions": actions,
-                "rewards": rewards,
-                "logging_prob": logging_prob,
-                "target_prob": target_prob,
-                "gamma": gamma,
-            },
-            data=data,
-            overwrite=False,
+    attach_provenance(
+        result,
+        function="sp.ope.sharp_ope_unobserved",
+        params={
+            "actions": actions,
+            "rewards": rewards,
+            "logging_prob": logging_prob,
+            "target_prob": target_prob,
+            "gamma": gamma,
+            "covariates": cov,
+            "method": method,
+        },
+        data=data,
+        overwrite=False,
+    )
+    return result
+
+
+def _action_rows(column: pd.Series, n_covariates: int) -> List[np.ndarray]:
+    """Row positions of each logged action, with enough rows to fit."""
+    codes, labels = pd.factorize(column, sort=False)
+    if (codes < 0).any():
+        raise _ope_contract_error(
+            f"The actions column has {int((codes < 0).sum())} missing value(s).",
+            diagnostics={"n_missing": int((codes < 0).sum())},
+            recovery_hint="Drop the rows without a logged action.",
         )
-    except Exception:  # pragma: no cover
-        pass
-    return _result
+    groups = [np.flatnonzero(codes == k) for k in range(len(labels))]
+    terms = n_covariates + 1
+    sizes = {str(lab): int(g.size) for lab, g in zip(labels, groups)}
+    few = {lab: size for lab, size in sizes.items() if size <= terms}
+    if few:
+        raise DataInsufficient(
+            f"The reward quantile has {terms} coefficient(s) per action, and "
+            f"these actions have no more rows than that: {few}.",
+            recovery_hint="Use fewer covariates, merge rare actions, or use "
+            "method='hajek', which fits nothing.",
+            diagnostics={"rows_per_action": sizes, "coefficients": terms},
+            alternative_functions=_OPE_ALTERNATIVES,
+        )
+    thin = {
+        lab: size for lab, size in sizes.items() if size < _MIN_ROWS_PER_TERM * terms
+    }
+    if thin:
+        warnings.warn(
+            f"sharp_ope_unobserved: fewer than {_MIN_ROWS_PER_TERM} rows per "
+            f"coefficient of the reward quantile for actions {thin}. The "
+            "quantile is fitted on the rows it then balances, so the bounds "
+            "can be too narrow. Compare with method='hajek'.",
+            AssumptionWarning,
+            stacklevel=4,
+        )
+    return groups
+
+
+def _quantile_design(data: pd.DataFrame, cov: List[str]) -> Optional[np.ndarray]:
+    if not cov:
+        return None
+    X: np.ndarray = data[cov].to_numpy(dtype=float)
+    if not np.isfinite(X).all():
+        raise _ope_contract_error(
+            "sharp_ope_unobserved requires finite covariates.",
+            diagnostics={
+                "covariates_with_missing": [
+                    c for c, ok in zip(cov, np.isfinite(X).all(axis=0)) if not ok
+                ]
+            },
+            recovery_hint="Drop or impute rows with missing covariates.",
+        )
+    return X
 
 
 # ---------------------------------------------------------------------------

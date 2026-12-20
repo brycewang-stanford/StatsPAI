@@ -6,13 +6,6 @@
   "nearest_reference": "policytree::policy_tree: exact optimisation of the summed scores by one tree, where StatsPAI classifies the argmax label with greedy CART on subsamples and votes; a different rule even given the same scores.",
   "evidence": "tests/reference_parity/test_ope_parity.py (recovers the known optimal policy on a deterministic DGP)."
  },
- "sharp_ope_unobserved": {
-  "kind": "no_reference",
-  "reason": "A closed-form box bound: each importance weight ranges over [pi/(Gamma e), Gamma pi/e] and the bound takes the endpoint by the sign of the reward. No R or Stata package computes bounds on an off-policy value under a sensitivity model.",
-  "checked": "CRAN available.packages() 2026-12-20: no package for off-policy evaluation under confounding ('off.?policy|ope$' matches nothing relevant); `ssc describe ope` r(601); `search off-policy, all` 9 unrelated hits; GitHub: CausalML/confounding-robust-policy-improvement and angelamzhou/conf-robust-ope-sequential are Python.",
-  "nearest_reference": "Python CausalML/confounding-robust-policy-improvement (normalised weights under the odds-ratio marginal sensitivity model, a different bound).",
-  "evidence": "tests/reference_parity/test_ope_parity.py (Gamma = 1 collapses to the mean reward under the logging policy, the bounds widen monotonically in Gamma and contain the point estimate, and scale as Gamma and 1/Gamma for non-negative rewards)."
- },
  "rwd_rct_concordance": {
   "kind": "no_reference",
   "reason": "Three lines of arithmetic on user-supplied summaries (is the real-world estimate inside the trial's normal interval, the relative difference, the z ratio). There is no R or Stata command for it and nothing to estimate.",

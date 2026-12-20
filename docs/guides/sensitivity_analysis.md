@@ -52,8 +52,10 @@ What is your design, and which assumption is under attack?
    │     -> sp.oster_bounds       (coefficient-stability delta*, Oster)
    ├── You want a scale-free single number any referee understands
    │     -> sp.evalue / sp.evalue_from_result   (VanderWeele-Ding)
-   └── You ran pair-matching (sp.psm / sp.match)
-         -> sp.rosenbaum_bounds   (hidden-bias Gamma)
+   ├── You ran pair-matching (sp.psm / sp.match)
+   │     -> sp.rosenbaum_bounds   (hidden-bias Gamma)
+   └── You weight by the inverse propensity, or value a policy from a log
+         -> sp.sharp_ope_unobserved   (marginal sensitivity model, Gamma)
 
 2. Difference-in-differences / event study
    threat: parallel trends fails post-treatment
@@ -94,6 +96,7 @@ Quick reference:
 | Regression / SOO | Unconfoundedness | `sp.oster_bounds` | δ\* (relative selection) |
 | Any SOO estimate | Unconfoundedness | `sp.evalue` | E-value (risk-ratio scale) |
 | Pair matching | Hidden bias in matching | `sp.rosenbaum_bounds` | Γ\* (odds of treatment) |
+| Inverse-probability weighting, policy value | Logged propensity | `sp.sharp_ope_unobserved` | Γ (odds of the logged action) |
 | DiD / event study | Parallel trends | `sp.honest_did`, `sp.sensitivity_rr` | Breakdown M / M̄ |
 | DiD pre-test | Power of pre-test | `sp.pretrends_power` | Power against given violation |
 | IV | Instrument relevance | `sp.weakrobust` | Effective F, AR/CLR CI |
@@ -304,6 +307,49 @@ to the error rate, so choose both levels before looking. `gamma_bias` is
 the smallest Γ compatible with the placebo outcome. A value above 1 says
 that the placebo outcome itself shows hidden bias
 [@rosenbaum2023sensitivity].
+
+### 1e. Weighted means and policy values (marginal sensitivity model)
+
+An inverse-probability weighted mean takes the recorded propensity as the
+truth. The marginal sensitivity model lets an unrecorded variable move the
+odds of the action taken by a factor of up to Γ, and
+`sp.sharp_ope_unobserved` gives the range of policy values that remains. The
+mean of one potential outcome is the policy that always takes that action.
+
+```python
+import numpy as np, pandas as pd, statspai as sp
+rng = np.random.default_rng(0)
+n = 4000
+x = rng.normal(size=n)
+p1 = 1 / (1 + np.exp(-x))                      # recorded P(action = 1 | x)
+a = (rng.random(n) < p1).astype(int)
+log = pd.DataFrame({
+    "x": x, "action": a,
+    "reward": x + a * (1 + x) + rng.normal(size=n),
+    "e": np.where(a == 1, p1, 1 - p1),          # of the action taken
+    "pi": np.where(a == (x > -1), 1.0, 0.0),    # target: act when x > -1
+})
+args = dict(actions="action", rewards="reward", logging_prob="e",
+            target_prob="pi", gamma=1.5)
+
+for kw in (dict(covariates=["x"]), dict(), dict(method="hajek")):
+    r = sp.sharp_ope_unobserved(log, **args, **kw)
+    print(round(r.lower_bound, 3), round(r.point_estimate, 3),
+          round(r.upper_bound, 3))
+# 0.93 1.063 1.194      quantile balancing, reward quantile linear in x
+# 0.854 1.063 1.275     quantile balancing, one quantile per action
+# 0.825 1.063 1.293     normalised box
+```
+
+**How to read it.** The true value of this policy is 1.083. All three
+intervals are valid at Γ = 1.5. The box lets the adversary give large weights
+to all the rows with a high `x`, which the recorded propensity rules out: at
+each `x` the weights of an action must average to what it implies. Balancing
+the conditional quantile of the reward is enough to impose this, and the
+interval is then the sharp one [@dorn2023sharp]. A wrong quantile leaves the
+interval valid and too wide. Report the Γ at which the interval first covers
+the value you compare with. The interval carries no sampling error, so treat
+a near miss as a miss. The box bound is that of [@zhao2019sensitivity].
 
 ## Branch 2 — Difference-in-differences
 
@@ -690,6 +736,7 @@ All citations resolve to verified entries in `paper.bib`:
 sensemakr [@cinelli2020making]; Oster bounds [@oster2019unobservable];
 E-value [@vanderweele2017sensitivity; @ding2016sensitivity];
 Rosenbaum bounds [@rosenbaum2002observational];
+marginal sensitivity model [@dorn2023sharp; @zhao2019sensitivity];
 honest DiD [@rambachan2023more]; pre-test power [@roth2022pretest];
 weak-IV-robust inference [@anderson1949estimation;
 @kleibergen2002pivotal; @moreira2003conditional; @olea2013robust;

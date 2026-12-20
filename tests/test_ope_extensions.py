@@ -12,7 +12,7 @@ import statspai as sp
 from statspai.exceptions import DataInsufficient, MethodIncompatibility
 
 
-def test_sharp_ope_bounds_widen_with_gamma():
+def test_ratio_box_bounds_widen_with_gamma():
     rng = np.random.default_rng(131)
     n = 500
     actions = rng.integers(0, 2, size=n)
@@ -27,6 +27,7 @@ def test_sharp_ope_bounds_widen_with_gamma():
         logging_prob="e",
         target_prob="pi",
         gamma=1.0,
+        method="ratio_box",
     )
     r2 = sp.sharp_ope_unobserved(
         df,
@@ -35,6 +36,7 @@ def test_sharp_ope_bounds_widen_with_gamma():
         logging_prob="e",
         target_prob="pi",
         gamma=2.0,
+        method="ratio_box",
     )
     width1 = r1.upper_bound - r1.lower_bound
     width2 = r2.upper_bound - r2.lower_bound

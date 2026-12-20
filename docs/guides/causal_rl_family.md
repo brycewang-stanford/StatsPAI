@@ -23,7 +23,8 @@ For an effect with a standard error, use another part of the library.
 `sp.aipw` and `sp.dml` estimate effects of a one-time treatment, `sp.ope`
 evaluates policies with importance weights, and `sp.policy_tree` learns an
 assignment rule from doubly robust scores. `sp.sharp_ope_unobserved` gives
-bounds when the logging probabilities may be wrong.
+bounds on a policy value when something unrecorded may have moved the logged
+choices.
 
 Every code block on this page runs in order, from top to bottom.
 

@@ -4,21 +4,20 @@ Off-policy evaluation family, analytical evidence tier (no external
 reference implementation; anchors are exact algebraic identities of the
 marginal-sensitivity model plus a deterministic policy-learning DGP).
 
-sharp_ope_unobserved (Kallus-Mao-Uehara-style MSM bounds): the sensitivity
-model constrains the true importance weight w_i to
-``[pi_i / (Gamma * e_i), Gamma * pi_i / e_i]``. Three exact identities:
+sharp_ope_unobserved: exact identities of the sensitivity models. The
+comparison with R, the closed form of the sharp bound and the behaviour under
+confounding at gamma are in ``test_msm_policy_bounds_parity.py``.
 
 1. With ``target_prob == logging_prob`` the importance weights are all 1,
-   so the IPS point estimate equals the sample mean reward exactly; with
-   ``Gamma = 1`` the weight interval degenerates and both sharp bounds
-   collapse onto that point estimate (machine precision).
-2. The interval ``[lower, upper]`` must always contain the IPS point
-   estimate, and its width is monotonically increasing in Gamma (strictly,
-   for non-degenerate rewards).
-3. For non-negative rewards the adversarial weight choice is w_hi for the
-   upper bound and w_lo for the lower bound on *every* unit, hence
-   ``upper = Gamma * IPS`` and ``lower = IPS / Gamma`` exactly, even when
-   ``target_prob != logging_prob``.
+   so the point estimate equals the sample mean reward exactly. With
+   ``gamma = 1`` the weight range is a single point and both bounds collapse
+   onto that estimate (machine precision).
+2. The interval must always contain the point estimate, and its width
+   increases with gamma (strictly, for non-degenerate rewards).
+3. ``method="ratio_box"``: for non-negative rewards the adversary takes the
+   large weight for the upper bound and the small one for the lower bound on
+   *every* row, hence ``upper = gamma * IPS`` and ``lower = IPS / gamma``
+   exactly, even when ``target_prob != logging_prob``.
 
 causal_policy_forest (DR policy tree ensemble): on a 3-action DGP where
 the reward-maximising action is a step function of a single covariate
@@ -82,7 +81,7 @@ def test_sharp_ope_gamma_one_collapses_to_mean_reward(ope_data):
 
 
 def test_sharp_ope_bounds_widen_monotonically_and_contain_point(ope_data):
-    # The feasible weight set grows with gamma, so the sharp interval is
+    # The feasible weight set grows with gamma, so the interval is
     # nested/monotone: width strictly increases (rewards are mixed-sign,
     # so both endpoints move) and always brackets the point estimate.
     widths = []
@@ -101,7 +100,7 @@ def test_sharp_ope_bounds_widen_monotonically_and_contain_point(ope_data):
     assert all(w2 > w1 for w1, w2 in zip(widths, widths[1:]))
 
 
-def test_sharp_ope_nonnegative_reward_scaling_identity():
+def test_ratio_box_nonnegative_reward_scaling_identity():
     # With R >= 0 the adversarial choice is the same on every unit:
     # upper = gamma * IPS and lower = IPS / gamma exactly, even when
     # target_prob != logging_prob. Exact identity -> tight rtol.
@@ -120,6 +119,7 @@ def test_sharp_ope_nonnegative_reward_scaling_identity():
         logging_prob="e",
         target_prob="pi",
         gamma=gamma,
+        method="ratio_box",
     )
     assert res.upper_bound == pytest.approx(gamma * res.point_estimate, rel=1e-12)
     assert res.lower_bound == pytest.approx(res.point_estimate / gamma, rel=1e-12)

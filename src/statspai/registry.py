@@ -24420,11 +24420,11 @@ def _build_registry() -> None:
             name="sharp_ope_unobserved",
             category="ope",
             description=(
-                "Bounds on off-policy value under unobserved confounding from a "
-                "box on the importance weights: each weight may move by a factor "
-                "in [1/gamma, gamma]. Valid under the marginal sensitivity model "
-                "but not sharp: the weights are not required to average to one. No "
-                "standard errors."
+                "Bounds on an off-policy value when an unrecorded variable may "
+                "have moved the odds of the logged action by up to gamma (marginal "
+                "sensitivity model). Default: quantile balancing, sharp when the "
+                "reward quantile given the covariates is right. method='hajek' is "
+                "the normalised box bound. No standard errors."
             ),
             params=[
                 ParamSpec("data", "DataFrame", True),
@@ -24433,12 +24433,29 @@ def _build_registry() -> None:
                 ParamSpec("logging_prob", "str", True),
                 ParamSpec("target_prob", "str", True),
                 ParamSpec("gamma", "float", False, 1.5),
+                ParamSpec(
+                    "covariates",
+                    "list",
+                    False,
+                    None,
+                    "Covariates of the reward quantile that the weights balance. "
+                    "None fits one quantile per action: valid, wider than sharp.",
+                ),
+                ParamSpec(
+                    "method",
+                    "str",
+                    False,
+                    "quantile_balancing",
+                    "'quantile_balancing', 'hajek' (normalised box) or 'ratio_box' "
+                    "(unnormalised, the only bound before 1.61).",
+                ),
             ],
             returns="SharpOPEResult",
             tags=["ope", "sensitivity", "bounds", "bandit"],
             reference=(
-                "Sharp bounds, not implemented: Hess, Frauen, Melnychuk & Feuerriegel (arXiv:2502.13022, 2025) "
-                "[@hess2025efficient]."
+                "Dorn & Guo (2023, JASA) [@dorn2023sharp]; Zhao, Small & "
+                "Bhattacharya (2019, JRSS-B) [@zhao2019sensitivity]; Hess, Frauen, "
+                "Melnychuk & Feuerriegel (arXiv:2502.13022) [@hess2025efficient]."
             ),
         )
     )
@@ -47317,7 +47334,10 @@ _VALIDATED_TEST_SEED_FUNCTIONS: Dict[str, List[str]] = {
     "rwd_rct_concordance": ["tests/test_evidence_synthesis.py"],
     "synthesise_evidence": ["tests/test_evidence_synthesis.py"],
     "causal_policy_forest": ["tests/test_ope_extensions.py"],
-    "sharp_ope_unobserved": ["tests/test_ope_extensions.py"],
+    "sharp_ope_unobserved": [
+        "tests/test_ope_extensions.py",
+        "tests/reference_parity/test_msm_policy_bounds_parity.py",
+    ],
     # Causal RL / sequential decision frontiers.
     "causal_bandit": ["tests/test_causal_rl_core.py"],
     "causal_dqn": ["tests/test_causal_rl.py"],

@@ -47,3 +47,4 @@
 
 - **`sp.declare_design`**：各步是普通函数或字典，参数按名字注入，字典里用 `"$name"` 引用参数。诊断量各带蒙特卡洛标准误。`sp.diagnose_design` 也接受一张现成的模拟结果表，R 的 DeclareDesign 比对就是在同一张表上做的。
 - **`sp.attrition_bounds`**：未知 `method` 抛 `MethodIncompatibility`（是 `ValueError` 的子类）。
+- **`sp.sharp_ope_unobserved`（2026-12-20 重写，`ope/_msm_bounds.py`）**：边际敏感性模型按**赔率比**写，权重在 `[1+(1-e)/(Γe), 1+Γ(1-e)/e]`。默认 `quantile_balancing` 是 Dorn-Guo 的 (24) 式，逐个行动加两条约束（权重总和、报酬条件分位数的加权和与名义权重相同），对偶是加权分位数回归，所以不解大规模线性规划。分位数用同一份数据拟合，每个系数 10 行时界窄 6% 到 10%（模拟），低于 10 行告警。`hajek` 是归一化的盒界，按排序求线性分式规划。`ratio_box` 是 1.60 以前唯一的做法，限制的是概率之比，不归一，只作选项保留。参照是作者代码：`bootsens` 与 DVDS.R 的 `qb()`（都当黑箱跑，`qb` 的倾向得分和分位数从它的函数参数传入）。没有标准误。
