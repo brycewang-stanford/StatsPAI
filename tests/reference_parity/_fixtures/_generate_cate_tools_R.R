@@ -5,7 +5,7 @@
 #   cate_summary      stats::quantile(type = 7), sd, IQR
 #   cate_by_group     cut() at type-7 quantiles, group mean and sd / sqrt(n)
 #   cluster_cate      stats::kmeans(nstart = 10) + Welch stats::t.test
-#   focal_cate        glmnet ridge logit (lambda = 1 / n, not standardised),
+#   focal_cate        glmnet ridge logit (lambda = 1 / n, standardised),
 #                     lm() per arm, lm() of the AIPW score, sandwich HC1
 #
 #   R_LIBS=~/.statspai-rlib-pc-forest2 Rscript \
@@ -71,7 +71,7 @@ out$cluster <- lapply(ord, function(k) {
 ## ---- focal_cate --------------------------------------------------------------
 X <- as.matrix(d[, c("x1", "x2")])
 g <- glmnet(X, d$d, family = "binomial", alpha = 0, lambda = 1 / n,
-            standardize = FALSE, thresh = 1e-16, maxit = 1e7)
+            standardize = TRUE, thresh = 1e-16, maxit = 1e7)
 ps <- as.vector(predict(g, X, type = "response"))
 ps <- pmin(pmax(ps, 0.02), 0.98)
 newx <- data.frame(x1 = c(0, 1, -1, 0.5), x2 = c(0, 0.5, 1, -2))

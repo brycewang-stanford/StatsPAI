@@ -106,6 +106,9 @@ def _super_learner(task):
 
 # Every entry returns effects and standard errors, all in units of ``y``.
 EFFECTS = {
+    "focal_cate": lambda df: sp.focal_cate(
+        df, y_columns=["y", "y2"], treat="d", covariates=X
+    ).cate_grid.ravel()[:20],
     "bcf_factor_exposure": lambda df: sp.bcf_factor_exposure(
         df,
         y="y",

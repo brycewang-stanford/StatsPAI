@@ -125,8 +125,12 @@ def focal_cate(
     Notes
     -----
     The propensity score is a logit with an L2 penalty (``C = 1``, the
-    scikit-learn default), clipped to [0.02, 0.98]. The outcome models are
-    linear, one per arm and function point.
+    scikit-learn default) on standardised covariates, clipped to [0.02, 0.98].
+    The outcome models are linear, one per arm and function point.
+
+    .. versionchanged:: 1.61.0
+        The penalty falls on standardised covariates, so the estimate does not
+        depend on their units. It used to fall on the raw columns.
 
     Examples
     --------
@@ -153,7 +157,9 @@ def focal_cate(
     >>> res.cate_grid.shape  # (n_test, n_function_points)
     (400, 2)
     """
-    from sklearn.linear_model import LinearRegression, LogisticRegression
+    from sklearn.linear_model import LinearRegression
+
+    from ..core._unit_learners import logit_learner
 
     df = data[y_columns + [treat] + list(covariates)].dropna().reset_index(drop=True)
     if df[treat].nunique() != 2:
@@ -169,7 +175,7 @@ def focal_cate(
 
     # Single propensity for all t (D is the same)
     try:
-        model = LogisticRegression(tol=1e-10, max_iter=10_000).fit(X, D)
+        model = logit_learner(C=1.0).fit(X, D)
         ps = model.predict_proba(X)[:, 1]
         ps = np.clip(ps, 0.02, 0.98)
     except Exception as exc:

@@ -12,7 +12,8 @@ maq 0.6.1, glmnet 4.1.10, sandwich 3.1.1, R 4.5.2).
                          included), group mean and ``sd / sqrt(n)``
 ``sp.cluster_cate``      ``stats::kmeans(nstart = 10)`` and the Welch
                          ``t.test`` in each cluster
-``sp.focal_cate``        ridge logit (``glmnet``, ``lambda = 1 / n``),
+``sp.focal_cate``        ridge logit on standardised covariates
+                         (``glmnet``, ``lambda = 1 / n``),
                          ``lm`` per arm, ``lm`` of the AIPW score on the
                          covariates, ``sandwich::vcovHC(type = "HC1")``
 ======================  ====================================================
