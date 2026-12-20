@@ -5,8 +5,8 @@ Motivated by Sun, Xie & Zhang (2025, arXiv 2503.11375), who show that
 DiD and SC can be combined into a doubly robust estimator identified
 under *either* parallel trends *or* the SC condition. This bridge is a
 heuristic diagnostic in that spirit, **not** their estimator: it fits the
-two paths separately (cell-mean 2x2 DiD with a unit bootstrap SE;
-classic SCM with a donor-placebo SE), tests their agreement, and reports
+two paths separately (cell-mean 2x2 DiD and classic SCM, each with a
+placebo SE over the control units), tests their agreement, and reports
 an inverse-variance combination. That combination has no double
 robustness guarantee -- if only one of the two identifying conditions
 holds, the combined number inherits the other path's bias in proportion
@@ -15,12 +15,16 @@ to its precision weight. Read the agreement test, not the combination.
 
 from __future__ import annotations
 
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
 
+from ..exceptions import DataInsufficient, MethodIncompatibility
 from .core import BridgeResult, _agreement_test, _dr_combine, _register
+
+# Placebo units behind a standard error: fewer say nothing about spread.
+_MIN_PLACEBOS = 3
 
 
 @_register("did_sc")
@@ -48,21 +52,44 @@ def did_sc_bridge(
         Unit identifier column.
     time : str
         Time period column (numeric).
-    treated_unit : scalar or list
-        Treated unit identifier. Single-unit case for clean comparison.
+    treated_unit : scalar or list of one
+        Treated unit identifier.
     treatment_time : int
         First treatment period.
     covariates : list[str], optional
-        Pre-treatment covariates (passed through to both estimators).
+        Pre-treatment covariates for the synthetic control. The
+        difference-in-differences path does not use them.
     alpha : float, default 0.05
-        Significance level (kept for API consistency; reported on the
-        BridgeResult).
+        Level of the agreement test and of the intervals.
+
+    Notes
+    -----
+    Both standard errors come from placebos, which is what one treated unit
+    allows. For DiD every control unit in turn is compared with the other
+    controls, and the standard deviation of those contrasts is the standard
+    error. A bootstrap over units cannot see the noise of the treated unit:
+    it either draws the same unit again or does not draw it at all.
+
+    .. versionchanged:: 1.61.0
+        A list of several treated units is refused. The synthetic control was
+        fitted for the first unit of the list only, with the others among its
+        donors, so the result depended on the order of the list.
     """
     # Normalise treated unit to a single id for this bridge.
     if isinstance(treated_unit, (list, tuple, set)):
         treated_units = list(treated_unit)
     else:
         treated_units = [treated_unit]
+    if len(treated_units) != 1:
+        raise MethodIncompatibility(
+            f"bridge did_sc compares the paths for one treated unit; got "
+            f"{len(treated_units)}.",
+            recovery_hint=(
+                "For several treated units sp.sdid runs both paths: pass the "
+                "list as treated_unit with method='did' and with method='sc'. "
+                "sp.gsynth takes a list too."
+            ),
+        )
 
     # ---------- Path A: classical 2×2 DID ---------- #
     df = data.copy()
@@ -84,106 +111,96 @@ def did_sc_bridge(
         )
     att_did = float((m_t1_post - m_t1_pre) - (m_t0_post - m_t0_pre))
 
-    # SE for DID via cluster bootstrap on units (200 reps for speed)
-    rng = np.random.default_rng(0)
+    # SE for DiD: the same contrast for each control unit against the others.
     units = df[unit].unique()
-    n_units = len(units)
-    n_boot = 200
-    boot = np.full(n_boot, np.nan)
-    for b in range(n_boot):
-        sample_units = rng.choice(units, size=n_units, replace=True)
-        sub = pd.concat([df[df[unit] == u] for u in sample_units], ignore_index=True)
-        try:
-            cm = sub.groupby(["_treat", "_post"])[y].mean()
-            boot[b] = (cm.loc[(1, 1)] - cm.loc[(1, 0)]) - (
-                cm.loc[(0, 1)] - cm.loc[(0, 0)]
-            )
-        except KeyError:
+    donor_units = [u for u in units if u not in treated_units]
+    controls = df[df["_treat"] == 0]
+    cells = controls.groupby([unit, "_post"])[y].agg(["sum", "count"]).unstack("_post")
+    total = cells.sum()
+    placebo_did = []
+    for u in donor_units:
+        row = cells.loc[u] if u in cells.index else None
+        if row is None or not (row["count"] > 0).all():
+            continue  # no rows before or after: there is no placebo contrast
+        rest = total - row.fillna(0.0)
+        if not (rest["count"] > 0).all():
             continue
-    se_did = float(np.nanstd(boot, ddof=1))
+        own, others = row["sum"] / row["count"], rest["sum"] / rest["count"]
+        placebo_did.append(float((own[1] - own[0]) - (others[1] - others[0])))
+    if len(placebo_did) < _MIN_PLACEBOS:
+        raise DataInsufficient(
+            f"bridge did_sc: {len(placebo_did)} control units have rows before "
+            f"and after treatment_time; at least {_MIN_PLACEBOS} are needed for "
+            "a standard error.",
+            recovery_hint="Add control units. The estimate alone is sp.did.",
+            diagnostics={"estimate_did": att_did},
+        )
+    se_did = float(np.std(placebo_did, ddof=1))
 
     # ---------- Path B: Synthetic Control ---------- #
     from ..synth.scm import SyntheticControl
 
-    sc_estimate = np.nan
-    sc_se = np.nan
-    sc_detail: dict[str, Any] = {}
-    try:
-        sc = SyntheticControl(
+    def _sc_gap(target: Any) -> float:
+        """Mean post-treatment gap of ``target`` from its synthetic control."""
+        fit = SyntheticControl(
             data=data,
             outcome=y,
             unit=unit,
             time=time,
-            treated_unit=treated_units[0],
+            treated_unit=target,
             treatment_time=treatment_time,
             covariates=covariates,
-        )
-        sc_result = sc.fit(placebo=False)
-        # ATT ≡ average post-treatment gap in SC
-        gap_table = sc_result.model_info.get("gap_table")
-        if not isinstance(gap_table, pd.DataFrame):
+        ).fit(placebo=False)
+        gaps = fit.model_info.get("gap_table")
+        if not isinstance(gaps, pd.DataFrame):
             raise RuntimeError("SyntheticControl result did not expose gap_table")
-        post_gap = gap_table.loc[gap_table["time"] >= treatment_time, "gap"]
-        sc_estimate = float(post_gap.mean())
-        # Placebo SE: refit SC on each donor, compute post-mean gap
-        donor_units = [u for u in units if u not in treated_units]
-        placebo = []
-        for du in donor_units[: min(20, len(donor_units))]:
-            try:
-                placebo_sc = SyntheticControl(
-                    data=data,
-                    outcome=y,
-                    unit=unit,
-                    time=time,
-                    treated_unit=du,
-                    treatment_time=treatment_time,
-                    covariates=covariates,
-                )
-                placebo_result = placebo_sc.fit(placebo=False)
-                placebo_gap_table = placebo_result.model_info.get("gap_table")
-                if not isinstance(placebo_gap_table, pd.DataFrame):
-                    continue
-                placebo_post_gap = placebo_gap_table.loc[
-                    placebo_gap_table["time"] >= treatment_time, "gap"
-                ]
-                placebo.append(float(placebo_post_gap.mean()))
-            except Exception as exc:
-                from ..core._fallback import warn_fallback
+        return float(gaps.loc[gaps["time"] >= treatment_time, "gap"].mean())
 
-                warn_fallback(
-                    f"did_sc_bridge placebo synthetic control for donor {du!r}",
-                    exc,
-                    "it is left out of the placebo standard error",
-                )
-                continue
-        if len(placebo) >= 3:
-            sc_se = float(np.std(placebo, ddof=1))
-        sc_detail = {"n_placebo": len(placebo)}
-    except Exception as e:  # pragma: no cover - upstream import edge cases
-        sc_detail = {"sc_error": f"{type(e).__name__}: {e}"}
-        sc_estimate = att_did
-        sc_se = se_did
+    # A failure here propagates: without path B there is nothing to compare.
+    sc_estimate = _sc_gap(treated_units[0])
+
+    # Placebo SE: the same gap for (up to 20) control units
+    placebo = []
+    tried = donor_units[:20]
+    for du in tried:
+        try:
+            placebo.append(_sc_gap(du))
+        except Exception as exc:
+            from ..core._fallback import warn_fallback
+
+            warn_fallback(
+                f"did_sc_bridge placebo synthetic control for donor {du!r}",
+                exc,
+                "it is left out of the placebo standard error",
+            )
+    if len(placebo) < _MIN_PLACEBOS:
+        raise DataInsufficient(
+            f"bridge did_sc: {len(placebo)} of {len(tried)} placebo synthetic "
+            f"controls could be fitted; at least {_MIN_PLACEBOS} are needed for a "
+            "standard error.",
+            recovery_hint="Add control units with complete pre-treatment outcomes.",
+            diagnostics={"estimate_did": att_did, "estimate_sc": sc_estimate},
+        )
+    sc_se = float(np.std(placebo, ddof=1))
+    sc_detail: Dict[str, Any] = {
+        "n_placebo": len(placebo),
+        "n_placebo_did": len(placebo_did),
+        "n_controls": len(donor_units),
+        "se_method": "placebo",
+    }
 
     # ---------- Agreement test + DR combine ---------- #
-    diff, diff_se, diff_p = _agreement_test(
-        att_did, se_did, sc_estimate, sc_se if not np.isnan(sc_se) else se_did
-    )
-    est_dr, se_dr = _dr_combine(
-        att_did,
-        se_did,
-        sc_estimate,
-        sc_se if not np.isnan(sc_se) else se_did,
-        diff_p,
-    )
+    diff, diff_se, diff_p = _agreement_test(att_did, se_did, sc_estimate, sc_se)
+    est_dr, se_dr = _dr_combine(att_did, se_did, sc_estimate, sc_se, diff_p, alpha)
 
     _result = BridgeResult(
         kind="did_sc",
         path_a_name="DiD (parallel trends)",
         path_b_name="Synthetic Control (factor model)",
         estimate_a=att_did,
-        estimate_b=float(sc_estimate),
+        estimate_b=sc_estimate,
         se_a=se_did,
-        se_b=float(sc_se) if not np.isnan(sc_se) else se_did,
+        se_b=sc_se,
         diff=diff,
         diff_se=diff_se,
         diff_p=diff_p,
@@ -192,6 +209,7 @@ def did_sc_bridge(
         n_obs=len(df),
         detail=sc_detail,
         reference="Sun, Xie & Zhang (2025), arXiv 2503.11375",
+        alpha=alpha,
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

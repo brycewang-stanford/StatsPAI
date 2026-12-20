@@ -83,21 +83,10 @@ def dr_calib_bridge(
             # arm, and of D on the fitted propensity over all rows.
             mu1_cal = mu1.copy()
             mu0_cal = mu0.copy()
-            try:
-                mu1_cal[Di == 1] = _isotonic_calibrate(mu1[Di == 1], Yi[Di == 1])
-                mu0_cal[Di == 0] = _isotonic_calibrate(mu0[Di == 0], Yi[Di == 0])
-                ps_cal = _isotonic_calibrate(ps, Di.astype(float))
-                ps_cal = np.clip(ps_cal, 0.02, 0.98)
-            except Exception as exc:
-                from ..core._fallback import warn_fallback
-
-                warn_fallback(
-                    "dr_calib isotonic calibration",
-                    exc,
-                    "the calibrated path reuses the uncalibrated nuisances, so "
-                    "the agreement test compares AIPW with itself",
-                )
-                mu1_cal, mu0_cal, ps_cal = mu1, mu0, ps
+            mu1_cal[Di == 1] = _isotonic_calibrate(mu1[Di == 1], Yi[Di == 1])
+            mu0_cal[Di == 0] = _isotonic_calibrate(mu0[Di == 0], Yi[Di == 0])
+            ps_cal = _isotonic_calibrate(ps, Di.astype(float))
+            ps_cal = np.clip(ps_cal, 0.02, 0.98)
             mu1, mu0, ps = mu1_cal, mu0_cal, ps_cal
         # AIPW score
         score = mu1 - mu0 + Di * (Yi - mu1) / ps - (1 - Di) * (Yi - mu0) / (1 - ps)
@@ -122,7 +111,7 @@ def dr_calib_bridge(
     se_c = _bootstrap_se(boot["calibrated"], label="bridge.dr_calib")
 
     diff, diff_se, diff_p = _agreement_test(ate_aipw, se_a, ate_cal, se_c)
-    est_dr, se_dr = _dr_combine(ate_aipw, se_a, ate_cal, se_c, diff_p)
+    est_dr, se_dr = _dr_combine(ate_aipw, se_a, ate_cal, se_c, diff_p, alpha)
 
     _result = BridgeResult(
         kind="dr_calib",
@@ -140,6 +129,7 @@ def dr_calib_bridge(
         n_obs=n,
         detail=boot_info,
         reference="van der Laan, Luedtke & Carone (2024), arXiv 2411.02771",
+        alpha=alpha,
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

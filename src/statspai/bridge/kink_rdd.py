@@ -14,6 +14,8 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
+from ..exceptions import DataInsufficient
+from ..rd._core import _kernel_wls_hc1
 from .core import BridgeResult, _agreement_test, _dr_combine, _register
 
 
@@ -49,7 +51,14 @@ def kink_rdd_bridge(
         bandwidth / 20.
     polynomial : int, default 2
         Local polynomial order for the bunching counterfactual fit.
-    alpha : float
+    alpha : float, default 0.05
+        Level of the agreement test and of the intervals.
+
+    Notes
+    -----
+    The slopes are kernel-weighted least squares on each side of the cutoff
+    with HC1 standard errors. Kernel weights are not inverse error variances,
+    so the textbook weighted least squares covariance does not apply.
     """
     df = data[[y, running]].dropna().reset_index(drop=True)
     R = df[running].to_numpy(float)
@@ -64,7 +73,7 @@ def kink_rdd_bridge(
         Y: np.ndarray,
         side: str,
     ) -> tuple[float, float]:
-        # Triangular kernel local linear at boundary; returns slope coef.
+        # Triangular-kernel local linear fit at the boundary: slope, HC1 SE.
         if side == "left":
             mask = (R < cutoff) & (R >= cutoff - bandwidth)
             r0 = cutoff
@@ -73,28 +82,26 @@ def kink_rdd_bridge(
             r0 = cutoff
         Rm = R[mask] - r0
         Ym = Y[mask]
-        if len(Rm) < 5:
-            return np.nan, np.nan
         w = np.maximum(1.0 - np.abs(Rm) / bandwidth, 0.0)
-        Xd = np.column_stack([np.ones_like(Rm), Rm])
-        WX = Xd * w[:, None]
-        try:
-            beta = np.linalg.solve(WX.T @ Xd, WX.T @ Ym)
-            resid = Ym - Xd @ beta
-            sigma2 = float(np.sum(w * resid**2) / max(w.sum() - 2, 1))
-            cov = sigma2 * np.linalg.pinv(WX.T @ Xd)
-            return float(beta[1]), float(np.sqrt(max(cov[1, 1], 0.0)))
-        except np.linalg.LinAlgError:
-            return np.nan, np.nan
+        keep = w > 0
+        if keep.sum() < 5 or np.ptp(Rm[keep]) <= 0:
+            raise DataInsufficient(
+                f"bridge kink_rdd: {int(keep.sum())} usable rows to the {side} "
+                f"of {cutoff:g} within the bandwidth {bandwidth:g}; the slope "
+                "there cannot be estimated.",
+                recovery_hint="Use a larger bandwidth or check the cutoff.",
+            )
+        Rk = Rm[keep]
+        beta, cov = _kernel_wls_hc1(
+            np.column_stack([np.ones_like(Rk), Rk]), Ym[keep], w[keep]
+        )
+        return float(beta[1]), float(np.sqrt(max(cov[1, 1], 0.0)))
 
     slope_left, se_left = _local_slope(R, Y, "left")
     slope_right, se_right = _local_slope(R, Y, "right")
-    if np.isnan(slope_left) or np.isnan(slope_right):
-        rkd_est = np.nan
-        rkd_se = np.nan
-    else:
-        rkd_est = float(slope_right - slope_left)
-        rkd_se = float(np.sqrt(se_left**2 + se_right**2))
+    # The sides share no rows, so the variances add.
+    rkd_est = slope_right - slope_left
+    rkd_se = float(np.sqrt(se_left**2 + se_right**2))
 
     # ---------- Path B: bunching mass ratio ---------- #
     if bin_width is None:
@@ -112,29 +119,21 @@ def kink_rdd_bridge(
     # for a linear schedule of slope τ on the right-of-cutoff segment,
     # excess mass ≈ τ × bandwidth × density(cutoff). Solve for τ.
     f_at_cutoff = float(np.mean(counts[fit_mask]) / (n * bin_width))
-    if f_at_cutoff > 0 and bandwidth > 0:
-        bunch_est = float(excess_mass / (n * f_at_cutoff * bandwidth**2))
-    else:
-        bunch_est = np.nan
+    if not (f_at_cutoff > 0 and bandwidth > 0):
+        raise DataInsufficient(
+            "bridge kink_rdd: no rows near the cutoff to estimate the density.",
+            recovery_hint="Use a larger bandwidth or check the cutoff.",
+        )
+    bunch_est = float(excess_mass / (n * f_at_cutoff * bandwidth**2))
 
     # SE for bunching via Poisson approximation on counts
     bunch_var = float(np.sum(counts[excluded])) + float(
         np.sum(counterfactual[excluded] * (1 - counterfactual[excluded] / n))
     )
-    if f_at_cutoff > 0 and bandwidth > 0:
-        bunch_se = float(
-            np.sqrt(max(bunch_var, 0.0)) / (n * f_at_cutoff * bandwidth**2)
-        )
-    else:
-        bunch_se = np.nan
-
-    if np.isnan(rkd_est):
-        rkd_est, rkd_se = bunch_est, bunch_se
-    if np.isnan(bunch_est):
-        bunch_est, bunch_se = rkd_est, rkd_se
+    bunch_se = float(np.sqrt(max(bunch_var, 0.0)) / (n * f_at_cutoff * bandwidth**2))
 
     diff, diff_se, diff_p = _agreement_test(rkd_est, rkd_se, bunch_est, bunch_se)
-    est_dr, se_dr = _dr_combine(rkd_est, rkd_se, bunch_est, bunch_se, diff_p)
+    est_dr, se_dr = _dr_combine(rkd_est, rkd_se, bunch_est, bunch_se, diff_p, alpha)
 
     return BridgeResult(
         kind="kink_rdd",
@@ -156,4 +155,5 @@ def kink_rdd_bridge(
             "excess_mass": excess_mass,
         },
         reference="Lu, Wang, Xie (2025), arXiv 2404.09117",
+        alpha=alpha,
     )

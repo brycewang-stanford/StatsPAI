@@ -10,7 +10,12 @@ identifying assumptions fails.
 This module ships a unified ``sp.bridge(kind=..., ...)`` dispatcher
 that runs both paths, performs an agreement test on the difference,
 and reports a combined number (a precision-weighted average of the two
-paths when they agree; path A and a warning otherwise).
+paths when they agree; path A and a warning otherwise). ``alpha`` is the
+level of that test and of the intervals.
+
+A path that cannot be computed stops the call with an error (``cb_ipw``
+warns and reports the other path with ``NaN`` for the comparison). No path
+is ever filled with the number of the other one.
 
 The paths are short linear versions written for the comparison. They are
 not the estimators of the papers each bridge cites. The combined number
@@ -72,7 +77,7 @@ class BridgeResult(ResultProtocolMixin):
         H0: paths agree.
     estimate_dr : float
         Combined estimate: the precision-weighted average when
-        ``diff_p > 0.05``, ``estimate_a`` with a warning otherwise. The
+        ``diff_p > alpha``, ``estimate_a`` with a warning otherwise. The
         name is historical. The average has no double-robustness
         property.
     se_dr : float
@@ -84,8 +89,12 @@ class BridgeResult(ResultProtocolMixin):
         Extra path-specific metadata. For ``dr_calib``, ``surrogate_pci``
         and ``ewm_cate`` it counts the bootstrap draws each path lost
         (``n_boot_<path>_failed``) and lists the distinct reasons
-        (``boot_errors``).
+        (``boot_errors``). For ``did_sc`` it has the number of placebo
+        units behind each standard error.
     reference : str
+    alpha : float
+        Level of the agreement test and of ``ci_a``, ``ci_b``, ``ci_diff``
+        and ``ci_dr``, which are normal intervals at ``1 - alpha``.
 
     Examples
     --------
@@ -127,28 +136,61 @@ class BridgeResult(ResultProtocolMixin):
     n_obs: int
     detail: Dict[str, Any] = field(default_factory=dict)
     reference: str = ""
+    alpha: float = 0.05
 
     @property
     def agreement(self) -> bool:
-        """True iff paths fail to reject equality at 5%."""
-        return self.diff_p > 0.05
+        """True iff equality of the paths is not rejected at ``alpha``."""
+        return bool(self.diff_p > self.alpha)
+
+    def _interval(self, estimate: float, se: float) -> Tuple[float, float]:
+        half = float(stats.norm.ppf(1 - self.alpha / 2)) * se
+        return estimate - half, estimate + half
+
+    @property
+    def ci_a(self) -> Tuple[float, float]:
+        """Interval of path A at level ``1 - alpha``."""
+        return self._interval(self.estimate_a, self.se_a)
+
+    @property
+    def ci_b(self) -> Tuple[float, float]:
+        """Interval of path B at level ``1 - alpha``."""
+        return self._interval(self.estimate_b, self.se_b)
+
+    @property
+    def ci_diff(self) -> Tuple[float, float]:
+        """Interval of the difference at level ``1 - alpha``."""
+        return self._interval(self.diff, self.diff_se)
+
+    @property
+    def ci_dr(self) -> Tuple[float, float]:
+        """Interval of the combined estimate at level ``1 - alpha``."""
+        return self._interval(self.estimate_dr, self.se_dr)
 
     def summary(self) -> str:
         flag = "AGREE" if self.agreement else "DISAGREE"
+        if not np.isfinite(self.diff_p):
+            flag = "NOT TESTED"
+        level = f"{100 * (1 - self.alpha):g}% CI"
+
+        def ci(bounds: Tuple[float, float]) -> str:
+            return f"{level} [{bounds[0]:+.4f}, {bounds[1]:+.4f}]"
+
         rows = [
             "=" * 72,
             f"Bridging theorem: {self.kind}",
             f"Reference: {self.reference}" if self.reference else "",
             "-" * 72,
             f"  Path A ({self.path_a_name}):"
-            f" {self.estimate_a:+.4f}  (SE {self.se_a:.4f})",
+            f" {self.estimate_a:+.4f}  (SE {self.se_a:.4f}, {ci(self.ci_a)})",
             f"  Path B ({self.path_b_name}):"
-            f" {self.estimate_b:+.4f}  (SE {self.se_b:.4f})",
+            f" {self.estimate_b:+.4f}  (SE {self.se_b:.4f}, {ci(self.ci_b)})",
             "-" * 72,
             f"  Δ = A − B = {self.diff:+.4f}"
             f"  (SE {self.diff_se:.4f}, p = {self.diff_p:.3f})",
-            f"  Verdict: {flag} on the bridging implication",
-            f"  DR estimate: {self.estimate_dr:+.4f}  (SE {self.se_dr:.4f})",
+            f"  Verdict at alpha = {self.alpha:g}: {flag}",
+            f"  Combined: {self.estimate_dr:+.4f}"
+            f"  (SE {self.se_dr:.4f}, {ci(self.ci_dr)})",
             f"  N = {self.n_obs}",
             "=" * 72,
         ]
@@ -184,15 +226,16 @@ def _dr_combine(
     est_b: float,
     se_b: float,
     diff_p: float,
+    alpha: float,
 ) -> Tuple[float, float]:
     """Precision-weighted combined estimate.
 
-    If paths agree (diff_p > 0.05), return inverse-variance weighted
+    If paths agree (diff_p > alpha), return inverse-variance weighted
     average. Otherwise warn and return path A.
     """
-    if diff_p <= 0.05:
+    if diff_p <= alpha:
         warnings.warn(
-            f"Bridge paths disagree (p = {diff_p:.3f} ≤ 0.05). "
+            f"Bridge paths disagree (p = {diff_p:.3f} ≤ {alpha:g}). "
             f"Returning path A only; investigate which assumption "
             f"is failing.",
             RuntimeWarning,
@@ -288,7 +331,9 @@ def bridge(kind: str, **kwargs: Any) -> BridgeResult:
         Which bridge to run.
     **kwargs
         Bridge-specific keyword arguments. See the per-bridge
-        implementations in :mod:`statspai.bridge` for details.
+        implementations in :mod:`statspai.bridge` for details. Every bridge
+        takes ``alpha`` (default 0.05), the level of the agreement test and
+        of the intervals.
 
     Returns
     -------
@@ -301,7 +346,19 @@ def bridge(kind: str, **kwargs: Any) -> BridgeResult:
         For ``dr_calib``, ``surrogate_pci`` and ``ewm_cate``: more than
         half of the bootstrap draws of a path failed. With fewer failures
         the standard error uses the draws that succeeded, a
-        ``RuntimeWarning`` gives the count, and ``detail`` keeps it.
+        ``RuntimeWarning`` gives the count, and ``detail`` keeps it. Also
+        when a path cannot be computed on the sample (too few rows around
+        the cutoff, too few control units, an arm with too few rows).
+
+    Notes
+    -----
+    .. versionchanged:: 1.61.0
+        ``alpha`` sets the level of the agreement test and the intervals; it
+        had no effect. A failed path raises; ``did_sc``, ``surrogate_pci``
+        and ``kink_rdd`` used to report the other path twice, so the paths
+        agreed by construction. The difference-in-differences standard error
+        of ``did_sc`` is a placebo standard error over the control units, and
+        the slopes of ``kink_rdd`` have HC1 standard errors.
 
     Examples
     --------

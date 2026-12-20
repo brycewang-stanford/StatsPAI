@@ -143,7 +143,7 @@ def cb_ipw_bridge(
     else:
         se_cb = _bootstrap_se(boot_cb, n_boot, "cb_ipw entropy-balancing path")
         diff, diff_se, diff_p = _agreement_test(ate_ipw, se_ipw, ate_cb, se_cb)
-        est_dr, se_dr = _dr_combine(ate_ipw, se_ipw, ate_cb, se_cb, diff_p)
+        est_dr, se_dr = _dr_combine(ate_ipw, se_ipw, ate_cb, se_cb, diff_p, alpha)
 
     _result = BridgeResult(
         kind="cb_ipw",
@@ -166,6 +166,7 @@ def cb_ipw_bridge(
             "n_boot_cb_failed": n_cb_fail,
         },
         reference="Słoczyński, Uysal & Wooldridge (2023), arXiv 2310.18563",
+        alpha=alpha,
     )
     try:
         from ..output._lineage import attach_provenance as _attach_prov

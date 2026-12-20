@@ -52,7 +52,8 @@ def ewm_cate_bridge(
         Pre-treatment features used by both paths.
     policy_class : {'linear'}, default 'linear'
         Policy class for EWM. Only linear thresholds shipped.
-    alpha : float
+    alpha : float, default 0.05
+        Level of the agreement test and of the intervals.
     n_boot : int, default 200
         Bootstrap reps for SE on each path.
     seed : int
@@ -150,7 +151,7 @@ def ewm_cate_bridge(
     se_ewm = _bootstrap_se(boot["ewm"], label="bridge.ewm_cate")
 
     diff, diff_se, diff_p = _agreement_test(value_ewm, se_ewm, value_cate, se_cate)
-    est_dr, se_dr = _dr_combine(value_ewm, se_ewm, value_cate, se_cate, diff_p)
+    est_dr, se_dr = _dr_combine(value_ewm, se_ewm, value_cate, se_cate, diff_p, alpha)
 
     return BridgeResult(
         kind="ewm_cate",
@@ -168,4 +169,5 @@ def ewm_cate_bridge(
         n_obs=n,
         detail={"policy_class": policy_class, "n_directions": n_dirs, **boot_info},
         reference="Kato (2025), arXiv 2510.26723",
+        alpha=alpha,
     )

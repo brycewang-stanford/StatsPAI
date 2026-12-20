@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._bootstrap import bootstrap_se as _bootstrap_se
+from ..exceptions import DataInsufficient
 from .core import (
     BridgeResult,
     _agreement_test,
@@ -60,7 +61,8 @@ def surrogate_pci_bridge(
     treat : str
         Binary treatment column.
     covariates : list of str, optional
-    alpha : float
+    alpha : float, default 0.05
+        Level of the agreement test and of the intervals.
     n_boot : int, default 200
     seed : int
     """
@@ -92,30 +94,26 @@ def surrogate_pci_bridge(
         Z = np.hstack([Si, Xi])
         idx_c = Di == 0
         if idx_c.sum() < Z.shape[1] + 2:
-            raise ValueError("Too few controls for surrogate regression.")
+            raise DataInsufficient(
+                f"bridge surrogate_pci: {int(idx_c.sum())} control rows for a "
+                f"regression with {Z.shape[1] + 1} coefficients.",
+                recovery_hint="Use more rows or fewer surrogates and covariates.",
+            )
         model = LinearRegression().fit(Z[idx_c], Yi[idx_c])
         # Predict for treated
         idx_t = Di == 1
         if idx_t.sum() == 0:
-            raise ValueError("No treated units.")
+            raise DataInsufficient(
+                "bridge surrogate_pci: no treated rows.",
+                recovery_hint=f"Check the coding of {treat!r} (0/1).",
+            )
         # Surrogate index prediction for treated minus observed control mean
         # in long-term Y
         y_treated_pred = model.predict(Z[idx_t]).mean()
         y_control_obs = Yi[idx_c].mean()
         return float(y_treated_pred - y_control_obs)
 
-    try:
-        att_surr = _surrogate(Y, D, S, X)
-    except Exception as exc:
-        from ..core._fallback import warn_fallback
-
-        warn_fallback(
-            "surrogate-index path of surrogate_pci_bridge",
-            exc,
-            "the two-arm regression is reported for both paths, so the "
-            "agreement test compares it with itself",
-        )
-        att_surr = np.nan
+    att_surr = _surrogate(Y, D, S, X)
 
     # ---------- Path B: two-arm regression contrast ---------- #
     # Fit m_d(W, X) = E[Y | W, X, D = d] in both arms and report
@@ -143,7 +141,12 @@ def surrogate_pci_bridge(
         idx_t = Di == 1
         idx_c = Di == 0
         if idx_t.sum() < Z.shape[1] + 2 or idx_c.sum() < Z.shape[1] + 2:
-            return np.nan
+            raise DataInsufficient(
+                f"bridge surrogate_pci: {int(idx_t.sum())} treated and "
+                f"{int(idx_c.sum())} control rows for regressions with "
+                f"{Z.shape[1] + 1} coefficients each.",
+                recovery_hint="Use more rows or fewer surrogates and covariates.",
+            )
         m1 = LinearRegression().fit(Z[idx_t], Yi[idx_t])
         m0 = LinearRegression().fit(Z[idx_c], Yi[idx_c])
         # Evaluate both regressions on the treated subpopulation.
@@ -167,13 +170,8 @@ def surrogate_pci_bridge(
     se_s = _bootstrap_se(boot["surrogate"], label="bridge.surrogate_pci")
     se_p = _bootstrap_se(boot["pci"], label="bridge.surrogate_pci")
 
-    if np.isnan(att_surr):
-        att_surr, se_s = att_pci, se_p
-    if np.isnan(att_pci):
-        att_pci, se_p = att_surr, se_s
-
     diff, diff_se, diff_p = _agreement_test(att_surr, se_s, att_pci, se_p)
-    est_dr, se_dr = _dr_combine(att_surr, se_s, att_pci, se_p, diff_p)
+    est_dr, se_dr = _dr_combine(att_surr, se_s, att_pci, se_p, diff_p, alpha)
 
     return BridgeResult(
         kind="surrogate_pci",
@@ -191,4 +189,5 @@ def surrogate_pci_bridge(
         n_obs=n,
         detail={"n_short_term": len(short_term), **boot_info},
         reference="Imbens, Kallus, Mao & Wang (2025), JRSS-B 87(2); arXiv 2202.07234",
+        alpha=alpha,
     )
