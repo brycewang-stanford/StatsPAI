@@ -242,6 +242,17 @@ repos:
         always_run: true
         stages: [pre-push]
 
+      # Hashes of the Track A inputs, results and environment notes. Only the
+      # full run compared them, so an edit to R_ENVIRONMENT.md reached main
+      # with a stale lock on 2026-12-20. Review the change, then ``--write``.
+      - id: tier-a-lock
+        name: tier_a_fixture_lock (hashes of the Track A files are current)
+        entry: python3 scripts/tier_a_fixture_lock.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
       - id: schema-drift
         name: dump_schemas --check (MCP cold-start bundle drift)
         entry: python3 scripts/dump_schemas.py --check

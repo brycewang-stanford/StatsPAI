@@ -296,7 +296,8 @@ jobs:
         pytest tests/ -q -n auto --dist worksteal -m "$MARK" -o addopts='' --durations=40 --cov=statspai --cov-report=
 
     - name: Keep the coverage data
-      if: matrix.test_scope != 'fast' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10'
+      # Also after a failed test: one red test used to hide the coverage ratchet.
+      if: ${{ !cancelled() && matrix.test_scope != 'fast' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.10' }}
       uses: actions/upload-artifact@v7
       with:
         name: coverage-${{ matrix.test_scope }}
