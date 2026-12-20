@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from ..core._units import binary_scale
 from ..exceptions import MethodIncompatibility
 from ._frame import Training, folds_of, read_training
 from ._model import PredictionModel, attach, common_fields, confusion, importance_lines
@@ -260,7 +261,7 @@ def random_forest(
         )
     nodesize = (1 if t.classification else 5) if min_node is None else int(min_node)
     prob = None if weights is None else t.weights / t.weights.sum()
-    target = t.y.astype(int) if t.classification else t.y
+    target, unit = _in_units(t)
     kind: Any = DecisionTreeClassifier if t.classification else DecisionTreeRegressor
     streams = np.random.SeedSequence(seed).spawn(int(n_trees))
 
@@ -277,6 +278,8 @@ def random_forest(
             random_state=int(rng.integers(2**31 - 1)),
         )
         tree.fit(X[rows], target[rows])
+        tree.tree_.value[:] *= unit
+        tree.tree_.impurity[:] *= unit**2
         out = np.ones(n, dtype=bool)
         out[rows] = False
         free = np.flatnonzero(out)
@@ -377,6 +380,18 @@ def random_forest(
     return attach(result, t, data, "random_forest", n_trees=int(n_trees), seed=seed)
 
 
+def _in_units(t: Training) -> Tuple[np.ndarray, float]:
+    """The class numbers, or the outcome over a power of two near its SD.
+
+    The trees of scikit-learn stop at nodes of impurity below 2.2e-16, so an
+    outcome in very large units (small numbers) would give smaller trees.
+    """
+    if t.classification:
+        return t.y.astype(int), 1.0
+    unit = float(binary_scale(t.y.std()))
+    return t.y / unit, unit
+
+
 def _average(tally: np.ndarray, hits: np.ndarray, K: int) -> np.ndarray:
     return np.asarray(tally.argmax(axis=1) if K else tally[:, 0] / hits, dtype=float)
 
@@ -441,6 +456,7 @@ class BoostingResult(PredictionModel):
     interaction_depth: int = 1
     loss: str = "squared"
     _model: Any = field(default=None, repr=False)
+    _unit: float = field(default=1.0, repr=False)
 
     def _staged(self, frame: pd.DataFrame) -> np.ndarray:
         assert self._predictors is not None
@@ -452,7 +468,7 @@ class BoostingResult(PredictionModel):
         )
         for i, out in enumerate(stages):
             if i == self.n_trees - 1:
-                return np.asarray(out)
+                return self._unit * np.asarray(out)
         raise AssertionError
 
     def _score(self, frame: pd.DataFrame) -> np.ndarray:
@@ -600,7 +616,7 @@ def boosting(
     if not 0 < quantile < 1:
         raise MethodIncompatibility("boosting: quantile must lie in (0, 1).")
     X, owner = _matrix(t.predictors, t.frame)
-    target = t.y.astype(int) if t.classification else t.y
+    target, unit = _in_units(t)
     chosen = loss
 
     def fit(rows: np.ndarray) -> Any:
@@ -642,7 +658,7 @@ def boosting(
                     else -2.0 * np.log(own)
                 )
                 continue
-            gap = t.y[rows] - guess
+            gap = t.y[rows] - unit * guess
             if chosen == "quantile":
                 out[i] = np.where(gap > 0, quantile, quantile - 1) * gap
             else:
@@ -672,7 +688,7 @@ def boosting(
     p = len(t.predictors.names)
     gain = np.zeros(p)
     for tree in model.estimators_[:used].ravel():
-        gain += _impurity_gain(tree, owner, p)
+        gain += _impurity_gain(tree, owner, p) * unit**2
     share = 100.0 * gain / gain.sum() if gain.sum() > 0 else gain
     imp = pd.DataFrame({"influence": share, "gain": gain}, index=t.predictors.names)
     result = BoostingResult(
@@ -692,5 +708,6 @@ def boosting(
             "rows_dropped": int(len(t.keep) - t.n),
         },
         _model=model,
+        _unit=unit,
     )
     return attach(result, t, data, "boosting", n_trees=int(n_trees), seed=seed)

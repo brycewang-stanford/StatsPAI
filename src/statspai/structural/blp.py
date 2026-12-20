@@ -216,6 +216,10 @@ _START_SCALES = (0.05, 0.25, 1.0, 2.0)
 # a random coefficient whose standard deviation moves utility by less than
 # this (sigma_k * sd(x_k)) is at its bound of zero and is set to zero
 _SIGMA_AT_BOUND = 1e-6
+# below this it is set to zero when zero fits as well: the objective is flat
+# at zero (its slope there is zero), so a search can stop some way off, and
+# the standard errors divide by that slope
+_SIGMA_NEAR_BOUND = 1e-2
 
 
 def _minimise_sigma(
@@ -822,8 +826,27 @@ def blp(
     if K_sigma > 0:
         # an optimiser stops near a zero bound, not on it
         spread = X_random_mat.std(axis=0)
-        at_bound = sigma_final * np.where(spread > 0, spread, 1.0) < _SIGMA_AT_BOUND
-        sigma_final = np.where(at_bound, 0.0, sigma_final)
+        utility_sd = sigma_final * np.where(spread > 0, spread, 1.0)
+        sigma_final = np.where(utility_sd < _SIGMA_AT_BOUND, 0.0, sigma_final)
+
+        def j_statistic(sig: np.ndarray) -> float:
+            """The GMM objective on the scale of Hansen's J."""
+            delta_s, _ = _contraction_mapping(
+                s_obs,
+                best_delta_2,
+                _compute_mu(X_random_mat, sig, draws),
+                market_ids,
+                tol_inner,
+                maxiter=2000,
+            )
+            moment = Z.T @ _iv_regression(delta_s, X_linear, Z, W_opt)[1]
+            return float(moment @ W_opt @ moment) / N
+
+        for k in np.flatnonzero((sigma_final > 0) & (utility_sd < _SIGMA_NEAR_BOUND)):
+            at_zero = np.where(np.arange(K_sigma) == k, 0.0, sigma_final)
+            here = j_statistic(sigma_final)
+            if j_statistic(at_zero) - here <= 1e-8 * max(1.0, here):
+                sigma_final = at_zero
         if not outer_converged:
             warnings.warn(
                 f"blp: the outer loop ({optimizer}) stopped without converging "

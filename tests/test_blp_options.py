@@ -292,6 +292,24 @@ def test_sigma_at_the_bound_is_held_fixed_for_inference(df, logit):
     assert "At the zero bound" in fit.summary()
 
 
+def test_a_search_that_stops_near_the_bound_is_at_the_bound():
+    """The objective is flat at zero: the search of this example stopped at a
+    standard deviation of 8e-6, above the rounding rule, and reported standard
+    errors of 4e5. The answer is the logit model."""
+    from tests._units_scan import _first_call, examples
+
+    call = _first_call("blp", examples()["blp"])
+    fit = sp.blp(**call)
+    assert fit.model_info["sigma_at_bound"] == ["sigma_x1"]
+    logit = sp.blp(**{**call, "x_random": []})
+    np.testing.assert_allclose(
+        fit.linear_params.to_numpy(), logit.linear_params.to_numpy(), rtol=1e-6
+    )
+    np.testing.assert_allclose(
+        fit.se_linear.to_numpy(), logit.se_linear.to_numpy(), rtol=1e-6
+    )
+
+
 # ---------------------------------------------------------------------------
 # Upward-sloping demand is reported, not returned as a number
 # ---------------------------------------------------------------------------

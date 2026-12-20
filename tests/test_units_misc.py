@@ -291,3 +291,20 @@ def test_dyadic_regression_units(c):
     assert numbers
     for column in numbers:
         np.testing.assert_allclose(moved[column] * [1, c], base[column], rtol=1e-9)
+
+
+@pytest.mark.parametrize("name", ["random_forest", "boosting"])
+def test_tree_ensembles_grow_the_same_trees_in_any_unit(name):
+    """scikit-learn stops at nodes of impurity below 2.2e-16: an outcome times
+    2^-30 gave stumps."""
+    d = sp.cps_wage().head(300)
+    call = dict(formula="log_wage ~ education + experience", n_trees=20, seed=0)
+    fit = getattr(sp, name)(d, **call)
+    small = getattr(sp, name)(d.assign(log_wage=d["log_wage"] * 2.0**-30), **call)
+    np.testing.assert_allclose(
+        small.predict(d) * 2.0**30, fit.predict(d), rtol=1e-12, atol=0
+    )
+    column = "impurity" if name == "random_forest" else "gain"
+    np.testing.assert_allclose(
+        small.importance[column] * 2.0**60, fit.importance[column], rtol=1e-12, atol=0
+    )

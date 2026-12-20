@@ -327,6 +327,7 @@ if __name__ == "__main__":
             "name": wanted,
             "seconds": round(time.perf_counter() - t0, 2),
             "moves": None if found is None else len(found),
+            "moved": sorted({m.what for m in found or []}),
             "first": [str(m) for m in (found or [])[:3]],
         }
         print(json.dumps(line), flush=True)
