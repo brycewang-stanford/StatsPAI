@@ -448,7 +448,8 @@ def residual_balance(
 
     if standardize:
         sd = X.std(axis=0, ddof=1)
-        sd = np.where(sd > 1e-12, sd, 1.0)
+        # a constant column has a spread of rounding error, not of zero
+        sd = np.where(sd > 1e-12 * np.abs(X).max(axis=0), sd, 1.0)
         X = (X - X.mean(axis=0)) / sd
     if estimand_u == "ATE":
         target = X.mean(axis=0)

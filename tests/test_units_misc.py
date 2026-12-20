@@ -252,3 +252,42 @@ def test_rdit_bandwidth_of_dates_day_numbers_and_years():
         )
         assert other.estimate == pytest.approx(by_date.estimate, rel=1e-8)
         assert other.se == pytest.approx(by_date.se, rel=1e-8)
+
+
+@pytest.mark.parametrize("c", FACTORS)
+@pytest.mark.parametrize("family", ["netlm", "netlogit"])
+def test_network_regression_units(family, c):
+    rng = np.random.default_rng(5)
+    x1, x2 = rng.normal(size=(2, 15, 15))
+    latent = 0.5 * x1 - 0.3 * x2 + rng.logistic(size=(15, 15))
+    y = latent if family == "netlm" else (latent > 0).astype(float)
+    fit = getattr(sp, family)
+    spec = dict(directed=True, nperm=20, seed=0)
+    base = fit(y, {"x1": x1, "x2": x2}, **spec).coefficients
+    moved = fit(y, {"x1": c * x1, "x2": x2}, **spec).coefficients
+    back = np.array([1.0, c, 1.0])
+    for column in ("coef", "se"):
+        np.testing.assert_allclose(moved[column] * back, base[column], rtol=1e-9)
+    np.testing.assert_array_equal(moved["p_qap"], base["p_qap"])
+    if family == "netlm":
+        scaled = fit(c * y, {"x1": x1, "x2": x2}, **spec).coefficients
+        np.testing.assert_allclose(scaled["coef"], c * base["coef"], rtol=1e-9)
+        np.testing.assert_array_equal(scaled["p_qap"], base["p_qap"])
+
+
+@pytest.mark.parametrize("c", FACTORS)
+def test_dyadic_regression_units(c):
+    rng = np.random.default_rng(6)
+    i, j = np.triu_indices(12, 1)
+    data = pd.DataFrame({"i": i, "j": j, "x": rng.normal(size=i.size)})
+    data["y"] = 1.0 + 0.5 * data["x"] + rng.normal(size=i.size)
+    base = sp.dyadic_regression(
+        data, y="y", covariates=["x"], i="i", j="j"
+    ).coefficients
+    moved = sp.dyadic_regression(
+        data.assign(x=data["x"] * c), y="y", covariates=["x"], i="i", j="j"
+    ).coefficients
+    numbers = [k for k in ("coef", "se") if k in base]
+    assert numbers
+    for column in numbers:
+        np.testing.assert_allclose(moved[column] * [1, c], base[column], rtol=1e-9)

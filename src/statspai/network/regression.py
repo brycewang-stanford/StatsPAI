@@ -41,6 +41,7 @@ import pandas as pd
 from scipy import stats
 
 from .._result_serialize import ResultProtocolMixin
+from ..core._units import column_sizes, unscale_matrix
 
 __all__ = [
     "netlm",
@@ -245,6 +246,9 @@ def netlm(
         X = Xpred
         col_names = list(names)
 
+    # the pseudo-inverses and the tie rule below are for columns of order one
+    x_size, y_size = column_sizes(X), float(column_sizes(yv[:, None])[0])
+    X, yv, Y = X / x_size, yv / y_size, Y / y_size
     beta, se, r2 = _ols(yv, X)
     rng = np.random.default_rng(seed)
     p = X.shape[1]
@@ -286,6 +290,7 @@ def netlm(
             bb = np.linalg.pinv(X.T @ X) @ X.T @ yperm
             perm_ge += (np.abs(bb) >= np.abs(beta) - 1e-12).astype(float)
         permutation = "y-permutation"
+    beta, se = beta * y_size / x_size, se * y_size / x_size
 
     p_qap = (perm_ge + 1.0) / (nperm + 1.0)
     z = np.divide(beta, se, out=np.zeros_like(beta), where=se > 0)
@@ -366,6 +371,9 @@ def netlogit(
         X = Xpred
         col_names = list(names)
 
+    # the stopping rule and the tie rule below are for columns of order one
+    x_size = column_sizes(X)
+    X = X / x_size
     beta, se, ll, ll0 = _irls_logit(yv, X, max_iter)
     pseudo_r2 = 1.0 - ll / ll0 if ll0 != 0 else 0.0
 
@@ -377,6 +385,7 @@ def netlogit(
         yperm = _permute_matrix(Y, perm)[mask]
         bb, _, _, _ = _irls_logit(yperm, X, max_iter)
         perm_ge += (np.abs(bb) >= np.abs(beta) - 1e-12).astype(float)
+    beta, se = beta / x_size, se / x_size
     p_qap = (perm_ge + 1.0) / (nperm + 1.0)
     z = np.divide(beta, se, out=np.zeros_like(beta), where=se > 0)
     coef_df = pd.DataFrame(
@@ -562,7 +571,9 @@ def dyadic_regression(
         X = Xc
         names = list(cols)
 
-    XtX_inv = np.linalg.pinv(X.T @ X)
+    x_size = column_sizes(X)
+    Xs = X / x_size
+    XtX_inv = unscale_matrix(np.linalg.pinv(Xs.T @ Xs), 1.0 / x_size)
     beta = XtX_inv @ X.T @ yv
     resid = yv - X @ beta
     sst = float(((yv - yv.mean()) ** 2).sum())

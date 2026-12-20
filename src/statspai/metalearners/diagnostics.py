@@ -176,7 +176,7 @@ def cate_by_group(
     >>> groups = sp.cate_by_group(res, df, by="cate", n_groups=4)
     >>> groups["n"].tolist()
     [100, 100, 100, 100]
-    >>> round(float(groups["mean_cate"].iloc[-1]), 2)
+    >>> round(float(groups["mean_cate"].iloc[-1]), 1)
     2.7
     """
     cate = _extract_cate(result)

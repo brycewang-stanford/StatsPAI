@@ -184,30 +184,6 @@ def _safe_logit(p: Any, eps: float = 1e-6) -> np.ndarray:
     return np.asarray(logit(p), dtype=float)
 
 
-def _fit_logit(X: np.ndarray, y: np.ndarray) -> Any:
-    """Logistic regression with l2; handles degenerate y."""
-    if np.all(y == y[0]):
-        # trivial constant response; LR will fail — return dummy
-        class _Const:
-            def __init__(self, p: float) -> None:
-                self.p = p
-
-            def predict_proba(self, X: np.ndarray) -> np.ndarray:
-                return np.column_stack(
-                    [
-                        1 - self.p * np.ones(X.shape[0]),
-                        self.p * np.ones(X.shape[0]),
-                    ]
-                )
-
-        return _Const(float(y[0]))
-    from ..core._sklearn_compat import logistic_regression
-
-    lr = logistic_regression(C=1e6, solver="lbfgs", max_iter=500)
-    lr.fit(X, y)
-    return lr
-
-
 def _predict_proba(model: Any, X: np.ndarray) -> np.ndarray:
     prob = model.predict_proba(X)
     out = prob[:, 1] if prob.ndim == 2 else prob
