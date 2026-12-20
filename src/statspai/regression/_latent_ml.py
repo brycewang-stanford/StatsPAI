@@ -363,6 +363,11 @@ def jacobian(
     return np.column_stack(cols)
 
 
+def _score_size(d: np.ndarray) -> np.ndarray:
+    """Root of the outer product of the scores, 1 for a flat direction."""
+    return np.sqrt(np.where(d > 0.0, d, 1.0))
+
+
 def maximise_latent(
     model: LatentModel,
     reduced: Callable[[np.ndarray], np.ndarray],
@@ -409,7 +414,7 @@ def maximise_latent(
     n_iter = 0
     for _ in range(40):
         G = (S * w[:, None]).T @ S
-        d = np.sqrt(np.maximum(np.diag(G), 1e-12))
+        d = _score_size(np.diag(G))
         ev, U = np.linalg.eigh(G / np.outer(d, d))
         T = (U / np.sqrt(np.maximum(ev, 1e-8 * ev.max()))) / d[:, None]
 
@@ -450,9 +455,9 @@ def maximise_latent(
 
     def hessian(th: np.ndarray, nd: Any = None) -> np.ndarray:
         H = np.empty((th.size, th.size))
-        base = np.sqrt(np.maximum(np.diag((S * w[:, None]).T @ S), 1e-12))
+        base = _score_size(np.diag((S * w[:, None]).T @ S))
         for j in range(th.size):
-            h = min(max(1e-3 / base[j], 1e-7), 1e-3)
+            h = 1e-3 / base[j]  # a thousandth of a standard error, in any unit
             e = np.zeros(th.size)
             e[j] = h
             up = at(th + e, adapted(th + e) if nd is None else nd)[1]

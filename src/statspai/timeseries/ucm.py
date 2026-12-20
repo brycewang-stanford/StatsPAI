@@ -351,6 +351,23 @@ def _newton_polish(mod: Any, params: np.ndarray, tiny: float) -> Optional[np.nda
     return p
 
 
+def _oim_cov(mod: Any, params: np.ndarray, is_var: np.ndarray) -> np.ndarray:
+    """Inverse of the observed information at ``params``.
+
+    statsmodels takes the second differences with a step of at least 6e-7,
+    which is not small next to a variance of 1e-6; here a positive variance
+    has a step of 1e-4 of itself, and a zero one 1e-8 of the largest.
+    """
+    from statsmodels.tools.numdiff import approx_hess_cs
+
+    step = np.finfo(float).eps ** (1.0 / 3.0) * np.maximum(np.abs(params), 0.1)
+    step[is_var] = np.where(
+        params[is_var] > 0.0, 1e-4 * params[is_var], 1e-8 * params[is_var].max()
+    )
+    H = approx_hess_cs(params, lambda p: mod.loglike(p, complex_step=True), step)
+    return np.asarray(np.linalg.pinv(-H), dtype=float)
+
+
 def _unit_terms(res: Any) -> int:
     """Observations whose likelihood term holds the units of the series: all
     but those absorbed by the diffuse start (their term is ``log F_inf``)."""
@@ -420,7 +437,9 @@ def ucm(
     .. versionchanged:: 1.61.0
         Variances, components and forecasts no longer depend on the units of the
         series and the regressors, and the filter runs over every period instead
-        of stopping at an approximate steady state.
+        of stopping at an approximate steady state. Standard errors use steps
+        proportional to each variance; with a variance below about 1e-5 they
+        were off in the fourth digit.
 
     Examples
     --------
@@ -584,7 +603,8 @@ def ucm(
     params = pd.Series(est * back, index=new_names)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cov = np.asarray(best.cov_params(), dtype=float) * np.outer(back, back)
+        cov = _oim_cov(mod, est, is_var) if vce == "oim" else best.cov_params()
+        cov = np.asarray(cov, dtype=float) * np.outer(back, back)
     diag = np.diag(cov)
     boundary = [
         nm

@@ -158,6 +158,93 @@ def test_metafrontier(front):
         _same(res.beta_meta / c, base.beta_meta)
 
 
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"usigma": ["k"]},
+        {"usigma": ["w"], "vsigma": ["w"]},
+        {"usigma": ["w"], "emean": ["w"], "dist": "truncated-normal"},
+    ],
+)
+def test_frontier_one_column_in_two_equations(front, kw):
+    """The same numbers as with a copy of the column; this used to crash."""
+    copies = front.assign(**{f"{c}_2": front[c] for c in ("k", "w")})
+    first, *rest = [k for k in kw if k != "dist"]
+    renamed = dict(kw, **{k: [f"{kw[k][0]}_2"] for k in (rest or [first])})
+    a = sp.frontier(front, y="cs", x=X, **kw)
+    b = sp.frontier(copies, y="cs", x=X, **renamed)
+    _same(a.params, b.params, 1e-12)
+    _same(a.std_errors, b.std_errors, 1e-12)
+    _same(a.predict(front), b.predict(copies), 1e-12)
+
+
+@pytest.fixture(scope="module")
+def decay():
+    rng = np.random.default_rng(5)
+    n, periods = 60, 10
+    ids = np.repeat(np.arange(n), periods)
+    t = np.tile(np.arange(periods), n).astype(float)
+    k, lab = rng.normal(size=(2, n * periods))
+    u = np.abs(rng.normal(0.5, 0.4, n))[ids]
+    y = 1 + 0.4 * k + 0.5 * lab - np.exp(-0.12 * (t - periods + 1)) * u
+    y = y + rng.normal(0, 0.2, n * periods)
+    return pd.DataFrame({"id": ids, "t": t + 1, "k": k, "l": lab, "y": y})
+
+
+@pytest.mark.parametrize("unit", [1.0, 12.0, 365.25, 0.01])
+def test_time_varying_decay_in_any_unit_of_time(decay, unit):
+    """Stata 18 ``xtfrontier y k l, tvd``, which gives the same fit with time
+    in years and in months. ``eta`` used to be kept within (-2, 2): with time
+    in units of a century it stopped at 2 and moved the whole frontier."""
+    d = decay.assign(t=decay["t"] * unit)
+    res = sp.xtfrontier(
+        d, y="y", x=X, id="id", time="t", model="tvd", dist="truncated-normal"
+    )
+    assert res.diagnostics["log_likelihood"] == pytest.approx(-8.871998826650, abs=1e-8)
+    names = ["k", "l", "Intercept", "mu"]
+    _same(
+        res.params[names],
+        [0.40944165634091, 0.49328707840564, 0.98304192695953, 0.42531837756667],
+    )
+    _same(
+        res.std_errors[names],
+        [0.00886783311827, 0.00862842627604, 0.03779586288026, 0.07947087111109],
+        2e-6,
+    )
+    _same(res.params["eta"] * unit, 12 * 0.01016755459446)
+    _same(res.std_errors["eta"] * unit, 12 * 0.00040096700288, 2e-6)
+
+
+@pytest.mark.parametrize("c", [1.0, 2.0**10])
+@pytest.mark.parametrize("dist", ["half-normal", "exponential", "truncated-normal"])
+def test_no_inefficiency_is_reported_as_a_boundary(dist, c):
+    """Residuals skewed the wrong way: the maximum is least squares, with
+    ``sigma_u`` at zero, and ``sigma_u`` has no standard error."""
+    rng = np.random.default_rng(1)
+    n = 300
+    k = rng.normal(size=n)
+    y = c * (1 + 0.5 * k + rng.normal(0, 0.3, n) + np.abs(rng.normal(0, 0.5, n)))
+    with pytest.warns(sp.exceptions.ConvergenceWarning, match="ln_sigma_u"):
+        res = sp.frontier(pd.DataFrame({"k": k, "y": y}), y="y", x=["k"], dist=dist)
+    assert res.diagnostics["on_boundary"] == ["ln_sigma_u"]
+    assert np.isnan(res.std_errors["ln_sigma_u"])
+    D = np.column_stack([np.ones(n), k])
+    b, rss = np.linalg.lstsq(D, y, rcond=None)[:2]
+    ols = np.sqrt(np.diag(np.linalg.inv(D.T @ D)) * rss[0] / n)
+    assert abs(res.params["k"] - b[1]) < 0.02 * ols[1]
+    _same(res.std_errors["k"], ols[1], 5e-3)
+    assert res.diagnostics["log_likelihood"] == pytest.approx(
+        res.diagnostics["ll_ols"], abs=1e-3
+    )
+
+
+def test_interior_fit_has_no_boundary(front):
+    for name, (_, fit) in FRONTIER.items():
+        res = fit(front)
+        assert res.diagnostics["on_boundary"] == [], name
+        assert (res.std_errors > 0).all()
+
+
 # ------------------------------------------ counts, durations, choices
 @pytest.fixture(scope="module")
 def panel():
@@ -425,6 +512,19 @@ def test_ucm():
         assert res.bic - 2 * shift == pytest.approx(base.bic)
 
 
+def test_ucm_small_variance_matches_stata():
+    """Stata 18 ``ucm y, model(lltrend)``. The slope variance is 5e-6, below
+    the step statsmodels takes for its second differences (SE off by 1e-4)."""
+    rng = np.random.default_rng(3)
+    n = 300
+    slope = np.cumsum(rng.normal(0, 0.002, n))
+    y = np.cumsum(slope + rng.normal(0, 0.3, n)) + rng.normal(0, 0.5, n)
+    res = sp.ucm(y, model="lltrend")
+    names = ["sigma2.level", "sigma2.slope", "sigma2.irregular"]
+    _same(res.params[names], [0.086050926124, 4.696194e-06, 0.239251286363])
+    _same(res.se[names], [0.018979844391, 1.6698645e-05, 0.027339585312])
+
+
 @pytest.mark.parametrize("weights", ["nealmon", "nbeta", "umidas"])
 def test_midas(weights):
     rng = np.random.default_rng(3)
@@ -598,3 +698,52 @@ def test_ordinary_units_are_left_alone():
     assert (column_scales(np.column_stack([np.full(50, 1e9), Z * 1e6]))[0]) == 1.0
     assert unit_scale(3000.0, 2.0**-4, 2.0**4) == 4096.0
     assert unit_scale(float("nan"), 0.1, 10.0) == unit_scale(0.0, 0.1, 10.0) == 1.0
+
+
+LATENT = {
+    "gsem": (
+        ["x", "z"],
+        lambda d: sp.gsem(
+            ["a ~ x + L", "b ~ z + L", "c ~ x + z + L"],
+            d,
+            family={"a": "gaussian", "b": "gaussian", "c": "probit"},
+            latent="L",
+        ),
+    ),
+    "xtheckman": (
+        ["x", "z"],
+        lambda d: sp.xtheckman("ys ~ x", d, select="s ~ x + z", id="id"),
+    ),
+    "cme": (
+        ["z"],
+        lambda d: sp.cme(
+            "c ~ v + z", d, measurements={"v": ["w1", "w2"]}, family="logit"
+        ),
+    ),
+}
+
+
+@pytest.mark.parametrize("name", list(LATENT))
+def test_latent_variable_models(name):
+    """The Hessian step follows the standard errors; between fixed limits it
+    left them off by up to 9e-5 at 2^17."""
+    rng = np.random.default_rng(1)
+    n = 800
+    ids = np.repeat(np.arange(n // 4), 4)
+    x, z, u, e, f = rng.normal(size=(5, n))
+    r, q = rng.normal(size=(2, n // 4))[:, ids]
+    d = pd.DataFrame({"id": ids, "x": x, "z": z})
+    d["a"] = 1 + 0.5 * x + u + e
+    d["b"] = 2 + 0.8 * u + 0.3 * z + f
+    d["c"] = (-0.2 + 0.7 * u + 0.4 * x + 0.3 * z + rng.normal(size=n) > 0) * 1
+    d["w1"], d["w2"] = u + rng.normal(size=(2, n))
+    d["s"] = (0.5 + 0.5 * x + z + 0.7 * r + e > 0) * 1
+    d["ys"] = np.where(d["s"] == 1, 1 + x + q + 0.3 * r + 0.6 * e + 0.8 * f, np.nan)
+    columns, fit = LATENT[name]
+    base = fit(d)
+    for c in SCALES:
+        res = fit(_scaled(d, columns, c))
+        by = _by(base.params.index, columns, c)
+        assert (by != 1.0).any()
+        _same(res.params / by, base.params, 1e-7)
+        _same(res.std_errors / by, base.std_errors, 1e-7)

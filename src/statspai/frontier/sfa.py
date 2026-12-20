@@ -535,7 +535,7 @@ class FrontierResult(EconometricResults):
                 ),
                 diagnostics={"missing_columns": missing, "what": what},
             )
-        df_new = new_data[required].dropna().copy()
+        df_new = new_data[list(dict.fromkeys(required))].dropna().copy()
         idx = df_new.index
         n_new = len(df_new)
         if n_new == 0:
@@ -1156,6 +1156,12 @@ def frontier(
         The optimiser's fixed steps used to depend on the units: with ``usigma`` or
         ``vsigma`` an outcome measured in other units could return the starting
         values with zero standard errors and ``converged=True``.
+        One column may appear in several of ``x``, ``usigma``, ``vsigma`` and
+        ``emean``, which used to raise an error.
+        A standard deviation estimated at zero now has a NaN standard error, a
+        ``ConvergenceWarning`` and an entry in
+        ``result.diagnostics["on_boundary"]``; the other standard errors hold
+        it fixed.
 
     Examples
     --------
@@ -1259,7 +1265,7 @@ def frontier(
                 "required_columns": required,
             },
         )
-    df = data[required].dropna().copy()
+    df = data[list(dict.fromkeys(required))].dropna().copy()
     n = len(df)
     if n < len(x) + 3:
         raise DataInsufficient(
@@ -1502,6 +1508,15 @@ def frontier(
     theta_s, at_optimum = _fc.finish_mle(
         neg_loglik, start, result.x, bounds, maxiter, tol, "sp.frontier"
     )
+    # Log standard deviations that do not vary over observations.
+    log_sigmas = {}
+    if W_mat is None:
+        log_sigmas["ln_sigma_u"] = k_beta
+    if R_mat is None:
+        log_sigmas["ln_sigma_v"] = k_beta + k_gamma_u
+    on_boundary = _fc.sigmas_on_boundary(
+        neg_loglik, theta_s, log_sigmas, bounds, "sp.frontier"
+    )
     ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
     theta_hat = D * theta_s + shift
 
@@ -1513,7 +1528,7 @@ def frontier(
     H_s = _fc.richardson_hessian(neg_loglik, theta_s)
     H = _fc.unscale_matrix(H_s, 1.0 / D)
     if vce == "oim":
-        vcov = _fc.unscale_matrix(_fc.safe_invert_hessian(H_s), D)
+        vcov = _fc.unscale_matrix(_fc.safe_invert_hessian(H_s, on_boundary.values()), D)
     elif vce == "bootstrap":
         # Resample rows (or clusters) with replacement, refit B times.
         rng_boot = np.random.default_rng(seed)
@@ -1589,14 +1604,16 @@ def frontier(
         scores = _fc.per_obs_scores(per_obs_loglik, theta_s)
         if vce == "opg":
             OPG = scores.T @ scores
-            vcov_s = _fc.safe_invert_hessian(OPG)
+            vcov_s = _fc.safe_invert_hessian(OPG, on_boundary.values())
         else:  # 'robust' or cluster
             cluster_idx = None
             if cluster is not None:
                 cluster_idx = pd.Categorical(df[cluster]).codes.astype(int)
-            vcov_s = _fc.robust_vcov(H_s, scores, cluster_idx=cluster_idx)
+            vcov_s = _fc.robust_vcov(
+                H_s, scores, cluster_idx=cluster_idx, fixed=on_boundary.values()
+            )
         vcov = _fc.unscale_matrix(vcov_s, D)
-    se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
+    se = _fc.std_errors(vcov)
 
     # ---------------------- Efficiency scores ----------------------
 
@@ -1647,6 +1664,7 @@ def frontier(
 
     params = pd.Series(theta_hat, index=param_names)
     std_errors = pd.Series(se, index=param_names)
+    std_errors[list(on_boundary)] = np.nan
 
     # Summary scalars (for display).
     sigma_u_mean = float(np.mean(sigma_u_i))
@@ -1691,6 +1709,7 @@ def frontier(
         },
         diagnostics={
             "log_likelihood": float(ll_val),
+            "on_boundary": list(on_boundary),
             "ll_ols": float(ll_ols),
             "lr_no_inefficiency": float(lr_stat_noineff),
             "aic": float(-2.0 * ll_val + 2.0 * spec.k_total),

@@ -204,7 +204,7 @@ def metafrontier(
             f"envelope must be 'all' or 'own', got {envelope!r}."
         )
     required = [y] + list(x) + [group]
-    df = data[required].dropna().copy()
+    df = data[list(dict.fromkeys(required))].dropna().copy()
 
     # ------------------------------------------------------------------
     # Step 1: fit a frontier per group.

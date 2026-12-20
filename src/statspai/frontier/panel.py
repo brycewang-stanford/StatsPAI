@@ -171,6 +171,12 @@ def xtfrontier(
         outcome or the covariates. ``model='tre'`` also takes Newton steps to
         the maximum: parameters move by up to about 1e-4 and standard errors by
         up to about 1e-3 relative.
+        The bounds on ``eta`` follow the span of ``time``; they used to be
+        (-2, 2) in any unit of time.
+        A standard deviation estimated at zero now has a NaN standard error, a
+        ``ConvergenceWarning`` and an entry in
+        ``result.diagnostics["on_boundary"]``; the other standard errors hold
+        it fixed.
     """
     model = model.lower()
     dist = dist.lower().replace("_", "-")
@@ -348,7 +354,7 @@ def _fit_ti_tvd(
     required = [y] + list(x) + [id_col]
     if time_col is not None:
         required.append(time_col)
-    df = data[required].dropna().copy()
+    df = data[list(dict.fromkeys(required))].dropna().copy()
     df = df.sort_values(
         [id_col] + ([time_col] if time_col is not None else [])
     ).reset_index(drop=True)
@@ -398,6 +404,11 @@ def _fit_ti_tvd(
     shift[[idx_ln_sv, idx_ln_su]] = np.log(c_y)
     if idx_mu is not None:
         D[idx_mu] = c_y
+    c_t = 1.0
+    if idx_eta is not None:
+        c_t = _fc.unit_scale(float(np.max(np.abs(rel_time))), 1.0, 2.0**5)
+        rel_time = rel_time / c_t
+        D[idx_eta] = 1.0 / c_t
 
     param_names = list(beta_names) + ["ln_sigma_v", "ln_sigma_u"]
     if has_mu:
@@ -537,7 +548,10 @@ def _fit_ti_tvd(
     if has_mu:
         bounds.append((-50.0, 50.0))
     if has_eta:
-        bounds.append((-2.0, 2.0))  # eta reasonable range
+        # exp(-eta * t) may change by e^50 over the span of time, whatever the
+        # unit of time.
+        eta_max = 50.0 / max(float(np.max(np.abs(rel_time))), 1e-300)
+        bounds.append((-eta_max, eta_max))
 
     result = minimize(
         neg_loglik,
@@ -590,6 +604,13 @@ def _fit_ti_tvd(
     theta_s, at_optimum = _fc.finish_mle(
         neg_loglik, theta0, theta_hat, bounds, maxiter, tol, "sp.xtfrontier"
     )
+    on_boundary = _fc.sigmas_on_boundary(
+        neg_loglik,
+        theta_s,
+        {"ln_sigma_v": idx_ln_sv, "ln_sigma_u": idx_ln_su},
+        bounds,
+        "sp.xtfrontier",
+    )
     ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
     theta_hat = D * theta_s + shift
 
@@ -598,30 +619,34 @@ def _fit_ti_tvd(
     sigma_u = float(np.exp(theta_hat[idx_ln_su]))
     mu_hat = float(theta_hat[idx_mu]) if has_mu else 0.0
     eta_hat = float(theta_hat[idx_eta]) if has_eta else 0.0
-    a_vec = compute_a(eta_hat)
+    a_vec = compute_a(eta_hat * c_t)
 
     # SE (Richardson-extrapolated Hessian; see frontier/sfa.py)
     H_s = _fc.richardson_hessian(neg_loglik, theta_s)
     H = _fc.unscale_matrix(H_s, 1.0 / D)
     if vce == "oim":
-        vcov_s = _fc.safe_invert_hessian(H_s)
+        vcov_s = _fc.safe_invert_hessian(H_s, on_boundary.values())
     else:
         group_scores = _fc.per_obs_scores(per_group_loglik, theta_s)
         # per_group_loglik returns shape (N,) so group_scores is (N, k).
         if vce == "opg":
             OPG = group_scores.T @ group_scores
-            vcov_s = _fc.safe_invert_hessian(OPG)
+            vcov_s = _fc.safe_invert_hessian(OPG, on_boundary.values())
         else:  # robust or cluster
             if cluster_effective is None or cluster_effective == id_col:
                 # Groups already = panel units; score summation is identity.
-                vcov_s = _fc.robust_vcov(H_s, group_scores, cluster_idx=None)
+                vcov_s = _fc.robust_vcov(
+                    H_s, group_scores, cluster_idx=None, fixed=on_boundary.values()
+                )
             else:
                 # Re-cluster groups into meta-clusters.
                 meta = df.groupby(id_col)[cluster_effective].first()
                 meta_idx = pd.Categorical(meta.values).codes.astype(int)
-                vcov_s = _fc.robust_vcov(H_s, group_scores, cluster_idx=meta_idx)
+                vcov_s = _fc.robust_vcov(
+                    H_s, group_scores, cluster_idx=meta_idx, fixed=on_boundary.values()
+                )
     vcov = _fc.unscale_matrix(vcov_s, D)
-    se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
+    se = _fc.std_errors(vcov)
 
     # Posterior E[u_i | e_i] using derived formulas, in the units of the data
     y_vec, X_mat = raw_data
@@ -668,6 +693,7 @@ def _fit_ti_tvd(
 
     params = pd.Series(theta_hat, index=param_names)
     std_errors = pd.Series(se, index=param_names)
+    std_errors[list(on_boundary)] = np.nan
 
     sigma2_total = sigma_v**2 + sigma_u**2
     return FrontierResult(
@@ -710,6 +736,7 @@ def _fit_ti_tvd(
         },
         diagnostics={
             "log_likelihood": float(ll_val),
+            "on_boundary": list(on_boundary),
             "aic": float(-2.0 * ll_val + 2.0 * k_total),
             "bic": float(-2.0 * ll_val + np.log(n) * k_total),
             "sigma_u": sigma_u,
@@ -772,7 +799,7 @@ def _fit_tfe(
         required.append(time_col)
     if cluster is not None and cluster not in required:
         required.append(cluster)
-    df = data[required].dropna().copy()
+    df = data[list(dict.fromkeys(required))].dropna().copy()
     df = df.sort_values(
         [id_col] + ([time_col] if time_col is not None else [])
     ).reset_index(drop=True)
@@ -960,7 +987,7 @@ def _fit_tre(
         required.append(time_col)
     if cluster is not None and cluster not in required:
         required.append(cluster)
-    df = data[required].dropna().copy()
+    df = data[list(dict.fromkeys(required))].dropna().copy()
     df = df.sort_values(
         [id_col] + ([time_col] if time_col is not None else [])
     ).reset_index(drop=True)
@@ -1056,6 +1083,17 @@ def _fit_tre(
     theta_s, at_optimum = _fc.finish_mle(
         neg_loglik, theta0, result.x, bounds, maxiter, tol, "sp.xtfrontier"
     )
+    on_boundary = _fc.sigmas_on_boundary(
+        neg_loglik,
+        theta_s,
+        {
+            "ln_sigma_v": k_beta,
+            "ln_sigma_u": k_beta + 1,
+            "ln_sigma_alpha": k_beta + 2,
+        },
+        bounds,
+        "sp.xtfrontier",
+    )
     ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
     theta_hat = D * theta_s + shift
 
@@ -1096,21 +1134,27 @@ def _fit_tre(
     H = _fc.unscale_matrix(H_s, 1.0 / D)
     vce_l = vce.lower()
     if vce_l == "oim":
-        vcov_s = _fc.safe_invert_hessian(H_s)
+        vcov_s = _fc.safe_invert_hessian(H_s, on_boundary.values())
     else:
         group_scores = _fc.per_obs_scores(per_group_loglik, theta_s)
         if vce_l == "opg":
-            vcov_s = _fc.safe_invert_hessian(group_scores.T @ group_scores)
+            vcov_s = _fc.safe_invert_hessian(
+                group_scores.T @ group_scores, on_boundary.values()
+            )
         else:
             cluster_effective = cluster if cluster is not None else id_col
             if cluster_effective == id_col:
-                vcov_s = _fc.robust_vcov(H_s, group_scores, cluster_idx=None)
+                vcov_s = _fc.robust_vcov(
+                    H_s, group_scores, cluster_idx=None, fixed=on_boundary.values()
+                )
             else:
                 meta = df.groupby(id_col)[cluster_effective].first()
                 meta_idx = pd.Categorical(meta.values).codes.astype(int)
-                vcov_s = _fc.robust_vcov(H_s, group_scores, cluster_idx=meta_idx)
+                vcov_s = _fc.robust_vcov(
+                    H_s, group_scores, cluster_idx=meta_idx, fixed=on_boundary.values()
+                )
     vcov = _fc.unscale_matrix(vcov_s, D)
-    se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
+    se = _fc.std_errors(vcov)
 
     # TRE efficiency: for simplicity the marginal E[exp(-u_it)] is reported
     # as a single scalar broadcast to all observations. The proper
@@ -1135,6 +1179,7 @@ def _fit_tre(
 
     params = pd.Series(theta_hat, index=param_names)
     std_errors = pd.Series(se, index=param_names)
+    std_errors[list(on_boundary)] = np.nan
 
     sigma2_v_u = sigma_v**2 + sigma_u**2
     return FrontierResult(
@@ -1186,6 +1231,7 @@ def _fit_tre(
         },
         diagnostics={
             "log_likelihood": float(ll_val),
+            "on_boundary": list(on_boundary),
             "aic": float(-2.0 * ll_val + 2.0 * k_total),
             "bic": float(-2.0 * ll_val + np.log(n) * k_total),
             "sigma_u": sigma_u,

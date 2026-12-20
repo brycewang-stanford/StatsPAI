@@ -292,7 +292,7 @@ def malmquist(
     _cl = frontier_kwargs.get("cluster")
     if isinstance(_cl, str) and _cl not in required:
         required.append(_cl)
-    df = data[required].dropna().copy()
+    df = data[list(dict.fromkeys(required))].dropna().copy()
     df = df.sort_values([id, time]).reset_index(drop=True)
 
     periods = sorted(df[time].unique())

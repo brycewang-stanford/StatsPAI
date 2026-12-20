@@ -29,7 +29,7 @@ Greene, W.H. (2005).  "Reconsidering heterogeneity in panel data
 
 from __future__ import annotations
 
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, Collection, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -54,17 +54,20 @@ def _scaled_inference(
     D: np.ndarray,
     vce: str,
     cluster_idx: Optional[np.ndarray],
+    fixed: Collection[int] = (),
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """Hessian and covariance of ``D * theta_s``, computed in the scaled units."""
+    """Hessian and covariance of ``D * theta_s``, computed in the scaled units.
+
+    Parameters in ``fixed`` are on a boundary and held there."""
     H_s = _fc.richardson_hessian(neg_loglik, theta_s)
     if vce == "oim":
-        vcov_s = _fc.safe_invert_hessian(H_s)
+        vcov_s = _fc.safe_invert_hessian(H_s, fixed)
     else:
         scores = _fc.per_obs_scores(per_obs_loglik, theta_s)
         if vce == "opg":
-            vcov_s = _fc.safe_invert_hessian(scores.T @ scores)
+            vcov_s = _fc.safe_invert_hessian(scores.T @ scores, fixed)
         else:  # robust / cluster
-            vcov_s = _fc.robust_vcov(H_s, scores, cluster_idx=cluster_idx)
+            vcov_s = _fc.robust_vcov(H_s, scores, cluster_idx=cluster_idx, fixed=fixed)
     return _fc.unscale_matrix(H_s, 1.0 / D), _fc.unscale_matrix(vcov_s, D)
 
 
@@ -113,6 +116,10 @@ def zisf(
     .. versionchanged:: 1.61.0
         Estimates and standard errors no longer depend on the units of the
         outcome or the covariates.
+        A standard deviation estimated at zero now has a NaN standard error, a
+        ``ConvergenceWarning`` and an entry in
+        ``result.diagnostics["on_boundary"]``; the other standard errors hold
+        it fixed.
 
     Examples
     --------
@@ -148,7 +155,7 @@ def zisf(
     required = [y] + list(x) + (list(zprob) if zprob else [])
     if cluster is not None:
         required = required + [cluster]
-    df = data[required].dropna().copy()
+    df = data[list(dict.fromkeys(required))].dropna().copy()
     n = len(df)
     y_vec, X_mat, beta_names = _fc.build_design(df, y, x, add_constant=True)
     Z_mat, zprob_names = _fc.build_optional_design(
@@ -237,6 +244,13 @@ def zisf(
     theta_s, at_optimum = _fc.finish_mle(
         neg_loglik, theta0, result.x, bounds, maxiter, tol, "sp.zisf"
     )
+    log_sigmas = {
+        "ln_sigma_v": k_beta + k_theta,
+        "ln_sigma_u": k_beta + k_theta + 1,
+    }
+    on_boundary = _fc.sigmas_on_boundary(
+        neg_loglik, theta_s, log_sigmas, bounds, "sp.zisf"
+    )
     ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
     theta_hat = D * theta_s + shift
     H, vcov = _scaled_inference(
@@ -246,6 +260,7 @@ def zisf(
         D,
         vce_l,
         None if cluster is None else pd.Categorical(df[cluster]).codes.astype(int),
+        fixed=on_boundary.values(),
     )
     y_vec, X_mat, Z_mat = raw_data  # back to the units of the data
 
@@ -255,7 +270,7 @@ def zisf(
     sigma_u = float(np.exp(theta_hat[k_beta + k_theta + 1]))
     p_i = 1.0 / (1.0 + np.exp(-(Z_mat @ theta_p)))
 
-    se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
+    se = _fc.std_errors(vcov)
 
     # Posterior efficiency:
     # Given eps, posterior P(efficient | eps) =
@@ -287,6 +302,7 @@ def zisf(
     param_names = list(beta_names) + list(zprob_names) + ["ln_sigma_v", "ln_sigma_u"]
     params_s = pd.Series(theta_hat, index=param_names)
     std_errors = pd.Series(se, index=param_names)
+    std_errors[list(on_boundary)] = np.nan
 
     return FrontierResult(
         params=params_s,
@@ -329,6 +345,7 @@ def zisf(
         },
         diagnostics={
             "log_likelihood": float(ll_val),
+            "on_boundary": list(on_boundary),
             "aic": float(-2.0 * ll_val + 2.0 * k_total),
             "bic": float(-2.0 * ll_val + np.log(n) * k_total),
             "sigma_u_i": np.full(n, sigma_u),
@@ -391,6 +408,10 @@ def lcsf(
         Estimates and standard errors no longer depend on the units of the
         outcome or the covariates; an outcome in units far from one used to end
         at another local maximum.
+        A standard deviation estimated at zero now has a NaN standard error, a
+        ``ConvergenceWarning`` and an entry in
+        ``result.diagnostics["on_boundary"]``; the other standard errors hold
+        it fixed.
 
     Examples
     --------
@@ -427,7 +448,7 @@ def lcsf(
     required = [y] + list(x) + (list(z_class) if z_class else [])
     if cluster is not None:
         required = required + [cluster]
-    df = data[required].dropna().copy()
+    df = data[list(dict.fromkeys(required))].dropna().copy()
     n = len(df)
     y_vec, X_mat, beta_names = _fc.build_design(df, y, x, add_constant=True)
     Z_mat, z_class_names = _fc.build_optional_design(
@@ -572,6 +593,15 @@ def lcsf(
         # Swap block1 and block2; flip sign of class logit so that
         # the now-class-1 has the same physical probability.
         theta_s = np.concatenate([block2, block1, -theta_class])
+    log_sigmas = {
+        "c1:ln_sigma_v": k_beta,
+        "c1:ln_sigma_u": k_beta + 1,
+        "c2:ln_sigma_v": 2 * k_beta + 2,
+        "c2:ln_sigma_u": 2 * k_beta + 3,
+    }
+    on_boundary = _fc.sigmas_on_boundary(
+        neg_loglik, theta_s, log_sigmas, bounds, "sp.lcsf"
+    )
     ll_val = -neg_loglik(theta_s) - n * np.log(c_y)
     theta_hat = D * theta_s + shift
     H, vcov = _scaled_inference(
@@ -581,6 +611,7 @@ def lcsf(
         D,
         vce_l,
         None if cluster is None else pd.Categorical(df[cluster]).codes.astype(int),
+        fixed=on_boundary.values(),
     )
     y_vec, X_mat, Z_mat = raw_data  # back to the units of the data
 
@@ -617,7 +648,7 @@ def lcsf(
     _, TE2 = _fc.jondrow_halfnormal(eps2, np.full(n, sv2), np.full(n, su2), sign)
     TE_lcsf = p1_post * TE1 + (1.0 - p1_post) * TE2
 
-    se = np.sqrt(np.clip(np.diag(vcov), 0.0, None))
+    se = _fc.std_errors(vcov)
 
     param_names = (
         [f"c1:{b}" for b in beta_names]
@@ -628,6 +659,7 @@ def lcsf(
     )
     params_s = pd.Series(theta_hat, index=param_names)
     std_errors = pd.Series(se, index=param_names)
+    std_errors[list(on_boundary)] = np.nan
 
     return FrontierResult(
         params=params_s,
@@ -669,6 +701,7 @@ def lcsf(
         },
         diagnostics={
             "log_likelihood": float(ll_val),
+            "on_boundary": list(on_boundary),
             "aic": float(-2.0 * ll_val + 2.0 * k_total),
             "bic": float(-2.0 * ll_val + np.log(n) * k_total),
             "sigma_u_i": p1_post * su1 + (1 - p1_post) * su2,

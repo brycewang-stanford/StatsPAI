@@ -60,7 +60,7 @@ Stevenson, R.E. (1980). "Likelihood Functions for Generalized Stochastic
 from __future__ import annotations
 
 import warnings
-from typing import Callable, Optional, Tuple
+from typing import Callable, Collection, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -683,6 +683,57 @@ def finish_mle(
     return x, False
 
 
+def sigmas_on_boundary(
+    f: Callable[[np.ndarray], float],
+    x: np.ndarray,
+    log_sigmas: dict[str, int],
+    bounds: list,
+    fn: str,
+) -> dict[str, int]:
+    """The standard deviations estimated at the edge of their range.
+
+    ``log_sigmas`` maps a parameter name to its position in ``x``; the entries
+    at the edge are returned.  A standard deviation is at zero when the
+    likelihood maximised with it held at 0.7 or 0.1 percent of the others is as
+    high as at ``x`` (1e-4): its logarithm then stops anywhere on a plateau, not at
+    the bound.  (At the bound itself the exponential and truncated-normal
+    likelihoods lose their digits.)  Only parameters that look small are
+    checked, so a regular fit pays one evaluation each.  Warns when there is
+    one.
+    """
+    fx = f(x)
+    # The residual has an SD near 1 in the units of the optimiser.
+    single = [0.0] if len(log_sigmas) == 1 else []
+    top = max([x[j] for j in log_sigmas.values()] + single, default=0.0)
+    out = {}
+    for name, j in log_sigmas.items():
+        lo, hi = bounds[j]
+        at_edge = x[j] >= hi - 1e-6 or x[j] <= lo + 1e-6
+        for depth in (5.0, 7.0):
+            if at_edge:
+                break
+            small = x.copy()
+            small[j] = max(lo, min(top - depth, x[j] - 1.0))
+            if x[j] >= top - 3.0 and f(small) >= fx + 5.0:
+                break
+            pin = (small[j], small[j])
+            held = [pin if i == j else b for i, b in enumerate(bounds)]
+            res = minimize(f, small, method="L-BFGS-B", bounds=held)
+            at_edge = float(res.fun) <= fx + 1e-4
+        if at_edge:
+            out[name] = j
+    if out:
+        warnings.warn(
+            f"{fn}: {', '.join(out)} estimated at the boundary (a standard "
+            "deviation of zero, or without an upper limit). It has no standard "
+            "error (NaN), its value is where the search stopped, and the other "
+            "standard errors hold it fixed.",
+            ConvergenceWarning,
+            stacklevel=3,
+        )
+    return out
+
+
 def per_obs_scores(
     per_obs_loglik: Callable[[np.ndarray], np.ndarray],
     theta: np.ndarray,
@@ -719,6 +770,7 @@ def robust_vcov(
     H: np.ndarray,
     scores: np.ndarray,
     cluster_idx: Optional[np.ndarray] = None,
+    fixed: Collection[int] = (),
 ) -> np.ndarray:
     """Sandwich variance ``H^{-1} (S' S) H^{-1}``.
 
@@ -731,6 +783,8 @@ def robust_vcov(
     cluster_idx : ndarray, optional
         If provided, sum scores within cluster before outer-producting
         (Liang-Zeger 1986 / Wooldridge 2010 cluster-robust).
+    fixed : collection of int, optional
+        Parameters held fixed (see :func:`safe_invert_hessian`).
     """
     if cluster_idx is None:
         B = scores.T @ scores
@@ -748,12 +802,21 @@ def robust_vcov(
         cluster_scores = np.zeros((n_clusters, scores.shape[1]))
         np.add.at(cluster_scores, cluster_idx, scores)
         B = cluster_scores.T @ cluster_scores
-    H_inv = safe_invert_hessian(H)
+    H_inv = safe_invert_hessian(H, fixed)
     return np.asarray(H_inv @ B @ H_inv, dtype=float)
 
 
-def safe_invert_hessian(H: np.ndarray) -> np.ndarray:
-    """Invert a Hessian with ridge regularization on failure."""
+def safe_invert_hessian(H: np.ndarray, fixed: Collection[int] = ()) -> np.ndarray:
+    """Invert a Hessian with ridge regularization on failure.
+
+    Parameters in ``fixed`` (estimated on a boundary) are held where they are:
+    the information of the others is inverted, and their rows are zero.
+    """
+    if fixed:
+        free = np.setdiff1d(np.arange(H.shape[0]), list(fixed))
+        out = np.zeros_like(H)
+        out[np.ix_(free, free)] = safe_invert_hessian(H[np.ix_(free, free)])
+        return out
     try:
         return np.linalg.inv(H)
     except np.linalg.LinAlgError:
@@ -769,6 +832,12 @@ def safe_invert_hessian(H: np.ndarray) -> np.ndarray:
 # ---------------------------------------------------------------------------
 # Units of measurement
 # ---------------------------------------------------------------------------
+
+
+def std_errors(vcov: np.ndarray) -> np.ndarray:
+    """Square roots of the diagonal; NaN where a variance is not positive."""
+    d = np.diag(vcov)
+    return np.sqrt(np.where(d > 0.0, d, np.nan))
 
 
 def column_scales(X: np.ndarray) -> np.ndarray:
@@ -957,6 +1026,7 @@ __all__ = [
     "chi2_pvalue",
     "ols_residual_skewness",
     "group_panel",
+    "std_errors",
     "unit_scale",
     "column_scales",
     "outcome_scale",
